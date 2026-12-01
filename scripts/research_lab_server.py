@@ -78,6 +78,10 @@ def make_server(lab, port=8765):
                     folder=(lab.views.folder(q['id'])/lab.views.attempt(q['id'],q['job'],q['attempt'])).resolve()
                     if not folder.is_relative_to(lab.views.folder(q['id']).resolve()):raise ValueError('Недопустимый путь')
                     return self.send(200,report(folder))
+                if path == '/api/hiring':
+                    from research_lab import read
+                    attempt = lab.views.attempt(q['id'], q['job'], q['attempt'])
+                    return self.send(200, read(lab.views.file(q['id'], attempt+'/hiring-summary.json')))
                 if path=='/api/world':return self.send(200,lab.views.world(q['id'],q['job'],q['attempt'],q['tick']))
                 if path=='/api/chart':return self.send(200,lab.views.chart(q['id'],q['job'],q['attempt']))
                 if path=='/api/journal':return self.send(200,lab.views.journal(q['id'],q['job'],q['attempt'],q['kind'],q.get('cursor',0),q.get('actor',''),q.get('search',''),q.get('important','false')))
@@ -214,6 +218,10 @@ def make_server(lab, port=8765):
                 if self.path == '/api/science/open':
                     from research_experiment import open_folder
                     return self.send(200, open_folder(lab, data['id']))
+                if self.path == '/api/hiring/start':
+                    key = lab.enqueue(data)
+                    lab.start()
+                    return self.send(200, dict(id=key))
                 if self.path == '/api/queue':
                     return self.send(200, dict(id=lab.enqueue(data)))
                 if self.path == '/api/pause':

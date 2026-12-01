@@ -12,12 +12,18 @@ public sealed partial class GameSession
         RefreshResearchHash();
     }
 
+    internal void ChangeResearchHiringRule(ParticipantId researcher, int exponent)
+    {
+        Engine.ChangeResearchHiringRule(researcher, exponent, _tape.Count);
+        RefreshResearchHash();
+    }
+
     internal void ConfigureElectionAuditPlayback(ResearchModification[] modifications)
     {
         if(_researchPlayback.Length>0 || modifications.Length>1024 || modifications.Where((m,i)=>m.Sequence!=i+1 || m.Tick<Engine.Tick || (i>0 && m.Tick<modifications[i-1].Tick)).Any())
             throw new ArgumentException("InvalidResearchPlayback");
 #if !DELSK_DEVELOPER
-        if (modifications.Any(m => m.Kind != SimulationEngine.ResearchContinuation)) throw new CheckpointException("DeveloperSessionUnsupported");
+        if (modifications.Any(m => m.Kind is not (SimulationEngine.ResearchContinuation or SimulationEngine.ResearchHiringRule))) throw new CheckpointException("DeveloperSessionUnsupported");
 #endif
         _researchPlayback=modifications.ToArray();_researchIndex=0;
     }
@@ -31,6 +37,8 @@ public sealed partial class GameSession
             if(m.Tick>Engine.Tick || m.AfterCommandCount>_tape.Count || m.Tick==Engine.Tick&&m.TravelQuantum>Engine.TravelQuantum)return;
             if(m.Tick!=Engine.Tick || m.AfterCommandCount!=_tape.Count || m.TravelQuantum!=Engine.TravelQuantum)throw new CheckpointException("MissedResearchBarrier");
             if (m.Kind == SimulationEngine.ResearchContinuation) Engine.ContinueResearchAfterVictory(m.Actor, _tape.Count, m);
+            else if (m.Kind == SimulationEngine.ResearchHiringRule)
+                Engine.ChangeResearchHiringRule(m.Actor, checked((int)m.NewValue), _tape.Count, m);
             else
             {
 #if DELSK_DEVELOPER

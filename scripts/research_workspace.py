@@ -76,6 +76,8 @@ def binary_hashes():
 def compatible(lab,left,right,left_arm,right_arm):
     """Pair only equivalent inputs after removing explicitly declared factors."""
     from research_lab import read
+    if 'hiring' in left['plan'] or 'hiring' in right['plan']:
+        return False
     if left.get('binaries')!=right.get('binaries') or left['plan']['ticks']!=right['plan']['ticks']:
         return False
     if {j.get('modelWait',False) for j in left['jobs']}!={j.get('modelWait',False) for j in right['jobs']}:
@@ -198,6 +200,8 @@ class Workspace:
             raise ValueError('Неизвестная команда')
         with self.lab.lock:
             series=self.series(key)
+            if 'hiring' in series['plan']:
+                raise ValueError('Короткие эпизоды найма выполняются целиком. Можно поставить на паузу очередь.')
             job=next((j for j in series['jobs'] if j['status']=='running'),None)
             if job is None:raise ValueError('Активного прогона нет')
             if action=='cancelled':

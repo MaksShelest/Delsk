@@ -22,7 +22,7 @@ function table(headers,rows){return '<div class="table-wrap"><table><thead><tr>'
 async function showPage(name){
  page=name;document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!=='page-'+name);
  document.querySelectorAll('nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
- $('breadcrumb').textContent='Рабочее пространство / '+({catalog:'Исследования',new:'Новый опыт',detail:'Результаты',science:'Научные эксперименты',profiles:'Профили экономики',models:'Модели'}[name]??name);
+ $('breadcrumb').textContent='Рабочее пространство / '+({catalog:'Исследования',new:'Новый опыт',detail:'Результаты',science:'Научные эксперименты',hiring:'Скрытое правило найма',profiles:'Профили экономики',models:'Модели'}[name]??name);
  if(name!=='detail')stopPlayback();
  if(name==='catalog')renderCatalog();
  if(name==='new')syncPlan();
@@ -43,7 +43,8 @@ function tab(container,base,cls,name){
  document.querySelectorAll('.'+cls).forEach(p=>p.hidden=p.id!==base+name);
 }
 $('setup-tabs').addEventListener('click',e=>{if(e.target.dataset.tab){tab('setup-tabs','setup-','setup-panel',e.target.dataset.tab);if(e.target.dataset.tab==='json')syncPlan();}});
-$('detail-tabs').addEventListener('click',e=>{if(e.target.dataset.tab){detailTab=e.target.dataset.tab;tab('detail-tabs','detail-','detail-panel',detailTab);loadDetailTab().catch(alertError);}});
+function setDetailTab(name){detailTab=name;tab('detail-tabs','detail-','detail-panel',name);}
+$('detail-tabs').addEventListener('click',e=>{if(e.target.dataset.tab){setDetailTab(e.target.dataset.tab);loadDetailTab().catch(alertError);}});
 function integer(value,min,max,label){const n=Number(value);if(!/^[0-9]+$/.test(String(value))||!Number.isSafeInteger(n)||n<min||n>max)throw Error(label+': целое число '+min+'–'+max);return n;}
 function parsePlan(text){
  const result=JSON.parse(text);let at=0;
@@ -193,19 +194,28 @@ async function refresh(){state=await api('/api/state');$('queue-status').textCon
 function renderDetail(){
  const s=currentSeries();if(!s){showPage('catalog');return;}
  $('detail-name').textContent=s.name??s.plan.id;$('detail-id').textContent=s.id+' · '+(/^[0-9a-f]{40}$/.test(s.commit||'')?(s.commitVerified?'Git '+s.commit.slice(0,12):'Git '+s.commit.slice(0,12)+' · есть незафиксированные изменения'):'коммит Git не подтверждён');$('archive').textContent=s.archived?'Вернуть из архива':'В архив';
+ const hiring=!!s.plan.hiring;
+ const hiringTabs=['hiring','runs','files','diagnostics'];
+ document.querySelectorAll('#detail-tabs [data-tab]').forEach(button=>{
+  button.hidden=hiring?!hiringTabs.includes(button.dataset.tab):button.dataset.tab==='hiring';
+ });
+ if(hiring&&($('detail-name').dataset.series!==s.id||!hiringTabs.includes(detailTab)))setDetailTab('hiring');
+ if(!hiring&&detailTab==='hiring')setDetailTab('runs');
+ $('detail-name').dataset.series=s.id;
  const active=s.jobs.find(j=>j.status==='running'),p=active?.progress,completed=s.jobs.filter(j=>j.status==='succeeded').length;
  const limit=s.plan.timeoutSeconds??180;
  $('live-progress').innerHTML='<div class="metric-grid"><div class="metric"><span>ТИК</span><strong>'+(p?p.tick+' / '+p.target:'—')+'</strong></div><div class="metric"><span>ХОД</span><strong>'+(p?Math.round(p.percent)+' %':'—')+'</strong></div><div class="metric"><span>СОСТОЯНИЕ</span><strong style="font-size:18px">'+esc(active?(labels[p?.status]??'Запуск runner'):'Нет активного прогона')+'</strong></div><div class="metric"><span>СКОРОСТЬ</span><strong style="font-size:18px">'+(p?Number(p.ticksPerSecond).toFixed(1)+' тик/с':'—')+'</strong></div></div><progress max="100" value="'+(p?.percent??(s.jobs.length?100*completed/s.jobs.length:0))+'"></progress><p>Прошло '+(p?Math.round(p.elapsedSeconds)+' с':'—')+' · осталось '+esc(etaText(p))+' · предохранитель '+limit+' с. '+esc(diagnosis(p,active))+(state.paused&&active?' Очередь на паузе, этот прогон сам не останавливается.':'')+'</p><p class="muted">'+esc((catalog.maps.find(m=>m.path===s.plan.scenario)||catalog.city?.maps?.find(m=>m.path===s.plan.scenario))?.label||s.plan.scenario)+' · seed '+(s.plan.seeds||[]).join(', ')+' · '+(s.plan.recording||(s.plan.recordWorld===false?'без кадров мира':'кадры мира'))+' · предохранитель '+limit+' с</p>';
  const old=$('job').value,html=s.jobs.map(j=>'<option value="'+esc(j.id)+'">'+esc(j.id)+' · '+labels[j.status]+'</option>').join('');
  if($('job').innerHTML!==html){$('job').innerHTML=html;if(s.jobs.some(j=>j.id===old))$('job').value=old;else $('job').value=(active??s.jobs[0]).id;updateAttempts();}
  $('resume-checkpoint').hidden=!(currentJob()?.resumeAttempts||[]).includes(Number($('attempt').value));
+ if(detailTab==='hiring')loadHiring().catch(alertError);
  if((detailTab==='analysis'||detailTab==='npc')&&$('attempt').value)loadEconomy().catch(alertError);
  if(detailTab==='diagnostics'&&Date.now()-diagAt>3000){diagAt=Date.now();loadDiagnostics().catch(alertError);}
  const jobs=s.jobs.slice(runsPage*50,runsPage*50+50);
  $('runs').innerHTML=table(['Прогон','Seed','Факторы','Состояние','Попыток','Результат'],jobs.map(j=>[
- '<button data-select-job="'+esc(j.id)+'">'+esc(j.id)+'</button>',esc(j.seed),esc(JSON.stringify(j.factors)), '<span data-status="'+j.status+'" class="pill '+j.status+'">'+labels[j.status]+'</span>',j.attempt,esc(j.error??(j.metrics?'Капитал '+money(j.metrics.capitalMinor)+' мон.':'—'))]));
+ '<button data-select-job="'+esc(j.id)+'">'+esc(j.id)+'</button>',esc(j.seed),esc(JSON.stringify(j.factors)), '<span data-status="'+j.status+'" class="pill '+j.status+'">'+labels[j.status]+'</span>',j.attempt,esc(j.error??(j.metrics?(hiring?'Сводка найма':'Капитал '+money(j.metrics.capitalMinor)+' мон.'):'—'))]));
  $('runs-page').textContent=(runsPage+1)+' / '+Math.max(1,Math.ceil(s.jobs.length/50));
- document.querySelectorAll('[data-control]').forEach(b=>b.disabled=!active);
+ document.querySelectorAll('[data-control]').forEach(b=>{b.hidden=hiring;b.disabled=!active||hiring;});
 }
 function updateAttempts(){const job=currentJob();if(!job)return;const old=$('attempt').value;$('attempt').innerHTML=Array.from({length:job.attempt},(_,i)=>'<option>'+(i+1)+'</option>').join('');$('attempt').value=old&&Number(old)<=job.attempt?old:String(job.attempt);$('world-slider').max=job.progress?.tick??job.metrics?.ticks??job.ticks;}
 $('job').addEventListener('change',()=>{ $('attempt').value='';updateAttempts();loadDetailTab().catch(alertError);});
@@ -216,7 +226,10 @@ bind('runs-prev',()=>{runsPage=Math.max(0,runsPage-1);renderDetail();});bind('ru
 async function manage(action,extra={}){return api('/api/manage',{action,id:selectedId,...extra});}
 bind('rename',async()=>{const name=prompt('Новое название',currentSeries().name??currentSeries().plan.id);if(name){await manage('rename',{name});await refresh();}});
 bind('archive',async()=>{await manage(currentSeries().archived?'restore':'archive');await refresh();await showPage('catalog');});
-bind('duplicate',async()=>{const r=await manage('duplicate');await setPlan(r.plan);await showPage('new');});
+bind('duplicate',async()=>{const r=await manage('duplicate');
+ if(r.plan.hiring){setHiringForm(r.plan);await showPage('hiring');return;}
+ await setPlan(r.plan);await showPage('new');
+});
 bind('delete',async()=>{if(confirm('Удалить опыт и все его файлы с диска?')){await manage('delete');selected.delete(selectedId);await refresh();await showPage('catalog');}});
 bind('bulk-delete',async()=>{if(!selected.size)throw Error('Выберите опыты');if(confirm('Удалить выбранные опыты и все их файлы с диска?')){await api('/api/manage',{action:'delete',selected:[...selected]});selected.clear();await refresh();}});
 async function download(url,name){const r=await fetch(url,{headers:{'X-Lab-Token':token}});if(!r.ok){const e=await r.json();throw Error(e.error);}const link=document.createElement('a');link.href=URL.createObjectURL(await r.blob());link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}
@@ -229,7 +242,7 @@ bind('compare',async()=>{
  $('comparison').innerHTML='<div class="panel"><h2>Сравнение выбранных серий</h2>'+table(['Опыт / вариант','Человеческий участник','Завершено',...fields.map(f=>f[0])],data.groups.map(g=>[esc(g.series+' / '+g.arm),humanPolicy(g.electionPolicy),g.complete,...fields.map(([,key,format])=>{const value=g.metrics[key]?.median;return value==null?'—':esc(format?format(value):value);})]))+'<p class="muted">Парных сравнений: '+data.pairedRightMinusLeft.length+'. Повторы одного seed не являются независимой выборкой.</p><pre>'+esc(JSON.stringify(data.pairedRightMinusLeft,null,2))+'</pre></div>';
 });
 async function loadDetailTab(){
- stopPlayback();if(!$('attempt').value)return;
+ stopPlayback();if(detailTab==='hiring'){await loadHiring();return;}if(!$('attempt').value)return;
  if(detailTab==='world')await openWorld();
  if(detailTab==='files')await loadFiles();
  if(detailTab==='journal'){journalCursor=0;await loadJournal();}
@@ -409,7 +422,11 @@ function refreshCity(){
  const historical=$('city-profile').value==='historical';
  $('city-industry').disabled=historical;
  const timeout=Math.min(catalog.limits.timeoutSeconds,Math.max(300,ticks*4));
- $('city-note').textContent=(historical?'Исторический профиль I6-C7.2.':map.note)+(candidate.disabled&&$('city-human').value==='ballot-only'?' При первом ожидающем голосовании прогон остановится с указанием причины.':' Подписанная политическая договорённость имеет приоритет над автоматическим голосом.');
+ $('city-note').textContent=(historical?'Исторический профиль I6-C7.2.':({
+  'ordinary-demand':'65% остатка бюджета столицы на недавний выпуск.',
+  'ordinary-development':'Изменения транспорта, расширения цеха II и XP за сыр.',
+  'ordinary-combined':'Изменения спроса и развития в одной партии.'
+ }[$('city-profile').value]||map.note))+(candidate.disabled&&$('city-human').value==='ballot-only'?' При первом ожидающем голосовании прогон остановится с указанием причины.':' Подписанная политическая договорённость имеет приоритет над автоматическим голосом.');
  const runs=Math.max(1,Number($('city-seed-count').value)||1)*Math.max(1,Number($('city-repeats').value)||1);
  let text=runs+' × '+ticks.toLocaleString('ru-RU')+' тиков. Предохранитель '+timeout+' с на прогон. Скорость зависит от состава и состояния мира. ';
  if(recording==='detailed')text+='Полная запись кадров может занять гигабайты. ';
@@ -439,7 +456,7 @@ bind('start-city',async()=>{
  if(recording==='detailed'&&ticks>=1000&&!confirm('Подробная запись хранит кадр мира на каждый тик. При '+ticks+' тиках это может занять сотни мегабайт. Продолжить?'))return;
  const historical=$('city-profile').value==='historical', profile=historical?choice.historical:choice;
  const candidate=$('city-candidate').value;
- const plan={version:1,id:'city-economy',title,scenario:profile.path,economy:profile.economy,ordinaryNpcCount:npcs,ticks,
+ const plan={version:1,id:'city-economy',title,scenario:profile.path,economy:historical?profile.economy:$('city-profile').value,ordinaryNpcCount:npcs,ticks,
   seeds:Array.from({length:seedCount},(_,i)=>seed+i),repetitions,mode:'algorithmic',factors:[],recording,
   ordinaryDifficulty:$('city-difficulty').value,timeoutSeconds:Math.min(catalog.limits.timeoutSeconds,Math.max(300,ticks*4)),
   electionPolicy:{human:$('city-human').value,ballot:$('city-auto').checked?(candidate==='self'?'self':Number(candidate)):'off',continueAfterVictory:$('city-continue').checked}};
@@ -451,3 +468,71 @@ bind('start-city',async()=>{
 window.openStudy=async function(id,job){selectedId=id;runsPage=0;detailTab='analysis';await showPage('detail');if(job&&[...$('job').options].some(option=>option.value===job))$('job').value=job;tab('detail-tabs','detail-','detail-panel','analysis');await loadDetailTab();};
 window.labLabels=labels;window.labEsc=esc;window.labBytes=bytes;window.labPage=()=>page;window.labState=()=>state;window.labCatalog=()=>catalog;
 let refreshing=false;const poll=setInterval(async()=>{if(refreshing)return;refreshing=true;try{await refresh();}catch(e){alertError(e);}finally{refreshing=false;}},1000);init().catch(alertError);
+
+const hiringDescriptions={
+ discovery:'Пассивное наблюдение, фиксированные пары и самостоятельный выбор опыта на тех же исходных мирах.',
+ boundaries:'Одна пара опытов. Сравнение уверенности, уверенных ошибок и запросов данных до и после опыта.',
+ change:'Четыре условия: без изменений, смена правила, повышение ставки конкурента, оба события.'
+};
+function refreshHiringForm(){
+ const preset=$('hiring-preset').value;
+ $('hiring-pairs').disabled=preset!=='discovery';
+ $('hiring-description').textContent=hiringDescriptions[preset];
+ document.querySelectorAll('.hiring-model').forEach(label=>label.hidden=$('hiring-source').value!=='ollama');
+}
+function setHiringForm(plan){
+ $('hiring-preset').value=plan.hiring.preset;$('hiring-pairs').value=plan.hiring.pairs;
+ copiedHiringSeeds=plan.seeds;
+ $('hiring-seed').value=plan.seeds[0];$('hiring-seed-count').value=plan.seeds.length;
+ $('hiring-source').value=plan.hiring.ollama?'ollama':'algorithmic';
+ if(plan.hiring.ollama){$('hiring-model').value=plan.hiring.ollama.model;$('hiring-endpoint').value=plan.hiring.ollama.endpoint;}
+ refreshHiringForm();
+}
+$('hiring-preset').addEventListener('change',refreshHiringForm);
+$('hiring-source').addEventListener('change',refreshHiringForm);
+refreshHiringForm();
+let copiedHiringSeeds=null;
+$('hiring-seed').addEventListener('input',()=>{copiedHiringSeeds=null;});
+$('hiring-seed-count').addEventListener('input',()=>{copiedHiringSeeds=null;});
+bind('start-hiring',async()=>{
+ const count=integer($('hiring-seed-count').value,1,20,'Число seed');
+ const seed=integer($('hiring-seed').value,0,Number.MAX_SAFE_INTEGER-count+1,'Seed');
+ const preset=$('hiring-preset').value;
+ const hiring={preset,pairs:preset==='discovery'?integer($('hiring-pairs').value,1,5,'Пары опытов'):1};
+ if($('hiring-source').value==='ollama')hiring.ollama={endpoint:$('hiring-endpoint').value.trim(),model:$('hiring-model').value.trim()};
+ $('start-hiring').disabled=true;
+ try{
+  const result=await api('/api/hiring/start',{version:1,hiring,seeds:copiedHiringSeeds??Array.from({length:count},(_,i)=>seed+i)});
+  selectedId=result.id;await refresh();await showPage('detail');
+ }finally{$('start-hiring').disabled=false;}
+});
+let hiringReportKey='';
+async function loadHiring(){
+ const params=attemptParams(),job=currentJob(),key=JSON.stringify([params,job?.status,job?.attempt]);
+ if(hiringReportKey===key)return;
+ hiringReportKey=key;$('hiring-download').hidden=true;
+ const target=$('hiring-report');
+ if(!params.attempt||!job||(['queued','running'].includes(job.status)&&Number(params.attempt)===job.attempt)){
+  target.textContent='Сводка появится после завершения эпизодов.';return;
+ }
+ try{
+  const result=await api(query('/api/hiring',params));
+  if(hiringReportKey!==key)return;
+  const fraction=n=>n==null?'—':(100*n).toLocaleString('ru-RU',{maximumFractionDigits:1})+'%';
+  const number=n=>n==null?'—':n.toLocaleString('ru-RU',{maximumFractionDigits:2});
+  const names={passive:'Пассивное наблюдение',fixed:'Фиксированные опыты',adaptive:'Самостоятельный выбор',
+   boundaries:'Границы знания',unchanged:'Без изменений',rule:'Смена правила',competitor:'Ставка конкурента',both:'Оба события'};
+  const change=result.preset==='change';
+  target.innerHTML='<h2>Сводка по seed '+esc(result.seed)+'</h2><p>Источник решений · '+esc(
+   result.model?result.model+' · запросов '+result.modelRequests:result.decisions==='recorded'?'записанные решения':'алгоритм')+'</p>'+
+   table(['Условие','Эпизоды','Точность k','Ошибка прогноза, чел.','Уверенность до → после','Уверенные ошибки до → после',
+    'Запросы данных','Пар опытов',...(change?['Точность диагноза','Ложные тревоги','Восстановление, тики']:[])],result.groups.map(g=>[
+    esc(names[g.group]??g.group),g.n,fraction(g.accuracy),number(g.forecastMae),fraction(g.initialConfidence)+' → '+fraction(g.finalConfidence),
+    fraction(g.initialConfidentErrorRate)+' → '+fraction(g.confidentErrorRate),g.dataRequests,g.experiments,
+    ...(change?[fraction(g.diagnosisAccuracy),g.falseAlarms,number(g.recoveryTicks)]:[])]));
+  $('hiring-download').hidden=false;
+ }catch(error){
+  if(hiringReportKey===key)target.textContent=job.error||String(error.message);
+ }
+}
+bind('hiring-download',()=>download('/files/'+encodeURIComponent(selectedId)+'/'+prefix()+'hiring-journal.jsonl','hiring-journal.jsonl'));

@@ -38,9 +38,8 @@ public sealed class OllamaAdapter : ILocalModelAdapter, IDisposable
         catch(OperationCanceledException){return "AvailabilityTimeout";}
         catch(Exception e) when(e is HttpRequestException or IOException or JsonException or KeyNotFoundException or InvalidOperationException){return "RuntimeUnavailable";}
     }
-    public async Task<ModelReply> CompleteAsync(ModelRequest request, CancellationToken cancellationToken)
+    public Task<ModelReply> CompleteAsync(ModelRequest request, CancellationToken cancellationToken)
     {
-        var watch = Stopwatch.StartNew();
         var schema = new
         {
             type = "object", additionalProperties = false,
@@ -55,12 +54,18 @@ public sealed class OllamaAdapter : ILocalModelAdapter, IDisposable
                 reasonSummary = new { type = "string", maxLength = 256 }
             }
         };
+        return CompleteStructuredAsync(request.Prompt, schema, cancellationToken);
+    }
+
+    public async Task<ModelReply> CompleteStructuredAsync(string prompt, object schema, CancellationToken cancellationToken)
+    {
+        var watch = Stopwatch.StartNew();
         byte[] body = JsonSerializer.SerializeToUtf8Bytes(new
         {
             // qwen3.5 по умолчанию думает и забирает весь num_predict, оставляя content пустым.
             model = _settings.Model, stream = false, think = false, format = schema, keep_alive = "5m",
             options = new { num_ctx = _settings.ContextTokens, num_predict = _settings.MaximumOutputTokens, temperature = 0, seed = _settings.Seed },
-            messages = new[] { new { role = "user", content = request.Prompt } }
+            messages = new[] { new { role = "user", content = prompt } }
         });
         if (body.Length > 64 * 1024) return new(null, "RequestTooLarge");
         try

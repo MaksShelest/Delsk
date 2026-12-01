@@ -6,13 +6,21 @@ namespace Simulation.Core;
 public sealed record IndustryProduct(string RecipeId,string ItemId,long Quantity,long XpPerUnit,int TechnologyLevel);
 public sealed record DevelopmentIndustry(string Id,ImmutableArray<IndustryProduct> Products);
 public sealed record DevelopmentRules(ImmutableArray<DevelopmentIndustry> Industries,int QuestSlots=2,long QuestReviewTicks=1200,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<long> PublicProjectOffers=default)
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<long> PublicProjectOffers=default,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long StarterExpansionXp=0)
 {
     public static int Technology(long xp)=>xp>=40000?5:xp>=12000?4:xp>=3000?3:xp>=600?2:1;
     public static long Threshold(int level)=>level switch{1=>0,2=>600,3=>3000,4=>12000,5=>40000,_=>throw new ArgumentOutOfRangeException(nameof(level))};
+    public long ExpansionThreshold(string industry, int level) =>
+        level == 2 && StarterExpansionXp > 0 && StartingSpecializations.Direction(industry) is not null
+            ? StarterExpansionXp : Threshold(level);
+
+    public bool CanConstructLevel(string industry, int level, long xp) =>
+        level is >= 1 and <= 5 && xp >= ExpansionThreshold(industry, level);
+
     public void Validate()
     {
-        if(QuestSlots!=2||QuestReviewTicks!=1200||Industries.IsDefaultOrEmpty||Industries.Select(i=>i.Id).Distinct(StringComparer.Ordinal).Count()!=Industries.Length||
+        if(StarterExpansionXp is < 0 or > 600 || QuestSlots!=2||QuestReviewTicks!=1200||Industries.IsDefaultOrEmpty||Industries.Select(i=>i.Id).Distinct(StringComparer.Ordinal).Count()!=Industries.Length||
             Industries.Any(i=>string.IsNullOrWhiteSpace(i.Id)||i.Products.IsDefaultOrEmpty||i.Products.Any(p=>p.Quantity<=0||p.XpPerUnit<=0||p.TechnologyLevel is <1 or >5)))throw new ArgumentException("Invalid development rules");
     }
 }

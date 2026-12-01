@@ -70,7 +70,7 @@ public sealed partial class AlgorithmicController
         foreach(var b in o.Buildings.Where(b=>b.Kind==BuildingKind.Production))
         {
             if(d.Projects.Any(p=>p.BuildingId==b.Id.Value)||o.Enterprises.Single(e=>e.Id.Value==b.Id.Value).ReasonCode=="PreparingDemolition")continue;
-            var type=o.BuildingTypes.Single(t=>t.Id==b.TypeId);var next=type.Levels.SingleOrDefault(l=>l.Level==b.Level+1);if(next is null||d.Experience.Single(x=>x.Industry==b.TypeId).TechnologyLevel<next.Level)continue;
+            var type=o.BuildingTypes.Single(t=>t.Id==b.TypeId);var next=type.Levels.SingleOrDefault(l=>l.Level==b.Level+1);if(next is null||!d.Rules.CanConstructLevel(b.TypeId,next.Level,d.Experience.Single(x=>x.Industry==b.TypeId).Total))continue;
             var input=Inventory(o,b.InputId);var enterprise=o.Enterprises.Single(e=>e.Id.Value==b.Id.Value);
             var face=FacingOf(d,b.Position);
             var cells=next.Footprint.Select(c=>IndustrialParcels.Place(b.Position,face.X,face.Z,c.X,c.Z)).ToArray();var plots=cells.Select(c=>o.Plots.SingleOrDefault(p=>p.Position==c)).ToArray();

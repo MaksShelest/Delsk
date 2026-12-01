@@ -66,7 +66,7 @@ public sealed partial class SimulationEngine
         var level=b.Type.Levels.SingleOrDefault(l=>l.Level==b.Level+1);if(level is null)return null;
         var blockers=new List<string>();int known=Experience(b.Owner,b.Type.Id).TechnologyLevel;
         if(ServicePointBusy(b.Input)||b.Output is {} serviceOutput&&ServicePointBusy(serviceOutput))blockers.Add("DeliveryServiceCommitment");
-        if(known<level.Level)blockers.Add("IndustryTechnologyRequired");
+        if(!Development.CanConstructLevel(b.Type.Id,level.Level,Experience(b.Owner,b.Type.Id).Total))blockers.Add("IndustryTechnologyRequired");
         if(UnitsFor(b.Id).Any(e=>e.Enabled||e.Batch is not null)||_workshopInstallations.Values.Any(w=>w.Enterprise.Value==b.Id))blockers.Add("ProductionNotSafe");
         if(StorageWorkAt(b.Position))blockers.Add("ConstructionInProgress");if(PreparingDemolition(b.Id))blockers.Add("PreparingDemolition");
         var contour=_developmentBuildings[b.Id].Contour;
@@ -96,7 +96,7 @@ public sealed partial class SimulationEngine
         if(StorageWorkAt(anchor))throw new RuleViolation("ConstructionInProgress");
         var level=type.Levels.SingleOrDefault(l=>l.Level==(building?.Level??0)+1)??throw new RuleViolation("MaxLevel");
         if(building is not null&&command.Action.Quantity!=level.Level)throw new RuleViolation("StaleDevelopmentLevel");
-        if(Experience(actor.Id,type.Id).TechnologyLevel<level.Level)throw new RuleViolation("IndustryTechnologyRequired");
+        if(!Development.CanConstructLevel(type.Id,level.Level,Experience(actor.Id,type.Id).Total))throw new RuleViolation("IndustryTechnologyRequired");
         var contour=building is null?DevelopmentContour(anchor,type):_developmentBuildings[building.Id].Contour;
         RequireDevelopmentContour(contour,actor.Id,building?.Id??0);
         var cells=BuildingFootprint(anchor,type,level.Level);
