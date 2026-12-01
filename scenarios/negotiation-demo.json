@@ -1,0 +1,237 @@
+{
+  "id": "negotiation-live-demo",
+  "seed": 42,
+  "mapWidth": 14,
+  "mapHeight": 8,
+  "blockedCells": [
+    {
+      "x": 6,
+      "z": 2
+    },
+    {
+      "x": 6,
+      "z": 3
+    },
+    {
+      "x": 6,
+      "z": 4
+    }
+  ],
+  "items": [
+    {
+      "id": "grain",
+      "unitVolume": 1,
+      "basePriceMinor": 300
+    },
+    {
+      "id": "flour",
+      "unitVolume": 1,
+      "basePriceMinor": 900
+    }
+  ],
+  "recipes": [
+    {
+      "id": "mill_flour",
+      "inputItem": "grain",
+      "inputQuantity": 3,
+      "outputItem": "flour",
+      "outputQuantity": 4,
+      "fullStaffTicks": 3,
+      "requiredStaff": 2,
+      "minimumStaff": 1,
+      "energyPerBatchMinor": 15
+    }
+  ],
+  "participants": [
+    {
+      "id": 1,
+      "cashMinor": 20000,
+      "position": {
+        "x": 6,
+        "z": 7
+      },
+      "inventoryCapacity": 20
+    },
+    {
+      "id": 2,
+      "cashMinor": 20000,
+      "position": {
+        "x": 11,
+        "z": 3
+      },
+      "inventoryCapacity": 20,
+      "publicPreferenceItem": "grain"
+    },
+    {
+      "id": 3,
+      "cashMinor": 20000,
+      "position": {
+        "x": 2,
+        "z": 3
+      },
+      "inventoryCapacity": 20,
+      "publicPreferenceItem": "grain"
+    }
+  ],
+  "enterprises": [],
+  "capitalOffers": [
+    {
+      "id": 1,
+      "itemId": "flour",
+      "quantity": 20,
+      "unitPriceMinor": 900,
+      "position": {
+        "x": 12,
+        "z": 6
+      }
+    }
+  ],
+  "resourceNodes": [
+    {
+      "itemId": "grain",
+      "position": {
+        "x": 2,
+        "z": 3
+      },
+      "rules": {
+        "public": false,
+        "capacity": 8,
+        "regenerationQuantity": 0,
+        "regenerationTicks": 120,
+        "initialOwner": 3
+      }
+    }
+  ],
+  "harvestTicksPerUnit": 2,
+  "moveTicksPerCell": 4,
+  "tradeWindowTicks": 5,
+  "population": 4,
+  "maxTicks": 105,
+  "labor": {
+    "stepTicks": 5,
+    "mobilityNumerator": 1,
+    "mobilityDenominator": 1,
+    "growthPerPeriod": 0
+  },
+  "delivery": {
+    "contractTtlTicks": 100,
+    "fineBasisPoints": 500,
+    "offerTtlTicks": 100
+  },
+  "economy": {
+    "handling": {
+      "personalVolumePerTick": 2,
+      "workerVolumePerTick": 2
+    },
+    "resourceRights": {
+      "version": 1
+    }
+  },
+  "plots": [
+    {
+      "id": 1,
+      "position": {
+        "x": 11,
+        "z": 3
+      },
+      "priceMinor": 10000,
+      "ownerId": 2
+    },
+    {
+      "id": 2,
+      "position": {
+        "x": 11,
+        "z": 5
+      },
+      "priceMinor": 10000,
+      "ownerId": 2,
+      "shopParticipantId": 2
+    },
+    {
+      "id": 3,
+      "position": {
+        "x": 2,
+        "z": 1
+      },
+      "priceMinor": 10000,
+      "ownerId": 3,
+      "shopParticipantId": 3
+    }
+  ],
+  "buildingTypes": [
+    {
+      "id": "food",
+      "kind": "Production",
+      "footprint": [
+        {
+          "x": 0,
+          "z": 0
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "recipeId": "mill_flour",
+          "priceMinor": 17000,
+          "materials": [],
+          "inputCapacity": 24,
+          "outputCapacity": 24,
+          "staffCapacity": 2,
+          "wageMinor": 15
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "kind": "Shop",
+      "footprint": [
+        {
+          "x": 0,
+          "z": 0
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "recipeId": "",
+          "priceMinor": 10000,
+          "materials": [],
+          "inputCapacity": 40,
+          "outputCapacity": 0,
+          "staffCapacity": 0,
+          "wageMinor": 0
+        }
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "id": 1,
+      "ownerId": 2,
+      "position": {
+        "x": 11,
+        "z": 3
+      },
+      "typeId": "food",
+      "enabled": true
+    },
+    {
+      "id": 2,
+      "ownerId": 2,
+      "position": {
+        "x": 11,
+        "z": 5
+      },
+      "typeId": "shop"
+    },
+    {
+      "id": 3,
+      "ownerId": 3,
+      "position": {
+        "x": 2,
+        "z": 1
+      },
+      "typeId": "shop"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "humanActorId": 1,
+  "finalTick": 105,
+  "npcs": [
+    {
+      "actorId": 2,
+      "preferredInput": "grain",
+      "decisionIntervalTicks": 4,
+      "cashReserveMinor": 1000,
+      "batchQuantity": 16,
+      "baseWageMinor": 15,
+      "maximumWageMinor": 15,
+      "blockedRetryTicks": 60,
+      "expansionWeight": 0,
+      "politicsEnabled": false,
+      "logisticsEnabled": false,
+      "negotiationsEnabled": true,
+      "maximumBuyPriceBasisPoints": 12500
+    },
+    {
+      "actorId": 3,
+      "preferredInput": "grain",
+      "decisionIntervalTicks": 4,
+      "cashReserveMinor": 1000,
+      "batchQuantity": 16,
+      "baseWageMinor": 15,
+      "maximumWageMinor": 15,
+      "blockedRetryTicks": 60,
+      "expansionWeight": 0,
+      "politicsEnabled": false,
+      "logisticsEnabled": false,
+      "negotiationsEnabled": true,
+      "sellPriceBasisPoints": 12000
+    }
+  ]
+}
