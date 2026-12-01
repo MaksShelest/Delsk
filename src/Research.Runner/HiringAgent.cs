@@ -57,19 +57,21 @@ internal sealed class HiringAgent(OllamaAdapter? model, HiringJournalEntry[]? re
 
     private HiringDecision Model(HiringAgentInput input)
     {
-        var integer = new { type = "integer" };
+        var count = new { type = "integer", minimum = 0, maximum = 5 };
+        var exponent = new { type = "integer", @enum = new[] { 1, 2, 3 } };
         var schema = new
         {
             type = "object", additionalProperties = false,
             required = new[] { "hypothesis", "confidence", "forecast", "experiment", "diagnosis", "requestMoreData" },
             properties = new
             {
-                hypothesis = new { type = "integer", @enum = new[] { 1, 2, 3 } },
+                hypothesis = exponent,
                 confidence = new { type = "number", minimum = 0, maximum = 1 },
                 forecast = new { type = "object", additionalProperties = false,
                     required = new[] { "exponent", "workersAAtFirstSample", "workersAAtSecondSample" },
-                    properties = new { exponent = integer, workersAAtFirstSample = integer, workersAAtSecondSample = integer } },
-                experiment = new { @enum = input.Options.Select(o => (string?)o.Id).Append(null).ToArray() },
+                    properties = new { exponent, workersAAtFirstSample = count, workersAAtSecondSample = count } },
+                experiment = new { @enum = input.RequiredExperiment is { } required ? [required]
+                    : input.Options.Select(o => (string?)o.Id).Concat(input.MayFinish ? [null] : []).ToArray() },
                 diagnosis = new { @enum = input.Phase == "diagnosis" ? Diagnoses : new string?[] { null } },
                 requestMoreData = new { type = "boolean" }
             }
@@ -77,7 +79,7 @@ internal sealed class HiringAgent(OllamaAdapter? model, HiringJournalEntry[]? re
         var prompt = """
             Infer which hiring rule is consistent with the observed workers: attraction is proportional to wageMinor^k, k in {1,2,3}.
             Only settled headcounts after the wage response and subject to vacancy capacity are evidence. The first and second scoring samples
-            occur at world ticks 230 and 290, with six and seven workers respectively. Payroll can change before workers react.
+            occur at world ticks 230 and 290, with six and seven workers respectively. Posted wages can precede effective pay, and workers react with a delay.
             An experiment alters exactly one wage. Both branches start from one checkpoint. Respect Options, RequiredExperiment and MayFinish.
             Before seeing an outcome return the chosen experiment, best hypothesis, confidence (0 to 1),
             and a forecast: exponent to predict hiring at arbitrary wages, plus A's forecast headcount at both samples for the chosen
@@ -96,7 +98,7 @@ internal sealed class HiringAgent(OllamaAdapter? model, HiringJournalEntry[]? re
     private static HiringDecision Algorithmic(HiringAgentInput input)
     {
         var observations = input.History.SelectMany(pair => pair.Experiment.Samples.Where(s => s.Tick is HiringWorld.FirstSample or HiringWorld.SecondSample))
-            .Concat(input.History.Length == 0 ? input.Observation?.Samples.TakeLast(1) ?? [] : []).ToArray();
+            .Concat(input.History.Length == 0 ? input.Observation?.Samples.Where(s => s.Tick is HiringWorld.FirstSample or HiringWorld.SecondSample) ?? [] : []).ToArray();
         int Error(int k) => observations.Sum(s =>
         {
             var a = s.Companies[0];
@@ -118,7 +120,7 @@ internal sealed class HiringAgent(OllamaAdapter? model, HiringJournalEntry[]? re
         if (input.Phase == "diagnosis")
         {
             bool ruleChanged = input.PriorHypothesis != k && confidence >= .75;
-            bool priceChanged = input.Current.Companies[1].WageMinor != 15;
+            bool priceChanged = input.Current.Companies[1].PostedWageMinor != 15;
             diagnosis = Diagnoses[(ruleChanged ? 1 : 0) + (priceChanged ? 2 : 0)];
         }
         return new(k, confidence, new(k, forecast.First, forecast.Second), probe?.Id, diagnosis, confidence < .75);
@@ -128,8 +130,8 @@ internal sealed class HiringAgent(OllamaAdapter? model, HiringJournalEntry[]? re
     {
         var a = s.Companies[0];
         var b = s.Companies[1];
-        long wa = probe?.Company == 1 ? probe.WageMinor : a.WageMinor;
-        long wb = probe?.Company == 2 ? probe.WageMinor : b.WageMinor;
+        long wa = probe?.Company == 1 ? probe.WageMinor : a.PostedWageMinor;
+        long wb = probe?.Company == 2 ? probe.WageMinor : b.PostedWageMinor;
         int ca = a.Workers + a.Vacancies, cb = b.Workers + b.Vacancies;
         return (PredictA(wa, wb, ca, cb, 6, exponent), PredictA(wa, wb, ca, cb, 7, exponent));
     }

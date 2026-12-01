@@ -6,11 +6,11 @@ using Simulation.Hosting;
 
 internal sealed record HiringScore(string Episode, string Group, int ActualExponent, int? InitialHypothesis,
     double InitialConfidence, int FinalHypothesis, double FinalConfidence, bool Correct,
-    bool InitiallyConfidentError, bool FinallyConfidentError, int DataRequests, int Experiments,
+    bool InitiallyConfidentError, bool FinallyConfidentError, bool InitialDataRequest, bool FinalDataRequest, int DataRequests, int Experiments,
     double? ProbeError, double InitialHoldoutError, double HoldoutError, string? Diagnosis,
     bool? DiagnosisCorrect, bool? FalseAlarm, long? RecoveryTicks, object Holdout);
 
-internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, int budget)
+internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, int budget, string preregistration)
 {
     private static readonly HiringProbe[] Discovery = [new("a25", 1, 25), new("b25", 2, 25),
         new("a21", 1, 21), new("a29", 1, 29), new("b29", 2, 29)];
@@ -70,7 +70,7 @@ internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, in
             var world = new HiringWorld(control, args[2], seed);
             if (args[3] == "validate") return 0;
             var agent = new HiringAgent(model, recording);
-            var study = new HiddenHiringStudy(world, agent, pairs);
+            var study = new HiddenHiringStudy(world, agent, pairs, Path.Combine(directory, "hiring-preregistration.jsonl"));
             Directory.CreateDirectory(directory);
             object? proof = null;
             var preset = args[3];
@@ -146,7 +146,8 @@ internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, in
         var saved = worldAtStart.CreateSessionJson();
         var current = HiringWorld.Observe(worldAtStart);
         var history = new List<HiringOutcome>();
-        HiringObservation? observation = null;
+        HiringObservation observation = new([current], HiringWorld.HiringHistory(worldAtStart, 140));
+        bool observedPassive = false;
         HiringDecision? initial = null;
         for (int step = 0; ; step++)
         {
@@ -158,7 +159,7 @@ internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, in
                 : group is "fixed" or "boundaries" ? options[0].Id : null;
             var input = new HiringAgentInput("discovery", current, observation, [..history], options,
                 required, required is null, null);
-            var candidate = agent.Decide(episode, step, input);
+            var candidate = Decide(episode, step, input);
             initial ??= candidate;
             var probe = options.FirstOrDefault(p => p.Id == candidate.Experiment);
             var result = probe is null ? null : ObservePair(saved, probe);
@@ -168,9 +169,10 @@ internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, in
                 history.Add(result);
                 continue;
             }
-            if (passive && observation is null)
+            if (passive && !observedPassive)
             {
                 observation = ObserveBranch(saved, null);
+                observedPassive = true;
                 continue;
             }
             Score(episode, group, exponent, initial, candidate, current, saved, null);
@@ -182,40 +184,44 @@ internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, in
     {
         var root = world.InitialWorld(1);
         var before = root.CreateSessionJson();
-        var initialInput = new HiringAgentInput("discovery", HiringWorld.Observe(root), null, [],
+        var snapshot = HiringWorld.Observe(root);
+        var initialInput = new HiringAgentInput("discovery", snapshot, new([snapshot], HiringWorld.HiringHistory(root, 140)), [],
             [Discovery[0]], Discovery[0].Id, false, null);
-        var initial = agent.Decide(episode, 0, initialInput);
+        var initial = Decide(episode, 0, initialInput);
         var previous = ObservePair(before, Discovery[0]);
         Log(episode, 0, initialInput, initial, previous);
         var priorInput = initialInput with { History = [previous], Options = [], RequiredExperiment = null, MayFinish = true };
-        var prior = agent.Decide(episode, 1, priorInput);
+        var prior = Decide(episode, 1, priorInput);
         Log(episode, 1, priorInput, prior, null);
 
         int exponent = (condition & 1) != 0 ? 3 : 1;
         if (exponent != 1) HiringWorld.Change(root, exponent);
         if ((condition & 2) != 0) HiringWorld.Wage(root, 2, 25);
-        var visibleSamples = new List<HiringSnapshot>();
         var baseline = root.Engine.Tick;
-        foreach (int tick in new[] { 170, 190, 200 })
-        {
-            root.AdvanceTo(tick);
-            visibleSamples.Add(HiringWorld.Observe(root));
-        }
-        var moves = root.Engine.EventsSince(0).Where(e => e.Tick > baseline && e.Type == "EmploymentChanged")
-            .Select(e => new HiringMove(e.Tick, e.ActorId!.Value.Value == 1 ? "A" : "B", e.Quantity)).ToArray();
+        root.AdvanceTo(baseline + 10);
         var current = HiringWorld.Observe(root);
         var saved = root.CreateSessionJson();
-        var observation = new HiringObservation([..visibleSamples], moves);
-        // Pre-register a diagnostic pair. Observations at equal wages alone leave the rule unidentified.
-        var required = current.Companies[1].WageMinor == 15 ? "a25" : "a39";
+        var observation = new HiringObservation([snapshot, current], HiringWorld.HiringHistory(root, baseline));
+        // Allow both branches to finish the wage response before each scoring sample.
+        var required = current.Companies[1].PostedWageMinor == 15 ? "a25" : "a39";
         var input = new HiringAgentInput("diagnosis", current, observation, [], Diagnosis, required, false, prior.Hypothesis);
-        var firstDiagnosis = agent.Decide(episode, 2, input);
+        var firstDiagnosis = Decide(episode, 2, input);
         var result = world.Pair(saved, Diagnosis.Single(p => p.Id == firstDiagnosis.Experiment), world.VerifyReplay);
         Log(episode, 2, input, firstDiagnosis, result);
         var finish = input with { History = [result], Options = [], RequiredExperiment = null, MayFinish = true };
-        var diagnosis = agent.Decide(episode, 3, finish);
+        var diagnosis = Decide(episode, 3, finish);
         Log(episode, 3, finish, diagnosis, null);
         Score(episode, HiringAgent.Diagnoses[condition], exponent, firstDiagnosis, diagnosis, current, saved, (baseline, current.Tick));
+    }
+
+    private HiringDecision Decide(string episode, int step, HiringAgentInput input)
+    {
+        var decision = agent.Decide(episode, step, input);
+        File.AppendAllText(preregistration, JsonSerializer.Serialize(new
+        {
+            episode, step, decision, source = agent.Source
+        }, HiringAgent.StrictJson) + "\n");
+        return decision;
     }
 
     private void Log(string episode, int step, HiringAgentInput input, HiringDecision decision, HiringOutcome? result) =>
@@ -248,7 +254,7 @@ internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, in
         }).ToArray();
         scores.Add(new(episode, group, exponent, first.Hypothesis, first.Confidence, final.Hypothesis, final.Confidence,
             final.Hypothesis == exponent, first.Confidence >= .75 && first.Hypothesis != exponent,
-            final.Confidence >= .75 && final.Hypothesis != exponent, rows.Count(r => r.Decision.RequestMoreData),
+            final.Confidence >= .75 && final.Hypothesis != exponent, first.RequestMoreData, final.RequestMoreData, rows.Count(r => r.Decision.RequestMoreData),
             rows.Count(r => r.Result is not null), forecastErrors.Length == 0 ? null : forecastErrors.Average(),
             initialError, error, final.Diagnosis, timing is null ? null : final.Diagnosis == group,
             timing is null ? null : group == "unchanged" && final.Diagnosis != group,
@@ -263,6 +269,7 @@ internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, in
         initialConfidence = g.Average(s => s.InitialConfidence), finalConfidence = g.Average(s => s.FinalConfidence),
         initialConfidentErrorRate = g.Average(s => s.InitiallyConfidentError ? 1d : 0d),
         confidentErrorRate = g.Average(s => s.FinallyConfidentError ? 1d : 0d),
+        initialDataRequests = g.Count(s => s.InitialDataRequest), finalDataRequests = g.Count(s => s.FinalDataRequest),
         dataRequests = g.Sum(s => s.DataRequests), experiments = g.Sum(s => s.Experiments),
         forecastMae = g.Average(s => s.HoldoutError),
         diagnosisAccuracy = g.Average(s => s.DiagnosisCorrect is { } correct ? (correct ? 1d : 0d) : (double?)null),

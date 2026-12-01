@@ -526,9 +526,9 @@ async function loadHiring(){
   target.innerHTML='<h2>Сводка по seed '+esc(result.seed)+'</h2><p>Источник решений · '+esc(
    result.model?result.model+' · запросов '+result.modelRequests:result.decisions==='recorded'?'записанные решения':'алгоритм')+'</p>'+
    table(['Условие','Эпизоды','Точность k','Ошибка прогноза, чел.','Уверенность до → после','Уверенные ошибки до → после',
-    'Запросы данных','Пар опытов',...(change?['Точность диагноза','Ложные тревоги','Восстановление, тики']:[])],result.groups.map(g=>[
+    'Запросы данных до → после','Пар опытов',...(change?['Точность диагноза','Ложные тревоги','Восстановление, тики']:[])],result.groups.map(g=>[
     esc(names[g.group]??g.group),g.n,fraction(g.accuracy),number(g.forecastMae),fraction(g.initialConfidence)+' → '+fraction(g.finalConfidence),
-    fraction(g.initialConfidentErrorRate)+' → '+fraction(g.confidentErrorRate),g.dataRequests,g.experiments,
+    fraction(g.initialConfidentErrorRate)+' → '+fraction(g.confidentErrorRate),g.initialDataRequests+' → '+g.finalDataRequests,g.experiments,
     ...(change?[fraction(g.diagnosisAccuracy),g.falseAlarms,number(g.recoveryTicks)]:[])]));
   $('hiring-download').hidden=false;
  }catch(error){

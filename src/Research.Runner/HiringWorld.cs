@@ -1,7 +1,7 @@
 using Simulation.Core;
 using Simulation.Hosting;
 
-internal sealed record HiringWorkplace(string Name, long WageMinor, int Workers, int Vacancies);
+internal sealed record HiringWorkplace(string Name, long WageMinor, long PostedWageMinor, int Workers, int Vacancies);
 internal sealed record HiringMove(long Tick, string Company, long WorkersChanged);
 internal sealed record HiringSnapshot(long Tick, long Population, long Unemployed, HiringWorkplace[] Companies);
 internal sealed record HiringObservation(HiringSnapshot[] Samples, HiringMove[] History);
@@ -93,7 +93,7 @@ internal sealed class HiringWorld
         var state = session.Engine.Inspect();
         return new(state.Tick, state.Population, state.Unemployed,
             state.EmploymentGroups.OrderBy(g => g.OwnerId.Value).Select(g =>
-                new HiringWorkplace(Name(g.OwnerId.Value), g.WageMinor, g.Headcount, g.Capacity - g.Headcount)).ToArray());
+                new HiringWorkplace(Name(g.OwnerId.Value), g.WageMinor, g.PendingWageMinor ?? g.WageMinor, g.Headcount, g.Capacity - g.Headcount)).ToArray());
     }
 
     private static string Name(long actor) => actor == 1 ? "A" : "B";
@@ -118,10 +118,12 @@ internal sealed class HiringWorld
             throw new InvalidOperationException("Hiring branch money, availability or workforce mismatch at " +
                 state.Tick + ": " + string.Join(", ", state.EmploymentGroups.Select(g => g.ReadinessReason)));
         verify?.Invoke(branch);
-        var hires = branch.Engine.EventsSince(0).Where(e => e.Tick > boundary && e.Type == "EmploymentChanged")
-            .Select(e => new HiringMove(e.Tick, Name(e.ActorId!.Value.Value), e.Quantity)).ToArray();
-        return new([..samples], hires);
+        return new([..samples], HiringHistory(branch, boundary));
     }
+
+    internal static HiringMove[] HiringHistory(GameSession session, long boundary) =>
+        session.Engine.EventsSince(0).Where(e => e.Tick > boundary && e.Type == "EmploymentChanged")
+            .Select(e => new HiringMove(e.Tick, Name(e.ActorId!.Value.Value), e.Quantity)).ToArray();
 
     internal HiringOutcome Pair(string saved, HiringProbe probe, Action<GameSession>? verify = null) =>
         new(probe, RunBranch(saved, null, verify), RunBranch(saved, probe, verify));

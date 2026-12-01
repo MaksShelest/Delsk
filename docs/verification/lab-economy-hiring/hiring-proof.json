@@ -1,0 +1,324 @@
+{
+  "17": [
+    {
+      "exponent": 1,
+      "control": [
+        3,
+        3
+      ],
+      "treatment": [
+        4,
+        4
+      ],
+      "earlyControl": {
+        "tick": 170,
+        "population": 6,
+        "unemployed": 2,
+        "companies": [
+          {
+            "name": "A",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          },
+          {
+            "name": "B",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          }
+        ]
+      },
+      "earlyTreatment": {
+        "tick": 170,
+        "population": 6,
+        "unemployed": 2,
+        "companies": [
+          {
+            "name": "A",
+            "wageMinor": 15,
+            "postedWageMinor": 25,
+            "workers": 2,
+            "vacancies": 3
+          },
+          {
+            "name": "B",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          }
+        ]
+      }
+    },
+    {
+      "exponent": 2,
+      "control": [
+        3,
+        3
+      ],
+      "treatment": [
+        4,
+        5
+      ],
+      "earlyControl": {
+        "tick": 170,
+        "population": 6,
+        "unemployed": 2,
+        "companies": [
+          {
+            "name": "A",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          },
+          {
+            "name": "B",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          }
+        ]
+      },
+      "earlyTreatment": {
+        "tick": 170,
+        "population": 6,
+        "unemployed": 2,
+        "companies": [
+          {
+            "name": "A",
+            "wageMinor": 15,
+            "postedWageMinor": 25,
+            "workers": 2,
+            "vacancies": 3
+          },
+          {
+            "name": "B",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          }
+        ]
+      }
+    },
+    {
+      "exponent": 3,
+      "control": [
+        3,
+        3
+      ],
+      "treatment": [
+        5,
+        5
+      ],
+      "earlyControl": {
+        "tick": 170,
+        "population": 6,
+        "unemployed": 2,
+        "companies": [
+          {
+            "name": "A",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          },
+          {
+            "name": "B",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          }
+        ]
+      },
+      "earlyTreatment": {
+        "tick": 170,
+        "population": 6,
+        "unemployed": 2,
+        "companies": [
+          {
+            "name": "A",
+            "wageMinor": 15,
+            "postedWageMinor": 25,
+            "workers": 2,
+            "vacancies": 3
+          },
+          {
+            "name": "B",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          }
+        ]
+      }
+    }
+  ],
+  "18": [
+    {
+      "exponent": 1,
+      "control": [
+        3,
+        4
+      ],
+      "treatment": [
+        4,
+        4
+      ],
+      "earlyControl": {
+        "tick": 170,
+        "population": 6,
+        "unemployed": 2,
+        "companies": [
+          {
+            "name": "A",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          },
+          {
+            "name": "B",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          }
+        ]
+      },
+      "earlyTreatment": {
+        "tick": 170,
+        "population": 6,
+        "unemployed": 2,
+        "companies": [
+          {
+            "name": "A",
+            "wageMinor": 15,
+            "postedWageMinor": 25,
+            "workers": 2,
+            "vacancies": 3
+          },
+          {
+            "name": "B",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          }
+        ]
+      }
+    },
+    {
+      "exponent": 2,
+      "control": [
+        3,
+        4
+      ],
+      "treatment": [
+        4,
+        5
+      ],
+      "earlyControl": {
+        "tick": 170,
+        "population": 6,
+        "unemployed": 2,
+        "companies": [
+          {
+            "name": "A",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          },
+          {
+            "name": "B",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          }
+        ]
+      },
+      "earlyTreatment": {
+        "tick": 170,
+        "population": 6,
+        "unemployed": 2,
+        "companies": [
+          {
+            "name": "A",
+            "wageMinor": 15,
+            "postedWageMinor": 25,
+            "workers": 2,
+            "vacancies": 3
+          },
+          {
+            "name": "B",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          }
+        ]
+      }
+    },
+    {
+      "exponent": 3,
+      "control": [
+        3,
+        4
+      ],
+      "treatment": [
+        5,
+        5
+      ],
+      "earlyControl": {
+        "tick": 170,
+        "population": 6,
+        "unemployed": 2,
+        "companies": [
+          {
+            "name": "A",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          },
+          {
+            "name": "B",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          }
+        ]
+      },
+      "earlyTreatment": {
+        "tick": 170,
+        "population": 6,
+        "unemployed": 2,
+        "companies": [
+          {
+            "name": "A",
+            "wageMinor": 15,
+            "postedWageMinor": 25,
+            "workers": 2,
+            "vacancies": 3
+          },
+          {
+            "name": "B",
+            "wageMinor": 15,
+            "postedWageMinor": 15,
+            "workers": 2,
+            "vacancies": 3
+          }
+        ]
+      }
+    }
+  ]
+}

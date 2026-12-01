@@ -48,13 +48,13 @@ def run(output, ticks, seeds, industry, workers, maps, strategies):
         results = dict(pool.map(attempt, jobs))
     cells = ('map', 'seed', 'profile', 'strategy')
     with (output/'runs.csv').open('w', encoding='utf-8', newline='') as stream:
-        writer = csv.writer(stream)
+        writer = csv.writer(stream, lineterminator='\n')
         writer.writerow((*cells, 'industry', 'ticks', *MEASURES, 'targetPerMinute', 'stocks', 'expansionCost', 'stateHash'))
         for key, row in results.items():
             writer.writerow((*key, industry, ticks, *(row[m] for m in MEASURES), TARGETS[industry],
                              json.dumps(row['stocks']), json.dumps(row['expansionCost']), row['stateHash']))
     with (output/'paired-differences.csv').open('w', encoding='utf-8', newline='') as stream:
-        writer = csv.writer(stream)
+        writer = csv.writer(stream, lineterminator='\n')
         writer.writerow((*cells, 'industry', *MEASURES))
         for (map_id, seed, profile, strategy), row in results.items():
             if profile == 'i6c8d':

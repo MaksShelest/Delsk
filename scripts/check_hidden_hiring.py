@@ -25,7 +25,7 @@ def verify_journal(path):
         assert sum(c['workers'] for c in row['companies']) + row['unemployed'] == row['population']
         assert len(row['companies']) == 2
         for company in row['companies']:
-            keys(company, 'name wageMinor workers vacancies')
+            keys(company, 'name wageMinor postedWageMinor workers vacancies')
             assert company['vacancies'] + company['workers'] == 5
 
     def observation(observed):
@@ -81,6 +81,10 @@ def run(output, old_experiment):
                 journal = out/'hiring-journal.jsonl'
                 assert archive.read_bytes() == journal.read_bytes()
                 entries = verify_journal(journal)
+                registrations = [json.loads(line) for line in (out/'hiring-preregistration.jsonl')
+                                 .read_text(encoding='utf-8').splitlines()]
+                assert registrations == [{key: row[key] for key in ('episode', 'step', 'decision', 'source')}
+                                         for row in entries]
                 report = read(out/'hiring-summary.json')
                 assert report['modelRequests'] == 0 and report['decisions'] == 'algorithmic', report
                 assert len(report['scores']) == {'discovery':9, 'boundaries':3, 'change':4}[preset]
