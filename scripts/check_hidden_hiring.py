@@ -54,7 +54,7 @@ def verify_journal(path):
 
 def run(output, old_experiment):
     lab = Lab(output)
-    server, *_ = make_server(lab, 0)
+    server = make_server(lab, 0)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     runner = ['dotnet', str(ROOT/'src/Research.Runner/bin/Release/net10.0/Research.Runner.dll')]
