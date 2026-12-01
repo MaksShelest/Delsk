@@ -708,7 +708,7 @@ public static class PlayerText
         var additional = itemId switch {
             "coke"=>("Кокс","Coke"), "soda"=>("Сода","Soda"), "limestone"=>("Известняк","Limestone"),
             "cement"=>("Цемент","Cement"), "bitumen"=>("Битум","Bitumen"), "steel"=>("Сталь","Steel"),
-            "copper"=>("Медь","Copper"), "gravel"=>("Щебень","Gravel"), "curd"=>("Творог","Curd"),
+            "copper"=>("Медь","Copper"), "gravel"=>("Щебень","Gravel"), "curd"=>("Творог","Curd"), "flour"=>("Мука","Flour"),
             "cream"=>("Сметана","Sour cream"), "wire"=>("Медная проволока","Copper wire"), "beam"=>("Балки","Beams"),
             "steel_sheet"=>("Стальной лист","Steel sheet"), "glass"=>("Стекло","Glass"), "concrete"=>("Бетон","Concrete"),
             "asphalt"=>("Асфальтовая смесь","Asphalt mix"), "furniture"=>("Мебель","Furniture"), "window"=>("Окна","Windows"),

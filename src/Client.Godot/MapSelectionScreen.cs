@@ -13,6 +13,7 @@ public partial class MapSelectionScreen : ColorRect
     public event System.Action? LanguageChanged;
     public event System.Action? QuitRequested;
     public event System.Action? MapEditorRequested;
+    public event System.Action? TradeDemoRequested;
     public event System.Action<string>? UserMapChosen;
     public event System.Action<string>? UserMapEdit;
     public event System.Action? DisplaySettingsRequested;
@@ -85,6 +86,7 @@ public partial class MapSelectionScreen : ColorRect
         else GameUi.Primary(_startButton);
         AddButton(controls,L("Мои миры","My worlds"),()=>WorldsRequested?.Invoke()).Name="OpenMyWorlds";
         AddButton(controls,L("Выбрать карту","Choose map"),ShowCatalog).Name="ChooseMap";
+        AddButton(controls,L("Демонстрация сделки","Trade demonstration"),()=>TradeDemoRequested?.Invoke()).Name="OpenTradeDemo";
         var mapTools=friendly?new VBoxContainer():controls;
         AddButton(mapTools,L("Редактор карт","Map editor"),()=>MapEditorRequested?.Invoke()).Name="OpenMapEditor";
         AddButton(mapTools,L("Мои карты","My maps"),ShowUserMaps).Name="OpenMyMaps";

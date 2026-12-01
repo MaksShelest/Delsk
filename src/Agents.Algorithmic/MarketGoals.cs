@@ -98,7 +98,11 @@ public sealed partial class AlgorithmicController
             var r=o.Map.Recipes.Single(r=>r.Id==e.RecipeId);var input=Inventory(o,e.InputId);
             foreach(var ingredient in r.Ingredients)
             {long q=Math.Min(Need(o,ingredient.ItemId),InputSpace(o,input,r,ingredient.ItemId));
-            if(q<=0 || !o.Buildings.Any(b=>b.InputId==input.Id) || o.BuyOffers.Any(b=>b.Buyer==Actor && b.ItemId==ingredient.ItemId && (b.Status=="Open" || o.Tick-(b.ExpiresAtTick-o.DeliveryRules.OfferTtlTicks)<_state.Settings.BlockedRetryTicks*2)))continue;
+            // The same unmet need should not reserve a public purchase while our private request is still open.
+            if(q<=0 || !o.Buildings.Any(b=>b.InputId==input.Id) ||
+                o.Negotiations.Any(n=>n.Status==NegotiationStatus.Proposed && n.Revisions[0].ProposedBy==Actor &&
+                    n.Current.Terms is { Kind: TradeKind.Purchase } terms && terms.ItemId==ingredient.ItemId) ||
+                o.BuyOffers.Any(b=>b.Buyer==Actor && b.ItemId==ingredient.ItemId && (b.Status=="Open" || o.Tick-(b.ExpiresAtTick-o.DeliveryRules.OfferTtlTicks)<_state.Settings.BlockedRetryTicks*2)))continue;
             long price=BasePrice(o,ingredient.ItemId);q=Math.Min(q,Math.Max(0,o.Account.AvailableMinor-_state.Settings.CashReserveMinor)/price);
             if(q>0)yield return One("PostInputOffer",ingredient.ItemId,105000,new(ActionKind.CreateBuyOffer,Destination:input.Id,ItemId:ingredient.ItemId,Quantity:q,UnitPriceMinor:price));
         }

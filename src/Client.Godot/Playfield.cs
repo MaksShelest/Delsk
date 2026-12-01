@@ -307,6 +307,7 @@ public partial class Playfield : Control
         setup.AppearanceSettingsRequested += OpenAppearanceSettings;
         setup.QuitRequested += ExitGame;
         setup.MapEditorRequested += () => OpenMapEditor(null);
+        setup.TradeDemoRequested += () => CallDeferred(nameof(OpenTradeDemo));
         setup.UserMapEdit += OpenMapEditor;
         setup.UserMapChosen += BeginUserMap;
         AddChild(setup);
@@ -317,6 +318,13 @@ public partial class Playfield : Control
             _newDifficulty = MapHandoff.Difficulty;
             CallDeferred(nameof(OfferPendingUserPlay));
         }
+    }
+
+    private void OpenTradeDemo()
+    {
+        if (!TrySaveCurrent()) return;
+        GetTree().SetMeta("trade_demo_language", _language);
+        GetTree().ChangeSceneToFile("res://TradeDemo.tscn");
     }
 
     private void OfferPendingUserPlay()

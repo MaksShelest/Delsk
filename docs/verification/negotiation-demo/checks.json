@@ -1,0 +1,75 @@
+{
+  "baseline": {
+    "seed": 42,
+    "acceptedVersion": 2,
+    "unitPriceMinor": 360,
+    "delivered": 8,
+    "paidMinor": 2880,
+    "requestTick": 1,
+    "counterTick": 2,
+    "acceptedTick": 3,
+    "departedTick": 21,
+    "deliveredTick": 77,
+    "flourProduced": 8,
+    "stateHash": "9f1442ce078496d6148fe4d3c668bcd189a10875c72123b0052ea8f92f9631ba",
+    "windowCompared": true,
+    "modelDecisions": []
+  },
+  "hybridOff": {
+    "seed": 42,
+    "acceptedVersion": 2,
+    "unitPriceMinor": 360,
+    "delivered": 8,
+    "paidMinor": 2880,
+    "requestTick": 1,
+    "counterTick": 2,
+    "acceptedTick": 3,
+    "departedTick": 21,
+    "deliveredTick": 77,
+    "flourProduced": 8,
+    "stateHash": "9f1442ce078496d6148fe4d3c668bcd189a10875c72123b0052ea8f92f9631ba",
+    "windowCompared": false,
+    "modelDecisions": []
+  },
+  "hybridOllamaUnavailable": {
+    "seed": 42,
+    "acceptedVersion": 2,
+    "unitPriceMinor": 360,
+    "delivered": 8,
+    "paidMinor": 2880,
+    "requestTick": 2,
+    "counterTick": 4,
+    "acceptedTick": 6,
+    "departedTick": 24,
+    "deliveredTick": 80,
+    "flourProduced": 8,
+    "stateHash": "32237ec604c0f2536873d88de91e17c62e4b751c7d20a2d371d74b0582f033d0",
+    "windowCompared": false,
+    "modelDecisions": [
+      {
+        "resolution": "FallbackResolved",
+        "reason": "ModelUnavailable",
+        "count": 5
+      },
+      {
+        "resolution": "Requested",
+        "reason": "DecisionSlotOpened",
+        "count": 5
+      }
+    ]
+  },
+  "native": {
+    "godot": "4.7.2 Mono",
+    "display": "X11 / software GL",
+    "width": 1440,
+    "height": 900,
+    "elapsedWallSecondsIncludingPause": 116,
+    "pauseSecondsBetweenCaptures": 3,
+    "pausedFrameSha256": "25a1d607b1591f59f94e14588437818c32219a55de50a321a1c52a1a9b343161",
+    "historyScrolledAtFinalTick": 105,
+    "restartTick": 0
+  },
+  "targetedXunit": {
+    "passed": 33
+  }
+}
