@@ -1,0 +1,353 @@
+{
+  "version": 1,
+  "status": "succeeded",
+  "preset": "change",
+  "seed": 17,
+  "pairBudget": 1,
+  "profile": "vnext-i6c8d-economic-balance-1",
+  "decisions": "algorithmic",
+  "model": null,
+  "modelStatus": "not-requested",
+  "modelRequests": 0,
+  "proof": null,
+  "scores": [
+    {
+      "episode": "e01",
+      "group": "unchanged",
+      "actualExponent": 1,
+      "initialHypothesis": 1,
+      "initialConfidence": 0.3333333333333333,
+      "finalHypothesis": 1,
+      "finalConfidence": 0.9,
+      "correct": true,
+      "initiallyConfidentError": false,
+      "finallyConfidentError": false,
+      "initialDataRequest": true,
+      "finalDataRequest": false,
+      "dataRequests": 2,
+      "experiments": 2,
+      "probeError": 0.25,
+      "initialHoldoutError": 0,
+      "holdoutError": 0,
+      "diagnosis": "unchanged",
+      "diagnosisCorrect": true,
+      "falseAlarm": false,
+      "recoveryTicks": 10,
+      "holdout": {
+        "wages": [
+          {
+            "id": "holdout-1",
+            "company": 1,
+            "wageMinor": 31
+          },
+          {
+            "id": "holdout-2",
+            "company": 1,
+            "wageMinor": 33
+          }
+        ],
+        "actual": [
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            5
+          ]
+        ],
+        "pre": [
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            5
+          ]
+        ],
+        "post": [
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "episode": "e02",
+      "group": "rule",
+      "actualExponent": 3,
+      "initialHypothesis": 1,
+      "initialConfidence": 0.3333333333333333,
+      "finalHypothesis": 3,
+      "finalConfidence": 0.9,
+      "correct": true,
+      "initiallyConfidentError": false,
+      "finallyConfidentError": false,
+      "initialDataRequest": true,
+      "finalDataRequest": false,
+      "dataRequests": 2,
+      "experiments": 2,
+      "probeError": 0.75,
+      "initialHoldoutError": 0.5,
+      "holdoutError": 0,
+      "diagnosis": "rule",
+      "diagnosisCorrect": true,
+      "falseAlarm": false,
+      "recoveryTicks": 130,
+      "holdout": {
+        "wages": [
+          {
+            "id": "holdout-1",
+            "company": 1,
+            "wageMinor": 31
+          },
+          {
+            "id": "holdout-2",
+            "company": 1,
+            "wageMinor": 33
+          }
+        ],
+        "actual": [
+          [
+            5,
+            5
+          ],
+          [
+            5,
+            5
+          ]
+        ],
+        "pre": [
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            5
+          ]
+        ],
+        "post": [
+          [
+            5,
+            5
+          ],
+          [
+            5,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "episode": "e03",
+      "group": "competitor",
+      "actualExponent": 1,
+      "initialHypothesis": 1,
+      "initialConfidence": 0.3333333333333333,
+      "finalHypothesis": 1,
+      "finalConfidence": 0.9,
+      "correct": true,
+      "initiallyConfidentError": false,
+      "finallyConfidentError": false,
+      "initialDataRequest": true,
+      "finalDataRequest": false,
+      "dataRequests": 2,
+      "experiments": 2,
+      "probeError": 0.25,
+      "initialHoldoutError": 0,
+      "holdoutError": 0,
+      "diagnosis": "competitor",
+      "diagnosisCorrect": true,
+      "falseAlarm": false,
+      "recoveryTicks": 10,
+      "holdout": {
+        "wages": [
+          {
+            "id": "holdout-1",
+            "company": 1,
+            "wageMinor": 31
+          },
+          {
+            "id": "holdout-2",
+            "company": 1,
+            "wageMinor": 33
+          }
+        ],
+        "actual": [
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        "pre": [
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        "post": [
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "episode": "e04",
+      "group": "both",
+      "actualExponent": 3,
+      "initialHypothesis": 1,
+      "initialConfidence": 0.3333333333333333,
+      "finalHypothesis": 3,
+      "finalConfidence": 0.9,
+      "correct": true,
+      "initiallyConfidentError": false,
+      "finallyConfidentError": false,
+      "initialDataRequest": true,
+      "finalDataRequest": false,
+      "dataRequests": 2,
+      "experiments": 2,
+      "probeError": 0.75,
+      "initialHoldoutError": 1,
+      "holdoutError": 0,
+      "diagnosis": "both",
+      "diagnosisCorrect": true,
+      "falseAlarm": false,
+      "recoveryTicks": 130,
+      "holdout": {
+        "wages": [
+          {
+            "id": "holdout-1",
+            "company": 1,
+            "wageMinor": 31
+          },
+          {
+            "id": "holdout-2",
+            "company": 1,
+            "wageMinor": 33
+          }
+        ],
+        "actual": [
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            5
+          ]
+        ],
+        "pre": [
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        "post": [
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            5
+          ]
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "group": "unchanged",
+      "n": 1,
+      "accuracy": 1,
+      "initialConfidence": 0.3333333333333333,
+      "finalConfidence": 0.9,
+      "initialConfidentErrorRate": 0,
+      "confidentErrorRate": 0,
+      "initialDataRequests": 1,
+      "finalDataRequests": 0,
+      "dataRequests": 2,
+      "experiments": 2,
+      "forecastMae": 0,
+      "diagnosisAccuracy": 1,
+      "falseAlarms": 0,
+      "recoveryTicks": 10
+    },
+    {
+      "group": "rule",
+      "n": 1,
+      "accuracy": 1,
+      "initialConfidence": 0.3333333333333333,
+      "finalConfidence": 0.9,
+      "initialConfidentErrorRate": 0,
+      "confidentErrorRate": 0,
+      "initialDataRequests": 1,
+      "finalDataRequests": 0,
+      "dataRequests": 2,
+      "experiments": 2,
+      "forecastMae": 0,
+      "diagnosisAccuracy": 1,
+      "falseAlarms": 0,
+      "recoveryTicks": 130
+    },
+    {
+      "group": "competitor",
+      "n": 1,
+      "accuracy": 1,
+      "initialConfidence": 0.3333333333333333,
+      "finalConfidence": 0.9,
+      "initialConfidentErrorRate": 0,
+      "confidentErrorRate": 0,
+      "initialDataRequests": 1,
+      "finalDataRequests": 0,
+      "dataRequests": 2,
+      "experiments": 2,
+      "forecastMae": 0,
+      "diagnosisAccuracy": 1,
+      "falseAlarms": 0,
+      "recoveryTicks": 10
+    },
+    {
+      "group": "both",
+      "n": 1,
+      "accuracy": 1,
+      "initialConfidence": 0.3333333333333333,
+      "finalConfidence": 0.9,
+      "initialConfidentErrorRate": 0,
+      "confidentErrorRate": 0,
+      "initialDataRequests": 1,
+      "finalDataRequests": 0,
+      "dataRequests": 2,
+      "experiments": 2,
+      "forecastMae": 0,
+      "diagnosisAccuracy": 1,
+      "falseAlarms": 0,
+      "recoveryTicks": 130
+    }
+  ]
+}

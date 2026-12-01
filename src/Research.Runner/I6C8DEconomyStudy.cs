@@ -20,6 +20,10 @@ internal sealed class I6C8DEconomyStudy(ScenarioDefinition scenario, StartingDir
         Directory.CreateDirectory(output);
         foreach (var (name, profile) in new[] { ("i6c8c", basis), ("i6c8d", candidate) })
             File.WriteAllBytes(Path.Combine(output, name + ".json"), VNextSupportedProfile.Serialize(profile));
+        foreach (var (name, demand, development) in new[]
+                 { ("demand", true, false), ("development", false, true), ("combined", true, true) })
+            File.WriteAllBytes(Path.Combine(output, name + ".json"),
+                VNextSupportedProfile.Serialize(VNextLabEconomyProfile.Create(candidate, demand, development)));
         return 0;
     }
 
@@ -40,7 +44,12 @@ internal sealed class I6C8DEconomyStudy(ScenarioDefinition scenario, StartingDir
             if (!balance.IsValid || balance.Sha256 != economy.VNext?.FullBalanceSha256)
                 throw new ArgumentException("Full balance/profile mismatch");
             var resolved = OrdinaryNewGame.Resolve(scenario, economy, new(3, Seed: seed, StartingIndustry: direction.IndustryId), vnextBalance: balance.Balance);
-            return new I6C8DEconomyStudy(resolved.Scenario, direction, horizon).Run(args[5]);
+            bool paired = args[0] == "--study-lab-economy";
+            var study = new I6C8DEconomyStudy(resolved.Scenario, direction, horizon);
+            if (paired)
+                AutonomousRun.Configure(study.session, resolved.Scenario, "scenarios/baseline-controllers.json",
+                    economics: economy, selfBallots: true, ordinary: resolved);
+            return study.Run(args[5], paired);
         }
         catch (Exception e) when (e is ArgumentException or IOException or InvalidOperationException or JsonException)
         {
@@ -67,11 +76,18 @@ internal sealed class I6C8DEconomyStudy(ScenarioDefinition scenario, StartingDir
     private RecipeDefinition Recipe => scenario.Recipes.Single(r => r.Id == direction.RecipeId);
     private InventoryId Carrier => View.Participant.InventoryId;
 
-    private int Run(string strategy)
+    private long? sputnikTick;
+    private long? expansionTick;
+    private long? expansionReadyTick;
+    private object? expansionCost;
+    private const long OperatingReserveMinor = 7_500;
+
+    private int Run(string strategy, bool paired)
     {
-        session.AttachControllers(scenario.Participants.Select(p => (IController)new SelfBallotController(new(p.Id))).ToArray());
+        if (!paired) session.AttachControllers(scenario.Participants.Select(p => (IController)new SelfBallotController(new(p.Id))).ToArray());
         session.TickCompleted += _ =>
         {
+            if (paired) MeasureAffordability();
             if (Engine.Tick % 120 == 0) Sample();
         };
         Sample();
@@ -92,11 +108,31 @@ internal sealed class I6C8DEconomyStudy(ScenarioDefinition scenario, StartingDir
         object Totals(IEnumerable<LedgerRecord> records) => records.GroupBy(l => l.Reason).ToDictionary(g => g.Key, g => g.Sum(l => l.CreditAccount == cash ? l.AmountMinor : -l.AmountMinor));
         var marketPeriods = state.CapitalDemand!.Periods
             .Select(p => p.Goods.Single(g => g.ItemId == direction.OutputItem).DemandQuantity).ToArray();
-        var first = events.FirstOrDefault(e => IsSale(e.Type) && e.AmountMinor > 0);
+        var paidSales = events.Where(e => IsSale(e.Type) && e.AmountMinor > 0).ToArray();
+        var first = paidSales.FirstOrDefault();
+        var product = paidSales.Where(e => e.ItemId == direction.OutputItem).ToArray();
+        var raw = paidSales.Where(e => e.ItemId == direction.InputItem).ToArray();
+        long inputCost = events.Where(e => e.Type == "ProductionBatchStarted").Sum(e => e.Quantity * ItemPrice(e.ItemId));
+        long wages = events.Where(e => e.Type == "WagesPaid").Sum(e => e.AmountMinor);
+        long energy = events.Where(e => e.Type == "EnergyPaid").Sum(e => e.AmountMinor);
+        long productRevenue = product.Sum(e => e.AmountMinor);
+        long rawRevenue = raw.Sum(e => e.AmountMinor);
         Console.WriteLine(JsonSerializer.Serialize(new
         {
             profile = scenario.EconomyProfileId, scenario = scenario.Id, scenario.Seed, direction.IndustryId, strategy, status,
             tick = state.Tick, firstSale = first?.Tick, firstSaleKind = first?.Type, firstSaleMinor = first?.AmountMinor, startupFinished,
+            firstRawSale = raw.FirstOrDefault()?.Tick, firstProductSale = product.FirstOrDefault()?.Tick,
+            productRevenueMinor = productRevenue, rawRevenueMinor = rawRevenue,
+            inputBaseCostMinor = inputCost, productionWagesMinor = wages, productionEnergyMinor = energy,
+            productionProfitMinor = productRevenue - inputCost - wages - energy,
+            paidProductUnits = product.Sum(e => e.Quantity),
+            paidProductUnitsPerActiveMinute = 60.0 * product.Sum(e => e.Quantity) / Math.Max(1, state.Tick),
+            paidProductUnitsPerMinuteSinceFirstSale = product.FirstOrDefault() is { } firstProduct
+                ? 60.0 * product.Sum(e => e.Quantity) / Math.Max(1, state.Tick - firstProduct.Tick + 1) : (double?)null,
+            stocks = view.OwnInventories.SelectMany(i => i.Stock.Concat((i.Overflow ?? [])
+                .Select(o => new StockView(o.ItemId, o.Quantity, 0))))
+                .GroupBy(s => s.ItemId).ToDictionary(g => g.Key, g => g.Sum(s => s.Quantity)),
+            sputnikTick, expansionTick, expansionReadyTick, expansionCost, operatingReserveMinor = OperatingReserveMinor,
             cash = view.Account, trips, commands = session.CommandTape.Length, reasons, totals = Totals(ownLedger),
             laterTotals = Totals(ownLedger.Where(l => startupFinished is null || l.Tick > startupFinished)),
             harvested = events.Where(e => e.Type == "HarvestCompleted").Sum(e => e.Quantity),
@@ -109,6 +145,29 @@ internal sealed class I6C8DEconomyStudy(ScenarioDefinition scenario, StartingDir
             stateHash = Engine.ComputeStateHash(), seconds = timer.Elapsed.TotalSeconds, samples
         }, SimulationJson.Options));
         return status == "complete" ? 0 : 1;
+    }
+
+    private void MeasureAffordability()
+    {
+        // Use the time at which this can be funded as the first investment. Readiness
+        // tracks the separate physical blockers exposed by the actual Core quote.
+        var view = View;
+        long available = view.Account.AvailableMinor;
+        var model = scenario.Economy!.Fleet!.Models.Single(v => v.Id == "sputnik20");
+        if (sputnikTick is null && available >= model.PriceMinor + OperatingReserveMinor)
+            sputnikTick = Engine.Tick;
+        if (expansionReadyTick is not null) return;
+        var building = view.OwnBuildings.FirstOrDefault(b => b.TypeId == direction.IndustryId);
+        if (building is null || Engine.QuoteExpansion(actor, building.Id) is not { TargetLevel: 2 } quote) return;
+        long materials = quote.Materials.Sum(m => m.Quantity * ItemPrice(m.ItemId));
+        long land = quote.Land.Where(l => l.Owner != actor).Sum(l => l.PriceMinor);
+        long total = quote.PriceMinor + materials + land;
+        long threshold = scenario.Economy!.Development!.ExpansionThreshold(direction.IndustryId, 2);
+        expansionCost ??= new { quote.PriceMinor, materialBaseMinor = materials, quote.Materials, land, outfitMinor = 0, total, threshold };
+        if (expansionTick is null && available >= total + OperatingReserveMinor && !quote.Blockers.Contains("IndustryTechnologyRequired"))
+            expansionTick = Engine.Tick;
+        if (quote.Blockers.IsEmpty && available >= quote.PriceMinor + OperatingReserveMinor)
+            expansionReadyTick = Engine.Tick;
     }
 
     private static bool IsSale(string type) => type is "CapitalSaleSettled" or "ProvincialOutputPurchased";

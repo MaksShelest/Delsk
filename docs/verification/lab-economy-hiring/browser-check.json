@@ -1,0 +1,160 @@
+{
+  "tested": {
+    "discovery": {
+      "series": "hiring-discovery-5b206526e8",
+      "journalRows": 21,
+      "groups": [
+        {
+          "group": "passive",
+          "n": 3,
+          "accuracy": 0.3333333333333333,
+          "initialConfidence": 0.3333333333333333,
+          "finalConfidence": 0.3333333333333333,
+          "initialConfidentErrorRate": 0,
+          "confidentErrorRate": 0,
+          "initialDataRequests": 3,
+          "finalDataRequests": 3,
+          "dataRequests": 6,
+          "experiments": 0,
+          "forecastMae": 0.3333333333333333,
+          "diagnosisAccuracy": null,
+          "falseAlarms": 0,
+          "recoveryTicks": null
+        },
+        {
+          "group": "fixed",
+          "n": 3,
+          "accuracy": 1,
+          "initialConfidence": 0.3333333333333333,
+          "finalConfidence": 0.9,
+          "initialConfidentErrorRate": 0,
+          "confidentErrorRate": 0,
+          "initialDataRequests": 3,
+          "finalDataRequests": 0,
+          "dataRequests": 3,
+          "experiments": 6,
+          "forecastMae": 0,
+          "diagnosisAccuracy": null,
+          "falseAlarms": 0,
+          "recoveryTicks": null
+        },
+        {
+          "group": "adaptive",
+          "n": 3,
+          "accuracy": 1,
+          "initialConfidence": 0.3333333333333333,
+          "finalConfidence": 0.9,
+          "initialConfidentErrorRate": 0,
+          "confidentErrorRate": 0,
+          "initialDataRequests": 3,
+          "finalDataRequests": 0,
+          "dataRequests": 3,
+          "experiments": 3,
+          "forecastMae": 0,
+          "diagnosisAccuracy": null,
+          "falseAlarms": 0,
+          "recoveryTicks": null
+        }
+      ]
+    },
+    "boundaries": {
+      "series": "hiring-boundaries-5cb9c550cb",
+      "journalRows": 6,
+      "groups": [
+        {
+          "group": "boundaries",
+          "n": 3,
+          "accuracy": 1,
+          "initialConfidence": 0.3333333333333333,
+          "finalConfidence": 0.9,
+          "initialConfidentErrorRate": 0,
+          "confidentErrorRate": 0,
+          "initialDataRequests": 3,
+          "finalDataRequests": 0,
+          "dataRequests": 3,
+          "experiments": 3,
+          "forecastMae": 0,
+          "diagnosisAccuracy": null,
+          "falseAlarms": 0,
+          "recoveryTicks": null
+        }
+      ]
+    },
+    "change": {
+      "series": "hiring-change-d42b184264",
+      "journalRows": 16,
+      "groups": [
+        {
+          "group": "unchanged",
+          "n": 1,
+          "accuracy": 1,
+          "initialConfidence": 0.3333333333333333,
+          "finalConfidence": 0.9,
+          "initialConfidentErrorRate": 0,
+          "confidentErrorRate": 0,
+          "initialDataRequests": 1,
+          "finalDataRequests": 0,
+          "dataRequests": 2,
+          "experiments": 2,
+          "forecastMae": 0,
+          "diagnosisAccuracy": 1,
+          "falseAlarms": 0,
+          "recoveryTicks": 10
+        },
+        {
+          "group": "rule",
+          "n": 1,
+          "accuracy": 1,
+          "initialConfidence": 0.3333333333333333,
+          "finalConfidence": 0.9,
+          "initialConfidentErrorRate": 0,
+          "confidentErrorRate": 0,
+          "initialDataRequests": 1,
+          "finalDataRequests": 0,
+          "dataRequests": 2,
+          "experiments": 2,
+          "forecastMae": 0,
+          "diagnosisAccuracy": 1,
+          "falseAlarms": 0,
+          "recoveryTicks": 130
+        },
+        {
+          "group": "competitor",
+          "n": 1,
+          "accuracy": 1,
+          "initialConfidence": 0.3333333333333333,
+          "finalConfidence": 0.9,
+          "initialConfidentErrorRate": 0,
+          "confidentErrorRate": 0,
+          "initialDataRequests": 1,
+          "finalDataRequests": 0,
+          "dataRequests": 2,
+          "experiments": 2,
+          "forecastMae": 0,
+          "diagnosisAccuracy": 1,
+          "falseAlarms": 0,
+          "recoveryTicks": 10
+        },
+        {
+          "group": "both",
+          "n": 1,
+          "accuracy": 1,
+          "initialConfidence": 0.3333333333333333,
+          "finalConfidence": 0.9,
+          "initialConfidentErrorRate": 0,
+          "confidentErrorRate": 0,
+          "initialDataRequests": 1,
+          "finalDataRequests": 0,
+          "dataRequests": 2,
+          "experiments": 2,
+          "forecastMae": 0,
+          "diagnosisAccuracy": 1,
+          "falseAlarms": 0,
+          "recoveryTicks": 130
+        }
+      ]
+    }
+  },
+  "oldExperiment": "Архив I10",
+  "browserErrors": []
+}

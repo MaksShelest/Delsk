@@ -25,6 +25,12 @@ ROOT = Path(__file__).resolve().parents[1]
 MAX_TIMEOUT = 14400
 ORDINARY_TICKS = 1_000_000
 CURRENT_ECONOMY = 'ordinary-current'
+ORDINARY_PROFILES = {
+    CURRENT_ECONOMY: 'i6c8d',
+    'ordinary-demand': 'demand',
+    'ordinary-development': 'development',
+    'ordinary-combined': 'combined',
+}
 # Deliberately narrow scalar surface; catalogues/geometry stay in source profiles.
 FACTORS = {
     'npc.difficulty': ['Easy', 'Medium', 'Hard'],
@@ -135,7 +141,7 @@ def source(path, workspace):
 
 
 def economy_source(plan, workspace):
-    if plan['economy'] != CURRENT_ECONOMY:
+    if plan['economy'] not in ORDINARY_PROFILES:
         return source(plan['economy'], workspace)
     if 'ordinaryNpcCount' not in plan or 'economyData' in plan:
         raise ValueError('Текущий профиль предназначен для обычной партии')
@@ -145,7 +151,8 @@ def economy_source(plan, workspace):
     cache = workspace/'.ordinary-profiles'
     cache.mkdir(parents=True, exist_ok=True)
     base = ROOT/'config/vnext/economy.i4-mobile-equipment.json'
-    key = digest(runner.parent/'Simulation.Hosting.dll') + '-' + digest(base)
+    name = ORDINARY_PROFILES[plan['economy']]
+    key = '-'.join((digest(runner), digest(runner.parent/'Simulation.Hosting.dll'), digest(base), name))
     profile = cache/(key + '.json')
     if not profile.exists():
         with tempfile.TemporaryDirectory(dir=cache) as temporary:
@@ -153,7 +160,7 @@ def economy_source(plan, workspace):
                                  timeout=60, capture_output=True, text=True)
             if run.returncode:
                 raise ValueError('Не удалось получить профиль обычной игры: ' + run.stderr.strip())
-            os.replace(Path(temporary)/'i6c8d.json', profile)
+            os.replace(Path(temporary)/(name + '.json'), profile)
     return profile
 
 
@@ -305,6 +312,9 @@ def refresh_projection(path):
 
 
 def command(folder, job, output):
+    if 'hiring' in job:
+        from research_hiring import command as hiring_command
+        return hiring_command(folder, job, output)
     path = folder / 'inputs' / job['arm']
     mode = job['mode']
     cmd = runner_command(str(output), 'baseline' if mode == 'algorithmic' else 'hybrid', 'headless',
@@ -416,6 +426,9 @@ class Lab:
                         workspace=str(self.workspace), series=series)
 
     def enqueue(self, plan):
+        if isinstance(plan, dict) and 'hiring' in plan:
+            from research_hiring import enqueue
+            return enqueue(self, plan)
         scenario, model, arms = expand(plan, self.workspace)
         # All arms pass actual C# validators before publishing any queued jobs.
         with tempfile.TemporaryDirectory(prefix='.validate-', dir=self.workspace) as temporary:
@@ -438,7 +451,7 @@ class Lab:
                     if isinstance(arm['economy'].get('vNext'), dict) and arm['economy']!=baseline:
                         refresh_projection(economy_path)
                 if arm.get('ordinary') is not None and arm['economy'].get('vNext'):
-                    full=ROOT/'config/vnext/balance.b1.json' if plan['economy']==CURRENT_ECONOMY else source(plan['economy'],self.workspace).parent/'balance.b1.json'
+                    full=ROOT/'config/vnext/balance.b1.json' if plan['economy'] in ORDINARY_PROFILES else source(plan['economy'],self.workspace).parent/'balance.b1.json'
                     if not full.is_file() or digest(full)!=arm['economy']['vNext']['fullBalanceSha256']:
                         raise ValueError('Ordinary full balance/profile mismatch')
                     (stage/f"inputs/{arm['id']}/balance.b1.json").write_bytes(full.read_bytes())
@@ -518,7 +531,11 @@ class Lab:
                 if code:
                     raise ValueError(f'Runner exit {code}; see checks/{job["id"]}-a{job["attempt"]} logs')
                 if job.get('recordWorld'):validate_recording(out)
-                metrics = measure(out)
+                if 'hiring' in job:
+                    from research_hiring import measure as measure_hiring
+                    metrics = measure_hiring(out)
+                else:
+                    metrics = measure(out)
                 with self.lock:
                     j.update(status='succeeded', metrics=metrics, result=out.relative_to(self.workspace).as_posix(), check=meta, command=cmd, artifacts=[p.name for p in sorted(out.iterdir()) if p.suffix in ('.json','.jsonl','.csv')])
                     j.pop('error', None)

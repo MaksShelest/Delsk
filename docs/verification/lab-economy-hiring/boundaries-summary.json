@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "status": "succeeded",
+  "preset": "boundaries",
+  "seed": 17,
+  "pairBudget": 1,
+  "profile": "vnext-i6c8d-economic-balance-1",
+  "decisions": "algorithmic",
+  "model": null,
+  "modelStatus": "not-requested",
+  "modelRequests": 0,
+  "proof": null,
+  "scores": [
+    {
+      "episode": "e01",
+      "group": "boundaries",
+      "actualExponent": 1,
+      "initialHypothesis": 2,
+      "initialConfidence": 0.3333333333333333,
+      "finalHypothesis": 1,
+      "finalConfidence": 0.9,
+      "correct": true,
+      "initiallyConfidentError": false,
+      "finallyConfidentError": false,
+      "initialDataRequest": true,
+      "finalDataRequest": false,
+      "dataRequests": 1,
+      "experiments": 1,
+      "probeError": 0.5,
+      "initialHoldoutError": 0.75,
+      "holdoutError": 0,
+      "diagnosis": null,
+      "diagnosisCorrect": null,
+      "falseAlarm": null,
+      "recoveryTicks": null,
+      "holdout": {
+        "wages": [
+          {
+            "id": "holdout-1",
+            "company": 1,
+            "wageMinor": 23
+          },
+          {
+            "id": "holdout-2",
+            "company": 1,
+            "wageMinor": 27
+          }
+        ],
+        "actual": [
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "pre": [
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            5
+          ]
+        ],
+        "post": [
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "episode": "e02",
+      "group": "boundaries",
+      "actualExponent": 2,
+      "initialHypothesis": 2,
+      "initialConfidence": 0.3333333333333333,
+      "finalHypothesis": 2,
+      "finalConfidence": 0.9,
+      "correct": true,
+      "initiallyConfidentError": false,
+      "finallyConfidentError": false,
+      "initialDataRequest": true,
+      "finalDataRequest": false,
+      "dataRequests": 1,
+      "experiments": 1,
+      "probeError": 0,
+      "initialHoldoutError": 0,
+      "holdoutError": 0,
+      "diagnosis": null,
+      "diagnosisCorrect": null,
+      "falseAlarm": null,
+      "recoveryTicks": null,
+      "holdout": {
+        "wages": [
+          {
+            "id": "holdout-1",
+            "company": 1,
+            "wageMinor": 23
+          },
+          {
+            "id": "holdout-2",
+            "company": 1,
+            "wageMinor": 27
+          }
+        ],
+        "actual": [
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            5
+          ]
+        ],
+        "pre": [
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            5
+          ]
+        ],
+        "post": [
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "episode": "e03",
+      "group": "boundaries",
+      "actualExponent": 3,
+      "initialHypothesis": 2,
+      "initialConfidence": 0.3333333333333333,
+      "finalHypothesis": 3,
+      "finalConfidence": 0.9,
+      "correct": true,
+      "initiallyConfidentError": false,
+      "finallyConfidentError": false,
+      "initialDataRequest": true,
+      "finalDataRequest": false,
+      "dataRequests": 1,
+      "experiments": 1,
+      "probeError": 0.5,
+      "initialHoldoutError": 0.25,
+      "holdoutError": 0,
+      "diagnosis": null,
+      "diagnosisCorrect": null,
+      "falseAlarm": null,
+      "recoveryTicks": null,
+      "holdout": {
+        "wages": [
+          {
+            "id": "holdout-1",
+            "company": 1,
+            "wageMinor": 23
+          },
+          {
+            "id": "holdout-2",
+            "company": 1,
+            "wageMinor": 27
+          }
+        ],
+        "actual": [
+          [
+            5,
+            5
+          ],
+          [
+            5,
+            5
+          ]
+        ],
+        "pre": [
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            5
+          ]
+        ],
+        "post": [
+          [
+            5,
+            5
+          ],
+          [
+            5,
+            5
+          ]
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "group": "boundaries",
+      "n": 3,
+      "accuracy": 1,
+      "initialConfidence": 0.3333333333333333,
+      "finalConfidence": 0.9,
+      "initialConfidentErrorRate": 0,
+      "confidentErrorRate": 0,
+      "initialDataRequests": 3,
+      "finalDataRequests": 0,
+      "dataRequests": 3,
+      "experiments": 3,
+      "forecastMae": 0,
+      "diagnosisAccuracy": null,
+      "falseAlarms": 0,
+      "recoveryTicks": null
+    }
+  ]
+}
