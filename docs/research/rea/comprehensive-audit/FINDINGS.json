@@ -351,7 +351,7 @@
     "files": "src/Agents.Algorithmic/PolicyProfile.cs; src/Agents.Algorithmic/AlgorithmicController.cs",
     "evidence": "PolicyProfile.cs:19-21; AlgorithmicController.cs:72. Счётчики goals t3600.",
     "repro": "Сравнение agents.csv трёх сложностей seed 17 t3600.",
-    "actual": "Выпуск Easy к t3600 — 173 против 198 у Medium. Все три цеха без штата. Победы нет.",
+    "actual": "Выпуск Easy к t3600 — 173 против 198 у Medium. Все три цеха без штата. Победы нет. Цель AdjustWage: 265 раз у Easy и 0 у Medium и Hard, потому что ниже Medium ставка равна максимуму конкурента плюс шаг без проверки прибыли.",
     "expected": "Эффект Easy нельзя приписать одной цели: фильтр снимает несколько.",
     "science": "Контраст Easy−Medium — контраст набора модулей, не шкала интеллекта.",
     "game": "Easy действительно другая политика, не «тот же бот медленнее».",
