@@ -1,0 +1,223 @@
+{
+  "scope": "Host timings around Step and invariant sections. Absent from the world hash and from economic totals.",
+  "tick": 2000,
+  "exportMilliseconds": 984.1696,
+  "phases": [
+    {
+      "phase": "sampling-including-hash",
+      "calls": 2000,
+      "milliseconds": 4662.381,
+      "allocatedBytes": 1176655160
+    },
+    {
+      "phase": "policy-and-feedback",
+      "calls": 2000,
+      "milliseconds": 4294.7,
+      "allocatedBytes": 3783853424
+    },
+    {
+      "phase": "state-hash",
+      "calls": 2000,
+      "milliseconds": 4214.977,
+      "allocatedBytes": 714076576
+    },
+    {
+      "phase": "core-step",
+      "calls": 2000,
+      "milliseconds": 2810.672,
+      "allocatedBytes": 1002376312
+    },
+    {
+      "phase": "observations",
+      "calls": 2000,
+      "milliseconds": 1702.06,
+      "allocatedBytes": 1340412944
+    },
+    {
+      "phase": "history-record",
+      "calls": 662,
+      "milliseconds": 1338.328,
+      "allocatedBytes": 653566640
+    },
+    {
+      "phase": "invariant-ValidateCapitalDemandInvariants",
+      "calls": 2012,
+      "milliseconds": 725.478,
+      "allocatedBytes": 325429712
+    },
+    {
+      "phase": "inspect-sample",
+      "calls": 2000,
+      "milliseconds": 397.172,
+      "allocatedBytes": 456605680
+    },
+    {
+      "phase": "invariant-ValidateProductionContent",
+      "calls": 2012,
+      "milliseconds": 368.132,
+      "allocatedBytes": 6158792
+    },
+    {
+      "phase": "invariant-ValidateRoads",
+      "calls": 2012,
+      "milliseconds": 286.939,
+      "allocatedBytes": 21529416
+    },
+    {
+      "phase": "invariant-flows-and-wip",
+      "calls": 2012,
+      "milliseconds": 158.375,
+      "allocatedBytes": 153255712
+    },
+    {
+      "phase": "invariant-ValidateWorkshops",
+      "calls": 2012,
+      "milliseconds": 118.273,
+      "allocatedBytes": 15364384
+    },
+    {
+      "phase": "invariant-ValidateElectionInvariants",
+      "calls": 2012,
+      "milliseconds": 89.798,
+      "allocatedBytes": 18940880
+    },
+    {
+      "phase": "invariant-ValidateDevelopmentBuildings",
+      "calls": 2012,
+      "milliseconds": 65.971,
+      "allocatedBytes": 42794632
+    },
+    {
+      "phase": "invariant-ValidateStorage",
+      "calls": 2012,
+      "milliseconds": 65.962,
+      "allocatedBytes": 20905800
+    },
+    {
+      "phase": "invariant-accounts-and-inventories",
+      "calls": 2012,
+      "milliseconds": 57.309,
+      "allocatedBytes": 43219208
+    },
+    {
+      "phase": "invariant-ValidateDeliveryInvariants",
+      "calls": 2012,
+      "milliseconds": 52.645,
+      "allocatedBytes": 6346664
+    },
+    {
+      "phase": "invariant-ValidateResearchAudit",
+      "calls": 2012,
+      "milliseconds": 52.182,
+      "allocatedBytes": 640248
+    },
+    {
+      "phase": "invariant-ValidateLandInvariants",
+      "calls": 2012,
+      "milliseconds": 40.027,
+      "allocatedBytes": 1837840
+    },
+    {
+      "phase": "invariant-ValidateSupportInvariants",
+      "calls": 2012,
+      "milliseconds": 33.059,
+      "allocatedBytes": 4332304
+    },
+    {
+      "phase": "invariant-ValidateFleet",
+      "calls": 2012,
+      "milliseconds": 28.69,
+      "allocatedBytes": 9320192
+    },
+    {
+      "phase": "invariant-ValidateTransfers",
+      "calls": 2012,
+      "milliseconds": 21.274,
+      "allocatedBytes": 12063536
+    },
+    {
+      "phase": "travel-quantum",
+      "calls": 20000,
+      "milliseconds": 18.976,
+      "allocatedBytes": 13503824
+    },
+    {
+      "phase": "invariant-ValidateResources",
+      "calls": 2012,
+      "milliseconds": 16.567,
+      "allocatedBytes": 20010008
+    },
+    {
+      "phase": "invariant-ValidateLaborInvariants",
+      "calls": 2012,
+      "milliseconds": 9.386,
+      "allocatedBytes": 3419400
+    },
+    {
+      "phase": "invariant-ValidateBilling",
+      "calls": 2012,
+      "milliseconds": 7.533,
+      "allocatedBytes": 2231040
+    },
+    {
+      "phase": "invariant-ValidateNegotiations",
+      "calls": 2012,
+      "milliseconds": 7.137,
+      "allocatedBytes": 1717744
+    },
+    {
+      "phase": "invariant-ValidateServices",
+      "calls": 2012,
+      "milliseconds": 4.047,
+      "allocatedBytes": 755048
+    },
+    {
+      "phase": "invariant-ValidateDemolition",
+      "calls": 2012,
+      "milliseconds": 3.674,
+      "allocatedBytes": 246000
+    },
+    {
+      "phase": "invariant-ValidateIndustryDevelopment",
+      "calls": 2012,
+      "milliseconds": 3.481,
+      "allocatedBytes": 369608
+    },
+    {
+      "phase": "invariant-actors",
+      "calls": 2012,
+      "milliseconds": 3.003,
+      "allocatedBytes": 57400
+    },
+    {
+      "phase": "invariant-ValidateServiceExecution",
+      "calls": 2012,
+      "milliseconds": 1.92,
+      "allocatedBytes": 492000
+    },
+    {
+      "phase": "invariant-ValidateEquipmentInvariants",
+      "calls": 2012,
+      "milliseconds": 1.078,
+      "allocatedBytes": 172264
+    },
+    {
+      "phase": "invariant-ValidateMarketInvariants",
+      "calls": 2012,
+      "milliseconds": 0.982,
+      "allocatedBytes": 410000
+    },
+    {
+      "phase": "invariant-ValidateLogisticsInvariants",
+      "calls": 2012,
+      "milliseconds": 0.957,
+      "allocatedBytes": 592256
+    },
+    {
+      "phase": "invariant-ValidateExtractionRoutes",
+      "calls": 2012,
+      "milliseconds": 0.659,
+      "allocatedBytes": 205000
+    }
+  ]
+}

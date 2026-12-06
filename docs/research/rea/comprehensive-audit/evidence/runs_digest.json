@@ -1,0 +1,1374 @@
+[
+  {
+    "series": "diff-600",
+    "job": "arm-0-s17-r0",
+    "seed": 17,
+    "factors": {
+      "npc.difficulty": "Easy"
+    },
+    "status": "succeeded",
+    "tick": 600,
+    "elapsedMs": 5907.5247,
+    "avgMs": 9.8458745,
+    "stateHash": "2591188a5c1c8ad5cd2ecc1fd06004eae49a8bca1bf4ba21e7a45778056bbe6a",
+    "elections": {
+      "mode": "Competitive",
+      "firstVictory": null,
+      "sandbox": null,
+      "results": 1
+    },
+    "productionCount": 3,
+    "produced": 9,
+    "harvested": 50,
+    "xp": {
+      "2:food": 4,
+      "3:woodworking": 4,
+      "4:dairy": 3
+    },
+    "negotiations": 0,
+    "metrics": {
+      "capitalMinor": 1138487,
+      "cashMinor": 48660,
+      "producedUnits": 9,
+      "harvestedUnits": 50,
+      "operatingCashProfitMinor": -35652,
+      "realizedRevenueMinor": 0,
+      "employment": 6,
+      "payrollMinor": 4275,
+      "negotiations": 0,
+      "economicMode": "Competitive",
+      "winner": null,
+      "industrialXp": 11,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {
+        "NoInputs": 2
+      },
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "2591188a5c1c8ad5cd2ecc1fd06004eae49a8bca1bf4ba21e7a45778056bbe6a"
+    },
+    "checkpointBytes": null,
+    "sizes": {
+      "events.jsonl": 332344,
+      "ledger.jsonl": 52857,
+      "decisions.jsonl.gz": 4565296,
+      "final-state.json": 301494
+    },
+    "rejections": 3,
+    "goals": {
+      "BuildProduction": 944,
+      "SupplyProduction": 542,
+      "CollectProvincialSupply": 102,
+      "BuyImport": 100,
+      "Idle": 75,
+      "SellProvincialOutput": 21,
+      "HarvestForSale": 9,
+      "AcceptProvincialSupport": 3,
+      "SelectRecipe": 2,
+      "ResumeProduction": 2
+    }
+  },
+  {
+    "series": "diff-600",
+    "job": "arm-0-s18-r0",
+    "seed": 18,
+    "factors": {
+      "npc.difficulty": "Easy"
+    },
+    "status": "succeeded",
+    "tick": 600,
+    "elapsedMs": 7871.267,
+    "avgMs": 13.118778333333333,
+    "stateHash": "79244ab6b90a06a2eed6ce219315a66add85f1dff38316048ae53651665da840",
+    "elections": {
+      "mode": "Competitive",
+      "firstVictory": null,
+      "sandbox": null,
+      "results": 1
+    },
+    "productionCount": 3,
+    "produced": 36,
+    "harvested": 20,
+    "xp": {
+      "3:woodworking": 20,
+      "2:woodworking": 16
+    },
+    "negotiations": 0,
+    "metrics": {
+      "capitalMinor": 1132474,
+      "cashMinor": 45648,
+      "producedUnits": 36,
+      "harvestedUnits": 20,
+      "operatingCashProfitMinor": -38048,
+      "realizedRevenueMinor": 2208,
+      "employment": 12,
+      "payrollMinor": 11805,
+      "negotiations": 0,
+      "economicMode": "Competitive",
+      "winner": null,
+      "industrialXp": 36,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {},
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "79244ab6b90a06a2eed6ce219315a66add85f1dff38316048ae53651665da840"
+    },
+    "checkpointBytes": null,
+    "sizes": {
+      "events.jsonl": 377341,
+      "ledger.jsonl": 72015,
+      "decisions.jsonl.gz": 4658797,
+      "final-state.json": 300422
+    },
+    "rejections": 3,
+    "goals": {
+      "BuildProduction": 1012,
+      "SupplyProduction": 402,
+      "SellProvincialOutput": 137,
+      "BuyImport": 107,
+      "Idle": 70,
+      "CollectProvincialSupply": 56,
+      "HarvestForSale": 9,
+      "AcceptProvincialSupport": 3,
+      "SelectRecipe": 2,
+      "ResumeProduction": 2
+    }
+  },
+  {
+    "series": "diff-600",
+    "job": "arm-0-s19-r0",
+    "seed": 19,
+    "factors": {
+      "npc.difficulty": "Easy"
+    },
+    "status": "succeeded",
+    "tick": 600,
+    "elapsedMs": 7788.2081,
+    "avgMs": 12.980346833333334,
+    "stateHash": "661e6bffd87a28f88d000958ec1733d1f10dbce72571c00cfcdae1c5c0217218",
+    "elections": {
+      "mode": "Competitive",
+      "firstVictory": null,
+      "sandbox": null,
+      "results": 1
+    },
+    "productionCount": 3,
+    "produced": 44,
+    "harvested": 20,
+    "xp": {
+      "2:woodworking": 24,
+      "3:woodworking": 20
+    },
+    "negotiations": 0,
+    "metrics": {
+      "capitalMinor": 1139283,
+      "cashMinor": 44009,
+      "producedUnits": 44,
+      "harvestedUnits": 20,
+      "operatingCashProfitMinor": -40303,
+      "realizedRevenueMinor": 4911,
+      "employment": 9,
+      "payrollMinor": 13590,
+      "negotiations": 0,
+      "economicMode": "Competitive",
+      "winner": null,
+      "industrialXp": 44,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {
+        "NoInputs": 1
+      },
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "661e6bffd87a28f88d000958ec1733d1f10dbce72571c00cfcdae1c5c0217218"
+    },
+    "checkpointBytes": null,
+    "sizes": {
+      "events.jsonl": 386661,
+      "ledger.jsonl": 76786,
+      "decisions.jsonl.gz": 4664569,
+      "final-state.json": 299040
+    },
+    "rejections": 3,
+    "goals": {
+      "BuildProduction": 1010,
+      "SupplyProduction": 338,
+      "SellProvincialOutput": 200,
+      "BuyImport": 107,
+      "Idle": 70,
+      "CollectProvincialSupply": 60,
+      "HarvestForSale": 9,
+      "AcceptProvincialSupport": 3,
+      "ResumeProduction": 3
+    }
+  },
+  {
+    "series": "diff-600",
+    "job": "arm-1-s17-r0",
+    "seed": 17,
+    "factors": {
+      "npc.difficulty": "Medium"
+    },
+    "status": "succeeded",
+    "tick": 600,
+    "elapsedMs": 6302.3361,
+    "avgMs": 10.5038935,
+    "stateHash": "155dde8a6406dad31f0a5b10ff921d3da62fc4634f784acde10cdc40ac73fd7f",
+    "elections": {
+      "mode": "Competitive",
+      "firstVictory": null,
+      "sandbox": null,
+      "results": 1
+    },
+    "productionCount": 3,
+    "produced": 9,
+    "harvested": 50,
+    "xp": {
+      "2:food": 4,
+      "3:woodworking": 4,
+      "4:dairy": 3
+    },
+    "negotiations": 0,
+    "metrics": {
+      "capitalMinor": 1138487,
+      "cashMinor": 48660,
+      "producedUnits": 9,
+      "harvestedUnits": 50,
+      "operatingCashProfitMinor": -35652,
+      "realizedRevenueMinor": 0,
+      "employment": 6,
+      "payrollMinor": 4275,
+      "negotiations": 0,
+      "economicMode": "Competitive",
+      "winner": null,
+      "industrialXp": 11,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {
+        "NoInputs": 2
+      },
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "155dde8a6406dad31f0a5b10ff921d3da62fc4634f784acde10cdc40ac73fd7f"
+    },
+    "checkpointBytes": null,
+    "sizes": {
+      "events.jsonl": 332344,
+      "ledger.jsonl": 52857,
+      "decisions.jsonl.gz": 4565437,
+      "final-state.json": 301494
+    },
+    "rejections": 3,
+    "goals": {
+      "BuildProduction": 944,
+      "SupplyProduction": 542,
+      "CollectProvincialSupply": 102,
+      "BuyImport": 100,
+      "Idle": 75,
+      "SellProvincialOutput": 21,
+      "HarvestForSale": 9,
+      "AcceptProvincialSupport": 3,
+      "SelectRecipe": 2,
+      "ResumeProduction": 2
+    }
+  },
+  {
+    "series": "diff-600",
+    "job": "arm-1-s18-r0",
+    "seed": 18,
+    "factors": {
+      "npc.difficulty": "Medium"
+    },
+    "status": "succeeded",
+    "tick": 600,
+    "elapsedMs": 6293.117,
+    "avgMs": 10.488528333333333,
+    "stateHash": "e8eac1083074019cf5a78e3dc398e1a9cb168acd25d2883391c68a929b3de0f0",
+    "elections": {
+      "mode": "Competitive",
+      "firstVictory": null,
+      "sandbox": null,
+      "results": 1
+    },
+    "productionCount": 3,
+    "produced": 36,
+    "harvested": 20,
+    "xp": {
+      "3:woodworking": 20,
+      "2:woodworking": 16
+    },
+    "negotiations": 0,
+    "metrics": {
+      "capitalMinor": 1132474,
+      "cashMinor": 45648,
+      "producedUnits": 36,
+      "harvestedUnits": 20,
+      "operatingCashProfitMinor": -38048,
+      "realizedRevenueMinor": 2208,
+      "employment": 12,
+      "payrollMinor": 11805,
+      "negotiations": 0,
+      "economicMode": "Competitive",
+      "winner": null,
+      "industrialXp": 36,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {},
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "e8eac1083074019cf5a78e3dc398e1a9cb168acd25d2883391c68a929b3de0f0"
+    },
+    "checkpointBytes": null,
+    "sizes": {
+      "events.jsonl": 377341,
+      "ledger.jsonl": 72015,
+      "decisions.jsonl.gz": 4658850,
+      "final-state.json": 300422
+    },
+    "rejections": 3,
+    "goals": {
+      "BuildProduction": 1012,
+      "SupplyProduction": 402,
+      "SellProvincialOutput": 137,
+      "BuyImport": 107,
+      "Idle": 70,
+      "CollectProvincialSupply": 56,
+      "HarvestForSale": 9,
+      "AcceptProvincialSupport": 3,
+      "SelectRecipe": 2,
+      "ResumeProduction": 2
+    }
+  },
+  {
+    "series": "diff-600",
+    "job": "arm-1-s19-r0",
+    "seed": 19,
+    "factors": {
+      "npc.difficulty": "Medium"
+    },
+    "status": "succeeded",
+    "tick": 600,
+    "elapsedMs": 7581.9623,
+    "avgMs": 12.636603833333334,
+    "stateHash": "a900c65d7a935798ee2f4a17dd0baa9574200d8f5f0bd4ca75eaab61d68648ec",
+    "elections": {
+      "mode": "Competitive",
+      "firstVictory": null,
+      "sandbox": null,
+      "results": 1
+    },
+    "productionCount": 3,
+    "produced": 44,
+    "harvested": 20,
+    "xp": {
+      "2:woodworking": 24,
+      "3:woodworking": 20
+    },
+    "negotiations": 0,
+    "metrics": {
+      "capitalMinor": 1139283,
+      "cashMinor": 44009,
+      "producedUnits": 44,
+      "harvestedUnits": 20,
+      "operatingCashProfitMinor": -40303,
+      "realizedRevenueMinor": 4911,
+      "employment": 9,
+      "payrollMinor": 13590,
+      "negotiations": 0,
+      "economicMode": "Competitive",
+      "winner": null,
+      "industrialXp": 44,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {
+        "NoInputs": 1
+      },
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "a900c65d7a935798ee2f4a17dd0baa9574200d8f5f0bd4ca75eaab61d68648ec"
+    },
+    "checkpointBytes": null,
+    "sizes": {
+      "events.jsonl": 386661,
+      "ledger.jsonl": 76786,
+      "decisions.jsonl.gz": 4664593,
+      "final-state.json": 299040
+    },
+    "rejections": 3,
+    "goals": {
+      "BuildProduction": 1010,
+      "SupplyProduction": 338,
+      "SellProvincialOutput": 200,
+      "BuyImport": 107,
+      "Idle": 70,
+      "CollectProvincialSupply": 60,
+      "HarvestForSale": 9,
+      "AcceptProvincialSupport": 3,
+      "ResumeProduction": 3
+    }
+  },
+  {
+    "series": "diff-600",
+    "job": "arm-2-s17-r0",
+    "seed": 17,
+    "factors": {
+      "npc.difficulty": "Hard"
+    },
+    "status": "succeeded",
+    "tick": 600,
+    "elapsedMs": 7335.4508,
+    "avgMs": 12.225751333333333,
+    "stateHash": "859b340e21aa50e709d067e7c15951aad6db854a215611235638cdee5be3341a",
+    "elections": {
+      "mode": "Competitive",
+      "firstVictory": null,
+      "sandbox": null,
+      "results": 1
+    },
+    "productionCount": 3,
+    "produced": 9,
+    "harvested": 50,
+    "xp": {
+      "2:food": 4,
+      "3:woodworking": 4,
+      "4:dairy": 3
+    },
+    "negotiations": 0,
+    "metrics": {
+      "capitalMinor": 1138487,
+      "cashMinor": 48660,
+      "producedUnits": 9,
+      "harvestedUnits": 50,
+      "operatingCashProfitMinor": -35652,
+      "realizedRevenueMinor": 0,
+      "employment": 6,
+      "payrollMinor": 4275,
+      "negotiations": 0,
+      "economicMode": "Competitive",
+      "winner": null,
+      "industrialXp": 11,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {
+        "NoInputs": 2
+      },
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "859b340e21aa50e709d067e7c15951aad6db854a215611235638cdee5be3341a"
+    },
+    "checkpointBytes": null,
+    "sizes": {
+      "events.jsonl": 332330,
+      "ledger.jsonl": 52857,
+      "decisions.jsonl.gz": 4568343,
+      "final-state.json": 301494
+    },
+    "rejections": 3,
+    "goals": {
+      "BuildProduction": 944,
+      "SupplyProduction": 542,
+      "CollectProvincialSupply": 102,
+      "BuyImport": 100,
+      "Idle": 75,
+      "SellProvincialOutput": 21,
+      "HarvestForSale": 9,
+      "AcceptProvincialSupport": 3,
+      "SelectRecipe": 2,
+      "ResumeProduction": 2
+    }
+  },
+  {
+    "series": "diff-600",
+    "job": "arm-2-s18-r0",
+    "seed": 18,
+    "factors": {
+      "npc.difficulty": "Hard"
+    },
+    "status": "succeeded",
+    "tick": 600,
+    "elapsedMs": 5967.4486,
+    "avgMs": 9.945747666666666,
+    "stateHash": "c5ef54f09232173b89babca0c38724b32c9b3ccfd170ddcab085f9d1bd4b1585",
+    "elections": {
+      "mode": "Competitive",
+      "firstVictory": null,
+      "sandbox": null,
+      "results": 1
+    },
+    "productionCount": 3,
+    "produced": 36,
+    "harvested": 20,
+    "xp": {
+      "3:woodworking": 20,
+      "2:woodworking": 16
+    },
+    "negotiations": 0,
+    "metrics": {
+      "capitalMinor": 1132474,
+      "cashMinor": 45648,
+      "producedUnits": 36,
+      "harvestedUnits": 20,
+      "operatingCashProfitMinor": -38048,
+      "realizedRevenueMinor": 2208,
+      "employment": 12,
+      "payrollMinor": 11805,
+      "negotiations": 0,
+      "economicMode": "Competitive",
+      "winner": null,
+      "industrialXp": 36,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {},
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "c5ef54f09232173b89babca0c38724b32c9b3ccfd170ddcab085f9d1bd4b1585"
+    },
+    "checkpointBytes": null,
+    "sizes": {
+      "events.jsonl": 377341,
+      "ledger.jsonl": 72015,
+      "decisions.jsonl.gz": 4662876,
+      "final-state.json": 300422
+    },
+    "rejections": 3,
+    "goals": {
+      "BuildProduction": 1012,
+      "SupplyProduction": 402,
+      "SellProvincialOutput": 137,
+      "BuyImport": 107,
+      "Idle": 70,
+      "CollectProvincialSupply": 56,
+      "HarvestForSale": 9,
+      "AcceptProvincialSupport": 3,
+      "SelectRecipe": 2,
+      "ResumeProduction": 2
+    }
+  },
+  {
+    "series": "diff-600",
+    "job": "arm-2-s19-r0",
+    "seed": 19,
+    "factors": {
+      "npc.difficulty": "Hard"
+    },
+    "status": "succeeded",
+    "tick": 600,
+    "elapsedMs": 6809.9882,
+    "avgMs": 11.349980333333333,
+    "stateHash": "68168a1994362155dc258fae95e8be9a0c9bce41f05e1481bad3cba89d91c0f5",
+    "elections": {
+      "mode": "Competitive",
+      "firstVictory": null,
+      "sandbox": null,
+      "results": 1
+    },
+    "productionCount": 3,
+    "produced": 44,
+    "harvested": 20,
+    "xp": {
+      "2:woodworking": 24,
+      "3:woodworking": 20
+    },
+    "negotiations": 0,
+    "metrics": {
+      "capitalMinor": 1139283,
+      "cashMinor": 44009,
+      "producedUnits": 44,
+      "harvestedUnits": 20,
+      "operatingCashProfitMinor": -40303,
+      "realizedRevenueMinor": 4911,
+      "employment": 9,
+      "payrollMinor": 13590,
+      "negotiations": 0,
+      "economicMode": "Competitive",
+      "winner": null,
+      "industrialXp": 44,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {
+        "NoInputs": 1
+      },
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "68168a1994362155dc258fae95e8be9a0c9bce41f05e1481bad3cba89d91c0f5"
+    },
+    "checkpointBytes": null,
+    "sizes": {
+      "events.jsonl": 386661,
+      "ledger.jsonl": 76786,
+      "decisions.jsonl.gz": 4668665,
+      "final-state.json": 299040
+    },
+    "rejections": 3,
+    "goals": {
+      "BuildProduction": 1010,
+      "SupplyProduction": 338,
+      "SellProvincialOutput": 200,
+      "BuyImport": 107,
+      "Idle": 70,
+      "CollectProvincialSupply": 60,
+      "HarvestForSale": 9,
+      "AcceptProvincialSupport": 3,
+      "ResumeProduction": 3
+    }
+  },
+  {
+    "series": "valley-m-3600-s17",
+    "job": "arm-0-s17-r0",
+    "seed": 17,
+    "factors": {},
+    "status": "succeeded",
+    "tick": 3600,
+    "elapsedMs": 30989.7192,
+    "avgMs": 8.608255333333334,
+    "stateHash": "fc00deda4e71450f1d1ee947f1f97ed227c8d185e6663c4517b7e7032f734791",
+    "elections": {
+      "mode": "Competitive",
+      "firstVictory": null,
+      "sandbox": null,
+      "results": 6
+    },
+    "productionCount": 3,
+    "produced": 198,
+    "harvested": 236,
+    "xp": {
+      "2:food": 64,
+      "3:woodworking": 104,
+      "4:dairy": 90
+    },
+    "negotiations": 0,
+    "metrics": {
+      "capitalMinor": 1356092,
+      "cashMinor": 154859,
+      "producedUnits": 198,
+      "harvestedUnits": 236,
+      "operatingCashProfitMinor": 90547,
+      "realizedRevenueMinor": 228070,
+      "employment": 10,
+      "payrollMinor": 103440,
+      "negotiations": 0,
+      "economicMode": "Competitive",
+      "winner": null,
+      "industrialXp": 258,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {
+        "NoStaff": 1
+      },
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "fc00deda4e71450f1d1ee947f1f97ed227c8d185e6663c4517b7e7032f734791"
+    },
+    "checkpointBytes": 902446,
+    "sizes": {
+      "events.jsonl": 2576118,
+      "ledger.jsonl": 535886,
+      "decisions.jsonl.gz": 37472274,
+      "final-state.json": 1380229,
+      "economy-samples.jsonl": 253390
+    },
+    "rejections": 8,
+    "goals": {
+      "SellProvincialOutput": 6630,
+      "SupplyProduction": 1574,
+      "BuildProduction": 944,
+      "HarvestForSale": 597,
+      "BuildShop": 432,
+      "Ballot": 235,
+      "CollectProvincialSupply": 102,
+      "BuyImport": 100,
+      "SellCarried": 98,
+      "Idle": 75,
+      "AcceptProvincialSupport": 3,
+      "PostInputOffer": 3
+    }
+  },
+  {
+    "series": "valley-m-3600-s18",
+    "job": "arm-0-s18-r0",
+    "seed": 18,
+    "factors": {},
+    "status": "succeeded",
+    "tick": 3600,
+    "elapsedMs": 30336.3645,
+    "avgMs": 8.426767916666666,
+    "stateHash": "9b589764103ecc15756d90a35fafa27d650dc15854db011e54589b3c3daf656e",
+    "elections": {
+      "mode": "Sandbox",
+      "firstVictory": {
+        "election": {
+          "value": 3
+        },
+        "winner": {
+          "value": 2
+        },
+        "tick": 1800
+      },
+      "sandbox": 1800,
+      "results": 3
+    },
+    "productionCount": 3,
+    "produced": 236,
+    "harvested": 162,
+    "xp": {
+      "3:woodworking": 76,
+      "2:woodworking": 104,
+      "4:food": 56
+    },
+    "negotiations": 20,
+    "metrics": {
+      "capitalMinor": 1315338,
+      "cashMinor": 154445,
+      "producedUnits": 236,
+      "harvestedUnits": 162,
+      "operatingCashProfitMinor": 110749,
+      "realizedRevenueMinor": 286952,
+      "employment": 1,
+      "payrollMinor": 68685,
+      "negotiations": 20,
+      "economicMode": "Sandbox",
+      "winner": {
+        "election": {
+          "value": 3
+        },
+        "winner": {
+          "value": 2
+        },
+        "tick": 1800
+      },
+      "industrialXp": 236,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {
+        "UserPaused": 1,
+        "NoStaff": 1
+      },
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "9b589764103ecc15756d90a35fafa27d650dc15854db011e54589b3c3daf656e"
+    },
+    "checkpointBytes": 930952,
+    "sizes": {
+      "events.jsonl": 2455497,
+      "ledger.jsonl": 428804,
+      "decisions.jsonl.gz": 48977380,
+      "final-state.json": 1371089,
+      "economy-samples.jsonl": 253639
+    },
+    "rejections": 3,
+    "goals": {
+      "SellProvincialOutput": 3872,
+      "DeliverContract": 1392,
+      "SupplyProduction": 1181,
+      "SellCarried": 1077,
+      "BuildProduction": 1012,
+      "SellStoredOutput": 798,
+      "StageOutputAtExchange": 599,
+      "HarvestForSale": 206,
+      "BuildShop": 159,
+      "Ballot": 122,
+      "BuyImport": 107,
+      "Idle": 80
+    }
+  },
+  {
+    "series": "valley-h-3600-s17",
+    "job": "arm-0-s17-r0",
+    "seed": 17,
+    "factors": {},
+    "status": "succeeded",
+    "tick": 3600,
+    "elapsedMs": 31715.4144,
+    "avgMs": 8.809837333333334,
+    "stateHash": "33647128e13975a5f9b92be7aa2aad4446f819d21422344f33121ab3f2ca4e18",
+    "elections": {
+      "mode": "Sandbox",
+      "firstVictory": {
+        "election": {
+          "value": 6
+        },
+        "winner": {
+          "value": 4
+        },
+        "tick": 3600
+      },
+      "sandbox": 3600,
+      "results": 6
+    },
+    "productionCount": 3,
+    "produced": 194,
+    "harvested": 226,
+    "xp": {
+      "2:food": 64,
+      "3:woodworking": 100,
+      "4:dairy": 90
+    },
+    "negotiations": 0,
+    "metrics": {
+      "capitalMinor": 1350785,
+      "cashMinor": 160799,
+      "producedUnits": 194,
+      "harvestedUnits": 226,
+      "operatingCashProfitMinor": 96487,
+      "realizedRevenueMinor": 232238,
+      "employment": 6,
+      "payrollMinor": 101715,
+      "negotiations": 0,
+      "economicMode": "Sandbox",
+      "winner": {
+        "election": {
+          "value": 6
+        },
+        "winner": {
+          "value": 4
+        },
+        "tick": 3600
+      },
+      "industrialXp": 254,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {
+        "NoStaff": 1,
+        "NoInputs": 1
+      },
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "33647128e13975a5f9b92be7aa2aad4446f819d21422344f33121ab3f2ca4e18"
+    },
+    "checkpointBytes": 906622,
+    "sizes": {
+      "events.jsonl": 2560019,
+      "ledger.jsonl": 529370,
+      "decisions.jsonl.gz": 37408208,
+      "final-state.json": 1379422,
+      "economy-samples.jsonl": 254313
+    },
+    "rejections": 6,
+    "goals": {
+      "SellProvincialOutput": 6749,
+      "SupplyProduction": 1542,
+      "BuildProduction": 944,
+      "HarvestForSale": 597,
+      "BuildShop": 345,
+      "Ballot": 235,
+      "CollectProvincialSupply": 102,
+      "BuyImport": 100,
+      "SellCarried": 98,
+      "Idle": 75,
+      "AcceptProvincialSupport": 3,
+      "PostInputOffer": 3
+    }
+  },
+  {
+    "series": "valley-e-3600-s17",
+    "job": "arm-0-s17-r0",
+    "seed": 17,
+    "factors": {},
+    "status": "succeeded",
+    "tick": 3600,
+    "elapsedMs": 31034.2365,
+    "avgMs": 8.62062125,
+    "stateHash": "c19be80bd297c04640e031ba754771038f98c0be400ee3f9c6edb9fcc9b6721e",
+    "elections": {
+      "mode": "Competitive",
+      "firstVictory": null,
+      "sandbox": null,
+      "results": 6
+    },
+    "productionCount": 3,
+    "produced": 173,
+    "harvested": 208,
+    "xp": {
+      "2:food": 80,
+      "3:woodworking": 60,
+      "4:dairy": 99
+    },
+    "negotiations": 0,
+    "metrics": {
+      "capitalMinor": 1340802,
+      "cashMinor": 207698,
+      "producedUnits": 173,
+      "harvestedUnits": 208,
+      "operatingCashProfitMinor": 143386,
+      "realizedRevenueMinor": 277558,
+      "employment": 0,
+      "payrollMinor": 100218,
+      "negotiations": 0,
+      "economicMode": "Competitive",
+      "winner": null,
+      "industrialXp": 239,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {
+        "NoStaff": 3
+      },
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "c19be80bd297c04640e031ba754771038f98c0be400ee3f9c6edb9fcc9b6721e"
+    },
+    "checkpointBytes": 903627,
+    "sizes": {
+      "events.jsonl": 2544730,
+      "ledger.jsonl": 520116,
+      "decisions.jsonl.gz": 38072085,
+      "final-state.json": 1382596,
+      "economy-samples.jsonl": 253526
+    },
+    "rejections": 3,
+    "goals": {
+      "SellProvincialOutput": 7169,
+      "SupplyProduction": 1448,
+      "BuildProduction": 944,
+      "HarvestForSale": 428,
+      "AdjustWage": 265,
+      "Ballot": 174,
+      "CollectProvincialSupply": 102,
+      "BuyImport": 100,
+      "BuildShop": 88,
+      "Idle": 75,
+      "AcceptProvincialSupport": 3,
+      "SelectRecipe": 2
+    }
+  },
+  {
+    "series": "wood-m-3600-s17",
+    "job": "arm-0-s17-r0",
+    "seed": 17,
+    "factors": {},
+    "status": "succeeded",
+    "tick": 3600,
+    "elapsedMs": 30966.5279,
+    "avgMs": 8.601813305555556,
+    "stateHash": "e0c444e0fefb0f17361f27435ca9c0a0e62143228742a68ac11af75f1523ca79",
+    "elections": {
+      "mode": "Sandbox",
+      "firstVictory": {
+        "election": {
+          "value": 3
+        },
+        "winner": {
+          "value": 4
+        },
+        "tick": 1800
+      },
+      "sandbox": 1800,
+      "results": 3
+    },
+    "productionCount": 3,
+    "produced": 371,
+    "harvested": 295,
+    "xp": {
+      "4:woodworking": 176,
+      "3:materials": 100,
+      "2:materials": 95
+    },
+    "negotiations": 1,
+    "metrics": {
+      "capitalMinor": 1432181,
+      "cashMinor": 173813,
+      "producedUnits": 371,
+      "harvestedUnits": 295,
+      "operatingCashProfitMinor": 149501,
+      "realizedRevenueMinor": 301074,
+      "employment": 0,
+      "payrollMinor": 107730,
+      "negotiations": 1,
+      "economicMode": "Sandbox",
+      "winner": {
+        "election": {
+          "value": 3
+        },
+        "winner": {
+          "value": 4
+        },
+        "tick": 1800
+      },
+      "industrialXp": 371,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {
+        "UserPaused": 3
+      },
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "e0c444e0fefb0f17361f27435ca9c0a0e62143228742a68ac11af75f1523ca79"
+    },
+    "checkpointBytes": 1217808,
+    "sizes": {
+      "events.jsonl": 2702606,
+      "ledger.jsonl": 582717,
+      "decisions.jsonl.gz": 40024542,
+      "final-state.json": 1369879,
+      "economy-samples.jsonl": 252268
+    },
+    "rejections": 7,
+    "goals": {
+      "SellCarried": 4826,
+      "SupplyProduction": 1144,
+      "BuildShop": 1091,
+      "Idle": 898,
+      "SellStoredOutput": 724,
+      "StageOutputAtExchange": 622,
+      "HarvestForSale": 552,
+      "BuildProduction": 306,
+      "SellProvincialOutput": 225,
+      "DeliverContract": 164,
+      "Ballot": 71,
+      "CollectProvincialSupply": 66
+    }
+  },
+  {
+    "series": "demand-3600-s17",
+    "job": "arm-0-s17-r0",
+    "seed": 17,
+    "factors": {},
+    "status": "succeeded",
+    "tick": 3600,
+    "elapsedMs": 30730.6498,
+    "avgMs": 8.53629161111111,
+    "stateHash": "36bedc74e2d2b61b09e93b942ab235ea3fbd9cec27fefa59c176eab35c8284d6",
+    "elections": {
+      "mode": "Competitive",
+      "firstVictory": null,
+      "sandbox": null,
+      "results": 6
+    },
+    "productionCount": 3,
+    "produced": 223,
+    "harvested": 241,
+    "xp": {
+      "2:food": 92,
+      "3:woodworking": 100,
+      "4:dairy": 93
+    },
+    "negotiations": 0,
+    "metrics": {
+      "capitalMinor": 1376051,
+      "cashMinor": 183127,
+      "producedUnits": 223,
+      "harvestedUnits": 241,
+      "operatingCashProfitMinor": 118815,
+      "realizedRevenueMinor": 263684,
+      "employment": 2,
+      "payrollMinor": 110595,
+      "negotiations": 0,
+      "economicMode": "Competitive",
+      "winner": null,
+      "industrialXp": 285,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {
+        "NoInputs": 2,
+        "NoStaff": 1
+      },
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "36bedc74e2d2b61b09e93b942ab235ea3fbd9cec27fefa59c176eab35c8284d6"
+    },
+    "checkpointBytes": 950022,
+    "sizes": {
+      "events.jsonl": 2616699,
+      "ledger.jsonl": 552813,
+      "decisions.jsonl.gz": 37414254,
+      "final-state.json": 1356132,
+      "economy-samples.jsonl": 253433
+    },
+    "rejections": 7,
+    "goals": {
+      "SellProvincialOutput": 6767,
+      "SupplyProduction": 1629,
+      "BuildProduction": 944,
+      "HarvestForSale": 548,
+      "BuildShop": 356,
+      "Ballot": 176,
+      "CollectProvincialSupply": 102,
+      "BuyImport": 100,
+      "SellCarried": 92,
+      "Idle": 75,
+      "AcceptProvincialSupport": 3,
+      "SelectRecipe": 2
+    }
+  },
+  {
+    "series": "dev-3600-s17",
+    "job": "arm-0-s17-r0",
+    "seed": 17,
+    "factors": {},
+    "status": "succeeded",
+    "tick": 3600,
+    "elapsedMs": 30705.5962,
+    "avgMs": 8.529332277777778,
+    "stateHash": "460a9ebee14b4e918839da8757cadf635b2854b79e1afd34acb74c4c3ebeb4c9",
+    "elections": {
+      "mode": "Competitive",
+      "firstVictory": null,
+      "sandbox": null,
+      "results": 6
+    },
+    "productionCount": 3,
+    "produced": 198,
+    "harvested": 236,
+    "xp": {
+      "2:food": 64,
+      "3:woodworking": 104,
+      "4:dairy": 150
+    },
+    "negotiations": 0,
+    "metrics": {
+      "capitalMinor": 1356092,
+      "cashMinor": 154859,
+      "producedUnits": 198,
+      "harvestedUnits": 236,
+      "operatingCashProfitMinor": 90547,
+      "realizedRevenueMinor": 228070,
+      "employment": 10,
+      "payrollMinor": 103440,
+      "negotiations": 0,
+      "economicMode": "Competitive",
+      "winner": null,
+      "industrialXp": 318,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {
+        "NoStaff": 1
+      },
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "460a9ebee14b4e918839da8757cadf635b2854b79e1afd34acb74c4c3ebeb4c9"
+    },
+    "checkpointBytes": 901990,
+    "sizes": {
+      "events.jsonl": 2576118,
+      "ledger.jsonl": 535886,
+      "decisions.jsonl.gz": 37527914,
+      "final-state.json": 1380229,
+      "economy-samples.jsonl": 253390
+    },
+    "rejections": 8,
+    "goals": {
+      "SellProvincialOutput": 6630,
+      "SupplyProduction": 1574,
+      "BuildProduction": 944,
+      "HarvestForSale": 597,
+      "BuildShop": 432,
+      "Ballot": 235,
+      "CollectProvincialSupply": 102,
+      "BuyImport": 100,
+      "SellCarried": 98,
+      "Idle": 75,
+      "AcceptProvincialSupport": 3,
+      "PostInputOffer": 3
+    }
+  },
+  {
+    "series": "both-3600-s17",
+    "job": "arm-0-s17-r0",
+    "seed": 17,
+    "factors": {},
+    "status": "succeeded",
+    "tick": 3600,
+    "elapsedMs": 31702.4365,
+    "avgMs": 8.80623236111111,
+    "stateHash": "b06f65f961bbb742de309107f33f07cbfe84e8cffad6b341f8288f6ef806dfbb",
+    "elections": {
+      "mode": "Competitive",
+      "firstVictory": null,
+      "sandbox": null,
+      "results": 6
+    },
+    "productionCount": 3,
+    "produced": 223,
+    "harvested": 241,
+    "xp": {
+      "2:food": 92,
+      "3:woodworking": 100,
+      "4:dairy": 155
+    },
+    "negotiations": 0,
+    "metrics": {
+      "capitalMinor": 1376051,
+      "cashMinor": 183127,
+      "producedUnits": 223,
+      "harvestedUnits": 241,
+      "operatingCashProfitMinor": 118815,
+      "realizedRevenueMinor": 263684,
+      "employment": 2,
+      "payrollMinor": 110595,
+      "negotiations": 0,
+      "economicMode": "Competitive",
+      "winner": null,
+      "industrialXp": 347,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {
+        "NoInputs": 2,
+        "NoStaff": 1
+      },
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "b06f65f961bbb742de309107f33f07cbfe84e8cffad6b341f8288f6ef806dfbb"
+    },
+    "checkpointBytes": 949713,
+    "sizes": {
+      "events.jsonl": 2616699,
+      "ledger.jsonl": 552813,
+      "decisions.jsonl.gz": 37470057,
+      "final-state.json": 1356132,
+      "economy-samples.jsonl": 253433
+    },
+    "rejections": 7,
+    "goals": {
+      "SellProvincialOutput": 6767,
+      "SupplyProduction": 1629,
+      "BuildProduction": 944,
+      "HarvestForSale": 548,
+      "BuildShop": 356,
+      "Ballot": 176,
+      "CollectProvincialSupply": 102,
+      "BuyImport": 100,
+      "SellCarried": 92,
+      "Idle": 75,
+      "AcceptProvincialSupport": 3,
+      "SelectRecipe": 2
+    }
+  },
+  {
+    "series": "valley-m-10000-s17",
+    "job": "arm-0-s17-r0",
+    "seed": 17,
+    "factors": {},
+    "status": "succeeded",
+    "tick": 10000,
+    "elapsedMs": 364236.4825,
+    "avgMs": 36.42364825,
+    "stateHash": "041b7c4098eb2eb07d4f4a9a77910b6558944894d7834f5db78954c614c6aa2f",
+    "elections": {
+      "mode": "Sandbox",
+      "firstVictory": {
+        "election": {
+          "value": 10
+        },
+        "winner": {
+          "value": 4
+        },
+        "tick": 6000
+      },
+      "sandbox": 6000,
+      "results": 10
+    },
+    "productionCount": 3,
+    "produced": 440,
+    "harvested": 628,
+    "xp": {
+      "2:food": 188,
+      "3:woodworking": 160,
+      "4:dairy": 276
+    },
+    "negotiations": 4,
+    "metrics": {
+      "capitalMinor": 1934938,
+      "cashMinor": 285212,
+      "producedUnits": 440,
+      "harvestedUnits": 628,
+      "operatingCashProfitMinor": 450900,
+      "realizedRevenueMinor": 771914,
+      "employment": 3,
+      "payrollMinor": 272538,
+      "negotiations": 4,
+      "economicMode": "Sandbox",
+      "winner": {
+        "election": {
+          "value": 10
+        },
+        "winner": {
+          "value": 4
+        },
+        "tick": 6000
+      },
+      "industrialXp": 624,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {
+        "NoStaff": 2
+      },
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "041b7c4098eb2eb07d4f4a9a77910b6558944894d7834f5db78954c614c6aa2f"
+    },
+    "checkpointBytes": 1511734,
+    "sizes": {
+      "events.jsonl": 7568440,
+      "ledger.jsonl": 1440505,
+      "decisions.jsonl.gz": 148409633,
+      "final-state.json": 3672379,
+      "economy-samples.jsonl": 697695
+    },
+    "rejections": 8,
+    "goals": {
+      "SellProvincialOutput": 21835,
+      "SupplyProduction": 3344,
+      "HarvestForSale": 1120,
+      "BuildProduction": 944,
+      "BuildShop": 544,
+      "Ballot": 397,
+      "SellStored": 371,
+      "DeliverContract": 344,
+      "AdjustWage": 234,
+      "TransportExtraction": 166,
+      "SellCarried": 134,
+      "BuyLogistics": 117
+    }
+  },
+  {
+    "series": "valley-h-10000-s17",
+    "job": "arm-0-s17-r0",
+    "seed": 17,
+    "factors": {},
+    "status": "succeeded",
+    "tick": 10000,
+    "elapsedMs": 362823.6231,
+    "avgMs": 36.28236231,
+    "stateHash": "3c95441587fd7ba64c8f53d5a9c29b0294b5e80368447f95345a824f1b2ace49",
+    "elections": {
+      "mode": "Sandbox",
+      "firstVictory": {
+        "election": {
+          "value": 6
+        },
+        "winner": {
+          "value": 4
+        },
+        "tick": 3600
+      },
+      "sandbox": 3600,
+      "results": 6
+    },
+    "productionCount": 3,
+    "produced": 453,
+    "harvested": 646,
+    "xp": {
+      "2:food": 184,
+      "3:woodworking": 176,
+      "4:dairy": 279
+    },
+    "negotiations": 8,
+    "metrics": {
+      "capitalMinor": 1878575,
+      "cashMinor": 328157,
+      "producedUnits": 453,
+      "harvestedUnits": 646,
+      "operatingCashProfitMinor": 423845,
+      "realizedRevenueMinor": 759448,
+      "employment": 3,
+      "payrollMinor": 276335,
+      "negotiations": 8,
+      "economicMode": "Sandbox",
+      "winner": {
+        "election": {
+          "value": 6
+        },
+        "winner": {
+          "value": 4
+        },
+        "tick": 3600
+      },
+      "industrialXp": 639,
+      "provincialSupportAccepted": 3,
+      "productionStopReasons": {
+        "NoStaff": 2,
+        "NoInputs": 1
+      },
+      "profitDefinition": "Actual settled receipts minus all actual goods/service settlement costs, wages/energy/lease/road/fines. Escrow funding/refunds and cash capex separate; purchased construction materials are included among goods costs, not allocated to an entity. Unsold stock, depreciation and owner opportunity cost are not accrual net profit. Idle samples do not certify no feasible action.",
+      "stateHash": "3c95441587fd7ba64c8f53d5a9c29b0294b5e80368447f95345a824f1b2ace49"
+    },
+    "checkpointBytes": 1518529,
+    "sizes": {
+      "events.jsonl": 7384120,
+      "ledger.jsonl": 1411396,
+      "decisions.jsonl.gz": 142133138,
+      "final-state.json": 3662627,
+      "economy-samples.jsonl": 699564
+    },
+    "rejections": 6,
+    "goals": {
+      "SellProvincialOutput": 18588,
+      "SupplyProduction": 3437,
+      "SellStoredOutput": 3129,
+      "HarvestForSale": 1076,
+      "BuildProduction": 944,
+      "DeliverContract": 623,
+      "BuildShop": 571,
+      "Ballot": 270,
+      "AdjustWage": 268,
+      "SellCarried": 262,
+      "TransportExtraction": 144,
+      "StartExtraction": 134
+    }
+  }
+]
