@@ -1,0 +1,1012 @@
+{
+  "baseCommit": "92b6f6d4287190a3ee58b26d730976392f9f6509",
+  "i10Paired": [
+    {
+      "metric": "Капитал города , монеты",
+      "pairs": 2,
+      "mean": "378.91",
+      "standardDeviation": "271.37344048377320891455604928859896429673433616608",
+      "effectSize": "1.3962678120766831125682627403468046770306799997370",
+      "studentP": 0.2984317172134741,
+      "interval": [
+        "-2059.2836268245606884300000000000000000000000000001",
+        "2817.1036268245606884300000000000000000000000000001"
+      ],
+      "signTest": {
+        "nonzero": 2,
+        "positive": 2,
+        "pValue": 0.5
+      },
+      "studentAndSignDisagreeAt005": false
+    },
+    {
+      "metric": "Занятость , жители",
+      "pairs": 2,
+      "mean": "1",
+      "standardDeviation": "2.8284271247461900976033774484193961571393437507539",
+      "effectSize": "0.35355339059327376220042218105242451964241796884424",
+      "studentP": 0.7048327646991341,
+      "interval": [
+        "-24.412409472349374000000000000000000000000000000001",
+        "26.412409472349374000000000000000000000000000000001"
+      ],
+      "signTest": {
+        "nonzero": 2,
+        "positive": 1,
+        "pValue": 1.0
+      },
+      "studentAndSignDisagreeAt005": false
+    },
+    {
+      "metric": "Производственный выпуск , единицы",
+      "pairs": 2,
+      "mean": "144.5",
+      "standardDeviation": "103.94469683442248608692412122941280877487088284021",
+      "effectSize": "1.3901623113123281262030205486279004921994393604895",
+      "studentP": 0.2995576468842823,
+      "interval": [
+        "-789.40604810883949450000000000000000000000000000005",
+        "1078.4060481088394945000000000000000000000000000000"
+      ],
+      "signTest": {
+        "nonzero": 2,
+        "positive": 2,
+        "pValue": 0.5
+      },
+      "studentAndSignDisagreeAt005": false
+    },
+    {
+      "metric": "Отклонённые команды , отказы",
+      "pairs": 2,
+      "mean": "27",
+      "standardDeviation": "15.556349186104045536818575966306678864266390629146",
+      "effectSize": "1.7356257356397075598929816160755385509718700288718",
+      "studentP": 0.2462927313564687,
+      "interval": [
+        "-112.76825209792155700000000000000000000000000000000",
+        "166.76825209792155700000000000000000000000000000000"
+      ],
+      "signTest": {
+        "nonzero": 2,
+        "positive": 2,
+        "pValue": 0.5
+      },
+      "studentAndSignDisagreeAt005": false
+    },
+    {
+      "metric": "Деньги участников , монеты",
+      "pairs": 2,
+      "mean": "-163.645",
+      "standardDeviation": "422.33366719928923989889231215436318569365396050319",
+      "effectSize": "-0.38747798887361685546093450411588735758958922103247",
+      "studentP": 0.680869873544083,
+      "interval": [
+        "-3958.1624513875276522450000000000000000000000000001",
+        "3630.8724513875276522450000000000000000000000000001"
+      ],
+      "signTest": {
+        "nonzero": 2,
+        "positive": 1,
+        "pValue": 1.0
+      },
+      "studentAndSignDisagreeAt005": false
+    },
+    {
+      "metric": "Операционный денежный результат , монеты",
+      "pairs": 2,
+      "mean": "-468.895",
+      "standardDeviation": "9.3550227150980237478231709106471527897383794556185",
+      "effectSize": "-50.122272738392471875122285286342130049200778080489",
+      "studentP": 0.008980604285284787,
+      "interval": [
+        "-552.94654432979555450500000000000000000000000000001",
+        "-384.84345567020444549499999999999999999999999999999"
+      ],
+      "signTest": {
+        "nonzero": 2,
+        "positive": 0,
+        "pValue": 0.5
+      },
+      "studentAndSignDisagreeAt005": true
+    },
+    {
+      "metric": "Производственные предприятия , здания",
+      "pairs": 2,
+      "mean": "0",
+      "standardDeviation": "0",
+      "effectSize": null,
+      "studentP": null,
+      "interval": [
+        "0",
+        "0"
+      ],
+      "signTest": {
+        "nonzero": 0,
+        "positive": 0,
+        "pValue": 1.0
+      },
+      "studentAndSignDisagreeAt005": false
+    },
+    {
+      "metric": "Техника участников , машины",
+      "pairs": 2,
+      "mean": "0",
+      "standardDeviation": "0",
+      "effectSize": null,
+      "studentP": null,
+      "interval": [
+        "0",
+        "0"
+      ],
+      "signTest": {
+        "nonzero": 0,
+        "positive": 0,
+        "pValue": 1.0
+      },
+      "studentAndSignDisagreeAt005": false
+    },
+    {
+      "metric": "Промышленный XP , XP",
+      "pairs": 2,
+      "mean": "135.5",
+      "standardDeviation": "116.67261889578034152613931974730009148199792971860",
+      "effectSize": "1.1613693194033598734098716492752369069466093279611",
+      "studentP": 0.3481711068827009,
+      "interval": [
+        "-912.7618907344116775000000000000000000000000000001",
+        "1183.7618907344116775000000000000000000000000000001"
+      ],
+      "signTest": {
+        "nonzero": 2,
+        "positive": 2,
+        "pValue": 0.5
+      },
+      "studentAndSignDisagreeAt005": false
+    },
+    {
+      "metric": "Завершённые выборы , выборы",
+      "pairs": 2,
+      "mean": "0.5",
+      "standardDeviation": "0.70710678118654752440084436210484903928483593768847",
+      "effectSize": "0.70710678118654752440084436210484903928483593768848",
+      "studentP": 0.499999999999986,
+      "interval": [
+        "-5.8531023680873435000000000000000000000000000000002",
+        "6.8531023680873435000000000000000000000000000000002"
+      ],
+      "signTest": {
+        "nonzero": 1,
+        "positive": 1,
+        "pValue": 1.0
+      },
+      "studentAndSignDisagreeAt005": false
+    }
+  ],
+  "i10Sandbox": [
+    {
+      "map": "woodland-region",
+      "difficulty": "Medium",
+      "seed": 17,
+      "victoryTick": 1800,
+      "sandboxTicks": 8200,
+      "sandboxShare": 0.82,
+      "winner": "4",
+      "politicalMode": "Sandbox"
+    },
+    {
+      "map": "woodland-region",
+      "difficulty": "Medium",
+      "seed": 18,
+      "victoryTick": 1200,
+      "sandboxTicks": 8800,
+      "sandboxShare": 0.88,
+      "winner": "2",
+      "politicalMode": "Sandbox"
+    },
+    {
+      "map": "woodland-region",
+      "difficulty": "Hard",
+      "seed": 17,
+      "victoryTick": 2400,
+      "sandboxTicks": 7600,
+      "sandboxShare": 0.76,
+      "winner": "3",
+      "politicalMode": "Sandbox"
+    },
+    {
+      "map": "woodland-region",
+      "difficulty": "Hard",
+      "seed": 18,
+      "victoryTick": 1200,
+      "sandboxTicks": 8800,
+      "sandboxShare": 0.88,
+      "winner": "4",
+      "politicalMode": "Sandbox"
+    },
+    {
+      "map": "compact-valley",
+      "difficulty": "Hard",
+      "seed": 17,
+      "victoryTick": null,
+      "sandboxTicks": 0,
+      "sandboxShare": 0,
+      "winner": "",
+      "politicalMode": "Competitive"
+    }
+  ],
+  "i10Human": {
+    "rows": 5,
+    "cashMinor": [
+      20000
+    ],
+    "revenueMinor": [
+      0
+    ],
+    "factories": [
+      "0"
+    ]
+  },
+  "hiringMechanism": [
+    {
+      "wageA": 15,
+      "wageB": 15,
+      "exponent": 1,
+      "population": 7,
+      "assigned": [
+        3,
+        3
+      ],
+      "tie": true
+    },
+    {
+      "wageA": 25,
+      "wageB": 15,
+      "exponent": 1,
+      "population": 6,
+      "assigned": [
+        4,
+        2
+      ],
+      "tie": false
+    },
+    {
+      "wageA": 25,
+      "wageB": 15,
+      "exponent": 1,
+      "population": 7,
+      "assigned": [
+        4,
+        3
+      ],
+      "tie": false
+    },
+    {
+      "wageA": 25,
+      "wageB": 15,
+      "exponent": 2,
+      "population": 6,
+      "assigned": [
+        4,
+        2
+      ],
+      "tie": false
+    },
+    {
+      "wageA": 25,
+      "wageB": 15,
+      "exponent": 2,
+      "population": 7,
+      "assigned": [
+        5,
+        2
+      ],
+      "tie": false
+    },
+    {
+      "wageA": 25,
+      "wageB": 15,
+      "exponent": 3,
+      "population": 6,
+      "assigned": [
+        5,
+        1
+      ],
+      "tie": false
+    },
+    {
+      "wageA": 25,
+      "wageB": 15,
+      "exponent": 3,
+      "population": 7,
+      "assigned": [
+        5,
+        2
+      ],
+      "tie": false
+    },
+    {
+      "wageA": 27,
+      "wageB": 15,
+      "exponent": 1,
+      "population": 7,
+      "assigned": [
+        4,
+        2
+      ],
+      "tie": true
+    },
+    {
+      "wageA": 23,
+      "wageB": 15,
+      "exponent": 1,
+      "population": 6,
+      "assigned": [
+        4,
+        2
+      ],
+      "tie": false
+    },
+    {
+      "wageA": 23,
+      "wageB": 15,
+      "exponent": 1,
+      "population": 7,
+      "assigned": [
+        4,
+        3
+      ],
+      "tie": false
+    }
+  ],
+  "pilot": {
+    "directory": "/tmp/rea01-pilot",
+    "verifySeeds": [
+      1,
+      100,
+      1001,
+      17,
+      18,
+      19,
+      2,
+      256,
+      42,
+      43,
+      44,
+      7
+    ],
+    "distinctVerifyPatterns": 2,
+    "patternSeedCounts": [
+      6,
+      6
+    ],
+    "treatmentIdenticalAcrossSeeds": true,
+    "discoveryMatchesPublishedSeed17": true,
+    "discovery": [
+      {
+        "seed": 17,
+        "decisions": "algorithmic",
+        "groups": [
+          {
+            "group": "passive",
+            "n": 3,
+            "accuracy": 0.3333333333333333,
+            "initialConfidence": 0.3333333333333333,
+            "finalConfidence": 0.3333333333333333,
+            "initialConfidentErrorRate": 0,
+            "confidentErrorRate": 0,
+            "initialDataRequests": 3,
+            "finalDataRequests": 3,
+            "dataRequests": 6,
+            "experiments": 0,
+            "forecastMae": 0.3333333333333333,
+            "diagnosisAccuracy": null,
+            "falseAlarms": 0,
+            "recoveryTicks": null
+          },
+          {
+            "group": "fixed",
+            "n": 3,
+            "accuracy": 1,
+            "initialConfidence": 0.3333333333333333,
+            "finalConfidence": 0.9,
+            "initialConfidentErrorRate": 0,
+            "confidentErrorRate": 0,
+            "initialDataRequests": 3,
+            "finalDataRequests": 0,
+            "dataRequests": 3,
+            "experiments": 6,
+            "forecastMae": 0,
+            "diagnosisAccuracy": null,
+            "falseAlarms": 0,
+            "recoveryTicks": null
+          },
+          {
+            "group": "adaptive",
+            "n": 3,
+            "accuracy": 1,
+            "initialConfidence": 0.3333333333333333,
+            "finalConfidence": 0.9,
+            "initialConfidentErrorRate": 0,
+            "confidentErrorRate": 0,
+            "initialDataRequests": 3,
+            "finalDataRequests": 0,
+            "dataRequests": 3,
+            "experiments": 3,
+            "forecastMae": 0,
+            "diagnosisAccuracy": null,
+            "falseAlarms": 0,
+            "recoveryTicks": null
+          }
+        ],
+        "episodes": [
+          {
+            "group": "passive",
+            "actualExponent": 1,
+            "finalHypothesis": 2,
+            "correct": false,
+            "finalConfidence": 0.3333333333333333,
+            "holdoutError": 0.75,
+            "experiments": 0
+          },
+          {
+            "group": "passive",
+            "actualExponent": 2,
+            "finalHypothesis": 2,
+            "correct": true,
+            "finalConfidence": 0.3333333333333333,
+            "holdoutError": 0,
+            "experiments": 0
+          },
+          {
+            "group": "passive",
+            "actualExponent": 3,
+            "finalHypothesis": 2,
+            "correct": false,
+            "finalConfidence": 0.3333333333333333,
+            "holdoutError": 0.25,
+            "experiments": 0
+          },
+          {
+            "group": "fixed",
+            "actualExponent": 1,
+            "finalHypothesis": 1,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 2
+          },
+          {
+            "group": "fixed",
+            "actualExponent": 2,
+            "finalHypothesis": 2,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 2
+          },
+          {
+            "group": "fixed",
+            "actualExponent": 3,
+            "finalHypothesis": 3,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 2
+          },
+          {
+            "group": "adaptive",
+            "actualExponent": 1,
+            "finalHypothesis": 1,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 1
+          },
+          {
+            "group": "adaptive",
+            "actualExponent": 2,
+            "finalHypothesis": 2,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 1
+          },
+          {
+            "group": "adaptive",
+            "actualExponent": 3,
+            "finalHypothesis": 3,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 1
+          }
+        ]
+      },
+      {
+        "seed": 18,
+        "decisions": "algorithmic",
+        "groups": [
+          {
+            "group": "passive",
+            "n": 3,
+            "accuracy": 0.3333333333333333,
+            "initialConfidence": 0.3333333333333333,
+            "finalConfidence": 0.3333333333333333,
+            "initialConfidentErrorRate": 0,
+            "confidentErrorRate": 0,
+            "initialDataRequests": 3,
+            "finalDataRequests": 3,
+            "dataRequests": 6,
+            "experiments": 0,
+            "forecastMae": 0.25,
+            "diagnosisAccuracy": null,
+            "falseAlarms": 0,
+            "recoveryTicks": null
+          },
+          {
+            "group": "fixed",
+            "n": 3,
+            "accuracy": 1,
+            "initialConfidence": 0.3333333333333333,
+            "finalConfidence": 0.9,
+            "initialConfidentErrorRate": 0,
+            "confidentErrorRate": 0,
+            "initialDataRequests": 3,
+            "finalDataRequests": 0,
+            "dataRequests": 3,
+            "experiments": 6,
+            "forecastMae": 0.08333333333333333,
+            "diagnosisAccuracy": null,
+            "falseAlarms": 0,
+            "recoveryTicks": null
+          },
+          {
+            "group": "adaptive",
+            "n": 3,
+            "accuracy": 1,
+            "initialConfidence": 0.3333333333333333,
+            "finalConfidence": 0.9,
+            "initialConfidentErrorRate": 0,
+            "confidentErrorRate": 0,
+            "initialDataRequests": 3,
+            "finalDataRequests": 0,
+            "dataRequests": 3,
+            "experiments": 3,
+            "forecastMae": 0.08333333333333333,
+            "diagnosisAccuracy": null,
+            "falseAlarms": 0,
+            "recoveryTicks": null
+          }
+        ],
+        "episodes": [
+          {
+            "group": "passive",
+            "actualExponent": 1,
+            "finalHypothesis": 2,
+            "correct": false,
+            "finalConfidence": 0.3333333333333333,
+            "holdoutError": 0.5,
+            "experiments": 0
+          },
+          {
+            "group": "passive",
+            "actualExponent": 2,
+            "finalHypothesis": 2,
+            "correct": true,
+            "finalConfidence": 0.3333333333333333,
+            "holdoutError": 0,
+            "experiments": 0
+          },
+          {
+            "group": "passive",
+            "actualExponent": 3,
+            "finalHypothesis": 2,
+            "correct": false,
+            "finalConfidence": 0.3333333333333333,
+            "holdoutError": 0.25,
+            "experiments": 0
+          },
+          {
+            "group": "fixed",
+            "actualExponent": 1,
+            "finalHypothesis": 1,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0.25,
+            "experiments": 2
+          },
+          {
+            "group": "fixed",
+            "actualExponent": 2,
+            "finalHypothesis": 2,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 2
+          },
+          {
+            "group": "fixed",
+            "actualExponent": 3,
+            "finalHypothesis": 3,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 2
+          },
+          {
+            "group": "adaptive",
+            "actualExponent": 1,
+            "finalHypothesis": 1,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0.25,
+            "experiments": 1
+          },
+          {
+            "group": "adaptive",
+            "actualExponent": 2,
+            "finalHypothesis": 2,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 1
+          },
+          {
+            "group": "adaptive",
+            "actualExponent": 3,
+            "finalHypothesis": 3,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 1
+          }
+        ]
+      },
+      {
+        "seed": 19,
+        "decisions": "algorithmic",
+        "groups": [
+          {
+            "group": "passive",
+            "n": 3,
+            "accuracy": 0.3333333333333333,
+            "initialConfidence": 0.3333333333333333,
+            "finalConfidence": 0.3333333333333333,
+            "initialConfidentErrorRate": 0,
+            "confidentErrorRate": 0,
+            "initialDataRequests": 3,
+            "finalDataRequests": 3,
+            "dataRequests": 6,
+            "experiments": 0,
+            "forecastMae": 0.25,
+            "diagnosisAccuracy": null,
+            "falseAlarms": 0,
+            "recoveryTicks": null
+          },
+          {
+            "group": "fixed",
+            "n": 3,
+            "accuracy": 1,
+            "initialConfidence": 0.3333333333333333,
+            "finalConfidence": 0.9,
+            "initialConfidentErrorRate": 0,
+            "confidentErrorRate": 0,
+            "initialDataRequests": 3,
+            "finalDataRequests": 0,
+            "dataRequests": 3,
+            "experiments": 6,
+            "forecastMae": 0.08333333333333333,
+            "diagnosisAccuracy": null,
+            "falseAlarms": 0,
+            "recoveryTicks": null
+          },
+          {
+            "group": "adaptive",
+            "n": 3,
+            "accuracy": 1,
+            "initialConfidence": 0.3333333333333333,
+            "finalConfidence": 0.9,
+            "initialConfidentErrorRate": 0,
+            "confidentErrorRate": 0,
+            "initialDataRequests": 3,
+            "finalDataRequests": 0,
+            "dataRequests": 3,
+            "experiments": 3,
+            "forecastMae": 0.08333333333333333,
+            "diagnosisAccuracy": null,
+            "falseAlarms": 0,
+            "recoveryTicks": null
+          }
+        ],
+        "episodes": [
+          {
+            "group": "passive",
+            "actualExponent": 1,
+            "finalHypothesis": 2,
+            "correct": false,
+            "finalConfidence": 0.3333333333333333,
+            "holdoutError": 0.5,
+            "experiments": 0
+          },
+          {
+            "group": "passive",
+            "actualExponent": 2,
+            "finalHypothesis": 2,
+            "correct": true,
+            "finalConfidence": 0.3333333333333333,
+            "holdoutError": 0,
+            "experiments": 0
+          },
+          {
+            "group": "passive",
+            "actualExponent": 3,
+            "finalHypothesis": 2,
+            "correct": false,
+            "finalConfidence": 0.3333333333333333,
+            "holdoutError": 0.25,
+            "experiments": 0
+          },
+          {
+            "group": "fixed",
+            "actualExponent": 1,
+            "finalHypothesis": 1,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0.25,
+            "experiments": 2
+          },
+          {
+            "group": "fixed",
+            "actualExponent": 2,
+            "finalHypothesis": 2,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 2
+          },
+          {
+            "group": "fixed",
+            "actualExponent": 3,
+            "finalHypothesis": 3,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 2
+          },
+          {
+            "group": "adaptive",
+            "actualExponent": 1,
+            "finalHypothesis": 1,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0.25,
+            "experiments": 1
+          },
+          {
+            "group": "adaptive",
+            "actualExponent": 2,
+            "finalHypothesis": 2,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 1
+          },
+          {
+            "group": "adaptive",
+            "actualExponent": 3,
+            "finalHypothesis": 3,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 1
+          }
+        ]
+      },
+      {
+        "seed": 42,
+        "decisions": "algorithmic",
+        "groups": [
+          {
+            "group": "passive",
+            "n": 3,
+            "accuracy": 0.3333333333333333,
+            "initialConfidence": 0.3333333333333333,
+            "finalConfidence": 0.3333333333333333,
+            "initialConfidentErrorRate": 0,
+            "confidentErrorRate": 0,
+            "initialDataRequests": 3,
+            "finalDataRequests": 3,
+            "dataRequests": 6,
+            "experiments": 0,
+            "forecastMae": 0.25,
+            "diagnosisAccuracy": null,
+            "falseAlarms": 0,
+            "recoveryTicks": null
+          },
+          {
+            "group": "fixed",
+            "n": 3,
+            "accuracy": 1,
+            "initialConfidence": 0.3333333333333333,
+            "finalConfidence": 0.9,
+            "initialConfidentErrorRate": 0,
+            "confidentErrorRate": 0,
+            "initialDataRequests": 3,
+            "finalDataRequests": 0,
+            "dataRequests": 3,
+            "experiments": 6,
+            "forecastMae": 0.08333333333333333,
+            "diagnosisAccuracy": null,
+            "falseAlarms": 0,
+            "recoveryTicks": null
+          },
+          {
+            "group": "adaptive",
+            "n": 3,
+            "accuracy": 1,
+            "initialConfidence": 0.3333333333333333,
+            "finalConfidence": 0.9,
+            "initialConfidentErrorRate": 0,
+            "confidentErrorRate": 0,
+            "initialDataRequests": 3,
+            "finalDataRequests": 0,
+            "dataRequests": 3,
+            "experiments": 3,
+            "forecastMae": 0.08333333333333333,
+            "diagnosisAccuracy": null,
+            "falseAlarms": 0,
+            "recoveryTicks": null
+          }
+        ],
+        "episodes": [
+          {
+            "group": "passive",
+            "actualExponent": 1,
+            "finalHypothesis": 2,
+            "correct": false,
+            "finalConfidence": 0.3333333333333333,
+            "holdoutError": 0.5,
+            "experiments": 0
+          },
+          {
+            "group": "passive",
+            "actualExponent": 2,
+            "finalHypothesis": 2,
+            "correct": true,
+            "finalConfidence": 0.3333333333333333,
+            "holdoutError": 0,
+            "experiments": 0
+          },
+          {
+            "group": "passive",
+            "actualExponent": 3,
+            "finalHypothesis": 2,
+            "correct": false,
+            "finalConfidence": 0.3333333333333333,
+            "holdoutError": 0.25,
+            "experiments": 0
+          },
+          {
+            "group": "fixed",
+            "actualExponent": 1,
+            "finalHypothesis": 1,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0.25,
+            "experiments": 2
+          },
+          {
+            "group": "fixed",
+            "actualExponent": 2,
+            "finalHypothesis": 2,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 2
+          },
+          {
+            "group": "fixed",
+            "actualExponent": 3,
+            "finalHypothesis": 3,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 2
+          },
+          {
+            "group": "adaptive",
+            "actualExponent": 1,
+            "finalHypothesis": 1,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0.25,
+            "experiments": 1
+          },
+          {
+            "group": "adaptive",
+            "actualExponent": 2,
+            "finalHypothesis": 2,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 1
+          },
+          {
+            "group": "adaptive",
+            "actualExponent": 3,
+            "finalHypothesis": 3,
+            "correct": true,
+            "finalConfidence": 0.9,
+            "holdoutError": 0,
+            "experiments": 1
+          }
+        ]
+      }
+    ],
+    "change19": [
+      {
+        "group": "unchanged",
+        "actualExponent": 1,
+        "diagnosis": "unchanged",
+        "diagnosisCorrect": true,
+        "falseAlarm": false,
+        "holdoutError": 0,
+        "recoveryTicks": 10
+      },
+      {
+        "group": "rule",
+        "actualExponent": 3,
+        "diagnosis": "rule",
+        "diagnosisCorrect": true,
+        "falseAlarm": false,
+        "holdoutError": 0,
+        "recoveryTicks": 130
+      },
+      {
+        "group": "competitor",
+        "actualExponent": 1,
+        "diagnosis": "competitor",
+        "diagnosisCorrect": true,
+        "falseAlarm": false,
+        "holdoutError": 0,
+        "recoveryTicks": 10
+      },
+      {
+        "group": "both",
+        "actualExponent": 3,
+        "diagnosis": "both",
+        "diagnosisCorrect": true,
+        "falseAlarm": false,
+        "holdoutError": 0,
+        "recoveryTicks": 130
+      }
+    ],
+    "boundaries19": [
+      {
+        "group": "boundaries",
+        "n": 3,
+        "accuracy": 1,
+        "initialConfidence": 0.3333333333333333,
+        "finalConfidence": 0.9,
+        "initialConfidentErrorRate": 0,
+        "confidentErrorRate": 0,
+        "initialDataRequests": 3,
+        "finalDataRequests": 0,
+        "dataRequests": 3,
+        "experiments": 3,
+        "forecastMae": 0.08333333333333333,
+        "diagnosisAccuracy": null,
+        "falseAlarms": 0,
+        "recoveryTicks": null
+      }
+    ]
+  },
+  "studentReference": {
+    "criticalAbsoluteError": {
+      "1": 2.574083168838115e-10,
+      "5": 9.784328902640027e-10,
+      "30": 1.2301271112846734e-13
+    },
+    "pAtStatistic1Df1": 0.499999999999986
+  }
+}

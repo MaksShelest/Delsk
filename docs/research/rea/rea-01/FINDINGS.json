@@ -1,0 +1,322 @@
+{
+  "audit": "REA-01",
+  "baseCommit": "92b6f6d4287190a3ee58b26d730976392f9f6509",
+  "severityScale": {
+    "blocker": "Без устранения нельзя получить вывод, пригодный для диссертации по этому вопросу.",
+    "major": "Существенно искажает вывод или делает опубликованную цифру непригодной как подтверждение.",
+    "moderate": "Ограничивает интерпретацию, но не отменяет описательный результат.",
+    "minor": "Не меняет вывод, требует ясной оговорки.",
+    "strength": "Свойство, которое стоит сохранить."
+  },
+  "statusScale": ["confirmed", "probable", "hypothesis", "unchecked"],
+  "findings": [
+    {
+      "id": "REA01-F01",
+      "title": "Скрытое правило найма для алгоритма и для промпта не скрыто",
+      "severity": "blocker",
+      "status": "confirmed",
+      "direction": "скрытые закономерности",
+      "claim": "Опубликованный алгоритм содержит ту же степенную модель, которую должен обнаружить, а промпт прямо называет формулу и множество k из {1,2,3}.",
+      "evidence": [
+        "src/Research.Runner/HiringAgent.cs, Algorithmic и PredictA: вес wage^k и округление доли населения",
+        "src/Research.Runner/HiringAgent.cs, Model: текст Infer which hiring rule... proportional to wageMinor^k",
+        "src/Simulation.Core/Labor.cs, LaborAllocation.Cubic: Core использует BigInteger.Pow(wage, exponent)",
+        "docs/IMPLEMENTATION_REPORT_LAB_ECONOMY_HIRING.md сообщает точность 3/3 только для этого алгоритма; живая модель в том отчёте не приняла ни одного решения"
+      ],
+      "recommendation": "Не называть этот прогон открытием неизвестного закона. Для когнитивного опыта убрать формулу из промпта и не давать алгоритму-участнику готовую функцию. Оракульный алгоритм оставить только как потолок идентифицируемости."
+    },
+    {
+      "id": "REA01-F02",
+      "title": "n=3 в сводке найма — это три значения k, а не три независимых мира",
+      "severity": "blocker",
+      "status": "confirmed",
+      "direction": "статистика",
+      "claim": "GroupScores усредняет эпизоды одного seed. Эпизод задаёт истинный показатель степени. Это псевдорепликация, если читать accuracy как долю независимых партий.",
+      "evidence": [
+        "src/Research.Runner/HiddenHiringStudy.cs, Episodes и GroupScores: n = g.Count() по эпизодам",
+        "docs/verification/lab-economy-hiring/discovery-summary.json: у каждой группы n=3 при одном seed 17"
+      ],
+      "recommendation": "Единица наблюдения — мир и seed. Показатели степени внутри мира описывать раздельно или как связанное семейство, не как iid-выборку."
+    },
+    {
+      "id": "REA01-F03",
+      "title": "Ошибка на отложенных ставках смешана со случайной ничьей остатка",
+      "severity": "blocker",
+      "status": "confirmed",
+      "direction": "метрики",
+      "claim": "При верном k=1 на seed 18 и 42 средняя абсолютная ошибка holdout равна 0,25. Клетка ставка 27 против 15 при населении 7 имеет равные остатки. PredictA всегда округляет 4,5 к 4, а Core отдаёт лишнего работника одной из сторон.",
+      "evidence": [
+        "Пилот REA-01, discovery-18 и discovery-42: fixed и adaptive, actualExponent=1, finalHypothesis=1, holdoutError=0.25",
+        "holdout seed 18: фактические ряды [[4,4],[4,5]], прогноз верного k [[4,4],[4,4]]",
+        "docs/research/rea/rea-01/pilot_results.json, hiringMechanism: wage 27, population 7, tie=true",
+        "src/Simulation.Core/Labor.cs, Weighted: при равном остатке порядок задаёт DeterministicRandom.Shuffle",
+        "src/Research.Runner/HiringAgent.cs, PredictA: Math.Round"
+      ],
+      "recommendation": "Не считать holdout ошибкой гипотезы, пока целочисленный водоразбор помечает клетку как ничью. На уникальных клетках ошибка остаётся проверкой показателя степени."
+    },
+    {
+      "id": "REA01-F04",
+      "title": "Двенадцать seeds найма дали два исхода, а ветвь вмешательства была одной и той же",
+      "severity": "major",
+      "status": "confirmed",
+      "direction": "независимость выборок",
+      "claim": "В пилоте verify на seeds 1, 2, 7, 17, 18, 19, 42, 43, 44, 100, 256 и 1001 лечение ставкой 25 дало одни и те же ряды 4/4, 4/5 и 5/5. Различался только второй замер равных ставок: 3 либо 4, по шесть seeds.",
+      "evidence": [
+        "docs/research/rea/rea-01/pilot_results.json, pilot.distinctVerifyPatterns=2, treatmentIdenticalAcrossSeeds=true",
+        "docs/verification/lab-economy-hiring/hiring-proof.json уже содержал оба класса на seeds 17 и 18"
+      ],
+      "recommendation": "Не планировать мощность найма так, будто каждый seed — новый сложный мир. Сначала описать классы ничьи. Список seeds этого пилота не был предзарегистрирован, поэтому 6/12 не является оценкой вероятности."
+    },
+    {
+      "id": "REA01-F05",
+      "title": "Фиксированный и самостоятельный протокол начинают с одного и того же опыта",
+      "severity": "major",
+      "status": "confirmed",
+      "direction": "активный эксперимент",
+      "claim": "Оба режима первым запускают a25. Фиксированный режим обязан взять первый доступный зонд. Самостоятельный выбирает a25 по числу различающихся прогнозов и остановке при уверенности 0,9. Точность 3/3 не различает режимы. Разница только в числе опытов: 2 против 1 на эпизод.",
+      "evidence": [
+        "Журналы пилота discovery-17, 18, 19 и 42: первый experiment обоих режимов равен a25, requiredExperiment фиксированного режима тоже a25",
+        "src/Research.Runner/HiddenHiringStudy.cs: для fixed и boundaries required = options[0]",
+        "src/Research.Runner/HiringAgent.cs: остановка при confidence >= 0.75"
+      ],
+      "recommendation": "Чтобы проверить ценность активного выбора, фиксированный протокол должен начинать с заведомо слабого или случайного зонда, а не с того же a25."
+    },
+    {
+      "id": "REA01-F06",
+      "title": "Пассивное наблюдение не идентифицирует k по построению",
+      "severity": "major",
+      "status": "confirmed",
+      "direction": "активный эксперимент",
+      "claim": "При равных ставках правдоподобие алгоритма возвращает ноль для всякого k. Доля 1/3 — это запасной выбор k=2, а не оценка способности смотреть.",
+      "evidence": [
+        "src/Research.Runner/HiringAgent.cs: если ставки равны, вклад наблюдения в ошибку равен 0",
+        "Пилот: на всех проверенных seeds пассивный итог — гипотеза 2 и уверенность 1/3",
+        "verify: внутри seed контрольные ряды трёх показателей степени совпали"
+      ],
+      "recommendation": "Пассивную группу оставить отрицательным контролем идентифицируемости. Не интерпретировать 1/3 как измеренную точность агента."
+    },
+    {
+      "id": "REA01-F07",
+      "title": "Уверенность алгоритма — порог, а не калиброванная вероятность",
+      "severity": "major",
+      "status": "confirmed",
+      "direction": "калибровка уверенности",
+      "claim": "Уникальный минимум ошибки всегда получает уверенность 0,9. Ничья получает 1/3. Порог уверенной ошибки 0,75 почти никогда не срабатывает, пока модель хорошо специфицирована и мир детерминирован на разделяющем зонде.",
+      "evidence": [
+        "src/Research.Runner/HiringAgent.cs, строка расчёта confidence",
+        "Сводки discovery: finalConfidence только 0,333... или 0,9; confidentErrorRate = 0"
+      ],
+      "recommendation": "Для калибровки нужен агент без встроенного оракула, повтор с другой случайностью модели и собственное правило счёта: Бриер или логарифмическая оценка, плюс кривая надёжности. Порог 0,75 сам по себе её не заменяет."
+    },
+    {
+      "id": "REA01-F08",
+      "title": "Сравнение I10 на t10000 в основном описывает песочницу после победы",
+      "severity": "blocker",
+      "status": "confirmed",
+      "direction": "горизонт и смешение",
+      "claim": "В четырёх парах Лесного края победа наступает на t1200–t2400, затем выборы прекращаются. Доля горизонта после победы 0,76–0,88. Победители в четырёх клетках все разные, поэтому личность победителя полностью смешана с клеткой. Малая долина, один seed, осталась в соревновательном режиме.",
+      "evidence": [
+        "docs/verification/i10/runs.csv и pilot_results.json, i10Sandbox",
+        "src/Simulation.Core/Elections.cs: после победы _nextElection = null",
+        "src/Agents.Algorithmic/PoliticalGoals.cs: без следующего голосования политические цели не строятся",
+        "docs/IMPLEMENTATION_REPORT_I10.md честно пишет, что двух пар мало для превосходства Hard по капиталу"
+      ],
+      "recommendation": "Основной замер фиксировать до первой победы или на заранее объявленном тике первого голосования. Пять партий I10 считать разведкой, не подтверждением."
+    },
+    {
+      "id": "REA01-F09",
+      "title": "Парный критерий Стьюдента при двух парах объявляет разведочный результат значимым",
+      "severity": "blocker",
+      "status": "confirmed",
+      "direction": "статистика",
+      "claim": "Операционный результат Hard минус Medium: среднее −468,895 монеты, d примерно −50, p Стьюдента 0,00898. Знаковый критерий по тем же двум отрицательным разностям даёт p=0,5. Расхождение возникает потому, что две близкие разности дают крошечную оценку дисперсии при одной степени свободы.",
+      "evidence": [
+        "docs/verification/i10/r2-comparison.csv, строка операционного результата, p=0,008980604285284787",
+        "Повтор тем же scripts/research_statistics.py в pilot_results.json: studentAndSignDisagreeAt005=true",
+        "scripts/research_findings.py предупреждает о n<8 только для основного показателя. Операционный результат в I10 разведочный"
+      ],
+      "recommendation": "При числе пар меньше 8 не печатать p как самостоятельный вывод. Рядом со Стьюдентом показывать знаковый критерий. d не интерпретировать при df=1."
+    },
+    {
+      "id": "REA01-F10",
+      "title": "В репозитории два несовместимых статистических контура",
+      "severity": "major",
+      "status": "confirmed",
+      "direction": "статистика",
+      "claim": "Лаборатория R2 заранее фиксирует парный t-критерий. Контур H1 использует знаковый критерий и поправку Холма. На опубликованном контрасте I10 они не согласуются.",
+      "evidence": [
+        "scripts/research_statistics.py, METHOD r2-paired-t-1",
+        "scripts/analyze_economy_h1.py, signTestTwoSided и signTestHolmAdjusted",
+        "tests/Research.Lab/test_r2.py и test_h1_statistics.py фиксируют оба контура отдельно"
+      ],
+      "recommendation": "Для одного исследовательского вопроса выбрать один основной критерий до просмотра новых данных и записать его в план. Второй можно приложить как устойчивость."
+    },
+    {
+      "id": "REA01-F11",
+      "title": "Обычная форма лаборатории не сравнивает модель и алгоритм",
+      "severity": "blocker",
+      "status": "confirmed",
+      "direction": "сравнение контроллеров",
+      "claim": "План с ordinaryNpcCount обязан быть algorithmic. Ожидание модели для такого плана выключено.",
+      "evidence": [
+        "scripts/research_lab.py: ordinary setup requires algorithmic mode",
+        "scripts/research_lab.py: modelWait выключен, если в плане есть ordinaryNpcCount или profile"
+      ],
+      "recommendation": "Не запускать сравнение LLM из формы «Экономика города», пока отдельный флаг не потребует model config, model-wait и обязательную метрику fallback."
+    },
+    {
+      "id": "REA01-F12",
+      "title": "Гибрид выбирает среди планов алгоритма и при отказе остаётся алгоритмом",
+      "severity": "blocker",
+      "status": "confirmed",
+      "direction": "сравнение контроллеров",
+      "claim": "Модель не задаёт цену и количество. Она возвращает optionId. Память после решения — одна строка о последней цели. В этой среде порт 11434 отказал в соединении, поэтому живого сравнения нет.",
+      "evidence": [
+        "src/Agents.Llm/HybridController.cs, Decide и Resolve",
+        "src/Agents.Llm/OllamaAdapter.cs: schema optionId из списка, temperature 0, seed из настроек",
+        "src/Agents.Llm/ModelPrompt.cs: выбор одного плана, не правка команд",
+        "Пилот REA-01: соединение с 127.0.0.1:11434 отклонено",
+        "docs/IMPLEMENTATION_REPORT_LAB_ECONOMY_HIRING.md: три попытки Ollama закончились RuntimeUnavailable до первого решения"
+      ],
+      "recommendation": "Формулировать вопрос как пользу редкого выбора среди уже предложенных планов при задержке и fallback. Долю fallback сделать сопутствующей метрикой. Пока модели нет, не заполнять группу нулями и не подменять её алгоритмом без пометки."
+    },
+    {
+      "id": "REA01-F13",
+      "title": "Алгоритм видит показатель степени найма, промпт модели — нет",
+      "severity": "blocker",
+      "status": "confirmed",
+      "direction": "утечка и справедливость",
+      "claim": "Обычная политика зарплаты читает Economics.WageExponent. Промпт plan-choice-v1 этот показатель и историю цен не включает. Сравнение зарплатных решений поэтому неравное, а обычный NPC не решает задачу скрытого правила.",
+      "evidence": [
+        "src/Agents.Algorithmic/HiringEconomics.cs, ExpectedStaff",
+        "src/Simulation.Core/ControllerContracts.cs, ControllerEconomics.WageExponent",
+        "src/Agents.Llm/ModelPrompt.cs: в контексте нет WageExponent и CapitalPriceHistory"
+      ],
+      "recommendation": "Для честного сравнения либо дать обеим сторонам один и тот же разрешённый набор, либо явно назвать преимущество алгоритма частью условия. Поле наблюдения обычной партии не прятать без отдельной задачи: это изменит игру."
+    },
+    {
+      "id": "REA01-F14",
+      "title": "Сложность — набор модулей, а не шкала интеллекта и не смена числовых весов",
+      "severity": "major",
+      "status": "confirmed",
+      "direction": "конструкт",
+      "claim": "Easy отбрасывает часть целей. Medium оставляет полный набор без стратегического пересчёта. Hard переупорядочивает короткий список по прогнозу. ForOrdinary не подставляет разные ExpansionWeight, CashWeight и ProductionWeight. Фраза спецификации про «веса» шире, чем этот переключатель.",
+      "evidence": [
+        "src/Agents.Algorithmic/PolicyProfile.cs",
+        "src/Agents.Algorithmic/StrategicPlanning.cs, StrategicCandidates: только Hard",
+        "src/Agents.Algorithmic/ControllerSettings.cs, ForOrdinary: Planning=null, веса записи не зависят от Difficulty",
+        "docs/SPECIFICATION.md, раздел 4.11"
+      ],
+      "recommendation": "В плане опыта назвать два контраста: Easy против Medium и Medium против Hard. Не проверять линейный тренд «чем умнее, тем богаче»."
+    },
+    {
+      "id": "REA01-F15",
+      "title": "Единственный опубликованный фактор переговоров не включил механизм",
+      "severity": "major",
+      "status": "confirmed",
+      "direction": "кооперация",
+      "claim": "На исторической карте presentation-map-one-v3, 1200 тиков, seeds 42–44, переговоры on и off дали ноль переговорных событий. Это не измерение пользы общения. На текущих картах Малой долины и Лесного края такой проверки в этом аудите не было.",
+      "evidence": [
+        "docs/RESEARCH_RESULTS_PACKAGE8.md",
+        "docs/research/package8-negotiations.json",
+        "scripts/research_experiment.py, шаблон negotiations прямо предупреждает о нуле событий"
+      ],
+      "recommendation": "Перед содержательным опытом нужен короткий manipulation check: в ветви on есть хотя бы одно предложение. Пока его нет, фактор не считается включённым."
+    },
+    {
+      "id": "REA01-F16",
+      "title": "Человек в пяти партиях I10 экономически не действует",
+      "severity": "moderate",
+      "status": "confirmed",
+      "direction": "коллективное поведение",
+      "claim": "У участника 1 во всех пяти строках 20000 minor, нулевая выручка и ноль предприятий. Голос имеет вес 1 плюс число работников. Итог города — это NPC и один почти постоянный голос.",
+      "evidence": [
+        "docs/verification/i10/participants.csv, actor=1",
+        "src/Simulation.Core/ElectionContracts.cs: Weight = BaseWeight + WorkerWeight",
+        "src/Simulation.Core/Elections.cs, BaseVote по умолчанию 1"
+      ],
+      "recommendation": "Не описывать эти партии как игру человека против NPC. Для политики заранее смотреть долю веса человека. Если она мала, нулевой эффект бюллетеня — эффект пола, а не доказательство безразличия института."
+    },
+    {
+      "id": "REA01-F17",
+      "title": "Каркас воспроизводимости уже защищает часть угроз",
+      "severity": "strength",
+      "status": "confirmed",
+      "direction": "методология",
+      "claim": "Повтор seed не входит в выборку. Неуспех не заменяется нулём. Основной показатель отделён от разведочных. Решение найма пишется до ветви. Алгоритмический replay seed 17 на этом коммите повторил опубликованные оценки. Критерий Стьюдента в коде совпадает с табличными квантилями.",
+      "evidence": [
+        "scripts/research_experiment.py, выбор первого успешного повтора",
+        "scripts/research_statistics.py и tests/Research.Lab/test_r2.py: 16 тестов, код 0",
+        "tests/Research.Lab/test_h1_statistics.py: 5 тестов, код 0",
+        "Пилот: discovery-17 совпал с docs/verification/lab-economy-hiring/discovery-summary.json; replay журнала дал те же scores",
+        "pilot_results.json, studentReference: абсолютная ошибка квантилей меньше 1e-9"
+      ],
+      "recommendation": "Эти ограничения сохранить. Не ослаблять их, чтобы получить более «значимый» отчёт."
+    },
+    {
+      "id": "REA01-F18",
+      "title": "Память гибрида — одна строка не длиннее 200 символов",
+      "severity": "major",
+      "status": "confirmed",
+      "direction": "память",
+      "claim": "После решения память заменяется текстом Last executed goal. Отдельного фактора длины памяти в лаборатории нет. Исследование памяти в духе абляции наблюдения, планирования и рефлексии на этой записи не начать.",
+      "evidence": [
+        "src/Agents.Llm/HybridController.cs: Memory = Last executed goal, проверка длины 200",
+        "src/Agents.Llm/ModelPrompt.cs передаёт эту строку как GoalMemory"
+      ],
+      "recommendation": "Сначала решить, какая память разрешена протоколом. Пока её нет, не обещать абляцию памяти как готовую тему."
+    },
+    {
+      "id": "REA01-F19",
+      "title": "Стартовая специализация назначается хешем, а не выбирается в игре",
+      "severity": "moderate",
+      "status": "confirmed",
+      "direction": "коллективное поведение",
+      "claim": "Отрасль NPC — функция seed, идентификатора карты, участника и числа узлов сырья. Это не обнаруженная закономерность и не стихийное разделение труда.",
+      "evidence": [
+        "src/Simulation.Core/StartingSpecializations.cs, ChooseNpc и Rank"
+      ],
+      "recommendation": "Вопрос о специализации ставить как следствие назначения и последующей игры, либо отключать назначение отдельным уже существующим флагом и тогда измерять выбор."
+    },
+    {
+      "id": "REA01-F20",
+      "title": "Headless без ожидания модели измеряет отказ, а не стратегию",
+      "severity": "major",
+      "status": "probable",
+      "direction": "задержка и fallback",
+      "claim": "Тик не ждёт HTTP. Ожидание включается только флагом model-wait. Без него ответ, не успевший к apply tick, становится fallback. Живой замер доли fallback в этом аудите не делался.",
+      "evidence": [
+        "src/Research.Runner/Program.cs, цикл waitForModel",
+        "src/Agents.Llm/HybridController.cs, Resolve: причина DecisionDeadline и другие отказы возвращают алгоритм",
+        "docs/RESEARCH_READINESS.md уже предупреждает об этом"
+      ],
+      "recommendation": "Для живой модели протокол обязан включать model-wait, таймаут, долю применённых ответов и отдельную пометку, что temperature 0 не гарантирует побитовое совпадение разных машин."
+    },
+    {
+      "id": "REA01-F21",
+      "title": "Волна столичных цен может быть честной скрытой закономерностью",
+      "severity": "minor",
+      "status": "hypothesis",
+      "direction": "скрытые закономерности",
+      "claim": "Фаза волны задаётся seed и не лежит отдельным полем промпта. История цен агенту алгоритма видна, модели в промпте — только текущие цены, не больше восьми. Идентифицируемость по 16 публичным точкам не проверялась.",
+      "evidence": [
+        "src/Simulation.Core/CapitalDemand.cs, Wave и InitializeCapitalDemand",
+        "src/Agents.Llm/ModelPrompt.cs, CurrentPrices.Take(8)"
+      ],
+      "recommendation": "Не начинать эту тему, пока отдельный протокол не зафиксирует, какие точки истории разрешены обеим сторонам и какая клетка является отложенной."
+    },
+    {
+      "id": "REA01-F22",
+      "title": "Срабатывание переговоров на текущих картах не проверено",
+      "severity": "major",
+      "status": "unchecked",
+      "direction": "кооперация",
+      "claim": "Код умеет предлагать и отвечать на торговлю. Единственный опубликованный ноль относится к старой карте октября 2026 года. Короткий прогон Малой долины в этом аудите не запускался.",
+      "evidence": [
+        "src/Agents.Algorithmic/NegotiationGoals.cs",
+        "docs/RESEARCH_RESULTS_PACKAGE8.md"
+      ],
+      "recommendation": "Короткий парный прогон on/off на текущем профиле до содержательной серии. Горизонт ограничить, например, первым голосованием."
+    }
+  ]
+}
