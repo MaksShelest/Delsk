@@ -82,9 +82,11 @@ def compatible(lab,left,right,left_arm,right_arm):
         return False
     if left['plan'].get('measurementTick') != right['plan'].get('measurementTick'):
         return False
-    if (any(j.get('mode') == 'hybrid' for j in left['jobs']) and any(j.get('mode') == 'hybrid' for j in right['jobs']) and
-        {j.get('modelWait', False) for j in left['jobs']} != {j.get('modelWait', False) for j in right['jobs']}):
-        return False
+    if {j.get('modelWait', False) for j in left['jobs']} != {j.get('modelWait', False) for j in right['jobs']}:
+        new_matched_study = (left['plan'].get('modelStudy') and right['plan']['mode'] == 'algorithmic' or
+                             right['plan'].get('modelStudy') and left['plan']['mode'] == 'algorithmic')
+        if not new_matched_study:
+            return False
     factors={f['path'] for s in (left,right) for f in s['plan']['factors']}
     def normalized(series,arm):
         folder=lab.workspace/series['id']/'inputs'
