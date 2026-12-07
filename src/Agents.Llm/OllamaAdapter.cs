@@ -8,7 +8,7 @@ namespace Agents.Llm;
 public record OllamaSettings(string Endpoint = "http://127.0.0.1:11434/", string Model = "qwen3.5:4b",
     int ContextTokens = 4096, int MaximumOutputTokens = 512, int Seed = 42);
 
-public sealed class OllamaAdapter : ILocalModelAdapter, IDisposable
+public sealed class OllamaAdapter : ILocalModelProvider
 {
     private readonly HttpClient _http;
     private readonly OllamaSettings _settings;
@@ -40,21 +40,7 @@ public sealed class OllamaAdapter : ILocalModelAdapter, IDisposable
     }
     public Task<ModelReply> CompleteAsync(ModelRequest request, CancellationToken cancellationToken)
     {
-        var schema = new
-        {
-            type = "object", additionalProperties = false,
-            required = new[] { "decisionId", "actorId", "observationVersion", "sessionEpoch", "optionId", "reasonSummary" },
-            properties = new
-            {
-                decisionId = new { type = "string", @enum = new[] { request.DecisionId } },
-                actorId = new { type = "integer", @enum = new[] { request.ActorId } },
-                observationVersion = new { type = "integer", @enum = new[] { request.ObservationVersion } },
-                sessionEpoch = new { type = "integer", @enum = new[] { request.SessionEpoch } },
-                optionId = new { type = "string", @enum = request.Options.Select(p => p.Id).ToArray() },
-                reasonSummary = new { type = "string", maxLength = 256 }
-            }
-        };
-        return CompleteStructuredAsync(request.Prompt, schema, cancellationToken);
+        return CompleteStructuredAsync(request.Prompt, ModelIntentSchema.For(request), cancellationToken);
     }
 
     public async Task<ModelReply> CompleteStructuredAsync(string prompt, object schema, CancellationToken cancellationToken)
