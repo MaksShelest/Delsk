@@ -83,4 +83,5 @@ def measure(directory):
     return dict(modelRequests=report['modelRequests'],
                 **{f"{group['group']}.{metric}": group[metric] for group in report['groups']
                    for metric in ('accuracy', 'forecastMae', 'experiments', 'dataRequests', 'confidentErrorRate',
-                                  'diagnosisAccuracy', 'falseAlarms', 'recoveryTicks')})
+                                  'diagnosisAccuracy', 'falseAlarms', 'recoveryTicks', 'uniqueForecastMae', 'informativeHoldoutCells',
+                                  'tiedHoldoutCells', 'impossibleHoldoutForecasts') if metric in group})
