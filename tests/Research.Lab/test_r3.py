@@ -33,3 +33,22 @@ class MeasurementTests(unittest.TestCase):
                 result = extract_run(folder, fields, measurement_tick=600)
                 self.assertEqual(dict.fromkeys(fields), result['metrics'])
                 self.assertIsNone(result['measurementMode'])
+
+
+class PairedSignTests(unittest.TestCase):
+    def test_two_differences_change_strength_of_evidence_between_methods(self):
+        from research_statistics import paired
+        contrast = paired({17: 0, 18: 0}, {17: -475.51, 18: -462.28})
+        self.assertAlmostEqual(.00898, contrast['pValue'], places=5)
+        self.assertEqual(.5, contrast['signTest']['pValue'])
+        self.assertTrue(contrast['smallSample'])
+
+    def test_ties_missing_pairs_and_negative_measurements(self):
+        from research_statistics import paired
+        contrast = paired({17: -20, 18: -10, 42: -5}, {17: -20, 18: None, 43: 0})
+        self.assertEqual(1, contrast['pairs'])
+        self.assertEqual([18], contrast['missingSeeds'])
+        self.assertEqual({'leftOnly': [42], 'rightOnly': [43]}, contrast['unpairedSeeds'])
+        self.assertEqual(1, contrast['signTest']['ties'])
+        self.assertIsNone(contrast['signTest']['pValue'])
+        self.assertIsNone(contrast['pValue'])

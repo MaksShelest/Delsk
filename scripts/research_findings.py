@@ -49,9 +49,9 @@ def findings(experiment, runs, metrics):
     if failed:
         items.append(dict(kind='limitation', metricId=None,
             text=f'{len(failed)} прогонов не завершились успешно и не заменены нулями. В сравнительную статистику они не входят.'))
-    elif excluded:
+    if excluded and len(excluded) > len(failed):
         items.append(dict(kind='limitation', metricId=None,
-            text=f'{len(excluded)} прогонов не вошли в независимую выборку: повтор того же seed не считается новым наблюдением.'))
+            text=f'{len(excluded)-len(failed)} успешных прогонов не вошли в независимую выборку: повтор того же seed не считается новым наблюдением.'))
     primary_id = experiment['primaryMetric']
     primary = metrics.get(primary_id)
     if primary and primary.get('paired'):
@@ -92,6 +92,9 @@ def findings(experiment, runs, metrics):
         items.append(dict(kind='limitation', metricId=primary_id,
             text='Парное сравнение основного показателя недоступно: нужны хотя бы две группы и успешные прогоны с одинаковыми seeds.'))
     exploratory = [item for key, item in metrics.items() if key != primary_id and item.get('role') == 'exploratory']
+    if any(contrast.get('smallSample') for metric in exploratory for contrast in metric.get('paired', [])):
+        items.append(dict(kind='limitation', metricId=None,
+            text='У части разведочных сравнений меньше восьми сопоставимых миров. Их эффекты и интервалы остаются описательными.'))
     if exploratory:
         items.append(dict(kind='limitation', metricId=None,
             text='Кроме основного показателя посчитаны разведочные метрики. Их интервалы не поправлялись на число сравнений и не заменяют основную гипотезу.'))

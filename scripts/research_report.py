@@ -70,7 +70,7 @@ def summary_csv(document):
     writer = csv.writer(buffer, delimiter=';', lineterminator='\n')
     writer.writerow(['Показатель', 'Роль', 'Группа', 'Вид', 'Наблюдения', 'Среднее', 'Медиана', 'Минимум', 'Максимум',
                      'Стандартное отклонение', 'Размах', 'Граница 95% снизу', 'Граница 95% сверху',
-                     'Относительное изменение, %', 'Величина эффекта', 'p', 'Единица', 'Предупреждения'])
+                     'Относительное изменение, %', 'Величина эффекта', 'p Стьюдента', 'Единица', 'Предупреждения', 'p знаковый', 'Ненулевые пары', 'Нулевые пары', 'Неполные пары'])
     for metric in document['metrics'].values():
         money = metric.get('money', False)
         unit = 'монеты' if money else metric.get('unitLabel', metric.get('unit', ''))
@@ -81,16 +81,19 @@ def summary_csv(document):
                              csv_number(group['minimum'], money), csv_number(group['maximum'], money),
                              csv_number(group['standardDeviation'], money), csv_number(group['range'], money),
                              csv_number(interval[0], money), csv_number(interval[1], money),
-                             '', '', '', unit, ' | '.join(group.get('warnings') or [])])
+                             '', '', '', unit, ' | '.join(group.get('warnings') or []), '', '', '', ''])
         for contrast in metric.get('paired') or []:
             interval = contrast.get('confidenceInterval') or [None, None]
+            sign = contrast.get('signTest') or {}
             writer.writerow([metric['title'], metric['role'], contrast['label'], 'парное различие', contrast['pairs'],
                              csv_number(contrast['mean'], money), csv_number(contrast['median'], money),
                              csv_number(contrast['minimum'], money), csv_number(contrast['maximum'], money),
                              csv_number(contrast['standardDeviation'], money), csv_number(contrast['range'], money),
                              csv_number(interval[0], money), csv_number(interval[1], money),
                              csv_number(contrast.get('relativeChangePercent')), csv_number(contrast.get('effectSize')),
-                             csv_number(contrast.get('pValue')), unit, ' | '.join(contrast.get('warnings') or [])])
+                             csv_number(contrast.get('pValue')), unit, ' | '.join(contrast.get('warnings') or []),
+                             csv_number(sign.get('pValue')), sign.get('nonzeroPairs'), sign.get('ties'), len(contrast.get('missingSeeds', [])) +
+                             sum(len(seeds) for seeds in contrast.get('unpairedSeeds', {}).values())])
     return '\ufeff' + buffer.getvalue()
 
 
@@ -111,6 +114,29 @@ def _rows(headers, rows):
     head = '| ' + ' | '.join(headers) + ' |\n| ' + ' | '.join('---' for _ in headers) + ' |\n'
     body = ''.join('| ' + ' | '.join(str(cell) for cell in row) + ' |\n' for row in rows)
     return head + body
+
+
+def paired_note(contrast, metric):
+    sign = contrast.get('signTest')
+    if sign is None:
+        return ''
+    student = csv_number(contrast.get('pValue')) or '—'
+    sign_p = csv_number(sign.get('pValue')) or '—'
+    spread = _display(contrast.get('standardDeviation'), metric)
+    note = f'Разброс парных различий {spread}. p Стьюдента {student}. Знаковый p {sign_p} по {sign["nonzeroPairs"]} ненулевым парам, нулевых пар {sign["ties"]}.'
+    if contrast.get('smallSample'):
+        note += ' Меньше восьми пар. Критерии оценивают разные свойства, вывод о превосходстве не делается.'
+    return note
+
+
+def coverage_notes(document):
+    rows = []
+    for group in document['experiment']['groups']:
+        coverage = document.get('coverage', {}).get(group.get('arm'))
+        if coverage:
+            statuses = ', '.join(f'{name} {count}' for name, count in coverage['statuses'].items())
+            rows.append(f'{group["label"]} · независимых миров {coverage["includedWorlds"]} из {coverage["plannedWorlds"]} · {statuses}')
+    return rows
 
 
 def measurement_notes(document):
@@ -149,6 +175,7 @@ def markdown(document):
               f"Запланировано прогонов: {len(document['runs'])}. В статистику групп вошло успешных прогонов: {included}.",
               'Независимая единица сравнения — общий seed, а не сумма прогонов двух групп. Тики внутри одного прогона не считаются отдельными экспериментами.', '',
               '## Основные результаты', '']
+    lines += [f'- {note}' for note in coverage_notes(document)]
     for item in document['findings']:
         lines.append(f"- {item['text']}")
     lines += ['', '## Таблицы', '']
@@ -162,6 +189,7 @@ def markdown(document):
             interval = contrast.get('confidenceInterval')
             interval_text = 'не рассчитан' if not interval else f"{_display(interval[0], metric)} … {_display(interval[1], metric)}"
             lines.append(f"Парное различие {contrast['label']}: среднее {_display(contrast['mean'], metric)}, 95% интервал {interval_text}, пар {contrast['pairs']}.")
+            lines.append(paired_note(contrast, metric))
             lines.append('')
     lines += ['## Краткие пояснения', '']
     for title, text in GLOSSARY:
@@ -270,7 +298,7 @@ def html(document):
         for contrast in metric.get('paired') or []:
             interval = contrast.get('confidenceInterval')
             text = 'не рассчитан' if not interval else f'{_display(interval[0], metric)} … {_display(interval[1], metric)}'
-            contrasts.append(f'<p>Парное различие {escape(contrast["label"])}: среднее {_display(contrast["mean"], metric)}; 95% интервал {escape(text)}; пар {contrast["pairs"]}.</p>')
+            contrasts.append(f'<p>Парное различие {escape(contrast["label"])}: среднее {_display(contrast["mean"], metric)}; 95% интервал {escape(text)}; пар {contrast["pairs"]}. {escape(paired_note(contrast, metric))}</p>')
         sections.append(f'<section><h3>{escape(metric["title"])}</h3><p>{escape(metric["definition"])}</p><p>Источник: {escape(metric["source"])}. Роль: {escape(metric["role"])}.</p>{_svg_bars(metric)}{_svg_lines(metric)}<table>{head}{rows}</table>{"".join(contrasts)}</section>')
     glossary = ''.join(f'<dt>{escape(title)}</dt><dd>{escape(text)}</dd>' for title, text in GLOSSARY)
     files = ''.join(f'<li><code>{escape(item["name"])}</code> — {escape(item["role"])} ({item["bytes"]} Б)</li>' for item in document['files'])
@@ -295,6 +323,7 @@ svg{{width:100%;height:auto;border:1px solid #343844;border-radius:8px}}dt{{marg
 <h2>Условия</h2><ul>{groups}</ul>
 <h2>Методика</h2><ul>{"".join(f"<li>{escape(note)}</li>" for note in document["methodNotes"])}</ul>
 <p>Запланировано прогонов: {len(document["runs"])}. В статистику групп вошло успешных прогонов: {included}. Независимая единица сравнения — общий seed, а не сумма прогонов двух групп.</p>
+<ul>{"".join(f"<li>{escape(note)}</li>" for note in coverage_notes(document))}</ul>
 <h2>Главные результаты</h2><ul>{findings_html}</ul>
 <h2>Графики и таблицы</h2>{"".join(sections)}
 <h2>Пояснения</h2><dl>{glossary}</dl>

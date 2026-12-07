@@ -747,6 +747,12 @@ def analyze_snapshot(workspace, series, force=False):
         runs.append(dict(id=job['id'], arm=job['arm'], group=group['label'], seed=job['seed'], repeat=job['repeat'],
                          status=job['status'], attempt=job.get('attempt', 0), included=included, exclusion=exclusion,
                          metrics=metrics, trajectories=trajectories, error=job.get('error'), **extra))
+    coverage = {}
+    for group in groups:
+        assigned = [run for run in runs if run['arm'] == group['arm']]
+        counts = {status: sum(run['status'] == status for run in assigned) for status in sorted({run['status'] for run in assigned})}
+        coverage[group['arm']] = dict(plannedRuns=len(assigned), plannedWorlds=len({run['seed'] for run in assigned}),
+                                      includedWorlds=sum(run['included'] for run in assigned), statuses=counts)
     metric_documents = {}
     reference = groups[0]['arm']
     for metric_id in metric_ids:
@@ -756,7 +762,7 @@ def analyze_snapshot(workspace, series, force=False):
             observed = [run['metrics'].get(metric_id) for run in runs if run['arm'] == group['arm'] and run['included']]
             summary = describe(observed)
             summary['interval'] = mean_interval(summary)
-            summary.update(arm=group['arm'], label=group['label'])
+            summary.update(arm=group['arm'], label=group['label'], coverage=coverage[group['arm']])
             described.append(summary)
         contrasts = []
         for group in groups[1:]:
@@ -781,7 +787,7 @@ def analyze_snapshot(workspace, series, force=False):
     reproduction = _reproduction(workspace, series)
     document = dict(version=1, method=METHOD, methodNotes=list(METHOD_NOTES), status=_status(series['jobs']),
                     generatedAt=datetime.now(SAMARA).isoformat(timespec='seconds'), fingerprint=fingerprint,
-                    experiment=experiment, runs=[{key: value for key, value in run.items() if key != 'trajectories'} for run in runs],
+                    experiment=experiment, coverage=coverage, runs=[{key: value for key, value in run.items() if key != 'trajectories'} for run in runs],
                     metrics=metric_documents, findings=[], files=[], paths=_paths(folder),
                     limitations=_limitations(science, runs, warnings), reproduction=reproduction,
                     experimentPlan=dict(plan=series['plan'], reproduction=reproduction),

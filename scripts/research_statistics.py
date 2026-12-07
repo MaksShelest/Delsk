@@ -21,7 +21,10 @@ METHOD_NOTES = (
     'Среднее — арифметическое. Медиана — среднее двух центральных значений при чётном числе.',
     'Стандартное отклонение — выборочное, делитель n−1. При n<2 оно не определено.',
     '95% интервал среднего парного различия: среднее ± t(n−1, 0,975) · s / √n.',
-    'Двусторонний p считается тем же критерием Стьюдента для парных различий. Он не выбирается после просмотра нескольких тестов.',
+    'Парный критерий Стьюдента проверяет нулевое среднее различий. При малом n для его вывода нужны независимые и приблизительно нормально распределённые разности.',
+    'Точный двусторонний знаковый критерий проверяет равные шансы положительного и отрицательного различия на независимых ненулевых парах. Нули исключаются, величина разности не учитывается.',
+    'Восемь пар — порог предупреждения в интерфейсе. Пригодность выборки для подтверждающего вывода зависит от дизайна, вариации и требуемой мощности.',
+    'Отчёт описывает исследовательские результаты. Для подтверждающего вывода нужны независимая серия и заранее заданные критерии.',
     'Величина эффекта — d = среднее парное различие / выборочное стандартное отклонение этих различий.',
     'Относительное изменение — разность средних, делённая на среднее первой группы. Это не среднее попарных процентов.',
     'Основная метрика — заранее выбранный показатель. Остальные метрики разведочные и не поправляются на число сравнений.',
@@ -151,6 +154,20 @@ def describe(values):
                 standardDeviation=deviation, range=ordered[-1] - ordered[0], warnings=warnings)
 
 
+def sign_test(values):
+    positive = sum(v > 0 for v in values)
+    negative = sum(v < 0 for v in values)
+    nonzero = positive + negative
+    probability = None
+    if nonzero:
+        term = tail = 1
+        for k in range(1, min(positive, negative) + 1):
+            term = term * (nonzero - k + 1) // k
+            tail += term
+        probability = min(1., (2 * tail) / (2 ** nonzero))
+    return dict(pValue=probability, nonzeroPairs=nonzero, ties=len(values)-nonzero, positive=positive, negative=negative)
+
+
 def paired(left, right):
     """Парные различия right−left по общим ключам. Ключ — seed, не номер тика."""
     if set(left) != set(dict(left)) or set(right) != set(dict(right)):
@@ -158,9 +175,11 @@ def paired(left, right):
     keys = sorted(set(left) & set(right))
     differences = []
     used = []
+    missing = []
     for key in keys:
         a, b = left[key], right[key]
         if a is None or b is None:
+            missing.append(key)
             continue
         left_value, right_value = _decimal(a), _decimal(b)
         differences.append(right_value - left_value)
@@ -170,6 +189,8 @@ def paired(left, right):
     only_right = sorted(set(right) - set(left))
     result = dict(
         method=METHOD, pairs=summary['n'], seeds=used, unpairedSeeds=dict(leftOnly=only_left, rightOnly=only_right),
+        commonSeeds=len(keys), missingSeeds=missing, signTest=sign_test(differences),
+        smallSample=summary['n'] < 8, interpretation='exploratory',
         differences=differences, mean=summary['mean'], median=summary['median'], minimum=summary['minimum'],
         maximum=summary['maximum'], standardDeviation=summary['standardDeviation'], range=summary['range'],
         absoluteChange=summary['mean'], relativeChangePercent=None, confidenceInterval=None,
