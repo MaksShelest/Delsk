@@ -1,0 +1,395 @@
+{
+  "assumptions": "Full staff, wage 15 minor per worker per work tick, inputs and outputs at base prices, no transport, no downtime, no price waves. XP uses industry product xpPerUnit times output quantity.",
+  "wageMinor": 15,
+  "woodworkingTiers": [
+    {
+      "level": 1,
+      "cashMinor": 17000,
+      "materialsMinor": 22500,
+      "totalAtBase": 39500,
+      "ticks": 60,
+      "materials": [
+        {
+          "itemId": "steel",
+          "quantity": 3
+        },
+        {
+          "itemId": "wood",
+          "quantity": 30
+        }
+      ]
+    },
+    {
+      "level": 2,
+      "cashMinor": 45000,
+      "materialsMinor": 30500,
+      "totalAtBase": 75500,
+      "ticks": 120,
+      "materials": [
+        {
+          "itemId": "plank",
+          "quantity": 20
+        },
+        {
+          "itemId": "steel",
+          "quantity": 5
+        }
+      ]
+    },
+    {
+      "level": 3,
+      "cashMinor": 120000,
+      "materialsMinor": 72400,
+      "totalAtBase": 192400,
+      "ticks": 180,
+      "materials": [
+        {
+          "itemId": "glass",
+          "quantity": 6
+        },
+        {
+          "itemId": "plank",
+          "quantity": 30
+        },
+        {
+          "itemId": "steel",
+          "quantity": 10
+        }
+      ]
+    },
+    {
+      "level": 4,
+      "cashMinor": 350000,
+      "materialsMinor": 211200,
+      "totalAtBase": 561200,
+      "ticks": 300,
+      "materials": [
+        {
+          "itemId": "beam",
+          "quantity": 12
+        },
+        {
+          "itemId": "concrete",
+          "quantity": 20
+        },
+        {
+          "itemId": "motor",
+          "quantity": 2
+        }
+      ]
+    },
+    {
+      "level": 5,
+      "cashMinor": 900000,
+      "materialsMinor": 620200,
+      "totalAtBase": 1520200,
+      "ticks": 480,
+      "materials": [
+        {
+          "itemId": "beam",
+          "quantity": 24
+        },
+        {
+          "itemId": "concrete",
+          "quantity": 40
+        },
+        {
+          "itemId": "conveyor",
+          "quantity": 2
+        },
+        {
+          "itemId": "window",
+          "quantity": 12
+        }
+      ]
+    }
+  ],
+  "sputnik": {
+    "id": "sputnik20",
+    "name": "Спутник-20",
+    "speed": 60,
+    "capacityVolume": 20,
+    "priceMinor": 90000,
+    "handlingMax": 10,
+    "materialsOnly": false
+  },
+  "rows": [
+    {
+      "id": "saw_planks",
+      "industry": "woodworking",
+      "output": "plank",
+      "qty": 4,
+      "revenueMinor": 3600,
+      "rawMinor": 1000,
+      "energyMinor": 32,
+      "payrollMinor": 1200,
+      "marginMinor": 1368,
+      "fullStaffTicks": 16,
+      "requiredStaff": 5,
+      "marginPerFullStaffTick": 85.5,
+      "xpPerBatch": 4,
+      "batchesTo600": 150,
+      "activeSecondsTo600": 2400,
+      "inputs": [
+        {
+          "itemId": "wood",
+          "quantity": 2
+        }
+      ]
+    },
+    {
+      "id": "smelt_steel",
+      "industry": "metallurgy",
+      "output": "steel",
+      "qty": 2,
+      "revenueMinor": 5000,
+      "rawMinor": 1600,
+      "energyMinor": 40,
+      "payrollMinor": 1500,
+      "marginMinor": 1860,
+      "fullStaffTicks": 20,
+      "requiredStaff": 5,
+      "marginPerFullStaffTick": 93.0,
+      "xpPerBatch": 4,
+      "batchesTo600": 150,
+      "activeSecondsTo600": 3000,
+      "inputs": [
+        {
+          "itemId": "coke",
+          "quantity": 1
+        },
+        {
+          "itemId": "iron_ore",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "id": "mill_flour",
+      "industry": "food",
+      "output": "flour",
+      "qty": 4,
+      "revenueMinor": 3600,
+      "rawMinor": 900,
+      "energyMinor": 32,
+      "payrollMinor": 1200,
+      "marginMinor": 1468,
+      "fullStaffTicks": 16,
+      "requiredStaff": 5,
+      "marginPerFullStaffTick": 91.75,
+      "xpPerBatch": 4,
+      "batchesTo600": 150,
+      "activeSecondsTo600": 2400,
+      "inputs": [
+        {
+          "itemId": "grain",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "id": "make_sugar",
+      "industry": "food",
+      "output": "sugar",
+      "qty": 2,
+      "revenueMinor": 3000,
+      "rawMinor": 900,
+      "energyMinor": 24,
+      "payrollMinor": 900,
+      "marginMinor": 1176,
+      "fullStaffTicks": 12,
+      "requiredStaff": 5,
+      "marginPerFullStaffTick": 98.0,
+      "xpPerBatch": 2,
+      "batchesTo600": 300,
+      "activeSecondsTo600": 3600,
+      "inputs": [
+        {
+          "itemId": "beet",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "id": "bake_bread",
+      "industry": "food",
+      "output": "bread",
+      "qty": 4,
+      "revenueMinor": 8400,
+      "rawMinor": 2700,
+      "energyMinor": 64,
+      "payrollMinor": 2400,
+      "marginMinor": 3236,
+      "fullStaffTicks": 32,
+      "requiredStaff": 5,
+      "marginPerFullStaffTick": 101.12,
+      "xpPerBatch": 8,
+      "batchesTo600": 75,
+      "activeSecondsTo600": 2400,
+      "inputs": [
+        {
+          "itemId": "flour",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "id": "make_cheese",
+      "industry": "dairy",
+      "output": "cheese",
+      "qty": 1,
+      "revenueMinor": 5000,
+      "rawMinor": 1200,
+      "energyMinor": 48,
+      "payrollMinor": 1800,
+      "marginMinor": 1952,
+      "fullStaffTicks": 24,
+      "requiredStaff": 5,
+      "marginPerFullStaffTick": 81.33,
+      "xpPerBatch": 3,
+      "batchesTo600": 200,
+      "activeSecondsTo600": 4800,
+      "inputs": [
+        {
+          "itemId": "milk",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "id": "make_curd",
+      "industry": "dairy",
+      "output": "curd",
+      "qty": 1,
+      "revenueMinor": 3300,
+      "rawMinor": 800,
+      "energyMinor": 32,
+      "payrollMinor": 1200,
+      "marginMinor": 1268,
+      "fullStaffTicks": 16,
+      "requiredStaff": 5,
+      "marginPerFullStaffTick": 79.25,
+      "xpPerBatch": 3,
+      "batchesTo600": 200,
+      "activeSecondsTo600": 3200,
+      "inputs": [
+        {
+          "itemId": "milk",
+          "quantity": 2
+        }
+      ]
+    },
+    {
+      "id": "make_cream",
+      "industry": "dairy",
+      "output": "cream",
+      "qty": 2,
+      "revenueMinor": 5600,
+      "rawMinor": 1200,
+      "energyMinor": 56,
+      "payrollMinor": 2100,
+      "marginMinor": 2244,
+      "fullStaffTicks": 28,
+      "requiredStaff": 5,
+      "marginPerFullStaffTick": 80.14,
+      "xpPerBatch": 6,
+      "batchesTo600": 100,
+      "activeSecondsTo600": 2800,
+      "inputs": [
+        {
+          "itemId": "milk",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "id": "mix_concrete",
+      "industry": "materials",
+      "output": "concrete",
+      "qty": 4,
+      "revenueMinor": 15600,
+      "rawMinor": 3300,
+      "energyMinor": 160,
+      "payrollMinor": 6000,
+      "marginMinor": 6140,
+      "fullStaffTicks": 80,
+      "requiredStaff": 5,
+      "marginPerFullStaffTick": 76.75,
+      "xpPerBatch": 16,
+      "batchesTo600": 38,
+      "activeSecondsTo600": 3040,
+      "inputs": [
+        {
+          "itemId": "cement",
+          "quantity": 1
+        },
+        {
+          "itemId": "gravel",
+          "quantity": 3
+        },
+        {
+          "itemId": "sand",
+          "quantity": 2
+        }
+      ]
+    },
+    {
+      "id": "assemble_furniture",
+      "industry": "woodworking",
+      "output": "furniture",
+      "qty": 1,
+      "revenueMinor": 20700,
+      "rawMinor": 10400,
+      "energyMinor": 96,
+      "payrollMinor": 3600,
+      "marginMinor": 6604,
+      "fullStaffTicks": 48,
+      "requiredStaff": 5,
+      "marginPerFullStaffTick": 137.58,
+      "xpPerBatch": 6,
+      "batchesTo600": 100,
+      "activeSecondsTo600": 4800,
+      "inputs": [
+        {
+          "itemId": "plank",
+          "quantity": 6
+        },
+        {
+          "itemId": "steel",
+          "quantity": 2
+        }
+      ]
+    },
+    {
+      "id": "assemble_windows",
+      "industry": "woodworking",
+      "output": "window",
+      "qty": 2,
+      "revenueMinor": 26400,
+      "rawMinor": 12900,
+      "energyMinor": 128,
+      "payrollMinor": 4800,
+      "marginMinor": 8572,
+      "fullStaffTicks": 64,
+      "requiredStaff": 5,
+      "marginPerFullStaffTick": 133.94,
+      "xpPerBatch": 12,
+      "batchesTo600": 50,
+      "activeSecondsTo600": 3200,
+      "inputs": [
+        {
+          "itemId": "glass",
+          "quantity": 2
+        },
+        {
+          "itemId": "plank",
+          "quantity": 4
+        },
+        {
+          "itemId": "steel",
+          "quantity": 1
+        }
+      ]
+    }
+  ]
+}

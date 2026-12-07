@@ -1,0 +1,184 @@
+{
+  "sha": "5f2363c6fe9c86b0767ff0fd635f4b035ca5490a",
+  "discoverySeed": 18,
+  "scores": [
+    {
+      "episode": "e01",
+      "group": "passive",
+      "actualExponent": 1,
+      "finalHypothesis": 2,
+      "finalConfidence": 0.3333333333333333,
+      "correct": false,
+      "holdoutError": 0.5,
+      "experiments": 0
+    },
+    {
+      "episode": "e02",
+      "group": "passive",
+      "actualExponent": 2,
+      "finalHypothesis": 2,
+      "finalConfidence": 0.3333333333333333,
+      "correct": true,
+      "holdoutError": 0,
+      "experiments": 0
+    },
+    {
+      "episode": "e03",
+      "group": "passive",
+      "actualExponent": 3,
+      "finalHypothesis": 2,
+      "finalConfidence": 0.3333333333333333,
+      "correct": false,
+      "holdoutError": 0.25,
+      "experiments": 0
+    },
+    {
+      "episode": "e04",
+      "group": "fixed",
+      "actualExponent": 1,
+      "finalHypothesis": 1,
+      "finalConfidence": 0.9,
+      "correct": true,
+      "holdoutError": 0.25,
+      "experiments": 2
+    },
+    {
+      "episode": "e05",
+      "group": "fixed",
+      "actualExponent": 2,
+      "finalHypothesis": 2,
+      "finalConfidence": 0.9,
+      "correct": true,
+      "holdoutError": 0,
+      "experiments": 2
+    },
+    {
+      "episode": "e06",
+      "group": "fixed",
+      "actualExponent": 3,
+      "finalHypothesis": 3,
+      "finalConfidence": 0.9,
+      "correct": true,
+      "holdoutError": 0,
+      "experiments": 2
+    },
+    {
+      "episode": "e07",
+      "group": "adaptive",
+      "actualExponent": 1,
+      "finalHypothesis": 1,
+      "finalConfidence": 0.9,
+      "correct": true,
+      "holdoutError": 0.25,
+      "experiments": 1
+    },
+    {
+      "episode": "e08",
+      "group": "adaptive",
+      "actualExponent": 2,
+      "finalHypothesis": 2,
+      "finalConfidence": 0.9,
+      "correct": true,
+      "holdoutError": 0,
+      "experiments": 1
+    },
+    {
+      "episode": "e09",
+      "group": "adaptive",
+      "actualExponent": 3,
+      "finalHypothesis": 3,
+      "finalConfidence": 0.9,
+      "correct": true,
+      "holdoutError": 0,
+      "experiments": 1
+    }
+  ],
+  "groups": [
+    {
+      "group": "passive",
+      "n": 3,
+      "accuracy": 0.3333333333333333,
+      "initialConfidence": 0.3333333333333333,
+      "finalConfidence": 0.3333333333333333,
+      "initialConfidentErrorRate": 0,
+      "confidentErrorRate": 0,
+      "initialDataRequests": 3,
+      "finalDataRequests": 3,
+      "dataRequests": 6,
+      "experiments": 0,
+      "forecastMae": 0.25,
+      "diagnosisAccuracy": null,
+      "falseAlarms": 0,
+      "recoveryTicks": null
+    },
+    {
+      "group": "fixed",
+      "n": 3,
+      "accuracy": 1,
+      "initialConfidence": 0.3333333333333333,
+      "finalConfidence": 0.9,
+      "initialConfidentErrorRate": 0,
+      "confidentErrorRate": 0,
+      "initialDataRequests": 3,
+      "finalDataRequests": 0,
+      "dataRequests": 3,
+      "experiments": 6,
+      "forecastMae": 0.08333333333333333,
+      "diagnosisAccuracy": null,
+      "falseAlarms": 0,
+      "recoveryTicks": null
+    },
+    {
+      "group": "adaptive",
+      "n": 3,
+      "accuracy": 1,
+      "initialConfidence": 0.3333333333333333,
+      "finalConfidence": 0.9,
+      "initialConfidentErrorRate": 0,
+      "confidentErrorRate": 0,
+      "initialDataRequests": 3,
+      "finalDataRequests": 0,
+      "dataRequests": 3,
+      "experiments": 3,
+      "forecastMae": 0.08333333333333333,
+      "diagnosisAccuracy": null,
+      "falseAlarms": 0,
+      "recoveryTicks": null
+    }
+  ],
+  "verify": [
+    {
+      "k": 1,
+      "control": [
+        3,
+        4
+      ],
+      "treatment": [
+        4,
+        4
+      ]
+    },
+    {
+      "k": 2,
+      "control": [
+        3,
+        4
+      ],
+      "treatment": [
+        4,
+        5
+      ]
+    },
+    {
+      "k": 3,
+      "control": [
+        3,
+        4
+      ],
+      "treatment": [
+        5,
+        5
+      ]
+    }
+  ]
+}
