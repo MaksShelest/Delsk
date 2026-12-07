@@ -192,7 +192,7 @@ def recording_of(plan):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'measurementTick'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if type(plan['version']) is not int or plan['version'] != 1 or not isinstance(plan['id'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', str(plan['id'])):
         raise ValueError('Invalid plan version/id')
@@ -226,6 +226,8 @@ def expand(plan, workspace):
     if not integer(plan.get('timeoutSeconds', 180), 1, MAX_TIMEOUT):
         raise ValueError('Лимит времени: 1..14400 секунд')
     recording_of(plan)
+    if 'measurementTick' in plan and (not integer(plan['measurementTick'], 0, plan['ticks']) or plan.get('profile')):
+        raise ValueError('Measurement tick must be within the declared horizon of an unprofiled run')
     if not isinstance(plan['factors'], list) or len(plan['factors']) > 6:
         raise ValueError('At most 6 factors')
     if 'science' in plan:
@@ -314,9 +316,11 @@ def refresh_projection(path):
     os.replace(temporary, path)
 
 
-def model_options(plan):
+def runner_protocol(plan):
     study = plan.get('modelStudy')
     options = dict(modelWait=bool(study) or not plan.get('profile', False) and 'ordinaryNpcCount' not in plan)
+    if 'measurementTick' in plan:
+        options['measurementTick'] = plan['measurementTick']
     if study:
         options.update(modelStudy=study, modelProvider=plan['modelProvider'])
     return options
@@ -345,6 +349,7 @@ def command(folder, job, output):
     if job.get('economySample'):cmd += ['--economy-sample','true']
     if job.get('modelWait',False):cmd += ['--model-wait','true']
     if job.get('modelStudy'):cmd += ['--model-study', job['modelStudy']]
+    if 'measurementTick' in job:cmd += ['--measurement-tick', str(job['measurementTick'])]
     if (path/'setup.json').exists():cmd += ['--research-setup',str(path/'setup.json')]
     if (path/'electionPolicy.json').is_file():
         policy = read(path/'electionPolicy.json')
@@ -386,6 +391,13 @@ def merge_samples(previous, output):
             target.write(line)
         shutil.copyfileobj(suffix, target)
     os.replace(temporary, current)
+    old_measurement, current_measurement = previous/'measurement.json', output/'measurement.json'
+    if old_measurement.is_file() and current_measurement.is_file():
+        before, after = read(old_measurement), read(current_measurement)
+        point = before.get('point')
+        if (after.get('point') is None and isinstance(point, dict) and not point.get('votingPending') and
+                point.get('tick') == before.get('requestedTick') == after.get('requestedTick') and point['tick'] < start):
+            write(current_measurement, after | {'point': point})
 
 
 def measure(folder):
@@ -467,7 +479,7 @@ class Lab:
                     if not full.is_file() or digest(full)!=arm['economy']['vNext']['fullBalanceSha256']:
                         raise ValueError('Ordinary full balance/profile mismatch')
                     (stage/f"inputs/{arm['id']}/balance.b1.json").write_bytes(full.read_bytes())
-                sample = dict(arm=arm['id'], mode=plan['mode'], seed=plan['seeds'][0], ticks=plan['ticks'], **model_options(plan))
+                sample = dict(arm=arm['id'], mode=plan['mode'], seed=plan['seeds'][0], ticks=plan['ticks'], **runner_protocol(plan))
                 code, _ = self.executor('validate-'+arm['id'], 45, stage/'checks',
                                         [*command(stage, sample, stage/'unused'), '--validate-only', 'true'])
                 if code:
@@ -483,7 +495,7 @@ class Lab:
         write(folder/'plan.json', plan)
         record_world, economy_sample = recording_of(plan)
         jobs = [dict(id=f"{arm['id']}-s{seed}-r{repeat}", arm=arm['id'], factors=arm['factors'],
-                     seed=seed, repeat=repeat, ticks=plan['ticks'], mode=plan['mode'], profile=plan.get('profile',False),recordWorld=record_world,economySample=economy_sample,recording=plan.get('recording'),status='queued', attempt=0, **model_options(plan))
+                     seed=seed, repeat=repeat, ticks=plan['ticks'], mode=plan['mode'], profile=plan.get('profile',False),recordWorld=record_world,economySample=economy_sample,recording=plan.get('recording'),status='queued', attempt=0, **runner_protocol(plan))
                 for arm in arms for seed in plan['seeds'] for repeat in range(plan['repetitions'])]
         from research_workspace import binary_hashes
         s = dict(id=key,name=plan['title'].strip() if isinstance(plan.get('title'), str) else plan['id'],archived=False, plan=copy.deepcopy(plan), jobs=jobs, commit=self.commit,commitVerified=self.commit_verified,commitDirty=self.commit_dirty,binaries=binary_hashes(),

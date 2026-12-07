@@ -113,6 +113,21 @@ def _rows(headers, rows):
     return head + body
 
 
+def measurement_notes(document):
+    tick = document['experiment'].get('measurementTick')
+    if tick is None:
+        return []
+    notes = [f'Сравнение групп использует срез t{tick} после завершения голосования на этом тике. Финальные показатели каждого прогона сохранены отдельно в statistics.json.']
+    for run in document['runs']:
+        phases = run.get('politicalPhases') or {}
+        if phases:
+            point = run.get('measurementMode') or 'срез отсутствует'
+            notes.append(f"{run['id']} · t{tick} {point} · итог t{phases.get('tick')} {phases.get('politicalMode')} · "
+                         f"первая победа {phases.get('firstVictoryTick') or '—'} · песочница с {phases.get('sandboxStartedTick') or '—'} · "
+                         f"конкуренция {phases.get('competitiveTicks')} тиков · песочница {phases.get('sandboxTicks')} тиков")
+    return notes
+
+
 def markdown(document):
     experiment = document['experiment']
     lines = [f"# {experiment['title']}", '', '## Цель и гипотеза', '', experiment['goal'], '', experiment['hypothesis'], '',
@@ -123,6 +138,7 @@ def markdown(document):
              f"Тиков в одном прогоне: {experiment['ticks']}. Независимые seeds: {', '.join(map(str, experiment['seeds']))}. Повторов seed: {experiment['repetitions']}.",
              '', 'Одинаковые условия:', '']
     lines += [f'- {item}' for item in experiment['fixed']]
+    lines += [f'- {note}' for note in measurement_notes(document)]
     lines += ['', '## Сравниваемые условия', '']
     for group in experiment['groups']:
         lines.append(f"- Группа {group['label']}: {group['factorLabel']} = {group['valueLabel']}")
@@ -275,7 +291,7 @@ svg{{width:100%;height:auto;border:1px solid #343844;border-radius:8px}}dt{{marg
 <h2>Версия симулятора</h2><p>{escape(document["reproduction"]["versionNote"])}</p>
 <h2>Конфигурация</h2><p>Карта: {escape(experiment["mapLabel"])}. Профиль: {escape(experiment["profileId"])}. {escape(experiment["profileNote"])}</p>
 <p>Тиков в прогоне: {experiment["ticks"]}. Seeds: {escape(", ".join(map(str, experiment["seeds"])))}. Повторов одного seed: {experiment["repetitions"]}. Запись: {escape(experiment["recording"])}.</p>
-<ul>{fixed}</ul>
+<ul>{fixed}{"".join(f"<li>{escape(note)}</li>" for note in measurement_notes(document))}</ul>
 <h2>Условия</h2><ul>{groups}</ul>
 <h2>Методика</h2><ul>{"".join(f"<li>{escape(note)}</li>" for note in document["methodNotes"])}</ul>
 <p>Запланировано прогонов: {len(document["runs"])}. В статистику групп вошло успешных прогонов: {included}. Независимая единица сравнения — общий seed, а не сумма прогонов двух групп.</p>

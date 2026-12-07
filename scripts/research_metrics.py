@@ -38,6 +38,8 @@ def measure(directory):
         negotiations=len(load('negotiations.json')), modelRequests=traces['requested'], fallback=traces['fallbackResolved'],
         modelLatencyP50Ms=quantile(traces['latencies'], .5) if traces['latencies'] else None,
         modelLatencyP95Ms=quantile(traces['latencies'], .95) if traces['latencies'] else None)
+    if (folder/'measurement.json').is_file():
+        result['measurement'] = load('measurement.json')
     if (folder/'model-study.json').is_file():
         result['modelStudy'] = load('model-study.json')
     # Realized operating cash result; capex/escrow deposits/returns and unsold stock are not revenue.

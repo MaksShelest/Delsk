@@ -27,7 +27,7 @@ try
     {
         if (i + 1 >= args.Length || args[i] is not ("--scenario" or "--output" or "--script" or "--mode" or "--seed" or
             "--replay" or "--ticks" or "--checkpoint" or "--checkpoint-at" or "--load" or "--recover-backup" or "--controllers" or "--model-mode" or "--model-config" or "--economy" or "--new-game" or "--validate-only" or "--profile" or "--human-ballot" or "--research" or "--research-setup" or "--model-wait" or "--progress" or "--economy-sample" or "--compress-controller-turns" or "--host-profile"
-            or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel" or "--model-study"
+            or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel" or "--model-study" or "--measurement-tick"
             ))
             throw new ArgumentException("Usage: --scenario PATH --output DIRECTORY [--economy config/economy.json] [--new-game OPTIONS_JSON (new baseline/hybrid only)] [--validate-only true] [--profile true] [--script cycle|recovery|development|labor|equipment|autonomous|market|pickup|delivery|capital-delivery|logistics|logistics-upgrade|own-storage|inbound|own-production|logistics-queue|capital-demand|elections|stopped-elections|physical-automation|participant-trade|food-chain|support|baseline|hybrid|model-safety] [--mode headless|paced] [--model-mode off|ollama|openai --model-config PATH] [--seed N] [--replay COMMANDS --ticks N] [--checkpoint FILE --checkpoint-at T] [--load FILE --ticks FINAL_TICK --recover-backup true] [--compress-controller-turns true]");
         if (!options.TryAdd(args[i], args[i + 1])) throw new ArgumentException("Duplicate argument");
@@ -191,11 +191,15 @@ try
     }
     bool observe=options.GetValueOrDefault("--research")=="true";
     bool waitForModel=options.GetValueOrDefault("--model-wait")=="true";
-    bool economySample=options.GetValueOrDefault("--economy-sample")=="true";
+    long? measurementTick = options.TryGetValue("--measurement-tick", out var rawMeasurement)
+        ? long.Parse(rawMeasurement, CultureInfo.InvariantCulture) : null;
+    if (measurementTick is { } point && (target is null || point < 0 || point > target))
+        throw new ArgumentException("Measurement tick must be within the declared horizon");
+    bool economySample=options.GetValueOrDefault("--economy-sample")=="true" || measurementTick.HasValue;
     if((observe || economySample) && (target is null || options.GetValueOrDefault("--profile")=="true"))throw new ArgumentException("Research recording requires --ticks and no --profile");
     using var observer=observe?new ResearchObservation(directory,session,definition,target!.Value):null;
     using var progress=options.GetValueOrDefault("--progress")=="true"?new RunProgress(directory,session,target??definition.MaxTicks):null;
-    var samples=economySample?new EconomySamples(directory,session):null;
+    var samples=economySample?new EconomySamples(directory,session,measurementTick):null;
     var modelStudy = modelStudyPolicy is null ? null : new ModelStudy(session, directory, modelStudyPolicy, options["--model-mode"]);
     if (modelStudy is not null) session.ControllerDecided += modelStudy.Observe;
     if(waitForModel)mode="ResearchWaitAtDecision-v1";
@@ -236,7 +240,7 @@ try
                 }
                 if (researchVoter is { } voter) await ResolveElection(voter);
                 long prior=session.Engine.Tick;session.Step();
-                if (researchVoter is null) samples?.Maybe();
+                if (researchVoter is null && !measurementTick.HasValue) samples?.Maybe();
                 progress?.Write(false,session.Engine.WaitingForBallots?"voting":"running");
                 modelStudy?.CheckFallback();
                 if (researchVoter is { } currentVoter) await ResolveElection(currentVoter);
@@ -245,7 +249,7 @@ try
                     if(!session.HasControllers && (session.PlaybackFinalTick is null || prior==session.Engine.Tick))throw new InvalidOperationException("ElectionWaitingForBallots");
                     if(session.HasControllers) {session.PumpVoting();if(session.Engine.WaitingForBallots)Thread.Sleep(1);}
                 }
-                if (researchVoter is not null) samples?.Maybe();
+                if (researchVoter is not null || measurementTick.HasValue) samples?.Maybe();
                 if(!session.Engine.WaitingForBallots && session.Engine.Tick<target.Value)observer?.Capture();
                 string phase=session.Engine.WaitingForBallots?"voting":"running";
                 observer?.Progress(phase);progress?.Write(false,phase);
@@ -259,7 +263,7 @@ try
             observer?.Capture(); // Include recorded inputs at the final barrier.
         }
         else RunScript(session, definition, script);
-        samples?.Maybe(true);progress?.Write(true,"exporting");
+        samples?.Finish();progress?.Write(true,"exporting");
         // Research profiles may deliberately eliminate profitable production. Fixed fixture targets are not economic rules.
         if (definition.EconomyProfileId is null) BaselineValidation.Check(session,definition);
         modelStudy?.CheckFallback();
@@ -275,7 +279,7 @@ try
             catch (Exception ex) when (ex is CheckpointException or IOException or UnauthorizedAccessException)
             { Console.Error.WriteLine("Checkpoint was not updated on cancellation: " + ex.Message); }
         }
-        watch.Stop();samples?.Maybe(true);observer?.Capture();observer?.Progress("exporting");progress?.Write(true,"exporting");
+        watch.Stop();samples?.Finish();observer?.Capture();observer?.Progress("exporting");progress?.Write(true,"exporting");
         WriteHostProfile();modelStudy?.Write("cancelled");
         RunArtifacts.Export(session,definition,directory,mode,script,watch.Elapsed.TotalMilliseconds,"cancelled","Researcher cancelled between steps",models.Metadata,compressControllerTurns:compressControllerTurns);
         observer?.Progress("cancelled");progress?.Write(true,"cancelled");return 2;
@@ -283,7 +287,7 @@ try
     catch (Exception ex)
     {
         observer?.Progress("failed");progress?.Write(true,"failed");
-        watch.Stop(); WriteHostProfile();modelStudy?.Write("failed", ex.Message); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, "failed", ex.Message, models.Metadata,compressControllerTurns:compressControllerTurns);
+        watch.Stop(); if (measurementTick.HasValue) samples?.Finish(); WriteHostProfile();modelStudy?.Write("failed", ex.Message); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, "failed", ex.Message, models.Metadata,compressControllerTurns:compressControllerTurns);
         throw;
     }
     observer?.Progress("exporting");
