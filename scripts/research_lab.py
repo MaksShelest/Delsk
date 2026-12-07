@@ -393,7 +393,10 @@ def merge_samples(previous, output):
     os.replace(temporary, current)
     old_measurement, current_measurement = previous/'measurement.json', output/'measurement.json'
     if old_measurement.is_file() and current_measurement.is_file():
-        before, after = read(old_measurement), read(current_measurement)
+        try:
+            before, after = read(old_measurement), read(current_measurement)
+        except (OSError, ValueError):
+            return
         point = before.get('point')
         if (after.get('point') is None and isinstance(point, dict) and not point.get('votingPending') and
                 point.get('tick') == before.get('requestedTick') == after.get('requestedTick') and point['tick'] < start):
@@ -573,9 +576,14 @@ class Lab:
                     j.pop('modelStudyResult', None)
             except Exception as error:
                 status='cancelled' if isinstance(error,InterruptedError) else 'timeout' if isinstance(error,TimeoutError) else 'failed'
-                model_record = out/'model-study.json'
-                model_result = read_metadata(model_record) if job.get('modelStudy') and model_record.is_file() else None
+                model_result = None
+                if job.get('modelStudy'):
+                    try:
+                        model_result = read_metadata(out/'model-study.json')
+                    except (OSError, ValueError):
+                        pass
                 with self.lock:
+                    j.pop('modelStudyResult', None)
                     if model_result is not None:
                         j['modelStudyResult'] = model_result
                     j.update(status=status, error=str(error),result=out.relative_to(self.workspace).as_posix(),command=cmd)
