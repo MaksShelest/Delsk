@@ -56,6 +56,16 @@ python3 scripts/verify_results.py artifacts/<run>
 
 Скрипт читает выгрузки. Он не заменяет Core.
 
+## Проверки R3
+
+```sh
+dotnet test tests/Simulation.Tests -c Release --filter 'FullyQualifiedName~OpenAiAdapter|FullyQualifiedName~OllamaAdapter|FullyQualifiedName~HybridController|FullyQualifiedName~ModelRuntime|FullyQualifiedName~BallotModel|FullyQualifiedName~HiringHoldout'
+python3 -m unittest discover -s tests/Research.Lab
+python3 scripts/check_ordinary_game.py --output artifacts/ordinary-r3 --voting-check
+```
+
+Контролируемый HTTP-обработчик проверяет запрос, парсер и сбои транспорта. Для живой приёмки нужны три запуска из [отчёта R3](IMPLEMENTATION_REPORT_R3.md) с уже работающим локальным llama.cpp. Проверка применения решения требует принятых команд в `model-study.json`. Повтор recorded commands запускается без провайдера.
+
 ## Что покрывают обязательные job Core
 
 Файл `.github/workflows/core.yml` на pull request и на push в `master`.
