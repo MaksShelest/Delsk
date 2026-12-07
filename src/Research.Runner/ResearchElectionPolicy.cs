@@ -8,9 +8,9 @@ internal sealed record ResearchElectionPolicy(bool AlgorithmicHuman, string Ball
     {
         if (!options.ContainsKey("--research-human") && !options.ContainsKey("--research-ballot") &&
             !options.ContainsKey("--research-continue-after-victory")) return null;
-        if ((!options.ContainsKey("--new-game") || script != "baseline") && !options.ContainsKey("--load") ||
+        if ((!options.ContainsKey("--new-game") || script != "baseline" && !(script == "hybrid" && options.ContainsKey("--model-study"))) && !options.ContainsKey("--load") ||
             options.ContainsKey("--replay") || options.ContainsKey("--human-ballot") || options.GetValueOrDefault("--profile") == "true")
-            throw new ArgumentException("Research election policy requires a live algorithmic ordinary experiment or its checkpoint");
+            throw new ArgumentException("Research election policy requires a live ordinary experiment or its checkpoint");
         string human = options.GetValueOrDefault("--research-human", "ballot-only");
         string ballot = options.GetValueOrDefault("--research-ballot", "self");
         string continuation = options.GetValueOrDefault("--research-continue-after-victory", "false");
@@ -31,16 +31,25 @@ internal sealed record ResearchElectionPolicy(bool AlgorithmicHuman, string Ball
 
     private ParticipantId Choice(ParticipantId voter) => Ballot == "self" ? voter : new(long.Parse(Ballot, CultureInfo.InvariantCulture));
 
-    public void ResolveBoundary(GameSession session, ParticipantId voter, long target)
+    public bool ResolveBoundary(GameSession session, ParticipantId voter, long target, bool waitForModel)
     {
         if (session.Engine.WaitingForBallots)
         {
             if (Ballot != "off" && session.SubmitConfiguredBallot(voter, Choice(voter)) is { Status: ResultStatus.Rejected } rejection)
                 throw new InvalidOperationException("Research ballot rejected: " + rejection.ReasonCode);
-            if (!session.PumpVoting()) throw new InvalidOperationException("ElectionWaitingForHumanBallot: enable automatic voting or use an algorithmic human participant");
+            if (!session.PumpVoting())
+            {
+                if (waitForModel)
+                {
+                    var controlled = session.ControllerStates.Select(c => c.Actor).ToHashSet();
+                    if (session.Engine.Observe(voter).Elections.Voting!.Awaiting.All(controlled.Contains)) return false;
+                }
+                throw new InvalidOperationException("ElectionWaitingForHumanBallot: enable automatic voting or use an algorithmic human participant");
+            }
         }
-        if (session.Engine.PoliticalMode != ElectionMode.Victory) return;
+        if (session.Engine.PoliticalMode != ElectionMode.Victory) return true;
         if (ContinueAfterVictory) session.ContinueResearchAfterVictory(voter);
         else if (session.Engine.Tick < target) throw new InvalidOperationException("ElectionVictory: continuation is disabled for this experiment");
+        return true;
     }
 }

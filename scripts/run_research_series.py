@@ -126,7 +126,7 @@ def runner_command(output, script, mode, ticks, seed, scenario, controllers, mod
                '--ticks', str(ticks), '--seed', str(seed), '--controllers', controllers]
     if script == 'hybrid':
         command += ['--model-mode', model]
-        if model == 'ollama':
+        if model in ('ollama', 'openai'):
             command += ['--model-config', model_config]
     return command
 

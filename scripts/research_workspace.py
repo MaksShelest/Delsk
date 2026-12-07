@@ -80,7 +80,8 @@ def compatible(lab,left,right,left_arm,right_arm):
         return False
     if left.get('binaries')!=right.get('binaries') or left['plan']['ticks']!=right['plan']['ticks']:
         return False
-    if {j.get('modelWait',False) for j in left['jobs']}!={j.get('modelWait',False) for j in right['jobs']}:
+    if (any(j.get('mode') == 'hybrid' for j in left['jobs']) and any(j.get('mode') == 'hybrid' for j in right['jobs']) and
+        {j.get('modelWait', False) for j in left['jobs']} != {j.get('modelWait', False) for j in right['jobs']}):
         return False
     factors={f['path'] for s in (left,right) for f in s['plan']['factors']}
     def normalized(series,arm):

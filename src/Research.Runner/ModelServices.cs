@@ -6,7 +6,8 @@ using Agents.Llm;
 using Simulation.Core;
 using Simulation.Hosting;
 
-internal record ModelRunConfiguration(HybridSettings? Policy = null, ModelRuntimeSettings? Runtime = null, OllamaSettings? Ollama = null, Dictionary<string,OllamaSettings?>? Bindings = null);
+internal record ModelRunConfiguration(HybridSettings? Policy = null, ModelRuntimeSettings? Runtime = null, OllamaSettings? Ollama = null, Dictionary<string,OllamaSettings?>? Bindings = null,
+    OpenAiSettings? OpenAi = null, long[]? HybridActors = null);
 
 /// <summary>Composition and external scheduling stay outside Core and controller code.</summary>
 internal sealed class ModelServices : IDisposable
@@ -14,6 +15,7 @@ internal sealed class ModelServices : IDisposable
     private ModelRuntime? _runtime;
     private IDisposable? _adapterOwner;
     private SafetyAdapter? _safety;
+    private RoutingAdapter? _router;
     private ModelRunConfiguration _config = new();
     private string _mode = "off";
     public object? Metadata => _runtime is null ? null : new
@@ -26,37 +28,65 @@ internal sealed class ModelServices : IDisposable
     private void Setup(Dictionary<string, string> options, long[] actors, bool safety)
     {
         _mode = safety ? "fake-s7" : options.GetValueOrDefault("--model-mode", "off");
-        if (_mode is not ("off" or "ollama" or "fake-s7") || !safety && _mode == "fake-s7") throw new ArgumentException("Invalid model mode");
+        if (_mode is not ("off" or "ollama" or "openai" or "fake-s7") || !safety && _mode == "fake-s7") throw new ArgumentException("Invalid model mode");
         if (options.TryGetValue("--model-config", out var path))
         {
             if (new FileInfo(path).Length > 65536) throw new ArgumentException("Model configuration too large");
             _config = JsonSerializer.Deserialize<ModelRunConfiguration>(File.ReadAllText(path), SimulationJson.Options)
                 ?? throw new ArgumentException("Empty model configuration");
         }
-        if (_mode == "ollama" && !options.ContainsKey("--model-config")) throw new ArgumentException("Live Ollama requires --model-config");
+        if (_mode is "ollama" or "openai" && !options.ContainsKey("--model-config"))
+            throw new ArgumentException("Live provider requires --model-config");
+        if (_mode == "openai" && (_config.OpenAi is null || _config.Ollama is not null || _config.Bindings is not null) ||
+            _mode == "ollama" && _config.OpenAi is not null)
+            throw new ArgumentException("Model configuration does not match the provider");
+        if (_config.HybridActors is { } selected && (selected.Length == 0 || selected.Distinct().Count() != selected.Length ||
+            selected.Any(id => !actors.Contains(id)) || _config.Bindings is not null))
+            throw new ArgumentException("Invalid hybrid actor selection");
+        if (options.ContainsKey("--model-study") && (_mode == "off" || _config.Policy?.Enabled == false ||
+            _config.Bindings is { } active && active.Values.All(b => b is null)))
+            throw new ArgumentException("Model study requires at least one enabled hybrid actor");
         ILocalModelAdapter adapter;
         if (_config.Bindings is {} bindings && bindings.Keys.Any(k=>!long.TryParse(k,out long actor) || !actors.Contains(actor)))
             throw new ArgumentException("Model bindings must identify configured NPCs");
-        if (_mode == "ollama") { var router = new RoutingAdapter(_config,options); adapter = router; _adapterOwner = router; }
+        if (_mode is "ollama" or "openai")
+        { _router = new RoutingAdapter(_config, options, _mode); adapter = _router; _adapterOwner = _router; }
         else if (safety) { _safety = new(); adapter = _safety; _config = new(new(ApplyDelayTicks: 5, DecisionTtlTicks: 5, MaximumRequestsPerPeriod: 1), new()); }
         else adapter = new UnavailableAdapter();
         _runtime = new(adapter, actors, _config.Runtime ?? new(), enabled: _mode != "off");
     }
-    public long Configure(GameSession session, ScenarioDefinition definition, string controllers, Dictionary<string, string> options, bool safety, EconomyProfile? economics = null, OrdinaryGameResolution? ordinary=null)
+    public long Configure(GameSession session, ScenarioDefinition definition, string controllers, Dictionary<string, string> options, bool safety, EconomyProfile? economics = null, OrdinaryGameResolution? ordinary=null, bool algorithmicHuman=false)
     {
         var config = AutonomousRun.ReadConfiguration(definition, controllers, ordinary);
         Setup(options, config.Npcs.Select(p => p.ActorId).ToArray(), safety);
         var policy = _config.Policy ?? new();
         if (_mode == "off") policy = policy with { Enabled = false };
-        return AutonomousRun.Configure(session, definition, controllers, c => _config.Bindings is {} b && (!b.TryGetValue(c.Actor.Value.ToString(),out var binding) || binding is null) ? c : new HybridController(c, _runtime!, policy), economics, options.GetValueOrDefault("--human-ballot")=="self",ordinary);
+        return AutonomousRun.Configure(session, definition, controllers, c =>
+            c.Actor.Value == config.HumanActorId ||
+            _config.HybridActors is { } selected && !selected.Contains(c.Actor.Value) ||
+            _config.Bindings is { } b && (!b.TryGetValue(c.Actor.Value.ToString(), out var binding) || binding is null)
+                ? c : new HybridController(c, _runtime!, policy, researchDiagnostics: options.ContainsKey("--model-study")),
+            economics, options.GetValueOrDefault("--human-ballot") == "self", ordinary, algorithmicHuman);
     }
     public void Restore(GameSession session, Dictionary<string, string> options)
     {
         var actors = session.ControllerStates.Where(c => c.Kind == HybridController.PolicyKind).Select(c => c.Actor.Value).ToArray();
         if (actors.Length == 0 && (options.ContainsKey("--model-mode") || options.ContainsKey("--model-config")))
             throw new ArgumentException("The checkpoint has no hybrid controllers");
-        if (actors.Length > 0) Setup(options, session.ControllerStates.Where(c=>c.Kind!=SelfBallotController.Kind).Select(c=>c.Actor.Value).ToArray(), false);
-        session.RestoreControllers(c => c.Kind == HybridController.PolicyKind ? HybridController.Restore(c, _runtime!) : c.Kind==SelfBallotController.Kind ? SelfBallotController.Restore(c) : AlgorithmicController.Restore(c));
+        if (actors.Length > 0)
+        {
+            long human = session.Engine.Configuration().NewGame?.HumanActorId ?? 0;
+            Setup(options, session.ControllerStates.Where(c => c.Kind != SelfBallotController.Kind && c.Actor.Value != human).Select(c => c.Actor.Value).ToArray(), false);
+            if (_config.HybridActors is { } selected && !selected.Order().SequenceEqual(actors.Order()))
+                throw new ArgumentException("Model configuration does not match checkpoint controllers");
+        }
+        session.RestoreControllers(c => c.Kind == HybridController.PolicyKind ? HybridController.Restore(c, _runtime!, researchDiagnostics: options.ContainsKey("--model-study")) : c.Kind==SelfBallotController.Kind ? SelfBallotController.Restore(c) : AlgorithmicController.Restore(c));
+    }
+    public async Task<string> Availability()
+    {
+        if (_router is null) return "RuntimeUnavailable";
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(Math.Max(1000, (_config.Runtime ?? new()).TimeoutMilliseconds)));
+        return await _router.Availability(timeout.Token).ConfigureAwait(false);
     }
     public void ProgressWaiting()=>_runtime?.ProgressWaiting();
     public async Task RunSafety(GameSession session, long finalTick)
@@ -95,19 +125,29 @@ internal sealed class ModelServices : IDisposable
     public void Dispose() { _safety?.ReleaseLate(); _runtime?.Dispose(); _adapterOwner?.Dispose(); }
     private sealed class RoutingAdapter : ILocalModelAdapter, IDisposable
     {
-        private readonly OllamaAdapter? _default;
+        private readonly ILocalModelProvider? _default;
         private readonly Dictionary<long,OllamaAdapter> _bindings=[];
         private readonly StreamWriter? _transcripts;
         private bool _closed;
-        public RoutingAdapter(ModelRunConfiguration config,Dictionary<string,string> options)
+        public RoutingAdapter(ModelRunConfiguration config, Dictionary<string,string> options, string mode)
         {
-            if(config.Bindings is null)_default=new(config.Ollama??new());
+            if (config.Bindings is null) _default = mode == "openai" ? new OpenAiAdapter(config.OpenAi!) : new OllamaAdapter(config.Ollama ?? new());
             else foreach(var (actor,binding) in config.Bindings)if(binding is not null)_bindings.Add(long.Parse(actor),new(binding));
-            if(options.GetValueOrDefault("--research")=="true")
+            if ((options.GetValueOrDefault("--research") == "true" || options.ContainsKey("--model-study")) && options.GetValueOrDefault("--validate-only") != "true")
             {
                 string directory=options.GetValueOrDefault("--output","artifacts/cycle");Directory.CreateDirectory(directory);
                 _transcripts=new(new FileStream(Path.Combine(directory,"model-transcripts.jsonl"),FileMode.Create,FileAccess.Write,FileShare.Read),new System.Text.UTF8Encoding(false)){AutoFlush=true};
             }
+        }
+        internal async Task<string> Availability(CancellationToken token)
+        {
+            if (_default is not null) return await _default.CheckAvailabilityAsync(token).ConfigureAwait(false);
+            foreach (var adapter in _bindings.Values)
+            {
+                string status = await adapter.CheckAvailabilityAsync(token).ConfigureAwait(false);
+                if (status != "Available") return status;
+            }
+            return _bindings.Count == 0 ? "ModelMissing" : "Available";
         }
         public async Task<ModelReply> CompleteAsync(ModelRequest request,CancellationToken cancellationToken)
         {

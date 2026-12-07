@@ -48,16 +48,24 @@ public sealed partial class HybridController
             return new(null,"BallotModelPending");
         string reason=slot.Interrupted?slot.InterruptionReason??"SessionRestored":reply?.Outcome??"DecisionDeadline";
         ParticipantId selected=fallback;bool applied=false;
-        if(reason=="Completed" && StrictIntentParser.TryParse(reply!.Text,r,out var intent,out reason))
+        bool? parsed=null;string? option=null;
+        ModelIntent? intent=null;
+        if(reason=="Completed")parsed=StrictIntentParser.TryParse(reply!.Text,r,out intent,out reason);
+        if(parsed==true)
         {
-            var action=r.Options.Single(p=>p.Id==intent!.OptionId).Actions.Single();
+            option=intent!.OptionId;
+            var action=r.Options.Single(p=>p.Id==option).Actions.Single();
             if(action.Election==voting.Election && r.RequestedTick==o.Tick && r.SessionEpoch==context.Epoch &&
                 o.Elections.Participants.Contains(action.Candidate) && (voting.RequiredCandidate is null || voting.RequiredCandidate==action.Candidate))
             {selected=action.Candidate;applied=true;reason="Accepted";}
             else reason="StaleBallot";
         }
         _runtime.Cancel(r);_state=_state with {BallotSlot=null,ResolvedDecisions=checked(_state.ResolvedDecisions+1)};_ballotWatch=null;
-        return new(selected,applied?"ModelBallot":"AlgorithmicBallotFallback",Trace(r,applied?"ModelResolved":"FallbackResolved",reason,reply) with {RetryCount=slot.Retries});
+        return new(selected,applied?"ModelBallot":"AlgorithmicBallotFallback",Trace(r,applied?"ModelResolved":"FallbackResolved",reason,reply) with
+        {
+            RetryCount=slot.Retries,
+            Evidence=_researchDiagnostics?new(reply?.Outcome,parsed,option,"vote-"+fallback.Value,applied?fallback==selected:null):null
+        });
     }
     private static void ValidateBallotSlot(HybridState state,ParticipantId actor)
     {

@@ -24,14 +24,15 @@ public sealed partial class HybridController : IController
     private readonly AlgorithmicController _baseline;
     private HybridState _state;
     private ControllerSessionContext? _context;
+    private readonly bool _researchDiagnostics;
     public ParticipantId Actor => _baseline.Actor;
     public bool UsesEconomicPlanning=>_baseline.UsesEconomicPlanning;
     public bool WaitingForModel => new[]{_state.Slot,_state.BallotSlot}.Any(s=>s is {Interrupted:false,Reply:null} && !_runtime.HasReply(s.Request));
-    public HybridController(AlgorithmicController baseline, ModelRuntime runtime, HybridSettings? settings = null, LocalGameModel? gameModel=null)
+    public HybridController(AlgorithmicController baseline, ModelRuntime runtime, HybridSettings? settings = null, LocalGameModel? gameModel=null, bool researchDiagnostics=false)
     {
         var config = settings ?? gameModel?.Policy ?? new(); config.Validate(); gameModel?.Validate();
         if(gameModel is not null && config!=gameModel.Policy)throw new ArgumentException("Model policy mismatch");
-        _baseline = baseline; _runtime = runtime;
+        _baseline = baseline; _runtime = runtime; _researchDiagnostics = researchDiagnostics;
         _state = new(config, baseline.Capture(),GameModel:gameModel);
     }
     public void BindSession(ControllerSessionContext context)
@@ -56,7 +57,7 @@ public sealed partial class HybridController : IController
     public void EndDecisionBarrier(long tick) => _runtime.Pump(tick);
     public ControllerCheckpoint Capture() => new(PolicyKind, 1, Actor,
         JsonSerializer.Serialize(_state with { Baseline = _baseline.Capture() }, SimulationJson.Options), _baseline.Capture().PendingCommandIds);
-    public static HybridController Restore(ControllerCheckpoint checkpoint, ModelRuntime runtime)
+    public static HybridController Restore(ControllerCheckpoint checkpoint, ModelRuntime runtime, bool researchDiagnostics=false)
     {
         if (checkpoint.Kind != PolicyKind || checkpoint.Version != 1) throw new CheckpointException("UnknownControllerVersion");
         try
@@ -83,7 +84,7 @@ public sealed partial class HybridController : IController
                     throw new CheckpointException("InvalidDecisionSlot");
             }
             ValidateBallotSlot(state,baseline.Actor);
-            return new(baseline, runtime, state.Settings) { _state = state };
+            return new(baseline, runtime, state.Settings, researchDiagnostics: researchDiagnostics) { _state = state };
         }
         catch (CheckpointException) { throw; }
         catch (Exception e) when (e is JsonException or ArgumentException or NullReferenceException or InvalidOperationException or OverflowException)
@@ -143,15 +144,29 @@ public sealed partial class HybridController : IController
             slot.Reply?.Outcome ?? "DecisionDeadline";
         var decision = fallback.Actions.Length == 0 ? new ControllerDecision("Hold", "NoFeasibleFallback", []) : fallback;
         bool applied = false;
+        string? selectedOption = null;
+        bool? same = null;
+        bool parseAttempted = reason == "Completed";
         if (reason == "Completed" && StrictIntentParser.TryParse(slot.Reply!.Text, r, out var intent, out reason))
         {
+            selectedOption = intent!.OptionId;
             var option = r.Options.Single(p => p.Id == intent!.OptionId);
             applied = _baseline.TrySelectModelOption(o, option, out var selected);
-            if (applied) decision = selected; else reason = "StaleRelevantState";
+            if (applied)
+            {
+                decision = selected;
+                if (_researchDiagnostics) same = fallback.Goal == selected.Goal && fallback.Actions.SequenceEqual(selected.Actions);
+            }
+            else reason = "StaleRelevantState";
         }
         _runtime.Cancel(r);
         _state = _state with { Slot = null, ResolvedDecisions = checked(_state.ResolvedDecisions + 1), Memory = "Last executed goal: " + decision.Goal };
-        return decision with { Record = true, ModelTrace = Trace(r, applied ? "ModelResolved" : "FallbackResolved", applied ? "Accepted" : reason, slot.Reply) with {RetryCount=slot.Retries} };
+        return decision with { Record = true, ModelTrace = Trace(r, applied ? "ModelResolved" : "FallbackResolved", applied ? "Accepted" : reason, slot.Reply) with
+        {
+            RetryCount = slot.Retries,
+            Evidence = _researchDiagnostics ? new(slot.Reply?.Outcome, parseAttempted ? selectedOption is not null : null,
+                selectedOption, fallback.Goal, same) : null
+        } };
     }
     private static ModelDecisionTrace Trace(ModelRequest r, string resolution, string reason, ModelReply? reply = null)
         => new(r.DecisionId, r.RequestedTick, r.ApplyTick, r.SessionEpoch, resolution, reason,

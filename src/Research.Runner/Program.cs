@@ -6,6 +6,7 @@ using Agents.Algorithmic;
 using Simulation.Hosting;
 
 if (args.FirstOrDefault() is "--export-i6c8-profiles" or "--study-i6c8d" or "--study-lab-economy") return I6C8DEconomyStudy.Run(args);
+if (args.FirstOrDefault() == "--probe-model") return await ModelStudy.Probe(args);
 if (args.FirstOrDefault() == "--hidden-hiring") return HiddenHiringStudy.Run(args);
 
 if(args.Contains("--export-wage-schedule-profile",StringComparer.Ordinal)||args.Contains("--export-mobile-equipment-profile",StringComparer.Ordinal)||args.Contains("--export-npc-economy-profile",StringComparer.Ordinal)||args.Contains("--export-service-runs-profile",StringComparer.Ordinal)||args.Contains("--export-service-profile",StringComparer.Ordinal)||args.Contains("--export-billing-profile",StringComparer.Ordinal)||args.Contains("--export-road-profile",StringComparer.Ordinal)||args.Contains("--export-fleet-profile",StringComparer.Ordinal)||args.Contains("--export-production-profile",StringComparer.Ordinal)||args.Contains("--export-storage-profile",StringComparer.Ordinal)||args.Contains("--export-workshop-profile",StringComparer.Ordinal)||args.Contains("--export-development-profile",StringComparer.Ordinal))return StorageProfileCommand.Run(args);
@@ -26,9 +27,9 @@ try
     {
         if (i + 1 >= args.Length || args[i] is not ("--scenario" or "--output" or "--script" or "--mode" or "--seed" or
             "--replay" or "--ticks" or "--checkpoint" or "--checkpoint-at" or "--load" or "--recover-backup" or "--controllers" or "--model-mode" or "--model-config" or "--economy" or "--new-game" or "--validate-only" or "--profile" or "--human-ballot" or "--research" or "--research-setup" or "--model-wait" or "--progress" or "--economy-sample" or "--compress-controller-turns" or "--host-profile"
-            or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel"
+            or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel" or "--model-study"
             ))
-            throw new ArgumentException("Usage: --scenario PATH --output DIRECTORY [--economy config/economy.json] [--new-game OPTIONS_JSON (new baseline/hybrid only)] [--validate-only true] [--profile true] [--script cycle|recovery|development|labor|equipment|autonomous|market|pickup|delivery|capital-delivery|logistics|logistics-upgrade|own-storage|inbound|own-production|logistics-queue|capital-demand|elections|stopped-elections|physical-automation|participant-trade|food-chain|support|baseline|hybrid|model-safety] [--mode headless|paced] [--model-mode off|ollama --model-config PATH] [--seed N] [--replay COMMANDS --ticks N] [--checkpoint FILE --checkpoint-at T] [--load FILE --ticks FINAL_TICK --recover-backup true] [--compress-controller-turns true]");
+            throw new ArgumentException("Usage: --scenario PATH --output DIRECTORY [--economy config/economy.json] [--new-game OPTIONS_JSON (new baseline/hybrid only)] [--validate-only true] [--profile true] [--script cycle|recovery|development|labor|equipment|autonomous|market|pickup|delivery|capital-delivery|logistics|logistics-upgrade|own-storage|inbound|own-production|logistics-queue|capital-demand|elections|stopped-elections|physical-automation|participant-trade|food-chain|support|baseline|hybrid|model-safety] [--mode headless|paced] [--model-mode off|ollama|openai --model-config PATH] [--seed N] [--replay COMMANDS --ticks N] [--checkpoint FILE --checkpoint-at T] [--load FILE --ticks FINAL_TICK --recover-backup true] [--compress-controller-turns true]");
         if (!options.TryAdd(args[i], args[i + 1])) throw new ArgumentException("Duplicate argument");
     }
     foreach (string flag in new[] { "--profile", "--validate-only", "--research", "--model-wait", "--recover-backup", "--progress", "--economy-sample", "--compress-controller-turns", "--host-profile", "--checkpoint-on-cancel" })
@@ -58,6 +59,11 @@ try
     if ((options.ContainsKey("--model-config") || options.ContainsKey("--model-mode")) &&
         (options.ContainsKey("--replay") || !options.ContainsKey("--load") && script != "hybrid"))
         throw new ArgumentException("Model options require a live hybrid session; replay never creates a model runtime");
+    string? modelStudyPolicy = options.GetValueOrDefault("--model-study");
+    if (modelStudyPolicy is not null && (modelStudyPolicy is not ("stop" or "continue") || mode != "headless" ||
+        options.GetValueOrDefault("--model-wait") != "true" || options.GetValueOrDefault("--model-mode") is not ("openai" or "ollama") ||
+        options.ContainsKey("--replay") || !options.ContainsKey("--load") && script != "hybrid"))
+        throw new ArgumentException("Model study requires a live headless hybrid run with --model-wait true, a provider and stop/continue policy");
     if (options.ContainsKey("--checkpoint-at") && !options.ContainsKey("--checkpoint"))
         throw new ArgumentException("--checkpoint-at requires --checkpoint");
     bool cancelCheckpoint = options.GetValueOrDefault("--checkpoint-on-cancel") == "true";
@@ -123,7 +129,7 @@ try
         if (options.GetValueOrDefault("--validate-only", "false") == "true")
         {
             var validationSession = new GameSession(new SimulationEngine(definition));
-            if (script == "hybrid") models.Configure(validationSession, definition, options.GetValueOrDefault("--controllers", "scenarios/baseline-controllers.json"), options, false, economics,ordinary);
+            if (script == "hybrid") models.Configure(validationSession, definition, options.GetValueOrDefault("--controllers", "scenarios/baseline-controllers.json"), options, false, economics,ordinary,algorithmicHuman:electionPolicy?.AlgorithmicHuman == true);
             else AutonomousRun.Configure(validationSession, definition, options.GetValueOrDefault("--controllers", "scenarios/baseline-controllers.json"), economics: economics,ordinary:ordinary,algorithmicHuman:electionPolicy?.AlgorithmicHuman == true);
             electionPolicy?.Voter(definition);
             Console.WriteLine($"Economy/scenario valid: {economics?.Id ?? definition.Id}"); return 0;
@@ -135,7 +141,7 @@ try
         if (script is ("autonomous" or "baseline" or "hybrid" or "model-safety") && tape is null)
         {
             string controllers = options.GetValueOrDefault("--controllers", script == "autonomous" ? "scenarios/autonomous-controllers.json" : "scenarios/baseline-controllers.json");
-            long horizon = script is "hybrid" or "model-safety" ? models.Configure(session, definition, controllers, options, script == "model-safety", economics,ordinary)
+            long horizon = script is "hybrid" or "model-safety" ? models.Configure(session, definition, controllers, options, script == "model-safety", economics,ordinary,algorithmicHuman:electionPolicy?.AlgorithmicHuman == true)
                 : AutonomousRun.Configure(session, definition, controllers, economics: economics, selfBallots: options.GetValueOrDefault("--human-ballot")=="self",ordinary:ordinary,algorithmicHuman:electionPolicy?.AlgorithmicHuman == true);
             if(definition.Elections?.PauseForBallots==true && options.GetValueOrDefault("--human-ballot")!="self" && electionPolicy is null)
                 throw new ArgumentException("Frozen elections require an explicit --human-ballot self policy in headless runs");
@@ -190,9 +196,17 @@ try
     using var observer=observe?new ResearchObservation(directory,session,definition,target!.Value):null;
     using var progress=options.GetValueOrDefault("--progress")=="true"?new RunProgress(directory,session,target??definition.MaxTicks):null;
     var samples=economySample?new EconomySamples(directory,session):null;
+    var modelStudy = modelStudyPolicy is null ? null : new ModelStudy(session, directory, modelStudyPolicy, options["--model-mode"]);
+    if (modelStudy is not null) session.ControllerDecided += modelStudy.Observe;
     if(waitForModel)mode="ResearchWaitAtDecision-v1";
     try
     {
+        if (modelStudy is not null)
+        {
+            modelStudy.Availability = await models.Availability();
+            if (modelStudy.Availability != "Available")
+                throw new InvalidOperationException("Model preflight: " + modelStudy.Availability);
+        }
         if (saveTick.HasValue)
         {
             if (saveTick.Value < session.Engine.Tick) throw new ArgumentException("Checkpoint tick precedes loaded tick");
@@ -218,13 +232,14 @@ try
                 {
                     if(observer is not null)observer.Boundary();
                     else HostControl.Boundary(directory,()=>progress?.Write(true,"paused"));
-                    models.ProgressWaiting();observer?.Progress("waiting-model");progress?.Write(true,"waiting-model");Thread.Sleep(50);
+                    models.ProgressWaiting();observer?.Progress("waiting-model");progress?.Write(true,"waiting-model");await Task.Delay(20);
                 }
-                if (researchVoter is { } voter) electionPolicy!.ResolveBoundary(session, voter, target.Value);
+                if (researchVoter is { } voter) await ResolveElection(voter);
                 long prior=session.Engine.Tick;session.Step();
                 if (researchVoter is null) samples?.Maybe();
                 progress?.Write(false,session.Engine.WaitingForBallots?"voting":"running");
-                if (researchVoter is { } currentVoter) electionPolicy!.ResolveBoundary(session, currentVoter, target.Value);
+                modelStudy?.CheckFallback();
+                if (researchVoter is { } currentVoter) await ResolveElection(currentVoter);
                 else if(session.Engine.WaitingForBallots)
                 {
                     if(!session.HasControllers && (session.PlaybackFinalTick is null || prior==session.Engine.Tick))throw new InvalidOperationException("ElectionWaitingForBallots");
@@ -247,6 +262,8 @@ try
         samples?.Maybe(true);progress?.Write(true,"exporting");
         // Research profiles may deliberately eliminate profitable production. Fixed fixture targets are not economic rules.
         if (definition.EconomyProfileId is null) BaselineValidation.Check(session,definition);
+        modelStudy?.CheckFallback();
+        modelStudy?.RequireAppliedDecision();
         if (saveTick.HasValue && !saved) throw new ArgumentException("Checkpoint tick was not reached");
         if (!saveTick.HasValue && !cancelCheckpoint && options.ContainsKey("--checkpoint")) Save(session);
     }
@@ -259,17 +276,18 @@ try
             { Console.Error.WriteLine("Checkpoint was not updated on cancellation: " + ex.Message); }
         }
         watch.Stop();samples?.Maybe(true);observer?.Capture();observer?.Progress("exporting");progress?.Write(true,"exporting");
-        WriteHostProfile();
+        WriteHostProfile();modelStudy?.Write("cancelled");
         RunArtifacts.Export(session,definition,directory,mode,script,watch.Elapsed.TotalMilliseconds,"cancelled","Researcher cancelled between steps",models.Metadata,compressControllerTurns:compressControllerTurns);
         observer?.Progress("cancelled");progress?.Write(true,"cancelled");return 2;
     }
     catch (Exception ex)
     {
         observer?.Progress("failed");progress?.Write(true,"failed");
-        watch.Stop(); WriteHostProfile(); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, "failed", ex.Message, models.Metadata,compressControllerTurns:compressControllerTurns);
+        watch.Stop(); WriteHostProfile();modelStudy?.Write("failed", ex.Message); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, "failed", ex.Message, models.Metadata,compressControllerTurns:compressControllerTurns);
         throw;
     }
     observer?.Progress("exporting");
+    modelStudy?.Write("completed");
     watch.Stop(); var exportWatch=Stopwatch.StartNew(); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, modelMetadata: models.Metadata, economyProvenance: economics?.VNext is { } provenance ? new { Metadata=provenance, ProfileFileSha256=VNextBalanceReader.Digest(economyBytes!), ResolvedConfigHash=session.Engine.ConfigHash } : null,startupMilliseconds:startupMilliseconds,compressControllerTurns:compressControllerTurns);
     exportWatch.Stop(); progress?.NoteExport(exportWatch.Elapsed.TotalMilliseconds); WriteHostProfile(exportWatch.Elapsed.TotalMilliseconds);
     if (economics is not null)
@@ -279,6 +297,20 @@ try
     Console.WriteLine(JsonSerializer.Serialize(new { Status = "succeeded", Tick = session.Engine.Tick,
         StateHash = session.Engine.ComputeStateHash(), Output = Path.GetFullPath(directory), CheckpointSaved = saved }, SimulationJson.Options));
     return 0;
+    async Task ResolveElection(ParticipantId voter)
+    {
+        while (!electionPolicy!.ResolveBoundary(session, voter, target!.Value, waitForModel))
+        {
+            modelStudy?.CheckFallback();
+            if (observer is not null) observer.Boundary();
+            else HostControl.Boundary(directory, () => progress?.Write(true, "paused"));
+            models.ProgressWaiting();
+            observer?.Progress("waiting-model");
+            progress?.Write(true, "waiting-model");
+            await Task.Delay(20);
+        }
+        modelStudy?.CheckFallback();
+    }
     void Save(GameSession s)
     {
         string path = Path.GetFullPath(options["--checkpoint"]);

@@ -192,7 +192,7 @@ def recording_of(plan):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if type(plan['version']) is not int or plan['version'] != 1 or not isinstance(plan['id'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', str(plan['id'])):
         raise ValueError('Invalid plan version/id')
@@ -218,6 +218,9 @@ def expand(plan, workspace):
         raise ValueError('Use distinct uint64 seeds')
     if plan['mode'] not in ('algorithmic', 'hybrid') or (plan['mode'] == 'hybrid') != ('modelConfig' in plan or 'modelData' in plan) or ('modelConfig' in plan and 'modelData' in plan):
         raise ValueError('Hybrid requires explicit real modelConfig; algorithmic forbids it')
+    if 'modelProvider' in plan or 'modelStudy' in plan:
+        if plan['mode'] != 'hybrid' or plan.get('modelProvider') not in ('ollama', 'openai') or plan.get('modelStudy') not in ('stop', 'continue'):
+            raise ValueError('Model study requires hybrid mode, an explicit provider and stop/continue fallback')
     if type(plan.get('profile',False)) is not bool or plan.get('profile',False) and plan['mode']!='algorithmic':
         raise ValueError('Step profiling requires an algorithmic run')
     if not integer(plan.get('timeoutSeconds', 180), 1, MAX_TIMEOUT):
@@ -228,8 +231,8 @@ def expand(plan, workspace):
     if 'science' in plan:
         from research_experiment import validate_science
         validate_science(plan)
-    if ordinary and (not integer(plan['ordinaryNpcCount'],3,10) or plan['mode']!='algorithmic' or any(k in plan for k in ('controllers','participants','composition'))):
-        raise ValueError('Ordinary setup requires 3..10 NPC, algorithmic mode and no controllers/participants/composition override')
+    if ordinary and (not integer(plan['ordinaryNpcCount'],3,10) or (plan['mode']=='hybrid' and 'modelStudy' not in plan) or any(k in plan for k in ('controllers','participants','composition'))):
+        raise ValueError('Ordinary setup requires 3..10 NPC and no controllers/participants/composition override; hybrid requires modelStudy')
     if ordinary and any(f.get('path')=='npc.negotiationsEnabled' for f in plan['factors']):
         raise ValueError('Negotiation override is not an OrdinaryGameOptions setting')
     axes = [values(f) for f in plan['factors']]
@@ -311,6 +314,14 @@ def refresh_projection(path):
     os.replace(temporary, path)
 
 
+def model_options(plan):
+    study = plan.get('modelStudy')
+    options = dict(modelWait=bool(study) or not plan.get('profile', False) and 'ordinaryNpcCount' not in plan)
+    if study:
+        options.update(modelStudy=study, modelProvider=plan['modelProvider'])
+    return options
+
+
 def command(folder, job, output):
     if 'hiring' in job:
         from research_hiring import command as hiring_command
@@ -319,7 +330,7 @@ def command(folder, job, output):
     mode = job['mode']
     cmd = runner_command(str(output), 'baseline' if mode == 'algorithmic' else 'hybrid', 'headless',
                          job['ticks'], job['seed'], str(folder/'inputs/scenario.json'),
-                         str(path/'controllers.json'), 'ollama', str(folder/'inputs/model.json'))
+                         str(path/'controllers.json'), job.get('modelProvider', 'ollama'), str(folder/'inputs/model.json'))
     # Reuse the common runner CLI, without rebuilding per cell.
     cmd = ['dotnet', str(ROOT/'src/Research.Runner/bin/Release/net10.0/Research.Runner.dll'), *cmd[cmd.index('--')+1:]]
     if (path/'ordinary.json').is_file():
@@ -333,6 +344,7 @@ def command(folder, job, output):
     if job.get('recordWorld',False):cmd += ['--research','true']
     if job.get('economySample'):cmd += ['--economy-sample','true']
     if job.get('modelWait',False):cmd += ['--model-wait','true']
+    if job.get('modelStudy'):cmd += ['--model-study', job['modelStudy']]
     if (path/'setup.json').exists():cmd += ['--research-setup',str(path/'setup.json')]
     if (path/'electionPolicy.json').is_file():
         policy = read(path/'electionPolicy.json')
@@ -455,7 +467,7 @@ class Lab:
                     if not full.is_file() or digest(full)!=arm['economy']['vNext']['fullBalanceSha256']:
                         raise ValueError('Ordinary full balance/profile mismatch')
                     (stage/f"inputs/{arm['id']}/balance.b1.json").write_bytes(full.read_bytes())
-                sample = dict(arm=arm['id'], mode=plan['mode'], seed=plan['seeds'][0], ticks=plan['ticks'])
+                sample = dict(arm=arm['id'], mode=plan['mode'], seed=plan['seeds'][0], ticks=plan['ticks'], **model_options(plan))
                 code, _ = self.executor('validate-'+arm['id'], 45, stage/'checks',
                                         [*command(stage, sample, stage/'unused'), '--validate-only', 'true'])
                 if code:
@@ -471,7 +483,7 @@ class Lab:
         write(folder/'plan.json', plan)
         record_world, economy_sample = recording_of(plan)
         jobs = [dict(id=f"{arm['id']}-s{seed}-r{repeat}", arm=arm['id'], factors=arm['factors'],
-                     seed=seed, repeat=repeat, ticks=plan['ticks'], mode=plan['mode'], profile=plan.get('profile',False),recordWorld=record_world,economySample=economy_sample,recording=plan.get('recording'),modelWait=not plan.get('profile',False) and 'ordinaryNpcCount' not in plan, status='queued', attempt=0)
+                     seed=seed, repeat=repeat, ticks=plan['ticks'], mode=plan['mode'], profile=plan.get('profile',False),recordWorld=record_world,economySample=economy_sample,recording=plan.get('recording'),status='queued', attempt=0, **model_options(plan))
                 for arm in arms for seed in plan['seeds'] for repeat in range(plan['repetitions'])]
         from research_workspace import binary_hashes
         s = dict(id=key,name=plan['title'].strip() if isinstance(plan.get('title'), str) else plan['id'],archived=False, plan=copy.deepcopy(plan), jobs=jobs, commit=self.commit,commitVerified=self.commit_verified,commitDirty=self.commit_dirty,binaries=binary_hashes(),
