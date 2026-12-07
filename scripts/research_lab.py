@@ -403,7 +403,12 @@ def merge_samples(previous, output):
 def measure(folder):
     """Research-only outputs. Missing metrics stay null rather than invented zero."""
     from research_metrics import measure as measure_export
-    return measure_export(folder)
+    result = measure_export(folder)
+    if 'measurement' in result:
+        from research_experiment import METRICS, extract_run
+        result['comparisonMetrics'] = extract_run(folder, list(METRICS), cached=result,
+            measurement_tick=result['measurement']['requestedTick'])['metrics']
+    return result
 
 
 class Lab:
@@ -626,6 +631,8 @@ class Lab:
                     writer.writerow([group['series'],group['arm'],metric,*[value[k] for k in ('n','mean','median','minimum','maximum','iqr')]])
 
     def compare(self, selected):
+        def measured(job):
+            return job['metrics'].get('comparisonMetrics', job['metrics'])
         with self.lock:
             groups = []
             for s in self.series:
@@ -633,10 +640,10 @@ class Lab:
                     continue
                 for arm in dict.fromkeys(j['arm'] for j in s['jobs']):
                     jobs = [j for j in s['jobs'] if j['arm'] == arm and j['status'] == 'succeeded']
-                    metrics = {k: spread([j['metrics'][k] for j in jobs if type(j['metrics'].get(k)) in (int, float)])
-                               for k in sorted({k for j in jobs for k in j['metrics'] if type(j['metrics'][k]) in (int, float)})}
+                    metrics = {k: spread([measured(j)[k] for j in jobs if type(measured(j).get(k)) in (int, float)])
+                               for k in sorted({k for j in jobs for k in measured(j) if type(measured(j)[k]) in (int, float)})}
                     groups.append(dict(series=s['id'], arm=arm, complete=len(jobs), metrics=metrics,
-                                       electionPolicy=s['plan'].get('electionPolicy')))
+                                       electionPolicy=s['plan'].get('electionPolicy'), measurementTick=s['plan'].get('measurementTick')))
             pairs = []
             for left,right in itertools.combinations(groups,2):
                 a = next(s for s in self.series if s['id']==left['series'])
@@ -653,8 +660,8 @@ class Lab:
                     declaredContrasts=dict(mode=[a['plan']['mode'],b['plan']['mode']],
                         modelConfigurationHashes=[a['inputs'].get('inputs/model.json'),b['inputs'].get('inputs/model.json')],
                         factors=sorted({f['path'] for s in (a,b) for f in s['plan']['factors']})),
-                    differences={m:spread([bj[k]['metrics'][m]-aj[k]['metrics'][m] for k in keys
-                        if type(aj[k]['metrics'].get(m)) in (int,float) and type(bj[k]['metrics'].get(m)) in (int,float)]) for m in sorted(common)}))
+                    differences={m:spread([measured(bj[k])[m]-measured(aj[k])[m] for k in keys
+                        if type(measured(aj[k]).get(m)) in (int,float) and type(measured(bj[k]).get(m)) in (int,float)]) for m in sorted(common)}))
             return dict(groups=groups, pairedRightMinusLeft=pairs, scope='Research-only aggregates; paired analysis requires identical inputs except the declared factors. Repeated algorithmic seeds are replicas, not independent samples.')
 
 
