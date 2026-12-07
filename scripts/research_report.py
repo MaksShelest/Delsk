@@ -92,8 +92,7 @@ def summary_csv(document):
                              csv_number(interval[0], money), csv_number(interval[1], money),
                              csv_number(contrast.get('relativeChangePercent')), csv_number(contrast.get('effectSize')),
                              csv_number(contrast.get('pValue')), unit, ' | '.join(contrast.get('warnings') or []),
-                             csv_number(sign.get('pValue')), sign.get('nonzeroPairs'), sign.get('ties'), len(contrast.get('missingSeeds', [])) +
-                             sum(len(seeds) for seeds in contrast.get('unpairedSeeds', {}).values())])
+                             csv_number(sign.get('pValue')), sign.get('nonzeroPairs'), sign.get('ties'), contrast.get('incompletePairs')])
     return '\ufeff' + buffer.getvalue()
 
 
@@ -124,6 +123,8 @@ def paired_note(contrast, metric):
     sign_p = csv_number(sign.get('pValue')) or '—'
     spread = _display(contrast.get('standardDeviation'), metric)
     note = f'Разброс парных различий {spread}. p Стьюдента {student}. Знаковый p {sign_p} по {sign["nonzeroPairs"]} ненулевым парам, нулевых пар {sign["ties"]}.'
+    if contrast.get('incompletePairs'):
+        note += f' Неполных пар {contrast["incompletePairs"]} из {contrast["plannedPairs"]}.'
     if contrast.get('smallSample'):
         note += ' Меньше восьми пар. Критерии оценивают разные свойства, вывод о превосходстве не делается.'
     return note

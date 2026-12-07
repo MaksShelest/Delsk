@@ -48,13 +48,18 @@ def create(folder, series, stream):
     if any(job['status'] == 'running' for job in series['jobs']):
         raise ValueError('Дождитесь завершения активного прогона')
     candidates = []
+    attempt_bytes = {}
     for path in sorted(folder.rglob('*')):
         if path.is_symlink() or not path.resolve().is_relative_to(folder):
             raise ValueError('Unexpected link in experiment')
         if not path.is_file():
             continue
         name = path.relative_to(folder).as_posix()
-        root = name.split('/', 1)[0]
+        components = name.split('/')
+        root = components[0]
+        if root == 'runs' and len(components) >= 4:
+            attempt = '/'.join(components[:3])
+            attempt_bytes[attempt] = attempt_bytes.get(attempt, 0) + path.stat().st_size
         if (name in ('plan.json', 'summary.json', 'summary.csv', 'commands.jsonl') or
             root == 'inputs' and path.suffix == '.json' or
             root in ('validation', 'checks') and path.suffix in ('.log', '.json') or
@@ -94,7 +99,7 @@ def create(folder, series, stream):
         manifest = dict(version=1, series=series['id'], commit=series.get('commit') if series.get('commitVerified') else None,
                         commitVerified=bool(series.get('commitVerified')), seeds=series['plan']['seeds'],
                         runtimeEnvironment=series.get('environment'), archiveEnvironment=environment(),
-                        missingLatestAttemptFiles=missing, omitted=sorted(EXCLUDED_RUN | {'checkpoints', 'results.zip'}),
+                        missingLatestAttemptFiles=missing, originalAttemptBytes=attempt_bytes, omitted=sorted(EXCLUDED_RUN | {'checkpoints', 'results.zip'}),
                         recalculate='python scripts/research_evidence.py recalculate evidence.zip NEW_WORKSPACE',
                         replay='dotnet Research.Runner.dll --scenario RUN/scenario.json --replay RUN/commands.jsonl --research-modifications RUN/research-modifications.json --ticks FINAL_TICK --output NEW_DIRECTORY',
                         files=index)
@@ -151,6 +156,8 @@ def analyze(workspace, folder, index):
             try:
                 recalculate_metrics = measure_hiring if 'hiring' in job else measure
                 job['metrics'] = recalculate_metrics(workspace/relative)
+                attempt = '/'.join(PurePosixPath(relative).parts[1:])
+                job['metrics']['originalFolderBytes'] = index.get('originalAttemptBytes', {}).get(attempt)
                 outcome['metrics'] = job['metrics']
             except (OSError, KeyError, ValueError) as error:
                 job.update(status='failed', error=str(error), metrics={})

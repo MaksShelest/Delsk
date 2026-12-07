@@ -594,7 +594,7 @@ def extract_run(folder, metric_ids, with_trajectory=False, cached=None, measurem
     peak = (progress or {}).get('peakWorkingSetBytes')
     put('peakWorkingSetBytes', peak if isinstance(peak, int) else None, 'Пик памяти процесса в run-progress.json не измерен.')
     if 'folderBytes' in metric_ids:
-        values['folderBytes'] = _folder_bytes(folder)
+        values['folderBytes'] = cached['originalFolderBytes'] if cached and 'originalFolderBytes' in cached else _folder_bytes(folder)
     trajectories = {}
     if with_trajectory:
         for metric_id in metric_ids:
@@ -754,6 +754,7 @@ def analyze_snapshot(workspace, series, force=False):
         coverage[group['arm']] = dict(plannedRuns=len(assigned), plannedWorlds=len({run['seed'] for run in assigned}),
                                       includedWorlds=sum(run['included'] for run in assigned), statuses=counts)
     metric_documents = {}
+    planned_seeds = {group['arm']: {job['seed'] for job in series['jobs'] if job['arm'] == group['arm']} for group in groups}
     reference = groups[0]['arm']
     for metric_id in metric_ids:
         spec = METRICS[metric_id]
@@ -769,6 +770,8 @@ def analyze_snapshot(workspace, series, force=False):
             left = {run['seed']: run['metrics'].get(metric_id) for run in runs if run['arm'] == reference and run['included']}
             right = {run['seed']: run['metrics'].get(metric_id) for run in runs if run['arm'] == group['arm'] and run['included']}
             contrast = paired(left, right)
+            planned = len(planned_seeds[reference] & planned_seeds[group['arm']])
+            contrast.update(plannedPairs=planned, incompletePairs=planned - contrast['pairs'])
             contrast.pop('differences', None)
             contrast.update(arm=group['arm'], label=f'{group["label"]} − {groups[0]["label"]}')
             contrasts.append(contrast)
