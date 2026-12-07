@@ -89,7 +89,7 @@ flowchart TD
     L --> C
 ```
 
-На рисунке показаны основные границы; полный список прямых ссылок — в таблице. Интерфейсы только там, где есть сменяемый исполнитель: `IController` (человек/script/алгоритм/гибрид), `ILocalModelAdapter` (первый Ollama, тестовый fake). Снимки, журнал, маршрутизатор, калькулятор зарплат — конкретные классы. `IController` получает immutable `Observation`, выдаёт намерения; не получает `WorldState`, файловую систему журнала или ссылку на engine. Сеанс вызывает алгоритм синхронно с ограниченным бюджетом работы, модель — асинхронно вне потока мира.
+На рисунке показаны основные границы; полный список прямых ссылок — в таблице. Интерфейсы только там, где есть сменяемый исполнитель: `IController` (человек/script/алгоритм/гибрид), `ILocalModelAdapter` (Ollama, OpenAI-compatible llama.cpp и контролируемая HTTP-фикстура). Снимки, журнал, маршрутизатор, калькулятор зарплат — конкретные классы. `IController` получает immutable `Observation`, выдаёт намерения; не получает `WorldState`, файловую систему журнала или ссылку на engine. Сеанс вызывает алгоритм синхронно с ограниченным бюджетом работы, модель — асинхронно вне потока мира.
 
 ### Модули Core
 
@@ -669,7 +669,7 @@ Rules baseline-1 фиксирует новую версию политики/п�
 
 ## 29. Реализованные model slots P22
 
-Agents.Llm содержит ILocalModelAdapter/OllamaAdapter, bounded shared ModelRuntime и HybridController. Никакого HTTP в Core/Hosting, прямой мутации мира из callback или второго экономического валидатора. Модель выбирает неизменяемый PolicyOption из существующих Algorithmic candidates; executor и Send/validation прежние. Чистый preview не расходует PRNG. Неизвестный/отредактированный action не может быть разобран как команда.
+Agents.Llm содержит ILocalModelAdapter, OllamaAdapter, OpenAiAdapter, bounded shared ModelRuntime и HybridController. Никакого HTTP в Core/Hosting, прямой мутации мира из callback или второго экономического валидатора. Модель выбирает неизменяемый PolicyOption из существующих Algorithmic candidates; executor и Send/validation прежние. Чистый preview не расходует PRNG. Неизвестный/отредактированный action не может быть разобран как команда.
 
 IController имеет default lifecycle hooks: Hosting связывает session/epoch и замораживает ready replies до всех Decide; после сбора всех заявок запускает общий runtime. Admission очередь/response barrier не зависят от позиции NPC в массиве. Один concurrent inference/queue3, min30ticks, apply15/TTL15,4requests/120ticks, HTTP4s/retries0. Даже игнорирующий отмену adapter не блокирует Step и не разрешает вторую физическую инференцию до окончания первой.
 
@@ -831,7 +831,7 @@ ProductionTabletPresenter — общий адаптер supplied sawmill/bakery 
 token/Host/Origin guards между прогонами; архив не попадает в обычный Godot-клиент.
 См. RESEARCH_LAB.md и решение53; Core/save/controller versions не изменены.
 
-scripts/research_lab.py + локальный browser UI — отдельный composition/orchestration слой поверх прежнего Research.Runner, не зависимость Core/Hosting/обычного Godot. Scalar allowlist/копии исходных профилей/seed/состав разрешаются до queue; каждый arm проходит настоящие C# validators. В мире сохраняется прежняя resolved configuration, UI не моделирует экономику. Только loopback Host/Origin/token, полная история доступна исследователю. Пауза между bounded jobs; atomic journal/отдельный attempt/один file-lock owner, running после crash становится interrupted и требует явного retry. Сверяются полные UI/CLI/checkpoint/replay exports. Данные в queue/summary не заменяют исходные runner JSON/CSV/JSONL.
+scripts/research_lab.py + локальный browser UI — отдельный composition/orchestration слой поверх прежнего Research.Runner, не зависимость Core/Hosting/обычного Godot. Scalar allowlist/копии исходных профилей/seed/состав разрешаются до queue; каждый arm проходит настоящие C# validators. В мире сохраняется прежняя resolved configuration, UI не моделирует экономику. Только loopback Host/Origin/token, полная история доступна исследователю. Пауза между bounded jobs; atomic journal/отдельный attempt/один file-lock owner, running после crash становится interrupted и требует явного retry. Сверяются полные UI/CLI/checkpoint/replay exports. Данные в queue/summary не заменяют исходные runner JSON/CSV/JSONL. Протокол R3 останавливает экономическое время вне Core.Step, отдельно перепроверяет выбор на границе решения и связывает команды с результатами Core. Исследовательский архив хранит исходные события и проводки для офлайн-пересчёта.
 
 ControllerSettings.NegotiationsEnabled nullable/JsonIgnoreWhenNull: отсутствие сохраняет прежнюю сериализацию/политику. false исключает переговорные candidates/responses; та же оценка BuySupport использует существующий прямой ProposeSupport, поэтому политика/торговля не выключаются вместе с переговорным фактором. Это ограничение выбранной NPC-политики, не новые права Core. При load восстанавливается exact controller checkpoint.
 
