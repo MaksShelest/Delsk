@@ -98,6 +98,7 @@ internal sealed class EconomySamples
             MaximumProductionLevel = production.Select(b => b.Level).DefaultIfEmpty(0).Max(),
             IndustrialXp = grants?.Sum(g => g.Xp),
             Elections = state.Elections.Results.Length,
+            Vehicles = _measurementTick.HasValue ? _session.Engine.InspectFleet()?.Vehicles.Length : null,
             MunicipalMinor = city.MunicipalMinor,
             OrderBudgetMinor = budget,
             Population = city.Population,
@@ -142,9 +143,13 @@ internal sealed class EconomySamples
         };
         using var stream = new FileStream(_path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
         using var writer = new StreamWriter(stream, new UTF8Encoding(false));
-        var snapshot = JsonSerializer.SerializeToElement(line, SimulationJson.Options);
-        writer.WriteLine(snapshot.GetRawText());
-        if (state.Tick == _measurementTick && state.Elections.Voting is null) _measurement = snapshot;
+        string json = JsonSerializer.Serialize(line, SimulationJson.Options);
+        writer.WriteLine(json);
+        if (state.Tick == _measurementTick && state.Elections.Voting is null)
+        {
+            using var snapshot = JsonDocument.Parse(json);
+            _measurement = snapshot.RootElement.Clone();
+        }
         _last = state.Tick;
         _session.Measurements?.End("economy-snapshot", measurement);
     }

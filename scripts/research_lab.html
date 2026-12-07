@@ -13,18 +13,27 @@
 <label>Карта<select id="city-map"></select></label>
 <label>Экономический профиль<select id="city-profile"><option value="ordinary-current">Контроль · I6-C8D</option><option value="ordinary-demand">Спрос</option><option value="ordinary-development">Развитие</option><option value="ordinary-combined">Спрос + Развитие</option><option value="historical">Исторический I6-C7.2</option></select></label>
 <label>Тики<input id="city-ticks" type="number" min="1" max="1000000" value="120"></label>
-<label>Алгоритмических NPC<input id="city-npcs" type="number" min="3" max="10" value="3"></label>
+<label>Участники NPC<input id="city-npcs" type="number" min="3" max="10" value="3"></label>
 <label>Seed<input id="city-seed" type="number" min="0" value="42"></label>
 <label>Независимых seed<input id="city-seed-count" type="number" min="1" max="500" value="1"></label>
 <label>Повторов каждого seed<input id="city-repeats" type="number" min="1" max="20" value="1"></label>
 <label>Запись<select id="city-recording"><option value="brief">Краткая — итог без промежуточных срезов</option><option value="normal" selected>Обычная — показатели, события и графики</option><option value="detailed">Подробная — ещё и кадр мира на каждый тик</option></select></label>
+<label>Точка измерения, тик<input id="city-measurement" type="number" min="0" placeholder="По завершении"></label>
 <label>Сложность NPC<select id="city-difficulty"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label>
 <label>Стартовая отрасль<select id="city-industry"><option value="woodworking">Деревообработка</option><option value="food">Пища</option><option value="dairy">Молочное производство</option><option value="materials">Строительные материалы</option></select></label>
 <label>Человеческий участник<select id="city-human"><option value="ballot-only">Только голосование</option><option value="algorithmic">Алгоритмическое управление</option></select></label>
 <label class="inline"><input id="city-auto" type="checkbox" checked>Автоматическое голосование</label>
 <label>Кандидат<select id="city-candidate"></select></label>
 <label class="inline"><input id="city-continue" type="checkbox" checked>Продолжать после победы</label>
-</div><div class="chips" id="city-chips"></div><p id="city-note" class="muted"></p><p id="city-timeout" class="muted"></p><p><button type="button" data-page="science">Сравнить исследуемый фактор в научном эксперименте</button></p></div>
+</div><details><summary>Исследование с локальной моделью</summary>
+<div class="form-grid">
+<label>Провайдер<select id="city-provider"><option value="">Алгоритмы</option><option value="openai">OpenAI-compatible / llama.cpp</option><option value="ollama">Ollama</option></select></label>
+<label>Локальный адрес<input id="city-endpoint" placeholder="http://127.0.0.1:8080/"></label>
+<label>Имя модели<input id="city-model"></label>
+<label>ID гибридных NPC<input id="city-hybrid-actors" placeholder="Все NPC"></label>
+<label>Таймаут одного запроса, с<input id="city-model-timeout" type="number" min="1" max="120" value="30"></label>
+<label>При fallback<select id="city-fallback"><option value="stop">Остановить</option><option value="continue">Продолжить с отметкой</option></select></label>
+</div></details><div class="chips" id="city-chips"></div><p id="city-note" class="muted"></p><p id="city-timeout" class="muted"></p><p><button type="button" data-page="science">Сравнить исследуемый фактор в научном эксперименте</button></p></div>
 <button id="show-advanced" type="button">Расширенные настройки, серии и JSON</button>
 <div id="advanced-setup" hidden><div class="page-title"><div><span class="eyebrow">РАСШИРЕННЫЙ РЕЖИМ</span><h1>Свои условия</h1><p>Несколько seed, факторы и старые карты. Исторические профили подписаны версией и не подменяют текущую шкалу зарплат.</p></div><button id="run" class="primary" type="button">Начать исследование →</button></div>
 <div class="tabs" id="setup-tabs"><button data-tab="basic" class="active">Основное</button><button data-tab="members">Участники</button><button data-tab="economy">Экономика</button><button data-tab="json">Полный JSON</button></div>
@@ -36,7 +45,7 @@
 <div id="setup-members" class="panel setup-panel" hidden><div class="section-title"><div><h2>Участники одного мира</h2><p>Человек в headless-опыте не управляет хозяйством и голосует за себя.</p></div><label>NPC<input id="npc-count" type="number" min="1" max="15" value="3"></label></div><div id="members"></div><p class="muted">Права и проверки одинаковы. Выбор модели — отдельно для каждого NPC; общий слот запросов один.</p></div>
 <div id="setup-economy" class="panel setup-panel" hidden><div class="section-title"><div><h2>Экономика и население</h2><p>Деньги — сотые монеты. Массивы рецептов и каталогов доступны в полном JSON.</p></div><button id="save-economy">Сохранить профиль</button></div><input type="search" id="economy-search" placeholder="Найти параметр" aria-label="Поиск параметров"><div id="economy-fields"></div></div>
 <div id="setup-json" class="panel setup-panel" hidden><h2>Весь план</h2><p>После ручной правки используйте «Применить JSON к формам».</p><textarea id="plan" rows="24" spellcheck="false" aria-label="JSON плана"></textarea><button id="apply-json" type="button">Применить JSON к формам</button></div></div></section>
-<section id="page-detail" class="page" hidden><div class="page-title"><div><span class="eyebrow">ИССЛЕДОВАНИЕ</span><h1 id="detail-name"></h1><p id="detail-id" class="mono"></p></div><div class="button-row"><button id="duplicate">Повторить настройки</button><button id="rename">Переименовать</button><button id="archive">В архив</button><button id="zip">Скачать ZIP</button><button id="delete" class="quiet danger">Удалить</button></div></div><div id="live-progress" class="panel"></div>
+<section id="page-detail" class="page" hidden><div class="page-title"><div><span class="eyebrow">ИССЛЕДОВАНИЕ</span><h1 id="detail-name"></h1><p id="detail-id" class="mono"></p></div><div class="button-row"><button id="duplicate">Повторить настройки</button><button id="rename">Переименовать</button><button id="archive">В архив</button><button id="zip">Скачать ZIP</button><button id="evidence-zip">Скачать доказательства ZIP</button><button id="delete" class="quiet danger">Удалить</button></div></div><div id="live-progress" class="panel"></div>
 <div class="toolbar attempt-toolbar"><label>Прогон<select id="job"></select></label><label>Попытка<select id="attempt"></select></label><button data-control="paused">Пауза прогона</button><button data-control="running">Продолжить</button><button data-control="cancelled">Остановить</button><button id="resume-checkpoint" hidden>Возобновить с контрольной точки</button><button data-queue="retry">Повторить неудачные</button></div>
 <div class="tabs" id="detail-tabs"><button data-tab="hiring" hidden>Сводка найма</button><button data-tab="analysis">Экономика</button><button data-tab="npc">NPC</button><button data-tab="journal">События</button><button data-tab="diagnostics">Диагностика</button><button data-tab="runs" class="active">Прогоны</button><button data-tab="world">Карта</button><button data-tab="files">Файлы</button></div>
 <div id="detail-hiring" class="panel detail-panel" hidden><div id="hiring-report"></div><button id="hiring-download" hidden>Скачать журнал решений</button></div>

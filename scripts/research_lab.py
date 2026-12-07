@@ -406,8 +406,9 @@ def measure(folder):
     result = measure_export(folder)
     if 'measurement' in result:
         from research_experiment import METRICS, extract_run
-        result['comparisonMetrics'] = extract_run(folder, list(METRICS), cached=result,
+        point = extract_run(folder, list(METRICS), cached=result,
             measurement_tick=result['measurement']['requestedTick'])['metrics']
+        result['comparisonMetrics'] = point | dict(capitalMinor=point['cityCapitalMinor'], cashMinor=point['participantCashMinor'], employment=point['employed'])
     return result
 
 
@@ -503,7 +504,8 @@ class Lab:
                      seed=seed, repeat=repeat, ticks=plan['ticks'], mode=plan['mode'], profile=plan.get('profile',False),recordWorld=record_world,economySample=economy_sample,recording=plan.get('recording'),status='queued', attempt=0, **runner_protocol(plan))
                 for arm in arms for seed in plan['seeds'] for repeat in range(plan['repetitions'])]
         from research_workspace import binary_hashes
-        s = dict(id=key,name=plan['title'].strip() if isinstance(plan.get('title'), str) else plan['id'],archived=False, plan=copy.deepcopy(plan), jobs=jobs, commit=self.commit,commitVerified=self.commit_verified,commitDirty=self.commit_dirty,binaries=binary_hashes(),
+        from research_evidence import environment
+        s = dict(id=key,name=plan['title'].strip() if isinstance(plan.get('title'), str) else plan['id'],archived=False, plan=copy.deepcopy(plan), jobs=jobs, commit=self.commit,commitVerified=self.commit_verified,commitDirty=self.commit_dirty,binaries=binary_hashes(),environment=environment(),
                  inputs={p.relative_to(folder).as_posix(): digest(p) for p in sorted((folder/'inputs').rglob('*.json'))})
         with self.lock:
             self.series.append(s)
@@ -568,9 +570,14 @@ class Lab:
                 with self.lock:
                     j.update(status='succeeded', metrics=metrics, result=out.relative_to(self.workspace).as_posix(), check=meta, command=cmd, artifacts=[p.name for p in sorted(out.iterdir()) if p.suffix in ('.json','.jsonl','.csv')])
                     j.pop('error', None)
+                    j.pop('modelStudyResult', None)
             except Exception as error:
                 status='cancelled' if isinstance(error,InterruptedError) else 'timeout' if isinstance(error,TimeoutError) else 'failed'
+                model_record = out/'model-study.json'
+                model_result = read_metadata(model_record) if job.get('modelStudy') and model_record.is_file() else None
                 with self.lock:
+                    if model_result is not None:
+                        j['modelStudyResult'] = model_result
                     j.update(status=status, error=str(error),result=out.relative_to(self.workspace).as_posix(),command=cmd)
             with self.lock:
                 j['logs'] = [p.relative_to(self.workspace).as_posix() for p in

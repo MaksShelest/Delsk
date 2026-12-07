@@ -52,3 +52,38 @@ class PairedSignTests(unittest.TestCase):
         self.assertEqual(1, contrast['signTest']['ties'])
         self.assertIsNone(contrast['signTest']['pValue'])
         self.assertIsNone(contrast['pValue'])
+
+
+class EvidenceArchiveTests(unittest.TestCase):
+    def test_hash_manifest_failed_attempt_and_offline_restore(self):
+        from research_evidence import create, recalculate
+        from research_lab import write
+        import zipfile
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            folder = root/'series-key'
+            prefix = 'series-key/runs/arm-0-s17-r0/1'
+            series = dict(id='series-key', plan=dict(seeds=[17]), commit='a'*40, commitVerified=True,
+                          jobs=[dict(id='case', seed=17, repeat=0, status='failed', result=prefix, error='timeout')])
+            write(folder/'plan.json', series['plan'])
+            write(root/prefix/'manifest.json', {'runtimeVersion': '10.0'})
+            (root/prefix/'events.jsonl').write_text('{}\n', encoding='utf-8')
+            (root/prefix/'world-frames.jsonl').write_text('{}\n', encoding='utf-8')
+            target = root/'evidence.zip'
+            with target.open('wb') as stream:
+                create(folder, series, stream)
+            with zipfile.ZipFile(target) as archive:
+                manifest = json.loads(archive.read('evidence-index.json'))
+                self.assertEqual('a'*40, manifest['commit'])
+                self.assertIn('ledger.jsonl', manifest['missingLatestAttemptFiles']['case'])
+                self.assertNotIn('world-frames.jsonl', {Path(name).name for name in archive.namelist()})
+                self.assertIn('events.jsonl', {Path(name).name for name in archive.namelist()})
+            recalculated = recalculate(target, root/'restored')
+            self.assertEqual('failed', json.loads(recalculated.read_text())['outcomes'][0]['status'])
+            corrupted = root/'mismatch.zip'
+            with zipfile.ZipFile(target) as valid, zipfile.ZipFile(corrupted, 'w') as changed:
+                for name in valid.namelist():
+                    changed.writestr(name, 'wrong' if name == 'plan.json' else valid.read(name))
+            with self.assertRaises(ValueError):
+                recalculate(corrupted, root/'invalid')
+            self.assertFalse((root/'invalid').exists())

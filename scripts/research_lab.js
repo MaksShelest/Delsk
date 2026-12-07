@@ -84,11 +84,11 @@ function formPlan(){
  result.seeds=seeds.map(s=>integer(s,0,Number.MAX_SAFE_INTEGER,'Seed'));
  result.timeoutSeconds=integer($('timeout').value,1,14400,'Лимит времени');result.mode=$('mode').value;
  const recording=$('recording').value;if(recording)result.recording=recording;else delete result.recording;
- if(economy)result.economyData=clone(economy);
+ if(economy&&!result.ordinaryNpcCount)result.economyData=clone(economy);
  if(customMembers)result.participants=clone(members);
  else delete result.participants;
 
- if(result.mode==='hybrid'){
+ if(result.mode==='hybrid'&&!result.modelStudy){
   const bindings={};let timeout=1000;
   document.querySelectorAll('[data-member-model]').forEach(select=>{
    const id=select.dataset.memberModel,profile=profiles.find(p=>p.id===select.value);
@@ -96,13 +96,18 @@ function formPlan(){
   });
   if(Object.values(bindings).some(Boolean)){delete result.modelConfig;result.modelData={ollama:{endpoint:'http://127.0.0.1:11434/',model:'qwen3.5:4b'},policy:{minimumIntervalTicks:30,applyDelayTicks:2,decisionTtlTicks:2,budgetPeriodTicks:120,maximumRequestsPerPeriod:2},runtime:{queueCapacity:3,timeoutMilliseconds:timeout},bindings};}
   else if(!result.modelData&&!result.modelConfig)throw Error('Выберите профиль хотя бы одной реальной модели во вкладке «Участники»');
- }else {delete result.modelData;delete result.modelConfig;}
+ }else if(result.mode==='algorithmic'){delete result.modelData;delete result.modelConfig;delete result.modelProvider;delete result.modelStudy;}
  return result;
 }
 function syncPlan(){try{const p=formPlan();$('plan').value=JSON.stringify(p,null,2);let count=p.seeds.length*p.repetitions;for(const f of p.factors)count*=f.values?.length??1;$('estimate').textContent='Запланировано прогонов: '+count+' · '+p.ticks+' тиков · '+(p.mode==='algorithmic'?'алгоритмы':'гибрид');}catch(e){$('estimate').textContent=e.message;}}
 async function setPlan(plan){
+ const mapSelect=$('map');
+ if(![...mapSelect.options].some(o=>o.value===plan.scenario)){
+  const choice=catalog.city?.maps.find(m=>m.path===plan.scenario);
+  if(choice)mapSelect.add(new Option(choice.label,choice.path));
+ }
  draft=clone(plan);$('experiment-name').value=plan.id;$('map').value=plan.scenario;$('ticks').value=plan.ticks;$('seeds').value=plan.seeds.join(', ');$('repetitions').value=plan.repetitions;$('timeout').value=plan.timeoutSeconds??180;$('mode').value=plan.mode;$('recording').value=['brief','normal','detailed'].includes(plan.recording)?plan.recording:'';
- const c=await api(query('/api/config',{map:plan.scenario}));scenario=c.scenario;economy=clone(plan.economyData??c.economy);if(!plan.economyData)draft.economy=c.economyPath;
+ const c=await api(query('/api/config',{map:plan.scenario}));scenario=c.scenario;economy=clone(plan.economyData??c.economy);if(!plan.economyData&&!plan.ordinaryNpcCount)draft.economy=c.economyPath;
  customMembers=!!plan.participants;members=plan.participants?clone(plan.participants):scenario.participants.map((m,i)=>({id:m.id,cashMinor:economy.world.startingCashMinor,inventoryCapacity:economy.world.personalInventoryCapacity,position:m.position,preferredInput:m.publicPreferenceItem||(['grain','wood'][i%2]),difficulty:'Medium'}));
  $('npc-count').value=members.length-1;renderMembers();renderEconomy();renderFactors();syncPlan();
 }
@@ -233,13 +238,14 @@ bind('duplicate',async()=>{const r=await manage('duplicate');
 bind('delete',async()=>{if(confirm('Удалить опыт и все его файлы с диска?')){await manage('delete');selected.delete(selectedId);await refresh();await showPage('catalog');}});
 bind('bulk-delete',async()=>{if(!selected.size)throw Error('Выберите опыты');if(confirm('Удалить выбранные опыты и все их файлы с диска?')){await api('/api/manage',{action:'delete',selected:[...selected]});selected.clear();await refresh();}});
 async function download(url,name){const r=await fetch(url,{headers:{'X-Lab-Token':token}});if(!r.ok){const e=await r.json();throw Error(e.error);}const link=document.createElement('a');link.href=URL.createObjectURL(await r.blob());link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}
+bind('evidence-zip',()=>download('/evidence-zip/'+encodeURIComponent(selectedId)+'.zip','evidence.zip'));
 bind('zip',()=>download('/archives/'+encodeURIComponent(selectedId)+'.zip',selectedId+'.zip'));
 function humanPolicy(policy){return policy?.human==='algorithmic'?'Алгоритмическое управление':'Только голосование';}
 bind('compare',async()=>{
  if(!selected.size)throw Error('Выберите опыты');
  const data=await api('/api/compare',{selected:[...selected]});
  const fields=[['Капитал, монеты','capitalMinor',money],['Деньги, монеты','cashMinor',money],['Занятость','employment'],['Выпуск','producedUnits'],['Предприятия','productionBuildings'],['Техника','vehicles'],['XP','industrialXp']];
- $('comparison').innerHTML='<div class="panel"><h2>Сравнение выбранных серий</h2>'+table(['Опыт / вариант','Человеческий участник','Завершено',...fields.map(f=>f[0])],data.groups.map(g=>[esc(g.series+' / '+g.arm),humanPolicy(g.electionPolicy),g.complete,...fields.map(([,key,format])=>{const value=g.metrics[key]?.median;return value==null?'—':esc(format?format(value):value);})]))+'<p class="muted">Парных сравнений: '+data.pairedRightMinusLeft.length+'. Повторы одного seed не являются независимой выборкой.</p><pre>'+esc(JSON.stringify(data.pairedRightMinusLeft,null,2))+'</pre></div>';
+ $('comparison').innerHTML='<div class="panel"><h2>Сравнение выбранных серий</h2>'+table(['Опыт / вариант','Человеческий участник','Точка','Завершено',...fields.map(f=>f[0])],data.groups.map(g=>[esc(g.series+' / '+g.arm),humanPolicy(g.electionPolicy),g.measurementTick==null?'Итог':'t'+g.measurementTick,g.complete,...fields.map(([,key,format])=>{const value=g.metrics[key]?.median;return value==null?'—':esc(format?format(value):value);})]))+'<p class="muted">Парных сравнений: '+data.pairedRightMinusLeft.length+'. Повторы одного seed не являются независимой выборкой.</p><pre>'+esc(JSON.stringify(data.pairedRightMinusLeft,null,2))+'</pre></div>';
 });
 async function loadDetailTab(){
  stopPlayback();if(detailTab==='hiring'){await loadHiring();return;}if(!$('attempt').value)return;
@@ -250,8 +256,11 @@ async function loadDetailTab(){
  if(detailTab==='npc')await loadEconomy();
  if(detailTab==='diagnostics')await loadDiagnostics();
 }
-function renderMetrics(){const m=currentJob()?.metrics;if(!m){$('metrics').textContent='Результаты появятся после успешного завершения.';return;}
- $('metrics').innerHTML='<div class="metric-grid">'+[['Оценка капитала',money(m.capitalMinor)+' мон.'],['Стоимость выпуска',money(m.outputBaseMinor)+' мон.'],['Занятость',m.employment+' чел.'],['Просрочки',m.lateDeliveries+m.latePickups]].map(([a,b])=>'<div class="metric"><span>'+a+'</span><strong>'+b+'</strong></div>').join('')+'</div><p>'+esc(m.profitDefinition)+'</p>';
+function renderMetrics(){const job=currentJob(),m=job?.metrics;
+ const study=m?.modelStudy??job?.modelStudyResult;
+ const modelNote=study?'<p>'+esc(study.provider+' · '+study.status+' · запросов '+study.total.requests+' · принятых команд '+study.total.acceptedCommands+' · fallback '+study.total.fallbacks+(study.failure?' · '+study.failure:''))+'</p>':'';
+ if(!m){$('metrics').innerHTML=modelNote||'Результаты появятся после успешного завершения.';return;}
+ $('metrics').innerHTML='<div class="metric-grid">'+[['Оценка капитала',money(m.capitalMinor)+' мон.'],['Стоимость выпуска',money(m.outputBaseMinor)+' мон.'],['Занятость',m.employment+' чел.'],['Просрочки',m.lateDeliveries+m.latePickups]].map(([a,b])=>'<div class="metric"><span>'+a+'</span><strong>'+b+'</strong></div>').join('')+'</div>'+modelNote+'<p>'+esc(m.profitDefinition)+'</p>';
 }
 async function openWorld(){
  const tick=integer($('world-tick').value,0,currentJob()?.ticks??10000,'Шаг');
@@ -461,6 +470,19 @@ bind('start-city',async()=>{
   ordinaryDifficulty:$('city-difficulty').value,timeoutSeconds:Math.min(catalog.limits.timeoutSeconds,Math.max(300,ticks*4)),
   electionPolicy:{human:$('city-human').value,ballot:$('city-auto').checked?(candidate==='self'?'self':Number(candidate)):'off',continueAfterVictory:$('city-continue').checked}};
  if(!historical)plan.startingIndustry=$('city-industry').value;
+ const tick=$('city-measurement').value;
+ if(tick!=='')plan.measurementTick=integer(tick,0,ticks,'Точка измерения');
+ const provider=$('city-provider').value;
+ if(provider){
+  const model=$('city-model').value.trim();
+  if(!model)throw Error('Укажите имя локальной модели');
+  const endpoint=$('city-endpoint').value.trim()||(provider==='openai'?'http://127.0.0.1:8080/':'http://127.0.0.1:11434/');
+  const roster=$('city-hybrid-actors').value.trim();
+  const timeout=integer($('city-model-timeout').value,1,120,'Таймаут модели')*1000;
+  plan.mode='hybrid';plan.modelProvider=provider;plan.modelStudy=$('city-fallback').value;
+  plan.modelData={[provider==='openai'?'openAi':'ollama']:{endpoint,model},runtime:{queueCapacity:3,timeoutMilliseconds:timeout}};
+  if(roster)plan.modelData.hybridActors=roster.split(',').map(s=>integer(s.trim(),2,npcs+1,'ID NPC'));
+ }
  $('start-city').disabled=true;
  try{const r=await api('/api/queue',plan);await api('/api/start',{});await refresh();selectedId=r.id;runsPage=0;await showPage('detail');}
  finally{$('start-city').disabled=false;}
