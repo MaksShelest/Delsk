@@ -7,6 +7,8 @@ using Simulation.Hosting;
 
 internal sealed class ModelStudy(GameSession session, string directory, string policy, string provider)
 {
+    private readonly int _initialTurnCount = session.ControllerTurnCount;
+    private readonly long _initialTick = session.Engine.Tick;
     private string? _fallback;
 
     public string? Availability { get; set; }
@@ -24,7 +26,7 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
 
     public void RequireAppliedDecision()
     {
-        if (!session.ControllerTurnMetadata.Any(t => t.Decision.ModelTrace?.Resolution == "ModelResolved" &&
+        if (!session.ControllerTurnMetadata.Skip(_initialTurnCount).Any(t => t.Decision.ModelTrace?.Resolution == "ModelResolved" &&
             t.CommandIds.Any(id => session.Engine.Result(id)?.Status == ResultStatus.Accepted)))
             throw new InvalidOperationException("NoModelCommandAccepted");
     }
@@ -32,14 +34,19 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
     public void Write(string status, string? failure = null)
     {
         var turns = session.ControllerTurnMetadata.ToArray();
-        var rows = turns.Where(t => t.Decision.ModelTrace is not null).Select(t => new
+        var rows = turns.Select((t, i) => (Turn: t, CurrentAttempt: i >= _initialTurnCount))
+            .Where(item => item.Turn.Decision.ModelTrace is not null).Select(item =>
         {
-            t.Tick, t.Actor, t.Voting, Trace = t.Decision.ModelTrace!, t.Decision.Goal,
-            Commands = t.CommandIds.Select(id => new { Id = id, Result = session.Engine.Result(id) }).ToArray()
+            var t = item.Turn;
+            return new
+            {
+                item.CurrentAttempt, t.Tick, t.Actor, t.Voting, Trace = t.Decision.ModelTrace!, t.Decision.Goal,
+                Commands = t.CommandIds.Select(id => new { Id = id, Result = session.Engine.Result(id) }).ToArray()
+            };
         }).ToArray();
-        object Summarize(long? actor)
+        object Summarize(long? actor, bool currentAttempt = false)
         {
-            var relevant = rows.Where(row => actor is null || row.Actor.Value == actor).ToArray();
+            var relevant = rows.Where(row => (actor is null || row.Actor.Value == actor) && (!currentAttempt || row.CurrentAttempt)).ToArray();
             var resolved = relevant.Where(row => row.Trace.Resolution is "ModelResolved" or "FallbackResolved").ToArray();
             var selected = resolved.Where(row => row.Trace.Resolution == "ModelResolved").ToArray();
             var fallback = resolved.Where(row => row.Trace.Resolution == "FallbackResolved").ToArray();
@@ -54,7 +61,7 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
             return new
             {
                 ActorId = actor,
-                AlgorithmicTurns = turns.Count(t => (actor is null || t.Actor.Value == actor) && t.Decision.ModelTrace is null),
+                AlgorithmicTurns = turns.Skip(currentAttempt ? _initialTurnCount : 0).Count(t => (actor is null || t.Actor.Value == actor) && t.Decision.ModelTrace is null),
                 Requests = relevant.Count(row => row.Trace.Resolution == "Requested"),
                 Resolved = resolved.Length,
                 ApiSuccesses = resolved.Count(row => row.Trace.Evidence?.ApiOutcome == "Completed"),
@@ -83,16 +90,16 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory, "model-study.json"), JsonSerializer.Serialize(new
         {
-            Version = 1, Provider = provider, Policy = policy, Availability, Tick = session.Engine.Tick,
-            Status = status == "completed" && rows.Any(row => row.Trace.Resolution == "FallbackResolved") ? "completed-with-fallback" : status,
-            Failure = failure, Total = Summarize(null),
+            Version = 1, Provider = provider, Policy = policy, Availability, StartTick = _initialTick, Tick = session.Engine.Tick,
+            Status = status == "completed" && _fallback is not null ? "completed-with-fallback" : status,
+            Failure = failure, Total = Summarize(null), CurrentAttempt = Summarize(null, true),
             Actors = session.ControllerStates.Select(c => c.Actor.Value).Order().Select(id => Summarize(id))
         }, new JsonSerializerOptions(SimulationJson.Options) { WriteIndented = true }));
         using var log = File.CreateText(Path.Combine(directory, "model-command-results.jsonl"));
         foreach (var row in rows.Where(row => row.Trace.Resolution != "Requested"))
             log.WriteLine(JsonSerializer.Serialize(new
             {
-                row.Tick, row.Actor, row.Voting, row.Trace.DecisionId, row.Trace.Resolution, row.Goal, row.Commands
+                row.CurrentAttempt, row.Tick, row.Actor, row.Voting, row.Trace.DecisionId, row.Trace.Resolution, row.Goal, row.Commands
             }, SimulationJson.Options));
     }
 

@@ -2,11 +2,13 @@ using System.Diagnostics;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Agents.Llm;
 
 public record OllamaSettings(string Endpoint = "http://127.0.0.1:11434/", string Model = "qwen3.5:4b",
-    int ContextTokens = 4096, int MaximumOutputTokens = 512, int Seed = 42);
+    int ContextTokens = 4096, int MaximumOutputTokens = 512, int Seed = 42,
+    [property:JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double Temperature = 0);
 
 public sealed class OllamaAdapter : ILocalModelProvider
 {
@@ -19,7 +21,7 @@ public sealed class OllamaAdapter : ILocalModelProvider
             uri.Scheme is not ("http" or "https") || uri.UserInfo.Length != 0 || uri.Query.Length != 0 ||
             uri.Fragment.Length != 0 || uri.AbsolutePath != "/" || string.IsNullOrWhiteSpace(settings.Model) ||
             settings.Model.Length > 120 || settings.Model.Any(char.IsControl) || settings.ContextTokens is < 256 or > 4096 ||
-            settings.MaximumOutputTokens is < 16 or > 512) throw new ArgumentException("Invalid local Ollama configuration");
+            settings.MaximumOutputTokens is < 16 or > 512 || !double.IsFinite(settings.Temperature) || settings.Temperature is < 0 or > 2) throw new ArgumentException("Invalid local Ollama configuration");
         _settings = settings; _endpoint = new(uri, "api/chat");
         _http = new(handler ?? new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
     }
@@ -50,7 +52,7 @@ public sealed class OllamaAdapter : ILocalModelProvider
         {
             // qwen3.5 по умолчанию думает и забирает весь num_predict, оставляя content пустым.
             model = _settings.Model, stream = false, think = false, format = schema, keep_alive = "5m",
-            options = new { num_ctx = _settings.ContextTokens, num_predict = _settings.MaximumOutputTokens, temperature = 0, seed = _settings.Seed },
+            options = new { num_ctx = _settings.ContextTokens, num_predict = _settings.MaximumOutputTokens, temperature = _settings.Temperature, seed = _settings.Seed },
             messages = new[] { new { role = "user", content = prompt } }
         });
         if (body.Length > 64 * 1024) return new(null, "RequestTooLarge");
