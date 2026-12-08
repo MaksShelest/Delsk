@@ -67,7 +67,8 @@ def enqueue(lab, plan):
         shutil.copytree(stage/'inputs', folder/'inputs')
         shutil.copytree(stage/'checks', folder/'validation')
     write(folder/'plan.json', plan)
-    series = dict(id=key, name=plan['title'], archived=False, plan=plan, jobs=jobs, commit=lab.commit,
+    from research_evidence import environment
+    series = dict(environment=environment(), id=key, name=plan['title'], archived=False, plan=plan, jobs=jobs, commit=lab.commit,
                   commitVerified=lab.commit_verified, commitDirty=lab.commit_dirty, binaries=binary_hashes(),
                   inputs={p.relative_to(folder).as_posix(): digest(p) for p in (folder/'inputs').iterdir()})
     with lab.lock:
@@ -83,4 +84,5 @@ def measure(directory):
     return dict(modelRequests=report['modelRequests'],
                 **{f"{group['group']}.{metric}": group[metric] for group in report['groups']
                    for metric in ('accuracy', 'forecastMae', 'experiments', 'dataRequests', 'confidentErrorRate',
-                                  'diagnosisAccuracy', 'falseAlarms', 'recoveryTicks')})
+                                  'diagnosisAccuracy', 'falseAlarms', 'recoveryTicks', 'uniqueForecastMae', 'informativeHoldoutCells',
+                                  'tiedHoldoutCells', 'impossibleHoldoutForecasts') if metric in group})

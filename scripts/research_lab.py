@@ -192,7 +192,7 @@ def recording_of(plan):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'measurementTick'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if type(plan['version']) is not int or plan['version'] != 1 or not isinstance(plan['id'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', str(plan['id'])):
         raise ValueError('Invalid plan version/id')
@@ -218,18 +218,23 @@ def expand(plan, workspace):
         raise ValueError('Use distinct uint64 seeds')
     if plan['mode'] not in ('algorithmic', 'hybrid') or (plan['mode'] == 'hybrid') != ('modelConfig' in plan or 'modelData' in plan) or ('modelConfig' in plan and 'modelData' in plan):
         raise ValueError('Hybrid requires explicit real modelConfig; algorithmic forbids it')
+    if 'modelProvider' in plan or 'modelStudy' in plan:
+        if plan['mode'] != 'hybrid' or plan.get('modelProvider') not in ('ollama', 'openai') or plan.get('modelStudy') not in ('stop', 'continue'):
+            raise ValueError('Model study requires hybrid mode, an explicit provider and stop/continue fallback')
     if type(plan.get('profile',False)) is not bool or plan.get('profile',False) and plan['mode']!='algorithmic':
         raise ValueError('Step profiling requires an algorithmic run')
     if not integer(plan.get('timeoutSeconds', 180), 1, MAX_TIMEOUT):
         raise ValueError('Лимит времени: 1..14400 секунд')
     recording_of(plan)
+    if 'measurementTick' in plan and (not integer(plan['measurementTick'], 0, plan['ticks']) or plan.get('profile')):
+        raise ValueError('Measurement tick must be within the declared horizon of an unprofiled run')
     if not isinstance(plan['factors'], list) or len(plan['factors']) > 6:
         raise ValueError('At most 6 factors')
     if 'science' in plan:
         from research_experiment import validate_science
         validate_science(plan)
-    if ordinary and (not integer(plan['ordinaryNpcCount'],3,10) or plan['mode']!='algorithmic' or any(k in plan for k in ('controllers','participants','composition'))):
-        raise ValueError('Ordinary setup requires 3..10 NPC, algorithmic mode and no controllers/participants/composition override')
+    if ordinary and (not integer(plan['ordinaryNpcCount'],3,10) or (plan['mode']=='hybrid' and 'modelStudy' not in plan) or any(k in plan for k in ('controllers','participants','composition'))):
+        raise ValueError('Ordinary setup requires 3..10 NPC and no controllers/participants/composition override; hybrid requires modelStudy')
     if ordinary and any(f.get('path')=='npc.negotiationsEnabled' for f in plan['factors']):
         raise ValueError('Negotiation override is not an OrdinaryGameOptions setting')
     axes = [values(f) for f in plan['factors']]
@@ -311,6 +316,16 @@ def refresh_projection(path):
     os.replace(temporary, path)
 
 
+def runner_protocol(plan):
+    study = plan.get('modelStudy')
+    options = dict(modelWait=bool(study) or not plan.get('profile', False) and 'ordinaryNpcCount' not in plan)
+    if 'measurementTick' in plan:
+        options['measurementTick'] = plan['measurementTick']
+    if study:
+        options.update(modelStudy=study, modelProvider=plan['modelProvider'])
+    return options
+
+
 def command(folder, job, output):
     if 'hiring' in job:
         from research_hiring import command as hiring_command
@@ -319,7 +334,7 @@ def command(folder, job, output):
     mode = job['mode']
     cmd = runner_command(str(output), 'baseline' if mode == 'algorithmic' else 'hybrid', 'headless',
                          job['ticks'], job['seed'], str(folder/'inputs/scenario.json'),
-                         str(path/'controllers.json'), 'ollama', str(folder/'inputs/model.json'))
+                         str(path/'controllers.json'), job.get('modelProvider', 'ollama'), str(folder/'inputs/model.json'))
     # Reuse the common runner CLI, without rebuilding per cell.
     cmd = ['dotnet', str(ROOT/'src/Research.Runner/bin/Release/net10.0/Research.Runner.dll'), *cmd[cmd.index('--')+1:]]
     if (path/'ordinary.json').is_file():
@@ -333,6 +348,8 @@ def command(folder, job, output):
     if job.get('recordWorld',False):cmd += ['--research','true']
     if job.get('economySample'):cmd += ['--economy-sample','true']
     if job.get('modelWait',False):cmd += ['--model-wait','true']
+    if job.get('modelStudy'):cmd += ['--model-study', job['modelStudy']]
+    if 'measurementTick' in job:cmd += ['--measurement-tick', str(job['measurementTick'])]
     if (path/'setup.json').exists():cmd += ['--research-setup',str(path/'setup.json')]
     if (path/'electionPolicy.json').is_file():
         policy = read(path/'electionPolicy.json')
@@ -374,12 +391,28 @@ def merge_samples(previous, output):
             target.write(line)
         shutil.copyfileobj(suffix, target)
     os.replace(temporary, current)
+    old_measurement, current_measurement = previous/'measurement.json', output/'measurement.json'
+    if old_measurement.is_file() and current_measurement.is_file():
+        try:
+            before, after = read(old_measurement), read(current_measurement)
+        except (OSError, ValueError):
+            return
+        point = before.get('point')
+        if (after.get('point') is None and isinstance(point, dict) and not point.get('votingPending') and
+                point.get('tick') == before.get('requestedTick') == after.get('requestedTick') and point['tick'] < start):
+            write(current_measurement, after | {'point': point})
 
 
 def measure(folder):
     """Research-only outputs. Missing metrics stay null rather than invented zero."""
     from research_metrics import measure as measure_export
-    return measure_export(folder)
+    result = measure_export(folder)
+    if 'measurement' in result:
+        from research_experiment import METRICS, extract_run
+        point = extract_run(folder, list(METRICS), cached=result,
+            measurement_tick=result['measurement']['requestedTick'])['metrics']
+        result['comparisonMetrics'] = point | dict(capitalMinor=point['cityCapitalMinor'], cashMinor=point['participantCashMinor'], employment=point['employed'])
+    return result
 
 
 class Lab:
@@ -455,7 +488,7 @@ class Lab:
                     if not full.is_file() or digest(full)!=arm['economy']['vNext']['fullBalanceSha256']:
                         raise ValueError('Ordinary full balance/profile mismatch')
                     (stage/f"inputs/{arm['id']}/balance.b1.json").write_bytes(full.read_bytes())
-                sample = dict(arm=arm['id'], mode=plan['mode'], seed=plan['seeds'][0], ticks=plan['ticks'])
+                sample = dict(arm=arm['id'], mode=plan['mode'], seed=plan['seeds'][0], ticks=plan['ticks'], **runner_protocol(plan))
                 code, _ = self.executor('validate-'+arm['id'], 45, stage/'checks',
                                         [*command(stage, sample, stage/'unused'), '--validate-only', 'true'])
                 if code:
@@ -471,10 +504,11 @@ class Lab:
         write(folder/'plan.json', plan)
         record_world, economy_sample = recording_of(plan)
         jobs = [dict(id=f"{arm['id']}-s{seed}-r{repeat}", arm=arm['id'], factors=arm['factors'],
-                     seed=seed, repeat=repeat, ticks=plan['ticks'], mode=plan['mode'], profile=plan.get('profile',False),recordWorld=record_world,economySample=economy_sample,recording=plan.get('recording'),modelWait=not plan.get('profile',False) and 'ordinaryNpcCount' not in plan, status='queued', attempt=0)
+                     seed=seed, repeat=repeat, ticks=plan['ticks'], mode=plan['mode'], profile=plan.get('profile',False),recordWorld=record_world,economySample=economy_sample,recording=plan.get('recording'),status='queued', attempt=0, **runner_protocol(plan))
                 for arm in arms for seed in plan['seeds'] for repeat in range(plan['repetitions'])]
         from research_workspace import binary_hashes
-        s = dict(id=key,name=plan['title'].strip() if isinstance(plan.get('title'), str) else plan['id'],archived=False, plan=copy.deepcopy(plan), jobs=jobs, commit=self.commit,commitVerified=self.commit_verified,commitDirty=self.commit_dirty,binaries=binary_hashes(),
+        from research_evidence import environment
+        s = dict(id=key,name=plan['title'].strip() if isinstance(plan.get('title'), str) else plan['id'],archived=False, plan=copy.deepcopy(plan), jobs=jobs, commit=self.commit,commitVerified=self.commit_verified,commitDirty=self.commit_dirty,binaries=binary_hashes(),environment=environment(),
                  inputs={p.relative_to(folder).as_posix(): digest(p) for p in sorted((folder/'inputs').rglob('*.json'))})
         with self.lock:
             self.series.append(s)
@@ -539,9 +573,19 @@ class Lab:
                 with self.lock:
                     j.update(status='succeeded', metrics=metrics, result=out.relative_to(self.workspace).as_posix(), check=meta, command=cmd, artifacts=[p.name for p in sorted(out.iterdir()) if p.suffix in ('.json','.jsonl','.csv')])
                     j.pop('error', None)
+                    j.pop('modelStudyResult', None)
             except Exception as error:
                 status='cancelled' if isinstance(error,InterruptedError) else 'timeout' if isinstance(error,TimeoutError) else 'failed'
+                model_result = None
+                if job.get('modelStudy'):
+                    try:
+                        model_result = read_metadata(out/'model-study.json')
+                    except (OSError, ValueError):
+                        pass
                 with self.lock:
+                    j.pop('modelStudyResult', None)
+                    if model_result is not None:
+                        j['modelStudyResult'] = model_result
                     j.update(status=status, error=str(error),result=out.relative_to(self.workspace).as_posix(),command=cmd)
             with self.lock:
                 j['logs'] = [p.relative_to(self.workspace).as_posix() for p in
@@ -602,6 +646,8 @@ class Lab:
                     writer.writerow([group['series'],group['arm'],metric,*[value[k] for k in ('n','mean','median','minimum','maximum','iqr')]])
 
     def compare(self, selected):
+        def measured(job):
+            return job['metrics'].get('comparisonMetrics', job['metrics'])
         with self.lock:
             groups = []
             for s in self.series:
@@ -609,10 +655,10 @@ class Lab:
                     continue
                 for arm in dict.fromkeys(j['arm'] for j in s['jobs']):
                     jobs = [j for j in s['jobs'] if j['arm'] == arm and j['status'] == 'succeeded']
-                    metrics = {k: spread([j['metrics'][k] for j in jobs if type(j['metrics'].get(k)) in (int, float)])
-                               for k in sorted({k for j in jobs for k in j['metrics'] if type(j['metrics'][k]) in (int, float)})}
+                    metrics = {k: spread([measured(j)[k] for j in jobs if type(measured(j).get(k)) in (int, float)])
+                               for k in sorted({k for j in jobs for k in measured(j) if type(measured(j)[k]) in (int, float)})}
                     groups.append(dict(series=s['id'], arm=arm, complete=len(jobs), metrics=metrics,
-                                       electionPolicy=s['plan'].get('electionPolicy')))
+                                       electionPolicy=s['plan'].get('electionPolicy'), measurementTick=s['plan'].get('measurementTick')))
             pairs = []
             for left,right in itertools.combinations(groups,2):
                 a = next(s for s in self.series if s['id']==left['series'])
@@ -629,8 +675,8 @@ class Lab:
                     declaredContrasts=dict(mode=[a['plan']['mode'],b['plan']['mode']],
                         modelConfigurationHashes=[a['inputs'].get('inputs/model.json'),b['inputs'].get('inputs/model.json')],
                         factors=sorted({f['path'] for s in (a,b) for f in s['plan']['factors']})),
-                    differences={m:spread([bj[k]['metrics'][m]-aj[k]['metrics'][m] for k in keys
-                        if type(aj[k]['metrics'].get(m)) in (int,float) and type(bj[k]['metrics'].get(m)) in (int,float)]) for m in sorted(common)}))
+                    differences={m:spread([measured(bj[k])[m]-measured(aj[k])[m] for k in keys
+                        if type(measured(aj[k]).get(m)) in (int,float) and type(measured(bj[k]).get(m)) in (int,float)]) for m in sorted(common)}))
             return dict(groups=groups, pairedRightMinusLeft=pairs, scope='Research-only aggregates; paired analysis requires identical inputs except the declared factors. Repeated algorithmic seeds are replicas, not independent samples.')
 
 

@@ -2,13 +2,15 @@ using System.Diagnostics;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Agents.Llm;
 
 public record OllamaSettings(string Endpoint = "http://127.0.0.1:11434/", string Model = "qwen3.5:4b",
-    int ContextTokens = 4096, int MaximumOutputTokens = 512, int Seed = 42);
+    int ContextTokens = 4096, int MaximumOutputTokens = 512, int Seed = 42,
+    [property:JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double Temperature = 0);
 
-public sealed class OllamaAdapter : ILocalModelAdapter, IDisposable
+public sealed class OllamaAdapter : ILocalModelProvider
 {
     private readonly HttpClient _http;
     private readonly OllamaSettings _settings;
@@ -19,7 +21,7 @@ public sealed class OllamaAdapter : ILocalModelAdapter, IDisposable
             uri.Scheme is not ("http" or "https") || uri.UserInfo.Length != 0 || uri.Query.Length != 0 ||
             uri.Fragment.Length != 0 || uri.AbsolutePath != "/" || string.IsNullOrWhiteSpace(settings.Model) ||
             settings.Model.Length > 120 || settings.Model.Any(char.IsControl) || settings.ContextTokens is < 256 or > 4096 ||
-            settings.MaximumOutputTokens is < 16 or > 512) throw new ArgumentException("Invalid local Ollama configuration");
+            settings.MaximumOutputTokens is < 16 or > 512 || !double.IsFinite(settings.Temperature) || settings.Temperature is < 0 or > 2) throw new ArgumentException("Invalid local Ollama configuration");
         _settings = settings; _endpoint = new(uri, "api/chat");
         _http = new(handler ?? new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
     }
@@ -40,21 +42,7 @@ public sealed class OllamaAdapter : ILocalModelAdapter, IDisposable
     }
     public Task<ModelReply> CompleteAsync(ModelRequest request, CancellationToken cancellationToken)
     {
-        var schema = new
-        {
-            type = "object", additionalProperties = false,
-            required = new[] { "decisionId", "actorId", "observationVersion", "sessionEpoch", "optionId", "reasonSummary" },
-            properties = new
-            {
-                decisionId = new { type = "string", @enum = new[] { request.DecisionId } },
-                actorId = new { type = "integer", @enum = new[] { request.ActorId } },
-                observationVersion = new { type = "integer", @enum = new[] { request.ObservationVersion } },
-                sessionEpoch = new { type = "integer", @enum = new[] { request.SessionEpoch } },
-                optionId = new { type = "string", @enum = request.Options.Select(p => p.Id).ToArray() },
-                reasonSummary = new { type = "string", maxLength = 256 }
-            }
-        };
-        return CompleteStructuredAsync(request.Prompt, schema, cancellationToken);
+        return CompleteStructuredAsync(request.Prompt, ModelIntentSchema.For(request), cancellationToken);
     }
 
     public async Task<ModelReply> CompleteStructuredAsync(string prompt, object schema, CancellationToken cancellationToken)
@@ -64,7 +52,7 @@ public sealed class OllamaAdapter : ILocalModelAdapter, IDisposable
         {
             // qwen3.5 по умолчанию думает и забирает весь num_predict, оставляя content пустым.
             model = _settings.Model, stream = false, think = false, format = schema, keep_alive = "5m",
-            options = new { num_ctx = _settings.ContextTokens, num_predict = _settings.MaximumOutputTokens, temperature = 0, seed = _settings.Seed },
+            options = new { num_ctx = _settings.ContextTokens, num_predict = _settings.MaximumOutputTokens, temperature = _settings.Temperature, seed = _settings.Seed },
             messages = new[] { new { role = "user", content = prompt } }
         });
         if (body.Length > 64 * 1024) return new(null, "RequestTooLarge");

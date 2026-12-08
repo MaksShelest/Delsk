@@ -102,6 +102,26 @@ def make_server(lab, port=8765):
                     if not folder.is_dir() or not folder.is_relative_to(lab.workspace.resolve()) or not target.is_file() or not target.is_relative_to(folder):
                         raise ValueError('Отчёт ещё не сформирован')
                     return self.send(200, target.read_bytes(), 'text/html; charset=utf-8')
+                if path.startswith('/evidence-zip/') and path.endswith('.zip'):
+                    from research_evidence import create
+                    key = unquote(path[len('/evidence-zip/'):-4])
+                    with tempfile.TemporaryFile() as stream:
+                        with lab.lock:
+                            series = next((s for s in lab.series if s['id'] == key), None)
+                            if series is None:
+                                raise ValueError('Неизвестная серия')
+                            create(lab.views.folder(key), series, stream)
+                        length = stream.tell()
+                        stream.seek(0)
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'application/zip')
+                        self.send_header('Content-Length', str(length))
+                        self.send_header('Content-Disposition', 'attachment; filename="evidence.zip"')
+                        self.send_header('Cache-Control', 'no-store')
+                        self.send_header('X-Content-Type-Options', 'nosniff')
+                        self.end_headers()
+                        shutil.copyfileobj(stream, self.wfile)
+                    return
                 if path.startswith('/science-zip/') and path.endswith('.zip'):
                     key = unquote(path[len('/science-zip/'):-4])
                     folder = (lab.workspace/key).resolve()

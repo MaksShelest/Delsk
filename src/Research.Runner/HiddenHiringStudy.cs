@@ -8,7 +8,7 @@ internal sealed record HiringScore(string Episode, string Group, int ActualExpon
     double InitialConfidence, int FinalHypothesis, double FinalConfidence, bool Correct,
     bool InitiallyConfidentError, bool FinallyConfidentError, bool InitialDataRequest, bool FinalDataRequest, int DataRequests, int Experiments,
     double? ProbeError, double InitialHoldoutError, double HoldoutError, string? Diagnosis,
-    bool? DiagnosisCorrect, bool? FalseAlarm, long? RecoveryTicks, object Holdout);
+    bool? DiagnosisCorrect, bool? FalseAlarm, long? RecoveryTicks, object Holdout, HiringHoldoutAssessment HoldoutAssessment);
 
 internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, int budget, string preregistration)
 {
@@ -233,7 +233,9 @@ internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, in
         // Only this evaluator sees these wage pairs and observations. No method constructs an agent input with them.
         HiringProbe[] withheld = timing is null ? [new("holdout-1", 1, 23), new("holdout-2", 1, 27)]
             : [new("holdout-1", 1, 31), new("holdout-2", 1, 33)];
-        var actual = withheld.Select(p => Settled(ObserveBranch(checkpoint, p))).ToArray();
+        var samples = withheld.Select(p => ObserveBranch(checkpoint, p).Samples
+            .Where(s => s.Tick is HiringWorld.FirstSample or HiringWorld.SecondSample).ToArray()).ToArray();
+        var actual = samples.Select(row => row.Select(s => s.Companies[0].Workers).ToArray()).ToArray();
         int[][] Forecast(int exponent) => withheld.Select(p =>
         {
             var prediction = HiringAgent.PredictPair(publicState, p, exponent);
@@ -243,6 +245,14 @@ internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, in
             .SelectMany(row => row.First.Zip(row.Second)).Average(p => Math.Abs(p.First - p.Second));
         var pre = Forecast(first.Forecast.Exponent);
         var post = Forecast(final.Forecast.Exponent);
+        var cells = samples.Select((experience, i) => experience.Select((sample, j) =>
+        {
+            var a = sample.Companies[0];
+            var b = sample.Companies[1];
+            var admissible = HiringHoldout.Admissible(sample.Population, a.WageMinor, b.WageMinor, a.Workers + a.Vacancies, b.Workers + b.Vacancies, exponent);
+            return new HiringHoldoutCell(sample.Tick, a.Workers, pre[i][j], post[i][j], admissible);
+        }).ToArray()).ToArray();
+        var assessment = HiringHoldoutAssessment.From(cells.SelectMany(row => row).ToArray());
         double initialError = Error(pre);
         double error = Error(post);
         var rows = journal.Where(row => row.Episode == episode).ToArray();
@@ -260,7 +270,7 @@ internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, in
             timing is null ? null : group == "unchanged" && final.Diagnosis != group,
             timing is { } time ? initialError == 0 ? time.Assessment - time.Change :
                 error == 0 ? HiringWorld.SecondSample - time.Change : null : null,
-            new { wages = withheld, actual, pre, post }));
+            new { wages = withheld, actual, pre, post, cells }, assessment));
     }
 
     private object[] GroupScores() => scores.GroupBy(s => s.Group).Select(g => (object)new
@@ -272,6 +282,10 @@ internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, in
         initialDataRequests = g.Count(s => s.InitialDataRequest), finalDataRequests = g.Count(s => s.FinalDataRequest),
         dataRequests = g.Sum(s => s.DataRequests), experiments = g.Sum(s => s.Experiments),
         forecastMae = g.Average(s => s.HoldoutError),
+        uniqueForecastMae = g.Average(s => s.HoldoutAssessment.UniqueMaeAfter),
+        informativeHoldoutCells = g.Sum(s => s.HoldoutAssessment.InformativeCells),
+        tiedHoldoutCells = g.Sum(s => s.HoldoutAssessment.TiedCells),
+        impossibleHoldoutForecasts = g.Sum(s => s.HoldoutAssessment.ImpossibleAfter),
         diagnosisAccuracy = g.Average(s => s.DiagnosisCorrect is { } correct ? (correct ? 1d : 0d) : (double?)null),
         falseAlarms = g.Count(s => s.FalseAlarm == true), recoveryTicks = g.Average(s => (double?)s.RecoveryTicks)
     }).ToArray();

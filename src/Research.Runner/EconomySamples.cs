@@ -12,17 +12,20 @@ internal sealed class EconomySamples
 {
     private readonly string _path;
     private readonly GameSession _session;
+    private readonly long? _measurementTick;
+    private JsonElement? _measurement;
     private readonly Queue<(string Type, long Tick, long? Actor, string Item, long Quantity, long Amount, string Reason)> _recent = new();
     private readonly Dictionary<long, int> _built = new();
     private readonly Dictionary<long, int> _removed = new();
     private long _last = -1;
     private long _sequence;
     private int _constructed, _demolished;
-    public EconomySamples(string directory, GameSession session)
+    public EconomySamples(string directory, GameSession session, long? measurementTick = null)
     {
         Directory.CreateDirectory(directory);
         _path = Path.Combine(directory, "economy-samples.jsonl");
         _session = session;
+        _measurementTick = measurementTick;
         if (File.Exists(_path)) File.Delete(_path);
         Write();
     }
@@ -30,9 +33,31 @@ internal sealed class EconomySamples
     {
         long tick = _session.Engine.Tick;
         if (!force && tick == _last) return;
-        if (!force && tick != 1 && tick % 30 != 0) return;
+        if (!force && tick != 1 && tick % 30 != 0 && tick != _measurementTick) return;
+        if (_measurementTick == tick && _session.Engine.WaitingForBallots && !force) return;
         Write();
     }
+    public void Finish()
+    {
+        Maybe(true);
+        if (_measurementTick is null) return;
+        var state = _session.Engine.Inspect();
+        var politics = state.Elections;
+        long? victory = politics.FirstVictory?.Tick;
+        long? sandbox = politics.SandboxStartedAtTick;
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(_path)!, "measurement.json"), JsonSerializer.Serialize(new
+        {
+            Version = 1, RequestedTick = _measurementTick, Point = _measurement,
+            Final = new
+            {
+                state.Tick, PoliticalMode = politics.Mode, VotingPending = politics.Voting is not null,
+                FirstVictoryTick = victory, SandboxStartedTick = sandbox,
+                CompetitiveTicks = victory ?? state.Tick,
+                SandboxTicks = sandbox is { } start ? state.Tick - start : 0
+            }
+        }, SimulationJson.Options));
+    }
+
     private void Write()
     {
         var measurement = _session.Measurements?.Start() ?? default;
@@ -57,10 +82,23 @@ internal sealed class EconomySamples
         }
         long treasury = state.Accounts.Single(account => account.Kind == "Treasury").BalanceMinor;
         long? budget = state.CapitalDemand is { Periods.Length: > 0 } demand ? demand.Periods[^1].MonetaryBudgetMinor : null;
+        var grants = _measurementTick.HasValue ? _session.Engine.InspectDevelopment()?.Grants : null;
+        var production = state.Buildings.Where(b => b.Kind == BuildingKind.Production).ToArray();
         var line = new
         {
             Tick = state.Tick,
+            PoliticalMode = state.Elections.Mode,
+            VotingPending = state.Elections.Voting is not null,
+            CityCapitalMinor = city.CapitalMinor,
             TreasuryBalanceMinor = treasury,
+            ParticipantCashMinor = state.Accounts.Where(a => a.Kind == "Participant").Sum(a => a.BalanceMinor),
+            WagesSinkMinor = state.Accounts.SingleOrDefault(a => a.Kind == "WagesSink")?.BalanceMinor,
+            TradeTurnoverMinor = state.MarketAllocations.Sum(a => a.PaidMinor) + state.DeliveryContracts.Sum(c => c.PaidMinor),
+            ProductionBuildings = production.Length,
+            MaximumProductionLevel = production.Select(b => b.Level).DefaultIfEmpty(0).Max(),
+            IndustrialXp = grants?.Sum(g => g.Xp),
+            Elections = state.Elections.Results.Length,
+            Vehicles = _measurementTick.HasValue ? _session.Engine.InspectFleet()?.Vehicles.Length : null,
             MunicipalMinor = city.MunicipalMinor,
             OrderBudgetMinor = budget,
             Population = city.Population,
@@ -89,6 +127,9 @@ internal sealed class EconomySamples
                     CashMinor = state.Accounts.Single(account => account.Id == person.AccountId).BalanceMinor,
                     CapitalMinor = capital.CapitalMinor,
                     Busy = person.Busy,
+                    IndustryExperience = grants?.Where(grant => grant.Owner == person.Id.Value)
+                        .GroupBy(grant => grant.Industry).ToDictionary(group => group.Key, group => group.Sum(grant => grant.Xp)),
+                    MaximumProductionLevel = production.Where(b => b.OwnerId == person.Id).Select(b => b.Level).DefaultIfEmpty(0).Max(),
                     Buildings = state.Buildings.Count(building => building.OwnerId == person.Id),
                     ProductionBuildings = state.Buildings.Count(building => building.OwnerId == person.Id && building.Kind == BuildingKind.Production),
                     StaffedProductions = state.Enterprises.Count(enterprise => enterprise.OwnerId == person.Id && enterprise.Enabled && enterprise.Staff > 0),
@@ -102,7 +143,13 @@ internal sealed class EconomySamples
         };
         using var stream = new FileStream(_path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
         using var writer = new StreamWriter(stream, new UTF8Encoding(false));
-        writer.WriteLine(JsonSerializer.Serialize(line, SimulationJson.Options));
+        string json = JsonSerializer.Serialize(line, SimulationJson.Options);
+        writer.WriteLine(json);
+        if (state.Tick == _measurementTick && state.Elections.Voting is null)
+        {
+            using var snapshot = JsonDocument.Parse(json);
+            _measurement = snapshot.RootElement.Clone();
+        }
         _last = state.Tick;
         _session.Measurements?.End("economy-snapshot", measurement);
     }

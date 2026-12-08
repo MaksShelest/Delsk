@@ -22,7 +22,7 @@ from research_statistics import METHOD, METHOD_NOTES, describe, mean_interval, p
 
 SAMARA = timezone(timedelta(hours=4))
 HUMAN = 1
-KEEP_RUN = ('summary.json', 'public-economy.json', 'manifest.json', 'metrics.csv', 'metrics-format.json', 'run-progress.json', 'economy-samples.jsonl')
+KEEP_RUN = ('summary.json', 'public-economy.json', 'manifest.json', 'metrics.csv', 'metrics-format.json', 'run-progress.json', 'economy-samples.jsonl', 'measurement.json')
 SKIP_RUN = ('decisions.jsonl', 'decisions.jsonl.gz', 'events.jsonl', 'world-frames.jsonl', 'world-index.jsonl', 'ledger.jsonl')
 
 
@@ -97,6 +97,8 @@ METRICS = {item['id']: item for item in [
              definition='Купленные машины, оставшиеся у участников к концу прогона.', source='fleet.json, vehicles'),
     _metric(id='industrialXp', title='Промышленный XP', category='NPC', unit='count', unitLabel='XP', money=False, trajectory=False,
              definition='Начисленные записи промышленного опыта за весь прогон.', source='development.json, grants'),
+    _metric(id='maximumProductionLevel', title='Максимальный уровень производства', category='NPC', unit='count', unitLabel='уровень', money=False, trajectory=False,
+             definition='Наибольший текущий уровень производственного здания. При отсутствии зданий уровень равен нулю.', source='final-state.json или научный срез'),
     _metric(id='elections', title='Завершённые выборы', category='Политика', unit='count', unitLabel='выборы', money=False, trajectory=False,
              definition='Количество итогов голосования, включая выборы без большинства.', source='final-state.json, elections.results'),
     _metric(id='controllerRejections', title='Отклонённые команды', category='NPC', unit='count', unitLabel='отказы', money=False, trajectory=False,
@@ -338,6 +340,11 @@ def build_plan(body):
                                 factorLabel=FACTOR_LABELS[factor]) for group in groups],
                    fixed=fixed, factor=factor, kind=kind, mapLabel=choice['label'], profileId=profile_id,
                    profileNote='Хеш проекции пересчитывается только у группы, где изменено поле vNext-профиля. Контрольная группа копируется побайтно.' if ordinary else 'Это исторический профиль без замка vNext. Сравниваемые группы используют один и тот же файл профиля, кроме выбранного поля.')
+    if 'measurementTick' in body:
+        measurement_tick = body['measurementTick']
+        if type(measurement_tick) is not int or not 0 <= measurement_tick <= ticks:
+            raise ValueError('Точка измерения должна быть в пределах горизонта')
+        plan['measurementTick'] = measurement_tick
     plan['science'] = science
     validate_science(plan)
     runs = len(seeds) * repetitions * len(groups)
@@ -524,7 +531,7 @@ def _operating(folder):
         return None, 'Операционный результат не рассчитан: ' + str(error)[:300]
 
 
-def extract_run(folder, metric_ids, with_trajectory=False, cached=None):
+def extract_run(folder, metric_ids, with_trajectory=False, cached=None, measurement_tick=None):
     folder = Path(folder)
     summary, city = _load(folder / 'summary.json'), _load(folder / 'public-economy.json')
     progress = _load(folder / 'run-progress.json') or _load(folder / 'progress.json')
@@ -550,6 +557,9 @@ def extract_run(folder, metric_ids, with_trajectory=False, cached=None):
             warnings.append(warning)
     for metric in ('productionBuildings','vehicles','industrialXp','elections'):
         put(metric, (cached or {}).get(metric))
+    if 'maximumProductionLevel' in metric_ids:
+        buildings = (_load(folder / 'final-state.json') or {}).get('buildings')
+        put('maximumProductionLevel', max((b['level'] for b in buildings if b.get('kind') == 'Production'), default=0) if isinstance(buildings, list) else None)
     put('producedUnits', _flow(summary, 'produced'), 'Поток производства в итоге не найден.')
     put('harvestedUnits', _flow(summary, 'harvested'), 'Поток добычи в итоге не найден.')
     put('tradeTurnoverMinor', _paid(summary), 'Списки договоров или рыночных выделений в итоге отсутствуют.')
@@ -584,7 +594,7 @@ def extract_run(folder, metric_ids, with_trajectory=False, cached=None):
     peak = (progress or {}).get('peakWorkingSetBytes')
     put('peakWorkingSetBytes', peak if isinstance(peak, int) else None, 'Пик памяти процесса в run-progress.json не измерен.')
     if 'folderBytes' in metric_ids:
-        values['folderBytes'] = _folder_bytes(folder)
+        values['folderBytes'] = cached['originalFolderBytes'] if cached and 'originalFolderBytes' in cached else _folder_bytes(folder)
     trajectories = {}
     if with_trajectory:
         for metric_id in metric_ids:
@@ -597,7 +607,34 @@ def extract_run(folder, metric_ids, with_trajectory=False, cached=None):
                 if isinstance(sample.get('tick'), int) and isinstance(value, int):
                     points.append(dict(tick=sample['tick'], value=value))
             trajectories[metric_id] = _thin(points)
-    return dict(metrics={key: values.get(key) for key in metric_ids}, warnings=warnings, trajectories=trajectories)
+    final_values = {key: values.get(key) for key in metric_ids}
+    if measurement_tick is None:
+        return dict(metrics=final_values, warnings=warnings, trajectories=trajectories)
+    measurement = _load(folder / 'measurement.json') or {}
+    point = measurement.get('point')
+    if (measurement.get('requestedTick') != measurement_tick or not isinstance(point, dict) or
+            point.get('tick') != measurement_tick or point.get('votingPending') is not False):
+        point = None
+    point_values = {key: None for key in metric_ids}
+    if point is None:
+        warnings.append(f'Нет подтверждённого среза на тике {measurement_tick}.')
+    else:
+        for key in metric_ids:
+            if key == 'contractsFulfilled':
+                value = point.get('contracts', {}).get('fulfilled')
+            elif key == 'npcCapitalMinor':
+                value = _npc_capital(point)
+            elif key == 'npcCashChangeMinor':
+                initial, measured = _npc_cash(first), _npc_cash(point)
+                value = measured - initial if initial is not None and measured is not None else None
+            else:
+                value = _sample_value(point, {'sample': METRICS[key].get('sample', key)})
+            point_values[key] = value
+        missing = [METRICS[key]['title'] for key, value in point_values.items() if value is None]
+        if missing:
+            warnings.append(f'Недоступны на тике {measurement_tick}: ' + ', '.join(missing) + '.')
+    return dict(metrics=point_values, warnings=warnings, trajectories=trajectories, finalMetrics=final_values,
+                politicalPhases=measurement.get('final'), measurementMode=point.get('politicalMode') if point else None)
 
 
 def _sha(path):
@@ -610,6 +647,8 @@ def _fingerprint(workspace, series):
         lines.append('|'.join([job['id'], job['status'], str(job.get('attempt', 0))]))
         if job['status'] == 'succeeded' and job.get('result'):
             lines.append(_sha(workspace / job['result'] / 'summary.json') or 'missing')
+        if 'measurementTick' in series['plan'] and job.get('result'):
+            lines.append(_sha(workspace / job['result'] / 'measurement.json') or 'no-measurement')
     return hashlib.sha256('\n'.join(lines).encode()).hexdigest()
 
 
@@ -650,6 +689,7 @@ def analyze_snapshot(workspace, series, force=False):
         if previous and previous.get('fingerprint') == fingerprint and (folder / 'analysis' / 'report.html').is_file():
             return previous
     metric_ids = list(science['metrics'])
+    measurement_tick = series['plan'].get('measurementTick')
     groups = []
     for index, group in enumerate(science['groups']):
         groups.append(dict(arm=f'arm-{index}', label=group['label'], value=group['value'], valueLabel=group['valueLabel'], factorLabel=group['factorLabel']))
@@ -670,7 +710,12 @@ def analyze_snapshot(workspace, series, force=False):
         exclusion = None
         metrics = {metric_id: None for metric_id in metric_ids}
         trajectories = {}
+        extra = {}
         if job['status'] != 'succeeded':
+            if measurement_tick is not None and job.get('result'):
+                metadata = _load(workspace / job['result'] / 'measurement.json') or {}
+                extra.update(finalMetrics=None, politicalPhases=metadata.get('final'),
+                             measurementMode=(metadata.get('point') or {}).get('politicalMode'))
             exclusion = {'failed': 'ошибка', 'timeout': 'таймаут', 'cancelled': 'прерван пользователем', 'interrupted': 'прерван остановкой лаборатории'}.get(job['status'], job['status'])
         else:
             chosen = best.get((job['arm'], job['seed']))
@@ -684,9 +729,11 @@ def analyze_snapshot(workspace, series, force=False):
                 included = False
                 exclusion = 'файлы успешного прогона не найдены'
             else:
-                extracted = extract_run(target, metric_ids, with_trajectory=True, cached=job.get('metrics'))
+                extracted = extract_run(target, metric_ids, with_trajectory=True, cached=job.get('metrics'), measurement_tick=measurement_tick)
                 metrics = extracted['metrics']
                 trajectories = extracted['trajectories']
+                if measurement_tick is not None:
+                    extra.update({key: extracted[key] for key in ('finalMetrics', 'politicalPhases', 'measurementMode')})
                 warnings += extracted['warnings']
                 if job['repeat'] != chosen['repeat']:
                     pass
@@ -694,13 +741,20 @@ def analyze_snapshot(workspace, series, force=False):
                     other_values = []
                     for other in series['jobs']:
                         if other['arm'] == job['arm'] and other['seed'] == job['seed'] and other is not job and other['status'] == 'succeeded' and other.get('result'):
-                            other_values.append(extract_run(workspace / other['result'], metric_ids)['metrics'])
+                            other_values.append(extract_run(workspace / other['result'], metric_ids, cached=other.get('metrics'), measurement_tick=measurement_tick)['metrics'])
                     if any(item != metrics for item in other_values):
                         warnings.append(f'Seed {job["seed"]} в группе {group["label"]} дал разные числа в повторах. В сравнение вошёл только первый успешный повтор.')
         runs.append(dict(id=job['id'], arm=job['arm'], group=group['label'], seed=job['seed'], repeat=job['repeat'],
                          status=job['status'], attempt=job.get('attempt', 0), included=included, exclusion=exclusion,
-                         metrics=metrics, trajectories=trajectories, error=job.get('error')))
+                         metrics=metrics, trajectories=trajectories, error=job.get('error'), **extra))
+    coverage = {}
+    for group in groups:
+        assigned = [run for run in runs if run['arm'] == group['arm']]
+        counts = {status: sum(run['status'] == status for run in assigned) for status in sorted({run['status'] for run in assigned})}
+        coverage[group['arm']] = dict(plannedRuns=len(assigned), plannedWorlds=len({run['seed'] for run in assigned}),
+                                      includedWorlds=sum(run['included'] for run in assigned), statuses=counts)
     metric_documents = {}
+    planned_seeds = {group['arm']: {job['seed'] for job in series['jobs'] if job['arm'] == group['arm']} for group in groups}
     reference = groups[0]['arm']
     for metric_id in metric_ids:
         spec = METRICS[metric_id]
@@ -709,13 +763,15 @@ def analyze_snapshot(workspace, series, force=False):
             observed = [run['metrics'].get(metric_id) for run in runs if run['arm'] == group['arm'] and run['included']]
             summary = describe(observed)
             summary['interval'] = mean_interval(summary)
-            summary.update(arm=group['arm'], label=group['label'])
+            summary.update(arm=group['arm'], label=group['label'], coverage=coverage[group['arm']])
             described.append(summary)
         contrasts = []
         for group in groups[1:]:
             left = {run['seed']: run['metrics'].get(metric_id) for run in runs if run['arm'] == reference and run['included']}
             right = {run['seed']: run['metrics'].get(metric_id) for run in runs if run['arm'] == group['arm'] and run['included']}
             contrast = paired(left, right)
+            planned = len(planned_seeds[reference] & planned_seeds[group['arm']])
+            contrast.update(plannedPairs=planned, incompletePairs=planned - contrast['pairs'])
             contrast.pop('differences', None)
             contrast.update(arm=group['arm'], label=f'{group["label"]} − {groups[0]["label"]}')
             contrasts.append(contrast)
@@ -729,10 +785,12 @@ def analyze_snapshot(workspace, series, force=False):
                       primaryMetric=science['primaryMetric'], groups=groups, fixed=science['fixed'], mapLabel=science['mapLabel'],
                       profileId=science['profileId'], profileNote=science['profileNote'], ticks=series['plan']['ticks'],
                       seeds=list(series['plan']['seeds']), repetitions=series['plan']['repetitions'], recording=series['plan'].get('recording') or 'прежний режим')
+    if measurement_tick is not None:
+        experiment['measurementTick'] = measurement_tick
     reproduction = _reproduction(workspace, series)
     document = dict(version=1, method=METHOD, methodNotes=list(METHOD_NOTES), status=_status(series['jobs']),
                     generatedAt=datetime.now(SAMARA).isoformat(timespec='seconds'), fingerprint=fingerprint,
-                    experiment=experiment, runs=[{key: value for key, value in run.items() if key != 'trajectories'} for run in runs],
+                    experiment=experiment, coverage=coverage, runs=[{key: value for key, value in run.items() if key != 'trajectories'} for run in runs],
                     metrics=metric_documents, findings=[], files=[], paths=_paths(folder),
                     limitations=_limitations(science, runs, warnings), reproduction=reproduction,
                     experimentPlan=dict(plan=series['plan'], reproduction=reproduction),

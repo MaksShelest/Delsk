@@ -2,14 +2,14 @@
 """H1 seed-level distributions and paired comparisons. No missing outcome is replaced with zero.
 Author: Шелестов Максим Евгеньевич.
 """
-import argparse,collections,json,math,random,statistics
+import argparse,collections,json,random,statistics
 from pathlib import Path
 from analyze_paired_series import spread,quantile
 from research_lab import read,read_metadata,write
+from research_statistics import sign_test
 
 def paired_stats(values):
- nonzero=[v for v in values if v];n=len(nonzero);positive=sum(v>0 for v in nonzero)
- p=min(1,2*sum(math.comb(n,k) for k in range(min(positive,n-positive)+1))/2**n) if n else 1
+ test=sign_test(values);n=test['nonzeroPairs'];p=test['pValue'] if n else 1
  rng=random.Random(20261029)
  boots=[statistics.median(rng.choices(values,k=len(values))) for _ in range(5000)] if values else []
  return dict(differences=values,spread=spread(values),signTestTwoSided=p,nonzeroPairs=n,medianBootstrap95=[quantile(boots,.025),quantile(boots,.975)] if boots else None)

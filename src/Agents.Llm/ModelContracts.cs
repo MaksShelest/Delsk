@@ -35,3 +35,8 @@ public interface ILocalModelAdapter
 {
     Task<ModelReply> CompleteAsync(ModelRequest request, CancellationToken cancellationToken);
 }
+
+public interface ILocalModelProvider : ILocalModelAdapter, IDisposable
+{
+    Task<string> CheckAvailabilityAsync(CancellationToken token);
+}
