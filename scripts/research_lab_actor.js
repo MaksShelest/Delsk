@@ -1,6 +1,6 @@
 /* Карточка участника строится по исследовательским выгрузкам. */
 'use strict';
-let actorId=null,actorRequest=0,actorEvidence=null;
+let actorId=null,actorRequest=0,actorEvidence=null,actorScope='';
 const actorCell=v=>esc(v??'—');
 const actorSection=(title,body)=>'<h3>'+title+'</h3>'+body;
 const actorRows=(headers,rows)=>rows.length?table(headers,rows):'<p>Записей нет.</p>';
@@ -14,6 +14,7 @@ const reasonLabels={NoInputs:'Нет сырья',NoOutputSpace:'Нет мест�
  NoStaff:'Не хватает рабочих',Working:'Работа',Ready:'Готово',PreparingExpansion:'Подготовка к расширению',PreparingDemolition:'Подготовка к сносу'};
 
 async function openActor(actor){
+ actorScope=attemptKey();
  actorId=Number(actor);
  const panel=$('actor-card'),request=++actorRequest,key=attemptKey();
  panel.hidden=false;panel.innerHTML='<p>Читаю записи участника…</p>';
@@ -33,6 +34,15 @@ async function openActor(actor){
    .map(([id,label])=>'<button class="quiet" data-actor-tab="'+id+'">'+label+'</button>').join('')+'</div><div id="actor-content"></div>';
  paintActor('overview');
  panel.scrollIntoView({block:'nearest'});
+}
+
+function resetActorScope(){
+ const key=attemptKey();
+ if(key===actorScope)return;
+ actorScope=key;
+ actorId=null;actorEvidence=null;actorRequest++;
+ $('actor-card').hidden=true;
+ $('actor-card').replaceChildren();
 }
 
 function actorAssets(d){

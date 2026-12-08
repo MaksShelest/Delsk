@@ -403,7 +403,7 @@ async function loadDetailTab(){
  if(detailTab==='files')await loadFiles();
  if(detailTab==='journal'){journalCursor=0;await loadJournal();}
  if(detailTab==='analysis'){renderMetrics();await Promise.all([chart(),loadEconomy()]);}
- if(detailTab==='npc'){await loadEconomy();if(actorId)await openActor(actorId);}
+ if(detailTab==='npc'){resetActorScope();await loadEconomy();if(actorId)await openActor(actorId);}
  if(detailTab==='diagnostics')await loadDiagnostics();
 }
 function renderMetrics(){const job=currentJob(),m=job?.metrics;
@@ -471,9 +471,18 @@ async function openActorJournal(actor,kind,search='',tick=''){
  $('journal-important').checked=false;
  await loadDetailTab();
 }
-let chartRequest=0,chartKey='',chartPending='',chartPoints=[];
+let chartRequest=0,chartKey='',chartPending='',chartPoints=[],chartScope='';
 async function chart(){
  const c=$('chart'),metric=$('chart-metric').value,divisor=metric.endsWith('minor')?100:1;
+ const scope=attemptKey();
+ if(scope!==chartScope){
+  chartScope=scope;
+  chartKey='';
+  $('chart-actor').replaceChildren(new Option('Все участники',''));
+  $('chart-hover').textContent='';
+  chartPoints=[];
+  drawLines(c,[],'Тики','');
+ }
  const args={...attemptParams(),metric,first:$('chart-first').value||0,last:$('chart-last').value||currentJob()?.ticks||10000,actor:$('chart-actor').value};
  const key=JSON.stringify([args,currentJob()?.status,currentJob()?.progress?.tick]);
  if(key===chartKey||key===chartPending)return;
@@ -482,7 +491,7 @@ async function chart(){
  let data;
  try{data=await api(query('/api/chart',args));}
  finally{if(chartPending===key)chartPending='';}
- if(request!==chartRequest||attemptKey()!==JSON.stringify({id:args.id,job:args.job,attempt:args.attempt})||detailTab!=='analysis')return;
+ if(request!==chartRequest||attemptKey()!==scope||detailTab!=='analysis')return;
  chartKey=key;
  const actors=[...new Set(data.rows.map(r=>r.actor_id))];
  if(!args.actor)
