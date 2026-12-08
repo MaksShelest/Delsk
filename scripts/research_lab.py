@@ -14,11 +14,12 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import uuid
 
 from analyze_paired_series import spread
-from research_lab_launch import configure_text_io, say
-from run_research_series import runner_command, run_checked, commit
+from research_lab_launch import configure_text_io, git_head, say
+from run_research_series import runner_command, run_checked
 configure_text_io()
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -192,7 +193,7 @@ def recording_of(plan):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'measurementTick'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'measurementTick', 'inspectionInterval', 'inspectionTicks'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if type(plan['version']) is not int or plan['version'] != 1 or not isinstance(plan['id'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', str(plan['id'])):
         raise ValueError('Invalid plan version/id')
@@ -228,6 +229,12 @@ def expand(plan, workspace):
     recording_of(plan)
     if 'measurementTick' in plan and (not integer(plan['measurementTick'], 0, plan['ticks']) or plan.get('profile')):
         raise ValueError('Measurement tick must be within the declared horizon of an unprofiled run')
+    interval, inspection = plan.get('inspectionInterval'), plan.get('inspectionTicks', [])
+    if (interval is not None and not integer(interval, 1, plan['ticks']) or not isinstance(inspection, list) or
+        len(inspection) > 64 or not all(integer(tick, 0, plan['ticks']) for tick in inspection) or
+        len(inspection) != len(set(inspection)) or len(inspection) + (plan['ticks']//interval if interval else 0) > 64 or
+        plan.get('profile') and (inspection or interval)):
+        raise ValueError('Точки 3D-просмотра должны лежать в пределах прогона. До 64 промежуточных точек.')
     if not isinstance(plan['factors'], list) or len(plan['factors']) > 6:
         raise ValueError('At most 6 factors')
     if 'science' in plan:
@@ -323,6 +330,9 @@ def runner_protocol(plan):
         options['measurementTick'] = plan['measurementTick']
     if study:
         options.update(modelStudy=study, modelProvider=plan['modelProvider'])
+    for key in ('inspectionInterval', 'inspectionTicks'):
+        if key in plan:
+            options[key] = plan[key]
     return options
 
 
@@ -344,7 +354,14 @@ def command(folder, job, output):
         cmd=cmd[:2]+[v for flag,value in zip(cmd[2::2],cmd[3::2]) if flag not in ('--controllers','--seed') for v in (flag,value)]
         cmd+=['--new-game',str(startup)]
         if not job.get('profile'):cmd+=['--progress','true']
-    if job.get('profile'):cmd += ['--profile','true']
+    if job.get('profile'):
+        cmd += ['--profile','true']
+    else:
+        cmd += ['--inspection-checkpoints', 'true']
+        if job.get('inspectionInterval'):
+            cmd += ['--inspection-interval', str(job['inspectionInterval'])]
+        if job.get('inspectionTicks'):
+            cmd += ['--inspection-ticks', ','.join(map(str, job['inspectionTicks']))]
     if job.get('recordWorld',False):cmd += ['--research','true']
     if job.get('economySample'):cmd += ['--economy-sample','true']
     if job.get('modelWait',False):cmd += ['--model-wait','true']
@@ -534,6 +551,14 @@ class Lab:
                 self.thread.start()
 
     def drain(self):
+        from research_model_lease import SeriesLease
+        lease = SeriesLease()
+        try:
+            self._drain(lease)
+        finally:
+            lease.close()
+
+    def _drain(self, lease):
         while True:
             with self.lock:
                 pending = next(((s, j) for s in self.series if not s.get('archived') for j in s['jobs'] if j['status'] == 'queued'), None)
@@ -554,6 +579,8 @@ class Lab:
                 if any(digest(folder/p) != h for p, h in s['inputs'].items()):
                     raise ValueError('Validated input snapshot was changed')
                 cmd = command(folder, job, out)
+                if lease.switch(s['id'], folder, job, cmd):
+                    cmd += ['--series-model-lease','true']
                 code, meta = self.executor(job['id']+'-a'+str(job['attempt']), s['plan'].get('timeoutSeconds', 180), folder/'checks', cmd)
                 if job.get('resumeAttempt') and (out/'run-progress.json').exists():
                     merge_samples(out.with_name(str(job['resumeAttempt'])), out)
@@ -687,15 +714,24 @@ def main(argv=None):
     p.add_argument('--run', action='store_true', help='Drain the persisted queue without the UI')
     p.add_argument('--port', type=int, default=8765)
     p.add_argument('--prepare', action='store_true', help='Bounded restore/build of the shared runner before starting')
+    p.add_argument('--launch-receipt', type=Path, help=argparse.SUPPRESS)
+    p.add_argument('--installed', action='store_true', help='Use a packaged runner and .NET Runtime without an SDK')
     p.add_argument('--open-browser', action='store_true', help='Open this laboratory, or reopen the already running host')
     a = p.parse_args(argv)
+    receipt = a.launch_receipt.resolve() if a.launch_receipt is not None else None
+    def report(**data):
+        if receipt is not None:
+            write(receipt, data)
+    if a.installed and a.prepare:
+        p.error('Installed laboratory cannot compile the runner')
     if sys.version_info < (3, 10):
+        report(status='error', message='Нужен Python 3.10 или новее.')
         say('Нужен Python 3.10 или новее. Сейчас ' + '.'.join(map(str, sys.version_info[:3])) + '. Установите его с https://www.python.org/downloads/ . Экономику считает .NET.', sys.stderr)
         return 1
     if not 0 <= a.port <= 65535:
         p.error('Port must be 0..65535 (0 selects an available port)')
     os.chdir(ROOT)
-    os.environ['DELSK_COMMIT'] = commit() or 'unknown'
+    os.environ['DELSK_COMMIT'] = git_head() or 'unknown'
     # One writer per queue, across browser/CLI instances; released automatically on crash.
     owner = (a.output.resolve()/'host.lock')
     owner.parent.mkdir(parents=True,exist_ok=True)
@@ -710,16 +746,32 @@ def main(argv=None):
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     except OSError:
         lock.close()
-        from research_lab_launch import reopen
+        from research_lab_launch import reopen, running_host
+        if receipt is not None:
+            end = time.monotonic() + 370
+            while time.monotonic() < end:
+                ready = running_host(a.output.resolve())
+                if ready is not None:
+                    report(status='existing', **ready)
+                    return 0
+                # Если владелец завершился до запуска, клиент оставит игру открытой.
+                if (a.output.resolve()/'startup'/'last-error.json').is_file():
+                    break
+                time.sleep(.2)
+            report(status='error', message='Владелец очереди не открыл локальный host.')
         if a.open_browser and not a.run and not a.plan and reopen(a.output.resolve()):
             return 0
         say('Лаборатория уже использует эту папку. Дождитесь подготовки или закройте прежнее окно запуска.', sys.stderr)
         return 2
     lab = None
     try:
-        from research_lab_launch import prepare, require_runner
+        from research_lab_launch import prepare, require_runner, require_runtime
+        failure_record = a.output.resolve()/'startup'/'last-error.json'
+        failure_record.unlink(missing_ok=True)
         if a.prepare:
             prepare(a.output.resolve())
+        if a.installed:
+            require_runtime()
         require_runner()
         lab = Lab(a.output)
         if a.plan:
@@ -734,9 +786,11 @@ def main(argv=None):
                 t.join(.2)
             return int(any(j['status'] != 'succeeded' for s in lab.series for j in s['jobs']))
         from research_lab_server import serve
-        serve(lab, a.port, a.open_browser)
+        serve(lab, a.port, a.open_browser, ready=lambda **host: report(status='ready', **host))
         return 0
     except (ValueError, OSError, subprocess.SubprocessError) as error:
+        report(status='error', message=str(error))
+        write(failure_record, {'message':str(error)})
         say('Не удалось запустить лабораторию: '+str(error), sys.stderr)
         return 1
     finally:

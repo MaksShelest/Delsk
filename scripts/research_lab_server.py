@@ -82,6 +82,26 @@ def make_server(lab, port=8765):
                     from research_lab import read
                     attempt = lab.views.attempt(q['id'], q['job'], q['attempt'])
                     return self.send(200, read(lab.views.file(q['id'], attempt+'/hiring-summary.json')))
+                if path == '/api/inspection':
+                    from research_inspection import catalog
+                    return self.send(200, catalog(lab, q['id'], q['job'], q['attempt']))
+                if path == '/api/inspection/download':
+                    from research_inspection import package
+                    tick = int(q['tick'])
+                    host = dict(url=f'http://127.0.0.1:{self.server.server_port}/', instance=instance)
+                    with package(lab, q['id'], q['job'], q['attempt'], tick, host) as stream:
+                        stream.seek(0, 2)
+                        length = stream.tell()
+                        stream.seek(0)
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'application/zip')
+                        self.send_header('Content-Length', str(length))
+                        self.send_header('Content-Disposition', f'attachment; filename="world-t{tick}.delsk-inspection"')
+                        self.send_header('Cache-Control', 'no-store')
+                        self.send_header('X-Content-Type-Options', 'nosniff')
+                        self.end_headers()
+                        shutil.copyfileobj(stream, self.wfile)
+                    return
                 if path=='/api/world':return self.send(200,lab.views.world(q['id'],q['job'],q['attempt'],q['tick']))
                 if path=='/api/chart':return self.send(200,lab.views.chart(q['id'],q['job'],q['attempt']))
                 if path=='/api/journal':return self.send(200,lab.views.journal(q['id'],q['job'],q['attempt'],q['kind'],q.get('cursor',0),q.get('actor',''),q.get('search',''),q.get('important','false')))
@@ -273,11 +293,13 @@ def make_server(lab, port=8765):
     return server
 
 
-def serve(lab, port, launch_browser=False):
+def serve(lab, port, launch_browser=False, ready=None):
     server = make_server(lab, port)
     url = f'http://127.0.0.1:{server.server_port}/'
     host_file = lab.workspace/'host.json'
     write(host_file, dict(url=url, instance=server.instance_id))
+    if ready is not None:
+        ready(url=url, instance=server.instance_id)
     print('Лаборатория готова: '+url+'\nИгра/Godot не требуются. Оставьте это окно открытым. Результаты: '+str(lab.workspace), flush=True)
     if launch_browser:
         from research_lab_launch import open_browser

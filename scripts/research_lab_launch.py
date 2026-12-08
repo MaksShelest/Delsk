@@ -148,29 +148,44 @@ def diagnose(workspace, action):
     return info
 
 
-def reopen(workspace):
-    """Called only after the OS lock reports another owner. Never open arbitrary URLs."""
+def running_host(workspace):
+    """Проверка экземпляра из host.json по локальному API здоровья."""
     try:
         record = json.loads((workspace/'host.json').read_text(encoding='utf-8'))
         parsed = urlsplit(record['url'])
         if (parsed.scheme != 'http' or parsed.hostname != '127.0.0.1' or not parsed.port
                 or parsed.username or parsed.password or parsed.path != '/' or parsed.query or parsed.fragment):
-            return False
-        # No proxy or redirects for this narrowly loopback-only health check.
+            return None
         class NoRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, *args):
                 return None
         client = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
         with client.open(record['url']+'api/health', timeout=2) as response:
             health = json.loads(response.read(1024))
-        if health != dict(application='Delsk Research Lab', instance=record['instance']):
-            return False
-        say('Лаборатория уже работает. Открываю существующую очередь: '+record['url'])
-        open_browser(record['url'])
-        return True
+        if health == dict(application='Delsk Research Lab', instance=record['instance']):
+            return record
     except (OSError, ValueError, KeyError, TypeError):
-        return False
+        return None
 
+
+def reopen(workspace):
+    record = running_host(workspace)
+    if record is None:
+        return False
+    say('Лаборатория уже работает. Открываю существующую очередь: '+record['url'])
+    open_browser(record['url'])
+    return True
+
+
+def require_runtime():
+    prepare_dotnet()
+    try:
+        output = subprocess.run(['dotnet','--list-runtimes'], capture_output=True, text=True, timeout=10)
+        if output.returncode == 0 and re.search(r'^Microsoft\.NETCore\.App 10\.', output.stdout, re.MULTILINE):
+            return
+    except (OSError, subprocess.SubprocessError):
+        pass
+    raise ValueError('Не найден .NET Runtime 10. Установите его с ' + SDK_LINK)
 
 def prepare(workspace):
     workspace = Path(workspace)

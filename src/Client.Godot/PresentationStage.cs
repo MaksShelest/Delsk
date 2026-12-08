@@ -331,6 +331,13 @@ public partial class PresentationStage : Node3D
     private float _aimDistance=3.4f;
     public void AimAt(Vector3 point,float distance=3.4f){_aim=point;_aimDistance=Mathf.Clamp(distance,1.6f,14f);}
     public void ClearAim()=>_aim=null;
+#if DEBUG || DELSK_DEVELOPER
+    public void ObserveFrom(Vector3 position, Vector2 pitchYaw)
+    {
+        _camera.Position = position;
+        _camera.Rotation = new(pitchYaw.X, pitchYaw.Y, 0);
+    }
+#endif
     private void FollowHuman()
     {
         if(_aim is {} point)

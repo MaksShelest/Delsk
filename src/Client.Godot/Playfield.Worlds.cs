@@ -191,8 +191,12 @@ public partial class Playfield
         DismissMaps();
         DismissWorlds();
         ClearWorldPresentation();
-        DisposeModel();
+        DisposeModel(_controllers is { } previous && controllers is { } replacement &&
+            previous.ModelName != replacement.ModelName ? "WorldAndModelChanged" : "WorldChanged");
         _controllers = controllers;
+#if DEBUG || DELSK_DEVELOPER
+        _labHold = false;
+#endif
         _worldId = _lastWorld = id;
         _session = session;
         _scenario = scenario;
@@ -290,7 +294,7 @@ public partial class Playfield
             if (_worldId == world.Id && !Directory.Exists(Path.GetDirectoryName(SavePath)))
             {
                 ClearWorldPresentation();
-                DisposeModel();
+                DisposeModel("WorldDeleted");
                 _worldId = null;
                 _session = null!;
                 _scheduler = null!;
@@ -333,17 +337,59 @@ public partial class Playfield
         }
     }
 
+#if DEBUG || DELSK_DEVELOPER
+    private void LeaveWorld()
+    {
+        if (_exitPending || !TrySaveCurrent()) return;
+        ClearWorldPresentation();
+        DisposeModel("LeftWorld");
+        _worldId = null;
+        _session = null!;
+        _scheduler = null!;
+        _scenario = null!;
+        _labHold = false;
+        ShowMaps();
+    }
+#endif
+
     private void OpenMapEditor(string? editPath)
     {
         if (!TrySaveCurrent()) return;
+        DisposeModel("LeftWorld");
         if (editPath is not null) MapHandoff.QueueEdit(editPath);
         GetTree().ChangeSceneToFile("res://MapEditor.tscn");
     }
 
-    private void ExitGame()
+    private async void ExitGame()
     {
-        if (!TrySaveCurrent()) return;
-        _left = true;
-        GetTree().Quit();
+        if (_exitPending || _left) return;
+        _exitPending = true;
+        var hybrids = Hybrids;
+        var stopped = StopModel();
+        var viewport = GetViewport();
+        bool inputWasDisabled = viewport.GuiDisableInput;
+        viewport.GuiDisableInput = true;
+        try
+        {
+            bool drained = stopped.Drain is null || await stopped.Drain.WaitAsync();
+            if (!GodotObject.IsInstanceValid(this) || !IsInsideTree()) return;
+            bool saved = TrySaveCurrent();
+            if (!saved) foreach (var h in hybrids) h.ContinueAlgorithmically();
+            if (stopped.Owner is not null)
+                WriteModelShutdown(await stopped.Owner.Close("GameExit", stopped.Drain!, drained));
+            await Task.WhenAll(_modelClosings);
+            if (saved && IsInsideTree())
+            {
+                _left = true;
+                GetTree().Quit();
+            }
+        }
+        catch (Exception e) { GD.PushWarning(e.Message); }
+        finally
+        {
+            stopped.Owner?.Dispose();
+            if (GodotObject.IsInstanceValid(viewport)) viewport.GuiDisableInput = inputWasDisabled;
+            _exitPending = false;
+        }
     }
 }

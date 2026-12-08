@@ -238,6 +238,32 @@ bind('duplicate',async()=>{const r=await manage('duplicate');
 bind('delete',async()=>{if(confirm('Удалить опыт и все его файлы с диска?')){await manage('delete');selected.delete(selectedId);await refresh();await showPage('catalog');}});
 bind('bulk-delete',async()=>{if(!selected.size)throw Error('Выберите опыты');if(confirm('Удалить выбранные опыты и все их файлы с диска?')){await api('/api/manage',{action:'delete',selected:[...selected]});selected.clear();await refresh();}});
 async function download(url,name){const r=await fetch(url,{headers:{'X-Lab-Token':token}});if(!r.ok){const e=await r.json();throw Error(e.error);}const link=document.createElement('a');link.href=URL.createObjectURL(await r.blob());link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}
+bind('inspect-world-3d',async()=>{
+ const selection=attemptParams();
+ if(!selection.attempt)throw Error('Выберите записанную попытку');
+ const info=await api(query('/api/inspection',selection));
+ $('inspection-details').textContent=info.series+' · '+info.job+' · попытка '+info.attempt+' · seed '+info.seed+' · достигнутый тик '+(info.horizon??'—');
+ const select=$('inspection-tick');
+ select.replaceChildren(...info.points.map(point=>new Option('t'+point.tick+(point.votingPending?' · открытое голосование':''),String(point.tick))));
+ select.selectedIndex=select.options.length-1;
+ $('inspection-download').disabled=!select.options.length;
+ $('inspection-help').textContent=select.options.length?'Откройте скачанный файл в Delsk Debug или Developer через «Исследовать мир в 3D».':'Для этой попытки пока нет устойчивой контрольной точки.';
+ const entered=$('inspection-explicit-tick');
+ $('inspection-arbitrary').hidden=!info.canReconstruct;
+ entered.value='';
+ entered.max=info.horizon;
+ $('inspection-download').onclick=async()=>{
+  const tick=entered.value||select.value;
+  $('inspection-download').disabled=true;
+  $('inspection-help').textContent='Готовлю проверенное состояние…';
+  try{
+   await download(query('/api/inspection/download',{...selection,tick}),'world-t'+tick+'.delsk-inspection');
+   $('inspection-help').textContent='Откройте скачанный файл в Delsk Debug или Developer через «Исследовать мир в 3D».';
+  }catch(error){$('inspection-help').textContent=String(error.message??error);}
+  finally{$('inspection-download').disabled=false;}
+ };
+ $('inspection-dialog').showModal();
+});
 bind('evidence-zip',()=>download('/evidence-zip/'+encodeURIComponent(selectedId)+'.zip','evidence.zip'));
 bind('zip',()=>download('/archives/'+encodeURIComponent(selectedId)+'.zip',selectedId+'.zip'));
 function humanPolicy(policy){return policy?.human==='algorithmic'?'Алгоритмическое управление':'Только голосование';}
@@ -470,6 +496,8 @@ bind('start-city',async()=>{
   ordinaryDifficulty:$('city-difficulty').value,timeoutSeconds:Math.min(catalog.limits.timeoutSeconds,Math.max(300,ticks*4)),
   electionPolicy:{human:$('city-human').value,ballot:$('city-auto').checked?(candidate==='self'?'self':Number(candidate)):'off',continueAfterVictory:$('city-continue').checked}};
  if(!historical)plan.startingIndustry=$('city-industry').value;
+ const interval=$('city-inspection-interval').value;
+ if(interval!=='')plan.inspectionInterval=integer(interval,1,ticks,'Интервал точек 3D');
  const tick=$('city-measurement').value;
  if(tick!=='')plan.measurementTick=integer(tick,0,ticks,'Точка измерения');
  const provider=$('city-provider').value;
