@@ -381,7 +381,11 @@ bind('compare',async()=>{
 });
 async function loadDetailTab(){
  stopPlayback();if(detailTab==='hiring'){await loadHiring();return;}if(!$('attempt').value)return;
- if(detailTab==='world')await openWorld();
+ if(detailTab==='world'){
+  const frames=currentJob()?.recordWorld!==false;
+  $('world-no-frames').hidden=frames;$('world-frames').hidden=!frames;
+  if(frames)await openWorld();
+ }
  if(detailTab==='files')await loadFiles();
  if(detailTab==='journal'){journalCursor=0;await loadJournal();}
  if(detailTab==='analysis'){renderMetrics();await chart();await loadEconomy();}

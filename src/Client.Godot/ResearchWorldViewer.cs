@@ -102,8 +102,8 @@ public partial class ResearchWorldViewer : Control
         toolbar.AddChild(new Label { Text=L("Только осмотр","Inspection only")+$" · t{state.Tick} · {time}" });
         AddButton(toolbar, "InspectionMap", L("Карта", "Map"), () => ShowMap(human));
         AddButton(toolbar, "InspectionChooseAnother", L("Другой тик из файла", "Open another tick from file"), () => ChooseAnother?.Invoke());
-        AddButton(toolbar, "InspectionReturn", L("Вернуться в лабораторию", "Return to Research Lab"), () => ReturnToLab?.Invoke());
-        AddButton(toolbar, "InspectionClose", L("Закрыть исследовательский просмотр", "Close inspection"), () => CloseViewer?.Invoke());
+        AddButton(toolbar, "InspectionReturn", L("В лабораторию", "Return to Lab"), () => ReturnToLab?.Invoke());
+        AddButton(toolbar, "InspectionClose", L("Закрыть просмотр", "Close inspection"), () => CloseViewer?.Invoke());
 
         var body = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         body.AddThemeConstantOverride("separation", 0);
@@ -145,7 +145,7 @@ public partial class ResearchWorldViewer : Control
         content.AddChild(Wrapped($"NPC {_frame.Actors.Count(a => !a.Human)} · {L("гибридных", "hybrid")} {hybrids?.ToString() ?? "—"}"));
         content.AddChild(Wrapped(mode + (state.Elections.Voting is null ? "" : L(" · открытое голосование", " · voting open"))));
         if (state.Elections.FirstVictory is { } win) content.AddChild(Wrapped(L("Победитель ", "Winner ") + $"#{win.Winner.Value} · t{win.Tick}"));
-        content.AddChild(Wrapped(L("Капитал города ", "City capital ") + $"{engine.PublicEconomy().CapitalMinor / 100m:N2}"));
+        content.AddChild(Wrapped(L("Капитал города ", "City capital ") + PlayerText.Money(engine.PublicEconomy().CapitalMinor,_language)));
         content.AddChild(Wrapped(L("Выпуск ", "Output ") + state.Flows.Sum(f => f.Produced)));
         content.AddChild(Wrapped(L("Предприятия ", "Enterprises ") + $"{state.Enterprises.Length} · " +
                                  L("макс. уровень ", "max. level ") + maximum));
@@ -211,7 +211,12 @@ public partial class ResearchWorldViewer : Control
 
     public override void _UnhandledInput(InputEvent input)
     {
-        if (input is InputEventMouseMotion move && (move.ButtonMask & MouseButtonMask.Right) != 0)
+        if(input is InputEventKey{Pressed:true,Echo:false,Keycode:Key.Escape} && _map is not {Visible:true})
+        {
+            GetViewport().SetInputAsHandled();
+            CloseViewer?.Invoke();
+        }
+        else if (input is InputEventMouseMotion move && (move.ButtonMask & MouseButtonMask.Right) != 0)
         {
             _rotation.X = Mathf.Clamp(_rotation.X - move.Relative.Y * .006f, -1.5f, -.06f);
             _rotation.Y -= move.Relative.X * .006f;

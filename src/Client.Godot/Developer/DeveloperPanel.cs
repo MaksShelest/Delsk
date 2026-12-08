@@ -26,7 +26,7 @@ public partial class DeveloperPanel : PanelContainer
     private readonly ProgressBar _progress = new() { Name = "AdvanceProgress", ShowPercentage = true };
     private readonly Button _cancel = new() { Name = "AdvanceCancel" };
     private readonly Label _worldContext = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-    private readonly Label _interventionResult = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+    private readonly Label _interventionResult = new() { Name = "DeveloperInterventionResult", AutowrapMode = TextServer.AutowrapMode.WordSmart };
     private readonly Label _rulesCurrent = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
     private readonly Label _diagnostics = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
     private readonly OptionButton _timeMode = new() { Name = "AdvanceMode" };
@@ -276,7 +276,7 @@ public partial class DeveloperPanel : PanelContainer
             _loadMoney=_loadStock=true;
             _refresh();
         }
-        catch (Exception e) when(e is ArgumentException or InvalidOperationException or OverflowException)
+        catch (Exception e)
         {
             _interventionResult.Text=e.Message=="UnsafeInterventionBoundary"
                 ? L("Изменение отклонено. Дождитесь завершения операции ядра или голосования.",

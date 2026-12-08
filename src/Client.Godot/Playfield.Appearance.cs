@@ -102,6 +102,9 @@ public partial class Playfield
             Name="GameSettingsDialog",Title=L("Настройки","Settings"),DialogText="",
             OkButtonText=L("Готово","Done"),Theme=TabletDesign.Theme
         };
+        dialog.AddThemeStyleboxOverride("panel",TabletDesign.Card());
+        dialog.AddThemeStyleboxOverride("embedded_border",TabletDesign.Box("f7f3e8",18,16));
+        dialog.AddThemeColorOverride("title_color",new Color("26372e"));
         _gameSettingsDialog=dialog;
         var scroll=new ScrollContainer{FollowFocus=true,HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled};
         var body=new VBoxContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};
