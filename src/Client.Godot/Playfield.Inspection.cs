@@ -64,6 +64,13 @@ public partial class Playfield
     {
         if (_inspectionLoading || _exitPending) return;
         _inspectionLoading = true;
+        var shade = new ColorRect { Color = new Color(0.06f, 0.1f, 0.11f, 0.78f), MouseFilter = MouseFilterEnum.Stop, ZIndex = 145 };
+        shade.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var label = new Label { Text = L("Открываю контрольную точку и сверяю хеш…", "Opening the checkpoint and verifying its hash…"),
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        label.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        shade.AddChild(label);
+        AddChild(shade);
         try
         {
             var data = await Task.Run(() => InspectionWorld.Read(path));
@@ -84,7 +91,11 @@ public partial class Playfield
                     "Could not open this state. Check the file and Delsk version. ") + ex.Message);
             GD.PushWarning(ex.Message);
         }
-        finally { _inspectionLoading = false; }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(shade)) shade.QueueFree();
+            _inspectionLoading = false;
+        }
     }
 
     private void CloseInspection()
