@@ -44,6 +44,11 @@ public partial class SavedWorldsProbe : Control
     private async Task Exercise()
     {
         Check(_store.List().Count == 0, "Test needs clean user data");
+        await Screenshot("home-ru");
+        await Click(Button("OpenGameSettings"));
+        Check(!Named<CheckButton>("InterfaceAdvanced").ButtonPressed, "Clean profile should show the simple interface");
+        await Screenshot("settings-ru");
+        await Click(Named<AcceptDialog>("GameSettingsDialog").GetOkButton());
         await Click(Button("OpenMyWorlds"));
         Check(Text("Сохранённых миров пока нет."), "Missing RU empty state");
         await Click(Button("WorldsNewGame"));
@@ -57,7 +62,11 @@ public partial class SavedWorldsProbe : Control
         string hashA = first.Engine.ComputeStateHash();
         string controllerA = first.ComputeControllerStateHash();
 
-        await WorldsFromGame();
+        await Click(Button("HudMenu"));
+        await Screenshot("pause-ru");
+        await Click(Button("SaveCurrentWorld"));
+        Check(_store.Load(a).Session.Engine.ComputeStateHash() == hashA, "Explicit save changed the state");
+        await Click(Button("OpenMyWorlds"));
         var aCard = Named<PanelContainer>("World_" + a);
         Check(Labels(aCard).Any(label => label.Text.Contains("Тик 8")), "World card has stale tick");
         await Click(Button("WorldsNewGame"));
@@ -145,6 +154,13 @@ public partial class SavedWorldsProbe : Control
         await Tap(Button("Continue_legacy-economy"));
         Check(Current.Engine.ComputeStateHash() == hashA && File.ReadAllBytes(_store.LegacyPath("economy")).SequenceEqual(legacy),
             "Legacy load altered the original checkpoint");
+        await Click(Button("HudMenu"));
+        await Click(Button("OpenGameSettings"));
+        var guide=Named<CheckButton>("StarterGuide");
+        Check(guide.ButtonPressed,"Clean profile should enable hints");
+        await Click(guide);
+        Check(!guide.ButtonPressed,"Hint setting did not change");
+        await Click(Named<AcceptDialog>("GameSettingsDialog").GetOkButton());
         Current.SetPaused(false);
         Current.AdvanceTo(13);
         string final = Current.Engine.ComputeStateHash();
@@ -159,6 +175,10 @@ public partial class SavedWorldsProbe : Control
     {
         var expected = JsonSerializer.Deserialize<Receipt>(File.ReadAllText(Path.Combine(_output, "exit.json")))!;
         await English();
+        await Click(Button("OpenGameSettings"));
+        Check(!Named<CheckButton>("StarterGuide").ButtonPressed,"Hint preference did not survive restart");
+        await Click(Named<AcceptDialog>("GameSettingsDialog").GetOkButton());
+        await Screenshot("home-en");
         await Activate(Button("ContinueGame"));
         Check(Current.Engine.Tick == expected.Tick && Current.Engine.ComputeStateHash() == expected.Hash
             && Current.ComputeControllerStateHash() == expected.Controllers, "One-click restart did not restore the last active world");
@@ -169,7 +189,7 @@ public partial class SavedWorldsProbe : Control
         {
             status = "succeeded", scope = "Godot native windows, synthetic mouse, keyboard and touch",
             cases = new[] { "two worlds", "independent hashes and controllers", "rename", "backup fallback", "double failure",
-                "delete cancel and confirm", "legacy migration", "focus autosave", "window close and second-process Continue", "RU/EN, landscape/portrait" }
+                "delete cancel and confirm", "legacy migration", "focus autosave", "window close and second-process Continue", "common settings and hint persistence", "explicit save", "RU/EN, landscape/portrait" }
         }));
         GD.Print("DELSK_SAVED_WORLDS_RESTART_PASS");
         GetTree().Quit();
@@ -184,6 +204,7 @@ public partial class SavedWorldsProbe : Control
         Named<UiDisclosure>("AdvancedWorldOptions").Open();
         Named<LineEdit>("NewWorldName").Text = name;
         Named<LineEdit>("NewWorldSeed").Text = seed;
+        if(!File.Exists(Path.Combine(_output,"new-world-ru.png")))await Screenshot("new-world-ru");
         await Click(Button("StartGame"));
         await Click(Button("Specialization_woodworking"));
         await Click(Button("ConfirmSpecialization"));
