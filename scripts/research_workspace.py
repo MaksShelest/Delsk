@@ -13,20 +13,26 @@ from urllib.parse import urlsplit
 import uuid
 
 
-def model_tags(endpoint):
+def model_tags(endpoint, provider='ollama'):
+    paths = {'ollama': '/api/tags', 'openai': '/v1/models'}
+    if provider not in paths:
+        raise ValueError('Неизвестный провайдер локальной модели')
     url = urlsplit(endpoint)
     if (url.scheme not in ('http', 'https') or url.hostname not in ('localhost', '127.0.0.1', '::1')
             or url.username or url.password or url.path not in ('', '/') or url.query or url.fragment):
-        raise ValueError('Используйте локальный адрес Ollama без пути и учётных данных')
+        raise ValueError('Используйте локальный адрес сервера без пути и учётных данных')
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *args):
             return None
     client = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
-    with client.open(endpoint.rstrip('/')+'/api/tags', timeout=3) as response:
+    with client.open(endpoint.rstrip('/')+paths[provider], timeout=3) as response:
         raw = response.read(65537)
         if len(raw)>65536:
             raise ValueError('Слишком большой список моделей')
-        return json.loads(raw)
+        payload = json.loads(raw)
+        if provider == 'openai':
+            return {'models': [{'name': model['id']} for model in payload['data']]}
+        return payload
 
 
 def prepare_participants(plan, scenario, controllers, economy):

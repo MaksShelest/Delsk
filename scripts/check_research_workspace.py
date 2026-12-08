@@ -41,7 +41,7 @@ try:
         page.locator('#show-advanced').click()
         page.locator('#map').select_option('scenarios/city-corridor-v1.json')
         page.wait_for_function("() => JSON.parse(document.getElementById('plan').value).scenario==='scenarios/city-corridor-v1.json'")
-        assert page.locator('#map option').count()==7
+        assert page.locator('#map option').evaluate_all('(options) => options.map(o=>o.value)')==page.evaluate('window.labCatalog().maps.map(m=>m.path)')
         page.locator('#setup-tabs [data-tab=members]').click()
         page.locator('#npc-count').fill('2');page.locator('#npc-count').press('Tab')
         page.locator('[data-member="0"][data-key=cashMinor]').fill('37.25')
@@ -53,19 +53,19 @@ try:
         page.locator('#ticks').fill('600');page.locator('#seeds').fill('42')
         page.locator('#run').click()
         page.wait_for_selector('#page-detail:not([hidden])',timeout=60000)
-        page.locator('[data-control=paused]').click()
+        page.locator('#page-detail [data-control=paused]').click()
         page.wait_for_function("() => document.getElementById('live-progress').textContent.includes('Пауза')",timeout=20000)
         first=lab.series[0];key=first['id'];job=first['jobs'][0]
         attempt=lab.workspace/key/'runs'/job['id']/'1'
         before=read(attempt/'progress.json')['tick'];page.wait_for_timeout(400)
         assert read(attempt/'progress.json')['tick']==before
-        page.locator('[data-control=running]').click()
+        page.locator('#page-detail [data-control=running]').click()
         wait(lambda:job['status']!='running',90)
         assert job['status']=='succeeded',job
         validate_recording(attempt)
         scenario=read(attempt/'scenario.json')
         assert len(scenario['participants'])==3 and scenario['participants'][0]['cashMinor']==3725 and scenario['population']==230
-        page.wait_for_function("() => document.getElementById('runs').textContent.includes('Готово')",timeout=10000)
+        page.wait_for_function("() => document.querySelector('#runs [data-status=succeeded]') !== null",timeout=10000)
         page.locator('#detail-tabs [data-tab=world]').click()
         page.locator('#world-tick').fill('30');page.locator('#open-tick').click()
         page.wait_for_function("() => document.getElementById('frame-hash').textContent.length>5")
@@ -86,24 +86,34 @@ try:
         with zipfile.ZipFile(out/'series.zip') as z:
             assert z.testzip() is None and key+'/runs/'+job['id']+'/1/world-index.jsonl' in z.namelist()
         page.on('dialog',lambda d:d.accept('Проверенный опыт') if d.type=='prompt' else d.accept())
+        if page.locator('#detail-actions').get_attribute('open') is None:
+            page.locator('#detail-actions summary').click()
         page.locator('#rename').click()
         page.wait_for_function("() => document.getElementById('detail-name').textContent==='Проверенный опыт'")
+        if page.locator('#detail-actions').get_attribute('open') is None:
+            page.locator('#detail-actions summary').click()
         page.locator('#archive').click();wait(lambda:first.get('archived') is True)
         page.locator('#show-archive').check()
         page.get_by_role('button',name='Проверенный опыт',exact=True).click()
+        if page.locator('#detail-actions').get_attribute('open') is None:
+            page.locator('#detail-actions summary').click()
         page.locator('#archive').click();wait(lambda:first.get('archived') is False)
         page.locator('#show-archive').uncheck()
         page.get_by_role('button',name='Проверенный опыт',exact=True).click()
+        if page.locator('#detail-actions').get_attribute('open') is None:
+            page.locator('#detail-actions summary').click()
         page.locator('#duplicate').click()
         page.wait_for_selector('#page-new:not([hidden])')
         assert json.loads(page.locator('#plan').input_value())['participants'][0]['cashMinor']==3725
         page.locator('#ticks').fill('1200');page.locator('#experiment-name').fill('cancel-check')
         page.locator('#run').click();page.wait_for_selector('#page-detail:not([hidden])',timeout=60000)
-        page.locator('[data-control=cancelled]').click()
+        page.locator('#page-detail [data-control=cancelled]').click()
         second=lab.series[1];wait(lambda:second['jobs'][0]['status']=='cancelled',30)
         cancelled=lab.workspace/second['jobs'][0]['result']
         assert read(cancelled/'summary.json')['status']=='cancelled'
         assert not lab.compare([second['id']])['groups'][0]['complete']
+        if page.locator('#detail-actions').get_attribute('open') is None:
+            page.locator('#detail-actions summary').click()
         page.locator('#delete').click();wait(lambda:len(lab.series)==1)
         assert not (lab.workspace/second['id']).exists()
         page.locator('nav [data-page=models]').click()

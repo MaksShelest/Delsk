@@ -230,7 +230,7 @@ def make_server(lab, port=8765):
                 if self.path=='/api/profiles':return self.send(200,lab.views.save_profile(data))
                 if self.path=='/api/models':
                     from research_workspace import model_tags
-                    return self.send(200,model_tags(data['endpoint']))
+                    return self.send(200,model_tags(data['endpoint'], data.get('provider', 'ollama')))
                 if self.path == '/api/science/preview':
                     from research_experiment import build_plan
                     return self.send(200, build_plan(data))

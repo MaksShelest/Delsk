@@ -28,6 +28,7 @@ try:
             return result;
         }""")
         assert rejected==[True,True,True]
+        page.locator('nav [data-page=catalog]').click()
         page.locator('input[name=series]').first.check()
         page.locator('#compare').click()
         page.wait_for_function("()=>document.getElementById('comparison').textContent.includes('Оценка капитала')")

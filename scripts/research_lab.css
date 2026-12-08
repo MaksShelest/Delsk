@@ -6,3 +6,39 @@
 #inspection-dialog label:not([hidden]) { display: block; margin-top: .55rem; }
 #inspection-dialog::backdrop { background: rgb(14 22 24 / 60%); }
 #inspection-dialog select { margin-left: .5rem; }
+
+/* Навигация, подготовка и сводка прогона. */
+:root{--surface:#20252b;--line:#3a4249;--muted:#afb6bb;--accent:#e0be8a}
+aside{background:#1b2024;align-self:start}
+nav button.active{background:#303a41}
+.page-title h1{font-weight:650}
+.overview-grid,.entry-grid,.creation-grid,.filter-grid{display:grid;gap:14px}
+.overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.entry-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:20px}
+.entry-grid button{text-align:left;padding:16px;background:var(--surface);border-color:var(--line)}
+.entry-grid button:hover{border-color:var(--accent);background:#292f35}
+.entry-grid strong,.entry-grid span{display:block}
+.entry-grid span{color:var(--muted);font-size:12px;margin-top:4px}
+.creation-grid{grid-template-columns:minmax(0,2fr) minmax(270px,1fr);align-items:start}
+.city-setup .form-grid{margin-top:14px}
+.city-setup details{border-top:1px solid var(--line);padding-top:12px}
+.city-setup summary,.action-menu summary{font-size:13px;font-weight:600}
+.city-review label{display:block}
+.city-review>button{width:100%;margin-top:10px}
+.review-facts{display:grid;grid-template-columns:minmax(76px,.7fr) minmax(0,1fr);gap:7px 12px;font-size:13px;margin:14px 0}
+.review-facts dt{color:var(--muted)}
+.review-facts dd{margin:0;overflow-wrap:anywhere}
+.filter-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+.filter-panel .toolbar{margin:0}
+.filter-panel .toolbar:last-child{margin-top:16px}
+.filter-panel .filter-grid{margin-top:14px}
+.action-menu{margin:0}
+.action-menu[open]{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px}
+.action-menu .button-row{margin-top:10px}
+fieldset{border:1px solid var(--line);border-radius:8px;margin:16px 0 0;padding:10px}
+fieldset .check-grid{grid-template-columns:repeat(auto-fit,minmax(94px,1fr))}
+[hidden]{display:none!important}
+#city-heading:focus{outline:none}
+#city-heading:focus-visible{outline:2px solid #a9baab;outline-offset:3px}
+@media(max-width:1050px){.creation-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.entry-grid,.overview-grid{grid-template-columns:minmax(0,1fr)}}

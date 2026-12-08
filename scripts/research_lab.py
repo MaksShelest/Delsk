@@ -463,6 +463,11 @@ class Lab:
         with self.lock:
             series=copy.deepcopy(self.series)
             for s in series:
+                if 'createdSeconds' not in s:
+                    try:
+                        s['createdSeconds'] = int((self.workspace/s['id']/'plan.json').stat().st_mtime)
+                    except OSError:
+                        pass
                 for j in s['jobs']:
                     attempt = self.workspace/s['id']/'runs'/j['id']/str(j['attempt'])
                     j['resumeAttempts'] = ([n for n in range(1, j['attempt']+1) if checkpoint_path(attempt.with_name(str(n))).is_file()]
@@ -525,7 +530,7 @@ class Lab:
                 for arm in arms for seed in plan['seeds'] for repeat in range(plan['repetitions'])]
         from research_workspace import binary_hashes
         from research_evidence import environment
-        s = dict(id=key,name=plan['title'].strip() if isinstance(plan.get('title'), str) else plan['id'],archived=False, plan=copy.deepcopy(plan), jobs=jobs, commit=self.commit,commitVerified=self.commit_verified,commitDirty=self.commit_dirty,binaries=binary_hashes(),environment=environment(),
+        s = dict(id=key,name=plan['title'].strip() if isinstance(plan.get('title'), str) else plan['id'],archived=False, createdSeconds=int(time.time()), plan=copy.deepcopy(plan), jobs=jobs, commit=self.commit,commitVerified=self.commit_verified,commitDirty=self.commit_dirty,binaries=binary_hashes(),environment=environment(),
                  inputs={p.relative_to(folder).as_posix(): digest(p) for p in sorted((folder/'inputs').rglob('*.json'))})
         with self.lock:
             self.series.append(s)
