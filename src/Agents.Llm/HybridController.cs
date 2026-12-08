@@ -26,6 +26,11 @@ public sealed partial class HybridController : IController
     private ControllerSessionContext? _context;
     private readonly bool _researchDiagnostics;
     public ParticipantId Actor => _baseline.Actor;
+    public Action<AlgorithmicController.ResearchDecision>? ResearchObserver
+    {
+        get => _baseline.ResearchObserver;
+        set => _baseline.ResearchObserver = value;
+    }
     public bool UsesEconomicPlanning=>_baseline.UsesEconomicPlanning;
     public bool WaitingForModel => new[]{_state.Slot,_state.BallotSlot}.Any(s=>s is {Interrupted:false,Reply:null} && !_runtime.HasReply(s.Request));
     public HybridController(AlgorithmicController baseline, ModelRuntime runtime, HybridSettings? settings = null, LocalGameModel? gameModel=null, bool researchDiagnostics=false)

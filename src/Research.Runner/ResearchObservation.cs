@@ -62,17 +62,7 @@ internal sealed class ResearchObservation : IDisposable
         if(_session.Engine.WaitingForBallots)return; // Publish only the completed voting boundary.
         var tick=_session.Engine.Tick;
         if(tick==_lastTick)return;
-        var state=_session.Engine.Inspect();
-        var frame=new {
-            Tick=tick, StateHash=_session.Engine.ComputeStateHash(),
-            Frame=Presentation.Read(_scenario,_session.Engine,_scenario.Participants[0].Id),
-            Economy=_session.Engine.PublicEconomy(),
-            Actors=state.Participants.Select(p=>new {p.Id,p.Position,p.Busy,
-                CashMinor=state.Accounts.Single(a=>a.Id==p.AccountId).BalanceMinor,
-                Inventory=state.Inventories.Single(i=>i.Id==p.InventoryId)}),
-            state.Enterprises, state.EmploymentGroups,
-            Resources=_session.Engine.ResourceSites(), state.Elections
-        };
+        var frame=Frame(_session.Engine, _scenario);
         var bytes=Encoding.UTF8.GetBytes(JsonSerializer.Serialize(frame,SimulationJson.Options)+"\n");
         long offset=_frames.Position;_frames.Write(bytes);_frames.Flush();
         _index.WriteLine(JsonSerializer.Serialize(new {Tick=tick,Offset=offset,Length=bytes.Length},SimulationJson.Options));
@@ -82,6 +72,26 @@ internal sealed class ResearchObservation : IDisposable
             _eventSequence=Math.Max(_eventSequence,e.Sequence);
         }
         _lastTick=tick;_lastAdvanced=DateTimeOffset.UtcNow;
+    }
+
+    internal static object Frame(SimulationEngine engine, ScenarioDefinition scenario, string? verifiedHash = null)
+    {
+        var state = engine.Inspect();
+        return new {
+            state.Tick, StateHash = verifiedHash ?? engine.ComputeStateHash(),
+            Frame=Presentation.Read(scenario,engine,scenario.Participants[0].Id),
+            Economy=engine.PublicEconomy(),
+            Actors=state.Participants.Select(p=>new {p.Id,p.Position,p.Busy,p.AccountId,
+                CashMinor=state.Accounts.Single(a=>a.Id==p.AccountId).BalanceMinor,
+                Inventory=state.Inventories.Single(i=>i.Id==p.InventoryId)}),
+            state.Enterprises, state.EmploymentGroups,
+            Resources=engine.ResourceSites(), state.Elections,
+            CheckpointEvidence=verifiedHash is null ? null : new
+            {
+                state.Accounts, state.Inventories, state.Plots, state.Buildings, state.Equipment,
+                Capitals=state.Participants.Select(p=>new { p.Id, Capital=engine.CapitalOf(p.Id) })
+            }
+        };
     }
     public void Progress(string status)
     {

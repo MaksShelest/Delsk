@@ -7,6 +7,7 @@ using Simulation.Hosting;
 
 if (args.FirstOrDefault() is "--export-i6c8-profiles" or "--study-i6c8d" or "--study-lab-economy") return I6C8DEconomyStudy.Run(args);
 if (args.FirstOrDefault() == "--reconstruct-inspection") return InspectionCheckpoints.Reconstruct(args);
+if (args.FirstOrDefault() == "--inspect-frame") return InspectionCheckpoints.RenderFrame(args);
 if (args.FirstOrDefault() == "--hold-model-series") return await ModelServices.HoldSeries(args);
 if (args.FirstOrDefault() == "--probe-model") return await ModelStudy.Probe(args);
 if (args.FirstOrDefault() == "--hidden-hiring") return HiddenHiringStudy.Run(args);
@@ -29,14 +30,14 @@ try
     {
         if (i + 1 >= args.Length || args[i] is not ("--scenario" or "--output" or "--script" or "--mode" or "--seed" or
             "--replay" or "--ticks" or "--checkpoint" or "--checkpoint-at" or "--load" or "--recover-backup" or "--controllers" or "--model-mode" or "--model-config" or "--economy" or "--new-game" or "--validate-only" or "--profile" or "--human-ballot" or "--research" or "--research-setup" or "--model-wait" or "--progress" or "--economy-sample" or "--compress-controller-turns" or "--host-profile"
-            or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel" or "--model-study" or "--measurement-tick" or "--series-model-lease" or "--inspection-checkpoints" or "--inspection-interval" or "--inspection-ticks"
+            or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel" or "--model-study" or "--measurement-tick" or "--series-model-lease" or "--inspection-checkpoints" or "--inspection-interval" or "--inspection-ticks" or "--economy-diagnostics" or "--candidate-trace" or "--trace-actor" or "--trace-from" or "--trace-to"
             ))
             throw new ArgumentException("Usage: --scenario PATH --output DIRECTORY [--economy config/economy.json] [--new-game OPTIONS_JSON (new baseline/hybrid only)] [--validate-only true] [--profile true] [--script cycle|recovery|development|labor|equipment|autonomous|market|pickup|delivery|capital-delivery|logistics|logistics-upgrade|own-storage|inbound|own-production|logistics-queue|capital-demand|elections|stopped-elections|physical-automation|participant-trade|food-chain|support|baseline|hybrid|model-safety] [--mode headless|paced] [--model-mode off|ollama|openai --model-config PATH] [--seed N] [--replay COMMANDS --ticks N] [--checkpoint FILE --checkpoint-at T] [--load FILE --ticks FINAL_TICK --recover-backup true] [--compress-controller-turns true]");
         if (!options.TryAdd(args[i], args[i + 1])) throw new ArgumentException("Duplicate argument");
     }
-    foreach (string flag in new[] { "--profile", "--validate-only", "--research", "--model-wait", "--recover-backup", "--progress", "--economy-sample", "--compress-controller-turns", "--host-profile", "--checkpoint-on-cancel", "--series-model-lease", "--inspection-checkpoints" })
+    foreach (string flag in new[] { "--profile", "--validate-only", "--research", "--model-wait", "--recover-backup", "--progress", "--economy-sample", "--compress-controller-turns", "--host-profile", "--checkpoint-on-cancel", "--series-model-lease", "--inspection-checkpoints", "--economy-diagnostics", "--candidate-trace" })
         if (options.TryGetValue(flag,out var value) && !bool.TryParse(value,out _)) throw new ArgumentException(flag + " requires true or false");
-    foreach(string flag in new[]{"--profile","--validate-only","--research","--model-wait","--recover-backup","--progress","--economy-sample","--compress-controller-turns","--host-profile","--checkpoint-on-cancel","--series-model-lease","--inspection-checkpoints"})
+    foreach(string flag in new[]{"--profile","--validate-only","--research","--model-wait","--recover-backup","--progress","--economy-sample","--compress-controller-turns","--host-profile","--checkpoint-on-cancel","--series-model-lease","--inspection-checkpoints","--economy-diagnostics","--candidate-trace"})
         if(options.ContainsKey(flag))options[flag]=bool.Parse(options[flag]).ToString().ToLowerInvariant();
     if ((options.ContainsKey("--load") || options.ContainsKey("--replay")) &&
         (options.GetValueOrDefault("--profile","false") == "true" || options.GetValueOrDefault("--validate-only","false") == "true"))
@@ -198,7 +199,10 @@ try
     if (measurementTick is { } point && (target is null || point < 0 || point > target))
         throw new ArgumentException("Measurement tick must be within the declared horizon");
     bool economySample=options.GetValueOrDefault("--economy-sample")=="true" || measurementTick.HasValue;
-    if((observe || economySample) && (target is null || options.GetValueOrDefault("--profile")=="true"))throw new ArgumentException("Research recording requires --ticks and no --profile");
+    bool economyDiagnostics = options.GetValueOrDefault("--economy-diagnostics") == "true";
+    if((observe || economySample || economyDiagnostics) && (target is null || options.GetValueOrDefault("--profile")=="true"))throw new ArgumentException("Research recording requires --ticks and no --profile");
+    using var diagnostics = economyDiagnostics ? new EconomyDiagnostics(session, directory) : null;
+    using var candidateTrace = CandidateTrace.Configure(options,session,directory,target);
     using var observer=observe?new ResearchObservation(directory,session,definition,target!.Value):null;
     using var progress=options.GetValueOrDefault("--progress")=="true"?new RunProgress(directory,session,target??definition.MaxTicks):null;
     var samples=economySample?new EconomySamples(directory,session,measurementTick):null;
@@ -289,6 +293,7 @@ try
         watch.Stop();samples?.Finish();observer?.Capture();observer?.Progress("exporting");progress?.Write(true,"exporting");
         WriteHostProfile();modelStudy?.Write("cancelled");
         RunArtifacts.Export(session,definition,directory,mode,script,watch.Elapsed.TotalMilliseconds,"cancelled","Researcher cancelled between steps",models.Metadata,compressControllerTurns:compressControllerTurns);
+        diagnostics?.Write("cancelled");
         observer?.Progress("cancelled");progress?.Write(true,"cancelled");return 2;
     }
     catch (Exception ex)
@@ -304,6 +309,7 @@ try
     modelStudy?.Write("completed");
     watch.Stop(); var exportWatch=Stopwatch.StartNew(); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, modelMetadata: models.Metadata, economyProvenance: economics?.VNext is { } provenance ? new { Metadata=provenance, ProfileFileSha256=VNextBalanceReader.Digest(economyBytes!), ResolvedConfigHash=session.Engine.ConfigHash } : null,startupMilliseconds:startupMilliseconds,compressControllerTurns:compressControllerTurns);
     exportWatch.Stop(); progress?.NoteExport(exportWatch.Elapsed.TotalMilliseconds); WriteHostProfile(exportWatch.Elapsed.TotalMilliseconds);
+    diagnostics?.Write("succeeded");
     if (economics is not null)
         File.WriteAllText(Path.Combine(directory,"economy-profile.json"),JsonSerializer.Serialize(economics,new JsonSerializerOptions(SimulationJson.Options) {WriteIndented=true}));
     observer?.Progress("completed");progress?.Write(true,"completed");

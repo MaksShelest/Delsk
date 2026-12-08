@@ -9,7 +9,16 @@ namespace Agents.Algorithmic;
 /// <summary>Bounded utility selection and sequential plan executor, using only the allowlist.</summary>
 public sealed partial class AlgorithmicController
 {
+    public sealed record ResearchDecision(long Tick, long Actor, string Stage, string Goal, string Reason,
+        long? Score = null, int? Steps = null, long? Building = null, long? Actual = null,
+        long? Required = null, string? FirstAction = null, StrategyAssessment? Forecast = null);
+
+    public Action<ResearchDecision>? ResearchObserver { get; set; }
     private sealed record Candidate(string Goal, string Reason, long Score, PlanStep[] Steps,StrategyAssessment? Assessment=null);
+
+    private void ObserveCandidate(long tick, string stage, Candidate candidate, string reason) =>
+        ResearchObserver?.Invoke(new(tick,Actor.Value,stage,candidate.Goal,reason,candidate.Score,candidate.Steps.Length,
+            FirstAction:candidate.Steps.FirstOrDefault()?.Action.Kind.ToString(),Forecast:candidate.Assessment));
     public ControllerDecision Decide(ControllerObservation o, ImmutableArray<CommandResult> ownResults)
     {
         if (o.Participant.Id != Actor) throw new ArgumentException("Observation actor mismatch");
@@ -69,16 +78,32 @@ public sealed partial class AlgorithmicController
     }
     private Candidate[] DecisionCandidates(ControllerObservation o) => StrategicCandidates(o,Candidates(o).Concat(WageCandidates(o)).Concat(ContractCandidates(o)).Concat(MarketCandidates(o))
             .Concat(EconomicCandidates(o)).Concat(EconomicExtraction(o)).Concat(MobileEquipmentTransport(o)).Concat(MobileEquipmentOperation(o)).Concat(RoadCandidates(o)).Concat(ProductionContentCandidates(o)).Concat(DevelopmentCandidates(o)).Concat(LogisticsCandidates(o)).Concat(WorkshopCandidates(o)).Concat(RecipeCandidates(o)).Concat(PoliticalCandidates(o)).Concat(NegotiationCandidates(o)).Concat(NegotiationResponses(o))
-            .Where(c => (!SimplePolicy || SimpleGoal(c) || HasObligations(o) || UsesEconomicPlanning&&c.Goal=="SelectRecipe") && Feasible(c,o) && (!HasObligations(o) || !ExpansionGoal(c.Goal)) &&
-                (o.OwnSupplyRequests.Length==0 || c.Goal is not ("SellCarried" or "SellOutput" or "HarvestForSale")))
+            .Where(c => CandidateAllowed(c,o))
             .Select(c => HasObligations(o) && c.Goal is "SupplyProduction" or "ResumeProduction" or "AdjustWage"
                 ? c with { Score = c.Score + 300000 } : c).ToArray());
-    private bool Feasible(Candidate c, ControllerObservation o) => c.Steps.Length > 0 && c.Score > 0 && (!ExpansionGoal(c.Goal) || _state.Settings.ExpansionWeight>0) &&
-        !(c.Goal == _state.BlockedGoal && o.Tick < _state.BlockedUntilTick)&&EconomicFeasible(c,o);
+    private bool CandidateAllowed(Candidate c, ControllerObservation o)
+    {
+        string? reason = SimplePolicy && !SimpleGoal(c) && !HasObligations(o) && !(UsesEconomicPlanning && c.Goal=="SelectRecipe") ? "SimplePolicy" :
+            FeasibilityFailure(c,o) ?? (HasObligations(o) && ExpansionGoal(c.Goal) ? "OutstandingObligation" :
+                o.OwnSupplyRequests.Length>0 && c.Goal is ("SellCarried" or "SellOutput" or "HarvestForSale") ? "ReservedForOwnSupply" : null);
+        if (reason is not null) ObserveCandidate(o.Tick,"Filtered",c,reason);
+        return reason is null;
+    }
+
+    private bool Feasible(Candidate c, ControllerObservation o) => FeasibilityFailure(c,o) is null;
+
+    private string? FeasibilityFailure(Candidate c, ControllerObservation o) =>
+        c.Steps.Length==0 ? "NoSteps" : c.Score<=0 ? "NonPositiveScore" :
+        ExpansionGoal(c.Goal) && _state.Settings.ExpansionWeight<=0 ? "ExpansionDisabled" :
+        c.Goal==_state.BlockedGoal && o.Tick<_state.BlockedUntilTick ? "RetryCooldown" :
+        !EconomicFeasible(c,o) ? "EconomicFeasibility" : null;
     private ControllerDecision Choose(ControllerObservation o, Candidate[] candidates)
     {
         var ranked = candidates.OrderBy(c => c.Goal, StringComparer.Ordinal).ThenBy(c => c.Reason, StringComparer.Ordinal)
             .Select(c => (Candidate: c, Tie: RandomTie())).OrderByDescending(c => c.Candidate.Score).ThenBy(c => c.Tie).ToArray();
+        if (ResearchObserver is not null)
+            for (int i=0; i<Math.Min(16,ranked.Length); i++)
+                ObserveCandidate(o.Tick,i==0?"Preferred":"Outranked",ranked[i].Candidate,ranked[i].Candidate.Reason);
         _state = _state with { Decisions = _state.Decisions + 1, NextDecisionTick = checked(o.Tick + _state.Settings.DecisionIntervalTicks) };
         if (ranked.Length == 0)
         {

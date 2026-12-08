@@ -3,6 +3,8 @@ Author: Шелестов Максим Евгеньевич.
 """
 import copy
 import csv
+from functools import lru_cache
+import gzip
 import io
 import json
 from pathlib import Path
@@ -11,6 +13,46 @@ import shutil
 import urllib.request
 from urllib.parse import urlsplit
 import uuid
+
+
+CHART_METRICS = {'cash_minor', 'stock_base_value_minor', 'headcount', 'stock_units', 'enterprises', 'equipment'}
+
+
+@lru_cache(maxsize=32)
+def agent_chart(path, _stamp, _size, metric, first, last, actor):
+    count, horizon = 0, None
+    bounds = {}
+    buckets = {}
+    width = max(1, (last-first+24)//24)
+    with path.open(encoding='utf-8', newline='') as stream:
+        for row in csv.DictReader(stream):
+            if not row.get('tick') or not row.get('actor_id'):
+                continue
+            tick = int(row['tick'])
+            count += 1
+            horizon = tick if horizon is None else max(tick,horizon)
+            actor_id = row['actor_id']
+            value = row.get(metric)
+            if not first <= tick <= last or actor and actor != actor_id or not value:
+                continue
+            value = int(value)
+            point = (tick,value)
+            start,end = bounds.setdefault(actor_id,(point,point))
+            bounds[actor_id] = (min(start,point),max(end,point))
+            key = (actor_id,(tick-first)//width)
+            low,high = buckets.get(key,(point,point))
+            buckets[key] = (point if value<low[1] else low,point if value>high[1] else high)
+    selected = {(actor_id,tick,value) for (actor_id,_),pair in buckets.items() for tick,value in pair}
+    selected.update((actor_id,tick,value) for actor_id,pair in bounds.items() for tick,value in pair)
+    rows = [dict(tick=str(tick),actor_id=actor_id,**{metric:str(value)})
+            for actor_id,tick,value in sorted(selected,key=lambda p:(p[1],int(p[0])))]
+    return dict(rows=rows,sourceRows=count,horizon=horizon,metric=metric)
+
+
+@lru_cache(maxsize=8)
+def actor_report(folder, actor, _stamp, _size):
+    from research_actor import final_actor
+    return final_actor(folder, actor)
 
 
 def model_tags(endpoint, provider='ollama'):
@@ -247,37 +289,54 @@ class Workspace:
             raise ValueError('Неизвестная попытка')
         return f"runs/{job_id}/{int(attempt)}"
 
-    def world(self,key,job,attempt,tick):
+    def world(self,key,job,attempt,tick,checkpoint=False):
         prefix=self.attempt(key,job,attempt)
         tick=int(tick)
-        index=self.file(key,prefix+'/world-index.jsonl')
-        with index.open(encoding='utf-8') as stream:
-            row=next((json.loads(l) for l in stream if json.loads(l)['tick']==tick),None)
-        if row is None:raise ValueError('Этот шаг ещё не записан')
-        with self.file(key,prefix+'/world-frames.jsonl').open('rb') as stream:
-            stream.seek(row['offset'])
-            return json.loads(stream.read(row['length']))
+        try:
+            index=self.file(key,prefix+'/world-index.jsonl')
+        except ValueError:
+            index=None
+        if index and not checkpoint:
+            with index.open(encoding='utf-8') as stream:
+                row=next((r for line in stream if line.endswith('\n') and (r:=json.loads(line))['tick']==tick),None)
+            if row:
+                with self.file(key,prefix+'/world-frames.jsonl').open('rb') as stream:
+                    stream.seek(row['offset'])
+                    return json.loads(stream.read(row['length'])) | {'source': 'frame'}
+        from research_inspection import frame
+        return frame(self.lab,key,job,attempt,tick)
 
-    def chart(self,key,job,attempt):
+    def chart(self,key,job,attempt,metric='cash_minor',first=0,last=10000,actor=''):
+        first,last=int(first),int(last)
+        if metric not in CHART_METRICS or not 0 <= first <= last <= 1_000_000:
+            raise ValueError('Недопустимый показатель или интервал графика')
         prefix=self.attempt(key,job,attempt)
-        file=self.file(key,prefix+'/agents.csv')
-        with file.open(encoding='utf-8') as stream:
-            rows=list(csv.DictReader(stream))
-        actors=sorted({r['actor_id'] for r in rows})
-        budget=max(1,500//max(1,len(actors)))
-        selected=[];stride=1
-        for actor in actors:
-            samples=[r for r in rows if r['actor_id']==actor]
-            step=max(1,(len(samples)+budget-1)//budget);stride=max(stride,step)
-            points=samples[::step]
-            if samples and samples[-1] not in points:points.append(samples[-1])
-            selected.extend(points)
-        selected.sort(key=lambda r:(int(r['tick']),int(r['actor_id'])))
-        return dict(rows=selected,sourceRows=len(rows),stride=stride)
+        try:
+            file=self.file(key,prefix+'/agents.csv')
+        except ValueError:
+            return dict(rows=[],sourceRows=0,horizon=None,metric=metric)
+        stat=file.stat()
+        return agent_chart(file,stat.st_mtime_ns,stat.st_size,metric,first,last,actor)
 
-    def journal(self,key,job,attempt,kind,cursor=0,actor='',search='',important='false'):
+    def actor(self,key,job,attempt,actor):
+        prefix=self.attempt(key,job,attempt)
+        if not 1<=int(actor)<=16:
+            raise ValueError('Недопустимый участник')
+        try:
+            marker=self.file(key,prefix+'/summary.json')
+        except ValueError:
+            return {'available':False,'reason':'Итоговое состояние ещё не выгружено.'}
+        sources=('final-state.json','economy-diagnostics.json','events.jsonl','ledger.jsonl','agents.csv',
+                 'candidate-trace.jsonl','candidate-trace-index.json','model-study.json',
+                 'fleet.json','development.json','public-economy.json','scenario.json','negotiations.json','labor.csv','roads.json','services.json')
+        stamps=tuple((p.stat().st_mtime_ns,p.stat().st_size) for name in sources
+                     if (p:=marker.parent/name).is_file() and not p.is_symlink())
+        return actor_report(marker.parent,int(actor),marker.stat().st_mtime_ns,stamps)
+
+    def journal(self,key,job,attempt,kind,cursor=0,actor='',search='',important='false',tick=''):
         # live-* пишет наблюдатель с кадрами мира. Обычная запись оставляет итоговые events/decisions.
-        names={'events':('live-events.jsonl','events.jsonl'),'decisions':('live-decisions.jsonl','decisions.jsonl'),'models':('model-transcripts.jsonl',)}
+        names={'events':('live-events.jsonl','events.jsonl'),'decisions':('live-decisions.jsonl','decisions.jsonl'),
+               'models':('model-transcripts.jsonl',),'candidate-trace':('candidate-trace.jsonl',)}
         if kind not in names:raise ValueError('Неизвестный журнал')
         prefix=self.attempt(key,job,attempt)
         path=None
@@ -285,9 +344,16 @@ class Workspace:
             try:path=self.file(key,prefix+'/'+name)
             except ValueError:continue
             else:break
+        compressed=False
+        if path is None and kind=='decisions':
+            try: parent=self.file(key,prefix+'/decisions-storage.json').parent
+            except ValueError: pass
+            else:
+                candidate=parent/'decisions.jsonl.gz'
+                if candidate.is_file() and not candidate.is_symlink():path=candidate;compressed=True
         if path is None:return dict(rows=[],nextCursor=0,hasMore=False)
         rows=[]
-        with path.open('rb') as stream:
+        with (gzip.open(path,'rb') if compressed else path.open('rb')) as stream:
             stream.seek(max(0,int(cursor)))
             for _ in range(1000):
                 raw=stream.readline(2*1024*1024)
@@ -304,13 +370,15 @@ class Workspace:
                 actor_id=row.get('actorId',row.get('actor',{}))
                 actor_id=actor_id.get('value','') if isinstance(actor_id,dict) else actor_id
                 if actor and str(actor_id)!=actor:continue
+                if tick and str(row.get('tick'))!=tick:continue
                 text=raw.decode('utf-8').lower()
                 if search.lower() not in text:continue
                 if important=='true' and not any(term in text for term in ('reject','fail','invalid','timeout','cancel','fallback')):continue
                 rows.append(row)
                 if len(rows)>=100:break
             position=stream.tell()
-        return dict(rows=rows,nextCursor=position,hasMore=position<path.stat().st_size)
+            more=bool(stream.peek(1)) if compressed else position<path.stat().st_size
+        return dict(rows=rows,nextCursor=position,hasMore=more)
 
     def profiles(self):
         from research_lab import read

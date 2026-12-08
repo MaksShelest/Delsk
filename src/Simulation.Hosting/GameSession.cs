@@ -26,6 +26,7 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
     public string SessionId { get; } = sessionId;
     public long SessionEpoch { get; private set; } = 1;
     public event Action<GameSession>? TickCompleted;
+    public event Action<WorldView>? StateSampled;
     internal event Action<StepTiming>? StepMeasured;
     public bool Paused { get; private set; }
     public RecordedCommand[] CommandTape => _tape.ToArray();
@@ -93,6 +94,7 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
             state.Flows.Sum(f => f.Exported), MeasuredStateHash(state), state.Population, state.Unemployed));
         _laborSamples.Add(new(state.Tick, state.EmploymentGroups));
         SampleControllers(state);
+        StateSampled?.Invoke(state);
         Measurements?.End("sampling-including-hash",sampleMark);
         TickCompleted?.Invoke(this);
         if (measured) StepMeasured?.Invoke(new(

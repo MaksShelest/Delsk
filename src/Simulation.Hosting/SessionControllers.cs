@@ -58,6 +58,10 @@ public sealed partial class GameSession
         return !Engine.WaitingForBallots;
     }
     public bool HasControllers => _controllers.Length > 0 || _unrestoredControllers.Length > 0;
+    public void VisitControllers(Action<IController> visit)
+    {
+        foreach (var controller in _controllers) visit(controller);
+    }
     public bool WaitingForModel => _controllers.Any(c=>c.WaitingForModel);
     public event Action<ControllerTurn>? ControllerDecided;
     private void RecordTurn(ControllerTurn turn)

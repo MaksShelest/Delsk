@@ -76,6 +76,25 @@ internal sealed class InspectionCheckpoints
         { Console.Error.WriteLine(ex.Message); return 1; }
     }
 
+    public static int RenderFrame(string[] args)
+    {
+        try
+        {
+            if (args.Length != 4 || !long.TryParse(args[2], NumberStyles.None, CultureInfo.InvariantCulture, out long tick) ||
+                args[3].Length != 64 || new FileInfo(args[1]).Length > CheckpointStore.MaximumBytes)
+                throw new ArgumentException("Usage: --inspect-frame CHECKPOINT TICK EXPECTED_HASH");
+            var engine = CheckpointStore.Load(args[1]).Session.Engine;
+            string hash = engine.ComputeStateHash();
+            if (engine.Tick != tick || !string.Equals(hash, args[3], StringComparison.Ordinal))
+                throw new CheckpointException("InspectionFrameHashMismatch");
+            Console.WriteLine(JsonSerializer.Serialize(ResearchObservation.Frame(engine, engine.Configuration(), hash), SimulationJson.Options));
+            return 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+                                       InvalidOperationException or JsonException or CheckpointException)
+        { Console.Error.WriteLine(ex.Message); return 1; }
+    }
+
     public void Capture(bool final = false)
     {
         long tick = _session.Engine.Tick;

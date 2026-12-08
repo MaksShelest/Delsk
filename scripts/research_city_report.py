@@ -37,9 +37,21 @@ def stream_jsonl(path):
                 yield {'_invalid': True}
 
 
-def thin(points, limit=240):
+def thin(points, limit=240, keys=()):
     if len(points) <= limit:
         return points
+    if keys:
+        # Сохраняем первый и последний замеры и экстремумы каждой серии в каждом интервале.
+        buckets = max(1, (limit - 2) // (2 * len(keys)))
+        step = (len(points) + buckets - 1) // buckets
+        indices = {0, len(points)-1}
+        for start in range(0, len(points), step):
+            for key in keys:
+                available = [i for i in range(start, min(start+step, len(points))) if points[i].get(key) is not None]
+                if available:
+                    indices.add(min(available, key=lambda i: points[i][key]))
+                    indices.add(max(available, key=lambda i: points[i][key]))
+        return [points[i] for i in sorted(indices)]
     step = max(1, (len(points) + limit - 1) // limit)
     chosen = points[::step]
     if points and points[-1] not in chosen:
@@ -68,7 +80,9 @@ def read_metrics(folder):
     document = load_json(Path(folder)/'metrics-format.json')
     confirmed = isinstance(document, dict) and document.get('version') == 1 and document.get('treasuryColumn') == 'treasury_minor'
     note = 'treasury_minor — баланс счёта казны. Подтверждено metrics-format.json.' if confirmed else 'Заголовок treasury_minor совпадает с форматом с P13: это баланс счёта казны, не расход энергии. Файла версии формата нет, поэтому это чтение исторического заголовка, а не миграция старых чисел.'
-    return dict(kind='treasury', confirmed=confirmed, rows=thin(rows), sourceRows=len(rows), note=note)
+    return dict(kind='treasury', confirmed=confirmed,
+                rows=thin(rows, keys=('treasuryMinor','wagesMinor','participantCashMinor','harvested','produced','population','unemployed')),
+                sourceRows=len(rows), note=note)
 
 
 def count_events(folder):
@@ -104,7 +118,8 @@ def samples(folder):
             invalid += 1
             continue
         rows.append(line)
-    return thin(rows), invalid
+    return thin(rows,keys=('treasuryBalanceMinor','municipalMinor','population','employed','unemployed','potentialCapacity',
+                           'fundedVacancies','harvested','produced')), invalid
 
 
 def participant_rows(final, city, fleet=None, development=None):
@@ -168,7 +183,7 @@ def report(folder):
         limitations.append(metrics['note'])
     elif metrics['kind'] == 'treasury':
         limitations.append(metrics['note'])
-        limitations.append('Колонка participant_cash_minor — деньги первого участника, в обычной партии это пассивный человек, не NPC.')
+        limitations.append('Колонка participant_cash_minor — баланс личного счёта первого участника. Источник его решений задан планом.')
         limitations.append('Колонка wages_minor — баланс WagesSink, уже выплаченные зарплаты, а не ставка.')
     if treasury is None:
         limitations.append('Баланс счёта казны в итоговом снимке не найден.')
