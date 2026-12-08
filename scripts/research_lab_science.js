@@ -23,11 +23,11 @@ function renderScience(){if(scienceView==='wizard')renderWizard();else if(scienc
 window.scienceShow=scienceShow;
 window.scienceTick=async function(){if(pageOf()!=='science'||scienceView==='wizard')return;if(scienceView==='list'){renderList();return;}if(!scienceId)return;const data=await api('/api/science/study?id='+encodeURIComponent(scienceId));const stamp=data.series.jobs.map(job=>[job.status,job.attempt,job.progress?.tick,job.progress?.percent].join(':')).join('|')+'|'+(data.study?.fingerprint||'');if(stamp===scienceStamp)return;scienceStamp=stamp;sciencePayload=data;renderStudy();};
 function renderList(){
- const rows=(stateOf().series||[]).filter(item=>item.plan?.science);
- scienceRoot().innerHTML='<div class="page-title"><div><span class="eyebrow">НАУЧНЫЕ ЭКСПЕРИМЕНТЫ</span><h1>Сравнить условия</h1><p>Гипотеза, две или больше групп, один изменяемый параметр и автоматический отчёт. Игровые правила не меняются.</p></div><button class="primary" id="science-new" type="button">Создать исследование</button></div>'+(rows.length?('<div class="cards">'+rows.map(item=>{const done=item.jobs.filter(job=>job.status==='succeeded').length;return '<article class="card"><span class="pill">'+esc(item.plan.science.template)+'</span><h2><button type="button" data-science="'+esc(item.id)+'">'+esc(item.name||item.plan.title)+'</button></h2><p>'+esc(item.plan.science.hypothesis)+'</p><p>'+done+' / '+item.jobs.length+' успешно</p></article>';}).join('')+'</div>'):'<div class="empty"><h2>Пока нет научных серий</h2><p class="muted">Начните с шаблона «Влияние зарплат на экономику».</p></div>');
- document.getElementById('science-new').onclick=()=>{scienceView='wizard';scienceStep=1;renderWizard();};
- scienceRoot().querySelectorAll('[data-science]').forEach(button=>button.onclick=()=>openScience(button.dataset.science));
+ scienceRoot().innerHTML='<div class="page-title"><div><h1>Сравнение условий</h1><p>Группы с общими seed и одним изменяемым фактором.</p></div><button class="primary" id="science-new" type="button">Создать исследование</button></div>';
+ $('science-new').onclick=window.newScienceStudy;
 }
+window.newScienceStudy=()=>{scienceView='wizard';scienceStep=1;renderWizard();};
+window.openScienceStudy=async id=>{await showPage('science');await openScience(id);};
 function groupEditor(group,index){
  const template=scienceTemplate();
  const kind=template.id==='custom'?(scienceCatalog.customFactors.find(item=>item.path===scienceDraft.factor)?.kind):template.kind;
@@ -62,17 +62,17 @@ function scienceRoster(){
 }
 function renderWizard(){
  const template=scienceTemplate();
- const steps=['Вопрос','Условия','Повторы','Показатели'];
+ const steps=['Вопрос','Параметр и группы','Условия миров','Показатели','Проверка и запуск'];
  const mapChoices=template.ordinary?catalogOf().city.maps:catalogOf().maps.filter(item=>String(item.path).includes('presentation-map'));
  if(!scienceDraft.map&&mapChoices[0])scienceDraft.map=mapChoices[0].path;
  const maps=mapChoices.map(item=>'<option value="'+esc(item.path)+'" '+(scienceDraft.map===item.path?'selected':'')+'>'+esc(item.label)+'</option>');
- scienceRoot().innerHTML='<div class="page-title"><div><span class="eyebrow">ШАГ '+scienceStep+' ИЗ 4</span><h1>'+esc(steps[scienceStep-1])+'</h1><p>'+esc(template.fixed||'')+'</p></div><button type="button" id="science-back-list">К списку</button></div><div class="science-steps">'+steps.map((item,index)=>'<span class="'+(index+1===scienceStep?'now':'')+'">'+esc(item)+'</span>').join('')+'</div><div class="panel" id="science-step"></div><div class="button-row"><button type="button" id="science-prev"'+(scienceStep===1?' disabled':'')+'>Назад</button><button class="primary" type="button" id="science-next">'+(scienceStep===4?'Запустить серию':'Дальше')+'</button></div>';
+ scienceRoot().innerHTML='<div class="page-title"><div><span class="eyebrow">ШАГ '+scienceStep+' ИЗ 5</span><h1>'+esc(steps[scienceStep-1])+'</h1><p>'+esc(template.fixed||'')+'</p></div><button type="button" id="science-back-list">К выбору исследования</button></div><div class="science-steps">'+steps.map((item,index)=>'<span class="'+(index+1===scienceStep?'now':'')+'">'+esc(item)+'</span>').join('')+'</div><div class="panel" id="science-step"></div><div class="button-row"><button type="button" id="science-prev"'+(scienceStep===1?' disabled':'')+'>Назад</button><button class="primary" type="button" id="science-next">'+(scienceStep===5?'Запустить серию':'Дальше')+'</button></div>';
  const host=document.getElementById('science-step');
  if(scienceStep===1)host.innerHTML='<div class="template-grid">'+scienceTemplates().map(item=>'<button type="button" data-template="'+esc(item.id)+'" class="'+(item.id===scienceDraft.template?'active':'')+'"><strong>'+esc(item.title)+'</strong><br><span class="muted">'+esc(item.comparison)+'</span></button>').join('')+'</div><div class="form-grid"><label>Название<input id="science-title" maxlength="80" value="'+esc(scienceDraft.title)+'"></label><label>Основной показатель<select id="science-primary">'+scienceCatalog.metrics.map(item=>'<option value="'+esc(item.id)+'" '+(item.id===scienceDraft.primary?'selected':'')+'>'+esc(item.title)+'</option>').join('')+'</select></label><label>Цель<textarea id="science-goal" rows="3">'+esc(scienceDraft.goal)+'</textarea></label><label>Гипотеза<textarea id="science-hypothesis" rows="3">'+esc(scienceDraft.hypothesis)+'</textarea></label></div><label>Что сравнивается<textarea id="science-comparison" rows="2">'+esc(scienceDraft.comparison)+'</textarea></label>'+(template.id==='custom'?'<label>Параметр<select id="science-factor">'+scienceCatalog.customFactors.map(item=>'<option value="'+esc(item.path)+'" '+(item.path===scienceDraft.factor?'selected':'')+'>'+esc(item.label)+'</option>').join('')+'</select></label>':'');
  if(scienceStep===2)host.innerHTML='<p>Остальные настройки у групп одинаковые. В этом выпуске меняется один параметр.</p>'+scienceDraft.groups.map((group,index)=>'<div class="form-grid"><label>Группа '+esc(group.label)+groupEditor(group,index)+'</label></div>').join('')+'<button type="button" id="science-add-group">Добавить группу</button>';
  if(scienceStep===3)host.innerHTML='<div class="form-grid"><label>Карта<select id="science-map">'+maps.join('')+'</select></label>'+(template.ordinary&&(template.factor||scienceDraft.factor)!=='ordinary.npcCount'?'<label>Алгоритмических NPC<input id="science-npcs" type="number" min="3" max="10" value="'+esc(scienceDraft.npcs)+'"></label>':'')+'<label>Тиков в одном прогоне<input id="science-ticks" type="number" min="1" value="'+esc(scienceDraft.ticks)+'"></label><label>Точка измерения, тик<input id="science-measurement" type="number" min="0" placeholder="По завершении" value="'+esc(scienceDraft.measurementTick??'')+'"></label><label>Независимых seeds<input id="science-seeds" type="number" min="1" max="500" value="'+esc(scienceDraft.seedCount)+'"></label><label>Первый seed<input id="science-first" type="number" min="0" value="'+esc(scienceDraft.firstSeed)+'"></label><label>Повторов одного seed<input id="science-repetitions" type="number" min="1" max="20" value="'+esc(scienceDraft.repetitions)+'"></label><label>Запись<select id="science-recording"><option value="brief">Краткая</option><option value="normal">Обычная — срезы для графиков</option><option value="detailed">Подробная — ещё и кадры мира</option></select></label></div>'+(template.ordinary?scienceOrdinaryOptions():'')+'<div class="chips"><button type="button" data-chip="seeds">10 seeds</button>'+(template.ordinary?[1000,3000,10000,50000,100000]:[1000]).map(tick=>'<button type="button" data-chip="'+tick+'">'+tick.toLocaleString('ru-RU')+' тиков</button>').join('')+'</div><div class="callout" id="science-estimate">Считаем объём…</div><p class="muted">Повтор одного seed не станет вторым независимым наблюдением. Тики внутри прогона тоже не считаются отдельными экспериментами.</p>';
  if(scienceStep===4)host.innerHTML='<p>Основной показатель проверяет гипотезу. Остальные отмеченные — разведочные: их интервалы не поправляются на число сравнений.</p><div class="check-grid">'+scienceCatalog.metrics.map(item=>'<label><input type="checkbox" data-metric="'+esc(item.id)+'" '+(scienceDraft.metrics.includes(item.id)?'checked':'')+(item.id===scienceDraft.primary?' disabled':'')+'>'+esc(item.title)+'<br><span class="muted">'+esc(item.definition)+'</span></label>').join('')+'</div><div class="callout" id="science-review"></div>';
- document.getElementById('science-back-list').onclick=()=>{scienceView='list';renderList();};
+ document.getElementById('science-back-list').onclick=()=>showPage('new').catch(alertError);
  document.getElementById('science-prev').onclick=()=>{captureStep();scienceStep=Math.max(1,scienceStep-1);renderWizard();};
  document.getElementById('science-next').onclick=()=>advance().catch(alertError);
  host.querySelectorAll('[data-template]').forEach(button=>button.onclick=()=>{captureStep();applyTemplate(button.dataset.template);renderWizard();});
@@ -85,7 +85,7 @@ function renderWizard(){
    const node=$(id);if(node)node.onchange=()=>{if(template.ordinary)scienceRoster();previewScience().catch(alertError);};
   });previewScience().catch(alertError);
  }
- if(scienceStep===4)reviewScience().catch(alertError);
+ if(scienceStep===5){host.innerHTML='<div id="science-review" role="status">Проверяю условия…</div>';reviewScience().catch(alertError);}
 }
 function captureStep(){
  if(scienceStep===1){scienceDraft.title=document.getElementById('science-title').value;scienceDraft.goal=document.getElementById('science-goal').value;scienceDraft.hypothesis=document.getElementById('science-hypothesis').value;scienceDraft.comparison=document.getElementById('science-comparison').value;scienceDraft.primary=document.getElementById('science-primary').value;if(!scienceDraft.metrics.includes(scienceDraft.primary))scienceDraft.metrics.unshift(scienceDraft.primary);const factor=document.getElementById('science-factor');if(factor){scienceDraft.factor=factor.value;const chosen=scienceCatalog.customFactors.find(item=>item.path===factor.value);if(chosen&&scienceDraft.groups.some(group=>typeof group.value!==typeof chosen.examples[0]))scienceDraft.groups=chosen.examples.slice(0,2).map((value,index)=>({label:String.fromCharCode(65+index),value}));}}
@@ -99,15 +99,39 @@ function captureStep(){
  if(scienceStep===4)scienceDraft.metrics=[scienceDraft.primary,...[...scienceRoot().querySelectorAll('[data-metric]:checked')].map(item=>item.dataset.metric)].filter((item,index,all)=>all.indexOf(item)===index);
 }
 function requestBody(){const body={...scienceDraft,groups:scienceDraft.groups.map(group=>({label:group.label,value:group.value}))};if(scienceDraft.template==='custom')body.factor=scienceDraft.factor;return body;}
-async function previewScience(){captureStep();const preview=await api('/api/science/preview',requestBody());const host=document.getElementById('science-estimate')||document.getElementById('science-review');if(!host)return preview;const estimate=preview.estimate;host.innerHTML='<strong>'+estimate.runs+' прогонов</strong> · '+estimate.independentSeeds+' независимых seeds. Оценка времени около '+estimate.seconds+' с, журнал решений около '+bytes(estimate.decisionBytes)+'. '+esc(estimate.note);return preview;}
-async function reviewScience(){const preview=await previewScience();const plan=preview.plan.science;const host=document.getElementById('science-review');host.innerHTML='<p>'+esc(plan.title)+'</p><ul>'+plan.groups.map(group=>'<li>Группа '+esc(group.label)+': '+esc(group.factorLabel)+' = '+esc(group.valueLabel)+'</li>').join('')+'</ul><ul>'+plan.fixed.map(item=>'<li>'+esc(item)+'</li>').join('')+'</ul>';}
-async function advance(){captureStep();if(scienceStep<4){scienceStep+=1;renderWizard();return;}const preview=await previewScience();const heavy=preview.estimate.runs*scienceDraft.ticks>20000||preview.estimate.decisionBytes>500*1024*1024||scienceDraft.recording==='detailed'&&scienceDraft.ticks>=1000;if(heavy&&!confirm('Серия большая: '+preview.estimate.runs+' прогонов. Журналы займут заметное место, срок — оценка, не обещание. Запустить?'))return;const started=await api('/api/science/start',requestBody());await refresh();scienceId=started.id;scienceView='study';scienceTab='overview';scienceStamp='';await window.scienceTick();}
+async function previewScience(){captureStep();const preview=await api('/api/science/preview',requestBody());const host=document.getElementById('science-estimate')||document.getElementById('science-review');if(!host||scienceStep===5)return preview;const estimate=preview.estimate;host.innerHTML='<strong>'+estimate.runs+' прогонов</strong> · '+estimate.independentSeeds+' независимых seeds. Оценка времени около '+estimate.seconds+' с, журнал решений около '+bytes(estimate.decisionBytes)+'. '+esc(estimate.note);return preview;}
+async function reviewScience(){
+ const preview=await previewScience(),host=$('science-review');
+ if(!host||scienceStep!==5)return;
+ const plan=preview.plan.science,estimate=preview.estimate;
+ host.innerHTML='<h2>'+esc(plan.title)+'</h2><p>'+esc(scienceDraft.hypothesis)+'</p><p><strong>'+
+  plan.groups.length+' групп · '+estimate.independentSeeds+' независимых seed · '+scienceDraft.repetitions+' повторов · '+estimate.runs+' прогонов</strong></p><p>'+
+  scienceDraft.ticks+' тиков на прогон · '+(scienceDraft.measurementTick==null?'измерение на финале':'измерение на тике '+scienceDraft.measurementTick)+'</p><ul>'+
+  plan.groups.map(group=>'<li>Группа '+esc(group.label)+' · '+esc(group.factorLabel)+' = '+esc(group.valueLabel)+'</li>').join('')+
+  '</ul><h3>Общие условия</h3><ul>'+plan.fixed.map(item=>'<li>'+esc(item)+'</li>').join('')+
+  '</ul><h3>Показатели</h3><p>Основной · '+esc(scienceMetric(scienceDraft.primary)?.title??scienceDraft.primary)+'</p><p>Дополнительные · '+
+  esc(scienceDraft.metrics.filter(id=>id!==scienceDraft.primary).map(id=>scienceMetric(id)?.title??id).join(', ')||'без дополнительных')+
+  '</p><p>'+esc(estimate.note)+'</p><p>Оценка записи решений '+bytes(estimate.decisionBytes)+'. Время около '+estimate.seconds+' с.</p>';
+}
+async function advance(){
+ captureStep();
+ if(scienceStep<5){scienceStep+=1;renderWizard();return;}
+ const start=$('science-next');start.disabled=true;
+ try{
+  const preview=await previewScience();
+  const heavy=preview.estimate.runs*scienceDraft.ticks>20000||preview.estimate.decisionBytes>500*1024*1024||scienceDraft.recording==='detailed'&&scienceDraft.ticks>=1000;
+  if(heavy&&!confirm('Серия большая. '+preview.estimate.runs+' прогонов. Запустить?'))return;
+  const started=await api('/api/science/start',requestBody());
+  await refresh();await openScience(started.id);
+ }finally{start.disabled=false;}
+}
 async function openScience(id){scienceId=id;scienceView='study';scienceTab='overview';scienceStamp='';sciencePayload=await api('/api/science/study?id='+encodeURIComponent(id));renderStudy();}
 function renderStudy(){
  const data=sciencePayload;if(!data)return;const series=data.series,study=data.study,paths=data.paths;const jobs=series.jobs,done=jobs.filter(job=>!['queued','running'].includes(job.status)).length;const active=jobs.find(job=>job.status==='running');
  const tabs=[['overview','Обзор'],['compare','Сравнение условий'],['stats','Подробная статистика'],['runs','Отдельные прогоны'],['files','Отчёт и файлы']];
- scienceRoot().innerHTML='<div class="page-title"><div><span class="eyebrow">ИССЛЕДОВАНИЕ</span><h1>'+esc(series.plan.science.title)+'</h1><p>'+esc(series.plan.science.hypothesis)+'</p></div><button type="button" id="science-back">К списку</button></div><div class="tabs">'+tabs.map(([id,label])=>'<button type="button" data-science-tab="'+id+'" class="'+(scienceTab===id?'active':'')+'">'+label+'</button>').join('')+'</div><div id="science-panel"></div>';
- document.getElementById('science-back').onclick=()=>{scienceView='list';renderList();};
+ scienceRoot().innerHTML='<div class="page-title"><div><span class="eyebrow">ИССЛЕДОВАНИЕ</span><h1>'+esc(series.plan.science.title)+'</h1><p>'+esc(series.plan.science.hypothesis)+'</p></div><button type="button" id="science-back">Результаты</button><button type="button" id="science-manage">Управление серией</button></div><div class="tabs">'+tabs.map(([id,label])=>'<button type="button" data-science-tab="'+id+'" class="'+(scienceTab===id?'active':'')+'">'+label+'</button>').join('')+'</div><div id="science-panel"></div>';
+ $('science-back').onclick=()=>showPage('catalog').catch(alertError);
+ $('science-manage').onclick=()=>window.openStudy(scienceId,null,'runs').catch(alertError);
  scienceRoot().querySelectorAll('[data-science-tab]').forEach(button=>button.onclick=()=>{scienceTab=button.dataset.scienceTab;renderStudy();});
  const panel=document.getElementById('science-panel');
  const progress='<div class="panel"><p>'+esc(series.plan.science.title)+'</p><p>Готово '+done+' из '+jobs.length+(active?' · сейчас '+esc(active.arm)+' seed '+esc(active.seed)+(active.progress?' · тик '+esc(active.progress.tick+' / '+active.progress.target):''):'')+'</p><progress max="'+jobs.length+'" value="'+done+'"></progress><p class="muted">'+esc(paths.absolute)+'</p><p class="muted">'+esc(active?.progress?.estimatedRemainingSeconds!=null?'Оценка остатка активного прогона: '+Math.round(active.progress.estimatedRemainingSeconds)+' с. Это не обещание срока.':'Оценки остатка пока нет.')+'</p></div>';

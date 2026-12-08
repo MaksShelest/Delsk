@@ -16,7 +16,7 @@ public partial class SavedWorldsScreen : ColorRect
         AddChild(scroll);
         var margin = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         scroll.AddChild(margin);
-        UiSafeArea.CenterColumn(scroll, margin, 620);
+        UiSafeArea.CenterColumn(scroll, margin, 920);
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 10);
         margin.AddChild(column);
@@ -30,10 +30,14 @@ public partial class SavedWorldsScreen : ColorRect
         if (notice.Length > 0) column.AddChild(GameUi.Text(notice, 16));
         if (worlds.Count == 0) column.AddChild(GameUi.Text(L("Сохранённых миров пока нет.", "No saved worlds yet."), 17));
 
+        var list = new GridContainer { Columns=2 };
+        list.AddThemeConstantOverride("h_separation",12);list.AddThemeConstantOverride("v_separation",12);
+        column.AddChild(list);
+        UiSafeArea.Track(list,()=>list.Columns=GetViewportRect().Size.X>=770?2:1);
         foreach (var world in worlds)
         {
-            var panel = new PanelContainer { Name = "World_" + world.Id };
-            column.AddChild(panel);
+            var panel = new PanelContainer { Name = "World_" + world.Id, SizeFlagsHorizontal=SizeFlags.ExpandFill };
+            list.AddChild(panel);
             var content = new VBoxContainer();
             panel.AddChild(content);
             string name = DisplayName(world, language);
@@ -68,7 +72,7 @@ public partial class SavedWorldsScreen : ColorRect
         ?? (SavedWorldStore.IsImported(world.Id) ? PlayerText.Local(language, "Прежняя партия", "Previous game") : MapName(world, language))
         ?? PlayerText.Local(language, "Мир без названия", "Unnamed world");
 
-    private static string? MapName(SavedWorld world, string language)
+    public static string? MapName(SavedWorld world, string language)
     {
         if (world.CustomMapName is { Length: > 0 } custom) return custom;
         if (world.Summary?.MapId is not { Length: > 0 } mapId) return null;

@@ -113,7 +113,7 @@ public partial class HudGodProbe : Control
             Named<SpinBox>(panel, "GodStockTarget").Value = 1000000000000;
             Press(panel, "GodStockApply");
             Check(session.Engine.ComputeStateHash() == hash, "Rejected capacity edit changed the world");
-            Check(Named<Label>(panel, "DeveloperStatus").Text.Contains("Не применено"), "Rejected edit was not explained");
+            Check(Named<Label>(panel, "DeveloperInterventionResult").Text.Contains("NoCapacity"), "Rejected edit was not explained");
             Choose(actor, 1);
             Named<SpinBox>(panel, "GodMoneyTarget").Value = 2.50;
             Press(panel, "GodMoneyApply");

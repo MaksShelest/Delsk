@@ -69,7 +69,7 @@ public partial class I6C6Probe : Control
             _app = GD.Load<PackedScene>("res://Playfield.tscn").Instantiate<Playfield>();
             AddChild(_app); await Frames(8); _app.SetProcess(false);
             Call(_app, "ShowMaps"); await Frames();
-            await Press(Named<Button>("ChooseMap")); await Press(Named<Button>("SelectMap_compact-valley"));
+            await Press(Named<Button>("NewGameSetup")); await Press(Named<Button>("ChooseMap")); await Press(Named<Button>("SelectMap_compact-valley"));
             await Press(Named<Button>("StartGame")); await Frames(6); _app.SetProcess(false);
             _session = Field<GameSession>(_app, "_session"); _session.SetPaused(true); Refresh();
             var stage = Field<PresentationStage>(_app, "_stage");

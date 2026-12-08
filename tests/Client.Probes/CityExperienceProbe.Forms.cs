@@ -11,7 +11,7 @@ public partial class CityExperienceProbe
     {
         // Explicit fixture attachment, not normal-start evidence: the saved world was prepared
         // through ordinary Core commands by the G2 tests. All subsequent actions use real UI.
-        _app.Notification((int)NotificationApplicationFocusOut);Invoke("DisposeModel");Invoke("ResetTablet",true);
+        _app.Notification((int)NotificationApplicationFocusOut);Invoke("DisposeModel","Closed");Invoke("ResetTablet",true);
         if(Field<SubViewportContainer>(_app,"_view") is {} old){old.GetParent().RemoveChild(old);old.QueueFree();Set("_view",null);Set("_stage",null);}
         var s=CheckpointStore.Load(System.IO.Path.Combine(folder,name+".save.json")).Session;s.SetPaused(true);
         long actor=long.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(folder,name+".actor")));

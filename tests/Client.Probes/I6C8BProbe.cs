@@ -104,8 +104,8 @@ public partial class I6C8BProbe : Control
             await Frames(5);
             var start = Find<Button>(app, "StartGame")!;
             var npc = Find<SpinBox>(app, "NpcCount")!;
-            Check(!npc.IsVisibleInTree() && Fits(start, view), "Simple home screen prioritizes starting the game");
-            Find<UiDisclosure>(app, "GameSettings")!.Open();
+            Check(!npc.IsVisibleInTree() && Fits(Find<Button>(app, "NewGameSetup")!, view), "Home prioritizes creating a world");
+            Find<Button>(app,"NewGameSetup")!.EmitSignal(Button.SignalName.Pressed);
             await Frames(2);
             Check(npc.IsVisibleInTree(), "Optional setup remains reachable");
             view.Size = new(405, 720);

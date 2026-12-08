@@ -306,23 +306,27 @@ public partial class Playfield : Control
         PauseForWorldSelection(Surface.Maps);
         DismissWorlds();
         DismissMaps();
-        FindSavedWorlds();
+        var (worlds, _) = FindSavedWorlds();
         var setup = new MapSelectionScreen(_language, _session is not null || _lastWorld is not null, ReadMap,
-            _newMapKey, _newDifficulty, _newModel, _newNpcCount, (key,count)=>ResolveNewGame(key,count,allowUnassigned:true).Scenario, _friendly);
+            _newMapKey, _newDifficulty, _newModel, _newNpcCount, (key,count)=>ResolveNewGame(key,count,allowUnassigned:true).Scenario, _friendly,
+            showHome:true,recent:worlds.FirstOrDefault(world=>world.Id==(_worldId??_lastWorld)));
         _mapSelection = setup;
         setup.MapChosen += BeginMap;
         setup.Continued += ContinueLastWorld;
         setup.WorldsRequested += ShowWorlds;
-        setup.LanguageChanged += () => { _language = _language == "ru" ? "en" : "ru"; ShowMaps(); };
-        setup.DisplaySettingsRequested += ToggleFullscreen;
-        setup.FeedbackSettingsRequested += OpenFeedbackSettings;
-        setup.AppearanceSettingsRequested += OpenAppearanceSettings;
+        setup.SettingsRequested += OpenGameSettings;
         setup.QuitRequested += ExitGame;
         setup.MapEditorRequested += () => OpenMapEditor(null);
         setup.TradeDemoRequested += () => CallDeferred(nameof(OpenTradeDemo));
         setup.UserMapEdit += OpenMapEditor;
         setup.UserMapChosen += BeginUserMap;
         AddChild(setup);
+#if DEBUG || DELSK_DEVELOPER
+        var tools=new VBoxContainer();
+        AddResearchLabButton(tools);
+        AddInspectionButton(tools);
+        setup.AddHomeToolGroup(tools);
+#endif
         if (MapHandoff.Play is { } pending)
         {
             _userMapPath = pending;
@@ -342,6 +346,7 @@ public partial class Playfield : Control
     private void OfferPendingUserPlay()
     {
         if (_userMapPath is not { } path || _mapSelection is null) return;
+        _mapSelection.OpenSetup();
         _mapSelection.EnsureSpecialization(()=>BeginUserMap(path),()=>{_userMapPath=null;MapHandoff.ClearPlay();});
     }
 
@@ -959,50 +964,46 @@ public partial class Playfield : Control
         column.AddChild(_cards);
         _cardsSignature = "";
 
-        _menu = new ColorRect { Theme=TabletDesign.Theme,Color = new Color("edf1eb"), MouseFilter = MouseFilterEnum.Stop };
+        _menu = new ColorRect { Theme=TabletDesign.Theme,Color = new Color("edf1eb"), MouseFilter = MouseFilterEnum.Stop, Visible=false };
         _menu.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(_menu);
         var menuScroll=new ScrollContainer{HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled};menuScroll.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);_menu.AddChild(menuScroll);
-        var center = new MarginContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};menuScroll.AddChild(center);UiSafeArea.CenterColumn(menuScroll,center,440);
-        var box = new VBoxContainer { SizeFlagsHorizontal=SizeFlags.ExpandFill };center.AddChild(box);
-        box.AddChild(new Label { Text = T("menu.title") + " · " + PlayMaps.Name(_mapKey, _language), HorizontalAlignment = HorizontalAlignment.Center,AutowrapMode=TextServer.AutowrapMode.WordSmart });
-        box.AddChild(new Label { Text = T("menu.escape"), AutowrapMode = TextServer.AutowrapMode.WordSmart });
-        if (_recoveredSaveTick is long tick)
-            box.AddChild(new Label { Name = "RecoveredSaveNotice", AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                Text = L($"Открыта резервная копия партии на тике {tick}.", $"Opened the game's backup at tick {tick}.") });
-        Button(box, "menu.continue", ContinueGame);GameUi.Primary(box.GetChildren().OfType<Button>().Last());
-#if DEBUG
-        Button(box, "menu.debug", OpenDebug);
-#endif
-        DeveloperMenu(box);
+        var center=new MarginContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        menuScroll.AddChild(center);UiSafeArea.CenterColumn(menuScroll,center,880);
+        var box=new VBoxContainer();box.AddThemeConstantOverride("separation",12);center.AddChild(box);
+        box.AddChild(TabletDesign.Heading(L("Пауза","Paused"),30));
+        _pauseWorldClock=GameUi.Text("",16);box.AddChild(_pauseWorldClock);
+        if(_recoveredSaveTick is long tick)
+            box.AddChild(new Label{Name="RecoveredSaveNotice",AutowrapMode=TextServer.AutowrapMode.WordSmart,
+                Text=L($"Открыта резервная копия партии на тике {tick}.",$"Opened the game's backup at tick {tick}.")});
+        box.AddChild(GameUi.Button("PauseResume",T("menu.continue"),ContinueGame,true));
+        var columns=new TabletColumns{Breakpoint=650};box.AddChild(columns);
+        var world=new VBoxContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        var game=new VBoxContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        columns.AddChild(GameUi.Card(world));columns.AddChild(GameUi.Card(game));
+        world.AddChild(GameUi.Hint(L("Текущий мир","Current world")));
+        _pauseWorldName=GameUi.Text("",21);world.AddChild(_pauseWorldName);
+        var saved=GameUi.Hint("");world.AddChild(GameUi.Button("SaveCurrentWorld",L("Сохранить мир","Save world"),()=>{
+            saved.Text=TrySaveCurrent()?L($"Сохранено на тике {_session.Engine.Tick}.",$"Saved at tick {_session.Engine.Tick}."):"";
+        }));world.AddChild(saved);
+        world.AddChild(GameUi.Button("OpenMyWorlds",L("Мои миры","My worlds"),ShowWorlds));
+        world.AddChild(GameUi.Button("PauseNewGame",L("Новая игра","New game"),OpenNewGameSetup));
+        world.AddChild(GameUi.Button("PauseMainMenu",L("Главное меню","Main menu"),()=>{if(TrySaveCurrent())ShowMaps();}));
+        game.AddChild(GameUi.Hint(L("Игра","Game")));
+        game.AddChild(GameUi.Button("OpenGameSettings",L("Настройки","Settings"),OpenGameSettings));
+        game.AddChild(GameUi.Button("PauseHelp",L("Справка","Help"),()=>OpenHelp()));
+        game.AddChild(GameUi.Button("PauseQuit",T("menu.exit"),ExitGame));
 #if DEBUG || DELSK_DEVELOPER
-        AddResearchLabButton(box);
-        AddInspectionButton(box);
-        var leave = new Button { Text = L("Выйти из текущего мира", "Leave this world") };
-        leave.Pressed += LeaveWorld;
-        box.AddChild(leave);
+        var diagnostics=new VBoxContainer();
+#if DEBUG
+        Button(diagnostics,"menu.debug",OpenDebug);
 #endif
-        var worlds = new Button { Name = "OpenMyWorlds", Text = L("Мои миры", "My worlds") };
-        worlds.Pressed += ShowWorlds;
-        box.AddChild(worlds);
-        var chooseMap = new Button { Text = PlayerText.Local(_language, "Выбрать карту / новая партия", "Choose map / new game"), FocusMode = FocusModeEnum.None };
-        chooseMap.Pressed += ShowMaps;
-        box.AddChild(chooseMap);
-        Button(box, "language", ChangeLanguage);
-        var feedbackSettings=new Button{Text=L("Реплики и звук","Speech and audio"),FocusMode=FocusModeEnum.None};feedbackSettings.Pressed+=OpenFeedbackSettings;box.AddChild(feedbackSettings);
-        var appearance = new Button { Text = L("Оформление и персонажи", "Appearance and characters"), FocusMode = FocusModeEnum.None };
-        appearance.Pressed += OpenAppearanceSettings; box.AddChild(appearance);
-        var display = new Button { Text = L("Полный экран / окно", "Fullscreen / window"), FocusMode = FocusModeEnum.None };
-        display.Pressed += ToggleFullscreen; box.AddChild(display);
-        var advanced=new CheckButton{Name="InterfaceAdvanced",Text=L("Расширенный интерфейс","Advanced interface"),ButtonPressed=!_friendly,FocusMode=FocusModeEnum.None};
-        advanced.Toggled+=on=>SetSimple(!on);box.AddChild(advanced);
-        var outlines=new CheckButton{Name="OwnershipOutlines",Text=L("Контуры участков на поле","Plot outlines in the world"),ButtonPressed=_showOwnership,FocusMode=FocusModeEnum.None};
-        outlines.Toggled+=on=>{_showOwnership=on;_hudPlots?.SetPressedNoSignal(on);_cityMapPanel?.SetWorldOwnership(on);SaveCityExperience();Refresh();};box.AddChild(outlines);
-        var guide=new CheckButton{Name="StarterGuide",Text=L("Подсказка текущей цели","Current-goal hint"),ButtonPressed=_guideVisible,FocusMode=FocusModeEnum.None};
-        guide.Toggled+=on=>{_guideVisible=on;SaveInterface();Refresh();};box.AddChild(guide);
-        var handbook = new Button { Text = L("Справка", "Help"), FocusMode = FocusModeEnum.None };
-        handbook.Pressed += () => OpenHelp(); box.AddChild(handbook);
-        Button(box, "menu.exit", ExitGame);GameUi.FitControls(box,440);
+        DeveloperMenu(diagnostics);
+        AddResearchLabButton(diagnostics);
+        AddInspectionButton(diagnostics);
+        diagnostics.AddChild(GameUi.Button("DeveloperLeaveWorld",L("Выгрузить текущий мир","Unload current world"),LeaveWorld));
+        box.AddChild(new UiDisclosure(L("Инструменты разработчика","Developer tools"),diagnostics){Name="DeveloperToolsGroup"});
+#endif
         RebuildTablet();
         ApplySurface();
     }
@@ -1018,7 +1019,28 @@ public partial class Playfield : Control
         if (_playChrome is not null) _playChrome.Visible = _surface == Surface.Play;
         if (_surface != Surface.Play && _provincial is not null) _provincial.Hide();
         if (_panel is not null) _panel.Visible = _surface == Surface.Debug;
-        if (_menu is not null) _menu.Visible = _surface == Surface.Menu;
+        if (_menu is not null)
+        {
+            if (_surface == Surface.Menu && !_menu.Visible) RefreshPauseSummary();
+            _menu.Visible = _surface == Surface.Menu;
+        }
+    }
+
+    private Label? _pauseWorldClock;
+    private Label? _pauseWorldName;
+    private void RefreshPauseSummary()
+    {
+        long tick=_session.Engine.Tick;
+        if(_pauseWorldClock is not null)_pauseWorldClock.Text=L($"Тик {tick} · {GameTime(tick)}",$"Tick {tick} · {GameTime(tick)}");
+        if(_pauseWorldName is null)return;
+        _pauseWorldName.Text=_scenario.Layout?.SourceName??PlayMaps.Name(_mapKey,_language);
+        try
+        {
+            var info=_worlds.List().FirstOrDefault(world=>world.Id==_worldId);
+            if(info is not null)_pauseWorldName.Text=SavedWorldsScreen.DisplayName(info,_language);
+        }
+        catch(Exception failure) when(failure is IOException or UnauthorizedAccessException)
+        { GD.PushWarning(failure.Message); }
     }
 
     private void OpenMenu()

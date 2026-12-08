@@ -10,7 +10,7 @@ public partial class Playfield
 
     partial void DeveloperMenu(VBoxContainer menu)
     {
-        var button = new Button { Text = L("Разработчик · режим бога и журнал", "Developer · god mode and journal"), FocusMode = FocusModeEnum.None };
+        var button = new Button { Name = "OpenDeveloperPanel", Text = L("Панель разработчика", "Developer panel") };
         menu.AddChild(button);
         button.Pressed += OpenDeveloperPanel;
     }
@@ -67,7 +67,8 @@ public partial class Playfield
         if (now >= _nextAdvanceRefresh || state != _developer.AdvanceStatus)
         {
             _nextAdvanceRefresh = now + 200;
-            _developerPanel!.RefreshAdvance();
+            if (_developer.AdvanceTarget is null) _developerPanel!.RefreshData();
+            else _developerPanel!.RefreshAdvance();
             if (_session.Engine.Tick != prior || state != _developer.AdvanceStatus) Refresh();
         }
     }

@@ -130,6 +130,7 @@ public partial class SavedWorldsProbe : Control
         CheckpointStore.Save(first, _store.LegacyPath("economy"));
         byte[] legacy = File.ReadAllBytes(_store.LegacyPath("economy"));
         await Click(Button("WorldsNewGame"));
+        await Click(Button("NewGameBack"));
         await English();
         await Click(Button("OpenMyWorlds"));
         Check(_store.List().Count == 2 && Text("My worlds"), "Legacy import or English screen missing");
@@ -180,7 +181,7 @@ public partial class SavedWorldsProbe : Control
 
     private async Task Start(string name, string seed)
     {
-        Named<UiDisclosure>("GameSettings").Open();
+        Named<UiDisclosure>("AdvancedWorldOptions").Open();
         Named<LineEdit>("NewWorldName").Text = name;
         Named<LineEdit>("NewWorldSeed").Text = seed;
         await Click(Button("StartGame"));
@@ -197,10 +198,8 @@ public partial class SavedWorldsProbe : Control
 
     private async Task English()
     {
-        var map = (MapSelectionScreen)typeof(Playfield).GetField("_mapSelection", Private)!.GetValue(_game)!;
-        ((UiDisclosure)map.AdditionalSettings.GetParent()).Open();
-        await Frames();
-        await Click(_game.FindChildren("*", "Button", true, false).OfType<Button>().Single(b => b.Text == "English"));
+        await Click(Button("OpenGameSettings"));
+        await Click(Button("GameLanguage"));
     }
 
     private async Task Screenshot(string file)
@@ -221,7 +220,8 @@ public partial class SavedWorldsProbe : Control
             if (node is ScrollContainer scroll) scroll.EnsureControlVisible(button);
         await Frames();
         Check(!button.Disabled && button.IsVisibleInTree(), "Unavailable button " + button.Name);
-        return button.GetGlobalRect().GetCenter();
+        var point=button.GetGlobalRect().GetCenter();
+        return button.GetWindow()==GetWindow()?point:point+button.GetWindow().Position;
     }
 
     private async Task Click(BaseButton button)

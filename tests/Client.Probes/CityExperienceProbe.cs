@@ -60,13 +60,10 @@ public partial class CityExperienceProbe : Control
     private async Task StartMap(string map,int count)
     {
         _app=GD.Load<PackedScene>("res://Playfield.tscn").Instantiate<Playfield>();AddChild(_app);await Frames(5);
+        if(_language=="en"){await Click(Named<Button>("OpenGameSettings"));await Click(Named<Button>("GameLanguage"));}
+        await Click(Named<Button>("NewGameSetup"));
         var setup=Field<MapSelectionScreen>(_app,"_mapSelection");
-        ((UiDisclosure)setup.AdditionalSettings.GetParent()).Open();await Frames();await Click(TextButton("English"));
-        setup=Field<MapSelectionScreen>(_app,"_mapSelection");
-        if(All(setup).OfType<UiDisclosure>().FirstOrDefault(s=>s.Name=="GameSettings") is {} gameSettings)
-        {gameSettings.Open();await Frames();}
         await Number(All(setup).OfType<SpinBox>().Single(s=>s.Name=="NpcCount"),count.ToString());
-        if(_language=="ru"){((UiDisclosure)setup.AdditionalSettings.GetParent()).Open();await Frames();await Click(TextButton("Русский"));}
         if(PlayMaps.UserCatalog.Contains(map))
         {await Click(Named<Button>("ChooseMap"));await Click(Named<Button>("SelectMap_"+map));await Click(Named<Button>("StartGame"));}
         else
@@ -111,21 +108,21 @@ public partial class CityExperienceProbe : Control
         long focusTick=Session.Engine.Tick;_app.Notification((int)NotificationApplicationFocusOut);await Frames(8);Check(Session.Engine.Tick==focusTick,"Focus loss advanced world");_app.Notification((int)NotificationApplicationFocusIn);
         await Press(Key.Escape);await OpenPlayerSection("tutorial","Обучение","Guide");Check(All(_app).OfType<CityJourneyPanel>().Any(p=>p.IsVisibleInTree()),"No short tutorial");
         await Click(Named<Button>("JourneyNext"));Check(Field<CityReadState>(_app,"_cityRead").TutorialPage==1,"Guide did not retain next page");await Press(Key.Escape);
-        await Click(TextButton(_language=="ru"?"Меню":"Menu"));await Click(TextButton(_language=="ru"?"Оформление и персонажи":"Appearance and characters"));
+        await Click(TextButton(_language=="ru"?"Меню":"Menu"));await Click(Named<Button>("OpenGameSettings"));await Click(Named<Button>("GameAppearance"));
         string cosmetic=Session.Engine.ComputeStateHash();await Click(Named<Button>("WorldSkinSet"));await Click(Named<Button>("PeopleSkinSet"));Check(Session.Engine.ComputeStateHash()==cosmetic,"Skin changed authoritative state");
         var appearance=All(_app).OfType<AcceptDialog>().Single(d=>d.Name=="AppearanceSettings");await Click(appearance.GetOkButton());
         int menuWidth=Math.Max(800,width);GetWindow().Size=new(menuWidth,440);GetWindow().ContentScaleSize=GetWindow().Size;await Frames();
-        await Click(TextButton(_language=="ru"?"Выбрать карту / новая партия":"Choose map / new game"));
+        await Click(Named<Button>("PauseNewGame"));
         var setup=Field<MapSelectionScreen>(_app,"_mapSelection");await Frames();Check(setup.GetGlobalRect().End.X<=menuWidth+1,"Setup exceeds narrow window");
         await Click(Named<Button>("ChooseMap"));var catalog=Named<Control>("MapCatalog");Check(catalog.Size.X<=menuWidth,"Catalog wider than mobile window");await Click(Named<Button>("CloseMapCatalog"));
-        await Capture("setup-"+_language+"-"+width);await Click(TextButton(_language=="ru"?"Продолжить":"Continue"));
+        await Capture("setup-"+_language+"-"+width);await Click(Named<Button>("NewGameBack"));await Click(Named<Button>("ContinueGame"));
         // Continue enters live play now. Hold the automatic frame clock on both sides
         // of this comparison so slow window frames cannot consume the restored tick.
         _app.SetProcess(false);_app.Notification((int)NotificationApplicationFocusOut);
         long savedTick=Session.Engine.Tick;string savedHash=Session.Engine.ComputeStateHash();
         RemoveChild(_app);_app.QueueFree();await Frames();
         _app=GD.Load<PackedScene>("res://Playfield.tscn").Instantiate<Playfield>();AddChild(_app);_app.SetProcess(false);await Frames(5);
-        if(_language=="en"){var menu=Field<MapSelectionScreen>(_app,"_mapSelection");((UiDisclosure)menu.AdditionalSettings.GetParent()).Open();await Frames();await Click(TextButton("English"));}
+        if(_language=="en"){await Click(Named<Button>("OpenGameSettings"));await Click(Named<Button>("GameLanguage"));}
         await Click(TextButton(_language=="ru"?"Продолжить":"Continue"));
         Check(Field<SubViewportContainer>(_app,"_view").Visible,"Continue did not open live play");
         Check(Session.Engine.Tick==savedTick&&Session.Engine.Configuration().Participants.Length==count+1

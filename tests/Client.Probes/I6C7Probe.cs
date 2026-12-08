@@ -114,7 +114,7 @@ public partial class I6C7Probe : Control
             _app = GD.Load<PackedScene>("res://Playfield.tscn").Instantiate<Playfield>();
             AddChild(_app); await Frames(8); _app.SetProcess(false);
             Call(_app, "ShowMaps"); await Frames();
-            await Press(Named<Button>("ChooseMap")); await Press(Named<Button>("SelectMap_compact-valley"));
+            await Press(Named<Button>("NewGameSetup")); await Press(Named<Button>("ChooseMap")); await Press(Named<Button>("SelectMap_compact-valley"));
             await Press(Named<Button>("StartGame")); await Frames(6); _app.SetProcess(false);
             _session = Field<GameSession>(_app, "_session"); _session.SetPaused(true); Refresh();
             await SimpleHud();
@@ -199,8 +199,10 @@ public partial class I6C7Probe : Control
     private async Task Advanced()
     {
         await Press(Named<Button>("HudMenu")); await Frames(2);
+        await Press(Named<Button>("OpenGameSettings")); await Frames();
         await Press(Named<Button>("InterfaceAdvanced")); await Frames(2);
-        await Press(All(_app).OfType<Button>().First(b => b.IsVisibleInTree() && b.Text == "Продолжить")); await Frames(3);
+        await Press(Named<AcceptDialog>("GameSettingsDialog").GetOkButton()); await Frames();
+        await Press(Named<Button>("PauseResume")); await Frames(3);
         Check(!Field<bool>(_app, "_friendly"), "advanced mode is on");
         Check(Named<Button>("HudPlots").IsVisibleInTree() && Named<Button>("HudHelp").IsVisibleInTree(), "advanced HUD keeps plots and help");
         Check(Named<Button>("HudTablet").Text.Contains("Планшет", StringComparison.Ordinal), "advanced tablet title is restored");
@@ -214,8 +216,10 @@ public partial class I6C7Probe : Control
         await Shot("09-advanced-tablet");
         Call(_app, "CloseTablet"); await Frames();
         await Press(Named<Button>("HudMenu")); await Frames();
+        await Press(Named<Button>("OpenGameSettings")); await Frames();
         await Press(Named<Button>("InterfaceAdvanced")); await Frames();
-        await Press(All(_app).OfType<Button>().First(b => b.IsVisibleInTree() && b.Text == "Продолжить")); await Frames(2);
+        await Press(Named<AcceptDialog>("GameSettingsDialog").GetOkButton()); await Frames();
+        await Press(Named<Button>("PauseResume")); await Frames(2);
         Check(Field<bool>(_app, "_friendly"), "simple mode returns immediately");
     }
 

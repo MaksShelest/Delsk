@@ -57,7 +57,7 @@ public partial class I6C2Probe : Control
     private async Task Maps()
     {
         var menu=Field<MapSelectionScreen>(_app,"_mapSelection");
-        Check(menu.SelectedMap==PlayMaps.CompactValley,"default Small valley");await Click("ChooseMap");
+        Check(menu.SelectedMap==PlayMaps.CompactValley,"default Small valley");await Click("NewGameSetup");await Click("ChooseMap");
         Check(All(_app).Count(n=>n.Name.ToString().StartsWith("MapCard_"))==2,"exactly two current map cards");
         Check(All(_app).OfType<Label>().Any(l=>l.Text=="Лесной край"),"localized Woodland Region name");
         await Shot("05-map-catalog");await Click("SelectMap_second");
