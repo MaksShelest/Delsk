@@ -55,6 +55,30 @@ public sealed partial class GameSession
         }
         _playback = p with { NextIndex = next };
     }
+    internal void PrepareInspectionPlayback(RecordedCommand[] tape, ResearchModification[] modifications, long finalTick)
+    {
+        if (_controllers.Length != 0 || !tape.Take(_tape.Count).SequenceEqual(_tape) ||
+            !modifications.Take(Engine.ResearchModifications.Length).SequenceEqual(Engine.ResearchModifications) ||
+            modifications.Length > 1024 || modifications.Where((m, i) => m.Sequence != i + 1 ||
+                i > 0 && m.Tick < modifications[i - 1].Tick).Any())
+            throw new CheckpointException("InspectionReplayPrefixMismatch");
+#if !DELSK_DEVELOPER
+        if (modifications.Any(m => m.Kind is not (SimulationEngine.ResearchContinuation or SimulationEngine.ResearchHiringRule)))
+            throw new CheckpointException("DeveloperSessionUnsupported");
+#endif
+        var pending = tape.Skip(_tape.Count).ToArray();
+        _unrestoredControllers = [];
+        _controllerAwaiting.Clear();
+        _controllerTurns.Clear();
+        _controllerSamples.Clear();
+        _observationPool = null;
+        _playback = null;
+        _researchPlayback = modifications;
+        _researchIndex = Engine.ResearchModifications.Length;
+        SetPaused(false);
+        ConfigurePlayback(pending, finalTick, "inspection-recorded-inputs");
+    }
+
     public void AdvanceTo(long finalTick)
     {
         if (Paused || finalTick < Engine.Tick || finalTick > Engine.Configuration().MaxTicks)

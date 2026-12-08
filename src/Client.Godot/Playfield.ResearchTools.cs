@@ -1,0 +1,164 @@
+#if DEBUG || DELSK_DEVELOPER
+using System.Diagnostics;
+
+using System.Text.Json;
+using Godot;
+
+public partial class Playfield
+{
+    private bool _labLaunching, _labHold;
+
+    private void AddResearchLabButton(Container parent)
+    {
+        if (OS.GetName() is not ("Windows" or "Linux" or "macOS")) return;
+        var button = new Button { Name = "ResearchLabButton", Text = L("Исследовательская лаборатория", "Research Lab") };
+        button.Pressed += ShowLabChoices;
+        parent.AddChild(button);
+    }
+
+    private void ShowLabChoices()
+    {
+        if (_labLaunching) return;
+        DeveloperReset();
+        OpenMenu();
+        _labHold = true;
+        var dialog = new ConfirmationDialog
+        {
+            Name = "ResearchLabChoices",
+            Title = L("Исследовательская лаборатория", "Research Lab"),
+            DialogText = L("Мир останется на паузе, пока вы работаете в лаборатории.", "The world stays paused while you use the lab."),
+            OkButtonText = L("Открыть лабораторию", "Open Research Lab"),
+            CancelButtonText = L("Отмена", "Cancel")
+        };
+        dialog.AddButton(L("Открыть лабораторию и закрыть игру", "Open Research Lab and close the game"), false, "exit");
+        void Launch(bool exitOnSuccess)
+        {
+            dialog.Hide();
+            dialog.QueueFree();
+            Callable.From(() => LaunchResearchLab(exitOnSuccess)).CallDeferred();
+        }
+        dialog.Confirmed += () => Launch(false);
+        dialog.CustomAction += _ => Launch(true);
+        dialog.Canceled += dialog.QueueFree;
+        AddChild(dialog);
+        UiSafeArea.Popup(dialog, this, new(620, 150));
+    }
+
+    private async void LaunchResearchLab(bool exitOnSuccess)
+    {
+        if (_labLaunching) return;
+        _labLaunching = true;
+        var progress = new AcceptDialog
+        {
+            Name = "ResearchLabLaunchStatus",
+            Title = L("Исследовательская лаборатория", "Research Lab"),
+            DialogText = L("Запускаю лабораторию. При первой сборке Runner это может занять несколько минут.",
+                "Starting the lab. Building Runner for the first time may take a few minutes.")
+        };
+        AddChild(progress);
+        UiSafeArea.Popup(progress, this, new(520, 135));
+        progress.Confirmed += progress.Hide;
+        progress.Canceled += progress.Hide;
+
+        string? receipt = null;
+        try
+        {
+            var (root, installed) = FindLab();
+            string output = installed
+                ? ProjectSettings.GlobalizePath("user://research-lab")
+                : Path.Combine(root, "artifacts", "lab");
+            string requests = ProjectSettings.GlobalizePath("user://lab-launch");
+            Directory.CreateDirectory(requests);
+            receipt = Path.Combine(requests, Guid.NewGuid().ToString("N") + ".json");
+            using var child = StartLab(root, output, receipt, installed);
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(385));
+            while (!File.Exists(receipt))
+            {
+                if (child.HasExited && !File.Exists(receipt))
+                    throw new InvalidOperationException(L("Лаборатория завершилась при запуске. Проверьте Python 3.10+ и журналы в ",
+                        "The lab exited during startup. Check Python 3.10+ and the logs in ") + Path.Combine(output, "startup"));
+                await Task.Delay(150, deadline.Token);
+            }
+            using var result = JsonDocument.Parse(File.ReadAllText(receipt));
+            var json = result.RootElement;
+            string? status = json.GetProperty("status").GetString();
+            if (status is not ("ready" or "existing"))
+                throw new InvalidOperationException(json.GetProperty("message").GetString());
+            string url = await VerifyLab(json);
+            if (!IsInsideTree() || _left) return;
+            if (OS.ShellOpen(url) != Error.Ok)
+                throw new InvalidOperationException(L("Лаборатория готова. Откройте в браузере ", "The lab is ready. Open in a browser: ") + url);
+            progress.DialogText = status == "existing"
+                ? L("Открыта действующая лаборатория.", "Opened the existing lab.")
+                : L("Лаборатория запущена.", "Research Lab is running.");
+            if (!exitOnSuccess) UiSafeArea.Popup(progress, this, new(520, 135));
+            else { progress.QueueFree(); ExitGame(); }
+        }
+        catch (Exception error)
+        {
+            if (!GodotObject.IsInstanceValid(progress) || !IsInsideTree()) return;
+            progress.DialogText = L("Не удалось открыть лабораторию. ", "Could not open the lab. ") + error.Message;
+            UiSafeArea.Popup(progress, this, new(640, 185));
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(progress))
+            {
+                progress.VisibilityChanged += () => { if (!progress.Visible) progress.QueueFree(); };
+                if (!progress.Visible) progress.QueueFree();
+            }
+            _labLaunching = false;
+            if (receipt is not null)
+                try { File.Delete(receipt); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { GD.PushWarning(ex.Message); }
+        }
+    }
+
+    private static (string Root, bool Installed) FindLab()
+    {
+        string packaged = Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!, "ResearchLab");
+        if (File.Exists(Path.Combine(packaged, "scripts", "research_lab.py"))) return (packaged, true);
+        for (var item = new DirectoryInfo(ProjectSettings.GlobalizePath("res://")); item is not null; item = item.Parent)
+        {
+            packaged = Path.Combine(item.FullName, "ResearchLab");
+            if (File.Exists(Path.Combine(packaged, "scripts", "research_lab.py"))) return (packaged, true);
+            if (File.Exists(Path.Combine(item.FullName, "ResearchLab.cmd")) &&
+                File.Exists(Path.Combine(item.FullName, "src", "Research.Runner", "Research.Runner.csproj")))
+                return (item.FullName, false);
+        }
+        throw new FileNotFoundException("Компоненты ResearchLab не найдены рядом с Developer-клиентом или в исходниках.");
+    }
+
+    private static Process StartLab(string root, string output, string receipt, bool installed)
+    {
+        string[] names = OperatingSystem.IsWindows() ? ["py", "python"] : ["python3", "python"];
+        foreach (string executable in names)
+        {
+            var start = new ProcessStartInfo(executable) { WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true };
+            if (executable == "py") start.ArgumentList.Add("-3");
+            foreach (var argument in new[] { Path.Combine(root, "scripts", "research_lab.py"), installed ? "--installed" : "--prepare",
+                "--port", "0", "--output", output, "--launch-receipt", receipt })
+                start.ArgumentList.Add(argument);
+            try { if (Process.Start(start) is { } running) return running; }
+            catch (System.ComponentModel.Win32Exception) { }
+        }
+        throw new FileNotFoundException("Python 3.10+ не найден в PATH.");
+    }
+
+    private static async Task<string> VerifyLab(JsonElement json)
+    {
+        var url = new Uri(json.GetProperty("url").GetString()!);
+        if (url.Scheme != "http" || url.Host != "127.0.0.1" || url.UserInfo.Length != 0 ||
+            url.PathAndQuery != "/" || url.Fragment.Length != 0)
+            throw new InvalidOperationException("Некорректный адрес исследовательской лаборатории.");
+        string? instance = json.GetProperty("instance").GetString();
+        using var http = new System.Net.Http.HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
+            { Timeout = TimeSpan.FromSeconds(3), MaxResponseContentBufferSize = 4096 };
+        using var health = JsonDocument.Parse(await http.GetStringAsync(new Uri(url, "api/health")));
+        if (instance is null || health.RootElement.GetProperty("application").GetString() != "Delsk Research Lab" ||
+            health.RootElement.GetProperty("instance").GetString() != instance)
+            throw new InvalidOperationException("Локальный host не подтвердил запуск Delsk Research Lab.");
+        return url.AbsoluteUri;
+    }
+}
+#endif

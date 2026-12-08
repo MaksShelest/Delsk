@@ -39,4 +39,6 @@ public interface ILocalModelAdapter
 public interface ILocalModelProvider : ILocalModelAdapter, IDisposable
 {
     Task<string> CheckAvailabilityAsync(CancellationToken token);
+    bool Retain();
+    Task<ModelShutdown> CloseUsageAsync(string reason, int cancelled, bool drained, bool allowUnload = true);
 }

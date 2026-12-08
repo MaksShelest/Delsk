@@ -8,21 +8,25 @@ namespace Agents.Llm;
 
 public record OllamaSettings(string Endpoint = "http://127.0.0.1:11434/", string Model = "qwen3.5:4b",
     int ContextTokens = 4096, int MaximumOutputTokens = 512, int Seed = 42,
-    [property:JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double Temperature = 0);
+    [property:JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double Temperature = 0,
+    [property:JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int KeepAliveSeconds = 0,
+    [property:JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ModelLifecycleSettings? Lifecycle = null);
 
 public sealed class OllamaAdapter : ILocalModelProvider
 {
     private readonly HttpClient _http;
     private readonly OllamaSettings _settings;
     private readonly Uri _endpoint;
-    public OllamaAdapter(OllamaSettings settings, HttpMessageHandler? handler = null)
+    private readonly ModelOwnership _ownership;
+    public OllamaAdapter(OllamaSettings settings, HttpMessageHandler? handler = null, bool trackUse = false)
     {
         if (!Uri.TryCreate(settings.Endpoint, UriKind.Absolute, out var uri) || !uri.IsLoopback ||
             uri.Scheme is not ("http" or "https") || uri.UserInfo.Length != 0 || uri.Query.Length != 0 ||
             uri.Fragment.Length != 0 || uri.AbsolutePath != "/" || string.IsNullOrWhiteSpace(settings.Model) ||
             settings.Model.Length > 120 || settings.Model.Any(char.IsControl) || settings.ContextTokens is < 256 or > 4096 ||
-            settings.MaximumOutputTokens is < 16 or > 512 || !double.IsFinite(settings.Temperature) || settings.Temperature is < 0 or > 2) throw new ArgumentException("Invalid local Ollama configuration");
+            settings.MaximumOutputTokens is < 16 or > 512 || !double.IsFinite(settings.Temperature) || settings.Temperature is < 0 or > 2 || settings.KeepAliveSeconds is < 0 or > 3600) throw new ArgumentException("Invalid local Ollama configuration");
         _settings = settings; _endpoint = new(uri, "api/chat");
+        _ownership = new(uri, "ollama", settings.Model, settings.Lifecycle, trackUse);
         _http = new(handler ?? new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
     }
     public async Task<string> CheckAvailabilityAsync(CancellationToken token)
@@ -48,10 +52,11 @@ public sealed class OllamaAdapter : ILocalModelProvider
     public async Task<ModelReply> CompleteStructuredAsync(string prompt, object schema, CancellationToken cancellationToken)
     {
         var watch = Stopwatch.StartNew();
+        if (!Retain()) return new(null, "ModelLeaseUnavailable");
         byte[] body = JsonSerializer.SerializeToUtf8Bytes(new
         {
             // qwen3.5 по умолчанию думает и забирает весь num_predict, оставляя content пустым.
-            model = _settings.Model, stream = false, think = false, format = schema, keep_alive = "5m",
+            model = _settings.Model, stream = false, think = false, format = schema, keep_alive = _settings.KeepAliveSeconds == 0 ? "5m" : FormattableString.Invariant($"{_settings.KeepAliveSeconds}s"),
             options = new { num_ctx = _settings.ContextTokens, num_predict = _settings.MaximumOutputTokens, temperature = _settings.Temperature, seed = _settings.Seed },
             messages = new[] { new { role = "user", content = prompt } }
         });
@@ -87,5 +92,30 @@ public sealed class OllamaAdapter : ILocalModelProvider
         catch (Exception e) when (e is HttpRequestException or IOException or JsonException or InvalidOperationException or KeyNotFoundException)
         { return new(null, "ModelUnavailable", watch.ElapsedMilliseconds); }
     }
-    public void Dispose() => _http.Dispose();
+    public bool Retain() => _ownership.Retain();
+    public Task<ModelShutdown> CloseUsageAsync(string reason, int cancelled, bool drained, bool allowUnload = true) =>
+        _ownership.CloseAsync(reason, cancelled, drained, allowUnload, Unload);
+
+    private async Task<(string, bool?)> Unload(CancellationToken token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(_endpoint, "generate"))
+        {
+            Content = new StringContent(JsonSerializer.Serialize(new { model = _settings.Model, prompt = "", stream = false, keep_alive = 0 }),
+                Encoding.UTF8, "application/json")
+        };
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+        if (response.StatusCode is HttpStatusCode.MethodNotAllowed or HttpStatusCode.NotImplemented) return ("UnloadUnsupported", null);
+        if (!response.IsSuccessStatusCode) return ("UnloadHttpError", null);
+        using var state = await _http.GetAsync(new Uri(_endpoint, "ps"), HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+        if (!state.IsSuccessStatusCode) return ("UnloadAcknowledged", null);
+        using var doc = await ModelWire.ReadBounded(state, token).ConfigureAwait(false);
+        if (doc is null || !doc.RootElement.TryGetProperty("models", out var loaded) || loaded.ValueKind != JsonValueKind.Array)
+            return ("UnloadAcknowledged", null);
+        static string Tag(string name) => name.LastIndexOf(':') > name.LastIndexOf('/') ? name : name + ":latest";
+        bool present = loaded.EnumerateArray().Any(item => item.TryGetProperty("name", out var name) &&
+            name.GetString() is { } identified && Tag(identified) == Tag(_settings.Model));
+        return (present ? "StillLoaded" : "NoLongerListed", present);
+    }
+
+    public void Dispose() { _ownership.Dispose(); _http.Dispose(); }
 }

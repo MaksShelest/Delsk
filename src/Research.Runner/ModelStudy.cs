@@ -114,8 +114,8 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
             if (config.Bindings is not null) throw new ArgumentException("Probe requires a single provider configuration");
             using ILocalModelProvider provider = args[1] switch
             {
-                "openai" when config.OpenAi is { } openAi && config.Ollama is null => new OpenAiAdapter(openAi),
-                "ollama" when config.Ollama is { } ollama && config.OpenAi is null => new OllamaAdapter(ollama),
+                "openai" when config.OpenAi is { } openAi && config.Ollama is null => new OpenAiAdapter(openAi, trackUse: true),
+                "ollama" when config.Ollama is { } ollama && config.OpenAi is null => new OllamaAdapter(ollama, trackUse: true),
                 _ => throw new ArgumentException("Choose the provider matching the configuration")
             };
             var runtime = config.Runtime ?? new();

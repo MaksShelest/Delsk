@@ -101,19 +101,28 @@ public partial class Playfield : Control
         EnsureStage();
         if (OS.GetCmdlineUserArgs().Contains("--trip")) TryStart("trip", false);
         else ShowMaps();
+#if DEBUG || DELSK_DEVELOPER
+        CallDeferred(nameof(OpenInspectionFromArguments));
+#endif
     }
 
     public override void _Input(InputEvent e)
     {
+#if DEBUG || DELSK_DEVELOPER
+        if (_researchViewer is not null || _inspectionLoading) return;
+#endif
         // Before GUI focus and contextual Enter: available on maps, in help and in forms too.
-        if (_left || e is not InputEventKey { AltPressed: true, Keycode: Key.Enter or Key.KpEnter } key) return;
+        if (_left || _exitPending || e is not InputEventKey { AltPressed: true, Keycode: Key.Enter or Key.KpEnter } key) return;
         GetViewport().SetInputAsHandled();
         if (key.Pressed && !key.Echo) ToggleFullscreen();
     }
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (_left || e is not InputEventKey key) return;
+#if DEBUG || DELSK_DEVELOPER
+        if (_researchViewer is not null || _inspectionLoading) return;
+#endif
+        if (_left || _exitPending || e is not InputEventKey key) return;
         if (_surface is Surface.Maps or Surface.Worlds)
         {
             if (key.Pressed && !key.Echo && key.Keycode == Key.Escape &&
@@ -180,7 +189,10 @@ public partial class Playfield : Control
 
     public override void _Process(double delta)
     {
-        if (_left || _session is null || _surface is Surface.Maps or Surface.Worlds) return;
+#if DEBUG || DELSK_DEVELOPER
+        if (_researchViewer is not null || _inspectionLoading || _labHold) return;
+#endif
+        if (_left || _exitPending || _session is null || _surface is Surface.Maps or Surface.Worlds) return;
         try
         {
             _frameSampleSeconds += delta;
@@ -219,7 +231,7 @@ public partial class Playfield : Control
 
     public override void _Notification(int what)
     {
-        if (_left) return;
+        if (_left || _exitPending) return;
         if (_quitHandling && (what is (int)NotificationWMCloseRequest or (int)NotificationWMGoBackRequest))
         {
             ExitGame();
@@ -868,6 +880,10 @@ public partial class Playfield : Control
         var mapToolbar = new HBoxContainer();
         mapColumn.AddChild(mapToolbar);
         DeveloperDebug(mapToolbar);
+#if DEBUG || DELSK_DEVELOPER
+        AddResearchLabButton(mapToolbar);
+        AddInspectionButton(mapToolbar);
+#endif
         mapToolbar.AddChild(new Label { Text = PlayerText.Local(_language, "Карта · пошаговый режим · " + PlayMaps.Name(_mapKey, _language), "Map · step mode · " + PlayMaps.Name(_mapKey, _language)), SizeFlagsHorizontal = SizeFlags.ExpandFill });
         var legendToggle = new Button { Text = PlayerText.Local(_language, "Легенда ▸", "Legend ▸"), FocusMode = FocusModeEnum.None };
         mapToolbar.AddChild(legendToggle);
@@ -959,6 +975,13 @@ public partial class Playfield : Control
         Button(box, "menu.debug", OpenDebug);
 #endif
         DeveloperMenu(box);
+#if DEBUG || DELSK_DEVELOPER
+        AddResearchLabButton(box);
+        AddInspectionButton(box);
+        var leave = new Button { Text = L("Выйти из текущего мира", "Leave this world") };
+        leave.Pressed += LeaveWorld;
+        box.AddChild(leave);
+#endif
         var worlds = new Button { Name = "OpenMyWorlds", Text = L("Мои миры", "My worlds") };
         worlds.Pressed += ShowWorlds;
         box.AddChild(worlds);
@@ -1023,6 +1046,9 @@ public partial class Playfield : Control
 
     private void ContinueGame()
     {
+#if DEBUG || DELSK_DEVELOPER
+        _labHold = false;
+#endif
         _surface = Surface.Play;
         _waitRelease = true;
         StopHeading();

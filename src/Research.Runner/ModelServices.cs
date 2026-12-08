@@ -10,14 +10,17 @@ internal record ModelRunConfiguration(HybridSettings? Policy = null, ModelRuntim
     OpenAiSettings? OpenAi = null, long[]? HybridActors = null);
 
 /// <summary>Composition and external scheduling stay outside Core and controller code.</summary>
-internal sealed class ModelServices : IDisposable
+internal sealed class ModelServices : IAsyncDisposable
 {
     private ModelRuntime? _runtime;
-    private IDisposable? _adapterOwner;
     private SafetyAdapter? _safety;
     private RoutingAdapter? _router;
     private ModelRunConfiguration _config = new();
     private string _mode = "off";
+    private string? _lifecyclePath;
+    private string _endReason = "RunFailed";
+    private bool _canUnload = true;
+    private ModelDrain? _drain;
     public object? Metadata => _runtime is null ? null : new
     {
         Mode = _mode, Configuration = _config, Policy = HybridController.PolicyKind, PromptVersion = ModelPrompt.Version,
@@ -50,7 +53,13 @@ internal sealed class ModelServices : IDisposable
         if (_config.Bindings is {} bindings && bindings.Keys.Any(k=>!long.TryParse(k,out long actor) || !actors.Contains(actor)))
             throw new ArgumentException("Model bindings must identify configured NPCs");
         if (_mode is "ollama" or "openai")
-        { _router = new RoutingAdapter(_config, options, _mode); adapter = _router; _adapterOwner = _router; }
+        {
+            _router = new RoutingAdapter(_config, options, _mode);
+            adapter = _router;
+            _canUnload = options.GetValueOrDefault("--series-model-lease") != "true";
+            if (options.GetValueOrDefault("--validate-only") != "true")
+                _lifecyclePath = Path.Combine(options.GetValueOrDefault("--output", "artifacts/cycle"), "model-lifecycle.json");
+        }
         else if (safety) { _safety = new(); adapter = _safety; _config = new(new(ApplyDelayTicks: 5, DecisionTtlTicks: 5, MaximumRequestsPerPeriod: 1), new()); }
         else adapter = new UnavailableAdapter();
         _runtime = new(adapter, actors, _config.Runtime ?? new(), enabled: _mode != "off");
@@ -122,7 +131,47 @@ internal sealed class ModelServices : IDisposable
         while (!condition() && watch.ElapsedMilliseconds < 3000) await Task.Delay(1);
         if (!condition()) throw new InvalidOperationException("Fake model fixture exceeded its bound");
     }
-    public void Dispose() { _safety?.ReleaseLate(); _runtime?.Dispose(); _adapterOwner?.Dispose(); }
+    public async Task Stop(string reason)
+    {
+        _endReason = reason;
+        _safety?.ReleaseLate();
+        _drain ??= _runtime?.Stop();
+        if (_drain is not null) await _drain.WaitAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_drain is null) await Stop(_endReason);
+        if (_router is null) return;
+        using var router = _router;
+        if (_lifecyclePath is null) return;
+        var rows = await router.Close(_endReason, _drain?.Cancelled ?? 0, _drain?.Active.IsCompleted ?? true, _canUnload);
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_lifecyclePath)!);
+            File.WriteAllText(_lifecyclePath, JsonSerializer.Serialize(rows, SimulationJson.Options));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { Console.Error.WriteLine("Model lifecycle log: " + ex.Message); }
+    }
+
+    internal static async Task<int> HoldSeries(string[] args)
+    {
+        if (args.Length != 3 || args[1] is not ("ollama" or "openai")) return 1;
+        try
+        {
+            if (new FileInfo(args[2]).Length > 65536) return 1;
+            var config = JsonSerializer.Deserialize<ModelRunConfiguration>(File.ReadAllText(args[2]), SimulationJson.Options)
+                ?? throw new ArgumentException("Missing model configuration");
+            using var router = new RoutingAdapter(config, new(), args[1]);
+            if (!router.Retain()) throw new IOException("ModelSeriesLeaseUnavailable");
+            Console.WriteLine("ModelSeriesReady");
+            await Console.In.ReadLineAsync();
+            Console.WriteLine(JsonSerializer.Serialize(await router.Close("SeriesCompletedOrStopped", 0, true, true), SimulationJson.Options));
+            return 0;
+        }
+        catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
+    }
     private sealed class RoutingAdapter : ILocalModelAdapter, IDisposable
     {
         private readonly ILocalModelProvider? _default;
@@ -131,18 +180,39 @@ internal sealed class ModelServices : IDisposable
         private bool _closed;
         public RoutingAdapter(ModelRunConfiguration config, Dictionary<string,string> options, string mode)
         {
-            if (config.Bindings is null) _default = mode == "openai" ? new OpenAiAdapter(config.OpenAi!) : new OllamaAdapter(config.Ollama ?? new());
-            else foreach(var (actor,binding) in config.Bindings)if(binding is not null)_bindings.Add(long.Parse(actor),new(binding));
+            if (config.Bindings is null) _default = mode == "openai" ? new OpenAiAdapter(config.OpenAi!, trackUse: true) : new OllamaAdapter(config.Ollama ?? new(), trackUse: true);
+            else
+            {
+                var bySettings = new Dictionary<OllamaSettings, OllamaAdapter>();
+                foreach (var (actor, binding) in config.Bindings)
+                {
+                    if (binding is null) continue;
+                    if (!bySettings.TryGetValue(binding, out var provider))
+                    {
+                        provider = new(binding, trackUse: true);
+                        bySettings.Add(binding, provider);
+                    }
+                    _bindings.Add(long.Parse(actor), provider);
+                }
+            }
             if ((options.GetValueOrDefault("--research") == "true" || options.ContainsKey("--model-study")) && options.GetValueOrDefault("--validate-only") != "true")
             {
                 string directory=options.GetValueOrDefault("--output","artifacts/cycle");Directory.CreateDirectory(directory);
                 _transcripts=new(new FileStream(Path.Combine(directory,"model-transcripts.jsonl"),FileMode.Create,FileAccess.Write,FileShare.Read),new System.Text.UTF8Encoding(false)){AutoFlush=true};
             }
         }
+        private IEnumerable<ILocalModelProvider> Providers => _default is null ? _bindings.Values.Distinct() : [_default];
+        internal bool Retain() => Providers.All(provider => provider.Retain());
+        internal async Task<ModelShutdown[]> Close(string reason, int cancelled, bool drained, bool allowUnload)
+        {
+            var results = new List<ModelShutdown>();
+            foreach (var provider in Providers) results.Add(await provider.CloseUsageAsync(reason, cancelled, drained, allowUnload));
+            return results.ToArray();
+        }
         internal async Task<string> Availability(CancellationToken token)
         {
             if (_default is not null) return await _default.CheckAvailabilityAsync(token).ConfigureAwait(false);
-            foreach (var adapter in _bindings.Values)
+            foreach (var adapter in _bindings.Values.Distinct())
             {
                 string status = await adapter.CheckAvailabilityAsync(token).ConfigureAwait(false);
                 if (status != "Available") return status;
@@ -158,7 +228,7 @@ internal sealed class ModelServices : IDisposable
             return reply;
         }
         private void Transcript(object row){if(_transcripts is not null)lock(_transcripts){if(!_closed)_transcripts.WriteLine(JsonSerializer.Serialize(row,SimulationJson.Options));}}
-        public void Dispose(){_default?.Dispose();foreach(var adapter in _bindings.Values)adapter.Dispose();if(_transcripts is not null)lock(_transcripts){_closed=true;_transcripts.Dispose();}}
+        public void Dispose(){_default?.Dispose();foreach(var adapter in _bindings.Values.Distinct())adapter.Dispose();if(_transcripts is not null)lock(_transcripts){_closed=true;_transcripts.Dispose();}}
     }
     private sealed class UnavailableAdapter : ILocalModelAdapter
     { public Task<ModelReply> CompleteAsync(ModelRequest request, CancellationToken cancellationToken) => Task.FromResult(new ModelReply(null, "ModelUnavailable")); }

@@ -126,7 +126,29 @@ public partial class MapSelectionScreen : ColorRect
         var timeout=new SpinBox{MinValue=1,MaxValue=120,Step=1,Value=(model?.Runtime.TimeoutMilliseconds??30000)/1000d,TooltipText=L("Таймаут одного запроса, секунд","Per-request timeout, seconds")};settings.AddChild(timeout);settings.AddChild(new Label{Text=L("сек.","sec")});
         var budget=new SpinBox{MinValue=1,MaxValue=10,Step=1,Value=model?.Policy.MaximumRequestsPerPeriod??2,TooltipText=L("Запросов на NPC за 120 тиков","Requests per NPC per 120 ticks")};settings.AddChild(budget);settings.AddChild(new Label{Text=L("/120 тиков","/120 ticks")});
         var status=new Label{AutowrapMode=TextServer.AutowrapMode.WordSmart};column.AddChild(status);
-        void Update(){settings.Visible=hybrid.ButtonPressed;ModelConfiguration=!hybrid.ButtonPressed?null:LocalGameModel.Default with {Adapter=LocalGameModel.Default.Adapter with {Model=name.Text.Trim()},Runtime=new(3,(int)timeout.Value*1000),Policy=LocalGameModel.Default.Policy with {MaximumRequestsPerPeriod=(int)budget.Value}};status.Text=L("Модель выбирает только разрешённый план или бюллетень. На время запроса мир ждёт; UI работает.","The model selects an allowed plan or ballot. The world waits for the request; UI stays responsive.");}
+#if DEBUG || DELSK_DEVELOPER
+        var dedicated = new CheckButton { Text = L("Сервер выделен для Delsk", "Server dedicated to Delsk"),
+            ButtonPressed = model?.Adapter.Lifecycle?.DedicatedRuntime == true };
+        var unload = new CheckButton { Text = L("Выгружать модель после завершения работы", "Unload the model when finished"),
+            ButtonPressed = model?.Adapter.Lifecycle?.UnloadOnExit == true,
+            TooltipText = L("Только на выделенном сервере, когда Delsk больше его не использует.", "On a dedicated server after Delsk stops using it.") };
+        settings.AddChild(dedicated);settings.AddChild(unload);
+        var keepAlive = new SpinBox { MinValue = 15, MaxValue = 3600, Value = model?.Adapter.KeepAliveSeconds is > 0 ? model.Adapter.KeepAliveSeconds : 300,
+            TooltipText = L("Хранение на сервере после запроса, секунд", "Server keep-alive after a request, seconds") };
+        settings.AddChild(new Label { Text = "keep_alive" });settings.AddChild(keepAlive);
+        dedicated.Toggled += _ => Update();unload.Toggled += _ => Update();keepAlive.ValueChanged += _ => Update();
+#endif
+        void Update(){settings.Visible=hybrid.ButtonPressed;ModelConfiguration=!hybrid.ButtonPressed?null:LocalGameModel.Default with {Adapter=LocalGameModel.Default.Adapter with {Model=name.Text.Trim()},Runtime=new(3,(int)timeout.Value*1000),Policy=LocalGameModel.Default.Policy with {MaximumRequestsPerPeriod=(int)budget.Value}};
+#if DEBUG || DELSK_DEVELOPER
+            unload.Disabled = !dedicated.ButtonPressed;
+            if (ModelConfiguration is { } config)
+                ModelConfiguration = config with { Adapter = config.Adapter with
+                {
+                    KeepAliveSeconds = keepAlive.Value == 300 ? 0 : (int)keepAlive.Value,
+                    Lifecycle = dedicated.ButtonPressed ? new(true, unload.ButtonPressed) : null
+                } };
+#endif
+            status.Text=L("Модель выбирает только разрешённый план или бюллетень. На время запроса мир ждёт; UI работает.","The model selects an allowed plan or ballot. The world waits for the request; UI stays responsive.");}
         hybrid.Toggled+=_=>Update();name.TextChanged+=_=>Update();timeout.ValueChanged+=_=>Update();budget.ValueChanged+=_=>Update();Update();
         var probe=new Button{Text=L("Проверить runtime и модель","Check runtime and model")};column.AddChild(probe);
         probe.Pressed+=async()=>

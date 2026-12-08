@@ -7,6 +7,7 @@ p=argparse.ArgumentParser()
 p.add_argument('--output',type=Path,required=True)
 p.add_argument('--dotnet',default='dotnet')
 p.add_argument('--refresh-locks',action='store_true')
+p.add_argument('--with-lab',action='store_true',help='Stage a ready-to-run ResearchLab directory with a Release runner')
 p.add_argument('--export-windows',action='store_true',help='Export a Windows Developer EXE using the staged project (debug export only)')
 p.add_argument('--godot',default='godot',help='Godot 4.7.2 Mono executable for --export-windows')
 a=p.parse_args()
@@ -37,6 +38,31 @@ for label,command in [('restore',[a.dotnet,'restore',str(project),'-p:DelskDevel
     if r.returncode:raise SystemExit(r.returncode)
 print('Developer project:',project.parent)
 print('Build flavour: Developer; Debug/ExportDebug only. Menu -> Debug -> God mode.')
+if a.with_lab:
+    package = (out/'windows' if a.export_windows else out)/'ResearchLab'
+    package.mkdir(parents=True, exist_ok=True)
+    for name in ('config','scenarios','docs/vnext/maps','docs/vnext/data'):
+        shutil.copytree(root/name, package/name, dirs_exist_ok=True)
+    shutil.copyfile(root/'global.json', package/'global.json')
+    scripts = package/'scripts'
+    scripts.mkdir(exist_ok=True)
+    for path in sorted((root/'scripts').iterdir()):
+        if path.name.startswith('research_') and path.suffix in ('.py','.js','.css','.html') or path.name in (
+            'run_research_series.py','run_check.py','analyze_paired_series.py','full_economy_metrics.py','verify_results.py'):
+            shutil.copyfile(path, scripts/path.name)
+    runner = package/'src/Research.Runner/bin/Release/net10.0'
+    for label, command in [
+        ('restore',[a.dotnet,'restore','src/Research.Runner/Research.Runner.csproj','--locked-mode','--disable-parallel','-m:1']),
+        ('publish',[a.dotnet,'publish','src/Research.Runner/Research.Runner.csproj','-c','Release','--no-restore','-o',str(runner),'--disable-build-servers','-m:1']),
+    ]:
+        result = subprocess.run([sys.executable,str(root/'scripts/run_check.py'),'--name','research-lab-'+label,
+                                 '--timeout','180','--log-directory',str(out/'checks'),'--',*command],cwd=root)
+        if result.returncode:
+            raise SystemExit(result.returncode)
+    if not (runner/'Research.Runner.runtimeconfig.json').is_file():
+        raise SystemExit('Missing published Research.Runner runtime configuration')
+    print('Research Lab components:', package)
+    print('Requires Python 3.10+ and .NET Runtime 10. A source tree or SDK is unnecessary for this bundle.')
 if a.export_windows:
     windows=out/'windows';windows.mkdir(parents=True,exist_ok=True)
     for label,limit,command in [

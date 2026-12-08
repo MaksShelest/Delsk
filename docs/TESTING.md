@@ -66,6 +66,17 @@ python3 scripts/check_ordinary_game.py --output artifacts/ordinary-r3 --voting-c
 
 Контролируемый HTTP-обработчик проверяет запрос, парсер и сбои транспорта. Для живой приёмки нужны три запуска из [отчёта R3](IMPLEMENTATION_REPORT_R3.md) с уже работающим локальным llama.cpp. Проверка применения решения требует принятых команд в `model-study.json`. Повтор recorded commands запускается без провайдера.
 
+## Проверки R3.1
+
+```sh
+dotnet test tests/Simulation.Tests -c Release --filter 'FullyQualifiedName~ModelLifecycle|FullyQualifiedName~ModelRuntime|FullyQualifiedName~OllamaAdapter|FullyQualifiedName~OpenAiAdapter'
+python3 -m unittest discover -s tests/Research.Lab
+python3 scripts/check_ordinary_game.py --output artifacts/ordinary-r31 --voting-check
+python3 scripts/build_developer_client.py --output artifacts/developer-r31 --with-lab
+```
+
+Просмотр проверяется по совпадению `DELSK_INSPECTION_OPEN` и `DELSK_INSPECTION_CLOSE`, неизменности файлов, движению камеры и отсутствию запросов модели. Модели тестируются контролируемым транспортом. Реальную VRAM измеряет владелец. [Инструкция R3.1](IMPLEMENTATION_REPORT_R3_1.md)
+
 ## Что покрывают обязательные job Core
 
 Файл `.github/workflows/core.yml` на pull request и на push в `master`.

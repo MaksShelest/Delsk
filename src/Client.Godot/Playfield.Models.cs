@@ -14,14 +14,24 @@ public partial class Playfield
     {
         private readonly OllamaAdapter _adapter;
         public ModelRuntime Runtime { get; }
+        public string ModelName { get; }
         public HybridController[] Hybrids { get; set; } = [];
 
         public GameControllerRuntime(LocalGameModel config, IEnumerable<long> actors)
         {
             config.Validate();
-            _adapter = new(config.Adapter);
+            ModelName = config.Adapter.Model;
+            _adapter = new(config.Adapter, trackUse: true);
             try { Runtime = new(_adapter, actors, config.Runtime); }
             catch { _adapter.Dispose(); throw; }
+        }
+
+        public ModelDrain Stop() => Runtime.Stop();
+
+        public async Task<ModelShutdown> Close(string reason, ModelDrain drain, bool? drained = null)
+        {
+            using var owned = _adapter;
+            return await _adapter.CloseUsageAsync(reason, drain.Cancelled, drained ?? await drain.WaitAsync());
         }
 
         public void Dispose()
@@ -34,11 +44,42 @@ public partial class Playfield
     private Label? _modelWaitText;
     private Button? _modelRetry;
     private bool ModelBarrier => _session is not null && (_session.WaitingForModel || Hybrids.Any(h=>h.WaitingFailure is not null));
-    private void DisposeModel()
+    private readonly List<Task> _modelClosings = [];
+    private bool _exitPending;
+
+    private (GameControllerRuntime? Owner, ModelDrain? Drain) StopModel()
     {
-        _controllers?.Dispose();
+        var owner = _controllers;
         _controllers = null;
         DropModelWait();
+        return (owner, owner?.Stop());
+    }
+
+    private void DisposeModel(string reason)
+    {
+        var stopped = StopModel();
+        if (stopped.Owner is null) return;
+        _modelClosings.RemoveAll(task => task.IsCompleted);
+        _modelClosings.Add(Close(stopped.Owner, stopped.Drain!));
+        async Task Close(GameControllerRuntime owner, ModelDrain drain)
+        {
+            try { WriteModelShutdown(await owner.Close(reason, drain)); }
+            catch (Exception e) { GD.PushWarning(e.Message); }
+        }
+    }
+
+    private static void WriteModelShutdown(ModelShutdown result)
+    {
+        string row = System.Text.Json.JsonSerializer.Serialize(result, SimulationJson.Options);
+        GD.Print("DELSK_MODEL_LIFECYCLE " + row);
+        try { File.AppendAllText(ProjectSettings.GlobalizePath("user://model-lifecycle.jsonl"), row + "\n"); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { GD.PushWarning(e.Message); }
+    }
+
+    private void ContinueWithoutModel()
+    {
+        foreach (var h in Hybrids) h.ContinueAlgorithmically();
+        DisposeModel("ContinueAlgorithmically");
     }
     private void DropModelWait(){_modelWaitPanel?.QueueFree();_modelWaitPanel=null;_modelWaitText=null;_modelRetry=null;}
 
@@ -104,9 +145,9 @@ public partial class Playfield
             _modelRetry=new Button{Text=L("Повторить запрос (одна попытка)","Retry request (one attempt)")};column.AddChild(_modelRetry);
             _modelRetry.Pressed+=()=>{foreach(var h in Hybrids)h.RetryWaiting();};
             var fallback=new Button{Text=L("Продолжить алгоритмом · до конца партии","Continue algorithmically · for this game")};column.AddChild(fallback);
-            fallback.Pressed+=()=>{foreach(var h in Hybrids)h.ContinueAlgorithmically();DropModelWait();ApplyPause();Refresh();};
+            fallback.Pressed+=()=>{ContinueWithoutModel();ApplyPause();Refresh();};
             var cancel=new Button{Text=L("Отменить ожидание и открыть меню","Cancel waiting and open menu")};column.AddChild(cancel);
-            cancel.Pressed+=()=>{foreach(var h in Hybrids)h.ContinueAlgorithmically();DropModelWait();OpenMenu();};
+            cancel.Pressed+=()=>{ContinueWithoutModel();OpenMenu();};
             AddChild(_modelWaitPanel);
         }
         string? error=Hybrids.Select(h=>h.WaitingFailure).FirstOrDefault(e=>e is not null);
@@ -125,7 +166,9 @@ public partial class Playfield
     public override void _ExitTree()
     {
         RestoreQuitHandling();
-        DisposeModel();
+        // Принудительная остановка редактором не позволяет завершить сетевой запрос.
+        _controllers?.Dispose();
+        _controllers = null;
         DisposeFeedback();
         GameUiArt.Release();
     }
