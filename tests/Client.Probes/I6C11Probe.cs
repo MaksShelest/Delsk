@@ -48,6 +48,7 @@ public partial class I6C11Probe : Control
     private async Task Menu()
     {
         var menu=Field<MapSelectionScreen>(_app,"_mapSelection");Check(menu.SelectedMap==PlayMaps.CompactValley,"Small valley is the default");
+        await Click("NewGameSetup");
         foreach(var size in new[]{new Vector2I(1100,720),new Vector2I(960,440),new Vector2I(800,360)})
         {await ResizeWindow(size.X,size.Y);Bounds(Named<Control>("SelectedMapPreview"),"large selected preview");Bounds(Named<Button>("StartGame"),"Start");Check(Named<Control>("MainMapPreview").Size.X>=260,"preview remains wide in landscape");}
         await ResizeWindow(1100,720);await Shot("04-main-menu");await Click("ChooseMap");

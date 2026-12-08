@@ -97,9 +97,11 @@ public partial class ResearchWorldViewer : Control
         headerMargin.AddChild(toolbar);
         header.AddChild(headerMargin);
         main.AddChild(header);
-        toolbar.AddChild(new Label { Text = L("Исследовательский просмотр", "Research inspection") + $" · t{state.Tick}" });
+        var clock=TimeSpan.FromSeconds(state.Tick);
+        string time=$"{(long)clock.TotalHours:D2}:{clock.Minutes:D2}:{clock.Seconds:D2}";
+        toolbar.AddChild(new Label { Text=L("Только осмотр","Inspection only")+$" · t{state.Tick} · {time}" });
         AddButton(toolbar, "InspectionMap", L("Карта", "Map"), () => ShowMap(human));
-        AddButton(toolbar, "InspectionChooseAnother", L("Выбрать другой тик", "Choose another tick"), () => ChooseAnother?.Invoke());
+        AddButton(toolbar, "InspectionChooseAnother", L("Другой тик из файла", "Open another tick from file"), () => ChooseAnother?.Invoke());
         AddButton(toolbar, "InspectionReturn", L("Вернуться в лабораторию", "Return to Research Lab"), () => ReturnToLab?.Invoke());
         AddButton(toolbar, "InspectionClose", L("Закрыть исследовательский просмотр", "Close inspection"), () => CloseViewer?.Invoke());
 
@@ -115,19 +117,20 @@ public partial class ResearchWorldViewer : Control
         _stage.CellChosen += ShowCell;
         _stage.Show(_frame, true, 0, L("Участник", "Participant"), false, _language, engine.TravelQuantum, ownership: true);
 
-        var panel = new PanelContainer { CustomMinimumSize = new(334, 0) };
+        var panel = new PanelContainer { CustomMinimumSize = new(286,0), Visible=GetViewportRect().Size.X>=900 };
+        AddButton(toolbar,"InspectionDetails",L("Сведения о мире","World details"),()=>panel.Visible=!panel.Visible);
         panel.AddThemeStyleboxOverride("panel", CompactTabletDesign.Surface("24363a", 0));
         body.AddChild(panel);
         var padding = Padding(14);
         var content = new VBoxContainer();
-        padding.AddChild(content);
-        panel.AddChild(padding);
+        var scroll=new ScrollContainer{FollowFocus=true,HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled,
+            SizeFlagsVertical=SizeFlags.ExpandFill};
+        content.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        scroll.AddChild(content);padding.AddChild(scroll);panel.AddChild(padding);
         var identity = _world.Description;
         int maximum = state.Buildings.Where(b => b.Kind == BuildingKind.Production).Select(b => b.Level).DefaultIfEmpty(0).Max();
         var controllers = _world.Session.ControllerStates;
         int? hybrids = identity.HybridNpcCount ?? (controllers.Length == 0 ? null : controllers.Count(c => c.Kind == Agents.Llm.HybridController.PolicyKind));
-        var clock = TimeSpan.FromSeconds(state.Tick);
-        string time = $"{(long)clock.TotalHours:D2}:{clock.Minutes:D2}:{clock.Seconds:D2}";
         string mode = state.Elections.Mode switch
         {
             ElectionMode.Competitive => L("Конкуренция", "Competitive"),
@@ -135,6 +138,7 @@ public partial class ResearchWorldViewer : Control
             _ => L("Песочница", "Sandbox")
         };
         content.AddChild(Wrapped(identity.Series));
+        content.AddChild(Wrapped(identity.Job+L(" · попытка "," · attempt ")+identity.Attempt));
         content.AddChild(Wrapped(PlayMaps.Name(PlayMaps.KeyForScenario(config.Id), _language)));
         content.AddChild(Wrapped($"Seed {config.Seed} · t{state.Tick} · {time}"));
         content.AddChild(Wrapped(L("Профиль ", "Profile ") + (config.EconomyProfileId ?? "—")));

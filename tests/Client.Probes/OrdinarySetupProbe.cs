@@ -78,20 +78,22 @@ public partial class OrdinarySetupProbe:Control
             {
                 ScenarioDefinition Compatible(string key)
                 {if(PlayMaps.IsDesigned(key))throw new ArgumentException("Use the A2 profile");using var stream=typeof(Playfield).Assembly.GetManifestResourceStream(PlayMaps.Resource(key))!;return JsonSerializer.Deserialize<ScenarioDefinition>(stream,SimulationJson.Options)!;}
-                var unsupported=new MapSelectionScreen("en",false,Compatible,selected:PlayMaps.SmallRiver);bool started=false;unsupported.MapChosen+=_=>started=true;AddChild(unsupported);await Frames(4);
-                Check(All(unsupported).OfType<Label>().Any(l=>l.Name=="MapUnavailable"),"Incompatible preview crashed or was silently replaced");Check(Button("Start").Disabled&&!started,"Incompatible map can start");
-                await Click(Button("Change map"));Check(All(GetTree().Root).OfType<Button>().Count(b=>b.Text=="Select"&&b.Disabled)==2,"Incompatible catalog entries not disabled");
-                await Click(All(GetTree().Root).OfType<Button>().First(b=>b.Text=="Select"&&!b.Disabled));await Click(Button("Start"));Check(started&&unsupported.SelectedMap==PlayMaps.First,"Compatible catalog map cannot start");
+                var unsupported=new MapSelectionScreen("en",false,Compatible,selected:PlayMaps.SmallRiver);bool started=false;unsupported.MapChosen+=_=>started=true;AddChild(unsupported);await Frames(4);unsupported.OpenSetup();await Frames(2);
+                Check(All(unsupported).OfType<Label>().Any(l=>l.Name=="MapUnavailable"),"Incompatible preview crashed or was silently replaced");Check(Button("Start game").Disabled&&!started,"Incompatible map can start");
+                await Click(Button("Choose map"));Check(All(GetTree().Root).OfType<Button>().Count(b=>b.Text=="Select"&&b.Disabled)==2,"Incompatible catalog entries not disabled");
+                await Click(All(GetTree().Root).OfType<Button>().First(b=>b.Text=="Select"&&!b.Disabled));await Click(Button("Start game"));Check(started&&unsupported.SelectedMap==PlayMaps.First,"Compatible catalog map cannot start");
                 GD.Print("DELSK_ORDINARY_SETUP_PASS incompatible-profile-preview");GetTree().Quit(0);return;
             }
             var app=GD.Load<PackedScene>("res://Playfield.tscn").Instantiate<Playfield>();AddChild(app);await Frames(5);
             var screen=Field<MapSelectionScreen>(app,"_mapSelection")!;Check(Field<GameSession>(app,"_session") is null,"Preview created a world");
-            await Count(screen,_count);await Click(Button("English"));screen=Field<MapSelectionScreen>(app,"_mapSelection")!;
+            await Click(Button("Новая игра"));await Count(screen,_count);await Click(Button("Главное меню"));
+            await Click(Button("Настройки"));await Click(Button("English"));
+            await Click(Button("New game"));screen=Field<MapSelectionScreen>(app,"_mapSelection")!;
             Check(screen.NpcCount==_count,"Language reset count");await Capture("count-en");
-            await Click(Button("Change map"));var selects=All(GetTree().Root).OfType<Button>().Where(b=>b.Text=="Select").ToArray();
+            await Click(Button("Choose map"));var selects=All(GetTree().Root).OfType<Button>().Where(b=>b.Text=="Select").ToArray();
             await Click(selects[Array.IndexOf(PlayMaps.All,_key)]);screen=Field<MapSelectionScreen>(app,"_mapSelection")!;
             Check(screen.SelectedMap==_key && screen.NpcCount==_count,"Catalog reset count/map: "+screen.SelectedMap+" count="+screen.NpcCount);Check(Field<GameSession>(app,"_session") is null,"Catalog created world");
-            await Click(Button("Start"));await Frames(6);
+            await Click(Button("Start game"));await Frames(6);
             var session=Field<GameSession>(app,"_session")!;Check(session is not null,"Start did not create world");
             Check(session!.Engine.Configuration().Participants.Length==_count+1 && session.ControllerStates.Length==_count,"Incomplete live roster/controllers");
             var stage=Field<PresentationStage>(app,"_stage")!;Check(stage.GetNodeOrNull<Node3D>("Actor_"+(_count+1)) is not null,"Last actor not rendered");
@@ -105,13 +107,14 @@ public partial class OrdinarySetupProbe:Control
                 await Click(All(app).OfType<Button>().Single(b=>b.Name=="TabletClose"));
             }
             if(session.Engine.Configuration().Layout is not null && _count==3)await DesignedInteractions(app,session);
-            await Click(Button("Menu"));await Click(Button("Choose map / new game"));screen=Field<MapSelectionScreen>(app,"_mapSelection")!;
-            await Count(screen,_count==3?10:3);await Click(Button("Start"));
+            await Click(Button("Menu"));await Click(Button("New game"));screen=Field<MapSelectionScreen>(app,"_mapSelection")!;
+            await Count(screen,_count==3?10:3);await Click(Button("Start game"));
             var confirmation=All(GetTree().Root).OfType<ConfirmationDialog>().Single(c=>c.Visible);await Click(confirmation.GetCancelButton());
             Check(ReferenceEquals(session,Field<GameSession>(app,"_session")),"Replacement cancellation destroyed live world");
-            await Click(Button("Русский"));screen=Field<MapSelectionScreen>(app,"_mapSelection")!;
+            await Click(Button("Main menu"));await Click(Button("Settings"));await Click(Button("Русский"));
+            await Click(Button("Новая игра"));screen=Field<MapSelectionScreen>(app,"_mapSelection")!;
             Check(screen.NpcCount==(_count==3?10:3),"RU reset new-game selection");await Capture("count-ru-compact");
-            await Click(Button("Продолжить"));Check(ReferenceEquals(session,Field<GameSession>(app,"_session")),"Continue rebuilt roster");
+            await Click(Button("Главное меню"));await Click(Button("Продолжить"));Check(ReferenceEquals(session,Field<GameSession>(app,"_session")),"Continue rebuilt roster");
             if(session.Engine.Configuration().Layout is {} ruLayout && _count==3)
             {
                 await At(app,session,ruLayout.CivicObjects.Single(c=>c.Kind=="town_hall").Entry);await Click(Button("Ратуша · город и выборы"));

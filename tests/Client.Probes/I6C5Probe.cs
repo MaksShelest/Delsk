@@ -149,7 +149,7 @@ public partial class I6C5Probe : Control
             AddChild(_app); await Frames(10); _app.SetProcess(false);
             Set(_app, "_language", "ru");
             Call(_app, "ShowMaps"); await Frames();
-            await Click("ChooseMap"); await Click("SelectMap_compact-valley");
+            await Click("NewGameSetup");await Click("ChooseMap"); await Click("SelectMap_compact-valley");
             await Click("StartGame"); await Frames(8); _app.SetProcess(false);
             _session = Field<GameSession>(_app, "_session"); _session.SetPaused(true); Refresh();
             PrepareValley(); await Frames(4);

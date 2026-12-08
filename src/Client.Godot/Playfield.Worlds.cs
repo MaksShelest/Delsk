@@ -87,8 +87,14 @@ public partial class Playfield
         DismissWorlds();
         var (worlds, notice) = FindSavedWorlds();
         _worldSelection = new SavedWorldsScreen(_language, _friendly, worlds, notice,
-            ContinueWorld, RenameWorld, DeleteWorld, ShowMaps, CloseWorlds);
+            ContinueWorld, RenameWorld, DeleteWorld, OpenNewGameSetup, CloseWorlds);
         AddChild(_worldSelection);
+    }
+
+    private void OpenNewGameSetup()
+    {
+        ShowMaps();
+        _mapSelection?.OpenSetup();
     }
 
     private void DismissWorlds()

@@ -19,14 +19,18 @@ public partial class Playfield
     private void ShowLabChoices()
     {
         if (_labLaunching) return;
-        DeveloperReset();
-        OpenMenu();
-        _labHold = true;
+        if (_session is not null)
+        {
+            DeveloperReset();
+            if (_surface != Surface.Maps) OpenMenu();
+            _labHold = true;
+        }
         var dialog = new ConfirmationDialog
         {
             Name = "ResearchLabChoices",
             Title = L("Исследовательская лаборатория", "Research Lab"),
-            DialogText = L("Мир останется на паузе, пока вы работаете в лаборатории.", "The world stays paused while you use the lab."),
+            DialogText = _session is null?L("Лаборатория откроется в браузере.", "The lab opens in your browser."):
+                L("Мир останется на паузе, пока вы работаете в лаборатории.", "The world stays paused while you use the lab."),
             OkButtonText = L("Открыть лабораторию", "Open Research Lab"),
             CancelButtonText = L("Отмена", "Cancel")
         };

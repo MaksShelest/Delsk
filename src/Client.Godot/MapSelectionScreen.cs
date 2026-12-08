@@ -10,15 +10,12 @@ public partial class MapSelectionScreen : ColorRect
     public event System.Action<string>? MapChosen;
     public event System.Action? Continued;
     public event System.Action? WorldsRequested;
-    public event System.Action? LanguageChanged;
     public event System.Action? QuitRequested;
     public event System.Action? MapEditorRequested;
     public event System.Action? TradeDemoRequested;
     public event System.Action<string>? UserMapChosen;
     public event System.Action<string>? UserMapEdit;
-    public event System.Action? DisplaySettingsRequested;
-    public event System.Action? FeedbackSettingsRequested;
-    public event System.Action? AppearanceSettingsRequested;
+    public event System.Action? SettingsRequested;
     public string SelectedMap { get; private set; }
     public string? SelectedIndustry { get; private set; }
     public string WorldName => _worldName.Text.Trim();
@@ -39,28 +36,35 @@ public partial class MapSelectionScreen : ColorRect
     private readonly bool _friendly;
     private readonly System.Func<string, ScenarioDefinition> _read;
     private Control? _catalog;
+    private Control? _home;
+    private Control? _setup;
+    private Button? _openSetup;
+    private VBoxContainer? _homeActions;
+    private readonly Label _rosterNotice=new() { AutowrapMode=TextServer.AutowrapMode.WordSmart };
     private void CloseCatalog(){var catalog=_catalog;_catalog=null;catalog?.GetParent()?.RemoveChild(catalog);catalog?.QueueFree();}
     public override void _UnhandledKeyInput(InputEvent e)
     {
-        if(_catalog is not null&&e is InputEventKey{Pressed:true,Keycode:Key.Escape})
-        {CloseCatalog();GetViewport().SetInputAsHandled();}
+        if(e is not InputEventKey { Pressed:true, Echo:false, Keycode:Key.Escape })return;
+        if(_catalog is not null)CloseCatalog();
+        else if(_home is { Visible:false } && _specialization is null)ShowHome();
+        else return;
+        GetViewport().SetInputAsHandled();
     }
     private readonly Label _selected=new();
-    private readonly VBoxContainer _preferences=new();
-    public VBoxContainer AdditionalSettings=>_preferences;
-    public MapSelectionScreen(string language, bool canContinue, System.Func<string, ScenarioDefinition> read, string selected = PlayMaps.CompactValley, NpcDifficulty difficulty=NpcDifficulty.Medium,LocalGameModel? model=null,int npcCount=3,System.Func<string,int,ScenarioDefinition>? readSetup=null,bool friendly=true)
+    public MapSelectionScreen(string language, bool canContinue, System.Func<string, ScenarioDefinition> read, string selected = PlayMaps.CompactValley, NpcDifficulty difficulty=NpcDifficulty.Medium,LocalGameModel? model=null,int npcCount=3,System.Func<string,int,ScenarioDefinition>? readSetup=null,bool friendly=true,bool showHome=true,SavedWorld? recent=null)
     {
         new OrdinaryGameOptions(npcCount).Validate();NpcCount=npcCount;_readSetup=readSetup;
         SelectedMap=PlayMaps.UserCatalog.Contains(selected)?selected:PlayMaps.CompactValley;_read=read;_language=language;_friendly=friendly;
         Theme=CompactTabletDesign.ForPlayer(friendly);Color=new Color("e8eee5");SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var margin=new MarginContainer();margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);AddChild(margin);
-        BoxContainer split=friendly?new BoxContainer():new HBoxContainer();split.Name="MainMenuColumns";split.AddThemeConstantOverride("separation",20);margin.AddChild(split);
-        var scroll=new ScrollContainer{HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled,SizeFlagsVertical=SizeFlags.ExpandFill};split.AddChild(scroll);
+        var split=new BoxContainer{Name="MainMenuColumns"};_setup=margin;split.AddThemeConstantOverride("separation",20);margin.AddChild(split);
+        var scroll=new ScrollContainer{FollowFocus=true,HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled,SizeFlagsVertical=SizeFlags.ExpandFill};split.AddChild(scroll);
         var controls=new VBoxContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};controls.AddThemeConstantOverride("separation",8);scroll.AddChild(controls);
-        controls.AddChild(TabletDesign.Heading("Delsk",32));
-        if(friendly)controls.AddChild(GameUi.Text(L("Добудьте сырьё, откройте своё дело и развивайте город.","Gather resources, start a business and grow the city."),18));
+        controls.AddChild(TabletDesign.Heading(L("Новая игра","New game"),30));
+        if(showHome)AddButton(controls,L("Главное меню","Main menu"),ShowHome).Name="NewGameBack";
         _selected.Name="SelectedMapName";_selected.AutowrapMode=TextServer.AutowrapMode.WordSmart;controls.AddChild(_selected);
-        var gameOptions=friendly?new VBoxContainer():controls;
+        AddButton(controls,L("Выбрать карту","Choose map"),ShowCatalog).Name="ChooseMap";
+        var gameOptions=new VBoxContainer();
         var roster=new HBoxContainer();gameOptions.AddChild(roster);roster.AddChild(new Label{Text=friendly?L("Соперники","Rivals"):"NPC",SizeFlagsVertical=SizeFlags.ShrinkCenter});
         var count=_npcCount=new SpinBox{Name="NpcCount",MinValue=3,MaxValue=10,Step=1,Rounded=true,Value=npcCount,CustomMinimumSize=new(90,40)};roster.AddChild(count);
         var total=_participantCount=new Label{Name="ParticipantCount",Text=L("Всего: ","Total: ")+(NpcCount+1),SizeFlagsVertical=SizeFlags.ShrinkCenter};roster.AddChild(total);
@@ -71,36 +75,18 @@ public partial class MapSelectionScreen : ColorRect
         choices.Selected=Math.Clamp((int)difficulty-1,0,2);difficultyRow.AddChild(choices);choices.ItemSelected+=i=>Difficulty=(NpcDifficulty)(i+1);
         _worldName.PlaceholderText = L("Название мира (необязательно)", "World name (optional)");
         _seed.PlaceholderText = L("Seed карты (необязательно)", "Map seed (optional)");
-        gameOptions.AddChild(_worldName);
-        gameOptions.AddChild(_seed);
-        Container launch=friendly?new VBoxContainer():new HBoxContainer();controls.AddChild(launch);
-        _startButton=AddButton(launch,friendly?L("Новая игра","New game"):L("Начать","Start"),()=>BeginChosen(()=>MapChosen?.Invoke(SelectedMap)));_startButton.Name="StartGame";
-        var resume=AddButton(launch,L("Продолжить","Continue"),()=>Continued?.Invoke());resume.Name="ContinueGame";resume.Disabled=!canContinue;
-        resume.TooltipText=canContinue?"":L("Пока нет сохранённой партии","No saved game yet");
-        if(friendly)
-        {
-            GameUi.Primary(canContinue?resume:_startButton);
-            launch.MoveChild(resume,0);resume.Visible=canContinue;
-            foreach(var button in new[]{_startButton,resume})button.CustomMinimumSize=new(0,48);
-        }
-        else GameUi.Primary(_startButton);
-        AddButton(controls,L("Мои миры","My worlds"),()=>WorldsRequested?.Invoke()).Name="OpenMyWorlds";
-        AddButton(controls,L("Выбрать карту","Choose map"),ShowCatalog).Name="ChooseMap";
-        AddButton(controls,L("Демонстрация сделки","Trade demonstration"),()=>TradeDemoRequested?.Invoke()).Name="OpenTradeDemo";
-        var mapTools=friendly?new VBoxContainer():controls;
-        AddButton(mapTools,L("Редактор карт","Map editor"),()=>MapEditorRequested?.Invoke()).Name="OpenMapEditor";
-        AddButton(mapTools,L("Мои карты","My maps"),ShowUserMaps).Name="OpenMyMaps";
-        if(friendly)
-        {
-            controls.AddChild(new UiDisclosure(L("Параметры партии","Game settings"),gameOptions){Name="GameSettings"});
-            controls.AddChild(new UiDisclosure(L("Свои карты","Custom maps"),mapTools));
-        }
-        var options=new HFlowContainer();_preferences.AddChild(options);
-        AddButton(options,L("Экран","Display"),()=>DisplaySettingsRequested?.Invoke());AddButton(options,L("Звук","Audio"),()=>FeedbackSettingsRequested?.Invoke());
-        AddButton(options,L("Оформление","Appearance"),()=>AppearanceSettingsRequested?.Invoke());AddButton(options,L("English","Русский"),()=>LanguageChanged?.Invoke());
-        var modelSettings=new VBoxContainer();AddNpcSettings(modelSettings,difficulty,model);_preferences.AddChild(new UiDisclosure(L("Локальная модель","Local model"),modelSettings));
-        controls.AddChild(new UiDisclosure(L("Дополнительные настройки","More settings"),_preferences));
-        AddButton(controls,L("Выход","Quit"),()=>QuitRequested?.Invoke());
+        controls.AddChild(_worldName);
+        controls.AddChild(new UiDisclosure(L("Участники и сложность","Participants and difficulty"),gameOptions,true){Name="GameSettings"});
+        controls.AddChild(_rosterNotice);
+        _rosterNotice.Hide();
+        _startButton=AddButton(controls,L("Начать партию","Start game"),()=>BeginChosen(()=>MapChosen?.Invoke(SelectedMap)));
+        _startButton.Name="StartGame";GameUi.Primary(_startButton);
+        _startButton.CustomMinimumSize=new(0,48);
+        var advanced=new VBoxContainer();
+        advanced.AddChild(_seed);
+        var modelSettings=new VBoxContainer();AddNpcSettings(modelSettings,difficulty,model);
+        advanced.AddChild(new UiDisclosure(L("Управление NPC · Ollama","NPC controllers · Ollama"),modelSettings));
+        controls.AddChild(new UiDisclosure(L("Дополнительные параметры мира","Advanced world options"),advanced){Name="AdvancedWorldOptions"});
         var previewCard=new PanelContainer{Name="SelectedMapPreview",SizeFlagsHorizontal=SizeFlags.ExpandFill,SizeFlagsVertical=SizeFlags.ExpandFill};
         previewCard.AddThemeStyleboxOverride("panel",CompactTabletDesign.Surface("f7f8f1",16));split.AddChild(previewCard);previewCard.AddChild(_preview);_preview.AddThemeConstantOverride("separation",8);
         UiSafeArea.Track(margin,()=>
@@ -116,7 +102,92 @@ public partial class MapSelectionScreen : ColorRect
             split.AddThemeConstantOverride("separation",compact?12:24);
         });
         ShowPreview();
+        if(showHome)BuildHome(canContinue,recent);
     }
+
+    private void BuildHome(bool canContinue,SavedWorld? recent)
+    {
+        var scroll=new ScrollContainer{FollowFocus=true,HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled};
+        scroll.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);AddChild(scroll);_home=scroll;
+        var margin=new MarginContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        scroll.AddChild(margin);UiSafeArea.CenterColumn(scroll,margin,930);
+        var column=new VBoxContainer();column.AddThemeConstantOverride("separation",16);margin.AddChild(column);
+        column.AddChild(TabletDesign.Heading("Delsk",38));
+        var columns=new TabletColumns{Breakpoint=650};column.AddChild(columns);
+        var actions=new VBoxContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        _homeActions=actions;
+        actions.AddThemeConstantOverride("separation",8);columns.AddChild(actions);
+        if(canContinue)
+        {
+            var resume=AddButton(actions,L("Продолжить","Continue"),()=>Continued?.Invoke());
+            resume.Name="ContinueGame";GameUi.Primary(resume);
+        }
+        _openSetup=AddButton(actions,L("Новая игра","New game"),OpenSetup);_openSetup.Name="NewGameSetup";
+        if(!canContinue)GameUi.Primary(_openSetup);
+        AddButton(actions,L("Мои миры","My worlds"),()=>WorldsRequested?.Invoke()).Name="OpenMyWorlds";
+        AddButton(actions,L("Настройки","Settings"),()=>SettingsRequested?.Invoke()).Name="OpenGameSettings";
+        AddButton(actions,L("Демонстрация сделки","Trade demonstration"),()=>TradeDemoRequested?.Invoke()).Name="OpenTradeDemo";
+        var maps=new VBoxContainer();
+        AddButton(maps,L("Редактор карт","Map editor"),()=>MapEditorRequested?.Invoke()).Name="OpenMapEditor";
+        AddButton(maps,L("Мои карты","My maps"),ShowUserMaps).Name="OpenMyMaps";
+        actions.AddChild(new UiDisclosure(L("Свои карты","Custom maps"),maps));
+        AddButton(actions,L("Выйти из игры","Quit game"),()=>QuitRequested?.Invoke()).Name="QuitGame";
+
+        var info=new VBoxContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        var card=GameUi.Card(info);card.SizeFlagsVertical=SizeFlags.ShrinkBegin;
+        columns.AddChild(card);
+        if(recent is null)
+        {
+            info.AddChild(TabletDesign.Heading(L("Сохранённые миры","Saved worlds"),22));
+            info.AddChild(GameUi.Hint(L("После первой партии здесь появится мир, который можно продолжить.",
+                "After your first game, you can resume your world here.")));
+        }
+        else
+        {
+            info.AddChild(GameUi.Hint(L("Последний мир","Last world")));
+            info.AddChild(GameUi.Text(SavedWorldsScreen.DisplayName(recent,_language),24));
+            if(SavedWorldsScreen.MapName(recent,_language) is { } map)info.AddChild(GameUi.Hint(map));
+            if(recent.SavedAt is { } stamp)
+            {
+                var culture=System.Globalization.CultureInfo.GetCultureInfo(_language=="ru"?"ru-RU":"en-US");
+                info.AddChild(GameUi.Hint(L("Сохранено · ","Saved · ")+stamp.ToLocalTime().ToString("g",culture)));
+            }
+            if(recent.Summary is { } summary)info.AddChild(GameUi.Hint(L($"Тик {summary.Tick} · Участники {summary.Participants}",
+                $"Tick {summary.Tick} · Participants {summary.Participants}")));
+        }
+        _setup!.Hide();
+        Ready+=()=>_openSetup?.GrabFocus();
+    }
+
+    public void AddHomeToolGroup(VBoxContainer tools)
+    {
+        if(_homeActions is not null && tools.GetChildCount()>0)
+        {
+            var group=new UiDisclosure(L("Исследовательские инструменты","Research tools"),tools){Name="HomeResearchTools"};
+            _homeActions.AddChild(group);
+            _homeActions.MoveChild(group,_homeActions.GetChildCount()-2);
+        }
+        else tools.QueueFree();
+    }
+
+    public void RestoreDraft(string worldName,string seed)
+    {
+        _worldName.Text=worldName;
+        _seed.Text=seed;
+    }
+
+    public void OpenSetup()
+    {
+        if(_home is null || _setup is null)return;
+        _home.Hide();_setup.Show();_startButton?.GrabFocus();
+    }
+
+    private void ShowHome()
+    {
+        if(_home is null || _setup is null)return;
+        _setup.Hide();_home.Show();_openSetup?.GrabFocus();
+    }
+
     private void AddNpcSettings(VBoxContainer column,NpcDifficulty difficulty,LocalGameModel? model)
     {
         Difficulty=difficulty;ModelConfiguration=model;
@@ -176,8 +247,15 @@ public partial class MapSelectionScreen : ColorRect
     }
     private void ShowPreview()
     {
-        NpcCount=Math.Min(NpcCount,MaximumNpcs(SelectedMap));
-        _npcCount.MaxValue=MaximumNpcs(SelectedMap);_npcCount.SetValueNoSignal(NpcCount);
+        int maximum=MaximumNpcs(SelectedMap);
+        if(NpcCount>maximum)
+        {
+            _rosterNotice.Text=L($"Число соперников уменьшено до {maximum}.",$"Rivals reduced to {maximum}.");
+            _rosterNotice.Show();
+        }
+        else _rosterNotice.Hide();
+        NpcCount=Math.Min(NpcCount,maximum);
+        _npcCount.MaxValue=maximum;_npcCount.SetValueNoSignal(NpcCount);
         _participantCount.Text=L("Всего: ","Total: ")+(NpcCount+1);
         foreach(Node child in _preview.GetChildren()){_preview.RemoveChild(child);child.QueueFree();}
         _selected.Text=(_friendly?L("Карта: ","Map: "):"")+PlayMaps.Name(SelectedMap,_language);
@@ -189,7 +267,7 @@ public partial class MapSelectionScreen : ColorRect
         _preview.AddChild(new Label{Text=DescribeMap(SelectedMap),AutowrapMode=TextServer.AutowrapMode.WordSmart});
         if(!_friendly)_preview.AddChild(new Label{Text=$"{scenario.MapWidth} × {scenario.MapHeight}"+L(" клеток · "," cells · ")+scenario.ResourceNodes.Select(n=>n.ItemId).Distinct().Count()+L(" ресурсов"," resources"),AutowrapMode=TextServer.AutowrapMode.WordSmart});
         var status=new Label{Name="MapAvailability",Text=_previewAvailable?L("Готова к игре · максимум NPC: ","Ready to play · maximum NPCs: ")+MaximumNpcs(SelectedMap):reason,AutowrapMode=TextServer.AutowrapMode.WordSmart};
-        status.AddThemeColorOverride("font_color",new Color(_previewAvailable?"38633d":"83552c"));status.Visible=!_friendly||!_previewAvailable;_preview.AddChild(status);
+        status.AddThemeColorOverride("font_color",new Color(_previewAvailable?"38633d":"83552c"));status.Visible=true;_preview.AddChild(status);
     }
     private string DescribeMap(string key) => !_friendly ? PlayMaps.Description(key,_language) : key switch
     {

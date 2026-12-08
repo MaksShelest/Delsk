@@ -89,3 +89,56 @@ public partial class Playfield
         _=>PlayerText.Building(_language,key)
     };
 }
+
+public partial class Playfield
+{
+    private AcceptDialog? _gameSettingsDialog;
+
+    private void OpenGameSettings()
+    {
+        if(_gameSettingsDialog is not null)return;
+        var dialog=new AcceptDialog
+        {
+            Name="GameSettingsDialog",Title=L("Настройки","Settings"),DialogText="",
+            OkButtonText=L("Готово","Done"),Theme=TabletDesign.Theme
+        };
+        _gameSettingsDialog=dialog;
+        var scroll=new ScrollContainer{FollowFocus=true,HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled};
+        var body=new VBoxContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        body.AddThemeConstantOverride("separation",10);scroll.AddChild(body);dialog.AddChild(scroll);
+
+        void Close()
+        {
+            _gameSettingsDialog=null;
+            dialog.Hide();
+            dialog.QueueFree();
+        }
+
+        body.AddChild(TabletDesign.Heading(L("Общие настройки игры","Game preferences"),21));
+        var global=new HFlowContainer();body.AddChild(global);
+        global.AddChild(GameUi.Button("DisplayMode",L("Полный экран / окно","Fullscreen / window"),ToggleFullscreen));
+        global.AddChild(GameUi.Button("GameAudio",L("Звук и реплики","Audio and speech"),()=>{Close();OpenFeedbackSettings();}));
+        global.AddChild(GameUi.Button("GameAppearance",L("Оформление и персонажи","Appearance and characters"),()=>{Close();OpenAppearanceSettings();}));
+        global.AddChild(GameUi.Button("GameLanguage",L("English","Русский"),()=>{
+            Close();
+            if(_surface!=Surface.Maps){ChangeLanguage();return;}
+            string worldName=_mapSelection?.WorldName??"",seed=_mapSelection?.SeedText??"";
+            _language=_language=="ru"?"en":"ru";
+            Callable.From(()=>{ShowMaps();_mapSelection?.RestoreDraft(worldName,seed);}).CallDeferred();
+        }));
+        var advanced=new CheckButton{Name="InterfaceAdvanced",Text=L("Расширенный интерфейс","Advanced interface"),ButtonPressed=!_friendly};
+        advanced.Toggled+=on=>SetSimple(!on);body.AddChild(advanced);
+        var guide=new CheckButton{Name="StarterGuide",Text=L("Подсказка текущей цели","Current-goal hint"),ButtonPressed=_guideVisible};
+        guide.Toggled+=on=>{_guideVisible=on;SaveInterface();Refresh();};body.AddChild(guide);
+
+        if(_surface==Surface.Menu)
+        {
+            body.AddChild(TabletDesign.Heading(L("Текущий мир","Current world"),19));
+            var outlines=new CheckButton{Name="OwnershipOutlines",Text=L("Контуры участков на поле","Plot outlines in the world"),ButtonPressed=_showOwnership};
+            outlines.Toggled+=on=>{_showOwnership=on;_hudPlots?.SetPressedNoSignal(on);_cityMapPanel?.SetWorldOwnership(on);SaveCityExperience();Refresh();};
+            body.AddChild(outlines);
+        }
+        dialog.Confirmed+=Close;dialog.Canceled+=Close;AddChild(dialog);
+        UiSafeArea.Popup(dialog,this,new(590,460));
+    }
+}

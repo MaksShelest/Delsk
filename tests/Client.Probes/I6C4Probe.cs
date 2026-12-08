@@ -85,7 +85,7 @@ public partial class I6C4Probe : Control
             AddChild(_app); await Frames(10); _app.SetProcess(false);
             Set(_app, "_language", "ru");
             Call(_app, "ShowMaps"); await Frames();
-            await Click("ChooseMap");
+            await Click("NewGameSetup");await Click("ChooseMap");
             await Click("SelectMap_second");
             Check(!Named<Button>("StartGame").Disabled, "Woodland ordinary start is enabled");
             Check(Named<SpinBox>("NpcCount").MaxValue == 3, "Woodland roster stays at three NPCs");
