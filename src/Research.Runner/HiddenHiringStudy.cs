@@ -59,7 +59,7 @@ internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, in
                 }
                 else throw new ArgumentException("Unknown hiring decision source");
             }
-            using var model = modelSettings is null ? null : new OllamaAdapter(modelSettings);
+            using var model = modelSettings is null ? null : new OllamaAdapter(modelSettings, trackUse: args[3] != "validate");
             if (model is not null && args[3] != "validate")
             {
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -90,6 +90,11 @@ internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, in
                 modelRequests = model is null ? 0 : study.journal.Count,
                 proof, scores = study.scores, groups = study.GroupScores()
             }, ReportJson));
+            if (model is not null)
+            {
+                var lifecycle = model.CloseUsageAsync("HiringCompleted", 0, true).GetAwaiter().GetResult();
+                File.WriteAllText(Path.Combine(directory, "model-lifecycle.json"), JsonSerializer.Serialize(new[]{lifecycle}, ReportJson));
+            }
             return 0;
         }
         catch (Exception e) when (e is ArgumentException or IOException or InvalidOperationException or JsonException)

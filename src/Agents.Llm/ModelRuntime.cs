@@ -10,6 +10,7 @@ public sealed class ModelRuntime : IDisposable
         public ModelRequest Request { get; } = request;
         public CancellationTokenSource Cancellation { get; } = new();
         public bool Started, Finished;
+        public TaskCompletionSource Done { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
     private readonly object _gate = new();
     private readonly ILocalModelAdapter _adapter;
@@ -29,6 +30,7 @@ public sealed class ModelRuntime : IDisposable
     public void PumpBallots(long barrier,long election)
     { lock(_gate) { if(_ballotPumped==barrier)return;_ballotPumped=barrier;_pumpedTick=-1;Pump(checked(election*30)); } }
     private bool _disposed;
+    private ModelDrain? _drain;
     public bool Enabled { get; }
     public ModelRuntime(ILocalModelAdapter adapter, IEnumerable<long> actors, ModelRuntimeSettings? settings = null, bool enabled = true)
     {
@@ -156,6 +158,7 @@ public sealed class ModelRuntime : IDisposable
                 if (ReferenceEquals(_active, work)) _active = null;
                 if (!_pending.TryGetValue(work.Request.ActorId, out var current) || !ReferenceEquals(current, work))
                     work.Cancellation.Dispose();
+                work.Done.TrySetResult();
             }
         }
     }
@@ -164,13 +167,19 @@ public sealed class ModelRuntime : IDisposable
         if (!work.Started || work.Finished) work.Cancellation.Dispose();
         else _ = work.Cancellation.CancelAsync();
     }
-    public void Dispose()
+    public ModelDrain Stop()
     {
         lock (_gate)
         {
-            if (_disposed) return; _disposed = true;
+            if (_drain is not null) return _drain;
+            _disposed = true;
+            _drain = new(_waiting.Count + (_active is null ? 0 : 1), _active?.Done.Task ?? Task.CompletedTask);
+            if (_active is not null && !_pending.Values.Contains(_active)) CancelWork(_active);
             foreach (var work in _pending.Values) CancelWork(work);
             _pending.Clear(); _waiting.Clear(); _ready.Clear(); _frozen.Clear();
+            return _drain;
         }
     }
+
+    public void Dispose() => Stop();
 }

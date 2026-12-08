@@ -6,6 +6,8 @@ using Agents.Algorithmic;
 using Simulation.Hosting;
 
 if (args.FirstOrDefault() is "--export-i6c8-profiles" or "--study-i6c8d" or "--study-lab-economy") return I6C8DEconomyStudy.Run(args);
+if (args.FirstOrDefault() == "--reconstruct-inspection") return InspectionCheckpoints.Reconstruct(args);
+if (args.FirstOrDefault() == "--hold-model-series") return await ModelServices.HoldSeries(args);
 if (args.FirstOrDefault() == "--probe-model") return await ModelStudy.Probe(args);
 if (args.FirstOrDefault() == "--hidden-hiring") return HiddenHiringStudy.Run(args);
 
@@ -21,20 +23,20 @@ if (args.Contains("--validate-vnext-balance", StringComparer.Ordinal)) return VN
 
 try
 {
-    using var models = new ModelServices();
+    await using var models = new ModelServices();
     var options = new Dictionary<string, string>(StringComparer.Ordinal);
     for (int i = 0; i < args.Length; i += 2)
     {
         if (i + 1 >= args.Length || args[i] is not ("--scenario" or "--output" or "--script" or "--mode" or "--seed" or
             "--replay" or "--ticks" or "--checkpoint" or "--checkpoint-at" or "--load" or "--recover-backup" or "--controllers" or "--model-mode" or "--model-config" or "--economy" or "--new-game" or "--validate-only" or "--profile" or "--human-ballot" or "--research" or "--research-setup" or "--model-wait" or "--progress" or "--economy-sample" or "--compress-controller-turns" or "--host-profile"
-            or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel" or "--model-study" or "--measurement-tick"
+            or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel" or "--model-study" or "--measurement-tick" or "--series-model-lease" or "--inspection-checkpoints" or "--inspection-interval" or "--inspection-ticks"
             ))
             throw new ArgumentException("Usage: --scenario PATH --output DIRECTORY [--economy config/economy.json] [--new-game OPTIONS_JSON (new baseline/hybrid only)] [--validate-only true] [--profile true] [--script cycle|recovery|development|labor|equipment|autonomous|market|pickup|delivery|capital-delivery|logistics|logistics-upgrade|own-storage|inbound|own-production|logistics-queue|capital-demand|elections|stopped-elections|physical-automation|participant-trade|food-chain|support|baseline|hybrid|model-safety] [--mode headless|paced] [--model-mode off|ollama|openai --model-config PATH] [--seed N] [--replay COMMANDS --ticks N] [--checkpoint FILE --checkpoint-at T] [--load FILE --ticks FINAL_TICK --recover-backup true] [--compress-controller-turns true]");
         if (!options.TryAdd(args[i], args[i + 1])) throw new ArgumentException("Duplicate argument");
     }
-    foreach (string flag in new[] { "--profile", "--validate-only", "--research", "--model-wait", "--recover-backup", "--progress", "--economy-sample", "--compress-controller-turns", "--host-profile", "--checkpoint-on-cancel" })
+    foreach (string flag in new[] { "--profile", "--validate-only", "--research", "--model-wait", "--recover-backup", "--progress", "--economy-sample", "--compress-controller-turns", "--host-profile", "--checkpoint-on-cancel", "--series-model-lease", "--inspection-checkpoints" })
         if (options.TryGetValue(flag,out var value) && !bool.TryParse(value,out _)) throw new ArgumentException(flag + " requires true or false");
-    foreach(string flag in new[]{"--profile","--validate-only","--research","--model-wait","--recover-backup","--progress","--economy-sample","--compress-controller-turns","--host-profile","--checkpoint-on-cancel"})
+    foreach(string flag in new[]{"--profile","--validate-only","--research","--model-wait","--recover-backup","--progress","--economy-sample","--compress-controller-turns","--host-profile","--checkpoint-on-cancel","--series-model-lease","--inspection-checkpoints"})
         if(options.ContainsKey(flag))options[flag]=bool.Parse(options[flag]).ToString().ToLowerInvariant();
     if ((options.ContainsKey("--load") || options.ContainsKey("--replay")) &&
         (options.GetValueOrDefault("--profile","false") == "true" || options.GetValueOrDefault("--validate-only","false") == "true"))
@@ -202,6 +204,7 @@ try
     var samples=economySample?new EconomySamples(directory,session,measurementTick):null;
     var modelStudy = modelStudyPolicy is null ? null : new ModelStudy(session, directory, modelStudyPolicy, options["--model-mode"]);
     if (modelStudy is not null) session.ControllerDecided += modelStudy.Observe;
+    var inspection = InspectionCheckpoints.Configure(options, session, target, directory);
     if(waitForModel)mode="ResearchWaitAtDecision-v1";
     try
     {
@@ -211,6 +214,7 @@ try
             if (modelStudy.Availability != "Available")
                 throw new InvalidOperationException("Model preflight: " + modelStudy.Availability);
         }
+        inspection?.Capture();
         if (saveTick.HasValue)
         {
             if (saveTick.Value < session.Engine.Tick) throw new ArgumentException("Checkpoint tick precedes loaded tick");
@@ -251,6 +255,7 @@ try
                 }
                 if (researchVoter is not null || measurementTick.HasValue) samples?.Maybe();
                 if(!session.Engine.WaitingForBallots && session.Engine.Tick<target.Value)observer?.Capture();
+                inspection?.Capture();
                 string phase=session.Engine.WaitingForBallots?"voting":"running";
                 observer?.Progress(phase);progress?.Write(false,phase);
             }
@@ -273,6 +278,8 @@ try
     }
     catch (ResearchCancelledException)
     {
+        await models.Stop("RunCancelled");
+        inspection?.Capture(final: true);
         if (cancelCheckpoint)
         {
             try { Save(session); }
@@ -286,10 +293,13 @@ try
     }
     catch (Exception ex)
     {
+        await models.Stop("RunFailed");
         observer?.Progress("failed");progress?.Write(true,"failed");
         watch.Stop(); if (measurementTick.HasValue) samples?.Finish(); WriteHostProfile();modelStudy?.Write("failed", ex.Message); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, "failed", ex.Message, models.Metadata,compressControllerTurns:compressControllerTurns);
         throw;
     }
+    await models.Stop("RunCompleted");
+    inspection?.Capture(final: true);
     observer?.Progress("exporting");
     modelStudy?.Write("completed");
     watch.Stop(); var exportWatch=Stopwatch.StartNew(); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, modelMetadata: models.Metadata, economyProvenance: economics?.VNext is { } provenance ? new { Metadata=provenance, ProfileFileSha256=VNextBalanceReader.Digest(economyBytes!), ResolvedConfigHash=session.Engine.ConfigHash } : null,startupMilliseconds:startupMilliseconds,compressControllerTurns:compressControllerTurns);
