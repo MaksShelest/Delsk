@@ -41,7 +41,7 @@ print('Build flavour: Developer; Debug/ExportDebug only. Menu -> Debug -> God mo
 if a.with_lab:
     package = (out/'windows' if a.export_windows else out)/'ResearchLab'
     package.mkdir(parents=True, exist_ok=True)
-    for name in ('config','scenarios','docs/vnext/maps'):
+    for name in ('config','scenarios','docs/vnext/maps','docs/vnext/data'):
         shutil.copytree(root/name, package/name, dirs_exist_ok=True)
     shutil.copyfile(root/'global.json', package/'global.json')
     scripts = package/'scripts'

@@ -31,8 +31,14 @@ public partial class Playfield
             CancelButtonText = L("Отмена", "Cancel")
         };
         dialog.AddButton(L("Открыть лабораторию и закрыть игру", "Open Research Lab and close the game"), false, "exit");
-        dialog.Confirmed += () => { dialog.QueueFree(); LaunchResearchLab(false); };
-        dialog.CustomAction += _ => { dialog.QueueFree(); LaunchResearchLab(true); };
+        void Launch(bool exitOnSuccess)
+        {
+            dialog.Hide();
+            dialog.QueueFree();
+            Callable.From(() => LaunchResearchLab(exitOnSuccess)).CallDeferred();
+        }
+        dialog.Confirmed += () => Launch(false);
+        dialog.CustomAction += _ => Launch(true);
         dialog.Canceled += dialog.QueueFree;
         AddChild(dialog);
         UiSafeArea.Popup(dialog, this, new(620, 150));
