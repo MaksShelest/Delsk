@@ -19,14 +19,17 @@ function currentJob(){return currentSeries()?.jobs.find(j=>j.id===$('job').value
 function prefix(){return 'runs/'+$('job').value+'/'+$('attempt').value+'/';}
 function bind(id,fn){$(id).addEventListener('click',async e=>{try{$('error').hidden=true;await fn(e);}catch(error){alertError(error);}});}
 function table(headers,rows){return '<div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
-async function showPage(name){
- const changed=page!==name;page=name;document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!=='page-'+name);
- const navPage={detail:'catalog',science:'new',hiring:'new',profiles:'models'}[name]??name;
+function selectNavigation(navPage){
  document.querySelectorAll('nav [data-page]').forEach(button=>{
   const active=button.dataset.page===navPage;
   button.classList.toggle('active',active);
   if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
  });
+}
+async function showPage(name){
+ const changed=page!==name;page=name;document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!=='page-'+name);
+ const navPage={detail:'catalog',science:'new',hiring:'new',profiles:'models'}[name]??name;
+ selectNavigation(navPage);
  $('breadcrumb').textContent=({overview:'Обзор',catalog:'Результаты',queue:'Очередь',new:'Новое исследование',detail:'Результаты / Исследование',science:'Сравнение условий',hiring:'Интеллект агентов / Найм',profiles:'Настройки / Экономика',models:'Настройки'}[name]??name);
  if(name!=='detail')stopPlayback();
  if(name==='catalog')renderCatalog();
@@ -201,10 +204,11 @@ function seriesModels(plan){
 function openButton(s, job, label=s.name??s.plan.id){
  return '<button type="button" data-open="'+esc(s.id)+'"'+(job?' data-open-job="'+esc(job.id)+'"':'')+'>'+esc(label)+'</button>';
 }
+const renderedContent=new WeakMap();
 function setContent(id,html){
  const element=$(id);
- if(element.dataset.content===html)return;
- element.innerHTML=html;element.dataset.content=html;
+ if(renderedContent.get(element)===html)return;
+ element.innerHTML=html;renderedContent.set(element,html);
 }
 function renderOverview(){
  const jobs=state.series.flatMap(s=>s.jobs);
@@ -214,6 +218,8 @@ function renderOverview(){
  const recent=state.series.findLast(s=>!s.archived&&s.jobs.length&&s.jobs.every(j=>j.status==='succeeded'));
  setContent('recent-result',recent?'<p>'+esc(typeLabels[seriesType(recent.plan)])+' · '+esc(seriesMap(recent.plan))+'</p>'+openButton(recent):'<p>Здесь появится успешно завершённая серия.</p>');
 }
+const queuePageSize=50;
+let queuePage=0;
 function renderQueue(){
  const rows=state.series.filter(s=>!s.archived).flatMap(s=>s.jobs.map(j=>[s,j]));
  const active=rows.find(([,j])=>j.status==='running');
@@ -223,11 +229,23 @@ function renderQueue(){
   setContent('active-run','<article class="panel"><div class="section-title"><h2>Активный прогон</h2>'+openButton(s,j,'Управление прогоном')+'</div><p>'+esc(s.name??s.plan.id)+' · '+esc(j.id)+' · seed '+j.seed+' · попытка '+j.attempt+' · готово '+s.jobs.filter(run=>run.status==='succeeded').length+' / '+s.jobs.length+'</p><p>'+esc(p?'Тик '+p.tick+' / '+p.target+' · '+Math.round(p.percent)+'% · '+Number(p.ticksPerSecond).toFixed(1)+' тик/с':'Runner запускается')+'</p><progress aria-label="Ход активного прогона" max="100" value="'+(p?.percent??0)+'"></progress><p>'+esc(diagnosis(p,j))+' Осталось '+esc(etaText(p))+'.</p>'+controls+'</article>');
  }else setContent('active-run','<div class="panel"><h2>Активный прогон</h2><p>Сейчас ни один прогон не выполняется.</p></div>');
  const waiting=rows.filter(([,j])=>j.status==='queued'||retryStatuses.includes(j.status));
- setContent('queue-list',waiting.length?table(['Исследование','Прогон','Состояние','Причина'],waiting.map(([s,j])=>[
+ const pages=Math.max(1,Math.ceil(waiting.length/queuePageSize));
+ queuePage=Math.min(queuePage,pages-1);
+ const visible=waiting.slice(queuePage*queuePageSize,(queuePage+1)*queuePageSize);
+ $('queue-pagination').hidden=pages===1;
+ $('queue-page').textContent=(queuePage+1)+' / '+pages+' · заданий '+waiting.length;
+ $('queue-prev').disabled=queuePage===0;$('queue-next').disabled=queuePage+1===pages;
+ setContent('queue-list',visible.length?table(['Исследование','Прогон','Состояние','Причина'],visible.map(([s,j])=>[
   openButton(s,j),esc(j.id),esc(labels[j.status]??j.status),esc(j.error??'—')
  ])):'<p>Ожидающих или неуспешных прогонов нет.</p>');
- $('queue-retry').disabled=!waiting.some(([,j])=>retryStatuses.includes(j.status));
+ $('queue-retry').hidden=!waiting.some(([,j])=>retryStatuses.includes(j.status));
+ const start=$('page-queue').querySelector('[data-queue=start]');
+ start.textContent=state.paused?'Продолжить очередь':'Запустить очередь';
+ start.disabled=!waiting.some(([,j])=>j.status==='queued')||state.running&&!state.paused;
+ $('page-queue').querySelector('[data-queue=pause]').hidden=!state.running||state.paused;
 }
+bind('queue-prev',()=>{queuePage=Math.max(0,queuePage-1);renderQueue();});
+bind('queue-next',()=>{queuePage++;renderQueue();});
 function seriesStatus(s){
  const statuses=s.jobs.map(j=>j.status);
  return statuses.includes('running')?'running':statuses.every(x=>x==='succeeded')?'succeeded':
@@ -254,9 +272,8 @@ function renderCatalog(){
  setContent('catalog',html);
  $('catalog').querySelectorAll('input[name=series]').forEach(input=>input.checked=selected.has(input.value));
 }
-function samaraDate(seconds){
- return seconds==null?null:new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Samara',year:'numeric',month:'2-digit',day:'2-digit'}).format(seconds*1000);
-}
+const dateFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Samara',year:'numeric',month:'2-digit',day:'2-digit'});
+function samaraDate(seconds){return seconds==null?null:dateFormat.format(seconds*1000);}
 $('catalog').addEventListener('change',e=>{if(e.target.name==='series'){if(e.target.checked)selected.add(e.target.value);else selected.delete(e.target.value);}});
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-open]');if(!button)return;
