@@ -35,6 +35,9 @@ internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, in
 
     internal static int Run(string[] args)
     {
+        OllamaAdapter? model = null;
+        string? lifecyclePath = null;
+        string endReason = "HiringFailed";
         try
         {
             if (args.Length is not (7 or 9) || args[3] is not ("validate" or "verify" or "discovery" or "boundaries" or "change") ||
@@ -59,7 +62,8 @@ internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, in
                 }
                 else throw new ArgumentException("Unknown hiring decision source");
             }
-            using var model = modelSettings is null ? null : new OllamaAdapter(modelSettings, trackUse: args[3] != "validate");
+            model = modelSettings is null ? null : new OllamaAdapter(modelSettings, trackUse: args[3] != "validate");
+            if (model is not null && args[3] != "validate") lifecyclePath = Path.Combine(directory, "model-lifecycle.json");
             if (model is not null && args[3] != "validate")
             {
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -90,17 +94,28 @@ internal sealed class HiddenHiringStudy(HiringWorld world, HiringAgent agent, in
                 modelRequests = model is null ? 0 : study.journal.Count,
                 proof, scores = study.scores, groups = study.GroupScores()
             }, ReportJson));
-            if (model is not null)
-            {
-                var lifecycle = model.CloseUsageAsync("HiringCompleted", 0, true).GetAwaiter().GetResult();
-                File.WriteAllText(Path.Combine(directory, "model-lifecycle.json"), JsonSerializer.Serialize(new[]{lifecycle}, ReportJson));
-            }
+            endReason = "HiringCompleted";
             return 0;
         }
         catch (Exception e) when (e is ArgumentException or IOException or InvalidOperationException or JsonException)
         {
             Console.Error.WriteLine(e.Message);
             return 2;
+        }
+        finally
+        {
+            using var owned = model;
+            if (model is not null && lifecyclePath is not null)
+            {
+                var lifecycle = model.CloseUsageAsync(endReason, 0, true).GetAwaiter().GetResult();
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(lifecyclePath)!);
+                    File.WriteAllText(lifecyclePath, JsonSerializer.Serialize(new[] { lifecycle }, ReportJson));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                { Console.Error.WriteLine("Model lifecycle log: " + ex.Message); }
+            }
         }
     }
 
