@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "id": "e1-paired-pilot",
+  "title": "E1 · парный пилот снабжения",
+  "scenario": "scenarios/vnext/compact-valley-i6c8c.json",
+  "economy": "ordinary-current",
+  "ticks": 3000,
+  "seeds": [
+    100,
+    101
+  ],
+  "repetitions": 1,
+  "mode": "algorithmic",
+  "recording": "normal",
+  "factors": [
+    {
+      "path": "npc.productionPolicy",
+      "values": [
+        "control",
+        "continuous-production-v1"
+      ]
+    }
+  ],
+  "timeoutSeconds": 12000,
+  "ordinaryNpcCount": 4,
+  "ordinaryDifficulty": "Medium",
+  "electionPolicy": {
+    "human": "algorithmic",
+    "ballot": "self",
+    "continueAfterVictory": true
+  },
+  "startingIndustry": "food",
+  "science": {
+    "version": 1,
+    "template": "production-continuity",
+    "title": "E1 · парный пилот снабжения",
+    "goal": "Сравнить снабжение и сбыт с контрольной политикой.",
+    "hypothesis": "Заблаговременное снабжение может поднять долю цехо-тиков с прогрессом партии.",
+    "comparison": "Меняется политика NPC. Seeds, состав, участие человека и экономика общие.",
+    "primaryMetric": "workshopAdvanceBp",
+    "metrics": [
+      "workshopAdvanceBp",
+      "noInputsTicks",
+      "noOutputSpaceTicks",
+      "noStaffTicks",
+      "meanEmployment",
+      "producedUnits",
+      "operatingCashMinor",
+      "industrialXp"
+    ],
+    "groups": [
+      {
+        "label": "I6-C8D",
+        "value": "control",
+        "valueLabel": "control",
+        "factorLabel": "Снабжение и сбыт NPC"
+      },
+      {
+        "label": "E1",
+        "value": "continuous-production-v1",
+        "valueLabel": "continuous-production-v1",
+        "factorLabel": "Снабжение и сбыт NPC"
+      }
+    ],
+    "fixed": [
+      "Выберите обычную запись для счётчиков цехов. Исходная экономика I6-C8D.",
+      "Профиль vnext-i6c8d-economic-balance-1.",
+      "Карта: Малая долина.",
+      "Тиков в прогоне: 3000. Seeds: 100, 101. Повторов seed: 1.",
+      "Режим алгоритмический, без языковой модели.",
+      "Алгоритмических NPC: 4.",
+      "Политика участника: algorithmic · голос: self · продолжать после победы: True.",
+      "Целевая ставка NPC и шкала мира остаются как в профиле."
+    ],
+    "factor": "npc.productionPolicy",
+    "kind": "text",
+    "mapLabel": "Малая долина",
+    "profileId": "vnext-i6c8d-economic-balance-1",
+    "profileNote": "Хеш проекции пересчитывается только у группы, где изменено поле vNext-профиля. Контрольная группа копируется побайтно."
+  }
+}

@@ -19,7 +19,8 @@ public record ControllerSettings(long ActorId, string PreferredInput, int Decisi
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] long PoliticalBudgetMinor=0,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] PlanningLimits? Planning=null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] bool? NegotiationsEnabled=null,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool CoherentEconomy=false);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool CoherentEconomy=false,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ProductionPolicy=null);
 public record AutonomousConfiguration(int Version, long HumanActorId, long FinalTick, ControllerSettings[] Npcs)
 {
     public void Validate(ScenarioDefinition scenario)
@@ -55,9 +56,11 @@ public record AlgorithmState(ControllerSettings Settings, ulong RandomState, str
 public sealed partial class AlgorithmicController : IController
 {
     public const string PolicyKind = "utility-economy-v2";
+    public const string ContinuousProductionPolicy = "continuous-production-v1";
     private AlgorithmState _state;
     public ParticipantId Actor => new(_state.Settings.ActorId);
     public bool UsesEconomicPlanning=>_state.Settings.CoherentEconomy;
+    private bool PlansContinuousProduction => _state.Settings.ProductionPolicy == ContinuousProductionPolicy;
     /// <summary>Тот же вывод семени, что у runner: порядок присоединения контроллеров его не меняет.</summary>
     public static ulong RuntimeSeed(ulong scenarioSeed, long actor)
         => BinaryPrimitives.ReadUInt64LittleEndian(SHA256.HashData(Encoding.UTF8.GetBytes(FormattableString.Invariant($"controller-v1:{scenarioSeed}:{actor}"))));
@@ -108,6 +111,8 @@ public sealed partial class AlgorithmicController : IController
     private static void ValidateSettings(ControllerSettings s)
     {
         s.Planning?.Validate();
+        if (s.ProductionPolicy is not (null or ContinuousProductionPolicy) || s.ProductionPolicy is not null && !s.CoherentEconomy)
+            throw new ArgumentException("The selected production policy requires coherent economic planning");
         if (s.PoliticalBudgetMinor is <0 or >1_000_000_000 || !Enum.IsDefined(s.Difficulty) || s.WageRaiseMinor is < 0 or > 10000 || s.ActorId <= 0 || string.IsNullOrWhiteSpace(s.PreferredInput) || s.PreferredInput.Length > 80 ||
             s.DecisionIntervalTicks is < 1 or > 100 || s.BatchQuantity is < 1 or > 1000 ||
             s.CashReserveMinor is < 0 or > 1_000_000_000 || s.BaseWageMinor is < 1 or > 10000 ||

@@ -62,11 +62,23 @@ public sealed partial class AlgorithmicController
         var r=o.Map.Recipes.Single(r=>r.Id==e.RecipeId);if(o.OwnDeliveryContracts.Any(d=>d.Supplier==Actor&&d.ClosedTick is null&&d.ItemId==r.OutputItem&&d.UnprovidedQuantity>0))return true;
         if(o.Enterprises.Where(other=>other.Id!=e.Id).SelectMany(ProductionWorkplaces).Any(l=>o.Map.Recipes.Single(recipe=>recipe.Id==l.Unit.RecipeId).Uses(r.OutputItem)))return true;
         var offer=BestOffer(o,r.OutputItem,r.OutputQuantity,Inventory(o,e.OutputId).Position);if(o.Population==0)return false;
-        if(offer is null&&o.Inventories.Any(i=>i.Stock.Any(s=>s.ItemId==r.OutputItem&&s.Quantity>0)))return false;
+        if(offer is null&&o.Inventories.Any(i=>i.Stock.Any(s=>s.ItemId==r.OutputItem&&s.Quantity>0)))
+        {
+            long stock = o.Inventories.Sum(i => Free(i, r.OutputItem));
+            if (!PlansContinuousProduction || stock >= r.OutputQuantity * 2L || e.ReasonCode == "NoOutputSpace" ||
+                o.Account.AvailableMinor < _state.Settings.CashReserveMinor + ExecutionReserve(o) ||
+                !o.CapitalPriceHistory.Any(p => p.ItemId == r.OutputItem && p.PublishedAtTick >= o.Tick - 60)) return false;
+        }
         long price=offer?.UnitPriceMinor??o.CapitalPrices.Where(p=>p.ItemId==r.OutputItem).Select(p=>p.UnitPriceMinor).DefaultIfEmpty(0).Max();if(price<=0)return false;
         var group=o.EmploymentGroups.Single(g=>g.Id==groupId);long effectiveWage=group.WageMinor>0?group.WageMinor:_state.Settings.BaseWageMinor;int staff=Math.Max(1,group.Headcount>0?group.Headcount:HiringEconomics.ExpectedStaff(o,group,effectiveWage));long ticks=o.Economics?.Workshops is not null?(r.FullStaffTicks*100+WorkshopRules.Rate(staff)-1)/Math.Max(1,WorkshopRules.Rate(staff)):r.FullStaffTicks;
+        return r.OutputQuantity*price>ProductionBatchCost(o,r,group,staff,ticks);
+    }
+
+    private long ProductionBatchCost(ControllerObservation o, RecipeDefinition r, EmploymentView group, int staff, long ticks)
+    {
+        long wage = group.WageMinor > 0 ? group.WageMinor : _state.Settings.BaseWageMinor;
         long inputs=r.Ingredients.Sum(i=>i.Quantity*(o.Map.ResourceNodes.Any(n=>n.ItemId==i.ItemId)||o.Enterprises.SelectMany(ProductionWorkplaces).Any(l=>o.Map.Recipes.Single(recipe=>recipe.Id==l.Unit.RecipeId).OutputItem==i.ItemId)?BasePrice(o,i.ItemId):o.ProductionContent?.Rules.Imports.FirstOrDefault(stock=>stock.ItemId==i.ItemId)?.UnitPriceMinor??BasePrice(o,i.ItemId)));
-        return r.OutputQuantity*price>inputs+staff*effectiveWage*ticks+(o.Economics?.Workshops is {} workshops?workshops.ServiceMinorPerFullTick*ticks:r.EnergyPerBatchMinor);
+        return inputs + staff*wage*ticks + (o.Economics?.Workshops is {} workshops?workshops.ServiceMinorPerFullTick*ticks:r.EnergyPerBatchMinor);
     }
     private bool CanBootstrapIndustry(ControllerObservation o,ControllerBuildingType type)
     {

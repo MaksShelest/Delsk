@@ -148,6 +148,9 @@ def compatible(lab,left,right,left_arm,right_arm):
             if ordinary is not None and path=='ordinary.npcCount':
                 ordinary.pop('npcCount', None)
                 continue
+            if ordinary is not None and path=='npc.productionPolicy':
+                ordinary.pop('npcProductionPolicy', None)
+                continue
             if ordinary is not None and path=='npc.difficulty':ordinary.pop('difficulty',None)
             if path in ('npc.difficulty','npc.negotiationsEnabled'):
                 for npc in controllers['npcs']:

@@ -11,7 +11,7 @@ internal static class AutonomousRun
         if (algorithmicHuman)
         {
             var assignment = scenario.StartingSpecializationRoster?.FirstOrDefault(p => p.ActorId == config.HumanActorId);
-            var settings = config.Npcs[0] with { ActorId = config.HumanActorId,
+            var settings = config.Npcs[0] with { ActorId = config.HumanActorId, ProductionPolicy = null,
                 PreferredInput = StartingSpecializations.Direction(assignment?.IndustryId)?.InputItem ?? config.Npcs[0].PreferredInput };
             config = config with { Npcs = [..config.Npcs, settings] };
         }
@@ -26,7 +26,12 @@ internal static class AutonomousRun
         if (new FileInfo(path).Length > 1024 * 1024) throw new ArgumentException("Controller configuration too large");
         var config = JsonSerializer.Deserialize<AutonomousConfiguration>(File.ReadAllText(path), SimulationJson.Options)
             ?? throw new ArgumentException("Empty controller configuration");
-        if(ordinary is not null)config=config.ForOrdinary(scenario,ordinary.HumanActorId,ordinary.Controllers);
+        if (ordinary is not null)
+        {
+            config = config.ForOrdinary(scenario,ordinary.HumanActorId,ordinary.Controllers);
+            if (ordinary.NpcProductionPolicy is { } policy)
+                config = config with { Npcs = config.Npcs.Select(n => n with { ProductionPolicy = policy }).ToArray() };
+        }
         config.Validate(scenario);
         return config;
 

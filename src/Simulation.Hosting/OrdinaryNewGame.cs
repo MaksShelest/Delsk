@@ -6,8 +6,11 @@ using Simulation.Core;
 namespace Simulation.Hosting;
 
 public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Medium",ulong? Seed=null,long HumanActorId=1,int MovementVersion=2,
-    string? StartingIndustry=null,bool DisableStartingSpecializations=false,StartingSpecializationAssignment[]? SpecializationRoster=null,bool AllowUnassigned=false)
+    string? StartingIndustry=null,bool DisableStartingSpecializations=false,StartingSpecializationAssignment[]? SpecializationRoster=null,bool AllowUnassigned=false,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? NpcProductionPolicy=null)
 {
+    public const string ContinuousProduction = "continuous-production-v1";
+
     public static OrdinaryGameOptions Read(string json)
     {
         if(json.Length>8192)throw new ArgumentException("New-game options too large");
@@ -19,9 +22,9 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
         result.Validate();return result;
     }
     public void Validate()
-    {if(NpcCount is <3 or >10 || Difficulty is not ("Easy" or "Medium" or "Hard") || HumanActorId<=0 || MovementVersion is not (1 or 2))throw new ArgumentException("Ordinary game requires 3..10 NPCs, Easy/Medium/Hard, and a known human actor");}
+    {if(NpcCount is <3 or >10 || Difficulty is not ("Easy" or "Medium" or "Hard") || HumanActorId<=0 || MovementVersion is not (1 or 2) || NpcProductionPolicy is not (null or ContinuousProduction))throw new ArgumentException("Ordinary game requires 3..10 NPCs, Easy/Medium/Hard, and a known human actor and production policy");}
 }
-public sealed record OrdinaryGameResolution(ScenarioDefinition Scenario,long HumanActorId,ImmutableArray<ControllerAssignment> Controllers);
+public sealed record OrdinaryGameResolution(ScenarioDefinition Scenario,long HumanActorId,ImmutableArray<ControllerAssignment> Controllers, string? NpcProductionPolicy=null);
 
 /// <summary>Initial data preparation only. No world, concrete policies, HTTP, or runtime PRNG.</summary>
 public static class OrdinaryNewGame
@@ -86,7 +89,7 @@ public static class OrdinaryNewGame
             VehicleControl=options.MovementVersion==2 && scenario.Economy is {Roads:not null,Fleet:not null}?VehicleControlRules.I2:null}};
         scenario=ApplySpecializations(scenario,options);
         ScenarioValidation.Validate(scenario);
-        return new(scenario,options.HumanActorId,[..actors.Where(p=>p.Id!=options.HumanActorId).Select(p=>new ControllerAssignment(p.Id,p.PublicPreferenceItem,options.Difficulty))]);
+        return new(scenario,options.HumanActorId,[..actors.Where(p=>p.Id!=options.HumanActorId).Select(p=>new ControllerAssignment(p.Id,p.PublicPreferenceItem,options.Difficulty))],options.NpcProductionPolicy);
     }
     private static ScenarioDefinition ApplySpecializations(ScenarioDefinition scenario,OrdinaryGameOptions options)
     {

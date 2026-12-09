@@ -15,12 +15,23 @@ internal sealed class EconomyDiagnostics : IDisposable
         public long AdvancedTicks { get; set; }
         public Dictionary<string, long> TicksByReason { get; } = new(StringComparer.Ordinal);
     }
+    private sealed class Phase
+    {
+        public long Ticks { get; set; }
+        public long WorkshopTicks { get; set; }
+        public long AdvancedWorkshopTicks { get; set; }
+        public long EmployedTicks { get; set; }
+        public long OutputUnits { get; set; }
+        public Dictionary<string, long> TicksByReason { get; } = new(StringComparer.Ordinal);
+    }
 
     private readonly GameSession _session;
     private readonly string _output;
     private readonly Dictionary<Unit, History> _histories = [];
+    private readonly Dictionary<ElectionMode, Phase> _phases = [];
     private readonly long _startingTick;
     private long _observedTicks;
+    private long _previousOutput;
 
     public EconomyDiagnostics(GameSession session, string output)
     {
@@ -35,7 +46,17 @@ internal sealed class EconomyDiagnostics : IDisposable
 
     private void Observe(WorldView state, bool count)
     {
-        if (count) _observedTicks++;
+        long output = state.Flows.Sum(f => f.Produced);
+        Phase? phase = null;
+        if (count)
+        {
+            _observedTicks++;
+            if (!_phases.TryGetValue(state.Elections.Mode, out phase)) _phases.Add(state.Elections.Mode, phase = new Phase());
+            phase.Ticks++;
+            phase.EmployedTicks += state.Population - state.Unemployed;
+            phase.OutputUnits += output - _previousOutput;
+        }
+        _previousOutput = output;
         foreach (var enterprise in state.Enterprises)
         {
             long actor = enterprise.OwnerId.Value, id = enterprise.Id.Value;
@@ -59,10 +80,16 @@ internal sealed class EconomyDiagnostics : IDisposable
             {
                 string reason = string.IsNullOrEmpty(status.Reason) ? "Unspecified" : status.Reason;
                 history.TicksByReason[reason] = history.TicksByReason.GetValueOrDefault(reason) + 1;
-                if (history.Previous is { } previous && history.Last == state.Tick - 1 &&
+                bool advanced = history.Previous is { } previous && history.Last == state.Tick - 1 &&
                     (status.Completed > previous.Completed || status.BatchId == previous.BatchId && status.Work > previous.Work ||
-                     status.BatchId != previous.BatchId && status.Work > 0))
-                    history.AdvancedTicks++;
+                     status.BatchId != previous.BatchId && status.Work > 0);
+                if (advanced) history.AdvancedTicks++;
+                if (phase is not null && unit.Kind == "workshop")
+                {
+                    phase.WorkshopTicks++;
+                    if (advanced) phase.AdvancedWorkshopTicks++;
+                    phase.TicksByReason[reason] = phase.TicksByReason.GetValueOrDefault(reason) + 1;
+                }
             }
             history.Previous = status;
             history.Last = state.Tick;
@@ -76,7 +103,7 @@ internal sealed class EconomyDiagnostics : IDisposable
         var data = new
         {
             Version = 1, Status = status, StartingTick = _startingTick, state.Tick, ObservedTicks = _observedTicks,
-            StateHash = engine.ComputeStateHash(), Valuation = engine.PublicEconomy().ValuationVersion,
+            StateHash = engine.ComputeStateHash(), Valuation = engine.PublicEconomy().ValuationVersion, Phases = _phases,
             Participants = state.Participants.Select(p => new { Actor = p.Id.Value, Capital = engine.CapitalOf(p.Id) }),
             ExpansionQuotes=state.Buildings.Where(b=>b.Kind==BuildingKind.Production)
                 .Select(b=>new { Actor=b.OwnerId.Value, Quote=engine.QuoteExpansion(b.OwnerId,b.Id) })

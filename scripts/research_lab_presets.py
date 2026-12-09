@@ -42,6 +42,7 @@ def city_plan(name='city-economy', title='Экономика города', tick
 
 
 FACTOR_LABELS = {
+    'npc.productionPolicy': 'Планирование снабжения и сбыта NPC',
     'npc.difficulty': 'Сложность NPC', 'npc.negotiationsEnabled': 'Переговоры NPC',
     'npc.tradeEnabled': 'Торговля NPC', 'npc.politicsEnabled': 'Политика NPC',
     'npc.logisticsEnabled': 'Логистика NPC', 'npc.cashReserveMinor': 'Денежный резерв NPC, сотые монеты',

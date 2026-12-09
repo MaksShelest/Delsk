@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "id": "rea01-r34-difficulty",
+  "title": "REA-01 · пилот политик Easy, Medium и Hard",
+  "scenario": "scenarios/vnext/compact-valley-i6c8c.json",
+  "economy": "ordinary-current",
+  "ticks": 1199,
+  "seeds": [
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208,
+    209,
+    210
+  ],
+  "repetitions": 1,
+  "mode": "algorithmic",
+  "recording": "normal",
+  "factors": [
+    {
+      "path": "npc.difficulty",
+      "values": [
+        "Medium",
+        "Easy",
+        "Hard"
+      ]
+    }
+  ],
+  "timeoutSeconds": 4796,
+  "ordinaryNpcCount": 3,
+  "ordinaryDifficulty": "Medium",
+  "electionPolicy": {
+    "human": "ballot-only",
+    "ballot": "self",
+    "continueAfterVictory": false
+  },
+  "startingIndustry": "food",
+  "science": {
+    "version": 1,
+    "template": "difficulty",
+    "title": "REA-01 · пилот политик Easy, Medium и Hard",
+    "goal": "Сравнить выпуск на t1199 в парах Easy–Medium и Hard–Medium на одинаковых seeds.",
+    "hypothesis": "H0 каждого контраста: среднее парное различие выпуска равно нулю. H1 каждого контраста: различие не равно нулю.",
+    "comparison": "Группы отличаются только сложностью алгоритмических NPC.",
+    "primaryMetric": "producedUnits",
+    "metrics": [
+      "producedUnits",
+      "employed",
+      "operatingCashMinor",
+      "controllerRejections",
+      "participantCashMinor"
+    ],
+    "groups": [
+      {
+        "label": "Medium",
+        "value": "Medium",
+        "valueLabel": "Medium",
+        "factorLabel": "Сложность NPC"
+      },
+      {
+        "label": "Easy",
+        "value": "Easy",
+        "valueLabel": "Easy",
+        "factorLabel": "Сложность NPC"
+      },
+      {
+        "label": "Hard",
+        "value": "Hard",
+        "valueLabel": "Hard",
+        "factorLabel": "Сложность NPC"
+      }
+    ],
+    "fixed": [
+      "Сложность — настройка политики, а не множитель выпуска и не доказанное преимущество.",
+      "Профиль vnext-i6c8d-economic-balance-1.",
+      "Карта: Малая долина.",
+      "Тиков в прогоне: 1199. Seeds: 201, 202, 203, 204, 205, 206, 207, 208, 209, 210. Повторов seed: 1.",
+      "Режим алгоритмический, без языковой модели.",
+      "Алгоритмических NPC: 3.",
+      "Политика участника: ballot-only · голос: self · продолжать после победы: False.",
+      "Целевая ставка NPC и шкала мира остаются как в профиле."
+    ],
+    "factor": "npc.difficulty",
+    "kind": "text",
+    "mapLabel": "Малая долина",
+    "profileId": "vnext-i6c8d-economic-balance-1",
+    "profileNote": "Хеш проекции пересчитывается только у группы, где изменено поле vNext-профиля. Контрольная группа копируется побайтно."
+  }
+}
