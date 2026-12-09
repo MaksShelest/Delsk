@@ -81,6 +81,7 @@ def labor_points(path, metric, actor):
 
 
 def event_values(path, metric, accounts):
+    seen_responses = set()
     for row in export_lines(path.parent, path.name.removesuffix('.gz')):
         tick = row.get('tick')
         if type(tick) is not int:
@@ -105,12 +106,21 @@ def event_values(path, metric, accounts):
                 yield tick, actor, value
         elif metric in EVENTS:
             types, field = EVENTS[metric]
-            if row.get('type') in types and row.get('actorId') is not None:
+            paid = metric in ('paid_deals','paid_deal_minor')
+            if row.get('type') in types and row.get('actorId') is not None and (not paid or row.get('amountMinor',0)>0):
                 yield tick, ident(row['actorId']), row[field] if field else 1
         elif metric in MODEL:
             trace = row.get('trace') or {}
             resolution = trace.get('resolution')
             reason = trace.get('reasonCode')
+            response_metric = metric in ('model_valid','model_latency_ms','model_queue_ms')
+            if response_metric and (trace.get('latencyMilliseconds') is None or reason == 'QueueFull'):
+                continue
+            if response_metric:
+                decision = trace.get('decisionId')
+                if decision in seen_responses:
+                    continue
+                seen_responses.add(decision)
             value = {
                 'model_requests': int(resolution == 'Requested'),
                 'model_valid': int(resolution == 'ModelResolved' or (trace.get('evidence') or {}).get('parsed') is True),
@@ -155,25 +165,31 @@ def source_chart(path, stamp, metric, first, last, actor, view, horizon, state_p
         state = load_json(state_path) if state_path is not None else None
         accounts = {ident(p['accountId']): ident(p['id']) for p in (state or {}).get('participants', ())}
         aggregate = defaultdict(lambda: [0, 0])
-        started = set()
+        observed = defaultdict(set)
         interval = 60
         first_bucket = first // interval
+        rate = metric.endswith('_ms')
+        cumulative = view == 'cumulative' and not rate
         for tick, who, value in event_values(path, metric, accounts):
             who = str(who)
-            if (not actor or actor == who) and tick <= last and (view != 'interval' or tick >= first):
-                started.add(who)
-                bucket = max(first_bucket,tick//interval)
+            if (not actor or actor == who) and tick <= last and (cumulative or tick >= first):
+                bucket = max(first,tick) if cumulative else max(first_bucket,tick//interval)
+                observed[who].add(bucket)
                 aggregate[who,bucket][0] += value
                 aggregate[who,bucket][1] += 1
         def intervals():
-            rate = metric.endswith('_ms')
-            for who in sorted(started, key=int):
+            for who in sorted(observed, key=int):
                 total = 0
+                if cumulative:
+                    ticks = observed[who] if metric == 'alternatives' else observed[who] | {first,last}
+                    for tick in sorted(ticks):
+                        total += aggregate[who,tick][0]
+                        yield tick, who, total
+                    continue
                 for bucket in range(first_bucket,last//interval+1):
                     value, count = aggregate.get((who,bucket), (0,0))
-                    total += value
                     if (not rate and metric != 'alternatives') or count:
-                        yield min(last,(bucket+1)*interval-1), who, value/count if rate else value if view == 'interval' else total
+                        yield min(last,(bucket+1)*interval-1), who, value/count if rate else value
         points = intervals()
     return reduce_chart(points, metric, first, last, horizon, source)
 

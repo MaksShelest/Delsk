@@ -10,7 +10,7 @@ public sealed class ModelRuntime : IDisposable
         public ModelRequest Request { get; } = request;
         public long EnqueuedAt { get; } = Stopwatch.GetTimestamp();
         public CancellationTokenSource Cancellation { get; } = new();
-        public bool Started, Finished;
+        public bool Admitted, Started, Finished;
         public TaskCompletionSource Done { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
     private readonly object _gate = new();
@@ -84,10 +84,26 @@ public sealed class ModelRuntime : IDisposable
     // This publishes replies only; Freeze/Read still delimit authoritative decisions.
     public void ProgressWaiting()
     {
-        lock(_gate)
+        lock(_gate) StartNext();
+    }
+
+    private void StartNext()
+    {
+        if (_disposed || _active is not null) return;
+        while (_waiting.Count > 0)
         {
-            if(_disposed || _active is not null || _waiting.Count==0)return;
-            var work=_waiting[0];_waiting.RemoveAt(0);_active=work;work.Started=true;_ = Task.Run(()=>ExecuteAsync(work));
+            var work = _waiting[0];
+            if (_advisory && !work.Admitted) return;
+            _waiting.RemoveAt(0);
+            if (_advisory && Math.Max(_frozenTick, _pumpedTick) >= work.Request.ExpiresTick)
+            {
+                _ready[work.Request.ActorId] = new(null, "DecisionExpired");
+                continue;
+            }
+            _active = work;
+            work.Started = true;
+            _ = Task.Run(() => ExecuteAsync(work));
+            return;
         }
     }
     public void Freeze(long tick)
@@ -115,12 +131,9 @@ public sealed class ModelRuntime : IDisposable
                 .ThenBy(w => (Array.IndexOf(_actors, w.Request.ActorId) + _actors.Length - offset) % _actors.Length).ToArray();
             int admitted = _settings.QueueCapacity + (_active is null ? 1 : 0);
             _waiting.Clear(); _waiting.AddRange(ordered.Take(admitted));
+            if (_advisory) foreach (var work in _waiting) work.Admitted = true;
             foreach (var rejected in ordered.Skip(admitted)) _ready[rejected.Request.ActorId] = new(null, "QueueFull");
-            if (_active is null && _waiting.Count > 0)
-            {
-                var work = _waiting[0]; _waiting.RemoveAt(0); _active = work; work.Started = true;
-                _ = Task.Run(() => ExecuteAsync(work));
-            }
+            StartNext();
         }
     }
     public void Cancel(ModelRequest request)
@@ -164,6 +177,7 @@ public sealed class ModelRuntime : IDisposable
                 if (!_pending.TryGetValue(work.Request.ActorId, out var current) || !ReferenceEquals(current, work))
                     work.Cancellation.Dispose();
                 work.Done.TrySetResult();
+                if (_advisory) StartNext();
             }
         }
     }

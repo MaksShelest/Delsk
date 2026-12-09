@@ -26,10 +26,15 @@ def report(folder):
     summary = json.loads((folder/'summary.json').read_text(encoding='utf-8'))
     rows = [row for row in stream_jsonl(folder/'model-decisions.jsonl') if 'trace' in row]
     sent = [row['trace'] for row in rows if row['trace']['resolution'] == 'Requested']
-    done = [row for row in rows if row['trace']['resolution'] != 'Requested']
+    done = [row for row in rows if row['trace']['resolution'] in ('ModelResolved','FallbackResolved')]
     traces = [row['trace'] for row in done]
-    served = [trace for trace in traces if trace.get('latencyMilliseconds') is not None]
-    valid = sum((trace.get('evidence') or {}).get('parsed') is True for trace in traces)
+    responses = {}
+    for row in rows:
+        trace = row['trace']
+        if trace.get('latencyMilliseconds') is not None and (trace.get('adviceTiming') or {}).get('queueMilliseconds') is not None:
+            responses.setdefault(trace['decisionId'],trace)
+    served = list(responses.values())
+    valid = sum((trace.get('evidence') or {}).get('parsed') is True for trace in served)
     applied = sum(trace['resolution'] == 'ModelResolved' for trace in traces)
     elapsed = summary['elapsedMilliseconds']/1000
     timing = lambda trace, key: (trace.get('adviceTiming') or {}).get(key)
@@ -81,7 +86,8 @@ def main():
         attempt = output/f'npc-{count}'
         write(settings,dict(timingPolicy='async-advisory-v1',hybridActors=list(range(2,count+2)),
               runtime=dict(queueCapacity=3,timeoutMilliseconds=args.timeout_seconds*1000),
-              **{args.provider:dict(endpoint=args.endpoint,model=args.model,maximumOutputTokens=192)}))
+              **{('openAi' if args.provider == 'openai' else 'ollama'):
+                 dict(endpoint=args.endpoint,model=args.model,maximumOutputTokens=192)}))
         write(game,dict(npcCount=population,seed=100,difficulty='Medium',startingIndustry='food'))
         with (output/f'npc-{count}.log').open('wb') as log:
             subprocess.run(['dotnet',str(RUNNER),'--script','hybrid','--mode','paced','--ticks',str(args.ticks),

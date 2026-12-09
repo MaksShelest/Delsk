@@ -80,6 +80,68 @@ public sealed class AdvisoryModelTests
         Assert.NotEmpty(session.CommandTape);
     }
 
+    [Theory]
+    [InlineData("AdjustWage", true)]
+    [InlineData("ResumeProduction", false)]
+    public async Task FastAdviceIsReplannedAtABoundaryAndAppliedThroughCore(string goal, bool accepted)
+    {
+        var adapter = new TestModelAdapter((request, _) => Task.FromResult(new ModelReply(
+            ModelTestFixtures.Intent(request, request.Options.Single(option => option.Goal == goal).Id))));
+        var (session, runtime) = Start(adapter, 1_000);
+        using var owned = runtime;
+        session.Step();
+        await ModelTestFixtures.Completed(runtime, adapter);
+        session.Step();
+        var applied = Assert.Single(session.ControllerTurns.Where(t => t.Decision.ModelTrace is { Resolution: not "Requested" })
+            .Select(t => (t.Tick,t.Decision.ModelTrace,t.CommandIds)));
+        Assert.True(applied.Tick >= applied.ModelTrace!.ApplyTick - 1);
+        Assert.Equal(accepted ? "Accepted" : "StaleRelevantState", applied.ModelTrace.ReasonCode);
+        if (accepted)
+        {
+            string id = Assert.Single(applied.CommandIds);
+            Assert.Equal(ResultStatus.Accepted, session.Engine.Result(id)!.Status);
+            Assert.Single(session.CommandTape, command => command.Command.CommandId == id);
+        }
+    }
+
+    [Fact]
+    public async Task AdvisoryQueueAdmitsByDeadlineAndDrainsWithoutAnotherWorldTick()
+    {
+        var adapter = new TestModelAdapter((request, _) => Task.FromResult(new ModelReply(ModelTestFixtures.Intent(request))));
+        using var runtime = new ModelRuntime(adapter, [1, 2, 3], new(1, 1_000), advisory: true);
+        runtime.Bind("s1",1);
+        var first = ModelTestFixtures.Request(1) with { ExpiresTick = 25 };
+        var urgent = ModelTestFixtures.Request(2) with { ExpiresTick = 10 };
+        var rejected = ModelTestFixtures.Request(3) with { ExpiresTick = 30 };
+        foreach (var request in new[] { first, urgent, rejected }) Assert.True(runtime.Enqueue(request));
+        runtime.ProgressWaiting();
+        Assert.Equal(0, runtime.ActiveRequests);
+        runtime.Pump(0);
+        await ModelTestFixtures.Completed(runtime, adapter, 2);
+        Assert.Equal(new[] { urgent, first }, adapter.Calls);
+        Assert.Equal("QueueFull", runtime.Peek(rejected)!.Outcome);
+        Assert.NotNull(runtime.Peek(first)!.QueueMilliseconds);
+    }
+
+    [Fact]
+    public void AdvisoryPromptUsesOnlyBoundedOwnContextAndAdvertisedGoals()
+    {
+        var scenario = Fixtures.Cycle();
+        var player = new SimulationEngine(scenario).ObserveController(new(1));
+        var controller = Baseline(scenario);
+        var choices = controller.AdvisoryOptions(player);
+        var context = new ControllerSessionContext("s1", 1, 0, false);
+        var advisory = ModelPrompt.BuildAdvisory(player, choices, "s1:model:1:1", context,
+            LocalGameModel.Default.Policy, "initial", "Choose");
+        var original = ModelPrompt.Build(player, choices, "s1:model:1:1", context, new(), "initial", "");
+        Assert.NotEmpty(choices);
+        Assert.True(Encoding.UTF8.GetByteCount(advisory.Prompt) < Encoding.UTF8.GetByteCount(original.Prompt));
+        using var json = JsonDocument.Parse(advisory.Prompt.Split('\n', 2)[1]);
+        Assert.Equal(1, json.RootElement.GetProperty("actorId").GetInt64());
+        Assert.False(json.RootElement.TryGetProperty("context", out _));
+        Assert.Equal(choices.Length, json.RootElement.GetProperty("options").GetArrayLength());
+    }
+
     [Fact]
     public async Task RestoringActiveAdviceAfterEarliestApplyDiscardsOldReply()
     {

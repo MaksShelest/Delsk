@@ -83,9 +83,10 @@ public sealed partial class AlgorithmicController
         if (advisory is not null && CanOfferAdvisory(o))
         {
             considered = true;
-            var live = candidates.FirstOrDefault(c => c.Goal == advisory.Goal && c.Reason == advisory.Reason &&
-                c.Steps.Select(step => step.Action).SequenceEqual(advisory.Actions));
-            if (live is not null) return AdoptModelPlan(o, live.Goal, live.Reason, advisory.Actions);
+            // Совет выбирает цель. Команды, маршрут и условия берутся из текущих допустимых кандидатов.
+            var live = candidates.Where(c => c.Goal == advisory.Goal && c.Reason == advisory.Reason)
+                .OrderByDescending(c => c.Score).FirstOrDefault();
+            if (live is not null) return AdoptModelPlan(o, live.Goal, live.Reason, live.Steps.Select(s => s.Action).ToImmutableArray());
         }
         return Choose(o, candidates);
     }

@@ -568,7 +568,8 @@ function mountTimeChart(container, groups, { actor='', main=false, visible=()=>t
    stepped:!key.endsWith('_ms')&&(interval||['человек','места','цеха','уровень','объекты','машины'].includes(unit)),points:values}));
   points=lines.flatMap(line=>line.points);hover.textContent='';
   drawLines(canvas,lines,'Тик',label+' · '+unit);
-  const meaning=interval?(view.value==='interval'?' · за интервал (до 60 тиков для событий и проводок)':' · накоплено с начала'):'';
+  canvas.setAttribute('aria-label',label+' · '+unit+' · тики '+from+'–'+Math.min(to,data.horizon??to));
+  const meaning=interval?(view.value==='interval'?(city?' · изменение между записанными точками':' · за интервал до 60 тиков'):' · накоплено с начала'):'';
   note.textContent=points.length?'Источник: '+data.source+meaning+' · показаны крайние точки и экстремумы.':
    'Для этого показателя и диапазона нет записанных данных.';
  }
@@ -700,7 +701,7 @@ function performanceFacts(p,series){
  const doneRun=p.status==='completed'||p.status==='succeeded'||Number(p.percent)>=100;
  const eta=doneRun?'прогон завершён':(p.estimatedRemainingSeconds==null?'нет оценки':(Number(p.estimatedRemainingSeconds)>=60?'примерно '+Math.round(p.estimatedRemainingSeconds/60)+' мин':'примерно '+Math.max(1,Math.round(p.estimatedRemainingSeconds))+' с'));
  const exported=p.exportMilliseconds==null?'ещё не измерен':(Number(p.exportMilliseconds)/1000).toFixed(2)+' с';
- return '<div class="metric-grid"><div class="metric"><span>СКОРОСТЬ</span><strong>'+(p.ticksPerSecond>0?Number(p.ticksPerSecond).toFixed(1)+' тик/с':'—')+'</strong></div><div class="metric"><span>СРЕДНИЙ ТИК</span><strong>'+avg+'</strong></div><div class="metric"><span>ФАЗА</span><strong style="font-size:18px">'+esc(labels[p.status]||p.status||'—')+'</strong></div><div class="metric"><span>ПАМЯТЬ</span><strong style="font-size:18px">'+bytes(p.peakWorkingSetBytes||p.workingSetBytes||0)+'</strong></div></div><p>Прошло тиков: '+done+'. Последнее продвижение: '+esc(samaraClock(p.lastAdvancedAt))+'. Heartbeat: '+esc(samaraClock(p.heartbeatAt))+'. Экспорт: '+exported+'. Записано в опыте: '+bytes(series?.bytes||0)+'.</p><p class="muted">Осталось: '+esc(eta)+'. Пока прогон идёт, это оценка по текущей скорости, не срок. Память — пик рабочего набора процесса runner. Размер включает служебные файлы опыта.</p>';
+ return '<div class="metric-grid"><div class="metric"><span>СРЕДНЯЯ СКОРОСТЬ</span><strong>'+(p.ticksPerSecond>0?Number(p.ticksPerSecond).toFixed(1)+' тик/с':'—')+'</strong></div><div class="metric"><span>ПОСЛЕДНИЙ ИНТЕРВАЛ</span><strong>'+(p.recentTicksPerSecond==null?'—':Number(p.recentTicksPerSecond).toFixed(1)+' тик/с')+'</strong></div><div class="metric"><span>СРЕДНИЙ ТИК</span><strong>'+avg+'</strong></div><div class="metric"><span>ФАЗА</span><strong style="font-size:18px">'+esc(labels[p.status]||p.status||'—')+'</strong></div><div class="metric"><span>ПАМЯТЬ</span><strong style="font-size:18px">'+bytes(p.peakWorkingSetBytes||p.workingSetBytes||0)+'</strong></div></div><p>Прошло тиков: '+done+'. Последнее продвижение: '+esc(samaraClock(p.lastAdvancedAt))+'. Heartbeat: '+esc(samaraClock(p.heartbeatAt))+'. Экспорт: '+exported+'. Записано в опыте: '+bytes(series?.bytes||0)+'.</p><p class="muted">Осталось: '+esc(eta)+'. Пока прогон идёт, это оценка по текущей скорости, не срок. Память — пик рабочего набора процесса runner. Размер включает служебные файлы опыта.</p>';
 }
 async function loadDiagnostics(){
  const job=currentJob();if(!job||!$('attempt').value){$('diagnostics').textContent='Прогон ещё не начат.';return;}

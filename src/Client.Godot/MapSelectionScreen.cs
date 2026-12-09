@@ -208,9 +208,9 @@ public partial class MapSelectionScreen : ColorRect
         var status=new Label{AutowrapMode=TextServer.AutowrapMode.WordSmart};column.AddChild(status);
 #if DEBUG || DELSK_DEVELOPER
         var dedicated = new CheckButton { Text = L("Сервер выделен для Delsk", "Server dedicated to Delsk"),
-            ButtonPressed = model?.Adapter.Lifecycle?.DedicatedRuntime == true };
+            ButtonPressed = (model?.OpenAi?.Lifecycle ?? model?.Adapter.Lifecycle)?.DedicatedRuntime == true };
         var unload = new CheckButton { Text = L("Выгружать модель после завершения работы", "Unload the model when finished"),
-            ButtonPressed = model?.Adapter.Lifecycle?.UnloadOnExit == true,
+            ButtonPressed = (model?.OpenAi?.Lifecycle ?? model?.Adapter.Lifecycle)?.UnloadOnExit == true,
             TooltipText = L("Только на выделенном сервере, когда Delsk больше его не использует.", "On a dedicated server after Delsk stops using it.") };
         settings.AddChild(dedicated);settings.AddChild(unload);
         var keepAlive = new SpinBox { MinValue = 15, MaxValue = 3600, Value = model?.Adapter.KeepAliveSeconds is > 0 ? model.Adapter.KeepAliveSeconds : 300,
@@ -234,15 +234,18 @@ public partial class MapSelectionScreen : ColorRect
                     name.Text.Trim(), MaximumOutputTokens: 192) : null
             };
 #if DEBUG || DELSK_DEVELOPER
-            unload.Disabled = !dedicated.ButtonPressed || openAi;
-            dedicated.Disabled = openAi;
+            unload.Disabled = !dedicated.ButtonPressed;
             keepAlive.Editable = !openAi;
             if (ModelConfiguration is { } config)
-                ModelConfiguration = config with { Adapter = config.Adapter with
-                {
-                    KeepAliveSeconds = keepAlive.Value == 300 ? 0 : (int)keepAlive.Value,
-                    Lifecycle = dedicated.ButtonPressed ? new(true, unload.ButtonPressed) : null
-                } };
+            {
+                var lifecycle = dedicated.ButtonPressed ? new ModelLifecycleSettings(true, unload.ButtonPressed) : null;
+                ModelConfiguration = config.OpenAi is { } local ? config with { OpenAi = local with { Lifecycle = lifecycle } } :
+                    config with { Adapter = config.Adapter with
+                    {
+                        KeepAliveSeconds = keepAlive.Value == 300 ? 0 : (int)keepAlive.Value,
+                        Lifecycle = lifecycle
+                    } };
+            }
 #endif
             status.Text=L("NPC действуют по алгоритму. Модель может предложить следующий план, пока мир продолжает работу.",
                 "NPCs keep acting algorithmically. The model can suggest a future plan while the world runs.");

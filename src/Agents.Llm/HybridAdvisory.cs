@@ -28,15 +28,19 @@ public sealed partial class HybridController
         {
             string? rejection = slot.Interrupted ? slot.InterruptionReason ?? "SessionRestored" :
                 slot.Request.SessionEpoch != context.Epoch || slot.Request.SessionId != context.SessionId ? "StaleSessionEpoch" : null;
+            bool justObserved = false;
             if (rejection is null && slot.Reply is null && _runtime.Read(slot.Request) is { } reply)
+            {
                 _state = _state with { Slot = slot = slot with { Status = "Ready", Reply = reply, ReplyObservedTick = tick } };
+                justObserved = true;
+            }
             if (rejection is null && slot.Reply is { } received && _advisory is null)
             {
                 if (received.Outcome != "Completed") rejection = received.Outcome;
                 else if (StrictIntentParser.TryParse(received.Text, slot.Request, out var intent, out var reason))
                     _advisory = slot.Request.Options.Single(option => option.Id == intent!.OptionId);
                 else rejection = reason;
-                if (rejection is not null)
+                if (rejection is not (null or "DecisionExpired"))
                 {
                     _advisoryFailures = Math.Min(4, _advisoryFailures + 1);
                     _state = _state with { LastTrigger = "", NextEligibleTick = tick +
@@ -46,13 +50,15 @@ public sealed partial class HybridController
             if (rejection is null && tick + 1 > slot.Request.ExpiresTick) rejection = "DecisionExpired";
             bool eligible = rejection is null && tick + 1 >= slot.Request.ApplyTick;
             var decision = _baseline.Decide(observation, ownResults, eligible ? _advisory : null, out bool considered);
-            if (!considered && rejection is null) return decision;
+            var evidence = new ModelDecisionEvidence(slot.Reply?.Outcome,
+                slot.Reply?.Outcome == "Completed" ? _advisory is not null : null, _advisory?.Id, null, null);
+            if (!considered && rejection is null)
+                return justObserved ? decision with { Record = true, ModelTrace =
+                    AdvisoryTrace(slot, null, "ReplyObserved", "AwaitingSafeBoundary") with { Evidence = evidence } } : decision;
 
             bool applied = considered && decision.Reason == "ModelChoice";
             LastAdvisoryResult = applied ? "Accepted" : rejection ?? "StaleRelevantState";
             if (considered) _advisoryFailures = 0;
-            var evidence = new ModelDecisionEvidence(slot.Reply?.Outcome,
-                slot.Reply?.Outcome == "Completed" ? _advisory is not null : null, _advisory?.Id, null, null);
             _runtime.Cancel(slot.Request);
             _advisory = null;
             _state = _state with { Slot = null, ResolvedDecisions = checked(_state.ResolvedDecisions + 1) };
@@ -95,6 +101,7 @@ public sealed partial class HybridController
     private static ModelDecisionTrace AdvisoryTrace(DecisionSlot slot, long? tick, string resolution, string reason) =>
         Trace(slot.Request, resolution, reason, slot.Reply) with
         {
+            LatencyMilliseconds = slot.Reply?.QueueMilliseconds is null ? null : slot.Reply.LatencyMilliseconds,
             AdviceTiming = new(slot.ReplyObservedTick, tick, Encoding.UTF8.GetByteCount(slot.Request.Prompt),
                 slot.Reply?.QueueMilliseconds, slot.Reply?.ServerTiming?.PromptMilliseconds,
                 slot.Reply?.ServerTiming?.GenerationMilliseconds, slot.Reply?.ServerTiming?.LoadMilliseconds)

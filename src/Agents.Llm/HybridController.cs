@@ -55,6 +55,7 @@ public sealed partial class HybridController : IController
         if (context.Restored && _state.Slot is { } slot)
         {
             if ((IsAdvisory ? slot.Request.ExpiresTick < context.Tick : slot.Request.ApplyTick <= context.Tick) || slot.Request.RequestedTick > context.Tick ||
+                slot.ReplyObservedTick > context.Tick ||
                 slot.Request.SessionId != context.SessionId || slot.Request.SessionEpoch >= context.Epoch)
                 throw new CheckpointException("InvalidDecisionSlotTime");
             _state = _state with { Slot = slot with { Interrupted = true } };
@@ -82,6 +83,7 @@ public sealed partial class HybridController : IController
             {
                 var r = slot.Request;
                 if (slot.Status is not ("Pending" or "Ready") || (slot.Status == "Ready") != (slot.Reply is not null) ||
+                    slot.ReplyObservedTick is long observed && (state.GameModel?.IsAdvisory != true || slot.Reply is null || observed < r.RequestedTick) ||
                     r.ActorId != baseline.Actor.Value || r.SessionEpoch < 1 || r.RequestedTick < 0 || r.ObservationVersion != r.RequestedTick ||
                     r.ApplyTick != checked(r.RequestedTick + state.Settings.ApplyDelayTicks) || r.ExpiresTick != checked(r.RequestedTick + state.Settings.DecisionTtlTicks) ||
                     r.Options.IsDefaultOrEmpty || r.Options.Length > 5 || r.Options.Select(p => p.Id).Distinct().Count() != r.Options.Length ||

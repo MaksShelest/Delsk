@@ -141,7 +141,6 @@ public partial class Playfield
     {
         if (_controllers is { IsAdvisory: true } advisory)
         {
-            advisory.Runtime.ProgressWaiting();
             ShowAdvisoryStatus(advisory);
             return false;
         }
