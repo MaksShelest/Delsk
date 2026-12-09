@@ -193,15 +193,24 @@ public partial class MapSelectionScreen : ColorRect
         Difficulty=difficulty;ModelConfiguration=model;
         var hybrid=new CheckButton{Text=L("Гибрид · локальная модель","Hybrid · local model"),ButtonPressed=model is not null};column.AddChild(hybrid);
         var settings=new HFlowContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};column.AddChild(settings);
-        var name=new LineEdit{Text=model?.Adapter.Model??"qwen3.5:4b",CustomMinimumSize=new(230,0),TooltipText=L("Модель Ollama · localhost:11434","Ollama model · localhost:11434")};settings.AddChild(name);
-        var timeout=new SpinBox{MinValue=1,MaxValue=120,Step=1,Value=(model?.Runtime.TimeoutMilliseconds??30000)/1000d,TooltipText=L("Таймаут одного запроса, секунд","Per-request timeout, seconds")};settings.AddChild(timeout);settings.AddChild(new Label{Text=L("сек.","sec")});
+        var provider = new OptionButton();
+        provider.AddItem("Ollama");
+        provider.AddItem("OpenAI-compatible");
+        provider.Selected = model?.OpenAi is null ? 0 : 1;
+        settings.AddChild(provider);
+        var name=new LineEdit{Text=model?.ModelName??LocalGameModel.Default.ModelName,CustomMinimumSize=new(210,0),
+            TooltipText=L("Имя модели на локальном сервере","Model name on the local server")};settings.AddChild(name);
+        var endpoint = new LineEdit { Text = model?.OpenAi?.Endpoint ?? "", PlaceholderText = "http://127.0.0.1:8080/",
+            CustomMinimumSize = new(200, 0), TooltipText = L("Локальный адрес OpenAI-compatible API","Local OpenAI-compatible API URL") };
+        settings.AddChild(endpoint);
+        var timeout=new SpinBox{MinValue=1,MaxValue=120,Step=1,Value=(model?.Runtime.TimeoutMilliseconds??LocalGameModel.Default.Runtime.TimeoutMilliseconds)/1000d,TooltipText=L("Таймаут одного запроса, секунд","Per-request timeout, seconds")};settings.AddChild(timeout);settings.AddChild(new Label{Text=L("сек.","sec")});
         var budget=new SpinBox{MinValue=1,MaxValue=10,Step=1,Value=model?.Policy.MaximumRequestsPerPeriod??2,TooltipText=L("Запросов на NPC за 120 тиков","Requests per NPC per 120 ticks")};settings.AddChild(budget);settings.AddChild(new Label{Text=L("/120 тиков","/120 ticks")});
         var status=new Label{AutowrapMode=TextServer.AutowrapMode.WordSmart};column.AddChild(status);
 #if DEBUG || DELSK_DEVELOPER
         var dedicated = new CheckButton { Text = L("Сервер выделен для Delsk", "Server dedicated to Delsk"),
-            ButtonPressed = model?.Adapter.Lifecycle?.DedicatedRuntime == true };
+            ButtonPressed = (model?.OpenAi?.Lifecycle ?? model?.Adapter.Lifecycle)?.DedicatedRuntime == true };
         var unload = new CheckButton { Text = L("Выгружать модель после завершения работы", "Unload the model when finished"),
-            ButtonPressed = model?.Adapter.Lifecycle?.UnloadOnExit == true,
+            ButtonPressed = (model?.OpenAi?.Lifecycle ?? model?.Adapter.Lifecycle)?.UnloadOnExit == true,
             TooltipText = L("Только на выделенном сервере, когда Delsk больше его не использует.", "On a dedicated server after Delsk stops using it.") };
         settings.AddChild(dedicated);settings.AddChild(unload);
         var keepAlive = new SpinBox { MinValue = 15, MaxValue = 3600, Value = model?.Adapter.KeepAliveSeconds is > 0 ? model.Adapter.KeepAliveSeconds : 300,
@@ -209,23 +218,45 @@ public partial class MapSelectionScreen : ColorRect
         settings.AddChild(new Label { Text = "keep_alive" });settings.AddChild(keepAlive);
         dedicated.Toggled += _ => Update();unload.Toggled += _ => Update();keepAlive.ValueChanged += _ => Update();
 #endif
-        void Update(){settings.Visible=hybrid.ButtonPressed;ModelConfiguration=!hybrid.ButtonPressed?null:LocalGameModel.Default with {Adapter=LocalGameModel.Default.Adapter with {Model=name.Text.Trim()},Runtime=new(3,(int)timeout.Value*1000),Policy=LocalGameModel.Default.Policy with {MaximumRequestsPerPeriod=(int)budget.Value}};
+        void Update()
+        {
+            bool openAi = provider.Selected == 1;
+            settings.Visible = hybrid.ButtonPressed;
+            endpoint.Visible = openAi;
+            var defaults = LocalGameModel.Default;
+            ModelConfiguration = !hybrid.ButtonPressed ? null : defaults with
+            {
+                Adapter = openAi ? defaults.Adapter : defaults.Adapter with { Model = name.Text.Trim() },
+                Runtime = new(3, (int)timeout.Value * 1000),
+                Policy = defaults.Policy with { MaximumRequestsPerPeriod = (int)budget.Value },
+                RuntimeName = openAi ? "openai-http" : "ollama-http",
+                OpenAi = openAi ? new(endpoint.Text.Trim() is { Length: > 0 } address ? address : endpoint.PlaceholderText,
+                    name.Text.Trim(), MaximumOutputTokens: 192) : null
+            };
 #if DEBUG || DELSK_DEVELOPER
             unload.Disabled = !dedicated.ButtonPressed;
+            keepAlive.Editable = !openAi;
             if (ModelConfiguration is { } config)
-                ModelConfiguration = config with { Adapter = config.Adapter with
-                {
-                    KeepAliveSeconds = keepAlive.Value == 300 ? 0 : (int)keepAlive.Value,
-                    Lifecycle = dedicated.ButtonPressed ? new(true, unload.ButtonPressed) : null
-                } };
+            {
+                var lifecycle = dedicated.ButtonPressed ? new ModelLifecycleSettings(true, unload.ButtonPressed) : null;
+                ModelConfiguration = config.OpenAi is { } local ? config with { OpenAi = local with { Lifecycle = lifecycle } } :
+                    config with { Adapter = config.Adapter with
+                    {
+                        KeepAliveSeconds = keepAlive.Value == 300 ? 0 : (int)keepAlive.Value,
+                        Lifecycle = lifecycle
+                    } };
+            }
 #endif
-            status.Text=L("Модель выбирает только разрешённый план или бюллетень. На время запроса мир ждёт; UI работает.","The model selects an allowed plan or ballot. The world waits for the request; UI stays responsive.");}
-        hybrid.Toggled+=_=>Update();name.TextChanged+=_=>Update();timeout.ValueChanged+=_=>Update();budget.ValueChanged+=_=>Update();Update();
+            status.Text=L("NPC действуют по алгоритму. Модель может предложить следующий план, пока мир продолжает работу.",
+                "NPCs keep acting algorithmically. The model can suggest a future plan while the world runs.");
+        }
+        hybrid.Toggled+=_=>Update();name.TextChanged+=_=>Update();timeout.ValueChanged+=_=>Update();budget.ValueChanged+=_=>Update();
+        provider.ItemSelected += _ => Update(); endpoint.TextChanged += _ => Update(); Update();
         var probe=new Button{Text=L("Проверить runtime и модель","Check runtime and model")};column.AddChild(probe);
         probe.Pressed+=async()=>
         {
             probe.Disabled=true;status.Text=L("Проверяю…","Checking…");
-            try{var config=ModelConfiguration??LocalGameModel.Default;config.Validate();using var adapter=new OllamaAdapter(config.Adapter);using var cancel=new System.Threading.CancellationTokenSource(3000);
+            try{var config=ModelConfiguration??LocalGameModel.Default;config.Validate();using var adapter=config.CreateProvider();using var cancel=new System.Threading.CancellationTokenSource(3000);
                 string result=await adapter.CheckAvailabilityAsync(cancel.Token);if(GodotObject.IsInstanceValid(status))status.Text=result=="Available"?L("Модель найдена. Скорость подтвердится только реальным запросом.","Model found. Speed requires a measured inference."):L("Модель недоступна: ","Model unavailable: ")+result;
             }catch(ArgumentException){if(GodotObject.IsInstanceValid(status))status.Text=L("Проверьте имя модели и настройки.","Check model name and settings.");}
             finally{if(GodotObject.IsInstanceValid(probe))probe.Disabled=false;}

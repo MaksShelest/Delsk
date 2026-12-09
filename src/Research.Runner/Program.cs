@@ -177,6 +177,9 @@ try
         session.ControllerStates.Any(c => c.Actor == restoredVoter) != electionPolicy!.AlgorithmicHuman)
         throw new ArgumentException("The research human policy does not match the checkpoint controllers");
     double startupMilliseconds=watch.Elapsed.TotalMilliseconds;
+    long profileWindowStart = session.Engine.Tick;
+    long profileWindowTimestamp = Stopwatch.GetTimestamp();
+    var profileWindows = new List<(long From, long To, double Milliseconds)>();
     if(hostProfile)
     {
         session.Measurements=new SessionMeasurements();
@@ -262,6 +265,7 @@ try
                 inspection?.Capture();
                 string phase=session.Engine.WaitingForBallots?"voting":"running";
                 observer?.Progress(phase);progress?.Write(false,phase);
+                if (hostProfile && session.Engine.Tick - profileWindowStart >= 100) FinishProfileWindow();
             }
             session.AdvanceTo(target.Value); // Submit replay inputs at the final voting boundary first.
             while(session.Engine.WaitingForBallots)
@@ -341,6 +345,8 @@ try
     void WriteHostProfile(double? exportMilliseconds=null)
     {
         if(!hostProfile || session.Measurements is not {} measured)return;
+        FinishProfileWindow();
+        using var process = Process.GetCurrentProcess();
         var phases=measured.Capture().OrderByDescending(pair=>pair.Value.Milliseconds).Select(pair=>new
         {
             Phase=pair.Key,pair.Value.Calls,Milliseconds=Math.Round(pair.Value.Milliseconds,3),pair.Value.AllocatedBytes
@@ -349,8 +355,20 @@ try
         File.WriteAllText(Path.Combine(directory,"host-profile.json"),JsonSerializer.Serialize(new
         {
             Scope="Host timings around Step and invariant sections. Absent from the world hash and from economic totals.",
-            Tick=session.Engine.Tick,ExportMilliseconds=exportMilliseconds,Phases=phases
+            Tick=session.Engine.Tick,ExportMilliseconds=exportMilliseconds,Phases=phases,
+            PeakWorkingSetBytes = process.PeakWorkingSet64,
+            Windows = profileWindows.Select(w => new { w.From, w.To, w.Milliseconds,
+                TicksPerSecond = (w.To - w.From) * 1000 / w.Milliseconds })
         },new JsonSerializerOptions(SimulationJson.Options){WriteIndented=true}));
+    }
+    void FinishProfileWindow()
+    {
+        long to = session.Engine.Tick;
+        if (to == profileWindowStart) return;
+        long now = Stopwatch.GetTimestamp();
+        profileWindows.Add((profileWindowStart, to, Stopwatch.GetElapsedTime(profileWindowTimestamp, now).TotalMilliseconds));
+        profileWindowStart = to;
+        profileWindowTimestamp = now;
     }
     static void RunScript(GameSession s, ScenarioDefinition d, string script)
     {

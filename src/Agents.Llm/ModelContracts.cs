@@ -26,7 +26,14 @@ public record ModelRequest(string DecisionId, long ActorId, long ObservationVers
     long RequestedTick, long ApplyTick, long ExpiresTick, string SessionId, string Trigger,
     ImmutableArray<PolicyOption> Options, string Prompt, string PromptHash);
 public record ModelReply(string? Text, string Outcome = "Completed", long LatencyMilliseconds = 0,
-    long? PromptTokens = null, long? CompletionTokens = null, string? Model = null);
+    long? PromptTokens = null, long? CompletionTokens = null, string? Model = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? QueueMilliseconds { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ModelServerTiming? ServerTiming { get; init; }
+}
+public record ModelServerTiming(long? PromptMilliseconds, long? GenerationMilliseconds, long? LoadMilliseconds);
 public record ModelIntent(string DecisionId, long ActorId, long ObservationVersion, long SessionEpoch,
     string OptionId, string ReasonSummary);
 

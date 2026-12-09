@@ -19,7 +19,7 @@ public sealed partial class SimulationEngine
     // Bootstrap asphalt ends after the first real local materials plant reaches IV.
     // Existing paid/unsold goods stay intact; demolition cannot restart bootstrap.
     private bool AsphaltBootstrapEnded(long tick)=>(_config.Buildings??[]).Any(b=>b.TypeId=="materials"&&b.Level>=4)||
-        _events.Any(e=>e.Tick<=tick&&e.Type=="BuildingUpgraded"&&e.ReasonCode is "4" or "5"&&
+        EventsOfType("BuildingUpgraded").Any(e=>e.Tick<=tick&&e.ReasonCode is "4" or "5"&&
             _buildings.TryGetValue(e.EntityId,out var b)&&b.Type.Id=="materials");
     private void RequireProductionItem(long inventory,string item)
     {
@@ -116,10 +116,11 @@ public sealed partial class SimulationEngine
     {
         if(Content is null)return;
         if(_imports.Count!=Content.Imports.Length)throw new CheckpointException("InvalidImportStock");
+        var imports = EventsOfType("ImportPurchased").Concat(EventsOfType("ImportRestocked")).OrderBy(e => e.Sequence).ToLookup(e => e.ItemId);
         foreach(var rule in Content.Imports)
         {
             long remaining=rule.Package,next=rule.RefreshTicks;
-            foreach(var e in _events.Where(e=>e.ItemId==rule.ItemId&&e.Type is "ImportPurchased" or "ImportRestocked"))
+            foreach(var e in imports[rule.ItemId])
             {
                 if(e.Type=="ImportRestocked")
                 {long added=rule.ItemId=="asphalt"&&AsphaltBootstrapEnded(e.Tick)?0:Math.Min(rule.Package,rule.Package*2-remaining);if(e.Tick!=next||e.Phase!=0||e.Quantity!=added)throw new CheckpointException("InvalidImportRefresh");remaining+=e.Quantity;next=checked(next+rule.RefreshTicks);}
@@ -136,20 +137,20 @@ public sealed partial class SimulationEngine
         }
         foreach(var p in _importPickups)
             if(!_actors.ContainsKey(p.Key)||!_economy.Inventories.TryGetValue(p.Value.Value,out var inv)||inv.Owner!=p.Key||inv.Position!=ImportTerminal||
-                inv.Capacity!=1000000000||!_events.Any(e=>e.Type=="ImportPurchased"&&e.ActorId?.Value==p.Key&&e.EntityId==p.Value.Value))throw new CheckpointException("InvalidImportPickup");
+                inv.Capacity!=1000000000||!EventsOfType("ImportPurchased",p.Value.Value).Any(e=>e.ActorId?.Value==p.Key))throw new CheckpointException("InvalidImportPickup");
         if(_modernizations.Values.GroupBy(p=>p.Workshop).Any(g=>g.Count()!=1))throw new CheckpointException("DuplicateModernization");
         foreach(var p in _modernizations.Values)
         {
             var spec=Content.Modernizations.SingleOrDefault(m=>m.Version==p.Version);
             if(spec is null||!_buildings.TryGetValue(p.Enterprise,out var b)||Demolished(b.Id)||ProductionParent(p.Workshop)!=b.Id||
                 p.Version!=WorkshopVersion(p.Workshop)+1||p.StartedTick<1||p.StartedTick>Tick||p.EndTick!=checked(p.StartedTick+spec.Ticks)||p.EndTick<=Tick||
-                !_events.Any(e=>e.Type=="WorkshopModernizationStarted"&&e.EntityId==b.Id&&e.Quantity==p.Id&&e.CommandId==p.CommandId&&e.AmountMinor==spec.PriceMinor))throw new CheckpointException("InvalidModernizationProject");
+                !EventsOfType("WorkshopModernizationStarted",b.Id).Any(e=>e.Quantity==p.Id&&e.CommandId==p.CommandId&&e.AmountMinor==spec.PriceMinor))throw new CheckpointException("InvalidModernizationProject");
         }
         foreach(var t in _workshopTechnologies)
             if(t.Value is <2 or >3||!ProductionUnits().Any(u=>u.Definition.Id==t.Key)||
-                !_events.Any(e=>e.Type=="WorkshopModernizationCompleted"&&e.ReasonCode==t.Key.ToString(System.Globalization.CultureInfo.InvariantCulture)&&e.Quantity==t.Value))throw new CheckpointException("UnpaidWorkshopTechnology");
+                !EventsOfType("WorkshopModernizationCompleted").Any(e=>e.ReasonCode==t.Key.ToString(System.Globalization.CultureInfo.InvariantCulture)&&e.Quantity==t.Value))throw new CheckpointException("UnpaidWorkshopTechnology");
         var completed=new Dictionary<long,int>();var pending=new Dictionary<long,ModernizationProject>();
-        foreach(var e in _events.Where(e=>e.Type is "WorkshopModernizationStarted" or "WorkshopModernizationCompleted"))
+        foreach(var e in EventsOfType("WorkshopModernizationStarted").Concat(EventsOfType("WorkshopModernizationCompleted")).OrderBy(e=>e.Sequence))
         {
             if(e.CommandId is not {} id||!_seenCommands.TryGetValue(id,out var command)||command.Action.Kind!=ActionKind.ModernizeWorkshop||
                 !_results.TryGetValue(id,out var result)||result.Status!=ResultStatus.Accepted||e.ActorId!=command.ActorId||command.Action.Enterprise.Value!=e.EntityId||
@@ -160,7 +161,7 @@ public sealed partial class SimulationEngine
             if(e.Type=="WorkshopModernizationStarted")
             {
                 long known=_experienceGrants.Where(g=>g.Owner==b.Owner&&g.Industry==b.Type.Id&&g.Tick<e.Tick).Sum(g=>g.Xp)+_researchModifications.Where(m=>m.Kind=="IndustryExperience"&&m.Actor.Value==b.Owner&&m.Item==b.Type.Id&&m.Tick<e.Tick).Sum(m=>m.NewValue-m.OldValue);
-                var materials=_events.Where(m=>m.Type=="ConstructionMaterialConsumed"&&m.CommandId==id).Select(m=>new MaterialCost(m.ItemId,m.Quantity)).OrderBy(m=>m.ItemId,StringComparer.Ordinal);
+                var materials=EventsOfType("ConstructionMaterialConsumed").Where(m=>m.CommandId==id).Select(m=>new MaterialCost(m.ItemId,m.Quantity)).OrderBy(m=>m.ItemId,StringComparer.Ordinal);
                 if(e.Tick!=result.AppliedTick||e.Phase!=1||e.AmountMinor!=spec.PriceMinor||e.Quantity<1000||version!=completed.GetValueOrDefault(workshop,1)+1||pending.ContainsKey(workshop)||
                     DevelopmentRules.Technology(known)<(version==2?4:5)||!materials.SequenceEqual(spec.Materials.OrderBy(m=>m.ItemId,StringComparer.Ordinal)))throw new CheckpointException("InvalidModernizationInvestment");
                 pending.Add(workshop,new(e.Quantity,b.Id,workshop,version,e.Tick,checked(e.Tick+spec.Ticks),id));

@@ -26,7 +26,8 @@ class InspectionTests(unittest.TestCase):
             folder = attempt/'world-checkpoints'
             payload = b'authoritative checkpoint sample'
             row = dict(tick=600, file='t600.checkpoint.json', bytes=len(payload), stateHash='a'*64, votingPending=False)
-            write(folder/'index.json', dict(version=1, points=[row], unavailable=[]))
+            pending = dict(row, tick=1200, file='t1200.checkpoint.json')
+            write(folder/'index.json', dict(version=1, points=[row, pending], unavailable=[]))
             (folder/row['file']).write_bytes(payload)
             (folder/'t1200.checkpoint.json.tmp').write_bytes(b'incomplete')
             write(attempt/'run-progress.json', {'tick': 1093})

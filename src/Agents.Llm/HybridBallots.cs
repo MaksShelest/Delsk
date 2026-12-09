@@ -21,8 +21,14 @@ public sealed partial class HybridController
         if(_state.Slot is { } economic)
         {
             _runtime.Cancel(economic.Request);_state=_state with {Slot=null};
+            if (IsAdvisory)
+            {
+                _advisory = null;
+                return new(fallback, "ExplicitAlgorithmicBallot", AdvisoryTrace(economic, o.Tick, "FallbackResolved", "ElectionBoundary"));
+            }
             return new(null,"EconomicDecisionSuspended",Trace(economic.Request,"FallbackResolved","ElectionBoundary"));
         }
+        if (IsAdvisory) return new(fallback, voting.RequiredCandidate.HasValue ? "CommittedVote" : "ExplicitAlgorithmicBallot");
         if(_state.BallotSlot is null && (!_state.Settings.Enabled || !_runtime.Enabled || voting.RequiredCandidate.HasValue))
             return new(fallback,voting.RequiredCandidate.HasValue?"CommittedVote":"ExplicitAlgorithmicBallot");
         if(_state.BallotSlot is not { } slot)

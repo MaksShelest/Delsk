@@ -10,7 +10,8 @@ namespace Agents.Llm;
 
 public record DecisionSlot(ModelRequest Request, string Status = "Pending", ModelReply? Reply = null, bool Interrupted = false,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] int Retries=0,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? InterruptionReason=null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? InterruptionReason=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] long? ReplyObservedTick=null);
 public record HybridState(HybridSettings Settings, ControllerCheckpoint Baseline, long NextDecisionNumber = 1,
     long NextEligibleTick = 0, long BudgetPeriod = 0, int RequestsInPeriod = 0, string LastTrigger = "",
     string Memory = "", long ResolvedDecisions = 0, DecisionSlot? Slot = null, DecisionSlot? BallotSlot = null,
@@ -32,7 +33,8 @@ public sealed partial class HybridController : IController
         set => _baseline.ResearchObserver = value;
     }
     public bool UsesEconomicPlanning=>_baseline.UsesEconomicPlanning;
-    public bool WaitingForModel => new[]{_state.Slot,_state.BallotSlot}.Any(s=>s is {Interrupted:false,Reply:null} && !_runtime.HasReply(s.Request));
+    public bool IsAdvisory => _state.GameModel?.IsAdvisory == true;
+    public bool WaitingForModel => !IsAdvisory && new[]{_state.Slot,_state.BallotSlot}.Any(s=>s is {Interrupted:false,Reply:null} && !_runtime.HasReply(s.Request));
     public HybridController(AlgorithmicController baseline, ModelRuntime runtime, HybridSettings? settings = null, LocalGameModel? gameModel=null, bool researchDiagnostics=false)
     {
         var config = settings ?? gameModel?.Policy ?? new(); config.Validate(); gameModel?.Validate();
@@ -52,7 +54,8 @@ public sealed partial class HybridController : IController
         }
         if (context.Restored && _state.Slot is { } slot)
         {
-            if (slot.Request.ApplyTick <= context.Tick || slot.Request.RequestedTick > context.Tick ||
+            if ((IsAdvisory ? slot.Request.ExpiresTick < context.Tick : slot.Request.ApplyTick <= context.Tick) || slot.Request.RequestedTick > context.Tick ||
+                slot.ReplyObservedTick > context.Tick ||
                 slot.Request.SessionId != context.SessionId || slot.Request.SessionEpoch >= context.Epoch)
                 throw new CheckpointException("InvalidDecisionSlotTime");
             _state = _state with { Slot = slot with { Interrupted = true } };
@@ -80,6 +83,7 @@ public sealed partial class HybridController : IController
             {
                 var r = slot.Request;
                 if (slot.Status is not ("Pending" or "Ready") || (slot.Status == "Ready") != (slot.Reply is not null) ||
+                    slot.ReplyObservedTick is long observed && (state.GameModel?.IsAdvisory != true || slot.Reply is null || observed < r.RequestedTick) ||
                     r.ActorId != baseline.Actor.Value || r.SessionEpoch < 1 || r.RequestedTick < 0 || r.ObservationVersion != r.RequestedTick ||
                     r.ApplyTick != checked(r.RequestedTick + state.Settings.ApplyDelayTicks) || r.ExpiresTick != checked(r.RequestedTick + state.Settings.DecisionTtlTicks) ||
                     r.Options.IsDefaultOrEmpty || r.Options.Length > 5 || r.Options.Select(p => p.Id).Distinct().Count() != r.Options.Length ||
@@ -100,6 +104,7 @@ public sealed partial class HybridController : IController
     {
         if (o.Participant.Id != Actor) throw new ArgumentException("Observation actor mismatch");
         var context = _context ?? throw new InvalidOperationException("BindSession required");
+        if (IsAdvisory) return DecideAdvisory(o, ownResults, context);
         if (_state.Slot is { } pending)
         {
             if (!pending.Interrupted && pending.Reply is null && _runtime.Read(pending.Request) is { } reply)

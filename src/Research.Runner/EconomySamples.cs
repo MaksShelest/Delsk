@@ -82,7 +82,9 @@ internal sealed class EconomySamples
         }
         long treasury = state.Accounts.Single(account => account.Kind == "Treasury").BalanceMinor;
         long? budget = state.CapitalDemand is { Periods.Length: > 0 } demand ? demand.Periods[^1].MonetaryBudgetMinor : null;
-        var grants = _measurementTick.HasValue ? _session.Engine.InspectDevelopment()?.Grants : null;
+        var development = _session.Engine.InspectDevelopment()?.Grants;
+        var grants = _measurementTick.HasValue ? development : null;
+        var fleets = _session.Engine.InspectFleet()?.Vehicles;
         var production = state.Buildings.Where(b => b.Kind == BuildingKind.Production).ToArray();
         var line = new
         {
@@ -98,7 +100,8 @@ internal sealed class EconomySamples
             MaximumProductionLevel = production.Select(b => b.Level).DefaultIfEmpty(0).Max(),
             IndustrialXp = grants?.Sum(g => g.Xp),
             Elections = state.Elections.Results.Length,
-            Vehicles = _measurementTick.HasValue ? _session.Engine.InspectFleet()?.Vehicles.Length : null,
+            Vehicles = _measurementTick.HasValue ? fleets?.Length : null,
+            SeriesVersion = 2,
             MunicipalMinor = city.MunicipalMinor,
             OrderBudgetMinor = budget,
             Population = city.Population,
@@ -123,12 +126,21 @@ internal sealed class EconomySamples
             Participants = state.Participants.Select(person =>
             {
                 var capital = city.Participants.Single(item => item.Actor == person.Id);
+                var breakdown = _session.Engine.CapitalOf(person.Id);
                 var latest = _session.LatestControllerSample(person.Id.Value);
+                var workshops = state.Enterprises.Where(enterprise => enterprise.OwnerId == person.Id);
                 return new
                 {
                     Actor = person.Id.Value,
                     CashMinor = state.Accounts.Single(account => account.Id == person.AccountId).BalanceMinor,
                     CapitalMinor = capital.CapitalMinor,
+                    PropertyMinor = checked(breakdown.LandMinor + breakdown.BuildingsMinor + breakdown.EquipmentMinor),
+                    Vehicles = fleets?.Count(v => v.Owner == person.Id),
+                    FundedVacancies = city.Labor.Offers.Where(v => v.Owner == person.Id).Sum(v => v.Vacancies),
+                    IndustrialXp = development?.Where(g => g.Owner == person.Id.Value).Sum(g => g.Xp),
+                    WorkingProductions = workshops.Count(e => e.ReasonCode == "Working"),
+                    NoInput = workshops.Count(e => e.ReasonCode == "NoInputs"),
+                    NoOutputSpace = workshops.Count(e => e.ReasonCode == "NoOutputSpace"),
                     Busy = person.Busy,
                     IndustryExperience = grants?.Where(grant => grant.Owner == person.Id.Value)
                         .GroupBy(grant => grant.Industry).ToDictionary(group => group.Key, group => group.Sum(grant => grant.Xp)),

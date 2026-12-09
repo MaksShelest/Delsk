@@ -1,0 +1,216 @@
+"""Временные ряды по имеющимся выгрузкам, без реконструкции пропущенных данных."""
+from collections import defaultdict
+import csv
+from functools import lru_cache
+
+from research_actor import category, export_lines
+from research_city_report import ident, load_json, stream_jsonl
+
+CITY = {
+    'city_capital_minor':'cityCapitalMinor', 'municipal_minor':'municipalMinor',
+    'treasury_minor':'treasuryBalanceMinor', 'city_cash_minor':'participantCashMinor',
+    'population':'population', 'employed':'employed', 'vacancies':'fundedVacancies',
+    'potential_capacity':'potentialCapacity', 'harvested':'harvested', 'produced':'produced',
+}
+PARTICIPANTS = {
+    'capital_minor':'capitalMinor', 'property_minor':'propertyMinor', 'vehicles':'vehicles',
+    'production_level':'maximumProductionLevel', 'industrial_xp':'industrialXp',
+    'funded_vacancies':'fundedVacancies', 'working_productions':'workingProductions',
+    'no_input':'noInput', 'no_output_space':'noOutputSpace',
+}
+LABOR = {'worker_capacity', 'wage_rate_minor'}
+FINANCE = {'income_minor', 'expense_minor', 'sales_minor', 'support_minor', 'investment_minor',
+           'operation_net_minor', 'wage_paid_minor'}
+EVENTS = {
+    'participant_output':({'ProductionCompleted','WorkshopBatchCompleted'}, 'quantity'),
+    'shipments':({'LogisticsTripCompleted'}, None),
+    'cargo_units':({'LogisticsTripCompleted'}, 'quantity'),
+    'paid_deals':({'CapitalSaleSettled','DeliveryReceived'}, None),
+    'paid_deal_minor':({'CapitalSaleSettled','DeliveryReceived'}, 'amountMinor'),
+    'rejected_commands':({'CommandRejected'}, None),
+}
+DECISIONS = {'actions', 'selected_goals', 'alternatives'}
+MODEL = {'model_requests', 'model_valid', 'model_applied', 'model_fallback', 'model_stale',
+         'model_latency_ms', 'model_queue_ms', 'model_core_accepted'}
+INTERVAL = FINANCE | EVENTS.keys() | DECISIONS | MODEL | {'harvested','produced'}
+METRICS = CITY.keys() | PARTICIPANTS.keys() | LABOR | INTERVAL
+
+
+def chart_source(metric):
+    if metric in CITY or metric in PARTICIPANTS:
+        return 'economy-samples.jsonl'
+    if metric in LABOR:
+        return 'labor.csv'
+    if metric in FINANCE:
+        return 'ledger.jsonl'
+    if metric in EVENTS:
+        return 'events.jsonl'
+    if metric in MODEL:
+        return 'model-decisions.jsonl'
+    return 'candidate-trace.jsonl' if metric == 'alternatives' else 'decisions.jsonl'
+
+
+def sample_points(path, metric, actor):
+    for row in stream_jsonl(path):
+        if 'tick' not in row:
+            continue
+        if metric in CITY:
+            yield row['tick'], '0', row.get(CITY[metric])
+        else:
+            for participant in row.get('participants', ()):
+                who = str(participant['actor'])
+                if not actor or actor == who:
+                    yield row['tick'], who, participant.get(PARTICIPANTS[metric])
+
+
+def labor_points(path, metric, actor):
+    from itertools import groupby
+    with path.open(encoding='utf-8', newline='') as stream:
+        for tick, rows in groupby(csv.DictReader(stream), lambda row: int(row['tick'])):
+            aggregate = defaultdict(lambda: [0, 0])
+            for row in rows:
+                who = row['owner_id']
+                if actor and actor != who:
+                    continue
+                headcount = int(row['headcount'])
+                value = aggregate[who]
+                value[0] += int(row['capacity']) if metric == 'worker_capacity' else headcount * int(row['wage_minor'])
+                value[1] += headcount
+            for who, (value, employed) in aggregate.items():
+                yield tick, who, value if metric == 'worker_capacity' else value / employed if employed else None
+
+
+def event_values(path, metric, accounts):
+    seen_responses = set()
+    for row in export_lines(path.parent, path.name.removesuffix('.gz')):
+        tick = row.get('tick')
+        if type(tick) is not int:
+            continue
+        if metric in FINANCE:
+            amount = row['amountMinor']
+            for key, incoming in (('creditAccount', True), ('debitAccount', False)):
+                actor = accounts.get(ident(row[key]))
+                if actor is None:
+                    continue
+                reason = row['reason']
+                tag = category(reason, incoming)
+                value = {
+                    'income_minor': amount if incoming else 0,
+                    'expense_minor': amount if not incoming else 0,
+                    'sales_minor': amount if tag == 'receipts' and incoming else 0,
+                    'support_minor': amount if tag == 'publicSupport' and incoming else 0,
+                    'investment_minor': amount if tag == 'investment' and not incoming else 0,
+                    'operation_net_minor': (amount if incoming else -amount) if tag in ('receipts','operating') else 0,
+                    'wage_paid_minor': amount if not incoming and reason.partition(':')[0].endswith('Wages') else 0,
+                }[metric]
+                yield tick, actor, value
+        elif metric in EVENTS:
+            types, field = EVENTS[metric]
+            paid = metric in ('paid_deals','paid_deal_minor')
+            if row.get('type') in types and row.get('actorId') is not None and (not paid or row.get('amountMinor',0)>0):
+                yield tick, ident(row['actorId']), row[field] if field else 1
+        elif metric in MODEL:
+            trace = row.get('trace') or {}
+            resolution = trace.get('resolution')
+            reason = trace.get('reasonCode')
+            response_metric = metric in ('model_valid','model_latency_ms','model_queue_ms')
+            if response_metric and (trace.get('latencyMilliseconds') is None or reason == 'QueueFull'):
+                continue
+            if response_metric:
+                decision = trace.get('decisionId')
+                if decision in seen_responses:
+                    continue
+                seen_responses.add(decision)
+            value = {
+                'model_requests': int(resolution == 'Requested'),
+                'model_valid': int(resolution == 'ModelResolved' or (trace.get('evidence') or {}).get('parsed') is True),
+                'model_applied': int(resolution == 'ModelResolved'),
+                'model_fallback': int(resolution == 'FallbackResolved'),
+                'model_stale': int(reason in ('DecisionExpired','StaleRelevantState','ApplyTickMissed')),
+                'model_latency_ms': trace.get('latencyMilliseconds'),
+                'model_queue_ms': (trace.get('adviceTiming') or {}).get('queueMilliseconds'),
+                'model_core_accepted': row.get('coreAccepted'),
+            }[metric]
+            if value is not None:
+                yield tick, ident(row['actor']), value
+        elif metric == 'alternatives':
+            if row.get('stage') in ('Preferred','Outranked','Filtered'):
+                yield tick, ident(row['actor']), 1
+        elif row.get('decision'):
+            value = len(row.get('commandIds', ())) if metric == 'actions' else int(bool(row['decision'].get('actions')))
+            yield tick, ident(row['actor']), value
+
+
+@lru_cache(maxsize=32)
+def source_chart(path, stamp, metric, first, last, actor, view, horizon, state_path=None, state_stamp=None):
+    """Keep extrema and endpoints after the range and interval are applied."""
+    last = min(last, horizon) if horizon is not None else last
+    source = path.name
+    if source == 'economy-samples.jsonl':
+        points = sample_points(path, metric, actor)
+        if view == 'interval' and metric in ('harvested','produced'):
+            def differences(samples):
+                previous = None
+                for tick, who, value in samples:
+                    if value is not None and tick < first:
+                        previous = None
+                    elif value is not None:
+                        if previous is not None:
+                            yield tick, who, value - previous
+                        previous = value
+            points = differences(points)
+    elif metric in LABOR:
+        points = labor_points(path, metric, actor)
+    else:
+        state = load_json(state_path) if state_path is not None else None
+        accounts = {ident(p['accountId']): ident(p['id']) for p in (state or {}).get('participants', ())}
+        aggregate = defaultdict(lambda: [0, 0])
+        observed = defaultdict(set)
+        interval = 60
+        first_bucket = first // interval
+        rate = metric.endswith('_ms')
+        cumulative = view == 'cumulative' and not rate
+        for tick, who, value in event_values(path, metric, accounts):
+            who = str(who)
+            if (not actor or actor == who) and tick <= last and (cumulative or tick >= first):
+                bucket = max(first,tick) if cumulative else max(first_bucket,tick//interval)
+                observed[who].add(bucket)
+                aggregate[who,bucket][0] += value
+                aggregate[who,bucket][1] += 1
+        def intervals():
+            for who in sorted(observed, key=int):
+                total = 0
+                if cumulative:
+                    ticks = observed[who] if metric == 'alternatives' else observed[who] | {first,last}
+                    for tick in sorted(ticks):
+                        total += aggregate[who,tick][0]
+                        yield tick, who, total
+                    continue
+                for bucket in range(first_bucket,last//interval+1):
+                    value, count = aggregate.get((who,bucket), (0,0))
+                    if (not rate and metric != 'alternatives') or count:
+                        yield min(last,(bucket+1)*interval-1), who, value/count if rate else value
+        points = intervals()
+    return reduce_chart(points, metric, first, last, horizon, source)
+
+
+def reduce_chart(points, metric, first, last, horizon, source):
+    count = 0
+    bounds = {}
+    buckets = {}
+    width = max(1, (last-first+24)//24)
+    for tick, who, raw in points:
+        count += 1
+        if not first <= tick <= last or type(raw) not in (int,float):
+            continue
+        point = tick, raw
+        start, end = bounds.setdefault(who, (point,point))
+        bounds[who] = min(start,point), max(end,point)
+        key = who, (tick-first)//width
+        low, high = buckets.get(key, (point,point))
+        buckets[key] = point if raw < low[1] else low, point if raw > high[1] else high
+    selected = {(who,tick,value) for (who,_),pair in buckets.items() for tick,value in pair}
+    selected.update((who,tick,value) for who,pair in bounds.items() for tick,value in pair)
+    rows = [dict(tick=str(tick),actor_id=who,**{metric:str(value)})
+            for who,tick,value in sorted(selected,key=lambda p:(p[1],int(p[0])))]
+    return dict(rows=rows,sourceRows=count,horizon=horizon,metric=metric,source=source)

@@ -196,8 +196,9 @@ class Workspace:
 
     def folder(self,key):
         self.series(key)
-        path=self.lab.workspace/key
-        if path.is_symlink() or path.resolve().parent!=self.lab.workspace:
+        root = self.lab.workspace.resolve()
+        path = root/key
+        if path.is_symlink() or path.resolve() != path or path.parent != root:
             raise ValueError('Недопустимая папка опыта')
         return path
 
@@ -306,17 +307,38 @@ class Workspace:
         from research_inspection import frame
         return frame(self.lab,key,job,attempt,tick)
 
-    def chart(self,key,job,attempt,metric='cash_minor',first=0,last=10000,actor=''):
+    def chart(self,key,job,attempt,metric='cash_minor',first=0,last=10000,actor='',view='cumulative'):
+        from research_charts import METRICS, chart_source, source_chart
+        from research_lab import read
         first,last=int(first),int(last)
-        if metric not in CHART_METRICS or not 0 <= first <= last <= 1_000_000:
+        if (metric not in CHART_METRICS | METRICS or not 0 <= first <= last <= 1_000_000
+                or view not in ('cumulative','interval') or actor and actor not in {str(n) for n in range(1,17)}):
             raise ValueError('Недопустимый показатель или интервал графика')
         prefix=self.attempt(key,job,attempt)
-        try:
-            file=self.file(key,prefix+'/agents.csv')
-        except ValueError:
-            return dict(rows=[],sourceRows=0,horizon=None,metric=metric)
+        name = 'agents.csv' if metric in CHART_METRICS else chart_source(metric)
+        def artifact(filename):
+            try: return self.file(key,prefix+'/'+filename)
+            except ValueError: return None
+        file = artifact(name)
+        if file is None and name == 'decisions.jsonl' and (marker := artifact('decisions-storage.json')):
+            compressed = marker.with_name('decisions.jsonl.gz')
+            if not compressed.is_symlink() and compressed.is_file():
+                file = compressed
+        if file is None:
+            return dict(rows=[],sourceRows=0,horizon=None,metric=metric,source=name)
         stat=file.stat()
-        return agent_chart(file,stat.st_mtime_ns,stat.st_size,metric,first,last,actor)
+        if name == 'agents.csv':
+            return agent_chart(file,stat.st_mtime_ns,stat.st_size,metric,first,last,actor) | {'source':name}
+        horizon = None
+        try:
+            marker = artifact('summary.json') or artifact('run-progress.json')
+            if marker is not None:
+                horizon = read(marker).get('tick')
+        except (OSError,ValueError):
+            pass
+        state = artifact('final-state.json') if name == 'ledger.jsonl' else None
+        return source_chart(file,(stat.st_mtime_ns,stat.st_size),metric,first,last,actor,view,
+                            horizon,state,state.stat().st_mtime_ns if state else None)
 
     def actor(self,key,job,attempt,actor):
         prefix=self.attempt(key,job,attempt)

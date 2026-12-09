@@ -65,9 +65,44 @@ try:
         page.locator('nav [data-page=catalog]').click()
         page.locator('#catalog [data-open]').first.click()
         page.locator('#detail-tabs [data-tab=world]').click()
-        page.locator('#world-tick').fill('600');page.locator('#open-tick').click()
-        page.wait_for_function("()=>document.getElementById('frame-hash').textContent.length>0")
+        page.locator('#world-point option[value="600"]').wait_for(state='attached')
+        with page.expect_response(lambda r:'/api/world?' in r.url and 'tick=600' in r.url) as world:
+            page.locator('#world-point').select_option('600')
+        assert world.value.json().get('tick')==600,world.value.json().get('error')
+        page.wait_for_function("()=>document.getElementById('frame-hash').textContent.startsWith('t600 ')")
         page.screenshot(path=str(out/'world.png'),full_page=True)
+        page.locator('#detail-tabs [data-tab=analysis]').click()
+        with page.expect_response(lambda r:'/api/chart?' in r.url and 'metric=capital_minor' in r.url) as capital:
+            page.locator('#chart-metric').select_option('capital_minor')
+        assert capital.value.json()['rows']
+        page.locator('#chart-first').fill('200');page.locator('#chart-last').fill('400')
+        with page.expect_response(lambda r:'/api/chart?' in r.url and 'first=200' in r.url) as range_request:
+            page.locator('#chart-last').press('Enter')
+        points=range_request.value.json()['rows']
+        assert points and all(200<=int(row['tick'])<=400 for row in points)
+        page.wait_for_function("()=>document.getElementById('chart').getAttribute('aria-label').includes('200–400')")
+        page.locator('#chart').screenshot(path=str(out/'capital-200-400.png'))
+        with page.expect_response(lambda r:'/api/chart?' in r.url and 'first=0' in r.url):
+            page.locator('#economy-time-chart [data-chart-reset]').click()
+        page.locator('#detail-tabs [data-tab=npc]').click()
+        cards=page.locator('#npc-report [data-actor-card]')
+        for index in range(cards.count()):
+            cards.nth(index).click()
+            page.locator('#actor-chart-note').wait_for()
+            assert page.locator('#actor-card h2').inner_text().startswith('Участник ')
+        for tab,metric in [('finance','income_minor'),('production','participant_output'),('labor','headcount')]:
+            with page.expect_response(lambda r:'/api/chart?' in r.url and 'metric='+metric in r.url) as result:
+                page.locator(f'[data-actor-tab={tab}]').click()
+            assert result.value.json()['rows'],metric
+            if tab=='production':
+                page.wait_for_function("()=>document.getElementById('actor-chart-note').textContent.includes('Источник')")
+                page.locator('#actor-chart').screenshot(path=str(out/'participant-production.png'))
+        page.locator('#actor-compare').select_option(index=1)
+        page.locator('#actor-comparison table').wait_for()
+        page.locator('#actor-tick').select_option('600')
+        page.wait_for_function("()=>document.getElementById('actor-content').textContent.includes('t600')")
+        page.locator('[data-actor-tab=model]').click()
+        page.wait_for_function("()=>document.getElementById('actor-chart-note').textContent.includes('нет записанных данных')")
         page.set_viewport_size(dict(width=640,height=900))
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         page.screenshot(path=str(out/'narrow.png'),full_page=True)
@@ -75,7 +110,8 @@ try:
         browser.close()
     write(out/'gate.json',dict(status='succeeded',comparisonUi=True,diskSize=True,missingModelRejected=True,
         invalidSeedRejected=True,realCoreValidationRejected=True,noInvalidSeriesPublished=True,
-        finalFrameVisible=True,narrow640=True,duplicateAndUnsafeJsonRejected=True,browserErrors=errors))
+        finalFrameVisible=True,narrow640=True,duplicateAndUnsafeJsonRejected=True,browserErrors=errors,
+        capitalRange200To400=True,intervalReset=True,participantMetrics=True,comparison=True,historicalAssets=True))
     print('Final workspace views/validation gate passed')
 finally:
     server.shutdown();server.server_close();thread.join(5)

@@ -19,8 +19,13 @@ public sealed partial class AlgorithmicController
     private void ObserveCandidate(long tick, string stage, Candidate candidate, string reason) =>
         ResearchObserver?.Invoke(new(tick,Actor.Value,stage,candidate.Goal,reason,candidate.Score,candidate.Steps.Length,
             FirstAction:candidate.Steps.FirstOrDefault()?.Action.Kind.ToString(),Forecast:candidate.Assessment));
-    public ControllerDecision Decide(ControllerObservation o, ImmutableArray<CommandResult> ownResults)
+    public ControllerDecision Decide(ControllerObservation o, ImmutableArray<CommandResult> ownResults) =>
+        Decide(o, ownResults, null, out _);
+
+    public ControllerDecision Decide(ControllerObservation o, ImmutableArray<CommandResult> ownResults,
+        PolicyOption? advisory, out bool considered)
     {
+        considered = false;
         if (o.Participant.Id != Actor) throw new ArgumentException("Observation actor mismatch");
         if(UsesEconomicPlanning&&_state.EconomyMemory is {ConstructionIndustry.Length:>0} memory&&o.Buildings.Any(b=>b.TypeId==memory.ConstructionIndustry))
             _state=_state with{EconomyMemory=memory with{ConstructionIndustry=""}};
@@ -74,7 +79,16 @@ public sealed partial class AlgorithmicController
         if (_state.NextStep < _state.Plan.Length)
             return new(_state.Goal, _state.Reason, [_state.Plan[_state.NextStep].Action],PlanStep:_state.NextStep);
         if (!completed && o.Tick < _state.NextDecisionTick) return Wait("DecisionInterval");
-        return Choose(o, DecisionCandidates(o));
+        var candidates = DecisionCandidates(o);
+        if (advisory is not null && CanOfferAdvisory(o))
+        {
+            considered = true;
+            // Совет выбирает цель. Команды, маршрут и условия берутся из текущих допустимых кандидатов.
+            var live = candidates.Where(c => c.Goal == advisory.Goal && c.Reason == advisory.Reason)
+                .OrderByDescending(c => c.Score).FirstOrDefault();
+            if (live is not null) return AdoptModelPlan(o, live.Goal, live.Reason, live.Steps.Select(s => s.Action).ToImmutableArray());
+        }
+        return Choose(o, candidates);
     }
     private Candidate[] DecisionCandidates(ControllerObservation o) => StrategicCandidates(o,Candidates(o).Concat(WageCandidates(o)).Concat(ContractCandidates(o)).Concat(MarketCandidates(o))
             .Concat(EconomicCandidates(o)).Concat(EconomicExtraction(o)).Concat(MobileEquipmentTransport(o)).Concat(MobileEquipmentOperation(o)).Concat(RoadCandidates(o)).Concat(ProductionContentCandidates(o)).Concat(DevelopmentCandidates(o)).Concat(LogisticsCandidates(o)).Concat(WorkshopCandidates(o)).Concat(RecipeCandidates(o)).Concat(PoliticalCandidates(o)).Concat(NegotiationCandidates(o)).Concat(NegotiationResponses(o))

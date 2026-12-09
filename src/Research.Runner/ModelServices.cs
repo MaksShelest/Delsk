@@ -7,7 +7,9 @@ using Simulation.Core;
 using Simulation.Hosting;
 
 internal record ModelRunConfiguration(HybridSettings? Policy = null, ModelRuntimeSettings? Runtime = null, OllamaSettings? Ollama = null, Dictionary<string,OllamaSettings?>? Bindings = null,
-    OpenAiSettings? OpenAi = null, long[]? HybridActors = null);
+    OpenAiSettings? OpenAi = null, long[]? HybridActors = null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? TimingPolicy = null);
 
 /// <summary>Composition and external scheduling stay outside Core and controller code.</summary>
 internal sealed class ModelServices : IAsyncDisposable
@@ -23,11 +25,21 @@ internal sealed class ModelServices : IAsyncDisposable
     private ModelDrain? _drain;
     public object? Metadata => _runtime is null ? null : new
     {
-        Mode = _mode, Configuration = _config, Policy = HybridController.PolicyKind, PromptVersion = ModelPrompt.Version,
+        Mode = _mode, Configuration = _config, Policy = HybridController.PolicyKind,
+        PromptVersion = _config.TimingPolicy == LocalGameModel.AdvisoryTiming ? ModelPrompt.AdvisoryVersion : ModelPrompt.Version,
         // Имя тега не является digest. Серия измеряет его отдельно и не подставляет сюда.
         ModelDigest = (string?)null, ModelDigestReason = "not measured by the runner; research series records the measured digest",
         RamBytes = (long?)null, RamMeasurementReason = "not measured", Runtime = Environment.Version.ToString()
     };
+    private LocalGameModel? AdvisoryConfiguration => _config.TimingPolicy == LocalGameModel.AdvisoryTiming
+        ? LocalGameModel.Default with
+        {
+            Adapter = _config.Ollama ?? LocalGameModel.Default.Adapter,
+            Runtime = _config.Runtime ?? LocalGameModel.Default.Runtime,
+            Policy = _config.Policy ?? LocalGameModel.Default.Policy,
+            RuntimeName = _config.OpenAi is null ? "ollama-http" : "openai-http",
+            OpenAi = _config.OpenAi
+        } : null;
     private void Setup(Dictionary<string, string> options, long[] actors, bool safety)
     {
         _mode = safety ? "fake-s7" : options.GetValueOrDefault("--model-mode", "off");
@@ -40,6 +52,11 @@ internal sealed class ModelServices : IAsyncDisposable
         }
         if (_mode is "ollama" or "openai" && !options.ContainsKey("--model-config"))
             throw new ArgumentException("Live provider requires --model-config");
+        if (_config.TimingPolicy is not (null or LocalGameModel.AdvisoryTiming) ||
+            _config.TimingPolicy == LocalGameModel.AdvisoryTiming &&
+            (_mode is not ("ollama" or "openai") || _config.Bindings is not null ||
+             options.GetValueOrDefault("--model-wait") == "true" || options.ContainsKey("--model-study")))
+            throw new ArgumentException("Advisory benchmark requires one live provider and no controlled model-wait protocol");
         if (_mode == "openai" && (_config.OpenAi is null || _config.Ollama is not null || _config.Bindings is not null) ||
             _mode == "ollama" && _config.OpenAi is not null)
             throw new ArgumentException("Model configuration does not match the provider");
@@ -62,19 +79,24 @@ internal sealed class ModelServices : IAsyncDisposable
         }
         else if (safety) { _safety = new(); adapter = _safety; _config = new(new(ApplyDelayTicks: 5, DecisionTtlTicks: 5, MaximumRequestsPerPeriod: 1), new()); }
         else adapter = new UnavailableAdapter();
-        _runtime = new(adapter, actors, _config.Runtime ?? new(), enabled: _mode != "off");
+        var advisory = AdvisoryConfiguration;
+        advisory?.Validate();
+        _runtime = new(adapter, actors, advisory?.Runtime ?? _config.Runtime ?? new(), enabled: _mode != "off", advisory: advisory is not null);
     }
     public long Configure(GameSession session, ScenarioDefinition definition, string controllers, Dictionary<string, string> options, bool safety, EconomyProfile? economics = null, OrdinaryGameResolution? ordinary=null, bool algorithmicHuman=false)
     {
         var config = AutonomousRun.ReadConfiguration(definition, controllers, ordinary);
         Setup(options, config.Npcs.Select(p => p.ActorId).ToArray(), safety);
+        var advisory = AdvisoryConfiguration;
+        if (advisory is not null && ordinary is null) throw new ArgumentException("Advisory benchmark requires ordinary new-game options");
         var policy = _config.Policy ?? new();
         if (_mode == "off") policy = policy with { Enabled = false };
         return AutonomousRun.Configure(session, definition, controllers, c =>
             c.Actor.Value == config.HumanActorId ||
             _config.HybridActors is { } selected && !selected.Contains(c.Actor.Value) ||
             _config.Bindings is { } b && (!b.TryGetValue(c.Actor.Value.ToString(), out var binding) || binding is null)
-                ? c : new HybridController(c, _runtime!, policy, researchDiagnostics: options.ContainsKey("--model-study")),
+                ? c : new HybridController(c, _runtime!, advisory?.Policy ?? policy, advisory,
+                    researchDiagnostics: options.ContainsKey("--model-study")),
             economics, options.GetValueOrDefault("--human-ballot") == "self", ordinary, algorithmicHuman);
     }
     public void Restore(GameSession session, Dictionary<string, string> options)
@@ -86,6 +108,10 @@ internal sealed class ModelServices : IAsyncDisposable
         {
             long human = session.Engine.Configuration().NewGame?.HumanActorId ?? 0;
             Setup(options, session.ControllerStates.Where(c => c.Kind != SelfBallotController.Kind && c.Actor.Value != human).Select(c => c.Actor.Value).ToArray(), false);
+            var advisory = AdvisoryConfiguration;
+            if (session.ControllerStates.Where(c => c.Kind == HybridController.PolicyKind).Any(c =>
+                (LocalGameModel.FromCheckpoint(c) is { IsAdvisory: true } saved ? saved : null) != advisory))
+                throw new ArgumentException("Advisory benchmark configuration does not match checkpoint controllers");
             if (_config.HybridActors is { } selected && !selected.Order().SequenceEqual(actors.Order()))
                 throw new ArgumentException("Model configuration does not match checkpoint controllers");
         }

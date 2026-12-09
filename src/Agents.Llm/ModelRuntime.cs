@@ -8,14 +8,16 @@ public sealed class ModelRuntime : IDisposable
     private sealed class Work(ModelRequest request)
     {
         public ModelRequest Request { get; } = request;
+        public long EnqueuedAt { get; } = Stopwatch.GetTimestamp();
         public CancellationTokenSource Cancellation { get; } = new();
-        public bool Started, Finished;
+        public bool Admitted, Started, Finished;
         public TaskCompletionSource Done { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
     private readonly object _gate = new();
     private readonly ILocalModelAdapter _adapter;
     private readonly ModelRuntimeSettings _settings;
     private readonly long[] _actors;
+    private readonly bool _advisory;
     private readonly Dictionary<long, Work> _pending = [];
     private readonly List<Work> _waiting = [];
     private readonly Dictionary<long, ModelReply> _ready = [];
@@ -32,9 +34,10 @@ public sealed class ModelRuntime : IDisposable
     private bool _disposed;
     private ModelDrain? _drain;
     public bool Enabled { get; }
-    public ModelRuntime(ILocalModelAdapter adapter, IEnumerable<long> actors, ModelRuntimeSettings? settings = null, bool enabled = true)
+    public ModelRuntime(ILocalModelAdapter adapter, IEnumerable<long> actors, ModelRuntimeSettings? settings = null, bool enabled = true,
+        bool advisory = false)
     {
-        _settings = settings ?? new(); _settings.Validate(); _adapter = adapter; Enabled = enabled;
+        _settings = settings ?? new(); _settings.Validate(); _adapter = adapter; Enabled = enabled; _advisory = advisory;
         _actors = actors.Distinct().Order().ToArray();
         if (_actors.Length is < 1 or > 64 || _actors.Any(a => a <= 0)) throw new ArgumentException("Invalid runtime actors");
     }
@@ -81,10 +84,26 @@ public sealed class ModelRuntime : IDisposable
     // This publishes replies only; Freeze/Read still delimit authoritative decisions.
     public void ProgressWaiting()
     {
-        lock(_gate)
+        lock(_gate) StartNext();
+    }
+
+    private void StartNext()
+    {
+        if (_disposed || _active is not null) return;
+        while (_waiting.Count > 0)
         {
-            if(_disposed || _active is not null || _waiting.Count==0)return;
-            var work=_waiting[0];_waiting.RemoveAt(0);_active=work;work.Started=true;_ = Task.Run(()=>ExecuteAsync(work));
+            var work = _waiting[0];
+            if (_advisory && !work.Admitted) return;
+            _waiting.RemoveAt(0);
+            if (_advisory && Math.Max(_frozenTick, _pumpedTick) >= work.Request.ExpiresTick)
+            {
+                _ready[work.Request.ActorId] = new(null, "DecisionExpired");
+                continue;
+            }
+            _active = work;
+            work.Started = true;
+            _ = Task.Run(() => ExecuteAsync(work));
+            return;
         }
     }
     public void Freeze(long tick)
@@ -108,16 +127,13 @@ public sealed class ModelRuntime : IDisposable
             if (_disposed || _pumpedTick == tick) return;
             _pumpedTick = tick;
             int offset = (int)(tick / 30 % _actors.Length);
-            var ordered = _waiting.OrderBy(w => w.Request.RequestedTick)
+            var ordered = _waiting.OrderBy(w => _advisory ? w.Request.ExpiresTick : w.Request.RequestedTick)
                 .ThenBy(w => (Array.IndexOf(_actors, w.Request.ActorId) + _actors.Length - offset) % _actors.Length).ToArray();
             int admitted = _settings.QueueCapacity + (_active is null ? 1 : 0);
             _waiting.Clear(); _waiting.AddRange(ordered.Take(admitted));
+            if (_advisory) foreach (var work in _waiting) work.Admitted = true;
             foreach (var rejected in ordered.Skip(admitted)) _ready[rejected.Request.ActorId] = new(null, "QueueFull");
-            if (_active is null && _waiting.Count > 0)
-            {
-                var work = _waiting[0]; _waiting.RemoveAt(0); _active = work; work.Started = true;
-                _ = Task.Run(() => ExecuteAsync(work));
-            }
+            StartNext();
         }
     }
     public void Cancel(ModelRequest request)
@@ -132,6 +148,7 @@ public sealed class ModelRuntime : IDisposable
     private async Task ExecuteAsync(Work work)
     {
         var watch = Stopwatch.StartNew();
+        long queueMilliseconds = (long)Stopwatch.GetElapsedTime(work.EnqueuedAt).TotalMilliseconds;
         // A badly behaved adapter can block even before returning its Task. It never runs on Step.
         var operation = Task.Run(() => _adapter.CompleteAsync(work.Request, work.Cancellation.Token));
         try
@@ -142,7 +159,8 @@ public sealed class ModelRuntime : IDisposable
             catch (OperationCanceledException) { reply = new(null, "Cancelled"); }
             catch (Exception) { reply = new(null, "ModelUnavailable"); }
             if (reply.Text?.Length > 4096) reply = new(null, "ResponseTooLarge");
-            reply = reply with { LatencyMilliseconds = watch.ElapsedMilliseconds };
+            reply = reply with { LatencyMilliseconds = watch.ElapsedMilliseconds,
+                QueueMilliseconds = _advisory ? queueMilliseconds : null };
             lock (_gate)
                 if (!_disposed && work.Request.SessionEpoch == _epoch &&
                     _pending.TryGetValue(work.Request.ActorId, out var current) && ReferenceEquals(work, current))
@@ -159,6 +177,7 @@ public sealed class ModelRuntime : IDisposable
                 if (!_pending.TryGetValue(work.Request.ActorId, out var current) || !ReferenceEquals(current, work))
                     work.Cancellation.Dispose();
                 work.Done.TrySetResult();
+                if (_advisory) StartNext();
             }
         }
     }

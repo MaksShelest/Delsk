@@ -60,17 +60,20 @@ internal sealed class RunProgress : IDisposable
         if (tick != _last) _lastAdvancedAt = DateTimeOffset.UtcNow;
         double progressed = tick - _start;
         double speed = seconds > 0 ? progressed / seconds : 0;
+        double? recent = _status == "running" && _last >= _start && seconds > _lastSeconds
+            ? (tick - _last) / (seconds - _lastSeconds) : null;
         var value = new
         {
             Version = 1, Status = _status, Phase = _status, Tick = tick, LastCompletedTick = tick, Target = _target, StartTick = _start,
             Percent = 100d * progressed / Math.Max(1, _target - _start), ElapsedSeconds = seconds,
             TicksPerSecond = speed,
+            RecentTicksPerSecond = recent,
             AverageTickMilliseconds = progressed > 0 && seconds > 0 ? Math.Round(seconds * 1000d / progressed, 3) : (double?)null,
             EstimatedRemainingSeconds = speed > 0.05 && tick < _target ? Math.Round((_target - tick) / speed, 1) : (double?)null,
             LastAdvancedAt = _lastAdvancedAt, ExportMilliseconds = _exportMilliseconds,
             WorkingSetBytes = process.WorkingSet64, PeakWorkingSetBytes = process.PeakWorkingSet64,
             _session.WaitingForModel, _session.Engine.WaitingForBallots, HeartbeatAt = DateTimeOffset.UtcNow,
-            Scope = "Runner process memory and host elapsed time. EstimatedRemainingSeconds follows the current speed and is not a promise."
+            Scope = "Runner process memory and host elapsed time. TicksPerSecond is the run average; RecentTicksPerSecond covers the last heartbeat interval. The estimate uses the run average."
         };
         File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(value, SimulationJson.Options));
         File.Move(_path + ".tmp", _path, true);

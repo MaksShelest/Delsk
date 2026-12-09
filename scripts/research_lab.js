@@ -471,52 +471,135 @@ async function openActorJournal(actor,kind,search='',tick=''){
  $('journal-important').checked=false;
  await loadDetailTab();
 }
-let chartRequest=0,chartKey='',chartPending='',chartPoints=[],chartScope='';
-async function chart(){
- const c=$('chart'),metric=$('chart-metric').value,divisor=metric.endsWith('minor')?100:1;
- const scope=attemptKey();
- if(scope!==chartScope){
-  chartScope=scope;
-  chartKey='';
-  $('chart-actor').replaceChildren(new Option('Все участники',''));
-  $('chart-hover').textContent='';
-  chartPoints=[];
-  drawLines(c,[],'Тики','');
- }
- const args={...attemptParams(),metric,first:$('chart-first').value||0,last:$('chart-last').value||currentJob()?.ticks||10000,actor:$('chart-actor').value};
- const key=JSON.stringify([args,currentJob()?.status,currentJob()?.progress?.tick]);
- if(key===chartKey||key===chartPending)return;
- const request=++chartRequest;
- chartPending=key;
- let data;
- try{data=await api(query('/api/chart',args));}
- finally{if(chartPending===key)chartPending='';}
- if(request!==chartRequest||attemptKey()!==scope||detailTab!=='analysis')return;
- chartKey=key;
- const actors=[...new Set(data.rows.map(r=>r.actor_id))];
- if(!args.actor)
-  $('chart-actor').replaceChildren(new Option('Все участники',''),...actors.map(a=>new Option('Участник '+a,a)));
- const colors=['#bcd1b6','#d5a48a','#b1a3d3','#8bb4d1','#ccb96f','#e393a0','#83c2b8'];
- const lines=actors.map((actor,i)=>({name:'Участник '+actor,color:colors[i%colors.length],
-   stepped:metric==='headcount',points:data.rows.filter(r=>r.actor_id===actor).map(r=>({x:Number(r.tick),y:r[metric]/divisor,actor}))}));
- chartPoints=lines.flatMap(line=>line.points);
- drawLines(c,lines,'Тики',$('chart-metric').selectedOptions[0].textContent);
- $('chart-hover').textContent='';
- $('chart-note').textContent=data.sourceRows?'Источник agents.csv · '+data.sourceRows+' строк · '+data.rows.length+' показано · сохранены крайние точки и экстремумы.':'agents.csv появится после выгрузки результатов.';
-}
-const nearestChartPoint=e=>{
- const c=$('chart'),rect=c.getBoundingClientRect();
- const series=chartPoints;if(!series.length)return null;
- const min=Math.min(...series.map(p=>p.x)),max=Math.max(min+1,...series.map(p=>p.x));
- const low=Math.min(0,...series.map(p=>p.y)),high=Math.max(low+1,...series.map(p=>p.y));
- const x=(e.clientX-rect.left)*c.width/rect.width,y=(e.clientY-rect.top)*c.height/rect.height;
- const distance=p=>Math.hypot(58+(p.x-min)/(max-min)*(c.width-80)-x,28+(high-p.y)/(high-low)*(c.height-70)-y);
- return series.reduce((best,p)=>distance(p)<distance(best)?p:best);
+const actorTimeMetrics={
+ overview:[['cash_minor','Денежные средства','монеты'],['stock_base_value_minor','Товарные активы по базовым ценам','монеты'],
+  ['capital_minor','Оценка капитала','монеты'],['property_minor','Стоимость имущества','монеты'],
+  ['enterprises','Предприятия','объекты'],['equipment','Производственное оборудование','объекты'],['vehicles','Транспорт','машины']],
+ finance:[['income_minor','Поступления на личный счёт','монеты',true],['expense_minor','Расходы с личного счёта','монеты',true],
+  ['sales_minor','Оплаченный сбыт и услуги','монеты',true],['support_minor','Государственная поддержка','монеты',true],
+  ['investment_minor','Инвестиции','монеты',true],['operation_net_minor','Операционный денежный результат','монеты',true]],
+ production:[['participant_output','Выпуск участника','единицы',true],['working_productions','Работающие цеха','цеха'],
+  ['no_input','Цеха без сырья','цеха'],['no_output_space','Цеха без места для выпуска','цеха'],
+  ['industrial_xp','Промышленный опыт','XP'],['production_level','Максимальный уровень цеха','уровень']],
+ labor:[['headcount','Нанятые работники','человек'],['worker_capacity','Вместимость рабочих групп','места'],
+  ['funded_vacancies','Финансируемые вакансии','места'],['wage_rate_minor','Средняя ставка занятых','монеты/тик'],
+  ['wage_paid_minor','Выплаты труда с личного счёта','монеты',true]],
+ strategy:[['actions','Отправленные команды','команды',true],['selected_goals','Решения с действиями','решения',true],
+  ['rejected_commands','Отклонённые команды','команды',true],['alternatives','Записанные варианты (включая отсеянные)','варианты',true]],
+ logistics:[['shipments','Завершённые логистические рейсы','рейсы',true],['cargo_units','Объём завершённых рейсов','единицы',true]],
+ trade:[['paid_deals','Оплаченные продажи столице и поставки','события',true],['paid_deal_minor','Выручка от этих сделок','монеты',true]],
+ model:[['model_requests','Запросы к модели','запросы',true],['model_latency_ms','Среднее время запроса за 60 тиков','мс'],
+  ['model_queue_ms','Среднее ожидание в очереди за 60 тиков','мс'],['model_valid','Подтверждённые допустимые ответы','ответы',true],
+  ['model_applied','Выбранные рекомендации','решения',true],['model_core_accepted','Команды модели, принятые Core','команды',true],
+  ['model_fallback','Решения с fallback','решения',true],
+  ['model_stale','Отклонённые по актуальности','решения',true]]
 };
-$('chart').addEventListener('pointermove',e=>{const p=nearestChartPoint(e);$('chart-hover').textContent=p?'Тик '+p.x+' · участник '+p.actor+' · '+p.y.toLocaleString('ru-RU'):'';});
-$('chart').addEventListener('click',e=>{const p=nearestChartPoint(e);if(p)openActorJournal(p.actor,'events','',p.x).catch(alertError);});
-for(const id of ['chart-metric','chart-first','chart-last','chart-actor'])$(id).addEventListener('change',()=>chart().catch(alertError));
-bind('chart-load',chart);
+const cityTimeMetrics=[
+ ['city_capital_minor','Оценка капитала города','монеты'],['municipal_minor','Муниципальный капитал','монеты'],
+ ['treasury_minor','Казна','монеты'],['city_cash_minor','Денежные средства участников, сумма','монеты'],
+ ['population','Население','человек'],['employed','Нанятые работники','человек'],['vacancies','Доступные вакансии','места'],
+ ['potential_capacity','Вместимость групп','места'],['harvested','Добыча','единицы',true],['produced','Производство','единицы',true]
+];
+function mountTimeChart(container, groups, { actor='', main=false, visible=()=>true }={}){
+ const id=main?'chart':'actor-chart';
+ container.innerHTML='<form class="toolbar time-chart-controls"><label>Показатель<select id="'+id+'-metric"></select></label>'+
+  '<label>От тика<input id="'+id+'-first" type="number" min="0" max="1000000" value="0"></label>'+
+  '<label>До тика<input id="'+id+'-last" type="number" min="0" max="1000000" placeholder="Итог"></label>'+
+  '<label>Значения<select data-chart-view><option value="cumulative">С начала</option><option value="interval">За интервал</option></select></label>'+
+  (main?'<label>Серия<select id="chart-actor"><option value="">Все участники</option></select></label>':'')+
+  '<button type="submit" class="quiet" id="'+id+'-load">Применить</button><button type="button" class="quiet" data-chart-reset>Весь горизонт</button></form>'+
+  '<canvas id="'+id+'" width="1050" height="340" aria-label="Временной график"></canvas>'+
+  '<p id="'+id+'-note" class="muted"></p><p id="'+id+'-hover" role="status" class="mono"></p>';
+ const form=container.querySelector('form'), metric=$(id+'-metric'), first=$(id+'-first'), last=$(id+'-last');
+ const view=form.querySelector('[data-chart-view]'), selector=main?$('chart-actor'):null;
+ const canvas=$(id), note=$(id+'-note'), hover=$(id+'-hover');
+ const options=new Map();
+ for(const [title,entries] of groups){
+  const group=document.createElement('optgroup');group.label=title;
+  for(const entry of entries){options.set(entry[0],entry);group.append(new Option(entry[1],entry[0]));}
+  metric.append(group);
+ }
+ const cities=new Set(cityTimeMetrics.map(entry=>entry[0]));
+ const colors=['#bcd1b6','#d5a48a','#b1a3d3','#8bb4d1','#ccb96f','#e393a0','#83c2b8'];
+ let sequence=0, rendered='', pending='', scope='', points=[], actors=new Set();
+ function fullRange(){first.value='0';last.value='';last.setCustomValidity('');}
+ async function refresh(){
+  if(!container.isConnected||!visible()||!$('attempt').value)return;
+  const selection=attemptKey(), job=currentJob();
+  if(scope!==selection){
+   scope=selection;rendered='';pending='';sequence++;points=[];actors=new Set();fullRange();
+   if(selector)selector.replaceChildren(new Option('Все участники',''));
+   drawLines(canvas,[],'Тик','');
+  }
+  const [key,label,unit,interval]=options.get(metric.value), city=cities.has(key);
+  view.disabled=!interval;
+  if(selector)selector.disabled=city;
+  const from=Number(first.value||0), to=Number(last.value||job?.ticks||10000);
+  if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<from||to>1000000){
+   sequence++;pending='';note.textContent='Укажите целые тики. Начало должно быть не позже конца.';
+   last.setCustomValidity(note.textContent);return;
+  }
+  last.setCustomValidity('');
+  const args={...attemptParams(),metric:key,first:from,last:to,actor:city?'':(actor||selector?.value||''),
+   view:interval?view.value:'cumulative'};
+  const signature=JSON.stringify([args,job?.status,job?.progress?.tick]);
+  if(signature===rendered){if(pending&&pending!==signature){sequence++;pending='';}return;}
+  if(signature===pending)return;
+  const issued=++sequence;pending=signature;
+  let data;
+  try{data=await api(query('/api/chart',args));}
+  catch(error){if(issued===sequence&&container.isConnected&&visible())throw error;return;}
+  finally{if(issued===sequence)pending='';}
+  if(issued!==sequence||!container.isConnected||selection!==attemptKey()||!visible())return;
+  rendered=signature;
+  const series=new Map(), divisor=key.endsWith('_minor')?100:1;
+  for(const row of data.rows){
+   const who=row.actor_id;
+   if(!series.has(who))series.set(who,[]);
+   series.get(who).push({x:Number(row.tick),y:Number(row[key])/divisor,actor:who,unit});
+   if(!city)actors.add(who);
+  }
+  if(selector&&!city){
+   const selected=selector.value;
+   selector.replaceChildren(new Option('Все участники',''),...[...actors].sort((a,b)=>a-b).map(who=>new Option('Участник '+who,who)));
+   selector.value=selected;
+  }
+  const lines=[...series].map(([who,values],i)=>({name:city?'Город':'Участник '+who,color:colors[i%colors.length],
+   stepped:!key.endsWith('_ms')&&(interval||['человек','места','цеха','уровень','объекты','машины'].includes(unit)),points:values}));
+  points=lines.flatMap(line=>line.points);hover.textContent='';
+  drawLines(canvas,lines,'Тик',label+' · '+unit);
+  canvas.setAttribute('aria-label',label+' · '+unit+' · тики '+from+'–'+Math.min(to,data.horizon??to));
+  const meaning=interval?(view.value==='interval'?(city?' · изменение между записанными точками':' · за интервал до 60 тиков'):' · накоплено с начала'):'';
+  note.textContent=points.length?'Источник: '+data.source+meaning+' · показаны крайние точки и экстремумы.':
+   'Для этого показателя и диапазона нет записанных данных.';
+ }
+ function nearest(event){
+  if(!points.length)return null;
+  const rect=canvas.getBoundingClientRect();
+  const min=Math.min(...points.map(p=>p.x)),max=Math.max(min+1,...points.map(p=>p.x));
+  const low=Math.min(0,...points.map(p=>p.y)),high=Math.max(low+1,...points.map(p=>p.y));
+  const x=(event.clientX-rect.left)*canvas.width/rect.width,y=(event.clientY-rect.top)*canvas.height/rect.height;
+  const distance=p=>Math.hypot(58+(p.x-min)/(max-min)*(canvas.width-80)-x,28+(high-p.y)/(high-low)*(canvas.height-70)-y);
+  return points.reduce((best,p)=>distance(p)<distance(best)?p:best);
+ }
+ function update(){refresh().catch(alertError);}
+ form.addEventListener('submit',e=>{e.preventDefault();update();});
+ for(const input of [first,last])input.addEventListener('input',()=>{
+  if(pending){sequence++;pending='';}
+  last.setCustomValidity('');
+ });
+ for(const input of [metric,view,selector])input?.addEventListener('change',update);
+ form.querySelector('[data-chart-reset]').onclick=()=>{fullRange();update();};
+ canvas.addEventListener('pointermove',e=>{
+  const p=nearest(e);
+  hover.textContent=p?'Тик '+p.x+' · '+(p.actor==='0'?'Город':'участник '+p.actor)+' · '+p.y.toLocaleString('ru-RU')+' '+p.unit:'';
+ });
+ canvas.addEventListener('pointerleave',()=>{hover.textContent='';});
+ canvas.addEventListener('click',e=>{const p=nearest(e);if(p&&p.actor!=='0')openActorJournal(p.actor,'events','',p.x).catch(alertError);});
+ return refresh;
+}
+const chart=mountTimeChart($('economy-time-chart'),[['Участники',actorTimeMetrics.overview.concat(actorTimeMetrics.labor.slice(0,1))],
+ ['Город',cityTimeMetrics]],{main:true,visible:()=>detailTab==='analysis'});
 async function loadProfiles(){
  profiles=await api('/api/profiles');for(const p of profiles)p.value=await api(query('/api/profile',{id:p.id}));
  const selectedProfile=$('city-model-profile').value;
@@ -590,30 +673,10 @@ function paintEconomy(){
  const contractSource=Object.keys(data.contracts||{}).length?data.contracts:(live.contracts||{});
  const contracts=Object.entries(contractSource).map(([k,v])=>k+': '+v).join(', ')||'нет';
  const limits=(data.limitations||[]).map(x=>'<li>'+esc(x)+'</li>').join('');
- const body='<div class="metric-grid">'+cards.map(([a,b])=>'<div class="metric"><span>'+esc(a)+'</span><strong style="font-size:18px">'+esc(b)+'</strong></div>').join('')+'</div><p>Договоры поставки: '+esc(contracts)+'. Статус прогона: '+esc(labels[data.status]||data.status||'идёт')+(data.elapsedMilliseconds==null?'':', '+Math.round(data.elapsedMilliseconds/1000)+' с')+'.</p>'+(data.identity?.economyProfileId?'<p>Профиль '+esc(data.identity.economyProfileId)+' · карта '+esc(data.identity.scenarioId||'')+' · seed '+esc(data.identity.seed??'')+(data.identity.commit?' · Git '+esc(data.identity.commit.slice(0,12)):'')+'</p>':'')+(data.identity?.commitNote?'<p>'+esc(data.identity.commitNote)+'</p>':'')+'<ul>'+limits+'</ul><canvas id="chart-treasury" width="1050" height="280" aria-label="Казна по тикам"></canvas><canvas id="chart-people" width="1050" height="280" aria-label="Население по тикам"></canvas><canvas id="chart-output" width="1050" height="280" aria-label="Добыча и производство"></canvas>';
+ const body='<div class="metric-grid">'+cards.map(([a,b])=>'<div class="metric"><span>'+esc(a)+'</span><strong style="font-size:18px">'+esc(b)+'</strong></div>').join('')+'</div><p>Договоры поставки: '+esc(contracts)+'. Статус прогона: '+esc(labels[data.status]||data.status||'идёт')+(data.elapsedMilliseconds==null?'':', '+Math.round(data.elapsedMilliseconds/1000)+' с')+'.</p>'+(data.identity?.economyProfileId?'<p>Профиль '+esc(data.identity.economyProfileId)+' · карта '+esc(data.identity.scenarioId||'')+' · seed '+esc(data.identity.seed??'')+(data.identity.commit?' · Git '+esc(data.identity.commit.slice(0,12)):'')+'</p>':'')+(data.identity?.commitNote?'<p>'+esc(data.identity.commitNote)+'</p>':'')+'<ul>'+limits+'</ul>';
  const recent=data.events?.recent?.length?data.events.recent:(live.recentEvents||[]);
  $('economy-report').innerHTML=body+elections;$('npc-report').innerHTML=npc+(recent.length?'<h3>Последние события</h3>'+recent.map(e=>'<p>Тик '+esc(e.tick)+' · '+esc(e.type)+' · участник '+esc(e.actor??'—')+' · '+esc(e.reason||e.item||'')+'</p>').join(''):'');
- const treasury=[],municipal=[],population=[],employed=[],unemployed=[],vacancies=[],capacity=[],harvested=[],produced=[];
- const source=data.metrics?.kind==='treasury'?data.metrics.rows:samples;
- for(const row of source){
-  const tick=Number(row.tick);if(!Number.isFinite(tick))continue;
-  const cash=row.treasuryMinor??row.treasuryBalanceMinor;if(cash!=null)treasury.push({x:tick,y:cash/100});
-  if(row.population!=null)population.push({x:tick,y:Number(row.population)});
-  if(row.unemployed!=null)unemployed.push({x:tick,y:Number(row.unemployed)});
-  if(row.harvested!=null)harvested.push({x:tick,y:Number(row.harvested)});
-  if(row.produced!=null)produced.push({x:tick,y:Number(row.produced)});
- }
- for(const row of data.samples||[]){
-  const tick=Number(row.tick);if(!Number.isFinite(tick))continue;
-  if(row.municipalMinor!=null)municipal.push({x:tick,y:row.municipalMinor/100});
-  if(row.employed!=null)employed.push({x:tick,y:Number(row.employed)});
-  if(row.fundedVacancies!=null)vacancies.push({x:tick,y:row.fundedVacancies});
-  if(row.potentialCapacity!=null)capacity.push({x:tick,y:row.potentialCapacity});
- }
- drawLines($('chart-treasury'),[{name:'Касса казны, монеты',color:'#d4b483',points:treasury},{name:'Муниципальный капитал, монеты',color:'#8fb9c9',points:municipal}],'Тик','Монеты');
- drawLines($('chart-people'),[{name:'Население',color:'#d4b483',points:population},{name:'Занятые',color:'#9cba8a',points:employed},{name:'Безработные',color:'#d0897a',points:unemployed},
-  ...(vacancies.length?[{name:'Доступные вакансии',color:'#8fb9c9',points:vacancies},{name:'Вместимость групп',color:'#bea4d1',points:capacity}]:[])],'Тик','Человек');
- drawLines($('chart-output'),[{name:'Добыто, накоплено',color:'#d4b483',points:harvested},{name:'Произведено, накоплено',color:'#8fb9c9',points:produced}],'Тик','Единицы');
+
 }
 async function loadEconomy(){
  if(!$('attempt').value)return;
@@ -638,7 +701,7 @@ function performanceFacts(p,series){
  const doneRun=p.status==='completed'||p.status==='succeeded'||Number(p.percent)>=100;
  const eta=doneRun?'прогон завершён':(p.estimatedRemainingSeconds==null?'нет оценки':(Number(p.estimatedRemainingSeconds)>=60?'примерно '+Math.round(p.estimatedRemainingSeconds/60)+' мин':'примерно '+Math.max(1,Math.round(p.estimatedRemainingSeconds))+' с'));
  const exported=p.exportMilliseconds==null?'ещё не измерен':(Number(p.exportMilliseconds)/1000).toFixed(2)+' с';
- return '<div class="metric-grid"><div class="metric"><span>СКОРОСТЬ</span><strong>'+(p.ticksPerSecond>0?Number(p.ticksPerSecond).toFixed(1)+' тик/с':'—')+'</strong></div><div class="metric"><span>СРЕДНИЙ ТИК</span><strong>'+avg+'</strong></div><div class="metric"><span>ФАЗА</span><strong style="font-size:18px">'+esc(labels[p.status]||p.status||'—')+'</strong></div><div class="metric"><span>ПАМЯТЬ</span><strong style="font-size:18px">'+bytes(p.peakWorkingSetBytes||p.workingSetBytes||0)+'</strong></div></div><p>Прошло тиков: '+done+'. Последнее продвижение: '+esc(samaraClock(p.lastAdvancedAt))+'. Heartbeat: '+esc(samaraClock(p.heartbeatAt))+'. Экспорт: '+exported+'. Записано в опыте: '+bytes(series?.bytes||0)+'.</p><p class="muted">Осталось: '+esc(eta)+'. Пока прогон идёт, это оценка по текущей скорости, не срок. Память — пик рабочего набора процесса runner. Размер включает служебные файлы опыта.</p>';
+ return '<div class="metric-grid"><div class="metric"><span>СРЕДНЯЯ СКОРОСТЬ</span><strong>'+(p.ticksPerSecond>0?Number(p.ticksPerSecond).toFixed(1)+' тик/с':'—')+'</strong></div><div class="metric"><span>ПОСЛЕДНИЙ ИНТЕРВАЛ</span><strong>'+(p.recentTicksPerSecond==null?'—':Number(p.recentTicksPerSecond).toFixed(1)+' тик/с')+'</strong></div><div class="metric"><span>СРЕДНИЙ ТИК</span><strong>'+avg+'</strong></div><div class="metric"><span>ФАЗА</span><strong style="font-size:18px">'+esc(labels[p.status]||p.status||'—')+'</strong></div><div class="metric"><span>ПАМЯТЬ</span><strong style="font-size:18px">'+bytes(p.peakWorkingSetBytes||p.workingSetBytes||0)+'</strong></div></div><p>Прошло тиков: '+done+'. Последнее продвижение: '+esc(samaraClock(p.lastAdvancedAt))+'. Heartbeat: '+esc(samaraClock(p.heartbeatAt))+'. Экспорт: '+exported+'. Записано в опыте: '+bytes(series?.bytes||0)+'.</p><p class="muted">Осталось: '+esc(eta)+'. Пока прогон идёт, это оценка по текущей скорости, не срок. Память — пик рабочего набора процесса runner. Размер включает служебные файлы опыта.</p>';
 }
 async function loadDiagnostics(){
  const job=currentJob();if(!job||!$('attempt').value){$('diagnostics').textContent='Прогон ещё не начат.';return;}
