@@ -89,6 +89,7 @@ internal sealed class ResearchObservation : IDisposable
             CheckpointEvidence=verifiedHash is null ? null : new
             {
                 state.Accounts, state.Inventories, state.Plots, state.Buildings, state.Equipment,
+                Vehicles = engine.InspectFleet()?.Vehicles,
                 Capitals=state.Participants.Select(p=>new { p.Id, Capital=engine.CapitalOf(p.Id) })
             }
         };

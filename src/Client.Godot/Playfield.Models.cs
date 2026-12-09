@@ -12,21 +12,24 @@ public partial class Playfield
     private HybridController[] Hybrids => _controllers?.Hybrids ?? [];
     private sealed class GameControllerRuntime : IDisposable
     {
-        private readonly OllamaAdapter _adapter;
+        private readonly ILocalModelProvider _adapter;
         public ModelRuntime Runtime { get; }
         public string ModelName { get; }
+        public bool IsAdvisory { get; }
         public HybridController[] Hybrids { get; set; } = [];
 
         public GameControllerRuntime(LocalGameModel config, IEnumerable<long> actors)
         {
             config.Validate();
-            ModelName = config.Adapter.Model;
-            _adapter = new(config.Adapter, trackUse: true);
-            try { Runtime = new(_adapter, actors, config.Runtime); }
+            IsAdvisory = config.IsAdvisory;
+            ModelName = config.ModelName;
+            _adapter = config.CreateProvider(trackUse: true);
+            try { Runtime = new(_adapter, actors, config.Runtime, advisory: IsAdvisory); }
             catch { _adapter.Dispose(); throw; }
         }
 
         public ModelDrain Stop() => Runtime.Stop();
+        public Task<string> Probe(CancellationToken token) => _adapter.CheckAvailabilityAsync(token);
 
         public async Task<ModelShutdown> Close(string reason, ModelDrain drain, bool? drained = null)
         {
@@ -43,7 +46,8 @@ public partial class Playfield
     private PanelContainer? _modelWaitPanel;
     private Label? _modelWaitText;
     private Button? _modelRetry;
-    private bool ModelBarrier => _session is not null && (_session.WaitingForModel || Hybrids.Any(h=>h.WaitingFailure is not null));
+    private bool ModelBarrier => _session is not null && _controllers is { IsAdvisory: false } &&
+        (_session.WaitingForModel || Hybrids.Any(h=>h.WaitingFailure is not null));
     private readonly List<Task> _modelClosings = [];
     private bool _exitPending;
 
@@ -135,6 +139,12 @@ public partial class Playfield
     }
     private bool ModelFrame()
     {
+        if (_controllers is { IsAdvisory: true } advisory)
+        {
+            advisory.Runtime.ProgressWaiting();
+            ShowAdvisoryStatus(advisory);
+            return false;
+        }
         _controllers?.Runtime.ProgressWaiting();bool wait=ModelBarrier;
         if(!wait){if(_modelWaitPanel is not null){DropModelWait();ApplyPause();}return false;}
         if(_modelWaitPanel is null)
@@ -154,6 +164,49 @@ public partial class Playfield
         _modelWaitText!.Text=error is null?L("Локальная модель: мир ожидает решения. Интерфейс доступен.","Local model: world waiting for a decision. UI remains available."):
             L("Запрос не завершён: ","Request failed: ")+error+L(". Выберите повтор или алгоритмический fallback.",". Choose retry or algorithmic fallback.");
         _modelRetry!.Disabled=!Hybrids.Any(h=>h.CanRetry);ApplyPause();return true;
+    }
+    private string? _advisoryProbe;
+
+    private void ShowAdvisoryStatus(GameControllerRuntime owner)
+    {
+        if (_modelWaitPanel is null)
+        {
+            _advisoryProbe = null;
+            _modelWaitPanel = new PanelContainer { ZIndex = 90, FocusMode = FocusModeEnum.None };
+            _modelWaitPanel.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
+            _modelWaitPanel.OffsetLeft = -440;
+            _modelWaitPanel.OffsetRight = -12;
+            _modelWaitPanel.OffsetTop = 48;
+            var row = new HBoxContainer();
+            _modelWaitPanel.AddChild(row);
+            _modelWaitText = new Label { TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            row.AddChild(_modelWaitText);
+            var probe = new Button { Text = L("Проверить", "Check"), FocusMode = FocusModeEnum.None };
+            var disable = new Button { Text = L("Выключить", "Disable"), FocusMode = FocusModeEnum.None };
+            row.AddChild(probe);
+            row.AddChild(disable);
+            probe.Pressed += async () =>
+            {
+                probe.Disabled = true;
+                using var cancel = new CancellationTokenSource(3000);
+                string result = await owner.Probe(cancel.Token);
+                if (!ReferenceEquals(_controllers, owner) || !GodotObject.IsInstanceValid(probe)) return;
+                _advisoryProbe = result;
+                if (result == "Available") foreach (var hybrid in Hybrids) hybrid.RetryAdvisoryConnection();
+                probe.Disabled = false;
+            };
+            disable.Pressed += () => ContinueWithoutModel();
+            AddChild(_modelWaitPanel);
+        }
+        _modelWaitPanel.Visible = _surface == Surface.Play;
+        var counts = Hybrids.GroupBy(h => h.AdvisoryStatus).Select(g => $"{g.Key} {g.Count()}");
+        string status = L("Модель · ", "Model · ") + string.Join(" · ", counts) + (_advisoryProbe is null ? "" : $" · {_advisoryProbe}");
+        if (_modelWaitText!.Text != status)
+        {
+            _modelWaitText.Text = status;
+            _modelWaitText.TooltipText = status;
+        }
     }
     private void ObserveModelFallbacks()
     {

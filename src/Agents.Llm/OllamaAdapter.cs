@@ -86,7 +86,12 @@ public sealed class OllamaAdapter : ILocalModelProvider
             long? Tokens(string field) => root.TryGetProperty(field, out var p) && p.TryGetInt64(out long n) && n >= 0 ? n : null;
             if (Tokens("prompt_eval_count") > _settings.ContextTokens || Tokens("eval_count") > _settings.MaximumOutputTokens)
                 return new(null, "TokenLimitExceeded", watch.ElapsedMilliseconds);
-            return new(text, "Completed", watch.ElapsedMilliseconds, Tokens("prompt_eval_count"), Tokens("eval_count"), _settings.Model);
+            long? Milliseconds(string field) => Tokens(field) / 1_000_000;
+            return new(text, "Completed", watch.ElapsedMilliseconds, Tokens("prompt_eval_count"), Tokens("eval_count"), _settings.Model)
+            {
+                ServerTiming = ModelPrompt.IsAdvisory(prompt) ? new(Milliseconds("prompt_eval_duration"),
+                    Milliseconds("eval_duration"), Milliseconds("load_duration")) : null
+            };
         }
         catch (OperationCanceledException) { return new(null, "Cancelled", watch.ElapsedMilliseconds); }
         catch (Exception e) when (e is HttpRequestException or IOException or JsonException or InvalidOperationException or KeyNotFoundException)

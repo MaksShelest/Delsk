@@ -30,6 +30,21 @@ public sealed partial class AlgorithmicController
     public bool RequiresUninterruptedAlgorithm(ControllerObservation o) => HasObligations(o) ||
         UsesEconomicPlanning&&(o.Services?.OwnOrders.Any(s=>s.Active)==true||o.EconomicOpportunities?.Overflow.Length>0) ||
         o.OwnMarketBids.Any(b => o.MarketOffers.Any(m => m.Id == b.OfferId && m.Status == MarketOfferStatus.Auction));
+    private bool CanOfferAdvisory(ControllerObservation o) =>
+        _state.SuspendedPlan.Length == 0 && !Carrier(o).Stock.Any(s => s.Reserved > 0) && !RequiresUninterruptedAlgorithm(o);
+
+    public ImmutableArray<PolicyOption> AdvisoryOptions(ControllerObservation o)
+    {
+        if (o.Participant.Id != Actor) throw new ArgumentException("Observation actor mismatch");
+        if (!CanOfferAdvisory(o)) return [];
+        return DecisionCandidates(o).Where(c => c.Steps.Length <= 100).OrderByDescending(c => c.Score).ThenBy(c => c.Goal, StringComparer.Ordinal)
+            .ThenBy(c => c.Reason, StringComparer.Ordinal).DistinctBy(c => c.Goal).Take(4).Select(c =>
+            {
+                var actions = c.Steps.Select(s => s.Action).ToImmutableArray();
+                return new PolicyOption("p" + Digest(new { c.Goal, c.Reason, Actions = actions })[..16],
+                    c.Goal, c.Reason, c.Score, actions, "");
+            }).ToImmutableArray();
+    }
     private bool CanOfferModelOptions(ControllerObservation o) => _state.PendingCommandId is null &&
         _state.NextStep == 0 && _state.SuspendedPlan.Length == 0 && !o.Participant.Busy &&
         !Carrier(o).Stock.Any(s => s.Reserved > 0) && !RequiresUninterruptedAlgorithm(o);
@@ -79,12 +94,17 @@ public sealed partial class AlgorithmicController
         var current = AvailableModelCandidates(o).Select(c => Option(o, c))
             .FirstOrDefault(p => p.Id == offered.Id && p.RelevantVersion == offered.RelevantVersion);
         if (current is null) return false;
-        RememberMarketIntent(current.Goal,current.Actions);
-        if(UsesEconomicPlanning&&current.Goal=="BuildProduction"&&StartupIndustry(o) is {} planned)
-            _state=_state with{EconomyMemory=_state.EconomyMemory! with{ConstructionIndustry=planned.Id}};
-        _state = _state with { Goal = current.Goal, Reason = current.Reason,
-            Plan = current.Actions.Select(a => new PlanStep(a)).ToArray(), NextStep = 0 };
-        decision = new(current.Goal, "ModelChoice", [current.Actions[0]]);
+        decision = AdoptModelPlan(o, current.Goal, current.Reason, current.Actions);
         return true;
+    }
+
+    private ControllerDecision AdoptModelPlan(ControllerObservation o, string goal, string reason, ImmutableArray<GameAction> actions)
+    {
+        RememberMarketIntent(goal, actions);
+        if(UsesEconomicPlanning&&goal=="BuildProduction"&&StartupIndustry(o) is {} planned)
+            _state=_state with{EconomyMemory=_state.EconomyMemory! with{ConstructionIndustry=planned.Id}};
+        _state = _state with { Goal = goal, Reason = reason,
+            Plan = actions.Select(a => new PlanStep(a)).ToArray(), NextStep = 0 };
+        return new(goal, "ModelChoice", [actions[0]]);
     }
 }

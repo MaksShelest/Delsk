@@ -6,16 +6,26 @@ namespace Agents.Llm;
 
 /// <summary>Saved composition metadata for ordinary games. No credentials or running tasks.</summary>
 public record LocalGameModel(OllamaSettings Adapter, ModelRuntimeSettings Runtime, HybridSettings Policy,
-    string TimingPolicy="pause-at-decision-v1", string RuntimeName="ollama-http", int MaximumRetries=1)
+    string TimingPolicy="pause-at-decision-v1", string RuntimeName="ollama-http", int MaximumRetries=1,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] OpenAiSettings? OpenAi=null)
 {
-    public static LocalGameModel Default => new(new(),new(3,30000),new(30,2,2,120,2));
+    public const string AdvisoryTiming = "async-advisory-v1";
+    public const string BarrierTiming = "pause-at-decision-v1";
+    [JsonIgnore] public bool IsAdvisory => TimingPolicy == AdvisoryTiming;
+    [JsonIgnore] public string ModelName => OpenAi?.Model ?? Adapter.Model;
+    public static LocalGameModel Legacy => new(new(),new(3,30000),new(30,2,2,120,2));
+    public static LocalGameModel Default => new(new(MaximumOutputTokens: 192),new(3,20000),new(30,2,240,120,2),AdvisoryTiming);
     public void Validate()
     {
         Runtime.Validate();Policy.Validate();
-        if(TimingPolicy!="pause-at-decision-v1" || RuntimeName!="ollama-http" || MaximumRetries!=1 || Policy.ApplyDelayTicks!=2 || Policy.DecisionTtlTicks!=2)
+        if(TimingPolicy is not (BarrierTiming or AdvisoryTiming) || RuntimeName!=(OpenAi is null ? "ollama-http" : "openai-http") ||
+            (!IsAdvisory && OpenAi is not null) || MaximumRetries!=1 ||
+            Policy.ApplyDelayTicks!=2 || (!IsAdvisory && Policy.DecisionTtlTicks!=2))
             throw new ArgumentException("Invalid ordinary model timing policy");
-        using var validation=new OllamaAdapter(Adapter);
+        using var validation = CreateProvider();
     }
+    public ILocalModelProvider CreateProvider(bool trackUse = false) => OpenAi is { } config
+        ? new OpenAiAdapter(config, trackUse: trackUse) : new OllamaAdapter(Adapter, trackUse: trackUse);
     public static LocalGameModel? FromCheckpoint(ControllerCheckpoint checkpoint)
         => checkpoint.Kind==HybridController.PolicyKind ? JsonSerializer.Deserialize<HybridState>(checkpoint.StateJson,SimulationJson.Options)?.GameModel : null;
 }

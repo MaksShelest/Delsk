@@ -30,7 +30,7 @@ async function openActor(actor){
   '<div class="toolbar">'+selector+'<label class="inline">Сравнить<select id="actor-compare"><option value="">Выберите участника</option>'+
   data.participants.filter(n=>n!==actorId).map(n=>'<option value="'+n+'">Участник '+n+'</option>').join('')+'</select></label></div>'+
   '<div id="actor-comparison"></div><div class="tabs" aria-label="Данные участника">'+
-  [['overview','Имущество'],['finance','Финансы'],['production','Производство'],['labor','Работа'],['strategy','Решения'],['logistics','Перевозки'],['trade','Сделки']]
+  [['overview','Имущество'],['finance','Финансы'],['production','Производство'],['labor','Работа'],['strategy','Решения'],['logistics','Перевозки'],['trade','Сделки'],['model','Нейросеть']]
    .map(([id,label])=>'<button class="quiet" data-actor-tab="'+id+'">'+label+'</button>').join('')+'</div><div id="actor-content"></div>';
  paintActor('overview');
  panel.scrollIntoView({block:'nearest'});
@@ -58,7 +58,7 @@ function actorAssets(d){
   actorSection('Склады и грузы',actorRows(['Инвентарь','Товар','Количество','Резерв'],(d.inventories??[]).flatMap(i=>
    [...i.stock.map(s=>[entityId(i.id),actorCell(s.itemId),s.quantity,s.reserved]),
     ...(i.overflow??[]).map(s=>[entityId(i.id),actorCell(s.itemId)+' · переполнение',s.quantity,'—'])])))+
-  actorSection('Техника',actorRows(['Тип','ID','Оснащение / уровень','Грузовой инвентарь'],[
+  actorSection('Техника', (d.vehicles==null?'<p>Исторический список транспорта недоступен.</p>':'')+actorRows(['Тип','ID','Оснащение / уровень','Грузовой инвентарь'],[
    ...(d.vehicles??[]).map(v=>[actorCell(v.modelId),v.id,v.handlingLevel,entityId(v.cargoInventory)]),
    ...(d.equipment??[]).map(v=>[actorCell(v.typeId),entityId(v.id),v.level,entityId(v.storageId)])]));
 }
@@ -147,8 +147,14 @@ function actorLogistics(d){
 
 function paintActor(tab){
  const d=actorEvidence;
- const panels={overview:actorAssets,finance:actorFinance,production:actorProduction,labor:actorLabor,strategy:actorStrategy,logistics:actorLogistics,trade:actorTrade};
- $('actor-content').innerHTML=panels[tab](d);
+ const panels={overview:actorAssets,finance:actorFinance,production:actorProduction,labor:actorLabor,
+  strategy:actorStrategy,logistics:actorLogistics,trade:actorTrade,model:()=>''};
+ const actor=actorId,key=attemptKey(),target=$('actor-content');
+ target.innerHTML='<div class="actor-time-chart"></div>'+panels[tab](d);
+ const refresh=mountTimeChart(target.firstElementChild,[['Динамика',actorTimeMetrics[tab]]],{
+  actor,visible:()=>detailTab==='npc'&&actor===actorId&&key===attemptKey()&&!$('actor-tick').value
+ });
+ refresh().catch(alertError);
  $('actor-card').querySelectorAll('[data-actor-tab]').forEach(button=>button.classList.toggle('active',button.dataset.actorTab===tab));
 }
 
@@ -179,7 +185,8 @@ async function actorHistory(value){
  $('actor-content').innerHTML='<p class="mono">t'+data.tick+' · '+esc(data.stateHash)+'</p>'+actorAssets({
   account:proof?.accounts.find(a=>entityId(a.id)===entityId(person.accountId))??{balanceMinor:person.cashMinor},
   capital,publicCapital:profile?.capitalMinor,inventories:owned(proof?.inventories)??[person.inventory],
-  plots:owned(proof?.plots),buildings:owned(proof?.buildings),equipment:owned(proof?.equipment)
+  plots:owned(proof?.plots),buildings:owned(proof?.buildings),equipment:owned(proof?.equipment),
+  vehicles:proof?.vehicles?.filter(v=>entityId(v.owner)===actor)
  })+(proof?'':'<p>У записанного кадра есть только рюкзак участника. Состав имущества доступен из контрольной точки.</p>');
 }
 

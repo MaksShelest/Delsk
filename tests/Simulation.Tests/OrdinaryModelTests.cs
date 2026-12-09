@@ -12,7 +12,7 @@ public sealed class OrdinaryModelTests
 {
     private static (GameSession S,HybridController C,ModelRuntime R) Start(TestModelAdapter adapter,int timeout=1000)
     {
-        var d=Fixtures.Cycle();var config=LocalGameModel.Default with {Runtime=new(3,timeout)};
+        var d=Fixtures.Cycle();var config=LocalGameModel.Legacy with {Runtime=new(3,timeout)};
         var runtime=new ModelRuntime(adapter,[1],config.Runtime);
         var policy=new HybridController(new(new(1,"wood",TradeEnabled:false,PoliticsEnabled:false),42,d.Participants.Select(p=>p.Id)),runtime,gameModel:config);
         var session=Fixtures.Session(d);session.AttachControllers([policy]);return(session,policy,runtime);
@@ -63,7 +63,7 @@ public sealed class OrdinaryModelTests
         s.Step();var trace=Assert.Single(s.ControllerTurns,t=>t.Decision.ModelTrace?.Resolution=="FallbackResolved").Decision.ModelTrace!;
         Assert.Equal("UserFallback",trace.ReasonCode);Assert.Equal(1,trace.RetryCount);
         var state=JsonSerializer.Deserialize<HybridState>(c.Capture().StateJson,SimulationJson.Options)!;
-        Assert.False(state.Settings.Enabled);Assert.Equal(LocalGameModel.Default.Adapter,state.GameModel!.Adapter);
+        Assert.False(state.Settings.Enabled);Assert.Equal(LocalGameModel.Legacy.Adapter,state.GameModel!.Adapter);
         var loaded=CheckpointStore.Decode(CheckpointStore.Encode(s));loaded.RestoreControllers(cp=>HybridController.Restore(cp,r));
         loaded.AdvanceTo(15);Assert.Equal(2,calls);Assert.Equal(loaded.Engine.ComputeStateHash(),GameSession.Replay(loaded.Engine.Configuration(),loaded.CommandTape,15).Engine.ComputeStateHash());
     }
@@ -73,7 +73,7 @@ public sealed class OrdinaryModelTests
         var gate=new TaskCompletionSource<ModelReply>(TaskCreationOptions.RunContinuationsAsynchronously);var adapter=new TestModelAdapter((_,_)=>gate.Task);
         var(s,c,r)=Start(adapter);using var runtime=r;s.Step();await ModelTestFixtures.Until(()=>adapter.Calls.Count==1);
         if(ready){gate.SetResult(new(ModelTestFixtures.Intent(adapter.Calls.Single())));await ModelTestFixtures.Completed(r,adapter);}
-        string saved=CheckpointStore.Encode(s);var loaded=CheckpointStore.Decode(saved);Assert.Equal(LocalGameModel.Default with {Runtime=new(3,1000)},LocalGameModel.FromCheckpoint(loaded.ControllerStates.Single()));
+        string saved=CheckpointStore.Encode(s);var loaded=CheckpointStore.Decode(saved);Assert.Equal(LocalGameModel.Legacy with {Runtime=new(3,1000)},LocalGameModel.FromCheckpoint(loaded.ControllerStates.Single()));
         loaded.RestoreControllers(cp=>HybridController.Restore(cp,r));Assert.False(loaded.WaitingForModel);loaded.Step();
         Assert.Equal("SessionRestored",loaded.ControllerTurns.Last().Decision.ModelTrace!.ReasonCode);Assert.Single(adapter.Calls);
         if(!ready)gate.SetResult(new(ModelTestFixtures.Intent(adapter.Calls.Single())));
@@ -94,5 +94,5 @@ public sealed class OrdinaryModelTests
     {using var adapter=new OllamaAdapter(new(),new Tags(json));Assert.Equal(expected,await adapter.CheckAvailabilityAsync(CancellationToken.None));}
     [Fact]
     public void OrdinaryConfigurationRejectsNonBarrierPolicyAndNonLocalEndpoint()
-    {Assert.Throws<ArgumentException>(()=>(LocalGameModel.Default with {Policy=new()}).Validate());Assert.Throws<ArgumentException>(()=>(LocalGameModel.Default with {Adapter=new("https://example.com/")}).Validate());}
+    {Assert.Throws<ArgumentException>(()=>(LocalGameModel.Legacy with {Policy=new()}).Validate());Assert.Throws<ArgumentException>(()=>(LocalGameModel.Legacy with {Adapter=new("https://example.com/")}).Validate());}
 }

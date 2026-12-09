@@ -80,7 +80,11 @@ public record ModelDecisionTrace(string DecisionId, long RequestedTick, long App
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ModelDecisionEvidence? Evidence { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ModelAdviceTiming? AdviceTiming { get; init; }
 }
+public record ModelAdviceTiming(long? ReplyObservedTick, long? ResolvedTick, int PromptBytes,
+    long? QueueMilliseconds, long? PromptMilliseconds, long? GenerationMilliseconds, long? LoadMilliseconds);
 public record ModelDecisionEvidence(string? ApiOutcome, bool? Parsed, string? SelectedOption,
     string? BaselineGoal, bool? SameAsBaseline);
 public record ControllerDecision(string Goal, string Reason, ImmutableArray<GameAction> Actions, bool Record = true,

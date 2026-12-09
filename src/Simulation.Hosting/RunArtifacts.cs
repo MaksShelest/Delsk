@@ -9,6 +9,9 @@ namespace Simulation.Hosting;
 
 public static class RunArtifacts
 {
+    private sealed record ModelDecisionRow(long Tick, ParticipantId Actor, ModelDecisionTrace Trace,
+        [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        int? CoreAccepted);
     public static void ValidateExportDestination(string directory,bool compressControllerTurns=false)
     {
         // Keep previous archives and failed attempts intact. A fresh run may
@@ -97,7 +100,9 @@ public static class RunArtifacts
         else
         {using var turns=File.Create(Path.Combine(directory,"decisions.jsonl"));session.WriteControllerTurns(turns);}
         WriteLines("model-decisions.jsonl", session.ControllerTurnMetadata.Where(t => t.Decision.ModelTrace is not null)
-            .Select(t => new { t.Tick, t.Actor, Trace = t.Decision.ModelTrace }));
+            .Select(t => new ModelDecisionRow(t.Tick, t.Actor, t.Decision.ModelTrace!,
+                t.Decision.ModelTrace!.AdviceTiming is not null && t.Decision.ModelTrace.Resolution == "ModelResolved"
+                    ? t.CommandIds.Count(id => session.Engine.Result(id)?.Status == ResultStatus.Accepted) : null)));
         using var agents = new StreamWriter(Path.Combine(directory, "agents.csv"), false, new UTF8Encoding(false));
         agents.WriteLine("tick,actor_id,cash_minor,stock_base_value_minor,stock_units,headcount,enterprises,equipment,busy,goal,reason");
         foreach (var row in session.ControllerSamples)

@@ -19,7 +19,16 @@ def catalog(lab, key, job_id, attempt):
         index = read(lab.views.file(key, prefix+'/world-checkpoints/index.json'))
     except (OSError, ValueError):
         index = {}
-    points = index.get('points', []) if index.get('version') == 1 else []
+    def installed(point):
+        size = point.get('bytes')
+        name = f"t{point.get('tick')}.checkpoint.json"
+        if point.get('file') != name or type(size) is not int or not 1 <= size <= CHECKPOINT_BYTES:
+            return False
+        try:
+            return lab.views.file(key, prefix+'/world-checkpoints/'+name).stat().st_size == size
+        except (OSError, ValueError):
+            return False
+    points = [point for point in index.get('points', []) if installed(point)] if index.get('version') == 1 else []
     def recorded(name):
         try:
             return read(lab.views.file(key, prefix+'/'+name))
