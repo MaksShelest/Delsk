@@ -1,8 +1,8 @@
 # Передача проекта Delsk
 
-Дата передачи: 6 декабря 2026 года, Europe/Samara.
-Код сверен с `6b924d731616b1f817048ca460d2c9ea1b60119c` на `master`.
-Этот документ не меняет поведение игры. Релизного тега нет.
+Правила работы — в [AGENTS.md](../AGENTS.md). По таблицам ниже можно найти точку входа для конкретной задачи.
+Обзор продукта сверен с `6b924d731616b1f817048ca460d2c9ea1b60119c` 6 декабря 2026 года, Europe/Samara.
+Изменения после среза искать по теме в [журнале](DEVELOPMENT_LOG.md) и Git. Дата сверки, известные расхождения и результаты проверок среза приведены в [паспорте актуальности](KNOWLEDGE_STATUS.md).
 
 ## Продукт
 
@@ -10,7 +10,7 @@ Delsk — одиночная 3D-игра с видом сверху и общи�
 Человек и автономные NPC добывают, строят, производят, возят и торгуют в одном мире.
 Автор — Шелестов Максим Евгеньевич / SKRAY, репозиторий `MaksShelest/Delsk`.
 
-## Текущее состояние
+## Обычная партия на дату сверки
 
 Обычная новая партия собирается в `src/Simulation.Hosting/OrdinaryNewGame.cs` и профиле `src/Simulation.Hosting/VNextI6C8DBalanceProfile.cs`.
 
@@ -30,66 +30,18 @@ Delsk — одиночная 3D-игра с видом сверху и общи�
 
 | Подсистема | Где смотреть |
 | --- | --- |
-| Тик, команды, бухгалтерия | `src/Simulation.Core/SimulationEngine.cs`, `Economy.cs` |
-| Профиль обычной партии | `VNextI6C8DBalanceProfile.cs` и цепочка `VNext*Profile.cs` |
-| NPC | `src/Agents.Algorithmic` |
-| Локальная модель | `src/Agents.Llm` |
-| Сохранение | `CheckpointStore.cs`, `Checkpoint.cs` |
-| Миры игрока | `SavedWorldStore.cs`, `Playfield.cs` |
-| Опыты | `scripts/research_lab.py`, `docs/RESEARCH_LAB.md` |
-| Клиент | `src/Client.Godot` |
+| Тик, команды, бухгалтерия | [SimulationEngine.cs](../src/Simulation.Core/SimulationEngine.cs), [Economy.cs](../src/Simulation.Core/Economy.cs) |
+| Профиль обычной партии | [Simulation.Hosting](../src/Simulation.Hosting/), файлы `OrdinaryNewGame.cs` и `VNext*Profile.cs` |
+| NPC и локальная модель | [Agents.Algorithmic](../src/Agents.Algorithmic/), [Agents.Llm](../src/Agents.Llm/) |
+| Сохранение и миры игрока | [Checkpoint.cs](../src/Simulation.Core/Checkpoint.cs), [CheckpointStore.cs](../src/Simulation.Hosting/CheckpointStore.cs), [SavedWorldStore.cs](../src/Simulation.Hosting/SavedWorldStore.cs) |
+| Опыты и обработка данных | [Research.Runner](../src/Research.Runner/), [scenarios/](../scenarios/), [scripts/](../scripts/), [лаборатория](RESEARCH_LAB.md) |
+| Клиент | [Client.Godot](../src/Client.Godot/), [Playfield.cs](../src/Client.Godot/Playfield.cs) |
 
-## Последние слитые изменения
+## Где уточнить
 
-По `git log` на базовом коммите, новые сверху:
-
-- PR #116 — оконная демонстрация переговоров и поставки.
-- PR #115 — профили лаборатории и исследование скрытого найма.
-- PR #114 — автономная перемотка и лаборатория I10.
-- PR #113 — походка и выбор участка NPC, I9.
-- PR #112 — приёмка I8 и прогноз Hard для одноразовой поддержки.
-- PR #111 — независимые сохранения I7.
-
-## Ограничения
-
-- Windows EXE на машине владельца и физический Android не приняты этим проходом и не закрыты последними отчётами как устройства.
-- Живая локальная модель на ПК владельца не заменяет алгоритмический режим и не доказала преимущество.
-- Длинные партии 4–35 часов и окупаемость дорог и техники остаются открытыми.
-- Старые документы в `docs/` часто называют себя актуальными на октябрь 2026 года. Для статуса смотреть этот файл и `docs/KNOWLEDGE_STATUS.md`.
-- В среде актуализации 6 декабря 2026 не были установлены `dotnet` и Godot. Сборка и xUnit здесь не запускались. Проверки каталога и баланса Python завершились с кодом 0.
-
-## Незавершённое и ближайшие приоритеты
-
-Смотреть `docs/ROADMAP.md`. Ближайшее по подтверждённым открытым вопросам I8: естественная прогрессия уровней II–V, приёмка на устройствах владельца, длинные сохранения, читаемый маршрут новичка до двух предприятий. Даты выпуска не назначались.
-
-## Быстрый запуск
-
-```sh
-dotnet restore Delsk.sln --locked-mode
-dotnet build Delsk.sln -c Release --no-restore
-dotnet test tests/Simulation.Tests/Simulation.Tests.csproj -c Release --no-build
-```
-
-Окно: открыть `src/Client.Godot/project.godot` в Godot .NET 4.7.2.
-Лаборатория: `./ResearchLab.sh`.
-
-## Документы
-
-`README.md`, `AGENTS.md`, `docs/SPECIFICATION.md`, `docs/ARCHITECTURE.md`, `docs/GAME_DESIGN.md`, `docs/DECISIONS.md`, `docs/ROADMAP.md`, `docs/DEVELOPMENT_GUIDE.md`, `docs/TESTING.md`, `docs/PROJECT_HISTORY.md`, `docs/DEVELOPMENT_LOG.md`, `docs/KNOWLEDGE_STATUS.md`.
-
-## Стартовый промпт
-
-Скопируйте новому агенту:
-
-```text
-Ты работаешь в репозитории Delsk (Шелестов Максим Евгеньевич / SKRAY).
-Другого контекста, кроме Git, нет.
-
-Прочитай README.md, AGENTS.md, docs/HANDOFF.md, docs/KNOWLEDGE_STATUS.md
-и необработанные записи docs/DEVELOPMENT_LOG.md.
-Поведение игры определяй по коду. Требования 0.5 и vNext 0.6 не подменяют код.
-Не меняй экономику, сохранения и пороги CI без явной задачи.
-После существенной работы допиши docs/DEVELOPMENT_LOG.md и обнови затронутые канонические документы.
-Коммит от имени MaksShelest / Шелестов Максим Евгеньевич, без Co-authored-by.
-Pull request не сливай сам.
-```
+| Вопрос | Источник |
+| --- | --- |
+| Поведение и совместимость | [Спецификация](SPECIFICATION.md), связанный раздел [архитектуры](ARCHITECTURE.md) |
+| Решения и планы | Записи KB в [DECISIONS](DECISIONS.md), [ROADMAP](ROADMAP.md) |
+| Запуск, сборка и проверки | [Руководство разработчика](DEVELOPMENT_GUIDE.md), [тестирование](TESTING.md), [ручная приёмка I8](I8_MANUAL_TEST_CHECKLIST.md) |
+| Результаты конкретной итерации | Запись в [журнале](DEVELOPMENT_LOG.md), связанный PR или датированный отчёт |
