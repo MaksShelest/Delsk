@@ -1,0 +1,32 @@
+{
+    "version": 1,
+    "id": "e1-short",
+    "title": "E1 · проверка снабжения",
+    "scenario": "scenarios/vnext/compact-valley-i6c8c.json",
+    "economy": "ordinary-current",
+    "ordinaryNpcCount": 4,
+    "ticks": 600,
+    "seeds": [
+        100
+    ],
+    "repetitions": 1,
+    "mode": "algorithmic",
+    "ordinaryDifficulty": "Medium",
+    "startingIndustry": "food",
+    "electionPolicy": {
+        "human": "algorithmic",
+        "ballot": "self",
+        "continueAfterVictory": true
+    },
+    "factors": [
+        {
+            "path": "npc.productionPolicy",
+            "values": [
+                "control",
+                "continuous-production-v1"
+            ]
+        }
+    ],
+    "recording": "normal",
+    "timeoutSeconds": 4800
+}
