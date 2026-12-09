@@ -63,23 +63,45 @@ def recorded_point(lab, key, prefix, details, tick, temporary):
     return output, match['state_hash']
 
 
+def checkpoint(lab, key, prefix, details, tick, temporary):
+    point = next((point for point in details['points'] if point['tick'] == tick), None)
+    if point is None:
+        return recorded_point(lab, key, prefix, details, tick, temporary)
+    filename = f't{tick}.checkpoint.json'
+    if point['file'] != filename:
+        raise ValueError('Неизвестный файл точки')
+    saved = lab.views.file(key, prefix+'/world-checkpoints/'+filename)
+    if saved.stat().st_size != point['bytes'] or not 1 <= point['bytes'] <= CHECKPOINT_BYTES:
+        raise ValueError('Размер контрольной точки изменился или превышает предел')
+    return saved, point['stateHash']
+
+
+def frame(lab, key, job, attempt, tick):
+    from research_lab_launch import RUNNER
+    details = catalog(lab, key, job, attempt)
+    prefix = lab.views.attempt(key, job, attempt)
+    with tempfile.TemporaryDirectory(prefix='delsk-frame-') as temporary:
+        saved, digest = checkpoint(lab, key, prefix, details, tick, temporary)
+        try:
+            result = subprocess.run(['dotnet', str(RUNNER), '--inspect-frame', str(saved), str(tick), digest],
+                                    capture_output=True, timeout=30)
+        except subprocess.TimeoutExpired as error:
+            raise ValueError('Чтение карты превысило 30 секунд. Выберите сохранённый тик.') from error
+    if result.returncode or len(result.stdout) > CHECKPOINT_BYTES:
+        raise ValueError('Карта не прошла проверку контрольной точки. '+result.stderr.decode(errors='replace')[-400:])
+    value = json.loads(result.stdout)
+    if value.get('tick') != tick or value.get('stateHash') != digest:
+        raise ValueError('Карта не соответствует выбранному тику')
+    return value | {'source': 'checkpoint', 'recordedPoint': any(p['tick'] == tick for p in details['points'])}
+
+
 def package(lab, key, job, attempt, tick, host):
     details = catalog(lab, key, job, attempt)
-    point = next((point for point in details['points'] if point['tick'] == tick), None)
     prefix = lab.views.attempt(key, job, attempt)
     result = tempfile.TemporaryFile()
     try:
         with tempfile.TemporaryDirectory(prefix='delsk-inspection-') as temporary:
-            if point is not None:
-                filename = f't{tick}.checkpoint.json'
-                if point['file'] != filename:
-                    raise ValueError('Неизвестный файл точки')
-                saved = lab.views.file(key, prefix+'/world-checkpoints/'+filename)
-                if saved.stat().st_size != point['bytes'] or not 1 <= point['bytes'] <= CHECKPOINT_BYTES:
-                    raise ValueError('Размер контрольной точки изменился или превышает предел')
-                digest = point['stateHash']
-            else:
-                saved, digest = recorded_point(lab, key, prefix, details, tick, temporary)
+            saved, digest = checkpoint(lab, key, prefix, details, tick, temporary)
             try:
                 manifest = json.loads(lab.views.file(key, prefix+'/manifest.json').read_text(encoding='utf-8'))
                 hybrids = sum(c['kind'].startswith('hybrid-') for c in manifest.get('controllers', []))

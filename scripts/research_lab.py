@@ -193,7 +193,7 @@ def recording_of(plan):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'measurementTick', 'inspectionInterval', 'inspectionTicks'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if type(plan['version']) is not int or plan['version'] != 1 or not isinstance(plan['id'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', str(plan['id'])):
         raise ValueError('Invalid plan version/id')
@@ -227,6 +227,13 @@ def expand(plan, workspace):
     if not integer(plan.get('timeoutSeconds', 180), 1, MAX_TIMEOUT):
         raise ValueError('Лимит времени: 1..14400 секунд')
     recording_of(plan)
+    if 'candidateTrace' in plan:
+        trace=plan['candidateTrace']
+        fields(trace,['actor','from','to'],['from','to'])
+        if (plan.get('profile') or not integer(trace['from'],0,plan['ticks']) or
+                not integer(trace['to'],trace['from'],plan['ticks']) or
+                'actor' in trace and not integer(trace['actor'],1,plan.get('ordinaryNpcCount',15)+1)):
+            raise ValueError('Укажите участника и границы записи решений в пределах прогона')
     if 'measurementTick' in plan and (not integer(plan['measurementTick'], 0, plan['ticks']) or plan.get('profile')):
         raise ValueError('Measurement tick must be within the declared horizon of an unprofiled run')
     interval, inspection = plan.get('inspectionInterval'), plan.get('inspectionTicks', [])
@@ -330,7 +337,7 @@ def runner_protocol(plan):
         options['measurementTick'] = plan['measurementTick']
     if study:
         options.update(modelStudy=study, modelProvider=plan['modelProvider'])
-    for key in ('inspectionInterval', 'inspectionTicks'):
+    for key in ('inspectionInterval', 'inspectionTicks', 'candidateTrace'):
         if key in plan:
             options[key] = plan[key]
     return options
@@ -364,6 +371,12 @@ def command(folder, job, output):
             cmd += ['--inspection-ticks', ','.join(map(str, job['inspectionTicks']))]
     if job.get('recordWorld',False):cmd += ['--research','true']
     if job.get('economySample'):cmd += ['--economy-sample','true']
+    if job.get('recording') in ('normal', 'detailed') and not job.get('profile'):
+        cmd += ['--economy-diagnostics', 'true']
+    if 'candidateTrace' in job:
+        trace=job['candidateTrace']
+        cmd += ['--candidate-trace','true','--trace-from',str(trace['from']),'--trace-to',str(trace['to'])]
+        if 'actor' in trace:cmd += ['--trace-actor',str(trace['actor'])]
     if job.get('modelWait',False):cmd += ['--model-wait','true']
     if job.get('modelStudy'):cmd += ['--model-study', job['modelStudy']]
     if 'measurementTick' in job:cmd += ['--measurement-tick', str(job['measurementTick'])]

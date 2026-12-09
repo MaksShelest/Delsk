@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "id": "r33-traced",
+  "title": "R3.3 · проверяемая карточка seed 100",
+  "scenario": "scenarios/vnext/compact-valley-i6c8c.json",
+  "economy": "ordinary-current",
+  "ordinaryNpcCount": 4,
+  "ticks": 1200,
+  "seeds": [
+    100
+  ],
+  "repetitions": 1,
+  "mode": "algorithmic",
+  "ordinaryDifficulty": "Medium",
+  "startingIndustry": "food",
+  "electionPolicy": {
+    "human": "algorithmic",
+    "ballot": "self",
+    "continueAfterVictory": true
+  },
+  "factors": [],
+  "recording": "normal",
+  "timeoutSeconds": 4800,
+  "inspectionTicks": [
+    600
+  ],
+  "candidateTrace": {
+    "actor": 5,
+    "from": 0,
+    "to": 1200
+  }
+}

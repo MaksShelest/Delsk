@@ -93,6 +93,8 @@ def create(folder, series, stream):
                 raise ValueError('Некорректный путь прогона')
             relative = PurePosixPath(*prefix.parts[1:])
             expected = ('hiring-summary.json', 'hiring-journal.jsonl') if 'hiring' in job else CORE_EVIDENCE
+            if 'candidateTrace' in job:
+                expected += ('candidate-trace.jsonl','candidate-trace-index.json')
             absent = [name for name in expected if (relative/name).as_posix() not in archived_paths]
             if absent:
                 missing[job['id']] = absent
@@ -101,6 +103,7 @@ def create(folder, series, stream):
                         runtimeEnvironment=series.get('environment'), archiveEnvironment=environment(),
                         missingLatestAttemptFiles=missing, originalAttemptBytes=attempt_bytes, omitted=sorted(EXCLUDED_RUN | {'checkpoints', 'results.zip'}),
                         recalculate='python scripts/research_evidence.py recalculate evidence.zip NEW_WORKSPACE',
+                        participantAnalytics='python scripts/research_actor.py RUN --actor ID',
                         replay='dotnet Research.Runner.dll --scenario RUN/scenario.json --replay RUN/commands.jsonl --research-modifications RUN/research-modifications.json --ticks FINAL_TICK --output NEW_DIRECTORY',
                         files=index)
         metadata = json.dumps(manifest, ensure_ascii=False, indent=2).encode('utf-8')

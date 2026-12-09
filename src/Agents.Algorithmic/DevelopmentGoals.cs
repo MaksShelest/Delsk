@@ -53,7 +53,17 @@ public sealed partial class AlgorithmicController
             }
         }
         var d=o.Development;if(d is null)yield break;var carrier=Carrier(o);var settings=_state.Settings;
-        if(HasObligations(o)||o.Account.AvailableMinor<settings.CashReserveMinor||settings.ExpansionWeight==0)yield break;
+        if(HasObligations(o)||o.Account.AvailableMinor<settings.CashReserveMinor||settings.ExpansionWeight==0)
+        {
+            if(ResearchObserver is not null)
+                foreach(var building in o.Buildings.Where(b=>b.Kind==BuildingKind.Production))
+                    Gate(building,HasObligations(o)?"OutstandingObligation":settings.ExpansionWeight==0?"ExpansionDisabled":"OperatingReserve",
+                        o.Account.AvailableMinor,settings.CashReserveMinor);
+            yield break;
+        }
+
+        void Gate(ControllerBuilding building,string reason,long? actual=null,long? required=null) =>
+            ResearchObserver?.Invoke(new(o.Tick,Actor.Value,"NotGenerated","ExpandEnterprise",reason,Building:building.Id.Value,Actual:actual,Required:required));
         // Each plan stages one real backpack load and replans after receipt. No promised inventory IDs.
         Candidate? Supply(ControllerInventory destination,MaterialCost[] materials,string goal,string reason)
         {
@@ -69,24 +79,33 @@ public sealed partial class AlgorithmicController
         }
         foreach(var b in o.Buildings.Where(b=>b.Kind==BuildingKind.Production))
         {
-            if(d.Projects.Any(p=>p.BuildingId==b.Id.Value)||o.Enterprises.Single(e=>e.Id.Value==b.Id.Value).ReasonCode=="PreparingDemolition")continue;
-            var type=o.BuildingTypes.Single(t=>t.Id==b.TypeId);var next=type.Levels.SingleOrDefault(l=>l.Level==b.Level+1);if(next is null||!d.Rules.CanConstructLevel(b.TypeId,next.Level,d.Experience.Single(x=>x.Industry==b.TypeId).Total))continue;
+            if(d.Projects.Any(p=>p.BuildingId==b.Id.Value)||o.Enterprises.Single(e=>e.Id.Value==b.Id.Value).ReasonCode=="PreparingDemolition")
+            {Gate(b,"ExistingProjectOrDemolition");continue;}
+            var type=o.BuildingTypes.Single(t=>t.Id==b.TypeId);var next=type.Levels.SingleOrDefault(l=>l.Level==b.Level+1);
+            if(next is null){Gate(b,"NoNextLevel");continue;}
+            long xp=d.Experience.Single(x=>x.Industry==b.TypeId).Total;
+            if(!d.Rules.CanConstructLevel(b.TypeId,next.Level,xp))
+            {Gate(b,"IndustryExperience",xp,d.Rules.ExpansionThreshold(b.TypeId,next.Level));continue;}
             var input=Inventory(o,b.InputId);var enterprise=o.Enterprises.Single(e=>e.Id.Value==b.Id.Value);
             var face=FacingOf(d,b.Position);
             var cells=next.Footprint.Select(c=>IndustrialParcels.Place(b.Position,face.X,face.Z,c.X,c.Z)).ToArray();var plots=cells.Select(c=>o.Plots.SingleOrDefault(p=>p.Position==c)).ToArray();
-            if(plots.Any(p=>p is null||p.OwnerId is {} owner&&owner!=Actor||p.ReservedBy is {} reservation&&reservation!=Actor||p.BuildingId is {} occupied&&occupied!=b.Id))continue;
-            if(o.Economics?.IndustrialParcels is { Version: 1 } && plots.Any(p=>p!.OwnerId is null))continue;
+            if(plots.Any(p=>p is null||p.OwnerId is {} owner&&owner!=Actor||p.ReservedBy is {} reservation&&reservation!=Actor||p.BuildingId is {} occupied&&occupied!=b.Id))
+            {Gate(b,"UnusableFootprint");continue;}
+            if(o.Economics?.IndustrialParcels is { Version: 1 } && plots.Any(p=>p!.OwnerId is null))
+            {Gate(b,"UnownedExpansionLand");continue;}
             long land=plots.Where(p=>p!.OwnerId is null).Sum(p=>ParcelPrice(o,p!));
-            if(o.Account.AvailableMinor<next.PriceMinor+land+settings.CashReserveMinor)continue;
+            if(o.Account.AvailableMinor<next.PriceMinor+land+settings.CashReserveMinor)
+            {Gate(b,"InsufficientAvailableBalance",o.Account.AvailableMinor,next.PriceMinor+land+settings.CashReserveMinor);continue;}
             // Require a reachable source before stopping a working business.
             bool materialsPossible=next.Materials.All(m=>Free(input,m.ItemId)+Free(carrier,m.ItemId)>=m.Quantity||o.Inventories.Any(i=>i.Id!=input.Id&&Free(i,m.ItemId)>0)||o.Map.ResourceNodes.Any(n=>n.ItemId==m.ItemId&&AvailableResource(o,n))||o.ProductionContent?.Imports.Any(i=>i.ItemId==m.ItemId&&i.Remaining>0)==true);
-            if(!materialsPossible)continue;
+            if(!materialsPossible){Gate(b,"NoMaterialSource");continue;}
             if(!d.Preparing.Contains(b.Id.Value)&&(enterprise.Workshops.Any(w=>w.Enabled||w.BatchId!=0)))
             {yield return One("ExpandEnterprise","Prepare:"+b.Id.Value,155000,new(ActionKind.PrepareEnterpriseExpansion,Building:b.Id));continue;}
             var plot=plots.FirstOrDefault(p=>p!.OwnerId is null);
             if(plot is not null){var steps=new List<PlanStep>();Move(steps,o.Participant.Position,b.Position);steps.Add(new(new(ActionKind.BuyExpansionLand,Building:b.Id,Plot:plot.Id)));yield return new("ExpandEnterprise","Land:"+plot.Id.Value,150000,steps.ToArray());continue;}
             if(Supply(input,next.Materials.ToArray(),"ExpandEnterprise","Materials:"+b.Id.Value) is {} supply){yield return supply;continue;}
-            if(next.Materials.Any(m=>Free(input,m.ItemId)<m.Quantity)||enterprise.Workshops.Any(w=>w.Enabled||w.BatchId!=0)||enterprise.Installations.Length>0)continue;
+            if(next.Materials.Any(m=>Free(input,m.ItemId)<m.Quantity)||enterprise.Workshops.Any(w=>w.Enabled||w.BatchId!=0)||enterprise.Installations.Length>0)
+            {Gate(b,"MaterialsOrWorkshopNotReady");continue;}
             var build=new List<PlanStep>();Move(build,o.Participant.Position,b.Position);build.Add(new(new(ActionKind.UpgradeBuilding,Building:b.Id,Quantity:next.Level)));yield return new("ExpandEnterprise","PaidTier:"+next.Level,150000,build.ToArray());
         }
         if(o.Enterprises.Length>0&&!UsesEconomicPlanning||d.Projects.Length>0)yield break;

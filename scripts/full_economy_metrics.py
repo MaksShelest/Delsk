@@ -5,6 +5,11 @@ Author: Шелестов Максим Евгеньевич.
 import collections,csv,gzip,json,statistics,itertools
 from pathlib import Path
 
+CAPEX_REASONS={'Construction','BuildingUpgrade','PlotPurchase','ParcelPurchase','PlotReservation','VehiclePurchase','EquipmentPurchase','EquipmentUpgrade','LogisticsPurchase','LogisticsUpgrade','WorkshopOutfit','WorkshopModernization','RoadConstruction','ResourcePurchase','VehicleHandlingKit','LoadingPlatformUpgrade'}
+REVENUE_REASONS={'CapitalSettlement','DeliveryPayment','PickupPayment','RoadRevenue','RoadOrderReward','QuestReward','IndustryQuestReward','ProvincialOutputPurchase'}
+OPERATING_REASONS={'Wages','Energy','ResourceLease','HandlingService','HandlingWages','EquipmentTravelWages','LogisticsWages','RoadWages','ServiceDriverWages','RoadPrincipal','RoadPenalty','Demolition'}
+FINANCIAL_REASONS={'MarketEscrow','DeliveryFunding','DeliveryBond','DeliveryBondReturn','DeliveryRefund','PickupRefund','ServiceFunding','ServiceRefund','ServiceLateRefund','PlotReservationRefund'}
+
 def identity(value):
     return int(value.get('value',0) if isinstance(value,dict) else value or 0)
 
@@ -71,10 +76,6 @@ def measure(folder):
         escrow[identity(c['bondAccount'])]=identity(c['supplier'])
     services=load('services.json',{}) or {}
     for order in services.get('orders',[]):escrow[identity(order['escrowAccount'])]=identity(order['customer'])
-    capex={'Construction','BuildingUpgrade','PlotPurchase','ParcelPurchase','PlotReservation','VehiclePurchase','EquipmentPurchase','EquipmentUpgrade','LogisticsPurchase','LogisticsUpgrade','WorkshopOutfit','WorkshopModernization','RoadConstruction','ResourcePurchase','VehicleHandlingKit','LoadingPlatformUpgrade'}
-    revenues={'CapitalSettlement','DeliveryPayment','PickupPayment','RoadRevenue','RoadOrderReward','QuestReward','IndustryQuestReward','ProvincialOutputPurchase'}
-    costs={'Wages','Energy','ResourceLease','HandlingService','HandlingWages','EquipmentTravelWages','LogisticsWages','RoadWages','ServiceDriverWages','RoadPrincipal','RoadPenalty','Demolition'}
-    financial={'MarketEscrow','DeliveryFunding','DeliveryBond','DeliveryBondReturn','DeliveryRefund','PickupRefund','ServiceFunding','ServiceRefund','ServiceLateRefund','PlotReservationRefund'}
     for entry in rows(folder,'ledger.jsonl'):
         reason=entry['reason'].split(':')[0];amount=entry['amountMinor'];debit=identity(entry['debitAccount']);credit=identity(entry['creditAccount'])
         da,ca=accounts.get(debit),accounts.get(credit)
@@ -90,10 +91,10 @@ def measure(folder):
         if reason=='ImportPurchase':
             if da:actors[da]['goodsCostMinor']+=amount;actors[da]['importCostMinor']+=amount
             continue
-        if reason in revenues:
+        if reason in REVENUE_REASONS:
             if ca:actors[ca]['roadRevenueMinor' if reason=='RoadRevenue' else 'workRewardMinor' if reason in {'RoadOrderReward','QuestReward','IndustryQuestReward'} else 'salesRevenueMinor']+=amount
             continue
-        if reason in costs or reason.endswith('Wages'):
+        if reason in OPERATING_REASONS or reason.endswith('Wages'):
             if da:actors[da]['operatingCostsMinor']+=amount;actors[da]['roadPaidMinor' if reason in {'RoadPrincipal','RoadPenalty'} else 'wagesMinor' if reason.endswith('Wages') else 'otherOperatingMinor']+=amount
             continue
         if reason in {'PickupFine','DeliveryFine'}:
@@ -101,13 +102,13 @@ def measure(folder):
             if payer in actors:actors[payer]['operatingCostsMinor']+=amount;actors[payer]['finesMinor']+=amount
             if ca:actors[ca]['compensationMinor']+=amount
             continue
-        if reason in capex:
+        if reason in CAPEX_REASONS:
             if da:actors[da]['cashCapitalSpendingMinor']+=amount
             continue
         if reason in {'ProvincialParcelGrant','ProvincialConstructionGrant','ProvincialOperatingReserve'}:
             if ca:actors[ca]['provincialGrantsMinor']+=amount
             continue
-        if reason in financial or 'Funding' in reason or 'Escrow' in reason or 'Refund' in reason:continue
+        if reason in FINANCIAL_REASONS or 'Funding' in reason or 'Escrow' in reason or 'Refund' in reason:continue
         if da or ca:unknown[reason]+=amount
     final_cash={identity(a['id']):a['balanceMinor'] for a in state['accounts']}
     capital={identity(p['actor']):p['capitalMinor'] for p in city['participants']}

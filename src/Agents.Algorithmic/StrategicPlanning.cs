@@ -184,10 +184,11 @@ public sealed partial class AlgorithmicController
         foreach(var c in shortlist)
         {
             if(evaluations>=limits.MaxEvaluations)break;long eta=ForecastTicks(o,c,o.Participant.Position);var f=ForecastValue(o,c,eta);evaluations++;
-            if(f.Capital>budget)continue;
+            if(f.Capital>budget){ObserveCandidate(o.Tick,"StrategicFilter",c,"ForecastCapitalExceedsBudget");continue;}
             if(eta>limits.HorizonTicks)
             {
                 if(UsesEconomicPlanning)longIntents.Add(c with{Score=Math.Max(1,c.Score-10000),Assessment=new(c.Goal,eta,0,f.Capital,reserve,f.Risk,0,evaluations,"ExecutableLongIntent;outsideForecastHorizon")});
+                else ObserveCandidate(o.Tick,"StrategicFilter",c,"OutsideForecastHorizon");
                 continue;
             }
             values.Add((c,eta,f.Value,f.Capital,f.Risk,Claims(o,c)));

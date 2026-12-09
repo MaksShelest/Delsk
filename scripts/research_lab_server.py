@@ -50,7 +50,7 @@ def make_server(lab, port=8765):
                     return self.send(403, {'error':'Use the printed loopback URL'})
                 html = (ROOT/'scripts/research_lab.html').read_text(encoding='utf-8').replace('__TOKEN__', token)
                 return self.send(200, html.encode('utf-8'), 'text/html; charset=utf-8')
-            if path in ('/research_lab.css','/research_lab.js','/research_lab_science.js'):
+            if path in ('/research_lab.css','/research_lab.js','/research_lab_science.js','/research_lab_actor.js'):
                 if self.headers.get('Host')!=f'127.0.0.1:{self.server.server_port}':return self.send(403,{'error':'Use loopback'})
                 return self.send(200,(ROOT/'scripts'/path[1:]).read_bytes(),'text/css; charset=utf-8' if path.endswith('.css') else 'text/javascript; charset=utf-8')
             if not self.authorized():
@@ -102,9 +102,10 @@ def make_server(lab, port=8765):
                         self.end_headers()
                         shutil.copyfileobj(stream, self.wfile)
                     return
-                if path=='/api/world':return self.send(200,lab.views.world(q['id'],q['job'],q['attempt'],q['tick']))
-                if path=='/api/chart':return self.send(200,lab.views.chart(q['id'],q['job'],q['attempt']))
-                if path=='/api/journal':return self.send(200,lab.views.journal(q['id'],q['job'],q['attempt'],q['kind'],q.get('cursor',0),q.get('actor',''),q.get('search',''),q.get('important','false')))
+                if path=='/api/world':return self.send(200,lab.views.world(q['id'],q['job'],q['attempt'],q['tick'],q.get('checkpoint')=='true'))
+                if path=='/api/chart':return self.send(200,lab.views.chart(q['id'],q['job'],q['attempt'],q.get('metric','cash_minor'),q.get('first',0),q.get('last',10000),q.get('actor','')))
+                if path=='/api/actor':return self.send(200,lab.views.actor(q['id'],q['job'],q['attempt'],q['actor']))
+                if path=='/api/journal':return self.send(200,lab.views.journal(q['id'],q['job'],q['attempt'],q['kind'],q.get('cursor',0),q.get('actor',''),q.get('search',''),q.get('important','false'),q.get('tick','')))
                 if path == '/api/state':
                     return self.send(200, lab.snapshot())
                 if path == '/api/science/catalog':
