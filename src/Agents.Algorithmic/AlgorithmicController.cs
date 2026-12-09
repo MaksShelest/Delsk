@@ -91,7 +91,7 @@ public sealed partial class AlgorithmicController
         return Choose(o, candidates);
     }
     private Candidate[] DecisionCandidates(ControllerObservation o) => StrategicCandidates(o,Candidates(o).Concat(WageCandidates(o)).Concat(ContractCandidates(o)).Concat(MarketCandidates(o))
-            .Concat(EconomicCandidates(o)).Concat(EconomicExtraction(o)).Concat(MobileEquipmentTransport(o)).Concat(MobileEquipmentOperation(o)).Concat(RoadCandidates(o)).Concat(ProductionContentCandidates(o)).Concat(DevelopmentCandidates(o)).Concat(LogisticsCandidates(o)).Concat(WorkshopCandidates(o)).Concat(RecipeCandidates(o)).Concat(PoliticalCandidates(o)).Concat(NegotiationCandidates(o)).Concat(NegotiationResponses(o))
+            .Concat(EconomicCandidates(o)).Concat(ContinuousProductionCandidates(o)).Concat(EconomicExtraction(o)).Concat(MobileEquipmentTransport(o)).Concat(MobileEquipmentOperation(o)).Concat(RoadCandidates(o)).Concat(ProductionContentCandidates(o)).Concat(DevelopmentCandidates(o)).Concat(LogisticsCandidates(o)).Concat(WorkshopCandidates(o)).Concat(RecipeCandidates(o)).Concat(PoliticalCandidates(o)).Concat(NegotiationCandidates(o)).Concat(NegotiationResponses(o))
             .Where(c => CandidateAllowed(c,o))
             .Select(c => HasObligations(o) && c.Goal is "SupplyProduction" or "ResumeProduction" or "AdjustWage"
                 ? c with { Score = c.Score + 300000 } : c).ToArray());
@@ -165,7 +165,7 @@ public sealed partial class AlgorithmicController
             var input = Inventory(o, enterprise.InputId); var output = Inventory(o, enterprise.OutputId);
             var group = o.EmploymentGroups.Single(g => g.Id.Value == enterprise.Id.Value);
             long outputQ = Free(output, recipe.OutputItem);
-            if (outputQ >= Math.Max(1, settings.BatchQuantity / 4) || enterprise.ReasonCode == "NoOutputSpace")
+            if (!PlansContinuousProduction && (outputQ >= Math.Max(1, settings.BatchQuantity / 4) || enterprise.ReasonCode == "NoOutputSpace"))
             {
                 long q = Math.Min(outputQ, Math.Min(settings.BatchQuantity, freeVolume / Volume(o, recipe.OutputItem)));
                 var offer = BestOffer(o, recipe.OutputItem, q, output.Position);
@@ -198,7 +198,7 @@ public sealed partial class AlgorithmicController
                 yield return WageCandidate(o, group, targetWage, 100000, recipe.Id);
             }
             foreach(var ingredient in recipe.Ingredients)
-            if (!recovery && Free(input, ingredient.ItemId) < Math.Max(ingredient.Quantity,InputTarget(o,input,recipe,ingredient)/2) && Need(o,ingredient.ItemId)>0)
+            if (!PlansContinuousProduction && !recovery && Free(input, ingredient.ItemId) < Math.Max(ingredient.Quantity,InputTarget(o,input,recipe,ingredient)/2) && Need(o,ingredient.ItemId)>0)
             {
                 long q = Math.Min(InputTarget(o,input,recipe,ingredient), Math.Min(freeVolume/Volume(o,ingredient.ItemId), InputSpace(o,input,recipe,ingredient.ItemId)));
                 var steps = Acquire(o, ingredient.ItemId, q);

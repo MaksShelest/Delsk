@@ -28,7 +28,7 @@ public sealed partial class AlgorithmicController
                     var donor=parent.Workshops.Where(w=>w.Staff>=2).OrderByDescending(w=>w.Staff).ThenBy(w=>w.Id).FirstOrDefault();
                     if(donor is not null)yield return One("AssignWorkshopWorkers","ExistingStaff:"+line.Workshop,115000,new(ActionKind.AssignWorkshopWorkers,Enterprise:parent.Id,WorkshopId:line.Workshop,Group:donor.GroupId,Quantity:1));
                 }
-                foreach(var ingredient in r.Ingredients.Where(i=>!recovery&&Free(input,i.ItemId)<i.Quantity))
+                foreach(var ingredient in r.Ingredients.Where(i=>!PlansContinuousProduction&&!recovery&&Free(input,i.ItemId)<i.Quantity))
                 {
                     long q=Math.Min(Math.Max(ingredient.Quantity,settings.BatchQuantity/2),Math.Min(FreeVolume(carrier)/Volume(o,ingredient.ItemId),InputSpace(o,input,r,ingredient.ItemId)));
                     var steps=Acquire(o,ingredient.ItemId,q);if(steps is null||q<ingredient.Quantity)continue;
@@ -36,7 +36,7 @@ public sealed partial class AlgorithmicController
                     yield return new("SupplyProduction","Workshop:"+line.Workshop+":"+ingredient.ItemId,81000*settings.ProductionWeight/100,steps.ToArray());
                 }
                 long free=Free(output,r.OutputItem),take=Math.Min(free,FreeVolume(carrier)/Volume(o,r.OutputItem));var offer=BestOffer(o,r.OutputItem,take,output.Position);
-                if(take>0&&offer is not null)
+                if(!PlansContinuousProduction&&take>0&&offer is not null)
                 {
                     take=Math.Min(take,offer.RemainingQuantity);var steps=new List<PlanStep>();Move(steps,o.Participant.Position,output.Position);
                     steps.Add(new(new(ActionKind.Transfer,Source:output.Id,Destination:carrier.Id,ItemId:r.OutputItem,Quantity:take)));Move(steps,output.Position,offer.Position);

@@ -7,7 +7,7 @@ public sealed partial class AlgorithmicController
     private IEnumerable<Candidate> MarketCandidates(ControllerObservation o)
     {
         var carrier=Carrier(o);long volume=FreeVolume(carrier);
-        foreach(var e in o.Enterprises)
+        foreach(var e in PlansContinuousProduction ? [] : o.Enterprises)
         {
             var recipe=o.Map.Recipes.Single(r=>r.Id==e.RecipeId);var input=Inventory(o,e.InputId);
             foreach(var ingredient in recipe.Ingredients)

@@ -1,0 +1,259 @@
+{
+  "commit": "f885f2d9228a5489f41371856a662a68eb419554",
+  "commitVerified": true,
+  "ticks": 3000,
+  "runs": [
+    {
+      "seed": 100,
+      "arm": "arm-0",
+      "workingPercent": 17.880177169943273,
+      "meanEmployment": 3.865,
+      "output": 398,
+      "paidOutputItemUnits": 349,
+      "operatingMinor": 157852,
+      "peakNpcCashMinor": 47758,
+      "revenueMinor": 354101,
+      "personalIdleTicks": 2038,
+      "cashCapitalSpendingMinor": 487000,
+      "xp": 398,
+      "maximumProductionLevel": 1,
+      "stateHash": "4d1f80f07f210f88786a691ad99e83095a71d3e6f4062e9987859d9b88aae971",
+      "controllerStateHash": "f52b6ed0779230d81abc5e8cac3ba9ad93d18262b9fc0a4c5afe2bea78d27566",
+      "phases": {
+        "Competitive": {
+          "ticks": 1200,
+          "workshopTicks": 3869,
+          "advancedWorkshopTicks": 898,
+          "workingPercent": 23.210131817006978,
+          "meanEmployment": 3.595,
+          "output": 151,
+          "reasons": {
+            "UserPaused": 514,
+            "NoStaff": 1895,
+            "Working": 898,
+            "NoInputs": 562
+          },
+          "transport": {
+            "MovementArrived": 157,
+            "TransferCompleted": 97
+          }
+        },
+        "Sandbox": {
+          "ticks": 1800,
+          "workshopTicks": 9000,
+          "advancedWorkshopTicks": 1403,
+          "workingPercent": 15.588888888888889,
+          "meanEmployment": 4.045,
+          "output": 247,
+          "reasons": {
+            "UserPaused": 2882,
+            "Working": 1403,
+            "NoStaff": 3944,
+            "NoInputs": 758,
+            "NoMoney": 13
+          },
+          "transport": {
+            "MovementArrived": 199,
+            "TransferCompleted": 90
+          }
+        }
+      }
+    },
+    {
+      "seed": 101,
+      "arm": "arm-0",
+      "workingPercent": 20.27972027972028,
+      "meanEmployment": 4.458333333333333,
+      "output": 338,
+      "paidOutputItemUnits": 281,
+      "operatingMinor": 181712,
+      "peakNpcCashMinor": 57440,
+      "revenueMinor": 383218,
+      "personalIdleTicks": 1747,
+      "cashCapitalSpendingMinor": 467000,
+      "xp": 382,
+      "maximumProductionLevel": 1,
+      "stateHash": "e57dd750604f7989b14f37132b1b2d6e09538b4833b9ad7aec18bd1f02c77abd",
+      "controllerStateHash": "bc5d9354169d9562f0ae6ee628bfeefcf408b203e2ca4f30ca62183b06b6138c",
+      "phases": {
+        "Competitive": {
+          "ticks": 3000,
+          "workshopTicks": 12727,
+          "advancedWorkshopTicks": 2581,
+          "workingPercent": 20.27972027972028,
+          "meanEmployment": 4.458333333333333,
+          "output": 338,
+          "reasons": {
+            "UserPaused": 3939,
+            "NoStaff": 4948,
+            "Working": 2581,
+            "NoInputs": 1259
+          },
+          "transport": {
+            "MovementArrived": 352,
+            "TransferCompleted": 187
+          }
+        }
+      }
+    },
+    {
+      "seed": 100,
+      "arm": "arm-1",
+      "workingPercent": 20.84078016939933,
+      "meanEmployment": 4.762666666666667,
+      "output": 457,
+      "paidOutputItemUnits": 270,
+      "operatingMinor": 86647,
+      "peakNpcCashMinor": 35609,
+      "revenueMinor": 280789,
+      "personalIdleTicks": 927,
+      "cashCapitalSpendingMinor": 447000,
+      "xp": 457,
+      "maximumProductionLevel": 1,
+      "stateHash": "054e64ca7e1480f0f1ccf4bcab170cca65e7f53f1bc48f9818249d7a6963e69c",
+      "controllerStateHash": "5f03ec82ff655ba5b80803836fd0c2dfcc60c0bb9e2c6c9c5084a159b62c4438",
+      "phases": {
+        "Competitive": {
+          "ticks": 1800,
+          "workshopTicks": 6869,
+          "advancedWorkshopTicks": 1247,
+          "workingPercent": 18.154025331198138,
+          "meanEmployment": 3.5083333333333333,
+          "output": 207,
+          "reasons": {
+            "UserPaused": 1512,
+            "NoStaff": 3373,
+            "Working": 1247,
+            "NoInputs": 653,
+            "NoMoney": 84
+          },
+          "transport": {
+            "MovementArrived": 235,
+            "TransferCompleted": 133
+          }
+        },
+        "Sandbox": {
+          "ticks": 1200,
+          "workshopTicks": 6000,
+          "advancedWorkshopTicks": 1435,
+          "workingPercent": 23.916666666666668,
+          "meanEmployment": 6.644166666666667,
+          "output": 250,
+          "reasons": {
+            "UserPaused": 1221,
+            "Working": 1435,
+            "NoStaff": 2416,
+            "NoInputs": 840,
+            "NoMoney": 88
+          },
+          "transport": {
+            "MovementArrived": 160,
+            "TransferCompleted": 75
+          }
+        }
+      }
+    },
+    {
+      "seed": 101,
+      "arm": "arm-1",
+      "workingPercent": 21.238312249548205,
+      "meanEmployment": 4.751,
+      "output": 372,
+      "paidOutputItemUnits": 271,
+      "operatingMinor": 152550,
+      "peakNpcCashMinor": 48440,
+      "revenueMinor": 349781,
+      "personalIdleTicks": 1026,
+      "cashCapitalSpendingMinor": 427000,
+      "xp": 420,
+      "maximumProductionLevel": 1,
+      "stateHash": "8d251d45b80f86ff880f3b9ddb2cd30347548faa5ce346cf473c0e5201dea77e",
+      "controllerStateHash": "8ec0bc2ee278a0a095ceac6de25de2ec55a9451a28c5ccdc972b606788f676a9",
+      "phases": {
+        "Competitive": {
+          "ticks": 1800,
+          "workshopTicks": 6727,
+          "advancedWorkshopTicks": 1560,
+          "workingPercent": 23.190129329567416,
+          "meanEmployment": 4.457777777777777,
+          "output": 220,
+          "reasons": {
+            "UserPaused": 683,
+            "NoStaff": 3504,
+            "Working": 1560,
+            "NoInputs": 860,
+            "NoMoney": 120
+          },
+          "transport": {
+            "MovementArrived": 222,
+            "TransferCompleted": 121
+          }
+        },
+        "Sandbox": {
+          "ticks": 1200,
+          "workshopTicks": 6000,
+          "advancedWorkshopTicks": 1143,
+          "workingPercent": 19.05,
+          "meanEmployment": 5.190833333333333,
+          "output": 152,
+          "reasons": {
+            "NoInputs": 674,
+            "NoStaff": 3620,
+            "Working": 1143,
+            "UserPaused": 563
+          },
+          "transport": {
+            "MovementArrived": 148,
+            "TransferCompleted": 68
+          }
+        }
+      }
+    }
+  ],
+  "exclusions": [],
+  "workingPercentBMinusA": {
+    "method": "r2-paired-t-1",
+    "pairs": 2,
+    "seeds": [
+      100,
+      101
+    ],
+    "unpairedSeeds": {
+      "leftOnly": [],
+      "rightOnly": []
+    },
+    "commonSeeds": 2,
+    "missingSeeds": [],
+    "signTest": {
+      "pValue": 0.5,
+      "nonzeroPairs": 2,
+      "ties": 0,
+      "positive": 2,
+      "negative": 0
+    },
+    "smallSample": true,
+    "interpretation": "exploratory",
+    "differences": [
+      "2.960602999456057",
+      "0.958591969827925"
+    ],
+    "mean": "1.959597484641991",
+    "median": "1.959597484641991",
+    "minimum": "0.958591969827925",
+    "maximum": "2.960602999456057",
+    "standardDeviation": "1.4156355750603142469634054994433286018859388564519",
+    "range": "2.002011029628132",
+    "absoluteChange": "1.959597484641991",
+    "relativeChangePercent": "10.270454668946015830081924923726008949083610405061",
+    "confidenceInterval": [
+      "-10.759383528625475218982900747342000000000000000000",
+      "14.678578497909457218982900747342000000000000000000"
+    ],
+    "effectSize": "1.3842527831066274494973224192363263264865457825331",
+    "pValue": 0.300654945131989,
+    "warnings": [
+      "Независимых наблюдений меньше 8: оценка этой группы ненадёжна.",
+      "Пар меньше 8: интервал и p описывают маленькую выборку и не являются устойчивым выводом."
+    ]
+  }
+}

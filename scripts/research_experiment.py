@@ -22,7 +22,7 @@ from research_statistics import METHOD, METHOD_NOTES, describe, mean_interval, p
 
 SAMARA = timezone(timedelta(hours=4))
 HUMAN = 1
-KEEP_RUN = ('summary.json', 'public-economy.json', 'manifest.json', 'metrics.csv', 'metrics-format.json', 'run-progress.json', 'economy-samples.jsonl', 'measurement.json')
+KEEP_RUN = ('summary.json', 'public-economy.json', 'manifest.json', 'metrics.csv', 'metrics-format.json', 'run-progress.json', 'economy-samples.jsonl', 'measurement.json', 'economy-diagnostics.json')
 SKIP_RUN = ('decisions.jsonl', 'decisions.jsonl.gz', 'events.jsonl', 'world-frames.jsonl', 'world-index.jsonl', 'ledger.jsonl')
 
 
@@ -31,6 +31,17 @@ def _metric(**kwargs):
 
 
 METRICS = {item['id']: item for item in [
+    _metric(id='workshopAdvanceBp', title='Фактическая загрузка цехов', category='Производство', unit='count', unitLabel='б.п.', money=False, trajectory=False,
+            definition='Цехо-тики с прогрессом партии / наблюдавшиеся цехо-тики × 10 000. До создания цеха тики в знаменатель не входят.',
+            source='economy-diagnostics.json, phases; 100 б.п. = 1 %'),
+    _metric(id='noInputsTicks', title='Нет сырья', category='Производство', unit='count', unitLabel='цехо-тики', money=False, trajectory=False,
+            definition='Наблюдения цехов с состоянием NoInputs.', source='economy-diagnostics.json, phases'),
+    _metric(id='noOutputSpaceTicks', title='Нет места для выпуска', category='Производство', unit='count', unitLabel='цехо-тики', money=False, trajectory=False,
+            definition='Наблюдения цехов с состоянием NoOutputSpace.', source='economy-diagnostics.json, phases'),
+    _metric(id='noStaffTicks', title='Нет работников', category='Производство', unit='count', unitLabel='цехо-тики', money=False, trajectory=False,
+            definition='Наблюдения цехов с состоянием NoStaff.', source='economy-diagnostics.json, phases'),
+    _metric(id='meanEmployment', title='Средняя занятость', category='Население', unit='count', unitLabel='жители', money=False, trajectory=False,
+            definition='Среднее число занятых по завершённым тикам наблюдения.', source='economy-diagnostics.json, phases'),
     _metric(id='cityCapitalMinor', title='Капитал города', category='Экономика', unit='minor', unitLabel='монеты', money=True, trajectory=False,
              definition='Сумма капитала участников и муниципального капитала по правилам PublicEconomy. Не равна наличным деньгам и не равна одной казне.',
              source='public-economy.json, поле capitalMinor'),
@@ -119,6 +130,13 @@ METRICS = {item['id']: item for item in [
 ]}
 
 TEMPLATES = {
+    'production-continuity': dict(title='Непрерывность производства', ordinary=True, factor='npc.productionPolicy', kind='text',
+                       values=['control', 'continuous-production-v1'], primary='workshopAdvanceBp',
+                       extras=['noInputsTicks','noOutputSpaceTicks','noStaffTicks','meanEmployment','producedUnits','operatingCashMinor','industrialXp'],
+                       goal='Сравнить снабжение и сбыт с контрольной политикой.',
+                       hypothesis='Заблаговременное снабжение может поднять долю цехо-тиков с прогрессом партии.',
+                       comparison='Меняется политика NPC. Seeds, состав, участие человека и экономика общие.',
+                       fixed='Выберите обычную запись для счётчиков цехов. Исходная экономика I6-C8D.'),
     'wages': dict(title='Влияние зарплат на экономику', ordinary=True, factor='npc.baseWageMinor', kind='minor',
                   values=[15, 25], primary='employed', extras=['treasuryMinor', 'producedUnits', 'harvestedUnits', 'npcCashMinor'],
                   goal='Сравнить две целевые ставки политики NPC при одинаковых карте, seed и остальных настройках.',
@@ -170,6 +188,7 @@ CUSTOM_FACTORS = {
     'world.startingCashMinor': ('Стартовые деньги участника', 'minor', [20000, 40000]),
 }
 FACTOR_LABELS = {
+    'npc.productionPolicy': 'Снабжение и сбыт NPC',
     'npc.baseWageMinor': 'Целевая ставка NPC', 'npc.difficulty': 'Сложность NPC', 'ordinary.npcCount': 'Количество NPC',
     'world.startingCashMinor': 'Стартовые деньги участника', 'npc.negotiationsEnabled': 'Переговоры NPC',
     'npc.maximumWageMinor': 'Предел ставки NPC', 'npc.cashReserveMinor': 'Денежный резерв NPC',
@@ -232,9 +251,10 @@ def _check_values(path, kind, groups):
         if any(not integer(value, 3, 10) for value in values):
             raise ValueError('Количество NPC: целое от 3 до 10')
     elif kind == 'text':
-        allowed = CUSTOM_FACTORS.get(path, (None, None, ['Easy', 'Medium', 'Hard']))[2]
+        from research_lab import FACTORS
+        allowed = CUSTOM_FACTORS.get(path, (None, None, FACTORS.get(path, ())))[2]
         if any(value not in allowed for value in values):
-            raise ValueError('Сложность: Easy, Medium или Hard')
+            raise ValueError('Значение вне каталога выбранного фактора')
     elif kind == 'bool':
         if any(type(value) is not bool for value in values):
             raise ValueError('Для переговоров нужны значения включено и выключено')
@@ -545,6 +565,16 @@ def extract_run(folder, metric_ids, with_trajectory=False, cached=None, measurem
         values[key] = value if key in metric_ids else None
         if key in metric_ids and value is None and warning:
             warnings.append(warning)
+    if set(metric_ids).intersection(('workshopAdvanceBp','noInputsTicks','noOutputSpaceTicks','noStaffTicks','meanEmployment')):
+        diag = _load(folder/'economy-diagnostics.json') or {}
+        phases = list(diag.get('phases', {}).values())
+        valid = diag.get('status') == 'succeeded' and phases
+        work = sum(row['workshopTicks'] for row in phases)
+        ticks = sum(row['ticks'] for row in phases)
+        put('workshopAdvanceBp', round(10000 * sum(row['advancedWorkshopTicks'] for row in phases) / work) if valid and work else None)
+        put('meanEmployment', sum(row['employedTicks'] for row in phases) / ticks if valid and ticks else None)
+        for key, reason in [('noInputsTicks','NoInputs'),('noOutputSpaceTicks','NoOutputSpace'),('noStaffTicks','NoStaff')]:
+            put(key, sum(row['ticksByReason'].get(reason, 0) for row in phases) if valid and work else None)
     put('cityCapitalMinor', (city or {}).get('capitalMinor') if isinstance((city or {}).get('capitalMinor'), int) else None, 'Капитал города в public-economy.json не найден.')
     put('municipalMinor', (city or {}).get('municipalMinor') if isinstance((city or {}).get('municipalMinor'), int) else None, 'Муниципальный капитал не найден.')
     put('treasuryMinor', _account(summary, 'Treasury'), 'Счёт казны в итоге не найден.')

@@ -1,0 +1,518 @@
+{
+  "commit": "bcae79b012253347ae5b99c75e7e669fa500bdc2",
+  "tick": 599,
+  "status": "complete",
+  "runs": [
+    {
+      "id": "arm-0-s201-r0",
+      "seed": 201,
+      "group": "Medium",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 13,
+      "stateHash": "37351518941367f057ee0ec8adfa8b4ee6a428c58bf91fac858c958e6362db3b",
+      "controllerStateHash": "928b0dffd59c1e141816cf3089a650de8992d731e29bf1d7c1bedc071e488fae"
+    },
+    {
+      "id": "arm-0-s202-r0",
+      "seed": 202,
+      "group": "Medium",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 21,
+      "stateHash": "1eca6efda9746ad0b610f9aaad11d62e8fb6e7cbadf5acda96baf2cceedbc399",
+      "controllerStateHash": "f06d348f626356e23aaa94030d21e5d7e357244f3ac02a92ca207770130736b5"
+    },
+    {
+      "id": "arm-0-s203-r0",
+      "seed": 203,
+      "group": "Medium",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 20,
+      "stateHash": "913ad27adcb8857daa47464af594beb59766c7854ccb300a79068c117b76e3fc",
+      "controllerStateHash": "f150302b4cedce36b8ac61d6f3996f7d2e5550f5a2e85e67d2b822520ec924c1"
+    },
+    {
+      "id": "arm-0-s204-r0",
+      "seed": 204,
+      "group": "Medium",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 20,
+      "stateHash": "03e2d20049ca12d39aa3bba03d7f438e56a061c5a997eacc8e73494d9ea14d11",
+      "controllerStateHash": "b3296d4fb22521926ef84bac737b37bbb404abd99ce8ff2dea7bce662e18f02c"
+    },
+    {
+      "id": "arm-0-s205-r0",
+      "seed": 205,
+      "group": "Medium",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 8,
+      "stateHash": "ac3bafeff26b68c56945cb24a1e264bc55180f79a11070037d09aff437909c2a",
+      "controllerStateHash": "3688e25ab157591af5dc52ec932c8d9a7751998612ef70261f712bbdf7fd741d"
+    },
+    {
+      "id": "arm-0-s206-r0",
+      "seed": 206,
+      "group": "Medium",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 20,
+      "stateHash": "684230d365e2727113bf11464951894ffac14f07078f20e064f6b3185af8485f",
+      "controllerStateHash": "ba8a0b45adb8364a30ed34bd909a38ec58eb5af1bc9b7bfa67f89d15570fc395"
+    },
+    {
+      "id": "arm-0-s207-r0",
+      "seed": 207,
+      "group": "Medium",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 24,
+      "stateHash": "757d59d9bb1b41158c238c11934df70079cd0ecc40694c5c8dae59292d9662c1",
+      "controllerStateHash": "36de46637de46678d4d7a54b1002a4940e8916720bd8e7667782f4a181493b47"
+    },
+    {
+      "id": "arm-0-s208-r0",
+      "seed": 208,
+      "group": "Medium",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 25,
+      "stateHash": "d7a6d353d73c8bc21160b6fd33aa51f6f1d7aa6488c5ce5c05178e1f6cf3cd6f",
+      "controllerStateHash": "662f453c657d19f8376258383a7348d029979b2323ce00fae49e0ef747268ee6"
+    },
+    {
+      "id": "arm-0-s209-r0",
+      "seed": 209,
+      "group": "Medium",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 24,
+      "stateHash": "2d8eb3cd4d6f387566714735a709d8f4d26adaff576d2de6fe5e937bf7637513",
+      "controllerStateHash": "ce994540ee66dfc1c241fe7959860eb6f242f4d559925dd337751890c0d94570"
+    },
+    {
+      "id": "arm-0-s210-r0",
+      "seed": 210,
+      "group": "Medium",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 48,
+      "stateHash": "f56e27066d99557d2cb46163495d60a1ae11c3ac43041904b43df9038fe197bb",
+      "controllerStateHash": "d50264e6ef647067863bae6b247c67b2188492819940baf9b987eeb0e1cbffc2"
+    },
+    {
+      "id": "arm-1-s201-r0",
+      "seed": 201,
+      "group": "Easy",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 13,
+      "stateHash": "c67514d7a6fed08951cb59043c371f0d07d5d1652cbff7afe0b4d1671ddc04bb",
+      "controllerStateHash": "e51b7179877f3e38cf42905f415f255ff8a1bfe9f72f8b1cdb4ee66456efdad7"
+    },
+    {
+      "id": "arm-1-s202-r0",
+      "seed": 202,
+      "group": "Easy",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 21,
+      "stateHash": "69785a115a1d67d9f2272b6604dadf966acde3590d64cc9136eec78244e879fa",
+      "controllerStateHash": "0a01b7403d0f674f27f49e963bed4c6e6b43a8981c4128ec83f20dedc0368958"
+    },
+    {
+      "id": "arm-1-s203-r0",
+      "seed": 203,
+      "group": "Easy",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 20,
+      "stateHash": "61d9d0c42fee365b902fbd2191aaa34ebaa8aa416206f16faee19768a75b07f1",
+      "controllerStateHash": "b7b0b783d00356a550c1c4293a43a0f744f73000aa084985b38a5704b66dddda"
+    },
+    {
+      "id": "arm-1-s204-r0",
+      "seed": 204,
+      "group": "Easy",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 20,
+      "stateHash": "4f4090e7a566c82317eda813c8e0e73d930b4ce1be090edcbf586e8a2ec261c4",
+      "controllerStateHash": "aeed7c5c2946a3420c3360fa1a77ce63ae178955c42ba74e68d1c2f3392f80a0"
+    },
+    {
+      "id": "arm-1-s205-r0",
+      "seed": 205,
+      "group": "Easy",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 8,
+      "stateHash": "9574dd2a2aef8bd39eda73bc5d44750af77b236648d82a37a3386027a1a8aea5",
+      "controllerStateHash": "f9a422c7878794aaf5f0d1b067867347fe661e22f3598a3eda00b91509136a0d"
+    },
+    {
+      "id": "arm-1-s206-r0",
+      "seed": 206,
+      "group": "Easy",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 20,
+      "stateHash": "15f3b538f173d1078d83a5c4157f6eb1beef504c6e218da7f6f9e1e1684f7065",
+      "controllerStateHash": "a3e6ce5239a029d93a3ed6055f0c42effbe2b1dc733c4efd1e203e9b9f2b5114"
+    },
+    {
+      "id": "arm-1-s207-r0",
+      "seed": 207,
+      "group": "Easy",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 24,
+      "stateHash": "14c586e808b5dc8e82687de8c881041f73474905683e1dfdd5c288f6493a26db",
+      "controllerStateHash": "be2d7081a9d1d830cf754756bbea3db6433ca2d3252b6390f69acb59cb5f506b"
+    },
+    {
+      "id": "arm-1-s208-r0",
+      "seed": 208,
+      "group": "Easy",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 25,
+      "stateHash": "6377828229153e1cf3b9d181c0ba7a8d5b84d06c740f94fb73b3ab4140aaab0b",
+      "controllerStateHash": "58970825645d801cb871e4d34e3bf31746551437175d5c43639554be16a9aeb3"
+    },
+    {
+      "id": "arm-1-s209-r0",
+      "seed": 209,
+      "group": "Easy",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 24,
+      "stateHash": "c7a485ddf536144fcc12f9201d8f100af3328646b9874a2a7815fd305f3bc600",
+      "controllerStateHash": "1325f88acb469ff876de6c206ac2380f3d18b0047765c80168aaad0c06f9f213"
+    },
+    {
+      "id": "arm-1-s210-r0",
+      "seed": 210,
+      "group": "Easy",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 48,
+      "stateHash": "e7065b1175fac06905ae09b02a3786b0ee90582104b190b6ffc2fa5e74b92fe4",
+      "controllerStateHash": "33d13b458c95a640ba140c99f4aa2e4f61b66d2295513f7516a6dbfa4b5cbaea"
+    },
+    {
+      "id": "arm-2-s201-r0",
+      "seed": 201,
+      "group": "Hard",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 13,
+      "stateHash": "3f77d15ba0f4c81371298fee5a31898721f71344e9303889afaf6ab9a4b5314a",
+      "controllerStateHash": "46f7666eb3ba1e4170d40af4ad556feacea1f4b79bd03582287fd8e99395ae9f"
+    },
+    {
+      "id": "arm-2-s202-r0",
+      "seed": 202,
+      "group": "Hard",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 21,
+      "stateHash": "5be955ef11026c4739d2addad55b935aa7904ed0b188f690257a1586e35fb5bf",
+      "controllerStateHash": "0bcb0763baf19c37de4bcd316d15b576e37c0532a63ceed6a3c1969a73f645b4"
+    },
+    {
+      "id": "arm-2-s203-r0",
+      "seed": 203,
+      "group": "Hard",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 16,
+      "stateHash": "2e35b87391a8dcad2367318a3418c478c708cd79bc806643dc4966973347faaf",
+      "controllerStateHash": "266446da9a86188a3b10bff4b03089033f0a73d3e26a1847b287b94a814a0479"
+    },
+    {
+      "id": "arm-2-s204-r0",
+      "seed": 204,
+      "group": "Hard",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 20,
+      "stateHash": "63bfbd142f93ececc87dee7ff6337b852d74b5e1a31416ee6cb6eab18b61caf3",
+      "controllerStateHash": "da964e0afe12e4871cc65ad4f821fae0ab2c520056fbd3743eb6eea652d06e7e"
+    },
+    {
+      "id": "arm-2-s205-r0",
+      "seed": 205,
+      "group": "Hard",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 0,
+      "stateHash": "302f67d8549e4ce7c074bcc540fa26c297be3d635450b4f8036a91c3a6f0ce41",
+      "controllerStateHash": "7957f4342ab513f97f272a0f0569be5954c2772bbd75983a46c36b7f43820cda"
+    },
+    {
+      "id": "arm-2-s206-r0",
+      "seed": 206,
+      "group": "Hard",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 12,
+      "stateHash": "196c3a98123857a763e25c30b15e5f5d5040c385b418c85838a86e5cfab811e9",
+      "controllerStateHash": "a7a4d50f06882786a99c55596de8da705f1b80ac534b98a59d0cad8a1329b028"
+    },
+    {
+      "id": "arm-2-s207-r0",
+      "seed": 207,
+      "group": "Hard",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 24,
+      "stateHash": "0b26646b91b766ae1fa8dc2224d2b4c0857e536b7d2cfaa7acbd8176b472cd87",
+      "controllerStateHash": "bb52bf7e79178d9c3efcc50140c9938c75c3da0353baa8f370a8c9eb2f756e59"
+    },
+    {
+      "id": "arm-2-s208-r0",
+      "seed": 208,
+      "group": "Hard",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 25,
+      "stateHash": "f45d1eaf7596f726dd9c4a2f2d7e60ffc095238aef01946fd8d7ccbbe62b123e",
+      "controllerStateHash": "6aa2fad22618712035fd3ee21924f3d9303edebd3c3df34d69f4ba163dbbe6dc"
+    },
+    {
+      "id": "arm-2-s209-r0",
+      "seed": 209,
+      "group": "Hard",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 24,
+      "stateHash": "e5acb7dfc03e3683394a475c739cbff4eb59cb9d5f8a9793708b61cf2654ed31",
+      "controllerStateHash": "df7a2f83d79b41daf53ae6ce93b87f552bcead1bc34ff27699591d0f2431df42"
+    },
+    {
+      "id": "arm-2-s210-r0",
+      "seed": 210,
+      "group": "Hard",
+      "status": "succeeded",
+      "included": true,
+      "exclusion": null,
+      "producedUnits": 48,
+      "stateHash": "d8c4cf3a6feb11cdf882b001609dcc43dccca8fca35c4c81fd06a276eb7af94f",
+      "controllerStateHash": "f3a36fee8213f2feff47b8326f9d8e5f38755226840fcc48736d914fd9cd3b46"
+    }
+  ],
+  "groups": [
+    {
+      "n": 10,
+      "missing": 0,
+      "mean": "22.3",
+      "median": "20.5",
+      "minimum": 8,
+      "maximum": 48,
+      "standardDeviation": "10.44615825182742587299415730",
+      "range": 40,
+      "warnings": [],
+      "interval": [
+        "14.82726855369299132418997711",
+        "29.77273144630700867581002289"
+      ],
+      "arm": "arm-0",
+      "label": "Medium",
+      "coverage": {
+        "plannedRuns": 10,
+        "plannedWorlds": 10,
+        "includedWorlds": 10,
+        "statuses": {
+          "succeeded": 10
+        }
+      }
+    },
+    {
+      "n": 10,
+      "missing": 0,
+      "mean": "22.3",
+      "median": "20.5",
+      "minimum": 8,
+      "maximum": 48,
+      "standardDeviation": "10.44615825182742587299415730",
+      "range": 40,
+      "warnings": [],
+      "interval": [
+        "14.82726855369299132418997711",
+        "29.77273144630700867581002289"
+      ],
+      "arm": "arm-1",
+      "label": "Easy",
+      "coverage": {
+        "plannedRuns": 10,
+        "plannedWorlds": 10,
+        "includedWorlds": 10,
+        "statuses": {
+          "succeeded": 10
+        }
+      }
+    },
+    {
+      "n": 10,
+      "missing": 0,
+      "mean": "20.3",
+      "median": "20.5",
+      "minimum": 0,
+      "maximum": 48,
+      "standardDeviation": "12.33828729335369842170720115",
+      "range": 48,
+      "warnings": [],
+      "interval": [
+        "11.47372097684955140414253297",
+        "29.12627902315044859585746703"
+      ],
+      "arm": "arm-2",
+      "label": "Hard",
+      "coverage": {
+        "plannedRuns": 10,
+        "plannedWorlds": 10,
+        "includedWorlds": 10,
+        "statuses": {
+          "succeeded": 10
+        }
+      }
+    }
+  ],
+  "contrasts": [
+    {
+      "method": "r2-paired-t-1",
+      "pairs": 10,
+      "seeds": [
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207,
+        208,
+        209,
+        210
+      ],
+      "unpairedSeeds": {
+        "leftOnly": [],
+        "rightOnly": []
+      },
+      "commonSeeds": 10,
+      "missingSeeds": [],
+      "signTest": {
+        "pValue": null,
+        "nonzeroPairs": 0,
+        "ties": 10,
+        "positive": 0,
+        "negative": 0
+      },
+      "smallSample": false,
+      "interpretation": "exploratory",
+      "mean": 0,
+      "median": 0,
+      "minimum": 0,
+      "maximum": 0,
+      "standardDeviation": 0,
+      "range": 0,
+      "absoluteChange": 0,
+      "relativeChangePercent": 0,
+      "confidenceInterval": [
+        0,
+        0
+      ],
+      "effectSize": null,
+      "pValue": null,
+      "warnings": [
+        "Все парные различия равны нулю. Дисперсия не оценивается, p-значение не приводится."
+      ],
+      "plannedPairs": 10,
+      "incompletePairs": 0,
+      "arm": "arm-1",
+      "label": "Easy − Medium"
+    },
+    {
+      "method": "r2-paired-t-1",
+      "pairs": 10,
+      "seeds": [
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207,
+        208,
+        209,
+        210
+      ],
+      "unpairedSeeds": {
+        "leftOnly": [],
+        "rightOnly": []
+      },
+      "commonSeeds": 10,
+      "missingSeeds": [],
+      "signTest": {
+        "pValue": 0.25,
+        "nonzeroPairs": 3,
+        "ties": 7,
+        "positive": 0,
+        "negative": 3
+      },
+      "smallSample": false,
+      "interpretation": "exploratory",
+      "mean": -2,
+      "median": 0,
+      "minimum": -8,
+      "maximum": 0,
+      "standardDeviation": "3.399346342395189886685482740",
+      "range": 8,
+      "absoluteChange": -2,
+      "relativeChangePercent": "-8.968609865470852017937219731",
+      "confidenceInterval": [
+        "-4.431745881818458178497547911",
+        "0.431745881818458178497547911"
+      ],
+      "effectSize": "-0.5883484054145520957724873971",
+      "pValue": 0.09573390947125084,
+      "warnings": [],
+      "plannedPairs": 10,
+      "incompletePairs": 0,
+      "arm": "arm-2",
+      "label": "Hard − Medium"
+    }
+  ]
+}

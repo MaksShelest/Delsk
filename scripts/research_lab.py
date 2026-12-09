@@ -35,6 +35,7 @@ ORDINARY_PROFILES = {
 # Deliberately narrow scalar surface; catalogues/geometry stay in source profiles.
 FACTORS = {
     'npc.difficulty': ['Easy', 'Medium', 'Hard'],
+    'npc.productionPolicy': ['control', 'continuous-production-v1'],
     'npc.negotiationsEnabled': [True, False],
     'npc.tradeEnabled': [True, False],
     'npc.politicsEnabled': [True, False],
@@ -249,6 +250,8 @@ def expand(plan, workspace):
         validate_science(plan)
     if ordinary and (not integer(plan['ordinaryNpcCount'],3,10) or (plan['mode']=='hybrid' and 'modelStudy' not in plan) or any(k in plan for k in ('controllers','participants','composition'))):
         raise ValueError('Ordinary setup requires 3..10 NPC and no controllers/participants/composition override; hybrid requires modelStudy')
+    if not ordinary and any(f.get('path')=='npc.productionPolicy' for f in plan['factors']):
+        raise ValueError('Политика производства требует обычную карту и состав')
     if ordinary and any(f.get('path')=='npc.negotiationsEnabled' for f in plan['factors']):
         raise ValueError('Negotiation override is not an OrdinaryGameOptions setting')
     axes = [values(f) for f in plan['factors']]
@@ -286,6 +289,7 @@ def expand(plan, workspace):
         c['finalTick'] = plan['ticks']
         ordinary_difficulty=difficulty
         ordinary_count=plan['ordinaryNpcCount'] if ordinary else None
+        production_policy='control'
         for path, value in zip(paths, combination):
             if path=='ordinary.npcCount':
                 if not ordinary or not integer(value,3,10):
@@ -293,6 +297,8 @@ def expand(plan, workspace):
                 ordinary_count=value
             elif ordinary and path=='npc.difficulty':
                 ordinary_difficulty=value
+            elif path=='npc.productionPolicy':
+                production_policy=value
             elif path=='npc.baseWageMinor':
                 scalar(e, path, value)
                 maximum=e.get('npc',{}).get('maximumWageMinor')
@@ -310,6 +316,8 @@ def expand(plan, workspace):
         options = dict(npcCount=ordinary_count,difficulty=ordinary_difficulty) if ordinary else None
         if options is not None and industry is not None:
             options['startingIndustry'] = industry
+        if options is not None and production_policy != 'control':
+            options['npcProductionPolicy'] = production_policy
         if policy and type(policy['ballot']) is int and policy['ballot'] > ordinary_count + 1:
             raise ValueError('Кандидат должен быть в составе каждого сравниваемого мира')
         arms.append(dict(id=f'arm-{index}', factors=dict(zip(paths, combination)), economy=e, controllers=c, setup=setup,ordinary=options,electionPolicy=policy))

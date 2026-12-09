@@ -9,7 +9,7 @@ public sealed partial class AlgorithmicController
     }
     private bool WaitForPublicDemand(ControllerObservation o)
     {
-        if(!UsesEconomicPlanning||_state.EconomyMemory is not {MarketItem:{} item} memory)return false;
+        if(!UsesEconomicPlanning||PlansContinuousProduction||_state.EconomyMemory is not {MarketItem:{} item} memory)return false;
         if(_state.Goal=="StageOutputAtExchange"&&_state.NextStep<_state.Plan.Length)return false;
         if(Free(Carrier(o),item)==0){_state=_state with{EconomyMemory=memory with{MarketItem=null,MarketWaitUntil=0}};return false;}
         if(o.ProductionContent is not {} market||o.Participant.Position!=market.Terminal||HasObligations(o))return false;
@@ -62,6 +62,7 @@ public sealed partial class AlgorithmicController
         foreach(var stock in store.Stock.Where(s=>s.Quantity>s.Reserved&&outputs.Contains(s.ItemId)))
         {
             var producers=o.Enterprises.Where(e=>e.OutputId==store.Id).ToArray();
+            if(PlansContinuousProduction&&producers.Length>0)continue;
             if(producers.Length>0&&stock.Quantity-stock.Reserved<Math.Max(1,_state.Settings.BatchQuantity/4)&&o.Account.AvailableMinor>=_state.Settings.CashReserveMinor&&producers.Any(e=>ProductionWorkplaces(e).Any(l=>l.Unit.Enabled))&&!producers.Any(e=>ProductionWorkplaces(e).Any(l=>l.Unit.ReasonCode=="NoOutputSpace")))continue;
             long protectedQuantity=o.Enterprises.SelectMany(ProductionWorkplaces).SelectMany(l=>o.Map.Recipes.Single(r=>r.Id==l.Unit.RecipeId).Ingredients).Where(i=>i.ItemId==stock.ItemId).Sum(i=>i.Quantity);
             long q=Math.Min(Math.Max(0,stock.Quantity-stock.Reserved-protectedQuantity),Math.Min(_state.Settings.BatchQuantity,FreeVolume(carrier)/Volume(o,stock.ItemId)));if(q<=0)continue;
@@ -71,10 +72,10 @@ public sealed partial class AlgorithmicController
                 q=Math.Min(q,offer.RemainingQuantity);Move(steps,store.Position,offer.Position);steps.Add(new(new(ActionKind.SellAvailableToCapital,OfferId:offer.Id,ItemId:stock.ItemId,Quantity:q)));
                 yield return new("SellStoredOutput",store.Id.Value+":"+stock.ItemId,o.Account.AvailableMinor<_state.Settings.CashReserveMinor?260000:95000+Rate(o,offer,q,store.Position)*_state.Settings.CashWeight,steps.ToArray());
             }
-            else if(o.ProductionContent is {} market&&Reachable(o,market.Terminal)&&o.CapitalPrices.Any(p=>p.ItemId==stock.ItemId&&p.UnitPriceMinor>0))
+            else if(!PlansContinuousProduction&&o.ProductionContent is {} market&&Reachable(o,market.Terminal)&&o.CapitalPrices.Any(p=>p.ItemId==stock.ItemId&&p.UnitPriceMinor>0))
             {Move(steps,store.Position,market.Terminal);yield return new("StageOutputAtExchange",stock.ItemId,95000,steps.ToArray());}
         }
-        if(o.ProductionContent is {} exchange&&o.Participant.Position!=exchange.Terminal&&Reachable(o,exchange.Terminal))
+        if(!PlansContinuousProduction&&o.ProductionContent is {} exchange&&o.Participant.Position!=exchange.Terminal&&Reachable(o,exchange.Terminal))
         foreach(var held in carrier.Stock.Where(s=>s.Quantity>s.Reserved&&outputs.Contains(s.ItemId)))
             yield return new("StageOutputAtExchange",held.ItemId,95000,[new(new(ActionKind.MoveTo,Target:exchange.Terminal,ItemId:held.ItemId))]);
         foreach(var e in o.Enterprises)
@@ -86,7 +87,7 @@ public sealed partial class AlgorithmicController
             if(line.Unit.Enabled&&crew.Headcount==0&&crew.WageMinor==0&&crew.PendingWageMinor is null&&ProductionWorthRunning(o,line.Unit,line.Group)&&o.Account.AvailableMinor>_state.Settings.CashReserveMinor+_state.Settings.BaseWageMinor*_state.Settings.WageReviewTicks)
                 yield return WageCandidate(o,crew,_state.Settings.BaseWageMinor,260000,"RestartFundedWorkplace:"+line.Workshop);
             var recipe=o.Map.Recipes.Single(r=>r.Id==line.Unit.RecipeId);var input=Inventory(o,e.InputId);
-            foreach(var ingredient in recipe.Ingredients)
+            foreach(var ingredient in recipe.Ingredients.Where(_=>!PlansContinuousProduction))
             {
                 long held=Math.Min(Free(carrier,ingredient.ItemId),Math.Min(InputSpace(o,input,recipe,ingredient.ItemId),Math.Max(0,InputTarget(o,input,recipe,ingredient)-Free(input,ingredient.ItemId))));
                 if(held>0){var steps=new List<PlanStep>();Move(steps,o.Participant.Position,input.Position);steps.Add(new(new(ActionKind.Transfer,Source:carrier.Id,Destination:input.Id,ItemId:ingredient.ItemId,Quantity:held)));yield return new("SupplyProduction","UseCarried:"+e.Id.Value+":"+ingredient.ItemId,280000,steps.ToArray());}
