@@ -194,6 +194,7 @@ try
         session.ConfigureElectionAuditPlayback(JsonSerializer.Deserialize<ResearchModification[]>(File.ReadAllText(researchPath),SimulationJson.Options)??throw new ArgumentException("InvalidResearchReplay"));
     }
     var researchVoter = electionPolicy?.Voter(definition);
+    if (compressControllerTurns) session.UseCompactControllerHistory();
     if (options.ContainsKey("--load") && researchVoter is { } restoredVoter &&
         session.ControllerStates.Any(c => c.Actor == restoredVoter) != electionPolicy!.AlgorithmicHuman)
         throw new ArgumentException("The research human policy does not match the checkpoint controllers");

@@ -26,6 +26,7 @@ public sealed partial class GameSession
     private readonly List<ControllerSample> _controllerSamples = [];
     private long _ballotBarrier;
     private ControllerObservationPool? _observationPool;
+    private bool _compactControllerHistory;
 
     internal CommandResult? SubmitConfiguredBallot(ParticipantId voter, ParticipantId candidate)
     {
@@ -64,19 +65,25 @@ public sealed partial class GameSession
     }
     public bool WaitingForModel => _controllers.Any(c=>c.WaitingForModel);
     public event Action<ControllerTurn>? ControllerDecided;
+    public void UseCompactControllerHistory()
+    {
+        _compactControllerHistory = true;
+        if (_controllerTurns.Count > 0) PoolControllerHistory();
+    }
+
+    private void PoolControllerHistory()
+    {
+        _observationPool = new();
+        foreach (var old in _controllerTurns) _observationPool.Add(old);
+        _controllerTurns.Clear();
+    }
+
     private void RecordTurn(ControllerTurn turn)
     {
         var mark=Measurements?.Start()??default;
-        if(_observationPool is not null||turn.Observation.EconomicOpportunities is not null)
-        {
-            if(_observationPool is null)
-            {
-                _observationPool=new();
-                foreach(var old in _controllerTurns)_observationPool.Add(old);
-                _controllerTurns.Clear();
-            }
-            turn=_observationPool.Add(turn);
-        }
+        if (_observationPool is null && (_compactControllerHistory || turn.Observation.EconomicOpportunities is not null))
+            PoolControllerHistory();
+        if (_observationPool is not null) turn = _observationPool.Add(turn);
         if(_observationPool is null)_controllerTurns.Add(turn);ControllerDecided?.Invoke(turn);
         Measurements?.End("history-record",mark);
     }
