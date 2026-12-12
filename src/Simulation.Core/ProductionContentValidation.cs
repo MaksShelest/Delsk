@@ -2,6 +2,18 @@ namespace Simulation.Core;
 
 public static partial class ScenarioValidation
 {
+    public static RecipeDefinition RecipeVariant(RecipeDefinition basis, int version)
+    {
+        if (version == 1) return basis;
+        if (version is not (2 or 3)) throw new ArgumentOutOfRangeException(nameof(version));
+        return basis with
+        {
+            OutputQuantity = checked(basis.OutputQuantity * (version == 2 ? 5 : 3)),
+            FullStaffTicks = checked((basis.FullStaffTicks * (version == 2 ? 9 : 5) + 1) / 2),
+            Inputs = [..basis.Ingredients.Select(m => m with { Quantity = checked(m.Quantity * (version == 2 ? 4 : 2)) })]
+        };
+    }
+
     private static void ValidateProductionContent(ScenarioDefinition s)
     {
         if(s.Economy?.ProductionContent is not {} c)return;
@@ -14,10 +26,9 @@ public static partial class ScenarioValidation
         {
             var basis=s.Recipes.SingleOrDefault(r=>r.Id==v.BaseRecipe);var recipe=s.Recipes.SingleOrDefault(r=>r.Id==v.RecipeId);
             if(basis is null||recipe is null||v.Version is <1 or >3||v.TechnologyLevel is <1 or >5||v.Version==2&&v.TechnologyLevel!=4||v.Version==3&&v.TechnologyLevel!=5)throw new ArgumentException("Invalid recipe version");
-            int input=v.Version==2?4:v.Version==3?2:1,output=v.Version==2?5:v.Version==3?3:1;
-            long ticks=v.Version==1?basis.FullStaffTicks:checked((checked(basis.FullStaffTicks*(v.Version==2?9:5))+1)/2);
-            if(recipe.OutputItem!=basis.OutputItem||recipe.OutputQuantity!=checked(basis.OutputQuantity*output)||recipe.FullStaffTicks!=ticks||
-                !recipe.Ingredients.SequenceEqual(basis.Ingredients.Select(m=>m with{Quantity=checked(m.Quantity*input)})))throw new ArgumentException("Invalid recipe version formula");
+            var expected = RecipeVariant(basis, v.Version);
+            if(recipe.OutputItem!=basis.OutputItem||recipe.OutputQuantity!=expected.OutputQuantity||recipe.FullStaffTicks!=expected.FullStaffTicks||
+                !recipe.Ingredients.SequenceEqual(expected.Ingredients))throw new ArgumentException("Invalid recipe version formula");
         }
         if(!c.Modernizations.OrderBy(m=>m.Version).Select(m=>m.Version).SequenceEqual(new[]{2,3})||c.Modernizations.Any(m=>m.PriceMinor<=0||m.Ticks<=0||m.Materials.IsDefaultOrEmpty||m.Materials.Any(i=>i.Quantity<=0||!s.Items.Any(item=>item.Id==i.ItemId))||m.Materials.DistinctBy(i=>i.ItemId).Count()!=m.Materials.Length))throw new ArgumentException("Invalid workshop modernization costs");
         foreach(var type in s.BuildingTypes!.Where(t=>t.Kind==BuildingKind.Production))

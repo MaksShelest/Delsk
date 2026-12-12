@@ -465,7 +465,7 @@ class Workspace:
 
     def save_profile(self,data):
         from research_lab import write
-        if data['kind'] not in ('economy','model'):
+        if data['kind'] not in ('economy','model','actor','balance'):
             raise ValueError('Неизвестный тип профиля')
         name=str(data['name']).strip()
         if not 1<=len(name)<=120:raise ValueError('Название: 1–120 символов')

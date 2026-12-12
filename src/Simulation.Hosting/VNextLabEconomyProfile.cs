@@ -7,6 +7,40 @@ namespace Simulation.Hosting;
 /// <summary>Laboratory variants of the ordinary I6-C8D profile.</summary>
 public static class VNextLabEconomyProfile
 {
+    public const string CustomId = "vnext-lab-custom-1";
+
+    // Поддерживаем связанные представления одного рецепта и одной единицы техники согласованными.
+    public static EconomyProfile ResolveCustom(EconomyProfile profile)
+    {
+        var world = profile.World;
+        var rules = world.Rules;
+        var versions = rules.ProductionContent!.Versions.ToDictionary(v => v.RecipeId);
+        var recipes = world.Recipes.Select(r =>
+        {
+            var v = versions[r.Id];
+            if (v.Version == 1) return r;
+            var expected = ScenarioValidation.RecipeVariant(world.Recipes.Single(b => b.Id == v.BaseRecipe), v.Version);
+            return r with { Inputs = expected.Inputs, OutputQuantity = expected.OutputQuantity, FullStaffTicks = expected.FullStaffTicks };
+        }).ToArray();
+        var development = rules.Development!;
+        var fleet = rules.Fleet!;
+        VehicleModel ResolveModel(VehicleModel model)
+        {
+            if (model.EquipmentTypeId is null) return model;
+            var level = world.EquipmentTypes.Single(t => t.Id == model.EquipmentTypeId).Levels.Single(l => l.Level == model.EquipmentLevel);
+            return model with { PriceMinor = level.PriceMinor, CapacityVolume = level.StorageCapacity };
+        }
+        var industries = development.Industries.Select(i => i with
+        {
+            Products = [..i.Products.Select(p => p with { Quantity = recipes.Single(r => r.Id == p.RecipeId).OutputQuantity })]
+        });
+        return profile with { World = world with { Recipes = recipes, Rules = rules with
+        {
+            Development = development with { Industries = [..industries] },
+            Fleet = fleet with { Models = [..fleet.Models.Select(ResolveModel)] }
+        } } };
+    }
+
     public const string DemandId = "vnext-lab-demand-1";
     public const string DevelopmentId = "vnext-lab-development-1";
     public const string CombinedId = "vnext-lab-demand-development-1";
@@ -24,7 +58,7 @@ public static class VNextLabEconomyProfile
         ["cycle-150-wage-10-sputnik-675"] = (150, 10, 67_500),
     };
 
-    internal static bool Contains(string id) => id is DemandId or DevelopmentId or CombinedId ||
+    internal static bool Contains(string id) => id is CustomId or DemandId or DevelopmentId or CombinedId ||
         id.StartsWith("vnext-lab-e2-", StringComparison.Ordinal) &&
         id.EndsWith("-1", StringComparison.Ordinal) && Rebalancing.ContainsKey(id[13..^2]);
 

@@ -108,8 +108,10 @@ public sealed record EconomyProfile(int Version, string Id, WorldEconomy World, 
             ?? throw new ArgumentException("Empty economy profile");
         if (profile.VNext is null)
             return json.EndsWith('\n') ? json : json + "\n";
+        if (profile.Id == VNextLabEconomyProfile.CustomId)
+            profile = VNextLabEconomyProfile.ResolveCustom(profile);
         string hash = VNextBalanceReader.Digest(VNextSupportedProfile.Serialize(profile with { VNext = null }));
-        var updated = profile with { VNext = profile.VNext with { ProjectionPayloadSha256 = hash } };
+        var updated = profile with { VNext = profile.VNext! with { ProjectionPayloadSha256 = hash } };
         string text = Encoding.UTF8.GetString(VNextSupportedProfile.Serialize(updated));
         if (!text.EndsWith('\n')) text += "\n";
         var check = Read(text);

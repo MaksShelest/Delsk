@@ -1,0 +1,129 @@
+"""E4. Описание доступных полей проекции. Формулы и проверка мира остаются в Runner."""
+import copy
+import re
+
+TEMPLATES = ['Easy', 'Medium', 'Hard', 'Strategic E3', 'reference-v1', 'Medium+LLM', 'custom']
+GROUPS = ['Население и рынок труда', 'Ресурсы и цены', 'Производство и рецепты', 'Здания и развитие',
+          'Транспорт и оборудование', 'Налоги, услуги и сборы', 'Спрос и торговля']
+
+
+def economy_fields(profile):
+    w = profile['world']
+    rows = {}
+
+    def add(group, prefix, fields, label=''):
+        obj = w
+        for key in prefix.split('.') if prefix else []:
+            obj = obj[int(key)] if isinstance(obj, list) else obj[key]
+        for field in fields.split():
+            if field not in obj:
+                continue
+            path = (prefix+'.' if prefix else '')+field
+            rows[path] = dict(group=GROUPS[group], label=label, key=field, value=obj[field])
+
+    add(0, '', 'startingCashMinor population personalInventoryCapacity harvestTicksPerUnit')
+    add(0, 'labor', 'stepTicks salaryChangeDelayTicks mobilityNumerator mobilityDenominator growthPeriodTicks growthPerPeriod')
+    add(0, 'rules', 'playerWageStepMinor wageAttractionExponent')
+    for i, item in enumerate(w['items']):
+        add(1, f'items.{i}', 'basePriceMinor', item['id'])
+    for i, item in enumerate(w['resources']):
+        add(1, f'resources.{i}.private', 'purchasePriceMinor leasePriceMinor leaseTicks', item['itemId'])
+    content = w['rules']['productionContent']
+    for i, item in enumerate(content['imports']):
+        add(1, f'rules.productionContent.imports.{i}', 'package refreshTicks unitPriceMinor', 'Импорт · '+item['itemId'])
+    base = {r['recipeId'] for r in content['versions'] if r['version'] == 1}
+    for i, r in enumerate(w['recipes']):
+        if r['id'] not in base:
+            continue
+        add(2, f'recipes.{i}', 'fullStaffTicks outputQuantity energyPerBatchMinor minimumStaff', r['id'])
+        for j, ingredient in enumerate(r.get('inputs', [])):
+            add(2, f'recipes.{i}.inputs.{j}', 'quantity', r['id']+' ← '+ingredient['itemId'])
+    add(3, '', 'plotPriceMinor shopSitePriceMinor landReservationTicks')
+    for section, group, keys in [('buildingTypes', 3, 'priceMinor constructionTicks inputCapacity outputCapacity wageMinor'),
+                                 ('equipmentTypes', 4, 'priceMinor cycleQuantity cycleTicks storageCapacity minimumCrew crewCapacity wageMinor')]:
+        for i, kind in enumerate(w[section]):
+            for j, level in enumerate(kind['levels']):
+                title = kind['id']+' · ур. '+str(j+1)
+                path = f'{section}.{i}.levels.{j}'
+                add(group, path, ' '.join(k for k in keys.split() if level.get(k)), title)
+                for n, material in enumerate(level.get('materials', [])):
+                    add(group, path+f'.materials.{n}', 'quantity', title+' ← '+material['itemId'])
+    for i, upgrade in enumerate(content['modernizations']):
+        title = 'Модернизация '+str(upgrade['version'])
+        path = f'rules.productionContent.modernizations.{i}'
+        add(3, path, 'priceMinor ticks', title)
+        for j, item in enumerate(upgrade['materials']):
+            add(3, path+f'.materials.{j}', 'quantity', title+' ← '+item['itemId'])
+    dev = w['rules']['development']
+    for i, industry in enumerate(dev['industries']):
+        for j, item in enumerate(industry['products']):
+            add(3, f'rules.development.industries.{i}.products.{j}', 'xpPerUnit', item['recipeId'])
+    for i, threshold in enumerate(dev.get('expansionXp', [600, 3000, 12000, 40000])):
+        rows[f'rules.development.expansionXp.{i}'] = dict(group=GROUPS[3], label='Уровень '+str(i+2), key='xp', value=threshold)
+    rows['rules.development.starterExpansionXp'] = dict(group=GROUPS[3], label='Стартовые отрасли II', key='starterExpansionXp', value=dev.get('starterExpansionXp', 0))
+    for i, model in enumerate(w['rules']['fleet']['models']):
+        if 'equipmentTypeId' not in model:
+            add(4, f'rules.fleet.models.{i}', 'priceMinor capacityVolume speed handlingMax', model['name'])
+    add(4, 'rules.fleet', 'wageMinor supplyTicks minimumStockTicks purchaseWindowTicks', 'Парк')
+    add(4, 'logistics', 'wageMinor', 'Логистика')
+    add(4, 'rules.handling', 'personalVolumePerTick workerVolumePerTick')
+    add(5, 'rules', 'reservationFeeBasisPoints')
+    add(5, 'rules.workshops', 'serviceMinorPerFullTick')
+    add(5, 'rules.services', 'responseTicks minimumFeeMinor fixedFeeMinor blockFeeMinor volumeBlock distanceBlock costMarkupBasisPoints driverWageMinor')
+    add(5, 'rules.billing', 'invoicePeriod graceTicks penaltyPeriod penaltyBasisPoints cityShareBasisPoints lightIncrementMinor')
+    add(6, 'capitalDemand', 'periodTicks bootstrapBaseBudgetMinor demandNumerator demandDenominator orderTtlTicks priceScaleBasisPoints')
+    add(6, 'capitalDemand.allocation', 'starterOrderQuantity productionBudgetPercent maximumBudgetMultiplier')
+    add(6, 'market', 'auctionRoundTicks auctionRounds minimumRaiseMinor pickupTtlTicks pickupFineBasisPoints')
+    add(6, 'delivery', 'contractTtlTicks fineBasisPoints offerTtlTicks', 'Доставка')
+    return rows
+
+
+def apply_design(plan, combination, economy, controllers, model):
+    from research_lab import ROOT, fields, integer, read
+    design = copy.deepcopy(plan['design'])
+    fields(design, ['version', 'actors', 'economy'], ['version', 'actors', 'economy'])
+    actors, changes = design['actors'], design['economy']
+    if (design['version'] != 1 or not isinstance(changes, dict) or not isinstance(actors, list)
+            or len(actors) != plan['ordinaryNpcCount']):
+        raise ValueError('Проверьте версию конфигурации и число NPC')
+    for i, actor in enumerate(actors, 2):
+        fields(actor, ['actorId', 'template', 'industry', 'settings'], ['actorId', 'template', 'settings'])
+        if actor['actorId'] != i or not isinstance(actor['settings'], dict):
+            raise ValueError(f'Проверьте настройки NPC {i}')
+    for path, value in combination.items():
+        if path.startswith('world.'):
+            changes[path[6:]] = value
+        elif path.startswith('actor.'):
+            match = re.fullmatch(r'actor\.(\d{1,2})\.([A-Za-z]+(?:\.[A-Za-z]+)?)', path)
+            if not match or not 2 <= int(match[1]) <= len(actors)+1:
+                raise ValueError('Неверный фактор NPC')
+            row = actors[int(match[1])-2]
+            key = match[2]
+            if key == 'template':
+                row['template'] = value
+            elif '.' in key:
+                parent, field = key.split('.')
+                if not isinstance(row['settings'].setdefault(parent, {}), dict):
+                    raise ValueError('Конфликт настроек NPC')
+                row['settings'][parent][field] = value
+            else:
+                row['settings'][key] = value
+    for actor in actors:
+        if actor['template'] not in TEMPLATES or actor['template'] == 'Medium+LLM' and (
+                plan['mode'] != 'hybrid' or actor['actorId'] not in (model.get('hybridActors') or range(2, len(actors)+2))):
+            raise ValueError('Шаблон Medium + LLM требует подключения выбранного NPC к модели')
+    controllers.update(npcs=read(ROOT/'scenarios/baseline-controllers.json')['npcs'], researchActors=actors)
+    if not changes:
+        return
+    catalog = economy_fields(economy)
+    economy['id'] = 'vnext-lab-custom-1'
+    for path, value in changes.items():
+        if path not in catalog or not integer(value, 0, 10**9):
+            raise ValueError('Неизвестный параметр или значение экономики: '+path)
+        obj = economy['world']
+        if path.startswith('rules.development.expansionXp.'):
+            obj['rules']['development'].setdefault('expansionXp', [catalog[f'rules.development.expansionXp.{i}']['value'] for i in range(4)])
+        *parts, last = path.split('.')
+        for part in parts:
+            obj = obj[int(part)] if isinstance(obj, list) else obj[part]
+        obj[int(last) if isinstance(obj, list) else last] = value

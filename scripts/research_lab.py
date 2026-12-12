@@ -199,7 +199,7 @@ def recording_of(plan):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if type(plan['version']) is not int or plan['version'] != 1 or not isinstance(plan['id'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', str(plan['id'])):
         raise ValueError('Invalid plan version/id')
@@ -277,7 +277,23 @@ def expand(plan, workspace):
         raise ValueError('Политика производства требует обычную карту и состав')
     if ordinary and any(f.get('path')=='npc.negotiationsEnabled' for f in plan['factors']):
         raise ValueError('Negotiation override is not an OrdinaryGameOptions setting')
-    axes = [values(f) for f in plan['factors']]
+    designed = 'design' in plan
+    if designed and (not ordinary or plan['economy'] not in ORDINARY_PROFILES or 'science' in plan):
+        raise ValueError('Конструктор требует обычную партию I6-C8D или её лабораторный профиль')
+    if designed:
+        axes = []
+        for factor in plan['factors']:
+            fields(factor, ['path', 'values'], ['path', 'values'])
+            axis, path = factor['values'], factor['path']
+            if (not isinstance(path, str) or not (path.startswith(('actor.', 'world.')) or path == 'profile')
+                    or not isinstance(axis, list) or not 1 <= len(axis) <= 32 or
+                    any(type(v) not in (int, str, bool) for v in axis) or len(set(axis)) != len(axis)):
+                raise ValueError('Для каждого фактора нужны 1–32 различных значения')
+            axes.append(axis)
+        if len(list(itertools.islice(itertools.product(*axes), 65))) > 64:
+            raise ValueError('Допустимо до 64 комбинаций конструктора')
+    else:
+        axes = [values(f) for f in plan['factors']]
     paths = [f['path'] for f in plan['factors']]
     if len(paths) != len(set(paths)):
         raise ValueError('Conflicting duplicate factors')
@@ -315,7 +331,15 @@ def expand(plan, workspace):
         ordinary_difficulty=difficulty
         ordinary_count=plan['ordinaryNpcCount'] if ordinary else None
         production_policy='control'
-        for path, value in zip(paths, combination):
+        if designed:
+            from research_design import apply_design
+            selected = dict(zip(paths, combination))
+            if 'profile' in selected:
+                if selected['profile'] not in ORDINARY_PROFILES:
+                    raise ValueError('Неизвестный профиль')
+                e = read(economy_source(plan | {'economy': selected['profile']}, workspace))
+            apply_design(plan, selected, e, c, model)
+        for path, value in zip(paths, combination) if not designed else ():
             if path=='ordinary.npcCount':
                 if not ordinary or not integer(value,3,10):
                     raise ValueError('Количество NPC задаётся только для обычной партии и только в диапазоне 3..10')
@@ -404,6 +428,8 @@ def command(folder, job, output):
         startup=output.with_name(output.name+'-new-game.json');write(startup,options)
         cmd=cmd[:2]+[v for flag,value in zip(cmd[2::2],cmd[3::2]) if flag not in ('--controllers','--seed') for v in (flag,value)]
         cmd+=['--new-game',str(startup)]
+        if (path/'controllers.json').is_file() and 'researchActors' in read(path/'controllers.json'):
+            cmd+=['--controllers', str(path/'controllers.json')]
     if not job.get('profile'):cmd+=['--progress','true']
     if job.get('profile'):
         cmd += ['--profile','true']

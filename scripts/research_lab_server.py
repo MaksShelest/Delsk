@@ -57,6 +57,14 @@ def make_server(lab, port=8765):
                 return self.send(403, {'error':'Local researcher token required'})
             try:
                 q={k:v[0] for k,v in parse_qs(urlsplit(self.path).query).items()}
+                if path=='/api/design':
+                    from research_lab import read, economy_source, ORDINARY_PROFILES
+                    from research_design import economy_fields, TEMPLATES
+                    name = q.get('profile')
+                    if name not in ORDINARY_PROFILES:
+                        raise ValueError('Неизвестный профиль')
+                    profile = read(economy_source(dict(economy=name, ordinaryNpcCount=3), lab.workspace))
+                    return self.send(200, dict(fields=economy_fields(profile), templates=TEMPLATES, npc=profile['npc']))
                 if path=='/api/profiles':return self.send(200,lab.views.profiles())
                 if path=='/api/profile':
                     from research_lab import read
