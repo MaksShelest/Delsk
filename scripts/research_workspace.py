@@ -136,6 +136,12 @@ def compatible(lab,left,right,left_arm,right_arm):
         if not new_matched_study:
             return False
     factors={f['path'] for s in (left,right) for f in s['plan']['factors']}
+    # Составные изменения (например, все версии рецепта) разрешены одной валидацией серии.
+    if 'design' in left['plan'] or 'design' in right['plan']:
+        if left['id'] == right['id']:
+            return True
+        if left['plan'].get('design') != right['plan'].get('design') or factors:
+            return False
     if factors & {'world.rebalance', 'model.selection'} and left['id'] != right['id']:
         return False
     def normalized(series,arm):
