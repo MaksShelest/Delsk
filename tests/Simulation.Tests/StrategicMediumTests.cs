@@ -110,6 +110,29 @@ public class StrategicMediumTests
         Assert.Empty(session.Engine.ResearchModifications);
     }
 
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(100, 2)]
+    public void ReferenceUsesOrdinaryPaidCommandAndRespectsUtility(int weight, int expected)
+    {
+        var scenario = ExpansionD2Tests.Definition();
+        var session = ExpansionD2Tests.Initial(definition: scenario);
+        ExpansionD2Tests.Unlock(session);
+        ExpansionD2Tests.ReadyExpansion(session);
+        var actor = new ResearchActor(1, "reference-v1", System.Text.Json.JsonSerializer.SerializeToElement(new
+        {
+            upgradeWeight = weight, reference = new { target = "DevelopEnterprise" }
+        }));
+        var settings = actor.Resolve(new(1, "wood", CoherentEconomy: true));
+        var controller = AlgorithmicController.Restore(new AlgorithmicController(settings, scenario.Seed, []).Capture());
+        string? pending = null;
+        for (int tick = 0; tick < 200 && ExpansionD2Tests.Factory(session).Level == 1; tick++)
+            pending = Tick(session, controller, pending);
+        Assert.Equal(expected, ExpansionD2Tests.Factory(session).Level);
+        Assert.Equal(expected - 1, session.Engine.Ledger().Count(l => l.Reason == "BuildingUpgrade"));
+        Assert.Empty(session.Engine.ResearchModifications);
+    }
+
     [Fact]
     public void RefusesAnUnprofitableTierAtTheSamePhysicalAndFinancialReadiness()
     {

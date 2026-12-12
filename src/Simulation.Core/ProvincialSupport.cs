@@ -323,7 +323,7 @@ public sealed partial class SimulationEngine
             if (unit <= 0 || pair.Value.Quantity <= 0) throw new RuleViolation("NotAvailable");
             return new ProvincialSupplyLine(pair.Key, pair.Value.Quantity, unit, pair.Value.Quantity, pair.Value.Construction);
         }).ToArray();
-        return new(actor, industry, "Open", IndustrialParcelRules.PriceMinor, 0, level.PriceMinor, 0, operating, 0,
+        return new(actor, industry, "Open", EconomyRules.IndustrialParcels?.ParcelCost() ?? IndustrialParcelRules.PriceMinor, 0, level.PriceMinor, 0, operating, 0,
             lines.Sum(line => checked(line.Quantity * line.UnitMinor)), 0, false, 0, [], lines);
     }
 

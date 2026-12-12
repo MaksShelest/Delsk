@@ -55,13 +55,13 @@ public sealed partial class SimulationEngine
             throw new RuleViolation("ParcelGeometry");
         if (plots.Any(p => p.Definition.IsCorridor || p.Definition.IsShopSite || p.Definition.ShopParticipantId.HasValue))
             throw new RuleViolation("ParcelGeometry");
-        if (plots.Any(p => p.Definition.PriceMinor != IndustrialParcelRules.CellPriceMinor))
+        if (plots.Any(p => p.Definition.PriceMinor != EconomyRules.IndustrialParcels!.CellCost()))
             throw new RuleViolation("ParcelPrice");
         if (plots.Any(p => p.Owner.HasValue || p.Building.HasValue)) throw new RuleViolation("ParcelOccupied");
         if (plots.Any(p => p.ReservedBy.HasValue)) throw new RuleViolation("ParcelReserved");
         if (layout.IndustrialLots.Any(other => other.Id != lot.Id && plots.Any(p => other.Entry == p.Definition.Position || other.Cells.Contains(p.Definition.Position))))
             throw new RuleViolation("ParcelOccupied");
-        long price = IndustrialParcelRules.PriceMinor;
+        long price = EconomyRules.IndustrialParcels!.ParcelCost();
         long cover = ParcelGrant(actor.Id);
         if (cover != 0 && cover != price) throw new RuleViolation("ParcelPrice");
         if (_economy.Accounts[actor.Account].Available + cover < price) throw new RuleViolation("NoMoney");

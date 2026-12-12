@@ -401,6 +401,22 @@ public class IndustrialParcelsI6C8ATests
         StorageC1Tests.Step(s, new(ActionKind.BuyPlot, Plot: PlotAt(s, anchor).Id), actor);
     }
 
+    [Fact]
+    public void StartedConstructionDoesNotRequestItsSteelAgain()
+    {
+        var session = Open();
+        var npc = new AlgorithmicController(AlgorithmicController.WithEconomy(new(2, "wood"), Profile().Npc), 42, [1,2,3,4]);
+        PlanIndustry(npc, "woodworking");
+        var before = session.Engine.ObserveController(new(2));
+        var project = new DevelopmentProjectView(1, 0, Lot(session).Cells[0], "woodworking", 1, 0, 0, 60, 100,
+            [new("steel", 3)], new([], []));
+        var during = before with { Development = before.Development! with { Projects = [project] } };
+        bool BuysSteel(ControllerObservation view) => Candidates(npc, view).SelectMany(c => c.steps)
+            .Any(a => a.Kind == ActionKind.BuyImport && a.ItemId == "steel");
+        Assert.True(BuysSteel(before));
+        Assert.False(BuysSteel(during));
+    }
+
     static (string goal, GameAction[] steps)[] Candidates(AlgorithmicController npc, ControllerObservation observation)
     {
         var found = typeof(AlgorithmicController).GetMethod("DecisionCandidates", BindingFlags.Instance | BindingFlags.NonPublic)!

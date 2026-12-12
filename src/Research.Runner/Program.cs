@@ -24,6 +24,7 @@ if (args.Contains("--validate-vnext-balance", StringComparer.Ordinal)) return VN
 
 try
 {
+    if (args is ["--economic-bench", var rate]) return EconomicBench.Run(long.Parse(rate, CultureInfo.InvariantCulture));
     await using var models = new ModelServices();
     var options = new Dictionary<string, string>(StringComparer.Ordinal);
     for (int i = 0; i < args.Length; i += 2)
@@ -147,6 +148,16 @@ try
             if(economics!.VNext is not null)
             { var read=VNextBalanceReader.Load(Path.Combine(Path.GetDirectoryName(economyPath!)!,"balance.b1.json"));if(!read.IsValid || read.Sha256!=economics.VNext.FullBalanceSha256)throw new ArgumentException("Full balance/profile mismatch");full=read.Balance; }
             ordinary=OrdinaryNewGame.Resolve(definition,economics!,gameOptions,vnextBalance:full);definition=ordinary.Scenario;
+            if (options.TryGetValue("--controllers", out var path) &&
+                AutonomousRun.ReadConfiguration(definition, path, ordinary).ResearchActors is { } actors)
+            {
+                var roster = (definition.StartingSpecializationRoster ?? []).ToDictionary(r => r.ActorId);
+                foreach (var a in actors.Where(a => a.Industry is not null))
+                    roster[a.ActorId] = new(a.ActorId, a.Industry!);
+                definition = definition with { StartingSpecializationRoster = roster.Values.OrderBy(r => r.ActorId).ToArray() };
+                ScenarioValidation.Validate(definition);
+                ordinary = ordinary with { Scenario = definition };
+            }
         }
         else if (economics is not null) definition = economics.Apply(definition);
         if(options.TryGetValue("--research-setup",out var setupPath))definition=ResearchObservation.ApplySetup(definition,setupPath);
@@ -226,6 +237,20 @@ try
     bool economySample=options.GetValueOrDefault("--economy-sample")=="true" || measurementTick.HasValue;
     bool economyDiagnostics = options.GetValueOrDefault("--economy-diagnostics") == "true";
     if((observe || economySample || economyDiagnostics) && (target is null || options.GetValueOrDefault("--profile")=="true"))throw new ArgumentException("Research recording requires --ticks and no --profile");
+    if (ordinary is not null)
+    {
+        var applied = new List<ControllerCheckpoint>();
+        session.VisitControllers(c => applied.Add(c.Capture()));
+        Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, "resolved-settings.json"), JsonSerializer.Serialize(new
+        {
+            definition.Seed, Horizon = target, definition.StartingSpecializationRoster, definition.Population,
+            definition.Labor, Economy = economics, Controllers = applied.Select(c => new
+            {
+                c.Kind, c.Version, State = JsonSerializer.Deserialize<JsonElement>(c.StateJson)
+            })
+        }, SimulationJson.Options));
+    }
     using var diagnostics = economyDiagnostics ? new EconomyDiagnostics(session, directory, options.GetValueOrDefault("--load")) : null;
     using var candidateTrace = CandidateTrace.Configure(options,session,directory,target);
     using var observer=observe?new ResearchObservation(directory,session,definition,target!.Value):null;

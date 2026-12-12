@@ -1,0 +1,342 @@
+/* Конструктор обычных миров. Состояние хранится независимо от открытой панели. */
+'use strict';
+window.designLab=(()=>{
+ $('city-back').onclick=()=>{$('city-form').hidden=true;document.querySelector('[data-city-form]').focus();};
+ const names={'reference-v1':'Эталон · v1','Medium+LLM':'Medium + LLM',custom:'Пользовательский',
+  economic:'По окупаемости',DevelopEnterprise:'Расширить предприятие',BuyStrategicEquipment:'Механизировать добычу',
+  BuyStrategicTransport:'Купить транспорт',woodworking:'Деревообработка',food:'Пища',materials:'Стройматериалы',dairy:'Молочная отрасль',
+  wood:'Древесина',stone:'Камень',grain:'Зерно',milk:'Молоко',beet:'Свёкла',sand:'Песок',iron_ore:'Железная руда',copper_ore:'Медная руда',
+  'continuous-production-v1':'Непрерывное производство','demand-liquidity-v2':'Спрос и ликвидность','strategic-medium-v1':'Стратегия E3',
+  'ordinary-current':'I6-C8D','ordinary-demand':'Спрос','ordinary-development':'Развитие','ordinary-combined':'Спрос + развитие'};
+ const titles={
+  startingCashMinor:'Начальный капитал',population:'Население на участника',personalInventoryCapacity:'Вместимость рюкзака',harvestTicksPerUnit:'Ручная добыча, тиков на единицу',
+  stepTicks:'Шаг рынка труда',salaryChangeDelayTicks:'Задержка смены ставки',mobilityNumerator:'Найм и уход · числитель',mobilityDenominator:'Найм и уход · знаменатель',
+  growthPeriodTicks:'Период роста',growthPerPeriod:'Прирост населения',playerWageStepMinor:'Шаг ставки',wageAttractionExponent:'Сила влияния зарплаты',
+  basePriceMinor:'Базовая цена',purchasePriceMinor:'Цена участка',leasePriceMinor:'Аренда',leaseTicks:'Срок аренды',package:'Объём поставки',refreshTicks:'Период пополнения',
+  unitPriceMinor:'Цена единицы',fullStaffTicks:'Цикл при полном штате',outputQuantity:'Выпуск за цикл',energyPerBatchMinor:'Энергия на партию',minimumStaff:'Минимум работников',
+  quantity:'Количество',plotPriceMinor:'Цена клетки · 6 клеток в участке',shopSitePriceMinor:'Торговый участок',landReservationTicks:'Бронь земли',priceMinor:'Цена',
+  constructionTicks:'Длительность стройки',inputCapacity:'Вместимость приёмки',outputCapacity:'Вместимость выпуска',wageMinor:'Ставка',cycleQuantity:'Добыча за цикл',
+  cycleTicks:'Длительность цикла',storageCapacity:'Вместимость техники',minimumCrew:'Минимальный экипаж',crewCapacity:'Мест в экипаже',ticks:'Длительность',
+  xpPerUnit:'XP на единицу',xp:'Порог расширения, XP',starterExpansionXp:'Особый порог XP (0 — общий)',capacityVolume:'Вместимость',speed:'Скорость',handlingMax:'Предел погрузки',
+  supplyTicks:'Поставка',minimumStockTicks:'Минимальный срок в продаже',purchaseWindowTicks:'Окно покупки',personalVolumePerTick:'Личная погрузка за тик',
+  workerVolumePerTick:'Погрузка работника за тик',reservationFeeBasisPoints:'Сбор за бронь',serviceMinorPerFullTick:'Обслуживание цеха за тик',
+  responseTicks:'Срок ответа',minimumFeeMinor:'Минимум за услугу',fixedFeeMinor:'Фиксированная плата',blockFeeMinor:'Стоимость блока',volumeBlock:'Блок объёма',
+  distanceBlock:'Блок расстояния',costMarkupBasisPoints:'Коэффициент стоимости',driverWageMinor:'Ставка водителя',invoicePeriod:'Период счёта, тики',
+  graceTicks:'Льготный срок',penaltyPeriod:'Период штрафа, тики',penaltyBasisPoints:'Штраф',cityShareBasisPoints:'Доля города',lightIncrementMinor:'Сбор за проезд',
+  periodTicks:'Период спроса',bootstrapBaseBudgetMinor:'Стартовый бюджет',demandNumerator:'Спрос · числитель',demandDenominator:'Спрос · знаменатель',
+  orderTtlTicks:'Срок заказа',priceScaleBasisPoints:'Масштаб цены',starterOrderQuantity:'Стартовый заказ',productionBudgetPercent:'Бюджет на выпуск, %',
+  maximumBudgetMultiplier:'Предел бюджета, ×',auctionRoundTicks:'Длительность раунда',auctionRounds:'Раунды',minimumRaiseMinor:'Шаг торгов',pickupTtlTicks:'Срок получения',
+  pickupFineBasisPoints:'Штраф за невывоз',contractTtlTicks:'Срок договора',fineBasisPoints:'Неустойка',offerTtlTicks:'Срок предложения'};
+ const ranges={population:[1,60],wageAttractionExponent:[1,5],productionBudgetPercent:[0,100],starterOrderQuantity:[1,10],maximumBudgetMultiplier:[1,10],
+  demandNumerator:[1,100],demandDenominator:[1,100],priceScaleBasisPoints:[1000,30000],costMarkupBasisPoints:[10000,100000],handlingMax:[10,100],
+  speed:[1,60],capacityVolume:[1,100000],minimumStaff:[1,5],starterExpansionXp:[0,600],serviceMinorPerFullTick:[0,10000],playerWageStepMinor:[1,10000],
+  purchaseWindowTicks:[1,100],responseTicks:[1,1000],invoicePeriod:[1,100000],supplyTicks:[1,100000],lightIncrementMinor:[1,100000]};
+ const goals=['economic','BuyStrategicEquipment','BuyStrategicTransport','DevelopEnterprise'];
+ const groups=['Специализация и ресурсы','Производство и снабжение','Финансовая стратегия','Строительство и развитие','Механизация и транспорт','Найм и зарплаты','Торговля и переговоры','Политика','Планирование и ИИ'];
+ const npcFields=[
+  [0,'industry','Стартовая отрасль',['','woodworking','food','dairy','materials'],''],[0,'preferredInput','Предпочитаемое сырьё',['','wood','stone','grain','milk','beet','sand','iron_ore','copper_ore'],''],
+  [1,'productionWeight','Производство'],[1,'batchQuantity','Размер партии',[1,1000]],[1,'reference.stableBatches','Партий до инвестиций',[0,10000],1],
+  [2,'cashReserveMinor','Резерв',[0,1e9]],[2,'cashWeight','Денежный доход'],[2,'savingWeight','Накопление капитала'],
+  [2,'reference.initialCapitalMinor','Капитал до первой стройки',[0,1e9],0],[2,'reference.investmentCapitalMinor','Капитал до инвестиций',[0,1e9],0],
+  [3,'reference.target','Цель инвестиций',goals,'economic'],[3,'reference.maximumLevel','Предельный уровень',[1,5],5],[3,'reference.furtherBusiness','Открывать новые предприятия',null,true],
+  [3,'constructionWeight','Строительство'],[3,'upgradeWeight','Улучшение предприятия'],[3,'expansionWeight','Общий вес развития'],
+  [4,'equipmentWeight','Покупка добывающей техники'],[4,'transportWeight','Покупка транспорта'],[4,'logisticsEnabled','Логистика'],
+  [5,'baseWageMinor','Целевая ставка',[1,10000]],[5,'maximumWageMinor','Предел ставки',[1,10000]],[5,'wageRaiseMinor','Прибавка',[0,10000]],[5,'wageReviewTicks','Пересмотр ставки',[20,1000000]],
+  [6,'tradeEnabled','Торговля'],[6,'futureContractsEnabled','Будущие поставки'],[6,'negotiationsEnabled','Переговоры',null,true],[6,'marketLotQuantity','Объём лота',[1,1000]],
+  [6,'maximumBuyPriceBasisPoints','Предел покупки',[1000,30000]],[6,'sellPriceBasisPoints','Цена продажи',[1000,30000]],
+  [7,'politicsEnabled','Участие в политике'],[7,'politicalBudgetMinor','Бюджет',[0,1e9],5000],[7,'supportPricePerVoteMinor','Цена голоса',[1,1e6]],[7,'politicalHorizonTicks','Горизонт выборов',[10,1e6]],
+  [7,'ownVictoryWeight','Собственная победа'],[7,'humanDefeatWeight','Проигрыш человека'],
+  [8,'decisionIntervalTicks','Интервал решений',[1,100]],[8,'blockedRetryTicks','Пауза после отказа',[1,1e6]],[8,'difficulty','Алгоритм',['Easy','Medium','Hard'],'Medium'],
+  [8,'productionPolicy','Производственная политика',['','continuous-production-v1','demand-liquidity-v2','strategic-medium-v1'],''],
+  [8,'planning.maxCandidates','Число кандидатов',[2,32],12],[8,'planning.depth','Глубина поиска',[1,3],2],[8,'planning.horizonTicks','Горизонт поиска',[20,600],120],
+  [8,'planning.maxEvaluations','Бюджет оценок',[2,96],32],[8,'planning.capitalOpportunityBasisPoints','Цена капитала',[0,10000],1000]];
+ let actors=[],balance={},axes=[],selected=0,schema=null,loaded='',opened=false;
+ const panel={actor:{},balance:{}};
+ const count=()=>Math.min(10,Math.max(3,Number($('city-npcs').value)||3));
+ const profile=()=>$('city-profile').value;
+ const fresh=i=>({actorId:i+2,template:$('city-difficulty').value,settings:{}});
+ const active=()=>actors.slice(0,count());
+ const get=(a,path)=>path.split('.').reduce((x,k)=>x?.[k],a);
+ const title=x=>Object.hasOwn(names,x)?names[x]:x||'Автоматически';
+ const options=(values,current)=>values.map(v=>'<option value="'+esc(v)+'" '+(current===v?'selected':'')+'>'+esc(title(v))+'</option>').join('');
+ const changes=a=>Object.values(a.settings).reduce((n,x)=>n+(typeof x==='object'?Object.keys(x).length:1),a.industry?1:0);
+ const actor=()=>actors[selected];
+ const editor=k=>$(k+'-editor');
+ function rows(k,a=actor()){
+  if(k==='balance')return Object.entries(schema.fields).map(([path,f])=>{
+   const range=ranges[f.key]??[/^(startingCashMinor|salaryChangeDelayTicks|growthPerPeriod|fixedFeeMinor|blockFeeMinor|reservationFeeBasisPoints|cityShareBasisPoints|energyPerBatchMinor)$/.test(f.key)?0:1,
+    /BasisPoints$/.test(f.key)?10000:/Ticks$/.test(f.key)?1000000:100000000];
+   return {path,key:f.key,group:f.group,label:(f.label?title(f.label)+' · ':'')+titles[f.key],range,base:f.value,value:balance[path]??f.value};
+  });
+  return npcFields.filter(([,p])=>p.startsWith('planning.')?a.template==='Hard':p.startsWith('reference.')?a.template==='reference-v1':
+    ['difficulty','productionPolicy'].includes(p)?a.template==='custom':!(a.template==='Easy'&&['equipmentWeight','transportWeight'].includes(p)))
+   .map(([g,path,label,range=[0,1000],d])=>{
+    const base=d??schema.npc[path]??100;
+    return {path,key:path,group:groups[g],label,range,base,value:(path==='industry'?a.industry:get(a.settings,path))??base};
+   });
+ }
+ function invalid(r){
+  if(typeof r.base==='boolean')return typeof r.value!=='boolean';
+  if(typeof r.base==='string')return !r.range.includes(r.value);
+  return !Number.isInteger(r.value)||r.value<r.range[0]||r.value>r.range[1];
+ }
+ function set(k,r,v){
+  let obj=balance,key=r.path;
+  if(k==='actor'){
+   obj=key==='industry'?actor():actor().settings;
+   if(key.includes('.')){
+    const [parent,field]=key.split('.');
+    obj[parent]??={};
+    if(v===r.base)delete obj[parent][field];else obj[parent][field]=v;
+    if(!Object.keys(obj[parent]).length)delete obj[parent];
+    return;
+   }
+  }
+  if(v===r.base)delete obj[key];else obj[key]=v;
+ }
+ function unit(key){
+  if(key.endsWith('Weight'))return 'вес · 100 = ×1';
+  if(key.endsWith('Minor'))return 'сотых монеты';
+  if(key.endsWith('BasisPoints'))return 'б.п. · 10 000 = 100%';
+  if(/ticks$/i.test(key))return 'тики';
+  return '';
+ }
+ function field(r){
+  const n=typeof r.base==='number',weight=r.key.endsWith('Weight'),label=esc(r.label);
+  const control=n?'<input type="number" step="1" min="'+r.range[0]+'" max="'+r.range[1]+'" value="'+esc(r.value)+'"':
+   typeof r.base==='boolean'?'<input type="checkbox" '+(r.value?'checked':''):'<select ';
+  return '<div class="setting '+(r.value!==r.base?'edited':'')+'" data-path="'+esc(r.path)+'"><div><strong>'+label+'</strong><small>'+
+   (n?(unit(r.key)?unit(r.key)+' · ':'')+r.range.join('–')+' · ':'')+'Исходно '+esc(typeof r.base==='boolean'?r.base?'да':'нет':title(String(r.base)))+'</small><small class="issue"></small></div>'+
+   '<div class="setting-input">'+(weight?'<input aria-label="'+label+' · ползунок" type="range" min="0" max="1000" value="'+esc(r.value)+'">':'')+
+   control+' data-value aria-label="'+label+'">'+(typeof r.base==='string'?options(r.range,r.value)+'</select>':'')+'</div>'+
+   '<button data-reset aria-label="Сбросить '+label+'" title="Сбросить">↺</button>'+
+   (n?'<button data-axis title="Сравнить значения" aria-label="Сравнить '+label+'">±</button>':'')+'</div>';
+ }
+ function saveFile(data,name){
+  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  link.download=name+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+ }
+ function toolbar(k){
+  return '<div class="design-tools"><button data-save>Сохранить копию</button><select data-load aria-label="Загрузить сохранённую копию"><option value="">Мои '+(k==='actor'?'шаблоны':'профили')+'</option>'+
+   profiles.filter(p=>p.kind===k).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')+'</select><button data-export>Экспорт</button><button data-import>Импорт</button><input type="file" hidden accept=".json" data-file><button data-clear>Сбросить</button></div>';
+ }
+ function draw(k){
+  const box=editor(k),ui=panel[k];
+  if(!schema||loaded!==profile()){box.textContent=profile()==='historical'?'Историческая конфигурация сохранена без изменений.':'Загружаю каталог…';return;}
+  const a=actor();
+  box.innerHTML=(k==='actor'?'<div class="actor-nav">'+active().map((x,i)=>'<button data-actor="'+i+'" aria-pressed="'+(selected===i)+'"><b>NPC '+x.actorId+'</b> '+esc(title(x.template))+'<small>'+esc(title(x.industry))+' · Δ '+changes(x)+'</small></button>').join('')+'</div>'+
+   '<div class="design-tools"><label>NPC '+a.actorId+'<select data-template>'+options(schema.templates,a.template)+'</select></label><button data-all>Всем NPC</button><select data-copy aria-label="Копировать от участника"><option value="">Копировать из…</option>'+active().map((x,i)=>i===selected?'':'<option value="'+i+'">NPC '+x.actorId+'</option>').join('')+'</select><button data-template-axis>Сравнить шаблоны</button></div>':'')+
+   toolbar(k)+'<input type="search" data-find aria-label="Поиск по настройкам" placeholder="Поиск по настройкам…" value="'+esc(ui.query??'')+'"><div class="categories"></div>';
+  categories(k);
+ }
+ function categories(k){
+  const ui=panel[k],q=(ui.query??'').trim().toLowerCase();
+  const matches=rows(k).filter(r=>[r.label,r.path,r.group].join(' ').toLowerCase().includes(q));
+  const cats=[...new Set(matches.map(r=>r.group))];
+  editor(k).querySelector('.categories').innerHTML=cats.map((g,i)=>{
+   const list=matches.filter(r=>r.group===g),open=q?i===0:g===ui.group;
+   return '<details data-group="'+esc(g)+'" name="category-'+k+'" '+(open?'open':'')+'><summary>'+esc(g)+'<span>'+list.length+'</span></summary><div class="items"></div></details>';
+  }).join('')||'<p>Совпадений нет</p>';
+  editor(k).querySelectorAll('[data-group]').forEach(d=>{
+   const render=()=>{
+    if(!d.open)return;
+    const g=d.dataset.group,list=matches.filter(r=>r.group===g),offset=ui.offset??0;
+    const note=g===groups[3]&&actor().template==='reference-v1'?'Цель без фильтра окупаемости сохраняет проверки денег, прав и ресурсов.':
+     g==='Население и рынок труда'?'Доля мест за один шаг ограничивает и найм, и уход. Задайте числитель не больше знаменателя.':
+     g==='Производство и рецепты'?'Производные версии рецепта пересчитывает Core.':
+     g==='Налоги, услуги и сборы'?'Отдельного налога на прибыль в Core нет. Здесь действующие сборы и тарифы.':'';
+    d.querySelector('.items').innerHTML='<div class="design-tools"><button data-reset-group>Сбросить раздел</button>'+
+     (list.length>8?'<button data-prev '+(!offset?'disabled':'')+'>←</button>'+(offset+1)+'–'+Math.min(offset+8,list.length)+' из '+list.length+'<button data-next '+(offset+8>=list.length?'disabled':'')+'>→</button>':'')+'</div>'+
+     (note?'<p>'+note+'</p>':'')+list.slice(offset,offset+8).map(field).join('');
+    mark(k);
+   };
+   d.ontoggle=()=>{if(d.open){if(ui.group!==d.dataset.group)ui.offset=0;ui.group=d.dataset.group;render();}};
+   if(d.open)render();
+  });
+ }
+ function mark(k){
+  const all=rows(k);
+  editor(k).querySelectorAll('[data-path]').forEach(div=>{
+   const r=all.find(f=>f.path===div.dataset.path);
+   if(!r)return;
+   div.classList.toggle('edited',r.value!==r.base);
+   const msg=invalid(r)?'Проверьте диапазон':r.path==='baseWageMinor'&&r.value>all.find(f=>f.path==='maximumWageMinor').value?'Выше предела ставки':'';
+   div.querySelector('.issue').textContent=msg;
+   div.querySelector('[data-value]').setAttribute('aria-invalid',String(!!msg));
+  });
+ }
+ function actorModel(){
+  const ids=active().filter(x=>x.template==='Medium+LLM').map(x=>x.actorId);
+  if(ids.length){
+   $('city-management').value='hybrid';if(!$('city-provider').value)$('city-provider').value='ollama';
+   syncCityRoster(count(),new Set(ids));
+  }
+ }
+ function replace(a){
+  if(!a||!schema.templates.includes(a.template)||!a.settings||typeof a.settings!=='object'||Array.isArray(a.settings)||Object.values(a.settings).includes(null))throw Error('Проверьте шаблон NPC');
+  actors[selected]={...clone(a),actorId:selected+2};actorModel();panel.actor={};draw('actor');refreshCity();
+ }
+ function snapshot(k){return k==='actor'?clone(actor()):{profile:profile(),changes:clone(balance)};}
+ async function use(k,data){
+  if(k==='actor')return replace(data);
+  if(!data?.changes||typeof data.changes!=='object'||!['ordinary-current','ordinary-development','ordinary-demand','ordinary-combined'].includes(data.profile))throw Error('Проверьте профиль экономики');
+  $('city-profile').value=data.profile;balance=clone(data.changes);await open();
+ }
+ function addAxis(path,label,values,choices){
+  const value=path=>balance[path]??schema.fields[path]?.value;
+  if(value('labor.mobilityNumerator')>value('labor.mobilityDenominator'))return 'Рынок труда · числитель выше знаменателя';
+  if(Object.keys(balance).some(path=>!Object.hasOwn(schema.fields,path)))return 'Неизвестный параметр профиля';
+  if(axes.some(a=>a.path===path))throw Error('Фактор уже выбран');
+  if(axes.length>=6)throw Error('Доступно до 6 факторов');
+  axes.push({path,label,values,choices});renderAxes();$('group-factors').open=true;refreshCity();
+ }
+ function renderAxes(){
+  $('axes').innerHTML=axes.map((a,i)=>'<div data-i="'+i+'"><strong>'+esc(a.label??a.path)+'</strong>'+
+   (a.choices?'<div class="design-tools">'+a.choices.map(v=>'<label class="inline"><input type="checkbox" value="'+esc(v)+'" '+(a.values.includes(v)?'checked':'')+'>'+esc(title(v))+'</label>').join('')+'</div>':
+    '<label>Целые значения через запятую<input value="'+esc(a.values.join(', '))+'"></label>')+'<button>Удалить ось</button></div>').join('');
+ }
+ const profileOptions=['ordinary-current','ordinary-demand','ordinary-development','ordinary-combined'];
+ bind('compare-profile',()=>addAxis('profile','Экономический профиль',[profile(),'ordinary-demand'].filter((x,i,l)=>l.indexOf(x)===i),profileOptions));
+ $('axes').onclick=e=>{if(e.target.matches('button')){axes.splice(+e.target.parentElement.dataset.i,1);renderAxes();refreshCity();}};
+ $('axes').oninput=e=>{
+  const div=e.target.closest('[data-i]'),a=axes[+div.dataset.i];
+  a.values=a.choices?[...div.querySelectorAll(':checked')].map(x=>x.value):e.target.value.split(',').map(v=>v.trim()===''?NaN:Number(v));
+ };
+ for(const k of ['actor','balance']){
+  const box=editor(k);
+  box.oninput=e=>{
+   const el=e.target;
+   if(el.matches('[data-find]')){panel[k]={query:el.value};categories(k);return;}
+   const div=el.closest('[data-path]');if(!div)return;
+   const r=rows(k).find(f=>f.path===div.dataset.path);
+   const v=el.type==='checkbox'?el.checked:typeof r.base==='number'?el.value===''?'':Number(el.value):el.value;
+   set(k,r,v);
+   if(el.type==='range')div.querySelector('[data-value]').value=v;
+   else if(div.querySelector('[type=range]'))div.querySelector('[type=range]').value=v;
+   mark(k);
+   if(k==='actor')box.querySelector('[aria-pressed=true] small').textContent=title(actor().industry)+' · Δ '+changes(actor());
+  };
+  box.onchange=async e=>{
+   const el=e.target;
+   try{
+    if(el.matches('[data-template]'))replace({template:el.value,settings:{}});
+    if(el.matches('[data-copy]')&&el.value!=='')replace(actors[+el.value]);
+    if(el.matches('[data-load]')&&el.value)await use(k,profiles.find(p=>p.id===el.value).value);
+    if(el.matches('[data-file]')&&el.files[0])await use(k,JSON.parse(await el.files[0].text()));
+   }catch(error){alertError(error);}
+  };
+  box.onclick=async e=>{
+   const button=e.target.closest('button');if(!button)return;
+   const d=button.dataset,ui=panel[k];
+   try{
+    if('actor' in d){selected=+d.actor;ui.offset=0;ui.group=null;ui.query='';}
+    else if('all' in d){const a=clone(actor());active().forEach((_,i)=>actors[i]={...clone(a),actorId:i+2});actorModel();}
+    else if('clear' in d){if(k==='actor')return replace(fresh(selected));balance={};}
+    else if('save' in d){
+     const name=prompt('Название копии');if(!name)return;
+     await api('/api/profiles',{name,kind:k,value:snapshot(k)});await loadProfiles();notice('Копия сохранена');
+    }else if('export' in d)return saveFile(snapshot(k),k);
+    else if('import' in d)return box.querySelector('[data-file]').click();
+    else if('templateAxis' in d)return addAxis('actor.'+actor().actorId+'.template','NPC '+actor().actorId+' · шаблон',['Medium','Strategic E3'],schema.templates.filter(x=>x!=='Medium+LLM'));
+    else if('prev' in d||'next' in d)ui.offset=(ui.offset??0)+('next' in d?8:-8);
+    else if('resetGroup' in d)rows(k).filter(r=>r.group===button.closest('details').dataset.group).forEach(r=>set(k,r,r.base));
+    else{
+     const r=rows(k).find(x=>x.path===button.closest('[data-path]').dataset.path);
+     if('axis' in d)return addAxis((k==='actor'?'actor.'+actor().actorId+'.':'world.')+r.path,(k==='actor'?'NPC '+actor().actorId+' · ':'')+r.label,[r.value]);
+     set(k,r,r.base);
+    }
+    draw(k);refreshCity();
+    if('actor' in d)box.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+   }catch(error){alertError(error);}
+  };
+ }
+ function errorText(){
+  if(!opened)return '';
+  if(profile()==='historical')return axes.length||Object.keys(balance).length||active().some(a=>changes(a)||a.template!==$('city-difficulty').value)?'Для исторической партии сбросьте изменения конструктора.':'';
+  if(!schema||loaded!==profile())return 'Ожидание каталога';
+  const bad=rows('balance').find(invalid);
+  if(bad)return bad.label+' · проверьте диапазон';
+  for(const a of active()){
+   const list=rows('actor',a),bad=list.find(invalid);
+   if(bad)return 'NPC '+a.actorId+' · '+bad.label;
+   if(a.template==='custom'&&a.settings.productionPolicy&&a.settings.productionPolicy!=='continuous-production-v1'&&(a.settings.difficulty??'Medium')!=='Medium')return 'NPC '+a.actorId+' · данная политика требует Medium';
+   if((a.settings.baseWageMinor??schema.npc.baseWageMinor)>(a.settings.maximumWageMinor??schema.npc.maximumWageMinor))return 'NPC '+a.actorId+' · ставка выше предела';
+   if((a.settings.planning?.maxCandidates??12)>(a.settings.planning?.maxEvaluations??32))return 'NPC '+a.actorId+' · недостаточно оценок';
+   if(a.template==='Medium+LLM'&&($('city-management').value!=='hybrid'||!$('city-roster').querySelector('[value="'+a.actorId+'"]:checked')))return 'Подключите NPC '+a.actorId+' к модели';
+  }
+  const value=path=>balance[path]??schema.fields[path]?.value;
+  if(value('labor.mobilityNumerator')>value('labor.mobilityDenominator'))return 'Рынок труда · числитель выше знаменателя';
+  if(Object.keys(balance).some(path=>!Object.hasOwn(schema.fields,path)))return 'Неизвестный параметр профиля';
+  if(axes.some(a=>!a.values.length||a.values.length>32||new Set(a.values).size!==a.values.length||!a.choices&&a.values.some(v=>!Number.isSafeInteger(v)||v<0)))return 'Проверьте значения факторов';
+  if(combinations()>64||runs()>10000)return 'Лимит 64 комбинации и 10 000 прогонов';
+  return '';
+ }
+ const combinations=()=>axes.reduce((n,a)=>n*a.values.length,1);
+ const runs=()=>combinations()*Number($('city-seed-count').value)*Number($('city-repeats').value);
+ function summary(){
+  if(!opened)return;
+  const sum=(k,v)=>$('sum-'+k).textContent=v;
+  sum('general',$('city-ticks').value+' тиков · '+$('city-seed-count').value+' seed');
+  sum('map',$('city-map').selectedOptions[0]?.textContent+' · '+title($('city-industry').value));
+  sum('economy',title(profile()==='historical'?'I6-C7.2':profile())+' · изменено '+Object.keys(balance).length);
+  sum('actors',count()+' NPC · шаблонов '+new Set(active().map(a=>a.template)).size);
+  sum('model',$('city-management').selectedOptions[0].textContent);
+  sum('factors',combinations()+' комб. · '+runs()+' прог.');
+  sum('record',$('city-recording').selectedOptions[0].textContent.split(' — ')[0]);
+  sum('extra','seed '+$('city-seed').value+' · ×'+$('city-repeats').value);
+  $('world-count').textContent=runs()+' прог.  /  '+combinations()+' комб.  /  '+count()+' NPC';
+  const error=errorText();
+  $('design-error').textContent=error||$('design-error').dataset.runner||'';
+  if(error)$('start-city').disabled=$('queue-city').disabled=true;
+  const facts=$('city-summary').querySelectorAll('dd');
+  if(facts.length){facts[2].textContent=$('sum-actors').textContent;facts[4].textContent=$('sum-economy').textContent;facts[8].textContent=runs()+' прог. · '+(runs()*Number($('city-ticks').value)).toLocaleString('ru-RU')+' тиков';}
+ }
+ async function open(){
+  opened=true;
+  while(actors.length<10)actors.push(fresh(actors.length));
+  const requested=profile();selected=Math.min(selected,count()-1);
+  try{
+   if(requested!==loaded&&requested!=='historical'){
+    const next=await api(query('/api/design',{profile:requested}));
+    if(requested!==profile())return;
+    schema=next;loaded=requested;
+   }
+   draw('actor');draw('balance');renderAxes();refreshCity();
+  }catch(e){alertError(e);$('design-error').textContent=e.message;}
+ }
+ function restore(plan){
+  actors=plan.design?clone(plan.design.actors):[];selected=0;balance=clone(plan.design?.economy??{});
+  axes=clone(plan.factors??[]);panel.actor={};panel.balance={};
+  for(const a of axes)a.choices=a.path==='profile'?profileOptions:a.path.endsWith('.template')?['Easy','Medium','Hard','Strategic E3','reference-v1','custom']:null;
+ }
+ function apply(plan){
+  if(!opened)return plan;
+  const error=errorText();if(error)throw Error(error);
+  if(profile()!=='historical'&&(axes.length||Object.keys(balance).length||active().some(a=>changes(a)||a.template!==plan.ordinaryDifficulty))){
+   plan.design={version:1,actors:clone(active()),economy:clone(balance)};
+   plan.factors=axes.map(({path,values})=>({path,values}));
+  }
+  return plan;
+ }
+ $('city-form').addEventListener('input',()=>{delete $('design-error').dataset.runner;},true);
+ $('city-map').addEventListener('change',()=>{selected=Math.min(selected,count()-1);draw('actor');});
+ $('city-npcs').addEventListener('input',()=>{selected=Math.min(selected,count()-1);draw('actor');});
+ $('city-difficulty').addEventListener('change',()=>{actors.forEach((a,i)=>{if(!changes(a)&&['Easy','Medium','Hard'].includes(a.template))actors[i]=fresh(i);});draw('actor');refreshCity();});
+ $('city-profile').addEventListener('change',open);
+ bind('export-design',()=>saveFile(buildCityPlan(),'delsk-plan'));
+ $('import-design').onchange=async e=>{
+  try{const data=JSON.parse(await e.target.files[0].text());if(!setCityForm(data))throw Error('Используйте расширенный импорт JSON');await open();}
+  catch(error){alertError(error);}
+ };
+ bind('run-bench',async()=>{
+  const btn=$('run-bench'),out=$('bench-report');btn.disabled=true;out.textContent='Выполняются команды Core…';
+  try{
+   const report=await api('/api/bench',{rate:Number($('time-rate').value)});
+   out.innerHTML='<p>Деньги после вложений, в монетах. Оценка времени показана отдельно.</p>'+report.rows.map(r=>
+    '<details><summary>'+esc(r.name)+' · '+r.units+' ед. · '+money(r.cashAfterSetup)+' мон.</summary><p>Тиков '+r.ticks+' · занято '+r.busy+' · оплачено единиц '+r.paid+' · вложения '+money(r.invested)+' · списания в окне '+money(r.costs)+' · окупилось '+(r.recovered===null?'—':r.recovered?'да':'нет')+
+    (r.savedTicks===null?'':' · свободно тиков Δ '+r.savedTicks+' · оценка '+money(r.timeValueMinor))+'</p><p>Пик штата '+r.peak+' · в конце '+r.retained+' · человеко-тиков '+r.workerTicks+'</p><pre>'+esc(JSON.stringify(r,null,2))+'</pre></details>').join('')+'<button>Скачать результаты</button>';
+   out.querySelector('button').onclick=()=>saveFile(report,'diagnostics');
+  }catch(e){out.textContent=e.message;}finally{btn.disabled=false;}
+ });
+ return {open,restore,apply,summary};
+})();
