@@ -236,6 +236,21 @@ def make_server(lab, port=8765):
                 if not 0 < size <= 2*1024*1024:
                     raise ValueError('Use a JSON body up to2MiB')
                 data = json.loads(self.rfile.read(size), object_pairs_hook=unique)
+                if self.path == '/api/bench':
+                    import subprocess
+                    from research_lab import integer
+                    from research_lab_launch import RUNNER
+                    if not integer(data.get('rate'), 0, 1000000):
+                        raise ValueError('Укажите цену тика в сотых монеты')
+                    result = subprocess.run(['dotnet', str(RUNNER), '--economic-bench', str(data['rate'])],
+                                            cwd=ROOT, timeout=90, capture_output=True, encoding='utf-8')
+                    if result.returncode:
+                        raise ValueError(result.stderr[-1200:])
+                    rows = json.loads(result.stdout)
+                    report = dict(version=1, rate=data['rate'], rows=rows)
+                    import uuid
+                    write(lab.workspace/'diagnostics'/(uuid.uuid4().hex+'.json'), report)
+                    return self.send(200, report)
                 if self.path=='/api/manage':return self.send(200,lab.views.manage(data))
                 if self.path=='/api/control':return self.send(200,lab.views.control(data['id'],data['action']))
                 if self.path=='/api/resume-attempt':

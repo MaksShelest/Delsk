@@ -60,23 +60,23 @@ public sealed partial class AlgorithmicController
             }
 
             if (!_state.Settings.LogisticsEnabled || o.OwnLogistics.Any(l => l.EnterpriseId == e.Id)) continue;
-            var routes = new List<(Cell Target, string Item, long Quantity, long Until)>();
+            var routes = new List<(Cell Source, Cell Target, string Item, long Quantity, long Until)>();
             routes.AddRange(o.OwnDeliveryContracts.Where(c => c.Supplier == Actor && c.ClosedTick is null && c.ItemId == recipe.OutputItem)
-                .Select(c => (c.Position, c.ItemId, c.UnprovidedQuantity, c.DeadlineTick)));
+                .Select(c => (output.Position, c.Position, c.ItemId, c.UnprovidedQuantity, c.DeadlineTick)));
             foreach (var store in o.Buildings.Where(b => b.Kind is BuildingKind.Warehouse or BuildingKind.Shop))
             {
                 var stock = Inventory(o, store.InputId);
                 foreach (var ingredient in recipe.Ingredients)
                 {
                     long quantity = Math.Min(Free(stock, ingredient.ItemId),
-                        outputBatches * ingredient.Quantity);
-                    if (quantity > 0) routes.Add((store.Position, ingredient.ItemId, quantity, o.Tick + horizon));
+                        _state.Settings.Reference?.Target == "BuyStrategicTransport" ? long.MaxValue : outputBatches * ingredient.Quantity);
+                    if (quantity > 0) routes.Add((stock.Position, input.Position, ingredient.ItemId, quantity, o.Tick + horizon));
                 }
             }
             foreach (var model in fleet.Models.Where(m => m.EquipmentTypeId is null && !m.MaterialsOnly))
             {
                 var aim = new InvestmentAim("BuyStrategicTransport", e.Id.Value, 1, model.Id, input.Position, 0);
-                if (routes.Count == 0)
+                if (routes.Count == 0 && _state.Settings.Reference?.Target != "BuyStrategicTransport")
                 {
                     ResearchObserver?.Invoke(new(o.Tick, Actor.Value, "NotGenerated", aim.Kind, "NoUsefulFreightRoute",
                         Building: e.Id.Value, Actual: o.Account.AvailableMinor, Required: model.PriceMinor + OperatingReserve(o)));
@@ -94,19 +94,19 @@ public sealed partial class AlgorithmicController
                 foreach (var route in routes.Where(r => r.Quantity > 0 && r.Until > o.Tick))
                 {
                     long quantity = Math.Min(route.Quantity, model.CapacityVolume / Volume(o, route.Item));
-                    if (quantity <= 0 || Distance(o.Map, output.Position, route.Target) < 0) continue;
-                    long driven = MovementTiming.TryFreightTicks(o, output.Position, route.Target, model) ?? horizon;
-                    long back = MovementTiming.TryFreightTicks(o, route.Target, output.Position, model) ?? horizon;
+                    if (quantity <= 0 || Distance(o.Map, route.Source, route.Target) < 0) continue;
+                    long driven = MovementTiming.TryFreightTicks(o, route.Source, route.Target, model) ?? horizon;
+                    long back = MovementTiming.TryFreightTicks(o, route.Target, route.Source, model) ?? horizon;
                     long handlingRate = Math.Max(1, Math.Min(model.HandlingMax, o.Economics?.Handling.PersonalVolumePerTick ?? 1));
                     long handling = (quantity * Volume(o, route.Item) + handlingRate - 1) / handlingRate;
                     long trip = driven + back + handling * 2;
                     long trips = Math.Min(route.Quantity / quantity, (Math.Min(horizon, route.Until - o.Tick) - setup) / Math.Max(1, trip));
                     if (trips <= 0) continue;
                     long onFootLoads = (quantity * Volume(o, route.Item) + Carrier(o).Capacity - 1) / Carrier(o).Capacity;
-                    long manual = onFootLoads * (TravelTicks(o, output.Position, route.Target) +
-                        TravelTicks(o, route.Target, output.Position)) + 2 * handling;
+                    long manual = onFootLoads * (TravelTicks(o, route.Source, route.Target) +
+                        TravelTicks(o, route.Target, route.Source)) + 2 * handling;
                     long toll = o.PersonalAccount?.Rules is { } billing
-                        ? 2 * Distance(o.Map, output.Position, route.Target) * billing.LightIncrementMinor *
+                        ? 2 * Distance(o.Map, route.Source, route.Target) * billing.LightIncrementMinor *
                             billing.ClassFactors.GetValueOrDefault(model.Id, 10000) / 10000 : 0;
                     long crews = trip * o.LogisticsRules.WageMinor + toll;
                     long gain = (manual * ownerRate - crews) * trips - setup * ownerRate;

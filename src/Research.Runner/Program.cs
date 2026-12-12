@@ -24,6 +24,7 @@ if (args.Contains("--validate-vnext-balance", StringComparer.Ordinal)) return VN
 
 try
 {
+    if (args is ["--economic-bench", var rate]) return EconomicBench.Run(long.Parse(rate, CultureInfo.InvariantCulture));
     await using var models = new ModelServices();
     var options = new Dictionary<string, string>(StringComparer.Ordinal);
     for (int i = 0; i < args.Length; i += 2)
