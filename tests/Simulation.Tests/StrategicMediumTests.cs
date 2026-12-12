@@ -16,15 +16,34 @@ public class StrategicMediumTests
     public void StartsPaidExpansionFromOwnedEnterpriseAndRestoresItsInvestment()
     {
         // Отдельная фикстура механизма с прибыльным заказом и XP из реального выпуска.
-        var scenario = ExpansionD2Tests.Definition() with
+        var fixture = ExpansionD2Tests.Definition();
+        var rules = fixture.Economy!.Development!;
+        var scenario = fixture with
         {
-            CapitalOffers = [new(220, "plank", 5000, 10000, new(15, 3))]
+            CapitalOffers = [new(220, "plank", 5000, 10000, new(15, 3))],
+            Economy = fixture.Economy with
+            {
+                Development = rules with
+                {
+                    StarterExpansionXp = 200,
+                    Industries = [..rules.Industries.Select(i => i.Id == "woodworking"
+                        ? i with { Products = [..i.Products.Select(p => p with { XpPerUnit = 200 })] }
+                        : i)]
+                }
+            }
         };
         var session = ExpansionD2Tests.Initial(definition: scenario);
         ExpansionD2Tests.Unlock(session);
+        var experience = session.Engine.DevelopmentOf(new(1))!.Experience.Single(x => x.Industry == "woodworking");
+        Assert.Equal(200, experience.Total);
+        Assert.Equal(1, experience.TechnologyLevel);
         var building = ExpansionD2Tests.Factory(session);
         ExpansionD2Tests.Materials(session, [new("wood", 1)], building.InputId);
         var controller = Controller(scenario);
+        string beforePreview = controller.Capture().StateJson;
+        Assert.Contains(controller.AdvisoryOptions(session.Engine.ObserveController(controller.Actor)),
+            option => option.Goal == "DevelopEnterprise");
+        Assert.Equal(beforePreview, controller.Capture().StateJson);
         var submitted = Tick(session, controller, null);
         Assert.Equal(5, controller.Capture().Version);
         Assert.Contains("DevelopEnterprise", controller.Capture().StateJson);
@@ -63,6 +82,32 @@ public class StrategicMediumTests
         else if (result is not null) pending = null;
         session.Step();
         return pending;
+    }
+
+    [Fact]
+    public void DeployedMachineExtractsUsefulStockWhenItCanReplaceManualWork()
+    {
+        // Отдельная фикстура эксплуатации. Рынок теста изолирует высокую стоимость времени владельца.
+        var basis = MobileEquipmentI4Tests.Prepared();
+        var scenario = basis with
+        {
+            HarvestTicksPerUnit = 30,
+            CapitalDemand = basis.CapitalDemand! with { OrderTtlTicks = 10000, PriceScaleBasisPoints = 30000 }
+        };
+        var session = new GameSession(new(scenario));
+        var vehicle = MobileEquipmentI4Tests.Buy(session);
+        FleetE1Tests.Board(session, vehicle);
+        var site = scenario.ResourceNodes.Single(n => n.ItemId == "wood" && n.Rules!.InitialOwner == 1);
+        FleetE1Tests.Move(session, site.Position);
+        FleetE1Tests.Step(session, new(ActionKind.PlaceEquipment, Equipment: new(vehicle.Id), ItemId: "wood"));
+        var controller = Controller(scenario);
+        NpcEconomyG1Tests.Drive(session, controller, () => session.Engine.EventsSince(0).Any(e =>
+            e.EntityId == vehicle.Id && e.Type is "EquipmentCycleCompleted" or "PersonalEquipmentHarvestCompleted"), 60);
+        Assert.True(FleetE1Tests.Stock(session, vehicle.CargoInventory, "wood") > 0);
+        Assert.Contains(session.CommandTape, row => row.Command.Action is
+            { Kind: ActionKind.SetEquipmentMode, Equipment.Value: var id } && id == vehicle.Id);
+        Assert.Single(session.Engine.Ledger(), row => row.Reason == "VehiclePurchase");
+        Assert.Empty(session.Engine.ResearchModifications);
     }
 
     [Fact]

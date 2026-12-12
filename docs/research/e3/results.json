@@ -1,0 +1,3884 @@
+{
+  "inputs": {
+    "A": {
+      "commit": "f071578d265283a8832391c51a8c37270194d5c8",
+      "commitVerified": true,
+      "commitDirty": false,
+      "binaries": {
+        "Agents.Algorithmic.dll": "fcffed95c7adebc83a4a20076d6cea7776a30f9d7e490c4fea453e276155687f",
+        "Agents.Llm.dll": "4cb8e42a1f699e5a1b981abc9aaee76494b608ad5c06a8a1de22654220f6b54c",
+        "Research.Runner.dll": "7149fb58273f625fad4ad79b318cf4390971f4f7337a37058795a0be4b1fd5cd",
+        "Simulation.Core.dll": "b0518ff3b98d15fc3956b6f3fb712b57f675b9641f5c28abec6dfffeffa73fa6",
+        "Simulation.Hosting.dll": "5a13fc78708b3689c70f492edc4329739a7ec1637dccd27710f00bca9294de3c"
+      },
+      "inputs": {
+        "inputs/arm-0/balance.b1.json": "5352b6e48b39f4548ddb0fea404603ed200528798b6a40130d521648dc65765d",
+        "inputs/arm-0/controllers.json": "7b40ba608ac049b7f52a310459ca07d759cbc329a80ccf004f9e2c3b93b84264",
+        "inputs/arm-0/economy.json": "4ba9603431be9ba4f3af19e4cfb6ff78576e8a79a1863df9489b85b38dbe3833",
+        "inputs/arm-0/electionPolicy.json": "810d196682f9538d7240a88751461c8a7a40b7f92061b2124f1b3704d0bb8848",
+        "inputs/arm-0/ordinary.json": "bb817746a38582a0aed8b02851452a715aebbfb632ddfa754be647f9ac389fae",
+        "inputs/scenario.json": "c6b26a6e6140a1a5b9204606f4d003e4e544e521b399911a10b9b794a19e8d53"
+      }
+    },
+    "C": {
+      "commit": "f071578d265283a8832391c51a8c37270194d5c8",
+      "commitVerified": true,
+      "commitDirty": false,
+      "binaries": {
+        "Agents.Algorithmic.dll": "fcffed95c7adebc83a4a20076d6cea7776a30f9d7e490c4fea453e276155687f",
+        "Agents.Llm.dll": "4cb8e42a1f699e5a1b981abc9aaee76494b608ad5c06a8a1de22654220f6b54c",
+        "Research.Runner.dll": "7149fb58273f625fad4ad79b318cf4390971f4f7337a37058795a0be4b1fd5cd",
+        "Simulation.Core.dll": "b0518ff3b98d15fc3956b6f3fb712b57f675b9641f5c28abec6dfffeffa73fa6",
+        "Simulation.Hosting.dll": "5a13fc78708b3689c70f492edc4329739a7ec1637dccd27710f00bca9294de3c"
+      },
+      "inputs": {
+        "inputs/arm-0/balance.b1.json": "5352b6e48b39f4548ddb0fea404603ed200528798b6a40130d521648dc65765d",
+        "inputs/arm-0/controllers.json": "7b40ba608ac049b7f52a310459ca07d759cbc329a80ccf004f9e2c3b93b84264",
+        "inputs/arm-0/economy.json": "4ba9603431be9ba4f3af19e4cfb6ff78576e8a79a1863df9489b85b38dbe3833",
+        "inputs/arm-0/electionPolicy.json": "810d196682f9538d7240a88751461c8a7a40b7f92061b2124f1b3704d0bb8848",
+        "inputs/arm-0/ordinary.json": "02699241d8d87136f7894bcccf8269306a04c2e8f185aaae5288754d6117cbd6",
+        "inputs/scenario.json": "c6b26a6e6140a1a5b9204606f4d003e4e544e521b399911a10b9b794a19e8d53"
+      }
+    }
+  },
+  "worlds": [
+    {
+      "arm": "A",
+      "seed": 100,
+      "horizon": 10000,
+      "stateHash": "12340189fb950421335aeda3877f3631ccea763bf57f3c880bd1edd6227aaa88",
+      "controllerStateHash": "52cb7dd3352178a56921568519b7187f9c2720d611f1895e1b75a511d5e7c90b",
+      "manifestCommit": "f071578d265283a8832391c51a8c37270194d5c8",
+      "profile": "vnext-i6c8d-economic-balance-1",
+      "wageMinor": 15,
+      "competitiveThrough": 1200,
+      "firstVictoryTick": 1200,
+      "full": {
+        "totals": {
+          "employmentTicks": 59536,
+          "busyTicks": 40517,
+          "noCashTicks": 0,
+          "lowReserveTicks": 341,
+          "stoppedCashTicks": 0,
+          "workshopPossibleTicks": 47869,
+          "ownerTravelTicks": 35247,
+          "ownerDevelopmentTicks": 2003,
+          "grantsMinor": 393468,
+          "capexMinor": 677000,
+          "ownerHandlingTicks": 709,
+          "ownerSupplyTicks": 6287,
+          "unallocatedImportMinor": 50000,
+          "importsMinor": 50000,
+          "ownerSalesTicks": 27926,
+          "built": 5,
+          "wagesMinor": 499591,
+          "workshopAdvanceEnergyEvents": 9210,
+          "otherOperatingCostMinor": 163986,
+          "ownerHarvestTicks": 2112,
+          "output": 1708,
+          "xp": 1708,
+          "paidOutput": 1324,
+          "productionPaidMinor": 1175148,
+          "salesMinor": 1343411,
+          "rawPaidUnits": 475,
+          "operatingMinor": 631468,
+          "maxLevel": 1,
+          "vehiclePurchases": 3,
+          "equipmentUnits": 256,
+          "otherOperatingRevenueMinor": 1634,
+          "logisticsTrips": 0,
+          "penaltyMinor": 0,
+          "meanEmployment": 5.9536,
+          "energyPaidTicks": 9210,
+          "duration": 10000
+        },
+        "actors": {
+          "1": {
+            "maxLevel": 1,
+            "employmentTicks": 10352,
+            "busyTicks": 7188,
+            "noCashTicks": 0,
+            "lowReserveTicks": 83,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 9618,
+            "ownerTravelTicks": 6029,
+            "ownerDevelopmentTicks": 301,
+            "grantsMinor": 78232,
+            "capexMinor": 97000,
+            "ownerHandlingTicks": 102,
+            "ownerSupplyTicks": 1214,
+            "unallocatedImportMinor": 9375,
+            "importsMinor": 9375,
+            "ownerSalesTicks": 4883,
+            "built": 1,
+            "wagesMinor": 94710,
+            "workshopAdvanceEnergyEvents": 1752,
+            "otherOperatingCostMinor": 23924,
+            "ownerHarvestTicks": 518,
+            "output": 328,
+            "xp": 328,
+            "paidOutput": 250,
+            "productionPaidMinor": 225641,
+            "salesMinor": 246400,
+            "rawPaidUnits": 63,
+            "operatingMinor": 118391,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 1.0352,
+            "energyPaidTicks": 1752,
+            "duration": 10000,
+            "earliest": {
+              "e2DiscountCashAndReserve": 3600,
+              "baseCapexAndReserveReady": 3600,
+              "sputnikBalancePlusStaticReserve": 6303,
+              "firstEnterprise": 383,
+              "firstPaid": 551,
+              "firstPaidOutput": 551
+            },
+            "experienceByIndustry": {
+              "food": 328
+            },
+            "gates": {
+              "observations": 904,
+              "maxAvailableMinor": 120024,
+              "firstTierObservations": 853,
+              "wholeContourOwned": 853,
+              "e2DiscountCashAndReserve": 527,
+              "e2DiscountAndListingAndPossibleRoute": 147,
+              "baseCapexAndReserveReady": 527,
+              "cashHeld": 32,
+              "sputnikBalancePlusStaticReserve": 280
+            },
+            "events": {
+              "ProvincialSupportAccepted": 1,
+              "CommandAccepted": 453,
+              "MovementStarted": 177,
+              "MovementArrived": 176,
+              "ProvincialSupplyDelivered": 3,
+              "ParcelPurchased": 1,
+              "TransferStarted": 81,
+              "StockTransferred": 90,
+              "TransferCompleted": 81,
+              "StorageConstructionStarted": 1,
+              "ConstructionMaterialConsumed": 3,
+              "ImportPurchased": 1,
+              "CommandRejected": 1,
+              "Rejected/SubsidizedGoods": 1,
+              "BuildingConstructed": 2,
+              "StorageConstructionCompleted": 1,
+              "RecipeChanged": 1,
+              "ProductionSettingChanged": 23,
+              "EmploymentAssessed": 962,
+              "EmploymentChanged": 172,
+              "WorkshopBatchStarted": 82,
+              "ProductionBatchStarted": 82,
+              "WagesPaid": 1987,
+              "EnergyPaid": 1752,
+              "HarvestStarted": 29,
+              "IndustryExperienceEarned": 82,
+              "ProductionCompleted": 82,
+              "HarvestCompleted": 29,
+              "CapitalSaleRequested": 108,
+              "CapitalSaleSettled": 108,
+              "VoteChoiceChanged": 2,
+              "BallotSubmitted": 2,
+              "ElectionBallot": 2,
+              "ResearchModified": 1,
+              "PlotPurchased": 1,
+              "TradeNegotiationChanged": 12,
+              "ProvincialOutputPurchased": 1,
+              "SupplyQuantityRequested": 12,
+              "DeliveryContractCreated": 12,
+              "DeliveryReceived": 12
+            },
+            "decisionReasons": {
+              "NotGenerated/ExpandEnterprise/IndustryExperience": 216,
+              "NotGenerated/ExpandEnterprise/OutstandingObligation": 36,
+              "Preferred/BuildProduction/Stage:19:wood": 3,
+              "Preferred/CollectProvincialSupply/food": 1,
+              "Outranked/BuildProduction/Anchor:67": 1,
+              "Preferred/BuildProduction/Anchor:19": 1,
+              "Preferred/BuildProduction/Stage:19:steel": 1,
+              "Preferred/BuildProduction/Timed:19": 1,
+              "NotGenerated/ExpandEnterprise/OperatingReserve": 1
+            },
+            "capital": 326023,
+            "capitalChangeMinor": 306023,
+            "account": {
+              "id": {
+                "value": 1003
+              },
+              "kind": "Participant",
+              "balanceMinor": 119623,
+              "reservedMinor": 0,
+              "availableMinor": 119623
+            },
+            "endRoadDebtMinor": 0,
+            "endAccrualMinor": 0,
+            "vehicles": {},
+            "logistics": [],
+            "importedUnits": {
+              "steel": 3
+            },
+            "production": {
+              "workshopTicks": 9618,
+              "advancedTicks": 1987,
+              "useBasisPoints": 2066,
+              "idleReasons": {
+                "UserPaused": 4456,
+                "NoStaff": 1964,
+                "Working": 1987,
+                "NoInputs": 1002,
+                "NoOutputSpace": 209
+              },
+              "expansionQuotes": [
+                {
+                  "building": {
+                    "value": 1251
+                  },
+                  "currentLevel": 1,
+                  "targetLevel": 2,
+                  "knownTechnology": 1,
+                  "priceMinor": 45000,
+                  "ticks": 120,
+                  "materials": [
+                    {
+                      "itemId": "plank",
+                      "quantity": 20
+                    },
+                    {
+                      "itemId": "steel",
+                      "quantity": 5
+                    }
+                  ],
+                  "cells": [
+                    {
+                      "position": {
+                        "x": 11,
+                        "z": 2
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 12,
+                        "z": 2
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 11,
+                        "z": 3
+                      },
+                      "level": 2
+                    }
+                  ],
+                  "land": [
+                    {
+                      "plot": {
+                        "value": 19
+                      },
+                      "position": {
+                        "x": 11,
+                        "z": 2
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 1
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 22
+                      },
+                      "position": {
+                        "x": 11,
+                        "z": 3
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 1
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 20
+                      },
+                      "position": {
+                        "x": 12,
+                        "z": 2
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 1
+                      }
+                    }
+                  ],
+                  "blockers": [
+                    "IndustryTechnologyRequired",
+                    "ProductionNotSafe",
+                    "NoStock"
+                  ]
+                }
+              ]
+            },
+            "minimumCashMinor": 2271,
+            "maximumCashMinor": 120024,
+            "firstII": null,
+            "levelIICensoredAt": 10000
+          },
+          "2": {
+            "maxLevel": 1,
+            "employmentTicks": 14272,
+            "busyTicks": 8475,
+            "noCashTicks": 0,
+            "lowReserveTicks": 69,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 9580,
+            "ownerTravelTicks": 7530,
+            "ownerDevelopmentTicks": 463,
+            "grantsMinor": 78232,
+            "capexMinor": 127000,
+            "ownerHandlingTicks": 190,
+            "ownerSupplyTicks": 1917,
+            "unallocatedImportMinor": 9375,
+            "importsMinor": 9375,
+            "ownerSalesTicks": 5169,
+            "built": 1,
+            "wagesMinor": 103188,
+            "workshopAdvanceEnergyEvents": 1861,
+            "otherOperatingCostMinor": 27412,
+            "ownerHarvestTicks": 304,
+            "output": 344,
+            "xp": 344,
+            "paidOutput": 266,
+            "productionPaidMinor": 243136,
+            "salesMinor": 279110,
+            "rawPaidUnits": 82,
+            "vehiclePurchases": 1,
+            "equipmentUnits": 132,
+            "operatingMinor": 139135,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 1.4272,
+            "energyPaidTicks": 1861,
+            "duration": 10000,
+            "earliest": {
+              "e2DiscountCashAndReserve": 3726,
+              "baseCapexAndReserveReady": 3726,
+              "sputnikBalancePlusStaticReserve": 8608,
+              "firstEnterprise": 421,
+              "firstPaid": 570,
+              "firstPaidOutput": 570,
+              "firstVehicle": 3890
+            },
+            "experienceByIndustry": {
+              "woodworking": 344
+            },
+            "gates": {
+              "observations": 1197,
+              "maxAvailableMinor": 110876,
+              "firstTierObservations": 1144,
+              "wholeContourOwned": 1144,
+              "cashHeld": 26,
+              "e2DiscountCashAndReserve": 641,
+              "e2DiscountAndListingAndPossibleRoute": 85,
+              "baseCapexAndReserveReady": 641,
+              "sputnikBalancePlusStaticReserve": 155
+            },
+            "events": {
+              "ProvincialSupportAccepted": 1,
+              "CommandAccepted": 612,
+              "MovementStarted": 269,
+              "MovementArrived": 268,
+              "ProvincialSupplyDelivered": 2,
+              "ParcelPurchased": 1,
+              "TransferStarted": 165,
+              "StockTransferred": 170,
+              "TransferCompleted": 165,
+              "StorageConstructionStarted": 1,
+              "ConstructionMaterialConsumed": 3,
+              "ImportPurchased": 1,
+              "CommandRejected": 2,
+              "Rejected/SubsidizedGoods": 1,
+              "BuildingConstructed": 2,
+              "StorageConstructionCompleted": 1,
+              "EmploymentAssessed": 1569,
+              "ProductionSettingChanged": 15,
+              "EmploymentChanged": 248,
+              "WorkshopBatchStarted": 86,
+              "ProductionBatchStarted": 86,
+              "WagesPaid": 2231,
+              "EnergyPaid": 1861,
+              "HarvestStarted": 22,
+              "HarvestCompleted": 39,
+              "IndustryExperienceEarned": 86,
+              "ProductionCompleted": 86,
+              "CapitalSaleRequested": 91,
+              "CapitalSaleSettled": 91,
+              "VoteChoiceChanged": 2,
+              "BallotSubmitted": 2,
+              "ElectionBallot": 2,
+              "FirstVictory": 1,
+              "PlotPurchased": 1,
+              "BuyOfferPublished": 2,
+              "TradeNegotiationChanged": 11,
+              "DeliveryReceived": 20,
+              "Rejected/NotAvailable": 1,
+              "VehiclePurchaseRequested": 1,
+              "EquipmentPurchased": 1,
+              "VehiclePurchased": 1,
+              "EquipmentTrafficRegistered": 1,
+              "ProvincialOutputPurchased": 1,
+              "ResourcePurchased": 1,
+              "VehicleBoarded": 1,
+              "TrafficCellEntered": 31,
+              "BillingDistance": 214,
+              "EquipmentPlaced": 1,
+              "BillingInvoiceCreated": 1,
+              "BillingInvoicePaid": 1,
+              "PersonalEquipmentHarvestStarted": 17,
+              "PersonalEquipmentHarvestCompleted": 17,
+              "HarvestLoopStopped": 1,
+              "EquipmentModeChanged": 1,
+              "WageChangeScheduled": 14,
+              "WageEffective": 14,
+              "EquipmentCycleStarted": 49,
+              "EquipmentCycleCompleted": 49,
+              "AttractionWageEffective": 14,
+              "SupplyQuantityRequested": 6,
+              "DeliveryContractCreated": 6,
+              "ServiceRequested": 1,
+              "ServiceClosed": 1
+            },
+            "decisionReasons": {
+              "NotGenerated/ExpandEnterprise/IndustryExperience": 213,
+              "Outranked/AutomateExtraction/extract_forest": 34,
+              "NotGenerated/ExpandEnterprise/OutstandingObligation": 23,
+              "Outranked/TransportExtraction/PhysicalCityToOwnedSite": 15,
+              "Filtered/BuyExtraction/EconomicFeasibility": 8,
+              "Preferred/BuildProduction/Stage:7:wood": 3,
+              "Preferred/TransportExtraction/PhysicalCityToOwnedSite": 2,
+              "Preferred/CollectProvincialSupply/woodworking": 1,
+              "Outranked/BuildProduction/Anchor:67": 1,
+              "Preferred/BuildProduction/Anchor:19": 1,
+              "Preferred/BuildProduction/Anchor:7": 1,
+              "Preferred/BuildProduction/Stage:7:steel": 1,
+              "Preferred/BuildProduction/Timed:7": 1,
+              "NotGenerated/ExpandEnterprise/OperatingReserve": 1,
+              "Preferred/BuyExtraction/FiniteCityDealer:extract_forest": 1,
+              "Preferred/AutomateExtraction/extract_forest": 1
+            },
+            "capital": 368067,
+            "capitalChangeMinor": 348067,
+            "account": {
+              "id": {
+                "value": 1005
+              },
+              "kind": "Participant",
+              "balanceMinor": 110367,
+              "reservedMinor": 0,
+              "availableMinor": 110367
+            },
+            "endRoadDebtMinor": 0,
+            "endAccrualMinor": 0,
+            "vehicles": {
+              "1040": {
+                "model": "extractor_forest_1",
+                "purchaseTick": 3890,
+                "purchaseMinor": 15000,
+                "firstDeployment": 4846,
+                "firstUsefulTick": 5897,
+                "extractedUnits": 132,
+                "firstStockRemoved": 5931,
+                "removedUnits": 97,
+                "machineWagesMinor": 3948
+              }
+            },
+            "logistics": [],
+            "importedUnits": {
+              "steel": 3
+            },
+            "production": {
+              "workshopTicks": 9580,
+              "advancedTicks": 2133,
+              "useBasisPoints": 2227,
+              "idleReasons": {
+                "UserPaused": 2514,
+                "NoStaff": 3544,
+                "Working": 2133,
+                "NoInputs": 437,
+                "NoOutputSpace": 952
+              },
+              "expansionQuotes": [
+                {
+                  "building": {
+                    "value": 1282
+                  },
+                  "currentLevel": 1,
+                  "targetLevel": 2,
+                  "knownTechnology": 1,
+                  "priceMinor": 45000,
+                  "ticks": 120,
+                  "materials": [
+                    {
+                      "itemId": "plank",
+                      "quantity": 20
+                    },
+                    {
+                      "itemId": "steel",
+                      "quantity": 5
+                    }
+                  ],
+                  "cells": [
+                    {
+                      "position": {
+                        "x": 11,
+                        "z": 0
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 12,
+                        "z": 0
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 11,
+                        "z": 1
+                      },
+                      "level": 2
+                    }
+                  ],
+                  "land": [
+                    {
+                      "plot": {
+                        "value": 7
+                      },
+                      "position": {
+                        "x": 11,
+                        "z": 0
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 2
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 10
+                      },
+                      "position": {
+                        "x": 11,
+                        "z": 1
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 2
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 8
+                      },
+                      "position": {
+                        "x": 12,
+                        "z": 0
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 2
+                      }
+                    }
+                  ],
+                  "blockers": [
+                    "IndustryTechnologyRequired",
+                    "ProductionNotSafe",
+                    "NoStock"
+                  ]
+                }
+              ]
+            },
+            "minimumCashMinor": 417,
+            "maximumCashMinor": 110876,
+            "firstII": null,
+            "levelIICensoredAt": 10000
+          },
+          "3": {
+            "maxLevel": 1,
+            "employmentTicks": 9640,
+            "busyTicks": 9292,
+            "noCashTicks": 0,
+            "lowReserveTicks": 189,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 9550,
+            "ownerTravelTicks": 8439,
+            "ownerDevelopmentTicks": 367,
+            "grantsMinor": 80540,
+            "capexMinor": 99000,
+            "ownerHandlingTicks": 129,
+            "ownerSupplyTicks": 669,
+            "unallocatedImportMinor": 12500,
+            "importsMinor": 12500,
+            "ownerSalesTicks": 7685,
+            "built": 1,
+            "ownerHarvestTicks": 238,
+            "rawPaidUnits": 37,
+            "salesMinor": 225576,
+            "wagesMinor": 92055,
+            "workshopAdvanceEnergyEvents": 1732,
+            "otherOperatingCostMinor": 38260,
+            "output": 320,
+            "xp": 320,
+            "paidOutput": 254,
+            "productionPaidMinor": 206913,
+            "operatingMinor": 82761,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 0.964,
+            "energyPaidTicks": 1732,
+            "duration": 10000,
+            "earliest": {
+              "e2DiscountCashAndReserve": 6211,
+              "baseCapexAndReserveReady": 6211,
+              "firstEnterprise": 451,
+              "firstPaid": 529,
+              "firstPaidOutput": 754
+            },
+            "experienceByIndustry": {
+              "materials": 320
+            },
+            "gates": {
+              "observations": 1023,
+              "maxAvailableMinor": 83701,
+              "firstTierObservations": 974,
+              "wholeContourOwned": 974,
+              "cashHeld": 50,
+              "e2DiscountCashAndReserve": 408,
+              "baseCapexAndReserveReady": 408
+            },
+            "events": {
+              "ProvincialSupportAccepted": 1,
+              "CommandAccepted": 510,
+              "MovementStarted": 237,
+              "MovementArrived": 236,
+              "ProvincialSupplyDelivered": 3,
+              "ParcelPurchased": 1,
+              "TransferStarted": 117,
+              "StockTransferred": 119,
+              "TransferCompleted": 117,
+              "StorageConstructionStarted": 1,
+              "ConstructionMaterialConsumed": 4,
+              "ImportPurchased": 1,
+              "BuildingConstructed": 2,
+              "StorageConstructionCompleted": 1,
+              "EmploymentAssessed": 955,
+              "HarvestStarted": 16,
+              "HarvestCompleted": 16,
+              "CapitalSaleRequested": 98,
+              "CapitalSaleSettled": 98,
+              "ProductionSettingChanged": 3,
+              "EmploymentChanged": 162,
+              "WorkshopBatchStarted": 64,
+              "ProductionBatchStarted": 64,
+              "WagesPaid": 1935,
+              "EnergyPaid": 1732,
+              "VoteChoiceChanged": 2,
+              "BallotSubmitted": 2,
+              "ElectionBallot": 2,
+              "IndustryExperienceEarned": 64,
+              "ProductionCompleted": 64,
+              "PlotPurchased": 1,
+              "TradeNegotiationChanged": 5,
+              "DeliveryReceived": 10,
+              "BuyOfferPublished": 24,
+              "ProvincialOutputPurchased": 1
+            },
+            "decisionReasons": {
+              "NotGenerated/ExpandEnterprise/IndustryExperience": 184,
+              "NotGenerated/ExpandEnterprise/OutstandingObligation": 8,
+              "Filtered/BuyExtraction/EconomicFeasibility": 6,
+              "Outranked/BuyExtraction/FiniteCityDealer:extract_mine": 4,
+              "Preferred/BuildProduction/Stage:3:wood": 2,
+              "Preferred/CollectProvincialSupply/materials": 1,
+              "Outranked/BuildProduction/Anchor:67": 1,
+              "Preferred/BuildProduction/Anchor:19": 1,
+              "Preferred/BuildProduction/Anchor:7": 1,
+              "Preferred/BuildProduction/Anchor:3": 1,
+              "Preferred/BuildProduction/Stage:3:steel": 1,
+              "Preferred/BuildProduction/Stage:3:stone": 1,
+              "Preferred/BuildProduction/Timed:3": 1
+            },
+            "capital": 277701,
+            "capitalChangeMinor": 257701,
+            "account": {
+              "id": {
+                "value": 1007
+              },
+              "kind": "Participant",
+              "balanceMinor": 83701,
+              "reservedMinor": 0,
+              "availableMinor": 83701
+            },
+            "endRoadDebtMinor": 0,
+            "endAccrualMinor": 0,
+            "vehicles": {},
+            "logistics": [],
+            "importedUnits": {
+              "steel": 4
+            },
+            "production": {
+              "workshopTicks": 9550,
+              "advancedTicks": 1935,
+              "useBasisPoints": 2026,
+              "idleReasons": {
+                "UserPaused": 556,
+                "NoStaff": 5694,
+                "Working": 1935,
+                "NoInputs": 1352,
+                "NoMoney": 13
+              },
+              "expansionQuotes": [
+                {
+                  "building": {
+                    "value": 1289
+                  },
+                  "currentLevel": 1,
+                  "targetLevel": 2,
+                  "knownTechnology": 1,
+                  "priceMinor": 45000,
+                  "ticks": 120,
+                  "materials": [
+                    {
+                      "itemId": "plank",
+                      "quantity": 20
+                    },
+                    {
+                      "itemId": "steel",
+                      "quantity": 5
+                    }
+                  ],
+                  "cells": [
+                    {
+                      "position": {
+                        "x": 8,
+                        "z": 0
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 9,
+                        "z": 0
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 9,
+                        "z": 1
+                      },
+                      "level": 2
+                    }
+                  ],
+                  "land": [
+                    {
+                      "plot": {
+                        "value": 2
+                      },
+                      "position": {
+                        "x": 8,
+                        "z": 0
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 3
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 3
+                      },
+                      "position": {
+                        "x": 9,
+                        "z": 0
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 3
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 6
+                      },
+                      "position": {
+                        "x": 9,
+                        "z": 1
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 3
+                      }
+                    }
+                  ],
+                  "blockers": [
+                    "IndustryTechnologyRequired",
+                    "ProductionNotSafe",
+                    "NoStock"
+                  ]
+                }
+              ]
+            },
+            "minimumCashMinor": 36,
+            "maximumCashMinor": 83701,
+            "firstII": null,
+            "levelIICensoredAt": 10000
+          },
+          "4": {
+            "maxLevel": 1,
+            "employmentTicks": 12702,
+            "busyTicks": 8758,
+            "noCashTicks": 0,
+            "lowReserveTicks": 0,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 9539,
+            "ownerTravelTicks": 7614,
+            "ownerDevelopmentTicks": 521,
+            "grantsMinor": 78232,
+            "capexMinor": 127000,
+            "ownerHandlingTicks": 182,
+            "ownerSupplyTicks": 1438,
+            "unallocatedImportMinor": 9375,
+            "importsMinor": 9375,
+            "ownerSalesTicks": 5886,
+            "built": 1,
+            "ownerHarvestTicks": 604,
+            "wagesMinor": 94528,
+            "workshopAdvanceEnergyEvents": 1676,
+            "otherOperatingCostMinor": 28558,
+            "output": 316,
+            "xp": 316,
+            "rawPaidUnits": 243,
+            "salesMinor": 288789,
+            "paidOutput": 236,
+            "productionPaidMinor": 214456,
+            "vehiclePurchases": 1,
+            "equipmentUnits": 124,
+            "operatingMinor": 156328,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 1.2702,
+            "energyPaidTicks": 1676,
+            "duration": 10000,
+            "earliest": {
+              "e2DiscountCashAndReserve": 3888,
+              "baseCapexAndReserveReady": 3888,
+              "sputnikBalancePlusStaticReserve": 7681,
+              "firstEnterprise": 462,
+              "firstPaid": 736,
+              "firstPaidOutput": 814,
+              "firstVehicle": 4189
+            },
+            "experienceByIndustry": {
+              "woodworking": 316
+            },
+            "gates": {
+              "observations": 1296,
+              "maxAvailableMinor": 127837,
+              "firstTierObservations": 1249,
+              "wholeContourOwned": 1249,
+              "e2DiscountCashAndReserve": 758,
+              "e2DiscountAndListingAndPossibleRoute": 128,
+              "baseCapexAndReserveReady": 758,
+              "cashHeld": 20,
+              "sputnikBalancePlusStaticReserve": 294
+            },
+            "events": {
+              "ProvincialSupportAccepted": 1,
+              "CommandAccepted": 659,
+              "MovementStarted": 286,
+              "MovementArrived": 285,
+              "ProvincialSupplyDelivered": 2,
+              "ParcelPurchased": 1,
+              "TransferStarted": 159,
+              "StockTransferred": 139,
+              "TransferCompleted": 159,
+              "StorageConstructionStarted": 1,
+              "ConstructionMaterialConsumed": 3,
+              "ImportPurchased": 1,
+              "BuildingConstructed": 2,
+              "StorageConstructionCompleted": 1,
+              "EmploymentAssessed": 1536,
+              "HarvestStarted": 48,
+              "HarvestCompleted": 65,
+              "VoteChoiceChanged": 2,
+              "BallotSubmitted": 2,
+              "ElectionBallot": 2,
+              "ProductionSettingChanged": 13,
+              "EmploymentChanged": 218,
+              "WorkshopBatchStarted": 79,
+              "ProductionBatchStarted": 79,
+              "WagesPaid": 1996,
+              "EnergyPaid": 1676,
+              "IndustryExperienceEarned": 79,
+              "ProductionCompleted": 79,
+              "CapitalSaleRequested": 75,
+              "CapitalSaleSettled": 75,
+              "PlotPurchased": 1,
+              "TradeNegotiationChanged": 40,
+              "DeliveryReceived": 43,
+              "ProvincialOutputPurchased": 1,
+              "VehiclePurchaseRequested": 1,
+              "EquipmentPurchased": 1,
+              "VehiclePurchased": 1,
+              "EquipmentTrafficRegistered": 1,
+              "ResourcePurchased": 1,
+              "VehicleBoarded": 1,
+              "TrafficCellEntered": 35,
+              "BillingDistance": 243,
+              "EquipmentPlaced": 1,
+              "BillingInvoiceCreated": 1,
+              "BillingInvoicePaid": 1,
+              "PersonalEquipmentHarvestStarted": 17,
+              "PersonalEquipmentHarvestCompleted": 17,
+              "HarvestLoopStopped": 1,
+              "SupplyQuantityRequested": 9,
+              "DeliveryContractCreated": 9,
+              "EquipmentModeChanged": 1,
+              "EquipmentCycleStarted": 45,
+              "EquipmentCycleCompleted": 45,
+              "WageChangeScheduled": 13,
+              "WageEffective": 13,
+              "AttractionWageEffective": 13
+            },
+            "decisionReasons": {
+              "NotGenerated/ExpandEnterprise/IndustryExperience": 210,
+              "NotGenerated/ExpandEnterprise/OutstandingObligation": 52,
+              "Outranked/AutomateExtraction/extract_forest": 36,
+              "Filtered/BuyExtraction/EconomicFeasibility": 11,
+              "Outranked/BuyExtraction/FiniteCityDealer:extract_forest": 4,
+              "Preferred/BuildProduction/Stage:27:wood": 3,
+              "Preferred/TransportExtraction/PhysicalCityToOwnedSite": 2,
+              "Preferred/CollectProvincialSupply/woodworking": 1,
+              "Outranked/BuildProduction/Anchor:87": 1,
+              "Preferred/BuildProduction/Anchor:31": 1,
+              "Preferred/BuildProduction/Anchor:27": 1,
+              "Preferred/BuildProduction/Stage:27:steel": 1,
+              "Preferred/BuildProduction/Timed:27": 1,
+              "Preferred/BuyExtraction/FiniteCityDealer:extract_forest": 1,
+              "Preferred/AutomateExtraction/extract_forest": 1
+            },
+            "capital": 387560,
+            "capitalChangeMinor": 367560,
+            "account": {
+              "id": {
+                "value": 1009
+              },
+              "kind": "Participant",
+              "balanceMinor": 127560,
+              "reservedMinor": 0,
+              "availableMinor": 127560
+            },
+            "endRoadDebtMinor": 0,
+            "endAccrualMinor": 0,
+            "vehicles": {
+              "3523": {
+                "model": "extractor_forest_1",
+                "purchaseTick": 4189,
+                "purchaseMinor": 15000,
+                "firstDeployment": 4392,
+                "firstUsefulTick": 4961,
+                "extractedUnits": 124,
+                "firstStockRemoved": 5190,
+                "removedUnits": 92,
+                "machineWagesMinor": 3208
+              }
+            },
+            "logistics": [],
+            "importedUnits": {
+              "steel": 3
+            },
+            "production": {
+              "workshopTicks": 9539,
+              "advancedTicks": 1906,
+              "useBasisPoints": 1998,
+              "idleReasons": {
+                "UserPaused": 3016,
+                "NoStaff": 3337,
+                "Working": 1906,
+                "NoInputs": 554,
+                "NoOutputSpace": 726
+              },
+              "expansionQuotes": [
+                {
+                  "building": {
+                    "value": 1296
+                  },
+                  "currentLevel": 1,
+                  "targetLevel": 2,
+                  "knownTechnology": 1,
+                  "priceMinor": 45000,
+                  "ticks": 120,
+                  "materials": [
+                    {
+                      "itemId": "plank",
+                      "quantity": 20
+                    },
+                    {
+                      "itemId": "steel",
+                      "quantity": 5
+                    }
+                  ],
+                  "cells": [
+                    {
+                      "position": {
+                        "x": 8,
+                        "z": 4
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 9,
+                        "z": 4
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 9,
+                        "z": 5
+                      },
+                      "level": 2
+                    }
+                  ],
+                  "land": [
+                    {
+                      "plot": {
+                        "value": 26
+                      },
+                      "position": {
+                        "x": 8,
+                        "z": 4
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 4
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 27
+                      },
+                      "position": {
+                        "x": 9,
+                        "z": 4
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 4
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 30
+                      },
+                      "position": {
+                        "x": 9,
+                        "z": 5
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 4
+                      }
+                    }
+                  ],
+                  "blockers": [
+                    "IndustryTechnologyRequired",
+                    "ProductionNotSafe",
+                    "NoStock"
+                  ]
+                }
+              ]
+            },
+            "minimumCashMinor": 4023,
+            "maximumCashMinor": 127837,
+            "firstII": null,
+            "levelIICensoredAt": 10000
+          },
+          "5": {
+            "maxLevel": 1,
+            "employmentTicks": 12570,
+            "busyTicks": 6804,
+            "noCashTicks": 0,
+            "lowReserveTicks": 0,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 9582,
+            "ownerTravelTicks": 5635,
+            "ownerDevelopmentTicks": 351,
+            "grantsMinor": 78232,
+            "capexMinor": 227000,
+            "ownerHandlingTicks": 106,
+            "ownerSupplyTicks": 1049,
+            "unallocatedImportMinor": 9375,
+            "importsMinor": 9375,
+            "ownerSalesTicks": 4303,
+            "built": 1,
+            "wagesMinor": 115110,
+            "workshopAdvanceEnergyEvents": 2189,
+            "otherOperatingCostMinor": 45832,
+            "ownerHarvestTicks": 448,
+            "output": 400,
+            "xp": 400,
+            "paidOutput": 318,
+            "productionPaidMinor": 285002,
+            "salesMinor": 303536,
+            "rawPaidUnits": 50,
+            "vehiclePurchases": 1,
+            "otherOperatingRevenueMinor": 1634,
+            "operatingMinor": 134853,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 1.257,
+            "energyPaidTicks": 2189,
+            "duration": 10000,
+            "earliest": {
+              "e2DiscountCashAndReserve": 3060,
+              "baseCapexAndReserveReady": 3060,
+              "sputnikBalancePlusStaticReserve": 5820,
+              "firstEnterprise": 419,
+              "firstPaid": 645,
+              "firstPaidOutput": 645,
+              "firstVehicle": 9740
+            },
+            "experienceByIndustry": {
+              "food": 400
+            },
+            "gates": {
+              "observations": 890,
+              "maxAvailableMinor": 136179,
+              "firstTierObservations": 839,
+              "wholeContourOwned": 839,
+              "cashHeld": 21,
+              "e2DiscountCashAndReserve": 527,
+              "e2DiscountAndListingAndPossibleRoute": 150,
+              "baseCapexAndReserveReady": 527,
+              "sputnikBalancePlusStaticReserve": 361
+            },
+            "events": {
+              "ProvincialSupportAccepted": 1,
+              "CommandAccepted": 473,
+              "MovementStarted": 176,
+              "MovementArrived": 177,
+              "ProvincialSupplyDelivered": 3,
+              "ParcelPurchased": 1,
+              "TransferStarted": 85,
+              "StockTransferred": 97,
+              "TransferCompleted": 85,
+              "StorageConstructionStarted": 1,
+              "ConstructionMaterialConsumed": 3,
+              "ImportPurchased": 1,
+              "CommandRejected": 2,
+              "Rejected/SubsidizedGoods": 1,
+              "BuildingConstructed": 2,
+              "StorageConstructionCompleted": 1,
+              "RecipeChanged": 1,
+              "EmploymentAssessed": 959,
+              "ProductionSettingChanged": 25,
+              "EmploymentChanged": 210,
+              "WorkshopBatchStarted": 100,
+              "ProductionBatchStarted": 100,
+              "WagesPaid": 2473,
+              "EnergyPaid": 2189,
+              "HarvestStarted": 23,
+              "IndustryExperienceEarned": 100,
+              "ProductionCompleted": 100,
+              "HarvestCompleted": 23,
+              "VoteChoiceChanged": 2,
+              "BallotSubmitted": 2,
+              "ElectionBallot": 2,
+              "CapitalSaleRequested": 114,
+              "CapitalSaleSettled": 114,
+              "ProvincialOutputPurchased": 1,
+              "PlotPurchased": 1,
+              "SupplyQuantityRequested": 9,
+              "DeliveryContractCreated": 9,
+              "DeliveryReceived": 9,
+              "TradeNegotiationChanged": 22,
+              "VehiclePurchaseRequested": 1,
+              "VehiclePurchased": 1,
+              "ServiceListingChanged": 1,
+              "ServiceAccepted": 1,
+              "VehicleBoarded": 1,
+              "ServiceNavigationStarted": 2,
+              "TrafficCellEntered": 45,
+              "BillingDistance": 268,
+              "TrafficLaneState": 12,
+              "ServiceCargoLoaded": 5,
+              "ServicePartDelivered": 5,
+              "Rejected/NoSafeVehiclePath": 1,
+              "BillingInvoiceCreated": 1,
+              "BillingInvoicePaid": 1
+            },
+            "decisionReasons": {
+              "NotGenerated/ExpandEnterprise/IndustryExperience": 200,
+              "NotGenerated/ExpandEnterprise/OutstandingObligation": 21,
+              "Preferred/BuildProduction/Stage:31:wood": 3,
+              "Preferred/CollectProvincialSupply/food": 1,
+              "Outranked/BuildProduction/Anchor:63": 1,
+              "Preferred/BuildProduction/Anchor:31": 1,
+              "Preferred/BuildProduction/Stage:31:steel": 1,
+              "Preferred/BuildProduction/Timed:31": 1,
+              "Preferred/BuyLogistics/FiniteDealerPurchase": 1
+            },
+            "capital": 344585,
+            "capitalChangeMinor": 324585,
+            "account": {
+              "id": {
+                "value": 1011
+              },
+              "kind": "Participant",
+              "balanceMinor": 6055,
+              "reservedMinor": 0,
+              "availableMinor": 6055
+            },
+            "endRoadDebtMinor": 0,
+            "endAccrualMinor": 0,
+            "vehicles": {
+              "5781": {
+                "model": "muravey70",
+                "purchaseTick": 9740,
+                "purchaseMinor": 130000
+              }
+            },
+            "logistics": [],
+            "importedUnits": {
+              "steel": 3
+            },
+            "production": {
+              "workshopTicks": 9582,
+              "advancedTicks": 2473,
+              "useBasisPoints": 2581,
+              "idleReasons": {
+                "UserPaused": 4394,
+                "NoStaff": 1310,
+                "Working": 2473,
+                "NoInputs": 1104,
+                "NoOutputSpace": 301
+              },
+              "expansionQuotes": [
+                {
+                  "building": {
+                    "value": 1263
+                  },
+                  "currentLevel": 1,
+                  "targetLevel": 2,
+                  "knownTechnology": 1,
+                  "priceMinor": 45000,
+                  "ticks": 120,
+                  "materials": [
+                    {
+                      "itemId": "plank",
+                      "quantity": 20
+                    },
+                    {
+                      "itemId": "steel",
+                      "quantity": 5
+                    }
+                  ],
+                  "cells": [
+                    {
+                      "position": {
+                        "x": 11,
+                        "z": 4
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 12,
+                        "z": 4
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 11,
+                        "z": 5
+                      },
+                      "level": 2
+                    }
+                  ],
+                  "land": [
+                    {
+                      "plot": {
+                        "value": 31
+                      },
+                      "position": {
+                        "x": 11,
+                        "z": 4
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 5
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 34
+                      },
+                      "position": {
+                        "x": 11,
+                        "z": 5
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 5
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 32
+                      },
+                      "position": {
+                        "x": 12,
+                        "z": 4
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 5
+                      }
+                    }
+                  ],
+                  "blockers": [
+                    "IndustryTechnologyRequired",
+                    "ProductionNotSafe",
+                    "NoStock",
+                    "NoMoney"
+                  ]
+                }
+              ]
+            },
+            "minimumCashMinor": 4453,
+            "maximumCashMinor": 136179,
+            "firstII": null,
+            "levelIICensoredAt": 10000
+          }
+        },
+        "capitalMarket": {
+          "fundedIndustrialUnits": 2191,
+          "releasedIndustrialUnits": 859,
+          "monetaryBudgetMinor": 4210090
+        }
+      },
+      "npc": {
+        "employmentTicks": 49184,
+        "busyTicks": 33329,
+        "noCashTicks": 0,
+        "lowReserveTicks": 258,
+        "stoppedCashTicks": 0,
+        "workshopPossibleTicks": 38251,
+        "ownerTravelTicks": 29218,
+        "ownerDevelopmentTicks": 1702,
+        "grantsMinor": 315236,
+        "capexMinor": 580000,
+        "ownerHandlingTicks": 607,
+        "ownerSupplyTicks": 5073,
+        "unallocatedImportMinor": 40625,
+        "importsMinor": 40625,
+        "ownerSalesTicks": 23043,
+        "built": 4,
+        "wagesMinor": 404881,
+        "workshopAdvanceEnergyEvents": 7458,
+        "otherOperatingCostMinor": 140062,
+        "ownerHarvestTicks": 1594,
+        "output": 1380,
+        "xp": 1380,
+        "paidOutput": 1074,
+        "productionPaidMinor": 949507,
+        "salesMinor": 1097011,
+        "rawPaidUnits": 412,
+        "vehiclePurchases": 3,
+        "equipmentUnits": 256,
+        "operatingMinor": 513077,
+        "maxLevel": 1,
+        "otherOperatingRevenueMinor": 1634,
+        "logisticsTrips": 0,
+        "penaltyMinor": 0,
+        "meanEmployment": 4.9184,
+        "energyPaidTicks": 7458,
+        "duration": 10000,
+        "workshopUseBp": 2208,
+        "firstII": null,
+        "enterpriseCount": 4,
+        "enterprisesReachingII": 0
+      },
+      "enterprises": {
+        "1251": {
+          "actor": 1,
+          "industry": "food",
+          "first": 383,
+          "ii": null
+        },
+        "1263": {
+          "actor": 5,
+          "industry": "food",
+          "first": 419,
+          "ii": null
+        },
+        "1282": {
+          "actor": 2,
+          "industry": "woodworking",
+          "first": 421,
+          "ii": null
+        },
+        "1289": {
+          "actor": 3,
+          "industry": "materials",
+          "first": 451,
+          "ii": null
+        },
+        "1296": {
+          "actor": 4,
+          "industry": "woodworking",
+          "first": 462,
+          "ii": null
+        }
+      },
+      "traceIndex": {
+        "version": 1,
+        "actor": null,
+        "from": 1,
+        "to": 10000,
+        "rows": 19660,
+        "omittedRows": 0,
+        "maximumRows": 50000,
+        "maximumBytes": 16777216
+      },
+      "competitive": {
+        "totals": {
+          "employmentTicks": 4314,
+          "busyTicks": 5576,
+          "noCashTicks": 0,
+          "lowReserveTicks": 59,
+          "stoppedCashTicks": 0,
+          "workshopPossibleTicks": 3869,
+          "ownerTravelTicks": 5019,
+          "ownerDevelopmentTicks": 1722,
+          "grantsMinor": 393468,
+          "capexMinor": 387000,
+          "ownerHandlingTicks": 133,
+          "ownerSupplyTicks": 1042,
+          "unallocatedImportMinor": 50000,
+          "importsMinor": 50000,
+          "ownerSalesTicks": 2564,
+          "built": 5,
+          "wagesMinor": 43830,
+          "workshopAdvanceEnergyEvents": 797,
+          "otherOperatingCostMinor": 1213,
+          "ownerHarvestTicks": 243,
+          "output": 151,
+          "xp": 151,
+          "paidOutput": 97,
+          "productionPaidMinor": 86304,
+          "salesMinor": 88528,
+          "operatingMinor": -6515,
+          "maxLevel": 1,
+          "rawPaidUnits": 4,
+          "vehiclePurchases": 0,
+          "equipmentUnits": 0,
+          "logisticsTrips": 0,
+          "penaltyMinor": 0,
+          "meanEmployment": 3.595,
+          "energyPaidTicks": 797,
+          "duration": 1200
+        },
+        "actors": {
+          "1": {
+            "maxLevel": 1,
+            "employmentTicks": 860,
+            "busyTicks": 1103,
+            "noCashTicks": 0,
+            "lowReserveTicks": 0,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 818,
+            "ownerTravelTicks": 955,
+            "ownerDevelopmentTicks": 301,
+            "grantsMinor": 78232,
+            "capexMinor": 77000,
+            "ownerHandlingTicks": 27,
+            "ownerSupplyTicks": 232,
+            "unallocatedImportMinor": 9375,
+            "importsMinor": 9375,
+            "ownerSalesTicks": 520,
+            "built": 1,
+            "wagesMinor": 8055,
+            "workshopAdvanceEnergyEvents": 150,
+            "otherOperatingCostMinor": 224,
+            "ownerHarvestTicks": 71,
+            "output": 28,
+            "xp": 28,
+            "paidOutput": 27,
+            "productionPaidMinor": 23983,
+            "salesMinor": 23983,
+            "operatingMinor": 6329,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "rawPaidUnits": 0,
+            "meanEmployment": 0.7167,
+            "energyPaidTicks": 150,
+            "duration": 1200
+          },
+          "2": {
+            "maxLevel": 1,
+            "employmentTicks": 864,
+            "busyTicks": 1107,
+            "noCashTicks": 0,
+            "lowReserveTicks": 0,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 780,
+            "ownerTravelTicks": 980,
+            "ownerDevelopmentTicks": 338,
+            "grantsMinor": 78232,
+            "capexMinor": 77000,
+            "ownerHandlingTicks": 27,
+            "ownerSupplyTicks": 212,
+            "unallocatedImportMinor": 9375,
+            "importsMinor": 9375,
+            "ownerSalesTicks": 450,
+            "built": 1,
+            "wagesMinor": 9405,
+            "workshopAdvanceEnergyEvents": 175,
+            "otherOperatingCostMinor": 261,
+            "ownerHarvestTicks": 60,
+            "output": 32,
+            "xp": 32,
+            "paidOutput": 24,
+            "productionPaidMinor": 21692,
+            "salesMinor": 21692,
+            "operatingMinor": 2651,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "rawPaidUnits": 0,
+            "meanEmployment": 0.72,
+            "energyPaidTicks": 175,
+            "duration": 1200
+          },
+          "3": {
+            "maxLevel": 1,
+            "employmentTicks": 980,
+            "busyTicks": 1139,
+            "noCashTicks": 0,
+            "lowReserveTicks": 59,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 750,
+            "ownerTravelTicks": 1034,
+            "ownerDevelopmentTicks": 367,
+            "grantsMinor": 80540,
+            "capexMinor": 79000,
+            "ownerHandlingTicks": 24,
+            "ownerSupplyTicks": 208,
+            "unallocatedImportMinor": 12500,
+            "importsMinor": 12500,
+            "ownerSalesTicks": 529,
+            "built": 1,
+            "ownerHarvestTicks": 46,
+            "rawPaidUnits": 3,
+            "salesMinor": 18311,
+            "wagesMinor": 10125,
+            "workshopAdvanceEnergyEvents": 183,
+            "otherOperatingCostMinor": 280,
+            "output": 35,
+            "xp": 35,
+            "paidOutput": 20,
+            "productionPaidMinor": 16652,
+            "operatingMinor": -4594,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 0.8167,
+            "energyPaidTicks": 183,
+            "duration": 1200
+          },
+          "4": {
+            "maxLevel": 1,
+            "employmentTicks": 750,
+            "busyTicks": 1135,
+            "noCashTicks": 0,
+            "lowReserveTicks": 0,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 739,
+            "ownerTravelTicks": 1057,
+            "ownerDevelopmentTicks": 379,
+            "grantsMinor": 78232,
+            "capexMinor": 77000,
+            "ownerHandlingTicks": 26,
+            "ownerSupplyTicks": 185,
+            "unallocatedImportMinor": 9375,
+            "importsMinor": 9375,
+            "ownerSalesTicks": 545,
+            "built": 1,
+            "ownerHarvestTicks": 26,
+            "wagesMinor": 8175,
+            "workshopAdvanceEnergyEvents": 137,
+            "otherOperatingCostMinor": 224,
+            "output": 28,
+            "xp": 28,
+            "rawPaidUnits": 1,
+            "salesMinor": 9032,
+            "paidOutput": 9,
+            "productionPaidMinor": 8467,
+            "operatingMinor": -8742,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 0.625,
+            "energyPaidTicks": 137,
+            "duration": 1200
+          },
+          "5": {
+            "maxLevel": 1,
+            "employmentTicks": 860,
+            "busyTicks": 1092,
+            "noCashTicks": 0,
+            "lowReserveTicks": 0,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 782,
+            "ownerTravelTicks": 993,
+            "ownerDevelopmentTicks": 337,
+            "grantsMinor": 78232,
+            "capexMinor": 77000,
+            "ownerHandlingTicks": 29,
+            "ownerSupplyTicks": 205,
+            "unallocatedImportMinor": 9375,
+            "importsMinor": 9375,
+            "ownerSalesTicks": 520,
+            "built": 1,
+            "wagesMinor": 8070,
+            "workshopAdvanceEnergyEvents": 152,
+            "otherOperatingCostMinor": 224,
+            "ownerHarvestTicks": 40,
+            "output": 28,
+            "xp": 28,
+            "paidOutput": 17,
+            "productionPaidMinor": 15510,
+            "salesMinor": 15510,
+            "operatingMinor": -2159,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "rawPaidUnits": 0,
+            "meanEmployment": 0.7167,
+            "energyPaidTicks": 152,
+            "duration": 1200
+          }
+        },
+        "capitalMarket": {
+          "fundedIndustrialUnits": 229,
+          "releasedIndustrialUnits": 113,
+          "monetaryBudgetMinor": 521403
+        }
+      },
+      "sandbox": {
+        "totals": {
+          "ownerHarvestTicks": 1869,
+          "ownerSupplyTicks": 5245,
+          "employmentTicks": 55222,
+          "busyTicks": 34941,
+          "noCashTicks": 0,
+          "lowReserveTicks": 282,
+          "stoppedCashTicks": 0,
+          "workshopPossibleTicks": 44000,
+          "ownerTravelTicks": 30228,
+          "ownerHandlingTicks": 576,
+          "ownerSalesTicks": 25362,
+          "paidOutput": 1227,
+          "productionPaidMinor": 1088844,
+          "salesMinor": 1254883,
+          "capexMinor": 290000,
+          "wagesMinor": 455761,
+          "workshopAdvanceEnergyEvents": 8413,
+          "otherOperatingCostMinor": 162773,
+          "output": 1557,
+          "xp": 1557,
+          "rawPaidUnits": 471,
+          "operatingMinor": 637983,
+          "maxLevel": 0,
+          "ownerDevelopmentTicks": 281,
+          "vehiclePurchases": 3,
+          "equipmentUnits": 256,
+          "otherOperatingRevenueMinor": 1634,
+          "grantsMinor": 0,
+          "logisticsTrips": 0,
+          "penaltyMinor": 0,
+          "meanEmployment": 6.2752,
+          "energyPaidTicks": 8413,
+          "duration": 8800
+        },
+        "actors": {
+          "1": {
+            "ownerHarvestTicks": 447,
+            "ownerSupplyTicks": 982,
+            "employmentTicks": 9492,
+            "busyTicks": 6085,
+            "noCashTicks": 0,
+            "lowReserveTicks": 83,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 8800,
+            "maxLevel": 0,
+            "ownerTravelTicks": 5074,
+            "ownerHandlingTicks": 75,
+            "ownerSalesTicks": 4363,
+            "paidOutput": 223,
+            "productionPaidMinor": 201658,
+            "salesMinor": 222417,
+            "capexMinor": 20000,
+            "wagesMinor": 86655,
+            "workshopAdvanceEnergyEvents": 1602,
+            "otherOperatingCostMinor": 23700,
+            "output": 300,
+            "xp": 300,
+            "rawPaidUnits": 63,
+            "operatingMinor": 112062,
+            "grantsMinor": 0,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "ownerDevelopmentTicks": 0,
+            "meanEmployment": 1.0786,
+            "energyPaidTicks": 1602,
+            "duration": 8800
+          },
+          "2": {
+            "workshopAdvanceEnergyEvents": 1686,
+            "ownerTravelTicks": 6550,
+            "wagesMinor": 93783,
+            "otherOperatingCostMinor": 27151,
+            "employmentTicks": 13408,
+            "busyTicks": 7368,
+            "noCashTicks": 0,
+            "lowReserveTicks": 69,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 8800,
+            "maxLevel": 0,
+            "output": 312,
+            "xp": 312,
+            "capexMinor": 50000,
+            "ownerSalesTicks": 4719,
+            "ownerHandlingTicks": 163,
+            "paidOutput": 242,
+            "productionPaidMinor": 221444,
+            "salesMinor": 257418,
+            "ownerSupplyTicks": 1705,
+            "ownerHarvestTicks": 244,
+            "rawPaidUnits": 82,
+            "ownerDevelopmentTicks": 125,
+            "vehiclePurchases": 1,
+            "equipmentUnits": 132,
+            "operatingMinor": 136484,
+            "grantsMinor": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 1.5236,
+            "energyPaidTicks": 1686,
+            "duration": 8800
+          },
+          "3": {
+            "ownerTravelTicks": 7405,
+            "ownerSalesTicks": 7156,
+            "employmentTicks": 8660,
+            "busyTicks": 8153,
+            "noCashTicks": 0,
+            "lowReserveTicks": 130,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 8800,
+            "maxLevel": 0,
+            "ownerHandlingTicks": 105,
+            "paidOutput": 234,
+            "productionPaidMinor": 190261,
+            "salesMinor": 207265,
+            "ownerSupplyTicks": 461,
+            "ownerHarvestTicks": 192,
+            "wagesMinor": 81930,
+            "workshopAdvanceEnergyEvents": 1549,
+            "otherOperatingCostMinor": 37980,
+            "output": 285,
+            "xp": 285,
+            "capexMinor": 20000,
+            "rawPaidUnits": 34,
+            "operatingMinor": 87355,
+            "grantsMinor": 0,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "ownerDevelopmentTicks": 0,
+            "meanEmployment": 0.9841,
+            "energyPaidTicks": 1549,
+            "duration": 8800
+          },
+          "4": {
+            "ownerTravelTicks": 6557,
+            "ownerSalesTicks": 5341,
+            "employmentTicks": 11952,
+            "busyTicks": 7623,
+            "noCashTicks": 0,
+            "lowReserveTicks": 0,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 8800,
+            "maxLevel": 0,
+            "ownerHandlingTicks": 156,
+            "paidOutput": 227,
+            "productionPaidMinor": 205989,
+            "salesMinor": 279757,
+            "ownerSupplyTicks": 1253,
+            "ownerHarvestTicks": 578,
+            "wagesMinor": 86353,
+            "workshopAdvanceEnergyEvents": 1539,
+            "otherOperatingCostMinor": 28334,
+            "output": 288,
+            "xp": 288,
+            "capexMinor": 50000,
+            "rawPaidUnits": 242,
+            "ownerDevelopmentTicks": 142,
+            "vehiclePurchases": 1,
+            "equipmentUnits": 124,
+            "operatingMinor": 165070,
+            "grantsMinor": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 1.3582,
+            "energyPaidTicks": 1539,
+            "duration": 8800
+          },
+          "5": {
+            "employmentTicks": 11710,
+            "busyTicks": 5712,
+            "noCashTicks": 0,
+            "lowReserveTicks": 0,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 8800,
+            "maxLevel": 0,
+            "paidOutput": 301,
+            "productionPaidMinor": 269492,
+            "salesMinor": 288026,
+            "ownerTravelTicks": 4642,
+            "ownerSupplyTicks": 844,
+            "ownerHarvestTicks": 408,
+            "ownerHandlingTicks": 77,
+            "ownerSalesTicks": 3783,
+            "capexMinor": 150000,
+            "wagesMinor": 107040,
+            "workshopAdvanceEnergyEvents": 2037,
+            "otherOperatingCostMinor": 45608,
+            "output": 372,
+            "xp": 372,
+            "rawPaidUnits": 50,
+            "ownerDevelopmentTicks": 14,
+            "vehiclePurchases": 1,
+            "otherOperatingRevenueMinor": 1634,
+            "operatingMinor": 137012,
+            "grantsMinor": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 1.3307,
+            "energyPaidTicks": 2037,
+            "duration": 8800
+          }
+        },
+        "capitalMarket": {
+          "fundedIndustrialUnits": 1962,
+          "releasedIndustrialUnits": 746,
+          "monetaryBudgetMinor": 3688687
+        }
+      },
+      "observedWorldPhases": {
+        "Competitive": {
+          "ticks": 1200,
+          "workshopTicks": 3869,
+          "advancedWorkshopTicks": 898,
+          "employedTicks": 4314,
+          "outputUnits": 151,
+          "ticksByReason": {
+            "UserPaused": 514,
+            "NoStaff": 1895,
+            "Working": 898,
+            "NoInputs": 562
+          }
+        },
+        "Sandbox": {
+          "ticks": 8800,
+          "workshopTicks": 44000,
+          "advancedWorkshopTicks": 9536,
+          "employedTicks": 55222,
+          "outputUnits": 1557,
+          "ticksByReason": {
+            "UserPaused": 14422,
+            "Working": 9536,
+            "NoStaff": 13954,
+            "NoInputs": 3887,
+            "NoMoney": 13,
+            "NoOutputSpace": 2188
+          }
+        }
+      }
+    },
+    {
+      "arm": "C",
+      "seed": 100,
+      "horizon": 10000,
+      "stateHash": "7756801c8f0690322a135dedfb2d350a983e7cd7b4d8cab6936979dd88118db5",
+      "controllerStateHash": "7c2682d72e09ce25d242f631e011c50f459a29429ebf4f19245b7fc935d2023a",
+      "manifestCommit": "f071578d265283a8832391c51a8c37270194d5c8",
+      "profile": "vnext-i6c8d-economic-balance-1",
+      "wageMinor": 15,
+      "competitiveThrough": 1200,
+      "firstVictoryTick": 1200,
+      "full": {
+        "totals": {
+          "employmentTicks": 46830,
+          "busyTicks": 37090,
+          "noCashTicks": 0,
+          "lowReserveTicks": 341,
+          "stoppedCashTicks": 0,
+          "workshopPossibleTicks": 47869,
+          "ownerTravelTicks": 31651,
+          "ownerDevelopmentTicks": 1722,
+          "grantsMinor": 393468,
+          "capexMinor": 487000,
+          "ownerHandlingTicks": 609,
+          "ownerSupplyTicks": 3372,
+          "unallocatedImportMinor": 50000,
+          "importsMinor": 50000,
+          "ownerSalesTicks": 28703,
+          "built": 5,
+          "wagesMinor": 449070,
+          "workshopAdvanceEnergyEvents": 8081,
+          "otherOperatingCostMinor": 239608,
+          "ownerHarvestTicks": 2128,
+          "output": 1551,
+          "xp": 1551,
+          "paidOutput": 1407,
+          "productionPaidMinor": 1253339,
+          "salesMinor": 1504784,
+          "rawPaidUnits": 612,
+          "operatingMinor": 766106,
+          "maxLevel": 1,
+          "vehiclePurchases": 0,
+          "equipmentUnits": 0,
+          "logisticsTrips": 0,
+          "penaltyMinor": 0,
+          "meanEmployment": 4.683,
+          "energyPaidTicks": 8081,
+          "duration": 10000
+        },
+        "actors": {
+          "1": {
+            "maxLevel": 1,
+            "employmentTicks": 8300,
+            "busyTicks": 6095,
+            "noCashTicks": 0,
+            "lowReserveTicks": 83,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 9618,
+            "ownerTravelTicks": 5022,
+            "ownerDevelopmentTicks": 301,
+            "grantsMinor": 78232,
+            "capexMinor": 97000,
+            "ownerHandlingTicks": 88,
+            "ownerSupplyTicks": 821,
+            "unallocatedImportMinor": 9375,
+            "importsMinor": 9375,
+            "ownerSalesTicks": 4237,
+            "built": 1,
+            "wagesMinor": 76140,
+            "workshopAdvanceEnergyEvents": 1413,
+            "otherOperatingCostMinor": 28212,
+            "ownerHarvestTicks": 356,
+            "output": 264,
+            "xp": 264,
+            "paidOutput": 241,
+            "productionPaidMinor": 214905,
+            "salesMinor": 233386,
+            "rawPaidUnits": 50,
+            "operatingMinor": 119659,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 0.83,
+            "energyPaidTicks": 1413,
+            "duration": 10000,
+            "earliest": {
+              "e2DiscountCashAndReserve": 3600,
+              "baseCapexAndReserveReady": 3600,
+              "sputnikBalancePlusStaticReserve": 7207,
+              "firstEnterprise": 383,
+              "firstPaid": 551,
+              "firstPaidOutput": 551
+            },
+            "experienceByIndustry": {
+              "food": 264
+            },
+            "gates": {
+              "observations": 937,
+              "maxAvailableMinor": 121858,
+              "firstTierObservations": 886,
+              "wholeContourOwned": 886,
+              "e2DiscountCashAndReserve": 560,
+              "e2DiscountAndListingAndPossibleRoute": 155,
+              "baseCapexAndReserveReady": 560,
+              "cashHeld": 22,
+              "sputnikBalancePlusStaticReserve": 278
+            },
+            "events": {
+              "ProvincialSupportAccepted": 1,
+              "CommandAccepted": 426,
+              "MovementStarted": 152,
+              "MovementArrived": 152,
+              "ProvincialSupplyDelivered": 3,
+              "ParcelPurchased": 1,
+              "TransferStarted": 70,
+              "StockTransferred": 83,
+              "TransferCompleted": 70,
+              "StorageConstructionStarted": 1,
+              "ConstructionMaterialConsumed": 3,
+              "ImportPurchased": 1,
+              "CommandRejected": 1,
+              "Rejected/SubsidizedGoods": 1,
+              "BuildingConstructed": 2,
+              "StorageConstructionCompleted": 1,
+              "RecipeChanged": 1,
+              "ProductionSettingChanged": 26,
+              "EmploymentAssessed": 962,
+              "EmploymentChanged": 136,
+              "WorkshopBatchStarted": 66,
+              "ProductionBatchStarted": 66,
+              "WagesPaid": 1590,
+              "EnergyPaid": 1413,
+              "HarvestStarted": 20,
+              "IndustryExperienceEarned": 66,
+              "ProductionCompleted": 66,
+              "HarvestCompleted": 20,
+              "CapitalSaleRequested": 129,
+              "CapitalSaleSettled": 129,
+              "VoteChoiceChanged": 2,
+              "BallotSubmitted": 2,
+              "ElectionBallot": 2,
+              "ResearchModified": 1,
+              "PlotPurchased": 1,
+              "TradeNegotiationChanged": 13,
+              "ProvincialOutputPurchased": 1,
+              "SupplyQuantityRequested": 5,
+              "DeliveryContractCreated": 5,
+              "DeliveryReceived": 5
+            },
+            "decisionReasons": {
+              "NotGenerated/ExpandEnterprise/IndustryExperience": 305,
+              "NotGenerated/ExpandEnterprise/OutstandingObligation": 26,
+              "Preferred/BuildProduction/Stage:19:wood": 3,
+              "Preferred/CollectProvincialSupply/food": 1,
+              "Outranked/BuildProduction/Anchor:67": 1,
+              "Preferred/BuildProduction/Anchor:19": 1,
+              "Preferred/BuildProduction/Stage:19:steel": 1,
+              "Preferred/BuildProduction/Timed:19": 1,
+              "NotGenerated/ExpandEnterprise/OperatingReserve": 1
+            },
+            "capital": 276591,
+            "capitalChangeMinor": 256591,
+            "account": {
+              "id": {
+                "value": 1003
+              },
+              "kind": "Participant",
+              "balanceMinor": 120891,
+              "reservedMinor": 0,
+              "availableMinor": 120891
+            },
+            "endRoadDebtMinor": 0,
+            "endAccrualMinor": 0,
+            "vehicles": {},
+            "logistics": [],
+            "importedUnits": {
+              "steel": 3
+            },
+            "production": {
+              "workshopTicks": 9618,
+              "advancedTicks": 1590,
+              "useBasisPoints": 1653,
+              "idleReasons": {
+                "UserPaused": 5882,
+                "NoStaff": 1335,
+                "Working": 1590,
+                "NoInputs": 811
+              },
+              "expansionQuotes": [
+                {
+                  "building": {
+                    "value": 1251
+                  },
+                  "currentLevel": 1,
+                  "targetLevel": 2,
+                  "knownTechnology": 1,
+                  "priceMinor": 45000,
+                  "ticks": 120,
+                  "materials": [
+                    {
+                      "itemId": "plank",
+                      "quantity": 20
+                    },
+                    {
+                      "itemId": "steel",
+                      "quantity": 5
+                    }
+                  ],
+                  "cells": [
+                    {
+                      "position": {
+                        "x": 11,
+                        "z": 2
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 12,
+                        "z": 2
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 11,
+                        "z": 3
+                      },
+                      "level": 2
+                    }
+                  ],
+                  "land": [
+                    {
+                      "plot": {
+                        "value": 19
+                      },
+                      "position": {
+                        "x": 11,
+                        "z": 2
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 1
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 22
+                      },
+                      "position": {
+                        "x": 11,
+                        "z": 3
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 1
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 20
+                      },
+                      "position": {
+                        "x": 12,
+                        "z": 2
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 1
+                      }
+                    }
+                  ],
+                  "blockers": [
+                    "IndustryTechnologyRequired",
+                    "NoStock"
+                  ]
+                }
+              ]
+            },
+            "minimumCashMinor": 2271,
+            "maximumCashMinor": 121858,
+            "firstII": null,
+            "levelIICensoredAt": 10000
+          },
+          "2": {
+            "maxLevel": 1,
+            "employmentTicks": 12100,
+            "busyTicks": 7755,
+            "noCashTicks": 0,
+            "lowReserveTicks": 69,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 9580,
+            "ownerTravelTicks": 6672,
+            "ownerDevelopmentTicks": 338,
+            "grantsMinor": 78232,
+            "capexMinor": 97000,
+            "ownerHandlingTicks": 153,
+            "ownerSupplyTicks": 615,
+            "unallocatedImportMinor": 9375,
+            "importsMinor": 9375,
+            "ownerSalesTicks": 6126,
+            "built": 1,
+            "wagesMinor": 114615,
+            "workshopAdvanceEnergyEvents": 2056,
+            "otherOperatingCostMinor": 89668,
+            "ownerHarvestTicks": 378,
+            "output": 396,
+            "xp": 396,
+            "paidOutput": 361,
+            "productionPaidMinor": 327698,
+            "salesMinor": 398379,
+            "rawPaidUnits": 146,
+            "operatingMinor": 184721,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 1.21,
+            "energyPaidTicks": 2056,
+            "duration": 10000,
+            "earliest": {
+              "e2DiscountCashAndReserve": 3726,
+              "baseCapexAndReserveReady": 3726,
+              "sputnikBalancePlusStaticReserve": 5936,
+              "firstEnterprise": 421,
+              "firstPaid": 570,
+              "firstPaidOutput": 570
+            },
+            "experienceByIndustry": {
+              "woodworking": 396
+            },
+            "gates": {
+              "observations": 1112,
+              "maxAvailableMinor": 185953,
+              "firstTierObservations": 1059,
+              "wholeContourOwned": 1059,
+              "cashHeld": 17,
+              "e2DiscountCashAndReserve": 666,
+              "e2DiscountAndListingAndPossibleRoute": 182,
+              "baseCapexAndReserveReady": 666,
+              "sputnikBalancePlusStaticReserve": 402
+            },
+            "events": {
+              "ProvincialSupportAccepted": 1,
+              "CommandAccepted": 565,
+              "MovementStarted": 225,
+              "MovementArrived": 224,
+              "ProvincialSupplyDelivered": 2,
+              "ParcelPurchased": 1,
+              "TransferStarted": 120,
+              "StockTransferred": 119,
+              "TransferCompleted": 120,
+              "StorageConstructionStarted": 1,
+              "ConstructionMaterialConsumed": 3,
+              "ImportPurchased": 1,
+              "CommandRejected": 2,
+              "Rejected/SubsidizedGoods": 1,
+              "BuildingConstructed": 2,
+              "StorageConstructionCompleted": 1,
+              "EmploymentAssessed": 958,
+              "ProductionSettingChanged": 24,
+              "EmploymentChanged": 190,
+              "WorkshopBatchStarted": 99,
+              "ProductionBatchStarted": 99,
+              "WagesPaid": 2284,
+              "EnergyPaid": 2056,
+              "HarvestStarted": 26,
+              "HarvestCompleted": 26,
+              "IndustryExperienceEarned": 99,
+              "ProductionCompleted": 99,
+              "CapitalSaleRequested": 114,
+              "CapitalSaleSettled": 114,
+              "VoteChoiceChanged": 2,
+              "BallotSubmitted": 2,
+              "ElectionBallot": 2,
+              "FirstVictory": 1,
+              "PlotPurchased": 1,
+              "BuyOfferPublished": 2,
+              "TradeNegotiationChanged": 41,
+              "DeliveryReceived": 34,
+              "Rejected/NotAvailable": 1,
+              "ProvincialOutputPurchased": 1,
+              "SupplyQuantityRequested": 3,
+              "DeliveryContractCreated": 3
+            },
+            "decisionReasons": {
+              "NotGenerated/BuyStrategicTransport/NoUsefulFreightRoute": 1052,
+              "NotGenerated/BuyStrategicEquipment/ExtractionPayback": 382,
+              "InvestmentPrerequisite/DevelopEnterprise/IndustryExperience": 266,
+              "NotGenerated/DevelopEnterprise/NoIncrementalPayback": 194,
+              "NotGenerated/BuyStrategicEquipment/NoReachablePaidDemand": 144,
+              "NotGenerated/DevelopEnterprise/NoReachablePaidDemand": 72,
+              "NotGenerated/ExpandEnterprise/OutstandingObligation": 34,
+              "Preferred/BuildProduction/Stage:7:wood": 3,
+              "Preferred/CollectProvincialSupply/woodworking": 1,
+              "Outranked/BuildProduction/Anchor:67": 1,
+              "Preferred/BuildProduction/Anchor:19": 1,
+              "Preferred/BuildProduction/Anchor:7": 1,
+              "Preferred/BuildProduction/Stage:7:steel": 1,
+              "Preferred/BuildProduction/Timed:7": 1,
+              "NotGenerated/ExpandEnterprise/OperatingReserve": 1
+            },
+            "capital": 354453,
+            "capitalChangeMinor": 334453,
+            "account": {
+              "id": {
+                "value": 1005
+              },
+              "kind": "Participant",
+              "balanceMinor": 185703,
+              "reservedMinor": 0,
+              "availableMinor": 185703
+            },
+            "endRoadDebtMinor": 0,
+            "endAccrualMinor": 0,
+            "vehicles": {},
+            "logistics": [],
+            "importedUnits": {
+              "steel": 3
+            },
+            "production": {
+              "workshopTicks": 9580,
+              "advancedTicks": 2284,
+              "useBasisPoints": 2384,
+              "idleReasons": {
+                "UserPaused": 3446,
+                "NoStaff": 2551,
+                "Working": 2284,
+                "NoInputs": 1299
+              },
+              "expansionQuotes": [
+                {
+                  "building": {
+                    "value": 1282
+                  },
+                  "currentLevel": 1,
+                  "targetLevel": 2,
+                  "knownTechnology": 1,
+                  "priceMinor": 45000,
+                  "ticks": 120,
+                  "materials": [
+                    {
+                      "itemId": "plank",
+                      "quantity": 20
+                    },
+                    {
+                      "itemId": "steel",
+                      "quantity": 5
+                    }
+                  ],
+                  "cells": [
+                    {
+                      "position": {
+                        "x": 11,
+                        "z": 0
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 12,
+                        "z": 0
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 11,
+                        "z": 1
+                      },
+                      "level": 2
+                    }
+                  ],
+                  "land": [
+                    {
+                      "plot": {
+                        "value": 7
+                      },
+                      "position": {
+                        "x": 11,
+                        "z": 0
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 2
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 10
+                      },
+                      "position": {
+                        "x": 11,
+                        "z": 1
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 2
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 8
+                      },
+                      "position": {
+                        "x": 12,
+                        "z": 0
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 2
+                      }
+                    }
+                  ],
+                  "blockers": [
+                    "IndustryTechnologyRequired",
+                    "NoStock"
+                  ]
+                }
+              ]
+            },
+            "minimumCashMinor": 417,
+            "maximumCashMinor": 185953,
+            "firstII": null,
+            "levelIICensoredAt": 10000
+          },
+          "3": {
+            "maxLevel": 1,
+            "employmentTicks": 6100,
+            "busyTicks": 9448,
+            "noCashTicks": 0,
+            "lowReserveTicks": 189,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 9550,
+            "ownerTravelTicks": 8408,
+            "ownerDevelopmentTicks": 367,
+            "grantsMinor": 80540,
+            "capexMinor": 99000,
+            "ownerHandlingTicks": 149,
+            "ownerSupplyTicks": 660,
+            "unallocatedImportMinor": 12500,
+            "importsMinor": 12500,
+            "ownerSalesTicks": 7929,
+            "built": 1,
+            "ownerHarvestTicks": 484,
+            "rawPaidUnits": 164,
+            "salesMinor": 206834,
+            "wagesMinor": 62310,
+            "workshopAdvanceEnergyEvents": 1112,
+            "otherOperatingCostMinor": 19420,
+            "output": 215,
+            "xp": 215,
+            "paidOutput": 153,
+            "productionPaidMinor": 124532,
+            "operatingMinor": 112604,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 0.61,
+            "energyPaidTicks": 1112,
+            "duration": 10000,
+            "earliest": {
+              "e2DiscountCashAndReserve": 5652,
+              "baseCapexAndReserveReady": 5652,
+              "sputnikBalancePlusStaticReserve": 8076,
+              "firstEnterprise": 451,
+              "firstPaid": 529,
+              "firstPaidOutput": 754
+            },
+            "experienceByIndustry": {
+              "materials": 215
+            },
+            "gates": {
+              "observations": 1114,
+              "maxAvailableMinor": 114443,
+              "firstTierObservations": 1065,
+              "wholeContourOwned": 1065,
+              "cashHeld": 27,
+              "e2DiscountCashAndReserve": 544,
+              "baseCapexAndReserveReady": 544,
+              "sputnikBalancePlusStaticReserve": 218
+            },
+            "events": {
+              "ProvincialSupportAccepted": 1,
+              "CommandAccepted": 572,
+              "MovementStarted": 268,
+              "MovementArrived": 267,
+              "ProvincialSupplyDelivered": 3,
+              "ParcelPurchased": 1,
+              "TransferStarted": 128,
+              "StockTransferred": 100,
+              "TransferCompleted": 128,
+              "StorageConstructionStarted": 1,
+              "ConstructionMaterialConsumed": 4,
+              "ImportPurchased": 1,
+              "BuildingConstructed": 2,
+              "StorageConstructionCompleted": 1,
+              "EmploymentAssessed": 955,
+              "HarvestStarted": 45,
+              "HarvestCompleted": 45,
+              "CapitalSaleRequested": 82,
+              "CapitalSaleSettled": 82,
+              "ProductionSettingChanged": 5,
+              "EmploymentChanged": 94,
+              "WorkshopBatchStarted": 43,
+              "ProductionBatchStarted": 43,
+              "WagesPaid": 1240,
+              "EnergyPaid": 1112,
+              "VoteChoiceChanged": 2,
+              "BallotSubmitted": 2,
+              "ElectionBallot": 2,
+              "IndustryExperienceEarned": 43,
+              "ProductionCompleted": 43,
+              "PlotPurchased": 1,
+              "TradeNegotiationChanged": 24,
+              "DeliveryReceived": 49,
+              "BuyOfferPublished": 10,
+              "CommandRejected": 1,
+              "Rejected/NotAvailable": 1,
+              "ProvincialOutputPurchased": 1
+            },
+            "decisionReasons": {
+              "NotGenerated/BuyStrategicTransport/NoUsefulFreightRoute": 640,
+              "NotGenerated/BuyStrategicEquipment/ExtractionPayback": 304,
+              "InvestmentPrerequisite/DevelopEnterprise/IndustryExperience": 163,
+              "NotGenerated/DevelopEnterprise/NoIncrementalPayback": 155,
+              "NotGenerated/ExpandEnterprise/OutstandingObligation": 37,
+              "NotGenerated/BuyStrategicEquipment/NoReachablePaidDemand": 16,
+              "NotGenerated/DevelopEnterprise/NoReachablePaidDemand": 8,
+              "Preferred/BuildProduction/Stage:3:wood": 2,
+              "Preferred/CollectProvincialSupply/materials": 1,
+              "Outranked/BuildProduction/Anchor:67": 1,
+              "Preferred/BuildProduction/Anchor:19": 1,
+              "Preferred/BuildProduction/Anchor:7": 1,
+              "Preferred/BuildProduction/Anchor:3": 1,
+              "Preferred/BuildProduction/Stage:3:steel": 1,
+              "Preferred/BuildProduction/Stage:3:stone": 1,
+              "Preferred/BuildProduction/Timed:3": 1
+            },
+            "capital": 304044,
+            "capitalChangeMinor": 284044,
+            "account": {
+              "id": {
+                "value": 1007
+              },
+              "kind": "Participant",
+              "balanceMinor": 111444,
+              "reservedMinor": 0,
+              "availableMinor": 111444
+            },
+            "endRoadDebtMinor": 0,
+            "endAccrualMinor": 0,
+            "vehicles": {},
+            "logistics": [],
+            "importedUnits": {
+              "steel": 4
+            },
+            "production": {
+              "workshopTicks": 9550,
+              "advancedTicks": 1240,
+              "useBasisPoints": 1298,
+              "idleReasons": {
+                "UserPaused": 670,
+                "NoStaff": 6911,
+                "Working": 1240,
+                "NoInputs": 716,
+                "NoMoney": 13
+              },
+              "expansionQuotes": [
+                {
+                  "building": {
+                    "value": 1289
+                  },
+                  "currentLevel": 1,
+                  "targetLevel": 2,
+                  "knownTechnology": 1,
+                  "priceMinor": 45000,
+                  "ticks": 120,
+                  "materials": [
+                    {
+                      "itemId": "plank",
+                      "quantity": 20
+                    },
+                    {
+                      "itemId": "steel",
+                      "quantity": 5
+                    }
+                  ],
+                  "cells": [
+                    {
+                      "position": {
+                        "x": 8,
+                        "z": 0
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 9,
+                        "z": 0
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 9,
+                        "z": 1
+                      },
+                      "level": 2
+                    }
+                  ],
+                  "land": [
+                    {
+                      "plot": {
+                        "value": 2
+                      },
+                      "position": {
+                        "x": 8,
+                        "z": 0
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 3
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 3
+                      },
+                      "position": {
+                        "x": 9,
+                        "z": 0
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 3
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 6
+                      },
+                      "position": {
+                        "x": 9,
+                        "z": 1
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 3
+                      }
+                    }
+                  ],
+                  "blockers": [
+                    "IndustryTechnologyRequired",
+                    "ProductionNotSafe",
+                    "NoStock"
+                  ]
+                }
+              ]
+            },
+            "minimumCashMinor": 36,
+            "maximumCashMinor": 114443,
+            "firstII": null,
+            "levelIICensoredAt": 10000
+          },
+          "4": {
+            "maxLevel": 1,
+            "employmentTicks": 10480,
+            "busyTicks": 8186,
+            "noCashTicks": 0,
+            "lowReserveTicks": 0,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 9539,
+            "ownerTravelTicks": 7007,
+            "ownerDevelopmentTicks": 379,
+            "grantsMinor": 78232,
+            "capexMinor": 97000,
+            "ownerHandlingTicks": 127,
+            "ownerSupplyTicks": 534,
+            "unallocatedImportMinor": 9375,
+            "importsMinor": 9375,
+            "ownerSalesTicks": 6714,
+            "built": 1,
+            "ownerHarvestTicks": 570,
+            "wagesMinor": 104460,
+            "workshopAdvanceEnergyEvents": 1851,
+            "otherOperatingCostMinor": 65880,
+            "output": 360,
+            "xp": 360,
+            "rawPaidUnits": 223,
+            "salesMinor": 369904,
+            "paidOutput": 337,
+            "productionPaidMinor": 302079,
+            "operatingMinor": 190189,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 1.048,
+            "energyPaidTicks": 1851,
+            "duration": 10000,
+            "earliest": {
+              "e2DiscountCashAndReserve": 3888,
+              "baseCapexAndReserveReady": 3888,
+              "sputnikBalancePlusStaticReserve": 5709,
+              "firstEnterprise": 462,
+              "firstPaid": 736,
+              "firstPaidOutput": 814
+            },
+            "experienceByIndustry": {
+              "woodworking": 360
+            },
+            "gates": {
+              "observations": 1115,
+              "maxAvailableMinor": 191421,
+              "firstTierObservations": 1068,
+              "wholeContourOwned": 1068,
+              "e2DiscountCashAndReserve": 636,
+              "e2DiscountAndListingAndPossibleRoute": 167,
+              "baseCapexAndReserveReady": 636,
+              "sputnikBalancePlusStaticReserve": 438,
+              "cashHeld": 5
+            },
+            "events": {
+              "ProvincialSupportAccepted": 1,
+              "CommandAccepted": 567,
+              "MovementStarted": 230,
+              "MovementArrived": 230,
+              "ProvincialSupplyDelivered": 2,
+              "ParcelPurchased": 1,
+              "TransferStarted": 110,
+              "StockTransferred": 91,
+              "TransferCompleted": 110,
+              "StorageConstructionStarted": 1,
+              "ConstructionMaterialConsumed": 3,
+              "ImportPurchased": 1,
+              "BuildingConstructed": 2,
+              "StorageConstructionCompleted": 1,
+              "EmploymentAssessed": 954,
+              "HarvestStarted": 44,
+              "HarvestCompleted": 44,
+              "VoteChoiceChanged": 2,
+              "BallotSubmitted": 2,
+              "ElectionBallot": 2,
+              "ProductionSettingChanged": 22,
+              "EmploymentChanged": 162,
+              "WorkshopBatchStarted": 90,
+              "ProductionBatchStarted": 90,
+              "WagesPaid": 2057,
+              "EnergyPaid": 1851,
+              "IndustryExperienceEarned": 90,
+              "ProductionCompleted": 90,
+              "CapitalSaleRequested": 99,
+              "CapitalSaleSettled": 99,
+              "PlotPurchased": 1,
+              "TradeNegotiationChanged": 50,
+              "DeliveryReceived": 36,
+              "ProvincialOutputPurchased": 1,
+              "SupplyQuantityRequested": 2,
+              "DeliveryContractCreated": 2
+            },
+            "decisionReasons": {
+              "NotGenerated/BuyStrategicTransport/NoUsefulFreightRoute": 976,
+              "NotGenerated/BuyStrategicEquipment/ExtractionPayback": 332,
+              "InvestmentPrerequisite/DevelopEnterprise/IndustryExperience": 249,
+              "NotGenerated/DevelopEnterprise/NoIncrementalPayback": 171,
+              "NotGenerated/BuyStrategicEquipment/NoReachablePaidDemand": 156,
+              "NotGenerated/DevelopEnterprise/NoReachablePaidDemand": 78,
+              "NotGenerated/ExpandEnterprise/OutstandingObligation": 39,
+              "Preferred/BuildProduction/Stage:27:wood": 3,
+              "Preferred/CollectProvincialSupply/woodworking": 1,
+              "Outranked/BuildProduction/Anchor:87": 1,
+              "Preferred/BuildProduction/Anchor:31": 1,
+              "Preferred/BuildProduction/Anchor:27": 1,
+              "Preferred/BuildProduction/Stage:27:steel": 1,
+              "Preferred/BuildProduction/Timed:27": 1
+            },
+            "capital": 344121,
+            "capitalChangeMinor": 324121,
+            "account": {
+              "id": {
+                "value": 1009
+              },
+              "kind": "Participant",
+              "balanceMinor": 186421,
+              "reservedMinor": 0,
+              "availableMinor": 186421
+            },
+            "endRoadDebtMinor": 0,
+            "endAccrualMinor": 0,
+            "vehicles": {},
+            "logistics": [],
+            "importedUnits": {
+              "steel": 3
+            },
+            "production": {
+              "workshopTicks": 9539,
+              "advancedTicks": 2057,
+              "useBasisPoints": 2156,
+              "idleReasons": {
+                "UserPaused": 4206,
+                "NoStaff": 2258,
+                "Working": 2057,
+                "NoInputs": 1018
+              },
+              "expansionQuotes": [
+                {
+                  "building": {
+                    "value": 1296
+                  },
+                  "currentLevel": 1,
+                  "targetLevel": 2,
+                  "knownTechnology": 1,
+                  "priceMinor": 45000,
+                  "ticks": 120,
+                  "materials": [
+                    {
+                      "itemId": "plank",
+                      "quantity": 20
+                    },
+                    {
+                      "itemId": "steel",
+                      "quantity": 5
+                    }
+                  ],
+                  "cells": [
+                    {
+                      "position": {
+                        "x": 8,
+                        "z": 4
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 9,
+                        "z": 4
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 9,
+                        "z": 5
+                      },
+                      "level": 2
+                    }
+                  ],
+                  "land": [
+                    {
+                      "plot": {
+                        "value": 26
+                      },
+                      "position": {
+                        "x": 8,
+                        "z": 4
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 4
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 27
+                      },
+                      "position": {
+                        "x": 9,
+                        "z": 4
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 4
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 30
+                      },
+                      "position": {
+                        "x": 9,
+                        "z": 5
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 4
+                      }
+                    }
+                  ],
+                  "blockers": [
+                    "IndustryTechnologyRequired",
+                    "NoStock"
+                  ]
+                }
+              ]
+            },
+            "minimumCashMinor": 4023,
+            "maximumCashMinor": 191421,
+            "firstII": null,
+            "levelIICensoredAt": 10000
+          },
+          "5": {
+            "maxLevel": 1,
+            "employmentTicks": 9850,
+            "busyTicks": 5606,
+            "noCashTicks": 0,
+            "lowReserveTicks": 0,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 9582,
+            "ownerTravelTicks": 4542,
+            "ownerDevelopmentTicks": 337,
+            "grantsMinor": 78232,
+            "capexMinor": 97000,
+            "ownerHandlingTicks": 92,
+            "ownerSupplyTicks": 742,
+            "unallocatedImportMinor": 9375,
+            "importsMinor": 9375,
+            "ownerSalesTicks": 3697,
+            "built": 1,
+            "wagesMinor": 91545,
+            "workshopAdvanceEnergyEvents": 1649,
+            "otherOperatingCostMinor": 36428,
+            "ownerHarvestTicks": 340,
+            "output": 316,
+            "xp": 316,
+            "paidOutput": 315,
+            "productionPaidMinor": 284125,
+            "salesMinor": 296281,
+            "rawPaidUnits": 29,
+            "operatingMinor": 158933,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 0.985,
+            "energyPaidTicks": 1649,
+            "duration": 10000,
+            "earliest": {
+              "e2DiscountCashAndReserve": 3060,
+              "baseCapexAndReserveReady": 3060,
+              "sputnikBalancePlusStaticReserve": 5640,
+              "firstEnterprise": 419,
+              "firstPaid": 645,
+              "firstPaidOutput": 645
+            },
+            "experienceByIndustry": {
+              "food": 316
+            },
+            "gates": {
+              "observations": 973,
+              "maxAvailableMinor": 160165,
+              "firstTierObservations": 922,
+              "wholeContourOwned": 922,
+              "cashHeld": 25,
+              "e2DiscountCashAndReserve": 637,
+              "e2DiscountAndListingAndPossibleRoute": 164,
+              "baseCapexAndReserveReady": 637,
+              "sputnikBalancePlusStaticReserve": 457
+            },
+            "events": {
+              "ProvincialSupportAccepted": 1,
+              "CommandAccepted": 427,
+              "MovementStarted": 144,
+              "MovementArrived": 143,
+              "ProvincialSupplyDelivered": 3,
+              "ParcelPurchased": 1,
+              "TransferStarted": 71,
+              "StockTransferred": 85,
+              "TransferCompleted": 71,
+              "StorageConstructionStarted": 1,
+              "ConstructionMaterialConsumed": 3,
+              "ImportPurchased": 1,
+              "CommandRejected": 1,
+              "Rejected/SubsidizedGoods": 1,
+              "BuildingConstructed": 2,
+              "StorageConstructionCompleted": 1,
+              "RecipeChanged": 1,
+              "EmploymentAssessed": 959,
+              "ProductionSettingChanged": 24,
+              "EmploymentChanged": 150,
+              "WorkshopBatchStarted": 79,
+              "ProductionBatchStarted": 79,
+              "WagesPaid": 1847,
+              "EnergyPaid": 1649,
+              "HarvestStarted": 17,
+              "IndustryExperienceEarned": 79,
+              "ProductionCompleted": 79,
+              "HarvestCompleted": 17,
+              "VoteChoiceChanged": 2,
+              "BallotSubmitted": 2,
+              "ElectionBallot": 2,
+              "CapitalSaleRequested": 133,
+              "CapitalSaleSettled": 133,
+              "ProvincialOutputPurchased": 1,
+              "PlotPurchased": 1,
+              "SupplyQuantityRequested": 7,
+              "DeliveryContractCreated": 7,
+              "DeliveryReceived": 7,
+              "TradeNegotiationChanged": 20
+            },
+            "decisionReasons": {
+              "NotGenerated/BuyStrategicTransport/NoUsefulFreightRoute": 1544,
+              "NotGenerated/BuyStrategicEquipment/NoReachablePaidDemand": 392,
+              "InvestmentPrerequisite/DevelopEnterprise/IndustryExperience": 390,
+              "NotGenerated/BuyStrategicEquipment/ExtractionPayback": 380,
+              "NotGenerated/DevelopEnterprise/NoReachablePaidDemand": 197,
+              "NotGenerated/DevelopEnterprise/NoIncrementalPayback": 193,
+              "NotGenerated/ExpandEnterprise/OutstandingObligation": 29,
+              "Preferred/BuildProduction/Stage:31:wood": 3,
+              "Preferred/CollectProvincialSupply/food": 1,
+              "Outranked/BuildProduction/Anchor:63": 1,
+              "Preferred/BuildProduction/Anchor:31": 1,
+              "Preferred/BuildProduction/Stage:31:steel": 1,
+              "Preferred/BuildProduction/Timed:31": 1
+            },
+            "capital": 296065,
+            "capitalChangeMinor": 276065,
+            "account": {
+              "id": {
+                "value": 1011
+              },
+              "kind": "Participant",
+              "balanceMinor": 160030,
+              "reservedMinor": 0,
+              "availableMinor": 160030
+            },
+            "endRoadDebtMinor": 0,
+            "endAccrualMinor": 0,
+            "vehicles": {},
+            "logistics": [],
+            "importedUnits": {
+              "steel": 3
+            },
+            "production": {
+              "workshopTicks": 9582,
+              "advancedTicks": 1847,
+              "useBasisPoints": 1928,
+              "idleReasons": {
+                "UserPaused": 6229,
+                "NoStaff": 692,
+                "Working": 1847,
+                "NoInputs": 814
+              },
+              "expansionQuotes": [
+                {
+                  "building": {
+                    "value": 1263
+                  },
+                  "currentLevel": 1,
+                  "targetLevel": 2,
+                  "knownTechnology": 1,
+                  "priceMinor": 45000,
+                  "ticks": 120,
+                  "materials": [
+                    {
+                      "itemId": "plank",
+                      "quantity": 20
+                    },
+                    {
+                      "itemId": "steel",
+                      "quantity": 5
+                    }
+                  ],
+                  "cells": [
+                    {
+                      "position": {
+                        "x": 11,
+                        "z": 4
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 12,
+                        "z": 4
+                      },
+                      "level": 2
+                    },
+                    {
+                      "position": {
+                        "x": 11,
+                        "z": 5
+                      },
+                      "level": 2
+                    }
+                  ],
+                  "land": [
+                    {
+                      "plot": {
+                        "value": 31
+                      },
+                      "position": {
+                        "x": 11,
+                        "z": 4
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 5
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 34
+                      },
+                      "position": {
+                        "x": 11,
+                        "z": 5
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 5
+                      }
+                    },
+                    {
+                      "plot": {
+                        "value": 32
+                      },
+                      "position": {
+                        "x": 12,
+                        "z": 4
+                      },
+                      "priceMinor": 10000,
+                      "owner": {
+                        "value": 5
+                      }
+                    }
+                  ],
+                  "blockers": [
+                    "IndustryTechnologyRequired",
+                    "NoStock"
+                  ]
+                }
+              ]
+            },
+            "minimumCashMinor": 4685,
+            "maximumCashMinor": 160165,
+            "firstII": null,
+            "levelIICensoredAt": 10000
+          }
+        },
+        "capitalMarket": {
+          "fundedIndustrialUnits": 2191,
+          "releasedIndustrialUnits": 786,
+          "monetaryBudgetMinor": 4202857
+        }
+      },
+      "npc": {
+        "employmentTicks": 38530,
+        "busyTicks": 30995,
+        "noCashTicks": 0,
+        "lowReserveTicks": 258,
+        "stoppedCashTicks": 0,
+        "workshopPossibleTicks": 38251,
+        "ownerTravelTicks": 26629,
+        "ownerDevelopmentTicks": 1421,
+        "grantsMinor": 315236,
+        "capexMinor": 390000,
+        "ownerHandlingTicks": 521,
+        "ownerSupplyTicks": 2551,
+        "unallocatedImportMinor": 40625,
+        "importsMinor": 40625,
+        "ownerSalesTicks": 24466,
+        "built": 4,
+        "wagesMinor": 372930,
+        "workshopAdvanceEnergyEvents": 6668,
+        "otherOperatingCostMinor": 211396,
+        "ownerHarvestTicks": 1772,
+        "output": 1287,
+        "xp": 1287,
+        "paidOutput": 1166,
+        "productionPaidMinor": 1038434,
+        "salesMinor": 1271398,
+        "rawPaidUnits": 562,
+        "operatingMinor": 646447,
+        "maxLevel": 1,
+        "vehiclePurchases": 0,
+        "equipmentUnits": 0,
+        "logisticsTrips": 0,
+        "penaltyMinor": 0,
+        "meanEmployment": 3.853,
+        "energyPaidTicks": 6668,
+        "duration": 10000,
+        "workshopUseBp": 1942,
+        "firstII": null,
+        "enterpriseCount": 4,
+        "enterprisesReachingII": 0
+      },
+      "enterprises": {
+        "1251": {
+          "actor": 1,
+          "industry": "food",
+          "first": 383,
+          "ii": null
+        },
+        "1263": {
+          "actor": 5,
+          "industry": "food",
+          "first": 419,
+          "ii": null
+        },
+        "1282": {
+          "actor": 2,
+          "industry": "woodworking",
+          "first": 421,
+          "ii": null
+        },
+        "1289": {
+          "actor": 3,
+          "industry": "materials",
+          "first": 451,
+          "ii": null
+        },
+        "1296": {
+          "actor": 4,
+          "industry": "woodworking",
+          "first": 462,
+          "ii": null
+        }
+      },
+      "traceIndex": {
+        "version": 1,
+        "actor": null,
+        "from": 1,
+        "to": 10000,
+        "rows": 24653,
+        "omittedRows": 0,
+        "maximumRows": 50000,
+        "maximumBytes": 16777216
+      },
+      "competitive": {
+        "totals": {
+          "employmentTicks": 4314,
+          "busyTicks": 5576,
+          "noCashTicks": 0,
+          "lowReserveTicks": 59,
+          "stoppedCashTicks": 0,
+          "workshopPossibleTicks": 3869,
+          "ownerTravelTicks": 5019,
+          "ownerDevelopmentTicks": 1722,
+          "grantsMinor": 393468,
+          "capexMinor": 387000,
+          "ownerHandlingTicks": 133,
+          "ownerSupplyTicks": 1042,
+          "unallocatedImportMinor": 50000,
+          "importsMinor": 50000,
+          "ownerSalesTicks": 2564,
+          "built": 5,
+          "wagesMinor": 43830,
+          "workshopAdvanceEnergyEvents": 797,
+          "otherOperatingCostMinor": 1213,
+          "ownerHarvestTicks": 243,
+          "output": 151,
+          "xp": 151,
+          "paidOutput": 97,
+          "productionPaidMinor": 86304,
+          "salesMinor": 88528,
+          "operatingMinor": -6515,
+          "maxLevel": 1,
+          "rawPaidUnits": 4,
+          "vehiclePurchases": 0,
+          "equipmentUnits": 0,
+          "logisticsTrips": 0,
+          "penaltyMinor": 0,
+          "meanEmployment": 3.595,
+          "energyPaidTicks": 797,
+          "duration": 1200
+        },
+        "actors": {
+          "1": {
+            "maxLevel": 1,
+            "employmentTicks": 860,
+            "busyTicks": 1103,
+            "noCashTicks": 0,
+            "lowReserveTicks": 0,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 818,
+            "ownerTravelTicks": 955,
+            "ownerDevelopmentTicks": 301,
+            "grantsMinor": 78232,
+            "capexMinor": 77000,
+            "ownerHandlingTicks": 27,
+            "ownerSupplyTicks": 232,
+            "unallocatedImportMinor": 9375,
+            "importsMinor": 9375,
+            "ownerSalesTicks": 520,
+            "built": 1,
+            "wagesMinor": 8055,
+            "workshopAdvanceEnergyEvents": 150,
+            "otherOperatingCostMinor": 224,
+            "ownerHarvestTicks": 71,
+            "output": 28,
+            "xp": 28,
+            "paidOutput": 27,
+            "productionPaidMinor": 23983,
+            "salesMinor": 23983,
+            "operatingMinor": 6329,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "rawPaidUnits": 0,
+            "meanEmployment": 0.7167,
+            "energyPaidTicks": 150,
+            "duration": 1200
+          },
+          "2": {
+            "maxLevel": 1,
+            "employmentTicks": 864,
+            "busyTicks": 1107,
+            "noCashTicks": 0,
+            "lowReserveTicks": 0,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 780,
+            "ownerTravelTicks": 980,
+            "ownerDevelopmentTicks": 338,
+            "grantsMinor": 78232,
+            "capexMinor": 77000,
+            "ownerHandlingTicks": 27,
+            "ownerSupplyTicks": 212,
+            "unallocatedImportMinor": 9375,
+            "importsMinor": 9375,
+            "ownerSalesTicks": 450,
+            "built": 1,
+            "wagesMinor": 9405,
+            "workshopAdvanceEnergyEvents": 175,
+            "otherOperatingCostMinor": 261,
+            "ownerHarvestTicks": 60,
+            "output": 32,
+            "xp": 32,
+            "paidOutput": 24,
+            "productionPaidMinor": 21692,
+            "salesMinor": 21692,
+            "operatingMinor": 2651,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "rawPaidUnits": 0,
+            "meanEmployment": 0.72,
+            "energyPaidTicks": 175,
+            "duration": 1200
+          },
+          "3": {
+            "maxLevel": 1,
+            "employmentTicks": 980,
+            "busyTicks": 1139,
+            "noCashTicks": 0,
+            "lowReserveTicks": 59,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 750,
+            "ownerTravelTicks": 1034,
+            "ownerDevelopmentTicks": 367,
+            "grantsMinor": 80540,
+            "capexMinor": 79000,
+            "ownerHandlingTicks": 24,
+            "ownerSupplyTicks": 208,
+            "unallocatedImportMinor": 12500,
+            "importsMinor": 12500,
+            "ownerSalesTicks": 529,
+            "built": 1,
+            "ownerHarvestTicks": 46,
+            "rawPaidUnits": 3,
+            "salesMinor": 18311,
+            "wagesMinor": 10125,
+            "workshopAdvanceEnergyEvents": 183,
+            "otherOperatingCostMinor": 280,
+            "output": 35,
+            "xp": 35,
+            "paidOutput": 20,
+            "productionPaidMinor": 16652,
+            "operatingMinor": -4594,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 0.8167,
+            "energyPaidTicks": 183,
+            "duration": 1200
+          },
+          "4": {
+            "maxLevel": 1,
+            "employmentTicks": 750,
+            "busyTicks": 1135,
+            "noCashTicks": 0,
+            "lowReserveTicks": 0,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 739,
+            "ownerTravelTicks": 1057,
+            "ownerDevelopmentTicks": 379,
+            "grantsMinor": 78232,
+            "capexMinor": 77000,
+            "ownerHandlingTicks": 26,
+            "ownerSupplyTicks": 185,
+            "unallocatedImportMinor": 9375,
+            "importsMinor": 9375,
+            "ownerSalesTicks": 545,
+            "built": 1,
+            "ownerHarvestTicks": 26,
+            "wagesMinor": 8175,
+            "workshopAdvanceEnergyEvents": 137,
+            "otherOperatingCostMinor": 224,
+            "output": 28,
+            "xp": 28,
+            "rawPaidUnits": 1,
+            "salesMinor": 9032,
+            "paidOutput": 9,
+            "productionPaidMinor": 8467,
+            "operatingMinor": -8742,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "meanEmployment": 0.625,
+            "energyPaidTicks": 137,
+            "duration": 1200
+          },
+          "5": {
+            "maxLevel": 1,
+            "employmentTicks": 860,
+            "busyTicks": 1092,
+            "noCashTicks": 0,
+            "lowReserveTicks": 0,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 782,
+            "ownerTravelTicks": 993,
+            "ownerDevelopmentTicks": 337,
+            "grantsMinor": 78232,
+            "capexMinor": 77000,
+            "ownerHandlingTicks": 29,
+            "ownerSupplyTicks": 205,
+            "unallocatedImportMinor": 9375,
+            "importsMinor": 9375,
+            "ownerSalesTicks": 520,
+            "built": 1,
+            "wagesMinor": 8070,
+            "workshopAdvanceEnergyEvents": 152,
+            "otherOperatingCostMinor": 224,
+            "ownerHarvestTicks": 40,
+            "output": 28,
+            "xp": 28,
+            "paidOutput": 17,
+            "productionPaidMinor": 15510,
+            "salesMinor": 15510,
+            "operatingMinor": -2159,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "rawPaidUnits": 0,
+            "meanEmployment": 0.7167,
+            "energyPaidTicks": 152,
+            "duration": 1200
+          }
+        },
+        "capitalMarket": {
+          "fundedIndustrialUnits": 229,
+          "releasedIndustrialUnits": 113,
+          "monetaryBudgetMinor": 521403
+        }
+      },
+      "sandbox": {
+        "totals": {
+          "ownerHarvestTicks": 1885,
+          "ownerSupplyTicks": 2330,
+          "employmentTicks": 42516,
+          "busyTicks": 31514,
+          "noCashTicks": 0,
+          "lowReserveTicks": 282,
+          "stoppedCashTicks": 0,
+          "workshopPossibleTicks": 44000,
+          "ownerTravelTicks": 26632,
+          "ownerHandlingTicks": 476,
+          "ownerSalesTicks": 26139,
+          "paidOutput": 1310,
+          "productionPaidMinor": 1167035,
+          "salesMinor": 1416256,
+          "capexMinor": 100000,
+          "wagesMinor": 405240,
+          "workshopAdvanceEnergyEvents": 7284,
+          "otherOperatingCostMinor": 238395,
+          "output": 1400,
+          "xp": 1400,
+          "rawPaidUnits": 608,
+          "operatingMinor": 772621,
+          "maxLevel": 0,
+          "grantsMinor": 0,
+          "vehiclePurchases": 0,
+          "equipmentUnits": 0,
+          "logisticsTrips": 0,
+          "penaltyMinor": 0,
+          "ownerDevelopmentTicks": 0,
+          "meanEmployment": 4.8314,
+          "energyPaidTicks": 7284,
+          "duration": 8800
+        },
+        "actors": {
+          "1": {
+            "ownerHarvestTicks": 285,
+            "ownerSupplyTicks": 589,
+            "employmentTicks": 7440,
+            "busyTicks": 4992,
+            "noCashTicks": 0,
+            "lowReserveTicks": 83,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 8800,
+            "maxLevel": 0,
+            "ownerTravelTicks": 4067,
+            "ownerHandlingTicks": 61,
+            "ownerSalesTicks": 3717,
+            "paidOutput": 214,
+            "productionPaidMinor": 190922,
+            "salesMinor": 209403,
+            "capexMinor": 20000,
+            "wagesMinor": 68085,
+            "workshopAdvanceEnergyEvents": 1263,
+            "otherOperatingCostMinor": 27988,
+            "output": 236,
+            "xp": 236,
+            "rawPaidUnits": 50,
+            "operatingMinor": 113330,
+            "grantsMinor": 0,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "ownerDevelopmentTicks": 0,
+            "meanEmployment": 0.8455,
+            "energyPaidTicks": 1263,
+            "duration": 8800
+          },
+          "2": {
+            "workshopAdvanceEnergyEvents": 1881,
+            "ownerTravelTicks": 5692,
+            "wagesMinor": 105210,
+            "otherOperatingCostMinor": 89407,
+            "employmentTicks": 11236,
+            "busyTicks": 6648,
+            "noCashTicks": 0,
+            "lowReserveTicks": 69,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 8800,
+            "maxLevel": 0,
+            "output": 364,
+            "xp": 364,
+            "capexMinor": 20000,
+            "ownerSalesTicks": 5676,
+            "ownerHandlingTicks": 126,
+            "paidOutput": 337,
+            "productionPaidMinor": 306006,
+            "salesMinor": 376687,
+            "ownerSupplyTicks": 403,
+            "ownerHarvestTicks": 318,
+            "rawPaidUnits": 146,
+            "operatingMinor": 182070,
+            "grantsMinor": 0,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "ownerDevelopmentTicks": 0,
+            "meanEmployment": 1.2768,
+            "energyPaidTicks": 1881,
+            "duration": 8800
+          },
+          "3": {
+            "ownerTravelTicks": 7374,
+            "ownerSalesTicks": 7400,
+            "employmentTicks": 5120,
+            "busyTicks": 8309,
+            "noCashTicks": 0,
+            "lowReserveTicks": 130,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 8800,
+            "maxLevel": 0,
+            "ownerHandlingTicks": 125,
+            "paidOutput": 133,
+            "productionPaidMinor": 107880,
+            "salesMinor": 188523,
+            "ownerSupplyTicks": 452,
+            "ownerHarvestTicks": 438,
+            "wagesMinor": 52185,
+            "workshopAdvanceEnergyEvents": 929,
+            "otherOperatingCostMinor": 19140,
+            "output": 180,
+            "xp": 180,
+            "capexMinor": 20000,
+            "rawPaidUnits": 161,
+            "operatingMinor": 117198,
+            "grantsMinor": 0,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "ownerDevelopmentTicks": 0,
+            "meanEmployment": 0.5818,
+            "energyPaidTicks": 929,
+            "duration": 8800
+          },
+          "4": {
+            "ownerTravelTicks": 5950,
+            "ownerSalesTicks": 6169,
+            "employmentTicks": 9730,
+            "busyTicks": 7051,
+            "noCashTicks": 0,
+            "lowReserveTicks": 0,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 8800,
+            "maxLevel": 0,
+            "ownerHandlingTicks": 101,
+            "paidOutput": 328,
+            "productionPaidMinor": 293612,
+            "salesMinor": 360872,
+            "ownerSupplyTicks": 349,
+            "ownerHarvestTicks": 544,
+            "wagesMinor": 96285,
+            "workshopAdvanceEnergyEvents": 1714,
+            "otherOperatingCostMinor": 65656,
+            "output": 332,
+            "xp": 332,
+            "capexMinor": 20000,
+            "rawPaidUnits": 222,
+            "operatingMinor": 198931,
+            "grantsMinor": 0,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "ownerDevelopmentTicks": 0,
+            "meanEmployment": 1.1057,
+            "energyPaidTicks": 1714,
+            "duration": 8800
+          },
+          "5": {
+            "employmentTicks": 8990,
+            "busyTicks": 4514,
+            "noCashTicks": 0,
+            "lowReserveTicks": 0,
+            "stoppedCashTicks": 0,
+            "workshopPossibleTicks": 8800,
+            "maxLevel": 0,
+            "paidOutput": 298,
+            "productionPaidMinor": 268615,
+            "salesMinor": 280771,
+            "ownerTravelTicks": 3549,
+            "ownerSupplyTicks": 537,
+            "ownerHarvestTicks": 300,
+            "ownerHandlingTicks": 63,
+            "ownerSalesTicks": 3177,
+            "capexMinor": 20000,
+            "wagesMinor": 83475,
+            "workshopAdvanceEnergyEvents": 1497,
+            "otherOperatingCostMinor": 36204,
+            "output": 288,
+            "xp": 288,
+            "rawPaidUnits": 29,
+            "operatingMinor": 161092,
+            "grantsMinor": 0,
+            "vehiclePurchases": 0,
+            "equipmentUnits": 0,
+            "logisticsTrips": 0,
+            "penaltyMinor": 0,
+            "ownerDevelopmentTicks": 0,
+            "meanEmployment": 1.0216,
+            "energyPaidTicks": 1497,
+            "duration": 8800
+          }
+        },
+        "capitalMarket": {
+          "fundedIndustrialUnits": 1962,
+          "releasedIndustrialUnits": 673,
+          "monetaryBudgetMinor": 3681454
+        }
+      },
+      "observedWorldPhases": {
+        "Competitive": {
+          "ticks": 1200,
+          "workshopTicks": 3869,
+          "advancedWorkshopTicks": 898,
+          "employedTicks": 4314,
+          "outputUnits": 151,
+          "ticksByReason": {
+            "UserPaused": 514,
+            "NoStaff": 1895,
+            "Working": 898,
+            "NoInputs": 562
+          }
+        },
+        "Sandbox": {
+          "ticks": 8800,
+          "workshopTicks": 44000,
+          "advancedWorkshopTicks": 8120,
+          "employedTicks": 42516,
+          "outputUnits": 1400,
+          "ticksByReason": {
+            "UserPaused": 19919,
+            "Working": 8120,
+            "NoStaff": 11852,
+            "NoInputs": 4096,
+            "NoMoney": 13
+          }
+        }
+      }
+    }
+  ],
+  "paired": [
+    {
+      "contrast": "C-A",
+      "seed": 100,
+      "commonCompetitiveThrough": 1200,
+      "commonA": {
+        "employmentTicks": 3454,
+        "busyTicks": 4473,
+        "noCashTicks": 0,
+        "lowReserveTicks": 59,
+        "stoppedCashTicks": 0,
+        "workshopPossibleTicks": 3051,
+        "ownerTravelTicks": 4064,
+        "ownerDevelopmentTicks": 1421,
+        "grantsMinor": 315236,
+        "capexMinor": 310000,
+        "ownerHandlingTicks": 106,
+        "ownerSupplyTicks": 810,
+        "unallocatedImportMinor": 40625,
+        "importsMinor": 40625,
+        "ownerSalesTicks": 2044,
+        "built": 4,
+        "wagesMinor": 35775,
+        "workshopAdvanceEnergyEvents": 647,
+        "otherOperatingCostMinor": 989,
+        "ownerHarvestTicks": 172,
+        "output": 123,
+        "xp": 123,
+        "paidOutput": 70,
+        "productionPaidMinor": 62321,
+        "salesMinor": 64545,
+        "operatingMinor": -12844,
+        "maxLevel": 1,
+        "rawPaidUnits": 4,
+        "vehiclePurchases": 0,
+        "equipmentUnits": 0,
+        "logisticsTrips": 0,
+        "penaltyMinor": 0,
+        "meanEmployment": 2.8783,
+        "energyPaidTicks": 647,
+        "duration": 1200
+      },
+      "commonB": {
+        "employmentTicks": 3454,
+        "busyTicks": 4473,
+        "noCashTicks": 0,
+        "lowReserveTicks": 59,
+        "stoppedCashTicks": 0,
+        "workshopPossibleTicks": 3051,
+        "ownerTravelTicks": 4064,
+        "ownerDevelopmentTicks": 1421,
+        "grantsMinor": 315236,
+        "capexMinor": 310000,
+        "ownerHandlingTicks": 106,
+        "ownerSupplyTicks": 810,
+        "unallocatedImportMinor": 40625,
+        "importsMinor": 40625,
+        "ownerSalesTicks": 2044,
+        "built": 4,
+        "wagesMinor": 35775,
+        "workshopAdvanceEnergyEvents": 647,
+        "otherOperatingCostMinor": 989,
+        "ownerHarvestTicks": 172,
+        "output": 123,
+        "xp": 123,
+        "paidOutput": 70,
+        "productionPaidMinor": 62321,
+        "salesMinor": 64545,
+        "operatingMinor": -12844,
+        "maxLevel": 1,
+        "rawPaidUnits": 4,
+        "vehiclePurchases": 0,
+        "equipmentUnits": 0,
+        "logisticsTrips": 0,
+        "penaltyMinor": 0,
+        "meanEmployment": 2.8783,
+        "energyPaidTicks": 647,
+        "duration": 1200
+      },
+      "commonDifference": {
+        "output": 0,
+        "paidOutput": 0,
+        "salesMinor": 0,
+        "operatingMinor": 0,
+        "capexMinor": 0,
+        "grantsMinor": 0,
+        "wagesMinor": 0,
+        "meanEmployment": 0.0,
+        "maxLevel": 0,
+        "xp": 0,
+        "vehiclePurchases": 0,
+        "equipmentUnits": 0,
+        "logisticsTrips": 0,
+        "penaltyMinor": 0,
+        "noCashTicks": 0,
+        "lowReserveTicks": 0,
+        "productionPaidMinor": 0,
+        "rawPaidUnits": 0,
+        "ownerHarvestTicks": 0,
+        "ownerTravelTicks": 0,
+        "ownerSupplyTicks": 0,
+        "ownerDevelopmentTicks": 0,
+        "ownerSalesTicks": 0
+      },
+      "fullDifference": {
+        "output": -93,
+        "paidOutput": 92,
+        "salesMinor": 174387,
+        "operatingMinor": 133370,
+        "capexMinor": -190000,
+        "grantsMinor": 0,
+        "wagesMinor": -31951,
+        "meanEmployment": -1.0654,
+        "workshopUseBp": -266,
+        "maxLevel": 0,
+        "xp": -93,
+        "vehiclePurchases": -3,
+        "equipmentUnits": -256,
+        "logisticsTrips": 0,
+        "penaltyMinor": 0,
+        "noCashTicks": 0,
+        "lowReserveTicks": 0,
+        "productionPaidMinor": 88927,
+        "rawPaidUnits": 150,
+        "ownerHarvestTicks": 178,
+        "ownerTravelTicks": -2589,
+        "ownerSupplyTicks": -2522,
+        "ownerDevelopmentTicks": -281,
+        "ownerSalesTicks": 1423
+      }
+    }
+  ],
+  "seriesComplete": false
+}

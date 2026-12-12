@@ -1,0 +1,9 @@
+{
+  "fromTick": 7000,
+  "toTick": 7020,
+  "seed": 100,
+  "worldStateHash": "482dbe7be7bb34d207ae70e203dbaaefd34abddbc1dfc292a8c7599af1b445a6",
+  "controllerStateHash": "e45c5a5545be0ced1d4aac7eb5cc0ea07b91ebd0c64951ed0d9fd4146a201ce2",
+  "decisionRows": 3704,
+  "decisionSha256": "5f0b57d9ed617ec3d277dc27e6a2ec500e5b6bed3ce3765cea02d123c65778be"
+}
