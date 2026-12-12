@@ -77,7 +77,7 @@ public sealed partial class AlgorithmicController
             Move(steps,last,destination.Position);steps.Add(new(new(ActionKind.Transfer,Source:carrier.Id,Destination:destination.Id,ItemId:missing.ItemId,Quantity:q)));
             return new(goal,reason+":"+missing.ItemId,150000*settings.ExpansionWeight/100,steps.ToArray());
         }
-        foreach(var b in o.Buildings.Where(b=>b.Kind==BuildingKind.Production))
+        foreach(var b in o.Buildings.Where(b=>!UsesStrategicMedium&&b.Kind==BuildingKind.Production))
         {
             if(d.Projects.Any(p=>p.BuildingId==b.Id.Value)||o.Enterprises.Single(e=>e.Id.Value==b.Id.Value).ReasonCode=="PreparingDemolition")
             {Gate(b,"ExistingProjectOrDemolition");continue;}

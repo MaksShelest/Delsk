@@ -38,7 +38,7 @@ ORDINARY_PROFILES.update(('ordinary-e2-'+variant, variant) for variant in REBALA
 # Deliberately narrow scalar surface; catalogues/geometry stay in source profiles.
 FACTORS = {
     'npc.difficulty': ['Easy', 'Medium', 'Hard'],
-    'npc.productionPolicy': ['control', 'continuous-production-v1', 'demand-liquidity-v2'],
+    'npc.productionPolicy': ['control', 'continuous-production-v1', 'demand-liquidity-v2', 'strategic-medium-v1'],
     'world.rebalance': ['control', *REBALANCING_PROFILES],
     'model.selection': ['ranked-control', 'llm'],
     'npc.negotiationsEnabled': [True, False],

@@ -55,7 +55,8 @@ def measure(directory):
     # Actual payments, not funding/holds. Internal payments cancel in the city aggregate.
     buyers = {p['id']['value'] for p in state['participants']}
     purchases = sum(a['paidMinor'] for a in state['marketAllocations'] if a['buyer']['value'] in buyers)
-    purchases += sum(c['paidMinor'] for c in state['deliveryContracts'] if c['buyer']['value'] in buyers)
+    purchases += sum(c['paidMinor'] for c in state['deliveryContracts']
+                     if c['buyer'] is not None and c['buyer']['value'] in buyers)
     fines = sum(c['fineMinor'] for c in state['deliveryContracts']) + sum(a['fineMinor'] for a in state['marketAllocations'])
     profit = revenue-purchases-costs-fines
     result.update(realizedRevenueMinor=revenue,operatingCashProfitMinor=profit,
