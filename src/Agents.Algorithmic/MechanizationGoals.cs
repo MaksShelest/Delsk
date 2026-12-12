@@ -7,7 +7,7 @@ public sealed partial class AlgorithmicController
     private IEnumerable<InvestmentOption> MechanizationInvestments(ControllerObservation o, long horizon)
     {
         if (o.Fleet is not { } fleet || fleet.OwnRequests.Length > 0 || !fleet.CatalogWaits.IsDefaultOrEmpty) yield break;
-        foreach (var e in o.Enterprises.Where(e => e.CompletedBatches > 0))
+        foreach (var e in o.Enterprises.Where(e => e.CompletedBatches >= (_state.Settings.Reference?.StableBatches ?? 1)))
         {
             var recipe = o.Map.Recipes.Single(r => r.Id == e.RecipeId);
             var input = Inventory(o, e.InputId);

@@ -112,6 +112,10 @@ internal sealed class ModelServices : IAsyncDisposable
         if (advisory is not null && ordinary is null) throw new ArgumentException("Advisory benchmark requires ordinary new-game options");
         var policy = _config.Policy ?? new();
         if (_mode == "off") policy = policy with { Enabled = false };
+        if (config.ResearchActors?.Any(a => a.Template == "Medium+LLM" &&
+            (!policy.Enabled || _config.HybridActors is { } ids && !ids.Contains(a.ActorId) ||
+             _config.Bindings is { } bindings && bindings.GetValueOrDefault(a.ActorId.ToString()) is null)) == true)
+            throw new ArgumentException("Для Medium + LLM требуется активная привязка модели");
         return AutonomousRun.Configure(session, definition, controllers, c =>
             c.Actor.Value == config.HumanActorId ||
             _config.HybridActors is { } selected && !selected.Contains(c.Actor.Value) ||

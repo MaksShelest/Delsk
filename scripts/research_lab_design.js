@@ -14,7 +14,7 @@ window.designLab=(()=>{
   growthPeriodTicks:'Период роста',growthPerPeriod:'Прирост населения',playerWageStepMinor:'Шаг ставки',wageAttractionExponent:'Сила влияния зарплаты',
   basePriceMinor:'Базовая цена',purchasePriceMinor:'Цена участка',leasePriceMinor:'Аренда',leaseTicks:'Срок аренды',package:'Объём поставки',refreshTicks:'Период пополнения',
   unitPriceMinor:'Цена единицы',fullStaffTicks:'Цикл при полном штате',outputQuantity:'Выпуск за цикл',energyPerBatchMinor:'Энергия на партию',minimumStaff:'Минимум работников',
-  quantity:'Количество',plotPriceMinor:'Стоимость земли',shopSitePriceMinor:'Торговый участок',landReservationTicks:'Бронь земли',priceMinor:'Цена',
+  quantity:'Количество',plotPriceMinor:'Цена клетки · 6 клеток в участке',shopSitePriceMinor:'Торговый участок',landReservationTicks:'Бронь земли',priceMinor:'Цена',
   constructionTicks:'Длительность стройки',inputCapacity:'Вместимость приёмки',outputCapacity:'Вместимость выпуска',wageMinor:'Ставка',cycleQuantity:'Добыча за цикл',
   cycleTicks:'Длительность цикла',storageCapacity:'Вместимость техники',minimumCrew:'Минимальный экипаж',crewCapacity:'Мест в экипаже',ticks:'Длительность',
   xpPerUnit:'XP на единицу',xp:'Порог расширения, XP',starterExpansionXp:'Особый порог XP (0 — общий)',capacityVolume:'Вместимость',speed:'Скорость',handlingMax:'Предел погрузки',
@@ -173,7 +173,7 @@ window.designLab=(()=>{
   }
  }
  function replace(a){
-  if(!a||!schema.templates.includes(a.template)||!a.settings||typeof a.settings!=='object')throw Error('Проверьте шаблон NPC');
+  if(!a||!schema.templates.includes(a.template)||!a.settings||typeof a.settings!=='object'||Array.isArray(a.settings)||Object.values(a.settings).includes(null))throw Error('Проверьте шаблон NPC');
   actors[selected]={...clone(a),actorId:selected+2};actorModel();panel.actor={};draw('actor');refreshCity();
  }
  function snapshot(k){return k==='actor'?clone(actor()):{profile:profile(),changes:clone(balance)};}
@@ -183,6 +183,9 @@ window.designLab=(()=>{
   $('city-profile').value=data.profile;balance=clone(data.changes);await open();
  }
  function addAxis(path,label,values,choices){
+  const value=path=>balance[path]??schema.fields[path]?.value;
+  if(value('labor.mobilityNumerator')>value('labor.mobilityDenominator'))return 'Рынок труда · числитель выше знаменателя';
+  if(Object.keys(balance).some(path=>!Object.hasOwn(schema.fields,path)))return 'Неизвестный параметр профиля';
   if(axes.some(a=>a.path===path))throw Error('Фактор уже выбран');
   if(axes.length>=6)throw Error('Доступно до 6 факторов');
   axes.push({path,label,values,choices});renderAxes();$('group-factors').open=true;refreshCity();
@@ -256,10 +259,14 @@ window.designLab=(()=>{
   for(const a of active()){
    const list=rows('actor',a),bad=list.find(invalid);
    if(bad)return 'NPC '+a.actorId+' · '+bad.label;
+   if(a.template==='custom'&&a.settings.productionPolicy&&a.settings.productionPolicy!=='continuous-production-v1'&&(a.settings.difficulty??'Medium')!=='Medium')return 'NPC '+a.actorId+' · данная политика требует Medium';
    if((a.settings.baseWageMinor??schema.npc.baseWageMinor)>(a.settings.maximumWageMinor??schema.npc.maximumWageMinor))return 'NPC '+a.actorId+' · ставка выше предела';
    if((a.settings.planning?.maxCandidates??12)>(a.settings.planning?.maxEvaluations??32))return 'NPC '+a.actorId+' · недостаточно оценок';
    if(a.template==='Medium+LLM'&&($('city-management').value!=='hybrid'||!$('city-roster').querySelector('[value="'+a.actorId+'"]:checked')))return 'Подключите NPC '+a.actorId+' к модели';
   }
+  const value=path=>balance[path]??schema.fields[path]?.value;
+  if(value('labor.mobilityNumerator')>value('labor.mobilityDenominator'))return 'Рынок труда · числитель выше знаменателя';
+  if(Object.keys(balance).some(path=>!Object.hasOwn(schema.fields,path)))return 'Неизвестный параметр профиля';
   if(axes.some(a=>!a.values.length||a.values.length>32||new Set(a.values).size!==a.values.length||!a.choices&&a.values.some(v=>!Number.isSafeInteger(v)||v<0)))return 'Проверьте значения факторов';
   if(combinations()>64||runs()>10000)return 'Лимит 64 комбинации и 10 000 прогонов';
   return '';

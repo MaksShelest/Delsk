@@ -7,6 +7,8 @@ from pathlib import Path
 import secrets
 import shutil
 import tempfile
+import subprocess
+import uuid
 import threading
 import zipfile
 from urllib.parse import urlsplit, unquote, parse_qs
@@ -237,7 +239,6 @@ def make_server(lab, port=8765):
                     raise ValueError('Use a JSON body up to2MiB')
                 data = json.loads(self.rfile.read(size), object_pairs_hook=unique)
                 if self.path == '/api/bench':
-                    import subprocess
                     from research_lab import integer
                     from research_lab_launch import RUNNER
                     if not integer(data.get('rate'), 0, 1000000):
@@ -248,7 +249,6 @@ def make_server(lab, port=8765):
                         raise ValueError(result.stderr[-1200:])
                     rows = json.loads(result.stdout)
                     report = dict(version=1, rate=data['rate'], rows=rows)
-                    import uuid
                     write(lab.workspace/'diagnostics'/(uuid.uuid4().hex+'.json'), report)
                     return self.send(200, report)
                 if self.path=='/api/manage':return self.send(200,lab.views.manage(data))
@@ -312,7 +312,7 @@ def make_server(lab, port=8765):
                 else:
                     return self.send(404, {'error':'Unknown route'})
                 return self.send(200, lab.snapshot())
-            except (ValueError, KeyError, TypeError, OSError) as e:
+            except (ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as e:
                 return self.send(400, {'error':str(e)})
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     # Finish admitted validation/download requests before the owner releases its queue lock.

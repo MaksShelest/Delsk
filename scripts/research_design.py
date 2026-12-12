@@ -72,7 +72,8 @@ def economy_fields(profile):
     add(5, 'rules.services', 'responseTicks minimumFeeMinor fixedFeeMinor blockFeeMinor volumeBlock distanceBlock costMarkupBasisPoints driverWageMinor')
     add(5, 'rules.billing', 'invoicePeriod graceTicks penaltyPeriod penaltyBasisPoints cityShareBasisPoints lightIncrementMinor')
     add(6, 'capitalDemand', 'periodTicks bootstrapBaseBudgetMinor demandNumerator demandDenominator orderTtlTicks priceScaleBasisPoints')
-    add(6, 'capitalDemand.allocation', 'starterOrderQuantity productionBudgetPercent maximumBudgetMultiplier')
+    if 'allocation' in w['capitalDemand']:
+        add(6, 'capitalDemand.allocation', 'starterOrderQuantity productionBudgetPercent maximumBudgetMultiplier')
     add(6, 'market', 'auctionRoundTicks auctionRounds minimumRaiseMinor pickupTtlTicks pickupFineBasisPoints')
     add(6, 'delivery', 'contractTtlTicks fineBasisPoints offerTtlTicks', 'Доставка')
     return rows

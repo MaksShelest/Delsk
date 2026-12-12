@@ -36,6 +36,7 @@ public static class VNextLabEconomyProfile
         });
         return profile with { World = world with { Recipes = recipes, Rules = rules with
         {
+            IndustrialParcels = rules.IndustrialParcels! with { ResearchCellMinor = world.PlotPriceMinor == IndustrialParcelRules.CellPriceMinor ? null : world.PlotPriceMinor },
             Development = development with { Industries = [..industries] },
             Fleet = fleet with { Models = [..fleet.Models.Select(ResolveModel)] }
         } } };

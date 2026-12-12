@@ -18,6 +18,8 @@ internal static class AutonomousRun
         if (economics is not null) config = config with { Npcs = config.Npcs.Select(n => AlgorithmicController.WithEconomy(n, economics.Npc)).ToArray() };
         if (config.ResearchActors is { } actors)
         {
+            if (decorate is null && actors.Any(a => a.Template == "Medium+LLM"))
+                throw new ArgumentException("Medium + LLM требует гибридного режима");
             if (ordinary is null || !actors.Select(a => a.ActorId).Order().SequenceEqual(ordinary.Controllers.Select(a => a.ActorId).Order()))
                 throw new ArgumentException("Research actors must cover every NPC exactly once");
             config = config with { Npcs = config.Npcs.Select(n => n.ActorId == config.HumanActorId ? n :

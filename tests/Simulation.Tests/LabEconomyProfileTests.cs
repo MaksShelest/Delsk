@@ -10,6 +10,45 @@ public class LabEconomyProfileTests
     private static EconomyProfile Control() => VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile());
 
     [Fact]
+    public void CustomProfileRebuildsDependenciesAndPreservesOrdinaryDefaults()
+    {
+        var control = Control();
+        var world = control.World;
+        var development = world.Rules.Development! with { ExpansionXp = [300, 1500, 9000, 30000] };
+        var variant = control with
+        {
+            Id = VNextLabEconomyProfile.CustomId,
+            World = world with
+            {
+                Population = 25, StartingCashMinor = 23123, PlotPriceMinor = 3000,
+                Rules = world.Rules with { Development = development },
+                Recipes = world.Recipes.Select(r => r.Id == "saw_planks" ? r with { FullStaffTicks = 21 } : r).ToArray()
+            }
+        };
+        var profile = EconomyProfile.Read(EconomyProfile.RefreshProjectionPayload(
+            Encoding.UTF8.GetString(VNextSupportedProfile.Serialize(variant))));
+        var map = System.Text.Json.JsonSerializer.Deserialize<ScenarioDefinition>(
+            OrdinaryNewGameTests.Text(PlayMaps.NewGameResource(PlayMaps.CompactValley).Replace("Play.", "")), SimulationJson.Options)!;
+        var result = OrdinaryNewGame.Resolve(map, profile, new(3, Seed:42, StartingIndustry:"food"),
+            vnextBalance:MapDesignTests.Balance());
+        var engine = new SimulationEngine(result.Scenario);
+        Assert.Equal(100, result.Scenario.Population);
+        Assert.Equal(23123, engine.Observe(new(2)).Account.BalanceMinor);
+        Assert.Equal(18000, engine.ProvincialProgramOf(new(1))!.ParcelReserved);
+        var session = new GameSession(engine);
+        var anchor = engine.DevelopmentOf(new(1))!.BuildAnchors.First();
+        var plot = engine.Observe(new(1)).Plots.Single(p => p.Position == anchor);
+        StorageC1Tests.Move(session, anchor);
+        StorageC1Tests.Step(session, new(ActionKind.BuyPlot, Plot:plot.Id));
+        Assert.Equal(18000, engine.Ledger().Single(l => l.Reason == "ParcelPurchase").AmountMinor);
+        Assert.Equal(95, result.Scenario.Recipes.Single(r => r.Id == "saw_planks_v2").FullStaffTicks);
+        Assert.Equal(300, engine.DevelopmentOf(new(2))!.Rules.ExpansionThreshold("woodworking", 2));
+        Assert.Equal(600, control.World.Rules.Development!.ExpansionThreshold("woodworking", 2));
+        Assert.Throws<ArgumentException>(() => (development with { ExpansionXp = [300, 300, 9000, 30000] }).Validate());
+        Assert.Equal(engine.ComputeStateHash(), CheckpointStore.Decode(CheckpointStore.Encode(session)).Engine.ComputeStateHash());
+    }
+
+    [Fact]
     public void VariantsRoundTripAndApplyIndependentFactors()
     {
         var control = Control();

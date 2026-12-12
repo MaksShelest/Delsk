@@ -260,7 +260,7 @@ public static class FriendlyGuidance
         string L(string ru, string en) => PlayerText.Local(language, ru, en);
         string name = CheapestFactory(scenario) is { } type ? PlayerText.Enterprise(language, type.Id, 1) : L("предприятия", "a factory");
         bool parcel = IndustrialParcelRules.Applies(view.Economy);
-        long price = parcel ? IndustrialParcelRules.PriceMinor : plot.PriceMinor;
+        long price = parcel ? view.Economy!.IndustrialParcels!.ParcelCost() : plot.PriceMinor;
         string detail = parcel
             ? L("Первая продажа уже подтверждена. Следующий шаг — весь участок 2×3 под ", "The first sale is confirmed. The next step is the whole 2×3 parcel for ") + name + L(". Шесть клеток, подъезд и место для полного развития стоят ", ". Six cells, the entrance and room to develop fully cost ") + PlayerText.Money(price, language) + L(".", ".")
             : L("Первая продажа уже подтверждена. Следующий шаг — свой участок под ", "The first sale is confirmed. The next step is your own plot for ") + name + L(". Цена участка ", ". Plot price ") + PlayerText.Money(plot.PriceMinor, language) + L(". Это цена земли, не цена здания.", ". This is the land price, not the building price.");
@@ -376,7 +376,7 @@ public static class FriendlyGuidance
     {
         if (IndustrialParcelRules.Applies(view.Economy) && scenario.Layout is { } layout)
         {
-            var freeCells = view.Plots.Where(PlayContext.ParcelCellFree).ToDictionary(p => p.Position);
+            var freeCells = view.Plots.Where(p => PlayContext.ParcelCellFree(p, view.Economy!.IndustrialParcels!.CellCost())).ToDictionary(p => p.Position);
             return layout.IndustrialLots
                 .Where(lot => lot.Cells.All(freeCells.ContainsKey))
                 .Select(lot => (Lot: lot, Frame: IndustrialParcels.TryFrame(lot)))
