@@ -32,10 +32,15 @@ ORDINARY_PROFILES = {
     'ordinary-development': 'development',
     'ordinary-combined': 'combined',
 }
+REBALANCING_PROFILES = ('cycle-150','cycle-200','wage-10','wage-08','sputnik-675','sputnik-450',
+                        'cycle-150-wage-10','cycle-150-wage-10-sputnik-675')
+ORDINARY_PROFILES.update(('ordinary-e2-'+variant, variant) for variant in REBALANCING_PROFILES)
 # Deliberately narrow scalar surface; catalogues/geometry stay in source profiles.
 FACTORS = {
     'npc.difficulty': ['Easy', 'Medium', 'Hard'],
-    'npc.productionPolicy': ['control', 'continuous-production-v1'],
+    'npc.productionPolicy': ['control', 'continuous-production-v1', 'demand-liquidity-v2'],
+    'world.rebalance': ['control', *REBALANCING_PROFILES],
+    'model.selection': ['ranked-control', 'llm'],
     'npc.negotiationsEnabled': [True, False],
     'npc.tradeEnabled': [True, False],
     'npc.politicsEnabled': [True, False],
@@ -194,7 +199,7 @@ def recording_of(plan):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if type(plan['version']) is not int or plan['version'] != 1 or not isinstance(plan['id'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', str(plan['id'])):
         raise ValueError('Invalid plan version/id')
@@ -220,14 +225,21 @@ def expand(plan, workspace):
         raise ValueError('Use distinct uint64 seeds')
     if plan['mode'] not in ('algorithmic', 'hybrid') or (plan['mode'] == 'hybrid') != ('modelConfig' in plan or 'modelData' in plan) or ('modelConfig' in plan and 'modelData' in plan):
         raise ValueError('Hybrid requires explicit real modelConfig; algorithmic forbids it')
-    if 'modelProvider' in plan or 'modelStudy' in plan:
-        if plan['mode'] != 'hybrid' or plan.get('modelProvider') not in ('ollama', 'openai') or plan.get('modelStudy') not in ('stop', 'continue'):
+    advisory = plan.get('modelTiming') == 'advisory'
+    if 'modelTiming' in plan and (not advisory or not ordinary or plan['mode'] != 'hybrid' or 'modelStudy' in plan):
+        raise ValueError('Асинхронный консультант требует обычную гибридную партию без синхронного протокола')
+    if 'modelProvider' in plan or 'modelStudy' in plan or advisory:
+        if (plan['mode'] != 'hybrid' or plan.get('modelProvider') not in ('ollama', 'openai') or
+                not advisory and plan.get('modelStudy') not in ('stop', 'continue')):
             raise ValueError('Model study requires hybrid mode, an explicit provider and stop/continue fallback')
     if type(plan.get('profile',False)) is not bool or plan.get('profile',False) and plan['mode']!='algorithmic':
         raise ValueError('Step profiling requires an algorithmic run')
     if not integer(plan.get('timeoutSeconds', 180), 1, MAX_TIMEOUT):
         raise ValueError('Лимит времени: 1..14400 секунд')
-    recording_of(plan)
+    record_world, _ = recording_of(plan)
+    if 'checkpointInterval' in plan and (not integer(plan['checkpointInterval'], 1, plan['ticks']) or
+            record_world or plan.get('profile') or plan.get('modelStudy') == 'stop' or 'science' in plan):
+        raise ValueError('Интервал восстановления требует обычной записи без кадров и непрерывного научного протокола')
     if 'candidateTrace' in plan:
         trace=plan['candidateTrace']
         fields(trace,['actor','from','to'],['from','to'])
@@ -245,11 +257,22 @@ def expand(plan, workspace):
         raise ValueError('Точки 3D-просмотра должны лежать в пределах прогона. До 64 промежуточных точек.')
     if not isinstance(plan['factors'], list) or len(plan['factors']) > 6:
         raise ValueError('At most 6 factors')
+    axes_named = {factor.get('path') for factor in plan['factors'] if isinstance(factor, dict)}
+    if 'world.rebalance' in axes_named and (not ordinary or difficulty != 'Medium' or plan['economy'] != CURRENT_ECONOMY or
+            'npc.difficulty' in axes_named or plan['mode'] != 'algorithmic'):
+        raise ValueError('Пилот баланса требует алгоритмический Medium на исходном I6-C8D')
+    if 'model.selection' in axes_named:
+        if (not ordinary or difficulty != 'Medium' or plan['economy'] != CURRENT_ECONOMY or plan['mode'] != 'hybrid' or
+                not plan.get('modelStudy') or plan['ticks'] >= 600 or len(plan['factors']) != 1 or
+                plan['factors'][0].get('values') != ['ranked-control','llm'] or 'checkpointInterval' in plan):
+            raise ValueError('Парное сравнение выбора требует два плеча Medium / I6-C8D, модель, общий горизонт до t600 и непрерывный протокол')
     if 'science' in plan:
         from research_experiment import validate_science
         validate_science(plan)
-    if ordinary and (not integer(plan['ordinaryNpcCount'],3,10) or (plan['mode']=='hybrid' and 'modelStudy' not in plan) or any(k in plan for k in ('controllers','participants','composition'))):
-        raise ValueError('Ordinary setup requires 3..10 NPC and no controllers/participants/composition override; hybrid requires modelStudy')
+    if ordinary and (not integer(plan['ordinaryNpcCount'],3,10) or
+            (plan['mode']=='hybrid' and not advisory and 'modelStudy' not in plan) or
+            any(k in plan for k in ('controllers','participants','composition'))):
+        raise ValueError('Ordinary setup requires 3..10 NPC without roster overrides; hybrid requires a timing policy')
     if not ordinary and any(f.get('path')=='npc.productionPolicy' for f in plan['factors']):
         raise ValueError('Политика производства требует обычную карту и состав')
     if ordinary and any(f.get('path')=='npc.negotiationsEnabled' for f in plan['factors']):
@@ -267,6 +290,8 @@ def expand(plan, workspace):
     economy = copy.deepcopy(plan['economyData']) if 'economyData' in plan else read(economy_source(plan, workspace))
     controllers = dict(version=1,humanActorId=1,finalTick=plan['ticks'],npcs=[]) if ordinary else read(source(plan['controllers'], workspace))
     model = copy.deepcopy(plan['modelData']) if 'modelData' in plan else read(source(plan['modelConfig'], workspace)) if 'modelConfig' in plan else None
+    if advisory and isinstance(model, dict):
+        model['timingPolicy'] = 'async-advisory-v1'
     if not isinstance(economy,dict) or type(plan.get('recordWorld',True)) is not bool:raise ValueError('Invalid economy/recording options')
     from research_workspace import prepare_participants
     setup=prepare_participants(plan,scenario,controllers,economy)
@@ -299,6 +324,11 @@ def expand(plan, workspace):
                 ordinary_difficulty=value
             elif path=='npc.productionPolicy':
                 production_policy=value
+            elif path=='world.rebalance':
+                if value != 'control':
+                    e = read(economy_source(plan | {'economy':'ordinary-e2-'+value}, workspace))
+            elif path=='model.selection':
+                continue
             elif path=='npc.baseWageMinor':
                 scalar(e, path, value)
                 maximum=e.get('npc',{}).get('maximumWageMinor')
@@ -343,11 +373,17 @@ def runner_protocol(plan):
     options = dict(modelWait=bool(study) or not plan.get('profile', False) and 'ordinaryNpcCount' not in plan)
     if 'measurementTick' in plan:
         options['measurementTick'] = plan['measurementTick']
+    if 'modelProvider' in plan:
+        options['modelProvider'] = plan['modelProvider']
     if study:
-        options.update(modelStudy=study, modelProvider=plan['modelProvider'])
+        options['modelStudy'] = study
     for key in ('inspectionInterval', 'inspectionTicks', 'candidateTrace'):
         if key in plan:
             options[key] = plan[key]
+    if 'checkpointInterval' in plan:
+        options['checkpointInterval'] = plan['checkpointInterval']
+    elif plan['ticks'] >= 3000 and not recording_of(plan)[0] and not plan.get('profile') and study != 'stop' and 'science' not in plan:
+        options['checkpointInterval'] = 1000
     return options
 
 
@@ -368,7 +404,7 @@ def command(folder, job, output):
         startup=output.with_name(output.name+'-new-game.json');write(startup,options)
         cmd=cmd[:2]+[v for flag,value in zip(cmd[2::2],cmd[3::2]) if flag not in ('--controllers','--seed') for v in (flag,value)]
         cmd+=['--new-game',str(startup)]
-        if not job.get('profile'):cmd+=['--progress','true']
+    if not job.get('profile'):cmd+=['--progress','true']
     if job.get('profile'):
         cmd += ['--profile','true']
     else:
@@ -387,22 +423,29 @@ def command(folder, job, output):
         if 'actor' in trace:cmd += ['--trace-actor',str(trace['actor'])]
     if job.get('modelWait',False):cmd += ['--model-wait','true']
     if job.get('modelStudy'):cmd += ['--model-study', job['modelStudy']]
+    if selector := job.get('factors', {}).get('model.selection'):
+        cmd += ['--matched-choice','true']
+        if selector == 'ranked-control':
+            cmd += ['--ranked-choice','true']
     if 'measurementTick' in job:cmd += ['--measurement-tick', str(job['measurementTick'])]
     if (path/'setup.json').exists():cmd += ['--research-setup',str(path/'setup.json')]
     if (path/'electionPolicy.json').is_file():
         policy = read(path/'electionPolicy.json')
         cmd += ['--research-human', policy['human'], '--research-ballot', str(policy['ballot']),
                 '--research-continue-after-victory', str(policy['continueAfterVictory']).lower()]
-        if not job.get('recordWorld'):
-            cmd += ['--compress-controller-turns', 'true', '--checkpoint', str(checkpoint_path(output)), '--checkpoint-on-cancel', 'true']
-            if job.get('resumeAttempt'):
-                previous = output.with_name(str(job['resumeAttempt']))
-                cmd = cmd[:2]+[v for flag,value in zip(cmd[2::2],cmd[3::2]) if flag not in ('--scenario','--new-game') for v in (flag,value)]
-                return [*cmd, '--load', str(checkpoint_path(previous))]
-            if job['ticks'] >= 3000:
-                cmd += ['--checkpoint-at', str(min(3000, job['ticks']//2))]
     else:
         cmd += ['--human-ballot', 'self']
+    if not job.get('recordWorld') and not job.get('profile'):
+        cmd += ['--compress-controller-turns', 'true']
+    if job.get('checkpointInterval') or (path/'electionPolicy.json').is_file() and not job.get('recordWorld'):
+        cmd += ['--checkpoint', str(checkpoint_path(output)), '--checkpoint-on-cancel', 'true']
+        if job.get('checkpointInterval'):
+            cmd += ['--checkpoint-interval', str(job['checkpointInterval'])]
+    if job.get('resumeAttempt'):
+        previous = output.with_name(str(job['resumeAttempt']))
+        new_run_flags = {'--scenario','--new-game','--controllers','--seed','--research-setup'}
+        cmd = cmd[:2]+[v for flag,value in zip(cmd[2::2],cmd[3::2]) if flag not in new_run_flags for v in (flag,value)]
+        return [*cmd, '--load', str(checkpoint_path(previous)), '--recover-backup', 'true']
     return [*cmd, '--economy', str(path/'economy.json')]
 
 
@@ -410,35 +453,115 @@ def checkpoint_path(attempt):
     return attempt.with_name(attempt.name+'-world.save.json')
 
 
+def checkpoint_files(attempt):
+    primary = checkpoint_path(attempt)
+    return [path for path in (primary, primary.with_suffix('.json.bak')) if path.is_file() and not path.is_symlink()]
+
+
+def permits_resume(series, job):
+    return (not job.get('recordWorld') and not job.get('profile') and
+            'science' not in series['plan'] and 'model.selection' not in job.get('factors', {}) and job.get('modelStudy') != 'stop' and
+            (job.get('checkpointInterval') or 'electionPolicy' in series['plan']))
+
+
+def attempt_diagnostic(out, job, kind, code, message, metadata=None, stderr=None):
+    try:
+        progress = read(out/'run-progress.json')
+    except (OSError, ValueError):
+        progress = {}
+    failure = progress.get('failure') if kind == 'runner' else None
+    if not failure and kind == 'runner' and stderr is not None:
+        try:
+            with stderr.open('rb') as stream:
+                stream.seek(max(0, stderr.stat().st_size-4096))
+                lines = stream.read().decode('utf-8', errors='replace').splitlines()
+            last_error = next((line for line in reversed(lines) if re.match(r'^\w+(Exception|Error): ', line)), None)
+            if last_error:
+                error_type, message = last_error.split(': ', 1)
+                code = error_type
+        except OSError:
+            pass
+    usage = (metadata or {}).get('elapsed_seconds')
+    checkpoints = checkpoint_files(out)
+    return dict(version=1, **(failure or dict(kind=kind, code=code, message=message)),
+                tick=progress.get('lastCompletedTick'), target=job['ticks'],
+                phase=progress.get('phase'), lastSuccessfulAction=progress.get('lastSuccessfulAction'),
+                elapsedSeconds=usage if usage is not None else progress.get('elapsedSeconds'),
+                heartbeatAt=progress.get('heartbeatAt'), lastAdvancedAt=progress.get('lastAdvancedAt'),
+                peakWorkingSetBytes=progress.get('peakWorkingSetBytes'), modelQueue=progress.get('modelQueue'),
+                checkpointTick=progress.get('checkpointTick') if checkpoints else None,
+                checkpointFiles=[path.name for path in checkpoints],
+                checkpointWarning=progress.get('checkpointWarning'), resumedFrom=job.get('resumeAttempt'))
+
+
+def run_budget(plan, job, folder, series):
+    if 'timeoutSeconds' in plan:
+        return plan['timeoutSeconds']
+    keys = ('scenario', 'ordinaryNpcCount', 'recording', 'mode', 'modelStudy', 'modelProvider', 'modelTiming')
+    model_input = folder/'inputs/model.json'
+    model_digest = digest(model_input) if job['mode'] == 'hybrid' and model_input.is_file() else None
+    rates = [
+        elapsed/cell['ticks'] for experiment in series
+        if all(experiment['plan'].get(key) == plan.get(key) for key in keys)
+        and (job['mode'] != 'hybrid' or
+             experiment.get('inputs', {}).get('inputs/model.json') == model_digest)
+        for cell in experiment['jobs'] if cell['status'] == 'succeeded' and
+        cell.get('factors', {}).get('model.selection') == job.get('factors', {}).get('model.selection') and
+        (elapsed := cell.get('check', {}).get('elapsed_seconds')) and cell['ticks'] >= 200
+    ]
+    if rates:
+        from statistics import median
+        estimate = 60 + job['ticks'] * median(rates[-10:]) * 2
+    else:
+        estimate = 60 + job['ticks'] / 10
+        if model_digest is not None and job.get('modelWait') and job.get('factors', {}).get('model.selection') != 'ranked-control':
+            model = read(model_input)
+            policy = model.get('policy') or {}
+            timeout = (model.get('runtime') or {}).get('timeoutMilliseconds', 4000) / 1000
+            requests = 1 + job['ticks'] // policy.get('budgetPeriodTicks', 120)
+            actors = len(model.get('hybridActors') or []) or plan.get('ordinaryNpcCount', 3)
+            estimate += timeout * (1 + requests * actors * policy.get('maximumRequestsPerPeriod', 4))
+    return min(MAX_TIMEOUT, max(180, int(estimate + 1)))
+
+
 def merge_samples(previous, output):
     old = previous/'economy-samples.jsonl'
     current = output/'economy-samples.jsonl'
     if not old.is_file() or not current.is_file():
         return
-    start = read(output/'run-progress.json')['startTick']
+    progress = read(output/'run-progress.json')
+    start = progress['startTick']
+    current_measurement = output/'measurement.json'
+    after = read(current_measurement) if current_measurement.is_file() else {}
+    point = None
     temporary = current.with_suffix('.tmp')
-    import shutil
     with old.open(encoding='utf-8') as prefix, current.open(encoding='utf-8') as suffix, temporary.open('w', encoding='utf-8') as target:
+        last_tick = -1
         for line in prefix:
-            try:
-                tick = json.loads(line)['tick']
-            except (ValueError, KeyError):  # A stopped process may leave a partial final sample.
-                break
+            if not line.endswith('\n'):
+                break  # Процесс мог остановиться во время записи последней строки.
+            row = json.loads(line)
+            tick = row['tick']
             if tick >= start:
                 break
+            if type(tick) is not int or tick <= last_tick:
+                raise ValueError('Нарушена последовательность срезов экономики до точки восстановления')
+            last_tick = tick
+            if tick == after.get('requestedTick') and not row.get('votingPending'):
+                point = row
             target.write(line)
-        shutil.copyfileobj(suffix, target)
+        for line in suffix:
+            if not line.endswith('\n'):
+                break
+            tick = json.loads(line)['tick']
+            if type(tick) is not int or tick < start or tick <= last_tick:
+                raise ValueError('Нарушена последовательность срезов экономики после восстановления')
+            last_tick = tick
+            if tick != start or tick in (0, 1, after.get('requestedTick'), progress['target']) or tick % 30 == 0:
+                target.write(line)
     os.replace(temporary, current)
-    old_measurement, current_measurement = previous/'measurement.json', output/'measurement.json'
-    if old_measurement.is_file() and current_measurement.is_file():
-        try:
-            before, after = read(old_measurement), read(current_measurement)
-        except (OSError, ValueError):
-            return
-        point = before.get('point')
-        if (after.get('point') is None and isinstance(point, dict) and not point.get('votingPending') and
-                point.get('tick') == before.get('requestedTick') == after.get('requestedTick') and point['tick'] < start):
-            write(current_measurement, after | {'point': point})
+    if after and after.get('point') is None and point is not None:
+        write(current_measurement, after | {'point': point})
 
 
 def measure(folder):
@@ -475,6 +598,9 @@ class Lab:
             for j in s['jobs']:
                 if j['status'] == 'running':
                     j.update(status='interrupted', error='Лаборатория остановилась. Возобновите с контрольной точки или запустите заново.')
+                    attempt = self.workspace/s['id']/'runs'/j['id']/str(j['attempt'])
+                    j.setdefault('diagnostics', {})[str(j['attempt'])] = attempt_diagnostic(
+                        attempt, j, 'interrupted', 'LabInterrupted', j['error'])
         self.save()
 
     def save(self):
@@ -491,8 +617,8 @@ class Lab:
                         pass
                 for j in s['jobs']:
                     attempt = self.workspace/s['id']/'runs'/j['id']/str(j['attempt'])
-                    j['resumeAttempts'] = ([n for n in range(1, j['attempt']+1) if checkpoint_path(attempt.with_name(str(n))).is_file()]
-                                           if j['status'] in ('interrupted','cancelled','timeout','failed') and 'electionPolicy' in s['plan'] and not j.get('recordWorld') else [])
+                    j['resumeAttempts'] = ([n for n in range(1, j['attempt']+1) if checkpoint_files(attempt.with_name(str(n)))]
+                                           if j['status'] in ('interrupted','cancelled','timeout','failed') and permits_resume(s, j) else [])
                     if j['status']=='running':
                         file=self.workspace/s['id']/'runs'/j['id']/str(j['attempt'])/'progress.json'
                         if not file.exists():file=file.with_name('run-progress.json')
@@ -531,7 +657,7 @@ class Lab:
                     if not full.is_file() or digest(full)!=arm['economy']['vNext']['fullBalanceSha256']:
                         raise ValueError('Ordinary full balance/profile mismatch')
                     (stage/f"inputs/{arm['id']}/balance.b1.json").write_bytes(full.read_bytes())
-                sample = dict(arm=arm['id'], mode=plan['mode'], seed=plan['seeds'][0], ticks=plan['ticks'], **runner_protocol(plan))
+                sample = dict(arm=arm['id'], factors=arm['factors'], mode=plan['mode'], seed=plan['seeds'][0], ticks=plan['ticks'], **runner_protocol(plan))
                 code, _ = self.executor('validate-'+arm['id'], 45, stage/'checks',
                                         [*command(stage, sample, stage/'unused'), '--validate-only', 'true'])
                 if code:
@@ -598,25 +724,48 @@ class Lab:
                 job = copy.deepcopy(j)
             folder = self.workspace/s['id']
             out = folder/'runs'/job['id']/str(job['attempt'])
-            cmd=[]
+            cmd = []
+            meta = {}
+            code = None
+            phase = 'configuration'
             try:
                 from research_workspace import binary_hashes,validate_recording
                 if s.get('binaries',{})!=binary_hashes():raise ValueError('Runner binaries changed; create a new series')
                 if any(digest(folder/p) != h for p, h in s['inputs'].items()):
                     raise ValueError('Validated input snapshot was changed')
                 cmd = command(folder, job, out)
-                if lease.switch(s['id'], folder, job, cmd):
+                phase = 'runner'
+                if lease.switch(s['id'], folder, (job | {'mode':'algorithmic'}) if '--ranked-choice' in cmd else job, cmd):
                     cmd += ['--series-model-lease','true']
-                code, meta = self.executor(job['id']+'-a'+str(job['attempt']), s['plan'].get('timeoutSeconds', 180), folder/'checks', cmd)
-                if job.get('resumeAttempt') and (out/'run-progress.json').exists():
-                    merge_samples(out.with_name(str(job['resumeAttempt'])), out)
+                budget = run_budget(s['plan'], job, folder, self.series)
+                with self.lock:
+                    j['timeoutSeconds'] = budget
+                    self.save()
+                code, meta = self.executor(job['id']+'-a'+str(job['attempt']), budget, folder/'checks', cmd)
+                try:
+                    start_tick = read(out/'run-progress.json')['startTick']
+                except (OSError, ValueError, KeyError):
+                    start_tick = None
+                with self.lock:
+                    j.setdefault('attemptOrigins', {})[str(job['attempt'])] = job.get('resumeAttempt')
+                    if start_tick is not None:
+                        j.setdefault('attemptStartTicks', {})[str(job['attempt'])] = start_tick
+                if job.get('resumeAttempt') and (out/'run-progress.json').is_file():
+                    try:
+                        merge_samples(out.with_name(str(job['resumeAttempt'])), out)
+                    except (OSError, ValueError, KeyError) as error:
+                        if code == 0:
+                            phase = 'export'
+                            raise
+                        meta['sampleMergeError'] = str(error)
                 if code==124:
-                    raise TimeoutError(f'Предохранитель {s["plan"].get("timeoutSeconds", 180)} с. Прогон не заменён нулём.')
-                if code==2 and (out/'summary.json').exists() and read(out/'summary.json').get('status')=='cancelled':
+                    raise TimeoutError(f'Истёк лимит {budget} с на всю попытку')
+                if code==2:
                     with self.lock:j.update(status='cancelled',result=out.relative_to(self.workspace).as_posix(),command=cmd)
                     raise InterruptedError('Researcher cancelled')
                 if code:
-                    raise ValueError(f'Runner exit {code}; see checks/{job["id"]}-a{job["attempt"]} logs')
+                    raise ValueError(f'Процесс Runner завершился с кодом {code}')
+                phase = 'export'
                 if job.get('recordWorld'):validate_recording(out)
                 if 'hiring' in job:
                     from research_hiring import measure as measure_hiring
@@ -625,10 +774,17 @@ class Lab:
                     metrics = measure(out)
                 with self.lock:
                     j.update(status='succeeded', metrics=metrics, result=out.relative_to(self.workspace).as_posix(), check=meta, command=cmd, artifacts=[p.name for p in sorted(out.iterdir()) if p.suffix in ('.json','.jsonl','.csv')])
+                    j.setdefault('attemptOrigins', {})[str(job['attempt'])] = job.get('resumeAttempt')
                     j.pop('error', None)
                     j.pop('modelStudyResult', None)
             except Exception as error:
                 status='cancelled' if isinstance(error,InterruptedError) else 'timeout' if isinstance(error,TimeoutError) else 'failed'
+                kind = status if status != 'failed' else phase
+                process_code = meta.get('exit_code', code)
+                reason_code = ('ResearcherCancelled' if status == 'cancelled' else 'RunTimeLimit' if status == 'timeout'
+                               else f'RunnerExit{process_code}' if phase == 'runner' and process_code is not None else type(error).__name__)
+                stderr = folder/'checks'/f"{job['id']}-a{job['attempt']}.stderr.log"
+                diagnostic = attempt_diagnostic(out, job, kind, reason_code, str(error), meta, stderr)
                 model_result = None
                 if job.get('modelStudy'):
                     try:
@@ -639,16 +795,29 @@ class Lab:
                     j.pop('modelStudyResult', None)
                     if model_result is not None:
                         j['modelStudyResult'] = model_result
-                    j.update(status=status, error=str(error),result=out.relative_to(self.workspace).as_posix(),command=cmd)
+                    j.update(status=status, error=diagnostic['message'],result=out.relative_to(self.workspace).as_posix(),command=cmd)
+                    j.setdefault('diagnostics', {})[str(job['attempt'])] = diagnostic
+                    j.setdefault('attemptOrigins', {})[str(job['attempt'])] = job.get('resumeAttempt')
             with self.lock:
                 j['logs'] = [p.relative_to(self.workspace).as_posix() for p in
                              sorted((folder/'checks').glob(job['id']+'-a'+str(job['attempt'])+'.*')) if p.is_file()]
-                s['bytes']=sum(p.stat().st_size for p in folder.rglob('*') if p.is_file() and not p.is_symlink())
-                write(folder/'series.json', s)
-                self.export_summary(folder, self.compare([s['id']]))
                 self.save()
                 series_id=s['id']
-            self.publish_science(series_id)
+            publication_error = None
+            try:
+                with self.lock:
+                    s['bytes']=sum(p.stat().st_size for p in folder.rglob('*') if p.is_file() and not p.is_symlink())
+                    write(folder/'series.json', s)
+                self.export_summary(folder, self.compare([series_id]))
+                self.publish_science(series_id)
+            except (OSError, ValueError, KeyError) as error:
+                publication_error = str(error)
+            with self.lock:
+                if publication_error is None:
+                    s.pop('publicationError', None)
+                else:
+                    s['publicationError'] = publication_error
+                self.save()
 
     def retry_jobs(self, series_id, job_id=None):
         with self.lock:
@@ -676,9 +845,11 @@ class Lab:
             if series.get('archived') or job is None or job['status'] not in ('interrupted','cancelled','timeout','failed'):
                 raise ValueError('Этот прогон нельзя возобновить')
             previous = self.workspace/series_id/self.views.attempt(series_id, job_id, attempt)
-            if job.get('recordWorld') or 'electionPolicy' not in series['plan'] or not checkpoint_path(previous).is_file():
+            available = checkpoint_files(previous)
+            if not permits_resume(series, job) or not available:
                 raise ValueError('У попытки нет контрольной точки для возобновления')
-            self.views.file(series_id, checkpoint_path(previous).relative_to(self.workspace/series_id).as_posix())
+            if previous.parent.resolve() != previous.parent:
+                raise ValueError('Недопустимый путь к точке восстановления')
             job.update(status='queued', resumeAttempt=int(attempt))
             job.pop('error', None)
             self.save()
@@ -701,13 +872,15 @@ class Lab:
     def compare(self, selected):
         def measured(job):
             return job['metrics'].get('comparisonMetrics', job['metrics'])
+        def eligible(job):
+            return job['status'] == 'succeeded' and not (job.get('mode') == 'hybrid' and job.get('resumeAttempt'))
         with self.lock:
             groups = []
             for s in self.series:
                 if s['id'] not in selected:
                     continue
                 for arm in dict.fromkeys(j['arm'] for j in s['jobs']):
-                    jobs = [j for j in s['jobs'] if j['arm'] == arm and j['status'] == 'succeeded']
+                    jobs = [j for j in s['jobs'] if j['arm'] == arm and eligible(j)]
                     metrics = {k: spread([measured(j)[k] for j in jobs if type(measured(j).get(k)) in (int, float)])
                                for k in sorted({k for j in jobs for k in measured(j) if type(measured(j)[k]) in (int, float)})}
                     groups.append(dict(series=s['id'], arm=arm, complete=len(jobs), metrics=metrics,
@@ -719,8 +892,8 @@ class Lab:
                 from research_workspace import compatible
                 if not compatible(self,a,b,left['arm'],right['arm']):
                     continue
-                aj = {(j['seed'],j['repeat']):j for j in a['jobs'] if j['arm']==left['arm'] and j['status']=='succeeded'}
-                bj = {(j['seed'],j['repeat']):j for j in b['jobs'] if j['arm']==right['arm'] and j['status']=='succeeded'}
+                aj = {(j['seed'],j['repeat']):j for j in a['jobs'] if j['arm']==left['arm'] and eligible(j)}
+                bj = {(j['seed'],j['repeat']):j for j in b['jobs'] if j['arm']==right['arm'] and eligible(j)}
                 keys = sorted(aj.keys() & bj.keys())
                 common = left['metrics'].keys() & right['metrics'].keys()
                 pairs.append(dict(left=[left['series'],left['arm']],right=[right['series'],right['arm']],

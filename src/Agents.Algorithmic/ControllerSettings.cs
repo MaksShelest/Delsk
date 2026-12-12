@@ -57,10 +57,12 @@ public sealed partial class AlgorithmicController : IController
 {
     public const string PolicyKind = "utility-economy-v2";
     public const string ContinuousProductionPolicy = "continuous-production-v1";
+    public const string LiquidityProductionPolicy = "demand-liquidity-v2";
     private AlgorithmState _state;
     public ParticipantId Actor => new(_state.Settings.ActorId);
     public bool UsesEconomicPlanning=>_state.Settings.CoherentEconomy;
-    private bool PlansContinuousProduction => _state.Settings.ProductionPolicy == ContinuousProductionPolicy;
+    private bool UsesLiquidityProduction => _state.Settings.ProductionPolicy == LiquidityProductionPolicy;
+    private bool PlansContinuousProduction => _state.Settings.ProductionPolicy is ContinuousProductionPolicy or LiquidityProductionPolicy;
     /// <summary>Тот же вывод семени, что у runner: порядок присоединения контроллеров его не меняет.</summary>
     public static ulong RuntimeSeed(ulong scenarioSeed, long actor)
         => BinaryPrimitives.ReadUInt64LittleEndian(SHA256.HashData(Encoding.UTF8.GetBytes(FormattableString.Invariant($"controller-v1:{scenarioSeed}:{actor}"))));
@@ -111,7 +113,9 @@ public sealed partial class AlgorithmicController : IController
     private static void ValidateSettings(ControllerSettings s)
     {
         s.Planning?.Validate();
-        if (s.ProductionPolicy is not (null or ContinuousProductionPolicy) || s.ProductionPolicy is not null && !s.CoherentEconomy)
+        if (s.ProductionPolicy is not (null or ContinuousProductionPolicy or LiquidityProductionPolicy) ||
+            s.ProductionPolicy is not null && !s.CoherentEconomy ||
+            s.ProductionPolicy == LiquidityProductionPolicy && s.Difficulty != NpcDifficulty.Medium)
             throw new ArgumentException("The selected production policy requires coherent economic planning");
         if (s.PoliticalBudgetMinor is <0 or >1_000_000_000 || !Enum.IsDefined(s.Difficulty) || s.WageRaiseMinor is < 0 or > 10000 || s.ActorId <= 0 || string.IsNullOrWhiteSpace(s.PreferredInput) || s.PreferredInput.Length > 80 ||
             s.DecisionIntervalTicks is < 1 or > 100 || s.BatchQuantity is < 1 or > 1000 ||

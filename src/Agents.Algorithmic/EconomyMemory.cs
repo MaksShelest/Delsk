@@ -61,6 +61,7 @@ public sealed partial class AlgorithmicController
     {
         var r=o.Map.Recipes.Single(r=>r.Id==e.RecipeId);if(o.OwnDeliveryContracts.Any(d=>d.Supplier==Actor&&d.ClosedTick is null&&d.ItemId==r.OutputItem&&d.UnprovidedQuantity>0))return true;
         if(o.Enterprises.Where(other=>other.Id!=e.Id).SelectMany(ProductionWorkplaces).Any(l=>o.Map.Recipes.Single(recipe=>recipe.Id==l.Unit.RecipeId).Uses(r.OutputItem)))return true;
+        if (UsesLiquidityProduction) return FundedBatch(o, e, r, o.EmploymentGroups.Single(g => g.Id == groupId));
         var offer=BestOffer(o,r.OutputItem,r.OutputQuantity,Inventory(o,e.OutputId).Position);if(o.Population==0)return false;
         if(offer is null&&o.Inventories.Any(i=>i.Stock.Any(s=>s.ItemId==r.OutputItem&&s.Quantity>0)))
         {

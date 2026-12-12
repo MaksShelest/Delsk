@@ -5,6 +5,12 @@ using Agents.Llm;
 using Simulation.Core;
 using Simulation.Hosting;
 
+internal sealed class ModelStudyFailure(string kind, string code, string message) : InvalidOperationException(message)
+{
+    public string Kind { get; } = kind;
+    public string Code { get; } = code;
+}
+
 internal sealed class ModelStudy(GameSession session, string directory, string policy, string provider)
 {
     private readonly int _initialTurnCount = session.ControllerTurnCount;
@@ -21,14 +27,14 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
     public void CheckFallback()
     {
         if (policy == "stop" && _fallback is not null)
-            throw new InvalidOperationException("Model fallback: " + _fallback);
+            throw new ModelStudyFailure("model-policy", _fallback, "Model fallback: " + _fallback);
     }
 
     public void RequireAppliedDecision()
     {
         if (!session.ControllerTurnMetadata.Skip(_initialTurnCount).Any(t => t.Decision.ModelTrace?.Resolution == "ModelResolved" &&
             t.CommandIds.Any(id => session.Engine.Result(id)?.Status == ResultStatus.Accepted)))
-            throw new InvalidOperationException("NoModelCommandAccepted");
+            throw new ModelStudyFailure("model-policy", "NoModelCommandAccepted", "NoModelCommandAccepted");
     }
 
     public void Write(string status, string? failure = null)
@@ -64,7 +70,8 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
                 AlgorithmicTurns = turns.Skip(currentAttempt ? _initialTurnCount : 0).Count(t => (actor is null || t.Actor.Value == actor) && t.Decision.ModelTrace is null),
                 Requests = relevant.Count(row => row.Trace.Resolution == "Requested"),
                 Resolved = resolved.Length,
-                ApiSuccesses = resolved.Count(row => row.Trace.Evidence?.ApiOutcome == "Completed"),
+                ApiSuccesses = provider == "ranked-control" ? (int?)null : resolved.Count(row => row.Trace.Evidence?.ApiOutcome == "Completed"),
+                SelectorReplies = provider == "ranked-control" ? resolved.Count(row => row.Trace.Evidence?.ApiOutcome == "Completed") : (int?)null,
                 RuntimeErrors = resolved.Count(row => row.Trace.Evidence?.ApiOutcome is { } outcome && outcome is not ("Completed" or "QueueFull")),
                 QueueFull = fallback.Count(row => row.Trace.ReasonCode == "QueueFull"),
                 ValidIntents = resolved.Count(row => row.Trace.Evidence?.Parsed == true),
@@ -91,7 +98,7 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
         File.WriteAllText(Path.Combine(directory, "model-study.json"), JsonSerializer.Serialize(new
         {
             Version = 1, Provider = provider, Policy = policy, Availability, StartTick = _initialTick, Tick = session.Engine.Tick,
-            Status = status == "completed" && _fallback is not null ? "completed-with-fallback" : status,
+            Status = status == "completed" && (_fallback is not null || Availability != "Available") ? "completed-with-fallback" : status,
             Failure = failure, Total = Summarize(null), CurrentAttempt = Summarize(null, true),
             Actors = session.ControllerStates.Select(c => c.Actor.Value).Order().Select(id => Summarize(id))
         }, new JsonSerializerOptions(SimulationJson.Options) { WriteIndented = true }));

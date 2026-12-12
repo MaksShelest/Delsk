@@ -23,9 +23,19 @@ internal sealed class ModelServices : IAsyncDisposable
     private string _endReason = "RunFailed";
     private bool _canUnload = true;
     private ModelDrain? _drain;
+    private bool _rankedChoice;
+    public object? QueueStatus
+    {
+        get
+        {
+            if (_runtime is null) return null;
+            var (active, waiting, ready, capacity) = _runtime.QueueStatus();
+            return new { Active = active, Waiting = waiting, Ready = ready, Capacity = capacity };
+        }
+    }
     public object? Metadata => _runtime is null ? null : new
     {
-        Mode = _mode, Configuration = _config, Policy = HybridController.PolicyKind,
+        Mode = _rankedChoice ? "ranked-control" : _mode, Configuration = _config, Policy = HybridController.PolicyKind,
         PromptVersion = _config.TimingPolicy == LocalGameModel.AdvisoryTiming ? ModelPrompt.AdvisoryVersion : ModelPrompt.Version,
         // Имя тега не является digest. Серия измеряет его отдельно и не подставляет сюда.
         ModelDigest = (string?)null, ModelDigestReason = "not measured by the runner; research series records the measured digest",
@@ -42,6 +52,7 @@ internal sealed class ModelServices : IAsyncDisposable
         } : null;
     private void Setup(Dictionary<string, string> options, long[] actors, bool safety)
     {
+        _rankedChoice = options.ContainsKey("--ranked-choice");
         _mode = safety ? "fake-s7" : options.GetValueOrDefault("--model-mode", "off");
         if (_mode is not ("off" or "ollama" or "openai" or "fake-s7") || !safety && _mode == "fake-s7") throw new ArgumentException("Invalid model mode");
         if (options.TryGetValue("--model-config", out var path))
@@ -71,17 +82,27 @@ internal sealed class ModelServices : IAsyncDisposable
             throw new ArgumentException("Model bindings must identify configured NPCs");
         if (_mode is "ollama" or "openai")
         {
-            _router = new RoutingAdapter(_config, options, _mode);
-            adapter = _router;
+            if (_rankedChoice)
+            {
+                var validation = new Dictionary<string, string>(options) { ["--validate-only"] = "true" };
+                using var unusedTransport = new RoutingAdapter(_config, validation, _mode);
+                adapter = new RankedChoiceAdapter();
+            }
+            else
+            {
+                _router = new RoutingAdapter(_config, options, _mode);
+                adapter = _router;
+            }
             _canUnload = options.GetValueOrDefault("--series-model-lease") != "true";
-            if (options.GetValueOrDefault("--validate-only") != "true")
+            if (!_rankedChoice && options.GetValueOrDefault("--validate-only") != "true")
                 _lifecyclePath = Path.Combine(options.GetValueOrDefault("--output", "artifacts/cycle"), "model-lifecycle.json");
         }
         else if (safety) { _safety = new(); adapter = _safety; _config = new(new(ApplyDelayTicks: 5, DecisionTtlTicks: 5, MaximumRequestsPerPeriod: 1), new()); }
         else adapter = new UnavailableAdapter();
         var advisory = AdvisoryConfiguration;
         advisory?.Validate();
-        _runtime = new(adapter, actors, advisory?.Runtime ?? _config.Runtime ?? new(), enabled: _mode != "off", advisory: advisory is not null);
+        _runtime = new(adapter, actors, advisory?.Runtime ?? _config.Runtime ?? new(), enabled: _mode != "off",
+            advisory: advisory is not null, recordQueue: options.ContainsKey("--model-study"));
     }
     public long Configure(GameSession session, ScenarioDefinition definition, string controllers, Dictionary<string, string> options, bool safety, EconomyProfile? economics = null, OrdinaryGameResolution? ordinary=null, bool algorithmicHuman=false)
     {
@@ -119,6 +140,7 @@ internal sealed class ModelServices : IAsyncDisposable
     }
     public async Task<string> Availability()
     {
+        if (_rankedChoice) return "Available";
         if (_router is null) return "RuntimeUnavailable";
         using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(Math.Max(1000, (_config.Runtime ?? new()).TimeoutMilliseconds)));
         return await _router.Availability(timeout.Token).ConfigureAwait(false);
@@ -206,7 +228,7 @@ internal sealed class ModelServices : IAsyncDisposable
         private bool _closed;
         public RoutingAdapter(ModelRunConfiguration config, Dictionary<string,string> options, string mode)
         {
-            if (config.Bindings is null) _default = mode == "openai" ? new OpenAiAdapter(config.OpenAi!, trackUse: true) : new OllamaAdapter(config.Ollama ?? new(), trackUse: true);
+            if (config.Bindings is null) _default = mode == "openai" ? new OpenAiAdapter(config.OpenAi!, trackUse: true, dispatch: Dispatch) : new OllamaAdapter(config.Ollama ?? new(), trackUse: true, dispatch: Dispatch);
             else
             {
                 var bySettings = new Dictionary<OllamaSettings, OllamaAdapter>();
@@ -215,13 +237,13 @@ internal sealed class ModelServices : IAsyncDisposable
                     if (binding is null) continue;
                     if (!bySettings.TryGetValue(binding, out var provider))
                     {
-                        provider = new(binding, trackUse: true);
+                        provider = new(binding, trackUse: true, dispatch: Dispatch);
                         bySettings.Add(binding, provider);
                     }
                     _bindings.Add(long.Parse(actor), provider);
                 }
             }
-            if ((options.GetValueOrDefault("--research") == "true" || options.ContainsKey("--model-study")) && options.GetValueOrDefault("--validate-only") != "true")
+            if ((options.GetValueOrDefault("--research") == "true" || options.GetValueOrDefault("--progress") == "true" || options.ContainsKey("--model-study")) && options.GetValueOrDefault("--validate-only") != "true")
             {
                 string directory=options.GetValueOrDefault("--output","artifacts/cycle");Directory.CreateDirectory(directory);
                 _transcripts=new(new FileStream(Path.Combine(directory,"model-transcripts.jsonl"),FileMode.Create,FileAccess.Write,FileShare.Read),new System.Text.UTF8Encoding(false)){AutoFlush=true};
@@ -250,14 +272,27 @@ internal sealed class ModelServices : IAsyncDisposable
             Transcript(new {Tick=request.RequestedTick,ActorId=request.ActorId,Request=request,Status="Requested"});
             var adapter=_bindings.GetValueOrDefault(request.ActorId)??_default;
             var reply=adapter is null?new ModelReply(null,"ModelDisabled"):await adapter.CompleteAsync(request,cancellationToken).ConfigureAwait(false);
-            Transcript(new {Tick=request.RequestedTick,ActorId=request.ActorId,DecisionId=request.DecisionId,Reply=reply,Status="Completed"});
+            Transcript(new {Version=2,Tick=request.RequestedTick,ActorId=request.ActorId,DecisionId=request.DecisionId,Reply=reply,ObservedAt=DateTimeOffset.UtcNow,Status="Completed"});
             return reply;
         }
+        private void Dispatch(ModelRequest request, string model) =>
+            Transcript(new { Version=2, Tick=request.RequestedTick, ActorId=request.ActorId, request.DecisionId, Model=model, SentAt=DateTimeOffset.UtcNow, Status="Dispatched" });
         private void Transcript(object row){if(_transcripts is not null)lock(_transcripts){if(!_closed)_transcripts.WriteLine(JsonSerializer.Serialize(row,SimulationJson.Options));}}
         public void Dispose(){_default?.Dispose();foreach(var adapter in _bindings.Values.Distinct())adapter.Dispose();if(_transcripts is not null)lock(_transcripts){_closed=true;_transcripts.Dispose();}}
     }
     private sealed class UnavailableAdapter : ILocalModelAdapter
     { public Task<ModelReply> CompleteAsync(ModelRequest request, CancellationToken cancellationToken) => Task.FromResult(new ModelReply(null, "ModelUnavailable")); }
+    private sealed class RankedChoiceAdapter : ILocalModelAdapter
+    {
+        public Task<ModelReply> CompleteAsync(ModelRequest request, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var best = request.Options.MaxBy(option => option.Utility)!;
+            var intent = new ModelIntent(request.DecisionId, request.ActorId, request.ObservationVersion,
+                request.SessionEpoch, best.Id, "Deterministic maximum utility");
+            return Task.FromResult(new ModelReply(JsonSerializer.Serialize(intent, SimulationJson.Options), Model: "ranked-control"));
+        }
+    }
     private sealed class SafetyAdapter : ILocalModelAdapter
     {
         public ConcurrentQueue<ModelRequest> Calls { get; } = new();

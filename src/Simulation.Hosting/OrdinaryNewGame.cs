@@ -10,6 +10,7 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? NpcProductionPolicy=null)
 {
     public const string ContinuousProduction = "continuous-production-v1";
+    public const string LiquidityProduction = "demand-liquidity-v2";
 
     public static OrdinaryGameOptions Read(string json)
     {
@@ -22,7 +23,12 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
         result.Validate();return result;
     }
     public void Validate()
-    {if(NpcCount is <3 or >10 || Difficulty is not ("Easy" or "Medium" or "Hard") || HumanActorId<=0 || MovementVersion is not (1 or 2) || NpcProductionPolicy is not (null or ContinuousProduction))throw new ArgumentException("Ordinary game requires 3..10 NPCs, Easy/Medium/Hard, and a known human actor and production policy");}
+    {
+        if (NpcCount is <3 or >10 || Difficulty is not ("Easy" or "Medium" or "Hard") || HumanActorId<=0 ||
+            MovementVersion is not (1 or 2) || NpcProductionPolicy is not (null or ContinuousProduction or LiquidityProduction) ||
+            NpcProductionPolicy == LiquidityProduction && Difficulty != "Medium")
+            throw new ArgumentException("Ordinary game requires 3..10 NPCs, a known policy, and Medium for demand-liquidity-v2");
+    }
 }
 public sealed record OrdinaryGameResolution(ScenarioDefinition Scenario,long HumanActorId,ImmutableArray<ControllerAssignment> Controllers, string? NpcProductionPolicy=null);
 

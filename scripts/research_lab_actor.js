@@ -115,13 +115,105 @@ function actorStrategy(d){
  const model=m?actorSection('Модель · '+actorCell(s.provider),table(['Запросы','Ответы API','Валидные ответы','Применённые решения','Принято команд','Отклонено','Fallback','Задержка p50 / p95, мс','Вход / выход, токены'],
   [[m.requests,m.apiSuccesses,m.validIntents,m.appliedDecisions,m.acceptedCommands,m.rejectedCommands,m.fallbacks,
    actorCell(m.latency.p50Milliseconds)+' / '+actorCell(m.latency.p95Milliseconds),actorCell(m.promptTokens.total)+' / '+actorCell(m.completionTokens.total)]])):'';
- return '<div class="toolbar">'+actorJournal('decisions','Журнал решений')+actorJournal('candidate-trace','Альтернативы и ограничения')+'</div>'+
+ return '<div class="actor-decision-history"></div><div class="toolbar">'+actorJournal('candidate-trace','Расширенный журнал альтернатив')+'</div>'+
   model+'<p>Личная занятость по agents.csv · '+s.activity.busy+' из '+s.activity.ticks+' записанных тиков. Цель сохраняется между решениями.</p>'+
   actorSection('Время по сохранённой цели',actorRows(['Цель','Тиков'],Object.entries(s.goalTicks).sort((a,b)=>b[1]-a[1]).map(([goal,n])=>[actorCell(goal),n])))+
   actorSection('Решения в границах расширенной записи',actorRows(['Тик','Цель','Причина','Команды','Источник'],s.recent.map(r=>[
    r.tick,actorCell(r.goal),actorCell(r.reason),r.commandIds.map(c=>actorJournal('events',esc(c),c)).join(' '),
    actorCell(r.modelTrace?.resolution??'Алгоритм')])))+
   (s.trace?'<p>Интервал t'+s.trace.from+'–'+s.trace.to+' · по лимиту пропущено строк '+s.trace.omittedRows+'.</p>':'');
+}
+
+const decisionStages={Algorithmic:'Алгоритм',Requested:'Запрос модели зарегистрирован',
+ ReplyObserved:'Ответ замечен контроллером',ModelResolved:'Рекомендация выбрана',FallbackResolved:'Рекомендация отклонена · fallback'};
+
+function decisionDetails(row){
+ const model=row.model,info=model?.evidence,timing=model?.adviceTiming;
+ const facts=(fields)=>'<dl class="review-facts">'+fields.filter(([,v])=>v!=null&&v!=='').map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>';
+ const commands=row.commands.map((command,i)=>[esc(command.id),esc(row.actionDetails[i]?.kind),
+  esc(command.result?.status==='Accepted'?'Принята':command.result?.status==='Rejected'?'Отклонена':'Результат отсутствует'),
+  esc(command.result?.reason),command.result?actorJournal('events','Событие #'+command.result.sequence,command.id,command.result.tick):'—']);
+ let modelHtml='';
+ if(model){
+  const sent=model.transport.filter(r=>r.sentAt),responses=model.transport.filter(r=>r.reply);
+  const transport=responses.at(-1),selectedName=model.model||sent.at(-1)?.model||transport?.reply?.model;
+  const text=(label,value)=>value==null?'':'<section><h4>'+label+'</h4><button type="button" class="quiet" data-decision-copy>Копировать</button><pre>'+esc(value)+'</pre></section>';
+  modelHtml='<button type="button" class="quiet" data-linked-decision="'+esc(model.decisionId)+'">Все записи этого запроса</button>'+facts([
+   ['ID запроса',model.decisionId],['Модель',selectedName],['Тик регистрации',model.requestedTick],['Тик применения по протоколу',model.applyTick],
+   ['Срок действия, тик',model.expiresTick],['Тик наблюдения ответа',timing?.replyObservedTick],
+   ['Отправка HTTP',sent.map(r=>samaraClock(r.sentAt)).join(', ')],['Результат транспорта',transport?.observedAt?samaraClock(transport.observedAt):null],
+   ['Ожидание в очереди, мс',timing?.queueMilliseconds],['Задержка HTTP, мс',transport?.reply?.latencyMilliseconds??model.latencyMilliseconds],
+   ['Токены входа / выхода',(model.promptTokens??transport?.reply?.promptTokens??'—')+' / '+(model.completionTokens??transport?.reply?.completionTokens??'—')],
+   ['Ответ API',info?.apiOutcome??transport?.reply?.outcome],['Проверка формата',info?.parsed===true?'Валиден':info?.parsed===false?'Ошибка формата':null],
+   ['Предложенная цель',model.proposedGoal],['Алгоритмическая альтернатива',info?.baselineGoal],
+   ['Совпадение с алгоритмом',info?.sameAsBaseline===true?'Да':info?.sameAsBaseline===false?'Нет':null],
+   ['Причина результата',model.reasonCode],['Краткое объяснение модели',model.explanation]
+  ])+actorSection('Варианты для модели',actorRows(['ID','Цель','Оценка'],model.options.map(o=>[esc(o.id),esc(o.goal),esc(o.score)])))+
+  '<div class="decision-transcript">'+text(sent.length||model.response!=null?'Текст запроса':'Подготовленный текст запроса',model.prompt)+
+  text('Ответ модели',model.response)+'</div>';
+ }
+ return facts([['Тик',row.tick],['Участник',actorId],['Выбранная цель',row.goal],['Основание контроллера',row.reason]])+
+  (commands.length?actorSection('Команды и результат Core',table(['ID','Действие','Результат','Причина','События'],commands)):'')+
+  (row.alternatives?.length?actorSection('Оценки алгоритма',table(['Цель','Причина','Балл','Шагов'],row.alternatives.map(a=>[esc(a.goal),esc(a.reason),esc(a.score),esc(a.steps)]))):'')+
+  (row.candidateTrace?.length?actorSection('Проверки кандидатов в этом тике',table(['Этап','Цель','Причина','Балл'],row.candidateTrace.map(a=>[esc(a.stage),esc(a.goal),esc(a.reason),esc(a.score)]))):'')+
+  (row.actionDetails.length?'<details><summary>Параметры выбранных действий</summary><pre>'+esc(JSON.stringify(row.actionDetails,null,2))+'</pre></details>':'')+modelHtml;
+}
+
+function mountDecisionHistory(container, actor, key){
+ container.innerHTML='<h3>Хронология решений</h3><form class="toolbar decision-filters">'+
+  '<label>От тика<input name="first" type="number" min="0" max="1000000" placeholder="0"></label>'+
+  '<label>До тика<input name="last" type="number" min="0" max="1000000" placeholder="Итог"></label>'+
+  '<label>Источник и результат<select name="mode"><option value="">Все записи</option><option value="algorithmic">Алгоритм</option><option value="model">Модель</option><option value="applied">Выбранные рекомендации</option><option value="errors">Ошибки и fallback</option></select></label>'+
+  '<label>Найти<input name="search" type="search" maxlength="200" placeholder="Цель, запрос или команда"></label>'+
+  '<button type="submit" class="quiet">Применить</button></form>'+
+  '<p class="muted" role="status"></p><div class="decision-rows"></div><div class="toolbar"><button type="button" class="quiet" data-decision-page="back">Назад</button><button type="button" class="quiet" data-decision-page="next">Далее</button></div>';
+ const form=container.querySelector('form'),status=container.querySelector('[role=status]'),list=container.querySelector('.decision-rows');
+ const back=container.querySelector('[data-decision-page=back]'),next=container.querySelector('[data-decision-page=next]');
+ const active=()=>container.isConnected&&actor===actorId&&key===attemptKey();
+ let filters={},pages=[0],page=0,nextCursor=0,sequence=0;
+ async function load(){
+  const issued=++sequence;
+  back.disabled=next.disabled=true;
+  list.replaceChildren();status.textContent='Загрузка решений…';
+  const result=await api(query('/api/decisions',{...attemptParams(),actor,...filters,cursor:pages[page]}));
+  if(issued!==sequence||!active())return;
+  nextCursor=result.nextCursor;
+  back.disabled=!page;next.disabled=!result.hasMore;
+  status.textContent=(result.source?'Только зарегистрированные решения · страница '+(page+1):'Журнал решений для этой попытки отсутствует')+
+   (result.trace?.omittedRows?' · в расширенной записи пропущено строк '+result.trace.omittedRows:'')+
+   (result.source&&!result.rows.length?' · в этом участке журнала нет совпадений':'');
+  list.innerHTML=result.rows.map(row=>'<details class="journal-row" data-decision-offset="'+row.offset+'"><summary>'+
+    '<strong>t'+esc(row.tick)+'</strong> · '+esc(decisionStages[row.stage]??row.stage)+' · '+esc(row.goal??row.modelReason??'')+
+    (row.actions.length?' · '+esc(row.actions.join(', ')):'')+'</summary><div class="decision-details"></div></details>').join('');
+ }
+ form.onsubmit=e=>{
+  e.preventDefault();
+  filters=Object.fromEntries([...new FormData(form)].filter(([,v])=>v!==''));
+  pages=[0];page=0;load().catch(alertError);
+ };
+ back.onclick=()=>{page--;load().catch(alertError);};
+ next.onclick=()=>{pages[++page]=nextCursor;load().catch(alertError);};
+ list.addEventListener('toggle',async e=>{
+  const row=e.target,detail=row.querySelector?.('.decision-details');
+  if(!row.open||!detail||detail.textContent)return;
+  detail.textContent='Загрузка подробностей…';
+  try{
+   const data=await api(query('/api/decisions',{...attemptParams(),actor,cursor:row.dataset.decisionOffset,detail:true}));
+   if(active()&&detail.isConnected)detail.innerHTML=decisionDetails(data);
+  }catch(error){detail.textContent=error.message;}
+ },true);
+ container.addEventListener('click',e=>{
+  const button=e.target.closest('[data-decision-copy]');
+  if(button)copyText(button.nextElementSibling.textContent).catch(alertError);
+  const linked=e.target.closest('[data-linked-decision]');
+  if(linked){
+   form.elements.search.value=linked.dataset.linkedDecision;
+   form.elements.first.value=form.elements.last.value='';
+   form.elements.mode.value='model';
+   form.requestSubmit();
+  }
+ });
+ load().catch(alertError);
 }
 
 function actorTrade(d){
@@ -151,6 +243,7 @@ function paintActor(tab){
   strategy:actorStrategy,logistics:actorLogistics,trade:actorTrade,model:()=>''};
  const actor=actorId,key=attemptKey(),target=$('actor-content');
  target.innerHTML='<div class="actor-time-chart"></div>'+panels[tab](d);
+ if(tab==='strategy')mountDecisionHistory(target.querySelector('.actor-decision-history'),actor,key);
  const refresh=mountTimeChart(target.firstElementChild,[['Динамика',actorTimeMetrics[tab]]],{
   actor,visible:()=>detailTab==='npc'&&actor===actorId&&key===attemptKey()&&!$('actor-tick').value
  });

@@ -30,7 +30,7 @@ try
     {
         if (i + 1 >= args.Length || args[i] is not ("--scenario" or "--output" or "--script" or "--mode" or "--seed" or
             "--replay" or "--ticks" or "--checkpoint" or "--checkpoint-at" or "--load" or "--recover-backup" or "--controllers" or "--model-mode" or "--model-config" or "--economy" or "--new-game" or "--validate-only" or "--profile" or "--human-ballot" or "--research" or "--research-setup" or "--model-wait" or "--progress" or "--economy-sample" or "--compress-controller-turns" or "--host-profile"
-            or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel" or "--model-study" or "--measurement-tick" or "--series-model-lease" or "--inspection-checkpoints" or "--inspection-interval" or "--inspection-ticks" or "--economy-diagnostics" or "--candidate-trace" or "--trace-actor" or "--trace-from" or "--trace-to"
+            or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel" or "--checkpoint-interval" or "--model-study" or "--matched-choice" or "--ranked-choice" or "--measurement-tick" or "--series-model-lease" or "--inspection-checkpoints" or "--inspection-interval" or "--inspection-ticks" or "--economy-diagnostics" or "--candidate-trace" or "--trace-actor" or "--trace-from" or "--trace-to"
             ))
             throw new ArgumentException("Usage: --scenario PATH --output DIRECTORY [--economy config/economy.json] [--new-game OPTIONS_JSON (new baseline/hybrid only)] [--validate-only true] [--profile true] [--script cycle|recovery|development|labor|equipment|autonomous|market|pickup|delivery|capital-delivery|logistics|logistics-upgrade|own-storage|inbound|own-production|logistics-queue|capital-demand|elections|stopped-elections|physical-automation|participant-trade|food-chain|support|baseline|hybrid|model-safety] [--mode headless|paced] [--model-mode off|ollama|openai --model-config PATH] [--seed N] [--replay COMMANDS --ticks N] [--checkpoint FILE --checkpoint-at T] [--load FILE --ticks FINAL_TICK --recover-backup true] [--compress-controller-turns true]");
         if (!options.TryAdd(args[i], args[i + 1])) throw new ArgumentException("Duplicate argument");
@@ -63,6 +63,12 @@ try
         (options.ContainsKey("--replay") || !options.ContainsKey("--load") && script != "hybrid"))
         throw new ArgumentException("Model options require a live hybrid session; replay never creates a model runtime");
     string? modelStudyPolicy = options.GetValueOrDefault("--model-study");
+    bool matchedChoice = options.ContainsKey("--matched-choice");
+    bool rankedChoice = options.ContainsKey("--ranked-choice");
+    if (rankedChoice && (!matchedChoice || options["--ranked-choice"] != "true") ||
+        matchedChoice && (options["--matched-choice"] != "true" || modelStudyPolicy is null ||
+        options.ContainsKey("--load") || !options.ContainsKey("--new-game") || options.ContainsKey("--checkpoint-interval")))
+        throw new ArgumentException("Matched choice requires a continuous ordinary controlled model study");
     if (modelStudyPolicy is not null && (modelStudyPolicy is not ("stop" or "continue") || mode != "headless" ||
         options.GetValueOrDefault("--model-wait") != "true" || options.GetValueOrDefault("--model-mode") is not ("openai" or "ollama") ||
         options.ContainsKey("--replay") || !options.ContainsKey("--load") && script != "hybrid"))
@@ -73,6 +79,13 @@ try
     if (cancelCheckpoint && !options.ContainsKey("--checkpoint")) throw new ArgumentException("--checkpoint-on-cancel requires --checkpoint");
     long? saveTick = options.TryGetValue("--checkpoint-at", out string? saveAt) ? long.Parse(saveAt, CultureInfo.InvariantCulture) : null;
     if (saveTick < 0) throw new ArgumentException("Checkpoint tick must be nonnegative");
+    long? checkpointInterval = options.TryGetValue("--checkpoint-interval", out var interval)
+        ? long.Parse(interval, NumberStyles.None, CultureInfo.InvariantCulture) : null;
+    if (checkpointInterval is not null && (checkpointInterval is < 1 or > 1_000_000 ||
+        saveTick.HasValue || !options.ContainsKey("--checkpoint") ||
+        options.GetValueOrDefault("--profile") == "true" || options.ContainsKey("--replay") ||
+        script is not ("autonomous" or "baseline" or "hybrid")))
+        throw new ArgumentException("Periodic recovery requires a checkpoint path and an autonomous run without checkpoint-at, replay or profiling");
     long nextDue = Stopwatch.GetTimestamp();
     void Pace()
     {
@@ -204,22 +217,26 @@ try
     bool economySample=options.GetValueOrDefault("--economy-sample")=="true" || measurementTick.HasValue;
     bool economyDiagnostics = options.GetValueOrDefault("--economy-diagnostics") == "true";
     if((observe || economySample || economyDiagnostics) && (target is null || options.GetValueOrDefault("--profile")=="true"))throw new ArgumentException("Research recording requires --ticks and no --profile");
-    using var diagnostics = economyDiagnostics ? new EconomyDiagnostics(session, directory) : null;
+    using var diagnostics = economyDiagnostics ? new EconomyDiagnostics(session, directory, options.GetValueOrDefault("--load")) : null;
     using var candidateTrace = CandidateTrace.Configure(options,session,directory,target);
     using var observer=observe?new ResearchObservation(directory,session,definition,target!.Value):null;
-    using var progress=options.GetValueOrDefault("--progress")=="true"?new RunProgress(directory,session,target??definition.MaxTicks):null;
+    using var progress=options.GetValueOrDefault("--progress")=="true"?new RunProgress(directory,session,target??definition.MaxTicks,()=>models.QueueStatus):null;
     var samples=economySample?new EconomySamples(directory,session,measurementTick):null;
-    var modelStudy = modelStudyPolicy is null ? null : new ModelStudy(session, directory, modelStudyPolicy, options["--model-mode"]);
+    var modelStudy = modelStudyPolicy is null ? null : new ModelStudy(session, directory, modelStudyPolicy,
+        rankedChoice ? "ranked-control" : options["--model-mode"]);
     if (modelStudy is not null) session.ControllerDecided += modelStudy.Observe;
     var inspection = InspectionCheckpoints.Configure(options, session, target, directory);
     if(waitForModel)mode="ResearchWaitAtDecision-v1";
+    string failureKind = "simulation";
+    long? lastCheckpointTick = null;
     try
     {
         if (modelStudy is not null)
         {
+            progress?.Write(true, "model-preflight");
             modelStudy.Availability = await models.Availability();
-            if (modelStudy.Availability != "Available")
-                throw new InvalidOperationException("Model preflight: " + modelStudy.Availability);
+            if (modelStudy.Availability != "Available" && (modelStudyPolicy == "stop" || matchedChoice))
+                throw new ModelStudyFailure("model-unavailable", modelStudy.Availability, "Model preflight: " + modelStudy.Availability);
         }
         inspection?.Capture();
         if (saveTick.HasValue)
@@ -261,6 +278,18 @@ try
                     if(session.HasControllers) {session.PumpVoting();if(session.Engine.WaitingForBallots)Thread.Sleep(1);}
                 }
                 if (researchVoter is not null || measurementTick.HasValue) samples?.Maybe();
+                if (checkpointInterval is { } every && session.Engine.Tick > prior && session.Engine.Tick < target.Value &&
+                    session.Engine.Tick % every == 0 && !session.Engine.WaitingForBallots)
+                {
+                    progress?.Write(true, "checkpointing");
+                    try { Save(session); }
+                    catch (CheckpointException ex) when (ex.ReasonCode == "CheckpointTooLarge")
+                    {
+                        progress?.NoteCheckpointWarning(ex.ReasonCode);
+                        checkpointInterval = null;
+                        Console.Error.WriteLine("Periodic recovery suspended: " + ex.ReasonCode);
+                    }
+                }
                 if(!session.Engine.WaitingForBallots && session.Engine.Tick<target.Value)observer?.Capture();
                 inspection?.Capture();
                 string phase=session.Engine.WaitingForBallots?"voting":"running";
@@ -276,16 +305,28 @@ try
             observer?.Capture(); // Include recorded inputs at the final barrier.
         }
         else RunScript(session, definition, script);
-        samples?.Finish();progress?.Write(true,"exporting");
         // Research profiles may deliberately eliminate profitable production. Fixed fixture targets are not economic rules.
         if (definition.EconomyProfileId is null) BaselineValidation.Check(session,definition);
         modelStudy?.CheckFallback();
-        modelStudy?.RequireAppliedDecision();
+        if (modelStudyPolicy == "stop" || matchedChoice) modelStudy?.RequireAppliedDecision();
         if (saveTick.HasValue && !saved) throw new ArgumentException("Checkpoint tick was not reached");
-        if (!saveTick.HasValue && !cancelCheckpoint && options.ContainsKey("--checkpoint")) Save(session);
+        if (!saveTick.HasValue && !cancelCheckpoint && !options.ContainsKey("--checkpoint-interval") && options.ContainsKey("--checkpoint")) Save(session);
+        failureKind = "export";
+        progress?.Write(true,"exporting");
+        samples?.Finish();
+        await models.Stop("RunCompleted");
+        inspection?.Capture(final: true);
+        observer?.Progress("exporting");
+        modelStudy?.Write("completed");
+        watch.Stop(); var exportWatch=Stopwatch.StartNew(); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, modelMetadata: models.Metadata, economyProvenance: economics?.VNext is { } provenance ? new { Metadata=provenance, ProfileFileSha256=VNextBalanceReader.Digest(economyBytes!), ResolvedConfigHash=session.Engine.ConfigHash } : null,startupMilliseconds:startupMilliseconds,compressControllerTurns:compressControllerTurns);
+        exportWatch.Stop(); progress?.NoteExport(exportWatch.Elapsed.TotalMilliseconds); WriteHostProfile(exportWatch.Elapsed.TotalMilliseconds);
+        diagnostics?.Write("succeeded");
+        if (economics is not null)
+            File.WriteAllText(Path.Combine(directory,"economy-profile.json"),JsonSerializer.Serialize(economics,new JsonSerializerOptions(SimulationJson.Options) {WriteIndented = true}));
     }
     catch (ResearchCancelledException)
     {
+        progress?.Finish("cancelled", "cancelled", "ResearcherCancelled", "Researcher cancelled between steps");
         await models.Stop("RunCancelled");
         inspection?.Capture(final: true);
         if (cancelCheckpoint)
@@ -298,24 +339,31 @@ try
         WriteHostProfile();modelStudy?.Write("cancelled");
         RunArtifacts.Export(session,definition,directory,mode,script,watch.Elapsed.TotalMilliseconds,"cancelled","Researcher cancelled between steps",models.Metadata,compressControllerTurns:compressControllerTurns);
         diagnostics?.Write("cancelled");
-        observer?.Progress("cancelled");progress?.Write(true,"cancelled");return 2;
+        observer?.Progress("cancelled");progress?.Finish("cancelled", "cancelled", "ResearcherCancelled", "Researcher cancelled between steps");return 2;
     }
     catch (Exception ex)
     {
+        var studyFailure = ex as ModelStudyFailure;
+        string kind = studyFailure?.Kind ?? failureKind;
+        string code = studyFailure?.Code ?? (ex is CheckpointException checkpoint ? checkpoint.ReasonCode : ex.GetType().Name);
+        progress?.Finish("failed", kind, code, ex.Message);
         await models.Stop("RunFailed");
         observer?.Progress("failed");progress?.Write(true,"failed");
-        watch.Stop(); if (measurementTick.HasValue) samples?.Finish(); WriteHostProfile();modelStudy?.Write("failed", ex.Message); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, "failed", ex.Message, models.Metadata,compressControllerTurns:compressControllerTurns);
+        watch.Stop();
+        try
+        {
+            modelStudy?.Write("failed", ex.Message);
+            if (failureKind != "export")
+            {
+                if (measurementTick.HasValue) samples?.Finish();
+                WriteHostProfile();
+                RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, "failed", ex.Message, models.Metadata,compressControllerTurns:compressControllerTurns);
+                diagnostics?.Write("failed");
+            }
+        }
+        catch (Exception exportError) { Console.Error.WriteLine("Partial export: " + exportError.Message); }
         throw;
     }
-    await models.Stop("RunCompleted");
-    inspection?.Capture(final: true);
-    observer?.Progress("exporting");
-    modelStudy?.Write("completed");
-    watch.Stop(); var exportWatch=Stopwatch.StartNew(); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, modelMetadata: models.Metadata, economyProvenance: economics?.VNext is { } provenance ? new { Metadata=provenance, ProfileFileSha256=VNextBalanceReader.Digest(economyBytes!), ResolvedConfigHash=session.Engine.ConfigHash } : null,startupMilliseconds:startupMilliseconds,compressControllerTurns:compressControllerTurns);
-    exportWatch.Stop(); progress?.NoteExport(exportWatch.Elapsed.TotalMilliseconds); WriteHostProfile(exportWatch.Elapsed.TotalMilliseconds);
-    diagnostics?.Write("succeeded");
-    if (economics is not null)
-        File.WriteAllText(Path.Combine(directory,"economy-profile.json"),JsonSerializer.Serialize(economics,new JsonSerializerOptions(SimulationJson.Options) {WriteIndented=true}));
     observer?.Progress("completed");progress?.Write(true,"completed");
     progress?.Close();
     Console.WriteLine(JsonSerializer.Serialize(new { Status = "succeeded", Tick = session.Engine.Tick,
@@ -339,8 +387,12 @@ try
     {
         string path = Path.GetFullPath(options["--checkpoint"]);
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        diagnostics?.CaptureRecovery(path);
         CheckpointStore.Save(s, path, preserveDamagedMain: string.Equals(path, recoveredPrimaryPath, comparison));
         saved = true;
+        progress?.NoteCheckpoint(s.Engine.Tick);
+        diagnostics?.PruneRecovery(path, s.Engine.Tick, lastCheckpointTick);
+        lastCheckpointTick = s.Engine.Tick;
     }
     void WriteHostProfile(double? exportMilliseconds=null)
     {

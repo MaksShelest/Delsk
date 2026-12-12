@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Simulation.Core;
 
 namespace Simulation.Hosting;
@@ -9,7 +11,67 @@ public static class VNextLabEconomyProfile
     public const string DevelopmentId = "vnext-lab-development-1";
     public const string CombinedId = "vnext-lab-demand-development-1";
 
-    internal static bool Contains(string id) => id is DemandId or DevelopmentId or CombinedId;
+    public static IEnumerable<string> RebalancingVariants => Rebalancing.Keys;
+    private static readonly Dictionary<string, (int Duration, long Wage, long Vehicle)> Rebalancing = new()
+    {
+        ["cycle-150"] = (150, 15, 90_000),
+        ["cycle-200"] = (200, 15, 90_000),
+        ["wage-10"] = (100, 10, 90_000),
+        ["wage-08"] = (100, 8, 90_000),
+        ["sputnik-675"] = (100, 15, 67_500),
+        ["sputnik-450"] = (100, 15, 45_000),
+        ["cycle-150-wage-10"] = (150, 10, 90_000),
+        ["cycle-150-wage-10-sputnik-675"] = (150, 10, 67_500),
+    };
+
+    internal static bool Contains(string id) => id is DemandId or DevelopmentId or CombinedId ||
+        id.StartsWith("vnext-lab-e2-", StringComparison.Ordinal) &&
+        id.EndsWith("-1", StringComparison.Ordinal) && Rebalancing.ContainsKey(id[13..^2]);
+
+    public static EconomyProfile Rebalance(EconomyProfile control, string variant)
+    {
+        if (control.Id != VNextI6C8DBalanceProfile.ProfileId || control.VNext is not { } provenance ||
+            !Rebalancing.TryGetValue(variant, out var settings))
+            throw new ArgumentException("Rebalancing requires a named experiment based on I6-C8D");
+        var (duration, wage, vehicle) = settings;
+        var world = control.World;
+        var npc = JsonNode.Parse(control.Npc.GetRawText())!.AsObject();
+        npc["baseWageMinor"] = wage;
+        long RetargetWage(long current) => current == VNextWageScheduleProfile.StartingWageMinor ? wage : current;
+        var production = world.Rules.ProductionContent!;
+        var starters = new HashSet<string>(StringComparer.Ordinal) { "saw_planks", "mill_flour", "crush_stone", "make_cheese" };
+        var recipes = production.Versions.Where(row => starters.Contains(row.BaseRecipe)).Select(row => row.RecipeId)
+            .Concat(starters).ToHashSet(StringComparer.Ordinal);
+        var fleet = world.Rules.Fleet!;
+        var roads = world.Rules.Roads!;
+        world = world with
+        {
+            Recipes = world.Recipes.Select(recipe => recipes.Contains(recipe.Id) ? recipe with
+            { FullStaffTicks = checked((recipe.FullStaffTicks * duration + 99) / 100) } : recipe).ToArray(),
+            BuildingTypes = world.BuildingTypes.Select(type => type with
+            { Levels = type.Levels.Select(level => level with { WageMinor = RetargetWage(level.WageMinor) }).ToArray() }).ToArray(),
+            EquipmentTypes = world.EquipmentTypes.Select(type => type with
+            { Levels = type.Levels.Select(level => level with { WageMinor = RetargetWage(level.WageMinor) }).ToArray() }).ToArray(),
+            Logistics = world.Logistics with { WageMinor = RetargetWage(world.Logistics.WageMinor) },
+            Rules = world.Rules with
+            {
+                Fleet = fleet with { WageMinor = RetargetWage(fleet.WageMinor),
+                    Models = [..fleet.Models.Select(model => model.Id == "sputnik20" ? model with { PriceMinor = vehicle } : model)] },
+                Roads = roads with { WageMinor = RetargetWage(roads.WageMinor) }
+            }
+        };
+        string id = "vnext-lab-e2-" + variant + "-1";
+        var profile = control with { Id = id, World = world, Npc = JsonSerializer.SerializeToElement(npc, SimulationJson.Options), VNext = null };
+        return profile with
+        {
+            VNext = provenance with
+            {
+                ProjectionPayloadSha256 = VNextBalanceReader.Digest(VNextSupportedProfile.Serialize(profile)),
+                ActiveCapabilities = [..provenance.ActiveCapabilities, id],
+                Limitations = [FormattableString.Invariant($"E2 experiment: starter recipe time {duration}%, starting wage {wage} minor, Sputnik-20 price {vehicle} minor.")]
+            }
+        };
+    }
 
     public static EconomyProfile Create(EconomyProfile control, bool demand, bool development)
     {

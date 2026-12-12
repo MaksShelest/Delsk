@@ -18,7 +18,9 @@ public sealed class OllamaAdapter : ILocalModelProvider
     private readonly OllamaSettings _settings;
     private readonly Uri _endpoint;
     private readonly ModelOwnership _ownership;
-    public OllamaAdapter(OllamaSettings settings, HttpMessageHandler? handler = null, bool trackUse = false)
+    private readonly Action<ModelRequest, string>? _dispatch;
+    public OllamaAdapter(OllamaSettings settings, HttpMessageHandler? handler = null, bool trackUse = false,
+        Action<ModelRequest, string>? dispatch = null)
     {
         if (!Uri.TryCreate(settings.Endpoint, UriKind.Absolute, out var uri) || !uri.IsLoopback ||
             uri.Scheme is not ("http" or "https") || uri.UserInfo.Length != 0 || uri.Query.Length != 0 ||
@@ -26,6 +28,7 @@ public sealed class OllamaAdapter : ILocalModelProvider
             settings.Model.Length > 120 || settings.Model.Any(char.IsControl) || settings.ContextTokens is < 256 or > 4096 ||
             settings.MaximumOutputTokens is < 16 or > 512 || !double.IsFinite(settings.Temperature) || settings.Temperature is < 0 or > 2 || settings.KeepAliveSeconds is < 0 or > 3600) throw new ArgumentException("Invalid local Ollama configuration");
         _settings = settings; _endpoint = new(uri, "api/chat");
+        _dispatch = dispatch;
         _ownership = new(uri, "ollama", settings.Model, settings.Lifecycle, trackUse);
         _http = new(handler ?? new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
     }
@@ -46,10 +49,14 @@ public sealed class OllamaAdapter : ILocalModelProvider
     }
     public Task<ModelReply> CompleteAsync(ModelRequest request, CancellationToken cancellationToken)
     {
-        return CompleteStructuredAsync(request.Prompt, ModelIntentSchema.For(request), cancellationToken);
+        Action? dispatch = _dispatch is null ? null : () => _dispatch(request, _settings.Model);
+        return CompleteStructuredAsync(request.Prompt, ModelIntentSchema.For(request), cancellationToken, dispatch);
     }
 
-    public async Task<ModelReply> CompleteStructuredAsync(string prompt, object schema, CancellationToken cancellationToken)
+    public Task<ModelReply> CompleteStructuredAsync(string prompt, object schema, CancellationToken cancellationToken) =>
+        CompleteStructuredAsync(prompt, schema, cancellationToken, null);
+
+    private async Task<ModelReply> CompleteStructuredAsync(string prompt, object schema, CancellationToken cancellationToken, Action? dispatch)
     {
         var watch = Stopwatch.StartNew();
         if (!Retain()) return new(null, "ModelLeaseUnavailable");
@@ -66,6 +73,7 @@ public sealed class OllamaAdapter : ILocalModelProvider
             using var message = new HttpRequestMessage(HttpMethod.Post, _endpoint)
                 { Content = new ByteArrayContent(body) };
             message.Content.Headers.ContentType = new("application/json");
+            dispatch?.Invoke();
             using var response = await _http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
             if (response.StatusCode != HttpStatusCode.OK) return new(null, "ModelUnavailable");
             using var input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);

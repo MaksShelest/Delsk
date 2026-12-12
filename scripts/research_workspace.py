@@ -136,6 +136,8 @@ def compatible(lab,left,right,left_arm,right_arm):
         if not new_matched_study:
             return False
     factors={f['path'] for s in (left,right) for f in s['plan']['factors']}
+    if factors & {'world.rebalance', 'model.selection'} and left['id'] != right['id']:
+        return False
     def normalized(series,arm):
         folder=lab.workspace/series['id']/'inputs'
         scenario=read(folder/'scenario.json')
@@ -145,6 +147,12 @@ def compatible(lab,left,right,left_arm,right_arm):
         ordinary=read(folder/arm/'ordinary.json') if (folder/arm/'ordinary.json').exists() else None
         election_policy=read(folder/arm/'electionPolicy.json') if (folder/arm/'electionPolicy.json').exists() else None
         for path in factors:
+            if path == 'world.rebalance':
+                # Единственная разрешённая база этой серии проверена при построении вариантов.
+                economy = None
+                continue
+            if path == 'model.selection':
+                continue
             if ordinary is not None and path=='ordinary.npcCount':
                 ordinary.pop('npcCount', None)
                 continue
@@ -156,7 +164,7 @@ def compatible(lab,left,right,left_arm,right_arm):
                 for npc in controllers['npcs']:
                     npc.pop(path.split('.')[1],None)
                     if path=='npc.difficulty':npc.pop('planning',None)
-            else:
+            elif economy is not None:
                 parts=path.split('.');node=economy
                 for part in parts[:-1]:node=node.get(part,{})
                 node.pop(parts[-1],None)
@@ -343,6 +351,20 @@ class Workspace:
         return source_chart(file,(stat.st_mtime_ns,stat.st_size),metric,first,last,actor,view,
                             horizon,state,state.stat().st_mtime_ns if state else None)
 
+    def overview_charts(self, key, job, attempt, first, last, view):
+        from research_charts import overview_samples
+        first, last = int(first), int(last)
+        if not 0 <= first <= last <= 1_000_000 or view not in ('cumulative', 'interval'):
+            raise ValueError('Недопустимый интервал графика')
+        folder = self.attempt(key, job, attempt)
+        try:
+            path = self.file(key, folder+'/economy-samples.jsonl')
+        except ValueError:
+            cash = self.chart(key, job, attempt, 'cash_minor', first, last)
+            return dict(actors=sorted({r['actor_id'] for r in cash['rows']}, key=int), metrics={'cash_minor':cash})
+        stat = path.stat()
+        return overview_samples(path, (stat.st_mtime_ns, stat.st_size), first, last, view)
+
     def actor(self,key,job,attempt,actor):
         prefix=self.attempt(key,job,attempt)
         if not 1<=int(actor)<=16:
@@ -357,6 +379,29 @@ class Workspace:
         stamps=tuple((p.stat().st_mtime_ns,p.stat().st_size) for name in sources
                      if (p:=marker.parent/name).is_file() and not p.is_symlink())
         return actor_report(marker.parent,int(actor),marker.stat().st_mtime_ns,stamps)
+
+    def decision_history(self, key, job_id, attempt, actor, first=0, last=1_000_000, cursor=0,
+                         mode='', search='', detail=False):
+        from research_decisions import history
+        series = self.series(key)
+        base = self.folder(key)
+        folder = base/self.attempt(key, job_id, attempt)
+        if folder.resolve() != folder:
+            raise ValueError('Недопустимая папка попытки')
+        job = next(j for j in series['jobs'] if j['id'] == job_id)
+        origins = job.get('attemptOrigins', {})
+        starts = job.get('attemptStartTicks', {})
+        ancestors = []
+        number = int(attempt)
+        cutoff = 1_000_001
+        while str(number) in starts and (parent := origins.get(str(number))) is not None and 1 <= parent < number:
+            path = base/self.attempt(key, job_id, parent)
+            if path.resolve() != path:
+                break
+            cutoff = min(cutoff, starts[str(number)])
+            ancestors.append((path, cutoff))
+            number = parent
+        return history(folder, int(actor), int(first), int(last), int(cursor), mode, search, detail, ancestors)
 
     def journal(self,key,job,attempt,kind,cursor=0,actor='',search='',important='false',tick=''):
         # live-* пишет наблюдатель с кадрами мира. Обычная запись оставляет итоговые events/decisions.

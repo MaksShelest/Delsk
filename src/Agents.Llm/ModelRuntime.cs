@@ -18,6 +18,7 @@ public sealed class ModelRuntime : IDisposable
     private readonly ModelRuntimeSettings _settings;
     private readonly long[] _actors;
     private readonly bool _advisory;
+    private readonly bool _recordQueue;
     private readonly Dictionary<long, Work> _pending = [];
     private readonly List<Work> _waiting = [];
     private readonly Dictionary<long, ModelReply> _ready = [];
@@ -35,15 +36,20 @@ public sealed class ModelRuntime : IDisposable
     private ModelDrain? _drain;
     public bool Enabled { get; }
     public ModelRuntime(ILocalModelAdapter adapter, IEnumerable<long> actors, ModelRuntimeSettings? settings = null, bool enabled = true,
-        bool advisory = false)
+        bool advisory = false, bool recordQueue = false)
     {
         _settings = settings ?? new(); _settings.Validate(); _adapter = adapter; Enabled = enabled; _advisory = advisory;
+        _recordQueue = recordQueue || advisory;
         _actors = actors.Distinct().Order().ToArray();
         if (_actors.Length is < 1 or > 64 || _actors.Any(a => a <= 0)) throw new ArgumentException("Invalid runtime actors");
     }
     public int ActiveRequests { get { lock (_gate) return _active is null ? 0 : 1; } }
     public bool HasReply(ModelRequest r) {lock(_gate)return r.SessionEpoch==_epoch && r.SessionId==_session && _ready.ContainsKey(r.ActorId);}
     public int WaitingRequests { get { lock (_gate) return _waiting.Count; } }
+    public (int Active, int Waiting, int Ready, int Capacity) QueueStatus()
+    {
+        lock (_gate) return (_active is null ? 0 : 1, _waiting.Count, _ready.Count, _settings.QueueCapacity);
+    }
     public void Bind(string session, long epoch)
     {
         lock (_gate)
@@ -160,7 +166,7 @@ public sealed class ModelRuntime : IDisposable
             catch (Exception) { reply = new(null, "ModelUnavailable"); }
             if (reply.Text?.Length > 4096) reply = new(null, "ResponseTooLarge");
             reply = reply with { LatencyMilliseconds = watch.ElapsedMilliseconds,
-                QueueMilliseconds = _advisory ? queueMilliseconds : null };
+                QueueMilliseconds = _recordQueue ? queueMilliseconds : null };
             lock (_gate)
                 if (!_disposed && work.Request.SessionEpoch == _epoch &&
                     _pending.TryGetValue(work.Request.ActorId, out var current) && ReferenceEquals(work, current))

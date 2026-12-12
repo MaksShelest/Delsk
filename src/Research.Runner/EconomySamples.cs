@@ -39,7 +39,7 @@ internal sealed class EconomySamples
     }
     public void Finish()
     {
-        Maybe(true);
+        if (_session.Engine.Tick != _last) Maybe(true);
         if (_measurementTick is null) return;
         var state = _session.Engine.Inspect();
         var politics = state.Elections;

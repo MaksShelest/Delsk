@@ -2,12 +2,16 @@
 'use strict';
 const $=id=>document.getElementById(id), clone=x=>JSON.parse(JSON.stringify(x));
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const labels={queued:'Ожидает',running:'Выполняется',succeeded:'Успешно завершён',failed:'Ошибка',interrupted:'Прерван',cancelled:'Прерван пользователем',timeout:'Таймаут',paused:'Пауза',completed:'Готово',exporting:'Сохранение файлов','waiting-model':'Ожидание модели',voting:'Голосование'};
+const labels={queued:'Ожидает',running:'Выполняется',succeeded:'Успешно завершён',failed:'Ошибка',interrupted:'Прерван',cancelled:'Прерван пользователем',timeout:'Таймаут',paused:'Пауза',completed:'Готово',exporting:'Сохранение файлов','waiting-model':'Ожидание модели',voting:'Голосование',checkpointing:'Сохранение точки восстановления','model-preflight':'Проверка модели'};
 const money=n=>Number(n/100).toLocaleString('ru-RU',{maximumFractionDigits:2});
 const bytes=n=>n>1048576?(n/1048576).toFixed(1)+' МБ':n>1024?(n/1024).toFixed(1)+' КБ':n+' Б';
 let catalog,state={series:[]},draft,economy,scenario,profiles=[],members=[],customMembers=false,page='overview',selectedId=null,selected=new Set(),detailTab='overview',runsPage=0,worldPlayback=null,filePath='',fileCursor=0,journalCursor=0,diagAt=0,economyKey='',lastReport=null;
 function alertError(e){$('error').textContent=String(e.message??e);$('error').hidden=false;}
 function notice(text){$('notice').textContent=text;$('notice').hidden=false;setTimeout(()=>$('notice').hidden=true,7000);}
+async function copyText(text){
+ await navigator.clipboard.writeText(text);
+ notice('Скопировано');
+}
 async function api(path,data){
  const r=await fetch(path,{method:data===undefined?'GET':'POST',headers:{'X-Lab-Token':token,'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});
  const result=await r.json();if(!r.ok)throw Error(result.error??r.status);return result;
@@ -90,16 +94,17 @@ function minor(value){
 function formPlan(){
  const result=clone(draft);
  result.id=$('experiment-name').value.trim();result.scenario=$('map').value;
- result.ticks=integer($('ticks').value,1,10000,'Тики');result.repetitions=integer($('repetitions').value,1,500,'Повторы');
+ result.ticks=integer($('ticks').value,1,draft.ordinaryNpcCount?1000000:10000,'Тики');result.repetitions=integer($('repetitions').value,1,500,'Повторы');
  const seeds=$('seeds').value.split(',').map(s=>s.trim());if(seeds.some(s=>!s))throw Error('Укажите каждый seed без пустых значений');
  result.seeds=seeds.map(s=>integer(s,0,Number.MAX_SAFE_INTEGER,'Seed'));
- result.timeoutSeconds=integer($('timeout').value,1,14400,'Лимит времени');result.mode=$('mode').value;
+ if($('timeout').value)result.timeoutSeconds=integer($('timeout').value,1,14400,'Лимит времени');else delete result.timeoutSeconds;
+ result.mode=$('mode').value;
  const recording=$('recording').value;if(recording)result.recording=recording;else delete result.recording;
  if(economy&&!result.ordinaryNpcCount)result.economyData=clone(economy);
  if(customMembers)result.participants=clone(members);
  else delete result.participants;
 
- if(result.mode==='hybrid'&&!result.modelStudy){
+ if(result.mode==='hybrid'&&!result.modelStudy&&!result.modelTiming){
   const bindings={};let timeout=1000;
   document.querySelectorAll('[data-member-model]').forEach(select=>{
    const id=select.dataset.memberModel,profile=profiles.find(p=>p.id===select.value);
@@ -107,7 +112,7 @@ function formPlan(){
   });
   if(Object.values(bindings).some(Boolean)){delete result.modelConfig;result.modelData={ollama:{endpoint:'http://127.0.0.1:11434/',model:'qwen3.5:4b'},policy:{minimumIntervalTicks:30,applyDelayTicks:2,decisionTtlTicks:2,budgetPeriodTicks:120,maximumRequestsPerPeriod:2},runtime:{queueCapacity:3,timeoutMilliseconds:timeout},bindings};}
   else if(!result.modelData&&!result.modelConfig)throw Error('Выберите профиль хотя бы одной реальной модели во вкладке «Участники»');
- }else if(result.mode==='algorithmic'){delete result.modelData;delete result.modelConfig;delete result.modelProvider;delete result.modelStudy;}
+ }else if(result.mode==='algorithmic'){delete result.modelData;delete result.modelConfig;delete result.modelProvider;delete result.modelStudy;delete result.modelTiming;}
  return result;
 }
 function syncPlan(){try{const p=formPlan();$('plan').value=JSON.stringify(p,null,2);let count=p.seeds.length*p.repetitions;for(const f of p.factors)count*=f.values?.length??1;$('estimate').textContent='Запланировано прогонов: '+count+' · '+p.ticks+' тиков · '+(p.mode==='algorithmic'?'алгоритмы':'гибрид');}catch(e){$('estimate').textContent=e.message;}}
@@ -117,7 +122,8 @@ async function setPlan(plan){
   const choice=catalog.city?.maps.find(m=>m.path===plan.scenario||m.historical?.path===plan.scenario);
   if(choice)mapSelect.add(new Option(choice.label,plan.scenario));
  }
- draft=clone(plan);$('experiment-name').value=plan.id;$('map').value=plan.scenario;$('ticks').value=plan.ticks;$('seeds').value=plan.seeds.join(', ');$('repetitions').value=plan.repetitions;$('timeout').value=plan.timeoutSeconds??180;$('mode').value=plan.mode;$('recording').value=['brief','normal','detailed'].includes(plan.recording)?plan.recording:'';
+ draft=clone(plan);$('experiment-name').value=plan.id;$('map').value=plan.scenario;$('ticks').value=plan.ticks;$('seeds').value=plan.seeds.join(', ');$('repetitions').value=plan.repetitions;$('timeout').value=plan.timeoutSeconds??'';$('mode').value=plan.mode;$('recording').value=['brief','normal','detailed'].includes(plan.recording)?plan.recording:'';
+ $('ticks').max=plan.ordinaryNpcCount?1000000:10000;
  const c=await api(query('/api/config',{map:plan.scenario}));scenario=c.scenario;economy=clone(plan.economyData??c.economy);if(!plan.economyData&&!plan.ordinaryNpcCount)draft.economy=c.economyPath;
  customMembers=!!plan.participants;members=plan.participants?clone(plan.participants):scenario.participants.map((m,i)=>({id:m.id,cashMinor:economy.world.startingCashMinor,inventoryCapacity:economy.world.personalInventoryCapacity,position:m.position,preferredInput:m.publicPreferenceItem||(['grain','wood'][i%2]),difficulty:'Medium'}));
  $('npc-count').value=members.length-1;renderMembers();renderEconomy();renderFactors();syncPlan();
@@ -311,7 +317,7 @@ function renderDetail(){
  if(!hiring&&detailTab==='hiring')setDetailTab('overview');
  $('detail-name').dataset.series=s.id;
  const active=s.jobs.find(j=>j.status==='running'),p=active?.progress,completed=s.jobs.filter(j=>j.status==='succeeded').length;
- const limit=s.plan.timeoutSeconds??180;
+ const limit=active?.timeoutSeconds??s.plan.timeoutSeconds??180;
  $('live-progress').hidden=!active;
  if(active)$('live-progress').innerHTML='<div class="metric-grid"><div class="metric"><span>Тик</span><strong>'+(p?p.tick+' / '+p.target:'—')+'</strong></div><div class="metric"><span>Ход</span><strong>'+(p?Math.round(p.percent)+' %':'—')+'</strong></div><div class="metric"><span>Состояние</span><strong>'+esc(labels[p?.status]??'Запуск runner')+'</strong></div><div class="metric"><span>Скорость</span><strong>'+(p?Number(p.ticksPerSecond).toFixed(1)+' тик/с':'—')+'</strong></div></div><progress aria-label="Ход прогона" max="100" value="'+(p?.percent??0)+'"></progress><p>Прошло '+(p?Math.round(p.elapsedSeconds)+' с':'—')+' · осталось '+esc(etaText(p))+' · предохранитель '+limit+' с. '+esc(diagnosis(p))+(state.paused?' Очередь на паузе, активный прогон управляется отдельно.':'')+'</p>';
  const old=$('job').value,html=s.jobs.map(j=>'<option value="'+esc(j.id)+'">'+esc(j.id)+' · '+labels[j.status]+'</option>').join('');
@@ -327,7 +333,8 @@ function renderDetail(){
    ['Достигнутый тик',metrics?.ticks],['Капитал города',coins(metrics?.capitalMinor)],['Выпуск, единиц',metrics?.producedUnits],
    ['Момент измерения',plan.measurementTick==null?'Финал':'Тик '+plan.measurementTick]
   ].map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value==null||value===''?'—':value)+'</dd>').join('')+'</dl>'+
-  (latest&&chosen?.error?'<p>'+esc(chosen.error)+'</p>':'')+
+  failureCard(chosen,Number($('attempt').value))+
+  (s.publicationError?'<p>Сводка серии не опубликована · '+esc(s.publicationError)+'</p>':'')+
   (latest?'':'<p>Метрики этой попытки доступны в разделах экономики, диагностики и файлов.</p>');
  }
  $('world-context').textContent=chosen?'Прогон '+chosen.id+' · попытка '+($('attempt').value||'—')+' · seed '+chosen.seed:'Выберите прогон и попытку.';
@@ -508,11 +515,15 @@ function mountTimeChart(container, groups, { actor='', main=false, visible=()=>t
   '<label>Значения<select data-chart-view><option value="cumulative">С начала</option><option value="interval">За интервал</option></select></label>'+
   (main?'<label>Серия<select id="chart-actor"><option value="">Все участники</option></select></label>':'')+
   '<button type="submit" class="quiet" id="'+id+'-load">Применить</button><button type="button" class="quiet" data-chart-reset>Весь горизонт</button></form>'+
+  (main?'<div id="economy-overview-charts"></div><h3>Дополнительный показатель</h3>':'')+
   '<canvas id="'+id+'" width="1050" height="340" aria-label="Временной график"></canvas>'+
   '<p id="'+id+'-note" class="muted"></p><p id="'+id+'-hover" role="status" class="mono"></p>';
  const form=container.querySelector('form'), metric=$(id+'-metric'), first=$(id+'-first'), last=$(id+'-last');
  const view=form.querySelector('[data-chart-view]'), selector=main?$('chart-actor'):null;
  const canvas=$(id), note=$(id+'-note'), hover=$(id+'-hover');
+ const overview=main?mountOverviewCharts($('economy-overview-charts'),(from,to)=>{
+  first.value=from;last.value=to;update();
+ }):null;
  const options=new Map();
  for(const [title,entries] of groups){
   const group=document.createElement('optgroup');group.label=title;
@@ -542,6 +553,7 @@ function mountTimeChart(container, groups, { actor='', main=false, visible=()=>t
   last.setCustomValidity('');
   const args={...attemptParams(),metric:key,first:from,last:to,actor:city?'':(actor||selector?.value||''),
    view:interval?view.value:'cumulative'};
+  overview?.({...attemptParams(),first:from,last:to},[job?.status,job?.progress?.tick]).catch(alertError);
   const signature=JSON.stringify([args,job?.status,job?.progress?.tick]);
   if(signature===rendered){if(pending&&pending!==signature){sequence++;pending='';}return;}
   if(signature===pending)return;
@@ -596,6 +608,85 @@ function mountTimeChart(container, groups, { actor='', main=false, visible=()=>t
  });
  canvas.addEventListener('pointerleave',()=>{hover.textContent='';});
  canvas.addEventListener('click',e=>{const p=nearest(e);if(p&&p.actor!=='0')openActorJournal(p.actor,'events','',p.x).catch(alertError);});
+ return refresh;
+}
+const overviewPanels=[
+ ['Казна и муниципальный капитал','монеты',[['treasury_minor','Казна'],['municipal_minor','Капитал муниципалитета']]],
+ ['Денежные средства участников','монеты',[['cash_minor']]],
+ ['Оценка капитала участников','монеты',[['capital_minor']]],
+ ['Добыча и производство города','единицы',[['harvested','Добыча'],['produced','Производство']]],
+ ['Население и рабочие места города','человек / места',[['population','Население'],['employed','Заняты'],['potential_capacity','Вместимость групп'],['vacancies','Вакансии']]]
+];
+function mountOverviewCharts(container,zoom){
+ container.innerHTML='<div class="toolbar"><details class="overview-actors"><summary>Участники на графиках</summary><div></div></details>'+
+  '<label>Добыча и производство<select><option value="cumulative">С начала</option><option value="interval">За интервал</option></select></label>'+
+  '<p class="muted">Выделите участок графика, чтобы изменить общий диапазон тиков.</p></div>'+
+  '<div class="overview-charts">'+overviewPanels.map(([name])=>'<section class="overview-chart"><h3>'+name+'</h3>'+
+  '<canvas width="640" height="270" aria-label="'+name+'"></canvas><p class="chart-readout mono" role="status"></p></section>').join('')+'</div>';
+ const chooser=container.querySelector('.overview-actors div'),select=container.querySelector('select');
+ const canvases=[...container.querySelectorAll('canvas')];
+ const colors=['#bcd1b6','#d5a48a','#b1a3d3','#8bb4d1','#ccb96f','#e393a0','#83c2b8','#f4be8d','#eb8cc9','#9ea2e6','#efe18f'];
+ let basis,progress,data,scope='',request='',sequence=0,hidden=new Set(),display=[];
+ function paint(){
+  if(!data)return;
+  for(const [i,[,unit,metrics]] of overviewPanels.entries()){
+   const lines=[];
+   for(const [metric,label] of metrics){
+    const groups=new Map();
+    for(const row of data.metrics[metric]?.rows??[]){
+     const who=row.actor_id;
+     if(who!=='0'&&hidden.has(who))continue;
+     if(!groups.has(who))groups.set(who,[]);
+     groups.get(who).push({x:Number(row.tick),y:Number(row[metric])/(metric.endsWith('_minor')?100:1)});
+    }
+    for(const [who,points] of groups)lines.push({name:label??'№ '+who,
+     color:colors[who==='0'?lines.length:(Number(who)-1)%colors.length],points});
+   }
+   display[i]=lines;
+   drawLines(canvases[i],lines,'Тик',unit);
+   canvases[i].nextElementSibling.textContent=lines.length?'':'В выбранном диапазоне нет записанных данных';
+  }
+ }
+ async function refresh(args,revision){
+  basis=args;progress=revision;
+  const identity=attemptKey();
+  if(scope!==identity){scope=identity;select.value='cumulative';hidden=new Set();data=null;display=[];chooser.replaceChildren();}
+  const params={...args,view:select.value},signature=JSON.stringify([params,revision]);
+  if(signature===request)return;
+  request=signature;
+  const issued=++sequence;
+  let result;
+  try{result=await api(query('/api/overview-charts',params));}
+  catch(error){if(issued===sequence){request='';if(identity===attemptKey()&&detailTab==='analysis')throw error;}return;}
+  if(issued!==sequence||identity!==attemptKey()||detailTab!=='analysis'){if(issued===sequence)request='';return;}
+  data=result;
+  chooser.innerHTML=data.actors.map(actor=>'<label class="inline"><input type="checkbox" value="'+esc(actor)+'" '+(hidden.has(actor)?'':'checked')+'> Участник '+esc(actor)+'</label>').join('');
+  paint();
+ }
+ chooser.onchange=e=>{if(e.target.checked)hidden.delete(e.target.value);else hidden.add(e.target.value);paint();};
+ select.onchange=()=>{if(basis)refresh(basis,progress).catch(alertError);};
+ for(const [i,canvas] of canvases.entries()){
+  let drag=null;
+  function at(event){
+   const points=(display[i]??[]).flatMap(line=>line.points);
+   if(!points.length)return null;
+   const min=Math.min(...points.map(p=>p.x)),max=Math.max(min+1,...points.map(p=>p.x));
+   const box=canvas.getBoundingClientRect(),x=(event.clientX-box.left)*canvas.width/box.width;
+   return Math.round(min+Math.min(1,Math.max(0,(x-58)/(canvas.width-80)))*(max-min));
+  }
+  canvas.onpointermove=e=>{
+   const tick=at(e);if(tick==null)return;
+   canvas.nextElementSibling.textContent=(drag==null?'t'+tick:'Диапазон t'+Math.min(drag,tick)+'–'+Math.max(drag,tick))+' · '+
+    display[i].map(line=>{
+     const point=line.points.reduce((best,p)=>Math.abs(p.x-tick)<Math.abs(best.x-tick)?p:best);
+     return line.name+' '+point.y.toLocaleString('ru-RU')+' (t'+point.x+')';
+    }).join(' · ');
+  };
+  canvas.onpointerdown=e=>{drag=at(e);if(drag!==null)canvas.setPointerCapture(e.pointerId);};
+  canvas.onpointerup=e=>{const tick=at(e);if(drag!==null&&tick!==null&&tick!==drag)zoom(Math.min(drag,tick),Math.max(drag,tick));drag=null;};
+  canvas.onpointercancel=()=>{drag=null;};
+  canvas.onpointerleave=()=>{if(drag===null&&display[i]?.length)canvas.nextElementSibling.textContent='';};
+ }
  return refresh;
 }
 const chart=mountTimeChart($('economy-time-chart'),[['Участники',actorTimeMetrics.overview.concat(actorTimeMetrics.labor.slice(0,1))],
@@ -703,6 +794,38 @@ function performanceFacts(p,series){
  const exported=p.exportMilliseconds==null?'ещё не измерен':(Number(p.exportMilliseconds)/1000).toFixed(2)+' с';
  return '<div class="metric-grid"><div class="metric"><span>СРЕДНЯЯ СКОРОСТЬ</span><strong>'+(p.ticksPerSecond>0?Number(p.ticksPerSecond).toFixed(1)+' тик/с':'—')+'</strong></div><div class="metric"><span>ПОСЛЕДНИЙ ИНТЕРВАЛ</span><strong>'+(p.recentTicksPerSecond==null?'—':Number(p.recentTicksPerSecond).toFixed(1)+' тик/с')+'</strong></div><div class="metric"><span>СРЕДНИЙ ТИК</span><strong>'+avg+'</strong></div><div class="metric"><span>ФАЗА</span><strong style="font-size:18px">'+esc(labels[p.status]||p.status||'—')+'</strong></div><div class="metric"><span>ПАМЯТЬ</span><strong style="font-size:18px">'+bytes(p.peakWorkingSetBytes||p.workingSetBytes||0)+'</strong></div></div><p>Прошло тиков: '+done+'. Последнее продвижение: '+esc(samaraClock(p.lastAdvancedAt))+'. Heartbeat: '+esc(samaraClock(p.heartbeatAt))+'. Экспорт: '+exported+'. Записано в опыте: '+bytes(series?.bytes||0)+'.</p><p class="muted">Осталось: '+esc(eta)+'. Пока прогон идёт, это оценка по текущей скорости, не срок. Память — пик рабочего набора процесса runner. Размер включает служебные файлы опыта.</p>';
 }
+function failureFacts(job,number){
+ const result=job?.diagnostics?.[number];
+ if(!result)return [];
+ const kind={simulation:'Ошибка симуляции','model-unavailable':'Модель недоступна','model-policy':'Остановка по протоколу модели',
+  cancelled:'Отмена пользователем',timeout:'Истёк лимит всего прогона',export:'Ошибка выгрузки или расчёта метрик',
+  runner:'Остановка процесса Runner',interrupted:'Потеря связи с очередью',configuration:'Ошибка подготовки'};
+ const actions={'tick-committed':'Завершён тик','recovery-checkpoint-written':'Сохранена точка восстановления','artifacts-exported':'Выгружены файлы Runner'};
+ const queue=result.modelQueue;
+ const checkpoint=result.checkpointFiles?.length?(result.checkpointTick!=null?'t'+result.checkpointTick+' · ':'')+result.checkpointFiles.join(', '):'—';
+ return [['Завершение',kind[result.kind]??result.kind],['Код',result.code],['Причина',result.message],
+  ['Тик / цель',(result.tick??'—')+' / '+result.target],['Последний этап',labels[result.phase]??result.phase],
+  ['Последнее успешное действие',actions[result.lastSuccessfulAction]??result.lastSuccessfulAction],
+  ['Потрачено',result.elapsedSeconds==null?null:Math.round(result.elapsedSeconds)+' с'],
+  ['Heartbeat',samaraClock(result.heartbeatAt)],['Продвижение',samaraClock(result.lastAdvancedAt)],
+  ['Пиковая память Runner',result.peakWorkingSetBytes==null?null:bytes(result.peakWorkingSetBytes)],
+  ['Очередь модели',queue?'в работе '+queue.active+', ожидают '+queue.waiting+' / '+queue.capacity+', готовы '+queue.ready:null],
+  ['Точка восстановления',checkpoint],['Ограничение восстановления',result.checkpointWarning],
+  ['Продолжение',job.resumeAttempts?.includes(number)?'Продолжить с точки или повторить с начала':'Повторить с начала']];
+}
+function failureCard(job,number){
+ const facts=failureFacts(job,number),origin=job?.attemptOrigins?.[number];
+ return (facts.length?'<h3>Завершение прогона</h3><dl class="review-facts">'+facts.filter(([,v])=>v!=null).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+
+  '</dl><button type="button" class="quiet" data-copy-diagnostic>Копировать диагностику</button>':'')+
+  (origin?'<p>Продолжение попытки № '+esc(origin)+(job.mode==='hybrid'?'. Результат доступен для просмотра, научные пары используют непрерывные прогоны.':'. Прерывание записано в истории исследования.')+'</p>':'');
+}
+$('page-detail').addEventListener('click',e=>{
+ if(!e.target.closest('[data-copy-diagnostic]'))return;
+ const params=attemptParams();
+ const report=['Delsk Research Lab · '+params.id+' · '+params.job+' · попытка '+params.attempt,
+  ...failureFacts(currentJob(),Number(params.attempt)).filter(([,v])=>v!=null).map(([k,v])=>k+' — '+v)].join('\n');
+ copyText(report).catch(alertError);
+});
 async function loadDiagnostics(){
  const job=currentJob();if(!job||!$('attempt').value){$('diagnostics').textContent='Прогон ещё не начат.';return;}
  let progress=job.progress||null;
@@ -717,7 +840,7 @@ async function loadDiagnostics(){
   try{const r=await api(query('/api/preview',{id:selectedId,path,tail:'1'}));blocks.push('<h3>'+esc(path)+'</h3><p class="muted">'+bytes(r.size)+(r.cursor?' · показан конец, не весь файл':'')+'</p><pre>'+esc(r.text||'Журнал пуст')+'</pre>');}
   catch(e){blocks.push('<p class="muted">'+esc(path)+': '+esc(e.message)+'</p>');}
  }
- $('diagnostics').innerHTML=facts+(blocks.join('')||'<p>Журналов попытки пока нет.</p>');
+ $('diagnostics').innerHTML=failureCard(job,Number($('attempt').value))+facts+(blocks.join('')||'<p>Журналов попытки пока нет.</p>');
 }
 function ballotOptions(count, selected='self'){
  const options=[['self','За себя'],...Array.from({length:count},(_,i)=>[String(i+2),'NPC '+(i+2)])];
@@ -738,7 +861,6 @@ function refreshCity(){
  candidate.disabled=!$('city-auto').checked;
  const historical=$('city-profile').value==='historical';
  $('city-industry').disabled=historical;
- const timeout=Math.min(catalog.limits.timeoutSeconds,Math.max(300,ticks*4));
  $('city-note').textContent=(historical?'Исторический профиль I6-C7.2.':({
   'ordinary-demand':'65% остатка бюджета столицы на недавний выпуск.',
   'ordinary-development':'Изменения транспорта, расширения цеха II и XP за сыр.',
@@ -746,7 +868,9 @@ function refreshCity(){
  }[$('city-profile').value]||map.note))+(candidate.disabled&&$('city-human').value==='ballot-only'?' При первом ожидающем голосовании прогон остановится с указанием причины.':' Подписанная политическая договорённость имеет приоритет над автоматическим голосом.');
  const runs=Math.max(1,Number($('city-seed-count').value)||1)*Math.max(1,Number($('city-repeats').value)||1);
  const hybrid=$('city-management').value==='hybrid';
+ const advisory=$('city-model-timing').value==='advisory';
  $('city-model-settings').hidden=!hybrid;
+ $('city-fallback').disabled=advisory;
  const selectedActors=new Set($('city-hybrid-actors').value.split(',').filter(Boolean).map(Number));
  if($('city-roster').children.length!==count){
   syncCityRoster(count,selectedActors);
@@ -767,17 +891,23 @@ function refreshCity(){
   ['Всего',runs.toLocaleString('ru-RU')+' прогонов · '+(runs*ticks).toLocaleString('ru-RU')+' тиков'],
   ['Запись',recordingLabel],['Точки 3D',interval>0?'Каждые '+interval+' тиков и финал · до '+(Math.ceil(ticks/interval)+1)+' точек со стартом':'Финал'],
   ['Человек',humanPolicy({human:$('city-human').value})],['После победы',$('city-continue').checked?'Продолжить в песочнице':'Завершить'],
-  ...(hybrid?[['Fallback',$('city-fallback').selectedOptions[0].textContent]]:[]),
+  ...(hybrid?[['Режим модели',$('city-model-timing').selectedOptions[0].textContent],
+   ['Fallback',advisory?'Продолжить с отметкой':$('city-fallback').selectedOptions[0].textContent]]:[]),
   ['Голосование',candidate.disabled?'Без автовыбора':candidate.selectedOptions[0]?.textContent??'—']
  ].map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('')+'</dl>';
  $('city-risk').textContent=recording==='detailed'?'Кадр на каждый тик увеличивает объём записи.':
   hybrid?'Время зависит от локальной модели и доступности сервера.':'Скорость зависит от состояния мира.';
  if($('city-continue').checked&&measurement!=='')$('city-risk').textContent+=' При ранней победе измерение может попасть в песочницу.';
- $('city-timeout').textContent='Предохранитель '+timeout+' с на прогон. '+({
+ const strict=hybrid&&!advisory&&$('city-fallback').value==='stop';
+ const recovery=$('city-recovery-interval');
+ recovery.disabled=recording==='detailed'||strict;
+ $('city-timeout').textContent='Лимит всего прогона рассчитывается по горизонту, скорости сопоставимых запусков и режиму модели. '+({
   detailed:'Кадр мира на каждый тик может занять гигабайты.',
   normal:'Срезы каждые 30 тиков и полный журнал Core.',
   brief:'Сохраняются итоговый экспорт и журналы Core.'
  })[recording];
+ if(recovery.disabled)$('city-timeout').textContent+=' Возобновление этого режима через Runner недоступно.';
+ else if(ticks>=3000&&!recovery.value)$('city-timeout').textContent+=' Точка восстановления каждые 1000 тиков.';
  $('city-duration').min=1/Number(unit.value);
  $('city-duration').max=catalog.limits.ordinaryTicks/Number(unit.value);
  if($('city-json').open)renderCityJson();
@@ -873,11 +1003,13 @@ function buildCityPlan(){
  const candidate=$('city-candidate').value;
  const plan={version:1,id:'city-economy',title,scenario:profile.path,economy:historical?profile.economy:$('city-profile').value,ordinaryNpcCount:npcs,ticks,
   seeds:Array.from({length:seedCount},(_,i)=>seed+i),repetitions,mode:'algorithmic',factors:[],recording,
-  ordinaryDifficulty:$('city-difficulty').value,timeoutSeconds:Math.min(catalog.limits.timeoutSeconds,Math.max(300,ticks*4)),
+  ordinaryDifficulty:$('city-difficulty').value,
   electionPolicy:{human:$('city-human').value,ballot:$('city-auto').checked?(candidate==='self'?'self':Number(candidate)):'off',continueAfterVictory:$('city-continue').checked}};
  if(!historical)plan.startingIndustry=$('city-industry').value;
  const interval=$('city-inspection-interval').value;
  if(interval!=='')plan.inspectionInterval=integer(interval,1,ticks,'Интервал точек 3D');
+ const recovery=$('city-recovery-interval');
+ if(!recovery.disabled&&recovery.value)plan.checkpointInterval=integer(recovery.value,1,ticks,'Интервал восстановления');
  const tick=$('city-measurement').value;
  if(tick!=='')plan.measurementTick=integer(tick,0,ticks,'Точка измерения');
  if($('city-trace').checked){
@@ -894,9 +1026,13 @@ function buildCityPlan(){
   const endpoint=cityModelEndpoint(provider);
   const roster=$('city-hybrid-actors').value.trim();
   const timeout=integer($('city-model-timeout').value,1,120,'Таймаут модели')*1000;
-  plan.mode='hybrid';plan.modelProvider=provider;plan.modelStudy=$('city-fallback').value;
+  plan.mode='hybrid';plan.modelProvider=provider;
+  if($('city-model-timing').value==='advisory')plan.modelTiming='advisory';
+  else plan.modelStudy=$('city-fallback').value;
   const saved=profiles.find(p=>p.id===$('city-model-profile').value)?.value;
   plan.modelData=saved||cityModelCopy?clone(saved??cityModelCopy):{[provider==='openai'?'openAi':'ollama']:{endpoint,model},runtime:{queueCapacity:3,timeoutMilliseconds:timeout}};
+  delete plan.modelData.timingPolicy;
+  plan.modelData.runtime={...plan.modelData.runtime,timeoutMilliseconds:timeout};
   delete plan.modelData.hybridActors;
   if(roster)plan.modelData.hybridActors=roster.split(',').map(s=>integer(s.trim(),2,npcs+1,'ID NPC'));
  }
@@ -943,6 +1079,8 @@ function setCityForm(plan){
   $('city-provider').value=plan.modelProvider??'ollama';$('city-endpoint').value=model?.endpoint??'';
   $('city-model').value=model?.model??'';$('city-model-timeout').value=(plan.modelData?.runtime?.timeoutMilliseconds??30000)/1000;
   $('city-fallback').value=plan.modelStudy??'stop';
+ $('city-model-timing').value=plan.modelTiming??'controlled';
+ $('city-recovery-interval').value=plan.checkpointInterval??'';
  }
  syncCityRoster(plan.ordinaryNpcCount,new Set(plan.modelData?.hybridActors??[]));
  $('city-candidate').innerHTML=ballotOptions(plan.ordinaryNpcCount,policy.ballot);
