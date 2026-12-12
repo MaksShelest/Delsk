@@ -90,8 +90,8 @@ public sealed partial class AlgorithmicController
         }
         return Choose(o, candidates);
     }
-    private Candidate[] DecisionCandidates(ControllerObservation o) => StrategicCandidates(o,Candidates(o).Concat(WageCandidates(o)).Concat(ContractCandidates(o)).Concat(MarketCandidates(o))
-            .Concat(EconomicCandidates(o)).Concat(ContinuousProductionCandidates(o)).Concat(EconomicExtraction(o)).Concat(MobileEquipmentTransport(o)).Concat(MobileEquipmentOperation(o)).Concat(RoadCandidates(o)).Concat(ProductionContentCandidates(o)).Concat(DevelopmentCandidates(o)).Concat(LogisticsCandidates(o)).Concat(WorkshopCandidates(o)).Concat(RecipeCandidates(o)).Concat(PoliticalCandidates(o)).Concat(NegotiationCandidates(o)).Concat(NegotiationResponses(o))
+    private Candidate[] DecisionCandidates(ControllerObservation o, bool updateInvestment = true) => StrategicCandidates(o,Candidates(o).Concat(WageCandidates(o)).Concat(ContractCandidates(o)).Concat(MarketCandidates(o))
+            .Concat(EconomicCandidates(o)).Concat(ContinuousProductionCandidates(o)).Concat(UsesStrategicMedium ? [] : EconomicExtraction(o)).Concat(UsesStrategicMedium ? [] : MobileEquipmentTransport(o)).Concat(UsesStrategicMedium ? StrategicEquipmentOperation(o) : MobileEquipmentOperation(o)).Concat(RoadCandidates(o)).Concat(ProductionContentCandidates(o)).Concat(DevelopmentCandidates(o)).Concat(InvestmentCandidates(o, updateInvestment)).Concat(LogisticsCandidates(o)).Concat(WorkshopCandidates(o)).Concat(RecipeCandidates(o)).Concat(PoliticalCandidates(o)).Concat(NegotiationCandidates(o)).Concat(NegotiationResponses(o))
             .Where(c => CandidateAllowed(c,o))
             .Select(c => HasObligations(o) && c.Goal is "SupplyProduction" or "ResumeProduction" or "AdjustWage"
                 ? c with { Score = c.Score + 300000 } : c).ToArray());
@@ -147,7 +147,7 @@ public sealed partial class AlgorithmicController
         var carrier = Carrier(o);
         long cash = o.Account.AvailableMinor;
         long freeVolume = FreeVolume(carrier);
-        bool recovery = cash < settings.CashReserveMinor;
+        bool recovery = cash < (UsesStrategicMedium ? OperatingReserve(o) : settings.CashReserveMinor);
         // Liquidating carried goods also prevents a full personal inventory from deadlocking a new goal.
         foreach (var stock in carrier.Stock.Where(s => s.Quantity > s.Reserved))
         {
@@ -279,7 +279,7 @@ public sealed partial class AlgorithmicController
                 yield return One("PreserveCash", "ExtractionPause", 200000, new(ActionKind.SetEquipmentMode, Equipment: machine.Id, Mode: EquipmentMode.Off));
             var type = o.EquipmentTypes.Single(t => t.Id == machine.TypeId);
             var level = type.Levels.Single(l => l.Level == machine.Level);
-            if (machine.Deployed!=false && !recovery && machine.Mode != EquipmentMode.Automatic && machine.PersonalJobId == 0 &&
+            if (!UsesStrategicMedium && machine.Deployed!=false && !recovery && machine.Mode != EquipmentMode.Automatic && machine.PersonalJobId == 0 &&
                 cash >= checked(level.CrewCapacity * level.WageMinor * settings.WageReviewTicks) &&
                 o.Population >= level.MinimumCrew + o.Enterprises.Sum(e => o.Map.Recipes.Single(r => r.Id == e.RecipeId).MinimumStaff))
                 yield return One("AutomateExtraction", type.Id, 70000, new(ActionKind.SetEquipmentMode, Equipment: machine.Id, Mode: EquipmentMode.Automatic));

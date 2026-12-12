@@ -51,6 +51,8 @@ public record AlgorithmState(ControllerSettings Settings, ulong RandomState, str
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public StrategyAssessment[]? StrategyTrace {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public EconomyMemory? EconomyMemory {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public InvestmentAim? Investment { get; init; }
 }
 
 public sealed partial class AlgorithmicController : IController
@@ -58,6 +60,8 @@ public sealed partial class AlgorithmicController : IController
     public const string PolicyKind = "utility-economy-v2";
     public const string ContinuousProductionPolicy = "continuous-production-v1";
     public const string LiquidityProductionPolicy = "demand-liquidity-v2";
+    public const string StrategicMediumPolicy = "strategic-medium-v1";
+    private bool UsesStrategicMedium => _state.Settings.ProductionPolicy == StrategicMediumPolicy;
     private AlgorithmState _state;
     public ParticipantId Actor => new(_state.Settings.ActorId);
     public bool UsesEconomicPlanning=>_state.Settings.CoherentEconomy;
@@ -70,25 +74,28 @@ public sealed partial class AlgorithmicController : IController
     {
         ValidateSettings(settings);
         _state = new(settings, seed, "Idle", "Initial", [], 0, null, 0, 0, 0, "", 0, 0,
-            participants.Where(p => p != settings.ActorId).Distinct().Order().Select(p => new TrustEntry(p, 0)).ToArray(), [], [], 0, "", "", []) {Profile=ResolveProfile(settings.Difficulty),EconomyMemory=settings.CoherentEconomy?new([]):null};
+            participants.Where(p => p != settings.ActorId).Distinct().Order().Select(p => new TrustEntry(p, 0)).ToArray(), [], [], 0, "", "", []) {Profile=ResolveProfile(settings),EconomyMemory=settings.CoherentEconomy?new([]):null};
     }
-    public ControllerCheckpoint Capture() => new(Profile is null?PolicyKind:ModularPolicyKind, UsesEconomicPlanning?4:Profile is null?2:3, Actor,
+    public ControllerCheckpoint Capture() => new(Profile is null?PolicyKind:ModularPolicyKind, UsesStrategicMedium?5:UsesEconomicPlanning?4:Profile is null?2:3, Actor,
         System.Text.Json.JsonSerializer.Serialize(_state, SimulationJson.Options),
         _state.PendingCommandId is { } id ? [id] : []);
     public static AlgorithmicController Restore(ControllerCheckpoint saved)
     {
-        if (!((saved.Kind == PolicyKind && saved.Version == 2) || (saved.Kind == ModularPolicyKind && saved.Version is 3 or 4) || (saved.Kind==PolicyKind&&saved.Version==4))) throw new CheckpointException("UnknownControllerVersion");
+        if (!((saved.Kind == PolicyKind && saved.Version == 2) || (saved.Kind == ModularPolicyKind && saved.Version is 3 or 4 or 5) || (saved.Kind==PolicyKind&&saved.Version==4))) throw new CheckpointException("UnknownControllerVersion");
         try
         {
             var s = System.Text.Json.JsonSerializer.Deserialize<AlgorithmState>(saved.StateJson, SimulationJson.Options)
                 ?? throw new CheckpointException("EmptyControllerState");
             ValidateSettings(s.Settings);
             ValidateEconomyMemory(s.EconomyMemory,s.Settings.CoherentEconomy);
-            if(s.Settings.CoherentEconomy!=(saved.Version==4))throw new CheckpointException("InvalidEconomicControllerVersion");
+            ValidateInvestment(s.Investment, saved.Version == 5);
+            if ((s.Settings.ProductionPolicy == StrategicMediumPolicy) != (saved.Version == 5))
+                throw new CheckpointException("InvalidStrategicControllerVersion");
+            if(s.Settings.CoherentEconomy!=(saved.Version is 4 or 5))throw new CheckpointException("InvalidEconomicControllerVersion");
             if(s.StrategyTrace is {} trace && (s.Settings.Difficulty!=NpcDifficulty.Hard || trace.Length>(s.Settings.Planning??new()).MaxCandidates ||
                 trace.Any(t=>t is null || t.Eta<0 || t.Evaluations<0 || t.Evaluations>(s.Settings.Planning??new()).MaxEvaluations || t.CapitalMinor<0 || t.ExecutionReserveMinor<0 || t.RiskMinor<0 || t.Continuations<0 || t.Continuations>=(s.Settings.Planning??new()).Depth || t.Reason is null || t.Reason.Length>256)))throw new CheckpointException("InvalidStrategyTrace");
             if((s.Profile is null)!=(saved.Kind==PolicyKind) ||
-                System.Text.Json.JsonSerializer.Serialize(s.Profile,SimulationJson.Options)!=System.Text.Json.JsonSerializer.Serialize(ResolveProfile(s.Settings.Difficulty),SimulationJson.Options))
+                System.Text.Json.JsonSerializer.Serialize(s.Profile,SimulationJson.Options)!=System.Text.Json.JsonSerializer.Serialize(ResolveProfile(s.Settings),SimulationJson.Options))
                 throw new CheckpointException("UnknownPolicyModuleVersion");
             if (s.Settings.ActorId != saved.Actor.Value || s.NextStep < 0 || s.NextStep > s.Plan.Length ||
                 s.NextDecisionTick < 0 || s.NextWageTick < 0 || s.BlockedUntilTick < 0 || s.Decisions < 0 ||
@@ -113,9 +120,9 @@ public sealed partial class AlgorithmicController : IController
     private static void ValidateSettings(ControllerSettings s)
     {
         s.Planning?.Validate();
-        if (s.ProductionPolicy is not (null or ContinuousProductionPolicy or LiquidityProductionPolicy) ||
+        if (s.ProductionPolicy is not (null or ContinuousProductionPolicy or LiquidityProductionPolicy or StrategicMediumPolicy) ||
             s.ProductionPolicy is not null && !s.CoherentEconomy ||
-            s.ProductionPolicy == LiquidityProductionPolicy && s.Difficulty != NpcDifficulty.Medium)
+            s.ProductionPolicy is (LiquidityProductionPolicy or StrategicMediumPolicy) && s.Difficulty != NpcDifficulty.Medium)
             throw new ArgumentException("The selected production policy requires coherent economic planning");
         if (s.PoliticalBudgetMinor is <0 or >1_000_000_000 || !Enum.IsDefined(s.Difficulty) || s.WageRaiseMinor is < 0 or > 10000 || s.ActorId <= 0 || string.IsNullOrWhiteSpace(s.PreferredInput) || s.PreferredInput.Length > 80 ||
             s.DecisionIntervalTicks is < 1 or > 100 || s.BatchQuantity is < 1 or > 1000 ||

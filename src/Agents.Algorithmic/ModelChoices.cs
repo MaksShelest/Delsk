@@ -37,7 +37,7 @@ public sealed partial class AlgorithmicController
     {
         if (o.Participant.Id != Actor) throw new ArgumentException("Observation actor mismatch");
         if (!CanOfferAdvisory(o)) return [];
-        return DecisionCandidates(o).Where(c => c.Steps.Length <= 100).OrderByDescending(c => c.Score).ThenBy(c => c.Goal, StringComparer.Ordinal)
+        return DecisionCandidates(o, updateInvestment: false).Where(c => c.Steps.Length <= 100).OrderByDescending(c => c.Score).ThenBy(c => c.Goal, StringComparer.Ordinal)
             .ThenBy(c => c.Reason, StringComparer.Ordinal).DistinctBy(c => c.Goal).Take(4).Select(c =>
             {
                 var actions = c.Steps.Select(s => s.Action).ToImmutableArray();
@@ -50,7 +50,7 @@ public sealed partial class AlgorithmicController
         !Carrier(o).Stock.Any(s => s.Reserved > 0) && !RequiresUninterruptedAlgorithm(o);
     private IEnumerable<Candidate> AvailableModelCandidates(ControllerObservation o)
     {
-        var candidates = DecisionCandidates(o).Concat(NegotiationResponses(o)).AsEnumerable();
+        var candidates = DecisionCandidates(o, updateInvestment: false).Concat(NegotiationResponses(o)).AsEnumerable();
         if (_state.NextStep < _state.Plan.Length && PlanRelevant(o) && (!HasObligations(o) || ObligationGoal(_state.Goal)))
             candidates = new[] { new Candidate(_state.Goal, _state.Reason, long.MaxValue,
                 _state.Plan.Skip(_state.NextStep).ToArray()) }.Concat(candidates);

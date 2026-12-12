@@ -12,6 +12,8 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
     public const string ContinuousProduction = "continuous-production-v1";
     public const string LiquidityProduction = "demand-liquidity-v2";
 
+    public const string StrategicMedium = "strategic-medium-v1";
+
     public static OrdinaryGameOptions Read(string json)
     {
         if(json.Length>8192)throw new ArgumentException("New-game options too large");
@@ -25,9 +27,9 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
     public void Validate()
     {
         if (NpcCount is <3 or >10 || Difficulty is not ("Easy" or "Medium" or "Hard") || HumanActorId<=0 ||
-            MovementVersion is not (1 or 2) || NpcProductionPolicy is not (null or ContinuousProduction or LiquidityProduction) ||
-            NpcProductionPolicy == LiquidityProduction && Difficulty != "Medium")
-            throw new ArgumentException("Ordinary game requires 3..10 NPCs, a known policy, and Medium for demand-liquidity-v2");
+            MovementVersion is not (1 or 2) || NpcProductionPolicy is not (null or ContinuousProduction or LiquidityProduction or StrategicMedium) ||
+            NpcProductionPolicy is (LiquidityProduction or StrategicMedium) && Difficulty != "Medium")
+            throw new ArgumentException("Ordinary game requires 3..10 NPCs, a known policy, and Medium for liquidity or strategic policy");
     }
 }
 public sealed record OrdinaryGameResolution(ScenarioDefinition Scenario,long HumanActorId,ImmutableArray<ControllerAssignment> Controllers, string? NpcProductionPolicy=null);

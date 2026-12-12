@@ -50,6 +50,11 @@ public sealed partial class AlgorithmicController
             if(c.Goal=="BuyImport"&&!o.Enterprises.SelectMany(ProductionWorkplaces).Any(l=>o.Map.Recipes.Single(r=>r.Id==l.Unit.RecipeId).Ingredients.Any(i=>c.Reason.EndsWith(":"+i.ItemId,StringComparison.Ordinal)))&&(!startup.Levels[0].Materials.Any(m=>c.Reason.EndsWith(":"+m.ItemId,StringComparison.Ordinal))||o.Account.AvailableMinor<reserve))return false;
             if(c.Goal=="BuildProduction"&&o.Account.AvailableMinor<reserve)return false;
         }
+        if (UsesStrategicMedium && c.Goal is ("DevelopEnterprise" or "BuyStrategicEquipment" or "BuyStrategicTransport"))
+            return StrategicSpendAllowed(o, c);
+        if (UsesStrategicMedium && _state.Investment is not null &&
+            c.Goal is ("BuyExtraction" or "BuyLogistics" or "OutfitWorkshop" or "BuildProduction" or "BuildShop" or "ModernizeWorkshop"))
+            return false;
         if(c.Goal is "BuyExtraction" or "BuyLogistics" or "OutfitWorkshop" or "ExpandEnterprise" or "BuildShop")
         {
             if(o.Account.AvailableMinor<_state.Settings.CashReserveMinor+ExecutionReserve(o))return false;
