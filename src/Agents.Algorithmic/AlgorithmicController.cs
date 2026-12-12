@@ -90,7 +90,9 @@ public sealed partial class AlgorithmicController
         }
         return Choose(o, candidates);
     }
-    private Candidate[] DecisionCandidates(ControllerObservation o, bool updateInvestment = true) => StrategicCandidates(o,Candidates(o).Concat(WageCandidates(o)).Concat(ContractCandidates(o)).Concat(MarketCandidates(o))
+    private Candidate[] DecisionCandidates(ControllerObservation o) => EvaluateCandidates(o, updateInvestment: true);
+
+    private Candidate[] EvaluateCandidates(ControllerObservation o, bool updateInvestment) => StrategicCandidates(o,Candidates(o).Concat(WageCandidates(o)).Concat(ContractCandidates(o)).Concat(MarketCandidates(o))
             .Concat(EconomicCandidates(o)).Concat(ContinuousProductionCandidates(o)).Concat(UsesStrategicMedium ? [] : EconomicExtraction(o)).Concat(UsesStrategicMedium ? [] : MobileEquipmentTransport(o)).Concat(UsesStrategicMedium ? StrategicEquipmentOperation(o) : MobileEquipmentOperation(o)).Concat(RoadCandidates(o)).Concat(ProductionContentCandidates(o)).Concat(DevelopmentCandidates(o)).Concat(InvestmentCandidates(o, updateInvestment)).Concat(LogisticsCandidates(o)).Concat(WorkshopCandidates(o)).Concat(RecipeCandidates(o)).Concat(PoliticalCandidates(o)).Concat(NegotiationCandidates(o)).Concat(NegotiationResponses(o))
             .Where(c => CandidateAllowed(c,o))
             .Select(c => HasObligations(o) && c.Goal is "SupplyProduction" or "ResumeProduction" or "AdjustWage"
