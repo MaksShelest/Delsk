@@ -7,9 +7,11 @@ from pathlib import Path
 STAGES = {
     'policy': (3000, 'npc.productionPolicy', ['demand-liquidity-v2']),
     'process': (720, 'world.rebalance', ['control', 'cycle-150', 'wage-10']),
+    'wage': (3000, 'world.rebalance', ['control', 'wage-10']),
     'transport': (3000, 'world.rebalance', ['control', 'sputnik-675']),
     'joint': (3000, 'world.rebalance', ['control', 'cycle-150-wage-10-sputnik-675']),
     'stress': (20000, None, []),
+    'stress-three': (20000, None, []),
 }
 
 
@@ -30,7 +32,10 @@ def main():
         plan['factors'].append(dict(path=axis, values=values))
     if axis != 'npc.productionPolicy' and args.policy != 'control':
         plan['factors'].append(dict(path='npc.productionPolicy', values=[args.policy]))
-    if args.stage == 'stress':
+    if args.stage == 'stress-three':
+        plan.update(ordinaryNpcCount=3, seeds=[201], recording='brief',
+                    electionPolicy=dict(human='ballot-only', ballot='self', continueAfterVictory=True))
+    if args.stage.startswith('stress'):
         plan['timeoutSeconds'] = 12000
     print(json.dumps(plan, ensure_ascii=False, indent=2))
 

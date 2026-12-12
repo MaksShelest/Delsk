@@ -72,7 +72,9 @@ def history(folder, actor, first=0, last=1_000_000, cursor=0, mode='', search=''
     if not (1 <= actor <= 16 and 0 <= first <= last <= 1_000_000 and 0 <= cursor < 2**40 and
             mode in ('', 'algorithmic', 'model', 'applied', 'errors') and len(search) <= 200):
         raise ValueError('Недопустимый фильтр истории решений')
-    names = ('decisions.jsonl', 'decisions.jsonl.gz', 'live-decisions.jsonl', 'model-decisions.jsonl')
+    names = ['decisions.jsonl', 'live-decisions.jsonl', 'model-decisions.jsonl']
+    if (folder/'decisions-storage.json').is_file() and not (folder/'decisions-storage.json').is_symlink():
+        names.insert(1, 'decisions.jsonl.gz')
     source = next((folder/name for name in names if (folder/name).is_file() and not (folder/name).is_symlink()), None)
     if source is None:
         return dict(rows=[], nextCursor=0, hasMore=False, source=None)
@@ -87,7 +89,9 @@ def history(folder, actor, first=0, last=1_000_000, cursor=0, mode='', search=''
         reached_end = False
         for _ in range(1 if detail else 1200):
             offset = stream.tell()
-            raw = stream.readline(2 * 1024 * 1024)
+            if offset-cursor >= 32 * 1024 * 1024:
+                break
+            raw = stream.readline()
             if not raw.endswith(b'\n'):
                 break
             row = json.loads(raw)
@@ -131,6 +135,7 @@ def history(folder, actor, first=0, last=1_000_000, cursor=0, mode='', search=''
         position = stream.tell()
     if detail:
         raise ValueError('Запись решения отсутствует')
-    trace_index = load_json(folder/'candidate-trace-index.json')
+    index = folder/'candidate-trace-index.json'
+    trace_index = None if index.is_symlink() else load_json(index)
     return dict(rows=rows, nextCursor=position, hasMore=more, source=source.name,
                 trace=trace_index, resultsAvailable=events is not None)

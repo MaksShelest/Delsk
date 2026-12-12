@@ -505,9 +505,9 @@ def run_budget(plan, job, folder, series):
         if all(experiment['plan'].get(key) == plan.get(key) for key in keys)
         and (job['mode'] != 'hybrid' or
              experiment.get('inputs', {}).get('inputs/model.json') == model_digest)
-        for cell in experiment['jobs'] if cell['status'] == 'succeeded' and
+        for cell in experiment['jobs'] if cell['status'] == 'succeeded' and not cell.get('resumeAttempt') and
         cell.get('factors', {}).get('model.selection') == job.get('factors', {}).get('model.selection') and
-        (elapsed := cell.get('check', {}).get('elapsed_seconds')) and cell['ticks'] >= 200
+        (elapsed := cell.get('check', {}).get('elapsed_seconds')) and cell['ticks'] >= max(200, job['ticks']//4)
     ]
     if rates:
         from statistics import median
@@ -728,20 +728,33 @@ class Lab:
             meta = {}
             code = None
             phase = 'configuration'
+            lease_warning = None
             try:
                 from research_workspace import binary_hashes,validate_recording
                 if s.get('binaries',{})!=binary_hashes():raise ValueError('Runner binaries changed; create a new series')
                 if any(digest(folder/p) != h for p, h in s['inputs'].items()):
                     raise ValueError('Validated input snapshot was changed')
                 cmd = command(folder, job, out)
+                if '--ranked-choice' in cmd:
+                    lease.close()
+                else:
+                    try:
+                        if lease.switch(s['id'], folder, job, cmd):
+                            cmd += ['--series-model-lease','true']
+                    except (OSError, ValueError) as error:
+                        phase = 'model-unavailable'
+                        if job.get('modelStudy') == 'stop' or '--matched-choice' in cmd:
+                            raise
+                        lease_warning = str(error)
+                        cmd += ['--series-model-lease','true']
                 phase = 'runner'
-                if lease.switch(s['id'], folder, (job | {'mode':'algorithmic'}) if '--ranked-choice' in cmd else job, cmd):
-                    cmd += ['--series-model-lease','true']
                 budget = run_budget(s['plan'], job, folder, self.series)
                 with self.lock:
                     j['timeoutSeconds'] = budget
                     self.save()
                 code, meta = self.executor(job['id']+'-a'+str(job['attempt']), budget, folder/'checks', cmd)
+                if lease_warning is not None:
+                    meta['seriesLeaseWarning'] = lease_warning
                 try:
                     start_tick = read(out/'run-progress.json')['startTick']
                 except (OSError, ValueError, KeyError):

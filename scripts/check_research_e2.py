@@ -24,10 +24,11 @@ def result(lab, key, job=0):
     return cell, lab.workspace/cell['result']
 
 
-def recover(workspace, base):
+def recover(workspace, base, damaged_primary=False):
     plan = {key: value for key, value in base.items() if not key.startswith('model')}
     plan.update(id='e2-recovery', mode='algorithmic', factors=[], seeds=[201], checkpointInterval=50, measurementTick=40)
     interrupted = False
+    boundary = 100 if damaged_primary else 50
 
     def executor(name, timeout, logs, command):
         nonlocal interrupted
@@ -40,11 +41,11 @@ def recover(workspace, base):
             with subprocess.Popen(command, stdout=stdout, stderr=stderr) as runner:
                 try:
                     while runner.poll() is None and time.monotonic()-start < 60:
-                        if (folder/'run-progress.json').is_file() and read(folder/'run-progress.json').get('checkpointTick') == 50:
+                        if (folder/'run-progress.json').is_file() and read(folder/'run-progress.json').get('checkpointTick') == boundary:
                             interrupted = True
                             break
                         time.sleep(.025)
-                    assert interrupted, 'Runner did not persist t50'
+                    assert interrupted, f'Runner did not persist t{boundary}'
                 finally:
                     if runner.poll() is None:
                         runner.kill()
@@ -55,13 +56,19 @@ def recover(workspace, base):
     key = lab.enqueue(plan)
     drain(lab)
     cell, attempt = result(lab, key)
-    assert cell['status'] == 'failed' and cell['diagnostics']['1']['checkpointTick'] == 50, cell.get('diagnostics')
+    assert cell['status'] == 'failed' and cell['diagnostics']['1']['checkpointTick'] == boundary, cell.get('diagnostics')
     assert attempt.is_dir() and cell['diagnostics']['1']['heartbeatAt']
+    if damaged_primary:
+        primary = attempt.with_name(attempt.name+'-world.save.json')
+        assert primary.with_suffix('.json.bak').is_file()
+        primary.write_text('{damaged fixture primary', encoding='utf-8')
     lab.resume_job(key, cell['id'], 1)
-    if lab.thread is not None:
-        lab.thread.join(120)
+    thread = lab.thread
+    if thread is not None:
+        thread.join(120)
     cell, resumed = result(lab, key)
     assert cell['status'] == 'succeeded' and cell['attemptOrigins']['2'] == 1, cell.get('error')
+    assert read(resumed/'run-progress.json')['startTick']==50
     uninterrupted = lab.enqueue(plan | {'id':'e2-continuous'})
     drain(lab)
     cell, continuous = result(lab, uninterrupted)
@@ -73,7 +80,7 @@ def recover(workspace, base):
     for name in ('measurement.json','economy-diagnostics.json'):
         assert read(resumed/name) == read(continuous/name), name
     assert read(resumed/'decisions-storage.json')['sha256'] == read(continuous/'decisions-storage.json')['sha256']
-    print('recovery: killed after t50, matched continuous t200 across 13 checks', flush=True)
+    print(f'recovery: killed after t{boundary}, restored t50, matched continuous t200 across 13 checks', flush=True)
 
 
 def fixture_models(workspace, base):
@@ -157,6 +164,14 @@ def fixture_models(workspace, base):
                     assert study['status']=='completed-with-fallback' and study['total']['fallbacks'] > 0
                     assert study['total']['appliedDecisions']==0 and job['metrics']['ticks']==100
                 print(f'fixture case: {case}/{policy} -> {job["status"]}', flush=True)
+            advisory = plan | {'id':'e2-advisory', 'factors':[], 'modelTiming':'advisory', 'ticks':100}
+            advisory.pop('modelStudy')
+            key = lab.enqueue(advisory)
+            drain(lab)
+            job, folder = result(lab, key)
+            assert job['status']=='succeeded' and job['metrics']['ticks']==100, job.get('error')
+            assert not (folder/'model-study.json').exists()
+            print('advisory: continued to t100 with unavailable HTTP responses', flush=True)
         finally:
             server.shutdown()
 
@@ -167,6 +182,7 @@ def main():
     args = parser.parse_args()
     plan = read(ROOT/'docs/research/e2/medium-llm-pilot.json')
     recover(args.output/'recovery', plan)
+    recover(args.output/'backup', plan, damaged_primary=True)
     fixture_models(args.output/'models', plan)
 
 

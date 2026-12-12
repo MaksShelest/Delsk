@@ -136,7 +136,17 @@ public static class RunArtifacts
             WriteJson("export-complete.json",new{Complete=true,Tick=state.Tick,ControllerDecisionTurns=session.ControllerTurnCount,ControllerHistory="decisions.jsonl.gz"});
         }
         static string CsvText(string value) => "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
-        void WriteJson(string name, object value) {using var output=File.Create(Path.Combine(directory,name));JsonSerializer.Serialize(output,value,json);}
+        void WriteJson(string name, object value)
+        {
+            string path = Path.Combine(directory, name);
+            string temporary = path + ".tmp";
+            try
+            {
+                using (var output = File.Create(temporary)) JsonSerializer.Serialize(output, value, json);
+                File.Move(temporary, path, overwrite: true);
+            }
+            finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        }
         void WriteLines<T>(string name, IEnumerable<T> values)
         {
             using var writer = new StreamWriter(Path.Combine(directory, name), false, new UTF8Encoding(false));

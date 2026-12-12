@@ -48,7 +48,7 @@ public sealed partial class SimulationEngine
         if (_roadInvoices.Count == 0) return;
         var invoiceEvents = _events.Where(e => e.Type is "BillingInvoiceCreated" or "BillingPenaltyAccrued")
             .ToLookup(e => (e.Type, e.EntityId));
-        var invoiceLedger = _economy.Ledger.Where(l => l.Reason.StartsWith("Road", StringComparison.Ordinal))
+        var invoiceLedger = _economy.Ledger.Where(l => l.Reason?.StartsWith("Road", StringComparison.Ordinal) == true)
             .ToLookup(l => l.Reason, StringComparer.Ordinal);
         foreach(var invoice in _roadInvoices.Values)
         {

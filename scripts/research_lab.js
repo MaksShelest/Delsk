@@ -710,16 +710,20 @@ function etaText(p){
  return left>=60?'примерно '+Math.round(left/60)+' мин по текущей скорости':'примерно '+Math.max(1,Math.round(left))+' с по текущей скорости';
 }
 function diagnosis(p){
- if(!p)return 'Процесс запускается. Тик ещё не записан; долгая подготовка мира не считается зависанием.';
+ if(!p)return 'Runner готовит мир. Первый heartbeat ещё не получен.';
  const beat=Date.parse(p.heartbeatAt),age=Number.isFinite(beat)?(Date.now()-beat)/1000:null,status=p.status||p.phase;
- if(status==='paused')return 'Пауза прогона. Это не пауза очереди.';
+ if(status==='paused')return 'Прогон на паузе.';
+ if(status==='model-preflight')return 'Runner проверяет доступность модели.';
  if(status==='waiting-model'||p.waitingForModel)return 'Ожидание модели. Экономические тики в это время не идут.';
  if(status==='voting'||p.waitingForBallots)return 'Голосование.';
+ if(status==='checkpointing')return 'Runner записывает точку восстановления.';
  if(status==='exporting')return 'Сохранение результатов.';
- if(status==='failed')return 'Аварийное завершение. Журнал попытки на вкладке «Диагностика».';
- if(status==='cancelled')return 'Остановлено между тиками. Неполный прогон не входит в статистику.';
+ if(status==='failed')return 'Причина завершения доступна на вкладке «Диагностика».';
+ if(status==='cancelled')return 'Запрошена остановка между тиками.';
  if(age!=null&&age>45)return 'Heartbeat старше 45 с. Возможна блокировка: откройте журнал процесса.';
- return 'Последний завершённый тик '+p.tick+'. Свежий heartbeat значит, что долгий тик ещё считается.';
+ const advanced=Date.parse(p.lastAdvancedAt),stall=(Date.now()-advanced)/1000;
+ if(stall>30)return 'Без продвижения '+Math.round(stall)+' с. Runner продолжает присылать heartbeat.';
+ return 'Последний завершённый тик '+p.tick+'.';
 }
 function coins(n){return n==null||n===''?'—':money(n)+' мон.';}
 function drawLines(canvas,lines,xTitle,yTitle){
@@ -741,8 +745,12 @@ function drawLines(canvas,lines,xTitle,yTitle){
   });
   ctx.stroke();
  });
- const columns=lines.length>6?8:6;
- lines.forEach((line,i)=>{ctx.fillStyle=line.color;ctx.fillText(line.name,62+(i%columns)*((w-65)/columns),h-24+Math.floor(i/columns)*14);});
+ let legendX=62,legendY=h-24;
+ for(const line of lines){
+  const width=ctx.measureText(line.name).width+18;
+  if(legendX+width>w-12){legendX=62;legendY+=14;}
+  ctx.fillStyle=line.color;ctx.fillText(line.name,legendX,legendY);legendX+=width;
+ }
  ctx.fillStyle='#a39e94';ctx.fillText(xTitle+'  '+minX+'–'+maxX,58,16);ctx.fillText(yTitle,w-220,16);
 }
 function paintEconomy(){
@@ -789,7 +797,7 @@ function performanceFacts(p,series){
  if(!p)return '<p>Цифр хода ещё нет: runner не записал первый heartbeat.</p>';
  const done=Math.max(0,Number(p.tick)||0)-(Number(p.startTick)||0);
  const avg=p.averageTickMilliseconds!=null?Number(p.averageTickMilliseconds).toFixed(2)+' мс':(p.ticksPerSecond>0?(1000/Number(p.ticksPerSecond)).toFixed(2)+' мс':'—');
- const doneRun=p.status==='completed'||p.status==='succeeded'||Number(p.percent)>=100;
+ const doneRun=p.status==='completed'||p.status==='succeeded';
  const eta=doneRun?'прогон завершён':(p.estimatedRemainingSeconds==null?'нет оценки':(Number(p.estimatedRemainingSeconds)>=60?'примерно '+Math.round(p.estimatedRemainingSeconds/60)+' мин':'примерно '+Math.max(1,Math.round(p.estimatedRemainingSeconds))+' с'));
  const exported=p.exportMilliseconds==null?'ещё не измерен':(Number(p.exportMilliseconds)/1000).toFixed(2)+' с';
  return '<div class="metric-grid"><div class="metric"><span>СРЕДНЯЯ СКОРОСТЬ</span><strong>'+(p.ticksPerSecond>0?Number(p.ticksPerSecond).toFixed(1)+' тик/с':'—')+'</strong></div><div class="metric"><span>ПОСЛЕДНИЙ ИНТЕРВАЛ</span><strong>'+(p.recentTicksPerSecond==null?'—':Number(p.recentTicksPerSecond).toFixed(1)+' тик/с')+'</strong></div><div class="metric"><span>СРЕДНИЙ ТИК</span><strong>'+avg+'</strong></div><div class="metric"><span>ФАЗА</span><strong style="font-size:18px">'+esc(labels[p.status]||p.status||'—')+'</strong></div><div class="metric"><span>ПАМЯТЬ</span><strong style="font-size:18px">'+bytes(p.peakWorkingSetBytes||p.workingSetBytes||0)+'</strong></div></div><p>Прошло тиков: '+done+'. Последнее продвижение: '+esc(samaraClock(p.lastAdvancedAt))+'. Heartbeat: '+esc(samaraClock(p.heartbeatAt))+'. Экспорт: '+exported+'. Записано в опыте: '+bytes(series?.bytes||0)+'.</p><p class="muted">Осталось: '+esc(eta)+'. Пока прогон идёт, это оценка по текущей скорости, не срок. Память — пик рабочего набора процесса runner. Размер включает служебные файлы опыта.</p>';

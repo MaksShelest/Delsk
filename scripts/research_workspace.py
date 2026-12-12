@@ -352,7 +352,7 @@ class Workspace:
                             horizon,state,state.stat().st_mtime_ns if state else None)
 
     def overview_charts(self, key, job, attempt, first, last, view):
-        from research_charts import overview_samples
+        from research_charts import overview_legacy_metrics, overview_samples
         first, last = int(first), int(last)
         if not 0 <= first <= last <= 1_000_000 or view not in ('cumulative', 'interval'):
             raise ValueError('Недопустимый интервал графика')
@@ -361,7 +361,15 @@ class Workspace:
             path = self.file(key, folder+'/economy-samples.jsonl')
         except ValueError:
             cash = self.chart(key, job, attempt, 'cash_minor', first, last)
-            return dict(actors=sorted({r['actor_id'] for r in cash['rows']}, key=int), metrics={'cash_minor':cash})
+            metrics = {'cash_minor':cash}
+            try:
+                path = self.file(key, folder+'/metrics.csv')
+            except ValueError:
+                pass
+            else:
+                stat = path.stat()
+                metrics.update(overview_legacy_metrics(path, (stat.st_mtime_ns, stat.st_size), first, last, view))
+            return dict(actors=sorted({r['actor_id'] for r in cash['rows']}, key=int), metrics=metrics)
         stat = path.stat()
         return overview_samples(path, (stat.st_mtime_ns, stat.st_size), first, last, view)
 

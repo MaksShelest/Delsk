@@ -261,3 +261,26 @@ def overview_samples(path, stamp, first, last, view):
             maps['capital_minor'].push(tick, who, person.get('capitalMinor'))
     return dict(actors=sorted(actors, key=int), horizon=horizon, metrics={
         key: value.result(key, horizon, path.name) for key, value in maps.items()})
+
+
+@lru_cache(maxsize=8)
+def overview_legacy_metrics(path, stamp, first, last, view):
+    maps = {key:ChartReduction(first, last) for key in ('treasury_minor','population','employed','harvested','produced')}
+    previous = {}
+    horizon = None
+    with path.open(encoding='utf-8-sig', newline='') as stream:
+        for row in csv.DictReader(stream):
+            tick = int(row['tick'])
+            horizon = tick
+            if not first <= tick <= last:
+                continue
+            row['employed'] = (str(int(row['population'])-int(row['unemployed']))
+                               if row.get('population') and row.get('unemployed') else None)
+            for key, reduction in maps.items():
+                raw = int(row[key]) if row.get(key) else None
+                value = raw
+                if view == 'interval' and key in ('harvested', 'produced') and raw is not None:
+                    value = raw - previous[key] if key in previous else None
+                    previous[key] = raw
+                reduction.push(tick, '0', value)
+    return {key: value.result(key, horizon, path.name) for key, value in maps.items()}

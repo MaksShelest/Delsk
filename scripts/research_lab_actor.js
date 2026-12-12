@@ -117,11 +117,7 @@ function actorStrategy(d){
    actorCell(m.latency.p50Milliseconds)+' / '+actorCell(m.latency.p95Milliseconds),actorCell(m.promptTokens.total)+' / '+actorCell(m.completionTokens.total)]])):'';
  return '<div class="actor-decision-history"></div><div class="toolbar">'+actorJournal('candidate-trace','Расширенный журнал альтернатив')+'</div>'+
   model+'<p>Личная занятость по agents.csv · '+s.activity.busy+' из '+s.activity.ticks+' записанных тиков. Цель сохраняется между решениями.</p>'+
-  actorSection('Время по сохранённой цели',actorRows(['Цель','Тиков'],Object.entries(s.goalTicks).sort((a,b)=>b[1]-a[1]).map(([goal,n])=>[actorCell(goal),n])))+
-  actorSection('Решения в границах расширенной записи',actorRows(['Тик','Цель','Причина','Команды','Источник'],s.recent.map(r=>[
-   r.tick,actorCell(r.goal),actorCell(r.reason),r.commandIds.map(c=>actorJournal('events',esc(c),c)).join(' '),
-   actorCell(r.modelTrace?.resolution??'Алгоритм')])))+
-  (s.trace?'<p>Интервал t'+s.trace.from+'–'+s.trace.to+' · по лимиту пропущено строк '+s.trace.omittedRows+'.</p>':'');
+  actorSection('Время по сохранённой цели',actorRows(['Цель','Тиков'],Object.entries(s.goalTicks).sort((a,b)=>b[1]-a[1]).map(([goal,n])=>[actorCell(goal),n])));
 }
 
 const decisionStages={Algorithmic:'Алгоритм',Requested:'Запрос модели зарегистрирован',
@@ -148,7 +144,7 @@ function decisionDetails(row){
    ['Предложенная цель',model.proposedGoal],['Алгоритмическая альтернатива',info?.baselineGoal],
    ['Совпадение с алгоритмом',info?.sameAsBaseline===true?'Да':info?.sameAsBaseline===false?'Нет':null],
    ['Причина результата',model.reasonCode],['Краткое объяснение модели',model.explanation]
-  ])+actorSection('Варианты для модели',actorRows(['ID','Цель','Оценка'],model.options.map(o=>[esc(o.id),esc(o.goal),esc(o.score)])))+
+  ])+actorSection('Варианты для модели',actorRows(['ID','Цель','Оценка'],model.options.map(o=>[esc(o.id),esc(o.goal),esc(o.utility)])))+
   '<div class="decision-transcript">'+text(sent.length||model.response!=null?'Текст запроса':'Подготовленный текст запроса',model.prompt)+
   text('Ответ модели',model.response)+'</div>';
  }
@@ -184,7 +180,7 @@ function mountDecisionHistory(container, actor, key){
    (result.source&&!result.rows.length?' · в этом участке журнала нет совпадений':'');
   list.innerHTML=result.rows.map(row=>'<details class="journal-row" data-decision-offset="'+row.offset+'"><summary>'+
     '<strong>t'+esc(row.tick)+'</strong> · '+esc(decisionStages[row.stage]??row.stage)+' · '+esc(row.goal??row.modelReason??'')+
-    (row.actions.length?' · '+esc(row.actions.join(', ')):'')+'</summary><div class="decision-details"></div></details>').join('');
+    (row.actions.length&&row.actions.join(', ')!==row.goal?' · '+esc(row.actions.join(', ')):'')+'</summary><div class="decision-details"></div></details>').join('');
  }
  form.onsubmit=e=>{
   e.preventDefault();
