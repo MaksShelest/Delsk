@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "id": "city-economy",
+  "title": "Экономика города",
+  "scenario": "scenarios/vnext/compact-valley-i6c8c.json",
+  "economy": "ordinary-current",
+  "ordinaryNpcCount": 3,
+  "ticks": 3,
+  "seeds": [
+    42
+  ],
+  "repetitions": 1,
+  "mode": "algorithmic",
+  "factors": [
+    {
+      "path": "world.population",
+      "values": [
+        19,
+        23
+      ]
+    },
+    {
+      "path": "actor.2.template",
+      "values": [
+        "Medium",
+        "Hard"
+      ]
+    }
+  ],
+  "recording": "normal",
+  "ordinaryDifficulty": "Medium",
+  "electionPolicy": {
+    "human": "ballot-only",
+    "ballot": "self",
+    "continueAfterVictory": true
+  },
+  "startingIndustry": "woodworking",
+  "design": {
+    "version": 1,
+    "actors": [
+      {
+        "actorId": 2,
+        "template": "Medium",
+        "settings": {}
+      },
+      {
+        "template": "reference-v1",
+        "settings": {
+          "reference": {
+            "initialCapitalMinor": 31000
+          }
+        },
+        "actorId": 3
+      },
+      {
+        "actorId": 4,
+        "template": "Medium",
+        "settings": {}
+      }
+    ],
+    "economy": {
+      "recipes.0.fullStaffTicks": 20
+    }
+  }
+}

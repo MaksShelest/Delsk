@@ -36,7 +36,7 @@ public sealed partial class AlgorithmicController
     private IEnumerable<Candidate> EconomicCandidates(ControllerObservation o)
     {
         if(!UsesEconomicPlanning)yield break;var carrier=Carrier(o);var options=o.EconomicOpportunities;
-        if(o.Enterprises.IsEmpty&&carrier.Stock.All(p=>p.Quantity==0)&&o.Account.AvailableMinor<StartupReserve(o,StartupIndustry(o)))
+        if(o.Enterprises.IsEmpty&&carrier.Stock.All(p=>p.Quantity==0)&&o.Account.AvailableMinor<Math.Max(StartupReserve(o,StartupIndustry(o)), _state.Settings.Reference?.InitialCapitalMinor ?? 0))
         foreach(var node in o.Map.ResourceNodes.Where(n=>AvailableResource(o,n)).GroupBy(n=>n.ItemId).SelectMany(g=>g.OrderBy(n=>Math.Abs(n.Position.X-o.Participant.Position.X)+Math.Abs(n.Position.Z-o.Participant.Position.Z)).Take(2)))
         {
             var site=o.Resources.Single(r=>r.Position==node.Position&&r.ItemId==node.ItemId);long q=Math.Min(site.Stock-site.Reserved,Math.Min(_state.Settings.BatchQuantity,FreeVolume(carrier)/Volume(o,node.ItemId)));

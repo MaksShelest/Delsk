@@ -57,3 +57,65 @@ fieldset .check-grid{grid-template-columns:repeat(auto-fit,minmax(94px,1fr))}
 .decision-transcript h4{margin:0 0 10px}
 .decision-transcript pre{max-height:300px}
 @media (max-width:950px){.overview-charts,.decision-transcript{grid-template-columns:1fr}}
+
+/* E4. Редактор одного раздела и независимая область запуска. */
+#city-form {grid-template-columns:minmax(0,1fr) minmax(295px,30%);gap:20px}
+#city-form .panel {min-width:0;margin:0;padding:20px}
+#city-form h2 {margin:0 0 16px}
+#city-form .form-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#city-form .form-grid label {min-width:0}
+#city-form details {padding:0;margin:0}
+#city-form summary {padding:12px 0;cursor:pointer;line-height:1.55}
+#city-form summary:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+#city-form .design-group>summary {font-size:15px}
+#city-form details[open]>summary {color:var(--accent)}
+#city-form summary span {float:right;color:var(--muted);font-size:12px;font-weight:400;margin:3px 4px 0 8px}
+#city-form details[open] {padding-bottom:14px}
+#city-form .design-group[open]>.form-grid {margin:0 0 14px}
+#city-form .city-review {position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;display:flex;flex-direction:column}
+#world-count {color:var(--accent);font-weight:600}
+#city-summary {overflow:auto;min-height:110px}
+#city-form .review-facts {gap:4px 8px;margin:10px 0 15px}
+#city-form .review-facts dd {text-align:right}
+#city-form #city-risk,#design-error {font-size:12px;margin:7px 0 0}
+#design-error:empty {display:none}
+#design-error,.setting .issue {color:var(--bad);overflow-wrap:anywhere}
+#city-form #city-json {margin-top:12px}
+#city-form pre {white-space:pre-wrap;overflow-wrap:anywhere}
+.actor-nav {display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:5px}
+.actor-nav button {text-align:left;background:transparent;padding:7px 9px;font-size:12px;overflow-wrap:anywhere}
+.actor-nav button[aria-pressed=true] {border-color:var(--accent);background:#d4b48310;color:var(--accent)}
+.actor-nav b,.actor-nav small,.setting small {display:block}
+.actor-nav small,.setting small {color:var(--muted);font-size:11px}
+.design-tools {display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0;font-size:12px}
+.design-tools button,.design-tools select,.setting button {font-size:12px;padding:6px 9px}
+.design-tools label {display:flex;align-items:center;gap:6px}
+#city-form [data-find] {width:100%;margin:6px 0 12px}
+.categories {max-height:55vh;overflow:auto;scrollbar-gutter:stable}
+.categories details[open]>summary {position:sticky;top:0;background:var(--surface);z-index:1}
+.setting {display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,32%) auto auto;gap:7px;align-items:center;padding:9px 4px;border-top:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+.setting strong {font-weight:500}
+.setting-input {display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.setting-input input[type=range] {flex:1;accent-color:var(--accent);padding:0}
+.setting-input input[type=number],.setting-input select {width:100%;padding:6px}
+.setting-input input[type=range]+input {max-width:72px}
+.setting.edited strong {color:var(--accent)}
+.setting [aria-invalid=true] {border-color:var(--bad)}
+#axes>div {display:grid;gap:8px;justify-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+#page-new:has(#city-form:not([hidden])) .entry-grid,#page-new:has(#city-form:not([hidden]))>.page-title p {display:none}
+@media (max-width:1100px){
+ #city-form {grid-template-columns:minmax(0,1fr) 270px;gap:10px}
+ #city-form .panel {padding:12px}
+ #city-form summary span {display:block;float:none;margin-left:15px}
+}
+@media(max-width:900px){
+ #city-form {grid-template-columns:minmax(0,1fr)}
+ #city-form .city-review {top:auto;bottom:0;max-height:40vh;z-index:2}
+ #city-form .city-review h2 {display:none}
+ #city-summary {min-height:42px}
+ #city-form .city-review>button {margin-top:4px}
+}
+#city-back {font-size:12px;padding:4px 10px}
+#actor-editor .actor-nav {position:sticky;top:0;z-index:3;background:var(--surface);padding:4px 0}
+#city-form .design-group[open] {scroll-margin-top:12px}
+#city-form .design-tools button:hover {border-color:var(--accent)}

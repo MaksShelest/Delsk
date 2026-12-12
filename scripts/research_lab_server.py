@@ -7,6 +7,8 @@ from pathlib import Path
 import secrets
 import shutil
 import tempfile
+import subprocess
+import uuid
 import threading
 import zipfile
 from urllib.parse import urlsplit, unquote, parse_qs
@@ -50,13 +52,21 @@ def make_server(lab, port=8765):
                     return self.send(403, {'error':'Use the printed loopback URL'})
                 html = (ROOT/'scripts/research_lab.html').read_text(encoding='utf-8').replace('__TOKEN__', token)
                 return self.send(200, html.encode('utf-8'), 'text/html; charset=utf-8')
-            if path in ('/research_lab.css','/research_lab.js','/research_lab_science.js','/research_lab_actor.js'):
+            if path in ('/research_lab.css','/research_lab.js','/research_lab_science.js','/research_lab_actor.js','/research_lab_design.js'):
                 if self.headers.get('Host')!=f'127.0.0.1:{self.server.server_port}':return self.send(403,{'error':'Use loopback'})
                 return self.send(200,(ROOT/'scripts'/path[1:]).read_bytes(),'text/css; charset=utf-8' if path.endswith('.css') else 'text/javascript; charset=utf-8')
             if not self.authorized():
                 return self.send(403, {'error':'Local researcher token required'})
             try:
                 q={k:v[0] for k,v in parse_qs(urlsplit(self.path).query).items()}
+                if path=='/api/design':
+                    from research_lab import read, economy_source, ORDINARY_PROFILES
+                    from research_design import economy_fields, TEMPLATES
+                    name = q.get('profile')
+                    if name not in ORDINARY_PROFILES:
+                        raise ValueError('Неизвестный профиль')
+                    profile = read(economy_source(dict(economy=name, ordinaryNpcCount=3), lab.workspace))
+                    return self.send(200, dict(fields=economy_fields(profile), templates=TEMPLATES, npc=profile['npc']))
                 if path=='/api/profiles':return self.send(200,lab.views.profiles())
                 if path=='/api/profile':
                     from research_lab import read
@@ -228,6 +238,19 @@ def make_server(lab, port=8765):
                 if not 0 < size <= 2*1024*1024:
                     raise ValueError('Use a JSON body up to2MiB')
                 data = json.loads(self.rfile.read(size), object_pairs_hook=unique)
+                if self.path == '/api/bench':
+                    from research_lab import integer
+                    from research_lab_launch import RUNNER
+                    if not integer(data.get('rate'), 0, 1000000):
+                        raise ValueError('Укажите цену тика в сотых монеты')
+                    result = subprocess.run(['dotnet', str(RUNNER), '--economic-bench', str(data['rate'])],
+                                            cwd=ROOT, timeout=90, capture_output=True, encoding='utf-8')
+                    if result.returncode:
+                        raise ValueError(result.stderr[-1200:])
+                    rows = json.loads(result.stdout)
+                    report = dict(version=1, rate=data['rate'], rows=rows)
+                    write(lab.workspace/'diagnostics'/(uuid.uuid4().hex+'.json'), report)
+                    return self.send(200, report)
                 if self.path=='/api/manage':return self.send(200,lab.views.manage(data))
                 if self.path=='/api/control':return self.send(200,lab.views.control(data['id'],data['action']))
                 if self.path=='/api/resume-attempt':
@@ -289,7 +312,7 @@ def make_server(lab, port=8765):
                 else:
                     return self.send(404, {'error':'Unknown route'})
                 return self.send(200, lab.snapshot())
-            except (ValueError, KeyError, TypeError, OSError) as e:
+            except (ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as e:
                 return self.send(400, {'error':str(e)})
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     # Finish admitted validation/download requests before the owner releases its queue lock.

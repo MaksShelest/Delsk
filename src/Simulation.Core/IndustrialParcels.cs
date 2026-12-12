@@ -10,9 +10,14 @@ public sealed record IndustrialParcelRules(int Version = 1)
     public const long CellPriceMinor = 10_000;
     public const long PriceMinor = 60_000;
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? ResearchCellMinor { get; init; }
+    public long CellCost() => ResearchCellMinor ?? CellPriceMinor;
+    public long ParcelCost() => checked(CellCost() * Cells);
+
     public void Validate()
     {
-        if (Version != 1) throw new ArgumentException("Invalid industrial parcel rules");
+        if (Version != 1 || ResearchCellMinor is < 1 or > 100000000) throw new ArgumentException("Invalid industrial parcel rules");
     }
 
     public static bool Applies(EconomicRules? rules) => rules?.IndustrialParcels?.Version == 1;

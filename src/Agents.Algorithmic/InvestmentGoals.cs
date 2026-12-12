@@ -94,10 +94,15 @@ public sealed partial class AlgorithmicController
             }
 
         var current = _state.Investment;
-        var viable = options.Where(x => x.Net > 0 && x.Ticks < horizon).ToArray();
+        var strategy = _state.Settings.Reference;
+        bool directed = strategy is { Target: not "economic" };
+        var viable = options.Where(x => ResearchWeight(x.Aim.Kind) > 0 &&
+            (strategy is null || o.Enterprises.Any(e => e.Id.Value == x.Aim.Building && e.CompletedBatches >= strategy.StableBatches)) &&
+            (directed ? x.Aim.Kind == strategy!.Target && (x.Step is not null || x.Reason == "PrepareIndustryExperience")
+                      : x.Net > 0 && x.Ticks < horizon)).ToArray();
         // При кратком исчезновении заявки сохраняем цель до срока пересмотра.
         var retained = viable.FirstOrDefault(x => x.Aim == (current is null ? null : current with { ReviewTick = 0 }));
-        var best = viable.OrderByDescending(x => x.Net).ThenBy(x => x.Ticks).ThenBy(x => x.Aim.Building)
+        var best = viable.OrderByDescending(x => (Int128)x.Net * ResearchWeight(x.Aim.Kind)).ThenBy(x => x.Ticks).ThenBy(x => x.Aim.Building)
             .ThenBy(x => x.Aim.Asset, StringComparer.Ordinal).FirstOrDefault();
         var chosen = current is not null && o.Tick < current.ReviewTick ? retained : best;
         bool waiting = chosen is null && current is not null && o.Tick < current.ReviewTick &&
@@ -115,12 +120,13 @@ public sealed partial class AlgorithmicController
         if (chosen.Aim.Kind == "DevelopEnterprise" && chosen.Reason == "PrepareIndustryExperience")
             foreach (var progress in ExperienceCandidates(o, new(chosen.Aim.Building)))
                 yield return progress;
-        if (chosen.Cash + reserve <= o.Account.AvailableMinor && chosen.Step is { } step)
+        long required = Math.Max(chosen.Cash + reserve, strategy?.InvestmentCapitalMinor ?? 0);
+        if (required <= o.Account.AvailableMinor && chosen.Step is { } step)
         {
-            yield return step;
+            yield return directed ? step with { Score = 10000000 } : step;
             yield break;
         }
-        if (chosen.Cash + reserve > o.Account.AvailableMinor)
+        if (required > o.Account.AvailableMinor)
             foreach (var income in Candidates(o).Where(c => c.Goal == "HarvestForSale"))
                 yield return income with { Goal = "SaveForInvestment", Score = income.Score + 60000 };
     }
@@ -131,7 +137,7 @@ public sealed partial class AlgorithmicController
         var e = o.Enterprises.Single(e => e.Id.Value == b.Id.Value);
         var type = o.BuildingTypes.Single(t => t.Id == b.TypeId);
         var next = type.Levels.SingleOrDefault(l => l.Level == b.Level + 1);
-        if (next is null || d.Projects.Any(p => p.BuildingId == b.Id.Value) || e.ReasonCode == "PreparingDemolition") yield break;
+        if (next is null || next.Level > (_state.Settings.Reference?.MaximumLevel ?? 5) || d.Projects.Any(p => p.BuildingId == b.Id.Value) || e.ReasonCode == "PreparingDemolition") yield break;
         var aim = new InvestmentAim("DevelopEnterprise", b.Id.Value, next.Level, b.TypeId, b.Position, 0);
         var input = Inventory(o, b.InputId);
         var face = FacingOf(d, b.Position);
@@ -179,7 +185,7 @@ public sealed partial class AlgorithmicController
         bool canStaff = o.Unemployed >= recipe.MinimumStaff && added > 0 && outfit is not null;
         long outfitValue = canStaff ? outfit!.PriceMinor + outfit.Materials.Sum(m => m.Quantity * BasePrice(o, m.ItemId)) : 0;
         long capital = cash - imports + Math.Max(materialValue, imports) + outfitValue;
-        if (canStaff) cash += outfit!.PriceMinor;
+        if (canStaff && _state.Settings.Reference?.Target != "DevelopEnterprise") cash += outfit!.PriceMinor;
         if (!Reachable(o, b.Position))
         {
             yield return new(aim, capital, 0, eta, cash, null, "UnreachableEnterprise");
@@ -200,7 +206,7 @@ public sealed partial class AlgorithmicController
         Candidate? step = null;
         string reason = demand.Quantity == 0 ? "NoReachablePaidDemand" :
             benefit <= capital ? "NoIncrementalPayback" : "BuildAdditionalCapacity";
-        if (benefit > capital)
+        if (benefit > capital || _state.Settings.Reference?.Target == "DevelopEnterprise")
         {
             if (missingXp > 0) reason = "PrepareIndustryExperience";
             else if (land.FirstOrDefault() is { } plot)

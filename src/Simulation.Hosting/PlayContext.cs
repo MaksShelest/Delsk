@@ -23,9 +23,9 @@ public static class PlayContext
     };
     private static long Free(InventoryView pack, string item) => pack.Stock.Where(s => s.ItemId == item).Sum(s => s.Quantity - s.Reserved);
 
-    internal static bool ParcelCellFree(PlotView plot) =>
+    internal static bool ParcelCellFree(PlotView plot, long price) =>
         plot is { IsCorridor: false, IsShopSite: false, ShopParticipantId: null, OwnerId: null,
-            ReservedBy: null, BuildingId: null, ExpansionFor: null, PriceMinor: IndustrialParcelRules.CellPriceMinor };
+            ReservedBy: null, BuildingId: null, ExpansionFor: null } && plot.PriceMinor == price;
 
     public static ContextChoice[] At(PlayerView view, ScenarioDefinition scenario, string language, bool tablets = false)
     {
@@ -88,20 +88,22 @@ public static class PlayContext
         if (wholeParcel && plot is { IsCorridor: false, OwnerId: null, ExpansionFor: null })
         {
             var owned = view.Plots.Where(p => parcelLot!.Cells.Contains(p.Position)).ToArray();
-            bool free = owned.Length == IndustrialParcelRules.Cells && owned.All(ParcelCellFree);
+            bool free = owned.Length == IndustrialParcelRules.Cells && owned.All(p => ParcelCellFree(p, view.Economy!.IndustrialParcels!.CellCost()));
             bool entry = scenario.Layout is { } layout && IndustrialParcels.ReachesNetwork(layout, parcelLot!.Entry);
             long cover = view.ProvincialProgram is { Status: "Open", ParcelRemaining: > 0 } program ? program.ParcelRemaining : 0;
-            bool money = view.AvailableCashMinor + cover >= IndustrialParcelRules.PriceMinor;
+            long parcelPrice = view.Economy!.IndustrialParcels!.ParcelCost();
+            string formatted = PlayerText.Money(parcelPrice, language);
+            bool money = view.AvailableCashMinor + cover >= parcelPrice;
             string caption = L(language, "6 клеток · подъезд к дороге · место для полного развития", "6 cells · road entrance · room to develop fully");
             if (cover > 0) caption += L(language, " · программу оплачивает столица", " · the capital program pays");
             var reasons = new List<string>();
             if (!free) reasons.Add(L(language, "Участок уже занят.", "The parcel is already taken."));
             if (!entry) reasons.Add(L(language, "Нет подъезда к городской дороге.", "No entrance to the city road."));
-            if (!money) reasons.Add(L(language, "Нужно 600,00.", "You need 600.00."));
+            if (!money) reasons.Add(L(language, "Нужно ", "You need ") + formatted + ".");
             choices.Add(new("buy:" + plot.Id.Value,
-                cover == IndustrialParcelRules.PriceMinor
+                cover == parcelPrice
                     ? L(language, "Купить участок 2×3 по программе", "Buy the 2×3 parcel with the grant")
-                    : L(language, "Купить участок за 600,00", "Buy parcel for 600.00"),
+                    : L(language, "Купить участок за ", "Buy parcel for ") + formatted,
                 PlayerDesk.BuyPlot(plot.Id.Value), free && entry && money,
                 reasons.Count == 0 ? caption : caption + " " + string.Join(" ", reasons)));
         }
@@ -224,7 +226,7 @@ public static class PlayContext
             if (choice.Command?.Kind is ActionKind.BuyPlot or ActionKind.ReservePlot)
             {
                 long cost = choice.Command.Kind == ActionKind.BuyPlot
-                    ? wholeParcel ? IndustrialParcelRules.PriceMinor : plot!.PriceMinor
+                    ? wholeParcel ? view.Economy!.IndustrialParcels!.ParcelCost() : plot!.PriceMinor
                     : ReservationFee(plot!.PriceMinor, view.Economy);
                 long cover = choice.Command.Kind == ActionKind.BuyPlot && wholeParcel && view.ProvincialProgram is { Status: "Open", ParcelRemaining: > 0 } program ? program.ParcelRemaining : 0;
                 if (view.AvailableCashMinor + cover < cost) { enabled = false; reason = wholeParcel ? choice.Details : L(language, "Недостаточно денег.", "Not enough money."); }

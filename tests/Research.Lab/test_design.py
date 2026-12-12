@@ -1,0 +1,58 @@
+"""E4. Контракт плана с обычной картой и индивидуальными настройками."""
+import copy
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'scripts'))
+from research_lab import ROOT, Lab, command, expand, read
+from research_lab_presets import city_plan
+
+
+class DesignTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.plan = city_plan(ticks=12)
+        self.plan['design'] = dict(version=1, economy={}, actors=[
+            dict(actorId=2, template='Hard', settings=dict(cashReserveMinor=4220)),
+            dict(actorId=3, template='Medium', settings={}),
+            dict(actorId=4, template='Easy', settings={})])
+        source = patch('research_lab.economy_source', return_value=ROOT/'config/vnext/economy.i4-mobile-equipment.json')
+        source.start()
+        self.addCleanup(source.stop)
+
+    def test_axes_are_independent_and_do_not_mutate_source(self):
+        self.plan['factors'] = [dict(path='world.population', values=[20, 30]),
+                                dict(path='actor.3.template', values=['Medium', 'reference-v1'])]
+        before = copy.deepcopy(self.plan)
+        _, _, arms = expand(self.plan, self.root)
+        self.assertEqual(self.plan, before)
+        self.assertEqual([(20, 'Medium'), (20, 'reference-v1'), (30, 'Medium'), (30, 'reference-v1')],
+                         [(a['economy']['world']['population'], a['controllers']['researchActors'][1]['template']) for a in arms])
+        self.assertTrue(all(a['controllers']['researchActors'][0]['settings']['cashReserveMinor'] == 4220 for a in arms))
+
+    def test_template_and_actor_identity_survive_the_queue(self):
+        lab = Lab(self.root, lambda *args: (0, {}))
+        saved = lab.views.save_profile(dict(kind='actor', name='Первый', value=self.plan['design']['actors'][0]))
+        self.assertEqual(read(Path(saved[0]['path'])), self.plan['design']['actors'][0])
+        key = lab.enqueue(self.plan)
+        cmd = command(self.root/key, lab.series[0]['jobs'][0], self.root/'out')
+        self.assertIn('--new-game', cmd)
+        self.assertEqual(read(Path(cmd[cmd.index('--controllers')+1]))['researchActors'], self.plan['design']['actors'])
+
+    def test_no_unknown_economy_fields_or_oversized_designs(self):
+        for factors in [[dict(path='world.rules.movement.version', values=[1])],
+                        [dict(path='actor.5.template', values=['Easy'])],
+                        [dict(path='actor.2.savingWeight', values=list(range(32))),
+                         dict(path='actor.3.savingWeight', values=[1, 2, 3])]]:
+            with self.subTest(factors=factors), self.assertRaises(ValueError):
+                expand(self.plan | dict(factors=factors), self.root)
+
+    def test_llm_template_requires_routing(self):
+        self.plan['design']['actors'][0]['template'] = 'Medium+LLM'
+        with self.assertRaisesRegex(ValueError, 'LLM'):
+            expand(self.plan, self.root)

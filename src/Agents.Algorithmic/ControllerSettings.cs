@@ -20,9 +20,21 @@ public record ControllerSettings(long ActorId, string PreferredInput, int Decisi
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] PlanningLimits? Planning=null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] bool? NegotiationsEnabled=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool CoherentEconomy=false,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ProductionPolicy=null);
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ProductionPolicy=null)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int? EquipmentWeight { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int? TransportWeight { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int? UpgradeWeight { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int? ConstructionWeight { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int? SavingWeight { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ReferenceStrategy? Reference { get; init; }
+}
 public record AutonomousConfiguration(int Version, long HumanActorId, long FinalTick, ControllerSettings[] Npcs)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ResearchActor[]? ResearchActors { get; init; }
+
     public void Validate(ScenarioDefinition scenario)
     {
         var ids=scenario.Participants.Select(p=>p.Id).ToHashSet();
@@ -120,6 +132,12 @@ public sealed partial class AlgorithmicController : IController
     private static void ValidateSettings(ControllerSettings s)
     {
         s.Planning?.Validate();
+        if (s.Reference is { } r && (s.ProductionPolicy != StrategicMediumPolicy ||
+            r.Target is not ("economic" or "DevelopEnterprise" or "BuyStrategicTransport" or "BuyStrategicEquipment") ||
+            r.InitialCapitalMinor is < 0 or > 1000000000 || r.InvestmentCapitalMinor is < 0 or > 1000000000 ||
+            r.StableBatches is < 0 or > 10000 || r.MaximumLevel is < 1 or > 5))
+            throw new ArgumentException("Invalid reference strategy");
+
         if (s.ProductionPolicy is not (null or ContinuousProductionPolicy or LiquidityProductionPolicy or StrategicMediumPolicy) ||
             s.ProductionPolicy is not null && !s.CoherentEconomy ||
             s.ProductionPolicy is (LiquidityProductionPolicy or StrategicMediumPolicy) && s.Difficulty != NpcDifficulty.Medium)
@@ -131,7 +149,7 @@ public sealed partial class AlgorithmicController : IController
             s.WageReviewTicks < 20 || s.BlockedRetryTicks < 1 || s.MaximumBuyPriceBasisPoints is < 1000 or > 30000 ||
             s.SellPriceBasisPoints is < 1000 or > 30000 || s.SupportPricePerVoteMinor is < 1 or > 1_000_000 ||
             s.PoliticalHorizonTicks is < 10 or > 1000000 || s.HumanActorId is < 1 or > 999 || s.MarketLotQuantity is < 1 or > 1000 ||
-            new[] { s.ExpansionWeight, s.CashWeight, s.ProductionWeight, s.OwnVictoryWeight, s.HumanDefeatWeight }.Any(x => x is < 0 or > 1000) ||
+            new[] { s.EquipmentWeight, s.TransportWeight, s.UpgradeWeight, s.ConstructionWeight, s.SavingWeight, s.ExpansionWeight, s.CashWeight, s.ProductionWeight, s.OwnVictoryWeight, s.HumanDefeatWeight }.Any(x => x is < 0 or > 1000) ||
             s.HarvestCoefficient != 1 || s.ProductionCoefficient != 1)
             throw new ArgumentException("Invalid policy settings; economic coefficients currently support only x1");
     }

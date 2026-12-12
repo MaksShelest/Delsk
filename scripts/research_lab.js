@@ -918,6 +918,7 @@ function refreshCity(){
  else if(ticks>=3000&&!recovery.value)$('city-timeout').textContent+=' Точка восстановления каждые 1000 тиков.';
  $('city-duration').min=1/Number(unit.value);
  $('city-duration').max=catalog.limits.ordinaryTicks/Number(unit.value);
+ window.designLab?.summary();
  if($('city-json').open)renderCityJson();
  document.querySelectorAll('#city-chips button').forEach(b=>b.classList.toggle('active',Number(b.dataset.ticks)===ticks));
 }
@@ -932,7 +933,7 @@ function showAdvanced(visible){
  if(visible)syncPlan();
 }
 $('show-advanced').addEventListener('click',()=>showAdvanced($('advanced-setup').hidden));
-function openCityForm(){$('city-form').hidden=false;$('city-heading').focus();}
+function openCityForm(){window.designLab?.open();$('city-form').hidden=false;$('city-heading').focus();}
 document.querySelector('[data-city-form]').addEventListener('click',openCityForm);
 document.querySelector('[data-science-form]').addEventListener('click',async()=>{
  try{await showPage('science');window.newScienceStudy();}catch(e){alertError(e);}
@@ -1044,7 +1045,7 @@ function buildCityPlan(){
   delete plan.modelData.hybridActors;
   if(roster)plan.modelData.hybridActors=roster.split(',').map(s=>integer(s.trim(),2,npcs+1,'ID NPC'));
  }
- return plan;
+ return window.designLab?.apply(plan)??plan;
 }
 function renderCityJson(){
  try{$('city-plan').textContent=JSON.stringify(buildCityPlan(),null,2);}
@@ -1053,6 +1054,8 @@ function renderCityJson(){
 $('city-json').addEventListener('toggle',()=>{if($('city-json').open)renderCityJson();});
 async function submitCity(start){
  const plan=buildCityPlan();
+ const size=plan.factors.reduce((n,f)=>n*f.values.length,plan.seeds.length*plan.repetitions);
+ if((size>50||size*plan.ticks>1000000)&&!confirm('Запустить большую серию из '+size+' прогонов?'))return;
  if(plan.recording==='detailed'&&plan.ticks>=1000&&!confirm('Подробная запись сохраняет кадр на каждый тик. Продолжить?'))return;
  citySubmitting=true;refreshCity();
  try{
@@ -1061,13 +1064,13 @@ async function submitCity(start){
   await refresh();
   if(start){selectedId=result.id;runsPage=0;setDetailTab('runs');await showPage('detail');}
   else await showPage('queue');
- }finally{citySubmitting=false;refreshCity();}
+ }catch(e){$('design-error').dataset.runner=e.message;throw e;}finally{citySubmitting=false;refreshCity();}
 }
 bind('start-city',()=>submitCity(true));
 bind('queue-city',()=>submitCity(false));
 function setCityForm(plan){
  const map=catalog.city.maps.find(m=>m.path===plan.scenario||m.historical?.path===plan.scenario);
- if(!map||!plan.ordinaryNpcCount||!plan.seeds.every((seed,index)=>seed===plan.seeds[0]+index)||plan.factors?.length)return false;
+ if(!map||!plan.ordinaryNpcCount||!plan.seeds.every((seed,index)=>seed===plan.seeds[0]+index)||(!plan.design&&plan.factors?.length))return false;
  const policy=plan.electionPolicy??{human:'ballot-only',ballot:'self',continueAfterVictory:true};
  $('city-title').value=plan.title??'Экономика города';
  $('city-map').value=map.path;$('city-profile').value=map.historical?.path===plan.scenario?'historical':plan.economy;
@@ -1090,6 +1093,7 @@ function setCityForm(plan){
  $('city-model-timing').value=plan.modelTiming??'controlled';
  $('city-recovery-interval').value=plan.checkpointInterval??'';
  }
+ window.designLab?.restore(plan);
  syncCityRoster(plan.ordinaryNpcCount,new Set(plan.modelData?.hybridActors??[]));
  $('city-candidate').innerHTML=ballotOptions(plan.ordinaryNpcCount,policy.ballot);
  refreshCity();

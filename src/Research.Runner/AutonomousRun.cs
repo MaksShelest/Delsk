@@ -16,6 +16,17 @@ internal static class AutonomousRun
             config = config with { Npcs = [..config.Npcs, settings] };
         }
         if (economics is not null) config = config with { Npcs = config.Npcs.Select(n => AlgorithmicController.WithEconomy(n, economics.Npc)).ToArray() };
+        if (config.ResearchActors is { } actors)
+        {
+            if (decorate is null && actors.Any(a => a.Template == "Medium+LLM"))
+                throw new ArgumentException("Medium + LLM требует гибридного режима");
+            if (ordinary is null || !actors.Select(a => a.ActorId).Order().SequenceEqual(ordinary.Controllers.Select(a => a.ActorId).Order()))
+                throw new ArgumentException("Research actors must cover every NPC exactly once");
+            config = config with { Npcs = config.Npcs.Select(n => n.ActorId == config.HumanActorId ? n :
+                actors.Single(a => a.ActorId == n.ActorId).Resolve(n)).ToArray() };
+            if (config.Npcs.Any(n => !scenario.ResourceNodes.Any(r => r.ItemId == n.PreferredInput)))
+                throw new ArgumentException("Preferred input unavailable on map");
+        }
         session.AttachControllers(config.Npcs.Select(n => new AlgorithmicController(n with { HumanActorId=config.HumanActorId }, AlgorithmicController.RuntimeSeed(scenario.Seed, n.ActorId), scenario.Participants.Select(p => p.Id)))
             .Select(c => decorate is null ? (IController)c : decorate(c))
             .Concat(selfBallots ? [new SelfBallotController(new(config.HumanActorId))] : Array.Empty<IController>()));
