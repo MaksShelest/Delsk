@@ -42,3 +42,18 @@ fieldset .check-grid{grid-template-columns:repeat(auto-fit,minmax(94px,1fr))}
 #city-heading:focus-visible{outline:2px solid #a9baab;outline-offset:3px}
 @media(max-width:1050px){.creation-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.entry-grid,.overview-grid{grid-template-columns:minmax(0,1fr)}}
+
+.overview-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:24px}
+.overview-chart{min-width:0;border:1px solid var(--line);border-radius:8px;padding:12px}
+.overview-chart h3{margin:0 0 10px;font-size:14px;font-weight:550}
+.overview-chart canvas{width:100%;touch-action:pan-y;cursor:crosshair}
+.chart-readout{min-height:1.75em}
+.overview-actors div{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px}
+.decision-filters label{min-width:96px}
+.decision-filters label:nth-child(4){flex:1;min-width:180px}
+.decision-details{padding:9px 14px}
+.decision-transcript{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.decision-transcript section{min-width:0;border:1px solid var(--line);border-radius:8px;padding:12px}
+.decision-transcript h4{margin:0 0 10px}
+.decision-transcript pre{max-height:300px}
+@media (max-width:950px){.overview-charts,.decision-transcript{grid-template-columns:1fr}}

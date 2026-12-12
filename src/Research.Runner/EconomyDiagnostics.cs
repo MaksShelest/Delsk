@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Globalization;
 using Simulation.Core;
 using Simulation.Hosting;
 
@@ -24,6 +25,12 @@ internal sealed class EconomyDiagnostics : IDisposable
         public long OutputUnits { get; set; }
         public Dictionary<string, long> TicksByReason { get; } = new(StringComparer.Ordinal);
     }
+    private sealed record UnitSnapshot(Unit Unit, long First, long Last, Status? Previous, long AdvancedTicks,
+        Dictionary<string, long> TicksByReason);
+    private sealed record PhaseSnapshot(ElectionMode Mode, long Ticks, long WorkshopTicks, long AdvancedWorkshopTicks,
+        long EmployedTicks, long OutputUnits, Dictionary<string, long> TicksByReason);
+    private sealed record RecoverySnapshot(int Version, long StartingTick, long Tick, string StateHash, long ObservedTicks,
+        long PreviousOutput, UnitSnapshot[] Units, PhaseSnapshot[] Phases);
 
     private readonly GameSession _session;
     private readonly string _output;
@@ -33,13 +40,62 @@ internal sealed class EconomyDiagnostics : IDisposable
     private long _observedTicks;
     private long _previousOutput;
 
-    public EconomyDiagnostics(GameSession session, string output)
+    public EconomyDiagnostics(GameSession session, string output, string? checkpoint = null)
     {
         _session = session;
         _output = output;
         _startingTick = session.Engine.Tick;
         Observe(session.Engine.Inspect(), count: false);
+        if (checkpoint is not null && File.Exists(RecoveryPath(checkpoint, session.Engine.Tick)))
+        {
+            var snapshot = JsonSerializer.Deserialize<RecoverySnapshot>(
+                File.ReadAllText(RecoveryPath(checkpoint, session.Engine.Tick)), SimulationJson.Options);
+            if (snapshot is null || snapshot.Version != 1 || snapshot.Tick != session.Engine.Tick ||
+                snapshot.StateHash != session.Engine.ComputeStateHash() || snapshot.StartingTick + snapshot.ObservedTicks != snapshot.Tick)
+                throw new InvalidDataException("RecoveryEconomyDiagnosticsMismatch");
+            _startingTick = snapshot.StartingTick;
+            _observedTicks = snapshot.ObservedTicks;
+            _previousOutput = snapshot.PreviousOutput;
+            _histories.Clear();
+            foreach (var row in snapshot.Units)
+            {
+                var history = new History(row.First) { Last = row.Last, Previous = row.Previous, AdvancedTicks = row.AdvancedTicks };
+                foreach (var pair in row.TicksByReason) history.TicksByReason.Add(pair.Key, pair.Value);
+                _histories.Add(row.Unit, history);
+            }
+            foreach (var row in snapshot.Phases)
+            {
+                var phase = new Phase { Ticks = row.Ticks, WorkshopTicks = row.WorkshopTicks,
+                    AdvancedWorkshopTicks = row.AdvancedWorkshopTicks, EmployedTicks = row.EmployedTicks, OutputUnits = row.OutputUnits };
+                foreach (var pair in row.TicksByReason) phase.TicksByReason.Add(pair.Key, pair.Value);
+                _phases.Add(row.Mode, phase);
+            }
+        }
         _session.StateSampled += OnState;
+    }
+
+    private static string RecoveryPath(string checkpoint, long tick) =>
+        checkpoint + ".economy-t" + tick.ToString(CultureInfo.InvariantCulture) + ".json";
+
+    public void CaptureRecovery(string checkpoint)
+    {
+        var engine = _session.Engine;
+        var snapshot = new RecoverySnapshot(1, _startingTick, engine.Tick, engine.ComputeStateHash(), _observedTicks, _previousOutput,
+            _histories.Select(row => new UnitSnapshot(row.Key, row.Value.First, row.Value.Last, row.Value.Previous,
+                row.Value.AdvancedTicks, row.Value.TicksByReason)).ToArray(),
+            _phases.Select(row => new PhaseSnapshot(row.Key, row.Value.Ticks, row.Value.WorkshopTicks, row.Value.AdvancedWorkshopTicks,
+                row.Value.EmployedTicks, row.Value.OutputUnits, row.Value.TicksByReason)).ToArray());
+        string path = RecoveryPath(checkpoint, engine.Tick);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(snapshot, SimulationJson.Options));
+        File.Move(path + ".tmp", path, true);
+    }
+
+    public void PruneRecovery(string checkpoint, long current, long? previous)
+    {
+        foreach (var file in Directory.EnumerateFiles(Path.GetDirectoryName(checkpoint)!, Path.GetFileName(checkpoint) + ".economy-t*.json"))
+            if (file != RecoveryPath(checkpoint, current) && (previous is null || file != RecoveryPath(checkpoint, previous.Value)))
+                File.Delete(file);
     }
 
     private void OnState(WorldView state) => Observe(state, count: true);

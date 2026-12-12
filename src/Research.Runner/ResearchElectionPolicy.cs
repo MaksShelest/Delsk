@@ -8,7 +8,7 @@ internal sealed record ResearchElectionPolicy(bool AlgorithmicHuman, string Ball
     {
         if (!options.ContainsKey("--research-human") && !options.ContainsKey("--research-ballot") &&
             !options.ContainsKey("--research-continue-after-victory")) return null;
-        if ((!options.ContainsKey("--new-game") || script != "baseline" && !(script == "hybrid" && options.ContainsKey("--model-study"))) && !options.ContainsKey("--load") ||
+        if ((!options.ContainsKey("--new-game") || script is not ("baseline" or "hybrid")) && !options.ContainsKey("--load") ||
             options.ContainsKey("--replay") || options.ContainsKey("--human-ballot") || options.GetValueOrDefault("--profile") == "true")
             throw new ArgumentException("Research election policy requires a live ordinary experiment or its checkpoint");
         string human = options.GetValueOrDefault("--research-human", "ballot-only");

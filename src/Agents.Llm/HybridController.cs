@@ -83,7 +83,7 @@ public sealed partial class HybridController : IController
             {
                 var r = slot.Request;
                 if (slot.Status is not ("Pending" or "Ready") || (slot.Status == "Ready") != (slot.Reply is not null) ||
-                    slot.ReplyObservedTick is long observed && (state.GameModel?.IsAdvisory != true || slot.Reply is null || observed < r.RequestedTick) ||
+                    slot.ReplyObservedTick is long observed && (slot.Reply is null || observed < r.RequestedTick) ||
                     r.ActorId != baseline.Actor.Value || r.SessionEpoch < 1 || r.RequestedTick < 0 || r.ObservationVersion != r.RequestedTick ||
                     r.ApplyTick != checked(r.RequestedTick + state.Settings.ApplyDelayTicks) || r.ExpiresTick != checked(r.RequestedTick + state.Settings.DecisionTtlTicks) ||
                     r.Options.IsDefaultOrEmpty || r.Options.Length > 5 || r.Options.Select(p => p.Id).Distinct().Count() != r.Options.Length ||
@@ -107,11 +107,20 @@ public sealed partial class HybridController : IController
         if (IsAdvisory) return DecideAdvisory(o, ownResults, context);
         if (_state.Slot is { } pending)
         {
+            bool observed = false;
             if (!pending.Interrupted && pending.Reply is null && _runtime.Read(pending.Request) is { } reply)
-                _state = _state with { Slot = pending = pending with { Status = "Ready", Reply = reply } };
+            {
+                observed = true;
+                _state = _state with { Slot = pending = pending with { Status = "Ready", Reply = reply,
+                    ReplyObservedTick = _researchDiagnostics ? o.Tick : null } };
+            }
             if (o.Tick + 1 < pending.Request.ApplyTick)
-                return _baseline.RequiresUninterruptedAlgorithm(o) || ownResults.Length > 0 ? _baseline.Decide(o, ownResults)
+            {
+                var waiting = _baseline.RequiresUninterruptedAlgorithm(o) || ownResults.Length > 0 ? _baseline.Decide(o, ownResults)
                     : new("ModelPending", "DecisionSlotPending", [], Record: false);
+                return observed && _researchDiagnostics ? waiting with { Record = true,
+                    ModelTrace = AdvisoryTrace(pending, null, "ReplyObserved", "AwaitingApplyTick") } : waiting;
+            }
             return Resolve(o, ownResults, pending, context);
         }
         if (!_state.Settings.Enabled) return _baseline.Decide(o, ownResults);
@@ -171,7 +180,10 @@ public sealed partial class HybridController : IController
         }
         _runtime.Cancel(r);
         _state = _state with { Slot = null, ResolvedDecisions = checked(_state.ResolvedDecisions + 1), Memory = "Last executed goal: " + decision.Goal };
-        return decision with { Record = true, ModelTrace = Trace(r, applied ? "ModelResolved" : "FallbackResolved", applied ? "Accepted" : reason, slot.Reply) with
+        string resolution = applied ? "ModelResolved" : "FallbackResolved";
+        string outcome = applied ? "Accepted" : reason;
+        var trace = _researchDiagnostics ? AdvisoryTrace(slot, o.Tick, resolution, outcome) : Trace(r, resolution, outcome, slot.Reply);
+        return decision with { Record = true, ModelTrace = trace with
         {
             RetryCount = slot.Retries,
             Evidence = _researchDiagnostics ? new(slot.Reply?.Outcome, parseAttempted ? selectedOption is not null : null,

@@ -41,7 +41,11 @@ public sealed partial class AlgorithmicController
         foreach(var offer in o.MarketOffers.Where(m=>m.Seller!=Actor && CanTradeWith(o,m.Seller) && m.Status==MarketOfferStatus.Collecting && m.CreatedTick<=o.Tick && m.CutoffTick>o.Tick))
         {
             long need=Need(o,offer.ItemId);long limit=BuyLimit(o,offer.ItemId);
-            long budget=Math.Max(0,o.Account.AvailableMinor-_state.Settings.CashReserveMinor);
+            long budget=Math.Max(0,o.Account.AvailableMinor-(UsesLiquidityProduction?WorkingCashFloor(o):_state.Settings.CashReserveMinor));
+            if (UsesLiquidityProduction && IsProductionInput(o, offer.ItemId) &&
+                !o.Enterprises.SelectMany(ProductionWorkplaces).Any(line =>
+                    o.Map.Recipes.Single(recipe => recipe.Id == line.Unit.RecipeId).Uses(offer.ItemId) &&
+                    ProductionWorthRunning(o, line.Unit, line.Group))) continue;
             long q=Math.Min(need,Math.Min(offer.Quantity,Math.Min(budget/Math.Max(1,limit),volume/Volume(o,offer.ItemId))));
             if(q<=0 || o.OwnMarketBids.Any(b=>b.OfferId==offer.Id) || offer.BasePriceMinor>limit || !Reachable(o,offer.Position))continue;
             var node=o.Map.ResourceNodes.Where(n=>AvailableResource(o,n)).Where(n=>n.ItemId==offer.ItemId && Reachable(o,n.Position)).OrderBy(n=>Distance(o.Map,o.Participant.Position,n.Position)).FirstOrDefault();

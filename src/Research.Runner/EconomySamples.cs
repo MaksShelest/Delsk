@@ -27,19 +27,18 @@ internal sealed class EconomySamples
         _session = session;
         _measurementTick = measurementTick;
         if (File.Exists(_path)) File.Delete(_path);
-        Write();
+        if (!session.Engine.WaitingForBallots) Write();
     }
     public void Maybe(bool force = false)
     {
         long tick = _session.Engine.Tick;
-        if (!force && tick == _last) return;
+        if (!force && (tick == _last || _session.Engine.WaitingForBallots)) return;
         if (!force && tick != 1 && tick % 30 != 0 && tick != _measurementTick) return;
-        if (_measurementTick == tick && _session.Engine.WaitingForBallots && !force) return;
         Write();
     }
     public void Finish()
     {
-        Maybe(true);
+        if (_session.Engine.Tick != _last) Maybe(true);
         if (_measurementTick is null) return;
         var state = _session.Engine.Inspect();
         var politics = state.Elections;

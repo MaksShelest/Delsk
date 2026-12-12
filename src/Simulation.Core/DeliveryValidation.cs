@@ -48,6 +48,10 @@ public sealed partial class SimulationEngine
                 !_economy.Accounts.TryGetValue(_capitalCompensation, out var compensation) || compensation.Kind != "CapitalCompensation" || compensation.Holds.Count != 0 :
                 _capitalCompensation != 0)
             throw new InvalidOperationException("Invalid capital compensation account");
+        if (_deliveryContracts.Count == 0) return;
+        // Индексы одной проверки сохраняют все проводки и их порядок для каждого счёта.
+        var debits = _economy.Ledger.ToLookup(entry => entry.DebitAccount);
+        var credits = _economy.Ledger.ToLookup(entry => entry.CreditAccount);
         var ids = new HashSet<long>(); var accounts = new HashSet<long>();
         foreach (var d in _deliveryContracts)
         {
@@ -99,7 +103,7 @@ public sealed partial class SimulationEngine
             long transit = _serviceRuns.Values.Where(r=>_serviceOrders[r.Order].Active&&_serviceOrders[r.Order].Quote.Terms.ContractId==d.Id).Sum(r=>r.Cargo)+_logistics.Values.Where(l=>l.Trip?.ContractId==d.Id).Sum(l=>l.Trip!.Freight!.Cargo);
             if (d.PreparedQuantity != (active ? prepared : 0) || d.InTransitQuantity != (active ? transit : 0))
                 throw new InvalidOperationException("Delivery trip quota mismatch");
-            ValidateDeliveryLedger(d);
+            ValidateDeliveryLedger(d, debits, credits);
         }
     }
     private void ValidateSupplyRequest(long key, SupplyRequest r, long buy, long capital, long price, long buyer)
@@ -110,13 +114,14 @@ public sealed partial class SimulationEngine
             _economy.Accounts[_actors[key].Account].Holds.GetValueOrDefault(r.BondHold) != r.BondMinor)
             throw new InvalidOperationException("Invalid supplier bond request");
     }
-    private void ValidateDeliveryLedger(DeliveryContractView d)
+    private void ValidateDeliveryLedger(DeliveryContractView d, ILookup<long, LedgerEntry> debits,
+        ILookup<long, LedgerEntry> credits)
     {
         long supplier = _actors[d.Supplier.Value].Account;
-        var funding = _economy.Ledger.Where(l => l.CreditAccount == d.EscrowAccount.Value).ToArray();
-        var collateral = _economy.Ledger.Where(l => l.CreditAccount == d.BondAccount.Value).ToArray();
-        var payments = _economy.Ledger.Where(l => l.DebitAccount == d.EscrowAccount.Value).ToArray();
-        var release = _economy.Ledger.Where(l => l.DebitAccount == d.BondAccount.Value).ToArray();
+        var funding = credits[d.EscrowAccount.Value].ToArray();
+        var collateral = credits[d.BondAccount.Value].ToArray();
+        var payments = debits[d.EscrowAccount.Value];
+        var release = debits[d.BondAccount.Value];
         if (funding.Length != 1 || funding[0].Reason != "DeliveryFunding" || funding[0].DebitAccount != d.BuyerAccount.Value ||
             funding[0].Tick != d.CreatedTick || funding[0].AmountMinor != checked(d.Quantity * d.UnitPriceMinor) ||
             collateral.Length != (d.BondMinor > 0 ? 1 : 0) || collateral.Any(l => l.Reason != "DeliveryBond" ||

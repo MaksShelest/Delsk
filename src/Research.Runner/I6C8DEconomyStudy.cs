@@ -24,6 +24,9 @@ internal sealed class I6C8DEconomyStudy(ScenarioDefinition scenario, StartingDir
                  { ("demand", true, false), ("development", false, true), ("combined", true, true) })
             File.WriteAllBytes(Path.Combine(output, name + ".json"),
                 VNextSupportedProfile.Serialize(VNextLabEconomyProfile.Create(candidate, demand, development)));
+        foreach (string variant in VNextLabEconomyProfile.RebalancingVariants)
+            File.WriteAllBytes(Path.Combine(output, variant + ".json"),
+                VNextSupportedProfile.Serialize(VNextLabEconomyProfile.Rebalance(candidate, variant)));
         return 0;
     }
 

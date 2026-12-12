@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "e2-medium-llm-pilot",
+  "title": "E2 · Medium и Medium + LLM при одинаковых точках выбора",
+  "scenario": "scenarios/vnext/compact-valley-i6c8c.json",
+  "economy": "ordinary-current",
+  "ticks": 200,
+  "seeds": [201, 202],
+  "repetitions": 1,
+  "mode": "hybrid",
+  "ordinaryNpcCount": 3,
+  "ordinaryDifficulty": "Medium",
+  "startingIndustry": "food",
+  "recording": "normal",
+  "electionPolicy": {"human": "ballot-only", "ballot": "self", "continueAfterVictory": false},
+  "modelProvider": "openai",
+  "modelStudy": "continue",
+  "modelData": {
+    "openAi": {"endpoint": "http://127.0.0.1:8080/", "model": "replace-with-local-model-id", "maximumOutputTokens": 512, "temperature": 0, "seed": 42},
+    "policy": {"minimumIntervalTicks": 30, "applyDelayTicks": 2, "decisionTtlTicks": 2, "budgetPeriodTicks": 120, "maximumRequestsPerPeriod": 2},
+    "runtime": {"queueCapacity": 3, "timeoutMilliseconds": 30000},
+    "hybridActors": [2]
+  },
+  "factors": [{"path": "model.selection", "values": ["ranked-control", "llm"]}]
+}

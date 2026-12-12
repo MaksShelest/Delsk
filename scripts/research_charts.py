@@ -195,22 +195,92 @@ def source_chart(path, stamp, metric, first, last, actor, view, horizon, state_p
 
 
 def reduce_chart(points, metric, first, last, horizon, source):
-    count = 0
-    bounds = {}
-    buckets = {}
-    width = max(1, (last-first+24)//24)
+    reduction = ChartReduction(first, last)
     for tick, who, raw in points:
-        count += 1
-        if not first <= tick <= last or type(raw) not in (int,float):
-            continue
+        reduction.push(tick, who, raw)
+    return reduction.result(metric, horizon, source)
+
+
+class ChartReduction:
+    def __init__(self, first, last):
+        self.first, self.last = first, last
+        self.width = max(1, (last-first+24)//24)
+        self.count = 0
+        self.bounds = {}
+        self.buckets = {}
+
+    def push(self, tick, who, raw):
+        self.count += 1
+        if not self.first <= tick <= self.last or type(raw) not in (int,float):
+            return
         point = tick, raw
-        start, end = bounds.setdefault(who, (point,point))
-        bounds[who] = min(start,point), max(end,point)
-        key = who, (tick-first)//width
-        low, high = buckets.get(key, (point,point))
-        buckets[key] = point if raw < low[1] else low, point if raw > high[1] else high
-    selected = {(who,tick,value) for (who,_),pair in buckets.items() for tick,value in pair}
-    selected.update((who,tick,value) for who,pair in bounds.items() for tick,value in pair)
-    rows = [dict(tick=str(tick),actor_id=who,**{metric:str(value)})
-            for who,tick,value in sorted(selected,key=lambda p:(p[1],int(p[0])))]
-    return dict(rows=rows,sourceRows=count,horizon=horizon,metric=metric,source=source)
+        start, end = self.bounds.setdefault(who, (point,point))
+        self.bounds[who] = min(start,point), max(end,point)
+        key = who, (tick-self.first)//self.width
+        low, high = self.buckets.get(key, (point,point))
+        self.buckets[key] = point if raw < low[1] else low, point if raw > high[1] else high
+
+    def result(self, metric, horizon, source):
+        selected = {(who,tick,value) for (who,_),pair in self.buckets.items() for tick,value in pair}
+        selected.update((who,tick,value) for who,pair in self.bounds.items() for tick,value in pair)
+        rows = [dict(tick=str(tick),actor_id=who,**{metric:str(value)})
+                for who,tick,value in sorted(selected,key=lambda p:(p[1],int(p[0])))]
+        return dict(rows=rows,sourceRows=self.count,horizon=horizon,metric=metric,source=source)
+
+
+OVERVIEW_CITY = ('treasury_minor','municipal_minor','population','employed','potential_capacity','vacancies','harvested','produced')
+
+
+@lru_cache(maxsize=16)
+def overview_samples(path, stamp, first, last, view):
+    maps = {key:ChartReduction(first, last) for key in (*OVERVIEW_CITY, 'cash_minor', 'capital_minor')}
+    previous = {}
+    horizon = None
+    actors = set()
+    for row in stream_jsonl(path):
+        tick = row.get('tick')
+        if type(tick) is not int:
+            continue
+        horizon = tick
+        people = row.get('participants', ())
+        actors.update(str(p['actor']) for p in people)
+        if not first <= tick <= last:
+            continue
+        for key in OVERVIEW_CITY:
+            raw = row.get(CITY[key])
+            if view == 'interval' and key in ('harvested', 'produced'):
+                value = raw - previous[key] if type(raw) is int and key in previous else None
+                if type(raw) is int:
+                    previous[key] = raw
+            else:
+                value = raw
+            maps[key].push(tick, '0', value)
+        for person in people:
+            who = str(person['actor'])
+            maps['cash_minor'].push(tick, who, person.get('cashMinor'))
+            maps['capital_minor'].push(tick, who, person.get('capitalMinor'))
+    return dict(actors=sorted(actors, key=int), horizon=horizon, metrics={
+        key: value.result(key, horizon, path.name) for key, value in maps.items()})
+
+
+@lru_cache(maxsize=8)
+def overview_legacy_metrics(path, stamp, first, last, view):
+    maps = {key:ChartReduction(first, last) for key in ('treasury_minor','population','employed','harvested','produced')}
+    previous = {}
+    horizon = None
+    with path.open(encoding='utf-8-sig', newline='') as stream:
+        for row in csv.DictReader(stream):
+            tick = int(row['tick'])
+            horizon = tick
+            if not first <= tick <= last:
+                continue
+            row['employed'] = (str(int(row['population'])-int(row['unemployed']))
+                               if row.get('population') and row.get('unemployed') else None)
+            for key, reduction in maps.items():
+                raw = int(row[key]) if row.get(key) else None
+                value = raw
+                if view == 'interval' and key in ('harvested', 'produced') and raw is not None:
+                    value = raw - previous[key] if key in previous else None
+                    previous[key] = raw
+                reduction.push(tick, '0', value)
+    return {key: value.result(key, horizon, path.name) for key, value in maps.items()}

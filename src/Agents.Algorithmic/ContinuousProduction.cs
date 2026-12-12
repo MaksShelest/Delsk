@@ -30,7 +30,8 @@ public sealed partial class AlgorithmicController
             var sale = AheadOfFullOutput(o, unit, recipe, output, carrier, group, staff, cycle, workLeft);
             if (sale is not null) yield return sale;
 
-            if (o.Account.AvailableMinor < _state.Settings.CashReserveMinor || !ProductionWorthRunning(o, unit, line.Group))
+            if (o.Account.AvailableMinor < (UsesLiquidityProduction ? WorkingCashFloor(o) : _state.Settings.CashReserveMinor) ||
+                !ProductionWorthRunning(o, unit, line.Group))
                 continue;
             foreach (var material in recipe.Ingredients)
             {
@@ -49,6 +50,8 @@ public sealed partial class AlgorithmicController
                 {
                     long overdue = Math.Max(0, tripPlan.Ticks + _state.Settings.DecisionIntervalTicks - remaining);
                     long score = (190000 + Math.Min(30, overdue) * 6500) * _state.Settings.ProductionWeight / 100;
+                    if (UsesLiquidityProduction)
+                        score -= Math.Min(score / 2, tripPlan.Ticks * _state.Settings.BaseWageMinor * 100 / tripPlan.Quantity);
                     yield return new("SupplyProduction", $"Forecast:{line.Workshop}:{item}", score, tripPlan.Steps);
                 }
             }
@@ -169,7 +172,9 @@ public sealed partial class AlgorithmicController
         if (quantity <= 0) return null;
         long first = RouteTicks(o, o.Participant.Position, output.Position);
         if (first >= Unreachable) return null;
-        bool cashPressure = o.Account.AvailableMinor < _state.Settings.CashReserveMinor;
+        bool cashPressure = o.Account.AvailableMinor < (UsesLiquidityProduction
+            ? checked(WorkingCashFloor(o) + ProductionBatchCost(o, recipe, group, staff, cycle))
+            : _state.Settings.CashReserveMinor);
         long room = FreeVolume(output) / checked(volume * recipe.OutputQuantity);
         long fullIn = workLeft + room * cycle;
         if (!cashPressure && quantity < recipe.OutputQuantity && fullIn > first + cycle) return null;
@@ -181,7 +186,7 @@ public sealed partial class AlgorithmicController
             long second = RouteTicks(o, output.Position, offer.Position);
             long eta = first + HandlingTicks(o, take * volume) + second + o.Map.TradeWindowTicks + 3;
             if (second >= Unreachable || offer.ExpiresAtTick is long expiry && expiry < o.Tick + eta ||
-                checked(recipe.OutputQuantity * offer.UnitPriceMinor) <= cost) continue;
+                !UsesLiquidityProduction && checked(recipe.OutputQuantity * offer.UnitPriceMinor) <= cost) continue;
             bool urgent = unit.ReasonCode == "NoOutputSpace" || fullIn <= eta + _state.Settings.DecisionIntervalTicks;
             if (!urgent && !cashPressure && take < Math.Min(_state.Settings.BatchQuantity, recipe.OutputQuantity * 2)) continue;
             // Запас готовой продукции может быть сырьём другого своего цеха.
@@ -197,6 +202,43 @@ public sealed partial class AlgorithmicController
     }
 
     private const long Unreachable = long.MaxValue / 1000;
+
+    private long WorkingCashFloor(ControllerObservation o) => checked(_state.Settings.CashReserveMinor + ExecutionReserve(o) +
+        o.EmploymentGroups.Sum(group => group.Headcount * Math.Max(group.WageMinor, group.PendingWageMinor ?? 0)) *
+        _state.Settings.DecisionIntervalTicks);
+
+    private bool FundedBatch(ControllerObservation o, EnterpriseView e, RecipeDefinition recipe, EmploymentView group)
+    {
+        long wage = Math.Max(Math.Max(group.WageMinor, group.PendingWageMinor ?? 0), _state.Settings.BaseWageMinor);
+        int staff = Math.Max(recipe.MinimumStaff, group.Headcount > 0 ? group.Headcount : HiringEconomics.ExpectedStaff(o, group, wage));
+        long rate = o.Economics?.Workshops is null ? 100 : Math.Max(1, WorkshopRules.Rate(staff));
+        long cycle = Math.Max(1, (recipe.FullStaffTicks * 100L + rate - 1) / rate);
+        long cost = ProductionBatchCost(o, recipe, group with { WageMinor = wage }, staff, cycle);
+        if (o.Population == 0 || o.Account.AvailableMinor < checked(WorkingCashFloor(o) + cost)) return false;
+
+        var output = Inventory(o, e.OutputId);
+        long stored = o.Inventories.Sum(inv => Free(inv, recipe.OutputItem));
+        long approach = RouteTicks(o, o.Participant.Position, output.Position);
+        if (approach >= Unreachable) return false;
+        long earlySale = checked(cycle + approach + HandlingTicks(o, recipe.OutputQuantity * Volume(o, recipe.OutputItem)) + o.Map.TradeWindowTicks);
+        long unsold = recipe.OutputQuantity, proceeds = 0, saleTicks = earlySale;
+        foreach (var offer in o.CapitalOffers.Where(a => a.ItemId == recipe.OutputItem && a.RemainingQuantity > 0)
+                     .OrderByDescending(a => a.UnitPriceMinor).ThenBy(a => a.Id))
+        {
+            long travel = RouteTicks(o, output.Position, offer.Position);
+            if (travel >= Unreachable || offer.ExpiresAtTick is long expiry && expiry < o.Tick + saleTicks + travel)
+                continue;
+            long existing = Math.Min(stored, offer.RemainingQuantity);
+            stored -= existing;
+            long sell = Math.Min(unsold, offer.RemainingQuantity - existing);
+            if (sell == 0) continue;
+            saleTicks = checked(saleTicks + travel);
+            proceeds = checked(proceeds + sell * offer.UnitPriceMinor);
+            unsold -= sell;
+            if (unsold == 0) break;
+        }
+        return proceeds > checked(cost + (saleTicks - cycle) * _state.Settings.BaseWageMinor);
+    }
 
     private static long RouteTicks(ControllerObservation o, Cell from, Cell to) =>
         Distance(o.Map, from, to) < 0 ? Unreachable : TravelTicks(o, from, to);

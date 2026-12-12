@@ -29,10 +29,11 @@ internal sealed class CandidateTrace : IDisposable
             throw new ArgumentException("Candidate trace requires --ticks and no --profile");
         long? actor = Parse("--trace-actor");
         long first = Parse("--trace-from") ?? session.Engine.Tick, last = Parse("--trace-to") ?? target.Value;
-        if (first < session.Engine.Tick || first > last || last > target ||
+        if (first > last || last > target ||
             actor is { } id && !session.Engine.Configuration().Participants.Any(p=>p.Id==id))
             throw new ArgumentException("Invalid candidate trace scope");
-        return new(session,output,actor,first,last);
+        if (last < session.Engine.Tick) return null;
+        return new(session,output,actor,Math.Max(first, session.Engine.Tick),last);
 
         long? Parse(string name) => options.TryGetValue(name,out var value) ? long.Parse(value,NumberStyles.None,CultureInfo.InvariantCulture) : null;
     }

@@ -14,8 +14,10 @@ public sealed class OpenAiAdapter : ILocalModelProvider
     private readonly HttpClient _client;
     private readonly Uri _root;
     private readonly ModelOwnership _ownership;
+    private readonly Action<ModelRequest, string>? _dispatch;
 
-    public OpenAiAdapter(OpenAiSettings settings, HttpMessageHandler? handler = null, bool trackUse = false)
+    public OpenAiAdapter(OpenAiSettings settings, HttpMessageHandler? handler = null, bool trackUse = false,
+        Action<ModelRequest, string>? dispatch = null)
     {
         if (!Uri.TryCreate(settings.Endpoint, UriKind.Absolute, out var uri) || !uri.IsLoopback ||
             uri.Scheme is not ("http" or "https") || uri.UserInfo.Length != 0 || uri.Query.Length != 0 ||
@@ -25,6 +27,7 @@ public sealed class OpenAiAdapter : ILocalModelProvider
             settings.Temperature is < 0 or > 2 || settings.ResponseFormat is not ("json-schema" or "json-object" or "prompt"))
             throw new ArgumentException("Invalid local OpenAI-compatible configuration");
         _settings = settings;
+        _dispatch = dispatch;
         _ownership = new(uri, "openai", settings.Model, settings.Lifecycle, trackUse);
         _root = uri.AbsolutePath == "/" ? new(uri, "v1/") : uri;
         _client = new(handler ?? new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
@@ -69,6 +72,7 @@ public sealed class OpenAiAdapter : ILocalModelProvider
             using var message = new HttpRequestMessage(HttpMethod.Post, new Uri(_root, "chat/completions"))
                 { Content = new ByteArrayContent(body) };
             message.Content.Headers.ContentType = new("application/json");
+            _dispatch?.Invoke(request, _settings.Model);
             using var response = await _client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode) return Fail("ModelHttpError");
             using var doc = await ModelWire.ReadBounded(response, cancellationToken).ConfigureAwait(false);

@@ -104,7 +104,12 @@ def make_server(lab, port=8765):
                     return
                 if path=='/api/world':return self.send(200,lab.views.world(q['id'],q['job'],q['attempt'],q['tick'],q.get('checkpoint')=='true'))
                 if path=='/api/chart':return self.send(200,lab.views.chart(q['id'],q['job'],q['attempt'],q.get('metric','cash_minor'),q.get('first',0),q.get('last',10000),q.get('actor',''),q.get('view','cumulative')))
+                if path=='/api/overview-charts':
+                    return self.send(200,lab.views.overview_charts(q['id'],q['job'],q['attempt'],q.get('first',0),q.get('last',1_000_000),q.get('view','cumulative')))
                 if path=='/api/actor':return self.send(200,lab.views.actor(q['id'],q['job'],q['attempt'],q['actor']))
+                if path=='/api/decisions':
+                    return self.send(200,lab.views.decision_history(q['id'],q['job'],q['attempt'],q['actor'],
+                        q.get('first',0),q.get('last',1_000_000),q.get('cursor',0),q.get('mode',''),q.get('search',''),q.get('detail')=='true'))
                 if path=='/api/journal':return self.send(200,lab.views.journal(q['id'],q['job'],q['attempt'],q['kind'],q.get('cursor',0),q.get('actor',''),q.get('search',''),q.get('important','false'),q.get('tick','')))
                 if path == '/api/state':
                     return self.send(200, lab.snapshot())
