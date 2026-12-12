@@ -320,7 +320,7 @@ class Workspace:
 
     def chart(self,key,job,attempt,metric='cash_minor',first=0,last=10000,actor='',view='cumulative'):
         from research_charts import METRICS, chart_source, source_chart
-        from research_lab import read
+        from research_lab import read_metadata
         first,last=int(first),int(last)
         if (metric not in CHART_METRICS | METRICS or not 0 <= first <= last <= 1_000_000
                 or view not in ('cumulative','interval') or actor and actor not in {str(n) for n in range(1,17)}):
@@ -342,9 +342,9 @@ class Workspace:
             return agent_chart(file,stat.st_mtime_ns,stat.st_size,metric,first,last,actor) | {'source':name}
         horizon = None
         try:
-            marker = artifact('summary.json') or artifact('run-progress.json')
+            marker = artifact('run-progress.json') or artifact('summary.json')
             if marker is not None:
-                horizon = read(marker).get('tick')
+                horizon = read_metadata(marker).get('tick')
         except (OSError,ValueError):
             pass
         state = artifact('final-state.json') if name == 'ledger.jsonl' else None

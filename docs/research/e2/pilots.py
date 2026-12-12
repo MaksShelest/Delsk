@@ -9,6 +9,7 @@ STAGES = {
     'process': (720, 'world.rebalance', ['control', 'cycle-150', 'wage-10']),
     'wage': (3000, 'world.rebalance', ['control', 'wage-10']),
     'transport': (3000, 'world.rebalance', ['control', 'sputnik-675']),
+    'transport-low': (3000, 'world.rebalance', ['control', 'sputnik-450']),
     'joint': (3000, 'world.rebalance', ['control', 'cycle-150-wage-10-sputnik-675']),
     'stress': (20000, None, []),
     'stress-three': (20000, None, []),

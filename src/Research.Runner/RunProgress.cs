@@ -12,6 +12,7 @@ internal sealed class RunProgress : IDisposable
     private readonly string _path;
     private readonly GameSession _session;
     private readonly Func<object?> _modelQueue;
+    private readonly ulong _seed;
     private readonly long _target, _start;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly object _gate = new();
@@ -26,12 +27,13 @@ internal sealed class RunProgress : IDisposable
     private string? _lastSuccessfulAction, _checkpointWarning;
     private long? _checkpointTick;
     private object? _failure;
-    public RunProgress(string directory, GameSession session, long target, Func<object?> modelQueue)
+    public RunProgress(string directory, GameSession session, long target, ulong seed, Func<object?> modelQueue)
     {
         Directory.CreateDirectory(directory);
         _path = Path.Combine(directory, "run-progress.json");
         _session = session;
         _modelQueue = modelQueue;
+        _seed = seed;
         _target = target;
         _start = _lastCompleted = session.Engine.Tick;
         session.TickCompleted += OnTickCompleted;
@@ -100,6 +102,7 @@ internal sealed class RunProgress : IDisposable
             EstimatedRemainingSeconds = speed > 0.05 && tick < _target ? Math.Round((_target - tick) / speed, 1) : (double?)null,
             LastAdvancedAt = _lastAdvancedAt, ExportMilliseconds = _exportMilliseconds,
             WorkingSetBytes = process.WorkingSet64, PeakWorkingSetBytes = process.PeakWorkingSet64,
+            Seed = _seed.ToString(System.Globalization.CultureInfo.InvariantCulture), _session.Engine.ConfigHash, SimulationEngine.RulesVersion,
             LastSuccessfulAction = _lastSuccessfulAction, CheckpointTick = _checkpointTick,
             CheckpointWarning = _checkpointWarning, Failure = _failure, ModelQueue = _modelQueue(),
             _session.WaitingForModel, _session.Engine.WaitingForBallots, HeartbeatAt = DateTimeOffset.UtcNow,

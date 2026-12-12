@@ -70,7 +70,7 @@ def model_details(trace, folders):
 
 def history(folder, actor, first=0, last=1_000_000, cursor=0, mode='', search='', detail=False, ancestors=()):
     if not (1 <= actor <= 16 and 0 <= first <= last <= 1_000_000 and 0 <= cursor < 2**40 and
-            mode in ('', 'algorithmic', 'model', 'applied', 'errors') and len(search) <= 200):
+            mode in ('', 'algorithmic', 'model', 'selected', 'applied', 'errors') and len(search) <= 200):
         raise ValueError('Недопустимый фильтр истории решений')
     names = ['decisions.jsonl', 'live-decisions.jsonl', 'model-decisions.jsonl']
     if (folder/'decisions-storage.json').is_file() and not (folder/'decisions-storage.json').is_symlink():
@@ -105,10 +105,12 @@ def history(folder, actor, first=0, last=1_000_000, cursor=0, mode='', search=''
             item = action_row(row, results, offset)
             stage = item['stage']
             trace = (row.get('decision') or {}).get('modelTrace') or row.get('trace')
+            applied = stage == 'ModelResolved' and any((c['result'] or {}).get('status') == 'Accepted' for c in item['commands'])
             rejected = stage == 'FallbackResolved' or any((c['result'] or {}).get('status') == 'Rejected' for c in item['commands'])
             if ((mode == 'algorithmic' and stage != 'Algorithmic') or
                 (mode == 'model' and stage == 'Algorithmic') or
-                (mode == 'applied' and stage != 'ModelResolved') or
+                (mode == 'selected' and stage != 'ModelResolved') or
+                (mode == 'applied' and not applied) or
                 (mode == 'errors' and not rejected)):
                 continue
             if search and search not in json.dumps([item, trace], ensure_ascii=False).casefold():

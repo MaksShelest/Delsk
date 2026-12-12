@@ -445,6 +445,12 @@ def command(folder, job, output):
         previous = output.with_name(str(job['resumeAttempt']))
         new_run_flags = {'--scenario','--new-game','--controllers','--seed','--research-setup'}
         cmd = cmd[:2]+[v for flag,value in zip(cmd[2::2],cmd[3::2]) if flag not in new_run_flags for v in (flag,value)]
+        cmd += ['--recovery-seed', str(job['seed'])]
+        progress = previous/'run-progress.json'
+        if progress.is_file() and not progress.is_symlink():
+            saved_identity = read(progress).get('configHash')
+            if saved_identity:
+                cmd += ['--recovery-config', saved_identity]
         return [*cmd, '--load', str(checkpoint_path(previous)), '--recover-backup', 'true']
     return [*cmd, '--economy', str(path/'economy.json')]
 
@@ -861,7 +867,7 @@ class Lab:
             available = checkpoint_files(previous)
             if not permits_resume(series, job) or not available:
                 raise ValueError('У попытки нет контрольной точки для возобновления')
-            if previous.parent.resolve() != previous.parent:
+            if previous.resolve() != previous:
                 raise ValueError('Недопустимый путь к точке восстановления')
             job.update(status='queued', resumeAttempt=int(attempt))
             job.pop('error', None)

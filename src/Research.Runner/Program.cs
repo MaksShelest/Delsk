@@ -29,7 +29,7 @@ try
     for (int i = 0; i < args.Length; i += 2)
     {
         if (i + 1 >= args.Length || args[i] is not ("--scenario" or "--output" or "--script" or "--mode" or "--seed" or
-            "--replay" or "--ticks" or "--checkpoint" or "--checkpoint-at" or "--load" or "--recover-backup" or "--controllers" or "--model-mode" or "--model-config" or "--economy" or "--new-game" or "--validate-only" or "--profile" or "--human-ballot" or "--research" or "--research-setup" or "--model-wait" or "--progress" or "--economy-sample" or "--compress-controller-turns" or "--host-profile"
+            "--replay" or "--ticks" or "--checkpoint" or "--checkpoint-at" or "--load" or "--recover-backup" or "--recovery-config" or "--recovery-seed" or "--controllers" or "--model-mode" or "--model-config" or "--economy" or "--new-game" or "--validate-only" or "--profile" or "--human-ballot" or "--research" or "--research-setup" or "--model-wait" or "--progress" or "--economy-sample" or "--compress-controller-turns" or "--host-profile"
             or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel" or "--checkpoint-interval" or "--model-study" or "--matched-choice" or "--ranked-choice" or "--measurement-tick" or "--series-model-lease" or "--inspection-checkpoints" or "--inspection-interval" or "--inspection-ticks" or "--economy-diagnostics" or "--candidate-trace" or "--trace-actor" or "--trace-from" or "--trace-to"
             ))
             throw new ArgumentException("Usage: --scenario PATH --output DIRECTORY [--economy config/economy.json] [--new-game OPTIONS_JSON (new baseline/hybrid only)] [--validate-only true] [--profile true] [--script cycle|recovery|development|labor|equipment|autonomous|market|pickup|delivery|capital-delivery|logistics|logistics-upgrade|own-storage|inbound|own-production|logistics-queue|capital-demand|elections|stopped-elections|physical-automation|participant-trade|food-chain|support|baseline|hybrid|model-safety] [--mode headless|paced] [--model-mode off|ollama|openai --model-config PATH] [--seed N] [--replay COMMANDS --ticks N] [--checkpoint FILE --checkpoint-at T] [--load FILE --ticks FINAL_TICK --recover-backup true] [--compress-controller-turns true]");
@@ -105,6 +105,8 @@ try
     var electionPolicy = ResearchElectionPolicy.Read(options, script);
     bool saved = false;
     string? recoveredPrimaryPath = null;
+    if (!options.ContainsKey("--load") && (options.ContainsKey("--recovery-config") || options.ContainsKey("--recovery-seed")))
+        throw new ArgumentException("Expected recovery identity requires --load");
     if (options.TryGetValue("--load", out string? loadPath))
     {
         if (options.ContainsKey("--seed") || options.ContainsKey("--scenario"))
@@ -112,6 +114,12 @@ try
         bool recover = options.TryGetValue("--recover-backup", out string? recovery) && bool.Parse(recovery);
         var loaded = CheckpointStore.Load(loadPath, recover, mode == "paced" ? Pace : null);
         session = loaded.Session; definition = session.Engine.Configuration();
+        if (options.TryGetValue("--recovery-seed", out var recoverySeed) &&
+            definition.Seed != ulong.Parse(recoverySeed, NumberStyles.None, CultureInfo.InvariantCulture))
+            throw new CheckpointException("RecoverySeedMismatch");
+        if (options.TryGetValue("--recovery-config", out var recoveryConfig) &&
+            !string.Equals(recoveryConfig, session.Engine.ConfigHash, StringComparison.Ordinal))
+            throw new CheckpointException("RecoveryConfigurationMismatch");
         models.Restore(session, options);
         if (loaded.UsedBackup)
         {
@@ -220,7 +228,7 @@ try
     using var diagnostics = economyDiagnostics ? new EconomyDiagnostics(session, directory, options.GetValueOrDefault("--load")) : null;
     using var candidateTrace = CandidateTrace.Configure(options,session,directory,target);
     using var observer=observe?new ResearchObservation(directory,session,definition,target!.Value):null;
-    using var progress=options.GetValueOrDefault("--progress")=="true"?new RunProgress(directory,session,target??definition.MaxTicks,()=>models.QueueStatus):null;
+    using var progress=options.GetValueOrDefault("--progress")=="true"?new RunProgress(directory,session,target??definition.MaxTicks,definition.Seed,()=>models.QueueStatus):null;
     var samples=economySample?new EconomySamples(directory,session,measurementTick):null;
     var modelStudy = modelStudyPolicy is null ? null : new ModelStudy(session, directory, modelStudyPolicy,
         rankedChoice ? "ranked-control" : options["--model-mode"]);

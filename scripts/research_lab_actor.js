@@ -122,6 +122,9 @@ function actorStrategy(d){
 
 const decisionStages={Algorithmic:'Алгоритм',Requested:'Запрос модели зарегистрирован',
  ReplyObserved:'Ответ замечен контроллером',ModelResolved:'Рекомендация выбрана',FallbackResolved:'Рекомендация отклонена · fallback'};
+const decisionStops={HttpTimeout:'Истёк таймаут HTTP',DecisionExpired:'Рекомендация просрочена',DecisionDeadline:'Ответ просрочен',
+ ApplyTickMissed:'Срок применения истёк',Cancelled:'Запрос отменён',SessionRestored:'Запрос отменён при восстановлении',
+ UserFallback:'Запрос отменён пользователем',QueueFull:'Очередь заполнена',ElectionBoundary:'Запрос отменён перед голосованием'};
 
 function decisionDetails(row){
  const model=row.model,info=model?.evidence,timing=model?.adviceTiming;
@@ -159,7 +162,7 @@ function mountDecisionHistory(container, actor, key){
  container.innerHTML='<h3>Хронология решений</h3><form class="toolbar decision-filters">'+
   '<label>От тика<input name="first" type="number" min="0" max="1000000" placeholder="0"></label>'+
   '<label>До тика<input name="last" type="number" min="0" max="1000000" placeholder="Итог"></label>'+
-  '<label>Источник и результат<select name="mode"><option value="">Все записи</option><option value="algorithmic">Алгоритм</option><option value="model">Модель</option><option value="applied">Выбранные рекомендации</option><option value="errors">Ошибки и fallback</option></select></label>'+
+  '<label>Источник и результат<select name="mode"><option value="">Все записи</option><option value="algorithmic">Алгоритм</option><option value="model">Модель</option><option value="selected">Выбранные рекомендации</option><option value="applied">Рекомендации с принятой командой</option><option value="errors">Ошибки и fallback</option></select></label>'+
   '<label>Найти<input name="search" type="search" maxlength="200" placeholder="Цель, запрос или команда"></label>'+
   '<button type="submit" class="quiet">Применить</button></form>'+
   '<p class="muted" role="status"></p><div class="decision-rows"></div><div class="toolbar"><button type="button" class="quiet" data-decision-page="back">Назад</button><button type="button" class="quiet" data-decision-page="next">Далее</button></div>';
@@ -179,7 +182,7 @@ function mountDecisionHistory(container, actor, key){
    (result.trace?.omittedRows?' · в расширенной записи пропущено строк '+result.trace.omittedRows:'')+
    (result.source&&!result.rows.length?' · в этом участке журнала нет совпадений':'');
   list.innerHTML=result.rows.map(row=>'<details class="journal-row" data-decision-offset="'+row.offset+'"><summary>'+
-    '<strong>t'+esc(row.tick)+'</strong> · '+esc(decisionStages[row.stage]??row.stage)+' · '+esc(row.goal??row.modelReason??'')+
+    '<strong>t'+esc(row.tick)+'</strong> · '+esc((row.stage==='FallbackResolved'?decisionStops[row.modelReason]:null)??decisionStages[row.stage]??row.stage)+' · '+esc(row.goal??row.modelReason??'')+
     (row.actions.length&&row.actions.join(', ')!==row.goal?' · '+esc(row.actions.join(', ')):'')+'</summary><div class="decision-details"></div></details>').join('');
  }
  form.onsubmit=e=>{
