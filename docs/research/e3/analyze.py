@@ -453,9 +453,14 @@ def main():
                 raise ValueError(f"Непарные входы плеча {arm}")
             inputs[arm] = provenance
             for job in series["jobs"]:
-                if args.partial and job["status"] != "succeeded":
-                    continue
-                if job["status"] != "succeeded":
+                failure = job.get("diagnostics", {}).get(str(job["attempt"]), {})
+                recoverable = (job["status"] == "failed" and failure.get("kind") == "export"
+                               and failure.get("code") == "TypeError"
+                               and failure.get("message") == "'NoneType' object is not subscriptable"
+                               and failure.get("lastSuccessfulAction") == "artifacts-exported")
+                if job["status"] != "succeeded" and not recoverable:
+                    if args.partial:
+                        continue
                     raise ValueError(f"{job['id']}: {job['status']}")
                 run = source.parent.parent / job["result"]
                 summary = read(run / "summary.json")
@@ -464,11 +469,26 @@ def main():
                         or summary["tick"] != args.horizon or diagnostics["observedTicks"] != args.horizon
                         or diagnostics["stateHash"] != summary["stateHash"]):
                     raise ValueError(f"{run}: несопоставимый или неполный прогон")
+                if recoverable:
+                    from research_metrics import measure
+                    receipt = read(run / "export-complete.json")
+                    if (not receipt["complete"] or receipt["tick"] != args.horizon
+                            or receipt["controllerDecisionTurns"] != summary["controllerDecisionTurns"]
+                            or not (run / receipt["controllerHistory"]).is_file()):
+                        raise ValueError(f"{run}: неполный экспорт после сбоя сводки")
+                    recomputed = measure(run)
+                    if recomputed["stateHash"] != summary["stateHash"] or recomputed["ticks"] != args.horizon:
+                        raise ValueError(f"{run}: повторный расчёт сводки не подтвердил мир")
                 key = arm, job["seed"]
                 if key in worlds:
                     raise ValueError(f"Повтор результата для {key}")
                 worlds[key] = capture(run, summary, diagnostics)
                 descriptions[key] = describe(*key, worlds[key], args.horizon)
+                if recoverable:
+                    descriptions[key]["recoveredExport"] = {
+                        "queueStatus": job["status"], "attempt": job["attempt"], "diagnostic": failure,
+                        "receipt": receipt, "recomputedOperatingCashProfitMinor": recomputed["operatingCashProfitMinor"],
+                    }
     expected = {(arm, seed) for arm in "ABC" for seed in (100, 101)}
     if not args.partial and set(worlds) != expected:
         raise ValueError("Требуются ровно шесть полных результатов для seeds 100 и 101")

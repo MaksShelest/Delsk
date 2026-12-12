@@ -29,6 +29,15 @@ class MetricsTests(unittest.TestCase):
   m=measure(self.root);self.assertEqual(100,m['realizedRevenueMinor']);self.assertEqual(17,m['operatingCashProfitMinor'])
   self.assertAlmostEqual(.17,m['operatingCashMargin']);self.assertEqual(1,m['idleWorkerTicks'])
   self.assertIsNone(m['modelLatencyP95Ms']);self.assertEqual(0,m['modelRequests'])
+ def test_capital_delivery_is_revenue_without_a_participant_purchase(self):
+  self.state['deliveryContracts'].append(dict(buyer=None,paidMinor=40,status='Fulfilled',fineMinor=0))
+  write(self.root/'final-state.json',self.state)
+  with (self.root/'ledger.jsonl').open('a',encoding='utf-8') as stream:
+   stream.write(json.dumps(dict(tick=1,debitAccount=dict(value=999),
+      creditAccount=dict(value=1001),amountMinor=40,reason='DeliveryPayment'))+'\n')
+  m=measure(self.root)
+  self.assertEqual(140,m['realizedRevenueMinor'])
+  self.assertEqual(57,m['operatingCashProfitMinor'])
  def test_zero_revenue_has_no_margin_or_invented_model_latency(self):
   (self.root/'ledger.jsonl').write_text('')
   m=measure(self.root);self.assertIsNone(m['operatingCashMargin']);self.assertIsNone(m['modelLatencyP50Ms'])
