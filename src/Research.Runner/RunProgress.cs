@@ -38,7 +38,7 @@ internal sealed class RunProgress : IDisposable
         _start = _lastCompleted = session.Engine.Tick;
         session.TickCompleted += OnTickCompleted;
         Write(true);
-        _timer = new Timer(_ => { try { Write(true); } catch (IOException) { } catch (ObjectDisposedException) { } }, null, 2000, 2000);
+        _timer = new Timer(_ => { try { Write(true); } catch (IOException) { } catch (UnauthorizedAccessException) { } catch (ObjectDisposedException) { } }, null, 2000, 2000);
     }
     public void Write(bool force = false, string? status = null)
     {
@@ -109,7 +109,21 @@ internal sealed class RunProgress : IDisposable
             Scope = "Runner process memory and host elapsed time. TicksPerSecond is the run average; RecentTicksPerSecond covers the last heartbeat interval. The estimate uses the run average."
         };
         File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(value, SimulationJson.Options));
-        File.Move(_path + ".tmp", _path, true);
+        // На Windows краткое чтение из Python может запретить замену открытого файла.
+        // Повторяем только публикацию готового снимка. Постоянная ошибка остаётся видимой.
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                File.Move(_path + ".tmp", _path, true);
+                return;
+            }
+            catch (Exception error) when (OperatingSystem.IsWindows() && attempt < 5 &&
+                error is UnauthorizedAccessException or IOException && (error.HResult & 0xffff) is 5 or 32 or 33)
+            {
+                Thread.Sleep(10 * (attempt + 1));
+            }
+        }
     }
     public void Close()
     {
