@@ -28,10 +28,10 @@ public sealed partial class SimulationEngine
         long position = (tick + phase) % period;
         return minimum + (int)(Math.Min(position, period - position) * 2L * (maximum - minimum) / period);
     }
-    private long MarketPrice(ItemDefinition item, long tick, DeterministicRandom random)
+    private long MarketPrice(ItemDefinition item, long tick, DeterministicRandom random, CommodityCycle? known = null)
     {
         var settings = _config.CapitalDemand!;
-        var cycle = _commodityCycles.Single(c => c.ItemId == item.Id);
+        var cycle = known ?? _commodityCycles.Single(c => c.ItemId == item.Id);
         int common = Wave(tick, settings.CommonWaveTicks, _commonPhase, EconomyRules.CommonPriceMinimumBasisPoints, EconomyRules.CommonPriceMaximumBasisPoints);
         int commodity = Wave(tick, settings.ItemWaveTicks, cycle.PricePhase, EconomyRules.ItemPriceMinimumBasisPoints, EconomyRules.ItemPriceMaximumBasisPoints);
         int noise = EconomyRules.NoiseMinimumBasisPoints + random.Index(EconomyRules.NoiseMaximumBasisPoints - EconomyRules.NoiseMinimumBasisPoints + 1);

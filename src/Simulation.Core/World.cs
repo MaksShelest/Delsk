@@ -254,11 +254,11 @@ public static partial class ScenarioValidation
         catch (OverflowException ex) { throw new ArgumentException("Scenario arithmetic overflow", ex); }
         ValidateMapLayout(s);ValidateFleetRules(s);ValidateRoadRules(s);ValidateWorkshopContent(s);ValidateDevelopmentContent(s);ValidateProductionContent(s);
     }
-    internal static string Hash<T>(T value)
+    internal static string Hash<T>(T value, JsonSerializerOptions? options = null)
     {
         using var hash=SHA256.Create();
         using var stream=new System.Security.Cryptography.CryptoStream(Stream.Null,hash,System.Security.Cryptography.CryptoStreamMode.Write);
-        JsonSerializer.Serialize(stream,value,SimulationJson.Options);stream.FlushFinalBlock();
+        JsonSerializer.Serialize(stream,value,options ?? SimulationJson.Options);stream.FlushFinalBlock();
         return Convert.ToHexStringLower(hash.Hash!);
     }
 }

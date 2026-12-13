@@ -175,8 +175,8 @@ public sealed partial class SimulationEngine
         _allocationRandom.RestoreState(s.AllocationRandom); _commandRandom.RestoreState(s.CommandRandom);
         _laborRandom.RestoreState(s.LaborRandom); _population = s.Population; _unemployed = s.Unemployed;
         _lastGrowthPeriod = s.LastGrowthPeriod;
-        _economy.Accounts.Clear(); _economy.Inventories.Clear(); _economy.Ledger.Clear();
-        _ledgerHash = null;
+        _economy.Accounts.Clear(); _economy.Inventories.Clear();
+        _ledgerHash.Reset(); _commandsHash.Reset(); _resultsHash.Reset(); _hashOptions = null;
         _economy.RestoreTotals(s.InitialMoney, s.ExternalIn, s.ExternalOut);
         foreach (var a in s.Accounts)
         {
@@ -193,7 +193,7 @@ public sealed partial class SimulationEngine
             foreach(var lot in i.Overflow??[])value.Overflow.Add(lot.Id,lot);
             _economy.Inventories.Add(i.Id, value);
         }
-        _economy.Ledger.AddRange(s.Ledger.Select(l => new LedgerEntry(l.Tick, l.DebitAccount.Value, l.CreditAccount.Value, l.AmountMinor, l.Reason)));
+        _economy.RestoreLedger(s.Ledger.Select(l => new LedgerEntry(l.Tick, l.DebitAccount.Value, l.CreditAccount.Value, l.AmountMinor, l.Reason)));
         _actors.Clear();
         foreach (var a in s.Actors)
         {

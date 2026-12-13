@@ -50,7 +50,9 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
 {
     public Dictionary<long, MoneyAccount> Accounts { get; } = [];
     public Dictionary<long, Inventory> Inventories { get; } = [];
-    public List<LedgerEntry> Ledger { get; } = [];
+    private readonly List<LedgerEntry> _ledger = [];
+    public IReadOnlyList<LedgerEntry> Ledger => _ledger;
+    internal void RestoreLedger(IEnumerable<LedgerEntry> rows) { _ledger.Clear(); _ledger.AddRange(rows); }
     public long InitialMoney { get; set; }
     public long ExternalIn { get; private set; }
     public long ExternalOut { get; private set; }
@@ -88,7 +90,7 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
         foreach (var pair in tx.InventoryChanges) Inventories[pair.Key] = pair.Value;
         ExternalIn = tx.ExternalInAfter;
         ExternalOut = tx.ExternalOutAfter;
-        Ledger.AddRange(tx.LedgerChanges);
+        _ledger.AddRange(tx.LedgerChanges);
     }
 }
 

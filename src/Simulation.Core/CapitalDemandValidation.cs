@@ -51,40 +51,55 @@ public sealed partial class SimulationEngine
         foreach (var cycle in _commodityCycles)
             if (cycle.PricePhase != random.Index(settings.ItemWaveTicks) || cycle.DemandPhase != random.Index(settings.ItemWaveTicks))
                 throw new InvalidOperationException("Invalid commodity phase");
-        // Same complete invariant check, indexed once rather than rescanning all historical offers for every good/period.
-        var generatedOrders=_offers.Values.ToLookup(o=>(o.CreatedTick,o.Definition.ItemId));
-        var totals=items.ToDictionary(id=>id,id=>new long[8],StringComparer.Ordinal);
-        long minimumPrice=_items.Values.Min(i=>i.BasePriceMinor);
+        // Один индекс и один проход по товарам периода, включая проверку каждой цены и заказа.
+        var generatedOrders = new Dictionary<(long,string), CapitalOfferDefinition>(_offers.Count);
+        foreach (var offer in _offers.Values)
+            if (!generatedOrders.TryAdd((offer.CreatedTick, offer.Definition.ItemId), offer.Definition))
+                throw new InvalidOperationException("Generated order differs from published demand");
+        var totals = items.ToDictionary(id => id, id => new long[8], StringComparer.Ordinal);
+        var definitions = items.Select(id => _items[id]).ToArray();
+        long minimumPrice = definitions.Min(i => i.BasePriceMinor);
         long smooth = 0; int remainder = 0;
         foreach (var p in _demandPeriods)
         {
-            if (p.Goods.IsDefault || !p.Goods.Select(g => g.ItemId).SequenceEqual(items) || p.Tick != p.Period * settings.PeriodTicks ||
-                p.Period < 0 || p.Tick > Tick || _demandPeriods[(int)p.Period] != p ||
-                p.Goods.Any(g => g.Imported<0 || g.ProvincialSupplied<0 || g.Harvested < 0 || g.Produced < 0 || g.Consumed < 0 || g.Exported < 0 || g.DemandQuantity < 0 || g.Lost<0 || g.ConstructionRecovered<0 ||
-                    g.StockChange != checked(g.Imported + g.ProvincialSupplied + g.Harvested + g.Produced - g.Consumed - g.Exported - g.Lost + g.ConstructionRecovered)) ||
-                p.GrossOutputBaseMinor != p.Goods.Sum(g => checked((g.Harvested + g.Produced) * _items[g.ItemId].BasePriceMinor)) ||
-                p.InternalConsumptionBaseMinor != p.Goods.Sum(g => checked(g.Consumed * _items[g.ItemId].BasePriceMinor)) ||
-                p.StockChangeBaseMinor != p.Goods.Sum(g => checked(g.StockChange * _items[g.ItemId].BasePriceMinor)))
+            if (p.Goods.IsDefault || p.Goods.Length != items.Length || p.Tick != p.Period * settings.PeriodTicks ||
+                p.Period < 0 || p.Tick > Tick || _demandPeriods[(int)p.Period] != p)
+                throw new InvalidOperationException("Invalid city output accounting");
+            long gross = 0, consumption = 0, stock = 0, ordered = 0, budget = 0;
+            for (int i = 0; i < items.Length; i++)
+            {
+                var g = p.Goods[i];
+                if (g.ItemId != items[i] || g.Imported < 0 || g.ProvincialSupplied < 0 || g.Harvested < 0 ||
+                    g.Produced < 0 || g.Consumed < 0 || g.Exported < 0 || g.DemandQuantity < 0 || g.Lost < 0 || g.ConstructionRecovered < 0 ||
+                    g.StockChange != checked(g.Imported + g.ProvincialSupplied + g.Harvested + g.Produced - g.Consumed - g.Exported - g.Lost + g.ConstructionRecovered))
+                    throw new InvalidOperationException("Invalid city output accounting");
+                var sum = totals[g.ItemId];
+                long price = definitions[i].BasePriceMinor;
+                checked
+                {
+                    gross += (g.Harvested + g.Produced) * price;
+                    consumption += g.Consumed * price;
+                    stock += g.StockChange * price;
+                    ordered += g.DemandQuantity * price;
+                    budget += g.DemandQuantity * g.UnitPriceMinor;
+                    sum[0] += g.Harvested; sum[1] += g.Imported; sum[2] += g.Produced; sum[3] += g.Consumed;
+                    sum[4] += g.Exported; sum[5] += g.Lost; sum[6] += g.ConstructionRecovered; sum[7] += g.ProvincialSupplied;
+                }
+                if (g.UnitPriceMinor != MarketPrice(definitions[i], p.Tick, random, _commodityCycles[i]))
+                    throw new InvalidOperationException("Invalid fixed market price");
+                bool found = generatedOrders.TryGetValue((p.Tick, g.ItemId), out var order);
+                if (found != (g.DemandQuantity != 0) || found && (order!.Quantity != g.DemandQuantity || order.UnitPriceMinor != g.UnitPriceMinor))
+                    throw new InvalidOperationException("Generated order differs from published demand");
+            }
+            if (p.GrossOutputBaseMinor != gross || p.InternalConsumptionBaseMinor != consumption || p.StockChangeBaseMinor != stock)
                 throw new InvalidOperationException("Invalid city output accounting");
             Int128 numerator = (Int128)smooth + p.GrossOutputBaseMinor + remainder;
             smooth = checked((long)(numerator / 2)); remainder = (int)(numerator % 2);
             if (p.SmoothedOutputBaseMinor != smooth || p.SmoothingRemainder != remainder ||
-                p.TargetBaseMinor != CapitalTarget(settings, smooth) ||
-                p.OrderedBaseMinor != p.Goods.Sum(g => checked(g.DemandQuantity * _items[g.ItemId].BasePriceMinor)) ||
+                p.TargetBaseMinor != CapitalTarget(settings, smooth) || p.OrderedBaseMinor != ordered ||
                 p.OrderedBaseMinor > p.TargetBaseMinor || p.TargetBaseMinor - p.OrderedBaseMinor >= minimumPrice ||
-                p.MonetaryBudgetMinor != p.Goods.Sum(g => checked(g.DemandQuantity * g.UnitPriceMinor)) || p.ExternalFundingMinor < 0 ||
-                p.ExternalFundingMinor > p.MonetaryBudgetMinor)
+                p.MonetaryBudgetMinor != budget || p.ExternalFundingMinor < 0 || p.ExternalFundingMinor > p.MonetaryBudgetMinor)
                 throw new InvalidOperationException("Invalid smoothed demand budget");
-            foreach (var g in p.Goods)
-            {
-                var sum=totals[g.ItemId];
-                checked{sum[0]+=g.Harvested;sum[1]+=g.Imported;sum[2]+=g.Produced;sum[3]+=g.Consumed;sum[4]+=g.Exported;sum[5]+=g.Lost;sum[6]+=g.ConstructionRecovered;sum[7]+=g.ProvincialSupplied;}
-                if (g.UnitPriceMinor != MarketPrice(_items[g.ItemId], p.Tick, random))
-                    throw new InvalidOperationException("Invalid fixed market price");
-                var orders = generatedOrders[(p.Tick,g.ItemId)].ToArray();
-                if (orders.Length != (g.DemandQuantity == 0 ? 0 : 1) || orders.Any(o => o.Definition.Quantity != g.DemandQuantity || o.Definition.UnitPriceMinor != g.UnitPriceMinor))
-                    throw new InvalidOperationException("Generated order differs from published demand");
-            }
         }
         if (random.State != _demandRandom.State || _economy.Ledger.Where(l => l.Reason == "CapitalDemandBudget").Sum(l => l.AmountMinor) != _demandPeriods.Sum(p => p.ExternalFundingMinor) ||
             _economy.Ledger.Where(l => l.Reason == "CapitalDemandRetired").Sum(l => l.AmountMinor) != _offers.Values.Sum(o => checked(o.ReleasedQuantity * o.Definition.UnitPriceMinor)))
