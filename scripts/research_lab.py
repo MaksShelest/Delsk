@@ -608,8 +608,41 @@ def measure(folder):
     return result
 
 
+def previous_rates(path):
+    # E4.1 хранит окна только в истории. Читаем с конца один раз на паузу.
+    try:
+        if path.is_symlink():
+            return None
+        with path.open('rb') as stream:
+            offset = stream.seek(0, 2)
+            suffix = b''
+            while offset:
+                size = min(offset, 65536)
+                offset -= size
+                stream.seek(offset)
+                lines = (stream.read(size) + suffix).split(b'\n')
+                suffix = lines.pop(0) if offset else b''
+                for line in reversed(lines):
+                    if not line:
+                        continue
+                    try:
+                        row = json.loads(line)
+                    except ValueError:
+                        continue
+                    if row.get('status') == 'paused':
+                        continue
+                    if row.get('ticksPerSecond30') is not None or row.get('ticksPerSecond60') is not None:
+                        return {k: row.get(k) for k in ('tick', 'ticksPerSecond30', 'ticksPerSecond60')}
+                    return None
+    except OSError:
+        pass
+    return None
+
+
 class Lab:
-    def __init__(self, workspace, executor=run_checked):
+    def __init__(self, workspace, executor=run_checked, *, interactive=False):
+        self.interactive = interactive
+        self.last_pause = (None, None)
         self.workspace = Path(workspace).resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.executor = executor
@@ -654,7 +687,19 @@ class Lab:
                     if j['status']=='running':
                         file=self.workspace/s['id']/'runs'/j['id']/str(j['attempt'])/'run-progress.json'
                         if not file.exists():file=file.with_name('progress.json')
-                        try:j['progress']=read(file)
+                        try:
+                            j['progress'] = read(file)
+                            p = j['progress']
+                            if p.get('status') == 'paused' and 'beforePause' not in p:
+                                key = (attempt, p.get('tick'))
+                                if self.last_pause[0] != key:
+                                    self.last_pause = (key, previous_rates(attempt/'performance.jsonl'))
+                                p['beforePause'] = self.last_pause[1]
+                            elif p.get('status') != 'paused':
+                                self.last_pause = (None, None)
+                            budget_file = attempt/'run-budget.json'
+                            if budget_file.is_file() and not budget_file.is_symlink():
+                                p['budget'] = read(budget_file)
                         except (OSError,ValueError):pass
             return dict(paused=self.paused, running=self.thread is not None and self.thread.is_alive(),
                         workspace=str(self.workspace), series=series)
@@ -784,7 +829,9 @@ class Lab:
                 with self.lock:
                     j['timeoutSeconds'] = budget
                     self.save()
-                code, meta = self.executor(job['id']+'-a'+str(job['attempt']), budget, folder/'checks', cmd)
+                watch = self.interactive and self.executor is run_checked and '--progress' in cmd
+                options = dict(lab_progress=out/'run-progress.json') if watch else {}
+                code, meta = self.executor(job['id']+'-a'+str(job['attempt']), budget, folder/'checks', cmd, **options)
                 if lease_warning is not None:
                     meta['seriesLeaseWarning'] = lease_warning
                 try:
@@ -804,7 +851,12 @@ class Lab:
                             raise
                         meta['sampleMergeError'] = str(error)
                 if code==124:
-                    raise TimeoutError(f'Истёк лимит {budget} с на всю попытку')
+                    reason = meta.get('budget', {}).get('reason')
+                    raise TimeoutError({'heartbeat-lost': 'Пропал heartbeat на паузе',
+                                        'resume-timeout': 'Runner не подтвердил продолжение за 10 с',
+                                        'cancel-timeout': 'Не удалось завершить отмену за 60 с',
+                                        'active-limit': f'Истёк лимит активного времени {budget} с'
+                                       }.get(reason, f'Истёк лимит {budget} с на всю попытку'))
                 if code==2:
                     with self.lock:j.update(status='cancelled',result=out.relative_to(self.workspace).as_posix(),command=cmd)
                     raise InterruptedError('Researcher cancelled')
@@ -1017,7 +1069,7 @@ def main(argv=None):
         if a.installed:
             require_runtime()
         require_runner()
-        lab = Lab(a.output)
+        lab = Lab(a.output, interactive=not a.run)
         if a.plan:
             print('Queued:', lab.enqueue(read(a.plan)))
         if a.run:

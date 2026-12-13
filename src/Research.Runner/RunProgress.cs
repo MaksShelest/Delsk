@@ -155,6 +155,7 @@ internal sealed class RunProgress : IDisposable
         {
             Version = 3, Status = _status, Phase = _status, Tick = tick, LastCompletedTick = tick, Target = _target, StartTick = _start,
             Percent = 100d * progressed / Math.Max(1, _target - _start), ElapsedSeconds = seconds,
+            _active.BeforePause,
             ActiveSeconds = rates.Active, PauseSeconds = rates.Paused, ModelWaitSeconds = rates.Waiting,
             TicksPerSecond = rates.Average, TicksPerSecond30 = rates.Last30, TicksPerSecond60 = rates.Last60,
             EtaWindowSeconds = rates.Window, StalledSeconds = rates.Stalled, CheckpointBytes = _checkpointBytes,
