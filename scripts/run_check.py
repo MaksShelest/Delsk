@@ -130,16 +130,24 @@ with (folder / f'{args.name}.stdout.log').open('wb') as out, (folder / f'{args.n
                 code = process.wait(timeout=args.timeout)
         except subprocess.TimeoutExpired:
             metadata['timed_out'] = True
-            if os.name == 'nt':
-                subprocess.run(['taskkill', '/PID', str(process.pid), '/T', '/F'], stdout=err, stderr=err, timeout=10, check=False)
-            else:
-                os.killpg(process.pid, signal.SIGTERM)
-                try:
-                    process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    os.killpg(process.pid, signal.SIGKILL)
-            process.wait(timeout=10)
             code = 124
+            try:
+                if os.name == 'nt':
+                    subprocess.run(['taskkill', '/PID', str(process.pid), '/T', '/F'], stdout=err, stderr=err, timeout=10, check=False)
+                else:
+                    os.killpg(process.pid, signal.SIGTERM)
+                    try:
+                        process.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        pass
+                    # Потомок может игнорировать TERM, даже если его родитель уже вышел.
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                process.wait(timeout=10)
+            except (OSError, subprocess.TimeoutExpired) as error:
+                metadata['termination_error'] = str(error)
     except OSError as failure:
         err.write(str(failure).encode('utf-8'))
         metadata['launch_error'] = str(failure)

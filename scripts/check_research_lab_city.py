@@ -121,6 +121,33 @@ def pause_city(workspace):
             lab.thread.join(60)
 
 
+def timeout_city(workspace):
+    """Настоящие Runner, родитель и артефакты после исчерпания активного времени."""
+    plan = city_plan(name='city-timeout', ticks=10000)
+    plan['timeoutSeconds'] = 10
+    lab = Lab(workspace, interactive=True)
+    key = lab.enqueue(plan)
+    job = lab.views.series(key)['jobs'][0]
+    lab.start()
+    thread = lab.thread
+    if thread is not None:
+        thread.join(155)
+    if job['status'] != 'timeout':
+        raise AssertionError(job.get('error') or job['status'])
+    result = lab.workspace/job['result']
+    progress = read(result/'run-progress.json')
+    receipt = read(lab.workspace/key/'checks'/f"{job['id']}-a{job['attempt']}.json")
+    if receipt['exit_code'] != 124 or receipt['forced'] or not receipt['timed_out']:
+        raise AssertionError('Нет подтверждения штатной остановки по лимиту')
+    if progress['status'] != 'timeout' or read(result/'summary.json')['status'] != 'timeout':
+        raise AssertionError('Статус лимита потерян при выгрузке')
+    if not checkpoint_path(result).is_file() or progress.get('checkpointTick') != progress['tick']:
+        raise AssertionError('Не найдена точка на последнем завершённом тике')
+    if lab.compare([key])['groups'][0]['complete']:
+        raise AssertionError('Частичный результат попал в статистику')
+    return progress['tick']
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
@@ -133,6 +160,7 @@ def main():
     if args.pause:
         pause_city(output/'pause')
         result['pauseCancel'] = True
+        result['timeoutTick'] = timeout_city(output/'timeout')
     (output/'gate.json').write_text(json.dumps(dict(status='succeeded', **result), ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('City laboratory check passed', flush=True)
 

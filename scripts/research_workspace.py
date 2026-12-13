@@ -273,6 +273,8 @@ class Workspace:
         if action not in ('paused','running','cancelled'):
             raise ValueError('Неизвестная команда')
         with self.lab.lock:
+            if self.lab.stopping and action != 'cancelled':
+                raise ValueError('Лаборатория завершает работу')
             series=self.series(key)
             if 'hiring' in series['plan']:
                 raise ValueError('Короткие эпизоды найма выполняются целиком. Можно поставить на паузу очередь.')

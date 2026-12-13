@@ -880,12 +880,14 @@ function performanceFacts(p,series,job){
  const missing=historical?.ticksPerSecond60==null&& !finished;
  const hint=finished?'':paused?sample||'Нет измерения до остановки':missing?(p.version===3?'Для каждого окна нужен непрерывный интервал работы.':'В старой записи нет интервальных скоростей.'):'';
  const budget=p.budget;
- const time=['Активно '+durationText(p.activeSeconds),'Ручная пауза '+durationText(p.pauseSeconds)];
+ const timeout=job?.status==='timeout'?job.diagnostics?.[job.attempt]:null;
+ const time=['Активно '+durationText(timeout?.activeSeconds??p.activeSeconds),'Ручная пауза '+durationText(p.pauseSeconds)];
+ if(timeout?.cleanupSeconds!=null)time.push('Завершение '+durationText(timeout.cleanupSeconds));
  if(!paused&&!finished&&!phase)time.push('Прогноз до цели '+etaText(p));
  if(p.modelWaitSeconds)time.push('Ожидание модели '+durationText(p.modelWaitSeconds));
  const age=Date.parse(p.heartbeatAt);
  const stale=Number.isFinite(age)?' · последний сигнал '+durationText((Date.now()-age)/1000)+' назад':'';
- const limit=finished?(finished==='Истёк лимит'?'Последний подтверждённый тик '+p.tick+stale:''):
+ const limit=finished?(finished==='Истёк лимит'?'Последний подтверждённый тик '+(p.lastCompletedTick??p.tick)+stale+(job?.timeoutSeconds?' · предел '+durationText(job.timeoutSeconds):''):''):
   budget?.reason==='active-limit'?'Лимит исчерпан. Сохраняем результат, до '+durationText(budget.cleanupRemainingSeconds):
   budget?'Лимит активного времени '+durationText(budget.limitSeconds)+' · осталось '+durationText(budget.remainingSeconds):
   job?.timeoutSeconds?'Лимит попытки '+durationText(job.timeoutSeconds)+' · остаток недоступен':'';
@@ -996,6 +998,7 @@ function refreshCity(){
  const recordingLabel=$('city-recording').selectedOptions[0].textContent.split(' — ')[0];
  $('city-summary').innerHTML='<dl class="review-facts">'+[
   ['Исследование',$('city-title').value],['Карта',map.label],['Участники',count+' NPC · '+$('city-difficulty').selectedOptions[0].textContent],
+  ['Предел активного времени',$('city-limit').value?$('city-limit').value+' с':'Автоматически'],
   ['Управление',source+(hybrid?' · NPC '+($('city-hybrid-actors').value||'все'):'')],
   ['Профиль',profile],['Горизонт',horizon],['Точка измерения',measurement===''?'Финал':'Тик '+measurement],
   ['Seed и повторы',$('city-seed-count').value+' × '+$('city-repeats').value+' · первый '+$('city-seed').value],

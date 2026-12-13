@@ -241,14 +241,14 @@ def stop_host(workspace, record):
     local(url, 'api/shutdown', token, dict(instance=record['instance']))
 
 
-def reopen(workspace, report=None):
+def reopen(workspace, report=None, launch_browser=True):
     record = running_host(workspace)
     if record is None:
         return False
     say('Лаборатория уже работает. Открываю существующую очередь: '+record['url'])
     if record['stale']:
         say('Запущена прежняя версия. Для обновления используйте ResearchLab.cmd --restart.')
-    opened = open_browser(record['url'])
+    opened = open_browser(record['url']) if launch_browser else None
     if report:
         report(status='existing', browserOpened=opened, **record)
     return True

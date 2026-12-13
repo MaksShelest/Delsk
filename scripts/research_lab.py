@@ -1109,7 +1109,7 @@ def main(argv=None):
                         say('Останавливаю прежнюю лабораторию. Активная попытка сохранит доступные данные.')
                         stop_host(owner.parent, host)
                         break
-                elif reopen(owner.parent, report):
+                elif reopen(owner.parent, report, a.open_browser):
                     lock.close()
                     return 0
                 if time.monotonic() >= deadline or failure_record.is_file():

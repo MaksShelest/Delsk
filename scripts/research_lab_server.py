@@ -36,8 +36,12 @@ def make_server(lab, port=8765):
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; connect-src 'self'")
-            self.end_headers()
-            self.wfile.write(raw)
+            try:
+                self.end_headers()
+                self.wfile.write(raw)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                # Вкладка закрылась во время ответа. Второй HTTP-ответ уже невозможен.
+                return
 
         def authorized(self):
             # Reject foreign origins and DNS rebinding as well as missing tokens.
@@ -328,9 +332,10 @@ def make_server(lab, port=8765):
                         lab.request_stop()
                         self.server.restart = self.path == '/api/restart'
                         stopping.set()
-                    self.send(200, dict(stopping=True))
-                    threading.Thread(target=self.server.shutdown, daemon=True).start()
-                    return
+                    try:
+                        return self.send(200, dict(stopping=True))
+                    finally:
+                        threading.Thread(target=self.server.shutdown, daemon=True).start()
                 elif self.path in ('/api/start', '/api/resume', '/api/retry'):
                     with lab.lock:
                         if stopping.is_set():

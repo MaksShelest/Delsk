@@ -211,6 +211,9 @@ def report(s):
             age_text = 'давность неизвестна'
         execution = (f'Истёк лимит родителя. Процесс завершён. Последний подтверждённый тик t{fmt(tick)}. '
                      f'Последний сигнал Runner ({age_text}) — {fmt(p.get("status"))}.')
+        if s.diagnostic.get('cleanupSeconds') is not None:
+            execution += (f' Родитель учёл {fmt(s.diagnostic.get("activeSeconds"))} с активного бюджета и '
+                          f'{fmt(s.diagnostic["cleanupSeconds"])} с на завершение. Время Runner включает выгрузку.')
     lines = [f'# Delsk · {kind} · t{fmt(tick)} из {fmt(job.get("ticks"))}',
              '', f'{fmt(s.meta["id"])} / {fmt(job["id"])} / попытка {s.attempt}. '
              f'Выполнение до t{fmt(tick)}, экономика до t{fmt(at)}. '
