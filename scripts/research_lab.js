@@ -232,7 +232,7 @@ function renderQueue(){
  if(active){
   const [s,j]=active,p=j.progress;
   const controls=s.plan.hiring?'':'<div class="button-row">'+[[p?.status==='paused'?'running':'paused',p?.status==='paused'?'Продолжить прогон':'Пауза прогона'],['cancelled','Остановить прогон']].map(([action,label])=>'<button data-control="'+action+'" data-series="'+esc(s.id)+'">'+label+'</button>').join('')+'</div>';
-  setContent('active-run','<article class="panel"><div class="section-title"><h2>Активный прогон</h2>'+openButton(s,j,'Управление прогоном')+'</div><p>'+esc(s.name??s.plan.id)+' · '+esc(j.id)+' · seed '+j.seed+' · попытка '+j.attempt+' · готово '+s.jobs.filter(run=>run.status==='succeeded').length+' / '+s.jobs.length+'</p><p>'+esc(p?'Тик '+p.tick+' / '+p.target+' · '+Math.round(p.percent)+'% · '+Number(p.ticksPerSecond).toFixed(1)+' тик/с':'Runner запускается')+'</p><progress aria-label="Ход активного прогона" max="100" value="'+(p?.percent??0)+'"></progress><p>'+esc(diagnosis(p,j))+' Осталось '+esc(etaText(p))+'.</p>'+controls+'</article>');
+  setContent('active-run','<article class="panel"><div class="section-title"><h2>Активный прогон</h2>'+openButton(s,j,'Управление прогоном')+'</div><p>'+esc(s.name??s.plan.id)+' · '+esc(j.id)+' · seed '+j.seed+' · попытка '+j.attempt+' · готово '+s.jobs.filter(run=>run.status==='succeeded').length+' / '+s.jobs.length+'</p><p>'+esc(p?'Тик '+p.tick+' / '+p.target+' · '+Math.round(p.percent)+'% · '+'средняя '+rate(p.ticksPerSecond)+' · 30 с '+rate(p.ticksPerSecond30)+' · 60 с '+rate(p.ticksPerSecond60):'Runner запускается')+'</p><progress aria-label="Ход активного прогона" max="100" value="'+(p?.percent??0)+'"></progress><p>'+esc(diagnosis(p,j))+' Осталось '+esc(etaText(p))+'.</p>'+controls+'</article>');
  }else setContent('active-run','<div class="panel"><h2>Активный прогон</h2><p>Сейчас ни один прогон не выполняется.</p></div>');
  const waiting=rows.filter(([,j])=>j.status==='queued'||retryStatuses.includes(j.status));
  const pages=Math.max(1,Math.ceil(waiting.length/queuePageSize));
@@ -319,10 +319,15 @@ function renderDetail(){
  const active=s.jobs.find(j=>j.status==='running'),p=active?.progress,completed=s.jobs.filter(j=>j.status==='succeeded').length;
  const limit=active?.timeoutSeconds??s.plan.timeoutSeconds??180;
  $('live-progress').hidden=!active;
- if(active)$('live-progress').innerHTML='<div class="metric-grid"><div class="metric"><span>Тик</span><strong>'+(p?p.tick+' / '+p.target:'—')+'</strong></div><div class="metric"><span>Ход</span><strong>'+(p?Math.round(p.percent)+' %':'—')+'</strong></div><div class="metric"><span>Состояние</span><strong>'+esc(labels[p?.status]??'Запуск runner')+'</strong></div><div class="metric"><span>Скорость</span><strong>'+(p?Number(p.ticksPerSecond).toFixed(1)+' тик/с':'—')+'</strong></div></div><progress aria-label="Ход прогона" max="100" value="'+(p?.percent??0)+'"></progress><p>Прошло '+(p?Math.round(p.elapsedSeconds)+' с':'—')+' · осталось '+esc(etaText(p))+' · предохранитель '+limit+' с. '+esc(diagnosis(p))+(state.paused?' Очередь на паузе, активный прогон управляется отдельно.':'')+'</p>';
+ if(active)$('live-progress').innerHTML=performanceFacts(p,s)+'<progress aria-label="Ход прогона" max="100" value="'+(p?.percent??0)+'"></progress><p>'+esc(diagnosis(p))+' Лимит '+limit+' с.</p>';
  const old=$('job').value,html=s.jobs.map(j=>'<option value="'+esc(j.id)+'">'+esc(j.id)+' · '+labels[j.status]+'</option>').join('');
  if($('job').innerHTML!==html){$('job').innerHTML=html;if(s.jobs.some(j=>j.id===old))$('job').value=old;else $('job').value=(active??s.jobs[0]).id;updateAttempts();}
  const chosen=currentJob();
+ $('analysis').hidden=!chosen?.attempt;
+ if($('analysis').dataset.selection!==attemptKey()){
+  $('analysis').dataset.selection=attemptKey();$('analysis').open=false;
+  $('analysis-text').hidden=true;$('analysis-status').textContent='';
+ }
  if(!hiring){
   const plan=s.plan,latest=Number($('attempt').value)===chosen?.attempt;
   const metrics=latest?chosen?.metrics:null;
@@ -415,7 +420,7 @@ async function loadDetailTab(){
 }
 function renderMetrics(){const job=currentJob(),m=job?.metrics;
  const study=m?.modelStudy??job?.modelStudyResult;
- const modelNote=study?'<p>'+esc(study.provider+' · '+study.status+' · запросов '+study.total.requests+' · принятых команд '+study.total.acceptedCommands+' · fallback '+study.total.fallbacks+(study.failure?' · '+study.failure:''))+'</p>':'';
+ const modelNote=study?'<p>'+esc(study.provider+' · '+study.status+' · запросов '+study.total.requests+' · принятых команд '+study.total.acceptedCommands+' · fallback '+study.total.fallbacks+(study.failure?' · '+study.failure:''))+'</p>'+involvement(study.total):'';
  if(!m){$('metrics').innerHTML=modelNote||'Результаты появятся после успешного завершения.';return;}
  $('metrics').innerHTML='<div class="metric-grid">'+[['Оценка капитала',money(m.capitalMinor)+' мон.'],['Стоимость выпуска',money(m.outputBaseMinor)+' мон.'],['Занятость',m.employment+' чел.'],['Просрочки',m.lateDeliveries+m.latePickups]].map(([a,b])=>'<div class="metric"><span>'+a+'</span><strong>'+b+'</strong></div>').join('')+'</div>'+modelNote+'<p>'+esc(m.profitDefinition)+'</p>';
 }
@@ -660,6 +665,7 @@ function mountOverviewCharts(container,zoom){
   catch(error){if(issued===sequence){request='';if(identity===attemptKey()&&detailTab==='analysis')throw error;}return;}
   if(issued!==sequence||identity!==attemptKey()||detailTab!=='analysis'){if(issued===sequence)request='';return;}
   data=result;
+  container.querySelector('.toolbar p').textContent='Выделите участок графика для изменения диапазона. Сбор сводки на сервере лаборатории '+result.aggregationMs.toFixed(1)+' мс.';
   chooser.innerHTML=data.actors.map(actor=>'<label class="inline"><input type="checkbox" value="'+esc(actor)+'" '+(hidden.has(actor)?'':'checked')+'> Участник '+esc(actor)+'</label>').join('');
   paint();
  }
@@ -705,10 +711,23 @@ bind('save-model',async()=>{const value={ollama:{endpoint:$('model-endpoint').va
  await api('/api/profiles',{kind:'model',name:$('model-name').value,value});await loadProfiles();renderMembers();notice('Профиль модели доступен участникам нового опыта');});
 bind('shutdown',async()=>{if(confirm('Завершить лабораторию после окончания активного прогона?')){await api('/api/shutdown',{});notice('Лаборатория завершает работу');clearInterval(poll);}});
 function etaText(p){
- if(!p||!(p.ticksPerSecond>0.05)||p.tick<=(p.startTick||0)||p.percent>=100)return 'оценка появится после устойчивой скорости';
- const left=(p.target-p.tick)/p.ticksPerSecond;if(!Number.isFinite(left)||left<0)return 'нет оценки';
- return left>=60?'примерно '+Math.round(left/60)+' мин по текущей скорости':'примерно '+Math.max(1,Math.round(left))+' с по текущей скорости';
+ if(p?.status==='paused')return 'пауза';
+ if(p?.status==='exporting')return 'идёт финальная запись';
+ if(!p||p.version!==3)return 'нет интервальных данных';
+ if(['failed','cancelled','completed'].includes(p.status))return labels[p.status];
+ if(Date.now()-Date.parse(p.heartbeatAt)>6000)return 'нет свежих данных';
+ if(p.stalledSeconds>=5)return 'нет продвижения';
+ if(p.estimatedRemainingSeconds==null)return 'недостаточно данных';
+ const left=p.estimatedRemainingSeconds;
+ return '≈ '+(left>=60?Math.round(left/60)+' мин':Math.max(1,Math.round(left))+' с')+' по окну '+p.etaWindowSeconds+' с';
 }
+function involvement(m){
+ if(!m?.resolved)return '';
+ const ratio=n=>n==null?'нет данных':n+'/'+m.resolved+' ('+(100*n/m.resolved).toFixed(1)+'%)';
+ const reasons=Object.entries(m.fallbackReasons??{}).map(([k,v])=>k+' × '+v).join(', ');
+ return '<p>'+esc('Из разрешённых решений применено моделью '+ratio(m.appliedDecisions)+' · заменено алгоритмом '+ratio(m.fallbacks)+(reasons?' · '+reasons:''))+'</p>';
+}
+function rate(x){return x==null?'—':Number(x).toFixed(2)+' тик/с';}
 function diagnosis(p){
  if(!p)return 'Runner готовит мир. Первый heartbeat ещё не получен.';
  const beat=Date.parse(p.heartbeatAt),age=Number.isFinite(beat)?(Date.now()-beat)/1000:null,status=p.status||p.phase;
@@ -794,13 +813,17 @@ function samaraClock(iso){
  return new Date(t).toLocaleString('ru-RU',{timeZone:'Europe/Samara',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' (Самара)';
 }
 function performanceFacts(p,series){
- if(!p)return '<p>Цифр хода ещё нет: runner не записал первый heartbeat.</p>';
- const done=Math.max(0,Number(p.tick)||0)-(Number(p.startTick)||0);
- const avg=p.averageTickMilliseconds!=null?Number(p.averageTickMilliseconds).toFixed(2)+' мс':(p.ticksPerSecond>0?(1000/Number(p.ticksPerSecond)).toFixed(2)+' мс':'—');
- const doneRun=p.status==='completed'||p.status==='succeeded';
- const eta=doneRun?'прогон завершён':(p.estimatedRemainingSeconds==null?'нет оценки':(Number(p.estimatedRemainingSeconds)>=60?'примерно '+Math.round(p.estimatedRemainingSeconds/60)+' мин':'примерно '+Math.max(1,Math.round(p.estimatedRemainingSeconds))+' с'));
- const exported=p.exportMilliseconds==null?'ещё не измерен':(Number(p.exportMilliseconds)/1000).toFixed(2)+' с';
- return '<div class="metric-grid"><div class="metric"><span>СРЕДНЯЯ СКОРОСТЬ</span><strong>'+(p.ticksPerSecond>0?Number(p.ticksPerSecond).toFixed(1)+' тик/с':'—')+'</strong></div><div class="metric"><span>ПОСЛЕДНИЙ ИНТЕРВАЛ</span><strong>'+(p.recentTicksPerSecond==null?'—':Number(p.recentTicksPerSecond).toFixed(1)+' тик/с')+'</strong></div><div class="metric"><span>СРЕДНИЙ ТИК</span><strong>'+avg+'</strong></div><div class="metric"><span>ФАЗА</span><strong style="font-size:18px">'+esc(labels[p.status]||p.status||'—')+'</strong></div><div class="metric"><span>ПАМЯТЬ</span><strong style="font-size:18px">'+bytes(p.peakWorkingSetBytes||p.workingSetBytes||0)+'</strong></div></div><p>Прошло тиков: '+done+'. Последнее продвижение: '+esc(samaraClock(p.lastAdvancedAt))+'. Heartbeat: '+esc(samaraClock(p.heartbeatAt))+'. Экспорт: '+exported+'. Записано в опыте: '+bytes(series?.bytes||0)+'.</p><p class="muted">Осталось: '+esc(eta)+'. Пока прогон идёт, это оценка по текущей скорости, не срок. Память — пик рабочего набора процесса runner. Размер включает служебные файлы опыта.</p>';
+ if(!p)return '<p>Ожидание первого heartbeat.</p>';
+ const seconds=x=>x==null?'—':Number(x).toFixed(1)+' с';
+ const cards=[[p.version===3?'Средняя за активное время':'Средняя E4',rate(p.ticksPerSecond)],
+  ['За 30 с',rate(p.ticksPerSecond30)],['За 60 с',rate(p.ticksPerSecond60)],
+  ['Этап',p.status==='running'?'Расчёт':labels[p.status]??p.status],['Осталось',etaText(p)]];
+ return '<div class="metric-grid">'+cards.map(([k,v])=>'<div class="metric"><span>'+esc(k)+'</span><strong style="font-size:17px">'+esc(v)+'</strong></div>').join('')+
+  '</div><p>'+esc('Прошло '+seconds(p.elapsedSeconds)+' · активно '+seconds(p.activeSeconds)+' · ручная пауза '+seconds(p.pauseSeconds)+
+  ' · ожидание модели '+seconds(p.modelWaitSeconds)+(p.modelQueue?' · в очереди '+p.modelQueue.waiting+' · выполняется '+p.modelQueue.active:''))+'</p>'+
+  '<p class="muted">'+esc('Тик '+p.tick+' из '+p.target+' · heartbeat '+samaraClock(p.heartbeatAt)+' · последнее продвижение '+samaraClock(p.lastAdvancedAt)+
+  ' · пик памяти Runner '+(p.peakWorkingSetBytes?bytes(p.peakWorkingSetBytes):'—')+' · экспорт '+seconds(p.exportMilliseconds==null?null:p.exportMilliseconds/1000)+
+  ' · серия '+(series?.bytes?bytes(series.bytes):'—'))+'</p>'+involvement(p.decisions);
 }
 function failureFacts(job,number){
  const result=job?.diagnostics?.[number];
@@ -836,7 +859,7 @@ $('page-detail').addEventListener('click',e=>{
 });
 async function loadDiagnostics(){
  const job=currentJob();if(!job||!$('attempt').value){$('diagnostics').textContent='Прогон ещё не начат.';return;}
- let progress=job.progress||null;
+ let progress=Number($('attempt').value)===job.attempt?job.progress:null;
  if(!progress){
   try{const file=await api(query('/api/preview',{id:selectedId,path:'runs/'+job.id+'/'+$('attempt').value+'/run-progress.json'}));progress=JSON.parse(file.text);}
   catch(e){progress=null;}
@@ -878,6 +901,7 @@ function refreshCity(){
  const hybrid=$('city-management').value==='hybrid';
  const advisory=$('city-model-timing').value==='advisory';
  $('city-model-settings').hidden=!hybrid;
+ listCityModels();
  $('city-fallback').disabled=advisory;
  const selectedActors=new Set($('city-hybrid-actors').value.split(',').filter(Boolean).map(Number));
  if($('city-roster').children.length!==count){
@@ -960,13 +984,13 @@ $('city-roster').addEventListener('change',()=>{
 });
 $('city-model-profile').addEventListener('change',()=>{
  const profile=profiles.find(p=>p.id===$('city-model-profile').value)?.value;if(!profile)return;
- cityModelCopy=null;$('city-model-status').textContent='';
+ cityModelCopy=null;
  $('city-provider').value='ollama';$('city-endpoint').value=profile.ollama.endpoint;
  $('city-model').value=profile.ollama.model;$('city-model-timeout').value=profile.runtime.timeoutMilliseconds/1000;
- $('city-management').value='hybrid';refreshCity();
+ $('city-management').value='hybrid';refreshCity();modelListStatus();
 });
 for(const id of ['city-provider','city-endpoint','city-model','city-model-timeout'])$(id).addEventListener('input',()=>{
- $('city-model-profile').value='';cityModelCopy=null;$('city-model-status').textContent='';
+ $('city-model-profile').value='';cityModelCopy=null;
  if(id==='city-provider'&&$('city-provider').value)$('city-management').value='hybrid';
 });
 $('city-management').addEventListener('change',()=>{
@@ -987,18 +1011,38 @@ $('world-inspection').addEventListener('click',()=>$('inspect-world-3d').click()
 function cityModelEndpoint(provider){
  return $('city-endpoint').value.trim()||(provider==='openai'?'http://127.0.0.1:8080/':'http://127.0.0.1:11434/');
 }
-bind('city-check-model',async()=>{
- const provider=$('city-provider').value,endpoint=cityModelEndpoint(provider),tag=$('city-model').value.trim();
- const status=$('city-model-status');
- if(!provider)throw Error('Выберите провайдер');
- status.textContent='Проверяю список моделей…';
- try{
-  const result=await api('/api/models',{provider,endpoint});
-  if(provider!==$('city-provider').value||endpoint!==cityModelEndpoint(provider)||tag!==$('city-model').value.trim())return;
-  const models=(result.models??[]).map(model=>model.name);
-  status.textContent=tag?(models.includes(tag)?'Сервер видит модель '+tag+'.':'Сервер ответил, модели '+tag+' нет в списке.'):'Сервер ответил. Моделей '+models.length+'.';
- }catch(error){status.textContent=String(error.message??error);}
-});
+let listGeneration=0,modelAddress='',modelTimer,knownModels=null;
+function modelListStatus(){
+ if(!knownModels)return;
+ const id=$('city-model').value.trim(),n=knownModels.length;
+ $('city-model-status').textContent=!n?'Список пуст. Можно ввести ID вручную.':
+  !id?'На сервере моделей '+n+'. Выберите ID или введите свой.':
+  knownModels.includes(id)?'ID есть на сервере. Всего моделей '+n+'.':'Такого ID нет в списке. Ручной ввод сохранён.';
+}
+function listCityModels(force=false){
+ const provider=$('city-provider').value,endpoint=cityModelEndpoint(provider);
+ const key=provider&&$('city-management').value==='hybrid'?JSON.stringify([provider,endpoint]):'';
+ if(!force&&key===modelAddress)return;
+ modelAddress=key;
+ const request=++listGeneration,status=$('city-model-status');
+ clearTimeout(modelTimer);
+ knownModels=null;$('city-ids').replaceChildren();status.textContent='';
+ if(!key)return;
+ status.textContent='Получаю список моделей…';
+ modelTimer=setTimeout(async()=>{
+  try{
+   const result=await api('/api/models',{provider,endpoint});
+   if(request!==listGeneration)return;
+   knownModels=[...new Set((result.models??[]).map(model=>model.name).filter(id=>typeof id==='string'&&id))];
+   $('city-ids').replaceChildren(...knownModels.map(id=>new Option(id,id)));
+   modelListStatus();
+  }catch(error){
+   if(request===listGeneration)status.textContent='Сервер недоступен или список не прочитан. ID сохранён. '+error.message;
+  }
+ },force?0:350);
+}
+bind('city-check-model',()=>listCityModels(true));
+$('city-model').addEventListener('input',modelListStatus);
 function buildCityPlan(){
  const ticks=integer($('city-ticks').value,1,catalog.limits.ordinaryTicks,'Тики');
  const choice=catalog.city.maps.find(m=>m.path===$('city-map').value);
@@ -1089,11 +1133,12 @@ function setCityForm(plan){
   const model=plan.modelData?.openAi??plan.modelData?.ollama;
   $('city-provider').value=plan.modelProvider??'ollama';$('city-endpoint').value=model?.endpoint??'';
   $('city-model').value=model?.model??'';$('city-model-timeout').value=(plan.modelData?.runtime?.timeoutMilliseconds??30000)/1000;
-  $('city-fallback').value=plan.modelStudy??'stop';
+  $('city-fallback').value=plan.modelStudy??'continue';
  $('city-model-timing').value=plan.modelTiming??'controlled';
  $('city-recovery-interval').value=plan.checkpointInterval??'';
  }
  window.designLab?.restore(plan);
+ modelAddress='';
  syncCityRoster(plan.ordinaryNpcCount,new Set(plan.modelData?.hybridActors??[]));
  $('city-candidate').innerHTML=ballotOptions(plan.ordinaryNpcCount,policy.ballot);
  refreshCity();
@@ -1176,3 +1221,29 @@ async function loadHiring(){
  }
 }
 bind('hiring-download',()=>download('/files/'+encodeURIComponent(selectedId)+'/'+prefix()+'hiring-journal.jsonl','hiring-journal.jsonl'));
+
+for(const action of ['copy','save','pack'])bind(action+'-analysis',async()=>{
+ const params=attemptParams(),key=attemptKey(),status=$('analysis-status'),out=$('analysis-text');
+ if(!params.attempt)throw Error('Выберите начатую попытку');
+ const name='Delsk-'+params.job+'-'+params.attempt;
+ out.hidden=true;status.textContent=action==='pack'?'Собираю пакет…':'Готовлю отчёт…';
+ try{
+  if(action==='pack'){
+   await download(query('/api/analysis.zip',params),name+'.zip');
+   if(key===attemptKey())status.textContent='Пакет передан браузеру.';
+   return;
+  }
+  const {text,info}=await api(query('/api/analysis',params));
+  if(key!==attemptKey())return;
+  const tick=' · тик '+(info.tick??'неизвестен');
+  if(action==='save'){
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(new Blob([text],{type:'text/markdown;charset=utf-8'}));
+   a.download=name+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+   status.textContent='Отчёт передан браузеру'+tick;
+  }else{
+   try{await navigator.clipboard.writeText(text);status.textContent='Отчёт скопирован'+tick;}
+   catch{out.value=text;out.hidden=false;out.select();status.textContent='Буфер недоступен. Скопируйте выделенный текст или скачайте .md.';}
+  }
+ }catch(e){status.textContent='Ошибка экспорта. '+e.message;}
+});

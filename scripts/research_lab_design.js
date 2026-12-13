@@ -51,7 +51,83 @@ window.designLab=(()=>{
   [8,'planning.maxCandidates','Число кандидатов',[2,32],12],[8,'planning.depth','Глубина поиска',[1,3],2],[8,'planning.horizonTicks','Горизонт поиска',[20,600],120],
   [8,'planning.maxEvaluations','Бюджет оценок',[2,96],32],[8,'planning.capitalOpportunityBasisPoints','Цена капитала',[0,10000],1000]];
  let actors=[],balance={},axes=[],selected=0,schema=null,loaded='',opened=false;
- const panel={actor:{},balance:{}};
+ const panels=new Map();
+ function panel(k){
+  const key=k==='actor'?'npc'+selected:k;
+  if(!panels.has(key))panels.set(key,{open:new Set(),pages:new Map(),search:new Map(),hidden:new Set()});
+  return panels.get(key);
+ }
+ for(const id of ['expand-city','fold-city'])bind(id,()=>{
+  document.querySelectorAll('#city-form .design-group').forEach(d=>d.open=id==='expand-city');
+ });
+ const help={
+  'city-model-profile':'Подставляет сохранённые адрес, ID и тайм-аут. Ручная правка отвязывает копию.',
+  'city-provider':'Выберите протокол сервера. От него зависят адрес списка и формат запроса.',
+  'city-endpoint':'Только локальный сервер, без пути и ключей. Пустое поле использует стандартный порт провайдера.',
+  'city-model':'Точный ID из списка или вручную. Смена модели меняет условия сравнения.',
+  'city-model-timing':'Синхронно мир ждёт ответа на границе решения. Консультант отвечает параллельно, совет может устареть.',
+  'city-model-timeout':'Секунды на один запрос. Короткий срок повышает риск замены решения.',
+  'city-fallback':'Продолжение отмечает замены в отчёте. Для строгого опыта выберите остановку.',
+  'city-seed':'Задаёт последовательность случайных событий мира. Для парного сравнения повторите те же числа.',
+  'city-seed-count':'Добавляет соседние значения seed. Больше значений помогает оценить разброс.',
+  'city-repeats':'Повторяет каждую комбинацию с тем же seed. Ответы живой модели могут различаться.',
+  'city-timeout':'Лимит всей попытки в секундах, включая ожидание модели и сохранение.',
+  'city-inspection-interval':'Шаг точек просмотра в тиках. Меньший шаг занимает больше места.',
+  'city-recovery-interval':'Как часто сохранять мир для продолжения. Частая запись замедляет опыт.',
+  'city-recording':'Подробные кадры увеличивают объём файлов и время записи.',
+  'city-measurement':'Срез на заданном тике позволяет сопоставить прогоны одинаковой длины.',
+  'city-management':'Гибрид передаёт часть решений модели. Алгоритмический режим не требует сервера.',
+  'city-profile':'Выбирает базовые ставки, цены и рецепты до индивидуальных изменений.',
+  'city-human':'Определяет, принимает ли первый участник экономические решения.',
+  'city-difficulty':'Задаёт общую стратегию NPC до индивидуальной настройки.',
+  'city-npcs':'Добавляет конкурентов за ресурсы и рабочую силу. Состав влияет на стоимость тика.',
+  'city-industry':'Задаёт специализацию старта и доступные производственные цепочки.',
+  'city-map':'Размеры, ресурсы и расстояния влияют на затраты времени в пути.',
+  'city-trace':'Записывает варианты выбора NPC за указанный диапазон. Требует дополнительного места.',
+  'city-continue':'После победы открывается песочница. Сравнивайте её отдельно.',
+  'city-auto':'Без автоматического голоса мир может остановиться на выборах.',
+  'city-candidate':'Кому отдавать голос при отсутствии обязательной договорённости.',
+  'queue-city':'Добавляет все варианты в очередь. Они выполняются последовательно после запуска очереди.',
+  'city-ticks':'Горизонт мира в тиках. Больше тиков требует больше времени и места на диске.'
+ };
+ function hint(text){
+  return '<span class="hint" tabindex="0" role="note" aria-label="'+esc(text)+'">?<span>'+esc(text)+'</span></span>';
+ }
+ for(const [id,text] of Object.entries(help)){
+  const el=$(id);if(!el)continue;
+  if(el.tagName==='BUTTON')el.insertAdjacentHTML('afterend',hint(text));
+  else el.insertAdjacentHTML('beforebegin',hint(text));
+ }
+ const effects={
+  industry:'Меняет стартовую производственную цепочку участника.',preferredInput:'Направляет выбор сырья при добыче и закупке.',
+  cashReserveMinor:'Защищает часть денег от необязательных покупок.',batchQuantity:'Более крупная партия дольше занимает склад и связывает деньги.',
+  decisionIntervalTicks:'Больший интервал снижает частоту пересмотра действий.',blockedRetryTicks:'Откладывает повтор после отказа.',
+  productionPolicy:'Меняет порядок выбора производства и инвестиций.',difficulty:'Выбирает алгоритм и глубину планирования.',
+  baseWageMinor:'Более высокая ставка привлекает работников и увеличивает расходы.',maximumWageMinor:'Ограничивает рост расходов при нехватке работников.',
+  'reference.target':'Задаёт приоритет вложений после выполнения условий накопления.',
+  'reference.maximumLevel':'Ограничивает последующие расширения предприятия.',
+  'reference.initialCapitalMinor':'До достижения порога участник откладывает первую стройку.',
+  'reference.investmentCapitalMinor':'Накопления, после которых разрешены дальнейшие вложения.',
+  'reference.stableBatches':'Сколько партий требуется до перехода к инвестициям.',
+  'reference.furtherBusiness':'Разрешает вкладывать деньги в дополнительные предприятия.',
+  startingCashMinor:'Определяет, на какие покупки хватит денег сразу после старта.',population:'Больше жителей расширяет предложение труда.',
+  fullStaffTicks:'Увеличение замедляет выпуск при полной укомплектованности.',outputQuantity:'Увеличивает выпуск одной партии и загрузку склада.',
+  mobilityNumerator:'Увеличение ускоряет переход работников за один шаг.',mobilityDenominator:'Увеличение замедляет смену занятости.',
+  demandNumerator:'Увеличение расширяет объём заказов.',demandDenominator:'Увеличение сдерживает объём заказов.',
+  speed:'Более быстрое движение сокращает время в пути.',xpPerUnit:'Чем больше опыта за выпуск, тем раньше доступно расширение.'
+ };
+ function explain(r){
+  const k=r.key;
+  return effects[k]??(k.endsWith('Weight')?'Повышает приоритет этой цели при выборе действия. Ноль убирает вклад оценки.':
+   k.startsWith('planning.')?'Увеличивает охват поиска и время обдумывания вариантов.':
+   k.endsWith('Enabled')?'Разрешает NPC учитывать эти действия при принятии решений.':
+   k.endsWith('BasisPoints')?'Масштабирует расчётную величину. 100 базисных пунктов равны одному проценту.':
+   /price|fee|wage|minor/i.test(k)?'Большая сумма увеличивает потребность в деньгах при оплате.':
+   /capacity|crew|staff/i.test(k)?'Ограничивает доступный объём или число мест при работе.':
+   /ticks|period|window/i.test(k)?'Увеличение растягивает соответствующий этап или срок действия в мире.':
+   /xp/i.test(k)?'При большем пороге требуется больше опыта для перехода.':
+   'Меняет количество на один цикл и потребность в ресурсах.');
+ }
  const count=()=>Math.min(10,Math.max(3,Number($('city-npcs').value)||3));
  const profile=()=>$('city-profile').value;
  const fresh=i=>({actorId:i+2,template:$('city-difficulty').value,settings:{}});
@@ -105,7 +181,7 @@ window.designLab=(()=>{
   const n=typeof r.base==='number',weight=r.key.endsWith('Weight'),label=esc(r.label);
   const control=n?'<input type="number" step="1" min="'+r.range[0]+'" max="'+r.range[1]+'" value="'+esc(r.value)+'"':
    typeof r.base==='boolean'?'<input type="checkbox" '+(r.value?'checked':''):'<select ';
-  return '<div class="setting '+(r.value!==r.base?'edited':'')+'" data-path="'+esc(r.path)+'"><div><strong>'+label+'</strong><small>'+
+  return '<div class="setting '+(r.value!==r.base?'edited':'')+'" data-path="'+esc(r.path)+'"><div><strong>'+label+'</strong>'+hint(explain(r))+'<small>'+
    (n?(unit(r.key)?unit(r.key)+' · ':'')+r.range.join('–')+' · ':'')+'Исходно '+esc(typeof r.base==='boolean'?r.base?'да':'нет':title(String(r.base)))+'</small><small class="issue"></small></div>'+
    '<div class="setting-input">'+(weight?'<input aria-label="'+label+' · ползунок" type="range" min="0" max="1000" value="'+esc(r.value)+'">':'')+
    control+' data-value aria-label="'+label+'">'+(typeof r.base==='string'?options(r.range,r.value)+'</select>':'')+'</div>'+
@@ -121,26 +197,26 @@ window.designLab=(()=>{
    profiles.filter(p=>p.kind===k).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')+'</select><button data-export>Экспорт</button><button data-import>Импорт</button><input type="file" hidden accept=".json" data-file><button data-clear>Сбросить</button></div>';
  }
  function draw(k){
-  const box=editor(k),ui=panel[k];
+  const box=editor(k),ui=panel(k);
   if(!schema||loaded!==profile()){box.textContent=profile()==='historical'?'Историческая конфигурация сохранена без изменений.':'Загружаю каталог…';return;}
   const a=actor();
   box.innerHTML=(k==='actor'?'<div class="actor-nav">'+active().map((x,i)=>'<button data-actor="'+i+'" aria-pressed="'+(selected===i)+'"><b>NPC '+x.actorId+'</b> '+esc(title(x.template))+'<small>'+esc(title(x.industry))+' · Δ '+changes(x)+'</small></button>').join('')+'</div>'+
-   '<div class="design-tools"><label>NPC '+a.actorId+'<select data-template>'+options(schema.templates,a.template)+'</select></label><button data-all>Всем NPC</button><select data-copy aria-label="Копировать от участника"><option value="">Копировать из…</option>'+active().map((x,i)=>i===selected?'':'<option value="'+i+'">NPC '+x.actorId+'</option>').join('')+'</select><button data-template-axis>Сравнить шаблоны</button></div>':'')+
-   toolbar(k)+'<input type="search" data-find aria-label="Поиск по настройкам" placeholder="Поиск по настройкам…" value="'+esc(ui.query??'')+'"><div class="categories"></div>';
+   '<section class="npc-block"><h3>NPC '+a.actorId+' · '+esc(title(a.template))+'</h3><div class="design-tools"><label>Шаблон '+'<select data-template>'+options(schema.templates,a.template)+'</select></label><button data-all>Всем NPC</button><select data-copy aria-label="Копировать от участника"><option value="">Копировать из…</option>'+active().map((x,i)=>i===selected?'':'<option value="'+i+'">NPC '+x.actorId+'</option>').join('')+'</select><button data-template-axis>Сравнить шаблоны</button></div>':'')+
+   toolbar(k)+'<div class="design-tools">'+(k==='actor'?'Группы NPC '+a.actorId:'Группы экономики')+' <button data-fold="open">Раскрыть всё</button><button data-fold="close">Свернуть всё</button></div><input type="search" data-find aria-label="Поиск по настройкам" placeholder="Поиск по настройкам…" value="'+esc(ui.query??'')+'"><div class="categories"></div>'+(k==='actor'?'</section>':'');
   categories(k);
  }
  function categories(k){
-  const ui=panel[k],q=(ui.query??'').trim().toLowerCase();
+  const ui=panel(k),q=(ui.query??'').trim().toLowerCase();
   const matches=rows(k).filter(r=>[r.label,r.path,r.group].join(' ').toLowerCase().includes(q));
   const cats=[...new Set(matches.map(r=>r.group))];
   editor(k).querySelector('.categories').innerHTML=cats.map((g,i)=>{
-   const list=matches.filter(r=>r.group===g),open=q?i===0:g===ui.group;
-   return '<details data-group="'+esc(g)+'" name="category-'+k+'" '+(open?'open':'')+'><summary>'+esc(g)+'<span>'+list.length+'</span></summary><div class="items"></div></details>';
+   const list=matches.filter(r=>r.group===g),open=q?!ui.hidden.has(g):ui.open.has(g);
+   return '<details data-group="'+esc(g)+'" '+(open?'open':'')+'><summary>'+esc(g)+'<span>'+list.length+'</span></summary><div class="items"></div></details>';
   }).join('')||'<p>Совпадений нет</p>';
   editor(k).querySelectorAll('[data-group]').forEach(d=>{
    const render=()=>{
     if(!d.open)return;
-    const g=d.dataset.group,list=matches.filter(r=>r.group===g),offset=ui.offset??0;
+    const g=d.dataset.group,list=matches.filter(r=>r.group===g),offset=Math.min((q?ui.search:ui.pages).get(g)??0,8*Math.floor((list.length-1)/8));
     const note=g===groups[3]&&actor().template==='reference-v1'?'Цель без фильтра окупаемости сохраняет проверки денег, прав и ресурсов.':
      g==='Население и рынок труда'?'Доля мест за один шаг ограничивает и найм, и уход. Задайте числитель не больше знаменателя.':
      g==='Производство и рецепты'?'Производные версии рецепта пересчитывает Core.':
@@ -148,11 +224,16 @@ window.designLab=(()=>{
     d.querySelector('.items').innerHTML='<div class="design-tools"><button data-reset-group>Сбросить раздел</button>'+
      (list.length>8?'<button data-prev '+(!offset?'disabled':'')+'>←</button>'+(offset+1)+'–'+Math.min(offset+8,list.length)+' из '+list.length+'<button data-next '+(offset+8>=list.length?'disabled':'')+'>→</button>':'')+'</div>'+
      (note?'<p>'+note+'</p>':'')+list.slice(offset,offset+8).map(field).join('');
-    mark(k);
    };
-   d.ontoggle=()=>{if(d.open){if(ui.group!==d.dataset.group)ui.offset=0;ui.group=d.dataset.group;render();}};
+   d.ontoggle=()=>{
+    if(!d.isConnected)return;
+    const set=q?ui.hidden:ui.open;
+    set[(q?!d.open:d.open)?'add':'delete'](d.dataset.group);
+    if(d.open&&!d.querySelector('[data-path]')){render();mark(k);}
+   };
    if(d.open)render();
   });
+  mark(k);
  }
  function mark(k){
   const all=rows(k);
@@ -174,7 +255,7 @@ window.designLab=(()=>{
  }
  function replace(a){
   if(!a||!schema.templates.includes(a.template)||!a.settings||typeof a.settings!=='object'||Array.isArray(a.settings)||Object.values(a.settings).includes(null))throw Error('Проверьте шаблон NPC');
-  actors[selected]={...clone(a),actorId:selected+2};actorModel();panel.actor={};draw('actor');refreshCity();
+  actors[selected]={...clone(a),actorId:selected+2};actorModel();draw('actor');refreshCity();
  }
  function snapshot(k){return k==='actor'?clone(actor()):{profile:profile(),changes:clone(balance)};}
  async function use(k,data){
@@ -206,7 +287,7 @@ window.designLab=(()=>{
   const box=editor(k);
   box.oninput=e=>{
    const el=e.target;
-   if(el.matches('[data-find]')){panel[k]={query:el.value};categories(k);return;}
+   if(el.matches('[data-find]')){const ui=panel(k);ui.query=el.value;ui.search.clear();ui.hidden.clear();categories(k);return;}
    const div=el.closest('[data-path]');if(!div)return;
    const r=rows(k).find(f=>f.path===div.dataset.path);
    const v=el.type==='checkbox'?el.checked:typeof r.base==='number'?el.value===''?'':Number(el.value):el.value;
@@ -227,9 +308,13 @@ window.designLab=(()=>{
   };
   box.onclick=async e=>{
    const button=e.target.closest('button');if(!button)return;
-   const d=button.dataset,ui=panel[k];
+   const d=button.dataset,ui=panel(k);
    try{
-    if('actor' in d){selected=+d.actor;ui.offset=0;ui.group=null;ui.query='';}
+    if('actor' in d){selected=+d.actor;}
+    else if('fold' in d){
+     box.querySelectorAll('[data-group]').forEach(group=>group.open=d.fold==='open');
+     return;
+    }
     else if('all' in d){const a=clone(actor());active().forEach((_,i)=>actors[i]={...clone(a),actorId:i+2});actorModel();}
     else if('clear' in d){if(k==='actor')return replace(fresh(selected));balance={};}
     else if('save' in d){
@@ -238,7 +323,10 @@ window.designLab=(()=>{
     }else if('export' in d)return saveFile(snapshot(k),k);
     else if('import' in d)return box.querySelector('[data-file]').click();
     else if('templateAxis' in d)return addAxis('actor.'+actor().actorId+'.template','NPC '+actor().actorId+' · шаблон',['Medium','Strategic E3'],schema.templates.filter(x=>x!=='Medium+LLM'));
-    else if('prev' in d||'next' in d)ui.offset=(ui.offset??0)+('next' in d?8:-8);
+    else if('prev' in d||'next' in d){
+     const pages=ui.query?.trim()?ui.search:ui.pages,g=button.closest('details').dataset.group;
+     pages.set(g,Math.max(0,(pages.get(g)??0)+('next' in d?8:-8)));
+    }
     else if('resetGroup' in d)rows(k).filter(r=>r.group===button.closest('details').dataset.group).forEach(r=>set(k,r,r.base));
     else{
      const r=rows(k).find(x=>x.path===button.closest('[data-path]').dataset.path);
@@ -306,7 +394,7 @@ window.designLab=(()=>{
  }
  function restore(plan){
   actors=plan.design?clone(plan.design.actors):[];selected=0;balance=clone(plan.design?.economy??{});
-  axes=clone(plan.factors??[]);panel.actor={};panel.balance={};
+  axes=clone(plan.factors??[]);panels.clear();
   for(const a of axes)a.choices=a.path==='profile'?profileOptions:a.path.endsWith('.template')?['Easy','Medium','Hard','Strategic E3','reference-v1','custom']:null;
  }
  function apply(plan){
