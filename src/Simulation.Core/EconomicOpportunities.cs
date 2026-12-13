@@ -12,6 +12,7 @@ public sealed partial class SimulationEngine
         var quotes=new List<ServiceQuote>();var services=ServicesOf(actor);
         if(ServiceExecution is null||services is null||_actors[actor.Value].Job is not null)return new(overflow,[]);
         var vehicles=services.Catalog.Where(c=>c.Available&&c.Carrier!=actor).OrderBy(c=>c.VehicleId).Take(2).ToArray();
+        if (vehicles.Length > 0) ObservationBoundary?.Invoke("eligible", actor.Value);
         var sources=services.OwnPoints.Where(p=>p.CanSource).OrderBy(p=>p.Inventory.Value).Take(8);
         var destinations=services.OwnPoints.Where(p=>p.CanReceive).OrderBy(p=>p.Inventory.Value).Take(4).ToArray();int attempts=0;
         foreach(var source in sources)
@@ -32,7 +33,9 @@ public sealed partial class SimulationEngine
                 quantity=Math.Min(quantity,room/_items[item].UnitVolume);
             }
             if(quantity<=0)continue;
+            ObservationBoundary?.Invoke("quote", actor.Value);
             var result=QuoteDeliveryService(actor,new(car.VehicleId,source.Inventory,destination.Inventory,item,quantity,claim?.Id??0,contract?.Id??0));
+            ObservationBoundary?.Invoke("result-" + result.Reason, actor.Value);
             if(result.Quote is {} quote)quotes.Add(quote);
         }
         return new(overflow,[..quotes]);

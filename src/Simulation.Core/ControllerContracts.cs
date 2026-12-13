@@ -116,11 +116,17 @@ public sealed partial class SimulationEngine
 {
     public ControllerObservation ObserveController(ParticipantId actor,bool economicPlanning=false)
     {
+        ObservationBoundary?.Invoke("begin", actor.Value);
         var o = Observe(actor);
+        ObservationBoundary?.Invoke("projection", actor.Value);
+        var services = ServicesOf(actor);
+        ObservationBoundary?.Invoke("catalog", actor.Value);
+        var opportunities = economicPlanning ? EconomicOpportunitiesOf(actor) : null;
+        ObservationBoundary?.Invoke("opportunities", actor.Value);
         var road=_config.Layout?.InitialCityDirtCells.FirstOrDefault(o.Participant.Position)??o.Participant.Position;
         int moveTicks=economicPlanning&&Fleet is not null?80/FleetSpeed(road,road):_config.MoveTicksPerCell;
         var navigation=UsesAcceleratedMovement&&Roads is not null?_controllerBatchNavigation??MovementNavigationSnapshot():null;
-        return new(o.Tick, o.Participant, o.Account,
+        var result = new ControllerObservation(o.Tick, o.Participant, o.Account,
             o.OwnInventories.Select(i => new ControllerInventory(i.Id, i.Position, i.Capacity,
                 i.OccupiedVolume, i.ReservedCapacity, [.. i.Stock])).ToImmutableArray(),
             [.. o.OwnEnterprises], [.. o.CapitalOffers], [.. o.Plots],
@@ -134,6 +140,8 @@ public sealed partial class SimulationEngine
             o.EquipmentTypes.Select(t => new ControllerEquipmentType(t.Id, t.ItemId, [.. t.Levels], t.Items)).ToImmutableArray(),
             new(_config.MapWidth, _config.MapHeight, BlockedCells(), [.. _config.ResourceNodes],
                 [.. _config.Items], [.. _config.Recipes], moveTicks,
-                _config.HarvestTicksPerUnit, _config.TradeWindowTicks,UsesAcceleratedMovement?Movement.SpeedDivisor:0,navigation?.Corridor??default,navigation?.Public??default,navigation?.Restricted??default,Movement.Version==2?Movement:null,_config.Economy?.VehicleControl), [.. o.MarketOffers], [.. o.OwnMarketBids], [.. o.OwnMarketAllocations], o.MarketRules, [.. o.BuyOffers], [.. o.OwnSupplyRequests], [.. o.OwnDeliveryContracts], o.DeliveryRules, [.. o.OwnLogistics], o.LogisticsRules, o.CapitalPrices, o.CapitalPriceHistory, o.Elections, o.Support, o.City) { EconomicOpportunities=economicPlanning?EconomicOpportunitiesOf(actor):null,Services=ServicesOf(actor),PersonalAccount=Billing is null?null:AccountOf(actor),Roads=RoadsOf(actor),Fleet=FleetOf(actor),ProductionContent=ProductionContentOf(actor),Development=DevelopmentOf(actor),Economics=new(Labor,EconomyRules.Handling??new(),EconomyRules.WageAttractionExponent,_config.Economy?.Workshops,EconomyRules.ResourceRights,EconomyRules.IndustrialParcels,OwnStartingIndustry(actor.Value)),ProvincialProgram=ProvincialProgramOf(actor),Resources = o.Resources,Negotiations=o.Negotiations,NegotiationRules=o.NegotiationRules,TradingParticipants=o.TradingParticipants };
+                _config.HarvestTicksPerUnit, _config.TradeWindowTicks,UsesAcceleratedMovement?Movement.SpeedDivisor:0,navigation?.Corridor??default,navigation?.Public??default,navigation?.Restricted??default,Movement.Version==2?Movement:null,_config.Economy?.VehicleControl), [.. o.MarketOffers], [.. o.OwnMarketBids], [.. o.OwnMarketAllocations], o.MarketRules, [.. o.BuyOffers], [.. o.OwnSupplyRequests], [.. o.OwnDeliveryContracts], o.DeliveryRules, [.. o.OwnLogistics], o.LogisticsRules, o.CapitalPrices, o.CapitalPriceHistory, o.Elections, o.Support, o.City) { EconomicOpportunities=opportunities,Services=services,PersonalAccount=Billing is null?null:AccountOf(actor),Roads=RoadsOf(actor),Fleet=FleetOf(actor),ProductionContent=ProductionContentOf(actor),Development=DevelopmentOf(actor),Economics=new(Labor,EconomyRules.Handling??new(),EconomyRules.WageAttractionExponent,_config.Economy?.Workshops,EconomyRules.ResourceRights,EconomyRules.IndustrialParcels,OwnStartingIndustry(actor.Value)),ProvincialProgram=ProvincialProgramOf(actor),Resources = o.Resources,Negotiations=o.Negotiations,NegotiationRules=o.NegotiationRules,TradingParticipants=o.TradingParticipants };
+        ObservationBoundary?.Invoke("extensions", actor.Value);
+        return result;
     }
 }

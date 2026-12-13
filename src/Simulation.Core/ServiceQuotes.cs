@@ -47,9 +47,13 @@ public sealed partial class SimulationEngine
         bool Allow(Cell c)=>_map.Walkable(c)&&(!UsesFreeVehicleControl||c==source||c==target||ControlCellAllowed(Body(_vehicles[vehicle]),c))&&!WorkBlocks(vehicle,c)&&(!corridor||PublicRoadCell(c))&&
             (PublicRoadCell(c)||c==source||c==target||!_roadWorks.Values.Any(w=>w.Batch is {} batch&&Manhattan(c,batch.Cell)<=2))&&
             !_bypasses.Any(b=>b.Closing&&!b.Users.Contains(vehicle)&&b.Path.Skip(1).SkipLast(1).Contains(c));
-        var path=UsesAcceleratedMovement?RouteSearch.FindOriented(source,target,Allow,(a,b)=>Movement.EdgeTime(RoadBodySpeed(a,b,Body(_vehicles[vehicle]))),c=>MayTurn(_vehicles[vehicle],c),ServiceStartHeading(source,vehicle,heading)):
+        var initial = UsesAcceleratedMovement ? ServiceStartHeading(source,vehicle,heading) : default;
+        int visited = 0;
+        if (_controllerBatchView is not null) ObservationBoundary?.Invoke("search", 0);
+        var path=UsesAcceleratedMovement?RouteSearch.FindOriented(source,target,Allow,(a,b)=>Movement.EdgeTime(RoadBodySpeed(a,b,Body(_vehicles[vehicle]))),c=>MayTurn(_vehicles[vehicle],c),initial,out visited):
             FindRoadPath(source,target,c=>_map.Walkable(c)&&!WorkBlocks(vehicle,c)&&(!corridor||PublicRoadCell(c))&&
             !_bypasses.Any(b=>b.Closing&&!b.Users.Contains(vehicle)&&b.Path.Skip(1).SkipLast(1).Contains(c)),c=>RoadLevel(c)>0?80/Roads!.Stages[RoadLevel(c)-1].Speed+1:12);
+        if (_controllerBatchView is not null) ObservationRoute?.Invoke(vehicle,source,target,initial,visited);
         if(path.Length==0)throw new RuleViolation("NoPath");return path;
     }
     private (long Power,long Staff) ServicePlatform(long inventory,long customer,long carrier)

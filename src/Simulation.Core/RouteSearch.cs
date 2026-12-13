@@ -25,12 +25,17 @@ public static class RouteSearch
     }
     private readonly record struct Oriented(Cell Cell,Cell Heading);
     public static Cell[] FindOriented(Cell source,Cell target,Func<Cell,bool> allow,Func<Cell,Cell,long> cost,Func<Cell,bool> mayReverse,Cell heading,Func<Cell,Cell,Cell,long>? turnCost=null)
+        => FindOriented(source,target,allow,cost,mayReverse,heading,out _,turnCost);
+
+    internal static Cell[] FindOriented(Cell source,Cell target,Func<Cell,bool> allow,Func<Cell,Cell,long> cost,Func<Cell,bool> mayReverse,Cell heading,out int visited, Func<Cell,Cell,Cell,long>? turnCost=null)
     {
+        visited = 0;
         var start=new Oriented(source,heading);var queue=new PriorityQueue<Oriented,(long,int)>();
         var distances=new Dictionary<Oriented,long>{{start,0}};var previous=new Dictionary<Oriented,Oriented>();int ordinal=0;queue.Enqueue(start,(0,ordinal++));
         while(queue.TryDequeue(out var state,out var priority))
         {
             if(priority.Item1!=distances[state])continue;
+            visited++;
             if(state.Cell==target){var path=new List<Cell>{state.Cell};while(state!=start){state=previous[state];path.Add(state.Cell);}path.Reverse();return path.ToArray();}
             foreach (var direction in Directions)
             {
