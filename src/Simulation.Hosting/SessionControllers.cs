@@ -83,7 +83,7 @@ public sealed partial class GameSession
         var mark=Measurements?.Start()??default;
         if (_observationPool is null && (_compactControllerHistory || turn.Observation.EconomicOpportunities is not null))
             PoolControllerHistory();
-        if (_observationPool is not null) turn = _observationPool.Add(turn);
+        if (_observationPool is not null) turn = _observationPool.Add(turn, Measurements is { Detailed: true } ? Measurements : null);
         if(_observationPool is null)_controllerTurns.Add(turn);ControllerDecided?.Invoke(turn);
         Measurements?.End("history-record",mark);
     }

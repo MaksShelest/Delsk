@@ -104,7 +104,40 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
     }
     private string MeasuredStateHash(WorldView state)
     {
-        var mark=Measurements?.Start()??default;string hash=Engine.ComputeStateHash(state);Measurements?.End("state-hash",mark);return hash;
+        var mark = Measurements?.Start() ?? default;
+        string hash = Measurements is { Detailed: true } profile
+            ? DetailedHash(state, profile) : Engine.ComputeStateHash(state);
+        Measurements?.End("state-hash",mark);
+        return hash;
+    }
+    private string DetailedHash(WorldView state, SessionMeasurements profile)
+    {
+        var part = profile.Start();
+        return Engine.ComputeStateHash(state, (name, bytes) =>
+        {
+            profile.End("hash-" + name, part);
+            if (bytes != 0) profile.Count("canonicalBytes", bytes);
+            part = profile.Start();
+        });
+    }
+
+    // Изолированный срез после остановки таймера игры. Секции вложены, их времена не суммируются.
+    internal void ProfileHashSections()
+    {
+        if (Measurements is not { Detailed: true } profile) return;
+        var view = Engine.Inspect();
+        var payload = Engine.StatePayload(view);
+        void Size(string name, object value)
+        {
+            var mark = profile.Start();
+            int length = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(value, SimulationJson.Options).Length;
+            profile.End("section-" + name, mark);
+            profile.Count("bytes-" + name, length);
+        }
+        foreach (string field in new[] { "Commands", "Results", "Requests", "Ledger", "World" })
+            Size(field, payload.GetType().GetProperty(field)!.GetValue(payload)!);
+        Size("offers", view.CapitalOffers);
+        if (view.CapitalDemand is { } demand) Size("demand", demand);
     }
     public void SetPaused(bool paused)
     {

@@ -212,11 +212,18 @@ try
     double startupMilliseconds=watch.Elapsed.TotalMilliseconds;
     long profileWindowStart = session.Engine.Tick;
     long profileWindowTimestamp = Stopwatch.GetTimestamp();
+    var phaseSamples = new List<object>();
     var profileWindows = new List<(long From, long To, double Milliseconds)>();
     var observationProfile = hostProfile ? new ObservationProfile(session.Engine) : null;
     if(hostProfile)
     {
-        session.Measurements=new SessionMeasurements();
+        session.Measurements=new SessionMeasurements { Detailed = true };
+        var stepMark = session.Measurements.Start();
+        session.Engine.StepPhaseBoundary += phase =>
+        {
+            if (phase >= 0) session.Measurements.End("step-" + phase, stepMark);
+            stepMark = session.Measurements.Start();
+        };
         var invariantMark=session.Measurements.Start();var invariantOpen=false;
         session.Engine.InvariantBoundary+=name=>
         {
@@ -330,6 +337,11 @@ try
                 if (inspection is not null) Measure("inspection-checkpoint", () => inspection.Capture());
                 string phase=session.Engine.WaitingForBallots?"voting":"running";
                 observer?.Progress(phase);progress?.Write(false,phase);
+                // Короткое окно детализации без истории на каждый тик.
+                if (hostProfile && session.Engine.Tick > prior && phaseSamples.Count < 100 && session.Engine.Tick % 10 == 0)
+                    phaseSamples.Add(new { session.Engine.Tick, Totals = session.Measurements!.Capture()
+                        .Where(x => !x.Key.StartsWith("field-", StringComparison.Ordinal))
+                        .ToDictionary(x => x.Key, x => Math.Round(x.Value.Milliseconds, 3)) });
                 if (hostProfile && session.Engine.Tick - profileWindowStart >= 100) FinishProfileWindow();
             }
             session.AdvanceTo(target.Value); // Submit replay inputs at the final voting boundary first.
@@ -454,6 +466,7 @@ try
         if(!hostProfile || session.Measurements is not {} measured)return;
         FinishProfileWindow();
         using var process = Process.GetCurrentProcess();
+        session.ProfileHashSections();
         var phases=measured.Capture().OrderByDescending(pair=>pair.Value.Milliseconds).Select(pair=>new
         {
             Phase=pair.Key,pair.Value.Calls,Milliseconds=Math.Round(pair.Value.Milliseconds,3),pair.Value.AllocatedBytes
@@ -463,7 +476,7 @@ try
         {
             Scope="Host timings around Step and invariant sections. Absent from the world hash and from economic totals.",
             Tick=session.Engine.Tick,ExportMilliseconds=exportMilliseconds,Phases=phases,
-            Observations = observationProfile?.Capture(),
+            Observations = observationProfile?.Capture(), Counters = measured.Counters, PhaseSamples = phaseSamples,
             PeakWorkingSetBytes = process.PeakWorkingSet64,
             Windows = profileWindows.Select(w => new { w.From, w.To, w.Milliseconds,
                 TicksPerSecond = (w.To - w.From) * 1000 / w.Milliseconds })

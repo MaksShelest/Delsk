@@ -33,18 +33,23 @@ internal sealed class ControllerObservationPool
     private readonly List<int> _sampleValues=[];
     internal int Count=>_turns.Count;
     internal ControllerTurn? Last(long actor)=>_last.GetValueOrDefault(actor);
-    internal ControllerTurn Add(ControllerTurn turn)
+    internal ControllerTurn Add(ControllerTurn turn, SessionMeasurements? profile = null)
     {
         var fields = new int[Properties.Length];
         for (int i = 0; i < fields.Length; i++)
         {
             var property = Properties[i];
+            var mark = profile?.Start() ?? default;
             string json = JsonSerializer.Serialize(property.GetValue(turn.Observation), property.PropertyType, SimulationJson.Options);
+            profile?.End("field-write-" + property.Name, mark);
+            profile?.Count("chars-" + property.Name, json.Length);
             var recent = _recentFields[i];
             if (string.Equals(recent.Json, json, StringComparison.Ordinal)) fields[i] = recent.Node;
             else
             {
+                mark = profile?.Start() ?? default;
                 fields[i] = _graph.AddJson(json);
+                profile?.End("field-graph-" + property.Name, mark);
                 // The last exact representation is enough to reuse common fields across a barrier.
                 _recentFields[i] = json.Length <= CachedFieldLimit ? (json, fields[i]) : default;
             }

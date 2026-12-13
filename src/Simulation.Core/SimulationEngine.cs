@@ -475,7 +475,7 @@ public sealed partial class SimulationEngine
     public string ComputeStateHash() => ComputeStateHash(Inspect());
 
     // Hosting passes the snapshot it just read for this tick's metrics.
-    internal string ComputeStateHash(WorldView world)
+    internal string ComputeStateHash(WorldView world, Action<string, int>? measured = null)
     {
         object payload = StatePayload(world);
         if(HasGroundStorage)payload=new{Payload=payload,Storage=CaptureStorage()};
@@ -490,10 +490,18 @@ public sealed partial class SimulationEngine
         if(CaptureStartingSpecializations() is { } chosen)payload=new{Payload=payload,StartingSpecializations=chosen};
         if(CaptureProvincialSupport() is { } program)payload=new{Payload=payload,ProvincialSupport=program};
         var travel = TravelDeviation();
-        return ScenarioValidation.Hash(travel is null ? payload : new { Payload = payload, Travel = travel });
+        if (travel is not null) payload = new { Payload = payload, Travel = travel };
+        if (measured is null) return ScenarioValidation.Hash(payload);
+        measured("prepare", 0);
+        // Только для раздельного замера сериализации и SHA в профиле хоста.
+        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(payload, SimulationJson.Options);
+        measured("serialize", bytes.Length);
+        string digest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes));
+        measured("sha256", 0);
+        return digest;
     }
 
-    private object StatePayload(WorldView world) => new
+    internal object StatePayload(WorldView world) => new
     {
         Transfers = _transfers.Values.OrderBy(t=>t.Id).ToArray(), EquipmentMotionIntervals = _equipment.Values.OrderBy(e=>e.Id).Select(e=>new { e.Id,e.MovedAtTick }).ToArray(), Resources = ResourceSites(), ResourceClaims = _resourceClaims.Values.OrderBy(c => c.JobId).ToArray(), World = world, Research = ResearchModifications, CityStage = _cityStage, Support = InspectSupport(), Negotiations=InspectNegotiations(), CommandRandom = _commandRandom.State, LaborRandom = _laborRandom.State, MarketRandom = _marketRandom.State,
         MoneyHolds = _economy.Accounts.OrderBy(x => x.Key).Select(x => new { x.Key, Holds = x.Value.Holds.OrderBy(h => h.Key, StringComparer.Ordinal).ToArray() }).ToArray(),
