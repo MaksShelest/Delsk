@@ -41,14 +41,14 @@ public sealed partial class SimulationEngine
         }
         else if(destination.Owner!=customer)throw new RuleViolation("ServicePointRequired");
     }
-    private Cell[] ServicePath(Cell source,Cell target,long vehicle,Cell? heading=null)
+    private Cell[] ServicePath(Cell source,Cell target,long vehicle,Cell? heading=null,ServiceRoutes? verified=null)
     {
         var initial = UsesAcceleratedMovement ? ServiceStartHeading(source,vehicle,heading) : default;
-        var routes = PreviewRoutes(vehicle);
+        var routes = verified ?? PreviewRoutes(vehicle);
         var key = new RouteKey(source, target, initial);
         if (routes is not null && routes.Paths.TryGetValue(key, out var cached))
         {
-            ObservationRoute?.Invoke(vehicle,source,target,initial,-1);
+            if (_controllerBatchView is not null) ObservationRoute?.Invoke(vehicle,source,target,initial,-1);
             if (cached.Length == 0) throw new RuleViolation("NoPath");
             return cached;
         }

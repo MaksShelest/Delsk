@@ -2,7 +2,7 @@ namespace Simulation.Core;
 
 public sealed partial class SimulationEngine
 {
-    // Только геометрия предварительных расчётов на неподвижном барьере NPC.
+    // Только геометрия для наблюдения NPC и проверки уже выполняемого рейса.
     // Цена, доступность машины, право на товар, остатки и сроки сюда не входят.
     private readonly Dictionary<long, ServiceRoutes> _previewRoutes = [];
     private readonly HashSet<long> _checkedRoutes = [];
@@ -28,6 +28,11 @@ public sealed partial class SimulationEngine
         if (_controllerBatchView is null || !UsesAcceleratedMovement) return null;
         if (_checkedRoutes.Contains(id)) return _previewRoutes.GetValueOrDefault(id);
         _checkedRoutes.Add(id);
+        return ValidatedRoutes(id);
+    }
+
+    private ServiceRoutes? ValidatedRoutes(long id)
+    {
 
         // При работах и объездах доступ зависит от участника манёвра и границы района.
         // Не переносим такие пути между наблюдениями.
