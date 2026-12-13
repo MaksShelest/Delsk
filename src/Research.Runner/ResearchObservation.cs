@@ -41,7 +41,7 @@ internal sealed class ResearchObservation : IDisposable
         var result=scenario with {Participants=setup.Participants};
         ScenarioValidation.Validate(result);return result;
     }
-    public void Boundary()
+    public void Boundary(Action? paused = null)
     {
         while(true)
         {
@@ -54,7 +54,7 @@ internal sealed class ResearchObservation : IDisposable
             }
             if(action=="cancelled")throw new ResearchCancelledException();
             if(action!="paused")return;
-            Progress("paused");Thread.Sleep(100);
+            paused?.Invoke(); Progress("paused");Thread.Sleep(100);
         }
     }
     public void Capture()

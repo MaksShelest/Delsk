@@ -34,6 +34,7 @@ public sealed partial class HybridController
         if(_state.BallotSlot is not { } slot)
         {
             // Only public candidates and this voter's frozen block. No third-party support terms or world seed.
+            using var timing = _runtime.Metrics?.Time(false);
             var options=o.Elections.Participants.OrderBy(p=>p==fallback?0:1).ThenBy(p=>p.Value).Take(5)
                 .Select(p=>new PolicyOption("vote-"+p.Value,"Ballot","FrozenVoting",0,
                     [new(ActionKind.SetVoteChoice,Election:voting.Election,Candidate:p)],voting.Election.Value+":"+voting.Tick)).ToImmutableArray();
@@ -56,6 +57,7 @@ public sealed partial class HybridController
         ParticipantId selected=fallback;bool applied=false;
         bool? parsed=null;string? option=null;
         ModelIntent? intent=null;
+        using var validation = _runtime.Metrics?.Time(true);
         if(reason=="Completed")parsed=StrictIntentParser.TryParse(reply!.Text,r,out intent,out reason);
         if(parsed==true)
         {

@@ -652,8 +652,8 @@ class Lab:
                     j['resumeAttempts'] = ([n for n in range(1, j['attempt']+1) if checkpoint_files(attempt.with_name(str(n)))]
                                            if j['status'] in ('interrupted','cancelled','timeout','failed') and permits_resume(s, j) else [])
                     if j['status']=='running':
-                        file=self.workspace/s['id']/'runs'/j['id']/str(j['attempt'])/'progress.json'
-                        if not file.exists():file=file.with_name('run-progress.json')
+                        file=self.workspace/s['id']/'runs'/j['id']/str(j['attempt'])/'run-progress.json'
+                        if not file.exists():file=file.with_name('progress.json')
                         try:j['progress']=read(file)
                         except (OSError,ValueError):pass
             return dict(paused=self.paused, running=self.thread is not None and self.thread.is_alive(),

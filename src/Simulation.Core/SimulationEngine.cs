@@ -107,6 +107,7 @@ public sealed partial class SimulationEngine
         _events.CopyTo(start, events, 0, events.Length);
         return events;
     }
+    public (int Events, int Commands, int Postings) HistoryCounts => (_events.Count, _seenCommands.Count, _economy.Ledger.Count);
     public LedgerRecord[] Ledger() => _economy.Ledger.Select(x => new LedgerRecord(x.Tick,
         new(x.DebitAccount), new(x.CreditAccount), x.AmountMinor, x.Reason)).ToArray();
     public CommandResult? Result(string commandId) => _results.GetValueOrDefault(commandId);

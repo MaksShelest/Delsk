@@ -292,16 +292,15 @@ try
         {
             while(session.Engine.Tick<target.Value)
             {
-                if(observer is not null)observer.Boundary();
-                else HostControl.Boundary(directory,()=>progress?.Write(true,"paused"));
+                Boundary("running");
                 while(waitForModel && session.WaitingForModel)
                 {
-                    if(observer is not null)observer.Boundary();
-                    else HostControl.Boundary(directory,()=>progress?.Write(true,"paused"));
+                    Boundary("waiting-model");
                     models.ProgressWaiting();observer?.Progress("waiting-model");progress?.Write(true,"waiting-model");await Task.Delay(20);
                 }
+                progress?.Write(false,"running");
                 if (researchVoter is { } voter) await ResolveElection(voter);
-                long prior=session.Engine.Tick;session.Step();
+                long prior=session.Engine.Tick;session.Step();progress?.Commit();
                 if (researchVoter is null && !measurementTick.HasValue) samples?.Maybe();
                 progress?.Write(false,session.Engine.WaitingForBallots?"voting":"running");
                 modelStudy?.CheckFallback();
@@ -324,8 +323,8 @@ try
                         Console.Error.WriteLine("Periodic recovery suspended: " + ex.ReasonCode);
                     }
                 }
-                if(!session.Engine.WaitingForBallots && session.Engine.Tick<target.Value)observer?.Capture();
-                inspection?.Capture();
+                if(!session.Engine.WaitingForBallots && session.Engine.Tick<target.Value)Measure("recording", () => observer?.Capture());
+                Measure("inspection-checkpoint", () => inspection?.Capture());
                 string phase=session.Engine.WaitingForBallots?"voting":"running";
                 observer?.Progress(phase);progress?.Write(false,phase);
                 if (hostProfile && session.Engine.Tick - profileWindowStart >= 100) FinishProfileWindow();
@@ -334,9 +333,9 @@ try
             while(session.Engine.WaitingForBallots)
             {
                 if(!session.HasControllers)throw new InvalidOperationException("ElectionWaitingForBallots");
-                observer?.Boundary();models.ProgressWaiting();session.PumpVoting();observer?.Progress("voting");Thread.Sleep(10);
+                Boundary("voting");models.ProgressWaiting();session.PumpVoting();observer?.Progress("voting");Thread.Sleep(10);
             }
-            observer?.Capture(); // Include recorded inputs at the final barrier.
+            Measure("recording", () => observer?.Capture()); // Include recorded inputs at the final barrier.
         }
         else RunScript(session, definition, script);
         // Research profiles may deliberately eliminate profitable production. Fixed fixture targets are not economic rules.
@@ -346,12 +345,13 @@ try
         if (saveTick.HasValue && !saved) throw new ArgumentException("Checkpoint tick was not reached");
         if (!saveTick.HasValue && !cancelCheckpoint && !options.ContainsKey("--checkpoint-interval") && options.ContainsKey("--checkpoint")) Save(session);
         failureKind = "export";
+        progress?.Commit();
         progress?.Write(true,"exporting");
         samples?.Finish();
         await models.Stop("RunCompleted");
-        inspection?.Capture(final: true);
+        Measure("inspection-checkpoint", () => inspection?.Capture(final: true));
         observer?.Progress("exporting");
-        modelStudy?.Write("completed");
+        Measure("model-journal", () => modelStudy?.Write("completed"));
         watch.Stop(); var exportWatch=Stopwatch.StartNew(); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, modelMetadata: models.Metadata, economyProvenance: economics?.VNext is { } provenance ? new { Metadata=provenance, ProfileFileSha256=VNextBalanceReader.Digest(economyBytes!), ResolvedConfigHash=session.Engine.ConfigHash } : null,startupMilliseconds:startupMilliseconds,compressControllerTurns:compressControllerTurns);
         exportWatch.Stop(); progress?.NoteExport(exportWatch.Elapsed.TotalMilliseconds); WriteHostProfile(exportWatch.Elapsed.TotalMilliseconds);
         diagnostics?.Write("succeeded");
@@ -362,14 +362,14 @@ try
     {
         progress?.Finish("cancelled", "cancelled", "ResearcherCancelled", "Researcher cancelled between steps");
         await models.Stop("RunCancelled");
-        inspection?.Capture(final: true);
+        Measure("inspection-checkpoint", () => inspection?.Capture(final: true));
         if (cancelCheckpoint)
         {
             try { Save(session); }
             catch (Exception ex) when (ex is CheckpointException or IOException or UnauthorizedAccessException)
             { Console.Error.WriteLine("Checkpoint was not updated on cancellation: " + ex.Message); }
         }
-        watch.Stop();samples?.Finish();observer?.Capture();observer?.Progress("exporting");progress?.Write(true,"exporting");
+        watch.Stop();samples?.Finish();Measure("recording", () => observer?.Capture());observer?.Progress("exporting");progress?.Write(true,"exporting");
         WriteHostProfile();modelStudy?.Write("cancelled");
         RunArtifacts.Export(session,definition,directory,mode,script,watch.Elapsed.TotalMilliseconds,"cancelled","Researcher cancelled between steps",models.Metadata,compressControllerTurns:compressControllerTurns);
         diagnostics?.Write("cancelled");
@@ -403,28 +403,46 @@ try
     Console.WriteLine(JsonSerializer.Serialize(new { Status = "succeeded", Tick = session.Engine.Tick,
         StateHash = session.Engine.ComputeStateHash(), Output = Path.GetFullPath(directory), CheckpointSaved = saved }, SimulationJson.Options));
     return 0;
+    void Boundary(string phase)
+    {
+        bool paused = false;
+        void Pause() { paused = true; progress?.Write(true, "paused"); }
+        if (observer is not null) observer.Boundary(Pause);
+        else HostControl.Boundary(directory, Pause);
+        if (paused) progress?.Write(true, phase);
+    }
+    void Measure(string name, Action action)
+    {
+        var mark = session.Measurements?.Start() ?? default;
+        try { action(); }
+        finally { session.Measurements?.End(name, mark); }
+    }
     async Task ResolveElection(ParticipantId voter)
     {
         while (!electionPolicy!.ResolveBoundary(session, voter, target!.Value, waitForModel))
         {
             modelStudy?.CheckFallback();
-            if (observer is not null) observer.Boundary();
-            else HostControl.Boundary(directory, () => progress?.Write(true, "paused"));
+            Boundary("waiting-model");
             models.ProgressWaiting();
             observer?.Progress("waiting-model");
             progress?.Write(true, "waiting-model");
             await Task.Delay(20);
         }
+        progress?.Commit();
+        progress?.Write(false, "running");
         modelStudy?.CheckFallback();
     }
     void Save(GameSession s)
     {
         string path = Path.GetFullPath(options["--checkpoint"]);
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        progress?.Write(true, "checkpointing");
+        var mark = session.Measurements?.Start() ?? default;
         diagnostics?.CaptureRecovery(path);
         CheckpointStore.Save(s, path, preserveDamagedMain: string.Equals(path, recoveredPrimaryPath, comparison));
         saved = true;
-        progress?.NoteCheckpoint(s.Engine.Tick);
+        session.Measurements?.End("checkpoint", mark);
+        progress?.NoteCheckpoint(s.Engine.Tick, new FileInfo(path).Length);
         diagnostics?.PruneRecovery(path, s.Engine.Tick, lastCheckpointTick);
         lastCheckpointTick = s.Engine.Tick;
     }

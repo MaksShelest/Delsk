@@ -30,7 +30,7 @@ internal sealed class ModelServices : IAsyncDisposable
         {
             if (_runtime is null) return null;
             var (active, waiting, ready, capacity) = _runtime.QueueStatus();
-            return new { Active = active, Waiting = waiting, Ready = ready, Capacity = capacity };
+            return new { Active = active, Waiting = waiting, Ready = ready, Capacity = capacity, Metrics = _runtime.Snapshot() };
         }
     }
     public object? Metadata => _runtime is null ? null : new
@@ -103,6 +103,7 @@ internal sealed class ModelServices : IAsyncDisposable
         advisory?.Validate();
         _runtime = new(adapter, actors, advisory?.Runtime ?? _config.Runtime ?? new(), enabled: _mode != "off",
             advisory: advisory is not null, recordQueue: options.ContainsKey("--model-study"));
+        if (options.GetValueOrDefault("--progress") == "true") _runtime.Measure();
     }
     public long Configure(GameSession session, ScenarioDefinition definition, string controllers, Dictionary<string, string> options, bool safety, EconomyProfile? economics = null, OrdinaryGameResolution? ordinary=null, bool algorithmicHuman=false)
     {
