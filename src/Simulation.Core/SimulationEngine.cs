@@ -507,6 +507,6 @@ public sealed partial class SimulationEngine
         Commands = _seenCommands.OrderBy(x => x.Key, StringComparer.Ordinal).ToArray(),
         Results = _results.OrderBy(x => x.Key, StringComparer.Ordinal).ToArray(),
         Pending = _pending.OrderBy(c => c.ActorId.Value).ThenBy(c => c.LocalSequence).ToArray(),
-        Ledger = Ledger(), EventSequence = _eventSequence
+        Ledger = _ledgerHash ??= new LedgerHash(_economy.Ledger), EventSequence = _eventSequence
     };
 }

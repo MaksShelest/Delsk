@@ -176,6 +176,7 @@ public sealed partial class SimulationEngine
         _laborRandom.RestoreState(s.LaborRandom); _population = s.Population; _unemployed = s.Unemployed;
         _lastGrowthPeriod = s.LastGrowthPeriod;
         _economy.Accounts.Clear(); _economy.Inventories.Clear(); _economy.Ledger.Clear();
+        _ledgerHash = null;
         _economy.RestoreTotals(s.InitialMoney, s.ExternalIn, s.ExternalOut);
         foreach (var a in s.Accounts)
         {
