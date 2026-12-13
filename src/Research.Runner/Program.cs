@@ -213,6 +213,7 @@ try
     long profileWindowStart = session.Engine.Tick;
     long profileWindowTimestamp = Stopwatch.GetTimestamp();
     var profileWindows = new List<(long From, long To, double Milliseconds)>();
+    var observationProfile = hostProfile ? new ObservationProfile(session.Engine) : null;
     if(hostProfile)
     {
         session.Measurements=new SessionMeasurements();
@@ -462,6 +463,7 @@ try
         {
             Scope="Host timings around Step and invariant sections. Absent from the world hash and from economic totals.",
             Tick=session.Engine.Tick,ExportMilliseconds=exportMilliseconds,Phases=phases,
+            Observations = observationProfile?.Capture(),
             PeakWorkingSetBytes = process.PeakWorkingSet64,
             Windows = profileWindows.Select(w => new { w.From, w.To, w.Milliseconds,
                 TicksPerSecond = (w.To - w.From) * 1000 / w.Milliseconds })

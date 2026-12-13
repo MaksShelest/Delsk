@@ -9,8 +9,18 @@ internal sealed class ActiveClock(long start, long target)
     internal record Rates(double Active, double Paused, double Waiting, double? Average,
         double? Last30, double? Last60, double? Eta, int? Window, double Stalled);
 
+    internal record Sample(long Tick, double? TicksPerSecond30, double? TicksPerSecond60);
+    internal Sample? BeforePause { get; private set; }
+
     internal Rates Observe(double now, long tick, string phase)
     {
+        if (phase == "paused" && _phase != "paused")
+        {
+            // Закрываем рабочий интервал до очистки окон. Второй переход имеет нулевую длительность.
+            var final = Observe(now, tick, _phase);
+            BeforePause = final.Last30.HasValue || final.Last60.HasValue
+                ? new(tick, final.Last30, final.Last60) : null;
+        }
         if (_phase == "paused") _paused += now - _last;
         if (_phase == "waiting-model") _waiting += now - _last;
         if (phase == "paused" || _phase == "paused" || now - _last > 5)

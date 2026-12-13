@@ -3,6 +3,10 @@ namespace Simulation.Core;
 
 public sealed partial class SimulationEngine
 {
+    // Только границы вычислений и счётчики. Часы и сбор статистики остаются в хосте.
+    public event Action<string, long>? ObservationBoundary;
+    public event Action<long, Cell, Cell, Cell, int>? ObservationRoute;
+
     private sealed record MovementNavigation(ImmutableArray<Cell> Corridor,ImmutableArray<Cell> Public,ImmutableArray<Cell> Restricted);
     private MovementNavigation? _controllerBatchNavigation;
     private MovementNavigation MovementNavigationSnapshot()
@@ -25,13 +29,22 @@ public sealed partial class SimulationEngine
         var plan=requests.ToArray();
         try
         {
-            _controllerBatchView=Inspect();_controllerBatchEconomy=PublicEconomy();
+            ObservationBoundary?.Invoke("begin", 0);
+            _controllerBatchView=Inspect();
+            ObservationBoundary?.Invoke("inspect", 0);
+            _controllerBatchEconomy=PublicEconomy();
+            ObservationBoundary?.Invoke("public-economy", 0);
             if(UsesAcceleratedMovement&&Roads is not null)_controllerBatchNavigation=MovementNavigationSnapshot();
+            ObservationBoundary?.Invoke("navigation", 0);
             if (Development is not null) _controllerBatchParcels = ParcelAnchors();
+            ObservationBoundary?.Invoke("parcels", 0);
             _controllerBatchPrices=PublicCapitalPrices(false);_controllerBatchHistory=PublicCapitalPrices(true);_controllerBatchResources=ResourceSites();
-            return plan.Select(r=>ObserveController(r.Actor,r.EconomicPlanning)).ToArray();
+            ObservationBoundary?.Invoke("prices-resources", 0);
+            var results = plan.Select(r=>ObserveController(r.Actor,r.EconomicPlanning)).ToArray();
+            ObservationBoundary?.Invoke("end", 0);
+            return results;
         }
         finally
-        {_controllerBatchNavigation=null;_controllerBatchView=null;_controllerBatchEconomy=null;_controllerBatchPrices=null;_controllerBatchHistory=null;_controllerBatchResources=null;_controllerBatchParcels=null;}
+        {_checkedRoutes.Clear();_controllerBatchNavigation=null;_controllerBatchView=null;_controllerBatchEconomy=null;_controllerBatchPrices=null;_controllerBatchHistory=null;_controllerBatchResources=null;_controllerBatchParcels=null;}
     }
 }

@@ -11,10 +11,77 @@ import subprocess
 import sys
 import time
 
+
+def lab_wait(process, path, limit, started, receipt):
+    # Только для новой попытки UI. Файл управления сам по себе паузу не подтверждает.
+    def read(file):
+        try:
+            value = json.loads(file.read_text(encoding='utf-8'))
+            return value if isinstance(value, dict) else {}
+        except (ValueError, OSError):
+            return {}
+
+    elapsed = -1
+    confirmed = 0
+    paused_at = cancelling = resuming = None
+    published = None
+    while True:
+        if process.poll() is not None:
+            return process.returncode
+        now = time.monotonic()
+        p = read(path)
+        wall = now - started
+        age, pause = p.get('elapsedSeconds'), p.get('pauseSeconds')
+        if (p.get('version') == 3 and isinstance(age, (int, float)) and isinstance(pause, (int, float))
+                and elapsed < age <= wall + .1 and confirmed <= pause <= age):
+            elapsed, confirmed = age, pause
+            paused_at = now if p.get('status') == 'paused' else None
+        action = read(path.with_name('control.json')).get('action')
+        if action == 'running' and paused_at is not None:
+            resuming = resuming or now
+        else:
+            resuming = None
+        if cancelling is None and action == 'cancelled':
+            cancelling = now
+
+        # Между heartbeat (2 с) баланс заморожен. При выходе сверяем с точным
+        # счётчиком Runner. Пропажа heartbeat на паузе не оставляет вечный процесс.
+        credit = confirmed + (now - paused_at if paused_at is not None else 0)
+        remaining = limit - max(0, wall - credit)
+        reason = None
+        if remaining <= 0:
+            reason = 'active-limit'
+        elif paused_at is not None and now - paused_at > 10:
+            reason = 'heartbeat-lost'
+        elif resuming is not None and now - resuming > 10:
+            reason = 'resume-timeout'
+        elif cancelling is not None and now - cancelling > 60:
+            reason = 'cancel-timeout'
+        state = dict(limitSeconds=limit, remainingSeconds=max(0, round(remaining, 1)),
+                     paused=paused_at is not None, reason=reason)
+        if (published is None or now - published >= 1 or reason or
+                receipt['budget']['paused'] != state['paused']):
+            temporary = path.with_name('run-budget.tmp')
+            try:
+                temporary.write_text(json.dumps(state), encoding='utf-8')
+                temporary.replace(path.with_name('run-budget.json'))
+                published = now
+            except OSError:
+                pass
+        receipt['budget'] = state
+        if reason:
+            raise subprocess.TimeoutExpired(process.args, limit)
+        try:
+            return process.wait(timeout=min(.1, remaining))
+        except subprocess.TimeoutExpired:
+            pass
+
+
 parser = argparse.ArgumentParser()
 parser.add_argument('--name', required=True)
 parser.add_argument('--timeout', type=int, default=180)
 parser.add_argument('--log-directory', default='artifacts/checks')
+parser.add_argument('--lab-progress', type=Path)
 parser.add_argument('command', nargs=argparse.REMAINDER)
 args = parser.parse_args()
 command = args.command[1:] if args.command[:1] == ['--'] else args.command
@@ -32,7 +99,10 @@ with (folder / f'{args.name}.stdout.log').open('wb') as out, (folder / f'{args.n
     try:
         process = subprocess.Popen(command, stdout=out, stderr=err, env=env, start_new_session=os.name != 'nt')
         try:
-            code = process.wait(timeout=args.timeout)
+            if args.lab_progress:
+                code = lab_wait(process, args.lab_progress, args.timeout, started, metadata)
+            else:
+                code = process.wait(timeout=args.timeout)
         except subprocess.TimeoutExpired:
             metadata['timed_out'] = True
             if os.name == 'nt':

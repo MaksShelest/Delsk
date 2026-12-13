@@ -128,3 +128,16 @@ fieldset .check-grid{grid-template-columns:repeat(auto-fit,minmax(94px,1fr))}
 #analysis {padding:14px 18px;margin:12px 0;border:1px solid var(--accent)}
 #analysis summary {cursor:pointer;font-size:16px;color:var(--accent);font-weight:600}
 #analysis-text {width:100%;height:220px}
+
+.run-facts{font-variant-numeric:tabular-nums}
+.run-heading,.run-rates{display:flex;align-items:baseline;gap:8px 26px;flex-wrap:wrap}
+.run-heading{justify-content:space-between}
+.run-heading strong{font-size:clamp(20px,2.1vw,30px);letter-spacing:-.02em}
+.run-heading span{border:1px solid var(--accent);border-radius:16px;padding:2px 12px;color:var(--accent)}
+.run-facts progress{display:block;width:100%;height:12px;margin:9px 0 15px;accent-color:var(--accent)}
+.run-rates,.run-tech{color:var(--muted)}
+.run-rates strong{font-size:21px;color:var(--text);margin-left:5px}
+.run-facts p{margin:5px 0}
+.run-hint,.run-facts b{color:var(--accent)}
+.run-tech{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.run-tech summary{cursor:pointer}

@@ -72,8 +72,12 @@ public sealed partial class SimulationEngine
                 "ReturningCargo"=>f.ToGoodsSource,_=>t.Path};
             if(!t.Path.SequenceEqual(expected) || t.Path.Any(c=>!_map.Walkable(c)) || t.State=="UnloadingReturn" && t.Position!=source.Position)throw new InvalidOperationException("Freight path mismatch");
             long volume=checked(t.Quantity*item.UnitVolume),handling=checked((volume-1)/(MinimumFreightHandling(l))+1);
-            long approach=FreightTravelTicks(l,f.ToSource),delivery=FreightTravelTicks(l,f.ToDestination),returning=FreightTravelTicks(l,f.ToHome);
-            long bound=checked(approach+delivery+(d is not null?Math.Max(returning,delivery+FreightTravelTicks(l,f.SourceToHome)):returning)+(d is not null?3:2)*handling);
+            // Фаза мира уже другая. Заново сверяем доступ и дороги перед проверкой каждого рейса.
+            var routes = UsesAcceleratedMovement && Roads is not null && l.VehicleId != 0 && _vehicles.ContainsKey(l.VehicleId)
+                ? ValidatedRoutes(l.VehicleId) : null;
+            long approach = FreightTravelTicks(l, f.ToSource, routes), delivery = FreightTravelTicks(l, f.ToDestination, routes),
+                 returning = FreightTravelTicks(l, f.ToHome, routes);
+            long bound=checked(approach+delivery+(d is not null?Math.Max(returning,delivery+FreightTravelTicks(l, f.SourceToHome, routes)):returning)+(d is not null?3:2)*handling);
             long expectedBudget=Roads is not null&&l.VehicleId!=0?_events.Single(e=>e.Type=="LogisticsTripPrepared"&&e.EntityId==t.Id).AmountMinor+_events.Where(e=>e.Type=="FreightBudgetExtended"&&e.EntityId==t.Id).Sum(e=>e.AmountMinor):checked(bound*l.CrewCapacity*t.CommittedWageMinor);
             if(t.WageBudgetMinor!=expectedBudget ||
                 l.Group.PayEffectiveTick is {} effective && effective<Math.Max(Tick+1,t.EndTick+1) ||

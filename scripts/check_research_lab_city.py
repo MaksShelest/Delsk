@@ -81,7 +81,7 @@ def run_city(workspace, ticks):
 
 def pause_city(workspace):
     plan = city_plan(name='city-pause', title='Пауза экономики', ticks=5000)
-    lab = Lab(workspace)
+    lab = Lab(workspace, interactive=True)
     key = lab.enqueue(plan)
     lab.start()
     series = next(item for item in lab.series if item['id'] == key)
