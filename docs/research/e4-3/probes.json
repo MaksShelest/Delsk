@@ -1,0 +1,1414 @@
+[
+  {
+    "build": "pre",
+    "start": 1000,
+    "end": 1060,
+    "stateHash": "4d454f504a1ff0b2d7f026c112142367eb3e60a980f0daad7ac5c69d308f1561",
+    "controllerStateHash": "1e65c53faa54b1d165cdf9fd764a7693702b47339e64f7c29b532e3398230f8a",
+    "observationsSha256": "8eda0bc194eeb440288135dea7d2fb38b66f48778c2e6bd2ab883a54b04aed81",
+    "phaseCallsMsBytes": {
+      "checkpoint": [
+        1,
+        2972.692,
+        360963464
+      ],
+      "save-verify-new": [
+        1,
+        1534.313,
+        154690680
+      ],
+      "save-verify-old": [
+        1,
+        1135.482,
+        148543504
+      ],
+      "core-step": [
+        60,
+        642.425,
+        30690104
+      ],
+      "state-hash": [
+        60,
+        619.983,
+        50300480
+      ],
+      "hash-serialize": [
+        60,
+        540.174,
+        43223200
+      ],
+      "step-9": [
+        60,
+        479.17,
+        25086896
+      ],
+      "observations": [
+        60,
+        446.545,
+        42567960
+      ],
+      "history-record": [
+        25,
+        309.186,
+        28362584
+      ],
+      "invariant-ValidateCapitalDemandInvariants": [
+        61,
+        241.799,
+        10232376
+      ],
+      "save-encode": [
+        1,
+        233.372,
+        44018472
+      ],
+      "field-graph-CapitalOffers": [
+        7,
+        43.574,
+        6247336
+      ],
+      "hash-prepare": [
+        60,
+        40.539,
+        7036280
+      ],
+      "hash-sha256": [
+        60,
+        37.778,
+        24600
+      ],
+      "section-Commands": [
+        1,
+        36.077,
+        283056
+      ],
+      "step-4": [
+        60,
+        26.383,
+        308104
+      ],
+      "field-write-CapitalOffers": [
+        25,
+        24.776,
+        3497976
+      ],
+      "save-envelope": [
+        1,
+        23.951,
+        11492568
+      ],
+      "save-gzip": [
+        1,
+        11.002,
+        1040552
+      ],
+      "step-5": [
+        60,
+        7.06,
+        32800
+      ],
+      "save-write-flush": [
+        1,
+        4.175,
+        8200
+      ],
+      "section-World": [
+        1,
+        3.677,
+        278888
+      ],
+      "section-demand": [
+        1,
+        3.04,
+        146480
+      ],
+      "section-offers": [
+        1,
+        1.529,
+        91992
+      ],
+      "section-Requests": [
+        1,
+        0.936,
+        24600
+      ],
+      "section-Results": [
+        1,
+        0.916,
+        46424
+      ],
+      "save-replace": [
+        1,
+        0.134,
+        0
+      ],
+      "section-Ledger": [
+        1,
+        0.098,
+        127872
+      ],
+      "invariant-ValidateLogisticsInvariants": [
+        61,
+        0.082,
+        16400
+      ]
+    },
+    "counts": {
+      "canonicalBytes": 36424510,
+      "chars-CapitalOffers": 1654378,
+      "save-raw-bytes": 3791921,
+      "bytes-Commands": 176541,
+      "bytes-Results": 21795,
+      "bytes-Requests": 8034,
+      "bytes-Ledger": 127846,
+      "bytes-World": 246062,
+      "bytes-offers": 67362,
+      "bytes-demand": 138249
+    },
+    "window": {}
+  },
+  {
+    "build": "post",
+    "start": 1000,
+    "end": 1060,
+    "stateHash": "4d454f504a1ff0b2d7f026c112142367eb3e60a980f0daad7ac5c69d308f1561",
+    "controllerStateHash": "1e65c53faa54b1d165cdf9fd764a7693702b47339e64f7c29b532e3398230f8a",
+    "observationsSha256": "8eda0bc194eeb440288135dea7d2fb38b66f48778c2e6bd2ab883a54b04aed81",
+    "phaseCallsMsBytes": {
+      "checkpoint": [
+        1,
+        1104.331,
+        183014272
+      ],
+      "save-verify-new": [
+        1,
+        508.78,
+        66111568
+      ],
+      "save-verify-old": [
+        1,
+        426.793,
+        59515616
+      ],
+      "core-step": [
+        60,
+        376.905,
+        22514392
+      ],
+      "observations": [
+        60,
+        269.861,
+        42585696
+      ],
+      "step-9": [
+        60,
+        263.942,
+        16899264
+      ],
+      "state-hash": [
+        60,
+        177.442,
+        44789808
+      ],
+      "history-record": [
+        25,
+        152.401,
+        19840768
+      ],
+      "save-encode": [
+        1,
+        128.466,
+        43781912
+      ],
+      "hash-serialize": [
+        60,
+        116.147,
+        38755544
+      ],
+      "invariant-ValidateCapitalDemandInvariants": [
+        61,
+        99.016,
+        1867912
+      ],
+      "hash-prepare": [
+        60,
+        30.788,
+        6026064
+      ],
+      "hash-sha256": [
+        60,
+        29.787,
+        0
+      ],
+      "step-4": [
+        60,
+        13.747,
+        298040
+      ],
+      "save-gzip": [
+        1,
+        10.738,
+        1041520
+      ],
+      "save-envelope": [
+        1,
+        9.555,
+        11492568
+      ],
+      "field-total-CapitalOffers": [
+        25,
+        8.319,
+        1312000
+      ],
+      "section-World": [
+        1,
+        8.225,
+        516688
+      ],
+      "step-5": [
+        60,
+        7.727,
+        41000
+      ],
+      "offer-graph": [
+        313,
+        4.407,
+        951200
+      ],
+      "section-Commands": [
+        1,
+        4.227,
+        291368
+      ],
+      "save-write-flush": [
+        1,
+        4.194,
+        0
+      ],
+      "section-Requests": [
+        1,
+        2.002,
+        106600
+      ],
+      "section-Ledger": [
+        1,
+        1.941,
+        201672
+      ],
+      "section-demand": [
+        1,
+        1.8,
+        154680
+      ],
+      "section-offers": [
+        1,
+        1.26,
+        83792
+      ],
+      "offer-serialize": [
+        313,
+        0.884,
+        246000
+      ],
+      "section-Results": [
+        1,
+        0.747,
+        46424
+      ],
+      "invariant-ValidateLogisticsInvariants": [
+        61,
+        0.153,
+        41000
+      ],
+      "save-replace": [
+        1,
+        0.142,
+        0
+      ]
+    },
+    "counts": {
+      "canonicalBytes": 36424510,
+      "offer-chars": 71663,
+      "offers-reused": 6884,
+      "offers-written": 313,
+      "save-raw-bytes": 3791921,
+      "bytes-Commands": 176541,
+      "bytes-Results": 21795,
+      "bytes-Requests": 8034,
+      "bytes-Ledger": 127846,
+      "bytes-World": 246062,
+      "bytes-offers": 67362,
+      "bytes-demand": 138249
+    },
+    "window": {}
+  },
+  {
+    "build": "pre",
+    "start": 5000,
+    "end": 5380,
+    "stateHash": "9ff6475e33430f56ea3772b14fe031d01b5c3a0a6c00b8e3e9f32c8b3212d232",
+    "controllerStateHash": "526ac0b93e34e438c64a414c26308c6e14a8790483d58a0547cc01ebf81c8709",
+    "observationsSha256": "d68ee3cba871888857dc22b3ae34ba0e7825ace32f924ee8204ded55690ac9b0",
+    "phaseCallsMsBytes": {
+      "core-step": [
+        380,
+        8031.752,
+        1067060528
+      ],
+      "state-hash": [
+        380,
+        7088.783,
+        1354582136
+      ],
+      "hash-serialize": [
+        380,
+        5853.014,
+        1210435480
+      ],
+      "checkpoint": [
+        1,
+        5128.48,
+        1709081168
+      ],
+      "step-9": [
+        380,
+        3850.087,
+        587748016
+      ],
+      "observations": [
+        380,
+        2553.778,
+        617951904
+      ],
+      "history-record": [
+        148,
+        2468.963,
+        846022696
+      ],
+      "save-verify-new": [
+        1,
+        2401.25,
+        735490400
+      ],
+      "save-verify-old": [
+        1,
+        2294.677,
+        689277272
+      ],
+      "step-4": [
+        380,
+        2260.663,
+        254758040
+      ],
+      "invariant-ValidateCapitalDemandInvariants": [
+        381,
+        1733.982,
+        297399504
+      ],
+      "field-graph-CapitalOffers": [
+        148,
+        1542.316,
+        592334536
+      ],
+      "step-5": [
+        380,
+        1506.069,
+        169983856
+      ],
+      "hash-sha256": [
+        380,
+        823.237,
+        114800
+      ],
+      "hash-prepare": [
+        380,
+        407.973,
+        143982656
+      ],
+      "save-encode": [
+        1,
+        318.392,
+        226703576
+      ],
+      "field-write-CapitalOffers": [
+        148,
+        295.575,
+        94414160
+      ],
+      "save-envelope": [
+        1,
+        43.761,
+        49123632
+      ],
+      "save-gzip": [
+        1,
+        28.718,
+        4202656
+      ],
+      "save-write-flush": [
+        1,
+        5.591,
+        0
+      ],
+      "invariant-ValidateLogisticsInvariants": [
+        381,
+        4.674,
+        196800
+      ],
+      "section-Commands": [
+        1,
+        4.364,
+        1159032
+      ],
+      "section-World": [
+        1,
+        2.721,
+        1167528
+      ],
+      "section-demand": [
+        1,
+        1.54,
+        692376
+      ],
+      "section-offers": [
+        1,
+        0.872,
+        361584
+      ],
+      "section-Results": [
+        1,
+        0.732,
+        149472
+      ],
+      "section-Requests": [
+        1,
+        0.647,
+        52880
+      ],
+      "section-Ledger": [
+        1,
+        0.465,
+        721368
+      ],
+      "save-replace": [
+        1,
+        0.216,
+        0
+      ]
+    },
+    "counts": {
+      "canonicalBytes": 1038687179,
+      "chars-CapitalOffers": 44821403,
+      "save-raw-bytes": 18572393,
+      "bytes-Commands": 806405,
+      "bytes-Results": 100241,
+      "bytes-Requests": 36451,
+      "bytes-Ledger": 721338,
+      "bytes-World": 1069098,
+      "bytes-offers": 312360,
+      "bytes-demand": 651348
+    },
+    "window": {
+      "start": 5320,
+      "end": 5370,
+      "msPerTick": {
+        "core-step": 54.244,
+        "step-4": 29.722,
+        "step-5": 18.263,
+        "step-9": 5.933,
+        "observations": 3.204
+      }
+    }
+  },
+  {
+    "build": "post",
+    "start": 5000,
+    "end": 5380,
+    "stateHash": "9ff6475e33430f56ea3772b14fe031d01b5c3a0a6c00b8e3e9f32c8b3212d232",
+    "controllerStateHash": "526ac0b93e34e438c64a414c26308c6e14a8790483d58a0547cc01ebf81c8709",
+    "observationsSha256": "d68ee3cba871888857dc22b3ae34ba0e7825ace32f924ee8204ded55690ac9b0",
+    "phaseCallsMsBytes": {
+      "core-step": [
+        380,
+        4023.264,
+        419843512
+      ],
+      "step-9": [
+        380,
+        3412.254,
+        339675528
+      ],
+      "state-hash": [
+        380,
+        3205.489,
+        1190544936
+      ],
+      "checkpoint": [
+        1,
+        2736.405,
+        847094208
+      ],
+      "observations": [
+        380,
+        2711.642,
+        632783680
+      ],
+      "hash-serialize": [
+        380,
+        2026.301,
+        1075224080
+      ],
+      "save-verify-old": [
+        1,
+        1275.453,
+        274754648
+      ],
+      "save-verify-new": [
+        1,
+        1079.386,
+        289793856
+      ],
+      "history-record": [
+        148,
+        989.867,
+        167618896
+      ],
+      "invariant-ValidateCapitalDemandInvariants": [
+        381,
+        966.803,
+        48695232
+      ],
+      "hash-sha256": [
+        380,
+        817.02,
+        131200
+      ],
+      "hash-prepare": [
+        380,
+        357.939,
+        115132256
+      ],
+      "save-encode": [
+        1,
+        232.354,
+        225463808
+      ],
+      "step-4": [
+        380,
+        163.267,
+        16504768
+      ],
+      "field-total-CapitalOffers": [
+        148,
+        95.94,
+        7588832
+      ],
+      "save-envelope": [
+        1,
+        58.709,
+        49128992
+      ],
+      "step-5": [
+        380,
+        49.737,
+        5004616
+      ],
+      "save-write-flush": [
+        1,
+        42.689,
+        0
+      ],
+      "save-gzip": [
+        1,
+        24.801,
+        4186328
+      ],
+      "offer-graph": [
+        1453,
+        23.195,
+        4467192
+      ],
+      "section-World": [
+        1,
+        11.434,
+        1405328
+      ],
+      "offer-serialize": [
+        1453,
+        4.951,
+        1162096
+      ],
+      "section-Commands": [
+        1,
+        4.588,
+        1150832
+      ],
+      "invariant-ValidateLogisticsInvariants": [
+        381,
+        3.196,
+        155800
+      ],
+      "section-Ledger": [
+        1,
+        2.097,
+        1049368
+      ],
+      "section-demand": [
+        1,
+        1.742,
+        692376
+      ],
+      "section-Requests": [
+        1,
+        1.663,
+        134880
+      ],
+      "section-offers": [
+        1,
+        1.068,
+        361584
+      ],
+      "section-Results": [
+        1,
+        0.697,
+        141272
+      ],
+      "save-replace": [
+        1,
+        0.281,
+        0
+      ]
+    },
+    "counts": {
+      "canonicalBytes": 1038687179,
+      "offer-chars": 334777,
+      "offers-reused": 192272,
+      "offers-written": 1453,
+      "save-raw-bytes": 18572393,
+      "bytes-Commands": 806405,
+      "bytes-Results": 100241,
+      "bytes-Requests": 36451,
+      "bytes-Ledger": 721338,
+      "bytes-World": 1069098,
+      "bytes-offers": 312360,
+      "bytes-demand": 651348
+    },
+    "window": {
+      "start": 5320,
+      "end": 5370,
+      "msPerTick": {
+        "core-step": 7.467,
+        "step-4": 0.533,
+        "step-5": 0.581,
+        "step-9": 5.949,
+        "observations": 7.561
+      }
+    }
+  },
+  {
+    "build": "pre",
+    "start": 7000,
+    "end": 7660,
+    "stateHash": "687c88c0832ea147ce0ae3cad5057d196caeed22bbff61bef579602b4f7730ed",
+    "controllerStateHash": "fee90c37498b1021a68de05149e5f059bb01e3866781b7bf4f6d3070c3e6badc",
+    "observationsSha256": "14dd9b0d543372d77f9e665e96407abb9bf5984a493f70f2a62fdbcd0243904e",
+    "phaseCallsMsBytes": {
+      "core-step": [
+        660,
+        13901.665,
+        2112083968
+      ],
+      "state-hash": [
+        660,
+        12946.426,
+        3394753616
+      ],
+      "hash-serialize": [
+        660,
+        10026.096,
+        3055296888
+      ],
+      "step-9": [
+        660,
+        8462.361,
+        1370887024
+      ],
+      "checkpoint": [
+        1,
+        7759.732,
+        2767638576
+      ],
+      "observations": [
+        660,
+        4972.94,
+        1266636360
+      ],
+      "save-verify-new": [
+        1,
+        3965.974,
+        1271420848
+      ],
+      "save-verify-old": [
+        1,
+        3146.917,
+        1023010600
+      ],
+      "invariant-ValidateCapitalDemandInvariants": [
+        661,
+        3112.236,
+        715736448
+      ],
+      "step-4": [
+        660,
+        2966.009,
+        379686128
+      ],
+      "history-record": [
+        157,
+        2829.067,
+        1231015904
+      ],
+      "hash-sha256": [
+        660,
+        2134.998,
+        172200
+      ],
+      "step-5": [
+        660,
+        1916.29,
+        242943592
+      ],
+      "field-graph-CapitalOffers": [
+        157,
+        1891.926,
+        871237056
+      ],
+      "hash-prepare": [
+        660,
+        777.893,
+        339128728
+      ],
+      "save-encode": [
+        1,
+        501.446,
+        367916784
+      ],
+      "field-write-CapitalOffers": [
+        157,
+        287.414,
+        140075736
+      ],
+      "save-envelope": [
+        1,
+        70.014,
+        90664768
+      ],
+      "invariant-ValidateLogisticsInvariants": [
+        661,
+        63.281,
+        5052024
+      ],
+      "save-gzip": [
+        1,
+        42.484,
+        8380656
+      ],
+      "section-Commands": [
+        1,
+        7.682,
+        1642720
+      ],
+      "section-World": [
+        1,
+        4.1,
+        1632088
+      ],
+      "save-write-flush": [
+        1,
+        3.152,
+        0
+      ],
+      "section-demand": [
+        1,
+        2.526,
+        979496
+      ],
+      "section-offers": [
+        1,
+        1.101,
+        507088
+      ],
+      "section-Results": [
+        1,
+        0.834,
+        201704
+      ],
+      "section-Requests": [
+        1,
+        0.685,
+        67920
+      ],
+      "section-Ledger": [
+        1,
+        0.472,
+        1195952
+      ],
+      "save-replace": [
+        1,
+        0.168,
+        0
+      ]
+    },
+    "counts": {
+      "canonicalBytes": 2642565647,
+      "chars-CapitalOffers": 66539364,
+      "save-raw-bytes": 28231077,
+      "bytes-Commands": 1158893,
+      "bytes-Results": 144276,
+      "bytes-Requests": 51490,
+      "bytes-Ledger": 1195927,
+      "bytes-World": 1500862,
+      "bytes-offers": 441463,
+      "bytes-demand": 922067
+    },
+    "window": {
+      "start": 7550,
+      "end": 7650,
+      "msPerTick": {
+        "core-step": 57.424,
+        "step-4": 26.989,
+        "step-5": 18.947,
+        "step-9": 10.771,
+        "observations": 6.231
+      }
+    }
+  },
+  {
+    "build": "post",
+    "start": 7000,
+    "end": 7660,
+    "stateHash": "687c88c0832ea147ce0ae3cad5057d196caeed22bbff61bef579602b4f7730ed",
+    "controllerStateHash": "fee90c37498b1021a68de05149e5f059bb01e3866781b7bf4f6d3070c3e6badc",
+    "observationsSha256": "14dd9b0d543372d77f9e665e96407abb9bf5984a493f70f2a62fdbcd0243904e",
+    "phaseCallsMsBytes": {
+      "core-step": [
+        660,
+        8634.955,
+        943489320
+      ],
+      "step-9": [
+        660,
+        7764.673,
+        774051096
+      ],
+      "state-hash": [
+        660,
+        6050.022,
+        2986137200
+      ],
+      "observations": [
+        660,
+        5040.507,
+        1277423640
+      ],
+      "checkpoint": [
+        1,
+        4437.3,
+        1233612704
+      ],
+      "hash-serialize": [
+        660,
+        3144.792,
+        2717360904
+      ],
+      "hash-sha256": [
+        660,
+        2194.015,
+        264688
+      ],
+      "save-verify-new": [
+        1,
+        2092.191,
+        405160432
+      ],
+      "save-verify-old": [
+        1,
+        1605.904,
+        374438912
+      ],
+      "invariant-ValidateCapitalDemandInvariants": [
+        661,
+        1474.06,
+        116396424
+      ],
+      "history-record": [
+        157,
+        1132.498,
+        230065696
+      ],
+      "hash-prepare": [
+        660,
+        705.913,
+        268446008
+      ],
+      "save-encode": [
+        1,
+        624.19,
+        349427016
+      ],
+      "step-4": [
+        660,
+        234.477,
+        42328248
+      ],
+      "field-total-CapitalOffers": [
+        157,
+        176.623,
+        12989568
+      ],
+      "offer-graph": [
+        2076,
+        91.572,
+        7839448
+      ],
+      "invariant-ValidateLogisticsInvariants": [
+        661,
+        70.103,
+        5958848
+      ],
+      "save-envelope": [
+        1,
+        43.581,
+        90664768
+      ],
+      "step-5": [
+        660,
+        40.373,
+        7181400
+      ],
+      "save-gzip": [
+        1,
+        39.423,
+        8380656
+      ],
+      "offer-serialize": [
+        2076,
+        16.231,
+        1762808
+      ],
+      "section-Commands": [
+        1,
+        13.829,
+        1642720
+      ],
+      "section-World": [
+        1,
+        13.558,
+        1869888
+      ],
+      "save-write-flush": [
+        1,
+        4.949,
+        0
+      ],
+      "section-Ledger": [
+        1,
+        4.675,
+        1728952
+      ],
+      "section-Requests": [
+        1,
+        4.149,
+        141720
+      ],
+      "section-demand": [
+        1,
+        3.079,
+        971296
+      ],
+      "section-Results": [
+        1,
+        1.787,
+        209904
+      ],
+      "section-offers": [
+        1,
+        1.7,
+        507088
+      ],
+      "save-replace": [
+        1,
+        0.157,
+        0
+      ]
+    },
+    "counts": {
+      "canonicalBytes": 2642565647,
+      "offer-chars": 478537,
+      "offers-reused": 285369,
+      "offers-written": 2076,
+      "save-raw-bytes": 28231077,
+      "bytes-Commands": 1158893,
+      "bytes-Results": 144276,
+      "bytes-Requests": 51490,
+      "bytes-Ledger": 1195927,
+      "bytes-World": 1500862,
+      "bytes-offers": 441463,
+      "bytes-demand": 922067
+    },
+    "window": {
+      "start": 7550,
+      "end": 7650,
+      "msPerTick": {
+        "core-step": 11.6,
+        "step-4": 0.823,
+        "step-5": 0.213,
+        "step-9": 9.559,
+        "observations": 7.908
+      }
+    }
+  },
+  {
+    "build": "pre",
+    "start": 9000,
+    "end": 9120,
+    "stateHash": "95e724f1ec9e28d7f8c719e2c06e4633a559d19cc8d44451ef6567fd60e696d5",
+    "controllerStateHash": "3221280505e44b52b21c7a724a4b003c9360e036522057253ca79e3228d8eb7f",
+    "observationsSha256": "ac0afbf0763832432fabbf4f4aa1858ca50a5c1a38270bc09ecb8b64e36ce269",
+    "phaseCallsMsBytes": {
+      "checkpoint": [
+        1,
+        7762.762,
+        3341577600
+      ],
+      "state-hash": [
+        120,
+        4046.202,
+        764865584
+      ],
+      "save-verify-new": [
+        1,
+        3947.759,
+        1408393400
+      ],
+      "hash-serialize": [
+        120,
+        3355.149,
+        690026672
+      ],
+      "core-step": [
+        120,
+        3345.181,
+        386031768
+      ],
+      "save-verify-old": [
+        1,
+        3291.239,
+        1384521096
+      ],
+      "step-9": [
+        120,
+        2915.915,
+        317406696
+      ],
+      "history-record": [
+        83,
+        2163.333,
+        780743192
+      ],
+      "observations": [
+        120,
+        1479.795,
+        255471088
+      ],
+      "field-graph-CapitalOffers": [
+        83,
+        1369.085,
+        573487864
+      ],
+      "invariant-ValidateCapitalDemandInvariants": [
+        121,
+        841.167,
+        164780264
+      ],
+      "hash-sha256": [
+        120,
+        468.808,
+        41000
+      ],
+      "save-encode": [
+        1,
+        371.51,
+        437362336
+      ],
+      "field-write-CapitalOffers": [
+        83,
+        358.399,
+        91657816
+      ],
+      "invariant-ValidateLogisticsInvariants": [
+        121,
+        356.037,
+        4190624
+      ],
+      "hash-prepare": [
+        120,
+        220.476,
+        74765112
+      ],
+      "save-envelope": [
+        1,
+        57.417,
+        95470200
+      ],
+      "save-gzip": [
+        1,
+        51.146,
+        8380656
+      ],
+      "step-4": [
+        120,
+        31.93,
+        1644608
+      ],
+      "step-5": [
+        120,
+        11.301,
+        229600
+      ],
+      "section-World": [
+        1,
+        10.18,
+        1941160
+      ],
+      "section-Commands": [
+        1,
+        9.261,
+        2016192
+      ],
+      "section-demand": [
+        1,
+        6.338,
+        1168464
+      ],
+      "section-offers": [
+        1,
+        4.495,
+        604056
+      ],
+      "save-write-flush": [
+        1,
+        4.452,
+        0
+      ],
+      "section-Ledger": [
+        1,
+        2.732,
+        1411632
+      ],
+      "section-Requests": [
+        1,
+        1.915,
+        118328
+      ],
+      "section-Results": [
+        1,
+        0.987,
+        243360
+      ],
+      "save-replace": [
+        1,
+        0.177,
+        0
+      ]
+    },
+    "counts": {
+      "chars-CapitalOffers": 43570620,
+      "canonicalBytes": 592571708,
+      "save-raw-bytes": 34487793,
+      "bytes-Commands": 1425768,
+      "bytes-Results": 177731,
+      "bytes-Requests": 61831,
+      "bytes-Ledger": 1411604,
+      "bytes-World": 1785336,
+      "bytes-offers": 530230,
+      "bytes-demand": 1102834
+    },
+    "window": {}
+  },
+  {
+    "build": "post",
+    "start": 9000,
+    "end": 9120,
+    "stateHash": "95e724f1ec9e28d7f8c719e2c06e4633a559d19cc8d44451ef6567fd60e696d5",
+    "controllerStateHash": "3221280505e44b52b21c7a724a4b003c9360e036522057253ca79e3228d8eb7f",
+    "observationsSha256": "ac0afbf0763832432fabbf4f4aa1858ca50a5c1a38270bc09ecb8b64e36ce269",
+    "phaseCallsMsBytes": {
+      "checkpoint": [
+        1,
+        5440.577,
+        1631238664
+      ],
+      "core-step": [
+        120,
+        4508.68,
+        273261000
+      ],
+      "step-9": [
+        120,
+        3951.399,
+        185272392
+      ],
+      "state-hash": [
+        120,
+        2935.091,
+        671102336
+      ],
+      "save-verify-new": [
+        1,
+        2730.659,
+        545005064
+      ],
+      "hash-serialize": [
+        120,
+        2169.36,
+        612351304
+      ],
+      "observations": [
+        120,
+        2017.669,
+        259154976
+      ],
+      "save-verify-old": [
+        1,
+        1574.684,
+        540446232
+      ],
+      "save-encode": [
+        1,
+        815.156,
+        435327232
+      ],
+      "invariant-ValidateCapitalDemandInvariants": [
+        121,
+        813.377,
+        25885440
+      ],
+      "history-record": [
+        83,
+        738.242,
+        124293368
+      ],
+      "invariant-ValidateLogisticsInvariants": [
+        121,
+        580.586,
+        5547448
+      ],
+      "hash-sha256": [
+        120,
+        486.44,
+        114480
+      ],
+      "hash-prepare": [
+        120,
+        277.424,
+        58620176
+      ],
+      "save-envelope": [
+        1,
+        184.63,
+        95470200
+      ],
+      "field-total-CapitalOffers": [
+        83,
+        148.525,
+        9553344
+      ],
+      "offer-graph": [
+        2294,
+        90.53,
+        6948888
+      ],
+      "save-gzip": [
+        1,
+        75.285,
+        8380656
+      ],
+      "step-4": [
+        120,
+        32.26,
+        1681000
+      ],
+      "save-write-flush": [
+        1,
+        20.777,
+        0
+      ],
+      "step-5": [
+        120,
+        11.19,
+        221400
+      ],
+      "section-World": [
+        1,
+        10.817,
+        2187888
+      ],
+      "offer-serialize": [
+        2294,
+        10.768,
+        1861104
+      ],
+      "section-Commands": [
+        1,
+        7.808,
+        2016192
+      ],
+      "section-Ledger": [
+        1,
+        4.023,
+        2026632
+      ],
+      "section-demand": [
+        1,
+        2.756,
+        1168464
+      ],
+      "section-Requests": [
+        1,
+        1.731,
+        160256
+      ],
+      "section-offers": [
+        1,
+        1.412,
+        604056
+      ],
+      "section-Results": [
+        1,
+        0.986,
+        243360
+      ],
+      "save-replace": [
+        1,
+        0.164,
+        0
+      ]
+    },
+    "counts": {
+      "offer-chars": 528856,
+      "offers-reused": 185885,
+      "offers-written": 2294,
+      "canonicalBytes": 592571708,
+      "save-raw-bytes": 34487793,
+      "bytes-Commands": 1425768,
+      "bytes-Results": 177731,
+      "bytes-Requests": 61831,
+      "bytes-Ledger": 1411604,
+      "bytes-World": 1785336,
+      "bytes-offers": 530230,
+      "bytes-demand": 1102834
+    },
+    "window": {}
+  }
+]
