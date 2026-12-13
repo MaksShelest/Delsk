@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Trace.cs" />
+    <Reference Include="Microsoft.Diagnostics.Tracing.TraceEvent" HintPath="$(TRACE_DLL)" />
+    <Reference Include="Microsoft.Diagnostics.FastSerialization" HintPath="$(TRACE_PATH)/Microsoft.Diagnostics.FastSerialization.dll" />
+  </ItemGroup>
+</Project>
