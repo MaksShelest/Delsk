@@ -1,0 +1,684 @@
+{
+  "cost": {
+    "base": {
+      "Tick": 19000,
+      "rows": 66203,
+      "postings": 19173,
+      "vehicles": 4,
+      "trips": [
+        8128,
+        6868
+      ],
+      "kitRows": 0,
+      "materials": 9,
+      "tripRows": 80,
+      "preparedPositions": [
+        54340,
+        44722
+      ],
+      "fleet": {
+        "us": [
+          17024.26,
+          16594.79,
+          17186.73,
+          19630.2,
+          16590.56
+        ],
+        "bytes": 2624
+      },
+      "equipment": 0,
+      "logistics": {
+        "us": [
+          21400.81,
+          18263.87,
+          19320.2,
+          19237.07,
+          8306.05
+        ],
+        "bytes": 117925
+      },
+      "delivery": {
+        "us": [
+          17199.29,
+          2886.42,
+          3028.05,
+          2496.47,
+          2030.49
+        ],
+        "bytes": 1196768
+      },
+      "eventIndex": {
+        "delta": 2564096,
+        "refresh": {
+          "us": [
+            0.044,
+            0.03,
+            0.03,
+            0.031,
+            0.03
+          ],
+          "bytes": 0
+        },
+        "rebuild": {
+          "us": [
+            11575.5,
+            11797.5,
+            13376.5,
+            11723.8,
+            13147.6
+          ],
+          "bytes": 4091096
+        }
+      },
+      "ledgerIndex": null,
+      "state": "e319aa8af91c675240f3346a2c92710d8151005a6ef134df8c6260cd38726c4d"
+    },
+    "kits": {
+      "Tick": 19000,
+      "rows": 66203,
+      "postings": 19173,
+      "vehicles": 4,
+      "trips": [
+        8128,
+        6868
+      ],
+      "kitRows": 0,
+      "materials": 9,
+      "tripRows": 80,
+      "preparedPositions": [
+        54340,
+        44722
+      ],
+      "fleet": {
+        "us": [
+          24.9,
+          8.43,
+          20.09,
+          30.38,
+          30.99
+        ],
+        "bytes": 2880
+      },
+      "equipment": 0,
+      "logistics": {
+        "us": [
+          23504.64,
+          20930.38,
+          20553.26,
+          22198.5,
+          22693.14
+        ],
+        "bytes": 136221
+      },
+      "delivery": {
+        "us": [
+          3947.69,
+          3714.67,
+          3975.45,
+          4450.85,
+          1578.45
+        ],
+        "bytes": 1193887
+      },
+      "eventIndex": {
+        "delta": 2564096,
+        "refresh": {
+          "us": [
+            0.052,
+            0.038,
+            0.038,
+            0.03,
+            0.03
+          ],
+          "bytes": 0
+        },
+        "rebuild": {
+          "us": [
+            6253.5,
+            5300.6,
+            7527.3,
+            9721.3,
+            5627.2
+          ],
+          "bytes": 4091096
+        }
+      },
+      "ledgerIndex": null,
+      "state": "e319aa8af91c675240f3346a2c92710d8151005a6ef134df8c6260cd38726c4d"
+    },
+    "events": {
+      "Tick": 19000,
+      "rows": 66203,
+      "postings": 19173,
+      "vehicles": 4,
+      "trips": [
+        8128,
+        6868
+      ],
+      "kitRows": 0,
+      "materials": 9,
+      "tripRows": 80,
+      "preparedPositions": [
+        54340,
+        44722
+      ],
+      "fleet": {
+        "us": [
+          20479.01,
+          23312.2,
+          18466.14,
+          17014.2,
+          17645.57
+        ],
+        "bytes": 2624
+      },
+      "equipment": 0,
+      "logistics": {
+        "us": [
+          2253.77,
+          2411.1,
+          2031.23,
+          2077.66,
+          2040.65
+        ],
+        "bytes": 136352
+      },
+      "delivery": {
+        "us": [
+          2816.49,
+          2668.12,
+          2786.49,
+          2605.57,
+          2576.95
+        ],
+        "bytes": 1196768
+      },
+      "eventIndex": {
+        "delta": 2564384,
+        "refresh": {
+          "us": [
+            0.04,
+            0.03,
+            0.031,
+            0.03,
+            0.03
+          ],
+          "bytes": 0
+        },
+        "rebuild": {
+          "us": [
+            13861.1,
+            13554.7,
+            15962.9,
+            14356.2,
+            13773.1
+          ],
+          "bytes": 4091096
+        }
+      },
+      "ledgerIndex": null,
+      "state": "e319aa8af91c675240f3346a2c92710d8151005a6ef134df8c6260cd38726c4d"
+    },
+    "ledger": {
+      "Tick": 19000,
+      "rows": 66203,
+      "postings": 19173,
+      "vehicles": 4,
+      "trips": [
+        8128,
+        6868
+      ],
+      "kitRows": 0,
+      "materials": 9,
+      "tripRows": 80,
+      "preparedPositions": [
+        54340,
+        44722
+      ],
+      "fleet": {
+        "us": [
+          15871.2,
+          17049.28,
+          18057.05,
+          19271.9,
+          11496.02
+        ],
+        "bytes": 2624
+      },
+      "equipment": 0,
+      "logistics": {
+        "us": [
+          20301.24,
+          20304.01,
+          20241.02,
+          13407.92,
+          6115.16
+        ],
+        "bytes": 116529
+      },
+      "delivery": {
+        "us": [
+          3107.47,
+          2393.1,
+          1656.2,
+          1634.45,
+          1688.33
+        ],
+        "bytes": 167720
+      },
+      "eventIndex": {
+        "delta": 2564096,
+        "refresh": {
+          "us": [
+            0.038,
+            0.048,
+            0.03,
+            0.029,
+            0.029
+          ],
+          "bytes": 0
+        },
+        "rebuild": {
+          "us": [
+            11394.8,
+            11392,
+            13659.8,
+            11532,
+            11592.3
+          ],
+          "bytes": 4091096
+        }
+      },
+      "ledgerIndex": {
+        "delta": 602760,
+        "refresh": {
+          "us": [
+            0.047,
+            0.042,
+            0.041,
+            0.049,
+            10.413
+          ],
+          "bytes": 0
+        },
+        "rebuild": {
+          "us": [
+            994.2,
+            1200.8,
+            983.3,
+            996.2,
+            955.4
+          ],
+          "bytes": 1085040
+        }
+      },
+      "state": "e319aa8af91c675240f3346a2c92710d8151005a6ef134df8c6260cd38726c4d"
+    }
+  },
+  "fixed": {
+    "base": {
+      "Tick": 19000,
+      "rows": 66203,
+      "postings": 19173,
+      "vehicles": 4,
+      "trips": [
+        8128,
+        6868
+      ],
+      "kitRows": 0,
+      "materials": 9,
+      "tripRows": 80,
+      "preparedPositions": [
+        54340,
+        44722
+      ],
+      "fleet": {
+        "us": [
+          9750.34,
+          9880.09,
+          9669.68,
+          9544.69,
+          9411.56
+        ],
+        "bytes": 2624
+      },
+      "equipment": 0,
+      "logistics": {
+        "us": [
+          10913.28,
+          10483.69,
+          10291.8,
+          17527.98,
+          11075.92
+        ],
+        "bytes": 136192
+      },
+      "delivery": {
+        "us": [
+          1985.38,
+          2009.29,
+          2045.84,
+          2526.74,
+          2204.85
+        ],
+        "bytes": 1196768
+      },
+      "eventIndex": {
+        "delta": 2564264,
+        "refresh": {
+          "us": [
+            0.004,
+            0.004,
+            0.004,
+            0.004,
+            0.004
+          ],
+          "bytes": 0
+        },
+        "rebuild": {
+          "us": [
+            8649.2,
+            9693.2,
+            11686.9,
+            9445,
+            8293.7
+          ],
+          "bytes": 4091096
+        }
+      },
+      "ledgerIndex": null,
+      "state": "e319aa8af91c675240f3346a2c92710d8151005a6ef134df8c6260cd38726c4d"
+    },
+    "kits": {
+      "Tick": 19000,
+      "rows": 66203,
+      "postings": 19173,
+      "vehicles": 4,
+      "trips": [
+        8128,
+        6868
+      ],
+      "kitRows": 0,
+      "materials": 9,
+      "tripRows": 80,
+      "preparedPositions": [
+        54340,
+        44722
+      ],
+      "fleet": {
+        "us": [
+          3.13,
+          3.87,
+          2.75,
+          2.72,
+          2.73
+        ],
+        "bytes": 2880
+      },
+      "equipment": 0,
+      "logistics": {
+        "us": [
+          10785.32,
+          11314.25,
+          10571.58,
+          12151.87,
+          11868.2
+        ],
+        "bytes": 136192
+      },
+      "delivery": {
+        "us": [
+          2159.73,
+          1917.8,
+          2176.9,
+          2604.12,
+          2103.71
+        ],
+        "bytes": 1196768
+      },
+      "eventIndex": {
+        "delta": 2564096,
+        "refresh": {
+          "us": [
+            0.003,
+            0.003,
+            0.003,
+            0.003,
+            0.003
+          ],
+          "bytes": 0
+        },
+        "rebuild": {
+          "us": [
+            8191.6,
+            8576.7,
+            10042.8,
+            8330.6,
+            8655.5
+          ],
+          "bytes": 4091096
+        }
+      },
+      "ledgerIndex": null,
+      "state": "e319aa8af91c675240f3346a2c92710d8151005a6ef134df8c6260cd38726c4d"
+    },
+    "events": {
+      "Tick": 19000,
+      "rows": 66203,
+      "postings": 19173,
+      "vehicles": 4,
+      "trips": [
+        8128,
+        6868
+      ],
+      "kitRows": 0,
+      "materials": 9,
+      "tripRows": 80,
+      "preparedPositions": [
+        54340,
+        44722
+      ],
+      "fleet": {
+        "us": [
+          10185.99,
+          9568.66,
+          9708.07,
+          10347.03,
+          11042.81
+        ],
+        "bytes": 2624
+      },
+      "equipment": 0,
+      "logistics": {
+        "us": [
+          468.17,
+          466.81,
+          466.17,
+          906.46,
+          640.54
+        ],
+        "bytes": 136352
+      },
+      "delivery": {
+        "us": [
+          1887.67,
+          1844.24,
+          2105.79,
+          1894.08,
+          1909.48
+        ],
+        "bytes": 1196768
+      },
+      "eventIndex": {
+        "delta": 2564096,
+        "refresh": {
+          "us": [
+            0.003,
+            0.003,
+            0.003,
+            0.003,
+            0.003
+          ],
+          "bytes": 0
+        },
+        "rebuild": {
+          "us": [
+            7711.8,
+            7470.5,
+            12499.8,
+            7772.6,
+            8010.5
+          ],
+          "bytes": 4091096
+        }
+      },
+      "ledgerIndex": null,
+      "state": "e319aa8af91c675240f3346a2c92710d8151005a6ef134df8c6260cd38726c4d"
+    },
+    "ledger": {
+      "Tick": 19000,
+      "rows": 66203,
+      "postings": 19173,
+      "vehicles": 4,
+      "trips": [
+        8128,
+        6868
+      ],
+      "kitRows": 0,
+      "materials": 9,
+      "tripRows": 80,
+      "preparedPositions": [
+        54340,
+        44722
+      ],
+      "fleet": {
+        "us": [
+          10119.91,
+          10290.69,
+          12971.39,
+          10913.02,
+          9989.56
+        ],
+        "bytes": 2624
+      },
+      "equipment": 0,
+      "logistics": {
+        "us": [
+          11776.63,
+          12629.41,
+          11324.21,
+          11090.72,
+          11125.62
+        ],
+        "bytes": 136192
+      },
+      "delivery": {
+        "us": [
+          603.45,
+          2303.09,
+          643.12,
+          690.8,
+          581.67
+        ],
+        "bytes": 166064
+      },
+      "eventIndex": {
+        "delta": 2564096,
+        "refresh": {
+          "us": [
+            0.004,
+            0.005,
+            0.004,
+            0.004,
+            0.004
+          ],
+          "bytes": 0
+        },
+        "rebuild": {
+          "us": [
+            8244,
+            9102.8,
+            9553,
+            7399,
+            7169.5
+          ],
+          "bytes": 4091096
+        }
+      },
+      "ledgerIndex": {
+        "delta": 602760,
+        "refresh": {
+          "us": [
+            0.004,
+            0.004,
+            0.004,
+            0.004,
+            0.004
+          ],
+          "bytes": 0
+        },
+        "rebuild": {
+          "us": [
+            1080,
+            1150.1,
+            1192.1,
+            1241.2,
+            1170.9
+          ],
+          "bytes": 1085040
+        }
+      },
+      "state": "e319aa8af91c675240f3346a2c92710d8151005a6ef134df8c6260cd38726c4d"
+    }
+  },
+  "checks": {
+    "n": 60,
+    "broken": {
+      "duplicate": "Sequence contains more than one matching element",
+      "missing": "Sequence contains no matching element",
+      "overflow": "Arithmetic operation resulted in an overflow.",
+      "wrongQuantity": "Freight receipt counters mismatch",
+      "extraFunding": "Delivery ledger mismatch",
+      "wrongReason": "Delivery ledger mismatch",
+      "afterCommit": "Delivery ledger mismatch"
+    },
+    "kits": {
+      "both": 1030,
+      "overflow": true
+    },
+    "first": "43b1c53facbb609aa06c77eac9815f927eb388ef1736c8bfa798701de319aba1",
+    "final": {
+      "Tick": 19060,
+      "state": "eccb4b86f584a9d53331d5b66f3942c04fc750d10586a664a469fa6b7412bb96",
+      "controllers": "974d9276f35effaab23cee958d0a409b0dcd976d771da301861cbdac5cedfc99",
+      "events": "45a159c16576a585486113293ae218f3d99d4ddb3e30acc4c3f6b7073fd158df",
+      "ledger": "1e8ad56df6e46ed455e1bcdef9b199b4526a381eb0043c2e040c48df53c730b9",
+      "commands": "84c00de351ea6db0d0e514f58e283d130ab591b678b07b28125517d4bbb7197b",
+      "results": "59b62271dce2013f566fd9e822a3cbb6593c2f368034422174330f2e57b1952f",
+      "samples": "3f5e13e681a1e6155e6e63328f37f3137d579093baab2553e36620d62dfeec47"
+    },
+    "replay": "eccb4b86f584a9d53331d5b66f3942c04fc750d10586a664a469fa6b7412bb96",
+    "observations": [
+      "4a075385dabedb65d6a5e79afc51a40e4219d811b8ebcf102ee6da0d44cbb166",
+      "433fbc614e3a491aaedb843049a66f4010e02c1722987c766a0020cb45555356",
+      "76576ef5eeaead8cd16add9132ca6058a0442de0df4c66890b478a94454f78e9"
+    ]
+  },
+  "checksSHA256": {
+    "base": "1eaedb3ac345e2c0da9fe00a08d88f281e6c78f551e22d53bb3411d0f0add5d4",
+    "kits": "1eaedb3ac345e2c0da9fe00a08d88f281e6c78f551e22d53bb3411d0f0add5d4",
+    "events": "1eaedb3ac345e2c0da9fe00a08d88f281e6c78f551e22d53bb3411d0f0add5d4",
+    "ledger": "1eaedb3ac345e2c0da9fe00a08d88f281e6c78f551e22d53bb3411d0f0add5d4"
+  },
+  "binaries": {
+    "verify/Simulation.Tests.dll": "7497c08bf69b6b12194147a7f0f277e2eb5a7cf015740659857fa38325f43877",
+    "probe/Simulation.Tests.dll": "0b92bcecb3e717d1c78a9e972c28cb1e2913bc19ecfd7cd1876d106ca7edb1d4",
+    "unit/Simulation.Tests.dll": "b6b652f7116cea71a2266a443a6bde93a3d6475ccd041fe5a34ba543727e8aff"
+  },
+  "xUnit": {
+    "base": "Simulation.Tests  Total: 221, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 37.357s",
+    "kits": "Simulation.Tests  Total: 221, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 36.582s",
+    "events": "Simulation.Tests  Total: 221, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 40.968s",
+    "ledger": "Simulation.Tests  Total: 221, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 39.349s"
+  }
+}
