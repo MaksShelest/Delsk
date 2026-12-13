@@ -306,6 +306,19 @@ async function refresh(){
  if(page==='detail')renderDetail();
  if(page==='science'&&window.scienceTick)await window.scienceTick();
 }
+let finalCardKey='';
+function showFinalProgress(series,job){
+ const key=attemptKey()+'/'+job.status;
+ if(key===finalCardKey)return;
+ finalCardKey=key;
+ $('live-progress').hidden=true;
+ const path='runs/'+job.id+'/'+job.attempt+'/run-progress.json';
+ api(query('/api/preview',{id:series.id,path})).then(file=>{
+  if(finalCardKey!==key||key!==attemptKey()+'/'+currentJob()?.status)return;
+  setContent('live-progress',performanceFacts(JSON.parse(file.text),series,job));
+  $('live-progress').hidden=false;
+ }).catch(()=>{ /* У ранних версий остаётся сводка попытки. */ });
+}
 function renderDetail(){
  const s=currentSeries();if(!s){showPage('catalog');return;}
  $('detail-name').textContent=s.name??s.plan.id;$('detail-id').textContent=s.id+' · '+(/^[0-9a-f]{40}$/.test(s.commit||'')?(s.commitVerified?'Git '+s.commit.slice(0,12):'Git '+s.commit.slice(0,12)+' · есть незафиксированные изменения'):'коммит Git не подтверждён');$('archive').textContent=s.archived?'Вернуть из архива':'В архив';
@@ -319,11 +332,16 @@ function renderDetail(){
  if(!hiring&&detailTab==='hiring')setDetailTab('overview');
  $('detail-name').dataset.series=s.id;
  const active=s.jobs.find(j=>j.status==='running'),p=active?.progress,completed=s.jobs.filter(j=>j.status==='succeeded').length;
- $('live-progress').hidden=!active;
- if(active)setContent('live-progress',performanceFacts(p,s,active));
  const old=$('job').value,html=s.jobs.map(j=>'<option value="'+esc(j.id)+'">'+esc(j.id)+' · '+labels[j.status]+'</option>').join('');
  if($('job').innerHTML!==html){$('job').innerHTML=html;if(s.jobs.some(j=>j.id===old))$('job').value=old;else $('job').value=(active??s.jobs[0]).id;updateAttempts();}
  const chosen=currentJob();
+ if(!active&&!hiring&&detailTab==='overview'&&chosen?.attempt&&Number($('attempt').value)===chosen.attempt){
+  showFinalProgress(s,chosen);
+ }else{
+  finalCardKey='';
+  $('live-progress').hidden=!active;
+  if(active)setContent('live-progress',performanceFacts(p,s,active));
+ }
  $('analysis').hidden=!chosen?.attempt;
  const finalAttempt=chosen?.status==='succeeded'&&Number($('attempt').value)===chosen.attempt;
  $('pack-analysis').textContent=finalAttempt?'Скачать пакет результата .zip':'Скачать пакет текущего снимка .zip';
@@ -823,7 +841,7 @@ function durationText(x){
 function performanceFacts(p,series,job){
  if(!p)return '<p>Подготовка мира. Ожидаем первое измерение.</p>';
  const paused=p.status==='paused', historical=paused?p.beforePause:p;
- const ending={completed:'Завершён',failed:'Ошибка',cancelled:'Остановлен',timeout:'Ошибка',interrupted:'Прерван'};
+ const ending={succeeded:'Завершён',completed:'Завершён',failed:'Ошибка',cancelled:'Остановлен',timeout:'Ошибка',interrupted:'Прерван'};
  const finished=ending[job?.status]??ending[p.status];
  const phase={checkpointing:'Сохранение',exporting:'Экспорт','waiting-model':'Ожидание модели',voting:'Голосование','model-preflight':'Проверка модели'}[p.status];
  const status=finished??(paused?'На паузе':'Выполняется');
@@ -892,7 +910,8 @@ async function loadDiagnostics(){
   try{const file=await api(query('/api/preview',{id:selectedId,path:'runs/'+job.id+'/'+$('attempt').value+'/run-progress.json'}));progress=JSON.parse(file.text);}
   catch(e){progress=null;}
  }
- const facts=performanceFacts(progress,currentSeries(),Number($('attempt').value)===job.attempt?job:null);
+ const latest=Number($('attempt').value)===job.attempt;
+ const facts=latest&&job.status==='running'?'':performanceFacts(progress,currentSeries(),latest?job:null);
  const names=[...new Set(['checks/'+job.id+'-a'+$('attempt').value+'.stdout.log','checks/'+job.id+'-a'+$('attempt').value+'.stderr.log',...(job.logs||[]).map(path=>String(path).replace(/\\/g,'/').replace(selectedId+'/',''))])];
  const blocks=[];
  for(const path of names){

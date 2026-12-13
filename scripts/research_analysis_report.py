@@ -204,7 +204,7 @@ def report(s):
              '', f'{fmt(s.meta["id"])} / {fmt(job["id"])} / попытка {s.attempt}. '
              f'Выполнение до t{fmt(tick)}, экономика до t{fmt(at)}. '
              f'Статус задания в очереди — {fmt(job.get("status") if s.attempt == job.get("attempt") else s.status)}. '
-             f'Состояние исполнения Runner — {fmt(p.get("status") or s.status)}. ', '',
+             f'Состояние исполнения Runner — {fmt(p.get("status") or s.status)}.', '',
              f'Капитал города на t{fmt(at)} в монетах — {fmt(coins(samples.get("cityCapitalMinor")))}. '
              f'Режим — {fmt(job.get("mode"))}.', '', '## Паспорт', '',
              f'Формат 1 · снимок {s.info["snapshotId"]} · UTC {s.info["observedUtc"]}',
