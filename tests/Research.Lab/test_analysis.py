@@ -59,7 +59,7 @@ class AnalysisTests(unittest.TestCase):
         text, index, data = self.archive(snap)
         self.assertIn('Промежуточный снимок', text)
         self.assertIn('t12 из 50', text)
-        self.assertIn('| 2 | 0 | 51 | 82 | нет данных', text)
+        self.assertIn('| 2 | 0,00 | 0,51 | 0,82 |', text)
         self.assertIn('1/2 (50.0%)', text)
         self.assertIn('HttpTimeout', text)
         self.assertIn('local-fixture', text)
@@ -86,7 +86,7 @@ class AnalysisTests(unittest.TestCase):
                 before = {f:f.read_bytes() for f in self.run.iterdir()}
                 text, index, data = self.archive(self.snapshot())
                 self.assertEqual(status, index['status'])
-                self.assertIn('performance.jsonl', index['excluded'])
+                self.assertIn('runs/j/1/performance.jsonl', index['excluded'])
                 self.assertIn('30 / 60 с — нет данных', text)
                 self.assertEqual(status=='succeeded', '· Итог ·' in text)
                 if status != 'paused':
@@ -100,5 +100,36 @@ class AnalysisTests(unittest.TestCase):
         (self.run/'run-progress.json').unlink()
         text, index, _ = self.archive(self.snapshot())
         self.assertIsNone(index['tick'])
-        self.assertIn('сотых монеты — нет данных', text)
+        self.assertIn('в монетах — нет данных', text)
         self.assertIn('Средняя нет данных', text)
+
+    def test_paused_algorithmic_snapshot(self):
+        self.job.update(mode='algorithmic', ticks=10000)
+        def sample(tick, seconds, status, ms):
+            return dict(version=3, status=status, tick=tick, elapsedSeconds=seconds,
+                        phases=dict(observations=dict(calls=tick, milliseconds=ms)),
+                        scale=dict(tick=5180))
+
+        rows = [sample(5110, 310, 'running', 100),
+                dict(sample(5180, 349, 'running', 33000), ticksPerSecond30=1.872376, ticksPerSecond60=2.940779)]
+        rows += [sample(5187, t, 'paused', 35000) for t in range(353, 464, 5)]
+        self.rows.write_bytes(b'{"tick":5160,"cityCapitalMinor":-123}\n')
+        (self.run/'performance.jsonl').write_text(''.join(json.dumps(r)+'\n' for r in rows), encoding='utf-8')
+        self.write(self.run/'run-progress.json', rows[-1])
+        text, index, data = self.archive(self.snapshot())
+        self.assertIn('Перед паузой, последнее измерение t5180', text)
+        self.assertIn('t5180–t5187', text)
+        self.assertIn('| observations | 7 | 2000 |', text)
+        self.assertEqual(1, text.count('| paused |'))
+        self.assertIn('−1,23', text)
+        self.assertIn('экономика до t5160', text)
+        self.assertIn('измерен на t5180', text)
+        self.assertIn('/runs/j/1/manifest.json', text)
+        self.assertNotIn('Отправлено', text)
+        self.assertEqual('paused', index['status'])
+        self.assertIn(b'-123', data['runs/j/1/economy-samples.jsonl'])
+        saved = dict(tick=5187, ticksPerSecond30=1.7, ticksPerSecond60=2.9)
+        self.write(self.run/'run-progress.json', dict(rows[-1], beforePause=saved))
+        text, _, data = self.archive(self.snapshot())
+        self.assertIn('последнее измерение t5187', text)
+        self.assertEqual(saved, json.loads(data['runs/j/1/run-progress.json'])['beforePause'])

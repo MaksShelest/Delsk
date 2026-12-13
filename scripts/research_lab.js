@@ -214,7 +214,9 @@ const renderedContent=new WeakMap();
 function setContent(id,html){
  const element=$(id);
  if(renderedContent.get(element)===html)return;
+ const opened=element.querySelector('.run-tech[open]');
  element.innerHTML=html;renderedContent.set(element,html);
+ if(opened)element.querySelector('.run-tech')?.setAttribute('open','');
 }
 function renderOverview(){
  const jobs=state.series.flatMap(s=>s.jobs);
@@ -232,7 +234,7 @@ function renderQueue(){
  if(active){
   const [s,j]=active,p=j.progress;
   const controls=s.plan.hiring?'':'<div class="button-row">'+[[p?.status==='paused'?'running':'paused',p?.status==='paused'?'Продолжить прогон':'Пауза прогона'],['cancelled','Остановить прогон']].map(([action,label])=>'<button data-control="'+action+'" data-series="'+esc(s.id)+'">'+label+'</button>').join('')+'</div>';
-  setContent('active-run','<article class="panel"><div class="section-title"><h2>Активный прогон</h2>'+openButton(s,j,'Управление прогоном')+'</div><p>'+esc(s.name??s.plan.id)+' · '+esc(j.id)+' · seed '+j.seed+' · попытка '+j.attempt+' · готово '+s.jobs.filter(run=>run.status==='succeeded').length+' / '+s.jobs.length+'</p><p>'+esc(p?'Тик '+p.tick+' / '+p.target+' · '+Math.round(p.percent)+'% · '+'средняя '+rate(p.ticksPerSecond)+' · 30 с '+rate(p.ticksPerSecond30)+' · 60 с '+rate(p.ticksPerSecond60):'Runner запускается')+'</p><progress aria-label="Ход активного прогона" max="100" value="'+(p?.percent??0)+'"></progress><p>'+esc(diagnosis(p,j))+' Осталось '+esc(etaText(p))+'.</p>'+controls+'</article>');
+  setContent('active-run','<article class="panel"><div class="section-title"><h2>Активный прогон</h2>'+openButton(s,j,'Управление прогоном')+'</div><p>'+esc(s.name??s.plan.id)+' · '+esc(j.id)+' · seed '+j.seed+' · попытка '+j.attempt+' · готово '+s.jobs.filter(run=>run.status==='succeeded').length+' / '+s.jobs.length+'</p>'+performanceFacts(p,s,j)+controls+'</article>');
  }else setContent('active-run','<div class="panel"><h2>Активный прогон</h2><p>Сейчас ни один прогон не выполняется.</p></div>');
  const waiting=rows.filter(([,j])=>j.status==='queued'||retryStatuses.includes(j.status));
  const pages=Math.max(1,Math.ceil(waiting.length/queuePageSize));
@@ -317,13 +319,14 @@ function renderDetail(){
  if(!hiring&&detailTab==='hiring')setDetailTab('overview');
  $('detail-name').dataset.series=s.id;
  const active=s.jobs.find(j=>j.status==='running'),p=active?.progress,completed=s.jobs.filter(j=>j.status==='succeeded').length;
- const limit=active?.timeoutSeconds??s.plan.timeoutSeconds??180;
  $('live-progress').hidden=!active;
- if(active)$('live-progress').innerHTML=performanceFacts(p,s)+'<progress aria-label="Ход прогона" max="100" value="'+(p?.percent??0)+'"></progress><p>'+esc(diagnosis(p))+' Лимит '+limit+' с.</p>';
+ if(active)setContent('live-progress',performanceFacts(p,s,active));
  const old=$('job').value,html=s.jobs.map(j=>'<option value="'+esc(j.id)+'">'+esc(j.id)+' · '+labels[j.status]+'</option>').join('');
  if($('job').innerHTML!==html){$('job').innerHTML=html;if(s.jobs.some(j=>j.id===old))$('job').value=old;else $('job').value=(active??s.jobs[0]).id;updateAttempts();}
  const chosen=currentJob();
  $('analysis').hidden=!chosen?.attempt;
+ const finalAttempt=chosen?.status==='succeeded'&&Number($('attempt').value)===chosen.attempt;
+ $('pack-analysis').textContent=finalAttempt?'Скачать пакет результата .zip':'Скачать пакет текущего снимка .zip';
  if($('analysis').dataset.selection!==attemptKey()){
   $('analysis').dataset.selection=attemptKey();$('analysis').open=false;
   $('analysis-text').hidden=true;$('analysis-status').textContent='';
@@ -719,7 +722,7 @@ function etaText(p){
  if(p.stalledSeconds>=5)return 'нет продвижения';
  if(p.estimatedRemainingSeconds==null)return 'недостаточно данных';
  const left=p.estimatedRemainingSeconds;
- return '≈ '+(left>=60?Math.round(left/60)+' мин':Math.max(1,Math.round(left))+' с')+' по окну '+p.etaWindowSeconds+' с';
+ return '≈ '+durationText(left)+' по окну '+p.etaWindowSeconds+' с';
 }
 function involvement(m){
  if(!m?.resolved)return '';
@@ -727,7 +730,7 @@ function involvement(m){
  const reasons=Object.entries(m.fallbackReasons??{}).map(([k,v])=>k+' × '+v).join(', ');
  return '<p>'+esc('Из разрешённых решений применено моделью '+ratio(m.appliedDecisions)+' · заменено алгоритмом '+ratio(m.fallbacks)+(reasons?' · '+reasons:''))+'</p>';
 }
-function rate(x){return x==null?'—':Number(x).toFixed(2)+' тик/с';}
+function rate(x){return x==null?'—':Number(x).toFixed(2).replace('.',',')+' тик/с';}
 function diagnosis(p){
  if(!p)return 'Runner готовит мир. Первый heartbeat ещё не получен.';
  const beat=Date.parse(p.heartbeatAt),age=Number.isFinite(beat)?(Date.now()-beat)/1000:null,status=p.status||p.phase;
@@ -812,18 +815,43 @@ function samaraClock(iso){
  const t=Date.parse(iso);if(!Number.isFinite(t))return '—';
  return new Date(t).toLocaleString('ru-RU',{timeZone:'Europe/Samara',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' (Самара)';
 }
-function performanceFacts(p,series){
- if(!p)return '<p>Ожидание первого heartbeat.</p>';
- const seconds=x=>x==null?'—':Number(x).toFixed(1)+' с';
- const cards=[[p.version===3?'Средняя за активное время':'Средняя E4',rate(p.ticksPerSecond)],
-  ['За 30 с',rate(p.ticksPerSecond30)],['За 60 с',rate(p.ticksPerSecond60)],
-  ['Этап',p.status==='running'?'Расчёт':labels[p.status]??p.status],['Осталось',etaText(p)]];
- return '<div class="metric-grid">'+cards.map(([k,v])=>'<div class="metric"><span>'+esc(k)+'</span><strong style="font-size:17px">'+esc(v)+'</strong></div>').join('')+
-  '</div><p>'+esc('Прошло '+seconds(p.elapsedSeconds)+' · активно '+seconds(p.activeSeconds)+' · ручная пауза '+seconds(p.pauseSeconds)+
-  ' · ожидание модели '+seconds(p.modelWaitSeconds)+(p.modelQueue?' · в очереди '+p.modelQueue.waiting+' · выполняется '+p.modelQueue.active:''))+'</p>'+
-  '<p class="muted">'+esc('Тик '+p.tick+' из '+p.target+' · heartbeat '+samaraClock(p.heartbeatAt)+' · последнее продвижение '+samaraClock(p.lastAdvancedAt)+
-  ' · пик памяти Runner '+(p.peakWorkingSetBytes?bytes(p.peakWorkingSetBytes):'—')+' · экспорт '+seconds(p.exportMilliseconds==null?null:p.exportMilliseconds/1000)+
-  ' · серия '+(series?.bytes?bytes(series.bytes):'—'))+'</p>'+involvement(p.decisions);
+function durationText(x){
+ if(x==null)return '—';
+ const n=Math.max(0,Math.round(x)),h=Math.floor(n/3600),m=Math.floor(n%3600/60);
+ return [h&&h+' ч',m&&m+' мин',(!h||!m)&&n%60+' с'].filter(Boolean).join(' ');
+}
+function performanceFacts(p,series,job){
+ if(!p)return '<p>Подготовка мира. Ожидаем первое измерение.</p>';
+ const paused=p.status==='paused', historical=paused?p.beforePause:p;
+ const ending={completed:'Завершён',failed:'Ошибка',cancelled:'Остановлен',timeout:'Ошибка',interrupted:'Прерван'};
+ const finished=ending[job?.status]??ending[p.status];
+ const phase={checkpointing:'Сохранение',exporting:'Экспорт','waiting-model':'Ожидание модели',voting:'Голосование','model-preflight':'Проверка модели'}[p.status];
+ const status=finished??(paused?'На паузе':'Выполняется');
+ const counter=n=>n==null?'—':String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+ const pct=p.percent??(p.target?100*p.tick/p.target:0);
+ const total=counter(p.tick)+' / '+counter(p.target)+' тиков · '+Number(pct).toFixed(1).replace('.',',')+'%';
+ const sample=paused&&historical?'Перед паузой, последнее измерение t'+historical.tick:'';
+ const missing=historical?.ticksPerSecond60==null&& !finished;
+ const hint=paused?sample||'Нет измерения до остановки':missing?(p.version===3?'Для каждого окна нужен непрерывный интервал работы.':'В старой записи нет интервальных скоростей.'):'';
+ const budget=p.budget;
+ const time=['Активно '+durationText(p.activeSeconds),'Ручная пауза '+durationText(p.pauseSeconds)];
+ if(!paused&&!finished&&!phase)time.push('До цели '+etaText(p));
+ if(p.modelWaitSeconds)time.push('Ожидание модели '+durationText(p.modelWaitSeconds));
+ const limit=finished?'':budget?'Лимит активного времени '+durationText(budget.limitSeconds)+' · осталось '+durationText(budget.remainingSeconds):
+  job?.timeoutSeconds?'Лимит попытки '+durationText(job.timeoutSeconds)+' · остаток недоступен':'';
+ const tech=['Фаза '+(p.phase??p.status),'heartbeat '+samaraClock(p.heartbeatAt),'последнее продвижение '+samaraClock(p.lastAdvancedAt),
+  'пик памяти '+(p.peakWorkingSetBytes?bytes(p.peakWorkingSetBytes):'—'),'checkpoint '+(p.checkpointBytes==null?'—':bytes(p.checkpointBytes)),
+  'экспорт '+(p.exportMilliseconds==null?'—':Math.round(p.exportMilliseconds)+' мс'),'серия '+(series?.bytes?bytes(series.bytes):'—')];
+ if(p.modelQueue)tech.push('в очереди '+p.modelQueue.waiting+' · выполняется '+p.modelQueue.active);
+ const from=p.startTick?' · от t'+p.startTick:'';
+ return '<div class="run-facts"><div class="run-heading"><strong>'+esc(total+from)+'</strong><span>'+esc(status)+'</span></div>'+
+  '<progress aria-label="Ход прогона" max="100" value="'+esc(pct)+'"></progress>'+
+  (phase&&!finished?'<b>'+esc(phase)+'</b>':'')+(hint?'<p class="run-hint">'+esc(hint)+'</p>':'')+
+  '<div class="run-rates">'+[30,60].map(sec=>'<div>За '+sec+' с <strong>'+esc(rate(historical?.['ticksPerSecond'+sec]))+'</strong></div>').join('')+
+  '<div>'+(p.version===3?'Средняя за активное время':'Средняя E4')+' '+esc(rate(p.ticksPerSecond))+'</div></div>'+
+  '<p>'+esc(time.join(' · '))+'</p>'+(limit?'<p>'+esc(limit)+'</p>':'')+
+  '<details class="run-tech"><summary>Диагностика прогона</summary><p>'+esc(tech.join(' · '))+'</p>'+
+  (!finished?'<p>'+esc(diagnosis(p))+'</p>':'')+involvement(p.decisions)+'</details></div>';
 }
 function failureFacts(job,number){
  const result=job?.diagnostics?.[number];
@@ -864,14 +892,14 @@ async function loadDiagnostics(){
   try{const file=await api(query('/api/preview',{id:selectedId,path:'runs/'+job.id+'/'+$('attempt').value+'/run-progress.json'}));progress=JSON.parse(file.text);}
   catch(e){progress=null;}
  }
- const facts=performanceFacts(progress,currentSeries());
+ const facts=performanceFacts(progress,currentSeries(),Number($('attempt').value)===job.attempt?job:null);
  const names=[...new Set(['checks/'+job.id+'-a'+$('attempt').value+'.stdout.log','checks/'+job.id+'-a'+$('attempt').value+'.stderr.log',...(job.logs||[]).map(path=>String(path).replace(/\\/g,'/').replace(selectedId+'/',''))])];
  const blocks=[];
  for(const path of names){
   try{const r=await api(query('/api/preview',{id:selectedId,path,tail:'1'}));blocks.push('<h3>'+esc(path)+'</h3><p class="muted">'+bytes(r.size)+(r.cursor?' · показан конец, не весь файл':'')+'</p><pre>'+esc(r.text||'Журнал пуст')+'</pre>');}
   catch(e){blocks.push('<p class="muted">'+esc(path)+': '+esc(e.message)+'</p>');}
  }
- $('diagnostics').innerHTML=failureCard(job,Number($('attempt').value))+facts+(blocks.join('')||'<p>Журналов попытки пока нет.</p>');
+ setContent('diagnostics',failureCard(job,Number($('attempt').value))+facts+(blocks.join('')||'<p>Журналов попытки пока нет.</p>'));
 }
 function ballotOptions(count, selected='self'){
  const options=[['self','За себя'],...Array.from({length:count},(_,i)=>[String(i+2),'NPC '+(i+2)])];

@@ -25,7 +25,13 @@ def share(n, d):
 def table(headers, rows):
     def line(items):
         return '| ' + ' | '.join(map(fmt, items)) + ' |'
-    return [line(headers), line(['---'] * len(headers)), *(line(row) for row in rows), ''] if rows else [NA, '']
+    if not rows:
+        return []
+    keep = [i for i in range(len(headers)) if any(row[i] not in (None, '') for row in rows)]
+    if not keep:
+        return []
+    return [line(headers[i] for i in keep), line(['---'] * len(keep)),
+            *(line('—' if row[i] is None else row[i] for i in keep) for row in rows), '']
 
 
 def pairs(data, keys):
@@ -35,7 +41,113 @@ def pairs(data, keys):
                   discarded='Отброшено при публикации', errors='Ошибки', inputBytes='Вход, Б', outputBytes='Выход, Б',
                   queueMs='В очереди', latencyMs='Запросы', promptMs='Подготовка', validationMs='Проверка',
                   serverGenerationMs='Генерация', serverPromptMs='Обработка на сервере', serverLoadMs='Загрузка')
-    return ' · '.join(f'{labels[key]} {fmt(data.get(key))}' for key in keys)
+    return ' · '.join(f'{labels[key]} {fmt(data.get(key))}' for key in keys if data.get(key) is not None)
+
+
+def coins(value):
+    if not isinstance(value, int):
+        return None
+    whole, cents = divmod(abs(value), 100)
+    return ('−' if value < 0 else '') + f'{whole},{cents:02d}'
+
+
+def performance(s):
+    p = s.progress
+    hybrid = s.job.get('mode') == 'hybrid'
+    early, late = [], deque(maxlen=6)
+    previous = working = last = interval = None
+    paused = 0
+
+    def append(row):
+        nonlocal paused
+        if row is None:
+            return
+        phase = row.get('status') or row.get('phase')
+        if phase == 'paused':
+            paused += 1
+            if paused > 1:
+                return
+        else:
+            paused = 0
+        values = [row.get('tick'), row.get('elapsedSeconds'), phase,
+                  row.get('ticksPerSecond30'), row.get('ticksPerSecond60')]
+        if hybrid:
+            metrics = (row.get('modelQueue') or {}).get('metrics') or {}
+            values.extend(metrics.get(k) for k in ('sent','inputBytes','queueMs','latencyMs'))
+        (early if len(early) < 3 else late).append(values)
+
+    for row in s.rows('performance.jsonl'):
+        phase = row.get('status') or row.get('phase')
+        if phase == 'running':
+            last = row
+            working = None
+            if row.get('ticksPerSecond30') is not None or row.get('ticksPerSecond60') is not None:
+                working = row
+        if previous and previous.get('status', previous.get('phase')) == 'running' and (
+                isinstance(previous.get('tick'), int) and isinstance(row.get('tick'), int)
+                and previous['tick'] < row['tick'] and previous.get('phases') and row.get('phases')):
+            interval = previous, row
+        append(row)
+        previous = row
+
+    rates = p
+    title = ''
+    if p.get('status') == 'paused':
+        rates = p.get('beforePause', working) or {}
+        if rates:
+            title = f'Перед паузой, последнее измерение t{fmt(rates.get("tick"))}. '
+    windows = ' / '.join(fmt(rates.get(k)) for k in ('ticksPerSecond30','ticksPerSecond60'))
+    if not rates or all(rates.get(k) is None for k in ('ticksPerSecond30','ticksPerSecond60')):
+        windows = NA
+    lines = ['## Производительность', '', f'{title}Окна 30 / 60 с — {windows} тик/с. '
+             f'Средняя {fmt(p.get("ticksPerSecond"))} тик/с '
+             + ('за активное время.' if 'activeSeconds' in p else 'по старому heartbeat, включая возможную паузу.'), '']
+    facts = [('Heartbeat','heartbeatAt',''), ('Прошло','elapsedSeconds',' с'), ('Активно','activeSeconds',' с'),
+             ('Ручная пауза','pauseSeconds',' с'), ('Пик памяти','peakWorkingSetBytes',' Б'),
+             ('Checkpoint','checkpointBytes',' Б'), ('Экспорт','exportMilliseconds',' мс')]
+    if hybrid:
+        facts.append(('Ожидание модели','modelWaitSeconds',' с'))
+    lines += [' · '.join(f'{label} {fmt(p[key])}{unit}' for label,key,unit in facts if p.get(key) is not None), '']
+    scale = p.get('scale') or {}
+    if scale:
+        lines += [f'Масштаб коллекций измерен на t{fmt(scale.get("tick"))} · {fmt(scale)}.', '']
+    if p.get('dataBytes'):
+        lines += ['Размеры журналов в байтах — '+fmt({k:v for k,v in p['dataBytes'].items() if v is not None}), '']
+    headers = ['Тик','От старта, с','Этап','30 с','60 с']
+    if hybrid:
+        headers.extend(['Отправлено','Вход, Б','Очередь, мс','Ответы, мс'])
+    if early:
+        lines += ['Начало и конец performance.jsonl. Для каждой паузы оставлена первая запись. '
+                  'Длительность пауз приведена суммарно выше.', '']
+        rows = early + list(late)
+        if last and not any(r[1] == last.get('elapsedSeconds') for r in rows):
+            rows.insert(len(early), [last.get(k) for k in ('tick','elapsedSeconds','status','ticksPerSecond30','ticksPerSecond60')]
+                        + [None]*(len(headers)-5))
+        lines += table(headers, rows)
+    phases = p.get('phases') or {r['phase']: r for r in s.read('host-profile.json').get('phases', [])}
+    if not phases and not interval:
+        return lines
+    lines += ['Вложенные фазы не складываются. В policy-and-feedback входят подготовка запроса и проверка ответа, '
+              'в sampling-including-hash входит state-hash.', '']
+    if interval:
+        start, end = interval
+        rows = []
+        for name, value in end['phases'].items():
+            before = start['phases'].get(name, {})
+            def delta(key):
+                if value.get(key) is not None and before.get(key) is not None:
+                    return value[key] - before[key]
+            calls, ms = delta('calls'), delta('milliseconds')
+            if calls and calls > 0 and ms is not None:
+                rows.append([name, calls, ms, ms/calls, delta('allocatedBytes')])
+        if rows:
+            lines += [f'Последний рабочий интервал t{start["tick"]}–t{end["tick"]}. Разности счётчиков. '
+                      'Выделения за интервал не равны занятой памяти.', '']
+            lines += table(['Этап','Вызовы','мс','мс/вызов','Выделено, Б'], sorted(rows,key=lambda r:-r[2]))
+    if phases:
+        lines += ['Накоплено с начала попытки.', '']
+        lines += table(['Этап','Вызовы','мс'], [[k,v.get('calls'),v.get('milliseconds')] for k,v in phases.items()])
+    return lines
 
 
 def report(s):
@@ -89,14 +201,20 @@ def report(s):
                 if all(isinstance(v,int) for v in values):
                     person['propertyMinor'] = sum(values)
     lines = [f'# Delsk · {kind} · t{fmt(tick)} из {fmt(job.get("ticks"))}',
-             '', f'{fmt(s.meta["id"])} / {fmt(job["id"])} / попытка {s.attempt} · {fmt(s.status)}. '
-             f'Капитал города на t{fmt(at)} в сотых монеты — {fmt(samples.get("cityCapitalMinor"))}. '
+             '', f'{fmt(s.meta["id"])} / {fmt(job["id"])} / попытка {s.attempt}. '
+             f'Выполнение до t{fmt(tick)}, экономика до t{fmt(at)}. '
+             f'Статус задания в очереди — {fmt(job.get("status") if s.attempt == job.get("attempt") else s.status)}. '
+             f'Состояние исполнения Runner — {fmt(p.get("status") or s.status)}. ', '',
+             f'Капитал города на t{fmt(at)} в монетах — {fmt(coins(samples.get("cityCapitalMinor")))}. '
              f'Режим — {fmt(job.get("mode"))}.', '', '## Паспорт', '',
              f'Формат 1 · снимок {s.info["snapshotId"]} · UTC {s.info["observedUtc"]}',
              '', f'Старт t{fmt(s.start)} · seed {fmt(job.get("seed"))} · карта {fmt(manifest.get("mapId") or plan.get("scenario"))} '
              f'· участников {fmt(manifest.get("participantCount") or len(actors) or None)}',
-             '', f'Commit {fmt(manifest.get("commit") or s.meta.get("commit"))} · подтверждён {fmt(s.meta.get("commitVerified"))} '
-             f'· правила {fmt(p.get("rulesVersion") or manifest.get("rulesVersion"))} · конфигурация {fmt(p.get("configHash") or manifest.get("configHash"))}',
+             '', ' · '.join(label+' '+fmt(value) for label,value in (
+                 ('Commit', manifest.get('commit') or s.meta.get('commit')),
+                 ('Сборка подтверждена', {True:'да', False:'нет'}.get(s.meta.get('commitVerified'))),
+                 ('Правила', p.get('rulesVersion') or manifest.get('rulesVersion')),
+                 ('Конфигурация', p.get('configHash') or manifest.get('configHash'))) if value is not None),
              '', '## Условия запуска', '',
              f'Профиль {fmt(plan.get("economy"))} → {fmt(economy.get("id"))}. Изменения к профилю по сохранённому плану — {fmt(design.get("economy"))}. '
              f'Факторы варианта — {fmt(job.get("factors"))}.',
@@ -119,14 +237,14 @@ def report(s):
         actor = cfg.get('actorId') or state.get('actorId')
         a = templates.get(actor, {})
         rows.append([actor, a.get('template', cfg.get('difficulty')), controller.get('kind'),
-                     cfg.get('decisionIntervalTicks'), cfg.get('cashReserveMinor'), a.get('settings')])
-    lines += table(['ID', 'Шаблон', 'Контроллер', 'Шаг, тики', 'Резерв, сотые', 'Правки'], rows)
+                     cfg.get('decisionIntervalTicks'), coins(cfg.get('cashReserveMinor')), a.get('settings')])
+    lines += table(['ID', 'Шаблон', 'Контроллер', 'Шаг, тики', 'Резерв, мон.', 'Правки'], rows)
     lines += ['## Экономика', '', f'economy-samples.jsonl · {count} срезов t{fmt(first)}–t{fmt(at)}. '
-              'Штатно на старте, t1, каждые 30 тиков и в конце. Последний доступный срез, суммы в сотых монеты. '
+              'Штатно на старте, t1, каждые 30 тиков и в конце. Последний доступный срез, суммы в монетах. В первичных данных Minor обозначает сотые доли монеты. '
               'Имущество включает землю, здания и оборудование. Капитал учитывает также запасы и обязательства. '
               'Оборот — сумма оплат. Прибыль из изменения капитала не вычисляется.', '',
-              f'Деньги участников {fmt(samples.get("participantCashMinor"))} · казна {fmt(samples.get("treasuryBalanceMinor"))} '
-              f'· торговый оборот {fmt(samples.get("tradeTurnoverMinor"))} · добыто {fmt(samples.get("harvested"))} ед. '
+              f'Деньги участников {fmt(coins(samples.get("participantCashMinor")))} · казна {fmt(coins(samples.get("treasuryBalanceMinor")))} '
+              f'· торговый оборот {fmt(coins(samples.get("tradeTurnoverMinor")))} · добыто {fmt(samples.get("harvested"))} ед. '
               f'· произведено {fmt(samples.get("produced"))} ед. · занято {fmt(samples.get("employed"))} из {fmt(samples.get("population"))} человек.',
               '']
     if fallback:
@@ -141,13 +259,14 @@ def report(s):
     rows = []
     for a in actors:
         extra = agents.get(str(a.get('actor')), {})
-        rows.append([a.get(k) for k in ('actor','cashMinor','propertyMinor','capitalMinor','productionBuildings',
+        rows.append([coins(a.get(k)) if k.endswith('Minor') else a.get(k) for k in ('actor','cashMinor','propertyMinor','capitalMinor','productionBuildings',
                      'workingProductions','vehicles','maximumProductionLevel','industrialXp')] +
                     [extra.get(k) for k in ('equipment','headcount','stock_units')])
     lines += table(['ID','Деньги','Имущество','Капитал','Цехи','Работают','Машины','Уровень max','XP',
                     'Техника','Штат','Запас, ед.'], rows)
-    lines += ['Штат, техника и запасы — agents.csv на том же тике. Отсутствие строки не означает нулевой результат.', '',
-              '## Модель', '']
+    if agents:
+        lines += ['Штат, техника и запасы — agents.csv на том же тике.', '']
+    lines += ['Прочерк или отсутствие столбца означает отсутствие измерения.', '']
     q = (p.get('modelQueue') or {}).get('metrics') or {}
     m = study.get('currentAttempt') or study.get('total') or p.get('decisions') or {}
     if not m and not s.live and s.start in (None, 0):
@@ -167,7 +286,8 @@ def report(s):
             m = dict(requests=traces['Requested'], resolved=traces['ModelResolved']+traces['FallbackResolved'],
                      appliedDecisions=traces['applied'] if traces['known']==traces['ModelResolved'] else None,
                      fallbacks=traces['FallbackResolved'], fallbackReasons=dict(reasons))
-    if job.get('mode') == 'hybrid' or study or q:
+    if job.get('mode') != 'algorithmic' and (job.get('mode') == 'hybrid' or study or q):
+        lines += ['## Модель', '']
         timing = 'controlled, ожидание на границе решения' if job.get('modelWait') else plan.get('modelTiming')
         lines += [f'Провайдер {fmt(provider)} · ID модели {fmt(conn.get("model"))} · режим {fmt(timing)} '
                   f'· политика замены {fmt(study.get("policy") or job.get("modelStudy") or plan.get("modelStudy"))}.',
@@ -219,36 +339,20 @@ def report(s):
                              requests[i][2]/requests[i][1] if requests[i][1] else None] for i in shown])
         lines += [f'Журнал транспорта (отдельное время наблюдения) — {fmt(dict(transcript) or None)}. '
                   f'ID в ответах — {fmt(dict(models) or None)}.', '']
-    else:
-        lines += ['Алгоритмический прогон.' if job.get('mode') == 'algorithmic' else NA, '']
-    lines += ['## Производительность', '', f'Heartbeat {fmt(p.get("heartbeatAt"))}. '
-              f'Прошло {fmt(p.get("elapsedSeconds"))} с · активно {fmt(p.get("activeSeconds"))} с · '
-              f'пауза {fmt(p.get("pauseSeconds"))} с · ожидание модели {fmt(p.get("modelWaitSeconds"))} с. '
-              f'Средняя {fmt(p.get("ticksPerSecond"))} тик/с '
-              + ('за активное время, включая ожидание.' if 'activeSeconds' in p else 'по старому heartbeat, включая возможную паузу.'),
-              '', f'Окна 30 / 60 с — {fmt(p.get("ticksPerSecond30"))} / {fmt(p.get("ticksPerSecond60"))} тик/с. '
-              f'Память Runner {fmt(p.get("workingSetBytes"))} байт · пик {fmt(p.get("peakWorkingSetBytes"))}. '
-              f'Checkpoint {fmt(p.get("checkpointBytes"))} байт · экспорт Runner {fmt(p.get("exportMilliseconds"))} мс.',
-              '', f'Размеры журналов, байт — {fmt(p.get("dataBytes"))}. Масштаб — {fmt(p.get("scale"))}.',
-              '', 'performance.jsonl · примерно каждые 5 с и при смене этапа. Первые две и последние шесть записей. '
-              'Время от старта попытки, счётчики накопительные.', '']
-    head, tail = [], deque(maxlen=6)
-    for row in s.rows('performance.jsonl'):
-        metrics = (row.get('modelQueue') or {}).get('metrics') or {}
-        (head if len(head)<2 else tail).append([row.get(k) for k in ('tick','elapsedSeconds','phase','ticksPerSecond30','ticksPerSecond60')] +
-                                              [metrics.get(k) for k in ('sent','inputBytes','queueMs','latencyMs')])
-    lines += table(['Тик','с','Этап','30 с','60 с','Отправлено','Вход, Б','Очередь, мс','Ответы, мс'],head+list(tail))
-    phases = p.get('phases') or {r['phase']: r for r in s.read('host-profile.json').get('phases', [])}
-    lines += ['Время этапов по монотонным часам. Вложенные этапы и ожидания не складывать. '
-              'В policy-and-feedback входят подготовка запроса и проверка ответа, в sampling-including-hash входит state-hash.', '']
-    lines += table(['Этап','Вызовы','мс'], [[k,v.get('calls'),v.get('milliseconds')] for k,v in phases.items()])
-    lines += ['## События и ограничения', '', f'Ошибка — {fmt(p.get("failure") or s.summary.get("failure") or s.diagnostic or job.get("error"))}. '
-              f'Предупреждение сохранения — {fmt(p.get("checkpointWarning"))}.', '']
+    lines += performance(s)
+    lines += ['## События и ограничения', '']
+    failure = p.get("failure") or s.summary.get("failure") or s.diagnostic or job.get("error")
+    if failure:
+        lines += ['Ошибка — '+fmt(failure), '']
+    if p.get('checkpointWarning'):
+        lines += ['Предупреждение сохранения — '+fmt(p['checkpointWarning']), '']
     events = Counter()
     for row in s.rows('events.jsonl' if s.prefix+'events.jsonl' in s.files else 'live-events.jsonl'):
         events[row.get('type')] += 1
-    lines += ['Наиболее частые типы событий от начала журнала до границы снимка (до восьми) — '
-              +fmt(dict(events.most_common(8)) or None)+'. Последние события экономического среза (до пяти).', '']
+    if events:
+        lines += ['Частые типы событий до границы снимка — '+fmt(dict(events.most_common(8))), '']
+    if samples.get('recentEvents'):
+        lines += ['Последние события экономического среза (до пяти).', '']
     lines += table(['Тик','Тип','Участник','Причина'], [[e.get(k) for k in ('tick','type','actor','reason')]
                      for e in samples.get('recentEvents', [])[-5:]])
     warnings = []
@@ -259,7 +363,16 @@ def report(s):
             warnings.extend(clean(stderr.read(min(size, 2048)).decode('utf-8', 'replace')).splitlines()[:3])
     if warnings:
         lines += ['Начало stderr, до трёх строк и 2048 байт.', '', *[fmt(v) for v in warnings], '']
-    lines += ['Полные доступные ряды и входы — в ZIP. Границы, контрольные суммы и исключения — manifest.json. '
-              'Отсутствующие измерения старых версий не восстанавливались.', '',
-              'Пробелы данных и исключения (первые 12) — '+fmt(dict(list(s.notes.items())[:12]) or 'не обнаружены')+'.']
+    if not final:
+        lines += ['Пакет текущего снимка содержит доступные на границе данные. Финальные CSV и журналы могут '
+                  'ещё отсутствовать. Изменяемые checkpoint активной попытки исключены.', '']
+    lines += ['В ZIP файл /manifest.json описывает пакет, границы и контрольные суммы. '
+              f'Исходный манифест прогона /{s.prefix}manifest.json '
+              + ('включён.' if manifest else 'недоступен на границе снимка.'), '']
+    if s.notes:
+        groups = {}
+        for name, reason in list(s.notes.items())[:12]:
+            groups.setdefault(reason, []).append('/'+fmt(name))
+        lines += ['Пропуски и исключения (до 12 путей)', '']
+        lines += ['- '+fmt(reason)+' — '+', '.join(names) for reason, names in groups.items()]
     return '\n'.join(lines)+'\n'

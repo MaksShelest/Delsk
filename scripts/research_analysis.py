@@ -97,13 +97,13 @@ class Snapshot:
         self.freeze()
         for name in REQUIRED:
             if self.prefix + name not in self.files:
-                self.notes.setdefault(name, 'нет данных или запись ещё не завершена')
+                self.notes.setdefault(self.prefix + name, 'файл отсутствует или ещё записывается')
         if job.get('mode') == 'hybrid':
             for name in ('model-study.json', 'model-decisions.jsonl', 'model-transcripts.jsonl'):
                 if self.prefix + name not in self.files:
-                    self.notes[name] = 'нет отдельной записи для этого режима или состояния'
+                    self.notes[self.prefix + name] = 'нет отдельной записи для этого режима или состояния'
         if not self.progress:
-            self.notes['run-progress.json'] = 'нет heartbeat'
+            self.notes[self.prefix+'run-progress.json'] = 'нет heartbeat'
         if self.tick is None:
             self.notes['tick'] = 'не удалось установить завершённый тик'
 
