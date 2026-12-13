@@ -19,6 +19,8 @@ internal sealed class ObservationGraph
     private readonly Dictionary<string,int> _atoms=new(StringComparer.Ordinal),_branches=new(StringComparer.Ordinal),_shapes=new(StringComparer.Ordinal);
     private readonly HashSet<(int,Type)> _validated=[];
     private readonly JsonSerializerOptions _metadata=new(Simulation.Core.SimulationJson.Options){TypeInfoResolver=new DefaultJsonTypeInfoResolver()};
+    private readonly Dictionary<(Type,int),Type[]> _shapeTypes = [];
+    internal ObservationGraph() => _metadata.MakeReadOnly();
     internal long ScalarCharacters {get;private set;}
     internal int AddJson(string json)
     {using var document=JsonDocument.Parse(json);return Add(document.RootElement);}
@@ -27,10 +29,7 @@ internal sealed class ObservationGraph
         if(value.ValueKind==JsonValueKind.Array)
         {
             var ids=value.EnumerateArray().Select(Add).ToArray();
-            if(ids.Length<=32)return Branch(2,0,ids);
-            int[] parts=ids.Chunk(32).Select(c=>Branch(2,0,c)).ToArray();
-            while(parts.Length>32)parts=parts.Chunk(32).Select(c=>Branch(3,0,c)).ToArray();
-            return Branch(3,0,parts);
+            return AddArray(ids);
         }
         if(value.ValueKind==JsonValueKind.Object)
         {
@@ -42,6 +41,13 @@ internal sealed class ObservationGraph
         string atom=value.GetRawText();
         if(_atoms.TryGetValue(atom,out int known))return known;
         int id=Nodes.Count;Nodes.Add(new(0,atom));_depths.Add(0);_atoms.Add(atom,id);ScalarCharacters+=atom.Length;return id;
+    }
+    internal int AddArray(int[] ids)
+    {
+        if (ids.Length <= 32) return Branch(2, 0, ids);
+        int[] parts = ids.Chunk(32).Select(c => Branch(2, 0, c)).ToArray();
+        while (parts.Length > 32) parts = parts.Chunk(32).Select(c => Branch(3, 0, c)).ToArray();
+        return Branch(3, 0, parts);
     }
     private int Branch(int kind,int shape,int[] children)
     {
@@ -105,13 +111,21 @@ internal sealed class ObservationGraph
             foreach(int child in node.Children!)Validate(child,args[1],depth+1);return;
         }
         if(metadata.Kind!=JsonTypeInfoKind.Object)throw new Simulation.Core.CheckpointException("ObservationObjectTypeMismatch");
-        var properties=metadata.Properties.ToDictionary(p=>p.Name,StringComparer.Ordinal);var names=Shapes[node.Shape];
-        for(int n=0;n<names.Length;n++)
+        // Для данной пары типа и формы имена и обязательные поля неизменны.
+        if (!_shapeTypes.TryGetValue((type, node.Shape), out var types))
         {
-            if(!properties.TryGetValue(names[n],out var property))throw new Simulation.Core.CheckpointException("UnknownObservationProperty");
-            Validate(node.Children![n],property.PropertyType,depth+1);
+            var properties = metadata.Properties.ToDictionary(p => p.Name, StringComparer.Ordinal);
+            var names = Shapes[node.Shape];
+            types = new Type[names.Length];
+            for (int n = 0; n < names.Length; n++)
+            {
+                if (!properties.TryGetValue(names[n], out var property)) throw new Simulation.Core.CheckpointException("UnknownObservationProperty");
+                types[n] = property.PropertyType;
+            }
+            if (metadata.Properties.Any(p => p.IsRequired && !names.Contains(p.Name))) throw new Simulation.Core.CheckpointException("MissingObservationProperty");
+            _shapeTypes.Add((type, node.Shape), types);
         }
-        if(metadata.Properties.Any(p=>p.IsRequired&&!names.Contains(p.Name)))throw new Simulation.Core.CheckpointException("MissingObservationProperty");
+        for (int n = 0; n < types.Length; n++) Validate(node.Children![n], types[n], depth + 1);
     }
     internal void CheckReachability(IEnumerable<int> roots)
     {

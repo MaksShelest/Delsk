@@ -117,6 +117,36 @@ class HttpTests(unittest.TestCase):
         with patch('research_lab_launch.open_browser') as browser:
             self.assertTrue(reopen(self.lab.workspace)); browser.assert_called_once_with(self.url)
 
+    def test_reopen_reports_stale_version_and_browser_failure_without_stopping(self):
+        write(self.lab.workspace/'host.json', dict(url=self.url, instance=self.server.instance_id))
+        reports = []
+        with patch('research_lab_launch.host_version', return_value='changed'), \
+             patch('research_lab_launch.webbrowser.open', return_value=False) as browser:
+            self.assertTrue(reopen(self.lab.workspace, lambda **record: reports.append(record)))
+            browser.assert_called_once_with(self.url, new=2)
+        self.assertTrue(reports[0]['stale'])
+        self.assertFalse(reports[0]['browserOpened'])
+        self.assertEqual(self.url, reports[0]['url'])
+        self.assertFalse(self.server.stopping.is_set())
+
+    def test_copied_host_record_cannot_control_other_queue(self):
+        other = self.lab.workspace/'another'
+        write(other/'host.json', dict(url=self.url, instance=self.server.instance_id))
+        with patch('research_lab_launch.open_browser') as browser:
+            self.assertFalse(reopen(other))
+            browser.assert_not_called()
+
+    def test_stop_replaces_manual_pause_and_blocks_queue_start(self):
+        key = self.lab.enqueue(copy.deepcopy(DEFAULT) | dict(seeds=[42]))
+        job = self.lab.series[0]['jobs'][0]
+        job.update(status='running', attempt=1)
+        self.lab.views.control(key, 'paused')
+        self.lab.request_stop()
+        path = self.lab.workspace/key/'runs'/job['id']/'1'/'control.json'
+        self.assertEqual('cancelled', json.loads(path.read_text())['action'])
+        with self.assertRaises(ValueError):
+            self.lab.start()
+
     def test_archive_download_preserves_files_and_requires_token(self):
         key = self.lab.enqueue(copy.deepcopy(DEFAULT) | dict(seeds=[42]))
         series = self.lab.series[0]; series['jobs'][0]['status'] = 'succeeded'

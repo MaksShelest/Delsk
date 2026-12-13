@@ -11,6 +11,7 @@ internal static class HostControl
     {
         while (true)
         {
+            CheckLimit(directory);
             string action = Read(directory);
             if (action == "cancelled") throw new ResearchCancelledException();
             if (action != "paused") return;
@@ -18,6 +19,12 @@ internal static class HostControl
             Thread.Sleep(100);
         }
     }
+    public static void CheckLimit(string directory)
+    {
+        if (File.Exists(Path.Combine(directory, "run-timeout.json")))
+            throw new ResearchCancelledException(limit: true);
+    }
+
     private static string Read(string directory)
     {
         string path = Path.Combine(directory, "control.json");

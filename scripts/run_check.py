@@ -12,7 +12,7 @@ import sys
 import time
 
 
-def lab_wait(process, path, limit, started, receipt):
+def lab_wait(process, path, limit, started, receipt, grace):
     # Только для новой попытки UI. Файл управления сам по себе паузу не подтверждает.
     def read(file):
         try:
@@ -24,10 +24,19 @@ def lab_wait(process, path, limit, started, receipt):
     elapsed = -1
     confirmed = 0
     paused_at = cancelling = resuming = None
-    published = None
+    published = deadline = None
+
+    def finished(code):
+        receipt['active_seconds'] = round(max(0, time.monotonic() - started - confirmed), 3)
+        if deadline is not None:
+            receipt.update(child_exit_code=code, forced=False, active_seconds=limit,
+                           cleanup_seconds=round(time.monotonic() - (deadline - grace), 3))
+            return 124
+        return code
+
     while True:
         if process.poll() is not None:
-            return process.returncode
+            return finished(process.returncode)
         now = time.monotonic()
         p = read(path)
         wall = now - started
@@ -49,8 +58,18 @@ def lab_wait(process, path, limit, started, receipt):
         credit = confirmed + (now - paused_at if paused_at is not None else 0)
         remaining = limit - max(0, wall - credit)
         reason = None
-        if remaining <= 0:
+        if deadline is not None or remaining <= 0:
             reason = 'active-limit'
+            remaining = 0
+            if deadline is None:
+                # Отдельный сигнал имеет приоритет над поздней командой из вкладки.
+                deadline = now + grace
+                receipt.update(timed_out=True, cleanup_limit_seconds=grace)
+                try:
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.with_name('run-timeout.json').write_text('{"reason":"active-limit"}', encoding='utf-8')
+                except OSError as error:
+                    receipt['stop_error'] = str(error)
         elif paused_at is not None and now - paused_at > 10:
             reason = 'heartbeat-lost'
         elif resuming is not None and now - resuming > 10:
@@ -59,7 +78,9 @@ def lab_wait(process, path, limit, started, receipt):
             reason = 'cancel-timeout'
         state = dict(limitSeconds=limit, remainingSeconds=max(0, round(remaining, 1)),
                      paused=paused_at is not None, reason=reason)
-        if (published is None or now - published >= 1 or reason or
+        if deadline is not None:
+            state['cleanupRemainingSeconds'] = max(0, round(deadline - now, 1))
+        if (published is None or now - published >= 1 or reason != receipt['budget']['reason'] or
                 receipt['budget']['paused'] != state['paused']):
             temporary = path.with_name('run-budget.tmp')
             try:
@@ -69,10 +90,13 @@ def lab_wait(process, path, limit, started, receipt):
             except OSError:
                 pass
         receipt['budget'] = state
-        if reason:
+        if reason and (deadline is None or now >= deadline):
+            receipt.update(forced=True, active_seconds=limit if deadline else round(wall - credit, 3))
+            if deadline:
+                receipt['cleanup_seconds'] = round(now - (deadline - grace), 3)
             raise subprocess.TimeoutExpired(process.args, limit)
         try:
-            return process.wait(timeout=min(.1, remaining))
+            return finished(process.wait(timeout=min(.1, deadline - now if deadline is not None else remaining)))
         except subprocess.TimeoutExpired:
             pass
 
@@ -82,6 +106,7 @@ parser.add_argument('--name', required=True)
 parser.add_argument('--timeout', type=int, default=180)
 parser.add_argument('--log-directory', default='artifacts/checks')
 parser.add_argument('--lab-progress', type=Path)
+parser.add_argument('--lab-grace', type=int, default=120, choices=range(1,121), metavar='1..120')
 parser.add_argument('command', nargs=argparse.REMAINDER)
 args = parser.parse_args()
 command = args.command[1:] if args.command[:1] == ['--'] else args.command
@@ -100,21 +125,29 @@ with (folder / f'{args.name}.stdout.log').open('wb') as out, (folder / f'{args.n
         process = subprocess.Popen(command, stdout=out, stderr=err, env=env, start_new_session=os.name != 'nt')
         try:
             if args.lab_progress:
-                code = lab_wait(process, args.lab_progress, args.timeout, started, metadata)
+                code = lab_wait(process, args.lab_progress, args.timeout, started, metadata, args.lab_grace)
             else:
                 code = process.wait(timeout=args.timeout)
         except subprocess.TimeoutExpired:
             metadata['timed_out'] = True
-            if os.name == 'nt':
-                subprocess.run(['taskkill', '/PID', str(process.pid), '/T', '/F'], stdout=err, stderr=err, timeout=10, check=False)
-            else:
-                os.killpg(process.pid, signal.SIGTERM)
-                try:
-                    process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    os.killpg(process.pid, signal.SIGKILL)
-            process.wait(timeout=10)
             code = 124
+            try:
+                if os.name == 'nt':
+                    subprocess.run(['taskkill', '/PID', str(process.pid), '/T', '/F'], stdout=err, stderr=err, timeout=10, check=False)
+                else:
+                    os.killpg(process.pid, signal.SIGTERM)
+                    try:
+                        process.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        pass
+                    # Потомок может игнорировать TERM, даже если его родитель уже вышел.
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                process.wait(timeout=10)
+            except (OSError, subprocess.TimeoutExpired) as error:
+                metadata['termination_error'] = str(error)
     except OSError as failure:
         err.write(str(failure).encode('utf-8'))
         metadata['launch_error'] = str(failure)

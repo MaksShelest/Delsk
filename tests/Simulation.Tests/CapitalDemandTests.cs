@@ -15,6 +15,22 @@ public class CapitalDemandTests
     private static void Execute(GameSession s, GameAction a, long actor = 1) => Assert.Equal("Accepted", LandContentFixtures.Reason(s, a, actor));
     private static CapitalOfferView Raw(GameSession s) => s.Engine.Observe(new(1)).CapitalOffers.Last(o => o.ItemId == "wood" && o.RemainingQuantity > 0);
     [Fact]
+    public void FullHashMatchesCanonicalArraysThroughCommandsAndRestore()
+    {
+        var session = Session();
+        for (int tick = 0; tick < 105; tick++)
+        {
+            if (tick % 7 == 0)
+                session.Send(new(1), new(ActionKind.Harvest, ItemId: tick % 2 == 0 ? "wood" : "missing", Quantity: 1));
+            if (tick == 53) session = CheckpointStore.Decode(CheckpointStore.Encode(session));
+            var engine = session.Engine;
+            Assert.Equal(engine.ComputeStateHash(engine.Inspect(), cached: false), engine.ComputeStateHash());
+            session.Step();
+            Assert.Equal(engine.ComputeStateHash(engine.Inspect(), cached: false), engine.ComputeStateHash());
+        }
+    }
+
+    [Fact]
     public void NoProductionPublishesBootstrapOnlyAtPeriodBoundariesAndNeverEachTick()
     {
         var s = Session(); long funding = s.Engine.Inspect().ExternalMoneyInMinor; ulong random = Demand(s).RandomState;

@@ -282,7 +282,7 @@ public sealed partial class SimulationEngine
     {
         var cells = path.ToArray();
         if (UsesAcceleratedMovement && Roads is not null && l.VehicleId != 0 && cells.Length > 1)
-            cells = ServicePath(cells[0], cells[^1], l.VehicleId, verified: verified);
+            cells = ServicePath(cells[0], cells[^1], l.VehicleId, verified: verified ?? ValidatedRoutes(l.VehicleId));
         return UsesAcceleratedMovement
             ? Movement.WholeTicks(cells.Zip(cells.Skip(1)).Sum(p => FreightEdgeUnits(l, p.First, p.Second)))
             : cells.Zip(cells.Skip(1)).Sum(p => (long)FreightMoveTicks(l, p.First, p.Second));

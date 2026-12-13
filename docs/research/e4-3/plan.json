@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "city-economy",
+  "title": "Экономика города",
+  "scenario": "scenarios/vnext/compact-valley-i6c8c.json",
+  "economy": "ordinary-current",
+  "ordinaryNpcCount": 3,
+  "ticks": 10000,
+  "seeds": [42],
+  "repetitions": 1,
+  "mode": "algorithmic",
+  "factors": [],
+  "recording": "normal",
+  "ordinaryDifficulty": "Medium",
+  "electionPolicy": {
+    "human": "ballot-only",
+    "ballot": "self",
+    "continueAfterVictory": true
+  },
+  "startingIndustry": "woodworking"
+}

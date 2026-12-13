@@ -45,6 +45,7 @@ internal sealed class ResearchObservation : IDisposable
     {
         while(true)
         {
+            HostControl.CheckLimit(_directory);
             string action="running";
             string path=Path.Combine(_directory,"control.json");
             if(File.Exists(path))
@@ -114,4 +115,7 @@ internal sealed class ResearchObservation : IDisposable
     }
 }
 internal record ResearchSetup(ParticipantDefinition[] Participants);
-internal sealed class ResearchCancelledException : Exception;
+internal sealed class ResearchCancelledException(bool limit = false) : Exception
+{
+    internal bool Limit { get; } = limit;
+}

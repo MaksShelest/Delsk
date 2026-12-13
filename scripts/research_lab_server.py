@@ -17,6 +17,9 @@ from research_lab import DEFAULT, FACTORS, ROOT, unique, write
 
 
 def make_server(lab, port=8765):
+    from research_lab_launch import host_version, workspace_id
+    version = host_version()
+    workspace = workspace_id(lab.workspace)
     token = secrets.token_urlsafe(32)
     instance = secrets.token_hex(16)
     stopping = threading.Event()
@@ -33,8 +36,12 @@ def make_server(lab, port=8765):
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; connect-src 'self'")
-            self.end_headers()
-            self.wfile.write(raw)
+            try:
+                self.end_headers()
+                self.wfile.write(raw)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                # Вкладка закрылась во время ответа. Второй HTTP-ответ уже невозможен.
+                return
 
         def authorized(self):
             # Reject foreign origins and DNS rebinding as well as missing tokens.
@@ -47,7 +54,7 @@ def make_server(lab, port=8765):
                 expected = f'127.0.0.1:{self.server.server_port}'
                 if self.headers.get('Host') != expected or self.headers.get('Origin', 'http://'+expected) != 'http://'+expected:
                     return self.send(403, {'error':'Use the loopback URL'})
-                return self.send(200, dict(application='Delsk Research Lab', instance=instance))
+                return self.send(200, dict(application='Delsk Research Lab', instance=instance, version=version, workspace=workspace))
             if path == '/':
                 if self.headers.get('Host') != f'127.0.0.1:{self.server.server_port}':
                     return self.send(403, {'error':'Use the printed loopback URL'})
@@ -200,7 +207,7 @@ def make_server(lab, port=8765):
                 if path == '/api/catalog':
                     from research_lab import MAX_TIMEOUT, ORDINARY_TICKS
                     from research_lab_presets import MAPS, FACTOR_LABELS, presets, CITY_MAPS, city_plan
-                    return self.send(200, dict(default=DEFAULT, factors=FACTORS, presets=presets(), maps=MAPS, factorLabels=FACTOR_LABELS,
+                    return self.send(200, dict(hostVersion=version, hostStale=version != host_version(), default=DEFAULT, factors=FACTORS, presets=presets(), maps=MAPS, factorLabels=FACTOR_LABELS,
                         city=dict(maps=CITY_MAPS, plan=city_plan(), ticks=[120,1000,3000,10000,50000,100000]),
                         limits=dict(ticks=10000, ordinaryTicks=ORDINARY_TICKS, timeoutSeconds=MAX_TIMEOUT, recording=['brief','normal','detailed']),
                         scenarios=[p.relative_to(ROOT).as_posix() for p in sorted((ROOT/'scenarios').glob('*.json')) if 'controllers' not in p.name]))
@@ -318,13 +325,17 @@ def make_server(lab, port=8765):
                     return self.send(200, dict(id=lab.enqueue(data)))
                 if self.path == '/api/pause':
                     lab.pause()
-                elif self.path == '/api/shutdown':
+                elif self.path in ('/api/shutdown', '/api/restart'):
                     with lab.lock:
+                        if stopping.is_set() or data.get('instance', instance) != instance:
+                            raise ValueError('Изменился владелец очереди')
+                        lab.request_stop()
+                        self.server.restart = self.path == '/api/restart'
                         stopping.set()
-                        lab.pause()
-                    self.send(200, dict(stopping=True))
-                    threading.Thread(target=self.server.shutdown, daemon=True).start()
-                    return
+                    try:
+                        return self.send(200, dict(stopping=True))
+                    finally:
+                        threading.Thread(target=self.server.shutdown, daemon=True).start()
                 elif self.path in ('/api/start', '/api/resume', '/api/retry'):
                     with lab.lock:
                         if stopping.is_set():
@@ -340,6 +351,8 @@ def make_server(lab, port=8765):
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     # Finish admitted validation/download requests before the owner releases its queue lock.
     server.daemon_threads = False
+    server.version = version
+    server.restart = False
     server.instance_id = instance
     server.stopping = stopping
     return server
@@ -349,21 +362,37 @@ def serve(lab, port, launch_browser=False, ready=None):
     server = make_server(lab, port)
     url = f'http://127.0.0.1:{server.server_port}/'
     host_file = lab.workspace/'host.json'
-    write(host_file, dict(url=url, instance=server.instance_id))
-    if ready is not None:
-        ready(url=url, instance=server.instance_id)
-    print('Лаборатория готова: '+url+'\nИгра/Godot не требуются. Оставьте это окно открытым. Результаты: '+str(lab.workspace), flush=True)
-    if launch_browser:
-        from research_lab_launch import open_browser
-        open_browser(url)
+    from research_lab_launch import open_browser, running_host
+    record = dict(url=url, instance=server.instance_id, version=server.version)
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
     try:
-        server.serve_forever()
+        write(host_file, record)
+        verified = running_host(lab.workspace)
+        if not verified or verified['instance'] != server.instance_id:
+            raise ValueError('Не подтверждена готовность локального сервера')
+        print('Лаборатория готова: '+url+'\nРезультаты: '+str(lab.workspace), flush=True)
+        opened = open_browser(url) if launch_browser else None
+        result = dict(browserOpened=opened, **verified)
+        write(lab.workspace/'startup'/'last-launch.json', result)
+        if ready is not None:
+            ready(**result)
+        while worker.is_alive():
+            worker.join(.3)
     except KeyboardInterrupt:
-        lab.pause()
+        pass
     finally:
-        lab.pause()
-        if lab.thread is not None:
-            print('Ожидание завершения активного ограниченного прогона…', flush=True)
-            lab.thread.join()
-        host_file.unlink(missing_ok=True)
-        server.server_close()
+        server.stopping.set()
+        server.shutdown()
+        try:
+            lab.request_stop()
+            thread = lab.thread
+            if thread is not None:
+                thread.join(145)
+                if thread.is_alive():
+                    raise ValueError('Очередь не завершилась за 145 с. Перезапуск остановлен.')
+        finally:
+            server.server_close()
+            if host_file.is_file() and json.loads(host_file.read_text(encoding='utf-8')).get('instance') == server.instance_id:
+                host_file.unlink(missing_ok=True)
+    return server.server_port if server.restart else None

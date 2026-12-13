@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Reflection;
 using System.Text.Json;
 using Simulation.Core;
@@ -33,18 +34,63 @@ internal sealed class ControllerObservationPool
     private readonly List<int> _sampleValues=[];
     internal int Count=>_turns.Count;
     internal ControllerTurn? Last(long actor)=>_last.GetValueOrDefault(actor);
-    internal ControllerTurn Add(ControllerTurn turn)
+    private ImmutableArray<CapitalOfferView> _offers;
+    private int[] _offerNodes = [];
+    private int _offerRoot;
+
+    // Только последнее публичное поле этого архива. Равенство включает все
+    // значения записи, в том числе изменения старого заказа на прежнем месте.
+    private int AddOffers(ImmutableArray<CapitalOfferView> offers, SessionMeasurements? profile)
+    {
+        if (!_offers.IsDefault && offers.AsSpan().SequenceEqual(_offers.AsSpan()))
+        {
+            profile?.Count("offers-reused", offers.Length);
+            return _offerRoot;
+        }
+        var nodes = new int[offers.Length];
+        int written = 0;
+        for (int i = 0; i < offers.Length; i++)
+        {
+            if (i < _offerNodes.Length && offers[i] == _offers[i]) { nodes[i] = _offerNodes[i]; continue; }
+            var mark = profile?.Start() ?? default;
+            string json = JsonSerializer.Serialize(offers[i], SimulationJson.Options);
+            profile?.End("offer-serialize", mark);
+            profile?.Count("offer-chars", json.Length);
+            mark = profile?.Start() ?? default;
+            nodes[i] = _graph.AddJson(json);
+            profile?.End("offer-graph", mark);
+            written++;
+        }
+        profile?.Count("offers-reused", offers.Length - written);
+        profile?.Count("offers-written", written);
+        _offers = offers;
+        _offerNodes = nodes;
+        return _offerRoot = _graph.AddArray(nodes);
+    }
+
+    internal ControllerTurn Add(ControllerTurn turn, SessionMeasurements? profile = null)
     {
         var fields = new int[Properties.Length];
         for (int i = 0; i < fields.Length; i++)
         {
             var property = Properties[i];
+            var mark = profile?.Start() ?? default;
+            if (property.Name == nameof(ControllerObservation.CapitalOffers) && !turn.Observation.CapitalOffers.IsDefault)
+            {
+                fields[i] = AddOffers(turn.Observation.CapitalOffers, profile);
+                profile?.End("field-total-CapitalOffers", mark);
+                continue;
+            }
             string json = JsonSerializer.Serialize(property.GetValue(turn.Observation), property.PropertyType, SimulationJson.Options);
+            profile?.End("field-write-" + property.Name, mark);
+            profile?.Count("chars-" + property.Name, json.Length);
             var recent = _recentFields[i];
             if (string.Equals(recent.Json, json, StringComparison.Ordinal)) fields[i] = recent.Node;
             else
             {
+                mark = profile?.Start() ?? default;
                 fields[i] = _graph.AddJson(json);
+                profile?.End("field-graph-" + property.Name, mark);
                 // The last exact representation is enough to reuse common fields across a barrier.
                 _recentFields[i] = json.Length <= CachedFieldLimit ? (json, fields[i]) : default;
             }
@@ -74,6 +120,8 @@ internal sealed class ControllerObservationPool
     internal IEnumerable<ControllerTurn> Metadata()=>_turns.Select(t=>t.Turn);
     internal void WriteLines(Stream output)
     {
+        int offerRoot = -1;
+        byte[] offers = [];
         byte[] newline=System.Text.Encoding.UTF8.GetBytes(Environment.NewLine);
         foreach(var item in _turns)
         {
@@ -92,7 +140,12 @@ internal sealed class ControllerObservationPool
                         int root = item.Fields[field.Index];
                         if (field.OmitNull && _graph.Nodes[root].Json == "null") continue;
                         writer.WritePropertyName(field.JsonName);
-                        _graph.Write(writer, root);
+                        if (Properties[field.Index].Name == nameof(ControllerObservation.CapitalOffers))
+                        {
+                            if (offerRoot != root) { offers = _graph.Bytes(root); offerRoot = root; }
+                            writer.WriteRawValue(offers, true);
+                        }
+                        else _graph.Write(writer, root);
                     }
                     writer.WriteEndObject();
                 }

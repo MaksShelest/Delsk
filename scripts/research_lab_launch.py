@@ -13,6 +13,7 @@ import sys
 import urllib.request
 from urllib.parse import urlsplit
 import webbrowser
+import threading
 
 from run_research_series import prepare_dotnet, run_checked
 
@@ -64,12 +65,19 @@ def say(text, stream=None):
 
 
 def open_browser(url):
-    try:
-        if webbrowser.open(url, new=2):
-            return
-    except (webbrowser.Error, OSError):
-        pass
-    say('Браузер не открылся. Откройте адрес вручную: ' + url)
+    opened = threading.Event()
+    def request():
+        try:
+            if webbrowser.open(url, new=2):
+                opened.set()
+        except (webbrowser.Error, OSError):
+            pass
+    worker = threading.Thread(target=request, daemon=True)
+    worker.start()
+    worker.join(8)
+    if not opened.is_set():
+        say('Браузер не подтвердил открытие. Откройте адрес вручную: ' + url)
+    return opened.is_set()
 
 
 configure_text_io()
@@ -123,7 +131,27 @@ def source_fingerprint():
 
 
 def runner_digest():
-    return hashlib.sha256(RUNNER.read_bytes()).hexdigest() if RUNNER.is_file() else None
+    digest = hashlib.sha256()
+    for path in sorted(RUNNER.parent.glob('*.dll')):
+        digest.update(path.name.encode())
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest() if RUNNER.is_file() else None
+
+
+def host_version():
+    """Версия при старте. SHA ветки сам по себе не подтверждает состав процесса."""
+    digest = hashlib.sha256()
+    for value in (git_head(), source_fingerprint(), runner_digest()):
+        digest.update((value or '-').encode())
+    for path in sorted((ROOT/'scripts').iterdir()):
+        if path.suffix in ('.py', '.html', '.js', '.css') and path.is_file():
+            digest.update(path.name.encode())
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def workspace_id(workspace):
+    return hashlib.sha256(os.path.normcase(str(workspace.resolve())).encode()).hexdigest()
 
 
 def fresh(workspace):
@@ -134,7 +162,7 @@ def fresh(workspace):
         stamp = json.loads(path.read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return False
-    return stamp.get('sdk') == expected_sdk() and stamp.get('sources') == source_fingerprint() and stamp.get('runnerSha256') == runner_digest()
+    return stamp.get('sdk') == expected_sdk() and stamp.get('sources') == source_fingerprint() and stamp.get('assembliesSha256') == runner_digest()
 
 
 def diagnose(workspace, action):
@@ -148,32 +176,81 @@ def diagnose(workspace, action):
     return info
 
 
-def running_host(workspace):
-    """Проверка экземпляра из host.json по локальному API здоровья."""
-    try:
-        record = json.loads((workspace/'host.json').read_text(encoding='utf-8'))
-        parsed = urlsplit(record['url'])
-        if (parsed.scheme != 'http' or parsed.hostname != '127.0.0.1' or not parsed.port
-                or parsed.username or parsed.password or parsed.path != '/' or parsed.query or parsed.fragment):
-            return None
-        class NoRedirect(urllib.request.HTTPRedirectHandler):
-            def redirect_request(self, *args):
-                return None
-        client = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
-        with client.open(record['url']+'api/health', timeout=2) as response:
-            health = json.loads(response.read(1024))
-        if health == dict(application='Delsk Research Lab', instance=record['instance']):
-            return record
-    except (OSError, ValueError, KeyError, TypeError):
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
         return None
 
 
-def reopen(workspace):
+def local(url, route, token=None, body=None):
+    client = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+    headers = {'X-Lab-Token': token} if token else {}
+    if body is not None:
+        headers['Content-Type'] = 'application/json'
+    request = urllib.request.Request(url + route, headers=headers,
+                                     data=None if body is None else json.dumps(body).encode())
+    with client.open(request, timeout=4) as response:
+        payload = response.read(32 * 1024 * 1024)
+    return json.loads(payload) if route else payload.decode()
+
+
+def host_token(url):
+    match = re.search("const token='([A-Za-z0-9_-]+)'", local(url, ''))
+    if not match:
+        raise ValueError('Не получен ключ управления лабораторией')
+    return match[1]
+
+
+def running_host(workspace):
+    """Только локальный экземпляр, подтвердивший и instance, и каталог очереди."""
+    try:
+        record = json.loads((workspace/'host.json').read_text(encoding='utf-8'))
+        url = record['url']
+        parsed = urlsplit(url)
+        if not parsed.port or url != f'http://127.0.0.1:{parsed.port}/':
+            return None
+        health = local(url, 'api/health')
+        instance = record['instance']
+        if (not isinstance(instance, str) or not instance or health.get('application') != 'Delsk Research Lab'
+                or health.get('instance') != instance):
+            return None
+        if 'workspace' in health:
+            if health['workspace'] != workspace_id(workspace):
+                return None
+        else:
+            # E4.2 публиковала каталог только в защищённом состоянии.
+            if Path(local(url, 'api/state', host_token(url))['workspace']).resolve() != workspace.resolve():
+                return None
+        version = health.get('version')
+        return dict(url=url, instance=instance, version=version, stale=version != host_version())
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def stop_host(workspace, record):
+    url = record['url']
+    token = host_token(url)
+    current = running_host(workspace)
+    if not current or current['instance'] != record['instance']:
+        raise ValueError('Владелец очереди изменился. Повторите запуск.')
+    if not current['version']:
+        # На старом сервере shutdown сам не снимает ручную паузу Runner.
+        state = local(url, 'api/pause', token, {})
+        for series in state['series']:
+            if 'hiring' not in series['plan'] and any(j['status'] == 'running' for j in series['jobs']):
+                local(url, 'api/control', token, dict(id=series['id'], action='cancelled'))
+    local(url, 'api/shutdown', token, dict(instance=record['instance']))
+
+
+def reopen(workspace, report=None, launch_browser=True):
     record = running_host(workspace)
     if record is None:
         return False
     say('Лаборатория уже работает. Открываю существующую очередь: '+record['url'])
-    open_browser(record['url'])
+    if record['stale']:
+        say('Запущена прежняя версия. Для обновления используйте ResearchLab.cmd --restart.')
+    opened = open_browser(record['url']) if launch_browser else None
+    if report:
+        report(status='existing', browserOpened=opened, **record)
     return True
 
 
@@ -218,9 +295,10 @@ def prepare(workspace):
         found = stdout.strip() or stderr.strip() or 'не определена'
         raise ValueError('Для этого checkout нужен .NET SDK ' + expected_sdk() + ' (roll-forward отключён). Сейчас: ' + found +
                          '. Установите именно эту версию с ' + SDK_LINK + ' рядом с другими SDK и повторите запуск.\n' + stderr.strip())
+    fingerprint = source_fingerprint()
     for name, timeout, command in [
         ('restore', 180, ['dotnet', 'restore', 'src/Research.Runner/Research.Runner.csproj', '--locked-mode', '--disable-build-servers', '--disable-parallel', '-m:1']),
-        ('build', 180, ['dotnet', 'build', 'src/Research.Runner/Research.Runner.csproj', '-c', 'Release', '--no-restore', '--disable-build-servers', '-m:1']),
+        ('build', 180, ['dotnet', 'build', 'src/Research.Runner/Research.Runner.csproj', '-c', 'Release', '--no-restore', '--no-incremental', '--disable-build-servers', '-m:1']),
     ]:
         say(('1/2 · Подготовка зависимостей' if name == 'restore' else '2/2 · Сборка исследовательского runner') +
             '… Первый запуск может занять несколько минут.')
@@ -236,7 +314,9 @@ def prepare(workspace):
     if not RUNNER.is_file():
         diagnose(workspace, 'runner-missing')
         raise ValueError('Сборка завершилась, но файл runner не найден: ' + str(RUNNER))
-    stamp = dict(sdk=expected_sdk(), sources=source_fingerprint(), runnerSha256=runner_digest())
+    if fingerprint != source_fingerprint():
+        raise ValueError('Исходники изменились во время сборки. Повторите запуск.')
+    stamp = dict(sdk=expected_sdk(), sources=fingerprint, assembliesSha256=runner_digest())
     (logs/'runner-stamp.json').write_text(json.dumps(stamp, indent=2) + '\n', encoding='utf-8')
     diagnose(workspace, 'built')
 

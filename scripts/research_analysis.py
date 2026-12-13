@@ -4,6 +4,7 @@ import base64
 import copy
 import csv
 import gzip
+import hashlib
 import io
 import json
 import re
@@ -87,6 +88,8 @@ class Snapshot:
                      self.summary.get('tick', self.diagnostic.get('tick'))))
         self.start = self.progress.get('startTick', job.get('attemptStartTicks', {}).get(str(attempt)))
         self.status = job['status'] if current else self.summary.get('status', self.diagnostic.get('status', 'unknown'))
+        if not current and self.diagnostic.get('kind') == 'timeout':
+            self.status = 'timeout'
         if self.live and self.progress.get('status') == 'paused':
             self.status = 'paused'
         self.info = dict(version=1, snapshotId=uuid.uuid4().hex, observedUtc=datetime.now(timezone.utc).isoformat(),
@@ -164,7 +167,7 @@ class Snapshot:
         path, size, inode = self.files[name]
         with path.open('rb') as stream:
             if path.resolve() != path or path.stat().st_ino != inode:
-                raise ValueError('Файл заменён')
+                raise Excluded('файл заменён после фиксации границы')
             while stream.tell() < size:
                 raw = stream.readline(min(size - stream.tell(), LIMIT))
                 if not raw or len(raw) >= LIMIT or not raw.endswith(b'\n'):
@@ -221,7 +224,9 @@ class Snapshot:
                 stats = dict(sourceBoundaryBytes=size)
                 try:
                     if path.resolve() != path or path.stat().st_ino != inode:
-                        raise ValueError()
+                        raise Excluded('файл заменён после фиксации границы')
+                    if path.suffix in ('.json', '.bak') and path.stat().st_size != size:
+                        raise Excluded('размер файла изменился после фиксации границы')
                     with tempfile.SpooledTemporaryFile(max_size=2**20) as temp:
                         if path.suffix == '.jsonl':
                             stats['rows'] = 0
@@ -244,9 +249,7 @@ class Snapshot:
                                     self.notes[name] = 'после границы снимка'
                                     continue
                                 if 'payloadJson' in value:
-                                    payload = base64.b64decode(value['payloadJson'], validate=True)
-                                    with gzip.GzipFile(fileobj=io.BytesIO(payload)) as data:
-                                        check_stream(data)
+                                    verify_payload(value)
                             safe = clean(value)
                             if safe != value:
                                 stats['redacted'] = True
@@ -276,12 +279,42 @@ class Snapshot:
                                             stats.update(first=min(stats.get('first', tick), tick), last=max(stats.get('last', tick), tick))
                                     temp.write(raw)
                         add(name, temp, **stats)
-                except (ValueError, OSError, EOFError, IndexError, csv.Error, zlib.error):
-                    self.notes[name] = 'повреждён, заменён или не прошёл проверку секретов'
+                except Excluded as error:
+                    self.notes[name] = str(error)
+                except (gzip.BadGzipFile, EOFError, zlib.error):
+                    self.notes[name] = 'не удалось распаковать gzip или проверить его CRC'
+                except (UnicodeError, json.JSONDecodeError):
+                    self.notes[name] = 'не удалось прочитать текст или JSON'
+                except OSError:
+                    self.notes[name] = 'файл недоступен для чтения'
+                except (ValueError, IndexError, csv.Error):
+                    self.notes[name] = 'ошибка формата или превышен лимит чтения'
             archive.writestr('manifest.json', encoded(self.info | dict(files=self.index, excluded=self.notes,
                 reportMs=report_ms, packagingThroughDataMs=(time.monotonic()-started)*1000,
                 scope='One attempt. JSONL through tick, complete lines only. Telemetry at heartbeat. Original file hashes apply before redaction.')))
         return stream.tell()
+
+
+class Excluded(ValueError):
+    """Только фиксированные сообщения без содержимого файла."""
+
+
+def verify_payload(value):
+    encoded_payload = value['payloadJson']
+    if not isinstance(encoded_payload, str) or value.get('formatVersion') not in (1, 2):
+        raise Excluded('неизвестный формат конверта checkpoint')
+    raw = encoded_payload.encode('utf-8')
+    if hashlib.sha256(raw).hexdigest() != value.get('sha256'):
+        raise Excluded('не совпала контрольная сумма payloadJson')
+    if value['formatVersion'] == 1:
+        check_stream(io.BytesIO(raw))
+        return
+    try:
+        payload = base64.b64decode(raw, validate=True)
+    except ValueError:
+        raise Excluded('некорректный base64 в payloadJson') from None
+    with gzip.GzipFile(fileobj=io.BytesIO(payload)) as data:
+        check_stream(data)
 
 
 def check_stream(stream):
@@ -291,12 +324,12 @@ def check_stream(stream):
     while block := stream.read(1024**2):
         total += len(block)
         if total > 16 * MAX_BYTES:
-            raise ValueError()
+            raise Excluded('превышен предел распакованных данных')
         data = tail + block
         lower = data.lower()
         if re.search(rb"\bsk-[a-z0-9_-]{12,}", lower) or any(tag in lower for tag in (b'authorization', b'bearer ', b'api_key', b'apikey', b'api-key',
                  b'password', b'secret', b'"token"', b'access_token', b'accesstoken', b'auth-token', b'headers', b'lab-token', b'refresh_token', b'auth_token', b'token=', b'token:')):
-            raise ValueError()
+            raise Excluded('фильтр секретов обнаружил потенциально чувствительные данные')
         tail = data[-128:]
 
 

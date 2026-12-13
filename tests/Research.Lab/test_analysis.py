@@ -133,3 +133,20 @@ class AnalysisTests(unittest.TestCase):
         text, _, data = self.archive(self.snapshot())
         self.assertIn('последнее измерение t5187', text)
         self.assertEqual(saved, json.loads(data['runs/j/1/run-progress.json'])['beforePause'])
+
+    def test_timeout_dominates_stale_heartbeat_and_distinguishes_save_errors(self):
+        import base64
+        import hashlib
+        self.job.update(status='timeout')
+        self.write(self.run/'run-progress.json',dict(tick=12, status='running', heartbeatAt='2026-01-01T10:00:00Z'))
+        save = self.run.parent/'1-world.save.json'
+        backup = self.run.parent/'1-world.save.json.bak'
+        raw = base64.b64encode(gzip.compress(b'{"password":"HIDDEN"}'))
+        self.write(save, dict(formatVersion=2, payloadJson=raw.decode(), sha256=hashlib.sha256(raw).hexdigest()))
+        self.write(backup, dict(formatVersion=2, payloadJson=raw.decode(), sha256='wrong'))
+        text, index, data = self.archive(self.snapshot())
+        self.assertIn('Истёк лимит родителя', text)
+        self.assertNotIn('Состояние исполнения Runner — running', text)
+        self.assertIn('секретов', index['excluded']['runs/j/1-world.save.json'])
+        self.assertIn('контрольная сумма', index['excluded']['runs/j/1-world.save.json.bak'])
+        self.assertNotIn('runs/j/1-world.save.json',data)

@@ -212,11 +212,18 @@ try
     double startupMilliseconds=watch.Elapsed.TotalMilliseconds;
     long profileWindowStart = session.Engine.Tick;
     long profileWindowTimestamp = Stopwatch.GetTimestamp();
+    var phaseSamples = new List<object>();
     var profileWindows = new List<(long From, long To, double Milliseconds)>();
     var observationProfile = hostProfile ? new ObservationProfile(session.Engine) : null;
     if(hostProfile)
     {
-        session.Measurements=new SessionMeasurements();
+        session.Measurements=new SessionMeasurements { Detailed = true };
+        var stepMark = session.Measurements.Start();
+        session.Engine.StepPhaseBoundary += phase =>
+        {
+            if (phase >= 0) session.Measurements.End("step-" + phase, stepMark);
+            stepMark = session.Measurements.Start();
+        };
         var invariantMark=session.Measurements.Start();var invariantOpen=false;
         session.Engine.InvariantBoundary+=name=>
         {
@@ -330,6 +337,11 @@ try
                 if (inspection is not null) Measure("inspection-checkpoint", () => inspection.Capture());
                 string phase=session.Engine.WaitingForBallots?"voting":"running";
                 observer?.Progress(phase);progress?.Write(false,phase);
+                // Короткое окно детализации без истории на каждый тик.
+                if (hostProfile && session.Engine.Tick > prior && phaseSamples.Count < 100 && session.Engine.Tick % 10 == 0)
+                    phaseSamples.Add(new { session.Engine.Tick, Totals = session.Measurements!.Capture()
+                        .Where(x => !x.Key.StartsWith("field-", StringComparison.Ordinal))
+                        .ToDictionary(x => x.Key, x => Math.Round(x.Value.Milliseconds, 3)) });
                 if (hostProfile && session.Engine.Tick - profileWindowStart >= 100) FinishProfileWindow();
             }
             session.AdvanceTo(target.Value); // Submit replay inputs at the final voting boundary first.
@@ -361,9 +373,12 @@ try
         if (economics is not null)
             File.WriteAllText(Path.Combine(directory,"economy-profile.json"),JsonSerializer.Serialize(economics,new JsonSerializerOptions(SimulationJson.Options) {WriteIndented = true}));
     }
-    catch (ResearchCancelledException)
+    catch (ResearchCancelledException stop)
     {
-        progress?.Finish("cancelled", "cancelled", "ResearcherCancelled", "Researcher cancelled between steps");
+        string status = stop.Limit ? "timeout" : "cancelled";
+        string code = stop.Limit ? "RunTimeLimit" : "ResearcherCancelled";
+        string reason = stop.Limit ? "Active time limit reached" : "Researcher cancelled between steps";
+        progress?.Finish(status, status, code, reason);
         await models.Stop("RunCancelled");
         if (inspection is not null) Measure("inspection-checkpoint", () => inspection.Capture(final: true));
         if (cancelCheckpoint)
@@ -373,10 +388,14 @@ try
             { Console.Error.WriteLine("Checkpoint was not updated on cancellation: " + ex.Message); }
         }
         watch.Stop();samples?.Finish();Measure("recording", () => observer?.Capture());observer?.Progress("exporting");progress?.Write(true,"exporting");
-        WriteHostProfile();modelStudy?.Write("cancelled");
-        RunArtifacts.Export(session,definition,directory,mode,script,watch.Elapsed.TotalMilliseconds,"cancelled","Researcher cancelled between steps",models.Metadata,compressControllerTurns:compressControllerTurns);
-        diagnostics?.Write("cancelled");
-        observer?.Progress("cancelled");progress?.Finish("cancelled", "cancelled", "ResearcherCancelled", "Researcher cancelled between steps");return 2;
+        WriteHostProfile();modelStudy?.Write(status);
+        var partialExport = Stopwatch.StartNew();
+        RunArtifacts.Export(session,definition,directory,mode,script,watch.Elapsed.TotalMilliseconds,status,reason,models.Metadata,compressControllerTurns:compressControllerTurns);
+        progress?.NoteExport(partialExport.Elapsed.TotalMilliseconds);
+        diagnostics?.Write(status);
+        observer?.Progress(status);
+        progress?.Finish(status, status, code, reason);
+        return stop.Limit ? 124 : 2;
     }
     catch (Exception ex)
     {
@@ -454,6 +473,7 @@ try
         if(!hostProfile || session.Measurements is not {} measured)return;
         FinishProfileWindow();
         using var process = Process.GetCurrentProcess();
+        session.ProfileHashSections();
         var phases=measured.Capture().OrderByDescending(pair=>pair.Value.Milliseconds).Select(pair=>new
         {
             Phase=pair.Key,pair.Value.Calls,Milliseconds=Math.Round(pair.Value.Milliseconds,3),pair.Value.AllocatedBytes
@@ -463,7 +483,7 @@ try
         {
             Scope="Host timings around Step and invariant sections. Absent from the world hash and from economic totals.",
             Tick=session.Engine.Tick,ExportMilliseconds=exportMilliseconds,Phases=phases,
-            Observations = observationProfile?.Capture(),
+            Observations = observationProfile?.Capture(), Counters = measured.Counters, PhaseSamples = phaseSamples,
             PeakWorkingSetBytes = process.PeakWorkingSet64,
             Windows = profileWindows.Select(w => new { w.From, w.To, w.Milliseconds,
                 TicksPerSecond = (w.To - w.From) * 1000 / w.Milliseconds })

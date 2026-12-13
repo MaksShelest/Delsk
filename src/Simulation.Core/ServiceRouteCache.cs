@@ -2,7 +2,7 @@ namespace Simulation.Core;
 
 public sealed partial class SimulationEngine
 {
-    // Только геометрия для наблюдения NPC и проверки уже выполняемого рейса.
+    // Только геометрия для наблюдения NPC, расчёта и проверки рейса.
     // Цена, доступность машины, право на товар, остатки и сроки сюда не входят.
     private readonly Dictionary<long, ServiceRoutes> _previewRoutes = [];
     private readonly HashSet<long> _checkedRoutes = [];

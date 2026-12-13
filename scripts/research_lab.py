@@ -516,7 +516,10 @@ def attempt_diagnostic(out, job, kind, code, message, metadata=None, stderr=None
     usage = (metadata or {}).get('elapsed_seconds')
     checkpoints = checkpoint_files(out)
     return dict(version=1, **(failure or dict(kind=kind, code=code, message=message)),
-                tick=progress.get('lastCompletedTick'), target=job['ticks'],
+                tick=progress.get('lastCompletedTick',progress.get('tick')), target=job['ticks'],
+                activeSeconds=(metadata or {}).get('active_seconds', progress.get('activeSeconds')),
+                cleanupSeconds=(metadata or {}).get('cleanup_seconds'), startTick=progress.get('startTick'),
+                budget=(metadata or {}).get('budget'), forced=(metadata or {}).get('forced'),
                 phase=progress.get('phase'), lastSuccessfulAction=progress.get('lastSuccessfulAction'),
                 elapsedSeconds=usage if usage is not None else progress.get('elapsedSeconds'),
                 heartbeatAt=progress.get('heartbeatAt'), lastAdvancedAt=progress.get('lastAdvancedAt'),
@@ -526,12 +529,20 @@ def attempt_diagnostic(out, job, kind, code, message, metadata=None, stderr=None
                 checkpointWarning=progress.get('checkpointWarning'), resumedFrom=job.get('resumeAttempt'))
 
 
-def run_budget(plan, job, folder, series):
+def run_budget(plan, job, folder, series, *, interactive=False):
     if 'timeoutSeconds' in plan:
+        if interactive:
+            job['budgetSource'] = 'Лимит задан в плане'
         return plan['timeoutSeconds']
     keys = ('scenario', 'ordinaryNpcCount', 'recording', 'mode', 'modelStudy', 'modelProvider', 'modelTiming')
     model_input = folder/'inputs/model.json'
     model_digest = digest(model_input) if job['mode'] == 'hybrid' and model_input.is_file() else None
+    def active(cell):
+        check = cell.get('check', {})
+        if interactive and check.get('active_seconds') is not None:
+            return check['active_seconds']
+        return check.get('elapsed_seconds')
+
     rates = [
         elapsed/cell['ticks'] for experiment in series
         if all(experiment['plan'].get(key) == plan.get(key) for key in keys)
@@ -541,9 +552,33 @@ def run_budget(plan, job, folder, series):
         cell.get('factors', {}).get('model.selection') == job.get('factors', {}).get('model.selection') and
         (elapsed := cell.get('check', {}).get('elapsed_seconds')) and cell['ticks'] >= max(200, job['ticks']//4)
     ]
-    if rates:
+    # В интерактивной очереди учитываем достигнутую границу тайм-аута,
+    # в том числе у повторно поставленного задания. Не смешиваем продолжения.
+    partial = []
+    if interactive:
+        for experiment in series:
+            if any(experiment['plan'].get(k) != plan.get(k) for k in (*keys, 'ordinaryDifficulty', 'startingIndustry', 'economy')):
+                continue
+            if job['mode'] == 'hybrid' and experiment.get('inputs', {}).get('inputs/model.json') != model_digest:
+                continue
+            for cell in experiment['jobs']:
+                if cell.get('factors') != job.get('factors'):
+                    continue
+                for attempt in cell.get('diagnostics', {}).values():
+                    if attempt.get('kind') != 'timeout' or attempt.get('resumedFrom') or attempt.get('startTick'):
+                        continue
+                    elapsed = attempt.get('activeSeconds') or attempt.get('elapsedSeconds')
+                    tick = attempt.get('tick')
+                    if elapsed and tick and tick >= 200:
+                        partial.append(elapsed/tick)
+        job['budgetSource'] = 'Начальная оценка 10 тик/с' + (' и резерв на модель' if model_digest and job.get('modelWait') else '')
+    if rates or partial:
         from statistics import median
-        estimate = 60 + job['ticks'] * median(rates[-10:]) * 2
+        success = median(rates[-10:]) if rates else 0
+        slow = max(partial[-10:], default=0)
+        estimate = 60 + job['ticks'] * max(success, slow) * 2
+        if interactive:
+            job['budgetSource'] = ('По скорости до тайм-аута' if slow > success else 'По завершённым прогонам') + ' · двойной запас и 60 с'
     else:
         estimate = 60 + job['ticks'] / 10
         if model_digest is not None and job.get('modelWait') and job.get('factors', {}).get('model.selection') != 'ranked-control':
@@ -654,6 +689,7 @@ class Lab:
         os.environ['DELSK_COMMIT'] = self.commit if self.commit_verified else 'unverified'
         self.lock = threading.RLock()
         self.thread = None
+        self.stopping = False
         self.paused = True
         from research_workspace import Workspace
         self.views=Workspace(self)
@@ -765,8 +801,17 @@ class Lab:
         with self.lock:
             self.paused = True
 
+    def request_stop(self):
+        with self.lock:
+            self.stopping = self.paused = True
+            for series in self.series:
+                if 'hiring' not in series['plan'] and any(job['status'] == 'running' for job in series['jobs']):
+                    self.views.control(series['id'], 'cancelled')
+
     def start(self, retry=False):
         with self.lock:
+            if self.stopping:
+                raise ValueError('Лаборатория завершает работу')
             if retry:
                 for s in self.series:
                     for j in s['jobs']:
@@ -825,9 +870,11 @@ class Lab:
                         lease_warning = str(error)
                         cmd += ['--series-model-lease','true']
                 phase = 'runner'
-                budget = run_budget(s['plan'], job, folder, self.series)
+                budget = run_budget(s['plan'], job, folder, self.series, interactive=self.interactive)
                 with self.lock:
                     j['timeoutSeconds'] = budget
+                    if self.interactive:
+                        j['budgetSource'] = job['budgetSource']
                     self.save()
                 watch = self.interactive and self.executor is run_checked and '--progress' in cmd
                 options = dict(lab_progress=out/'run-progress.json') if watch else {}
@@ -1013,7 +1060,13 @@ def main(argv=None):
     p.add_argument('--launch-receipt', type=Path, help=argparse.SUPPRESS)
     p.add_argument('--installed', action='store_true', help='Use a packaged runner and .NET Runtime without an SDK')
     p.add_argument('--open-browser', action='store_true', help='Open this laboratory, or reopen the already running host')
+    p.add_argument('--restart', action='store_true', help='Остановить текущую попытку и обновить лабораторию')
     a = p.parse_args(argv)
+    if a.restart:
+        if a.run or a.plan:
+            p.error('--restart несовместим с --run и --plan')
+        a.open_browser = True
+        a.prepare = not a.installed
     receipt = a.launch_receipt.resolve() if a.launch_receipt is not None else None
     def report(**data):
         if receipt is not None:
@@ -1031,8 +1084,9 @@ def main(argv=None):
     # One writer per queue, across browser/CLI instances; released automatically on crash.
     owner = (a.output.resolve()/'host.lock')
     owner.parent.mkdir(parents=True,exist_ok=True)
+    from research_lab_launch import reopen, running_host, stop_host
     lock = owner.open('a+b')
-    try:
+    def acquire():
         if os.name == 'nt':
             import msvcrt
             if owner.stat().st_size == 0: lock.write(b'0');lock.flush()
@@ -1040,29 +1094,44 @@ def main(argv=None):
         else:
             import fcntl
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    failure_record = owner.parent/'startup'/'last-error.json'
+    try:
+        acquire()
     except OSError:
-        lock.close()
-        from research_lab_launch import reopen, running_host
-        if receipt is not None:
-            end = time.monotonic() + 370
-            while time.monotonic() < end:
-                ready = running_host(a.output.resolve())
-                if ready is not None:
-                    report(status='existing', **ready)
+        try:
+            if a.run or a.plan or not (a.open_browser or receipt):
+                raise ValueError('Лаборатория уже использует эту папку.')
+            deadline = time.monotonic() + (405 if receipt else 15)
+            while True:
+                if a.restart:
+                    host = running_host(owner.parent)
+                    if host:
+                        say('Останавливаю прежнюю лабораторию. Активная попытка сохранит доступные данные.')
+                        stop_host(owner.parent, host)
+                        break
+                elif reopen(owner.parent, report, a.open_browser):
+                    lock.close()
                     return 0
-                # Если владелец завершился до запуска, клиент оставит игру открытой.
-                if (a.output.resolve()/'startup'/'last-error.json').is_file():
+                if time.monotonic() >= deadline or failure_record.is_file():
+                    raise ValueError('Владелец очереди не подтвердил готовность. Проверьте журналы запуска.')
+                time.sleep(.25)
+            deadline = time.monotonic() + 165
+            while True:
+                try:
+                    acquire()
                     break
-                time.sleep(.2)
-            report(status='error', message='Владелец очереди не открыл локальный host.')
-        if a.open_browser and not a.run and not a.plan and reopen(a.output.resolve()):
-            return 0
-        say('Лаборатория уже использует эту папку. Дождитесь подготовки или закройте прежнее окно запуска.', sys.stderr)
-        return 2
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise ValueError('Владелец очереди не освободил каталог за 165 с. Второй сервер не запущен.')
+                    time.sleep(.2)
+        except (ValueError, KeyError, OSError) as error:
+            lock.close()
+            report(status='error', message=str(error))
+            say(str(error), sys.stderr)
+            return 2
     lab = None
     try:
         from research_lab_launch import prepare, require_runner, require_runtime
-        failure_record = a.output.resolve()/'startup'/'last-error.json'
         failure_record.unlink(missing_ok=True)
         if a.prepare:
             prepare(a.output.resolve())
@@ -1082,7 +1151,12 @@ def main(argv=None):
                 t.join(.2)
             return int(any(j['status'] != 'succeeded' for s in lab.series for j in s['jobs']))
         from research_lab_server import serve
-        serve(lab, a.port, a.open_browser, ready=lambda **host: report(status='ready', **host))
+        restart_port = serve(lab, a.port, a.open_browser, ready=lambda **host: report(status='ready', **host))
+        if restart_port:
+            # Новый интерпретатор читает изменённые модули с диска.
+            lock.close()
+            os.execv(sys.executable, [sys.executable, str(ROOT/'scripts/research_lab.py'), '--output', str(owner.parent),
+                                      '--port', str(restart_port), '--installed' if a.installed else '--prepare', '--open-browser'])
         return 0
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         report(status='error', message=str(error))
@@ -1090,11 +1164,11 @@ def main(argv=None):
         say('Не удалось запустить лабораторию: '+str(error), sys.stderr)
         return 1
     finally:
-        if lab is not None:
-            lab.pause()
-            if lab.thread is not None:
-                lab.thread.join()  # Existing bounded job finishes before releasing the host lock.
-        lock.close()
+        if lab is not None and (pending := lab.thread) is not None and pending.is_alive():
+            # Даже при ошибке завершения lock остаётся у живого владельца очереди.
+            lab.owner_lock = lock
+        else:
+            lock.close()
 
 
 if __name__ == '__main__':

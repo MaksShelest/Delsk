@@ -146,7 +146,7 @@ public sealed partial class SimulationEngine
         }
         _pending.Add(command); return null;
     }
-    /// <summary>Optional host instrumentation only; callbacks must be pure. No clock enters Core.</summary>
+    /// <summary>Границы фаз для профиля хоста. Обработчик не меняет мир.</summary>
     public event Action<int>? StepPhaseBoundary;
     public void Step()
     {
@@ -475,9 +475,10 @@ public sealed partial class SimulationEngine
     public string ComputeStateHash() => ComputeStateHash(Inspect());
 
     // Hosting passes the snapshot it just read for this tick's metrics.
-    internal string ComputeStateHash(WorldView world)
+    internal string ComputeStateHash(WorldView world, Action<string, int>? measured = null, bool cached = true)
     {
-        object payload = StatePayload(world);
+        var options = cached ? (_hashOptions ??= HashOptions()) : SimulationJson.Options;
+        object payload = StatePayload(world, cached);
         if(HasGroundStorage)payload=new{Payload=payload,Storage=CaptureStorage()};
         if(CaptureDemolition() is {} demolition)payload=new{Payload=payload,Demolition=demolition,RetiredBuildings=BuildingViews(true).Where(b=>Demolished(b.Id.Value)).ToArray(),RetiredEnterprises=_enterprises.Values.Where(e=>Demolished(e.Definition.Id)).OrderBy(e=>e.Definition.Id).Select(e=>new{e.Definition,e.Input,e.Output,Recipe=e.Recipe.Id,e.Enabled,e.Completed,e.EnergyPaid,Group=e.Group.View()}).ToArray()};
         if (CaptureWorkshops() is {} workshops) payload = new { Payload = payload, Workshops = workshops };
@@ -490,10 +491,18 @@ public sealed partial class SimulationEngine
         if(CaptureStartingSpecializations() is { } chosen)payload=new{Payload=payload,StartingSpecializations=chosen};
         if(CaptureProvincialSupport() is { } program)payload=new{Payload=payload,ProvincialSupport=program};
         var travel = TravelDeviation();
-        return ScenarioValidation.Hash(travel is null ? payload : new { Payload = payload, Travel = travel });
+        if (travel is not null) payload = new { Payload = payload, Travel = travel };
+        if (measured is null) return ScenarioValidation.Hash(payload, options);
+        measured("prepare", 0);
+        // Только для раздельного замера сериализации и SHA в профиле хоста.
+        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(payload, options);
+        measured("serialize", bytes.Length);
+        string digest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes));
+        measured("sha256", 0);
+        return digest;
     }
 
-    private object StatePayload(WorldView world) => new
+    internal object StatePayload(WorldView world, bool cached = false) => new
     {
         Transfers = _transfers.Values.OrderBy(t=>t.Id).ToArray(), EquipmentMotionIntervals = _equipment.Values.OrderBy(e=>e.Id).Select(e=>new { e.Id,e.MovedAtTick }).ToArray(), Resources = ResourceSites(), ResourceClaims = _resourceClaims.Values.OrderBy(c => c.JobId).ToArray(), World = world, Research = ResearchModifications, CityStage = _cityStage, Support = InspectSupport(), Negotiations=InspectNegotiations(), CommandRandom = _commandRandom.State, LaborRandom = _laborRandom.State, MarketRandom = _marketRandom.State,
         MoneyHolds = _economy.Accounts.OrderBy(x => x.Key).Select(x => new { x.Key, Holds = x.Value.Holds.OrderBy(h => h.Key, StringComparer.Ordinal).ToArray() }).ToArray(),
@@ -505,9 +514,9 @@ public sealed partial class SimulationEngine
         ExtractionBatches = _equipment.OrderBy(x => x.Key).Select(x => new { x.Key, x.Value.Batch }).ToArray(),
         Requests = _offers.OrderBy(x => x.Key).Select(x => new { x.Key, Requests = x.Value.Requests.OrderBy(r => r.Key).ToArray() }).ToArray(),
         CompletedJobs = _completedPersonalJobs.Order().ToArray(),
-        Commands = _seenCommands.OrderBy(x => x.Key, StringComparer.Ordinal).ToArray(),
-        Results = _results.OrderBy(x => x.Key, StringComparer.Ordinal).ToArray(),
+        Commands = cached ? _commandsHash.Snapshot(_seenCommands) : _seenCommands.OrderBy(x => x.Key, StringComparer.Ordinal).ToArray(),
+        Results = cached ? _resultsHash.Snapshot(_results) : _results.OrderBy(x => x.Key, StringComparer.Ordinal).ToArray(),
         Pending = _pending.OrderBy(c => c.ActorId.Value).ThenBy(c => c.LocalSequence).ToArray(),
-        Ledger = _ledgerHash ??= new LedgerHash(_economy.Ledger), EventSequence = _eventSequence
+        Ledger = cached ? _ledgerHash.Journal(_economy.Ledger) : _economy.Ledger.Select(Posting).ToArray(), EventSequence = _eventSequence
     };
 }

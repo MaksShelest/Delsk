@@ -18,14 +18,22 @@ public static class CheckpointStore
     private static string Digest(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
     public static string Encode(GameSession session)
     {
+        var profile = session.Measurements is { Detailed: true } ? session.Measurements : null;
+        var mark = profile?.Start() ?? default;
         string payload = session.CreateSessionJson();
         byte[] raw = Encoding.UTF8.GetBytes(payload);
         if (raw.Length > MaximumDecodedBytes) throw new CheckpointException("CheckpointTooLarge");
+        profile?.End("save-encode", mark);
+        profile?.Count("save-raw-bytes", raw.Length);
+        mark = profile?.Start() ?? default;
         using var compressed = new MemoryStream();
         using (var gzip = new GZipStream(compressed, CompressionLevel.Fastest, leaveOpen:true)) gzip.Write(raw);
+        profile?.End("save-gzip", mark);
+        mark = profile?.Start() ?? default;
         string encoded = Convert.ToBase64String(compressed.ToArray());
         string json = JsonSerializer.Serialize(new CheckpointEnvelope(FormatVersion, encoded, Digest(encoded)), SimulationJson.Options);
         if (Encoding.UTF8.GetByteCount(json) > MaximumBytes) throw new CheckpointException("CheckpointTooLarge");
+        profile?.End("save-envelope", mark);
         return json;
     }
     public static GameSession Decode(string json, Action? beforeStep = null)
@@ -75,9 +83,15 @@ public static class CheckpointStore
         try
         {
             byte[] bytes = Encoding.UTF8.GetBytes(Encode(session));
+            var profile = session.Measurements is { Detailed: true } ? session.Measurements : null;
+            var mark = profile?.Start() ?? default;
             using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             { stream.Write(bytes); stream.Flush(flushToDisk: true); }
+            profile?.End("save-write-flush", mark);
+            mark = profile?.Start() ?? default;
             _ = ReadFile(temporary); // Check checksum, schema, references, invariants and hash before installation.
+            profile?.End("save-verify-new", mark);
+            mark = profile?.Start() ?? default;
             if (File.Exists(full))
             {
                 string previous = full + ".bak";
@@ -89,12 +103,16 @@ public static class CheckpointStore
                     // Keep the damaged bytes separately and leave the recovery copy available.
                     previous = full + ".corrupt-" + Guid.NewGuid().ToString("N");
                 }
+                profile?.End("save-verify-old", mark);
+                mark = profile?.Start() ?? default;
                 File.Replace(temporary, full, previous);
+                profile?.End("save-replace", mark);
             }
             else
             {
                 if (protectExistingWorld) CheckBackupIdentity(full, session);
-                File.Move(temporary, full); // Same-directory first installation; refuse competing writers.
+                File.Move(temporary, full);
+                profile?.End("save-replace", mark); // Same-directory first installation; refuse competing writers.
             }
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }

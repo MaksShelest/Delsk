@@ -1,0 +1,570 @@
+[
+  {
+    "series": "city-economy-a141160a7c",
+    "commit": "13bab004ef031597f3abd144e140f30fe7555394",
+    "verified": true,
+    "assemblies": {
+      "Agents.Algorithmic.dll": "2716225543f8eb0f8c807e9f2714fdec619cf207e97cfee850de175baf760a6c",
+      "Agents.Llm.dll": "33c7ba82656c2d5d6f75c5c66779144fc00bf6dac654859ab96a7812a393868e",
+      "Research.Runner.dll": "d2080a73e32ee19963701c4e95f4db78b24271f13da9e9efa1babb61a4913ad9",
+      "Simulation.Core.dll": "1b094b284954efcb4741ad3d9ef9f00c578518e4f35252613d28d05a9e08680d",
+      "Simulation.Hosting.dll": "3c6f9784eee669717b95094db287fcd269f8be855239e7b318248c481bede731"
+    },
+    "plan": {
+      "version": 1,
+      "id": "city-economy",
+      "title": "Экономика города",
+      "scenario": "scenarios/vnext/compact-valley-i6c8c.json",
+      "economy": "ordinary-current",
+      "ordinaryNpcCount": 3,
+      "ticks": 10000,
+      "seeds": [
+        42
+      ],
+      "repetitions": 1,
+      "mode": "algorithmic",
+      "factors": [],
+      "recording": "normal",
+      "ordinaryDifficulty": "Medium",
+      "electionPolicy": {
+        "human": "ballot-only",
+        "ballot": "self",
+        "continueAfterVictory": true
+      },
+      "startingIndustry": "woodworking"
+    },
+    "interval": 1000,
+    "status": "cancelled",
+    "lastTick": 9004,
+    "budgetSeconds": 1061,
+    "exitCode": 2,
+    "wallSeconds": 356.5,
+    "activeSeconds": 355.254,
+    "exportMilliseconds": null,
+    "checkpoint": {
+      "calls": 10,
+      "milliseconds": 48726.5916,
+      "allocatedBytes": 18225513896
+    },
+    "stateHash": "3e15e895647472c7c0a09085bc54c76eb287b3dd33faa5a0d2c610e9cf3d185d",
+    "controllerStateHash": "f69e54bafe22b6358fd87e26ccda2a78415fcc0cfa1a5eef4afe3796c547cafe",
+    "scale": {
+      "tick": 9000,
+      "turns": 3011,
+      "events": 34189,
+      "commands": 1511,
+      "postings": 12494
+    },
+    "intervals": [
+      {
+        "to": 1000,
+        "seconds": 18.796,
+        "ticksPerSecond": 53.204,
+        "observations": 2.709,
+        "state-hash": 5.313,
+        "core-step": 3.86,
+        "history-record": 2.168,
+        "checkpoint": 0.0
+      },
+      {
+        "to": 2000,
+        "seconds": 15.368,
+        "ticksPerSecond": 65.07,
+        "observations": 1.408,
+        "state-hash": 5.099,
+        "core-step": 2.69,
+        "history-record": 1.52,
+        "checkpoint": 1.414
+      },
+      {
+        "to": 3000,
+        "seconds": 22.367,
+        "ticksPerSecond": 44.709,
+        "observations": 2.166,
+        "state-hash": 8.121,
+        "core-step": 5.189,
+        "history-record": 1.586,
+        "checkpoint": 2.226
+      },
+      {
+        "to": 4000,
+        "seconds": 21.069,
+        "ticksPerSecond": 47.463,
+        "observations": 1.982,
+        "state-hash": 8.264,
+        "core-step": 4.902,
+        "history-record": 1.039,
+        "checkpoint": 3.166
+      },
+      {
+        "to": 5000,
+        "seconds": 26.329,
+        "ticksPerSecond": 37.981,
+        "observations": 2.221,
+        "state-hash": 10.085,
+        "core-step": 6.403,
+        "history-record": 2.008,
+        "checkpoint": 3.215
+      },
+      {
+        "to": 6000,
+        "seconds": 45.96,
+        "ticksPerSecond": 21.758,
+        "observations": 4.534,
+        "state-hash": 12.134,
+        "core-step": 15.771,
+        "history-record": 4.638,
+        "checkpoint": 3.677
+      },
+      {
+        "to": 7000,
+        "seconds": 44.666,
+        "ticksPerSecond": 22.388,
+        "observations": 6.066,
+        "state-hash": 14.746,
+        "core-step": 11.842,
+        "history-record": 3.719,
+        "checkpoint": 5.123
+      },
+      {
+        "to": 8000,
+        "seconds": 60.786,
+        "ticksPerSecond": 16.451,
+        "observations": 7.567,
+        "state-hash": 16.836,
+        "core-step": 21.531,
+        "history-record": 3.85,
+        "checkpoint": 6.313
+      },
+      {
+        "to": 9000,
+        "seconds": 69.007,
+        "ticksPerSecond": 14.491,
+        "observations": 10.2,
+        "state-hash": 18.933,
+        "core-step": 22.142,
+        "history-record": 6.128,
+        "checkpoint": 8.013
+      }
+    ]
+  },
+  {
+    "series": "city-economy-10f52b32d6",
+    "commit": "451e74c4100239fbec0a26ab3bec590fa06b86ed",
+    "verified": true,
+    "assemblies": {
+      "Agents.Algorithmic.dll": "0d5672526984d3675ee2413dba66bc6f61b15ff347bc5fc5e5fb4735a51a369e",
+      "Agents.Llm.dll": "f20ecba8f64b5e1ea5124572a41ff9dfd519b6d29843aa6d10c71bec7ac4cd41",
+      "Research.Runner.dll": "e75f43a753b00db23baf87b633999ed65f19074e8f68c7022e1c459b308cd8bb",
+      "Simulation.Core.dll": "1bb8908ad7c3e500e25c6c55483dd4b66e5505c6e1ed354edd8e00a670d2b59b",
+      "Simulation.Hosting.dll": "a3692ccb6533468019920261fc05c258e1f774e4d42cf12dc3fcd3ceedded347"
+    },
+    "plan": {
+      "version": 1,
+      "id": "city-economy",
+      "title": "Экономика города",
+      "scenario": "scenarios/vnext/compact-valley-i6c8c.json",
+      "economy": "ordinary-current",
+      "ordinaryNpcCount": 3,
+      "ticks": 10000,
+      "seeds": [
+        42
+      ],
+      "repetitions": 1,
+      "mode": "algorithmic",
+      "factors": [],
+      "recording": "normal",
+      "ordinaryDifficulty": "Medium",
+      "electionPolicy": {
+        "human": "ballot-only",
+        "ballot": "self",
+        "continueAfterVictory": true
+      },
+      "startingIndustry": "woodworking"
+    },
+    "interval": 1000,
+    "status": "succeeded",
+    "lastTick": 10000,
+    "budgetSeconds": 1061,
+    "exitCode": 0,
+    "wallSeconds": 317.189,
+    "activeSeconds": 315.77,
+    "exportMilliseconds": 14115.6558,
+    "checkpoint": {
+      "calls": 9,
+      "milliseconds": 20611.538900000003,
+      "allocatedBytes": 7411032688
+    },
+    "stateHash": "98ae288bea869aac01a86e02c69149cd8a402e1fd68228f741a5501fe6697c45",
+    "controllerStateHash": "b5e193fcdda187f75837cda1493495062756cd689a0ff090b8ab806e9bfdf201",
+    "scale": {
+      "tick": 10000,
+      "turns": 3832,
+      "events": 38288,
+      "commands": 1927,
+      "postings": 12975
+    },
+    "intervals": [
+      {
+        "to": 1000,
+        "seconds": 13.001,
+        "ticksPerSecond": 76.92,
+        "observations": 1.488,
+        "state-hash": 2.051,
+        "core-step": 2.355,
+        "history-record": 1.487,
+        "checkpoint": 0.0
+      },
+      {
+        "to": 2000,
+        "seconds": 11.311,
+        "ticksPerSecond": 88.413,
+        "observations": 1.298,
+        "state-hash": 2.229,
+        "core-step": 2.329,
+        "history-record": 0.835,
+        "checkpoint": 1.387
+      },
+      {
+        "to": 3000,
+        "seconds": 15.189,
+        "ticksPerSecond": 65.839,
+        "observations": 2.076,
+        "state-hash": 3.635,
+        "core-step": 4.143,
+        "history-record": 1.003,
+        "checkpoint": 1.169
+      },
+      {
+        "to": 4000,
+        "seconds": 15.053,
+        "ticksPerSecond": 66.431,
+        "observations": 2.053,
+        "state-hash": 3.898,
+        "core-step": 4.683,
+        "history-record": 0.641,
+        "checkpoint": 1.556
+      },
+      {
+        "to": 5000,
+        "seconds": 20.286,
+        "ticksPerSecond": 49.295,
+        "observations": 3.02,
+        "state-hash": 5.062,
+        "core-step": 6.754,
+        "history-record": 0.843,
+        "checkpoint": 1.64
+      },
+      {
+        "to": 6000,
+        "seconds": 36.452,
+        "ticksPerSecond": 27.434,
+        "observations": 7.276,
+        "state-hash": 7.119,
+        "core-step": 13.226,
+        "history-record": 1.656,
+        "checkpoint": 1.958
+      },
+      {
+        "to": 7000,
+        "seconds": 35.109,
+        "ticksPerSecond": 28.483,
+        "observations": 7.41,
+        "state-hash": 7.296,
+        "core-step": 12.503,
+        "history-record": 1.095,
+        "checkpoint": 3.086
+      },
+      {
+        "to": 8000,
+        "seconds": 43.026,
+        "ticksPerSecond": 23.242,
+        "observations": 9.497,
+        "state-hash": 8.48,
+        "core-step": 17.379,
+        "history-record": 1.031,
+        "checkpoint": 2.432
+      },
+      {
+        "to": 9000,
+        "seconds": 48.956,
+        "ticksPerSecond": 20.427,
+        "observations": 11.05,
+        "state-hash": 8.589,
+        "core-step": 20.89,
+        "history-record": 1.355,
+        "checkpoint": 3.337
+      },
+      {
+        "to": 10000,
+        "seconds": 60.943,
+        "ticksPerSecond": 16.409,
+        "observations": 12.592,
+        "state-hash": 10.435,
+        "core-step": 26.186,
+        "history-record": 3.449,
+        "checkpoint": 4.047
+      }
+    ]
+  },
+  {
+    "series": "city-economy-32b622e6e9",
+    "commit": "22be4684bb043afdad1ffad692c6c564a6cd936f",
+    "verified": true,
+    "assemblies": {
+      "Agents.Algorithmic.dll": "0d5672526984d3675ee2413dba66bc6f61b15ff347bc5fc5e5fb4735a51a369e",
+      "Agents.Llm.dll": "f20ecba8f64b5e1ea5124572a41ff9dfd519b6d29843aa6d10c71bec7ac4cd41",
+      "Research.Runner.dll": "e75f43a753b00db23baf87b633999ed65f19074e8f68c7022e1c459b308cd8bb",
+      "Simulation.Core.dll": "1bb8908ad7c3e500e25c6c55483dd4b66e5505c6e1ed354edd8e00a670d2b59b",
+      "Simulation.Hosting.dll": "a3692ccb6533468019920261fc05c258e1f774e4d42cf12dc3fcd3ceedded347"
+    },
+    "plan": {
+      "version": 1,
+      "id": "city-economy",
+      "title": "Экономика города",
+      "scenario": "scenarios/vnext/compact-valley-i6c8c.json",
+      "economy": "ordinary-current",
+      "ordinaryNpcCount": 3,
+      "ticks": 20000,
+      "seeds": [
+        42
+      ],
+      "repetitions": 1,
+      "mode": "algorithmic",
+      "factors": [],
+      "recording": "normal",
+      "ordinaryDifficulty": "Medium",
+      "electionPolicy": {
+        "human": "ballot-only",
+        "ballot": "self",
+        "continueAfterVictory": true
+      },
+      "startingIndustry": "woodworking",
+      "timeoutSeconds": 1400
+    },
+    "interval": 1000,
+    "status": "succeeded",
+    "lastTick": 20000,
+    "budgetSeconds": 1400,
+    "exitCode": 0,
+    "wallSeconds": 1193.342,
+    "activeSeconds": 1191.567,
+    "exportMilliseconds": 26358.488,
+    "checkpoint": {
+      "calls": 19,
+      "milliseconds": 74073.7579,
+      "allocatedBytes": 32922654520
+    },
+    "stateHash": "6df36f900783e57bbf95f81dbd445103732b0c264a61bbebf2529805a19417a6",
+    "controllerStateHash": "2391b40fae824f7a10d40f7ed8880a14ace8f424143199f4f968aeec1719f2ac",
+    "scale": {
+      "tick": 20000,
+      "turns": 6260,
+      "events": 68821,
+      "commands": 3076,
+      "postings": 19772
+    },
+    "intervals": [
+      {
+        "to": 1000,
+        "seconds": 14.938,
+        "ticksPerSecond": 66.944,
+        "observations": 2.678,
+        "state-hash": 2.447,
+        "core-step": 3.068,
+        "history-record": 2.202,
+        "checkpoint": 0.0
+      },
+      {
+        "to": 2000,
+        "seconds": 11.813,
+        "ticksPerSecond": 84.655,
+        "observations": 1.353,
+        "state-hash": 2.663,
+        "core-step": 2.657,
+        "history-record": 0.818,
+        "checkpoint": 0.945
+      },
+      {
+        "to": 3000,
+        "seconds": 11.634,
+        "ticksPerSecond": 85.955,
+        "observations": 1.368,
+        "state-hash": 2.888,
+        "core-step": 2.999,
+        "history-record": 0.822,
+        "checkpoint": 1.147
+      },
+      {
+        "to": 4000,
+        "seconds": 14.309,
+        "ticksPerSecond": 69.885,
+        "observations": 2.033,
+        "state-hash": 3.75,
+        "core-step": 4.429,
+        "history-record": 0.588,
+        "checkpoint": 1.698
+      },
+      {
+        "to": 5000,
+        "seconds": 17.203,
+        "ticksPerSecond": 58.131,
+        "observations": 2.393,
+        "state-hash": 4.493,
+        "core-step": 5.489,
+        "history-record": 0.797,
+        "checkpoint": 1.54
+      },
+      {
+        "to": 6000,
+        "seconds": 28.493,
+        "ticksPerSecond": 35.097,
+        "observations": 5.22,
+        "state-hash": 5.639,
+        "core-step": 10.189,
+        "history-record": 1.482,
+        "checkpoint": 1.808
+      },
+      {
+        "to": 7000,
+        "seconds": 30.768,
+        "ticksPerSecond": 32.501,
+        "observations": 6.426,
+        "state-hash": 6.555,
+        "core-step": 11.34,
+        "history-record": 0.899,
+        "checkpoint": 2.248
+      },
+      {
+        "to": 8000,
+        "seconds": 37.4,
+        "ticksPerSecond": 26.738,
+        "observations": 7.873,
+        "state-hash": 7.195,
+        "core-step": 14.813,
+        "history-record": 0.918,
+        "checkpoint": 3.041
+      },
+      {
+        "to": 9000,
+        "seconds": 44.841,
+        "ticksPerSecond": 22.301,
+        "observations": 10.087,
+        "state-hash": 8.029,
+        "core-step": 18.804,
+        "history-record": 1.271,
+        "checkpoint": 3.356
+      },
+      {
+        "to": 10000,
+        "seconds": 56.98,
+        "ticksPerSecond": 17.55,
+        "observations": 11.82,
+        "state-hash": 9.69,
+        "core-step": 24.837,
+        "history-record": 3.252,
+        "checkpoint": 3.611
+      },
+      {
+        "to": 11000,
+        "seconds": 68.6,
+        "ticksPerSecond": 14.577,
+        "observations": 14.723,
+        "state-hash": 10.739,
+        "core-step": 29.88,
+        "history-record": 3.794,
+        "checkpoint": 4.426
+      },
+      {
+        "to": 12000,
+        "seconds": 70.54,
+        "ticksPerSecond": 14.176,
+        "observations": 16.081,
+        "state-hash": 11.659,
+        "core-step": 31.954,
+        "history-record": 1.432,
+        "checkpoint": 5.543
+      },
+      {
+        "to": 13000,
+        "seconds": 74.014,
+        "ticksPerSecond": 13.511,
+        "observations": 16.848,
+        "state-hash": 11.916,
+        "core-step": 35.133,
+        "history-record": 1.115,
+        "checkpoint": 4.858
+      },
+      {
+        "to": 14000,
+        "seconds": 79.527,
+        "ticksPerSecond": 12.574,
+        "observations": 19.677,
+        "state-hash": 12.779,
+        "core-step": 36.005,
+        "history-record": 0.997,
+        "checkpoint": 5.416
+      },
+      {
+        "to": 15000,
+        "seconds": 92.018,
+        "ticksPerSecond": 10.867,
+        "observations": 19.98,
+        "state-hash": 13.084,
+        "core-step": 46.726,
+        "history-record": 0.709,
+        "checkpoint": 6.718
+      },
+      {
+        "to": 16000,
+        "seconds": 89.078,
+        "ticksPerSecond": 11.226,
+        "observations": 20.077,
+        "state-hash": 13.821,
+        "core-step": 45.405,
+        "history-record": 0.29,
+        "checkpoint": 4.85
+      },
+      {
+        "to": 17000,
+        "seconds": 96.715,
+        "ticksPerSecond": 10.34,
+        "observations": 22.479,
+        "state-hash": 14.191,
+        "core-step": 49.095,
+        "history-record": 0.311,
+        "checkpoint": 5.699
+      },
+      {
+        "to": 18000,
+        "seconds": 103.019,
+        "ticksPerSecond": 9.707,
+        "observations": 22.55,
+        "state-hash": 14.331,
+        "core-step": 53.44,
+        "history-record": 0.412,
+        "checkpoint": 6.962
+      },
+      {
+        "to": 19000,
+        "seconds": 106.319,
+        "ticksPerSecond": 9.406,
+        "observations": 24.852,
+        "state-hash": 15.11,
+        "core-step": 55.251,
+        "history-record": 0.296,
+        "checkpoint": 5.351
+      },
+      {
+        "to": 20000,
+        "seconds": 113.085,
+        "ticksPerSecond": 8.843,
+        "observations": 26.0,
+        "state-hash": 15.285,
+        "core-step": 60.716,
+        "history-record": 0.442,
+        "checkpoint": 4.855
+      }
+    ]
+  }
+]

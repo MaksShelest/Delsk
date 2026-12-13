@@ -105,7 +105,7 @@ internal sealed class RunProgress : IDisposable
             double since = _clock.Elapsed.TotalSeconds - _lastSeconds;
             bool moved = tick != _last;
             // Смена статуса сразу. Новый тик не чаще четырёх раз в секунду. Тот же тик — heartbeat раз в две секунды.
-            if (!changed && !(moved && since >= 0.25) && !(since >= 2) && !(force && status is "completed" or "failed" or "cancelled")) return;
+            if (!changed && !(moved && since >= 0.25) && !(since >= 2) && !(force && status is "completed" or "failed" or "cancelled" or "timeout")) return;
             double seconds = _clock.Elapsed.TotalSeconds;
             Persist(tick, seconds, changed);
             _last = tick;
@@ -177,7 +177,7 @@ internal sealed class RunProgress : IDisposable
             Scope = "Host wall time. Active includes model waits, excludes manual pauses. Phase totals overlap. Runtime counters sampled at heartbeat."
         };
         string json = JsonSerializer.Serialize(value, SimulationJson.Options);
-        if (seconds - _recorded >= 5 || changed || _status is "completed" or "failed" or "cancelled")
+        if (seconds - _recorded >= 5 || changed || _status is "completed" or "failed" or "cancelled" or "timeout")
         {
             File.AppendAllText(_history, json + "\n");
             _recorded = seconds;
