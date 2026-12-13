@@ -3,7 +3,8 @@
 <body><script>const token='__TOKEN__';</script><div class="app"><aside>
 <a class="brand" href="#" data-page="overview"><b class="logo">D</b><span>Delsk<small>Исследовательская лаборатория</small></span></a>
 <nav aria-label="Лаборатория"><button data-page="overview" class="active" aria-current="page">Обзор</button><button data-page="new">Новое исследование</button><button data-page="queue">Очередь</button><button data-page="catalog">Результаты</button><button data-page="models">Настройки</button></nav>
-<div class="sidebar-bottom"><p class="connection">● Локальная лаборатория</p></div></aside>
+<div class="sidebar-bottom"><p class="connection">● Локальная лаборатория</p>
+<p id="host-version"></p><button id="restart" class="quiet">Перезапустить и обновить лабораторию</button></div></aside>
 <main><header><span id="breadcrumb">Рабочее пространство / Исследования</span><button id="shutdown" class="quiet">Завершить работу</button></header><div id="error" role="alert" hidden></div><div id="notice" role="status" hidden></div>
 <section id="page-overview" class="page">
 <div class="page-title"><div><h1>Обзор лаборатории</h1><p>Состояние очереди и последний завершённый опыт.</p></div><button class="primary" data-page="new">Новое исследование</button></div>
@@ -27,7 +28,7 @@
 <button type="button" data-page="hiring"><strong>Интеллект агентов</strong><span>Как агент выявляет заданное правило найма и пересматривает гипотезу.</span></button>
 </div>
 <div class="creation-grid" id="city-form" hidden>
-<div class="panel city-setup"><button class="quiet" style="float:right" id="city-back">К выбору опыта</button><h2 tabindex="-1" id="city-heading">Экономика города</h2>
+<div class="panel city-setup"><button class="quiet" style="float:right" id="city-back">К выбору опыта</button><h2 tabindex="-1" id="city-heading">Экономика города</h2><button class="quiet" type="button" id="city-reset">Сбросить параметры нового исследования</button>
 <div class="design-tools">Разделы исследования <button id="expand-city">Раскрыть всё</button><button id="fold-city">Свернуть всё</button></div>
 <details class="design-group" id="group-general"><summary>Общие параметры<span id="sum-general"></span></summary>
 <div class="form-grid"><label>Название<input id="city-title" value="Экономика города" maxlength="80"></label><label>Количество независимых миров<input id="city-seed-count" type="number" min="1" max="500" value="1"></label><label>Горизонт<input id="city-duration" type="number" min="1" step="any" value="2"></label><label>Единицы времени<select id="city-duration-unit"><option value="60">Активные минуты</option><option value="3600">Активные часы</option><option value="1">Тики</option></select></label></div><div class="chips" id="city-chips" aria-label="Готовые горизонты"></div>

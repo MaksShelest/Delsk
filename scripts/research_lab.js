@@ -307,15 +307,21 @@ async function refresh(){
  if(page==='science'&&window.scienceTick)await window.scienceTick();
 }
 let finalCardKey='';
+let finalProgress=null;
 function showFinalProgress(series,job){
  const key=attemptKey()+'/'+job.status;
- if(key===finalCardKey)return;
+ if(key===finalCardKey){
+  if(finalProgress&&job.status==='timeout')setContent('live-progress',performanceFacts(finalProgress,series,job));
+  return;
+ }
+ finalProgress=null;
  finalCardKey=key;
  $('live-progress').hidden=true;
  const path='runs/'+job.id+'/'+job.attempt+'/run-progress.json';
  api(query('/api/preview',{id:series.id,path})).then(file=>{
   if(finalCardKey!==key||key!==attemptKey()+'/'+currentJob()?.status)return;
-  setContent('live-progress',performanceFacts(JSON.parse(file.text),series,job));
+  finalProgress=JSON.parse(file.text);
+  setContent('live-progress',performanceFacts(finalProgress,series,job));
   $('live-progress').hidden=false;
  }).catch(()=>{ /* У ранних версий остаётся сводка попытки. */ });
 }
@@ -730,7 +736,29 @@ bind('save-economy',async()=>{const name=prompt('Название профиля
 bind('scan-models',async()=>{const r=await api('/api/models',{endpoint:$('model-endpoint').value});$('installed-models').innerHTML=(r.models??[]).map(m=>'<option value="'+esc(m.name)+'"></option>').join('');$('model-status').textContent='Найдено моделей: '+(r.models?.length??0)+'. Наличие в списке ещё не подтверждает скорость inference.';});
 bind('save-model',async()=>{const value={ollama:{endpoint:$('model-endpoint').value,model:$('model-tag').value,contextTokens:4096,maximumOutputTokens:512,seed:42},runtime:{queueCapacity:3,timeoutMilliseconds:integer($('model-timeout').value,1,120,'Таймаут')*1000}};
  await api('/api/profiles',{kind:'model',name:$('model-name').value,value});await loadProfiles();renderMembers();notice('Профиль модели доступен участникам нового опыта');});
-bind('shutdown',async()=>{if(confirm('Завершить лабораторию после окончания активного прогона?')){await api('/api/shutdown',{});notice('Лаборатория завершает работу');clearInterval(poll);}});
+async function stopLab(restart){
+ const action=restart?'Перезапустить и обновить лабораторию?':'Завершить работу лаборатории?';
+ if(!confirm(action+' Активная попытка остановится с сохранением доступных данных. Очередь останется на паузе.'))return;
+ if(restart&&!catalog.hostVersion)throw Error('Для обновления старой версии запустите ResearchLab.cmd --restart или выберите «Обновить…» в игре.');
+ await api(restart?'/api/restart':'/api/shutdown',{});
+ clearInterval(poll);
+ $('restart').disabled=$('shutdown').disabled=true;
+ $('notice').hidden=false;
+ $('notice').textContent=restart?'Идёт перезапуск. Когда лаборатория будет готова, она откроется в браузере. Если окно не появилось, повторите открытие по адресу '+location.origin+'/.':'Лаборатория завершает работу. Вкладку можно закрыть.';
+ if(restart){
+  const button=document.createElement('button');
+  button.textContent='Открыть ещё раз';
+  button.onclick=()=>location.reload();
+  $('notice').append(' ',button);
+ }
+}
+bind('restart',()=>stopLab(true));
+bind('shutdown',()=>stopLab(false));
+bind('city-reset',()=>{
+ if(!confirm('Сбросить только параметры нового исследования? Сохранённые опыты и подключения останутся.'))return;
+ setCityForm({...catalog.city.plan,timeoutSeconds:undefined});
+ notice('Возвращены начальные параметры исследования.');
+});
 function etaText(p){
  if(p?.status==='paused')return 'пауза';
  if(p?.status==='exporting')return 'идёт финальная запись';
@@ -853,7 +881,7 @@ function performanceFacts(p,series,job){
  const hint=finished?'':paused?sample||'Нет измерения до остановки':missing?(p.version===3?'Для каждого окна нужен непрерывный интервал работы.':'В старой записи нет интервальных скоростей.'):'';
  const budget=p.budget;
  const time=['Активно '+durationText(p.activeSeconds),'Ручная пауза '+durationText(p.pauseSeconds)];
- if(!paused&&!finished&&!phase)time.push('До цели '+etaText(p));
+ if(!paused&&!finished&&!phase)time.push('Прогноз до цели '+etaText(p));
  if(p.modelWaitSeconds)time.push('Ожидание модели '+durationText(p.modelWaitSeconds));
  const age=Date.parse(p.heartbeatAt);
  const stale=Number.isFinite(age)?' · последний сигнал '+durationText((Date.now()-age)/1000)+' назад':'';
@@ -861,7 +889,7 @@ function performanceFacts(p,series,job){
   budget?.reason==='active-limit'?'Лимит исчерпан. Сохраняем результат, до '+durationText(budget.cleanupRemainingSeconds):
   budget?'Лимит активного времени '+durationText(budget.limitSeconds)+' · осталось '+durationText(budget.remainingSeconds):
   job?.timeoutSeconds?'Лимит попытки '+durationText(job.timeoutSeconds)+' · остаток недоступен':'';
- const tech=['Фаза '+(p.phase??p.status),'heartbeat '+samaraClock(p.heartbeatAt),'последнее продвижение '+samaraClock(p.lastAdvancedAt),
+ const tech=[(finished?'Последняя фаза Runner ':'Фаза ')+(p.phase??p.status),'heartbeat '+samaraClock(p.heartbeatAt),'последнее продвижение '+samaraClock(p.lastAdvancedAt),
   'пик памяти '+(p.peakWorkingSetBytes?bytes(p.peakWorkingSetBytes):'—'),'checkpoint '+(p.checkpointBytes==null?'—':bytes(p.checkpointBytes)),
   'экспорт '+(p.exportMilliseconds==null?'—':Math.round(p.exportMilliseconds)+' мс'),'серия '+(series?.bytes?bytes(series.bytes):'—')];
  if(p.modelQueue)tech.push('в очереди '+p.modelQueue.waiting+' · выполняется '+p.modelQueue.active);
@@ -997,7 +1025,9 @@ function refreshCity(){
  if($('city-json').open)renderCityJson();
  document.querySelectorAll('#city-chips button').forEach(b=>b.classList.toggle('active',Number(b.dataset.ticks)===ticks));
 }
-async function init(){catalog=await api('/api/catalog');$('preset').innerHTML=catalog.presets.map(p=>'<option value="'+p.id+'">'+esc(p.label)+'</option>').join('');$('map').innerHTML=catalog.maps.map(m=>'<option value="'+esc(m.path)+'">'+esc(m.label)+'</option>').join('');$('factor').innerHTML=Object.keys(catalog.factors).map(k=>'<option value="'+k+'">'+esc(catalog.factorLabels[k]??k)+'</option>').join('');
+async function init(){catalog=await api('/api/catalog');
+ $('host-version').textContent=(!catalog.hostVersion||catalog.hostStale?'Запущена прежняя версия · ':'Версия · ')+(catalog.hostVersion?.slice(0,10)??'до E4.3');
+ $('preset').innerHTML=catalog.presets.map(p=>'<option value="'+p.id+'">'+esc(p.label)+'</option>').join('');$('map').innerHTML=catalog.maps.map(m=>'<option value="'+esc(m.path)+'">'+esc(m.label)+'</option>').join('');$('factor').innerHTML=Object.keys(catalog.factors).map(k=>'<option value="'+k+'">'+esc(catalog.factorLabels[k]??k)+'</option>').join('');
  $('city-map').innerHTML=catalog.city.maps.map(m=>'<option value="'+esc(m.path)+'">'+esc(m.label)+'</option>').join('');
  $('city-chips').innerHTML=catalog.city.ticks.map(n=>'<button type="button" data-ticks="'+n+'">'+n+'</button>').join('');
  refreshCity();await loadProfiles();await setPlan(catalog.presets[0].plan);$('preset-description').textContent=catalog.presets[0].description;await refresh();}
@@ -1188,8 +1218,8 @@ function setCityForm(plan){
   $('city-model').value=model?.model??'';$('city-model-timeout').value=(plan.modelData?.runtime?.timeoutMilliseconds??30000)/1000;
   $('city-fallback').value=plan.modelStudy??'continue';
  $('city-model-timing').value=plan.modelTiming??'controlled';
- $('city-recovery-interval').value=plan.checkpointInterval??'';
  }
+ $('city-recovery-interval').value=plan.checkpointInterval??'';
  window.designLab?.restore(plan);
  modelAddress='';
  syncCityRoster(plan.ordinaryNpcCount,new Set(plan.modelData?.hybridActors??[]));

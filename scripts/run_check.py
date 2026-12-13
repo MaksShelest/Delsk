@@ -29,7 +29,7 @@ def lab_wait(process, path, limit, started, receipt, grace):
     def finished(code):
         receipt['active_seconds'] = round(max(0, time.monotonic() - started - confirmed), 3)
         if deadline is not None:
-            receipt.update(child_exit_code=code, forced=False,
+            receipt.update(child_exit_code=code, forced=False, active_seconds=limit,
                            cleanup_seconds=round(time.monotonic() - (deadline - grace), 3))
             return 124
         return code
@@ -91,7 +91,9 @@ def lab_wait(process, path, limit, started, receipt, grace):
                 pass
         receipt['budget'] = state
         if reason and (deadline is None or now >= deadline):
-            receipt.update(forced=True, active_seconds=round(wall - credit, 3))
+            receipt.update(forced=True, active_seconds=limit if deadline else round(wall - credit, 3))
+            if deadline:
+                receipt['cleanup_seconds'] = round(now - (deadline - grace), 3)
             raise subprocess.TimeoutExpired(process.args, limit)
         try:
             return finished(process.wait(timeout=min(.1, deadline - now if deadline is not None else remaining)))

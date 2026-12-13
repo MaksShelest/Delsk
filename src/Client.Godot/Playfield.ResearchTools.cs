@@ -35,20 +35,36 @@ public partial class Playfield
             CancelButtonText = L("Отмена", "Cancel")
         };
         dialog.AddButton(L("Открыть лабораторию и закрыть игру", "Open Research Lab and close the game"), false, "exit");
-        void Launch(bool exitOnSuccess)
+        dialog.AddButton(L("Обновить…", "Update…"), false, "restart");
+        void Launch(bool exitOnSuccess, bool restart = false)
         {
             dialog.Hide();
             dialog.QueueFree();
-            Callable.From(() => LaunchResearchLab(exitOnSuccess)).CallDeferred();
+            Callable.From(() => LaunchResearchLab(exitOnSuccess, restart)).CallDeferred();
         }
         dialog.Confirmed += () => Launch(false);
-        dialog.CustomAction += _ => Launch(true);
+        dialog.CustomAction += action =>
+        {
+            if (action == "exit") { Launch(true); return; }
+            var confirm = new ConfirmationDialog
+            {
+                Title = L("Перезапустить и обновить лабораторию", "Restart and update the lab"),
+                DialogText = L("Активная попытка остановится с сохранением доступных данных. Очередь останется на паузе.",
+                    "The active run will stop and save available data. The queue will stay paused."),
+                OkButtonText = L("Перезапустить", "Restart"),
+                CancelButtonText = L("Отмена", "Cancel")
+            };
+            confirm.Confirmed += () => { confirm.QueueFree(); Launch(false, true); };
+            confirm.Canceled += confirm.QueueFree;
+            AddChild(confirm);
+            UiSafeArea.Popup(confirm, this, new(580, 160));
+        };
         dialog.Canceled += dialog.QueueFree;
         AddChild(dialog);
         UiSafeArea.Popup(dialog, this, new(620, 150));
     }
 
-    private async void LaunchResearchLab(bool exitOnSuccess)
+    private async void LaunchResearchLab(bool exitOnSuccess, bool restart = false)
     {
         if (_labLaunching) return;
         _labLaunching = true;
@@ -74,8 +90,8 @@ public partial class Playfield
             string requests = ProjectSettings.GlobalizePath("user://lab-launch");
             Directory.CreateDirectory(requests);
             receipt = Path.Combine(requests, Guid.NewGuid().ToString("N") + ".json");
-            using var child = StartLab(root, output, receipt, installed);
-            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(385));
+            using var child = StartLab(root, output, receipt, installed, restart);
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(restart ? 990 : 425));
             while (!File.Exists(receipt))
             {
                 if (child.HasExited && !File.Exists(receipt))
@@ -90,12 +106,19 @@ public partial class Playfield
                 throw new InvalidOperationException(json.GetProperty("message").GetString());
             string url = await VerifyLab(json);
             if (!IsInsideTree() || _left) return;
-            if (OS.ShellOpen(url) != Error.Ok)
-                throw new InvalidOperationException(L("Лаборатория готова. Откройте в браузере ", "The lab is ready. Open in a browser: ") + url);
-            progress.DialogText = status == "existing"
-                ? L("Открыта действующая лаборатория.", "Opened the existing lab.")
-                : L("Лаборатория запущена.", "Research Lab is running.");
-            if (!exitOnSuccess) UiSafeArea.Popup(progress, this, new(520, 135));
+            bool opened = json.GetProperty("browserOpened").GetBoolean();
+            bool stale = json.GetProperty("stale").GetBoolean();
+            progress.DialogText = (stale
+                ? L("Работает прежняя версия. Для обновления выберите «Обновить…».", "The previous version is running. Choose Update to restart.")
+                : status == "existing" ? L("Лаборатория уже работает.", "The lab is already running.")
+                : L("Лаборатория запущена.", "Research Lab is running.")) + "\n" + url;
+            if (!opened)
+            {
+                progress.DialogText += L("\nБраузер не подтвердил открытие.", "\nThe browser did not confirm opening.");
+                progress.AddButton(L("Открыть ещё раз", "Try opening again"), false, "retry");
+                progress.CustomAction += _ => { progress.Hide(); LaunchResearchLab(exitOnSuccess); };
+            }
+            if (!exitOnSuccess || !opened || stale) UiSafeArea.Popup(progress, this, new(620, 180));
             else { progress.QueueFree(); ExitGame(); }
         }
         catch (Exception error)
@@ -133,7 +156,7 @@ public partial class Playfield
         throw new FileNotFoundException("Компоненты ResearchLab не найдены рядом с Developer-клиентом или в исходниках.");
     }
 
-    private static Process StartLab(string root, string output, string receipt, bool installed)
+    private static Process StartLab(string root, string output, string receipt, bool installed, bool restart)
     {
         string[] names = OperatingSystem.IsWindows() ? ["py", "python"] : ["python3", "python"];
         foreach (string executable in names)
@@ -141,8 +164,9 @@ public partial class Playfield
             var start = new ProcessStartInfo(executable) { WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true };
             if (executable == "py") start.ArgumentList.Add("-3");
             foreach (var argument in new[] { Path.Combine(root, "scripts", "research_lab.py"), installed ? "--installed" : "--prepare",
-                "--port", "0", "--output", output, "--launch-receipt", receipt })
+                "--open-browser", "--port", "0", "--output", output, "--launch-receipt", receipt })
                 start.ArgumentList.Add(argument);
+            if (restart) start.ArgumentList.Add("--restart");
             try { if (Process.Start(start) is { } running) return running; }
             catch (System.ComponentModel.Win32Exception) { }
         }
