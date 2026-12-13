@@ -841,7 +841,7 @@ function durationText(x){
 function performanceFacts(p,series,job){
  if(!p)return '<p>Подготовка мира. Ожидаем первое измерение.</p>';
  const paused=p.status==='paused', historical=paused?p.beforePause:p;
- const ending={succeeded:'Завершён',completed:'Завершён',failed:'Ошибка',cancelled:'Остановлен',timeout:'Ошибка',interrupted:'Прерван'};
+ const ending={succeeded:'Завершён',completed:'Завершён',failed:'Ошибка',cancelled:'Остановлен',timeout:'Истёк лимит',interrupted:'Прерван'};
  const finished=ending[job?.status]??ending[p.status];
  const phase={checkpointing:'Сохранение',exporting:'Экспорт','waiting-model':'Ожидание модели',voting:'Голосование','model-preflight':'Проверка модели'}[p.status];
  const status=finished??(paused?'На паузе':'Выполняется');
@@ -850,12 +850,16 @@ function performanceFacts(p,series,job){
  const total=counter(p.tick)+' / '+counter(p.target)+' тиков · '+Number(pct).toFixed(1).replace('.',',')+'%';
  const sample=paused&&historical?'Перед паузой, последнее измерение t'+historical.tick:'';
  const missing=historical?.ticksPerSecond60==null&& !finished;
- const hint=paused?sample||'Нет измерения до остановки':missing?(p.version===3?'Для каждого окна нужен непрерывный интервал работы.':'В старой записи нет интервальных скоростей.'):'';
+ const hint=finished?'':paused?sample||'Нет измерения до остановки':missing?(p.version===3?'Для каждого окна нужен непрерывный интервал работы.':'В старой записи нет интервальных скоростей.'):'';
  const budget=p.budget;
  const time=['Активно '+durationText(p.activeSeconds),'Ручная пауза '+durationText(p.pauseSeconds)];
  if(!paused&&!finished&&!phase)time.push('До цели '+etaText(p));
  if(p.modelWaitSeconds)time.push('Ожидание модели '+durationText(p.modelWaitSeconds));
- const limit=finished?'':budget?'Лимит активного времени '+durationText(budget.limitSeconds)+' · осталось '+durationText(budget.remainingSeconds):
+ const age=Date.parse(p.heartbeatAt);
+ const stale=Number.isFinite(age)?' · последний сигнал '+durationText((Date.now()-age)/1000)+' назад':'';
+ const limit=finished?(finished==='Истёк лимит'?'Последний подтверждённый тик '+p.tick+stale:''):
+  budget?.reason==='active-limit'?'Лимит исчерпан. Сохраняем результат, до '+durationText(budget.cleanupRemainingSeconds):
+  budget?'Лимит активного времени '+durationText(budget.limitSeconds)+' · осталось '+durationText(budget.remainingSeconds):
   job?.timeoutSeconds?'Лимит попытки '+durationText(job.timeoutSeconds)+' · остаток недоступен':'';
  const tech=['Фаза '+(p.phase??p.status),'heartbeat '+samaraClock(p.heartbeatAt),'последнее продвижение '+samaraClock(p.lastAdvancedAt),
   'пик памяти '+(p.peakWorkingSetBytes?bytes(p.peakWorkingSetBytes):'—'),'checkpoint '+(p.checkpointBytes==null?'—':bytes(p.checkpointBytes)),
@@ -867,7 +871,7 @@ function performanceFacts(p,series,job){
   (phase&&!finished?'<b>'+esc(phase)+'</b>':'')+(hint?'<p class="run-hint">'+esc(hint)+'</p>':'')+
   '<div class="run-rates">'+[30,60].map(sec=>'<div>За '+sec+' с <strong>'+esc(rate(historical?.['ticksPerSecond'+sec]))+'</strong></div>').join('')+
   '<div>'+(p.version===3?'Средняя за активное время':'Средняя E4')+' '+esc(rate(p.ticksPerSecond))+'</div></div>'+
-  '<p>'+esc(time.join(' · '))+'</p>'+(limit?'<p>'+esc(limit)+'</p>':'')+
+  '<p>'+esc(time.join(' · '))+'</p>'+(limit?'<p>'+esc(limit+(job?.budgetSource?' · '+job.budgetSource:''))+'</p>':'')+
   '<details class="run-tech"><summary>Диагностика прогона</summary><p>'+esc(tech.join(' · '))+'</p>'+
   (!finished?'<p>'+esc(diagnosis(p))+'</p>':'')+involvement(p.decisions)+'</details></div>';
 }
@@ -980,7 +984,7 @@ function refreshCity(){
  const strict=hybrid&&!advisory&&$('city-fallback').value==='stop';
  const recovery=$('city-recovery-interval');
  recovery.disabled=recording==='detailed'||strict;
- $('city-timeout').textContent='Лимит всего прогона рассчитывается по горизонту, скорости сопоставимых запусков и режиму модели. '+({
+ $('city-timeout').textContent='Предел действует на попытку и исключает ручную паузу. Оставьте поле пустым для расчёта по завершённым прогонам и тайм-аутам. Без истории берём 10 тик/с с запасом на запуск и модель. Прогноз до цели меняется отдельно. '+({
   detailed:'Кадр мира на каждый тик может занять гигабайты.',
   normal:'Срезы каждые 30 тиков и полный журнал Core.',
   brief:'Сохраняются итоговый экспорт и журналы Core.'
@@ -1105,6 +1109,7 @@ function buildCityPlan(){
   seeds:Array.from({length:seedCount},(_,i)=>seed+i),repetitions,mode:'algorithmic',factors:[],recording,
   ordinaryDifficulty:$('city-difficulty').value,
   electionPolicy:{human:$('city-human').value,ballot:$('city-auto').checked?(candidate==='self'?'self':Number(candidate)):'off',continueAfterVictory:$('city-continue').checked}};
+ if($('city-limit').value)plan.timeoutSeconds=integer($('city-limit').value,1,14400,'Предел активного времени');
  if(!historical)plan.startingIndustry=$('city-industry').value;
  const interval=$('city-inspection-interval').value;
  if(interval!=='')plan.inspectionInterval=integer(interval,1,ticks,'Интервал точек 3D');
@@ -1165,6 +1170,7 @@ function setCityForm(plan){
  const policy=plan.electionPolicy??{human:'ballot-only',ballot:'self',continueAfterVictory:true};
  $('city-title').value=plan.title??'Экономика города';
  $('city-map').value=map.path;$('city-profile').value=map.historical?.path===plan.scenario?'historical':plan.economy;
+ $('city-limit').value=plan.timeoutSeconds??'';
  $('city-npcs').value=plan.ordinaryNpcCount;
  $('city-ticks').value=plan.ticks;displayCityHorizon();
  $('city-difficulty').value=plan.ordinaryDifficulty??'Medium';

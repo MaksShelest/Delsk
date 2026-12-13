@@ -516,7 +516,9 @@ def attempt_diagnostic(out, job, kind, code, message, metadata=None, stderr=None
     usage = (metadata or {}).get('elapsed_seconds')
     checkpoints = checkpoint_files(out)
     return dict(version=1, **(failure or dict(kind=kind, code=code, message=message)),
-                tick=progress.get('lastCompletedTick'), target=job['ticks'],
+                tick=progress.get('lastCompletedTick',progress.get('tick')), target=job['ticks'],
+                activeSeconds=progress.get('activeSeconds'), startTick=progress.get('startTick'),
+                budget=(metadata or {}).get('budget'), forced=(metadata or {}).get('forced'),
                 phase=progress.get('phase'), lastSuccessfulAction=progress.get('lastSuccessfulAction'),
                 elapsedSeconds=usage if usage is not None else progress.get('elapsedSeconds'),
                 heartbeatAt=progress.get('heartbeatAt'), lastAdvancedAt=progress.get('lastAdvancedAt'),
@@ -526,8 +528,10 @@ def attempt_diagnostic(out, job, kind, code, message, metadata=None, stderr=None
                 checkpointWarning=progress.get('checkpointWarning'), resumedFrom=job.get('resumeAttempt'))
 
 
-def run_budget(plan, job, folder, series):
+def run_budget(plan, job, folder, series, *, interactive=False):
     if 'timeoutSeconds' in plan:
+        if interactive:
+            job['budgetSource'] = 'Лимит задан в плане'
         return plan['timeoutSeconds']
     keys = ('scenario', 'ordinaryNpcCount', 'recording', 'mode', 'modelStudy', 'modelProvider', 'modelTiming')
     model_input = folder/'inputs/model.json'
@@ -541,9 +545,33 @@ def run_budget(plan, job, folder, series):
         cell.get('factors', {}).get('model.selection') == job.get('factors', {}).get('model.selection') and
         (elapsed := cell.get('check', {}).get('elapsed_seconds')) and cell['ticks'] >= max(200, job['ticks']//4)
     ]
-    if rates:
+    # В интерактивной очереди учитываем достигнутую границу тайм-аута,
+    # в том числе у повторно поставленного задания. Не смешиваем продолжения.
+    partial = []
+    if interactive:
+        for experiment in series:
+            if any(experiment['plan'].get(k) != plan.get(k) for k in (*keys, 'ordinaryDifficulty', 'startingIndustry', 'economy')):
+                continue
+            if job['mode'] == 'hybrid' and experiment.get('inputs', {}).get('inputs/model.json') != model_digest:
+                continue
+            for cell in experiment['jobs']:
+                if cell.get('factors') != job.get('factors'):
+                    continue
+                for attempt in cell.get('diagnostics', {}).values():
+                    if attempt.get('kind') != 'timeout' or attempt.get('resumedFrom') or attempt.get('startTick'):
+                        continue
+                    elapsed = attempt.get('activeSeconds') or attempt.get('elapsedSeconds')
+                    tick = attempt.get('tick')
+                    if elapsed and tick and tick >= 200:
+                        partial.append(elapsed/tick)
+        job['budgetSource'] = 'Начальная оценка 10 тик/с' + (' и резерв на модель' if model_digest and job.get('modelWait') else '')
+    if rates or partial:
         from statistics import median
-        estimate = 60 + job['ticks'] * median(rates[-10:]) * 2
+        success = median(rates[-10:]) if rates else 0
+        slow = max(partial[-10:], default=0)
+        estimate = 60 + job['ticks'] * max(success, slow) * 2
+        if interactive:
+            job['budgetSource'] = ('По скорости до тайм-аута' if slow > success else 'По завершённым прогонам') + ' · двойной запас и 60 с'
     else:
         estimate = 60 + job['ticks'] / 10
         if model_digest is not None and job.get('modelWait') and job.get('factors', {}).get('model.selection') != 'ranked-control':
@@ -825,9 +853,11 @@ class Lab:
                         lease_warning = str(error)
                         cmd += ['--series-model-lease','true']
                 phase = 'runner'
-                budget = run_budget(s['plan'], job, folder, self.series)
+                budget = run_budget(s['plan'], job, folder, self.series, interactive=self.interactive)
                 with self.lock:
                     j['timeoutSeconds'] = budget
+                    if self.interactive:
+                        j['budgetSource'] = job['budgetSource']
                     self.save()
                 watch = self.interactive and self.executor is run_checked and '--progress' in cmd
                 options = dict(lab_progress=out/'run-progress.json') if watch else {}

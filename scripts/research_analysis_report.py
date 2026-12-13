@@ -200,11 +200,22 @@ def report(s):
                 values = [parts.get(k) for k in ('landMinor','buildingsMinor','equipmentMinor')]
                 if all(isinstance(v,int) for v in values):
                     person['propertyMinor'] = sum(values)
+    execution = f'Состояние исполнения Runner — {fmt(p.get("status") or s.status)}.'
+    if s.status == 'timeout':
+        from datetime import datetime
+        try:
+            age = (datetime.fromisoformat(s.info['observedUtc']) -
+                   datetime.fromisoformat(p['heartbeatAt'].replace('Z','+00:00'))).total_seconds()
+            age_text = f'{max(0,age):.0f} с назад'
+        except (KeyError, AttributeError, TypeError, ValueError):
+            age_text = 'давность неизвестна'
+        execution = (f'Истёк лимит родителя. Процесс завершён. Последний подтверждённый тик t{fmt(tick)}. '
+                     f'Последний сигнал Runner ({age_text}) — {fmt(p.get("status"))}.')
     lines = [f'# Delsk · {kind} · t{fmt(tick)} из {fmt(job.get("ticks"))}',
              '', f'{fmt(s.meta["id"])} / {fmt(job["id"])} / попытка {s.attempt}. '
              f'Выполнение до t{fmt(tick)}, экономика до t{fmt(at)}. '
              f'Статус задания в очереди — {fmt(job.get("status") if s.attempt == job.get("attempt") else s.status)}. '
-             f'Состояние исполнения Runner — {fmt(p.get("status") or s.status)}.', '',
+             + execution, '',
              f'Капитал города на t{fmt(at)} в монетах — {fmt(coins(samples.get("cityCapitalMinor")))}. '
              f'Режим — {fmt(job.get("mode"))}.', '', '## Паспорт', '',
              f'Формат 1 · снимок {s.info["snapshotId"]} · UTC {s.info["observedUtc"]}',

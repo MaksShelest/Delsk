@@ -373,9 +373,12 @@ try
         if (economics is not null)
             File.WriteAllText(Path.Combine(directory,"economy-profile.json"),JsonSerializer.Serialize(economics,new JsonSerializerOptions(SimulationJson.Options) {WriteIndented = true}));
     }
-    catch (ResearchCancelledException)
+    catch (ResearchCancelledException stop)
     {
-        progress?.Finish("cancelled", "cancelled", "ResearcherCancelled", "Researcher cancelled between steps");
+        string status = stop.Limit ? "timeout" : "cancelled";
+        string code = stop.Limit ? "RunTimeLimit" : "ResearcherCancelled";
+        string reason = stop.Limit ? "Active time limit reached" : "Researcher cancelled between steps";
+        progress?.Finish(status, status, code, reason);
         await models.Stop("RunCancelled");
         if (inspection is not null) Measure("inspection-checkpoint", () => inspection.Capture(final: true));
         if (cancelCheckpoint)
@@ -385,10 +388,14 @@ try
             { Console.Error.WriteLine("Checkpoint was not updated on cancellation: " + ex.Message); }
         }
         watch.Stop();samples?.Finish();Measure("recording", () => observer?.Capture());observer?.Progress("exporting");progress?.Write(true,"exporting");
-        WriteHostProfile();modelStudy?.Write("cancelled");
-        RunArtifacts.Export(session,definition,directory,mode,script,watch.Elapsed.TotalMilliseconds,"cancelled","Researcher cancelled between steps",models.Metadata,compressControllerTurns:compressControllerTurns);
-        diagnostics?.Write("cancelled");
-        observer?.Progress("cancelled");progress?.Finish("cancelled", "cancelled", "ResearcherCancelled", "Researcher cancelled between steps");return 2;
+        WriteHostProfile();modelStudy?.Write(status);
+        var partialExport = Stopwatch.StartNew();
+        RunArtifacts.Export(session,definition,directory,mode,script,watch.Elapsed.TotalMilliseconds,status,reason,models.Metadata,compressControllerTurns:compressControllerTurns);
+        progress?.NoteExport(partialExport.Elapsed.TotalMilliseconds);
+        diagnostics?.Write(status);
+        observer?.Progress(status);
+        progress?.Finish(status, status, code, reason);
+        return stop.Limit ? 124 : 2;
     }
     catch (Exception ex)
     {
