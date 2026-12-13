@@ -10,6 +10,7 @@ import tempfile
 import subprocess
 import uuid
 import threading
+import time
 import zipfile
 from urllib.parse import urlsplit, unquote, parse_qs
 from research_lab import DEFAULT, FACTORS, ROOT, unique, write
@@ -59,6 +60,25 @@ def make_server(lab, port=8765):
                 return self.send(403, {'error':'Local researcher token required'})
             try:
                 q={k:v[0] for k,v in parse_qs(urlsplit(self.path).query).items()}
+                if path in ('/api/analysis', '/api/analysis.zip'):
+                    from research_analysis import capture
+                    from research_analysis_report import report
+                    try:
+                        snap = capture(lab, q['id'], q['job'], q['attempt'])
+                        if path == '/api/analysis':
+                            return self.send(200, dict(info=snap.info, text=report(snap)))
+                        with tempfile.TemporaryFile() as stream:
+                            length = snap.package(stream)
+                            stream.seek(0)
+                            self.send_response(200)
+                            self.send_header('Content-Type', 'application/zip')
+                            self.send_header('Cache-Control', 'no-store')
+                            self.send_header('Content-Length', str(length))
+                            self.end_headers()
+                            shutil.copyfileobj(stream, self.wfile)
+                            return
+                    except (ValueError, KeyError, TypeError, OSError):
+                        return self.send(400, {'error': 'Не удалось прочитать данные выбранной попытки'})
                 if path=='/api/design':
                     from research_lab import read, economy_source, ORDINARY_PROFILES
                     from research_design import economy_fields, TEMPLATES
@@ -115,7 +135,10 @@ def make_server(lab, port=8765):
                 if path=='/api/world':return self.send(200,lab.views.world(q['id'],q['job'],q['attempt'],q['tick'],q.get('checkpoint')=='true'))
                 if path=='/api/chart':return self.send(200,lab.views.chart(q['id'],q['job'],q['attempt'],q.get('metric','cash_minor'),q.get('first',0),q.get('last',10000),q.get('actor',''),q.get('view','cumulative')))
                 if path=='/api/overview-charts':
-                    return self.send(200,lab.views.overview_charts(q['id'],q['job'],q['attempt'],q.get('first',0),q.get('last',1_000_000),q.get('view','cumulative')))
+                    start = time.monotonic()
+                    result = lab.views.overview_charts(q['id'], q['job'], q['attempt'], q.get('first',0),
+                                                       q.get('last',1_000_000), q.get('view','cumulative'))
+                    return self.send(200, result | {'aggregationMs': (time.monotonic()-start)*1000})
                 if path=='/api/actor':return self.send(200,lab.views.actor(q['id'],q['job'],q['attempt'],q['actor']))
                 if path=='/api/decisions':
                     return self.send(200,lab.views.decision_history(q['id'],q['job'],q['attempt'],q['actor'],

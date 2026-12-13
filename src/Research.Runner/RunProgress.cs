@@ -11,7 +11,7 @@ internal sealed class RunProgress : IDisposable
 {
     private readonly string _path, _history, _directory;
     private readonly ActiveClock _active;
-    private double _recorded = -5;
+    private double _recorded = -5, _measured = -5;
     private long? _checkpointBytes;
     private long _requests, _resolved, _selected, _valid, _applied;
     private readonly Dictionary<string, long> _fallback = [];
@@ -49,11 +49,12 @@ internal sealed class RunProgress : IDisposable
                 }
                 return turn.CommandIds.All(id => _session.Engine.Result(id) != null);
             });
-            if (_clock.Elapsed.TotalSeconds - _recorded >= 5 || _scale is null)
-                {
-                    var counts = _session.Engine.HistoryCounts;
-                    _scale = new { Turns = _session.ControllerTurnCount, counts.Events, counts.Commands, counts.Postings };
-                }
+            if (_clock.Elapsed.TotalSeconds - _measured >= 5 || _session.Engine.Tick == _target)
+            {
+                _measured = _clock.Elapsed.TotalSeconds;
+                var counts = _session.Engine.HistoryCounts;
+                _scale = new { _session.Engine.Tick, Turns = _session.ControllerTurnCount, counts.Events, counts.Commands, counts.Postings };
+            }
         }
     }
     private readonly GameSession _session;

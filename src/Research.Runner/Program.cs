@@ -323,8 +323,8 @@ try
                         Console.Error.WriteLine("Periodic recovery suspended: " + ex.ReasonCode);
                     }
                 }
-                if(!session.Engine.WaitingForBallots && session.Engine.Tick<target.Value)Measure("recording", () => observer?.Capture());
-                Measure("inspection-checkpoint", () => inspection?.Capture());
+                if(observer is not null && !session.Engine.WaitingForBallots && session.Engine.Tick<target.Value)Measure("recording", observer.Capture);
+                if (inspection is not null) Measure("inspection-checkpoint", () => inspection.Capture());
                 string phase=session.Engine.WaitingForBallots?"voting":"running";
                 observer?.Progress(phase);progress?.Write(false,phase);
                 if (hostProfile && session.Engine.Tick - profileWindowStart >= 100) FinishProfileWindow();
@@ -335,7 +335,7 @@ try
                 if(!session.HasControllers)throw new InvalidOperationException("ElectionWaitingForBallots");
                 Boundary("voting");models.ProgressWaiting();session.PumpVoting();observer?.Progress("voting");Thread.Sleep(10);
             }
-            Measure("recording", () => observer?.Capture()); // Include recorded inputs at the final barrier.
+            if (observer is not null) Measure("recording", observer.Capture); // Include recorded inputs at the final barrier.
         }
         else RunScript(session, definition, script);
         // Research profiles may deliberately eliminate profitable production. Fixed fixture targets are not economic rules.
@@ -349,9 +349,9 @@ try
         progress?.Write(true,"exporting");
         samples?.Finish();
         await models.Stop("RunCompleted");
-        Measure("inspection-checkpoint", () => inspection?.Capture(final: true));
+        if (inspection is not null) Measure("inspection-checkpoint", () => inspection.Capture(final: true));
         observer?.Progress("exporting");
-        Measure("model-journal", () => modelStudy?.Write("completed"));
+        if (modelStudy is not null) Measure("model-journal", () => modelStudy.Write("completed"));
         watch.Stop(); var exportWatch=Stopwatch.StartNew(); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, modelMetadata: models.Metadata, economyProvenance: economics?.VNext is { } provenance ? new { Metadata=provenance, ProfileFileSha256=VNextBalanceReader.Digest(economyBytes!), ResolvedConfigHash=session.Engine.ConfigHash } : null,startupMilliseconds:startupMilliseconds,compressControllerTurns:compressControllerTurns);
         exportWatch.Stop(); progress?.NoteExport(exportWatch.Elapsed.TotalMilliseconds); WriteHostProfile(exportWatch.Elapsed.TotalMilliseconds);
         diagnostics?.Write("succeeded");
@@ -362,7 +362,7 @@ try
     {
         progress?.Finish("cancelled", "cancelled", "ResearcherCancelled", "Researcher cancelled between steps");
         await models.Stop("RunCancelled");
-        Measure("inspection-checkpoint", () => inspection?.Capture(final: true));
+        if (inspection is not null) Measure("inspection-checkpoint", () => inspection.Capture(final: true));
         if (cancelCheckpoint)
         {
             try { Save(session); }
