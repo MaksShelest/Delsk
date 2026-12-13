@@ -42,7 +42,8 @@ def report(s):
     job, p, tick = s.job, s.progress, s.tick
     plan = s.meta.get('plan') or {}
     settings, manifest = s.read('resolved-settings.json'), s.read('manifest.json')
-    config = (manifest.get('model') or {}).get('configuration') or {}
+    applied = s.read('resolved-model.json')
+    config = applied.get('configuration') or (manifest.get('model') or {}).get('configuration') or {}
     arm = job.get('arm')
     def input_file(name):
         entry = s.files.get('inputs/'+name+'.json')
@@ -55,8 +56,10 @@ def report(s):
     economy = settings.get('economy') or input_file(f'{arm}/economy')
     study = s.read('model-study.json')
     model = config or input_file('model') or plan.get('modelData') or {}
-    provider = study.get('provider') or (manifest.get('model') or {}).get('mode') or job.get('modelProvider')
+    provider = applied.get('provider') or study.get('provider') or (manifest.get('model') or {}).get('mode') or job.get('modelProvider')
     conn = model.get('openAi') or model.get('ollama') or {}
+    if applied.get('ollamaTemperature') is not None:
+        conn['temperature'] = applied['ollamaTemperature']
     design = plan.get('design') or {}
     final = s.status in ('succeeded', 'completed') and tick is not None and tick == job.get('ticks')
     kind = 'Итог' if final else 'Промежуточный снимок'
@@ -168,7 +171,7 @@ def report(s):
         timing = 'controlled, ожидание на границе решения' if job.get('modelWait') else plan.get('modelTiming')
         lines += [f'Провайдер {fmt(provider)} · ID модели {fmt(conn.get("model"))} · режим {fmt(timing)} '
                   f'· политика замены {fmt(study.get("policy") or job.get("modelStudy") or plan.get("modelStudy"))}.',
-                  '', f'Параметры запроса из manifest или inputs/model.json — {fmt(conn)}. '
+                  '', f'Параметры запроса из resolved-model, manifest или inputs/model.json — {fmt(conn)}. '
                   f'Очередь и тайм-аут одного запроса (мс) — {fmt(model.get("runtime"))}. Политика — {fmt(model.get("policy"))}. '
                   f'Привязки участников — {fmt(model.get("bindings"))}. Digest — {fmt((manifest.get("model") or {}).get("modelDigest"))}.',
                   '', 'По model-study, heartbeat или model-decisions текущей попытки. Знаменатель — разрешённые решения, включая замены. '

@@ -19,7 +19,7 @@ from research_evidence import MAX_BYTES, MAX_FILES, digest_copy, valid_name
 
 SECRET = re.compile(r'authorization|bearer\s+|api[-_ ]?key|(?:access|refresh|auth|secret|lab)[-_ ]?token|'
                     r'\btoken\b\s*["\']?\s*[:=]|password|secret|\bsk-[a-zA-Z0-9_-]{12,}|://[^/\s]+@', re.I)
-LIVE = {'resolved-settings.json', 'world-scenario.json', 'world-frames.jsonl', 'world-index.jsonl',
+LIVE = {'resolved-settings.json', 'resolved-model.json', 'world-scenario.json', 'world-frames.jsonl', 'world-index.jsonl',
         'economy-samples.jsonl', 'live-events.jsonl', 'live-decisions.jsonl', 'model-transcripts.jsonl',
         'performance.jsonl', 'candidate-trace.jsonl'}
 REQUIRED = ('resolved-settings.json', 'manifest.json', 'summary.json', 'economy-samples.jsonl',
@@ -91,7 +91,7 @@ class Snapshot:
             self.status = 'paused'
         self.info = dict(version=1, snapshotId=uuid.uuid4().hex, observedUtc=datetime.now(timezone.utc).isoformat(),
                          series=meta['id'], job=job['id'], attempt=attempt, status=self.status, startTick=self.start,
-                         tick=self.tick, target=job.get('ticks'), seed=job.get('seed'), commit=meta.get('commit'),
+                         tick=self.tick, target=job.get('ticks'), seed=job.get('seed'), commit=meta.get('commit'), commitVerified=meta.get('commitVerified'),
                          heartbeat=self.progress.get('heartbeatAt'), rules=self.progress.get('rulesVersion'),
                          configHash=self.progress.get('configHash'), heartbeatVersion=self.progress.get('version'))
         self.freeze()

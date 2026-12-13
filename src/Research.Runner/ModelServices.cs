@@ -33,6 +33,17 @@ internal sealed class ModelServices : IAsyncDisposable
             return new { Active = active, Waiting = waiting, Ready = ready, Capacity = capacity, Metrics = _runtime.Snapshot() };
         }
     }
+    public object? AppliedConfiguration => _runtime is null || _mode == "off" ? null : new
+    {
+        Version = 1, Provider = _rankedChoice ? "ranked-control" : _mode,
+        Configuration = _config with
+        {
+            Runtime = AdvisoryConfiguration?.Runtime ?? _config.Runtime ?? new(),
+            Policy = AdvisoryConfiguration?.Policy ?? _config.Policy ?? new()
+        },
+        OllamaTemperature = _config.Ollama?.Temperature
+    };
+
     public object? Metadata => _runtime is null ? null : new
     {
         Mode = _rankedChoice ? "ranked-control" : _mode, Configuration = _config, Policy = HybridController.PolicyKind,
