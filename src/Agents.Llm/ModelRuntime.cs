@@ -13,6 +13,9 @@ public sealed class ModelRuntime : IDisposable
         public bool Admitted, Started, Finished;
         public TaskCompletionSource Done { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
+    internal RequestMetrics? Metrics { get; set; }
+    public void Measure() => Metrics = new();
+    public object? Snapshot() { lock (_gate) return Metrics?.Snapshot(); }
     private readonly object _gate = new();
     private readonly ILocalModelAdapter _adapter;
     private readonly ModelRuntimeSettings _settings;
@@ -70,6 +73,7 @@ public sealed class ModelRuntime : IDisposable
         {
             if (_disposed || request.SessionId != _session || request.SessionEpoch != _epoch ||
                 !_actors.Contains(request.ActorId) || _pending.ContainsKey(request.ActorId)) return false;
+            Metrics?.Created();
             var work = new Work(request); _pending.Add(request.ActorId, work); _waiting.Add(work);
             // Admission is resolved after every participant has submitted, not by caller order.
             return true;
@@ -154,7 +158,9 @@ public sealed class ModelRuntime : IDisposable
     private async Task ExecuteAsync(Work work)
     {
         var watch = Stopwatch.StartNew();
-        long queueMilliseconds = (long)Stopwatch.GetElapsedTime(work.EnqueuedAt).TotalMilliseconds;
+        double delay = Stopwatch.GetElapsedTime(work.EnqueuedAt).TotalMilliseconds;
+        long queueMilliseconds = (long)delay;
+        lock (_gate) Metrics?.Sent(work.Request, delay);
         // A badly behaved adapter can block even before returning its Task. It never runs on Step.
         var operation = Task.Run(() => _adapter.CompleteAsync(work.Request, work.Cancellation.Token));
         try
@@ -168,9 +174,12 @@ public sealed class ModelRuntime : IDisposable
             reply = reply with { LatencyMilliseconds = watch.ElapsedMilliseconds,
                 QueueMilliseconds = _recordQueue ? queueMilliseconds : null };
             lock (_gate)
-                if (!_disposed && work.Request.SessionEpoch == _epoch &&
-                    _pending.TryGetValue(work.Request.ActorId, out var current) && ReferenceEquals(work, current))
-                    _ready[work.Request.ActorId] = reply;
+            {
+                bool publish = !_disposed && work.Request.SessionEpoch == _epoch &&
+                    _pending.TryGetValue(work.Request.ActorId, out var current) && ReferenceEquals(work, current);
+                Metrics?.Completed(reply, !publish, watch.Elapsed.TotalMilliseconds);
+                if (publish) _ready[work.Request.ActorId] = reply;
+            }
             // Timeout does not authorize a second physical inference while the first ignores cancellation.
             try { await operation.ConfigureAwait(false); } catch (Exception) { }
         }

@@ -130,6 +130,9 @@ def compatible(lab,left,right,left_arm,right_arm):
         return False
     if left['plan'].get('measurementTick') != right['plan'].get('measurementTick'):
         return False
+    if left['plan']['mode'] == right['plan']['mode'] == 'hybrid' and any(
+            left['plan'].get(key) != right['plan'].get(key) for key in ('modelStudy', 'modelTiming')):
+        return False
     if {j.get('modelWait', False) for j in left['jobs']} != {j.get('modelWait', False) for j in right['jobs']}:
         new_matched_study = (left['plan'].get('modelStudy') and right['plan']['mode'] == 'algorithmic' or
                              right['plan'].get('modelStudy') and left['plan']['mode'] == 'algorithmic')

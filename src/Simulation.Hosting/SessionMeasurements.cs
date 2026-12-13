@@ -10,9 +10,12 @@ public sealed class SessionMeasurements
     public Mark Start()=>new(Stopwatch.GetTimestamp(),GC.GetTotalAllocatedBytes(false));
     public void End(string phase,Mark mark)
     {
-        var previous=_metrics.GetValueOrDefault(phase)??new(0,0,0);
-        _metrics[phase]=new(previous.Calls+1,previous.Milliseconds+Stopwatch.GetElapsedTime(mark.Timestamp).TotalMilliseconds,
-            previous.AllocatedBytes+Math.Max(0,GC.GetTotalAllocatedBytes(false)-mark.Allocated));
+        lock (_metrics)
+        {
+            var previous=_metrics.GetValueOrDefault(phase)??new(0,0,0);
+            _metrics[phase]=new(previous.Calls+1,previous.Milliseconds+Stopwatch.GetElapsedTime(mark.Timestamp).TotalMilliseconds,
+                previous.AllocatedBytes+Math.Max(0,GC.GetTotalAllocatedBytes(false)-mark.Allocated));
+        }
     }
-    public IReadOnlyDictionary<string,Metric> Capture()=>new Dictionary<string,Metric>(_metrics);
+    public IReadOnlyDictionary<string,Metric> Capture() { lock (_metrics) return new Dictionary<string,Metric>(_metrics); }
 }

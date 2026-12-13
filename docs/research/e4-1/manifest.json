@@ -1,0 +1,395 @@
+{
+  "version": 1,
+  "snapshotId": "8d0188cd462e4425b6d7ea0e84dbad43",
+  "observedUtc": "2026-12-13T00:15:41.298948+00:00",
+  "series": "fixture-41-90fab9fd5d",
+  "job": "arm-0-s201-r0",
+  "attempt": 1,
+  "status": "succeeded",
+  "startTick": 0,
+  "tick": 400,
+  "target": 400,
+  "seed": 201,
+  "commit": "e2f7bbaffb4055dedd39eb3509ca1ee6113cd6b1",
+  "commitVerified": false,
+  "heartbeat": "2026-12-13T00:08:55.1310708+00:00",
+  "rules": "production-recipes-1",
+  "configHash": "70a7d724617d6e034c109b7873ff563599a95c85735ad183f286dda159d98341",
+  "heartbeatVersion": 3,
+  "files": {
+    "report.md": {
+      "bytes": 10145,
+      "sha256": "afd86ceb154d35f7fc59100b9a58e906f6e8a1ac1e49bd8deb4fcb675993785a"
+    },
+    "selection.json": {
+      "bytes": 18636,
+      "sha256": "521785abae69f0fae135da34980011b40a5cc79aa4839a15418aefce11a8edb2"
+    },
+    "runs/arm-0-s201-r0/1/run-progress.json": {
+      "bytes": 2872,
+      "sha256": "2dd81c53a21ef67916bd6be034806d5e166f5a6ba77bc74faf19920de0cab4c6"
+    },
+    "checks/arm-0-s201-r0-a1.stderr.log": {
+      "sourceBoundaryBytes": 0,
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runs/arm-0-s201-r0/1/negotiations.json": {
+      "sourceBoundaryBytes": 2,
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "runs/arm-0-s201-r0/1/research-modifications.json": {
+      "sourceBoundaryBytes": 2,
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "runs/arm-0-s201-r0/1/demolition.json": {
+      "sourceBoundaryBytes": 4,
+      "bytes": 4,
+      "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    "runs/arm-0-s201-r0/1/logistics.json": {
+      "sourceBoundaryBytes": 19,
+      "version": null,
+      "bytes": 19,
+      "sha256": "61b5b0d88d1db2eabab15eebce152b9c943efe9998871490bc7e3e83c6fcfd29"
+    },
+    "runs/arm-0-s201-r0/1/market.json": {
+      "sourceBoundaryBytes": 53,
+      "version": null,
+      "bytes": 53,
+      "sha256": "63941a916f7205e75738d4af70f77b6db11ba40fd6ab004db5df240044311f52"
+    },
+    "runs/arm-0-s201-r0/1/delivery.json": {
+      "sourceBoundaryBytes": 64,
+      "version": null,
+      "bytes": 64,
+      "sha256": "eda4c4330b52d77bf2a374ad0d7e1effff4e30af952feb71c377d090f4250914"
+    },
+    "runs/arm-0-s201-r0/1/development.json": {
+      "sourceBoundaryBytes": 72,
+      "version": null,
+      "bytes": 72,
+      "sha256": "c7bec12809d3718763df6dfd1c6602f68db32e166ff1ad4ca40d4417da2b5c55"
+    },
+    "inputs/arm-0/controllers.json": {
+      "sourceBoundaryBytes": 74,
+      "version": 1,
+      "bytes": 74,
+      "sha256": "47a1ce9a4a4f89bd6468f884e02ac41c991230b19b4449093bc753dede25b8d9"
+    },
+    "inputs/arm-0/ordinary.json": {
+      "sourceBoundaryBytes": 76,
+      "version": null,
+      "bytes": 76,
+      "sha256": "82c330ba1eabc10e2a7865b3d9292cbdc52403ef5463251ab0729b540fd87e7c"
+    },
+    "runs/arm-0-s201-r0/1/workshops.json": {
+      "sourceBoundaryBytes": 80,
+      "version": null,
+      "bytes": 80,
+      "sha256": "99e5946eb65ba1cb0eec47d456686d6ab8f822fde529fe689feca4635e1e4be2"
+    },
+    "inputs/arm-0/electionPolicy.json": {
+      "sourceBoundaryBytes": 82,
+      "version": null,
+      "bytes": 82,
+      "sha256": "b88fa78f1a59d5e74474f36e5d0eb91a5c8dbe2a360c170c7beb98830560d89f"
+    },
+    "runs/arm-0-s201-r0/1-new-game.json": {
+      "sourceBoundaryBytes": 91,
+      "version": null,
+      "bytes": 91,
+      "sha256": "b1268de86c6d7f5c5b143aff575189fd6d6fa323639642fd3a1291730d32714d"
+    },
+    "runs/arm-0-s201-r0/1/services.json": {
+      "sourceBoundaryBytes": 96,
+      "version": null,
+      "bytes": 96,
+      "sha256": "05776909047345981a8414a91d394c19df411b88b2e2bd478b710a227c9b2329"
+    },
+    "runs/arm-0-s201-r0/1/labor.csv": {
+      "sourceBoundaryBytes": 102,
+      "bytes": 102,
+      "sha256": "a815439e210af0b7bfbb2e4ef9799522d7e050ed8ffec61e381f8ccc6ae34f6a"
+    },
+    "runs/arm-0-s201-r0/1/export-complete.json": {
+      "sourceBoundaryBytes": 116,
+      "version": null,
+      "bytes": 116,
+      "sha256": "0098a085824b3e0b4e3e81fa83e1e79d53ce01872ba9d2b2513845139feb840b"
+    },
+    "runs/arm-0-s201-r0/1/model-lifecycle.json": {
+      "sourceBoundaryBytes": 131,
+      "bytes": 131,
+      "sha256": "08da85865d6497fa5100ef2e82420707d88be86578287deadb79b079f089070e"
+    },
+    "runs/arm-0-s201-r0/1/decisions-storage.json": {
+      "sourceBoundaryBytes": 181,
+      "version": 1,
+      "bytes": 181,
+      "sha256": "aa689e9747a12aaf2f3eb04b210f78bf605d424e55eff485c2143232438891c3"
+    },
+    "runs/arm-0-s201-r0/1/world-checkpoints/index.json": {
+      "sourceBoundaryBytes": 200,
+      "version": 1,
+      "bytes": 200,
+      "sha256": "9fd22397300a51a9a8ebcd32fbb5265712d1d87c35d96fd11cb14f5e35977670"
+    },
+    "runs/arm-0-s201-r0/1/elections.json": {
+      "sourceBoundaryBytes": 202,
+      "version": null,
+      "bytes": 202,
+      "sha256": "e5147b8028a78bbed124a4ddaa1e4a8989bba496c10162f7d937f1679688069b"
+    },
+    "checks/arm-0-s201-r0-a1.stdout.log": {
+      "sourceBoundaryBytes": 222,
+      "bytes": 222,
+      "sha256": "172773d0d5cfce130c9cc6f0e01ae26b0eefa9a4ccb7e9a3e4697a0ba56a345e"
+    },
+    "inputs/model.json": {
+      "sourceBoundaryBytes": 405,
+      "version": null,
+      "bytes": 405,
+      "sha256": "85058541615d58522e643cc4eaab5bc6574b71cc7da66300a403e4bec8875390"
+    },
+    "runs/arm-0-s201-r0/1/billing.json": {
+      "sourceBoundaryBytes": 408,
+      "version": null,
+      "bytes": 408,
+      "sha256": "d7cd9188627bb8d9db40501cfb5a73177f65af8032e1c7788b0a9cf6c55d67e1"
+    },
+    "runs/arm-0-s201-r0/1/support.json": {
+      "sourceBoundaryBytes": 498,
+      "version": null,
+      "bytes": 498,
+      "sha256": "4da827002141a89643caa2098b0e79b3743e820e034abfeef2b58c4203445516"
+    },
+    "runs/arm-0-s201-r0/1/fleet.json": {
+      "sourceBoundaryBytes": 753,
+      "version": null,
+      "bytes": 753,
+      "sha256": "1197914e36558f24c3b2fbf9f66ea248c1a624fd9ec50e17402219223ab344b6"
+    },
+    "runs/arm-0-s201-r0/1/metrics-format.json": {
+      "sourceBoundaryBytes": 809,
+      "version": 1,
+      "bytes": 809,
+      "sha256": "c59fb1458ef736917cc7311c446cd33d20aa1f34a874aba79d90d1b110107aff"
+    },
+    "runs/arm-0-s201-r0/1/production-content.json": {
+      "sourceBoundaryBytes": 812,
+      "version": null,
+      "bytes": 812,
+      "sha256": "6f1d8c29e98c786dbb9510228c738f88e0aca21043538cc7b2d35c8eae98943f"
+    },
+    "runs/arm-0-s201-r0/1/economy-diagnostics.json": {
+      "sourceBoundaryBytes": 1108,
+      "version": 1,
+      "bytes": 1108,
+      "sha256": "7f5f4a0d0fcaaa55b887e0f86c09c922d1f476c2ebdb745c55b524c33cbcadcc"
+    },
+    "runs/arm-0-s201-r0/1/public-economy.json": {
+      "sourceBoundaryBytes": 1143,
+      "version": null,
+      "bytes": 1143,
+      "sha256": "e75fd2096190e97fd019140ffd908faa5eff589be561d47c176d96b344997535"
+    },
+    "checks/arm-0-s201-r0-a1.json": {
+      "sourceBoundaryBytes": 1492,
+      "version": null,
+      "bytes": 1492,
+      "sha256": "ae628fbb0788b1168bc4c14a209a11be83c080fe6ed45f7763b43267eb9c2925"
+    },
+    "runs/arm-0-s201-r0/1/model-study.json": {
+      "sourceBoundaryBytes": 4556,
+      "version": 1,
+      "bytes": 4556,
+      "sha256": "1b81cd1f6fe86ea632f26cefb0cfd3af10aad683524358f6195116406b09c93a"
+    },
+    "runs/arm-0-s201-r0/1/model-command-results.jsonl": {
+      "sourceBoundaryBytes": 4703,
+      "rows": 17,
+      "first": 1,
+      "last": 397,
+      "bytes": 4703,
+      "sha256": "a7b55e923effd385e1b109921687351e9a94274fede6406a04eb480580b43bec"
+    },
+    "runs/arm-0-s201-r0/1/personal-accounts.json": {
+      "sourceBoundaryBytes": 6648,
+      "bytes": 6648,
+      "sha256": "cf9d4d485c0b53e6a19dc0282e1b58073dfcda8c7620d63537efac7a063e67f3"
+    },
+    "runs/arm-0-s201-r0/1/ledger.jsonl": {
+      "sourceBoundaryBytes": 11289,
+      "rows": 92,
+      "first": 0,
+      "last": 398,
+      "bytes": 11289,
+      "sha256": "e5ff30e90c62383e72d06b4e74348de96c07941d8be463561f955bdb76e2f6d2"
+    },
+    "runs/arm-0-s201-r0/1/controllers.json": {
+      "sourceBoundaryBytes": 20437,
+      "bytes": 20437,
+      "sha256": "c699acf1a27094735d95625d5234630fa64148fb12f3db4a3a0c7376cd3f5e2d"
+    },
+    "inputs/arm-0/balance.b1.json": {
+      "sourceBoundaryBytes": 25281,
+      "version": null,
+      "bytes": 25281,
+      "sha256": "5352b6e48b39f4548ddb0fea404603ed200528798b6a40130d521648dc65765d"
+    },
+    "runs/arm-0-s201-r0/1/physical-state.json": {
+      "sourceBoundaryBytes": 26258,
+      "version": null,
+      "bytes": 26258,
+      "sha256": "6094924aad7570b7deedc9e4ce9026aa2cd5669cb5907e9818310ddb034136d8"
+    },
+    "runs/arm-0-s201-r0/1/manifest.json": {
+      "sourceBoundaryBytes": 26754,
+      "version": 32,
+      "bytes": 26754,
+      "sha256": "95687cb2d216c4dda370763ae7858a68ac0c516bb24763228bc4eeb92ec217ff"
+    },
+    "runs/arm-0-s201-r0/1/roads.json": {
+      "sourceBoundaryBytes": 27087,
+      "version": null,
+      "bytes": 27087,
+      "sha256": "27f7da7fbc25203bd01f21a7ec44f54b699c2236919732fc169d31c4facd5e1d"
+    },
+    "runs/arm-0-s201-r0/1/metrics.csv": {
+      "sourceBoundaryBytes": 38408,
+      "first": 1,
+      "last": 400,
+      "bytes": 38408,
+      "sha256": "ee46b201ddcff0b09dd4e6c8812ed9f9cab806bb3c151ce0869f602d230ff9c7"
+    },
+    "runs/arm-0-s201-r0/1/economy-samples.jsonl": {
+      "sourceBoundaryBytes": 48631,
+      "rows": 16,
+      "first": 0,
+      "last": 400,
+      "bytes": 48631,
+      "sha256": "a0f0a207849932e3334ac5efa943cb0961d18f69a8429a3b222ec81ede1d6407"
+    },
+    "runs/arm-0-s201-r0/1/commands.jsonl": {
+      "sourceBoundaryBytes": 66934,
+      "rows": 71,
+      "first": 1,
+      "last": 398,
+      "bytes": 66934,
+      "sha256": "681cb50b5549f93b33bdcc23a550d68f50d65b1aea19b510fe584573d3d260d8"
+    },
+    "runs/arm-0-s201-r0/1/resolved-settings.json": {
+      "sourceBoundaryBytes": 71851,
+      "version": null,
+      "bytes": 71851,
+      "sha256": "34388351a2662a9ee9cb3b27703a7cc201eb103b4b3a223bdc1fd90ae527e648"
+    },
+    "runs/arm-0-s201-r0/1/agents.csv": {
+      "sourceBoundaryBytes": 85894,
+      "first": 1,
+      "last": 400,
+      "bytes": 85894,
+      "sha256": "f6c35dc2f474db7ffeb33a08b7a9b82d89e9a4310996257312f710ddf6c9f900"
+    },
+    "runs/arm-0-s201-r0/1/performance.jsonl": {
+      "sourceBoundaryBytes": 93500,
+      "rows": 35,
+      "first": 0,
+      "last": 400,
+      "bytes": 93500,
+      "sha256": "726831aef1105c2d957e539ef993786acfbcf9688f3911a238d68f252f3a411a"
+    },
+    "runs/arm-0-s201-r0/1/capital-demand.json": {
+      "sourceBoundaryBytes": 102858,
+      "version": null,
+      "bytes": 102858,
+      "sha256": "aecdac723e4cd51c4e5d77c634f51b06c9af1667e2fa7e122370bea674c77d55"
+    },
+    "runs/arm-0-s201-r0/1/public-events.jsonl": {
+      "sourceBoundaryBytes": 114101,
+      "rows": 751,
+      "first": 0,
+      "last": 400,
+      "bytes": 114101,
+      "sha256": "e5ca6a3546d943e7885f5396aa799771445e3b47eec960690c777d1b9e5fb141"
+    },
+    "runs/arm-0-s201-r0/1/summary.json": {
+      "sourceBoundaryBytes": 120769,
+      "version": null,
+      "bytes": 120769,
+      "sha256": "ff2b8a0e3c8b62485148975f8e542433542880b49f02157145d1bd2036a2b420"
+    },
+    "runs/arm-0-s201-r0/1/economy-profile.json": {
+      "sourceBoundaryBytes": 129640,
+      "version": 1,
+      "bytes": 129640,
+      "sha256": "4ba9603431be9ba4f3af19e4cfb6ff78576e8a79a1863df9489b85b38dbe3833"
+    },
+    "inputs/arm-0/economy.json": {
+      "sourceBoundaryBytes": 129640,
+      "version": 1,
+      "bytes": 129640,
+      "sha256": "4ba9603431be9ba4f3af19e4cfb6ff78576e8a79a1863df9489b85b38dbe3833"
+    },
+    "runs/arm-0-s201-r0/1/events.jsonl": {
+      "sourceBoundaryBytes": 157520,
+      "rows": 769,
+      "first": 0,
+      "last": 400,
+      "bytes": 157520,
+      "sha256": "872c19f6caf24e35590ed156ff276a8795b9d46d797cfb0fc814f59b9dcedae1"
+    },
+    "inputs/scenario.json": {
+      "sourceBoundaryBytes": 191196,
+      "version": null,
+      "bytes": 191196,
+      "sha256": "c6b26a6e6140a1a5b9204606f4d003e4e544e521b399911a10b9b794a19e8d53"
+    },
+    "runs/arm-0-s201-r0/1/scenario.json": {
+      "sourceBoundaryBytes": 192639,
+      "version": null,
+      "bytes": 192639,
+      "sha256": "a4a520c838da2af4e3998ee2564d063dc1f670bb6837a59c70639f4079f87162"
+    },
+    "runs/arm-0-s201-r0/1/final-state.json": {
+      "sourceBoundaryBytes": 205079,
+      "version": null,
+      "bytes": 205079,
+      "sha256": "952477a68e8e3a0e03f17a67cfcb8a61732fed6529f671c439a4f8381b75ae82"
+    },
+    "runs/arm-0-s201-r0/1/model-transcripts.jsonl": {
+      "sourceBoundaryBytes": 281344,
+      "rows": 51,
+      "first": 0,
+      "last": 396,
+      "bytes": 281344,
+      "sha256": "a6141f8fb0a43371409e623bbc43c0055b41c2d255a9ae16144e9cabd9e20b33"
+    },
+    "runs/arm-0-s201-r0/1/world-checkpoints/t400.checkpoint.json": {
+      "sourceBoundaryBytes": 324589,
+      "version": null,
+      "bytes": 324589,
+      "sha256": "2c15712e6ee0ca92183da34f23c598a28e275aa68d38e6c0a04efe88309049ac"
+    },
+    "runs/arm-0-s201-r0/1/model-decisions.jsonl": {
+      "sourceBoundaryBytes": 731592,
+      "rows": 34,
+      "first": 0,
+      "last": 397,
+      "bytes": 731592,
+      "sha256": "a00c428ce0d7181fcf0a1200208d43270fff0da8841b6df4ac95255cc5039c9d"
+    },
+    "runs/arm-0-s201-r0/1/decisions.jsonl.gz": {
+      "sourceBoundaryBytes": 2983306,
+      "bytes": 2983306,
+      "sha256": "7d2f93f3669c0efd0cb6ff0ab735e07bd75f4cb64b02ddea46b54253b03ee75a"
+    }
+  },
+  "excluded": {},
+  "reportMs": 139.39840200328035,
+  "packagingThroughDataMs": 1094.7956640011398,
+  "scope": "One attempt. JSONL through tick, complete lines only. Telemetry at heartbeat. Original file hashes apply before redaction."
+}

@@ -1,0 +1,104 @@
+"""E4.1. Снимок исследователя не меняет попытку и не использует открытую форму."""
+import gzip
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+import zipfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'scripts'))
+from research_analysis import Snapshot
+
+
+class AnalysisTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.run = self.root/'runs/j/1'
+        self.run.mkdir(parents=True)
+        self.job = dict(id='j', attempt=1, status='running', arm='arm-0', ticks=50, seed=201, mode='hybrid',
+                        modelProvider='openai', modelStudy='continue', modelWait=True)
+        self.meta = dict(id='fixture', plan=dict(scenario='test-map', modelData={'apiKey':'HIDDEN'},
+                         design=dict(economy={'population':25})), job=self.job)
+        (self.root/'inputs').mkdir()
+        self.write(self.root/'inputs/model.json', dict(openAi=dict(model='local-fixture', headers={'Authorization':'HIDDEN'}),
+                   authToken='HIDDEN', runtime=dict(timeoutMilliseconds=5000)))
+        self.write(self.run/'run-progress.json',dict(version=3, tick=12, lastCompletedTick=12, startTick=10, elapsedSeconds=8,
+                   pauseSeconds=3, activeSeconds=5, modelWaitSeconds=2, ticksPerSecond=.4, status='running',
+                   decisions=dict(requests=2, resolved=2, appliedDecisions=1, fallbacks=1, fallbackReasons={'HttpTimeout':1})))
+        self.rows = self.run/'economy-samples.jsonl'
+        self.rows.write_bytes(b'{"tick":10}\n{"tick":12,"cityCapitalMinor":700,"participants":[{"actor":2,"cashMinor":0,"propertyMinor":51,"capitalMinor":82}]}\n{"tick":13}\n{"tick":')
+        (self.run/'performance.jsonl').write_bytes(b'{"tick":12,"elapsedSeconds":8}\n{"tick":12,"elapsedSeconds":10}\n')
+
+    def write(self, file, value):
+        file.write_text(json.dumps(value), encoding='utf-8')
+
+    def snapshot(self):
+        return Snapshot(self.root, self.meta, 1)
+
+    def archive(self, snap):
+        stream = io.BytesIO()
+        snap.package(stream)
+        with zipfile.ZipFile(stream) as archive:
+            self.assertIsNone(archive.testzip())
+            data = {n:archive.read(n) for n in archive.namelist()}
+        manifest = json.loads(data['manifest.json'])
+        report = data['report.md'].decode()
+        self.assertIn(manifest['snapshotId'], report)
+        self.assertNotIn(b'HIDDEN', b''.join(data.values()))
+        return report, manifest, data
+
+    def test_running_freezes_tick_size_and_heartbeat(self):
+        snap = self.snapshot()
+        with self.rows.open('ab') as out:
+            out.write(b'12,"cityCapitalMinor":999}\n')
+        self.write(self.run/'run-progress.json', dict(tick=40))
+        text, index, data = self.archive(snap)
+        self.assertIn('Промежуточный снимок', text)
+        self.assertIn('t12 из 50', text)
+        self.assertIn('| 2 | 0 | 51 | 82 | нет данных', text)
+        self.assertIn('1/2 (50.0%)', text)
+        self.assertIn('HttpTimeout', text)
+        self.assertIn('local-fixture', text)
+        self.assertIn('Старт t10', text)
+        self.assertEqual(12, json.loads(data['runs/j/1/run-progress.json'])['tick'])
+        name = 'runs/j/1/economy-samples.jsonl'
+        self.assertIn(name, index['excluded'])
+        self.assertEqual(2, index['files'][name]['rows'])
+        self.assertEqual(12, index['files'][name]['last'])
+        self.assertNotIn(b'999', data[name])
+        self.assertEqual(1, len(data['runs/j/1/performance.jsonl'].splitlines()))
+
+    def test_partial_states_and_old_result(self):
+        self.write(self.run/'summary.json', dict(tick=50, failure='Authorization: Bearer HIDDEN'))
+        self.write(self.run/'manifest.json', dict(model=dict(configuration=dict(openAi=dict(model='actual'))),
+                   requestJson=json.dumps({'api_key':'HIDDEN'})))
+        (self.run/'stderr.log').write_bytes(b'warning\nX-API-Key: HIDDEN\n')
+        (self.run/'decisions.jsonl.gz').write_bytes(gzip.compress(b'{"token":"HIDDEN"}\n'))
+        (self.run/'performance.jsonl').unlink()
+        for status in ('paused','cancelled','failed','succeeded'):
+            with self.subTest(status=status):
+                self.job.update(status=status)
+                self.write(self.run/'run-progress.json', dict(version=2, status=status, tick=50))
+                before = {f:f.read_bytes() for f in self.run.iterdir()}
+                text, index, data = self.archive(self.snapshot())
+                self.assertEqual(status, index['status'])
+                self.assertIn('performance.jsonl', index['excluded'])
+                self.assertIn('30 / 60 с — нет данных', text)
+                self.assertEqual(status=='succeeded', '· Итог ·' in text)
+                if status != 'paused':
+                    self.assertIn('actual', text)
+                    self.assertIn('runs/j/1/decisions.jsonl.gz', index['excluded'])
+                    self.assertEqual(b'warning\n', data['runs/j/1/stderr.log'])
+                self.assertEqual(before, {f:f.read_bytes() for f in self.run.iterdir()})
+
+    def test_missing_data_does_not_invent_zero(self):
+        self.rows.write_bytes(b'')
+        (self.run/'run-progress.json').unlink()
+        text, index, _ = self.archive(self.snapshot())
+        self.assertIsNone(index['tick'])
+        self.assertIn('сотых монеты — нет данных', text)
+        self.assertIn('Средняя нет данных', text)

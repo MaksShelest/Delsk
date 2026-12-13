@@ -107,6 +107,7 @@ public sealed partial class SimulationEngine
         _events.CopyTo(start, events, 0, events.Length);
         return events;
     }
+    public (int Events, int Commands, int Postings) HistoryCounts => (_events.Count, _seenCommands.Count, _economy.Ledger.Count);
     public LedgerRecord[] Ledger() => _economy.Ledger.Select(x => new LedgerRecord(x.Tick,
         new(x.DebitAccount), new(x.CreditAccount), x.AmountMinor, x.Reason)).ToArray();
     public CommandResult? Result(string commandId) => _results.GetValueOrDefault(commandId);
@@ -507,6 +508,6 @@ public sealed partial class SimulationEngine
         Commands = _seenCommands.OrderBy(x => x.Key, StringComparer.Ordinal).ToArray(),
         Results = _results.OrderBy(x => x.Key, StringComparer.Ordinal).ToArray(),
         Pending = _pending.OrderBy(c => c.ActorId.Value).ThenBy(c => c.LocalSequence).ToArray(),
-        Ledger = Ledger(), EventSequence = _eventSequence
+        Ledger = _ledgerHash ??= new LedgerHash(_economy.Ledger), EventSequence = _eventSequence
     };
 }

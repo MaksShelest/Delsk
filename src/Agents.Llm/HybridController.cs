@@ -141,7 +141,8 @@ public sealed partial class HybridController : IController
         var choices = _baseline.ModelOptions(o);
         if (choices.Length < 2) return fallback;
         ModelRequest request;
-        try { request = ModelPrompt.Build(o, choices, $"{context.SessionId}:model:{Actor.Value}:{_state.NextDecisionNumber}",
+        try { using var timing = _runtime.Metrics?.Time(false);
+            request = ModelPrompt.Build(o, choices, $"{context.SessionId}:model:{Actor.Value}:{_state.NextDecisionNumber}",
             context, _state.Settings, trigger, _state.Memory, _baseline.ModelPolicySettings, _baseline.ModelTrust); }
         catch (ArgumentException)
         {
@@ -158,6 +159,7 @@ public sealed partial class HybridController : IController
     private ControllerDecision Resolve(ControllerObservation o, ImmutableArray<CommandResult> results, DecisionSlot slot, ControllerSessionContext context)
     {
         var r = slot.Request; var fallback = _baseline.Decide(o, results);
+        using var timing = _runtime.Metrics?.Time(true);
         string reason = slot.Interrupted ? slot.InterruptionReason??"SessionRestored" : o.Tick + 1 != r.ApplyTick ? "ApplyTickMissed" :
             o.Tick + 1 > r.ExpiresTick ? "DecisionExpired" : r.SessionEpoch != context.Epoch ? "StaleSessionEpoch" :
             slot.Reply?.Outcome ?? "DecisionDeadline";

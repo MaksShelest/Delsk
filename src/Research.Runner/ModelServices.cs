@@ -30,9 +30,20 @@ internal sealed class ModelServices : IAsyncDisposable
         {
             if (_runtime is null) return null;
             var (active, waiting, ready, capacity) = _runtime.QueueStatus();
-            return new { Active = active, Waiting = waiting, Ready = ready, Capacity = capacity };
+            return new { Active = active, Waiting = waiting, Ready = ready, Capacity = capacity, Metrics = _runtime.Snapshot() };
         }
     }
+    public object? AppliedConfiguration => _runtime is null || _mode == "off" ? null : new
+    {
+        Version = 1, Provider = _rankedChoice ? "ranked-control" : _mode,
+        Configuration = _config with
+        {
+            Runtime = AdvisoryConfiguration?.Runtime ?? _config.Runtime ?? new(),
+            Policy = AdvisoryConfiguration?.Policy ?? _config.Policy ?? new()
+        },
+        OllamaTemperature = _config.Ollama?.Temperature
+    };
+
     public object? Metadata => _runtime is null ? null : new
     {
         Mode = _rankedChoice ? "ranked-control" : _mode, Configuration = _config, Policy = HybridController.PolicyKind,
@@ -103,6 +114,7 @@ internal sealed class ModelServices : IAsyncDisposable
         advisory?.Validate();
         _runtime = new(adapter, actors, advisory?.Runtime ?? _config.Runtime ?? new(), enabled: _mode != "off",
             advisory: advisory is not null, recordQueue: options.ContainsKey("--model-study"));
+        if (options.GetValueOrDefault("--progress") == "true") _runtime.Measure();
     }
     public long Configure(GameSession session, ScenarioDefinition definition, string controllers, Dictionary<string, string> options, bool safety, EconomyProfile? economics = null, OrdinaryGameResolution? ordinary=null, bool algorithmicHuman=false)
     {

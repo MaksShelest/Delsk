@@ -36,6 +36,7 @@ public sealed partial class HybridController
             }
             if (rejection is null && slot.Reply is { } received && _advisory is null)
             {
+                using var validation = _runtime.Metrics?.Time(true);
                 if (received.Outcome != "Completed") rejection = received.Outcome;
                 else if (StrictIntentParser.TryParse(received.Text, slot.Request, out var intent, out var reason))
                     _advisory = slot.Request.Options.Single(option => option.Id == intent!.OptionId);
@@ -89,6 +90,7 @@ public sealed partial class HybridController
         var options = _baseline.AdvisoryOptions(preview);
         if (options.IsEmpty) return fallback;
         string id = $"{context.SessionId}:model:{Actor.Value}:{_state.NextDecisionNumber}";
+        using var promptTiming = _runtime.Metrics?.Time(false);
         var request = ModelPrompt.BuildAdvisory(observation, options, id, context, _state.Settings, trigger, fallback.Goal);
         if (Encoding.UTF8.GetByteCount(request.Prompt) > 16 * 1024) return fallback;
         bool queued = _runtime.Enqueue(request);
