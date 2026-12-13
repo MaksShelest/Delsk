@@ -12,6 +12,8 @@ internal sealed class GridMap
     public GridMap(int width,int height,IEnumerable<Cell> blocked)
     {_width=width;_height=height;_blocked=blocked.ToHashSet();}
     private HashSet<Cell> _buildingWalls = [];
+    // Набор заменяется целиком, после публикации не мутирует.
+    internal object WallIdentity => _buildingWalls;
     public void SetBuildingWalls(IEnumerable<Cell> walls) => _buildingWalls=walls.ToHashSet();
     public bool Walkable(Cell c) => c.X >= 0 && c.Z >= 0 && c.X < _width && c.Z < _height && !_blocked.Contains(c) && !_buildingWalls.Contains(c);
     public Dictionary<Cell,int> DistancesFrom(Cell source)

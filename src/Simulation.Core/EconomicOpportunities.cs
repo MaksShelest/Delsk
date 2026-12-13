@@ -6,10 +6,10 @@ public sealed partial class SimulationEngine
 {
     // Pure, bounded previews through the same quote validator exposed to the player.
     // Only own/paid source rights and own or contractually consented destinations are considered.
-    private EconomicOpportunities EconomicOpportunitiesOf(ParticipantId actor)
+    private EconomicOpportunities EconomicOpportunitiesOf(ParticipantId actor, ServiceObservation? services)
     {
         var overflow=_economy.Inventories.Values.Where(i=>i.Owner==actor.Value).SelectMany(i=>i.Overflow.Values.Select(l=>new OverflowOpportunity(new(i.Id),i.Position,l))).OrderBy(p=>p.Lot.ExpiresTick).ToImmutableArray();
-        var quotes=new List<ServiceQuote>();var services=ServicesOf(actor);
+        var quotes=new List<ServiceQuote>();
         if(ServiceExecution is null||services is null||_actors[actor.Value].Job is not null)return new(overflow,[]);
         var vehicles=services.Catalog.Where(c=>c.Available&&c.Carrier!=actor).OrderBy(c=>c.VehicleId).Take(2).ToArray();
         if (vehicles.Length > 0) ObservationBoundary?.Invoke("eligible", actor.Value);

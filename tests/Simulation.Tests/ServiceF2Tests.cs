@@ -17,6 +17,41 @@ public class ServiceF2Tests
         var v=FleetE1Tests.Buy(s,"muravey70",2);Step(s,new(ActionKind.SetDeliveryService,VehicleId:v.Id,Enabled:true));var order=ServiceF1Tests.Request(s,new(v.Id,source,dest,"wood",quantity));Step(s,new(ActionKind.AcceptDeliveryService,ServiceId:order.Id));
         return(s,v,s.Engine.InspectServices()!.Orders.Single());
     }
+    [Fact]
+    public void StableCatalogReusesGeometryButRefreshesOffers()
+    {
+        var d = Definition();
+        var engine = new SimulationEngine(d with
+        {
+            Economy = d.Economy! with { Movement = MovementRules.I1, VehicleControl = VehicleControlRules.I2 }
+        });
+        var session = new GameSession(engine);
+        StorageC1Tests.Harvest(session, "wood", 30);
+        var source = engine.Observe(new(1)).OwnBuildings.Single(b => b.Id.Value == 9).InputId;
+        StorageC1Tests.Put(session, source, "wood", 30);
+        var car = FleetE1Tests.Buy(session, "muravey70", 2);
+        Step(session, new(ActionKind.SetDeliveryService, VehicleId: car.Id, Enabled: true));
+        int searches = 0;
+        engine.ObservationRoute += (_, _, _, _, visited) => { if (visited >= 0) searches++; };
+        ControllerObservation Compare()
+        {
+            var direct = engine.ObserveController(new(1), true);
+            var batch = engine.ObserveControllers([(new ParticipantId(1), true)]).Single();
+            Assert.Equal(JsonSerializer.Serialize(direct, SimulationJson.Options),
+                         JsonSerializer.Serialize(batch, SimulationJson.Options));
+            return batch;
+        }
+        Assert.NotEmpty(Compare().EconomicOpportunities!.ServiceQuotes);
+        Assert.True(searches > 0);
+        searches = 0;
+        session.Step();
+        Assert.NotEmpty(Compare().EconomicOpportunities!.ServiceQuotes);
+        Assert.Equal(0, searches);
+        Step(session, new(ActionKind.SetDeliveryService, VehicleId: car.Id, Enabled: false));
+        Assert.Empty(Compare().EconomicOpportunities!.ServiceQuotes);
+        Exact(session, "service-preview");
+    }
+
     internal static void Until(GameSession s,Func<bool> condition,int limit=2000)
     {int n=0;while(!condition()&&n++<limit)s.Step();Assert.True(condition(),"Delivery stalled: "+Run(s)+" traffic="+JsonSerializer.Serialize(s.Engine.InspectRoads()!.Traffic));}
     internal static void Board(GameSession s,OwnedVehicle v)

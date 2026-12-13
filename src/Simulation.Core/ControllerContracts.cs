@@ -121,7 +121,7 @@ public sealed partial class SimulationEngine
         ObservationBoundary?.Invoke("projection", actor.Value);
         var services = ServicesOf(actor);
         ObservationBoundary?.Invoke("catalog", actor.Value);
-        var opportunities = economicPlanning ? EconomicOpportunitiesOf(actor) : null;
+        var opportunities = economicPlanning ? EconomicOpportunitiesOf(actor, services) : null;
         ObservationBoundary?.Invoke("opportunities", actor.Value);
         var road=_config.Layout?.InitialCityDirtCells.FirstOrDefault(o.Participant.Position)??o.Participant.Position;
         int moveTicks=economicPlanning&&Fleet is not null?80/FleetSpeed(road,road):_config.MoveTicksPerCell;
