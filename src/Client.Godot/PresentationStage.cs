@@ -151,7 +151,7 @@ public partial class PresentationStage : Node3D
         }
         _appearanceRevision=WorldSkins.Revision;
         WorldArt.MapKey=frame.Layout?.SourceId ?? frame.MapWidth+"x"+frame.MapHeight;
-        string staticKey = frame.Layout?.SourceSha256+"|"+WorldSkins.Revision+"|"+WorldArt.MapKey+"|"+frame.MapWidth + "x" + frame.MapHeight + "|" + string.Join(",", frame.Markers.Where(m=>m.Kind!="ground").Select(m =>
+        string staticKey = (WorldSkins.Look==null ? "" : string.Join(",",frame.RoadCells.Select(r=>r.Cell)))+"|"+frame.Layout?.SourceSha256+"|"+WorldSkins.Revision+"|"+WorldArt.MapKey+"|"+frame.MapWidth + "x" + frame.MapHeight + "|" + string.Join(",", frame.Markers.Where(m=>m.Kind!="ground").Select(m =>
             $"{m.Kind}:{m.X}:{m.Z}:{(m.Kind == "capital" ? "" : m.Label)}:{(m.Kind == "capital" ? 0 : m.EntityId)}:{m.OwnerId}:{m.Level}:{m.ResourceSparse}:{m.FacingX}:{m.FacingZ}:{m.Warehouse?.Known}:{(m.Kind.StartsWith("resource",StringComparison.Ordinal)?WorldArt.StateOf(m):"")}:{string.Join(";",m.Footprint)}:{string.Join(";",m.Walls)}"));
         if (_staticKey != staticKey)
         {

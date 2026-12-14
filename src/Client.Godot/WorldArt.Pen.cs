@@ -3,7 +3,7 @@ using Godot;
 /// <summary>Общие материалы и сборка низкополигональных мешей. Геометрия кэшируется на клетку, материалы — на весь мир.</summary>
 public static partial class WorldArt
 {
-    private enum Shade { Lit, Flat, Metal, Glass }
+    private enum Shade { Lit, Flat, Metal, Glass, Paint }
 
     private static readonly Dictionary<Shade, StandardMaterial3D> Materials = new();
     public static int CellsBuilt { get; private set; }
@@ -20,7 +20,7 @@ public static partial class WorldArt
             Metallic = shade == Shade.Metal ? 0.55f : 0,
             MetallicSpecular = shade == Shade.Glass ? 0.45f : 0.12f,
             ShadingMode = shade == Shade.Flat ? BaseMaterial3D.ShadingModeEnum.Unshaded : BaseMaterial3D.ShadingModeEnum.PerPixel,
-            CullMode = BaseMaterial3D.CullModeEnum.Disabled
+            CullMode = shade == Shade.Paint ? BaseMaterial3D.CullModeEnum.Back : BaseMaterial3D.CullModeEnum.Disabled
         };
         Materials[shade] = material;
         return material;
@@ -107,9 +107,11 @@ public static partial class WorldArt
         {
             if (matte)
             {
-                // На двустороннем материале обратная грань инвертирует нормаль.
-                shade=Shade.Lit;
-                if ((b-a).Cross(c-a).Dot(na+nb+nc)>0) { (b,c)=(c,b); (nb,nc)=(nc,nb); }
+                // Внешняя сторона по часовой стрелке. Полюса сфер не требуют вырожденных граней.
+                shade=Shade.Paint;
+                var cross=(b-a).Cross(c-a);
+                if (cross.LengthSquared()<1e-14f) return;
+                if (cross.Dot(na+nb+nc)>0) { (b,c)=(c,b); (nb,nc)=(nc,nb); }
             }
             var tool=Tool(shade);
             Put(tool, a, na, color);
