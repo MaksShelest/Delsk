@@ -296,7 +296,7 @@ public partial class Playfield : Control
     {
         // An explicit pre-I4 research profile retains its historical map snapshot.
         // Ordinary starts without an override always use the current versioned worlds.
-        bool legacy=key==PlayMaps.CompactValley&&OS.GetCmdlineUserArgs().Contains("--economy")&&ReadEconomy(key).Id is not (VNextMobileEquipmentProfile.ProfileId or VNextEquipmentClassesProfile.ProfileId or VNextWageScheduleProfile.ProfileId or VNextResourceRightsProfile.ProfileId or VNextStartingSpecializationProfile.ProfileId or VNextProvincialSupportProfile.ProfileId or VNextI6C8DBalanceProfile.ProfileId);
+        bool legacy=key==PlayMaps.CompactValley&&OS.GetCmdlineUserArgs().Contains("--economy")&&ReadEconomy(key).Id is not (VNextMobileEquipmentProfile.ProfileId or VNextEquipmentClassesProfile.ProfileId or VNextWageScheduleProfile.ProfileId or VNextResourceRightsProfile.ProfileId or VNextStartingSpecializationProfile.ProfileId or VNextProvincialSupportProfile.ProfileId or VNextI6C8DBalanceProfile.ProfileId or RealEconomyV1.ProfileId);
         return JsonSerializer.Deserialize<ScenarioDefinition>(Text(legacy?PlayMaps.Resource(key):PlayMaps.NewGameResource(key)),SimulationJson.Options)??throw new InvalidOperationException(key);
     }
 
@@ -321,7 +321,8 @@ public partial class Playfield : Control
         var (worlds, _) = FindSavedWorlds();
         var setup = new MapSelectionScreen(_language, _session is not null || _lastWorld is not null, ReadMap,
             _newMapKey, _newDifficulty, _newModel, _newNpcCount, (key,count)=>ResolveNewGame(key,count,allowUnassigned:true).Scenario, _friendly,
-            showHome:true,recent:worlds.FirstOrDefault(world=>world.Id==(_worldId??_lastWorld)));
+            showHome:true,recent:worlds.FirstOrDefault(world=>world.Id==(_worldId??_lastWorld)),
+            realEconomy:_newRealEconomy, selectEconomy:OS.GetCmdlineUserArgs().Contains("--economy") ? null : real=>_newRealEconomy=real);
         _mapSelection = setup;
         setup.MapChosen += BeginMap;
         setup.Continued += ContinueLastWorld;

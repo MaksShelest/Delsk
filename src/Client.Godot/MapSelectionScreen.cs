@@ -51,7 +51,7 @@ public partial class MapSelectionScreen : ColorRect
         GetViewport().SetInputAsHandled();
     }
     private readonly Label _selected=new();
-    public MapSelectionScreen(string language, bool canContinue, System.Func<string, ScenarioDefinition> read, string selected = PlayMaps.CompactValley, NpcDifficulty difficulty=NpcDifficulty.Medium,LocalGameModel? model=null,int npcCount=3,System.Func<string,int,ScenarioDefinition>? readSetup=null,bool friendly=true,bool showHome=true,SavedWorld? recent=null)
+    public MapSelectionScreen(string language, bool canContinue, System.Func<string, ScenarioDefinition> read, string selected = PlayMaps.CompactValley, NpcDifficulty difficulty=NpcDifficulty.Medium,LocalGameModel? model=null,int npcCount=3,System.Func<string,int,ScenarioDefinition>? readSetup=null,bool friendly=true,bool showHome=true,SavedWorld? recent=null, bool realEconomy=false, Action<bool>? selectEconomy=null)
     {
         new OrdinaryGameOptions(npcCount).Validate();NpcCount=npcCount;_readSetup=readSetup;
         SelectedMap=PlayMaps.UserCatalog.Contains(selected)?selected:PlayMaps.CompactValley;_read=read;_language=language;_friendly=friendly;
@@ -76,6 +76,18 @@ public partial class MapSelectionScreen : ColorRect
         var difficultyRow=new HBoxContainer();gameOptions.AddChild(difficultyRow);difficultyRow.AddChild(new Label{Text=L("Сложность","Difficulty"),SizeFlagsVertical=SizeFlags.ShrinkCenter});
         var choices=new OptionButton{Name="NpcDifficulty",SizeFlagsHorizontal=SizeFlags.ExpandFill};foreach(var text in new[]{L("Лёгкая","Easy"),L("Средняя","Medium"),L("Сложная","Hard")})choices.AddItem(text);
         choices.Selected=Math.Clamp((int)difficulty-1,0,2);difficultyRow.AddChild(choices);choices.ItemSelected+=i=>Difficulty=(NpcDifficulty)(i+1);
+        if (selectEconomy is not null)
+        {
+            var row = new HBoxContainer();
+            row.AddChild(new Label { Text=L("Экономика","Economy"), SizeFlagsVertical=SizeFlags.ShrinkCenter });
+            var profile = new OptionButton { Name="NewGameEconomy", SizeFlagsHorizontal=SizeFlags.ExpandFill };
+            profile.AddItem("I6-C8D");
+            profile.AddItem("Real Economy v1");
+            profile.Selected = realEconomy ? 1 : 0;
+            profile.ItemSelected += index => { selectEconomy(index == 1); ShowPreview(); };
+            row.AddChild(profile);
+            controls.AddChild(row);
+        }
         _worldName.PlaceholderText = L("Название мира (необязательно)", "World name (optional)");
         _seed.PlaceholderText = L("Seed карты (необязательно)", "Map seed (optional)");
         controls.AddChild(_worldName);
@@ -272,7 +284,7 @@ public partial class MapSelectionScreen : ColorRect
         try
         {
             var scenario=PreviewScenario(key);
-            if(scenario.Id is PlayMaps.CompactValleyScenarioId or PlayMaps.CompactValleyI6C2ScenarioId or PlayMaps.CompactValleyI6C8CScenarioId or PlayMaps.WoodlandScenarioId or PlayMaps.WoodlandI6C4ScenarioId or PlayMaps.WoodlandI6C8CScenarioId&&scenario.Economy is not {Storage:not null,ProductionContent:not null,Fleet:{EquipmentDealerVersion:1 or 2}})
+            if(scenario.Id is PlayMaps.LongTractScenarioId or PlayMaps.CompactValleyScenarioId or PlayMaps.CompactValleyI6C2ScenarioId or PlayMaps.CompactValleyI6C8CScenarioId or PlayMaps.WoodlandScenarioId or PlayMaps.WoodlandI6C4ScenarioId or PlayMaps.WoodlandI6C8CScenarioId&&scenario.Economy is not {Storage:not null,ProductionContent:not null,Fleet:{EquipmentDealerVersion:1 or 2}})
                 throw new InvalidOperationException("Modern economy required");
             reason="";return true;
         }

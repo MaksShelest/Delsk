@@ -3,6 +3,7 @@ using Simulation.Hosting;
 
 public partial class Playfield
 {
+    private bool _newRealEconomy;
     private EconomyProfile ReadEconomy(string? mapKey=null)
     {
         var args = OS.GetCmdlineUserArgs(); int option = System.Array.IndexOf(args, "--economy");
@@ -14,8 +15,9 @@ public partial class Playfield
         if(PlayMaps.IsDesigned(mapKey??_mapKey))
         {
             var mobile=EconomyProfile.Read(Text("Play.i4-mobile-equipment.json"));
-            return (mapKey??_mapKey) is PlayMaps.CompactValley or PlayMaps.Second
-                ? VNextI6C8DBalanceProfile.ForOrdinaryMap(mobile) : mobile;
+            if (!PlayMaps.UserCatalog.Contains(mapKey??_mapKey)) return mobile;
+            var control = VNextI6C8DBalanceProfile.ForOrdinaryMap(mobile);
+            return _newRealEconomy ? RealEconomyV1.Create(control) : control;
         }
         string project = ProjectSettings.GlobalizePath("res://");
         string path = System.IO.Path.GetFullPath(System.IO.Path.Combine(project, "../../config/economy.json"));

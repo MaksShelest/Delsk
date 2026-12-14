@@ -114,7 +114,7 @@ public class ContextActionsI5Tests
     }
     [Fact] public void UserCatalogDoesNotReplaceHistoricalScenarioResolution()
     {
-        Assert.Equal(new[]{PlayMaps.CompactValley,PlayMaps.Second},PlayMaps.UserCatalog);
+        Assert.Equal(new[]{PlayMaps.CompactValley,PlayMaps.Second,PlayMaps.LongTract},PlayMaps.UserCatalog);
         Assert.NotEqual(PlayMaps.Second,PlayMaps.FourQuarters);
         Assert.Contains(PlayMaps.First,PlayMaps.All);Assert.Contains(PlayMaps.FourQuarters,PlayMaps.All);
         Assert.Equal(PlayMaps.Second,PlayMaps.KeyForScenario(PlayMaps.SecondScenarioId));
