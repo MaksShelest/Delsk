@@ -31,9 +31,18 @@ LIMIT = 128 * 1024**2
 
 def clean(value):
     if isinstance(value, dict):
-        return {key: clean(item) for key, item in value.items()
-                if not SECRET.search(key) and not key.lower().endswith(('token', 'headers', 'cookie'))
-                and key.lower() != 'key'}
+        # У свежих счётчиков fullEconomy номера участников целые. После
+        # чтения queue.json они уже строки. Не теряем значения при коллизии.
+        result = {}
+        for key, item in value.items():
+            if type(key) is int:
+                key = str(key)
+            if SECRET.search(key) or key.lower().endswith(('token', 'headers', 'cookie')) or key.lower() == 'key':
+                continue
+            if key in result:
+                raise ValueError('Повтор идентификатора в метаданных снимка')
+            result[key] = clean(item)
+        return result
     if isinstance(value, list):
         return [clean(item) for item in value]
     if isinstance(value, str) and (SECRET.search(value) or re.search(r'(?i)\bheaders?["\\ ]*:', value)):
@@ -52,10 +61,17 @@ def encoded(value):
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
 
 
+class InvalidSelection(ValueError):
+    pass
+
+
 def capture(lab, key, job, attempt):
     with lab.lock:
-        folder = lab.views.folder(key)
-        lab.views.attempt(key, job, attempt)
+        try:
+            lab.views.attempt(key, job, attempt)
+            folder = lab.views.folder(key)
+        except (ValueError, TypeError) as error:
+            raise InvalidSelection from error
         series = lab.views.series(key)
         item = next(j for j in series['jobs'] if j['id'] == job)
         meta = copy.deepcopy({k: series.get(k) for k in ('id', 'commit', 'commitVerified', 'binaries', 'plan', 'inputs')})
@@ -66,6 +82,8 @@ def capture(lab, key, job, attempt):
 class Snapshot:
     def __init__(self, folder, meta, attempt):
         self.folder = folder.resolve()
+        if type(attempt) is not int or not 1 <= attempt <= meta['job']['attempt']:
+            raise InvalidSelection
         self.meta = clean(meta)
         self.job = job = self.meta['job']
         self.attempt = attempt
@@ -75,8 +93,12 @@ class Snapshot:
             raise ValueError('Недопустимый каталог попытки')
         current = attempt == job['attempt']
         if not current:
-            for field in ('metrics', 'result', 'error', 'command', 'check'):
+            for field in ('metrics', 'result', 'error', 'command', 'check', 'logs', 'artifacts',
+                          'modelStudyResult', 'resumeAttempt', 'progress', 'budgetSource'):
                 job.pop(field, None)
+        for field in ('attemptOrigins', 'attemptStartTicks', 'diagnostics'):
+            if field in job:
+                job[field] = {k:v for k,v in job[field].items() if k == str(attempt)}
         self.live = current and job['status'] in ('running', 'paused')
         self.notes = {}
         self.files = {}
@@ -90,6 +112,8 @@ class Snapshot:
         self.status = job['status'] if current else self.summary.get('status', self.diagnostic.get('status', 'unknown'))
         if not current and self.diagnostic.get('kind') == 'timeout':
             self.status = 'timeout'
+        if not current:
+            job.update(attempt=attempt, status=self.status)
         if self.live and self.progress.get('status') == 'paused':
             self.status = 'paused'
         self.info = dict(version=1, snapshotId=uuid.uuid4().hex, observedUtc=datetime.now(timezone.utc).isoformat(),
@@ -344,7 +368,7 @@ def main():
     if len(jobs) != 1:
         parser.error('Выберите один начатый прогон через --job')
     job = jobs[0]
-    snap = Snapshot(args.series, meta | dict(job=job), args.attempt or job['attempt'])
+    snap = Snapshot(args.series, meta | dict(job=job), job['attempt'] if args.attempt is None else args.attempt)
     path = Path('analysis-'+snap.info['snapshotId']+'.zip').resolve()
     if path.is_relative_to(args.series.resolve()):
         parser.error('Запустите команду вне каталога результатов')

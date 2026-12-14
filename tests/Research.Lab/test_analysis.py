@@ -39,6 +39,32 @@ class AnalysisTests(unittest.TestCase):
     def snapshot(self):
         return Snapshot(self.root, self.meta, 1)
 
+    def test_fresh_counters_match_reopened_json_without_mutating_the_job(self):
+        counts = {2: 17, 3: 0}
+        self.job.update(status='succeeded', metrics=dict(fullEconomy=dict(personalIdleSamples=counts,
+                        zeroCashSamples={2: 1}, minimumObservedCashMinor={2: -4}, secret='HIDDEN')))
+        fresh = self.snapshot()
+        reopened = Snapshot(self.root, json.loads(json.dumps(self.meta)), 1)
+        self.assertEqual(fresh.meta, reopened.meta)
+        _, _, data = self.archive(fresh)
+        metrics = json.loads(data['selection.json'])['job']['metrics']['fullEconomy']
+        self.assertEqual({'2': 17, '3': 0}, metrics['personalIdleSamples'])
+        self.assertEqual({2: 17, 3: 0}, counts)
+        counts['2'] = 3
+        with self.assertRaises(ValueError):
+            self.snapshot()
+
+    def test_previous_attempt_has_its_own_selection(self):
+        self.job.update(attempt=2, status='succeeded', metrics=dict(result='LATER'), logs=['LATER'],
+                        diagnostics={'1':dict(kind='timeout'), '2':dict(kind='LATER')},
+                        attemptStartTicks={'1':10,'2':12}, attemptOrigins={'1':None,'2':1})
+        text, index, data = self.archive(self.snapshot())
+        job = json.loads(data['selection.json'])['job']
+        self.assertEqual((1, 'timeout', 10, 12), (job['attempt'], job['status'], index['startTick'], index['tick']))
+        self.assertNotIn(b'LATER', data['selection.json'])
+        self.assertIn('попытка 1', text)
+        self.assertEqual(2, self.job['attempt'])
+
     def archive(self, snap):
         stream = io.BytesIO()
         snap.package(stream)
