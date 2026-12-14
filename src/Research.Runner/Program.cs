@@ -6,6 +6,7 @@ using Agents.Algorithmic;
 using Simulation.Hosting;
 
 if (args.FirstOrDefault() is "--export-i6c8-profiles" or "--study-i6c8d" or "--study-lab-economy") return I6C8DEconomyStudy.Run(args);
+if (args is ["--resource-trial", var trialPath]) return ResourceTrial.Run(trialPath);
 if (args.FirstOrDefault() == "--reconstruct-inspection") return InspectionCheckpoints.Reconstruct(args);
 if (args.FirstOrDefault() == "--inspect-frame") return InspectionCheckpoints.RenderFrame(args);
 if (args.FirstOrDefault() == "--hold-model-series") return await ModelServices.HoldSeries(args);
@@ -209,6 +210,8 @@ try
     if (options.ContainsKey("--load") && researchVoter is { } restoredVoter &&
         session.ControllerStates.Any(c => c.Actor == restoredVoter) != electionPolicy!.AlgorithmicHuman)
         throw new ArgumentException("The research human policy does not match the checkpoint controllers");
+    session.Engine.ValidationWorkers = ExecutionBudget.Workers(
+        int.TryParse(Environment.GetEnvironmentVariable("DELSK_WORKERS"),out var requestedWorkers) ? requestedWorkers : 1);
     double startupMilliseconds=watch.Elapsed.TotalMilliseconds;
     long profileWindowStart = session.Engine.Tick;
     long profileWindowTimestamp = Stopwatch.GetTimestamp();

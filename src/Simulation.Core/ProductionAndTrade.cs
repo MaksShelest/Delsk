@@ -165,9 +165,46 @@ public sealed partial class SimulationEngine
         }
     }
     public event Action<string>? InvariantBoundary;
+    // Предел задаёт хост на границе шага. Не входит в сохранение и хеш.
+    public int ValidationWorkers { get; set; } = 1;
+    public long ParallelChecks { get; private set; }
+
     public void ValidateInvariants()
     {
         InvariantBoundary?.Invoke("$begin");
+        // Только на закрытом для записи барьере Step. Обе проверки читают
+        // первичные данные, используют локальные суммы и собственную копию RNG.
+        // С подписчиком на границы сохраняем синхронное профилирование.
+        if (ValidationWorkers >= 2 && _stepping && _phase == 9 &&
+            InvariantBoundary is null && _demandPeriods.Count >= 180)
+        {
+            ParallelChecks++;
+            var history = Task.Run(ValidateHistory);
+            try { ValidateBeforeHistory(); }
+            catch
+            {
+                // У более ранней проверки приоритет даже при двух ошибках.
+                try { history.GetAwaiter().GetResult(); } catch (Exception) { }
+                throw;
+            }
+            history.GetAwaiter().GetResult();
+        }
+        else
+        {
+            ValidateBeforeHistory();
+            ValidateHistory();
+        }
+        ValidateElectionInvariants();InvariantBoundary?.Invoke("ValidateElectionInvariants");
+    }
+
+    private void ValidateHistory()
+    {
+        ValidateCapitalDemandInvariants();InvariantBoundary?.Invoke("ValidateCapitalDemandInvariants");
+        ValidateSupportInvariants();InvariantBoundary?.Invoke("ValidateSupportInvariants");
+    }
+
+    private void ValidateBeforeHistory()
+    {
         ValidateProductionContent();InvariantBoundary?.Invoke("ValidateProductionContent");ValidateStorage();InvariantBoundary?.Invoke("ValidateStorage");ValidateDemolition();InvariantBoundary?.Invoke("ValidateDemolition");ValidateWorkshops();InvariantBoundary?.Invoke("ValidateWorkshops");ValidateIndustryDevelopment();InvariantBoundary?.Invoke("ValidateIndustryDevelopment");ValidateDevelopmentBuildings();InvariantBoundary?.Invoke("ValidateDevelopmentBuildings");
         ValidateFleet();InvariantBoundary?.Invoke("ValidateFleet");ValidateRoads();InvariantBoundary?.Invoke("ValidateRoads");ValidateBilling();InvariantBoundary?.Invoke("ValidateBilling");ValidateServices();InvariantBoundary?.Invoke("ValidateServices");ValidateServiceExecution();InvariantBoundary?.Invoke("ValidateServiceExecution"); ValidateResearchAudit();InvariantBoundary?.Invoke("ValidateResearchAudit"); ValidateResources();InvariantBoundary?.Invoke("ValidateResources"); ValidateExtractionRoutes();InvariantBoundary?.Invoke("ValidateExtractionRoutes"); ValidateTransfers();InvariantBoundary?.Invoke("ValidateTransfers");
         if (_plots.Values.Where(p => p.Definition.IsShopSite).SelectMany(p => new[] { p.Owner, p.ReservedBy }.Where(a => a.HasValue))
@@ -219,8 +256,5 @@ public sealed partial class SimulationEngine
         ValidateMarketInvariants();InvariantBoundary?.Invoke("ValidateMarketInvariants");
         ValidateDeliveryInvariants();InvariantBoundary?.Invoke("ValidateDeliveryInvariants");
         ValidateLogisticsInvariants();InvariantBoundary?.Invoke("ValidateLogisticsInvariants");
-        ValidateCapitalDemandInvariants();InvariantBoundary?.Invoke("ValidateCapitalDemandInvariants");
-        ValidateSupportInvariants();InvariantBoundary?.Invoke("ValidateSupportInvariants");
-        ValidateElectionInvariants();InvariantBoundary?.Invoke("ValidateElectionInvariants");
     }
 }
