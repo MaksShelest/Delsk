@@ -281,6 +281,10 @@ class Workspace:
             jobs=[j for j in series['jobs'] if j['status']=='running' and
                   (job_id is None or j['id']==job_id and j['attempt']==attempt)]
             if not jobs:raise ValueError('Активной попытки нет')
+            if action=='cancelled':
+                for grant in self.lab.active.values():
+                    if grant['series']==key and (job_id is None or grant['job']==job_id):
+                        self.lab.pool.cancel(grant['token'])
             if action=='cancelled' and job_id is None:
                 self.lab.paused=True
             for job in jobs:

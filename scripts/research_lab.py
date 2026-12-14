@@ -691,12 +691,15 @@ class Lab:
         self.lock = threading.RLock()
         self.wake = threading.Condition(self.lock)
         self.publish_lock = threading.Lock()
+        from research_executors import Pool
+        self.pool=Pool()
         self.active = {}
         self.wait_reason = None
         self.hardware = resources.hardware()
         self.resource_path = self.workspace/'resources.local.json'
         self.policy = resources.validate({})
-        self.calibrated = None
+        from research_calibration import saved as profile
+        self.calibrated = profile(self.workspace,self.hardware)
         self.tuning = None
         self.changes = []
         self.resource_error = None
@@ -759,9 +762,9 @@ class Lab:
                         workspace=str(self.workspace), series=series, resources=self.resource_status())
 
     def resource_status(self):
-        return dict(hardware=self.hardware|resources.memory(), policy=self.policy,
+        return dict(executors=self.pool.snapshot(),hardware=self.hardware|resources.memory(), policy=self.policy,
                     limits=resources.limits(self.hardware,self.policy,self.calibrated),
-                    active=copy.deepcopy(self.active),waiting=self.wait_reason,error=self.resource_error,
+                    active=[{k:v for k,v in a.items() if k!="token"} for a in self.active.values()],waiting=self.wait_reason,error=self.resource_error,
                     changes=self.changes[-16:],tuning=self.tuning,calibration=self.calibrated)
 
     def configure(self, raw):
@@ -846,6 +849,8 @@ class Lab:
     def request_stop(self):
         with self.lock:
             self.stopping = self.paused = True
+            if getattr(self,"cancel_probe",None):
+                self.cancel_probe.set()
             self.wake.notify_all()
             for series in self.series:
                 if 'hiring' not in series['plan'] and any(job['status'] == 'running' for job in series['jobs']):
@@ -853,8 +858,8 @@ class Lab:
 
     def start(self, retry=False):
         with self.lock:
-            if self.stopping:
-                raise ValueError('Лаборатория завершает работу')
+            if self.stopping or (self.tuning or {}).get('running'):
+                raise ValueError('Идёт остановка или подбор ресурсов')
             if retry:
                 for s in self.series:
                     for j in s['jobs']:
@@ -881,7 +886,7 @@ class Lab:
                     if self.active:
                         self.wake.wait()
                         continue
-                    if not leases:
+                    if not leases and not self.pool.service:
                         self.thread=None
                         return
                     closing=list(leases.values())
@@ -907,6 +912,7 @@ class Lab:
                     threading.Thread(target=self.worker,args=(series,job,copy.deepcopy(job),lease,
                         copy.deepcopy(self.policy),grant.copy()),daemon=False).start()
                     continue
+            self.pool.close()
             for lease in closing:
                 lease.close()
 
@@ -921,6 +927,7 @@ class Lab:
                     s['publicationError']=str(error)
                 self.save()
         finally:
+            self.pool.cancel(grant['token'])
             with self.wake:
                 self.active.pop(grant['token'])
                 self.wake.notify_all()
@@ -961,11 +968,16 @@ class Lab:
             watch = self.interactive and self.executor is run_checked and '--progress' in cmd
             options = dict(lab_progress=out/'run-progress.json') if watch else {}
             passport=dict(sha=self.commit if self.commit_verified else None,binaries=s.get('binaries'),hardware=self.hardware,
-                          requested=policy,granted=grant,changes=self.changes[-16:],started=time.time())
+                          requested=policy,granted={k:v for k,v in grant.items() if k!="token"},changes=self.changes[-16:],started=time.time())
             write(out.parent/(out.name+'-resources.json'),passport)
             if self.executor is run_checked:
                 options['child_env']={'DELSK_WORKERS':str(grant['workers'])}
+                if job.get('mode')=='hybrid' and '--ranked-choice' not in cmd and '--model-config' in cmd:
+                    self.pool.start(policy,self.hardware['gpus'])
+                    options['child_env'].update(self.pool.register(grant,out))
             code, meta = self.executor(job['id']+'-a'+str(job['attempt']), budget, folder/'checks', cmd, **options)
+            if 'DELSK_SLOTS' in options.get('child_env',{}):
+                passport['executors']=self.pool.finish(grant['token'])
             passport.update(finished=time.time(),progress=resources.progress(out),exitCode=code,changes=self.changes[-16:])
             write(out.parent/(out.name+'-resources.json'),passport)
             if out.is_dir():

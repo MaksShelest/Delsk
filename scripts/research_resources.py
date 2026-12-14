@@ -117,6 +117,8 @@ def validate(raw):
                       ('queue',1,512),('modelCpu',1,128)]:
         if type(policy[key]) is not int or not lo<=policy[key]<=hi:
             raise ValueError(f'{key} вне диапазона {lo}–{hi}')
+    from research_executors import validate as validate_endpoints
+    validate_endpoints(policy)
     return policy
 
 
