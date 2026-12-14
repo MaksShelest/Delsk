@@ -78,22 +78,22 @@ public sealed partial class SimulationEngine
             long approach = FreightTravelTicks(l, f.ToSource, routes), delivery = FreightTravelTicks(l, f.ToDestination, routes),
                  returning = FreightTravelTicks(l, f.ToHome, routes);
             long bound=checked(approach+delivery+(d is not null?Math.Max(returning,delivery+FreightTravelTicks(l, f.SourceToHome, routes)):returning)+(d is not null?3:2)*handling);
-            long expectedBudget=Roads is not null&&l.VehicleId!=0?_events.Single(e=>e.Type=="LogisticsTripPrepared"&&e.EntityId==t.Id).AmountMinor+_events.Where(e=>e.Type=="FreightBudgetExtended"&&e.EntityId==t.Id).Sum(e=>e.AmountMinor):checked(bound*l.CrewCapacity*t.CommittedWageMinor);
+            long expectedBudget=Roads is not null&&l.VehicleId!=0?EventsOfType("LogisticsTripPrepared",t.Id).Single().AmountMinor+EventsOfType("FreightBudgetExtended",t.Id).Sum(e=>e.AmountMinor):checked(bound*l.CrewCapacity*t.CommittedWageMinor);
             if(t.WageBudgetMinor!=expectedBudget ||
                 l.Group.PayEffectiveTick is {} effective && effective<Math.Max(Tick+1,t.EndTick+1) ||
-                !_events.Any(e=>e.Type=="LogisticsTripPrepared" && e.EntityId==t.Id && (Roads is not null&&l.VehicleId!=0||e.AmountMinor==t.WageBudgetMinor) && e.Quantity==t.Quantity && e.ItemId==t.ItemId))
+                !EventsOfType("LogisticsTripPrepared",t.Id).Any(e=>(Roads is not null&&l.VehicleId!=0||e.AmountMinor==t.WageBudgetMinor) && e.Quantity==t.Quantity && e.ItemId==t.ItemId))
                 throw new InvalidOperationException("Freight committed parameters mismatch");
             if(t.State is "ReturningCargo" or "UnloadingReturn" || f.Returned>0)
             {
-                var rejected=_events.Where(e=>e.Type=="LogisticsDeliveryRejected" && e.EntityId==t.Id).ToArray();
+                var rejected=EventsOfType("LogisticsDeliveryRejected",t.Id).ToArray();
                 if(d is null || d.Status!="Expired" || rejected.Length!=1 || rejected[0].Quantity!=f.Loaded-f.Received || rejected[0].Tick<d.DeadlineTick || rejected[0].Tick>Tick)
                     throw new InvalidOperationException("Invalid late freight receipt");
             }
-            if(_events.Where(e=>e.Type=="FreightUnitsReceived" && e.EntityId==t.Id).Sum(e=>e.Quantity)!=f.Received ||
-                _events.Where(e=>e.Type=="LogisticsCargoReturned" && e.EntityId==t.Id).Sum(e=>e.Quantity)!=f.Returned)
+            if(EventsOfType("FreightUnitsReceived",t.Id).Sum(e=>e.Quantity)!=f.Received ||
+                EventsOfType("LogisticsCargoReturned",t.Id).Sum(e=>e.Quantity)!=f.Returned)
                 throw new InvalidOperationException("Freight receipt counters mismatch");
-            if(_events.Where(e=>e.Type=="LogisticsCargoLoaded" && e.EntityId==t.Id).Sum(e=>e.Quantity)!=f.Loaded ||
-                _events.Where(e=>e.Type=="LogisticsWagesPaid" && e.EntityId==t.Id).Sum(e=>e.AmountMinor)!=t.WagesPaidMinor)
+            if(EventsOfType("LogisticsCargoLoaded",t.Id).Sum(e=>e.Quantity)!=f.Loaded ||
+                EventsOfType("LogisticsWagesPaid",t.Id).Sum(e=>e.AmountMinor)!=t.WagesPaidMinor)
                 throw new InvalidOperationException("Freight history mismatch");
             CheckFreightHold(source.Reservations,t.StockHold,t.ItemId,FreightRemainingSource(t));
             CheckFreightHold(cargo.Reservations,t.CargoHold,t.ItemId,f.Cargo);
