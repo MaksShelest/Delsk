@@ -34,6 +34,7 @@ public partial class VirtualJoystick : Control
     }
     public override void _GuiInput(InputEvent e)
     {
+        if(e is InputEventMouse {Device:-1})return;
         if(e is InputEventScreenTouch touch)
         {
             if(touch.Pressed&&_finger==-1){_finger=touch.Index;Sample(touch.Position);AcceptEvent();}

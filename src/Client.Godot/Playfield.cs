@@ -112,6 +112,7 @@ public partial class Playfield : Control
 #if DEBUG || DELSK_DEVELOPER
         if (_researchViewer is not null || _inspectionLoading) return;
 #endif
+        CaptureCamera(e);
         // Before GUI focus and contextual Enter: available on maps, in help and in forms too.
         if (_left || _exitPending || e is not InputEventKey { AltPressed: true, Keycode: Key.Enter or Key.KpEnter } key) return;
         GetViewport().SetInputAsHandled();
@@ -155,6 +156,8 @@ public partial class Playfield : Control
             return;
         }
         if (key.Echo) return;
+        if(key.Keycode==Key.Home && CameraAllowed && GetViewport().GuiGetFocusOwner() is not (LineEdit or TextEdit))
+        { ResetCamera(); GetViewport().SetInputAsHandled(); return; }
         if (_surface == Surface.Play && _tabletState.IsOpen && key.Keycode != Key.Escape) return;
         // A focused context button already processes its own keyboard activation/navigation.
         // Do not also dispatch the global selected command from the same key event.
@@ -193,6 +196,7 @@ public partial class Playfield : Control
 #if DEBUG || DELSK_DEVELOPER
         if (_researchViewer is not null || _inspectionLoading || _labHold) return;
 #endif
+        UpdateCameraInput((float)delta);
         if (_left || _exitPending || _session is null || _surface is Surface.Maps or Surface.Worlds) return;
         try
         {
@@ -243,6 +247,8 @@ public partial class Playfield : Control
             ExitGame();
             return;
         }
+        if (what is (int)NotificationApplicationPaused or (int)NotificationApplicationFocusOut or (int)NotificationWMMouseExit)
+            CancelCamera();
         if (what == NotificationApplicationPaused) _suspended = true;
         else if (what == NotificationApplicationFocusOut) _unfocused = true;
         else if (what == NotificationApplicationResumed) { _suspended = false; _skipNextFrame = true; }
@@ -451,6 +457,7 @@ public partial class Playfield : Control
         DeveloperOwnsClock(ref developer, ref advancing);
         bool paused = _userPaused || developer || _tabletState.IsPaused(_surface != Surface.Play || _suspended || _unfocused || _helpOverlay is not null || _session.Engine.WaitingForBallots || ModelBarrier);
         if(_stick is not null)_stick.Visible=!paused&&_contextActions?.Expanded!=true&&_roadWorkCard is null&&!(_tabletState.Kind==TabletKind.Object&&_objectKind=="equipment"&&_scenario.Economy?.Fleet?.EquipmentDealerVersion is 1 or 2);
+        if(!CameraAllowed)CancelCamera();
         if(paused&&!_session.Paused){StopHeading();_waitRelease=true;}
         if (_session.Paused != paused) _scheduler.SetPaused(paused);
         FeedbackPause();
@@ -825,31 +832,13 @@ public partial class Playfield : Control
             GuiDisableInput = true
         };
         _stage = new PresentationStage();
+        LoadCamera();
         _stage.CellChosen += OnCell;
         viewport.AddChild(_stage);
         _view.AddChild(viewport);
         _view.GuiInput += OnViewInput;
         AddChild(_view);
         MoveChild(_view, 0);
-    }
-
-    private void OnViewInput(InputEvent e)
-    {
-        if (_surface != Surface.Play || _tabletState.IsOpen || _helpOverlay is not null || _stage is null || _view is null) return;
-        if(e is InputEventMouseButton {Pressed:true,ButtonIndex:MouseButton.WheelUp or MouseButton.WheelDown} zoom){_stage.ZoomView(zoom.ButtonIndex==MouseButton.WheelUp?.85f:1.18f);_view.AcceptEvent();return;}
-        if(e is InputEventMagnifyGesture gesture){_stage.ZoomView(1/gesture.Factor);_view.AcceptEvent();return;}
-        Vector2 position = e switch
-        {
-            InputEventMouseButton button when button.Pressed && button.ButtonIndex == MouseButton.Left => button.Position,
-            InputEventMouseMotion motion => motion.Position,
-            _ => new Vector2(-1, -1)
-        };
-        if (position.X < 0) return;
-        var viewport = (SubViewport)_stage.GetParent();
-        var size = _view.Size;
-        if (size.X < 1 || size.Y < 1) return;
-        _stage.Pick(new Vector2(position.X / size.X * viewport.Size.X, position.Y / size.Y * viewport.Size.Y));
-        if (e is InputEventMouseButton) GetViewport().SetInputAsHandled();
     }
 
     private void OnCell(int x, int z)
@@ -1209,6 +1198,7 @@ public partial class Playfield : Control
             Input.IsPhysicalKeyPressed(Key.D), Input.IsPhysicalKeyPressed(Key.A),
             Input.IsPhysicalKeyPressed(Key.S), Input.IsPhysicalKeyPressed(Key.W));
         if(heading==default&&_stick is not null)heading=_stick.Heading;
+        heading=WorldHeading(heading,_stage?.CameraYaw??0);
         bool canMove = _session.Engine.CanTravel(_human,heading.X,heading.Z);
         if (!canMove) heading = default;
         if (_tabletState.ResumeForMovement(canMove)) { ApplyPause(); Refresh(); }
@@ -1220,6 +1210,7 @@ public partial class Playfield : Control
     private void StopHeading()
     {
         _stick?.Clear();
+        _screenIntent=_worldIntent=default;
         _sent = default;
         if (_session is null) return;
         var travel = _session.Engine.TravelOf(_human);

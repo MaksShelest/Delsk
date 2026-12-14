@@ -69,7 +69,7 @@ public partial class PresentationStage
     private readonly StandardMaterial3D _roadMaterial=new(){VertexColorUseAsAlbedo=true,Roughness=1,CullMode=BaseMaterial3D.CullModeEnum.Disabled};
     private MeshInstance3D ConnectedRoad(Cell cell,int mask,Color earth,float halfWidth,float y,bool ruts)
     {
-        var mesh=new SurfaceTool();mesh.Begin(Mesh.PrimitiveType.Triangles);
+        using var mesh=new SurfaceTool();mesh.Begin(Mesh.PrimitiveType.Triangles);
         void Triangle(Vector3 a,Vector3 b,Vector3 c,Color color,bool fade=false)
         {foreach(var v in WorldSkins.Look==null ? new[]{a,c,b} : new[]{a,b,c}){var tone=fade?earth.Lerp(color,Mathf.SmoothStep(0,1,Mathf.Clamp((new Vector2(v.X,v.Z).Length()-.22f)/.25f,0,1))):color;mesh.SetColor(tone);mesh.SetNormal(Vector3.Up);mesh.AddVertex(v);}}
         Vector3 Normal(Vector3[] points,int n)

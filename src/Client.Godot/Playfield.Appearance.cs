@@ -154,6 +154,13 @@ public partial class Playfield
         global.AddChild(GameUi.Button("DisplayMode",L("Полный экран / окно","Fullscreen / window"),ToggleFullscreen));
         global.AddChild(GameUi.Button("GameAudio",L("Звук и реплики","Audio and speech"),()=>{Close();OpenFeedbackSettings();}));
         global.AddChild(GameUi.Button("GameAppearance",L("Оформление и персонажи","Appearance and characters"),()=>{Close();OpenAppearanceSettings();}));
+        if(_stage!=null)
+        {
+            global.AddChild(GameUi.Button("ResetCamera",L("Вернуть камеру","Reset camera"),ResetCamera));
+            body.AddChild(new Label {AutowrapMode=TextServer.AutowrapMode.WordSmart,Text=L(
+                "Камера · тяните правой кнопкой мыши или пальцем по миру. Масштаб — колесом или двумя пальцами. Home возвращает исходный вид.",
+                "Drag with the right mouse button or one finger to orbit. Scroll or pinch to zoom. Home resets the view.")});
+        }
         global.AddChild(GameUi.Button("GameLanguage",L("English","Русский"),()=>{
             Close();
             if(_surface!=Surface.Maps){ChangeLanguage();return;}

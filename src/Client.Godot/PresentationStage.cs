@@ -13,10 +13,32 @@ public partial class PresentationStage : Node3D
         return human is null||_camera is null||_camera.IsPositionBehind(human.Node.GlobalPosition)?null:_camera.UnprojectPosition(human.Node.GlobalPosition+Vector3.Up*.5f);
     }
     public const float CloseView=1.5f;
-    private float _cameraDistance=4.2f,_cameraTarget=4.2f,_mapSpan=20;
+    public const float DefaultDistance=4.2f;
+    private float _cameraDistance=DefaultDistance,_cameraTarget=DefaultDistance,_mapSpan=20;
+    private Label3D? _locator;
+    public float CameraYaw {get;private set;}
+    public float CameraZoom => _cameraTarget;
+    public bool Aiming => _aim!=null;
+    public void Orbit(float radians)
+    {
+        if(Aiming || !float.IsFinite(radians))return;
+        CameraYaw=MathF.IEEERemainder(CameraYaw+radians,Mathf.Tau);
+        FollowHuman();
+    }
+    public void RestoreView(float yaw=0,float zoom=DefaultDistance)
+    {
+        CameraYaw=float.IsFinite(yaw) ? MathF.IEEERemainder(yaw,Mathf.Tau) : 0;
+        _cameraTarget=_cameraDistance=float.IsFinite(zoom)?Mathf.Max(CloseView,zoom):DefaultDistance;
+        FollowHuman();
+    }
     private Vector3 _mapCenter;
     private readonly Dictionary<long,Label3D> _buildingStates=[];
-    public void ZoomView(float factor)=>_cameraTarget=Mathf.Clamp(_cameraTarget*factor,CloseView,Mathf.Max(CloseView+1f,_mapSpan*1.3f));
+    private float MaxView => Mathf.Max(CloseView+1f,_mapSpan*1.3f);
+    public void ZoomView(float factor)
+    {
+        if(!Aiming && float.IsFinite(factor) && factor>0)
+            _cameraTarget=Mathf.Clamp(_cameraTarget*factor,CloseView,MaxView);
+    }
     public void ShowBuildingStates(Simulation.Hosting.PlayerView own,string language)
     {
         foreach(var (id,label) in _buildingStates)
@@ -71,6 +93,7 @@ public partial class PresentationStage : Node3D
     {
         _camera = new Camera3D { Current = true, Fov = 46, Near = 0.05f };
         AddChild(_camera);
+        AddChild(_sky); AddChild(_sun); AddChild(_fill);
         _selection = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.96f, 0.025f, 0.96f) }, Visible = false };
         _selection.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color("f2cd6a"), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
         AddChild(_selection);
@@ -80,7 +103,6 @@ public partial class PresentationStage : Node3D
     private readonly DirectionalLight3D _sun = new(), _fill = new();
     private void SetLighting()
     {
-        if (_sky.GetParent()==null) { AddChild(_sky); AddChild(_sun); AddChild(_fill); }
         _sky.Environment=new Godot.Environment
         { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color("96aeb2"), AmbientLightSource=Godot.Environment.AmbientSource.Color, AmbientLightColor=new("f1e7cd"), AmbientLightEnergy=.32f };
         _sun.RotationDegrees=new(-48,-35,0);
@@ -137,6 +159,8 @@ public partial class PresentationStage : Node3D
         bool snap = frozen || _frozen || _follow != followHuman;
         _frozen = frozen;
         _follow = followHuman;_mapSpan=Mathf.Max(frame.MapWidth,frame.MapHeight);_mapCenter=new(frame.MapWidth/2f-.5f,0,frame.MapHeight/2f-.5f);
+        _cameraDistance=Mathf.Min(_cameraDistance,MaxView);
+        _cameraTarget=Mathf.Min(_cameraTarget,MaxView);
         bool appearanceChanged=_appearanceRevision!=WorldSkins.Revision;
         if (appearanceChanged)
         {
@@ -217,8 +241,9 @@ public partial class PresentationStage : Node3D
             var caption=mover.Node.GetNodeOrNull<Label3D>("Appearance/Caption");
             if(caption is not null)
             {
-                caption.Position=new(0,WorldProportions.CaptionHeight+labelRow*.18f,0);
-                caption.Visible=_cameraDistance<18 || actor.Human;
+                caption.Position=new(0,WorldProportions.CaptionHeight+(WorldSkins.Look!=null?.10f:0)+labelRow*.18f,0);
+                caption.Visible=_cameraDistance<(actor.Human?15f:7f);
+                caption.PixelSize=Mathf.Clamp(.00074f*_cameraDistance,.0021f,.005f);
                 caption.Text=(actor.Human?you+" · ":"")+WorldSkins.ActorName(actor.Id,language);
             }
         }
@@ -356,7 +381,7 @@ public partial class PresentationStage : Node3D
     private Vector3? _aim;
     private float _aimDistance=3.4f;
     public void AimAt(Vector3 point,float distance=3.4f){_aim=point;_aimDistance=Mathf.Clamp(distance,1.6f,14f);}
-    public void ClearAim()=>_aim=null;
+    public void ClearAim() { _aim=null; FollowHuman(); }
 #if DEBUG || DELSK_DEVELOPER
     public void ObserveFrom(Vector3 position, Vector2 pitchYaw)
     {
@@ -366,19 +391,28 @@ public partial class PresentationStage : Node3D
 #endif
     private void FollowHuman()
     {
+        if(_locator!=null)_locator.Visible=_follow&&!Aiming;
         if(_aim is {} point)
         {
             _camera.Position=point+new Vector3(_aimDistance*.45f,_aimDistance,_aimDistance*.72f);
-            if(!_camera.IsPositionBehind(point))_camera.LookAt(point+Vector3.Up*.35f,Vector3.Up);
+            _camera.LookAt(point+Vector3.Up*.35f,Vector3.Up);
             return;
         }
         if (!_follow) return;
         var human = _actors.Values.FirstOrDefault(m => m.Human);
         if (human is null) return;
-        _camera.Rotation = new Vector3(Mathf.DegToRad(-55), 0, 0);
+        if(_locator==null)
+        {
+            _locator=new Label3D{Name="PlayerLocator",Text="▼",NoDepthTest=true,FontSize=30,OutlineSize=9,
+                Modulate=new("ffcf55"),OutlineModulate=new("3b3830"),Billboard=BaseMaterial3D.BillboardModeEnum.Enabled};
+            AddChild(_locator);
+        }
+        _locator.PixelSize=.00069f*_cameraDistance;
+        _locator.Position=FocusPoint()+Vector3.Up*(_riddenVehicle!=0?1.00f:.88f);
+        _camera.Rotation = new Vector3(Mathf.DegToRad(-55), CameraYaw, 0);
         float overview=Mathf.Clamp((_cameraDistance-_mapSpan*.45f)/Mathf.Max(1,_mapSpan*.85f),0,1);
         var center=FocusPoint().Lerp(_mapCenter,overview);
-        var rest=center + new Vector3(0, _cameraDistance, _cameraDistance*.7f);
+        var rest=center + new Vector3(0, _cameraDistance, _cameraDistance*.7f).Rotated(Vector3.Up,CameraYaw);
         _camera.Position = rest;
         if(_frameInset<=.001f)return;
         var viewport=_camera.GetViewport();if(viewport is null)return;
@@ -387,20 +421,10 @@ public partial class PresentationStage : Node3D
         if(width<2||_camera.IsPositionBehind(subject))return;
         // Сдвиг той же камеры: персонаж или управляемая машина оказывается в центре свободной правой области.
         float desired=width*(.5f+_frameInset*.5f);
-        var offset=Vector3.Zero;
-        for(int pass=0;pass<2;pass++)
-        {
-            _camera.Position=rest+offset;
-            float origin=_camera.UnprojectPosition(subject).X;
-            float error=desired-origin;
-            if(Mathf.Abs(error)<4f)break;
-            _camera.Position=rest+offset+new Vector3(-.25f,0,0);
-            float pixelsPerWorld=(_camera.UnprojectPosition(subject).X-origin)/.25f;
-            if(Mathf.Abs(pixelsPerWorld)<.01f)break;
-            offset.X=Mathf.Clamp(offset.X-error/pixelsPerWorld,-_cameraDistance*4,_cameraDistance*4);
-        }
-        _camera.Position=rest+offset;
-        if(_camera.Position.Y<0.35f)_camera.Position=new(_camera.Position.X,0.35f,_camera.Position.Z);
+        var screen=_camera.UnprojectPosition(subject);
+        float depth=-_camera.ToLocal(subject).Z;
+        var projected=_camera.ProjectPosition(new(desired,screen.Y),depth);
+        _camera.Position=rest+subject-projected;
     }
 
     public void Pick(Vector2 viewportPosition)

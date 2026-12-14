@@ -34,6 +34,8 @@ public partial class Playfield
 
     private void PauseForWorldSelection(Surface surface)
     {
+        CancelCamera();
+        SaveCamera();
         DismissHelp();
         CloseRoadWork();
         DropModelWait();
@@ -224,6 +226,8 @@ public partial class Playfield
 
     private void ClearWorldPresentation()
     {
+        CancelCamera();
+        SaveCamera();
         DismissHelp();
         CloseRoadWork();
         DeveloperReset();
@@ -334,6 +338,7 @@ public partial class Playfield
         {
             StopHeading();
             SaveGame();
+            SaveCamera();
             SaveCityExperience();
             return true;
         }

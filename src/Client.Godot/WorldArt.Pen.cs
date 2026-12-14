@@ -92,6 +92,7 @@ public static partial class WorldArt
                 mesh ??= new ArrayMesh();
                 tool.SetMaterial(Material(shade));
                 tool.Commit(mesh);
+                tool.Dispose();
             }
             return mesh;
         }
