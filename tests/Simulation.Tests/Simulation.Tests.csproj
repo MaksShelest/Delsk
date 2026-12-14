@@ -10,6 +10,7 @@
     <EmbeddedResource Include="../../docs/vnext/maps/compact_valley.json" LogicalName="Fixture.compact_valley_i6c2.json" />
     <EmbeddedResource Include="../../scenarios/vnext/compact-valley-i6c21.json" LogicalName="Fixture.compact-valley-i6c21.json" />
     <EmbeddedResource Include="../../scenarios/vnext/compact-valley-i6c8c.json" LogicalName="Fixture.compact-valley-i6c8c.json" />
+    <EmbeddedResource Include="../../scenarios/vnext/long-tract-v1.json" LogicalName="Fixture.long-tract-v1.json" />
     <EmbeddedResource Include="../../scenarios/vnext/compact-valley-i6c2.json" LogicalName="Fixture.compact-valley-i6c2.json" />
     <EmbeddedResource Include="../../scenarios/vnext/woodland-region-i6c2.json" LogicalName="Fixture.woodland-region-i6c2.json" />
     <EmbeddedResource Include="../../scenarios/vnext/woodland-region-i6c4.json" LogicalName="Fixture.woodland-region-i6c4.json" />

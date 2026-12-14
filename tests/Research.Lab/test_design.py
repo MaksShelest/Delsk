@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'scripts'))
 from research_lab import ROOT, Lab, command, expand, read
-from research_lab_presets import city_plan
+from research_lab_presets import city_plan, real_economy_plans
 
 
 class DesignTests(unittest.TestCase):
@@ -24,6 +24,20 @@ class DesignTests(unittest.TestCase):
         source = patch('research_lab.economy_source', return_value=ROOT/'config/vnext/economy.i4-mobile-equipment.json')
         source.start()
         self.addCleanup(source.stop)
+
+    def test_real_economy_matrix_uses_the_same_roster_seed_and_time(self):
+        plans = real_economy_plans()
+        self.assertEqual(len(plans), 4)
+        conditions = set()
+        for plan in plans:
+            self.assertEqual((plan['seeds'], plan['ticks'], plan['ordinaryDifficulty']), ([42], 10000, 'Medium'))
+            self.assertEqual(plan['design'], plans[0]['design'])
+            _, _, arms = expand(plan, self.root)
+            self.assertEqual(['Strategic E3']*3, [a['template'] for a in arms[0]['controllers']['researchActors']])
+            conditions.add((Path(plan['scenario']).name, plan['economy']))
+        self.assertEqual(conditions, {(map_name, profile)
+            for map_name in ['compact-valley-i6c8c.json', 'long-tract-v1.json']
+            for profile in ['ordinary-current', 'real-economy-v1']})
 
     def test_axes_are_independent_and_do_not_mutate_source(self):
         self.plan['factors'] = [dict(path='world.population', values=[20, 30]),
