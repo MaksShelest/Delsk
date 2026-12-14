@@ -44,4 +44,23 @@ public class AppearancePreferencesTests
     [InlineData("milk",1,100,false,"Pasture_2Cow")]
     public void ResourceModelsFollowPublicStockAndDensity(string item,long stock,long capacity,bool sparse,string model)
         =>Assert.Equal(model,AppearanceCatalog.ResourceModel(item,stock,capacity,sparse));
+    [Fact]
+    public void OverlayRoundTripKeepsClassicChoicesAndIdentities()
+    {
+        const string old="""{"WorldSet":"classic","PeopleSet":"classic","ActorSkins":{"1":7},"ModelSets":{"shop":"cozy","truck":"classic"}}""";
+        var before=JsonSerializer.Deserialize<AppearancePreferences>(old)!.Normalize();
+        Assert.Empty(before.VisualPackId);
+        var on=(before with {VisualPackId=AppearancePreferences.Refresh}).Normalize();
+        var restart=JsonSerializer.Deserialize<AppearancePreferences>(JsonSerializer.Serialize(on))!.Normalize();
+        Assert.Equal(AppearancePreferences.Refresh,restart.VisualPackId);
+        Assert.Equal(7,restart.ForActor(1));
+        var after=restart with {VisualPackId=""};
+        Assert.Equal(JsonSerializer.Serialize(before),JsonSerializer.Serialize(after.Normalize()));
+        var edited=on.WithActor(1,8);
+        Assert.Equal(8,edited.ForActor(1));
+        Assert.Equal(7,before.ForActor(1));
+        Assert.Equal(AppearancePreferences.Classic,edited.PeopleSet);
+        Assert.Equal(AppearancePreferences.Cozy,edited.ForModel("shop"));
+        Assert.Equal(JsonSerializer.Serialize(before),JsonSerializer.Serialize((edited with {ActorSkins=before.ActorSkins,VisualPackId="missing"}).Normalize()));
+    }
 }

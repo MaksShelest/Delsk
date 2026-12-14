@@ -42,7 +42,7 @@ Delsk — одиночная 3D-игра с видом сверху и общи�
 | NPC и локальная модель | [Agents.Algorithmic](../src/Agents.Algorithmic/), [Agents.Llm](../src/Agents.Llm/) |
 | Сохранение и миры игрока | [Checkpoint.cs](../src/Simulation.Core/Checkpoint.cs), [CheckpointStore.cs](../src/Simulation.Hosting/CheckpointStore.cs), [SavedWorldStore.cs](../src/Simulation.Hosting/SavedWorldStore.cs) |
 | Опыты и обработка данных | [Research.Runner](../src/Research.Runner/), [scenarios/](../scenarios/), [scripts/](../scripts/), [лаборатория](RESEARCH_LAB.md) |
-| Клиент | [Client.Godot](../src/Client.Godot/), [Playfield.cs](../src/Client.Godot/Playfield.cs) |
+| Клиент | [Client.Godot](../src/Client.Godot/), [Playfield.cs](../src/Client.Godot/Playfield.cs), [оформление и камера](visual/cartoon-refresh/) |
 
 ## Где уточнить
 
