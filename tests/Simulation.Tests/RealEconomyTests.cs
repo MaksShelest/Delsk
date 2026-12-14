@@ -62,7 +62,7 @@ public sealed class RealEconomyTests
                 long local = group.Where(n=>n.Position.X>=80).Sum(n=>n.Rules!.Capacity);
                 Assert.Equal(2*local,group.Where(n=>n.Position.X is >=50 and <80).Sum(n=>n.Rules!.Capacity));
                 Assert.Equal(7*local,group.Where(n=>n.Position.X<50).Sum(n=>n.Rules!.Capacity));
-                Assert.InRange(group.Where(n=>n.Position.X<50).Min(n=>reach[n.Position]),80,115);
+                Assert.InRange(group.Where(n=>n.Position.X<50).Min(n=>reach[n.Position]),80,110);
             }
         }
     }
