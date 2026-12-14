@@ -28,7 +28,7 @@ public partial class ContextActionsPanel : PanelContainer
     private readonly HFlowContainer _list=new(){SizeFlagsHorizontal=SizeFlags.ExpandFill};
     private readonly ScrollContainer _scroll=new(){HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled,FollowFocus=true};
     private readonly Button _more=new(){Name="ContextMore",CustomMinimumSize=new(44,44),SizeFlagsVertical=SizeFlags.ShrinkBegin};
-    private readonly Label _status=new(){AutowrapMode=TextServer.AutowrapMode.WordSmart,MaxLinesVisible=1,TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis};
+    private readonly Label _status=new(){AutowrapMode=TextServer.AutowrapMode.WordSmart,MaxLinesVisible=3,TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis};
     private readonly Label _summary=new(){TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis,MouseFilter=MouseFilterEnum.Ignore};
     private readonly Dictionary<string,(VBoxContainer Row,Button Button,Label Reason,ProgressBar Progress)> _rows=[];
 
@@ -42,7 +42,10 @@ public partial class ContextActionsPanel : PanelContainer
         AddThemeStyleboxOverride("panel",CompactTabletDesign.Surface("f3f3ed",8));
         var body=_body;body.AddThemeConstantOverride("separation",4);AddChild(body);AddChild(_reopen);_reopen.Hide();_reopen.Pressed+=Reopen;
         body.AddChild(_scroll);_scroll.AddChild(_list);_list.SizeFlagsHorizontal=SizeFlags.ExpandFill;
-        body.AddChild(_summary);_summary.AddThemeFontSizeOverride("font_size",13);body.AddChild(_status);body.AddChild(_actions);
+        body.AddChild(_summary);_summary.AddThemeFontSizeOverride("font_size",13);body.AddChild(_status);
+        _status.AddThemeColorOverride("font_color",new("783b27"));
+        _status.AddThemeFontSizeOverride("font_size",14);
+        body.AddChild(_actions);
         _actions.AddChild(_primary);_actions.AddChild(_more);_actions.AddChild(_dismiss);
         _more.Pressed+=()=>SetExpanded(!Expanded);_dismiss.Pressed+=Dismiss;
         Resized+=LayoutRows;
@@ -121,7 +124,7 @@ public partial class ContextActionsPanel : PanelContainer
             {
                 var row=new VBoxContainer{MouseFilter=MouseFilterEnum.Pass};
                 var button=new Button{Name=ButtonName(choice.Key),CustomMinimumSize=new(90,44),SizeFlagsHorizontal=SizeFlags.ShrinkBegin,AutowrapMode=TextServer.AutowrapMode.WordSmart};
-                var reason=new Label{AutowrapMode=TextServer.AutowrapMode.WordSmart,MouseFilter=MouseFilterEnum.Ignore};row.AddChild(button);row.AddChild(reason);
+                var reason=new Label{AutowrapMode=TextServer.AutowrapMode.WordSmart,MouseFilter=MouseFilterEnum.Ignore};reason.AddThemeColorOverride("font_color",new("783b27"));row.AddChild(button);row.AddChild(reason);
                 var progress=new ProgressBar{ShowPercentage=false,MaxValue=100,CustomMinimumSize=new(0,8),MouseFilter=MouseFilterEnum.Ignore};row.AddChild(progress);
                 string key=choice.Key;ContextChoice? pressed=null;string pressedScope="";bool additionalPress=false;
                 button.ButtonDown+=()=>{pressed=Selection.Choices.FirstOrDefault(c=>c.Key==key);pressedScope=Selection.Scope;additionalPress=row.GetParent()!=_primary;EmitPreview(key);};

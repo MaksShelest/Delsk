@@ -44,7 +44,7 @@ public partial class PresentationStage
             int mask=ConnectionMask(road.Cell,cells),signature=road.Level*16+mask;
             if(_roadSurfaces.TryGetValue(road.Cell,out var old)&&old.Signature==signature)continue;
             old.Mesh?.QueueFree();
-            var color=road.Level switch{1=>new Color(.46f,.35f,.22f),2=>new Color(.29f,.30f,.30f),_=>new Color(.16f,.19f,.23f)};
+            var color=WorldSkins.Look?.Road(road.Level) ?? road.Level switch{1=>new Color(.46f,.35f,.22f),2=>new Color(.29f,.30f,.30f),_=>new Color(.16f,.19f,.23f)};
             var mesh=ConnectedRoad(road.Cell,mask,color,.45f,.026f,road.Level==1);
             mesh.Name=$"Road_{road.Cell.X}_{road.Cell.Z}_{road.Level}";_roadSurfaces[road.Cell]=(signature,mesh);
         }
@@ -59,18 +59,19 @@ public partial class PresentationStage
                 {var other=bypass.Path[neighbor];int direction=Array.IndexOf(RoadDirections,new Cell(other.X-cell.X,other.Z-cell.Z));if(direction>=0)mask|=1<<direction;}
                 string key=$"{bypass.VehicleId}_{cell.X}_{cell.Z}";active.Add(key);int signature=mask+(bypass.Closing?16:0);
                 if(_roadDetours.TryGetValue(key,out var old)&&old.Signature==signature)continue;old.Mesh?.QueueFree();
-                _roadDetours[key]=(signature,ConnectedRoad(cell,mask,bypass.Closing?new(.55f,.38f,.17f):new(.67f,.46f,.22f),.35f,.05f,true));
+                _roadDetours[key]=(signature,ConnectedRoad(cell,mask,WorldSkins.Look?.Road(bypass.Closing?-1:0) ?? (bypass.Closing?new(.55f,.38f,.17f):new Color(.67f,.46f,.22f)),.35f,.05f,true));
             }
             string work=$"work_{bypass.VehicleId}";active.Add(work);
-            if(!_roadDetours.ContainsKey(work))_roadDetours[work]=(0,RoadTile(bypass.WorkCell,new(.75f,.19f,.07f),.9f,.06f));
+            if(!_roadDetours.ContainsKey(work))_roadDetours[work]=(0,RoadTile(bypass.WorkCell,WorldSkins.Look?.Road(-2) ?? new(.75f,.19f,.07f),.9f,.06f));
         }
         foreach(var key in _roadDetours.Keys.Where(k=>!active.Contains(k)).ToArray()){_roadDetours[key].Mesh.QueueFree();_roadDetours.Remove(key);}
     }
+    private readonly StandardMaterial3D _roadMaterial=new(){VertexColorUseAsAlbedo=true,Roughness=1,CullMode=BaseMaterial3D.CullModeEnum.Disabled};
     private MeshInstance3D ConnectedRoad(Cell cell,int mask,Color earth,float halfWidth,float y,bool ruts)
     {
-        var mesh=new SurfaceTool();mesh.Begin(Mesh.PrimitiveType.Triangles);
+        using var mesh=new SurfaceTool();mesh.Begin(Mesh.PrimitiveType.Triangles);
         void Triangle(Vector3 a,Vector3 b,Vector3 c,Color color,bool fade=false)
-        {foreach(var v in new[]{a,c,b}){var tone=fade?earth.Lerp(color,Mathf.SmoothStep(0,1,Mathf.Clamp((new Vector2(v.X,v.Z).Length()-.22f)/.25f,0,1))):color;mesh.SetColor(tone);mesh.SetNormal(Vector3.Up);mesh.AddVertex(v);}}
+        {foreach(var v in WorldSkins.Look==null ? new[]{a,c,b} : new[]{a,b,c}){var tone=fade?earth.Lerp(color,Mathf.SmoothStep(0,1,Mathf.Clamp((new Vector2(v.X,v.Z).Length()-.22f)/.25f,0,1))):color;mesh.SetColor(tone);mesh.SetNormal(Vector3.Up);mesh.AddVertex(v);}}
         Vector3 Normal(Vector3[] points,int n)
         {
             var p=points[n];var axis=(points[Math.Min(n+1,points.Length-1)]-points[Math.Max(0,n-1)]).Normalized();
@@ -105,7 +106,7 @@ public partial class PresentationStage
             foreach(int n in directions)if(!directions.Contains((n+2)%4))paths.Add([Vector3.Zero,Edge(n)]);
         }
         // Continuous shoulders and surface share exact neighbour endpoints; no per-cell border mesh.
-        foreach(var path in paths)Ribbon(path,halfWidth+.025f,earth.Darkened(.09f),true);
+        foreach(var path in paths)Ribbon(path,halfWidth+.025f,WorldSkins.Look?.Road(-3) ?? earth.Darkened(.09f),true);
         foreach(var path in paths)Ribbon(path.Select(p=>p+new Vector3(0,.002f,0)).ToArray(),halfWidth,earth,true);
         if(ruts)foreach(var path in paths)
         {
@@ -115,10 +116,10 @@ public partial class PresentationStage
                 var track=new Vector3[path.Length];
                 for(int n=0;n<path.Length;n++)
                 {track[n]=path[n]+Normal(path,n)*(side*.16f)+new Vector3(0,.005f,0);}
-                Ribbon(track,.038f,earth.Darkened(.24f),fade:directions.Length>=3);
+                Ribbon(track,.038f,earth.Darkened(WorldSkins.Look==null?.24f:.095f),fade:directions.Length>=3);
             }
         }
-        var node=new MeshInstance3D{Position=new(cell.X,y,cell.Z),Mesh=mesh.Commit(),MaterialOverride=new StandardMaterial3D{VertexColorUseAsAlbedo=true,Roughness=1,CullMode=BaseMaterial3D.CullModeEnum.Disabled}};
+        var node=new MeshInstance3D{Position=new(cell.X,y,cell.Z),Mesh=mesh.Commit(),MaterialOverride=_roadMaterial};
         AddChild(node);return node;
     }
     private MeshInstance3D RoadTile(Cell cell,Color color,float width,float height)

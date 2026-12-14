@@ -13,16 +13,40 @@ public partial class PresentationStage : Node3D
         return human is null||_camera is null||_camera.IsPositionBehind(human.Node.GlobalPosition)?null:_camera.UnprojectPosition(human.Node.GlobalPosition+Vector3.Up*.5f);
     }
     public const float CloseView=1.5f;
-    private float _cameraDistance=4.2f,_cameraTarget=4.2f,_mapSpan=20;
+    public const float DefaultDistance=4.2f;
+    private float _cameraDistance=DefaultDistance,_cameraTarget=DefaultDistance,_mapSpan=20;
+    private Label3D? _locator;
+    public float CameraYaw {get;private set;}
+    public float CameraZoom => _cameraTarget;
+    public bool Aiming => _aim!=null;
+    public void Orbit(float radians)
+    {
+        if(Aiming || !float.IsFinite(radians))return;
+        CameraYaw=MathF.IEEERemainder(CameraYaw+radians,Mathf.Tau);
+        FollowHuman();
+    }
+    public void RestoreView(float yaw=0,float zoom=DefaultDistance)
+    {
+        CameraYaw=float.IsFinite(yaw) ? MathF.IEEERemainder(yaw,Mathf.Tau) : 0;
+        _cameraTarget=_cameraDistance=float.IsFinite(zoom)?Mathf.Max(CloseView,zoom):DefaultDistance;
+        FollowHuman();
+    }
     private Vector3 _mapCenter;
     private readonly Dictionary<long,Label3D> _buildingStates=[];
-    public void ZoomView(float factor)=>_cameraTarget=Mathf.Clamp(_cameraTarget*factor,CloseView,Mathf.Max(CloseView+1f,_mapSpan*1.3f));
+    private float MaxView => Mathf.Max(CloseView+1f,_mapSpan*1.3f);
+    public void ZoomView(float factor)
+    {
+        if(!Aiming && float.IsFinite(factor) && factor>0)
+            _cameraTarget=Mathf.Clamp(_cameraTarget*factor,CloseView,MaxView);
+    }
     public void ShowBuildingStates(Simulation.Hosting.PlayerView own,string language)
     {
         foreach(var (id,label) in _buildingStates)
         {
             var unit=own.Enterprises.FirstOrDefault(e=>e.Id.Value==id);label.Visible=unit is not null&&_cameraDistance<14;
-            if(unit is not null)label.Text=Simulation.Hosting.TabletText.Reason(language,unit.ReasonCode)+(unit.BatchId>0?$" · {100*unit.WorkDone/Math.Max(1,unit.WorkRequired)}%":"");
+            if(_driveWheels.TryGetValue(id,out var wheel))
+                wheel.SetMeta("turning",unit!=null && CityMap.ProductionState(unit)=="Working");
+            if(unit is not null)label.Text=(_frozen?PlayerText.Local(language,"Пауза игры · ","Game paused · "):"")+Simulation.Hosting.TabletText.Reason(language,unit.ReasonCode)+(unit.BatchId>0?$" · {100*unit.WorkDone/Math.Max(1,unit.WorkRequired)}%":"");
         }
     }
     private MeshInstance3D _selection = null!;
@@ -69,13 +93,26 @@ public partial class PresentationStage : Node3D
     {
         _camera = new Camera3D { Current = true, Fov = 46, Near = 0.05f };
         AddChild(_camera);
-        AddChild(new WorldEnvironment { Environment = new Godot.Environment
-        { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color("96aeb2"), AmbientLightSource=Godot.Environment.AmbientSource.Color, AmbientLightColor=new("f1e7cd"), AmbientLightEnergy=.32f } });
-        AddChild(new DirectionalLight3D { RotationDegrees=new(-48,-35,0),LightColor=new("fff2d4"),LightEnergy=.75f,ShadowEnabled=true });
-        AddChild(new DirectionalLight3D { RotationDegrees=new(-28,140,0),LightColor=new("dae5da"),LightEnergy=.16f });
+        AddChild(_sky); AddChild(_sun); AddChild(_fill);
         _selection = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.96f, 0.025f, 0.96f) }, Visible = false };
         _selection.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color("f2cd6a"), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
         AddChild(_selection);
+    }
+
+    private readonly WorldEnvironment _sky = new();
+    private readonly DirectionalLight3D _sun = new(), _fill = new();
+    private void SetLighting()
+    {
+        _sky.Environment=new Godot.Environment
+        { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color("96aeb2"), AmbientLightSource=Godot.Environment.AmbientSource.Color, AmbientLightColor=new("f1e7cd"), AmbientLightEnergy=.32f };
+        _sun.RotationDegrees=new(-48,-35,0);
+        _sun.LightColor=new("fff2d4");
+        _sun.LightEnergy=.75f;
+        _sun.ShadowEnabled=true;
+        _fill.RotationDegrees=new(-28,140,0);
+        _fill.LightColor=new("dae5da");
+        _fill.LightEnergy=.16f;
+        WorldSkins.Look?.Light(_sky.Environment,_sun,_fill);
     }
 
     /// <summary>Доля ширины окна, которую закрывает боковая панель. Ноль возвращает обычный кадр.</summary>
@@ -113,7 +150,7 @@ public partial class PresentationStage : Node3D
             }
             if(mover.Walker)StepWalk(mover,delta,!_frozen);
         }
-        StepMechanisms();
+        if(!_frozen)StepMechanisms((float)delta);
         FollowHuman();
     }
 
@@ -122,11 +159,24 @@ public partial class PresentationStage : Node3D
         bool snap = frozen || _frozen || _follow != followHuman;
         _frozen = frozen;
         _follow = followHuman;_mapSpan=Mathf.Max(frame.MapWidth,frame.MapHeight);_mapCenter=new(frame.MapWidth/2f-.5f,0,frame.MapHeight/2f-.5f);
+        _cameraDistance=Mathf.Min(_cameraDistance,MaxView);
+        _cameraTarget=Mathf.Min(_cameraTarget,MaxView);
         bool appearanceChanged=_appearanceRevision!=WorldSkins.Revision;
+        if (appearanceChanged)
+        {
+            SetLighting();
+            foreach (var tile in _roadSurfaces.Values.Concat(_roadDetours.Values))
+            {
+                RemoveChild(tile.Mesh);
+                tile.Mesh.QueueFree();
+            }
+            _roadSurfaces.Clear();
+            _roadDetours.Clear();
+        }
         _appearanceRevision=WorldSkins.Revision;
         WorldArt.MapKey=frame.Layout?.SourceId ?? frame.MapWidth+"x"+frame.MapHeight;
-        string staticKey = frame.Layout?.SourceSha256+"|"+WorldSkins.Revision+"|"+WorldArt.MapKey+"|"+frame.MapWidth + "x" + frame.MapHeight + "|" + string.Join(",", frame.Markers.Where(m=>m.Kind!="ground").Select(m =>
-            $"{m.Kind}:{m.X}:{m.Z}:{(m.Kind == "capital" ? "" : m.Label)}:{(m.Kind == "capital" ? 0 : m.EntityId)}:{m.OwnerId}:{m.Level}:{(m.Kind.StartsWith("resource",StringComparison.Ordinal)?WorldArt.StateOf(m):"")}:{string.Join(";",m.Footprint)}:{string.Join(";",m.Walls)}"));
+        string staticKey = (WorldSkins.Look==null ? "" : string.Join(",",frame.RoadCells.Select(r=>r.Cell)))+"|"+frame.Layout?.SourceSha256+"|"+WorldSkins.Revision+"|"+WorldArt.MapKey+"|"+frame.MapWidth + "x" + frame.MapHeight + "|" + string.Join(",", frame.Markers.Where(m=>m.Kind!="ground").Select(m =>
+            $"{m.Kind}:{m.X}:{m.Z}:{(m.Kind == "capital" ? "" : m.Label)}:{(m.Kind == "capital" ? 0 : m.EntityId)}:{m.OwnerId}:{m.Level}:{m.ResourceSparse}:{m.FacingX}:{m.FacingZ}:{m.Warehouse?.Known}:{(m.Kind.StartsWith("resource",StringComparison.Ordinal)?WorldArt.StateOf(m):"")}:{string.Join(";",m.Footprint)}:{string.Join(";",m.Walls)}"));
         if (_staticKey != staticKey)
         {
             _staticKey = staticKey;
@@ -191,8 +241,9 @@ public partial class PresentationStage : Node3D
             var caption=mover.Node.GetNodeOrNull<Label3D>("Appearance/Caption");
             if(caption is not null)
             {
-                caption.Position=new(0,WorldProportions.CaptionHeight+labelRow*.18f,0);
-                caption.Visible=_cameraDistance<18 || actor.Human;
+                caption.Position=new(0,WorldProportions.CaptionHeight+(WorldSkins.Look!=null?.10f:0)+labelRow*.18f,0);
+                caption.Visible=_cameraDistance<(actor.Human?15f:7f);
+                caption.PixelSize=Mathf.Clamp(.00074f*_cameraDistance,.0021f,.005f);
                 caption.Text=(actor.Human?you+" · ":"")+WorldSkins.ActorName(actor.Id,language);
             }
         }
@@ -265,7 +316,7 @@ public partial class PresentationStage : Node3D
             string key=string.Join(";",piles.Select(p=>$"{p.ItemId}:{p.Slot}:{p.Layers}"));
             if(_stocks.TryGetValue(id,out var old)&&old.Key==key)continue;
             if(old.Node is not null){RemoveChild(old.Node);old.Node.QueueFree();}
-            var node=WorldModels.WarehouseStock(marker,piles);node.Position=new(marker.X,.045f,marker.Z);AddChild(node);_stocks[id]=(key,node);StockBuildCount++;
+            var node=WorldSkins.Look?.Warehouse(marker,piles) ?? WorldModels.WarehouseStock(marker,piles);node.Position=new(marker.X,.045f,marker.Z);AddChild(node);_stocks[id]=(key,node);StockBuildCount++;
         }
         foreach(var id in _stocks.Keys.Where(k=>!live.Contains(k)).ToArray()){RemoveChild(_stocks[id].Node);_stocks[id].Node.QueueFree();_stocks.Remove(id);}
     }
@@ -330,7 +381,7 @@ public partial class PresentationStage : Node3D
     private Vector3? _aim;
     private float _aimDistance=3.4f;
     public void AimAt(Vector3 point,float distance=3.4f){_aim=point;_aimDistance=Mathf.Clamp(distance,1.6f,14f);}
-    public void ClearAim()=>_aim=null;
+    public void ClearAim() { _aim=null; FollowHuman(); }
 #if DEBUG || DELSK_DEVELOPER
     public void ObserveFrom(Vector3 position, Vector2 pitchYaw)
     {
@@ -340,19 +391,28 @@ public partial class PresentationStage : Node3D
 #endif
     private void FollowHuman()
     {
+        if(_locator!=null)_locator.Visible=_follow&&!Aiming;
         if(_aim is {} point)
         {
             _camera.Position=point+new Vector3(_aimDistance*.45f,_aimDistance,_aimDistance*.72f);
-            if(!_camera.IsPositionBehind(point))_camera.LookAt(point+Vector3.Up*.35f,Vector3.Up);
+            _camera.LookAt(point+Vector3.Up*.35f,Vector3.Up);
             return;
         }
         if (!_follow) return;
         var human = _actors.Values.FirstOrDefault(m => m.Human);
         if (human is null) return;
-        _camera.Rotation = new Vector3(Mathf.DegToRad(-55), 0, 0);
+        if(_locator==null)
+        {
+            _locator=new Label3D{Name="PlayerLocator",Text="▼",NoDepthTest=true,FontSize=30,OutlineSize=9,
+                Modulate=new("ffcf55"),OutlineModulate=new("3b3830"),Billboard=BaseMaterial3D.BillboardModeEnum.Enabled};
+            AddChild(_locator);
+        }
+        _locator.PixelSize=.00069f*_cameraDistance;
+        _locator.Position=FocusPoint()+Vector3.Up*(_riddenVehicle!=0?1.00f:.88f);
+        _camera.Rotation = new Vector3(Mathf.DegToRad(-55), CameraYaw, 0);
         float overview=Mathf.Clamp((_cameraDistance-_mapSpan*.45f)/Mathf.Max(1,_mapSpan*.85f),0,1);
         var center=FocusPoint().Lerp(_mapCenter,overview);
-        var rest=center + new Vector3(0, _cameraDistance, _cameraDistance*.7f);
+        var rest=center + new Vector3(0, _cameraDistance, _cameraDistance*.7f).Rotated(Vector3.Up,CameraYaw);
         _camera.Position = rest;
         if(_frameInset<=.001f)return;
         var viewport=_camera.GetViewport();if(viewport is null)return;
@@ -361,20 +421,10 @@ public partial class PresentationStage : Node3D
         if(width<2||_camera.IsPositionBehind(subject))return;
         // Сдвиг той же камеры: персонаж или управляемая машина оказывается в центре свободной правой области.
         float desired=width*(.5f+_frameInset*.5f);
-        var offset=Vector3.Zero;
-        for(int pass=0;pass<2;pass++)
-        {
-            _camera.Position=rest+offset;
-            float origin=_camera.UnprojectPosition(subject).X;
-            float error=desired-origin;
-            if(Mathf.Abs(error)<4f)break;
-            _camera.Position=rest+offset+new Vector3(-.25f,0,0);
-            float pixelsPerWorld=(_camera.UnprojectPosition(subject).X-origin)/.25f;
-            if(Mathf.Abs(pixelsPerWorld)<.01f)break;
-            offset.X=Mathf.Clamp(offset.X-error/pixelsPerWorld,-_cameraDistance*4,_cameraDistance*4);
-        }
-        _camera.Position=rest+offset;
-        if(_camera.Position.Y<0.35f)_camera.Position=new(_camera.Position.X,0.35f,_camera.Position.Z);
+        var screen=_camera.UnprojectPosition(subject);
+        float depth=-_camera.ToLocal(subject).Z;
+        var projected=_camera.ProjectPosition(new(desired,screen.Y),depth);
+        _camera.Position=rest+subject-projected;
     }
 
     public void Pick(Vector2 viewportPosition)
@@ -398,7 +448,63 @@ public partial class PresentationStage : Node3D
         foreach (var node in _staticNodes) {RemoveChild(node);node.QueueFree();}
         _staticNodes.Clear();
         _parked.Clear();
-        var ground = new Node3D();
+        Node3D ground;
+        if (WorldSkins.Look is {} look) ground=look.Ground(frame);
+        else { ground=new Node3D(); BuildOriginalGround(frame,ground); }
+        if(frame.Layout is {} city)
+            foreach(var site in city.CivicObjects)AddStatic(WorldSkins.Civic(site));
+        AddStatic(ground);
+        _buildingStates.Clear();
+        _driveWheels.Clear();
+        var yardCells=frame.Markers.Where(m=>m.Kind=="warehouse").SelectMany(m=>m.Walls.Select(w=>new Simulation.Core.Cell(m.X+w.X,m.Z+w.Z))).ToHashSet();
+        var civicBodies=frame.Layout?.CivicObjects.SelectMany(s=>s.Body).ToHashSet();
+        foreach (var marker in frame.Markers)
+        {
+            if(marker.Kind=="ground")continue;
+            if(frame.Layout is not null && (marker.Kind.StartsWith("plot",StringComparison.Ordinal) || marker.Kind is "shop-plot" or "capital" or "civic" || marker.Kind=="blocked" && civicBodies!.Contains(new(marker.X,marker.Z))))continue;
+            if(marker.Kind=="blocked" && yardCells.Contains(new(marker.X,marker.Z)))continue;
+            Node3D? node = null;
+            if (marker.Kind == "equipment") node = WorldSkins.Equipment(marker.Label,marker.Level);
+            else if (marker.Kind == "truck-home") { node = WorldSkins.Truck(false); _parked[marker.EntityId] = node; }
+            else if (marker.Kind is "resource" or "resource-depleted") node = WorldSkins.Resource(marker);
+            else if(marker.Kind=="warehouse")node=WorldSkins.Look?.Warehouse(marker,null) ?? WorldModels.Warehouse(marker);
+            else if (marker.Kind is "production" or "shop" or "capital") node = WorldSkins.Building(marker);
+            else
+            {
+                var tile = new Node3D();
+                Color color = marker.Kind switch
+                {
+                    "blocked" => new("596970"), "corridor" => new("78858a"), "shop-plot" => new("a294ba"),
+                    "plot-own" => new("88b47a"), "plot-foreign" => new("be9285"), "plot-reserved" => new("dbbb70"),
+                    _ => new("bfa17c")
+                };
+                WorldModels.Part(tile, new BoxMesh { Size = new Vector3(marker.Kind == "corridor" ? 1 : 0.91f, marker.Kind=="blocked"?0.8f:0.035f, marker.Kind == "corridor" ? 1 : 0.91f) }, color, new Vector3(0, 0.025f, 0));
+                if (marker.Kind == "corridor")
+                {
+                    bool horizontal = frame.Markers.Any(m => m.Kind == "corridor" && m.Z == marker.Z && Math.Abs(m.X - marker.X) == 1);
+                    for (int n = -1; n <= 1; n++)
+                        WorldModels.Part(tile, new BoxMesh { Size = horizontal ? new Vector3(0.17f, 0.018f, 0.04f) : new Vector3(0.04f, 0.018f, 0.17f) },
+                            new Color("e6ddba"), horizontal ? new Vector3(n * 0.29f, 0.055f, 0) : new Vector3(0, 0.055f, n * 0.29f));
+                }
+                if (marker.Kind.StartsWith("plot", System.StringComparison.Ordinal) || marker.Kind == "shop-plot")
+                    foreach (float x in new[] { -0.39f, 0.39f }) foreach (float z in new[] { -0.39f, 0.39f })
+                        WorldModels.Part(tile, new BoxMesh { Size = new Vector3(0.055f, 0.18f, 0.055f) }, new Color("e4d8b3"), new Vector3(x, 0.1f, z));
+                node = tile;
+            }
+            if(node is not null&&marker.Kind is "production" or "warehouse" or "shop")
+            {
+                if(node.FindChild("DriveWheel",true,false) is Node3D drive)_driveWheels[marker.EntityId]=drive;
+                var front=marker.FacingX!=0||marker.FacingZ!=0?new Vector3(marker.FacingX*.36f,.04f,marker.FacingZ*.36f):new Vector3(0,.04f,-.36f);
+                WorldModels.Part(node,new BoxMesh{Size=marker.FacingX!=0 ? new(.12f,.015f,.38f) : new(.38f,.015f,.12f)},MapSymbols.ActorColor(marker.OwnerId,frame.Actors.Any(a=>a.Human&&a.Id==marker.OwnerId)),front);
+                var gate=new Label3D{Text="▽ #"+marker.EntityId+" · "+marker.Level,FontSize=22,PixelSize=.0035f,Position=new(0,.46f,-.32f),Billboard=BaseMaterial3D.BillboardModeEnum.Enabled,OutlineSize=4,Modulate=new("fff7df")};node.AddChild(gate);
+                var state=new Label3D{FontSize=18,PixelSize=.0035f,Position=new(0,1.25f,0),Billboard=BaseMaterial3D.BillboardModeEnum.Enabled,OutlineSize=3,Visible=false};node.AddChild(state);_buildingStates[marker.EntityId]=state;
+            }
+            if (node is not null) { node.Position = marker.Kind is "truck-home" or "equipment" ? new Vector3(marker.X + 0.28f, 0.08f, marker.Z + 0.42f) : new Vector3(marker.X, marker.Kind.StartsWith("resource",StringComparison.Ordinal) ? -0.055f : 0.045f, marker.Z); AddStatic(node); }
+        }
+    }
+
+    private static void BuildOriginalGround(PresentationFrame frame,Node3D ground)
+    {
         WorldModels.Part(ground, new BoxMesh { Size = new Vector3(frame.MapWidth + 1, 0.15f, frame.MapHeight + 1) },
             new Color("729365"), new Vector3(frame.MapWidth / 2f - 0.5f, -0.13f, frame.MapHeight / 2f - 0.5f));
         if(frame.Layout is null)for (int x = 0; x < frame.MapWidth; x++) for (int z = 0; z < frame.MapHeight; z++)
@@ -430,53 +536,6 @@ public partial class PresentationStage : Node3D
                 for(int i=1;i<=cells.Length;i++)if(i==cells.Length || cells[i].X!=cells[i-1].X+1)
                 {int length=cells[i-1].X-cells[begin].X+1;WorldModels.Part(ground,new BoxMesh{Size=new(length,.025f,.98f)},new Color("a39578"),new(cells[begin].X+(length-1)/2f,.003f,row.Key));begin=i;}
             }
-            foreach(var site in layout.CivicObjects)AddStatic(WorldSkins.Civic(site));
-        }
-        AddStatic(ground);
-        _buildingStates.Clear();
-        var yardCells=frame.Markers.Where(m=>m.Kind=="warehouse").SelectMany(m=>m.Walls.Select(w=>new Simulation.Core.Cell(m.X+w.X,m.Z+w.Z))).ToHashSet();
-        var civicBodies=frame.Layout?.CivicObjects.SelectMany(s=>s.Body).ToHashSet();
-        foreach (var marker in frame.Markers)
-        {
-            if(marker.Kind=="ground")continue;
-            if(frame.Layout is not null && (marker.Kind.StartsWith("plot",StringComparison.Ordinal) || marker.Kind is "shop-plot" or "capital" or "civic" || marker.Kind=="blocked" && civicBodies!.Contains(new(marker.X,marker.Z))))continue;
-            if(marker.Kind=="blocked" && yardCells.Contains(new(marker.X,marker.Z)))continue;
-            Node3D? node = null;
-            if (marker.Kind == "equipment") node = WorldSkins.Equipment(marker.Label,marker.Level);
-            else if (marker.Kind == "truck-home") { node = WorldSkins.Truck(false); _parked[marker.EntityId] = node; }
-            else if (marker.Kind is "resource" or "resource-depleted") node = WorldSkins.Resource(marker);
-            else if(marker.Kind=="warehouse")node=WorldModels.Warehouse(marker);
-            else if (marker.Kind is "production" or "shop" or "capital") node = WorldSkins.Building(marker);
-            else
-            {
-                var tile = new Node3D();
-                Color color = marker.Kind switch
-                {
-                    "blocked" => new("596970"), "corridor" => new("78858a"), "shop-plot" => new("a294ba"),
-                    "plot-own" => new("88b47a"), "plot-foreign" => new("be9285"), "plot-reserved" => new("dbbb70"),
-                    _ => new("bfa17c")
-                };
-                WorldModels.Part(tile, new BoxMesh { Size = new Vector3(marker.Kind == "corridor" ? 1 : 0.91f, marker.Kind=="blocked"?0.8f:0.035f, marker.Kind == "corridor" ? 1 : 0.91f) }, color, new Vector3(0, 0.025f, 0));
-                if (marker.Kind == "corridor")
-                {
-                    bool horizontal = frame.Markers.Any(m => m.Kind == "corridor" && m.Z == marker.Z && Math.Abs(m.X - marker.X) == 1);
-                    for (int n = -1; n <= 1; n++)
-                        WorldModels.Part(tile, new BoxMesh { Size = horizontal ? new Vector3(0.17f, 0.018f, 0.04f) : new Vector3(0.04f, 0.018f, 0.17f) },
-                            new Color("e6ddba"), horizontal ? new Vector3(n * 0.29f, 0.055f, 0) : new Vector3(0, 0.055f, n * 0.29f));
-                }
-                if (marker.Kind.StartsWith("plot", System.StringComparison.Ordinal) || marker.Kind == "shop-plot")
-                    foreach (float x in new[] { -0.39f, 0.39f }) foreach (float z in new[] { -0.39f, 0.39f })
-                        WorldModels.Part(tile, new BoxMesh { Size = new Vector3(0.055f, 0.18f, 0.055f) }, new Color("e4d8b3"), new Vector3(x, 0.1f, z));
-                node = tile;
-            }
-            if(node is not null&&marker.Kind is "production" or "warehouse" or "shop")
-            {
-                var front=marker.FacingX!=0||marker.FacingZ!=0?new Vector3(marker.FacingX*.36f,.04f,marker.FacingZ*.36f):new Vector3(0,.04f,-.36f);
-                WorldModels.Part(node,new BoxMesh{Size=new(.38f,.015f,.12f)},MapSymbols.ActorColor(marker.OwnerId,frame.Actors.Any(a=>a.Human&&a.Id==marker.OwnerId)),front);
-                var gate=new Label3D{Text="▽ #"+marker.EntityId+" · "+marker.Level,FontSize=22,PixelSize=.0035f,Position=new(0,.46f,-.32f),Billboard=BaseMaterial3D.BillboardModeEnum.Enabled,OutlineSize=4,Modulate=new("fff7df")};node.AddChild(gate);
-                var state=new Label3D{FontSize=18,PixelSize=.0035f,Position=new(0,1.25f,0),Billboard=BaseMaterial3D.BillboardModeEnum.Enabled,OutlineSize=3,Visible=false};node.AddChild(state);_buildingStates[marker.EntityId]=state;
-            }
-            if (node is not null) { node.Position = marker.Kind is "truck-home" or "equipment" ? new Vector3(marker.X + 0.28f, 0.08f, marker.Z + 0.42f) : new Vector3(marker.X, marker.Kind.StartsWith("resource",StringComparison.Ordinal) ? -0.055f : 0.045f, marker.Z); AddStatic(node); }
         }
     }
 }

@@ -58,7 +58,10 @@ public partial class MapSelectionScreen : ColorRect
         Theme=CompactTabletDesign.ForPlayer(friendly);Color=new Color("e8eee5");SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var margin=new MarginContainer();margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);AddChild(margin);
         var split=new BoxContainer{Name="MainMenuColumns"};_setup=margin;split.AddThemeConstantOverride("separation",20);margin.AddChild(split);
-        var scroll=new ScrollContainer{FollowFocus=true,HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled,SizeFlagsVertical=SizeFlags.ExpandFill};split.AddChild(scroll);
+        var scroll=new ScrollContainer{FollowFocus=true,HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled,SizeFlagsVertical=SizeFlags.ExpandFill};
+        var setupColumn=new VBoxContainer {SizeFlagsVertical=SizeFlags.ExpandFill};
+        split.AddChild(setupColumn);
+        setupColumn.AddChild(scroll);
         var controls=new VBoxContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};controls.AddThemeConstantOverride("separation",8);scroll.AddChild(controls);
         controls.AddChild(TabletDesign.Heading(L("Новая игра","New game"),30));
         if(showHome)AddButton(controls,L("Главное меню","Main menu"),ShowHome).Name="NewGameBack";
@@ -79,7 +82,7 @@ public partial class MapSelectionScreen : ColorRect
         controls.AddChild(new UiDisclosure(L("Участники и сложность","Participants and difficulty"),gameOptions,true){Name="GameSettings"});
         controls.AddChild(_rosterNotice);
         _rosterNotice.Hide();
-        _startButton=AddButton(controls,L("Начать партию","Start game"),()=>BeginChosen(()=>MapChosen?.Invoke(SelectedMap)));
+        _startButton=AddButton(setupColumn,L("Начать партию","Start game"),()=>BeginChosen(()=>MapChosen?.Invoke(SelectedMap)));
         _startButton.Name="StartGame";GameUi.Primary(_startButton);
         _startButton.CustomMinimumSize=new(0,48);
         var advanced=new VBoxContainer();
@@ -96,7 +99,7 @@ public partial class MapSelectionScreen : ColorRect
             margin.AddThemeConstantOverride("margin_top",gap+(int)safe.Top);margin.AddThemeConstantOverride("margin_bottom",gap+(int)safe.Bottom);
             var viewport=GetViewportRect().Size;
             split.Vertical=friendly&&viewport.X<680&&viewport.Y>=520;
-            scroll.CustomMinimumSize=split.Vertical?Vector2.Zero:new(Math.Clamp(viewport.X*.34f,270,360),0);
+            setupColumn.CustomMinimumSize=split.Vertical?Vector2.Zero:new(Math.Clamp(viewport.X*.34f,270,360),0);
             previewCard.SizeFlagsVertical=split.Vertical?SizeFlags.Fill:SizeFlags.ExpandFill;
             previewCard.CustomMinimumSize=new(0,split.Vertical?Math.Min(260,viewport.Y*.34f):0);
             split.AddThemeConstantOverride("separation",compact?12:24);

@@ -4,7 +4,7 @@ using Simulation.Hosting;
 public partial class PresentationStage
 {
     private readonly Dictionary<long,Mover> _fleet=[];
-    private static Node3D FleetVisual(PresentationVehicle v)=>v.EquipmentItem is {} item?WorldSkins.Equipment(item,v.EquipmentLevel):WorldModels.Vehicle(v.ModelId,WorldSkins.Preferences.ForModel("truck")==AppearancePreferences.Cozy);
+    private static Node3D FleetVisual(PresentationVehicle v)=>v.EquipmentItem is {} item?WorldSkins.Equipment(item,v.EquipmentLevel):WorldSkins.Vehicle(v.ModelId);
     private void ShowFleet(PresentationFrame frame,bool snap,bool appearanceChanged)
     {
         foreach(var v in frame.Vehicles)
