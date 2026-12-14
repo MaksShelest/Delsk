@@ -35,7 +35,9 @@ def economy_fields(profile):
     for i, r in enumerate(w['recipes']):
         if r['id'] not in base:
             continue
-        add(2, f'recipes.{i}', 'fullStaffTicks outputQuantity energyPerBatchMinor minimumStaff', r['id'])
+        staffing = w['rules']['workshops'].get('recipeStaffing')
+        fields = 'requiredStaff' if staffing else 'energyPerBatchMinor minimumStaff'
+        add(2, f'recipes.{i}', 'fullStaffTicks outputQuantity '+fields, r['id'])
         for j, ingredient in enumerate(r.get('inputs', [])):
             add(2, f'recipes.{i}.inputs.{j}', 'quantity', r['id']+' ← '+ingredient['itemId'])
     add(3, '', 'plotPriceMinor shopSitePriceMinor landReservationTicks')
