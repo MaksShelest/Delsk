@@ -23,7 +23,8 @@ class SavedResultsTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        # Windows может вернуть короткий путь 8.3. Lab хранит развёрнутый путь.
+        self.root = Path(temp.name).resolve()
         jobs = [dict(id=name, status='succeeded', attempt=n, ticks=100, mode='algorithmic')
                 for name, n in [('first', 2), ('second', 1)]]
         series = dict(id='study', plan={}, jobs=jobs)
