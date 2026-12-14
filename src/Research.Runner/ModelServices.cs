@@ -306,11 +306,11 @@ internal sealed class ModelServices : IAsyncDisposable
                         ? null : settings is null
                             ? new OpenAiAdapter(open! with {Endpoint=slot.Endpoint,Lifecycle=null},trackUse:true,dispatch:Dispatch)
                             : new OllamaAdapter(settings with {Endpoint=slot.Endpoint,Lifecycle=null},trackUse:true,dispatch:Dispatch,
-                                managedThreads:slot.Threads);
+                                managedThreads:slot.Threads,retainManaged:slot.Hold);
                     reply=await (alternate??adapter).CompleteAsync(request,cancellationToken).ConfigureAwait(false);
                     await slot.Complete(reply.Outcome,cancellationToken);
                 }
-                catch(IOException){reply=new(null,"ModelUnavailable");}
+                catch(Exception error) when(error is IOException or System.Net.Sockets.SocketException){reply=new(null,"ModelUnavailable");}
             }
             Transcript(new {Version=2,Tick=request.RequestedTick,ActorId=request.ActorId,DecisionId=request.DecisionId,Reply=reply,ObservedAt=DateTimeOffset.UtcNow,Status="Completed"});
             return reply;

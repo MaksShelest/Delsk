@@ -1,5 +1,4 @@
 """Локальная проба отдельными процессами без изменения пользовательских сохранений."""
-import hashlib
 import json
 import os
 import subprocess
@@ -10,7 +9,7 @@ from pathlib import Path
 from research_resources import memory, MIB
 from research_lab_launch import ROOT, RUNNER, runner_digest
 
-VERSION=1
+VERSION=2
 
 
 def identity(hw):
@@ -100,7 +99,8 @@ def measure(hw,late,cancel,notify,seconds=120):
             (r['workers']==1 or all(x['checks'] for x in r['runs']))):
             candidates.append(r)
     best=max(candidates,key=lambda r:r['rate'])
-    return dict(identity=identity(hw),worlds=best['worlds'],workers=best['workers'],rows=rows,
+    return dict(workload=dict(seed=42,warm=24,ticks=72,lateTick=rows[-1]['start'] if late else None),
+                identity=identity(hw),worlds=best['worlds'],workers=best['workers'],rows=rows,
                 late=bool(late),budgetSeconds=seconds,created=time.time())
 
 
@@ -134,6 +134,27 @@ def start(lab,cancel=False):
             try:
                 trial=measure(lab.hardware,max(choices)[1] if choices else None,lab.cancel_probe,
                               lambda msg:lab.tuning.update(message=msg))
+                # Только наблюдавшиеся данные. При подборе модель не вызывается.
+                model=[]
+                for path in lab.workspace.glob('*/runs/*/*/resources.json'):
+                    if lab.cancel_probe.is_set():
+                        raise ValueError('Подбор отменён')
+                    try:
+                        data=json.loads(path.read_text(encoding='utf-8'))
+                        if (data.get('hardware',{}).get('machine')!=lab.hardware['machine'] or
+                            data.get('requested',{}).get('endpoints')!=lab.policy['endpoints']):
+                            continue
+                        x=data.get('executors',{})
+                        if x.get('requests'):
+                            model.append(dict(time=data['finished'],count=x['requests'],queue=x['queueMs'],
+                                delay=x['executionMs'],failed=x.get('errors',0)+x.get('rejected',0),
+                                fallbacks=(data['progress'].get('decisions') or {}).get('fallbacks')))
+                    except (OSError,ValueError,TypeError,KeyError):
+                        continue
+                sample=sorted(model,key=lambda x:x['time'])[-8:]
+                trial.update(modelSamples=sample,modelEndpoints=lab.policy['endpoints'],
+                    modelLimit=1 if not sample or any(x['failed'] or x['fallbacks'] or x['queue']>.2*x['delay']
+                        for x in sample) else max(1,sum(e.get('slots',1) for e in lab.policy['endpoints'])))
                 with lab.lock:
                     if lab.cancel_probe.is_set():
                         raise ValueError('Подбор отменён')

@@ -142,6 +142,8 @@ def limits(hw, policy, calibrated=None):
         cpu,worlds,workers=1,1,1
     managed=sum(e.get('slots',1) for e in policy['endpoints'] if e.get('managed'))
     reserved=managed*policy['modelCpu']
+    if mode!='manual':
+        cpu=min(cap,max(cpu,reserved+1))
     if reserved>=cpu:
         return dict(cpu=cpu,modelCpu=reserved,worlds=0,workers=0,memoryMiB=mem)
     workers=min(cpu-reserved,workers)
@@ -157,6 +159,11 @@ def estimate(job):
 def admission(hw,policy,active,job,calibrated=None):
     cap=limits(hw,policy,calibrated)
     request=estimate(job)
+    if job.get('mode')=='hybrid' and policy['mode']=='auto':
+        cap['worlds']=min(cap['worlds'],calibrated.get('modelLimit',1) if calibrated and
+                          calibrated.get('modelEndpoints')==policy['endpoints'] else 1)
+    if policy['mode']=='manual' and request>cap['memoryMiB']:
+        return None,f'Для этого мира оценка {request} МиБ превышает ручной бюджет'
     if not cap['worlds']:
         return None,'Недостаточно CPU после резерва модели'
     if len(active)>=cap['worlds'] or sum(a['workers'] for a in active)+cap['workers']+cap['modelCpu']>cap['cpu']:

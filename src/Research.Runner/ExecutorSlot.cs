@@ -6,10 +6,11 @@ using Agents.Llm;
 using Simulation.Core;
 
 // Владелец очереди распределяет только слоты. HTTP, промпт и срок остаются у ModelRuntime.
-internal sealed class ExecutorSlot(TcpClient client,string endpoint,int? threads) : IDisposable
+internal sealed class ExecutorSlot(TcpClient client,string endpoint,int? threads,bool hold) : IDisposable
 {
     internal string Endpoint => endpoint;
     internal int? Threads => threads;
+    internal bool Hold => hold;
 
     internal static async Task<ExecutorSlot> Acquire(ModelRequest request, OllamaSettings? ollama,
         OpenAiSettings? open, CancellationToken token)
@@ -34,7 +35,7 @@ internal sealed class ExecutorSlot(TcpClient client,string endpoint,int? threads
             using var ack=JsonDocument.Parse(json);
             if(!ack.RootElement.TryGetProperty("url",out var url))throw new IOException("ExecutorUnavailable");
             int? threads=ack.RootElement.TryGetProperty("threads",out var n)&&n.ValueKind==JsonValueKind.Number?n.GetInt32():null;
-            return new(client,url.GetString()!,threads);
+            return new(client,url.GetString()!,threads,ack.RootElement.GetProperty("hold").GetBoolean());
         }
         catch {client.Dispose();throw;}
     }

@@ -772,7 +772,7 @@ class Lab:
         with self.wake:
             if self.stopping:
                 raise ValueError('Лаборатория завершает работу')
-            if self.active and any(policy[k]!=self.policy[k] for k in ('endpoints','modelCpu','queue','pins','sticky')):
+            if (self.thread or (self.tuning or {}).get('running')) and any(policy[k]!=self.policy[k] for k in ('endpoints','modelCpu','queue','pins','sticky')):
                 raise ValueError('Дождитесь завершения активных миров для замены исполнителей')
             if not resources.limits(self.hardware,policy,self.calibrated)['worlds']:
                 raise ValueError('После резерва модели нужен хотя бы один работник мира')
@@ -905,7 +905,7 @@ class Lab:
                         continue
                     token=uuid.uuid4().hex
                     job.update(status='running',attempt=job['attempt']+1)
-                    grant.update(series=series['id'],job=job['id'],attempt=job['attempt'],token=token)
+                    grant.update(runnersAtStart=len(self.active)+1,series=series['id'],job=job['id'],attempt=job['attempt'],token=token)
                     self.active[token]=grant
                     self.save()
                     lease=leases.setdefault(series['id'],SeriesLease())
@@ -946,7 +946,11 @@ class Lab:
             if any(digest(folder/p) != h for p, h in s['inputs'].items()):
                 raise ValueError('Validated input snapshot was changed')
             cmd = command(folder, job, out)
-            if '--ranked-choice' not in cmd:
+            pooled=(self.executor is run_checked and job.get('mode')=='hybrid' and
+                    '--ranked-choice' not in cmd and '--model-config' in cmd)
+            if pooled:
+                self.pool.start(policy,self.hardware['gpus'])
+            if '--ranked-choice' not in cmd and job.get('mode')=='hybrid':
                 try:
                     with self.publish_lock:
                         retain=lease.switch(s['id'], folder, job, cmd)
@@ -972,9 +976,11 @@ class Lab:
             write(out.parent/(out.name+'-resources.json'),passport)
             if self.executor is run_checked:
                 options['child_env']={'DELSK_WORKERS':str(grant['workers'])}
-                if job.get('mode')=='hybrid' and '--ranked-choice' not in cmd and '--model-config' in cmd:
-                    self.pool.start(policy,self.hardware['gpus'])
+                if pooled:
                     options['child_env'].update(self.pool.register(grant,out))
+                    passport['executors']=self.pool.snapshot()
+                if 'hiring' not in job:
+                    write(out/'resources.json',passport)
             code, meta = self.executor(job['id']+'-a'+str(job['attempt']), budget, folder/'checks', cmd, **options)
             if 'DELSK_SLOTS' in options.get('child_env',{}):
                 passport['executors']=self.pool.finish(grant['token'])
@@ -1013,6 +1019,9 @@ class Lab:
             if code:
                 raise ValueError(f'Процесс Runner завершился с кодом {code}')
             phase = 'export'
+            if self.executor is run_checked and '--compress-controller-turns' in cmd:
+                if not read(out/'export-complete.json').get('complete'):
+                    raise ValueError('Архив истории не закрыт')
             if job.get('recordWorld'):validate_recording(out)
             if 'hiring' in job:
                 from research_hiring import measure as measure_hiring

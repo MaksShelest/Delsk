@@ -1,5 +1,6 @@
 """Диспетчер слотов внутри владельца очереди. Тексты запросов остаются в Runner."""
 import collections
+import copy
 import http.client
 import json
 import os
@@ -30,6 +31,7 @@ def validate(policy):
         raise ValueError('Неверные настройки исполнителей')
     names=set()
     ports=set()
+    managed=set()
     for e in items:
         if not isinstance(e,dict) or set(e)-{'id','url','gpu','managed','slots','model','context','preload','provider','testedMiB'}:
             raise ValueError('Неизвестный параметр исполнителя')
@@ -50,6 +52,9 @@ def validate(policy):
                 (type(e.get('testedMiB')) is not int or e['testedMiB']<1)):
             raise ValueError('Для нескольких слотов укажите измеренный пик testedMiB')
         if e.get('managed'):
+            if e.get('gpu') in managed:
+                raise ValueError('Один собственный процесс на UUID')
+            managed.add(e.get('gpu'))
             if (not re.fullmatch(r'GPU-[0-9a-fA-F-]{8,64}',e.get('gpu','')) or
                 not e['url'].startswith('http://127.0.0.1:') or urlsplit(e['url']).path not in ('','/') or
                 e.get('provider','ollama')!='ollama' or key[1]<1024):
@@ -165,12 +170,11 @@ class Handler(socketserver.StreamRequestHandler):
                 self.wfile.write(b'{}\n')
                 return
             self.wfile.write((json.dumps(dict(url=ticket['url'],queue=ticket['waitMs'],
-                                              threads=ticket.get('threads')))+'\n').encode())
+                                              threads=ticket.get('threads'),hold=ticket.get('hold',False)))+'\n').encode())
             self.request.settimeout(125)
             result=self.rfile.readline(512).decode().strip()
             ticket['outcome']=result or 'Disconnected'
-            valid=ticket['token'] in pool.sessions
-            pool.release(ticket)
+            valid=pool.release(ticket)
             ticket=None
             self.wfile.write(bytes([int(valid)]))
         except (ValueError,KeyError,OSError,TypeError):
@@ -193,7 +197,8 @@ class Pool:
         self.start_lock=threading.Lock()
         self.last=None
         self.assignments={}
-        self.results=collections.defaultdict(list)
+        self.results={}
+        self.rejections=collections.Counter()
 
     def start(self,policy,devices):
         with self.start_lock:
@@ -202,6 +207,7 @@ class Pool:
             validate(policy)
             self.policy=policy
             self.items={}
+            self.rejections.clear()
             for raw in policy['endpoints']:
                 item=dict(slots=1,**{k:v for k,v in raw.items() if k!='slots'})
                 item.update(slots=raw.get('slots',1),confirmed=None,models={},loaded={},error=None,completed=0)
@@ -242,6 +248,7 @@ class Pool:
     def register(self,grant,out):
         with self.cv:
             self.sessions[grant['token']]=(grant,out)
+            self.results[grant['token']]=dict(requests=0,queueMs=0.,executionMs=0.,errors=0,rejected=0)
             return {'DELSK_SLOTS':str(self.service.server_address[1]),'DELSK_ATTEMPT':grant['token']}
 
     def cancel(self,token):
@@ -258,6 +265,8 @@ class Pool:
         source=next((e for e in self.items.values() if address(e['url'])==key),None)
         if source is None:
             alias='local-'+str(key[1])+'-'+key[0]
+            while alias in self.items:
+                alias+='-'
             source=dict(id=alias,url=r['endpoint'],slots=1,models={},loaded={},completed=0,provider=r['provider'])
             self.items[alias]=source
         pin=self.policy['pins']
@@ -284,15 +293,21 @@ class Pool:
         now=time.monotonic()
         token=r['token']
         with self.cv:
-            if token not in self.sessions or len(self.pending)>=self.policy['queue']:
+            if token not in self.sessions:
                 return None
+            def reject(reason):
+                self.rejections[reason]+=1
+                self.results[token]['rejected']+=1
+                return None
+            if len(self.pending)>=self.policy['queue']:
+                return reject('Очередь заполнена')
             grant,path=self.sessions[token]
             self.pending.append(r)
             try:
                 while token in self.sessions and not disconnected():
                     choices=list(self.candidates(r,grant))
                     if not choices:
-                        return None
+                        return reject('Нет совместимого исполнителя')
                     busy=collections.Counter(t['executor'] for t in self.active.values())
                     def free(q):
                         return [e for e in self.candidates(q,self.sessions[q['token']][0])
@@ -304,17 +319,21 @@ class Pool:
                         self.last=token
                         if self.policy['sticky']:
                             self.assignments[token,str(r['actor'])]=e['id']
-                        ticket=dict(r,job=grant['job'],attempt=grant['attempt'],executor=e['id'],url=e['url'],
+                        ticket=dict(r,tick=r.get('requestedTick'),series=grant.get('series'),job=grant['job'],attempt=grant['attempt'],executor=e['id'],url=e['url'],
                             digest=e['models'].get(r['model']),started=time.monotonic(),
                             waitMs=(time.monotonic()-now)*1000,path=path)
                         if e.get('managed'):
                             ticket['threads']=self.policy['modelCpu']
+                            ticket['hold']=e.get('preload',False)
                         self.active[token,r['id']]=ticket
                         return ticket
                     self.cv.wait(.1)
+                if token in self.sessions:
+                    return reject('Отмена или истёк срок ожидания')
                 return None
             finally:
                 self.pending.remove(r)
+                self.cv.notify_all()
 
     def release(self,ticket):
         with self.cv:
@@ -328,27 +347,37 @@ class Pool:
                 e['lastError']=ticket.get('outcome','Cancelled')
             ticket['executionMs']=latency
             ticket['late']=ticket['token'] not in self.sessions
-            self.results[ticket['token']].append({k:v for k,v in ticket.items() if k not in ('path','token')})
+            stats=self.results.get(ticket['token'])
+            if stats is not None:
+                stats['requests']+=1
+                stats['queueMs']+=ticket['waitMs']
+                stats['executionMs']+=latency
+                stats['errors']+=int(ticket.get('outcome')!='Completed' or ticket['late'])
             ticket.pop('token')
             path=ticket.pop('path')
             with (path/'executor-requests.jsonl').open('a',encoding='utf-8') as stream:
                 stream.write(json.dumps(ticket,ensure_ascii=False)+'\n')
             self.cv.notify_all()
+            return not ticket['late']
+
+    def verify(self):
+        for key,proc in self.servers.items():
+            try:
+                device=confirm(proc,self.items[key]['gpu'])
+                with self.cv:
+                    self.items[key]['confirmed']=device
+            except (OSError,ValueError,subprocess.SubprocessError):
+                pass
 
     def finish(self,token):
         self.cancel(token)
-        for key,proc in self.servers.items():
-            try:
-                self.items[key]['confirmed']=confirm(proc,self.items[key]['gpu'])
-            except (OSError,ValueError,subprocess.SubprocessError):
-                pass
+        self.verify()
         with self.cv:
-            rows=self.results.pop(token,[])
-            return dict(items=list(self.items.values()),requests=len(rows),queueMs=sum(t['waitMs'] for t in rows),executionMs=sum(t['executionMs'] for t in rows))
+            return dict(items=copy.deepcopy(list(self.items.values())),**self.results.pop(token,{}))
 
     def snapshot(self):
         with self.cv:
-            return dict(items=list(self.items.values()),waiting=len(self.pending),
+            return dict(items=copy.deepcopy(list(self.items.values())),waiting=len(self.pending),rejections=dict(self.rejections),
                 active=[{k:v for k,v in t.items() if k not in ('token','path')} for t in self.active.values()])
 
     def close(self):
@@ -361,3 +390,5 @@ class Pool:
                 stop(process)
                 self.items[key]['stopped']=True
             self.servers.clear()
+            with self.cv:
+                self.results.clear()
