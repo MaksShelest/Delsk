@@ -17,6 +17,7 @@ from pathlib import Path
 import zlib
 
 from research_evidence import MAX_BYTES, MAX_FILES, digest_copy, valid_name
+from research_lab import unique
 
 SECRET = re.compile(r'authorization|bearer\s+|api[-_ ]?key|(?:access|refresh|auth|secret|lab)[-_ ]?token|'
                     r'\btoken\b\s*["\']?\s*[:=]|password|secret|\bsk-[a-zA-Z0-9_-]{12,}|://[^/\s]+@', re.I)
@@ -65,6 +66,26 @@ class InvalidSelection(ValueError):
     pass
 
 
+def diagnostic(stage, error, name=None):
+    # В str(error), аргументах исключения и строках исходных данных могут
+    # оказаться ключ, текст запроса или абсолютный путь. Сохраняем только место.
+    result = dict(stage=stage, exception=type(error).__name__)
+    if name and valid_name(name) and not SECRET.search(name) and re.fullmatch(r'[\w./ -]{1,240}', name):
+        result['file'] = name
+    if isinstance(error, json.JSONDecodeError):
+        result.update(line=error.lineno, column=error.colno)
+    if isinstance(error, OSError):
+        result['errno'] = error.errno
+    trace = error.__traceback__
+    while trace:
+        code = trace.tb_frame.f_code
+        module = Path(code.co_filename).name
+        if module.startswith('research_'):
+            result['location'] = f'{module}:{code.co_name}:{trace.tb_lineno}'
+        trace = trace.tb_next
+    return result
+
+
 def capture(lab, key, job, attempt):
     with lab.lock:
         try:
@@ -101,6 +122,8 @@ class Snapshot:
                 job[field] = {k:v for k,v in job[field].items() if k == str(attempt)}
         self.live = current and job['status'] in ('running', 'paused')
         self.notes = {}
+        self.issues = {}
+        self.report_state = 'pending'
         self.files = {}
         self.index = {}
         self.progress = self.read('run-progress.json', boundary=False) or self.read('progress.json', boundary=False)
@@ -122,17 +145,70 @@ class Snapshot:
                          heartbeat=self.progress.get('heartbeatAt'), rules=self.progress.get('rulesVersion'),
                          configHash=self.progress.get('configHash'), heartbeatVersion=self.progress.get('version'))
         self.freeze()
-        for name in REQUIRED:
-            if self.prefix + name not in self.files:
-                self.notes.setdefault(self.prefix + name, 'файл отсутствует или ещё записывается')
+        expected = ['hiring-summary.json','hiring-journal.jsonl'] if 'hiring' in job else list(REQUIRED)
+        if not self.live:
+            closed = self.read('export-complete.json')
+            if (closed.get('controllerHistory') == 'decisions.jsonl.gz' or self.prefix+'decisions-storage.json' in self.files
+                    or self.prefix+'decisions.jsonl.gz' in self.files):
+                expected += ['decisions-storage.json', 'decisions.jsonl.gz', 'export-complete.json']
+                if closed and (closed.get('complete') is not True or closed.get('tick') != self.tick):
+                    self.record(self.prefix+'export-complete.json', 'не подтверждена граница архива', ValueError())
+        self.missing = [name for name in expected if self.prefix+name not in self.files]
+        for name in self.missing:
+            self.notes.setdefault(self.prefix + name, 'файл отсутствует или ещё записывается')
+        optional = {'resources.json'}
+        if current and not self.live:
+            optional.update(n for n in job.get('artifacts', []) if isinstance(n, str) and
+                            re.fullmatch(r'[\w.-]+\.(?:jsonl?|csv)', n) and not SECRET.search(n))
         if job.get('mode') == 'hybrid':
             for name in ('model-study.json', 'model-decisions.jsonl', 'model-transcripts.jsonl'):
+                optional.add(name)
                 if self.prefix + name not in self.files:
                     self.notes[self.prefix + name] = 'нет отдельной записи для этого режима или состояния'
-        if not self.progress:
-            self.notes[self.prefix+'run-progress.json'] = 'нет heartbeat'
-        if self.tick is None:
+        self.optional_missing = sorted(n for n in optional if n not in expected and self.prefix+n not in self.files
+                                       and n not in ('run-progress.json', 'progress.json'))
+        if not self.progress and 'hiring' not in job:
+            if not (self.root/'run-progress.json').is_file():
+                self.missing.append('run-progress.json')
+            self.notes.setdefault(self.prefix+'run-progress.json', 'нет heartbeat')
+        if self.tick is None and 'hiring' not in job:
             self.notes['tick'] = 'не удалось установить завершённый тик'
+
+    def record(self, name, reason, error):
+        self.notes[name] = reason
+        if name not in self.issues and len(self.issues) < 16:
+            stage = 'read' if isinstance(error, OSError) and not isinstance(error, gzip.BadGzipFile) else 'format'
+            if isinstance(error, Filtered):
+                stage = 'filtered'
+            self.issues[name] = diagnostic(stage, error, name) | dict(reason=reason)
+
+    def availability(self):
+        if not self.root.is_dir():
+            state = 'noDirectory'
+        elif not self.progress and not any(n.startswith(self.prefix) and n[len(self.prefix):] not in
+                                           ('resources.json', 'control.json', 'run-budget.json') for n in self.files):
+            state = 'missing'
+        elif (self.missing or any(i['stage'] in ('read','format') for i in self.issues.values())
+              or 'tick' in self.notes or self.live):
+            state = 'partial'
+        else:
+            state = 'saved'
+        return dict(dataState=state, missing=self.missing, optionalMissing=self.optional_missing,
+                    reportState=self.report_state, issues=list(self.issues.values()))
+
+    def markdown(self):
+        # Отказ представления не лишает исследователя исходных данных.
+        try:
+            from research_analysis_report import report
+            text = report(self)
+            text.encode('utf-8')
+        except Exception as error:
+            self.report_state = 'failed'
+            self.notes['report.md'] = 'не удалось сформировать Markdown'
+            self.issues['report.md'] = diagnostic('report', error)
+            return None
+        self.report_state = 'ready'
+        return text
 
     def freeze(self):
         # Точки восстановления лежат рядом с попыткой. Для продолжения берём
@@ -174,18 +250,38 @@ class Snapshot:
                 stat = path.stat()
                 self.files[name] = (path, stat.st_size, stat.st_ino)
 
-    def read(self, name, boundary=True):
-        if boundary and self.prefix + name not in self.files:
+    def open_frozen(self, name):
+        path, size, inode = self.files[name]
+        stat = path.stat()
+        if path.resolve() != path or stat.st_ino != inode or stat.st_size != size:
+            raise Excluded('файл изменился после фиксации границы')
+        return path.open('rb')
+
+    def read(self, name, boundary=True, *, base=None, limit=LIMIT):
+        relative = (self.prefix if base is None else base) + name
+        if boundary and relative not in self.files:
             return {}
-        path = self.root/name
+        path = self.folder/relative
         try:
-            if path.resolve() != path or not path.is_file() or path.stat().st_size > LIMIT:
-                return {}
-            value = clean(json.loads(path.read_bytes()))
-            return value if isinstance(value, dict) else {}
-        except (ValueError, OSError):
-            self.notes[name] = 'JSON недоступен или не завершён'
-            return {}
+            if path.resolve() != path:
+                raise Excluded('недопустимая ссылка')
+            stat = path.stat()
+            if stat.st_size > limit:
+                raise Excluded('превышен лимит чтения JSON')
+            with (self.open_frozen(relative) if boundary else path.open('rb')) as stream:
+                value = clean(json.load(stream, object_pairs_hook=unique))
+            if not isinstance(value, dict) or any(value.get(k) is not None and type(value[k]) is not int
+                                                 for k in ('tick', 'lastCompletedTick', 'startTick')):
+                raise ValueError()
+            return value
+        except FileNotFoundError as error:
+            if boundary:
+                self.record(relative, 'файл исчез после фиксации границы', error)
+        except Excluded as error:
+            self.record(relative, str(error), error)
+        except (ValueError, OSError, RecursionError) as error:
+            self.record(relative, 'файл недоступен для чтения' if isinstance(error, OSError) else 'повреждён JSON', error)
+        return {}
 
     def records(self, name, stats):
         path, size, inode = self.files[name]
@@ -195,11 +291,13 @@ class Snapshot:
             while stream.tell() < size:
                 raw = stream.readline(min(size - stream.tell(), LIMIT))
                 if not raw or len(raw) >= LIMIT or not raw.endswith(b'\n'):
-                    self.notes[name] = 'пропущен неполный или слишком большой хвост'
+                    self.record(name, 'пропущен неполный или слишком большой хвост', ValueError())
                     break
                 try:
-                    row = json.loads(raw)
+                    row = json.loads(raw, object_pairs_hook=unique)
                     tick = row.get('tick', row.get('submittedAtTick'))
+                    if tick is not None and type(tick) is not int:
+                        raise ValueError()
                     if self.live and (tick is None or self.tick is None):
                         self.notes[name] = 'нет границы тика'
                         continue
@@ -211,19 +309,22 @@ class Snapshot:
                     if tick is not None:
                         stats.update(first=min(stats.get('first', tick), tick), last=max(stats.get('last', tick), tick))
                     stats['rows'] = stats.get('rows', 0) + 1
-                    yield row, raw
-                except (TypeError, ValueError, AttributeError, KeyError):
-                    self.notes[name] = 'пропущена некорректная запись'
+                except (TypeError, ValueError, AttributeError, KeyError, RecursionError) as error:
+                    self.record(name, 'пропущена некорректная запись', error)
+                    continue
+                yield row, raw
 
     def rows(self, name):
         if self.prefix + name in self.files:
-            for row, _ in self.records(self.prefix + name, {}):
-                yield clean(row)
+            try:
+                for row, _ in self.records(self.prefix + name, {}):
+                    yield clean(row)
+            except (OSError, Excluded) as error:
+                self.record(self.prefix+name, 'журнал недоступен или заменён', error)
 
     def package(self, stream):
-        from research_analysis_report import report
         started = time.monotonic()
-        text = report(self)
+        text = self.markdown()
         report_ms = (time.monotonic()-started)*1000
         with zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED, compresslevel=3) as archive:
             def add(name, source, **stats):
@@ -232,11 +333,16 @@ class Snapshot:
                     self.notes[name] = 'превышен лимит пакета 2 ГиБ'
                     return
                 source.seek(0)
-                with archive.open(name, 'w', force_zip64=True) as dst:
-                    self.index[name] = stats | digest_copy(source, dst, self.remaining)
+                try:
+                    with archive.open(name, 'w', force_zip64=True) as dst:
+                        self.index[name] = stats | digest_copy(source, dst, self.remaining)
+                except (OSError, ValueError) as error:
+                    # Отказ записи ZIP нельзя принять за пропуск исходного файла.
+                    raise PackageError(name) from error
                 self.remaining -= size
             self.remaining = MAX_BYTES
-            add('report.md', io.BytesIO(text.encode()))
+            if text is not None:
+                add('report.md', io.BytesIO(text.encode()))
             add('selection.json', io.BytesIO(encoded(self.meta)))
             if self.progress:
                 add(self.prefix+'run-progress.json', io.BytesIO(encoded(self.progress)))
@@ -265,9 +371,9 @@ class Snapshot:
                                 self.notes[name] = 'JSON больше 128 МиБ'
                                 continue
                             raw = path.read_bytes()
-                            value = json.loads(raw)
+                            value = json.loads(raw, object_pairs_hook=unique)
                             if isinstance(value, dict):
-                                stats['version'] = value.get('version', value.get('schemaVersion'))
+                                stats['version'] = clean(value.get('version', value.get('schemaVersion')))
                                 tick = value.get('tick')
                                 if isinstance(tick, int) and self.tick is not None and tick > self.tick:
                                     self.notes[name] = 'после границы снимка'
@@ -280,11 +386,19 @@ class Snapshot:
                                 raw = encoded(safe)
                             temp.write(raw)
                         elif path.suffix == '.gz':
+                            if self.prefix+'export-complete.json' in self.issues:
+                                raise Excluded('не подтверждена граница архива')
                             with path.open('rb') as source:
-                                digest_copy(source, temp, size)
+                                if digest_copy(source, temp, size)['bytes'] != size:
+                                    raise Excluded('изменился размер архива')
                             temp.seek(0)
                             with gzip.GzipFile(fileobj=temp, mode='rb') as data:
-                                check_stream(data)
+                                length, digest = check_stream(data)
+                            if self.prefix+'decisions-storage.json' in self.files:
+                                storage = self.read('decisions-storage.json')
+                                if (storage.get('sha256') != digest or storage.get('uncompressedBytes') != length
+                                        or storage.get('compressedBytes') != size):
+                                    raise Excluded('размер или SHA-256 не совпадает с decisions-storage.json')
                         else:
                             with path.open('rb') as source:
                                 for i, raw in enumerate(source):
@@ -304,16 +418,18 @@ class Snapshot:
                                     temp.write(raw)
                         add(name, temp, **stats)
                 except Excluded as error:
-                    self.notes[name] = str(error)
-                except (gzip.BadGzipFile, EOFError, zlib.error):
-                    self.notes[name] = 'не удалось распаковать gzip или проверить его CRC'
-                except (UnicodeError, json.JSONDecodeError):
-                    self.notes[name] = 'не удалось прочитать текст или JSON'
-                except OSError:
-                    self.notes[name] = 'файл недоступен для чтения'
-                except (ValueError, IndexError, csv.Error):
-                    self.notes[name] = 'ошибка формата или превышен лимит чтения'
-            archive.writestr('manifest.json', encoded(self.info | dict(files=self.index, excluded=self.notes,
+                    self.record(name, str(error), error)
+                except (gzip.BadGzipFile, EOFError, zlib.error) as error:
+                    self.record(name, 'не удалось распаковать gzip или проверить его CRC', error)
+                except (UnicodeError, json.JSONDecodeError) as error:
+                    self.record(name, 'не удалось прочитать текст или JSON', error)
+                except OSError as error:
+                    self.record(name, 'файл недоступен для чтения', error)
+                except (ValueError, IndexError, csv.Error, RecursionError) as error:
+                    self.record(name, 'ошибка формата или превышен лимит чтения', error)
+            self.incomplete = bool(self.notes) or self.availability()['dataState'] != 'saved'
+            archive.writestr('manifest.json', encoded(self.info | self.availability() | dict(
+                files=self.index, excluded=self.notes, incomplete=self.incomplete,
                 reportMs=report_ms, packagingThroughDataMs=(time.monotonic()-started)*1000,
                 scope='One attempt. JSONL through tick, complete lines only. Telemetry at heartbeat. Original file hashes apply before redaction.')))
         return stream.tell()
@@ -321,6 +437,14 @@ class Snapshot:
 
 class Excluded(ValueError):
     """Только фиксированные сообщения без содержимого файла."""
+
+
+class Filtered(Excluded):
+    pass
+
+
+class PackageError(RuntimeError):
+    pass
 
 
 def verify_payload(value):
@@ -344,17 +468,20 @@ def verify_payload(value):
 def check_stream(stream):
     # Непрозрачные архивы оставляем побайтно только после проверки содержимого.
     total = 0
+    digest = hashlib.sha256()
     tail = b''
     while block := stream.read(1024**2):
         total += len(block)
+        digest.update(block)
         if total > 16 * MAX_BYTES:
             raise Excluded('превышен предел распакованных данных')
         data = tail + block
         lower = data.lower()
         if re.search(rb"\bsk-[a-z0-9_-]{12,}", lower) or any(tag in lower for tag in (b'authorization', b'bearer ', b'api_key', b'apikey', b'api-key',
                  b'password', b'secret', b'"token"', b'access_token', b'accesstoken', b'auth-token', b'headers', b'lab-token', b'refresh_token', b'auth_token', b'token=', b'token:')):
-            raise Excluded('фильтр секретов обнаружил потенциально чувствительные данные')
+            raise Filtered('фильтр секретов обнаружил потенциально чувствительные данные')
         tail = data[-128:]
+    return total, digest.hexdigest()
 
 
 def main():
@@ -374,6 +501,8 @@ def main():
         parser.error('Запустите команду вне каталога результатов')
     with path.open('xb') as stream:
         snap.package(stream)
+    if snap.incomplete:
+        print('Неполный пакет. Проверьте reportState, issues и excluded в manifest.json.')
     print(path)
 
 
