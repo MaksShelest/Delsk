@@ -1397,8 +1397,11 @@ function renderResources(reset=false){
  $('rs-cancel').hidden=!r.tuning?.running;$('rs-calibrate').disabled=!!r.tuning?.running||state.running;
  setContent('rs-diagnostics','<p>Ожидают слота · '+x.waiting+' '+esc(Object.entries(x.rejections||{}).map(([k,v])=>k+' · '+v).join(', '))+'</p>'+table(['ID','Подтверждённая GPU','Модели','Занято','Мир / NPC','мс','Диагностика'],x.items.map(e=>{
   const active=x.active.filter(a=>a.executor===e.id);
-  return [esc(e.id),known(e.confirmed?.uuid),esc(Object.keys(e.models).join(', ')||'—'),active.length+' / '+e.slots,
-    esc(active.map(a=>a.job+' / '+a.actor).join(', ')),known(e.latencyMs?.toFixed(1)),esc(e.error||e.lastError||(e.stopped?'Остановлен':'—'))];
+  const who=a=>a.job+' / '+a.actor+' · '+a.model;
+  const assignment=active.length?active.map(who).join(', '):e.lastAssignment?'Последний · '+who(e.lastAssignment):'—';
+  const gpu=e.confirmed?esc(e.confirmed.uuid)+' · PID '+esc(e.confirmed.pid)+' · '+known(e.confirmed.vramMiB)+' МиБ':'нет данных';
+  return [esc(e.id),gpu,esc(e.model||Object.keys(e.models).join(', ')||'—'),active.length+' / '+e.slots,
+    esc(assignment),known(e.latencyMs?.toFixed(1)),esc(e.error||e.lastError||(e.stopped?'Остановлен':'—'))];
  })));
 }
 bind('rs-add',()=>addExecutor({slots:1}));

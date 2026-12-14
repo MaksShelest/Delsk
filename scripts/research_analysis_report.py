@@ -370,7 +370,7 @@ def report(s):
     lines += table(['Тик','Тип','Участник','Причина'], [[e.get(k) for k in ('tick','type','actor','reason')]
                      for e in samples.get('recentEvents', [])[-5:]])
     passport=s.read('resources.json')
-    if passport:
+    if passport and all(key in passport for key in ('granted','requested','hardware','changes')):
         limits=passport['granted']
         hw=passport['hardware']
         pool=passport.get('executors',{})

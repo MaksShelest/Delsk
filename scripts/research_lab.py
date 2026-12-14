@@ -882,21 +882,24 @@ class Lab:
         leases={}
         while True:
             with self.wake:
-                pending=next(((s,j) for s in self.series if not s.get('archived') for j in s['jobs']
-                              if j['status']=='queued' and not any(a['series']==s['id'] and a['job']==j['id']
-                                                                 for a in self.active.values())),None)
+                running={(a['series'],a['job']) for a in self.active.values()}
+                waiting=[(s,j) for s in self.series if not s.get('archived') for j in s['jobs']
+                         if j['status']=='queued' and (s['id'],j['id']) not in running] if not self.paused else []
+                retained={series_id for series_id,_ in running}
+                retained.update(s['id'] for s,_ in waiting)
+                closing=[leases.pop(key) for key in list(leases) if key not in retained]
+                close_pool=(self.pool.service is not None and
+                            not any(a['model'] for a in self.active.values()) and
+                            not any(j.get('mode')=='hybrid' for _,j in waiting))
                 self.wait_reason=None
-                if self.paused or pending is None:
-                    if self.active:
-                        self.wake.wait()
-                        continue
-                    if not leases and not self.pool.service:
+                if not closing and not close_pool:
+                    if not waiting:
+                        if self.active:
+                            self.wake.wait()
+                            continue
                         self.thread=None
                         return
-                    closing=list(leases.values())
-                    leases.clear()
-                else:
-                    series,job=pending
+                    series,job=waiting[0]
                     for a in self.active.values():
                         sample=resources.progress(self.workspace/a['series']/'runs'/a['job']/str(a['attempt']))
                         a['peakMiB']=(sample.get('peakWorkingSetBytes') or 0)//resources.MIB
@@ -909,16 +912,22 @@ class Lab:
                         continue
                     token=uuid.uuid4().hex
                     job.update(status='running',attempt=job['attempt']+1)
-                    grant.update(runnersAtStart=len(self.active)+1,series=series['id'],job=job['id'],attempt=job['attempt'],token=token)
+                    grant.update(runnersAtStart=len(self.active)+1,series=series['id'],job=job['id'],
+                                 attempt=job['attempt'],model=job.get('mode')=='hybrid',token=token)
                     self.active[token]=grant
                     self.save()
                     lease=leases.setdefault(series['id'],SeriesLease())
                     threading.Thread(target=self.worker,args=(series,job,copy.deepcopy(job),lease,
                         copy.deepcopy(self.policy),grant.copy()),daemon=False).start()
                     continue
-            self.pool.close()
+            # Ожидание внешнего процесса не блокирует команды паузы и отмены.
             for lease in closing:
-                lease.close()
+                try:
+                    lease.close()
+                except (OSError,subprocess.SubprocessError) as error:
+                    self.resource_error=str(error)
+            if close_pool:
+                self.pool.close()
 
     def worker(self,s,j,job,lease,policy,grant):
         try:

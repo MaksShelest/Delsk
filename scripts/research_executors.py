@@ -220,7 +220,6 @@ class Pool:
             for raw in policy['endpoints']:
                 item=dict(slots=1,**{k:v for k,v in raw.items() if k!='slots'})
                 item.update(slots=raw.get('slots',1),confirmed=None,models={},loaded={},error=None,completed=0)
-                self.items[item['id']]=item
                 try:
                     if item.get('managed'):
                         process,version=launch(item,devices,policy['modelCpu'])
@@ -229,8 +228,10 @@ class Pool:
                     self.probe(item)
                     if item.get('managed') and item.get('preload') and item['model'] not in item['loaded']:
                         raise ValueError('Не подтверждена загрузка модели')
-                except (OSError,ValueError,subprocess.SubprocessError,http.client.HTTPException,KeyError) as error:
+                except (OSError,ValueError,subprocess.SubprocessError,http.client.HTTPException,KeyError,TypeError,AttributeError) as error:
                     item['error']=str(error)
+                with self.cv:
+                    self.items[item['id']]=item
             self.service=socketserver.ThreadingTCPServer(('127.0.0.1',0),Handler)
             self.service.daemon_threads=True
             self.service.pool=self
@@ -354,6 +355,8 @@ class Pool:
                     if next((q for q in order if free(q)),None) is r:
                         e=min(free(r),key=lambda x:((busy[x['id']]+1)*x.get('latencyMs',1000),x['completed'],x['id']))
                         self.last=token
+                        e['lastAssignment']=dict(series=grant.get('series'),job=grant['job'],attempt=grant['attempt'],
+                                                 actor=r['actor'],model=r['model'])
                         if self.policy['sticky']:
                             self.assignments[token,str(r['actor'])]=e['id']
                         ticket=dict(r,tick=r.get('requestedTick'),series=grant.get('series'),job=grant['job'],attempt=grant['attempt'],executor=e['id'],url=e['url'],

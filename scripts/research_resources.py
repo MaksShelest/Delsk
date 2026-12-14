@@ -6,7 +6,6 @@ import os
 import platform
 import shutil
 import subprocess
-import time
 from pathlib import Path
 
 MIB = 1024**2
@@ -91,7 +90,18 @@ def hardware():
             topology=[Path(f'/sys/devices/system/cpu/cpu{i}/topology') for i in allowed]
             physical=len({((p/'physical_package_id').read_text(),(p/'core_id').read_text()) for p in topology})
         elif os.name=='nt':
+            import winreg
+            try:
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,r'HARDWARE\DESCRIPTION\System\CentralProcessor\0') as cpu:
+                    name=winreg.QueryValueEx(cpu,'ProcessorNameString')[0].strip()
+            except OSError:
+                pass
             api=ctypes.windll.kernel32
+            # Жёсткая доля CPU объекта Job. Вес очереди не является квотой.
+            rate=(ctypes.c_uint32*2)()
+            if api.QueryInformationJobObject(None,15,ctypes.byref(rate),8,None):
+                if rate[0]&5==5 and 0<rate[1]<=10000:
+                    quota=logical*rate[1]/10000
             mask,system=ctypes.c_size_t(),ctypes.c_size_t()
             if api.GetProcessAffinityMask(api.GetCurrentProcess(),ctypes.byref(mask),ctypes.byref(system)) and mask.value:
                 affinity=mask.value.bit_count()

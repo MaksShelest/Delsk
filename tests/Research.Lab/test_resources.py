@@ -155,3 +155,64 @@ class Resources(unittest.TestCase):
             self.assertEqual(2,child.terminate.call_count)
         with self.assertRaises(ValueError):
             rr.validate(dict(endpoints=[item,item|dict(id='second',url='http://127.0.0.1:18001/')]))
+
+    def test_deadline_while_another_world_owns_the_slot(self):
+        p=self.pool(['one'])
+        a=p.acquire(self.request('a'),lambda:False)
+        with socket.create_connection(p.service.server_address,timeout=1) as client:
+            client.sendall((json.dumps(self.request('b'))+'\n').encode())
+            client.settimeout(.18)
+            with self.assertRaises(socket.timeout):
+                client.recv(256)
+        with p.cv:
+            self.assertTrue(p.cv.wait_for(lambda:not p.pending,timeout=2))
+        self.assertEqual(1,p.finish('b')['rejected'])
+        p.release(a)
+        c=p.acquire(self.request('c'),lambda:False)
+        self.assertTrue(p.release(c))
+
+    def test_disconnect_after_grant_does_not_authorize_late_reply(self):
+        p=self.pool(['one'])
+        with socket.create_connection(p.service.server_address,timeout=2) as client:
+            client.sendall((json.dumps(self.request('a'))+'\n').encode())
+            self.assertIn(b'17890',client.recv(2048))
+            p.cancel('a')
+            client.sendall(b'Completed\n')
+            self.assertEqual(b'\x00',client.recv(1))
+        self.assertFalse(p.snapshot()['active'])
+        result=json.loads((self.root/'executor-requests.jsonl').read_text(encoding='utf-8'))
+        self.assertTrue(result['late'])
+        self.assertNotIn('token',result)
+
+    def test_openai_original_endpoint_only_without_proof(self):
+        p=ex.Pool()
+        self.addCleanup(p.close)
+        endpoints=[dict(id=str(n),provider='openai',url=f'http://127.0.0.1:{17890+n}/v1/')
+                   for n in range(2)]
+        with patch.object(ex,'request',return_value={'data':[{'id':'test'}]}):
+            p.start(rr.validate(dict(endpoints=endpoints,pins={'b':'1'})),[])
+        for job in ['a','b']:
+            p.register(dict(token=job,job=job,attempt=1),self.root)
+        request=self.request('a')|dict(provider='openai',context=None)
+        a=p.acquire(request,lambda:False)
+        self.assertEqual('0',a['executor'])
+        self.assertTrue(p.release(a))
+        self.assertIsNone(p.acquire(request|dict(token='b'),lambda:False))
+
+    def test_calibration_cancel_does_not_publish_a_series(self):
+        import research_calibration as calibration
+        lab=Lab(self.root)
+        block=threading.Event()
+        def trial(hw,late,cancel,notify):
+            block.set()
+            self.assertTrue(cancel.wait(3))
+            return {}
+        with patch.object(calibration,'measure',side_effect=trial):
+            calibration.start(lab)
+            self.assertTrue(block.wait(2))
+            with self.assertRaises(ValueError):lab.start()
+            calibration.start(lab,cancel=True)
+            lab.probe_thread.join(3)
+        self.assertFalse(lab.tuning['running'])
+        self.assertFalse((self.root/'calibration.local.json').exists())
+        self.assertEqual([],lab.series)
