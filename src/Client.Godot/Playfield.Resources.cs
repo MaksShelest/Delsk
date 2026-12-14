@@ -45,13 +45,17 @@ public partial class Playfield
         _frames.Clear();
         _ticks.Clear();
         _priorFrame = 0;
+        _session.Engine.ValidationWorkers = GameWorkers();
+    }
+
+    private void LoadResourcePreferences()
+    {
         var cfg = new ConfigFile();
         if (cfg.Load(ResourcePath) == Error.Ok)
         {
             _resourceMode=Math.Clamp(cfg.GetValue("cpu","mode",0).AsInt32(),0,3);
             _requestedWorkers=Math.Clamp(cfg.GetValue("cpu","workers",1).AsInt32(),1,2);
         }
-        _session.Engine.ValidationWorkers = GameWorkers();
     }
 
     private void ResourceControls(VBoxContainer body)

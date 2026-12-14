@@ -91,6 +91,7 @@ public partial class Playfield : Control
         }
         InstallQuitHandling();
         _worlds = new SavedWorldStore(ProjectSettings.GlobalizePath("user://"));
+        LoadResourcePreferences();
         InitializeAppearance();
         InitializeFeedback();
         Input.MouseMode = Input.MouseModeEnum.Visible;
