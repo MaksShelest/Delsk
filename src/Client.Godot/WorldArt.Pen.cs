@@ -26,7 +26,7 @@ public static partial class WorldArt
         return material;
     }
 
-    private sealed class Pen
+    private sealed partial class Pen(bool matte=false)
     {
         private readonly Dictionary<Shade, SurfaceTool> _tools = new();
         private readonly Dictionary<Shade, int> _counts = new();
@@ -105,7 +105,13 @@ public static partial class WorldArt
 
         private void Tri(Shade shade, Color color, Vector3 a, Vector3 na, Vector3 b, Vector3 nb, Vector3 c, Vector3 nc)
         {
-            var tool = Tool(shade);
+            if (matte)
+            {
+                // На двустороннем материале обратная грань инвертирует нормаль.
+                shade=Shade.Lit;
+                if ((b-a).Cross(c-a).Dot(na+nb+nc)>0) { (b,c)=(c,b); (nb,nc)=(nc,nb); }
+            }
+            var tool=Tool(shade);
             Put(tool, a, na, color);
             Put(tool, b, nb, color);
             Put(tool, c, nc, color);

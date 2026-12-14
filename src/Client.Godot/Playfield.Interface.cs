@@ -121,14 +121,27 @@ public partial class Playfield
         _tooltip.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = new Color(0.12f,0.20f,0.22f,0.94f),
             ContentMarginLeft = 12, ContentMarginRight = 12, ContentMarginTop = 8, ContentMarginBottom = 8,
             CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6, CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6 });
-        _playChrome.AddChild(_tooltip);
-        var hoverActions=new HBoxContainer{Position=new(16,252)};hoverActions.AddThemeConstantOverride("separation",6);
-        _openStorage=new Button{Name="OpenStorageCard",Text=L("Открыть хранение","Open storage"),FocusMode=FocusModeEnum.None,Visible=false};
+        _tooltip.AddThemeColorOverride("font_color",new("fffaf0"));
+        _selectionCard=new ScrollContainer{Name="SelectionCard",HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled,Visible=false};
+        _selectionBody=new VBoxContainer {SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        _playChrome.AddChild(_selectionCard);
+        _selectionCard.AddChild(_selectionBody);
+        _selectionBody.MinimumSizeChanged+=()=>Callable.From(()=>LayoutCityHud(bar)).CallDeferred();
+        _selectionBody.AddChild(_tooltip);
+        var hoverActions=new HFlowContainer();hoverActions.AddThemeConstantOverride("separation",6);
+        _openStorage=new Button{Name="OpenStorageCard",CustomMinimumSize=new(0,40),Text=L("Открыть хранение","Open storage"),FocusMode=FocusModeEnum.None,Visible=false};
         _openStorage.Pressed+=()=>{if(_holdingKind.Length==0)return;OpenPlayerTablet();_playerTablet?.OpenHolding(_holdingKind,_holdingId);};
-        _openPlot=new Button{Name="OpenPlotCard",Text=L("Участок на карте","Plot on map"),FocusMode=FocusModeEnum.None,Visible=false};
+        _openPlot=new Button{Name="OpenPlotCard",CustomMinimumSize=new(0,40),Text=L("Участок на карте","Plot on map"),FocusMode=FocusModeEnum.None,Visible=false};
         _openPlot.Pressed+=()=>{if(_plotId==0)return;_cityMapPreferences.ApplyFocus(CityMapFocus.Property);_cityMapPreferences.SelectedKey="plot:"+_plotId.ToString(CultureInfo.InvariantCulture);_cityMapPreferences.Center(_plotX+.5,_plotZ+.5);OpenCityMap();};
-        hoverActions.AddChild(_openStorage);hoverActions.AddChild(_openPlot);_playChrome.AddChild(hoverActions);
+        hoverActions.AddChild(_openStorage);hoverActions.AddChild(_openPlot);_selectionBody.AddChild(hoverActions);
         _storageWarning=new Label{Name="StorageWarning",AutowrapMode=TextServer.AutowrapMode.WordSmart,MouseFilter=MouseFilterEnum.Ignore};_storageWarning.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);_storageWarning.OffsetLeft=16;_storageWarning.OffsetRight=-260;_storageWarning.OffsetTop=96;_storageWarning.OffsetBottom=158;_storageWarning.AddThemeColorOverride("font_color",new Color("ffcc75"));_playChrome.AddChild(_storageWarning);
+        foreach(var notice in new[]{_storageWarning,_playNotice})
+        {
+            notice.AddThemeStyleboxOverride("normal",CompactTabletDesign.Surface("fff6df",5));
+            notice.AddThemeColorOverride("font_color",new("713f22"));
+            notice.MaxLinesVisible=2;
+            notice.VisibilityChanged+=()=>LayoutCityHud(bar);
+        }
         var dock = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore, GrowVertical=GrowDirection.End };
         dock.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft);
         dock.OffsetTop = -132; dock.OffsetBottom = -16; dock.OffsetLeft = 16; dock.OffsetRight = -16;
@@ -161,7 +174,8 @@ public partial class Playfield
             button.TextOverrunBehavior=TextServer.OverrunBehavior.NoTrimming;
         }
         var goal=new VBoxContainer();
-        _goalTitle=TabletDesign.Heading("",18);_goalTitle.Name="StarterGoalTitle";_goalTitle.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        goal.AddThemeConstantOverride("separation",1);
+        _goalTitle=TabletDesign.Heading("",17);_goalTitle.Name="StarterGoalTitle";_goalTitle.SizeFlagsHorizontal=SizeFlags.ExpandFill;
         _goalHint=new Label{Name="StarterGoalHint",AutowrapMode=TextServer.AutowrapMode.WordSmart,Visible=false,MaxLinesVisible=6,TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis};_goalHint.AddThemeColorOverride("font_color",new Color("24312d"));
         _goalWhere=new Button{Name="StarterGoalWhere",Text=L("К цели","Go"),CustomMinimumSize=new(0,36)};
         _goalWhere.Pressed+=()=>{if(_goalStep is {} step)ShowGuide(step);};
@@ -172,7 +186,8 @@ public partial class Playfield
         var goalRow=TabletDesign.Flow();goalRow.AddChild(_goalWhere);goalRow.AddChild(_goalMore);goalRow.AddChild(hide);
         goal.AddChild(_goalTitle);goal.AddChild(goalRow);goal.AddChild(_goalHint);
         _goalBar=new PanelContainer{Name="StarterGoal",MouseFilter=MouseFilterEnum.Stop,Visible=false,Theme=CompactTabletDesign.ForPlayer(true)};
-        _goalBar.AddThemeStyleboxOverride("panel",new StyleBoxFlat{BgColor=new Color("f7f4ea"),ContentMarginLeft=8,ContentMarginRight=8,ContentMarginTop=4,ContentMarginBottom=4,CornerRadiusTopLeft=8,CornerRadiusTopRight=8,CornerRadiusBottomRight=8,CornerRadiusBottomLeft=8});
+        _goalBar.AddThemeStyleboxOverride("panel",new StyleBoxFlat{BgColor=new Color("f7f4ea"),ContentMarginLeft=8,ContentMarginRight=8,ContentMarginTop=2,ContentMarginBottom=2,CornerRadiusTopLeft=8,CornerRadiusTopRight=8,CornerRadiusBottomRight=8,CornerRadiusBottomLeft=8});
+        _goalBar.MinimumSizeChanged+=()=>Callable.From(()=>LayoutCityHud(bar)).CallDeferred();
         _goalBar.AddChild(goal);_playChrome.AddChild(_goalBar);
         void FitHud()
         {
@@ -208,54 +223,48 @@ public partial class Playfield
         ReferenceEquals(bar, _hudBar) && GodotObject.IsInstanceValid(bar) &&
         bar.IsInsideTree() && !bar.IsQueuedForDeletion();
 
-    private void FitTooltip(float width)
-    {
-        if(_tooltip is null)return;
-        _tooltip.CustomMinimumSize=new(width,0);
-        _tooltip.Size=new(width,Math.Max(1,_tooltip.GetCombinedMinimumSize().Y));
-    }
+    private ScrollContainer? _selectionCard;
+    private VBoxContainer? _selectionBody;
+
     private void LayoutCityHud(Control bar)
     {
         if (!IsCurrentHud(bar)) return;
-        float top=bar.Position.Y+bar.Size.Y;var safe=UiSafeArea.Read(bar);
+        var safe=UiSafeArea.Read(bar);
         var view=GetViewportRect().Size;
-        _roadCardTop=top+12;LayoutRoadWork();
-        if(_playNotice is not null){_playNotice.OffsetTop=top+8;_playNotice.OffsetBottom=top+42;_playNotice.OffsetLeft=16+(float)safe.Left;_playNotice.OffsetRight=-16-(float)safe.Right;}
-        if(_storageWarning is not null){_storageWarning.OffsetTop=top+44;_storageWarning.OffsetBottom=top+100;_storageWarning.OffsetRight=-16-(float)safe.Right;}
-        if(_goalHint is not null)_goalHint.MaxLinesVisible=view.Y<480?3:6;
-        if(_goalBar is {Visible:true})
+        float top=bar.Position.Y+bar.Size.Y+8;
+        float left=12+(float)safe.Left;
+        float available=view.X-left-12-(float)safe.Right;
+        foreach(var notice in new[]{_playNotice,_storageWarning})
         {
-            // Заголовок на своей строке и переносится. Иначе длинный английский текст сжимается до пары букв.
-            float available=view.X-24-(float)safe.Left-(float)safe.Right;
-            float width=Math.Min(available,340);
-            _goalBar.Position=new(12+(float)safe.Left,top+8);
-            _goalBar.CustomMinimumSize=new(width,0);
-            _goalBar.Size=new(width,Math.Max(_goalBar.GetCombinedMinimumSize().Y,1));
+            if(notice is not {Visible:true} || string.IsNullOrEmpty(notice.Text))continue;
+            notice.OffsetLeft=left;
+            notice.OffsetRight=-12-(float)safe.Right;
+            notice.OffsetTop=top;
+            notice.OffsetBottom=top+notice.GetCombinedMinimumSize().Y;
+            top+=notice.Size.Y+6;
         }
-        if(_tooltip is not null)
-        {
-            float left=16+(float)safe.Left;
-            float right=view.X-16-(float)safe.Right;
-            if(_goalBar is {Visible:true})
-            {
-                float beside=right-(_goalBar.Position.X+_goalBar.Size.X)-8;
-                if(beside>=180)
-                {
-                    _tooltip.Position=new(_goalBar.Position.X+_goalBar.Size.X+8,_goalBar.Position.Y);
-                    FitTooltip(Math.Min(330,beside));
-                }
-                else
-                {
-                    _tooltip.Position=new(left,_goalBar.Position.Y+_goalBar.Size.Y+8);
-                    FitTooltip(Math.Min(330,Math.Max(120,right-left)));
-                }
-            }
-            else
-            {
-                _tooltip.Position=new(left,top+8);
-                FitTooltip(Math.Min(330,Math.Max(120,right-left)));
-            }
-        }
+        _roadCardTop=top+4;
+        LayoutRoadWork();
+        if(_selectionCard is null || _selectionBody is null || _goalBar is null)return;
+        float bottom=_bottomChrome is {Visible:true} && _contextActions is {Visible:true}
+            ? _bottomChrome.Position.Y-8 : view.Y-(float)safe.Bottom-12;
+        bool clear=_contextActions?.Expanded!=true && _roadWorkCard==null && !_tabletState.IsOpen && _helpOverlay==null;
+        bool selected=clear && (_tooltip?.Visible==true || _openPlot?.Visible==true || _openStorage?.Visible==true);
+        bool goals=clear && _friendly && _guideVisible && _goalStep!=null && _surface==Surface.Play;
+        bool stacked=available<560;
+        float width=stacked?available:Math.Min(340,available*.54f-8);
+        if(_goalHint!=null)_goalHint.MaxLinesVisible=view.Y<480?2:6;
+        _goalBar.Position=new(left,top);
+        _goalBar.CustomMinimumSize=new(width,0);
+        _goalBar.Size=new(width,Math.Max(_goalBar.GetCombinedMinimumSize().Y,1));
+        _goalBar.Visible=goals;
+        if(stacked && goals)top+=_goalBar.Size.Y+8;
+        if(stacked && _stick is {Visible:true})bottom=Math.Min(bottom,_stick.GetGlobalRect().Position.Y-8);
+        _selectionCard.Visible=selected && bottom>top+24;
+        if(!_selectionCard.Visible)return;
+        float cardWidth=stacked?available:Math.Min(366,available*.46f);
+        _selectionCard.Position=new(left+available-cardWidth,top);
+        _selectionCard.Size=new(cardWidth,Math.Min(bottom-top,Math.Max(56,_selectionBody.GetCombinedMinimumSize().Y+2)));
     }
     private void LoadInterface()
     {
@@ -333,6 +342,11 @@ public partial class Playfield
         _goalWhere.Text = purchase?.Label ?? StarterGoalUi.Action(step,_language,guiding);
         _goalWhere.Disabled = purchase is { Enabled: false } || !StarterGoalUi.CanOpen(step);
         _goalWhere.TooltipText = purchase?.Details ?? "";
+        if(purchase is {Enabled:false})
+        {
+            _goalHint.Visible=true;
+            _goalHint.Text=purchase.Details+(_goalOpen?"\n"+_goalHint.Text:"");
+        }
         if (_hudBar is { } bar)
         {
             LayoutCityHud(bar);
@@ -350,7 +364,7 @@ public partial class Playfield
             _contextActions.CollapsedChanged+=collapsed=>{_contextCollapsed=collapsed;LayoutContextDock();};
             if(_contextCollapsed)_contextActions.Dismiss();
             _contextActions.ExpansionChanged+=expanded=>
-            {if(expanded){StopHeading();_waitRelease=true;}else _contextDismissTouch=false;if(_contextShield is not null)_contextShield.Visible=expanded;ApplyPause();};
+            {if(expanded){StopHeading();_waitRelease=true;}else _contextDismissTouch=false;if(_contextShield is not null)_contextShield.Visible=expanded;ApplyPause();if(_hudBar!=null)LayoutCityHud(_hudBar);};
             _contextActions.Resized+=LayoutContextDock;
         }
         _contextActions.Friendly=_friendly;
@@ -372,13 +386,21 @@ public partial class Playfield
             var viewport=GetViewportRect().Size;var safe=UiSafeArea.Read(dock);
             if(_contextActions.Pressing&&_contextViewport==viewport)return;
             float width=_contextActions.DockWidth(viewport.X-(float)safe.Left-(float)safe.Right-24);
+            bool reserveStick=_stick is {Visible:true} && viewport.Y<500 && viewport.X-safe.Left-safe.Right>=584 && !_contextActions.Expanded;
+            if(reserveStick)width=Math.Min(width,viewport.X-(float)safe.Left-(float)safe.Right-184);
             dock.Size=new(width,0);
             float height=Math.Max(dock.Size.Y,_contextActions.Size.Y);
             var point=new Vector2(_contextActions.Dismissed?viewport.X-(float)safe.Right-width-12:((float)safe.Left+viewport.X-(float)safe.Right-width)/2,viewport.Y-height-(float)safe.Bottom-12);
             float left=(float)safe.Left+12,right=Math.Max(left,viewport.X-(float)safe.Right-width-12);
             float bottom=Math.Max((float)safe.Top+12,viewport.Y-(float)safe.Bottom-height-12),top=Math.Min(_roadCardTop+8,bottom);
+            if(reserveStick)left+=160;
+            float previous=dock.Position.Y;
             dock.Position=new(Math.Clamp(point.X,left,right),Math.Clamp(point.Y,top,bottom));
-            _stick?.AvoidBottom(_contextActions.IsVisibleInTree()?height:0);
+            // Нижний левый угол свободен, когда действия начинаются правее стика.
+            bool beside=dock.Position.X>=(float)safe.Left+172;
+            _stick?.AvoidBottom(_contextActions.IsVisibleInTree() && !beside?height:0);
+            if((!Mathf.IsEqualApprox(previous,dock.Position.Y) || _contextViewport!=viewport) && _hudBar!=null)
+                LayoutCityHud(_hudBar);
             _contextViewport=viewport;
         }
         finally{_layingContext=false;}

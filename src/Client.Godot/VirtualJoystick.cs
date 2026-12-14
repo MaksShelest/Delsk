@@ -7,7 +7,14 @@ public partial class VirtualJoystick : Control
     private readonly TravelStick _stick=new();
     private Vector2 _point;
     private float _bottom=156;
-    public void AvoidBottom(float height){_bottom=Math.Max(156,height+24);ApplyInsets();}
+    public void AvoidBottom(float height)
+    {
+        var size=GetViewportRect().Size;
+        float bottom=size.Y<500 ? Math.Max(12,height+14) : Math.Max(size.X<584?104:156,height+24);
+        if(Mathf.IsEqualApprox(bottom,_bottom))return;
+        _bottom=bottom;
+        ApplyInsets();
+    }
     private void ApplyInsets(){var safe=UiSafeArea.Read(this);OffsetLeft=20+(float)safe.Left;OffsetRight=164+(float)safe.Left;OffsetTop=-_bottom-144-(float)safe.Bottom;OffsetBottom=-_bottom-(float)safe.Bottom;}
     private int _finger=-1;
     public TravelHeading Heading=>_stick.Heading;

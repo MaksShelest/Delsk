@@ -18,7 +18,7 @@ public partial class SkinPreview : SubViewportContainer
     {
         if(_model is not null){_world.RemoveChild(_model);_model.QueueFree();}
         _model=model;
-        if(person && model.GetMeta("skin_set").AsString()=="cozy")model.RotationDegrees=new(0,180,0);
+        if(person && model.GetMeta("skin_set").AsString()!="classic")model.RotationDegrees=new(0,180,0);
         _world.AddChild(model);
         foreach(var label in model.GetChildren().OfType<Label3D>())label.Visible=false;
         var bounds=WorldProportions.Bounds(model);var target=bounds.GetCenter()+model.Position;

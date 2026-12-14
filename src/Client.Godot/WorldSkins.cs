@@ -3,7 +3,7 @@ using Simulation.Core;
 using Simulation.Hosting;
 
 /// <summary>Replaceable visuals only. Original factories remain the primary/fallback set.</summary>
-public static class WorldSkins
+public static partial class WorldSkins
 {
     public static AppearancePreferences Preferences { get; private set; } = new();
     public static int Revision { get; private set; }
@@ -11,7 +11,6 @@ public static class WorldSkins
     private static readonly Dictionary<string,PackedScene> PeopleRigs = new(StringComparer.Ordinal);
     private static readonly HashSet<string> Missing = new(StringComparer.Ordinal);
     public static bool FieldLodReady { get; private set; }
-    public static void Configure(AppearancePreferences preferences) { Preferences=preferences.Normalize(); Revision++; }
     public static string ActorName(long actor,string language) => AppearanceCatalog.Name(Preferences.ForActor(actor),language)+" #"+actor;
     private static bool LegacyField(string key) => key is "WheatField" or "BeetField" or "Pasture_1Cow" or "Pasture_2Cow" or "EmptyField";
     private static Mesh SharedMesh(string key)
@@ -61,13 +60,13 @@ public static class WorldSkins
     }
     private static Node3D? PersonRig(string key)
     {
-        string path="res://skins/cozy/"+key+".res";
+        string path=(Look?.RigDirectory ?? "res://skins/cozy/")+key+".res";
         if(!ResourceLoader.Exists(path)) return null;
-        if(!PeopleRigs.TryGetValue(key,out var packed))
+        if(!PeopleRigs.TryGetValue(path,out var packed))
         {
             packed=GD.Load<PackedScene>(path);
             if(packed is null) return null;
-            PeopleRigs[key]=packed;
+            PeopleRigs[path]=packed;
         }
         var rig=packed.Instantiate<Node3D>();
         if(rig.FindChild("LeftLeg",true,false) is null||rig.FindChild("RightLeg",true,false) is null||rig.FindChild("LeftArm",true,false) is null||rig.FindChild("RightArm",true,false) is null)
@@ -82,23 +81,24 @@ public static class WorldSkins
         Node3D geometry;
         // Classic уже смотрит в −Z. У Cozy лицо исходной модели на +Z, а запечённый риг локально разворачивает его на −Z.
         string asset=AppearanceCatalog.People[Preferences.ForActor(actor)].Asset;
-        if(Preferences.PeopleSet==AppearancePreferences.Cozy && PersonRig(asset) is {} rig)geometry=rig;
+        if((Look!=null || Preferences.PeopleSet==AppearancePreferences.Cozy) && PersonRig(asset) is {} rig)geometry=rig;
         else if(Preferences.PeopleSet==AppearancePreferences.Cozy && Model(asset,1) is {} model)geometry=model;
         else
         {
             geometry=WorldModels.Person(human?new("eef0dc"):MapSymbols.ActorColor(actor,false),caption);
             foreach(var label in geometry.GetChildren().OfType<Label3D>()){geometry.RemoveChild(label);label.Free();}
         }
-        var original=WorldProportions.Fit(geometry,new(WorldProportions.PersonWidth,WorldProportions.PersonHeight,WorldProportions.PersonWidth));
-        original.Name="Appearance";original.SetMeta("skin_set",Preferences.PeopleSet);
-        if(Preferences.PeopleSet==AppearancePreferences.Cozy)original.SetMeta("skin_id",AppearanceCatalog.People[Preferences.ForActor(actor)].Asset);
-        original.AddChild(new Label3D{Name="Caption",Text=caption,FontSize=24,PixelSize=.0021f,Position=new(0,WorldProportions.CaptionHeight,0),Billboard=BaseMaterial3D.BillboardModeEnum.Enabled,OutlineSize=5,Modulate=Colors.White});
+        var original=WorldProportions.Fit(geometry,Look?.PersonSize ?? new(WorldProportions.PersonWidth,WorldProportions.PersonHeight,WorldProportions.PersonWidth));
+        original.Name="Appearance";original.SetMeta("skin_set",Look==null ? Preferences.PeopleSet : Preferences.VisualPackId);
+        if(Look!=null || Preferences.PeopleSet==AppearancePreferences.Cozy)original.SetMeta("skin_id",AppearanceCatalog.People[Preferences.ForActor(actor)].Asset);
+        original.AddChild(new Label3D{Name="Caption",Text=caption,FontSize=24,PixelSize=.0021f,Position=new(0,Look==null ? WorldProportions.CaptionHeight : Look.PersonSize.Y+.16f,0),Billboard=BaseMaterial3D.BillboardModeEnum.Enabled,OutlineSize=5,Modulate=Colors.White});
         return original;
     }
-    public static Node3D Civic(CivicSite site)=>WorldModels.Civic(site,Preferences.ForModel(site.Kind=="town_hall"?"capital":site.Kind)==AppearancePreferences.Cozy);
+    public static Node3D Civic(CivicSite site)=>Look?.Civic(site) ?? WorldModels.Civic(site,Preferences.ForModel(site.Kind=="town_hall"?"capital":site.Kind)==AppearancePreferences.Cozy);
 
     public static Node3D Resource(PresentationMarker marker)
     {
+        if(Look!=null)return Look.Resource(marker);
         bool cozy=Preferences.ForModel("resource:"+marker.Label)==AppearancePreferences.Cozy;
         if(marker.Label is "grain" or "beet" or "milk" && !WorldArtScatter.ExperimentalCrops)
             return LegacyCrop(marker,cozy);
@@ -123,6 +123,7 @@ public static class WorldSkins
     }
     public static Node3D Building(PresentationMarker marker)
     {
+        if(Look!=null)return Look.Building(marker);
         if(marker.Kind=="capital")return WorldModels.EnterpriseExtent(marker,Preferences.ForModel("capital")==AppearancePreferences.Cozy?WorldModels.LegacyTownHall(true):Classic(WorldModels.LegacyTownHall(false)));
         string id=marker.Kind=="production"?marker.Label:marker.Kind;
         string key=id switch {"sawmill"=>"Sawmill","bakery"=>"Bakery","dairy"=>"Dairy","sugar-factory"=>"SugarFactory","confectionery"=>"Confectionery","shop"=>"MarketStall","capital"=>"CapitalTownHall",_=>""};
@@ -147,6 +148,7 @@ public static class WorldSkins
     }
     public static Node3D Truck(bool loaded)
     {
+        if(Look!=null)return Look.Vehicle("delivery",loaded);
         if(Preferences.ForModel("truck")==AppearancePreferences.Cozy && Model(loaded?"DeliveryTruck":"DeliveryTruckEmpty",1,reverse:true) is {} model)return Fitted(model,new(.42f,.45f,.75f));
         return Classic(Fitted(WorldModels.Truck(loaded),new(.42f,.45f,.75f)));
     }
@@ -155,6 +157,7 @@ public static class WorldSkins
         // Класс машины, а не текущий ресурс: свёкла не превращает комбайн в другую технику, руда не превращает горную машину в грузовик.
         string cls=WorldArtScatter.EquipmentClass(item);
         if(cls.Length==0)cls="extract_field";
+        if(Look!=null)return Look.Machine(cls,level);
         bool cozy=Preferences.ForModel("equipment")==AppearancePreferences.Cozy;
         string baked=cozy?cls switch{"extract_forest"=>"ForestHarvester","extract_field"=>"FieldHarvester",_=>""}:"";
         Node3D model;
@@ -181,6 +184,7 @@ public static class WorldSkins
     }
     public static Node3D Preview(string key) => key switch
     {
+        "warehouse" when Look!=null=>Look.Warehouse(new("warehouse",0,0,"warehouse",0,0){Footprint=[new(0,0)]},null),
         "truck"=>Truck(true),"equipment"=>Equipment("wood",1),
         _ when key.StartsWith("resource:",StringComparison.Ordinal)=>Resource(new("resource",0,0,key[9..],0,0){ResourceStock=100,ResourceCapacity=100}),
         "terminal" or "dealership"=>Civic(new CivicSite(key,key,Enumerable.Range(0,key=="terminal"?6:25).Select(i=>new Cell(i%(key=="terminal"?2:5),i/(key=="terminal"?2:5))).ToArray(),null,key=="dealership"?[new(0,3),new(1,3),new(2,3),new(3,3)]:null,[new(0,0),new(1,0),new(0,1),new(1,1)],new(0,2))),

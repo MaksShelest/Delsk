@@ -113,13 +113,19 @@ public partial class PresentationStage
         joint.Rotation=new(next,rest.Y,rest.Z);
     }
 
-    private void StepMechanisms()
+    private readonly Dictionary<long,Node3D> _driveWheels=[];
+    private float _mechanismTime;
+    private void StepMechanisms(float delta)
     {
+        if(_cameraDistance>12)return;
+        _mechanismTime+=delta;
+        foreach(var wheel in _driveWheels.Values)
+            if(wheel.GetMeta("turning",false).AsBool())wheel.RotateZ(delta*1.6f);
         foreach(var mover in _fleet.Values)
         {
             var arm=mover.Node.GetNodeOrNull<MeshInstance3D>("WorkArm");
             if(arm is null||!arm.Visible)continue;
-            arm.Rotation=new(Mathf.Sin(Time.GetTicksMsec()/1000f*2.2f)*0.16f,0,0);
+            arm.Rotation=new(Mathf.Sin(_mechanismTime*2.2f)*0.16f,0,0);
         }
     }
 
@@ -243,23 +249,23 @@ public partial class PresentationStage
 
     public void ShowActivity(PlayerView view)
     {
-        var marks=new List<(long Id,Vector3 At,Color Color,bool Arm)>();
+        var marks=new List<(long Id,Vector3 At,Color Color,bool Arm,string Icon)>();
         foreach(var unit in view.Enterprises)
         {
             string state=CityMap.ProductionState(unit);
             if(state is not ("Working" or "Stopped" or "Blocked"))continue;
             var building=view.Buildings.FirstOrDefault(b=>b.Id.Value==unit.Id.Value);if(building is null)continue;
             var color=state=="Working"?new Color("3f8f62"):state=="Stopped"?new Color("c4a15a"):new Color("b86a45");
-            marks.Add((unit.Id.Value,new Vector3(building.Position.X,1.35f,building.Position.Z),color,false));
+            marks.Add((unit.Id.Value,new Vector3(building.Position.X,1.35f,building.Position.Z),color,false,state=="Stopped"?"Ⅱ":state=="Blocked"?"!":"▶"));
         }
         foreach(var job in view.Storage?.Construction??[])
-            marks.Add((1_000_000+job.Id,new Vector3(job.Position.X,1.15f,job.Position.Z),new Color("d08a3a"),false));
+            marks.Add((1_000_000+job.Id,new Vector3(job.Position.X,1.15f,job.Position.Z),new Color("d08a3a"),false,"+"));
         foreach(var machine in view.Equipment??[])
         {
             if(CityMap.EquipmentState(machine)!="Harvesting")continue;
-            marks.Add((2_000_000+machine.Id.Value,new Vector3(machine.Position.X,1.05f,machine.Position.Z),new Color("6e9a62"),true));
+            marks.Add((2_000_000+machine.Id.Value,new Vector3(machine.Position.X,1.05f,machine.Position.Z),new Color("6e9a62"),true,"↻"));
         }
-        string key=string.Join(";",marks.Select(m=>$"{m.Id}:{m.At.X:0.0}:{m.At.Z:0.0}:{m.Color.ToHtml()}"));
+        string key=WorldSkins.Revision+"|"+string.Join(";",marks.Select(m=>$"{m.Id}:{m.At.X:0.0}:{m.At.Z:0.0}:{m.Color.ToHtml()}"));
         if(key==_activityKey)return;
         _activityKey=key;
         var live=new HashSet<long>();
@@ -270,8 +276,11 @@ public partial class PresentationStage
             {
                 var material=new StandardMaterial3D{ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded,AlbedoColor=mark.Color};
                 bead=new MeshInstance3D{Mesh=new SphereMesh{Radius=.055f,Height=.11f,RadialSegments=8,Rings=4},CastShadow=GeometryInstance3D.ShadowCastingSetting.Off,MaterialOverride=material};
+                bead.AddChild(new Label3D{Name="Status",FontSize=26,OutlineSize=5,PixelSize=.0035f,
+                    Position=new(0,.09f,0),Billboard=BaseMaterial3D.BillboardModeEnum.Enabled,VisibilityRangeEnd=12});
                 AddChild(bead);_activity[mark.Id]=bead;
             }
+            bead.GetNode<Label3D>("Status").Text=mark.Icon;
             bead.Position=mark.At;if(bead.MaterialOverride is StandardMaterial3D paint)paint.AlbedoColor=mark.Color;
             if(_fleet.TryGetValue(mark.Id-2_000_000,out var vehicle))EnsureArm(vehicle,mark.Arm);
         }
