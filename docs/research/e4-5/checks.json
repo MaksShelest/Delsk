@@ -1,0 +1,33 @@
+{
+  "n": 60,
+  "broken": {
+    "duplicate": "Sequence contains more than one matching element",
+    "missing": "Sequence contains no matching element",
+    "overflow": "Arithmetic operation resulted in an overflow.",
+    "wrongQuantity": "Freight receipt counters mismatch",
+    "extraFunding": "Delivery ledger mismatch",
+    "wrongReason": "Delivery ledger mismatch",
+    "afterCommit": "Delivery ledger mismatch"
+  },
+  "kits": {
+    "both": 1030,
+    "overflow": true
+  },
+  "first": "43b1c53facbb609aa06c77eac9815f927eb388ef1736c8bfa798701de319aba1",
+  "final": {
+    "Tick": 19060,
+    "state": "eccb4b86f584a9d53331d5b66f3942c04fc750d10586a664a469fa6b7412bb96",
+    "controllers": "974d9276f35effaab23cee958d0a409b0dcd976d771da301861cbdac5cedfc99",
+    "events": "45a159c16576a585486113293ae218f3d99d4ddb3e30acc4c3f6b7073fd158df",
+    "ledger": "1e8ad56df6e46ed455e1bcdef9b199b4526a381eb0043c2e040c48df53c730b9",
+    "commands": "84c00de351ea6db0d0e514f58e283d130ab591b678b07b28125517d4bbb7197b",
+    "results": "59b62271dce2013f566fd9e822a3cbb6593c2f368034422174330f2e57b1952f",
+    "samples": "3f5e13e681a1e6155e6e63328f37f3137d579093baab2553e36620d62dfeec47"
+  },
+  "replay": "eccb4b86f584a9d53331d5b66f3942c04fc750d10586a664a469fa6b7412bb96",
+  "observations": [
+    "4a075385dabedb65d6a5e79afc51a40e4219d811b8ebcf102ee6da0d44cbb166",
+    "433fbc614e3a491aaedb843049a66f4010e02c1722987c766a0020cb45555356",
+    "76576ef5eeaead8cd16add9132ca6058a0442de0df4c66890b478a94454f78e9"
+  ]
+}

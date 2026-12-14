@@ -1,0 +1,71 @@
+{
+  "fixture": true,
+  "single": {
+    "counts": [
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "hashes": [
+      "1ed3f84540bbe3e636970957716bd32087f0ea166f7ae2ccc3c66f611a922db2",
+      "2823ee84ea30d921d4fa99998bb7d510fe766ca851e533e8377fa7a812320983"
+    ],
+    "firstCompletion": [
+      "a"
+    ],
+    "peak": [
+      1,
+      0
+    ]
+  },
+  "dual": {
+    "counts": [
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "hashes": [
+      "1ed3f84540bbe3e636970957716bd32087f0ea166f7ae2ccc3c66f611a922db2",
+      "2823ee84ea30d921d4fa99998bb7d510fe766ca851e533e8377fa7a812320983"
+    ],
+    "firstCompletion": [
+      "b",
+      "a"
+    ],
+    "peak": [
+      1,
+      1
+    ]
+  },
+  "failure": {
+    "counts": [
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "hashes": [
+      "1ed3f84540bbe3e636970957716bd32087f0ea166f7ae2ccc3c66f611a922db2",
+      "2823ee84ea30d921d4fa99998bb7d510fe766ca851e533e8377fa7a812320983"
+    ],
+    "firstCompletion": [],
+    "peak": [
+      1,
+      0
+    ]
+  }
+}
