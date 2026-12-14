@@ -12,11 +12,11 @@ Delsk — одиночная 3D-игра с видом сверху и общи�
 
 ## Обычная партия на дату сверки
 
-Обычная новая партия собирается в `src/Simulation.Hosting/OrdinaryNewGame.cs` и профиле `src/Simulation.Hosting/VNextI6C8DBalanceProfile.cs`.
+Обычная новая партия собирается в `src/Simulation.Hosting/OrdinaryNewGame.cs` и по умолчанию использует `src/Simulation.Hosting/VNextI6C8DBalanceProfile.cs`.
 
-- Профиль `vnext-i6c8d-economic-balance-1`.
-- Карты `compact_valley_i6c8c` (Малая долина, 3–10 NPC) и `woodland_region_i6c8c` (Лесной край, 3 NPC).
-- Старт 200 монет, ставка 0,15, шаг 0,02, участок 2×3 за 600 монет, одноразовая поддержка первого предприятия.
+- Профиль по умолчанию — `vnext-i6c8d-economic-balance-1`. В настройках новой партии доступен [Real Economy v1](research/e5-1/README.md) с 300 монетами, ставкой 0,15, шагом 0,01 и участком за 360.
+- Карты `compact_valley_i6c8c` (Малая долина, 3–10 NPC), `long_tract_v1` (Длинный тракт, 3–10 NPC) и `woodland_region_i6c8c` (Лесной край, 3 NPC).
+- В I6-C8D старт 200 монет, ставка 0,15, шаг 0,02, участок 2×3 за 600 монет, одноразовая поддержка первого предприятия.
 - Независимые миры в `user://worlds-v1-production-recipes-1` (`src/Simulation.Hosting/SavedWorldStore.cs`).
 - Алгоритмические NPC доходят до первого предприятия. Уровни II–V в естественной длинной партии не подтверждены.
 - Лаборатория принимает отдельную политику Medium `strategic-medium-v1`. Требования расширения, данные естественной серии и результаты восстановления приведены в [отчёте E3](IMPLEMENTATION_REPORT_E3.md).
