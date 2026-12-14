@@ -6,15 +6,21 @@ const labels={queued:'Ожидает',running:'Выполняется',succeeded
 const money=n=>Number(n/100).toLocaleString('ru-RU',{maximumFractionDigits:2});
 const bytes=n=>n>1048576?(n/1048576).toFixed(1)+' МБ':n>1024?(n/1024).toFixed(1)+' КБ':n+' Б';
 let catalog,state={series:[]},draft,economy,scenario,profiles=[],members=[],customMembers=false,page='overview',selectedId=null,selected=new Set(),detailTab='overview',runsPage=0,worldPlayback=null,filePath='',fileCursor=0,journalCursor=0,diagAt=0,economyKey='',lastReport=null;
-function alertError(e){$('error').textContent=String(e.message??e);$('error').hidden=false;}
+function alertError(e){
+ if(e.selection&&e.selection!==attemptKey())return;
+ $('error').textContent=String(e.message??e);$('error').hidden=false;
+}
 function notice(text){$('notice').textContent=text;$('notice').hidden=false;setTimeout(()=>$('notice').hidden=true,7000);}
 async function copyText(text){
  await navigator.clipboard.writeText(text);
  notice('Скопировано');
 }
 async function api(path,data){
- const r=await fetch(path,{method:data===undefined?'GET':'POST',headers:{'X-Lab-Token':token,'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});
- const result=await r.json();if(!r.ok)throw Error(result.error??r.status);return result;
+ const selection=page==='detail'&&data===undefined&&path.includes('?')?attemptKey():null;
+ try{
+  const r=await fetch(path,{method:data===undefined?'GET':'POST',headers:{'X-Lab-Token':token,'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});
+  const result=await r.json();if(!r.ok)throw Object.assign(Error(result.error??r.status),{details:result.details});return result;
+ }catch(error){error.selection=selection;throw error;}
 }
 const attemptParams=()=>({id:selectedId,job:$('job').value,attempt:$('attempt').value});
 const query=(path,args)=>path+'?'+new URLSearchParams(args);
@@ -31,6 +37,7 @@ function selectNavigation(navPage){
  });
 }
 async function showPage(name){
+ if(page==='detail'&&name!=='detail'){$('analysis').dataset.selection='';selectionEpoch++;}
  const changed=page!==name;page=name;document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!=='page-'+name);
  const navPage={detail:'catalog',science:'new',hiring:'new',profiles:'models'}[name]??name;
  selectNavigation(navPage);
@@ -293,11 +300,8 @@ document.addEventListener('click',e=>{
  selectedId=series.id;runsPage=0;setDetailTab(button.dataset.openJob?'runs':'overview');
  $('detail-actions').open=false;
  $('job').replaceChildren();$('attempt').replaceChildren();
- showPage('detail').then(async()=>{
-  if(button.dataset.openJob){
-   $('job').value=button.dataset.openJob;updateAttempts();renderDetail();await loadDetailTab();
-  }
- }).catch(alertError);
+ if(button.dataset.openJob)$('job').add(new Option('',button.dataset.openJob));
+ showPage('detail').catch(alertError);
 });
 for(const id of ['search','show-archive','filter-type','filter-status','filter-map','filter-model','filter-date'])$(id).addEventListener('input',renderCatalog);
 async function refresh(){
@@ -331,6 +335,7 @@ function showFinalProgress(series,job){
 }
 function renderDetail(){
  const s=currentSeries();if(!s){showPage('catalog');return;}
+ if($('detail-name').dataset.series!==s.id)$('attempt').replaceChildren();
  $('detail-name').textContent=s.name??s.plan.id;$('detail-id').textContent=s.id+' · '+(/^[0-9a-f]{40}$/.test(s.commit||'')?(s.commitVerified?'Git '+s.commit.slice(0,12):'Git '+s.commit.slice(0,12)+' · есть незафиксированные изменения'):'коммит Git не подтверждён');$('archive').textContent=s.archived?'Вернуть из архива':'В архив';
  const hiring=!!s.plan.hiring;
  const hiringTabs=['hiring','runs','files','diagnostics'];
@@ -345,20 +350,28 @@ function renderDetail(){
  const old=$('job').value,html=s.jobs.map(j=>'<option value="'+esc(j.id)+'">'+esc(j.id)+' · '+labels[j.status]+'</option>').join('');
  if($('job').innerHTML!==html){$('job').innerHTML=html;if(s.jobs.some(j=>j.id===old))$('job').value=old;else $('job').value=(active??s.jobs[0]).id;updateAttempts();}
  const chosen=currentJob();
- if(!active&&!hiring&&detailTab==='overview'&&chosen?.attempt&&Number($('attempt').value)===chosen.attempt){
+ if(chosen&&$('attempt').options.length!==chosen.attempt)updateAttempts();
+ const latest=Number($('attempt').value)===chosen?.attempt;
+ const selection=JSON.stringify(attemptParams());
+ if($('analysis').dataset.selection!==selection){
+  $('analysis').dataset.selection=selection;selectionEpoch++;
+  $('analysis').open=false;$('analysis-text').hidden=true;$('analysis-text').value='';$('analysis-status').textContent='';
+  filePath='';fileCursor=0;$('file-list').replaceChildren();clearPreview();
+  setContent('diagnostics','');$('journal').replaceChildren();$('metrics').replaceChildren();
+  $('economy-report').replaceChildren();$('npc-report').replaceChildren();lastReport=null;economyKey='';
+  $('error').hidden=true;
+ }
+ refreshStorage(latest?chosen?.status:'history');
+ if(!active&&!hiring&&detailTab==='overview'&&chosen?.attempt&&latest){
   showFinalProgress(s,chosen);
  }else{
   finalCardKey='';
-  $('live-progress').hidden=!active;
-  if(active)setContent('live-progress',performanceFacts(p,s,active));
+  $('live-progress').hidden=!active||!latest;
+  if(active&&latest)setContent('live-progress',performanceFacts(p,s,active));
  }
  $('analysis').hidden=!chosen?.attempt;
  const finalAttempt=chosen?.status==='succeeded'&&Number($('attempt').value)===chosen.attempt;
  $('pack-analysis').textContent=finalAttempt?'Скачать пакет результата .zip':'Скачать пакет текущего снимка .zip';
- if($('analysis').dataset.selection!==attemptKey()){
-  $('analysis').dataset.selection=attemptKey();$('analysis').open=false;
-  $('analysis-text').hidden=true;$('analysis-status').textContent='';
- }
  if(!hiring){
   const plan=s.plan,latest=Number($('attempt').value)===chosen?.attempt;
   const metrics=latest?chosen?.metrics:null;
@@ -390,7 +403,15 @@ function renderDetail(){
   b.hidden=hiring||!active||(b.dataset.control==='running'&&p?.status!=='paused')||(b.dataset.control==='paused'&&p?.status==='paused');
  });
 }
-function updateAttempts(){const job=currentJob();if(!job)return;const old=$('attempt').value;$('attempt').innerHTML=Array.from({length:job.attempt},(_,i)=>'<option>'+(i+1)+'</option>').join('');$('attempt').value=old&&Number(old)<=job.attempt?old:String(job.attempt);$('world-slider').max=job.progress?.tick??job.metrics?.ticks??job.ticks;}
+function updateAttempts(){
+ const job=currentJob();if(!job)return;
+ const select=$('attempt'),scope=JSON.stringify([selectedId,job.id]);
+ const previous=select.dataset.scope===scope?Number(select.value):0;
+ select.dataset.scope=scope;
+ select.replaceChildren(...Array.from({length:job.attempt},(_,i)=>new Option(String(i+1))));
+ select.value=String(previous&&previous<=job.attempt?previous:job.attempt);
+ $('world-slider').max=job.progress?.tick??job.metrics?.ticks??job.ticks;
+}
 $('job').addEventListener('change',()=>{ $('attempt').value='';updateAttempts();renderDetail();loadDetailTab().catch(alertError);});
 $('attempt').addEventListener('change',()=>{renderDetail();loadDetailTab().catch(alertError);});
 bind('resume-checkpoint',async()=>{await api('/api/resume-attempt',attemptParams());$('attempt').value='';await refresh();});
@@ -406,7 +427,23 @@ bind('duplicate',async()=>{const r=await manage('duplicate');
 });
 bind('delete',async()=>{if(confirm('Удалить опыт и все его файлы с диска?')){await manage('delete');selected.delete(selectedId);await refresh();await showPage('catalog');}});
 bind('bulk-delete',async()=>{if(!selected.size)throw Error('Выберите опыты');if(confirm('Удалить выбранные опыты и все их файлы с диска?')){await api('/api/manage',{action:'delete',selected:[...selected]});selected.clear();await refresh();}});
-async function download(url,name){const r=await fetch(url,{headers:{'X-Lab-Token':token}});if(!r.ok){const e=await r.json();throw Error(e.error);}const link=document.createElement('a');link.href=URL.createObjectURL(await r.blob());link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}
+function saveBlob(blob,name){
+ const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name;
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+async function download(url,name,current){
+ const key=page==='detail'?attemptKey():null;
+ current??=()=>!key||key===attemptKey();
+ try{
+  const r=await fetch(url,{headers:{'X-Lab-Token':token}});
+  if(!r.ok){const e=await r.json();throw Object.assign(Error(e.error),{details:e.details});}
+  const details=JSON.parse(r.headers.get('X-Delsk-Export')||'{}');
+  const blob=await r.blob();
+  if(!current())return;
+  saveBlob(blob,details.incomplete?name.replace(/\.zip$/,'-partial.zip'):name);
+  return details;
+ }catch(error){if(current())throw error;}
+}
 bind('inspect-world-3d',async()=>{
  const selection=attemptParams();
  if(!selection.attempt)throw Error('Выберите записанную попытку');
@@ -452,13 +489,15 @@ async function loadDetailTab(){
  if(detailTab==='diagnostics')await loadDiagnostics();
 }
 function renderMetrics(){const job=currentJob(),m=job?.metrics;
+ if(job&&Number($('attempt').value)!==job.attempt){$('metrics').textContent='Выбрана предыдущая попытка. Графики построены по её файлам.';return;}
  const study=m?.modelStudy??job?.modelStudyResult;
  const modelNote=study?'<p>'+esc(study.provider+' · '+study.status+' · запросов '+study.total.requests+' · принятых команд '+study.total.acceptedCommands+' · fallback '+study.total.fallbacks+(study.failure?' · '+study.failure:''))+'</p>'+involvement(study.total):'';
  if(!m){$('metrics').innerHTML=modelNote||'Результаты появятся после успешного завершения.';return;}
  $('metrics').innerHTML='<div class="metric-grid">'+[['Оценка капитала',money(m.capitalMinor)+' мон.'],['Стоимость выпуска',money(m.outputBaseMinor)+' мон.'],['Занятость',m.employment+' чел.'],['Просрочки',m.lateDeliveries+m.latePickups]].map(([a,b])=>'<div class="metric"><span>'+a+'</span><strong>'+b+'</strong></div>').join('')+'</div>'+modelNote+'<p>'+esc(m.profitDefinition)+'</p>';
 }
 let worldRequest=0;
-const attemptKey=()=>JSON.stringify(attemptParams());
+let selectionEpoch=0;
+const attemptKey=()=>JSON.stringify([selectionEpoch,attemptParams()]);
 async function loadWorld(){
  const selection=attemptParams(),key=attemptKey(),frames=currentJob()?.recordWorld!==false;
  const info=await api(query('/api/inspection',selection));
@@ -499,14 +538,38 @@ $('world-slider').addEventListener('change',()=>{$('world-tick').value=$('world-
 $('world-point').addEventListener('change',()=>{$('world-tick').value=$('world-point').value;openWorld().catch(alertError);});
 bind('play-frames',()=>{if(worldPlayback){stopPlayback();return;}$('play-frames').textContent='Пауза просмотра';let busy=false;worldPlayback=setInterval(async()=>{if(busy)return;busy=true;try{if(Number($('world-tick').value)>=Number($('world-slider').max)){stopPlayback();return;}$('world-tick').value=Number($('world-tick').value)+1;await openWorld();}catch(e){stopPlayback();alertError(e);}finally{busy=false;}},350);});
 async function loadFiles(){
- const data=await api(query('/api/describe',{id:selectedId})),base=prefix();
- $('file-list').innerHTML=data.files.filter(f=>!f.path.startsWith('runs/')||f.path.startsWith(base)).map(f=>'<button data-file="'+esc(f.path)+'">'+esc(f.path)+' <span class="muted">'+bytes(f.bytes)+'</span></button>').join('');
+ const key=attemptKey(),base=prefix(),checks='checks/'+$('job').value+'-a'+$('attempt').value+'.';
+ try{
+  const data=await api(query('/api/describe',{id:selectedId}));
+  if(key!==attemptKey())return;
+  $('file-list').innerHTML=data.files.filter(f=>f.path.startsWith('runs/')?f.path.startsWith(base):
+    !f.path.startsWith('checks/')||f.path.startsWith(checks)).map(f=>'<button data-file="'+esc(f.path)+'">'+esc(f.path)+' <span class="muted">'+bytes(f.bytes)+'</span></button>').join('');
+ }catch(error){if(key===attemptKey())throw error;}
 }
-$('file-list').addEventListener('click',e=>{const b=e.target.closest('[data-file]');if(b){filePath=b.dataset.file;fileCursor=0;previewFile().catch(alertError);}});
-async function previewFile(){const r=await api(query('/api/preview',{id:selectedId,path:filePath,cursor:fileCursor}));$('file-name').textContent=filePath;$('file-preview').textContent=r.text;fileCursor=r.nextCursor;$('file-more').hidden=!r.hasMore;$('file-download').hidden=false;}
-bind('file-more',previewFile);bind('file-download',()=>download('/files/'+selectedId+'/'+filePath,filePath.split('/').pop()));
+function clearPreview(){
+ $('file-name').textContent='Выберите файл';$('file-preview').textContent='';
+ $('file-download').hidden=true;$('file-more').hidden=true;
+}
+$('file-list').addEventListener('click',e=>{const b=e.target.closest('[data-file]');if(b){clearPreview();filePath=b.dataset.file;fileCursor=0;previewFile().catch(alertError);}});
+async function previewFile(){
+ const key=attemptKey(),path=filePath,cursor=fileCursor;
+ $('file-name').textContent=path;
+ $('file-download').hidden=false;
+ if(path.endsWith('/decisions.jsonl.gz')){
+  $('file-preview').textContent='Сжатый журнал решений. Скачайте исходный файл для просмотра.';
+  return;
+ }
+ try{
+  const r=await api(query('/api/preview',{id:selectedId,path,cursor}));
+  if(key!==attemptKey()||path!==filePath||cursor!==fileCursor)return;
+  $('file-preview').textContent=r.text;fileCursor=r.nextCursor;$('file-more').hidden=!r.hasMore;
+ }catch(error){if(key===attemptKey()&&path===filePath)throw error;}
+}
+bind('file-more',previewFile);bind('file-download',()=>download('/files/'+encodeURIComponent(selectedId)+'/'+filePath.split('/').map(encodeURIComponent).join('/'),filePath.split('/').pop()));
 async function loadJournal(){
+ const key=attemptKey();
  const r=await api(query('/api/journal',{...attemptParams(),kind:$('journal-kind').value,actor:$('journal-actor').value,tick:$('journal-tick').value,search:$('journal-search').value,important:$('journal-important').checked,cursor:journalCursor}));
+ if(key!==attemptKey())return;
  $('journal').innerHTML=r.rows.length?r.rows.map(row=>'<details class="journal-row"><summary>Шаг '+esc(row.tick)+' · участник '+esc(row.actorId?.value??row.actorId??row.actor?.value??row.actor??'—')+' · '+esc(row.type??row.stage??row.decision?.goal??row.reply?.outcome??'Запись')+'</summary><pre>'+esc(JSON.stringify(row,null,2))+'</pre></details>').join(''):'<p class="muted">На этой странице совпадений нет.</p>';journalCursor=r.nextCursor;$('journal-more').hidden=!r.hasMore;
 }
 bind('journal-load',()=>{journalCursor=0;return loadJournal();});bind('journal-more',loadJournal);
@@ -861,7 +924,7 @@ async function loadEconomy(){
   const report=await api(query('/api/economy',attemptParams()));
   if(key!==economyKey||attempt!==attemptKey())return;
   lastReport=report;paintEconomy();
- }catch(error){if(key===economyKey)economyKey='';throw error;}
+ }catch(error){if(key===economyKey&&attempt===attemptKey()){economyKey='';throw error;}}
 }
 function samaraClock(iso){
  const t=Date.parse(iso);if(!Number.isFinite(t))return '—';
@@ -944,21 +1007,24 @@ $('page-detail').addEventListener('click',e=>{
  copyText(report).catch(alertError);
 });
 async function loadDiagnostics(){
+ const key=attemptKey();
  const job=currentJob();if(!job||!$('attempt').value){$('diagnostics').textContent='Прогон ещё не начат.';return;}
  let progress=Number($('attempt').value)===job.attempt?job.progress:null;
  if(!progress){
   try{const file=await api(query('/api/preview',{id:selectedId,path:'runs/'+job.id+'/'+$('attempt').value+'/run-progress.json'}));progress=JSON.parse(file.text);}
   catch(e){progress=null;}
  }
+ if(key!==attemptKey())return;
  const latest=Number($('attempt').value)===job.attempt;
  const facts=latest&&job.status==='running'?'':performanceFacts(progress,currentSeries(),latest?job:null);
- const names=[...new Set(['checks/'+job.id+'-a'+$('attempt').value+'.stdout.log','checks/'+job.id+'-a'+$('attempt').value+'.stderr.log',...(job.logs||[]).map(path=>String(path).replace(/\\/g,'/').replace(selectedId+'/',''))])];
+ const names=[...new Set(['checks/'+job.id+'-a'+$('attempt').value+'.stdout.log','checks/'+job.id+'-a'+$('attempt').value+'.stderr.log',...(latest&&job.logs||[]).map(path=>String(path).replace(/\\/g,'/').replace(selectedId+'/',''))])];
  const blocks=[];
  for(const path of names){
+  if(key!==attemptKey())return;
   try{const r=await api(query('/api/preview',{id:selectedId,path,tail:'1'}));blocks.push('<h3>'+esc(path)+'</h3><p class="muted">'+bytes(r.size)+(r.cursor?' · показан конец, не весь файл':'')+'</p><pre>'+esc(r.text||'Журнал пуст')+'</pre>');}
   catch(e){blocks.push('<p class="muted">'+esc(path)+': '+esc(e.message)+'</p>');}
  }
- setContent('diagnostics',failureCard(job,Number($('attempt').value))+facts+(blocks.join('')||'<p>Журналов попытки пока нет.</p>'));
+ if(key===attemptKey())setContent('diagnostics',failureCard(job,Number($('attempt').value))+facts+(blocks.join('')||'<p>Журналов попытки пока нет.</p>'));
 }
 function ballotOptions(count, selected='self'){
  const options=[['self','За себя'],...Array.from({length:count},(_,i)=>[String(i+2),'NPC '+(i+2)])];
@@ -1314,30 +1380,91 @@ async function loadHiring(){
 }
 bind('hiring-download',()=>download('/files/'+encodeURIComponent(selectedId)+'/'+prefix()+'hiring-journal.jsonl','hiring-journal.jsonl'));
 
+let storageKey='',storageDetails={},exportRequest=0;
+function showStorage(details,message=''){
+ storageDetails={...storageDetails,...details};
+ const d=storageDetails,path=d.directory||'';
+ $('storage-path').textContent=path;
+ $('copy-path').disabled=!path;
+ const source={saved:'Исходные данные сохранены',partial:'Доступна часть исходных данных',
+  missing:'Исходных файлов нет',noDirectory:'Каталог попытки отсутствует'};
+ const report={pending:'Отчёт ещё не запрошен',working:'Готовлю отчёт…',ready:'Отчёт доступен',
+  failed:'Не удалось сформировать отчёт'};
+ const absent=['missing','noDirectory'].includes(d.dataState);
+ $('storage-state').textContent=[source[d.dataState]||(message?'Проверить исходные данные не удалось':'Проверяю исходные данные…'),
+  d.tick!=null?'тик '+d.tick:'',absent?'Отчёт недоступен':report[d.reportState],
+  d.incomplete?'Неполный ZIP':''].filter(Boolean).join(' · ');
+ $('storage').dataset.warning=String(!!(message||d.incomplete||d.reportState==='failed'||d.dataState&&d.dataState!=='saved'));
+ const notes=[];
+ if(message)notes.push(message);
+ if(d.missing?.length)notes.push('Отсутствуют или ещё записываются файлы '+d.missing.join(', ')+'.');
+ if(d.optionalMissing?.length)notes.push('Нет дополнительных файлов '+d.optionalMissing.join(', ')+'.');
+ const stages={selection:'Выбор попытки',missing:'Нет данных',read:'Ошибка чтения',format:'Ошибка формата или целостности',
+  report:'Подготовка Markdown',package:'Упаковка',filtered:'Фильтр чувствительных данных'};
+ for(const issue of (d.issues||[]).slice(0,3)){
+  notes.push([stages[issue.stage],issue.file,issue.reason,issue.exception].filter(Boolean).join(' · '));
+ }
+ if(d.diagnosticFile)notes.push('Откройте локальный файл диагностики — '+d.diagnosticFile);
+ else if(d.diagnosticFile===null)notes.push('Не удалось записать диагностику на диск.');
+ if(d.incomplete)notes.push('Проверьте разделы issues и excluded в manifest.json пакета.');
+ $('storage-notes').replaceChildren(...notes.map(line=>{const p=document.createElement('p');p.textContent=line;return p;}));
+}
+async function refreshStorage(status){
+ const key=attemptKey(),revision=key+status;
+ if(storageKey===revision)return;
+ storageKey=revision;
+ const params=attemptParams(),request=exportRequest;
+ $('storage').hidden=!params.attempt;
+ if(!params.attempt)return;
+ $('storage-identity').textContent='Серия '+params.id+' · задание '+params.job+' · попытка '+params.attempt;
+ storageDetails={};showStorage({});
+ const current=()=>key===attemptKey()&&storageKey===revision;
+ try{
+  const {details}=await api(query('/api/analysis/status',params));
+  if(!current())return;
+  // Карточка может загрузиться позже ответа на нажатие кнопки.
+  showStorage(request===exportRequest?details:{...details,...storageDetails});
+ }catch(error){
+  if(current()&&request===exportRequest)showStorage(error.details,error.message);
+ }
+}
+bind('copy-path',async()=>{
+ const key=attemptKey();
+ try{await navigator.clipboard.writeText($('storage-path').textContent);if(key===attemptKey())notice('Путь скопирован');}
+ catch{if(key===attemptKey())notice('Буфер недоступен. Выделите путь и скопируйте вручную.');}
+});
 for(const action of ['copy','save','pack'])bind(action+'-analysis',async()=>{
  const params=attemptParams(),key=attemptKey(),status=$('analysis-status'),out=$('analysis-text');
  if(!params.attempt)throw Error('Выберите начатую попытку');
- const name='Delsk-'+params.job+'-'+params.attempt;
+ const request=++exportRequest,current=()=>request===exportRequest&&key===attemptKey()&&page==='detail';
+ const name='Delsk-'+params.id+'-'+params.job+'-'+params.attempt;
  out.hidden=true;status.textContent=action==='pack'?'Собираю пакет…':'Готовлю отчёт…';
+ showStorage({reportState:'working',incomplete:false,issues:[],diagnosticFile:undefined});
  try{
   if(action==='pack'){
-   await download(query('/api/analysis.zip',params),name+'.zip');
-   if(key===attemptKey())status.textContent='Пакет передан браузеру.';
+   const details=await download(query('/api/analysis.zip',params),name+'.zip',current);
+   if(!current())return;
+   showStorage(details);
+   status.textContent=details.reportState==='failed'?'Скачан неполный пакет без Markdown. Причина указана в manifest.json.':
+    details.incomplete?'Скачан неполный пакет. Проверьте исключения в manifest.json.':'Пакет передан браузеру.';
    return;
   }
-  const {text,info}=await api(query('/api/analysis',params));
-  if(key!==attemptKey())return;
-  const tick=' · тик '+(info.tick??'неизвестен');
+  const {text,info,details}=await api(query('/api/analysis',params));
+  if(!current())return;
+  showStorage(details);
+  const tick=' · тик '+(info.tick??'неизвестен')+(details.dataState==='partial'?' · частичные данные':'');
   if(action==='save'){
-   const a=document.createElement('a');
-   a.href=URL.createObjectURL(new Blob([text],{type:'text/markdown;charset=utf-8'}));
-   a.download=name+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+   saveBlob(new Blob([text],{type:'text/markdown;charset=utf-8'}),name+'.md');
    status.textContent='Отчёт передан браузеру'+tick;
   }else{
-   try{await navigator.clipboard.writeText(text);status.textContent='Отчёт скопирован'+tick;}
-   catch{out.value=text;out.hidden=false;out.select();status.textContent='Буфер недоступен. Скопируйте выделенный текст или скачайте .md.';}
+   try{await navigator.clipboard.writeText(text);if(current())status.textContent='Отчёт скопирован'+tick;}
+   catch{if(current()){out.value=text;out.hidden=false;out.select();status.textContent='Буфер недоступен. Скопируйте выделенный текст или скачайте .md.';}}
   }
- }catch(e){status.textContent='Ошибка экспорта. '+e.message;}
+ }catch(error){
+  if(!current())return;
+  showStorage({reportState:'pending',...error.details},error.message);
+  status.textContent='Ошибка экспорта. '+error.message;
+ }
 });
 
 const rsKeys=['worlds','workers','cpu','memoryMiB','modelCpu','queue'];

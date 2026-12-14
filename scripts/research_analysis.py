@@ -183,13 +183,15 @@ class Snapshot:
             self.issues[name] = diagnostic(stage, error, name) | dict(reason=reason)
 
     def availability(self):
-        if not self.root.is_dir():
+        if self.live:
+            state = 'partial'
+        elif not self.root.is_dir():
             state = 'noDirectory'
         elif not self.progress and not any(n.startswith(self.prefix) and n[len(self.prefix):] not in
                                            ('resources.json', 'control.json', 'run-budget.json') for n in self.files):
             state = 'missing'
         elif (self.missing or any(i['stage'] in ('read','format') for i in self.issues.values())
-              or 'tick' in self.notes or self.live):
+              or 'tick' in self.notes):
             state = 'partial'
         else:
             state = 'saved'
