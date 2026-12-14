@@ -151,3 +151,20 @@ class SavedResultsTests(unittest.TestCase):
         self.assertNotIn(name, data)
         self.assertIn('SHA-256', json.loads(data['manifest.json'])['excluded'][name])
         self.assertTrue(self.header['incomplete'])
+
+    def test_read_failure_and_denied_diagnostics_do_not_block_other_files(self):
+        open_file = Path.open
+        def guarded(path, *args, **kwargs):
+            if path.name == 'manifest.json' or path.parent.name == 'diagnostics':
+                raise PermissionError('HIDDEN')
+            return open_file(path, *args, **kwargs)
+        with patch.object(Path, 'open', guarded):
+            status = self.get('/api/analysis/status')['details']
+            self.assertEqual('read', status['issues'][0]['stage'])
+            self.assertEqual('partial', status['dataState'])
+            self.assertIsNone(status['diagnosticFile'])
+            data = self.get('/api/analysis.zip')
+            self.assertIn('runs/second/1/commands.jsonl', data)
+            self.assertNotIn('runs/second/1/manifest.json', data)
+            self.assertNotIn(b'HIDDEN', b''.join(data.values()))
+            self.assertTrue(self.header['incomplete'])

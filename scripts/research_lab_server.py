@@ -18,12 +18,14 @@ from research_lab import DEFAULT, FACTORS, ROOT, unique, write
 
 
 def export_details(workspace, query, snap=None, failure=None):
-    from research_analysis import SECRET
+    from research_analysis import SECRET, diagnostic
     details = snap.availability() if snap else dict(issues=[])
     if snap:
         details.update(directory=str(snap.root), tick=snap.tick, incomplete=getattr(snap, 'incomplete', None))
     if failure:
         details['issues'].insert(0, failure)
+    if snap and not snap.live and snap.missing and not details['issues']:
+        details['issues'].append(diagnostic('missing', FileNotFoundError(), snap.prefix+snap.missing[0]))
     if not details['issues']:
         return details
 
@@ -109,7 +111,7 @@ def make_server(lab, port=8765):
                     stream.seek(0)
                     details = export_details(lab.workspace, q, snap)
                     # Короткий заголовок для браузера. Все исключения есть в манифесте.
-                    header = {k:details[k] for k in ('reportState','dataState','incomplete','tick','diagnosticFile')
+                    header = {k:details[k] for k in ('reportState','dataState','incomplete','tick','missing','diagnosticFile')
                               if k in details}
                     header['issues'] = details['issues'][:1]
                     self.send_response(200)

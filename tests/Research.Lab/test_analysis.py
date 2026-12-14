@@ -55,7 +55,7 @@ class AnalysisTests(unittest.TestCase):
             self.snapshot()
 
     def test_previous_attempt_has_its_own_selection(self):
-        self.job.update(attempt=2, status='succeeded', metrics=dict(result='LATER'), logs=['LATER'],
+        self.job.update(attempt=2, status='succeeded', metrics={2:'LATER','2':'conflict'}, logs=['LATER'],
                         diagnostics={'1':dict(kind='timeout'), '2':dict(kind='LATER')},
                         attemptStartTicks={'1':10,'2':12}, attemptOrigins={'1':None,'2':1})
         text, index, data = self.archive(self.snapshot())

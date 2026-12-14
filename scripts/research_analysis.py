@@ -3,6 +3,7 @@ import argparse
 import base64
 import copy
 import csv
+import errno
 import gzip
 import hashlib
 import io
@@ -105,13 +106,8 @@ class Snapshot:
         self.folder = folder.resolve()
         if type(attempt) is not int or not 1 <= attempt <= meta['job']['attempt']:
             raise InvalidSelection
-        self.meta = clean(meta)
-        self.job = job = self.meta['job']
-        self.attempt = attempt
-        self.prefix = f"runs/{job['id']}/{attempt}/"
-        self.root = self.folder / self.prefix
-        if not valid_name(self.prefix.rstrip('/')) or self.root.resolve() != self.root:
-            raise ValueError('Недопустимый каталог попытки')
+        # Отбрасываем поля других попыток до обхода и проверки метаданных.
+        job = meta['job'].copy()
         current = attempt == job['attempt']
         if not current:
             for field in ('metrics', 'result', 'error', 'command', 'check', 'logs', 'artifacts',
@@ -119,7 +115,14 @@ class Snapshot:
                 job.pop(field, None)
         for field in ('attemptOrigins', 'attemptStartTicks', 'diagnostics'):
             if field in job:
-                job[field] = {k:v for k,v in job[field].items() if k == str(attempt)}
+                job[field] = {k:v for k,v in job[field].items() if str(k) == str(attempt)}
+        self.meta = clean(meta | dict(job=job))
+        self.job = job = self.meta['job']
+        self.attempt = attempt
+        self.prefix = f"runs/{job['id']}/{attempt}/"
+        self.root = self.folder / self.prefix
+        if not valid_name(self.prefix.rstrip('/')) or self.root.resolve() != self.root:
+            raise InvalidSelection
         self.live = current and job['status'] in ('running', 'paused')
         self.notes = {}
         self.issues = {}
@@ -145,6 +148,8 @@ class Snapshot:
                          heartbeat=self.progress.get('heartbeatAt'), rules=self.progress.get('rulesVersion'),
                          configHash=self.progress.get('configHash'), heartbeatVersion=self.progress.get('version'))
         self.freeze()
+        if self.summary and self.tick is not None and self.summary.get('tick') != self.tick:
+            self.record(self.prefix+'summary.json', 'тик сводки не совпадает с границей снимка', ValueError())
         expected = ['hiring-summary.json','hiring-journal.jsonl'] if 'hiring' in job else list(REQUIRED)
         if not self.live:
             closed = self.read('export-complete.json')
@@ -203,6 +208,8 @@ class Snapshot:
         try:
             from research_analysis_report import report
             text = report(self)
+            if not text.strip():
+                raise ValueError()
             text.encode('utf-8')
         except Exception as error:
             self.report_state = 'failed'
@@ -426,6 +433,8 @@ class Snapshot:
                 except (UnicodeError, json.JSONDecodeError) as error:
                     self.record(name, 'не удалось прочитать текст или JSON', error)
                 except OSError as error:
+                    if error.errno == errno.ENOSPC:
+                        raise PackageError(name) from error
                     self.record(name, 'файл недоступен для чтения', error)
                 except (ValueError, IndexError, csv.Error, RecursionError) as error:
                     self.record(name, 'ошибка формата или превышен лимит чтения', error)
