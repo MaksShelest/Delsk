@@ -878,7 +878,7 @@ function performanceFacts(p,series,job){
  const ending={succeeded:'Завершён',completed:'Завершён',failed:'Ошибка',cancelled:'Остановлен',timeout:'Истёк лимит',interrupted:'Прерван'};
  const finished=ending[job?.status]??ending[p.status];
  const phase={checkpointing:'Сохранение',exporting:'Экспорт','waiting-model':'Ожидание модели',voting:'Голосование','model-preflight':'Проверка модели'}[p.status];
- const status=finished??(paused?'На паузе':'Выполняется');
+ const status=finished??(paused?labels.paused:labels.running);
  const counter=n=>n==null?'—':String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
  const pct=p.percent??(p.target?100*p.tick/p.target:0);
  const total=counter(p.tick)+' / '+counter(p.target)+' тиков · '+Number(pct).toFixed(1).replace('.',',')+'%';
