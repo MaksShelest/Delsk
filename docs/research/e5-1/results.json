@@ -1,0 +1,1891 @@
+[
+  {
+    "arm": "A",
+    "seed": 42,
+    "ticks": 10000,
+    "scenario": "compact_valley_i6c8c",
+    "profile": "vnext-i6c8d-economic-balance-1",
+    "profileHash": "4ba9603431be9ba4f3af19e4cfb6ff78576e8a79a1863df9489b85b38dbe3833",
+    "stateHash": "72d62bb499946a0065e49b06c1646e486e6501cdb1e3be9a3906dd1d41c9885e",
+    "controllerHash": "9526210e1c5e780398cc647d26dae3d0051e0bb9f7e747c93339e8897727d979",
+    "runner": "b3e52221c65f84fdb252c72b00273b5936a8615ba311379d2e819a49c9da92f3",
+    "npc": [
+      {
+        "id": 2,
+        "available": 113391,
+        "cash": 113391,
+        "capital": 303091,
+        "xp": 300,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 123299
+      },
+      {
+        "id": 3,
+        "available": 180964,
+        "cash": 180964,
+        "capital": 332764,
+        "xp": 296,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 180964
+      },
+      {
+        "id": 4,
+        "available": 149418,
+        "cash": 149418,
+        "capital": 302053,
+        "xp": 280,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 150553
+      }
+    ],
+    "peakXpAtTick": {
+      "990": 28,
+      "3000": 76,
+      "6000": 172,
+      "10000": 300
+    },
+    "hiring": {
+      "UserPaused": 1367,
+      "Ready": 515,
+      "NoInputs": 996
+    },
+    "blockers": {
+      "2": [
+        "IndustryTechnologyRequired",
+        "NoStock"
+      ],
+      "3": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock"
+      ],
+      "4": [
+        "IndustryTechnologyRequired",
+        "NoStock"
+      ]
+    },
+    "batches": 219,
+    "workshops": 28772,
+    "reasons": {
+      "UserPaused": 13680,
+      "NoStaff": 7400,
+      "Working": 4975,
+      "NoInputs": 2717
+    },
+    "activePercent": 17.29,
+    "workerTicks": 26711,
+    "employedEnd": 1,
+    "populationEnd": 163,
+    "produced": 876,
+    "harvested": {
+      "wood": 361,
+      "grain": 220,
+      "milk": 8
+    },
+    "nearHarvest": {},
+    "nearCapacity": 0,
+    "nearStock": 0,
+    "nearDeficit": {},
+    "goals": {
+      "SellProvincialOutput": 6426,
+      "SellCarried": 5716,
+      "SellStoredOutput": 4884,
+      "DeliverContract": 4054,
+      "SupplyProduction": 2009
+    },
+    "busy": 21973,
+    "revenue": {
+      "capital": 693820,
+      "product": 692682,
+      "plank": 445859,
+      "flour": 246823,
+      "province": 10800,
+      "raw": 159538,
+      "milk": 3129,
+      "delivery": 147600,
+      "wood": 118309,
+      "grain": 38100
+    },
+    "sold": {
+      "capital": 774,
+      "product": 761,
+      "plank": 492,
+      "flour": 269,
+      "province": 12,
+      "raw": 371,
+      "milk": 8,
+      "delivery": 346,
+      "wood": 236,
+      "grain": 127
+    },
+    "first": {
+      "capital": 517,
+      "product": 517,
+      "plank": 517,
+      "flour": 607,
+      "province": 1172,
+      "raw": 1663,
+      "milk": 1663,
+      "delivery": 1724,
+      "wood": 1724,
+      "grain": 3916
+    },
+    "costs": {
+      "ingredients": 211600,
+      "WagesPaid": 254700,
+      "EnergyPaid": 7008
+    },
+    "operating": 219374,
+    "equipment": {},
+    "trips": 312,
+    "medianCells": 18.0,
+    "maximumCells": 39,
+    "performance": {
+      "seconds": 309.56,
+      "cpu": 292.66,
+      "peakMiB": 1654,
+      "ticksPerSecond": 32.3,
+      "first": {
+        "start": 0,
+        "end": 872,
+        "tps": 39.26,
+        "millisecondsPerTick": {
+          "travel-quantum": 0.05,
+          "observations": 4.686,
+          "policy-and-feedback": 4.281,
+          "core-step": 5.968
+        }
+      },
+      "last": {
+        "start": 9032,
+        "end": 10000,
+        "tps": 21.4,
+        "millisecondsPerTick": {
+          "travel-quantum": 0.012,
+          "observations": 7.872,
+          "policy-and-feedback": 1.764,
+          "core-step": 22.569
+        }
+      }
+    }
+  },
+  {
+    "arm": "B",
+    "seed": 42,
+    "ticks": 10000,
+    "scenario": "long_tract_v1",
+    "profile": "vnext-i6c8d-economic-balance-1",
+    "profileHash": "4ba9603431be9ba4f3af19e4cfb6ff78576e8a79a1863df9489b85b38dbe3833",
+    "stateHash": "1afb0906ee1291efcd2d35ea6039821fa8c6e4065c2a087fcf07f33a7108e738",
+    "controllerHash": "7f24d068d776cd61267ffcee797efd726c00bf61dd0fcfbefa46e6a37eaf7e87",
+    "runner": "b3e52221c65f84fdb252c72b00273b5936a8615ba311379d2e819a49c9da92f3",
+    "npc": [
+      {
+        "id": 2,
+        "available": 78957,
+        "cash": 78957,
+        "capital": 237792,
+        "xp": 224,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 85027
+      },
+      {
+        "id": 3,
+        "available": 93390,
+        "cash": 93390,
+        "capital": 234190,
+        "xp": 170,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 96090
+      },
+      {
+        "id": 4,
+        "available": 137716,
+        "cash": 137716,
+        "capital": 277816,
+        "xp": 212,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 137716
+      }
+    ],
+    "peakXpAtTick": {
+      "990": 35,
+      "3000": 70,
+      "6000": 120,
+      "10000": 224
+    },
+    "hiring": {
+      "NoInputs": 2426,
+      "Ready": 350,
+      "UserPaused": 88
+    },
+    "blockers": {
+      "4": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock"
+      ],
+      "3": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock"
+      ],
+      "2": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock"
+      ]
+    },
+    "batches": 143,
+    "workshops": 28624,
+    "reasons": {
+      "UserPaused": 865,
+      "NoStaff": 22279,
+      "Working": 3362,
+      "NoInputs": 2118
+    },
+    "activePercent": 11.75,
+    "workerTicks": 17365,
+    "employedEnd": 5,
+    "populationEnd": 163,
+    "produced": 606,
+    "harvested": {
+      "grain": 159,
+      "wood": 143,
+      "stone": 129,
+      "milk": 3,
+      "beet": 10
+    },
+    "nearHarvest": {
+      "grain": 159,
+      "wood": 143,
+      "stone": 129,
+      "milk": 3,
+      "beet": 10
+    },
+    "nearCapacity": 960,
+    "nearStock": 926,
+    "nearDeficit": {
+      "beet": 0,
+      "grain": 8,
+      "milk": 0,
+      "stone": 26,
+      "wood": 0
+    },
+    "goals": {
+      "SellProvincialOutput": 17046,
+      "SellStoredOutput": 5809,
+      "SupplyProduction": 2734,
+      "BuildProduction": 1101,
+      "DeliverContract": 705
+    },
+    "busy": 28414,
+    "revenue": {
+      "capital": 486422,
+      "product": 486317,
+      "flour": 177825,
+      "raw": 37205,
+      "wood": 32216,
+      "plank": 172027,
+      "gravel": 136465,
+      "grain": 3819,
+      "province": 3600,
+      "delivery": 33500,
+      "milk": 1170
+    },
+    "sold": {
+      "capital": 560,
+      "product": 555,
+      "flour": 196,
+      "raw": 80,
+      "wood": 64,
+      "plank": 189,
+      "gravel": 170,
+      "grain": 13,
+      "province": 4,
+      "delivery": 71,
+      "milk": 3
+    },
+    "first": {
+      "capital": 604,
+      "product": 604,
+      "flour": 604,
+      "raw": 721,
+      "wood": 721,
+      "plank": 781,
+      "gravel": 793,
+      "grain": 2082,
+      "province": 2887,
+      "delivery": 3414,
+      "milk": 4050
+    },
+    "costs": {
+      "ingredients": 134300,
+      "WagesPaid": 176280,
+      "EnergyPaid": 4848
+    },
+    "operating": 170889,
+    "equipment": {},
+    "trips": 339,
+    "medianCells": 22,
+    "maximumCells": 42,
+    "performance": {
+      "seconds": 537.04,
+      "cpu": 415.14,
+      "peakMiB": 1314,
+      "ticksPerSecond": 18.62,
+      "first": {
+        "start": 0,
+        "end": 943,
+        "tps": 16.8,
+        "millisecondsPerTick": {
+          "travel-quantum": 0.035,
+          "observations": 4.776,
+          "policy-and-feedback": 22.515,
+          "core-step": 17.154
+        }
+      },
+      "last": {
+        "start": 9028,
+        "end": 10000,
+        "tps": 15.16,
+        "millisecondsPerTick": {
+          "travel-quantum": 0.016,
+          "observations": 7.777,
+          "policy-and-feedback": 9.667,
+          "core-step": 31.302
+        }
+      }
+    }
+  },
+  {
+    "arm": "C",
+    "seed": 42,
+    "ticks": 10000,
+    "scenario": "compact_valley_i6c8c",
+    "profile": "real-economy-v1",
+    "profileHash": "64fb7abf0a9f1fb906fd4346022304f49bf7a64de891da7e0b97a38040074844",
+    "stateHash": "d2a8221cbd5c9afcfe3e75d5c56260dc8c997eaac1e5820ab7ff8912818d9ed2",
+    "controllerHash": "f08897297a65bf2fac0fce8365c9c35d597faec49c8491480aeb652bcb5cf373",
+    "runner": "b3e52221c65f84fdb252c72b00273b5936a8615ba311379d2e819a49c9da92f3",
+    "npc": [
+      {
+        "id": 2,
+        "available": 77712,
+        "cash": 77712,
+        "capital": 148952,
+        "xp": 2112,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 77712
+      },
+      {
+        "id": 3,
+        "available": 64219,
+        "cash": 64219,
+        "capital": 133849,
+        "xp": 1728,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 64219
+      },
+      {
+        "id": 4,
+        "available": 83199,
+        "cash": 83199,
+        "capital": 151599,
+        "xp": 2112,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 83199
+      }
+    ],
+    "peakXpAtTick": {
+      "990": 96,
+      "3000": 576,
+      "6000": 1248,
+      "10000": 2112
+    },
+    "hiring": {
+      "UserPaused": 145,
+      "NoInputs": 2544,
+      "Ready": 168
+    },
+    "blockers": {
+      "2": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock"
+      ],
+      "4": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock"
+      ],
+      "3": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock"
+      ]
+    },
+    "batches": 62,
+    "workshops": 28560,
+    "reasons": {
+      "UserPaused": 1467,
+      "NoStaff": 24363,
+      "Working": 1246,
+      "NoInputs": 1484
+    },
+    "activePercent": 4.36,
+    "workerTicks": 4680,
+    "employedEnd": 0,
+    "populationEnd": 135,
+    "produced": 744,
+    "harvested": {
+      "copper_ore": 89,
+      "wood": 690,
+      "grain": 276,
+      "milk": 15
+    },
+    "nearHarvest": {},
+    "nearCapacity": 0,
+    "nearStock": 0,
+    "nearDeficit": {},
+    "goals": {
+      "SellProvincialOutput": 11006,
+      "SupplyProduction": 9621,
+      "HarvestForSale": 7237,
+      "BuildProduction": 1158,
+      "Ballot": 706
+    },
+    "busy": 28331,
+    "revenue": {
+      "capital": 200862,
+      "raw": 71748,
+      "copper_ore": 66904,
+      "product": 129114,
+      "plank": 98880,
+      "flour": 30234,
+      "wood": 1218,
+      "milk": 3626
+    },
+    "sold": {
+      "capital": 853,
+      "raw": 119,
+      "copper_ore": 86,
+      "product": 734,
+      "plank": 520,
+      "flour": 214,
+      "wood": 18,
+      "milk": 15
+    },
+    "first": {
+      "capital": 578,
+      "raw": 578,
+      "copper_ore": 578,
+      "product": 868,
+      "plank": 868,
+      "flour": 923,
+      "wood": 3189,
+      "milk": 3321
+    },
+    "costs": {
+      "ingredients": 59520,
+      "WagesPaid": 30060,
+      "EnergyPaid": 1344
+    },
+    "operating": 38190,
+    "equipment": {},
+    "trips": 396,
+    "medianCells": 18.0,
+    "maximumCells": 45,
+    "performance": {
+      "seconds": 319.69,
+      "cpu": 249.95,
+      "peakMiB": 1311,
+      "ticksPerSecond": 31.28,
+      "first": {
+        "start": 0,
+        "end": 1088,
+        "tps": 22.99,
+        "millisecondsPerTick": {
+          "travel-quantum": 0.083,
+          "observations": 7.313,
+          "policy-and-feedback": 5.584,
+          "core-step": 10.959
+        }
+      },
+      "last": {
+        "start": 9034,
+        "end": 10000,
+        "tps": 29.36,
+        "millisecondsPerTick": {
+          "travel-quantum": 0.012,
+          "observations": 5.953,
+          "policy-and-feedback": 1.478,
+          "core-step": 11.8
+        }
+      }
+    }
+  },
+  {
+    "arm": "D",
+    "seed": 42,
+    "ticks": 10000,
+    "scenario": "long_tract_v1",
+    "profile": "real-economy-v1",
+    "profileHash": "64fb7abf0a9f1fb906fd4346022304f49bf7a64de891da7e0b97a38040074844",
+    "stateHash": "f0e9a062d7127c06ae3dd3d66233a45bc9a4d32c9e6b9b4ed991ef36b41954a4",
+    "controllerHash": "012a18eaf5158f775c003a30d3c1c15bb5ea301551c87e0a43079d10219c187f",
+    "runner": "b3e52221c65f84fdb252c72b00273b5936a8615ba311379d2e819a49c9da92f3",
+    "npc": [
+      {
+        "id": 2,
+        "available": 64362,
+        "cash": 64362,
+        "capital": 134802,
+        "xp": 1536,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 64971
+      },
+      {
+        "id": 3,
+        "available": 34832,
+        "cash": 34832,
+        "capital": 109022,
+        "xp": 1089,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 42996
+      },
+      {
+        "id": 4,
+        "available": 64197,
+        "cash": 64197,
+        "capital": 134697,
+        "xp": 1632,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 64197
+      }
+    ],
+    "peakXpAtTick": {
+      "990": 99,
+      "3000": 480,
+      "6000": 960,
+      "10000": 1632
+    },
+    "hiring": {
+      "NoInputs": 2680,
+      "UserPaused": 54,
+      "Ready": 104
+    },
+    "blockers": {
+      "4": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock"
+      ],
+      "3": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ],
+      "2": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock"
+      ]
+    },
+    "batches": 44,
+    "workshops": 28378,
+    "reasons": {
+      "UserPaused": 556,
+      "NoStaff": 26182,
+      "Working": 710,
+      "NoInputs": 930
+    },
+    "activePercent": 2.5,
+    "workerTicks": 2560,
+    "employedEnd": 0,
+    "populationEnd": 135,
+    "produced": 517,
+    "harvested": {
+      "copper_ore": 69,
+      "grain": 258,
+      "wood": 240,
+      "stone": 120,
+      "milk": 6
+    },
+    "nearHarvest": {
+      "copper_ore": 69,
+      "grain": 258,
+      "wood": 240,
+      "stone": 120,
+      "milk": 6
+    },
+    "nearCapacity": 2820,
+    "nearStock": 2439,
+    "nearDeficit": {
+      "copper_ore": 66,
+      "grain": 0,
+      "milk": 0,
+      "stone": 118,
+      "wood": 197
+    },
+    "goals": {
+      "SupplyProduction": 11991,
+      "SellProvincialOutput": 9029,
+      "HarvestForSale": 6009,
+      "Ballot": 1428,
+      "BuildProduction": 1347
+    },
+    "busy": 28791,
+    "revenue": {
+      "capital": 124389,
+      "raw": 56139,
+      "copper_ore": 54726,
+      "product": 68250,
+      "flour": 29416,
+      "plank": 34172,
+      "gravel": 4662,
+      "milk": 1413
+    },
+    "sold": {
+      "capital": 563,
+      "raw": 73,
+      "copper_ore": 67,
+      "product": 490,
+      "flour": 200,
+      "plank": 180,
+      "gravel": 110,
+      "milk": 6
+    },
+    "first": {
+      "capital": 651,
+      "raw": 651,
+      "copper_ore": 651,
+      "product": 907,
+      "flour": 907,
+      "plank": 1097,
+      "gravel": 1115,
+      "milk": 4645
+    },
+    "costs": {
+      "ingredients": 33264,
+      "WagesPaid": 15420,
+      "EnergyPaid": 788
+    },
+    "operating": 18778,
+    "equipment": {},
+    "trips": 283,
+    "medianCells": 22,
+    "maximumCells": 55,
+    "performance": {
+      "seconds": 569.54,
+      "cpu": 366.69,
+      "peakMiB": 1221,
+      "ticksPerSecond": 17.56,
+      "first": {
+        "start": 0,
+        "end": 860,
+        "tps": 26.5,
+        "millisecondsPerTick": {
+          "travel-quantum": 0.018,
+          "observations": 2.711,
+          "policy-and-feedback": 16.047,
+          "core-step": 10.94
+        }
+      },
+      "last": {
+        "start": 9000,
+        "end": 10000,
+        "tps": 16.5,
+        "millisecondsPerTick": {
+          "travel-quantum": 0.019,
+          "observations": 9.551,
+          "policy-and-feedback": 10.581,
+          "core-step": 18.8
+        }
+      }
+    }
+  },
+  {
+    "arm": "A",
+    "seed": 43,
+    "ticks": 1600,
+    "scenario": "compact_valley_i6c8c",
+    "profile": "vnext-i6c8d-economic-balance-1",
+    "profileHash": "4ba9603431be9ba4f3af19e4cfb6ff78576e8a79a1863df9489b85b38dbe3833",
+    "stateHash": "67ac46f0e930922e2c796177c46683e346a9d4cf73d7d7ade256da38dcc70809",
+    "controllerHash": "2eb59eace76767a66f9fdfe3258fce714555c64bf6d7290c54cf9c586fca24f6",
+    "runner": "b3e52221c65f84fdb252c72b00273b5936a8615ba311379d2e819a49c9da92f3",
+    "npc": [
+      {
+        "id": 2,
+        "available": 16783,
+        "cash": 16783,
+        "capital": 149783,
+        "xp": 28,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 35030
+      },
+      {
+        "id": 3,
+        "available": 36839,
+        "cash": 36839,
+        "capital": 137239,
+        "xp": 24,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 36839
+      },
+      {
+        "id": 4,
+        "available": 34557,
+        "cash": 34557,
+        "capital": 139157,
+        "xp": 28,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 34557
+      }
+    ],
+    "peakXpAtTick": {
+      "990": 28,
+      "1600": 28
+    },
+    "hiring": {
+      "UserPaused": 108,
+      "NoInputs": 194,
+      "Ready": 55
+    },
+    "blockers": {
+      "2": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "StorageBusy",
+        "NoStock",
+        "NoMoney"
+      ],
+      "3": [
+        "IndustryTechnologyRequired",
+        "NoStock",
+        "NoMoney"
+      ],
+      "4": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ]
+    },
+    "batches": 20,
+    "workshops": 3552,
+    "reasons": {
+      "UserPaused": 1076,
+      "NoStaff": 1652,
+      "Working": 508,
+      "NoInputs": 316
+    },
+    "activePercent": 14.3,
+    "workerTicks": 2532,
+    "employedEnd": 2,
+    "populationEnd": 93,
+    "produced": 80,
+    "harvested": {
+      "wood": 49,
+      "grain": 20
+    },
+    "nearHarvest": {},
+    "nearCapacity": 0,
+    "nearStock": 0,
+    "nearDeficit": {},
+    "goals": {
+      "SellProvincialOutput": 2376,
+      "BuildProduction": 1012,
+      "SupplyProduction": 745,
+      "HarvestForSale": 145,
+      "StageOutputAtExchange": 124
+    },
+    "busy": 4204,
+    "revenue": {
+      "capital": 65392,
+      "product": 68992,
+      "plank": 47388,
+      "flour": 21604,
+      "province": 3600
+    },
+    "sold": {
+      "capital": 70,
+      "product": 74,
+      "plank": 51,
+      "flour": 23,
+      "province": 4
+    },
+    "first": {
+      "capital": 580,
+      "product": 580,
+      "plank": 580,
+      "flour": 713,
+      "province": 1136
+    },
+    "costs": {
+      "ingredients": 20300,
+      "WagesPaid": 23850,
+      "EnergyPaid": 659
+    },
+    "operating": 24183,
+    "equipment": {},
+    "trips": 54,
+    "medianCells": 20.0,
+    "maximumCells": 27,
+    "performance": {
+      "seconds": 33.81,
+      "cpu": 40.03,
+      "peakMiB": 336,
+      "ticksPerSecond": 47.32
+    }
+  },
+  {
+    "arm": "B",
+    "seed": 43,
+    "ticks": 1600,
+    "scenario": "long_tract_v1",
+    "profile": "vnext-i6c8d-economic-balance-1",
+    "profileHash": "4ba9603431be9ba4f3af19e4cfb6ff78576e8a79a1863df9489b85b38dbe3833",
+    "stateHash": "5a2e9279986e26a0b216982f9f19bf46cfcb28bb5ced91c8a2e61ddea2b861fa",
+    "controllerHash": "e61f3012a402d351666c4ab772838c6acb4a6d5164881134fe8bc2e4d7313b0b",
+    "runner": "b3e52221c65f84fdb252c72b00273b5936a8615ba311379d2e819a49c9da92f3",
+    "npc": [
+      {
+        "id": 2,
+        "available": 32599,
+        "cash": 32599,
+        "capital": 158999,
+        "xp": 27,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 37225
+      },
+      {
+        "id": 3,
+        "available": 28152,
+        "cash": 28152,
+        "capital": 144952,
+        "xp": 35,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 28152
+      },
+      {
+        "id": 4,
+        "available": 50017,
+        "cash": 50017,
+        "capital": 154817,
+        "xp": 21,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 50017
+      }
+    ],
+    "peakXpAtTick": {
+      "990": 35,
+      "1600": 35
+    },
+    "hiring": {
+      "UserPaused": 55,
+      "Ready": 82,
+      "NoInputs": 207
+    },
+    "blockers": {
+      "2": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ],
+      "4": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock"
+      ],
+      "3": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ]
+    },
+    "batches": 23,
+    "workshops": 3427,
+    "reasons": {
+      "UserPaused": 551,
+      "NoStaff": 1696,
+      "Working": 781,
+      "NoInputs": 399
+    },
+    "activePercent": 22.79,
+    "workerTicks": 3545,
+    "employedEnd": 5,
+    "populationEnd": 93,
+    "produced": 51,
+    "harvested": {
+      "milk": 50,
+      "wood": 20,
+      "stone": 20
+    },
+    "nearHarvest": {
+      "milk": 50,
+      "wood": 20,
+      "stone": 20
+    },
+    "nearCapacity": 960,
+    "nearStock": 944,
+    "nearDeficit": {
+      "milk": 16,
+      "stone": 0,
+      "wood": 0
+    },
+    "goals": {
+      "SellProvincialOutput": 1774,
+      "BuildProduction": 1097,
+      "SupplyProduction": 1006,
+      "BuildShop": 269,
+      "SellCarried": 158
+    },
+    "busy": 4510,
+    "revenue": {
+      "capital": 95625,
+      "product": 90409,
+      "cheese": 73392,
+      "gravel": 17017,
+      "raw": 5216,
+      "wood": 5216
+    },
+    "sold": {
+      "capital": 45,
+      "product": 35,
+      "cheese": 14,
+      "gravel": 21,
+      "raw": 10,
+      "wood": 10
+    },
+    "first": {
+      "capital": 673,
+      "product": 673,
+      "cheese": 673,
+      "gravel": 868,
+      "raw": 896,
+      "wood": 896
+    },
+    "costs": {
+      "ingredients": 26700,
+      "WagesPaid": 39015,
+      "EnergyPaid": 1078
+    },
+    "operating": 23616,
+    "equipment": {},
+    "trips": 45,
+    "medianCells": 22,
+    "maximumCells": 35,
+    "performance": {
+      "seconds": 67.3,
+      "cpu": 53.33,
+      "peakMiB": 350,
+      "ticksPerSecond": 23.77
+    }
+  },
+  {
+    "arm": "C",
+    "seed": 43,
+    "ticks": 1600,
+    "scenario": "compact_valley_i6c8c",
+    "profile": "real-economy-v1",
+    "profileHash": "64fb7abf0a9f1fb906fd4346022304f49bf7a64de891da7e0b97a38040074844",
+    "stateHash": "fb69e8d31dea1d66044685e377ecffdef3fa79a7b17a1422770f0ca079f6a38c",
+    "controllerHash": "18a0c17ab337bb08e1af698c785f4abe8958d05a46e09a1dd7ddd38303a8d374",
+    "runner": "b3e52221c65f84fdb252c72b00273b5936a8615ba311379d2e819a49c9da92f3",
+    "npc": [
+      {
+        "id": 2,
+        "available": 36349,
+        "cash": 36349,
+        "capital": 98709,
+        "xp": 288,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 36958
+      },
+      {
+        "id": 3,
+        "available": 36769,
+        "cash": 36769,
+        "capital": 97649,
+        "xp": 288,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 37378
+      },
+      {
+        "id": 4,
+        "available": 33760,
+        "cash": 33760,
+        "capital": 94960,
+        "xp": 192,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 33760
+      }
+    ],
+    "peakXpAtTick": {
+      "990": 96,
+      "1600": 288
+    },
+    "hiring": {
+      "UserPaused": 37,
+      "NoInputs": 275,
+      "Ready": 22
+    },
+    "blockers": {
+      "2": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ],
+      "3": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ],
+      "4": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ]
+    },
+    "batches": 8,
+    "workshops": 3326,
+    "reasons": {
+      "UserPaused": 370,
+      "NoStaff": 2616,
+      "Working": 164,
+      "NoInputs": 176
+    },
+    "activePercent": 4.93,
+    "workerTicks": 592,
+    "employedEnd": 2,
+    "populationEnd": 88,
+    "produced": 96,
+    "harvested": {
+      "copper_ore": 14,
+      "wood": 72,
+      "grain": 18
+    },
+    "nearHarvest": {},
+    "nearCapacity": 0,
+    "nearStock": 0,
+    "nearDeficit": {},
+    "goals": {
+      "SupplyProduction": 1263,
+      "BuildProduction": 1238,
+      "SellProvincialOutput": 1068,
+      "HarvestForSale": 968,
+      "Ballot": 118
+    },
+    "busy": 4467,
+    "revenue": {
+      "capital": 18580,
+      "raw": 6674,
+      "copper_ore": 6674,
+      "product": 11906,
+      "plank": 9586,
+      "flour": 2320
+    },
+    "sold": {
+      "capital": 74,
+      "raw": 10,
+      "copper_ore": 10,
+      "product": 64,
+      "plank": 48,
+      "flour": 16
+    },
+    "first": {
+      "capital": 757,
+      "raw": 757,
+      "copper_ore": 757,
+      "product": 828,
+      "plank": 828,
+      "flour": 957
+    },
+    "costs": {
+      "ingredients": 7680,
+      "WagesPaid": 3990,
+      "EnergyPaid": 176
+    },
+    "operating": 60,
+    "equipment": {},
+    "trips": 58,
+    "medianCells": 20.0,
+    "maximumCells": 45,
+    "performance": {
+      "seconds": 38.74,
+      "cpu": 39.58,
+      "peakMiB": 373,
+      "ticksPerSecond": 41.3
+    }
+  },
+  {
+    "arm": "D",
+    "seed": 43,
+    "ticks": 1600,
+    "scenario": "long_tract_v1",
+    "profile": "real-economy-v1",
+    "profileHash": "64fb7abf0a9f1fb906fd4346022304f49bf7a64de891da7e0b97a38040074844",
+    "stateHash": "74be75001c347ddbddf03506db3477671d4ee5caa364433cbdf3b419bfc2457a",
+    "controllerHash": "85ac71a06c99047ac5535d1f2d15d3f95d01860dac56929bd21c4cef6f790a60",
+    "runner": "b3e52221c65f84fdb252c72b00273b5936a8615ba311379d2e819a49c9da92f3",
+    "npc": [
+      {
+        "id": 2,
+        "available": 40757,
+        "cash": 40757,
+        "capital": 106467,
+        "xp": 297,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 40917
+      },
+      {
+        "id": 3,
+        "available": 31967,
+        "cash": 31967,
+        "capital": 96013,
+        "xp": 99,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 31967
+      },
+      {
+        "id": 4,
+        "available": 41301,
+        "cash": 41301,
+        "capital": 105691,
+        "xp": 396,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 41301
+      }
+    ],
+    "peakXpAtTick": {
+      "990": 198,
+      "1600": 396
+    },
+    "hiring": {
+      "UserPaused": 58,
+      "Ready": 18,
+      "NoInputs": 244
+    },
+    "blockers": {
+      "2": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock"
+      ],
+      "4": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock"
+      ],
+      "3": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ]
+    },
+    "batches": 8,
+    "workshops": 3177,
+    "reasons": {
+      "UserPaused": 579,
+      "NoStaff": 2348,
+      "Working": 140,
+      "NoInputs": 110
+    },
+    "activePercent": 4.41,
+    "workerTicks": 332,
+    "employedEnd": 2,
+    "populationEnd": 88,
+    "produced": 32,
+    "harvested": {
+      "copper_ore": 8,
+      "milk": 40,
+      "stone": 8
+    },
+    "nearHarvest": {
+      "copper_ore": 8,
+      "milk": 40,
+      "stone": 8
+    },
+    "nearCapacity": 2820,
+    "nearStock": 2801,
+    "nearDeficit": {
+      "copper_ore": 8,
+      "milk": 3,
+      "stone": 8
+    },
+    "goals": {
+      "SupplyProduction": 1657,
+      "BuildProduction": 1347,
+      "HarvestForSale": 804,
+      "SellProvincialOutput": 718,
+      "Ballot": 115
+    },
+    "busy": 4550,
+    "revenue": {
+      "capital": 24755,
+      "raw": 6306,
+      "copper_ore": 6306,
+      "product": 18449,
+      "cheese": 17964,
+      "gravel": 485
+    },
+    "sold": {
+      "capital": 40,
+      "raw": 8,
+      "copper_ore": 8,
+      "product": 32,
+      "cheese": 21,
+      "gravel": 11
+    },
+    "first": {
+      "capital": 716,
+      "raw": 716,
+      "copper_ore": 716,
+      "product": 721,
+      "cheese": 721,
+      "gravel": 1134
+    },
+    "costs": {
+      "ingredients": 10704,
+      "WagesPaid": 2850,
+      "EnergyPaid": 190
+    },
+    "operating": 4705,
+    "equipment": {},
+    "trips": 45,
+    "medianCells": 25,
+    "maximumCells": 54,
+    "performance": {
+      "seconds": 52.46,
+      "cpu": 59.73,
+      "peakMiB": 466,
+      "ticksPerSecond": 30.5
+    }
+  },
+  {
+    "arm": "A",
+    "seed": 44,
+    "ticks": 1600,
+    "scenario": "compact_valley_i6c8c",
+    "profile": "vnext-i6c8d-economic-balance-1",
+    "profileHash": "4ba9603431be9ba4f3af19e4cfb6ff78576e8a79a1863df9489b85b38dbe3833",
+    "stateHash": "773a1f8686f26f80dc22a313e2025231dd1a62510ac6467fb08884fb5933d524",
+    "controllerHash": "144f77469c404e8f8044d06072079ab108130c6df263315c5491a761668b57d9",
+    "runner": "b3e52221c65f84fdb252c72b00273b5936a8615ba311379d2e819a49c9da92f3",
+    "npc": [
+      {
+        "id": 2,
+        "available": 32184,
+        "cash": 32184,
+        "capital": 144984,
+        "xp": 35,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 32184
+      },
+      {
+        "id": 3,
+        "available": 31600,
+        "cash": 31600,
+        "capital": 151000,
+        "xp": 40,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 36009
+      },
+      {
+        "id": 4,
+        "available": 29960,
+        "cash": 29960,
+        "capital": 172660,
+        "xp": 36,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 37356
+      }
+    ],
+    "peakXpAtTick": {
+      "990": 35,
+      "1600": 40
+    },
+    "hiring": {
+      "UserPaused": 66,
+      "Ready": 90,
+      "NoInputs": 193
+    },
+    "blockers": {
+      "4": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ],
+      "3": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ],
+      "2": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ]
+    },
+    "batches": 29,
+    "workshops": 3474,
+    "reasons": {
+      "UserPaused": 665,
+      "NoStaff": 1589,
+      "Working": 852,
+      "NoInputs": 368
+    },
+    "activePercent": 24.53,
+    "workerTicks": 4049,
+    "employedEnd": 9,
+    "populationEnd": 93,
+    "produced": 87,
+    "harvested": {
+      "stone": 20,
+      "milk": 46,
+      "wood": 40
+    },
+    "nearHarvest": {},
+    "nearCapacity": 0,
+    "nearStock": 0,
+    "nearDeficit": {},
+    "goals": {
+      "SellProvincialOutput": 2204,
+      "BuildProduction": 977,
+      "SupplyProduction": 891,
+      "BuildShop": 176,
+      "CollectProvincialSupply": 169
+    },
+    "busy": 4458,
+    "revenue": {
+      "capital": 83131,
+      "product": 78549,
+      "gravel": 21049,
+      "plank": 21989,
+      "cheese": 35511,
+      "raw": 4582,
+      "wood": 4582
+    },
+    "sold": {
+      "capital": 66,
+      "product": 57,
+      "gravel": 26,
+      "plank": 24,
+      "cheese": 7,
+      "raw": 9,
+      "wood": 9
+    },
+    "first": {
+      "capital": 670,
+      "product": 670,
+      "gravel": 670,
+      "plank": 678,
+      "cheese": 682,
+      "raw": 868,
+      "wood": 868
+    },
+    "costs": {
+      "ingredients": 31700,
+      "WagesPaid": 42825,
+      "EnergyPaid": 1182
+    },
+    "operating": 2842,
+    "equipment": {},
+    "trips": 57,
+    "medianCells": 20,
+    "maximumCells": 27,
+    "performance": {
+      "seconds": 34.07,
+      "cpu": 41.46,
+      "peakMiB": 323,
+      "ticksPerSecond": 46.96
+    }
+  },
+  {
+    "arm": "B",
+    "seed": 44,
+    "ticks": 1600,
+    "scenario": "long_tract_v1",
+    "profile": "vnext-i6c8d-economic-balance-1",
+    "profileHash": "4ba9603431be9ba4f3af19e4cfb6ff78576e8a79a1863df9489b85b38dbe3833",
+    "stateHash": "18a95391d692bf7ce324184f3e9b3c63e63e4748ddfa08f3af5d260fcb52e74f",
+    "controllerHash": "d1d3ff4803e40274192ce08bf2f7623bd159ed9818a86093351b655f43bbd894",
+    "runner": "b3e52221c65f84fdb252c72b00273b5936a8615ba311379d2e819a49c9da92f3",
+    "npc": [
+      {
+        "id": 2,
+        "available": 31673,
+        "cash": 31673,
+        "capital": 145273,
+        "xp": 35,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 31673
+      },
+      {
+        "id": 3,
+        "available": 37393,
+        "cash": 37393,
+        "capital": 139293,
+        "xp": 28,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 37393
+      },
+      {
+        "id": 4,
+        "available": 23546,
+        "cash": 23546,
+        "capital": 160746,
+        "xp": 55,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 25056
+      }
+    ],
+    "peakXpAtTick": {
+      "990": 35,
+      "1600": 55
+    },
+    "hiring": {
+      "UserPaused": 17,
+      "Ready": 73,
+      "NoInputs": 256
+    },
+    "blockers": {
+      "4": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ],
+      "3": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ],
+      "2": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ]
+    },
+    "batches": 25,
+    "workshops": 3449,
+    "reasons": {
+      "UserPaused": 177,
+      "NoStaff": 2072,
+      "Working": 708,
+      "NoInputs": 492
+    },
+    "activePercent": 20.53,
+    "workerTicks": 3440,
+    "employedEnd": 0,
+    "populationEnd": 93,
+    "produced": 118,
+    "harvested": {
+      "stone": 52,
+      "grain": 20,
+      "wood": 10
+    },
+    "nearHarvest": {
+      "stone": 52,
+      "grain": 20,
+      "wood": 10
+    },
+    "nearCapacity": 960,
+    "nearStock": 952,
+    "nearDeficit": {
+      "grain": 0,
+      "stone": 8,
+      "wood": 0
+    },
+    "goals": {
+      "SellProvincialOutput": 2254,
+      "BuildProduction": 1101,
+      "SupplyProduction": 774,
+      "SellCarried": 167,
+      "BuildShop": 133
+    },
+    "busy": 4511,
+    "revenue": {
+      "capital": 63324,
+      "product": 60142,
+      "gravel": 35702,
+      "flour": 24440,
+      "raw": 3182,
+      "wood": 3182
+    },
+    "sold": {
+      "capital": 75,
+      "product": 69,
+      "gravel": 43,
+      "flour": 26,
+      "raw": 6,
+      "wood": 6
+    },
+    "first": {
+      "capital": 637,
+      "product": 637,
+      "gravel": 637,
+      "flour": 664,
+      "raw": 858,
+      "wood": 858
+    },
+    "costs": {
+      "ingredients": 22500,
+      "WagesPaid": 34080,
+      "EnergyPaid": 944
+    },
+    "operating": 2618,
+    "equipment": {},
+    "trips": 48,
+    "medianCells": 22.0,
+    "maximumCells": 35,
+    "performance": {
+      "seconds": 46.26,
+      "cpu": 55.12,
+      "peakMiB": 397,
+      "ticksPerSecond": 34.59
+    }
+  },
+  {
+    "arm": "C",
+    "seed": 44,
+    "ticks": 1600,
+    "scenario": "compact_valley_i6c8c",
+    "profile": "real-economy-v1",
+    "profileHash": "64fb7abf0a9f1fb906fd4346022304f49bf7a64de891da7e0b97a38040074844",
+    "stateHash": "473dd704ce83ace6c7b6c613f839157a5f0de7f57979b3ddf84d157ffcb40ad5",
+    "controllerHash": "590a4b2c9800cd115ada73374e61917739771f227dc603a53d7dbfad0e32e9f4",
+    "runner": "b3e52221c65f84fdb252c72b00273b5936a8615ba311379d2e819a49c9da92f3",
+    "npc": [
+      {
+        "id": 2,
+        "available": 32236,
+        "cash": 32236,
+        "capital": 97366,
+        "xp": 198,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 32428
+      },
+      {
+        "id": 3,
+        "available": 36157,
+        "cash": 36157,
+        "capital": 95237,
+        "xp": 192,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 36157
+      },
+      {
+        "id": 4,
+        "available": 42330,
+        "cash": 42330,
+        "capital": 106500,
+        "xp": 495,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 42330
+      }
+    ],
+    "peakXpAtTick": {
+      "990": 198,
+      "1600": 495
+    },
+    "hiring": {
+      "UserPaused": 55,
+      "Ready": 20,
+      "NoInputs": 251
+    },
+    "blockers": {
+      "4": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock"
+      ],
+      "3": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ],
+      "2": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ]
+    },
+    "batches": 9,
+    "workshops": 3253,
+    "reasons": {
+      "UserPaused": 557,
+      "NoStaff": 2386,
+      "Working": 153,
+      "NoInputs": 157
+    },
+    "activePercent": 4.7,
+    "workerTicks": 460,
+    "employedEnd": 0,
+    "populationEnd": 88,
+    "produced": 61,
+    "harvested": {
+      "copper_ore": 5,
+      "milk": 30,
+      "wood": 24,
+      "stone": 12
+    },
+    "nearHarvest": {},
+    "nearCapacity": 0,
+    "nearStock": 0,
+    "nearDeficit": {},
+    "goals": {
+      "SupplyProduction": 1579,
+      "BuildProduction": 1198,
+      "SellProvincialOutput": 918,
+      "HarvestForSale": 806,
+      "CollectProvincialSupply": 169
+    },
+    "busy": 4509,
+    "revenue": {
+      "capital": 21935,
+      "raw": 4553,
+      "copper_ore": 3200,
+      "product": 17382,
+      "cheese": 11973,
+      "milk": 1353,
+      "plank": 4932,
+      "gravel": 477
+    },
+    "sold": {
+      "capital": 59,
+      "raw": 9,
+      "copper_ore": 4,
+      "product": 50,
+      "cheese": 15,
+      "milk": 5,
+      "plank": 24,
+      "gravel": 11
+    },
+    "first": {
+      "capital": 600,
+      "raw": 600,
+      "copper_ore": 600,
+      "product": 713,
+      "cheese": 713,
+      "milk": 865,
+      "plank": 938,
+      "gravel": 1001
+    },
+    "costs": {
+      "ingredients": 8808,
+      "WagesPaid": 3330,
+      "EnergyPaid": 192
+    },
+    "operating": 5052,
+    "equipment": {},
+    "trips": 55,
+    "medianCells": 20,
+    "maximumCells": 45,
+    "performance": {
+      "seconds": 28.26,
+      "cpu": 34.03,
+      "peakMiB": 387,
+      "ticksPerSecond": 56.61
+    }
+  },
+  {
+    "arm": "D",
+    "seed": 44,
+    "ticks": 1600,
+    "scenario": "long_tract_v1",
+    "profile": "real-economy-v1",
+    "profileHash": "64fb7abf0a9f1fb906fd4346022304f49bf7a64de891da7e0b97a38040074844",
+    "stateHash": "2bb00f7e9b1e324c554bf013aac2b7636a9c74e9947e30b507a07476be97208c",
+    "controllerHash": "490a1ed11082a12535720d401f3f8d6dbada68e8725cdebca59a7b94429bf091",
+    "runner": "b3e52221c65f84fdb252c72b00273b5936a8615ba311379d2e819a49c9da92f3",
+    "npc": [
+      {
+        "id": 2,
+        "available": 30708,
+        "cash": 30708,
+        "capital": 96178,
+        "xp": 99,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 30708
+      },
+      {
+        "id": 3,
+        "available": 33308,
+        "cash": 33308,
+        "capital": 95008,
+        "xp": 192,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 33564
+      },
+      {
+        "id": 4,
+        "available": 33581,
+        "cash": 33581,
+        "capital": 97627,
+        "xp": 99,
+        "level": 1,
+        "plants": 1,
+        "peakCash": 33581
+      }
+    ],
+    "peakXpAtTick": {
+      "990": 99,
+      "1600": 192
+    },
+    "hiring": {
+      "UserPaused": 62,
+      "NoInputs": 251,
+      "Ready": 8
+    },
+    "blockers": {
+      "4": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ],
+      "3": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ],
+      "2": [
+        "IndustryTechnologyRequired",
+        "ProductionNotSafe",
+        "NoStock",
+        "NoMoney"
+      ]
+    },
+    "batches": 4,
+    "workshops": 3203,
+    "reasons": {
+      "UserPaused": 624,
+      "NoStaff": 2459,
+      "Working": 48,
+      "NoInputs": 72
+    },
+    "activePercent": 1.5,
+    "workerTicks": 160,
+    "employedEnd": 0,
+    "populationEnd": 88,
+    "produced": 46,
+    "harvested": {
+      "copper_ore": 10,
+      "grain": 18,
+      "stone": 8
+    },
+    "nearHarvest": {
+      "copper_ore": 10,
+      "grain": 18,
+      "stone": 8
+    },
+    "nearCapacity": 2820,
+    "nearStock": 2802,
+    "nearDeficit": {
+      "copper_ore": 10,
+      "grain": 0,
+      "stone": 8
+    },
+    "goals": {
+      "BuildProduction": 1347,
+      "SellProvincialOutput": 1137,
+      "SupplyProduction": 1128,
+      "HarvestForSale": 922,
+      "Ballot": 157
+    },
+    "busy": 4566,
+    "revenue": {
+      "capital": 6953,
+      "raw": 4340,
+      "copper_ore": 4340,
+      "product": 2613,
+      "gravel": 921,
+      "flour": 1692
+    },
+    "sold": {
+      "capital": 39,
+      "raw": 6,
+      "copper_ore": 6,
+      "product": 33,
+      "gravel": 21,
+      "flour": 12
+    },
+    "first": {
+      "capital": 580,
+      "raw": 580,
+      "copper_ore": 580,
+      "product": 997,
+      "gravel": 997,
+      "flour": 997
+    },
+    "costs": {
+      "ingredients": 2208,
+      "WagesPaid": 840,
+      "EnergyPaid": 56
+    },
+    "operating": -491,
+    "equipment": {},
+    "trips": 46,
+    "medianCells": 22.0,
+    "maximumCells": 54,
+    "performance": {
+      "seconds": 40.89,
+      "cpu": 48.02,
+      "peakMiB": 359,
+      "ticksPerSecond": 39.13
+    }
+  }
+]
