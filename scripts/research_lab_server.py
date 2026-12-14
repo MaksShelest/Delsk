@@ -282,7 +282,23 @@ def make_server(lab, port=8765):
                     write(lab.workspace/'diagnostics'/(uuid.uuid4().hex+'.json'), report)
                     return self.send(200, report)
                 if self.path=='/api/manage':return self.send(200,lab.views.manage(data))
-                if self.path=='/api/control':return self.send(200,lab.views.control(data['id'],data['action']))
+                if self.path=='/api/calibrate':
+                    from research_calibration import start
+                    return self.send(200,start(lab,data.get('cancel',False)))
+                if self.path=='/api/executors':
+                    with lab.lock:
+                        if lab.thread or lab.stopping or (lab.tuning or {}).get('running'):
+                            raise ValueError('Дождитесь завершения активных запусков')
+                        lab.tuning=dict(running=True,message='Проверка подключений')
+                    try:
+                        lab.pool.start(lab.policy,lab.hardware['gpus'])
+                        lab.pool.verify()
+                    finally:
+                        lab.pool.close()
+                        lab.tuning=dict(running=False,message='Проверка завершена. См. таблицу подключений')
+                    return self.send(200,lab.pool.snapshot())
+                if self.path=='/api/resources':return self.send(200,lab.configure(data))
+                if self.path=='/api/control':return self.send(200,lab.views.control(data['id'],data['action'],data.get('job'),data.get('attempt')))
                 if self.path=='/api/resume-attempt':
                     lab.resume_job(data['id'], data['job'], data['attempt'])
                     return self.send(200,lab.snapshot())
@@ -386,6 +402,8 @@ def serve(lab, port, launch_browser=False, ready=None):
         server.shutdown()
         try:
             lab.request_stop()
+            if hasattr(lab,'probe_thread'):
+                lab.probe_thread.join(10)
             thread = lab.thread
             if thread is not None:
                 thread.join(145)

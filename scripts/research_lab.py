@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import research_resources as resources
 import time
 import uuid
 
@@ -87,7 +88,7 @@ def read_metadata(path):
 
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + '.tmp')
+    temporary = path.with_suffix(path.suffix + '.' + uuid.uuid4().hex + '.tmp')
     temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8')
     os.replace(temporary, path)
 
@@ -677,7 +678,7 @@ def previous_rates(path):
 class Lab:
     def __init__(self, workspace, executor=run_checked, *, interactive=False):
         self.interactive = interactive
-        self.last_pause = (None, None)
+        self.last_pause = {}
         self.workspace = Path(workspace).resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.executor = executor
@@ -688,6 +689,30 @@ class Lab:
         # SHA попадает в манифест только вместе с чистым деревом. Иначе это не версия сборки.
         os.environ['DELSK_COMMIT'] = self.commit if self.commit_verified else 'unverified'
         self.lock = threading.RLock()
+        self.wake = threading.Condition(self.lock)
+        self.publish_lock = threading.Lock()
+        from research_executors import Pool
+        self.pool=Pool()
+        self.active = {}
+        self.wait_reason = None
+        self.hardware = resources.hardware()
+        self.resource_path = self.workspace/'resources.local.json'
+        self.policy = resources.validate({})
+        from research_calibration import saved as profile
+        self.calibrated = profile(self.workspace,self.hardware)
+        self.tuning = None
+        self.changes = []
+        self.resource_error = None
+        if self.resource_path.exists():
+            try:
+                saved = read(self.resource_path)
+                if saved.get("machine") != self.hardware["machine"]:
+                    raise ValueError('Компьютер изменился')
+                self.policy = resources.validate(saved["policy"])
+            except (OSError,ValueError,TypeError,KeyError,AttributeError) as error:
+                self.resource_error = f'{error}. Локальная настройка не применена.'
+        if not self.calibrated and (self.workspace/'calibration.local.json').exists():
+            self.resource_error=self.resource_error or 'Профиль подбора устарел или относится к другой системе'
         self.thread = None
         self.stopping = False
         self.paused = True
@@ -728,17 +753,40 @@ class Lab:
                             p = j['progress']
                             if p.get('status') == 'paused' and 'beforePause' not in p:
                                 key = (attempt, p.get('tick'))
-                                if self.last_pause[0] != key:
-                                    self.last_pause = (key, previous_rates(attempt/'performance.jsonl'))
-                                p['beforePause'] = self.last_pause[1]
+                                if self.last_pause.get(attempt, (None,))[0] != key:
+                                    self.last_pause[attempt] = (key, previous_rates(attempt/'performance.jsonl'))
+                                p['beforePause'] = self.last_pause[attempt][1]
                             elif p.get('status') != 'paused':
-                                self.last_pause = (None, None)
+                                self.last_pause.pop(attempt,None)
                             budget_file = attempt/'run-budget.json'
                             if budget_file.is_file() and not budget_file.is_symlink():
                                 p['budget'] = read(budget_file)
                         except (OSError,ValueError):pass
             return dict(paused=self.paused, running=self.thread is not None and self.thread.is_alive(),
-                        workspace=str(self.workspace), series=series)
+                        workspace=str(self.workspace), series=series, resources=self.resource_status())
+
+    def resource_status(self):
+        return dict(executors=self.pool.snapshot(),hardware=self.hardware|resources.memory(), policy=self.policy,
+                    limits=resources.limits(self.hardware,self.policy,self.calibrated),
+                    active=[{k:v for k,v in a.items() if k!="token"} for a in self.active.values()],waiting=self.wait_reason,error=self.resource_error,
+                    changes=self.changes[-16:],tuning=self.tuning,calibration=self.calibrated)
+
+    def configure(self, raw):
+        policy=resources.validate(raw)
+        with self.wake:
+            if self.stopping:
+                raise ValueError('Лаборатория завершает работу')
+            if (self.thread or (self.tuning or {}).get('running')) and any(policy[k]!=self.policy[k] for k in ('endpoints','modelCpu','queue','pins','sticky')):
+                raise ValueError('Дождитесь завершения активных миров для замены исполнителей')
+            if not resources.limits(self.hardware,policy,self.calibrated)['worlds']:
+                raise ValueError('После резерва модели нужен хотя бы один работник мира')
+            write(self.resource_path,dict(machine=self.hardware['machine'],policy=policy))
+            self.policy=policy
+            self.resource_error=None
+            self.changes.append(dict(time=time.time(),mode=policy['mode'],limits=resources.limits(self.hardware,policy,self.calibrated),
+                                     boundary='next admission'))
+            self.wake.notify_all()
+            return self.resource_status()
 
     def enqueue(self, plan):
         if isinstance(plan, dict) and 'hiring' in plan:
@@ -800,18 +848,22 @@ class Lab:
     def pause(self):
         with self.lock:
             self.paused = True
+            self.wake.notify_all()
 
     def request_stop(self):
         with self.lock:
             self.stopping = self.paused = True
+            if getattr(self,"cancel_probe",None):
+                self.cancel_probe.set()
+            self.wake.notify_all()
             for series in self.series:
                 if 'hiring' not in series['plan'] and any(job['status'] == 'running' for job in series['jobs']):
                     self.views.control(series['id'], 'cancelled')
 
     def start(self, retry=False):
         with self.lock:
-            if self.stopping:
-                raise ValueError('Лаборатория завершает работу')
+            if self.stopping or (self.tuning or {}).get('running'):
+                raise ValueError('Идёт остановка или подбор ресурсов')
             if retry:
                 for s in self.series:
                     for j in s['jobs']:
@@ -819,6 +871,7 @@ class Lab:
                             j['status'] = 'queued'
                             j.pop('resumeAttempt', None)
             self.paused = False
+            self.wake.notify_all()
             self.save()
             if self.thread is None or not self.thread.is_alive():
                 self.thread = threading.Thread(target=self.drain, daemon=False)
@@ -826,131 +879,216 @@ class Lab:
 
     def drain(self):
         from research_model_lease import SeriesLease
-        lease = SeriesLease()
-        try:
-            self._drain(lease)
-        finally:
-            lease.close()
-
-    def _drain(self, lease):
+        leases={}
         while True:
-            with self.lock:
-                pending = next(((s, j) for s in self.series if not s.get('archived') for j in s['jobs'] if j['status'] == 'queued'), None)
-                if self.paused or pending is None:
-                    # Close the start/drain race while holding the same lock.
-                    self.thread = None
-                    return
-                s, j = pending
-                j.update(status='running', attempt=j['attempt']+1)
-                self.save()
-                job = copy.deepcopy(j)
-            folder = self.workspace/s['id']
-            out = folder/'runs'/job['id']/str(job['attempt'])
-            cmd = []
-            meta = {}
-            code = None
-            phase = 'configuration'
-            lease_warning = None
-            try:
-                from research_workspace import binary_hashes,validate_recording
-                if s.get('binaries',{})!=binary_hashes():raise ValueError('Runner binaries changed; create a new series')
-                if any(digest(folder/p) != h for p, h in s['inputs'].items()):
-                    raise ValueError('Validated input snapshot was changed')
-                cmd = command(folder, job, out)
-                if '--ranked-choice' in cmd:
-                    lease.close()
-                else:
-                    try:
-                        if lease.switch(s['id'], folder, job, cmd):
-                            cmd += ['--series-model-lease','true']
-                    except (OSError, ValueError) as error:
-                        phase = 'model-unavailable'
-                        if job.get('modelStudy') == 'stop' or '--matched-choice' in cmd:
-                            raise
-                        lease_warning = str(error)
-                        cmd += ['--series-model-lease','true']
-                phase = 'runner'
-                budget = run_budget(s['plan'], job, folder, self.series, interactive=self.interactive)
-                with self.lock:
-                    j['timeoutSeconds'] = budget
-                    if self.interactive:
-                        j['budgetSource'] = job['budgetSource']
+            with self.wake:
+                running={(a['series'],a['job']) for a in self.active.values()}
+                waiting=[(s,j) for s in self.series if not s.get('archived') for j in s['jobs']
+                         if j['status']=='queued' and (s['id'],j['id']) not in running] if not self.paused else []
+                retained={series_id for series_id,_ in running}
+                retained.update(s['id'] for s,_ in waiting)
+                closing=[leases.pop(key) for key in list(leases) if key not in retained]
+                close_pool=(self.pool.service is not None and
+                            not any(a['model'] for a in self.active.values()) and
+                            not any(j.get('mode')=='hybrid' for _,j in waiting))
+                self.wait_reason=None
+                if not closing and not close_pool:
+                    if not waiting:
+                        if self.active:
+                            self.wake.wait()
+                            continue
+                        self.thread=None
+                        return
+                    series,job=waiting[0]
+                    for a in self.active.values():
+                        sample=resources.progress(self.workspace/a['series']/'runs'/a['job']/str(a['attempt']))
+                        a['peakMiB']=(sample.get('peakWorkingSetBytes') or 0)//resources.MIB
+                    grant,self.wait_reason=resources.admission(self.hardware,self.policy,list(self.active.values()),job,self.calibrated)
+                    if grant is None:
+                        if not self.interactive and not self.active:
+                            self.paused=True
+                        else:
+                            self.wake.wait(1)
+                        continue
+                    token=uuid.uuid4().hex
+                    job.update(status='running',attempt=job['attempt']+1)
+                    grant.update(runnersAtStart=len(self.active)+1,series=series['id'],job=job['id'],
+                                 attempt=job['attempt'],model=job.get('mode')=='hybrid',token=token)
+                    self.active[token]=grant
                     self.save()
-                watch = self.interactive and self.executor is run_checked and '--progress' in cmd
-                options = dict(lab_progress=out/'run-progress.json') if watch else {}
-                code, meta = self.executor(job['id']+'-a'+str(job['attempt']), budget, folder/'checks', cmd, **options)
-                if lease_warning is not None:
-                    meta['seriesLeaseWarning'] = lease_warning
+                    lease=leases.setdefault(series['id'],SeriesLease())
+                    threading.Thread(target=self.worker,args=(series,job,copy.deepcopy(job),lease,
+                        copy.deepcopy(self.policy),grant.copy()),daemon=False).start()
+                    continue
+            # Ожидание внешнего процесса не блокирует команды паузы и отмены.
+            for lease in closing:
                 try:
-                    start_tick = read(out/'run-progress.json')['startTick']
-                except (OSError, ValueError, KeyError):
-                    start_tick = None
-                with self.lock:
-                    j.setdefault('attemptOrigins', {})[str(job['attempt'])] = job.get('resumeAttempt')
-                    if start_tick is not None:
-                        j.setdefault('attemptStartTicks', {})[str(job['attempt'])] = start_tick
-                if job.get('resumeAttempt') and (out/'run-progress.json').is_file():
-                    try:
-                        merge_samples(out.with_name(str(job['resumeAttempt'])), out)
-                    except (OSError, ValueError, KeyError) as error:
-                        if code == 0:
-                            phase = 'export'
-                            raise
-                        meta['sampleMergeError'] = str(error)
-                if code==124:
-                    reason = meta.get('budget', {}).get('reason')
-                    raise TimeoutError({'heartbeat-lost': 'Пропал heartbeat на паузе',
-                                        'resume-timeout': 'Runner не подтвердил продолжение за 10 с',
-                                        'cancel-timeout': 'Не удалось завершить отмену за 60 с',
-                                        'active-limit': f'Истёк лимит активного времени {budget} с'
-                                       }.get(reason, f'Истёк лимит {budget} с на всю попытку'))
-                if code==2:
-                    with self.lock:j.update(status='cancelled',result=out.relative_to(self.workspace).as_posix(),command=cmd)
-                    raise InterruptedError('Researcher cancelled')
-                if code:
-                    raise ValueError(f'Процесс Runner завершился с кодом {code}')
-                phase = 'export'
-                if job.get('recordWorld'):validate_recording(out)
-                if 'hiring' in job:
-                    from research_hiring import measure as measure_hiring
-                    metrics = measure_hiring(out)
-                else:
-                    metrics = measure(out)
-                with self.lock:
-                    j.update(status='succeeded', metrics=metrics, result=out.relative_to(self.workspace).as_posix(), check=meta, command=cmd, artifacts=[p.name for p in sorted(out.iterdir()) if p.suffix in ('.json','.jsonl','.csv')])
-                    j.setdefault('attemptOrigins', {})[str(job['attempt'])] = job.get('resumeAttempt')
-                    j.pop('error', None)
-                    j.pop('modelStudyResult', None)
-            except Exception as error:
-                status='cancelled' if isinstance(error,InterruptedError) else 'timeout' if isinstance(error,TimeoutError) else 'failed'
-                kind = status if status != 'failed' else phase
-                process_code = meta.get('exit_code', code)
-                reason_code = ('ResearcherCancelled' if status == 'cancelled' else 'RunTimeLimit' if status == 'timeout'
-                               else f'RunnerExit{process_code}' if phase == 'runner' and process_code is not None else type(error).__name__)
-                stderr = folder/'checks'/f"{job['id']}-a{job['attempt']}.stderr.log"
-                diagnostic = attempt_diagnostic(out, job, kind, reason_code, str(error), meta, stderr)
-                model_result = None
-                if job.get('modelStudy'):
-                    try:
-                        model_result = read_metadata(out/'model-study.json')
-                    except (OSError, ValueError):
-                        pass
-                with self.lock:
-                    j.pop('modelStudyResult', None)
-                    if model_result is not None:
-                        j['modelStudyResult'] = model_result
-                    j.update(status=status, error=diagnostic['message'],result=out.relative_to(self.workspace).as_posix(),command=cmd)
-                    j.setdefault('diagnostics', {})[str(job['attempt'])] = diagnostic
-                    j.setdefault('attemptOrigins', {})[str(job['attempt'])] = job.get('resumeAttempt')
+                    lease.close()
+                except (OSError,subprocess.SubprocessError) as error:
+                    self.resource_error=str(error)
+            if close_pool:
+                self.pool.close()
+
+    def worker(self,s,j,job,lease,policy,grant):
+        try:
+            self.run_job(s,j,job,lease,policy,grant)
+        except Exception as error:
             with self.lock:
-                j['logs'] = [p.relative_to(self.workspace).as_posix() for p in
-                             sorted((folder/'checks').glob(job['id']+'-a'+str(job['attempt'])+'.*')) if p.is_file()]
+                if j['status']=='running':
+                    j.update(status='failed',error=str(error))
+                else:
+                    s['publicationError']=str(error)
                 self.save()
-                series_id=s['id']
+        finally:
+            self.pool.cancel(grant['token'])
+            with self.wake:
+                self.active.pop(grant['token'])
+                self.wake.notify_all()
+
+    def run_job(self,s,j,job,lease,policy,grant):
+        folder = self.workspace/s['id']
+        out = folder/'runs'/job['id']/str(job['attempt'])
+        cmd = []
+        meta = {}
+        code = None
+        phase = 'configuration'
+        lease_warning = None
+        try:
+            from research_workspace import binary_hashes,validate_recording
+            if s.get('binaries',{})!=binary_hashes():raise ValueError('Runner binaries changed; create a new series')
+            if any(digest(folder/p) != h for p, h in s['inputs'].items()):
+                raise ValueError('Validated input snapshot was changed')
+            cmd = command(folder, job, out)
+            pooled=(self.executor is run_checked and job.get('mode')=='hybrid' and
+                    '--ranked-choice' not in cmd and '--model-config' in cmd)
+            if pooled:
+                self.pool.start(policy,self.hardware['gpus'])
+                with self.lock:
+                    if self.stopping or (out/'control.json').exists() and read(out/'control.json')['action']=='cancelled':
+                        raise InterruptedError('Отмена до запуска модели')
+                    slot_env=self.pool.register(grant,out)
+            if '--ranked-choice' not in cmd and job.get('mode')=='hybrid':
+                try:
+                    with self.publish_lock:
+                        retain=lease.switch(s['id'], folder, job, cmd)
+                    if retain:
+                        cmd += ['--series-model-lease','true']
+                except (OSError, ValueError) as error:
+                    phase = 'model-unavailable'
+                    if job.get('modelStudy') == 'stop' or '--matched-choice' in cmd:
+                        raise
+                    lease_warning = str(error)
+                    cmd += ['--series-model-lease','true']
+            phase = 'runner'
+            with self.lock:
+                budget = run_budget(s['plan'], job, folder, self.series, interactive=self.interactive)
+                j['timeoutSeconds'] = budget
+                if self.interactive:
+                    j['budgetSource'] = job['budgetSource']
+                self.save()
+            watch = self.interactive and self.executor is run_checked and '--progress' in cmd
+            options = dict(lab_progress=out/'run-progress.json') if watch else {}
+            passport=dict(sha=self.commit if self.commit_verified else None,binaries=s.get('binaries'),hardware=self.hardware,
+                          requested=policy,granted={k:v for k,v in grant.items() if k!="token"},changes=self.changes[-16:],started=time.time())
+            write(out.parent/(out.name+'-resources.json'),passport)
+            if self.executor is run_checked:
+                options['child_env']={'DELSK_WORKERS':str(grant['workers'])}
+                if pooled:
+                    options['child_env'].update(slot_env)
+                    passport['executors']=self.pool.snapshot()
+                if 'hiring' not in job:
+                    write(out/'resources.json',passport)
+            code, meta = self.executor(job['id']+'-a'+str(job['attempt']), budget, folder/'checks', cmd, **options)
+            if 'DELSK_SLOTS' in options.get('child_env',{}):
+                passport['executors']=self.pool.finish(grant['token'])
+            passport.update(finished=time.time(),progress=resources.progress(out),exitCode=code,changes=self.changes[-16:])
+            write(out.parent/(out.name+'-resources.json'),passport)
+            if out.is_dir():
+                write(out/'resources.json',passport)
+            if lease_warning is not None:
+                meta['seriesLeaseWarning'] = lease_warning
+            try:
+                start_tick = read(out/'run-progress.json')['startTick']
+            except (OSError, ValueError, KeyError):
+                start_tick = None
+            with self.lock:
+                j.setdefault('attemptOrigins', {})[str(job['attempt'])] = job.get('resumeAttempt')
+                if start_tick is not None:
+                    j.setdefault('attemptStartTicks', {})[str(job['attempt'])] = start_tick
+            if job.get('resumeAttempt') and (out/'run-progress.json').is_file():
+                try:
+                    merge_samples(out.with_name(str(job['resumeAttempt'])), out)
+                except (OSError, ValueError, KeyError) as error:
+                    if code == 0:
+                        phase = 'export'
+                        raise
+                    meta['sampleMergeError'] = str(error)
+            if code==124:
+                reason = meta.get('budget', {}).get('reason')
+                raise TimeoutError({'heartbeat-lost': 'Пропал heartbeat на паузе',
+                                    'resume-timeout': 'Runner не подтвердил продолжение за 10 с',
+                                    'cancel-timeout': 'Не удалось завершить отмену за 60 с',
+                                    'active-limit': f'Истёк лимит активного времени {budget} с'
+                                   }.get(reason, f'Истёк лимит {budget} с на всю попытку'))
+            if code==2:
+                with self.lock:j.update(status='cancelled',result=out.relative_to(self.workspace).as_posix(),command=cmd)
+                raise InterruptedError('Researcher cancelled')
+            if code:
+                raise ValueError(f'Процесс Runner завершился с кодом {code}')
+            phase = 'export'
+            if self.executor is run_checked and '--compress-controller-turns' in cmd:
+                if not read(out/'export-complete.json').get('complete'):
+                    raise ValueError('Архив истории не закрыт')
+            if job.get('recordWorld'):validate_recording(out)
+            if 'hiring' in job:
+                from research_hiring import measure as measure_hiring
+                metrics = measure_hiring(out)
+            else:
+                metrics = measure(out)
+            with self.lock:
+                j.update(status='succeeded', metrics=metrics, result=out.relative_to(self.workspace).as_posix(), check=meta, command=cmd, artifacts=[p.name for p in sorted(out.iterdir()) if p.suffix in ('.json','.jsonl','.csv')])
+                j.setdefault('attemptOrigins', {})[str(job['attempt'])] = job.get('resumeAttempt')
+                j.pop('error', None)
+                j.pop('modelStudyResult', None)
+        except Exception as error:
+            status='cancelled' if isinstance(error,InterruptedError) else 'timeout' if isinstance(error,TimeoutError) else 'failed'
+            kind = status if status != 'failed' else phase
+            process_code = meta.get('exit_code', code)
+            reason_code = ('ResearcherCancelled' if status == 'cancelled' else 'RunTimeLimit' if status == 'timeout'
+                           else f'RunnerExit{process_code}' if phase == 'runner' and process_code is not None else type(error).__name__)
+            stderr = folder/'checks'/f"{job['id']}-a{job['attempt']}.stderr.log"
+            diagnostic = attempt_diagnostic(out, job, kind, reason_code, str(error), meta, stderr)
+            model_result = None
+            if job.get('modelStudy'):
+                try:
+                    model_result = read_metadata(out/'model-study.json')
+                except (OSError, ValueError):
+                    pass
+            with self.lock:
+                j.pop('modelStudyResult', None)
+                if model_result is not None:
+                    j['modelStudyResult'] = model_result
+                j.update(status=status, error=diagnostic['message'],result=out.relative_to(self.workspace).as_posix(),command=cmd)
+                j.setdefault('diagnostics', {})[str(job['attempt'])] = diagnostic
+                j.setdefault('attemptOrigins', {})[str(job['attempt'])] = job.get('resumeAttempt')
+        with self.lock:
+            j['logs'] = [p.relative_to(self.workspace).as_posix() for p in
+                         sorted((folder/'checks').glob(job['id']+'-a'+str(job['attempt'])+'.*')) if p.is_file()]
+            self.save()
+            series_id=s['id']
+        with self.publish_lock:
             publication_error = None
             try:
                 with self.lock:
-                    s['bytes']=sum(p.stat().st_size for p in folder.rglob('*') if p.is_file() and not p.is_symlink())
+                    # Другие попытки ещё заменяют heartbeat и файлы контрольных точек.
+                    size=0
+                    for path in folder.rglob('*'):
+                        try:
+                            if not path.is_symlink() and path.is_file() and path.suffix!='.tmp':
+                                size+=path.stat().st_size
+                        except FileNotFoundError:
+                            continue
+                    s['bytes']=size
                     write(folder/'series.json', s)
                 self.export_summary(folder, self.compare([series_id]))
                 self.publish_science(series_id)
@@ -1087,13 +1225,8 @@ def main(argv=None):
     from research_lab_launch import reopen, running_host, stop_host
     lock = owner.open('a+b')
     def acquire():
-        if os.name == 'nt':
-            import msvcrt
-            if owner.stat().st_size == 0: lock.write(b'0');lock.flush()
-            lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
-        else:
-            import fcntl
-            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        from research_lab_launch import lock_queue
+        lock_queue(owner,lock)
     failure_record = owner.parent/'startup'/'last-error.json'
     try:
         acquire()

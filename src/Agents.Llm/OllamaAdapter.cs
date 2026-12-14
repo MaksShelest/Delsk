@@ -14,14 +14,18 @@ public record OllamaSettings(string Endpoint = "http://127.0.0.1:11434/", string
 
 public sealed class OllamaAdapter : ILocalModelProvider
 {
+    private readonly int? _managedThreads;
+    private readonly bool _retainManaged;
     private readonly HttpClient _http;
     private readonly OllamaSettings _settings;
     private readonly Uri _endpoint;
     private readonly ModelOwnership _ownership;
     private readonly Action<ModelRequest, string>? _dispatch;
     public OllamaAdapter(OllamaSettings settings, HttpMessageHandler? handler = null, bool trackUse = false,
-        Action<ModelRequest, string>? dispatch = null)
+        Action<ModelRequest, string>? dispatch = null, int? managedThreads = null, bool retainManaged = false)
     {
+        _managedThreads = managedThreads;
+        _retainManaged = retainManaged;
         if (!Uri.TryCreate(settings.Endpoint, UriKind.Absolute, out var uri) || !uri.IsLoopback ||
             uri.Scheme is not ("http" or "https") || uri.UserInfo.Length != 0 || uri.Query.Length != 0 ||
             uri.Fragment.Length != 0 || uri.AbsolutePath != "/" || string.IsNullOrWhiteSpace(settings.Model) ||
@@ -63,8 +67,10 @@ public sealed class OllamaAdapter : ILocalModelProvider
         byte[] body = JsonSerializer.SerializeToUtf8Bytes(new
         {
             // qwen3.5 по умолчанию думает и забирает весь num_predict, оставляя content пустым.
-            model = _settings.Model, stream = false, think = false, format = schema, keep_alive = _settings.KeepAliveSeconds == 0 ? "5m" : FormattableString.Invariant($"{_settings.KeepAliveSeconds}s"),
-            options = new { num_ctx = _settings.ContextTokens, num_predict = _settings.MaximumOutputTokens, temperature = _settings.Temperature, seed = _settings.Seed },
+            model = _settings.Model, stream = false, think = false, format = schema, keep_alive = _retainManaged ? (object)(-1) : _settings.KeepAliveSeconds == 0 ? "5m" : FormattableString.Invariant($"{_settings.KeepAliveSeconds}s"),
+            options = _managedThreads is {} threads
+                ? (object)new { num_ctx = _settings.ContextTokens, num_predict = _settings.MaximumOutputTokens, temperature = _settings.Temperature, seed = _settings.Seed, num_thread=threads }
+                : new { num_ctx = _settings.ContextTokens, num_predict = _settings.MaximumOutputTokens, temperature = _settings.Temperature, seed = _settings.Seed },
             messages = new[] { new { role = "user", content = prompt } }
         });
         if (body.Length > 64 * 1024) return new(null, "RequestTooLarge");

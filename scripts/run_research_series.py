@@ -112,10 +112,10 @@ def controllers_for(arm, source, directory):
     return str(path)
 
 
-def run_checked(name, timeout, logs, command, *, lab_progress=None, lab_grace=120):
+def run_checked(name, timeout, logs, command, *, lab_progress=None, lab_grace=120, child_env=None):
     watcher = ['--lab-progress', str(lab_progress), '--lab-grace', str(lab_grace)] if lab_progress else []
     completed = subprocess.run([sys.executable, 'scripts/run_check.py', '--name', name, '--timeout', str(timeout),
-                                '--log-directory', str(logs), *watcher, '--', *command], check=False)
+                                '--log-directory', str(logs), *watcher, '--', *command], check=False, env=(os.environ | child_env) if child_env else None)
     meta_path = Path(logs) / f'{name}.json'
     meta = json.loads(meta_path.read_text(encoding='utf-8')) if meta_path.exists() else {}
     return completed.returncode, meta

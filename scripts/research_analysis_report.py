@@ -369,6 +369,29 @@ def report(s):
         lines += ['Последние события экономического среза (до пяти).', '']
     lines += table(['Тик','Тип','Участник','Причина'], [[e.get(k) for k in ('tick','type','actor','reason')]
                      for e in samples.get('recentEvents', [])[-5:]])
+    passport=s.read('resources.json')
+    if passport and all(key in passport for key in ('granted','requested','hardware','changes')):
+        limits=passport['granted']
+        hw=passport['hardware']
+        pool=passport.get('executors',{})
+        phases=p.get('phases') or {}
+        lines += ['## Производительность и ресурсы','',
+            'SHA сборки — '+fmt(passport.get('sha'))+'. Лимиты относятся к моменту допуска. Нагрузка включает служебные потоки.',
+            '', 'Запрошено — '+fmt(passport['requested']), '', 'Выделено — '+fmt(limits),
+            '', 'Изменения для следующих запусков — '+fmt(passport['changes']), '',
+            'Оборудование при запуске — '+fmt(hw), '',
+            'CPU, с — '+fmt(p.get('cpuSeconds'))+' · пик памяти, Б — '+fmt(p.get('peakWorkingSetBytes'))+
+            ' · проверок с помощником — '+fmt(p.get('parallelChecks')), '',
+            'Ожидание модели, с — '+fmt(p.get('modelWaitSeconds'))+' · экспорт, мс — '+fmt(p.get('exportMilliseconds'))+
+            ' · очередь слотов, мс — '+fmt(pool.get('queueMs'))+' · исполнение, мс — '+fmt(pool.get('executionMs')), '',
+            'Фазы перекрываются. Неизвестная GPU не подтверждает размещение модели.', '']
+        lines+=table(['Фаза','мс'],[[k,v.get('milliseconds')] for k,v in phases.items() if isinstance(v,dict)])
+        lines+=table(['Исполнитель','GPU подтверждена','Загружено','Ошибка'],
+                     [[e['id'],e.get('confirmed') or 'неизвестно',e.get('loaded'),e.get('error') or e.get('lastError')]
+                      for e in pool.get('items',[])])
+        routes=Counter((r.get('job'),r.get('actor'),r.get('executor'),r.get('model'),r.get('outcome'))
+                       for r in s.rows('executor-requests.jsonl'))
+        lines+=table(['Мир','NPC','Исполнитель','Модель','Ответ','Число'],[[*k,n] for k,n in routes.items()])
     warnings = []
     for name, (path, size, _) in s.files.items():
         if not name.endswith('.stderr.log'):

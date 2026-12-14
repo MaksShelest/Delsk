@@ -324,3 +324,17 @@ def prepare(workspace):
 def require_runner():
     if not RUNNER.is_file():
         raise ValueError('Runner ещё не собран. Запустите ResearchLab.cmd или добавьте --prepare к команде запуска.')
+
+
+def lock_queue(owner,stream):
+    """Один владелец, в том числе у отдельного каталога аппаратной проверки."""
+    if os.name == 'nt':
+        import msvcrt
+        if owner.stat().st_size == 0:
+            stream.write(b'0')
+            stream.flush()
+        stream.seek(0)
+        msvcrt.locking(stream.fileno(),msvcrt.LK_NBLCK,1)
+    else:
+        import fcntl
+        fcntl.flock(stream,fcntl.LOCK_EX|fcntl.LOCK_NB)

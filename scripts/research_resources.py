@@ -1,0 +1,198 @@
+"""Локальная политика. Никаких изменений affinity или параметров мира."""
+import ctypes
+import hashlib
+import json
+import os
+import platform
+import shutil
+import subprocess
+from pathlib import Path
+
+MIB = 1024**2
+DEFAULT = dict(mode='auto', worlds=1, workers=1, cpu=1, memoryMiB=4096,
+               modelCpu=1, queue=8, endpoints=[], pins={}, sticky=True)
+
+
+def memory():
+    total = available = limit = None
+    try:
+        if os.name == 'nt':
+            status = (ctypes.c_ulonglong*8)()
+            status[0] = 64
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(status):
+                total, available = status[1:3]
+        elif Path('/proc/meminfo').exists():
+            fields = {line.split(':')[0]: int(line.split()[1])*1024 for line in Path('/proc/meminfo').read_text().splitlines()}
+            total, available = fields.get('MemTotal'), fields.get('MemAvailable')
+            base = Path('/sys/fs/cgroup')
+            if (base/'memory.max').is_file() and (base/'memory.max').read_text().strip().isdigit():
+                limit = int((base/'memory.max').read_text())
+                available = min(available, max(0, limit-int((base/'memory.current').read_text())))
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
+    return {k: v//MIB if v is not None else None for k,v in
+            [('totalMiB',total),('availableMiB',available),('limitMiB',limit)]}
+
+
+def windows_cores():
+    # RelationProcessorCore, группы процессоров перечислены после первых 32 байт.
+    fn = ctypes.windll.kernel32.GetLogicalProcessorInformationEx
+    n = ctypes.c_uint()
+    fn(0, None, ctypes.byref(n))
+    buf = ctypes.create_string_buffer(n.value)
+    if not fn(0,buf,ctypes.byref(n)):
+        return None,None
+    pos,classes = 0,{}
+    while pos+32 <= n.value:
+        size = int.from_bytes(buf.raw[pos+4:pos+8],'little')
+        if size<32 or pos+size>n.value:
+            return None,None
+        key = str(buf.raw[pos+9])
+        classes[key] = classes.get(key,0)+1
+        pos+=size
+    return sum(classes.values()) or None,classes or None
+
+
+def nvidia():
+    exe=shutil.which('nvidia-smi')
+    if not exe:
+        return []
+    try:
+        result=subprocess.run([exe,'--query-gpu=uuid,name,memory.total,memory.free,utilization.gpu',
+                               '--format=csv,noheader,nounits'],capture_output=True,timeout=3,text=True,check=True)
+        rows=[]
+        for line in result.stdout.splitlines():
+            uid,name,*nums=[x.strip() for x in line.split(',')]
+            if len(nums)==3:
+                rows.append(dict(uuid=uid,name=name,**dict(zip(('totalMiB','freeMiB','utilization'),
+                    (int(x) if x.isdigit() else None for x in nums)))))
+        return sorted(rows,key=lambda x:x['uuid'])
+    except (OSError,ValueError,subprocess.SubprocessError):
+        return []
+
+
+def hardware():
+    logical=os.cpu_count() or 1
+    affinity=quota=physical=classes=None
+    name=platform.processor() or None
+    try:
+        if hasattr(os,'sched_getaffinity'):
+            allowed=os.sched_getaffinity(0)
+            affinity=len(allowed)
+            if Path('/proc/cpuinfo').exists():
+                name=next((x.split(':',1)[1].strip() for x in Path('/proc/cpuinfo').read_text().splitlines()
+                           if x.startswith('model name')),name)
+            file=Path('/sys/fs/cgroup/cpu.max')
+            if file.exists():
+                budget,period=file.read_text().split()
+                if budget!='max':
+                    quota=int(budget)/int(period)
+            topology=[Path(f'/sys/devices/system/cpu/cpu{i}/topology') for i in allowed]
+            physical=len({((p/'physical_package_id').read_text(),(p/'core_id').read_text()) for p in topology})
+        elif os.name=='nt':
+            import winreg
+            try:
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,r'HARDWARE\DESCRIPTION\System\CentralProcessor\0') as cpu:
+                    name=winreg.QueryValueEx(cpu,'ProcessorNameString')[0].strip()
+            except OSError:
+                pass
+            api=ctypes.windll.kernel32
+            # Жёсткая доля CPU объекта Job. Вес очереди не является квотой.
+            rate=(ctypes.c_uint32*2)()
+            if api.QueryInformationJobObject(None,15,ctypes.byref(rate),8,None):
+                if rate[0]&5==5 and 0<rate[1]<=10000:
+                    quota=logical*rate[1]/10000
+            mask,system=ctypes.c_size_t(),ctypes.c_size_t()
+            if api.GetProcessAffinityMask(api.GetCurrentProcess(),ctypes.byref(mask),ctypes.byref(system)) and mask.value:
+                affinity=mask.value.bit_count()
+            physical,classes=windows_cores()
+    except (ValueError, OSError, AttributeError):
+        pass
+    usable=max(1,min(logical,affinity or logical,int(quota) if quota is not None else logical))
+    data=dict(os=platform.system(),arch=platform.machine(),name=name,logical=logical,affinity=affinity,
+              quota=quota,availableCpu=usable,physical=physical,efficiency=classes,gpus=nvidia(),**memory())
+    identity={k:v for k,v in data.items() if k not in ('availableMiB','gpus')}
+    identity.update(node=platform.node(),gpu=sorted(g['uuid'] for g in data['gpus']))
+    data['machine']=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
+    return data
+
+
+def validate(raw):
+    if not isinstance(raw,dict) or set(raw)-set(DEFAULT):
+        raise ValueError('Неизвестный параметр ресурсов')
+    policy=DEFAULT|raw
+    if policy['mode'] not in ('auto','background','max','manual'):
+        raise ValueError('Неизвестный режим')
+    for key,lo,hi in [('cpu',1,256),('workers',1,256),('worlds',1,32),('memoryMiB',256,1048576),
+                      ('queue',1,512),('modelCpu',1,128)]:
+        if type(policy[key]) is not int or not lo<=policy[key]<=hi:
+            raise ValueError(f'{key} вне диапазона {lo}–{hi}')
+    from research_executors import validate as validate_endpoints
+    validate_endpoints(policy)
+    return policy
+
+
+def limits(hw, policy, calibrated=None):
+    mode=policy['mode']
+    cap=hw['availableCpu']
+    physical=min(cap,hw['physical'] or min(2,cap))
+    memory_cap=hw['limitMiB'] or hw['totalMiB']
+    mem=max(256,int((memory_cap or 4096)*.8))
+    if mode=='manual':
+        cpu=min(cap,policy['cpu'])
+        mem=min(mem,policy['memoryMiB'])
+        worlds,workers=policy['worlds'],min(2,policy['workers'])
+    elif mode=='max':
+        cpu=physical
+        worlds,workers=cpu,1
+    elif mode=='auto' and calibrated:
+        cpu=max(1,physical-1)
+        worlds,workers=calibrated['worlds'],calibrated['workers']
+    else:
+        cpu,worlds,workers=1,1,1
+    managed=sum(e.get('slots',1) for e in policy['endpoints'] if e.get('managed'))
+    reserved=managed*policy['modelCpu']
+    if mode!='manual':
+        cpu=min(cap,max(cpu,reserved+1))
+    if reserved>=cpu:
+        return dict(cpu=cpu,modelCpu=reserved,worlds=0,workers=0,memoryMiB=mem)
+    workers=min(cpu-reserved,workers)
+    return dict(cpu=cpu,modelCpu=reserved,worlds=min(worlds,(cpu-reserved)//workers,32),
+                workers=workers,memoryMiB=mem)
+
+
+def estimate(job):
+    # Включает пиковое сосуществование старой истории и нового экспорта.
+    return max(768,512+int(job.get('ticks',1000)*(.36 if job.get('recordWorld') else .21)))
+
+
+def admission(hw,policy,active,job,calibrated=None):
+    cap=limits(hw,policy,calibrated)
+    request=estimate(job)
+    if job.get('mode')=='hybrid' and policy['mode']=='auto':
+        cap['worlds']=min(cap['worlds'],calibrated.get('modelLimit',1) if calibrated and
+                          calibrated.get('modelEndpoints')==policy['endpoints'] else 1)
+    if policy['mode']=='manual' and request>cap['memoryMiB']:
+        return None,f'Для этого мира оценка {request} МиБ превышает ручной бюджет'
+    if not cap['worlds']:
+        return None,'Недостаточно CPU после резерва модели'
+    if len(active)>=cap['worlds'] or sum(a['workers'] for a in active)+cap['workers']+cap['modelCpu']>cap['cpu']:
+        return None,'Заняты работники'
+    available=memory()['availableMiB']
+    if available is not None and available<min(request+384,1024):
+        return None,'Мало свободной памяти'
+    # Оценка не запрещает один длинный опыт, но исключает второй при нехватке запаса.
+    if active and (available is None or sum(max(a['estimateMiB'],a.get('peakMiB',0)) for a in active)+request>
+                   cap['memoryMiB'] or available<request+512):
+        return None,'Ожидание памяти для контрольной точки и экспорта'
+    return cap|dict(estimateMiB=request),None
+
+
+def progress(out):
+    try:
+        v=json.loads((out/'run-progress.json').read_text(encoding='utf-8-sig'))
+        return {k:v.get(k) for k in ('tick','activeSeconds','pauseSeconds','modelWaitSeconds','exportMilliseconds',
+            'workingSetBytes','peakWorkingSetBytes','cpuSeconds','cpuLoad','allocatedBytes','phases','decisions',
+            'workerLimit','parallelChecks','checkpointTick','heartbeatAt')}
+    except (OSError,ValueError):
+        return {}

@@ -1,0 +1,1 @@
+{"os":"Linux","cpu":"AMD EPYC 9V74 80-Core Processor","gpu":"\u2014","available":2,"memoryLimitBytes":6442450944,"mode":3,"requested":2,"limit":2,"parallelChecks":0,"tick":64,"frames":{"samples":3850,"recentP95Ms":16.747,"maximumMs":1053.8771},"tickFrames":{"samples":64,"recentP95Ms":90.1378,"maximumMs":1046.0999}}

@@ -1,0 +1,1249 @@
+{
+  "builds": {
+    "59839f8": {
+      "Agents.Algorithmic.dll": "196ca9736b75ab87726b32cac34ee84b8a301d9527883b20cd00cdea6e837402",
+      "Agents.Llm.dll": "0fbb9b876abd24d2907bad92e7102cc47fa79fbd4861dc167203648726ed47f9",
+      "Research.Runner.dll": "abcb2e479ee3829919ecbe4fe7eb26a5035f6134aae113edee25ac55c405f72b",
+      "Simulation.Core.dll": "8ff5eccd40794a470b7e8d8aff4695c71c8d28dcaaae5c69c30c53cb6a194d19",
+      "Simulation.Hosting.dll": "c248761a9f5c180621e74d86c5bbe05ee07c5b2dc17c7a742cf05d29198e0ae7"
+    },
+    "A": {
+      "Agents.Algorithmic.dll": "89fbc1ebccce936e9eea0ff4ebe044f56bc7b92fc96b514eb6471cf8ee2aae7c",
+      "Agents.Llm.dll": "3a4026264aacc9b83cad78c05d5d0318e6fe0ffbb29c2e2b50c0f41b47fd8568",
+      "Research.Runner.dll": "3bdb0f1e79e0b19965a8b14bcf17bfc1ea37b4270eea5456b3511f11b8b10e90",
+      "Simulation.Core.dll": "09e276bb879db16dc4fb594f8b27e89e5c02c6557bb3d339a8fca46bb04fe3a8",
+      "Simulation.Hosting.dll": "a8e6952ff0603aee836c26e9641c87c4d7d86dce77dc9e7073b215ebe19d3a24"
+    },
+    "diagnostics": {
+      "Agents.Algorithmic.dll": "5fe29258f51231c015f2d376905eb220c8392ec18b7a3d3950253a6cea95095c",
+      "Agents.Llm.dll": "1e4216535a8f9172da8bb52cee853f2b8f412a91b4c2c3f29cf6ec10ee422e99",
+      "Research.Runner.dll": "0412fbf312e617c1c4a40832a96e8ceb6fda119fd88701a76ebc2733de4b7503",
+      "Simulation.Core.dll": "0465ffae5eb2f8ec2aa8126fefe59e3173f0ff4654bf3a37ee79dab48575e480",
+      "Simulation.Hosting.dll": "6455a6a15def71db215eb116ac2f7e1f08e6fde1be9cfc6f2626ad4349443f51"
+    },
+    "C": {
+      "Agents.Algorithmic.dll": "6418ca70df86a3c7fd97b057b18b00fb7ccf9f075c78fb4cdc9630fc9e9d0196",
+      "Agents.Llm.dll": "431e8e03d6dec72a117c4741cde1c7fb67a823259f559a7bedd71764c83903c8",
+      "Research.Runner.dll": "b961492a6b2e31147b545e958b581f195648953463e209f88c5d19f291c8bce2",
+      "Simulation.Core.dll": "07006c80f2b6a21f9a7d47b1b274084fab1c66b194cc61614f63a6d8e75be11e",
+      "Simulation.Hosting.dll": "78edda85d724f4d56436e29a374b5c81ed02ab07aaabc02959b8c979d3fa89a2"
+    },
+    "final": {
+      "Agents.Algorithmic.dll": "0e85f5965ad1f54b7fc2a814a3b732727a4c1c9e86c529f0119f191236964705",
+      "Agents.Llm.dll": "bcd0b467f5760ac7678cde6db1bef428cc93e2e6aa5dca28a0ee147726ae0fd7",
+      "Research.Runner.dll": "cc2a838f374a8002747f50301a97ef77151b1ac66864ef4cf8b0aaaecbfc2f2f",
+      "Simulation.Core.dll": "28a8a4c93ee937c6889772297ee57274e884664b3d9b83e9ab3efdaeb31f2067",
+      "Simulation.Hosting.dll": "26cfd4226dbf78fe29e95585ca36ee821ef046539de4ad2a9349c0e1893a5e4f"
+    }
+  },
+  "identity": {
+    "1000-1300": {
+      "state": "01ec1c379f3a6f4079c57b142acf6aa0f11a480c01db5e60eb6b985186c969ac",
+      "controllers": "7c35ab06637ca441d6e4d237fb6a9ff5c61c3ae145a0dd758a62eeef2d6a90b2",
+      "decisions": "1cd34727a8197ae9e58ff4a3250e207267ad6b3efbb03f02f1a6c238204e2c6e",
+      "save": "66dc94d0218afb3139200b9c15db8722d52f5bc6732ab80779cc9a93b122a2ec",
+      "turns": 460,
+      "input": "405d9377e205b8a007f4ce291b84a989fa7a681f727876fbbb484ce6354761ab",
+      "files": {
+        "agents.csv": "3011baee711d30990b5c1499574067748fffdb18df4c84323f8170deda0fa3dc",
+        "billing.json": "d5c6672c62f983da0a117bb5457e72b0eadab6e6ed45dfa40c80eb371c99c2f3",
+        "capital-demand.json": "390992d8cff0bdd78dd3920d3d83185218e3bbef9a74c809ef47d3917030c1e9",
+        "commands.jsonl": "9eef298d6b107c23c25cdc0d9a8844fd65a031fe7e8a292d54ab2988521cac9b",
+        "controllers.json": "9665d6cd252e6d28eb27c50478a8f218953fbdfca9be6d84447d915ba83361ab",
+        "decisions-storage.json": "5923e147143c947c4a551df57e15db26132bd16c19beee47b99cc92e1f68f50f",
+        "decisions.jsonl.gz": "b0e9439f7f36b85c757ce544bb85cb06649a3c5cc36b20fe06d69758f77cdc4e",
+        "delivery.json": "5874a73e11a07ae0d882e1b7f14c6a268abff2368088b31cfbbdd7e70ebdc397",
+        "demolition.json": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "development.json": "0261616ff78232976ee3d91bbb6b9f0e680de10a83709386c9a88b6ae3b511ea",
+        "economy-diagnostics.json": "11086bca427f92d03c37b616f17b8bcc0f9b568dcae636805c12f9681f000035",
+        "economy-samples.jsonl": "03e136a7a7c7dfc43dc8798cd39eb110b5d2b6b37f39a0ed3141a835366e242c",
+        "elections.json": "1db71a520fdab12d7f43a6025b4245812bed6477370269c47b0c78f6fbc80299",
+        "events.jsonl": "6d850d5fc4867bc2c1a75f747a76505f135ab8d2c8a9a4bbe26fa53476817f36",
+        "export-complete.json": "498cf4df6d72528db3dc53e57099578cbaea0d33375f891f7af18b56ea0063d7",
+        "final-state.json": "12ffe303899caa9167a5f7754fe0ea30c8fc8d40b398f3b018021b086b4c2ff4",
+        "fleet.json": "d791f0857285dc981e26871f2355aeb281cf8ae741b3a2426adccd350c8f9244",
+        "labor.csv": "07dc18fb6c7711865ad39309ee6851309c73e57a208196821217d97cb17d1e18",
+        "ledger.jsonl": "3849570aa582bf668dfc35f7c07101a0f27658c21d9eb7e34fe9be2fe022d12b",
+        "logistics.json": "61b5b0d88d1db2eabab15eebce152b9c943efe9998871490bc7e3e83c6fcfd29",
+        "market.json": "63941a916f7205e75738d4af70f77b6db11ba40fd6ab004db5df240044311f52",
+        "metrics-format.json": "c59fb1458ef736917cc7311c446cd33d20aa1f34a874aba79d90d1b110107aff",
+        "metrics.csv": "fda132f1d0aa350116dbd4134894865b70b6a803034eca0ca085415ce0583897",
+        "model-decisions.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "negotiations.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "personal-accounts.json": "3a0b235977f2c682ad61d7db54e4a5c3c0d6f477192badce4a4e8d296e130d2e",
+        "physical-state.json": "250059bfbd53fc1bc786465a1b81ffb32961249c1a0f16dac29d8651929e48ca",
+        "production-content.json": "773703bef8cbd27467607771257f73733e72b741c1ef8bf799342daf941bf874",
+        "public-economy.json": "aa18fb61665986e7e74aca28970170fdf9e5eafac36a46d0a16321ab90796774",
+        "public-events.jsonl": "4448cb1a0c7b909f9bcb040a38c51c7e661a65795f3b55eb2373da36f8297238",
+        "research-modifications.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "roads.json": "28cc4bc09dfb9cc70c4a457c5277a237e6e7f07708c3d1c41b9768b9a291c959",
+        "scenario.json": "4b5fada87b77330e78d53cf9d14441a6bf479a66b41a98e57a00c60c494a57dc",
+        "services.json": "05776909047345981a8414a91d394c19df411b88b2e2bd478b710a227c9b2329",
+        "support.json": "d7ba02118cfbe1eeb113096832b2c111ec03255bb513d6e2e823c90094b15e0a",
+        "workshops.json": "ac566460dd52c8f05fa0c9e090d381f6fa0f7e24348aee584dd69d9074e789d5"
+      }
+    },
+    "15000-15300": {
+      "state": "12430f1a0fdadc19baefe74c7e73a4996a948caff5829820df2f40b01e021227",
+      "controllers": "6d4ca02703ab8faa2338ce8eac3f68842e2ce9a5285611979961603e92424ab3",
+      "decisions": "9039432525d72b3e0f2e2cfa761eec55e2fa552ed9a14d626adf21a8e8a9e2e3",
+      "save": "4c24c20d49d986fad5e3b59d08307ad948c08fa5f83bcf7f1bb4fd29dcbcc9e0",
+      "turns": 5865,
+      "input": "35bb1f10c4bdc33b9884364e162d5f3e382c0f530ee08ede1fe002a964bc3a88",
+      "files": {
+        "agents.csv": "35cbbc1d53dc64b282526c4b7abfba2740e64874bd61687b4c410b440fb10fc9",
+        "billing.json": "55ac51958bc9ecd5f10d78aa7540a7d80af1a30ede3a50965ff4b500eedf572b",
+        "capital-demand.json": "85a43c5b6e8341c070ccc606fcd64c4181f87418302c95123e7fc326dff23273",
+        "commands.jsonl": "d3819a1b6f56b6151aa6c44e814e9db637f75e8514a2665de0c11fee43a43a31",
+        "controllers.json": "0a732c0bbe3edcf5139de5577c19e85eb376ed0add95bdb78b396f76e1c42566",
+        "decisions-storage.json": "ddef38ece21864ef3da81bd3e437bbae27b0c97f09166b7de45c532747dcdcf9",
+        "decisions.jsonl.gz": "0d110acb1697d5e0890ca0a088174782acda498dc293d3a6aedf3e56dbf0ef6f",
+        "delivery.json": "d28fdf663a6d1aa128c66c925583c6b36043e8cdb994276c282bc4787ab91e9f",
+        "demolition.json": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "development.json": "b8847adcd596de746383f39e8659a73319f47068451af84a94eb200738f9c351",
+        "economy-diagnostics.json": "f39260a0be9e5134babd81c1363cef1007820db6369bc91f7edeba0c29186837",
+        "economy-samples.jsonl": "e09b89bd3400f461d9832093291d9a8aafc24de7ed80eeeb703909e2b5f080be",
+        "elections.json": "74d57a47fcfa76b3867a91bb9470ca5e23bd5a084bd0bdf944424da275418764",
+        "events.jsonl": "96cbcac94ef138b841ef0c0fb4e6cedd61fd06c2631ed808c939be0fc25f7580",
+        "export-complete.json": "994a914c4ca425442089506017bc9a61881f7698075623aaa5faf584a8f4ddf5",
+        "final-state.json": "944738b86a239ce1c3ca50fada476e191ec7fa6847aeb4a05708b3201e4f88ef",
+        "fleet.json": "970db5096945eead89a9edc0ad7a3efa472f54d981ae436fe071f7e3f91da425",
+        "labor.csv": "eab330f8f7a7f37855c6e998de6689d70c1a3c01fcdc98d553f17a1940bdf342",
+        "ledger.jsonl": "3b75b4e4b3f2b0ad66a41aa2593ea9e7cd5c0044902325f78627b4bc049d8659",
+        "logistics.json": "fc782547f70e20364888162d5bab815c69f23f6fb6ea614eb52cad0bc1ebc41d",
+        "market.json": "170508deee11e628e38100db2fcb80b41de8e967b627df8ba9352d8eaaff57ab",
+        "metrics-format.json": "c59fb1458ef736917cc7311c446cd33d20aa1f34a874aba79d90d1b110107aff",
+        "metrics.csv": "3b9e707dde444f42be1f7c2e87f816b437611fd01feb4efa828d445490bd5abc",
+        "model-decisions.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "negotiations.json": "0773cb43bddc21ab46597de15b054cfef4021f8252f448505f2fb1bff5f814ce",
+        "personal-accounts.json": "c05fc792098be61ebbc7fd6f7b17b8f712c3d47bcdaba083a43de4eac0361a33",
+        "physical-state.json": "2248534cd12a1abcda827671636e627796fee4b39eef6a9de405f4b55a6b2c47",
+        "production-content.json": "100767e87b69f532f9ffddce06d20c970651a3841285e75ddb998b2c19a3048b",
+        "public-economy.json": "8b67877154d5a21737e2640e8a1a7fd734854abe5eaf6f2d9bb9c20f2a91d1c3",
+        "public-events.jsonl": "4d9c5b5009bb6b2495145df25a77b76073cb2781a6e11826326082f3c0da615f",
+        "research-modifications.json": "304229bbeea79a2e5a312eed759227f29a7da6bd0d9095fb96f2a8f2de1dfd7e",
+        "roads.json": "2a1bf40d47193b83c8681ac07d14dda1c32e74205b7de409a0d278f9535bf0f6",
+        "scenario.json": "4b5fada87b77330e78d53cf9d14441a6bf479a66b41a98e57a00c60c494a57dc",
+        "services.json": "ae4ec89fa8ab7943485e4e9e5ef15cb40c2063945d14656ddf5d885ba911e0b7",
+        "support.json": "058aef057a585b6fa893b19ed006038c74624417550dab033d1e9e7965c17b33",
+        "workshops.json": "ee9e4e406fcec5213b4857ae316bd45012cebbf1e525558e6eb6fc22d9f2ed69"
+      }
+    },
+    "19000-19300": {
+      "state": "cb8682edc322a45b72c7ba194b7b27c42952ea660a4b525c9330a4f7e87baeff",
+      "controllers": "75cccb457eeda4a1ddb6d99976094e9c3078ff8b6b0b3dad73ddaa70e58ac256",
+      "decisions": "287e451bb86841f4d66cefc0269986cb54651c5f5a272ae9ddc7584132fa3145",
+      "save": "84661aa8341a0b4b8a7459ebb8a385cd64a338cb4dc3a8c4a46f4e65e6ac2840",
+      "turns": 6187,
+      "input": "c441f0c4155484ef7d197536da4fb2659c3a2f83525a202f453ea2b2be823a50",
+      "files": {
+        "agents.csv": "10aa337f3dce53153275ba591c34b6b7c81acb18794320085216874437e1587b",
+        "billing.json": "55ac51958bc9ecd5f10d78aa7540a7d80af1a30ede3a50965ff4b500eedf572b",
+        "capital-demand.json": "5a3b185876102a543e22770610c00d103b05a81d6526b136443908e0ee4ca01d",
+        "commands.jsonl": "31e608abf67efc7e056689b55bf672d37ea365f918a9256138cf57309780e650",
+        "controllers.json": "52434fee7403bb4cffdb5a705eda2a566bf9136a25ebe86d635cf60e613c06a8",
+        "decisions-storage.json": "5cbf184271aef7e96d3654a51a89adddf4bc1c6f4e7cddf52858d0aefc3b1614",
+        "decisions.jsonl.gz": "37d357801c0573c71ad6a0c4155fbc94a650d63ceba61293848538b9a041306a",
+        "delivery.json": "c9cf0a3e855b9406440ecdc3a25043c0db51574e66f321772dfbd3aa24ef0ddc",
+        "demolition.json": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "development.json": "d4027677e90416f39dc18e3c6fab34e9fb685cf1ad76e4865fbe7e17106e9840",
+        "economy-diagnostics.json": "05061c56474a6114d682de3eacd5f01eae967769c5309c82fc82e0d13530aeb9",
+        "economy-samples.jsonl": "d07e361d4910d00fec2deb3890e866dcd74b460880e9b7674ab74cf52ce9a2a8",
+        "elections.json": "74d57a47fcfa76b3867a91bb9470ca5e23bd5a084bd0bdf944424da275418764",
+        "events.jsonl": "bce2f3c6f6002a8ae0c988f8649b867845a6e576da6f9dd300af0c15ee8a2135",
+        "export-complete.json": "d963e77b9b83ecbdb396ea5d404e623275dde32ae462909e81e6d6110fe56840",
+        "final-state.json": "119b670df75b6eff283e85cfc40ae533a1687e76d65cd1973267a018d05542a1",
+        "fleet.json": "ffe1172d8603817310a1cf1816ad03c960f573584e40538b269f9acbce3f7000",
+        "labor.csv": "977142726a56bc6d9aa9c096e15225f07c9cc6cdcc2fd565aedb97f879464528",
+        "ledger.jsonl": "703b38ea7ca9bad1e5f8a4aebc8b333b387961bcea0ee4eae912bd1081e7bdf8",
+        "logistics.json": "82f82714693384968f27c8aaaeb59d57c5225e8ad7553181b7720329f580e4dd",
+        "market.json": "170508deee11e628e38100db2fcb80b41de8e967b627df8ba9352d8eaaff57ab",
+        "metrics-format.json": "c59fb1458ef736917cc7311c446cd33d20aa1f34a874aba79d90d1b110107aff",
+        "metrics.csv": "3384bf52bf3559fb1651f8bdbe1cadb8f78a1a64b53c02ba2a21d9e3c87ac4bc",
+        "model-decisions.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "negotiations.json": "f875fa38e8596a1b6514ea144ffa147b9a8042c6da73f6b31f21196e480b93f1",
+        "personal-accounts.json": "df81ab10b74d6a3a0996a565d51fb4bfa3cbf1efa16cfdff97b2340958fcbe49",
+        "physical-state.json": "2248534cd12a1abcda827671636e627796fee4b39eef6a9de405f4b55a6b2c47",
+        "production-content.json": "6ee30da07c26d42ddd3b248b1d25aa275e7cc34f0c40520cb2618dd4e8bc7c09",
+        "public-economy.json": "1c1c0b6e1384974134ad18d623bf9efffd5ab5dd9957939e1f8886bdfe5109df",
+        "public-events.jsonl": "459cae845e3f3a7ab8981fa2fa5f4d9c664570d780782eb3fac4263a498722aa",
+        "research-modifications.json": "304229bbeea79a2e5a312eed759227f29a7da6bd0d9095fb96f2a8f2de1dfd7e",
+        "roads.json": "b787e70004ecb39e9e368bd2f0a7b4ce4e5103984a3350fc78c4329ec103780e",
+        "scenario.json": "4b5fada87b77330e78d53cf9d14441a6bf479a66b41a98e57a00c60c494a57dc",
+        "services.json": "ae4ec89fa8ab7943485e4e9e5ef15cb40c2063945d14656ddf5d885ba911e0b7",
+        "support.json": "058aef057a585b6fa893b19ed006038c74624417550dab033d1e9e7965c17b33",
+        "workshops.json": "401058ccc2a99d2a61ce3536bd316c69e5e7c18533f56416fb4159e64a28cdb5"
+      }
+    },
+    "1000-1700": {
+      "state": "30794d630710889ff08f4aad6437196e30a470e6d98a8d2035925486667ef194",
+      "controllers": "e71d1ce07cb26a00320059af9d23937717cbc1e996321bbf3af3fa0b514258dd",
+      "decisions": "b566b0c94669ee3137c54fb04285bddf95b267c027fe8180515bf611086c2248",
+      "save": "cfd21d71b3928a6b881ab0b1939a74fd51bbcc4809a1e93af5350df1b49f1b65",
+      "turns": 621,
+      "input": "405d9377e205b8a007f4ce291b84a989fa7a681f727876fbbb484ce6354761ab",
+      "files": {
+        "agents.csv": "44f391e91a5fa9b2a8eaa751f7b5e5c42f539b259ae06a9c3fd890f63f001df6",
+        "billing.json": "d5c6672c62f983da0a117bb5457e72b0eadab6e6ed45dfa40c80eb371c99c2f3",
+        "capital-demand.json": "f9d784055460c0496bc919447c8dddbedda0e7f4e828aed8b621dc38fcbcca26",
+        "commands.jsonl": "f6851cc958d692637399b272ec52df3ce84289dbd0fc58753f9708ce3ad8cee7",
+        "controllers.json": "e85f835d6a85b8ad9fa640635e8bed52017d2125f3c37554a5f338311a8dc618",
+        "decisions-storage.json": "e7a7a11cac9d4ad1453d8832e7d96824936edfe75f93e96bbe0efdff17c6aa14",
+        "decisions.jsonl.gz": "e7f7d50fe5a22d6da5c453a768955e90cad1238c014a7d2637c17480888ce593",
+        "delivery.json": "32f30a2eab19da2837f0a709f4aa8746fd7fda71b35c944d445611a00e6cc528",
+        "demolition.json": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "development.json": "d7c3e306bcb669d1daf7051c41246923a31b13141e3201051fec080fcc3ad2a0",
+        "economy-diagnostics.json": "d20bd812a3a90749449ee396c4071b0d7ee27f724a366c8cfaf63a52a54a7427",
+        "economy-samples.jsonl": "f1addc58fe91f9ab84cf80d64701c560f7a98470d209158ccf7f03f0dd998eae",
+        "elections.json": "1db71a520fdab12d7f43a6025b4245812bed6477370269c47b0c78f6fbc80299",
+        "events.jsonl": "b581b14f8a12ba8ba1ed7a1bf3f23e2e4368e5a081a0e0aa1bb83971fa5996e8",
+        "export-complete.json": "38422557e05d8ebb4e5c9ad346d90fd6e8efbae9d20a52f8ee9701909691b744",
+        "final-state.json": "7ab344137c26884079e3573a16efb20c08d323ca6fd5cd13bf29fb346dcb12a6",
+        "fleet.json": "3f8770819cae83a35870abe4997612b6de676f5599eb0ea17e364d2a484df920",
+        "labor.csv": "c2bac961d7f7aed03f1d9fa20a9c94987a0ff4276ccffdd81a2d2ad1f7869bfc",
+        "ledger.jsonl": "ee601b5a79f5de3926110d04c70d86c42a885b85de357b9959ae8026021b192f",
+        "logistics.json": "61b5b0d88d1db2eabab15eebce152b9c943efe9998871490bc7e3e83c6fcfd29",
+        "market.json": "63941a916f7205e75738d4af70f77b6db11ba40fd6ab004db5df240044311f52",
+        "metrics-format.json": "c59fb1458ef736917cc7311c446cd33d20aa1f34a874aba79d90d1b110107aff",
+        "metrics.csv": "8602d695500320ad6b1cebdcaa6441f0ed8bbc1bdcdf756944f0caf3e894249b",
+        "model-decisions.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "negotiations.json": "57831e4345ffb89161a95c79ae2b594354946db93bd1d30495c3ca01be85c461",
+        "personal-accounts.json": "edcab43d1446ae6c11d7c0665f75c15c55947a0a0c32777cbc75571ec1e4e6cb",
+        "physical-state.json": "6094924aad7570b7deedc9e4ce9026aa2cd5669cb5907e9818310ddb034136d8",
+        "production-content.json": "773703bef8cbd27467607771257f73733e72b741c1ef8bf799342daf941bf874",
+        "public-economy.json": "9b86a9518498fbbd5ec860cd4591d411d1d3d7fc58adb5bf5663714ecee3ed6e",
+        "public-events.jsonl": "3c00d441055250023cf8f379ed1959a5cf7549d3170c6e946ffd9d217e57c461",
+        "research-modifications.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "roads.json": "28cc4bc09dfb9cc70c4a457c5277a237e6e7f07708c3d1c41b9768b9a291c959",
+        "scenario.json": "4b5fada87b77330e78d53cf9d14441a6bf479a66b41a98e57a00c60c494a57dc",
+        "services.json": "05776909047345981a8414a91d394c19df411b88b2e2bd478b710a227c9b2329",
+        "support.json": "d7ba02118cfbe1eeb113096832b2c111ec03255bb513d6e2e823c90094b15e0a",
+        "workshops.json": "00d02ee616bd8567830e019123201377b23ace7c375aff88daadc0c1c354a244"
+      }
+    }
+  },
+  "measurements": {
+    "b1000": {
+      "build": "59839f8",
+      "workers": 1,
+      "start": 1000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        10.743763847000082
+      ],
+      "peakSum": 364797952,
+      "runs": [
+        {
+          "load": 1799.267,
+          "restore": 70.9043,
+          "warm": 2245.7538,
+          "msPerTick": 14.2502,
+          "checkpoint": 1035.2276,
+          "export": 1771.8375,
+          "cpu": 3564.845,
+          "allocated": 567681664,
+          "peak": 365969408,
+          "phases": {
+            "economy-snapshot": 0.0425,
+            "travel-quantum": 0.0188,
+            "observations": 2.4999,
+            "policy-and-feedback": 2.0598,
+            "core-step": 3.2715,
+            "inspect-sample": 0.5818,
+            "state-hash": 3.4839,
+            "sampling-including-hash": 4.1462,
+            "inspection-checkpoint": 0.0018,
+            "history-record": 1.839
+          }
+        }
+      ],
+      "workRate": 70.17
+    },
+    "b15000": {
+      "build": "59839f8",
+      "workers": 1,
+      "start": 15000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        69.57926936299918
+      ],
+      "peakSum": 3626717184,
+      "runs": [
+        {
+          "load": 7525.562,
+          "restore": 67.2363,
+          "warm": 12657.1864,
+          "msPerTick": 65.4017,
+          "checkpoint": 8235.4287,
+          "export": 23520.9933,
+          "cpu": 13776.451,
+          "allocated": 1871145000,
+          "peak": 3638407168,
+          "phases": {
+            "economy-snapshot": 0.6405,
+            "travel-quantum": 0.0153,
+            "observations": 14.0666,
+            "policy-and-feedback": 1.5283,
+            "core-step": 34.3211,
+            "inspect-sample": 1.9069,
+            "state-hash": 12.2544,
+            "sampling-including-hash": 14.2421,
+            "inspection-checkpoint": 0.0013,
+            "history-record": 0.404
+          }
+        }
+      ],
+      "workRate": 15.29
+    },
+    "b19000": {
+      "build": "59839f8",
+      "workers": 1,
+      "start": 19000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        71.24400073200013
+      ],
+      "peakSum": 3864580096,
+      "runs": [
+        {
+          "load": 6730.7481,
+          "restore": 55.2153,
+          "warm": 12916.9076,
+          "msPerTick": 66.7242,
+          "checkpoint": 9589.3351,
+          "export": 24984.0585,
+          "cpu": 14365.799,
+          "allocated": 2176754496,
+          "peak": 3879346176,
+          "phases": {
+            "economy-snapshot": 0.7487,
+            "travel-quantum": 0.014,
+            "observations": 15.6384,
+            "policy-and-feedback": 1.6824,
+            "core-step": 31.9933,
+            "inspect-sample": 2.0266,
+            "state-hash": 13.8338,
+            "sampling-including-hash": 15.955,
+            "inspection-checkpoint": 0.0018,
+            "history-record": 0.4958
+          }
+        }
+      ],
+      "workRate": 14.99
+    },
+    "b19r": {
+      "build": "59839f8",
+      "workers": 1,
+      "start": 19000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        72.71594643500066
+      ],
+      "peakSum": 4206977024,
+      "runs": [
+        {
+          "load": 7218.3607,
+          "restore": 69.6293,
+          "warm": 11683.6221,
+          "msPerTick": 61.2629,
+          "checkpoint": 9505.2893,
+          "export": 28033.3349,
+          "cpu": 13324.085,
+          "allocated": 2183999352,
+          "peak": 4220272640,
+          "phases": {
+            "economy-snapshot": 0.6016,
+            "travel-quantum": 0.0153,
+            "observations": 15.0267,
+            "policy-and-feedback": 1.6321,
+            "core-step": 28.2251,
+            "inspect-sample": 1.8084,
+            "state-hash": 13.2347,
+            "sampling-including-hash": 15.1267,
+            "inspection-checkpoint": 0.0023,
+            "history-record": 0.4563
+          }
+        }
+      ],
+      "workRate": 16.32
+    },
+    "reference45early": {
+      "build": "59839f8",
+      "workers": 1,
+      "start": 1000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        12.249296781999874
+      ],
+      "peakSum": 396550144,
+      "runs": [
+        {
+          "load": 1869.5722,
+          "restore": 53.4323,
+          "warm": 2334.6733,
+          "msPerTick": 21.9257,
+          "checkpoint": 1122.7698,
+          "export": 1605.4316,
+          "cpu": 5446.285,
+          "allocated": 569604992,
+          "peak": 396038144,
+          "phases": {
+            "economy-snapshot": 0.068,
+            "travel-quantum": 0.0276,
+            "observations": 3.9123,
+            "policy-and-feedback": 4.53,
+            "core-step": 6.7334,
+            "inspect-sample": 0.935,
+            "state-hash": 3.417,
+            "sampling-including-hash": 4.4339,
+            "inspection-checkpoint": 0.0013,
+            "history-record": 1.7861
+          }
+        }
+      ],
+      "workRate": 45.61
+    },
+    "reference45late": {
+      "build": "59839f8",
+      "workers": 1,
+      "start": 19000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        60.193252430995926
+      ],
+      "peakSum": 4370690048,
+      "runs": [
+        {
+          "load": 6662.5368,
+          "restore": 49.6239,
+          "warm": 10562.7509,
+          "msPerTick": 59.2368,
+          "checkpoint": 8147.5077,
+          "export": 19628.4806,
+          "cpu": 12552.408,
+          "allocated": 2183696024,
+          "peak": 4375916544,
+          "phases": {
+            "economy-snapshot": 0.6441,
+            "travel-quantum": 0.0098,
+            "observations": 14.0886,
+            "policy-and-feedback": 1.3732,
+            "core-step": 28.3585,
+            "inspect-sample": 1.6249,
+            "state-hash": 12.5155,
+            "sampling-including-hash": 14.2082,
+            "inspection-checkpoint": 0.001,
+            "history-record": 0.3778
+          }
+        }
+      ],
+      "workRate": 16.88
+    },
+    "a1": {
+      "build": "A",
+      "workers": 1,
+      "start": 1000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        10.095338069993886
+      ],
+      "peakSum": 362401792,
+      "runs": [
+        {
+          "load": 1570.2618,
+          "restore": 55.0262,
+          "warm": 1988.5273,
+          "msPerTick": 14.9747,
+          "checkpoint": 1016.8199,
+          "export": 1450.7075,
+          "cpu": 3669.094,
+          "allocated": 573936456,
+          "peak": 362360832,
+          "phases": {
+            "economy-snapshot": 0.044,
+            "travel-quantum": 0.0216,
+            "observations": 2.4668,
+            "policy-and-feedback": 2.4809,
+            "core-step": 4.0385,
+            "inspect-sample": 0.6616,
+            "state-hash": 3.2387,
+            "sampling-including-hash": 3.9655,
+            "inspection-checkpoint": 0.0013,
+            "history-record": 1.6557
+          }
+        }
+      ],
+      "workRate": 66.78
+    },
+    "a19": {
+      "build": "A",
+      "workers": 1,
+      "start": 19000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        55.30877341100131
+      ],
+      "peakSum": 3901812736,
+      "runs": [
+        {
+          "load": 6866.4507,
+          "restore": 65.1779,
+          "warm": 8190.4029,
+          "msPerTick": 40.3157,
+          "checkpoint": 7641.9046,
+          "export": 21236.4398,
+          "cpu": 10687.285,
+          "allocated": 2182032168,
+          "peak": 3915526144,
+          "phases": {
+            "economy-snapshot": 0.2159,
+            "travel-quantum": 0.0121,
+            "observations": 7.879,
+            "policy-and-feedback": 1.3816,
+            "core-step": 16.3765,
+            "inspect-sample": 1.5254,
+            "state-hash": 12.27,
+            "sampling-including-hash": 13.8679,
+            "inspection-checkpoint": 0.0014,
+            "history-record": 0.4438
+          }
+        }
+      ],
+      "workRate": 24.8
+    },
+    "ad19": {
+      "build": "diagnostics",
+      "workers": 1,
+      "start": 19000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        57.85571885199897
+      ],
+      "peakSum": 4835049472,
+      "runs": [
+        {
+          "load": 6886.1235,
+          "restore": 50.8758,
+          "warm": 10762.6117,
+          "msPerTick": 58.0045,
+          "checkpoint": 5571.4927,
+          "export": 20074.7028,
+          "cpu": 12724.767,
+          "allocated": 4052249680,
+          "peak": 4834529280,
+          "phases": {
+            "economy-snapshot": 0.1852,
+            "travel-quantum": 0.0231,
+            "obs-0-inspect": 2.2602,
+            "obs-0-public-economy": 2.3562,
+            "obs-0-navigation": 0.0312,
+            "obs-0-parcels": 0.0296,
+            "obs-0-prices-resources": 0.088,
+            "obs-2-projection": 0.0771,
+            "obs-2-catalog": 0.0423,
+            "obs-2-opportunities": 0.006,
+            "obs-2-extensions": 0.7983,
+            "obs-3-projection": 0.0424,
+            "obs-3-catalog": 0.0175,
+            "obs-3-opportunities": 0.0074,
+            "obs-3-extensions": 0.8588,
+            "obs-4-projection": 0.0274,
+            "obs-4-catalog": 0.0183,
+            "obs-4-opportunities": 0.0034,
+            "obs-4-extensions": 0.6187,
+            "observations": 7.4287,
+            "policy-and-feedback": 1.3961,
+            "step-0": 0.051,
+            "step-1": 0.023,
+            "step-2": 0.083,
+            "step-3": 0.0411,
+            "step-4": 0.3027,
+            "step-5": 0.0184,
+            "step-6": 0.3644,
+            "step-7": 0.1406,
+            "step-8": 0.0006,
+            "invariant-ValidateProductionContent": 1.5006,
+            "invariant-ValidateStorage": 0.0453,
+            "invariant-ValidateDemolition": 0.0026,
+            "invariant-ValidateWorkshops": 1.037,
+            "invariant-ValidateIndustryDevelopment": 0.0008,
+            "invariant-ValidateDevelopmentBuildings": 0.0447,
+            "invariant-ValidateFleet": 0.6721,
+            "invariant-ValidateRoads": 0.1293,
+            "invariant-ValidateBilling": 0.7371,
+            "invariant-ValidateServices": 0.0067,
+            "invariant-ValidateServiceExecution": 0.002,
+            "invariant-ValidateResearchAudit": 0.8232,
+            "invariant-ValidateResources": 0.0112,
+            "invariant-ValidateExtractionRoutes": 0.0005,
+            "invariant-ValidateTransfers": 0.0097,
+            "invariant-accounts-and-inventories": 0.0487,
+            "invariant-ValidateLaborInvariants": 0.0091,
+            "invariant-actors": 0.0032,
+            "invariant-flows-and-wip": 0.1027,
+            "invariant-ValidateLandInvariants": 0.2423,
+            "invariant-ValidateEquipmentInvariants": 0.0039,
+            "invariant-ValidateNegotiations": 3.6837,
+            "invariant-ValidateMarketInvariants": 0.0179,
+            "invariant-ValidateDeliveryInvariants": 1.4262,
+            "invariant-ValidateLogisticsInvariants": 0.3952,
+            "invariant-ValidateCapitalDemandInvariants": 3.5548,
+            "invariant-ValidateSupportInvariants": 1.7987,
+            "invariant-ValidateElectionInvariants": 0.1937,
+            "step-9": 16.6436,
+            "core-step": 17.6723,
+            "inspect-sample": 1.8906,
+            "hash-prepare": 0.9195,
+            "hash-serialize": 20.595,
+            "hash-sha256": 7.0556,
+            "state-hash": 28.5833,
+            "sampling-including-hash": 30.579,
+            "inspection-checkpoint": 0.0011,
+            "field-write-Account": 0.0014,
+            "field-graph-Account": 0.001,
+            "field-write-BuildingTypes": 0.0081,
+            "field-graph-BuildingTypes": 0.0,
+            "field-write-Buildings": 0.0017,
+            "field-graph-Buildings": 0.0005,
+            "field-write-BuyOffers": 0.0063,
+            "field-graph-BuyOffers": 0.0005,
+            "offer-serialize": 0.0014,
+            "offer-graph": 0.0062,
+            "field-total-CapitalOffers": 0.0931,
+            "field-write-CapitalPriceHistory": 0.0072,
+            "field-graph-CapitalPriceHistory": 0.021,
+            "field-write-CapitalPrices": 0.001,
+            "field-graph-CapitalPrices": 0.0009,
+            "field-write-City": 0.0031,
+            "field-graph-City": 0.002,
+            "field-write-DeliveryRules": 0.0005,
+            "field-graph-DeliveryRules": 0.0,
+            "field-write-Development": 0.005,
+            "field-graph-Development": 0.0056,
+            "field-write-EconomicOpportunities": 0.0007,
+            "field-graph-EconomicOpportunities": 0.0,
+            "field-write-Economics": 0.0012,
+            "field-graph-Economics": 0.0002,
+            "field-write-Elections": 0.0046,
+            "field-graph-Elections": 0.0,
+            "field-write-EmploymentGroups": 0.0011,
+            "field-graph-EmploymentGroups": 0.0012,
+            "field-write-Enterprises": 0.0029,
+            "field-graph-Enterprises": 0.0003,
+            "field-write-Equipment": 0.0003,
+            "field-graph-Equipment": 0.0,
+            "field-write-EquipmentTypes": 0.0013,
+            "field-graph-EquipmentTypes": 0.0,
+            "field-write-Fleet": 0.005,
+            "field-graph-Fleet": 0.0025,
+            "field-write-Inventories": 0.0012,
+            "field-graph-Inventories": 0.0062,
+            "field-write-LaborMarket": 0.001,
+            "field-graph-LaborMarket": 0.0,
+            "field-write-LogisticsRules": 0.0007,
+            "field-graph-LogisticsRules": 0.0,
+            "field-write-Map": 0.0102,
+            "field-graph-Map": 0.0,
+            "field-write-MarketOffers": 0.0017,
+            "field-graph-MarketOffers": 0.0004,
+            "field-write-MarketRules": 0.0004,
+            "field-graph-MarketRules": 0.0,
+            "field-write-NegotiationRules": 0.0003,
+            "field-graph-NegotiationRules": 0.0,
+            "field-write-Negotiations": 0.0136,
+            "field-graph-Negotiations": 0.024,
+            "field-write-OwnDeliveryContracts": 0.008,
+            "field-graph-OwnDeliveryContracts": 0.0281,
+            "field-write-OwnLogistics": 0.0038,
+            "field-graph-OwnLogistics": 0.0175,
+            "field-write-OwnMarketAllocations": 0.0004,
+            "field-graph-OwnMarketAllocations": 0.0,
+            "field-write-OwnMarketBids": 0.0003,
+            "field-graph-OwnMarketBids": 0.0,
+            "field-write-OwnSupplyRequests": 0.0003,
+            "field-graph-OwnSupplyRequests": 0.0,
+            "field-write-Participant": 0.0007,
+            "field-graph-Participant": 0.0008,
+            "field-write-PersonalAccount": 0.0062,
+            "field-graph-PersonalAccount": 0.0406,
+            "field-write-Plots": 0.0053,
+            "field-graph-Plots": 0.0,
+            "field-write-Population": 0.0004,
+            "field-graph-Population": 0.0,
+            "field-write-ProductionContent": 0.0046,
+            "field-graph-ProductionContent": 0.001,
+            "field-write-ProvincialProgram": 0.0007,
+            "field-graph-ProvincialProgram": 0.0001,
+            "field-write-Resources": 0.0032,
+            "field-graph-Resources": 0.0067,
+            "field-write-Roads": 0.0069,
+            "field-graph-Roads": 0.045,
+            "field-write-Services": 0.0024,
+            "field-graph-Services": 0.0007,
+            "field-write-Support": 0.0096,
+            "field-graph-Support": 0.0004,
+            "field-write-Tick": 0.0001,
+            "field-graph-Tick": 0.0001,
+            "field-write-TradingParticipants": 0.0005,
+            "field-graph-TradingParticipants": 0.0,
+            "field-write-Unemployed": 0.0003,
+            "field-graph-Unemployed": 0.0,
+            "history-record": 0.4396
+          }
+        }
+      ],
+      "workRate": 17.24
+    },
+    "c1-1000": {
+      "build": "C",
+      "workers": 1,
+      "start": 1000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        10.312524052998924
+      ],
+      "peakSum": 361439232,
+      "runs": [
+        {
+          "load": 1673.7158,
+          "restore": 51.5892,
+          "warm": 1998.4291,
+          "msPerTick": 15.5614,
+          "checkpoint": 1032.3236,
+          "export": 1490.2191,
+          "cpu": 3762.257,
+          "allocated": 568615128,
+          "peak": 363749376,
+          "phases": {
+            "economy-snapshot": 0.0509,
+            "travel-quantum": 0.0233,
+            "observations": 2.3612,
+            "policy-and-feedback": 2.8342,
+            "core-step": 4.1488,
+            "inspect-sample": 0.8605,
+            "state-hash": 3.2389,
+            "sampling-including-hash": 4.1657,
+            "inspection-checkpoint": 0.0014,
+            "history-record": 1.668
+          }
+        }
+      ],
+      "workRate": 64.26
+    },
+    "c2-1000": {
+      "build": "C",
+      "workers": 2,
+      "start": 1000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        10.44422185899748
+      ],
+      "peakSum": 398815232,
+      "runs": [
+        {
+          "load": 1589.6964,
+          "restore": 50.0952,
+          "warm": 1892.6963,
+          "msPerTick": 17.1676,
+          "checkpoint": 980.0737,
+          "export": 1685.3431,
+          "cpu": 4055.578,
+          "allocated": 576461280,
+          "peak": 398643200,
+          "phases": {
+            "economy-snapshot": 0.0503,
+            "travel-quantum": 0.0243,
+            "observations": 2.6254,
+            "policy-and-feedback": 4.1229,
+            "core-step": 4.4251,
+            "inspect-sample": 0.6969,
+            "state-hash": 3.2003,
+            "sampling-including-hash": 3.9598,
+            "inspection-checkpoint": 0.0012,
+            "history-record": 1.663
+          }
+        }
+      ],
+      "workRate": 58.25
+    },
+    "c1-19000": {
+      "build": "C",
+      "workers": 1,
+      "start": 19000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        59.25448603699624
+      ],
+      "peakSum": 3968008192,
+      "runs": [
+        {
+          "load": 6661.0002,
+          "restore": 52.4558,
+          "warm": 8925.9904,
+          "msPerTick": 43.4334,
+          "checkpoint": 7943.4617,
+          "export": 23478.1699,
+          "cpu": 11360.422,
+          "allocated": 2183313872,
+          "peak": 3975290880,
+          "phases": {
+            "economy-snapshot": 0.244,
+            "travel-quantum": 0.02,
+            "observations": 8.4977,
+            "policy-and-feedback": 1.3989,
+            "core-step": 17.8909,
+            "inspect-sample": 1.7221,
+            "state-hash": 12.9087,
+            "sampling-including-hash": 14.7164,
+            "inspection-checkpoint": 0.0022,
+            "history-record": 0.4921
+          }
+        }
+      ],
+      "workRate": 23.02
+    },
+    "c2-19000": {
+      "build": "C",
+      "workers": 2,
+      "start": 19000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        56.88428965800267
+      ],
+      "peakSum": 3506917376,
+      "runs": [
+        {
+          "load": 7098.041,
+          "restore": 53.9046,
+          "warm": 8265.924,
+          "msPerTick": 39.7664,
+          "checkpoint": 8107.9931,
+          "export": 22241.0427,
+          "cpu": 12162.593,
+          "allocated": 2183129200,
+          "peak": 3506606080,
+          "phases": {
+            "economy-snapshot": 0.1999,
+            "travel-quantum": 0.0153,
+            "observations": 8.2491,
+            "policy-and-feedback": 1.5067,
+            "core-step": 14.0221,
+            "inspect-sample": 1.8654,
+            "state-hash": 13.0984,
+            "sampling-including-hash": 15.0647,
+            "inspection-checkpoint": 0.0024,
+            "history-record": 0.5232
+          }
+        }
+      ],
+      "workRate": 25.15
+    },
+    "c1-repeat": {
+      "build": "C",
+      "workers": 1,
+      "start": 19000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        58.44136709700251
+      ],
+      "peakSum": 3287408640,
+      "runs": [
+        {
+          "load": 6276.6,
+          "restore": 56.4461,
+          "warm": 9618.509,
+          "msPerTick": 43.8752,
+          "checkpoint": 8296.5966,
+          "export": 22134.3495,
+          "cpu": 11894.692,
+          "allocated": 2182125000,
+          "peak": 3289362432,
+          "phases": {
+            "economy-snapshot": 0.1424,
+            "travel-quantum": 0.021,
+            "observations": 7.0917,
+            "policy-and-feedback": 1.4533,
+            "core-step": 19.205,
+            "inspect-sample": 1.8596,
+            "state-hash": 13.066,
+            "sampling-including-hash": 15.0217,
+            "inspection-checkpoint": 0.0022,
+            "history-record": 0.7662
+          }
+        }
+      ],
+      "workRate": 22.79
+    },
+    "c2-repeat": {
+      "build": "C",
+      "workers": 2,
+      "start": 19000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        59.47612041099637
+      ],
+      "peakSum": 4384780288,
+      "runs": [
+        {
+          "load": 5624.0161,
+          "restore": 57.1874,
+          "warm": 8948.5141,
+          "msPerTick": 41.047,
+          "checkpoint": 8269.9841,
+          "export": 25105.5011,
+          "cpu": 12912.576,
+          "allocated": 2181736664,
+          "peak": 4397867008,
+          "phases": {
+            "economy-snapshot": 0.1999,
+            "travel-quantum": 0.0197,
+            "observations": 8.2286,
+            "policy-and-feedback": 1.7508,
+            "core-step": 14.5753,
+            "inspect-sample": 2.0953,
+            "state-hash": 13.424,
+            "sampling-including-hash": 15.6141,
+            "inspection-checkpoint": 0.0023,
+            "history-record": 0.4978
+          }
+        }
+      ],
+      "workRate": 24.36
+    },
+    "f1-1000": {
+      "build": "final",
+      "workers": 1,
+      "start": 1000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        11.516577913003857
+      ],
+      "peakSum": 444059648,
+      "runs": [
+        {
+          "load": 1822.9268,
+          "restore": 51.2694,
+          "warm": 2052.0186,
+          "msPerTick": 20.9263,
+          "checkpoint": 1007.6675,
+          "export": 1640.723,
+          "cpu": 5264.249,
+          "allocated": 576863456,
+          "peak": 445407232,
+          "phases": {
+            "economy-snapshot": 0.0669,
+            "travel-quantum": 0.0283,
+            "observations": 3.5135,
+            "policy-and-feedback": 4.8387,
+            "core-step": 6.752,
+            "inspect-sample": 1.2928,
+            "state-hash": 2.6369,
+            "sampling-including-hash": 4.0026,
+            "inspection-checkpoint": 0.0013,
+            "history-record": 1.3433
+          }
+        }
+      ],
+      "workRate": 47.79
+    },
+    "f2-1000": {
+      "build": "final",
+      "workers": 2,
+      "start": 1000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        10.183960050002497
+      ],
+      "peakSum": 386985984,
+      "runs": [
+        {
+          "load": 1632.2324,
+          "restore": 50.0006,
+          "warm": 2152.3322,
+          "msPerTick": 16.7172,
+          "checkpoint": 942.7493,
+          "export": 1352.5017,
+          "cpu": 4302.676,
+          "allocated": 567978984,
+          "peak": 386625536,
+          "phases": {
+            "economy-snapshot": 0.0431,
+            "travel-quantum": 0.0222,
+            "observations": 2.4418,
+            "policy-and-feedback": 3.6062,
+            "core-step": 4.7718,
+            "inspect-sample": 0.5974,
+            "state-hash": 3.1919,
+            "sampling-including-hash": 3.8587,
+            "inspection-checkpoint": 0.0014,
+            "history-record": 1.6459
+          }
+        }
+      ],
+      "workRate": 59.82
+    },
+    "c1-15000": {
+      "build": "final",
+      "workers": 1,
+      "start": 15000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        53.64324329399824
+      ],
+      "peakSum": 3285991424,
+      "runs": [
+        {
+          "load": 5172.2334,
+          "restore": 55.9145,
+          "warm": 8434.7727,
+          "msPerTick": 39.3137,
+          "checkpoint": 7257.8306,
+          "export": 21500.3286,
+          "cpu": 10580.041,
+          "allocated": 1868972040,
+          "peak": 3305668608,
+          "phases": {
+            "economy-snapshot": 0.1265,
+            "travel-quantum": 0.0147,
+            "observations": 4.7933,
+            "policy-and-feedback": 1.4311,
+            "core-step": 18.4253,
+            "inspect-sample": 1.5812,
+            "state-hash": 12.2987,
+            "sampling-including-hash": 13.9659,
+            "inspection-checkpoint": 0.0017,
+            "history-record": 0.3935
+          }
+        }
+      ],
+      "workRate": 25.44
+    },
+    "c2-15000": {
+      "build": "final",
+      "workers": 2,
+      "start": 15000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        53.30711117199826
+      ],
+      "peakSum": 3565391872,
+      "runs": [
+        {
+          "load": 4875.5877,
+          "restore": 50.0382,
+          "warm": 8810.0991,
+          "msPerTick": 36.2452,
+          "checkpoint": 6951.4953,
+          "export": 21391.5792,
+          "cpu": 11509.538,
+          "allocated": 1860058840,
+          "peak": 3578318848,
+          "phases": {
+            "economy-snapshot": 0.0967,
+            "travel-quantum": 0.0217,
+            "observations": 5.0836,
+            "policy-and-feedback": 1.5725,
+            "core-step": 14.6693,
+            "inspect-sample": 1.662,
+            "state-hash": 12.4522,
+            "sampling-including-hash": 14.2239,
+            "inspection-checkpoint": 0.0024,
+            "history-record": 0.414
+          }
+        }
+      ],
+      "workRate": 27.59
+    },
+    "f1-19000": {
+      "build": "final",
+      "workers": 1,
+      "start": 19000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        56.72502913700009
+      ],
+      "peakSum": 3932409856,
+      "runs": [
+        {
+          "load": 6795.352,
+          "restore": 54.5124,
+          "warm": 8708.7461,
+          "msPerTick": 40.9711,
+          "checkpoint": 8434.0197,
+          "export": 20913.0558,
+          "cpu": 11022.157,
+          "allocated": 2183369960,
+          "peak": 3936174080,
+          "phases": {
+            "economy-snapshot": 0.1762,
+            "travel-quantum": 0.0148,
+            "observations": 7.505,
+            "policy-and-feedback": 1.4062,
+            "core-step": 16.1292,
+            "inspect-sample": 2.0227,
+            "state-hash": 12.9335,
+            "sampling-including-hash": 15.0595,
+            "inspection-checkpoint": 0.0028,
+            "history-record": 0.4973
+          }
+        }
+      ],
+      "workRate": 24.41
+    },
+    "f2-19000": {
+      "build": "final",
+      "workers": 2,
+      "start": 19000,
+      "warm": 100,
+      "ticks": 200,
+      "wall": [
+        55.44818682999903
+      ],
+      "peakSum": 3471392768,
+      "runs": [
+        {
+          "load": 6463.2226,
+          "restore": 54.3749,
+          "warm": 7955.3617,
+          "msPerTick": 39.0523,
+          "checkpoint": 8081.594,
+          "export": 21679.9805,
+          "cpu": 11870.073,
+          "allocated": 2182185920,
+          "peak": 3488485376,
+          "phases": {
+            "economy-snapshot": 0.2469,
+            "travel-quantum": 0.0102,
+            "observations": 8.4634,
+            "policy-and-feedback": 1.5759,
+            "core-step": 12.7993,
+            "inspect-sample": 1.8562,
+            "state-hash": 13.3844,
+            "sampling-including-hash": 15.3203,
+            "inspection-checkpoint": 0.0021,
+            "history-record": 0.4841
+          }
+        }
+      ],
+      "workRate": 25.61
+    },
+    "solo": {
+      "build": "final",
+      "workers": 1,
+      "start": 1000,
+      "warm": 100,
+      "ticks": 600,
+      "wall": [
+        18.564822629996343
+      ],
+      "peakSum": 401534976,
+      "runs": [
+        {
+          "load": 2186.9804,
+          "restore": 69.906,
+          "warm": 2042.7667,
+          "msPerTick": 17.9705,
+          "checkpoint": 1101.0953,
+          "export": 1551.7088,
+          "cpu": 14251.409,
+          "allocated": 2556188472,
+          "peak": 403521536,
+          "phases": {
+            "economy-snapshot": 0.0444,
+            "travel-quantum": 0.0221,
+            "observations": 2.5463,
+            "policy-and-feedback": 4.9233,
+            "core-step": 4.7033,
+            "inspect-sample": 0.6502,
+            "state-hash": 3.0037,
+            "sampling-including-hash": 3.7266,
+            "inspection-checkpoint": 0.0014,
+            "history-record": 1.8072
+          }
+        }
+      ],
+      "workRate": 55.65
+    },
+    "pair": {
+      "build": "final",
+      "workers": 1,
+      "start": 1000,
+      "warm": 100,
+      "ticks": 600,
+      "wall": [
+        20.638129965998814,
+        21.195087027997943
+      ],
+      "peakSum": 827371520,
+      "runs": [
+        {
+          "load": 1580.3642,
+          "restore": 103.764,
+          "warm": 2148.9205,
+          "msPerTick": 20.6865,
+          "checkpoint": 1551.0675,
+          "export": 2184.2792,
+          "cpu": 11809.011,
+          "allocated": 2566008528,
+          "peak": 433856512,
+          "phases": {
+            "economy-snapshot": 0.0477,
+            "travel-quantum": 0.0217,
+            "observations": 3.3292,
+            "policy-and-feedback": 4.869,
+            "core-step": 4.4281,
+            "inspect-sample": 0.7395,
+            "state-hash": 4.5411,
+            "sampling-including-hash": 5.3976,
+            "inspection-checkpoint": 0.0017,
+            "history-record": 2.3596
+          }
+        },
+        {
+          "load": 1712.7366,
+          "restore": 65.3567,
+          "warm": 2431.0858,
+          "msPerTick": 18.2377,
+          "checkpoint": 1780.0788,
+          "export": 2456.6292,
+          "cpu": 10622.049,
+          "allocated": 2556399744,
+          "peak": 404320256,
+          "phases": {
+            "economy-snapshot": 0.0715,
+            "travel-quantum": 0.0195,
+            "observations": 2.3839,
+            "policy-and-feedback": 6.4049,
+            "core-step": 3.2011,
+            "inspect-sample": 0.466,
+            "state-hash": 3.3941,
+            "sampling-including-hash": 3.9452,
+            "inspection-checkpoint": 0.0017,
+            "history-record": 1.9776
+          }
+        }
+      ],
+      "workRate": 96.68
+    }
+  }
+}

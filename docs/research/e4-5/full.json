@@ -1,0 +1,209 @@
+{
+  "sha": "83dc895d313b7ed76f85428cd28afbebb1f1e1e4",
+  "binaries": {
+    "Agents.Algorithmic.dll": "f8b5eeac7d3abace3e6c7e80f9038d36d7995888504042f1dd16c08c805c2f40",
+    "Agents.Llm.dll": "342268b77c1cff694e1039c8e86f93d697877e8fa1c25e4a05c1c0ceae493d71",
+    "Research.Runner.dll": "e698fc2fc670ffcbf6c4db98b4924733dccbc874458c2a969c8162633700d1a4",
+    "Simulation.Core.dll": "76c5a78fa6bc5893afd8fa25190d360a15c97295804fffb99f192b8bca283536",
+    "Simulation.Hosting.dll": "85d62e99cba2150951844b53e673cc22081106b8d56b12c3f298ddbfd51b9d8a"
+  },
+  "hardware": {
+    "os": "Linux",
+    "arch": "x86_64",
+    "name": "AMD EPYC 9V74 80-Core Processor",
+    "logical": 3,
+    "affinity": 3,
+    "quota": 2.0,
+    "availableCpu": 2,
+    "physical": 3,
+    "efficiency": null,
+    "gpus": [],
+    "totalMiB": 9968,
+    "availableMiB": 7181,
+    "limitMiB": 8192,
+    "machine": "ad44c49b7068c5e7918e71db8bf7f8a29450059475fbd9da75101f558f27fa6d"
+  },
+  "requested": {
+    "mode": "manual",
+    "worlds": 1,
+    "workers": 2,
+    "cpu": 2,
+    "memoryMiB": 5900,
+    "modelCpu": 1,
+    "queue": 8,
+    "endpoints": [],
+    "pins": {},
+    "sticky": true
+  },
+  "granted": {
+    "cpu": 2,
+    "modelCpu": 0,
+    "worlds": 1,
+    "workers": 2,
+    "memoryMiB": 5900,
+    "estimateMiB": 4712,
+    "series": "city-economy-88e56b2df8",
+    "job": "arm-0-s42-r0",
+    "attempt": 1
+  },
+  "changes": [
+    {
+      "time": 1797207784.9852679,
+      "mode": "manual",
+      "limits": {
+        "cpu": 2,
+        "modelCpu": 0,
+        "worlds": 1,
+        "workers": 2,
+        "memoryMiB": 5900
+      },
+      "boundary": "next admission"
+    }
+  ],
+  "started": 1797207786.5823905,
+  "finished": 1797208464.7285964,
+  "progress": {
+    "tick": 20000,
+    "activeSeconds": 676.9934184,
+    "pauseSeconds": 0,
+    "modelWaitSeconds": 0,
+    "exportMilliseconds": 21169.7653,
+    "workingSetBytes": 2161860608,
+    "peakWorkingSetBytes": 3530125312,
+    "cpuSeconds": 760.34718,
+    "cpuLoad": 1.060852994466822,
+    "allocatedBytes": 195729876632,
+    "phases": {
+      "economy-snapshot": {
+        "calls": 669,
+        "milliseconds": 1831.7074999999998,
+        "allocatedBytes": 1193649808
+      },
+      "travel-quantum": {
+        "calls": 200000,
+        "milliseconds": 249.94280000052322,
+        "allocatedBytes": 141284000
+      },
+      "observations": {
+        "calls": 20000,
+        "milliseconds": 106361.98399999969,
+        "allocatedBytes": 44824392328
+      },
+      "policy-and-feedback": {
+        "calls": 20000,
+        "milliseconds": 33110.33480000011,
+        "allocatedBytes": 29617410656
+      },
+      "history-record": {
+        "calls": 6260,
+        "milliseconds": 18876.51520000005,
+        "allocatedBytes": 8183093016
+      },
+      "core-step": {
+        "calls": 20000,
+        "milliseconds": 233112.11549999888,
+        "allocatedBytes": 32807310120
+      },
+      "inspect-sample": {
+        "calls": 20000,
+        "milliseconds": 23023.691899999983,
+        "allocatedBytes": 20698452680
+      },
+      "state-hash": {
+        "calls": 20000,
+        "milliseconds": 163486.66880000124,
+        "allocatedBytes": 13449605416
+      },
+      "sampling-including-hash": {
+        "calls": 20000,
+        "milliseconds": 187562.7011999998,
+        "allocatedBytes": 34208424496
+      },
+      "inspection-checkpoint": {
+        "calls": 20001,
+        "milliseconds": 4076.2099000000017,
+        "allocatedBytes": 1504175360
+      },
+      "checkpoint": {
+        "calls": 19,
+        "milliseconds": 68214.5688,
+        "allocatedBytes": 29859612032
+      }
+    },
+    "decisions": {
+      "requests": 0,
+      "resolved": 0,
+      "validIntents": 0,
+      "revalidatedSelections": 0,
+      "appliedDecisions": 0,
+      "fallbacks": 0,
+      "fallbackReasons": {}
+    },
+    "workerLimit": 2,
+    "parallelChecks": 9261,
+    "checkpointTick": 19000,
+    "heartbeatAt": "2026-12-14T00:34:24.567208+00:00"
+  },
+  "exitCode": 0,
+  "reference": {
+    "previous": {
+      "stateHash": "6df36f900783e57bbf95f81dbd445103732b0c264a61bbebf2529805a19417a6",
+      "controllerStateHash": "2391b40fae824f7a10d40f7ed8880a14ace8f424143199f4f968aeec1719f2ac",
+      "controllerDecisionTurns": 6260,
+      "exportMilliseconds": 26358.488,
+      "elapsedSeconds": 1191.567043,
+      "peakWorkingSetBytes": 4579844096,
+      "parentSeconds": 1193.342
+    },
+    "current": {
+      "stateHash": "6df36f900783e57bbf95f81dbd445103732b0c264a61bbebf2529805a19417a6",
+      "controllerStateHash": "2391b40fae824f7a10d40f7ed8880a14ace8f424143199f4f968aeec1719f2ac",
+      "controllerDecisionTurns": 6260,
+      "exportMilliseconds": 21169.7653,
+      "elapsedSeconds": 676.9934184,
+      "peakWorkingSetBytes": 3530125312,
+      "parentSeconds": 678.102
+    }
+  },
+  "identical": {
+    "1-world.save.json": "c441f0c4155484ef7d197536da4fb2659c3a2f83525a202f453ea2b2be823a50",
+    "development.json": "9e5c04d8865d2068a0fbfd555f2610c6e49f33729d5a7cb58e51b36c37be1889",
+    "scenario.json": "4b5fada87b77330e78d53cf9d14441a6bf479a66b41a98e57a00c60c494a57dc",
+    "agents.csv": "8815702abf7d9be5992e5a8866b8782b8c0a7d674758c061346682f3219e1c8c",
+    "controllers.json": "ac1451cdc6ecf0199e9ef28643a48c56c964fec4a61d0d130c9eebfc3a755cc3",
+    "delivery.json": "d8db4da78a9b196fa6799288752ce8238101668c4c9e9edf020107689091fb35",
+    "metrics-format.json": "c59fb1458ef736917cc7311c446cd33d20aa1f34a874aba79d90d1b110107aff",
+    "decisions.jsonl.gz": "397c6b4c6f25030e9ea2fdfebdf65a6c0be187cec519badf7eb2d78479d131ab",
+    "metrics.csv": "2bb30b7b10dd2a5752e97ac08bb2e4a67b90d58bfecef7f9b986d849a33e4880",
+    "capital-demand.json": "25f5d9af5632a25c5861444caf31e0ce451eeee5197ba2cbb629f18458ef67a3",
+    "economy-diagnostics.json": "767bd04e7d891621b4eb470ef93c378542f55527a8b6b3552e3839da2eec9c42",
+    "negotiations.json": "52b100a2f2b0502a4a1fc3051471800f69f4df363fe579352ff7e411779908f1",
+    "production-content.json": "6ee30da07c26d42ddd3b248b1d25aa275e7cc34f0c40520cb2618dd4e8bc7c09",
+    "economy-profile.json": "4ba9603431be9ba4f3af19e4cfb6ff78576e8a79a1863df9489b85b38dbe3833",
+    "physical-state.json": "2248534cd12a1abcda827671636e627796fee4b39eef6a9de405f4b55a6b2c47",
+    "demolition.json": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+    "economy-samples.jsonl": "d0da1c17c2bf46d74c0683b8d9f7782356739c27fe4397de6206e0efa0e89053",
+    "ledger.jsonl": "a0b3a7fc994634b80a986b678c09293b6e454e2f2c09e62f0254e27ddb4c7a09",
+    "commands.jsonl": "5e36aefd8d08cf2f72a561dc0515f0fe7ff5b35a1b27e7af4547969579039818",
+    "fleet.json": "ec6872b4b7319486959f743176722e2a62f63229686415e0b4625c1448100b51",
+    "labor.csv": "85f5af4cdaac7f3d7359f463dbf454b8c48c2cf5d3a42d825d142322339f1b48",
+    "events.jsonl": "5655f96b4f4a84cc00ebe6d3fa6f33da7bf32b87cca55c2326dd315537624fe8",
+    "export-complete.json": "9440288b292e709a7786817ad3c529d02fb20c57f6867598c8d20afcaa1a8bef",
+    "elections.json": "74d57a47fcfa76b3867a91bb9470ca5e23bd5a084bd0bdf944424da275418764",
+    "support.json": "058aef057a585b6fa893b19ed006038c74624417550dab033d1e9e7965c17b33",
+    "final-state.json": "a4741c26d63e686825c4ea2e3f52ea645ef4aed6c20c5a9f4677591a3f4c25ad",
+    "services.json": "ae4ec89fa8ab7943485e4e9e5ef15cb40c2063945d14656ddf5d885ba911e0b7",
+    "research-modifications.json": "304229bbeea79a2e5a312eed759227f29a7da6bd0d9095fb96f2a8f2de1dfd7e",
+    "roads.json": "f6a86ec49497bf57a5a8882729871dc9756cb598c08376c7f4a02ea98770417a",
+    "market.json": "170508deee11e628e38100db2fcb80b41de8e967b627df8ba9352d8eaaff57ab",
+    "logistics.json": "def941881cc7f40cfc27bed80c956c92f0706fe8365f4ab8b7642159dd7308f8",
+    "public-economy.json": "bb3a4c4ba5df00acde37a28779cfe03eef3ece0ac8602f2304e63278923fb72f",
+    "model-decisions.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "resolved-settings.json": "7c165319345de632666cc13ff7623bd798ea56709b98b4e389a1f435b454dd84",
+    "decisions-storage.json": "e3fea54faf04e0aaed843e0fb868d1a7e60e3cb4ce3602f2630d1bc7d28e3ae2",
+    "public-events.jsonl": "260737fa7373f24740e57870df5279b9f9e579a34f3747c01fc84a37b6161c9c",
+    "billing.json": "55ac51958bc9ecd5f10d78aa7540a7d80af1a30ede3a50965ff4b500eedf572b",
+    "personal-accounts.json": "54254ec2c5f9656e6ab525ba3d1a8edae3c68bf8609031a835910c4a759e56f1",
+    "workshops.json": "106a060f663481224deeb7f1bc43ca33f46e163312b6098a0e7aa2ba6f10d47e"
+  }
+}

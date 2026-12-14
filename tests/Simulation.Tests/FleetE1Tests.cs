@@ -113,9 +113,15 @@ public class FleetE1Tests
     [Fact] public void HandlingKitCostsMaterialsAndMoneyAndWaitsSixtyTicks()
     {
         var s=new GameSession(new(Prepared()));var v=Buy(s);StorageC1Tests.Harvest(s,"steel",6);StorageC1Tests.Harvest(s,"conveyor",1);Move(s,StorageC1Tests.Inventory(s,v.CargoInventory).Position);
+        long initialEquipment=s.Engine.CapitalOf(new(1)).EquipmentMinor;
         long before=s.Engine.Observe(new(1)).Account.BalanceMinor;Step(s,new(ActionKind.InstallVehicleKit,VehicleId:v.Id,EquipmentLevel:2));
         var job=s.Engine.InspectFleet()!.Vehicles.Single().Installation!;Assert.Equal(60,job.CompletionTick-job.StartedTick);Assert.Equal(before-60000,s.Engine.Observe(new(1)).Account.BalanceMinor);
-        Step(s,new(ActionKind.BoardVehicle,VehicleId:v.Id),false);var copy=CheckpointStore.Decode(CheckpointStore.Encode(s));s.AdvanceTo(job.CompletionTick);copy.AdvanceTo(s.Engine.Tick);Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
+        var prices = s.Engine.Configuration().Items.ToDictionary(i=>i.Id,i=>i.BasePriceMinor);
+        long invested = initialEquipment + 60000 + 6*prices["steel"] + prices["conveyor"];
+        Assert.Equal(invested,s.Engine.CapitalOf(new(1)).EquipmentMinor);
+        Step(s,new(ActionKind.BoardVehicle,VehicleId:v.Id),false);var copy=CheckpointStore.Decode(CheckpointStore.Encode(s));
+        Assert.Equal(invested,copy.Engine.CapitalOf(new(1)).EquipmentMinor);
+        s.AdvanceTo(job.CompletionTick);copy.AdvanceTo(s.Engine.Tick);Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
         Assert.Equal(2,s.Engine.InspectFleet()!.Vehicles.Single().HandlingLevel);Assert.Equal(6,s.Engine.Inspect().Flows.Single(f=>f.ItemId=="steel").ConstructionInput);
         RestoreAndReplay(s);
     }

@@ -1,0 +1,219 @@
+{
+  "sha": null,
+  "errors": [],
+  "host": {
+    "os": "Linux",
+    "arch": "x86_64",
+    "name": "AMD EPYC 9V74 80-Core Processor",
+    "logical": 3,
+    "affinity": 3,
+    "quota": 2.0,
+    "availableCpu": 2,
+    "physical": 3,
+    "efficiency": null,
+    "gpus": [],
+    "totalMiB": 9968,
+    "availableMiB": 6563,
+    "limitMiB": 8192,
+    "machine": "ad44c49b7068c5e7918e71db8bf7f8a29450059475fbd9da75101f558f27fa6d"
+  },
+  "trial": {
+    "workload": {
+      "seed": 42,
+      "warm": 24,
+      "ticks": 72,
+      "lateTick": 19000
+    },
+    "identity": {
+      "machine": "ad44c49b7068c5e7918e71db8bf7f8a29450059475fbd9da75101f558f27fa6d",
+      "binary": "741af3cfadfa4c952f93a575f6380c46541cb8f1c81e0fcb09d3bc4f9462d0e3",
+      "runtime": "Microsoft.AspNetCore.App 10.0.12 [/workspace/.tools/dotnet/shared/Microsoft.AspNetCore.App]\nMicrosoft.NETCore.App 10.0.12 [/workspace/.tools/dotnet/shared/Microsoft.NETCore.App]",
+      "version": 2
+    },
+    "worlds": 1,
+    "workers": 1,
+    "rows": [
+      {
+        "worlds": 1,
+        "workers": 1,
+        "seconds": 1.6339788749974105,
+        "hostLagMs": 75.98,
+        "runs": [
+          {
+            "start": 60,
+            "load": 1.1886101,
+            "warm": 0.2114874,
+            "elapsed": 0.10919140000000005,
+            "ticks": 72,
+            "worstMs": 29.0647,
+            "cpu": 0.109162,
+            "peak": 103866368,
+            "allocated": 19695360,
+            "checks": 0,
+            "hash": "734d27514f59ec5085887b1807ae7208270edffd9922010a74a801d57235dd80",
+            "controllers": "9abacfa97edf3a92213d9ee3cf6e69442e46efd4bceea0a9964697db3552cc6c"
+          }
+        ],
+        "start": 60,
+        "rate": 659.3925895262811,
+        "peakMiB": 99.0546875
+      },
+      {
+        "worlds": 1,
+        "workers": 2,
+        "seconds": 1.823676673004229,
+        "hostLagMs": 3.96,
+        "runs": [
+          {
+            "start": 60,
+            "load": 1.4103193,
+            "warm": 0.21372799999999992,
+            "elapsed": 0.12409420000000004,
+            "ticks": 72,
+            "worstMs": 43.5378,
+            "cpu": 0.124145,
+            "peak": 104026112,
+            "allocated": 19695360,
+            "checks": 0,
+            "hash": "734d27514f59ec5085887b1807ae7208270edffd9922010a74a801d57235dd80",
+            "controllers": "9abacfa97edf3a92213d9ee3cf6e69442e46efd4bceea0a9964697db3552cc6c"
+          }
+        ],
+        "start": 60,
+        "rate": 580.204393114263,
+        "peakMiB": 99.20703125
+      },
+      {
+        "worlds": 2,
+        "workers": 1,
+        "seconds": 1.787525479994656,
+        "hostLagMs": 5.36,
+        "runs": [
+          {
+            "start": 60,
+            "load": 1.3275347,
+            "warm": 0.21508079999999996,
+            "elapsed": 0.11839529999999998,
+            "ticks": 72,
+            "worstMs": 36.8557,
+            "cpu": 0.118015,
+            "peak": 104099840,
+            "allocated": 19695368,
+            "checks": 0,
+            "hash": "734d27514f59ec5085887b1807ae7208270edffd9922010a74a801d57235dd80",
+            "controllers": "9abacfa97edf3a92213d9ee3cf6e69442e46efd4bceea0a9964697db3552cc6c"
+          },
+          {
+            "start": 60,
+            "load": 1.3453769,
+            "warm": 0.2104237,
+            "elapsed": 0.1283474,
+            "ticks": 72,
+            "worstMs": 44.8861,
+            "cpu": 0.128536,
+            "peak": 104943616,
+            "allocated": 19695368,
+            "checks": 0,
+            "hash": "734d27514f59ec5085887b1807ae7208270edffd9922010a74a801d57235dd80",
+            "controllers": "9abacfa97edf3a92213d9ee3cf6e69442e46efd4bceea0a9964697db3552cc6c"
+          }
+        ],
+        "start": 60,
+        "rate": 1121.9549441593674,
+        "peakMiB": 199.359375
+      },
+      {
+        "worlds": 1,
+        "workers": 1,
+        "seconds": 13.566682402000879,
+        "hostLagMs": 5.33,
+        "runs": [
+          {
+            "start": 19000,
+            "load": 5.9949413,
+            "warm": 3.4508541,
+            "elapsed": 3.973230900000001,
+            "ticks": 72,
+            "worstMs": 147.5063,
+            "cpu": 6.586784,
+            "peak": 1001443328,
+            "allocated": 738145304,
+            "checks": 0,
+            "hash": "e9c7e1958396808f952f697108303c104df1e63713843e18b3ba1e9d10bcebd5",
+            "controllers": "974d9276f35effaab23cee958d0a409b0dcd976d771da301861cbdac5cedfc99"
+          }
+        ],
+        "start": 19000,
+        "rate": 18.12127253918215,
+        "peakMiB": 955.05078125
+      },
+      {
+        "worlds": 1,
+        "workers": 2,
+        "seconds": 13.153330574001302,
+        "hostLagMs": 4.75,
+        "runs": [
+          {
+            "start": 19000,
+            "load": 5.9280323,
+            "warm": 2.4217759,
+            "elapsed": 4.5436821,
+            "ticks": 72,
+            "worstMs": 170.5587,
+            "cpu": 7.972757,
+            "peak": 1005146112,
+            "allocated": 739082136,
+            "checks": 96,
+            "hash": "e9c7e1958396808f952f697108303c104df1e63713843e18b3ba1e9d10bcebd5",
+            "controllers": "974d9276f35effaab23cee958d0a409b0dcd976d771da301861cbdac5cedfc99"
+          }
+        ],
+        "start": 19000,
+        "rate": 15.84617902735757,
+        "peakMiB": 958.58203125
+      },
+      {
+        "worlds": 2,
+        "workers": 1,
+        "seconds": 18.617502214001433,
+        "hostLagMs": 37.6,
+        "runs": [
+          {
+            "start": 19000,
+            "load": 6.8036218,
+            "warm": 3.8346593999999996,
+            "elapsed": 7.6438255,
+            "ticks": 72,
+            "worstMs": 241.3908,
+            "cpu": 7.68231,
+            "peak": 1001938944,
+            "allocated": 745613288,
+            "checks": 0,
+            "hash": "e9c7e1958396808f952f697108303c104df1e63713843e18b3ba1e9d10bcebd5",
+            "controllers": "974d9276f35effaab23cee958d0a409b0dcd976d771da301861cbdac5cedfc99"
+          },
+          {
+            "start": 19000,
+            "load": 7.1509802,
+            "warm": 4.1132812,
+            "elapsed": 7.1775374,
+            "ticks": 72,
+            "worstMs": 246.6037,
+            "cpu": 7.101361,
+            "peak": 1001902080,
+            "allocated": 741589256,
+            "checks": 0,
+            "hash": "e9c7e1958396808f952f697108303c104df1e63713843e18b3ba1e9d10bcebd5",
+            "controllers": "974d9276f35effaab23cee958d0a409b0dcd976d771da301861cbdac5cedfc99"
+          }
+        ],
+        "start": 19000,
+        "rate": 18.838734610045716,
+        "peakMiB": 1911.01171875
+      }
+    ],
+    "late": true,
+    "budgetSeconds": 300,
+    "created": 1797209248.660083
+  }
+}

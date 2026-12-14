@@ -67,6 +67,7 @@ internal sealed class RunProgress : IDisposable
     private long _last = -1;
     private long _lastCompleted;
     private double _lastSeconds = -2;
+    private double? _previousCpu;
     private string _status = "running";
     private bool _closed;
     private DateTimeOffset? _lastAdvancedAt;
@@ -151,8 +152,13 @@ internal sealed class RunProgress : IDisposable
         }
         double? recent = _status == "running" && _last >= _start && seconds > _lastSeconds
             ? (tick - _last) / (seconds - _lastSeconds) : null;
+        double cpu = process.TotalProcessorTime.TotalSeconds;
+        double? load = seconds > _lastSeconds ? (cpu - _previousCpu) / (seconds - _lastSeconds) : null;
+        _previousCpu = cpu;
         var value = new
         {
+            WorkerLimit = _session.Engine.ValidationWorkers, _session.Engine.ParallelChecks,
+            CpuSeconds = cpu, CpuLoad = load, AllocatedBytes = GC.GetTotalAllocatedBytes(false),
             Version = 3, Status = _status, Phase = _status, Tick = tick, LastCompletedTick = tick, Target = _target, StartTick = _start,
             Percent = 100d * progressed / Math.Max(1, _target - _start), ElapsedSeconds = seconds,
             _active.BeforePause,

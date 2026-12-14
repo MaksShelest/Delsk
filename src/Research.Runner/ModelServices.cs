@@ -241,9 +241,11 @@ internal sealed class ModelServices : IAsyncDisposable
         private readonly ILocalModelProvider? _default;
         private readonly Dictionary<long,OllamaAdapter> _bindings=[];
         private readonly StreamWriter? _transcripts;
+        private readonly ModelRunConfiguration _logical;
         private bool _closed;
         public RoutingAdapter(ModelRunConfiguration config, Dictionary<string,string> options, string mode)
         {
+            _logical=config;
             if (config.Bindings is null) _default = mode == "openai" ? new OpenAiAdapter(config.OpenAi!, trackUse: true, dispatch: Dispatch) : new OllamaAdapter(config.Ollama ?? new(), trackUse: true, dispatch: Dispatch);
             else
             {
@@ -287,7 +289,29 @@ internal sealed class ModelServices : IAsyncDisposable
         {
             Transcript(new {Tick=request.RequestedTick,ActorId=request.ActorId,Request=request,Status="Requested"});
             var adapter=_bindings.GetValueOrDefault(request.ActorId)??_default;
-            var reply=adapter is null?new ModelReply(null,"ModelDisabled"):await adapter.CompleteAsync(request,cancellationToken).ConfigureAwait(false);
+            ModelReply reply;
+            if(adapter is null)reply=new(null,"ModelDisabled");
+            else if(Environment.GetEnvironmentVariable("DELSK_SLOTS") is null)
+                reply=await adapter.CompleteAsync(request,cancellationToken).ConfigureAwait(false);
+            else
+            {
+                var open=_logical.OpenAi;
+                OllamaSettings? settings=open is null
+                    ? _logical.Bindings?.GetValueOrDefault(request.ActorId.ToString())??_logical.Ollama??new()
+                    : null;
+                try
+                {
+                    using var slot=await ExecutorSlot.Acquire(request,settings,open,cancellationToken);
+                    using ILocalModelProvider? alternate=slot.Endpoint==(settings?.Endpoint??open!.Endpoint) && slot.Threads is null
+                        ? null : settings is null
+                            ? new OpenAiAdapter(open! with {Endpoint=slot.Endpoint,Lifecycle=null},trackUse:true,dispatch:Dispatch)
+                            : new OllamaAdapter(settings with {Endpoint=slot.Endpoint,Lifecycle=null},trackUse:true,dispatch:Dispatch,
+                                managedThreads:slot.Threads,retainManaged:slot.Hold);
+                    reply=await (alternate??adapter).CompleteAsync(request,cancellationToken).ConfigureAwait(false);
+                    await slot.Complete(reply.Outcome,cancellationToken);
+                }
+                catch(Exception error) when(error is IOException or System.Net.Sockets.SocketException){reply=new(null,"ModelUnavailable");}
+            }
             Transcript(new {Version=2,Tick=request.RequestedTick,ActorId=request.ActorId,DecisionId=request.DecisionId,Reply=reply,ObservedAt=DateTimeOffset.UtcNow,Status="Completed"});
             return reply;
         }
