@@ -268,7 +268,7 @@ class Workspace:
             self.lab.save()
             return self.lab.snapshot()
 
-    def control(self,key,action):
+    def control(self,key,action,job_id=None,attempt=None):
         from research_lab import write
         if action not in ('paused','running','cancelled'):
             raise ValueError('Неизвестная команда')
@@ -278,12 +278,14 @@ class Workspace:
             series=self.series(key)
             if 'hiring' in series['plan']:
                 raise ValueError('Короткие эпизоды найма выполняются целиком. Можно поставить на паузу очередь.')
-            job=next((j for j in series['jobs'] if j['status']=='running'),None)
-            if job is None:raise ValueError('Активного прогона нет')
-            if action=='cancelled':
+            jobs=[j for j in series['jobs'] if j['status']=='running' and
+                  (job_id is None or j['id']==job_id and j['attempt']==attempt)]
+            if not jobs:raise ValueError('Активной попытки нет')
+            if action=='cancelled' and job_id is None:
                 self.lab.paused=True
-            out=self.folder(key)/'runs'/job['id']/str(job['attempt'])
-            write(out/'control.json',dict(action=action))
+            for job in jobs:
+                out=self.folder(key)/'runs'/job['id']/str(job['attempt'])
+                write(out/'control.json',dict(action=action))
         return dict(action=action)
 
     def preview(self,key,relative,cursor=0,tail=False):

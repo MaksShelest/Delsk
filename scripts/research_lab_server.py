@@ -282,7 +282,8 @@ def make_server(lab, port=8765):
                     write(lab.workspace/'diagnostics'/(uuid.uuid4().hex+'.json'), report)
                     return self.send(200, report)
                 if self.path=='/api/manage':return self.send(200,lab.views.manage(data))
-                if self.path=='/api/control':return self.send(200,lab.views.control(data['id'],data['action']))
+                if self.path=='/api/resources':return self.send(200,lab.configure(data))
+                if self.path=='/api/control':return self.send(200,lab.views.control(data['id'],data['action'],data.get('job'),data.get('attempt')))
                 if self.path=='/api/resume-attempt':
                     lab.resume_job(data['id'], data['job'], data['attempt'])
                     return self.send(200,lab.snapshot())
