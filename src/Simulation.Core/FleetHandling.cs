@@ -4,8 +4,13 @@ public sealed partial class SimulationEngine
 {
     private long VehicleKitInvestment(long vehicle)
     {
-        var commands=_events.Where(e=>e.Type=="VehicleKitStarted"&&e.EntityId==vehicle).Select(e=>e.CommandId).ToHashSet(StringComparer.Ordinal);
-        return checked(_events.Where(e=>e.Type=="VehicleKitStarted"&&e.EntityId==vehicle).Sum(e=>e.AmountMinor)+_events.Where(e=>e.Type=="ConstructionMaterialConsumed"&&e.CommandId is {} id&&commands.Contains(id)).Sum(e=>checked(e.Quantity*_items[e.ItemId].BasePriceMinor)));
+        var installations = EventsOfType("VehicleKitStarted", vehicle);
+        var commands = installations.Select(e => e.CommandId).ToHashSet(StringComparer.Ordinal);
+        // Материалы относятся к команде, их EntityId не обязан совпадать с машиной.
+        return checked(installations.Sum(e => e.AmountMinor) +
+            EventsOfType("ConstructionMaterialConsumed")
+                .Where(e => e.CommandId is {} id && commands.Contains(id))
+                .Sum(e => checked(e.Quantity * _items[e.ItemId].BasePriceMinor)));
     }
     private void PayHandlingUpgrade(ActorState actor, long inventory, HandlingUpgrade upgrade, long entity, string reason, string command)
     {
