@@ -71,7 +71,7 @@ public sealed partial class SimulationEngine
         return definition.Throughput;
     }
     private bool CompatibleVehicleKit(OwnedVehicle v,int level) => level==2 ? v.ModelId=="vector200" : level==1 && v.ModelId is "muravey70" or "eger70" or "trakt_d1";
-    private long VehicleHandlingPower(OwnedVehicle v) => v.Installation is not null ? 0 : v.HandlingLevel == 0 ? 10 : Fleet!.Kits.Single(k => k.Level == v.HandlingLevel).Throughput;
+    private long VehicleHandlingPower(OwnedVehicle v) => v.Installation is not null ? 0 : v.HandlingLevel == 0 ? Fleet!.Handling(Model(v.ModelId)) : Fleet!.Kits.Single(k => k.Level == v.HandlingLevel).Throughput;
     private long FreightHandlingPower(LogisticsState l, bool loading, bool returning, FreightState f)
     {
         if (l.VehicleId == 0) return checked(Handling.WorkerVolumePerTick * l.Level * l.Group.Headcount);

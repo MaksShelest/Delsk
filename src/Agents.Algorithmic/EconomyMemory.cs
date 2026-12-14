@@ -76,7 +76,7 @@ public sealed partial class AlgorithmicController
                 !o.CapitalPriceHistory.Any(p => p.ItemId == r.OutputItem && p.PublishedAtTick >= o.Tick - 60)) return false;
         }
         long price=offer?.UnitPriceMinor??o.CapitalPrices.Where(p=>p.ItemId==r.OutputItem).Select(p=>p.UnitPriceMinor).DefaultIfEmpty(0).Max();if(price<=0)return false;
-        var group=o.EmploymentGroups.Single(g=>g.Id==groupId);long effectiveWage=group.WageMinor>0?group.WageMinor:_state.Settings.BaseWageMinor;int staff=Math.Max(1,group.Headcount>0?group.Headcount:HiringEconomics.ExpectedStaff(o,group,effectiveWage));long ticks=o.Economics?.Workshops is not null?(r.FullStaffTicks*100+WorkshopRules.Rate(staff)-1)/Math.Max(1,WorkshopRules.Rate(staff)):r.FullStaffTicks;
+        var group=o.EmploymentGroups.Single(g=>g.Id==groupId);long effectiveWage=group.WageMinor>0?group.WageMinor:_state.Settings.BaseWageMinor;int staff=Math.Max(1,group.Headcount>0?group.Headcount:HiringEconomics.ExpectedStaff(o,group,effectiveWage));long ticks=o.Economics?.Workshops is not null?(r.FullStaffTicks*100+o.Economics!.Workshops!.Productivity(staff, r)-1)/Math.Max(1,o.Economics!.Workshops!.Productivity(staff, r)):r.FullStaffTicks;
         return r.OutputQuantity*price>ProductionBatchCost(o,r,group,staff,ticks);
     }
 

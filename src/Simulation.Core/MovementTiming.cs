@@ -9,9 +9,10 @@ public sealed record MovementRules(int Version=1,int SpeedDivisor=32,
 {
     public static MovementRules H2 {get;}=new();
     public static MovementRules I1 {get;}=new(2,40,3,new(10,8,10));
+    public static MovementRules Real {get;}=new(2,40,3,new(10,8,8));
     public void Validate()
     {
-        if(this!=H2&&this!=I1)throw new ArgumentException("Unsupported movement conversion");
+        if(this!=H2&&this!=I1&&this!=Real)throw new ArgumentException("Unsupported movement conversion");
     }
     // 596700 = 100 * lcm(3, 9, 27, 39, 51). Every I1 pedestrian/model/road
     // edge and every quantum is integral; no repeated ceil loss at cell centres.

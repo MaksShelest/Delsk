@@ -24,7 +24,7 @@ public sealed partial class AlgorithmicController
             var group = o.EmploymentGroups.Single(g => g.Id == line.Group);
             int staff = Math.Max(recipe.MinimumStaff, group.Headcount > 0 ? group.Headcount :
                 HiringEconomics.ExpectedStaff(o, group, Math.Max(group.WageMinor, _state.Settings.BaseWageMinor)));
-            long rate = o.Economics?.Workshops is null ? 100 : Math.Max(1, WorkshopRules.Rate(staff));
+            long rate = o.Economics?.Workshops is null ? 100 : Math.Max(1, o.Economics!.Workshops!.Productivity(staff, recipe));
             long cycle = Math.Max(1, (recipe.FullStaffTicks * 100L + rate - 1) / rate);
             long workLeft = unit.BatchId == 0 ? 0 : (Math.Max(0, unit.WorkRequired - unit.WorkDone) + rate - 1) / rate;
             var sale = AheadOfFullOutput(o, unit, recipe, output, carrier, group, staff, cycle, workLeft);
@@ -211,7 +211,7 @@ public sealed partial class AlgorithmicController
     {
         long wage = Math.Max(Math.Max(group.WageMinor, group.PendingWageMinor ?? 0), _state.Settings.BaseWageMinor);
         int staff = Math.Max(recipe.MinimumStaff, group.Headcount > 0 ? group.Headcount : HiringEconomics.ExpectedStaff(o, group, wage));
-        long rate = o.Economics?.Workshops is null ? 100 : Math.Max(1, WorkshopRules.Rate(staff));
+        long rate = o.Economics?.Workshops is null ? 100 : Math.Max(1, o.Economics!.Workshops!.Productivity(staff, recipe));
         long cycle = Math.Max(1, (recipe.FullStaffTicks * 100L + rate - 1) / rate);
         long cost = ProductionBatchCost(o, recipe, group with { WageMinor = wage }, staff, cycle);
         if (o.Population == 0 || o.Account.AvailableMinor < checked(WorkingCashFloor(o) + cost)) return false;

@@ -16,7 +16,7 @@ public sealed partial class SimulationEngine
             long id = e.Batch?.Id ?? _nextId;
             string hold = e.Batch?.Hold ?? $"batch:{id}";
             long previousWork = e.Batch?.WorkDone ?? 0;
-            long work = ParallelWorkshops ? WorkshopRules.Rate(e.Group.Headcount) : checked((long)Math.Min(e.Group.Headcount, fullStaff) * e.Definition.WorkRateMultiplier);
+            long work = ParallelWorkshops ? EconomyRules.Workshops!.Productivity(e.Group.Headcount, e.Recipe) : checked((long)Math.Min(e.Group.Headcount, fullStaff) * e.Definition.WorkRateMultiplier);
             long nextWork = Math.Min(required, checked(previousWork + work));
             long service = e.Batch?.Terms?.ServiceMinorPerFullTick ?? _config.Economy?.Workshops?.ServiceMinorPerFullTick ?? 0;
             long nextEnergy = ParallelWorkshops ? checked((long)((Int128)service * nextWork / 100)) : checked((long)((Int128)e.Recipe.EnergyPerBatchMinor * nextWork / required));

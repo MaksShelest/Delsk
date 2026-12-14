@@ -29,7 +29,7 @@ public sealed record EconomicRules(long PlayerWageStepMinor = 100, int Reservati
         IndustrialParcels?.Validate();StartingSpecializations?.Validate();ProvincialSupport?.Validate();
         ResourceRights?.Validate();
         Movement?.Validate();
-        VehicleControl?.Validate();if(VehicleControl is not null&&(Movement!=MovementRules.I1||Roads is null||Fleet is null))throw new ArgumentException("Vehicle control requires Movement2 and roads");
+        VehicleControl?.Validate();if(VehicleControl is not null&&((Movement!=MovementRules.I1&&Movement!=MovementRules.Real)||Roads is null||Fleet is null))throw new ArgumentException("Vehicle control requires Movement2 and roads");
         ServiceExecution?.Validate();if(ServiceExecution is not null&&Services is null)throw new ArgumentException("Service execution requires offers");
         Services?.Validate();if(Services is not null&&(Billing is null||Fleet is null||Roads is null||Storage is null))throw new ArgumentException("Services require fleet/roads/billing/storage");
         Billing?.Validate();if(Billing is not null&&(Roads is null||Fleet is null||!Fleet.Models.All(m=>Billing.ClassFactors.ContainsKey(m.Id))))throw new ArgumentException("Billing requires roads");

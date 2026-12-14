@@ -12,7 +12,12 @@ public sealed record HandlingUpgrade(int Level, long Throughput, long PriceMinor
 public sealed record FleetRules(ImmutableArray<VehicleModel> Models, ImmutableArray<HandlingUpgrade> Kits,
     ImmutableArray<HandlingUpgrade> Platforms, int SupplyTicks = 500, int MinimumStockTicks = 2500,
     int PurchaseWindowTicks = 5, long WageMinor = 20,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] int EquipmentDealerVersion=0);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] int EquipmentDealerVersion=0)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public int BaseHandling { get; init; }
+    public long Handling(VehicleModel model) => BaseHandling == 0 ? 10 : Math.Min(BaseHandling, model.HandlingMax);
+}
 public sealed record DealerVehicle(long Id, string ModelId, Cell Position, long DeliveredTick);
 public sealed record VehiclePurchase(long VehicleId, ParticipantId Owner, string ModelId, long Tick, long PriceMinor, string CommandId);
 public sealed record VehiclePurchaseRequest(long VehicleId, ParticipantId Actor, long CutoffTick, string CommandId)

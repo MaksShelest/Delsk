@@ -46,7 +46,7 @@ public static class HiringEconomics
         int n0=group.Headcount>=r.MinimumStaff?group.Headcount:0,n1=target>=r.MinimumStaff?target:0;
         int full=o.Buildings.Any(b=>b.Id.Value==e.Id.Value)?e.StaffCapacity:r.RequiredStaff;
         bool workshops=o.Economics?.Workshops is not null;
-        int Rate(int n)=>workshops?WorkshopRules.Rate(n):Math.Min(n,full)*e.WorkRateMultiplier;
+        int Rate(int n)=>workshops?o.Economics!.Workshops!.Productivity(n, r):Math.Min(n,full)*e.WorkRateMultiplier;
         long required=checked(r.FullStaffTicks*(workshops?100:full));
         long work=Limit((Int128)Rate(n0)*delay+(Int128)Rate(n1)*(horizon-delay));
         long batches=Math.Min(supply,work/required);

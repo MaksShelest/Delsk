@@ -240,7 +240,7 @@ public sealed partial class AlgorithmicController
     private long ProductionTicks(ControllerObservation o, RecipeDefinition recipe, int staff)
     {
         if (o.Economics?.Workshops is null) return Math.Max(1, recipe.FullStaffTicks);
-        long rate = Math.Max(1, WorkshopRules.Rate(staff));
+        long rate = Math.Max(1, o.Economics!.Workshops!.Productivity(staff, recipe));
         return Math.Max(1, (recipe.FullStaffTicks * 100 + rate - 1) / rate);
     }
 
