@@ -146,7 +146,7 @@ public sealed partial class SimulationEngine
         int full = e.Definition.BuildingTypeId == "" ? e.Recipe.RequiredStaff : e.Group.Capacity;
         long required = e.Batch?.WorkRequired ?? checked(e.Recipe.FullStaffTicks * (ParallelWorkshops ? 100 : full));
         long progress = e.Batch?.WorkDone ?? 0;
-        long work = ParallelWorkshops ? WorkshopRules.Rate(staff) : checked((long)Math.Min(staff, full) * e.Definition.WorkRateMultiplier);
+        long work = ParallelWorkshops ? EconomyRules.Workshops!.Productivity(staff, e.Recipe) : checked((long)Math.Min(staff, full) * e.Definition.WorkRateMultiplier);
         long next = Math.Min(required, checked(progress + work));
         long total = ParallelWorkshops ? checked((long)((Int128)_config.Economy!.Workshops!.ServiceMinorPerFullTick * next / 100)) : checked((long)((Int128)e.Recipe.EnergyPerBatchMinor * next / required));
         long energy = checked(total - (e.Batch?.EnergyPaid ?? 0));
@@ -196,7 +196,10 @@ public sealed partial class SimulationEngine
             ready[e.Group.Id] = reason == "Ready"; reasons[e.Group.Id] = reason;
         }
         var targets = LaborAllocation.Cubic(population, groups.Where(e => ready[e.Group.Id])
-            .Select(e => new LaborCandidate(e.Group.Id, e.Group.Capacity, e.Group.AttractionWage)).ToArray(), _laborRandom, EconomyRules.WageAttractionExponent);
+            .Select(e => new LaborCandidate(e.Group.Id,
+                EconomyRules.Workshops?.RecipeStaffing == true && e.Group.Role == EmploymentRole.Production
+                    ? Math.Min(e.Group.Capacity, ProductionUnit(e.Group.Id).Recipe.RequiredStaff) : e.Group.Capacity,
+                e.Group.AttractionWage)).ToArray(), _laborRandom, EconomyRules.WageAttractionExponent);
         var next = groups.ToDictionary(e => e.Group.Id, e => e.Group.Headcount);
         var credits = new Dictionary<long, long>();
         var requests = new List<WeightedPlace>();

@@ -96,7 +96,9 @@ public static class OrdinaryNewGame
             CapitalDemand=baseScenario.CapitalDemand is {} demand?demand with {BootstrapBaseBudgetMinor=Scale(demand.BootstrapBaseBudgetMinor,count)}:null,
             NewGame=new("ordinary-setup-1",options.HumanActorId,options.Difficulty,map.Id,VNextBalanceReader.Digest(VNextSupportedProfile.Serialize(economy)),legacy?"legacy-default":"startup-rotation-1",
                 vnext?checked(perActor*4):baseScenario.Population,vnext?checked(limit*4):baseScenario.Labor?.MaximumPopulation,vnext?globals!.StartTreasuryMinorPer4Participants:baseScenario.StartingTreasuryMinor,baseScenario.CapitalDemand?.BootstrapBaseBudgetMinor)};
-        scenario=scenario with{Economy=(scenario.Economy??new()) with{Movement=options.MovementVersion==1?MovementRules.H2:MovementRules.I1,
+        bool realMovement = scenario.Economy?.Movement == MovementRules.Real;
+        if (realMovement && options.MovementVersion != 2) throw new ArgumentException("Real Economy requires Movement2");
+        scenario=scenario with{Economy=(scenario.Economy??new()) with{Movement=realMovement?MovementRules.Real:options.MovementVersion==1?MovementRules.H2:MovementRules.I1,
             VehicleControl=options.MovementVersion==2 && scenario.Economy is {Roads:not null,Fleet:not null}?VehicleControlRules.I2:null}};
         scenario=ApplySpecializations(scenario,options);
         ScenarioValidation.Validate(scenario);

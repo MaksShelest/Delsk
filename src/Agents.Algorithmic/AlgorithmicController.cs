@@ -204,10 +204,11 @@ public sealed partial class AlgorithmicController
             if (!PlansContinuousProduction && !recovery && Free(input, ingredient.ItemId) < Math.Max(ingredient.Quantity,InputTarget(o,input,recipe,ingredient)/2) && Need(o,ingredient.ItemId)>0)
             {
                 long q = Math.Min(InputTarget(o,input,recipe,ingredient), Math.Min(freeVolume/Volume(o,ingredient.ItemId), InputSpace(o,input,recipe,ingredient.ItemId)));
-                var steps = Acquire(o, ingredient.ItemId, q);
-                if (steps is not null && q >= (recipe.Ingredients.Length==1?ingredient.Quantity:1))
+                var sources = SupplySources(o,input);
+                var steps = Acquire(sources, ingredient.ItemId, q);
+                if (steps is not null && q >= (recipe.Ingredients.Length==1 && !RecipeStaffing(o)?ingredient.Quantity:1))
                 {
-                    var last = AcquisitionPosition(o, ingredient.ItemId, q);
+                    var last = AcquisitionPosition(sources, ingredient.ItemId, q);
                     Move(steps, last, input.Position);
                     steps.Add(new(new(ActionKind.Transfer, ItemId: ingredient.ItemId, Quantity: q, Source: carrier.Id, Destination: input.Id)));
                     if (Distance(o.Map, last, input.Position) >= 0)
@@ -324,13 +325,19 @@ public sealed partial class AlgorithmicController
     private static bool Reachable(ControllerObservation o, Cell target) => Distance(o.Map, o.Participant.Position, target) >= 0;
     private static void Move(List<PlanStep> steps, Cell source, Cell target)
     { if (source != target) steps.Add(new(new(ActionKind.MoveTo, Target: target))); }
+    private static IEnumerable<ResourceNodeDefinition> SupplySites(ControllerObservation o, string item, long quantity)
+    {
+        var sites = o.Map.ResourceNodes.Where(n => n.ItemId == item && AvailableResource(o,n) &&
+            AvailableResource(o,n,quantity) && Reachable(o,n.Position));
+        return RecipeStaffing(o) ? sites.OrderBy(n => TravelTicks(o,o.Participant.Position,n.Position)) : sites;
+    }
     private static Cell AcquisitionPosition(ControllerObservation o, string item, long q)
     {
         var own=o.ProductionContent is null?null:o.Inventories.Where(i=>i.Id!=o.Participant.InventoryId&&Free(i,item)>=q&&Reachable(o,i.Position)).OrderBy(i=>Distance(o.Map,o.Participant.Position,i.Position)).ThenBy(i=>i.Id.Value).FirstOrDefault();
         if(own is not null)return own.Position;
         var machine = o.Equipment.Where(m => o.EquipmentTypes.Single(t => t.Id == m.TypeId).Accepts(item) &&
             Free(Inventory(o, m.StorageId), item) >= q && Reachable(o, m.Position)).OrderBy(m => m.Id.Value).FirstOrDefault();
-        return machine?.Position ?? o.Map.ResourceNodes.Where(n=>AvailableResource(o,n)).First(n => n.ItemId == item && AvailableResource(o,n,q) && Reachable(o, n.Position)).Position;
+        return machine?.Position ?? SupplySites(o,item,q).First().Position;
     }
     private static List<PlanStep>? Acquire(ControllerObservation o, string item, long q)
     {
@@ -339,7 +346,7 @@ public sealed partial class AlgorithmicController
         if(own is not null){var plan=new List<PlanStep>();Move(plan,o.Participant.Position,own.Position);plan.Add(new(new(ActionKind.Transfer,Source:own.Id,Destination:o.Participant.InventoryId,ItemId:item,Quantity:q)));return plan;}
         var machine = o.Equipment.Where(m => o.EquipmentTypes.Single(t => t.Id == m.TypeId).Accepts(item) &&
             Free(Inventory(o, m.StorageId), item) >= q && Reachable(o, m.Position)).OrderBy(m => m.Id.Value).FirstOrDefault();
-        var node = o.Map.ResourceNodes.Where(n=>AvailableResource(o,n)).FirstOrDefault(n => n.ItemId == item && AvailableResource(o,n,q) && Reachable(o, n.Position));
+        var node = SupplySites(o,item,q).FirstOrDefault();
         if (machine is null && node is null) return null;
         Cell source = machine?.Position ?? node!.Position;
         var steps = new List<PlanStep>(); Move(steps, o.Participant.Position, source);
@@ -367,33 +374,56 @@ public sealed partial class AlgorithmicController
     internal static int Distance(ControllerMap map, Cell from, Cell to)
     {
         if (from == to) return 0;
-        if (to.X < 0 || to.Z < 0 || to.X >= map.Width || to.Z >= map.Height) return -1;
-        // One search per origin on this map instance. The neighbor order matches the previous walk,
-        // so the length is the same; only repeated searches of the same map are skipped.
-        var field = Routes.GetValue(map, static item => new RouteField(item.BlockedCells.ToHashSet()));
-        if (field.Blocked.Contains(to)) return -1;
-        if (!field.From.TryGetValue(from, out var known))
+        if (to.X < 0 || to.Z < 0 || to.X >= map.Width || to.Z >= map.Height ||
+            from.X < 0 || from.Z < 0 || from.X >= map.Width || from.Z >= map.Height) return -1;
+        return Routes.GetValue(map, static m => new RouteField(m)).Distance(from,to);
+    }
+
+    // Одно поле расстояний на точку отправления. Храним только целые расстояния,
+    // без хеш-таблицы на каждую из 5760 клеток и без массива соседей в цикле.
+    private sealed class RouteField
+    {
+        private readonly int _stride;
+        private readonly int[] _template;
+        private readonly Dictionary<Cell,int[]> _from = new();
+
+        public RouteField(ControllerMap map)
         {
-            known = new Dictionary<Cell, int>();
-            field.From.Add(from, known);
-            var visited = new HashSet<Cell> { from };
-            var queue = new Queue<(Cell Cell, int Distance)>();
-            queue.Enqueue((from, 0));
-            while (queue.TryDequeue(out var entry))
-            foreach (var next in new[] { new Cell(entry.Cell.X + 1, entry.Cell.Z), new(entry.Cell.X, entry.Cell.Z + 1),
-                new(entry.Cell.X - 1, entry.Cell.Z), new(entry.Cell.X, entry.Cell.Z - 1) })
+            _stride = map.Width + 2;
+            _template = new int[_stride*(map.Height+2)];
+            for (int z=1; z<=map.Height; z++) Array.Fill(_template,-1,z*_stride+1,map.Width);
+            foreach (var c in map.BlockedCells) _template[Index(c)]=0;
+        }
+
+        private int Index(Cell c) => (c.Z+1)*_stride+c.X+1;
+        public int Distance(Cell from, Cell to)
+        {
+            if (_template[Index(to)] == 0) return -1;
+            lock (_from)
             {
-                if (next.X < 0 || next.Z < 0 || next.X >= map.Width || next.Z >= map.Height || field.Blocked.Contains(next) || !visited.Add(next)) continue;
-                known[next] = entry.Distance + 1;
-                queue.Enqueue((next, entry.Distance + 1));
+                if (!_from.TryGetValue(from,out var field))
+                {
+                    if (_from.Count >= 128) _from.Clear();
+                    field=(int[])_template.Clone();
+                    var queue=new Queue<int>();
+                    int start=Index(from);
+                    field[start]=0;
+                    queue.Enqueue(start);
+                    while (queue.TryDequeue(out int at))
+                    {
+                        Visit(at+1); Visit(at+_stride); Visit(at-1); Visit(at-_stride);
+                        void Visit(int next)
+                        {
+                            if (field[next] != -1) return;
+                            field[next]=field[at]+1;
+                            queue.Enqueue(next);
+                        }
+                    }
+                    _from.Add(from,field);
+                }
+                return field[Index(to)];
             }
         }
-        return known.TryGetValue(to, out int distance) ? distance : -1;
-    }
-    private sealed class RouteField(HashSet<Cell> blocked)
-    {
-        public HashSet<Cell> Blocked { get; } = blocked;
-        public Dictionary<Cell, Dictionary<Cell, int>> From { get; } = new();
     }
     private static readonly ConditionalWeakTable<ControllerMap, RouteField> Routes = new();
 }

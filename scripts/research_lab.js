@@ -1043,9 +1043,13 @@ function refreshCity(){
  const candidate=$('city-candidate'), selected=candidate.value;
  candidate.innerHTML=ballotOptions(count,selected);
  candidate.disabled=!$('city-auto').checked;
+ const previous=$('city-profile').querySelector('[value="historical"]');
+ previous.disabled=!map.historical;
+ if(previous.disabled&&previous.selected)$('city-profile').value=map.economy;
  const historical=$('city-profile').value==='historical';
  $('city-industry').disabled=historical;
  $('city-note').textContent=(historical?'Исторический профиль I6-C7.2.':({
+  'real-economy-v1':'100 рублей за монету. Новые партии, дороги, оборудование и найм по рецепту.',
   'ordinary-demand':'65% остатка бюджета столицы на недавний выпуск.',
   'ordinary-development':'Изменения транспорта, расширения цеха II и XP за сыр.',
   'ordinary-combined':'Изменения спроса и развития в одной партии.'
@@ -1105,6 +1109,12 @@ async function init(){catalog=await api('/api/catalog');
  $('preset').innerHTML=catalog.presets.map(p=>'<option value="'+p.id+'">'+esc(p.label)+'</option>').join('');$('map').innerHTML=catalog.maps.map(m=>'<option value="'+esc(m.path)+'">'+esc(m.label)+'</option>').join('');$('factor').innerHTML=Object.keys(catalog.factors).map(k=>'<option value="'+k+'">'+esc(catalog.factorLabels[k]??k)+'</option>').join('');
  $('city-map').innerHTML=catalog.city.maps.map(m=>'<option value="'+esc(m.path)+'">'+esc(m.label)+'</option>').join('');
  $('city-chips').innerHTML=catalog.city.ticks.map(n=>'<button type="button" data-ticks="'+n+'">'+n+'</button>').join('');
+ for(const plan of catalog.city.comparisons)$('city-comparison').add(new Option(plan.title, plan.id));
+ $('city-comparison').onchange=async e=>{
+  const plan=catalog.city.comparisons.find(p=>p.id===e.target.value);
+  e.target.value='';
+  if(plan&&setCityForm(plan))await window.designLab.open();
+ };
  refreshCity();await loadProfiles();await setPlan(catalog.presets[0].plan);$('preset-description').textContent=catalog.presets[0].description;await refresh();}
 function showAdvanced(visible){
  const box=$('advanced-setup');box.hidden=!visible;

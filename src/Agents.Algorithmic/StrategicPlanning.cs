@@ -36,7 +36,7 @@ public sealed partial class AlgorithmicController
         {
             var e=line.Unit;var r=o.Map.Recipes.Single(r=>r.Id==e.RecipeId);var input=Inventory(o,e.InputId);
             if(e.BatchId!=0 || r.Ingredients.All(i=>Free(input,i.ItemId)>=i.Quantity))
-                reserve+=(Int128)e.StaffCapacity*o.EmploymentGroups.Single(g=>g.Id==line.Group).WageMinor+(o.Economics?.Workshops?.ServiceMinorPerFullTick??r.EnergyPerBatchMinor);
+                reserve+=(Int128)Crew(o,r,e.StaffCapacity)*o.EmploymentGroups.Single(g=>g.Id==line.Group).WageMinor+(o.Economics?.Workshops?.ServiceMinorPerFullTick??r.EnergyPerBatchMinor);
         }
         foreach(var l in o.OwnLogistics.Where(l=>l.Trip is null && (l.Enabled || l.InboundEnabled) && l.Queue.Any(j=>j.Enabled)))
         {
@@ -153,9 +153,10 @@ public sealed partial class AlgorithmicController
     private long ProductionOpportunity(ControllerObservation o,RecipeDefinition r,int capacity,int rate,long wage,long setup,Cell source,IEnumerable<MaterialCost>? consumed=null)
     {
         long ready=Math.Max(0,Limits.HorizonTicks-setup-(o.Economics?.Labor.SalaryChangeDelayTicks??20));
+        capacity=Crew(o,r,capacity);
         var hypothetical=new EmploymentView(new(0),Actor,EmploymentRole.Production,0,capacity,wage,wage,null,null,null,null,0,0,true,"Estimate",o.Tick);
         int staff=HiringEconomics.ExpectedStaff(o,hypothetical,wage);if(staff<r.MinimumStaff)return 0;
-        long duration=(r.FullStaffTicks*capacity+staff*rate-1)/(staff*rate);
+        long duration=RecipeStaffing(o)?ProductionTicks(o,r,staff):(r.FullStaffTicks*capacity+staff*rate-1)/(staff*rate);
         long batches=ready/Math.Max(1,duration);
         foreach(var input in r.Ingredients)
         {

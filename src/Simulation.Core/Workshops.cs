@@ -26,7 +26,7 @@ public sealed partial class SimulationEngine
     private ImmutableArray<WorkshopView> WorkshopViews(long enterprise) => !ParallelWorkshops ? default :
         [.. UnitsFor(enterprise).OrderBy(e => e.Definition.Id).Select(e => new WorkshopView(e.Definition.Id, new(e.Group.Id), e.Recipe.Id,
             e.Enabled, e.Group.Headcount, e.Reason, e.Batch?.Id ?? 0, e.Batch?.WorkDone ?? 0, e.Batch?.WorkRequired ?? 0,
-            e.Completed, e.EnergyPaid, e.Batch?.Terms?.WageMinor, WorkshopRules.Rate(e.Group.Headcount)))];
+            e.Completed, e.EnergyPaid, e.Batch?.Terms?.WageMinor, EconomyRules.Workshops!.Productivity(e.Group.Headcount, e.Recipe)))];
     private ImmutableArray<WorkshopInstallation> InstallationViews(long enterprise) => !ParallelWorkshops ? default :
         [.. _workshopInstallations.Values.Where(w => w.Enterprise.Value == enterprise).OrderBy(w => w.Id)];
     private int ReadyWorkshopSlots(BuildingState b) => b.Type.Levels.Single(l => l.Level == b.Level).WorkshopSlots;
@@ -178,6 +178,11 @@ public static partial class ScenarioValidation
         if (enabled && s.Enterprises.Any(e => e.Capacity != 5 || e.WorkRateMultiplier != 1))
             throw new ArgumentException("Workshop staffing requires five real places per equipped workshop");
         if (enabled)
-            foreach (var recipe in s.Recipes) _ = checked(recipe.FullStaffTicks * 100);
+            foreach (var recipe in s.Recipes)
+            {
+                if (s.Economy!.Workshops!.RecipeStaffing && (recipe.RequiredStaff is < 1 or > 5 || recipe.MinimumStaff != 1))
+                    throw new ArgumentException("Recipe staffing must fit the workshop");
+                _ = checked(recipe.FullStaffTicks * 100);
+            }
     }
 }

@@ -7,13 +7,13 @@ window.designLab=(()=>{
   BuyStrategicTransport:'Купить транспорт',woodworking:'Деревообработка',food:'Пища',materials:'Стройматериалы',dairy:'Молочная отрасль',
   wood:'Древесина',stone:'Камень',grain:'Зерно',milk:'Молоко',beet:'Свёкла',sand:'Песок',iron_ore:'Железная руда',copper_ore:'Медная руда',
   'continuous-production-v1':'Непрерывное производство','demand-liquidity-v2':'Спрос и ликвидность','strategic-medium-v1':'Стратегия E3',
-  'ordinary-current':'I6-C8D','ordinary-demand':'Спрос','ordinary-development':'Развитие','ordinary-combined':'Спрос + развитие'};
+  'ordinary-current':'I6-C8D','real-economy-v1':'Real Economy v1','ordinary-demand':'Спрос','ordinary-development':'Развитие','ordinary-combined':'Спрос + развитие'};
  const titles={
   startingCashMinor:'Начальный капитал',population:'Население на участника',personalInventoryCapacity:'Вместимость рюкзака',harvestTicksPerUnit:'Ручная добыча, тиков на единицу',
   stepTicks:'Шаг рынка труда',salaryChangeDelayTicks:'Задержка смены ставки',mobilityNumerator:'Найм и уход · числитель',mobilityDenominator:'Найм и уход · знаменатель',
   growthPeriodTicks:'Период роста',growthPerPeriod:'Прирост населения',playerWageStepMinor:'Шаг ставки',wageAttractionExponent:'Сила влияния зарплаты',
   basePriceMinor:'Базовая цена',purchasePriceMinor:'Цена участка',leasePriceMinor:'Аренда',leaseTicks:'Срок аренды',package:'Объём поставки',refreshTicks:'Период пополнения',
-  unitPriceMinor:'Цена единицы',fullStaffTicks:'Цикл при полном штате',outputQuantity:'Выпуск за цикл',energyPerBatchMinor:'Энергия на партию',minimumStaff:'Минимум работников',
+  requiredStaff:'Работники при полной загрузке',unitPriceMinor:'Цена единицы',fullStaffTicks:'Цикл при полном штате',outputQuantity:'Выпуск за цикл',energyPerBatchMinor:'Энергия на партию',minimumStaff:'Минимум работников',
   quantity:'Количество',plotPriceMinor:'Цена клетки · 6 клеток в участке',shopSitePriceMinor:'Торговый участок',landReservationTicks:'Бронь земли',priceMinor:'Цена',
   constructionTicks:'Длительность стройки',inputCapacity:'Вместимость приёмки',outputCapacity:'Вместимость выпуска',wageMinor:'Ставка',cycleQuantity:'Добыча за цикл',
   cycleTicks:'Длительность цикла',storageCapacity:'Вместимость техники',minimumCrew:'Минимальный экипаж',crewCapacity:'Мест в экипаже',ticks:'Длительность',
@@ -29,7 +29,7 @@ window.designLab=(()=>{
   pickupFineBasisPoints:'Штраф за невывоз',contractTtlTicks:'Срок договора',fineBasisPoints:'Неустойка',offerTtlTicks:'Срок предложения'};
  const ranges={population:[1,60],wageAttractionExponent:[1,5],productionBudgetPercent:[0,100],starterOrderQuantity:[1,10],maximumBudgetMultiplier:[1,10],
   demandNumerator:[1,100],demandDenominator:[1,100],priceScaleBasisPoints:[1000,30000],costMarkupBasisPoints:[10000,100000],handlingMax:[10,100],
-  speed:[1,60],capacityVolume:[1,100000],minimumStaff:[1,5],starterExpansionXp:[0,600],serviceMinorPerFullTick:[0,10000],playerWageStepMinor:[1,10000],
+  speed:[1,60],capacityVolume:[1,100000],requiredStaff:[1,5],minimumStaff:[1,5],starterExpansionXp:[0,600],serviceMinorPerFullTick:[0,10000],playerWageStepMinor:[1,10000],
   purchaseWindowTicks:[1,100],responseTicks:[1,1000],invoicePeriod:[1,100000],supplyTicks:[1,100000],lightIncrementMinor:[1,100000]};
  const goals=['economic','BuyStrategicEquipment','BuyStrategicTransport','DevelopEnterprise'];
  const groups=['Специализация и ресурсы','Производство и снабжение','Финансовая стратегия','Строительство и развитие','Механизация и транспорт','Найм и зарплаты','Торговля и переговоры','Политика','Планирование и ИИ'];
@@ -260,7 +260,7 @@ window.designLab=(()=>{
  function snapshot(k){return k==='actor'?clone(actor()):{profile:profile(),changes:clone(balance)};}
  async function use(k,data){
   if(k==='actor')return replace(data);
-  if(!data?.changes||typeof data.changes!=='object'||!['ordinary-current','ordinary-development','ordinary-demand','ordinary-combined'].includes(data.profile))throw Error('Проверьте профиль экономики');
+  if(!data?.changes||typeof data.changes!=='object'||!['ordinary-current','real-economy-v1','ordinary-development','ordinary-demand','ordinary-combined'].includes(data.profile))throw Error('Проверьте профиль экономики');
   $('city-profile').value=data.profile;balance=clone(data.changes);await open();
  }
  function addAxis(path,label,values,choices){
@@ -276,7 +276,7 @@ window.designLab=(()=>{
    (a.choices?'<div class="design-tools">'+a.choices.map(v=>'<label class="inline"><input type="checkbox" value="'+esc(v)+'" '+(a.values.includes(v)?'checked':'')+'>'+esc(title(v))+'</label>').join('')+'</div>':
     '<label>Целые значения через запятую<input value="'+esc(a.values.join(', '))+'"></label>')+'<button>Удалить ось</button></div>').join('');
  }
- const profileOptions=['ordinary-current','ordinary-demand','ordinary-development','ordinary-combined'];
+ const profileOptions=['ordinary-current','real-economy-v1','ordinary-demand','ordinary-development','ordinary-combined'];
  bind('compare-profile',()=>addAxis('profile','Экономический профиль',[profile(),'ordinary-demand'].filter((x,i,l)=>l.indexOf(x)===i),profileOptions));
  $('axes').onclick=e=>{if(e.target.matches('button')){axes.splice(+e.target.parentElement.dataset.i,1);renderAxes();refreshCity();}};
  $('axes').oninput=e=>{

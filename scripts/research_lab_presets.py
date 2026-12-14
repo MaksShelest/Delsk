@@ -20,6 +20,7 @@ MAPS = [
 CITY_MAPS = [
     dict(label='Малая долина', path='scenarios/vnext/compact-valley-i6c8c.json', economy=CURRENT_ECONOMY, maxNpcs=10),
     dict(label='Лесной край', path='scenarios/vnext/woodland-region-i6c8c.json', economy=CURRENT_ECONOMY, maxNpcs=3),
+    dict(label='Длинный тракт', path='scenarios/vnext/long-tract-v1.json', economy=CURRENT_ECONOMY, maxNpcs=10),
 ]
 for choice in CITY_MAPS:
     choice.update(profile='vnext-i6c8d-economic-balance-1', note='Профиль обычной игры с промышленными участками, специализациями и провинциальной поддержкой.')
@@ -39,6 +40,19 @@ def city_plan(name='city-economy', title='Экономика города', tick
                 electionPolicy=dict(human='ballot-only', ballot='self', continueAfterVictory=True),
                 factors=[], recording=recording, timeoutSeconds=city_timeout(ticks))
     return plan
+
+
+def real_economy_plans():
+    plans = []
+    for arm, index, profile in [('A', 0, CURRENT_ECONOMY), ('B', 2, CURRENT_ECONOMY),
+                                ('C', 0, 'real-economy-v1'), ('D', 2, 'real-economy-v1')]:
+        choice = CITY_MAPS[index]
+        name = 'I6-C8D' if profile == CURRENT_ECONOMY else 'Real Economy v1'
+        plan = city_plan('real-'+arm.lower(), f"{arm} · {choice['label']} · {name}", 10000, map_path=choice['path'])
+        plan.update(economy=profile, design=dict(version=1, economy={}, actors=[
+            dict(actorId=i, template='Strategic E3', settings={}) for i in range(2, 5)]))
+        plans.append(plan)
+    return plans
 
 
 FACTOR_LABELS = {

@@ -87,7 +87,7 @@ public static partial class ScenarioValidation
     {
         if(s.Economy?.Roads is not {} r)return;
         if(s.Layout is null||s.Economy.Fleet is null||r.Stages.IsDefault||r.Stages.Length!=3||!r.Stages.Select(x=>x.Level).SequenceEqual(new[]{1,2,3})||
-            !r.Stages.Select(x=>x.Speed).SequenceEqual(new[]{20,40,60})||r.Stages.Any(x=>x.PriceMinor<=0||x.Ticks<=0||x.Ticks>10000||x.Materials.IsDefaultOrEmpty||x.Materials.Any(m=>m.Quantity<=0||!s.Items.Any(i=>i.Id==m.ItemId)))||
+            !r.Stages.Select(x=>x.Speed).SequenceEqual(s.Economy.Movement == MovementRules.Real ? new[]{30,45,60} : new[]{20,40,60})||r.Stages.Any(x=>x.PriceMinor<=0||x.Ticks<=0||x.Ticks>10000||x.Materials.IsDefaultOrEmpty||x.Materials.Any(m=>m.Quantity<=0||!s.Items.Any(i=>i.Id==m.ItemId)))||
             r.WageMinor<=0||r.ExitHoldTicks!=1||r.WarningTicks!=30||r.ReleaseTicks!=60)throw new ArgumentException("Invalid road rules");
     }
 }

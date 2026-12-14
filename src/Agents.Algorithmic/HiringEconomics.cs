@@ -13,6 +13,12 @@ public static class HiringEconomics
     private static long Free(ControllerInventory i,string item)=>i.Stock.Where(s=>s.ItemId==item).Sum(s=>s.Quantity-s.Reserved);
     public static int ExpectedStaff(ControllerObservation o,EmploymentView group,long wage)
     {
+        if (group.Role == EmploymentRole.Production && o.Economics?.Workshops?.RecipeStaffing == true)
+        {
+            var line = o.Enterprises.Where(e=>!e.Workshops.IsDefault).SelectMany(e=>e.Workshops)
+                .FirstOrDefault(w=>w.GroupId==group.Id);
+            if (line is not null) group=group with { Capacity=o.Map.Recipes.Single(r=>r.Id==line.RecipeId).RequiredStaff };
+        }
         int exponent=o.Economics?.WageExponent??3;
         Int128 Weight(int capacity,long pay){Int128 a=capacity;for(int i=0;i<exponent;i++)a*=pay;return a;}
         var competitors=o.LaborMarket.Where(g=>g.Id!=group.Id).Select(g=>(g.Capacity,g.WageMinor)).ToList();
@@ -46,7 +52,7 @@ public static class HiringEconomics
         int n0=group.Headcount>=r.MinimumStaff?group.Headcount:0,n1=target>=r.MinimumStaff?target:0;
         int full=o.Buildings.Any(b=>b.Id.Value==e.Id.Value)?e.StaffCapacity:r.RequiredStaff;
         bool workshops=o.Economics?.Workshops is not null;
-        int Rate(int n)=>workshops?WorkshopRules.Rate(n):Math.Min(n,full)*e.WorkRateMultiplier;
+        int Rate(int n)=>workshops?o.Economics!.Workshops!.Productivity(n, r):Math.Min(n,full)*e.WorkRateMultiplier;
         long required=checked(r.FullStaffTicks*(workshops?100:full));
         long work=Limit((Int128)Rate(n0)*delay+(Int128)Rate(n1)*(horizon-delay));
         long batches=Math.Min(supply,work/required);

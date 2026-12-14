@@ -24,7 +24,7 @@ public sealed partial class AlgorithmicController
             var group = o.EmploymentGroups.Single(g => g.Id == line.Group);
             int staff = Math.Max(recipe.MinimumStaff, group.Headcount > 0 ? group.Headcount :
                 HiringEconomics.ExpectedStaff(o, group, Math.Max(group.WageMinor, _state.Settings.BaseWageMinor)));
-            long rate = o.Economics?.Workshops is null ? 100 : Math.Max(1, WorkshopRules.Rate(staff));
+            long rate = o.Economics?.Workshops is null ? 100 : Math.Max(1, o.Economics!.Workshops!.Productivity(staff, recipe));
             long cycle = Math.Max(1, (recipe.FullStaffTicks * 100L + rate - 1) / rate);
             long workLeft = unit.BatchId == 0 ? 0 : (Math.Max(0, unit.WorkRequired - unit.WorkDone) + rate - 1) / rate;
             var sale = AheadOfFullOutput(o, unit, recipe, output, carrier, group, staff, cycle, workLeft);
@@ -64,9 +64,10 @@ public sealed partial class AlgorithmicController
         string item = material.ItemId;
         long volume = Volume(o, item);
         long held = Math.Min(Free(carrier, item), cap);
+        long minimum = RecipeStaffing(o) ? 1 : material.Quantity;
         var trips = new List<SupplyTrip>();
         long etaToInput = RouteTicks(o, o.Participant.Position, input.Position);
-        if (held > 0 && etaToInput < Unreachable && held + stock >= material.Quantity)
+        if (held > 0 && etaToInput < Unreachable && held + stock >= minimum)
         {
             long quantity = PlannedQuantity(held, etaToInput, material.Quantity, stock, cycle);
             // Не начинать отдельный рейс с остатком меньше партии, пока на линии есть сырьё.
@@ -83,7 +84,7 @@ public sealed partial class AlgorithmicController
         var stores = o.Inventories.Where(i => i.Id != carrier.Id && i.Id != input.Id &&
             !o.Enterprises.Any(e => e.InputId == i.Id) &&
             (o.Fleet is null || o.Fleet.Vehicles.All(v => v.Vehicle.CargoInventory != i.Id)) &&
-            Free(i, item) >= material.Quantity);
+            Free(i, item) >= minimum);
         foreach (var source in stores)
         {
             long firstLeg = RouteTicks(o, o.Participant.Position, source.Position);
@@ -93,7 +94,7 @@ public sealed partial class AlgorithmicController
                 long max = Math.Min(personal, Free(source, item));
                 long travel = firstLeg + secondLeg;
                 long quantity = PlannedQuantity(max, travel + 2 * HandlingTicks(o, max * volume), material.Quantity, stock, cycle);
-                if (quantity >= material.Quantity)
+                if (quantity >= minimum)
                 {
                     var steps = new List<PlanStep>();
                     Move(steps, o.Participant.Position, source.Position);
@@ -105,7 +106,7 @@ public sealed partial class AlgorithmicController
             }
             AddVehicleTrips(o, source, input, material, cap, stock, cycle, trips);
         }
-        foreach (var node in o.Map.ResourceNodes.Where(n => n.ItemId == item && AvailableResource(o, n, material.Quantity)))
+        foreach (var node in o.Map.ResourceNodes.Where(n => n.ItemId == item && AvailableResource(o, n, minimum)))
         {
             long first = RouteTicks(o, o.Participant.Position, node.Position);
             long second = RouteTicks(o, node.Position, input.Position);
@@ -114,7 +115,7 @@ public sealed partial class AlgorithmicController
             long max = Math.Min(personal, site is null ? personal : Math.Max(0, site.Stock - site.Reserved));
             long eta = first + second;
             long quantity = PlannedQuantity(max, eta + max * o.Map.HarvestTicksPerUnit, material.Quantity, stock, cycle);
-            if (quantity < material.Quantity) continue;
+            if (quantity < (RecipeStaffing(o) ? 1 : material.Quantity)) continue;
             var steps = new List<PlanStep>();
             Move(steps, o.Participant.Position, node.Position);
             steps.Add(new(new(ActionKind.Harvest, ItemId: item, Quantity: quantity, Target: node.Position)));
@@ -149,8 +150,12 @@ public sealed partial class AlgorithmicController
                 MovementTiming.TryFreightTicks(o, source.Position, destination.Position, vehicle.Model, vehicle.Vehicle.Id) is not long loaded) continue;
             long max = Math.Min(cap, Math.Min(Free(source, material.ItemId), FreeVolume(cargo) / volume));
             long travel = foot + approach + loaded + 2;
-            long quantity = PlannedQuantity(max, travel + 2 * HandlingTicks(o, max * volume), material.Quantity, stock, cycle);
-            if (quantity < material.Quantity) continue;
+            long Handling(long units) => fleet.BaseHandling > 0
+                ? (units * volume + fleet.LoadingRate(vehicle.Model,vehicle.Vehicle.HandlingLevel) - 1)
+                  / fleet.LoadingRate(vehicle.Model,vehicle.Vehicle.HandlingLevel) + 1
+                : HandlingTicks(o,units*volume);
+            long quantity = PlannedQuantity(max, travel + 2 * Handling(max), material.Quantity, stock, cycle);
+            if (quantity < (RecipeStaffing(o) ? 1 : material.Quantity)) continue;
             var steps = new List<PlanStep>();
             Move(steps, o.Participant.Position, vehicle.Position);
             steps.Add(new(new(ActionKind.BoardVehicle, VehicleId: vehicle.Vehicle.Id)));
@@ -159,7 +164,7 @@ public sealed partial class AlgorithmicController
             Move(steps, source.Position, destination.Position);
             steps.Add(StockTransfer(cargo, destination, material.ItemId, quantity));
             steps.Add(new(new(ActionKind.LeaveVehicle, VehicleId: vehicle.Vehicle.Id)));
-            trips.Add(new(quantity, travel + 2 * HandlingTicks(o, quantity * volume), steps.ToArray()));
+            trips.Add(new(quantity, travel + 2 * Handling(quantity), steps.ToArray()));
         }
     }
 
@@ -177,7 +182,8 @@ public sealed partial class AlgorithmicController
             : _state.Settings.CashReserveMinor);
         long room = FreeVolume(output) / checked(volume * recipe.OutputQuantity);
         long fullIn = workLeft + room * cycle;
-        if (!cashPressure && quantity < recipe.OutputQuantity && fullIn > first + cycle) return null;
+        long load = RecipeStaffing(o) ? Math.Min(recipe.OutputQuantity, carrier.Capacity / volume) : recipe.OutputQuantity;
+        if (!cashPressure && quantity < load && fullIn > first + cycle) return null;
         long cost = ProductionBatchCost(o, recipe, group, staff, cycle);
         foreach (var offer in o.CapitalOffers.Where(a => a.ItemId == item && a.RemainingQuantity > 0)
             .OrderByDescending(a => Rate(o, a, quantity, output.Position)).ThenBy(a => a.Id))
@@ -188,7 +194,7 @@ public sealed partial class AlgorithmicController
             if (second >= Unreachable || offer.ExpiresAtTick is long expiry && expiry < o.Tick + eta ||
                 !UsesLiquidityProduction && checked(recipe.OutputQuantity * offer.UnitPriceMinor) <= cost) continue;
             bool urgent = unit.ReasonCode == "NoOutputSpace" || fullIn <= eta + _state.Settings.DecisionIntervalTicks;
-            if (!urgent && !cashPressure && take < Math.Min(_state.Settings.BatchQuantity, recipe.OutputQuantity * 2)) continue;
+            if (!urgent && !cashPressure && take < Math.Min(_state.Settings.BatchQuantity, RecipeStaffing(o) ? load : recipe.OutputQuantity * 2)) continue;
             // Запас готовой продукции может быть сырьём другого своего цеха.
             var steps = new List<PlanStep>();
             Move(steps, o.Participant.Position, output.Position);
@@ -211,7 +217,7 @@ public sealed partial class AlgorithmicController
     {
         long wage = Math.Max(Math.Max(group.WageMinor, group.PendingWageMinor ?? 0), _state.Settings.BaseWageMinor);
         int staff = Math.Max(recipe.MinimumStaff, group.Headcount > 0 ? group.Headcount : HiringEconomics.ExpectedStaff(o, group, wage));
-        long rate = o.Economics?.Workshops is null ? 100 : Math.Max(1, WorkshopRules.Rate(staff));
+        long rate = o.Economics?.Workshops is null ? 100 : Math.Max(1, o.Economics!.Workshops!.Productivity(staff, recipe));
         long cycle = Math.Max(1, (recipe.FullStaffTicks * 100L + rate - 1) / rate);
         long cost = ProductionBatchCost(o, recipe, group with { WageMinor = wage }, staff, cycle);
         if (o.Population == 0 || o.Account.AvailableMinor < checked(WorkingCashFloor(o) + cost)) return false;

@@ -12,7 +12,12 @@ public sealed record HandlingUpgrade(int Level, long Throughput, long PriceMinor
 public sealed record FleetRules(ImmutableArray<VehicleModel> Models, ImmutableArray<HandlingUpgrade> Kits,
     ImmutableArray<HandlingUpgrade> Platforms, int SupplyTicks = 500, int MinimumStockTicks = 2500,
     int PurchaseWindowTicks = 5, long WageMinor = 20,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] int EquipmentDealerVersion=0);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] int EquipmentDealerVersion=0)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public int BaseHandling { get; init; }
+    public long Handling(VehicleModel model) => BaseHandling == 0 ? 10 : Math.Min(BaseHandling, model.HandlingMax);
+}
 public sealed record DealerVehicle(long Id, string ModelId, Cell Position, long DeliveredTick);
 public sealed record VehiclePurchase(long VehicleId, ParticipantId Owner, string ModelId, long Tick, long PriceMinor, string CommandId);
 public sealed record VehiclePurchaseRequest(long VehicleId, ParticipantId Actor, long CutoffTick, string CommandId)
@@ -44,7 +49,13 @@ public sealed record FleetObservation(Cell Dealer, ImmutableArray<VehicleModel> 
     ImmutableArray<LoadingPlatform> Platforms, ImmutableArray<HandlingUpgrade> Kits, ImmutableArray<HandlingUpgrade> PlatformUpgrades,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<EquipmentTypeDefinition> EquipmentTypes=default,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long NextSupplyTick=0,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<VehicleCatalogWait> CatalogWaits=default);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<VehicleCatalogWait> CatalogWaits=default,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] int BaseHandling=0)
+{
+    public long LoadingRate(VehicleModel model, int level) => level == 0
+        ? Math.Min(BaseHandling == 0 ? 10 : BaseHandling, model.HandlingMax)
+        : Kits.Single(k => k.Level == level).Throughput;
+}
 internal sealed class PlatformState(long id, long building, long owner, long wage)
 {
     public long Id { get; } = id;

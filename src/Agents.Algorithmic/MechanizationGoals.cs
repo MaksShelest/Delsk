@@ -98,13 +98,15 @@ public sealed partial class AlgorithmicController
                     long driven = MovementTiming.TryFreightTicks(o, route.Source, route.Target, model) ?? horizon;
                     long back = MovementTiming.TryFreightTicks(o, route.Target, route.Source, model) ?? horizon;
                     long handlingRate = Math.Max(1, Math.Min(model.HandlingMax, o.Economics?.Handling.PersonalVolumePerTick ?? 1));
+                    long manualHandling = (quantity * Volume(o, route.Item) + handlingRate - 1) / handlingRate;
+                    if (fleet.BaseHandling > 0) handlingRate = fleet.LoadingRate(model, existing?.Vehicle.HandlingLevel ?? 0);
                     long handling = (quantity * Volume(o, route.Item) + handlingRate - 1) / handlingRate;
                     long trip = driven + back + handling * 2;
                     long trips = Math.Min(route.Quantity / quantity, (Math.Min(horizon, route.Until - o.Tick) - setup) / Math.Max(1, trip));
                     if (trips <= 0) continue;
                     long onFootLoads = (quantity * Volume(o, route.Item) + Carrier(o).Capacity - 1) / Carrier(o).Capacity;
                     long manual = onFootLoads * (TravelTicks(o, route.Source, route.Target) +
-                        TravelTicks(o, route.Target, route.Source)) + 2 * handling;
+                        TravelTicks(o, route.Target, route.Source)) + 2 * manualHandling;
                     long toll = o.PersonalAccount?.Rules is { } billing
                         ? 2 * Distance(o.Map, route.Source, route.Target) * billing.LightIncrementMinor *
                             billing.ClassFactors.GetValueOrDefault(model.Id, 10000) / 10000 : 0;

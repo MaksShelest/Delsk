@@ -29,6 +29,7 @@ ORDINARY_TICKS = 1_000_000
 CURRENT_ECONOMY = 'ordinary-current'
 ORDINARY_PROFILES = {
     CURRENT_ECONOMY: 'i6c8d',
+    'real-economy-v1': 'real-v1',
     'ordinary-demand': 'demand',
     'ordinary-development': 'development',
     'ordinary-combined': 'combined',

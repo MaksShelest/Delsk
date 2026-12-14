@@ -9,9 +9,10 @@ public sealed record MovementRules(int Version=1,int SpeedDivisor=32,
 {
     public static MovementRules H2 {get;}=new();
     public static MovementRules I1 {get;}=new(2,40,3,new(10,8,10));
+    public static MovementRules Real {get;}=new(2,40,3,new(10,8,8));
     public void Validate()
     {
-        if(this!=H2&&this!=I1)throw new ArgumentException("Unsupported movement conversion");
+        if(this!=H2&&this!=I1&&this!=Real)throw new ArgumentException("Unsupported movement conversion");
     }
     // 596700 = 100 * lcm(3, 9, 27, 39, 51). Every I1 pedestrian/model/road
     // edge and every quantum is integral; no repeated ceil loss at cell centres.
@@ -64,11 +65,25 @@ public static class MovementTiming
         var publicCells=o.Map.MovementPublicRoad.IsDefault?corridor:o.Map.MovementPublicRoad.ToHashSet();
         var bypass=o.Roads.Bypasses;bool publicCell(Cell c)=>publicCells.Contains(c);
         bool corridorOnly=corridor.Contains(source)&&corridor.Contains(target);
-        bool ControlAllow(Cell c)=>o.Map.VehicleControl is null||
-            ((!o.Plots.Any(p=>p.Position==c&&p.OwnerId is {} owner&&owner!=o.Participant.Id)||
-            o.Services?.OwnOrders.Any(order=>order.State=="Accepted"&&order.Quote.Terms.VehicleId==vehicle&&(order.Quote.SourcePosition==c||order.Quote.DestinationPosition==c||order.Quote.ReturnPosition==c))==true)&&
-            !o.Resources.Any(r=>r.Position==c&&!r.Public&&r.Owner!=o.Participant.Id&&!(r.Tenant==o.Participant.Id&&o.Tick<r.LeaseUntil)));
-        bool Allow(Cell c)=>grid.Walkable(c)&&ControlAllow(c)&&!bypass.Any(b=>b.VehicleId!=vehicle&&b.WorkCell==c)&&(!corridorOnly||publicCell(c))&&
+        // На большом тракте поиск проверяет тысячи соседей. Права неизменны внутри одного прогноза.
+        var forbidden = new HashSet<Cell>();
+        if (o.Map.VehicleControl is not null)
+        {
+            foreach (var plot in o.Plots)
+                if (plot.OwnerId is { } owner && owner != o.Participant.Id) forbidden.Add(plot.Position);
+            if (o.Services is { } services)
+                foreach (var order in services.OwnOrders)
+                    if (order.State == "Accepted" && order.Quote.Terms.VehicleId == vehicle)
+                    {
+                        forbidden.Remove(order.Quote.SourcePosition);
+                        forbidden.Remove(order.Quote.DestinationPosition);
+                        if (order.Quote.ReturnPosition is { } back) forbidden.Remove(back);
+                    }
+            foreach (var site in o.Resources)
+                if (!site.Public && site.Owner != o.Participant.Id &&
+                    !(site.Tenant == o.Participant.Id && o.Tick < site.LeaseUntil)) forbidden.Add(site.Position);
+        }
+        bool Allow(Cell c)=>grid.Walkable(c)&&!forbidden.Contains(c)&&!bypass.Any(b=>b.VehicleId!=vehicle&&b.WorkCell==c)&&(!corridorOnly||publicCell(c))&&
             (publicCell(c)||c==source||c==target||!bypass.Any(b=>Math.Abs(c.X-b.WorkCell.X)+Math.Abs(c.Z-b.WorkCell.Z)<=2))&&
             !bypass.Any(b=>b.Closing&&!b.Users.Contains(vehicle)&&b.Path.Skip(1).SkipLast(1).Contains(c)&&c!=source);
         int Speed(Cell a,Cell b)=>Math.Min(model.Speed,levels.GetValueOrDefault(a)>0&&levels.GetValueOrDefault(b)>0?o.Roads.Rules.Stages.Single(s=>s.Level==Math.Min(levels[a],levels[b])).Speed:rules.OffroadVehicleSpeed());

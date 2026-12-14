@@ -76,7 +76,7 @@ public sealed partial class AlgorithmicController
                 !o.CapitalPriceHistory.Any(p => p.ItemId == r.OutputItem && p.PublishedAtTick >= o.Tick - 60)) return false;
         }
         long price=offer?.UnitPriceMinor??o.CapitalPrices.Where(p=>p.ItemId==r.OutputItem).Select(p=>p.UnitPriceMinor).DefaultIfEmpty(0).Max();if(price<=0)return false;
-        var group=o.EmploymentGroups.Single(g=>g.Id==groupId);long effectiveWage=group.WageMinor>0?group.WageMinor:_state.Settings.BaseWageMinor;int staff=Math.Max(1,group.Headcount>0?group.Headcount:HiringEconomics.ExpectedStaff(o,group,effectiveWage));long ticks=o.Economics?.Workshops is not null?(r.FullStaffTicks*100+WorkshopRules.Rate(staff)-1)/Math.Max(1,WorkshopRules.Rate(staff)):r.FullStaffTicks;
+        var group=o.EmploymentGroups.Single(g=>g.Id==groupId);long effectiveWage=group.WageMinor>0?group.WageMinor:_state.Settings.BaseWageMinor;int staff=Math.Max(1,group.Headcount>0?group.Headcount:HiringEconomics.ExpectedStaff(o,group,effectiveWage));long ticks=o.Economics?.Workshops is not null?(r.FullStaffTicks*100+o.Economics!.Workshops!.Productivity(staff, r)-1)/Math.Max(1,o.Economics!.Workshops!.Productivity(staff, r)):r.FullStaffTicks;
         return r.OutputQuantity*price>ProductionBatchCost(o,r,group,staff,ticks);
     }
 
@@ -84,14 +84,14 @@ public sealed partial class AlgorithmicController
     {
         long wage = group.WageMinor > 0 ? group.WageMinor : _state.Settings.BaseWageMinor;
         long inputs=r.Ingredients.Sum(i=>i.Quantity*(o.Map.ResourceNodes.Any(n=>n.ItemId==i.ItemId)||o.Enterprises.SelectMany(ProductionWorkplaces).Any(l=>o.Map.Recipes.Single(recipe=>recipe.Id==l.Unit.RecipeId).OutputItem==i.ItemId)?BasePrice(o,i.ItemId):o.ProductionContent?.Rules.Imports.FirstOrDefault(stock=>stock.ItemId==i.ItemId)?.UnitPriceMinor??BasePrice(o,i.ItemId)));
-        return inputs + staff*wage*ticks + (o.Economics?.Workshops is {} workshops?workshops.ServiceMinorPerFullTick*ticks:r.EnergyPerBatchMinor);
+        return inputs + staff*wage*ticks + (o.Economics?.Workshops is {} workshops?workshops.ServiceMinorPerFullTick*(workshops.RecipeStaffing?r.FullStaffTicks:ticks):r.EnergyPerBatchMinor);
     }
     private bool CanBootstrapIndustry(ControllerObservation o,ControllerBuildingType type)
     {
         if(o.Population==0)return false;
         return type.Levels[0].UnlockedRecipes.Select(id=>o.Map.Recipes.Single(r=>r.Id==id)).Any(r=>
             r.Ingredients.All(i=>o.Map.ResourceNodes.Any(n=>n.ItemId==i.ItemId&&AvailableResource(o,n))||o.ProductionContent?.Imports.Any(stock=>stock.ItemId==i.ItemId&&stock.Remaining>=i.Quantity)==true||o.Inventories.Any(inv=>Free(inv,i.ItemId)>=i.Quantity))&&
-            r.OutputQuantity*o.CapitalPrices.Where(p=>p.ItemId==r.OutputItem).Select(p=>p.UnitPriceMinor).DefaultIfEmpty(0).Max()>RecipeInputValue(o,r)+5*_state.Settings.BaseWageMinor*r.FullStaffTicks+r.EnergyPerBatchMinor);
+            r.OutputQuantity*o.CapitalPrices.Where(p=>p.ItemId==r.OutputItem).Select(p=>p.UnitPriceMinor).DefaultIfEmpty(0).Max()>RecipeInputValue(o,r)+Crew(o,r)*_state.Settings.BaseWageMinor*r.FullStaffTicks+r.EnergyPerBatchMinor);
     }
     private ControllerBuildingType? StartupIndustry(ControllerObservation o)
     {
@@ -121,6 +121,6 @@ public sealed partial class AlgorithmicController
         var level=type.Levels[0];
         long land=o.Plots.Where(p=>p.OwnerId==Actor&&p.BuildingId is null&&o.Development?.BuildAnchors.Contains(p.Position)==true).Any()?0:o.Economics?.IndustrialParcels is { Version: 1 } parcels?parcels.ParcelCost():o.Plots.Where(p=>!p.IsCorridor&&!p.IsShopSite).Select(p=>p.PriceMinor).DefaultIfEmpty(0).Min();
         long imports=level.Materials.Sum(m=>Math.Max(0,m.Quantity-o.Inventories.Sum(i=>Free(i,m.ItemId)))*(o.ProductionContent?.Rules.Imports.FirstOrDefault(i=>i.ItemId==m.ItemId)?.UnitPriceMinor??0));
-        return checked(level.PriceMinor+land+imports+_state.Settings.CashReserveMinor+5*_state.Settings.BaseWageMinor*_state.Settings.WageReviewTicks);
+        return checked(level.PriceMinor+land+imports+_state.Settings.CashReserveMinor+Crew(o,o.Map.Recipes.Single(r=>r.Id==level.RecipeId))*_state.Settings.BaseWageMinor*_state.Settings.WageReviewTicks);
     }
 }
