@@ -195,6 +195,9 @@ public partial class Playfield : Control
         if (_left || _exitPending || _session is null || _surface is Surface.Maps or Surface.Worlds) return;
         try
         {
+            long frameNow=System.Diagnostics.Stopwatch.GetTimestamp();
+            if (_priorFrame!=0) _frames.Add(System.Diagnostics.Stopwatch.GetElapsedTime(_priorFrame,frameNow).TotalMilliseconds);
+            _priorFrame=frameNow;
             _frameSampleSeconds += delta;
             _frameSampleCount++;
             _worstFrame = Math.Max(_worstFrame, delta);
@@ -221,7 +224,9 @@ public partial class Playfield : Control
             }
             long prior = _session.Engine.Tick;
             int priorQuantum = _session.Engine.TravelQuantum;
+            long startStep=System.Diagnostics.Stopwatch.GetTimestamp();
             _scheduler.AdvanceElapsed(TimeSpan.FromSeconds(Math.Min(delta, 0.25)));
+            if (_session.Engine.Tick!=prior) _ticks.Add(System.Diagnostics.Stopwatch.GetElapsedTime(startStep).TotalMilliseconds);
             var travel = _session.Engine.TravelOf(_human);
             if (_session.Engine.Tick != prior || _session.Engine.TravelQuantum != priorQuantum || travel != priorTravel) Refresh();
             AnimateInterface(delta);

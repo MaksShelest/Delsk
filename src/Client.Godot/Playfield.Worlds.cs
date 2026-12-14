@@ -208,6 +208,7 @@ public partial class Playfield
         _scenario = scenario;
         _mapKey = PlayMaps.KeyForScenario(scenario.Id);
         _human = new(scenario.NewGame?.HumanActorId ?? 1);
+        StartResources();
         _scheduler = new TickScheduler(session, controllerBarrier: () => ModelBarrier);
         _recoveredSaveTick = usedBackup ? session.Engine.Tick : null;
         LoadCityExperience(mode);

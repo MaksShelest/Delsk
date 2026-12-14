@@ -129,6 +129,7 @@ public partial class Playfield
             _language=_language=="ru"?"en":"ru";
             Callable.From(()=>{ShowMaps();_mapSelection?.RestoreDraft(worldName,seed);}).CallDeferred();
         }));
+        ResourceControls(body);
         var advanced=new CheckButton{Name="InterfaceAdvanced",Text=L("Расширенный интерфейс","Advanced interface"),ButtonPressed=!_friendly};
         advanced.Toggled+=on=>SetSimple(!on);body.AddChild(advanced);
         var guide=new CheckButton{Name="StarterGuide",Text=L("Подсказка текущей цели","Current-goal hint"),ButtonPressed=_guideVisible};
