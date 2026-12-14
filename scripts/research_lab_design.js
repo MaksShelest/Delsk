@@ -13,7 +13,7 @@ window.designLab=(()=>{
   stepTicks:'Шаг рынка труда',salaryChangeDelayTicks:'Задержка смены ставки',mobilityNumerator:'Найм и уход · числитель',mobilityDenominator:'Найм и уход · знаменатель',
   growthPeriodTicks:'Период роста',growthPerPeriod:'Прирост населения',playerWageStepMinor:'Шаг ставки',wageAttractionExponent:'Сила влияния зарплаты',
   basePriceMinor:'Базовая цена',purchasePriceMinor:'Цена участка',leasePriceMinor:'Аренда',leaseTicks:'Срок аренды',package:'Объём поставки',refreshTicks:'Период пополнения',
-  unitPriceMinor:'Цена единицы',fullStaffTicks:'Цикл при полном штате',outputQuantity:'Выпуск за цикл',energyPerBatchMinor:'Энергия на партию',minimumStaff:'Минимум работников',
+  requiredStaff:'Работники при полной загрузке',unitPriceMinor:'Цена единицы',fullStaffTicks:'Цикл при полном штате',outputQuantity:'Выпуск за цикл',energyPerBatchMinor:'Энергия на партию',minimumStaff:'Минимум работников',
   quantity:'Количество',plotPriceMinor:'Цена клетки · 6 клеток в участке',shopSitePriceMinor:'Торговый участок',landReservationTicks:'Бронь земли',priceMinor:'Цена',
   constructionTicks:'Длительность стройки',inputCapacity:'Вместимость приёмки',outputCapacity:'Вместимость выпуска',wageMinor:'Ставка',cycleQuantity:'Добыча за цикл',
   cycleTicks:'Длительность цикла',storageCapacity:'Вместимость техники',minimumCrew:'Минимальный экипаж',crewCapacity:'Мест в экипаже',ticks:'Длительность',
@@ -29,7 +29,7 @@ window.designLab=(()=>{
   pickupFineBasisPoints:'Штраф за невывоз',contractTtlTicks:'Срок договора',fineBasisPoints:'Неустойка',offerTtlTicks:'Срок предложения'};
  const ranges={population:[1,60],wageAttractionExponent:[1,5],productionBudgetPercent:[0,100],starterOrderQuantity:[1,10],maximumBudgetMultiplier:[1,10],
   demandNumerator:[1,100],demandDenominator:[1,100],priceScaleBasisPoints:[1000,30000],costMarkupBasisPoints:[10000,100000],handlingMax:[10,100],
-  speed:[1,60],capacityVolume:[1,100000],minimumStaff:[1,5],starterExpansionXp:[0,600],serviceMinorPerFullTick:[0,10000],playerWageStepMinor:[1,10000],
+  speed:[1,60],capacityVolume:[1,100000],requiredStaff:[1,5],minimumStaff:[1,5],starterExpansionXp:[0,600],serviceMinorPerFullTick:[0,10000],playerWageStepMinor:[1,10000],
   purchaseWindowTicks:[1,100],responseTicks:[1,1000],invoicePeriod:[1,100000],supplyTicks:[1,100000],lightIncrementMinor:[1,100000]};
  const goals=['economic','BuyStrategicEquipment','BuyStrategicTransport','DevelopEnterprise'];
  const groups=['Специализация и ресурсы','Производство и снабжение','Финансовая стратегия','Строительство и развитие','Механизация и транспорт','Найм и зарплаты','Торговля и переговоры','Политика','Планирование и ИИ'];

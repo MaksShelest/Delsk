@@ -13,6 +13,12 @@ public static class HiringEconomics
     private static long Free(ControllerInventory i,string item)=>i.Stock.Where(s=>s.ItemId==item).Sum(s=>s.Quantity-s.Reserved);
     public static int ExpectedStaff(ControllerObservation o,EmploymentView group,long wage)
     {
+        if (group.Role == EmploymentRole.Production && o.Economics?.Workshops?.RecipeStaffing == true)
+        {
+            var line = o.Enterprises.Where(e=>!e.Workshops.IsDefault).SelectMany(e=>e.Workshops)
+                .FirstOrDefault(w=>w.GroupId==group.Id);
+            if (line is not null) group=group with { Capacity=o.Map.Recipes.Single(r=>r.Id==line.RecipeId).RequiredStaff };
+        }
         int exponent=o.Economics?.WageExponent??3;
         Int128 Weight(int capacity,long pay){Int128 a=capacity;for(int i=0;i<exponent;i++)a*=pay;return a;}
         var competitors=o.LaborMarket.Where(g=>g.Id!=group.Id).Select(g=>(g.Capacity,g.WageMinor)).ToList();

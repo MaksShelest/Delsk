@@ -18,7 +18,7 @@ public static class RealEconomyV1
         new("gravel",5,40), new("flour",3,125), new("sugar",1,50), new("bread",1,45),
         new("cheese",2,700), new("curd",2,405), new("cream",1,350), new("wire",1,990),
         new("beam",5,470), new("steel_sheet",4,460), new("glass",4,185), new("concrete",6,105),
-        new("asphalt",6,130), new("furniture",12,2300), new("window",9,1950), new("pastry",1,65),
+        new("asphalt",6,130), new("furniture",12,2300), new("window",9,1950), new("pastry",1,52),
         new("motor",9,5400), new("conveyor",24,14500)
     ];
 
@@ -54,9 +54,9 @@ public static class RealEconomyV1
             "mix_asphalt" => Line(10,2,11,5,7,5),
             "assemble_furniture" => Line(1,3,14,6,1),
             "assemble_windows" => Line(1,3,12,2,2,1),
-            "bake_milk" => Line(40,3,23,3,1,6),
-            "bake_curd" => Line(40,3,20,1,3,6),
-            "bake_cream" => Line(40,3,21,1,3,6),
+            "bake_milk" => Line(50,3,23,3,1,6),
+            "bake_curd" => Line(50,3,20,1,3,6),
+            "bake_cream" => Line(50,3,21,1,3,6),
             "assemble_motor" => Line(1,4,24,4,2),
             "assemble_conveyor" => Line(1,5,38,1,8,12),
             _ => throw new ArgumentException(r.Id)

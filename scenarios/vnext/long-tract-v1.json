@@ -1748,10 +1748,10 @@
         "z": 4
       },
       "rules": {
-        "public": false,
-        "capacity": 120,
+        "public": true,
+        "capacity": 60,
         "regenerationQuantity": 1,
-        "regenerationTicks": 12,
+        "regenerationTicks": 36,
         "purchasePriceMinor": 15000,
         "leasePriceMinor": 1500,
         "leaseTicks": 1200,
@@ -1765,10 +1765,10 @@
         "z": 5
       },
       "rules": {
-        "public": false,
-        "capacity": 120,
+        "public": true,
+        "capacity": 60,
         "regenerationQuantity": 1,
-        "regenerationTicks": 12,
+        "regenerationTicks": 36,
         "purchasePriceMinor": 15000,
         "leasePriceMinor": 1500,
         "leaseTicks": 1200,
@@ -1986,10 +1986,10 @@
         "z": 9
       },
       "rules": {
-        "public": false,
-        "capacity": 160,
+        "public": true,
+        "capacity": 80,
         "regenerationQuantity": 1,
-        "regenerationTicks": 6,
+        "regenerationTicks": 18,
         "purchasePriceMinor": 15000,
         "leasePriceMinor": 1500,
         "leaseTicks": 1200,
@@ -2003,10 +2003,10 @@
         "z": 10
       },
       "rules": {
-        "public": false,
-        "capacity": 160,
+        "public": true,
+        "capacity": 80,
         "regenerationQuantity": 1,
-        "regenerationTicks": 6,
+        "regenerationTicks": 18,
         "purchasePriceMinor": 15000,
         "leasePriceMinor": 1500,
         "leaseTicks": 1200,
@@ -2224,10 +2224,10 @@
         "z": 14
       },
       "rules": {
-        "public": false,
-        "capacity": 100,
+        "public": true,
+        "capacity": 50,
         "regenerationQuantity": 1,
-        "regenerationTicks": 10,
+        "regenerationTicks": 30,
         "purchasePriceMinor": 15000,
         "leasePriceMinor": 1500,
         "leaseTicks": 1200,
@@ -2241,10 +2241,10 @@
         "z": 15
       },
       "rules": {
-        "public": false,
-        "capacity": 100,
+        "public": true,
+        "capacity": 50,
         "regenerationQuantity": 1,
-        "regenerationTicks": 10,
+        "regenerationTicks": 30,
         "purchasePriceMinor": 15000,
         "leasePriceMinor": 1500,
         "leaseTicks": 1200,
@@ -2462,10 +2462,10 @@
         "z": 20
       },
       "rules": {
-        "public": false,
-        "capacity": 120,
+        "public": true,
+        "capacity": 60,
         "regenerationQuantity": 1,
-        "regenerationTicks": 4,
+        "regenerationTicks": 12,
         "purchasePriceMinor": 15000,
         "leasePriceMinor": 1500,
         "leaseTicks": 1200,
@@ -2479,10 +2479,10 @@
         "z": 21
       },
       "rules": {
-        "public": false,
-        "capacity": 120,
+        "public": true,
+        "capacity": 60,
         "regenerationQuantity": 1,
-        "regenerationTicks": 4,
+        "regenerationTicks": 12,
         "purchasePriceMinor": 15000,
         "leasePriceMinor": 1500,
         "leaseTicks": 1200,
@@ -2700,10 +2700,10 @@
         "z": 26
       },
       "rules": {
-        "public": false,
-        "capacity": 120,
+        "public": true,
+        "capacity": 60,
         "regenerationQuantity": 1,
-        "regenerationTicks": 8,
+        "regenerationTicks": 24,
         "purchasePriceMinor": 15000,
         "leasePriceMinor": 1500,
         "leaseTicks": 1200,
@@ -2717,10 +2717,10 @@
         "z": 27
       },
       "rules": {
-        "public": false,
-        "capacity": 120,
+        "public": true,
+        "capacity": 60,
         "regenerationQuantity": 1,
-        "regenerationTicks": 8,
+        "regenerationTicks": 24,
         "purchasePriceMinor": 15000,
         "leasePriceMinor": 1500,
         "leaseTicks": 1200,
@@ -2938,10 +2938,10 @@
         "z": 32
       },
       "rules": {
-        "public": false,
-        "capacity": 80,
+        "public": true,
+        "capacity": 40,
         "regenerationQuantity": 1,
-        "regenerationTicks": 10,
+        "regenerationTicks": 30,
         "purchasePriceMinor": 15000,
         "leasePriceMinor": 1500,
         "leaseTicks": 1200,
@@ -2955,10 +2955,10 @@
         "z": 33
       },
       "rules": {
-        "public": false,
-        "capacity": 80,
+        "public": true,
+        "capacity": 40,
         "regenerationQuantity": 1,
-        "regenerationTicks": 10,
+        "regenerationTicks": 30,
         "purchasePriceMinor": 15000,
         "leasePriceMinor": 1500,
         "leaseTicks": 1200,
@@ -3176,10 +3176,10 @@
         "z": 38
       },
       "rules": {
-        "public": false,
-        "capacity": 160,
+        "public": true,
+        "capacity": 80,
         "regenerationQuantity": 1,
-        "regenerationTicks": 8,
+        "regenerationTicks": 24,
         "purchasePriceMinor": 15000,
         "leasePriceMinor": 1500,
         "leaseTicks": 1200,
@@ -3193,10 +3193,10 @@
         "z": 39
       },
       "rules": {
-        "public": false,
-        "capacity": 160,
+        "public": true,
+        "capacity": 80,
         "regenerationQuantity": 1,
-        "regenerationTicks": 8,
+        "regenerationTicks": 24,
         "purchasePriceMinor": 15000,
         "leasePriceMinor": 1500,
         "leaseTicks": 1200,
@@ -3414,10 +3414,10 @@
         "z": 43
       },
       "rules": {
-        "public": false,
-        "capacity": 100,
+        "public": true,
+        "capacity": 50,
         "regenerationQuantity": 1,
-        "regenerationTicks": 16,
+        "regenerationTicks": 48,
         "purchasePriceMinor": 15000,
         "leasePriceMinor": 1500,
         "leaseTicks": 1200,
@@ -3431,10 +3431,10 @@
         "z": 44
       },
       "rules": {
-        "public": false,
-        "capacity": 100,
+        "public": true,
+        "capacity": 50,
         "regenerationQuantity": 1,
-        "regenerationTicks": 16,
+        "regenerationTicks": 48,
         "purchasePriceMinor": 15000,
         "leasePriceMinor": 1500,
         "leaseTicks": 1200,
@@ -9455,7 +9455,7 @@
     "version": "map-adapter-4",
     "sourceId": "long_tract_v1",
     "sourceName": "\u0414\u043B\u0438\u043D\u043D\u044B\u0439 \u0442\u0440\u0430\u043A\u0442",
-    "sourceSha256": "b0bdc39fea8eaaaeb63c5944d6a3a5bb3833396807bab4df7dce0f989404af25",
+    "sourceSha256": "0b1e8c9dc3bd6155b0b992dea21ef67c013af277ba67332db1531a1e68f6c8d0",
     "maxParticipants": 11,
     "roadCenterCells": [
       {
@@ -14834,6 +14834,14 @@
           {
             "x": 55,
             "z": 5
+          },
+          {
+            "x": 54,
+            "z": 4
+          },
+          {
+            "x": 54,
+            "z": 5
           }
         ]
       },
@@ -14940,6 +14948,14 @@
           },
           {
             "x": 55,
+            "z": 10
+          },
+          {
+            "x": 54,
+            "z": 9
+          },
+          {
+            "x": 54,
             "z": 10
           }
         ]
@@ -15048,6 +15064,14 @@
           {
             "x": 55,
             "z": 15
+          },
+          {
+            "x": 54,
+            "z": 14
+          },
+          {
+            "x": 54,
+            "z": 15
           }
         ]
       },
@@ -15154,6 +15178,14 @@
           },
           {
             "x": 55,
+            "z": 21
+          },
+          {
+            "x": 54,
+            "z": 20
+          },
+          {
+            "x": 54,
             "z": 21
           }
         ]
@@ -15262,6 +15294,14 @@
           {
             "x": 55,
             "z": 27
+          },
+          {
+            "x": 54,
+            "z": 26
+          },
+          {
+            "x": 54,
+            "z": 27
           }
         ]
       },
@@ -15368,6 +15408,14 @@
           },
           {
             "x": 55,
+            "z": 33
+          },
+          {
+            "x": 54,
+            "z": 32
+          },
+          {
+            "x": 54,
             "z": 33
           }
         ]
@@ -15476,6 +15524,14 @@
           {
             "x": 55,
             "z": 39
+          },
+          {
+            "x": 54,
+            "z": 38
+          },
+          {
+            "x": 54,
+            "z": 39
           }
         ]
       },
@@ -15582,6 +15638,14 @@
           },
           {
             "x": 55,
+            "z": 44
+          },
+          {
+            "x": 54,
+            "z": 43
+          },
+          {
+            "x": 54,
             "z": 44
           }
         ]

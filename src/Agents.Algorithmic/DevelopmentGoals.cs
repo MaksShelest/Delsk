@@ -30,22 +30,24 @@ public sealed partial class AlgorithmicController
             {
                 var recipe=o.Map.Recipes.Single(r=>r.Id==made.RecipeId);
                 var output=Inventory(o,made.OutputId);var pack=Carrier(o);
-                long held=Free(output,recipe.OutputItem)+Free(pack,recipe.OutputItem);
+                long carried=Free(pack,recipe.OutputItem);
+                long held=Free(output,recipe.OutputItem)+carried;
+                if (RecipeStaffing(o)) held=Math.Min(held,carried+FreeVolume(pack)/Volume(o,recipe.OutputItem));
                 var offer=BestOffer(o,recipe.OutputItem,Math.Max(1,Math.Min(held,recipe.OutputQuantity)),output.Position);
                 var steps=new List<PlanStep>();
                 if(offer is not null && held>0)
                 {
                     long q=Math.Min(Math.Min(held,recipe.OutputQuantity),offer.RemainingQuantity);
-                    long fromOutput=Math.Min(q,Free(output,recipe.OutputItem));
+                    long fromOutput=RecipeStaffing(o)?Math.Max(0,q-carried):Math.Min(q,Free(output,recipe.OutputItem));
                     if(fromOutput>0){Move(steps,o.Participant.Position,output.Position);steps.Add(new(new(ActionKind.Transfer,Source:output.Id,Destination:pack.Id,ItemId:recipe.OutputItem,Quantity:fromOutput)));}
                     Move(steps,fromOutput>0?output.Position:o.Participant.Position,offer.Position);
                     steps.Add(new(new(ActionKind.SellAvailableToCapital,ItemId:recipe.OutputItem,Quantity:q,OfferId:offer.Id)));
                     yield return new("SellProvincialOutput",selling.IndustryId,470000,steps.ToArray());
                 }
-                else if(Free(pack,recipe.OutputItem)>=recipe.OutputQuantity||Free(output,recipe.OutputItem)>=recipe.OutputQuantity)
+                else if((!RecipeStaffing(o)||held>=recipe.OutputQuantity) && (carried>=recipe.OutputQuantity||Free(output,recipe.OutputItem)>=recipe.OutputQuantity))
                 {
                     if(Free(pack,recipe.OutputItem)<recipe.OutputQuantity)
-                    {Move(steps,o.Participant.Position,output.Position);steps.Add(new(new(ActionKind.Transfer,Source:output.Id,Destination:pack.Id,ItemId:recipe.OutputItem,Quantity:recipe.OutputQuantity)));}
+                    {Move(steps,o.Participant.Position,output.Position);steps.Add(new(new(ActionKind.Transfer,Source:output.Id,Destination:pack.Id,ItemId:recipe.OutputItem,Quantity:RecipeStaffing(o)?recipe.OutputQuantity-carried:recipe.OutputQuantity)));}
                     Move(steps,Free(pack,recipe.OutputItem)<recipe.OutputQuantity?output.Position:o.Participant.Position,market.Terminal);
                     steps.Add(new(new(ActionKind.SellProvincialOutput,ItemId:recipe.OutputItem,Quantity:recipe.OutputQuantity)));
                     yield return new("SellProvincialOutput",selling.IndustryId,470000,steps.ToArray());

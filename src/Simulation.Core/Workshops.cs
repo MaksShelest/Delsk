@@ -178,6 +178,11 @@ public static partial class ScenarioValidation
         if (enabled && s.Enterprises.Any(e => e.Capacity != 5 || e.WorkRateMultiplier != 1))
             throw new ArgumentException("Workshop staffing requires five real places per equipped workshop");
         if (enabled)
-            foreach (var recipe in s.Recipes) _ = checked(recipe.FullStaffTicks * 100);
+            foreach (var recipe in s.Recipes)
+            {
+                if (s.Economy!.Workshops!.RecipeStaffing && (recipe.RequiredStaff is < 1 or > 5 || recipe.MinimumStaff != 1))
+                    throw new ArgumentException("Recipe staffing must fit the workshop");
+                _ = checked(recipe.FullStaffTicks * 100);
+            }
     }
 }

@@ -295,7 +295,7 @@ public sealed partial class SimulationEngine
         [.. _dealerStock.OrderBy(v => v.Id)], [.. _vehicles.Values.Where(v => v.Owner == actor).OrderBy(v => v.Id).Select(v => new VehicleView(v, Model(v.ModelId), VehicleCargo(v).Position,
             ServiceVehicleBusy(v.Id) ? "ServiceReserved" : v.Installation is not null ? "Installing" : v.Driver != 0 ? "Personal" : VehicleLogistics(v.Id)?.Trip?.State ?? "Parked", new(VehicleLogistics(v.Id)?.Id ?? 0)))],
         [.. _vehicleRequests.Where(r => r.Actor == actor)], [.. _platforms.Values.Where(p => p.Group.Owner == actor.Value).OrderBy(p => p.Id).Select(p => p.View())], Fleet.Kits, Fleet.Platforms,UsesMobileEquipment?[..CopyEquipmentCatalog()]:default,
-        UsesEquipmentClasses ? _nextVehicleSupply : 0, _catalogWaits.Any(w => w.Actor == actor) ? [.. _catalogWaits.Where(w => w.Actor == actor).OrderBy(w => w.ModelId, StringComparer.Ordinal)] : default);
+        UsesEquipmentClasses ? _nextVehicleSupply : 0, _catalogWaits.Any(w => w.Actor == actor) ? [.. _catalogWaits.Where(w => w.Actor == actor).OrderBy(w => w.ModelId, StringComparer.Ordinal)] : default, Fleet.BaseHandling);
     private void RestoreFleet(FleetState? state)
     {
         _vehicles.Clear(); _dealerStock.Clear(); _vehicleRequests.Clear(); _vehiclePurchases.Clear(); _platforms.Clear(); _catalogWaits.Clear();

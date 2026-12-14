@@ -31,8 +31,9 @@ public sealed partial class AlgorithmicController
                 foreach(var ingredient in r.Ingredients.Where(i=>!PlansContinuousProduction&&!recovery&&Free(input,i.ItemId)<i.Quantity))
                 {
                     long q=Math.Min(Math.Max(ingredient.Quantity,settings.BatchQuantity/2),Math.Min(FreeVolume(carrier)/Volume(o,ingredient.ItemId),InputSpace(o,input,r,ingredient.ItemId)));
-                    var steps=Acquire(o,ingredient.ItemId,q);if(steps is null||q<ingredient.Quantity)continue;
-                    var at=AcquisitionPosition(o,ingredient.ItemId,q);Move(steps,at,input.Position);steps.Add(new(new(ActionKind.Transfer,Source:carrier.Id,Destination:input.Id,ItemId:ingredient.ItemId,Quantity:q)));
+                    var sources=SupplySources(o,input);
+                    var steps=Acquire(sources,ingredient.ItemId,q);if(steps is null||q<(RecipeStaffing(o)?1:ingredient.Quantity))continue;
+                    var at=AcquisitionPosition(sources,ingredient.ItemId,q);Move(steps,at,input.Position);steps.Add(new(new(ActionKind.Transfer,Source:carrier.Id,Destination:input.Id,ItemId:ingredient.ItemId,Quantity:q)));
                     yield return new("SupplyProduction","Workshop:"+line.Workshop+":"+ingredient.ItemId,81000*settings.ProductionWeight/100,steps.ToArray());
                 }
                 long free=Free(output,r.OutputItem),take=Math.Min(free,FreeVolume(carrier)/Volume(o,r.OutputItem));var offer=BestOffer(o,r.OutputItem,take,output.Position);
@@ -48,9 +49,9 @@ public sealed partial class AlgorithmicController
             if(o.Development?.Preparing.Contains(parent.Id.Value)==true||o.Development?.Projects.Any(p=>p.BuildingId==parent.Id.Value)==true||recovery||HasObligations(o)||type?.WorkshopOutfit is not {} outfit||parent.Workshops.Length+parent.Installations.Length>=type.Levels.Single(l=>l.Level==b!.Level).WorkshopSlots)continue;
             // Buy capacity only behind a busy, supplied, profitable line and a funded payroll reserve.
             var recipe=o.Map.Recipes.Single(r=>r.Id==parent.RecipeId);var demand=BestOffer(o,recipe.OutputItem,recipe.OutputQuantity,input.Position);
-            long cost=checked(outfit.PriceMinor+5L*settings.BaseWageMinor*settings.WageReviewTicks);
+            long cost=checked(outfit.PriceMinor+Crew(o,recipe)*settings.BaseWageMinor*settings.WageReviewTicks);
             if(parent.CompletedBatches==0||demand is null||o.Account.AvailableMinor<cost+settings.CashReserveMinor||outfit.Materials.Any(m=>Free(input,m.ItemId)<m.Quantity)||
-                recipe.OutputQuantity*demand.UnitPriceMinor<=RecipeInputValue(o,recipe)+5L*settings.BaseWageMinor*recipe.FullStaffTicks+2*recipe.FullStaffTicks)continue;
+                recipe.OutputQuantity*demand.UnitPriceMinor<=RecipeInputValue(o,recipe)+Crew(o,recipe)*settings.BaseWageMinor*recipe.FullStaffTicks+2*recipe.FullStaffTicks)continue;
             var plan=new List<PlanStep>();Move(plan,o.Participant.Position,input.Position);plan.Add(new(new(ActionKind.OutfitWorkshop,Enterprise:parent.Id)));
             yield return new("OutfitWorkshop","PaidReadyPlace",70000*settings.ExpansionWeight/100,plan.ToArray());
         }

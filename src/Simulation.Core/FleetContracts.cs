@@ -49,7 +49,13 @@ public sealed record FleetObservation(Cell Dealer, ImmutableArray<VehicleModel> 
     ImmutableArray<LoadingPlatform> Platforms, ImmutableArray<HandlingUpgrade> Kits, ImmutableArray<HandlingUpgrade> PlatformUpgrades,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<EquipmentTypeDefinition> EquipmentTypes=default,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long NextSupplyTick=0,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<VehicleCatalogWait> CatalogWaits=default);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<VehicleCatalogWait> CatalogWaits=default,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] int BaseHandling=0)
+{
+    public long LoadingRate(VehicleModel model, int level) => level == 0
+        ? Math.Min(BaseHandling == 0 ? 10 : BaseHandling, model.HandlingMax)
+        : Kits.Single(k => k.Level == level).Throughput;
+}
 internal sealed class PlatformState(long id, long building, long owner, long wage)
 {
     public long Id { get; } = id;
