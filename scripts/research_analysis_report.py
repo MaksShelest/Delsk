@@ -158,18 +158,12 @@ def report(s):
     config = applied.get('configuration') or (manifest.get('model') or {}).get('configuration') or {}
     arm = job.get('arm')
     def input_file(name):
-        entry = s.files.get('inputs/'+name+'.json')
-        if entry and entry[1] < 16*1024**2:
-            try:
-                return clean(json.loads(entry[0].read_bytes()))
-            except (ValueError, OSError):
-                pass
-        return {}
+        return s.read(name+'.json', base='inputs/', limit=16*1024**2)
     economy = settings.get('economy') or input_file(f'{arm}/economy')
     study = s.read('model-study.json')
     model = config or input_file('model') or plan.get('modelData') or {}
     provider = applied.get('provider') or study.get('provider') or (manifest.get('model') or {}).get('mode') or job.get('modelProvider')
-    conn = model.get('openAi') or model.get('ollama') or {}
+    conn = dict(model.get('openAi') or model.get('ollama') or {})
     if applied.get('ollamaTemperature') is not None:
         conn['temperature'] = applied['ollamaTemperature']
     design = plan.get('design') or {}
@@ -266,10 +260,16 @@ def report(s):
     agents = {}
     file = s.files.get(s.prefix+'agents.csv')
     if file and at is not None:
-        with file[0].open(encoding='utf-8-sig') as source:
-            for row in csv.DictReader(source):
-                if row.get('tick') == str(at):
-                    agents[row.get('actor_id')] = row
+        try:
+            with s.open_frozen(s.prefix+'agents.csv') as source:
+                rows = csv.DictReader(raw.decode('utf-8-sig') for raw in source)
+                if not {'tick', 'actor_id'} <= set(rows.fieldnames or ()):
+                    raise ValueError()
+                for row in rows:
+                    if row.get('tick') == str(at):
+                        agents[row.get('actor_id')] = row
+        except (OSError, ValueError, csv.Error) as error:
+            s.record(s.prefix+'agents.csv', 'таблица участников недоступна или повреждена', error)
     rows = []
     for a in actors:
         extra = agents.get(str(a.get('actor')), {})
@@ -396,8 +396,11 @@ def report(s):
     for name, (path, size, _) in s.files.items():
         if not name.endswith('.stderr.log'):
             continue
-        with path.open('rb') as stderr:
-            warnings.extend(clean(stderr.read(min(size, 2048)).decode('utf-8', 'replace')).splitlines()[:3])
+        try:
+            with s.open_frozen(name) as stderr:
+                warnings.extend(clean(stderr.read(min(size, 2048)).decode('utf-8', 'replace')).splitlines()[:3])
+        except (OSError, ValueError) as error:
+            s.record(name, 'журнал ошибок недоступен или заменён', error)
     if warnings:
         lines += ['Начало stderr, до трёх строк и 2048 байт.', '', *[fmt(v) for v in warnings], '']
     if not final:

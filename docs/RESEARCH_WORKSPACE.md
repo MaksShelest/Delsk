@@ -166,6 +166,14 @@ Raw JSON каждой записи раскрывается.
 во время running. Для CSV графиков прореживание отдельно по каждому actor
 сохраняет все линии и конечные точки; исходные строки не удаляются.
 
+Для [пакета одной попытки](RESEARCH_LAB.md#e41--передать-на-анализ) лаборатория
+использует задание из локальной очереди и файлы `<серия>/runs/<задание>/<номер>/`.
+Очередь читается из `queue.json` при запуске. При работе с отдельной копией
+серии команда `research_analysis.py` берёт задание из `series.json`.
+Каждый экспорт получает свой идентификатор снимка. Сравнивайте выбор,
+границы тиков и контрольные суммы первичных данных. Состояние Markdown
+и список исключений вынесены в манифест пакета.
+
 Исследовательские записи содержат собственные и секретные сведения всех
 сторон. Доступ только локальному исследователю с token/Host/Origin guards;
 NPC/публичный игровой UI эти файлы не получают. Просмотр/удаление ограничены
@@ -202,6 +210,8 @@ runner. Изменённые inputs или подменённый бинарни
 - python scripts/check_research_lab_startup.py --output artifacts/workspace-launcher
 - python scripts/check_research_workspace.py --output artifacts/workspace-ui
   --chromium /path/to/chromium
+- python scripts/check_research_results.py --output artifacts/saved-results
+  --chromium /path/to/chromium (нужен новый каталог для проверки двух опытов и перезапуска)
 - python scripts/check_research_model_routing.py --output artifacts/workspace-model-protocol
 - python scripts/check_headless.py --output artifacts/workspace-headless
 

@@ -3,6 +3,7 @@ Author: Шелестов Максим Евгеньевич.
 """
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import re
 from pathlib import Path
 import secrets
 import shutil
@@ -14,6 +15,39 @@ import time
 import zipfile
 from urllib.parse import urlsplit, unquote, parse_qs
 from research_lab import DEFAULT, FACTORS, ROOT, unique, write
+
+
+def export_details(workspace, query, snap=None, failure=None):
+    from research_analysis import SECRET, diagnostic
+    details = snap.availability() if snap else dict(issues=[])
+    if snap:
+        details.update(directory=str(snap.root), tick=snap.tick, incomplete=getattr(snap, 'incomplete', None))
+    if failure:
+        details['issues'].insert(0, failure)
+    if snap and not snap.live and snap.missing and not details['issues']:
+        details['issues'].append(diagnostic('missing', FileNotFoundError(), snap.prefix+snap.missing[0]))
+    if not details['issues']:
+        return details
+
+    def identifier(name):
+        value = query.get(name, '')
+        return value if re.fullmatch(r'[\w.-]{1,128}', value) and not SECRET.search(value) else None
+
+    # Диагностика вне серии, без текстов исключений, параметров модели и тел запросов.
+    record = dict(series=identifier('id'), job=identifier('job'), attempt=identifier('attempt'),
+                  issues=details['issues'], missing=details.get('missing', []))
+    folder = workspace/'diagnostics'
+    try:
+        if folder.resolve() != folder:
+            raise OSError()
+        folder.mkdir(exist_ok=True)
+        path = folder/('export-'+uuid.uuid4().hex+'.json')
+        with path.open('x', encoding='utf-8') as out:
+            json.dump(record, out, ensure_ascii=False, indent=2)
+        details['diagnosticFile'] = str(path)
+    except (OSError, RuntimeError):
+        details['diagnosticFile'] = None
+    return details
 
 
 def make_server(lab, port=8765):
@@ -48,6 +82,62 @@ def make_server(lab, port=8765):
             expected = f'127.0.0.1:{self.server.server_port}'
             return self.headers.get('Host') == expected and self.headers.get('Origin', 'http://'+expected) == 'http://'+expected and secrets.compare_digest(self.headers.get('X-Lab-Token', ''), token)
 
+        def analysis(self, path, q):
+            from research_analysis import InvalidSelection, PackageError, capture, diagnostic
+            snap = None
+            stage = 'read'
+            try:
+                snap = capture(lab, q.get('id'), q.get('job'), q.get('attempt'))
+                state = snap.availability()['dataState']
+                if state in ('noDirectory', 'missing'):
+                    reason = 'Каталог попытки отсутствует.' if state == 'noDirectory' else 'Нет исходных файлов попытки.'
+                    details = export_details(lab.workspace, q, snap, diagnostic('missing', FileNotFoundError()))
+                    return self.send(404, dict(error=reason, details=details))
+                if path == '/api/analysis/status':
+                    for name in ('manifest.json','resolved-settings.json','resources.json'):
+                        snap.read(name)
+                    return self.send(200, dict(details=export_details(lab.workspace, q, snap)))
+                if path == '/api/analysis':
+                    stage = 'report'
+                    text = snap.markdown()
+                    details = export_details(lab.workspace, q, snap)
+                    if text is None:
+                        return self.send(500, dict(error='Не удалось сформировать Markdown. Скачайте пакет данных.',
+                                                   details=details))
+                    return self.send(200, dict(info=snap.info, text=text, details=details))
+                stage = 'package'
+                with tempfile.TemporaryFile() as stream:
+                    length = snap.package(stream)
+                    stream.seek(0)
+                    details = export_details(lab.workspace, q, snap)
+                    # Короткий заголовок для браузера. Все исключения есть в манифесте.
+                    header = {k:details[k] for k in ('reportState','dataState','incomplete','tick','missing','diagnosticFile')
+                              if k in details}
+                    header['issues'] = details['issues'][:1]
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'application/zip')
+                    self.send_header('Cache-Control', 'no-store')
+                    self.send_header('Content-Length', str(length))
+                    self.send_header('X-Delsk-Export', json.dumps(header))
+                    stage = 'transfer'
+                    self.end_headers()
+                    shutil.copyfileobj(stream, self.wfile)
+            except Exception as error:
+                if isinstance(error, InvalidSelection):
+                    stage = 'selection'
+                elif isinstance(error, (ValueError, TypeError, KeyError)) and stage == 'read':
+                    stage = 'format'
+                name = error.args[0] if isinstance(error, PackageError) else None
+                details = export_details(lab.workspace, q, snap, diagnostic(stage, error.__cause__ or error, name))
+                if stage == 'transfer':
+                    return
+                reason = dict(selection='Проверьте серию, задание и номер попытки.',
+                              format='Нарушен формат сохранённых метаданных.',
+                              read='Ошибка чтения данных. Проверьте права на каталог попытки.',
+                              report='Не удалось сформировать Markdown. Скачайте пакет данных.',
+                              package='Не удалось собрать ZIP. Проверьте место на диске или скачайте отдельные файлы.')
+                return self.send(400 if stage == 'selection' else 500, dict(error=reason[stage], details=details))
+
         def do_GET(self):
             path = urlsplit(self.path).path
             if path == '/api/health':
@@ -67,25 +157,8 @@ def make_server(lab, port=8765):
                 return self.send(403, {'error':'Local researcher token required'})
             try:
                 q={k:v[0] for k,v in parse_qs(urlsplit(self.path).query).items()}
-                if path in ('/api/analysis', '/api/analysis.zip'):
-                    from research_analysis import capture
-                    from research_analysis_report import report
-                    try:
-                        snap = capture(lab, q['id'], q['job'], q['attempt'])
-                        if path == '/api/analysis':
-                            return self.send(200, dict(info=snap.info, text=report(snap)))
-                        with tempfile.TemporaryFile() as stream:
-                            length = snap.package(stream)
-                            stream.seek(0)
-                            self.send_response(200)
-                            self.send_header('Content-Type', 'application/zip')
-                            self.send_header('Cache-Control', 'no-store')
-                            self.send_header('Content-Length', str(length))
-                            self.end_headers()
-                            shutil.copyfileobj(stream, self.wfile)
-                            return
-                    except (ValueError, KeyError, TypeError, OSError):
-                        return self.send(400, {'error': 'Не удалось прочитать данные выбранной попытки'})
+                if path in ('/api/analysis', '/api/analysis.zip', '/api/analysis/status'):
+                    return self.analysis(path, q)
                 if path=='/api/design':
                     from research_lab import read, economy_source, ORDINARY_PROFILES
                     from research_design import economy_fields, TEMPLATES
@@ -221,9 +294,9 @@ def make_server(lab, port=8765):
                                 raise ValueError('Неизвестная серия')
                             if any(j['status'] == 'running' for j in series['jobs']):
                                 raise ValueError('Дождитесь завершения активного прогона или поставьте очередь на паузу')
-                            folder = (lab.workspace/key).resolve()
-                            if not folder.is_relative_to(lab.workspace):
-                                raise ValueError('Unknown series folder')
+                            folder = lab.views.folder(key)
+                            if not folder.is_dir():
+                                raise ValueError('Каталог серии отсутствует')
                             with zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED) as archive:
                                 for file in sorted(folder.rglob('*')):
                                     if file.is_file():
@@ -245,7 +318,7 @@ def make_server(lab, port=8765):
                     raw=unquote(path[7:]).replace('\\','/').lstrip('/')
                     parts=raw.split('/',1)
                     if len(parts)!=2:raise ValueError('Unknown result file')
-                    target=lab.views.file(parts[0],parts[1])
+                    target=lab.views.file(parts[0],parts[1], download=True)
                     self.send_response(200)
                     self.send_header('Content-Type','application/octet-stream')
                     self.send_header('Content-Length',str(target.stat().st_size))

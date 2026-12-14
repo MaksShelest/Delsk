@@ -718,16 +718,21 @@ class Lab:
         self.paused = True
         from research_workspace import Workspace
         self.views=Workspace(self)
-        self.series = read_metadata(self.workspace/'queue.json') if (self.workspace/'queue.json').exists() else []
+        queue = self.workspace/'queue.json'
+        save_queue = not queue.exists()
+        self.series = [] if save_queue else read_metadata(queue)
         # An interrupted process is never silently considered successful or reissued.
         for s in self.series:
             for j in s['jobs']:
                 if j['status'] == 'running':
+                    save_queue = True
                     j.update(status='interrupted', error='Лаборатория остановилась. Возобновите с контрольной точки или запустите заново.')
                     attempt = self.workspace/s['id']/'runs'/j['id']/str(j['attempt'])
                     j.setdefault('diagnostics', {})[str(j['attempt'])] = attempt_diagnostic(
                         attempt, j, 'interrupted', 'LabInterrupted', j['error'])
-        self.save()
+        # Повторное открытие завершённых исследований оставляет очередь на диске нетронутой.
+        if save_queue:
+            self.save()
 
     def save(self):
         write(self.workspace/'queue.json', self.series)

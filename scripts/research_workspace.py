@@ -222,14 +222,15 @@ class Workspace:
             raise ValueError('Недопустимая папка опыта')
         return path
 
-    def file(self,key,relative):
+    def file(self,key,relative,*,download=False):
         base=self.folder(key)
         relative=str(relative).replace('\\','/').lstrip('/')
         parts=relative.split('/')
         if not parts or any(part in ('', '..') or part.endswith(':') for part in parts):
             raise ValueError('Неизвестный файл опыта')
         path=base.joinpath(*parts)
-        if not path.resolve().is_relative_to(base) or path.is_symlink() or not path.is_file() or path.suffix not in ('.json','.jsonl','.csv','.log'):
+        supported = path.suffix in ('.json','.jsonl','.csv','.log') or download and path.name == 'decisions.jsonl.gz'
+        if not supported or not path.resolve().is_relative_to(base) or path.is_symlink() or not path.is_file():
             raise ValueError('Неизвестный файл опыта')
         return path
 

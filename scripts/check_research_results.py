@@ -1,0 +1,162 @@
+"""Приёмка экспорта через «Результаты» до и после штатного перезапуска."""
+import argparse
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+import zipfile
+
+from playwright.sync_api import sync_playwright
+from research_lab_launch import ROOT, running_host, stop_host
+
+
+def wait_host(workspace, previous=None):
+    until = time.monotonic()+45
+    while time.monotonic() < until:
+        host = running_host(workspace)
+        if host and host['instance'] != previous:
+            return host
+        time.sleep(.1)
+    raise AssertionError('Нет нового экземпляра лаборатории')
+
+
+def start(page, title, ticks):
+    page.click('nav [data-page=new]')
+    if not page.is_visible('#city-form'):
+        page.click('[data-city-form]')
+    if not page.is_visible('#city-title'):
+        page.click('#group-general summary')
+    page.fill('#city-title', title)
+    page.fill('#city-ticks', str(ticks))
+    page.click('#start-city')
+    page.wait_for_function("""title => document.getElementById('detail-name').textContent===title &&
+        document.querySelector('#runs [data-status=succeeded]')!==null""", arg=title, timeout=60000)
+    return page.evaluate("currentSeries().id")
+
+
+def select(page, series):
+    page.click('nav [data-page=catalog]')
+    page.click(f'#catalog [data-open="{series}"]')
+    page.wait_for_function("() => document.getElementById('storage-state').textContent.includes('данные сохранены')")
+
+
+def download(page, button):
+    with page.expect_download() as request:
+        page.click('#'+button)
+    return request.value.path()
+
+
+def export(page, root, series):
+    select(page, series)
+    job = page.input_value('#job')
+    prefix = f'runs/{job}/1/'
+    source = root/series/prefix
+    assert page.input_value('#attempt') == '1'
+    page.click('#copy-path')
+    page.wait_for_function('async path => await navigator.clipboard.readText()===path', arg=str(source))
+    page.click('#analysis summary')
+    page.click('#copy-analysis')
+    page.wait_for_function("() => document.getElementById('analysis-status').textContent.includes('скопирован')")
+    copied = page.evaluate('navigator.clipboard.readText()')
+    saved = download(page, 'save-analysis').read_text(encoding='utf-8')
+    with zipfile.ZipFile(download(page, 'pack-analysis')) as archive:
+        assert archive.testzip() is None
+        index = json.loads(archive.read('manifest.json'))
+        assert (series,job,1,0,120) == tuple(index[k] for k in ('series','job','attempt','startTick','tick'))
+        assert not index['incomplete'] and index['reportState'] == 'ready', index['excluded']
+        for text in (copied, saved, archive.read('report.md').decode()):
+            assert f'{series} / {job} / попытка 1' in text and 't120 из 120' in text and 'Производительность и ресурсы' in text
+        for name in ('resources.json','economy-samples.jsonl','metrics.csv','commands.jsonl','decisions.jsonl.gz'):
+            raw = archive.read(prefix+name)
+            assert raw == (source/name).read_bytes(), name
+            assert hashlib.sha256(raw).hexdigest() == index['files'][prefix+name]['sha256']
+        assert index['files'][prefix+'economy-samples.jsonl']['last'] == 120
+        storage = json.loads(archive.read(prefix+'decisions-storage.json'))
+        history = archive.read(prefix+'decisions.jsonl.gz')
+        assert hashlib.sha256(gzip.decompress(history)).hexdigest() == storage['sha256']
+    with zipfile.ZipFile(download(page,'zip')) as archive:
+        assert archive.testzip() is None and archive.read(series+'/'+prefix+'decisions.jsonl.gz') == history
+    page.click('#detail-tabs [data-tab=files]')
+    page.click(f'[data-file="{prefix}decisions.jsonl.gz"]')
+    assert download(page,'file-download').read_bytes() == history
+    print('Проверены отчёты, архивы и исходный журнал', series, job, 1, 120, flush=True)
+
+
+def stale_response(page, first, second):
+    # Задерживаем ответ после отправки запроса и меняем карточку.
+    for button, failure in [('copy-analysis',True), ('pack-analysis',False)]:
+        select(page, first)
+        page.click('#analysis summary')
+        pending, downloads = [], []
+        pattern = '**/api/analysis?*' if failure else '**/api/analysis.zip?*'
+        page.route(pattern, lambda route: pending.append(route))
+        def listener(download):
+            downloads.append(download)
+        page.on('download', listener)
+        with page.expect_request(pattern):
+            page.click('#'+button)
+        select(page, second)
+        with page.expect_response(pattern) as response:
+            if failure:
+                pending[0].fulfill(status=500, json={'error':'ОШИБКА ПРЕЖНЕЙ КАРТОЧКИ'})
+            else:
+                pending[0].continue_()
+        response.value.body()
+        page.evaluate('() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+        assert not downloads and not page.text_content('#analysis-status')
+        assert 'ПРЕЖНЕЙ' not in page.text_content('#storage')
+        page.unroute(pattern)
+        page.remove_listener('download', listener)
+
+
+def fingerprints(root):
+    return {f.relative_to(root):(f.stat().st_mtime_ns, hashlib.sha256(f.read_bytes()).hexdigest())
+            for f in root.rglob('*') if f.is_file()}
+
+
+def check(page, workspace):
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.on('dialog', lambda dialog: dialog.accept())
+    host = wait_host(workspace)
+    page.goto(host['url'])
+    first = start(page, 'Опыт А', 120)
+    second = start(page, 'Опыт Б', 30)
+    before = fingerprints(workspace/first)
+    queue = workspace/'queue.json'
+    saved = queue.stat().st_mtime_ns, queue.read_bytes()
+    export(page, workspace, first)
+    page.reload()
+    export(page, workspace, first)
+    stale_response(page, first, second)
+    page.click('#restart')
+    host = wait_host(workspace, host['instance'])
+    page.goto(host['url'])
+    export(page, workspace, first)
+    assert before == fingerprints(workspace/first) and saved == (queue.stat().st_mtime_ns, queue.read_bytes())
+    assert not errors, errors
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--chromium', default=os.environ.get('DELSK_CHROMIUM_PATH','/usr/bin/chromium'))
+    args = parser.parse_args()
+    root = args.output.resolve()/'lab'
+    root.mkdir(parents=True, exist_ok=False)
+    with subprocess.Popen([sys.executable, str(ROOT/'scripts/research_lab.py'), '--installed',
+                           '--port', '0', '--output', str(root)], env=dict(os.environ, BROWSER='true')) as process:
+        try:
+            with sync_playwright() as pw:
+                browser = pw.chromium.launch(executable_path=args.chromium, args=['--no-sandbox','--disable-dev-shm-usage'])
+                check(browser.new_page(permissions=['clipboard-read','clipboard-write']), root)
+                browser.close()
+        finally:
+            active = running_host(root)
+            if active:
+                stop_host(root, active)
+            process.wait(60)

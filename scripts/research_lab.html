@@ -89,6 +89,11 @@
 <form method="dialog"><button>Закрыть</button></form></div></dialog>
 <section id="page-detail" class="page" hidden><div class="page-title"><div><span class="eyebrow">ИССЛЕДОВАНИЕ</span><h1 id="detail-name"></h1><p id="detail-id" class="mono"></p></div><div class="button-row"><button id="zip">ZIP серии</button><details class="action-menu" id="detail-actions"><summary>Управление серией</summary><div class="button-row"><button id="duplicate">Повторить настройки</button><button id="rename">Переименовать</button><button id="archive">В архив</button><button id="evidence-zip">Скачать доказательства ZIP</button><button id="delete" class="quiet danger">Удалить</button></div></details></div></div><div id="live-progress" class="panel"></div>
 <div class="toolbar attempt-toolbar"><label>Прогон<select id="job"></select></label><label>Попытка<select id="attempt"></select></label><button data-control="paused">Пауза прогона</button><button data-control="running">Продолжить</button><button data-control="cancelled">Остановить</button><button id="inspect-world-3d">Исследовать мир в 3D</button><button id="resume-checkpoint" hidden>Возобновить с контрольной точки</button><button data-queue="retry">Повторить неудачные</button></div>
+<section id="storage" class="panel" hidden aria-label="Данные выбранной попытки">
+<div class="section-title"><strong id="storage-identity"></strong><button id="copy-path" class="quiet" disabled>Скопировать путь</button></div>
+<code id="storage-path"></code>
+<p id="storage-state" role="status"></p><div id="storage-notes"></div>
+</section>
 <details id="analysis" class="panel"><summary>Передать на анализ</summary>
 <p>Выбранная попытка · данные остаются на этом компьютере. Каждый запрос фиксирует новый снимок.</p>
 <div class="button-row"><button id="copy-analysis">Скопировать отчёт</button><button id="save-analysis">Скачать отчёт .md</button><button id="pack-analysis">Скачать пакет текущего снимка .zip</button></div>
