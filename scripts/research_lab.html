@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Delsk · Исследования</title><link rel="stylesheet" href="/research_lab.css"></head>
 <body><script>const token='__TOKEN__';</script><div class="app"><aside>
 <a class="brand" href="#" data-page="overview"><b class="logo">D</b><span>Delsk<small>Исследовательская лаборатория</small></span></a>
-<nav aria-label="Лаборатория"><button data-page="overview" class="active" aria-current="page">Обзор</button><button data-page="new">Новое исследование</button><button data-page="queue">Очередь</button><button data-page="catalog">Результаты</button><button data-page="models">Настройки</button></nav>
+<nav aria-label="Лаборатория"><button data-page="overview" class="active" aria-current="page">Обзор</button><button data-page="new">Новое исследование</button><button data-page="queue">Очередь</button><button data-page="catalog">Результаты</button><button data-page="resources">Ресурсы</button><button data-page="models">Настройки</button></nav>
 <div class="sidebar-bottom"><p class="connection">● Локальная лаборатория</p>
 <p id="host-version"></p><button id="restart" class="quiet">Перезапустить и обновить лабораторию</button></div></aside>
 <main><header><span id="breadcrumb">Рабочее пространство / Исследования</span><button id="shutdown" class="quiet">Завершить работу</button></header><div id="error" role="alert" hidden></div><div id="notice" role="status" hidden></div>
@@ -116,5 +116,31 @@
 </div><p id="hiring-description"></p></div></section>
 <section id="page-science" class="page" hidden><div id="science-root"></div></section>
 <section id="page-profiles" class="page" hidden><div class="page-title"><div><span class="eyebrow">НЕЗАВИСИМЫЕ КОПИИ</span><h1>Профили экономики</h1><p>Начатые исследования используют собственные снимки.</p></div><button data-page="new" class="primary">Новый опыт</button></div><div id="profiles" class="cards"></div></section>
+<section id="page-resources" class="page" hidden>
+<div class="page-title"><div><span class="eyebrow">ЭТОТ КОМПЬЮТЕР</span><h1>Производительность и ресурсы</h1><p>Бюджет применяется при запуске следующего мира. Активные попытки сохраняют выданные лимиты.</p></div><button data-page="queue">Открыть очередь</button></div>
+<div class="overview-grid">
+<article class="panel"><h2>Оборудование</h2><div id="resource-device"></div></article>
+<article class="panel"><h2>Распределение CPU</h2><div id="resource-now"></div></article>
+</div>
+<article class="panel"><h2>Режим работы</h2>
+<div class="form-grid">
+<label>Режим<select id="rs-mode"><option value="auto">Авто</option><option value="background">Фоновый</option><option value="max">Максимальная скорость</option><option value="manual">Вручную</option></select></label>
+<label>Миров одновременно<input type="number" min="1" max="32" id="rs-worlds"></label>
+<label>Работников на мир<input type="number" min="1" max="2" id="rs-workers"></label>
+<label>Всего CPU<input type="number" id="rs-cpu" min="1"></label>
+<label>Память, МиБ<input type="number" id="rs-memoryMiB" min="256"></label></div>
+<p id="rs-hint"></p><div class="button-row"><button id="rs-calibrate">Подобрать настройки</button><button id="rs-cancel">Отменить подбор</button><span id="rs-result"></span></div>
+<p>До 120 с вне очереди. Ранняя проба и копия позднего сохранения от 10 000 тиков, если оно доступно. Итог использует режим «Авто».</p>
+</article>
+<article class="panel"><div class="section-title"><h2>Исполнители моделей</h2><button id="rs-add">Добавить исполнителя</button></div>
+<p>Без списка используется адрес профиля NPC с общим лимитом в один запрос. Для распределения укажите и исходный сервер. Автозамена требует совпадения digest и контекста загруженной модели.</p>
+<div class="form-grid"><label>CPU на слот своей модели<input type="number" min="1" id="rs-modelCpu"></label><label>Очередь запросов<input type="number" min="1" id="rs-queue"></label>
+<label>Закрепления через запятую<input id="rs-pins" placeholder="ID мира/ID NPC=gpu1, ID мира=gpu2"></label>
+<label><input type="checkbox" id="rs-sticky">Сохранять назначение NPC до конца попытки</label></div>
+<div id="rs-items"></div>
+<div class="button-row"><button id="rs-save" class="primary">Применить настройки</button><button id="rs-scan">Проверить сохранённые подключения</button></div>
+<p>Проверка временно запускает выбранные управляемые серверы. Внешние серверы остаются под вашим управлением.</p>
+<div id="rs-diagnostics"></div></article>
+</section>
 <section id="page-models" class="page" hidden><div class="page-title"><div><span class="eyebrow">МОДЕЛИ И ПОДКЛЮЧЕНИЯ</span><h1>Настройки лаборатории</h1><p>Профили экономики и подключения локальных моделей.</p></div><button type="button" data-page="profiles">Профили экономики</button></div><div class="panel"><h2>Нейросети и подключения</h2><p>Здесь сохраняются профили Ollama. Совместимый с OpenAI локальный сервер задаётся при создании опыта «Экономика города».</p><div class="form-grid"><label>Название профиля<input id="model-name" value="Локальная модель"></label><label>Адрес Ollama<input id="model-endpoint" value="http://127.0.0.1:11434/"></label><label>Имя модели<input id="model-tag" value="qwen3.5:4b" list="installed-models"><datalist id="installed-models"></datalist></label><label>Таймаут запроса, секунд<input id="model-timeout" type="number" min="1" max="120" value="30"></label></div><div class="toolbar"><button id="scan-models">Показать установленные</button><button id="save-model" class="primary">Сохранить профиль</button></div><p id="model-status" class="muted"></p></div><div id="model-profiles" class="cards"></div></section>
 <footer>Delsk · исследовательское пространство <span>Все игровые правила выполняет C# Simulation.Core</span></footer></main></div><script src="/research_lab.js"></script><script src="/research_lab_design.js"></script><script src="/research_lab_actor.js"></script><script src="/research_lab_science.js"></script></body></html>

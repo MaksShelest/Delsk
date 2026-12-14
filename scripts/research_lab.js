@@ -34,10 +34,11 @@ async function showPage(name){
  const changed=page!==name;page=name;document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!=='page-'+name);
  const navPage={detail:'catalog',science:'new',hiring:'new',profiles:'models'}[name]??name;
  selectNavigation(navPage);
- $('breadcrumb').textContent=({overview:'Обзор',catalog:'Результаты',queue:'Очередь',new:'Новое исследование',detail:'Результаты / Исследование',science:'Сравнение условий',hiring:'Интеллект агентов / Найм',profiles:'Настройки / Экономика',models:'Настройки'}[name]??name);
+ $('breadcrumb').textContent=({overview:'Обзор',catalog:'Результаты',queue:'Очередь',new:'Новое исследование',detail:'Результаты / Исследование',science:'Сравнение условий',hiring:'Интеллект агентов / Найм',profiles:'Настройки / Экономика',resources:'Ресурсы',models:'Настройки'}[name]??name);
  if(name!=='detail')stopPlayback();
  if(name==='catalog')renderCatalog();
  if(name==='overview')renderOverview();
+ if(name==='resources')renderResources(true);
  if(name==='queue')renderQueue();
  if(name==='new')syncPlan();
  if(name==='models'||name==='profiles')await loadProfiles();
@@ -49,8 +50,8 @@ document.addEventListener('click',e=>{
  const nav=e.target.closest('[data-page]');if(nav){e.preventDefault();showPage(nav.dataset.page).catch(alertError);}
  const queue=e.target.closest('[data-queue]');if(queue)api('/api/'+queue.dataset.queue,{}).then(refresh).catch(alertError);
  const control=e.target.closest('[data-control]');if(control){
-  if(control.dataset.control==='cancelled'&&!confirm('Остановить текущий прогон и приостановить очередь? Частичные файлы сохранятся. Этот прогон не войдёт в статистику.'))return;
-  api('/api/control',{id:control.dataset.series??selectedId,action:control.dataset.control}).then(refresh).catch(alertError);
+  if(control.dataset.control==='cancelled'&&!confirm(control.dataset.job?'Отменить только этот мир? Остальные продолжат работу.':'Остановить активные миры серии и приостановить очередь? Частичные файлы сохранятся. Этот прогон не войдёт в статистику.'))return;
+  api('/api/control',{id:control.dataset.series??selectedId,action:control.dataset.control,job:control.dataset.job,attempt:control.dataset.attempt?Number(control.dataset.attempt):undefined}).then(refresh).catch(alertError);
  }
 });
 function tab(container,base,cls,name){
@@ -230,12 +231,14 @@ const queuePageSize=50;
 let queuePage=0;
 function renderQueue(){
  const rows=state.series.filter(s=>!s.archived).flatMap(s=>s.jobs.map(j=>[s,j]));
- const active=rows.find(([,j])=>j.status==='running');
- if(active){
-  const [s,j]=active,p=j.progress;
-  const controls=s.plan.hiring?'':'<div class="button-row">'+[[p?.status==='paused'?'running':'paused',p?.status==='paused'?'Продолжить прогон':'Пауза прогона'],['cancelled','Остановить прогон']].map(([action,label])=>'<button data-control="'+action+'" data-series="'+esc(s.id)+'">'+label+'</button>').join('')+'</div>';
-  setContent('active-run','<article class="panel"><div class="section-title"><h2>Активный прогон</h2>'+openButton(s,j,'Управление прогоном')+'</div><p>'+esc(s.name??s.plan.id)+' · '+esc(j.id)+' · seed '+j.seed+' · попытка '+j.attempt+' · готово '+s.jobs.filter(run=>run.status==='succeeded').length+' / '+s.jobs.length+'</p>'+performanceFacts(p,s,j)+controls+'</article>');
- }else setContent('active-run','<div class="panel"><h2>Активный прогон</h2><p>Сейчас ни один прогон не выполняется.</p></div>');
+ const active=rows.filter(([,j])=>j.status==='running');
+ setContent('active-run',active.length?active.map(([s,j])=>{
+  const p=j.progress;
+  const target=' data-series="'+esc(s.id)+'" data-job="'+esc(j.id)+'" data-attempt="'+j.attempt+'"';
+  const controls=s.plan.hiring?'':'<div class="button-row">'+[[p?.status==='paused'?'running':'paused',p?.status==='paused'?'Продолжить прогон':'Пауза прогона'],['cancelled','Отменить только мир']].map(([action,label])=>'<button data-control="'+action+'"'+target+'>'+label+'</button>').join('')+
+    '<button data-control="cancelled" data-series="'+esc(s.id)+'">Остановить '+(active.length===1?'прогон':'миры серии')+' и приостановить очередь</button></div>';
+  return '<article class="panel"><div class="section-title"><h2>Активный прогон</h2>'+openButton(s,j,'Управление прогоном')+'</div><p>'+esc(s.name??s.plan.id)+' · '+esc(j.id)+' · seed '+j.seed+' · попытка '+j.attempt+' · готово '+s.jobs.filter(run=>run.status==='succeeded').length+' / '+s.jobs.length+' · серия за 30 с '+seriesRate(s.jobs)+'</p>'+performanceFacts(p,s,j)+controls+'</article>';
+ }).join(''):'<div class="panel"><h2>Активный прогон</h2><p>Сейчас ни один прогон не выполняется.</p></div>');
  const waiting=rows.filter(([,j])=>j.status==='queued'||retryStatuses.includes(j.status));
  const pages=Math.max(1,Math.ceil(waiting.length/queuePageSize));
  queuePage=Math.min(queuePage,pages-1);
@@ -301,6 +304,7 @@ async function refresh(){
  state=await api('/api/state');
  $('queue-status').textContent=state.paused?'Очередь на паузе':state.running?'Очередь работает':'Очередь свободна';
  if(page==='overview')renderOverview();
+ if(page==='resources')renderResources();
  if(page==='queue')renderQueue();
  if(page==='catalog')renderCatalog();
  if(page==='detail')renderDetail();
@@ -337,7 +341,7 @@ function renderDetail(){
  if(hiring&&($('detail-name').dataset.series!==s.id||!hiringTabs.includes(detailTab)))setDetailTab('hiring');
  if(!hiring&&detailTab==='hiring')setDetailTab('overview');
  $('detail-name').dataset.series=s.id;
- const active=s.jobs.find(j=>j.status==='running'),p=active?.progress,completed=s.jobs.filter(j=>j.status==='succeeded').length;
+ const active=s.jobs.find(j=>j.status==='running'&&j.id===$('job').value)||(!$('job').value?s.jobs.find(j=>j.status==='running'):null),p=active?.progress,completed=s.jobs.filter(j=>j.status==='succeeded').length;
  const old=$('job').value,html=s.jobs.map(j=>'<option value="'+esc(j.id)+'">'+esc(j.id)+' · '+labels[j.status]+'</option>').join('');
  if($('job').innerHTML!==html){$('job').innerHTML=html;if(s.jobs.some(j=>j.id===old))$('job').value=old;else $('job').value=(active??s.jobs[0]).id;updateAttempts();}
  const chosen=currentJob();
@@ -381,6 +385,8 @@ function renderDetail(){
  '<button data-select-job="'+esc(j.id)+'">'+esc(j.id)+'</button>',esc(j.seed),esc(JSON.stringify(j.factors)), '<span data-status="'+j.status+'" class="pill '+j.status+'">'+labels[j.status]+'</span>',j.attempt,esc(j.error??(j.metrics?(hiring?'Сводка найма':'Капитал '+money(j.metrics.capitalMinor)+' мон.'):'—'))]));
  $('runs-page').textContent=(runsPage+1)+' / '+Math.max(1,Math.ceil(s.jobs.length/50));
  document.querySelectorAll('#page-detail [data-control]').forEach(b=>{
+  if(active&&b.dataset.control!=='cancelled'){b.dataset.job=active.id;b.dataset.attempt=active.attempt;}
+  if(b.dataset.control==='cancelled')b.textContent='Остановить серию и приостановить очередь';
   b.hidden=hiring||!active||(b.dataset.control==='running'&&p?.status!=='paused')||(b.dataset.control==='paused'&&p?.status==='paused');
  });
 }
@@ -1333,3 +1339,86 @@ for(const action of ['copy','save','pack'])bind(action+'-analysis',async()=>{
   }
  }catch(e){status.textContent='Ошибка экспорта. '+e.message;}
 });
+
+const rsKeys=['worlds','workers','cpu','memoryMiB','modelCpu','queue'];
+const known=v=>esc(v??'нет данных');
+function modeHint(){
+ const mode=$('rs-mode').value;
+ for(const k of rsKeys.slice(0,4))$('rs-'+k).disabled=mode!=='manual';
+ $('rs-hint').textContent=({auto:'Используется местная калибровка. До подбора — один мир, один работник.',
+  background:'Один последовательный мир. Остальные ресурсы свободны для других задач.',
+  max:'Больше независимых миров в пределах CPU и памяти. Ограничения компьютера сохраняются.',
+  manual:'Основной поток входит в лимит мира. Второй работник подключается только к проверке длинной истории.'})[mode];
+}
+$('rs-mode').onchange=modeHint;
+function addExecutor(e){
+ const block=document.createElement('fieldset');
+ const gpu=state.resources.hardware.gpus;
+ const options=gpu.map(g=>'<option value="'+esc(g.uuid)+'">'+esc(g.name)+' · '+esc(g.uuid)+'</option>').join('');
+ block.innerHTML='<legend>Локальный сервер</legend><div class="form-grid">'+
+  '<label>ID<input name="id" placeholder="gpu1"></label><label>Адрес<input name="url" placeholder="http://127.0.0.1:11435/"></label>'+
+  '<label>Адаптер<select name="provider"><option value="ollama">Ollama</option><option value="openai">OpenAI / llama.cpp</option></select></label>'+
+  '<label>Модель с тегом<input name="model"></label><label>Слоты<input name="slots" type="number" min="1" max="8"></label>'+
+  '<label>Измеренный пик VRAM, МиБ<input name="testedMiB" type="number" min="1"></label>'+
+  '<label>Собственный процесс<select name="gpu"><option value="">Внешний сервер</option>'+options+'</select></label>'+
+  '<label>Контекст предзагрузки<input name="context" type="number" min="256" max="4096"></label>'+
+  '<label><input name="preload" type="checkbox">Предзагрузить и удерживать</label></div><button>Убрать из списка</button>';
+ for(const input of block.querySelectorAll('[name]')){
+  if(input.type==='checkbox')input.checked=!!e[input.name];
+  else if(e[input.name]!=null)input.value=e[input.name];
+ }
+ block.querySelector('button').onclick=()=>block.remove();
+ $('rs-items').append(block);
+}
+function seriesRate(jobs){
+ const rates=jobs.filter(j=>j.status==='running'&&j.progress?.status!=='paused').map(j=>j.progress?.ticksPerSecond30);
+ return rates.length&&rates.every(Number.isFinite)?rates.reduce((a,b)=>a+b,0).toFixed(2)+' тик/с':'нет данных';
+}
+function renderResources(reset=false){
+ const r=state.resources;if(!r)return;
+ const h=r.hardware,p=r.policy,l=r.limits,x=r.executors;
+ if(reset){
+  for(const k of [...rsKeys,'mode'])$('rs-'+k).value=p[k];
+  $('rs-sticky').checked=p.sticky;
+  $('rs-pins').value=Object.entries(p.pins).map(([k,v])=>k+'='+v).join(', ');
+  $('rs-items').replaceChildren();p.endpoints.forEach(addExecutor);modeHint();
+ }
+ const jobs=state.series.filter(s=>!s.archived).flatMap(s=>s.jobs);
+ setContent('resource-device','<strong>'+known(h.name)+'</strong><p>'+known(h.os)+' · '+known(h.arch)+' · логических CPU '+h.logical+
+  ' · доступно '+h.availableCpu+' · физических '+known(h.physical)+' · квота '+known(h.quota)+'</p><p>Классы ядер '+known(h.efficiency?JSON.stringify(h.efficiency):null)+
+  '</p><p>Свободно '+known(h.availableMiB)+' из '+known(h.totalMiB)+' МиБ · лимит '+known(h.limitMiB)+'</p>'+
+  (h.gpus.map(g=>'<p>'+known(g.name)+' · свободно '+known(g.freeMiB)+' / '+known(g.totalMiB)+' МиБ на момент опроса</p>').join('')||'Нет данных NVIDIA'));
+ setContent('resource-now','<strong>В работе '+r.active.length+' · ожидают '+jobs.filter(j=>j.status==='queued').length+'</strong><p>Разрешено '+l.worlds+' × '+l.workers+' · всего CPU '+l.cpu+' · резерв LLM '+l.modelCpu+' · '+l.memoryMiB+' МиБ</p><p>Сумма за 30 с · '+seriesRate(jobs)+'</p>'+esc(r.error||r.waiting)+
+  table(['Мир','Выдано','Нагрузка CPU¹','МиБ'],r.active.map(a=>{
+   const m=state.series.find(s=>s.id===a.series)?.jobs.find(j=>j.id===a.job)?.progress;
+   return [esc(a.job),a.workers,known(m?.cpuLoad?.toFixed(2)),known(m?.workingSetBytes==null?null:Math.round(m.workingSetBytes/1048576))];
+  }))+'<p>¹ Секунды CPU за секунду, включая служебные потоки процесса.</p>');
+ $('rs-result').textContent=r.tuning?.message??(r.calibration?'Профиль сохранён · '+(r.calibration.late?'с поздней пробой':'только ранняя проба'):'Нет подходящего профиля');
+ $('rs-cancel').hidden=!r.tuning?.running;$('rs-calibrate').disabled=!!r.tuning?.running||state.running;
+ setContent('rs-diagnostics','<p>Ожидают слота · '+x.waiting+' '+esc(Object.entries(x.rejections||{}).map(([k,v])=>k+' · '+v).join(', '))+'</p>'+table(['ID','Подтверждённая GPU','Модели','Занято','Мир / NPC','мс','Диагностика'],x.items.map(e=>{
+  const active=x.active.filter(a=>a.executor===e.id);
+  return [esc(e.id),known(e.confirmed?.uuid),esc(Object.keys(e.models).join(', ')||'—'),active.length+' / '+e.slots,
+    esc(active.map(a=>a.job+' / '+a.actor).join(', ')),known(e.latencyMs?.toFixed(1)),esc(e.error||e.lastError||(e.stopped?'Остановлен':'—'))];
+ })));
+}
+bind('rs-add',()=>addExecutor({slots:1}));
+bind('rs-save',async()=>{
+ const p={mode:$('rs-mode').value,sticky:$('rs-sticky').checked,pins:{},endpoints:[]};
+ for(const k of rsKeys)p[k]=Number($('rs-'+k).value);
+ for(const pair of $('rs-pins').value.split(',').filter(s=>s.trim())){
+  const parts=pair.split('=').map(s=>s.trim());
+  if(parts.length!==2||!parts[0])throw Error('Закрепление задаётся в виде ID=исполнитель');
+  p.pins[parts[0]]=parts[1];
+ }
+ for(const block of $('rs-items').children){
+  const item={};
+  for(const input of block.querySelectorAll('[name]')){
+   if(input.type==='checkbox')item[input.name]=input.checked;
+   else if(input.value.trim())item[input.name]=input.type==='number'?Number(input.value):input.value.trim();
+  }
+  item.managed=!!item.gpu;p.endpoints.push(item);
+ }
+ state.resources=await api('/api/resources',p);renderResources(true);notice('Настройки применены к новым запускам');
+});
+bind('rs-scan',async()=>{await api('/api/executors',{});await refresh();});
+for(const k of ['calibrate','cancel'])bind('rs-'+k,async()=>{await api('/api/calibrate',{cancel:k==='cancel'});await refresh();});
