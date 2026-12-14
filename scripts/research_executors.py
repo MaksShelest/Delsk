@@ -18,6 +18,8 @@ from urllib.parse import urlsplit
 
 def address(url):
     u=urlsplit(url)
+    if not u.port and u.port is not None:
+        raise ValueError('Некорректный порт')
     if (u.scheme not in ('http','https') or u.hostname not in ('127.0.0.1','localhost','::1') or
         u.username is not None or u.query or u.fragment or u.path not in ('','/','/v1/')):
         raise ValueError('Исполнитель должен использовать локальный HTTP endpoint')
@@ -42,6 +44,8 @@ def validate(policy):
             raise ValueError('Нужен уникальный ID исполнителя')
         names.add(e['id'])
         key=address(e.get('url',''))
+        if e.get('provider','ollama')=='ollama' and urlsplit(e['url']).path not in ('','/'):
+            raise ValueError('Для Ollama укажите корень сервера')
         if key in ports:
             raise ValueError('Повтор порта исполнителя')
         ports.add(key)
@@ -194,6 +198,8 @@ class Pool:
         self.items={}
         self.policy=None
         self.service=None
+        self.monitor=None
+        self.stop_monitor=threading.Event()
         self.start_lock=threading.Lock()
         self.last=None
         self.assignments={}
@@ -208,6 +214,9 @@ class Pool:
             self.policy=policy
             self.items={}
             self.rejections.clear()
+            from research_resources import nvidia
+            if any(e.get('managed') for e in policy['endpoints']):
+                devices=[d for d in nvidia() if any(d['uuid']==g['uuid'] for g in devices)]
             for raw in policy['endpoints']:
                 item=dict(slots=1,**{k:v for k,v in raw.items() if k!='slots'})
                 item.update(slots=raw.get('slots',1),confirmed=None,models={},loaded={},error=None,completed=0)
@@ -218,12 +227,42 @@ class Pool:
                         self.servers[item['id']]=process
                         item.update(pid=process.pid,version=version)
                     self.probe(item)
+                    if item.get('managed') and item.get('preload') and item['model'] not in item['loaded']:
+                        raise ValueError('Не подтверждена загрузка модели')
                 except (OSError,ValueError,subprocess.SubprocessError,http.client.HTTPException,KeyError) as error:
                     item['error']=str(error)
             self.service=socketserver.ThreadingTCPServer(('127.0.0.1',0),Handler)
             self.service.daemon_threads=True
             self.service.pool=self
             threading.Thread(target=self.service.serve_forever,args=(.1,),daemon=True).start()
+
+            if self.items:
+                self.stop_monitor.clear()
+                self.monitor=threading.Thread(target=self.refresh,daemon=True)
+                self.monitor.start()
+
+    def refresh(self):
+        # Опрос вне блокировки очереди и вне срока конкретного HTTP-запроса.
+        while not self.stop_monitor.wait(8):
+            with self.cv:
+                items=list(self.items.values())
+            for e in items:
+                if self.stop_monitor.is_set():
+                    return
+                if e.get('error') or e.get('provider')=='openai':
+                    continue
+                try:
+                    data=self.loaded(e['url'])
+                except (ValueError,OSError,KeyError,http.client.HTTPException,TypeError):
+                    data={}
+                with self.cv:
+                    e['loaded']=data
+            self.verify()
+
+    @staticmethod
+    def loaded(url):
+        return {m['name']:dict(context=m.get('context_length'),digest=m.get('digest'),vram=m.get('size_vram'))
+                for m in request(url,'/api/ps')['models']}
 
     def probe(self,e):
         url=e['url']
@@ -239,9 +278,7 @@ class Pool:
             request(url,'/api/generate',dict(model=model,prompt='',stream=False,keep_alive=-1,
                     options=dict(num_ctx=e['context'],num_thread=self.policy['modelCpu'])),timeout=30)
         try:
-            loaded=request(url,'/api/ps')['models']
-            e['loaded']={m['name']:dict(context=m.get('context_length'),digest=m.get('digest'),
-                        vram=m.get('size_vram')) for m in loaded}
+            e['loaded']=self.loaded(url)
         except (ValueError,OSError,KeyError,http.client.HTTPException):
             e['loaded']={}
 
@@ -361,7 +398,9 @@ class Pool:
             return not ticket['late']
 
     def verify(self):
-        for key,proc in self.servers.items():
+        for key,proc in list(self.servers.items()):
+            if self.stop_monitor.is_set():
+                break
             try:
                 device=confirm(proc,self.items[key]['gpu'])
                 with self.cv:
@@ -382,6 +421,10 @@ class Pool:
 
     def close(self):
         with self.start_lock:
+            self.stop_monitor.set()
+            if self.monitor is not None:
+                self.monitor.join()
+                self.monitor=None
             if self.service:
                 self.service.shutdown()
                 self.service.server_close()

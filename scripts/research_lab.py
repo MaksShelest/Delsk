@@ -704,11 +704,15 @@ class Lab:
         self.changes = []
         self.resource_error = None
         if self.resource_path.exists():
-            saved = read(self.resource_path)
-            if saved.get("machine") == self.hardware["machine"]:
+            try:
+                saved = read(self.resource_path)
+                if saved.get("machine") != self.hardware["machine"]:
+                    raise ValueError('Компьютер изменился')
                 self.policy = resources.validate(saved["policy"])
-            else:
-                self.resource_error = "Компьютер изменился. Настройки и назначения GPU сброшены."
+            except (OSError,ValueError,TypeError,KeyError,AttributeError) as error:
+                self.resource_error = f'{error}. Локальная настройка не применена.'
+        if not self.calibrated and (self.workspace/'calibration.local.json').exists():
+            self.resource_error=self.resource_error or 'Профиль подбора устарел или относится к другой системе'
         self.thread = None
         self.stopping = False
         self.paused = True
@@ -950,6 +954,10 @@ class Lab:
                     '--ranked-choice' not in cmd and '--model-config' in cmd)
             if pooled:
                 self.pool.start(policy,self.hardware['gpus'])
+                with self.lock:
+                    if self.stopping or (out/'control.json').exists() and read(out/'control.json')['action']=='cancelled':
+                        raise InterruptedError('Отмена до запуска модели')
+                    slot_env=self.pool.register(grant,out)
             if '--ranked-choice' not in cmd and job.get('mode')=='hybrid':
                 try:
                     with self.publish_lock:
@@ -977,7 +985,7 @@ class Lab:
             if self.executor is run_checked:
                 options['child_env']={'DELSK_WORKERS':str(grant['workers'])}
                 if pooled:
-                    options['child_env'].update(self.pool.register(grant,out))
+                    options['child_env'].update(slot_env)
                     passport['executors']=self.pool.snapshot()
                 if 'hiring' not in job:
                     write(out/'resources.json',passport)
@@ -1063,7 +1071,15 @@ class Lab:
             publication_error = None
             try:
                 with self.lock:
-                    s['bytes']=sum(p.stat().st_size for p in folder.rglob('*') if p.is_file() and not p.is_symlink())
+                    # Другие попытки ещё заменяют heartbeat и файлы контрольных точек.
+                    size=0
+                    for path in folder.rglob('*'):
+                        try:
+                            if not path.is_symlink() and path.is_file() and path.suffix!='.tmp':
+                                size+=path.stat().st_size
+                        except FileNotFoundError:
+                            continue
+                    s['bytes']=size
                     write(folder/'series.json', s)
                 self.export_summary(folder, self.compare([series_id]))
                 self.publish_science(series_id)
@@ -1200,13 +1216,8 @@ def main(argv=None):
     from research_lab_launch import reopen, running_host, stop_host
     lock = owner.open('a+b')
     def acquire():
-        if os.name == 'nt':
-            import msvcrt
-            if owner.stat().st_size == 0: lock.write(b'0');lock.flush()
-            lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
-        else:
-            import fcntl
-            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        from research_lab_launch import lock_queue
+        lock_queue(owner,lock)
     failure_record = owner.parent/'startup'/'last-error.json'
     try:
         acquire()

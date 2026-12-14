@@ -8,7 +8,7 @@ import zipfile
 from research_calibration import measure
 from research_lab import Lab, read, write
 from research_resources import hardware
-from research_lab_launch import git_dirty, git_head
+from research_lab_launch import git_dirty, git_head, lock_queue, configure_text_io
 
 
 def experiment(folder,policy,plan):
@@ -39,6 +39,7 @@ def experiment(folder,policy,plan):
 
 
 def main():
+    configure_text_io()
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--late',type=Path,help='Алгоритмическая точка от 10 000 тиков')
@@ -74,7 +75,12 @@ def main():
         result['errors'].append(str(error))
     if args.plan:
         try:
-            run=result['series']=experiment(root/'acceptance',read(args.resources) if args.resources else {},read(args.plan))
+            folder=root/'acceptance'
+            folder.mkdir()
+            owner=folder/'host.lock'
+            with owner.open('a+b') as lock:
+                lock_queue(owner,lock)
+                run=result['series']=experiment(folder,read(args.resources) if args.resources else {},read(args.plan))
             lines+=['## Полная серия','',f"До завершения очереди и экспорта {run['seconds']:.2f} с.",'']
             for row in run['worlds']:
                 passport=row['passport'] or {}
