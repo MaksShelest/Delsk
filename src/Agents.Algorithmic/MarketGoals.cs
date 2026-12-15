@@ -37,6 +37,10 @@ public sealed partial class AlgorithmicController
                     .OrderBy(i => Distance(o.Map,o.Participant.Position,i.Position))
                     .ThenByDescending(i => BlockedHopper(o,i.Id)).ThenBy(i => i.Id.Value).FirstOrDefault();
                 if (source is null) continue;
+                // В экономике без автопарка отдельная линия BuyLogistics сама обслуживает
+                // очередь склада. Не опустошаем этот склад, пока линия набирает бригаду.
+                if (o.OwnLogistics.Any(l => l.VehicleId == 0 && l.EnterpriseId == e.Id && l.InboundEnabled &&
+                    l.Queue.Any(j => j.Enabled && j.InboundSource == source.Id))) continue;
                 long load = Math.Min(limit,Free(source,item));
                 var plan = new List<PlanStep>();
                 Move(plan,o.Participant.Position,source.Position);
