@@ -97,5 +97,85 @@
     "id": "vnext-lab-e2-cycle-150-wage-10-sputnik-675-1", "key": "ordinary-e2-cycle-150-wage-10-sputnik-675", "version": "E2",
     "status": "diagnostic", "export": "cycle-150-wage-10-sputnik-675",
     "name": "Удлинённый цикл, ставка и транспорт", "description": "Цикл в полтора раза дольше, ставка 0,10 монеты и автомобиль за 675 монет."
+  },
+  {
+    "id": "vnext-b1-supported-1", "key": "vnext-b1-supported-1", "version": "B1",
+    "status": "historical", "source": "config/vnext/economy.b1-supported.json",
+    "name": "Базовая экономика четырёх участников", "description": "Ручная добыча, плата за землю и бюджет спроса для четырёх участников."
+  },
+  {
+    "id": "vnext-c1-storage-1", "key": "vnext-c1-storage-1", "version": "C1",
+    "status": "historical", "source": "config/vnext/economy.c1-storage.json",
+    "name": "Склады и хранение", "description": "Хранение на земле и на складах, строительство складов и приём излишков при доставке."
+  },
+  {
+    "id": "vnext-d1-workshops-1", "key": "vnext-d1-workshops-1", "version": "D1",
+    "status": "historical", "source": "config/vnext/economy.d1-workshops.json",
+    "name": "Производственные цеха", "description": "Первый оснащённый цех, параллельная работа и распределение работников по цехам."
+  },
+  {
+    "id": "vnext-d2-development-1", "key": "vnext-d2-development-1", "version": "D2",
+    "status": "historical", "source": "config/vnext/economy.d2-development.json",
+    "name": "Развитие предприятий", "description": "Опыт, развитие технологий и расширение предприятий на соседних участках."
+  },
+  {
+    "id": "vnext-d3-production-1", "key": "vnext-d3-production-1", "version": "D3",
+    "status": "historical", "source": "config/vnext/economy.d3-production.json",
+    "name": "Шесть отраслей производства", "description": "Рецепты шести отраслей, ограниченный импорт и оборудование для добычи."
+  },
+  {
+    "id": "vnext-e1-fleet-1", "key": "vnext-e1-fleet-1", "version": "E1",
+    "status": "historical", "source": "config/vnext/economy.e1-fleet.json",
+    "name": "Собственный автопарк", "description": "Покупка машин в автосалоне, перевозки и оборудование для погрузки."
+  },
+  {
+    "id": "vnext-e2-roads-1", "key": "vnext-e2-roads-1", "version": "E2",
+    "status": "historical", "source": "config/vnext/economy.e2-roads.json",
+    "name": "Строительство дорог", "description": "Поэтапное улучшение дорог, объезды ремонтируемых участков и разъезд машин."
+  },
+  {
+    "id": "vnext-e3-accounts-1", "key": "vnext-e3-accounts-1", "version": "E3",
+    "status": "historical", "source": "config/vnext/economy.e3-accounts.json",
+    "name": "Счета за проезд", "description": "Начисления за пройденное расстояние и автоматическая оплата со свободного остатка."
+  },
+  {
+    "id": "vnext-f1-delivery-offers-1", "key": "vnext-f1-delivery-offers-1", "version": "F1",
+    "status": "historical", "source": "config/vnext/economy.f1-services.json",
+    "name": "Предложения по доставке", "description": "Расчёт цены перевозки, резервирование груза и принятие предложения."
+  },
+  {
+    "id": "vnext-f2-delivery-runs-1", "key": "vnext-f2-delivery-runs-1", "version": "F2",
+    "status": "historical", "source": "config/vnext/economy.f2-services.json",
+    "name": "Рейсы по договорам доставки", "description": "Погрузка и перевозка товара с оплатой водителей и расчётом за каждую поставку."
+  },
+  {
+    "id": "vnext-g1-npc-economy-1", "key": "vnext-g1-npc-economy-1", "version": "G1",
+    "status": "historical", "source": "config/vnext/economy.g1-npc.json",
+    "name": "Экономика соперников", "description": "Алгоритмические соперники используют общие запасы, оформляют сделки и помнят отказы."
+  },
+  {
+    "id": "vnext-i6c22-equipment-classes-1", "key": "vnext-i6c22-equipment-classes-1", "version": "I6-C2.2",
+    "status": "historical",
+    "name": "Четыре класса добывающей техники", "description": "Полевые, лесные, молочные и горные машины с улучшением на месте."
+  },
+  {
+    "id": "vnext-i6c75-resource-rights-1", "key": "vnext-i6c75-resource-rights-1", "version": "I6-C7.5",
+    "status": "historical",
+    "name": "Права на месторождения", "description": "Ручная добыча на свободных клетках и покупка прав для установки техники."
+  },
+  {
+    "id": "vnext-i6c8a-industrial-parcels-1", "key": "vnext-i6c8a-industrial-parcels-1", "version": "I6-C8A",
+    "status": "historical",
+    "name": "Промышленные участки", "description": "Покупка целого участка под предприятие и последующая застройка его клеток."
+  },
+  {
+    "id": "vnext-i6c8b-specializations-1", "key": "vnext-i6c8b-specializations-1", "version": "I6-C8B",
+    "status": "historical",
+    "name": "Стартовая специализация", "description": "Выбор отрасли участника при создании мира. Позже доступны другие отрасли."
+  },
+  {
+    "id": "vnext-i6c8c-provincial-support-1", "key": "vnext-i6c8c-provincial-support-1", "version": "I6-C8C",
+    "status": "historical",
+    "name": "Помощь первому предприятию", "description": "Стартовая помощь на участок и строительство первого предприятия."
   }
 ]

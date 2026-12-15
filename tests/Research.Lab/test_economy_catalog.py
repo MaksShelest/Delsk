@@ -22,6 +22,27 @@ class EconomyCatalogTests(unittest.TestCase):
             self.assertTrue(row['description'].strip() and row['version'].strip())
             self.assertEqual(profile_label(row['id']), profile_label(row['key']))
 
+    def test_archived_economies_have_titles_without_becoming_new_game_choices(self):
+        from research_lab import ROOT, read
+        catalog = {row['id']: row for row in PROFILE_CATALOG}
+        for source in (ROOT / 'config/vnext').glob('economy.*.json'):
+            profile_id = read(source)['id']
+            row = catalog[profile_id]
+            self.assertEqual(source.relative_to(ROOT).as_posix(), row['source'])
+            self.assertEqual(profile_label(profile_id), profile_label(row['source']))
+            self.assertEqual('historical', row['status'])
+            self.assertNotIn('choice', row)
+            self.assertNotIn(row['key'], ORDINARY_PROFILES)
+        for scenario in (ROOT / 'scenarios/vnext').glob('*.json'):
+            if profile_id := read(scenario).get('economyProfileId'):
+                self.assertIn(profile_id, catalog)
+        for row in PROFILE_CATALOG:
+            self.assertTrue(row['name'].strip())
+            self.assertNotEqual(row['name'], row['id'])
+            if row['status'] == 'historical' and 'choice' not in row:
+                self.assertNotIn(row['key'], ORDINARY_PROFILES)
+        self.assertEqual('Экономика соперников', profile_label('vnext-g1-npc-economy-1'))
+
     def test_current_is_not_guessed_from_version_or_position(self):
         old = [p | {'status':'historical'} if p['status'] == 'current' else p for p in PROFILE_CATALOG]
         release = dict(id='v1-10', key='released', version='1.10', choice=3, export='real-v1-10', status='current')
