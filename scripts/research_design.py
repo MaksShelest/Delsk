@@ -24,6 +24,8 @@ def economy_fields(profile):
     add(0, '', 'startingCashMinor population personalInventoryCapacity harvestTicksPerUnit')
     add(0, 'labor', 'stepTicks salaryChangeDelayTicks mobilityNumerator mobilityDenominator growthPeriodTicks growthPerPeriod')
     add(0, 'rules', 'playerWageStepMinor wageAttractionExponent')
+    if 'enterpriseSupply' in w['rules']:
+        add(4, 'rules.enterpriseSupply', 'cartEnabled cartCapacity cartPriceMinor startBatches replenish invest mechanization', 'Real Economy v1.1')
     for i, item in enumerate(w['items']):
         add(1, f'items.{i}', 'basePriceMinor', item['id'])
     for i, item in enumerate(w['resources']):
@@ -47,7 +49,10 @@ def economy_fields(profile):
             for j, level in enumerate(kind['levels']):
                 title = kind['id']+' · ур. '+str(j+1)
                 path = f'{section}.{i}.levels.{j}'
-                add(group, path, ' '.join(k for k in keys.split() if level.get(k)), title)
+                outputs = level.get('outputByResource', [])
+                add(group, path, ' '.join(k for k in keys.split() if level.get(k) and not (outputs and k == 'cycleQuantity')), title)
+                for n, material in enumerate(outputs):
+                    add(group, path+f'.outputByResource.{n}', 'quantity', title+' → '+material['itemId'])
                 for n, material in enumerate(level.get('materials', [])):
                     add(group, path+f'.materials.{n}', 'quantity', title+' ← '+material['itemId'])
     for i, upgrade in enumerate(content['modernizations']):
@@ -121,7 +126,8 @@ def apply_design(plan, combination, economy, controllers, model):
     catalog = economy_fields(economy)
     economy['id'] = 'vnext-lab-custom-1'
     for path, value in changes.items():
-        if path not in catalog or not integer(value, 0, 10**9):
+        if path not in catalog or (type(value) is not bool if isinstance(catalog[path]['value'], bool)
+                                   else not integer(value, 0, 10**9)):
             raise ValueError('Неизвестный параметр или значение экономики: '+path)
         obj = economy['world']
         if path.startswith('rules.development.expansionXp.'):

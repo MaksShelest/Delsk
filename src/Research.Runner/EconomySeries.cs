@@ -1,0 +1,287 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Simulation.Core;
+using Simulation.Hosting;
+
+// Факторная серия на тех же адаптерах, что и у обычной игры. Без setup, редактора и выдачи опыта.
+// Вместо архива всех наблюдений сохраняем счётчики, хеш ленты и конечный хеш мира.
+internal sealed class EconomySeries
+{
+    private sealed class Actor
+    {
+        public Dictionary<string, long> Metrics { get; } = new();
+        public Dictionary<string, long> First { get; } = new();
+        public string Goal { get; set; } = "";
+        public Cell Position { get; set; }
+        public List<object> Evolution { get; } = [];
+        internal bool Empty, Hauling;
+        internal long Restocked;
+        internal string Handling = "";
+
+        public void Add(string key, long n = 1) => Metrics[key] = checked(Metrics.GetValueOrDefault(key) + n);
+        public void Mark(string key, long tick) => First.TryAdd(key, tick);
+    }
+    private readonly Dictionary<long,Actor> actors = [];
+    private readonly HashSet<long> lines = [];
+    private readonly Dictionary<string,long> price;
+    private readonly Dictionary<string,RecipeDefinition> recipes;
+    private readonly Dictionary<string,long> harvest = [];
+    private readonly Dictionary<string,long> areas = [];
+    private readonly int width;
+    private string Zone(int x) => width != 120 ? "valley" : x >= 80 ? "east" : x >= 40 ? "middle" : "west";
+
+    private readonly HashSet<string> products;
+    private readonly SimulationEngine engine;
+    private readonly bool diagnostics;
+    private long sequence;
+    private readonly Stopwatch timer = new();
+    private readonly List<object> windows = [];
+    private EconomySeries(SimulationEngine engine, ScenarioDefinition scenario, bool diagnostics)
+    {
+        this.engine = engine;
+        this.diagnostics = diagnostics;
+        width = scenario.MapWidth;
+        recipes = scenario.Recipes.ToDictionary(r => r.Id);
+        foreach (var r in engine.ResourceSites())
+        {
+            string key = Zone(r.Position.X) + "." + r.ItemId;
+            areas[key] = areas.GetValueOrDefault(key) + r.Stock;
+        }
+        price = scenario.Items.ToDictionary(i => i.Id, i => i.BasePriceMinor);
+        products = scenario.Recipes.Select(r => r.OutputItem).ToHashSet();
+        foreach (var p in scenario.Participants.Where(p => p.Id != 1)) {
+            var actor = new Actor { Position = p.Position };
+            actor.Metrics["initial"] = p.CashMinor;
+            actors.Add(p.Id,actor);
+        }
+    }
+
+    private void Decision(ControllerTurn turn)
+    {
+        if (!actors.TryGetValue(turn.Actor.Value, out var a)) return;
+        if (turn.Decision.Actions.Length > 0) a.Goal = turn.Decision.Goal;
+        foreach (var action in turn.Decision.Actions) a.Add("action." + action.Kind);
+        foreach (var result in turn.Feedback.Where(f => f.Status == ResultStatus.Rejected))
+            a.Add("reject." + result.ReasonCode);
+    }
+
+    private void Sample(WorldView w)
+    {
+        foreach (var p in w.Participants)
+        {
+            if (!actors.TryGetValue(p.Id.Value, out var a)) continue;
+            if (p.Busy) a.Add("busy");
+            if (diagnostics) a.Add("goal." + a.Goal);
+            var account = w.Accounts.First(x => x.Id == p.AccountId);
+            a.Metrics["cash"] = account.BalanceMinor;
+            a.Metrics["peak"] = Math.Max(a.Metrics.GetValueOrDefault("peak"),account.BalanceMinor);
+            a.Metrics["free"] = account.AvailableMinor;
+            var carrier = w.Inventories.First(x => x.Id == p.InventoryId);
+            long distance = Math.Abs(p.Position.X-a.Position.X)+Math.Abs(p.Position.Z-a.Position.Z);
+            a.Position = p.Position;
+            a.Add("distance",distance);
+            if (carrier.OccupiedVolume > 0) a.Add("loadedDistance",distance);
+            if (p.Busy && p.Destination is null && a.Handling != "") a.Add("handling." + a.Handling);
+            if (p.Destination is null) a.Hauling = false;
+            if (p.Destination is not null)
+            {
+                a.Add("travel");
+                if (carrier.OccupiedVolume > 0)
+                {
+                    a.Add("loadedTravel");
+                    if (!a.Hauling)
+                    {
+                        a.Add("loadedTrips");
+                        a.Add("carried",carrier.OccupiedVolume);
+                        a.Add("capacity",carrier.Capacity);
+                        if (engine.HandcartOf(p.Id)?.Attached == true) a.Add("cartTrips");
+                    }
+                    a.Hauling = true;
+                }
+            }
+        }
+        foreach (var e in w.Enterprises)
+        {
+            if (!actors.TryGetValue(e.OwnerId.Value, out var a)) continue;
+            a.Mark("level." + e.Level,w.Tick);
+            var input = w.Inventories.First(i => i.Id == e.InputId);
+            var output = w.Inventories.First(i => i.Id == e.OutputId);
+            a.Add("stock.input",input.OccupiedVolume);
+            a.Add("stock.output",output.OccupiedVolume);
+            a.Add("space.input",input.Capacity);
+            a.Add("space.output",output.Capacity);
+            var ingredients = recipes[e.RecipeId].Ingredients;
+            bool empty = ingredients.Any(i => (input.Stock.FirstOrDefault(s => s.ItemId == i.ItemId) is {} stock
+                ? stock.Quantity-stock.Reserved : 0) < i.Quantity);
+            if (empty)
+            {
+                a.Add("noNextBatch");
+                if (!a.Empty) { a.Add("stockouts"); a.Restocked = w.Tick; }
+            }
+            else if (a.Empty)
+            {
+                a.Add("gaps"); a.Add("gapTicks",w.Tick - a.Restocked);
+            }
+            a.Empty = empty;
+            a.Add("plantTicks");
+            foreach (var u in e.Workshops)
+            {
+                lines.Add(u.GroupId.Value);
+                a.Add("line." + u.ReasonCode);
+                a.Add("staff",u.Staff);
+                if (u.ReasonCode == "NoStaff" && w.EmploymentGroups.First(g => g.Id == u.GroupId).ReadinessReason == "NoInputs")
+                    a.Add("starvedWithoutStaff");
+            }
+        }
+        foreach (var m in w.Equipment) actors[m.OwnerId.Value].Add("machine." + m.ReasonCode);
+        foreach (var l in w.Logistics) actors[l.OwnerId.Value].Add("transport." + (l.Trip?.State ?? l.ReasonCode));
+        foreach (var e in engine.EventsSince(sequence))
+        {
+            sequence = e.Sequence;
+            if (e.Type == "ResourceConsumed")
+            {
+                string key = Zone(int.Parse(e.ReasonCode.Split(',')[0])) + "." + e.ItemId;
+                harvest[key] = harvest.GetValueOrDefault(key) + e.Quantity;
+            }
+            if (e.ActorId is not { } id || !actors.TryGetValue(id.Value,out var a)) continue;
+            if (e.Type == "EmploymentAssessed" && lines.Contains(e.EntityId)) a.Add("hire." + e.ReasonCode);
+            if (e.Type == "ProductionBatchStarted") a.Add("ingredients",price[e.ItemId] * e.Quantity);
+            if (e.Type is "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived" && e.AmountMinor > 0)
+            {
+                string kind = products.Contains(e.ItemId) ? "product" : "raw";
+                a.Mark(kind,w.Tick);
+                a.Add(kind,e.AmountMinor);
+                a.Add(kind + "Units",e.Quantity);
+                a.Add("paid." + e.ItemId,e.AmountMinor);
+            }
+            if (e.Type is "HarvestCompleted" or "EquipmentCycleCompleted")
+            {
+                int x = e.Type == "HarvestCompleted" ? a.Position.X : w.Equipment.First(m => m.Id.Value == e.EntityId).Position.X;
+                a.Add(Zone(x)+"."+e.ItemId,e.Quantity);
+                a.Add("extracted."+e.ItemId,e.Quantity);
+            }
+            if (e.Type is "HarvestStarted" or "TransferStarted") a.Handling = e.Type;
+            if (e.Type is "HarvestCompleted" or "TransferCompleted" or "TransferStopped" or "HarvestCancelled") a.Handling = "";
+            if (e.Type == "ProductionCompleted")
+            {
+                a.Add("output",e.Quantity);
+                a.Mark("resume." + w.Enterprises.First(x => x.OwnerId == id).Level,w.Tick);
+            }
+            if (e.Type is "StorageConstructionStarted" or "StorageConstructionCompleted" or "EquipmentPlaced"
+                or "VehiclePurchased" or "HandcartPurchased" or "ImportPurchased" or "WorkshopModernizationCompleted" or "TransportRouteSet")
+                a.Evolution.Add(new { w.Tick,e.Type,e.ItemId,e.Quantity,e.AmountMinor,e.ReasonCode,
+                    paid = a.Metrics.GetValueOrDefault("product"), output = a.Metrics.GetValueOrDefault("output"),
+                    manual = a.Metrics.GetValueOrDefault("handling.HarvestStarted"), a.Position });
+
+            if (e.Type is "WagesPaid" or "EnergyPaid" && lines.Contains(e.EntityId)) a.Add("lineCost",e.AmountMinor);
+            if (diagnostics || e.Type is "MovementArrived" or "ProductionCompleted" or "ProductionBatchStarted"
+                or "VehiclePurchased" or "EquipmentCycleCompleted" or "HandcartPurchased" or "ProvincialSupportAccepted")
+            {
+                a.Add("n." + e.Type);
+                a.Mark(e.Type,w.Tick);
+                if (e.AmountMinor != 0) a.Add("money." + e.Type,e.AmountMinor);
+            }
+        }
+        if (w.Tick % 1000 == 0)
+        {
+            windows.Add(new { w.Tick, ms = timer.ElapsedMilliseconds, w.Population, w.Unemployed,
+                treasury = w.Accounts.Single(x => x.Kind == "Treasury").BalanceMinor,
+                paid = actors.Values.Sum(x => x.Metrics.GetValueOrDefault("product")),
+                batches = w.Enterprises.Sum(x => x.CompletedBatches), levels = w.Enterprises.Select(x => x.Level).ToArray() });
+            Console.Error.WriteLine($"{w.Tick} {timer.ElapsedMilliseconds}ms {string.Join(' ',w.Enterprises.Select(e=>$"{e.OwnerId.Value}:{e.CompletedBatches}/L{e.Level}"))}");
+        }
+    }
+
+    public static int Run(string[] args)
+    {
+        if (args.Length != 9 || !ulong.TryParse(args[3],out ulong seed) || !int.TryParse(args[4],out int count)
+            || !long.TryParse(args[5],out long ticks) || ticks is < 1 or > 100000 || args[6] is not ("ordinary" or "strategic")
+            || args[7] is not ("brief" or "detail" or "full") || File.Exists(args[8]))
+            throw new ArgumentException("--study-e52 MAP PROFILE SEED NPC TICKS ordinary|strategic brief|detail|full NEW_JSON");
+        var profile = EconomyProfile.Load(args[2]);
+        var balance = VNextBalanceReader.Load("config/vnext/balance.b1.json");
+        if (!balance.IsValid || profile.VNext?.FullBalanceSha256 != balance.Sha256) throw new ArgumentException("Balance mismatch");
+        var map = RunArtifacts.LoadScenario(args[1], profile);
+        var game = OrdinaryNewGame.Resolve(map,profile,new(count,Seed:seed,StartingIndustry:"woodworking",
+            NpcProductionPolicy:args[6] == "ordinary" ? null : OrdinaryGameOptions.StrategicMedium),vnextBalance:balance.Balance);
+        var engine = new SimulationEngine(game.Scenario);
+        var series = new EconomySeries(engine,game.Scenario,args[7] != "brief");
+        var session = new GameSession(engine) { AggregateOnly = args[7] == "full" ? null : series.Sample };
+        if (args[7] == "full") session.StateSampled += series.Sample;
+        session.ControllerDecided += series.Decision;
+        AutonomousRun.Configure(session,game.Scenario,"scenarios/baseline-controllers.json",economics:profile,selfBallots:true,ordinary:game);
+        var times = new Dictionary<string,long>();
+        if (series.diagnostics)
+        {
+            long start = Stopwatch.GetTimestamp();
+            void Charge(string name)
+            {
+                long now = Stopwatch.GetTimestamp();
+                times[name] = times.GetValueOrDefault(name) + now - start;
+                start = now;
+            }
+            engine.ObservationBoundary += (name,id) => Charge("view." + name);
+            engine.StepPhaseBoundary += phase => Charge("phase." + phase);
+            engine.InvariantBoundary += name => Charge(name);
+            session.VisitControllers(c =>
+            {
+                if (c is not Agents.Algorithmic.AlgorithmicController policy) return;
+                policy.ResearchObserver = d =>
+                {
+                    if (d.Stage is not ("Investment" or "Review" or "Stock" or "NotGenerated" or "Appraise")) return;
+                    var a = series.actors[d.Actor];
+                    string k = d.Stage + "." + d.Goal + "." + d.Reason;
+                    a.Add(k);
+                    if (d.Stage == "Investment") a.Evolution.Add(new { d.Tick,d.Goal,d.Reason,d.Actual,d.Required });
+                    if (d.Stage == "Stock") { a.Add("stockSamples"); a.Add("stockRequired",d.Required ?? 0); a.Add("stockActual",d.Actual ?? 0); }
+                    if (d.Actual is {} n) a.Metrics["actual." + k] = n;
+                    if (d.Required is {} m) a.Metrics["target." + k] = m;
+                };
+            });
+        }
+        series.timer.Start();
+        while (engine.Tick < ticks)
+        {
+            session.Step();
+            if (engine.WaitingForBallots && !session.PumpVoting()) throw new InvalidOperationException("Voting stalled");
+        }
+        series.timer.Stop();
+        var w = engine.Inspect();
+        var ledger = engine.Ledger();
+        foreach (var p in w.Participants.Where(p => p.Id.Value != 1))
+        {
+            var a = series.actors[p.Id.Value];
+            foreach (var r in ledger)
+            {
+                string reason = r.Reason.Split(':')[0];
+                if (r.DebitAccount == p.AccountId) { a.Add("out."+reason,r.AmountMinor); a.Add("out",r.AmountMinor); }
+                if (r.CreditAccount == p.AccountId) { a.Add("in."+reason,r.AmountMinor); a.Add("in",r.AmountMinor); }
+            }
+            if (a.Metrics["initial"] + a.Metrics.GetValueOrDefault("in") - a.Metrics.GetValueOrDefault("out") != a.Metrics["cash"])
+                throw new InvalidOperationException("Ledger mismatch");
+        }
+        var result = new
+        {
+            seed, count, ticks, mode = args[6], recording = args[7], map = map.Id, profile = profile.Id,
+            profileSha = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(args[2]))),
+            w.ConfigHash, hash = engine.ComputeStateHash(),
+            commands = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(session.CommandTape,SimulationJson.Options))),
+            ms = series.timer.ElapsedMilliseconds, peakMiB = Process.GetCurrentProcess().PeakWorkingSet64 / 1048576,
+            series.windows, phaseMs = times.OrderByDescending(x => x.Value).Take(15).ToDictionary(x => x.Key,x => x.Value*1000/Stopwatch.Frequency), game.Scenario.StartingSpecializationRoster, series.actors,
+            xp = series.actors.Keys.SelectMany(id => engine.DevelopmentOf(new(id))!.Experience),
+            w.Enterprises, w.Equipment, w.Logistics,
+            w.Participants,w.Flows,series.harvest,series.areas,
+            remaining = engine.ResourceSites().GroupBy(r => series.Zone(r.Position.X)+"."+r.ItemId)
+                .ToDictionary(g => g.Key,g => g.Sum(r => r.Stock)),
+            capital = series.actors.Keys.Select(id => engine.CapitalOf(new(id))),
+            w.DeliveryContracts, w.MarketAllocations,
+
+            plans = session.ControllerStates.Where(c => c.Actor.Value != 1)
+                .Select(c => JsonSerializer.Deserialize<Agents.Algorithmic.AlgorithmState>(c.StateJson,SimulationJson.Options)?.Business), stock = w.Inventories.Where(i => i.Stock.Length > 0),
+            w.InitialMoneyMinor,w.ExternalMoneyInMinor,w.ExternalMoneyOutMinor,w.Accounts,w.Population,w.Unemployed
+        };
+        File.WriteAllBytes(args[8],JsonSerializer.SerializeToUtf8Bytes(result,SimulationJson.Options));
+        return 0;
+    }
+}

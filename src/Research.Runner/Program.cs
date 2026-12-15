@@ -4,6 +4,7 @@ using System.Text.Json;
 using Simulation.Core;
 using Agents.Algorithmic;
 using Simulation.Hosting;
+if (args.FirstOrDefault() == "--study-e52") return EconomySeries.Run(args);
 
 if (args.FirstOrDefault() is "--export-i6c8-profiles" or "--study-i6c8d" or "--study-lab-economy") return I6C8DEconomyStudy.Run(args);
 if (args is ["--resource-trial", var trialPath]) return ResourceTrial.Run(trialPath);
