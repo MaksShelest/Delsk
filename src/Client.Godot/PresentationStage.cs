@@ -60,6 +60,7 @@ public partial class PresentationStage : Node3D
         public bool Human;
         public bool Loaded;
         public bool Walker;
+        public bool Towing;
         public float TurnSeconds=0.1f;
         public bool SnapWalk;
         public Vector3 Last;
@@ -94,6 +95,7 @@ public partial class PresentationStage : Node3D
         _camera = new Camera3D { Current = true, Fov = 46, Near = 0.05f };
         AddChild(_camera);
         AddChild(_sky); AddChild(_sun); AddChild(_fill);
+        _shadowDefaults=(_sun.DirectionalShadowMode,_sun.DirectionalShadowMaxDistance,_sun.DirectionalShadowSplit1);
         _selection = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.96f, 0.025f, 0.96f) }, Visible = false };
         _selection.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color("f2cd6a"), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
         AddChild(_selection);
@@ -101,6 +103,7 @@ public partial class PresentationStage : Node3D
 
     private readonly WorldEnvironment _sky = new();
     private readonly DirectionalLight3D _sun = new(), _fill = new();
+    private (DirectionalLight3D.ShadowMode Mode,float Range,float Split) _shadowDefaults;
     private void SetLighting()
     {
         _sky.Environment=new Godot.Environment
@@ -109,6 +112,9 @@ public partial class PresentationStage : Node3D
         _sun.LightColor=new("fff2d4");
         _sun.LightEnergy=.75f;
         _sun.ShadowEnabled=true;
+        // На обзорной высоте тень стебля всё равно меньше пикселя.
+        (_sun.DirectionalShadowMode,_sun.DirectionalShadowMaxDistance,_sun.DirectionalShadowSplit1)=
+            WorldSkins.Nature==null?_shadowDefaults:(DirectionalLight3D.ShadowMode.Parallel2Splits,24f,.33f);
         _fill.RotationDegrees=new(-28,140,0);
         _fill.LightColor=new("dae5da");
         _fill.LightEnergy=.16f;
@@ -165,23 +171,34 @@ public partial class PresentationStage : Node3D
         if (appearanceChanged)
         {
             SetLighting();
+            foreach(long owner in _handcarts.Keys.ToArray()) DropHandcart(owner);
             foreach (var tile in _roadSurfaces.Values.Concat(_roadDetours.Values))
             {
                 RemoveChild(tile.Mesh);
                 tile.Mesh.QueueFree();
             }
+            foreach(var group in _roadGroups.Values)
+            {
+                RemoveChild(group.Mesh);
+                group.Mesh.QueueFree();
+            }
+            _roadGroups.Clear();
+            _paved=[];
             _roadSurfaces.Clear();
             _roadDetours.Clear();
         }
         _appearanceRevision=WorldSkins.Revision;
         WorldArt.MapKey=frame.Layout?.SourceId ?? frame.MapWidth+"x"+frame.MapHeight;
         string staticKey = (WorldSkins.Look==null ? "" : string.Join(",",frame.RoadCells.Select(r=>r.Cell)))+"|"+frame.Layout?.SourceSha256+"|"+WorldSkins.Revision+"|"+WorldArt.MapKey+"|"+frame.MapWidth + "x" + frame.MapHeight + "|" + string.Join(",", frame.Markers.Where(m=>m.Kind!="ground").Select(m =>
-            $"{m.Kind}:{m.X}:{m.Z}:{(m.Kind == "capital" ? "" : m.Label)}:{(m.Kind == "capital" ? 0 : m.EntityId)}:{m.OwnerId}:{m.Level}:{m.ResourceSparse}:{m.FacingX}:{m.FacingZ}:{m.Warehouse?.Known}:{(m.Kind.StartsWith("resource",StringComparison.Ordinal)?WorldArt.StateOf(m):"")}:{string.Join(";",m.Footprint)}:{string.Join(";",m.Walls)}"));
+            WorldSkins.Nature!=null && m.Kind is "resource" or "resource-depleted"
+                ? $"patch:{m.X}:{m.Z}:{m.Label}"
+                : $"{m.Kind}:{m.X}:{m.Z}:{(m.Kind == "capital" ? "" : m.Label)}:{(m.Kind == "capital" ? 0 : m.EntityId)}:{m.OwnerId}:{m.Level}:{m.ResourceSparse}:{m.FacingX}:{m.FacingZ}:{m.Warehouse?.Known}:{(m.Kind.StartsWith("resource",StringComparison.Ordinal)?WorldArt.StateOf(m):"")}:{string.Join(";",m.Footprint)}:{string.Join(";",m.Walls)}"));
         if (_staticKey != staticKey)
         {
             _staticKey = staticKey;
             RebuildStatic(frame);
         }
+        if (WorldSkins.Nature is {} nature) ShowResources(frame,nature);
         _shown=frame;_ownership=ownership;
         ShowWarehouseStock(frame);ShowLand(frame,ownership);ShowRoads(frame);ShowFleet(frame,snap,appearanceChanged);ShowRoadEquipment(frame,snap,appearanceChanged);
         var liveActors = new System.Collections.Generic.HashSet<long>();
@@ -207,7 +224,7 @@ public partial class PresentationStage : Node3D
                 BindLimbs(mover);
             }
             mover.Node.Visible=actor.VehicleId==0;
-            ShowHandcart(mover.Node,actor);
+            ShowHandcart(mover,actor);
             if(!mover.Node.Visible)ResetLimbs(mover);
             if(actor.Human)_riddenVehicle=actor.VehicleId;
             var facing = new Vector2(actor.FacingX, actor.FacingZ);
@@ -393,6 +410,12 @@ public partial class PresentationStage : Node3D
     private void FollowHuman()
     {
         if(_locator!=null)_locator.Visible=_follow&&!Aiming;
+        if(_follow || Aiming)
+        {
+            // На общем плане слишком близкая отсечка съедает точность буфера глубины.
+            float near=Mathf.Max(.05f,(_aim!=null?_aimDistance:_cameraDistance)*.025f);
+            if(!Mathf.IsEqualApprox(_camera.Near,near))_camera.Near=near;
+        }
         if(_aim is {} point)
         {
             _camera.Position=point+new Vector3(_aimDistance*.45f,_aimDistance,_aimDistance*.72f);
@@ -442,9 +465,34 @@ public partial class PresentationStage : Node3D
     private void AddStatic(Node3D node)
     { AddChild(node); _staticNodes.Add(node); }
 
+    // Для декоративного слоя важны только место и тип ресурса. При переходе между
+    // стадиями заменяем ровно одну делянку, не пересоздавая город и поверхность.
+    private readonly Dictionary<(int X,int Z,string Item),(int State, Node3D Model)> _resources = [];
+    private void ShowResources(PresentationFrame frame, WorldNature nature)
+    {
+        foreach(var marker in frame.Markers)
+        {
+            if(marker.Kind is not ("resource" or "resource-depleted")) continue;
+            var key=(marker.X,marker.Z,marker.Label);
+            int state=nature.State(marker);
+            if(_resources.TryGetValue(key,out var old))
+            {
+                if(old.State==state) continue;
+                RemoveChild(old.Model);
+                old.Model.QueueFree();
+            }
+            var model=nature.Resource(marker);
+            model.Position=new(marker.X,-.055f,marker.Z);
+            AddChild(model);
+            _resources[key]=(state,model);
+        }
+    }
+
     private void RebuildStatic(PresentationFrame frame)
     {
         StaticBuildCount++;
+        foreach(var patch in _resources.Values) { RemoveChild(patch.Model);patch.Model.QueueFree(); }
+        _resources.Clear();
         foreach(var stock in _stocks.Values)stock.Node.QueueFree();_stocks.Clear();
         foreach (var node in _staticNodes) {RemoveChild(node);node.QueueFree();}
         _staticNodes.Clear();
@@ -454,8 +502,10 @@ public partial class PresentationStage : Node3D
         else { ground=new Node3D(); BuildOriginalGround(frame,ground); }
         if(frame.Layout is {} city)
             foreach(var site in city.CivicObjects)AddStatic(WorldSkins.Civic(site));
-        if (frame.Layout?.SourceId == PlayMaps.LongTractScenarioId)
+        if (frame.Layout?.SourceId == PlayMaps.LongTractScenarioId && WorldSkins.Nature == null)
             WorldArt.TractFields(ground, WorldSkins.Look is not null);
+        if (frame.Layout?.SourceId == PlayMaps.LongTractV2ScenarioId && WorldSkins.Nature == null)
+            WorldArt.TractMargins(ground,frame,WorldSkins.Look is not null);
         AddStatic(ground);
         _buildingStates.Clear();
         _driveWheels.Clear();
@@ -464,6 +514,7 @@ public partial class PresentationStage : Node3D
         foreach (var marker in frame.Markers)
         {
             if(marker.Kind=="ground")continue;
+            if(WorldSkins.Nature!=null && marker.Kind is "resource" or "resource-depleted")continue;
             if(frame.Layout is not null && (marker.Kind.StartsWith("plot",StringComparison.Ordinal) || marker.Kind is "shop-plot" or "capital" or "civic" || marker.Kind=="blocked" && civicBodies!.Contains(new(marker.X,marker.Z))))continue;
             if(marker.Kind=="blocked" && yardCells.Contains(new(marker.X,marker.Z)))continue;
             Node3D? node = null;
@@ -518,12 +569,12 @@ public partial class PresentationStage : Node3D
         }
         if(frame.Layout is {} layout)
         {
-            if(layout.SourceId is PlayMaps.LongTractScenarioId or PlayMaps.CompactValleyScenarioId or PlayMaps.CompactValleyI6C2ScenarioId or PlayMaps.CompactValleyI6C8CScenarioId or PlayMaps.WoodlandScenarioId or PlayMaps.WoodlandI6C4ScenarioId or PlayMaps.WoodlandI6C8CScenarioId)
+            if(layout.SourceId is PlayMaps.LongTractV2ScenarioId or PlayMaps.LongTractScenarioId or PlayMaps.CompactValleyScenarioId or PlayMaps.CompactValleyI6C2ScenarioId or PlayMaps.CompactValleyI6C8CScenarioId or PlayMaps.WoodlandScenarioId or PlayMaps.WoodlandI6C4ScenarioId or PlayMaps.WoodlandI6C8CScenarioId)
             {
                 // Трава остаётся цельной. Границы участка и контур действия появляются отдельно, не как постоянная сетка.
                 foreach(var lot in layout.IndustrialLots)
                 {
-                    bool wide=layout.SourceId is PlayMaps.LongTractScenarioId or PlayMaps.CompactValleyI6C8CScenarioId or PlayMaps.WoodlandI6C8CScenarioId;
+                    bool wide=layout.SourceId is PlayMaps.LongTractV2ScenarioId or PlayMaps.LongTractScenarioId or PlayMaps.CompactValleyI6C8CScenarioId or PlayMaps.WoodlandI6C8CScenarioId;
                     float x=wide?(lot.Cells.Min(c=>c.X)+lot.Cells.Max(c=>c.X))/2f:lot.Cells.Min(c=>c.X)+.5f;
                     float z=wide?(lot.Cells.Min(c=>c.Z)+lot.Cells.Max(c=>c.Z))/2f:lot.Cells.Min(c=>c.Z)+1;
                     if(layout.SourceId==PlayMaps.CompactValleyScenarioId)WorldModels.Part(ground,new BoxMesh{Size=new(1.98f,.01f,2.98f)},new Color("5c5344"),new(x,.008f,z));

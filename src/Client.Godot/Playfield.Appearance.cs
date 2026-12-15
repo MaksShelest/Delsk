@@ -58,7 +58,8 @@ public partial class Playfield
         column.AddChild(new Label {Text=L("Оформление мира","World appearance")});
         var pack=new OptionButton {Name="VisualPack",Disabled=!WorldSkins.HasRefresh};
         pack.AddItem(L("Текущее","Current"));
-        if(WorldSkins.HasRefresh)pack.AddItem(L("Обновлённое мультяшное","Cartoon refresh"));
+        if(WorldSkins.HasRefresh)pack.AddItem(L("Мультяшное 1.0","Cartoon 1.0"));
+        if(WorldSkins.HasCartoon2)pack.AddItem(L("Мультяшное 2.0","Cartoon 2.0"));
         column.AddChild(pack);
         var worldSet=new Button {Name="WorldSkinSet",FocusMode=FocusModeEnum.None};column.AddChild(worldSet);
         var peopleSet=new Button {Name="PeopleSkinSet",FocusMode=FocusModeEnum.None};column.AddChild(peopleSet);
@@ -81,7 +82,7 @@ public partial class Playfield
         void Update()
         {
             bool active=WorldSkins.Look!=null;
-            pack.Select(active?1:0);
+            pack.Select(WorldSkins.Nature!=null?2:active?1:0);
             worldSet.Visible=peopleSet.Visible=changeModel.Visible=!active;
             worldSet.Text=L("Здания, природа и техника: ","Buildings, nature and vehicles: ")+SetName(_appearance.WorldSet);
             peopleSet.Text=L("Набор персонажей: ","Character set: ")+SetName(_appearance.PeopleSet);
@@ -101,7 +102,10 @@ public partial class Playfield
         }
         string Toggle(string set)=>set==AppearancePreferences.Cozy?AppearancePreferences.Classic:AppearancePreferences.Cozy;
         pack.ItemSelected+=index=>{
-            _appearance=_appearance with { VisualPackId=index==1 ? AppearancePreferences.Refresh : "" };
+            _appearance=_appearance with { VisualPackId=index switch
+            {
+                2=>AppearancePreferences.Cartoon2,1=>AppearancePreferences.Refresh,_=>""
+            }};
             SaveAppearance();
             Update();
         };

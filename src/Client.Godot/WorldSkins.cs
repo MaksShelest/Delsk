@@ -98,6 +98,7 @@ public static partial class WorldSkins
 
     public static Node3D Resource(PresentationMarker marker)
     {
+        if(Nature!=null)return Nature.Resource(marker);
         if(Look!=null)return Look.Resource(marker);
         bool cozy=Preferences.ForModel("resource:"+marker.Label)==AppearancePreferences.Cozy;
         if(marker.Label is "grain" or "beet" or "milk" && !WorldArtScatter.ExperimentalCrops)

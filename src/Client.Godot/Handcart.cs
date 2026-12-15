@@ -60,16 +60,25 @@ public partial class PresentationStage
 
     private void DropHandcart(long owner)
     {
-        if (_handcarts.Remove(owner,out var node)) node.QueueFree();
+        if (!_handcarts.Remove(owner,out var node)) return;
+        node.GetParent().RemoveChild(node);
+        node.QueueFree();
     }
 
-    private void ShowHandcart(Node3D walker,PresentationActor actor)
+    private void ShowHandcart(Mover mover,PresentationActor actor)
     {
+        bool attached=WorldSkins.Nature!=null && actor.Handcart is {Attached:true};
+        if(mover.Towing!=attached)
+        {
+            mover.Towing=attached;
+            ResetLimbs(mover);
+        }
+        var walker=mover.Node;
         if (actor.Handcart is not { } cart) { DropHandcart(actor.Id); return; }
         var parent = cart.Attached ? walker : this;
         if (!_handcarts.TryGetValue(actor.Id,out var model))
         {
-            model = WorldModels.Handcart();
+            model = WorldSkins.Nature?.Handcart() ?? WorldModels.Handcart();
             parent.AddChild(model);
             _handcarts[actor.Id] = model;
         }

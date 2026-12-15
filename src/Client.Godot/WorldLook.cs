@@ -19,13 +19,35 @@ internal abstract class WorldLook
     internal abstract void Light(Godot.Environment sky, DirectionalLight3D sun, DirectionalLight3D fill);
 }
 
+// Второе оформление заменяет природу и мелкие объекты поверх архитектуры первого.
+// Удаление любого из пакетов не требует заглушек или изменения проекта.
+internal abstract class WorldNature
+{
+    internal abstract void Landscape(Node3D ground, PresentationFrame frame);
+    internal abstract int State(PresentationMarker marker);
+    internal abstract Node3D Resource(PresentationMarker marker);
+    internal abstract Node3D Handcart();
+}
+
 public static partial class WorldSkins
 {
     private static readonly WorldLook? Available = Discover();
     internal static WorldLook? Look { get; private set; }
     internal static bool HasRefresh => Available != null;
 
+    private static readonly WorldNature? AvailableNature = DiscoverNature();
+    internal static WorldNature? Nature { get; private set; }
+    internal static bool HasCartoon2 => AvailableNature != null;
+
     static partial void Register(ref WorldLook? look);
+    static partial void RegisterNature(ref WorldNature? nature);
+
+    private static WorldNature? DiscoverNature()
+    {
+        WorldNature? nature = null;
+        if (HasRefresh) RegisterNature(ref nature);
+        return nature;
+    }
 
     private static WorldLook? Discover()
     {
@@ -41,7 +63,8 @@ public static partial class WorldSkins
     public static void Configure(AppearancePreferences preferences)
     {
         var normalized = preferences.Normalize();
-        Look = normalized.VisualPackId == AppearancePreferences.Refresh ? Available : null;
+        Nature = normalized.VisualPackId == AppearancePreferences.Cartoon2 ? AvailableNature : null;
+        Look = normalized.VisualPackId == AppearancePreferences.Refresh || Nature != null ? Available : null;
         Preferences = Look == null ? normalized with { VisualPackId = "" } : normalized;
         Revision++;
     }

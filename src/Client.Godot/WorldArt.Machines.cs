@@ -111,7 +111,9 @@ public static partial class WorldArt
         }
     }
 
-    private static void Truck(Pen pen, Color paint)
+    static partial void FinishFreight(Pen body,string model);
+
+    private static void Truck(Pen pen, Color paint, bool tandem=false)
     {
         pen.Box(new(0, 0.28f, 0.15f), new(0.7f, 0.18f, 1.35f), new Color("4a524e"));
         pen.Box(new(0, 0.48f, -0.48f), new(0.66f, 0.32f, 0.42f), paint);
@@ -122,8 +124,8 @@ public static partial class WorldArt
         foreach (float x in new[] { -1f, 1f })
         {
             Wheel(pen, new(x * 0.4f, 0.16f, -0.5f), 0.16f, false);
-            Wheel(pen, new(x * 0.4f, 0.16f, 0.18f), 0.16f, false);
-            Wheel(pen, new(x * 0.4f, 0.16f, 0.42f), 0.16f, false);
+            Wheel(pen, new(x * 0.4f, 0.16f, tandem ? 0.118f : 0.18f), 0.16f, false);
+            Wheel(pen, new(x * 0.4f, 0.16f, tandem ? 0.476f : 0.42f), 0.16f, false);
             pen.Box(new(x * 0.36f, 0.28f, -0.5f), new(0.06f, 0.1f, 0.22f), paint.Darkened(0.18f));
         }
         pen.Sphere(new(-0.22f, 0.4f, -0.68f), new(0.04f, 0.035f, 0.02f), new Color("f6f3df"), 5, 3);
