@@ -185,6 +185,37 @@ public sealed class ExtractionLogisticsTests
     }
 
     [Fact]
+    public void HalfFullBagCannotRestockTheWorkshopFromItsOwnInput()
+    {
+        // Как у NPC 4 в (11,4) на t7402. При 9 зерна есть место ещё для
+        // 5 древесины. На входе 6, так что старый план снимал 5 и возвращал их же.
+        var d = EquipmentClassesI6C22Tests.Session().Engine.Configuration();
+        var s = new GameSession(new(d with
+        {
+            Participants = [..d.Participants.Select(a => a.Id == 1 ? a with { InventoryCapacity = 20 } : a)]
+        }));
+        void Gather(string item, long quantity)
+        {
+            Move(s,d.ResourceNodes.Single(n => n.ItemId == item && n.Rules!.Public).Position);
+            Step(s,new(ActionKind.Harvest,ItemId:item,Quantity:quantity));
+            Idle(s);
+        }
+        var input = Enterprise(s).InputId;
+        Gather("wood",6);
+        Put(s,input,"wood",6);
+        Gather("grain",9);
+        Move(s,Inventory(s,input).Position);
+        Assert.Equal(6,FleetE1Tests.Stock(s,input,"wood"));
+        Assert.Equal(9,FleetE1Tests.Stock(s,Carrier(s),"grain"));
+        var npc = NpcEconomyG1Tests.Controller(1);
+        var plan = Assert.Single(npc.AdvisoryOptions(s.Engine.ObserveController(npc.Actor,true)),
+            p => p.Goal == "SupplyProduction");
+        Assert.DoesNotContain(plan.Actions,a => a.Kind == ActionKind.Transfer && a.Source == input);
+        Assert.Contains(plan.Actions,a => a.Kind == ActionKind.Harvest && a.ItemId == "wood" && a.Quantity == 5);
+        Assert.Contains(plan.Actions,a => a.Kind == ActionKind.Transfer && a.Destination == input && a.Quantity == 5);
+    }
+
+    [Fact]
     public void SalePlanUsesTheHopperBeforeNearbyProductionInputs()
     {
         var s = FullHopper(false);

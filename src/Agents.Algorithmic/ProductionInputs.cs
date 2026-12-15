@@ -10,7 +10,7 @@ public sealed partial class AlgorithmicController
 
     // Запас, уже лежащий на входе, нельзя предлагать как источник очередной поставки туда же.
     private static ControllerObservation SupplySources(ControllerObservation o, ControllerInventory input) =>
-        RecipeStaffing(o) ? o with { Inventories = [..o.Inventories.Where(i => i.Id != input.Id)] } : o;
+        o with { Inventories = [..o.Inventories.Where(i => i.Id != input.Id)] };
 
     // У развёрнутой мобильной машины бункер и кузов имеют один ID.
     // Бункер доступен владельцу пешком. В пути и в управляемом кузове товар
