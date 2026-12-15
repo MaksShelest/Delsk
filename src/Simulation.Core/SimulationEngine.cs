@@ -157,6 +157,7 @@ public sealed partial class SimulationEngine
         try
         {
             StepPhaseBoundary?.Invoke(-1);
+            _motionAttempts.Clear();
             ++Tick; _phase = 0; AdvanceFleet(); AdvanceStorageConstruction(); AdvanceWorkshopInstallations(); AdvanceProductionContent(); AdvanceOverflow(); AdvanceResourceIntervals(); MaintainRoadFreightTimes(); ApplyWages();
             var due = _pending.Where(c => c.NotBeforeTick <= Tick).ToArray();
             foreach (var c in due) _pending.Remove(c);

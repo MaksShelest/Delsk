@@ -34,6 +34,9 @@ internal sealed class EconomySeries
     private readonly HashSet<string> products;
     private readonly SimulationEngine engine;
     private readonly bool diagnostics;
+    private readonly MovementMonitor movement = new();
+    private bool watch;
+    private readonly List<object> delays = [];
     private long sequence;
     private readonly Stopwatch timer = new();
     private readonly List<object> windows = [];
@@ -68,6 +71,19 @@ internal sealed class EconomySeries
 
     private void Sample(WorldView w)
     {
+        if (watch)
+        {
+            movement.Sample(engine);
+            foreach (var state in movement.Current)
+            {
+                if (state.WaitTicks == state.Threshold || state.InCycle && state.WaitTicks is 1 or 2 ||
+                    state.LastAttempt == w.Tick && state.WaitTicks > 0 && state.EpisodeAttempts == 1 ||
+                    state.Resolution == "Resumed" && state.LastConflict == w.Tick-1 && state.MaxWait >= state.Threshold)
+                {
+                    if (delays.Count < 256) delays.Add(new { w.Tick, state });
+                }
+            }
+        }
         foreach (var p in w.Participants)
         {
             if (!actors.TryGetValue(p.Id.Value, out var a)) continue;
@@ -145,6 +161,9 @@ internal sealed class EconomySeries
                 harvest[key] = harvest.GetValueOrDefault(key) + e.Quantity;
             }
             if (e.ActorId is not { } id || !actors.TryGetValue(id.Value,out var a)) continue;
+            if (watch && e.Type is "ProductionCompleted" or "CapitalSaleSettled" or "ProvincialOutputPurchased"
+                or "DeliveryReceived" or "MovementArrived" or "EquipmentCycleCompleted")
+                a.Metrics["last." + e.Type] = w.Tick;
             if (e.Type == "EmploymentAssessed" && lines.Contains(e.EntityId)) a.Add("hire." + e.ReasonCode);
             if (e.Type == "ProductionBatchStarted") a.Add("ingredients",price[e.ItemId] * e.Quantity);
             if (e.Type is "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived" && e.AmountMinor > 0)
@@ -195,10 +214,12 @@ internal sealed class EconomySeries
 
     public static int Run(string[] args)
     {
-        if (args.Length != 9 || !ulong.TryParse(args[3],out ulong seed) || !int.TryParse(args[4],out int count)
+        bool watch = args[0] == "--study-e53";
+        int interval = 0;
+        if (!(args.Length == 9 || watch && args.Length == 10 && int.TryParse(args[9],out interval) && interval > 0) || !ulong.TryParse(args[3],out ulong seed) || !int.TryParse(args[4],out int count)
             || !long.TryParse(args[5],out long ticks) || ticks is < 1 or > 100000 || args[6] is not ("ordinary" or "strategic")
             || args[7] is not ("brief" or "detail" or "full") || File.Exists(args[8]))
-            throw new ArgumentException("--study-e52 MAP PROFILE SEED NPC TICKS ordinary|strategic brief|detail|full NEW_JSON");
+            throw new ArgumentException("--study-e52 MAP PROFILE SEED NPC TICKS ordinary|strategic brief|detail|full NEW_JSON [CHECKPOINT_INTERVAL]");
         var profile = EconomyProfile.Load(args[2]);
         var balance = VNextBalanceReader.Load("config/vnext/balance.b1.json");
         if (!balance.IsValid || profile.VNext?.FullBalanceSha256 != balance.Sha256) throw new ArgumentException("Balance mismatch");
@@ -207,10 +228,22 @@ internal sealed class EconomySeries
             NpcProductionPolicy:args[6] == "ordinary" ? null : OrdinaryGameOptions.StrategicMedium),vnextBalance:balance.Balance);
         var engine = new SimulationEngine(game.Scenario);
         var series = new EconomySeries(engine,game.Scenario,args[7] != "brief");
+        series.watch = watch;
         var session = new GameSession(engine) { AggregateOnly = args[7] == "full" ? null : series.Sample };
         if (args[7] == "full") session.StateSampled += series.Sample;
         session.ControllerDecided += series.Decision;
-        AutonomousRun.Configure(session,game.Scenario,"scenarios/baseline-controllers.json",economics:profile,selfBallots:true,ordinary:game);
+        AutonomousRun.Configure(session,game.Scenario,"scenarios/baseline-controllers.json",economics:profile,selfBallots:!watch,ordinary:game);
+        var elections = new ResearchElectionPolicy(false,"self",true);
+        using var trace = interval == 0 ? null : new StreamWriter(new FileStream(args[8]+".jsonl",FileMode.CreateNew));
+        if (trace is not null) session.ControllerDecided += t =>
+        {
+            var o = t.Observation;
+            trace.WriteLine(JsonSerializer.Serialize(new { t.Tick, id = t.Actor.Value, o.Participant.Position,
+                t.Decision.Goal,t.Decision.Reason, actions=t.Decision.Actions.Select(a => new
+                { a.Kind,a.ItemId,a.Quantity,a.Source,a.Destination,a.Target,a.VehicleId }), t.Feedback,
+                input=o.Enterprises.Select(e => e.InputId), equipment=o.Equipment.Select(e => new { e.Id, e.StorageId, e.ReasonCode }),
+                stock=o.Inventories.Where(i=>i.OccupiedVolume>0).Select(i=> new { i.Id,i.Stock }) },SimulationJson.Options));
+        };
         var times = new Dictionary<string,long>();
         if (series.diagnostics)
         {
@@ -244,7 +277,18 @@ internal sealed class EconomySeries
         while (engine.Tick < ticks)
         {
             session.Step();
-            if (engine.WaitingForBallots && !session.PumpVoting()) throw new InvalidOperationException("Voting stalled");
+            if (watch)
+            {
+                elections.ResolveBoundary(session,new(1),ticks,false);
+                if (interval > 0 && engine.Tick % interval == 0)
+                {
+                    trace!.Flush();
+                    var file = args[8]+"."+engine.Tick;
+                    File.WriteAllText(file+".checkpoint",CheckpointStore.Encode(session));
+                    File.WriteAllBytes(file+".motion",JsonSerializer.SerializeToUtf8Bytes(series.movement.Capture(),SimulationJson.Options));
+                }
+            }
+            else if (engine.WaitingForBallots && !session.PumpVoting()) throw new InvalidOperationException("Voting stalled");
         }
         series.timer.Stop();
         var w = engine.Inspect();
@@ -268,6 +312,7 @@ internal sealed class EconomySeries
             w.ConfigHash, hash = engine.ComputeStateHash(),
             commands = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(session.CommandTape,SimulationJson.Options))),
             ms = series.timer.ElapsedMilliseconds, peakMiB = Process.GetCurrentProcess().PeakWorkingSet64 / 1048576,
+            movement = watch ? series.movement.Capture() : null, series.delays,
             series.windows, phaseMs = times.OrderByDescending(x => x.Value).Take(15).ToDictionary(x => x.Key,x => x.Value*1000/Stopwatch.Frequency), game.Scenario.StartingSpecializationRoster, series.actors,
             xp = series.actors.Keys.SelectMany(id => engine.DevelopmentOf(new(id))!.Experience),
             w.Enterprises, w.Equipment, w.Logistics,
