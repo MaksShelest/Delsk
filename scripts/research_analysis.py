@@ -567,7 +567,10 @@ def check_stream(stream):
             raise Excluded('превышен предел распакованных данных')
         data = tail + block
         lower = data.lower()
-        if re.search(rb"\bsk-[a-z0-9_-]{12,}", lower) or any(tag in lower for tag in (b'authorization', b'bearer ', b'api_key', b'apikey', b'api-key',
+        # On multi-GiB decision logs skip the word-boundary scan when the
+        # required literal is absent. Both checks include the previous tail.
+        key_match = b'sk-' in lower and re.search(rb"\bsk-[a-z0-9_-]{12,}", lower)
+        if key_match or any(tag in lower for tag in (b'authorization', b'bearer ', b'api_key', b'apikey', b'api-key',
                  b'password', b'secret', b'"token"', b'access_token', b'accesstoken', b'auth-token', b'headers', b'lab-token', b'refresh_token', b'auth_token', b'token=', b'token:')):
             raise Filtered('фильтр секретов обнаружил потенциально чувствительные данные')
         tail = data[-128:]

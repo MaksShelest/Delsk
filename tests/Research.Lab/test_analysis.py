@@ -1,4 +1,5 @@
 """E4.1. Снимок исследователя не меняет попытку и не использует открытую форму."""
+import hashlib
 import gzip
 import io
 import json
@@ -9,10 +10,17 @@ import unittest
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'scripts'))
-from research_analysis import Snapshot
+from research_analysis import Filtered, Snapshot, check_stream
 
 
 class AnalysisTests(unittest.TestCase):
+    def test_decision_archive_filter_scans_keys_across_a_read_boundary(self):
+        prefix = b' ' * (1024**2 - 1)
+        with self.assertRaises(Filtered):
+            check_stream(io.BytesIO(prefix + b'SK-' + b'0' * 12))
+        sample = prefix + b'ExampleKeyWithNoPrefix'
+        self.assertEqual((len(sample), hashlib.sha256(sample).hexdigest()), check_stream(io.BytesIO(sample)))
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
