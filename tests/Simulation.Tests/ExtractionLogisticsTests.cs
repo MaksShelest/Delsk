@@ -15,9 +15,25 @@ public sealed class ExtractionLogisticsTests
     private static EnterpriseView Enterprise(GameSession s) => Assert.Single(s.Engine.Observe(new(1)).OwnEnterprises);
     private static LogisticsView Truck(GameSession s) => Assert.Single(s.Engine.Observe(new(1)).OwnLogistics);
 
-    private static GameSession FullHopper(bool withTruck)
+    private static GameSession FullHopper(bool withTruck, bool withWarehouse = false)
     {
         var s = EquipmentClassesI6C22Tests.Session();
+        if (withWarehouse)
+        {
+            var d = s.Engine.Configuration();
+            var depots = FleetE1Tests.FreightDefinition();
+            var layout = d.Layout!;
+            var road = layout.RoadCenterCells.Union(depots.Layout!.RoadCenterCells).ToArray();
+            s = new GameSession(new(d with
+            {
+                Buildings = [..depots.Buildings!.Where(b => b.Id != 10)], Plots = depots.Plots,
+                Layout = layout with
+                {
+                    IndustrialLots = depots.Layout.IndustrialLots, RoadCenterCells = road,
+                    RoadCorridorCells = road, InitialCityDirtCells = road
+                }
+            }));
+        }
         var machine = EquipmentClassesI6C22Tests.Buy(s, "wood");
         var site = s.Engine.Configuration().ResourceNodes.Single(n => n.ItemId == "wood" && !n.Rules!.Public).Position;
         FleetE1Tests.Board(s, machine);
@@ -108,9 +124,12 @@ public sealed class ExtractionLogisticsTests
     [Fact]
     public void AssignedVehicleCanStartWhileOwnerContinuesAnotherJourney()
     {
-        var s = FullHopper(true);
+        var s = FullHopper(true,withWarehouse:true);
         var machine = Harvester(s);
         var production = Enterprise(s);
+        var warehouse = Warehouse(s);
+        Step(s,new(ActionKind.QueueLogisticsJob,Logistics:Truck(s).Id,Destination:warehouse,Enabled:true));
+        Step(s,new(ActionKind.SetLogisticsEnabled,Logistics:Truck(s).Id,Direction:LogisticsDirection.Output,Enabled:true));
         Step(s, new(ActionKind.SetProductionEnabled, Enterprise: production.Id, Enabled: true));
         Step(s, new(ActionKind.MoveTo, Target: new(59, 15)));
         var controller = NpcEconomyG1Tests.Controller(1);
@@ -126,9 +145,70 @@ public sealed class ExtractionLogisticsTests
         Assert.NotNull(Truck(s).Trip);
         s.AdvanceTo(s.Engine.Tick + 300);
         Assert.True(Truck(s).CompletedTrips > 1);
+        Assert.Contains(Truck(s).Queue,j => j.Enabled && j.Source == machine.StorageId && j.LastServed > 0);
+        Assert.Contains(Truck(s).Queue,j => j.Enabled && j.OwnDestination == warehouse && j.LastServed > 0);
+        Assert.True(FleetE1Tests.Stock(s,warehouse,"plank") > 0);
         Assert.True(Harvester(s).CompletedCycles > machine.CompletedCycles);
         Assert.True(Enterprise(s).CompletedBatches > production.CompletedBatches);
         MobileEquipmentI4Tests.Exact(s);
+    }
+
+    [Fact]
+    public void OwnerCanTakeUnreservedWoodWhileTheTruckServesAnotherRoute()
+    {
+        var s = FullHopper(true,withWarehouse:true);
+        var machine = Harvester(s);
+        var warehouse = Warehouse(s);
+        Step(s,new(ActionKind.SetTransportRoute,Logistics:Truck(s).Id,Source:machine.StorageId,
+            Destination:warehouse,ItemId:"wood",Enabled:true));
+        Step(s,new(ActionKind.SetProductionEnabled,Enterprise:Enterprise(s).Id,Enabled:true));
+        for (int i=0; i<10 && Truck(s).Trip is null; ++i) s.Step();
+        var trip = Assert.IsType<LogisticsTripView>(Truck(s).Trip);
+        Assert.Equal(warehouse,trip.Freight!.Destination);
+        var stock = Assert.Single(Inventory(s,machine.StorageId).Stock);
+        Assert.Equal(trip.Quantity,stock.Reserved);
+        long first = s.Engine.Tick;
+        var controller = NpcEconomyG1Tests.Controller(1);
+        var bag = Carrier(s);
+        GameAction[] Actions() => s.CommandTape.Where(c => c.Command.IssuedAtTick >= first)
+            .Select(c => c.Command.Action).ToArray();
+        bool TookWood(GameAction a) => a.Kind == ActionKind.Transfer && a.Source == machine.StorageId && a.Destination == bag;
+        NpcEconomyG1Tests.Drive(s,controller,() => Actions().Any(TookWood),100);
+        Assert.DoesNotContain(Actions(),a => a.Kind == ActionKind.SetTransportRoute);
+        var transfer = Assert.Single(Actions(),TookWood);
+        Assert.InRange(transfer.Quantity,1,stock.Quantity-stock.Reserved);
+        s.AdvanceTo(s.Engine.Tick+120);
+        Assert.True(Truck(s).CompletedTrips > 0);
+        Assert.True(FleetE1Tests.Stock(s,bag,"wood") > 0);
+        Assert.True(FleetE1Tests.Stock(s,warehouse,"wood") >= trip.Quantity);
+        MobileEquipmentI4Tests.Exact(s);
+    }
+
+    [Fact]
+    public void SalePlanUsesTheHopperBeforeNearbyProductionInputs()
+    {
+        var s = FullHopper(false);
+        var machine = Harvester(s);
+        var input = Enterprise(s).InputId;
+        Move(s,machine.Position);
+        Step(s,new(ActionKind.Transfer,Source:machine.StorageId,Destination:Carrier(s),ItemId:"wood",Quantity:20));
+        Idle(s);
+        Put(s,input,"wood",20);
+        s.AdvanceTo(s.Engine.Tick+50);
+        Assert.Equal(20,FleetE1Tests.Stock(s,input,"wood"));
+        Assert.Equal("NoOutputSpace",Harvester(s).ReasonCode);
+
+        // Контролируем только публичное предложение для расчёта плана. Мир не меняется.
+        var npc = NpcEconomyG1Tests.Controller(1);
+        var observation = s.Engine.ObserveController(npc.Actor,true);
+        var preview = observation with
+        {
+            CapitalOffers = [new(1,"wood",2,1000,new(16,5),null,0)]
+        };
+        var sale = Assert.Single(npc.AdvisoryOptions(preview),p => p.Goal == "HarvestForSale");
+        var pickup = Assert.Single(sale.Actions,a => a.Kind == ActionKind.Transfer);
+        Assert.Equal(machine.StorageId,pickup.Source);
+        Assert.Equal(2,pickup.Quantity);
     }
 
     [Theory]
