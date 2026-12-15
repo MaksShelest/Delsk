@@ -8,6 +8,46 @@ namespace Simulation.Tests;
 public sealed class TrafficRecoveryTests
 {
     [Fact]
+    public void WideBodyBacksOutOfPrivateDeadEndAlongTheReservedEdgeAndRestoresMidway()
+    {
+        var world = I2Fixture.Definition(offroad:true);
+        var site = world.ResourceNodes[0] with { Rules = new(Public:false) };
+        Cell[] walls = [new(43,4),new(45,4),new(44,5)];
+        world = world with
+        {
+            ResourceNodes = [..world.ResourceNodes,..walls.Select(c=>site with{Position=c})],
+            Layout = world.Layout! with
+            {
+                ResourceDistricts = [..world.Layout.ResourceDistricts.Select(d=>d.Cells.Contains(site.Position)
+                    ? d with { Cells = [..d.Cells,..walls] }
+                    : d)]
+            }
+        };
+        var s = new GameSession(new(world));
+        Cell exit = new(44,3), end = new(44,4);
+        var car = I1Fixture.Car(s,"trakt_d1",start:exit);
+        I1Fixture.Move(s,end);
+        long units = BillingE3Tests.TotalUnits(s);
+        I2Fixture.Step(s,new(ActionKind.MoveTo,Target:exit));
+        for (int i=0;i<10 && I2Fixture.Traffic(s,car.Id).Progress==0;i++) s.Step();
+        var motion = I2Fixture.Traffic(s,car.Id);
+        Assert.InRange(motion.Progress,1,799);
+        Assert.Equal(exit,motion.Path[motion.Index+1]);
+        Assert.Equal(1,s.Engine.InspectFleet()!.Vehicles.Single().FacingZ);
+        var restored = CheckpointStore.Decode(CheckpointStore.Encode(s));
+        for (int i=0;i<20 && s.Engine.Observe(new(1)).Participant.Busy;i++)
+        {
+            s.Step();
+            restored.Step();
+        }
+        Assert.Equal(s.Engine.ComputeStateHash(),restored.Engine.ComputeStateHash());
+        Assert.False(s.Engine.Observe(new(1)).Participant.Busy);
+        Assert.Equal(exit,s.Engine.Observe(new(1)).Participant.Position);
+        Assert.Equal(1,s.Engine.InspectFleet()!.Vehicles.Single().FacingZ);
+        Assert.Equal(units,BillingE3Tests.TotalUnits(s)); // Плата за дороги на грунте вне сети не начисляется.
+    }
+
+    [Fact]
     public void OwnerOnlyStepsAsideForOwnActiveFreightAfterARealWait()
     {
         var line = ExtractionLogisticsTests.FullHopper(true);
@@ -145,8 +185,21 @@ public sealed class TrafficRecoveryTests
         Assert.DoesNotContain(s.Engine.EventsSince(0),e=>e.Type=="MovementArrived" && e.Tick>=tick);
         Assert.Contains(s.Engine.EventsSince(0),e=>e.Type=="MovementBlocked");
         Assert.Equal(stop,Person(s,2).Position);
+        Assert.True(item.WaitSinceProgress > 0);
+        var monitor = new MovementMonitor(report);
+        Start(s,(1,stop));
+        monitor.Sample(s.Engine);
+        s.Step();
+        monitor.Sample(s.Engine);
+        var retry = monitor.Capture().Objects.Single(x=>x.Id==car.Id);
+        Assert.Equal(item.LastProgress,retry.LastProgress);
+        Assert.True(retry.WaitSinceProgress>item.WaitSinceProgress);
+        Assert.True(retry.WaitTicks<retry.Threshold && retry.Warning);
+        Finish(s);
         I2Fixture.Move(s,new(19,1),2);
         I2Fixture.Move(s,stop);
+        monitor.Sample(s.Engine);
+        Assert.Equal(0,monitor.Capture().Objects.Single(x=>x.Id==car.Id).WaitSinceProgress);
         Assert.Equal(stop,Person(s,1).Position);
     }
 

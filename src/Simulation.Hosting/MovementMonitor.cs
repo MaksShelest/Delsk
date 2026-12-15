@@ -9,7 +9,7 @@ public sealed record MovementStatus(string Kind, long Id, long Owner, Cell Posit
     long Conflicts, long Cycles, long Resolved, long Threshold, bool Warning, long LastConflict,
     string WorstReason, long WorstBlockerId, string WorstBlockerKind, long WorstTick, long Progress, long TripId,
     long WorstThreshold, long LongWait, long Edge = 0, int Bearing = 0, int LaneX = 0, int LaneZ = 0,
-    long EpisodeAttempts = 0, bool InCycle = false, string Operation = "");
+    long EpisodeAttempts = 0, bool InCycle = false, string Operation = "", long WaitSinceProgress = 0);
 
 // Счётчики ограничены числом участников и машин. Восстанавливаются из отчёта, а не из состояния Core.
 public sealed class MovementMonitor
@@ -60,6 +60,10 @@ public sealed class MovementMonitor
             // Ожидаемое время фиксируется в начале плеча. Отдельно даём запас на очередь и повороты.
             long threshold = same ? old!.Threshold : 12 + Math.Min(120,expected/2) +
                 _frames.Values.Count(v => v.Target.HasValue && v.Next == f.Next)*2;
+            // Повторная выдача оборванного задания открывает новый эпизод. Сохраняем
+            // число реально проведённых в очереди тиков до физического продвижения.
+            // Паузы между заданиями, ожидание денег и персонала сюда не входят.
+            long stalled = moved ? 0 : (old?.WaitSinceProgress ?? 0) + (wait > 0 ? 1 : 0);
             bool cycle = wait > 0 && Cycle(f);
             long attempts = (wait > 0 ? old?.EpisodeAttempts ?? 0 : 0) + f.Attempts;
             string reason = !active ? "Idle" : economic ? f.Reason : moved ? "Moving" :
@@ -77,11 +81,11 @@ public sealed class MovementMonitor
                 (old?.TotalWait ?? 0)+(wait > 0 ? 1 : 0),(old?.Replans ?? 0)+f.Attempts,
                 f.Attempts > 0 ? _tick : old?.LastAttempt ?? 0,reason,f.BlockerKind,f.BlockerId,resolution,
                 (old?.Conflicts ?? 0)+(wait == 1 ? 1 : 0),(old?.Cycles ?? 0)+(cycle && old?.InCycle != true ? 1 : 0),
-                (old?.Resolved ?? 0)+(resumed ? 1 : 0),threshold,wait >= threshold,wait > 0 ? _tick : old?.LastConflict ?? 0,
+                (old?.Resolved ?? 0)+(resumed ? 1 : 0),threshold,wait >= threshold || wait > 0 && stalled >= 2*threshold,wait > 0 ? _tick : old?.LastConflict ?? 0,
                 worst ? reason : old?.WorstReason ?? "",worst ? f.BlockerId : old?.WorstBlockerId ?? 0,
                 worst ? f.BlockerKind : old?.WorstBlockerKind ?? "",worst ? _tick : old?.WorstTick ?? 0,
                 (old?.Progress ?? 0)+(moved ? 1 : 0),f.TripId,worst ? threshold : old?.WorstThreshold ?? 0,
-                (old?.LongWait ?? 0)+(wait == threshold ? 1 : 0),f.Edge,f.Bearing,f.LaneX,f.LaneZ,attempts,cycle,f.Reason);
+                (old?.LongWait ?? 0)+(wait == threshold ? 1 : 0),f.Edge,f.Bearing,f.LaneX,f.LaneZ,attempts,cycle,f.Reason,stalled);
         }
     }
 }

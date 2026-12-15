@@ -52,6 +52,9 @@ def motion_text(item):
         label += f" · ожидает {item['waitTicks']} тиков"
         if item.get('threshold'):
             label += f" (порог {item['threshold']})"
+        stalled = item.get('waitSinceProgress')
+        if type(stalled) is int and stalled > item['waitTicks']:
+            label += f" · суммарное ожидание без продвижения {stalled} тиков"
         if item.get('lastProgress'):
             label += f" · последнее продвижение t{item['lastProgress']}"
         if item.get('blockerKind'):

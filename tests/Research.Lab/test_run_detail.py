@@ -198,6 +198,16 @@ class RunDetailTests(unittest.TestCase):
         self.assertIn('resolved-settings.json', brief)
         self.assertNotIn('resolved-settings.json', required_files(self.job, self.meta['plan'], True))
 
+    def test_reissued_route_carries_unresolved_wait_into_a_new_attempt(self):
+        vehicle = self.diagnostic['movement']['objects'][-1]
+        vehicle.update(reason='RepeatedReplan', waitTicks=3, maxWait=82, waitSinceProgress=2162,
+                       totalWait=2162, threshold=16, lastProgress=50, warning=True)
+        health = simulation_health(self.summary, self.diagnostic, {})
+        alert = ' '.join(health['alerts'])
+        self.assertIn('ожидает 3 тиков', alert)
+        self.assertIn('без продвижения 2162 тиков', alert)
+        self.assertIn('продвижение t50', alert)
+
     def test_short_resolved_delays_and_economic_pauses_are_not_stalls(self):
         vehicle = self.diagnostic['movement']['objects'][-1]
         vehicle.update(reason='Moving', waitTicks=0, maxWait=2, warning=False, longWait=0)

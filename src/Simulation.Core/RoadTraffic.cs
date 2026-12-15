@@ -188,6 +188,9 @@ public sealed partial class SimulationEngine
                 return at==target;
             }
             var next=t.Path[t.Index+1];int dx=next.X-at.X,dz=next.Z-at.Z;
+            // The directed edge and the retained bearing identify a reverse even
+            // after loading midway. No second route, position or speed is needed.
+            bool reverse=UsesFreeVehicleControl && dx==-vehicle.FacingX && dz==-vehicle.FacingZ;
             if(UsesFreeVehicleControl&&!HasRoadProgress(t))
             {
                 if (!ControlCellAllowed(vehicle,next))
@@ -200,12 +203,22 @@ public sealed partial class SimulationEngine
                 {
                     if(timeLeft<MotionTimeScale/TravelQuantaPerTick)break;
                     AdvanceSteering(vehicle,dx,dz);
-                    if (!manual && Traffic(vehicle.Id).Reason=="TurnSpaceOccupied")
+                    if (manual || Traffic(vehicle.Id).Reason!="TurnSpaceOccupied")
+                    {
+                        vehicle=FindBody(vehicle.Id)!;
+                        break;
+                    }
+                    // A wide body can enter a private cul-de-sac nose first but
+                    // cannot sweep through its neighbours. Only back out straight,
+                    // centred, off the road, before a turn has begun. The ordinary
+                    // checks below still reserve both cells and consume travel time.
+                    if (!reverse || !WideBody(vehicle) || IsSteering(t) ||
+                        RoadLevel(at)!=0 || RoadLevel(next)!=0 ||
+                        Steering(vehicle,t) is not { LaneX:0,LaneZ:0 })
                     {
                         BlockedApproach(vehicle,target,next,"TurnSpaceOccupied");
                         return false;
                     }
-                    vehicle=FindBody(vehicle.Id)!;break;
                 }
             }
             if(UsesFreeVehicleControl&&timeLeft==MotionTimeScale/TravelQuantaPerTick)
@@ -250,10 +263,12 @@ public sealed partial class SimulationEngine
                 var b=_bypasses[i];if(!b.Closing&&!b.Users.Contains(vehicle.Id)&&b.Path.Skip(1).SkipLast(1).Contains(next))
                     _bypasses[i]=b with{Users=[..b.Users.Append(vehicle.Id).Order()]};
             }
-            vehicle=vehicle with{FacingX=dx,FacingZ=dz};
-            if(_vehicles.TryGetValue(vehicle.Id,out var owned))_vehicles[vehicle.Id]=owned with{FacingX=dx,FacingZ=dz};
-            else _traffic[vehicle.Id]=t=t with{FacingX=dx,FacingZ=dz};
-            if(vehicle.Driver!=0){_actors[vehicle.Driver].FacingX=dx;_actors[vehicle.Driver].FacingZ=dz;}
+            if (!reverse)
+            {
+                vehicle=vehicle with{FacingX=dx,FacingZ=dz};
+                SetBodyFacing(vehicle,dx,dz);
+                t=Traffic(vehicle.Id);
+            }
             if(progress>=800)
             {
                 // Both cells and the edge were exclusive until arrival at the next centre.
@@ -263,7 +278,7 @@ public sealed partial class SimulationEngine
                 if(vehicle.Driver!=0)
                 {
                     var actor=_actors[vehicle.Driver];actor.Position=next;actor.OffsetX=actor.OffsetZ=TravelCenter;
-                    actor.FacingX=dx;actor.FacingZ=dz;_economy.Inventories[actor.Inventory].Position=next;
+                    actor.FacingX=vehicle.FacingX;actor.FacingZ=vehicle.FacingZ;_economy.Inventories[actor.Inventory].Position=next;
                     foreach(var transfer in _transfers.Values.Where(t=>t.Owner.Value==actor.Id).ToArray())CancelTransfer(transfer,"LeftTransferLocation");
                 }
                 t=t with{Index=t.Index+1,Progress=0,ProgressFraction=0,WaitingSince=0,StoppedSince=0,Reason="Moving"};
