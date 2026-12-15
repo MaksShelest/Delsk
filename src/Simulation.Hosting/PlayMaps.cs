@@ -1,15 +1,20 @@
+using Simulation.Core;
+
 namespace Simulation.Hosting;
 
 /// <summary>Prepared maps only. Reading this catalog does not start a world.</summary>
 public static class PlayMaps
 {
-    public static readonly string[] UserCatalog=[CompactValley,Second,LongTract];
+    public static readonly string[] UserCatalog=[Default,CompactValley,Second,LongTract];
+    public const string Default=LongTractV2;
+    public const string LongTractV2="long-tract-v2";
+    public const string LongTractV2ScenarioId="long_tract_v2";
     public const string LongTract="long-tract";
     public const string LongTractScenarioId="long_tract_v1";
     public const string SmallRiver="small-river";
     public const string LargeDistricts="large-districts";
     public const string CompactValley="compact-valley";
-    public static bool IsDesigned(string key)=>key is SmallRiver or LargeDistricts or CompactValley or Second or LongTract;
+    public static bool IsDesigned(string key)=>key is SmallRiver or LargeDistricts or CompactValley or Second or LongTract or LongTractV2;
     public const string CompactValleyScenarioId="compact_valley_i6c21";
     public const string CompactValleyI6C8CScenarioId="compact_valley_i6c8c";
     public const string CompactValleyI6C2ScenarioId="compact_valley_i6c2";
@@ -18,7 +23,7 @@ public static class PlayMaps
     public const string WoodlandI6C8CScenarioId="woodland_region_i6c8c";
     public const string FourQuarters="four-quarters";
     public const string CityCorridor="city-corridor";
-    public static readonly string[] All=[First,Second,Third,FourQuarters,CityCorridor,SmallRiver,LargeDistricts,CompactValley,LongTract];
+    public static readonly string[] All=[First,Second,Third,FourQuarters,CityCorridor,SmallRiver,LargeDistricts,CompactValley,LongTract,LongTractV2];
     public const string First = "first";
     public const string FirstScenarioId="presentation-map-one-v3";
     public const string CurrentSecondScenarioId="presentation-map-two-v3";
@@ -35,6 +40,7 @@ public static class PlayMaps
     };
     public static string Resource(string key) => key switch
     {
+        LongTractV2 => "Play.long-tract-v2.json",
         LongTract => "Play.long-tract-v1.json",
         SmallRiver => "Play.small-river.json",
         LargeDistricts => "Play.large-districts.json",
@@ -46,14 +52,56 @@ public static class PlayMaps
         Second => "Play.presentation-map-two-v3.json",
         _ => throw new ArgumentOutOfRangeException(nameof(key))
     };
-    public static string KeyForScenario(string id) => id == LongTractScenarioId ? LongTract : id is "compact_valley" or CompactValleyScenarioId or CompactValleyI6C2ScenarioId or CompactValleyI6C8CScenarioId ? CompactValley : id=="small_river" ? SmallRiver : id=="large_districts" ? LargeDistricts : id=="four-corners-v1" ? FourQuarters : id=="city-corridor-v1" ? CityCorridor : (id == ThirdScenarioId || id == "presentation-map-three-v1") ? Third : (id == SecondScenarioId || id == CurrentSecondScenarioId || id == WoodlandScenarioId || id == WoodlandI6C4ScenarioId || id == WoodlandI6C8CScenarioId || id == "presentation-map-two-v2") ? Second : First;
-    public static string Name(string key, string language) => PlayerText.Local(language,
-        key == LongTract ? "Длинный тракт" : key == CompactValley ? "Малая долина" : key == SmallRiver ? "Речные кварталы · E2" : key == LargeDistricts ? "Большой округ · E2" : key == FourQuarters ? "Четыре квартала" : key == CityCorridor ? "Городской тракт" : key == Third ? "Третья карта" : key == Second ? "Лесной край" : "Первая карта", key == LongTract ? "Long Tract" : key == CompactValley ? "Small valley" : key == SmallRiver ? "River quarters · E2" : key == LargeDistricts ? "Large district · E2" : key == FourQuarters ? "Four quarters" : key == CityCorridor ? "City corridor" : key == Third ? "Third map" : key == Second ? "Woodland Region" : "First map");
-    public static string Description(string key,string language)=>key==LongTract?PlayerText.Local(language,
-        "120 × 48 · 37 участков, дальние месторождения на западе. Торговый центр на востоке.",
-        "120 × 48 · 37 parcels, remote deposits in the west and a market in the east."):key==CompactValley?PlayerText.Local(language,
-        "Слева ресурсы, в центре шестнадцать участков 2×3, справа город. Одна дорога и два узких ответвления; игрок и 3–10 NPC.",
-        "Resources on the left, sixteen 2×3 parcels in the center and the town on the right. One road and two narrow branches; one player and 3–10 NPCs."):key==Second?PlayerText.Local(language,
-        "Зелёная карта: лесные группы, восемь участков 2×3 внутри кольца и город на востоке. Одна дорога; игрок и три NPC.",
-        "A green map: forest groups, eight 2×3 parcels inside a ring and the town on the east. One road; one player and three NPCs."):"";
+    public static string KeyForScenario(string id) => id switch
+    {
+        LongTractV2ScenarioId => LongTractV2,
+        LongTractScenarioId => LongTract,
+        "compact_valley" or CompactValleyScenarioId or CompactValleyI6C2ScenarioId or CompactValleyI6C8CScenarioId => CompactValley,
+        "small_river" => SmallRiver,
+        "large_districts" => LargeDistricts,
+        "four-corners-v1" => FourQuarters,
+        "city-corridor-v1" => CityCorridor,
+        ThirdScenarioId or "presentation-map-three-v1" => Third,
+        SecondScenarioId or CurrentSecondScenarioId or WoodlandScenarioId or WoodlandI6C4ScenarioId or
+            WoodlandI6C8CScenarioId or "presentation-map-two-v2" => Second,
+        _ => First
+    };
+
+    // Снимки первого тракта оставляем без изменений. Отличаем версии по идентификатору.
+    public static string Name(ScenarioDefinition scenario, string language)
+    {
+        string key = KeyForScenario(scenario.Id);
+        return key == First && scenario.Layout is { } layout ? layout.SourceName : Name(key, language);
+    }
+
+    public static string Name(string key, string language) => key switch
+    {
+        LongTractV2 => PlayerText.Local(language, "Длинный тракт", "Long Tract"),
+        LongTract => PlayerText.Local(language, "Длинный тракт · Первая версия", "Long Tract · First edition"),
+        CompactValley => PlayerText.Local(language, "Малая долина", "Small valley"),
+        SmallRiver => PlayerText.Local(language, "Речные кварталы · E2", "River quarters · E2"),
+        LargeDistricts => PlayerText.Local(language, "Большой округ · E2", "Large district · E2"),
+        FourQuarters => PlayerText.Local(language, "Четыре квартала", "Four quarters"),
+        CityCorridor => PlayerText.Local(language, "Городской тракт", "City corridor"),
+        Third => PlayerText.Local(language, "Третья карта", "Third map"),
+        Second => PlayerText.Local(language, "Лесной край", "Woodland Region"),
+        _ => PlayerText.Local(language, "Первая карта", "First map")
+    };
+
+    public static string Description(string key, string language) => key switch
+    {
+        LongTractV2 => PlayerText.Local(language,
+            "Торговый центр на востоке, промышленные кварталы в центре, крупные месторождения на западе. Два пути для дальних перевозок.",
+            "An eastern market town, central industrial districts and large western deposits. Two long-distance routes."),
+        LongTract => PlayerText.Local(language,
+            "Дальние месторождения на западе, 37 промышленных участков и торговый центр на востоке.",
+            "Remote deposits in the west, 37 industrial parcels and a market in the east."),
+        CompactValley => PlayerText.Local(language,
+            "Ресурсы на западе, город на востоке. Участки под стройку вдоль дороги.",
+            "Resources to the west, town to the east. Build along the road between them."),
+        Second => PlayerText.Local(language,
+            "Промышленные районы среди лесов. Подъезды к участкам показаны на карте.",
+            "Industrial districts among the woods. The map shows access roads to the plots."),
+        _ => ""
+    };
 }

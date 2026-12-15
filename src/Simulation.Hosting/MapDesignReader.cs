@@ -63,10 +63,34 @@ public static class MapDesignReader
         var terminal=civic.Single(c=>c.Kind=="terminal").Entry;var w=economy.World;
         var scenario=new ScenarioDefinition(d.Id,17,d.Width,d.Height,civic.SelectMany(c=>c.Body).ToArray(),w.Items,w.Recipes,
             Enumerable.Range(1,4).Select(i=>new ParticipantDefinition(i,w.StartingCashMinor,layout.SpawnCells[i-1],w.PersonalInventoryCapacity,i==1?"":layout.ResourceDistricts[(i-2)%layout.ResourceDistricts.Length].Item)).ToArray(),
-            [],[],nodes,Plots:plots,Buildings:[],BuildingTypes:w.BuildingTypes,CapitalDemand:w.CapitalDemand with{Terminal=terminal},Support:w.Support with{TradingPoint=terminal},Layout:layout,
+            [],[],DistributeDeposits(layout,nodes),Plots:plots,Buildings:[],BuildingTypes:w.BuildingTypes,CapitalDemand:w.CapitalDemand with{Terminal=terminal},Support:w.Support with{TradingPoint=terminal},Layout:layout,
             Economy:civic.Any(c=>c.EquipmentParking is not null)?w.Rules:null);
         // Full profile values and controllers are applied once by the ordinary resolver/caller.
         ScenarioValidation.ValidateMapLayout(scenario);return scenario;
+    }
+    // Карта v2 делит каждую публичную точку v1 между двумя клетками своего района.
+    // На каждом старте берём исходные правила профиля, включая повторное применение к экспорту.
+    internal static ResourceNodeDefinition[] DistributeDeposits(MapLayout? layout, ResourceNodeDefinition[] nodes)
+    {
+        if (layout?.SourceId != PlayMaps.LongTractV2ScenarioId ||
+            layout.Assignment?.Contains("split-public-deposits-1", StringComparison.Ordinal) != true) return nodes;
+
+        var firstInPair = new HashSet<Cell>();
+        foreach (var district in layout.ResourceDistricts)
+        {
+            if (district.PublicCells.Length % 2 != 0) throw new ArgumentException("Expected public deposit pairs");
+            for (int i = 0; i < district.PublicCells.Length; i += 2) firstInPair.Add(district.PublicCells[i]);
+        }
+
+        return nodes.Select(n =>
+        {
+            if (n.Rules is not { Public: true } rules) return n;
+            // Нечётный остаток пользовательского профиля получает первая клетка пары.
+            long capacity = rules.Capacity / 2 + (firstInPair.Contains(n.Position) ? rules.Capacity % 2 : 0);
+            if (capacity < 1 || rules.RegenerationQuantity > capacity || rules.RegenerationTicks > 500_000)
+                throw new ArgumentException("Resource profile cannot be split between two public cells");
+            return n with { Rules = rules with { Capacity = capacity, RegenerationTicks = checked(2 * rules.RegenerationTicks) } };
+        }).ToArray();
     }
     private static void CheckFields(JsonElement node)
     {

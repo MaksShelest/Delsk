@@ -86,10 +86,11 @@ public sealed record EconomyProfile(int Version, string Id, WorldEconomy World, 
             if (resources.Select(r=>r.ItemId).Distinct().Count()!=resources.Length ||
                 resources.Any(r=>r.Private.Public || !r.Public.Public || r.Private.InitialOwner.HasValue || r.Public.InitialOwner.HasValue || !w.Items.Any(i=>i.Id==r.ItemId)))
                 throw new ArgumentException("Invalid resource balance");
-            resolved=resolved with { ResourceNodes=map.ResourceNodes.Select(n=>n with {
+            var nodes=map.ResourceNodes.Select(n=>n with {
                 Rules=((n.Rules??new()).Public?resources.Single(r=>r.ItemId==n.ItemId).Public:resources.Single(r=>r.ItemId==n.ItemId).Private)
                     with {InitialOwner=n.Rules?.InitialOwner}
-            }).ToArray() };
+            }).ToArray();
+            resolved=resolved with { ResourceNodes=MapDesignReader.DistributeDeposits(map.Layout,nodes) };
         }
         resolved=MobileEquipmentYard.Prepare(resolved);
         ScenarioValidation.Validate(resolved); return resolved;
