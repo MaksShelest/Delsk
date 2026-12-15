@@ -10,7 +10,7 @@ MAPS = dict(A="compact-valley-i6c8c", B="compact-valley-i6c8c", C="long-tract-v1
 # Seed 42 and 137 use the natural v1 roster in the matched v2 runs.
 MATCH = {42: "woodworking,materials,food", 137: "food,woodworking,woodworking"}
 PLAN = [
-    "A42-3-17000", "D42-3-10000m", "D42-3-30000", "B42-3-30000s", "C42-3-10000",
+    "A42-3-17000", "D42-3-10000m", "D42-3-10000", "D42-3-30000", "B42-3-30000s", "C42-3-10000",
     "B42-3-10000", "D43-3-10000", "D44-3-10000", "D45-3-10000", "D46-3-10000",
     "C137-3-20000", "D137-3-20000m", "B137-3-30000", "D137-3-10000",
     "D271-3-10000", "D809-3-10000", "D43-6-1000", "D44-10-1000",

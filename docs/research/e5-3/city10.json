@@ -529,5 +529,41 @@
     "incomplete": false,
     "missing": [],
     "dataState": "saved"
+  },
+  "optimizedZip": {
+    "cpu": 62.515983,
+    "wall": 370.7873062519993,
+    "bytes": 220196564,
+    "peakMiB": 67.921875,
+    "reportState": "ready",
+    "attemptComplete": true,
+    "attemptFinished": true,
+    "issues": [],
+    "excluded": {},
+    "status": "succeeded",
+    "tick": 10000,
+    "packageState": "complete",
+    "commitVerified": true,
+    "incomplete": false,
+    "missing": [],
+    "dataState": "saved",
+    "script": "58fca49",
+    "files": 62,
+    "changed": [
+      "report.md"
+    ]
+  },
+  "scan": {
+    "bytes": 33554432,
+    "beforeCpu": [
+      0.845980317,
+      0.84000604,
+      1.037991609
+    ],
+    "afterCpu": [
+      0.506333857,
+      0.474281497,
+      0.483039735
+    ]
   }
 }

@@ -1,0 +1,585 @@
+{
+  "btrace": {
+    "seed": 42,
+    "hash": "979aa5203f7e9f07e37dc6002705084f31181bf241721f3b33eb992324569939",
+    "tick": 30000,
+    "vehicle": 1045,
+    "owner": 2,
+    "fromTick": 26850,
+    "counts": {
+      "EquipmentModeChanged": 13,
+      "EquipmentPacked": 27,
+      "VehicleBoarded": 27,
+      "EquipmentPlaced": 26
+    },
+    "excerpt": true,
+    "events": [
+      {
+        "tick": 26868,
+        "type": "EquipmentModeChanged",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "Off"
+      },
+      {
+        "tick": 26912,
+        "type": "EquipmentPacked",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": ""
+      },
+      {
+        "tick": 26914,
+        "type": "VehicleBoarded",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": ""
+      },
+      {
+        "tick": 26999,
+        "type": "EquipmentPlaced",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "5,1"
+      },
+      {
+        "tick": 27000,
+        "type": "EquipmentPacked",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": ""
+      },
+      {
+        "tick": 27001,
+        "type": "VehicleBoarded",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": ""
+      },
+      {
+        "tick": 27086,
+        "type": "EquipmentPlaced",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "5,1"
+      },
+      {
+        "tick": 27087,
+        "type": "EquipmentPacked",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": ""
+      },
+      {
+        "tick": 29969,
+        "type": "EquipmentPlaced",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "5,1"
+      },
+      {
+        "tick": 29970,
+        "type": "EquipmentPacked",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": ""
+      },
+      {
+        "tick": 29971,
+        "type": "VehicleBoarded",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": ""
+      }
+    ]
+  },
+  "bfixed": {
+    "seed": 42,
+    "hash": "68a9bc07c47bf45f2cc6822bf428f03140113d0f75953a07028770bf5513c0cb",
+    "tick": 30000,
+    "vehicle": 1045,
+    "owner": 2,
+    "fromTick": 26850,
+    "counts": {
+      "EquipmentModeChanged": 6,
+      "EquipmentPacked": 3,
+      "VehicleBoarded": 3,
+      "TrafficCellEntered": 8,
+      "EquipmentPlaced": 3
+    },
+    "excerpt": false,
+    "events": [
+      {
+        "tick": 26868,
+        "type": "EquipmentModeChanged",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "Off"
+      },
+      {
+        "tick": 26912,
+        "type": "EquipmentPacked",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": ""
+      },
+      {
+        "tick": 26914,
+        "type": "VehicleBoarded",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": ""
+      },
+      {
+        "tick": 26917,
+        "type": "TrafficCellEntered",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "5,1>5,2"
+      },
+      {
+        "tick": 26919,
+        "type": "TrafficCellEntered",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "5,2>6,2"
+      },
+      {
+        "tick": 26920,
+        "type": "EquipmentPlaced",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "6,2"
+      },
+      {
+        "tick": 26921,
+        "type": "EquipmentModeChanged",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "Automatic"
+      },
+      {
+        "tick": 27080,
+        "type": "EquipmentModeChanged",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "Off"
+      },
+      {
+        "tick": 27121,
+        "type": "EquipmentPacked",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": ""
+      },
+      {
+        "tick": 27123,
+        "type": "VehicleBoarded",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": ""
+      },
+      {
+        "tick": 27128,
+        "type": "TrafficCellEntered",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "6,2>5,2"
+      },
+      {
+        "tick": 27129,
+        "type": "EquipmentPlaced",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "5,2"
+      },
+      {
+        "tick": 27130,
+        "type": "EquipmentModeChanged",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "Automatic"
+      },
+      {
+        "tick": 27449,
+        "type": "EquipmentModeChanged",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "Off"
+      },
+      {
+        "tick": 27491,
+        "type": "EquipmentPacked",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": ""
+      },
+      {
+        "tick": 27514,
+        "type": "VehicleBoarded",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": ""
+      },
+      {
+        "tick": 27517,
+        "type": "TrafficCellEntered",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "5,2>4,2"
+      },
+      {
+        "tick": 27520,
+        "type": "TrafficCellEntered",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "4,2>4,3"
+      },
+      {
+        "tick": 27522,
+        "type": "TrafficCellEntered",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "4,3>4,4"
+      },
+      {
+        "tick": 27524,
+        "type": "TrafficCellEntered",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "4,4>3,4"
+      },
+      {
+        "tick": 27526,
+        "type": "TrafficCellEntered",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "3,4>2,4"
+      },
+      {
+        "tick": 27527,
+        "type": "EquipmentPlaced",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "2,4"
+      },
+      {
+        "tick": 27528,
+        "type": "EquipmentModeChanged",
+        "actorId": {
+          "value": 2
+        },
+        "entityId": 1045,
+        "reasonCode": "Automatic"
+      }
+    ]
+  },
+  "b137fixed": {
+    "seed": 137,
+    "hash": "4540bf00f3f8da86b0c178df46c7a37ae700866a521bb49249498aa347a80e65",
+    "tick": 30000,
+    "vehicle": 1047,
+    "owner": 4,
+    "fromTick": 24900,
+    "counts": {
+      "EquipmentModeChanged": 4,
+      "EquipmentPacked": 2,
+      "VehicleBoarded": 2,
+      "TrafficCellEntered": 6,
+      "EquipmentPlaced": 2
+    },
+    "excerpt": false,
+    "events": [
+      {
+        "tick": 25140,
+        "type": "EquipmentModeChanged",
+        "actorId": {
+          "value": 4
+        },
+        "entityId": 1047,
+        "reasonCode": "Off"
+      },
+      {
+        "tick": 25184,
+        "type": "EquipmentPacked",
+        "actorId": {
+          "value": 4
+        },
+        "entityId": 1047,
+        "reasonCode": ""
+      },
+      {
+        "tick": 25300,
+        "type": "VehicleBoarded",
+        "actorId": {
+          "value": 4
+        },
+        "entityId": 1047,
+        "reasonCode": ""
+      },
+      {
+        "tick": 25303,
+        "type": "TrafficCellEntered",
+        "actorId": {
+          "value": 4
+        },
+        "entityId": 1047,
+        "reasonCode": "5,1>5,2"
+      },
+      {
+        "tick": 25304,
+        "type": "EquipmentPlaced",
+        "actorId": {
+          "value": 4
+        },
+        "entityId": 1047,
+        "reasonCode": "5,2"
+      },
+      {
+        "tick": 25305,
+        "type": "EquipmentModeChanged",
+        "actorId": {
+          "value": 4
+        },
+        "entityId": 1047,
+        "reasonCode": "Automatic"
+      },
+      {
+        "tick": 25739,
+        "type": "EquipmentModeChanged",
+        "actorId": {
+          "value": 4
+        },
+        "entityId": 1047,
+        "reasonCode": "Off"
+      },
+      {
+        "tick": 25781,
+        "type": "EquipmentPacked",
+        "actorId": {
+          "value": 4
+        },
+        "entityId": 1047,
+        "reasonCode": ""
+      },
+      {
+        "tick": 25804,
+        "type": "VehicleBoarded",
+        "actorId": {
+          "value": 4
+        },
+        "entityId": 1047,
+        "reasonCode": ""
+      },
+      {
+        "tick": 25807,
+        "type": "TrafficCellEntered",
+        "actorId": {
+          "value": 4
+        },
+        "entityId": 1047,
+        "reasonCode": "5,2>4,2"
+      },
+      {
+        "tick": 25810,
+        "type": "TrafficCellEntered",
+        "actorId": {
+          "value": 4
+        },
+        "entityId": 1047,
+        "reasonCode": "4,2>4,3"
+      },
+      {
+        "tick": 25812,
+        "type": "TrafficCellEntered",
+        "actorId": {
+          "value": 4
+        },
+        "entityId": 1047,
+        "reasonCode": "4,3>4,4"
+      },
+      {
+        "tick": 25814,
+        "type": "TrafficCellEntered",
+        "actorId": {
+          "value": 4
+        },
+        "entityId": 1047,
+        "reasonCode": "4,4>3,4"
+      },
+      {
+        "tick": 25816,
+        "type": "TrafficCellEntered",
+        "actorId": {
+          "value": 4
+        },
+        "entityId": 1047,
+        "reasonCode": "3,4>2,4"
+      },
+      {
+        "tick": 25817,
+        "type": "EquipmentPlaced",
+        "actorId": {
+          "value": 4
+        },
+        "entityId": 1047,
+        "reasonCode": "2,4"
+      },
+      {
+        "tick": 25818,
+        "type": "EquipmentModeChanged",
+        "actorId": {
+          "value": 4
+        },
+        "entityId": 1047,
+        "reasonCode": "Automatic"
+      }
+    ]
+  },
+  "rightsAt20000": {
+    "tick": 20000,
+    "hash": "8fec951dbfa0064ba69c38ceeb13ae09c2df5b8a9fc4aae75a2d92aed5ab6c85",
+    "cells": [
+      {
+        "position": {
+          "x": 5,
+          "z": 0
+        },
+        "itemId": "wood",
+        "stock": 1280,
+        "public": false,
+        "owner": null,
+        "tenant": null
+      },
+      {
+        "position": {
+          "x": 4,
+          "z": 1
+        },
+        "itemId": "wood",
+        "stock": 1280,
+        "public": false,
+        "owner": null,
+        "tenant": null
+      },
+      {
+        "position": {
+          "x": 5,
+          "z": 1
+        },
+        "itemId": "wood",
+        "stock": 907,
+        "public": false,
+        "owner": {
+          "value": 2
+        },
+        "tenant": null
+      },
+      {
+        "position": {
+          "x": 6,
+          "z": 1
+        },
+        "itemId": "wood",
+        "stock": 61,
+        "public": false,
+        "owner": {
+          "value": 4
+        },
+        "tenant": null
+      },
+      {
+        "position": {
+          "x": 5,
+          "z": 2
+        },
+        "itemId": "wood",
+        "stock": 18,
+        "public": false,
+        "owner": {
+          "value": 2
+        },
+        "tenant": null
+      },
+      {
+        "position": {
+          "x": 6,
+          "z": 2
+        },
+        "itemId": "wood",
+        "stock": 22,
+        "public": true,
+        "owner": {
+          "value": 2
+        },
+        "tenant": null
+      }
+    ]
+  }
+}
