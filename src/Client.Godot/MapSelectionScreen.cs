@@ -51,7 +51,7 @@ public partial class MapSelectionScreen : ColorRect
         GetViewport().SetInputAsHandled();
     }
     private readonly Label _selected=new();
-    public MapSelectionScreen(string language, bool canContinue, System.Func<string, ScenarioDefinition> read, string selected = PlayMaps.CompactValley, NpcDifficulty difficulty=NpcDifficulty.Medium,LocalGameModel? model=null,int npcCount=3,System.Func<string,int,ScenarioDefinition>? readSetup=null,bool friendly=true,bool showHome=true,SavedWorld? recent=null, bool realEconomy=false, Action<bool>? selectEconomy=null)
+    public MapSelectionScreen(string language, bool canContinue, System.Func<string, ScenarioDefinition> read, string selected = PlayMaps.CompactValley, NpcDifficulty difficulty=NpcDifficulty.Medium,LocalGameModel? model=null,int npcCount=3,System.Func<string,int,ScenarioDefinition>? readSetup=null,bool friendly=true,bool showHome=true,SavedWorld? recent=null, int realEconomy=0, Action<int>? selectEconomy=null)
     {
         new OrdinaryGameOptions(npcCount).Validate();NpcCount=npcCount;_readSetup=readSetup;
         SelectedMap=PlayMaps.UserCatalog.Contains(selected)?selected:PlayMaps.CompactValley;_read=read;_language=language;_friendly=friendly;
@@ -83,8 +83,9 @@ public partial class MapSelectionScreen : ColorRect
             var profile = new OptionButton { Name="NewGameEconomy", SizeFlagsHorizontal=SizeFlags.ExpandFill };
             profile.AddItem("I6-C8D");
             profile.AddItem("Real Economy v1");
-            profile.Selected = realEconomy ? 1 : 0;
-            profile.ItemSelected += index => { selectEconomy(index == 1); ShowPreview(); };
+            profile.AddItem("Real Economy v1.1");
+            profile.Selected = realEconomy;
+            profile.ItemSelected += index => { selectEconomy((int)index); ShowPreview(); };
             row.AddChild(profile);
             controls.AddChild(row);
         }

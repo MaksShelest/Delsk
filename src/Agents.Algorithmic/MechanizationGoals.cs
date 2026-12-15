@@ -19,14 +19,15 @@ public sealed partial class AlgorithmicController
                 o.Equipment.All(mine => mine.TypeId != m.EquipmentTypeId || mine.Deployed == false)))
             {
                 var type = o.EquipmentTypes.Single(t => t.Id == model.EquipmentTypeId);
-                var level = type.Levels.Single(l => l.Level == model.EquipmentLevel);
-                var packed = o.Equipment.FirstOrDefault(e => e.TypeId == type.Id && e.Level == level.Level && e.Deployed == false);
+                var baseLevel = type.Levels.Single(l => l.Level == model.EquipmentLevel);
+                var packed = o.Equipment.FirstOrDefault(e => e.TypeId == type.Id && e.Level == baseLevel.Level && e.Deployed == false);
                 var listing = fleet.Stock.FirstOrDefault(l => l.ModelId == model.Id);
                 Cell origin = packed?.Position ?? listing?.Position ?? fleet.Dealer;
                 foreach (var site in o.Resources.Where(r => recipe.Uses(r.ItemId) && type.Accepts(r.ItemId) &&
-                    MachineSite(o, r) && r.Stock - r.Reserved >= level.CycleQuantity)
+                    MachineSite(o, r) && r.Stock - r.Reserved >= baseLevel.ForResource(r.ItemId).CycleQuantity)
                     .OrderBy(r => Math.Abs(r.Position.X - input.Position.X) + Math.Abs(r.Position.Z - input.Position.Z)).Take(2))
                 {
+                    var level = baseLevel.ForResource(site.ItemId);
                     if (!Reachable(o, packed?.Position ?? fleet.Dealer) || Distance(o.Map, origin, site.Position) < 0 ||
                         Distance(o.Map, site.Position, input.Position) < 0) continue;
                     var aim = new InvestmentAim("BuyStrategicEquipment", e.Id.Value, level.Level, model.Id, site.Position, 0);
@@ -187,7 +188,7 @@ public sealed partial class AlgorithmicController
         foreach (var machine in o.Equipment.Where(e => e.Deployed != false && e.CycleId == 0 && e.PersonalJobId == 0))
         {
             var type = o.EquipmentTypes.Single(t => t.Id == machine.TypeId);
-            var level = type.Levels.Single(l => l.Level == machine.Level);
+            var level = type.Levels.Single(l => l.Level == machine.Level).ForResource(machine.ResourceItem ?? type.ItemId);
             var site = o.Resources.FirstOrDefault(r => r.Position == machine.Position && type.Accepts(r.ItemId));
             if (site is null) continue;
             var storage = Inventory(o, machine.StorageId);

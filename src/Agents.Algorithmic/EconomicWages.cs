@@ -33,10 +33,10 @@ public sealed partial class AlgorithmicController
             long revenue=0,cost=long.MaxValue;string reason="";
             if(group.Role==EmploymentRole.Extraction)
             {
-                var machine=o.Equipment.Single(m=>m.GroupId==group.Id);var type=o.EquipmentTypes.Single(t=>t.Id==machine.TypeId);var level=type.Levels.Single(l=>l.Level==machine.Level);
+                var machine=o.Equipment.Single(m=>m.GroupId==group.Id);var type=o.EquipmentTypes.Single(t=>t.Id==machine.TypeId);var level=type.Levels.Single(l=>l.Level==machine.Level).ForResource(machine.ResourceItem??type.ItemId);
                 if(group.Headcount>=level.MinimumCrew || target<level.MinimumCrew || machine.Mode!=EquipmentMode.Automatic)continue;
                 var site=o.Resources.Single(r=>r.Position==machine.Position);long q=Math.Min(level.CycleQuantity,site.Stock-site.Reserved);
-                var offer=BestOffer(o,type.ItemId,q,machine.Position);if(offer is null || q<level.CycleQuantity)continue;
+                var offer=BestOffer(o,level.OutputByResource.IsDefault ? type.ItemId : site.ItemId,q,machine.Position);if(offer is null || q<level.CycleQuantity)continue;
                 revenue=Math.Min(q,offer.RemainingQuantity)*offer.UnitPriceMinor;cost=(long)target*wage*level.CycleTicks;reason="ExtractionThreshold";
             }
             else

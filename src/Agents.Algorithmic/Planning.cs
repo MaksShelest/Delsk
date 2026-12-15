@@ -56,7 +56,7 @@ public sealed partial class AlgorithmicController
             if(a.Kind==ActionKind.Harvest){
                 var machine=o.Equipment.FirstOrDefault(m=>m.Id==a.Equipment);
                 ticks=checked(ticks+(machine is null?a.Quantity*o.Map.HarvestTicksPerUnit:
-                    ((a.Quantity-1)/o.EquipmentTypes.Single(t=>t.Id==machine.TypeId).Levels.Single(l=>l.Level==machine.Level).CycleQuantity+1)*
+                    ((a.Quantity-1)/o.EquipmentTypes.Single(t=>t.Id==machine.TypeId).Levels.Single(l=>l.Level==machine.Level).ForResource(a.ItemId).CycleQuantity+1)*
                     o.EquipmentTypes.Single(t=>t.Id==machine.TypeId).Levels.Single(l=>l.Level==machine.Level).CycleTicks));
             }
         }

@@ -12,6 +12,7 @@ public sealed partial class AlgorithmicController
             if(MobileFleet(o)&&sold.Length==0)continue;
             var level=sold.Length>0?sold[0]:type.Levels.OrderBy(l=>l.PriceMinor).First();
             string item=type.CompatibleItems().First(candidate=>o.Enterprises.SelectMany(ProductionWorkplaces).Any(l=>o.Map.Recipes.Single(r=>r.Id==l.Unit.RecipeId).Uses(candidate)));
+            level = level.ForResource(item);
             foreach(var site in o.Resources.Where(r=>r.ItemId==item&&r.Stock>r.Reserved&&MachineSite(o,r)))
             {
                 long land=site.Owner==Actor?0:site.PurchasePriceMinor;long cost=checked(land+level.PriceMinor+level.MinimumCrew*level.WageMinor*_state.Settings.WageReviewTicks+_state.Settings.CashReserveMinor);

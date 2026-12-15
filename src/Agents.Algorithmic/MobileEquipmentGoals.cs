@@ -45,7 +45,7 @@ public sealed partial class AlgorithmicController
             string item = machine.ResourceItem ?? type.ItemId;
             var steps = new List<PlanStep>();
             if (o.Participant.Position != machine.Position) Move(steps, o.Participant.Position, machine.Position);
-            steps.Add(new(new(ActionKind.StartHarvesting, Equipment: machine.Id, ItemId: item, Quantity: level.CycleQuantity)));
+            steps.Add(new(new(ActionKind.StartHarvesting, Equipment: machine.Id, ItemId: item, Quantity: level.ForResource(item).CycleQuantity)));
             yield return new("StartExtraction", type.Id + ":" + item, 72000, steps.ToArray());
         }
         foreach (var machine in o.Equipment.Where(e => e.Level == 1 && e.Mode == EquipmentMode.Off && e.CycleId == 0 && e.PersonalJobId == 0 && e.Motion is null))

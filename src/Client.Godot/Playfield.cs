@@ -296,7 +296,7 @@ public partial class Playfield : Control
     {
         // An explicit pre-I4 research profile retains its historical map snapshot.
         // Ordinary starts without an override always use the current versioned worlds.
-        bool legacy=key==PlayMaps.CompactValley&&OS.GetCmdlineUserArgs().Contains("--economy")&&ReadEconomy(key).Id is not (VNextMobileEquipmentProfile.ProfileId or VNextEquipmentClassesProfile.ProfileId or VNextWageScheduleProfile.ProfileId or VNextResourceRightsProfile.ProfileId or VNextStartingSpecializationProfile.ProfileId or VNextProvincialSupportProfile.ProfileId or VNextI6C8DBalanceProfile.ProfileId or RealEconomyV1.ProfileId);
+        bool legacy=key==PlayMaps.CompactValley&&OS.GetCmdlineUserArgs().Contains("--economy")&&ReadEconomy(key).Id is not (VNextMobileEquipmentProfile.ProfileId or VNextEquipmentClassesProfile.ProfileId or VNextWageScheduleProfile.ProfileId or VNextResourceRightsProfile.ProfileId or VNextStartingSpecializationProfile.ProfileId or VNextProvincialSupportProfile.ProfileId or VNextI6C8DBalanceProfile.ProfileId or RealEconomyV1.ProfileId or RealEconomyV11.ProfileId);
         return JsonSerializer.Deserialize<ScenarioDefinition>(Text(legacy?PlayMaps.Resource(key):PlayMaps.NewGameResource(key)),SimulationJson.Options)??throw new InvalidOperationException(key);
     }
 
@@ -650,7 +650,7 @@ public partial class Playfield : Control
             : string.Join(", ", pack.Stock.OrderBy(s => s.ItemId, StringComparer.Ordinal).Select(s => $"{PlayerText.Item(_language, s.ItemId)} ×{s.Quantity}"));
         string inventory = $"{T("inventory.title")}: {stock}\n{T("inventory.capacity")} {pack.OccupiedVolume}/{pack.Capacity}";
         if (_inventoryLabel is not null) _inventoryLabel.Text = inventory;
-        if (_playInventory is not null) _playInventory.Text = _friendly ? L("Рюкзак ", "Pack ") + pack.OccupiedVolume + "/" + pack.Capacity : HudStock(view, pack);
+        if (_playInventory is not null) _playInventory.Text = _friendly ? (view.Handcart?.Attached == true ? L("Тележка ", "Cart ") : L("Рюкзак ", "Pack ")) + pack.OccupiedVolume + "/" + pack.Capacity : HudStock(view, pack);
         UpdateHudGoods(pack);
         var next = CurrentContext(view);
         _contextIndex = PlayContext.Keep(_contextIndex, _choices, next);
@@ -726,7 +726,7 @@ public partial class Playfield : Control
     }
 
     private string HudStock(PlayerView view, InventoryView pack) =>
-        $"{PlayerText.Money(view.CashMinor, _language)} · {L("Рюкзак","Pack")} {pack.OccupiedVolume}/{pack.Capacity}";
+        $"{PlayerText.Money(view.CashMinor, _language)} · {(view.Handcart?.Attached == true ? L("Тележка","Cart") : L("Рюкзак","Pack"))} {pack.OccupiedVolume}/{pack.Capacity}";
 
     private void UpdateHudGoods(InventoryView pack) => _hudGoods?.ShowInventory(pack, _language);
 

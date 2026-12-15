@@ -207,6 +207,7 @@ public partial class PresentationStage : Node3D
                 BindLimbs(mover);
             }
             mover.Node.Visible=actor.VehicleId==0;
+            ShowHandcart(mover.Node,actor);
             if(!mover.Node.Visible)ResetLimbs(mover);
             if(actor.Human)_riddenVehicle=actor.VehicleId;
             var facing = new Vector2(actor.FacingX, actor.FacingZ);
@@ -248,7 +249,7 @@ public partial class PresentationStage : Node3D
             }
         }
         foreach (long id in _actors.Keys.Where(id => !liveActors.Contains(id)).ToArray())
-        { _actors[id].Node.QueueFree(); _actors.Remove(id);_speechLabels.Remove(id); }
+        { DropHandcart(id); _actors[id].Node.QueueFree(); _actors.Remove(id);_speechLabels.Remove(id); }
         var live = new System.Collections.Generic.HashSet<long>();
         foreach (var trip in frame.Trips)
         {
