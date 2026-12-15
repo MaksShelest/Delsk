@@ -55,6 +55,28 @@ def real_economy_plans():
     return plans
 
 
+def sustainable_plans():
+    profile = 'real-economy-v1-1'
+    options = [
+        ('full', 'Полная новая экономика', 10000, None, None),
+        ('pair', 'Сравнение старой и новой экономики', 10000, 'profile', ['real-economy-v1', profile]),
+        ('cart', 'Ручная тележка', 10000, 'cartEnabled', [False, True]),
+        ('inputs', 'Стартовое снабжение', 10000, 'startBatches', [1, 3]),
+        ('machines', 'Механизация', 10000, 'mechanization', [False, True]),
+        ('industry', 'Промышленное развитие', 20000, None, None),
+        ('stocks', 'Истощение ресурсов', 30000, None, None),
+    ]
+    plans = []
+    for key, name, ticks, path, values in options:
+        plan = city_plan('e52-'+key, 'E5.2 · '+name, ticks, map_path=CITY_MAPS[2]['path'])
+        plan.update(economy=profile, design=dict(version=1, economy={}, actors=[
+            dict(actorId=i, template='Medium', settings={}) for i in range(2, 5)]))
+        if path:
+            plan['factors'] = [dict(path=path if path == 'profile' else 'world.rules.enterpriseSupply.'+path, values=values)]
+        plans.append(plan)
+    return plans
+
+
 FACTOR_LABELS = {
     'npc.productionPolicy': 'Планирование снабжения и сбыта NPC',
     'npc.difficulty': 'Сложность NPC', 'npc.negotiationsEnabled': 'Переговоры NPC',

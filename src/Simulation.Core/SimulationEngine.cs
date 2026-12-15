@@ -221,6 +221,9 @@ public sealed partial class SimulationEngine
                 case ActionKind.SetRoadWork: SetRoadWork(actor,c); break;
                 case ActionKind.AcceptRoadOrder: AcceptRoadOrder(actor,c); break;
                 case ActionKind.TurnVehicle: TurnVehicle(actor,c); break;
+                case ActionKind.BuyHandcart:
+                case ActionKind.AttachHandcart:
+                case ActionKind.ParkHandcart: ChangeHandcart(actor,c); break;
                 case ActionKind.BoardVehicle: BoardVehicle(actor,c); break;
                 case ActionKind.LeaveVehicle: LeaveVehicle(actor,c); break;
                 case ActionKind.AssignVehicle: BindVehicle(actor,c); break;
@@ -306,6 +309,24 @@ public sealed partial class SimulationEngine
         catch (RuleViolation ex) { Reject(c, ex.ReasonCode); }
         catch (OverflowException) { Reject(c, "ArithmeticOverflow"); }
     }
+    // Каталог заказов дополняется целыми периодами. Данные заявок и остатки живые.
+    private CapitalOffer[] _orderedOffers = [];
+    private CapitalOfferView[] OfferViews(out HashSet<long> sellers)
+    {
+        if (_orderedOffers.Length != _offers.Count)
+            _orderedOffers = _offers.Values.OrderBy(o => o.Definition.Id).ToArray();
+        var result = new CapitalOfferView[_orderedOffers.Length];
+        // В Inspect занятость всех участников относится к тому же снимку заказов.
+        sellers = [];
+        for (int i = 0; i < result.Length; i++)
+        {
+            var offer = _orderedOffers[i];
+            result[i] = offer.Snapshot();
+            if (offer.Requests.Count > 0) sellers.UnionWith(offer.Requests.Keys);
+        }
+        return result;
+    }
+
     private bool HasSale(long actor) => _offers.Values.Any(o => o.Requests.ContainsKey(actor));
     private void RequireIdle(ActorState actor)
     { if (actor.Job is not null || HasSale(actor.Id) || HasTransfer(actor.Id)) throw new RuleViolation("ParticipantBusy"); }
@@ -434,24 +455,21 @@ public sealed partial class SimulationEngine
     }
     public WorldView Inspect()
     {
+        var offers = OfferViews(out var sellers);
         return new(Tick, _nextId, _allocationRandom.State, ConfigHash,
             _economy.Accounts.Values.OrderBy(a => a.Id).Select(a => new AccountView(new(a.Id), a.Kind, a.Balance, a.Reserved)).ToArray(),
             _economy.Inventories.Values.OrderBy(i => i.Id).Select(i => new InventoryView(new(i.Id), new(i.Owner), i.Position,
                 i.Capacity, i.Occupied(_items), i.Incoming, i.Stock.OrderBy(x => x.Key, StringComparer.Ordinal)
                     .Select(x => new StockView(x.Key, x.Value, i.Reserved(x.Key))).ToArray(),i.Overflow.Count==0?null:i.Overflow.Values.OrderBy(l=>l.Id).Select(l=>l with{Warned=l.Warned.ToArray()}).ToArray())).ToArray(),
             _actors.Values.OrderBy(a => a.Id).Select(a => new ParticipantView(new(a.Id), new(a.Account), new(a.Inventory), a.Position,
-                a.Job is not null || HasSale(a.Id) || HasTransfer(a.Id), a.Job is { Kind: "Move" } move ? move.Path[^1] : null, a.Job?.CompletionTick)).ToArray(),
+                a.Job is not null || sellers.Contains(a.Id) || HasTransfer(a.Id), a.Job is { Kind: "Move" } move ? move.Path[^1] : null, a.Job?.CompletionTick)).ToArray(),
             _enterprises.Values.Where(e=>!Demolished(e.Definition.Id)).OrderBy(e => e.Definition.Id).Select(e => new EnterpriseView(new(e.Definition.Id), new(e.Definition.OwnerId),
                 new(e.Input), new(e.Output), e.Enabled, e.Group.Headcount, e.Reason, e.Batch?.Id ?? 0,
                 e.Batch?.WorkDone ?? 0, e.Batch?.WorkRequired ?? 0, e.Completed, e.EnergyPaid,
                 e.Recipe.Id, e.Definition.Level, e.Definition.Capacity, e.Definition.WorkRateMultiplier) {BatchRecipeId=e.Batch?.RecipeId??"",BatchInputs=e.Batch is {} batch?batch.Inputs:[],Workshops=WorkshopViews(e.Definition.Id),Installations=InstallationViews(e.Definition.Id)}).ToArray(),
             _flows.Values.OrderBy(f => f.Id, StringComparer.Ordinal).Select(f => new FlowView(f.Id, f.Initial, f.Harvested,
                 f.RecipeInput, f.Produced, f.Exported, f.ConstructionInput,f.Lost,f.ConstructionRecovered,ImportQuantity(f.Id),f.ProvincialSupplied)).ToArray(),
-            _offers.Values.OrderBy(o => o.Definition.Id).Select(o => new CapitalOfferView(o.Definition.Id, o.Definition.ItemId,
-                o.Remaining, o.Definition.UnitPriceMinor, o.Definition.Position, o.Cutoff,
-                (long)Int128.Min(long.MaxValue, o.Requests.Values.Aggregate((Int128)0, (n, r) => n + r.Quantity) +
-                    o.SupplyRequests.Values.Aggregate((Int128)0, (n, r) => n + r.Quantity)), o.Window,
-                o.Definition.Quantity, o.CreatedTick, o.ExpiresAtTick, o.ReleasedQuantity)).ToArray(),
+            offers,
             _settlements.ToArray(), _population, _unemployed,
             _economy.InitialMoney, _economy.ExternalIn, _economy.ExternalOut, LandViews(), BuildingViews(),
             EmploymentGroups().OrderBy(g => g.Id).Select(g => g.View()).ToArray(),
@@ -490,6 +508,7 @@ public sealed partial class SimulationEngine
         if(InspectDevelopment() is {} development)payload=new{Payload=payload,Development=development};
         if(CaptureStartingSpecializations() is { } chosen)payload=new{Payload=payload,StartingSpecializations=chosen};
         if(CaptureProvincialSupport() is { } program)payload=new{Payload=payload,ProvincialSupport=program};
+        if(CaptureHandcarts() is { } carts)payload=new{Payload=payload,Handcarts=carts};
         var travel = TravelDeviation();
         if (travel is not null) payload = new { Payload = payload, Travel = travel };
         if (measured is null) return ScenarioValidation.Hash(payload, options);

@@ -90,6 +90,9 @@ public sealed partial class ProvincialProgramPanel : PanelContainer
         {
             "accept" => ru ? "Подтвердите участие." : "Confirm participation.",
             "buy-parcel" => ru ? "Найдите участок 2×3 и купите его: оплату внесёт столица." : "Find a 2×3 parcel and buy it: the capital pays.",
+            "collect-supply" when view.Economy?.EnterpriseSupply is not null => ru
+                ? "Получите стройматериалы на терминале. Сырьё поступит в цех по завершении стройки."
+                : "Collect building materials at the terminal. Ingredients arrive when construction finishes.",
             "collect-supply" => ru ? "Заберите материалы и сырьё на терминале." : "Collect materials and input at the terminal.",
             "build" => ru ? "Постройте первое предприятие на участке." : "Build the first enterprise on the parcel.",
             "wait-construction" => ru ? "Дождитесь окончания стройки." : "Wait until construction finishes.",
@@ -107,6 +110,10 @@ public sealed partial class ProvincialProgramPanel : PanelContainer
             (ru ? "Финансирование столицы: " : "Capital funding: ") + PlayerText.Money(state, language) + "\n" +
             (ru ? "Свои расходы по пакету: 0,00 · на руках " : "Your cost for the package: 0.00 · cash on hand ") + PlayerText.Money(view.AvailableCashMinor, language) + "\n" +
             (ru ? "Статус: " : "Status: ") + status + "\n" + next;
+        if (view.Economy?.EnterpriseSupply is { } supply && program.Status == "Offered")
+            _body.Text = (friendly ? industry : _body.Text) + "\n" + (ru
+                ? $"Помощь покроет участок, стройку и запуск. На вход поступит сырьё на {supply.StartBatches} партии. Тележка продаётся в автосалоне."
+                : $"Land, construction and start-up are covered. Inputs for {supply.StartBatches} batches arrive on site. Handcarts are sold at the dealer.");
         _join.Visible = program.Status == "Offered";
         _join.Disabled = waiting;
         _join.Text = waiting ? (ru ? "Ждём ответ" : "Waiting") : _confirm ? (ru ? "Подтвердить помощь" : "Confirm the grant") : (ru ? "Участвовать" : "Join");

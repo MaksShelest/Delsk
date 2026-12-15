@@ -81,7 +81,7 @@ public static class PlayerDesk
             seen.CapitalOffers, seen.Account.AvailableMinor, engine.HarvestOf(actor), engine.EconomyRules,
             new(seen.MarketOffers, seen.OwnMarketBids, seen.OwnMarketAllocations, seen.MarketRules, engine.PublicShops()),
             seen.OwnEquipment, seen.OwnDeliveryContracts, seen.BuyOffers, seen.OwnSupplyRequests, seen.City)
-            { Services=engine.ServicesOf(actor),PersonalAccount=engine.AccountOf(actor),Roads=engine.RoadsOf(actor),Fleet=engine.FleetOf(actor),ProductionContent=engine.ProductionContentOf(actor),Development=engine.DevelopmentOf(actor),Demolition=engine.DemolitionOf(actor),Storage=engine.HasGroundStorage?engine.StorageOf(actor):null,Resources=seen.Resources,Transfers=engine.TransfersOf(actor),Blocked=engine.BlockedCells(),Negotiations=seen.Negotiations,TradingParticipants=seen.TradingParticipants,PurchaseGuides=[..seen.OwnMarketAllocations.Where(a=>a.Buyer==actor && a.ClosedTick is null).Select(a=>engine.NavigatePurchase(actor,a.Id))],ProvincialProgram=engine.ProvincialProgramOf(actor) };
+            { Services=engine.ServicesOf(actor),PersonalAccount=engine.AccountOf(actor),Roads=engine.RoadsOf(actor),Fleet=engine.FleetOf(actor),ProductionContent=engine.ProductionContentOf(actor),Development=engine.DevelopmentOf(actor),Demolition=engine.DemolitionOf(actor),Storage=engine.HasGroundStorage?engine.StorageOf(actor):null,Resources=seen.Resources,Transfers=engine.TransfersOf(actor),Blocked=engine.BlockedCells(),Negotiations=seen.Negotiations,TradingParticipants=seen.TradingParticipants,PurchaseGuides=[..seen.OwnMarketAllocations.Where(a=>a.Buyer==actor && a.ClosedTick is null).Select(a=>engine.NavigatePurchase(actor,a.Id))],ProvincialProgram=engine.ProvincialProgramOf(actor),Handcart=engine.HandcartOf(actor) };
     }
 }
 
@@ -105,6 +105,7 @@ public record PlayerView(long Tick, ParticipantView Participant, long CashMinor,
     public System.Collections.Immutable.ImmutableArray<TradeNegotiation> Negotiations {get;init;}=[];
     public System.Collections.Immutable.ImmutableArray<ParticipantId> TradingParticipants {get;init;}=[];
     public System.Collections.Immutable.ImmutableArray<PurchaseGuide> PurchaseGuides {get;init;}=[];
+    public HandcartView? Handcart {get;init;}
     public ProvincialProgramView? ProvincialProgram {get;init;}
 }
 
@@ -300,7 +301,7 @@ public static class PlayerText
         ["reason.ProvincialSupportDisabled"] = "Программа провинции выключена.",
         ["reason.ProvincialSupportUsed"] = "Программа уже использована.",
         ["reason.ProvincialSupplyCollected"] = "Поставка программы уже получена.",
-        ["reason.SubsidizedGoods"] = "Эту часть поставила столица: её нельзя продать, пока она не ушла в стройку или в первую партию.",
+        ["reason.SubsidizedGoods"] = "Столица оплатила эту часть поставки. Используйте её для стройки или производства. Перепродажа запрещена.",
         ["reason.SpecializationRequired"] = "Сначала выберите отрасль.",
         ["reason.ParcelGeometry"] = "Это не целый промышленный участок.",
         ["reason.ParcelEntry"] = "У участка нет подъезда к городской дороге.",
@@ -353,6 +354,8 @@ public static class PlayerText
         ["reason.VehicleInStock"] = "Эта модель уже стоит на площадке. Купите выставленную машину.",
         ["reason.RoadVehicleOnly"] = "Тракт-Д1 перевозит дорожные материалы; обычные грузовые рейсы недоступны.",
         ["reason.LeaveVehicleFirst"] = "Сначала выйдите из машины.",
+        ["reason.ParkHandcartFirst"] = "Перед посадкой разгрузите и оставьте тележку в разделе «Транспорт».",
+        ["reason.UnloadHandcartFirst"] = "Выгрузите всё из тележки и дождитесь завершения передач.",
         ["reason.PlatformBusy"] = "Площадка занята передачей, рейсом или монтажом.",
         ["reason.PlatformRequired"] = "Сначала откройте ручную площадку I.",
         ["reason.UseVehicleKit"] = "Для этой машины установите погрузочный комплект в разделе «Автопарк».",
@@ -590,7 +593,7 @@ public static class PlayerText
         ["reason.ProvincialSupportDisabled"] = "The provincial program is off.",
         ["reason.ProvincialSupportUsed"] = "The program has already been used.",
         ["reason.ProvincialSupplyCollected"] = "The program supply has already been collected.",
-        ["reason.SubsidizedGoods"] = "The capital supplied this part. It cannot be sold until construction or the first batch uses it.",
+        ["reason.SubsidizedGoods"] = "The capital funded this supply for construction or production. It cannot be resold.",
         ["reason.SpecializationRequired"] = "Choose an industry first.",
         ["reason.ParcelGeometry"] = "This is not a whole industrial parcel.",
         ["reason.ParcelEntry"] = "The parcel has no entrance to the city road.",
@@ -643,6 +646,8 @@ public static class PlayerText
         ["reason.VehicleInStock"] = "This model is already on the lot. Buy the displayed vehicle.",
         ["reason.RoadVehicleOnly"] = "Trakt-D1 carries road materials; ordinary freight trips are unavailable.",
         ["reason.LeaveVehicleFirst"] = "Leave the vehicle first.",
+        ["reason.ParkHandcartFirst"] = "Unload and park your handcart in Transport before boarding.",
+        ["reason.UnloadHandcartFirst"] = "Empty your handcart and finish any incoming transfers.",
         ["reason.PlatformBusy"] = "The platform has an active transfer, trip or installation.",
         ["reason.PlatformRequired"] = "Open a manual level I platform first.",
         ["reason.UseVehicleKit"] = "Install a handling kit for this vehicle in Fleet.",

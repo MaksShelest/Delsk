@@ -13,7 +13,7 @@ internal sealed class EquipmentState(long id, long owner, Cell position, long st
     public long Storage { get; } = storage;
     public EquipmentTypeDefinition Type { get; } = type;
     public int Level { get; set; } = level;
-    public EquipmentLevelDefinition Characteristics => Type.Levels.Single(l => l.Level == Level);
+    public EquipmentLevelDefinition Characteristics => Type.Levels.Single(l => l.Level == Level).ForResource(ResourceItemId ?? Type.ItemId);
     public EmploymentGroup Group { get; } = new(id, owner, 0,
         type.Levels.Single(l => l.Level == level).CrewCapacity,
         type.Levels.Single(l => l.Level == level).WageMinor, EmploymentRole.Extraction);
@@ -96,7 +96,7 @@ public sealed partial class SimulationEngine
         string item = c.Action.ItemId ?? "";
         if (!e.Type.Accepts(item)) throw new RuleViolation("WrongItem");
         if(UsesMobileEquipment && e.Deployed!=true)throw new RuleViolation("EquipmentNotPlaced");
-        var level = e.Characteristics;
+        var level = e.Type.Levels.Single(l => l.Level == e.Level).ForResource(item);
         bool loop=UsesMobileEquipment && c.Action.Kind==ActionKind.StartHarvesting;
         if(loop && c.Action.Quantity!=level.CycleQuantity)throw new RuleViolation("InvalidQuantity");
         long cycles = checked((c.Action.Quantity - 1) / level.CycleQuantity + 1);

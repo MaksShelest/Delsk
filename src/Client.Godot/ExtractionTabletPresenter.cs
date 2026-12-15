@@ -70,7 +70,7 @@ public partial class ExtractionTabletPresenter : VBoxContainer
     public void ShowData(PlayerView view,bool pending)
     {
         _shown=view;_shownPending=pending;
-        var machine=view.Equipment!.Single(e=>e.Id.Value==_id);var type=_scenario.EquipmentTypes!.Single(t=>t.Id==machine.TypeId);var level=type.Levels.Single(l=>l.Level==machine.Level);
+        var machine=view.Equipment!.Single(e=>e.Id.Value==_id);var type=_scenario.EquipmentTypes!.Single(t=>t.Id==machine.TypeId);var level=type.Levels.Single(l=>l.Level==machine.Level).ForResource(machine.ResourceItem??type.ItemId);
         var group=view.Employment.Single(g=>g.Id==machine.GroupId);var stock=view.Inventories.Single(i=>i.Id==machine.StorageId);var model=view.Fleet!.Vehicles.Single(v=>v.Vehicle.Id==_id).Model;
         bool shortScreen=GetViewportRect().Size.Y<540;_compact=shortScreen;
         if(_picture is null){_picture=GameUiArt.Vehicle(model,new(88,58));_artHost.AddChild(_picture);}
@@ -105,7 +105,7 @@ public partial class ExtractionTabletPresenter : VBoxContainer
     }
     private void ShowUpgrade(PlayerView view,EquipmentView machine,EquipmentTypeDefinition type,EquipmentLevelDefinition level)
     {
-        var next=type.Levels.FirstOrDefault(l=>l.Level==machine.Level+1);
+        var next=type.Levels.FirstOrDefault(l=>l.Level==machine.Level+1)?.ForResource(machine.ResourceItem??type.ItemId);
         if(next is null)_upgradeLines.Text=L("Максимальный уровень","Maximum level");
         else _upgradeLines.Text=L("Уровень ","Level ")+machine.Level+" → "+next.Level+"\n"+
             L("Добыча: ","Output: ")+level.CycleQuantity+" → "+next.CycleQuantity+L(" за цикл."," per cycle.")+"\n"+

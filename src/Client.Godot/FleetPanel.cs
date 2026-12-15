@@ -35,6 +35,7 @@ public partial class FleetPanel : VBoxContainer
     public FleetPanel(string language,Action<GameAction> submit,Func<GameAction,ActionAccess> access,ScenarioDefinition scenario)
     {
         Name="FleetPanel";Theme=CompactTabletDesign.Theme;_language=language;_submit=submit;_access=access;_scenario=scenario;AddChild(_sections);
+        if (scenario.Economy?.EnterpriseSupply is { CartEnabled:true }) BuildCartControls();
         var own=_sections.Add("owned",L("Мой транспорт","My vehicles"));own.AddChild(_ownSummary);own.AddChild(_owned);
         var dealer=_sections.Add("dealer",L("Автосалон","Dealer"));dealer.AddChild(GameUi.Hint(L("Выберите модель по назначению и вместимости. Для покупки подойдите ко входу в автосалон.","Choose a model for its purpose and capacity. Visit the dealer entrance to buy.")));
         foreach(var name in new[]{L("Все модели","All models"),L("Легковые","Passenger"),L("Грузовые","Cargo"),L("Добывающие","Extraction"),L("Дорожные","Road works")})_category.AddItem(name);
@@ -87,6 +88,7 @@ public partial class FleetPanel : VBoxContainer
     public void ShowData(PlayerView view,bool pending)
     {
         _view=view;_pending=pending;Visible=view.Fleet is not null;if(view.Fleet is not {} fleet)return;
+        RefreshCart(view,pending,fleet.Dealer);
         _ownSummary.Text=L("Ваших машин: ","Your vehicles: ")+fleet.Vehicles.Length+L(". Откройте груз для переноса ресурсов или выберите машину для поездки и работы.",". Open Cargo to move resources, or choose a vehicle to travel and work.");
         _summary.Text=L("Вход автосалона: ","Dealer entrance: ")+$"({fleet.Dealer.X},{fleet.Dealer.Z})"+L(". Покупка проходит через обычное окно заявок. Машина остаётся на стоянке; сядьте и вывезите её. Во время паузы заявки и перемещения ожидают включения времени.",". Purchases use the ordinary request window. The vehicle stays parked; board it and drive away. Requests and movement wait while time is paused.");
         _emptyDealer.Visible=fleet.Stock.IsEmpty;
@@ -106,7 +108,7 @@ public partial class FleetPanel : VBoxContainer
             var typeText=model.EquipmentTypeId is null?"":string.Join(", ",EquipmentType(model).CompatibleItems().Select(item=>PlayerText.Item(_language,item)));
             string purpose=model.MaterialsOnly?L("Дорожные работы","Road works"):model.Id=="sputnik20"?L("Поездки по городу","City travel"):model.EquipmentTypeId is null?L("Перевозка грузов","Cargo"):L("Добыча: ","Extracts: ")+typeText;
             string stats=model.Speed+L(" км/ч · объём "," km/h · volume ")+model.CapacityVolume;
-            if(model.EquipmentTypeId is {} typeId){var data=fleet.EquipmentTypes.Single(t=>t.Id==typeId).Levels.Single(l=>l.Level==model.EquipmentLevel);stats+=" · "+data.CycleQuantity+L(" за цикл"," per cycle");}
+            if(model.EquipmentTypeId is {} typeId){var data=fleet.EquipmentTypes.Single(t=>t.Id==typeId).Levels.Single(l=>l.Level==model.EquipmentLevel);stats+=" · "+(data.OutputByResource.IsDefault ? data.CycleQuantity.ToString() : string.Join("/",data.OutputByResource.Select(x=>x.Quantity)))+L(" за цикл"," per cycle");}
             row.Terms.Text=purpose+"\n"+stats;
             var access=_access(new(ActionKind.BuyVehicle,VehicleId:id));row.Buy.Disabled=pending||view.Participant.Busy||fleet.OwnRequests.Length>0||view.AvailableCashMinor<model.PriceMinor||!access.Allowed;
             string blocked=pending?"Pending":fleet.OwnRequests.Length>0?"Request":view.AvailableCashMinor<model.PriceMinor?"NoMoney":!access.Allowed?access.ReasonCode:view.Participant.Busy?"ParticipantBusy":"";
@@ -138,7 +140,7 @@ public partial class FleetPanel : VBoxContainer
                     var equipment=view.Equipment!.Single(e=>e.Id.Value==vehicle.Id);var eid=equipment.Id;
                     ActionButton(card.Controls,"I4Place_"+vehicle.Id,L("Разместить","Place"),new(ActionKind.PlaceEquipment,Equipment:eid));
                     var machineType=fleet.EquipmentTypes.Single(t=>t.Id==item.Model.EquipmentTypeId);var machineLevel=machineType.Levels.Single(l=>l.Level==equipment.Level);string harvestItem=equipment.ResourceItem??machineType.ItemId;
-                    ActionButton(card.Controls,"I4Start_"+vehicle.Id,L("Начать добычу","Start harvest"),new(ActionKind.StartHarvesting,Equipment:eid,ItemId:harvestItem,Quantity:machineLevel.CycleQuantity));
+                    ActionButton(card.Controls,"I4Start_"+vehicle.Id,L("Начать добычу","Start harvest"),new(ActionKind.StartHarvesting,Equipment:eid,ItemId:harvestItem,Quantity:machineLevel.ForResource(harvestItem).CycleQuantity));
                     if(_scenario.Economy?.Fleet?.EquipmentDealerVersion==2&&machineType.Levels.FirstOrDefault(l=>l.Level==equipment.Level+1) is {} next)
                         ActionButton(card.Controls,"I6Upgrade_"+vehicle.Id,L("Улучшить","Upgrade")+" · "+PlayerText.Money(next.PriceMinor, _language),new(ActionKind.UpgradeEquipment,Equipment:eid));
                     ActionButton(card.Controls,"I4Auto_"+vehicle.Id,L("Автоматически","Automatic"),new(ActionKind.SetEquipmentMode,Equipment:eid,Mode:EquipmentMode.Automatic));

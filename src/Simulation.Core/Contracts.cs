@@ -16,7 +16,7 @@ public readonly record struct Cell(int X, int Z);
 
 public enum ActionKind { MoveTo, Harvest, Transfer, SetProductionEnabled, SellAvailableToCapital, CancelCapitalSale, SetTravelHeading,
     ReservePlot, BuyPlot, CancelPlotReservation, Build, UpgradeBuilding, SetRecipe, SetWage, BuyEquipment, UpgradeEquipment, SetEquipmentMode, CreateSellOffer, SubmitBuyRequest, RaiseBid, WithdrawBid, CollectPurchase, CreateBuyOffer, AcceptDeliveryQuantity, WithdrawSupplyRequest, CancelBuyOffer, DeliverContract, BuyLogistics, SetLogisticsContract, UpgradeLogistics, SetLogisticsStorage, SetLogisticsInbound, SetLogisticsProduction, QueueLogisticsJob, SetLogisticsEnabled, SetVoteChoice, ContinueAfterVictory, ProposeSupport, AcceptSupport, RejectSupport, SignSupport, StartHarvesting, StopHarvest,
-    BuyResource, LeaseResource, StopTransfer, MoveEquipment, SetExtractionRoute, SetTransportRoute,ProposeTrade,CounterTrade,AcceptTrade,RejectTrade,TakeOverflow,PrepareDemolition,CancelDemolitionPreparation,DemolishBuilding,CancelConstruction,OutfitWorkshop,AssignWorkshopWorkers,AcceptIndustryQuest,AbandonIndustryQuest,BuyExpansionLand,PrepareEnterpriseExpansion,CancelExpansionPreparation,BuyImport,ModernizeWorkshop, BuyVehicle, BoardVehicle, LeaveVehicle, AssignVehicle, InstallVehicleKit, BuildLoadingPlatform, SetRoadWork, AcceptRoadOrder, TurnVehicle, PayInvoice, ViewInvoice, SetAutoPay, SetDeliveryService, RequestDeliveryService, AcceptDeliveryService, RejectDeliveryService, ConfirmDeliveryService, CancelDeliveryService, ViewDeliveryService, PickupDeliveryService, UnloadDeliveryService, NavigateDeliveryService, SetServiceAutomation, ForceCloseDeliveryService, StopDeliveryServiceHandling, StartRoadCell, SetRoadCellEnabled, PlaceEquipment, PackEquipment, ChooseStartingSpecialization, AcceptProvincialSupport, CollectProvincialSupply, SellProvincialOutput }
+    BuyResource, LeaseResource, StopTransfer, MoveEquipment, SetExtractionRoute, SetTransportRoute,ProposeTrade,CounterTrade,AcceptTrade,RejectTrade,TakeOverflow,PrepareDemolition,CancelDemolitionPreparation,DemolishBuilding,CancelConstruction,OutfitWorkshop,AssignWorkshopWorkers,AcceptIndustryQuest,AbandonIndustryQuest,BuyExpansionLand,PrepareEnterpriseExpansion,CancelExpansionPreparation,BuyImport,ModernizeWorkshop, BuyVehicle, BoardVehicle, LeaveVehicle, AssignVehicle, InstallVehicleKit, BuildLoadingPlatform, SetRoadWork, AcceptRoadOrder, TurnVehicle, PayInvoice, ViewInvoice, SetAutoPay, SetDeliveryService, RequestDeliveryService, AcceptDeliveryService, RejectDeliveryService, ConfirmDeliveryService, CancelDeliveryService, ViewDeliveryService, PickupDeliveryService, UnloadDeliveryService, NavigateDeliveryService, SetServiceAutomation, ForceCloseDeliveryService, StopDeliveryServiceHandling, StartRoadCell, SetRoadCellEnabled, PlaceEquipment, PackEquipment, ChooseStartingSpecialization, AcceptProvincialSupport, CollectProvincialSupply, SellProvincialOutput, BuyHandcart, AttachHandcart, ParkHandcart }
 public enum ResultStatus { Accepted, Rejected }
 public record GameAction(ActionKind Kind, Cell Target = default, string ItemId = "", long Quantity = 0,
     InventoryId Source = default, InventoryId Destination = default, EnterpriseId Enterprise = default,
@@ -83,7 +83,16 @@ public record BuildingDefinition(long Id, long OwnerId, Cell Position, string Ty
     int Staff = 0, bool Enabled = false);
 public enum EquipmentMode { Off, Personal, Automatic }
 public record EquipmentLevelDefinition(int Level, long PriceMinor, long CycleQuantity, long CycleTicks,
-    long StorageCapacity, int MinimumCrew, int CrewCapacity, long WageMinor);
+    long StorageCapacity, int MinimumCrew, int CrewCapacity, long WageMinor,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] System.Collections.Immutable.ImmutableArray<MaterialCost> OutputByResource=default)
+{
+    public EquipmentLevelDefinition ForResource(string item)
+    {
+        if (OutputByResource.IsDefault || OutputByResource.FirstOrDefault(x => x.ItemId == item) is not { } output)
+            return this;
+        return this with { CycleQuantity = output.Quantity };
+    }
+}
 public record EquipmentTypeDefinition(string Id, string ItemId, EquipmentLevelDefinition[] Levels,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] System.Collections.Immutable.ImmutableArray<string> Items=default)
 {

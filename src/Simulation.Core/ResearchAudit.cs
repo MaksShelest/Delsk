@@ -75,7 +75,7 @@ public sealed partial class SimulationEngine
             (m.Kind=="IndustryExperience" && (Development is null || !Development.Industries.Any(i=>i.Id==m.Item))) ||
             (m.Kind=="Stock" && (!_items.ContainsKey(m.Item) || !_economy.Inventories.TryGetValue(m.Inventory.Value,out var inv) || inv.Owner!=m.Actor.Value)) ||
             (m.Kind=="WageExponent" && (m.NewValue<1 || m.NewValue>5)) || (i>0 && (m.Tick<_researchModifications[i-1].Tick || m.AfterCommandCount<_researchModifications[i-1].AfterCommandCount))).Any() ||
-            _events.Count(e=>e.Type=="ResearchModified")!=_researchModifications.Count || _events.Where(e=>e.Type=="ResearchModified").Any(e=>!IsResearchEvent(e)))
+            EventsOfType("ResearchModified").Count!=_researchModifications.Count || EventsOfType("ResearchModified").Any(e=>!IsResearchEvent(e)))
             throw new CheckpointException("InvalidResearchAudit");
     }
 }

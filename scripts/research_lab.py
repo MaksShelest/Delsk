@@ -30,6 +30,7 @@ CURRENT_ECONOMY = 'ordinary-current'
 ORDINARY_PROFILES = {
     CURRENT_ECONOMY: 'i6c8d',
     'real-economy-v1': 'real-v1',
+    'real-economy-v1-1': 'real-v1-1',
     'ordinary-demand': 'demand',
     'ordinary-development': 'development',
     'ordinary-combined': 'combined',

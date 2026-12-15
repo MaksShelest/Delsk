@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'scripts'))
 from research_lab import ROOT, Lab, command, expand, read
-from research_lab_presets import city_plan, real_economy_plans
+from research_lab_presets import city_plan, real_economy_plans, sustainable_plans
 
 
 class DesignTests(unittest.TestCase):
@@ -38,6 +38,25 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(conditions, {(map_name, profile)
             for map_name in ['compact-valley-i6c8c.json', 'long-tract-v1.json']
             for profile in ['ordinary-current', 'real-economy-v1']})
+
+    def test_sustainable_templates_change_only_the_declared_factor(self):
+        plans = sustainable_plans()
+        self.assertEqual(len(plans), 7)
+        src = ROOT/'docs/research/e5-2/real-v1-1.json'
+        old = ROOT/'docs/research/e5-1/real-v1.json'
+        with patch('research_lab.economy_source', side_effect=lambda p, _: old if p['economy'] == 'real-economy-v1' else src):
+            for plan in plans:
+                with self.subTest(plan=plan['id']):
+                    _, _, arms = expand(plan, self.root)
+                    self.assertEqual(2 if plan['factors'] else 1, len(arms))
+                    self.assertTrue(all(a['ordinary']['difficulty'] == 'Medium' for a in arms))
+                    if plan['id'] == 'e52-pair':
+                        self.assertEqual(['real-economy-v1', 'real-economy-v1-1'], [a['economy']['id'] for a in arms])
+                    elif len(arms) == 2:
+                        key = plan['factors'][0]['path'].split('.')[-1]
+                        rules = [a['economy']['world']['rules']['enterpriseSupply'] for a in arms]
+                        self.assertEqual(plan['factors'][0]['values'], [r.pop(key) for r in rules])
+                        self.assertEqual(rules[0], rules[1])
 
     def test_axes_are_independent_and_do_not_mutate_source(self):
         self.plan['factors'] = [dict(path='world.population', values=[20, 30]),

@@ -115,7 +115,8 @@ public sealed partial class AlgorithmicController
         {
             var level=type.Levels.Single(l=>l.Level==1);var recipe=o.Map.Recipes.Single(r=>r.Id==level.RecipeId);
             bool preferred=o.ProductionContent is null?recipe.Uses(settings.PreferredInput):level.UnlockedRecipes.Any(id=>o.Map.Recipes.Single(r=>r.Id==id).Uses(settings.PreferredInput));
-            if(UsesEconomicPlanning?StartupIndustry(o)?.Id!=type.Id:!preferred||BestOffer(o,recipe.OutputItem,recipe.OutputQuantity,o.Participant.Position) is null)continue;
+            if(o.Economics?.EnterpriseSupply is not null ? o.Economics.StartingIndustry!=type.Id :
+                UsesEconomicPlanning?StartupIndustry(o)?.Id!=type.Id:!preferred||BestOffer(o,recipe.OutputItem,recipe.OutputQuantity,o.Participant.Position) is null)continue;
             bool provincial = NeedsProvincialParcel(o);
             var sites = o.Plots.Where(p=>p.BuildingId is null&&p.ExpansionFor is null&&!p.IsCorridor&&!p.IsShopSite&&p.ShopParticipantId is null&&(p.OwnerId is null||p.OwnerId==Actor)&&(p.ReservedBy is null||p.ReservedBy==Actor)&&
                 (d.BuildAnchors.IsEmpty||d.BuildAnchors.Contains(p.Position)));

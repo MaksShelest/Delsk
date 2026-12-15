@@ -135,6 +135,7 @@ public sealed partial class SimulationEngine
         foreach (var o in orders) tx.HoldMoney(_capital, o.BudgetHold, checked(o.Definition.Quantity * o.Definition.UnitPriceMinor));
         tx.Commit(); _nextId = next;
         foreach (var o in orders) _offers.Add(o.Definition.Id, o);
+        _demandView = null;
         _demandPeriods.Add(new(Tick / settings.PeriodTicks, Tick, gross, consumed, stockChange, smoothed, carry,
             target, spent, monetary, funding, [.. metrics]));
         _demandBaseline = flows;
@@ -148,11 +149,15 @@ public sealed partial class SimulationEngine
             long budget = checked(o.Remaining * o.Definition.UnitPriceMinor);
             var tx = _economy.Begin(Tick); tx.ReleaseMoney(_capital, o.BudgetHold);
             tx.DebitExternal(_capital, budget, "CapitalDemandRetired"); tx.Commit();
+            _demandView = null;
             o.ReleasedQuantity = o.Remaining; o.Remaining = 0; o.Cutoff = null;
             Emit("CapitalDemandExpired", entity: o.Definition.Id, quantity: o.ReleasedQuantity, money: budget);
         }
     }
-    private CapitalDemandView? CapitalDemandState() => _demandRandom is null ? null : new(_demandRandom.State,
+    // Публикация содержит только неизменяемые записи и первоначальные количества.
+    // Остатки и заявки по-прежнему читаются из живых CapitalOffer.
+    private CapitalDemandView? _demandView;
+    private CapitalDemandView? CapitalDemandState() => _demandRandom is null ? null : _demandView ??= new(_demandRandom.State,
         _commonPhase, _commodityCycles, _demandBaseline, [.. _demandPeriods],
         [.. _offers.Values.OrderBy(o => o.Definition.Id).Select(o => new CapitalOrderRecord(o.Definition,
             o.CreatedTick, o.ExpiresAtTick!.Value, o.ReleasedQuantity))]);
@@ -160,9 +165,10 @@ public sealed partial class SimulationEngine
     {
         if ((_config.CapitalDemand is null) != (saved is null)) throw new CheckpointException("InvalidCapitalDemandState");
         if (saved is null) return;
+        _demandView = null;
         _demandRandom!.RestoreState(saved.RandomState); _commonPhase = saved.CommonPhase;
         _commodityCycles = saved.Cycles; _demandBaseline = saved.Baseline;
-        _demandPeriods.Clear(); _demandPeriods.AddRange(saved.Periods); _offers.Clear();
+        _demandPeriods.Clear(); _demandPeriods.AddRange(saved.Periods); _offers.Clear(); _orderedOffers = [];
         foreach (var v in saved.Orders) _offers.Add(v.Definition.Id, new(v.Definition, $"capital-offer:{v.Definition.Id}")
             { CreatedTick = v.CreatedTick, ExpiresAtTick = v.ExpiresAtTick, ReleasedQuantity = v.ReleasedQuantity });
     }

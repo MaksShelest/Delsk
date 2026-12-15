@@ -120,7 +120,7 @@ public sealed partial class SimulationEngine
                 t.Kind is not ("Stock" or "Pickup" or "Delivery" or "Overflow") || actor.Job is not null ||
                 c.Action.Quantity!=t.Quantity || r.AppliedTick!=t.StartedTick || !ValidTransferReferences(t,actor,c.Action)) throw new CheckpointException("InvalidTransferOperation");
             string receipt=t.Kind switch {"Pickup"=>"PurchaseCollected","Delivery"=>"DeliveryReceived","Overflow"=>"OverflowTaken",_=>"StockTransferred"};
-            if(_events.Where(e=>e.CommandId==t.CommandId && e.Type==receipt).Sum(e=>e.Quantity)!=t.Completed)
+            if(EventsOfType(receipt).Where(e=>e.CommandId==t.CommandId).Sum(e=>e.Quantity)!=t.Completed)
                 throw new CheckpointException("TransferReceiptMismatch");
             if (t.Kind is not ("Pickup" or "Overflow")) stock.Add((t.Source,t.StockHold),new(t.ItemId,t.Remaining));
             if (t.Destination != 0 && t.Kind != "Delivery") capacity.Add((t.Destination,t.CapacityHold),checked(t.Remaining*_items[t.ItemId].UnitVolume));
@@ -129,7 +129,7 @@ public sealed partial class SimulationEngine
     private bool ValidTransferReferences(TransferOperation t,ActorState actor,GameAction action)
     {
         if(!_economy.Inventories.TryGetValue(t.Source,out var source) ||
-            !_events.Any(e=>e.Type=="TransferStarted" && e.EntityId==t.Id && e.CommandId==t.CommandId && e.ItemId==t.ItemId && e.Quantity==t.Quantity))return false;
+            !EventsOfType("TransferStarted",t.Id).Any(e=> e.CommandId==t.CommandId && e.ItemId==t.ItemId && e.Quantity==t.Quantity))return false;
         if(t.Kind=="Stock")return action.Kind==ActionKind.Transfer && action.Source.Value==t.Source && action.Destination.Value==t.Destination &&
             action.ItemId==t.ItemId && source.Owner==actor.Id && _economy.Inventories.TryGetValue(t.Destination,out var target) && target.Owner==actor.Id &&
             source.Position==t.Position && target.Position==t.Position && (TransferCarrier(actor,source.Id) || TransferCarrier(actor,target.Id)) &&

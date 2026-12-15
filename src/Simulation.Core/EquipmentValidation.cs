@@ -23,6 +23,10 @@ public static partial class ScenarioValidation
                         l.MinimumCrew < 1 || l.CrewCapacity < l.MinimumCrew || l.CrewCapacity > 1000000 || l.WageMinor < 0 ||
                         (previous is not null && (l.CrewCapacity < previous.CrewCapacity || l.StorageCapacity < previous.StorageCapacity)))
                         throw new ArgumentException("Invalid equipment characteristics");
+                    if (!l.OutputByResource.IsDefault && (l.OutputByResource.Any(x => x is null || !t.Accepts(x.ItemId)
+                        || x.Quantity <= 0 || checked(x.Quantity * s.Items.Single(i => i.Id == x.ItemId).UnitVolume) > l.StorageCapacity)
+                        || l.OutputByResource.Select(x => x.ItemId).Distinct().Count() != l.OutputByResource.Length))
+                        throw new ArgumentException("Invalid equipment yield");
                     long volume = checked(l.CycleQuantity * s.Items.Single(i => i.Id == t.ItemId).UnitVolume);
                     if (volume > l.StorageCapacity) throw new ArgumentException("Equipment output cannot fit its storage");
                     _ = checked(l.CycleTicks * l.CrewCapacity);

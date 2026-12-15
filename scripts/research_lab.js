@@ -1049,6 +1049,7 @@ function refreshCity(){
  const historical=$('city-profile').value==='historical';
  $('city-industry').disabled=historical;
  $('city-note').textContent=(historical?'Исторический профиль I6-C7.2.':({
+  'real-economy-v1-1':'Тележка, сырьё при вводе предприятия и планирование расширения. Начальный капитал 300 монет.',
   'real-economy-v1':'100 рублей за монету. Новые партии, дороги, оборудование и найм по рецепту.',
   'ordinary-demand':'65% остатка бюджета столицы на недавний выпуск.',
   'ordinary-development':'Изменения транспорта, расширения цеха II и XP за сыр.',

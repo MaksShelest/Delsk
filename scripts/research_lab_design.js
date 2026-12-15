@@ -7,8 +7,10 @@ window.designLab=(()=>{
   BuyStrategicTransport:'Купить транспорт',woodworking:'Деревообработка',food:'Пища',materials:'Стройматериалы',dairy:'Молочная отрасль',
   wood:'Древесина',stone:'Камень',grain:'Зерно',milk:'Молоко',beet:'Свёкла',sand:'Песок',iron_ore:'Железная руда',copper_ore:'Медная руда',
   'continuous-production-v1':'Непрерывное производство','demand-liquidity-v2':'Спрос и ликвидность','strategic-medium-v1':'Стратегия E3',
-  'ordinary-current':'I6-C8D','real-economy-v1':'Real Economy v1','ordinary-demand':'Спрос','ordinary-development':'Развитие','ordinary-combined':'Спрос + развитие'};
+  'ordinary-current':'I6-C8D','real-economy-v1':'Real Economy v1','real-economy-v1-1':'Real Economy v1.1',true:'Да',false:'Нет','ordinary-demand':'Спрос','ordinary-development':'Развитие','ordinary-combined':'Спрос + развитие'};
  const titles={
+  cartEnabled:'Продажа ручных тележек',cartPriceMinor:'Цена тележки',cartCapacity:'Общая вместимость с тележкой',
+  startBatches:'Партии сырья при вводе',replenish:'Упреждающее снабжение',mechanization:'Автоматизация добычи и рейсов',invest:'Инвестиции в механизацию и расширение',
   startingCashMinor:'Начальный капитал',population:'Население на участника',personalInventoryCapacity:'Вместимость рюкзака',harvestTicksPerUnit:'Ручная добыча, тиков на единицу',
   stepTicks:'Шаг рынка труда',salaryChangeDelayTicks:'Задержка смены ставки',mobilityNumerator:'Найм и уход · числитель',mobilityDenominator:'Найм и уход · знаменатель',
   growthPeriodTicks:'Период роста',growthPerPeriod:'Прирост населения',playerWageStepMinor:'Шаг ставки',wageAttractionExponent:'Сила влияния зарплаты',
@@ -27,7 +29,7 @@ window.designLab=(()=>{
   orderTtlTicks:'Срок заказа',priceScaleBasisPoints:'Масштаб цены',starterOrderQuantity:'Стартовый заказ',productionBudgetPercent:'Бюджет на выпуск, %',
   maximumBudgetMultiplier:'Предел бюджета, ×',auctionRoundTicks:'Длительность раунда',auctionRounds:'Раунды',minimumRaiseMinor:'Шаг торгов',pickupTtlTicks:'Срок получения',
   pickupFineBasisPoints:'Штраф за невывоз',contractTtlTicks:'Срок договора',fineBasisPoints:'Неустойка',offerTtlTicks:'Срок предложения'};
- const ranges={population:[1,60],wageAttractionExponent:[1,5],productionBudgetPercent:[0,100],starterOrderQuantity:[1,10],maximumBudgetMultiplier:[1,10],
+ const ranges={startBatches:[1,3],population:[1,60],wageAttractionExponent:[1,5],productionBudgetPercent:[0,100],starterOrderQuantity:[1,10],maximumBudgetMultiplier:[1,10],
   demandNumerator:[1,100],demandDenominator:[1,100],priceScaleBasisPoints:[1000,30000],costMarkupBasisPoints:[10000,100000],handlingMax:[10,100],
   speed:[1,60],capacityVolume:[1,100000],requiredStaff:[1,5],minimumStaff:[1,5],starterExpansionXp:[0,600],serviceMinorPerFullTick:[0,10000],playerWageStepMinor:[1,10000],
   purchaseWindowTicks:[1,100],responseTicks:[1,1000],invoicePeriod:[1,100000],supplyTicks:[1,100000],lightIncrementMinor:[1,100000]};
@@ -134,7 +136,7 @@ window.designLab=(()=>{
  const active=()=>actors.slice(0,count());
  const get=(a,path)=>path.split('.').reduce((x,k)=>x?.[k],a);
  const title=x=>Object.hasOwn(names,x)?names[x]:x||'Автоматически';
- const options=(values,current)=>values.map(v=>'<option value="'+esc(v)+'" '+(current===v?'selected':'')+'>'+esc(title(v))+'</option>').join('');
+ const options=(values,current)=>values.map(v=>'<option value="'+esc(v)+'" '+(current===v?'selected':'')+'>'+esc(title(String(v)))+'</option>').join('');
  const changes=a=>Object.values(a.settings).reduce((n,x)=>n+(typeof x==='object'?Object.keys(x).length:1),a.industry?1:0);
  const actor=()=>actors[selected];
  const editor=k=>$(k+'-editor');
@@ -260,7 +262,7 @@ window.designLab=(()=>{
  function snapshot(k){return k==='actor'?clone(actor()):{profile:profile(),changes:clone(balance)};}
  async function use(k,data){
   if(k==='actor')return replace(data);
-  if(!data?.changes||typeof data.changes!=='object'||!['ordinary-current','real-economy-v1','ordinary-development','ordinary-demand','ordinary-combined'].includes(data.profile))throw Error('Проверьте профиль экономики');
+  if(!data?.changes||typeof data.changes!=='object'||!['ordinary-current','real-economy-v1','real-economy-v1-1','ordinary-development','ordinary-demand','ordinary-combined'].includes(data.profile))throw Error('Проверьте профиль экономики');
   $('city-profile').value=data.profile;balance=clone(data.changes);await open();
  }
  function addAxis(path,label,values,choices){
@@ -272,16 +274,16 @@ window.designLab=(()=>{
   axes.push({path,label,values,choices});renderAxes();$('group-factors').open=true;refreshCity();
  }
  function renderAxes(){
-  $('axes').innerHTML=axes.map((a,i)=>'<div data-i="'+i+'"><strong>'+esc(a.label??a.path)+'</strong>'+
-   (a.choices?'<div class="design-tools">'+a.choices.map(v=>'<label class="inline"><input type="checkbox" value="'+esc(v)+'" '+(a.values.includes(v)?'checked':'')+'>'+esc(title(v))+'</label>').join('')+'</div>':
+  $('axes').innerHTML=axes.map((a,i)=>'<div data-i="'+i+'"><strong>'+esc(a.label??titles[a.path.split('.').at(-1)]??(a.path==='profile'?'Экономический профиль':a.path))+'</strong>'+
+   (a.choices?'<div class="design-tools">'+a.choices.map(v=>'<label class="inline"><input type="checkbox" value="'+esc(v)+'" '+(a.values.includes(v)?'checked':'')+'>'+esc(title(String(v)))+'</label>').join('')+'</div>':
     '<label>Целые значения через запятую<input value="'+esc(a.values.join(', '))+'"></label>')+'<button>Удалить ось</button></div>').join('');
  }
- const profileOptions=['ordinary-current','real-economy-v1','ordinary-demand','ordinary-development','ordinary-combined'];
+ const profileOptions=['ordinary-current','real-economy-v1','real-economy-v1-1','ordinary-demand','ordinary-development','ordinary-combined'];
  bind('compare-profile',()=>addAxis('profile','Экономический профиль',[profile(),'ordinary-demand'].filter((x,i,l)=>l.indexOf(x)===i),profileOptions));
  $('axes').onclick=e=>{if(e.target.matches('button')){axes.splice(+e.target.parentElement.dataset.i,1);renderAxes();refreshCity();}};
  $('axes').oninput=e=>{
   const div=e.target.closest('[data-i]'),a=axes[+div.dataset.i];
-  a.values=a.choices?[...div.querySelectorAll(':checked')].map(x=>x.value):e.target.value.split(',').map(v=>v.trim()===''?NaN:Number(v));
+  a.values=a.choices?[...div.querySelectorAll(':checked')].map(x=>a.choices.find(v=>String(v)===x.value)):e.target.value.split(',').map(v=>v.trim()===''?NaN:Number(v));
  };
  for(const k of ['actor','balance']){
   const box=editor(k);
@@ -395,7 +397,7 @@ window.designLab=(()=>{
  function restore(plan){
   actors=plan.design?clone(plan.design.actors):[];selected=0;balance=clone(plan.design?.economy??{});
   axes=clone(plan.factors??[]);panels.clear();
-  for(const a of axes)a.choices=a.path==='profile'?profileOptions:a.path.endsWith('.template')?['Easy','Medium','Hard','Strategic E3','reference-v1','custom']:null;
+  for(const a of axes)a.choices=a.path==='profile'?profileOptions:typeof a.values[0]==='boolean'?[false,true]:a.path.endsWith('.template')?['Easy','Medium','Hard','Strategic E3','reference-v1','custom']:null;
  }
  function apply(plan){
   if(!opened)return plan;

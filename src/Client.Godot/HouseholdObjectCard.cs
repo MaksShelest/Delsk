@@ -100,7 +100,7 @@ public partial class HouseholdObjectCard : VBoxContainer
         {
             machine = view.Equipment!.Single(e => e.Id.Value == _id);
             var type = _scenario.EquipmentTypes!.Single(t => t.Id == machine.TypeId);
-            var level = type.Levels.Single(l => l.Level == machine.Level);
+            var level = type.Levels.Single(l => l.Level == machine.Level).ForResource(machine.ResourceItem ?? type.ItemId);
             stocks = [view.Inventories.Single(i => i.Id == machine.StorageId)];
             bool classes=_scenario.Economy?.Fleet?.EquipmentDealerVersion==2;
             string resources=string.Join(", ",type.CompatibleItems().Select(item=>PlayerText.Item(_language,item)));
@@ -120,7 +120,7 @@ public partial class HouseholdObjectCard : VBoxContainer
                 var siteItem=_scenario.ResourceNodes.Where(n=>n.Position==machine.Position&&type.Accepts(n.ItemId)).Select(n=>n.ItemId).Distinct().ToArray();
                 if(machine.Deployed!=true)Add("place",L("Разместить","Place"),new(ActionKind.PlaceEquipment,Equipment:machine.Id,ItemId:siteItem.Length==1?siteItem[0]:machine.ResourceItem??""),siteItem.Length>0);
                 if(machine.Deployed==true)foreach(var item in siteItem.DefaultIfEmpty(current))
-                    Add("start:"+item,siteItem.Length>1?L("Начать: ","Start: ")+PlayerText.Item(_language,item):L("Начать добычу","Start harvest"),new(ActionKind.StartHarvesting,Equipment:machine.Id,ItemId:item,Quantity:level.CycleQuantity),machine.Mode!=EquipmentMode.Automatic&&machine.PersonalJobId==0&&machine.CycleId==0);
+                    Add("start:"+item,siteItem.Length>1?L("Начать: ","Start: ")+PlayerText.Item(_language,item):L("Начать добычу","Start harvest"),new(ActionKind.StartHarvesting,Equipment:machine.Id,ItemId:item,Quantity:level.ForResource(item).CycleQuantity),machine.Mode!=EquipmentMode.Automatic&&machine.PersonalJobId==0&&machine.CycleId==0);
                 if(classes&&machine.Deployed==true)
                 {
                     bool idle=machine.PersonalJobId==0&&machine.CycleId==0&&machine.Motion is null;

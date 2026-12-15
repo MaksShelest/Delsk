@@ -119,6 +119,14 @@ public sealed partial class SimulationEngine
             _dealerStock.Remove(listing);
             bool SameKind(VehicleModel left, VehicleModel right) => left.EquipmentTypeId is not null ? right.EquipmentTypeId is not null : left.MaterialsOnly ? right.MaterialsOnly : right.EquipmentTypeId is null && !right.MaterialsOnly;
             var replacement = (UsesEquipmentClasses ? candidates.Where(m => m.Id != listing.ModelId && SameKind(Model(listing.ModelId), m)) : candidates).FirstOrDefault(m => DealerPlace(m.Id) is not null);
+            // Освободившееся при ротации место может впервые сделать поставку по заявке
+            // возможной. Нельзя одновременно выставить модель и сохранить её оплачиваемую очередь.
+            if (replacement is not null && _catalogWaits.Any(w => w.ModelId == replacement.Id))
+            {
+                Emit("DealerReplaced",entity:listing.Id,item:listing.ModelId);
+                FulfillCatalogWaits(replacement.Id);
+                return;
+            }
             if (replacement is not null && AddDealerVehicle(replacement.Id))
             { Emit("DealerReplaced", entity: listing.Id, item: listing.ModelId); Emit("DealerSupply", entity: _dealerStock[^1].Id, item: replacement.Id, reason:$"{_dealerStock[^1].Position.X},{_dealerStock[^1].Position.Z}"); return; }
             _dealerStock.Add(listing);
@@ -149,9 +157,9 @@ public sealed partial class SimulationEngine
         var tx = _economy.Begin(Tick); tx.HoldMoney(actor.Account, wait.MoneyHold, model.PriceMinor); tx.Commit();
         _catalogWaits.Add(wait); Emit("VehicleCatalogRequested", actor.Id, item: model.Id, command: c.CommandId);
     }
-    private bool FulfillCatalogWaits()
+    private bool FulfillCatalogWaits(string? replacement = null)
     {
-        var open = _catalogWaits.Select(w => w.ModelId).Distinct(StringComparer.Ordinal).Where(id => DealerPlace(id) is not null).ToArray();
+        var open = replacement is not null ? [replacement] : _catalogWaits.Select(w => w.ModelId).Distinct(StringComparer.Ordinal).Where(id => DealerPlace(id) is not null).ToArray();
         if (open.Length == 0) return false;
         _fleetRandom!.Shuffle(open);
         var model = Model(open[0]);
@@ -227,6 +235,7 @@ public sealed partial class SimulationEngine
     private void BoardVehicle(ActorState actor, CommandEnvelope c)
     {
         RequireIdle(actor); RequireActionLocation(actor, c.Action); var v = OwnVehicle(actor, c.Action.VehicleId);
+        if (AttachedCart(actor.Id)) throw new RuleViolation("ParkHandcartFirst");
         if (MobileMachineWorking(v.Id) || RoadVehicleBusy(v.Id)&&!ServiceBoardAllowed(actor.Id,v.Id) || HasTransfer(actor.Id) || DrivenVehicle(actor.Id) is not null || v.Driver != 0 || v.Installation is not null || VehicleTransferring(v.CargoInventory.Value) ||
             VehicleLogistics(v.Id) is { } l && (l.Trip is not null || l.Enabled || l.InboundEnabled)) throw new RuleViolation("VehicleBusy");
         _vehicles[v.Id] = v with { Driver = actor.Id };

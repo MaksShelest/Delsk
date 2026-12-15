@@ -66,14 +66,16 @@ public sealed partial class SimulationEngine
     {
         if(!_actors.TryGetValue(participant.Value,out var actor)||offset<0||invoiceOffset<0||count is <1 or >100)throw new ArgumentException("Invalid personal account query");
         var account=_economy.Accounts[actor.Account];
-        var operations=_economy.Ledger.Where(l=>l.DebitAccount==actor.Account||l.CreditAccount==actor.Account).Select((l,index)=>(l,index))
-            .Reverse().Skip(offset).Take(count).Select(x=>AccountOperationOf(actor,x.l,x.index)).ToImmutableArray();
+        var statement = _economy.StatementOf(actor.Account);
+        int end = Math.Max(0,statement.Rows.Count-offset);
+        var operations = Enumerable.Range(0,Math.Min(count,end)).Select(i =>
+            AccountOperationOf(actor,statement.Rows[end-i-1],end-i-1)).ToImmutableArray();
         return new(new(new(account.Id),account.Kind,account.Balance,account.Reserved),_roadAutoPay.GetValueOrDefault(actor.Id,true),
             [.._roadInvoices.Values.Where(i=>i.Payer==participant).Reverse().Skip(invoiceOffset).Take(count)],operations,
             BillingAccrued(actor.Id),BillingReceivable(actor.Id),Billing,
             _roadInvoices.Values.Where(i=>i.Payer==participant).Sum(i=>i.Remaining),_roadInvoices.Values.Count(i=>i.Payer==participant&&!i.Viewed),
-            _roadInvoices.Values.Count(i=>i.Payer==participant),_economy.Ledger.Count(l=>l.DebitAccount==actor.Account||l.CreditAccount==actor.Account),
-            _economy.Ledger.Where(l=>l.CreditAccount==actor.Account).Sum(l=>l.AmountMinor),_economy.Ledger.Where(l=>l.DebitAccount==actor.Account).Sum(l=>l.AmountMinor),
+            _roadInvoices.Values.Count(i=>i.Payer==participant),statement.Rows.Count,
+            checked((long)statement.Incoming),checked((long)statement.Outgoing),
             checked(_marketAllocations.Where(a=>a.Buyer==participant).Sum(a=>_economy.Accounts[a.EscrowAccount.Value].Balance)+
             checked(ServiceEscrow(actor.Id)+_deliveryContracts.Sum(d=>(d.Buyer==participant?_economy.Accounts[d.EscrowAccount.Value].Balance:0)+(d.Supplier==participant?_economy.Accounts[d.BondAccount.Value].Balance:0)))),Tick);
     }

@@ -27,6 +27,8 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
     public long SessionEpoch { get; private set; } = 1;
     public event Action<GameSession>? TickCompleted;
     public event Action<WorldView>? StateSampled;
+    // Только для агрегатного исследования без сохранений. Все команды, фазы и проверки Core сохраняются.
+    internal Action<WorldView>? AggregateOnly { get; init; }
     internal event Action<StepTiming>? StepMeasured;
     public bool Paused { get; private set; }
     public RecordedCommand[] CommandTape => _tape.ToArray();
@@ -86,6 +88,7 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
         var inspectMark=Measurements?.Start()??default;
         var state = Engine.Inspect();
         Measurements?.End("inspect-sample",inspectMark);
+        if (AggregateOnly is { } collect) { collect(state); return; }
         var actor = state.Participants[0];
         _samples.Add(new(state.Tick, state.Accounts.Single(a => a.Id == actor.AccountId).BalanceMinor,
             state.Accounts.Single(a => a.Kind == "WagesSink").BalanceMinor,

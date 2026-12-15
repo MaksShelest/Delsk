@@ -77,10 +77,14 @@ public static class FriendlyGuidance
     {
         var me = view.Participant;
         var pack = view.Inventories.Single(i => i.Id == me.InventoryId);
+        var supply = view.Economy?.EnterpriseSupply;
         if (view.ProvincialProgram is { Status: "Offered" } offered)
             return Step("program", PlayerText.Local(language, "Программа провинции", "Provincial program"),
                 PlayerText.Local(language, "Столица оплатит первый участок 2×3, первое предприятие отрасли «", "The capital pays for the first 2×3 parcel, the first ") + PlayerText.Enterprise(language, offered.IndustryId, 1) +
-                PlayerText.Local(language, "», материалы и сырьё первой партии. Стартовые деньги останутся у вас.", " of the chosen industry, its materials and the first batch of input. You keep your starting money."),
+                (supply is null
+                    ? PlayerText.Local(language, "», материалы и сырьё первой партии. Стартовые деньги останутся у вас.", " of the chosen industry, its materials and the first batch of input. You keep your starting money.")
+                    : PlayerText.Local(language, $"» и стройматериалы. В готовый цех поступит сырьё. Число стартовых партий — {supply.StartBatches}.",
+                        $" and building materials. Inputs for {supply.StartBatches} batches arrive when construction finishes.")),
                 -1, -1, "program", 0, 0, offered.IndustryId, false, "program", 0, []);
         if (view.ProvincialProgram is { Status: "Open", NextStep: "buy-parcel" })
         {
@@ -96,7 +100,10 @@ public static class FriendlyGuidance
         }
         if (view.ProvincialProgram is { Status: "Open", NextStep: "collect-supply" } && view.ProductionContent is { } content)
             return Step("program-supply", PlayerText.Local(language, "Заберите поставку на терминале", "Collect the supply at the terminal"),
-                PlayerText.Local(language, "Там строительные материалы и сырьё первой партии.", "Construction materials and the first batch of input are there."),
+                supply is null
+                    ? PlayerText.Local(language, "Там строительные материалы и сырьё первой партии.", "Construction materials and the first batch of input are there.")
+                    : PlayerText.Local(language, "Перевезите стройматериалы на участок. Сырьё поступит прямо в готовый цех.",
+                        "Take the building materials to the plot. Ingredients arrive at the finished plant."),
                 content.Terminal.X, content.Terminal.Z, "terminal", 0, 0, "", false, "terminal", 0, []);
         var produced = view.Buildings.Where(b => b.OwnerId == me.Id && b.Kind == BuildingKind.Production).OrderBy(b => b.Id.Value).ToArray();
         if (produced.Length > 0) return Production(view, scenario, language, produced, pack);

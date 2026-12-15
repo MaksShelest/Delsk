@@ -1,0 +1,5303 @@
+{
+  "version": 1,
+  "id": "real-economy-v1-1",
+  "world": {
+    "startingCashMinor": 30000,
+    "personalInventoryCapacity": 20,
+    "population": 20,
+    "plotPriceMinor": 6000,
+    "shopSitePriceMinor": 6000,
+    "harvestTicksPerUnit": 2,
+    "moveTicksPerCell": 1,
+    "tradeWindowTicks": 5,
+    "landReservationTicks": 120,
+    "maxActivePlotReservations": 4,
+    "maxTicks": 5000,
+    "items": [
+      {
+        "id": "wood",
+        "unitVolume": 3,
+        "basePriceMinor": 60
+      },
+      {
+        "id": "grain",
+        "unitVolume": 3,
+        "basePriceMinor": 60
+      },
+      {
+        "id": "stone",
+        "unitVolume": 5,
+        "basePriceMinor": 12
+      },
+      {
+        "id": "iron_ore",
+        "unitVolume": 3,
+        "basePriceMinor": 50
+      },
+      {
+        "id": "copper_ore",
+        "unitVolume": 3,
+        "basePriceMinor": 50
+      },
+      {
+        "id": "sand",
+        "unitVolume": 3,
+        "basePriceMinor": 8
+      },
+      {
+        "id": "beet",
+        "unitVolume": 3,
+        "basePriceMinor": 18
+      },
+      {
+        "id": "milk",
+        "unitVolume": 4,
+        "basePriceMinor": 220
+      },
+      {
+        "id": "coke",
+        "unitVolume": 2,
+        "basePriceMinor": 95
+      },
+      {
+        "id": "soda",
+        "unitVolume": 1,
+        "basePriceMinor": 35
+      },
+      {
+        "id": "limestone",
+        "unitVolume": 2,
+        "basePriceMinor": 8
+      },
+      {
+        "id": "cement",
+        "unitVolume": 3,
+        "basePriceMinor": 65
+      },
+      {
+        "id": "bitumen",
+        "unitVolume": 1,
+        "basePriceMinor": 60
+      },
+      {
+        "id": "plank",
+        "unitVolume": 3,
+        "basePriceMinor": 170
+      },
+      {
+        "id": "steel",
+        "unitVolume": 4,
+        "basePriceMinor": 350
+      },
+      {
+        "id": "copper",
+        "unitVolume": 1,
+        "basePriceMinor": 865
+      },
+      {
+        "id": "gravel",
+        "unitVolume": 5,
+        "basePriceMinor": 40
+      },
+      {
+        "id": "flour",
+        "unitVolume": 3,
+        "basePriceMinor": 125
+      },
+      {
+        "id": "sugar",
+        "unitVolume": 1,
+        "basePriceMinor": 50
+      },
+      {
+        "id": "bread",
+        "unitVolume": 1,
+        "basePriceMinor": 45
+      },
+      {
+        "id": "cheese",
+        "unitVolume": 2,
+        "basePriceMinor": 700
+      },
+      {
+        "id": "curd",
+        "unitVolume": 2,
+        "basePriceMinor": 405
+      },
+      {
+        "id": "cream",
+        "unitVolume": 1,
+        "basePriceMinor": 350
+      },
+      {
+        "id": "wire",
+        "unitVolume": 1,
+        "basePriceMinor": 990
+      },
+      {
+        "id": "beam",
+        "unitVolume": 5,
+        "basePriceMinor": 470
+      },
+      {
+        "id": "steel_sheet",
+        "unitVolume": 4,
+        "basePriceMinor": 460
+      },
+      {
+        "id": "glass",
+        "unitVolume": 4,
+        "basePriceMinor": 185
+      },
+      {
+        "id": "concrete",
+        "unitVolume": 6,
+        "basePriceMinor": 105
+      },
+      {
+        "id": "asphalt",
+        "unitVolume": 6,
+        "basePriceMinor": 130
+      },
+      {
+        "id": "furniture",
+        "unitVolume": 12,
+        "basePriceMinor": 2300
+      },
+      {
+        "id": "window",
+        "unitVolume": 9,
+        "basePriceMinor": 1950
+      },
+      {
+        "id": "pastry",
+        "unitVolume": 1,
+        "basePriceMinor": 52
+      },
+      {
+        "id": "motor",
+        "unitVolume": 9,
+        "basePriceMinor": 5400
+      },
+      {
+        "id": "conveyor",
+        "unitVolume": 24,
+        "basePriceMinor": 14500
+      }
+    ],
+    "recipes": [
+      {
+        "id": "saw_planks",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "plank",
+        "outputQuantity": 12,
+        "fullStaffTicks": 12,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 24,
+        "inputs": [
+          {
+            "itemId": "wood",
+            "quantity": 16
+          }
+        ]
+      },
+      {
+        "id": "saw_planks_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "plank",
+        "outputQuantity": 60,
+        "fullStaffTicks": 54,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 108,
+        "inputs": [
+          {
+            "itemId": "wood",
+            "quantity": 64
+          }
+        ]
+      },
+      {
+        "id": "saw_planks_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "plank",
+        "outputQuantity": 36,
+        "fullStaffTicks": 30,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 60,
+        "inputs": [
+          {
+            "itemId": "wood",
+            "quantity": 32
+          }
+        ]
+      },
+      {
+        "id": "smelt_steel",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "steel",
+        "outputQuantity": 8,
+        "fullStaffTicks": 14,
+        "requiredStaff": 4,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 28,
+        "inputs": [
+          {
+            "itemId": "coke",
+            "quantity": 6
+          },
+          {
+            "itemId": "iron_ore",
+            "quantity": 14
+          }
+        ]
+      },
+      {
+        "id": "smelt_steel_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "steel",
+        "outputQuantity": 40,
+        "fullStaffTicks": 63,
+        "requiredStaff": 4,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 126,
+        "inputs": [
+          {
+            "itemId": "coke",
+            "quantity": 24
+          },
+          {
+            "itemId": "iron_ore",
+            "quantity": 56
+          }
+        ]
+      },
+      {
+        "id": "smelt_steel_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "steel",
+        "outputQuantity": 24,
+        "fullStaffTicks": 35,
+        "requiredStaff": 4,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 70,
+        "inputs": [
+          {
+            "itemId": "coke",
+            "quantity": 12
+          },
+          {
+            "itemId": "iron_ore",
+            "quantity": 28
+          }
+        ]
+      },
+      {
+        "id": "smelt_copper",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "copper",
+        "outputQuantity": 4,
+        "fullStaffTicks": 14,
+        "requiredStaff": 4,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 28,
+        "inputs": [
+          {
+            "itemId": "copper_ore",
+            "quantity": 40
+          }
+        ]
+      },
+      {
+        "id": "smelt_copper_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "copper",
+        "outputQuantity": 20,
+        "fullStaffTicks": 63,
+        "requiredStaff": 4,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 126,
+        "inputs": [
+          {
+            "itemId": "copper_ore",
+            "quantity": 160
+          }
+        ]
+      },
+      {
+        "id": "smelt_copper_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "copper",
+        "outputQuantity": 12,
+        "fullStaffTicks": 35,
+        "requiredStaff": 4,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 70,
+        "inputs": [
+          {
+            "itemId": "copper_ore",
+            "quantity": 80
+          }
+        ]
+      },
+      {
+        "id": "crush_stone",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "gravel",
+        "outputQuantity": 11,
+        "fullStaffTicks": 6,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 12,
+        "inputs": [
+          {
+            "itemId": "stone",
+            "quantity": 12
+          }
+        ]
+      },
+      {
+        "id": "crush_stone_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "gravel",
+        "outputQuantity": 55,
+        "fullStaffTicks": 27,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 54,
+        "inputs": [
+          {
+            "itemId": "stone",
+            "quantity": 48
+          }
+        ]
+      },
+      {
+        "id": "crush_stone_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "gravel",
+        "outputQuantity": 33,
+        "fullStaffTicks": 15,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 30,
+        "inputs": [
+          {
+            "itemId": "stone",
+            "quantity": 24
+          }
+        ]
+      },
+      {
+        "id": "mill_flour",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "flour",
+        "outputQuantity": 12,
+        "fullStaffTicks": 8,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 16,
+        "inputs": [
+          {
+            "itemId": "grain",
+            "quantity": 16
+          }
+        ]
+      },
+      {
+        "id": "mill_flour_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "flour",
+        "outputQuantity": 60,
+        "fullStaffTicks": 36,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 72,
+        "inputs": [
+          {
+            "itemId": "grain",
+            "quantity": 64
+          }
+        ]
+      },
+      {
+        "id": "mill_flour_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "flour",
+        "outputQuantity": 36,
+        "fullStaffTicks": 20,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 40,
+        "inputs": [
+          {
+            "itemId": "grain",
+            "quantity": 32
+          }
+        ]
+      },
+      {
+        "id": "make_sugar",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "sugar",
+        "outputQuantity": 25,
+        "fullStaffTicks": 10,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 20,
+        "inputs": [
+          {
+            "itemId": "beet",
+            "quantity": 36
+          }
+        ]
+      },
+      {
+        "id": "make_sugar_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "sugar",
+        "outputQuantity": 125,
+        "fullStaffTicks": 45,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 90,
+        "inputs": [
+          {
+            "itemId": "beet",
+            "quantity": 144
+          }
+        ]
+      },
+      {
+        "id": "make_sugar_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "sugar",
+        "outputQuantity": 75,
+        "fullStaffTicks": 25,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 50,
+        "inputs": [
+          {
+            "itemId": "beet",
+            "quantity": 72
+          }
+        ]
+      },
+      {
+        "id": "bake_bread",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "bread",
+        "outputQuantity": 50,
+        "fullStaffTicks": 24,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 48,
+        "inputs": [
+          {
+            "itemId": "flour",
+            "quantity": 4
+          }
+        ]
+      },
+      {
+        "id": "bake_bread_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "bread",
+        "outputQuantity": 250,
+        "fullStaffTicks": 108,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 216,
+        "inputs": [
+          {
+            "itemId": "flour",
+            "quantity": 16
+          }
+        ]
+      },
+      {
+        "id": "bake_bread_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "bread",
+        "outputQuantity": 150,
+        "fullStaffTicks": 60,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 120,
+        "inputs": [
+          {
+            "itemId": "flour",
+            "quantity": 8
+          }
+        ]
+      },
+      {
+        "id": "make_cheese",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "cheese",
+        "outputQuantity": 3,
+        "fullStaffTicks": 12,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 24,
+        "inputs": [
+          {
+            "itemId": "milk",
+            "quantity": 6
+          }
+        ]
+      },
+      {
+        "id": "make_cheese_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "cheese",
+        "outputQuantity": 15,
+        "fullStaffTicks": 54,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 108,
+        "inputs": [
+          {
+            "itemId": "milk",
+            "quantity": 24
+          }
+        ]
+      },
+      {
+        "id": "make_cheese_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "cheese",
+        "outputQuantity": 9,
+        "fullStaffTicks": 30,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 60,
+        "inputs": [
+          {
+            "itemId": "milk",
+            "quantity": 12
+          }
+        ]
+      },
+      {
+        "id": "make_curd",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "curd",
+        "outputQuantity": 5,
+        "fullStaffTicks": 12,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 24,
+        "inputs": [
+          {
+            "itemId": "milk",
+            "quantity": 6
+          }
+        ]
+      },
+      {
+        "id": "make_curd_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "curd",
+        "outputQuantity": 25,
+        "fullStaffTicks": 54,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 108,
+        "inputs": [
+          {
+            "itemId": "milk",
+            "quantity": 24
+          }
+        ]
+      },
+      {
+        "id": "make_curd_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "curd",
+        "outputQuantity": 15,
+        "fullStaffTicks": 30,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 60,
+        "inputs": [
+          {
+            "itemId": "milk",
+            "quantity": 12
+          }
+        ]
+      },
+      {
+        "id": "make_cream",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "cream",
+        "outputQuantity": 5,
+        "fullStaffTicks": 10,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 20,
+        "inputs": [
+          {
+            "itemId": "milk",
+            "quantity": 5
+          }
+        ]
+      },
+      {
+        "id": "make_cream_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "cream",
+        "outputQuantity": 25,
+        "fullStaffTicks": 45,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 90,
+        "inputs": [
+          {
+            "itemId": "milk",
+            "quantity": 20
+          }
+        ]
+      },
+      {
+        "id": "make_cream_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "cream",
+        "outputQuantity": 15,
+        "fullStaffTicks": 25,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 50,
+        "inputs": [
+          {
+            "itemId": "milk",
+            "quantity": 10
+          }
+        ]
+      },
+      {
+        "id": "draw_wire",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "wire",
+        "outputQuantity": 8,
+        "fullStaffTicks": 13,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 26,
+        "inputs": [
+          {
+            "itemId": "copper",
+            "quantity": 8
+          }
+        ]
+      },
+      {
+        "id": "draw_wire_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "wire",
+        "outputQuantity": 40,
+        "fullStaffTicks": 59,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 118,
+        "inputs": [
+          {
+            "itemId": "copper",
+            "quantity": 32
+          }
+        ]
+      },
+      {
+        "id": "draw_wire_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "wire",
+        "outputQuantity": 24,
+        "fullStaffTicks": 33,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 66,
+        "inputs": [
+          {
+            "itemId": "copper",
+            "quantity": 16
+          }
+        ]
+      },
+      {
+        "id": "roll_beams",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "beam",
+        "outputQuantity": 8,
+        "fullStaffTicks": 13,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 26,
+        "inputs": [
+          {
+            "itemId": "steel",
+            "quantity": 8
+          }
+        ]
+      },
+      {
+        "id": "roll_beams_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "beam",
+        "outputQuantity": 40,
+        "fullStaffTicks": 59,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 118,
+        "inputs": [
+          {
+            "itemId": "steel",
+            "quantity": 32
+          }
+        ]
+      },
+      {
+        "id": "roll_beams_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "beam",
+        "outputQuantity": 24,
+        "fullStaffTicks": 33,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 66,
+        "inputs": [
+          {
+            "itemId": "steel",
+            "quantity": 16
+          }
+        ]
+      },
+      {
+        "id": "roll_sheet",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "steel_sheet",
+        "outputQuantity": 8,
+        "fullStaffTicks": 12,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 24,
+        "inputs": [
+          {
+            "itemId": "steel",
+            "quantity": 8
+          }
+        ]
+      },
+      {
+        "id": "roll_sheet_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "steel_sheet",
+        "outputQuantity": 40,
+        "fullStaffTicks": 54,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 108,
+        "inputs": [
+          {
+            "itemId": "steel",
+            "quantity": 32
+          }
+        ]
+      },
+      {
+        "id": "roll_sheet_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "steel_sheet",
+        "outputQuantity": 24,
+        "fullStaffTicks": 30,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 60,
+        "inputs": [
+          {
+            "itemId": "steel",
+            "quantity": 16
+          }
+        ]
+      },
+      {
+        "id": "make_glass",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "glass",
+        "outputQuantity": 8,
+        "fullStaffTicks": 13,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 26,
+        "inputs": [
+          {
+            "itemId": "limestone",
+            "quantity": 1
+          },
+          {
+            "itemId": "sand",
+            "quantity": 6
+          },
+          {
+            "itemId": "soda",
+            "quantity": 6
+          }
+        ]
+      },
+      {
+        "id": "make_glass_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "glass",
+        "outputQuantity": 40,
+        "fullStaffTicks": 59,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 118,
+        "inputs": [
+          {
+            "itemId": "limestone",
+            "quantity": 4
+          },
+          {
+            "itemId": "sand",
+            "quantity": 24
+          },
+          {
+            "itemId": "soda",
+            "quantity": 24
+          }
+        ]
+      },
+      {
+        "id": "make_glass_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "glass",
+        "outputQuantity": 24,
+        "fullStaffTicks": 33,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 66,
+        "inputs": [
+          {
+            "itemId": "limestone",
+            "quantity": 2
+          },
+          {
+            "itemId": "sand",
+            "quantity": 12
+          },
+          {
+            "itemId": "soda",
+            "quantity": 12
+          }
+        ]
+      },
+      {
+        "id": "mix_concrete",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "concrete",
+        "outputQuantity": 10,
+        "fullStaffTicks": 9,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 18,
+        "inputs": [
+          {
+            "itemId": "cement",
+            "quantity": 3
+          },
+          {
+            "itemId": "gravel",
+            "quantity": 6
+          },
+          {
+            "itemId": "sand",
+            "quantity": 5
+          }
+        ]
+      },
+      {
+        "id": "mix_concrete_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "concrete",
+        "outputQuantity": 50,
+        "fullStaffTicks": 41,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 82,
+        "inputs": [
+          {
+            "itemId": "cement",
+            "quantity": 12
+          },
+          {
+            "itemId": "gravel",
+            "quantity": 24
+          },
+          {
+            "itemId": "sand",
+            "quantity": 20
+          }
+        ]
+      },
+      {
+        "id": "mix_concrete_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "concrete",
+        "outputQuantity": 30,
+        "fullStaffTicks": 23,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 46,
+        "inputs": [
+          {
+            "itemId": "cement",
+            "quantity": 6
+          },
+          {
+            "itemId": "gravel",
+            "quantity": 12
+          },
+          {
+            "itemId": "sand",
+            "quantity": 10
+          }
+        ]
+      },
+      {
+        "id": "mix_asphalt",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "asphalt",
+        "outputQuantity": 10,
+        "fullStaffTicks": 11,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 22,
+        "inputs": [
+          {
+            "itemId": "bitumen",
+            "quantity": 5
+          },
+          {
+            "itemId": "gravel",
+            "quantity": 7
+          },
+          {
+            "itemId": "sand",
+            "quantity": 5
+          }
+        ]
+      },
+      {
+        "id": "mix_asphalt_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "asphalt",
+        "outputQuantity": 50,
+        "fullStaffTicks": 50,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 100,
+        "inputs": [
+          {
+            "itemId": "bitumen",
+            "quantity": 20
+          },
+          {
+            "itemId": "gravel",
+            "quantity": 28
+          },
+          {
+            "itemId": "sand",
+            "quantity": 20
+          }
+        ]
+      },
+      {
+        "id": "mix_asphalt_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "asphalt",
+        "outputQuantity": 30,
+        "fullStaffTicks": 28,
+        "requiredStaff": 2,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 56,
+        "inputs": [
+          {
+            "itemId": "bitumen",
+            "quantity": 10
+          },
+          {
+            "itemId": "gravel",
+            "quantity": 14
+          },
+          {
+            "itemId": "sand",
+            "quantity": 10
+          }
+        ]
+      },
+      {
+        "id": "assemble_furniture",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "furniture",
+        "outputQuantity": 1,
+        "fullStaffTicks": 14,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 28,
+        "inputs": [
+          {
+            "itemId": "plank",
+            "quantity": 6
+          },
+          {
+            "itemId": "steel",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "assemble_furniture_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "furniture",
+        "outputQuantity": 5,
+        "fullStaffTicks": 63,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 126,
+        "inputs": [
+          {
+            "itemId": "plank",
+            "quantity": 24
+          },
+          {
+            "itemId": "steel",
+            "quantity": 4
+          }
+        ]
+      },
+      {
+        "id": "assemble_furniture_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "furniture",
+        "outputQuantity": 3,
+        "fullStaffTicks": 35,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 70,
+        "inputs": [
+          {
+            "itemId": "plank",
+            "quantity": 12
+          },
+          {
+            "itemId": "steel",
+            "quantity": 2
+          }
+        ]
+      },
+      {
+        "id": "assemble_windows",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "window",
+        "outputQuantity": 1,
+        "fullStaffTicks": 12,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 24,
+        "inputs": [
+          {
+            "itemId": "glass",
+            "quantity": 2
+          },
+          {
+            "itemId": "plank",
+            "quantity": 2
+          },
+          {
+            "itemId": "steel",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "assemble_windows_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "window",
+        "outputQuantity": 5,
+        "fullStaffTicks": 54,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 108,
+        "inputs": [
+          {
+            "itemId": "glass",
+            "quantity": 8
+          },
+          {
+            "itemId": "plank",
+            "quantity": 8
+          },
+          {
+            "itemId": "steel",
+            "quantity": 4
+          }
+        ]
+      },
+      {
+        "id": "assemble_windows_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "window",
+        "outputQuantity": 3,
+        "fullStaffTicks": 30,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 60,
+        "inputs": [
+          {
+            "itemId": "glass",
+            "quantity": 4
+          },
+          {
+            "itemId": "plank",
+            "quantity": 4
+          },
+          {
+            "itemId": "steel",
+            "quantity": 2
+          }
+        ]
+      },
+      {
+        "id": "bake_milk",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "pastry",
+        "outputQuantity": 50,
+        "fullStaffTicks": 23,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 46,
+        "inputs": [
+          {
+            "itemId": "flour",
+            "quantity": 3
+          },
+          {
+            "itemId": "milk",
+            "quantity": 1
+          },
+          {
+            "itemId": "sugar",
+            "quantity": 6
+          }
+        ]
+      },
+      {
+        "id": "bake_milk_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "pastry",
+        "outputQuantity": 250,
+        "fullStaffTicks": 104,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 208,
+        "inputs": [
+          {
+            "itemId": "flour",
+            "quantity": 12
+          },
+          {
+            "itemId": "milk",
+            "quantity": 4
+          },
+          {
+            "itemId": "sugar",
+            "quantity": 24
+          }
+        ]
+      },
+      {
+        "id": "bake_milk_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "pastry",
+        "outputQuantity": 150,
+        "fullStaffTicks": 58,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 116,
+        "inputs": [
+          {
+            "itemId": "flour",
+            "quantity": 6
+          },
+          {
+            "itemId": "milk",
+            "quantity": 2
+          },
+          {
+            "itemId": "sugar",
+            "quantity": 12
+          }
+        ]
+      },
+      {
+        "id": "bake_curd",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "pastry",
+        "outputQuantity": 50,
+        "fullStaffTicks": 20,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 40,
+        "inputs": [
+          {
+            "itemId": "curd",
+            "quantity": 1
+          },
+          {
+            "itemId": "flour",
+            "quantity": 3
+          },
+          {
+            "itemId": "sugar",
+            "quantity": 6
+          }
+        ]
+      },
+      {
+        "id": "bake_curd_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "pastry",
+        "outputQuantity": 250,
+        "fullStaffTicks": 90,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 180,
+        "inputs": [
+          {
+            "itemId": "curd",
+            "quantity": 4
+          },
+          {
+            "itemId": "flour",
+            "quantity": 12
+          },
+          {
+            "itemId": "sugar",
+            "quantity": 24
+          }
+        ]
+      },
+      {
+        "id": "bake_curd_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "pastry",
+        "outputQuantity": 150,
+        "fullStaffTicks": 50,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 100,
+        "inputs": [
+          {
+            "itemId": "curd",
+            "quantity": 2
+          },
+          {
+            "itemId": "flour",
+            "quantity": 6
+          },
+          {
+            "itemId": "sugar",
+            "quantity": 12
+          }
+        ]
+      },
+      {
+        "id": "bake_cream",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "pastry",
+        "outputQuantity": 50,
+        "fullStaffTicks": 21,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 42,
+        "inputs": [
+          {
+            "itemId": "cream",
+            "quantity": 1
+          },
+          {
+            "itemId": "flour",
+            "quantity": 3
+          },
+          {
+            "itemId": "sugar",
+            "quantity": 6
+          }
+        ]
+      },
+      {
+        "id": "bake_cream_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "pastry",
+        "outputQuantity": 250,
+        "fullStaffTicks": 95,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 190,
+        "inputs": [
+          {
+            "itemId": "cream",
+            "quantity": 4
+          },
+          {
+            "itemId": "flour",
+            "quantity": 12
+          },
+          {
+            "itemId": "sugar",
+            "quantity": 24
+          }
+        ]
+      },
+      {
+        "id": "bake_cream_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "pastry",
+        "outputQuantity": 150,
+        "fullStaffTicks": 53,
+        "requiredStaff": 3,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 106,
+        "inputs": [
+          {
+            "itemId": "cream",
+            "quantity": 2
+          },
+          {
+            "itemId": "flour",
+            "quantity": 6
+          },
+          {
+            "itemId": "sugar",
+            "quantity": 12
+          }
+        ]
+      },
+      {
+        "id": "assemble_motor",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "motor",
+        "outputQuantity": 1,
+        "fullStaffTicks": 24,
+        "requiredStaff": 4,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 48,
+        "inputs": [
+          {
+            "itemId": "steel",
+            "quantity": 4
+          },
+          {
+            "itemId": "wire",
+            "quantity": 2
+          }
+        ]
+      },
+      {
+        "id": "assemble_motor_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "motor",
+        "outputQuantity": 5,
+        "fullStaffTicks": 108,
+        "requiredStaff": 4,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 216,
+        "inputs": [
+          {
+            "itemId": "steel",
+            "quantity": 16
+          },
+          {
+            "itemId": "wire",
+            "quantity": 8
+          }
+        ]
+      },
+      {
+        "id": "assemble_motor_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "motor",
+        "outputQuantity": 3,
+        "fullStaffTicks": 60,
+        "requiredStaff": 4,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 120,
+        "inputs": [
+          {
+            "itemId": "steel",
+            "quantity": 8
+          },
+          {
+            "itemId": "wire",
+            "quantity": 4
+          }
+        ]
+      },
+      {
+        "id": "assemble_conveyor",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "conveyor",
+        "outputQuantity": 1,
+        "fullStaffTicks": 38,
+        "requiredStaff": 5,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 76,
+        "inputs": [
+          {
+            "itemId": "motor",
+            "quantity": 1
+          },
+          {
+            "itemId": "plank",
+            "quantity": 8
+          },
+          {
+            "itemId": "steel",
+            "quantity": 12
+          }
+        ]
+      },
+      {
+        "id": "assemble_conveyor_v2",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "conveyor",
+        "outputQuantity": 5,
+        "fullStaffTicks": 171,
+        "requiredStaff": 5,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 342,
+        "inputs": [
+          {
+            "itemId": "motor",
+            "quantity": 4
+          },
+          {
+            "itemId": "plank",
+            "quantity": 32
+          },
+          {
+            "itemId": "steel",
+            "quantity": 48
+          }
+        ]
+      },
+      {
+        "id": "assemble_conveyor_v3",
+        "inputItem": "",
+        "inputQuantity": 0,
+        "outputItem": "conveyor",
+        "outputQuantity": 3,
+        "fullStaffTicks": 95,
+        "requiredStaff": 5,
+        "minimumStaff": 1,
+        "energyPerBatchMinor": 190,
+        "inputs": [
+          {
+            "itemId": "motor",
+            "quantity": 2
+          },
+          {
+            "itemId": "plank",
+            "quantity": 16
+          },
+          {
+            "itemId": "steel",
+            "quantity": 24
+          }
+        ]
+      }
+    ],
+    "buildingTypes": [
+      {
+        "id": "shop",
+        "kind": "Shop",
+        "footprint": [
+          {
+            "x": 0,
+            "z": 0
+          }
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "recipeId": "",
+            "priceMinor": 8000,
+            "materials": [
+              {
+                "itemId": "wood",
+                "quantity": 10
+              }
+            ],
+            "inputCapacity": 400,
+            "outputCapacity": 0,
+            "staffCapacity": 0,
+            "wageMinor": 0,
+            "workRateMultiplier": 1
+          }
+        ],
+        "walls": null
+      },
+      {
+        "id": "warehouse",
+        "kind": "Warehouse",
+        "footprint": [
+          {
+            "x": 0,
+            "z": 0
+          }
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "recipeId": "",
+            "priceMinor": 15000,
+            "materials": [
+              {
+                "itemId": "plank",
+                "quantity": 12
+              },
+              {
+                "itemId": "steel",
+                "quantity": 4
+              }
+            ],
+            "inputCapacity": 1000,
+            "outputCapacity": 0,
+            "staffCapacity": 0,
+            "wageMinor": 0,
+            "workRateMultiplier": 1,
+            "constructionTicks": 60
+          },
+          {
+            "level": 2,
+            "recipeId": "",
+            "priceMinor": 35000,
+            "materials": [
+              {
+                "itemId": "plank",
+                "quantity": 30
+              },
+              {
+                "itemId": "steel",
+                "quantity": 15
+              }
+            ],
+            "inputCapacity": 3000,
+            "outputCapacity": 0,
+            "staffCapacity": 0,
+            "wageMinor": 0,
+            "workRateMultiplier": 1,
+            "constructionTicks": 120
+          },
+          {
+            "level": 3,
+            "recipeId": "",
+            "priceMinor": 80000,
+            "materials": [
+              {
+                "itemId": "plank",
+                "quantity": 60
+              },
+              {
+                "itemId": "steel",
+                "quantity": 40
+              },
+              {
+                "itemId": "concrete",
+                "quantity": 25
+              }
+            ],
+            "inputCapacity": 8000,
+            "outputCapacity": 0,
+            "staffCapacity": 0,
+            "wageMinor": 0,
+            "workRateMultiplier": 1,
+            "constructionTicks": 180
+          }
+        ],
+        "walls": []
+      },
+      {
+        "id": "woodworking",
+        "kind": "Production",
+        "footprint": [
+          {
+            "x": 0,
+            "z": 0
+          }
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "recipeId": "saw_planks",
+            "priceMinor": 20000,
+            "materials": [
+              {
+                "itemId": "steel",
+                "quantity": 4
+              },
+              {
+                "itemId": "wood",
+                "quantity": 20
+              }
+            ],
+            "inputCapacity": 240,
+            "outputCapacity": 240,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [],
+            "constructionTicks": 60,
+            "workshopSlots": 1,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "recipeId": "saw_planks",
+            "priceMinor": 40000,
+            "materials": [
+              {
+                "itemId": "plank",
+                "quantity": 30
+              },
+              {
+                "itemId": "steel",
+                "quantity": 28
+              }
+            ],
+            "inputCapacity": 600,
+            "outputCapacity": 600,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "assemble_furniture"
+            ],
+            "constructionTicks": 120,
+            "workshopSlots": 2,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              }
+            ]
+          },
+          {
+            "level": 3,
+            "recipeId": "saw_planks",
+            "priceMinor": 80000,
+            "materials": [
+              {
+                "itemId": "plank",
+                "quantity": 60
+              },
+              {
+                "itemId": "steel",
+                "quantity": 56
+              }
+            ],
+            "inputCapacity": 1200,
+            "outputCapacity": 1200,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "assemble_furniture",
+              "assemble_windows"
+            ],
+            "constructionTicks": 180,
+            "workshopSlots": 3,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              }
+            ]
+          },
+          {
+            "level": 4,
+            "recipeId": "saw_planks",
+            "priceMinor": 160000,
+            "materials": [
+              {
+                "itemId": "concrete",
+                "quantity": 100
+              },
+              {
+                "itemId": "motor",
+                "quantity": 2
+              },
+              {
+                "itemId": "plank",
+                "quantity": 60
+              },
+              {
+                "itemId": "steel",
+                "quantity": 80
+              }
+            ],
+            "inputCapacity": 2400,
+            "outputCapacity": 2400,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "saw_planks_v2",
+              "assemble_furniture",
+              "assemble_furniture_v2",
+              "assemble_windows",
+              "assemble_windows_v2"
+            ],
+            "constructionTicks": 300,
+            "workshopSlots": 4,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              },
+              {
+                "x": 0,
+                "z": 2
+              }
+            ]
+          },
+          {
+            "level": 5,
+            "recipeId": "saw_planks",
+            "priceMinor": 300000,
+            "materials": [
+              {
+                "itemId": "concrete",
+                "quantity": 200
+              },
+              {
+                "itemId": "conveyor",
+                "quantity": 2
+              },
+              {
+                "itemId": "motor",
+                "quantity": 3
+              },
+              {
+                "itemId": "plank",
+                "quantity": 80
+              },
+              {
+                "itemId": "steel",
+                "quantity": 144
+              }
+            ],
+            "inputCapacity": 4000,
+            "outputCapacity": 4000,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "saw_planks_v2",
+              "saw_planks_v3",
+              "assemble_furniture",
+              "assemble_furniture_v2",
+              "assemble_furniture_v3",
+              "assemble_windows",
+              "assemble_windows_v2",
+              "assemble_windows_v3"
+            ],
+            "constructionTicks": 480,
+            "workshopSlots": 5,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              },
+              {
+                "x": 0,
+                "z": 2
+              },
+              {
+                "x": 1,
+                "z": 2
+              }
+            ]
+          }
+        ],
+        "walls": [],
+        "workshopOutfit": {
+          "priceMinor": 15000,
+          "materials": [
+            {
+              "itemId": "plank",
+              "quantity": 10
+            },
+            {
+              "itemId": "steel",
+              "quantity": 8
+            }
+          ],
+          "ticks": 60
+        }
+      },
+      {
+        "id": "metallurgy",
+        "kind": "Production",
+        "footprint": [
+          {
+            "x": 0,
+            "z": 0
+          }
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "recipeId": "smelt_copper",
+            "priceMinor": 35000,
+            "materials": [
+              {
+                "itemId": "steel",
+                "quantity": 7
+              },
+              {
+                "itemId": "wood",
+                "quantity": 20
+              }
+            ],
+            "inputCapacity": 240,
+            "outputCapacity": 240,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "smelt_steel"
+            ],
+            "constructionTicks": 60,
+            "workshopSlots": 1,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "recipeId": "smelt_copper",
+            "priceMinor": 40000,
+            "materials": [
+              {
+                "itemId": "plank",
+                "quantity": 30
+              },
+              {
+                "itemId": "steel",
+                "quantity": 28
+              }
+            ],
+            "inputCapacity": 600,
+            "outputCapacity": 600,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "smelt_steel",
+              "draw_wire"
+            ],
+            "constructionTicks": 120,
+            "workshopSlots": 2,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              }
+            ]
+          },
+          {
+            "level": 3,
+            "recipeId": "smelt_copper",
+            "priceMinor": 80000,
+            "materials": [
+              {
+                "itemId": "plank",
+                "quantity": 60
+              },
+              {
+                "itemId": "steel",
+                "quantity": 56
+              }
+            ],
+            "inputCapacity": 1200,
+            "outputCapacity": 1200,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "smelt_steel",
+              "draw_wire",
+              "roll_beams",
+              "roll_sheet"
+            ],
+            "constructionTicks": 180,
+            "workshopSlots": 3,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              }
+            ]
+          },
+          {
+            "level": 4,
+            "recipeId": "smelt_copper",
+            "priceMinor": 160000,
+            "materials": [
+              {
+                "itemId": "concrete",
+                "quantity": 100
+              },
+              {
+                "itemId": "motor",
+                "quantity": 2
+              },
+              {
+                "itemId": "plank",
+                "quantity": 60
+              },
+              {
+                "itemId": "steel",
+                "quantity": 80
+              }
+            ],
+            "inputCapacity": 2400,
+            "outputCapacity": 2400,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "smelt_steel",
+              "smelt_steel_v2",
+              "smelt_copper_v2",
+              "draw_wire",
+              "draw_wire_v2",
+              "roll_beams",
+              "roll_beams_v2",
+              "roll_sheet",
+              "roll_sheet_v2"
+            ],
+            "constructionTicks": 300,
+            "workshopSlots": 4,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              },
+              {
+                "x": 0,
+                "z": 2
+              }
+            ]
+          },
+          {
+            "level": 5,
+            "recipeId": "smelt_copper",
+            "priceMinor": 300000,
+            "materials": [
+              {
+                "itemId": "concrete",
+                "quantity": 200
+              },
+              {
+                "itemId": "conveyor",
+                "quantity": 2
+              },
+              {
+                "itemId": "motor",
+                "quantity": 3
+              },
+              {
+                "itemId": "plank",
+                "quantity": 80
+              },
+              {
+                "itemId": "steel",
+                "quantity": 144
+              }
+            ],
+            "inputCapacity": 4000,
+            "outputCapacity": 4000,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "smelt_steel",
+              "smelt_steel_v2",
+              "smelt_steel_v3",
+              "smelt_copper_v2",
+              "smelt_copper_v3",
+              "draw_wire",
+              "draw_wire_v2",
+              "draw_wire_v3",
+              "roll_beams",
+              "roll_beams_v2",
+              "roll_beams_v3",
+              "roll_sheet",
+              "roll_sheet_v2",
+              "roll_sheet_v3"
+            ],
+            "constructionTicks": 480,
+            "workshopSlots": 5,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              },
+              {
+                "x": 0,
+                "z": 2
+              },
+              {
+                "x": 1,
+                "z": 2
+              }
+            ]
+          }
+        ],
+        "walls": [],
+        "workshopOutfit": {
+          "priceMinor": 15000,
+          "materials": [
+            {
+              "itemId": "plank",
+              "quantity": 10
+            },
+            {
+              "itemId": "steel",
+              "quantity": 8
+            }
+          ],
+          "ticks": 60
+        }
+      },
+      {
+        "id": "materials",
+        "kind": "Production",
+        "footprint": [
+          {
+            "x": 0,
+            "z": 0
+          }
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "recipeId": "crush_stone",
+            "priceMinor": 25000,
+            "materials": [
+              {
+                "itemId": "steel",
+                "quantity": 5
+              },
+              {
+                "itemId": "wood",
+                "quantity": 20
+              }
+            ],
+            "inputCapacity": 240,
+            "outputCapacity": 240,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [],
+            "constructionTicks": 60,
+            "workshopSlots": 1,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "recipeId": "crush_stone",
+            "priceMinor": 40000,
+            "materials": [
+              {
+                "itemId": "plank",
+                "quantity": 30
+              },
+              {
+                "itemId": "steel",
+                "quantity": 28
+              }
+            ],
+            "inputCapacity": 600,
+            "outputCapacity": 600,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "make_glass"
+            ],
+            "constructionTicks": 120,
+            "workshopSlots": 2,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              }
+            ]
+          },
+          {
+            "level": 3,
+            "recipeId": "crush_stone",
+            "priceMinor": 80000,
+            "materials": [
+              {
+                "itemId": "plank",
+                "quantity": 60
+              },
+              {
+                "itemId": "steel",
+                "quantity": 56
+              }
+            ],
+            "inputCapacity": 1200,
+            "outputCapacity": 1200,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "make_glass",
+              "mix_concrete"
+            ],
+            "constructionTicks": 180,
+            "workshopSlots": 3,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              }
+            ]
+          },
+          {
+            "level": 4,
+            "recipeId": "crush_stone",
+            "priceMinor": 160000,
+            "materials": [
+              {
+                "itemId": "concrete",
+                "quantity": 100
+              },
+              {
+                "itemId": "motor",
+                "quantity": 2
+              },
+              {
+                "itemId": "plank",
+                "quantity": 60
+              },
+              {
+                "itemId": "steel",
+                "quantity": 80
+              }
+            ],
+            "inputCapacity": 2400,
+            "outputCapacity": 2400,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "crush_stone_v2",
+              "make_glass",
+              "make_glass_v2",
+              "mix_concrete",
+              "mix_concrete_v2",
+              "mix_asphalt",
+              "mix_asphalt_v2"
+            ],
+            "constructionTicks": 300,
+            "workshopSlots": 4,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              },
+              {
+                "x": 0,
+                "z": 2
+              }
+            ]
+          },
+          {
+            "level": 5,
+            "recipeId": "crush_stone",
+            "priceMinor": 300000,
+            "materials": [
+              {
+                "itemId": "concrete",
+                "quantity": 200
+              },
+              {
+                "itemId": "conveyor",
+                "quantity": 2
+              },
+              {
+                "itemId": "motor",
+                "quantity": 3
+              },
+              {
+                "itemId": "plank",
+                "quantity": 80
+              },
+              {
+                "itemId": "steel",
+                "quantity": 144
+              }
+            ],
+            "inputCapacity": 4000,
+            "outputCapacity": 4000,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "crush_stone_v2",
+              "crush_stone_v3",
+              "make_glass",
+              "make_glass_v2",
+              "make_glass_v3",
+              "mix_concrete",
+              "mix_concrete_v2",
+              "mix_concrete_v3",
+              "mix_asphalt",
+              "mix_asphalt_v2",
+              "mix_asphalt_v3"
+            ],
+            "constructionTicks": 480,
+            "workshopSlots": 5,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              },
+              {
+                "x": 0,
+                "z": 2
+              },
+              {
+                "x": 1,
+                "z": 2
+              }
+            ]
+          }
+        ],
+        "walls": [],
+        "workshopOutfit": {
+          "priceMinor": 15000,
+          "materials": [
+            {
+              "itemId": "plank",
+              "quantity": 10
+            },
+            {
+              "itemId": "steel",
+              "quantity": 8
+            }
+          ],
+          "ticks": 60
+        }
+      },
+      {
+        "id": "food",
+        "kind": "Production",
+        "footprint": [
+          {
+            "x": 0,
+            "z": 0
+          }
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "recipeId": "bake_bread",
+            "priceMinor": 20000,
+            "materials": [
+              {
+                "itemId": "steel",
+                "quantity": 4
+              },
+              {
+                "itemId": "wood",
+                "quantity": 20
+              }
+            ],
+            "inputCapacity": 240,
+            "outputCapacity": 240,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "mill_flour"
+            ],
+            "constructionTicks": 60,
+            "workshopSlots": 1,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "recipeId": "bake_bread",
+            "priceMinor": 40000,
+            "materials": [
+              {
+                "itemId": "plank",
+                "quantity": 30
+              },
+              {
+                "itemId": "steel",
+                "quantity": 28
+              }
+            ],
+            "inputCapacity": 600,
+            "outputCapacity": 600,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "mill_flour",
+              "make_sugar"
+            ],
+            "constructionTicks": 120,
+            "workshopSlots": 2,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              }
+            ]
+          },
+          {
+            "level": 3,
+            "recipeId": "bake_bread",
+            "priceMinor": 80000,
+            "materials": [
+              {
+                "itemId": "plank",
+                "quantity": 60
+              },
+              {
+                "itemId": "steel",
+                "quantity": 56
+              }
+            ],
+            "inputCapacity": 1200,
+            "outputCapacity": 1200,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "mill_flour",
+              "make_sugar",
+              "bake_milk"
+            ],
+            "constructionTicks": 180,
+            "workshopSlots": 3,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              }
+            ]
+          },
+          {
+            "level": 4,
+            "recipeId": "bake_bread",
+            "priceMinor": 160000,
+            "materials": [
+              {
+                "itemId": "concrete",
+                "quantity": 100
+              },
+              {
+                "itemId": "motor",
+                "quantity": 2
+              },
+              {
+                "itemId": "plank",
+                "quantity": 60
+              },
+              {
+                "itemId": "steel",
+                "quantity": 80
+              }
+            ],
+            "inputCapacity": 2400,
+            "outputCapacity": 2400,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "mill_flour",
+              "mill_flour_v2",
+              "make_sugar",
+              "make_sugar_v2",
+              "bake_bread_v2",
+              "bake_milk",
+              "bake_milk_v2",
+              "bake_curd",
+              "bake_curd_v2",
+              "bake_cream",
+              "bake_cream_v2"
+            ],
+            "constructionTicks": 300,
+            "workshopSlots": 4,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              },
+              {
+                "x": 0,
+                "z": 2
+              }
+            ]
+          },
+          {
+            "level": 5,
+            "recipeId": "bake_bread",
+            "priceMinor": 300000,
+            "materials": [
+              {
+                "itemId": "concrete",
+                "quantity": 200
+              },
+              {
+                "itemId": "conveyor",
+                "quantity": 2
+              },
+              {
+                "itemId": "motor",
+                "quantity": 3
+              },
+              {
+                "itemId": "plank",
+                "quantity": 80
+              },
+              {
+                "itemId": "steel",
+                "quantity": 144
+              }
+            ],
+            "inputCapacity": 4000,
+            "outputCapacity": 4000,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "mill_flour",
+              "mill_flour_v2",
+              "mill_flour_v3",
+              "make_sugar",
+              "make_sugar_v2",
+              "make_sugar_v3",
+              "bake_bread_v2",
+              "bake_bread_v3",
+              "bake_milk",
+              "bake_milk_v2",
+              "bake_milk_v3",
+              "bake_curd",
+              "bake_curd_v2",
+              "bake_curd_v3",
+              "bake_cream",
+              "bake_cream_v2",
+              "bake_cream_v3"
+            ],
+            "constructionTicks": 480,
+            "workshopSlots": 5,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              },
+              {
+                "x": 0,
+                "z": 2
+              },
+              {
+                "x": 1,
+                "z": 2
+              }
+            ]
+          }
+        ],
+        "walls": [],
+        "workshopOutfit": {
+          "priceMinor": 15000,
+          "materials": [
+            {
+              "itemId": "plank",
+              "quantity": 10
+            },
+            {
+              "itemId": "steel",
+              "quantity": 8
+            }
+          ],
+          "ticks": 60
+        }
+      },
+      {
+        "id": "dairy",
+        "kind": "Production",
+        "footprint": [
+          {
+            "x": 0,
+            "z": 0
+          }
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "recipeId": "make_cheese",
+            "priceMinor": 25000,
+            "materials": [
+              {
+                "itemId": "steel",
+                "quantity": 5
+              },
+              {
+                "itemId": "wood",
+                "quantity": 20
+              }
+            ],
+            "inputCapacity": 240,
+            "outputCapacity": 240,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [],
+            "constructionTicks": 60,
+            "workshopSlots": 1,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "recipeId": "make_cheese",
+            "priceMinor": 40000,
+            "materials": [
+              {
+                "itemId": "plank",
+                "quantity": 30
+              },
+              {
+                "itemId": "steel",
+                "quantity": 28
+              }
+            ],
+            "inputCapacity": 600,
+            "outputCapacity": 600,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "make_curd"
+            ],
+            "constructionTicks": 120,
+            "workshopSlots": 2,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              }
+            ]
+          },
+          {
+            "level": 3,
+            "recipeId": "make_cheese",
+            "priceMinor": 80000,
+            "materials": [
+              {
+                "itemId": "plank",
+                "quantity": 60
+              },
+              {
+                "itemId": "steel",
+                "quantity": 56
+              }
+            ],
+            "inputCapacity": 1200,
+            "outputCapacity": 1200,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "make_curd",
+              "make_cream"
+            ],
+            "constructionTicks": 180,
+            "workshopSlots": 3,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              }
+            ]
+          },
+          {
+            "level": 4,
+            "recipeId": "make_cheese",
+            "priceMinor": 160000,
+            "materials": [
+              {
+                "itemId": "concrete",
+                "quantity": 100
+              },
+              {
+                "itemId": "motor",
+                "quantity": 2
+              },
+              {
+                "itemId": "plank",
+                "quantity": 60
+              },
+              {
+                "itemId": "steel",
+                "quantity": 80
+              }
+            ],
+            "inputCapacity": 2400,
+            "outputCapacity": 2400,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "make_cheese_v2",
+              "make_curd",
+              "make_curd_v2",
+              "make_cream",
+              "make_cream_v2"
+            ],
+            "constructionTicks": 300,
+            "workshopSlots": 4,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              },
+              {
+                "x": 0,
+                "z": 2
+              }
+            ]
+          },
+          {
+            "level": 5,
+            "recipeId": "make_cheese",
+            "priceMinor": 300000,
+            "materials": [
+              {
+                "itemId": "concrete",
+                "quantity": 200
+              },
+              {
+                "itemId": "conveyor",
+                "quantity": 2
+              },
+              {
+                "itemId": "motor",
+                "quantity": 3
+              },
+              {
+                "itemId": "plank",
+                "quantity": 80
+              },
+              {
+                "itemId": "steel",
+                "quantity": 144
+              }
+            ],
+            "inputCapacity": 4000,
+            "outputCapacity": 4000,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "make_cheese_v2",
+              "make_cheese_v3",
+              "make_curd",
+              "make_curd_v2",
+              "make_curd_v3",
+              "make_cream",
+              "make_cream_v2",
+              "make_cream_v3"
+            ],
+            "constructionTicks": 480,
+            "workshopSlots": 5,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              },
+              {
+                "x": 0,
+                "z": 2
+              },
+              {
+                "x": 1,
+                "z": 2
+              }
+            ]
+          }
+        ],
+        "walls": [],
+        "workshopOutfit": {
+          "priceMinor": 15000,
+          "materials": [
+            {
+              "itemId": "plank",
+              "quantity": 10
+            },
+            {
+              "itemId": "steel",
+              "quantity": 8
+            }
+          ],
+          "ticks": 60
+        }
+      },
+      {
+        "id": "machinery",
+        "kind": "Production",
+        "footprint": [
+          {
+            "x": 0,
+            "z": 0
+          }
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "recipeId": "assemble_motor",
+            "priceMinor": 45000,
+            "materials": [
+              {
+                "itemId": "steel",
+                "quantity": 9
+              },
+              {
+                "itemId": "wood",
+                "quantity": 20
+              }
+            ],
+            "inputCapacity": 240,
+            "outputCapacity": 240,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [],
+            "constructionTicks": 60,
+            "workshopSlots": 1,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "recipeId": "assemble_motor",
+            "priceMinor": 40000,
+            "materials": [
+              {
+                "itemId": "plank",
+                "quantity": 30
+              },
+              {
+                "itemId": "steel",
+                "quantity": 28
+              }
+            ],
+            "inputCapacity": 600,
+            "outputCapacity": 600,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "assemble_conveyor"
+            ],
+            "constructionTicks": 120,
+            "workshopSlots": 2,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              }
+            ]
+          },
+          {
+            "level": 3,
+            "recipeId": "assemble_motor",
+            "priceMinor": 80000,
+            "materials": [
+              {
+                "itemId": "plank",
+                "quantity": 60
+              },
+              {
+                "itemId": "steel",
+                "quantity": 56
+              }
+            ],
+            "inputCapacity": 1200,
+            "outputCapacity": 1200,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "assemble_conveyor"
+            ],
+            "constructionTicks": 180,
+            "workshopSlots": 3,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              }
+            ]
+          },
+          {
+            "level": 4,
+            "recipeId": "assemble_motor",
+            "priceMinor": 160000,
+            "materials": [
+              {
+                "itemId": "concrete",
+                "quantity": 100
+              },
+              {
+                "itemId": "motor",
+                "quantity": 2
+              },
+              {
+                "itemId": "plank",
+                "quantity": 60
+              },
+              {
+                "itemId": "steel",
+                "quantity": 80
+              }
+            ],
+            "inputCapacity": 2400,
+            "outputCapacity": 2400,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "assemble_motor_v2",
+              "assemble_conveyor",
+              "assemble_conveyor_v2"
+            ],
+            "constructionTicks": 300,
+            "workshopSlots": 4,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              },
+              {
+                "x": 0,
+                "z": 2
+              }
+            ]
+          },
+          {
+            "level": 5,
+            "recipeId": "assemble_motor",
+            "priceMinor": 300000,
+            "materials": [
+              {
+                "itemId": "concrete",
+                "quantity": 200
+              },
+              {
+                "itemId": "conveyor",
+                "quantity": 2
+              },
+              {
+                "itemId": "motor",
+                "quantity": 3
+              },
+              {
+                "itemId": "plank",
+                "quantity": 80
+              },
+              {
+                "itemId": "steel",
+                "quantity": 144
+              }
+            ],
+            "inputCapacity": 4000,
+            "outputCapacity": 4000,
+            "staffCapacity": 5,
+            "wageMinor": 15,
+            "workRateMultiplier": 1,
+            "additionalRecipeIds": [
+              "assemble_motor_v2",
+              "assemble_motor_v3",
+              "assemble_conveyor",
+              "assemble_conveyor_v2",
+              "assemble_conveyor_v3"
+            ],
+            "constructionTicks": 480,
+            "workshopSlots": 5,
+            "footprint": [
+              {
+                "x": 0,
+                "z": 0
+              },
+              {
+                "x": 1,
+                "z": 0
+              },
+              {
+                "x": 0,
+                "z": 1
+              },
+              {
+                "x": 1,
+                "z": 1
+              },
+              {
+                "x": 0,
+                "z": 2
+              },
+              {
+                "x": 1,
+                "z": 2
+              }
+            ]
+          }
+        ],
+        "walls": [],
+        "workshopOutfit": {
+          "priceMinor": 15000,
+          "materials": [
+            {
+              "itemId": "plank",
+              "quantity": 10
+            },
+            {
+              "itemId": "steel",
+              "quantity": 8
+            }
+          ],
+          "ticks": 60
+        }
+      }
+    ],
+    "equipmentTypes": [
+      {
+        "id": "extract_field",
+        "itemId": "grain",
+        "levels": [
+          {
+            "level": 1,
+            "priceMinor": 70000,
+            "cycleQuantity": 2,
+            "cycleTicks": 2,
+            "storageCapacity": 180,
+            "minimumCrew": 1,
+            "crewCapacity": 1,
+            "wageMinor": 15,
+            "outputByResource": [
+              {
+                "itemId": "grain",
+                "quantity": 4
+              },
+              {
+                "itemId": "beet",
+                "quantity": 3
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "priceMinor": 70000,
+            "cycleQuantity": 6,
+            "cycleTicks": 2,
+            "storageCapacity": 500,
+            "minimumCrew": 2,
+            "crewCapacity": 2,
+            "wageMinor": 15,
+            "outputByResource": [
+              {
+                "itemId": "grain",
+                "quantity": 8
+              },
+              {
+                "itemId": "beet",
+                "quantity": 8
+              }
+            ]
+          }
+        ],
+        "items": [
+          "grain",
+          "beet"
+        ]
+      },
+      {
+        "id": "extract_forest",
+        "itemId": "wood",
+        "levels": [
+          {
+            "level": 1,
+            "priceMinor": 20000,
+            "cycleQuantity": 2,
+            "cycleTicks": 2,
+            "storageCapacity": 180,
+            "minimumCrew": 1,
+            "crewCapacity": 1,
+            "wageMinor": 15,
+            "outputByResource": [
+              {
+                "itemId": "wood",
+                "quantity": 4
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "priceMinor": 20000,
+            "cycleQuantity": 6,
+            "cycleTicks": 2,
+            "storageCapacity": 500,
+            "minimumCrew": 2,
+            "crewCapacity": 2,
+            "wageMinor": 15,
+            "outputByResource": [
+              {
+                "itemId": "wood",
+                "quantity": 8
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "extract_dairy",
+        "itemId": "milk",
+        "levels": [
+          {
+            "level": 1,
+            "priceMinor": 25000,
+            "cycleQuantity": 2,
+            "cycleTicks": 2,
+            "storageCapacity": 180,
+            "minimumCrew": 1,
+            "crewCapacity": 1,
+            "wageMinor": 15,
+            "outputByResource": [
+              {
+                "itemId": "milk",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "priceMinor": 25000,
+            "cycleQuantity": 6,
+            "cycleTicks": 2,
+            "storageCapacity": 500,
+            "minimumCrew": 2,
+            "crewCapacity": 2,
+            "wageMinor": 15,
+            "outputByResource": [
+              {
+                "itemId": "milk",
+                "quantity": 6
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "extract_mine",
+        "itemId": "stone",
+        "levels": [
+          {
+            "level": 1,
+            "priceMinor": 30000,
+            "cycleQuantity": 2,
+            "cycleTicks": 2,
+            "storageCapacity": 180,
+            "minimumCrew": 1,
+            "crewCapacity": 1,
+            "wageMinor": 15,
+            "outputByResource": [
+              {
+                "itemId": "stone",
+                "quantity": 6
+              },
+              {
+                "itemId": "sand",
+                "quantity": 8
+              },
+              {
+                "itemId": "iron_ore",
+                "quantity": 3
+              },
+              {
+                "itemId": "copper_ore",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "priceMinor": 30000,
+            "cycleQuantity": 6,
+            "cycleTicks": 2,
+            "storageCapacity": 500,
+            "minimumCrew": 1,
+            "crewCapacity": 1,
+            "wageMinor": 15,
+            "outputByResource": [
+              {
+                "itemId": "stone",
+                "quantity": 12
+              },
+              {
+                "itemId": "sand",
+                "quantity": 16
+              },
+              {
+                "itemId": "iron_ore",
+                "quantity": 6
+              },
+              {
+                "itemId": "copper_ore",
+                "quantity": 6
+              }
+            ]
+          }
+        ],
+        "items": [
+          "stone",
+          "sand",
+          "iron_ore",
+          "copper_ore"
+        ]
+      }
+    ],
+    "labor": {
+      "stepTicks": 10,
+      "salaryChangeDelayTicks": 10,
+      "mobilityNumerator": 2,
+      "mobilityDenominator": 10,
+      "growthPeriodTicks": 180,
+      "growthPerPeriod": 1
+    },
+    "market": {
+      "auctionRoundTicks": 5,
+      "auctionRounds": 2,
+      "minimumRaiseMinor": 1,
+      "pickupTtlTicks": 1200,
+      "pickupFineBasisPoints": 500
+    },
+    "delivery": {
+      "contractTtlTicks": 2400,
+      "fineBasisPoints": 500,
+      "offerTtlTicks": 180
+    },
+    "logistics": {
+      "purchasePriceMinor": 20000,
+      "cargoCapacity": 10,
+      "moveTicksPerCell": 1,
+      "minimumCrew": 2,
+      "crewCapacity": 2,
+      "wageMinor": 15,
+      "upgrade": {
+        "priceMinor": 30000,
+        "materials": [
+          {
+            "itemId": "plank",
+            "quantity": 10
+          }
+        ],
+        "cargoCapacity": 20,
+        "minimumCrew": 3,
+        "crewCapacity": 3
+      }
+    },
+    "capitalDemand": {
+      "terminal": {
+        "x": 15,
+        "z": 3
+      },
+      "periodTicks": 60,
+      "bootstrapBaseBudgetMinor": 14000,
+      "demandNumerator": 10,
+      "demandDenominator": 10,
+      "commonWaveTicks": 600,
+      "itemWaveTicks": 240,
+      "orderTtlTicks": 300,
+      "priceScaleBasisPoints": 10000,
+      "allocation": {
+        "starterOrderQuantity": 4,
+        "productionBudgetPercent": 60,
+        "maximumBudgetMultiplier": 2
+      }
+    },
+    "elections": {
+      "periodTicks": 600,
+      "baseVote": 1,
+      "pauseForBallots": true
+    },
+    "support": {
+      "tradingPoint": {
+        "x": 15,
+        "z": 3
+      },
+      "sectionCapacity": 400
+    },
+    "rules": {
+      "playerWageStepMinor": 1,
+      "reservationFeeBasisPoints": 1000,
+      "wageAttractionExponent": 3,
+      "commonPriceMinimumBasisPoints": 9000,
+      "commonPriceMaximumBasisPoints": 11000,
+      "itemPriceMinimumBasisPoints": 8000,
+      "itemPriceMaximumBasisPoints": 12000,
+      "noiseMinimumBasisPoints": 9800,
+      "noiseMaximumBasisPoints": 10200,
+      "demandWeightMinimumBasisPoints": 5000,
+      "demandWeightMaximumBasisPoints": 15000,
+      "city": {
+        "confirmationTicks": 30,
+        "settlement": {
+          "capitalMinor": 300000,
+          "population": 25,
+          "activeProductions": 1
+        },
+        "smallTown": {
+          "capitalMinor": 650000,
+          "population": 40,
+          "activeProductions": 3
+        },
+        "developedTown": {
+          "capitalMinor": 1500000,
+          "population": 70,
+          "activeProductions": 6
+        }
+      },
+      "handling": {
+        "personalVolumePerTick": 10,
+        "workerVolumePerTick": 10
+      },
+      "negotiations": {
+        "ttlTicks": 60,
+        "maxVersions": 4,
+        "maxActivePerParticipant": 16
+      },
+      "storage": {
+        "groundCapacity": 100,
+        "overflowGraceTicks": 1200,
+        "warningOffsets": [
+          600,
+          120
+        ]
+      },
+      "workshops": {
+        "serviceMinorPerFullTick": 2,
+        "fillSingleIngredientInboundCargo": true,
+        "recipeStaffing": true
+      },
+      "development": {
+        "industries": [
+          {
+            "id": "woodworking",
+            "products": [
+              {
+                "recipeId": "saw_planks",
+                "itemId": "plank",
+                "quantity": 12,
+                "xpPerUnit": 8,
+                "technologyLevel": 1
+              },
+              {
+                "recipeId": "saw_planks_v2",
+                "itemId": "plank",
+                "quantity": 60,
+                "xpPerUnit": 8,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "saw_planks_v3",
+                "itemId": "plank",
+                "quantity": 36,
+                "xpPerUnit": 8,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "assemble_furniture",
+                "itemId": "furniture",
+                "quantity": 1,
+                "xpPerUnit": 100,
+                "technologyLevel": 2
+              },
+              {
+                "recipeId": "assemble_furniture_v2",
+                "itemId": "furniture",
+                "quantity": 5,
+                "xpPerUnit": 100,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "assemble_furniture_v3",
+                "itemId": "furniture",
+                "quantity": 3,
+                "xpPerUnit": 100,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "assemble_windows",
+                "itemId": "window",
+                "quantity": 1,
+                "xpPerUnit": 100,
+                "technologyLevel": 3
+              },
+              {
+                "recipeId": "assemble_windows_v2",
+                "itemId": "window",
+                "quantity": 5,
+                "xpPerUnit": 100,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "assemble_windows_v3",
+                "itemId": "window",
+                "quantity": 3,
+                "xpPerUnit": 100,
+                "technologyLevel": 5
+              }
+            ]
+          },
+          {
+            "id": "metallurgy",
+            "products": [
+              {
+                "recipeId": "smelt_steel",
+                "itemId": "steel",
+                "quantity": 8,
+                "xpPerUnit": 13,
+                "technologyLevel": 1
+              },
+              {
+                "recipeId": "smelt_steel_v2",
+                "itemId": "steel",
+                "quantity": 40,
+                "xpPerUnit": 13,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "smelt_steel_v3",
+                "itemId": "steel",
+                "quantity": 24,
+                "xpPerUnit": 13,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "smelt_copper",
+                "itemId": "copper",
+                "quantity": 4,
+                "xpPerUnit": 25,
+                "technologyLevel": 1
+              },
+              {
+                "recipeId": "smelt_copper_v2",
+                "itemId": "copper",
+                "quantity": 20,
+                "xpPerUnit": 25,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "smelt_copper_v3",
+                "itemId": "copper",
+                "quantity": 12,
+                "xpPerUnit": 25,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "draw_wire",
+                "itemId": "wire",
+                "quantity": 8,
+                "xpPerUnit": 13,
+                "technologyLevel": 2
+              },
+              {
+                "recipeId": "draw_wire_v2",
+                "itemId": "wire",
+                "quantity": 40,
+                "xpPerUnit": 13,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "draw_wire_v3",
+                "itemId": "wire",
+                "quantity": 24,
+                "xpPerUnit": 13,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "roll_beams",
+                "itemId": "beam",
+                "quantity": 8,
+                "xpPerUnit": 13,
+                "technologyLevel": 3
+              },
+              {
+                "recipeId": "roll_beams_v2",
+                "itemId": "beam",
+                "quantity": 40,
+                "xpPerUnit": 13,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "roll_beams_v3",
+                "itemId": "beam",
+                "quantity": 24,
+                "xpPerUnit": 13,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "roll_sheet",
+                "itemId": "steel_sheet",
+                "quantity": 8,
+                "xpPerUnit": 13,
+                "technologyLevel": 3
+              },
+              {
+                "recipeId": "roll_sheet_v2",
+                "itemId": "steel_sheet",
+                "quantity": 40,
+                "xpPerUnit": 13,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "roll_sheet_v3",
+                "itemId": "steel_sheet",
+                "quantity": 24,
+                "xpPerUnit": 13,
+                "technologyLevel": 5
+              }
+            ]
+          },
+          {
+            "id": "materials",
+            "products": [
+              {
+                "recipeId": "crush_stone",
+                "itemId": "gravel",
+                "quantity": 11,
+                "xpPerUnit": 9,
+                "technologyLevel": 1
+              },
+              {
+                "recipeId": "crush_stone_v2",
+                "itemId": "gravel",
+                "quantity": 55,
+                "xpPerUnit": 9,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "crush_stone_v3",
+                "itemId": "gravel",
+                "quantity": 33,
+                "xpPerUnit": 9,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "make_glass",
+                "itemId": "glass",
+                "quantity": 8,
+                "xpPerUnit": 13,
+                "technologyLevel": 2
+              },
+              {
+                "recipeId": "make_glass_v2",
+                "itemId": "glass",
+                "quantity": 40,
+                "xpPerUnit": 13,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "make_glass_v3",
+                "itemId": "glass",
+                "quantity": 24,
+                "xpPerUnit": 13,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "mix_concrete",
+                "itemId": "concrete",
+                "quantity": 10,
+                "xpPerUnit": 10,
+                "technologyLevel": 3
+              },
+              {
+                "recipeId": "mix_concrete_v2",
+                "itemId": "concrete",
+                "quantity": 50,
+                "xpPerUnit": 10,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "mix_concrete_v3",
+                "itemId": "concrete",
+                "quantity": 30,
+                "xpPerUnit": 10,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "mix_asphalt",
+                "itemId": "asphalt",
+                "quantity": 10,
+                "xpPerUnit": 10,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "mix_asphalt_v2",
+                "itemId": "asphalt",
+                "quantity": 50,
+                "xpPerUnit": 10,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "mix_asphalt_v3",
+                "itemId": "asphalt",
+                "quantity": 30,
+                "xpPerUnit": 10,
+                "technologyLevel": 5
+              }
+            ]
+          },
+          {
+            "id": "food",
+            "products": [
+              {
+                "recipeId": "mill_flour",
+                "itemId": "flour",
+                "quantity": 12,
+                "xpPerUnit": 8,
+                "technologyLevel": 1
+              },
+              {
+                "recipeId": "mill_flour_v2",
+                "itemId": "flour",
+                "quantity": 60,
+                "xpPerUnit": 8,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "mill_flour_v3",
+                "itemId": "flour",
+                "quantity": 36,
+                "xpPerUnit": 8,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "make_sugar",
+                "itemId": "sugar",
+                "quantity": 25,
+                "xpPerUnit": 4,
+                "technologyLevel": 2
+              },
+              {
+                "recipeId": "make_sugar_v2",
+                "itemId": "sugar",
+                "quantity": 125,
+                "xpPerUnit": 4,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "make_sugar_v3",
+                "itemId": "sugar",
+                "quantity": 75,
+                "xpPerUnit": 4,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "bake_bread",
+                "itemId": "bread",
+                "quantity": 50,
+                "xpPerUnit": 2,
+                "technologyLevel": 1
+              },
+              {
+                "recipeId": "bake_bread_v2",
+                "itemId": "bread",
+                "quantity": 250,
+                "xpPerUnit": 2,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "bake_bread_v3",
+                "itemId": "bread",
+                "quantity": 150,
+                "xpPerUnit": 2,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "bake_milk",
+                "itemId": "pastry",
+                "quantity": 50,
+                "xpPerUnit": 2,
+                "technologyLevel": 3
+              },
+              {
+                "recipeId": "bake_milk_v2",
+                "itemId": "pastry",
+                "quantity": 250,
+                "xpPerUnit": 2,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "bake_milk_v3",
+                "itemId": "pastry",
+                "quantity": 150,
+                "xpPerUnit": 2,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "bake_curd",
+                "itemId": "pastry",
+                "quantity": 50,
+                "xpPerUnit": 2,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "bake_curd_v2",
+                "itemId": "pastry",
+                "quantity": 250,
+                "xpPerUnit": 2,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "bake_curd_v3",
+                "itemId": "pastry",
+                "quantity": 150,
+                "xpPerUnit": 2,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "bake_cream",
+                "itemId": "pastry",
+                "quantity": 50,
+                "xpPerUnit": 2,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "bake_cream_v2",
+                "itemId": "pastry",
+                "quantity": 250,
+                "xpPerUnit": 2,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "bake_cream_v3",
+                "itemId": "pastry",
+                "quantity": 150,
+                "xpPerUnit": 2,
+                "technologyLevel": 5
+              }
+            ]
+          },
+          {
+            "id": "dairy",
+            "products": [
+              {
+                "recipeId": "make_cheese",
+                "itemId": "cheese",
+                "quantity": 3,
+                "xpPerUnit": 33,
+                "technologyLevel": 1
+              },
+              {
+                "recipeId": "make_cheese_v2",
+                "itemId": "cheese",
+                "quantity": 15,
+                "xpPerUnit": 33,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "make_cheese_v3",
+                "itemId": "cheese",
+                "quantity": 9,
+                "xpPerUnit": 33,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "make_curd",
+                "itemId": "curd",
+                "quantity": 5,
+                "xpPerUnit": 20,
+                "technologyLevel": 2
+              },
+              {
+                "recipeId": "make_curd_v2",
+                "itemId": "curd",
+                "quantity": 25,
+                "xpPerUnit": 20,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "make_curd_v3",
+                "itemId": "curd",
+                "quantity": 15,
+                "xpPerUnit": 20,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "make_cream",
+                "itemId": "cream",
+                "quantity": 5,
+                "xpPerUnit": 20,
+                "technologyLevel": 3
+              },
+              {
+                "recipeId": "make_cream_v2",
+                "itemId": "cream",
+                "quantity": 25,
+                "xpPerUnit": 20,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "make_cream_v3",
+                "itemId": "cream",
+                "quantity": 15,
+                "xpPerUnit": 20,
+                "technologyLevel": 5
+              }
+            ]
+          },
+          {
+            "id": "machinery",
+            "products": [
+              {
+                "recipeId": "assemble_motor",
+                "itemId": "motor",
+                "quantity": 1,
+                "xpPerUnit": 100,
+                "technologyLevel": 1
+              },
+              {
+                "recipeId": "assemble_motor_v2",
+                "itemId": "motor",
+                "quantity": 5,
+                "xpPerUnit": 100,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "assemble_motor_v3",
+                "itemId": "motor",
+                "quantity": 3,
+                "xpPerUnit": 100,
+                "technologyLevel": 5
+              },
+              {
+                "recipeId": "assemble_conveyor",
+                "itemId": "conveyor",
+                "quantity": 1,
+                "xpPerUnit": 100,
+                "technologyLevel": 2
+              },
+              {
+                "recipeId": "assemble_conveyor_v2",
+                "itemId": "conveyor",
+                "quantity": 5,
+                "xpPerUnit": 100,
+                "technologyLevel": 4
+              },
+              {
+                "recipeId": "assemble_conveyor_v3",
+                "itemId": "conveyor",
+                "quantity": 3,
+                "xpPerUnit": 100,
+                "technologyLevel": 5
+              }
+            ]
+          }
+        ],
+        "questSlots": 2,
+        "questReviewTicks": 1200,
+        "expansionXp": [
+          4000,
+          10000,
+          22000,
+          40000
+        ]
+      },
+      "productionContent": {
+        "imports": [
+          {
+            "itemId": "coke",
+            "package": 40,
+            "refreshTicks": 600,
+            "unitPriceMinor": 119
+          },
+          {
+            "itemId": "soda",
+            "package": 40,
+            "refreshTicks": 600,
+            "unitPriceMinor": 44
+          },
+          {
+            "itemId": "limestone",
+            "package": 40,
+            "refreshTicks": 600,
+            "unitPriceMinor": 10
+          },
+          {
+            "itemId": "cement",
+            "package": 40,
+            "refreshTicks": 600,
+            "unitPriceMinor": 82
+          },
+          {
+            "itemId": "bitumen",
+            "package": 40,
+            "refreshTicks": 600,
+            "unitPriceMinor": 75
+          },
+          {
+            "itemId": "steel",
+            "package": 48,
+            "refreshTicks": 600,
+            "unitPriceMinor": 438
+          },
+          {
+            "itemId": "glass",
+            "package": 12,
+            "refreshTicks": 600,
+            "unitPriceMinor": 232
+          },
+          {
+            "itemId": "asphalt",
+            "package": 32,
+            "refreshTicks": 600,
+            "unitPriceMinor": 163
+          },
+          {
+            "itemId": "plank",
+            "package": 48,
+            "refreshTicks": 600,
+            "unitPriceMinor": 255
+          },
+          {
+            "itemId": "concrete",
+            "package": 48,
+            "refreshTicks": 600,
+            "unitPriceMinor": 158
+          },
+          {
+            "itemId": "motor",
+            "package": 2,
+            "refreshTicks": 1200,
+            "unitPriceMinor": 8100
+          },
+          {
+            "itemId": "conveyor",
+            "package": 1,
+            "refreshTicks": 1800,
+            "unitPriceMinor": 21750
+          }
+        ],
+        "versions": [
+          {
+            "baseRecipe": "saw_planks",
+            "recipeId": "saw_planks",
+            "version": 1,
+            "technologyLevel": 1
+          },
+          {
+            "baseRecipe": "saw_planks",
+            "recipeId": "saw_planks_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "saw_planks",
+            "recipeId": "saw_planks_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "smelt_steel",
+            "recipeId": "smelt_steel",
+            "version": 1,
+            "technologyLevel": 1
+          },
+          {
+            "baseRecipe": "smelt_steel",
+            "recipeId": "smelt_steel_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "smelt_steel",
+            "recipeId": "smelt_steel_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "smelt_copper",
+            "recipeId": "smelt_copper",
+            "version": 1,
+            "technologyLevel": 1
+          },
+          {
+            "baseRecipe": "smelt_copper",
+            "recipeId": "smelt_copper_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "smelt_copper",
+            "recipeId": "smelt_copper_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "crush_stone",
+            "recipeId": "crush_stone",
+            "version": 1,
+            "technologyLevel": 1
+          },
+          {
+            "baseRecipe": "crush_stone",
+            "recipeId": "crush_stone_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "crush_stone",
+            "recipeId": "crush_stone_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "mill_flour",
+            "recipeId": "mill_flour",
+            "version": 1,
+            "technologyLevel": 1
+          },
+          {
+            "baseRecipe": "mill_flour",
+            "recipeId": "mill_flour_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "mill_flour",
+            "recipeId": "mill_flour_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "make_sugar",
+            "recipeId": "make_sugar",
+            "version": 1,
+            "technologyLevel": 2
+          },
+          {
+            "baseRecipe": "make_sugar",
+            "recipeId": "make_sugar_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "make_sugar",
+            "recipeId": "make_sugar_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "bake_bread",
+            "recipeId": "bake_bread",
+            "version": 1,
+            "technologyLevel": 1
+          },
+          {
+            "baseRecipe": "bake_bread",
+            "recipeId": "bake_bread_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "bake_bread",
+            "recipeId": "bake_bread_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "make_cheese",
+            "recipeId": "make_cheese",
+            "version": 1,
+            "technologyLevel": 1
+          },
+          {
+            "baseRecipe": "make_cheese",
+            "recipeId": "make_cheese_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "make_cheese",
+            "recipeId": "make_cheese_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "make_curd",
+            "recipeId": "make_curd",
+            "version": 1,
+            "technologyLevel": 2
+          },
+          {
+            "baseRecipe": "make_curd",
+            "recipeId": "make_curd_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "make_curd",
+            "recipeId": "make_curd_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "make_cream",
+            "recipeId": "make_cream",
+            "version": 1,
+            "technologyLevel": 3
+          },
+          {
+            "baseRecipe": "make_cream",
+            "recipeId": "make_cream_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "make_cream",
+            "recipeId": "make_cream_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "draw_wire",
+            "recipeId": "draw_wire",
+            "version": 1,
+            "technologyLevel": 2
+          },
+          {
+            "baseRecipe": "draw_wire",
+            "recipeId": "draw_wire_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "draw_wire",
+            "recipeId": "draw_wire_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "roll_beams",
+            "recipeId": "roll_beams",
+            "version": 1,
+            "technologyLevel": 3
+          },
+          {
+            "baseRecipe": "roll_beams",
+            "recipeId": "roll_beams_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "roll_beams",
+            "recipeId": "roll_beams_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "roll_sheet",
+            "recipeId": "roll_sheet",
+            "version": 1,
+            "technologyLevel": 3
+          },
+          {
+            "baseRecipe": "roll_sheet",
+            "recipeId": "roll_sheet_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "roll_sheet",
+            "recipeId": "roll_sheet_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "make_glass",
+            "recipeId": "make_glass",
+            "version": 1,
+            "technologyLevel": 2
+          },
+          {
+            "baseRecipe": "make_glass",
+            "recipeId": "make_glass_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "make_glass",
+            "recipeId": "make_glass_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "mix_concrete",
+            "recipeId": "mix_concrete",
+            "version": 1,
+            "technologyLevel": 3
+          },
+          {
+            "baseRecipe": "mix_concrete",
+            "recipeId": "mix_concrete_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "mix_concrete",
+            "recipeId": "mix_concrete_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "mix_asphalt",
+            "recipeId": "mix_asphalt",
+            "version": 1,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "mix_asphalt",
+            "recipeId": "mix_asphalt_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "mix_asphalt",
+            "recipeId": "mix_asphalt_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "assemble_furniture",
+            "recipeId": "assemble_furniture",
+            "version": 1,
+            "technologyLevel": 2
+          },
+          {
+            "baseRecipe": "assemble_furniture",
+            "recipeId": "assemble_furniture_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "assemble_furniture",
+            "recipeId": "assemble_furniture_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "assemble_windows",
+            "recipeId": "assemble_windows",
+            "version": 1,
+            "technologyLevel": 3
+          },
+          {
+            "baseRecipe": "assemble_windows",
+            "recipeId": "assemble_windows_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "assemble_windows",
+            "recipeId": "assemble_windows_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "bake_milk",
+            "recipeId": "bake_milk",
+            "version": 1,
+            "technologyLevel": 3
+          },
+          {
+            "baseRecipe": "bake_milk",
+            "recipeId": "bake_milk_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "bake_milk",
+            "recipeId": "bake_milk_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "bake_curd",
+            "recipeId": "bake_curd",
+            "version": 1,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "bake_curd",
+            "recipeId": "bake_curd_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "bake_curd",
+            "recipeId": "bake_curd_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "bake_cream",
+            "recipeId": "bake_cream",
+            "version": 1,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "bake_cream",
+            "recipeId": "bake_cream_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "bake_cream",
+            "recipeId": "bake_cream_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "assemble_motor",
+            "recipeId": "assemble_motor",
+            "version": 1,
+            "technologyLevel": 1
+          },
+          {
+            "baseRecipe": "assemble_motor",
+            "recipeId": "assemble_motor_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "assemble_motor",
+            "recipeId": "assemble_motor_v3",
+            "version": 3,
+            "technologyLevel": 5
+          },
+          {
+            "baseRecipe": "assemble_conveyor",
+            "recipeId": "assemble_conveyor",
+            "version": 1,
+            "technologyLevel": 2
+          },
+          {
+            "baseRecipe": "assemble_conveyor",
+            "recipeId": "assemble_conveyor_v2",
+            "version": 2,
+            "technologyLevel": 4
+          },
+          {
+            "baseRecipe": "assemble_conveyor",
+            "recipeId": "assemble_conveyor_v3",
+            "version": 3,
+            "technologyLevel": 5
+          }
+        ],
+        "modernizations": [
+          {
+            "version": 2,
+            "priceMinor": 20000,
+            "materials": [
+              {
+                "itemId": "motor",
+                "quantity": 1
+              },
+              {
+                "itemId": "steel",
+                "quantity": 4
+              }
+            ],
+            "ticks": 120
+          },
+          {
+            "version": 3,
+            "priceMinor": 45000,
+            "materials": [
+              {
+                "itemId": "conveyor",
+                "quantity": 1
+              },
+              {
+                "itemId": "steel",
+                "quantity": 6
+              }
+            ],
+            "ticks": 120
+          }
+        ]
+      },
+      "fleet": {
+        "models": [
+          {
+            "id": "sputnik20",
+            "name": "\u0421\u043F\u0443\u0442\u043D\u0438\u043A",
+            "speed": 60,
+            "capacityVolume": 60,
+            "priceMinor": 60000,
+            "handlingMax": 25,
+            "materialsOnly": false
+          },
+          {
+            "id": "muravey70",
+            "name": "\u041C\u0443\u0440\u0430\u0432\u0435\u0439",
+            "speed": 45,
+            "capacityVolume": 180,
+            "priceMinor": 110000,
+            "handlingMax": 50,
+            "materialsOnly": false
+          },
+          {
+            "id": "eger70",
+            "name": "\u0415\u0433\u0435\u0440\u044C",
+            "speed": 55,
+            "capacityVolume": 240,
+            "priceMinor": 180000,
+            "handlingMax": 50,
+            "materialsOnly": false
+          },
+          {
+            "id": "vector200",
+            "name": "\u0412\u0435\u043A\u0442\u043E\u0440",
+            "speed": 50,
+            "capacityVolume": 500,
+            "priceMinor": 300000,
+            "handlingMax": 100,
+            "materialsOnly": false
+          },
+          {
+            "id": "trakt_d1",
+            "name": "\u0410\u0441\u0444\u0430\u043B\u044C\u0442\u043E\u0443\u043A\u043B\u0430\u0434\u0447\u0438\u043A \u0422\u0440\u0430\u043A\u0442-\u04141",
+            "speed": 10,
+            "capacityVolume": 180,
+            "priceMinor": 150000,
+            "handlingMax": 50,
+            "materialsOnly": true
+          },
+          {
+            "id": "extractor_field_1",
+            "name": "\u041F\u043E\u043B\u0435\u0432\u043E\u0439 \u043A\u043E\u043C\u0431\u0430\u0439\u043D",
+            "speed": 80,
+            "capacityVolume": 180,
+            "priceMinor": 70000,
+            "handlingMax": 10,
+            "materialsOnly": false,
+            "equipmentTypeId": "extract_field",
+            "equipmentLevel": 1
+          },
+          {
+            "id": "extractor_forest_1",
+            "name": "\u041B\u0435\u0441\u043E\u0437\u0430\u0433\u043E\u0442\u043E\u0432\u0438\u0442\u0435\u043B\u044C\u043D\u0430\u044F \u043C\u0430\u0448\u0438\u043D\u0430",
+            "speed": 80,
+            "capacityVolume": 180,
+            "priceMinor": 20000,
+            "handlingMax": 10,
+            "materialsOnly": false,
+            "equipmentTypeId": "extract_forest",
+            "equipmentLevel": 1
+          },
+          {
+            "id": "extractor_dairy_1",
+            "name": "\u041C\u043E\u043B\u043E\u0447\u043D\u0430\u044F \u043C\u0430\u0448\u0438\u043D\u0430",
+            "speed": 80,
+            "capacityVolume": 180,
+            "priceMinor": 25000,
+            "handlingMax": 10,
+            "materialsOnly": false,
+            "equipmentTypeId": "extract_dairy",
+            "equipmentLevel": 1
+          },
+          {
+            "id": "extractor_mine_1",
+            "name": "\u0413\u043E\u0440\u043D\u0430\u044F \u043C\u0430\u0448\u0438\u043D\u0430",
+            "speed": 80,
+            "capacityVolume": 180,
+            "priceMinor": 30000,
+            "handlingMax": 10,
+            "materialsOnly": false,
+            "equipmentTypeId": "extract_mine",
+            "equipmentLevel": 1
+          }
+        ],
+        "kits": [
+          {
+            "level": 1,
+            "throughput": 50,
+            "priceMinor": 12000,
+            "materials": [
+              {
+                "itemId": "steel",
+                "quantity": 2
+              }
+            ],
+            "ticks": 60,
+            "staff": 1,
+            "serviceMinor": 0
+          },
+          {
+            "level": 2,
+            "throughput": 100,
+            "priceMinor": 30000,
+            "materials": [
+              {
+                "itemId": "conveyor",
+                "quantity": 1
+              },
+              {
+                "itemId": "steel",
+                "quantity": 6
+              }
+            ],
+            "ticks": 60,
+            "staff": 1,
+            "serviceMinor": 0
+          }
+        ],
+        "platforms": [
+          {
+            "level": 1,
+            "throughput": 25,
+            "priceMinor": 0,
+            "materials": [],
+            "ticks": 0,
+            "staff": 1,
+            "serviceMinor": 0
+          },
+          {
+            "level": 2,
+            "throughput": 50,
+            "priceMinor": 15000,
+            "materials": [
+              {
+                "itemId": "conveyor",
+                "quantity": 1
+              },
+              {
+                "itemId": "steel",
+                "quantity": 4
+              }
+            ],
+            "ticks": 120,
+            "staff": 1,
+            "serviceMinor": 0
+          },
+          {
+            "level": 3,
+            "throughput": 100,
+            "priceMinor": 35000,
+            "materials": [
+              {
+                "itemId": "conveyor",
+                "quantity": 2
+              },
+              {
+                "itemId": "motor",
+                "quantity": 2
+              }
+            ],
+            "ticks": 180,
+            "staff": 0,
+            "serviceMinor": 5
+          }
+        ],
+        "supplyTicks": 500,
+        "minimumStockTicks": 2500,
+        "purchaseWindowTicks": 5,
+        "wageMinor": 15,
+        "equipmentDealerVersion": 2,
+        "baseHandling": 25
+      },
+      "roads": {
+        "stages": [
+          {
+            "level": 1,
+            "speed": 30,
+            "priceMinor": 100,
+            "ticks": 8,
+            "materials": [
+              {
+                "itemId": "gravel",
+                "quantity": 3
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "speed": 45,
+            "priceMinor": 250,
+            "ticks": 12,
+            "materials": [
+              {
+                "itemId": "gravel",
+                "quantity": 6
+              }
+            ]
+          },
+          {
+            "level": 3,
+            "speed": 60,
+            "priceMinor": 500,
+            "ticks": 16,
+            "materials": [
+              {
+                "itemId": "asphalt",
+                "quantity": 4
+              },
+              {
+                "itemId": "concrete",
+                "quantity": 2
+              }
+            ]
+          }
+        ],
+        "wageMinor": 15,
+        "exitHoldTicks": 1,
+        "warningTicks": 30,
+        "releaseTicks": 60
+      },
+      "billing": {
+        "invoicePeriod": 120,
+        "graceTicks": 1000,
+        "penaltyPeriod": 1000,
+        "penaltyBasisPoints": 2000,
+        "cityShareBasisPoints": 1000,
+        "lightIncrementMinor": 1,
+        "classFactors": {
+          "eger70": 10000,
+          "extractor_dairy_1": 10000,
+          "extractor_field_1": 10000,
+          "extractor_forest_1": 10000,
+          "extractor_mine_1": 10000,
+          "muravey70": 10000,
+          "sputnik20": 10000,
+          "trakt_d1": 20000,
+          "vector200": 20000
+        }
+      },
+      "services": {
+        "responseTicks": 10,
+        "minimumFeeMinor": 150,
+        "fixedFeeMinor": 80,
+        "blockFeeMinor": 5,
+        "volumeBlock": 25,
+        "distanceBlock": 10,
+        "costMarkupBasisPoints": 12000,
+        "driverWageMinor": 15,
+        "minimumBufferTicks": 180,
+        "bufferBasisPoints": 5000
+      },
+      "serviceExecution": {
+        "lateBasisPoints": 2000,
+        "forceCloseAfterTicks": 1200
+      },
+      "movement": {
+        "version": 2,
+        "speedDivisor": 40,
+        "speedMultiplier": 3,
+        "nominalSpeeds": {
+          "runningRoad": 10,
+          "runningOffroad": 8,
+          "vehicleOffroad": 8
+        }
+      },
+      "vehicleControl": {
+        "version": 1,
+        "exitHoldQuanta": 5,
+        "laneOffset": 200
+      },
+      "resourceRights": {
+        "version": 1
+      },
+      "industrialParcels": {
+        "version": 1,
+        "researchCellMinor": 6000
+      },
+      "startingSpecializations": {
+        "version": 1,
+        "enabled": true,
+        "applies": true
+      },
+      "provincialSupport": {
+        "version": 1,
+        "enabled": true,
+        "applies": true
+      },
+      "enterpriseSupply": {
+        "cartPriceMinor": 3000,
+        "cartCapacity": 50,
+        "startBatches": 3,
+        "cartEnabled": true,
+        "replenish": true,
+        "invest": true,
+        "mechanization": true
+      }
+    },
+    "resources": [
+      {
+        "itemId": "beet",
+        "private": {
+          "public": false,
+          "capacity": 320,
+          "regenerationQuantity": 1,
+          "regenerationTicks": 8,
+          "purchasePriceMinor": 6000,
+          "leasePriceMinor": 600,
+          "leaseTicks": 1200,
+          "initialOwner": null
+        },
+        "public": {
+          "public": true,
+          "capacity": 160,
+          "regenerationQuantity": 1,
+          "regenerationTicks": 16,
+          "purchasePriceMinor": 6000,
+          "leasePriceMinor": 600,
+          "leaseTicks": 1200,
+          "initialOwner": null
+        }
+      },
+      {
+        "itemId": "copper_ore",
+        "private": {
+          "public": false,
+          "capacity": 100,
+          "regenerationQuantity": 1,
+          "regenerationTicks": 1800,
+          "purchasePriceMinor": 45000,
+          "leasePriceMinor": 4500,
+          "leaseTicks": 1200,
+          "initialOwner": null
+        },
+        "public": {
+          "public": true,
+          "capacity": 50,
+          "regenerationQuantity": 1,
+          "regenerationTicks": 3600,
+          "purchasePriceMinor": 45000,
+          "leasePriceMinor": 4500,
+          "leaseTicks": 1200,
+          "initialOwner": null
+        }
+      },
+      {
+        "itemId": "grain",
+        "private": {
+          "public": false,
+          "capacity": 320,
+          "regenerationQuantity": 1,
+          "regenerationTicks": 8,
+          "purchasePriceMinor": 6000,
+          "leasePriceMinor": 600,
+          "leaseTicks": 1200,
+          "initialOwner": null
+        },
+        "public": {
+          "public": true,
+          "capacity": 160,
+          "regenerationQuantity": 1,
+          "regenerationTicks": 16,
+          "purchasePriceMinor": 6000,
+          "leasePriceMinor": 600,
+          "leaseTicks": 1200,
+          "initialOwner": null
+        }
+      },
+      {
+        "itemId": "iron_ore",
+        "private": {
+          "public": false,
+          "capacity": 400,
+          "regenerationQuantity": 1,
+          "regenerationTicks": 1800,
+          "purchasePriceMinor": 9000,
+          "leasePriceMinor": 900,
+          "leaseTicks": 1200,
+          "initialOwner": null
+        },
+        "public": {
+          "public": true,
+          "capacity": 200,
+          "regenerationQuantity": 1,
+          "regenerationTicks": 3600,
+          "purchasePriceMinor": 9000,
+          "leasePriceMinor": 900,
+          "leaseTicks": 1200,
+          "initialOwner": null
+        }
+      },
+      {
+        "itemId": "milk",
+        "private": {
+          "public": false,
+          "capacity": 160,
+          "regenerationQuantity": 1,
+          "regenerationTicks": 12,
+          "purchasePriceMinor": 18000,
+          "leasePriceMinor": 1800,
+          "leaseTicks": 1200,
+          "initialOwner": null
+        },
+        "public": {
+          "public": true,
+          "capacity": 80,
+          "regenerationQuantity": 1,
+          "regenerationTicks": 24,
+          "purchasePriceMinor": 18000,
+          "leasePriceMinor": 1800,
+          "leaseTicks": 1200,
+          "initialOwner": null
+        }
+      },
+      {
+        "itemId": "sand",
+        "private": {
+          "public": false,
+          "capacity": 600,
+          "regenerationQuantity": 1,
+          "regenerationTicks": 1800,
+          "purchasePriceMinor": 3000,
+          "leasePriceMinor": 300,
+          "leaseTicks": 1200,
+          "initialOwner": null
+        },
+        "public": {
+          "public": true,
+          "capacity": 300,
+          "regenerationQuantity": 1,
+          "regenerationTicks": 3600,
+          "purchasePriceMinor": 3000,
+          "leasePriceMinor": 300,
+          "leaseTicks": 1200,
+          "initialOwner": null
+        }
+      },
+      {
+        "itemId": "stone",
+        "private": {
+          "public": false,
+          "capacity": 600,
+          "regenerationQuantity": 1,
+          "regenerationTicks": 1800,
+          "purchasePriceMinor": 3000,
+          "leasePriceMinor": 300,
+          "leaseTicks": 1200,
+          "initialOwner": null
+        },
+        "public": {
+          "public": true,
+          "capacity": 300,
+          "regenerationQuantity": 1,
+          "regenerationTicks": 3600,
+          "purchasePriceMinor": 3000,
+          "leasePriceMinor": 300,
+          "leaseTicks": 1200,
+          "initialOwner": null
+        }
+      },
+      {
+        "itemId": "wood",
+        "private": {
+          "public": false,
+          "capacity": 1280,
+          "regenerationQuantity": 1,
+          "regenerationTicks": 120,
+          "purchasePriceMinor": 10000,
+          "leasePriceMinor": 1000,
+          "leaseTicks": 1200,
+          "initialOwner": null
+        },
+        "public": {
+          "public": true,
+          "capacity": 640,
+          "regenerationQuantity": 1,
+          "regenerationTicks": 240,
+          "purchasePriceMinor": 10000,
+          "leasePriceMinor": 1000,
+          "leaseTicks": 1200,
+          "initialOwner": null
+        }
+      }
+    ]
+  },
+  "npc": {
+    "cashReserveMinor": 6000,
+    "batchQuantity": 16,
+    "baseWageMinor": 15,
+    "maximumWageMinor": 50,
+    "wageRaiseMinor": 1,
+    "wageReviewTicks": 60,
+    "blockedRetryTicks": 30,
+    "maximumBuyPriceBasisPoints": 12500,
+    "sellPriceBasisPoints": 10000,
+    "supportPricePerVoteMinor": 500,
+    "politicalHorizonTicks": 180,
+    "marketLotQuantity": 10,
+    "decisionIntervalTicks": 5,
+    "expansionWeight": 100,
+    "cashWeight": 100,
+    "productionWeight": 100,
+    "ownVictoryWeight": 100,
+    "humanDefeatWeight": 0,
+    "harvestCoefficient": 1,
+    "productionCoefficient": 1,
+    "tradeEnabled": true,
+    "logisticsEnabled": true,
+    "politicsEnabled": true,
+    "futureContractsEnabled": true,
+    "coherentEconomy": true
+  },
+  "vNext": {
+    "projectionVersion": "i6c8d-economic-balance-projection-1",
+    "sourceSha256": "060e3c07343ba2b682692a19c0e3de3622155343844998eb7a9c4a15f6ece550",
+    "fullBalanceSha256": "5352b6e48b39f4548ddb0fea404603ed200528798b6a40130d521648dc65765d",
+    "catalogSha256": "e727187a4fe438cdd50a062374c6c62d62b9b9d7eba01fe9842df769560eea02",
+    "baselineProfileSha256": "b3da26be46960e876327a0dcca960c48575b6a98c9080eacb283a4a3f2c7317c",
+    "projectionPayloadSha256": "088e392a96b23208d6b26ab1cf3aecd76d5852830efc0d09cfd16ff2caf48618",
+    "fixedParticipants": 4,
+    "activeCapabilities": [
+      "34-item-definitions",
+      "23-v1-recipes-1-to-8-inputs",
+      "linear-staff-existing-executor",
+      "proportional-service-per-work",
+      "8-resource-site-profiles",
+      "uniform-manual-harvest",
+      "start-cash-personal-capacity-land-fee",
+      "demand-period-budget-coefficient-for-4",
+      "election-period",
+      "ground-storage",
+      "timed-warehouses",
+      "delivery-overflow",
+      "parallel-workshops",
+      "workshop-labor-curve",
+      "paid-ready-slot-outfit",
+      "safe-demolition",
+      "industry-experience",
+      "funded-delivery-quests",
+      "industrial-contour-rights",
+      "timed-enterprise-expansion",
+      "per-cell-investment-levels",
+      "full-six-industry-production",
+      "finite-paid-import",
+      "resource-equipment",
+      "paid-local-recipe-versions",
+      "finite-vehicle-dealer",
+      "owned-fleet",
+      "shared-cargo-logistics",
+      "paid-handling-equipment",
+      "sequential-road-construction",
+      "layer-contributions",
+      "physical-paver-bypass",
+      "shared-traffic-assistance",
+      "distance-road-accruals",
+      "principal-first-invoices",
+      "free-money-auto-pay",
+      "personal-account",
+      "delivery-offers",
+      "multi-trip-service-quotes",
+      "service-reservations-and-acceptance",
+      "physical-service-runs",
+      "per-receipt-service-settlement",
+      "paid-service-drivers",
+      "safe-service-returns",
+      "coherent-npc-economy",
+      "persisted-rejection-memory",
+      "city-mobile-extraction",
+      "vehicle-prices-20261104",
+      "equipment-classes-20261107",
+      "vehicle-prices-20261107",
+      "wage-schedule-20261108",
+      "resource-rights-20261110",
+      "starting-specializations-20261111",
+      "provincial-support-20261111",
+      "industrial-parcels-20261110",
+      "bounded-capital-demand-i6c8d",
+      "single-ingredient-freight-i6c8d",
+      "real-economy-v1",
+      "real-economy-v1-1"
+    ],
+    "limitations": [
+      "Experimental 2024 price scale. Physical units and capital costs are approximate."
+    ]
+  }
+}

@@ -128,7 +128,7 @@ public sealed partial class AlgorithmicController
     private IEnumerable<Candidate> ServiceResponses(ControllerObservation o)
     {
         if(o.Services is not {} services)yield break;
-        if(_state.Settings.LogisticsEnabled&&o.Fleet is {} fleet)
+        if(_state.Settings.LogisticsEnabled&&o.Fleet is {} fleet && _state.Business?.Goal != "Freight")
             foreach(var car in fleet.Vehicles.Where(v=>v.State=="Parked"&&!v.Model.MaterialsOnly&&v.Model.EquipmentTypeId is null&&v.Vehicle.Driver==0&&v.Vehicle.Installation is null&&v.Logistics.Value==0&&
                 Inventory(o,v.Vehicle.CargoInventory).OccupiedVolume==0&&!services.OwnListings.Contains(v.Vehicle.Id)))
                 yield return One("OfferDeliveryService",car.Vehicle.Id.ToString(),400000,new(ActionKind.SetDeliveryService,VehicleId:car.Vehicle.Id,Enabled:true));
@@ -136,7 +136,8 @@ public sealed partial class AlgorithmicController
         {
             var q=order.Quote;
             long cost=checked(services.Rules.DriverWageMinor*(q.EtaTicks+q.ExtraStaffTicks)+(q.RoadUnits+SimulationEngine.RoadAccrualScale-1)/SimulationEngine.RoadAccrualScale);
-            bool profitable=q.FeeMinor>cost;
+            bool profitable=q.FeeMinor>cost && (o.Economics?.Handcart is not { Attached:true } ||
+                Carrier(o).OccupiedVolume == 0 || services.Execution?.Runs.Any(r => r.Vehicle == q.Terms.VehicleId && r.Automatic) == true);
             yield return One("ServiceResponse",order.Id.ToString(),1900000,new(profitable?ActionKind.AcceptDeliveryService:ActionKind.RejectDeliveryService,ServiceId:order.Id));
         }
     }

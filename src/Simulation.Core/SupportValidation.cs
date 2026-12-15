@@ -82,22 +82,22 @@ public sealed partial class SimulationEngine
                     c.ExecutedTick != election?.VotingTick ||
                     (election is not null && election.Ballots.Single(b => b.Voter == c.Seller).Candidate != c.Candidate))
                     throw new InvalidOperationException("Invalid political commitment or execution");
-                var signedEvents = _events.Where(e => e.Type == "SupportSigned" && e.Support?.Proposal.Id == p.Id).ToArray();
+                var signedEvents = _supportHistory.Where(e => e.Type == "SupportSigned" && e.Support?.Proposal.Id == p.Id).ToArray();
                 if (signedEvents.Length != 1 || signedEvents[0].Phase != 3 || signedEvents[0].Tick != c.SignedTick ||
                     signedEvents[0].Support!.Commitment is not { } receipt || receipt.Status != PoliticalCommitmentStatus.Active ||
                     receipt.ExecutedTick.HasValue || receipt.ProposalId != p.Id || !receipt.Compensation.SequenceEqual(p.Compensation) ||
                     receipt.Source != p.Source || receipt.Destination != p.Destination || receipt.Candidate != p.Candidate || receipt.Seller != p.Seller ||
                     receipt.SignedTick != c.SignedTick || receipt.Election != p.Election)
                     throw new InvalidOperationException("Political receipt journal mismatch");
-                if (_events.Count(e => e.Type == "SupportExecuted" && e.Support?.Proposal.Id == p.Id) != (election is null ? 0 : 1))
+                if (_supportHistory.Count(e => e.Type == "SupportExecuted" && e.Support?.Proposal.Id == p.Id) != (election is null ? 0 : 1))
                     throw new InvalidOperationException("Political execution journal mismatch");
             }
-            var history = _events.Where(e => e.Support?.Proposal.Id == p.Id).ToArray();
+            var history = _supportHistory.Where(e => e.Support?.Proposal.Id == p.Id).ToArray();
             if (history.Length == 0 || history[0].Type != "SupportProposed" || history[0].Tick != p.CreatedTick ||
                 !SameProposal(history[^1].Support!.Proposal, p)) throw new InvalidOperationException("Support proposal differs from journal");
         }
         if (_politicalCommitments.Keys.Any(k => !_supportProposals.ContainsKey(k)) ||
-            _events.Any(e => e.Support is { } data && !_supportProposals.ContainsKey(data.Proposal.Id)))
+            _supportHistory.Any(e => e.Support is { } data && !_supportProposals.ContainsKey(data.Proposal.Id)))
             throw new InvalidOperationException("Orphan political state");
     }
     private static bool SameProposal(SupportProposal a, SupportProposal b) =>

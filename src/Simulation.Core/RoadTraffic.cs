@@ -168,7 +168,8 @@ public sealed partial class SimulationEngine
                     _traffic.TryGetValue(other.Id,out var aligning)&&(HasRoadProgress(aligning)||aligning.Index<aligning.Path.Length-1))))break;
                 if(UsesFreeVehicleControl&&manual)return false;
                 if(WorkBlocks(vehicle.Id,next))TryReplan(vehicle,target);
-                else if(_dealerStock.Any(s=>s.Position==next)||RoadBodies().Any(v=>v.Id!=vehicle.Id&&VehicleCargo(v).Position==next&&
+                else if(EconomyRules.EnterpriseSupply is not null && Tick-since >= 2 && (Tick-since)%5==2 &&
+                    PedestrianAt(next,vehicle.Driver) || _dealerStock.Any(s=>s.Position==next)||RoadBodies().Any(v=>v.Id!=vehicle.Id&&VehicleCargo(v).Position==next&&
                     (!_traffic.TryGetValue(v.Id,out var moving)||moving.Index>=moving.Path.Length-1&&moving.Resume is null)))
                 {
                     try{_traffic[vehicle.Id]=Traffic(vehicle.Id) with{Path=[..VehiclePath(vehicle,target,true)],Index=0,Reason="Detour"};}

@@ -65,6 +65,8 @@ public record AlgorithmState(ControllerSettings Settings, ulong RandomState, str
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public EconomyMemory? EconomyMemory {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public InvestmentAim? Investment { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public BusinessPlan? Business { get; init; }
 }
 
 public sealed partial class AlgorithmicController : IController
@@ -101,6 +103,9 @@ public sealed partial class AlgorithmicController : IController
             ValidateSettings(s.Settings);
             ValidateEconomyMemory(s.EconomyMemory,s.Settings.CoherentEconomy);
             ValidateInvestment(s.Investment, saved.Version == 5);
+            if (s.Business is { } plan && (plan.Trips < 0 || plan.Volume < 0 || plan.OwnerTicks < 0 || plan.Departure < 0 ||
+                plan.Goal is not ("" or "Equipment" or "Freight" or "Expansion") || plan.Saving < 0 || plan.Level is < 0 or > 5))
+                throw new CheckpointException("InvalidBusinessPlan");
             if ((s.Settings.ProductionPolicy == StrategicMediumPolicy) != (saved.Version == 5))
                 throw new CheckpointException("InvalidStrategicControllerVersion");
             if(s.Settings.CoherentEconomy!=(saved.Version is 4 or 5))throw new CheckpointException("InvalidEconomicControllerVersion");

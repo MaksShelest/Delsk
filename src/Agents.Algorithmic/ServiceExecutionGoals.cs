@@ -14,6 +14,8 @@ public sealed partial class AlgorithmicController
         GameAction action;
         var driving=fleet.Vehicles.FirstOrDefault(v=>v.Vehicle.Driver==Actor.Value);
         if(driving is not null&&driving.Vehicle.Id!=car.Vehicle.Id)action=new(ActionKind.LeaveVehicle,VehicleId:driving.Vehicle.Id);
+        else if(o.Economics?.Handcart is { Attached:true } && Carrier(o).OccupiedVolume == 0)
+            action=new(ActionKind.ParkHandcart);
         else if(car.Vehicle.Driver==0)
             action=o.Participant.Position==car.Position?new(ActionKind.BoardVehicle,VehicleId:car.Vehicle.Id):new(ActionKind.MoveTo,Target:car.Position);
         else if(!run.AtTarget)action=new(ActionKind.NavigateDeliveryService,ServiceId:order.Id);

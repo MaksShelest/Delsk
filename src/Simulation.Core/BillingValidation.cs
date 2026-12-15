@@ -46,10 +46,8 @@ public sealed partial class SimulationEngine
         foreach(var entry in _roadAccruals)Require(_actors.ContainsKey(entry.Key.Payer)&&BillingRecipient(entry.Key.Recipient));
         foreach(long payer in _actors.Keys)Require(_roadAccruals.Where(x=>x.Key.Payer==payer).Sum(x=>x.Value)>=0);
         if (_roadInvoices.Count == 0) return;
-        var invoiceEvents = _events.Where(e => e.Type is "BillingInvoiceCreated" or "BillingPenaltyAccrued")
+        var invoiceEvents = EventsOfType("BillingInvoiceCreated").Concat(EventsOfType("BillingPenaltyAccrued"))
             .ToLookup(e => (e.Type, e.EntityId));
-        var invoiceLedger = _economy.Ledger.Where(l => l.Reason?.StartsWith("Road", StringComparison.Ordinal) == true)
-            .ToLookup(l => l.Reason, StringComparer.Ordinal);
         foreach(var invoice in _roadInvoices.Values)
         {
             Require(invoice.Id>=1000&&invoice.Id<_nextId&&_actors.ContainsKey(invoice.Payer.Value)&&invoice.CreatedTick>0&&invoice.CreatedTick<=Tick&&
@@ -60,10 +58,10 @@ public sealed partial class SimulationEngine
                 invoice.Claims.Select(c=>c.Recipient.Value).Distinct().Count()==invoice.Claims.Length&&
                 invoice.Claims.All(c=>BillingRecipient(c.Recipient.Value)&&c.PrincipalMinor>0&&c.PaidMinor>=0&&c.PaidMinor<=c.PrincipalMinor));
             Require(invoiceEvents[("BillingInvoiceCreated", invoice.Id)].Count(e=>e.ActorId==invoice.Payer&&e.Tick==invoice.CreatedTick&&e.AmountMinor==invoice.PrincipalMinor)==1);
-            Require(invoiceLedger["RoadPrincipal:"+invoice.Id].Sum(l=>l.AmountMinor)==invoice.PrincipalMinor-invoice.PrincipalRemaining);
-            Require(invoiceLedger["RoadPenalty:"+invoice.Id].Sum(l=>l.AmountMinor)==invoice.PenaltyPaidMinor);
+            Require(_economy.Entries("RoadPrincipal:"+invoice.Id).Sum(l=>l.AmountMinor)==invoice.PrincipalMinor-invoice.PrincipalRemaining);
+            Require(_economy.Entries("RoadPenalty:"+invoice.Id).Sum(l=>l.AmountMinor)==invoice.PenaltyPaidMinor);
             Require(invoiceEvents[("BillingPenaltyAccrued", invoice.Id)].Sum(e=>e.AmountMinor)==invoice.PenaltyMinor);
-            var revenue = invoiceLedger["RoadRevenue:"+invoice.Id];
+            var revenue = _economy.Entries("RoadRevenue:"+invoice.Id);
             foreach(var claim in invoice.Claims)
             {
                 long account=claim.Recipient.Value==0?_treasury:_actors[claim.Recipient.Value].Account;

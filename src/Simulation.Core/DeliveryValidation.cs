@@ -4,9 +4,19 @@ public sealed partial class SimulationEngine
 {
     private void ValidateDeliveryInvariants()
     {
-        var capitalSettled=_settlements.ToLookup(s=>s.OfferId);
-        var capitalContracts=_deliveryContracts.ToLookup(d=>d.CapitalOfferId);
-        var buyerContracts=_deliveryContracts.ToLookup(d=>d.BuyOfferId);
+        // Для сверки квот нужна сумма, без списков и повторного обхода для каждого заказа.
+        var capitalSettled = new Dictionary<long,long>();
+        var capitalContracts = new Dictionary<long,long>();
+        var buyerContracts = new Dictionary<long,long>();
+        foreach (var s in _settlements)
+            capitalSettled[s.OfferId] = checked(capitalSettled.GetValueOrDefault(s.OfferId) + s.Accepted);
+        foreach (var d in _deliveryContracts)
+        {
+            if (d.CapitalOfferId != 0)
+                capitalContracts[d.CapitalOfferId] = checked(capitalContracts.GetValueOrDefault(d.CapitalOfferId) + d.Quantity);
+            if (d.BuyOfferId != 0)
+                buyerContracts[d.BuyOfferId] = checked(buyerContracts.GetValueOrDefault(d.BuyOfferId) + d.Quantity);
+        }
         foreach (var state in _buyOffers.Values)
         {
             var o = state.View;
@@ -18,7 +28,7 @@ public sealed partial class SimulationEngine
                 o.ExpiresAtTick != checked(o.CreatedTick + Delivery.OfferTtlTicks) || o.Window < 1 ||
                 o.RemainingQuantity < 0 || o.AllocatedQuantity < 0 || o.ReleasedQuantity < 0 ||
                 checked(o.RemainingQuantity + o.AllocatedQuantity + o.ReleasedQuantity) != o.Quantity ||
-                buyerContracts[o.Id].Sum(d => d.Quantity) != o.AllocatedQuantity ||
+                buyerContracts.GetValueOrDefault(o.Id) != o.AllocatedQuantity ||
                 (o.Status == "Open" ? o.RemainingQuantity == 0 || o.ExpiresAtTick <= Tick || o.ReleasedQuantity != 0 :
                     o.Status is not ("Exhausted" or "Cancelled" or "Expired") || o.RemainingQuantity != 0 ||
                     state.Requests.Count > 0 || o.CutoffTick is not null ||
@@ -35,8 +45,8 @@ public sealed partial class SimulationEngine
         foreach (var o in _offers.Values)
         {
             if (o.Window < 1 || (o.SupplyRequests.Count > 0 && o.Cutoff is null) ||
-                o.Definition.Quantity != checked(o.Remaining + o.ReleasedQuantity + capitalSettled[o.Definition.Id].Sum(s => s.Accepted) +
-                    capitalContracts[o.Definition.Id].Sum(d => d.Quantity)))
+                o.Definition.Quantity != checked(o.Remaining + o.ReleasedQuantity + capitalSettled.GetValueOrDefault(o.Definition.Id) +
+                    capitalContracts.GetValueOrDefault(o.Definition.Id)))
                 throw new InvalidOperationException("Capital delivery quota mismatch");
             foreach (var pair in o.SupplyRequests)
             {
