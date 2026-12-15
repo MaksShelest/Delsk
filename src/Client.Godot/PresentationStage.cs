@@ -193,7 +193,11 @@ public partial class PresentationStage : Node3D
             WorldSkins.Nature!=null && m.Kind is "resource" or "resource-depleted"
                 ? $"patch:{m.X}:{m.Z}:{m.Label}"
                 : $"{m.Kind}:{m.X}:{m.Z}:{(m.Kind == "capital" ? "" : m.Label)}:{(m.Kind == "capital" ? 0 : m.EntityId)}:{m.OwnerId}:{m.Level}:{m.ResourceSparse}:{m.FacingX}:{m.FacingZ}:{m.Warehouse?.Known}:{(m.Kind.StartsWith("resource",StringComparison.Ordinal)?WorldArt.StateOf(m):"")}:{string.Join(";",m.Footprint)}:{string.Join(";",m.Walls)}"));
-        if (_staticKey != staticKey)
+        // У Classic и Cozy на новом тракте тоже есть сенокос. Освобождаем
+        // площадку при изменении маршрута дороги, но не её уровня.
+        bool changedMargins=WorldSkins.Look==null && frame.Layout?.SourceId==PlayMaps.LongTractV2ScenarioId &&
+            (frame.RoadCells.Length!=_roadSurfaces.Count || frame.RoadCells.Any(r=>!_roadSurfaces.ContainsKey(r.Cell)));
+        if (_staticKey != staticKey || changedMargins)
         {
             _staticKey = staticKey;
             RebuildStatic(frame);

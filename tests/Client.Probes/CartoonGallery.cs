@@ -466,6 +466,17 @@ public partial class CartoonProbe
         if(args.Contains("--play")){await PlayTract();GetTree().Quit();return;}
         if(WorldSkins.Nature!=null)CheckPatches();
         _exhibits=Exhibits().Concat(WorldViews()).ToArray();
+        if(args.Contains("--legacy"))
+        {
+            var frame=_exhibits.Single(e=>e.Id=="map").Frame;
+            NewStage();
+            stage.Show(frame,true,0,"Вы",false);
+            int builds=stage.StaticBuildCount;
+            stage.Show(frame with {RoadCells=frame.RoadCells.Add(new(new(0,0),1,[]))},true,0,"Вы",false);
+            Check(stage.StaticBuildCount==builds+1,"legacy road added");
+            stage.Show(frame,true,0,"Вы",false);
+            Check(stage.StaticBuildCount==builds+2,"legacy road removed");
+        }
         if(args.Contains("--studio")){Studio();return;}
         if(args.Contains("--controls")){await CheckStudio();GetTree().Quit();return;}
         string? only=args.FirstOrDefault(x=>x.StartsWith("--views=",StringComparison.Ordinal));
