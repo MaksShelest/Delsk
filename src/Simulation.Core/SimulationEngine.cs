@@ -305,6 +305,7 @@ public sealed partial class SimulationEngine
                 default: throw new RuleViolation("UnknownAction");
             }
             _results[c.CommandId] = new(c.CommandId, ResultStatus.Accepted, "Accepted", Tick);
+            IndexTradeCommand(c,Tick);
             Emit("CommandAccepted", actor.Id, command: c.CommandId);
         }
         catch (RuleViolation ex) { Reject(c, ex.ReasonCode); }

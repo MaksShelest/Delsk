@@ -21,6 +21,19 @@ public sealed partial class SimulationEngine
             d.Quantity==t.Quantity && d.UnitPriceMinor==t.UnitPriceMinor && d.DeadlineTick==checked(d.CreatedTick+t.FulfillmentTicks) &&
             d.BuyerAccount.Value==_actors[t.Buyer.Value].Account && d.Position==_economy.Inventories[t.Destination.Value].Position;
     }
+    // Подтверждение ревизии локально для тика применения. Индекс заново строится при загрузке.
+    private readonly Dictionary<(long Tick,ActionKind Kind),List<CommandEnvelope>> _tradeCommands = [];
+    private void IndexTradeCommand(CommandEnvelope command, long tick)
+    {
+        if (command.Action.Kind is not (ActionKind.ProposeTrade or ActionKind.CounterTrade or
+            ActionKind.AcceptTrade or ActionKind.RejectTrade)) return;
+        var key = (tick,command.Action.Kind);
+        if (!_tradeCommands.TryGetValue(key,out var rows)) _tradeCommands.Add(key,rows = []);
+        rows.Add(command);
+    }
+    private IReadOnlyList<CommandEnvelope> TradeCommands(long tick,ActionKind kind) =>
+        _tradeCommands.TryGetValue((tick,kind),out var rows) ? rows : [];
+
     private void ValidateNegotiations()
     {
         if(_negotiations.Values.Any(n=>n.Revisions.IsDefaultOrEmpty))throw new InvalidOperationException("Missing negotiation revisions");
@@ -43,7 +56,7 @@ public sealed partial class SimulationEngine
                     i==0 && r.Tick!=n.CreatedTick || i>0 && (r.ProposedBy==n.Revisions[i-1].ProposedBy || r.Tick<n.Revisions[i-1].Tick))
                     throw new InvalidOperationException("Invalid negotiation revision");
                 var kind=i==0?ActionKind.ProposeTrade:ActionKind.CounterTrade;
-                if(!_seenCommands.Values.Any(c=>c.ActorId==r.ProposedBy && c.Action.Kind==kind &&
+                if(!TradeCommands(r.Tick,kind).Any(c=>c.ActorId==r.ProposedBy && c.Action.Kind==kind &&
                     (i==0 || c.Action.NegotiationId==n.Id && c.Action.NegotiationVersion==i) && TradeTerms.Same(c.Action.Terms,t) &&
                     _results.TryGetValue(c.CommandId,out var result) && result.Status==ResultStatus.Accepted && result.AppliedTick==r.Tick))
                     throw new InvalidOperationException("Negotiation revision has no accepted command");
@@ -56,7 +69,7 @@ public sealed partial class SimulationEngine
             if(n.Status is NegotiationStatus.Accepted or NegotiationStatus.Rejected)
             {
                 var kind=n.Status==NegotiationStatus.Accepted?ActionKind.AcceptTrade:ActionKind.RejectTrade;
-                if(!_seenCommands.Values.Any(c=>c.Action.Kind==kind && c.Action.NegotiationId==n.Id && c.Action.NegotiationVersion==n.Current.Version &&
+                if(!TradeCommands(n.ClosedTick!.Value,kind).Any(c=>c.Action.Kind==kind && c.Action.NegotiationId==n.Id && c.Action.NegotiationVersion==n.Current.Version &&
                     c.ActorId!=n.Current.ProposedBy && (c.ActorId==n.Current.Terms.Buyer || c.ActorId==n.Current.Terms.Seller) &&
                     _results.TryGetValue(c.CommandId,out var r) && r.Status==ResultStatus.Accepted && r.AppliedTick==n.ClosedTick))
                     throw new InvalidOperationException("Negotiation closure has no accepted command");
