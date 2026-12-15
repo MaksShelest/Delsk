@@ -4,6 +4,26 @@ namespace Agents.Algorithmic;
 
 public sealed partial class AlgorithmicController
 {
+    private Candidate? ClearFreightStop(ControllerObservation o)
+    {
+        // Только своя телеметрия. Владелец пешком освобождает точку обычной командой.
+        if (o.Roads is not {} roads || o.Map.VehicleControl is null || o.Fleet is not {} fleet ||
+            fleet.Vehicles.Any(v=>v.Vehicle.Driver==o.Participant.Id.Value)) return null;
+        var at=o.Participant.Position;
+        foreach (var t in roads.OwnTraffic)
+        {
+            if (t.WaitingSince==0 || o.Tick-t.WaitingSince<roads.Rules.WarningTicks ||
+                t.Index+1>=t.Path.Length || t.Path[t.Index+1]!=at ||
+                !o.OwnLogistics.Any(l=>l.VehicleId==t.VehicleId && l.Trip is not null)) continue;
+            Cell[] exits=[new(at.X+1,at.Z),new(at.X,at.Z+1),new(at.X-1,at.Z),new(at.X,at.Z-1)];
+            foreach (var exit in exits.Where(c=>c.X>=0 && c.Z>=0 && c.X<o.Map.Width && c.Z<o.Map.Height &&
+                !o.Map.BlockedCells.Contains(c) && !t.Path.Skip(t.Index).Contains(c) &&
+                !fleet.Vehicles.Any(v=>v.Position==c)).OrderBy(c=>roads.Cells.Any(r=>r.Cell==c)))
+                return new("ClearFreightStop","OwnVehicleWaiting",1,[new(new(ActionKind.MoveTo,Target:exit))]);
+        }
+        return null;
+    }
+
     private Candidate? ExtractionRoute(ControllerObservation o, LogisticsView system, EnterpriseView e,
         ControllerInventory input, RecipeDefinition recipe)
     {

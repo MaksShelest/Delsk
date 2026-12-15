@@ -15,7 +15,7 @@ public sealed class ExtractionLogisticsTests
     private static EnterpriseView Enterprise(GameSession s) => Assert.Single(s.Engine.Observe(new(1)).OwnEnterprises);
     private static LogisticsView Truck(GameSession s) => Assert.Single(s.Engine.Observe(new(1)).OwnLogistics);
 
-    private static GameSession FullHopper(bool withTruck, bool withWarehouse = false)
+    internal static GameSession FullHopper(bool withTruck, bool withWarehouse = false)
     {
         var s = EquipmentClassesI6C22Tests.Session();
         if (withWarehouse)

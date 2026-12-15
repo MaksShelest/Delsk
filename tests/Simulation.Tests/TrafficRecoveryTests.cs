@@ -1,0 +1,198 @@
+using Simulation.Core;
+using Simulation.Hosting;
+using Xunit;
+
+namespace Simulation.Tests;
+
+// Подготовлена география. Покупки, вождение, часы, коллизии и проверка баланса штатные.
+public sealed class TrafficRecoveryTests
+{
+    [Fact]
+    public void OwnerOnlyStepsAsideForOwnActiveFreightAfterARealWait()
+    {
+        var line = ExtractionLogisticsTests.FullHopper(true);
+        var owner = line.Engine.Observe(new(1));
+        var truck = Assert.Single(owner.OwnLogistics);
+        StorageC1Tests.Step(line,new(ActionKind.SetTransportRoute, Logistics:truck.Id,
+            Source:Assert.Single(owner.OwnEquipment).StorageId,
+            Destination:Assert.Single(owner.OwnEnterprises).InputId, ItemId:"wood", Enabled:true));
+        line.AdvanceTo(line.Engine.Tick+4);
+        var active = Assert.Single(line.Engine.Observe(new(1)).OwnLogistics);
+        Assert.NotNull(active.Trip);
+
+        // Переносим только разрешённую телеметрию рейса на карту с физическими полосами.
+        var s = new GameSession(new(SustainableEconomyTests.World()));
+        I2Fixture.Move(s,new(19,0));
+        s.AdvanceTo(s.Engine.Tick+120);
+        var o = s.Engine.ObserveController(new(1),true);
+        var roads = Assert.IsType<RoadObservation>(o.Roads);
+        var traffic = new TrafficVehicle(active.VehicleId,[new(20,0),o.Participant.Position,new(18,0)],
+            WaitingSince:o.Tick-roads.Rules.WarningTicks);
+        ControllerDecision Next(TrafficVehicle t,LogisticsView l) =>
+            NpcEconomyG1Tests.Controller(1).Decide(o with
+            {
+                Roads=roads with { OwnTraffic=[t] }, OwnLogistics=[l]
+            },[]);
+        Assert.NotEqual("ClearFreightStop",Next(traffic with {WaitingSince=o.Tick},active).Goal);
+        Assert.NotEqual("ClearFreightStop",Next(traffic,truck).Goal);
+        var decision = Next(traffic,active);
+        Assert.Equal("ClearFreightStop",decision.Goal);
+        var move = Assert.Single(decision.Actions);
+        Assert.Equal(ActionKind.MoveTo,move.Kind);
+        Assert.Equal(new Cell(19,1),move.Target);
+        StorageC1Tests.Step(s,move);
+        Finish(s);
+        Assert.Equal(move.Target,Person(s,1).Position);
+    }
+
+    private static ParticipantView Person(GameSession session,long id) =>
+        session.Engine.Observe(new(id)).Participant;
+
+    private static void Start(GameSession s,params (long Id,Cell Destination)[] trips)
+    {
+        var commands = trips.Select(p => s.Send(new(p.Id),new(ActionKind.MoveTo,Target:p.Destination))).ToArray();
+        s.Step();
+        foreach (var id in commands)
+            Assert.True(s.Engine.Result(id)?.Status == ResultStatus.Accepted,s.Engine.Result(id)?.ReasonCode);
+    }
+
+    private static MovementReport Finish(GameSession s,int budget=180,bool save=false)
+    {
+        var monitor = new MovementMonitor();
+        monitor.Sample(s.Engine);
+        GameSession? copy = null;
+        MovementMonitor? resumed = null;
+        while (s.Engine.Inspect().Participants.Any(p=>p.Busy) && budget-->0)
+        {
+            if (save && copy is null && monitor.Capture().Objects.Any(x=>x.WaitTicks>0))
+            {
+                copy = CheckpointStore.Decode(CheckpointStore.Encode(s));
+                resumed = new(monitor.Capture());
+            }
+            s.Step();
+            monitor.Sample(s.Engine);
+            if (copy is null) continue;
+            copy.Step();
+            resumed!.Sample(copy.Engine);
+            Assert.Equal(monitor.Capture().Objects,resumed.Capture().Objects);
+        }
+        if (save)
+        {
+            Assert.NotNull(copy);
+            Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
+            Assert.Equal(s.Engine.Ledger(),copy.Engine.Ledger());
+        }
+        Assert.True(budget>0,string.Join("\n",monitor.Capture().Objects.AsEnumerable()));
+        return monitor.Capture();
+    }
+
+    [Fact]
+    public void TwoPedestriansCrossOnMapEdge()
+    {
+        var s = new GameSession(new(I2Fixture.Definition()));
+        Cell a = new(18,0), b = new(26,0);
+        I2Fixture.Move(s,a);
+        I2Fixture.Move(s,b,2);
+        Start(s,(1,b),(2,a));
+        Finish(s);
+        Assert.Equal(a,Person(s,2).Position);
+        Assert.Equal(b,Person(s,1).Position);
+    }
+
+    [Theory]
+    [InlineData(42,23,3,1,false)]
+    [InlineData(137,20,0,-1,false)]
+    [InlineData(987,23,3,1,true)]
+    public void DriverMeetsWalkerOnOwnersEdges(ulong seed,int x,int z,int direction,bool cart)
+    {
+        var world = SustainableEconomyTests.World();
+        var s = new GameSession(new(world with
+        {
+            Seed=seed,
+            Participants=[..world.Participants.Select(p=>p.Id==1 ? p with { CashMinor=500000 } : p)]
+        }));
+        if (cart)
+        {
+            I2Fixture.Move(s,s.Engine.FleetOf(new(2))!.Dealer,2);
+            I2Fixture.Step(s,new(ActionKind.BuyHandcart),2);
+        }
+        Cell meeting = new(x+direction,z), foot = z==3 ? new(11,2) : new(28,3);
+        Cell road = z==3 ? new(30,3) : new(11,0);
+        var car = I1Fixture.Car(s,"sputnik20",1,new(x-direction,z));
+        I2Fixture.Move(s,meeting,2);
+        Start(s,(2,foot),(1,road));
+        var report = Finish(s);
+        Assert.Equal(foot,Person(s,2).Position);
+        if (cart) Assert.Equal(foot,s.Engine.HandcartOf(new(2))!.Position);
+        Assert.Equal(road,Person(s,1).Position);
+        Assert.Contains(report.Objects,x=>x.Id==car.Id && x.Kind=="Vehicle");
+        Assert.All(report.Objects,x=>Assert.InRange(x.MaxWait,0,20));
+    }
+
+    [Fact]
+    public void OccupiedDestinationDoesNotAcquireAnArrivalOrKeepBusyForever()
+    {
+        var (s,car) = I2Fixture.Car();
+        Cell stop = new(15,1);
+        I2Fixture.Move(s,stop,2);
+        Start(s,(1,stop));
+        long tick = s.Engine.Tick;
+        var report = Finish(s,save:true);
+        var item = report.Objects.Single(x=>x.Id==car.Id);
+        Assert.True(item.LongWait>0 && item.Replans>0);
+        Assert.Equal("Stopped",item.Resolution);
+        Assert.NotEqual(stop,Person(s,1).Position);
+        Assert.DoesNotContain(s.Engine.EventsSince(0),e=>e.Type=="MovementArrived" && e.Tick>=tick);
+        Assert.Contains(s.Engine.EventsSince(0),e=>e.Type=="MovementBlocked");
+        Assert.Equal(stop,Person(s,2).Position);
+        I2Fixture.Move(s,new(19,1),2);
+        I2Fixture.Move(s,stop);
+        Assert.Equal(stop,Person(s,1).Position);
+    }
+
+    [Fact]
+    public void ParkedCarHasRealWalkAroundAndItsCargoStaysPut()
+    {
+        var (s,car) = I2Fixture.Car(offroad:true);
+        I2Fixture.Move(s,new(12,2));
+        I2Fixture.Step(s,new(ActionKind.LeaveVehicle));
+        I2Fixture.Move(s,new(10,2),2);
+        Cell goal = new(15,2);
+        var route = s.Engine.PreviewMovement(new(2),goal);
+        Assert.True(route.Allowed);
+        Assert.DoesNotContain(new Cell(12,2),route.Path);
+        Start(s,(2,goal));
+        Finish(s);
+        Assert.Equal(goal,Person(s,2).Position);
+        var vehicle = s.Engine.FleetOf(new(1))!.Vehicles.Single();
+        Assert.Equal(car.CargoInventory,vehicle.Vehicle.CargoInventory);
+        Assert.Equal(new Cell(12,2),vehicle.Position);
+    }
+
+    [Theory]
+    [InlineData(42)]
+    [InlineData(89)]
+    public void FourCarsBreakCircularWaitAtIntersection(ulong seed)
+    {
+        var d = I2Fixture.Definition(offroad:true);
+        Cell[] square = [new(35,2),new(36,2),new(36,3),new(35,3)];
+        // Полоса поперечной улицы даёт законный выход вокруг уже занятых конечных точек.
+        Cell[] crossing = [..Enumerable.Range(34,5).Select(x=>new Cell(x,4)),
+            ..Enumerable.Range(34,5).Select(x=>new Cell(x,3))];
+        var s = new GameSession(new(d with
+        {
+            Plots=[..d.Plots!,new(92,new(32,3),10000,IsShopSite:true),new(93,new(33,3),10000,IsShopSite:true)],
+            Layout=d.Layout! with { RoadCorridorCells=[..d.Layout.RoadCorridorCells,..crossing], MarketStalls=[..d.Layout.MarketStalls,new("third",new(32,3)),new("last",new(33,3))] },
+            Seed=seed, Participants=[..Enumerable.Range(1,4).Select(n=>new ParticipantDefinition(n,10000000,new(n,8),2000))]
+        }));
+        string[] models = ["sputnik20","muravey70","eger70","muravey70"];
+        for(int i=0;i<4;i++) I1Fixture.Car(s,models[i],i+1,square[i]);
+        for (int i=0;i<4;i++) Assert.Equal(square[i],Person(s,i+1).Position);
+        var goals = square.Skip(1).Append(square[0]).ToArray();
+        Start(s,goals.Select((p,i)=>((long)i+1,p)).ToArray());
+        var report = Finish(s,save:true);
+        Assert.Contains(report.Objects,x=>x.Cycles>0);
+        for (int i=0;i<4;i++) Assert.Equal(goals[i],Person(s,i+1).Position);
+        Assert.Equal(4,s.Engine.InspectFleet()!.Vehicles.Select(v=>v.CargoInventory).Distinct().Count());
+    }
+}

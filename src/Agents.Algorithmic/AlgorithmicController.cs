@@ -73,6 +73,8 @@ public sealed partial class AlgorithmicController
         var service=ServiceExecutionDecision(o);
         if(service is not null)return service;
         if (o.Participant.Busy || Carrier(o).Stock.Any(s => s.Reserved > 0)) return Wait("ActiveJobOrSaleHold");
+        if (o.Tick >= _state.NextDecisionTick && ClearFreightStop(o) is {} clearance)
+            return Choose(o,[clearance]);
         if (o.Economics?.EnterpriseSupply is { } supply && o.ProvincialProgram is not null && !HasObligations(o) && advisory is null && _state.Settings.Reference is null)
             return RunEnterprise(o,supply,completed);
         if (!PlanRelevant(o) || (HasObligations(o) && !ObligationGoal(_state.Goal)))
