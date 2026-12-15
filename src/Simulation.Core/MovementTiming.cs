@@ -152,6 +152,10 @@ public sealed partial class SimulationEngine
         }
         return(index,segment);
     }
+    private PersonalJob WalkAgain(ActorState actor,PersonalJob job,Cell[] path,long start)
+        => new(job.Id,"Move",start,checked(start+PersonalPathTicks(actor,path)),path,
+            "",0,"",job.CommandId) { TimedEdges = new long[path.Length-1] };
+
     private void AdvanceFastPersonalMove(ActorState actor,PersonalJob job)
     {
         long budget=MotionTimeScale;
@@ -163,25 +167,33 @@ public sealed partial class SimulationEngine
             {
                 job.TrafficWaitTime = checked(job.TrafficWaitTime + budget);
                 job.CompletionTick = TimedMoveForecast(actor,job);
-                // Встречная машина может ждать ровно ту клетку, на которой стоит пешеход.
-                // Ищем обход тем же планировщиком. Вход на новое ребро оплачивается с начала.
-                if (EconomyRules.EnterpriseSupply is not null && job.TrafficWaitTime >= MotionTimeScale &&
-                    (job.TrafficWaitTime / MotionTimeScale) % 4 == 1)
+                // Не покидаем оплаченное ребро. Водители видят его в PedestrianAt.
+                long wait = job.TrafficWaitTime / MotionTimeScale;
+                if (job.SegmentTicks == 0 && wait >= 1 && wait % 4 == 1)
                 {
                     try
                     {
                         var path = PersonalMovementPath(actor,job.Path[^1]);
                         if (path.Length > 1 && path[1] != next)
                         {
-                            actor.Job = new(job.Id,"Move",Tick,checked(Tick+PersonalPathTicks(actor,path)),path,
-                                "",0,"",job.CommandId) { TimedEdges = new long[path.Length-1] };
+                            actor.Job = WalkAgain(actor,job,path,Tick);
+                            MotionAttempt("Pedestrian",actor.Id,"Detour");
                             Emit("PedestrianDetour",actor.Id,job.Id,command:job.CommandId);
                         }
                     }
-                    catch (RuleViolation) { /* Свободного обхода пока нет. */ }
+                    catch (RuleViolation ex)
+                    {
+                        MotionAttempt("Pedestrian",actor.Id,"NoPath");
+                        if (wait >= RetryWindow(next,job.CompletionTick-Tick))
+                            StopBlockedMovement(actor,job,ex.ReasonCode);
+                    }
                 }
                 return;
             }
+            // После очереди отсчёт следующего ребра начинается с фактического входа.
+            // Это сохраняет время смены покрытия и отделяет новую пробку от старой.
+            if (job.TrafficWaitTime > 0 && job.SegmentTicks == 0)
+                actor.Job = job = WalkAgain(actor,job,job.Path[job.PathIndex..],Tick-1);
             long required=job.TimedEdges is {} timing?(timing[job.PathIndex]==0?timing[job.PathIndex]=PersonalEdgeTimeUnits(actor,at,next):timing[job.PathIndex]):PersonalEdgeTimeUnits(actor,at,next),spent=Math.Min(budget,required-job.SegmentTicks);budget-=spent;job.SegmentTicks=checked(job.SegmentTicks+(int)spent);
             if(job.SegmentTicks<required)break;
             job.SegmentTicks=0;++job.PathIndex;actor.Position=next;actor.OffsetX=actor.OffsetZ=TravelCenter;_economy.Inventories[actor.Inventory].Position=next;SyncDrivenVehicle(actor);
