@@ -1,0 +1,138 @@
+[
+  {
+    "version": "before",
+    "late": {
+      "tick": 10000,
+      "start": "98ae288bea869aac01a86e02c69149cd8a402e1fd68228f741a5501fe6697c45",
+      "end": 10201,
+      "h": "7ee4fb5581d060f29725acdee1124079b8d60e4aea96c19e1363ad8dc5f9ebb3",
+      "trips": 0,
+      "cells": 0,
+      "elapsed": 54790,
+      "cpuMs": 13669.554,
+      "stepMs": 28629.4598,
+      "hashMs": 26160.6237,
+      "peakMiB": 225
+    },
+    "full": {
+      "ticks": 1000,
+      "hash": "4364387dff72ccf0e87ac23f442ea010bf13e79e9e4a5077e8a9c6c4d3219051",
+      "commands": "338900c9bc79dbc820a276e89f6088f7591ad9bf2eb725658b1c325ef0ada0bc",
+      "ms": 73118,
+      "peakMiB": 137,
+      "profileSha": "4ba9603431be9ba4f3af19e4cfb6ff78576e8a79a1863df9489b85b38dbe3833"
+    },
+    "processMs": 85873,
+    "processCpuMs": 22646
+  },
+  {
+    "version": "index",
+    "late": {
+      "tick": 10000,
+      "start": "98ae288bea869aac01a86e02c69149cd8a402e1fd68228f741a5501fe6697c45",
+      "end": 10201,
+      "h": "7ee4fb5581d060f29725acdee1124079b8d60e4aea96c19e1363ad8dc5f9ebb3",
+      "trips": 0,
+      "cells": 0,
+      "elapsed": 33587,
+      "cpuMs": 11530.214,
+      "stepMs": 14030.0388,
+      "hashMs": 19556.571,
+      "peakMiB": 225
+    }
+  },
+  {
+    "version": "after",
+    "late": {
+      "tick": 10000,
+      "start": "98ae288bea869aac01a86e02c69149cd8a402e1fd68228f741a5501fe6697c45",
+      "end": 10201,
+      "h": "6e91f829be4b5a74a730cd1dda483161f2c5cbfea616d1c3d47ba98ef27fb1c3",
+      "trips": 1,
+      "cells": 25,
+      "elapsed": 29093,
+      "cpuMs": 9861.003,
+      "stepMs": 9261.9001,
+      "hashMs": 19817.9857,
+      "peakMiB": 227
+    },
+    "full": {
+      "ticks": 1000,
+      "hash": "4364387dff72ccf0e87ac23f442ea010bf13e79e9e4a5077e8a9c6c4d3219051",
+      "commands": "338900c9bc79dbc820a276e89f6088f7591ad9bf2eb725658b1c325ef0ada0bc",
+      "ms": 52484,
+      "peakMiB": 135,
+      "profileSha": "4ba9603431be9ba4f3af19e4cfb6ff78576e8a79a1863df9489b85b38dbe3833"
+    },
+    "processMs": 58597,
+    "processCpuMs": 20721
+  },
+  {
+    "version": "after",
+    "late": {
+      "tick": 10000,
+      "start": "98ae288bea869aac01a86e02c69149cd8a402e1fd68228f741a5501fe6697c45",
+      "end": 10201,
+      "h": "6e91f829be4b5a74a730cd1dda483161f2c5cbfea616d1c3d47ba98ef27fb1c3",
+      "trips": 1,
+      "cells": 25,
+      "elapsed": 26989,
+      "cpuMs": 9298.045,
+      "stepMs": 8628.0742,
+      "hashMs": 18348.0815,
+      "peakMiB": 225
+    },
+    "full": {
+      "ticks": 1000,
+      "hash": "4364387dff72ccf0e87ac23f442ea010bf13e79e9e4a5077e8a9c6c4d3219051",
+      "commands": "338900c9bc79dbc820a276e89f6088f7591ad9bf2eb725658b1c325ef0ada0bc",
+      "ms": 70272,
+      "peakMiB": 136,
+      "profileSha": "4ba9603431be9ba4f3af19e4cfb6ff78576e8a79a1863df9489b85b38dbe3833"
+    },
+    "processMs": 78294,
+    "processCpuMs": 20617
+  },
+  {
+    "version": "index",
+    "late": {
+      "tick": 10000,
+      "start": "98ae288bea869aac01a86e02c69149cd8a402e1fd68228f741a5501fe6697c45",
+      "end": 10201,
+      "h": "7ee4fb5581d060f29725acdee1124079b8d60e4aea96c19e1363ad8dc5f9ebb3",
+      "trips": 0,
+      "cells": 0,
+      "elapsed": 24436,
+      "cpuMs": 10374.928,
+      "stepMs": 10901.7932,
+      "hashMs": 13516.8875,
+      "peakMiB": 225
+    }
+  },
+  {
+    "version": "before",
+    "late": {
+      "tick": 10000,
+      "start": "98ae288bea869aac01a86e02c69149cd8a402e1fd68228f741a5501fe6697c45",
+      "end": 10201,
+      "h": "7ee4fb5581d060f29725acdee1124079b8d60e4aea96c19e1363ad8dc5f9ebb3",
+      "trips": 0,
+      "cells": 0,
+      "elapsed": 25914,
+      "cpuMs": 11924.336,
+      "stepMs": 13464.9754,
+      "hashMs": 12443.5968,
+      "peakMiB": 228
+    },
+    "full": {
+      "ticks": 1000,
+      "hash": "4364387dff72ccf0e87ac23f442ea010bf13e79e9e4a5077e8a9c6c4d3219051",
+      "commands": "338900c9bc79dbc820a276e89f6088f7591ad9bf2eb725658b1c325ef0ada0bc",
+      "ms": 44212,
+      "peakMiB": 135,
+      "profileSha": "4ba9603431be9ba4f3af19e4cfb6ff78576e8a79a1863df9489b85b38dbe3833"
+    },
+    "processMs": 49264,
+    "processCpuMs": 20179
+  }
+]
