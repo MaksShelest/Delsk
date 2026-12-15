@@ -33,6 +33,19 @@ def progress_of(lab, key, job):
         return None
 
 
+def check_export_clock(folder):
+    """Проверяем первое измерение экспорта и итог, включая случаи без полного окна."""
+    with (folder/'performance.jsonl').open(encoding='utf-8') as history:
+        first = next(row for row in map(json.loads, history) if row['status'] == 'exporting')
+    final = read(folder/'run-progress.json')
+    if final['status'] != 'completed' or final['exportSeconds'] <= 0 or final['simulationSeconds'] <= 0:
+        raise AssertionError('Нет раздельной длительности моделирования и экспорта')
+    for key in ('tick', 'simulationSeconds', 'ticksPerSecond', 'ticksPerSecond30', 'ticksPerSecond60'):
+        if final.get(key) != first.get(key):
+            raise AssertionError('Во время выгрузки изменилось измерение ' + key)
+    return {key: final.get(key) for key in ('simulationSeconds', 'exportSeconds', 'ticksPerSecond30', 'ticksPerSecond60')}
+
+
 def run_city(workspace, ticks):
     plan = city_plan(ticks=ticks)
     lab = Lab(workspace)
@@ -64,9 +77,12 @@ def run_city(workspace, ticks):
         raise AssertionError('Отчёт не совпал с итоговым счётом казны')
     if data['population'] is None or data['municipalMinor'] is None:
         raise AssertionError('public-economy.json не попал в отчёт')
-    if read(folder/'manifest.json').get('economyProfileId') != 'vnext-i6c8d-economic-balance-1':
+    manifest = read(folder/'manifest.json')
+    if manifest.get('economyProfileId') != 'real-economy-v1-1':
         raise AssertionError('Обычная партия взяла не текущий профиль экономики')
     definition = read(folder/'scenario.json')
+    if definition.get('id') != 'long_tract_v2' or definition.get('economyProfileId') != manifest['economyProfileId']:
+        raise AssertionError('В готовой партии потеряна стандартная карта или экономика')
     if len(definition['startingSpecializationRoster']) != 4 or not any('ProvincialSupportAccepted' in line for line in (folder/'events.jsonl').open(encoding='utf-8')):
         raise AssertionError('В текущем профиле не подтверждены специализация и стартовая поддержка')
     if not (folder/'economy-samples.jsonl').is_file():
@@ -76,7 +92,8 @@ def run_city(workspace, ticks):
         raise AssertionError('Журнал stdout попытки не сохранён')
     return dict(ticks=ticks, treasuryMinor=treasury, population=data['population'], municipalMinor=data['municipalMinor'],
                 activeProductions=data['activeProductions'], constructed=data['buildings']['constructed'],
-                existing=data['buildings']['existing'], profile='vnext-i6c8d-economic-balance-1')
+                existing=data['buildings']['existing'], profile=manifest['economyProfileId'], scenario=definition['id'],
+                timing=check_export_clock(folder))
 
 
 def pause_city(workspace):

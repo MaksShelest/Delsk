@@ -47,8 +47,13 @@ def current_profile(catalog):
     """Только явно выпущенная игровая версия может стать стандартом для нового мира."""
     if any(len({row[field] for row in catalog}) != len(catalog) for field in ('id', 'key')):
         raise ValueError('Повтор идентификатора в каталоге экономики')
+    playable = [row for row in catalog if 'choice' in row]
+    if (len({row['choice'] for row in playable}) != len(playable)
+            or any(type(p['choice']) is not int or p['choice'] < 0 or
+                   p['status'] not in ('current', 'historical') or not p.get('export') for p in playable)):
+        raise ValueError('Некорректный игровой профиль в каталоге экономики')
     current = [row for row in catalog if row['status'] == 'current']
-    if len(current) != 1 or type(current[0].get('choice')) is not int or not current[0].get('export'):
+    if len(current) != 1 or 'choice' not in current[0]:
         raise ValueError('В каталоге должна быть ровно одна актуальная игровая экономика')
     return current[0]
 

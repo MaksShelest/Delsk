@@ -27,6 +27,38 @@ class EconomyCatalogTests(unittest.TestCase):
         release = dict(id='v1-10', key='released', version='1.10', choice=3, export='real-v1-10', status='current')
         experimental = dict(id='v9', key='candidate', version='9.0', status='research', export='candidate')
         self.assertEqual(release, current_profile([experimental, release, *old]))
-        for bad in [old, [release, *PROFILE_CATALOG], [experimental | {'status':'current'}, *old]]:
+        for bad in [old, [release, *PROFILE_CATALOG], [experimental | {'status':'current'}, *old],
+                    [release | {'choice':-1}, *old], [release | {'choice':0}, *old],
+                    [experimental | {'choice':3}, *PROFILE_CATALOG]]:
             with self.assertRaises(ValueError):
                 current_profile(bad)
+
+    def test_map_identity_dimensions_and_comparison_presets(self):
+        from research_lab import ROOT, read
+        from research_lab_presets import CITY_MAPS, city_plan, sustainable_plans
+        self.assertEqual('scenarios/vnext/long-tract-v2.json', city_plan()['scenario'])
+        self.assertEqual({'long_tract_v1', 'long_tract_v2', 'compact_valley_i6c8c', 'woodland_region_i6c8c'},
+                         {m['id'] for m in CITY_MAPS})
+        for item in CITY_MAPS:
+            source = read(ROOT/item['path'])
+            self.assertEqual((item['id'], item['width'], item['height'], item['maxNpcs']+1),
+                             (source['id'], source['mapWidth'], source['mapHeight'], source['layout']['maxParticipants']))
+            for cells in item['preview'].values():
+                self.assertTrue(cells and all(0 <= i < item['width']*item['height'] for i in cells))
+        for plan in sustainable_plans():
+            self.assertEqual('scenarios/vnext/long-tract-v1.json', plan['scenario'])
+            self.assertEqual('real-economy-v1-1', plan['economy'])
+
+    def test_wizard_reuses_ordinary_defaults_but_respects_old_profiles(self):
+        from research_experiment import build_plan
+        from research_lab_presets import city_plan
+        current = build_plan(dict(template='wages'))['plan']
+        for field in ('scenario', 'ticks', 'economy'):
+            self.assertEqual(city_plan()[field], current[field])
+        for key, expected in [('current', 'vnext-i6c8d-economic-balance-1'),
+                              ('historical', 'vnext-i6c72-wages-1'),
+                              ('real-economy-v1', 'real-economy-v1')]:
+            plan = build_plan(dict(template='wages', profile=key))['plan']
+            self.assertEqual(expected, plan['science']['profileId'])
+        with self.assertRaises(ValueError):
+            build_plan(dict(template='wages', profile='historical', map=current['scenario']))

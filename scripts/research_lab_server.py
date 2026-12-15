@@ -278,10 +278,11 @@ def make_server(lab, port=8765):
                         shutil.copyfileobj(stream, self.wfile)
                     return
                 if path == '/api/catalog':
-                    from research_lab import MAX_TIMEOUT, ORDINARY_TICKS
+                    from research_lab import MAX_TIMEOUT, ORDINARY_TICKS, PROFILE_CATALOG
                     from research_lab_presets import MAPS, FACTOR_LABELS, presets, CITY_MAPS, city_plan, real_economy_plans, sustainable_plans
                     return self.send(200, dict(hostVersion=version, hostStale=version != host_version(), default=DEFAULT, factors=FACTORS, presets=presets(), maps=MAPS, factorLabels=FACTOR_LABELS,
-                        city=dict(maps=CITY_MAPS, comparisons=real_economy_plans()+sustainable_plans(), plan=city_plan(), ticks=[120,1000,3000,10000,50000,100000]),
+                        city=dict(maps=CITY_MAPS, profiles=PROFILE_CATALOG, comparisons=real_economy_plans()+sustainable_plans(),
+                                  plan=city_plan(), ticks=[120,1000,3000,5000,10000,20000,50000,100000]),
                         limits=dict(ticks=10000, ordinaryTicks=ORDINARY_TICKS, timeoutSeconds=MAX_TIMEOUT, recording=['brief','normal','detailed']),
                         scenarios=[p.relative_to(ROOT).as_posix() for p in sorted((ROOT/'scenarios').glob('*.json')) if 'controllers' not in p.name]))
                 if path.startswith('/archives/') and path.endswith('.zip'):

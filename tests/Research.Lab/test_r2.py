@@ -9,7 +9,7 @@ import unittest
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
-from research_experiment import METRICS, analyze_snapshot, build_plan, open_folder
+from research_experiment import METRICS, _reproduction, analyze_snapshot, build_plan, open_folder
 from research_lab import EXTRA_FACTORS, FACTORS, Lab, ROOT, expand
 from research_report import summary_csv
 from research_statistics import describe, mean_interval, paired, student_t_critical, student_t_two_sided_p
@@ -152,6 +152,17 @@ class ExperimentTests(unittest.TestCase):
         self.assertTrue((self.root / series['id']).resolve().is_relative_to(self.root.resolve()))
         with self.assertRaises(ValueError):
             analyze_snapshot(self.root, series | dict(id='../outside'))
+
+    def test_only_a_build_receipt_attests_to_runner_version(self):
+        old = self.series() | dict(commit='d'*40, commitVerified=True)
+        archived = _reproduction(self.root, old)
+        self.assertFalse(archived['commitVerified'])
+        self.assertIsNone(archived['commit'])
+        self.assertIn('репозитория', archived['versionNote'])
+        current = old | dict(build=dict(version=2, reason='verified', commit=old['commit']))
+        self.assertEqual(old['commit'], _reproduction(self.root, current)['commit'])
+        current['build']['commit'] = 'e'*40
+        self.assertIsNone(_reproduction(self.root, current)['commit'])
 
     def test_owned_long_run_summary_is_not_subject_to_input_plan_size_limit(self):
         series = self.series()
