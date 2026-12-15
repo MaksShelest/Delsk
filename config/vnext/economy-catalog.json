@@ -1,0 +1,101 @@
+[
+  {
+    "id": "real-economy-v1-1", "key": "real-economy-v1-1", "version": "1.1",
+    "status": "current", "choice": 2, "export": "real-v1-1",
+    "name": "Реалистичная экономика 1.1", "nameEn": "Real Economy 1.1",
+    "description": "Ручная тележка, сырьё при открытии первого цеха и дополнительные поставки на терминал.",
+    "descriptionEn": "A handcart, supplies when the first workshop opens and extra deliveries to the terminal."
+  },
+  {
+    "id": "real-economy-v1", "key": "real-economy-v1", "version": "1.0",
+    "status": "historical", "choice": 1, "export": "real-v1",
+    "name": "Реалистичная экономика 1.0", "nameEn": "Real Economy 1.0",
+    "description": "Пересчитанные цены товаров, новые рецепты и найм в зависимости от рецепта.",
+    "descriptionEn": "Revised prices, new recipes and staffing based on the recipe."
+  },
+  {
+    "id": "vnext-i6c8d-economic-balance-1", "key": "ordinary-current", "version": "I6-C8D",
+    "status": "historical", "choice": 0, "export": "i6c8d",
+    "name": "Классическая экономика", "nameEn": "Classic economy",
+    "description": "Небольшие партии, прежние цены и поддержка первого предприятия.",
+    "descriptionEn": "Small batches, original prices and support for the first enterprise."
+  },
+  {
+    "id": "vnext-i6c72-wages-1", "key": "historical", "version": "I6-C7.2",
+    "status": "historical", "source": "config/vnext/economy.i6c72-wages.json",
+    "name": "Архивная экономика со шкалой зарплат",
+    "description": "Ранние карты Малой долины и Лесного края без стартовых специализаций."
+  },
+  {
+    "id": "vnext-i4-mobile-equipment-1", "key": "i4", "version": "I4",
+    "status": "historical", "source": "config/vnext/economy.i4-mobile-equipment.json",
+    "name": "Архивная экономика с передвижной техникой",
+    "description": "Первый вариант передвижной добывающей техники на исторических картах."
+  },
+  {
+    "id": "presentation-economy-v6", "key": "presentation", "version": "6",
+    "status": "historical", "source": "config/economy.json",
+    "name": "Демонстрационная экономика",
+    "description": "Исходные карты для коротких опытов с торговлей и переговорами."
+  },
+  {
+    "id": "vnext-lab-custom-1", "key": "custom", "version": "1", "status": "custom",
+    "name": "Пользовательская экономика",
+    "description": "Копия базовой экономики с заданными исследователем изменениями."
+  },
+  {
+    "id": "vnext-lab-demand-1", "key": "ordinary-demand", "version": "1",
+    "status": "research", "export": "demand",
+    "name": "Спрос столицы", "description": "В классической экономике 65 % бюджета спроса выделено на продукцию."
+  },
+  {
+    "id": "vnext-lab-development-1", "key": "ordinary-development", "version": "1",
+    "status": "research", "export": "development",
+    "name": "Развитие предприятий", "description": "Изменены затраты на расширение цеха и доступность транспорта."
+  },
+  {
+    "id": "vnext-lab-demand-development-1", "key": "ordinary-combined", "version": "1",
+    "status": "research", "export": "combined",
+    "name": "Спрос и развитие", "description": "Сочетает изменения спроса столицы, стоимости расширения и транспорта."
+  },
+  {
+    "id": "vnext-lab-e2-cycle-150-1", "key": "ordinary-e2-cycle-150", "version": "E2",
+    "status": "diagnostic", "export": "cycle-150",
+    "name": "Удлинённый цикл", "description": "Время стартовых рецептов увеличено в полтора раза."
+  },
+  {
+    "id": "vnext-lab-e2-cycle-200-1", "key": "ordinary-e2-cycle-200", "version": "E2",
+    "status": "diagnostic", "export": "cycle-200",
+    "name": "Двойной цикл", "description": "Время стартовых рецептов увеличено вдвое."
+  },
+  {
+    "id": "vnext-lab-e2-wage-10-1", "key": "ordinary-e2-wage-10", "version": "E2",
+    "status": "diagnostic", "export": "wage-10",
+    "name": "Ставка 0,10", "description": "Стартовая ставка 0,10 монеты в классической экономике."
+  },
+  {
+    "id": "vnext-lab-e2-wage-08-1", "key": "ordinary-e2-wage-08", "version": "E2",
+    "status": "diagnostic", "export": "wage-08",
+    "name": "Ставка 0,08", "description": "Стартовая ставка 0,08 монеты в классической экономике."
+  },
+  {
+    "id": "vnext-lab-e2-sputnik-675-1", "key": "ordinary-e2-sputnik-675", "version": "E2",
+    "status": "diagnostic", "export": "sputnik-675",
+    "name": "Спутник за 675", "description": "Покупка автомобиля за 675 монет в классической экономике."
+  },
+  {
+    "id": "vnext-lab-e2-sputnik-450-1", "key": "ordinary-e2-sputnik-450", "version": "E2",
+    "status": "diagnostic", "export": "sputnik-450",
+    "name": "Спутник за 450", "description": "Покупка автомобиля за 450 монет в классической экономике."
+  },
+  {
+    "id": "vnext-lab-e2-cycle-150-wage-10-1", "key": "ordinary-e2-cycle-150-wage-10", "version": "E2",
+    "status": "diagnostic", "export": "cycle-150-wage-10",
+    "name": "Удлинённый цикл и ставка 0,10", "description": "Время стартовых рецептов увеличено в полтора раза при ставке 0,10 монеты."
+  },
+  {
+    "id": "vnext-lab-e2-cycle-150-wage-10-sputnik-675-1", "key": "ordinary-e2-cycle-150-wage-10-sputnik-675", "version": "E2",
+    "status": "diagnostic", "export": "cycle-150-wage-10-sputnik-675",
+    "name": "Удлинённый цикл, ставка и транспорт", "description": "Цикл в полтора раза дольше, ставка 0,10 монеты и автомобиль за 675 монет."
+  }
+]

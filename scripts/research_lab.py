@@ -26,18 +26,47 @@ configure_text_io()
 ROOT = Path(__file__).resolve().parents[1]
 MAX_TIMEOUT = 14400
 ORDINARY_TICKS = 1_000_000
-CURRENT_ECONOMY = 'ordinary-current'
-ORDINARY_PROFILES = {
-    CURRENT_ECONOMY: 'i6c8d',
-    'real-economy-v1': 'real-v1',
-    'real-economy-v1-1': 'real-v1-1',
-    'ordinary-demand': 'demand',
-    'ordinary-development': 'development',
-    'ordinary-combined': 'combined',
-}
-REBALANCING_PROFILES = ('cycle-150','cycle-200','wage-10','wage-08','sputnik-675','sputnik-450',
-                        'cycle-150-wage-10','cycle-150-wage-10-sputnik-675')
-ORDINARY_PROFILES.update(('ordinary-e2-'+variant, variant) for variant in REBALANCING_PROFILES)
+
+
+def unique(pairs):
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError('Duplicate JSON field: ' + k)
+        out[k] = v
+    return out
+
+
+def read(path):
+    if path.stat().st_size > 2 * 1024 * 1024:
+        raise ValueError('Input exceeds 2MiB')
+    return json.loads(path.read_text(encoding='utf-8-sig'), object_pairs_hook=unique)
+
+
+def current_profile(catalog):
+    """Только явно выпущенная игровая версия может стать стандартом для нового мира."""
+    if any(len({row[field] for row in catalog}) != len(catalog) for field in ('id', 'key')):
+        raise ValueError('Повтор идентификатора в каталоге экономики')
+    current = [row for row in catalog if row['status'] == 'current']
+    if len(current) != 1 or type(current[0].get('choice')) is not int or not current[0].get('export'):
+        raise ValueError('В каталоге должна быть ровно одна актуальная игровая экономика')
+    return current[0]
+
+
+PROFILE_CATALOG = read(ROOT/'config/vnext/economy-catalog.json')
+CURRENT_PROFILE = current_profile(PROFILE_CATALOG)
+CURRENT_ECONOMY = CURRENT_PROFILE['key']
+# Старый ключ планов навсегда закреплён за исходным контролем I6-C8D.
+CLASSIC_ECONOMY = 'ordinary-current'
+ORDINARY_PROFILES = {p['key']: p['export'] for p in PROFILE_CATALOG if 'export' in p}
+REBALANCING_PROFILES = tuple(p['export'] for p in PROFILE_CATALOG if p['status'] == 'diagnostic')
+
+
+def profile_label(key_or_id):
+    return next((p['name'] for p in PROFILE_CATALOG
+                 if key_or_id in (p['id'], p['key'], p.get('source')) and key_or_id), key_or_id)
+
+
 # Deliberately narrow scalar surface; catalogues/geometry stay in source profiles.
 FACTORS = {
     'npc.difficulty': ['Easy', 'Medium', 'Hard'],
@@ -66,21 +95,6 @@ DEFAULT = dict(version=1, id='negotiations-paired', scenario='scenarios/presenta
                economy='config/economy.json', controllers='scenarios/baseline-controllers.json',
                ticks=600, seeds=[42, 43, 44], repetitions=1, mode='algorithmic',
                factors=[dict(path='npc.negotiationsEnabled', values=[True, False])])
-
-
-def unique(pairs):
-    out = {}
-    for k, v in pairs:
-        if k in out:
-            raise ValueError('Duplicate JSON field: ' + k)
-        out[k] = v
-    return out
-
-
-def read(path):
-    if path.stat().st_size > 2 * 1024 * 1024:
-        raise ValueError('Input exceeds 2MiB')
-    return json.loads(path.read_text(encoding='utf-8-sig'), object_pairs_hook=unique)
 
 
 def read_metadata(path):
@@ -202,12 +216,14 @@ def recording_of(plan):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if type(plan['version']) is not int or plan['version'] != 1 or not isinstance(plan['id'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', str(plan['id'])):
         raise ValueError('Invalid plan version/id')
     if 'title' in plan and (not isinstance(plan['title'], str) or not plan['title'].strip() or len(plan['title']) > 80):
         raise ValueError('Название исследования: от 1 до 80 символов')
+    if 'economyName' in plan and (not isinstance(plan['economyName'], str) or not 1 <= len(plan['economyName'].strip()) <= 120):
+        raise ValueError('Название экономики должно содержать от 1 до 120 символов')
     ordinary = 'ordinaryNpcCount' in plan
     campaign_policy = {'ordinaryDifficulty', 'startingIndustry', 'electionPolicy'} & plan.keys()
     if campaign_policy and not ordinary:
@@ -261,11 +277,11 @@ def expand(plan, workspace):
     if not isinstance(plan['factors'], list) or len(plan['factors']) > 6:
         raise ValueError('At most 6 factors')
     axes_named = {factor.get('path') for factor in plan['factors'] if isinstance(factor, dict)}
-    if 'world.rebalance' in axes_named and (not ordinary or difficulty != 'Medium' or plan['economy'] != CURRENT_ECONOMY or
+    if 'world.rebalance' in axes_named and (not ordinary or difficulty != 'Medium' or plan['economy'] != CLASSIC_ECONOMY or
             'npc.difficulty' in axes_named or plan['mode'] != 'algorithmic'):
         raise ValueError('Пилот баланса требует алгоритмический Medium на исходном I6-C8D')
     if 'model.selection' in axes_named:
-        if (not ordinary or difficulty != 'Medium' or plan['economy'] != CURRENT_ECONOMY or plan['mode'] != 'hybrid' or
+        if (not ordinary or difficulty != 'Medium' or plan['economy'] != CLASSIC_ECONOMY or plan['mode'] != 'hybrid' or
                 not plan.get('modelStudy') or plan['ticks'] >= 600 or len(plan['factors']) != 1 or
                 plan['factors'][0].get('values') != ['ranked-control','llm'] or 'checkpointInterval' in plan):
             raise ValueError('Парное сравнение выбора требует два плеча Medium / I6-C8D, модель, общий горизонт до t600 и непрерывный протокол')
@@ -282,7 +298,7 @@ def expand(plan, workspace):
         raise ValueError('Negotiation override is not an OrdinaryGameOptions setting')
     designed = 'design' in plan
     if designed and (not ordinary or plan['economy'] not in ORDINARY_PROFILES or 'science' in plan):
-        raise ValueError('Конструктор требует обычную партию I6-C8D или её лабораторный профиль')
+        raise ValueError('Конструктор требует обычную партию или поддерживаемый исследовательский профиль')
     if designed:
         axes = []
         for factor in plan['factors']:
