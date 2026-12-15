@@ -95,12 +95,16 @@ def entrepreneur_section(data, human):
     if not people:
         return []
     lines = ['## Предприниматели', '',
-             'Суммы в монетах. Сбыт включает оплаченные товары по проводкам продавца. Поступления и списания '
+             'Суммы в монетах. Сбыт включает оплаченные товары по проводкам продавца. '
+             'Продукция определяется по выходам рецептов при совпадении оплат с журналом событий. Поступления и списания '
              'включают поддержку и переводы через эскроу. Показаны три крупнейшие статьи каждого направления. '
              'Загрузка — тики с продвижением работы среди наблюдавшихся тиков всех цехов.', '']
     for person in people:
         actor, specialty = person['actor'], person['specialization']
         finance = person['finance'] or {}
+        product = ''
+        if 'productSalesMinor' in finance:
+            product = f", из них продукция {finance['productUnitsSold']} ед. на {coins(finance['productSalesMinor'])}"
         output = person['production'] or {}
         items = output.get('output')
         equipment = person['vehicles']
@@ -125,7 +129,7 @@ def entrepreneur_section(data, human):
             f"· доступны {fmt(coins(person['availableMinor']))} · капитал {fmt(coins(person['capitalMinor']))}.",
             f"- Поступления · {main_items(finance.get('incoming'), money=True)}. Списания · {main_items(finance.get('outgoing'), money=True)}.",
             f"- Партий {fmt(output.get('batches'))} · выпуск {sum(items.values()) if items is not None else NA} ед. "
-            f"· оплаченный сбыт {fmt(coins(finance.get('paidSalesMinor')))}. Последние тики выпуска и продажи "
+            f"· оплаченный сбыт {fmt(coins(finance.get('paidSalesMinor')))}{product}. Последние тики выпуска и продажи "
             f"{fmt(output.get('lastProductionTick'))} / {fmt(finance.get('lastSaleTick'))}.",
             (f"- За прогон · {changes}. " if changes else '- ') +
             f"В собственности · участков {fmt(person['plots'])} · здания {main_items(buildings)} "
@@ -147,7 +151,8 @@ def machinery_section(vehicles):
         cycle = unit['completedCycles'] if machine else unit['automaticTrips']
         working = unit['extractionTicks'] if machine else unit['handlingTicks']
         load = f"{unit['occupiedVolume']} / {unit['capacity']}" if unit['capacity'] is not None else None
-        rows.append([unit['id'], unit['owner'], unit['model'], unit['acquiredTick'],
+        model = f"{unit['modelName']} ({unit['model']})" if unit['modelName'] else unit['model']
+        rows.append([unit['id'], unit['owner'], model, unit['acquiredTick'],
                      'циклы' if machine else 'рейсы', cycle, unit['manualArrivals'], unit['personalHarvests'], load])
         use.append([unit['id'], motion.get('progress'), working, unit['personalTicks'], motion.get('totalWait'),
                     motion.get('maxWait'), main_items(unit['idleTicksByReason'])])

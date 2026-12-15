@@ -38,12 +38,16 @@ class RunDetailTests(unittest.TestCase):
         self.rows('performance', [dict(tick=800, elapsedSeconds=10, status='running', ticksPerSecond30=42),
                                   dict(tick=900, elapsedSeconds=12, status='exporting', ticksPerSecond30=0)])
         self.write('scenario', dict(participants=[dict(id=2, cashMinor=20000)],
+                   economy=dict(fleet=dict(models=[dict(id='car', name='Спутник')])),
+                   recipes=[dict(outputItem='flour')],
                    startingSpecializationRoster=[dict(actorId=2, industryId='food')]))
         self.rows('economy-samples', [dict(tick=900, participants=[
             dict(actor=2, cashMinor=18000, capitalMinor=35000, goal='Supply', industrialXp=110)])])
         self.rows('events', [dict(tick=140, type='ParcelPurchased', actorId=2),
                              dict(tick=360, type='BuildingConstructed', actorId=2),
                              dict(tick=654, type='ProductionCompleted', actorId=dict(value=2), itemId='flour', quantity=5),
+                             dict(tick=700, type='PurchaseCollected', actorId=4, entityId=912,
+                                  itemId='flour', quantity=3, amountMinor=3000),
                              dict(tick=780, type='VehicleBoarded', actorId=2, entityId=110),
                              dict(tick=810, type='MovementArrived', actorId=2),
                              dict(tick=814, type='VehicleLeft', actorId=2),
@@ -56,6 +60,7 @@ class RunDetailTests(unittest.TestCase):
                                  purchases=[dict(vehicleId=110, tick=95), dict(vehicleId=120, tick=20)]))
         self.write('final-state', dict(tick=900, participants=[dict(id=2, accountId=12)],
                    accounts=[dict(id=12, balanceMinor=18000, availableMinor=13000)],
+                   marketAllocations=[dict(id=912, seller=dict(value=2), buyer=dict(value=4))],
                    inventories=[dict(id=14, occupiedVolume=2, capacity=50), dict(id=15, occupiedVolume=50, capacity=50)],
                    equipment=[dict(id=120, ownerId=2, typeId='mining', storageId=15, completedCycles=9)],
                    enterprises=[dict(level=1, ownerId=2)]))
@@ -105,10 +110,13 @@ class RunDetailTests(unittest.TestCase):
         actor = data['participants'][0]
         self.assertEqual(0, actor['finance']['discrepancyMinor'])
         self.assertEqual(3000, actor['finance']['paidSalesMinor'])
+        self.assertEqual(3, actor['finance']['productUnitsSold'])
+        self.assertIn('продукция 3 ед. на 30,00', text)
         self.assertEqual({'flour': 5}, actor['production']['output'])
         self.assertEqual({'ParcelPurchased': 1, 'BuildingConstructed': 1}, actor['acquired'])
         self.assertEqual(13000, actor['availableMinor'])
         car, machine = data['vehicles']
+        self.assertIn('Спутник (car)', text)
         self.assertEqual((3, 1, 29), (car['automaticTrips'], car['manualArrivals'], car['handlingTicks']))
         self.assertEqual((120, 20, 9, 50), (machine['id'], machine['acquiredTick'], machine['completedCycles'], machine['occupiedVolume']))
         self.assertEqual((1, 3, 14), (machine['personalHarvests'], machine['personalTicks'], machine['extractionTicks']))
@@ -124,6 +132,15 @@ class RunDetailTests(unittest.TestCase):
         self.assertIsNone(data['participants'][0]['finance'])
         self.assertIsNone(data['health']['counts'])
         self.assertNotIn('ожидает 320', text)
+
+    def test_paid_totals_stay_separate_when_sale_events_do_not_reconcile(self):
+        self.rows('events', [dict(tick=700, type='DeliveryReceived', actorId=2,
+                                  itemId='flour', quantity=5, amountMinor=3500)])
+        _, _, data = self.package()
+        finance = data['participants'][0]['finance']
+        self.assertEqual(3000, finance['paidSalesMinor'])
+        self.assertNotIn('productUnitsSold', finance)
+        self.assertNotIn('productSalesMinor', finance)
 
     def test_inconsistent_measurements_and_csv_secrets(self):
         self.diagnostic['movement']['tick'] = 450
@@ -142,6 +159,30 @@ class RunDetailTests(unittest.TestCase):
         self.assertIn('fleet.json', index['missing'])
         self.assertTrue(index['incomplete'])
         self.assertEqual(120, data['vehicles'][0]['id'])
+        self.assertIsNone(data['participants'][0]['vehicles'])
+
+    def test_driver_leaves_at_placement_and_legacy_line_tracks_only_one_vehicle(self):
+        events = [dict(tick=140, type='VehicleAssigned', actorId=2, entityId=110, quantity=10),
+                  dict(tick=310, type='VehicleBoarded', actorId=2, entityId=120),
+                  dict(tick=322, type='MovementArrived', actorId=2),
+                  dict(tick=330, type='EquipmentPlaced', actorId=2, entityId=120),
+                  dict(tick=351, type='MovementArrived', actorId=2)]
+        self.rows('events', events)
+        # Прежняя версия не содержит индивидуальных счётчиков машин.
+        self.diagnostic.pop('vehicles')
+        self.diagnostic.pop('movement')
+        self.write('economy-diagnostics', self.diagnostic)
+        state = json.loads((self.run/'final-state.json').read_bytes())
+        state['logistics'] = [dict(id=dict(value=10), vehicleId=110, completedTrips=8)]
+        self.write('final-state', state)
+        _, _, data = self.package()
+        car, machine = data['vehicles']
+        self.assertEqual((1, 8), (machine['manualArrivals'], car['automaticTrips']))
+        # Если машину на линии меняли, её вклад восстановить невозможно.
+        events.insert(0, dict(tick=2, type='VehicleAssigned', actorId=2, entityId=103, quantity=10))
+        self.rows('events', events)
+        _, _, data = self.package()
+        self.assertIsNone(data['vehicles'][0]['automaticTrips'])
 
     def test_truncated_sample_does_not_claim_final_balances(self):
         self.rows('economy-samples', [dict(tick=880, participants=[dict(actor=2, cashMinor=22, capitalMinor=55)])])
