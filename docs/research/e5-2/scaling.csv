@@ -1,0 +1,7 @@
+map,policy,seed,npc,ticks,v1_batches,v11_batches,v1_seconds,v11_seconds
+C,ordinary,43,3,1200,5,21,17.49,16.30
+C,ordinary,43,6,1200,10,47,23.93,22.33
+C,ordinary,43,10,1200,12,72,33.25,35.03
+D,ordinary,43,3,1200,5,26,73.34,15.60
+D,ordinary,43,6,1200,7,39,108.17,45.75
+D,ordinary,43,10,1200,13,71,145.89,45.11
