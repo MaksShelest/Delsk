@@ -9,6 +9,7 @@ public sealed partial class AlgorithmicController
         var carrier=Carrier(o);long volume=FreeVolume(carrier);
         foreach(var e in PlansContinuousProduction ? [] : o.Enterprises)
         {
+            if (o.Development?.Preparing.Contains(e.Id.Value)==true) continue;
             var recipe=o.Map.Recipes.Single(r=>r.Id==e.RecipeId);var input=Inventory(o,e.InputId);
             foreach(var ingredient in recipe.Ingredients)
             {

@@ -205,7 +205,8 @@ public sealed partial class AlgorithmicController
                 yield return WageCandidate(o, group, targetWage, 100000, recipe.Id);
             }
             foreach(var ingredient in recipe.Ingredients)
-            if (!PlansContinuousProduction && !recovery && Free(input, ingredient.ItemId) < Math.Max(ingredient.Quantity,InputTarget(o,input,recipe,ingredient)/2) && Need(o,ingredient.ItemId)>0)
+            if (!PlansContinuousProduction && !recovery && o.Development?.Preparing.Contains(enterprise.Id.Value)!=true &&
+                Free(input, ingredient.ItemId) < Math.Max(ingredient.Quantity,InputTarget(o,input,recipe,ingredient)/2) && Need(o,ingredient.ItemId)>0)
             {
                 long q = Math.Min(InputTarget(o,input,recipe,ingredient), Math.Min(freeVolume/Volume(o,ingredient.ItemId), InputSpace(o,input,recipe,ingredient.ItemId)));
                 var sources = SupplySources(o,input);

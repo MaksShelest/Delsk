@@ -101,6 +101,15 @@ public sealed partial class AlgorithmicController
                     yield return One("ConfigureOutput",destination.Id.ToString(),200000,new(ActionKind.QueueLogisticsJob,Logistics:system.Id,Destination:destination.InputId,Enabled:true));
                 else if(!system.Enabled)yield return One("ConfigureOutput","Enable",190000,new(ActionKind.SetLogisticsEnabled,Logistics:system.Id,Direction:LogisticsDirection.Output,Enabled:true));
             }
+            // Не занимаем место для строительства новой поставкой. Уже принятый
+            // рейс сохраняет груз и обязательства даже после выключения направления.
+            if (o.Development?.Preparing.Contains(e.Id.Value)==true)
+            {
+                if (system.InboundEnabled && system.Queue.Any(q=>q.Enabled && (q.Destination==input.Id || q.InboundSource.Value!=0)))
+                    yield return One("PauseLogistics","ExpansionMaterials",250000,new(ActionKind.SetLogisticsEnabled,
+                        Logistics:system.Id,Direction:LogisticsDirection.Inbound,Enabled:false));
+                continue;
+            }
             foreach(var ingredient in r.Ingredients)
             {
             if(Free(input,ingredient.ItemId)>=InputTarget(o,input,r,ingredient))continue;
