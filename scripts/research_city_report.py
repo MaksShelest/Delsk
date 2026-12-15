@@ -4,6 +4,8 @@ Author: Шелестов Максим Евгеньевич.
 import csv
 import json
 from pathlib import Path
+from research_health import simulation_health
+from research_lab_launch import verified_attempt_commit
 
 CANONICAL = 'tick,participant_cash_minor,wages_minor,treasury_minor,harvested,produced,exported,state_hash,population,unemployed'
 LEGACY_ENERGY = 'tick,participant_cash_minor,wages_minor,energy_minor,harvested,produced,exported,state_hash,population,unemployed'
@@ -163,10 +165,20 @@ def report(folder):
     final = load_json(folder/'final-state.json')
     city = load_json(folder/'public-economy.json')
     manifest = load_json(folder/'manifest.json') or {}
+    def optional(name):
+        path = folder / name
+        try:
+            data = load_json(path) if not path.is_symlink() else None
+        except (OSError, ValueError, RecursionError):
+            return {}
+        return data if isinstance(data, dict) else {}
+    diagnostic, passport = optional('economy-diagnostics.json'), optional('resources.json')
+    status = {2: 'cancelled', 124: 'timeout'}.get(passport.get('exitCode'), summary.get('status'))
+    health = simulation_health(summary, diagnostic, optional('run-progress.json'), status=status,
+                               roads=None if diagnostic.get('movement') else optional('roads.json'))
     metrics = read_metrics(folder)
     events = count_events(folder) if (folder/'events.jsonl').is_file() else None
     series, broken = samples(folder)
-    status = summary.get('status')
     accounts = {item.get('kind'): item for item in (final or summary).get('accounts') or []} if final or summary else {}
     treasury = (accounts.get('Treasury') or {}).get('balanceMinor')
     wages = (accounts.get('WagesSink') or {}).get('balanceMinor')
@@ -200,15 +212,15 @@ def report(folder):
         limitations.append('В economy-samples.jsonl есть оборванная строка. Она пропущена.')
     if not series and metrics['kind'] != 'treasury':
         limitations.append('Промежуточных срезов нет. Краткий режим показывает экономику после завершения, когда записаны metrics.csv и final-state.json.')
-    commit = manifest.get('commit')
-    verified = isinstance(commit, str) and len(commit) == 40 and all(ch in '0123456789abcdef' for ch in commit)
+    commit = verified_attempt_commit(passport, manifest)
     return dict(
         complete=status == 'succeeded', status=status, failure=summary.get('failure'),
+        health=health,
         tick=summary.get('tick') if summary else (series[-1].get('tick') if series else None),
         elapsedMilliseconds=summary.get('elapsedMilliseconds'),
         identity=dict(scenarioId=manifest.get('scenarioId'), seed=manifest.get('seed'), economyProfileId=manifest.get('economyProfileId'),
-                      rulesVersion=manifest.get('rulesVersion'), commit=commit if verified else None,
-                      commitNote=None if verified else 'Коммит Git в манифесте не подтверждён. Сравнение по коммиту не заявляется.'),
+                      rulesVersion=manifest.get('rulesVersion'), commit=commit,
+                      commitNote=None if commit else 'Коммит Git для этих DLL не подтверждён. Сверяйте хеши файлов в паспорте.'),
         treasuryBalanceMinor=treasury, municipalMinor=municipal, orderBudgetMinor=order_budget, wagesSinkMinor=wages,
         population=None if city is None else city.get('population'), employed=None if city is None else city.get('employed'),
         unemployed=None if city is None else city.get('unemployed'), activeProductions=None if city is None else city.get('activeProductions'),

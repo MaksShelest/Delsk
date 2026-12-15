@@ -10,7 +10,7 @@ import sys
 import time
 import zipfile
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from research_lab_launch import ROOT, running_host, stop_host
 
 
@@ -33,20 +33,22 @@ def start(page, title, ticks):
     page.fill('#city-title', title)
     page.fill('#city-ticks', str(ticks))
     page.click('#start-city')
-    page.wait_for_function("""title => document.getElementById('detail-name').textContent===title &&
-        document.querySelector('#runs [data-status=succeeded]')!==null""", arg=title, timeout=60000)
+    expect(page.locator('#detail-name')).to_have_text(title, timeout=60000)
+    page.locator('#runs [data-status=succeeded]').wait_for(state='attached', timeout=60000)
     return page.evaluate("currentSeries().id")
 
 
 def select(page, series):
     page.click('nav [data-page=catalog]')
     page.click(f'#catalog [data-open="{series}"]')
-    page.wait_for_function("() => document.getElementById('storage-state').textContent.includes('данные сохранены')")
+    expect(page.locator('#storage-state')).to_contain_text('данные сохранены', timeout=30000)
 
 
 def download(page, button):
     with page.expect_download() as request:
         page.click('#'+button)
+    if button == 'pack-analysis':
+        assert not request.value.suggested_filename.endswith('-partial.zip'), request.value.suggested_filename
     return request.value.path()
 
 
@@ -57,10 +59,15 @@ def export(page, root, series):
     source = root/series/prefix
     assert page.input_value('#attempt') == '1'
     page.click('#copy-path')
-    page.wait_for_function('async path => await navigator.clipboard.readText()===path', arg=str(source))
+    expect(page.locator('#storage-path')).to_have_text(str(source))
+    assert page.evaluate('navigator.clipboard.readText()') == str(source)
+    page.click('#detail-tabs [data-tab=analysis]')
+    health = page.locator('#simulation-health')
+    expect(health).to_contain_text('Состояние симуляции')
+    expect(health).to_contain_text('Завершено штатно')
     page.click('#analysis summary')
     page.click('#copy-analysis')
-    page.wait_for_function("() => document.getElementById('analysis-status').textContent.includes('скопирован')")
+    expect(page.locator('#analysis-status')).to_contain_text('скопирован', timeout=30000)
     copied = page.evaluate('navigator.clipboard.readText()')
     saved = download(page, 'save-analysis').read_text(encoding='utf-8')
     with zipfile.ZipFile(download(page, 'pack-analysis')) as archive:
@@ -68,8 +75,14 @@ def export(page, root, series):
         index = json.loads(archive.read('manifest.json'))
         assert (series,job,1,0,120) == tuple(index[k] for k in ('series','job','attempt','startTick','tick'))
         assert not index['incomplete'] and index['reportState'] == 'ready', index['excluded']
+        assert index['attemptComplete'] and index['seriesProgress']['complete']
+        assert index['packageState'] == 'complete' and not index['unavailable']
+        details = json.loads(archive.read('analysis.json'))
+        assert details['tick'] == 120 and details['health']['quality'] == 'complete'
+        assert all(p['movement'] and p['finance']['discrepancyMinor'] == 0 for p in details['participants'])
         for text in (copied, saved, archive.read('report.md').decode()):
             assert f'{series} / {job} / попытка 1' in text and 't120 из 120' in text and 'Производительность и ресурсы' in text
+            assert 'Состояние симуляции' in text and 'NPC №2' in text and 'оплаченный сбыт' in text
         for name in ('resources.json','economy-samples.jsonl','metrics.csv','commands.jsonl','decisions.jsonl.gz'):
             raw = archive.read(prefix+name)
             assert raw == (source/name).read_bytes(), name

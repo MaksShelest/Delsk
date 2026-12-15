@@ -58,3 +58,11 @@ class RunnerBuildTests(unittest.TestCase):
             build = launch.runner_build(self.root)
         self.assertEqual('a'*40, build['commit'])
         self.assertEqual(launch.runner_digest(), build['assembliesSha256'])
+        import hashlib
+        hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in self.root.glob('*.dll')}
+        passport = dict(sha=build['commit'], build=build, binaries=hashes)
+        manifest = dict(commit=build['commit'])
+        self.assertEqual(build['commit'], launch.verified_attempt_commit(passport, manifest))
+        self.assertIsNone(launch.verified_attempt_commit(passport, dict(commit='b'*40)))
+        hashes['Simulation.Core.dll'] = 'e'*64
+        self.assertIsNone(launch.verified_attempt_commit(passport, manifest))

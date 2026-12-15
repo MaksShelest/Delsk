@@ -4,6 +4,9 @@ import json
 from collections import Counter, deque
 
 from research_analysis import clean
+from research_health import cell, expansion_text, matching_diagnostics, motion_text, participant, reason
+from research_lab import profile_label
+from research_run_detail import detail
 
 NA = 'нет данных'
 
@@ -51,6 +54,114 @@ def coins(value):
     return ('−' if value < 0 else '') + f'{whole},{cents:02d}'
 
 
+def simulation_section(health):
+    lines = ['## Состояние симуляции', '', '**'+health['title']+'**', '']
+    if health['overview']:
+        lines += [health['overview'], '']
+    for key, label in [('alerts', 'Длительные ожидания'), ('limits', 'Ограничения диагностики'),
+                       ('delays', 'Наибольшие задержки и взаимные ожидания'), ('routes', 'Незавершённые маршруты'),
+                       ('downtime', 'Простои и заполнение накопителей'), ('expansion', 'Условия расширения')]:
+        if health[key]:
+            lines += ['### '+label, '', *('- '+fmt(note) for note in health[key]), '']
+    return lines + [health['note'], '']
+
+
+SPECIALTIES = {'woodworking': 'деревообработка', 'food': 'пищевое производство',
+               'dairy': 'молочная промышленность', 'materials': 'стройматериалы'}
+GOALS = {'Idle': 'ожидание', 'SellProvincialOutput': 'сбыт продукции в регионе', 'BuildProduction': 'строительство производства',
+         'SelectRecipe': 'выбор рецепта', 'AdjustWage': 'пересмотр зарплаты', 'Expansion': 'расширение',
+         'BuyHandcart': 'покупка тележки', 'BuyVehicle': 'покупка машины', 'StageOutputAtExchange': 'доставка на биржу'}
+MONEY = {'CapitalSettlement': 'сбыт в столицу', 'DeliveryPayment': 'поставки', 'PickupPayment': 'выкуп на рынке',
+         'ProvincialOutputPurchase': 'региональный сбыт', 'ProvincialParcelGrant': 'поддержка на землю',
+         'ProvincialOperatingReserve': 'стартовый резерв', 'ProvincialConstructionGrant': 'поддержка на стройку',
+         'Energy': 'энергия', 'Wages': 'зарплаты', 'LogisticsWages': 'зарплаты логистики',
+         'PlotPurchase': 'покупка земли', 'ParcelPurchase': 'промышленная площадка', 'Construction': 'строительство',
+         'EquipmentPurchase': 'покупка техники', 'VehiclePurchase': 'покупка машины', 'HandcartPurchase': 'тележка'}
+ASSETS = {'ParcelPurchased': 'промышленных площадок', 'PlotPurchased': 'отдельных участков',
+          'LogisticsPurchased': 'линий', 'BuildingConstructed': 'построек'}
+
+
+def main_items(amounts, *, money=False):
+    if amounts is None:
+        return NA
+    labels = []
+    for code, n in Counter(amounts).most_common(3):
+        labels.append(f"{fmt(MONEY.get(code, code) if money else reason(code))} {coins(n) if money else n}")
+    return ', '.join(labels) or 'нет'
+
+
+def entrepreneur_section(data, human):
+    people = [person for person in data['participants'] if person['actor'] != 1 or human == 'algorithmic']
+    if not people:
+        return []
+    lines = ['## Предприниматели', '',
+             'Суммы в монетах. Сбыт включает оплаченные товары по проводкам продавца. Поступления и списания '
+             'включают поддержку и переводы через эскроу. Показаны три крупнейшие статьи каждого направления. '
+             'Загрузка — тики с продвижением работы среди наблюдавшихся тиков всех цехов.', '']
+    for person in people:
+        actor, specialty = person['actor'], person['specialization']
+        finance = person['finance'] or {}
+        output = person['production'] or {}
+        items = output.get('output')
+        equipment = person['vehicles']
+        owned = (', '.join(f'№{n}' for n in equipment) or 'нет') if equipment is not None else NA
+        cart = '' if person['handcartTick'] is None else (
+            f" · тележка с t{person['handcartTick']} · в движении {fmt(person['cartTicks'])} тиков")
+        movement = person.get('movement')
+        activity = motion_text(movement)
+        if movement is None and person.get('destination'):
+            activity = 'цель ' + cell(person['destination'])
+        delay = movement.get('longWait') if movement else None
+        expansion = ' / '.join(expansion_text(quote) for quote in person['expansion'])
+        goal = GOALS.get(person['goal'], person['goal'])
+        buildings = person['buildings']
+        if buildings is not None:
+            buildings = {SPECIALTIES.get(name, name): n for name, n in buildings.items()}
+        changes = ', '.join(f'{label} {person["acquired"][key]}' for key, label in ASSETS.items()
+                            if key in (person['acquired'] or {}))
+        lines += [
+            f"### {participant(actor)} · {fmt(SPECIALTIES.get(specialty, specialty))}", '',
+            f"- Деньги {fmt(coins(person['openingMinor']))} → {fmt(coins(person['closingMinor']))} "
+            f"· доступны {fmt(coins(person['availableMinor']))} · капитал {fmt(coins(person['capitalMinor']))}.",
+            f"- Поступления · {main_items(finance.get('incoming'), money=True)}. Списания · {main_items(finance.get('outgoing'), money=True)}.",
+            f"- Партий {fmt(output.get('batches'))} · выпуск {sum(items.values()) if items is not None else NA} ед. "
+            f"· оплаченный сбыт {fmt(coins(finance.get('paidSalesMinor')))}. Последние тики выпуска и продажи "
+            f"{fmt(output.get('lastProductionTick'))} / {fmt(finance.get('lastSaleTick'))}.",
+            (f"- За прогон · {changes}. " if changes else '- ') +
+            f"В собственности · участков {fmt(person['plots'])} · здания {main_items(buildings)} "
+            f"· техника {owned}{cart}.",
+            f"- Загрузка {share(person['workingTicks'], person['workshopTicks'])} · простои по причинам, "
+            f"тиков · {main_items(person['idleTicksByReason'])}.",
+            f"- Высший уровень предприятия · {fmt(person['level'])} · XP {fmt(person['industrialXp'])} · расширение · {fmt(expansion or None)}.",
+            f"- Задача · {fmt(goal)} · движение · {fmt(activity)} · длительных ожиданий {fmt(delay)}.", '']
+    return lines
+
+
+def machinery_section(vehicles):
+    if not vehicles:
+        return []
+    rows, use = [], []
+    for unit in vehicles:
+        motion = unit.get('movement') or {}
+        machine = unit['kind'] == 'equipment'
+        cycle = unit['completedCycles'] if machine else unit['automaticTrips']
+        working = unit['extractionTicks'] if machine else unit['handlingTicks']
+        load = f"{unit['occupiedVolume']} / {unit['capacity']}" if unit['capacity'] is not None else None
+        rows.append([unit['id'], unit['owner'], unit['model'], unit['acquiredTick'],
+                     'циклы' if machine else 'рейсы', cycle, unit['manualArrivals'], unit['personalHarvests'], load])
+        use.append([unit['id'], motion.get('progress'), working, unit['personalTicks'], motion.get('totalWait'),
+                    motion.get('maxWait'), main_items(unit['idleTicksByReason'])])
+    return ['## Транспорт и добывающая техника', '',
+            'Для автомобилей считаются завершённые автоматические рейсы и тики грузовых операций на линии. '
+            'Для добывающих машин — завершённые циклы по счётчику Core и тики с продвижением добычи. '
+            'Личная добыча показывает занятость машины ручным заданием. Циклы и тики могут пересекаться '
+            'с личной добычей. Движение включает повороты. Длительности в тиках, заполнение в единицах объёма.', '',
+            *table(['№', 'Владелец', 'Модель', 'Куплена, тик', 'Счётчик', 'Завершено', 'Вручную, прибытий',
+                    'Вручную, операций добычи', 'Занято / объём'], rows),
+            *table(['№', 'Движение', 'Погрузка и выгрузка / добыча', 'Личная добыча', 'Ожидание всего', 'Макс. подряд',
+                    'Основные простои'], use)]
+
+
 def performance(s):
     p = s.progress
     hybrid = s.job.get('mode') == 'hybrid'
@@ -96,15 +207,21 @@ def performance(s):
         rates = p.get('beforePause', working) or {}
         if rates:
             title = f'Перед паузой, последнее измерение t{fmt(rates.get("tick"))}. '
+    elif 'simulationSeconds' not in p and p.get('status') != 'running':
+        rates = working or {}
+        if rates:
+            title = f'Последнее измерение при моделировании на t{fmt(rates.get("tick"))}. '
     windows = ' / '.join(fmt(rates.get(k)) for k in ('ticksPerSecond30','ticksPerSecond60'))
     if not rates or all(rates.get(k) is None for k in ('ticksPerSecond30','ticksPerSecond60')):
         windows = NA
     lines = ['## Производительность', '', f'{title}Окна 30 / 60 с — {windows} тик/с. '
              f'Средняя {fmt(p.get("ticksPerSecond"))} тик/с '
-             + ('за активное время.' if 'activeSeconds' in p else 'по старому heartbeat, включая возможную паузу.'), '']
+             + ('за моделирование, включая ожидание модели.' if 'simulationSeconds' in p else
+                'за активное время, включая служебные этапы.' if 'activeSeconds' in p else 'по старому heartbeat, включая возможную паузу.'), '']
     facts = [('Heartbeat','heartbeatAt',''), ('Прошло','elapsedSeconds',' с'), ('Активно','activeSeconds',' с'),
              ('Ручная пауза','pauseSeconds',' с'), ('Пик памяти','peakWorkingSetBytes',' Б'),
-             ('Checkpoint','checkpointBytes',' Б'), ('Экспорт','exportMilliseconds',' мс')]
+             ('Моделирование','simulationSeconds',' с'), ('Сохранение','checkpointSeconds',' с'),
+             ('Checkpoint','checkpointBytes',' Б'), ('Весь экспорт','exportSeconds',' с'), ('Запись артефактов','exportMilliseconds',' мс')]
     if hybrid:
         facts.append(('Ожидание модели','modelWaitSeconds',' с'))
     lines += [' · '.join(f'{label} {fmt(p[key])}{unit}' for label,key,unit in facts if p.get(key) is not None), '']
@@ -167,28 +284,32 @@ def report(s):
     if applied.get('ollamaTemperature') is not None:
         conn['temperature'] = applied['ollamaTemperature']
     design = plan.get('design') or {}
-    final = s.status in ('succeeded', 'completed') and tick is not None and tick == job.get('ticks')
+    final = s.info['attemptComplete']
     kind = 'Итог' if final else 'Промежуточный снимок'
-    samples = {}
+    samples = first_sample = {}
     count = 0
     first = None
     for point in s.rows('economy-samples.jsonl'):
         if not count:
             first = point.get('tick')
+            first_sample = point
         count += 1
         samples = point
     at = samples.get('tick')
     actors = samples.get('participants') or []
     fallback = False
-    if not samples and not s.live and tick is not None:
+    world = s.read('final-state.json')
+    if not s.live and tick is not None and at != tick:
         from research_city_report import participant_rows
-        state, city = s.read('final-state.json'), s.read('public-economy.json')
-        if state.get('tick') == tick:
+        if s.prefix+'economy-samples.jsonl' in s.required:
+            s.record(s.prefix+'economy-samples.jsonl', 'нет экономического среза на итоговом тике', ValueError())
+        if world.get('tick') == tick:
+            city = s.read('public-economy.json')
             fallback = True
             at = tick
-            actors = participant_rows(state, city, s.read('fleet.json') or None, s.read('development.json') or None)
+            actors = participant_rows(world, city, s.read('fleet.json') or None, s.read('development.json', nullable=True) or None)
             samples = dict(city, cityCapitalMinor=city.get('capitalMinor'))
-            capital = s.read('economy-diagnostics.json').get('participants') or []
+            capital = matching_diagnostics(s.summary, s.read('economy-diagnostics.json')).get('participants') or []
             for person in actors:
                 parts = next((r.get('capital') for r in capital if r.get('actor') == person.get('actor')), None) or {}
                 values = [parts.get(k) for k in ('landMinor','buildingsMinor','equipmentMinor')]
@@ -208,23 +329,34 @@ def report(s):
         if s.diagnostic.get('cleanupSeconds') is not None:
             execution += (f' Родитель учёл {fmt(s.diagnostic.get("activeSeconds"))} с активного бюджета и '
                           f'{fmt(s.diagnostic["cleanupSeconds"])} с на завершение. Время Runner включает выгрузку.')
+    build = s.info.get('build') or {}
+    cause = {'dirty':'были локальные изменения', 'no-git':'Git был недоступен при сборке',
+             'no-stamp':'нет квитанции сборки', 'dll-mismatch':'DLL не совпали с квитанцией',
+             'checkout-changed':'изменился checkout при сборке'}.get(build.get('reason'))
+    series = s.info.get('seriesProgress') or {}
+    profile = economy.get('id') or manifest.get('economyProfileId') or plan.get('economy')
     lines = [f'# Delsk · {kind} · t{fmt(tick)} из {fmt(job.get("ticks"))}',
              '', f'{fmt(s.meta["id"])} / {fmt(job["id"])} / попытка {s.attempt}. '
              f'Выполнение до t{fmt(tick)}, экономика до t{fmt(at)}. '
              f'Статус задания в очереди — {fmt(job.get("status") if s.attempt == job.get("attempt") else s.status)}. '
              + execution, '',
+             f"Серия · завершено заданий {fmt(series.get('finished'))} "
+             f"из {fmt(series.get('planned'))}, успешно {fmt(series.get('succeeded'))}. "
+             'Этот пакет относится к одной выбранной попытке. Полноту файлов ZIP показывает manifest.json.', '',
              f'Капитал города на t{fmt(at)} в монетах — {fmt(coins(samples.get("cityCapitalMinor")))}. '
              f'Режим — {fmt(job.get("mode"))}.', '', '## Паспорт', '',
              f'Формат 1 · снимок {s.info["snapshotId"]} · UTC {s.info["observedUtc"]}',
              '', f'Старт t{fmt(s.start)} · seed {fmt(job.get("seed"))} · карта {fmt(manifest.get("mapId") or plan.get("scenario"))} '
              f'· участников {fmt(manifest.get("participantCount") or len(actors) or None)}',
              '', ' · '.join(label+' '+fmt(value) for label,value in (
-                 ('Commit', manifest.get('commit') or s.meta.get('commit')),
-                 ('Сборка подтверждена', {True:'да', False:'нет'}.get(s.meta.get('commitVerified'))),
+                 ('Commit', s.info['commit'] or 'unverified'),
+                 ('Версия сборки', 'подтверждена' if s.info['commitVerified'] else 'не подтверждена · ' + (cause or 'нет сверки с DLL')),
+                 ('SHA-256 комплекта DLL', build.get('assembliesSha256')),
+                 ('SHA-256 Runner', (s.meta.get('binaries') or {}).get('Research.Runner.dll')),
                  ('Правила', p.get('rulesVersion') or manifest.get('rulesVersion')),
                  ('Конфигурация', p.get('configHash') or manifest.get('configHash'))) if value is not None),
              '', '## Условия запуска', '',
-             f'Профиль {fmt(plan.get("economy"))} → {fmt(economy.get("id"))}. Изменения к профилю по сохранённому плану — {fmt(design.get("economy"))}. '
+             f'Профиль {fmt(plan.get("economyName") or profile_label(profile))} · {fmt(plan.get("economy"))} → {fmt(profile)}. Изменения к профилю по сохранённому плану — {fmt(design.get("economy"))}. '
              f'Факторы варианта — {fmt(job.get("factors"))}.',
              '', f'Запись — {fmt(job.get("recording"))}. Интервал восстановления, тиков — {fmt(job.get("checkpointInterval"))}. '
              f'Лимит попытки, с — {fmt(job.get("timeoutSeconds"))}. Выборы — {fmt(plan.get("electionPolicy"))}.',
@@ -250,13 +382,14 @@ def report(s):
     lines += ['## Экономика', '', f'economy-samples.jsonl · {count} срезов t{fmt(first)}–t{fmt(at)}. '
               'Штатно на старте, t1, каждые 30 тиков и в конце. Последний доступный срез, суммы в монетах. В первичных данных Minor обозначает сотые доли монеты. '
               'Имущество включает землю, здания и оборудование. Капитал учитывает также запасы и обязательства. '
-              'Оборот — сумма оплат. Прибыль из изменения капитала не вычисляется.', '',
+              'Торговый оборот этого среза включает рыночные оплаты и поставки. Сбыт в столицу и региональный '
+              'выкуп учитываются отдельно в проводках предпринимателей. Прибыль из изменения капитала не вычисляется.', '',
               f'Деньги участников {fmt(coins(samples.get("participantCashMinor")))} · казна {fmt(coins(samples.get("treasuryBalanceMinor")))} '
               f'· торговый оборот {fmt(coins(samples.get("tradeTurnoverMinor")))} · добыто {fmt(samples.get("harvested"))} ед. '
               f'· произведено {fmt(samples.get("produced"))} ед. · занято {fmt(samples.get("employed"))} из {fmt(samples.get("population"))} человек.',
               '']
     if fallback:
-        lines += ['Использованы final-state, public-economy и economy-diagnostics на конечном тике.', '']
+        lines += ['Использованы final-state и доступные экономические данные на конечном тике.', '']
     agents = {}
     file = s.files.get(s.prefix+'agents.csv')
     if file and at is not None:
@@ -267,7 +400,7 @@ def report(s):
                     raise ValueError()
                 for row in rows:
                     if row.get('tick') == str(at):
-                        agents[row.get('actor_id')] = row
+                        agents[row.get('actor_id')] = clean({key: value for key, value in row.items() if key})
         except (OSError, ValueError, csv.Error) as error:
             s.record(s.prefix+'agents.csv', 'таблица участников недоступна или повреждена', error)
     rows = []
@@ -281,6 +414,10 @@ def report(s):
     if agents:
         lines += ['Штат, техника и запасы — agents.csv на том же тике.', '']
     lines += ['Прочерк или отсутствие столбца означает отсутствие измерения.', '']
+    s.analysis, events = detail(s, actors, agents, settings, first_sample, at, world)
+    lines += simulation_section(s.analysis['health'])
+    lines += entrepreneur_section(s.analysis, (plan.get('electionPolicy') or {}).get('human'))
+    lines += machinery_section(s.analysis['vehicles'])
     q = (p.get('modelQueue') or {}).get('metrics') or {}
     m = study.get('currentAttempt') or study.get('total') or p.get('decisions') or {}
     if not m and not s.live and s.start in (None, 0):
@@ -360,9 +497,6 @@ def report(s):
         lines += ['Ошибка — '+fmt(failure), '']
     if p.get('checkpointWarning'):
         lines += ['Предупреждение сохранения — '+fmt(p['checkpointWarning']), '']
-    events = Counter()
-    for row in s.rows('events.jsonl' if s.prefix+'events.jsonl' in s.files else 'live-events.jsonl'):
-        events[row.get('type')] += 1
     if events:
         lines += ['Частые типы событий до границы снимка — '+fmt(dict(events.most_common(8))), '']
     if samples.get('recentEvents'):
@@ -376,7 +510,7 @@ def report(s):
         pool=passport.get('executors',{})
         phases=p.get('phases') or {}
         lines += ['## Производительность и ресурсы','',
-            'SHA сборки — '+fmt(passport.get('sha'))+'. Лимиты относятся к моменту допуска. Нагрузка включает служебные потоки.',
+            'Лимиты относятся к моменту допуска. Нагрузка включает служебные потоки.',
             '', 'Запрошено — '+fmt(passport['requested']), '', 'Выделено — '+fmt(limits),
             '', 'Изменения для следующих запусков — '+fmt(passport['changes']), '',
             'Оборудование при запуске — '+fmt(hw), '',

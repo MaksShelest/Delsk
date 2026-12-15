@@ -131,13 +131,32 @@ def source_fingerprint():
     return digest.hexdigest()
 
 
+def assemblies_digest(hashes):
+    digest = hashlib.sha256()
+    for name, value in sorted(hashes.items()):
+        digest.update(name.encode())
+        digest.update(bytes.fromhex(value))
+    return digest.hexdigest()
+
+
 def runner_digest(runner=None):
     runner = runner or RUNNER
-    digest = hashlib.sha256()
-    for path in sorted(runner.parent.glob('*.dll')):
-        digest.update(path.name.encode())
-        digest.update(hashlib.sha256(path.read_bytes()).digest())
-    return digest.hexdigest() if runner.is_file() else None
+    return assemblies_digest({path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                              for path in runner.parent.glob('*.dll')}) if runner.is_file() else None
+
+
+def verified_attempt_commit(passport, manifest):
+    """Историческую попытку сверяем только с файлами этой попытки."""
+    build = passport.get('build') or {}
+    hashes = passport.get('binaries')
+    if not isinstance(build, dict) or not isinstance(hashes, dict) or 'Research.Runner.dll' not in hashes:
+        return None
+    sha = build.get('commit')
+    if (build.get('version') != 2 or build.get('reason') != 'verified'
+            or not isinstance(sha, str) or not re.fullmatch('[0-9a-f]{40}', sha) or sha != manifest.get('commit')
+            or sha != passport.get('sha') or not all(isinstance(v, str) and re.fullmatch('[0-9a-f]{64}', v) for v in hashes.values())):
+        return None
+    return sha if assemblies_digest(hashes) == build.get('assembliesSha256') else None
 
 
 def build_inputs():
