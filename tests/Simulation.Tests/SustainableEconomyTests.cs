@@ -147,6 +147,29 @@ public sealed class SustainableEconomyTests
         Assert.Empty(Inventory(s,e.InputId).Stock);
         Assert.Equal(3*recipe.OutputQuantity,Assert.Single(Inventory(s,e.OutputId).Stock).Quantity);
         Restore(s);
+        // Щебень объёмом 55 вывозится частями. Проверяем одну фактически оплаченную отгрузку.
+        string product = recipe.OutputItem;
+        long load = Math.Min(recipe.OutputQuantity,Inventory(s,Carrier(s)).Capacity/world.Items.Single(x => x.Id == product).UnitVolume);
+        Step(s,new(ActionKind.Transfer,Source:e.OutputId,Destination:Carrier(s),ItemId:product,Quantity:load));
+        Idle(s);
+        Move(s,world.CapitalDemand.Terminal);
+        long cash = Cash(s);
+        var offer = s.Engine.Inspect().CapitalOffers.FirstOrDefault(x => x.ItemId == product && x.RemainingQuantity > 0);
+        if (offer is not null)
+        {
+            Step(s,new(ActionKind.SellAvailableToCapital,ItemId:product,OfferId:offer.Id,
+                Quantity:Math.Min(offer.RemainingQuantity,load)));
+            s.AdvanceTo(s.Engine.Inspect().CapitalOffers.Single(x => x.Id == offer.Id).CutoffTick!.Value);
+        }
+        else
+        {
+            var sale = new GameAction(ActionKind.SellProvincialOutput,ItemId:product,Quantity:load);
+            Step(s,sale);
+            Step(s,sale,accepted:false);
+        }
+        Assert.True(Cash(s) > cash);
+        Assert.Equal(3*recipe.OutputQuantity-load,Assert.Single(Inventory(s,e.OutputId).Stock).Quantity);
+        Restore(s);
     }
 
     [Fact]

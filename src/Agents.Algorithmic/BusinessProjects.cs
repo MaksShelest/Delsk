@@ -113,6 +113,22 @@ public sealed partial class AlgorithmicController
             return One("ExpandEnterprise","DrainInbound",1,new(ActionKind.SetTransportRoute,Logistics:system.Id,
                 Source:route.Source,Destination:route.Destination,ItemId:route.ItemId,Enabled:false));
         long volume = costs.Sum(m => Math.Max(0,m.Quantity-Free(input,m.ItemId))*Volume(o,m.ItemId));
+        // Остаток меньше партии уже не израсходуется сам. Когда весь комплект в наличии,
+        // освобождаем место под последнюю доставку. Сырьё остаётся у владельца до запуска цеха.
+        if (volume > FreeVolume(input) && costs.All(m => owned(m.ItemId) >= m.Quantity) &&
+            recipe.Ingredients.Any(i => Free(input,i.ItemId) < i.Quantity))
+        {
+            foreach (var part in recipe.Ingredients)
+            {
+                string raw = part.ItemId;
+                long excess = Free(input,raw) - costs.Where(m => m.ItemId == raw).Sum(m => m.Quantity);
+                long size = Volume(o,raw);
+                long take = Math.Min(excess,(volume-FreeVolume(input)+size-1)/size);
+                long load = costs.Sum(m => Math.Max(0,m.Quantity-Free(input,m.ItemId)-Free(bag,m.ItemId))*Volume(o,m.ItemId));
+                if (take > 0 && take*size + load <= FreeVolume(bag))
+                    return At(o,input.Position,"ExpandEnterprise","MakeRoom:"+raw,StockTransfer(input,bag,raw,take).Action);
+            }
+        }
         foreach (var m in costs.OrderByDescending(m => Free(bag,m.ItemId) > 0))
         {
             string item = m.ItemId;
