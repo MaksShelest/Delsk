@@ -66,11 +66,18 @@ public sealed partial class SimulationEngine
                 t.State is "Outbound" or "ReturningInput" && (FreightRemainingSource(t)!=0 || f.Cargo<=0))
                 throw new InvalidOperationException("Freight stage contradicts goods");
             var destination=d?.Position??_economy.Inventories[f.Destination.Value].Position;
-            ValidateFreightPath(f.ToSource,l.VehicleId==0?home:f.ToSource[0],source.Position);ValidateFreightPath(f.ToDestination,source.Position,destination);
-            ValidateFreightPath(f.ToHome,destination,home);ValidateFreightPath(f.ToGoodsSource,destination,source.Position);ValidateFreightPath(f.SourceToHome,source.Position,home);
+            var pickup = source.Position;
+            if (SideLoading(l.VehicleId,f.GoodsSource.Value))
+            {
+                if (f.ToSource.IsDefaultOrEmpty || Manhattan(pickup,f.ToSource[^1]) != 1)
+                    throw new InvalidOperationException("Invalid freight pickup");
+                pickup = f.ToSource[^1];
+            }
+            ValidateFreightPath(f.ToSource,l.VehicleId==0?home:f.ToSource[0],pickup);ValidateFreightPath(f.ToDestination,pickup,destination);
+            ValidateFreightPath(f.ToHome,destination,home);ValidateFreightPath(f.ToGoodsSource,destination,pickup);ValidateFreightPath(f.SourceToHome,pickup,home);
             var expected=t.State switch {"FetchingEmpty"=>f.ToSource,"Loading"=>f.ToSource,"Outbound" or "ReturningInput" or "Unloading"=>f.ToDestination,
                 "ReturningCargo"=>f.ToGoodsSource,_=>t.Path};
-            if(!t.Path.SequenceEqual(expected) || t.Path.Any(c=>!_map.Walkable(c)) || t.State=="UnloadingReturn" && t.Position!=source.Position)throw new InvalidOperationException("Freight path mismatch");
+            if(!t.Path.SequenceEqual(expected) || t.Path.Any(c=>!_map.Walkable(c)) || t.State=="UnloadingReturn" && t.Position!=pickup)throw new InvalidOperationException("Freight path mismatch");
             long volume=checked(t.Quantity*item.UnitVolume),handling=checked((volume-1)/(MinimumFreightHandling(l))+1);
             // Фаза мира уже другая. Заново сверяем доступ и дороги перед проверкой каждого рейса.
             var routes = UsesAcceleratedMovement && Roads is not null && l.VehicleId != 0 && _vehicles.ContainsKey(l.VehicleId)

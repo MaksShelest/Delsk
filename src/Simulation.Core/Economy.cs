@@ -52,7 +52,48 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
     public Dictionary<long, Inventory> Inventories { get; } = [];
     private readonly List<LedgerEntry> _ledger = [];
     public IReadOnlyList<LedgerEntry> Ledger => _ledger;
-    internal void RestoreLedger(IEnumerable<LedgerEntry> rows) { _ledger.Clear(); _ledger.AddRange(rows); }
+    // Производная пагинация по личному счёту. Порядок и локальный номер те же, что в Ledger.
+    internal sealed class Statement
+    {
+        public readonly List<LedgerEntry> Rows = [];
+        public Int128 Incoming, Outgoing;
+    }
+    private readonly Dictionary<long,Statement> _statements = [];
+    private readonly Dictionary<string,List<LedgerEntry>> _byReason = new(StringComparer.Ordinal);
+    internal IReadOnlyList<LedgerEntry> Entries(string reason) =>
+        _byReason.TryGetValue(reason,out var entries) ? entries : [];
+
+    private void AppendLedger(IEnumerable<LedgerEntry> rows)
+    {
+        foreach (var row in rows)
+        {
+            _ledger.Add(row);
+            if (row.Reason is null) continue;
+            if (!_byReason.TryGetValue(row.Reason,out var group)) _byReason.Add(row.Reason,group = []);
+            group.Add(row);
+        }
+    }
+    private int _indexed;
+    internal Statement StatementOf(long id)
+    {
+        Statement Get(long account)
+        {
+            if (!_statements.TryGetValue(account,out var history)) _statements.Add(account,history = new());
+            return history;
+        }
+        while (_indexed < _ledger.Count)
+        {
+            var entry = _ledger[_indexed++];
+            var debit = Get(entry.DebitAccount);
+            var credit = Get(entry.CreditAccount);
+            debit.Rows.Add(entry);
+            if (credit != debit) credit.Rows.Add(entry);
+            debit.Outgoing = checked(debit.Outgoing + entry.AmountMinor);
+            credit.Incoming = checked(credit.Incoming + entry.AmountMinor);
+        }
+        return Get(id);
+    }
+    internal void RestoreLedger(IEnumerable<LedgerEntry> rows) { _ledger.Clear(); _statements.Clear(); _indexed = 0; _byReason.Clear(); AppendLedger(rows); }
     public long InitialMoney { get; set; }
     public long ExternalIn { get; private set; }
     public long ExternalOut { get; private set; }
@@ -90,7 +131,7 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
         foreach (var pair in tx.InventoryChanges) Inventories[pair.Key] = pair.Value;
         ExternalIn = tx.ExternalInAfter;
         ExternalOut = tx.ExternalOutAfter;
-        _ledger.AddRange(tx.LedgerChanges);
+        AppendLedger(tx.LedgerChanges);
     }
 }
 

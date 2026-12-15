@@ -22,13 +22,30 @@ public sealed partial class SimulationEngine
     }
     private long MinimumFreightHandling(LogisticsState l) => l.VehicleId==0 ? checked(Handling.WorkerVolumePerTick*l.Level) : VehicleHandlingPower(_vehicles[l.VehicleId]);
     private long FreightRemainingSource(LogisticsTripView t) => checked(t.Quantity-t.Freight!.Loaded-t.Freight.Cancelled);
+    private bool SideLoading(long vehicle,long stock) => vehicle != 0 && EconomyRules.EnterpriseSupply is not null &&
+        _equipment.Values.Any(m => m.Deployed == true && m.Storage == stock);
+
+    // Для погрузки из бункера машина должна остановиться рядом, иначе два кузова
+    // навсегда претендуют на одну клетку. Сама техника и товар остаются на месте.
+    private Cell FreightPickup(LogisticsState l,long stock,Cell position,Cell home)
+    {
+        if (!SideLoading(l.VehicleId,stock)) return position;
+        var body = Body(_vehicles[l.VehicleId]);
+        foreach (var cell in RoadNeighbors(position).Where(_map.Walkable)
+            .OrderByDescending(PublicRoadCell).ThenBy(c => Manhattan(c,home)).ThenBy(c => c.Z).ThenBy(c => c.X))
+            if (ControlCellAllowed(body,cell) && !_equipment.Values.Any(e => e.Deployed == true && e.Position == cell))
+                return cell;
+        throw new RuleViolation("NoSafeVehiclePath");
+    }
+
     private long FreightCost(LogisticsState l,LogisticsPlanData p,bool committed=false)
     {
         var source=_economy.Inventories[p.GoodsSource];var home=_economy.Inventories[l.Source].Position;
+        var pickup = FreightPickup(l,p.GoodsSource,source.Position,home);
         var destination=p.Index>=0?_deliveryContracts[p.Index].Position:_economy.Inventories[p.OwnDestination].Position;
-        long approach=FreightTravelTicks(l,_map.FindPath(l.VehicleId==0?home:_economy.Inventories[l.Cargo].Position,source.Position)),delivery=FreightTravelTicks(l,_map.FindPath(source.Position,destination));
+        long approach=FreightTravelTicks(l,_map.FindPath(l.VehicleId==0?home:_economy.Inventories[l.Cargo].Position,pickup)),delivery=FreightTravelTicks(l,_map.FindPath(pickup,destination));
         long returning=FreightTravelTicks(l,_map.FindPath(destination,home));
-        long travel=checked(approach+delivery+(p.Index>=0?Math.Max(returning,delivery+FreightTravelTicks(l,_map.FindPath(source.Position,home))):returning));
+        long travel=checked(approach+delivery+(p.Index>=0?Math.Max(returning,delivery+FreightTravelTicks(l,_map.FindPath(pickup,home))):returning));
         long volume=checked(p.Quantity*_items[p.ItemId].UnitVolume);
         long handling=checked((volume-1)/checked(MinimumFreightHandling(l))+1);
         return checked(l.CrewCapacity*(committed?l.Group.Wage:l.Group.PendingWage??l.Group.Wage)*checked(travel+(p.Index>=0?3:2)*handling));
@@ -41,10 +58,11 @@ public sealed partial class SimulationEngine
         {
             var p=LogisticsPlan(l);if(Storage is not null&&p.OwnDestination!=0&&HasOverflow(p.OwnDestination))throw new RuleViolation("DestinationOverflow");var source=_economy.Inventories[p.GoodsSource];var home=_economy.Inventories[l.Source].Position;
             var destination=p.Index>=0?_deliveryContracts[p.Index].Position:_economy.Inventories[p.OwnDestination].Position;
+            var pickup = FreightPickup(l,p.GoodsSource,source.Position,home);
             long id=_nextId,next=checked(id+1),budget=FreightCost(l,p,true);
-            var f=new FreightState(new(p.GoodsSource),new(p.OwnDestination),[.._map.FindPath(l.VehicleId==0?home:_economy.Inventories[l.Cargo].Position,source.Position)],
-                [.._map.FindPath(source.Position,destination)],[.._map.FindPath(destination,home)],
-                [.._map.FindPath(destination,source.Position)],[.._map.FindPath(source.Position,home)],StageStartedTick:Tick);
+            var f=new FreightState(new(p.GoodsSource),new(p.OwnDestination),[.._map.FindPath(l.VehicleId==0?home:_economy.Inventories[l.Cargo].Position,pickup)],
+                [.._map.FindPath(pickup,destination)],[.._map.FindPath(destination,home)],
+                [.._map.FindPath(destination,pickup)],[.._map.FindPath(pickup,home)],StageStartedTick:Tick);
             long handling=checked((p.Quantity*_items[p.ItemId].UnitVolume-1)/checked(MinimumFreightHandling(l)*l.MinimumCrew)+1);
             long estimatedReceipt=checked(Tick+FreightTravelTicks(l,f.ToSource)+handling+FreightTravelTicks(l,f.ToDestination)+handling);
             if(p.Index>=0 && estimatedReceipt>_deliveryContracts[p.Index].DeadlineTick)throw new RuleViolation("ArrivalAfterDeadline");

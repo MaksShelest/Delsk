@@ -80,6 +80,7 @@ public sealed partial class GameSession
 
     private void RecordTurn(ControllerTurn turn)
     {
+        if (AggregateOnly is not null) { ControllerDecided?.Invoke(turn); return; }
         var mark=Measurements?.Start()??default;
         if (_observationPool is null && (_compactControllerHistory || turn.Observation.EconomicOpportunities is not null))
             PoolControllerHistory();

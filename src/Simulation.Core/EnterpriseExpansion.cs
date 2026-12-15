@@ -114,6 +114,8 @@ public sealed partial class SimulationEngine
         var tx=_economy.Begin(Tick);foreach(var material in level.Materials)tx.RemoveFreeStock(inventory,material.ItemId,material.Quantity);
         if(building is not null)foreach(var cell in cells.Where(cell=>!building.Footprint.Contains(cell)))
             tx.ReserveCapacityVolume(_groundStorage[_plotsByCell[cell].Definition.Id],$"development:{id}",GroundRules.GroundCapacity);
+        if (cover > 0 && ShipmentHold(actor.Id) is > 0 and var hold)
+            tx.ReserveCapacityVolume(inventory,$"development:shipment:{id}",hold);
         if(cover>0)Appropriate(tx,actor.Account,cover,"ProvincialConstructionGrant");
         if(level.PriceMinor>0)tx.Pay(actor.Account,_treasury,level.PriceMinor,building is null?"Construction":"BuildingUpgrade");
         CheckBuildingAccess(anchor,type);tx.Commit();
@@ -141,7 +143,10 @@ public sealed partial class SimulationEngine
         StageReleaseDevelopmentHolds(tx,c);
         if(c.BuildingId==0)tx.CreateInventory(output!.Value,c.Owner,c.Position,level.OutputCapacity);else tx.SetCapacity(output!.Value,level.OutputCapacity);
         long reserve=OperatingGrant(c);if(reserve>0)Appropriate(tx,_actors[c.Owner].Account,reserve,"ProvincialOperatingReserve");
+        var delivery = reserve > 0 && EconomyRules.EnterpriseSupply is not null ? Shipment(_provincial[c.Owner],false) : [];
+        if (delivery.Length > 0) StageShipment(tx,c.InventoryId,delivery);
         tx.Commit();if(reserve>0)MarkOperating(c.Owner);_nextId=next;
+        if (delivery.Length > 0) RecordShipment(c.Owner,c.InventoryId,delivery,c.CommandId);
         BuildingState b;
         if(c.BuildingId==0)
         {
@@ -165,12 +170,17 @@ public sealed partial class SimulationEngine
     private DemolitionCell[] DemolitionCells(BuildingState b)=>_developmentBuildings.TryGetValue(b.Id,out var d)?d.Cells.ToArray():b.Footprint.OrderBy(c=>c.Z).ThenBy(c=>c.X).Select(c=>new DemolitionCell(c,b.Level)).ToArray();
     private void StageReleaseDevelopmentHolds(EconomyTransaction tx,StorageConstruction c)
     {
+        if (OperatingGrant(c) > 0 && ShipmentHold(c.Owner) > 0)
+            tx.ReleaseCapacity(c.InventoryId,$"development:shipment:{c.Id}");
         if(c.Development is null||c.BuildingId==0)return;
         foreach(var cell in c.Development.Cells.Where(cell=>!_buildings[c.BuildingId].Footprint.Contains(cell.Position)))
             tx.ReleaseCapacity(_groundStorage[_plotsByCell[cell.Position].Definition.Id],$"development:{c.Id}");
     }
     private void AddExpectedDevelopmentHolds(Dictionary<(long Inventory,string Hold),long> capacity)
     {
+        foreach (var job in _storageConstruction.Values)
+            if (OperatingGrant(job) > 0 && ShipmentHold(job.Owner) is > 0 and var hold)
+                capacity.Add((job.InventoryId,$"development:shipment:{job.Id}"),hold);
         foreach(var c in _storageConstruction.Values.Where(c=>c.Development is not null&&c.BuildingId!=0))
             foreach(var cell in c.Development!.Cells.Where(cell=>!_buildings[c.BuildingId].Footprint.Contains(cell.Position)))
                 capacity.Add((_groundStorage[_plotsByCell[cell.Position].Definition.Id],$"development:{c.Id}"),GroundRules.GroundCapacity);

@@ -110,9 +110,8 @@ public sealed partial class SimulationEngine
     }
     private void CloseCapitalWindows()
     {
-        foreach (var offer in _offers.Values.OrderBy(o => o.Definition.Id))
+        foreach (var offer in _offers.Values.Where(o => o.Cutoff <= Tick).OrderBy(o => o.Definition.Id))
         {
-            if (offer.Cutoff is null || Tick < offer.Cutoff) continue;
             var requests = offer.Requests.Values.OrderBy(r => r.ActorId).ToArray();
             var future = offer.SupplyRequests.Values.OrderBy(r => r.Supplier.Value).ToArray();
             var allocated = AllocateFixedVolume(requests.Select(r => (r.ActorId, r.Quantity))
@@ -172,6 +171,7 @@ public sealed partial class SimulationEngine
     public void ValidateInvariants()
     {
         InvariantBoundary?.Invoke("$begin");
+        IndexEvents(); // До параллельного чтения истории.
         // Только на закрытом для записи барьере Step. Обе проверки читают
         // первичные данные, используют локальные суммы и собственную копию RNG.
         // С подписчиком на границы сохраняем синхронное профилирование.

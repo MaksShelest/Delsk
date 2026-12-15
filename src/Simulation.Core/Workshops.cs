@@ -122,7 +122,7 @@ public sealed partial class SimulationEngine
         }
         if (_workshopStartSerial < 0 || _workshopTurns.Any(t => t.Value <= 0 || t.Value > _workshopStartSerial || !ProductionUnits().Any(e => e.Definition.Id == t.Key)) ||
             _workshopTurns.Values.Distinct().Count() != _workshopTurns.Count || _workshopTurns.Values.DefaultIfEmpty(0).Max() != _workshopStartSerial ||
-            _workshopStartSerial != _events.Where(e => e.Type == "ProductionBatchStarted").Select(e => e.EntityId).Distinct().LongCount())
+            _workshopStartSerial != EventsOfType("ProductionBatchStarted").Select(e => e.EntityId).Distinct().LongCount())
             throw new CheckpointException("InvalidWorkshopTurns");
         if (EmploymentGroups().Select(g=>g.Id).Distinct().Count()!=EmploymentGroups().Count() || _workshopInstallations.Keys.Any(id=>ProductionUnits().Any(e=>e.Definition.Id==id))) throw new CheckpointException("DuplicateWorkshopIdentity");
         foreach (var e in ProductionUnits())
@@ -136,7 +136,7 @@ public sealed partial class SimulationEngine
             if (_buildings.TryGetValue(parentId, out var b) && !(Development is not null?IndustryRecipeAvailable(b.Type.Id,e.Recipe.Id,Experience(b.Owner,b.Type.Id).TechnologyLevel):b.Type.Levels.Where(l => l.Level <= b.Level).SelectMany(l => l.UnlockedRecipes).Contains(e.Recipe.Id, StringComparer.Ordinal)))
                 throw new CheckpointException("InvalidWorkshopRecipe");
             if (e.Batch is { } batch && (batch.Terms is not { } terms || terms.WageMinor < 0 || terms.ServiceMinorPerFullTick != _config.Economy!.Workshops!.ServiceMinorPerFullTick ||
-                ScenarioValidation.Hash(terms.Recipe) != ScenarioValidation.Hash(e.Recipe) || batch.WorkRequired != checked(e.Recipe.FullStaffTicks * 100) || !_events.Any(v=>v.Type=="WorkshopBatchStarted"&&v.EntityId==batch.Id&&v.ItemId==e.Recipe.Id&&v.AmountMinor==terms.WageMinor&&v.Quantity==terms.ServiceMinorPerFullTick&&v.ReasonCode==e.Definition.Id.ToString(System.Globalization.CultureInfo.InvariantCulture))))
+                ScenarioValidation.Hash(terms.Recipe) != ScenarioValidation.Hash(e.Recipe) || batch.WorkRequired != checked(e.Recipe.FullStaffTicks * 100) || !EventsOfType("WorkshopBatchStarted",batch.Id).Any(v=>v.ItemId==e.Recipe.Id&&v.AmountMinor==terms.WageMinor&&v.Quantity==terms.ServiceMinorPerFullTick&&v.ReasonCode==e.Definition.Id.ToString(System.Globalization.CultureInfo.InvariantCulture))))
                 throw new CheckpointException("InvalidWorkshopBatchTerms");
         }
         foreach (var b in _buildings.Values.Where(b => b.Type.Kind == BuildingKind.Production))

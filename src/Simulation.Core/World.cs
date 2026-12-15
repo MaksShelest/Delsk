@@ -136,6 +136,22 @@ internal sealed class CapitalOffer(CapitalOfferDefinition definition, string bud
     public long? ExpiresAtTick { get; set; }
     public long ReleasedQuantity { get; set; }
     public Dictionary<long, SupplyRequest> SupplyRequests { get; } = [];
+    private CapitalOfferView? _closed;
+    internal CapitalOfferView Snapshot()
+    {
+        // Один снимок закрытой заявки на всё время её публикации.
+        bool closed = Remaining == 0 && Cutoff is null && Requests.Count == 0 && SupplyRequests.Count == 0;
+        if (closed && _closed is { } cached && cached.Window == Window && cached.ReleasedQuantity == ReleasedQuantity &&
+            cached.CreatedTick == CreatedTick && cached.ExpiresAtTick == ExpiresAtTick) return cached;
+        Int128 total = 0;
+        foreach (var request in Requests.Values) total += request.Quantity;
+        foreach (var request in SupplyRequests.Values) total += request.Quantity;
+        var result = new CapitalOfferView(Definition.Id,Definition.ItemId,Remaining,Definition.UnitPriceMinor,
+            Definition.Position,Cutoff,(long)Int128.Min(long.MaxValue,total),Window,Definition.Quantity,
+            CreatedTick,ExpiresAtTick,ReleasedQuantity);
+        if (closed) _closed = result;
+        return result;
+    }
     public Dictionary<long, SaleRequest> Requests { get; } = [];
 }
 internal record SaleRequest(long ActorId, long InventoryId, long Quantity, string Reservation, string CommandId);

@@ -100,8 +100,22 @@ public sealed partial class SimulationEngine
                 if (line is null || excluded.Quantity <= 0 || excluded.Quantity > line.ConstructionQuantity) throw new CheckpointException("InvalidProvincialSupport");
             }
             long delivered = _events.Where(e => e.Type == "ProvincialSupplyDelivered" && e.ActorId?.Value == row.ActorId).Sum(e => e.Quantity);
-            long expectedDelivery = row.SupplyCollected ? row.Supply.Sum(s => s.Quantity) : 0;
+            bool commissioned = _events.Any(e => e.Type == "BuildingConstructed" && e.EntityId == row.SubsidizedConstructionId);
+            long expectedDelivery = row.SupplyCollected ? row.Supply.Sum(s =>
+                EconomyRules.EnterpriseSupply is null || commissioned ? s.Quantity : s.ConstructionQuantity) : 0;
             if (delivered != expectedDelivery) throw new CheckpointException("InvalidProvincialSupport");
+            if (EconomyRules.EnterpriseSupply is not null)
+            {
+                foreach (var line in row.Supply)
+                {
+                    long quantity = !row.SupplyCollected ? 0 : commissioned ? line.Quantity : line.ConstructionQuantity;
+                    var events = _events.Where(e => e.Type == "ProvincialSupplyDelivered" &&
+                        e.ActorId?.Value == row.ActorId && e.ItemId == line.ItemId).ToArray();
+                    if (events.Sum(e => e.Quantity) != quantity || events.Any(e => e.Quantity <= 0 ||
+                        e.AmountMinor != checked(e.Quantity * line.UnitMinor)))
+                        throw new CheckpointException("InvalidProvincialShipment");
+                }
+            }
             bool sold = _events.Any(e => e.Type == "ProvincialOutputPurchased" && e.ActorId?.Value == row.ActorId);
             if (sold != row.OutputSold) throw new CheckpointException("InvalidProvincialSupport");
             if (row.SupplyCollected)
@@ -147,21 +161,36 @@ public sealed partial class SimulationEngine
         RequireIdle(actor);
         RequireActionLocation(actor, command.Action);
         long id = _nextId++;
-        long value = state.SupplyValueMinor;
         var tx = _economy.Begin(Tick);
         tx.CreateInventory(id, actor.Id, ImportTerminal, 1000000000);
-        foreach (var line in state.Supply) tx.AddStock(id, line.ItemId, line.Quantity);
+        var delivery = EconomyRules.EnterpriseSupply is null ? state.Supply : Shipment(state, construction:true);
+        StageShipment(tx,id,delivery);
+        tx.Commit();
+        RecordShipment(actor.Id,id,delivery,command.CommandId);
+        _provincial[actor.Id] = Finish(state with { SupplyInventory = id, SupplyCollected = true });
+    }
+
+    private static ProvincialSupplyLine[] Shipment(ProvincialSupportState state, bool construction) =>
+        [.. state.Supply.Select(s => s with { Quantity = construction ? s.ConstructionQuantity : s.Quantity - s.ConstructionQuantity })
+            .Where(s => s.Quantity > 0)];
+
+    private void StageShipment(EconomyTransaction tx,long id,ProvincialSupplyLine[] delivery)
+    {
+        long value = delivery.Sum(s => checked(s.Quantity * s.UnitMinor));
+        foreach (var line in delivery) tx.AddStock(id, line.ItemId, line.Quantity);
         // Поставка не проходит через импортный остаток и не становится свободной эмиссией в кошельке.
         tx.CreditExternal(_treasury, value, "ProvincialSupportAppropriation");
         tx.DebitExternal(_treasury, value, "ProvincialMaterialSupply");
-        tx.Commit();
-        foreach (var line in state.Supply)
+    }
+
+    private void RecordShipment(long actor,long id,ProvincialSupplyLine[] delivery,string commandId)
+    {
+        foreach (var line in delivery)
         {
             _flows[line.ItemId].ProvincialSupplied = checked(_flows[line.ItemId].ProvincialSupplied + line.Quantity);
             _provincialTotals[line.ItemId] = checked(_provincialTotals.GetValueOrDefault(line.ItemId) + line.Quantity);
-            Emit("ProvincialSupplyDelivered", actor.Id, id, line.ItemId, line.Quantity, checked(line.Quantity * line.UnitMinor), command: command.CommandId);
+            Emit("ProvincialSupplyDelivered", actor, id, line.ItemId, line.Quantity, checked(line.Quantity * line.UnitMinor), command: commandId);
         }
-        _provincial[actor.Id] = Finish(state with { SupplyInventory = id, SupplyCollected = true });
     }
 
     private long ParcelGrant(long actor)
@@ -174,8 +203,19 @@ public sealed partial class SimulationEngine
     {
         if (!firstBuilding || level != 1) return 0;
         if (!_provincial.TryGetValue(actor, out var state) || state.Status != "Open" || state.ConstructionUsed != 0 || state.IndustryId != industry) return 0;
+        if (EconomyRules.EnterpriseSupply is not null && !state.SupplyCollected) throw new RuleViolation("CollectSupplyFirst");
         if (state.ConstructionReserved != price) throw new RuleViolation("NotAvailable");
         return state.ConstructionReserved;
+    }
+
+    // Грунтовый склад уже доступен во время стройки. Занимаем только ту часть,
+    // которая иначе помешала бы автоматической приёмке сырья при вводе здания.
+    private long ShipmentHold(long owner)
+    {
+        if (EconomyRules.EnterpriseSupply is null || !_provincial.TryGetValue(owner, out var state)) return 0;
+        var level = _buildingTypes[state.IndustryId].Levels.Single(l => l.Level == 1);
+        long volume = Shipment(state,false).Sum(s => checked(s.Quantity * _items[s.ItemId].UnitVolume));
+        return Math.Max(0, checked(GroundRules.GroundCapacity + volume - level.InputCapacity));
     }
 
     private long OperatingGrant(StorageConstruction construction)
@@ -267,7 +307,12 @@ public sealed partial class SimulationEngine
     private long ProvincialSellable(long actor, string item, long requested)
     {
         if (!_provincial.TryGetValue(actor, out var state)) return requested;
+        if (EconomyRules.EnterpriseSupply is not null && !state.SupplyCollected) return requested;
         long restricted = state.Supply.Where(line => line.ItemId == item).Sum(line => line.Remaining);
+        // До ввода и при отмене не блокируем собственное сырьё, которое город ещё не поставил.
+        if (EconomyRules.EnterpriseSupply is not null && (state.OperatingUsed == 0 ||
+            !EventsOfType("BuildingConstructed",state.SubsidizedConstructionId).Any()))
+            restricted -= state.Supply.Where(s => s.ItemId == item).Sum(s => s.Quantity-s.ConstructionQuantity);
         if (restricted <= 0) return requested;
         long free = _economy.Inventories.Values.Where(inventory => inventory.Owner == actor).Sum(inventory => inventory.Free(item));
         return Math.Min(requested, Math.Max(0, checked(free - restricted)));
@@ -316,7 +361,15 @@ public sealed partial class SimulationEngine
             quantities[item] = (checked(row.Quantity + quantity), checked(row.Construction + (construction ? quantity : 0)));
         }
         foreach (var material in level.Materials) Add(material.ItemId, material.Quantity, true);
-        foreach (var ingredient in recipe.Ingredients) Add(ingredient.ItemId, ingredient.Quantity, false);
+        long batches = 1;
+        if (EconomyRules.EnterpriseSupply is { } rules)
+        {
+            long volume = recipe.Ingredients.Sum(i => checked(i.Quantity * _items[i.ItemId].UnitVolume));
+            batches = Math.Min(rules.StartBatches, level.InputCapacity / volume);
+            if (batches < 1) throw new RuleViolation("NoCapacity");
+            operating = checked(batches * (recipe.RequiredStaff * level.WageMinor * recipe.FullStaffTicks + recipe.EnergyPerBatchMinor));
+        }
+        foreach (var ingredient in recipe.Ingredients) Add(ingredient.ItemId, checked(batches * ingredient.Quantity), false);
         var lines = quantities.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair =>
         {
             long unit = ProvincialUnit(pair.Key);

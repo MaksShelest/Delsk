@@ -41,7 +41,7 @@ public static class ContextActions
                     Add("machine:stop:"+e.Id.Value,L("Остановить технику","Stop equipment"),new(ActionKind.SetEquipmentMode,Equipment:e.Id,Mode:EquipmentMode.Off));
                 else
                 {
-                    Add("machine:start:"+e.Id.Value,L("Начать добычу","Start mining"),new(ActionKind.StartHarvesting,Equipment:e.Id,ItemId:type.ItemId,Quantity:level.CycleQuantity));
+                    Add("machine:start:"+e.Id.Value,L("Начать добычу","Start mining"),new(ActionKind.StartHarvesting,Equipment:e.Id,ItemId:e.ResourceItem??type.ItemId,Quantity:level.ForResource(e.ResourceItem??type.ItemId).CycleQuantity));
                     Add("machine:auto:"+e.Id.Value,L("Автоматическая добыча","Automatic extraction"),new(ActionKind.SetEquipmentMode,Equipment:e.Id,Mode:EquipmentMode.Automatic));
                 }
                 Add("machine:pack:"+e.Id.Value,L("Забрать технику","Pick up equipment"),new(ActionKind.PackEquipment,Equipment:e.Id));

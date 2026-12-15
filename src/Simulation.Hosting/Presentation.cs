@@ -6,6 +6,7 @@ public readonly record struct PresentationPoint(float X, float Z);
 public record PresentationActor(long Id, bool Human, int X, int Z, bool Busy,
     int OffsetX = SimulationEngine.TravelCenter, int OffsetZ = SimulationEngine.TravelCenter, int FacingX = 0, int FacingZ = -1)
 {
+    [System.Text.Json.Serialization.JsonIgnore] public HandcartView? Handcart {get;init;}
     public long VehicleId {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] public PedestrianMotion Motion {get;init;}
 }
@@ -49,7 +50,7 @@ public static class Presentation
         {
             var travel = engine.TravelOf(p.Id);
             return new PresentationActor(p.Id.Value, p.Id.Value == humanId, p.Position.X, p.Position.Z, p.Busy,
-                travel.OffsetX, travel.OffsetZ, travel.FacingX, travel.FacingZ){VehicleId=fleet?.Vehicles.FirstOrDefault(v=>v.Driver==p.Id.Value)?.Id??0,Motion=engine.PedestrianMotionOf(p.Id.Value)};
+                travel.OffsetX, travel.OffsetZ, travel.FacingX, travel.FacingZ){VehicleId=fleet?.Vehicles.FirstOrDefault(v=>v.Driver==p.Id.Value)?.Id??0,Handcart=engine.HandcartOf(p.Id),Motion=engine.PedestrianMotionOf(p.Id.Value)};
         }).ToArray();
         var markers = new List<PresentationMarker>();
         foreach (var cell in engine.BlockedCells().OrderBy(c => c.X).ThenBy(c => c.Z))

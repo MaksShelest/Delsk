@@ -38,7 +38,7 @@ public sealed partial class SimulationEngine
         foreach (var a in _actors.Values)
         {
             if (_economy.Accounts[a.Account].Kind != "Participant" || _economy.Inventories[a.Inventory].Owner != a.Id ||
-                _economy.Inventories[a.Inventory].Capacity != _config.Participants.Single(p => p.Id == a.Id).InventoryCapacity)
+                _economy.Inventories[a.Inventory].Capacity != PersonalCapacity(a.Id))
                 throw new CheckpointException("InvalidParticipantReference");
             balances[a.Account] = _config.Participants.Single(p => p.Id == a.Id).CashMinor;
         }

@@ -52,9 +52,9 @@ public sealed partial class SimulationEngine
         // The latest completed production period is distinct from current-period receipts.
         var last = _demandPeriods.LastOrDefault();
         long gross = last?.GrossOutputBaseMinor ?? _flows.Values.Sum(f => checked((f.Harvested + f.Produced) * _items[f.Id].BasePriceMinor));
-        long delivered = _events.AsEnumerable().Reverse().TakeWhile(e => e.Tick > start).Where(e => e.Type == "CapitalSaleSettled").Sum(e => e.Quantity);
+        long delivered = PeriodReceipts("CapitalSaleSettled",start).Sum(e => e.Quantity);
         var contracts = _deliveryContracts.Where(c => c.CapitalOfferId != 0 && c.CreatedTick > start && c.CreatedTick <= Tick).ToArray();
-        long contractDelivered = _events.AsEnumerable().Reverse().TakeWhile(e => e.Tick > start).Where(e => e.Type == "DeliveryReceived" &&
+        long contractDelivered = PeriodReceipts("DeliveryReceived",start).Where(e =>
             _deliveryContracts.Any(c => c.Id == e.EntityId && c.CapitalOfferId != 0)).Sum(e => e.Quantity);
         return new("capital-reference-v1", participants, checked(participants.Sum(p => p.CapitalMinor) + municipal), municipal,
             _population, checked(_population - _unemployed), _unemployed,
@@ -90,6 +90,7 @@ public sealed partial class SimulationEngine
         foreach (var logistics in _logistics.Values.Where(l => l.Owner == actor.Value && l.VehicleId==0))
             equipment = checked(equipment + Logistics.PurchasePriceMinor + (logistics.Level > 1 && Logistics.Upgrade is { } upgrade
                 ? checked(upgrade.PriceMinor + upgrade.Materials.Sum(m => checked(m.Quantity * _items[m.ItemId].BasePriceMinor))) : 0));
+        if (_handcarts.ContainsKey(actor.Value)) equipment = checked(equipment + EconomyRules.EnterpriseSupply!.CartPriceMinor);
         equipment=checked(equipment+_vehicles.Values.Where(v=>v.Owner==actor).Sum(v=>Model(v.ModelId).PriceMinor+VehicleKitInvestment(v.Id)));
         buildings=checked(buildings+_platforms.Values.Where(p=>p.Group.Owner==actor.Value&&!Demolished(p.Building)).Sum(p=>Fleet!.Platforms.Where(u=>u.Level<=p.Level||p.Installation?.Level==u.Level).Sum(u=>checked(u.PriceMinor+u.Materials.Sum(m=>m.Quantity*_items[m.ItemId].BasePriceMinor)))));
         // Current contracts are fully funded. Unrecognised promises and contingent fines are not debt/assets.
@@ -150,9 +151,15 @@ public sealed partial class SimulationEngine
         }
         if (_cityStage != previous) Emit("CityStageUpdated", entity: _cityStage.Stage, quantity: _cityStage.Candidate);
     }
+    private IEnumerable<SimulationEvent> PeriodReceipts(string type,long start)
+    {
+        var receipts = EventsOfType(type);
+        for (int i = receipts.Count - 1; i >= 0 && receipts[i].Tick > start; --i) yield return receipts[i];
+    }
+
     private void ValidateCityStage()
     {
-        var last = _events.LastOrDefault(e => e.Type == "CityStageUpdated");
+        var last = EventsOfType("CityStageUpdated").LastOrDefault();
         if (last is null ? _cityStage != new CityStageState() :
             _cityStage.Stage != last.EntityId || _cityStage.Candidate != last.Quantity || _cityStage.SinceTick != last.Tick)
             throw new CheckpointException("InvalidCityStageJournal");

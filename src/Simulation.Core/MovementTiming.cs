@@ -160,7 +160,28 @@ public sealed partial class SimulationEngine
             var at=job.Path[job.PathIndex];var next=job.Path[job.PathIndex+1];
             if(!_map.Walkable(next)){job.CompletionTick=checked(Tick+1);return;}
             if(UsesFreeVehicleControl&&PedestrianTrafficBlocked(next,actor.Id))
-            {job.TrafficWaitTime=checked(job.TrafficWaitTime+budget);job.CompletionTick=TimedMoveForecast(actor,job);return;}
+            {
+                job.TrafficWaitTime = checked(job.TrafficWaitTime + budget);
+                job.CompletionTick = TimedMoveForecast(actor,job);
+                // Встречная машина может ждать ровно ту клетку, на которой стоит пешеход.
+                // Ищем обход тем же планировщиком. Вход на новое ребро оплачивается с начала.
+                if (EconomyRules.EnterpriseSupply is not null && job.TrafficWaitTime >= MotionTimeScale &&
+                    (job.TrafficWaitTime / MotionTimeScale) % 4 == 1)
+                {
+                    try
+                    {
+                        var path = PersonalMovementPath(actor,job.Path[^1]);
+                        if (path.Length > 1 && path[1] != next)
+                        {
+                            actor.Job = new(job.Id,"Move",Tick,checked(Tick+PersonalPathTicks(actor,path)),path,
+                                "",0,"",job.CommandId) { TimedEdges = new long[path.Length-1] };
+                            Emit("PedestrianDetour",actor.Id,job.Id,command:job.CommandId);
+                        }
+                    }
+                    catch (RuleViolation) { /* Свободного обхода пока нет. */ }
+                }
+                return;
+            }
             long required=job.TimedEdges is {} timing?(timing[job.PathIndex]==0?timing[job.PathIndex]=PersonalEdgeTimeUnits(actor,at,next):timing[job.PathIndex]):PersonalEdgeTimeUnits(actor,at,next),spent=Math.Min(budget,required-job.SegmentTicks);budget-=spent;job.SegmentTicks=checked(job.SegmentTicks+(int)spent);
             if(job.SegmentTicks<required)break;
             job.SegmentTicks=0;++job.PathIndex;actor.Position=next;actor.OffsetX=actor.OffsetZ=TravelCenter;_economy.Inventories[actor.Inventory].Position=next;SyncDrivenVehicle(actor);
