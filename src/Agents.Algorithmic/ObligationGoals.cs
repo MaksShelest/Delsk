@@ -96,7 +96,7 @@ public sealed partial class AlgorithmicController
         foreach(var c in AuctionCandidates(o))yield return c;
         foreach(var p in SupportResponses(o))yield return p;
         foreach(var n in NegotiationResponses(o))yield return n;
-        foreach(var c in LogisticsCandidates(o).Where(c=>c.Steps.Length==1 && c.Steps[0].Action.Kind is ActionKind.QueueLogisticsJob or ActionKind.SetLogisticsEnabled))yield return c;
+        foreach(var c in LogisticsCandidates(o).Where(c=>c.Steps.Length==1 && c.Steps[0].Action.Kind is ActionKind.QueueLogisticsJob or ActionKind.SetLogisticsEnabled or ActionKind.SetTransportRoute))yield return c;
     }
     private IEnumerable<Candidate> WageCandidates(ControllerObservation o)
     {

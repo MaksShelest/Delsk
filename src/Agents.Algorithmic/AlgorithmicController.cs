@@ -298,9 +298,21 @@ public sealed partial class AlgorithmicController
             var offer = BestOffer(o, node.ItemId, q, node.Position);
             if (q <= 0 || offer is null || !Reachable(o, node.Position)) continue;
             q = Math.Min(q, offer.RemainingQuantity);
-            var steps = Acquire(o, node.ItemId, q);
+            // Не тратим входной запас цеха на свободную продажу, когда можно
+            // взять этот же лот прямо из накопителя. Договоры имеют свой план и срок.
+            var stock = o.Equipment.Where(e => e.Deployed == true && e.Motion is null)
+                .Select(e => Inventory(o,e.StorageId))
+                .Where(i => Free(i,node.ItemId) >= q && Reachable(o,i.Position))
+                .OrderBy(i => Distance(o.Map,o.Participant.Position,i.Position)).ThenBy(i => i.Id.Value)
+                .FirstOrDefault();
+            var steps = stock is null ? Acquire(o, node.ItemId, q) : new List<PlanStep>();
             if (steps is null) continue;
-            var origin = AcquisitionPosition(o, node.ItemId, q);
+            if (stock is not null)
+            {
+                Move(steps,o.Participant.Position,stock.Position);
+                steps.Add(StockTransfer(stock,carrier,node.ItemId,q));
+            }
+            var origin = stock?.Position ?? AcquisitionPosition(o, node.ItemId, q);
             if (Distance(o.Map, origin, offer.Position) < 0) continue;
             Move(steps, origin, offer.Position);
             steps.Add(new(new(ActionKind.SellAvailableToCapital, ItemId: node.ItemId, Quantity: q, OfferId: offer.Id)));

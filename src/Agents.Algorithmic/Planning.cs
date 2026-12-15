@@ -78,7 +78,9 @@ public sealed partial class AlgorithmicController
     private long Need(ControllerObservation o,string item)
     {
         long need=o.Enterprises.SelectMany(e=>ProductionWorkplaces(e).Select(l=>l.Unit)).Where(e=>o.Map.Recipes.Single(r=>r.Id==e.RecipeId).Uses(item)).Sum(e=>{
-            var r=o.Map.Recipes.Single(r=>r.Id==e.RecipeId);var ingredient=r.Ingredients.Single(i=>i.ItemId==item);return Math.Max(0,Math.Max(ingredient.Quantity,InputTarget(o,Inventory(o,e.InputId),r,ingredient)/2)-Free(Inventory(o,e.InputId),item));});
+            var r=o.Map.Recipes.Single(r=>r.Id==e.RecipeId);var ingredient=r.Ingredients.Single(i=>i.ItemId==item);
+            var input=Inventory(o,e.InputId);
+            return Math.Max(0,Math.Max(ingredient.Quantity,InputTarget(o,input,r,ingredient)/2)-Free(input,item)-FreightDue(o,input.Id,item));});
         need=checked(need+o.OwnDeliveryContracts.Where(c=>c.Supplier==Actor && c.ClosedTick is null && c.ItemId==item).Sum(c=>c.UnprovidedQuantity));
         long incoming=o.OwnMarketAllocations.Where(c=>c.Buyer==Actor && c.ItemId==item).Sum(c=>c.RemainingQuantity)+
             (UsesEconomicPlanning?0:o.OwnMarketBids.Where(b=>o.MarketOffers.Any(m=>m.Id==b.OfferId && m.ItemId==item)).Sum(b=>b.Quantity));

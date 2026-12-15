@@ -39,9 +39,7 @@ public sealed partial class AlgorithmicController
                 long free = Free(input, item);
                 long remaining = workLeft + free / material.Quantity * cycle;
                 long room = InputSpace(o, input, recipe, item);
-                if (room == 0 || o.OwnLogistics.Any(l => l.EnterpriseId == enterprise.Id && l.InboundEnabled &&
-                    l.Trip is { } trip && trip.ItemId == item && trip.InboundSource.Value != 0 && trip.Quantity >= material.Quantity))
-                    continue;
+                if (room == 0 || FreightDue(o,input.Id,item) >= material.Quantity) continue;
 
                 // Вместимость ограничивает горизонт. Другим компонентам рецепта оставляется место.
                 long cap = Math.Min(room, checked(material.Quantity * Math.Max(2L, 2 * _state.Settings.BatchQuantity / material.Quantity)));
@@ -83,8 +81,7 @@ public sealed partial class AlgorithmicController
         long personal = Math.Min(cap, FreeVolume(carrier) / volume);
         var stores = o.Inventories.Where(i => i.Id != carrier.Id && i.Id != input.Id &&
             !o.Enterprises.Any(e => e.InputId == i.Id) &&
-            (o.Fleet is null || o.Fleet.Vehicles.All(v => v.Vehicle.CargoInventory != i.Id)) &&
-            Free(i, item) >= minimum);
+            Free(i, item) >= minimum && PersonalSupplyStore(o,i.Id));
         foreach (var source in stores)
         {
             long firstLeg = RouteTicks(o, o.Participant.Position, source.Position);
@@ -104,7 +101,9 @@ public sealed partial class AlgorithmicController
                     trips.Add(new(quantity, travel + 2 * HandlingTicks(o, quantity * volume), steps.ToArray()));
                 }
             }
-            AddVehicleTrips(o, source, input, material, cap, stock, cycle, trips);
+            // Для двух кузовов на одной клетке прямой Transfer невозможен.
+            if (o.Fleet is null || o.Fleet.Vehicles.All(v => v.Vehicle.CargoInventory != source.Id))
+                AddVehicleTrips(o, source, input, material, cap, stock, cycle, trips);
         }
         foreach (var node in o.Map.ResourceNodes.Where(n => n.ItemId == item && AvailableResource(o, n, minimum)))
         {

@@ -12,6 +12,21 @@ public sealed partial class AlgorithmicController
     private static ControllerObservation SupplySources(ControllerObservation o, ControllerInventory input) =>
         RecipeStaffing(o) ? o with { Inventories = [..o.Inventories.Where(i => i.Id != input.Id)] } : o;
 
+    // У развёрнутой мобильной машины бункер и кузов имеют один ID.
+    // Бункер доступен владельцу пешком. В пути и в управляемом кузове товар
+    // забирать нельзя. Фактический свободный остаток дополнительно учитывает бронь.
+    private static bool PersonalSupplyStore(ControllerObservation o, InventoryId id)
+    {
+        if (o.OwnLogistics.Any(l => l.CargoInventory == id &&
+            (l.VehicleId == 0 || l.Trip is not null || l.Enabled || l.InboundEnabled))) return false;
+        if (o.Equipment.FirstOrDefault(e => e.StorageId == id) is { } machine)
+            return machine.Deployed != false && machine.Motion is null;
+        return o.Fleet is null || o.Fleet.Vehicles.All(v => v.Vehicle.CargoInventory != id || v.State == "Parked");
+    }
+
+    private static bool BlockedHopper(ControllerObservation o, InventoryId id) =>
+        o.Equipment.Any(m => m.StorageId == id && m.Deployed != false && m.ReasonCode == "NoOutputSpace");
+
     private long InputTarget(ControllerObservation o,ControllerInventory input,RecipeDefinition recipe,MaterialCost ingredient)
     {
         if(recipe.Ingredients.Length==1)return RecipeStaffing(o)

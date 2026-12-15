@@ -4,6 +4,38 @@ namespace Agents.Algorithmic;
 
 public sealed partial class AlgorithmicController
 {
+    private Candidate? ExtractionRoute(ControllerObservation o, LogisticsView system, EnterpriseView e,
+        ControllerInventory input, RecipeDefinition recipe)
+    {
+        if (system.VehicleId == 0 || !e.Enabled || o.Equipment.IsEmpty ||
+            o.Development?.Preparing.Contains(e.Id.Value) == true ||
+            o.Development?.Projects.Any(p => p.BuildingId == e.Id.Value) == true) return null;
+
+        // Один прямой маршрут на машину. SetTransportRoute заменяет его, поэтому
+        // не вытесняем чужую задачу. Очередь склада и договоров остаётся в Core.
+        var assigned = system.Queue.FirstOrDefault(j => j.Enabled && j.Source.Value != 0);
+        if (assigned is not null && system.InboundEnabled) return null;
+        foreach (var part in recipe.Ingredients)
+        {
+            string item = part.ItemId;
+            if (InputSpace(o,input,recipe,item) == 0 ||
+                Free(input,item) + FreightDue(o,input.Id,item) >= InputTarget(o,input,recipe,part)) continue;
+            var hopper = o.Equipment.Where(m => m.Deployed == true && m.Motion is null &&
+                    (assigned is null || assigned.Source == m.StorageId && assigned.Destination == input.Id && assigned.ItemId == item) &&
+                    Free(Inventory(o,m.StorageId),item) > 0)
+                .OrderByDescending(m => m.ReasonCode == "NoOutputSpace")
+                .ThenBy(m => Distance(o.Map,input.Position,m.Position)).ThenBy(m => m.Id.Value).FirstOrDefault();
+            if (hopper is null) continue;
+            if (assigned is null)
+                return One("ConfigureInbound","Extraction:"+item,210000,new(ActionKind.SetTransportRoute,
+                    Logistics:system.Id,Source:hopper.StorageId,Destination:input.Id,ItemId:item,Enabled:true));
+            if (!system.InboundEnabled)
+                return One("ConfigureInbound","ResumeExtraction:"+item,205000,new(ActionKind.SetLogisticsEnabled,
+                    Logistics:system.Id,Direction:LogisticsDirection.Inbound,Enabled:true));
+        }
+        return null;
+    }
+
     private IEnumerable<Candidate> LogisticsCandidates(ControllerObservation o)
     {
         if(!_state.Settings.LogisticsEnabled)yield break;
@@ -35,12 +67,14 @@ public sealed partial class AlgorithmicController
                 else if(!system.Enabled)yield return One("ConfigureContract","EnableOutput",790000,new(ActionKind.SetLogisticsEnabled,Logistics:system.Id,Direction:LogisticsDirection.Output,Enabled:true));
             }
             if(contract is not null)continue;
-            if(o.Account.AvailableMinor<(UsesStrategicMedium ? OperatingReserve(o) : _state.Settings.CashReserveMinor) && contract is null && system.Trip is null)
+            if(o.Account.AvailableMinor<(UsesStrategicMedium ? OperatingReserve(o) : _state.Settings.CashReserveMinor))
             {
+                if (system.Trip is not null) continue;
                 if(system.Enabled)yield return One("PauseLogistics","CashReserve",250000,new(ActionKind.SetLogisticsEnabled,Logistics:system.Id,Direction:LogisticsDirection.Output,Enabled:false));
                 if(system.InboundEnabled)yield return One("PauseLogistics","InboundCashReserve",250000,new(ActionKind.SetLogisticsEnabled,Logistics:system.Id,Direction:LogisticsDirection.Inbound,Enabled:false));
                 continue;
             }
+            if (ExtractionRoute(o,system,e,input,r) is { } supply) yield return supply;
             if(!UsesStrategicMedium && destination is not null && Free(output,r.OutputItem)>0)
             {
                 if(!system.Queue.Any(j=>j.OwnDestination==destination.InputId && j.Enabled))
