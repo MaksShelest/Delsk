@@ -131,7 +131,7 @@ public sealed partial class SimulationEngine
         var result = new ControllerObservation(o.Tick, o.Participant, o.Account,
             o.OwnInventories.Select(i => new ControllerInventory(i.Id, i.Position, i.Capacity,
                 i.OccupiedVolume, i.ReservedCapacity, [.. i.Stock])).ToImmutableArray(),
-            [.. o.OwnEnterprises], [.. o.CapitalOffers], [.. o.Plots],
+            [.. o.OwnEnterprises], _controllerBatchOffers ?? o.CapitalOffers.ToImmutableArray(), [.. o.Plots],
             o.OwnBuildings.Select(b => new ControllerBuilding(b.Id, b.TypeId, b.Kind, b.Level,
                 b.Position, [.. b.Footprint], b.InputId, b.OutputId)).ToImmutableArray(),
             o.BuildingTypes.Select(t => new ControllerBuildingType(t.Id, t.Kind, [.. t.Footprint],

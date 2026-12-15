@@ -18,6 +18,7 @@ public sealed partial class SimulationEngine
         return new([..layout.RoadCorridorCells],[..available],[..layout.RoadCenterCells.Where(c=>!UsesFreeVehicleControl&&legal.Contains(c)&&!turns.Contains(c)&&RoadNeighbors(c).Count(paved.Contains)<3)]);
     }
     private WorldView? _controllerBatchView;
+    private ImmutableArray<CapitalOfferView>? _controllerBatchOffers;
     private CityEconomy? _controllerBatchEconomy;
     private ImmutableArray<MarketPricePoint>? _controllerBatchPrices,_controllerBatchHistory;
     private ImmutableArray<ResourceSiteView>? _controllerBatchResources;
@@ -31,6 +32,7 @@ public sealed partial class SimulationEngine
         {
             ObservationBoundary?.Invoke("begin", 0);
             _controllerBatchView=Inspect();
+            _controllerBatchOffers = _controllerBatchView.CapitalOffers.ToImmutableArray();
             ObservationBoundary?.Invoke("inspect", 0);
             _controllerBatchEconomy=PublicEconomy();
             ObservationBoundary?.Invoke("public-economy", 0);
@@ -45,6 +47,6 @@ public sealed partial class SimulationEngine
             return results;
         }
         finally
-        {_checkedRoutes.Clear();_controllerBatchNavigation=null;_controllerBatchView=null;_controllerBatchEconomy=null;_controllerBatchPrices=null;_controllerBatchHistory=null;_controllerBatchResources=null;_controllerBatchParcels=null;}
+        {_checkedRoutes.Clear();_controllerBatchNavigation=null;_controllerBatchView=null;_controllerBatchOffers=null;_controllerBatchEconomy=null;_controllerBatchPrices=null;_controllerBatchHistory=null;_controllerBatchResources=null;_controllerBatchParcels=null;}
     }
 }
