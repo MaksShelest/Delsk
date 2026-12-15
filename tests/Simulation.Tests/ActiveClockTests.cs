@@ -34,4 +34,47 @@ public class ActiveClockTests
         clock.Observe(253, 7160, "paused");
         Assert.Null(clock.BeforePause);
     }
+
+    [Fact]
+    public void ExportDoesNotReplaceSimulationRatesWithZeros()
+    {
+        var clock = new ActiveClock(0, 120);
+        for (int i = 0; i < 60; i++) clock.Observe(i, i * 2, "running");
+        var first = clock.Observe(60, 120, "exporting");
+        Assert.Equal(2, first.Last30);
+        Assert.Equal(2, first.Last60);
+        Assert.Null(first.Eta);
+        for (int i = 61; i < 180; i++) clock.Observe(i, 120, "exporting");
+        var final = clock.Observe(180, 120, "completed");
+        Assert.Equal(180, final.Active);
+        Assert.Equal(60, clock.SimulationSeconds);
+        Assert.Equal(120, clock.ExportSeconds);
+        Assert.Equal(2, final.Average);
+        Assert.Equal(2, final.Last30);
+        Assert.Equal(2, final.Last60);
+        Assert.Equal(0, final.Stalled);
+        Assert.Null(final.Eta);
+    }
+
+    [Fact]
+    public void SavingKeepsWindowsAndShortRunsDoNotAcquireSpuriousSamples()
+    {
+        var clock = new ActiveClock(0, 100);
+        clock.Observe(0, 0, "model-preflight");
+        for (int i = 0; i < 30; i++) clock.Observe(10 + i, i, "running");
+        Assert.Equal(1, clock.Observe(40, 30, "checkpointing").Last30);
+        var resumed = clock.Observe(120, 30, "running");
+        Assert.Equal(80, clock.CheckpointSeconds);
+        Assert.Equal(120, resumed.Active);
+        Assert.Equal(1, resumed.Last30);
+        Assert.Null(resumed.Last60);
+        Assert.Equal(70, resumed.Eta);
+        clock.Observe(121, 31, "cancelled");
+        clock.Observe(123, 31, "exporting");
+        var stopped = clock.Observe(243, 31, "cancelled");
+        Assert.Equal(31, clock.SimulationSeconds);
+        Assert.Equal(1, stopped.Average);
+        Assert.Null(stopped.Last60);
+        Assert.Null(stopped.Eta);
+    }
 }
