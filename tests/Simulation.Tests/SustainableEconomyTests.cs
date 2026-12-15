@@ -100,6 +100,9 @@ public sealed class SustainableEconomyTests
         s.AttachControllers(world.Participants.Select(p => (IController)new SelfBallotController(new(p.Id))).ToArray());
         var recipe = world.Recipes.Single(r => r.Id == StartingSpecializations.Direction(industry)!.RecipeId);
         var level = world.BuildingTypes!.Single(b => b.Id == industry).Levels.Single(l => l.Level == 1);
+        var offered = PlayerDesk.Read(s.Engine,new(1));
+        Assert.Contains("партий — 3", FriendlyGuidance.Read(offered,world,"ru").DetailRu);
+        Assert.Contains("3 batches", FriendlyGuidance.Read(offered,world,"en").DetailEn);
         Step(s,new(ActionKind.AcceptProvincialSupport));
         Step(s,new(ActionKind.AcceptProvincialSupport),accepted:false);
         Move(s,s.Engine.FleetOf(new(1))!.Dealer);
@@ -108,6 +111,9 @@ public sealed class SustainableEconomyTests
         long plot = world.Plots!.Single(p => p.Position == anchor).Id;
         Move(s,anchor);
         Step(s,new(ActionKind.BuyPlot,Plot:new(plot)));
+        var collecting = PlayerDesk.Read(s.Engine,new(1));
+        Assert.Contains("готовый цех", FriendlyGuidance.Read(collecting,world,"ru").DetailRu);
+        Assert.Contains("finished plant", FriendlyGuidance.Read(collecting,world,"en").DetailEn);
         Move(s,world.CapitalDemand!.Terminal);
         Step(s,new(ActionKind.CollectProvincialSupply));
         Step(s,new(ActionKind.CollectProvincialSupply),accepted:false);
