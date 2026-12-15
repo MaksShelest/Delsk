@@ -102,13 +102,8 @@ public sealed partial class AlgorithmicController
         if (machine.Mode != EquipmentMode.Automatic && funds > 0)
             return One("MechanizedSupply",item,1,new(ActionKind.SetEquipmentMode,Equipment:machine.Id,Mode:EquipmentMode.Automatic));
 
-        if (system is not null)
-        {
-            if (funds > 0 && !system.Queue.Any(j => j.Enabled && j.Source == machine.StorageId && j.Destination == input.Id))
-                return One("ConfigureInbound",item,1,new(ActionKind.SetTransportRoute,Logistics:system.Id,Source:machine.StorageId,
-                    Destination:input.Id,ItemId:item,Enabled:true));
-            return null;
-        }
+        // Обслуживание уже назначенной машины доступно и занятому владельцу через LogisticsCandidates.
+        if (system is not null) return null;
         var owned = fleet.Vehicles.FirstOrDefault(v => v.Model.EquipmentTypeId is null && !v.Model.MaterialsOnly && v.Logistics.Value == 0);
         if (owned is not null)
         {

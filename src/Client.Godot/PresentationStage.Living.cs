@@ -47,9 +47,17 @@ public partial class PresentationStage
     private static void ResetLimbs(Mover mover)
     {
         Pose(mover.LegL,mover.LegLRest);Pose(mover.LegR,mover.LegRRest);
-        Pose(mover.ArmL,mover.ArmLRest);Pose(mover.ArmR,mover.ArmRRest);
+        if(mover.Towing)Grasp(mover);
+        else{Pose(mover.ArmL,mover.ArmLRest);Pose(mover.ArmR,mover.ArmRRest);}
         var body=mover.Hips??mover.Bob;
         if(body is not null){body.Position=mover.HipsRestPos;body.Rotation=mover.HipsRest;}
+    }
+
+    private static void Grasp(Mover mover)
+    {
+        // У рига руки развёрнуты за спину к поперечной рукоятке.
+        Pose(mover.ArmL,mover.ArmLRest with {X=.88f});
+        Pose(mover.ArmR,mover.ArmRRest with {X=.88f});
     }
 
     private static void Pose(Node3D? joint,Vector3 rest){if(joint is not null)joint.Rotation=rest;}
@@ -94,8 +102,11 @@ public partial class PresentationStage
     {
         Ease(mover.LegL,mover.LegLRest,angle,delta);
         Ease(mover.LegR,mover.LegRRest,-angle,delta);
-        Ease(mover.ArmL,mover.ArmLRest,-angle*0.72f,delta);
-        Ease(mover.ArmR,mover.ArmRRest,angle*0.72f,delta);
+        if(!mover.Towing)
+        {
+            Ease(mover.ArmL,mover.ArmLRest,-angle*0.72f,delta);
+            Ease(mover.ArmR,mover.ArmRRest,angle*0.72f,delta);
+        }
         var body=mover.Hips??mover.Bob;
         if(body is null)return;
         float k=1f-Mathf.Exp(-delta*12f);

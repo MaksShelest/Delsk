@@ -161,7 +161,7 @@ internal sealed class RunProgress : IDisposable
             CpuSeconds = cpu, CpuLoad = load, AllocatedBytes = GC.GetTotalAllocatedBytes(false),
             Version = 3, Status = _status, Phase = _status, Tick = tick, LastCompletedTick = tick, Target = _target, StartTick = _start,
             Percent = 100d * progressed / Math.Max(1, _target - _start), ElapsedSeconds = seconds,
-            _active.BeforePause,
+            _active.BeforePause, _active.SimulationSeconds, _active.CheckpointSeconds, _active.ExportSeconds,
             ActiveSeconds = rates.Active, PauseSeconds = rates.Paused, ModelWaitSeconds = rates.Waiting,
             TicksPerSecond = rates.Average, TicksPerSecond30 = rates.Last30, TicksPerSecond60 = rates.Last60,
             EtaWindowSeconds = rates.Window, StalledSeconds = rates.Stalled, CheckpointBytes = _checkpointBytes,
@@ -172,7 +172,7 @@ internal sealed class RunProgress : IDisposable
                 RevalidatedSelections = _selected, AppliedDecisions = _applied, Fallbacks = _resolved - _selected,
                 FallbackReasons = _fallback },
             RecentTicksPerSecond = recent,
-            AverageTickMilliseconds = progressed > 0 && rates.Active > 0 ? Math.Round(rates.Active * 1000d / progressed, 3) : (double?)null,
+            AverageTickMilliseconds = progressed > 0 && _active.SimulationSeconds > 0 ? Math.Round(_active.SimulationSeconds * 1000d / progressed, 3) : (double?)null,
             EstimatedRemainingSeconds = rates.Eta,
             LastAdvancedAt = _lastAdvancedAt, ExportMilliseconds = _exportMilliseconds,
             WorkingSetBytes = process.WorkingSet64, PeakWorkingSetBytes = process.PeakWorkingSet64,
@@ -180,7 +180,7 @@ internal sealed class RunProgress : IDisposable
             LastSuccessfulAction = _lastSuccessfulAction, CheckpointTick = _checkpointTick,
             CheckpointWarning = _checkpointWarning, Failure = _failure, ModelQueue = _modelQueue(),
             _session.WaitingForModel, _session.Engine.WaitingForBallots, HeartbeatAt = DateTimeOffset.UtcNow,
-            Scope = "Host wall time. Active includes model waits, excludes manual pauses. Phase totals overlap. Runtime counters sampled at heartbeat."
+            Scope = "Host wall time. Active excludes manual pauses. Tick rates use simulation seconds including model waits, excluding preflight, manual pauses, checkpoints and export. Phase totals overlap. Runtime counters sampled at heartbeat."
         };
         string json = JsonSerializer.Serialize(value, SimulationJson.Options);
         if (seconds - _recorded >= 5 || changed || _status is "completed" or "failed" or "cancelled" or "timeout")

@@ -14,11 +14,13 @@ import uuid
 import time
 import zipfile
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 import zlib
 
-from research_evidence import MAX_BYTES, MAX_FILES, digest_copy, valid_name
+from research_evidence import CORE_EVIDENCE, MAX_BYTES, MAX_FILES, digest_copy, valid_name
 from research_lab import unique
+from research_lab_launch import verified_attempt_commit
 
 SECRET = re.compile(r'authorization|bearer\s+|api[-_ ]?key|(?:access|refresh|auth|secret|lab)[-_ ]?token|'
                     r'\btoken\b\s*["\']?\s*[:=]|password|secret|\bsk-[a-zA-Z0-9_-]{12,}|://[^/\s]+@', re.I)
@@ -31,6 +33,15 @@ REDACTED = '[скрыто]'
 LIMIT = 128 * 1024**2
 
 
+def hidden(key):
+    return bool(SECRET.search(key)) or key.lower().endswith(('token', 'headers', 'cookie')) or key.lower() == 'key'
+
+
+# У сотен тысяч строк журнала одни и те же короткие имена столбцов.
+# Значения и длинные произвольные ключи проверяем без кэша.
+cached_hidden = lru_cache(maxsize=1024)(hidden)
+
+
 def clean(value):
     if isinstance(value, dict):
         # У свежих счётчиков fullEconomy номера участников целые. После
@@ -39,7 +50,7 @@ def clean(value):
         for key, item in value.items():
             if type(key) is int:
                 key = str(key)
-            if SECRET.search(key) or key.lower().endswith(('token', 'headers', 'cookie')) or key.lower() == 'key':
+            if (cached_hidden if len(key) <= 64 else hidden)(key):
                 continue
             if key in result:
                 raise ValueError('Повтор идентификатора в метаданных снимка')
@@ -87,6 +98,44 @@ def diagnostic(stage, error, name=None):
     return result
 
 
+def series_progress(jobs):
+    successful = sum(item.get('status') in ('succeeded', 'completed') for item in jobs)
+    terminal = successful + sum(item.get('status') in ('cancelled', 'failed', 'timeout', 'interrupted') for item in jobs)
+    complete = bool(jobs) and len(jobs) == successful
+    status = ('completed' if complete else 'finished-with-errors' if terminal == len(jobs)
+              else 'running' if any(item.get('status') in ('running', 'paused') for item in jobs) else 'queued')
+    return dict(planned=len(jobs), finished=terminal, succeeded=successful, complete=complete, status=status)
+
+
+def required_files(job, plan, resumed):
+    if 'hiring' in job:
+        return {'hiring-summary.json', 'hiring-journal.jsonl'}
+    # Старые серии без явного протокола проверяются по прежнему минимальному набору.
+    if job.get('recording') is None and 'recordWorld' not in job:
+        return set(REQUIRED)
+    names = set(CORE_EVIDENCE) | {'metrics.csv'}
+    # Дополнительные проекции могут отсутствовать у старой карты. Если
+    # они были выгружены для этой попытки, пропажу учитываем при упаковке.
+    names.update(name for name in ('fleet.json', 'development.json', 'roads.json')
+                 if name in (job.get('artifacts') or []))
+    if plan.get('ordinaryNpcCount') is not None and not resumed:
+        names.add('resolved-settings.json')
+    if job.get('profile'):
+        return names | {'profile.json'}
+    names.add('performance.jsonl')
+    if job.get('economySample') or job.get('recording') in ('normal', 'detailed') or 'measurementTick' in job:
+        names.add('economy-samples.jsonl')
+    if job.get('recording') in ('normal', 'detailed'):
+        names.add('economy-diagnostics.json')
+    if job.get('recordWorld') or job.get('recording') == 'detailed':
+        names.update(('world-frames.jsonl', 'world-index.jsonl', 'world-scenario.json', 'decisions.jsonl'))
+    if 'measurementTick' in job:
+        names.add('measurement.json')
+    if 'candidateTrace' in job:
+        names.update(('candidate-trace.jsonl', 'candidate-trace-index.json'))
+    return names
+
+
 def capture(lab, key, job, attempt):
     with lab.lock:
         try:
@@ -96,7 +145,8 @@ def capture(lab, key, job, attempt):
             raise InvalidSelection from error
         series = lab.views.series(key)
         item = next(j for j in series['jobs'] if j['id'] == job)
-        meta = copy.deepcopy({k: series.get(k) for k in ('id', 'commit', 'commitVerified', 'binaries', 'plan', 'inputs')})
+        meta = copy.deepcopy({k: series.get(k) for k in ('id', 'commit', 'commitVerified', 'build', 'binaries', 'plan', 'inputs')})
+        meta['seriesProgress'] = series_progress(series['jobs'])
         meta['job'] = copy.deepcopy(item)
     return Snapshot(folder, meta, int(attempt))
 
@@ -127,6 +177,7 @@ class Snapshot:
         self.notes = {}
         self.issues = {}
         self.report_state = 'pending'
+        self.analysis = None
         self.files = {}
         self.index = {}
         self.progress = self.read('run-progress.json', boundary=False) or self.read('progress.json', boundary=False)
@@ -142,23 +193,39 @@ class Snapshot:
             job.update(attempt=attempt, status=self.status)
         if self.live and self.progress.get('status') == 'paused':
             self.status = 'paused'
+        finished = self.status in ('succeeded', 'completed', 'timeout', 'failed', 'cancelled', 'interrupted')
+        complete = (self.status in ('succeeded', 'completed') and self.summary.get('status') in (None, 'succeeded', 'completed')
+                    and self.summary.get('tick', self.tick) == self.tick
+                    and ('hiring' in job or self.tick is not None and self.tick == job.get('ticks')))
         self.info = dict(version=1, snapshotId=uuid.uuid4().hex, observedUtc=datetime.now(timezone.utc).isoformat(),
                          series=meta['id'], job=job['id'], attempt=attempt, status=self.status, startTick=self.start,
-                         tick=self.tick, target=job.get('ticks'), seed=job.get('seed'), commit=meta.get('commit'), commitVerified=meta.get('commitVerified'),
+                         attemptFinished=finished, attemptComplete=complete, seriesProgress=self.meta.get('seriesProgress'),
+                         tick=self.tick, target=job.get('ticks'), seed=job.get('seed'),
                          heartbeat=self.progress.get('heartbeatAt'), rules=self.progress.get('rulesVersion'),
                          configHash=self.progress.get('configHash'), heartbeatVersion=self.progress.get('version'))
         self.freeze()
+        passport = self.read('resources.json')
+        commit = verified_attempt_commit(passport, self.read('manifest.json'))
+        self.info.update(commit=commit, commitVerified=commit is not None,
+                         build=passport.get('build') if isinstance(passport.get('build'), dict) else None)
         if self.summary and self.tick is not None and self.summary.get('tick') != self.tick:
             self.record(self.prefix+'summary.json', 'тик сводки не совпадает с границей снимка', ValueError())
-        expected = ['hiring-summary.json','hiring-journal.jsonl'] if 'hiring' in job else list(REQUIRED)
+        if self.status in ('succeeded', 'completed') and not complete:
+            self.record(self.prefix+'summary.json', 'итог не соответствует завершению задания', ValueError())
+        resumed = job.get('attemptOrigins', {}).get(str(attempt)) or job.get('resumeAttempt') or self.start
+        expected = required_files(job, self.meta.get('plan') or {}, resumed)
         if not self.live:
             closed = self.read('export-complete.json')
-            if (closed.get('controllerHistory') == 'decisions.jsonl.gz' or self.prefix+'decisions-storage.json' in self.files
-                    or self.prefix+'decisions.jsonl.gz' in self.files):
-                expected += ['decisions-storage.json', 'decisions.jsonl.gz', 'export-complete.json']
+            archived = (self.meta.get('build') and 'hiring' not in job and not job.get('profile') and
+                        (job.get('recordWorld') is False or job.get('recording') in ('normal', 'brief')))
+            if (archived or closed.get('controllerHistory') == 'decisions.jsonl.gz'
+                    or 'decisions-storage.json' in (job.get('artifacts') or []) or self.prefix+'decisions-storage.json' in self.files
+                    or self.prefix+'decisions.jsonl.gz' in self.files or '--compress-controller-turns' in (job.get('command') or [])):
+                expected.update(('decisions-storage.json', 'decisions.jsonl.gz', 'export-complete.json'))
                 if closed and (closed.get('complete') is not True or closed.get('tick') != self.tick):
                     self.record(self.prefix+'export-complete.json', 'не подтверждена граница архива', ValueError())
-        self.missing = [name for name in expected if self.prefix+name not in self.files]
+        self.required = {self.prefix+name for name in expected}
+        self.missing = sorted(name for name in expected if self.prefix+name not in self.files)
         for name in self.missing:
             self.notes.setdefault(self.prefix + name, 'файл отсутствует или ещё записывается')
         optional = {'resources.json'}
@@ -166,13 +233,12 @@ class Snapshot:
             optional.update(n for n in job.get('artifacts', []) if isinstance(n, str) and
                             re.fullmatch(r'[\w.-]+\.(?:jsonl?|csv)', n) and not SECRET.search(n))
         if job.get('mode') == 'hybrid':
-            for name in ('model-study.json', 'model-decisions.jsonl', 'model-transcripts.jsonl'):
-                optional.add(name)
-                if self.prefix + name not in self.files:
-                    self.notes[self.prefix + name] = 'нет отдельной записи для этого режима или состояния'
+            optional.update(('model-study.json', 'model-decisions.jsonl', 'model-transcripts.jsonl'))
         self.optional_missing = sorted(n for n in optional if n not in expected and self.prefix+n not in self.files
                                        and n not in ('run-progress.json', 'progress.json'))
-        if not self.progress and 'hiring' not in job:
+        if 'hiring' not in job and not job.get('profile'):
+            self.required.add(self.prefix+'run-progress.json')
+        if not self.progress and self.prefix+'run-progress.json' in self.required:
             if not (self.root/'run-progress.json').is_file():
                 self.missing.append('run-progress.json')
             self.notes.setdefault(self.prefix+'run-progress.json', 'нет heartbeat')
@@ -195,8 +261,7 @@ class Snapshot:
         elif not self.progress and not any(n.startswith(self.prefix) and n[len(self.prefix):] not in
                                            ('resources.json', 'control.json', 'run-budget.json') for n in self.files):
             state = 'missing'
-        elif (self.missing or any(i['stage'] in ('read','format') for i in self.issues.values())
-              or 'tick' in self.notes):
+        elif self.missing or self.required.intersection(self.notes) or 'tick' in self.notes:
             state = 'partial'
         else:
             state = 'saved'
@@ -236,6 +301,12 @@ class Snapshot:
                 else:
                     stat = path.stat()
                     self.files[name] = (path, stat.st_size, stat.st_ino)
+            if not self.live or number != self.attempt:
+                for path in self.root.parent.glob(str(number)+'-world.save.json.economy-t*.json'):
+                    if (path.resolve() == path and path.is_file() and
+                            re.fullmatch(r'\d+-world\.save\.json\.economy-t\d+\.json', path.name)):
+                        stat = path.stat()
+                        self.files[path.relative_to(self.folder).as_posix()] = (path, stat.st_size, stat.st_ino)
         for base in (self.root, self.folder/'inputs', self.folder/'checks'):
             if not base.is_dir() or base.resolve() != base:
                 continue
@@ -266,7 +337,7 @@ class Snapshot:
             raise Excluded('файл изменился после фиксации границы')
         return path.open('rb')
 
-    def read(self, name, boundary=True, *, base=None, limit=LIMIT):
+    def read(self, name, boundary=True, *, base=None, limit=LIMIT, nullable=False):
         relative = (self.prefix if base is None else base) + name
         if boundary and relative not in self.files:
             return {}
@@ -279,6 +350,8 @@ class Snapshot:
                 raise Excluded('превышен лимит чтения JSON')
             with (self.open_frozen(relative) if boundary else path.open('rb')) as stream:
                 value = clean(json.load(stream, object_pairs_hook=unique))
+            if nullable and value is None:
+                return {}
             if not isinstance(value, dict) or any(value.get(k) is not None and type(value[k]) is not int
                                                  for k in ('tick', 'lastCompletedTick', 'startTick')):
                 raise ValueError()
@@ -352,10 +425,12 @@ class Snapshot:
             self.remaining = MAX_BYTES
             if text is not None:
                 add('report.md', io.BytesIO(text.encode()))
+            if self.analysis is not None:
+                add('analysis.json', io.BytesIO(encoded(clean(self.analysis))))
             add('selection.json', io.BytesIO(encoded(self.meta)))
             if self.progress:
                 add(self.prefix+'run-progress.json', io.BytesIO(encoded(self.progress)))
-            for name in sorted(self.files, key=lambda n: (n.endswith('.gz'), self.files[n][1])):
+            for name in sorted(self.files, key=lambda n: (n not in self.required, n.endswith('.gz'), self.files[n][1])):
                 path, size, inode = self.files[name]
                 if size > self.remaining or len(self.index) >= MAX_FILES:
                     self.notes[name] = 'лимит 2 ГиБ или 40000 файлов'
@@ -438,9 +513,13 @@ class Snapshot:
                     self.record(name, 'файл недоступен для чтения', error)
                 except (ValueError, IndexError, csv.Error, RecursionError) as error:
                     self.record(name, 'ошибка формата или превышен лимит чтения', error)
-            self.incomplete = bool(self.notes) or self.availability()['dataState'] != 'saved'
+            # Необязательные журналы и пропущенные служебные файлы видны в excluded.
+            # Предупреждение о результате опыта не делает пакет данных неполным.
+            unavailable = sorted(self.required.difference(self.index) | self.required.intersection(self.notes))
+            self.incomplete = bool(unavailable) or 'report.md' not in self.index or self.availability()['dataState'] != 'saved'
             archive.writestr('manifest.json', encoded(self.info | self.availability() | dict(
                 files=self.index, excluded=self.notes, incomplete=self.incomplete,
+                packageState='partial' if self.incomplete else 'complete', required=sorted(self.required), unavailable=unavailable,
                 reportMs=report_ms, packagingThroughDataMs=(time.monotonic()-started)*1000,
                 scope='One attempt. JSONL through tick, complete lines only. Telemetry at heartbeat. Original file hashes apply before redaction.')))
         return stream.tell()
@@ -488,7 +567,10 @@ def check_stream(stream):
             raise Excluded('превышен предел распакованных данных')
         data = tail + block
         lower = data.lower()
-        if re.search(rb"\bsk-[a-z0-9_-]{12,}", lower) or any(tag in lower for tag in (b'authorization', b'bearer ', b'api_key', b'apikey', b'api-key',
+        # On multi-GiB decision logs skip the word-boundary scan when the
+        # required literal is absent. Both checks include the previous tail.
+        key_match = b'sk-' in lower and re.search(rb"\bsk-[a-z0-9_-]{12,}", lower)
+        if key_match or any(tag in lower for tag in (b'authorization', b'bearer ', b'api_key', b'apikey', b'api-key',
                  b'password', b'secret', b'"token"', b'access_token', b'accesstoken', b'auth-token', b'headers', b'lab-token', b'refresh_token', b'auth_token', b'token=', b'token:')):
             raise Filtered('фильтр секретов обнаружил потенциально чувствительные данные')
         tail = data[-128:]
@@ -502,7 +584,9 @@ def main():
     parser.add_argument('--attempt', type=int)
     args = parser.parse_args()
     meta = json.loads((args.series/'series.json').read_text(encoding='utf-8-sig'))
-    jobs = [j for j in meta.pop('jobs') if j.get('attempt') and (not args.job or args.job == j['id'])]
+    jobs = meta.pop('jobs')
+    meta['seriesProgress'] = series_progress(jobs)
+    jobs = [j for j in jobs if j.get('attempt') and (not args.job or args.job == j['id'])]
     if len(jobs) != 1:
         parser.error('Выберите один начатый прогон через --job')
     job = jobs[0]
@@ -513,6 +597,7 @@ def main():
     with path.open('xb') as stream:
         snap.package(stream)
     if snap.incomplete:
+        path = path.rename(path.with_name(path.stem+'-partial.zip'))
         print('Неполный пакет. Проверьте reportState, issues и excluded в manifest.json.')
     print(path)
 

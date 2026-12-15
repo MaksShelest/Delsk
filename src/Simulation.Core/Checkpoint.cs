@@ -271,7 +271,13 @@ public sealed partial class SimulationEngine
             _seenCommands.Add(c.CommandId, c);
             if (!_actorSequences.Add((c.ActorId.Value, c.LocalSequence))) throw new CheckpointException("DuplicateCommandSequence");
         }
-        foreach (var r in s.Results) _results.Add(r.CommandId, r);
+        _tradeCommands.Clear();
+        foreach (var r in s.Results)
+        {
+            _results.Add(r.CommandId, r);
+            if (r.Status == ResultStatus.Accepted && _seenCommands.TryGetValue(r.CommandId,out var command))
+                IndexTradeCommand(command,r.AppliedTick);
+        }
         foreach (string id in s.Pending) _pending.Add(_seenCommands[id]);
         _events.Clear(); ResetEventIndex(); _events.AddRange(s.Events);IndexImports();
         if(s.Flows.Any(f=>f.Imported!=ImportQuantity(f.ItemId)))throw new CheckpointException("InvalidImportFlow");

@@ -77,6 +77,21 @@ class DesignTests(unittest.TestCase):
         self.assertIn('--new-game', cmd)
         self.assertEqual(read(Path(cmd[cmd.index('--controllers')+1]))['researchActors'], self.plan['design']['actors'])
 
+    def test_old_profile_and_named_template_survive_queue_reload_and_copy(self):
+        plan = self.plan | dict(scenario='scenarios/vnext/long-tract-v1.json',
+                                economy='ordinary-current', economyName='Мой старый профиль')
+        lab = Lab(self.root, lambda *args: (0, {}))
+        template = dict(profile=plan['economy'], name=plan["economyName"], changes={})
+        lab.views.save_profile(dict(kind='balance', name=template['name'], value=template))
+        key = lab.enqueue(plan)
+        saved = Lab(self.root, lambda *args: (0, {}))
+        duplicate = saved.views.manage(dict(action='duplicate', id=key))['plan']
+        self.assertEqual(duplicate, plan)
+        duplicate['economy'] = city_plan()['economy']
+        self.assertNotEqual(duplicate['economy'], plan['economy'])
+        self.assertEqual(saved.views.series(key)['plan'], plan)
+        self.assertEqual(read(Path(saved.views.profiles()[0]['path'])), template)
+
     def test_no_unknown_economy_fields_or_oversized_designs(self):
         for factors in [[dict(path='world.rules.movement.version', values=[1])],
                         [dict(path='actor.5.template', values=['Easy'])],

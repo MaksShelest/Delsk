@@ -2,38 +2,69 @@
 Author: Шелестов Максим Евгеньевич.
 """
 import copy
-from research_lab import CURRENT_ECONOMY, DEFAULT
+from research_lab import (CLASSIC_ECONOMY, CURRENT_ECONOMY, CURRENT_PROFILE, DEFAULT,
+                          ROOT, profile_label, read)
+
+
+def archive_map(label, name, economy):
+    return dict(label=label+' · '+profile_label(economy), path=f'scenarios/vnext/{name}.json', economy=economy)
+
 
 MAPS = [
-    dict(label="Речные кварталы · I4", path="scenarios/vnext/small-river.json", economy="config/vnext/economy.i4-mobile-equipment.json"),
-    dict(label="Малая долина · I4", path="scenarios/vnext/compact-valley.json", economy="config/vnext/economy.i4-mobile-equipment.json"),
-    dict(label="Большой округ · I4", path="scenarios/vnext/large-districts.json", economy="config/vnext/economy.i4-mobile-equipment.json"),
-    dict(label='Малая долина · I6-C7.2', path='scenarios/vnext/compact-valley-i6c21.json', economy='config/vnext/economy.i6c72-wages.json'),
-    dict(label='Лесной край · I6-C7.2', path='scenarios/vnext/woodland-region-i6c4.json', economy='config/vnext/economy.i6c72-wages.json'),
+    archive_map('Речные кварталы', 'small-river', 'config/vnext/economy.i4-mobile-equipment.json'),
+    archive_map('Малая долина', 'compact-valley', 'config/vnext/economy.i4-mobile-equipment.json'),
+    archive_map('Большой округ', 'large-districts', 'config/vnext/economy.i4-mobile-equipment.json'),
+    archive_map('Малая долина', 'compact-valley-i6c21', 'config/vnext/economy.i6c72-wages.json'),
+    archive_map('Лесной край', 'woodland-region-i6c4', 'config/vnext/economy.i6c72-wages.json'),
     dict(label="Четыре квартала", path="scenarios/four-corners-v1.json"),
     dict(label="Городской тракт", path="scenarios/city-corridor-v1.json"),
     dict(label='Карта 1 · базовая', path='scenarios/presentation-map-one-v3.json'),
     dict(label='Карта 2 · другой маршрут', path='scenarios/presentation-map-two-v3.json'),
     dict(label='Карта 3 · пищевые цепочки', path='scenarios/presentation-map-three-v2.json'),
 ]
-# Текущие обычные партии. Исторические MAPS остаются отдельным списком: их профили другие.
-CITY_MAPS = [
-    dict(label='Малая долина', path='scenarios/vnext/compact-valley-i6c8c.json', economy=CURRENT_ECONOMY, maxNpcs=10),
-    dict(label='Лесной край', path='scenarios/vnext/woodland-region-i6c8c.json', economy=CURRENT_ECONOMY, maxNpcs=3),
-    dict(label='Длинный тракт', path='scenarios/vnext/long-tract-v1.json', economy=CURRENT_ECONOMY, maxNpcs=10),
-]
-for choice in CITY_MAPS:
-    choice.update(profile='vnext-i6c8d-economic-balance-1', note='Профиль обычной игры с промышленными участками, специализациями и провинциальной поддержкой.')
-for choice, historical in zip(CITY_MAPS, MAPS[3:5]):
-    choice['historical'] = historical
+
+
+def map_geometry(path):
+    """Паспорт и миниатюра из того же файла, который попадёт в Runner."""
+    scenario = read(ROOT/path)
+    layout = scenario['layout']
+    width, height = scenario['mapWidth'], scenario['mapHeight']
+
+    def positions(cells):
+        return [cell['z']*width + cell['x'] for cell in cells]
+
+    preview = dict(roads=positions(layout['roadCenterCells']),
+                   parcels=positions(c for lot in layout['industrialLots'] for c in lot['cells']),
+                   resources=positions(c for area in layout['resourceDistricts'] for c in area['cells']),
+                   city=positions(c for obj in layout['civicObjects'] for c in obj['footprint']))
+    return dict(label=layout['sourceName'], path=path, id=scenario['id'], width=width, height=height,
+                maxNpcs=layout['maxParticipants']-1, preview=preview)
+
+
+def city_map(name, note, *, previous=False, historical=None):
+    entry = map_geometry(f'scenarios/vnext/{name}.json')
+    entry.update(economy=CURRENT_ECONOMY, profile=CURRENT_PROFILE['id'], note=note)
+    if previous:
+        entry['label'] += ' · Первая версия'
+    if historical:
+        entry['historical'] = map_geometry(historical['path']) | dict(economy=historical['economy'])
+    return entry
+
+
+CITY_TICKS = 10_000
+TRACT = city_map('long-tract-v2', 'Торговый центр на востоке, промышленные кварталы в центре, крупные месторождения на западе. Два пути для дальних перевозок.')
+VALLEY = city_map('compact-valley-i6c8c', 'Ресурсы на западе, участки вдоль дороги в центре и город на востоке.', historical=MAPS[3])
+WOODLAND = city_map('woodland-region-i6c8c', 'Лесные массивы на западе и промышленные площадки внутри кольцевой дороги.', historical=MAPS[4])
+FIRST_TRACT = city_map('long-tract-v1', 'Просторная карта с дальними месторождениями на западе и рынком на востоке.', previous=True)
+CITY_MAPS = [TRACT, VALLEY, WOODLAND, FIRST_TRACT]
 
 
 def city_timeout(ticks):
     return min(14400, max(300, int(ticks) * 4))
 
 
-def city_plan(name='city-economy', title='Экономика города', ticks=120, seed=42, npcs=3, map_path=None, recording='normal', difficulty=None):
-    choice = next(item for item in CITY_MAPS if item['path'] == map_path) if map_path else CITY_MAPS[0]
+def city_plan(name='city-economy', title='Экономика города', ticks=CITY_TICKS, seed=42, npcs=3, map_path=None, recording='normal', difficulty=None):
+    choice = next(item for item in CITY_MAPS if item['path'] == map_path) if map_path else TRACT
     plan = dict(version=1, id=name, title=title, scenario=choice['path'], economy=choice['economy'],
                 ordinaryNpcCount=int(npcs), ticks=int(ticks), seeds=[int(seed)], repetitions=1, mode='algorithmic',
                 ordinaryDifficulty=difficulty or 'Medium', startingIndustry='woodworking',
@@ -44,10 +75,9 @@ def city_plan(name='city-economy', title='Экономика города', tick
 
 def real_economy_plans():
     plans = []
-    for arm, index, profile in [('A', 0, CURRENT_ECONOMY), ('B', 2, CURRENT_ECONOMY),
-                                ('C', 0, 'real-economy-v1'), ('D', 2, 'real-economy-v1')]:
-        choice = CITY_MAPS[index]
-        name = 'I6-C8D' if profile == CURRENT_ECONOMY else 'Real Economy v1'
+    for arm, choice, profile in [('A', VALLEY, CLASSIC_ECONOMY), ('B', FIRST_TRACT, CLASSIC_ECONOMY),
+                                 ('C', VALLEY, 'real-economy-v1'), ('D', FIRST_TRACT, 'real-economy-v1')]:
+        name = profile_label(profile)
         plan = city_plan('real-'+arm.lower(), f"{arm} · {choice['label']} · {name}", 10000, map_path=choice['path'])
         plan.update(economy=profile, design=dict(version=1, economy={}, actors=[
             dict(actorId=i, template='Strategic E3', settings={}) for i in range(2, 5)]))
@@ -68,7 +98,7 @@ def sustainable_plans():
     ]
     plans = []
     for key, name, ticks, path, values in options:
-        plan = city_plan('e52-'+key, 'E5.2 · '+name, ticks, map_path=CITY_MAPS[2]['path'])
+        plan = city_plan('e52-'+key, 'E5.2 · '+name, ticks, map_path=FIRST_TRACT['path'])
         plan.update(economy=profile, design=dict(version=1, economy={}, actors=[
             dict(actorId=i, template='Medium', settings={}) for i in range(2, 5)]))
         if path:

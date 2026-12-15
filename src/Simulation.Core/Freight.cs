@@ -22,26 +22,69 @@ public sealed partial class SimulationEngine
     }
     private long MinimumFreightHandling(LogisticsState l) => l.VehicleId==0 ? checked(Handling.WorkerVolumePerTick*l.Level) : VehicleHandlingPower(_vehicles[l.VehicleId]);
     private long FreightRemainingSource(LogisticsTripView t) => checked(t.Quantity-t.Freight!.Loaded-t.Freight.Cancelled);
-    private bool SideLoading(long vehicle,long stock) => vehicle != 0 && EconomyRules.EnterpriseSupply is not null &&
+    private bool SideLoading(long vehicle, long stock) => vehicle != 0 &&
+        (EconomyRules.EnterpriseSupply is not null || UsesEquipmentClasses && UsesFreeVehicleControl) &&
         _equipment.Values.Any(m => m.Deployed == true && m.Storage == stock);
 
-    // Для погрузки из бункера машина должна остановиться рядом, иначе два кузова
-    // навсегда претендуют на одну клетку. Сама техника и товар остаются на месте.
-    private Cell FreightPickup(LogisticsState l,long stock,Cell position,Cell home)
+    // Выбор в момент планирования, до резервирования товара и зарплаты. Сам бункер
+    // остаётся на месте. Проверяем оба плеча, а не только проходимость соседней клетки.
+    private Cell FreightPickup(LogisticsState l, Inventory source, Cell destination)
     {
-        if (!SideLoading(l.VehicleId,stock)) return position;
+        if (!SideLoading(l.VehicleId, source.Id)) return source.Position;
         var body = Body(_vehicles[l.VehicleId]);
-        foreach (var cell in RoadNeighbors(position).Where(_map.Walkable)
-            .OrderByDescending(PublicRoadCell).ThenBy(c => Manhattan(c,home)).ThenBy(c => c.Z).ThenBy(c => c.X))
-            if (ControlCellAllowed(body,cell) && !_equipment.Values.Any(e => e.Deployed == true && e.Position == cell))
+        var at = _economy.Inventories[l.Cargo].Position;
+        var routes = ValidatedRoutes(l.VehicleId);
+        foreach (var cell in RoadNeighbors(source.Position).Where(_map.Walkable)
+            .Where(c => ControlCellAllowed(body,c) && !WorkBlocks(l.VehicleId,c) &&
+                !_equipment.Values.Any(e => e.Deployed == true && e.Position == c))
+            .OrderBy(c => ReservedByOther(l.VehicleId,c))
+            .ThenByDescending(PublicRoadCell).ThenBy(c => Manhattan(c,destination)).ThenBy(c => c.Z).ThenBy(c => c.X))
+        {
+            try
+            {
+                ServicePath(at, cell, l.VehicleId, verified:routes);
+                ServicePath(cell, destination, l.VehicleId, verified:routes);
                 return cell;
+            }
+            catch (RuleViolation ex) when (ex.ReasonCode == "NoPath") { }
+        }
         throw new RuleViolation("NoSafeVehiclePath");
+    }
+
+    // В старой классической партии подготовленное порожнее плечо могло указывать
+    // прямо в занятую клетку машины. При загрузке ничего не меняем. На такте
+    // движения уточняем место погрузки, сохраняя заказ, его резервы и положение.
+    private bool LegacyPickup(LogisticsState l, LogisticsTripView trip, Inventory source) =>
+        EconomyRules.EnterpriseSupply is null && trip.State == "FetchingEmpty" &&
+        trip.Freight is { ToSource.IsDefaultOrEmpty:false } f && f.ToSource[^1] == source.Position &&
+        SideLoading(l.VehicleId, source.Id);
+
+    private bool ResolveLegacyPickup(LogisticsState l, LogisticsTripView trip, FreightState f)
+    {
+        var source = _economy.Inventories[f.GoodsSource.Value];
+        if (!LegacyPickup(l,trip,source)) return true;
+        var destination = _economy.Inventories[f.Destination.Value].Position;
+        try
+        {
+            var pickup = FreightPickup(l, source, destination);
+            var legs = f with
+            {
+                ToSource = [.._map.FindPath(trip.Position,pickup)],
+                ToDestination = [.._map.FindPath(pickup,destination)],
+                ToGoodsSource = [.._map.FindPath(destination,pickup)],
+                SourceToHome = [.._map.FindPath(pickup,_economy.Inventories[l.Source].Position)]
+            };
+            l.Trip = trip with { Freight = legs, Path = legs.ToSource, PathIndex = 0 };
+            Emit("FreightPickupReplanned", l.Owner, trip.Id, reason:"SideLoading");
+            return true;
+        }
+        catch (RuleViolation ex) { l.Reason = ex.ReasonCode; return false; }
     }
 
     private long FreightCost(LogisticsState l,LogisticsPlanData p,bool committed=false)
     {
         var source=_economy.Inventories[p.GoodsSource];var home=_economy.Inventories[l.Source].Position;
-        var pickup = FreightPickup(l,p.GoodsSource,source.Position,home);
+        var pickup = SideLoading(l.VehicleId,p.GoodsSource) ? p.Path[0] : source.Position;
         var destination=p.Index>=0?_deliveryContracts[p.Index].Position:_economy.Inventories[p.OwnDestination].Position;
         long approach=FreightTravelTicks(l,_map.FindPath(l.VehicleId==0?home:_economy.Inventories[l.Cargo].Position,pickup)),delivery=FreightTravelTicks(l,_map.FindPath(pickup,destination));
         long returning=FreightTravelTicks(l,_map.FindPath(destination,home));
@@ -58,7 +101,7 @@ public sealed partial class SimulationEngine
         {
             var p=LogisticsPlan(l);if(Storage is not null&&p.OwnDestination!=0&&HasOverflow(p.OwnDestination))throw new RuleViolation("DestinationOverflow");var source=_economy.Inventories[p.GoodsSource];var home=_economy.Inventories[l.Source].Position;
             var destination=p.Index>=0?_deliveryContracts[p.Index].Position:_economy.Inventories[p.OwnDestination].Position;
-            var pickup = FreightPickup(l,p.GoodsSource,source.Position,home);
+            var pickup = SideLoading(l.VehicleId,p.GoodsSource) ? p.Path[0] : source.Position;
             long id=_nextId,next=checked(id+1),budget=FreightCost(l,p,true);
             var f=new FreightState(new(p.GoodsSource),new(p.OwnDestination),[.._map.FindPath(l.VehicleId==0?home:_economy.Inventories[l.Cargo].Position,pickup)],
                 [.._map.FindPath(pickup,destination)],[.._map.FindPath(destination,home)],
@@ -92,7 +135,11 @@ public sealed partial class SimulationEngine
         if(l.Trip is not {Freight:{} f} t || t.State is not ("FetchingEmpty" or "Outbound" or "ReturningInput" or "ReturningEmpty" or "ReturningCargo"))return;
         if(Tick<=f.StageStartedTick)return;
         if(l.VehicleId!=0 && l.Group.Headcount==0){l.Reason="NoStaff";return;}
-        if(Roads is not null&&l.VehicleId!=0){AdvanceRoadFreight(l);return;}
+        if (Roads is not null && l.VehicleId != 0)
+        {
+            if (t.State != "FetchingEmpty" || ResolveLegacyPickup(l,t,f)) AdvanceRoadFreight(l);
+            return;
+        }
         int index=t.PathIndex,segment=t.SegmentTicks;
         if(UsesAcceleratedMovement)(index,segment)=AdvanceTimedPath(t.Path,index,segment,(a,b)=>FreightEdgeUnits(l,a,b));
         else if(t.Path.Length>1){if(++segment==FreightMoveTicks(l,t.Path[index],t.Path[index+1])){segment=0;++index;}}

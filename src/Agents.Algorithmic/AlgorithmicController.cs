@@ -73,6 +73,8 @@ public sealed partial class AlgorithmicController
         var service=ServiceExecutionDecision(o);
         if(service is not null)return service;
         if (o.Participant.Busy || Carrier(o).Stock.Any(s => s.Reserved > 0)) return Wait("ActiveJobOrSaleHold");
+        if (o.Tick >= _state.NextDecisionTick && ClearFreightStop(o) is {} clearance)
+            return Choose(o,[clearance]);
         if (o.Economics?.EnterpriseSupply is { } supply && o.ProvincialProgram is not null && !HasObligations(o) && advisory is null && _state.Settings.Reference is null)
             return RunEnterprise(o,supply,completed);
         if (!PlanRelevant(o) || (HasObligations(o) && !ObligationGoal(_state.Goal)))
@@ -203,7 +205,8 @@ public sealed partial class AlgorithmicController
                 yield return WageCandidate(o, group, targetWage, 100000, recipe.Id);
             }
             foreach(var ingredient in recipe.Ingredients)
-            if (!PlansContinuousProduction && !recovery && Free(input, ingredient.ItemId) < Math.Max(ingredient.Quantity,InputTarget(o,input,recipe,ingredient)/2) && Need(o,ingredient.ItemId)>0)
+            if (!PlansContinuousProduction && !recovery && o.Development?.Preparing.Contains(enterprise.Id.Value)!=true &&
+                Free(input, ingredient.ItemId) < Math.Max(ingredient.Quantity,InputTarget(o,input,recipe,ingredient)/2) && Need(o,ingredient.ItemId)>0)
             {
                 long q = Math.Min(InputTarget(o,input,recipe,ingredient), Math.Min(freeVolume/Volume(o,ingredient.ItemId), InputSpace(o,input,recipe,ingredient.ItemId)));
                 var sources = SupplySources(o,input);
@@ -298,9 +301,21 @@ public sealed partial class AlgorithmicController
             var offer = BestOffer(o, node.ItemId, q, node.Position);
             if (q <= 0 || offer is null || !Reachable(o, node.Position)) continue;
             q = Math.Min(q, offer.RemainingQuantity);
-            var steps = Acquire(o, node.ItemId, q);
+            // Не тратим входной запас цеха на свободную продажу, когда можно
+            // взять этот же лот прямо из накопителя. Договоры имеют свой план и срок.
+            var stock = o.Equipment.Where(e => e.Deployed == true && e.Motion is null)
+                .Select(e => Inventory(o,e.StorageId))
+                .Where(i => Free(i,node.ItemId) >= q && Reachable(o,i.Position))
+                .OrderBy(i => Distance(o.Map,o.Participant.Position,i.Position)).ThenBy(i => i.Id.Value)
+                .FirstOrDefault();
+            var steps = stock is null ? Acquire(o, node.ItemId, q) : new List<PlanStep>();
             if (steps is null) continue;
-            var origin = AcquisitionPosition(o, node.ItemId, q);
+            if (stock is not null)
+            {
+                Move(steps,o.Participant.Position,stock.Position);
+                steps.Add(StockTransfer(stock,carrier,node.ItemId,q));
+            }
+            var origin = stock?.Position ?? AcquisitionPosition(o, node.ItemId, q);
             if (Distance(o.Map, origin, offer.Position) < 0) continue;
             Move(steps, origin, offer.Position);
             steps.Add(new(new(ActionKind.SellAvailableToCapital, ItemId: node.ItemId, Quantity: q, OfferId: offer.Id)));

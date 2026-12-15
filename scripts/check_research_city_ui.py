@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""E5.3. Форма, копия прежней серии и измерения в настоящем Chromium."""
+import argparse
+import json
+import tempfile
+import threading
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+from research_lab import Lab
+from research_lab_server import make_server
+
+TRACT = 'scenarios/vnext/long-tract-v2.json'
+FIRST = 'scenarios/vnext/long-tract-v1.json'
+CURRENT = 'real-economy-v1-1'
+
+
+def verify_statuses(page):
+    # Проверяем отображение записанных значений независимо от частоты обновления DOM.
+    def card(status, **values):
+        return page.evaluate("""p=>{
+            const node=document.createElement('div');
+            node.innerHTML=performanceFacts({...p,heartbeatAt:new Date().toISOString()},{plan:buildCityPlan()});
+            return node.textContent;
+        }""", dict(version=3, status=status, tick=420, target=1000, **values))
+
+    assert 'лимит Runner' in card('running', estimatedRemainingSeconds=16, budget=dict(remainingSeconds=10))
+    rates = dict(ticksPerSecond30=12, ticksPerSecond60=11)
+    assert '12,00 тик/с' in card('paused', beforePause=dict(tick=420, **rates))
+    export = card('exporting', simulationSeconds=75, exportSeconds=98, **rates)
+    assert '12,00 тик/с' in export and '11,00 тик/с' in export and '98 с' in export
+    assert '0,00 тик/с' not in card('exporting', ticksPerSecond30=0, ticksPerSecond60=0)
+    for status, label in [('running', 'Моделирование'), ('waiting-model', 'Ожидание модели'),
+                          ('model-preflight', 'Подготовка'), ('checkpointing', 'Сохранение'),
+                          ('failed', 'Ошибка'), ('completed', 'Завершён')]:
+        assert label in card(status), status
+
+
+def measure_run(page, lab, out):
+    """Снимок живой карточки. После двух заполненных окон останавливаем короткую проверку."""
+    page.click('#start-city')
+    page.wait_for_selector('#live-progress')
+    page.click('nav [data-page=queue]')
+    page.wait_for_selector('#active-run .run-rates div:nth-child(2) strong:has-text("тик/с")', timeout=180000)
+    assert 'Реалистичная экономика 1.1' in page.inner_text('#active-run')
+    assert 'Длинный тракт' in page.inner_text('#active-run')
+    page.locator('#active-run').screenshot(path=out/'lab-active.jpg', quality=92)
+    page.click('#active-run [data-control=paused]')
+    page.wait_for_selector('#active-run [data-control=running]')
+    assert 'тик/с' in page.inner_text('#active-run .run-rates div:nth-child(2)')
+    page.locator('#active-run').screenshot(path=out/'lab-paused.jpg', quality=92)
+    page.once('dialog', lambda dialog: dialog.accept())
+    page.click('#active-run [data-control=cancelled][data-job]')
+    page.wait_for_selector('#active-run article', state='detached', timeout=150000)
+    job = lab.series[0]['jobs'][0]
+    assert job['status'] == 'cancelled'
+    progress = json.loads((lab.workspace/job['result']/'run-progress.json').read_text(encoding='utf-8'))
+    assert progress['simulationSeconds'] >= 60 and progress['exportSeconds'] > 0
+    print('Проверка карточки прервана после тика', progress['tick'])
+
+
+def check(page, lab, out, live):
+    def plan():
+        page.wait_for_selector('#start-city:enabled')
+        return page.evaluate('buildCityPlan()')
+
+    def fresh():
+        page.click('nav [data-page=new]')
+        page.click('[data-city-form]')
+        data = plan()
+        assert (data['scenario'], data['economy'], data['ticks']) == (TRACT, CURRENT, 10_000)
+        assert page.input_value('#city-duration-unit') == '1' and 'economyName' not in data
+        review = page.inner_text('#city-summary')
+        for label in ['Длинный тракт · 120 × 28', 'Реалистичная экономика 1.1', 'Актуальная',
+                      '3 NPC', 'Алгоритмические', '42']:
+            assert label in review, label
+
+    page.wait_for_selector('#city-profile option', state='attached')
+    fresh()
+    page.screenshot(path=out/'lab-city.jpg', quality=89)
+    if live:
+        measure_run(page, lab, out)
+        return
+    verify_statuses(page)
+    for ticks in [1000, 5000, 10000, 20000, 50000, 100000]:
+        page.click(f'[data-ticks="{ticks}"]')
+        assert plan()['ticks'] == ticks
+    page.click('#city-budget>summary')
+    page.fill('#city-limit', '137')
+    for ticks in [1, 10001, 1000000]:
+        page.fill('#city-ticks', str(ticks))
+        for unit in ['seconds', '60', '3600', '1']:
+            page.select_option('#city-duration-unit', unit)
+            data = plan()
+            assert (data['ticks'], data['timeoutSeconds']) == (ticks, 137)
+            assert page.locator('#city-duration').evaluate('input => input.validity.valid')
+    page.select_option('#city-duration-unit', '60')
+    page.fill('#city-duration', '20')
+    assert plan()['ticks'] == 1200
+    fresh()
+    page.click('#group-general>summary')
+    page.click('#group-map>summary')
+    page.click('#city-preview summary')
+    assert '11 участников' in page.inner_text('#city-geography')
+    assert page.get_attribute('#city-projection', 'data-map') == 'long_tract_v2'
+    page.screenshot(path=out/'lab-map.jpg', quality=89)
+    page.set_viewport_size(dict(width=360, height=800))
+    assert page.evaluate('document.documentElement.scrollWidth') == 360
+    page.set_viewport_size(dict(width=1400, height=940))
+    page.select_option('#city-comparison', 'real-b')
+    assert plan()['scenario'] == FIRST and plan()['economy'] == 'ordinary-current'
+    assert 'Историческая версия экономики' in page.inner_text('#city-summary')
+    page.click('#group-economy>summary')
+    page.select_option('#city-profile', 'real-economy-v1')
+    assert 'Реалистичная экономика 1.0' in page.inner_text('#city-summary')
+    assert plan()['economy'] == 'real-economy-v1'
+    page.select_option('#balance-editor [data-load]', label='Моя экономика')
+    saved = plan()
+    assert saved['economyName'] == 'Моя экономика' and saved['economy'] == 'ordinary-current'
+    assert 'Моя экономика' in page.inner_text('#city-summary')
+    page.click('#queue-city')
+    page.click('#queue-list [data-open]')
+    page.click('#detail-actions summary')
+    page.click('#duplicate')
+    assert plan() == saved == lab.series[0]['plan']
+    fresh()
+    page.click('#group-model>summary')
+    # Внешнего сервера модели и запросов inference в этой проверке нет.
+    page.route('**/api/models', lambda route: route.fulfill(json={'models': []}))
+    page.select_option('#city-management', 'hybrid')
+    page.fill('#city-model', 'local-test:4b')
+    page.fill('#city-endpoint', 'http://127.0.0.1:19090/?token=private')
+    review = page.inner_text('#city-summary')
+    assert 'Гибридные' in review and 'local-test:4b' in review and 'private' not in review
+    page.click('nav [data-page=new]')
+    page.click('[data-science-form]')
+    page.click('#science-next')
+    page.click('#science-next')
+    assert page.input_value('#science-profile') == CURRENT
+    assert '120 × 28' in page.inner_text('#science-world')
+    page.select_option('#science-profile', 'ordinary-current')
+    assert 'Историческая версия экономики' in page.inner_text('#science-world')
+    assert page.input_value('#science-map') == TRACT and page.input_value('#science-ticks') == '10000'
+
+    page.click('nav [data-page=new]')
+    page.click('#show-advanced')
+    page.click('#setup-tabs [data-tab=economy]')
+    page.once('dialog', lambda dialog: dialog.accept('Мой расширенный профиль'))
+    page.click('#save-economy')
+    page.wait_for_selector('#profiles [data-load-profile]', state='attached')
+    assert page.evaluate('formPlan().economyName') == 'Мой расширенный профиль'
+
+    # Файлы формы обновились, но прежний процесс Python ещё работает с каталогом E5.2.
+    old = page.evaluate('labCatalog()')
+    del old['city']['profiles']
+    old['city']['plan']['economy'] = 'ordinary-current'
+    page.route('**/api/catalog', lambda route: route.fulfill(json=old))
+    page.reload()
+    page.click('nav [data-page=new]')
+    page.wait_for_selector('#city-update')
+    assert page.is_disabled('[data-city-form]')
+    page.click('nav [data-page=queue]')
+    page.wait_for_selector('#queue-list [data-open]')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--chromium', required=True)
+    parser.add_argument('--live', action='store_true', help='Запустить настоящий мир и проверить обе скорости')
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
+        lab = Lab(Path(work), interactive=True)
+        lab.views.save_profile(dict(kind='balance', name='Моя экономика',
+                                    value=dict(profile='ordinary-current', changes={})))
+        server = make_server(lab, 0)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            browser = pw.chromium.launch(executable_path=args.chromium)
+            page = browser.new_page(viewport=dict(width=1400, height=940))
+            errors = []
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.set_default_timeout(60000)
+            page.goto(f'http://127.0.0.1:{server.server_port}/')
+            assert not errors, errors
+            check(page, lab, args.output, args.live)
+            assert not errors, errors
+            print('Chromium', browser.version, '· проверка формы пройдена')
+            browser.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+            if lab.thread and lab.thread.is_alive():
+                lab.request_stop()
+                if lab.thread:
+                    lab.thread.join(120)
+
+
+if __name__ == '__main__':
+    main()

@@ -8,7 +8,7 @@ import json
 import time
 from pathlib import Path
 
-from research_city_report import CANONICAL, report
+from research_city_report import CANONICAL, load_json, report
 from research_lab import Lab, checkpoint_path, read
 from research_lab_presets import city_plan
 
@@ -33,6 +33,19 @@ def progress_of(lab, key, job):
         return None
 
 
+def check_export_clock(folder):
+    """Проверяем первое измерение экспорта и итог, включая случаи без полного окна."""
+    with (folder/'performance.jsonl').open(encoding='utf-8') as history:
+        first = next(row for row in map(json.loads, history) if row['status'] == 'exporting')
+    final = read(folder/'run-progress.json')
+    if final['status'] != 'completed' or final['exportSeconds'] <= 0 or final['simulationSeconds'] <= 0:
+        raise AssertionError('Нет раздельной длительности моделирования и экспорта')
+    for key in ('tick', 'simulationSeconds', 'ticksPerSecond', 'ticksPerSecond30', 'ticksPerSecond60'):
+        if final.get(key) != first.get(key):
+            raise AssertionError('Во время выгрузки изменилось измерение ' + key)
+    return {key: final.get(key) for key in ('simulationSeconds', 'exportSeconds', 'ticksPerSecond30', 'ticksPerSecond60')}
+
+
 def run_city(workspace, ticks):
     plan = city_plan(ticks=ticks)
     lab = Lab(workspace)
@@ -46,9 +59,17 @@ def run_city(workspace, ticks):
     job = series['jobs'][0]
     if job['status'] != 'succeeded':
         raise AssertionError(job.get('error') or job['status'])
-    folder = lab.workspace/job['result']
-    summary = read(folder/'summary.json')
-    final = read(folder/'final-state.json')
+    return check_city_result(lab.workspace, key, job, ticks)
+
+
+def check_city_result(workspace, key, job, ticks):
+    folder = workspace/job['result']
+    # Large output documents use the same reader as the city report. Keep
+    # the 2 MiB guard on laboratory inputs and control documents.
+    summary = load_json(folder/'summary.json')
+    if not summary or summary.get('status') != 'succeeded' or summary.get('tick') != ticks:
+        raise AssertionError('Итог не подтверждает завершение заданного числа тиков')
+    final = load_json(folder/'final-state.json')
     treasury = next(item['balanceMinor'] for item in final['accounts'] if item['kind'] == 'Treasury')
     lines = (folder/'metrics.csv').read_text(encoding='utf-8').splitlines()
     if lines[0] != CANONICAL:
@@ -64,19 +85,23 @@ def run_city(workspace, ticks):
         raise AssertionError('Отчёт не совпал с итоговым счётом казны')
     if data['population'] is None or data['municipalMinor'] is None:
         raise AssertionError('public-economy.json не попал в отчёт')
-    if read(folder/'manifest.json').get('economyProfileId') != 'vnext-i6c8d-economic-balance-1':
+    manifest = read(folder/'manifest.json')
+    if manifest.get('economyProfileId') != 'real-economy-v1-1':
         raise AssertionError('Обычная партия взяла не текущий профиль экономики')
     definition = read(folder/'scenario.json')
+    if definition.get('id') != 'long_tract_v2' or definition.get('economyProfileId') != manifest['economyProfileId']:
+        raise AssertionError('В готовой партии потеряна стандартная карта или экономика')
     if len(definition['startingSpecializationRoster']) != 4 or not any('ProvincialSupportAccepted' in line for line in (folder/'events.jsonl').open(encoding='utf-8')):
         raise AssertionError('В текущем профиле не подтверждены специализация и стартовая поддержка')
     if not (folder/'economy-samples.jsonl').is_file():
         raise AssertionError('Обычная запись не сохранила срезы экономики')
-    logs = list((lab.workspace/key/'checks').glob(job['id'] + '-a' + str(job['attempt']) + '.stdout.log'))
+    logs = list((workspace/key/'checks').glob(job['id'] + '-a' + str(job['attempt']) + '.stdout.log'))
     if not logs:
         raise AssertionError('Журнал stdout попытки не сохранён')
     return dict(ticks=ticks, treasuryMinor=treasury, population=data['population'], municipalMinor=data['municipalMinor'],
                 activeProductions=data['activeProductions'], constructed=data['buildings']['constructed'],
-                existing=data['buildings']['existing'], profile='vnext-i6c8d-economic-balance-1')
+                existing=data['buildings']['existing'], profile=manifest['economyProfileId'], scenario=definition['id'],
+                timing=check_export_clock(folder))
 
 
 def pause_city(workspace):
@@ -103,7 +128,7 @@ def pause_city(workspace):
         lab.thread.join(120)
         if job['status'] != 'cancelled':
             raise AssertionError(job.get('error') or job['status'])
-        summary = read(lab.workspace/job['result']/'summary.json')
+        summary = load_json(lab.workspace/job['result']/'summary.json')
         if summary.get('status') != 'cancelled':
             raise AssertionError('Остановленный прогон не записан как cancelled')
         if lab.compare([key])['groups'][0]['complete'] != 0:
@@ -139,7 +164,7 @@ def timeout_city(workspace):
     receipt = read(lab.workspace/key/'checks'/f"{job['id']}-a{job['attempt']}.json")
     if receipt['exit_code'] != 124 or receipt['forced'] or not receipt['timed_out']:
         raise AssertionError('Нет подтверждения штатной остановки по лимиту')
-    if progress['status'] != 'timeout' or read(result/'summary.json')['status'] != 'timeout':
+    if progress['status'] != 'timeout' or load_json(result/'summary.json')['status'] != 'timeout':
         raise AssertionError('Статус лимита потерян при выгрузке')
     if not checkpoint_path(result).is_file() or progress.get('checkpointTick') != progress['tick']:
         raise AssertionError('Не найдена точка на последнем завершённом тике')

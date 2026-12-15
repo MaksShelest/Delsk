@@ -14,7 +14,7 @@ public sealed class SustainableEconomyTests
     private static EconomyProfile Profile() => EconomyProfile.Read(
         Encoding.UTF8.GetString(VNextSupportedProfile.Serialize(RealEconomyV11.Create(Control()))));
 
-    private static ScenarioDefinition World(string industry = "woodworking")
+    internal static ScenarioDefinition World(string industry = "woodworking")
     {
         var profile = Profile();
         var map = MapDesignReader.Read(Encoding.UTF8.GetBytes(OrdinaryNewGameTests.Text("compact_valley_i6c8c.json")),profile);

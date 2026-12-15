@@ -7,7 +7,7 @@ window.designLab=(()=>{
   BuyStrategicTransport:'Купить транспорт',woodworking:'Деревообработка',food:'Пища',materials:'Стройматериалы',dairy:'Молочная отрасль',
   wood:'Древесина',stone:'Камень',grain:'Зерно',milk:'Молоко',beet:'Свёкла',sand:'Песок',iron_ore:'Железная руда',copper_ore:'Медная руда',
   'continuous-production-v1':'Непрерывное производство','demand-liquidity-v2':'Спрос и ликвидность','strategic-medium-v1':'Стратегия E3',
-  'ordinary-current':'I6-C8D','real-economy-v1':'Real Economy v1','real-economy-v1-1':'Real Economy v1.1',true:'Да',false:'Нет','ordinary-demand':'Спрос','ordinary-development':'Развитие','ordinary-combined':'Спрос + развитие'};
+  true:'Да',false:'Нет'};
  const titles={
   cartEnabled:'Продажа ручных тележек',cartPriceMinor:'Цена тележки',cartCapacity:'Общая вместимость с тележкой',
   startBatches:'Партии сырья при вводе',replenish:'Упреждающее снабжение',mechanization:'Автоматизация добычи и рейсов',invest:'Инвестиции в механизацию и расширение',
@@ -52,7 +52,7 @@ window.designLab=(()=>{
   [8,'productionPolicy','Производственная политика',['','continuous-production-v1','demand-liquidity-v2','strategic-medium-v1'],''],
   [8,'planning.maxCandidates','Число кандидатов',[2,32],12],[8,'planning.depth','Глубина поиска',[1,3],2],[8,'planning.horizonTicks','Горизонт поиска',[20,600],120],
   [8,'planning.maxEvaluations','Бюджет оценок',[2,96],32],[8,'planning.capitalOpportunityBasisPoints','Цена капитала',[0,10000],1000]];
- let actors=[],balance={},axes=[],selected=0,schema=null,loaded='',opened=false;
+ let actors=[],balance={},balanceName='',explicitDesign=false,axes=[],selected=0,schema=null,loaded='',opened=false;
  const panels=new Map();
  function panel(k){
   const key=k==='actor'?'npc'+selected:k;
@@ -89,7 +89,6 @@ window.designLab=(()=>{
   'city-continue':'После победы открывается песочница. Сравнивайте её отдельно.',
   'city-auto':'Без автоматического голоса мир может остановиться на выборах.',
   'city-candidate':'Кому отдавать голос при отсутствии обязательной договорённости.',
-  'queue-city':'Добавляет все варианты в очередь. Они выполняются последовательно после запуска очереди.',
   'city-ticks':'Горизонт мира в тиках. Больше тиков требует больше времени и места на диске.'
  };
  function hint(text){
@@ -97,8 +96,7 @@ window.designLab=(()=>{
  }
  for(const [id,text] of Object.entries(help)){
   const el=$(id);if(!el)continue;
-  if(el.tagName==='BUTTON')el.insertAdjacentHTML('afterend',hint(text));
-  else el.insertAdjacentHTML('beforebegin',hint(text));
+  el.insertAdjacentHTML('beforebegin',hint(text));
  }
  const effects={
   industry:'Меняет стартовую производственную цепочку участника.',preferredInput:'Направляет выбор сырья при добыче и закупке.',
@@ -159,6 +157,7 @@ window.designLab=(()=>{
   return !Number.isInteger(r.value)||r.value<r.range[0]||r.value>r.range[1];
  }
  function set(k,r,v){
+  if(k==='balance')balanceName='';
   let obj=balance,key=r.path;
   if(k==='actor'){
    obj=key==='industry'?actor():actor().settings;
@@ -259,11 +258,17 @@ window.designLab=(()=>{
   if(!a||!schema.templates.includes(a.template)||!a.settings||typeof a.settings!=='object'||Array.isArray(a.settings)||Object.values(a.settings).includes(null))throw Error('Проверьте шаблон NPC');
   actors[selected]={...clone(a),actorId:selected+2};actorModel();draw('actor');refreshCity();
  }
- function snapshot(k){return k==='actor'?clone(actor()):{profile:profile(),changes:clone(balance)};}
- async function use(k,data){
+ function snapshot(k){
+  if(k==='actor')return clone(actor());
+  return {profile:profile(),changes:clone(balance),...(balanceName?{name:balanceName}:{})};
+ }
+ const designProfiles=()=>catalog.city.profiles.filter(p=>p.choice!=null||p.status==='research').map(p=>p.key);
+ async function use(k,data,name){
   if(k==='actor')return replace(data);
-  if(!data?.changes||typeof data.changes!=='object'||!['ordinary-current','real-economy-v1','real-economy-v1-1','ordinary-development','ordinary-demand','ordinary-combined'].includes(data.profile))throw Error('Проверьте профиль экономики');
-  $('city-profile').value=data.profile;balance=clone(data.changes);await open();
+  if(!data?.changes||typeof data.changes!=='object'||!designProfiles().includes(data.profile))throw Error('Проверьте профиль экономики');
+  $('city-profile').value=data.profile;balance=clone(data.changes);
+  balanceName=name??(typeof data.name==='string'?data.name.trim():'');
+  refreshCity();await open();
  }
  function addAxis(path,label,values,choices){
   const value=path=>balance[path]??schema.fields[path]?.value;
@@ -275,11 +280,13 @@ window.designLab=(()=>{
  }
  function renderAxes(){
   $('axes').innerHTML=axes.map((a,i)=>'<div data-i="'+i+'"><strong>'+esc(a.label??titles[a.path.split('.').at(-1)]??(a.path==='profile'?'Экономический профиль':a.path))+'</strong>'+
-   (a.choices?'<div class="design-tools">'+a.choices.map(v=>'<label class="inline"><input type="checkbox" value="'+esc(v)+'" '+(a.values.includes(v)?'checked':'')+'>'+esc(title(String(v)))+'</label>').join('')+'</div>':
+   (a.choices?'<div class="design-tools">'+a.choices.map(v=>'<label class="inline"><input type="checkbox" value="'+esc(v)+'" '+(a.values.includes(v)?'checked':'')+'>'+esc(a.path==='profile'?profileLabel(v):title(String(v)))+'</label>').join('')+'</div>':
     '<label>Целые значения через запятую<input value="'+esc(a.values.join(', '))+'"></label>')+'<button>Удалить ось</button></div>').join('');
  }
- const profileOptions=['ordinary-current','real-economy-v1','real-economy-v1-1','ordinary-demand','ordinary-development','ordinary-combined'];
- bind('compare-profile',()=>addAxis('profile','Экономический профиль',[profile(),'ordinary-demand'].filter((x,i,l)=>l.indexOf(x)===i),profileOptions));
+ bind('compare-profile',()=>{
+  const keys=designProfiles(),other=keys.find(k=>k!==profile());
+  addAxis('profile','Экономический профиль',[profile(),other],keys);
+ });
  $('axes').onclick=e=>{if(e.target.matches('button')){axes.splice(+e.target.parentElement.dataset.i,1);renderAxes();refreshCity();}};
  $('axes').oninput=e=>{
   const div=e.target.closest('[data-i]'),a=axes[+div.dataset.i];
@@ -304,7 +311,10 @@ window.designLab=(()=>{
    try{
     if(el.matches('[data-template]'))replace({template:el.value,settings:{}});
     if(el.matches('[data-copy]')&&el.value!=='')replace(actors[+el.value]);
-    if(el.matches('[data-load]')&&el.value)await use(k,profiles.find(p=>p.id===el.value).value);
+    if(el.matches('[data-load]')&&el.value){
+     const copy=profiles.find(p=>p.id===el.value);
+     await use(k,copy.value,copy.name);
+    }
     if(el.matches('[data-file]')&&el.files[0])await use(k,JSON.parse(await el.files[0].text()));
    }catch(error){alertError(error);}
   };
@@ -318,10 +328,14 @@ window.designLab=(()=>{
      return;
     }
     else if('all' in d){const a=clone(actor());active().forEach((_,i)=>actors[i]={...clone(a),actorId:i+2});actorModel();}
-    else if('clear' in d){if(k==='actor')return replace(fresh(selected));balance={};}
+    else if('clear' in d){if(k==='actor')return replace(fresh(selected));balance={};balanceName='';}
     else if('save' in d){
      const name=prompt('Название копии');if(!name)return;
-     await api('/api/profiles',{name,kind:k,value:snapshot(k)});await loadProfiles();notice('Копия сохранена');
+     const value=snapshot(k);
+     if(k==='balance')value.name=name.trim();
+     await api('/api/profiles',{name,kind:k,value});
+     if(k==='balance')balanceName=value.name;
+     await loadProfiles();notice('Копия сохранена');
     }else if('export' in d)return saveFile(snapshot(k),k);
     else if('import' in d)return box.querySelector('[data-file]').click();
     else if('templateAxis' in d)return addAxis('actor.'+actor().actorId+'.template','NPC '+actor().actorId+' · шаблон',['Medium','Strategic E3'],schema.templates.filter(x=>x!=='Medium+LLM'));
@@ -363,23 +377,27 @@ window.designLab=(()=>{
  }
  const combinations=()=>axes.reduce((n,a)=>n*a.values.length,1);
  const runs=()=>combinations()*Number($('city-seed-count').value)*Number($('city-repeats').value);
+ function details(){
+  return {name:balanceName,changed:Object.keys(balance).length||axes.some(a=>a.path.startsWith('world.')),
+   profiles:axes.find(a=>a.path==='profile')?.values,
+   templates:[...new Set(active().map(a=>title(a.template)))]};
+ }
  function summary(){
   if(!opened)return;
   const sum=(k,v)=>$('sum-'+k).textContent=v;
-  sum('general',$('city-ticks').value+' тиков · '+$('city-seed-count').value+' seed');
-  sum('map',$('city-map').selectedOptions[0]?.textContent+' · '+title($('city-industry').value));
-  sum('economy',title(profile()==='historical'?'I6-C7.2':profile())+' · изменено '+Object.keys(balance).length);
+  sum('general',Number($('city-ticks').value).toLocaleString('ru-RU')+' тиков · '+$('city-seed-count').value+' seed');
+  sum('map',$('city-map').selectedOptions[0]?.textContent+(profile()==='historical'?'':' · '+title($('city-industry').value)));
+  sum('economy',(balanceName||profileLabel(profile()))+(Object.keys(balance).length?' · изменено '+Object.keys(balance).length:''));
+  $('compare-profile').disabled=profile()==='historical';
   sum('actors',count()+' NPC · шаблонов '+new Set(active().map(a=>a.template)).size);
   sum('model',$('city-management').selectedOptions[0].textContent);
   sum('factors',combinations()+' комб. · '+runs()+' прог.');
   sum('record',$('city-recording').selectedOptions[0].textContent.split(' — ')[0]);
   sum('extra','seed '+$('city-seed').value+' · ×'+$('city-repeats').value);
-  $('world-count').textContent=runs()+' прог.  /  '+combinations()+' комб.  /  '+count()+' NPC';
+  $('world-count').textContent=runs()>1?runs()+' прог. · всего '+(runs()*Number($('city-ticks').value)).toLocaleString('ru-RU')+' тиков':'';
   const error=errorText();
   $('design-error').textContent=error||$('design-error').dataset.runner||'';
   if(error)$('start-city').disabled=$('queue-city').disabled=true;
-  const facts=$('city-summary').querySelectorAll('dd');
-  if(facts.length){facts[2].textContent=$('sum-actors').textContent;facts[4].textContent=$('sum-economy').textContent;facts[8].textContent=runs()+' прог. · '+(runs()*Number($('city-ticks').value)).toLocaleString('ru-RU')+' тиков';}
  }
  async function open(){
   opened=true;
@@ -395,14 +413,16 @@ window.designLab=(()=>{
   }catch(e){alertError(e);$('design-error').textContent=e.message;}
  }
  function restore(plan){
-  actors=plan.design?clone(plan.design.actors):[];selected=0;balance=clone(plan.design?.economy??{});
+  explicitDesign=Boolean(plan.design);
+  actors=plan.design?clone(plan.design.actors):[];selected=0;balance=clone(plan.design?.economy??{});balanceName=plan.economyName??'';
   axes=clone(plan.factors??[]);panels.clear();
-  for(const a of axes)a.choices=a.path==='profile'?profileOptions:typeof a.values[0]==='boolean'?[false,true]:a.path.endsWith('.template')?['Easy','Medium','Hard','Strategic E3','reference-v1','custom']:null;
+  for(const a of axes)a.choices=a.path==='profile'?designProfiles():typeof a.values[0]==='boolean'?[false,true]:a.path.endsWith('.template')?['Easy','Medium','Hard','Strategic E3','reference-v1','custom']:null;
  }
  function apply(plan){
   if(!opened)return plan;
   const error=errorText();if(error)throw Error(error);
-  if(profile()!=='historical'&&(axes.length||Object.keys(balance).length||active().some(a=>changes(a)||a.template!==plan.ordinaryDifficulty))){
+  if(balanceName)plan.economyName=balanceName;
+  if(profile()!=='historical'&&(explicitDesign||axes.length||Object.keys(balance).length||active().some(a=>changes(a)||a.template!==plan.ordinaryDifficulty))){
    plan.design={version:1,actors:clone(active()),economy:clone(balance)};
    plan.factors=axes.map(({path,values})=>({path,values}));
   }
@@ -412,7 +432,7 @@ window.designLab=(()=>{
  $('city-map').addEventListener('change',()=>{selected=Math.min(selected,count()-1);draw('actor');});
  $('city-npcs').addEventListener('input',()=>{selected=Math.min(selected,count()-1);draw('actor');});
  $('city-difficulty').addEventListener('change',()=>{actors.forEach((a,i)=>{if(!changes(a)&&['Easy','Medium','Hard'].includes(a.template))actors[i]=fresh(i);});draw('actor');refreshCity();});
- $('city-profile').addEventListener('change',open);
+ $('city-profile').addEventListener('change',()=>{balanceName='';open();});
  bind('export-design',()=>saveFile(buildCityPlan(),'delsk-plan'));
  $('import-design').onchange=async e=>{
   try{const data=JSON.parse(await e.target.files[0].text());if(!setCityForm(data))throw Error('Используйте расширенный импорт JSON');await open();}
@@ -428,5 +448,5 @@ window.designLab=(()=>{
    out.querySelector('button').onclick=()=>saveFile(report,'diagnostics');
   }catch(e){out.textContent=e.message;}finally{btn.disabled=false;}
  });
- return {open,restore,apply,summary};
+ return {open,restore,apply,summary,details};
 })();

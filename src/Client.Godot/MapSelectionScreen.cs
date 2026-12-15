@@ -51,10 +51,10 @@ public partial class MapSelectionScreen : ColorRect
         GetViewport().SetInputAsHandled();
     }
     private readonly Label _selected=new();
-    public MapSelectionScreen(string language, bool canContinue, System.Func<string, ScenarioDefinition> read, string selected = PlayMaps.CompactValley, NpcDifficulty difficulty=NpcDifficulty.Medium,LocalGameModel? model=null,int npcCount=3,System.Func<string,int,ScenarioDefinition>? readSetup=null,bool friendly=true,bool showHome=true,SavedWorld? recent=null, int realEconomy=0, Action<int>? selectEconomy=null)
+    public MapSelectionScreen(string language, bool canContinue, System.Func<string, ScenarioDefinition> read, string selected = PlayMaps.Default, NpcDifficulty difficulty=NpcDifficulty.Medium,LocalGameModel? model=null,int npcCount=3,System.Func<string,int,ScenarioDefinition>? readSetup=null,bool friendly=true,bool showHome=true,SavedWorld? recent=null, int? realEconomy=null, Action<int>? selectEconomy=null)
     {
         new OrdinaryGameOptions(npcCount).Validate();NpcCount=npcCount;_readSetup=readSetup;
-        SelectedMap=PlayMaps.UserCatalog.Contains(selected)?selected:PlayMaps.CompactValley;_read=read;_language=language;_friendly=friendly;
+        SelectedMap=PlayMaps.UserCatalog.Contains(selected)?selected:PlayMaps.Default;_read=read;_language=language;_friendly=friendly;
         Theme=CompactTabletDesign.ForPlayer(friendly);Color=new Color("e8eee5");SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var margin=new MarginContainer();margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);AddChild(margin);
         var split=new BoxContainer{Name="MainMenuColumns"};_setup=margin;split.AddThemeConstantOverride("separation",20);margin.AddChild(split);
@@ -77,20 +77,11 @@ public partial class MapSelectionScreen : ColorRect
         var choices=new OptionButton{Name="NpcDifficulty",SizeFlagsHorizontal=SizeFlags.ExpandFill};foreach(var text in new[]{L("Лёгкая","Easy"),L("Средняя","Medium"),L("Сложная","Hard")})choices.AddItem(text);
         choices.Selected=Math.Clamp((int)difficulty-1,0,2);difficultyRow.AddChild(choices);choices.ItemSelected+=i=>Difficulty=(NpcDifficulty)(i+1);
         if (selectEconomy is not null)
-        {
-            var row = new HBoxContainer();
-            row.AddChild(new Label { Text=L("Экономика","Economy"), SizeFlagsVertical=SizeFlags.ShrinkCenter });
-            var profile = new OptionButton { Name="NewGameEconomy", SizeFlagsHorizontal=SizeFlags.ExpandFill };
-            profile.AddItem("I6-C8D");
-            profile.AddItem("Real Economy v1");
-            profile.AddItem("Real Economy v1.1");
-            profile.Selected = realEconomy;
-            profile.ItemSelected += index => { selectEconomy((int)index); ShowPreview(); };
-            row.AddChild(profile);
-            controls.AddChild(row);
-        }
+            AddEconomyChoices(controls, realEconomy ?? EconomyCatalog.CurrentChoice, selectEconomy);
         _worldName.PlaceholderText = L("Название мира (необязательно)", "World name (optional)");
         _seed.PlaceholderText = L("Seed карты (необязательно)", "Map seed (optional)");
+        _worldName.AddThemeColorOverride("font_placeholder_color", new Color("607467"));
+        _seed.AddThemeColorOverride("font_placeholder_color", new Color("607467"));
         controls.AddChild(_worldName);
         controls.AddChild(new UiDisclosure(L("Участники и сложность","Participants and difficulty"),gameOptions,true){Name="GameSettings"});
         controls.AddChild(_rosterNotice);
@@ -102,7 +93,7 @@ public partial class MapSelectionScreen : ColorRect
         advanced.AddChild(_seed);
         var modelSettings=new VBoxContainer();AddNpcSettings(modelSettings,difficulty,model);
         advanced.AddChild(new UiDisclosure(L("Управление NPC · Ollama","NPC controllers · Ollama"),modelSettings));
-        controls.AddChild(new UiDisclosure(L("Дополнительные параметры мира","Advanced world options"),advanced){Name="AdvancedWorldOptions"});
+        controls.AddChild(new UiDisclosure(L("Больше настроек","More options"),advanced){Name="AdvancedWorldOptions"});
         var previewCard=new PanelContainer{Name="SelectedMapPreview",SizeFlagsHorizontal=SizeFlags.ExpandFill,SizeFlagsVertical=SizeFlags.ExpandFill};
         previewCard.AddThemeStyleboxOverride("panel",CompactTabletDesign.Surface("f7f8f1",16));split.AddChild(previewCard);previewCard.AddChild(_preview);_preview.AddThemeConstantOverride("separation",8);
         UiSafeArea.Track(margin,()=>
@@ -111,7 +102,7 @@ public partial class MapSelectionScreen : ColorRect
             margin.AddThemeConstantOverride("margin_left",gap+(int)safe.Left);margin.AddThemeConstantOverride("margin_right",gap+(int)safe.Right);
             margin.AddThemeConstantOverride("margin_top",gap+(int)safe.Top);margin.AddThemeConstantOverride("margin_bottom",gap+(int)safe.Bottom);
             var viewport=GetViewportRect().Size;
-            split.Vertical=friendly&&viewport.X<680&&viewport.Y>=520;
+            split.Vertical=viewport.X<680&&viewport.Y>=520;
             setupColumn.CustomMinimumSize=split.Vertical?Vector2.Zero:new(Math.Clamp(viewport.X*.34f,270,360),0);
             previewCard.SizeFlagsVertical=split.Vertical?SizeFlags.Fill:SizeFlags.ExpandFill;
             previewCard.CustomMinimumSize=new(0,split.Vertical?Math.Min(260,viewport.Y*.34f):0);
@@ -119,6 +110,48 @@ public partial class MapSelectionScreen : ColorRect
         });
         ShowPreview();
         if(showHome)BuildHome(canContinue,recent);
+    }
+
+    private void AddEconomyChoices(VBoxContainer controls, int selected, Action<int> select)
+    {
+        var heading = new HBoxContainer();
+        heading.AddChild(new Label { Text=L("Экономика","Economy"), SizeFlagsHorizontal=SizeFlags.ExpandFill });
+        var current = new Label { Name="CurrentEconomy", Text=L("Актуальная","Current") };
+        current.AddThemeColorOverride("font_color", new Color("38633d"));
+        heading.AddChild(current);
+        controls.AddChild(heading);
+
+        var profile = new OptionButton
+        {
+            Name="NewGameEconomy", FitToLongestItem=false, ClipText=true, CustomMinimumSize=new(0,40)
+        };
+        UiSafeArea.Track(profile, () =>
+            profile.AddThemeFontSizeOverride("font_size", GetViewportRect().Size.X < 900 ? 15 : 16));
+        controls.AddChild(profile);
+        var summary = new Label { Name="EconomySummary", AutowrapMode=TextServer.AutowrapMode.WordSmart };
+        summary.AddThemeColorOverride("font_color",new Color("425448"));
+        summary.AddThemeFontSizeOverride("font_size", 15);
+        controls.AddChild(summary);
+        foreach (var item in EconomyCatalog.Choices)
+        {
+            profile.AddItem(item.Title(_language), item.Choice!.Value);
+            profile.GetPopup().SetItemTooltip(profile.ItemCount - 1, item.Summary(_language) + "\n" + item.Id);
+        }
+        void Describe(int index)
+        {
+            var item = EconomyCatalog.Choices[index];
+            summary.Text = item.Summary(_language);
+            current.Visible = item.IsCurrent;
+            profile.TooltipText = item.Title(_language) + "\n" + item.Id;
+        }
+        profile.Select(profile.GetItemIndex(selected));
+        Describe(profile.Selected);
+        profile.ItemSelected += index =>
+        {
+            Describe((int)index);
+            select(profile.GetItemId((int)index));
+            ShowPreview();
+        };
     }
 
     private void BuildHome(bool canContinue,SavedWorld? recent)
@@ -280,17 +313,17 @@ public partial class MapSelectionScreen : ColorRect
     }
     private int MaximumNpcs(string key)=>Math.Min(10,(_read(key).Layout?.MaxParticipants??11)-1);
     private ScenarioDefinition PreviewScenario(string key)=>_readSetup?.Invoke(key,Math.Min(NpcCount,MaximumNpcs(key)))??_read(key);
-    private bool TrySetup(string key,out string reason)
+    private bool TrySetup(string key,out string reason,out ScenarioDefinition scenario)
     {
         try
         {
-            var scenario=PreviewScenario(key);
-            if(scenario.Id is PlayMaps.LongTractScenarioId or PlayMaps.CompactValleyScenarioId or PlayMaps.CompactValleyI6C2ScenarioId or PlayMaps.CompactValleyI6C8CScenarioId or PlayMaps.WoodlandScenarioId or PlayMaps.WoodlandI6C4ScenarioId or PlayMaps.WoodlandI6C8CScenarioId&&scenario.Economy is not {Storage:not null,ProductionContent:not null,Fleet:{EquipmentDealerVersion:1 or 2}})
+            scenario=PreviewScenario(key);
+            if(scenario.Id is PlayMaps.LongTractV2ScenarioId or PlayMaps.LongTractScenarioId or PlayMaps.CompactValleyScenarioId or PlayMaps.CompactValleyI6C2ScenarioId or PlayMaps.CompactValleyI6C8CScenarioId or PlayMaps.WoodlandScenarioId or PlayMaps.WoodlandI6C4ScenarioId or PlayMaps.WoodlandI6C8CScenarioId&&scenario.Economy is not {Storage:not null,ProductionContent:not null,Fleet:{EquipmentDealerVersion:1 or 2}})
                 throw new InvalidOperationException("Modern economy required");
             reason="";return true;
         }
         catch(Exception error)when(error is ArgumentException or InvalidOperationException)
-        {reason=L("Недоступна с текущим профилем","Unavailable with the current profile");return false;}
+        {scenario=_read(key);reason=L("Недоступна с текущим профилем","Unavailable with the current profile");return false;}
     }
     private void ShowPreview()
     {
@@ -306,22 +339,54 @@ public partial class MapSelectionScreen : ColorRect
         _participantCount.Text=L("Всего: ","Total: ")+(NpcCount+1);
         foreach(Node child in _preview.GetChildren()){_preview.RemoveChild(child);child.QueueFree();}
         _selected.Text=(_friendly?L("Карта: ","Map: "):"")+PlayMaps.Name(SelectedMap,_language);
-        // Geography always comes from the real map, even when its new-game profile is unsupported.
-        _previewAvailable=TrySetup(SelectedMap,out string reason);var scenario=_previewAvailable?PreviewScenario(SelectedMap):_read(SelectedMap);
-        _startButton!.Disabled=!_previewAvailable;_startButton.TooltipText=reason;
-        if(!_friendly)_preview.AddChild(TabletDesign.Heading(PlayMaps.Name(SelectedMap,_language),24));
-        var map=new MapPreview(scenario){Name="MainMapPreview",CustomMinimumSize=new(180,100),SizeFlagsVertical=SizeFlags.ExpandFill,SizeFlagsHorizontal=SizeFlags.ExpandFill};_preview.AddChild(map);
-        _preview.AddChild(new Label{Text=DescribeMap(SelectedMap),AutowrapMode=TextServer.AutowrapMode.WordSmart});
-        if(!_friendly)_preview.AddChild(new Label{Text=$"{scenario.MapWidth} × {scenario.MapHeight}"+L(" клеток · "," cells · ")+scenario.ResourceNodes.Select(n=>n.ItemId).Distinct().Count()+L(" ресурсов"," resources"),AutowrapMode=TextServer.AutowrapMode.WordSmart});
-        var status=new Label{Name="MapAvailability",Text=_previewAvailable?L("Готова к игре · максимум NPC: ","Ready to play · maximum NPCs: ")+MaximumNpcs(SelectedMap):reason,AutowrapMode=TextServer.AutowrapMode.WordSmart};
-        status.AddThemeColorOverride("font_color",new Color(_previewAvailable?"38633d":"83552c"));status.Visible=true;_preview.AddChild(status);
+        _previewAvailable = TrySetup(SelectedMap, out string reason, out var scenario);
+        _startButton!.Disabled = !_previewAvailable;
+        _startButton.TooltipText = reason;
+
+        var heading = TabletDesign.Heading(PlayMaps.Name(SelectedMap, _language), 26);
+        heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _preview.AddChild(heading);
+        var status = GameUi.Text(MapFacts(scenario) + (_previewAvailable ? "" : " · " + reason), 17);
+        status.Name = "MapAvailability";
+        status.AddThemeColorOverride("font_color", new Color(_previewAvailable ? "38633d" : "83552c"));
+        _preview.AddChild(status);
+        var map = new MapPreview(scenario)
+        {
+            Name = "MainMapPreview", SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+        _preview.AddChild(map);
+        var figures = new HBoxContainer();
+        if (scenario.Layout is { } layout)
+        {
+            void Figure(string label, int value)
+            {
+                var metric = new UiMetric(label) { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+                metric.Value.Text = value.ToString();
+                figures.AddChild(metric);
+            }
+            Figure(L("Участки", "Industrial plots"), layout.IndustrialLots.Length);
+            Figure(L("Районы добычи", "Resource districts"), layout.ResourceDistricts.Length);
+            Figure(L("Виды сырья", "Raw materials"), scenario.ResourceNodes.Select(n => n.ItemId).Distinct().Count());
+            Figure(L("Места лавок", "Shop sites"), layout.MarketStalls.Length);
+        }
+        _preview.AddChild(figures);
+        var description = GameUi.Text(PlayMaps.Description(SelectedMap, _language));
+        _preview.AddChild(description);
+        UiSafeArea.Track(map, () =>
+        {
+            Vector2 size = GetViewportRect().Size;
+            bool small = size.Y < 500 || size.X < 680;
+            heading.Visible = !small;
+            figures.Visible = size.X >= 850 && size.Y >= 560;
+            map.CustomMinimumSize = new(160, small ? 60 : 100);
+            description.AddThemeFontSizeOverride("font_size", small ? 14 : 16);
+        });
     }
-    private string DescribeMap(string key) => !_friendly ? PlayMaps.Description(key,_language) : key switch
+    private string MapFacts(ScenarioDefinition scenario)
     {
-        PlayMaps.CompactValley => L("Ресурсы на западе, город на востоке. Участки под стройку вдоль дороги.","Resources to the west, town to the east. Build along the road between them."),
-        PlayMaps.Second => L("Промышленные районы среди лесов. Подъезды к участкам показаны на карте.","Industrial districts among the woods. The map shows access roads to the plots."),
-        _ => PlayMaps.Description(key,_language)
-    };
+        int count = Math.Min(11, scenario.Layout?.MaxParticipants ?? 11);
+        return $"{scenario.MapWidth} × {scenario.MapHeight} · " + L($"до {count} участников", $"up to {count} participants");
+    }
     private void ShowCatalog()
     {
         var overlay=new ColorRect{Name="MapCatalog",Color=new Color(0.08f,.13f,.11f,.65f),MouseFilter=MouseFilterEnum.Stop};overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);CloseCatalog();AddChild(overlay);_catalog=overlay;
@@ -334,17 +399,23 @@ public partial class MapSelectionScreen : ColorRect
         var list=new VBoxContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};list.AddThemeConstantOverride("separation",8);scroll.AddChild(list);
         foreach(string key in PlayMaps.UserCatalog)
         {
-            string choice=key;bool available=TrySetup(key,out string reason);var scenario=available?PreviewScenario(key):_read(key);
+            string choice=key;bool available=TrySetup(key,out string reason,out var scenario);
             var card=new PanelContainer{Name="MapCard_"+key};card.AddThemeStyleboxOverride("panel",CompactTabletDesign.Surface("f7f8f1",10));list.AddChild(card);
-            var row=new HBoxContainer();row.AddThemeConstantOverride("separation",16);card.AddChild(row);
+            var row=new BoxContainer();row.AddThemeConstantOverride("separation",16);card.AddChild(row);
             var text=new VBoxContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};row.AddChild(text);
             var title=TabletDesign.Heading(PlayMaps.Name(key,_language),20);title.AddThemeColorOverride("font_color",new Color("243c30"));text.AddChild(title);
-            var description=new Label{Text=DescribeMap(key),AutowrapMode=TextServer.AutowrapMode.WordSmart};description.AddThemeColorOverride("font_color",new Color("425448"));description.AddThemeFontSizeOverride("font_size",_friendly?17:14);text.AddChild(description);
-            var select=AddButton(text,L("Выбрать","Select")+" · "+$"{scenario.MapWidth} × {scenario.MapHeight}",()=>{SelectedMap=choice;ShowPreview();CloseCatalog();});select.Name="SelectMap_"+key;
+            var description=new Label{Text=PlayMaps.Description(key, _language),AutowrapMode=TextServer.AutowrapMode.WordSmart};description.AddThemeColorOverride("font_color",new Color("425448"));description.AddThemeFontSizeOverride("font_size",_friendly?17:14);text.AddChild(description);
+            text.AddChild(GameUi.Hint(MapFacts(scenario)));
+            var select=AddButton(text,L("Выбрать","Select"),()=>{SelectedMap=choice;ShowPreview();CloseCatalog();});select.Name="SelectMap_"+key;
             // A future map can be previewed; Start remains disabled when the profile rejects it.
             if(!available){select.TooltipText=reason;var status=new Label{Text=reason,AutowrapMode=TextServer.AutowrapMode.WordSmart};status.AddThemeColorOverride("font_color",new Color("83552c"));status.AddThemeFontSizeOverride("font_size",13);text.AddChild(status);}
             var map=new MapPreview(scenario){Name="CatalogPreview_"+key,CustomMinimumSize=new(200,125),SizeFlagsVertical=SizeFlags.ExpandFill};row.AddChild(map);
-            UiSafeArea.Track(map,()=>map.CustomMinimumSize=new(Math.Clamp(GetViewportRect().Size.X*.30f,200,380),GetViewportRect().Size.Y<500?110:180));
+            UiSafeArea.Track(map,()=>
+            {
+                var size = GetViewportRect().Size;
+                row.Vertical = size.X < 600;
+                map.CustomMinimumSize = new(Math.Clamp(size.X * .30f, 200, 380), row.Vertical || size.Y < 500 ? 110 : 180);
+            });
         }
         close.GrabFocus();
     }
@@ -396,7 +467,7 @@ public partial class MapSelectionScreen : ColorRect
         if (UserMapsNeedSpecialization()) ShowSpecialization(() => UserMapChosen?.Invoke(path), null, PlayMaps.CompactValley);
         else { SelectedIndustry = null; UserMapChosen?.Invoke(path); }
     }
-    private bool SpecializationFor(string key) => TrySetup(key, out _) && PreviewScenario(key).Economy?.StartingSpecializations is { Version: 1, Enabled: true };
+    private bool SpecializationFor(string key) => TrySetup(key, out _, out var scenario) && scenario.Economy?.StartingSpecializations is { Version: 1, Enabled: true };
     private bool UserMapsNeedSpecialization() => SpecializationFor(PlayMaps.CompactValley);
     private void ShowSpecialization(System.Action next, System.Action? cancel, string map)
     {

@@ -39,6 +39,8 @@ for label,command in [('restore',[a.dotnet,'restore',str(project),'-p:DelskDevel
 print('Developer project:',project.parent)
 print('Build flavour: Developer; Debug/ExportDebug only. Menu -> Debug -> God mode.')
 if a.with_lab:
+    from research_lab_launch import build_inputs, write_build_stamp
+    before = build_inputs()
     package = (out/'windows' if a.export_windows else out)/'ResearchLab'
     package.mkdir(parents=True, exist_ok=True)
     for name in ('config','scenarios','docs/vnext/maps','docs/vnext/data'):
@@ -53,7 +55,8 @@ if a.with_lab:
     runner = package/'src/Research.Runner/bin/Release/net10.0'
     for label, command in [
         ('restore',[a.dotnet,'restore','src/Research.Runner/Research.Runner.csproj','--locked-mode','--disable-parallel','-m:1']),
-        ('publish',[a.dotnet,'publish','src/Research.Runner/Research.Runner.csproj','-c','Release','--no-restore','-o',str(runner),'--disable-build-servers','-m:1']),
+        ('build',[a.dotnet,'build','src/Research.Runner/Research.Runner.csproj','-c','Release','--no-restore','--no-incremental','--disable-build-servers','-m:1']),
+        ('publish',[a.dotnet,'publish','src/Research.Runner/Research.Runner.csproj','-c','Release','--no-build','-o',str(runner),'--disable-build-servers','-m:1']),
     ]:
         result = subprocess.run([sys.executable,str(root/'scripts/run_check.py'),'--name','research-lab-'+label,
                                  '--timeout','180','--log-directory',str(out/'checks'),'--',*command],cwd=root)
@@ -61,6 +64,7 @@ if a.with_lab:
             raise SystemExit(result.returncode)
     if not (runner/'Research.Runner.runtimeconfig.json').is_file():
         raise SystemExit('Missing published Research.Runner runtime configuration')
+    write_build_stamp(runner/'runner-stamp.json', before, runner/'Research.Runner.dll')
     print('Research Lab components:', package)
     print('Requires Python 3.10+ and .NET Runtime 10. A source tree or SDK is unnecessary for this bundle.')
 if a.export_windows:

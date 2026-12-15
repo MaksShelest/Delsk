@@ -8,6 +8,30 @@ internal sealed class EconomyDiagnostics : IDisposable
 {
     private readonly record struct Unit(long Actor, long Enterprise, long Id, string Kind);
     private readonly record struct Status(string Reason, long BatchId, long Work, long Completed);
+    // Учитываем интервалы без продвижения, даже если причина внутри интервала менялась.
+    private sealed class Downtime
+    {
+        public long Current { get; set; }
+        public long Longest { get; set; }
+        public long NoSpace { get; set; }
+        public long LongestNoSpace { get; set; }
+        public Dictionary<string, long> ByReason { get; init; } = new(StringComparer.Ordinal);
+
+        public void Sample(bool working, string reason)
+        {
+            Current = working ? 0 : Current + 1;
+            Longest = Math.Max(Longest, Current);
+            NoSpace = !working && reason == "NoOutputSpace" ? NoSpace + 1 : 0;
+            LongestNoSpace = Math.Max(LongestNoSpace, NoSpace);
+            if (!working) ByReason[reason] = ByReason.GetValueOrDefault(reason) + 1;
+        }
+    }
+    private sealed class VehicleActivity
+    {
+        public long AutomaticTrips { get; set; }
+        public long HandlingTicks { get; set; }
+        public Downtime Idle { get; init; } = new();
+    }
     private sealed class History(long tick)
     {
         public long First { get; } = tick;
@@ -15,6 +39,8 @@ internal sealed class EconomyDiagnostics : IDisposable
         public Status? Previous { get; set; }
         public long AdvancedTicks { get; set; }
         public Dictionary<string, long> TicksByReason { get; } = new(StringComparer.Ordinal);
+        public Downtime Idle { get; init; } = new();
+        public long PersonalTicks { get; set; }
     }
     private sealed class Phase
     {
@@ -26,17 +52,26 @@ internal sealed class EconomyDiagnostics : IDisposable
         public Dictionary<string, long> TicksByReason { get; } = new(StringComparer.Ordinal);
     }
     private sealed record UnitSnapshot(Unit Unit, long First, long Last, Status? Previous, long AdvancedTicks,
-        Dictionary<string, long> TicksByReason);
+        Dictionary<string, long> TicksByReason, Downtime? Idle = null, long PersonalTicks = 0);
     private sealed record PhaseSnapshot(ElectionMode Mode, long Ticks, long WorkshopTicks, long AdvancedWorkshopTicks,
         long EmployedTicks, long OutputUnits, Dictionary<string, long> TicksByReason);
     private sealed record RecoverySnapshot(int Version, long StartingTick, long Tick, string StateHash, long ObservedTicks,
-        long PreviousOutput, UnitSnapshot[] Units, PhaseSnapshot[] Phases);
+        long PreviousOutput, UnitSnapshot[] Units, PhaseSnapshot[] Phases,
+        MovementReport? Movement = null, long MotionStart = 0, Dictionary<long, VehicleActivity>? Vehicles = null,
+        Dictionary<long, long>? CartTicks = null);
 
     private readonly GameSession _session;
     private readonly string _output;
     private readonly Dictionary<Unit, History> _histories = [];
     private readonly Dictionary<ElectionMode, Phase> _phases = [];
     private readonly long _startingTick;
+    private readonly MovementMonitor _movement = new();
+    private readonly long _motionStart;
+    private readonly Dictionary<long, VehicleActivity> _vehicles = [];
+    private readonly Dictionary<long, long> _cartTicks = [];
+    private readonly Dictionary<long, long> _completedTrips = [];
+    private readonly Dictionary<long, LogisticsView> _lines = [];
+    private readonly HashSet<long> _equipment = [];
     private long _observedTicks;
     private long _previousOutput;
 
@@ -44,7 +79,7 @@ internal sealed class EconomyDiagnostics : IDisposable
     {
         _session = session;
         _output = output;
-        _startingTick = session.Engine.Tick;
+        _motionStart = _startingTick = session.Engine.Tick;
         Observe(session.Engine.Inspect(), count: false);
         if (checkpoint is not null && File.Exists(RecoveryPath(checkpoint, session.Engine.Tick)))
         {
@@ -56,10 +91,19 @@ internal sealed class EconomyDiagnostics : IDisposable
             _startingTick = snapshot.StartingTick;
             _observedTicks = snapshot.ObservedTicks;
             _previousOutput = snapshot.PreviousOutput;
+            if (snapshot.Movement is { } saved)
+            {
+                if (saved.Tick != session.Engine.Tick) throw new InvalidDataException("RecoveryMovementTickMismatch");
+                _movement = new(saved);
+                _motionStart = snapshot.MotionStart;
+                _vehicles = snapshot.Vehicles ?? [];
+                _cartTicks = snapshot.CartTicks ?? [];
+            }
             _histories.Clear();
             foreach (var row in snapshot.Units)
             {
-                var history = new History(row.First) { Last = row.Last, Previous = row.Previous, AdvancedTicks = row.AdvancedTicks };
+                var history = new History(row.First) { Last = row.Last, Previous = row.Previous, AdvancedTicks = row.AdvancedTicks,
+                    Idle = row.Idle ?? new(), PersonalTicks = row.PersonalTicks };
                 foreach (var pair in row.TicksByReason) history.TicksByReason.Add(pair.Key, pair.Value);
                 _histories.Add(row.Unit, history);
             }
@@ -82,9 +126,10 @@ internal sealed class EconomyDiagnostics : IDisposable
         var engine = _session.Engine;
         var snapshot = new RecoverySnapshot(1, _startingTick, engine.Tick, engine.ComputeStateHash(), _observedTicks, _previousOutput,
             _histories.Select(row => new UnitSnapshot(row.Key, row.Value.First, row.Value.Last, row.Value.Previous,
-                row.Value.AdvancedTicks, row.Value.TicksByReason)).ToArray(),
+                row.Value.AdvancedTicks, row.Value.TicksByReason, row.Value.Idle, row.Value.PersonalTicks)).ToArray(),
             _phases.Select(row => new PhaseSnapshot(row.Key, row.Value.Ticks, row.Value.WorkshopTicks, row.Value.AdvancedWorkshopTicks,
-                row.Value.EmployedTicks, row.Value.OutputUnits, row.Value.TicksByReason)).ToArray());
+                row.Value.EmployedTicks, row.Value.OutputUnits, row.Value.TicksByReason)).ToArray(),
+            _movement.Capture(), _motionStart, _vehicles, _cartTicks);
         string path = RecoveryPath(checkpoint, engine.Tick);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(snapshot, SimulationJson.Options));
@@ -100,8 +145,43 @@ internal sealed class EconomyDiagnostics : IDisposable
 
     private void OnState(WorldView state) => Observe(state, count: true);
 
+    private void ObserveTransport(WorldView state, bool count)
+    {
+        _movement.Sample(_session.Engine);
+        if (count)
+        {
+            _lines.Clear();
+            _equipment.Clear();
+            foreach (var line in state.Logistics)
+                if (line.VehicleId != 0) _lines[line.VehicleId] = line;
+            foreach (var machine in state.Equipment) _equipment.Add(machine.Id.Value);
+            foreach (var item in _movement.Current)
+            {
+                bool moved = item.LastProgress == state.Tick;
+                if (item.Kind == "Pedestrian")
+                {
+                    if (moved && _session.Engine.HandcartOf(new(item.Id)) is { Attached: true })
+                        _cartTicks[item.Id] = _cartTicks.GetValueOrDefault(item.Id) + 1;
+                    continue;
+                }
+                // Добывающая машина одновременно числится во флоте. Её работа учтена в Equipment.
+                if (_equipment.Contains(item.Id)) continue;
+                if (!_vehicles.TryGetValue(item.Id, out var activity)) _vehicles.Add(item.Id, activity = new());
+                var line = _lines.GetValueOrDefault(item.Id);
+                // При замене машины на линии не приписываем ей рейсы прежнего транспорта.
+                long trips = line is null ? 0 : line.CompletedTrips - _completedTrips.GetValueOrDefault(line.Id.Value);
+                activity.AutomaticTrips += trips;
+                bool handled = !moved && (line?.Trip?.Freight?.LastWorkedTick == state.Tick || trips > 0);
+                if (handled) activity.HandlingTicks++;
+                activity.Idle.Sample(moved || handled, item.Reason == "Idle" ? line?.ReasonCode ?? "Parked" : item.Reason);
+            }
+        }
+        foreach (var line in state.Logistics) _completedTrips[line.Id.Value] = line.CompletedTrips;
+    }
+
     private void Observe(WorldView state, bool count)
     {
+        ObserveTransport(state, count);
         long output = state.Flows.Sum(f => f.Produced);
         Phase? phase = null;
         if (count)
@@ -126,9 +206,10 @@ internal sealed class EconomyDiagnostics : IDisposable
         }
         foreach (var machine in state.Equipment)
             Add(new(machine.OwnerId.Value, 0, machine.Id.Value, "equipment"),
-                new(machine.ReasonCode, machine.CycleId, machine.WorkDone, machine.CompletedCycles));
+                new(machine.ReasonCode, machine.CycleId, machine.WorkDone, machine.CompletedCycles),
+                machine.PersonalJobId > 0);
 
-        void Add(Unit unit, Status status)
+        void Add(Unit unit, Status status, bool personal = false)
         {
             if (!_histories.TryGetValue(unit, out var history))
                 _histories.Add(unit, history = new(state.Tick));
@@ -140,6 +221,9 @@ internal sealed class EconomyDiagnostics : IDisposable
                     (status.Completed > previous.Completed || status.BatchId == previous.BatchId && status.Work > previous.Work ||
                      status.BatchId != previous.BatchId && status.Work > 0);
                 if (advanced) history.AdvancedTicks++;
+                if (personal) history.PersonalTicks++;
+                bool moving = unit.Kind == "equipment" && _movement.Vehicle(unit.Id)?.LastProgress == state.Tick;
+                history.Idle.Sample(advanced || moving || personal, reason);
                 if (phase is not null && unit.Kind == "workshop")
                 {
                     phase.WorkshopTicks++;
@@ -159,6 +243,7 @@ internal sealed class EconomyDiagnostics : IDisposable
         var data = new
         {
             Version = 1, Status = status, StartingTick = _startingTick, state.Tick, ObservedTicks = _observedTicks,
+            Movement = _movement.Capture(), MotionStart = _motionStart, Vehicles = _vehicles, CartTicks = _cartTicks,
             StateHash = engine.ComputeStateHash(), Valuation = engine.PublicEconomy().ValuationVersion, Phases = _phases,
             Participants = state.Participants.Select(p => new { Actor = p.Id.Value, Capital = engine.CapitalOf(p.Id) }),
             ExpansionQuotes=state.Buildings.Where(b=>b.Kind==BuildingKind.Production)
@@ -168,7 +253,8 @@ internal sealed class EconomyDiagnostics : IDisposable
             {
                 pair.Key.Actor, pair.Key.Enterprise, pair.Key.Id, pair.Key.Kind,
                 FirstTick = pair.Value.First, LastTick = pair.Value.Last,
-                pair.Value.AdvancedTicks, pair.Value.TicksByReason
+                pair.Value.AdvancedTicks, pair.Value.TicksByReason, pair.Value.PersonalTicks, pair.Value.Idle,
+                Reason = pair.Value.Previous?.Reason
             })
         };
         Directory.CreateDirectory(_output);

@@ -178,9 +178,9 @@ public sealed partial class AlgorithmicController
                 best = new("SupplyProduction",(source is null ? "Harvest:" : "Stock:")+item,1,steps.ToArray());
                 unit = rate;
             }
-            foreach (var bin in o.Inventories.Where(i => i.Id != input.Id && i.Id != bag.Id && Free(i,item) > 0))
-                if (!o.OwnLogistics.Any(l => l.InboundEnabled && l.Queue.Any(j => j.Enabled && j.Source == bin.Id)))
-                    Compare(bin.Position,bin,Math.Min(q,Free(bin,item)),0);
+            foreach (var bin in o.Inventories.Where(i => i.Id != input.Id && i.Id != bag.Id && Free(i,item) > 0 &&
+                PersonalSupplyStore(o,i.Id) && Reachable(o,i.Position) && Distance(o.Map,i.Position,input.Position) >= 0))
+                Compare(bin.Position,bin,Math.Min(q,Free(bin,item)),0);
             foreach (var (site,_) in sites) Compare(site.Position,null,Math.Min(q,site.Stock-site.Reserved),0);
             if (Procure(o,input,item,missing,funds,unit) is { } paid) return paid;
             if (best is not null) return best;

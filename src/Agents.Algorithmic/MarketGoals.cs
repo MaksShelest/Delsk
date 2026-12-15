@@ -9,28 +9,50 @@ public sealed partial class AlgorithmicController
         var carrier=Carrier(o);long volume=FreeVolume(carrier);
         foreach(var e in PlansContinuousProduction ? [] : o.Enterprises)
         {
+            if (o.Development?.Preparing.Contains(e.Id.Value)==true) continue;
             var recipe=o.Map.Recipes.Single(r=>r.Id==e.RecipeId);var input=Inventory(o,e.InputId);
             foreach(var ingredient in recipe.Ingredients)
             {
-            long missing=Math.Min(InputSpace(o,input,recipe,ingredient.ItemId),Math.Max(0,InputTarget(o,input,recipe,ingredient)-Free(input,ingredient.ItemId)));
-            long q=Math.Min(missing,Free(carrier,ingredient.ItemId));
-            if(q>0){var steps=new List<PlanStep>();Move(steps,o.Participant.Position,input.Position);
-                steps.Add(new(new(ActionKind.Transfer,Source:carrier.Id,Destination:input.Id,ItemId:ingredient.ItemId,Quantity:q)));
-                yield return new("SupplyProduction","CarriedInputs",420000*_state.Settings.ProductionWeight/100,steps.ToArray());}
-            if(q==0 && missing>0 && volume>0)
-            {
-                var source=o.Inventories.Where(i=>i.Id!=carrier.Id && i.Id!=input.Id && !o.Enterprises.Any(x=>x.InputId==i.Id) && Free(i,ingredient.ItemId)>0 && Reachable(o,i.Position))
-                    .OrderBy(i=>Distance(o.Map,o.Participant.Position,i.Position)).ThenBy(i=>i.Id.Value).FirstOrDefault();
-                if(source is not null && !o.OwnLogistics.Any(l=>l.EnterpriseId==e.Id && l.InboundEnabled && l.Queue.Any(j=>j.Enabled && j.InboundSource==source.Id)))
+                string item = ingredient.ItemId;
+                long stocked = Free(input,item);
+                long missing = Math.Min(InputSpace(o,input,recipe,item),
+                    Math.Max(0,InputTarget(o,input,recipe,ingredient)-stocked));
+                if (missing == 0) continue;
+                long held = Math.Min(missing,Free(carrier,item));
+                if (held > 0)
                 {
-                    q=Math.Min(missing,Math.Min(Free(source,ingredient.ItemId),volume/Volume(o,ingredient.ItemId)));
-                    if(q>0){var steps=new List<PlanStep>();Move(steps,o.Participant.Position,source.Position);
-                        steps.Add(new(new(ActionKind.Transfer,Source:source.Id,Destination:carrier.Id,ItemId:ingredient.ItemId,Quantity:q)));
-                        Move(steps,source.Position,input.Position);steps.Add(new(new(ActionKind.Transfer,Source:carrier.Id,Destination:input.Id,ItemId:ingredient.ItemId,Quantity:q)));
-                        yield return new("SupplyProduction","StoredInputs",130000*_state.Settings.ProductionWeight/100,steps.ToArray());}
+                    var steps = new List<PlanStep>();
+                    Move(steps,o.Participant.Position,input.Position);
+                    steps.Add(StockTransfer(carrier,input,item,held));
+                    yield return new("SupplyProduction","CarriedInputs",420000*_state.Settings.ProductionWeight/100,steps.ToArray());
+                    continue;
                 }
+                // Включённый маршрут сам по себе ещё не поставка. Вычитаем только
+                // фактическое обязательство по этому складу и этому ингредиенту.
+                long incoming = FreightDue(o,input.Id,item);
+                long limit = Math.Min(missing - incoming,volume / Volume(o,item));
+                if (limit <= 0) continue;
+                var source = o.Inventories.Where(i => i.Id != carrier.Id && i.Id != input.Id &&
+                        !o.Enterprises.Any(x => x.InputId == i.Id) && Free(i,item) > 0 &&
+                        PersonalSupplyStore(o,i.Id) && Reachable(o,i.Position) && Distance(o.Map,i.Position,input.Position) >= 0)
+                    .OrderBy(i => Distance(o.Map,o.Participant.Position,i.Position))
+                    .ThenByDescending(i => BlockedHopper(o,i.Id)).ThenBy(i => i.Id.Value).FirstOrDefault();
+                if (source is null) continue;
+                // В экономике без автопарка отдельная линия BuyLogistics сама обслуживает
+                // очередь склада. Не опустошаем этот склад, пока линия набирает бригаду.
+                if (o.OwnLogistics.Any(l => l.VehicleId == 0 && l.EnterpriseId == e.Id && l.InboundEnabled &&
+                    l.Queue.Any(j => j.Enabled && j.InboundSource == source.Id))) continue;
+                long load = Math.Min(limit,Free(source,item));
+                var plan = new List<PlanStep>();
+                Move(plan,o.Participant.Position,source.Position);
+                plan.Add(StockTransfer(source,carrier,item,load));
+                Move(plan,source.Position,input.Position);
+                plan.Add(StockTransfer(carrier,input,item,load));
+                bool urgent = e.Enabled && stocked + incoming < ingredient.Quantity &&
+                    e.ReasonCode != "NoOutputSpace" && BlockedHopper(o,source.Id);
+                yield return new("SupplyProduction",urgent ? "FullHopper:"+item : "StoredInputs",
+                    (urgent ? 280000L : 130000L)*_state.Settings.ProductionWeight/100,plan.ToArray());
             }
-        }
         }
 
         if(!_state.Settings.TradeEnabled)yield break;

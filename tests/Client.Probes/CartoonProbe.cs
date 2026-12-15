@@ -57,6 +57,7 @@ public partial class CartoonProbe : Control
     }
     void View(Vector3 target,float height,float yaw,float tilt=.78f)
     {
+        cam.Near=Mathf.Max(.05f,height*.025f);
         cam.Position=target+new Vector3(0,height,height*tilt).Rotated(Vector3.Up,Mathf.DegToRad(yaw));
         cam.LookAt(target);
     }
@@ -64,7 +65,6 @@ public partial class CartoonProbe : Control
     {
         if(!success)throw new InvalidOperationException(detail);
     }
-    static void Configure(bool pack)=>WorldSkins.Configure(new(){VisualPackId=pack?AppearancePreferences.Refresh:""});
     static double Count(Performance.Monitor m)=>Performance.GetMonitor(m);
     static string Stats()
     {
@@ -179,9 +179,11 @@ public partial class CartoonProbe : Control
         var tape=run.CommandTape;
         var moving=Presentation.Read(map,run.Engine,1);
         stage.Show(moving,true,0,"Вы",true);
-        foreach(bool pack in new[]{false,true})
+        string[] styles=WorldSkins.HasCartoon2?["",AppearancePreferences.Refresh,AppearancePreferences.Cartoon2]:
+            ["",AppearancePreferences.Refresh];
+        foreach(string pack in styles)
         {
-            Configure(pack);
+            WorldSkins.Configure(new(){VisualPackId=pack});
             stage.Show(moving,true,0,"Вы",true);
             stage.Orbit(.55f);stage.ZoomView(.97f);
             Check(run.Engine.ComputeStateHash()==hash && run.Paused && run.CommandTape.Length==tape.Length,"pause");
@@ -236,10 +238,12 @@ public partial class CartoonProbe : Control
             app.WorldHeading(new(0,-1),Mathf.DegToRad(26))==new TravelHeading(-1,-1),"edge");
         app.Free();
         stage.SetSidePanelInset(0);
-        int[] nodes=[0,0];
+        int[] nodes=new int[styles.Length];
         for(int i=0;i<36;i++)
         {
-            Configure(i%2==1);
+            int index=i%styles.Length;
+            string pack=styles[index];
+            WorldSkins.Configure(new(){VisualPackId=pack});
             stage.Show(district,true,0,"Вы",false);
             int builds=stage.StaticBuildCount;
             stage.Show(district,true,0,"Вы",false);
@@ -247,14 +251,15 @@ public partial class CartoonProbe : Control
             View(new(7,0,6),5.4f,15);
             await Wait(3);
             int count=(int)Count(Performance.Monitor.ObjectNodeCount);
-            if(i<2)nodes[i]=count;
+            if(i<styles.Length)nodes[i]=count;
             GD.Print("SWITCH ",i," ",Stats());
-            Check(count==nodes[i%2],"node growth");
+            Check(count==nodes[index],"node growth");
             var skin=stage.GetNode<Node3D>("Actor_1/Appearance").GetMeta("skin_set").AsString();
-            Check(skin==(i%2==1?AppearancePreferences.Refresh:AppearancePreferences.Cozy),"person cache");
-            Check((stage.FindChild("Meadow",true,false)!=null)==(i%2==1),"ground cache");
-            Check((stage.FindChild("DriveWheel",true,false)!=null)==(i%2==1),"building cache");
-            Check((stage.FindChild("Stock",true,false)!=null)==(i%2==1),"stock cache");
+            Check(skin==(index==0?AppearancePreferences.Cozy:pack),"person cache");
+            Check((stage.FindChild("Meadow",true,false)!=null)==(index!=0),"ground cache");
+            Check((stage.FindChild("Meadows",true,false)!=null)==(pack==AppearancePreferences.Cartoon2),"meadow cache");
+            Check((stage.FindChild("DriveWheel",true,false)!=null)==(index!=0),"building cache");
+            Check((stage.FindChild("Stock",true,false)!=null)==(index!=0),"stock cache");
         }
         GD.Print("VERIFY OK");
     }
@@ -424,6 +429,7 @@ public partial class CartoonProbe : Control
         {
             var args=OS.GetCmdlineUserArgs();output=args[System.Array.IndexOf(args,"--output")+1];
             GetWindow().Size=new(1280,720);GetWindow().ContentScaleSize=new(1280,720);
+            if(args.Contains("--study")||args.Contains("--studio")){await Study(args);return;}
             if(args.Contains("--ui"))
             {
                 await UserInterface(args.Contains("--missing"),args.Contains("--restart"));

@@ -157,6 +157,7 @@ public sealed partial class SimulationEngine
         try
         {
             StepPhaseBoundary?.Invoke(-1);
+            _motionAttempts.Clear();
             ++Tick; _phase = 0; AdvanceFleet(); AdvanceStorageConstruction(); AdvanceWorkshopInstallations(); AdvanceProductionContent(); AdvanceOverflow(); AdvanceResourceIntervals(); MaintainRoadFreightTimes(); ApplyWages();
             var due = _pending.Where(c => c.NotBeforeTick <= Tick).ToArray();
             foreach (var c in due) _pending.Remove(c);
@@ -304,6 +305,7 @@ public sealed partial class SimulationEngine
                 default: throw new RuleViolation("UnknownAction");
             }
             _results[c.CommandId] = new(c.CommandId, ResultStatus.Accepted, "Accepted", Tick);
+            IndexTradeCommand(c,Tick);
             Emit("CommandAccepted", actor.Id, command: c.CommandId);
         }
         catch (RuleViolation ex) { Reject(c, ex.ReasonCode); }

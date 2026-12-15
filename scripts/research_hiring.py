@@ -6,7 +6,7 @@ import time
 import tempfile
 import uuid
 
-from research_lab import CURRENT_ECONOMY, ROOT, digest, economy_source, fields, integer, read, write
+from research_lab import CLASSIC_ECONOMY, ROOT, digest, economy_source, fields, integer, read, write
 from research_workspace import binary_hashes
 
 MAP = 'scenarios/vnext/compact-valley-i6c8c.json'
@@ -44,7 +44,7 @@ def enqueue(lab, plan):
         if any(not isinstance(value, str) or not 1 <= len(value) <= 120 for value in hiring['ollama'].values()):
             raise ValueError('Укажите локальный адрес Ollama и имя модели')
     preset = hiring['preset']
-    plan = copy.deepcopy(plan) | dict(id='hiring-'+preset, title=PRESETS[preset], scenario=MAP, economy=CURRENT_ECONOMY,
+    plan = copy.deepcopy(plan) | dict(id='hiring-'+preset, title=PRESETS[preset], scenario=MAP, economy=CLASSIC_ECONOMY,
                                       factors=[], mode='ollama' if 'ollama' in hiring else 'algorithmic',
                                       ticks=290, repetitions=1, timeoutSeconds=7200 if 'ollama' in hiring else 180)
     jobs = [dict(id=f'hiring-s{seed}', arm='arm-0', seed=seed, repeat=0, factors={}, mode=plan['mode'],
@@ -53,7 +53,7 @@ def enqueue(lab, plan):
     folder = lab.workspace/key
     with tempfile.TemporaryDirectory(prefix='.validate-hiring-', dir=lab.workspace) as temporary:
         stage = Path(temporary)
-        profile = economy_source(dict(economy=CURRENT_ECONOMY, ordinaryNpcCount=3), lab.workspace)
+        profile = economy_source(dict(economy=CLASSIC_ECONOMY, ordinaryNpcCount=3), lab.workspace)
         (stage/'inputs').mkdir()
         shutil.copyfile(profile, stage/'inputs/economy.json')
         shutil.copyfile(ROOT/MAP, stage/'inputs/scenario.json')
@@ -69,8 +69,10 @@ def enqueue(lab, plan):
         shutil.copytree(stage/'checks', folder/'validation')
     write(folder/'plan.json', plan)
     from research_evidence import environment
-    series = dict(environment=environment(), id=key, name=plan['title'], archived=False, createdSeconds=int(time.time()), plan=plan, jobs=jobs, commit=lab.commit,
-                  commitVerified=lab.commit_verified, commitDirty=lab.commit_dirty, binaries=binary_hashes(),
+    from research_lab_launch import runner_build
+    build = runner_build(lab.workspace)
+    series = dict(environment=environment(), id=key, name=plan['title'], archived=False, createdSeconds=int(time.time()), plan=plan, jobs=jobs,
+                  commit=build['commit'], build=build, commitVerified=build['commit'] is not None, commitDirty=lab.commit_dirty, binaries=binary_hashes(),
                   inputs={p.relative_to(folder).as_posix(): digest(p) for p in (folder/'inputs').iterdir()})
     with lab.lock:
         lab.series.append(series)

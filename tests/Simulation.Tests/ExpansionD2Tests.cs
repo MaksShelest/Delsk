@@ -10,6 +10,34 @@ namespace Simulation.Tests;
 
 public class ExpansionD2Tests
 {
+    [Fact]
+    public void FullInputAfterDeliveryDoesNotLockTheWorkshopInPreparation()
+    {
+        var s = Initial();
+        Unlock(s);
+        var building = Factory(s);
+        Step(s,new(ActionKind.PrepareEnterpriseExpansion,Building:building.Id));
+        var input = StorageC1Tests.Inventory(s,building.InputId);
+        long wood = s.Engine.Configuration().Items.Single(i=>i.Id=="wood").UnitVolume;
+        long room = (input.Capacity-input.OccupiedVolume)/wood;
+        while (room>0)
+        {
+            long quantity = Math.Min(10,room);
+            Materials(s,[new("wood",quantity)],building.InputId);
+            room -= quantity;
+        }
+        var copy = CheckpointStore.Decode(CheckpointStore.Encode(s));
+        var o = copy.Engine.ObserveController(new(1),true);
+        var controller = new AlgorithmicController(new(1,"wood",TradeEnabled:false,PoliticsEnabled:false,
+            FutureContractsEnabled:false),42,[1,2]);
+        var release = Assert.Single(controller.Decide(o,[]).Actions);
+        Assert.Equal(ActionKind.CancelExpansionPreparation,release.Kind);
+        Assert.Equal(building.Id,release.Building);
+        Step(copy,release);
+        Step(copy,new(ActionKind.SetProductionEnabled,Enterprise:new(building.Id.Value),Enabled:true));
+        Assert.DoesNotContain(building.Id.Value,copy.Engine.ObserveController(new(1),true).Development!.Preparing);
+    }
+
     // Accelerated research fixture only: isolates physical projects. Normal XP values are verified separately.
     internal static ScenarioDefinition Definition(bool fastExperience=true)
     {

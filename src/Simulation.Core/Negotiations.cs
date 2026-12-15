@@ -45,14 +45,14 @@ public sealed partial class SimulationEngine
         return n;
     }
     private Cell? TradePoint(TradeTerms t) => t.Kind==TradeKind.Support?_config.Support?.TradingPoint:t.Kind==TradeKind.Sale?_economy.Inventories[t.Source.Value].Position:t.Destination.Value==0?null:_economy.Inventories[t.Destination.Value].Position;
-    private TradeTerms ValidateTradeTerms(TradeTerms? terms,bool currentElection=true)
+    private TradeTerms ValidateTradeTerms(TradeTerms? terms,bool live=true)
     {
         if(terms is not {} t || !Enum.IsDefined(t.Kind) || t.Seller==t.Buyer || !_actors.ContainsKey(t.Seller.Value) || !_actors.ContainsKey(t.Buyer.Value))
             throw new RuleViolation("InvalidTradeTerms");
         if(t.Compensation.IsDefault)t=t with {Compensation=[]};
         if(t.Kind==TradeKind.Support)
         {
-            if(_config.Support is null || currentElection && (_electionMode!=ElectionMode.Competitive || t.Election!=_nextElection || Tick>_nextVotingTick) ||
+            if(_config.Support is null || live && (_electionMode!=ElectionMode.Competitive || t.Election!=_nextElection || Tick>_nextVotingTick) ||
                 t.ItemId!="" || t.Quantity!=0 || t.UnitPriceMinor!=0 || t.Source.Value!=0 || t.Destination.Value!=0 ||
                 t.Compensation.Length is <1 or >8 || t.Compensation.Any(m=>m is null || !_items.ContainsKey(m.ItemId) || m.Quantity<=0) ||
                 t.Compensation.Select(m=>m.ItemId).Distinct().Count()!=t.Compensation.Length ||
@@ -63,7 +63,7 @@ public sealed partial class SimulationEngine
         if(t.ItemId is null || !_items.ContainsKey(t.ItemId) || t.Quantity<=0 || t.UnitPriceMinor<=0 ||
             t.FulfillmentTicks is <1 or >10000 || t.Election.Value!=0 || t.Compensation.Length!=0 ||
             t.Kind==TradeKind.Sale && (!IsTradingSource(t.Seller.Value,t.Source.Value) || t.Destination.Value!=0) ||
-            t.Kind!=TradeKind.Sale && (t.Source.Value!=0 || t.Destination.Value!=0 && !IsTradingDestination(t.Buyer.Value,t.Destination.Value)))
+            t.Kind!=TradeKind.Sale && (t.Source.Value!=0 || t.Destination.Value!=0 && !IsTradingDestination(t.Buyer.Value,t.Destination.Value,live)))
             throw new RuleViolation("InvalidTradeTerms");
         _=checked(t.Quantity*t.UnitPriceMinor);_=checked(t.Quantity*_items[t.ItemId].UnitVolume);_=checked(Tick+t.FulfillmentTicks);
         return t;

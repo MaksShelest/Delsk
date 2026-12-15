@@ -19,25 +19,59 @@ import time
 import uuid
 
 from analyze_paired_series import spread
-from research_lab_launch import configure_text_io, git_head, say
+from research_lab_launch import configure_text_io, runner_build, say
 from run_research_series import runner_command, run_checked
 configure_text_io()
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_TIMEOUT = 14400
 ORDINARY_TICKS = 1_000_000
-CURRENT_ECONOMY = 'ordinary-current'
-ORDINARY_PROFILES = {
-    CURRENT_ECONOMY: 'i6c8d',
-    'real-economy-v1': 'real-v1',
-    'real-economy-v1-1': 'real-v1-1',
-    'ordinary-demand': 'demand',
-    'ordinary-development': 'development',
-    'ordinary-combined': 'combined',
-}
-REBALANCING_PROFILES = ('cycle-150','cycle-200','wage-10','wage-08','sputnik-675','sputnik-450',
-                        'cycle-150-wage-10','cycle-150-wage-10-sputnik-675')
-ORDINARY_PROFILES.update(('ordinary-e2-'+variant, variant) for variant in REBALANCING_PROFILES)
+
+
+def unique(pairs):
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError('Duplicate JSON field: ' + k)
+        out[k] = v
+    return out
+
+
+def read(path):
+    if path.stat().st_size > 2 * 1024 * 1024:
+        raise ValueError('Input exceeds 2MiB')
+    return json.loads(path.read_text(encoding='utf-8-sig'), object_pairs_hook=unique)
+
+
+def current_profile(catalog):
+    """Только явно выпущенная игровая версия может стать стандартом для нового мира."""
+    if any(len({row[field] for row in catalog}) != len(catalog) for field in ('id', 'key')):
+        raise ValueError('Повтор идентификатора в каталоге экономики')
+    playable = [row for row in catalog if 'choice' in row]
+    if (len({row['choice'] for row in playable}) != len(playable)
+            or any(type(p['choice']) is not int or p['choice'] < 0 or
+                   p['status'] not in ('current', 'historical') or not p.get('export') for p in playable)):
+        raise ValueError('Некорректный игровой профиль в каталоге экономики')
+    current = [row for row in catalog if row['status'] == 'current']
+    if len(current) != 1 or 'choice' not in current[0]:
+        raise ValueError('В каталоге должна быть ровно одна актуальная игровая экономика')
+    return current[0]
+
+
+PROFILE_CATALOG = read(ROOT/'config/vnext/economy-catalog.json')
+CURRENT_PROFILE = current_profile(PROFILE_CATALOG)
+CURRENT_ECONOMY = CURRENT_PROFILE['key']
+# Старый ключ планов навсегда закреплён за исходным контролем I6-C8D.
+CLASSIC_ECONOMY = 'ordinary-current'
+ORDINARY_PROFILES = {p['key']: p['export'] for p in PROFILE_CATALOG if 'export' in p}
+REBALANCING_PROFILES = tuple(p['export'] for p in PROFILE_CATALOG if p['status'] == 'diagnostic')
+
+
+def profile_label(key_or_id):
+    return next((p['name'] for p in PROFILE_CATALOG
+                 if key_or_id in (p['id'], p['key'], p.get('source')) and key_or_id), key_or_id)
+
+
 # Deliberately narrow scalar surface; catalogues/geometry stay in source profiles.
 FACTORS = {
     'npc.difficulty': ['Easy', 'Medium', 'Hard'],
@@ -66,21 +100,6 @@ DEFAULT = dict(version=1, id='negotiations-paired', scenario='scenarios/presenta
                economy='config/economy.json', controllers='scenarios/baseline-controllers.json',
                ticks=600, seeds=[42, 43, 44], repetitions=1, mode='algorithmic',
                factors=[dict(path='npc.negotiationsEnabled', values=[True, False])])
-
-
-def unique(pairs):
-    out = {}
-    for k, v in pairs:
-        if k in out:
-            raise ValueError('Duplicate JSON field: ' + k)
-        out[k] = v
-    return out
-
-
-def read(path):
-    if path.stat().st_size > 2 * 1024 * 1024:
-        raise ValueError('Input exceeds 2MiB')
-    return json.loads(path.read_text(encoding='utf-8-sig'), object_pairs_hook=unique)
 
 
 def read_metadata(path):
@@ -202,12 +221,14 @@ def recording_of(plan):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if type(plan['version']) is not int or plan['version'] != 1 or not isinstance(plan['id'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', str(plan['id'])):
         raise ValueError('Invalid plan version/id')
     if 'title' in plan and (not isinstance(plan['title'], str) or not plan['title'].strip() or len(plan['title']) > 80):
         raise ValueError('Название исследования: от 1 до 80 символов')
+    if 'economyName' in plan and (not isinstance(plan['economyName'], str) or not 1 <= len(plan['economyName'].strip()) <= 120):
+        raise ValueError('Название экономики должно содержать от 1 до 120 символов')
     ordinary = 'ordinaryNpcCount' in plan
     campaign_policy = {'ordinaryDifficulty', 'startingIndustry', 'electionPolicy'} & plan.keys()
     if campaign_policy and not ordinary:
@@ -261,11 +282,11 @@ def expand(plan, workspace):
     if not isinstance(plan['factors'], list) or len(plan['factors']) > 6:
         raise ValueError('At most 6 factors')
     axes_named = {factor.get('path') for factor in plan['factors'] if isinstance(factor, dict)}
-    if 'world.rebalance' in axes_named and (not ordinary or difficulty != 'Medium' or plan['economy'] != CURRENT_ECONOMY or
+    if 'world.rebalance' in axes_named and (not ordinary or difficulty != 'Medium' or plan['economy'] != CLASSIC_ECONOMY or
             'npc.difficulty' in axes_named or plan['mode'] != 'algorithmic'):
         raise ValueError('Пилот баланса требует алгоритмический Medium на исходном I6-C8D')
     if 'model.selection' in axes_named:
-        if (not ordinary or difficulty != 'Medium' or plan['economy'] != CURRENT_ECONOMY or plan['mode'] != 'hybrid' or
+        if (not ordinary or difficulty != 'Medium' or plan['economy'] != CLASSIC_ECONOMY or plan['mode'] != 'hybrid' or
                 not plan.get('modelStudy') or plan['ticks'] >= 600 or len(plan['factors']) != 1 or
                 plan['factors'][0].get('values') != ['ranked-control','llm'] or 'checkpointInterval' in plan):
             raise ValueError('Парное сравнение выбора требует два плеча Medium / I6-C8D, модель, общий горизонт до t600 и непрерывный протокол')
@@ -282,7 +303,7 @@ def expand(plan, workspace):
         raise ValueError('Negotiation override is not an OrdinaryGameOptions setting')
     designed = 'design' in plan
     if designed and (not ordinary or plan['economy'] not in ORDINARY_PROFILES or 'science' in plan):
-        raise ValueError('Конструктор требует обычную партию I6-C8D или её лабораторный профиль')
+        raise ValueError('Конструктор требует обычную партию или поддерживаемый исследовательский профиль')
     if designed:
         axes = []
         for factor in plan['factors']:
@@ -685,11 +706,11 @@ class Lab:
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.executor = executor
         from research_lab_launch import git_dirty, git_head
-        self.commit = git_head()
+        build = runner_build(self.workspace)
+        self.commit = build['commit'] or git_head()
         self.commit_dirty = git_dirty()
-        self.commit_verified = self.commit is not None and not self.commit_dirty
-        # SHA попадает в манифест только вместе с чистым деревом. Иначе это не версия сборки.
-        os.environ['DELSK_COMMIT'] = self.commit if self.commit_verified else 'unverified'
+        self.commit_verified = build['commit'] is not None
+        os.environ['DELSK_COMMIT'] = build['commit'] or 'unverified'
         self.lock = threading.RLock()
         self.wake = threading.Condition(self.lock)
         self.publish_lock = threading.Lock()
@@ -845,7 +866,10 @@ class Lab:
                 for arm in arms for seed in plan['seeds'] for repeat in range(plan['repetitions'])]
         from research_workspace import binary_hashes
         from research_evidence import environment
-        s = dict(id=key,name=plan['title'].strip() if isinstance(plan.get('title'), str) else plan['id'],archived=False, createdSeconds=int(time.time()), plan=copy.deepcopy(plan), jobs=jobs, commit=self.commit,commitVerified=self.commit_verified,commitDirty=self.commit_dirty,binaries=binary_hashes(),environment=environment(),
+        build = runner_build(self.workspace)
+        s = dict(id=key,name=plan['title'].strip() if isinstance(plan.get('title'), str) else plan['id'],archived=False, createdSeconds=int(time.time()), plan=copy.deepcopy(plan), jobs=jobs,
+                 commit=build['commit'],commitVerified=build['commit'] is not None,commitDirty=self.commit_dirty,
+                 build=build,binaries=binary_hashes(),environment=environment(),
                  inputs={p.relative_to(folder).as_posix(): digest(p) for p in sorted((folder/'inputs').rglob('*.json'))})
         with self.lock:
             self.series.append(s)
@@ -995,11 +1019,12 @@ class Lab:
                 self.save()
             watch = self.interactive and self.executor is run_checked and '--progress' in cmd
             options = dict(lab_progress=out/'run-progress.json') if watch else {}
-            passport=dict(sha=self.commit if self.commit_verified else None,binaries=s.get('binaries'),hardware=self.hardware,
+            build = runner_build(self.workspace)
+            passport=dict(sha=build['commit'],build=build,binaries=s.get('binaries'),hardware=self.hardware,
                           requested=policy,granted={k:v for k,v in grant.items() if k!="token"},changes=self.changes[-16:],started=time.time())
             write(out.parent/(out.name+'-resources.json'),passport)
             if self.executor is run_checked:
-                options['child_env']={'DELSK_WORKERS':str(grant['workers'])}
+                options['child_env']={'DELSK_WORKERS':str(grant['workers']), 'DELSK_COMMIT':build['commit'] or 'unverified'}
                 if pooled:
                     options['child_env'].update(slot_env)
                     passport['executors']=self.pool.snapshot()
@@ -1225,7 +1250,7 @@ def main(argv=None):
     if not 0 <= a.port <= 65535:
         p.error('Port must be 0..65535 (0 selects an available port)')
     os.chdir(ROOT)
-    os.environ['DELSK_COMMIT'] = git_head() or 'unknown'
+    os.environ['DELSK_COMMIT'] = 'unverified'
     # One writer per queue, across browser/CLI instances; released automatically on crash.
     owner = (a.output.resolve()/'host.lock')
     owner.parent.mkdir(parents=True,exist_ok=True)

@@ -9,6 +9,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -16,7 +17,8 @@ from decimal import Decimal
 from pathlib import Path
 
 from research_findings import findings
-from research_lab import ROOT, integer, read, read_metadata, validate_election_policy, write
+from research_lab import (CLASSIC_ECONOMY, CURRENT_ECONOMY, PROFILE_CATALOG, ROOT, integer,
+                          profile_label, read, read_metadata, validate_election_policy, write)
 from research_report import write_bundle
 from research_statistics import METHOD, METHOD_NOTES, describe, mean_interval, paired
 
@@ -136,13 +138,13 @@ TEMPLATES = {
                        goal='Сравнить снабжение и сбыт с контрольной политикой.',
                        hypothesis='Заблаговременное снабжение может поднять долю цехо-тиков с прогрессом партии.',
                        comparison='Меняется политика NPC. Seeds, состав, участие человека и экономика общие.',
-                       fixed='Выберите обычную запись для счётчиков цехов. Исходная экономика I6-C8D.'),
+                       fixed='Выберите обычную запись для счётчиков цехов. Группы используют одну базовую экономику.'),
     'wages': dict(title='Влияние зарплат на экономику', ordinary=True, factor='npc.baseWageMinor', kind='minor',
                   values=[15, 25], primary='employed', extras=['treasuryMinor', 'producedUnits', 'harvestedUnits', 'npcCashMinor'],
                   goal='Сравнить две целевые ставки политики NPC при одинаковых карте, seed и остальных настройках.',
                   hypothesis='Различие целевой ставки NPC может сопровождаться различием занятости. Направление заранее не утверждается.',
                   comparison='Группы отличаются только целевой ставкой политики NPC.',
-                  fixed='Шкала мира остаётся 0,15 монеты, ручной шаг 0,02. Меняется целевая ставка NPC, а не ставка зданий и не цена участка.'),
+                  fixed='Меняется целевая ставка NPC. Шкала зарплат и цены участков остаются как в выбранном профиле.'),
     'difficulty': dict(title='Сравнение сложности алгоритмических NPC', ordinary=True, factor='npc.difficulty', kind='text',
                        values=['Easy', 'Hard'], primary='cityCapitalMinor',
                        extras=['employed', 'producedUnits', 'controllerRejections', 'participantCashMinor',
@@ -168,7 +170,7 @@ TEMPLATES = {
                          goal='Сравнить исторический профиль, когда переговоры NPC включены и выключены.',
                          hypothesis='Отключение переговоров меняет только эту настройку политики. Если переговорных событий нет, опыт не показывает эффект механизма.',
                          comparison='Группы отличаются только флагом переговоров NPC.',
-                         fixed='Это историческая карта и профиль presentation-economy-v6, не Малая долина и не шкала 0,15.'),
+                         fixed='Для переговоров нужна историческая карта. Малая долина в этом опыте недоступна.'),
     'production': dict(title='Производственная эффективность в различных условиях', ordinary=True, factor='npc.difficulty', kind='text',
                        values=['Easy', 'Hard'], primary='producedUnits', extras=['activeProductions', 'harvestedUnits', 'employed'],
                        goal='Сравнить производственный выпуск при двух сложностях политики NPC.',
@@ -294,12 +296,22 @@ def build_plan(body):
         requested = [primary, *requested]
     if primary not in METRICS:
         raise ValueError('Основной показатель должен быть из каталога')
-    from research_lab_presets import CITY_MAPS, city_timeout
+    from research_lab_presets import CITY_MAPS, CITY_TICKS, TRACT, VALLEY, city_timeout
     if ordinary:
-        choice = next((item for item in CITY_MAPS if item['path'] == body.get('map')), CITY_MAPS[0])
-        historical = body.get('profile') == 'historical'
-        selected = choice['historical'] if historical else choice
-        scenario, economy = selected['path'], selected['economy']
+        # В старом мастере явное current обозначало контрольный профиль на Малой долине.
+        key = body.get('profile', CURRENT_ECONOMY)
+        legacy = key in ('historical', 'current')
+        if key == 'current':
+            key = CLASSIC_ECONOMY
+        profile = next((p for p in PROFILE_CATALOG if p['key'] == key and ('choice' in p or key == 'historical')), None)
+        path = body.get('map') or (VALLEY if legacy else TRACT)['path']
+        choice = next((item for item in CITY_MAPS if item['path'] == path), None)
+        historical = key == 'historical'
+        if not profile or not choice or historical and 'historical' not in choice:
+            raise ValueError('Выберите совместимые карту и экономику')
+        scenario = (choice['historical'] if historical else choice)['path']
+        economy = profile.get('source', key)
+        profile_id = profile['id']
         npc_count = values[0] if factor == 'ordinary.npcCount' else body.get('npcs', 3)
         if not integer(npc_count, 3, choice['maxNpcs']) or factor == 'ordinary.npcCount' and max(values) > choice['maxNpcs']:
             raise ValueError(f"Для этой карты количество NPC: 3..{choice['maxNpcs']}")
@@ -314,10 +326,10 @@ def build_plan(body):
         if scenario not in historical:
             raise ValueError('Шаблон переговоров использует исторические карты, не Малую долину')
         choice = dict(label=historical[scenario], path=scenario, economy='config/economy.json', profile='presentation-economy-v6')
-        economy = 'config/economy.json'
+        economy, profile_id = choice['economy'], choice['profile']
         npc_count = None
         tick_cap = int(read(ROOT / economy)['world']['maxTicks'])
-    ticks = int(body.get('ticks', 120))
+    ticks = int(body.get('ticks', CITY_TICKS if ordinary else 120))
     if not integer(ticks, 1, tick_cap):
         raise ValueError(f'Тики: 1..{tick_cap}')
     seed_count = int(body.get('seedCount', 4))
@@ -330,7 +342,6 @@ def build_plan(body):
     recording = body.get('recording', 'normal')
     if recording not in ('brief', 'normal', 'detailed'):
         raise ValueError('Режим записи: brief, normal или detailed')
-    profile_id = 'vnext-i6c72-wages-1' if ordinary and historical else choice['profile']
     seeds = list(range(first_seed, first_seed + seed_count))
     slug = 'r2-' + template_id
     plan = dict(version=1, id=slug[:64], title=title, scenario=scenario, economy=economy, ticks=ticks, seeds=seeds,
@@ -344,7 +355,7 @@ def build_plan(body):
         validate_election_policy(plan['electionPolicy'])
     else:
         plan['controllers'] = 'scenarios/baseline-controllers.json'
-    fixed = [template['fixed'], f'Профиль {profile_id}.', f'Карта: {choice["label"]}.',
+    fixed = [template['fixed'], f'Профиль «{profile_label(profile_id)}».', f'Карта: {choice["label"]}.',
              f'Тиков в прогоне: {ticks}. Seeds: {", ".join(map(str, seeds))}. Повторов seed: {repetitions}.',
              'Режим алгоритмический, без языковой модели.']
     if ordinary and factor != 'ordinary.npcCount':
@@ -849,9 +860,18 @@ def _limitations(science, runs, warnings):
 
 
 def _reproduction(workspace, series):
-    verified = bool(series.get('commitVerified')) and isinstance(series.get('commit'), str)
-    commit = series.get('commit') if verified else None
-    note = f'Git commit {commit} подтверждён чистым деревом на момент постановки в очередь.' if commit else 'Git commit не подтверждён: репозитория не было, дерево было грязным либо версия не записана. Сравнивать этот опыт с другим по номеру commit нельзя.'
+    recorded = series.get('commit')
+    build = series.get('build') or {}
+    sha = recorded if isinstance(recorded, str) and re.fullmatch('[0-9a-f]{40}', recorded) else None
+    verified = bool(sha and series.get('commitVerified') and build.get('version') == 2 and
+                    build.get('reason') == 'verified' and build.get('commit') == sha)
+    commit = sha if verified else None
+    if verified:
+        note = f'Квитанция сборки при постановке в очередь подтверждает коммит Git {commit} для DLL Runner.'
+    elif sha and build.get('version') != 2:
+        note = f'В архиве записан коммит Git репозитория {sha}. Связь со сборкой Runner не подтверждена.'
+    else:
+        note = 'Коммит Git для DLL Runner не подтверждён. Сверяйте хеши файлов в паспорте серии.'
     folder = workspace / series['id']
     economies = {}
     for path in sorted((folder / 'inputs').glob('arm-*/economy.json')):

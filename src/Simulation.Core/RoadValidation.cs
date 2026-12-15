@@ -31,7 +31,7 @@ public sealed partial class SimulationEngine
             for(int index=0;index<c.Level;index++)
             {
                 var contribution=c.Contributions[index];Require(contribution.Cell==c.Cell&&contribution.Level==index+1&&contribution.Tick>=0&&contribution.Tick<=Tick);
-                if(contribution.Builder.Value==0)Require(index==0&&contribution.Tick==0&&contribution.VehicleId==0&&contribution.PriceMinor==0&&_config.Layout!.InitialCityDirtCells.Contains(c.Cell));
+                if(contribution.Builder.Value==0)Require(index==0&&contribution.Tick==0&&contribution.VehicleId==0&&contribution.PriceMinor==0&&_cityDirt.Contains(c.Cell));
                 else Require(_vehicles.TryGetValue(contribution.VehicleId,out var vehicle)&&vehicle.Owner==contribution.Builder&&vehicle.ModelId=="trakt_d1"&&contribution.PriceMinor==Roads.Stages[index].PriceMinor&&
                     _events.Any(e=>e.Type=="RoadStageCompleted"&&e.ActorId==contribution.Builder&&e.EntityId==contribution.VehicleId&&e.Tick==contribution.Tick&&e.Quantity==contribution.Level&&e.ReasonCode==c.Cell.X+","+c.Cell.Z));
             }

@@ -98,9 +98,27 @@ public sealed partial class AlgorithmicController
             long land=plots.Where(p=>p!.OwnerId is null).Sum(p=>ParcelPrice(o,p!));
             if(o.Account.AvailableMinor<next.PriceMinor+land+settings.CashReserveMinor)
             {Gate(b,"InsufficientAvailableBalance",o.Account.AvailableMinor,next.PriceMinor+land+settings.CashReserveMinor);continue;}
-            // Require a reachable source before stopping a working business.
+            // После подготовки цех не расходует сырьё. Полный вход (в том числе
+            // бронь входящего рейса) тогда не освободится для стройматериалов.
+            long required = next.Materials.Sum(m => Math.Max(0,m.Quantity-Free(input,m.ItemId))*Volume(o,m.ItemId));
+            if (required > FreeVolume(input))
+            {
+                Gate(b,"ExpansionInputFull",FreeVolume(input),required);
+                if (d.Preparing.Contains(b.Id.Value))
+                    yield return One("ReleaseExpansion","FreeProductionInput",410000,
+                        new(ActionKind.CancelExpansionPreparation,Building:b.Id));
+                continue;
+            }
+            // До остановки действующего цеха нужен достижимый источник материалов.
             bool materialsPossible=next.Materials.All(m=>Free(input,m.ItemId)+Free(carrier,m.ItemId)>=m.Quantity||o.Inventories.Any(i=>i.Id!=input.Id&&Free(i,m.ItemId)>0)||o.Map.ResourceNodes.Any(n=>n.ItemId==m.ItemId&&AvailableResource(o,n))||o.ProductionContent?.Imports.Any(i=>i.ItemId==m.ItemId&&i.Remaining>0)==true);
-            if(!materialsPossible){Gate(b,"NoMaterialSource");continue;}
+            if (!materialsPossible)
+            {
+                Gate(b,"NoMaterialSource");
+                if (d.Preparing.Contains(b.Id.Value))
+                    yield return One("ReleaseExpansion","RecoverMissingMaterial",410000,
+                        new(ActionKind.CancelExpansionPreparation,Building:b.Id));
+                continue;
+            }
             if(!d.Preparing.Contains(b.Id.Value)&&(enterprise.Workshops.Any(w=>w.Enabled||w.BatchId!=0)))
             {yield return One("ExpandEnterprise","Prepare:"+b.Id.Value,155000,new(ActionKind.PrepareEnterpriseExpansion,Building:b.Id));continue;}
             var plot=plots.FirstOrDefault(p=>p!.OwnerId is null);

@@ -22,24 +22,42 @@
 <div class="toolbar"><button id="compare">Сравнить выбранные</button><button id="bulk-delete" class="quiet danger">Удалить выбранные</button></div></div><div id="catalog" class="cards"></div><div id="comparison"></div></section>
 <section id="page-new" class="page" hidden>
 <div class="page-title"><div><h1>Новое исследование</h1><p>Выберите, что хотите проверить.</p></div></div>
+<p id="city-update" class="callout" hidden>Эта версия лаборатории не поддерживает выбор актуальной экономики и карты. В боковом меню нажмите «Перезапустить и обновить лабораторию». Сохранённые опыты и очередь доступны.</p>
 <div class="entry-grid">
-<button type="button" data-city-form><strong>Экономика города</strong><span>Один мир или серия с одинаковыми условиями.</span></button>
-<button type="button" data-science-form><strong>Сравнение условий</strong><span>Группы с общими seed и одним изменяемым фактором.</span></button>
+<button type="button" data-city-form disabled><strong>Экономика города</strong><span>Один мир или серия с одинаковыми условиями.</span></button>
+<button type="button" data-science-form disabled><strong>Сравнение условий</strong><span>Группы с общими seed и одним изменяемым фактором.</span></button>
 <button type="button" data-page="hiring"><strong>Интеллект агентов</strong><span>Как агент выявляет заданное правило найма и пересматривает гипотезу.</span></button>
 </div>
 <div class="creation-grid" id="city-form" hidden>
-<div class="panel city-setup"><button class="quiet" style="float:right" id="city-back">К выбору опыта</button><h2 tabindex="-1" id="city-heading">Экономика города</h2><button class="quiet" type="button" id="city-reset">Сбросить параметры нового исследования</button>
-<div class="design-tools">Разделы исследования <button id="expand-city">Раскрыть всё</button><button id="fold-city">Свернуть всё</button></div>
-<details class="design-group" id="group-general"><summary>Общие параметры<span id="sum-general"></span></summary>
-<div class="form-grid"><label>Название<input id="city-title" value="Экономика города" maxlength="80"></label><label>Количество независимых миров<input id="city-seed-count" type="number" min="1" max="500" value="1"></label><label>Горизонт<input id="city-duration" type="number" min="1" step="any" value="2"></label><label>Единицы времени<select id="city-duration-unit"><option value="60">Активные минуты</option><option value="3600">Активные часы</option><option value="1">Тики</option></select></label><label>Предел активного времени, с<input id="city-limit" type="number" min="1" max="14400" placeholder="Автоматически"></label></div><p id="city-timeout"></p><div class="chips" id="city-chips" aria-label="Готовые горизонты"></div>
-
+<div class="panel city-setup"><button class="quiet" style="float:right" id="city-back">К выбору опыта</button><h2 tabindex="-1" id="city-heading">Экономика города</h2>
+<div class="design-tools"><button class="quiet" type="button" id="city-reset">Сбросить параметры нового исследования</button><button id="expand-city">Раскрыть всё</button><button id="fold-city">Свернуть всё</button></div>
+<details class="design-group" id="group-general" open><summary>Общие параметры<span id="sum-general"></span></summary>
+<div class="form-grid">
+<label>Название<input id="city-title" value="Экономика города" maxlength="80"></label>
+<label>Количество независимых миров<input id="city-seed-count" type="number" min="1" max="500" value="1"></label>
+<label id="city-tick-field">Продолжительность<input id="city-ticks" type="number" min="1" max="1000000" step="1" inputmode="numeric"></label>
+<label id="city-unit-field" hidden>Продолжительность<input id="city-duration" type="number" min="1" step="any"></label>
+<label>Единицы времени<select id="city-duration-unit"><option value="1">Тики</option><option value="seconds">Секунды</option><option value="60">Минуты</option><option value="3600">Часы</option></select></label>
+</div>
+<span class="muted" id="city-chips-label">Быстрый выбор в тиках</span><div class="chips" id="city-chips" role="group" aria-labelledby="city-chips-label"></div>
+<p id="city-game-time"></p>
+<details id="city-budget"><summary>Лимит реального времени Runner <span id="city-budget-label"></span></summary>
+<label>Предел на одну попытку, с<input id="city-limit" type="number" min="1" max="14400" placeholder="Автоматически"></label><p id="city-timeout"></p></details>
 </details>
 <details class="design-group" id="group-map"><summary>Карта и условия мира<span id="sum-map"></span></summary>
+<label>Карта<select id="city-map"></select></label>
+<p id="city-geography"></p>
+<details id="city-preview"><summary>Схема карты</summary>
+<canvas id="city-projection" role="img"></canvas>
+<div class="map-key"><span>Дороги</span><span>Промышленные участки</span><span>Ресурсы</span><span>Город</span></div>
+</details>
+<div class="form-grid"><label>Стартовая отрасль<select id="city-industry"><option value="woodworking">Деревообработка</option><option value="food">Пища</option><option value="dairy">Молочное производство</option><option value="materials">Строительные материалы</option></select></label><label>Человеческий участник<select id="city-human"><option value="ballot-only">Только голосование</option><option value="algorithmic">Алгоритмическое управление</option></select></label><label>Кандидат<select id="city-candidate"></select></label><label class="inline"><input id="city-auto" type="checkbox" checked>Автоматическое голосование</label><label class="inline"><input id="city-continue" type="checkbox" checked>Продолжать после победы</label></div><p id="city-note"></p>
 <label>Планы E5.1 и E5.2<select id="city-comparison"><option value="">Выберите готовый план…</option></select></label>
-<div class="form-grid"><label>Карта<select id="city-map"></select></label><label>Стартовая отрасль<select id="city-industry"><option value="woodworking">Деревообработка</option><option value="food">Пища</option><option value="dairy">Молочное производство</option><option value="materials">Строительные материалы</option></select></label><label>Человеческий участник<select id="city-human"><option value="ballot-only">Только голосование</option><option value="algorithmic">Алгоритмическое управление</option></select></label><label>Кандидат<select id="city-candidate"></select></label><label class="inline"><input id="city-auto" type="checkbox" checked>Автоматическое голосование</label><label class="inline"><input id="city-continue" type="checkbox" checked>Продолжать после победы</label></div><p id="city-note"></p>
 </details>
 <details class="design-group" id="group-economy"><summary>Экономика<span id="sum-economy"></span></summary>
-<div class="form-grid"><label>Экономический профиль<select id="city-profile"><option value="ordinary-current">Контроль · I6-C8D</option><option value="real-economy-v1">Real Economy v1</option><option value="real-economy-v1-1">Real Economy v1.1</option><option value="ordinary-demand">Спрос</option><option value="ordinary-development">Развитие</option><option value="ordinary-combined">Спрос + Развитие</option><option value="historical">Исторический I6-C7.2</option></select></label></div><div id="balance-editor"></div>
+<label>Базовый профиль<select id="city-profile"></select></label>
+<p id="city-profile-description"></p>
+<div id="balance-editor"></div>
 </details>
 <details class="design-group" id="group-actors"><summary>Участники и NPC<span id="sum-actors"></span></summary>
 <div class="form-grid"><label>Участники NPC<input id="city-npcs" type="number" min="3" max="10" value="3"></label><label>Сложность NPC<select id="city-difficulty"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label></div><div id="actor-editor"></div>
@@ -69,7 +87,17 @@
 <div class="form-grid"><label>Начальный seed мира<input id="city-seed" type="number" min="0" value="42"></label><label>Повторов каждого мира<input id="city-repeats" type="number" min="1" max="20" value="1"></label><label>Момент научного измерения, тик<input id="city-measurement" type="number" min="0" placeholder="По завершении"></label></div><p>Повтор одного seed не добавляет независимого наблюдения.</p><div class="toolbar"><button id="export-design">Скачать план</button><label>Импорт плана<input id="import-design" type="file" accept=".json"></label></div>
 </details>
 </div>
-<div class="panel city-review" aria-labelledby="city-review-title"><h2 id="city-review-title">Перед запуском</h2><div id="world-count"></div><div id="city-summary"></div><p id="design-error" role="alert"></p><label>Точный горизонт, тики<input id="city-ticks" type="number" min="1" max="1000000" value="120"></label><p id="city-risk"></p><button id="start-city" class="primary" type="button">Начать исследование</button><button id="queue-city" type="button">Добавить в очередь</button><details id="city-json"><summary>JSON плана</summary><pre id="city-plan"></pre></details></div>
+<div class="panel city-review" aria-labelledby="city-review-title">
+<h2 id="city-review-title">Перед запуском</h2>
+<div id="city-summary" aria-live="polite"></div>
+<div id="world-count"></div>
+<p id="design-error" role="alert"></p>
+<button id="start-city" class="primary" type="button" disabled>Начать исследование</button>
+<button id="queue-city" type="button" disabled>Добавить в очередь</button>
+<p id="city-risk"></p>
+<details id="city-conditions"><summary>Запись, лимит и условия</summary><dl class="review-facts" id="city-details"></dl></details>
+<details id="city-json"><summary>JSON плана</summary><pre id="city-plan"></pre></details>
+</div>
 </div>
 <button id="show-advanced" type="button" aria-controls="advanced-setup" aria-expanded="false">Расширенные настройки, серии и JSON</button>
 <div id="advanced-setup" hidden><div class="page-title"><div><span class="eyebrow">РАСШИРЕННЫЙ РЕЖИМ</span><h1>Свои условия</h1><p>Несколько seed, факторы и старые карты. Исторические профили подписаны версией и не подменяют текущую шкалу зарплат.</p></div><button id="run" class="primary" type="button">Начать исследование →</button></div>

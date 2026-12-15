@@ -13,6 +13,18 @@ const flowCategories={receipts:'Оплаченный сбыт и услуги',o
 const reasonLabels={NoInputs:'Нет сырья',NoOutputSpace:'Нет места для выпуска',UserPaused:'Работа приостановлена',NoMoney:'Не хватает денег',
  NoStaff:'Не хватает рабочих',Working:'Работа',Ready:'Готово',PreparingExpansion:'Подготовка к расширению',PreparingDemolition:'Подготовка к сносу'};
 
+function renderHealth(health){
+ if(!health)return '';
+ const list=rows=>rows.length?'<ul>'+rows.map(line=>'<li>'+esc(line)+'</li>').join('')+'</ul>':'';
+ const detail=(label,rows)=>rows.length?'<details><summary>'+label+' · '+rows.length+'</summary>'+list(rows)+'</details>':'';
+ const color={risk:'--bad',warning:'--accent',limited:'--muted',complete:'--text'}[health.quality]||'--text';
+ return '<section id="simulation-health" aria-labelledby="health-title"><h3 id="health-title">Состояние симуляции</h3>'+
+  '<strong style="color:var('+color+')">'+esc(health.title)+'</strong>'+list(health.alerts)+list(health.limits)+
+  (health.overview?'<p>'+esc(health.overview)+'</p>':'')+detail('Самые долгие задержки и взаимные ожидания',health.delays)+
+  detail('Незавершённые маршруты',health.routes)+detail('Простои и заполнение накопителей',health.downtime)+
+  detail('Условия расширения',health.expansion)+'<p>'+esc(health.note)+'</p></section>';
+}
+
 async function openActor(actor){
  actorScope=attemptKey();
  actorId=Number(actor);

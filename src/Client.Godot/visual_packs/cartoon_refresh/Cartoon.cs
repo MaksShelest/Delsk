@@ -31,7 +31,7 @@ public static partial class WorldArt
         private static Node3D Root()
         {
             var root=new Node3D { Name="Appearance" };
-            root.SetMeta("skin_set",AppearancePreferences.Refresh);
+            root.SetMeta("skin_set",WorldSkins.Preferences.VisualPackId);
             return root;
         }
 
@@ -61,8 +61,8 @@ public static partial class WorldArt
 
         internal override Color Road(int level) => new(level switch
         {
-            -3=>"b99b6a", -2=>"de6337", -1=>"c09059", 0=>"e6b467",
-            1=>"d6a270", 2=>"999b95", _=>"5c707a"
+            -3=>WorldSkins.Nature==null?"b99b6a":"a58253", -2=>"de6337", -1=>"c09059", 0=>"e6b467",
+            1=>WorldSkins.Nature==null?"d6a270":"bb905e", 2=>"999b95", _=>"5c707a"
         });
 
         private static void Shrub(Pen p,Vector3 at,float size)
@@ -75,26 +75,82 @@ public static partial class WorldArt
         {
             var p=new Pen(true);
             // Границу и мелкий декор за камерой Godot отсекает целыми участками.
+            bool original=WorldSkins.Nature==null;
+            int w=frame.MapWidth,d=frame.MapHeight;
+            var center=new Vector3((w-1)*.5f,0,(d-1)*.5f);
+            p.Box(center+Vector3.Down*.23f,new(w+.4f,.36f,d+.4f),new("bc926b"));
+            p.Box(center+Vector3.Down*(original?.055f:.073f),new(w+.5f,.106f,d+.5f),new("83ab68"));
+            var occupied=frame.Markers.Where(m=>m.Kind is "warehouse" or "production" or "shop")
+                .SelectMany(m=>m.Footprint.Select(c=>new Cell(m.X+c.X,m.Z+c.Z))).ToHashSet();
+            var roads=frame.RoadCells.Select(r=>r.Cell).ToHashSet();
             var sections=new Dictionary<(int,int,bool),Pen>();
+            if(original) Meadow(p,sections,frame,occupied,roads);
+            if(frame.Layout is {} city)
+            {
+                var parcels=frame.Markers.Where(m=>m.Kind.StartsWith("plot-",StringComparison.Ordinal))
+                    .ToLookup(m=>new Cell(m.X,m.Z));
+                foreach(var lot in city.IndustrialLots)
+                {
+                    int x=lot.Cells.Min(c=>c.X),z=lot.Cells.Min(c=>c.Z);
+                    float dx=lot.Cells.Max(c=>c.X)-x+1,dz=lot.Cells.Max(c=>c.Z)-z+1;
+                    var at=new Vector3(x+(dx-1)/2,.004f,z+(dz-1)/2);
+                    p.Box(at,new(dx-.08f,.006f,dz-.08f),new(original?"9db675":"7d9755"));
+                    string? state=lot.Cells.SelectMany(c=>parcels[c]).FirstOrDefault()?.Kind;
+                    var turf=new Color(state switch
+                    {
+                        "plot-reserved"=>"cfb770","plot-own"=>"98b776","plot-foreign"=>"bfaa7a",_=>"a6be7a"
+                    });
+                    p.Box(at+Vector3.Up*.003f,new(dx-.16f,.005f,dz-.16f),turf);
+                    if(lot.Cells.Any(occupied.Contains) && roads.Contains(lot.Entry))
+                    {
+                        var entry=new Vector3(lot.Entry.X,0,lot.Entry.Z);
+                        var near=lot.Cells.MinBy(c=>Math.Abs(c.X-lot.Entry.X)+Math.Abs(c.Z-lot.Entry.Z));
+                        var towards=new Vector3(near.X-lot.Entry.X,0,near.Z-lot.Entry.Z);
+                        p.Box(entry+towards*.72f+Vector3.Up*.022f,towards.X==0?new(.64f,.037f,.68f):new(.68f,.037f,.64f),new("d7b889"));
+                    }
+                    foreach(int a in Sides)foreach(int b in Sides)
+                    {
+                        var pin=at+new Vector3(a*(dx/2-.14f),.038f,b*(dz/2-.14f));
+                        if(occupied.Contains(new(Mathf.RoundToInt(pin.X),Mathf.RoundToInt(pin.Z))))continue;
+                        p.Box(pin,new(.055f,.092f,.055f),Oak);
+                        p.Box(pin+Vector3.Up*.048f,new(.062f,.032f,.062f),Cream);
+                    }
+                }
+                if(original)foreach(var stall in city.MarketStalls)
+                    p.Box(new(stall.Cell.X,.008f,stall.Cell.Z),new(.86f,.022f,.86f),new("d6ae88"));
+            }
+            var ground=Instance(p.Build(),"Meadow");
+            ground.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
+            foreach(var ((_,_,hedge),brush) in sections)
+            {
+                var part=Instance(brush.Build(),hedge?"Hedge":"Grass");
+                if(!hedge)
+                {
+                    part.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
+                    part.VisibilityRangeEnd=18;
+                }
+                ground.AddChild(part);
+            }
+            WorldSkins.Nature?.Landscape(ground,frame);
+            return ground;
+        }
+
+        private static void Meadow(Pen p, Dictionary<(int,int,bool),Pen> sections,
+            PresentationFrame frame, HashSet<Cell> occupied, HashSet<Cell> roads)
+        {
+            int w=frame.MapWidth,d=frame.MapHeight;
             Pen Section(Vector3 at,bool hedge)
             {
                 var key=(Mathf.FloorToInt(at.X/6),Mathf.FloorToInt(at.Z/6),hedge);
                 if(!sections.TryGetValue(key,out var brush)) sections[key]=brush=new(true);
                 return brush;
             }
-            int w=frame.MapWidth,d=frame.MapHeight;
-            var center=new Vector3((w-1)*.5f,0,(d-1)*.5f);
-            p.Box(center+Vector3.Down*.23f,new(w+.4f,.36f,d+.4f),new("bc926b"));
-            p.Box(center+Vector3.Down*.055f,new(w+.5f,.106f,d+.5f),new("83ab68"));
             for(int i=0;i<2*(w+d);i++)
             {
                 var edge=i<2*w ? new Vector3(i/2,0,i%2==0?-.63f:d-.37f) : new Vector3(i%2==0?-.63f:w-.37f,0,(i-2*w)/2);
                 for(int j=-1;j<=1;j++)
                     Shrub(Section(edge,true),edge+(i<2*w?Vector3.Right:Vector3.Back)*(.32f*j),.65f+.13f*((i*17+j+1)%5));
             }
-            var occupied=frame.Markers.Where(m=>m.Kind is "warehouse" or "production" or "shop")
-                .SelectMany(m=>m.Footprint.Select(c=>new Cell(m.X+c.X,m.Z+c.Z))).ToHashSet();
-            var roads=frame.RoadCells.Select(r=>r.Cell).ToHashSet();
             var pasture=frame.Markers.Where(m=>m.Label=="milk" && m.Kind.StartsWith("resource",StringComparison.Ordinal))
                 .Select(m=>new Cell(m.X,m.Z)).ToHashSet();
             foreach(var cell in pasture)
@@ -124,53 +180,6 @@ public static partial class WorldArt
                 for(int j=0;j<3;j++)
                     grass.Sphere(at+new Vector3(.057f*j,.009f,.06f*(j%2)),new(.027f,.032f,.024f),j==1?Cream:new("f6c64e"),5,3);
             }
-            if(frame.Layout is {} city)
-            {
-                var parcels=frame.Markers.Where(m=>m.Kind.StartsWith("plot-",StringComparison.Ordinal))
-                    .ToLookup(m=>new Cell(m.X,m.Z));
-                foreach(var lot in city.IndustrialLots)
-                {
-                    int x=lot.Cells.Min(c=>c.X),z=lot.Cells.Min(c=>c.Z);
-                    float dx=lot.Cells.Max(c=>c.X)-x+1,dz=lot.Cells.Max(c=>c.Z)-z+1;
-                    var at=new Vector3(x+(dx-1)/2,.004f,z+(dz-1)/2);
-                    p.Box(at,new(dx-.08f,.006f,dz-.08f),new("9db675"));
-                    string? state=lot.Cells.SelectMany(c=>parcels[c]).FirstOrDefault()?.Kind;
-                    var turf=new Color(state switch
-                    {
-                        "plot-reserved"=>"cfb770","plot-own"=>"98b776","plot-foreign"=>"bfaa7a",_=>"a6be7a"
-                    });
-                    p.Box(at+Vector3.Up*.003f,new(dx-.16f,.005f,dz-.16f),turf);
-                    if(lot.Cells.Any(occupied.Contains) && roads.Contains(lot.Entry))
-                    {
-                        var entry=new Vector3(lot.Entry.X,0,lot.Entry.Z);
-                        var near=lot.Cells.MinBy(c=>Math.Abs(c.X-lot.Entry.X)+Math.Abs(c.Z-lot.Entry.Z));
-                        var towards=new Vector3(near.X-lot.Entry.X,0,near.Z-lot.Entry.Z);
-                        p.Box(entry+towards*.72f+Vector3.Up*.022f,towards.X==0?new(.64f,.037f,.68f):new(.68f,.037f,.64f),new("d7b889"));
-                    }
-                    foreach(int a in Sides)foreach(int b in Sides)
-                    {
-                        var pin=at+new Vector3(a*(dx/2-.14f),.038f,b*(dz/2-.14f));
-                        if(occupied.Contains(new(Mathf.RoundToInt(pin.X),Mathf.RoundToInt(pin.Z))))continue;
-                        p.Box(pin,new(.055f,.092f,.055f),Oak);
-                        p.Box(pin+Vector3.Up*.048f,new(.062f,.032f,.062f),Cream);
-                    }
-                }
-                foreach(var stall in city.MarketStalls)
-                    p.Box(new(stall.Cell.X,.008f,stall.Cell.Z),new(.86f,.022f,.86f),new("d6ae88"));
-            }
-            var ground=Instance(p.Build(),"Meadow");
-            ground.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
-            foreach(var ((_,_,hedge),brush) in sections)
-            {
-                var part=Instance(brush.Build(),hedge?"Hedge":"Grass");
-                if(!hedge)
-                {
-                    part.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
-                    part.VisibilityRangeEnd=18;
-                }
-                ground.AddChild(part);
-            }
-            return ground;
         }
         private static readonly int[] Sides=[-1,1];
     }

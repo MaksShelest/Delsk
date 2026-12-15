@@ -196,13 +196,14 @@ public sealed partial class SimulationEngine
             steering=steering with{TurnFrom=steering.Bearing,TurnDelta=delta,TurnQuantum=0,TurnQuanta=quanta,StartLaneX=steering.LaneX,StartLaneZ=steering.LaneZ};
             bool found=false;
             // Wide machinery can make a small, checked arc away from an adjacent wall.
-            foreach(var clearance in new[]{new Cell(0,0),new(0,160),new(160,0),new(0,-160),new(-160,0)})
+            foreach(var clearance in new[]{new Cell(0,0),new(0,160),new(160,0),new(0,-160),new(-160,0),
+                new(120,120),new(120,-120),new(-120,120),new(-120,-120)})
             {
                 var candidate=steering with{ClearanceX=clearance.X,ClearanceZ=clearance.Z};
                 int extra=(int)((4L*IntegerDistance(clearance.X,clearance.Z)*800*10+RoadMotionRate(speed)*1000-1)/(RoadMotionRate(speed)*1000));
                 candidate=candidate with{TurnQuanta=steering.TurnQuanta+extra};
                 candidate=candidate with{ReservedCells=SteeringFootprint(body,candidate)};
-                if(!CanSteer(body,candidate.ReservedCells,candidate))continue;
+                if(candidate.TurnQuanta>100 || !CanSteer(body,candidate.ReservedCells,candidate))continue;
                 steering=candidate;found=true;break;
             }
             if(!found){_traffic[body.Id]=t with{Reason="TurnSpaceOccupied"};return true;}
@@ -225,7 +226,7 @@ public sealed partial class SimulationEngine
             var final=BearingVector(bearing);SetBodyFacing(body,Math.Sign(final.X),Math.Sign(final.Z));
             changed=changed with{TurnFrom=0,TurnDelta=0,TurnQuantum=0,TurnQuanta=0,StartLaneX=0,StartLaneZ=0,ReservedCells=default,ClearanceX=0,ClearanceZ=0};
         }
-        WriteSteering(body,Traffic(body.Id) with{Steering=changed,Reason=finished?"TurnCompleted":"VehicleTurning"});
+        WriteSteering(body,Traffic(body.Id) with{Steering=changed,WaitingSince=0,Reason=finished?"TurnCompleted":"VehicleTurning"});
         return true;
     }
     private long AlignLane(RoadBody body,long timeLeft)

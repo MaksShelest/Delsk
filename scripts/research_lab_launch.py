@@ -117,9 +117,10 @@ def source_fingerprint():
         for path in base.rglob('*'):
             if not path.is_file() or 'bin' in path.parts or 'obj' in path.parts:
                 continue
-            if path.suffix.lower() in {'.cs', '.csproj', '.props', '.targets'}:
+            if path.suffix.lower() in {'.cs', '.csproj', '.props', '.targets'} or path.name == 'packages.lock.json':
                 files.append(path)
-    for extra in (ROOT/'global.json', ROOT/'Directory.Build.props', ROOT/'Directory.Build.targets'):
+    for extra in (ROOT/'global.json', ROOT/'Directory.Build.props', ROOT/'Directory.Build.targets',
+                  ROOT/'config/vnext/economy-catalog.json'):
         if extra.is_file():
             files.append(extra)
     for path in sorted(set(files)):
@@ -130,12 +131,73 @@ def source_fingerprint():
     return digest.hexdigest()
 
 
-def runner_digest():
+def assemblies_digest(hashes):
     digest = hashlib.sha256()
-    for path in sorted(RUNNER.parent.glob('*.dll')):
-        digest.update(path.name.encode())
-        digest.update(hashlib.sha256(path.read_bytes()).digest())
-    return digest.hexdigest() if RUNNER.is_file() else None
+    for name, value in sorted(hashes.items()):
+        digest.update(name.encode())
+        digest.update(bytes.fromhex(value))
+    return digest.hexdigest()
+
+
+def runner_digest(runner=None):
+    runner = runner or RUNNER
+    return assemblies_digest({path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                              for path in runner.parent.glob('*.dll')}) if runner.is_file() else None
+
+
+def verified_attempt_commit(passport, manifest):
+    """Историческую попытку сверяем только с файлами этой попытки."""
+    build = passport.get('build') or {}
+    hashes = passport.get('binaries')
+    if not isinstance(build, dict) or not isinstance(hashes, dict) or 'Research.Runner.dll' not in hashes:
+        return None
+    sha = build.get('commit')
+    if (build.get('version') != 2 or build.get('reason') != 'verified'
+            or not isinstance(sha, str) or not re.fullmatch('[0-9a-f]{40}', sha) or sha != manifest.get('commit')
+            or sha != passport.get('sha') or not all(isinstance(v, str) and re.fullmatch('[0-9a-f]{64}', v) for v in hashes.values())):
+        return None
+    return sha if assemblies_digest(hashes) == build.get('assembliesSha256') else None
+
+
+def build_inputs():
+    """Версия исходников на границе сборки. Текущий checkout во время экспорта не используется."""
+    head = git_head()
+    reason = 'no-git' if not head else 'dirty' if git_dirty() else 'verified'
+    return dict(sources=source_fingerprint(), commit=head if reason == 'verified' else None, reason=reason)
+
+
+def write_build_stamp(path, before, runner=None):
+    after = build_inputs()
+    if before['sources'] != after['sources']:
+        raise ValueError('Исходники изменились во время сборки. Повторите запуск.')
+    if before != after:
+        after.update(commit=None, reason='checkout-changed')
+    stamp = dict(version=2, sdk=expected_sdk(), assembliesSha256=runner_digest(runner), **after)
+    temporary = path.with_suffix('.tmp')
+    temporary.write_text(json.dumps(stamp, indent=2) + '\n', encoding='utf-8')
+    os.replace(temporary, path)
+
+
+def runner_build(workspace):
+    """Сверяем набор DLL с квитанцией конкретной сборки или комплекта Developer."""
+    digest = runner_digest()
+    reason = 'no-stamp'
+    for path in (Path(workspace)/'startup'/'runner-stamp.json', RUNNER.with_name('runner-stamp.json')):
+        try:
+            stamp = json.loads(path.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(stamp, dict) or stamp.get('version') != 2:
+            continue
+        if not digest or stamp.get('assembliesSha256') != digest:
+            reason = 'dll-mismatch'
+            continue
+        if stamp.get('reason') == 'verified' and not re.fullmatch('[0-9a-f]{40}', str(stamp.get('commit'))):
+            continue
+        if stamp.get('reason') != 'verified':
+            stamp['commit'] = None
+        return {key: stamp.get(key) for key in ('version', 'sdk', 'sources', 'assembliesSha256', 'commit', 'reason')}
+    return dict(assembliesSha256=digest, commit=None, reason=reason)
 
 
 def host_version():
@@ -162,7 +224,9 @@ def fresh(workspace):
         stamp = json.loads(path.read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return False
-    return stamp.get('sdk') == expected_sdk() and stamp.get('sources') == source_fingerprint() and stamp.get('assembliesSha256') == runner_digest()
+    return (isinstance(stamp, dict) and stamp.get('version') == 2 and stamp.get('sdk') == expected_sdk()
+            and (stamp.get('commit') or not git_head() or git_dirty())
+            and stamp.get('sources') == source_fingerprint() and stamp.get('assembliesSha256') == runner_digest())
 
 
 def diagnose(workspace, action):
@@ -295,7 +359,7 @@ def prepare(workspace):
         found = stdout.strip() or stderr.strip() or 'не определена'
         raise ValueError('Для этого checkout нужен .NET SDK ' + expected_sdk() + ' (roll-forward отключён). Сейчас: ' + found +
                          '. Установите именно эту версию с ' + SDK_LINK + ' рядом с другими SDK и повторите запуск.\n' + stderr.strip())
-    fingerprint = source_fingerprint()
+    before = build_inputs()
     for name, timeout, command in [
         ('restore', 180, ['dotnet', 'restore', 'src/Research.Runner/Research.Runner.csproj', '--locked-mode', '--disable-build-servers', '--disable-parallel', '-m:1']),
         ('build', 180, ['dotnet', 'build', 'src/Research.Runner/Research.Runner.csproj', '-c', 'Release', '--no-restore', '--no-incremental', '--disable-build-servers', '-m:1']),
@@ -314,10 +378,7 @@ def prepare(workspace):
     if not RUNNER.is_file():
         diagnose(workspace, 'runner-missing')
         raise ValueError('Сборка завершилась, но файл runner не найден: ' + str(RUNNER))
-    if fingerprint != source_fingerprint():
-        raise ValueError('Исходники изменились во время сборки. Повторите запуск.')
-    stamp = dict(sdk=expected_sdk(), sources=fingerprint, assembliesSha256=runner_digest())
-    (logs/'runner-stamp.json').write_text(json.dumps(stamp, indent=2) + '\n', encoding='utf-8')
+    write_build_stamp(logs/'runner-stamp.json', before)
     diagnose(workspace, 'built')
 
 

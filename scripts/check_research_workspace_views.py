@@ -37,6 +37,9 @@ try:
         page.locator('nav [data-page=new]').click()
         assert page.locator('#city-form').is_hidden()
         page.locator('[data-city-form]').click()
+        assert page.locator('#city-duration-unit').input_value() == '1'
+        assert page.locator('#city-ticks').input_value() == '10000'
+        page.locator('#city-duration-unit').select_option('60')
         page.locator('#city-duration').fill('20')
         assert page.locator('#city-ticks').input_value() == '1200'
         page.locator('#city-duration-unit').select_option('1')

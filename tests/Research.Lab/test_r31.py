@@ -40,6 +40,12 @@ class InspectionTests(unittest.TestCase):
                     self.assertEqual(payload, archive.read('checkpoint.json'))
                     descriptor = json.loads(archive.read('inspection.json'))
                     self.assertEqual(('17', 600, 2), (descriptor['seed'], descriptor['tick'], descriptor['attempt']))
+                    self.assertNotIn('economyName', descriptor)
+            series['plan']['economyName'] = 'Мой вариант лесопилки'
+            with package(lab, 'series', 'case', 2, 600, None) as stream:
+                with zipfile.ZipFile(stream) as archive:
+                    self.assertEqual('Мой вариант лесопилки', json.loads(archive.read('inspection.json'))['economyName'])
+                    self.assertEqual(payload, archive.read('checkpoint.json'))
             self.assertEqual(payload, (folder/row['file']).read_bytes())
             with self.assertRaises(ValueError):
                 package(lab, 'series', 'case', 2, 1200, None)

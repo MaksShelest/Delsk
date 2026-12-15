@@ -10,7 +10,7 @@ public static partial class WorldArt
         {
             var fit=WorldProportions.Fit(body,size);
             fit.Name="Appearance";
-            fit.SetMeta("skin_set",AppearancePreferences.Refresh);
+            fit.SetMeta("skin_set",WorldSkins.Preferences.VisualPackId);
             // Высота узла движения включает запас на старые плиты площадки.
             body.Position-=Vector3.Up*clearance;
             return fit;
@@ -18,7 +18,8 @@ public static partial class WorldArt
 
         internal override Node3D Vehicle(string model,bool loaded=false)
         {
-            var body=Mesh($"car:{model}:{loaded}",p=>{
+            bool detailed=WorldSkins.Nature!=null;
+            var body=Mesh($"car:{model}:{loaded}:{detailed}",p=>{
                 switch(model)
                 {
                     case "sputnik20":
@@ -38,7 +39,7 @@ public static partial class WorldArt
                         p.Box(new(0,.304f,0),new(.62f,.055f,.19f),Ink);
                         break;
                     default:
-                        Truck(p,model=="delivery"?Pine:Clay);
+                        Truck(p,model=="delivery"?Pine:Clay,detailed);
                         p.Box(new(0,.666f,-.476f),new(.685f,.066f,.445f),Cream);
                         foreach(int s in Sides)
                         {
@@ -51,13 +52,15 @@ public static partial class WorldArt
                         }
                         break;
                 }
+                if(detailed)FinishFreight(p,model);
             });
             return RollingStock(body,model=="trakt_d1"?new(.76f,.55f,.86f):new(.45f,.46f,.76f),model=="delivery"?.05f:.04f);
         }
 
         internal override Node3D Machine(string equipmentClass,int level)
         {
-            var body=Mesh($"{equipmentClass}:{level}",p=>{
+            bool detailed=WorldSkins.Nature!=null;
+            var body=Mesh($"{equipmentClass}:{level}:{detailed}",p=>{
                 switch(equipmentClass)
                 {
                     case "extract_forest": Forestry(p,p,level,true);break;
@@ -65,6 +68,7 @@ public static partial class WorldArt
                     case "extract_mine": Mine(p,p,level,true);break;
                     default: Combine(p,p,level,true);break;
                 }
+                if(detailed)FinishFreight(p,equipmentClass);
                 p.Cylinder(new(.19f,.56f,0),.043f,.24f,Ink,Vector3.Up);
                 p.Cylinder(new(.19f,.702f,0),.061f,.081f,Gold,Vector3.Up);
             });
