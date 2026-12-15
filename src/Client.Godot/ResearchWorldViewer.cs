@@ -8,7 +8,7 @@ using Simulation.Hosting;
 
 internal sealed record InspectionHost(string Url, string Instance);
 internal sealed record InspectionDescription(int Version, string Series, string Job, int Attempt,
-    long Tick, string Seed, string StateHash, InspectionHost? Lab, int? HybridNpcCount = null);
+    long Tick, string Seed, string StateHash, InspectionHost? Lab, int? HybridNpcCount = null, string? EconomyName = null);
 internal sealed record InspectionWorld(InspectionDescription Description, GameSession Session)
 {
     public static InspectionWorld Read(string path)
@@ -139,9 +139,12 @@ public partial class ResearchWorldViewer : Control
         };
         content.AddChild(Wrapped(identity.Series));
         content.AddChild(Wrapped(identity.Job+L(" · попытка "," · attempt ")+identity.Attempt));
-        content.AddChild(Wrapped(PlayMaps.Name(PlayMaps.KeyForScenario(config.Id), _language)));
+        content.AddChild(Wrapped(PlayMaps.Name(config, _language)));
         content.AddChild(Wrapped($"Seed {config.Seed} · t{state.Tick} · {time}"));
-        content.AddChild(Wrapped(L("Профиль ", "Profile ") + (config.EconomyProfileId ?? "—")));
+        var profile = Wrapped(identity.EconomyName is { Length: > 0 } name && name.EnumerateRunes().Count() <= 120
+            ? name : EconomyCatalog.Title(config.EconomyProfileId, _language));
+        profile.TooltipText = config.EconomyProfileId ?? "";
+        content.AddChild(profile);
         content.AddChild(Wrapped($"NPC {_frame.Actors.Count(a => !a.Human)} · {L("гибридных", "hybrid")} {hybrids?.ToString() ?? "—"}"));
         content.AddChild(Wrapped(mode + (state.Elections.Voting is null ? "" : L(" · открытое голосование", " · voting open"))));
         if (state.Elections.FirstVictory is { } win) content.AddChild(Wrapped(L("Победитель ", "Winner ") + $"#{win.Winner.Value} · t{win.Tick}"));

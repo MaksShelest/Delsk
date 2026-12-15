@@ -118,6 +118,9 @@ def package(lab, key, job, attempt, tick, host):
                 hybrids = None
             descriptor = dict(version=1, series=details['series'], job=job, attempt=int(attempt),
                               tick=tick, seed=details['seed'], stateHash=digest, lab=host, hybridNpcCount=hybrids)
+            name = lab.views.series(key)['plan'].get('economyName')
+            if isinstance(name, str) and 1 <= len(name.strip()) <= 120:
+                descriptor['economyName'] = name.strip()
             with zipfile.ZipFile(result, 'w', compression=zipfile.ZIP_STORED) as archive:
                 archive.write(saved, 'checkpoint.json')
                 archive.writestr('inspection.json', json.dumps(descriptor, ensure_ascii=False))

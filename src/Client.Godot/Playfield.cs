@@ -76,7 +76,7 @@ public partial class Playfield : Control
     private int _contextFirst;
     private enum Surface { Play, Menu, Debug, Maps, Worlds }
     private string _mapKey = PlayMaps.First;
-    private string _newMapKey = PlayMaps.CompactValley;
+    private string _newMapKey = PlayMaps.Default;
     private MapSelectionScreen? _mapSelection;
     private ResourceInventoryHud? _hudGoods;
 
@@ -392,7 +392,13 @@ public partial class Playfield : Control
         _newModel = setup.ModelConfiguration;
         _startingIndustry = setup.SelectedIndustry;
         _userMapPath = path;
-        if (TryStart("economy", false, key)) MapHandoff.ClearPlay();
+        if (TryStart("economy", false, key))
+        {
+            MapHandoff.ClearPlay();
+            // Закончили настройку конкретной партии. Следующая новая форма получит актуальные версии.
+            _newMapKey = PlayMaps.Default;
+            _newRealEconomy = EconomyCatalog.CurrentChoice;
+        }
         _userMapPath = null;
         _newSeed = null;
         _newWorldName = null;
@@ -885,7 +891,7 @@ public partial class Playfield : Control
         AddResearchLabButton(mapToolbar);
         AddInspectionButton(mapToolbar);
 #endif
-        mapToolbar.AddChild(new Label { Text = PlayerText.Local(_language, "Карта · пошаговый режим · " + PlayMaps.Name(_mapKey, _language), "Map · step mode · " + PlayMaps.Name(_mapKey, _language)), SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        mapToolbar.AddChild(new Label { Text = PlayerText.Local(_language, "Карта · пошаговый режим · " + PlayMaps.Name(_scenario, _language), "Map · step mode · " + PlayMaps.Name(_scenario, _language)), SizeFlagsHorizontal = SizeFlags.ExpandFill });
         var legendToggle = new Button { Text = PlayerText.Local(_language, "Легенда ▸", "Legend ▸"), FocusMode = FocusModeEnum.None };
         mapToolbar.AddChild(legendToggle);
         var mapRow = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
@@ -932,7 +938,7 @@ public partial class Playfield : Control
         Button(controls, "language", ChangeLanguage);
         controls.AddChild(new VSeparator());
         controls.AddChild(new Label { Text = T("new.session"), VerticalAlignment = VerticalAlignment.Center });
-        Button(controls, "economy", () => TryStart("economy", true));
+        Button(controls, "economy", () => { ShowMaps(); _mapSelection?.OpenSetup(); });
         Button(controls, "politics", () => TryStart("politics", true));
         Button(controls, "trip", () => TryStart("trip", true));
         var stateRow = new HBoxContainer();
@@ -1029,7 +1035,7 @@ public partial class Playfield : Control
         long tick=_session.Engine.Tick;
         if(_pauseWorldClock is not null)_pauseWorldClock.Text=L($"Тик {tick} · {GameTime(tick)}",$"Tick {tick} · {GameTime(tick)}");
         if(_pauseWorldName is null)return;
-        _pauseWorldName.Text=_scenario.Layout?.SourceName??PlayMaps.Name(_mapKey,_language);
+        _pauseWorldName.Text=PlayMaps.Name(_scenario,_language);
         try
         {
             var info=_worlds.List().FirstOrDefault(world=>world.Id==_worldId);

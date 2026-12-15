@@ -217,7 +217,7 @@ public partial class DeveloperPanel : PanelContainer
         string clock=$"{(long)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}";
         var config=_session.Engine.Configuration();
         int audits=_session.Engine.ResearchModifications.Length;
-        _worldContext.Text=(config.Layout?.SourceName??PlayMaps.Name(PlayMaps.KeyForScenario(config.Id),_language))+
+        _worldContext.Text=PlayMaps.Name(config,_language)+
             L($" · тик {tick} · {clock}",$" · tick {tick} · {clock}")+
             (audits>0?L(" · есть исследовательские вмешательства"," · research interventions recorded"):"");
         _status.Text = L("Старт ", "Start ") + (_tools.AdvanceStart?.ToString() ?? "—") + L(" · Тик ", " · Tick ") + tick +
@@ -226,7 +226,7 @@ public partial class DeveloperPanel : PanelContainer
             L(" · Выборов ", " · Elections ") + _tools.AdvanceElections +
             (_tools.AdvanceError is { } reason ? "\n" + reason : "") + (_notice.Length > 0 ? "\n" + _notice : "");
         _diagnostics.Text=_worldContext.Text+"\n"+
-            L("Профиль ","Profile ")+(config.EconomyProfileId??"—")+"\n"+
+            L("Профиль ","Profile ")+EconomyCatalog.Title(config.EconomyProfileId,_language)+" · "+(config.EconomyProfileId??"—")+"\n"+
             L("Ожидание модели ","Waiting for model ")+(_session.WaitingForModel?L("да","yes"):L("нет","no"))+"\n"+
             L("Записей аудита ","Audit entries ")+audits+"\n"+_status.Text;
         if (active && _tools.AdvanceStatus == "WaitingForBallot")
