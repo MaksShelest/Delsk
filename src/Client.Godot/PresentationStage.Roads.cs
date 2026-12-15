@@ -54,14 +54,18 @@ public partial class PresentationStage
     {
         var cells=frame.RoadCells.Select(c=>c.Cell).ToHashSet();
         foreach(var cell in _roadSurfaces.Keys.Where(c=>!cells.Contains(c)).ToArray()){_roadSurfaces[cell].Mesh.QueueFree();_roadSurfaces.Remove(cell);}
+        // На новой карте в исходном оформлении те же широкие разъезды.
+        // В старых картах и в 1.0 остаётся прежняя форма дорожных клеток.
+        bool bays=WorldSkins.Look==null && frame.Layout?.SourceId==PlayMaps.LongTractV2ScenarioId;
         foreach(var road in frame.RoadCells)
         {
             int mask=ConnectionMask(road.Cell,cells);
-            int signature=road.Level*16+mask;
+            int shared=bays?SharedCorners(road.Cell,mask,cells):0;
+            int signature=road.Level*16+mask+shared*256;
             if(_roadSurfaces.TryGetValue(road.Cell,out var old)&&old.Signature==signature)continue;
             old.Mesh?.QueueFree();
             var color=WorldSkins.Look?.Road(road.Level) ?? road.Level switch{1=>new Color(.46f,.35f,.22f),2=>new Color(.29f,.30f,.30f),_=>new Color(.16f,.19f,.23f)};
-            var mesh=ConnectedRoad(road.Cell,mask,color,.45f,.026f,road.Level==1);
+            var mesh=ConnectedRoad(road.Cell,mask,color,.45f,.026f,road.Level==1,shared);
             mesh.Name=$"Road_{road.Cell.X}_{road.Cell.Z}_{road.Level}";_roadSurfaces[road.Cell]=(signature,mesh);
         }
     }
@@ -143,10 +147,10 @@ public partial class PresentationStage
         foreach(var key in _roadDetours.Keys.Where(k=>!active.Contains(k)).ToArray()){_roadDetours[key].Mesh.QueueFree();_roadDetours.Remove(key);}
     }
     private readonly StandardMaterial3D _roadMaterial=new(){VertexColorUseAsAlbedo=true,Roughness=1,CullMode=BaseMaterial3D.CullModeEnum.Disabled};
-    private MeshInstance3D ConnectedRoad(Cell cell,int mask,Color earth,float halfWidth,float y,bool ruts)
+    private MeshInstance3D ConnectedRoad(Cell cell,int mask,Color earth,float halfWidth,float y,bool ruts,int shared=0)
     {
         using var mesh=new SurfaceTool();mesh.Begin(Mesh.PrimitiveType.Triangles);
-        PaintRoad(mesh,Vector3.Zero,cell,mask,earth,halfWidth,ruts,0);
+        PaintRoad(mesh,Vector3.Zero,cell,mask,earth,halfWidth,ruts,shared);
         var node=new MeshInstance3D{Position=new(cell.X,y,cell.Z),Mesh=mesh.Commit(),MaterialOverride=_roadMaterial};
         AddChild(node);return node;
     }
