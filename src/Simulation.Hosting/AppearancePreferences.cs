@@ -3,7 +3,7 @@ namespace Simulation.Hosting;
 /// <summary>Local presentation choices. Never serialized into world checkpoints or controller observations.</summary>
 public sealed record AppearancePreferences
 {
-    public const string Classic = "classic", Cozy = "cozy", Refresh = "cartoon_refresh";
+    public const string Classic = "classic", Cozy = "cozy", Refresh = "cartoon_refresh", Cartoon2 = "cartoon_2";
     public string VisualPackId { get; init; } = "";
     public string WorldSet { get; init; } = Cozy;
     public string PeopleSet { get; init; } = Cozy;
@@ -13,7 +13,7 @@ public sealed record AppearancePreferences
     public static bool IsSet(string? value) => value is Classic or Cozy;
     public AppearancePreferences Normalize() => new()
     {
-        VisualPackId = VisualPackId == Refresh ? Refresh : "",
+        VisualPackId = VisualPackId is Refresh or Cartoon2 ? VisualPackId : "",
         WorldSet = IsSet(WorldSet) ? WorldSet : Cozy,
         PeopleSet = IsSet(PeopleSet) ? PeopleSet : Cozy,
         ModelSets = (ModelSets ?? []).Where(p=>ModelKeys.Contains(p.Key,StringComparer.Ordinal) && IsSet(p.Value)).ToDictionary(p=>p.Key,p=>p.Value,StringComparer.Ordinal),
@@ -24,7 +24,7 @@ public sealed record AppearancePreferences
     public AppearancePreferences WithActor(long id,int index)
     {
         if(id<=0 || index<0 || index>=AppearanceCatalog.People.Length)throw new ArgumentOutOfRangeException(nameof(index));
-        return this with { PeopleSet=VisualPackId==Refresh ? PeopleSet : Cozy, ActorSkins=new(ActorSkins){[id]=index} };
+        return this with { PeopleSet=VisualPackId is Refresh or Cartoon2 ? PeopleSet : Cozy, ActorSkins=new(ActorSkins){[id]=index} };
     }
     public AppearancePreferences WithModel(string key,string set)
     {
