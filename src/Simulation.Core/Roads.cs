@@ -13,16 +13,26 @@ public sealed partial class SimulationEngine
     private readonly Dictionary<long,TrafficVehicle> _traffic=[];
     private DeterministicRandom? _roadRandom;
     private long _nextRoadOrder;
+    // Только геометрия исходной карты. Стены построек и ограничения движения остаются динамическими.
+    private readonly HashSet<Cell> _corridorCells = [];
+    private readonly HashSet<Cell> _civicFootprints = [];
+    private readonly HashSet<Cell> _cityDirt = [];
     private void InitializeRoads()
     {
+        if (_config.Layout is {} layout)
+        {
+            _corridorCells.UnionWith(layout.RoadCorridorCells);
+            _cityDirt.UnionWith(layout.InitialCityDirtCells);
+            foreach (var site in layout.CivicObjects) _civicFootprints.UnionWith(site.Footprint);
+        }
         if(Roads is null)return;
         _roadRandom=new(unchecked(_config.Seed^0xE270ADUL));_nextRoadOrder=1;
         foreach(var c in _config.Layout!.InitialCityDirtCells)
             _roads.Add(c,new(c,1,[new(c,1,new(0),0,0,0)]));
     }
     private int RoadLevel(Cell cell)=>_roads.GetValueOrDefault(cell)?.Level??0;
-    private bool PublicRoadCell(Cell cell)=>_config.Layout!.RoadCorridorCells.Contains(cell)&&_map.Walkable(cell)&&
-        !_plots.Values.Any(p=>p.Definition.Position==cell)&&!_config.Layout.CivicObjects.Any(s=>s.Footprint.Contains(cell));
+    private bool PublicRoadCell(Cell cell)=>_corridorCells.Contains(cell)&&_map.Walkable(cell)&&
+        !_plotsByCell.ContainsKey(cell)&&!_civicFootprints.Contains(cell);
     private void SetRoadWork(ActorState actor,CommandEnvelope c)
     {
         RequireIdle(actor);var v=OwnVehicle(actor,c.Action.VehicleId);RequireActionLocation(actor,c.Action);

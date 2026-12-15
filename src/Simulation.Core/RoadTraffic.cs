@@ -96,8 +96,7 @@ public sealed partial class SimulationEngine
     {
         var source=VehicleCargo(v).Position;if(!preview)Traffic(v.Id);
         // Геометрия и права за время одного поиска не меняются. Маршрут не выдаёт бронь.
-        var corridor = _config.Layout!.RoadCorridorCells.ToHashSet();
-        bool corridorOnly = corridor.Contains(source) && corridor.Contains(target);
+        bool corridorOnly = _corridorCells.Contains(source) && _corridorCells.Contains(target);
         var restricted = new HashSet<Cell>();
         if (UsesFreeVehicleControl)
         {
@@ -118,7 +117,7 @@ public sealed partial class SimulationEngine
             if (allowed.TryGetValue(c,out bool known)) return known;
             if (c==blocked || !_map.Walkable(c) || restricted.Contains(c) || WorkBlocks(v.Id,c) ||
                 avoidVehicles && ReservedByOther(v.Id,c)) return allowed[c]=false;
-            bool road = corridor.Contains(c) && PublicRoadCell(c);
+            bool road = PublicRoadCell(c);
             return allowed[c]=(!corridorOnly || road) &&
                 (road || c==source || c==target || !_roadWorks.Values.Any(w=>w.Batch is {} batch && Manhattan(c,batch.Cell)<=2)) &&
                 !_bypasses.Any(b=>b.Closing && b.Path.Skip(1).SkipLast(1).Contains(c) && c!=source && !b.Users.Contains(v.Id));
