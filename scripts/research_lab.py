@@ -19,7 +19,7 @@ import time
 import uuid
 
 from analyze_paired_series import spread
-from research_lab_launch import configure_text_io, git_head, say
+from research_lab_launch import configure_text_io, runner_build, say
 from run_research_series import runner_command, run_checked
 configure_text_io()
 
@@ -701,11 +701,11 @@ class Lab:
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.executor = executor
         from research_lab_launch import git_dirty, git_head
-        self.commit = git_head()
+        build = runner_build(self.workspace)
+        self.commit = build['commit'] or git_head()
         self.commit_dirty = git_dirty()
-        self.commit_verified = self.commit is not None and not self.commit_dirty
-        # SHA попадает в манифест только вместе с чистым деревом. Иначе это не версия сборки.
-        os.environ['DELSK_COMMIT'] = self.commit if self.commit_verified else 'unverified'
+        self.commit_verified = build['commit'] is not None
+        os.environ['DELSK_COMMIT'] = build['commit'] or 'unverified'
         self.lock = threading.RLock()
         self.wake = threading.Condition(self.lock)
         self.publish_lock = threading.Lock()
@@ -861,7 +861,10 @@ class Lab:
                 for arm in arms for seed in plan['seeds'] for repeat in range(plan['repetitions'])]
         from research_workspace import binary_hashes
         from research_evidence import environment
-        s = dict(id=key,name=plan['title'].strip() if isinstance(plan.get('title'), str) else plan['id'],archived=False, createdSeconds=int(time.time()), plan=copy.deepcopy(plan), jobs=jobs, commit=self.commit,commitVerified=self.commit_verified,commitDirty=self.commit_dirty,binaries=binary_hashes(),environment=environment(),
+        build = runner_build(self.workspace)
+        s = dict(id=key,name=plan['title'].strip() if isinstance(plan.get('title'), str) else plan['id'],archived=False, createdSeconds=int(time.time()), plan=copy.deepcopy(plan), jobs=jobs,
+                 commit=build['commit'],commitVerified=build['commit'] is not None,commitDirty=self.commit_dirty,
+                 build=build,binaries=binary_hashes(),environment=environment(),
                  inputs={p.relative_to(folder).as_posix(): digest(p) for p in sorted((folder/'inputs').rglob('*.json'))})
         with self.lock:
             self.series.append(s)
@@ -1011,11 +1014,12 @@ class Lab:
                 self.save()
             watch = self.interactive and self.executor is run_checked and '--progress' in cmd
             options = dict(lab_progress=out/'run-progress.json') if watch else {}
-            passport=dict(sha=self.commit if self.commit_verified else None,binaries=s.get('binaries'),hardware=self.hardware,
+            build = runner_build(self.workspace)
+            passport=dict(sha=build['commit'],build=build,binaries=s.get('binaries'),hardware=self.hardware,
                           requested=policy,granted={k:v for k,v in grant.items() if k!="token"},changes=self.changes[-16:],started=time.time())
             write(out.parent/(out.name+'-resources.json'),passport)
             if self.executor is run_checked:
-                options['child_env']={'DELSK_WORKERS':str(grant['workers'])}
+                options['child_env']={'DELSK_WORKERS':str(grant['workers']), 'DELSK_COMMIT':build['commit'] or 'unverified'}
                 if pooled:
                     options['child_env'].update(slot_env)
                     passport['executors']=self.pool.snapshot()
@@ -1241,7 +1245,7 @@ def main(argv=None):
     if not 0 <= a.port <= 65535:
         p.error('Port must be 0..65535 (0 selects an available port)')
     os.chdir(ROOT)
-    os.environ['DELSK_COMMIT'] = git_head() or 'unknown'
+    os.environ['DELSK_COMMIT'] = 'unverified'
     # One writer per queue, across browser/CLI instances; released automatically on crash.
     owner = (a.output.resolve()/'host.lock')
     owner.parent.mkdir(parents=True,exist_ok=True)

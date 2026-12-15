@@ -69,8 +69,10 @@ def enqueue(lab, plan):
         shutil.copytree(stage/'checks', folder/'validation')
     write(folder/'plan.json', plan)
     from research_evidence import environment
-    series = dict(environment=environment(), id=key, name=plan['title'], archived=False, createdSeconds=int(time.time()), plan=plan, jobs=jobs, commit=lab.commit,
-                  commitVerified=lab.commit_verified, commitDirty=lab.commit_dirty, binaries=binary_hashes(),
+    from research_lab_launch import runner_build
+    build = runner_build(lab.workspace)
+    series = dict(environment=environment(), id=key, name=plan['title'], archived=False, createdSeconds=int(time.time()), plan=plan, jobs=jobs,
+                  commit=build['commit'], build=build, commitVerified=build['commit'] is not None, commitDirty=lab.commit_dirty, binaries=binary_hashes(),
                   inputs={p.relative_to(folder).as_posix(): digest(p) for p in (folder/'inputs').iterdir()})
     with lab.lock:
         lab.series.append(series)
