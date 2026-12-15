@@ -13,7 +13,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", required=True, type=Path)
     parser.add_argument("--output", type=Path, default=Path("artifacts/cartoon-orbit"))
-    parser.add_argument("--without-pack", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--without-pack", action="store_true")
+    mode.add_argument("--without-cartoon-2", action="store_true", help="Keep 1.0, simulate missing 2.0")
+    mode.add_argument("--cartoon-2", action="store_true", help="Render both versions, UI and Long Tract benchmarks")
+    mode.add_argument("--studio", action="store_true", help="Open the interactive object gallery")
     parser.add_argument("--evidence", action="store_true", help="Also render views, 120 film frames and benchmarks")
     options = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
@@ -25,13 +29,16 @@ def main():
         exclusions = ["bin", "obj", ".godot"]
         if options.without_pack:
             exclusions.append("cartoon_refresh")
+        if options.without_cartoon_2:
+            exclusions.append("cartoon_2")
         for folder in ["src", "config", "scenarios", "docs/vnext/maps"]:
             shutil.copytree(root / folder, stage / folder, ignore=shutil.ignore_patterns(*exclusions))
         for name in ["global.json", "Directory.Build.props", "Directory.Build.targets", "NuGet.Config", "nuget.config"]:
             if (root / name).exists():
                 shutil.copy2(root / name, stage / name)
         client = stage / "src/Client.Godot"
-        shutil.copy2(root / "tests/Client.Probes/CartoonProbe.cs", client)
+        for name in ("CartoonProbe.cs", "CartoonGallery.cs"):
+            shutil.copy2(root / "tests/Client.Probes" / name, client)
         scene = (client / "Playfield.tscn").read_text().replace("Playfield", "CartoonProbe")
         (client / "CartoonProbe.tscn").write_text(scene)
         env = dict(os.environ, XDG_DATA_HOME=str(stage / "data"), XDG_CONFIG_HOME=str(stage / "config-local"),
@@ -56,6 +63,23 @@ def main():
         check("restore", 180, "dotnet", "restore", client, "--locked-mode", "--disable-parallel", "-m:1")
         check("build", 180, "dotnet", "build", client, "--no-restore", "--disable-build-servers", "-m:1")
         check("import", 120, godot, "--headless", "--path", client, "--editor", "--import", "--quit")
+        if options.studio:
+            subprocess.run([godot, "--path", client, "--rendering-method", "gl_compatibility",
+                            "--resolution", "1280x720", "--audio-driver", "Dummy",
+                            "res://CartoonProbe.tscn", "--", "--output", out, "--studio"],
+                           cwd=stage, env=env, check=True)
+            return
+        if options.cartoon_2:
+            for name, args in [("before", ["--refresh"]), ("after", [])]:
+                probe(name, "GALLERY OK", "--study", *args)
+                probe(name + "-cost", "BENCH map", "--study", "--bench", *args)
+            probe("legacy", "GALLERY OK", "--study", "--legacy", "--views=map,center")
+            probe("studio", "STUDIO OK", "--study", "--controls")
+            probe("long-tract", "TRACT UI OK", "--study", "--play", "--touch-controls")
+            return
+        if options.without_cartoon_2:
+            probe("fallback", "1.0 OK", "--study", "--fallback")
+            return
         if options.without_pack:
             probe("fallback", "FALLBACK OK", "--ui", "--missing", "--touch-controls")
             return
