@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Simulation.Core;
@@ -40,6 +41,7 @@ internal sealed class EconomySeries
     private long sequence;
     private readonly Stopwatch timer = new();
     private readonly List<object> windows = [];
+    private readonly Dictionary<long,long> vehicleTicks = [], idleTicks = [], progressAt = [];
     private EconomySeries(SimulationEngine engine, ScenarioDefinition scenario, bool diagnostics)
     {
         this.engine = engine;
@@ -76,6 +78,12 @@ internal sealed class EconomySeries
             movement.Sample(engine);
             foreach (var state in movement.Current)
             {
+                if (state.Kind == "Vehicle")
+                {
+                    vehicleTicks[state.Id] = vehicleTicks.GetValueOrDefault(state.Id)+1;
+                    if (state.Target is null) idleTicks[state.Id] = idleTicks.GetValueOrDefault(state.Id)+1;
+                }
+                if (state.LastProgress == w.Tick) progressAt[state.Owner] = w.Tick;
                 if (state.WaitTicks == state.Threshold || state.InCycle && state.WaitTicks is 1 or 2 ||
                     state.LastAttempt == w.Tick && state.WaitTicks > 0 && state.EpisodeAttempts == 1 ||
                     state.Resolution == "Resumed" && state.LastConflict == w.Tick-1 && state.MaxWait >= state.Threshold)
@@ -204,28 +212,83 @@ internal sealed class EconomySeries
         }
         if (w.Tick % 1000 == 0)
         {
-            windows.Add(new { w.Tick, ms = timer.ElapsedMilliseconds, w.Population, w.Unemployed,
+            var health = watch ? new
+            {
+                worst = movement.Current.Max(s=>s.MaxWait), current = movement.Current.Max(s=>s.WaitTicks),
+                actors = actors.Select(pair => new { pair.Key, pair.Value.Position, pair.Value.Goal,
+                    batches = pair.Value.Metrics.GetValueOrDefault("n.ProductionCompleted"),
+                    last = pair.Value.Metrics.GetValueOrDefault("last.ProductionCompleted"),
+                    lastProgress = progressAt.GetValueOrDefault(pair.Key),
+                    paid = pair.Value.Metrics.GetValueOrDefault("product"),
+                    cash = pair.Value.Metrics.GetValueOrDefault("cash") }).ToArray()
+            } : null;
+            windows.Add(new { w.Tick, ms = timer.ElapsedMilliseconds, w.Population, w.Unemployed,health,
                 treasury = w.Accounts.Single(x => x.Kind == "Treasury").BalanceMinor,
                 paid = actors.Values.Sum(x => x.Metrics.GetValueOrDefault("product")),
                 batches = w.Enterprises.Sum(x => x.CompletedBatches), levels = w.Enterprises.Select(x => x.Level).ToArray() });
-            Console.Error.WriteLine($"{w.Tick} {timer.ElapsedMilliseconds}ms {string.Join(' ',w.Enterprises.Select(e=>$"{e.OwnerId.Value}:{e.CompletedBatches}/L{e.Level}"))}");
+            Console.Error.WriteLine($"{w.Tick} {timer.ElapsedMilliseconds}ms wait={health?.current}/{health?.worst} {string.Join(' ',w.Enterprises.Select(e=>$"{e.OwnerId.Value}:{e.CompletedBatches}/L{e.Level}"))}");
         }
+    }
+
+    private static SimulationEngine ReadWorld(string file)
+    {
+        using var input = File.OpenRead(file);
+        using var zip = new GZipStream(input,CompressionMode.Decompress);
+        using var output = new MemoryStream();
+        byte[] buffer = new byte[8192];
+        int bytes;
+        while ((bytes=zip.Read(buffer))>0)
+        {
+            if (output.Length+bytes > CheckpointStore.MaximumDecodedBytes)
+                throw new CheckpointException("CheckpointTooLarge");
+            output.Write(buffer,0,bytes);
+        }
+        return SimulationEngine.FromCheckpointJson(new System.Text.UTF8Encoding(false,true).GetString(output.ToArray()));
+    }
+
+    // Диагностическая развилка из старого сохранения. Никаких новых команд или решений NPC.
+    internal static int ObserveWait(string file,int ticks)
+    {
+        if (ticks is <1 or >1000) throw new ArgumentOutOfRangeException(nameof(ticks));
+        var world = file.EndsWith(".world.json.gz",StringComparison.Ordinal)
+            ? ReadWorld(file) : CheckpointStore.Load(file).Session.Engine;
+        var monitor = new MovementMonitor();
+        long from = world.Tick;
+        monitor.Sample(world);
+        var start = monitor.Capture();
+        var rows = new List<object>();
+        for (int i=0;i<ticks && !world.WaitingForBallots && !world.TickLimitReached;i++)
+        {
+            world.Step();
+            monitor.Sample(world);
+            foreach (var s in monitor.Current)
+                if (s.LastAttempt==world.Tick || s.LastProgress==world.Tick && s.Progress==1 ||
+                    s.WaitTicks==s.Threshold || s.WaitTicks==1)
+                    rows.Add(new { world.Tick,s.Kind,s.Id,s.Position,s.Next,s.Reason,s.Resolution,s.BlockerId });
+        }
+        Console.WriteLine(JsonSerializer.Serialize(new { from,start,rows,finish=monitor.Capture(),
+            hash=world.ComputeStateHash() },SimulationJson.Options));
+        return 0;
     }
 
     public static int Run(string[] args)
     {
         bool watch = args[0] == "--study-e53";
         int interval = 0;
+        var mode = watch && args.Length >= 7 ? args[6].Split('@',2) : [args.ElementAtOrDefault(6) ?? ""];
         if (!(args.Length == 9 || watch && args.Length == 10 && int.TryParse(args[9],out interval) && interval > 0) || !ulong.TryParse(args[3],out ulong seed) || !int.TryParse(args[4],out int count)
-            || !long.TryParse(args[5],out long ticks) || ticks is < 1 or > 100000 || args[6] is not ("ordinary" or "strategic")
+            || !long.TryParse(args[5],out long ticks) || ticks is < 1 or > 100000 || mode[0] is not ("ordinary" or "strategic")
             || args[7] is not ("brief" or "detail" or "full") || File.Exists(args[8]))
-            throw new ArgumentException("--study-e52 MAP PROFILE SEED NPC TICKS ordinary|strategic brief|detail|full NEW_JSON [CHECKPOINT_INTERVAL]");
+            throw new ArgumentException("--study-e53 MAP PROFILE SEED NPC TICKS ordinary|strategic[@INDUSTRY,...] brief|detail|full NEW_JSON [CHECKPOINT_INTERVAL]");
         var profile = EconomyProfile.Load(args[2]);
         var balance = VNextBalanceReader.Load("config/vnext/balance.b1.json");
         if (!balance.IsValid || profile.VNext?.FullBalanceSha256 != balance.Sha256) throw new ArgumentException("Balance mismatch");
         var map = RunArtifacts.LoadScenario(args[1], profile);
+        var roster = mode.Length == 1 ? null : mode[1]!.Split(',')
+            .Prepend("woodworking").Select((industry,i) => new StartingSpecializationAssignment(i+1,industry)).ToArray();
+        if (roster is not null && roster.Length != count+1) throw new ArgumentException("Expected one industry per NPC");
         var game = OrdinaryNewGame.Resolve(map,profile,new(count,Seed:seed,StartingIndustry:"woodworking",
-            NpcProductionPolicy:args[6] == "ordinary" ? null : OrdinaryGameOptions.StrategicMedium),vnextBalance:balance.Balance);
+            SpecializationRoster:roster,NpcProductionPolicy:mode[0] == "ordinary" ? null : OrdinaryGameOptions.StrategicMedium),vnextBalance:balance.Balance);
         var engine = new SimulationEngine(game.Scenario);
         var series = new EconomySeries(engine,game.Scenario,args[7] != "brief");
         series.watch = watch;
@@ -273,6 +336,7 @@ internal sealed class EconomySeries
                 };
             });
         }
+        TimeSpan cpu = Process.GetCurrentProcess().TotalProcessorTime;
         series.timer.Start();
         while (engine.Tick < ticks)
         {
@@ -284,7 +348,15 @@ internal sealed class EconomySeries
                 {
                     trace!.Flush();
                     var file = args[8]+"."+engine.Tick;
-                    File.WriteAllText(file+".checkpoint",CheckpointStore.Encode(session));
+                    if (args[7] == "full") CheckpointStore.Save(session,file+".checkpoint");
+                    else
+                    {
+                        // В агрегатном режиме нет истории решений для продолжения сессии.
+                        // Пишем самостоятельный снимок Core для проверки уже начатых поездок.
+                        using var stream = File.Create(file+".world.json.gz");
+                        using var zip = new GZipStream(stream,CompressionLevel.Fastest);
+                        zip.Write(System.Text.Encoding.UTF8.GetBytes(engine.CreateCheckpointJson()));
+                    }
                     File.WriteAllBytes(file+".motion",JsonSerializer.SerializeToUtf8Bytes(series.movement.Capture(),SimulationJson.Options));
                 }
             }
@@ -311,8 +383,10 @@ internal sealed class EconomySeries
             profileSha = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(args[2]))),
             w.ConfigHash, hash = engine.ComputeStateHash(),
             commands = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(session.CommandTape,SimulationJson.Options))),
+            cpuMs = (long)(Process.GetCurrentProcess().TotalProcessorTime - cpu).TotalMilliseconds,
             ms = series.timer.ElapsedMilliseconds, peakMiB = Process.GetCurrentProcess().PeakWorkingSet64 / 1048576,
-            movement = watch ? series.movement.Capture() : null, series.delays,
+            movement = watch ? series.movement.Capture() : null, series.delays,series.idleTicks,series.vehicleTicks,
+            start = game.Scenario.Participants.Select(p=>new{p.Id,p.Position}),
             series.windows, phaseMs = times.OrderByDescending(x => x.Value).Take(15).ToDictionary(x => x.Key,x => x.Value*1000/Stopwatch.Frequency), game.Scenario.StartingSpecializationRoster, series.actors,
             xp = series.actors.Keys.SelectMany(id => engine.DevelopmentOf(new(id))!.Experience),
             w.Enterprises, w.Equipment, w.Logistics,
