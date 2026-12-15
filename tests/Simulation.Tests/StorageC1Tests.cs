@@ -56,12 +56,29 @@ public class StorageC1Tests
         }
         Assert.Equal(905000,s.Engine.Observe(new(1)).Account.BalanceMinor);Assert.Equal(s.Engine.ComputeStateHash(),GameSession.Replay(d,s.CommandTape,s.Engine.Tick).Engine.ComputeStateHash());
     }
-    internal static GameSession Overflowing(int grace=1200,long incoming=10,long delivered=0,bool demand=false,long? handling=null,long? unitVolume=null,Func<ScenarioDefinition,ScenarioDefinition>? customize=null)
+    internal static GameSession Overflowing(int grace=1200,long incoming=10,long delivered=0,bool demand=false,long? handling=null,long? unitVolume=null,Func<ScenarioDefinition,ScenarioDefinition>? customize=null,bool negotiate=false)
     {
         var d=Definition(true,grace) with{Items=Definition().Items.Select(i=>i.Id=="plank"&&unitVolume is {} v?i with{UnitVolume=v}:i).ToArray(),CapitalDemand=demand?new(PeriodTicks:100,OrderTtlTicks:100,Terminal:new(15,3),BootstrapBaseBudgetMinor:1000000):null,Economy=Profile().World.Rules with{Storage=new(70,grace,grace==1200?[600,120]:[3,1]),Handling=handling is {} rate?new(rate,rate):null}};if(customize is not null)d=customize(d);var s=new GameSession(new(d));var target=Warehouse(s,2);Harvest(s,"grain",200,2);Put(s,target,"grain",200,2);Harvest(s,"plank",incoming);
-        Step(s,new(ActionKind.CreateBuyOffer,Destination:target,ItemId:"plank",Quantity:incoming,UnitPriceMinor:10),2);var offer=s.Engine.Observe(new(2)).BuyOffers.Single();Step(s,new(ActionKind.AcceptDeliveryQuantity,BuyOfferId:offer.Id,Quantity:incoming));s.AdvanceTo(s.Engine.Tick+6);var contract=s.Engine.Inspect().DeliveryContracts.Single();Assert.True(contract.CapacityForecast);Move(s,new(0,2));Step(s,new(ActionKind.DeliverContract,ContractId:contract.Id,Quantity:delivered==0?incoming:delivered));Idle(s);
+        Step(s,new(ActionKind.CreateBuyOffer,Destination:target,ItemId:"plank",Quantity:incoming,UnitPriceMinor:10),2);var offer=s.Engine.Observe(new(2)).BuyOffers.Single();Step(s,new(ActionKind.AcceptDeliveryQuantity,BuyOfferId:offer.Id,Quantity:incoming));s.AdvanceTo(s.Engine.Tick+6);var contract=s.Engine.Inspect().DeliveryContracts.Single();Assert.True(contract.CapacityForecast);
+        if (negotiate)
+            Step(s,new(ActionKind.ProposeTrade,Terms:new(TradeKind.Purchase,new(1),new(2),"plank",1,10,Destination:target)),2);
+        Move(s,new(0,2));Step(s,new(ActionKind.DeliverContract,ContractId:contract.Id,Quantity:delivered==0?incoming:delivered));Idle(s);
         return s;
     }
+    [Fact]
+    public void StoredTradeRemainsAuthenticWhenAnEarlierShipmentOverflowsItsDestination()
+    {
+        var s=Overflowing(negotiate:true);
+        var offer=Assert.Single(s.Engine.InspectNegotiations());
+        Assert.NotEmpty(Inventory(s,Warehouse(s,2)).Overflow!);
+        var copy=CheckpointStore.Decode(CheckpointStore.Encode(s));
+        Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
+        Step(copy,new(ActionKind.AcceptTrade,NegotiationId:offer.Id,NegotiationVersion:1),1,false);
+        Step(copy,new(ActionKind.ProposeTrade,Terms:offer.Current.Terms),2,false);
+        Assert.Single(copy.Engine.Inspect().DeliveryContracts);
+        Assert.Equal(10,Inventory(copy,Warehouse(copy,2)).Overflow!.Sum(x=>x.Quantity));
+    }
+
     [Fact]public void AcceptedDeliveryUnloadsAndPaysWithoutExceedingNormalCapacity()
     {
         var s=Overflowing();var target=Warehouse(s,2);var i=Inventory(s,target);Assert.Equal(200,i.OccupiedVolume);Assert.Equal(10,i.Overflow!.Sum(l=>l.Quantity));Assert.Equal("Fulfilled",s.Engine.Inspect().DeliveryContracts.Single().Status);
