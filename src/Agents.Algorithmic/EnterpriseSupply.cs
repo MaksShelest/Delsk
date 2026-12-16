@@ -31,11 +31,50 @@ public sealed partial class AlgorithmicController
         var research = InvestmentStudy?.Invoke(o);
         var plan = research?.Command is { } command
             ? One("InvestmentStudy",command.Kind.ToString(),1,command) : PlanEnterprise(o,rules,research);
+        if (plan is null && rules.CityPlanning && !HasObligations(o))
+            plan = ReuseShopMaterials(o);
         if (plan?.Goal == "SupplyProduction" && plan.Steps.Length > 1)
             _state = _state with { Business = (_state.Business ?? new()) with { Departure = o.Tick } };
         if (plan is null || plan.Goal == _state.BlockedGoal && o.Tick < _state.BlockedUntilTick)
             return Choose(o,[]);
         return Choose(o,[plan]);
+    }
+
+    // Участок мог купить другой предприниматель, пока мы везли материалы.
+    // Сначала ищем свободную площадку, затем реальную заявку на излишек.
+    private Candidate? ReuseShopMaterials(ControllerObservation o)
+    {
+        if (!_state.Settings.TradeEnabled || o.Enterprises.IsEmpty || o.TradingParticipants.Contains(Actor) ||
+            o.Buildings.Any(b => b.Kind == BuildingKind.Shop) || o.Development?.Projects.Length > 0) return null;
+        var bag = Carrier(o);
+        if (bag.OccupiedVolume == 0) return null;
+        foreach (var type in o.BuildingTypes.Where(t => t.Kind == BuildingKind.Shop && t.Footprint.Length == 1))
+        {
+            var level = type.Levels.Single(l => l.Level == 1);
+            if (level.Materials.Length != 1) continue;
+            var kit = level.Materials[0];
+            if (Free(bag,kit.ItemId) < kit.Quantity || IsProductionInput(o,kit.ItemId) ||
+                bag.OccupiedVolume != kit.Quantity * Volume(o,kit.ItemId)) continue;
+            var plot = o.Plots.Where(p => (p.IsShopSite || p.ShopParticipantId == Actor) &&
+                    p.BuildingId is null && (p.OwnerId is null || p.OwnerId == Actor) &&
+                    (p.ReservedBy is null || p.ReservedBy == Actor) &&
+                    o.Account.AvailableMinor - OperatingReserve(o) >= level.PriceMinor + (p.OwnerId is null ? p.PriceMinor : 0) &&
+                    Reachable(o,p.Position))
+                .OrderByDescending(p => p.OwnerId == Actor || p.ReservedBy == Actor)
+                .ThenBy(p => Distance(o.Map,o.Participant.Position,p.Position)).ThenBy(p => p.Id.Value).FirstOrDefault();
+            if (plot is not null)
+            {
+                var steps = new List<PlanStep>();
+                Move(steps,o.Participant.Position,plot.Position);
+                if (plot.OwnerId is null) steps.Add(new(new(ActionKind.BuyPlot,Plot:plot.Id)));
+                steps.Add(new(new(ActionKind.Build,Target:plot.Position,BuildingTypeId:type.Id)));
+                return new("BuildShop","ReuseCarriedMaterials",1,steps.ToArray());
+            }
+            if (BestOffer(o,kit.ItemId,kit.Quantity,o.Participant.Position) is { } offer)
+                return At(o,offer.Position,"SellCarried","UnusedShopMaterials",new(ActionKind.SellAvailableToCapital,
+                    ItemId:kit.ItemId,Quantity:Math.Min(kit.Quantity,offer.RemainingQuantity),OfferId:offer.Id));
+        }
+        return null;
     }
 
     private static Candidate At(ControllerObservation o, Cell location, string goal, string reason, GameAction command)

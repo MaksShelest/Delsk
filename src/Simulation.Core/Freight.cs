@@ -59,10 +59,20 @@ public sealed partial class SimulationEngine
         trip.Freight is { ToSource.IsDefaultOrEmpty:false } f && f.ToSource[^1] == source.Position &&
         SideLoading(l.VehicleId, source.Id);
 
-    private bool ResolveLegacyPickup(LogisticsState l, LogisticsTripView trip, FreightState f)
+    private bool ResolveFreightPickup(LogisticsState l, LogisticsTripView trip, FreightState f)
     {
         var source = _economy.Inventories[f.GoodsSource.Value];
-        if (!LegacyPickup(l,trip,source)) return true;
+        if (!LegacyPickup(l,trip,source))
+        {
+            // После бронирования машины сосед может развернуть технику на месте
+            // погрузки. Уточняем подход без изменения груза, счёта или резервов.
+            if (EconomyRules.EnterpriseSupply?.CityPlanning != true ||
+                !SideLoading(l.VehicleId,source.Id) || f.ToSource.IsDefaultOrEmpty ||
+                !_equipment.Values.Any(m => m.Deployed == true && m.Position == f.ToSource[^1]))
+                return true;
+            var traffic = Traffic(l.VehicleId);
+            if (HasRoadProgress(traffic) || IsSteering(traffic)) return true;
+        }
         var destination = _economy.Inventories[f.Destination.Value].Position;
         try
         {
@@ -137,7 +147,7 @@ public sealed partial class SimulationEngine
         if(l.VehicleId!=0 && l.Group.Headcount==0){l.Reason="NoStaff";return;}
         if (Roads is not null && l.VehicleId != 0)
         {
-            if (t.State != "FetchingEmpty" || ResolveLegacyPickup(l,t,f)) AdvanceRoadFreight(l);
+            if (t.State != "FetchingEmpty" || ResolveFreightPickup(l,t,f)) AdvanceRoadFreight(l);
             return;
         }
         int index=t.PathIndex,segment=t.SegmentTicks;
