@@ -185,7 +185,30 @@ def expansion(data):
             yield row
 
 
+def differences(before, after, path=""):
+    if before == after:
+        return
+    if isinstance(before, dict) and isinstance(after, dict):
+        for k in sorted(before.keys() | after.keys()):
+            yield from differences(before.get(k), after.get(k), path+"."+k if path else k)
+    elif isinstance(before, list) and isinstance(after, list) and len(before) == len(after):
+        for i, (a, b) in enumerate(zip(before, after)):
+            key = i
+            if isinstance(a, dict):
+                key = next((a[k] for k in ("id", "recipeId", "itemId", "level") if k in a
+                            and all(k in v for v in before) and len({v[k] for v in before}) == len(before)), i)
+            yield from differences(a, b, f"{path}[{key}]")
+    else:
+        def show(value):
+            return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        yield dict(parameter=path, v11=show(before), v12=show(after))
+
+
 if __name__ == "__main__":
+    v11 = json.loads((HERE.parent / "e5-2" / "real-v1-1.json").read_text(encoding="utf-8"))
+    v12 = json.loads((HERE / "real-v1-2.json").read_text(encoding="utf-8"))
+    table("changes", [row for section in ("world", "npc")
+                      for row in differences(v11[section], v12[section], section)])
     data = list(recipes())
     assert len(data) == len(PRODUCTS)
     table("recipes", data)

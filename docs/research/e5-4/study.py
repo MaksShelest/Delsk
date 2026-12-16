@@ -78,12 +78,14 @@ def change(p, factors):
             for item in w["items"]:
                 if item["id"] in ("stone", "gravel"):
                     item["unitVolume"] = 3
-        elif key == "small":
+        elif key in ("small", "perunit"):
             for r in w["recipes"]:
                 if r["id"] in STARTERS:
                     r["outputQuantity"] = (r["outputQuantity"] + 1) // 2
                     r["inputs"][0]["quantity"] //= 2
                     r["fullStaffTicks"] = (r["fullStaffTicks"] + 1) // 2
+                    if key == "perunit":
+                        continue
                     for branch in rules["development"]["industries"]:
                         for product in branch["products"]:
                             if product["recipeId"].split("_v")[0] == r["id"]:
@@ -148,12 +150,17 @@ def plan():
               "time150", "oldstaff+scarce", "demand", "trade", "manual+car0", "small"]:
         yield ("test-" + (k or "carD"), "real-v1-2", k, 42, 3, 6000, "ordinary", "D")
 
-    for seed, count, ticks in [(42, 3, 30000), (43, 3, 20000), (42, 3, 10000), (42, 10, 10000),
+    for profile, ticks in [("real-v1-1", 3000), ("real-v1-2", 6000)]:
+        yield (f"size-{ticks}", profile, "perunit", 42, 3, ticks, "ordinary", "D")
+
+    for seed, count, ticks in [(42, 10, 10000), (43, 3, 20000), (42, 3, 30000), (42, 3, 10000),
                                (42, 6, 10000), (44, 3, 10000),
                                (45, 3, 10000), (46, 3, 10000), (137, 3, 10000)]:
         yield (f"D{seed}-{count}-{ticks}", "real-v1-2", "", seed, count, ticks, "ordinary", "D")
-    for seed in [1889, 2333, 4109]:
+    for seed in [5911, 7907, 10009]:
         yield (f"H{seed}-3-10000", "real-v1-2", "", seed, 3, 10000, "ordinary", "D")
+    for seed in [1889, 2333, 4109]:
+        yield (f"Z{seed}-3-10000", "real-v1-2", "", seed, 3, 10000, "ordinary", "D")
     yield ("B42-3-10000", "real-v1-2", "", 42, 3, 10000, "ordinary", "B")
     yield ("S42-3-10000", "real-v1-2", "", 42, 3, 10000, "strategic", "D")
     for number, roster in enumerate(["materials,food,woodworking", "food,woodworking,dairy",
