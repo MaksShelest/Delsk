@@ -155,7 +155,7 @@ public partial class PlayerTablet : VBoxContainer
         _food.Name="CityFoodDemand";
         city.AddChild(_food);
         var cityPages=new UiSections("CityNav_");city.AddChild(cityPages);cityPages.Add("politics",L("Политика","Politics")).AddChild(PoliticsHost);cityPages.Add("labor",L("Рынок труда","Labour market")).AddChild(GameUi.Card(_labor));cityPages.Add("development",L("Развитие города","City development")).AddChild(GameUi.Card(_city));
-        _sell=CompactTabletDesign.Button("PlayerSell",L("Продать товары","Sell goods"),()=>ExchangeRequested?.Invoke());
+        _sell=CompactTabletDesign.Button("PlayerSell",scenario.Economy?.StartingSpecializations?.Opening is not null ? L("Биржа и моя лавка","Exchange and my stall") : L("Продать товары","Sell goods"),()=>ExchangeRequested?.Invoke());
         Resized+=LayoutNavigation;Ready+=LayoutNavigation;ApplyPresentation(_friendly);OpenSection("overview");TabletDesign.CompactInputs(this);
     }
     public void ApplyPresentation(bool friendly)

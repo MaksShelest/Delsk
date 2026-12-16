@@ -5,6 +5,15 @@ using Simulation.Hosting;
 /// <summary>Заказы жителей и казны используют ту же проверку доступа и общий канал команд, что и биржа.</summary>
 public partial class ExchangeTablet : VBoxContainer
 {
+    private PlayerView? _snapshot;
+    private bool _waiting;
+    private readonly ProductDirectory? _directory;
+    private readonly CurrentDealsPanel? _ordersPanel;
+    public void ShowPrices(PlayerView view, LocalPrice[] prices)
+    {
+        Market.Prices = prices;
+        _directory?.UpdatePrices(view,prices);
+    }
     public CapitalTablet Capital{get;}
     public ParticipantMarketTablet Market{get;}
     private readonly ImportPanel _imports;
@@ -24,9 +33,24 @@ public partial class ExchangeTablet : VBoxContainer
         var captions=friendly
             ? new[]{("Продать столице","Sell to the capital"),("Лавки игроков","Player shops"),("Забрать покупки","Collect purchases"),("Мои лоты","My listings"),("История","History"),("Импорт","Import")}
             : new[]{("Заказы столицы","Capital orders"),("Рынок","Market"),("Получить покупки","Collect purchases"),("Мои предложения","My offers"),("История","History"),("Импорт","Import")};
-        foreach(var pair in captions.Append(("Городу","City orders")))
+        bool opening = scenario.Economy?.StartingSpecializations?.Opening is not null;
+        if (opening) captions[3] = ("Моя лавка","My stall");
+        var pages = captions.Append(("Городу","City orders"));
+        if (opening) pages = pages.Append(("Справочник цен","Price guide")).Append(("Поставки","Supply contracts"));
+        foreach(var pair in pages)
         {
-            int page=_tabs.Count;var b=new Button{Name="ExchangePage"+page,Text=PlayerText.Local(language,pair.Item1,pair.Item2),ToggleMode=true,FocusMode=FocusModeEnum.None,SizeFlagsHorizontal=SizeFlags.ExpandFill};b.Pressed+=()=>SelectPage(page);_tabs.Add(b);(friendly&&page is 3 or 4?extra:nav).AddChild(b);
+            int page=_tabs.Count;var b=new Button{Name="ExchangePage"+page,Text=PlayerText.Local(language,pair.Item1,pair.Item2),ToggleMode=true,FocusMode=FocusModeEnum.None,SizeFlagsHorizontal=SizeFlags.ExpandFill};b.Pressed+=()=>SelectPage(page);_tabs.Add(b);(friendly&&(page==4||page==3&&!opening)?extra:nav).AddChild(b);
+        }
+        if (opening)
+        {
+            _directory = new(scenario,language);
+            AddChild(_directory);
+            if (access is not null)
+            {
+                _ordersPanel = new(scenario,language,submit,access);
+                AddChild(_ordersPanel);
+            }
+            else _tabs[8].Visible=false;
         }
         _tabs[6].Visible=false;
         _demand=new CityMarketPanel(language,submit,access);
@@ -35,14 +59,25 @@ public partial class ExchangeTablet : VBoxContainer
     }
     public void SelectPage(int page)
     {
-        SelectedPage=Math.Clamp(page,0,6);_demand.Visible=SelectedPage==6;for(int i=0;i<_tabs.Count;i++)_tabs[i].SetPressedNoSignal(i==SelectedPage);
-        if(SelectedPage is 3 or 4)_more?.Open();
+        SelectedPage=Math.Clamp(page,0,_tabs.Count-1);
+        if (_directory is not null) _directory.Visible = SelectedPage == 7;
+        if (SelectedPage == 7) _directory?.Refresh();
+        if (_ordersPanel is not null)
+        {
+            _ordersPanel.Visible = SelectedPage == 8;
+            if (_ordersPanel.Visible && _snapshot is not null) _ordersPanel.ShowData(_snapshot,_waiting);
+        }
+        _demand.Visible=SelectedPage==6;for(int i=0;i<_tabs.Count;i++)_tabs[i].SetPressedNoSignal(i==SelectedPage);
+        if(SelectedPage == 4 || SelectedPage == 3 && _directory is null)_more?.Open();
         Capital.Visible=SelectedPage is 0 or 4;Market.Visible=SelectedPage is >0 and <5;_imports.Visible=SelectedPage==5;
         Capital.ShowPage(SelectedPage==4);Market.ShowPage(SelectedPage switch{1=>0,2=>1,3=>2,_=>3});
     }
     public void ShowHeader(PlayerView view,bool pending=false)
     {
+        _snapshot=view;
+        _waiting=pending;
         _tabs[6].Visible=view.CityDemand is not null;
+        if (_ordersPanel is { Visible:true }) _ordersPanel.ShowData(view,pending);
         _demand.ShowData(view,pending);
         _imports.ShowView(view,pending);_cash.Text=PlayerText.Local(_language,"Доступно: ","Available: ")+PlayerText.Money(view.AvailableCashMinor, _language)+(_friendly?"":PlayerText.Local(_language," · баланс "," · balance ")+PlayerText.Money(view.CashMinor, _language));if(IsInsideTree()&&Size.X>0)GameUi.FitControls(this,Size.X);}
 }

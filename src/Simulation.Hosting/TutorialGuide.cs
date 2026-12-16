@@ -84,6 +84,27 @@ public static class TutorialGuide
                 $" · XP {xp}. Level II requires {d.Rules.ExpansionThreshold(industry, 2)}. ");
         }
 
+        if (scenario.Economy?.StartingSpecializations?.Opening is not null)
+        {
+            if (lesson == Lesson.Support && StartingSpecializations.IsDirection(industry))
+            {
+                var pack = StartingSpecializations.Package(scenario,view.Participant.Id.Value,industry);
+                return new(L("Ваша специализация","Your specialty"), business+" · "+pack.Percent+"%. "+
+                    L("Меньше соперников — больше стартового сырья. Участок, стройка и запуск оплачиваются один раз. ",
+                        "Fewer rivals mean more inputs. One grant covers the parcel, construction and start-up. ")+
+                    Item(pack.Item)+" ×"+pack.BaseUnits+" + "+pack.ExtraUnits+". "+
+                    L("Ваша лавка уже открыта. Найдите её через «Хозяйство → Биржа и моя лавка».",
+                        "Your stall is open. Find it under Business → Exchange and my stall."),"land","program");
+            }
+            if (lesson == Lesson.Offers)
+                return new(L("Проверьте цену и выставьте лот","Check the price and list goods"),
+                    L("В «Хозяйстве» откройте биржу и справочник цен. Выберите «Моя лавка → Показать на карте». Привезите товар, положите его из рюкзака, укажите количество и цену. Оплата поступит после выдачи.",
+                        "Open the exchange and price guide under Business. Choose My stall → Show on map. Bring and deposit goods, set quantity and price, then publish. Payment arrives on collection."),"market","offers");
+            if (lesson == Lesson.Purchase)
+                return new(L("Купите товар поблизости","Buy locally"),
+                    L("В «Лавках игроков» выберите лот, количество и предел цены. После торгов откройте «Забрать покупки». Посмотрите место на карте и заберите товар до срока. Для поставки на склад откройте «Поставки».",
+                        "Pick a listing in Player shops and set amount and price limit. After bidding open Collect purchases, locate the stall and collect before the deadline. For incoming stock use Supply contracts."),"market","offers");
+        }
         return lesson switch
         {
             Lesson.Move => new(L("Сделайте шаг • WASD или стик", "Move • WASD or joystick"),
@@ -137,8 +158,8 @@ public static class TutorialGuide
                     $"Price {Money(cart.CartPriceMinor)}, volume {cart.CartCapacity}. Buy at the dealer only for frequent trips. Unload before parking.")
                 : L("Тележки недоступны в этой партии.", "Handcarts are unavailable in this world."), "dealership", "dealer", view.Fleet?.Dealer),
             Lesson.AutoOrder => new(L("Настройте регулярные заявки", "Set up recurring requests"), Recipe() +
-                L("Постройте лавку. В карточке цеха откройте «Пополнить сырьё». Выберите товар, запас в партиях, цену с доставкой и сумму, которую нужно оставить. В разделе «Регулярное снабжение» проверьте расходы и подтвердите. Для заявок нужен включённый цех.",
-                    "Build a shop. Open Restock inputs at the workshop. Choose inputs, batches, delivered price and cash to keep. Review spending and confirm under Recurring supply. Requests require an enabled workshop."), "logistics", "plant", building?.Position),
+                L("Проверьте, что лавка открыта. В карточке цеха откройте «Пополнить сырьё». Выберите товар, запас в партиях, цену с доставкой и сумму, которую нужно оставить. В разделе «Регулярное снабжение» проверьте расходы и подтвердите. Для заявок нужен включённый цех.",
+                    "Check that your shop is open. Open Restock inputs at the workshop. Choose inputs, batches, delivered price and cash to keep. Review spending and confirm under Recurring supply. Requests require an enabled workshop."), "logistics", "plant", building?.Position),
             Lesson.StopOrders => new(L("Отключите регулярные заявки", "Turn off recurring requests"),
                 L("Откройте «Пополнить сырьё» и выберите товар с автозаказом. Для изменения условий подтвердите новые лимиты. Чтобы остановить повтор, нажмите «Отключить и снять заявку». Договорённости с поставщиками останутся в силе.",
                     "Open Restock inputs and select a recurring item. To edit, confirm new limits. To stop repeat orders, press Disable and withdraw request. Existing contracts stay in effect."), "logistics", "plant", building?.Position),

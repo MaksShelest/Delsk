@@ -270,7 +270,8 @@ public partial class Playfield : Control
 
     private int _newNpcCount=3;
     private string? _userMapPath;
-    private string? _startingIndustry;
+    private string? _startingIndustry, _preliminaryIndustry;
+    private ulong? PreviewSeed => ulong.TryParse(_mapSelection?.SeedText, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : null;
     private OrdinaryGameResolution ResolveNewGame(string key,int count,bool allowUnassigned=false)
     {
         var map=ReadMap(key);
@@ -279,18 +280,20 @@ public partial class Playfield : Control
         if(economy.VNext is {} provenance)
         {var read=VNextBalanceReader.Read(System.Text.Encoding.UTF8.GetBytes(Text("Play.vnext-balance.json")));if(!read.IsValid || read.Sha256!=provenance.FullBalanceSha256)throw new InvalidOperationException("Full balance/profile mismatch");full=read.Balance;}
         string? industry=allowUnassigned?null:_startingIndustry;
-        return OrdinaryNewGame.Resolve(map,economy,new(count,_newDifficulty.ToString(),Seed:allowUnassigned?null:_newSeed,StartingIndustry:industry,AllowUnassigned:allowUnassigned&&industry is null),vnextBalance:full);
+        return OrdinaryNewGame.Resolve(map,economy,new(count,_newDifficulty.ToString(),Seed:allowUnassigned?PreviewSeed:_newSeed,StartingIndustry:industry,PreliminaryIndustry:allowUnassigned?null:_preliminaryIndustry,AllowUnassigned:allowUnassigned&&industry is null),vnextBalance:full);
     }
-    private OrdinaryGameResolution ResolveUserMap(string path,EconomyProfile economy)
+    private OrdinaryGameResolution ResolveUserMap(string path,EconomyProfile economy, int? previewCount=null)
     {
         var draft=MapDraft.Parse(System.IO.File.ReadAllText(path));
         var problems=draft.Problems();
         if(problems.Count>0)throw new InvalidOperationException(string.Join('\n',problems));
-        int npcs=Math.Clamp(_newNpcCount,3,Math.Max(3,Math.Min(10,draft.MaxParticipants-1)));
+        int npcs=Math.Clamp(previewCount??_newNpcCount,3,Math.Max(3,Math.Min(10,draft.MaxParticipants-1)));
         VNextBalance? full=null;
         if(economy.VNext is {} provenance)
         {var read=VNextBalanceReader.Read(System.Text.Encoding.UTF8.GetBytes(Text("Play.vnext-balance.json")));if(!read.IsValid || read.Sha256!=provenance.FullBalanceSha256)throw new InvalidOperationException("Full balance/profile mismatch");full=read.Balance;}
-        return UserMaps.Start(draft,economy,new(npcs,_newDifficulty.ToString(),Seed:_newSeed,StartingIndustry:_startingIndustry),full);
+        return UserMaps.Start(draft,economy,new(npcs,_newDifficulty.ToString(),Seed:previewCount.HasValue?PreviewSeed:_newSeed,
+            StartingIndustry:previewCount.HasValue?null:_startingIndustry,PreliminaryIndustry:previewCount.HasValue?null:_preliminaryIndustry,
+            AllowUnassigned:previewCount.HasValue),full);
     }
     private ScenarioDefinition ReadMap(string key)
     {
@@ -317,6 +320,7 @@ public partial class Playfield : Control
         _newDifficulty = setup.Difficulty;
         _newModel = setup.ModelConfiguration;
         _startingIndustry = setup.SelectedIndustry;
+        _preliminaryIndustry = setup.PreliminaryIndustry;
         RemoveChild(setup);
         setup.QueueFree();
     }
@@ -331,6 +335,8 @@ public partial class Playfield : Control
             _newMapKey, _newDifficulty, _newModel, _newNpcCount, (key,count)=>ResolveNewGame(key,count,allowUnassigned:true).Scenario, _friendly,
             showHome:true,recent:worlds.FirstOrDefault(world=>world.Id==(_worldId??_lastWorld)),
             realEconomy:_newRealEconomy, selectEconomy:OS.GetCmdlineUserArgs().Contains("--economy") ? null : real=>_newRealEconomy=real);
+        setup.UserPreview = path => ResolveUserMap(path,ReadEconomy(PlayMaps.CompactValley),
+            MapHandoff.Play is not null ? MapHandoff.Npcs : setup.NpcCount).Scenario;
         _mapSelection = setup;
         setup.MapChosen += BeginMap;
         setup.Continued += ContinueLastWorld;
@@ -399,6 +405,7 @@ public partial class Playfield : Control
         _newDifficulty = MapHandoff.Play is not null ? MapHandoff.Difficulty : setup.Difficulty;
         _newModel = setup.ModelConfiguration;
         _startingIndustry = setup.SelectedIndustry;
+        _preliminaryIndustry = setup.PreliminaryIndustry;
         _userMapPath = path;
         if (TryStart("economy", false, key))
         {

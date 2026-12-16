@@ -20,6 +20,8 @@ public partial class Playfield
         view ??= PlayerDesk.Read(_session.Engine, _human);
         if (view.ProvincialProgram is null) return;
         _provincial ??= new ProvincialProgramPanel();
+        _provincial.Package = _scenario.Economy?.StartingSpecializations?.Opening is null ? null :
+            StartingSpecializations.Package(_scenario, _human.Value, view.ProvincialProgram.IndustryId);
         if (_provincial.GetParent() is null) AddChild(_provincial);
         _provincial.Show(view, _language, WaitingCommand, Offer, _friendly);
         _provincial.Visible = true;
@@ -29,6 +31,7 @@ public partial class Playfield
 /// <summary>Компактное окно программы провинции. Не заменяет планшеты.</summary>
 public sealed partial class ProvincialProgramPanel : PanelContainer
 {
+    public StartingPackage? Package { get; set; }
     private readonly Label _title;
     private readonly Label _body = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
     private readonly Button _join = new() { CustomMinimumSize = new(180, 40) };
@@ -114,6 +117,10 @@ public sealed partial class ProvincialProgramPanel : PanelContainer
             _body.Text = (friendly ? industry : _body.Text) + "\n" + (ru
                 ? $"Помощь покроет участок, стройку и запуск. На вход поступит сырьё на {supply.StartBatches} партии. Тележка продаётся в автосалоне."
                 : $"Land, construction and start-up are covered. Inputs for {supply.StartBatches} batches arrive on site. Handcarts are sold at the dealer.");
+        if (Package is { } pack && program.Status == "Offered")
+            _body.Text = industry+" · "+pack.Percent+"%\n"+PlayerText.Item(language,pack.Item)+
+                $" ×{pack.BaseUnits} + {pack.ExtraUnits}"+(ru?" дополнительно. Конкурентов — ":" extra. Rivals — ")+pack.Competitors+
+                (ru?"\nУчасток, стройка и запуск оплачены программой. Лавка I уже открыта.":"\nThe grant covers land, construction and start-up. Your stall is open.");
         _join.Visible = program.Status == "Offered";
         _join.Disabled = waiting;
         _join.Text = waiting ? (ru ? "Ждём ответ" : "Waiting") : _confirm ? (ru ? "Подтвердить помощь" : "Confirm the grant") : (ru ? "Участвовать" : "Join");

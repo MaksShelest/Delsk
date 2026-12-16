@@ -21,8 +21,14 @@ public partial class SpecializationScreen : ColorRect
     private Label? _note;
     private string? _selected;
 
-    public SpecializationScreen(string language, bool friendly = true, bool grants = true)
+    private ScenarioDefinition? _preview;
+    private Label? _package, _details;
+    private Button? _expand;
+    public string? Preliminary { get; private set; }
+
+    public SpecializationScreen(string language, bool friendly = true, bool grants = true, ScenarioDefinition? preview = null)
     {
+        _preview = preview?.Economy?.StartingSpecializations?.Opening is null ? null : preview;
         _language = language;
         _friendly = friendly;
         _grants = grants;
@@ -58,12 +64,27 @@ public partial class SpecializationScreen : ColorRect
         _grid = new GridContainer { Name = "SpecializationCards", SizeFlagsHorizontal = SizeFlags.ExpandFill, Columns = 2 };
         _grid.AddThemeConstantOverride("h_separation", 10);
         _grid.AddThemeConstantOverride("v_separation", 10);
-        var content = _friendly ? new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill } : null;
+        var content = _friendly || _preview is not null ? new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill } : null;
         if (content is null) scroll.AddChild(_grid);
         else { scroll.AddChild(content); content.AddChild(_grid); }
         foreach (var direction in StartingSpecializations.Directions)
             _grid.AddChild(Card(direction.IndustryId));
-        if (_friendly && _grants)
+        if (_preview is not null)
+        {
+            var box = new VBoxContainer { Name = "SpecializationOffer" };
+            _package = GameUi.Text(L("Нажмите на карточку, чтобы увидеть выбор остальных участников и свою поддержку.",
+                "Select a card to see other choices and your support."),17);
+            _package.Name = "OpeningSupport";
+            box.AddChild(_package);
+            _expand = new Button { Name="OpeningDetails", Text=L("Условия и состав помощи","Support details"), Visible=false };
+            _details = GameUi.Text("",16);
+            _details.Visible=false;
+            _expand.Pressed += () => { _details.Visible = !_details.Visible; };
+            box.AddChild(_expand);
+            box.AddChild(_details);
+            content!.AddChild(GameUi.Card(box));
+        }
+        else if (_friendly && _grants)
         {
             var help = new HBoxContainer { Name = "StartingGrantHelp" };
             help.AddChild(TabletDesign.Art("coin", new(34, 34)));
@@ -118,12 +139,18 @@ public partial class SpecializationScreen : ColorRect
         if (_grid is null || !IsInsideTree()) return;
         var size = GetViewportRect().Size;
         _grid.Columns = _friendly ? (size.X < 600 ? 1 : 2) : (size.X < 900 || size.Y < 520 ? 1 : 2);
+        if (_preview is not null)
+        {
+            _intro!.Text = Preliminary is null ? L("Предварительный выбор · партия начнётся только после подтверждения.",
+                "Preliminary choice · the game starts after confirmation.") :
+                L("Соперники уже выбрали отрасли. Вы ещё можете изменить решение.","Others have chosen. You can still change your mind.");
+        }
         if (_friendly)
         {
             bool shortScreen = size.Y < 450;
             _body!.AddThemeConstantOverride("separation", shortScreen ? 5 : 8);
             _heading!.AddThemeFontSizeOverride("font_size", shortScreen ? 26 : 30);
-            _intro!.Text = shortScreen && _grants
+            if (_preview is null) _intro!.Text = shortScreen && _grants
                 ? L("Выберите первое предприятие. Столица поможет с участком, стройкой и первой партией.",
                     "Choose your first business. Get help with land, construction and your first batch.")
                 : L("Выберите, что будет выпускать ваше первое предприятие.", "Choose what your first business will make.");
@@ -131,7 +158,7 @@ public partial class SpecializationScreen : ColorRect
             _note!.Visible = !shortScreen;
             foreach (var button in _cards.Values)
             {
-                button.CustomMinimumSize = new(0, shortScreen ? 65 : 88);
+                button.CustomMinimumSize = new(0, _preview is null ? shortScreen ? 65 : 88 : shortScreen ? 96 : 116);
                 button.AddThemeFontSizeOverride("font_size", shortScreen ? 18 : 20);
                 button.AddThemeConstantOverride("icon_max_width", shortScreen ? 48 : 70);
             }
@@ -193,6 +220,7 @@ public partial class SpecializationScreen : ColorRect
     private void Select(string industry)
     {
         _selected = industry;
+        if (_preview is not null) Describe(industry);
         if (_confirm is not null) { _confirm.Disabled = false; _confirm.TooltipText = ""; }
         foreach (var (id, button) in _cards)
         {
@@ -207,6 +235,52 @@ public partial class SpecializationScreen : ColorRect
         }
         if (_scroll is { } scroll && _cards[industry].GetParent() is Control row)
             scroll.CallDeferred(ScrollContainer.MethodName.EnsureControlVisible, row);
+    }
+
+    private void Describe(string industry)
+    {
+        var scenario = _preview!;
+        var rules = scenario.Economy!.StartingSpecializations!.Opening!;
+        if (Preliminary is null)
+        {
+            Preliminary = industry;
+            var roster = StartingSpecializations.Select(scenario,rules,[new(1,industry)],1,industry);
+            _preview = scenario = scenario with { StartingSpecializationRoster=roster };
+        }
+        foreach (var (id, button) in _cards)
+        {
+            var copy = Copy(id);
+            var p = StartingSpecializations.Package(scenario,1,id);
+            string people = string.Join(", ",scenario.StartingSpecializationRoster!.Where(r => r.ActorId != 1 && r.IndustryId == id)
+                .Select(r => "№"+r.ActorId));
+            button.Text = (id=="food" ? L("Мельница и пекарня","Mill and bakery") : L(copy.EnterpriseRu,copy.EnterpriseEn))+"\n"+L(copy.ChainRu,copy.ChainEn)+"\n"+
+                p.Percent+"% · "+(people.Length > 0 ? people+(id==industry?L(" и вы"," + you"):"") :
+                    id==industry?L("только вы","just you"):L("без соперников","no rivals"));
+        }
+        var pack = StartingSpecializations.Package(scenario,1,industry);
+        var d = StartingSpecializations.Direction(industry)!;
+        var reach = new ScenarioNavigation(scenario).DistancesFrom(scenario.Participants.Single(p => p.Id==1).Position);
+        var nodes = scenario.ResourceNodes.Where(n => n.ItemId==d.InputItem && reach.ContainsKey(n.Position)).ToArray();
+        string Money(long v) => PlayerText.Money(v,_language);
+        string Item(string v) => PlayerText.Item(_language,v);
+        var customers = industry switch
+        {
+            "food" => L("пекарни","bakeries"),
+            "dairy" => L("жители и город","residents and city"),
+            _ => L("строители и предприятия","builders and manufacturers")
+        };
+        _package!.Text = L("Поддержка ","Support ")+pack.Percent+"% · "+L("конкурентов — ","rivals — ")+pack.Competitors+
+            L(". Чем меньше соперников, тем больше сырья.",". Fewer rivals mean more inputs.")+"\n"+
+            Item(pack.Item)+" ×"+pack.BaseUnits+" + "+pack.ExtraUnits+L(" дополнительно · лавка I бесплатно"," extra · free level I stall")+
+            "\n"+L("Покупатели — ","Buyers — ")+customers+L(" · источников сырья — "," · resource sites — ")+nodes.Length+
+            (nodes.Length>0?L(", ближайший в ",", nearest ")+nodes.Min(n=>reach[n.Position])+L(" клетках"," cells away"):"");
+        _details!.Text = L("Участок ","Land ")+Money(pack.ParcelMinor)+L(" · стройка "," · construction ")+Money(pack.BuildingMinor)+
+            L(" · на запуск "," · operating grant ")+Money(pack.OperatingMinor)+"\n"+
+            string.Join(" · ",pack.Construction.Select(m=>Item(m.ItemId)+" ×"+m.Quantity))+"\n"+
+            L("Деньги идут на первое предприятие. Сырьё поступит при открытии. Перепродавать его нельзя.",
+              "The grant pays for your first business. Inputs arrive at commissioning and cannot be resold.");
+        _expand!.Visible=true;
+        Reflow();
     }
 
     private string L(string ru, string en) => PlayerText.Local(_language, ru, en);
