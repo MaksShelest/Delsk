@@ -8,20 +8,20 @@ namespace Simulation.Tests;
 public class CapitalTradeTests
 {
     // D3 fixture with a funded actor and a short review interval. Not an ordinary start.
-    private static ScenarioDefinition City(CapitalTradeRules? trade = null, ulong seed = 7)
+    private static ScenarioDefinition City(CapitalTradeRules? trade = null, ulong seed = 7, int period = 120)
     {
         var fixture = ProductionD3Tests.Prepared();
         var content = fixture.Economy!.ProductionContent!;
         return fixture with
         {
             Seed = seed,
-            CapitalDemand = fixture.CapitalDemand! with { PeriodTicks = 120, PriceScaleBasisPoints = 30000 },
+            CapitalDemand = fixture.CapitalDemand! with { PeriodTicks = period, PriceScaleBasisPoints = 30000 },
             Economy = fixture.Economy with
             {
                 ProductionContent = content with
                 {
                     Trade = trade ?? new(),
-                    Imports = [new("steel", 12, 120, 3125)]
+                    Imports = [new("steel", 12, period, 3125)]
                 }
             }
         };
@@ -78,13 +78,14 @@ public class CapitalTradeTests
     [InlineData(42, 100, 0, 0)]
     public void EvenOldBidsCannotMakeRoundTripProfitableAndWindowsAreBounded(int seed, int spread, int swing, int shortages)
     {
-        var d = City(new(SpreadPercent: spread, PriceSwingPercent: swing, ShortagePeriods: shortages), (ulong)seed);
+        const int period = 12;
+        var d = City(new(SpreadPercent: spread, PriceSwingPercent: swing, ShortagePeriods: shortages), (ulong)seed, period);
         var s = new GameSession(new(d));
         long minimumAsk = long.MaxValue;
         int unavailable = 0;
         for (int i = 0; i <= 12; ++i)
         {
-            s.AdvanceTo(i * 120);
+            s.AdvanceTo(i * period);
             if (Stock(s) > 0) minimumAsk = Math.Min(minimumAsk, Price(s));
             else ++unavailable;
             Assert.InRange(Stock(s), 0, 24);
@@ -94,6 +95,34 @@ public class CapitalTradeTests
         Assert.All(demand.Periods.SelectMany(p => p.Goods).Where(g => g.ItemId == "steel"),
             g => Assert.InRange(g.UnitPriceMinor, 1, minimumAsk - 1));
         Assert.Equal(s.Engine.ComputeStateHash(), CheckpointStore.Decode(CheckpointStore.Encode(s)).Engine.ComputeStateHash());
+    }
+
+    [Fact]
+    public void TwoSimultaneousBuyersCannotSpendTheSameStockOrBeChargedForARejectedOrder()
+    {
+        // Start at the terminal to exercise contention within one command window.
+        var basis = City();
+        var scenario = basis with
+        {
+            Participants = [..basis.Participants.Select(p => p with { Position = basis.CapitalDemand!.Terminal })]
+        };
+        var session = new GameSession(new(scenario));
+        var one = session.Send(new(1), Buy(8));
+        var two = session.Send(new(2), Buy(8));
+        var fork = CheckpointStore.Decode(CheckpointStore.Encode(session));
+        session.Step();
+        fork.Step();
+        Assert.Equal(session.Engine.ComputeStateHash(), fork.Engine.ComputeStateHash());
+        Assert.NotEqual(session.Engine.Result(one)!.Status, session.Engine.Result(two)!.Status);
+        Assert.Equal(4, Stock(session));
+        Assert.Equal(8 * Price(session), Assert.Single(session.Engine.Ledger(), p => p.Reason == "ImportPurchase").AmountMinor);
+        long other = session.Engine.Result(one)!.Status == ResultStatus.Accepted ? 2 : 1;
+        Assert.Null(session.Engine.ProductionContentOf(new(other))!.Pickup);
+        StorageC1Tests.Step(session, Buy(4), other);
+        Assert.Equal(0, Stock(session));
+        Assert.Equal(12, session.Engine.Inspect().Flows.Single(f => f.ItemId == "steel").Imported);
+        Assert.Equal(2, session.Engine.InspectProductionContent()!.Pickups.Length);
+        Assert.Equal(session.Engine.ComputeStateHash(), GameSession.Replay(scenario, session.CommandTape, session.Engine.Tick).Engine.ComputeStateHash());
     }
 
     [Fact]
@@ -112,8 +141,8 @@ public class CapitalTradeTests
     [Fact]
     public void ControlDisablesGapsAndInvalidCyclesAreRejected()
     {
-        var s = new GameSession(new(City(new(Enabled: false))));
-        s.AdvanceTo(720);
+        var s = new GameSession(new(City(new(Enabled: false), period: 12)));
+        s.AdvanceTo(72);
         Assert.Equal(24, Stock(s));
         Assert.Equal(3125, Price(s));
         Assert.DoesNotContain(s.Engine.EventsSince(0), e => e.Type == "ImportStockRecalled");
