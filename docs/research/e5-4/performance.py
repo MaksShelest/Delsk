@@ -36,6 +36,7 @@ def summarize(root, name, runner, profile):
     return dict(name=name, profile=profile, profileSha=digest(root / (profile + ".json")),
                 binaries=stamps, stateHash=summary["stateHash"], controllerStateHash=summary["controllerStateHash"],
                 commandsJsonlSha=digest(folder / "commands.jsonl"), ledgerJsonlSha=digest(folder / "ledger.jsonl"),
+                checkpointSha=digest(root / (name + ".save")), gzipSha=digest(folder / "decisions.jsonl.gz"),
                 stageCpuSeconds=cpu_stages, beforeSavePeak=edges[1]["peakWorkingSetBytes"],
                 beforeExportPeak=edges[2]["peakWorkingSetBytes"], decisions=read(folder / "decisions-storage.json"),
                 recoveryBytes=(root / (name + ".save.economy-t10000.json")).stat().st_size,
@@ -70,12 +71,13 @@ if __name__ == "__main__":
     base = summarize(args.out, "base", args.old, "real-v1-1")
     compat = summarize(args.out, "compat", args.compat or args.current, "real-v1-1")
     industrial = summarize(args.out, "industrial", args.current, "real-v1-2")
-    for field in ("configHash", "stateHash", "commandsJsonlSha", "ledgerJsonlSha", "controllerStateHash"):
+    for field in ("configHash", "stateHash", "commandsJsonlSha", "ledgerJsonlSha", "controllerStateHash",
+                  "checkpointSha", "gzipSha"):
         if base[field] != compat[field]:
             raise ValueError("Разные результаты 1.1 для поля " + field)
     before = reexport(args.out, "export-before")
     after = reexport(args.out, "export-after")
     for field in ("stateHash", "decisions", "gzipSha"):
-        if before[field] != after[field]:
+        if before[field] != after[field] or before[field] != base[field]:
             raise ValueError("Разные результаты повторного экспорта для поля " + field)
     print(json.dumps(dict(runs=[base, compat, industrial], exports=[before, after]), indent=2))
