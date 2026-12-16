@@ -72,7 +72,7 @@
 
 Тележка сэкономила 930 тиков относительно пешей доставки. В T2 «Спутник» высвободил ещё 389 тиков. Грузовик перевёз ту же партию с тем же результатом по времени, заполнил лишь пятую часть кузова и получил удвоенное начисление за проезд. Для такой партии преимущество перед «Спутником» не наблюдалось. Чтобы одна доставка «Спутником» окупила покупку и проезд, каждый из 389 тиков должен принести около 0,903 монеты сверх результата тележки.
 
-Первая попытка остановилась на 600-м тике. В мире без контроллеров некому было отвечать на приглашение голосовать. В [явном тесте](../../../tests/Simulation.Tests/OldRoadLoads.cs) отключена пауза голосования для всех пяти вариантов. Все операции с запасами и транспортом идут через команды игры. После разгрузки тест проверяет фактическое наличие древесины в лавке.
+Первая попытка остановилась на 600-м тике. В мире без контроллеров некому было отвечать на приглашение голосовать. В [испытании перевозок](../../../tests/Simulation.Tests/OldRoadLoads.cs) отключена пауза голосования для всех пяти вариантов. Все операции с запасами и транспортом идут через команды игры. После разгрузки тест проверяет фактическое наличие древесины в лавке.
 
 Два полных запуска прошли 5 из 5 проверок за 86,423 и 100,333 секунды на Linux с .NET 10. У всех 20 поставок совпали итоговый хеш, плата и длительности. За один запуск прошло 16 946 тиков с подготовкой, из них 11 969 тиков от начала добычи до завершения поставки. В CSV поле `scenario_ticks` включает подготовку, `delivery_ticks` отсчитывается от старта в лесу. Столбцы с числом пройденных рёбер заполняются по событиям автомобилей. В T0 отдельная ось в данных карты не размечена. Оба запуска выполнены с одним и тем же seed. Они проверяют повторяемость и не расширяют выборку городов.
 
@@ -128,7 +128,7 @@ python3 docs/research/e5-5/roads.py
 export DELSK_E55_ROAD_OUTPUT="$(mktemp -d)"
 dotnet build tests/Simulation.Tests -c Release
 dotnet tests/Simulation.Tests/bin/Release/net10.0/Simulation.Tests.dll -class Simulation.Tests.OldRoadTests
-dotnet tests/Simulation.Tests/bin/Release/net10.0/Simulation.Tests.dll -class Simulation.Tests.OldRoadLoads -explicit only
+dotnet tests/Simulation.Tests/bin/Release/net10.0/Simulation.Tests.dll -class Simulation.Tests.OldRoadLoads -class Simulation.Tests.UpgradedRoadLoads -class Simulation.Tests.LegacyRoadLoads
 python3 scripts/check_i6a_native.py --godot "$GODOT" \
     --probe-source tests/Client.Probes/OldRoadProbe.cs \
     --fixture "$DELSK_E55_ROAD_OUTPUT" --output "$DELSK_E55_ROAD_OUTPUT/native-road"

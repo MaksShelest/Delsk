@@ -4,17 +4,30 @@ using Xunit;
 
 namespace Simulation.Tests;
 
-// Тяжёлая серия. Запускать явно с -class Simulation.Tests.OldRoadLoads -explicit only.
-// Участники с капиталом, готовая лавка и участок общедоступного леса. Нет управляющих NPC.
-public class OldRoadLoads
+// Разделяем длинные рейсы по покрытиям, чтобы каждый набор укладывался в общий лимит тестов.
+public class LegacyRoadLoads
 {
-    [Theory(Explicit = true)]
-    [InlineData("OldRoad")]
-    [InlineData("Dirt")]
+    [Fact]
+    public void ForestToMarket() => OldRoadLoads.Deliver("Legacy");
+}
+
+public class UpgradedRoadLoads
+{
+    [Theory]
     [InlineData("Improved")]
     [InlineData("Highway")]
-    [InlineData("Legacy")]
-    public void ForestToMarket(string surface)
+    public void ForestToMarket(string surface) => OldRoadLoads.Deliver(surface);
+}
+
+public class OldRoadLoads
+{
+    [Theory]
+    [InlineData("OldRoad")]
+    [InlineData("Dirt")]
+    public void ForestToMarket(string surface) => Deliver(surface);
+
+    // Участники с капиталом, готовая лавка и участок общедоступного леса. Нет управляющих NPC.
+    internal static void Deliver(string surface)
     {
         var profile = RealEconomyV12.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
         var map = surface=="Legacy" ? PlayMaps.LongTractV2 : PlayMaps.LongTractV3;
