@@ -226,11 +226,14 @@ internal sealed class EconomySeries
                     paid = pair.Value.Metrics.GetValueOrDefault("product"),
                     cash = pair.Value.Metrics.GetValueOrDefault("cash") }).ToArray()
             } : null;
+            // CompletedBatches головного цеха исключает выпуск установленных линий.
+            static long Completed(EnterpriseView plant) => plant.Workshops.IsDefaultOrEmpty
+                ? plant.CompletedBatches : plant.Workshops.Sum(line => line.CompletedBatches);
             windows.Add(new { w.Tick, ms = timer.ElapsedMilliseconds, w.Population, w.Unemployed,health,
                 treasury = w.Accounts.Single(x => x.Kind == "Treasury").BalanceMinor,
                 paid = actors.Values.Sum(x => x.Metrics.GetValueOrDefault("product")),
-                batches = w.Enterprises.Sum(x => x.CompletedBatches), levels = w.Enterprises.Select(x => x.Level).ToArray() });
-            Console.Error.WriteLine($"{w.Tick} {timer.ElapsedMilliseconds}ms wait={health?.current}/{health?.worst} {string.Join(' ',w.Enterprises.Select(e=>$"{e.OwnerId.Value}:{e.CompletedBatches}/L{e.Level}"))}");
+                batches = w.Enterprises.Sum(Completed), levels = w.Enterprises.Select(x => x.Level).ToArray() });
+            Console.Error.WriteLine($"{w.Tick} {timer.ElapsedMilliseconds}ms wait={health?.current}/{health?.worst} {string.Join(' ',w.Enterprises.Select(e=>$"{e.OwnerId.Value}:{Completed(e)}/L{e.Level}"))}");
         }
     }
 
