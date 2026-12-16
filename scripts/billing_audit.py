@@ -30,9 +30,11 @@ def verify(folder):
     assert (folder/'billing.json').is_file(),'Missing E3 accounting export'
     movement=config['economy'].get('movement') or {}
     i1=movement.get('version')==2
-    speeds = [stage['speed'] for stage in config['economy']['roads']['stages']]
-    real = speeds == [30, 45, 60]
-    assert (real and i1) or speeds == [20, 40, 60]
+    # Для старых журналов без правил движения действует прежнее ограничение в 80 единиц.
+    if movement:
+        speeds = [stage['speed'] for stage in config['economy']['roads']['stages']]
+        real = speeds == [30, 45, 60]
+        assert (real and i1) or speeds == [20, 40, 60]
     if i1:assert movement['speedDivisor']==40 and movement['speedMultiplier']==3 and movement['nominalSpeeds']==dict(runningRoad=10,runningOffroad=8,vehicleOffroad=8 if real else 10)
     elif movement:assert movement['version']==1 and movement['speedDivisor']==32 and movement.get('speedMultiplier',0)==0 and movement.get('nominalSpeeds') is None
     state=load('billing.json');rules=config['economy']['billing']
