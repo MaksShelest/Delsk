@@ -114,6 +114,7 @@ internal sealed class BatchState(long id, string hold, long required, string rec
 }
 internal sealed class EnterpriseState(EnterpriseDefinition definition, long input, long output, RecipeDefinition recipe)
 {
+    public System.Collections.Immutable.ImmutableArray<SupplyPlan> SupplyPlans { get; set; } = [];
     public EnterpriseDefinition Definition { get; set; } = definition;
     public EmploymentGroup Group { get; } = new(definition.Id, definition.OwnerId, definition.Staff, definition.Capacity, definition.WageMinor);
     public long Input { get; } = input;

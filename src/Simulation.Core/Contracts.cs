@@ -16,7 +16,7 @@ public readonly record struct Cell(int X, int Z);
 
 public enum ActionKind { MoveTo, Harvest, Transfer, SetProductionEnabled, SellAvailableToCapital, CancelCapitalSale, SetTravelHeading,
     ReservePlot, BuyPlot, CancelPlotReservation, Build, UpgradeBuilding, SetRecipe, SetWage, BuyEquipment, UpgradeEquipment, SetEquipmentMode, CreateSellOffer, SubmitBuyRequest, RaiseBid, WithdrawBid, CollectPurchase, CreateBuyOffer, AcceptDeliveryQuantity, WithdrawSupplyRequest, CancelBuyOffer, DeliverContract, BuyLogistics, SetLogisticsContract, UpgradeLogistics, SetLogisticsStorage, SetLogisticsInbound, SetLogisticsProduction, QueueLogisticsJob, SetLogisticsEnabled, SetVoteChoice, ContinueAfterVictory, ProposeSupport, AcceptSupport, RejectSupport, SignSupport, StartHarvesting, StopHarvest,
-    BuyResource, LeaseResource, StopTransfer, MoveEquipment, SetExtractionRoute, SetTransportRoute,ProposeTrade,CounterTrade,AcceptTrade,RejectTrade,TakeOverflow,PrepareDemolition,CancelDemolitionPreparation,DemolishBuilding,CancelConstruction,OutfitWorkshop,AssignWorkshopWorkers,AcceptIndustryQuest,AbandonIndustryQuest,BuyExpansionLand,PrepareEnterpriseExpansion,CancelExpansionPreparation,BuyImport,ModernizeWorkshop, BuyVehicle, BoardVehicle, LeaveVehicle, AssignVehicle, InstallVehicleKit, BuildLoadingPlatform, SetRoadWork, AcceptRoadOrder, TurnVehicle, PayInvoice, ViewInvoice, SetAutoPay, SetDeliveryService, RequestDeliveryService, AcceptDeliveryService, RejectDeliveryService, ConfirmDeliveryService, CancelDeliveryService, ViewDeliveryService, PickupDeliveryService, UnloadDeliveryService, NavigateDeliveryService, SetServiceAutomation, ForceCloseDeliveryService, StopDeliveryServiceHandling, StartRoadCell, SetRoadCellEnabled, PlaceEquipment, PackEquipment, ChooseStartingSpecialization, AcceptProvincialSupport, CollectProvincialSupply, SellProvincialOutput, BuyHandcart, AttachHandcart, ParkHandcart }
+    BuyResource, LeaseResource, StopTransfer, MoveEquipment, SetExtractionRoute, SetTransportRoute,ProposeTrade,CounterTrade,AcceptTrade,RejectTrade,TakeOverflow,PrepareDemolition,CancelDemolitionPreparation,DemolishBuilding,CancelConstruction,OutfitWorkshop,AssignWorkshopWorkers,AcceptIndustryQuest,AbandonIndustryQuest,BuyExpansionLand,PrepareEnterpriseExpansion,CancelExpansionPreparation,BuyImport,ModernizeWorkshop, BuyVehicle, BoardVehicle, LeaveVehicle, AssignVehicle, InstallVehicleKit, BuildLoadingPlatform, SetRoadWork, AcceptRoadOrder, TurnVehicle, PayInvoice, ViewInvoice, SetAutoPay, SetDeliveryService, RequestDeliveryService, AcceptDeliveryService, RejectDeliveryService, ConfirmDeliveryService, CancelDeliveryService, ViewDeliveryService, PickupDeliveryService, UnloadDeliveryService, NavigateDeliveryService, SetServiceAutomation, ForceCloseDeliveryService, StopDeliveryServiceHandling, StartRoadCell, SetRoadCellEnabled, PlaceEquipment, PackEquipment, ChooseStartingSpecialization, AcceptProvincialSupport, CollectProvincialSupply, SellProvincialOutput, BuyHandcart, AttachHandcart, ParkHandcart, SetSupplyPolicy }
 public enum ResultStatus { Accepted, Rejected }
 public record GameAction(ActionKind Kind, Cell Target = default, string ItemId = "", long Quantity = 0,
     InventoryId Source = default, InventoryId Destination = default, EnterpriseId Enterprise = default,
@@ -27,7 +27,8 @@ public record GameAction(ActionKind Kind, Cell Target = default, string ItemId =
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long WorkshopId=0,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long VehicleId=0,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long ServiceId=0,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? ServiceQuote=null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? ServiceQuote=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SupplyPolicy? Supply=null);
 public record CommandEnvelope(string CommandId, ParticipantId ActorId, long LocalSequence,
     long IssuedAtTick, long NotBeforeTick, long ExpiresAtTick, GameAction Action)
 {
@@ -145,6 +146,8 @@ public record EnterpriseView(EnterpriseId Id, ParticipantId OwnerId, InventoryId
     public System.Collections.Immutable.ImmutableArray<WorkshopView> Workshops {get;init;}=default;
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public System.Collections.Immutable.ImmutableArray<WorkshopInstallation> Installations {get;init;}=default;
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public System.Collections.Immutable.ImmutableArray<SupplyPlan> SupplyPlans {get;init;}=default;
     public string BatchRecipeId {get;init;}="";
     public System.Collections.Immutable.ImmutableArray<MaterialCost> BatchInputs {get;init;}=[];
 }

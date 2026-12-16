@@ -24,7 +24,9 @@ internal record SavedBatch(long Id, string Hold, long WorkRequired, long WorkDon
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] System.Collections.Immutable.ImmutableArray<MaterialCost> Inputs=default,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] WorkshopBatchTerms? Terms=null);
 internal record SavedEnterprise(EnterpriseDefinition Definition, long Input, long Output, string RecipeId,
-    bool Enabled, string Reason, SavedBatch? Batch, long Completed, long EnergyPaid, EmploymentView Group);
+    bool Enabled, string Reason, SavedBatch? Batch, long Completed, long EnergyPaid, EmploymentView Group,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    System.Collections.Immutable.ImmutableArray<SupplyPlan> SupplyPlans = default);
 internal record SavedEquipment(long Id, long Owner, Cell Position, long Storage, string TypeId, int Level,
     EquipmentMode Mode, string Reason, SavedBatch? Batch, long Completed, long PersonalJobId, EmploymentView Group, EquipmentMotion? Motion=null, ExtractionRoute? Route=null, long MovedAtTick=0,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] bool? Deployed=null,
@@ -83,7 +85,8 @@ public sealed partial class SimulationEngine
             _actors.Values.OrderBy(a => a.Id).Select(a => new SavedActor(a.Id, a.Account, a.Inventory, a.Position, SaveJob(a.Job),
                 a.OffsetX, a.OffsetZ, a.HeadingX, a.HeadingZ, a.FacingX, a.FacingZ)).ToArray(),
             _enterprises.Values.OrderBy(e => e.Definition.Id).Select(e => new SavedEnterprise(e.Definition, e.Input,
-                e.Output, e.Recipe.Id, e.Enabled, e.Reason, SaveBatch(e.Batch), e.Completed, e.EnergyPaid, e.Group.View())).ToArray(),
+                e.Output, e.Recipe.Id, e.Enabled, e.Reason, SaveBatch(e.Batch), e.Completed, e.EnergyPaid, e.Group.View(),
+                e.SupplyPlans.IsEmpty ? default : e.SupplyPlans)).ToArray(),
             _equipment.Values.OrderBy(e => e.Id).Select(e => new SavedEquipment(e.Id, e.Owner, e.Position, e.Storage,
                 e.Type.Id, e.Level, e.Mode, e.Reason, SaveBatch(e.Batch), e.Completed, e.PersonalJobId, e.Group.View(),e.Motion,e.Route,e.MovedAtTick,e.Deployed,e.ResourceItemId)).ToArray(),
             world.Plots, BuildingViews(true),
@@ -214,6 +217,7 @@ public sealed partial class SimulationEngine
             var value = new EnterpriseState(v.Definition, v.Input, v.Output, recipes[v.RecipeId])
                 { Enabled = v.Enabled, Reason = v.Reason, Batch = LoadBatch(v.Batch), Completed = v.Completed, EnergyPaid = v.EnergyPaid };
             LoadGroup(value.Group, v.Group); _enterprises.Add(v.Definition.Id, value);
+            if (!v.SupplyPlans.IsDefault) value.SupplyPlans = v.SupplyPlans;
         }
         RestoreWorkshops(s.Workshops);
         _equipment.Clear();

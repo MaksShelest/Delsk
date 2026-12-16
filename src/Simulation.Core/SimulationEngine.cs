@@ -185,6 +185,7 @@ public sealed partial class SimulationEngine
             StepPhaseBoundary?.Invoke(4);
             _phase = 5; AdvanceLabor();
             StepPhaseBoundary?.Invoke(5);
+            AdvanceSupplyPlans();
             _phase = 6; CloseVehiclePurchases(); CloseCapitalWindows(); AdvanceMarketWindows(); CloseBuyWindows(); AdvanceCapitalDemand();
             StepPhaseBoundary?.Invoke(6);
             _phase = 7; AdvanceServices(); AdvanceOverflow(true); ExpirePlotReservations(); ExpirePurchases(); ExpireDelivery(); ExpireCapitalOrders(); ExpireSupport(); ExpireNegotiations();AdvanceIndustryQuests();AdvanceBilling();
@@ -281,6 +282,7 @@ public sealed partial class SimulationEngine
                 case ActionKind.CollectPurchase: CollectPurchase(actor, c); break;
                 case ActionKind.CreateBuyOffer: CreateBuyOffer(actor, c); break;
                 case ActionKind.AcceptDeliveryQuantity: AcceptDeliveryQuantity(actor, c); break;
+                case ActionKind.SetSupplyPolicy: SetSupplyPolicy(actor, c); break;
                 case ActionKind.WithdrawSupplyRequest: WithdrawSupplyRequest(actor, c); break;
                 case ActionKind.CancelBuyOffer: CancelBuyOffer(actor, c); break;
                 case ActionKind.DeliverContract: DeliverContract(actor, c); break;
@@ -468,7 +470,9 @@ public sealed partial class SimulationEngine
             _enterprises.Values.Where(e=>!Demolished(e.Definition.Id)).OrderBy(e => e.Definition.Id).Select(e => new EnterpriseView(new(e.Definition.Id), new(e.Definition.OwnerId),
                 new(e.Input), new(e.Output), e.Enabled, e.Group.Headcount, e.Reason, e.Batch?.Id ?? 0,
                 e.Batch?.WorkDone ?? 0, e.Batch?.WorkRequired ?? 0, e.Completed, e.EnergyPaid,
-                e.Recipe.Id, e.Definition.Level, e.Definition.Capacity, e.Definition.WorkRateMultiplier) {BatchRecipeId=e.Batch?.RecipeId??"",BatchInputs=e.Batch is {} batch?batch.Inputs:[],Workshops=WorkshopViews(e.Definition.Id),Installations=InstallationViews(e.Definition.Id)}).ToArray(),
+                e.Recipe.Id, e.Definition.Level, e.Definition.Capacity, e.Definition.WorkRateMultiplier) {
+                    SupplyPlans = ContinuousSupply is null ? default : e.SupplyPlans,
+                    BatchRecipeId=e.Batch?.RecipeId??"",BatchInputs=e.Batch is {} batch?batch.Inputs:[],Workshops=WorkshopViews(e.Definition.Id),Installations=InstallationViews(e.Definition.Id)}).ToArray(),
             _flows.Values.OrderBy(f => f.Id, StringComparer.Ordinal).Select(f => new FlowView(f.Id, f.Initial, f.Harvested,
                 f.RecipeInput, f.Produced, f.Exported, f.ConstructionInput,f.Lost,f.ConstructionRecovered,ImportQuantity(f.Id),f.ProvincialSupplied)).ToArray(),
             offers,

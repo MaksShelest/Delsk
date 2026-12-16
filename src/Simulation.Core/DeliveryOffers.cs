@@ -7,25 +7,28 @@ public sealed partial class SimulationEngine
     private long _capitalCompensation;
     private DeliverySettings Delivery => _config.Delivery ?? new();
     private static long DeliveryFine(long value, int bps) => checked((long)((Int128)value * bps / 10000));
-    private void CreateBuyOffer(ActorState actor, CommandEnvelope c)
+    private void CreateBuyOffer(ActorState actor, CommandEnvelope c) =>
+        PublishBuyOffer(actor, c.Action, c.CommandId);
+    private long PublishBuyOffer(ActorState actor, GameAction action, string? command)
     {
         RequireTradingAccess(actor.Id);
-        if (c.Action.Quantity <= 0) throw new RuleViolation("InvalidQuantity");
-        if (c.Action.UnitPriceMinor <= 0) throw new RuleViolation("InvalidPrice");
-        if (!_items.ContainsKey(c.Action.ItemId)) throw new RuleViolation("UnknownItem");
-        if (!_economy.Inventories.TryGetValue(c.Action.Destination.Value, out var destination) ||
+        if (action.Quantity <= 0) throw new RuleViolation("InvalidQuantity");
+        if (action.UnitPriceMinor <= 0) throw new RuleViolation("InvalidPrice");
+        if (!_items.ContainsKey(action.ItemId)) throw new RuleViolation("UnknownItem");
+        if (!_economy.Inventories.TryGetValue(action.Destination.Value, out var destination) ||
             destination.Owner != actor.Id || !_buildings.Values.Any(b => b.Input == destination.Id && b.Owner == actor.Id))
             throw new RuleViolation("NotAvailable");
-        RequireProductionItem(destination.Id,c.Action.ItemId);
+        RequireProductionItem(destination.Id,action.ItemId);
         if(Storage is not null&&HasOverflow(destination.Id))throw new RuleViolation("DestinationOverflow");
-        long id = _nextId, next = checked(id + 1), budget = checked(c.Action.Quantity * c.Action.UnitPriceMinor);
-        _ = checked(c.Action.Quantity * _items[c.Action.ItemId].UnitVolume);
+        long id = _nextId, next = checked(id + 1), budget = checked(action.Quantity * action.UnitPriceMinor);
+        _ = checked(action.Quantity * _items[action.ItemId].UnitVolume);
         var offer = new BuyOfferState(new(id, new(actor.Id), new(destination.Id), destination.Position,
-            c.Action.ItemId, c.Action.Quantity, c.Action.Quantity, c.Action.UnitPriceMinor, Tick,
+            action.ItemId, action.Quantity, action.Quantity, action.UnitPriceMinor, Tick,
             checked(Tick + Delivery.OfferTtlTicks), null, 1, 0, 0, "Open"));
         var tx = _economy.Begin(Tick); tx.HoldMoney(actor.Account, offer.BudgetHold, budget); tx.Commit();
         _buyOffers.Add(id, offer); _nextId = next;
-        Emit("BuyOfferPublished", actor.Id, id, offer.View.ItemId, offer.View.Quantity, budget, command: c.CommandId);
+        Emit("BuyOfferPublished", actor.Id, id, offer.View.ItemId, offer.View.Quantity, budget, command: command);
+        return id;
     }
     private (long Price, Dictionary<long, SupplyRequest> Requests) SupplyTarget(GameAction action)
     {
@@ -77,7 +80,7 @@ public sealed partial class SimulationEngine
     {
         if (!_buyOffers.TryGetValue(c.Action.BuyOfferId, out var offer) || offer.View.Buyer.Value != actor.Id ||
             offer.View.Status != "Open") throw new RuleViolation("NotAvailable");
-        CloseBuyOffer(offer, "Cancelled"); Emit("BuyOfferCancelled", actor.Id, offer.View.Id, command: c.CommandId);
+        CloseBuyOffer(offer, "Cancelled"); StopCancelledPlan(offer.View); Emit("BuyOfferCancelled", actor.Id, offer.View.Id, command: c.CommandId);
     }
     private void CloseBuyOffer(BuyOfferState offer, string status)
     {
