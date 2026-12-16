@@ -70,6 +70,19 @@ def city_timeout(ticks):
     return min(14400, max(300, int(ticks) * 4))
 
 
+def ordered_profiles(catalog):
+    """Только очередность отображения. Статус выпуска назначает общий каталог."""
+    def rank(row):
+        if row['status'] == 'current':
+            return (0,)
+        if row['key'] == CLASSIC_ECONOMY:
+            return (2,)
+        if 'choice' in row:
+            return (1, tuple(-int(n) for n in row['version'].split('.')))
+        return ({'custom':3, 'research':4, 'diagnostic':5}.get(row['status'], 6),)
+    return sorted(catalog, key=rank)
+
+
 def city_plan(name='city-economy', title='Экономика города', ticks=CITY_TICKS, seed=42, npcs=3, map_path=None, recording='normal', difficulty=None):
     choice = next(item for item in CITY_MAPS if item['path'] == map_path) if map_path else TRACT
     plan = dict(version=1, id=name, title=title, scenario=choice['path'], economy=choice['economy'],

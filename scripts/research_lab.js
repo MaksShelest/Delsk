@@ -19,6 +19,7 @@ async function api(path,data){
  const selection=page==='detail'&&data===undefined&&path.includes('?')?attemptKey():null;
  try{
   const r=await fetch(path,{method:data===undefined?'GET':'POST',headers:{'X-Lab-Token':token,'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});
+  if(r.status===403&&path!=='/api/version')checkVersion();
   const result=await r.json();if(!r.ok)throw Object.assign(Error(result.error??r.status),{details:result.details});return result;
  }catch(error){error.selection=selection;throw error;}
 }
@@ -215,11 +216,49 @@ function profileLabel(key){
  return profileInfo(key)?.name||key||'—';
 }
 function profileNote(status){
- return status==='historical'?'Историческая версия экономики':status==='current'?'Актуальная':'';
+ return status==='historical'?'Историческая версия экономики':status==='current'&&!catalog.hostStale?'Актуальная':'';
 }
 function profileOptions(comparison=false){
- return catalog.city.profiles.filter(p=>p.choice!=null||p.key==='historical'||!comparison&&p.status==='research')
-  .map(p=>'<option value="'+esc(p.key)+'" title="'+esc(p.description+' · '+p.id)+'">'+esc(p.name)+(p.status==='current'?' · '+profileNote(p.status):'')+'</option>').join('');
+ const options=catalog.city.profiles.filter(p=>p.choice!=null||p.key==='historical'||
+  !comparison&&(p.status==='custom'||p.status==='research'||p.status==='diagnostic'));
+ return options.map(p=>{
+  const extra=p.choice==null&&p.status!=='custom';
+  const suffix=p.status==='current'&&!catalog.hostStale?' — актуальная':'';
+  return '<option value="'+esc(p.key)+'" '+(extra&&!comparison?'hidden ':'')+'title="'+esc(p.description+' · '+p.id)+'">'+esc(p.name+suffix)+'</option>';
+ }).join('');
+}
+function archiveReason(p,map){
+ if(p.key==='historical')return map?.historical?'':'Выберите карту «Малая долина» первой версии или «Лесной край».';
+ if(p.choice!=null||p.status!=='historical')return '';
+ if(p.key==='presentation'||p.key==='i4')return 'Используйте расширенные настройки и соответствующую исходную карту.';
+ return p.source?'Исходный файл доступен в расширенных настройках. Для обычного старта эта версия не предназначена.':
+  'Для этой архивной версии нет отдельного файла запуска. Она доступна в ранее сохранённых результатах.';
+}
+function extraProfiles(map){
+ const target=$('extra-profiles');
+ if(target.dataset.map===map.path)return;
+ target.dataset.map=map.path;
+ const groups={research:'Экспериментальные',diagnostic:'Диагностические',historical:'Исторические и архивные'};
+ target.innerHTML=Object.entries(groups).map(([status,label])=>{
+  const rows=catalog.city.profiles.filter(p=>p.choice==null&&p.status===status);
+  return '<details><summary>'+label+' · '+rows.length+'</summary>'+rows.map(p=>{
+   const reason=archiveReason(p,map);
+   return '<div><button type="button" class="quiet" data-base="'+esc(p.key)+'" '+(reason?'disabled':'')+'>'+esc(p.name)+'</button>'+
+    '<small>'+esc(p.description)+'</small>'+(reason?'<small class="profile-reason">'+esc(reason)+'</small>':'')+'</div>';
+  }).join('')+'</details>';
+ }).join('');
+}
+$('extra-profiles').addEventListener('click',e=>{
+ const button=e.target.closest('button[data-base]');
+ if(!button||button.disabled)return;
+ const select=$('city-profile');select.value=button.dataset.base;
+ select.dispatchEvent(new Event('input',{bubbles:true}));
+ select.dispatchEvent(new Event('change',{bubbles:true}));
+ select.focus();
+});
+function cityBase(){
+ const selected=$('city-profile').value;
+ return selected==='custom'?catalog.city.plan.economy:selected;
 }
 function planEconomy(plan,job){
  const axis=job?.factors?.profile;
@@ -890,6 +929,12 @@ const chart=mountTimeChart($('economy-time-chart'),[['Участники',actorT
  ...cityChartGroups],{main:true,visible:()=>detailTab==='analysis'});
 async function loadProfiles(){
  profiles=await api('/api/profiles');for(const p of profiles)p.value=await api(query('/api/profile',{id:p.id}));
+ const personal=profiles.filter(p=>p.kind==='balance');
+ $('personal-profiles').innerHTML=personal.length?'<span>Мои профили</span>'+personal.map(p=>'<button type="button" data-personal="'+esc(p.id)+'">'+esc(p.name)+'</button>').join(''):'';
+ $('personal-profiles').onclick=async e=>{
+  const saved=personal.find(p=>p.id===e.target.dataset.personal);
+  if(saved)try{await window.designLab.loadBalance(saved);}catch(error){alertError(error);}
+ };
  const selectedProfile=$('city-model-profile').value;
  $('city-model-profile').innerHTML='<option value="">Своё подключение</option>'+profiles.filter(p=>p.kind==='model').map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
  $('city-model-profile').value=[...$('city-model-profile').options].some(o=>o.value===selectedProfile)?selectedProfile:'';
@@ -917,24 +962,79 @@ bind('save-economy',async()=>{
 bind('scan-models',async()=>{const r=await api('/api/models',{endpoint:$('model-endpoint').value});$('installed-models').innerHTML=(r.models??[]).map(m=>'<option value="'+esc(m.name)+'"></option>').join('');$('model-status').textContent='Найдено моделей: '+(r.models?.length??0)+'. Наличие в списке ещё не подтверждает скорость inference.';});
 bind('save-model',async()=>{const value={ollama:{endpoint:$('model-endpoint').value,model:$('model-tag').value,contextTokens:4096,maximumOutputTokens:512,seed:42},runtime:{queueCapacity:3,timeoutMilliseconds:integer($('model-timeout').value,1,120,'Таймаут')*1000}};
  await api('/api/profiles',{kind:'model',name:$('model-name').value,value});await loadProfiles();renderMembers();notice('Профиль модели доступен участникам нового опыта');});
-async function stopLab(restart){
- const action=restart?'Перезапустить и обновить лабораторию?':'Завершить работу лаборатории?';
- if(!confirm(action+' Активная попытка остановится с сохранением доступных данных. Очередь останется на паузе.'))return;
- if(restart&&!catalog.hostVersion)throw Error('Для обновления старой версии запустите ResearchLab.cmd --restart или выберите «Обновить…» в игре.');
- await api(restart?'/api/restart':'/api/shutdown',{});
+let versionCheck=false,updating=false,versionSeen=false;
+const header=document.querySelector('main>header');
+new ResizeObserver(()=>document.documentElement.style.setProperty('--lab-header',header.offsetHeight+'px')).observe(header);
+function displayVersion(check){
+ const city=catalog?.city;
+ const base=city?.profiles?.find(p=>p.status==='current');
+ const map=city?.maps?.find(m=>m.path===city.plan?.scenario);
+ const coherent=Boolean(base&&map&&base.key===city.plan?.economy&&check?.instance===serverInstance&&check?.build===catalog.hostVersion);
+ const current=coherent&&check.current===true;
+ const issues=coherent?check.issues:['Версии интерфейса и каталога не подтверждены. Откройте лабораторию из игры или через ResearchLab.cmd.'];
+ const before=catalog.hostStale;
+ catalog.hostStale=!current;
+ $('lab-state').dataset.ok=String(current);
+ $('host-version').textContent=(current?'Актуальная':'Требуется проверка')+' · '+(check?.build?.slice(0,8)??'без версии');
+ $('lab-defaults').textContent=(base?.name??'Профиль неизвестен')+' · '+(map?.label??'Карта неизвестна');
+ $('lab-technical').textContent=[check?.root, check?.client?'Игра '+check.client.slice(0,10):'', 'Runner '+(check?.runner?.slice(0,10)??'не проверен')].filter(Boolean).join(' · ');
+ $('lab-warning').hidden=current&&!check?.busy;
+ $('lab-warning').textContent=issues.join(' ')+(check?.busy?' Работа продолжается. Обновите лабораторию после завершения операций.':'');
+ $('restart').disabled=updating||Boolean(check?.busy);
+ $('restart').title=check?.busy?'Дождитесь окончания исследования или передачи файлов.':'Перечитать локальные файлы и проверить Runner';
+ if(!current&&!updating&&(!before||!versionSeen))$('lab-state').open=true;
+ versionSeen=true;
+ for(const entry of document.querySelectorAll('[data-city-form],[data-science-form]'))entry.disabled=!current;
+ $('city-update').hidden=current;
+ if(before!==catalog.hostStale&&$('city-profile').options.length){
+  const key=$('city-profile').value;
+  $('city-profile').innerHTML=profileOptions();$('city-profile').value=key;
+  refreshCity();
+ }
+}
+async function checkVersion(){
+ if(versionCheck||!catalog)return;
+ versionCheck=true;
+ try{
+  const health=await fetch('/api/health',{cache:'no-store'}).then(r=>r.json());
+  if(health.application!=='Delsk Research Lab')throw Error('Сервер не подтверждён');
+  if(health.instance!==serverInstance){
+   if(health.protocol===2&&health.project===catalog.verification?.project&&health.workspace===catalog.verification?.workspace){
+    location.reload();return;
+   }
+   throw Error('Адрес лаборатории изменился');
+  }
+  displayVersion(await api('/api/version'));
+ }catch{
+  displayVersion(null);
+  $('lab-warning').textContent=updating?'Подготовка лаборатории. Вкладка обновится автоматически.':
+   'Нет подтверждения версии. При восстановлении связи вкладка обновится автоматически. Если сервер остановлен, откройте лабораторию из игры.';
+ }finally{versionCheck=false;}
+}
+async function updateLab(){
+ const info=catalog?.verification;
+ if(!info)throw Error('Откройте лабораторию через ResearchLab.cmd или из игры, чтобы проверить прежний сервер.');
+ const result=await api('/api/update',{project:info.project,instance:serverInstance});
+ if(!result.stopping){await checkVersion();return;}
+ updating=true;
+ clearInterval(poll);
+ $('restart').disabled=true;
+ $('lab-warning').hidden=false;
+ $('lab-warning').textContent='Лаборатория обновляется из локальных файлов. Эта вкладка перезагрузится автоматически.';
+ setInterval(checkVersion,2000);
+}
+setInterval(checkVersion,15000);
+window.addEventListener('focus',checkVersion);
+
+bind('restart',updateLab);
+bind('shutdown',async()=>{
+ if(!confirm('Завершить работу лаборатории? Активная попытка остановится с сохранением доступных данных. Очередь останется на паузе.'))return;
+ await api('/api/shutdown',{instance:serverInstance});
  clearInterval(poll);
  $('restart').disabled=$('shutdown').disabled=true;
  $('notice').hidden=false;
- $('notice').textContent=restart?'Идёт перезапуск. Когда лаборатория будет готова, она откроется в браузере. Если окно не появилось, повторите открытие по адресу '+location.origin+'/.':'Лаборатория завершает работу. Вкладку можно закрыть.';
- if(restart){
-  const button=document.createElement('button');
-  button.textContent='Открыть ещё раз';
-  button.onclick=()=>location.reload();
-  $('notice').append(' ',button);
- }
-}
-bind('restart',()=>stopLab(true));
-bind('shutdown',()=>stopLab(false));
+ $('notice').textContent='Лаборатория завершает работу. Вкладку можно закрыть.';
+});
 bind('city-reset',()=>{
  if(!confirm('Сбросить только параметры нового исследования? Сохранённые опыты и подключения останутся.'))return;
  newCity();
@@ -1199,8 +1299,8 @@ function cityConnection(){
 }
 function cityOverview(map,count,ticks,hybrid){
  const design=window.designLab?.details();
- const base=profileInfo($('city-profile').value);
- const custom=design?.name||design?.changed;
+ const base=profileInfo(cityBase());
+ const custom=design?.name||design?.changed||$('city-profile').value==='custom';
  const compared=design?.profiles;
  const profile=compared?.length?compared.map(profileLabel).join(' / '):
   custom?(design.name||profileLabel('custom'))+' · '+base.name:base.name;
@@ -1209,13 +1309,21 @@ function cityOverview(map,count,ticks,hybrid){
  const note=profileNote(historical?'historical':current?'current':'');
  const seed=$('city-seed').value,n=Number($('city-seed-count').value);
  const selected=[...$('city-roster').querySelectorAll('input:checked')].map(i=>i.value);
+ const passive=$('city-human').value==='algorithmic'?0:1;
+ const counts=design?.counts?.length?design.counts:[count];
+ const totals=fn=>counts.map(n=>fn(Number(n))).join(' / ');
+ const llm=n=>hybrid?selected.filter(a=>Number(a)<=n+1).length:0;
  const control=hybrid?'Гибридные · NPC '+(selected.join(', ')||'не выбраны'):'Алгоритмические';
  const actors=design?.templates?.join(', ')||$('city-difficulty').value;
  const facts=[
   ['Карта',map.label+' · '+map.width+' × '+map.height],
   ['Экономика',profile,note],
   ['Горизонт',ticks?ticks.toLocaleString('ru-RU')+' тиков':'—'],
-  ['Участники',(design?.counts?.join(' / ')||count)+' NPC · '+actors],
+  ['Всего участников',totals(n=>n+1)+' ('+counts.join(' / ')+' NPC и №1)'],
+  ['Активных предпринимателей',totals(n=>n+1-passive)],
+  ['Алгоритмических',totals(n=>n+1-passive-llm(n))],
+  ['С LLM',totals(llm)],['Пассивных',passive],
+  ['Шаблоны NPC',actors],
   ['Контроллеры',control],
   ...(hybrid?[['Подключение',cityConnection()]]:[]),
   ['Seed',n>1?seed+'–'+(Number(seed)+n-1):seed||'—']
@@ -1236,7 +1344,9 @@ function refreshCity(){
  candidate.innerHTML=ballotOptions(count,selected);
  candidate.disabled=!$('city-auto').checked;
  const previous=$('city-profile').querySelector('[value="historical"]');
+ extraProfiles(map);
  previous.disabled=!map.historical;
+ previous.title=archiveReason(profileInfo('historical'),map)||profileInfo('historical').description;
  if(previous.disabled&&previous.selected){
   $('city-profile').value=map.economy;
   notice('Для этой карты недоступна архивная экономика. Выбрана '+profileLabel(map.economy)+'.');
@@ -1245,10 +1355,10 @@ function refreshCity(){
  const historical=$('city-profile').value==='historical';
  const world=historical?map.historical:map;
  $('city-industry').disabled=historical;
- $('city-geography').textContent=world.width+' × '+world.height+' · до '+(world.maxNpcs+1)+' участников (1 человек и '+world.maxNpcs+' NPC). '+map.note;
+ $('city-geography').textContent=world.width+' × '+world.height+' · до '+(world.maxNpcs+1)+' участников (№1 и '+world.maxNpcs+' NPC). '+map.note;
  drawCityMap(world);
  const profile=profileInfo($('city-profile').value);
- $('city-profile-description').textContent=profile.description;
+ $('city-profile-description').textContent=profile.description+(profile.status==='custom'?' Основа — '+profileLabel(cityBase())+'. Измените параметры ниже или загрузите свою копию.':'');
  $('city-profile').title=profile.name+' · '+profile.id;
  $('city-note').textContent=candidate.disabled&&$('city-human').value==='ballot-only'?'При первом ожидающем голосовании прогон остановится с указанием причины.':'Подписанная политическая договорённость имеет приоритет над автоматическим голосом.';
  const hybrid=$('city-management').value==='hybrid';
@@ -1258,7 +1368,7 @@ function refreshCity(){
  $('city-fallback').disabled=advisory;
  const selectedActors=new Set($('city-hybrid-actors').value.split(',').filter(Boolean).map(Number));
  if($('city-roster').children.length!==count)syncCityRoster(count,selectedActors);
- $('start-city').disabled=$('queue-city').disabled=citySubmitting||!Number.isSafeInteger(ticks)||ticks<1||ticks>catalog.limits.ordinaryTicks||
+ $('start-city').disabled=$('queue-city').disabled=catalog.hostStale||citySubmitting||!Number.isSafeInteger(ticks)||ticks<1||ticks>catalog.limits.ordinaryTicks||
   hybrid&&(!$('city-roster').querySelector('input:checked')||!$('city-model').value.trim());
  const measurement=$('city-measurement').value;
  const interval=Number($('city-inspection-interval').value);
@@ -1269,7 +1379,7 @@ function refreshCity(){
   ['Лимит Runner',$('city-budget-label').textContent],
   ['Точка измерения',measurement===''?'Финал':'Тик '+measurement],
   ['Запись',recordingLabel],['Точки 3D',interval>0?'Каждые '+interval+' тиков и финал':'Финал'],
-  ['Человек',humanPolicy({human:$('city-human').value})],['После победы',$('city-continue').checked?'Продолжить в песочнице':'Завершить'],
+  ['Участник №1',humanPolicy({human:$('city-human').value})],['После победы',$('city-continue').checked?'Продолжить в песочнице':'Завершить'],
   ...(hybrid?[['Режим модели',$('city-model-timing').selectedOptions[0].textContent],
    ['При сбое',advisory?'Продолжить с отметкой':$('city-fallback').selectedOptions[0].textContent]]:[]),
   ['Голосование',candidate.disabled?'Без автовыбора':candidate.selectedOptions[0]?.textContent??'—']
@@ -1296,13 +1406,9 @@ function refreshCity(){
  });
 }
 async function init(){catalog=await api('/api/catalog');
- $('host-version').textContent=(!catalog.hostVersion||catalog.hostStale?'Запущена прежняя версия · ':'Версия · ')+(catalog.hostVersion?.slice(0,10)??'до E4.3');
+ displayVersion(catalog.verification);
  $('preset').innerHTML=catalog.presets.map(p=>'<option value="'+p.id+'">'+esc(p.label)+'</option>').join('');$('map').innerHTML=catalog.maps.map(m=>'<option value="'+esc(m.path)+'">'+esc(m.label)+'</option>').join('');$('factor').innerHTML=Object.keys(catalog.factors).map(k=>'<option value="'+k+'">'+esc(catalog.factorLabels[k]??k)+'</option>').join('');
- // При обновлении без перезапуска старый Python может отдать новые файлы формы.
- const available=catalog.city?.profiles?.some(p=>p.status==='current'&&p.key===catalog.city.plan?.economy);
- $('city-update').hidden=!!available;
- for(const entry of document.querySelectorAll('[data-city-form],[data-science-form]'))entry.disabled=!available;
- if(available)initCity();
+ if(catalog.city?.profiles?.some(p=>p.status==='current'&&p.key===catalog.city.plan?.economy))initCity();
  $('preset-description').textContent=catalog.presets[0].description;
  await loadProfiles();await setPlan(catalog.presets[0].plan);await refresh();
 }
@@ -1336,7 +1442,8 @@ function openCityForm(){
  refreshCity();
 }
 function newCity(){
- if(!catalog?.city)return;
+ if(!catalog?.city||catalog.hostStale)return;
+ delete $('extra-profiles').dataset.map;
  $('city-duration-unit').value='1';
  setCityForm({...catalog.city.plan,timeoutSeconds:undefined});
  openCityForm();
@@ -1443,11 +1550,12 @@ function buildCityPlan(){
  if(!title||title.length>80)throw Error('Название исследования: от 1 до 80 символов');
  const historical=$('city-profile').value==='historical', profile=historical?choice.historical:choice;
  const candidate=$('city-candidate').value;
- const plan={version:1,id:'city-economy',title,scenario:profile.path,economy:historical?profile.economy:$('city-profile').value,ordinaryNpcCount:npcs,ticks,
+ const plan={version:1,id:'city-economy',title,scenario:profile.path,economy:historical?profile.economy:cityBase(),ordinaryNpcCount:npcs,ticks,
   seeds:Array.from({length:seedCount},(_,i)=>seed+i),repetitions,mode:'algorithmic',factors:[],recording,
   ordinaryDifficulty:$('city-difficulty').value,
   electionPolicy:{human:$('city-human').value,ballot:$('city-auto').checked?(candidate==='self'?'self':Number(candidate)):'off',continueAfterVictory:$('city-continue').checked}};
  if($('city-limit').value)plan.timeoutSeconds=integer($('city-limit').value,1,14400,'Предел активного времени');
+ if($('city-profile').value==='custom')plan.economyName=profileLabel('custom');
  if(!historical)plan.startingIndustry=$('city-industry').value;
  const interval=$('city-inspection-interval').value;
  if(interval!=='')plan.inspectionInterval=integer(interval,1,ticks,'Интервал точек 3D');

@@ -5,7 +5,7 @@ cd /d "%~dp0"
 set PYTHONUTF8=1
 set PYTHONIOENCODING=utf-8
 title Delsk Research Lab
-echo Для обновления с остановкой активного прогона используйте ResearchLab.cmd --restart
+echo Проверяю локальную версию. Обновление не прервёт активное исследование.
 where py >nul 2>nul
 if not errorlevel 1 (
     py -3 scripts\research_lab.py --prepare --open-browser --port 0 %*

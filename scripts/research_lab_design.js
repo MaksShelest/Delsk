@@ -157,7 +157,7 @@ window.designLab=(()=>{
    'Меняет количество на один цикл и потребность в ресурсах.');
  }
  const count=()=>Math.min(10,Math.max(3,Number($('city-npcs').value)||3));
- const profile=()=>$('city-profile').value;
+ const profile=cityBase;
  const fresh=i=>({actorId:i+2,template:$('city-difficulty').value,settings:{}});
  const active=()=>actors.slice(0,count());
  const get=(a,path)=>path.split('.').reduce((x,k)=>x?.[k],a);
@@ -292,7 +292,7 @@ window.designLab=(()=>{
   if(k==='actor')return clone(actor());
   return {profile:profile(),changes:clone(balance),...(balanceName?{name:balanceName}:{})};
  }
- const designProfiles=()=>catalog.city.profiles.filter(p=>p.choice!=null||p.status==='research').map(p=>p.key);
+ const designProfiles=()=>catalog.city.profiles.filter(p=>p.choice!=null||p.status==='research'||p.status==='diagnostic').map(p=>p.key);
  async function use(k,data,name){
   if(k==='actor')return replace(data);
   if(!data?.changes||typeof data.changes!=='object'||!designProfiles().includes(data.profile))throw Error('Проверьте профиль экономики');
@@ -446,13 +446,13 @@ window.designLab=(()=>{
   const sum=(k,v)=>$('sum-'+k).textContent=v;
   sum('general',Number($('city-ticks').value).toLocaleString('ru-RU')+' тиков · '+$('city-seed-count').value+' seed');
   sum('map',$('city-map').selectedOptions[0]?.textContent+(profile()==='historical'?'':' · '+title($('city-industry').value)));
-  sum('economy',(balanceName||profileLabel(profile()))+(Object.keys(balance).length?' · изменено '+Object.keys(balance).length:''));
+  sum('economy',(balanceName||profileLabel($('city-profile').value))+(Object.keys(balance).length?' · изменено '+Object.keys(balance).length:''));
   $('compare-profile').disabled=profile()==='historical';
   $('compare-road').hidden=!catalog?.city.maps.find(m=>m.path===$('city-map').value)?.preview.main;
   $('compare-road').disabled=axes.some(a=>a.path==='map.mainRoadSurface');
   $('compare-count').disabled=$('single-changes').disabled=profile()==='historical';
   $('factor-method').textContent=single()?'Контроль · '+axes.map(a=>a.path==='profile'?profileLabel(a.values[0]):title(String(a.values[0]??'—'))).join(' / ')+'. Каждый следующий вариант меняет один параметр.':'Будут проверены все сочетания значений.';
-  sum('actors',count()+' NPC · шаблонов '+new Set(active().map(a=>a.template)).size);
+  sum('actors',(count()+1)+' всего · '+count()+' NPC · шаблонов '+new Set(active().map(a=>a.template)).size);
   sum('model',$('city-management').selectedOptions[0].textContent);
   sum('factors',combinations()+' комб. · '+runs()+' прог.');
   sum('record',$('city-recording').selectedOptions[0].textContent.split(' — ')[0]);
@@ -530,5 +530,5 @@ window.designLab=(()=>{
    return label+' · '+value(before[path])+' → '+value(after[path]);
   }).join(', ');
  }
- return {open,restore,apply,summary,details,runs,contrast};
+ return {open,restore,apply,summary,details,runs,contrast,loadBalance:p=>use('balance',p.value,p.name)};
 })();

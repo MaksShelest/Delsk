@@ -68,10 +68,12 @@ function scienceRoster(){
  const map=catalogOf().city.maps.find(item=>item.path===$('science-map').value);
  const archive=$('science-profile').querySelector('[value="historical"]');
  archive.disabled=!map?.historical;
+ const reason=archiveReason(profileInfo('historical'),map);
+ archive.title=reason||profileInfo('historical').description;
  if(archive.disabled&&archive.selected)$('science-profile').value=map.economy;
  const profile=profileInfo($('science-profile').value), world=archive.selected?map.historical:map;
  $('science-world').textContent=world.label+' · '+world.width+' × '+world.height+' · до '+(world.maxNpcs+1)+' участников. '+
-  map.note+' '+profileNote(profile.status)+'. '+profile.description;
+  map.note+' '+profileNote(profile.status)+' '+profile.description+(reason?' Архив со шкалой зарплат. '+reason:'');
  const npcs=$('science-npcs');
  if(npcs&&map){npcs.max=map.maxNpcs;if(Number(npcs.value)>map.maxNpcs)npcs.value=map.maxNpcs;}
  const count=npcs?Math.max(3,Math.min(Number(npcs.max),Number(npcs.value)||3)):Math.min(...scienceDraft.groups.map(g=>Number(g.value)||3));

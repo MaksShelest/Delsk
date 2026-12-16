@@ -8,8 +8,10 @@ import threading
 from playwright.sync_api import sync_playwright
 from research_lab import Lab,write
 from research_lab_server import make_server
+from research_lab_launch import prepare
 p=argparse.ArgumentParser();p.add_argument('--workspace',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--chromium',required=True);a=p.parse_args()
 out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
+prepare(a.workspace.resolve())
 lab=Lab(a.workspace);before=len(lab.series);assert before
 server=make_server(lab,0);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
 errors=[]

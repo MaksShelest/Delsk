@@ -64,7 +64,7 @@ if a.with_lab:
             raise SystemExit(result.returncode)
     if not (runner/'Research.Runner.runtimeconfig.json').is_file():
         raise SystemExit('Missing published Research.Runner runtime configuration')
-    write_build_stamp(runner/'runner-stamp.json', before, runner/'Research.Runner.dll')
+    write_build_stamp(runner/'runner-stamp.json', before, runner/'Research.Runner.dll', package)
     print('Research Lab components:', package)
     print('Requires Python 3.10+ and .NET Runtime 10. A source tree or SDK is unnecessary for this bundle.')
 if a.export_windows:
