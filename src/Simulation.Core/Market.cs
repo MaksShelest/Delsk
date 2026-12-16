@@ -17,6 +17,12 @@ public sealed partial class SimulationEngine
         if (shop.Type.Kind != BuildingKind.Shop) throw new RuleViolation("NotAShop");
         RequireTradingAccess(actor.Id);
         long source=c.Action.Source.Value==0?shop.Input:c.Action.Source.Value;
+        if (_config.Economy?.StartingSpecializations?.Opening is not null)
+        {
+            if (source != shop.Input) throw new RuleViolation("StockMustBeInShop");
+            if (_marketOffers.Values.Any(o => o.Shop == shop.Id && o.Status != MarketOfferStatus.Closed && o.Item != c.Action.ItemId))
+                throw new RuleViolation("ShopItemLimit");
+        }
         if(!IsTradingSource(actor.Id,source))throw new RuleViolation("NotAvailable");
         _ = checked(c.Action.Quantity * c.Action.UnitPriceMinor);
         long id = _nextId, next = checked(id + 1);
@@ -26,6 +32,36 @@ public sealed partial class SimulationEngine
         _marketOffers.Add(id, offer); _nextId = next;
         Emit("MarketOfferPublished", actor.Id, id, offer.Item, offer.Quantity, offer.BasePrice, command: c.CommandId);
     }
+    private void ChangeSellOffer(ActorState actor, CommandEnvelope command)
+    {
+        if (_config.Economy?.StartingSpecializations?.Opening is null) throw new RuleViolation("NotAvailable");
+        var action = command.Action;
+        var offer = OpenMarketOffer(action.MarketOfferId);
+        if (actor.Id != offer.Seller) throw new RuleViolation("NotAvailable");
+        if (offer.Status != MarketOfferStatus.Collecting || offer.Bids.Count != 0)
+            throw new RuleViolation("MarketBidPending");
+        if (action.Quantity < 0) throw new RuleViolation("InvalidQuantity");
+        var tx = _economy.Begin(Tick);
+        tx.ReleaseStock(offer.Inventory, offer.StockHold);
+        if (action.Quantity > 0)
+        {
+            if (action.UnitPriceMinor <= 0) throw new RuleViolation("InvalidPrice");
+            _ = checked(action.Quantity * action.UnitPriceMinor);
+            RequireProvincialSale(actor.Id, offer.Item, Math.Max(0, action.Quantity - offer.Quantity));
+            tx.ReserveStock(offer.Inventory, offer.StockHold, offer.Item, action.Quantity);
+            tx.Commit();
+            _marketOffers[offer.Id] = new(offer.Id, actor.Id, offer.Shop, offer.Inventory, offer.Item,
+                action.Quantity, action.UnitPriceMinor, offer.CreatedTick, offer.Cutoff);
+        }
+        else
+        {
+            tx.Commit();
+            _marketOffers.Remove(offer.Id);
+        }
+        Emit(action.Quantity == 0 ? "MarketOfferWithdrawn" : "MarketOfferChanged", actor.Id, offer.Id,
+            offer.Item, action.Quantity, action.UnitPriceMinor, command: command.CommandId);
+    }
+
     private MarketOfferState OpenMarketOffer(long id)
     {
         if (!_marketOffers.TryGetValue(id, out var offer) || offer.Status == MarketOfferStatus.Closed ||

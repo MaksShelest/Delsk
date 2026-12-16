@@ -41,7 +41,8 @@ public record ControllerEconomics(LaborSettings Labor,HandlingRules Handling,int
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IndustrialParcelRules? IndustrialParcels=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? StartingIndustry=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] EnterpriseSupplyRules? EnterpriseSupply=null,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] HandcartView? Handcart=null);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] HandcartView? Handcart=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool BasicStalls=false);
 public record ControllerObservation(long Tick, ParticipantView Participant, AccountView Account,
     ImmutableArray<ControllerInventory> Inventories, ImmutableArray<EnterpriseView> Enterprises,
     ImmutableArray<CapitalOfferView> CapitalOffers, ImmutableArray<PlotView> Plots,
@@ -163,7 +164,7 @@ public sealed partial class SimulationEngine
             catalog.Buildings,
             [.. o.OwnEmploymentGroups], [.. o.LaborMarket], o.Population, o.Unemployed, [.. o.OwnEquipment],
             catalog.Equipment,
-            map, [.. o.MarketOffers], [.. o.OwnMarketBids], [.. o.OwnMarketAllocations], o.MarketRules, [.. o.BuyOffers], [.. o.OwnSupplyRequests], [.. o.OwnDeliveryContracts], o.DeliveryRules, [.. o.OwnLogistics], o.LogisticsRules, o.CapitalPrices, o.CapitalPriceHistory, o.Elections, o.Support, o.City) { CityDemand=o.CityDemand,EconomicOpportunities=opportunities,Services=services,PersonalAccount=Billing is null?null:AccountOf(actor),Roads=RoadsOf(actor),Fleet=FleetOf(actor),ProductionContent=ProductionContentOf(actor),Development=DevelopmentOf(actor),Economics=new(Labor,EconomyRules.Handling??new(),EconomyRules.WageAttractionExponent,_config.Economy?.Workshops,EconomyRules.ResourceRights,EconomyRules.IndustrialParcels,OwnStartingIndustry(actor.Value),EconomyRules.EnterpriseSupply,HandcartOf(actor)),ProvincialProgram=ProvincialProgramOf(actor),Resources = o.Resources,Negotiations=o.Negotiations,NegotiationRules=o.NegotiationRules,TradingParticipants=o.TradingParticipants };
+            map, [.. o.MarketOffers], [.. o.OwnMarketBids], [.. o.OwnMarketAllocations], o.MarketRules, [.. o.BuyOffers], [.. o.OwnSupplyRequests], [.. o.OwnDeliveryContracts], o.DeliveryRules, [.. o.OwnLogistics], o.LogisticsRules, o.CapitalPrices, o.CapitalPriceHistory, o.Elections, o.Support, o.City) { CityDemand=o.CityDemand,EconomicOpportunities=opportunities,Services=services,PersonalAccount=Billing is null?null:AccountOf(actor),Roads=RoadsOf(actor),Fleet=FleetOf(actor),ProductionContent=ProductionContentOf(actor),Development=DevelopmentOf(actor),Economics=new(Labor,EconomyRules.Handling??new(),EconomyRules.WageAttractionExponent,_config.Economy?.Workshops,EconomyRules.ResourceRights,EconomyRules.IndustrialParcels,OwnStartingIndustry(actor.Value),EconomyRules.EnterpriseSupply,HandcartOf(actor),EconomyRules.StartingSpecializations?.Opening is not null),ProvincialProgram=ProvincialProgramOf(actor),Resources = o.Resources,Negotiations=o.Negotiations,NegotiationRules=o.NegotiationRules,TradingParticipants=o.TradingParticipants };
         ObservationBoundary?.Invoke("extensions", actor.Value);
         return result;
     }

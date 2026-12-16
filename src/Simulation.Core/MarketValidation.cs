@@ -4,6 +4,7 @@ public sealed partial class SimulationEngine
 {
     private void ValidateMarketInvariants()
     {
+        var listed = new Dictionary<long, string>();
         var ids = new HashSet<long>(); var accounts = new HashSet<long>();
         foreach (var o in _marketOffers.Values)
         {
@@ -19,6 +20,9 @@ public sealed partial class SimulationEngine
                 (o.Status == MarketOfferStatus.Closed && (o.ClosedTick != o.Cutoff || o.ClosedTick > Tick ||
                     o.Bids.Count > 0 || (o.Round != 0 && o.Round != Market.AuctionRounds))))
                 throw new InvalidOperationException("Invalid market offer");
+            if (_config.Economy?.StartingSpecializations?.Opening is not null && o.Status != MarketOfferStatus.Closed &&
+                (o.Inventory != shop.Input || !listed.TryAdd(o.Shop, o.Item) && listed[o.Shop] != o.Item))
+                throw new InvalidOperationException("Invalid stall inventory or assortment");
             var inventory = _economy.Inventories[o.Inventory];
             if (o.Status != MarketOfferStatus.Closed &&
                 (!inventory.Reservations.TryGetValue(o.StockHold, out var hold) || hold != new StockReservation(o.Item, o.Quantity)))

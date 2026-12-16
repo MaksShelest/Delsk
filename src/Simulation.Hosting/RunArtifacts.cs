@@ -62,6 +62,8 @@ public static class RunArtifacts
         WriteJson("demolition.json",session.Engine.InspectDemolition()!);
         WriteJson("scenario.json", definition);
         WriteJson("public-economy.json", session.Engine.PublicEconomy());
+        if (definition.StartingSpecializationRoster is { Length: > 0 } && definition.Economy?.EnterpriseSupply is not null)
+            WriteJson("opening.json", OpeningReport.Create(session.Engine, definition, state));
         WriteJson("research-modifications.json",session.Engine.ResearchModifications);
         WriteJson("physical-state.json",new { Resources=session.Engine.ResourceSites(),Transfers=definition.Participants.SelectMany(p=>session.Engine.TransfersOf(new(p.Id))).OrderBy(t=>t.Id).ToArray(),Blocked=session.Engine.BlockedCells() });
         WriteJson("logistics.json", new { Systems = state.Logistics });

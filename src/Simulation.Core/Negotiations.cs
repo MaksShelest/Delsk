@@ -111,6 +111,8 @@ public sealed partial class SimulationEngine
     {
         var t=n.Current.Terms;long id=_nextId,escrow=checked(id+1),next=checked(id+2),value=checked(t.Quantity*t.UnitPriceMinor);
         string hold=$"market-pickup:{id}";var tx=_economy.Begin(Tick);
+        if (_config.Economy?.StartingSpecializations?.Opening is not null)
+            RequireProvincialSale(t.Seller.Value, t.ItemId, t.Quantity);
         tx.CreateAccount(escrow,"ContractEscrow");tx.ReserveStock(t.Source.Value,hold,t.ItemId,t.Quantity);
         tx.Pay(_actors[t.Buyer.Value].Account,escrow,value,"MarketEscrow");tx.Commit();_nextId=next;
         _marketAllocations.Add(new(id,0,t.Seller,t.Buyer,t.Source,t.ItemId,t.Quantity,t.UnitPriceMinor,new(escrow),hold,Tick,

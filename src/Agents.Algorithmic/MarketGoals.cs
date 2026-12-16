@@ -73,6 +73,17 @@ public sealed partial class AlgorithmicController
             var node=o.Map.ResourceNodes.Where(n=>AvailableResource(o,n)).Where(n=>n.ItemId==offer.ItemId && Reachable(o,n.Position)).OrderBy(n=>Distance(o.Map,o.Participant.Position,n.Position)).FirstOrDefault();
             long mining=node is null?long.MaxValue:checked(TravelTicks(o,o.Participant.Position,node.Position)+q*o.Map.HarvestTicksPerUnit);
             long buying=checked(TravelTicks(o,o.Participant.Position,offer.Position)+o.Map.TradeWindowTicks+2);
+            if (o.Economics?.BasicStalls == true)
+            {
+                if (buying + HandlingTicks(o, q * Volume(o, offer.ItemId)) >= o.MarketRules.PickupTtlTicks) continue;
+                if (o.ProductionContent is { } market && market.Imports.Any(i => i.ItemId == offer.ItemId && i.Remaining >= q))
+                {
+                    long import = market.Rules.Imports.Single(i => i.ItemId == offer.ItemId).UnitPriceMinor;
+                    long savedTime = TravelTicks(o,o.Participant.Position,market.Terminal) - buying;
+                    limit = Math.Min(limit, import + savedTime * _state.Settings.BaseWageMinor / q);
+                    if (offer.BasePriceMinor > limit) continue;
+                }
+            }
             if(mining<=buying && offer.BasePriceMinor>=BasePrice(o,offer.ItemId))continue;
             yield return One("BuyInputs",offer.ItemId+":"+offer.Id,170000,
                 new(ActionKind.SubmitBuyRequest,MarketOfferId:offer.Id,Quantity:q,MaximumPriceMinor:limit));
@@ -82,6 +93,8 @@ public sealed partial class AlgorithmicController
             var stock=Inventory(o,shop.InputId);
             foreach(var item in stock.Stock.Where(s=>s.Quantity>s.Reserved && !IsProductionInput(o,s.ItemId)))
             {
+                if (o.Economics?.BasicStalls == true && o.MarketOffers.Any(m => m.Shop == shop.Id &&
+                    m.Status != MarketOfferStatus.Closed && m.ItemId != item.ItemId)) continue;
                 var capital=BestOffer(o,item.ItemId,item.Quantity-item.Reserved,stock.Position);
                 if(capital is not null && !o.BuyOffers.Any(b=>b.Buyer!=Actor && b.Status=="Open" && b.ItemId==item.ItemId))
                 {
@@ -96,6 +109,8 @@ public sealed partial class AlgorithmicController
                 long q=Surplus(o,item.ItemId,Math.Min(item.Quantity-item.Reserved,_state.Settings.MarketLotQuantity));
                 if(q<=0)continue;
                 long price=checked((long)((Int128)BasePrice(o,item.ItemId)*_state.Settings.SellPriceBasisPoints/10000));
+                if (o.Economics?.BasicStalls == true && capital is not null)
+                    price = Math.Max(price, capital.UnitPriceMinor);
                 yield return One("PublishSellOffer",item.ItemId,160000,new(ActionKind.CreateSellOffer,Building:shop.Id,ItemId:item.ItemId,Quantity:q,UnitPriceMinor:Math.Max(1,price)));
             }
             if(o.MarketOffers.Any(m=>m.Seller==Actor && m.Shop==shop.Id && m.Status!=MarketOfferStatus.Closed))continue;

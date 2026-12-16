@@ -277,6 +277,7 @@ public sealed partial class SimulationEngine
                 case ActionKind.CounterTrade: CounterTrade(actor,c); break;
                 case ActionKind.AcceptTrade: AcceptTrade(actor,c); break;
                 case ActionKind.RejectTrade: RejectTrade(actor,c); break;
+                case ActionKind.ChangeSellOffer: ChangeSellOffer(actor, c); break;
                 case ActionKind.CreateSellOffer: CreateSellOffer(actor, c); break;
                 case ActionKind.SubmitBuyRequest: SubmitBuyRequest(actor, c); break;
                 case ActionKind.RaiseBid: RaiseBid(actor, c); break;
