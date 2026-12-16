@@ -38,7 +38,7 @@ public sealed partial class SimulationEngine
     {
         if (plan.OfferId == 0 || _buyOffers[plan.OfferId] is not { View.Status: "Open" } offer) return;
         CloseBuyOffer(offer, "Cancelled");
-        Emit("BuyOfferCancelled", offer.View.Buyer.Value, offer.View.Id, reason: "SupplyPolicy");
+        Emit("BuyOfferCancelled", offer.View.Buyer.Value, offer.View.Id);
     }
 
     private void StopCancelledPlan(BuyOfferView offer)
@@ -133,7 +133,7 @@ public sealed partial class SimulationEngine
         Emit("SupplyReordered", actor.Id, offerId, item, quantity, checked(quantity * policy.CeilingMinor));
     }
 
-    private readonly record struct SupplyEstimate(bool Reorder, long Deficit, long OperatingReserve, long CoverageTicks);
+    private readonly record struct SupplyEstimate(bool Reorder, long Deficit, long OperatingReserve, long CoverageTicks, long Batch);
 
     // Свободные единицы и уже направленный товар считаются по одному разу, в том числе
     // при частичной приёмке. Место для других компонентов и зарплату нельзя потратить дважды.
@@ -192,6 +192,45 @@ public sealed partial class SimulationEngine
         long room = ProductionInputRoom(e.Input, item, free) / _items[item].UnitVolume;
         long deficit = (long)Int128.Clamp(desired - available - inbound, 0, room);
         return new(available + inbound < trigger, deficit, (long)Int128.Min(long.MaxValue, operating),
-            (long)Int128.Min(long.MaxValue, (Int128)available * shortest / batch));
+            (long)Int128.Min(long.MaxValue, (Int128)available * shortest / batch), (long)Int128.Min(long.MaxValue, batch));
+    }
+
+    // План не изменяет мир. На этом же пути проверяются вакансия, зарплата и фактический выезд.
+    private (LogisticsPlanData Plan, bool Urgent) BufferedRoute(LogisticsState system, LogisticsJobView job,
+        LogisticsPlanData plan, EnterpriseState receiver, ContinuousSupplyRules rules)
+    {
+        if (DemolitionInventory(receiver.Input) || PreparingDevelopment(receiver.Definition.Id))
+            throw new RuleViolation("UserPaused");
+        if (!UnitsFor(receiver.Definition.Id).Any(u => u.Enabled && u.Recipe.Uses(plan.ItemId)))
+        {
+            // До первого запуска сохраняем одну явную начальную загрузку, как в ручной доставке.
+            if (job.LastServed == 0) return (plan, false);
+            throw new RuleViolation("UserPaused");
+        }
+        long volume = _items[plan.ItemId].UnitVolume;
+        long handling = (plan.Quantity * volume - 1) / (MinimumFreightHandling(system) * system.MinimumCrew) + 1;
+        var pickup = plan.Path[0];
+        if (job.InboundSource.Value != 0) pickup = plan.Path[^1];
+        var at = _economy.Inventories[system.VehicleId == 0 ? system.Source : system.Cargo].Position;
+        long empty = FreightTravelTicks(system, _map.FindPath(at, pickup));
+        long lead = checked(empty + plan.LegTicks + 2 * handling);
+        int target = receiver.SupplyPlans.FirstOrDefault(p => p.ItemId == plan.ItemId)?.Policy.TargetBatches
+            ?? rules.TargetBatches;
+        var stock = EstimateSupply(receiver, plan.ItemId, target, lead, rules);
+        if (!stock.Reorder || stock.Deficit <= 0) throw new RuleViolation("SupplyCovered");
+        long quantity = Math.Min(plan.Quantity, stock.Deficit);
+        bool urgent = stock.CoverageTicks <= lead;
+        // Не задерживаем остатки простаивающей машины. У действующей копим груз до
+        // порога, при угрозе остановки достаточно одной партии или свободного места.
+        if (rules.DispatchLoadPercent > 0 && _equipment.Values.Any(m =>
+            m.Storage == plan.GoodsSource && m is { Mode: EquipmentMode.Automatic, Batch: not null } &&
+            m.Group.Headcount >= m.Characteristics.MinimumCrew && !EquipmentFull(m)))
+        {
+            long capacity = system.CargoCapacity / volume;
+            long minimum = (long)(((Int128)capacity * rules.DispatchLoadPercent + 99) / 100);
+            if (urgent) minimum = Math.Min(minimum, stock.Batch);
+            if (quantity < Math.Min(stock.Deficit, minimum)) throw new RuleViolation("GroupingCargo");
+        }
+        return (plan with { Quantity = quantity }, urgent);
     }
 }

@@ -4,7 +4,8 @@ public sealed partial class SimulationEngine
 {
     private static string TransportKey(long source,long destination,string item)=>$"transport:{source}:{destination}:{item}";
     private bool TransportSource(long owner,long inventory) => _economy.Inventories.TryGetValue(inventory,out var i) && i.Owner==owner &&
-        (_buildings.Values.Any(b=>b.Input==inventory || b.Output==inventory) || _equipment.Values.Any(e=>e.Storage==inventory));
+        (_buildings.Values.Any(b=>b.Input==inventory || b.Output==inventory) || _equipment.Values.Any(e=>e.Storage==inventory) ||
+            ContinuousSupply is not null && _importPickups.GetValueOrDefault(owner).Value == inventory);
     private bool TransportDestination(long owner,long inventory,string item) => _buildings.Values.Any(b=>b.Owner==owner && b.Input==inventory &&
         (b.Type.Kind!=BuildingKind.Production || ProductionUses(_enterprises[b.Id],item)));
     private void SetTransportRoute(ActorState actor,CommandEnvelope c)
