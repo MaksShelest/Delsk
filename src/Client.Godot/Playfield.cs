@@ -296,7 +296,15 @@ public partial class Playfield : Control
     {
         // An explicit pre-I4 research profile retains its historical map snapshot.
         // Ordinary starts without an override always use the current versioned worlds.
-        bool legacy=key==PlayMaps.CompactValley&&OS.GetCmdlineUserArgs().Contains("--economy")&&ReadEconomy(key).Id is not (VNextMobileEquipmentProfile.ProfileId or VNextEquipmentClassesProfile.ProfileId or VNextWageScheduleProfile.ProfileId or VNextResourceRightsProfile.ProfileId or VNextStartingSpecializationProfile.ProfileId or VNextProvincialSupportProfile.ProfileId or VNextI6C8DBalanceProfile.ProfileId or RealEconomyV1.ProfileId or RealEconomyV11.ProfileId);
+        bool legacy = false;
+        if (key == PlayMaps.CompactValley && OS.GetCmdlineUserArgs().Contains("--economy"))
+        {
+            string id = ReadEconomy(key).Id;
+            legacy = id is not (VNextMobileEquipmentProfile.ProfileId or VNextEquipmentClassesProfile.ProfileId
+                or VNextWageScheduleProfile.ProfileId or VNextResourceRightsProfile.ProfileId
+                or VNextStartingSpecializationProfile.ProfileId or VNextProvincialSupportProfile.ProfileId)
+                && !EconomyCatalog.Choices.Any(entry => entry.Id == id);
+        }
         return JsonSerializer.Deserialize<ScenarioDefinition>(Text(legacy?PlayMaps.Resource(key):PlayMaps.NewGameResource(key)),SimulationJson.Options)??throw new InvalidOperationException(key);
     }
 
