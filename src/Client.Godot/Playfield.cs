@@ -634,6 +634,7 @@ public partial class Playfield : Control
     {
         _trackedId = id;
         _trackedKind = action.Kind;
+        _trackedStopOrders = action.Kind == ActionKind.SetSupplyPolicy && !action.Enabled;
         _trackedItem = action.ItemId;
         _gain = "";
     }

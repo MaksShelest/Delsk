@@ -9,6 +9,7 @@ public partial class HelpOverlay : ColorRect
     private readonly string _language;
     private readonly MovementRules? _movement;
     private readonly bool _freeControl;
+    private readonly EconomicRules? _economy;
     private readonly RichTextLabel _body;
     private readonly OptionButton _topics;
     private readonly VBoxContainer _brief=new();
@@ -18,9 +19,9 @@ public partial class HelpOverlay : ColorRect
     private bool _full;
     private Control? _articleTitle;
     private static readonly string[] Keys = ["basics", "harvest", "land", "exchange", "market", "production", "workers", "logistics", "politics", "holdings", "city", "dealership", "map", "services", "account", "overflow", "journey", "storage", "expansion", "problems"];
-    public HelpOverlay(string language, string topic,MovementRules? movement=null,bool freeControl=false)
+    public HelpOverlay(string language, string topic,MovementRules? movement=null,bool freeControl=false,EconomicRules? economy=null)
     {
-        Name="HelpTablet";_language=language;_movement=movement;_freeControl=freeControl;Theme=TabletDesign.Theme;
+        Name="HelpTablet";_economy=economy;_language=language;_movement=movement;_freeControl=freeControl;Theme=TabletDesign.Theme;
         Color=new Color(.12f,.25f,.20f,.94f);MouseFilter=MouseFilterEnum.Stop;SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var panel=new PanelContainer();panel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);panel.OffsetTop=16;panel.OffsetBottom=-16;panel.OffsetLeft=16;panel.OffsetRight=-16;
         panel.AddThemeStyleboxOverride("panel",TabletDesign.Box("f7f8f3",12,10));AddChild(panel);UiSafeArea.Panel(panel);Ready+=()=>UiSafeArea.Keyboard(this);
@@ -119,7 +120,27 @@ public partial class HelpOverlay : ColorRect
         }
     }
     private static string Icon(string key)=>key switch{"storage"=>"warehouse","expansion"=>"home","problems"=>"book","harvest"=>"bag","land"=>"home","exchange" or "market"=>"market","production"=>"warehouse","workers"=>"people","logistics" or "dealership"=>"truck","politics"=>"vote","city"=>"city","holdings"=>"home",_=>"clock"};
-    private string[] Steps(string key)=>key switch
+    private string[] Steps(string key)
+    {
+        var extra=key switch
+        {
+            "logistics" when _economy?.EnterpriseSupply?.Continuous?.LocalOrders==true =>
+                L("Для повторных местных заявок откройте «Пополнить сырьё» → «Регулярное снабжение». Укажите цену с доставкой и остаток денег. Снятие заявки сохраняет действующие договоры.",
+                    "For repeat local orders open Restock inputs → Recurring supply. Set the delivered price and cash to keep. Existing contracts survive cancellation."),
+            "market" when _economy?.ProductionContent?.Trade is not null =>
+                L("Если у столицы дефицит, сравните местный лот и заявку с доставкой. Пересмотр запасов может изменить цену, но не гарантирует поступления.",
+                    "When the capital is out of stock, compare a local listing and a delivered request. A stock review may change prices without restocking."),
+            "city" or "exchange" when _economy?.CityDemand is not null =>
+                L("В разделе «Город» видны бюджет жителей и помощь из казны. На терминале выберите «Биржа → Городу». Покупатели платят за фактически принятый товар из рюкзака.",
+                    "City shows household funds and treasury aid. Select Exchange → City orders at the terminal. Buyers pay for accepted goods from your pack."),
+            "map" when _economy?.Roads is not null =>
+                L("Выберите клетку дороги для проверки цены и материалов. Если на карте есть старая дорога, она быстрее грунтовки. Для улучшения загрузите Тракт-Д1 и откройте «Строить дорогу» в автопарке.",
+                    "Select a road cell for costs and materials. On maps with old roads, they are faster than dirt. Load a Trakt-D1 and choose Build road in your fleet to upgrade."),
+            _ => ""
+        };
+        return extra.Length==0?BasicSteps(key):[..BasicSteps(key),extra];
+    }
+    private string[] BasicSteps(string key)=>key switch
     {
         "storage"=>[L("Откройте «Мои объекты» и выберите склад или предприятие. На входе хранится сырьё, на выходе — продукция.", "Choose a warehouse or workshop in My objects. Inputs hold materials and outputs hold products."),
             L("Подойдите к объекту. Для переноса выберите откуда, куда, товар и количество. Проверьте объём свободного места.", "Visit the object. Select source, destination, item and amount, then check free volume."),
@@ -131,7 +152,7 @@ public partial class HelpOverlay : ColorRect
             L("Цех простаивает? Проверьте сырьё на входе, место на выходе, минимальный штат и свободные деньги на работу.", "Workshop idle? Check inputs, output space, minimum staffing and available payroll funds."),
             L("Не пришла покупка? Откройте «Покупки», проверьте срок и место выдачи. Для доставки нужен договор и свободное место.", "Missing purchase? Check the deadline and pickup point in Purchases. Delivery requires a contract and free space.")],
         "map"=>[L("Откройте карту кнопкой или клавишей M; весь город доступен без перемещения персонажа.","Open the map button or press M; inspect the whole city without moving your character."),L("Колесо или два пальца меняют масштаб; перетаскивание и стрелки сдвигают вид. Фильтры и выбор сохраняются.","Wheel or two fingers zoom; drag and arrows pan. Filters and selection are retained."),L("Нажмите на объект: вход, ступени дороги, свои карточки и законный маршрут. Чужие закрытые данные скрыты.","Select an object for its entrance, road stages, your cards and a legal route. Foreign private data stays hidden.")],
-        "services"=>[L("Оцените число рейсов, цену и срок.", "Estimate trips, price and deadline."),
+        "services"=>[L("Откройте «Хозяйство → Доставка». Укажите склады, товар и количество. Выберите перевозчика, рассчитайте стоимость, проверьте остаток денег и закажите доставку.", "Open My business → Delivery. Set warehouses, goods and amount. Choose a carrier and calculate the price. Check remaining funds and request delivery."),
             L("Проверьте срок ответа перевозчика. Пауза останавливает отсчёт.", "Check the carrier response deadline. Pausing stops the clock."),
             L("Плата начисляется за каждую разгруженную часть. Опоздание уменьшает её.", "Each unloaded part earns a payment. Late arrivals earn less.")],
         "account"=>[L("Откройте счёт и проверьте сумму. Просмотр не списывает деньги.", "Open the invoice and check the amount. Viewing leaves funds untouched."),
@@ -143,7 +164,7 @@ public partial class HelpOverlay : ColorRect
         "harvest"=>[L("Подойдите к ресурсу и начните добычу.","Visit a resource and start harvesting."),L("Товар появится после полного цикла; уход отменяет незавершённую работу.","Goods arrive after a complete cycle; leaving cancels unfinished work."),L("Следите за объёмом рюкзака и доступностью источника.","Watch backpack volume and resource availability.")],
         "land"=>[L("Выберите отмеченный свободный участок.","Select a designated available plot."),L("Бронь оплачивается отдельно; для стройки нужна собственная земля.","Reservation costs extra; building requires owned land."),L("Принесите материалы и проверьте проходы, прежде чем строить.","Bring materials and check access before building.")],
         "exchange"=>[L("Принесите свободный товар к столице.","Bring available goods to the capital."),L("Продажа подаёт заявку; расчёт происходит после торгов.","Selling submits a request; settlement follows the trading window."),L("При общем дефиците принят может быть только остаток спроса.","When demand is scarce, only part of your request may settle.")],
-        "market"=>[L("На бирже откройте лавки участников. Для покупки своя лавка не нужна.", "Open player shops on the exchange. You can buy without owning a shop."),
+        "market"=>[L("На бирже откройте лавки участников. Для ставки нужна своя лавка.", "Open player shops on the exchange. Build your own shop to bid."),
             L("Выберите лот, количество и предел цены. Уточните место выдачи.", "Choose a lot, quantity and limit price. Check where to collect it."),
             L("Заберите покупку до истечения срока. Импорт выдаётся на терминале.", "Collect your purchase in time. Collect imports at the terminal.")],
         "production"=>[L("Проверьте все входы рецепта и свободный выходной склад.","Check every recipe input and output space."),L("Держите работников и деньги для фактической работы.","Provide workers and funds for actual work."),L("Производство, подвоз и отправка включаются независимо.","Production, inbound and outbound operate independently.")],

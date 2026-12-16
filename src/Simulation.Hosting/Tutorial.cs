@@ -9,11 +9,11 @@ public enum Lesson
     Support = 20, Parcel, Materials, Build, Card,
     Enable = 30, Staff, Batch,
     Cargo = 40, Exchange, Sale,
-    Gather = 50, Refill, Cart,
+    Gather = 50, Refill, Cart, AutoOrder, StopOrders,
     Offers = 60, Purchase, Order, Delivery,
-    Fleet = 70, Machine, Place, Route, Trip,
+    Fleet = 70, Machine, Place, Route, Trip, RoadUpgrade,
     Experience = 80, Expansion, Line, Technology,
-    City = 90, Vote
+    City = 90, Vote, ResidentSale, FoodAid
 }
 
 public sealed record TutorialMemory(Lesson[] Done, Lesson[] Skipped, bool Disabled, Lesson? Focus, long Tick, Cell? Origin);
@@ -29,6 +29,15 @@ public sealed class TutorialProgress
     private Cell? _origin;
     public static int Chapter(Lesson step) => (int)step / 10;
     public static IEnumerable<Lesson> InChapter(int number) => Lessons.Where(s => Chapter(s) == number);
+    public static IEnumerable<Lesson> InChapter(int number, PlayerView view) =>
+        InChapter(number).Where(step => Available(step, view));
+    private static bool Available(Lesson step, PlayerView view) => step switch
+    {
+        Lesson.AutoOrder or Lesson.StopOrders => view.Economy?.EnterpriseSupply?.Continuous?.LocalOrders == true,
+        Lesson.FoodAid or Lesson.ResidentSale => view.CityDemand is not null,
+        Lesson.RoadUpgrade => view.Roads is not null && view.Fleet is not null,
+        _ => true
+    };
     public bool Done(Lesson step) => _done.Contains(step);
     public bool Skipped(Lesson step) => _skipped.Contains(step);
     public bool Pending(Lesson step) => !Done(step) && !Skipped(step);
@@ -101,6 +110,12 @@ public sealed class TutorialProgress
                 return false;
             case "LogisticsInputReceived" or "LogisticsProductionReceived" when e.Quantity > 0:
                 return Note(Lesson.Refill);
+            case "ResidentPurchase" or "MunicipalFood" when e.Quantity > 0 && e.AmountMinor > 0:
+                bool changed = Note(e.Type == "ResidentPurchase" ? Lesson.ResidentSale : Lesson.FoodAid);
+                if (IsProduct(e.ItemId) && Note(Lesson.Sale)) changed = true;
+                return changed;
+            case "RoadStageCompleted" when e.Quantity >= 2:
+                return Note(Lesson.RoadUpgrade);
             case "CapitalSaleSettled" when e.Quantity > 0 && e.AmountMinor > 0 && !Done(Lesson.Sale) && IsProduct(e.ItemId):
                 return Note(Lesson.Sale);
             case "BuyOfferPublished": return Note(Lesson.Order);
@@ -128,6 +143,7 @@ public sealed class TutorialProgress
         if (view.Enterprises.Length > 0)
         {
             Note(Lesson.Build);
+            if (!Done(Lesson.AutoOrder) && view.Enterprises.Any(e => !e.SupplyPlans.IsDefaultOrEmpty)) Note(Lesson.AutoOrder);
             bool Staffed(string id, int staff) => staff > 0 &&
                 scenario.Recipes.Any(r => r.Id == id && staff >= r.MinimumStaff);
             if (!Done(Lesson.Enable) && view.Enterprises.Any(e => e.Enabled ||
@@ -172,7 +188,7 @@ public sealed class TutorialProgress
     public Lesson? Current(PlayerView view)
     {
         if (Disabled) return null;
-        if (_focus is { } lesson && Pending(lesson)) return lesson;
+        if (_focus is { } lesson && Pending(lesson) && Available(lesson, view)) return lesson;
         foreach (var step in Lessons)
         {
             if (!Pending(step)) continue;
@@ -183,6 +199,7 @@ public sealed class TutorialProgress
                 Lesson.Card or Lesson.Enable or Lesson.Staff or Lesson.Batch => view.Enterprises.Length > 0,
                 Lesson.Cargo or Lesson.Exchange or Lesson.Sale => Done(Lesson.Batch) && !Done(Lesson.Sale),
                 Lesson.Gather or Lesson.Refill => view.Enterprises.Length > 0,
+                Lesson.AutoOrder or Lesson.StopOrders or Lesson.RoadUpgrade or Lesson.FoodAid or Lesson.ResidentSale => false,
                 Lesson.Cart or Lesson.Order or Lesson.Purchase or Lesson.Machine or Lesson.Technology => false,
                 Lesson.Delivery => view.PurchaseGuides.Length > 0 || view.Contracts?.Any(c =>
                     c.Buyer == view.Participant.Id && c.RemainingQuantity > 0) == true,

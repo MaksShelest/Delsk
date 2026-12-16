@@ -19,6 +19,67 @@ public sealed class TutorialTests
         return OrdinaryNewGame.Resolve(map, profile, new(3, Seed: 42, StartingIndustry: industry), vnextBalance: MapDesignTests.Balance()).Scenario;
     }
 
+    [Theory]
+    [InlineData("food")]
+    [InlineData("materials")]
+    [InlineData("dairy")]
+    [InlineData("woodworking")]
+    public void LivingCityLessonsAreOptionalAndUseOnlyConfirmedEvents(string industry)
+    {
+        var world = OrdinaryNewGame.Resolve(OrdinaryNewGameTests.Map(PlayMaps.Default),
+            EconomyCatalog.ForNewGame(MobileEquipmentI4Tests.Profile()),
+            new(3, Seed:42, StartingIndustry:industry), vnextBalance:MapDesignTests.Balance()).Scenario;
+        var engine = new SimulationEngine(world);
+        var view = PlayerDesk.Read(engine, Player);
+        var initial = engine.ComputeStateHash();
+        var progress = new TutorialProgress();
+        var added = new[]{ Lesson.AutoOrder, Lesson.StopOrders, Lesson.ResidentSale, Lesson.FoodAid, Lesson.RoadUpgrade };
+        foreach(var step in added)
+        {
+            Assert.Contains(step, TutorialProgress.InChapter(TutorialProgress.Chapter(step), view));
+            foreach(string language in new[]{"ru","en"})
+                Assert.NotEmpty(TutorialGuide.Explain(step, view, world, language).Body);
+            Assert.False(progress.Done(step));
+        }
+        foreach(var lesson in Enum.GetValues<Lesson>().Except(added))progress.Skip(lesson);
+        Assert.Null(progress.Current(view));
+        progress.Follow(Lesson.FoodAid);
+        Assert.Equal(Lesson.FoodAid, progress.Current(view));
+        var paid = new PublicSimulationEvent(1,1,1,"MunicipalFood",Player,2,"cheese",1,100,"");
+        Assert.False(progress.Observe(paid with { ActorId = new(2) }, view, world));
+        Assert.False(progress.Observe(paid with { Quantity = 0 }, view, world));
+        Assert.False(progress.Observe(paid with { AmountMinor = 0 }, view, world));
+        Assert.False(progress.Done(Lesson.FoodAid));
+        Assert.True(progress.Observe(paid, view, world));
+        Assert.False(progress.Observe(paid, view, world));
+        Assert.False(progress.Done(Lesson.ResidentSale));
+        Assert.True(progress.Observe(paid with { Type="ResidentPurchase" }, view, world));
+        Assert.False(progress.Observe(paid with { Type="RoadStageCompleted" }, view, world));
+        Assert.True(progress.Observe(paid with { Type="RoadStageCompleted", Quantity=2 }, view, world));
+        Assert.False(progress.Done(Lesson.Sale));
+        var resumed=TutorialProgress.Restore(progress.Capture(2),2);
+        Assert.True(resumed.Done(Lesson.FoodAid));
+        Assert.True(resumed.Done(Lesson.ResidentSale));
+        Assert.True(resumed.Done(Lesson.RoadUpgrade));
+        Assert.Equal(initial,engine.ComputeStateHash());
+    }
+
+    [Fact]
+    public void HistoricalProgressAndChapterNumbersSurviveNewOptionalSteps()
+    {
+        var view=PlayerDesk.Read(new(World("food")),Player);
+        var previous=TutorialProgress.Restore(new([(Lesson)10,(Lesson)70,(Lesson)91],[(Lesson)61],
+            false,(Lesson)50,0,null),0);
+        Assert.True(previous.Done(Lesson.Move));
+        Assert.True(previous.Done(Lesson.Fleet));
+        Assert.True(previous.Done(Lesson.Vote));
+        Assert.True(previous.Skipped(Lesson.Purchase));
+        Assert.Equal(Lesson.Gather,previous.Current(view));
+        Assert.DoesNotContain(Lesson.AutoOrder,TutorialProgress.InChapter(5,view));
+        Assert.DoesNotContain(Lesson.FoodAid,TutorialProgress.InChapter(9,view));
+        Assert.DoesNotContain(Lesson.ResidentSale,TutorialProgress.InChapter(9,view));
+    }
+
     [Fact]
     public void SkipDisableRestoreRestartAndEarlierBackup()
     {
