@@ -91,7 +91,7 @@ public sealed partial class SimulationEngine
             ActionKind.SellAvailableToCapital => _offers.TryGetValue(action.OfferId, out var offer) ? [offer.Definition.Position] : null,
             ActionKind.CollectPurchase => _marketAllocations.FirstOrDefault(p => p.Id == action.PurchaseId && p.Buyer.Value == actor.Id) is { } purchase
                 ? [_economy.Inventories[purchase.SourceInventory.Value].Position] : null,
-            ActionKind.DeliverContract => _deliveryContracts.FirstOrDefault(d => d.Id == action.ContractId && d.Supplier.Value == actor.Id) is { } contract ? [contract.Position] : null,
+            ActionKind.DeliverContract => _deliveryContracts.FirstOrDefault(d => d.Id == action.ContractId && d.Supplier.Value == actor.Id) is { } contract ? ContractDeliveryLocations(contract) : null,
             ActionKind.SignSupport => _supportProposals.Values.Any(p => p.Id == action.SupportProposalId && (p.Candidate.Value == actor.Id || p.Seller.Value == actor.Id)) && _config.Support is { } support
                 ? [support.TradingPoint] : null,
             _ => null
@@ -100,6 +100,13 @@ public sealed partial class SimulationEngine
         if (locations.Length == 0) return new(reach, [], action.Kind is ActionKind.Harvest or ActionKind.StartHarvesting ? "NoResourceNode" : "NotAtLocation");
         return new(reach, [.. locations], locations.Contains(actor.Position) ? "Allowed" : "NotAtLocation");
     }
+
+    // Получатель может занять вход своей машиной. Передать груз по договору
+    // можно с примыкающей общественной дороги, без доступа к чужому складу.
+    private Cell[] ContractDeliveryLocations(DeliveryContractView contract) =>
+        contract.Buyer is not null && EconomyRules.EnterpriseSupply?.CurbsideDelivery == true
+            ? [contract.Position, ..RoadNeighbors(contract.Position).Where(PublicRoadCell)]
+            : [contract.Position];
 
     private Cell[]? WageLocation(long actor, long group)
     {

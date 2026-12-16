@@ -14,7 +14,9 @@ public sealed record EnterpriseSupplyRules(long CartPriceMinor, long CartCapacit
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     ContinuousSupplyRules? Continuous = null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    bool CityPlanning = false)
+    bool CityPlanning = false,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool CurbsideDelivery = false)
 {
     internal void Validate(EconomicRules rules)
     {
