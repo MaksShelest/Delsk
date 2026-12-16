@@ -174,6 +174,15 @@ def plan(group):
         # Один старт, финальная сборка, два независимых процесса для измерения затрат.
         for version in ('2','3'):
             yield case('time1'+version,v=version,t=30000)
+    if group == 'millbuffer':
+        for seed in [46,137,35639]:
+            yield case('stockOne'+str(seed),seed=seed,f='buffer1')
+    if group == 'serial':
+        yield case('again13',v='3',t=30000)
+    if group == 'previous':
+        yield case('previous',v='3',t=20000)
+    if group == 'ranking':
+        yield case('ranking',v='3',t=20000)
     if group == 'queue':
         yield case('queue',seed=2027,t=20000)
     if group == 'verify':

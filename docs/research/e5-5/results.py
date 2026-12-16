@@ -47,7 +47,7 @@ def collect(root):
             if not isinstance(d, dict) or 'industrial' not in d:
                 continue
             key = file.stem.split('.')[0]
-            if key in ('solo','queue','clear','former','time12','time13') or key in ['D42','D43'] and d['ticks'] > 10000:
+            if key in ('solo','queue','clear','former','time12','time13','previous','ranking','again13') or key in ['D42','D43'] and d['ticks'] > 10000:
                 key += '-' + str(d['ticks']//1000)
             row = dict(run=key, build=version, revision=revision, prefix='.json.' in file.name, **d)
             packed.append(json.dumps(row, ensure_ascii=False, separators=(',',':')))
@@ -192,12 +192,31 @@ if __name__ == '__main__':
                 for k in ('hash','commands','configHash','profileSha','batches','cars','machines','lineTicks',
                           'advancedTicks','workingTicks','outputUnits','starvedTicks'):
                     assert str(lookup[key][k])==control[k],(key,k)
-    for run,base in [('repeat','D42'),('repeat43','D43'),('solo-10','N1'),('former-10','P42'),('check42','D42'),('dense','N10final'),
-                     ('six','N6'),('time12-10','former-10'),('time12-20','former-20'),('time12-30','former-30'),
-                     ('time13-10','D42'),('time13-20','D42-20'),('time13-30','D42-30')]:
-        if run in lookup:
-            for k in ('hash','commands','profileSha','configHash'):
-                assert lookup[run][k]==lookup[base][k],(run,k)
+    # Сравнение сборок отделено от воспроизводимости одного бинарного файла.
+    # Хеши v5 и arrival на позднем D42 различаются. Сохраняем обе ленты по SHA
+    # и сравниваем отдельно каждую хозяйственную величину и обе серии повторов.
+    comparisons=[('repeat','D42'),('repeat43','D43'),('solo-10','N1'),('check42','D42'),
+                 ('dense','N10final'),('six','N6')]
+    for t in (10,20,30):
+        comparisons.extend([(f'time12-{t}',f'former-{t}'),(f'time13-{t}','D42' if t==10 else f'D42-{t}'),
+                            (f'again13-{t}',f'time13-{t}')])
+        if t<=20:
+            comparisons.extend([(f'previous-{t}','D42' if t==10 else 'D42-20'),
+                                (f'ranking-{t}',f'time13-{t}')])
+    for run,base in comparisons:
+        if run not in lookup or base not in lookup:
+            continue
+        a,b=lookup[run],lookup[base]
+        same={k:a[k]==b[k] for k in ('hash','commands','profileSha','configHash')}
+        assert same['profileSha'] and same['configHash'],(run,base)
+        exclude={'hash','commands','run','prefix','build','cpuMs','ms','peakMiB'}
+        changes=[k for k in a if k not in exclude and a[k]!=b[k]]
+        TABLES['repeats'].append(dict(run=run,comparison=base,build=a['build'],comparedBuild=b['build'],
+                                      **same,changedWorldColumns=','.join(changes)))
+        if run in ('time13-20','time13-30') and a['build']!=b['build']:
+            assert not changes,(run,base,changes)
+        else:
+            assert all(same.values()),(run,base,same)
     summarize()
     for name,rows in TABLES.items():
         with (HERE/(name+'.csv')).open('w',encoding='utf-8',newline='') as stream:
