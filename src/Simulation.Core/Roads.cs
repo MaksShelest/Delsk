@@ -65,11 +65,20 @@ public sealed partial class SimulationEngine
             {
                 var stage = Roads!.Stages.Single(r => r.Level == w.Level);
                 if (stage.Materials.Any(m => cargo.Free(m.ItemId) < m.Quantity)) return "NoRoadMaterials";
-                if (_economy.Accounts[_actors[w.Group.Owner].Account].Available < stage.PriceMinor) return "NoMoney";
             }
+            return "Ready";
         }
         if(_actors[w.Group.Owner].Account is var a&&_economy.Accounts[a].Available<checked(2*w.Group.Wage))return "NoMoney";
         return "Ready";
+    }
+    private long NextRoadCost(RoadWorkState w, int staff)
+    {
+        if (Labor.Industrial is null) return checked(staff * w.Group.Wage);
+        long cost = checked(staff * (w.Group.PendingWage ?? w.Group.Wage));
+        if (w.Batch is not null || w.Cursor >= w.Route.Length) return cost;
+        var cell = w.Route[w.Cursor];
+        if (VehicleCargo(_vehicles[w.Vehicle]).Position != cell || RoadLevel(cell) == w.Level) return cost;
+        return checked(cost + Roads!.Stages.Single(r => r.Level == w.Level).PriceMinor);
     }
     private void AdvanceRoadWorks()
     {

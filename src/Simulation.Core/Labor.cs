@@ -87,7 +87,7 @@ public sealed partial class SimulationEngine
         .Concat(_logistics.Values.Select(e => new LaborWorkplace(e.Group, e.MinimumCrew,
             LogisticsVacancyReason(e), n => NextLogisticsCost(e))))
         .Concat(_platforms.Values.Select(p=>new LaborWorkplace(p.Group,1,PlatformReadiness(p), n=>checked(n*p.Group.Wage))))
-        .Concat(_roadWorks.Values.Select(w=>new LaborWorkplace(w.Group,1,RoadReadiness(w),n=>checked(n*w.Group.Wage))))
+        .Concat(_roadWorks.Values.Select(w=>new LaborWorkplace(w.Group,1,RoadReadiness(w),n=>NextRoadCost(w,n))))
         .Concat(_serviceCrews.Values.Select(c=>new LaborWorkplace(c.Group,1,ServiceCrewReadiness(c),n=>checked(n*c.Group.Wage))))
         .OrderBy(e => e.Group.Id).ToArray();
 
@@ -97,6 +97,8 @@ public sealed partial class SimulationEngine
             ?? throw new RuleViolation("NotAvailable");
         if (c.Action.WageMinor < 0) throw new RuleViolation("InvalidWage");
         long energy = g.Role == EmploymentRole.Production ? ProductionUnit(g.Id).Recipe.EnergyPerBatchMinor : 0;
+        if (Labor.Industrial is not null && g.Role == EmploymentRole.RoadWorks)
+            energy = Roads!.Stages.Max(s => s.PriceMinor);
         _ = checked(g.Capacity * c.Action.WageMinor + energy);
         if (g.Role == EmploymentRole.Logistics)
             _ = checked(g.Capacity * c.Action.WageMinor * MaximumFreightTicks(_config,_logistics[g.Id].CargoCapacity,_logistics[g.Id].Level));
@@ -308,6 +310,25 @@ public sealed partial class SimulationEngine
             targets.Add(pair.Key, pair.Value);
     }
 
+    private Dictionary<long, int> PaidTargets(long population, LaborWorkplace[] groups, Dictionary<long, int> funded)
+    {
+        var offers = groups.Where(e => funded.ContainsKey(e.Group.Id)).ToList();
+        while (true)
+        {
+            var targets = LaborAllocation.Cubic(population, offers.Select(e =>
+                new LaborCandidate(e.Group.Id, funded[e.Group.Id], e.Group.AttractionWage))
+                .ToArray(), _laborRandom, EconomyRules.WageAttractionExponent);
+            if (Labor.Industrial is null) return targets;
+            // При дефиците квота ниже технологического минимума оставляла бы
+            // бессрочный неоплачиваемый штат. Повторяем раздел без слабейшего
+            // такого предложения. При равной ставке сохраняем собранную смену.
+            var incomplete = offers.Where(e => targets[e.Group.Id] > 0 && targets[e.Group.Id] < e.MinimumStaff).ToArray();
+            if (incomplete.Length == 0) return targets;
+            _laborRandom.Shuffle(incomplete);
+            offers.Remove(incomplete.OrderBy(e => e.Group.AttractionWage).ThenBy(e => e.Group.Headcount).First());
+        }
+    }
+
     private void AdvanceLabor()
     {
         if (Tick % Labor.StepTicks != 0) return;
@@ -319,9 +340,7 @@ public sealed partial class SimulationEngine
         long growth = PopulationGrowth(period, groups, funded);
         long population = checked(_population + growth);
         long pool = checked(_unemployed + growth);
-        var targets = LaborAllocation.Cubic(population, groups.Where(e => funded.ContainsKey(e.Group.Id))
-            .Select(e => new LaborCandidate(e.Group.Id, funded[e.Group.Id], e.Group.AttractionWage))
-            .ToArray(), _laborRandom, EconomyRules.WageAttractionExponent);
+        var targets = PaidTargets(population, groups, funded);
         if (industrial is not null) RetainCrews(population, groups, targets, industrial);
         var next = groups.ToDictionary(e => e.Group.Id, e => e.Group.Headcount);
         var credits = new Dictionary<long, long>();
