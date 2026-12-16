@@ -151,7 +151,7 @@ public sealed partial class SimulationEngine
         d.ItemId, d.Quantity, checked(d.Quantity * d.UnitPriceMinor), "Active");
     private BuyOfferView[] BuyOfferViews() => _buyOffers.Values.OrderBy(o => o.View.Id).Select(o => o.View).ToArray();
     private SupplyRequest[] SupplyRequestViews() => _buyOffers.Values.OrderBy(o => o.View.Id).SelectMany(o => o.Requests.Values.OrderBy(r => r.Supplier.Value))
-        .Concat(_offers.Values.OrderBy(o => o.Definition.Id).SelectMany(o => o.SupplyRequests.Values.OrderBy(r => r.Supplier.Value))).ToArray();
+        .Concat(CurrentOrders().Where(o => o.SupplyRequests.Count > 0).SelectMany(o => o.SupplyRequests.Values.OrderBy(r => r.Supplier.Value))).ToArray();
     private SavedBuyOffer[] SaveBuyOffers() => _buyOffers.Values.OrderBy(o => o.View.Id).Select(o =>
         new SavedBuyOffer(o.View, o.Requests.Values.OrderBy(r => r.Supplier.Value).ToArray())).ToArray();
     private void RestoreDelivery(SavedBuyOffer[] offers, DeliveryContractView[] contracts, long compensation)

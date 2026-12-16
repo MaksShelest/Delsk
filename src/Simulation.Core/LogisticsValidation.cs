@@ -115,9 +115,11 @@ public sealed partial class SimulationEngine
     }
     private void ValidateFreightPath(System.Collections.Immutable.ImmutableArray<Cell> path,Cell from,Cell to)
     {
-        if(path.IsDefaultOrEmpty || path[0]!=from || path[^1]!=to || path.Any(c=>!_map.Walkable(c)) ||
-            path.Zip(path.Skip(1)).Any(p=>Math.Abs(p.First.X-p.Second.X)+Math.Abs(p.First.Z-p.Second.Z)!=1))
+        if(path.IsDefaultOrEmpty || path[0]!=from || path[^1]!=to)
             throw new InvalidOperationException("Invalid freight path");
+        for (int i = 0; i < path.Length; i++)
+            if (!_map.Walkable(path[i]) || i != 0 && Manhattan(path[i-1],path[i]) != 1)
+                throw new InvalidOperationException("Invalid freight path");
     }
     private static void CheckFreightHold(Dictionary<string,StockReservation> holds,string key,string item,long quantity)
     {

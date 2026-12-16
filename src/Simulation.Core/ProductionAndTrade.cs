@@ -117,7 +117,7 @@ public sealed partial class SimulationEngine
     }
     private void CloseCapitalWindows()
     {
-        foreach (var offer in _offers.Values.Where(o => o.Cutoff <= Tick).OrderBy(o => o.Definition.Id))
+        foreach (var offer in CurrentOrders().Where(o => o.Cutoff <= Tick))
         {
             var requests = offer.Requests.Values.OrderBy(r => r.ActorId).ToArray();
             var future = offer.SupplyRequests.Values.OrderBy(r => r.Supplier.Value).ToArray();

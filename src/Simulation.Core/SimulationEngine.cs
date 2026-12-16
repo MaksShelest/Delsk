@@ -317,23 +317,50 @@ public sealed partial class SimulationEngine
     }
     // Каталог заказов дополняется целыми периодами. Данные заявок и остатки живые.
     private CapitalOffer[] _orderedOffers = [];
-    private CapitalOfferView[] OfferViews(out HashSet<long> sellers)
+    private CapitalOfferView[] _expiredOffers = [];
+    private int _expiredCount;
+    private bool _orderedDeadlines;
+
+    // Опубликованный заказ не открывается повторно после истечения срока.
+    // Держим исходные объекты для полной сверки, снимка, хеша и журнала.
+    private ArraySegment<CapitalOffer> CurrentOrders()
     {
         if (_orderedOffers.Length != _offers.Count)
-            _orderedOffers = _offers.Values.OrderBy(o => o.Definition.Id).ToArray();
-        var result = new CapitalOfferView[_orderedOffers.Length];
-        // В Inspect занятость всех участников относится к тому же снимку заказов.
-        sellers = [];
-        for (int i = 0; i < result.Length; i++)
         {
-            var offer = _orderedOffers[i];
-            result[i] = offer.Snapshot();
+            _orderedOffers = _offers.Values.OrderBy(o => o.Definition.Id).ToArray();
+            _orderedDeadlines = _config.CapitalDemand is not null;
+            for (int i = 1; i < _orderedOffers.Length && _orderedDeadlines; i++)
+                _orderedDeadlines = _orderedOffers[i - 1].ExpiresAtTick <= _orderedOffers[i].ExpiresAtTick;
+            Array.Resize(ref _expiredOffers, _orderedOffers.Length);
+        }
+        // В день закрытия заявка ещё доступна до фазы расчёта.
+        while (_orderedDeadlines && _expiredCount < _orderedOffers.Length &&
+            _orderedOffers[_expiredCount].ExpiresAtTick < Tick)
+        {
+            var order = _orderedOffers[_expiredCount];
+            if (order.Remaining != 0 || order.Cutoff.HasValue || order.Requests.Count + order.SupplyRequests.Count != 0)
+                throw new InvalidOperationException("Expired order still has claims");
+            _expiredOffers[_expiredCount++] = order.Snapshot();
+        }
+        return new(_orderedOffers, _expiredCount, _orderedOffers.Length - _expiredCount);
+    }
+
+    private CapitalOfferView[] OfferViews(out HashSet<long> sellers)
+    {
+        var current = CurrentOrders();
+        var result = new CapitalOfferView[_orderedOffers.Length];
+        Array.Copy(_expiredOffers, result, _expiredCount);
+        sellers = [];
+        int index = _expiredCount;
+        foreach (var offer in current)
+        {
+            result[index++] = offer.Snapshot();
             if (offer.Requests.Count > 0) sellers.UnionWith(offer.Requests.Keys);
         }
         return result;
     }
 
-    private bool HasSale(long actor) => _offers.Values.Any(o => o.Requests.ContainsKey(actor));
+    private bool HasSale(long actor) => CurrentOrders().Any(o => o.Requests.ContainsKey(actor));
     private void RequireIdle(ActorState actor)
     { if (actor.Job is not null || HasSale(actor.Id) || HasTransfer(actor.Id)) throw new RuleViolation("ParticipantBusy"); }
     private void StartMove(ActorState actor, CommandEnvelope c)

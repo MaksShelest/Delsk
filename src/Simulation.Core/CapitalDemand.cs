@@ -144,7 +144,7 @@ public sealed partial class SimulationEngine
     }
     private void ExpireCapitalOrders()
     {
-        foreach (var o in _offers.Values.Where(o => o.ExpiresAtTick == Tick && o.Remaining > 0).OrderBy(o => o.Definition.Id))
+        foreach (var o in CurrentOrders().Where(o => o.ExpiresAtTick == Tick && o.Remaining > 0))
         {
             if (o.Requests.Count + o.SupplyRequests.Count != 0) throw new InvalidOperationException("Capital window survived expiry");
             long budget = checked(o.Remaining * o.Definition.UnitPriceMinor);
@@ -169,7 +169,7 @@ public sealed partial class SimulationEngine
         _demandView = null;
         _demandRandom!.RestoreState(saved.RandomState); _commonPhase = saved.CommonPhase;
         _commodityCycles = saved.Cycles; _demandBaseline = saved.Baseline;
-        _demandPeriods.Clear(); _demandPeriods.AddRange(saved.Periods); _offers.Clear(); _orderedOffers = [];
+        _demandPeriods.Clear(); _demandPeriods.AddRange(saved.Periods); _offers.Clear(); _orderedOffers = []; _expiredOffers = []; _expiredCount = 0;
         foreach (var v in saved.Orders) _offers.Add(v.Definition.Id, new(v.Definition, $"capital-offer:{v.Definition.Id}")
             { CreatedTick = v.CreatedTick, ExpiresAtTick = v.ExpiresAtTick, ReleasedQuantity = v.ReleasedQuantity });
     }
