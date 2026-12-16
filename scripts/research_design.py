@@ -30,10 +30,30 @@ def economy_fields(profile):
                         dict(group=GROUPS[0], label='', key='useCalendarGrowth', value=False))
     add(0, 'rules', 'playerWageStepMinor wageAttractionExponent')
     if 'enterpriseSupply' in w['rules']:
-        add(4, 'rules.enterpriseSupply', 'cartEnabled cartCapacity cartPriceMinor startBatches replenish invest mechanization industrialPlanning useLegacyInvestment investmentHorizonTicks strategicHorizonTicks', 'Снабжение')
+        add(4, 'rules.enterpriseSupply', 'cartEnabled cartCapacity cartPriceMinor startBatches replenish invest mechanization industrialPlanning cityPlanning useLegacyInvestment investmentHorizonTicks strategicHorizonTicks', 'Снабжение')
         if w['rules']['enterpriseSupply'].get('industrialPlanning'):
             rows.setdefault('rules.enterpriseSupply.useLegacyInvestment',
                             dict(group=GROUPS[4], label='Инвестиции', key='useLegacyInvestment', value=False))
+    for section, label, ranges in [
+        ('cityDemand', 'Бюджет жителей и помощь', dict(
+            wagePercent=(0, 100), dynamicShare=None, periodTicks=(10, 10000), aidPercent=(0, 25),
+            reserveLimit=(0, 1000), targetedAid=None, pricePercent=(50, 150), peoplePerPortion=(1, 100),
+            dairyPercent=(1, 100), aidPricePercent=(50, 120))),
+        ('enterpriseSupply.continuous', 'Непрерывное снабжение', dict(
+            targetBatches=(0, 12), reviewTicks=(1, 240), safetyBatches=(0, 4), dispatchLoadPercent=(0, 100), localOrders=None)),
+        ('productionContent.trade', 'Столица', dict(
+            enabled=None, shortagePeriods=(0, 2), cyclePeriods=(3, 24), priceSwingPercent=(0, 20),
+            volumeSwingPercent=(0, 80), spreadPercent=(25, 250))),
+    ]:
+        node = w['rules']
+        for field in section.split('.'):
+            node = (node or {}).get(field)
+        if node:
+            prefix = 'rules.' + section
+            add(6, prefix, ' '.join(ranges), label)
+            for key, bounds in ranges.items():
+                if key in node and bounds:
+                    rows[prefix+'.'+key]['range'] = list(bounds)
     for i, item in enumerate(w['items']):
         add(1, f'items.{i}', 'basePriceMinor unitVolume', item['id'])
     for i, item in enumerate(w['resources']):
@@ -91,6 +111,9 @@ def economy_fields(profile):
     add(4, 'rules.fleet', 'wageMinor supplyTicks minimumStockTicks purchaseWindowTicks', 'Парк')
     add(4, 'logistics', 'purchasePriceMinor wageMinor', 'Автоматическая линия')
     add(4, 'rules.roads', 'wageMinor', 'Дорожные работы')
+    if w['rules'].get('cityDemand'):
+        for i, stage in enumerate(w['rules']['roads']['stages']):
+            add(4, f'rules.roads.stages.{i}', 'priceMinor ticks', 'Покрытие · ступень '+str(stage['level']))
     add(4, 'rules.handling', 'personalVolumePerTick workerVolumePerTick')
     add(5, 'rules', 'reservationFeeBasisPoints')
     add(5, 'rules.workshops', 'serviceMinorPerFullTick')

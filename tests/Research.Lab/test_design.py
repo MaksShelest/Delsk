@@ -93,7 +93,8 @@ class DesignTests(unittest.TestCase):
         self.assertEqual([1,5], economy_fields(read(original))['recipes.0.requiredStaff']['range'])
         plans = {p['id']: p for p in industrial_plans(profile)}
         self.assertEqual(len(plans), 7)
-        self.assertEqual(plans['e54-standard'], city_plan('e54-standard', 'E5.4 · Стандартная экономика'))
+        self.assertEqual(plans['e54-standard'], city_plan('e54-standard', 'E5.4 · Стандартная экономика',
+                                                     map_path='scenarios/vnext/long-tract-v2.json') | dict(economy=INDUSTRIAL_PROFILE))
         self.assertEqual(plans['e54-industry']['ticks'], 30000)
         with patch('research_lab.economy_source', side_effect=lambda p, _: src if p['economy']==INDUSTRIAL_PROFILE else original):
             def arms(name):

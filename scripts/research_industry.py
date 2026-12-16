@@ -2,6 +2,7 @@
 from collections import Counter, defaultdict
 
 from research_health import participant, reason
+import research_living
 
 
 # Суммируем только потоки и длительности. Денежные остатки конца окна суммировать по времени нельзя.
@@ -134,16 +135,18 @@ def industry(diag, services=None):
                           orderPct=_ratio(100*r['openOrderAdvancedTicks'], r['openOrderTicks']),
                           contractPct=_ratio(100*r['contractAdvancedTicks'], r['contractTicks']))
                      for (actor, ident), r in lines.items()]
-        return dict(startTick=start, endTick=previous, windows=intervals,
+        result = dict(startTick=start, endTick=previous, windows=intervals,
                     totals=_measures(totals, elapsed) | _city(city, elapsed),
                     actors={actor: _measures(row, elapsed) for actor, row in people.items()},
                     idleReasons=direct, idleCauses=causes, lines=line_rows, upgrades=upgrades, stops=record['stops'])
+        return research_living.augment(result, record['windows'])
     except (KeyError, TypeError, ValueError, IndexError, AttributeError):
         return {}
 
 
 # Показатели для сопоставления серий и научного мастера. Для отсутствующего знаменателя значение не определено.
 INDICATORS = {
+    **research_living.INDICATORS,
     'fullStaff': ('Штат по рецептам', 'чел.', 'Среднее число мест всех оснащённых линий с учётом рецептов.'),
     'productionStaff': ('Штат производственных линий', 'чел.', 'Среднее число занятых в производстве, включая ожидание.'),
     'staff': ('Штат всех служб', 'чел.', 'Среднее число занятых в фазе работы до очередного перераспределения.'),
@@ -212,6 +215,7 @@ def tables(data):
     add('Загрузка и производительность', 'В знаменателе все тики оснащённых линий. Загрузка учитывает продвижение партии, мощность — объём выполненной работы. Выпуск в штуках разных товаров. Производительность дана на 1000 оплаченных человеко-тиков производства.',
         ['Участник','Тики линий','Загрузка, %','Мощность, %','Без сырья, %','Партий','Выпуск','Производительность'],
         [[name, *(value(r[k]) for k in ('lineTicks','advancePct','capacityPct','starvedPct','batches','outputUnits','unitsPerThousand'))] for name, r in actors])
+    research_living.tables(data, add, money, value)
     add('Оснащённые линии', 'При заказе и по договору загрузка рассчитана только за время открытого заказа столицы или действующего обязательства владельца по этому товару. Открытый заказ ещё могут исполнить конкуренты.',
         ['Владелец','Линия','Всего тиков','Включена','Загрузка, %','Мощность, %','При заказе, %','По договору, %'],
         [[r['actor'], r['id'], *(value(r[k]) for k in ('lineTicks','enabledTicks','advancePct','capacityPct','orderPct','contractPct'))]
@@ -228,8 +232,8 @@ def tables(data):
         ['Участник','Путь всего','С грузом','Добыча','Обработка','Сбыт','Рейсы линий','Работа техники','Техника, %','Добыто техникой'],
         [[name, *(value(r[k]) for k in ('ownerTravelTicks','ownerLoadedTicks','ownerHarvestTicks','ownerHandlingTicks','ownerSaleTicks',
                                          'trips','equipmentWorkTicks','equipmentPct','machineUnits'))] for name, r in actors])
-    add('Сбыт и затраты', 'Монеты. Внутренние продажи учитываются один раз у продавца. Прямая логистика включает выплаты работникам, обработку груза и дорожные платежи. Финансирование услуг за вычетом возвратов может включать незакрытое эскроу. В инвестиции входят и покупки за счёт поддержки.',
-        ['Участник','Внешний сбыт','Внутри города','Импорт','Энергия','Логистика','Финансирование услуг','Оплачено перевозчикам','Инвестиции'],
+    add('Сбыт и затраты', 'Монеты. Здесь нет оплат жителей и казны. Сделки между предприятиями учтены у продавца. Прямая логистика включает выплаты работникам, обработку груза и дорожные платежи. Финансирование услуг за вычетом возвратов может включать незакрытое эскроу. В инвестиции входят и покупки за счёт поддержки.',
+        ['Участник','Внешний сбыт','Предприятиям','Импорт','Энергия','Логистика','Финансирование услуг','Оплачено перевозчикам','Инвестиции'],
         [[name, *(money(r[k]) if k in r else None for k in ('externalSalesMinor','internalSalesMinor','importsMinor','energyMinor',
           'logisticsMinor','netServiceFundingMinor','servicePaidMinor','investmentMinor'))] for name, r in actors])
     if 'productSalesMinor' in total:
@@ -246,5 +250,5 @@ def tables(data):
         ('Показаны первые и последние шесть. Все интервалы доступны в analysis.json.' if shortened else ''),
         ['Тики','Штат','На работе','Загрузка, %','Мощность, %','Без сырья, %','Выпуск','Сбыт, мон.'],
         [[f"{r['startTick']+1}–{r['endTick']}", *(value(r[k]) for k in ('staff','working','advancePct','capacityPct','starvedPct','outputUnits')),
-          money(r['externalSalesMinor']+r['internalSalesMinor'])] for r in (windows[:6]+windows[-6:] if shortened else windows)])
+          money(r['externalSalesMinor']+r['internalSalesMinor']+r.get('residentIntervalMinor',0)+r.get('aidIntervalMinor',0))] for r in (windows[:6]+windows[-6:] if shortened else windows)])
     return result

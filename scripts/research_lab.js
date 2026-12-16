@@ -660,11 +660,48 @@ const actorTimeMetrics={
   ['model_fallback','Решения с fallback','решения',true],
   ['model_stale','Отклонённые по актуальности','решения',true]]
 };
-const cityTimeMetrics=[
+const cityChartGroups=[
+ ['Торговля',[
+ ['buy_orders','Заявки на покупку за окно','заявки'],['filled_orders','Исполненные заявки за окно','заявки'],
+ ['trading_pairs','Торговые пары за окно','пары'],['savings_minor','Импорт минус местная цена за окно','монеты'],
+ ['steel_price_minor','Импорт стали за единицу','монеты'],['plank_price_minor','Импорт доски за единицу','монеты'],
+ ['cement_price_minor','Импорт цемента за единицу','монеты'],['shortage_ticks','Дефицит импорта за окно','товаро-тики'],
+ ['resident_spent_minor','Покупки жителей за окно','монеты'],
+ ['municipal_food_minor','Продовольственная помощь за окно','монеты'],['business_sales_minor','Между предприятиями за окно','монеты'],
+ ['outside_sales_minor','Внешние продажи за окно','монеты'],['import_payments_minor','Платежи за импорт за окно','монеты'],
+ ]],
+ ['Деньги и потребности',[
+ ['city_payroll_minor','Фонд оплаты труда за окно','монеты'],['resident_budget_minor','Бюджет жителей','монеты'],
+ ['funded_income_minor','Направлено на покупки с начала','монеты'],['food_reserve','Запас помощи','порции'],
+ ['food_unmet','Открытая потребность в еде','порции'],['city_stock_in_minor','Внешний приток с начала','монеты'],
+ ['city_stock_out_minor','Внешний отток с начала','монеты'],
+ ['all_money_minor','Все денежные счета','монеты'],['cash_error_minor','Расхождение счетов','монеты'],
+ ['active_cash_minor','Доступно предпринимателям','монеты'],]],
+ ['Производство и снабжение',[
+ ['retained_staff','Ожидали работу, среднее','человек'],['actual_work','Работали за плату, среднее','человек'],
+ ['line_use_pct','Загрузка линий за окно','%'],['line_capacity_pct','Использование мощности за окно','%'],
+ ['starvation_pct','Остановки без сырья за окно','%'],['output_per_tick','Скорость выпуска','ед./тик'],
+ ['units_per_worker','Выпуск на 1000 оплаченных человеко-тиков','единицы'],
+ ['missing_output','Верхняя оценка потерь без сырья за окно','единицы'],
+ ['fulfillment_pct','Исполнено договоров за окно','%'],['delivery_time','Срок полной поставки, среднее','тики'],
+ ['incoming_ticks','Входящие рейсы за окно','тики'],['pickup_wait','До погрузки за окно','тики'],
+ ['delivery_cost_minor','Расходы на логистику за окно','монеты'],
+ ]],
+ ['Транспорт и дороги',[
+ ['owner_travel','Время владельцев в пути за окно','тики'],['vehicle_use_pct','Использование машин за окно','%'],
+ ['manual_legs','Плечи лично за окно','плечи'],['delegated_legs','Плечи с водителем за окно','плечи'],
+ ['empty_legs','Пустые плечи за окно','плечи'],['traffic_delays','Начало задержек за окно','случаи'],
+ ['remote_units','Дальняя добыча за окно','единицы'],['road_stages','Завершённые этапы дороги за окно','этапы'],
+ ['road_fees_minor','Плата за этапы дороги за окно','монеты'],['old_road_ticks','Время на старой дороге за окно','тики'],
+ ['old_road_cells','Путь по старой дороге за окно','клетки'],['vehicle_speed','Скорость транспорта','клетки/тик'],
+ ['payload_pct','Заполнение кузова','%'],['traffic_delay','Дольше всего в очереди','тики'],
+ ]],
+ ['Город',[
  ['city_capital_minor','Оценка капитала города','монеты'],['municipal_minor','Муниципальный капитал','монеты'],
  ['treasury_minor','Казна','монеты'],['city_cash_minor','Денежные средства участников, сумма','монеты'],
  ['population','Население','человек'],['employed','Нанятые работники','человек'],['vacancies','Доступные вакансии','места'],
  ['potential_capacity','Вместимость групп','места'],['harvested','Добыча','единицы',true],['produced','Производство','единицы',true]
+ ]]
 ];
 function mountTimeChart(container, groups, { actor='', main=false, visible=()=>true }={}){
  const id=main?'chart':'actor-chart';
@@ -689,7 +726,7 @@ function mountTimeChart(container, groups, { actor='', main=false, visible=()=>t
   for(const entry of entries){options.set(entry[0],entry);group.append(new Option(entry[1],entry[0]));}
   metric.append(group);
  }
- const cities=new Set(cityTimeMetrics.map(entry=>entry[0]));
+ const cities=new Set(cityChartGroups.flatMap(([,items])=>items.map(entry=>entry[0])));
  const colors=['#bcd1b6','#d5a48a','#b1a3d3','#8bb4d1','#ccb96f','#e393a0','#83c2b8'];
  let sequence=0, rendered='', pending='', scope='', points=[], actors=new Set();
  function fullRange(){first.value='0';last.value='';last.setCustomValidity('');}
@@ -740,7 +777,7 @@ function mountTimeChart(container, groups, { actor='', main=false, visible=()=>t
   points=lines.flatMap(line=>line.points);hover.textContent='';
   drawLines(canvas,lines,'Тик',label+' · '+unit);
   canvas.setAttribute('aria-label',label+' · '+unit+' · тики '+from+'–'+Math.min(to,data.horizon??to));
-  const meaning=interval?(view.value==='interval'?(city?' · изменение между записанными точками':' · за интервал до 60 тиков'):' · накоплено с начала'):'';
+  const meaning=data.source==='economy-diagnostics.json'?' · точка в конце каждого окна до 1000 тиков':interval?(view.value==='interval'?(city?' · изменение между записанными точками':' · за интервал до 60 тиков'):' · накоплено с начала'):'';
   note.textContent=points.length?'Источник: '+data.source+meaning+' · показаны крайние точки и экстремумы.':
    'Для этого показателя и диапазона нет записанных данных.';
  }
@@ -850,7 +887,7 @@ function mountOverviewCharts(container,zoom){
  return refresh;
 }
 const chart=mountTimeChart($('economy-time-chart'),[['Участники',actorTimeMetrics.overview.concat(actorTimeMetrics.labor.slice(0,1))],
- ['Город',cityTimeMetrics]],{main:true,visible:()=>detailTab==='analysis'});
+ ...cityChartGroups],{main:true,visible:()=>detailTab==='analysis'});
 async function loadProfiles(){
  profiles=await api('/api/profiles');for(const p of profiles)p.value=await api(query('/api/profile',{id:p.id}));
  const selectedProfile=$('city-model-profile').value;
@@ -1130,13 +1167,14 @@ function drawCityMap(map){
  if(canvas.dataset.map===map.id)return;
  const cell=10,ctx=canvas.getContext('2d');
  canvas.dataset.map=map.id;
+ $('map-main').hidden=!map.preview.main;
  canvas.width=map.width*cell;
  canvas.height=map.height*cell;
  canvas.setAttribute('aria-label',map.label+' · '+map.width+' × '+map.height+' · схема дорог, участков, ресурсов и города');
  ctx.fillStyle='#213934';ctx.fillRect(0,0,canvas.width,canvas.height);
  for(const [layer,cells] of Object.entries(map.preview)){
   ctx.fillStyle=getComputedStyle(canvas).getPropertyValue('--map-'+layer).trim();
-  const gap=layer==='roads'?0:1;
+  const gap=layer==='roads'||layer==='main'?0:1;
   for(const index of cells){
    const x=(index%map.width)*cell,z=Math.floor(index/map.width)*cell;
    ctx.fillRect(x+gap,z+gap,cell-gap*2,cell-gap*2);
@@ -1464,7 +1502,19 @@ async function submitCity(start){
 }
 bind('start-city',()=>submitCity(true));
 bind('queue-city',()=>submitCity(false));
+function showCityGuide(id){
+ const guide=catalog.city.guides?.[id],panel=$('city-guide');
+ panel.hidden=!guide;
+ panel.replaceChildren();
+ if(!guide)return;
+ for(const [key,label] of [['description','План'],['hypothesis','Гипотеза'],['metrics','Показатели'],['interpretation','Как читать результат']]){
+  const row=document.createElement('p'),heading=document.createElement('strong');
+  heading.textContent=label+' · ';
+  row.append(heading,guide[key]);panel.append(row);
+ }
+}
 function setCityForm(plan){
+ showCityGuide(plan.id);
  if(!$('city-update').hidden)return false;
  const map=catalog.city.maps.find(m=>m.path===plan.scenario||m.historical?.path===plan.scenario);
  // Непредставимые в короткой форме параметры сохраняются в расширенной редакции JSON.

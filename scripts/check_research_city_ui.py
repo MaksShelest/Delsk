@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""E5.4. Форма, копия прежней серии и измерения в настоящем Chromium."""
+"""E5.5. Форма, копия прежней серии и измерения в настоящем Chromium."""
 import argparse
 import json
 import tempfile
 import threading
+import zipfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 from research_lab import Lab
 from research_lab_server import make_server
 
-TRACT = 'scenarios/vnext/long-tract-v2.json'
+TRACT = 'scenarios/vnext/long-tract-v3.json'
 FIRST = 'scenarios/vnext/long-tract-v1.json'
-CURRENT = 'real-economy-v1-2'
+CURRENT = 'real-economy-v1-3'
 
 
 def verify_statuses(page):
@@ -42,7 +43,7 @@ def measure_run(page, lab, out):
     page.wait_for_selector('#live-progress')
     page.click('nav [data-page=queue]')
     page.wait_for_selector('#active-run .run-rates div:nth-child(2) strong:has-text("тик/с")', timeout=180000)
-    assert 'Реалистичная экономика 1.2' in page.inner_text('#active-run')
+    assert 'Реалистичная экономика 1.3' in page.inner_text('#active-run')
     assert 'Длинный тракт' in page.inner_text('#active-run')
     page.locator('#active-run').screenshot(path=out/'lab-active.jpg', quality=92)
     page.click('#active-run [data-control=paused]')
@@ -71,7 +72,7 @@ def check(page, lab, out, live):
         assert (data['scenario'], data['economy'], data['ticks']) == (TRACT, CURRENT, 10_000)
         assert page.input_value('#city-duration-unit') == '1' and 'economyName' not in data
         review = page.inner_text('#city-summary')
-        for label in ['Длинный тракт · 120 × 28', 'Реалистичная экономика 1.2', 'Актуальная',
+        for label in ['Длинный тракт · Версия 3 · 120 × 28', 'Реалистичная экономика 1.3', 'Актуальная',
                       '3 NPC', 'Алгоритмические', '42']:
             assert label in review, label
 
@@ -93,8 +94,28 @@ def check(page, lab, out, live):
         return [...node.querySelectorAll('tbody tr')].map(tr=>[...tr.cells].map(td=>td.textContent));
     }""")
     assert [r[-1] for r in lines]==['3','7','10','11'] and lines[2][4]=='5'
+    page.wait_for_selector('#city-comparison option[value=e55-versions]', state='attached')
+    plans = page.evaluate("labCatalog().city.comparisons.filter(p=>p.id.startsWith('e55-'))")
+    assert len(plans) == 17
+    for template in plans:
+        page.select_option('#city-comparison', template['id'])
+        assert plan() == dict(template, id='city-economy'), template['id']
+        assert 'Как читать результат' in page.inner_text('#city-guide')
+        assert not page.is_disabled('#start-city'), (template['id'], page.inner_text('#design-error'))
+        if template['id'] == 'e55-road':
+            assert page.locator('#axes input:checked').count() == 4
+            page.locator('#axes input[value=Highway]').uncheck()
+            assert plan()['factors'][0]['values'] == ['Dirt','OldRoad','Improved']
+            page.locator('#axes input[value=Highway]').check()
+            page.locator('#axes button').click()
+            page.click('#compare-road')
+            assert plan()['factors'][0]['values'] == ['Dirt','OldRoad','Improved','Highway']
+            page.locator('#group-factors').screenshot(path=out/'lab-surfaces.jpg', quality=89)
+        if template['id'] == 'e55-consumption':
+            page.screenshot(path=out/'lab-consumption.jpg', quality=89)
     for template in ('standard', 'industry', 'transport', 'sectors', 'competition', 'versions', 'labor'):
         page.select_option('#city-comparison', 'e54-'+template)
+        page.wait_for_function("() => !document.querySelector('#start-city').disabled")
         selected = plan()
         original = page.evaluate('id => labCatalog().city.comparisons.find(p=>p.id===id)', 'e54-'+template)
         assert selected == dict(original, id='city-economy'), selected
@@ -133,7 +154,7 @@ def check(page, lab, out, live):
     page.click('#group-map>summary')
     page.click('#city-preview summary')
     assert '11 участников' in page.inner_text('#city-geography')
-    assert page.get_attribute('#city-projection', 'data-map') == 'long_tract_v2'
+    assert page.get_attribute('#city-projection', 'data-map') == 'long_tract_v3'
     page.screenshot(path=out/'lab-map.jpg', quality=89)
     page.set_viewport_size(dict(width=360, height=800))
     assert page.evaluate('document.documentElement.scrollWidth') == 360
@@ -197,28 +218,75 @@ def check(page, lab, out, live):
     page.wait_for_selector('#queue-list [data-open]')
 
 
+def check_history(page, lab, out):
+    """Только готовая пара из check_research_lab_city.py --versions. Отдельно проверяем браузерные загрузки."""
+    series = next(s for s in lab.series if s['plan']['id'] == 'e55-versions')
+    job = next(j for j in series['jobs'] if j['factors']['profile'] == CURRENT and j['status'] == 'succeeded')
+    page.click('nav [data-page=catalog]')
+    page.evaluate('([id,job])=>window.openStudy(id,job)', [series['id'],job['id']])
+    def section(title):
+        return page.locator('#economy-report summary:has-text("'+title+'")')
+    page.wait_for_selector('#economy-report summary:has-text("Расчёты за товары")')
+    for title in ('Расчёты за товары', 'Денежный баланс', 'Бюджет жителей', 'Питание и социальная помощь'):
+        if not section(title).evaluate('s=>s.parentElement.open'):
+            section(title).click()
+    section('Расчёты за товары').evaluate('s=>s.scrollIntoView({block:"start"})')
+    page.screenshot(path=out/'lab-turnover.jpg', quality=92)
+    page.select_option('#chart-metric', 'resident_spent_minor')
+    page.click('#chart-load')
+    page.wait_for_selector('#chart-note:has-text("economy-diagnostics.json")')
+    if not page.locator('#analysis').evaluate('d=>d.open'):
+        page.click('#analysis>summary')
+    page.click('#copy-analysis')
+    page.wait_for_selector('#analysis-status:has-text("Отчёт скопирован")')
+    text = page.evaluate('navigator.clipboard.readText()')
+    assert all(t in text for t in ('Расчёты за товары', 'Денежный баланс', 'Бюджет жителей'))
+    def contents(markdown):
+        # Идентификатор и время формируются отдельно при каждом запросе.
+        return [s for s in markdown.splitlines() if not s.startswith('Формат 1 · снимок ')]
+    with page.expect_download() as save:
+        page.click('#save-analysis')
+    assert save.value.suggested_filename.endswith('.md')
+    assert contents(save.value.path().read_text(encoding='utf-8-sig')) == contents(text)
+    with page.expect_download() as package:
+        page.click('#pack-analysis')
+    assert package.value.suggested_filename.endswith('.zip')
+    with zipfile.ZipFile(package.value.path()) as archive:
+        manifest = json.loads(archive.read('manifest.json'))
+        assert not archive.testzip() and not manifest['incomplete']
+        assert contents(archive.read('report.md').decode()) == contents(text)
+        print('Завершённая попытка', job['id'], '· символов Markdown', len(text), '· файлов', len(manifest['files']))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--chromium', required=True)
     parser.add_argument('--live', action='store_true', help='Запустить настоящий мир и проверить обе скорости')
+    parser.add_argument('--history', type=Path, help='Путь к versions после проверки --versions')
     args = parser.parse_args()
+    if args.history and (args.live or not (args.history/'queue.json').is_file()):
+        parser.error('Для проверки истории нужна готовая очередь без ключа --live')
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
-        lab = Lab(Path(work), interactive=True)
-        lab.views.save_profile(dict(kind='balance', name='Моя экономика',
-                                    value=dict(profile='ordinary-current', changes={})))
+        lab = Lab(args.history.resolve() if args.history else Path(work), interactive=True)
+        if not args.history:
+            lab.views.save_profile(dict(kind='balance', name='Моя экономика',
+                                        value=dict(profile='ordinary-current', changes={})))
         server = make_server(lab, 0)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             browser = pw.chromium.launch(executable_path=args.chromium)
-            page = browser.new_page(viewport=dict(width=1400, height=940))
+            page = browser.new_page(viewport=dict(width=1400, height=940), permissions=['clipboard-read','clipboard-write'])
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
             page.set_default_timeout(60000)
             page.goto(f'http://127.0.0.1:{server.server_port}/')
             assert not errors, errors
-            check(page, lab, args.output, args.live)
+            if args.history:
+                check_history(page, lab, args.output)
+            else:
+                check(page, lab, args.output, args.live)
             assert not errors, errors
             print('Chromium', browser.version, '· проверка формы пройдена')
             browser.close()

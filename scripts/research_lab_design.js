@@ -8,8 +8,16 @@ window.designLab=(()=>{
   saw_planks:'Распиловка досок',extract_forest:'Лесозаготовительная техника',extract_mine:'Горная техника',extract_field:'Полевая техника',extract_dairy:'Молочная техника',
   wood:'Древесина',stone:'Камень',grain:'Зерно',milk:'Молоко',beet:'Свёкла',sand:'Песок',iron_ore:'Железная руда',copper_ore:'Медная руда',
   'continuous-production-v1':'Непрерывное производство','demand-liquidity-v2':'Спрос и ликвидность','strategic-medium-v1':'Стратегия E3',
-  true:'Да',false:'Нет'};
+  Dirt:'Грунтовая',OldRoad:'Старая дорога',Improved:'Улучшенная',Highway:'Шоссе',true:'Да',false:'Нет'};
  const titles={
+  mainRoadSurface:'Покрытие магистрали',ticks:'Продолжительность работ',cityPlanning:'Планирование городской экономики',
+  wagePercent:'Доля зарплат на покупки, %',dynamicShare:'Доля по доходу на жителя',aidPercent:'Доля свободной казны, %',
+  reserveLimit:'Максимум порций в резерве',targetedAid:'Адресная помощь',pricePercent:'Цена для жителей, % от базовой',
+  peoplePerPortion:'Жителей на порцию',dairyPercent:'Доля молочных продуктов, %',aidPricePercent:'Цена помощи, % от базовой',
+  targetBatches:'Целевой запас в партиях',reviewTicks:'Период пересмотра',safetyBatches:'Страховой запас в партиях',
+  dispatchLoadPercent:'Заполнение для отправки, %',localOrders:'Местные заявки на пополнение',
+  enabled:'Изменение условий импорта',shortagePeriods:'Периодов дефицита',cyclePeriods:'Длина цикла поставок',
+  priceSwingPercent:'Изменение цены, %',volumeSwingPercent:'Изменение объёма, %',spreadPercent:'Размер надбавки, %',
   retentionTicks:'Удержание без оплаты',attritionTicks:'Срок усиленного оттока',migrationEmploymentPercent:'Порог занятости для роста, %',
   useCalendarGrowth:'Рост населения по календарю',investmentHorizonTicks:'Горизонт вложений, тики',strategicHorizonTicks:'Горизонт вложений стратегии E3, тики',
   industry:'Стартовая отрасль',npcCount:'Число NPC',industrialPlanning:'Планирование снабжения 1.2',useLegacyInvestment:'Выбор инвестиций 1.1',
@@ -105,6 +113,15 @@ window.designLab=(()=>{
   el.insertAdjacentHTML('beforebegin',hint(text));
  }
  const effects={
+  targetBatches:'Ноль поручает расчёт запаса программе. Положительное число задаёт число партий.',
+  localOrders:'Разрешает повторный заказ недостающего сырья с резервом оплаты.',
+  wagePercent:'В местный бюджет поступает только доля фактически выплаченной зарплаты.',
+  dynamicShare:'Вместо фиксированной доли использует доход на жителя за последний период.',
+  aidPercent:'Предел расходов на продовольствие из имеющихся свободных денег. Ноль отключает помощь.',
+  targetedAid:'Разрешает раздачу сверх пополнения ограниченного резерва.',
+  reserveLimit:'Ноль отключает накопление дополнительного продовольственного запаса.',
+  shortagePeriods:'Число периодов без пополнения. Ограничение относится к конкретному товару.',
+  spreadPercent:'Масштаб надбавки столицы. Сто процентов сохраняют исходную надбавку.',
   industry:'Меняет стартовую производственную цепочку участника.',preferredInput:'Направляет выбор сырья при добыче и закупке.',
   cashReserveMinor:'Защищает часть денег от необязательных покупок.',batchQuantity:'Более крупная партия дольше занимает склад и связывает деньги.',
   decisionIntervalTicks:'Больший интервал снижает частоту пересмотра действий.',blockedRetryTicks:'Откладывает повтор после отказа.',
@@ -289,9 +306,11 @@ window.designLab=(()=>{
   axes.push({path,label,values,choices});renderAxes();$('group-factors').open=true;refreshCity();
  }
  const industries=['woodworking','food','dairy','materials'];
+ const surfaces=['Dirt','OldRoad','Improved','Highway'];
  function renderAxes(){
   const labels=new Map(schema?rows('balance').map(r=>['world.'+r.path,r.label+(unit(r.key)?' · '+unit(r.key):'')]):[]);
   function axisName(a){
+   if(a.path==='map.mainRoadSurface')return titles.mainRoadSurface;
    if(a.path==='profile')return 'Экономический профиль';
    if(a.path==='ordinary.npcCount')return 'Число NPC · первые участники из списка';
    if(labels.has(a.path))return labels.get(a.path);
@@ -306,6 +325,7 @@ window.designLab=(()=>{
   const keys=designProfiles(),other=keys.find(k=>k!==profile());
   addAxis('profile','Экономический профиль',[profile(),other],keys);
  });
+ bind('compare-road',()=>addAxis('map.mainRoadSurface',titles.mainRoadSurface,[...surfaces],surfaces));
  bind('compare-count',()=>addAxis('ordinary.npcCount',null,[...new Set([3,count()])]));
  $('axes').onclick=e=>{if(e.target.matches('button')){axes.splice(+e.target.parentElement.dataset.i,1);renderAxes();refreshCity();}};
  $('axes').oninput=e=>{
@@ -398,6 +418,8 @@ window.designLab=(()=>{
   if(value('labor.mobilityNumerator')>value('labor.mobilityDenominator'))return 'Рынок труда · числитель выше знаменателя';
   if(value('labor.growthPeriodTicks')<value('labor.stepTicks'))return 'Рынок труда · период роста короче шага рынка';
   if(value('labor.industrial.attritionTicks')<=value('labor.industrial.retentionTicks'))return 'Рынок труда · срок оттока должен превышать срок удержания';
+  if(axes.some(a=>a.path==='map.mainRoadSurface')&&!catalog.city.maps.find(m=>m.path===$('city-map').value)?.preview.main)
+   return 'Выберите карту с выделенной магистралью или удалите сравнение покрытий';
   const counts=axes.find(a=>a.path==='ordinary.npcCount')?.values;
   if(counts?.some(n=>n<3||n>count()))return 'В каждом варианте нужно от 3 до '+count()+' NPC. Состав меняется в разделе «Участники и NPC».';
   if(counts&&axes.some(a=>a.path.startsWith('actor.')&&Number(a.path.split('.')[1])>Math.min(...counts)+1))return 'Изменяемый NPC должен участвовать в каждом варианте';
@@ -405,7 +427,7 @@ window.designLab=(()=>{
   for(const a of axes.filter(a=>a.path.startsWith('world.'))){
    const field=schema.fields[a.path.slice(6)];
    if(!field)return 'Параметр сравнения отсутствует в профиле · '+a.path;
-   if(field.range&&a.values.some(v=>v<field.range[0]||v>field.range[1]))return 'Штат вне диапазона '+field.range.join('–');
+   if(field.range&&a.values.some(v=>v<field.range[0]||v>field.range[1]))return (titles[field.key]??field.key)+' вне диапазона '+field.range.join('–');
   }
   if(axes.some(a=>!a.values.length||a.values.length>32||new Set(a.values).size!==a.values.length||!a.choices&&a.values.some(v=>!Number.isSafeInteger(v)||v<0)))return 'Проверьте значения факторов';
   if(combinations()>64||runs()>10000)return 'Лимит 64 комбинации и 10 000 прогонов';
@@ -426,6 +448,8 @@ window.designLab=(()=>{
   sum('map',$('city-map').selectedOptions[0]?.textContent+(profile()==='historical'?'':' · '+title($('city-industry').value)));
   sum('economy',(balanceName||profileLabel(profile()))+(Object.keys(balance).length?' · изменено '+Object.keys(balance).length:''));
   $('compare-profile').disabled=profile()==='historical';
+  $('compare-road').hidden=!catalog?.city.maps.find(m=>m.path===$('city-map').value)?.preview.main;
+  $('compare-road').disabled=axes.some(a=>a.path==='map.mainRoadSurface');
   $('compare-count').disabled=$('single-changes').disabled=profile()==='historical';
   $('factor-method').textContent=single()?'Контроль · '+axes.map(a=>a.path==='profile'?profileLabel(a.values[0]):title(String(a.values[0]??'—'))).join(' / ')+'. Каждый следующий вариант меняет один параметр.':'Будут проверены все сочетания значений.';
   sum('actors',count()+' NPC · шаблонов '+new Set(active().map(a=>a.template)).size);
@@ -447,6 +471,7 @@ window.designLab=(()=>{
     const next=await api(query('/api/design',{profile:requested}));
     if(requested!==profile())return;
     schema=next;loaded=requested;
+    catalog.city.guides={...catalog.city.guides,...next.guides};
     for(const plan of (next.plans??[]).slice().reverse()){
      if(catalog.city.comparisons.some(p=>p.id===plan.id))continue;
      catalog.city.comparisons.unshift(plan);
@@ -461,7 +486,7 @@ window.designLab=(()=>{
   actors=plan.design?clone(plan.design.actors):[];selected=0;balance=clone(plan.design?.economy??{});balanceName=plan.economyName??'';
   axes=clone(plan.factors??[]);panels.clear();
   $('single-changes').checked=plan.design?.oneAtATime??false;
-  for(const a of axes)a.choices=a.path==='profile'?designProfiles():typeof a.values[0]==='boolean'?[false,true]:a.path.endsWith('.industry')?industries:a.path.endsWith('.template')?['Easy','Medium','Hard','Strategic E3','reference-v1','custom']:null;
+  for(const a of axes)a.choices=a.path==='map.mainRoadSurface'?surfaces:a.path==='profile'?designProfiles():typeof a.values[0]==='boolean'?[false,true]:a.path.endsWith('.industry')?industries:a.path.endsWith('.template')?['Easy','Medium','Hard','Strategic E3','reference-v1','custom']:null;
  }
  function apply(plan){
   if(!opened)return plan;

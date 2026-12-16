@@ -202,7 +202,7 @@ def report(folder):
     elif metrics['kind'] == 'treasury':
         limitations.append(metrics['note'])
         limitations.append('Колонка participant_cash_minor — баланс личного счёта первого участника. Источник его решений задан планом.')
-        limitations.append('Колонка wages_minor — баланс WagesSink, уже выплаченные зарплаты, а не ставка.')
+        limitations.append('Колонка wages_minor — выплаченные зарплаты до расходования дохода жителями. Баланс WagesSink уже уменьшен на покупки жителей.')
     if treasury is None:
         limitations.append('Баланс счёта казны в итоговом снимке не найден.')
     if municipal is not None and treasury is not None and municipal != treasury:

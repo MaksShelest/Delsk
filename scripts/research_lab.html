@@ -32,6 +32,7 @@
 <div class="panel city-setup"><button class="quiet" style="float:right" id="city-back">К выбору опыта</button><h2 tabindex="-1" id="city-heading">Экономика города</h2>
 <div class="design-tools"><button class="quiet" type="button" id="city-reset">Сбросить параметры нового исследования</button><button id="expand-city">Раскрыть всё</button><button id="fold-city">Свернуть всё</button></div>
 <label>Шаблон исследования<select id="city-comparison"><option value="">Выберите готовый план…</option></select></label>
+<div id="city-guide" hidden role="status"></div>
 <details class="design-group" id="group-general" open><summary>Общие параметры<span id="sum-general"></span></summary>
 <div class="form-grid">
 <label>Название<input id="city-title" value="Экономика города" maxlength="80"></label>
@@ -50,7 +51,7 @@
 <p id="city-geography"></p>
 <details id="city-preview"><summary>Схема карты</summary>
 <canvas id="city-projection" role="img"></canvas>
-<div class="map-key"><span>Дороги</span><span>Промышленные участки</span><span>Ресурсы</span><span>Город</span></div>
+<div class="map-key"><span>Дороги</span><span>Промышленные участки</span><span>Ресурсы</span><span>Город</span><span id="map-main" hidden>Старая дорога</span></div>
 </details>
 <div class="form-grid"><label>Стартовая отрасль<select id="city-industry"><option value="woodworking">Деревообработка</option><option value="food">Пища</option><option value="dairy">Молочное производство</option><option value="materials">Строительные материалы</option></select></label><label>Человеческий участник<select id="city-human"><option value="ballot-only">Только голосование</option><option value="algorithmic">Алгоритмическое управление</option></select></label><label>Кандидат<select id="city-candidate"></select></label><label class="inline"><input id="city-auto" type="checkbox" checked>Автоматическое голосование</label><label class="inline"><input id="city-continue" type="checkbox" checked>Продолжать после победы</label></div><p id="city-note"></p>
 </details>
@@ -76,7 +77,7 @@
 <p>Кнопка «±» добавляет параметр для сравнения. Все варианты используют одни и те же seed. Доступно до 6 осей и 64 комбинаций.</p>
 <label class="inline"><input id="single-changes" type="checkbox">По одному изменению относительно первых значений</label>
 <p id="factor-method"></p>
-<button id="compare-profile">Сравнить профили</button> <button id="compare-count">Сравнить число NPC</button><div id="axes"></div>
+<button id="compare-profile">Сравнить профили</button> <button id="compare-count">Сравнить число NPC</button> <button id="compare-road" hidden>Сравнить покрытия</button><div id="axes"></div>
 </details>
 <details class="design-group" id="group-record"><summary>Запись и диагностика<span id="sum-record"></span></summary>
 <details><summary>Сохранение результатов и состояния для 3D</summary><div class="form-grid">

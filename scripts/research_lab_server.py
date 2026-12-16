@@ -162,13 +162,19 @@ def make_server(lab, port=8765):
                 if path=='/api/design':
                     from research_lab import read, economy_source, ORDINARY_PROFILES
                     from research_design import economy_fields, TEMPLATES
-                    from research_lab_presets import INDUSTRIAL_PROFILE, industrial_plans
+                    from research_lab_presets import INDUSTRIAL_PROFILE, LIVING_PROFILE, industrial_plans, living_plans
                     name = q.get('profile')
                     if name not in ORDINARY_PROFILES:
                         raise ValueError('Неизвестный профиль')
                     profile = read(economy_source(dict(economy=name, ordinaryNpcCount=3), lab.workspace))
                     plans = industrial_plans(profile) if name == INDUSTRIAL_PROFILE else []
-                    return self.send(200, dict(fields=economy_fields(profile), templates=TEMPLATES, npc=profile['npc'], plans=plans))
+                    guides = {}
+                    if name == LIVING_PROFILE:
+                        plans, guides = living_plans(profile)
+                        previous = read(economy_source(dict(economy=INDUSTRIAL_PROFILE, ordinaryNpcCount=3), lab.workspace))
+                        plans += industrial_plans(previous)
+                    return self.send(200, dict(fields=economy_fields(profile), templates=TEMPLATES, npc=profile['npc'],
+                                               plans=plans, guides=guides))
                 if path=='/api/profiles':return self.send(200,lab.views.profiles())
                 if path=='/api/profile':
                     from research_lab import read

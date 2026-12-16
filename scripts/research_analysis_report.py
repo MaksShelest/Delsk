@@ -72,7 +72,8 @@ SPECIALTIES = {'woodworking': 'деревообработка', 'food': 'пищ�
 GOALS = {'Idle': 'ожидание', 'SellProvincialOutput': 'сбыт продукции в регионе', 'BuildProduction': 'строительство производства',
          'SelectRecipe': 'выбор рецепта', 'AdjustWage': 'пересмотр зарплаты', 'Expansion': 'расширение',
          'BuyHandcart': 'покупка тележки', 'BuyVehicle': 'покупка машины', 'StageOutputAtExchange': 'доставка на биржу'}
-MONEY = {'CapitalSettlement': 'сбыт в столицу', 'DeliveryPayment': 'поставки', 'PickupPayment': 'выкуп на рынке',
+MONEY = {'ResidentPurchase': 'жители', 'MunicipalFood': 'продовольственная помощь',
+         'CapitalSettlement': 'сбыт в столицу', 'DeliveryPayment': 'поставки', 'PickupPayment': 'выкуп на рынке',
          'ProvincialOutputPurchase': 'региональный сбыт', 'ProvincialParcelGrant': 'поддержка на землю',
          'ProvincialOperatingReserve': 'стартовый резерв', 'ProvincialConstructionGrant': 'поддержка на стройку',
          'Energy': 'энергия', 'Wages': 'зарплаты', 'LogisticsWages': 'зарплаты логистики',
