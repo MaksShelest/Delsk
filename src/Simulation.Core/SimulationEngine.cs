@@ -512,6 +512,12 @@ public sealed partial class SimulationEngine
         if(CaptureStartingSpecializations() is { } chosen)payload=new{Payload=payload,StartingSpecializations=chosen};
         if(CaptureProvincialSupport() is { } program)payload=new{Payload=payload,ProvincialSupport=program};
         if(CaptureHandcarts() is { } carts)payload=new{Payload=payload,Handcarts=carts};
+        // Срок удержания зависит от последнего оплаченного тика группы. Индекс
+        // восстанавливается из журнала, дублировать дату в каждом срезе найма не нужно.
+        if (_config.Labor?.Industrial is not null)
+            payload = new { Payload = payload, LastCrewPayments = world.EmploymentGroups
+                .Where(g => g.Role is EmploymentRole.Production or EmploymentRole.Extraction)
+                .Select(g => LastCrewPayment(g.Id.Value)).ToArray() };
         var travel = TravelDeviation();
         if (travel is not null) payload = new { Payload = payload, Travel = travel };
         if (measured is null) return ScenarioValidation.Hash(payload, options);

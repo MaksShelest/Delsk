@@ -84,18 +84,22 @@ public static class OrdinaryNewGame
         bool vnext=economy.VNext is not null;
         if(vnext && (vnextBalance is null || vnextBalance.SourceSha256!=economy.VNext!.SourceSha256))throw new ArgumentException("A2 projection requires its verified full balance for new-game aggregates");
         var globals=vnextBalance?.EconomyGlobals;
-        bool custom = economy.Id == VNextLabEconomyProfile.CustomId;
+        // В промышленных и лабораторных профилях население задаётся на участника.
+        // Старые карты без проекции по-прежнему задают базу на четверых.
+        bool custom = economy.Id == VNextLabEconomyProfile.CustomId || economy.World.Labor.Industrial is not null;
         long perActor = custom ? economy.World.Population : globals?.StartPopulationPerParticipant ?? 0;
-        long limit = custom ? economy.World.Labor.MaximumPopulation ?? globals!.MaxPopulationPerParticipant : globals?.MaxPopulationPerParticipant ?? 0;
-        long population=vnext?checked(perActor*count):Scale(baseScenario.Population,count);
-        long? maximum=vnext?checked(limit*count):baseScenario.Labor?.MaximumPopulation is {} max?Scale(max,count):null;
+        long? limit = custom ? economy.World.Labor.MaximumPopulation ?? globals?.MaxPopulationPerParticipant : globals?.MaxPopulationPerParticipant;
+        long basePopulation = vnext || custom ? checked(perActor * 4) : baseScenario.Population;
+        long? baseMaximum = vnext || custom ? checked(limit * 4) : baseScenario.Labor?.MaximumPopulation;
+        long population = Scale(basePopulation, count);
+        long? maximum = baseMaximum is { } max ? Scale(max, count) : null;
         long treasury=Scale(vnext?globals!.StartTreasuryMinorPer4Participants:baseScenario.StartingTreasuryMinor,count);
         var scenario=baseScenario with {Seed=seed,MaxTicks=PlayHorizonTicks,Participants=actors,Plots=baseScenario.Plots is null?null:plots.ToArray(),
             Economy=baseScenario.Economy?.ProductionContent is {} content?baseScenario.Economy with{ProductionContent=content with{Imports=[..content.Imports.Select(i=>i with{Package=checked(i.Package*((count+3)/4))})]}}:baseScenario.Economy,
             Population=population,Labor=(baseScenario.Labor??new()) with {MaximumPopulation=maximum},StartingTreasuryMinor=treasury,
             CapitalDemand=baseScenario.CapitalDemand is {} demand?demand with {BootstrapBaseBudgetMinor=Scale(demand.BootstrapBaseBudgetMinor,count)}:null,
             NewGame=new("ordinary-setup-1",options.HumanActorId,options.Difficulty,map.Id,VNextBalanceReader.Digest(VNextSupportedProfile.Serialize(economy)),legacy?"legacy-default":"startup-rotation-1",
-                vnext?checked(perActor*4):baseScenario.Population,vnext?checked(limit*4):baseScenario.Labor?.MaximumPopulation,vnext?globals!.StartTreasuryMinorPer4Participants:baseScenario.StartingTreasuryMinor,baseScenario.CapitalDemand?.BootstrapBaseBudgetMinor)};
+                basePopulation,baseMaximum,vnext?globals!.StartTreasuryMinorPer4Participants:baseScenario.StartingTreasuryMinor,baseScenario.CapitalDemand?.BootstrapBaseBudgetMinor)};
         bool realMovement = scenario.Economy?.Movement == MovementRules.Real;
         if (realMovement && options.MovementVersion != 2) throw new ArgumentException("Real Economy requires Movement2");
         scenario=scenario with{Economy=(scenario.Economy??new()) with{Movement=realMovement?MovementRules.Real:options.MovementVersion==1?MovementRules.H2:MovementRules.I1,

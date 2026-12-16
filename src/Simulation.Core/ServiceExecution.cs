@@ -132,7 +132,9 @@ public sealed partial class SimulationEngine
     private long ServiceHandlingPower(ServiceOrder o,bool loading,bool returning)
     {
         var v=_vehicles[o.Quote.Terms.VehicleId];long inventory=loading?o.Quote.Terms.Source.Value:returning?_serviceRuns[o.Id].ReturnInventory.Value:o.Quote.Terms.Destination.Value;
-        long extra=0;if(inventory!=0&&ServicePlatform(inventory,o.Customer.Value,o.Carrier.Value).Power>0)extra=PlatformPower(inventory);
+        long extra = 0;
+        if (inventory != 0 && (Labor.Industrial is not null || ServicePlatform(inventory,o.Customer.Value,o.Carrier.Value).Power > 0))
+            extra = PlatformPower(inventory, o);
         return checked(VehicleHandlingPower(v)+extra);
     }
     private void AdvanceServiceHandling()

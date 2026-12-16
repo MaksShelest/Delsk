@@ -57,7 +57,7 @@ public sealed partial class SimulationEngine
         foreach (var w in _workshopInstallations.Values.Where(w => w.EndTick <= Tick).OrderBy(w => w.Id).ToArray())
         {
             var parent = _enterprises[w.Enterprise.Value];
-            var definition = parent.Definition with { Id = w.Id, Staff = 0, Capacity = 5, Enabled = false };
+            var definition = parent.Definition with { Id = w.Id, Staff = 0, Enabled = false };
             _additionalWorkshops.Add(w.Id, new(definition, parent.Input, parent.Output, parent.Recipe));
             _workshopParents.Add(w.Id, parent.Definition.Id); _workshopInstallations.Remove(w.Id);
             Emit("WorkshopOutfitCompleted", parent.Definition.OwnerId, parent.Definition.Id, quantity: w.Id);
@@ -73,7 +73,8 @@ public sealed partial class SimulationEngine
             throw new RuleViolation("NotAvailable");
         var from = ProductionUnit(fromId);
         long q = c.Action.Quantity;
-        if (q <= 0 || q > from.Group.Headcount || q > to.Group.Capacity - to.Group.Headcount) throw new RuleViolation("InvalidStaffTransfer");
+        int limit = EconomyRules.Workshops!.StaffLimit.HasValue ? to.Recipe.RequiredStaff : to.Group.Capacity;
+        if (q <= 0 || q > from.Group.Headcount || q > limit - to.Group.Headcount) throw new RuleViolation("InvalidStaffTransfer");
         // Only existing employees of this enterprise move; no hiring or population creation.
         from.Group.Headcount -= (int)q; to.Group.Headcount += (int)q;
         Emit("EmploymentChanged", actor.Id, fromId, quantity: -q, command: c.CommandId);
@@ -128,7 +129,7 @@ public sealed partial class SimulationEngine
         foreach (var e in ProductionUnits())
         {
             long parentId = ProductionParent(e.Definition.Id);
-            if (!_enterprises.TryGetValue(parentId, out var parent) || e.Group.Capacity != 5 || e.Definition.WorkRateMultiplier != 1 ||
+            if (!_enterprises.TryGetValue(parentId, out var parent) || e.Group.Capacity != EconomyRules.Workshops!.Places || e.Definition.WorkRateMultiplier != 1 ||
                 parent.Input != e.Input || parent.Output != e.Output || parent.Definition.OwnerId != e.Definition.OwnerId || parent.Definition.Position != e.Definition.Position ||
                 Demolished(parentId) && (e.Enabled || e.Batch is not null || e.Group.Headcount != 0)) throw new CheckpointException("InvalidWorkshopReference");
             if (e != parent && (!_buildings.ContainsKey(parentId) || !_events.Any(v => v.Type == "WorkshopOutfitCompleted" && v.EntityId == parentId && v.Quantity == e.Definition.Id)))
@@ -159,6 +160,7 @@ public static partial class ScenarioValidation
     private static void ValidateWorkshopContent(ScenarioDefinition s)
     {
         bool enabled = s.Economy?.Workshops is not null;
+        var rules = s.Economy?.Workshops;
         foreach (var t in s.BuildingTypes ?? [])
         {
             if (!enabled && (t.WorkshopOutfit is not null || t.Levels.Any(l => l.WorkshopSlots != 0)))
@@ -167,7 +169,7 @@ public static partial class ScenarioValidation
             foreach (var l in t.Levels)
             {
                 int cells = l.WorkshopSlots == 1 ? 1 : l.WorkshopSlots + 1;
-                if (l.WorkshopSlots is < 1 or > 5 || (l.Footprint.IsDefault?t.Footprint.Length:l.Footprint.Length) < cells || l.StaffCapacity != 5 || l.WorkRateMultiplier != 1)
+                if (l.WorkshopSlots is < 1 or > 5 || (l.Footprint.IsDefault?t.Footprint.Length:l.Footprint.Length) < cells || l.StaffCapacity != rules!.Places || l.WorkRateMultiplier != 1)
                     throw new ArgumentException("Invalid ready workshop places or staffing");
             }
             if (t.WorkshopOutfit is { } o && (o.PriceMinor <= 0 || o.Ticks is < 1 or > 1000000 || o.Materials.IsDefaultOrEmpty ||
@@ -175,12 +177,12 @@ public static partial class ScenarioValidation
                 o.Materials.Select(m => m.ItemId).Distinct(StringComparer.Ordinal).Count() != o.Materials.Length))
                 throw new ArgumentException("Invalid workshop outfit");
         }
-        if (enabled && s.Enterprises.Any(e => e.Capacity != 5 || e.WorkRateMultiplier != 1))
-            throw new ArgumentException("Workshop staffing requires five real places per equipped workshop");
+        if (enabled && s.Enterprises.Any(e => e.Capacity != rules!.Places || e.WorkRateMultiplier != 1))
+            throw new ArgumentException("Workshop capacity differs from the profile");
         if (enabled)
             foreach (var recipe in s.Recipes)
             {
-                if (s.Economy!.Workshops!.RecipeStaffing && (recipe.RequiredStaff is < 1 or > 5 || recipe.MinimumStaff != 1))
+                if (rules!.RecipeStaffing && (recipe.RequiredStaff > rules.Places || rules.StaffLimit is null && recipe.MinimumStaff != 1))
                     throw new ArgumentException("Recipe staffing must fit the workshop");
                 _ = checked(recipe.FullStaffTicks * 100);
             }

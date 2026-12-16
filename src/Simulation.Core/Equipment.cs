@@ -119,6 +119,7 @@ public sealed partial class SimulationEngine
         if(e.Deployed is not null && e.Mode==EquipmentMode.Personal){e.Reason=e.PersonalJobId!=0?"Working":EquipmentFull(e)?"NoOutputSpace":"PersonalMode";return;}
         if (e.Mode != EquipmentMode.Automatic)
         { e.Reason = e.Mode == EquipmentMode.Off ? "UserPaused" : "PersonalMode"; return; }
+        if (Labor.Industrial is not null && e.Group.Wage == 0) { e.Reason = "NoPaidOffer"; return; }
         if (e.Motion is not null || e.MovedAtTick == Tick) return;
         var level = e.Characteristics;
         if (e.Batch is null && !EquipmentFull(e) && _resources[(e.Position,EquipmentItem(e))].Stock - ResourceReserved(e.Position,EquipmentItem(e)) < level.CycleQuantity)

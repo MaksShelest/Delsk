@@ -7,7 +7,14 @@ public sealed partial class SimulationEngine
         if((PreparingDemolition(ProductionParent(e.Definition.Id))||PreparingDevelopment(ProductionParent(e.Definition.Id)))&&e.Batch is null){e.Enabled=false;e.Reason=PreparingDemolition(ProductionParent(e.Definition.Id))?"PreparingDemolition":"PreparingDevelopment";return;}
         if(Modernizing(e.Definition.Id)){e.Reason="ConstructionInProgress";return;}
         if (!e.Enabled) { e.Reason = "UserPaused"; return; }
-        if (e.Group.Headcount < (ParallelWorkshops ? 1 : e.Recipe.MinimumStaff)) { e.Reason = "NoStaff"; return; }
+        bool industrial = EconomyRules.Workshops?.StaffLimit.HasValue == true;
+        if (industrial && e.Group.Wage == 0) { e.Reason = "NoPaidOffer"; return; }
+        if (e.Group.Headcount < ProductionMinimum(e))
+        {
+            // При пустом складе найм ещё закрыт. Покажем именно причину закрытия.
+            e.Reason = industrial && VacancyReason(e) is { } reason and not "Ready" ? reason : "NoStaff";
+            return;
+        }
         try
         {
             bool starting = e.Batch is null;
@@ -22,7 +29,7 @@ public sealed partial class SimulationEngine
             long nextEnergy = ParallelWorkshops ? checked((long)((Int128)service * nextWork / 100)) : checked((long)((Int128)e.Recipe.EnergyPerBatchMinor * nextWork / required));
             long energy = checked(nextEnergy - (e.Batch?.EnergyPaid ?? 0));
             long wageRate = ParallelWorkshops ? e.Batch?.Terms?.WageMinor ?? e.Group.Wage : e.Group.Wage;
-            long wage = checked(e.Group.Headcount * wageRate);
+            long wage = checked(EmployedOnRecipe(e, e.Group.Headcount) * wageRate);
             long newTotalEnergy = checked(e.EnergyPaid + energy);
             var consumed = starting ? e.Recipe.Ingredients.ToDictionary(i=>i.ItemId,i=>checked(_flows[i.ItemId].RecipeInput+i.Quantity),StringComparer.Ordinal) : null;
             bool complete = nextWork == required;

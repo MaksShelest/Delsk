@@ -100,10 +100,16 @@ public record EquipmentTypeDefinition(string Id, string ItemId, EquipmentLevelDe
     public string[] CompatibleItems() => Items.IsDefault || Items.IsEmpty ? [ItemId] : Items.ToArray();
 }
 public record CapitalOfferDefinition(long Id, string ItemId, long Quantity, long UnitPriceMinor, Cell Position);
+public sealed record IndustrialLaborRules(int RetentionTicks = 60, int AttritionTicks = 180, int MigrationEmploymentPercent = 80,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool UseCalendarGrowth = false);
 public record LaborSettings(int StepTicks = 10, int SalaryChangeDelayTicks = 20,
     int MobilityNumerator = 1, int MobilityDenominator = 10,
     int GrowthPeriodTicks = 120, long GrowthPerPeriod = 1,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] long? MaximumPopulation = null);
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] long? MaximumPopulation = null)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public IndustrialLaborRules? Industrial { get; init; }
+}
 public enum EmploymentRole { Production, Logistics, Extraction, Handling, RoadWorks, DeliveryService }
 public record ScenarioDefinition(string Id, ulong Seed, int MapWidth, int MapHeight, Cell[] BlockedCells,
     ItemDefinition[] Items, RecipeDefinition[] Recipes, ParticipantDefinition[] Participants,
