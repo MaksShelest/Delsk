@@ -138,7 +138,7 @@ public partial class ParticipantMarketTablet : VBoxContainer
             foreach(Node n in _ownOffers.GetChildren()){_ownOffers.RemoveChild(n);n.QueueFree();}
             _ownOffers.AddChild(TabletDesign.Heading(L("Мои опубликованные лоты","My published lots"),22));
             var mine=market.Offers.Where(o=>o.Seller==_view.Participant.Id).ToArray();
-            foreach(var own in mine)_ownOffers.AddChild(new Label{Text="#"+own.Id+" · "+PlayerText.Item(_language,own.ItemId)+" ×"+own.Quantity+" · "+PlayerText.Money(own.BasePriceMinor, _language)+" · "+(own.Status==MarketOfferStatus.Closed?L("Закрыт","Closed"):own.Status==MarketOfferStatus.Auction?L("Аукцион","Auction"):L("Сбор заявок","Collecting requests")),AutowrapMode=TextServer.AutowrapMode.WordSmart});
+            foreach(var own in mine)_ownOffers.AddChild(new Label{Text=PlayerText.Item(_language,own.ItemId)+" ×"+own.Quantity+" · "+PlayerText.Money(own.BasePriceMinor, _language)+" · "+(own.Status==MarketOfferStatus.Closed?L("Закрыт","Closed"):own.Status==MarketOfferStatus.Auction?L("Аукцион","Auction"):L("Сбор заявок","Collecting requests")),AutowrapMode=TextServer.AutowrapMode.WordSmart});
             if(mine.Length==0)_ownOffers.AddChild(new Label{Text=L("Вы ещё не публиковали лоты.","You have not published any lots yet.")});
             foreach (Node n in _rows.GetChildren()){_rows.RemoveChild(n);n.QueueFree();}
             var offers = market.Offers.Where(o => (_preferences.ItemId.Length == 0 || o.ItemId == _preferences.ItemId));
@@ -161,7 +161,7 @@ public partial class ParticipantMarketTablet : VBoxContainer
                 L(" за 1 · продавец ", " per unit · seller ") + WorldSkins.ActorName(o.Seller.Value,_language) + $" · ({o.Position.X},{o.Position.Z}) · " +
                 (o.Status == MarketOfferStatus.Closed ? L("Закрыт", "Closed") : o.Status == MarketOfferStatus.Auction ? L("Аукцион, раунд ", "Auction, round ") + o.Round : L("Сбор заявок", "Collecting requests")) +
                 L(" · осталось секунд: ", " · seconds left: ") + Math.Max(0,o.CutoffTick-_view.Tick) +
-                (o.Bids.Length == 0 ? "" : "\n" + L("Публичные ставки: ", "Public bids: ") + string.Join("; ",o.Bids.Select(b => $"#{b.Buyer.Value} ×{b.Quantity}: " + PlayerText.Money(b.CurrentPriceMinor, _language))));
+                (o.Bids.Length == 0 ? "" : "\n" + L("Публичные ставки: ", "Public bids: ") + string.Join("; ",o.Bids.Select(b => WorldSkins.ActorName(b.Buyer.Value,_language)+$" ×{b.Quantity} · " + PlayerText.Money(b.CurrentPriceMinor, _language))));
             int duration = o.Status == MarketOfferStatus.Auction ? market.Rules.AuctionRoundTicks : _scenario.TradeWindowTicks;
             row.Bar.Value = o.Status == MarketOfferStatus.Closed ? 100 : 100d * Math.Clamp(duration-Math.Max(0,o.CutoffTick-_view.Tick),0,duration)/duration;
         }
@@ -181,7 +181,7 @@ public partial class ParticipantMarketTablet : VBoxContainer
             display.Collect.TooltipText=L("Подойдите к месту выдачи. Количество ограничено выбранным значением и местом в рюкзаке.","Visit the pickup point. Collection is limited by the selected amount and backpack capacity.");_collectButtons.Add((claim.Id,display.Collect));
         }
         if(_collectButtons.Count==0&&_pickups.GetChildCount()==0)_pickups.AddChild(GameUi.Hint(L("Оплаченных покупок к выдаче нет.","No paid purchases awaiting collection.")));
-        _history.Text = L("Результаты: ","Results: ") + string.Join("; ",market.Allocations.TakeLast(8).Select(a => $"#{a.Id} " + ClaimStatus(a.Status) + " · " + L("выдано ","collected ") + a.CollectedQuantity + L(" · штраф "," · fine ") + PlayerText.Money(a.FineMinor, _language)));
+        _history.Text = L("Результаты: ","Results: ") + string.Join("; ",market.Allocations.TakeLast(8).Select(a => PlayerText.Item(_language,a.ItemId)+" · " + ClaimStatus(a.Status) + " · " + L("выдано ","collected ") + a.CollectedQuantity + L(" · штраф "," · fine ") + PlayerText.Money(a.FineMinor, _language)));
         UpdateActions();
     }
     private string ClaimStatus(string status) => status switch
@@ -190,7 +190,7 @@ public partial class ParticipantMarketTablet : VBoxContainer
         "PartiallyCollected" => L("Получено частично", "Partially collected"),
         "Fulfilled" => L("Получено полностью", "Collected in full"),
         "Expired" => L("Срок получения истёк", "Pickup expired"),
-        _ => status
+        _ => L("Проверьте состояние сделки","Review transaction status")
     };
     private void UpdateActions()
     {
@@ -198,10 +198,30 @@ public partial class ParticipantMarketTablet : VBoxContainer
         var offer = market.Offers.SingleOrDefault(o => o.Id == _offer);
         var bid = market.Bids.SingleOrDefault(b => b.OfferId == _offer);
         _selected.Text = offer is null ? L("Выберите лот; затем укажите количество и максимальную цену за 1.","Select a lot, then enter quantity and maximum unit price.") :
-            $"#{offer.Id} · " + PlayerText.Item(_language,offer.ItemId) + (bid is null ? "" : L(" · моя ставка "," · my bid ") + PlayerText.Money(bid.CurrentPriceMinor, _language) + L(" · мой лимит "," · my limit ") + PlayerText.Money(bid.MaximumPriceMinor, _language));
+            WorldSkins.ActorName(offer.Seller.Value,_language)+" · " + PlayerText.Item(_language,offer.ItemId) + (bid is null ? "" : L(" · моя ставка "," · my bid ") + PlayerText.Money(bid.CurrentPriceMinor, _language) + L(" · мой лимит "," · my limit ") + PlayerText.Money(bid.MaximumPriceMinor, _language));
+        decimal held=bid is null?0:(decimal)bid.Quantity*bid.CurrentPriceMinor;
+        decimal required=offer?.Status==MarketOfferStatus.Auction?(bid?.Quantity??0)*(decimal)Price:
+            (decimal)Quantity*(offer?.BasePriceMinor??0);
+        decimal remaining=_view.AvailableCashMinor+held-required;
+        if(offer is not null && offer.Seller!=_view.Participant.Id && offer.Status!=MarketOfferStatus.Closed)
+        {
+            _selected.Text+="\n"+L("Уже в резерве ","Held ")+PlayerText.Money(held,_language)+
+                L(" · новый резерв "," · new hold ")+PlayerText.Money(required,_language)+
+                (remaining<0?L(" · не хватает "," · short "):L(" · останется "," · left "))+PlayerText.Money(Math.Abs(remaining),_language);
+            if(_view.ProductionContent is {} content && content.Imports.FirstOrDefault(i=>i.ItemId==offer.ItemId) is {} imported)
+            {
+                long q=Math.Min(Quantity,imported.Remaining);
+                long price=content.Rules.Imports.Single(i=>i.ItemId==offer.ItemId).UnitPriceMinor;
+                _selected.Text+="\n"+(q==0?L("В столице временно нет товара.","Temporarily unavailable in the capital."):
+                    L("Импорт · ","Import · ")+imported.Remaining+L(" шт. по "," units at ")+PlayerText.Money(price,_language)+
+                    L(" · за "," · for ")+q+" — "+PlayerText.Money((decimal)q*price,_language)+
+                    L(". Выдача на терминале. Транспорт оплачивается отдельно.",". Collect at the terminal. Transport costs extra."));
+            }
+        }
         bool unavailable = _pending || offer is null || offer.Seller == _view.Participant.Id || offer.Status == MarketOfferStatus.Closed;
-        _buy.Disabled = !_view.TradingParticipants.Contains(_view.Participant.Id) || unavailable || offer?.Status != MarketOfferStatus.Collecting || Price < offer?.BasePriceMinor || (Int128)Quantity * (offer?.BasePriceMinor ?? 0) > _view.AvailableCashMinor + (bid is null ? 0 : (Int128)bid.Quantity*bid.CurrentPriceMinor);
-        _raise.Disabled = !_view.TradingParticipants.Contains(_view.Participant.Id) || unavailable || offer?.Status != MarketOfferStatus.Auction || bid is null || Price > bid.MaximumPriceMinor || Price-bid.CurrentPriceMinor < market.Rules.MinimumRaiseMinor;
+        bool trading=offer is not null && _view.TradingParticipants.Contains(_view.Participant.Id) && _view.TradingParticipants.Contains(offer.Seller);
+        _buy.Disabled = !trading || unavailable || offer?.Status != MarketOfferStatus.Collecting || Price < offer?.BasePriceMinor || (Int128)Quantity * (offer?.BasePriceMinor ?? 0) > _view.AvailableCashMinor + (bid is null ? 0 : (Int128)bid.Quantity*bid.CurrentPriceMinor);
+        _raise.Disabled = !trading || unavailable || offer?.Status != MarketOfferStatus.Auction || bid is null || remaining<0 || Price > bid.MaximumPriceMinor || Price-bid.CurrentPriceMinor < market.Rules.MinimumRaiseMinor;
         _withdraw.Disabled = unavailable || bid is null;
         foreach (var row in _collectButtons)
         {
@@ -209,7 +229,18 @@ public partial class ParticipantMarketTablet : VBoxContainer
             var source = market.Offers.SingleOrDefault(o => o.Id == claim.OfferId);
             row.Button.Disabled = _pending || _view.Participant.Busy || PickupQuantity(claim) <= 0 || _view.PurchaseGuides.SingleOrDefault(g=>g.PurchaseId==claim.Id)?.Position != _view.Participant.Position;
         }
-        _reason.Text=_pending?L("Действие ожидает выполнения. Включите время.","Action queued. Run time."):offer is null?L("Выберите лот, затем укажите количество и цену.","Select a lot, then enter quantity and price."):offer.Seller==_view.Participant.Id?L("Это ваш лот. Управляйте им в «Моих предложениях».","This is your own lot. Manage it in My offers."):offer.Status==MarketOfferStatus.Closed?L("Лот уже закрыт. Выберите другое предложение.","This lot is closed. Choose another offer."):_buy.Disabled&&_raise.Disabled?L("Проверьте свободные деньги, допустимую цену и текущий этап торгов.","Check available funds, the price and the current trading stage."):L("После оплаты товар нужно физически получить до срока.","After payment, collect the goods before their deadline.");
+        _reason.Text=_pending?L("Действие ожидает выполнения. Включите время.","Action queued. Run time."):
+            offer is null?L("Выберите лот, затем укажите количество и цену.","Select a lot, then enter quantity and price."):
+            offer.Seller==_view.Participant.Id?L("Это ваш лот. Управляйте им в «Моих предложениях».","This is your own lot. Manage it in My offers."):
+            offer.Status==MarketOfferStatus.Closed?L("Лот уже закрыт. Выберите другое предложение.","This lot is closed. Choose another offer."):
+            !_view.TradingParticipants.Contains(_view.Participant.Id)?L("Откройте лавку, чтобы участвовать в торгах.","Open a shop to bid."):
+            !_view.TradingParticipants.Contains(offer.Seller)?L("Лавка продавца закрыта.","Seller's shop is closed."):
+            offer.Status==MarketOfferStatus.Auction && bid is null?L("Приём новых заявок закончен.","New bids are closed."):
+            remaining<0?L("Уменьшите объём или освободите деньги.","Request less or release other funds."):
+            offer.Status==MarketOfferStatus.Collecting && Price<offer.BasePriceMinor?L("Повысьте лимит до начальной цены.","Raise the limit to the starting price."):
+            offer.Status==MarketOfferStatus.Auction && bid is not null && Price>bid.MaximumPriceMinor?L("Нельзя превысить свой лимит.","Your limit cannot be exceeded."):
+            _buy.Disabled&&_raise.Disabled?L("Минимальный шаг повышения · ","Minimum raise · ")+PlayerText.Money(market.Rules.MinimumRaiseMinor,_language):
+            L("После оплаты заберите товар у продавца за ","After payment collect from the seller within ")+GameDuration.Format(market.Rules.PickupTtlTicks,_language);
         _buy.TooltipText=_raise.TooltipText=_reason.Text;
         if(IsInsideTree()&&Size.X>0)GameUi.FitControls(this,Size.X);
         var shop = _view.Buildings.SingleOrDefault(b => b.Id.Value == _shop && b.Kind == BuildingKind.Shop);

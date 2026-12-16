@@ -2,7 +2,7 @@ using Godot;
 using Simulation.Core;
 using Simulation.Hosting;
 
-/// <summary>Разовая закупка или продажа из карточки. Каждая команда требует отдельного нажатия.</summary>
+/// <summary>Разовая сделка и явное разрешение возобновляемых заявок. Мир меняет только Core.</summary>
 public partial class EnterpriseTradePanel : VBoxContainer
 {
     private readonly ScenarioDefinition _scenario;
@@ -16,6 +16,10 @@ public partial class EnterpriseTradePanel : VBoxContainer
         _total=GameUi.Text(), _status=GameUi.Hint(""), _lot=GameUi.Hint(""), _options=GameUi.Text(), _shopInfo=GameUi.Hint("");
     private readonly Button _publish, _bid, _shop, _terminal, _gather, _route, _fill, _load;
     private readonly Control _plan, _reserveField;
+    private readonly UiDisclosure _auto;
+    private readonly Button _enableAuto, _stopAuto;
+    private readonly Label _currentPlan=GameUi.Text(), _allowance=GameUi.Hint(""), _autoReason=GameUi.Hint("");
+    private readonly CheckButton _adaptive = new() { Name="TradeAdaptive", CustomMinimumSize=new(0,44) };
     private readonly Dictionary<Button,GameAction> _commands=[];
     private PlayerView? _view;
     private EnterpriseView _enterprise=null!;
@@ -82,6 +86,21 @@ public partial class EnterpriseTradePanel : VBoxContainer
         _reserveField=Field(L("Оставить денег","Keep available"),_reserve); fields.AddChild(_reserveField);
         GameUi.Price(_total); order.AddChild(_total); order.AddChild(_status); order.AddChild(_terms);
         _publish=Command("TradePublish","",true); order.AddChild(_publish);
+        _currentPlan.Name="TradeActivePolicy";
+        order.AddChild(_currentPlan);
+        var recurring=new VBoxContainer();
+        _auto=new UiDisclosure(L("Регулярное снабжение","Recurring supply"),recurring){ Name="TradeRecurring" };
+        _auto.GetChild<Button>(0).Name="TradeRecurringToggle";
+        order.AddChild(_auto);
+        _adaptive.Text=L("Автоподбор запаса","Adaptive stock");
+        _adaptive.Toggled+=_=>Refresh();
+        recurring.AddChild(_adaptive);
+        recurring.AddChild(_allowance);
+        recurring.AddChild(_autoReason);
+        _enableAuto=Command("TradeEnableAuto","",true);
+        _stopAuto=Command("TradeStopAuto",L("Отключить и снять заявку","Disable and withdraw request"));
+        recurring.AddChild(_enableAuto);
+        order.AddChild(_stopAuto);
         _status.AddThemeColorOverride("font_color",new Color("854518"));
         var other=new VBoxContainer(); columns.AddChild(GameUi.Card(other));
         other.AddChild(TabletDesign.Heading(L("Другие варианты","Other options"),18));
@@ -124,7 +143,11 @@ public partial class EnterpriseTradePanel : VBoxContainer
     {
         _editing=true;
         var plan=Plan;
-        _price.Value=plan.DefaultPriceMinor/100d;
+        var policy=ActivePolicy();
+        _adaptive.SetPressedNoSignal(policy is {TargetBatches:0});
+        _price.Value=(policy?.CeilingMinor??plan.DefaultPriceMinor)/100d;
+        _reserve.Value=(policy?.ReserveMinor??0)/100d;
+        _batches.Value=policy is {TargetBatches:>0}?policy.TargetBatches:1;
         _quantity.Value=Math.Max(1,_sale?plan.Available:plan.Shortage((int)_batches.Value));
         _editing=false;
         Refresh();
@@ -153,6 +176,52 @@ public partial class EnterpriseTradePanel : VBoxContainer
         if(button.Visible)Set(button,PlayerDesk.Move(to!.Value.X,to.Value.Z),
             _view!.Participant.Busy?GameUi.Reason(_language,"ParticipantBusy"):"");
     }
+    private SupplyPolicy? ActivePolicy() => _sale || _enterprise.SupplyPlans.IsDefaultOrEmpty ? null :
+        _enterprise.SupplyPlans.FirstOrDefault(p=>p.ItemId==Item)?.Policy;
+
+    private void RefreshSupply(PlayerView view,EnterpriseTradePlan plan,string needShop)
+    {
+        _auto.Visible=!_sale && view.Economy?.EnterpriseSupply?.Continuous?.LocalOrders==true;
+        var active=ActivePolicy();
+        _currentPlan.Visible=_stopAuto.Visible=_auto.Visible && active is not null;
+        if(!_auto.Visible)return;
+        long keep=PlayerDesk.MinorFromCoins(_reserve.Value);
+        int target=_adaptive.ButtonPressed?0:(int)_batches.Value;
+        string Goal(int n)=>n==0?L("автоподбор","adaptive"):L("партий ","batches ")+n;
+        if(active is not null)
+        {
+            _currentPlan.Text=L("Снабжение включено · ","Supply on · ")+Goal(active.TargetBatches)+
+                L(" · за 1 до "," · per unit up to ")+Money(active.CeilingMinor)+L(" · остаток от "," · keep ")+Money(active.ReserveMinor)+
+                L(". Договоры в силе и после отключения.",". Existing contracts survive cancellation.");
+            long posted=_enterprise.SupplyPlans.Single(p=>p.ItemId==Item).OfferId;
+            var order=view.BuyOffers?.FirstOrDefault(o=>o.Id==posted && o.Status=="Open");
+            _currentPlan.Text+="\n"+(order is not null?
+                L("Заявка на ","Request for ")+order.RemainingQuantity+L(" шт. · резерв "," units · held ")+
+                Money((decimal)order.RemainingQuantity*order.UnitPriceMinor)+
+                L(" · на отклик "," · reply within ")+GameDuration.Format(Math.Max(0,order.ExpiresAtTick-view.Tick),_language):
+                L("Открытой заявки нет. Проверьте запуск цеха, запас, место и деньги на работу.",
+                    "No open request. Check that the workshop is on and review stock, space and operating funds."));
+            string stopReason=Set(_stopAuto,new(ActionKind.SetSupplyPolicy,Enterprise:_enterprise.Id,ItemId:Item,Enabled:false));
+            if(stopReason.Length>0)_currentPlan.Text+=" "+stopReason;
+        }
+        var policy=new SupplyPolicy(target,Price,keep);
+        _allowance.Text=L("Только местные поставщики. Повторять заявку при нехватке. В цену входит доставка.",
+            "Local suppliers only. Repeat requests when stock runs low. Delivery included.")+"\n"+
+            PlayerText.Item(_language,Item)+" · "+Goal(target)+L(" · за 1 до "," · per unit up to ")+Money(Price)+
+            L(" · оставлять "," · keep ")+Money(keep)+". "+
+            (target<=12?L("Выбранный цех · запас до ","Selected workshop · stock up to ")+
+                Money((decimal)plan.PerBatch*(target==0?12:target)*Price)+". ":"")+
+            (target==0?L("До 12 партий по скорости работы и сроку прошлой поставки. ",
+                "Up to 12 batches based on production speed and the last delivery time. "):"")+
+            L("По всем включённым цехам, без общего лимита. Импорт и ставки вручную.",
+                "All active workshops. No lifetime cap. Import and bids remain manual.");
+        _enableAuto.Text=active is null?L("Разрешить регулярные заявки","Allow recurring requests"):
+            L("Подтвердить изменения","Confirm changes");
+        string blocker=needShop.Length>0?needShop:target>12?L("Выберите от 1 до 12 партий или автоподбор.","Choose 1 to 12 batches or adaptive stock."):
+            active==policy?L("Действующие условия совпадают.","These terms are already active."):"";
+        _autoReason.Text=Set(_enableAuto,new(ActionKind.SetSupplyPolicy,Enterprise:_enterprise.Id,ItemId:Item,Enabled:true,Supply:policy),blocker);
+        _autoReason.Visible=_autoReason.Text.Length>0;
+    }
     private void Refresh()
     {
         if(_editing || _view is not {} v || _item.Selected<0)return;
@@ -173,9 +242,12 @@ public partial class EnterpriseTradePanel : VBoxContainer
         _fill.Text=shortage>0?L("Вписать недостающее · ","Set amount to ")+shortage:L("Уже есть или заказано","Already covered");
         _total.Text=(_sale?L("За весь лот от ","Whole lot from "):L("В резерв ","Hold "))+Money(total)+
             L(" · доступно "," · available ")+Money(v.AvailableCashMinor);
+        if(!_sale && total<=v.AvailableCashMinor)
+            _total.Text+=L(" · останется "," · left ")+Money(v.AvailableCashMinor-total);
+        RefreshSupply(v,plan,needShop);
         _terms.Text=_sale?L("Покупатель заберёт товар со склада. Лот резервирует товар, доход появится после выдачи.",
             "Buyer collects at the warehouse. Stock is held. You receive payment on collection."):
-            L("Одна заявка. На отклик ","One request. Open for ")+
+            L("Одна заявка с доставкой. На отклик ","One request including delivery. Open for ")+
             GameDuration.Format(settings.OfferTtlTicks,_language)+L(", на доставку сюда после сделки ",", delivery here after agreement within ")+
             GameDuration.Format(settings.ContractTtlTicks,_language)+L(". Нет откликов — резерв вернётся.",". If no supplier agrees, the hold is released.");
         _publish.Text=_sale?L("Выставить лот","List for sale"):L("Разместить заявку с доставкой","Request delivery");
@@ -191,9 +263,14 @@ public partial class EnterpriseTradePanel : VBoxContainer
         _lot.Text=L("Сейчас нет открытых лотов для новой ставки.","No open lots for a new bid now.");
         if(!_sale && plan.Lot is {} lot)
         {
-            _lot.Text=L("Самовывоз ","Collect at ")+At(lot.Position)+" · "+lot.Quantity+L(" шт. от "," units from ")+Money(lot.BasePriceMinor)+
+            _lot.Text=WorldSkins.ActorName(lot.Seller.Value,_language)+L(" · самовывоз "," · collect at ")+At(lot.Position)+" · "+lot.Quantity+L(" шт. от "," units from ")+Money(lot.BasePriceMinor)+
+                L(". Всего от ",". Total from ")+Money((decimal)Math.Min(Quantity,lot.Quantity)*lot.BasePriceMinor)+
+                L(" за "," for ")+Math.Min(Quantity,lot.Quantity)+L(" шт. Без перевозки. Приём ставок ещё "," units, excluding transport. Bid within ")+
+                GameDuration.Format(lot.CutoffTick-v.Tick,_language)+
                 L(". После торгов заберите за ",". After the auction collect within ")+GameDuration.Format(market.PickupTtlTicks,_language)+
                 L(". За просрочку штраф ",". Late fine ")+(market.PickupFineBasisPoints/100m)+"%.";
+            _lot.Text+=L(" Резерв "," Hold ")+Money((decimal)Quantity*lot.BasePriceMinor)+
+                L(" · останется "," · left ")+Money(v.AvailableCashMinor-(decimal)Quantity*lot.BasePriceMinor)+".";
             _bid.Text=L("Ставка за ","Bid for ")+Quantity+L(" шт. до "," units, up to ")+Money(total);
             string why=Set(_bid,PlayerDesk.Bid(lot.Id,Quantity,Price),!shop?needShop:
                 Price<lot.BasePriceMinor?L("Повысьте цену до начальной.","Raise the limit to the starting price."):
@@ -213,8 +290,13 @@ public partial class EnterpriseTradePanel : VBoxContainer
                 L("Столица покупает до ","Capital wants up to ")+offer.RemainingQuantity+L(" шт. по "," at ")+Money(offer.UnitPriceMinor)+
                 L(". Заберите продукцию с предприятия. На месте откройте биржу.",". Carry goods from the plant and open the exchange there."):
                 L("Столичных заказов на этот товар сейчас нет.","No current capital orders for these goods.");
-            terminal=plan.Capital?.Position;
-            if(plan.Capital is {} sale)
+            var buyers=v.CityDemand?.Offers.Where(o=>o.ItemId==Item && o.Quantity>0).ToArray()??[];
+            foreach(var buyer in buyers)
+                _options.Text+="\n"+(buyer.Municipal?L("Помощь города","City food aid"):L("Жители","Residents"))+
+                    L(" · до "," · up to ")+buyer.Quantity+L(" шт. по "," units at ")+Money(buyer.UnitPriceMinor)+
+                    L(" · на терминале «Биржа → Городу»."," · at terminal under Exchange → City orders.");
+            terminal=plan.Capital?.Position??(buyers.Length>0?v.ProductionContent?.Terminal:null);
+            if(terminal is not null)
             {
                 var pack=v.Inventories.Single(i=>i.Id==v.Participant.InventoryId);
                 long carrying=pack.Stock.Where(s=>s.ItemId==Item).Sum(s=>s.Quantity-s.Reserved);
@@ -223,7 +305,8 @@ public partial class EnterpriseTradePanel : VBoxContainer
                 {
                     if(take.Enabled)
                     {
-                        long qty=Math.Min(take.Maximum,sale.RemainingQuantity);
+                        long qty=Math.Min(take.Maximum,Math.Max(plan.Capital?.RemainingQuantity??0,
+                            buyers.Select(o=>o.Quantity).DefaultIfEmpty().Max()));
                         _load.Visible=true;
                         _load.Text=L("Забрать для продажи · ","Take for sale · ")+qty;
                         Set(_load,take.Action with { Quantity=qty });
@@ -247,12 +330,16 @@ public partial class EnterpriseTradePanel : VBoxContainer
         {
             _options.Text=gather is null?L("Нет доступной точки добычи.","No accessible gathering site."):
                 L("Добыча ","Harvest ")+At(new(gather.X,gather.Z))+L(". Заберите сырьё и привезите в цех.",". Bring the materials to the workshop.");
-            if(v.ProductionContent is {} content && content.Imports.FirstOrDefault(i=>i.ItemId==Item && i.Remaining>0) is {} imported)
+            if(v.ProductionContent is {} content && content.Imports.FirstOrDefault(i=>i.ItemId==Item) is {} imported)
             {
                 var price=content.Rules.Imports.Single(i=>i.ItemId==Item).UnitPriceMinor;
-                _options.Text+="\n"+L("Импорт на терминале · ","Terminal import · ")+imported.Remaining+L(" шт. по "," units at ")+Money(price)+
-                    L(". Забрать самостоятельно.",". Self pickup.");
-                terminal=content.Terminal;
+                long amount=Math.Min(Quantity,imported.Remaining);
+                _options.Text+="\n"+(amount==0 ? L("В столице временно нет товара. Проверьте лавки или разместите заявку.",
+                    "Out of stock in the capital. Check shops or request delivery."):
+                    L("Импорт на терминале · ","Terminal import · ")+imported.Remaining+L(" шт. по "," units at ")+Money(price)+
+                    L(". Самовывоз · ",". Self pickup · ")+Money((decimal)amount*price)+L(" за "," for ")+amount+L(" шт. без перевозки."," units excluding transport."))+
+                    L(" Проверка запасов через "," Supply review in ")+GameDuration.Format(Math.Max(0,imported.NextRefreshTick-v.Tick),_language)+".";
+                if(amount>0)terminal=content.Terminal;
             }
         }
         Walk(_terminal,terminal);

@@ -66,7 +66,7 @@ public partial class RouteEditor : VBoxContainer
                     _status.Text+="\n"+L("Отойдите от машины, чтобы освободить выезд.","Move away from the vehicle to clear its exit.");
             }
             _fleet.Visible=system is null;
-            var sources=view.Inventories.Where(i=>view.Buildings.Any(b=>b.InputId==i.Id||b.OutputId==i.Id)||(view.Equipment??[]).Any(e=>e.StorageId==i.Id)).ToArray();
+            var sources=view.Inventories.Where(i=>IsImportSource(view,i.Id)||view.Buildings.Any(b=>b.InputId==i.Id||b.OutputId==i.Id)||(view.Equipment??[]).Any(e=>e.StorageId==i.Id)).ToArray();
             var destinations=view.Inventories.Where(i=>view.Buildings.Any(b=>b.InputId==i.Id)).ToArray();string key=string.Join(',',sources.Select(i=>$"{i.Id.Value}:{i.Position}"))+"|"+string.Join(',',destinations.Select(i=>i.Id.Value));
             if(key!=_inventoryKey&&!_source.GetPopup().Visible&&!_destination.GetPopup().Visible){_inventoryKey=key;Fill(_source,sources);Fill(_destination,destinations);}
             var configured=system?.Queue.Where(j=>j.Source.Value!=0).OrderByDescending(j=>j.Enabled).ThenByDescending(j=>j.LastServed).FirstOrDefault();
@@ -81,6 +81,8 @@ public partial class RouteEditor : VBoxContainer
         }
         if(IsInsideTree()&&Size.X>0)GameUi.FitControls(this,Size.X);
     }
+    private static bool IsImportSource(PlayerView view,InventoryId id)=>
+        view.Economy?.EnterpriseSupply?.Continuous is not null && view.ProductionContent?.Pickup==id;
     public void SuggestInbound(string item)
     {
         if (_view is not {} view || _kind=="equipment" ||
@@ -88,7 +90,7 @@ public partial class RouteEditor : VBoxContainer
         SelectItem(item);
         Select(_destination,enterprise.InputId.Value);
         var source=view.Inventories.Where(i=>i.Id!=enterprise.InputId &&
-            (view.Buildings.Any(b=>b.InputId==i.Id || b.OutputId==i.Id) ||
+            (IsImportSource(view,i.Id) || view.Buildings.Any(b=>b.InputId==i.Id || b.OutputId==i.Id) ||
              view.Equipment?.Any(e=>e.StorageId==i.Id)==true))
             .OrderByDescending(i=>i.Stock.Where(s=>s.ItemId==item).Sum(s=>s.Quantity-s.Reserved))
             .ThenBy(i=>i.Id.Value).FirstOrDefault(i=>i.Stock.Any(s=>s.ItemId==item && s.Quantity>s.Reserved));
@@ -125,6 +127,9 @@ public partial class RouteEditor : VBoxContainer
             !accepts?L("Получатель не использует этот товар.","Recipient does not use this item."):
             !available?L("Нет свободного товара. Машина будет ждать загрузки.","No free stock. Vehicle will wait for cargo."):
             L("Рейсы повторяются, пока есть товар и место.","Trips repeat while stock and space are available."));
+        if(_view.ProductionContent?.Pickup?.Value==from)
+            _overview.Text+="\n"+L("Только оплаченный импорт. Маршрут не покупает товар.",
+                "Paid imports only. The route does not buy goods.");
         if(job is not null&&!match)_overview.Text+="\n"+L("Сейчас включён другой маршрут · ","Currently running · ")+
             GameUi.InventoryName(_view,job.Source.Value,_language)+" → "+PlayerText.Item(_language,job.ItemId)+" → "+
             GameUi.InventoryName(_view,job.Destination.Value,_language);

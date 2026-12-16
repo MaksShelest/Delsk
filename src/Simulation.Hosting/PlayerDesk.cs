@@ -82,7 +82,7 @@ public static class PlayerDesk
             new(seen.MarketOffers, seen.OwnMarketBids, seen.OwnMarketAllocations, seen.MarketRules, engine.PublicShops()),
             seen.OwnEquipment, seen.OwnDeliveryContracts, seen.BuyOffers, seen.OwnSupplyRequests, seen.City)
             { Services=engine.ServicesOf(actor),PersonalAccount=engine.AccountOf(actor),Roads=engine.RoadsOf(actor),Fleet=engine.FleetOf(actor),ProductionContent=engine.ProductionContentOf(actor),Development=engine.DevelopmentOf(actor),Demolition=engine.DemolitionOf(actor),Storage=engine.HasGroundStorage?engine.StorageOf(actor):null,Resources=seen.Resources,Transfers=engine.TransfersOf(actor),Blocked=engine.BlockedCells(),Negotiations=seen.Negotiations,TradingParticipants=seen.TradingParticipants,PurchaseGuides=[..seen.OwnMarketAllocations.Where(a=>a.Buyer==actor && a.ClosedTick is null).Select(a=>engine.NavigatePurchase(actor,a.Id))],ProvincialProgram=engine.ProvincialProgramOf(actor),Handcart=engine.HandcartOf(actor),
-                ProvincialPickup=engine.ProvincialPickupOf(actor),GoodsSalesMinor=engine.GoodsSalesMinor(actor) };
+                CityDemand=seen.CityDemand,ProvincialPickup=engine.ProvincialPickupOf(actor),GoodsSalesMinor=engine.GoodsSalesMinor(actor) };
     }
 }
 
@@ -108,6 +108,7 @@ public record PlayerView(long Tick, ParticipantView Participant, long CashMinor,
     public System.Collections.Immutable.ImmutableArray<PurchaseGuide> PurchaseGuides {get;init;}=[];
     public HandcartView? Handcart {get;init;}
     public InventoryId? ProvincialPickup {get;init;}
+    public CityDemandView? CityDemand {get;init;}
     public long GoodsSalesMinor {get;init;}
     public ProvincialProgramView? ProvincialProgram {get;init;}
 }
@@ -370,6 +371,7 @@ public static class PlayerText
         ["reason.ReservationLimit"] = "Слишком много действующих броней.",
         ["reason.ShopSiteLimit"] = "У вас уже есть купленное или забронированное место лавки.",
         ["reason.StaleMarketRound"] = "Раунд торгов изменился. Выберите действие ещё раз.",
+        ["reason.BidLimitBelowPrice"] = "Цена изменилась или превышает ваш лимит. Проверьте сумму и подтвердите заново.",
         ["reason.BidLimitExceeded"] = "Цена выше вашего первоначального лимита заявки.",
         ["reason.RaiseTooSmall"] = "Повышение меньше минимального шага аукциона.",
         ["reason.PurchaseClosed"] = "Выдача закрыта или срок получения истёк.",
@@ -662,6 +664,7 @@ public static class PlayerText
         ["reason.ReservationLimit"] = "Too many active reservations.",
         ["reason.ShopSiteLimit"] = "You already own or reserve a shop site.",
         ["reason.StaleMarketRound"] = "The auction round changed. Select the action again.",
+        ["reason.BidLimitBelowPrice"] = "The price changed or exceeds your limit. Review the amount and confirm again.",
         ["reason.BidLimitExceeded"] = "The price exceeds your original request limit.",
         ["reason.RaiseTooSmall"] = "The increase is smaller than the minimum auction step.",
         ["reason.PurchaseClosed"] = "Pickup is closed or its deadline has expired.",

@@ -35,6 +35,7 @@ public partial class PlayerTablet : VBoxContainer
     private readonly Button _back=new();
     private int _holdingOffset;private readonly Button _previousHoldings=new(){Name="HoldingsPrevious"},_nextHoldings=new(){Name="HoldingsNext"};private readonly Label _holdingPage=new();
     private readonly Label _empty=Wrapped(),_city=Wrapped(),_labor=Wrapped();
+    private readonly Label _food=GameUi.Text();
     private readonly UiMetric _cityPopulation,_cityEmployment,_cityValue;private readonly Dictionary<long,(Control Card,Label Body)> _participantCards=[];private readonly VBoxContainer _participantList=new();
     private readonly Label _capital=TabletDesign.Heading("",27),_employed=TabletDesign.Heading("",27),_room=TabletDesign.Heading("",27);
     private readonly CurrentDealsPanel _deals;
@@ -110,7 +111,7 @@ public partial class PlayerTablet : VBoxContainer
         if(scenario.Economy?.Services is not null)Nav("services","Доставка","Delivery");
         if(scenario.Economy?.Roads is not null)Nav("roads","Дороги","Roads");
         Group("economy","ЭКОНОМИКА","ECONOMY");Nav("account","Счёт","Account");Nav("quests","Задания","Quests");Nav("negotiations","Переговоры","Negotiations");Nav("purchases","Покупки","Purchases");
-        Group("city","ГОРОД","CITY");Nav("participants","Участники","Participants");Nav("city","Город и политика","City & politics");
+        Group("city","ГОРОД","CITY");Nav("participants","Участники","Participants");Nav("city","Город","City");
         Group("information","ИНФОРМАЦИЯ","INFORMATION");Nav("map","Карта","Map");Nav("notices","События","Notices");Nav("tutorial","Обучение","Guide");
         _mobile.ItemSelected+=index=>{if((int)index>=0&&(int)index<_pickerKeys.Count)OpenSection(_pickerKeys[(int)index]);};
         var overview=Page("overview");overview.AddChild(_overview);_overviewTitle=TabletDesign.Heading(L("Обзор хозяйства","Holdings overview"),21);_overview.AddChild(_overviewTitle);
@@ -150,7 +151,10 @@ public partial class PlayerTablet : VBoxContainer
         var talks=Page("negotiations");var tradePages=new UiSections("TradeNav_");talks.AddChild(tradePages);_negotiations=new(scenario,language,submit);tradePages.Add("offers",L("Переговоры","Negotiations")).AddChild(_negotiations);
         _deals=new(scenario,language,submit,access);tradePages.Add("contracts",L("Договоры и поддержка","Contracts & support")).AddChild(_deals);
         _pickups=new(scenario,language,submit);Page("purchases").AddChild(_pickups);
-        var city=Page("city");city.AddChild(GameUi.Intro(L("Наш город","Our city"),L("Развитие складывается из общей работы. Население, занятость и результаты поставок обновляются вместе с миром.","Shared work develops the city. Population, employment and delivery results update with the world."),"city",64));var cityMetrics=new TabletColumns{Breakpoint=600};_cityPopulation=new(L("Население","Population"));_cityEmployment=new(L("Занятые","Employed"));_cityValue=new(L("Капитал города","City capital"));foreach(var metric in new[]{_cityPopulation,_cityEmployment,_cityValue})cityMetrics.AddChild(GameUi.Card(metric));city.AddChild(cityMetrics);var cityPages=new UiSections("CityNav_");city.AddChild(cityPages);cityPages.Add("politics",L("Политика","Politics")).AddChild(PoliticsHost);cityPages.Add("labor",L("Рынок труда","Labour market")).AddChild(GameUi.Card(_labor));cityPages.Add("development",L("Развитие города","City development")).AddChild(GameUi.Card(_city));
+        var city=Page("city");city.AddChild(GameUi.Intro(L("Наш город","Our city"),L("Развитие складывается из общей работы. Население, занятость и результаты поставок обновляются вместе с миром.","Shared work develops the city. Population, employment and delivery results update with the world."),"city",64));var cityMetrics=new TabletColumns{Breakpoint=600};_cityPopulation=new(L("Население","Population"));_cityEmployment=new(L("Занятые","Employed"));_cityValue=new(L("Капитал города","City capital"));foreach(var metric in new[]{_cityPopulation,_cityEmployment,_cityValue})cityMetrics.AddChild(GameUi.Card(metric));city.AddChild(cityMetrics);
+        _food.Name="CityFoodDemand";
+        city.AddChild(_food);
+        var cityPages=new UiSections("CityNav_");city.AddChild(cityPages);cityPages.Add("politics",L("Политика","Politics")).AddChild(PoliticsHost);cityPages.Add("labor",L("Рынок труда","Labour market")).AddChild(GameUi.Card(_labor));cityPages.Add("development",L("Развитие города","City development")).AddChild(GameUi.Card(_city));
         _sell=CompactTabletDesign.Button("PlayerSell",L("Продать товары","Sell goods"),()=>ExchangeRequested?.Invoke());
         Resized+=LayoutNavigation;Ready+=LayoutNavigation;ApplyPresentation(_friendly);OpenSection("overview");TabletDesign.CompactInputs(this);
     }
@@ -372,6 +376,8 @@ public partial class PlayerTablet : VBoxContainer
         if(_summaryFleet is not null)_summaryFleet.Text=L("Машин: ","Vehicles: ")+(view.Fleet?.Vehicles.Length??0)+L(" · добывающих: "," · extractors: ")+(view.Equipment?.Length??0)+"\n"+
             string.Join("\n",(view.Fleet?.Vehicles??[]).Take(2).Select(v=>(v.Model.EquipmentTypeId is null?v.Model.Name:L("Добыча: ","Extract: ")+PlayerText.Item(_language,view.Fleet!.EquipmentTypes.Single(t=>t.Id==v.Model.EquipmentTypeId).ItemId))+" #"+v.Vehicle.Id));
         _roads?.ShowData(view,pending,paused);_fleet?.ShowData(view,pending);_development.ShowData(view,pending);_card?.ShowData(view,pending,paused);_groundCard?.ShowData(view,pending);_deals.ShowData(view,pending);_negotiations.ShowData(view,pending);_pickups.ShowData(view,pending);_purchases.ShowData(view,pending);
+        _food.Visible=view.CityDemand is not null;
+        if(_food.Visible)_food.Text=CityMarketPanel.Summary(view,_language,true);
         _cityPopulation.Value.Text=city.Population.ToString();_cityEmployment.Value.Text=city.Employed+" / "+city.Population;_cityValue.Value.Text=PlayerText.Money(city.CapitalMinor, _language);
         var ranked=city.Participants.OrderByDescending(p=>p.CapitalMinor).ThenBy(p=>p.Actor.Value).ToArray();
         foreach(var p in ranked)
