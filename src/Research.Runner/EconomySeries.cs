@@ -37,6 +37,7 @@ internal sealed class EconomySeries
     private readonly bool diagnostics;
     private readonly MovementMonitor movement = new();
     private readonly IndustrialMeasurements industrial;
+    private readonly LocalTradeEvidence trade = new();
     private bool watch;
     private readonly List<object> delays = [];
     private long sequence;
@@ -164,6 +165,7 @@ internal sealed class EconomySeries
         foreach (var l in w.Logistics) actors[l.OwnerId.Value].Add("transport." + (l.Trip?.State ?? l.ReasonCode));
         var events = engine.EventsSince(sequence);
         industrial.Sample(w, events);
+        if (watch && diagnostics) trade.Observe(engine, w, events);
         foreach (var e in events)
         {
             sequence = e.Sequence;
@@ -395,6 +397,8 @@ internal sealed class EconomySeries
             movement = watch ? series.movement.Capture() : null, series.delays,series.idleTicks,series.vehicleTicks,
             start = game.Scenario.Participants.Select(p=>new{p.Id,p.Position}),
             industrial = series.industrial.History,
+            trade = watch && series.diagnostics ? series.trade : null,
+            ledgerReview = watch ? CityLedgerReview.Review(game.Scenario,engine,w,ledger) : null,
             series.windows, phaseMs = times.OrderByDescending(x => x.Value).Take(15).ToDictionary(x => x.Key,x => x.Value*1000/Stopwatch.Frequency), game.Scenario.StartingSpecializationRoster, series.actors,
             xp = series.actors.Keys.SelectMany(id => engine.DevelopmentOf(new(id))!.Experience),
             w.Enterprises, w.Equipment, w.Logistics,
