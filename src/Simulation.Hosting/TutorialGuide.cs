@@ -34,7 +34,10 @@ public static class TutorialGuide
         var enterprise = view.Enterprises.FirstOrDefault();
         var building = view.Buildings.FirstOrDefault(b => b.Id.Value == enterprise?.Id.Value);
         var industry = building?.TypeId ?? grant?.IndustryId ?? "";
-        var workshop = enterprise?.RecipeId ?? StartingSpecializations.Direction(industry)?.RecipeId;
+        // Если первая линия остановлена, объясняем рецепт той, которая действительно работает.
+        var line = enterprise is not null && !enterprise.Workshops.IsDefaultOrEmpty
+            ? enterprise.Workshops.FirstOrDefault(w => w.Enabled) : null;
+        var workshop = line?.RecipeId ?? enterprise?.RecipeId ?? StartingSpecializations.Direction(industry)?.RecipeId;
         var recipe = scenario.Recipes.FirstOrDefault(r => r.Id == workshop);
         var terminal = scenario.CapitalDemand?.Terminal ?? view.ProductionContent?.Terminal;
         string business = industry.Length == 0 ? L("Цех", "Workshop") : PlayerText.Enterprise(language, industry, building?.Level ?? 1);
@@ -55,10 +58,12 @@ public static class TutorialGuide
         string Staff()
         {
             if (recipe is null || enterprise is null) return "";
-            var group = view.Employment.FirstOrDefault(g => g.Id.Value == enterprise.Id.Value && g.Role == EmploymentRole.Production);
+            var groupId = line?.GroupId.Value ?? enterprise.Id.Value;
+            int staff = line?.Staff ?? enterprise.Staff;
+            var group = view.Employment.FirstOrDefault(g => g.Id.Value == groupId && g.Role == EmploymentRole.Production);
             var cost = group is null ? "" : L(" Ставка ", " Wage ") + Money(group.WageMinor) + ".";
-            return L($"Штат {enterprise.Staff} из {recipe.RequiredStaff}, минимум {recipe.MinimumStaff}.",
-                $"Staff {enterprise.Staff} of {recipe.RequiredStaff}, minimum {recipe.MinimumStaff}.") + cost + " ";
+            return L($"Штат {staff} из {recipe.RequiredStaff}, минимум {recipe.MinimumStaff}.",
+                $"Staff {staff} of {recipe.RequiredStaff}, minimum {recipe.MinimumStaff}.") + cost + " ";
         }
         LessonCard Gather()
         {

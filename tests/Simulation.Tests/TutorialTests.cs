@@ -86,6 +86,26 @@ public sealed class TutorialTests
     }
 
     [Fact]
+    public void ProgressRecognizesAnActiveSecondLineAfterRestore()
+    {
+        var session = WorkshopD1Tests.Equipped();
+        WorkshopD1Tests.Supply(session);
+        WorkshopD1Tests.StartBoth(session);
+        WorkshopD1Tests.Step(session, new(ActionKind.SetProductionEnabled, Enterprise:new(8), Enabled:false));
+        session.AdvanceTo(session.Engine.Tick + 100);
+        Assert.Equal(0, WorkshopD1Tests.Lines(session).Single(w => w.Id == 8).CompletedBatches);
+        Assert.True(WorkshopD1Tests.Lines(session).Single(w => w.Id != 8).CompletedBatches > 0);
+        var loaded = CheckpointStore.Decode(CheckpointStore.Encode(session));
+        var view = PlayerDesk.Read(loaded.Engine, Player);
+        var world = loaded.Engine.Configuration();
+        var progress = new TutorialProgress();
+        progress.Observe(view, world);
+        Assert.True(progress.Done(Lesson.Batch));
+        Assert.True(progress.Done(Lesson.Line));
+        Assert.Contains(PlayerText.Item("ru", "bread"), TutorialGuide.Explain(Lesson.Batch, view, world, "ru").Body);
+    }
+
+    [Fact]
     public void ImportCreditsPurchaseAndGatheringRequiresARelevantIngredient()
     {
         var world = World("woodworking");

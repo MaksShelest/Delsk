@@ -41,8 +41,14 @@ public partial class Playfield
         else body.AddChild(new UiDisclosure(L("Краткая памятка", "Quick guide"), _journey));
     }
 
-    private bool RecordTutorialPage()
+    private bool RecordTutorialPage(PlayerView? view = null)
     {
+        // На паузе между открытием удалённой карточки и закрытием планшета может не быть тиков.
+        long id = _tabletState.Kind is TabletKind.Enterprise or TabletKind.Object ? _tabletState.EnterpriseId
+            : _playerTablet?.OpenBusinessId ?? 0;
+        if (id > 0 && !_tutorial.Done(Lesson.Card) &&
+            (view ?? PlayerDesk.Read(_session.Engine, _human)).Enterprises.Any(e => e.Id.Value == id))
+            return _tutorial.Note(Lesson.Card);
         if (_tabletState.Kind == TabletKind.CityMap) return _tutorial.Note(Lesson.Map);
         if (_tabletState.Kind is TabletKind.Capital or TabletKind.Market)
         {
@@ -61,11 +67,8 @@ public partial class Playfield
     private void UpdateTutorial(PlayerView view)
     {
         if (view.ProvincialProgram is null) return;
-        bool changed = RecordTutorialPage();
+        bool changed = RecordTutorialPage(view);
         if (_tutorial.Observe(view, _scenario)) changed = true;
-        long id = _tabletState.Kind is TabletKind.Enterprise or TabletKind.Object ? _tabletState.EnterpriseId
-            : _playerTablet?.OpenBusinessId ?? 0;
-        if (id > 0 && view.Enterprises.Any(e => e.Id.Value == id) && _tutorial.Note(Lesson.Card)) changed = true;
         // Выкуп провинции относится к личным командам. В публичной ленте его нет.
         if (_trackedKind == ActionKind.SellProvincialOutput && _trackedId is not null &&
             _session.Engine.Result(_trackedId)?.Status == ResultStatus.Accepted && _tutorial.Note(Lesson.Sale)) changed = true;
@@ -160,18 +163,22 @@ public partial class Playfield
         var current = view.ProvincialProgram is not null ? _tutorial.Current(view) : null;
         if (current == Lesson.Parcel && _goalStep is { } parcel &&
             GuidePurchase(parcel, view.Participant.Position) is not null) ShowGuide(parcel);
-        else if (current is { } lesson) GoToLesson(lesson, view);
+        else if (current is { } lesson) GoToLesson(lesson, view, toggleRoute: true);
         else if (_goalStep is { } step) ShowGuide(step);
     }
 
     // Уроки ведут к обычному экрану или показывают путь. Покупки требуют обычного подтверждения.
-    private void GoToLesson(Lesson lesson, PlayerView? snapshot = null)
+    private void GoToLesson(Lesson lesson, PlayerView? snapshot = null, bool toggleRoute = false)
     {
         var view = snapshot ?? PlayerDesk.Read(_session.Engine, _human);
         var card = TutorialGuide.Explain(lesson, view, _scenario, _language);
+        void Route(Cell target)
+        {
+            if (toggleRoute || _guideCell != target) ShowGuideTo(target);
+        }
         if (card.Position is { } target && target != view.Participant.Position)
         {
-            ShowGuideTo(target);
+            Route(target);
             return;
         }
         switch (card.Destination)
@@ -181,7 +188,7 @@ public partial class Playfield
             case "program": OpenProvincial(view); break;
             case "starter":
                 if (_goalStep is { X: >= 0 } step && view.Participant.Position != new Cell(step.X, step.Z))
-                    ShowGuideTo(new(step.X, step.Z));
+                    Route(new(step.X, step.Z));
                 else if (lesson == Lesson.Build && _goalStep?.Id is "program-load" or "program-drop" or "wait-construction")
                     ShowGuide(_goalStep);
                 else OpenHelp(card.Topic);
