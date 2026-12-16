@@ -1,0 +1,202 @@
+{
+  "status": "succeeded",
+  "plan": {
+    "version": 1,
+    "id": "e54-versions",
+    "title": "E5.4 · Сравнение версий",
+    "scenario": "scenarios/vnext/long-tract-v2.json",
+    "economy": "real-economy-v1-2",
+    "ordinaryNpcCount": 3,
+    "ticks": 600,
+    "seeds": [
+      42
+    ],
+    "repetitions": 1,
+    "mode": "algorithmic",
+    "ordinaryDifficulty": "Medium",
+    "startingIndustry": "woodworking",
+    "electionPolicy": {
+      "human": "ballot-only",
+      "ballot": "self",
+      "continueAfterVictory": true
+    },
+    "factors": [
+      {
+        "path": "profile",
+        "values": [
+          "real-economy-v1-1",
+          "real-economy-v1-2"
+        ]
+      }
+    ],
+    "recording": "normal",
+    "timeoutSeconds": 300,
+    "design": {
+      "version": 1,
+      "economy": {},
+      "actors": [
+        {
+          "actorId": 2,
+          "template": "Medium",
+          "settings": {}
+        },
+        {
+          "actorId": 3,
+          "template": "Medium",
+          "settings": {}
+        },
+        {
+          "actorId": 4,
+          "template": "Medium",
+          "settings": {}
+        }
+      ]
+    }
+  },
+  "binaries": {
+    "Agents.Algorithmic.dll": "a69f02977bd0071bb0940042b65cf0a6a0c5a789b1064dd564da2017e5c33ee4",
+    "Agents.Llm.dll": "c8fa3f5148efbd84026606cb20d71fc95dd0018490c35e4a01a6d79466a92986",
+    "Research.Runner.dll": "50ef27a5f56860b037bcf8994b81124cdab86cfa26de1c4565e6f4ca0035db28",
+    "Simulation.Core.dll": "1a18652167f11c29654bc6853a36be699b6dbd455ca5be744085aa74188053ed",
+    "Simulation.Hosting.dll": "eb2f6b634655f38b5281f72b322409b6698520ad9d09baeb5e589739348b0e76"
+  },
+  "inputs": {
+    "inputs/arm-0/balance.b1.json": "5352b6e48b39f4548ddb0fea404603ed200528798b6a40130d521648dc65765d",
+    "inputs/arm-0/controllers.json": "5170e7c46cb8a6fd22290e065af83cc1dc5078d44ba649801f5a83496f4f477f",
+    "inputs/arm-0/economy.json": "7c469246fd54b82c35f81860fd8bd31bc398b61eeff51a93eac9fdcc0dd30b26",
+    "inputs/arm-0/electionPolicy.json": "9874e6184863b0e4329a516a0dc50726ac9fc5b3fcec4446dd8ac04ff2db5c41",
+    "inputs/arm-0/ordinary.json": "d64f4d469bdbe40f47a9606cefcc5a94265008e7f805b487c496bd584a0c7e21",
+    "inputs/arm-1/balance.b1.json": "5352b6e48b39f4548ddb0fea404603ed200528798b6a40130d521648dc65765d",
+    "inputs/arm-1/controllers.json": "5170e7c46cb8a6fd22290e065af83cc1dc5078d44ba649801f5a83496f4f477f",
+    "inputs/arm-1/economy.json": "7910893714f83ec136e96d97fe85cb262b23cb15768936722a0326002f57d908",
+    "inputs/arm-1/electionPolicy.json": "9874e6184863b0e4329a516a0dc50726ac9fc5b3fcec4446dd8ac04ff2db5c41",
+    "inputs/arm-1/ordinary.json": "d64f4d469bdbe40f47a9606cefcc5a94265008e7f805b487c496bd584a0c7e21",
+    "inputs/scenario.json": "4ce13355ca75b1647fa266e5a96932239be0254fa7e06962c8fac24e09b236a1"
+  },
+  "attempts": [
+    {
+      "profile": "real-economy-v1-1",
+      "stateHash": "60a26d6fdc03a3089a9fe8678aa23c82992e10b8d9387e18e0b16cd7ba47d779",
+      "controllerStateHash": "40c89881744ba1b880be62ca1db9ff539531994c2c14fcbb92940735323b8f86",
+      "package": "complete",
+      "entries": 63,
+      "totals": {
+        "fullStaffTicks": 1451,
+        "productionStaffTicks": 260,
+        "staffTicks": 260,
+        "workingTicks": 180,
+        "productionWorkingTicks": 180,
+        "retainedTicks": 80,
+        "payrollMinor": 2700,
+        "productionPayrollMinor": 2700,
+        "energyMinor": 180,
+        "outputUnits": 81,
+        "batches": 10,
+        "lineTicks": 725,
+        "advancedTicks": 110,
+        "workPoints": 9000,
+        "starvedTicks": 590,
+        "ownerTravelTicks": 1303,
+        "ownerLoadedTicks": 557,
+        "ownerDrivingTicks": 0,
+        "ownerHarvestTicks": 65,
+        "ownerSaleTicks": 40,
+        "ownerHandlingTicks": 84,
+        "equipmentTicks": 0,
+        "equipmentWorkTicks": 0,
+        "machineUnits": 0,
+        "manualUnits": 32,
+        "trips": 0,
+        "logisticsMinor": 0,
+        "serviceFundingMinor": 0,
+        "serviceRefundMinor": 0,
+        "externalSalesMinor": 13241,
+        "internalSalesMinor": 0,
+        "importsMinor": 0,
+        "investmentMinor": 187000,
+        "productSalesMinor": 13241,
+        "productSalesUnits": 50,
+        "servicePaidMinor": 0,
+        "fullStaff": 2.4183333333333334,
+        "productionStaff": 0.43333333333333335,
+        "staff": 0.43333333333333335,
+        "working": 0.3,
+        "retained": 0.13333333333333333,
+        "meanWageMinor": 15.0,
+        "unitsPerThousand": 450.0,
+        "advancePct": 15.172413793103448,
+        "capacityPct": 12.413793103448276,
+        "starvedPct": 81.37931034482759,
+        "equipmentPct": null,
+        "netServiceFundingMinor": 0,
+        "population": 81.205,
+        "unemployed": 80.77166666666666,
+        "unemploymentPct": 99.46637111836299,
+        "openVacancies": 0.12333333333333334,
+        "fundedVacancies": 0.12333333333333334
+      }
+    },
+    {
+      "profile": "real-economy-v1-2",
+      "stateHash": "8c33592e20943e3728c6803cafef6f1fc2739e443d9dadc30814848d99c44cbd",
+      "controllerStateHash": "8695ce28b85bf8b53d433508386af5cafccf9970aea38f0cea915d000fbc4149",
+      "package": "complete",
+      "entries": 63,
+      "totals": {
+        "fullStaffTicks": 6315,
+        "productionStaffTicks": 5570,
+        "staffTicks": 5570,
+        "workingTicks": 1070,
+        "productionWorkingTicks": 1070,
+        "retainedTicks": 4500,
+        "payrollMinor": 5350,
+        "productionPayrollMinor": 5350,
+        "energyMinor": 316,
+        "outputUnits": 127,
+        "batches": 17,
+        "lineTicks": 951,
+        "advancedTicks": 211,
+        "workPoints": 15800,
+        "starvedTicks": 699,
+        "ownerTravelTicks": 1181,
+        "ownerLoadedTicks": 503,
+        "ownerDrivingTicks": 0,
+        "ownerHarvestTicks": 196,
+        "ownerSaleTicks": 30,
+        "ownerHandlingTicks": 73,
+        "equipmentTicks": 0,
+        "equipmentWorkTicks": 0,
+        "machineUnits": 0,
+        "manualUnits": 98,
+        "trips": 0,
+        "logisticsMinor": 0,
+        "serviceFundingMinor": 0,
+        "serviceRefundMinor": 0,
+        "externalSalesMinor": 6844,
+        "internalSalesMinor": 0,
+        "importsMinor": 0,
+        "investmentMinor": 187000,
+        "productSalesMinor": 6844,
+        "productSalesUnits": 75,
+        "servicePaidMinor": 0,
+        "fullStaff": 10.525,
+        "productionStaff": 9.283333333333333,
+        "staff": 9.283333333333333,
+        "working": 1.7833333333333334,
+        "retained": 7.5,
+        "meanWageMinor": 5.0,
+        "unitsPerThousand": 118.69158878504673,
+        "advancePct": 22.187171398527866,
+        "capacityPct": 16.61409043112513,
+        "starvedPct": 73.50157728706624,
+        "equipmentPct": null,
+        "netServiceFundingMinor": 0,
+        "population": 32.0,
+        "unemployed": 22.698333333333334,
+        "unemploymentPct": 70.93229166666667,
+        "openVacancies": 0.81,
+        "fundedVacancies": 0.81
+      }
+    }
+  ]
+}

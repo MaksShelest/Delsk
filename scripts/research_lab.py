@@ -1217,7 +1217,8 @@ class Lab:
                     jobs = [j for j in s['jobs'] if j['arm'] == arm and eligible(j)]
                     metrics = {k: spread([measured(j)[k] for j in jobs if type(measured(j).get(k)) in (int, float)])
                                for k in sorted({k for j in jobs for k in measured(j) if type(measured(j)[k]) in (int, float)})}
-                    groups.append(dict(series=s['id'], arm=arm, complete=len(jobs), metrics=metrics,
+                    factors = next(j.get('factors', {}) for j in s['jobs'] if j['arm']==arm)
+                    groups.append(dict(series=s['id'], arm=arm, factors=factors, complete=len(jobs), metrics=metrics,
                                        electionPolicy=s['plan'].get('electionPolicy'), measurementTick=s['plan'].get('measurementTick')))
             pairs = []
             for left,right in itertools.combinations(groups,2):

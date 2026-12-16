@@ -11,6 +11,7 @@ window.designLab=(()=>{
   true:'Да',false:'Нет'};
  const titles={
   retentionTicks:'Удержание без оплаты',attritionTicks:'Срок усиленного оттока',migrationEmploymentPercent:'Порог занятости для роста, %',
+  useCalendarGrowth:'Рост населения по календарю',investmentHorizonTicks:'Горизонт вложений, тики',strategicHorizonTicks:'Горизонт вложений стратегии E3, тики',
   industry:'Стартовая отрасль',npcCount:'Число NPC',industrialPlanning:'Планирование снабжения 1.2',useLegacyInvestment:'Выбор инвестиций 1.1',
   cartEnabled:'Продажа ручных тележек',cartPriceMinor:'Цена тележки',cartCapacity:'Общая вместимость с тележкой',
   startBatches:'Партии сырья при вводе',replenish:'Упреждающее снабжение',mechanization:'Автоматизация добычи и рейсов',invest:'Инвестиции в механизацию и расширение',
@@ -18,6 +19,7 @@ window.designLab=(()=>{
   stepTicks:'Шаг рынка труда',salaryChangeDelayTicks:'Задержка смены ставки',mobilityNumerator:'Найм и уход · числитель',mobilityDenominator:'Найм и уход · знаменатель',
   growthPeriodTicks:'Период роста',growthPerPeriod:'Прирост населения',playerWageStepMinor:'Шаг ставки',wageAttractionExponent:'Сила влияния зарплаты',
   basePriceMinor:'Базовая цена',purchasePriceMinor:'Цена участка',leasePriceMinor:'Аренда',leaseTicks:'Срок аренды',package:'Объём поставки',refreshTicks:'Период пополнения',
+  unitVolume:'Объём единицы груза',capacity:'Предел запаса',regenerationQuantity:'Восстановление за период',regenerationTicks:'Период восстановления',
   requiredStaff:'Работники при полной загрузке',unitPriceMinor:'Цена единицы',fullStaffTicks:'Цикл при полном штате',outputQuantity:'Выпуск за цикл',energyPerBatchMinor:'Энергия на партию',minimumStaff:'Минимум работников',
   quantity:'Количество',plotPriceMinor:'Цена клетки · 6 клеток в участке',shopSitePriceMinor:'Торговый участок',landReservationTicks:'Бронь земли',priceMinor:'Цена',
   constructionTicks:'Длительность стройки',inputCapacity:'Вместимость приёмки',outputCapacity:'Вместимость выпуска',wageMinor:'Ставка',cycleQuantity:'Добыча за цикл',
@@ -35,7 +37,7 @@ window.designLab=(()=>{
  const ranges={startBatches:[1,3],population:[1,60],wageAttractionExponent:[1,5],productionBudgetPercent:[0,100],starterOrderQuantity:[1,10],maximumBudgetMultiplier:[1,10],
   demandNumerator:[1,100],demandDenominator:[1,100],priceScaleBasisPoints:[1000,30000],costMarkupBasisPoints:[10000,100000],handlingMax:[10,100],
   speed:[1,60],capacityVolume:[1,100000],minimumStaff:[1,5],starterExpansionXp:[0,600],serviceMinorPerFullTick:[0,10000],playerWageStepMinor:[1,10000],
-  retentionTicks:[0,1000000],migrationEmploymentPercent:[1,100],
+  retentionTicks:[0,1000000],migrationEmploymentPercent:[1,100],growthPerPeriod:[0,1000000],
   purchaseWindowTicks:[1,100],responseTicks:[1,1000],invoicePeriod:[1,100000],supplyTicks:[1,100000],lightIncrementMinor:[1,100000]};
  const goals=['economic','BuyStrategicEquipment','BuyStrategicTransport','DevelopEnterprise'];
  const groups=['Специализация и ресурсы','Производство и снабжение','Финансовая стратегия','Строительство и развитие','Механизация и транспорт','Найм и зарплаты','Торговля и переговоры','Политика','Планирование и ИИ'];
@@ -118,6 +120,7 @@ window.designLab=(()=>{
   fullStaffTicks:'Увеличение замедляет выпуск при полной укомплектованности.',outputQuantity:'Увеличивает выпуск одной партии и загрузку склада.',
   mobilityNumerator:'Увеличение ускоряет переход работников за один шаг.',mobilityDenominator:'Увеличение замедляет смену занятости.',
   retentionTicks:'Сколько тиков короткого простоя сохранять работников без оплаты.',
+  useCalendarGrowth:'При календарном росте население увеличивается с заданным периодом независимо от занятости.',
   attritionTicks:'После этого срока длительного простоя отток усиливается. Укажите больше срока удержания.',
   migrationEmploymentPercent:'При меньшей доле занятых приток жителей ограничен. На рост также влияют оплачиваемые вакансии.',
   useLegacyInvestment:'Проверяет прежний порядок выбора вложений с сохранением новых цен.',
@@ -151,7 +154,7 @@ window.designLab=(()=>{
    const range=f.range??ranges[f.key]??[/^(startingCashMinor|salaryChangeDelayTicks|growthPerPeriod|fixedFeeMinor|blockFeeMinor|reservationFeeBasisPoints|cityShareBasisPoints|energyPerBatchMinor)$/.test(f.key)?0:1,
     /BasisPoints$/.test(f.key)?10000:/Ticks$/.test(f.key)?1000000:100000000];
    const caption=path==='logistics.purchasePriceMinor'?'Стоимость линии':titles[f.key];
-   const label=f.label?.split(' · ').map(title).join(' · ');
+   const label=f.label?.split(' · ').filter(Boolean).map(title).join(' · ');
    return {path,key:f.key,group:f.group,label:(label?label+' · ':'')+caption,range,base:f.value,value:balance[path]??f.value};
   });
   return npcFields.filter(([,p])=>p.startsWith('planning.')?a.template==='Hard':p.startsWith('reference.')?a.template==='reference-v1':
@@ -393,6 +396,7 @@ window.designLab=(()=>{
   }
   const value=path=>balance[path]??schema.fields[path]?.value;
   if(value('labor.mobilityNumerator')>value('labor.mobilityDenominator'))return 'Рынок труда · числитель выше знаменателя';
+  if(value('labor.growthPeriodTicks')<value('labor.stepTicks'))return 'Рынок труда · период роста короче шага рынка';
   if(value('labor.industrial.attritionTicks')<=value('labor.industrial.retentionTicks'))return 'Рынок труда · срок оттока должен превышать срок удержания';
   const counts=axes.find(a=>a.path==='ordinary.npcCount')?.values;
   if(counts?.some(n=>n<3||n>count()))return 'В каждом варианте нужно от 3 до '+count()+' NPC. Состав меняется в разделе «Участники и NPC».';
@@ -490,5 +494,16 @@ window.designLab=(()=>{
    out.querySelector('button').onclick=()=>saveFile(report,'diagnostics');
   }catch(e){out.textContent=e.message;}finally{btn.disabled=false;}
  });
- return {open,restore,apply,summary,details,runs};
+ function contrast(before,after){
+  return Object.keys(after).filter(path=>before[path]!==after[path]).map(path=>{
+   const key=path.split('.').pop();
+   const label=path==='profile'?'Профиль':path==='world.logistics.purchasePriceMinor'?'Стоимость линии':
+    path.startsWith('world.equipmentTypes.')&&key==='priceMinor'?'Цена добывающей техники':
+    path.startsWith('world.rules.fleet.models.')&&key==='priceMinor'?'Цена автомобиля':
+    titles[key]??npcFields.find(row=>row[1]===key)?.[2]??path;
+   const value=x=>path==='profile'?profileLabel(x):key.endsWith('Minor')?money(x)+' мон.':title(String(x));
+   return label+' · '+value(before[path])+' → '+value(after[path]);
+  }).join(', ');
+ }
+ return {open,restore,apply,summary,details,runs,contrast};
 })();

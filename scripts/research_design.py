@@ -24,18 +24,23 @@ def economy_fields(profile):
     add(0, '', 'startingCashMinor population personalInventoryCapacity harvestTicksPerUnit')
     add(0, 'labor', 'stepTicks salaryChangeDelayTicks mobilityNumerator mobilityDenominator growthPeriodTicks growthPerPeriod')
     if w['labor'].get('industrial'):
-        add(0, 'labor.industrial', 'retentionTicks attritionTicks migrationEmploymentPercent')
+        add(0, 'labor.industrial', 'retentionTicks attritionTicks migrationEmploymentPercent useCalendarGrowth')
+        # Необязательные переключатели отсутствуют в проекции при значении false.
+        rows.setdefault('labor.industrial.useCalendarGrowth',
+                        dict(group=GROUPS[0], label='', key='useCalendarGrowth', value=False))
     add(0, 'rules', 'playerWageStepMinor wageAttractionExponent')
     if 'enterpriseSupply' in w['rules']:
-        add(4, 'rules.enterpriseSupply', 'cartEnabled cartCapacity cartPriceMinor startBatches replenish invest mechanization industrialPlanning useLegacyInvestment', 'Снабжение')
-        # Значение false этого необязательного флага не записывается в исходной проекции.
+        add(4, 'rules.enterpriseSupply', 'cartEnabled cartCapacity cartPriceMinor startBatches replenish invest mechanization industrialPlanning useLegacyInvestment investmentHorizonTicks strategicHorizonTicks', 'Снабжение')
         if w['rules']['enterpriseSupply'].get('industrialPlanning'):
             rows.setdefault('rules.enterpriseSupply.useLegacyInvestment',
                             dict(group=GROUPS[4], label='Инвестиции', key='useLegacyInvestment', value=False))
     for i, item in enumerate(w['items']):
-        add(1, f'items.{i}', 'basePriceMinor', item['id'])
+        add(1, f'items.{i}', 'basePriceMinor unitVolume', item['id'])
     for i, item in enumerate(w['resources']):
         add(1, f'resources.{i}.private', 'purchasePriceMinor leasePriceMinor leaseTicks', item['itemId'])
+        for area, label in [('public', 'Общий участок'), ('private', 'Частный участок')]:
+            if area in item:
+                add(1, f'resources.{i}.{area}', 'capacity regenerationQuantity regenerationTicks', label+' · '+item['itemId'])
     content = w['rules']['productionContent']
     for i, item in enumerate(content['imports']):
         add(1, f'rules.productionContent.imports.{i}', 'package refreshTicks unitPriceMinor', 'Импорт · '+item['itemId'])

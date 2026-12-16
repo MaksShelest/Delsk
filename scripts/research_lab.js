@@ -510,11 +510,32 @@ bind('inspect-world-3d',async()=>{
 bind('evidence-zip',()=>download('/evidence-zip/'+encodeURIComponent(selectedId)+'.zip','evidence.zip'));
 bind('zip',()=>download('/archives/'+encodeURIComponent(selectedId)+'.zip',selectedId+'.zip'));
 function humanPolicy(policy){return policy?.human==='algorithmic'?'Алгоритмическое управление':'Только голосование';}
+function compareIndustry(data){
+ const pairs=data.pairedRightMinusLeft.filter(p=>p.left[1]==='arm-0'&&p.left[0]===p.right[0]&&p.differences.advancePct?.n);
+ if(!pairs.length)return '';
+ const groups=new Map(data.groups.map(g=>[g.series+'/'+g.arm,g.factors??{}]));
+ const fields=[['С грузом, тики','ownerLoadedTicks'],['Добыча, тики','ownerHarvestTicks'],['Мощность, п. п.','capacityPct'],
+  ['Выпуск, ед.','producedUnits'],['Продажи продукции','productSalesMinor'],['Логистика','logisticsMinor'],
+  ['Перевозчикам','servicePaidMinor'],['Инвестиции','investmentMinor'],['Операционный результат','operatingCashProfitMinor']];
+ const rows=pairs.map(p=>{
+  const control=groups.get(p.left.join('/')),variant=groups.get(p.right.join('/'));
+  const label=window.designLab.contrast(control,variant);
+  return [esc(p.right[0]+' / '+p.right[1])+'<br>'+esc(label),p.independentSeeds,...fields.map(([,key])=>{
+   const v=p.differences[key]?.median;
+   return v==null?'—':(v>0?'+':'')+(key.endsWith('Minor')?money(v):v.toLocaleString('ru-RU',{maximumFractionDigits:2}));
+  })];
+ });
+ return '<h3>Эффект изменения условий</h3><p>Медиана парных разностей по совпавшим seed и повторам. Из варианта вычтен первый вариант серии (arm-0). Денежные суммы в монетах. Операционный результат не учитывает инвестиции. Сравнение нескольких изменений сразу показывает их совокупный эффект.</p>'+
+  table(['Вариант','Seed',...fields.map(f=>f[0])],rows);
+}
 bind('compare',async()=>{
  if(!selected.size)throw Error('Выберите опыты');
  const data=await api('/api/compare',{selected:[...selected]});
  const fields=[['Капитал, монеты','capitalMinor',money],['Деньги, монеты','cashMinor',money],['Занятость','employment'],['Выпуск','producedUnits'],['Предприятия','productionBuildings'],['Техника','vehicles'],['XP','industrialXp']];
- $('comparison').innerHTML='<div class="panel"><h2>Сравнение выбранных серий</h2>'+table(['Опыт / вариант','Человеческий участник','Точка','Завершено',...fields.map(f=>f[0])],data.groups.map(g=>[esc(g.series+' / '+g.arm),humanPolicy(g.electionPolicy),g.measurementTick==null?'Итог':'t'+g.measurementTick,g.complete,...fields.map(([,key,format])=>{const value=g.metrics[key]?.median;return value==null?'—':esc(format?format(value):value);})]))+'<p class="muted">Парных сравнений: '+data.pairedRightMinusLeft.length+'. Повторы одного seed не являются независимой выборкой.</p><pre>'+esc(JSON.stringify(data.pairedRightMinusLeft,null,2))+'</pre></div>';
+ $('comparison').innerHTML='<div class="panel"><h2>Сравнение выбранных серий</h2>'+table(['Опыт / вариант','Человеческий участник','Точка','Завершено',...fields.map(f=>f[0])],data.groups.map(g=>[esc(g.series+' / '+g.arm),humanPolicy(g.electionPolicy),g.measurementTick==null?'Итог':'t'+g.measurementTick,g.complete,...fields.map(([,key,format])=>{const value=g.metrics[key]?.median;return value==null?'—':esc(format?format(value):value);})]))+compareIndustry(data)+'<p class="muted">Парных сравнений '+data.pairedRightMinusLeft.length+'. Повторы одного seed не являются независимой выборкой.</p><details><summary>Все парные разности в JSON</summary><pre></pre></details></div>';
+ $('comparison').querySelector('details').ontoggle=ev=>{
+  if(ev.currentTarget.open)ev.currentTarget.querySelector('pre').textContent=JSON.stringify(data.pairedRightMinusLeft,null,2);
+ };
 });
 async function loadDetailTab(){
  stopPlayback();if(detailTab==='hiring'){await loadHiring();return;}if(!$('attempt').value)return;
@@ -965,7 +986,9 @@ function paintEconomy(){
  const limits=(data.limitations||[]).map(x=>'<li>'+esc(x)+'</li>').join('');
  const body=renderHealth(data.health)+'<div class="metric-grid">'+cards.map(([a,b])=>'<div class="metric"><span>'+esc(a)+'</span><strong style="font-size:18px">'+esc(b)+'</strong></div>').join('')+'</div><p>Договоры поставки: '+esc(contracts)+'. Статус прогона: '+esc(labels[data.status]||data.status||'идёт')+(data.elapsedMilliseconds==null?'':', '+Math.round(data.elapsedMilliseconds/1000)+' с')+'.</p>'+(data.identity?.economyProfileId?'<p>'+esc(currentSeries()?.plan?.economyName||profileLabel(data.identity.economyProfileId))+' · '+esc(seriesMap(currentSeries().plan))+' · seed '+esc(data.identity.seed??'')+(data.identity.commit?' · Git '+esc(data.identity.commit.slice(0,12)):'')+'</p><details><summary>Идентификаторы мира</summary>'+esc(data.identity.economyProfileId)+' · '+esc(data.identity.scenarioId)+'</details>':'')+(data.identity?.commitNote?'<p>'+esc(data.identity.commitNote)+'</p>':'')+'<ul>'+limits+'</ul>';
  const recent=data.events?.recent?.length?data.events.recent:(live.recentEvents||[]);
- $('economy-report').innerHTML=body+elections;$('npc-report').innerHTML=npc+(recent.length?'<h3>Последние события</h3>'+recent.map(e=>'<p>Тик '+esc(e.tick)+' · '+esc(e.type)+' · участник '+esc(e.actor??'—')+' · '+esc(e.reason||e.item||'')+'</p>').join(''):'');
+ const industry=(data.industrial??[]).map((s,i)=>'<details '+(i===0||i===2?'open':'')+'><summary>'+esc(s.title)+'</summary><p>'+esc(s.note)+'</p>'+
+  table(s.headers,s.rows.map(row=>row.map(v=>esc(v??'—'))))+'</details>').join('');
+ $('economy-report').innerHTML=body+industry+elections;$('npc-report').innerHTML=npc+(recent.length?'<h3>Последние события</h3>'+recent.map(e=>'<p>Тик '+esc(e.tick)+' · '+esc(e.type)+' · участник '+esc(e.actor??'—')+' · '+esc(e.reason||e.item||'')+'</p>').join(''):'');
 
 }
 async function loadEconomy(){

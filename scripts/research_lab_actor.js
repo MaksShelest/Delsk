@@ -94,8 +94,17 @@ function actorFinance(d){
 
 function actorProduction(d){
  const xp=Object.entries(d.industryXp??{}).map(([id,n])=>[actorCell(id),n]);
- return actorSection('Цехи на выбранном тике',actorRows(['Цех','Уровень','Рецепт','Рабочих','Состояние','Партий'],
-  (d.enterprises??[]).map(e=>[entityId(e.id),e.level,actorCell(e.recipeId),e.staff,actorCell(reasonLabels[e.reasonCode]??e.reasonCode),e.completedBatches])))+
+ const rows=(d.enterprises??[]).flatMap(e=>{
+  const lines=e.workshops?.length?e.workshops:[e];
+  const output=lines.map(w=>{
+   const staff=d.recipeStaff?.[w.recipeId];
+   return [entityId(e.id),e.level,entityId(w.id),actorCell(w.recipeId),w.staff,actorCell(staff?.minimum),actorCell(staff?.full),
+    actorCell(reasonLabels[w.reasonCode]??w.reasonCode),w.completedBatches];
+  });
+  if(lines.length>1)output.push([entityId(e.id),e.level,'Итого','',lines.reduce((n,w)=>n+w.staff,0),'','','',lines.reduce((n,w)=>n+w.completedBatches,0)]);
+  return output;
+ });
+ return actorSection('Цехи на выбранном тике',actorRows(['Цех','Уровень','Линия','Рецепт','Рабочих','Минимум','Полный штат','Состояние','Партий'],rows))+
   actorSection('Причины по тикам',d.units===null?'<p>Точная длительность доступна в новой обычной и подробной записи.</p>':
    '<p>Состояния после '+d.observedTicks+' завершённых тиков. Прогресс определяется по работе и завершению партий между соседними замерами.</p>'+
    actorRows(['Единица','Первый тик','Последний тик','Тиков с прогрессом','Состояние · тики'],d.units.map(u=>[

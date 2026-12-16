@@ -82,6 +82,17 @@ def check(page, lab, out, live):
         measure_run(page, lab, out)
         return
     verify_statuses(page)
+    lines = page.evaluate("""() => {
+        const node=document.createElement('div');
+        node.innerHTML=actorProduction({units:null, enterprises:[
+            {id:8, level:2, workshops:[
+                {id:8, recipeId:'wood', reasonCode:'UserPaused', staff:0, completedBatches:3},
+                {id:9, recipeId:'plank', reasonCode:'Working', staff:5, completedBatches:7}]},
+            {id:11, level:1, recipeId:'legacy', staff:2, completedBatches:11}
+        ]});
+        return [...node.querySelectorAll('tbody tr')].map(tr=>[...tr.cells].map(td=>td.textContent));
+    }""")
+    assert [r[-1] for r in lines]==['3','7','10','11'] and lines[2][4]=='5'
     for template in ('standard', 'industry', 'transport', 'sectors', 'competition', 'versions', 'labor'):
         page.select_option('#city-comparison', 'e54-'+template)
         selected = plan()
@@ -92,8 +103,10 @@ def check(page, lab, out, live):
         elif template in ('transport', 'labor'):
             count = 1+sum(len(f['values'])-1 for f in selected['factors'])
             assert page.evaluate('designLab.runs()') == count
-    page.locator('#axes input').first.fill('8,12,16')
+    for index, values in enumerate(('8,12,16', '4,5,6', '30,60,90', '120,180,360')):
+        page.locator('#axes input').nth(index).fill(values)
     assert plan()['factors'][0]['values'] == [8, 12, 16]
+    assert page.evaluate('designLab.runs()') == 9
     page.uncheck('#single-changes')
     assert page.is_disabled('#start-city')  # 3×3×3×3 превышает 64 комбинации.
     page.check('#single-changes')

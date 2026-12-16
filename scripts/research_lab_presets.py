@@ -146,13 +146,13 @@ def industrial_plans(profile):
         plan('standard', 'Стандартная экономика'),
         plan('industry', 'Промышленное развитие', ticks=30_000),
         plan('labor', 'Рынок труда', [
-            axis(item('recipes', 'saw_planks')+'.requiredStaff', 6, 9),
+            axis(item('recipes', 'saw_planks')+'.requiredStaff', 6, 12),
             axis(item('buildingTypes', 'woodworking')+'.levels.0.wageMinor', 4, 6),
             axis('labor.industrial.retentionTicks', 30, 90),
             axis('labor.growthPeriodTicks', 120, 360),
         ], fixed=True, single=True),
         plan('transport', 'Транспорт и механизация', [
-            axis('rules.enterpriseSupply.cartEnabled', False),
+            axis('rules.enterpriseSupply.cartEnabled', False, True),
             axis(item('rules.fleet.models', 'sputnik20')+'.priceMinor', 25_000, 50_000),
             axis('logistics.purchasePriceMinor', 10_000, 30_000),
             axis(item('equipmentTypes', 'extract_forest')+'.levels.0.priceMinor', 12_000, 30_000),

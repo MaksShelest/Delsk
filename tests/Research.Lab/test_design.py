@@ -77,7 +77,7 @@ class DesignTests(unittest.TestCase):
         w = profile['world']
         w['labor']['industrial'] = dict(retentionTicks=81, attritionTicks=180, migrationEmploymentPercent=80)
         w['rules']['workshops']['staffLimit'] = 20
-        w['rules']['enterpriseSupply']['industrialPlanning'] = True
+        w['rules']['enterpriseSupply'].update(industrialPlanning=True, investmentHorizonTicks=24000)
         for rows in [w['recipes'], w['buildingTypes'], w['equipmentTypes'], w['rules']['fleet']['models']]:
             rows.reverse()
         src = self.root/'resolved.json'
@@ -85,6 +85,11 @@ class DesignTests(unittest.TestCase):
         fields = economy_fields(profile)
         staff = next(k for k, row in fields.items() if row['label'] == 'saw_planks' and row['key'] == 'requiredStaff')
         self.assertEqual([1,20], fields[staff]['range'])
+        self.assertIs(fields['labor.industrial.useCalendarGrowth']['value'], False)
+        self.assertIs(fields['rules.enterpriseSupply.useLegacyInvestment']['value'], False)
+        self.assertEqual(fields['rules.enterpriseSupply.investmentHorizonTicks']['value'], 24000)
+        self.assertIn('resources.0.public.regenerationTicks', fields)
+        self.assertIn('items.0.unitVolume', fields)
         self.assertEqual([1,5], economy_fields(read(original))['recipes.0.requiredStaff']['range'])
         plans = {p['id']: p for p in industrial_plans(profile)}
         self.assertEqual(len(plans), 7)
