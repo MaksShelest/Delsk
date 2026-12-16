@@ -63,6 +63,7 @@ public partial class PlayerTablet : VBoxContainer
     public bool ConfirmedSale{get;set;}
     private StarterStep? _step;
     public string CurrentSection=>_section;
+    public long OpenBusinessId => _section == "object" && _cardObject is { Kind: "building" } card ? card.Id : 0;
     public string HelpTopic=>_section switch{"account"=>"account","services"=>"services","fleet"=>"dealership","roads"=>"map",_=>"holdings"};
     public void OpenTransfer(long source,long destination){OpenSection("inventory");_backpack.FocusRoute(source,destination);}
     public void OpenServices()=>OpenSection("services");
