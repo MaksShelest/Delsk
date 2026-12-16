@@ -6,6 +6,9 @@ import os
 import platform
 import shutil
 import subprocess
+import threading
+import time
+from contextlib import contextmanager
 from pathlib import Path
 
 MIB = 1024**2
@@ -132,7 +135,30 @@ def validate(raw):
     return policy
 
 
-def limits(hw, policy, calibrated=None):
+def signature(plan):
+    fields=('scenario','economy','economyData','mode','recording','ordinaryNpcCount','ordinaryDifficulty',
+            'recordWorld','checkpointInterval','inspectionInterval','ticks','design','factors','electionPolicy',
+            'startingIndustry','modelProvider','modelTiming','candidateTrace')
+    data=json.dumps({k:plan.get(k) for k in fields},sort_keys=True,separators=(',',':'))
+    return hashlib.sha256(data.encode()).hexdigest()
+
+
+def calibration_for(profile,plan):
+    if not profile or not plan or profile.get('plan')==signature(plan):
+        return profile
+    # Ранняя стандартная проба даёт только оценку конкурентности для короткой серии.
+    if not profile.get('late') and not profile.get('plan') and plan.get('ticks',0)<=1000:
+        return dict(worlds=profile['worlds'],workers=1)
+    return None
+
+
+def model_limit(profile,policy):
+    if profile and profile.get('modelEndpoints')==policy['endpoints']:
+        return profile.get('modelLimit',1)
+    return 1
+
+
+def limits(hw, policy, calibrated=None, count=None):
     mode=policy['mode']
     cap=hw['availableCpu']
     physical=min(cap,hw['physical'] or min(2,cap))
@@ -141,13 +167,21 @@ def limits(hw, policy, calibrated=None):
     if mode=='manual':
         cpu=min(cap,policy['cpu'])
         mem=min(mem,policy['memoryMiB'])
-        worlds,workers=policy['worlds'],min(2,policy['workers'])
+        worlds,workers=policy['worlds'],min(4,policy['workers'])
     elif mode=='max':
         cpu=physical
         worlds,workers=cpu,1
-    elif mode=='auto' and calibrated:
-        cpu=max(1,physical-1)
-        worlds,workers=calibrated['worlds'],calibrated['workers']
+    elif mode=='auto':
+        # Резерв ОС, а на гибридных CPU — также часть младшего класса ядер.
+        classes=hw.get('efficiency') or {}
+        small=classes[min(classes,key=int)] if len(classes)>1 else 0
+        cpu=max(1,physical-1-min(small//2,physical//3))
+        worlds,workers=cpu,1
+        if calibrated:
+            if count == 1:
+                worlds,workers=1,calibrated.get('singleWorkers',1)
+            else:
+                worlds,workers=calibrated['worlds'],calibrated['workers']
     else:
         cpu,worlds,workers=1,1,1
     managed=sum(e.get('slots',1) for e in policy['endpoints'] if e.get('managed'))
@@ -156,22 +190,34 @@ def limits(hw, policy, calibrated=None):
         cpu=min(cap,max(cpu,reserved+1))
     if reserved>=cpu:
         return dict(cpu=cpu,modelCpu=reserved,worlds=0,workers=0,memoryMiB=mem)
-    workers=min(cpu-reserved,workers)
+    workers=max(w for w in (1,2,4) if w<=min(cpu-reserved,workers))
+    if count is not None:
+        worlds=min(worlds,max(1,count))
     return dict(cpu=cpu,modelCpu=reserved,worlds=min(worlds,(cpu-reserved)//workers,32),
                 workers=workers,memoryMiB=mem)
 
 
 def estimate(job):
     # Включает пиковое сосуществование старой истории и нового экспорта.
-    return max(768,512+int(job.get('ticks',1000)*(.36 if job.get('recordWorld') else .21)))
+    # При 7 участниках и 15 000 тиках на машине владельца наблюдался пик 4923 МиБ.
+    actors=job.get('ordinaryNpcCount',3)+1
+    per_tick=(.48 if job.get('recordWorld') else .32)*max(1,actors/7)
+    return max(768,512+int(job.get('ticks',1000)*per_tick))
 
 
-def admission(hw,policy,active,job,calibrated=None):
-    cap=limits(hw,policy,calibrated)
+def admission(hw,policy,active,job,calibrated=None,*,plan=None,count=None):
+    slots=model_limit(calibrated,policy)
+    calibrated=calibration_for(calibrated,plan)
+    cap=limits(hw,policy,calibrated,count)
+    if plan and 'ordinaryNpcCount' in plan:
+        job=dict(job,ordinaryNpcCount=plan['ordinaryNpcCount'])
+    if active and policy['mode']=='auto' and (hw.get('systemCpu') or 0)>90:
+        return None,'Высокая загрузка CPU. Ожидание свободных ресурсов'
     request=estimate(job)
     if job.get('mode')=='hybrid' and policy['mode']=='auto':
-        cap['worlds']=min(cap['worlds'],calibrated.get('modelLimit',1) if calibrated and
-                          calibrated.get('modelEndpoints')==policy['endpoints'] else 1)
+        cap['worlds']=min(cap['worlds'],slots)
+    if calibrated:
+        request=max(request,int(calibrated.get('peakPerWorld',0)))
     if policy['mode']=='manual' and request>cap['memoryMiB']:
         return None,f'Для этого мира оценка {request} МиБ превышает ручной бюджет'
     if not cap['worlds']:
@@ -193,6 +239,121 @@ def progress(out):
         v=json.loads((out/'run-progress.json').read_text(encoding='utf-8-sig'))
         return {k:v.get(k) for k in ('tick','activeSeconds','pauseSeconds','modelWaitSeconds','exportMilliseconds',
             'workingSetBytes','peakWorkingSetBytes','cpuSeconds','cpuLoad','allocatedBytes','phases','decisions',
-            'workerLimit','parallelChecks','checkpointTick','heartbeatAt')}
+            'workerLimit','parallelChecks','checkpointTick','heartbeatAt','simulationSeconds','elapsedSeconds',
+            'checkpointSeconds','exportSeconds','ticksPerSecond','cpuAverage','cpuPeak','checkpointWarning')}
     except (OSError,ValueError):
         return {}
+
+
+def cpu_times():
+    """Пара накопительных счётчиков ОС. Единицы сокращаются в отношении разностей."""
+    try:
+        if os.name == 'nt':
+            idle,kernel,user = (ctypes.c_ulonglong() for _ in range(3))
+            if ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle),ctypes.byref(kernel),ctypes.byref(user)):
+                return idle.value,kernel.value+user.value
+        else:
+            with open('/proc/stat',encoding='ascii') as source:
+                values=list(map(int,source.readline().split()[1:9]))
+            return values[3]+values[4],sum(values)
+    except (OSError,ValueError,IndexError,AttributeError):
+        pass
+    return None
+
+
+class Monitor:
+    """Общая проба на лабораторию. Опрос драйвера никогда не блокирует очередь."""
+    def __init__(self,hw):
+        self.lock=threading.Lock()
+        self.previous=cpu_times()
+        self.system=None
+        self.gpus=hw['gpus']
+        self.last=self.last_gpu=time.monotonic()
+        self.reading=False
+
+    def _refresh(self):
+        try:
+            rows=nvidia()
+            with self.lock:
+                self.gpus=rows
+        finally:
+            with self.lock:
+                self.reading=False
+
+    def sample(self):
+        with self.lock:
+            now=time.monotonic()
+            if now-self.last>=2:
+                current=cpu_times()
+                old=self.previous
+                self.previous,self.last,self.system=current,now,None
+                if current and old and current[1]>old[1]:
+                    self.system=round(max(0,min(100,100*(1-(current[0]-old[0])/(current[1]-old[1])))),1)
+            if not self.reading and now-self.last_gpu>=8 and shutil.which('nvidia-smi'):
+                self.last_gpu,self.reading=now,True
+                threading.Thread(target=self._refresh,daemon=True).start()
+            return dict(systemCpu=self.system,gpus=self.gpus)
+
+    @contextmanager
+    def track(self,summary):
+        stop=threading.Event()
+        def add(key,value):
+            if value is None:return
+            row=summary.setdefault(key,dict(samples=0,average=0,peak=0))
+            row['samples']+=1
+            row['average']+=(value-row['average'])/row['samples']
+            row['peak']=max(row['peak'],value)
+        def record():
+            data=self.sample()
+            add('systemCpu',data['systemCpu'])
+            for gpu in data['gpus']:
+                add(gpu['uuid']+'-utilization',gpu.get('utilization'))
+                if gpu.get('totalMiB') is not None and gpu.get('freeMiB') is not None:
+                    add(gpu['uuid']+'-usedMiB',gpu['totalMiB']-gpu['freeMiB'])
+        def loop():
+            while not stop.wait(4):record()
+        thread=threading.Thread(target=loop,daemon=True)
+        thread.start()
+        try:
+            yield
+        finally:
+            stop.set()
+            thread.join()
+            record()
+
+
+def speed_history(path):
+    # Только хвост штатной телеметрии. Повторы heartbeat на паузе не заполняют график.
+    result=[]
+    try:
+        with path.open('rb') as f:
+            f.seek(max(0,os.fstat(f.fileno()).st_size-256*1024))
+            if f.tell():f.readline()
+            for line in f:
+                try:
+                    row=json.loads(line)
+                    phase=row.get('status')
+                    if phase=='paused' and result and result[-1][2]==phase:continue
+                    result.append([row['elapsedSeconds'],row.get('ticksPerSecond30') or row.get('ticksPerSecond'),phase])
+                except (KeyError,ValueError,TypeError,AttributeError):continue
+    except OSError:pass
+    return result[-80:]
+
+
+def preview(hw,policy,calibrated,plan,count):
+    if (type(count) is not int or not 1<=count<=10000 or not isinstance(plan,dict)
+            or type(plan.get('ticks')) is not int or not 1<=plan['ticks']<=1000000
+            or type(plan.get('ordinaryNpcCount')) is not int or not 3<=plan['ordinaryNpcCount']<=10):
+        raise ValueError('Проверьте длительность и состав исследования')
+    probe=calibration_for(calibrated,plan)
+    cap=limits(hw,policy,probe,count)
+    job=plan|dict(recordWorld=plan.get('recording')=='detailed')
+    request=max(estimate(job),int((probe or {}).get('peakPerWorld',0)))
+    _,reason=admission(hw,policy,[],job,calibrated,plan=plan,count=count)
+    possible=cap['memoryMiB']//request
+    if hw.get('availableMiB') is not None:
+        possible=min(possible,max(0,hw['availableMiB']-512)//request)
+    cap['worlds']=0 if reason else min(cap['worlds'],max(1,possible))
+    if policy['mode']=='auto' and plan.get('mode')=='hybrid':
+        cap['worlds']=min(cap['worlds'],model_limit(calibrated,policy))
+    return cap|dict(estimateMiB=request,wait=reason)

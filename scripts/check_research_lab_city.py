@@ -52,6 +52,7 @@ def check_export_clock(folder):
 
 def run_city(workspace, ticks):
     plan = city_plan(ticks=ticks)
+    plan['timeoutSeconds'] = city_timeout(ticks)  # Предохранитель CI остаётся явным.
     lab = Lab(workspace)
     key = lab.enqueue(plan)
     lab.start()

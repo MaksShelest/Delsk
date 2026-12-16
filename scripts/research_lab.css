@@ -224,3 +224,35 @@ main>header{height:auto;min-height:64px;padding-block:10px;flex-wrap:wrap;backgr
  #city-form .city-review{overflow:auto;max-height:40vh}
  #lab-state[open] .version-details{max-height:22vh;overflow:auto}
 }
+
+/* E5.5.2. Главные разделы, карточки участников и вложенные параметры. */
+#city-form .design-group{margin:12px 0;padding:0 16px;border:1px solid var(--line);border-radius:11px;background:#1a2025}
+#city-form .design-group>summary{padding:16px 0;font-size:16px;font-weight:650;color:var(--text);line-height:1.45}
+#city-form .design-group[open]{border-color:#555145;padding-bottom:14px}
+#city-form .design-group[open]>summary{color:var(--accent);border-bottom:1px solid var(--line);margin-bottom:14px}
+#city-form .design-group>summary span{font-size:12px;font-weight:400;color:var(--muted)}
+#city-form .design-group details{border:1px solid #39424b;border-radius:8px;margin:9px 0 9px 10px;padding:0 12px;background:#222931}
+#city-form .design-group details[open]{padding-bottom:12px}
+#city-form .design-group details>summary{font-size:14px;padding:11px 0;color:#d4dad7;line-height:1.5}
+#city-form .design-group .person[open]{border-left:3px solid var(--accent)}
+#city-form .npc-block{margin:0;padding:10px 4px;border:0;background:transparent}
+#city-form .categories details{margin-left:8px;background:#181f25}
+#city-form .categories summary{font-size:13px;font-weight:500}
+#city-form .primary-inputs,#city-form #city-budget{grid-template-columns:repeat(auto-fit,minmax(126px,1fr))}
+#participant-total{display:block;color:var(--accent);font-weight:600;line-height:38px}
+.plan-row{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:12px 0 16px}
+.plan-row label{flex:1;min-width:0}
+#city-guide,#applied-plan{background:#242d2b;border-left:3px solid #91b5a2;border-radius:4px;padding:10px 14px;overflow-wrap:anywhere;margin:10px 0 16px}
+#city-guide p,#machine-plan p{margin:6px 0;line-height:1.45}
+#machine-plan{padding:10px 0;border-top:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+#machine-plan h3{margin:10px 0 5px;font-size:14px;color:var(--accent)}
+.run-heading strong{font-variant-numeric:tabular-nums;font-size:clamp(20px,2.1vw,30px)}
+.speed-graph{margin:12px 0;padding:10px 13px;background:#151b20;border-radius:8px;color:#a6c8b4;font-size:12px}
+.speed-graph svg{display:block;height:62px;width:100%;margin:7px 0 0;border-bottom:1px solid var(--line)}
+.live-machine{padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.7;color:var(--muted)}
+.live-machine b{color:var(--text)}
+@media(max-width:620px){
+ #city-form .design-group{padding-inline:10px}
+ #city-form .design-group details,#city-form .npc-block .categories{margin-left:0;padding-inline:7px}
+ #city-form .plan-row label{flex-basis:100%}
+}

@@ -46,6 +46,8 @@ def measure_run(page, lab, out):
     page.wait_for_selector('#active-run .run-rates div:nth-child(2) strong:has-text("тик/с")', timeout=180000)
     assert 'Реалистичная экономика 1.3' in page.inner_text('#active-run')
     assert 'Длинный тракт' in page.inner_text('#active-run')
+    assert 'Ограничение времени: выключено' in page.inner_text('#active-run')
+    page.wait_for_selector('#active-run .speed-graph')
     page.locator('#active-run').screenshot(path=out/'lab-active.jpg', quality=92)
     page.click('#active-run [data-control=paused]')
     page.wait_for_selector('#active-run [data-control=running]')
@@ -72,6 +74,7 @@ def check(page, lab, out, live):
         data = plan()
         assert (data['scenario'], data['economy'], data['ticks']) == (TRACT, CURRENT, 10_000)
         assert page.input_value('#city-duration-unit') == '1' and 'economyName' not in data
+        assert data['timeoutSeconds'] is None
         assert data['ordinaryDifficulty']=='Medium' and data['mode']=='algorithmic' and 'modelData' not in data
         assert data['electionPolicy']==dict(human='algorithmic',ballot='self',continueAfterVictory=True)
         assert page.get_attribute('#lab-state', 'data-ok')=='true'
@@ -84,6 +87,8 @@ def check(page, lab, out, live):
     fresh()
     page.screenshot(path=out/'lab-city.jpg', quality=89)
     if live:
+        page.fill("#city-npcs", "6")
+        page.fill("#city-ticks", "15000")
         measure_run(page, lab, out)
         return
     assert page.locator('#city-profile option:not([hidden])').evaluate_all('opts=>opts.map(o=>o.value)')==[
@@ -95,10 +100,22 @@ def check(page, lab, out, live):
     def counts():
         return page.locator('#city-summary dd').all_text_contents()[3:8]
     assert counts()==['4 (3 NPC и №1)','4','4','0','0']
-    page.click('#group-map>summary')
+    page.click('#machine-plan>summary')
+    page.wait_for_selector('#machine-estimate:has-text("работников")')
+    page.locator('#machine-plan').screenshot(path=out/'lab-machine.jpg', quality=89)
+    page.click('#machine-plan>summary')
+    page.click('#group-actors>summary')
+    page.locator('#group-actors').screenshot(path=out/'lab-people.jpg', quality=89)
+    page.click('#first-person>summary')
+    for i in [0,1]:
+        page.click(f'#actor-editor details[data-member="{i}"]>summary')
+    assert page.locator('#actor-editor details.person[open]').count()==2
+    page.fill('#actor-editor [data-member="0"] [data-find]', 'Резерв')
+    page.wait_for_selector('#actor-editor [data-member="0"] [data-group][open] .items')
+    assert page.locator('#actor-editor details.person[open]').count()==2
     page.select_option('#city-human', 'ballot-only')
     assert plan()['electionPolicy']['human']=='ballot-only' and counts()[1:]==['3','3','0','1']
-    page.click('#group-map>summary')
+    page.click('#group-actors>summary')
     page.click('#group-economy>summary')
     page.select_option('#city-profile','custom')
     assert plan()['economy']==CURRENT and plan()['economyName']=='Пользовательская экономика'
@@ -126,7 +143,12 @@ def check(page, lab, out, live):
     assert len(plans) == 17
     for template in plans:
         assert template['electionPolicy']['human']=='ballot-only'
+        previous = plan()
         page.select_option('#city-comparison', template['id'])
+        assert plan()==previous and 'При применении изменятся' in page.inner_text('#city-guide')
+        if template['id']=='e55-road':
+            page.locator('#group-general').screenshot(path=out/'lab-plan.jpg', quality=89)
+        page.click('#apply-plan')
         assert plan() == dict(template, id='city-economy'), template['id']
         assert 'Как читать результат' in page.inner_text('#city-guide')
         assert not page.is_disabled('#start-city'), (template['id'], page.inner_text('#design-error'))
@@ -143,6 +165,7 @@ def check(page, lab, out, live):
             page.screenshot(path=out/'lab-consumption.jpg', quality=89)
     for template in ('standard', 'industry', 'transport', 'sectors', 'competition', 'versions', 'labor'):
         page.select_option('#city-comparison', 'e54-'+template)
+        page.click('#apply-plan')
         page.wait_for_function("() => !document.querySelector('#start-city').disabled")
         selected = plan()
         original = page.evaluate('id => labCatalog().city.comparisons.find(p=>p.id===id)', 'e54-'+template)
@@ -154,6 +177,7 @@ def check(page, lab, out, live):
             assert page.evaluate('designLab.runs()') == count
     for index, values in enumerate(('8,12,16', '4,5,6', '30,60,90', '120,180,360')):
         page.locator('#axes input').nth(index).fill(values)
+    assert 'изменено вручную' in page.inner_text('#applied-plan')
     assert plan()['factors'][0]['values'] == [8, 12, 16]
     assert page.evaluate('designLab.runs()') == 9
     page.uncheck('#single-changes')
@@ -165,8 +189,11 @@ def check(page, lab, out, live):
     for ticks in [1000, 5000, 10000, 20000, 50000, 100000]:
         page.click(f'[data-ticks="{ticks}"]')
         assert plan()['ticks'] == ticks
-    page.click('#city-budget>summary')
-    page.fill('#city-limit', '137')
+    if not page.locator('#group-record').evaluate('d=>d.open'):
+        page.click('#group-record>summary')
+    page.check('#limit-enabled')
+    page.fill('#limit-minutes','2')
+    page.fill('#city-limit','17')
     for ticks in [1, 10001, 1000000]:
         page.fill('#city-ticks', str(ticks))
         for unit in ['seconds', '60', '3600', '1']:
@@ -187,7 +214,9 @@ def check(page, lab, out, live):
     page.set_viewport_size(dict(width=360, height=800))
     assert page.evaluate('document.documentElement.scrollWidth') == 360
     page.set_viewport_size(dict(width=1400, height=940))
+    page.click('#group-general>summary')
     page.select_option('#city-comparison', 'real-b')
+    page.click('#apply-plan')
     assert plan()['scenario'] == FIRST and plan()['economy'] == 'ordinary-current'
     assert 'Историческая версия экономики' in page.inner_text('#city-summary')
     page.click('#group-economy>summary')
@@ -211,7 +240,16 @@ def check(page, lab, out, live):
     # Внешнего сервера модели и запросов inference в этой проверке нет.
     page.route('**/api/models', lambda route: route.fulfill(json={'models': []}))
     page.select_option('#city-management', 'hybrid')
+    page.select_option('#city-provider', 'ollama')
     page.fill('#city-model', 'local-test:4b')
+    page.click('#city-model-settings details>summary')
+    page.fill('#city-model-timeout', '37')
+    assert plan()['modelData']['runtime']['timeoutMilliseconds']==37000
+    assert plan()['timeoutSeconds'] is None
+    if not page.locator('#group-record').evaluate('d=>d.open'):
+        page.click('#group-record>summary')
+    page.check('#limit-enabled')
+    assert plan()['modelData']['runtime']['timeoutMilliseconds']==37000 and plan()['timeoutSeconds']>0
     page.fill('#city-endpoint', 'http://127.0.0.1:19090/?token=private')
     review = page.inner_text('#city-summary')
     assert 'Гибридные' in review and 'local-test:4b' in review and 'private' not in review

@@ -87,6 +87,12 @@ window.designLab=(()=>{
   'city-seed':'Задаёт последовательность случайных событий мира. Для парного сравнения повторите те же числа.',
   'city-seed-count':'Добавляет соседние значения seed. Больше значений помогает оценить разброс.',
   'city-repeats':'Повторяет каждую комбинацию с тем же seed. Ответы живой модели могут различаться.',
+  'rs-memoryMiB':'Общий запас для одновременно работающих миров, включая пики записи и экспорта. Указывается в МиБ.',
+  'rs-worlds':'Максимум независимых миров, работающих одновременно. Для одного прогона достаточно одного.',
+  'rs-workers':'Включая основной поток. Для проверок длинной истории доступны 1, 2 или 4 работника. Предел 3 даёт 2.',
+  'rs-cpu':'Общий бюджет работников миров и резерв для собственных серверов нейросетей.',
+  'single-changes':'Меняет один фактор относительно первого значения. Иначе проверяются все сочетания.',
+  'limit-enabled':'Выключено — прогон идёт до цели в тиках. Срок ответа нейросети задаётся отдельно.',
   'city-limit':'Лимит активного времени одной попытки. Включает ожидание модели и сохранение. Подтверждённая ручная пауза исключается.',
   'city-inspection-interval':'Шаг точек просмотра в тиках. Меньший шаг занимает больше места.',
   'city-recovery-interval':'Как часто сохранять мир для продолжения. Частая запись замедляет опыт.',
@@ -165,7 +171,20 @@ window.designLab=(()=>{
  const options=(values,current)=>values.map(v=>'<option value="'+esc(v)+'" '+(current===v?'selected':'')+'>'+esc(title(String(v)))+'</option>').join('');
  const changes=a=>Object.values(a.settings).reduce((n,x)=>n+(typeof x==='object'?Object.keys(x).length:1),a.industry?1:0);
  const actor=()=>actors[selected];
- const editor=k=>$(k+'-editor');
+ const editor=k=>k==='actor'?$('actor-editor').querySelector('[data-member="'+selected+'"] .person-body')??$('actor-editor'):$('balance-editor');
+ function memberHeading(a){
+  const llm=$('city-management').value==='hybrid'&&$('city-roster').querySelector('[value="'+a.actorId+'"]:checked');
+  return '№'+a.actorId+' · NPC · '+(llm?'LLM':'Алгоритм')+' · '+title(a.template)+' · '+title(a.industry)+(changes(a)?' · изменено '+changes(a):' · стандарт');
+ }
+ function showMembers(){
+  const passive=$('city-human').value==='ballot-only';
+  $('first-summary').textContent='№1 · Ваш персонаж · '+(passive?'Только голосование':'Алгоритм · Medium')+
+   ' · '+$('city-industry').selectedOptions[0].textContent+(passive||$('city-industry').value!=='woodworking'||!$('city-auto').checked||$('city-candidate').value!=='self'?' · изменено':' · стандарт');
+  $('actor-editor').querySelectorAll('[data-member]').forEach(row=>{
+   const a=actors[Number(row.dataset.member)];
+   if(a)row.querySelector('summary').textContent=memberHeading(a);
+  });
+ }
  function rows(k,a=actor()){
   if(k==='balance')return Object.entries(schema.fields).map(([path,f])=>{
    const range=f.range??ranges[f.key]??[/^(startingCashMinor|salaryChangeDelayTicks|growthPerPeriod|fixedFeeMinor|blockFeeMinor|reservationFeeBasisPoints|cityShareBasisPoints|energyPerBatchMinor)$/.test(f.key)?0:1,
@@ -228,15 +247,34 @@ window.designLab=(()=>{
    profiles.filter(p=>p.kind===k).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')+'</select><button data-export>Экспорт</button><button data-import>Импорт</button><input type="file" hidden accept=".json" data-file><button data-clear>Сбросить</button></div>';
  }
  function draw(k){
-  const box=editor(k),ui=panel(k);
-  if(!schema||loaded!==profile()){box.textContent=profile()==='historical'?'Историческая конфигурация сохранена без изменений.':'Загружаю каталог…';return;}
-  const a=actor();
-  box.innerHTML=(k==='actor'?'<div class="actor-nav">'+active().map((x,i)=>'<button data-actor="'+i+'" aria-pressed="'+(selected===i)+'"><b>NPC '+x.actorId+'</b> '+esc(title(x.template))+'<small>'+esc(title(x.industry))+' · Δ '+changes(x)+'</small></button>').join('')+'</div>'+
+  const root=$(k+'-editor');
+  if(!schema||loaded!==profile()){root.textContent=profile()==='historical'?'Историческая конфигурация сохранена без изменений.':'Загружаю каталог…';return;}
+  if(k!=='actor')return drawPanel(k);
+  const previous=selected;
+  const opened=new Set([...root.querySelectorAll('details[data-member][open]')].map(d=>Number(d.dataset.member)));
+  root.replaceChildren();
+  active().forEach((a,i)=>{
+   const row=document.createElement('details');
+   row.className='person';row.dataset.member=i;
+   row.innerHTML='<summary>'+esc(memberHeading(a))+'</summary><div class="person-body"></div>';
+   root.append(row);
+   row.ontoggle=()=>{
+    if(!row.isConnected||!row.open||row.querySelector('section'))return;
+    selected=i;drawPanel(k);
+   };
+   if(opened.has(i)){selected=i;row.open=true;drawPanel(k);}
+  });
+  selected=previous;
+ }
+ function drawPanel(k){
+  const box=editor(k),ui=panel(k),a=actor();
+  box.innerHTML=(k==='actor'?
    '<section class="npc-block"><h3>NPC '+a.actorId+' · '+esc(title(a.template))+'</h3><div class="design-tools"><label>Шаблон '+'<select data-template>'+options(schema.templates,a.template)+'</select></label><button data-all>Всем NPC</button><select data-copy aria-label="Копировать от участника"><option value="">Копировать из…</option>'+active().map((x,i)=>i===selected?'':'<option value="'+i+'">NPC '+x.actorId+'</option>').join('')+'</select><button data-template-axis>Сравнить шаблоны</button></div>':'')+
    toolbar(k)+'<div class="design-tools">'+(k==='actor'?'Группы NPC '+a.actorId:'Группы экономики')+' <button data-fold="open">Раскрыть всё</button><button data-fold="close">Свернуть всё</button></div><input type="search" data-find aria-label="Поиск по настройкам" placeholder="Поиск по настройкам…" value="'+esc(ui.query??'')+'"><div class="categories"></div>'+(k==='actor'?'</section>':'');
   categories(k);
  }
  function categories(k){
+  const member=selected;
   const ui=panel(k),q=(ui.query??'').trim().toLowerCase();
   const matches=rows(k).filter(r=>[r.label,r.path,r.group].join(' ').toLowerCase().includes(q));
   const cats=[...new Set(matches.map(r=>r.group))];
@@ -258,6 +296,7 @@ window.designLab=(()=>{
    };
    d.ontoggle=()=>{
     if(!d.isConnected)return;
+    if(k==='actor')selected=member;
     const set=q?ui.hidden:ui.open;
     set[(q?!d.open:d.open)?'add':'delete'](d.dataset.group);
     if(d.open&&!d.querySelector('[data-path]')){render();mark(k);}
@@ -336,8 +375,13 @@ window.designLab=(()=>{
   }else a.values=e.target.value.split(',').map(v=>v.trim()===''?NaN:Number(v));
  };
  for(const k of ['actor','balance']){
-  const box=editor(k);
+  const box=$(k+'-editor');
+  function choose(e){
+   const row=e.target.closest('[data-member]');
+   if(row)selected=Number(row.dataset.member);
+  }
   box.oninput=e=>{
+   choose(e);
    const el=e.target;
    if(el.matches('[data-find]')){const ui=panel(k);ui.query=el.value;ui.search.clear();ui.hidden.clear();categories(k);return;}
    const div=el.closest('[data-path]');if(!div)return;
@@ -347,9 +391,10 @@ window.designLab=(()=>{
    if(el.type==='range')div.querySelector('[data-value]').value=v;
    else if(div.querySelector('[type=range]'))div.querySelector('[type=range]').value=v;
    mark(k);
-   if(k==='actor')box.querySelector('[aria-pressed=true] small').textContent=title(actor().industry)+' · Δ '+changes(actor());
+   if(k==='actor')showMembers();
   };
   box.onchange=async e=>{
+   choose(e);
    const el=e.target;
    try{
     if(el.matches('[data-template]'))replace({template:el.value,settings:{}});
@@ -362,12 +407,12 @@ window.designLab=(()=>{
    }catch(error){alertError(error);}
   };
   box.onclick=async e=>{
+   choose(e);
    const button=e.target.closest('button');if(!button)return;
    const d=button.dataset,ui=panel(k);
    try{
-    if('actor' in d){selected=+d.actor;}
-    else if('fold' in d){
-     box.querySelectorAll('[data-group]').forEach(group=>group.open=d.fold==='open');
+    if('fold' in d){
+     editor(k).querySelectorAll('[data-group]').forEach(group=>group.open=d.fold==='open');
      return;
     }
     else if('all' in d){const a=clone(actor());active().forEach((_,i)=>actors[i]={...clone(a),actorId:i+2});actorModel();}
@@ -380,7 +425,7 @@ window.designLab=(()=>{
      if(k==='balance')balanceName=value.name;
      await loadProfiles();notice('Копия сохранена');
     }else if('export' in d)return saveFile(snapshot(k),k);
-    else if('import' in d)return box.querySelector('[data-file]').click();
+    else if('import' in d)return editor(k).querySelector('[data-file]').click();
     else if('templateAxis' in d)return addAxis('actor.'+actor().actorId+'.template','NPC '+actor().actorId+' · шаблон',['Medium','Strategic E3'],schema.templates.filter(x=>x!=='Medium+LLM'));
     else if('prev' in d||'next' in d){
      const pages=ui.query?.trim()?ui.search:ui.pages,g=button.closest('details').dataset.group;
@@ -396,7 +441,6 @@ window.designLab=(()=>{
      set(k,r,r.base);
     }
     draw(k);refreshCity();
-    if('actor' in d)box.querySelector('[aria-pressed=true]').focus({preventScroll:true});
    }catch(error){alertError(error);}
   };
  }
@@ -443,6 +487,7 @@ window.designLab=(()=>{
  }
  function summary(){
   if(!opened)return;
+  showMembers();
   const sum=(k,v)=>$('sum-'+k).textContent=v;
   sum('general',Number($('city-ticks').value).toLocaleString('ru-RU')+' тиков · '+$('city-seed-count').value+' seed');
   sum('map',$('city-map').selectedOptions[0]?.textContent+(profile()==='historical'?'':' · '+title($('city-industry').value)));

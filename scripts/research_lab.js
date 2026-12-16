@@ -110,7 +110,7 @@ function formPlan(){
  result.ticks=integer($('ticks').value,1,draft.ordinaryNpcCount?1000000:10000,'Тики');result.repetitions=integer($('repetitions').value,1,500,'Повторы');
  const seeds=$('seeds').value.split(',').map(s=>s.trim());if(seeds.some(s=>!s))throw Error('Укажите каждый seed без пустых значений');
  result.seeds=seeds.map(s=>integer(s,0,Number.MAX_SAFE_INTEGER,'Seed'));
- if($('timeout').value)result.timeoutSeconds=integer($('timeout').value,1,14400,'Лимит времени');else delete result.timeoutSeconds;
+ result.timeoutSeconds=$('timeout').value?integer($('timeout').value,1,14400,'Лимит времени'):null;
  result.mode=$('mode').value;
  const recording=$('recording').value;if(recording)result.recording=recording;else delete result.recording;
  if(economy&&!result.ordinaryNpcCount)result.economyData=clone(economy);
@@ -379,6 +379,7 @@ async function refresh(){
  $('queue-status').textContent=state.paused?'Очередь на паузе':state.running?'Очередь работает':'Очередь свободна';
  if(page==='overview')renderOverview();
  if(page==='resources')renderResources();
+ if(page==='new'&&$('machine-plan').open)previewResources();
  if(page==='queue')renderQueue();
  if(page==='catalog')renderCatalog();
  if(page==='detail')renderDetail();
@@ -1149,6 +1150,40 @@ function durationText(x){
  const n=Math.max(0,Math.round(x)),h=Math.floor(n/3600),m=Math.floor(n%3600/60);
  return [h&&h+' ч',m&&m+' мин',(n%60||!n)&&n%60+' с'].filter(Boolean).join(' ');
 }
+function speedGraph(history){
+ const rows=(history??[]).filter(r=>Number.isFinite(r[0])&&Number.isFinite(r[1]));
+ if(rows.length<2)return '';
+ const start=rows[0][0],span=Math.max(.1,rows.at(-1)[0]-start);
+ const max=Math.max(.1,...rows.map(r=>r[1]));
+ const x=t=>Math.round((t-start)/span*560);
+ let bars='',line='',move=true;
+ rows.forEach(([t,v,phase],i)=>{
+  const left=x(t),right=x(rows[i+1]?.[0]??t);
+  if(['checkpointing','exporting','paused','preparing'].includes(phase)){
+   bars+='<rect x="'+left+'" width="'+Math.max(2,right-left)+'" height="60" opacity=".23" fill="'+
+    ({checkpointing:'#efc081',exporting:'#8ebae5',paused:'#899196',preparing:'#8ebae5'})[phase]+'"/>';
+   move=true;
+  }else{
+   line+=(move?'M':'L')+left+' '+(57-54*v/max).toFixed(1)+' ';move=false;
+  }
+ });
+ return '<figure class="speed-graph"><figcaption>Скорость, тик/с · до '+max.toFixed(1).replace('.',',')+' · последние '+durationText(span)+'</figcaption>'+
+  '<svg viewBox="0 0 560 60" preserveAspectRatio="none" aria-label="Скорость моделирования во времени" role="img">'+bars+
+  '<path d="'+line+'" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'+
+  (bars?'<small>Золотой · сохранение　 Голубой · выгрузка　 Серый · пауза</small>':'')+'</figure>';
+}
+function liveResources(p,job){
+ const r=state.resources;
+ if(!r)return '';
+ const fmt=n=>n==null?'нет данных':Number(n).toLocaleString('ru-RU',{maximumFractionDigits:2});
+ const h=r.hardware;
+ const gpu=h.gpus.map(g=>esc(g.name)+' · '+fmt(g.utilization)+'% · VRAM '+(g.freeMiB==null||g.totalMiB==null?'нет данных':fmt(g.totalMiB-g.freeMiB)+' / '+fmt(g.totalMiB)+' МиБ')).join(' · ');
+ return '<div class="live-machine"><b>Ресурсы компьютера</b> · активных миров '+r.active.length+' · работников в этом мире до '+fmt(p.workerLimit)+
+ '<br>CPU системы '+(h.systemCpu==null?'нет данных счётчика ОС':fmt(h.systemCpu)+'%')+
+ ' · Runner '+fmt(p.cpuLoad??p.cpuAverage)+' с CPU/с · RAM '+(p.workingSetBytes?bytes(p.workingSetBytes):'нет данных')+
+ ' · пик '+(p.peakWorkingSetBytes?bytes(p.peakWorkingSetBytes):'нет данных')+
+ '<br>'+(gpu||'GPU · нет данных от драйвера NVIDIA')+(job?.mode==='hybrid'?' · размещение модели смотрите в ресурсах':' · расчёт на CPU')+'</div>';
+}
 function performanceFacts(p,series,job){
  const plan=series.plan;
  const world='<div class="run-world">'+esc(seriesMap(plan))+' · '+esc(planEconomy(plan,job))+'</div>';
@@ -1156,7 +1191,7 @@ function performanceFacts(p,series,job){
  if(!p)return world+'<p>'+esc(ending[job?.status]?ending[job.status]+'. Измерения Runner недоступны.':'Подготовка мира. Ожидаем первое измерение.')+'</p>';
  const paused=p.status==='paused';
  const finished=ending[job?.status]??ending[p.status];
- const phase={running:'Моделирование',paused:'Пауза',checkpointing:'Сохранение',exporting:'Экспорт','waiting-model':'Ожидание модели',voting:'Голосование','model-preflight':'Подготовка модели'}[p.status];
+ const phase={preparing:'Подготовка результатов',stopping:'Остановка',running:'Моделирование',paused:'Пауза',checkpointing:'Сохранение',exporting:'Экспорт','waiting-model':'Ожидание модели',voting:'Голосование','model-preflight':'Подготовка модели'}[p.status];
  const status=finished??phase??labels[p.status]??'Подготовка';
  const counter=n=>n==null?'—':String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
  const pct=p.percent??(p.target?100*p.tick/p.target:0);
@@ -1186,8 +1221,9 @@ function performanceFacts(p,series,job){
  const stale=Number.isFinite(age)?' · последний сигнал '+durationText((Date.now()-age)/1000)+' назад':'';
  const limit=finished?(finished==='Истёк лимит'?'Последний подтверждённый тик '+(p.lastCompletedTick??p.tick)+stale+(job?.timeoutSeconds?' · предел '+durationText(job.timeoutSeconds):''):''):
   budget?.reason==='active-limit'?'Лимит исчерпан. Сохраняем результат, до '+durationText(budget.cleanupRemainingSeconds):
-  budget?'Лимит Runner '+durationText(budget.limitSeconds)+' · осталось '+durationText(budget.remainingSeconds):
-  job?.timeoutSeconds?'Лимит попытки '+durationText(job.timeoutSeconds)+' · остаток недоступен':'';
+  (budget?.limitSeconds===null||job?.timeoutSeconds===null||!budget&&plan.timeoutSeconds===null)?'Ограничение времени: выключено':
+  budget?'Ограничение времени: '+durationText(budget.limitSeconds)+' · осталось '+durationText(budget.remainingSeconds):
+  job?.timeoutSeconds?'Ограничение времени: '+durationText(job.timeoutSeconds)+' · остаток недоступен':'';
  const tech=[(finished?'Последняя фаза Runner ':'Фаза ')+(p.phase??p.status),'heartbeat '+samaraClock(p.heartbeatAt),'последнее продвижение '+samaraClock(p.lastAdvancedAt),
   'пик памяти '+(p.peakWorkingSetBytes?bytes(p.peakWorkingSetBytes):'—'),'checkpoint '+(p.checkpointBytes==null?'—':bytes(p.checkpointBytes)),
   'запись файлов '+(p.exportMilliseconds==null?'—':Math.round(p.exportMilliseconds)+' мс'),'серия '+(series?.bytes?bytes(series.bytes):'—')];
@@ -1199,8 +1235,14 @@ function performanceFacts(p,series,job){
  return '<div class="run-facts">'+world+'<div class="run-heading"><strong>'+esc(total+from)+'</strong><span>'+esc(status)+'</span></div>'+
   '<progress aria-label="Ход прогона" max="100" value="'+esc(pct)+'"></progress>'+
   '<div class="run-rates">'+stats.map(([label,value])=>'<div>'+esc(label)+'<strong>'+esc(value)+'</strong></div>').join('')+'</div>'+
+  speedGraph(p.speedHistory??job?.progress?.speedHistory)+(!finished?liveResources(p,job):'')+
+  (p.inspectionWarning?'<p class="run-warning">Ошибка точки 3D · '+esc(p.inspectionWarning)+'</p>':'')+
+  (p.checkpointWarning?'<p class="run-warning">Не удалось записать точку восстановления · '+esc(p.checkpointWarning)+
+   (p.checkpointTick!=null?' · последняя проверенная точка t'+esc(p.checkpointTick):' · в этой попытке ещё нет точки')+'</p>':
+   p.checkpointTick!=null?'<p>Последняя проверенная точка · t'+esc(p.checkpointTick)+'</p>':'')+
+  (!finished&&p.status==='running'&&rates?.ticksPerSecond60>0&&rates.ticksPerSecond60<p.ticksPerSecond*.7?'<p class="run-warning">Скорость ниже средней более чем на 30%. Расчёт продолжается.</p>':'')+
   (hint?'<p class="run-hint">'+esc(hint)+'</p>':'')+'<p>'+esc(time.join(' · '))+'</p>'+
-  (limit?'<p>'+esc(limit+(job?.budgetSource?' · '+job.budgetSource:''))+'</p>':'')+
+  (limit?'<p>'+esc(limit)+'</p>':'')+
   (mayTimeout?'<p class="run-warning">При такой скорости лимит Runner может закончиться до достижения цели.</p>':'')+
   '<details class="run-tech" data-run="'+esc([series.id,job?.id,job?.attempt].join('/'))+'"><summary>Диагностика прогона</summary><p>'+esc(tech.join(' · '))+'</p>'+
   (!finished?'<p>'+esc(diagnosis(p))+'</p>':'')+involvement(p.decisions)+'</details></div>';
@@ -1374,7 +1416,15 @@ function refreshCity(){
  const interval=Number($('city-inspection-interval').value);
  const recordingLabel=$('city-recording').selectedOptions[0].textContent.split(' — ')[0];
  cityOverview(world,count,ticks,hybrid);
- $('city-budget-label').textContent=$('city-limit').value?$('city-limit').value+' с':'Автоматически';
+ $('participant-total').textContent=(count+1)+' · №1 и '+count+' NPC';
+ $('city-budget').hidden=!$('limit-enabled').checked;
+ try{
+  const limit=activeLimit();
+  $('city-budget-label').textContent=limit==null?'Выключено':durationText(limit);
+ }catch{
+  $('city-budget-label').textContent='Проверьте время';
+  $('start-city').disabled=$('queue-city').disabled=true;
+ }
  $('city-details').innerHTML=[
   ['Лимит Runner',$('city-budget-label').textContent],
   ['Точка измерения',measurement===''?'Финал':'Тик '+measurement],
@@ -1390,7 +1440,7 @@ function refreshCity(){
  const strict=hybrid&&!advisory&&$('city-fallback').value==='stop';
  const recovery=$('city-recovery-interval');
  recovery.disabled=recording==='detailed'||strict;
- $('city-timeout').textContent='Лимит включает запуск, ожидание модели, сохранение и экспорт. Ручная пауза исключается. Оставьте поле пустым для расчёта по завершённым прогонам и тайм-аутам. Без истории берём 10 тик/с с запасом. '+({
+ $('city-timeout').textContent='Без ограничения мир идёт до цели в тиках. Явный предел от 1 с до 4 ч включает запуск, ожидание модели, сохранение и экспорт. Ручная пауза исключается. '+({
   detailed:'Кадр мира на каждый тик может занять гигабайты.',
   normal:'Срезы каждые 30 тиков и полный журнал Core.',
   brief:'Сохраняются итоговый экспорт и журналы Core.'
@@ -1399,6 +1449,8 @@ function refreshCity(){
  else if(ticks>=3000&&!recovery.value)$('city-timeout').textContent+=' Точка восстановления каждые 1000 тиков.';
  $('city-game-time').textContent='1 тик = 1 игровая секунда. '+(ticks?'В мире пройдёт '+durationText(ticks)+'. ':'')+'Реальное время зависит от скорости моделирования.';
  window.designLab?.summary();
+ updatePlanSummary();
+ previewResources();
  if($('city-json').open)renderCityJson();
  document.querySelectorAll('#city-chips button').forEach(b=>{
   const selected=Number(b.dataset.ticks)===ticks;
@@ -1417,15 +1469,9 @@ function initCity(){
  $('city-profile').innerHTML=profileOptions();
  $('city-chips').innerHTML=catalog.city.ticks.map(n=>'<button type="button" data-ticks="'+n+'">'+n.toLocaleString('ru-RU')+'</button>').join('');
  for(const plan of catalog.city.comparisons)$('city-comparison').add(new Option(plan.title, plan.id));
- $('city-comparison').onchange=async e=>{
-  const plan=catalog.city.comparisons.find(p=>p.id===e.target.value);
-  e.target.value='';
-  if(plan&&setCityForm(plan)){
-   $('group-factors').open=Boolean(plan.factors.length);
-   await window.designLab.open();
-  }
- };
- setCityForm({...catalog.city.plan,timeoutSeconds:undefined});
+ $('city-comparison').onchange=pickPlan;
+ bind('apply-plan',applyChoice);
+ setCityForm(catalog.city.plan);
 }
 function showAdvanced(visible){
  const box=$('advanced-setup');box.hidden=!visible;
@@ -1445,7 +1491,7 @@ function newCity(){
  if(!catalog?.city||catalog.hostStale)return;
  delete $('extra-profiles').dataset.map;
  $('city-duration-unit').value='1';
- setCityForm({...catalog.city.plan,timeoutSeconds:undefined});
+ setCityForm(catalog.city.plan);
  openCityForm();
 }
 document.querySelector('[data-city-form]').addEventListener('click',newCity);
@@ -1554,7 +1600,7 @@ function buildCityPlan(){
   seeds:Array.from({length:seedCount},(_,i)=>seed+i),repetitions,mode:'algorithmic',factors:[],recording,
   ordinaryDifficulty:$('city-difficulty').value,
   electionPolicy:{human:$('city-human').value,ballot:$('city-auto').checked?(candidate==='self'?'self':Number(candidate)):'off',continueAfterVictory:$('city-continue').checked}};
- if($('city-limit').value)plan.timeoutSeconds=integer($('city-limit').value,1,14400,'Предел активного времени');
+ plan.timeoutSeconds=activeLimit();
  if($('city-profile').value==='custom')plan.economyName=profileLabel('custom');
  if(!historical)plan.startingIndustry=$('city-industry').value;
  const interval=$('city-inspection-interval').value;
@@ -1610,19 +1656,112 @@ async function submitCity(start){
 }
 bind('start-city',()=>submitCity(true));
 bind('queue-city',()=>submitCity(false));
-function showCityGuide(id){
- const guide=catalog.city.guides?.[id],panel=$('city-guide');
- panel.hidden=!guide;
+let appliedPlan=null,previewTimer,previewGeneration=0;
+function activeLimit(){
+ if(!$('limit-enabled').checked)return null;
+ const h=integer($('limit-hours').value,0,4,'Часы');
+ const m=integer($('limit-minutes').value,0,59,'Минуты');
+ const s=integer($('city-limit').value,0,59,'Секунды');
+ return integer(3600*h+60*m+s,1,catalog.limits.timeoutSeconds,'Ограничение времени, с');
+}
+function pickPlan(){
+ const select=$('city-comparison');
+ const plan=catalog.city.comparisons.find(p=>p.id===select.value)??catalog.city.plan;
+ $('apply-plan').hidden=!select.value&&!appliedPlan;
+ $('apply-plan').textContent=select.value?'Применить план':'Вернуть обычные настройки';
+ showCityGuide(plan.id);
+}
+async function applyChoice(){
+ const plan=catalog.city.comparisons.find(p=>p.id===$('city-comparison').value)??catalog.city.plan;
+ if(!setCityForm(plan))return;
+ if(plan.factors.length)$('group-factors').open=true;
+ await window.designLab.open();
+ if(plan!==catalog.city.plan)appliedPlan={title:plan.title,baseline:JSON.stringify(buildCityPlan())};
+ updatePlanSummary();
+}
+function updatePlanSummary(){
+ const label=$('applied-plan');
+ label.hidden=!appliedPlan;
+ if(!appliedPlan)return;
+ let changed=true;
+ try{changed=JSON.stringify(buildCityPlan())!==appliedPlan.baseline;}catch{}
+ label.textContent=appliedPlan.title+(changed?' · изменено вручную':' · по плану');
+}
+function showCityGuide(id,applied=false){
+ const plan=catalog.city.comparisons.find(p=>p.id===id);
+ const panel=$('city-guide');
+ panel.hidden=!plan;
  panel.replaceChildren();
- if(!guide)return;
- for(const [key,label] of [['description','План'],['hypothesis','Гипотеза'],['metrics','Показатели'],['interpretation','Как читать результат']]){
+ if(!plan)return;
+ const guide=catalog.city.guides?.[id]??catalog.city.background?.[id]??{};
+ const axes=plan.factors??[],one=plan.design?.oneAtATime;
+ const variants=axes.reduce((n,a)=>one?n+a.values.length-1:n*a.values.length,1);
+ const worlds=variants*plan.seeds.length*plan.repetitions;
+ const map=catalog.city.maps.find(m=>m.path===plan.scenario)?.label??plan.scenario;
+ const rosters=axes.find(a=>a.path==='ordinary.npcCount')?.values??[plan.ordinaryNpcCount];
+ const actors=rosters.map(n=>n+1).join(' / ');
+ const rows=[
+  ['План',guide.description??plan.title],['Гипотеза',guide.hypothesis],
+  ['Почему так',guide.reason??(axes.length?(one?'Каждый вариант отличается от контроля одним фактором.':'Все сочетания проверяются на одних и тех же seed.'):'Одинаковые начальные условия позволяют повторить исходный опыт.')],
+  ['Параметры',map+' · '+profileLabel(plan.economy)+' · '+plan.ticks.toLocaleString('ru-RU')+' тиков · участников '+actors+' · №1 '+humanPolicy(plan.electionPolicy)+' · миров '+worlds],
+  ['Показатели',guide.metrics],['Как читать результат',guide.interpretation]
+ ];
+ let now={};
+ try{now=buildCityPlan();}catch{}
+ const fields={title:'название',scenario:'карта',economy:'экономика',ticks:'длительность',seeds:'seed',repetitions:'повторы',ordinaryNpcCount:'число NPC',electionPolicy:'управление №1 и выборы',ordinaryDifficulty:'сложность',startingIndustry:'отрасль',design:'настройки участников и экономики',factors:'факторы',recording:'запись',timeoutSeconds:'лимит времени',mode:'контроллеры',checkpointInterval:'восстановление',inspectionInterval:'точки 3D',measurementTick:'замер',candidateTrace:'журнал решений',modelData:'подключение',economyName:'свой профиль'};
+ if(!applied)rows.push(['При применении изменятся',Object.keys(fields).filter(k=>JSON.stringify(now[k])!==JSON.stringify(plan[k])).map(k=>fields[k]).join(', ')||'параметры совпадают']);
+ for(const [label,value] of rows){
+  if(!value)continue;
   const row=document.createElement('p'),heading=document.createElement('strong');
-  heading.textContent=label+' · ';
-  row.append(heading,guide[key]);panel.append(row);
+  heading.textContent=label+' · ';row.append(heading,value);panel.append(row);
+ }
+ if(axes.length){
+  const block=document.createElement('details');
+  block.innerHTML='<summary>Значения факторов · '+axes.length+'</summary>';
+  for(const a of axes){
+   const item=document.createElement('p');
+   item.textContent=({'ordinary.npcCount':'Число NPC',profile:'Экономика','map.mainRoadSurface':'Покрытие дороги'})[a.path]??a.path;
+   item.textContent+=' · '+a.values.map(v=>a.path==='profile'?profileLabel(v):String(v)).join(' / ');block.append(item);
+  }
+  panel.append(block);
  }
 }
+function computerInfo(h){
+ const display=v=>v==null?'нет данных':Number(v).toLocaleString('ru-RU');
+ const gpu=h.gpus.map(g=>esc(g.name)+' · VRAM свободно '+display(g.freeMiB)+' из '+display(g.totalMiB)+' МиБ · '+(g.utilization==null?'нет данных загрузки':g.utilization+'%')).join('<br>');
+ return '<strong>'+esc(h.name??'Нет данных о модели CPU')+'</strong><p>Физические ядра '+display(h.physical)+' · логические CPU '+display(h.logical)+' · доступно '+display(h.availableCpu)+
+ (h.quota!=null?' · квота '+display(h.quota):'')+(h.affinity!=null?' · разрешено ОС '+display(h.affinity):'')+'</p>'+
+ '<p>RAM свободно '+display(h.availableMiB)+' из '+display(h.totalMiB)+' МиБ'+(h.limitMiB?' · предел среды '+display(h.limitMiB)+' МиБ':'')+'</p>'+
+ (gpu||'GPU · нет данных от драйвера NVIDIA');
+}
+function previewResources(){
+ const run=++previewGeneration;
+ clearTimeout(previewTimer);
+ if(!$('machine-plan').open||$('city-form').hidden)return;
+ previewTimer=setTimeout(async()=>{
+  try{
+   const plan=buildCityPlan(),r=state.resources;
+   delete plan.modelData;
+   const count=window.designLab.runs();
+   const v=await api('/api/resource-plan',{plan,count});
+   if(run!==previewGeneration)return;
+   const modes={auto:'Сбалансированный',max:'Максимальный',manual:'Ручной',background:'Фоновый'};
+   const countText=v.worlds+' из '+count;
+   $('machine-estimate').innerHTML='<h3>Доступно</h3>'+computerInfo(r.hardware)+
+    '<h3>План · '+modes[r.policy.mode]+'</h3>Одновременно миров до '+countText+' · работников на мир до '+v.workers+
+    '<p>Бюджет CPU '+v.cpu+' · резерв моделей '+v.modelCpu+' · память '+v.memoryMiB+' МиБ. Оценка одного мира '+v.estimateMiB+' МиБ.</p>'+
+    (v.wait?'<p class="run-warning">'+esc(v.wait)+'</p>':'')+
+    (plan.mode==='hybrid'?'Назначение GPU проверяется у исполнителя. Внешний сервер выбирает устройство сам.':'Алгоритмы работают на CPU. Видеокарта для этого прогона не нужна.');
+  }catch(error){if(run===previewGeneration)$('machine-estimate').textContent='Оценка недоступна · '+error.message;}
+ },220);
+}
+$('machine-plan').ontoggle=previewResources;
 function setCityForm(plan){
- showCityGuide(plan.id);
+ appliedPlan=null;
+ $('city-comparison').value=catalog.city.comparisons.some(p=>p.id===plan.id)?plan.id:'';
+ $('apply-plan').hidden=!$('city-comparison').value;
+ $('apply-plan').textContent='Вернуть параметры плана';
+ showCityGuide(plan.id,true);
  if(!$('city-update').hidden)return false;
  const map=catalog.city.maps.find(m=>m.path===plan.scenario||m.historical?.path===plan.scenario);
  // Непредставимые в короткой форме параметры сохраняются в расширенной редакции JSON.
@@ -1636,7 +1775,11 @@ function setCityForm(plan){
  $('city-title').value=plan.title??'Экономика города';
  $('city-map').value=map.path;
  $('city-profile').value=archive?'historical':plan.economy;
- $('city-limit').value=plan.timeoutSeconds??'';
+ const limit=plan.timeoutSeconds??1800;
+ $('limit-enabled').checked=plan.timeoutSeconds!=null;
+ $('limit-hours').value=Math.floor(limit/3600);
+ $('limit-minutes').value=Math.floor(limit%3600/60);
+ $('city-limit').value=limit%60;
  $('city-npcs').value=plan.ordinaryNpcCount;
  $('city-ticks').value=plan.ticks;displayCityHorizon();
  $('city-difficulty').value=plan.ordinaryDifficulty??'Medium';
@@ -1835,10 +1978,10 @@ const known=v=>esc(v??'нет данных');
 function modeHint(){
  const mode=$('rs-mode').value;
  for(const k of rsKeys.slice(0,4))$('rs-'+k).disabled=mode!=='manual';
- $('rs-hint').textContent=({auto:'Используется местная калибровка. До подбора — один мир, один работник.',
+ $('rs-hint').textContent=({auto:'Один работник на мир до подтверждённого ускорения. Для серии учитывается запас CPU и RAM. Подбор запускается по запросу.',
   background:'Один последовательный мир. Остальные ресурсы свободны для других задач.',
   max:'Больше независимых миров в пределах CPU и памяти. Ограничения компьютера сохраняются.',
-  manual:'Основной поток входит в лимит мира. Второй работник подключается только к проверке длинной истории.'})[mode];
+  manual:'Основной поток входит в лимит мира. Дополнительные работники проверяют длинную историю. Уровни 1, 2 и 4.'})[mode];
 }
 $('rs-mode').onchange=modeHint;
 function addExecutor(e){
@@ -1877,8 +2020,8 @@ function renderResources(reset=false){
  setContent('resource-device','<strong>'+known(h.name)+'</strong><p>'+known(h.os)+' · '+known(h.arch)+' · логических CPU '+h.logical+
   ' · доступно '+h.availableCpu+' · физических '+known(h.physical)+' · квота '+known(h.quota)+'</p><p>Классы ядер '+known(h.efficiency?JSON.stringify(h.efficiency):null)+
   '</p><p>Свободно '+known(h.availableMiB)+' из '+known(h.totalMiB)+' МиБ · лимит '+known(h.limitMiB)+'</p>'+
-  (h.gpus.map(g=>'<p>'+known(g.name)+' · свободно '+known(g.freeMiB)+' / '+known(g.totalMiB)+' МиБ на момент опроса</p>').join('')||'Нет данных NVIDIA'));
- setContent('resource-now','<strong>В работе '+r.active.length+' · ожидают '+jobs.filter(j=>j.status==='queued').length+'</strong><p>Разрешено '+l.worlds+' × '+l.workers+' · всего CPU '+l.cpu+' · резерв LLM '+l.modelCpu+' · '+l.memoryMiB+' МиБ</p><p>Сумма за 30 с · '+seriesRate(jobs)+'</p>'+esc(r.error||r.waiting)+
+  (h.gpus.map(g=>'<p>'+known(g.name)+' · свободно '+known(g.freeMiB)+' / '+known(g.totalMiB)+' МиБ VRAM · загрузка '+(g.utilization==null?'нет данных':g.utilization+'%')+'</p>').join('')||'Нет данных GPU. Драйвер NVIDIA не передал показатели.'));
+ setContent('resource-now','<p>CPU системы · '+(h.systemCpu==null?'нет данных счётчика ОС':h.systemCpu+'%')+'</p><strong>В работе '+r.active.length+' · ожидают '+jobs.filter(j=>j.status==='queued').length+'</strong><p>Разрешено '+l.worlds+' × '+l.workers+' · всего CPU '+l.cpu+' · резерв LLM '+l.modelCpu+' · '+l.memoryMiB+' МиБ</p><p>Сумма за 30 с · '+seriesRate(jobs)+'</p>'+esc(r.error||r.waiting)+
   table(['Мир','Выдано','Нагрузка CPU¹','МиБ'],r.active.map(a=>{
    const m=state.series.find(s=>s.id===a.series)?.jobs.find(j=>j.id===a.job)?.progress;
    return [esc(a.job),a.workers,known(m?.cpuLoad?.toFixed(2)),known(m?.workingSetBytes==null?null:Math.round(m.workingSetBytes/1048576))];
