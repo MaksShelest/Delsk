@@ -75,6 +75,17 @@ public sealed class TrafficRecoveryTests
             },[]);
         Assert.NotEqual("ClearFreightStop",Next(traffic with {WaitingSince=o.Tick},active).Goal);
         Assert.NotEqual("ClearFreightStop",Next(traffic,truck).Goal);
+        var departure = traffic with { Index=1, Reason="TurnSpaceOccupied" };
+        Assert.NotEqual("ClearFreightStop",Next(departure,active).Goal);
+        var rules = o.Economics!;
+        var industrial = o with
+        {
+            Economics=rules with { EnterpriseSupply=rules.EnterpriseSupply! with { IndustrialPlanning=true } },
+            Roads=roads with { OwnTraffic=[departure] }, OwnLogistics=[active]
+        };
+        var away = NpcEconomyG1Tests.Controller(1).Decide(industrial, []);
+        Assert.Equal("ClearFreightStop",away.Goal);
+        Assert.NotEqual(departure.Path[2],Assert.Single(away.Actions).Target);
         var decision = Next(traffic,active);
         Assert.Equal("ClearFreightStop",decision.Goal);
         var move = Assert.Single(decision.Actions);

@@ -13,8 +13,13 @@ public sealed partial class AlgorithmicController
         foreach (var t in roads.OwnTraffic)
         {
             if (t.WaitingSince==0 || o.Tick-t.WaitingSince<roads.Rules.WarningTicks ||
-                t.Index+1>=t.Path.Length || t.Path[t.Index+1]!=at ||
+                t.Index+1>=t.Path.Length ||
                 !o.OwnLogistics.Any(l=>l.VehicleId==t.VehicleId && l.Trip is not null)) continue;
+            // После погрузки человек может остаться ВНУТРИ зоны поворота, хотя
+            // следующая клетка уже свободна. Объезд через другой выезд не поможет.
+            bool turn = o.Economics?.EnterpriseSupply is { IndustrialPlanning:true } &&
+                t.Path[t.Index] == at && t.Reason is "TurnSpaceOccupied" or "Detour";
+            if (!turn && t.Path[t.Index+1]!=at) continue;
             Cell[] exits=[new(at.X+1,at.Z),new(at.X,at.Z+1),new(at.X-1,at.Z),new(at.X,at.Z-1)];
             foreach (var exit in exits.Where(c=>c.X>=0 && c.Z>=0 && c.X<o.Map.Width && c.Z<o.Map.Height &&
                 !o.Map.BlockedCells.Contains(c) && !t.Path.Skip(t.Index).Contains(c) &&
