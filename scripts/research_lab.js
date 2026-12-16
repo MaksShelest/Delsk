@@ -1373,6 +1373,49 @@ function cityOverview(map,count,ticks,hybrid){
  $('city-summary').innerHTML='<strong>'+esc($('city-title').value||'Экономика города')+'</strong><dl class="review-facts">'+
   facts.map(([key,value,tag])=>'<dt>'+key+'</dt><dd>'+esc(value)+(tag?'<small class="'+(current?'current':'previous')+'">'+tag+'</small>':'')+'</dd>').join('')+'</dl>';
 }
+let frozenIndustries=[], lastOpening=null;
+function openingSettings(){
+ return {mode:$('opening-mode').value,maximumPercent:integer($('opening-cap').value,100,120,'Предел помощи'),
+  bonus:$('opening-bonus').checked,pinFirst:$('opening-pin').checked,...(frozenIndustries.length?{frozen:frozenIndustries}:{})};
+}
+function refreshOpening(){
+ const active=cityBase()==='real-economy-v1-4'&&$('city-profile').value!=='historical';
+ $('opening-options').hidden=!active;
+ $('opening-cap').disabled=!$('opening-bonus').checked;
+ $('opening-status').textContent=frozenIndustries.length?' · состав закреплён':'';
+ $('opening-freeze').textContent=frozenIndustries.length?'Снять фиксацию':'Зафиксировать состав';
+ $('opening-freeze').disabled=!lastOpening&&!frozenIndustries.length;
+ return active&& !$('opening-pin').checked && ($('opening-mode').value!=='manual'||!!frozenIndustries.length);
+}
+function clearPreview(){
+ lastOpening=null;
+ $('opening-rows').replaceChildren();
+}
+$('opening-preview').onclick=async()=>{
+ const plan=buildCityPlan();
+ clearPreview();
+ $('opening-preview').disabled=true;
+ try{
+  const rows=await api('/api/opening',{plan});
+  if(JSON.stringify(plan)!==JSON.stringify(buildCityPlan()))return;
+  lastOpening=rows.map(r=>r.industryId);
+  const items={wood:'древесины',grain:'зерна',milk:'молока',stone:'камня'};
+  const grid=document.createElement('table');
+  for(const cells of [['№','Отрасль','Соперников','Помощь','Сверх базы','Порядок'],...rows.map(r=>[
+   r.actorId,Array.from($('city-industry').options).find(o=>o.value===r.industryId)?.textContent||r.industryId,
+   r.competitors,r.percent+'%','+'+r.extraUnits+' '+items[r.item],r.decision?.order??'вручную'])]){
+   const tr=grid.insertRow();
+   for(const v of cells)tr.insertCell().textContent=v;
+  }
+  $('opening-rows').replaceChildren(grid);
+ }catch(e){alertError(e);}
+ finally{$('opening-preview').disabled=false;refreshOpening();}
+};
+$('opening-freeze').onclick=()=>{
+ frozenIndustries=frozenIndustries.length?[]:[...lastOpening];
+ clearPreview();refreshCity();
+ if(frozenIndustries.length)$('opening-preview').click();
+};
 function refreshCity(){
  if(!catalog?.city)return;
  const map=catalog.city.maps.find(m=>m.path===$('city-map').value);
@@ -1396,7 +1439,7 @@ function refreshCity(){
  }
  const historical=$('city-profile').value==='historical';
  const world=historical?map.historical:map;
- $('city-industry').disabled=historical;
+ $('city-industry').disabled=refreshOpening()||historical;
  $('city-geography').textContent=world.width+' × '+world.height+' · до '+(world.maxNpcs+1)+' участников (№1 и '+world.maxNpcs+' NPC). '+map.note;
  drawCityMap(world);
  const profile=profileInfo($('city-profile').value);
@@ -1540,6 +1583,7 @@ $('city-management').addEventListener('change',()=>{
  refreshCity();
 });
 $('city-form').addEventListener('input',e=>{
+ clearPreview();
  const id=e.target.id;
  if(id==='city-duration'){
   const value=$('city-duration').value;
@@ -1603,6 +1647,7 @@ function buildCityPlan(){
  plan.timeoutSeconds=activeLimit();
  if($('city-profile').value==='custom')plan.economyName=profileLabel('custom');
  if(!historical)plan.startingIndustry=$('city-industry').value;
+ if(!historical&&plan.economy==='real-economy-v1-4')plan.opening=openingSettings();
  const interval=$('city-inspection-interval').value;
  if(interval!=='')plan.inspectionInterval=integer(interval,1,ticks,'Интервал точек 3D');
  const recovery=$('city-recovery-interval');
@@ -1787,6 +1832,12 @@ function setCityForm(plan){
  $('city-measurement').value=plan.measurementTick??'';$('city-inspection-interval').value=plan.inspectionInterval??'';
  $('city-trace').checked=Boolean(plan.candidateTrace);$('city-trace-from').value=plan.candidateTrace?.from??'';
  $('city-trace-to').value=plan.candidateTrace?.to??'';$('city-trace-actor').value=plan.candidateTrace?.actor??'';
+ clearPreview();
+ frozenIndustries=[...(plan.opening?.frozen??[])];
+ $('opening-mode').value=plan.opening?.mode??'economic';
+ $('opening-cap').value=plan.opening?.maximumPercent??120;
+ $('opening-bonus').checked=plan.opening?.bonus??true;
+ $('opening-pin').checked=plan.opening?.pinFirst??false;
  $('city-industry').value=plan.startingIndustry??'woodworking';$('city-recording').value=plan.recording??'normal';
  $('city-human').value=policy.human;$('city-auto').checked=policy.ballot!=='off';$('city-continue').checked=policy.continueAfterVictory;
  $('city-management').value=plan.mode;$('city-model-profile').value='';$('city-model-status').textContent='';

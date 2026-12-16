@@ -214,8 +214,9 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                     profile = read(economy_source(dict(economy=name, ordinaryNpcCount=3), lab.workspace))
                     plans = industrial_plans(profile) if name == INDUSTRIAL_PROFILE else []
                     guides = {}
-                    if name == LIVING_PROFILE:
-                        plans, guides = living_plans(profile)
+                    if name in (LIVING_PROFILE, 'real-economy-v1-4'):
+                        living = profile if name == LIVING_PROFILE else read(economy_source(dict(economy=LIVING_PROFILE, ordinaryNpcCount=3), lab.workspace))
+                        plans, guides = living_plans(living)
                         previous = read(economy_source(dict(economy=INDUSTRIAL_PROFILE, ordinaryNpcCount=3), lab.workspace))
                         plans += industrial_plans(previous)
                     return self.send(200, dict(fields=economy_fields(profile), templates=TEMPLATES, npc=profile['npc'],
@@ -461,6 +462,8 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                         lab.pool.close()
                         lab.tuning=dict(running=False,message='Проверка завершена. См. таблицу подключений')
                     return self.send(200,lab.pool.snapshot())
+                if self.path=='/api/opening':
+                    return self.send(200,lab.enqueue(data['plan'],preview_opening=True))
                 if self.path=='/api/resource-plan':
                     import research_resources as resources
                     return self.send(200,resources.preview(lab.hardware|resources.memory(),lab.policy,

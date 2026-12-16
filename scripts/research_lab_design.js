@@ -179,7 +179,7 @@ window.designLab=(()=>{
  function showMembers(){
   const passive=$('city-human').value==='ballot-only';
   $('first-summary').textContent='№1 · Ваш персонаж · '+(passive?'Только голосование':'Алгоритм · Medium')+
-   ' · '+$('city-industry').selectedOptions[0].textContent+(passive||$('city-industry').value!=='woodworking'||!$('city-auto').checked||$('city-candidate').value!=='self'?' · изменено':' · стандарт');
+   ' · '+($('city-industry').disabled?'Автовыбор':$('city-industry').selectedOptions[0].textContent)+(passive||$('city-industry').value!=='woodworking'||!$('city-auto').checked||$('city-candidate').value!=='self'?' · изменено':' · стандарт');
   $('actor-editor').querySelectorAll('[data-member]').forEach(row=>{
    const a=actors[Number(row.dataset.member)];
    if(a)row.querySelector('summary').textContent=memberHeading(a);

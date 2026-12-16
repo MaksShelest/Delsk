@@ -274,6 +274,30 @@ def performance(s):
     return lines
 
 
+def opening_section(data):
+    market = data.get('local') or {}
+    modes = dict(economic='экономический', balanced='сбалансированный', random='случайный',
+                 manual='ручной', legacy='прежние правила')
+    names = dict(wood='древесина', grain='зерно', milk='молоко', stone='камень')
+    lines = ['## Старт и местная торговля', '',
+             f"Выбор — {modes.get(data.get('mode'), '—')}. Отраслей — {data.get('unique')}. "
+             f"Первое предложение — {fmt(data.get('firstOffer'))}. Первая оплата — {fmt(data.get('firstPurchase'))}.",
+             '', *table(['№','Отрасль','Соперники','Сырьё, %','Бонус выдан / план','Помощь с поставками, монет','Лавка','Первое использование','Непроданный объём'],
+                [[a['actorId'],SPECIALTIES.get(a['industryId'],a['industryId']),a['competitors'],a['percent'],
+                  f"{a['receivedExtra']} / {a['extraUnits']} · {names.get(a['item'],a['item'])}",
+                  coins(a['grantGoodsMinor']+a['grantCashMinor']),a.get('stall'),a.get('firstUse'),a['unsoldVolume']]
+                 for a in data.get('people',[])]),
+             f"Между предпринимателями завершено {market.get('completed')} сделок. Пар — {market.get('pairs')}. "
+             "В оборот включены оплаченные части поставок. В ценах учтены только публичные сделки.", '']
+    lines += table(['Канал','Единицы','Монеты'],[[label,data[k]['units'],coins(data[k]['minor'])]
+        for k,label in [('local','Предприниматели'),('residents','Жители'),('municipal','Город'),
+                        ('exports','Столица'),('imports','Импорт'),('province','Программа провинции')]])
+    lines += table(['Товар','Период','Сделок','Единицы','Цена, монет'],
+        [[p['itemId'],label,p[k]['sales'],p[k]['units'],f"{p[k]['meanMinor']/100:.2f}"]
+         for p in data.get('prices',[]) for k,label in [('recent','2000 тиков'),('lifetime','Вся партия')] if p[k]['units']])
+    return lines
+
+
 def report(s):
     job, p, tick = s.job, s.progress, s.tick
     plan = s.meta.get('plan') or {}
@@ -386,6 +410,10 @@ def report(s):
         rows.append([actor, a.get('template', cfg.get('difficulty')), controller.get('kind'),
                      cfg.get('decisionIntervalTicks'), coins(cfg.get('cashReserveMinor')), a.get('settings')])
     lines += table(['ID', 'Шаблон', 'Контроллер', 'Шаг, тики', 'Резерв, мон.', 'Правки'], rows)
+    if s.prefix+'opening.json' in getattr(s, 'files', {}):
+        opening = s.read('opening.json')
+        if opening and opening.get('tick') == tick:
+            lines += opening_section(opening)
     lines += ['## Экономика', '', f'economy-samples.jsonl · {count} срезов t{fmt(first)}–t{fmt(at)}. '
               'Штатно на старте, t1, каждые 30 тиков и в конце. Последний доступный срез, суммы в монетах. В первичных данных Minor обозначает сотые доли монеты. '
               'Имущество включает землю, здания и оборудование. Капитал учитывает также запасы и обязательства. '
