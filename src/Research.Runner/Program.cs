@@ -277,6 +277,7 @@ try
         rankedChoice ? "ranked-control" : options["--model-mode"]);
     if (modelStudy is not null) session.ControllerDecided += modelStudy.Observe;
     var inspection = InspectionCheckpoints.Configure(options, session, target, directory);
+    if (inspection is not null) inspection.Progress = progress;
     if(waitForModel)mode="ResearchWaitAtDecision-v1";
     string failureKind = "simulation";
     long? lastCheckpointTick = null;
@@ -331,13 +332,13 @@ try
                 if (checkpointInterval is { } every && session.Engine.Tick > prior && session.Engine.Tick < target.Value &&
                     session.Engine.Tick % every == 0 && !session.Engine.WaitingForBallots)
                 {
-                    progress?.Write(true, "checkpointing");
                     try { Save(session); }
-                    catch (CheckpointException ex) when (ex.ReasonCode == "CheckpointTooLarge")
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CheckpointException)
                     {
-                        progress?.NoteCheckpointWarning(ex.ReasonCode);
-                        checkpointInterval = null;
-                        Console.Error.WriteLine("Periodic recovery suspended: " + ex.ReasonCode);
+                        string problem = ex is CheckpointException checkpoint ? checkpoint.ReasonCode : ex.GetType().Name;
+                        progress?.NoteCheckpointWarning(problem);
+                        if (problem == "CheckpointTooLarge") checkpointInterval = null;
+                        Console.Error.WriteLine("Periodic recovery failed: " + problem);
                     }
                 }
                 if(observer is not null && !session.Engine.WaitingForBallots && session.Engine.Tick<target.Value)Measure("recording", observer.Capture);
@@ -368,10 +369,11 @@ try
         if (!saveTick.HasValue && !cancelCheckpoint && !options.ContainsKey("--checkpoint-interval") && options.ContainsKey("--checkpoint")) Save(session);
         failureKind = "export";
         progress?.Commit();
-        progress?.Write(true,"exporting");
+        progress?.Write(true,"preparing");
         samples?.Finish();
         await models.Stop("RunCompleted");
         if (inspection is not null) Measure("inspection-checkpoint", () => inspection.Capture(final: true));
+        progress?.Write(true,"exporting");
         observer?.Progress("exporting");
         if (modelStudy is not null) Measure("model-journal", () => modelStudy.Write("completed"));
         watch.Stop(); var exportWatch=Stopwatch.StartNew(); RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, modelMetadata: models.Metadata, economyProvenance: economics?.VNext is { } provenance ? new { Metadata=provenance, ProfileFileSha256=VNextBalanceReader.Digest(economyBytes!), ResolvedConfigHash=session.Engine.ConfigHash } : null,startupMilliseconds:startupMilliseconds,compressControllerTurns:compressControllerTurns);
@@ -385,14 +387,17 @@ try
         string status = stop.Limit ? "timeout" : "cancelled";
         string code = stop.Limit ? "RunTimeLimit" : "ResearcherCancelled";
         string reason = stop.Limit ? "Active time limit reached" : "Researcher cancelled between steps";
-        progress?.Finish(status, status, code, reason);
+        progress?.Finish("stopping", status, code, reason);
         await models.Stop("RunCancelled");
         if (inspection is not null) Measure("inspection-checkpoint", () => inspection.Capture(final: true));
         if (cancelCheckpoint)
         {
             try { Save(session); }
             catch (Exception ex) when (ex is CheckpointException or IOException or UnauthorizedAccessException)
-            { Console.Error.WriteLine("Checkpoint was not updated on cancellation: " + ex.Message); }
+            {
+                progress?.NoteCheckpointWarning(ex is CheckpointException failure ? failure.ReasonCode : ex.GetType().Name);
+                Console.Error.WriteLine("Checkpoint was not updated on cancellation: " + ex.Message);
+            }
         }
         watch.Stop();samples?.Finish();Measure("recording", () => observer?.Capture());observer?.Progress("exporting");progress?.Write(true,"exporting");
         WriteHostProfile();modelStudy?.Write(status);
@@ -471,7 +476,7 @@ try
         CheckpointStore.Save(s, path, preserveDamagedMain: string.Equals(path, recoveredPrimaryPath, comparison));
         saved = true;
         session.Measurements?.End("checkpoint", mark);
-        progress?.NoteCheckpoint(s.Engine.Tick, new FileInfo(path).Length);
+        progress?.NoteCheckpoint(s.Engine.Tick, path);
         diagnostics?.PruneRecovery(path, s.Engine.Tick, lastCheckpointTick);
         lastCheckpointTick = s.Engine.Tick;
     }

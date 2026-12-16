@@ -22,13 +22,42 @@ class Resources(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root=Path(temp.name)
 
+    @patch('research_resources.memory',return_value=dict(availableMiB=12288))
+    def test_preview_balanced_and_matching_calibration(self,unused):
+        hw=dict(availableCpu=8,physical=8,efficiency={0:4,1:4},limitMiB=16384,availableMiB=12288)
+        policy=rr.validate(dict(mode='auto'))
+        plan=dict(mode='algorithmic',ticks=1000,ordinaryNpcCount=6)
+        profile=dict(singleWorkers=4,workers=2,worlds=2,plan=rr.signature(plan))
+        self.assertEqual(1,rr.preview(hw,policy,None,plan,1)['workers'])
+        self.assertEqual(4,rr.preview(hw,policy,profile,plan,1)['workers'])
+        self.assertEqual(2,rr.preview(hw,policy,profile,plan,7)['worlds'])
+        self.assertEqual(1,rr.preview(hw,policy,profile,plan|dict(ticks=2000),1)['workers'])
+        self.assertEqual(2,rr.preview(hw,policy,None,plan|dict(ticks=15000),7)['worlds'])
+        model_profile=profile|dict(modelLimit=2,modelEndpoints=[])
+        self.assertEqual(2,rr.preview(hw,policy,model_profile,plan|dict(mode='hybrid'),7)['worlds'])
+        self.assertEqual(1,rr.preview(hw,policy,profile,plan|dict(mode='hybrid'),7)['worlds'])
+        self.assertIsNone(rr.admission(hw|dict(systemCpu=99),policy,[{}],plan)[0])
+
+    @patch('research_resources.cpu_times',side_effect=[(20,100),(30,140)])
+    def test_monitor_and_history(self,unused):
+        monitor=rr.Monitor(dict(gpus=[]))
+        self.assertIsNone(monitor.sample()['systemCpu'])
+        monitor.last-=3
+        self.assertEqual(dict(systemCpu=75,gpus=[]),monitor.sample())
+        path=self.root/'samples.jsonl'
+        path.write_text(''.join(json.dumps(dict(elapsedSeconds=i,status=phase,ticksPerSecond=4))+'\n'
+                                for i,phase in enumerate(['running','paused','paused','checkpointing']))+'{')
+        self.assertEqual([[0,4,'running'],[1,4,'paused'],[3,4,'checkpointing']],rr.speed_history(path))
+
     def test_limit_topology_memory_and_stale_profile(self):
         hw=rr.hardware()|dict(availableCpu=1,physical=None,limitMiB=8192)
         p=rr.validate(dict(mode='manual',workers=8,cpu=8,worlds=4))
         self.assertEqual(1,rr.limits(hw,p)['workers'])
         hw['availableCpu']=8
         self.assertLessEqual(rr.limits(hw,rr.validate(dict(mode='max')))['cpu'],2)
-        self.assertEqual(4,rr.limits(hw,p)['worlds'])
+        self.assertEqual(4,rr.limits(hw,p)['workers'])
+        self.assertEqual(2,rr.limits(hw,p)['worlds'])
+        self.assertEqual(4,rr.limits(hw,p|dict(workers=2))['worlds'])
         with patch.object(rr,'memory',return_value=dict(availableMiB=850)):
             self.assertIsNone(rr.admission(hw,p,[],{})[0])
         self.assertIsNone(rr.admission(hw,p|dict(memoryMiB=256),[],{})[0])

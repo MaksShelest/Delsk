@@ -40,6 +40,44 @@ class ActiveBudgetTests(unittest.TestCase):
                 self.assertEqual('ok', path.with_name('partial').read_text())
             return result
 
+    def test_no_hidden_limit(self):
+        from research_lab import run_budget
+        from research_lab_presets import city_plan
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/'run-progress.json'
+            plan = city_plan()
+            self.assertIsNone(plan['timeoutSeconds'])
+            budget = run_budget(plan, {}, path.parent, [], interactive=True)
+            self.assertIsNone(budget)
+            code, meta = run_checked('unlimited', budget, folder,
+                                     [sys.executable,'-c','import time; time.sleep(.5)'],
+                                     lab_progress=path, lab_grace=1)
+            self.assertEqual(0, code)
+            self.assertIsNone(meta['budget']['limitSeconds'])
+            self.assertIsNone(meta['budget']['remainingSeconds'])
+            self.assertFalse(meta.get('forced') or meta.get('timed_out'))
+            self.assertFalse(path.with_name('run-timeout.json').exists())
+
+    def test_recovery_tick_identifies_the_remaining_file(self):
+        import hashlib
+        from research_lab import checkpoint_path, checkpoint_files, verified_tick
+        with tempfile.TemporaryDirectory() as folder:
+            attempt = Path(folder)/'2'
+            main = checkpoint_path(attempt)
+            backup = main.with_suffix('.json.bak')
+            def store(path,tick):
+                content = str(tick).encode()
+                path.write_bytes(content)
+                return dict(tick=tick,bytes=len(content),sha256=hashlib.sha256(content).hexdigest())
+            progress = dict(checkpointTick=2000,recoveryFile=store(main,2000),recoveryBackup=store(backup,1000))
+            def current():
+                return verified_tick(attempt,progress,checkpoint_files(attempt))
+            self.assertEqual(2000,current())
+            main.write_bytes(b'0000')
+            self.assertEqual(1000,current())
+            backup.unlink()
+            self.assertIsNone(current())
+
     def test_limit_with_partial_export_stays_timeout(self):
         code, meta = self.run_child('cooperative')
         self.assertEqual((124, 2, True, False), (code, meta['child_exit_code'], meta['timed_out'], meta['forced']))

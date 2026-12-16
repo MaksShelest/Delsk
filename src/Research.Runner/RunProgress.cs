@@ -67,13 +67,17 @@ internal sealed class RunProgress : IDisposable
     private long _last = -1;
     private long _lastCompleted;
     private double _lastSeconds = -2;
-    private double? _previousCpu;
+    private double? _previousCpu, _initialCpu, _peakCpu;
+    private double _cpuAt;
     private string _status = "running";
     private bool _closed;
     private DateTimeOffset? _lastAdvancedAt;
     private double? _exportMilliseconds;
-    private string? _lastSuccessfulAction, _checkpointWarning;
+    private string? _lastSuccessfulAction, _checkpointWarning, _inspectionWarning;
     private long? _checkpointTick;
+    private sealed record Recovery(long Tick, long Bytes, string Sha256);
+    private Recovery? _current, _previous;
+    private string? _checkpointPath;
     private object? _failure;
     public RunProgress(string directory, GameSession session, long target, ulong seed, Func<object?> modelQueue)
     {
@@ -117,13 +121,47 @@ internal sealed class RunProgress : IDisposable
     {
         lock (_gate) { if (!_closed) { _exportMilliseconds = milliseconds; _lastSuccessfulAction = "artifacts-exported"; } }
     }
-    public void NoteCheckpoint(long tick, long bytes)
+    private static Recovery Identify(string path, long tick)
     {
-        lock (_gate) { _checkpointBytes = bytes; _checkpointTick = tick; _lastSuccessfulAction = "recovery-checkpoint-written"; }
+        using var input = File.OpenRead(path);
+        if (input.Length > CheckpointStore.MaximumBytes) throw new CheckpointException("CheckpointTooLarge");
+        return new(tick, input.Length, Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(input)));
+    }
+    public void NoteCheckpoint(long tick, string path)
+    {
+        var proof = Identify(path, tick);
+        lock (_gate)
+        {
+            _previous = path == _checkpointPath ? _current : null;
+            _current = proof;
+            _checkpointPath = path;
+            _checkpointBytes = proof.Bytes;
+            _checkpointTick = tick;
+            _checkpointWarning = null;
+            _lastSuccessfulAction = "recovery-checkpoint-written";
+        }
+    }
+    public void NoteInspectionWarning(long tick, string code)
+    {
+        lock (_gate) _inspectionWarning = $"t{tick} · {code}";
     }
     public void NoteCheckpointWarning(string code)
     {
-        lock (_gate) _checkpointWarning = code;
+        // При ошибке ротации основной файл мог пропасть. Не приписываем его тик резервной копии.
+        static bool Matches(string? path, Recovery? proof)
+        {
+            if (path is null || proof is null) return false;
+            try { return proof == Identify(path, proof.Tick); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CheckpointException) { return false; }
+        }
+        var available = Matches(_checkpointPath, _current) ? _current :
+            Matches(_checkpointPath + ".bak", _previous) ? _previous : null;
+        lock (_gate)
+        {
+            _checkpointTick = available?.Tick;
+            _checkpointBytes = available?.Bytes;
+            _checkpointWarning = code;
+        }
     }
     public void Finish(string status, string kind, string code, string message)
     {
@@ -153,14 +191,26 @@ internal sealed class RunProgress : IDisposable
         double? recent = _status == "running" && _last >= _start && seconds > _lastSeconds
             ? (tick - _last) / (seconds - _lastSeconds) : null;
         double cpu = process.TotalProcessorTime.TotalSeconds;
-        double? load = seconds > _lastSeconds ? (cpu - _previousCpu) / (seconds - _lastSeconds) : null;
-        _previousCpu = cpu;
+        // Единица нагрузки — секунда CPU за секунду, не физическое ядро.
+        _initialCpu ??= cpu;
+        double? load = null;
+        if (_previousCpu is null || seconds - _cpuAt >= .2)
+        {
+            if (_previousCpu.HasValue) {
+                load = (cpu - _previousCpu.Value) / (seconds - _cpuAt);
+                _peakCpu = Math.Max(load.Value, _peakCpu ?? 0);
+            }
+            _previousCpu = cpu;
+            _cpuAt = seconds;
+        }
         var value = new
         {
             WorkerLimit = _session.Engine.ValidationWorkers, _session.Engine.ParallelChecks,
-            CpuSeconds = cpu, CpuLoad = load, AllocatedBytes = GC.GetTotalAllocatedBytes(false),
+            CpuSeconds = cpu, CpuLoad = load, CpuPeak = _peakCpu,
+            CpuAverage = seconds > 0 ? (cpu - _initialCpu) / seconds : null, AllocatedBytes = GC.GetTotalAllocatedBytes(false),
             Version = 3, Status = _status, Phase = _status, Tick = tick, LastCompletedTick = tick, Target = _target, StartTick = _start,
             Percent = 100d * progressed / Math.Max(1, _target - _start), ElapsedSeconds = seconds,
+            ServiceSeconds = Math.Max(0, rates.Active - _active.SimulationSeconds),
             _active.BeforePause, _active.SimulationSeconds, _active.CheckpointSeconds, _active.ExportSeconds,
             ActiveSeconds = rates.Active, PauseSeconds = rates.Paused, ModelWaitSeconds = rates.Waiting,
             TicksPerSecond = rates.Average, TicksPerSecond30 = rates.Last30, TicksPerSecond60 = rates.Last60,
@@ -178,7 +228,8 @@ internal sealed class RunProgress : IDisposable
             WorkingSetBytes = process.WorkingSet64, PeakWorkingSetBytes = process.PeakWorkingSet64,
             Seed = _seed.ToString(System.Globalization.CultureInfo.InvariantCulture), _session.Engine.ConfigHash, SimulationEngine.RulesVersion,
             LastSuccessfulAction = _lastSuccessfulAction, CheckpointTick = _checkpointTick,
-            CheckpointWarning = _checkpointWarning, Failure = _failure, ModelQueue = _modelQueue(),
+            RecoveryFile = _current, RecoveryBackup = _previous,
+            CheckpointWarning = _checkpointWarning, InspectionWarning = _inspectionWarning, Failure = _failure, ModelQueue = _modelQueue(),
             _session.WaitingForModel, _session.Engine.WaitingForBallots, HeartbeatAt = DateTimeOffset.UtcNow,
             Scope = "Host wall time. Active excludes manual pauses. Tick rates use simulation seconds including model waits, excluding preflight, manual pauses, checkpoints and export. Phase totals overlap. Runtime counters sampled at heartbeat."
         };

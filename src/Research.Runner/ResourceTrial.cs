@@ -15,7 +15,7 @@ internal static class ResourceTrial
             ? SelfBallotController.Restore(c) : AlgorithmicController.Restore(c));
         session.SetPaused(false);
         var engine=session.Engine;
-        engine.ValidationWorkers=ExecutionBudget.Workers(Environment.GetEnvironmentVariable("DELSK_WORKERS")=="2"?2:1);
+        engine.ValidationWorkers=ExecutionBudget.Workers(int.TryParse(Environment.GetEnvironmentVariable("DELSK_WORKERS"),out var budget)?budget:1);
         long start=engine.Tick;
         double load=timer.Elapsed.TotalSeconds;
         void Step()

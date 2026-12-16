@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <Runner Condition="'$(Runner)'==''">../../src/Research.Runner/bin/Release/net10.0</Runner>
+  </PropertyGroup>
+  <!-- Измеряется уже собранный комплект. Для сравнения можно передать путь к прежним DLL. -->
+  <ItemGroup><Reference Include="$(Runner)/*.dll" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Research.Runner/ActiveClock.cs" Link="ActiveClock.cs" />
+    <Compile Include="../../src/Research.Runner/RunProgress.cs" Link="RunProgress.cs" />
+  </ItemGroup>
+</Project>
