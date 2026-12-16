@@ -4,30 +4,41 @@ namespace Agents.Algorithmic;
 
 public sealed partial class AlgorithmicController
 {
-    // Только прогноз для ещё не купленной машины без водителя и сервисного заказа.
-    // Держим одно состояние карты. На объездах считаем заново.
-    private (ControllerMap Map, object Rules, (Cell,int)[] Roads, Cell[] Closed)? _forecast;
-    private readonly Dictionary<(Cell,Cell,int),long?> _legs = [];
-    private long? EstimateRoute(ControllerObservation o,Cell from,Cell to,VehicleModel model)
+    // Ключ прогноза учитывает только публичную геометрию, права и движение.
+    // Данные о запасах и владельцах не переносятся между наблюдениями.
+    private (ControllerMap Map, (Cell,int)[] Roads, Cell[] Closed)? _forecast;
+    private readonly Dictionary<(Cell,Cell,int,Cell),long?> _legs = [];
+    private static bool SameGeometry(ControllerMap a, ControllerMap b) =>
+        a.Width == b.Width && a.Height == b.Height && a.Movement == b.Movement &&
+        a.VehicleControl == b.VehicleControl &&
+        a.BlockedCells.AsSpan().SequenceEqual(b.BlockedCells.AsSpan()) &&
+        a.MovementCorridor.AsSpan().SequenceEqual(b.MovementCorridor.AsSpan()) &&
+        a.MovementPublicRoad.IsDefault == b.MovementPublicRoad.IsDefault &&
+        a.MovementPublicRoad.AsSpan().SequenceEqual(b.MovementPublicRoad.AsSpan()) &&
+        a.MovementRestrictedTurns.AsSpan().SequenceEqual(b.MovementRestrictedTurns.AsSpan());
+
+    private long? EstimateRoute(ControllerObservation o,Cell from,Cell to,VehicleModel model,long vehicle=0)
     {
         if (o.Roads is not { } roads || roads.Bypasses.Length > 0 ||
             o.Services?.OwnOrders.Any(s => s.State == "Accepted") == true)
-            return MovementTiming.TryFreightTicks(o,from,to,model);
-        var cells = roads.Cells.Select(r => (r.Cell,r.Level)).ToArray();
+            return MovementTiming.TryFreightTicks(o,from,to,model,vehicle);
+        var cells = roads.Cells.Select(r => (r.Cell,roads.Rules.SurfaceSpeed(r))).ToArray();
         var closed = o.Plots.Where(p => p.OwnerId is { } owner && owner != Actor).Select(p => p.Position)
             .Concat(o.Resources.Where(r => !r.Public && r.Owner != Actor && !(r.Tenant == Actor && o.Tick < r.LeaseUntil))
                 .Select(r => r.Position)).ToArray();
-        if (_forecast is not { } f || !Equals(f.Map,o.Map) || !Equals(f.Rules,roads.Rules) ||
-            !cells.SequenceEqual(f.Roads) || !closed.SequenceEqual(f.Closed))
+        if (_forecast is not { } f || !SameGeometry(f.Map,o.Map) ||
+            !cells.AsSpan().SequenceEqual(f.Roads) || !closed.AsSpan().SequenceEqual(f.Closed))
         {
             _legs.Clear();
-            _forecast = (o.Map,roads.Rules,cells,closed);
+            _forecast = (o.Map,cells,closed);
         }
-        var key = (from,to,model.Speed);
+        var body = o.Fleet?.Vehicles.FirstOrDefault(v => v.Vehicle.Id == vehicle)?.Vehicle;
+        var heading = body is null ? default : new Cell(body.FacingX,body.FacingZ);
+        var key = (from,to,model.Speed,heading);
         if (!_legs.TryGetValue(key,out var ticks))
         {
-            if (_legs.Count >= 32) _legs.Clear();
-            _legs[key] = ticks = MovementTiming.TryFreightTicks(o,from,to,model);
+            if (_legs.Count >= 128) _legs.Clear();
+            _legs[key] = ticks = MovementTiming.TryFreightTicks(o,from,to,model,vehicle);
         }
         return ticks;
     }

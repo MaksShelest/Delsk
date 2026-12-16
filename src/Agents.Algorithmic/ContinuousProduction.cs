@@ -145,8 +145,8 @@ public sealed partial class AlgorithmicController
             if (cargo.OccupiedVolume != 0 || cargo.ReservedCapacity > 0) continue;
             long foot = RouteTicks(o, o.Participant.Position, vehicle.Position);
             if (foot >= Unreachable ||
-                MovementTiming.TryFreightTicks(o, vehicle.Position, source.Position, vehicle.Model, vehicle.Vehicle.Id) is not long approach ||
-                MovementTiming.TryFreightTicks(o, source.Position, destination.Position, vehicle.Model, vehicle.Vehicle.Id) is not long loaded) continue;
+                EstimateRoute(o, vehicle.Position, source.Position, vehicle.Model, vehicle.Vehicle.Id) is not long approach ||
+                EstimateRoute(o, source.Position, destination.Position, vehicle.Model, vehicle.Vehicle.Id) is not long loaded) continue;
             long max = Math.Min(cap, Math.Min(Free(source, material.ItemId), FreeVolume(cargo) / volume));
             long travel = foot + approach + loaded + 2;
             long Handling(long units) => fleet.BaseHandling > 0

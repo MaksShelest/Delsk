@@ -30,6 +30,9 @@ public static class RouteSearch
     internal static Cell[] FindOriented(Cell source,Cell target,Func<Cell,bool> allow,Func<Cell,Cell,long> cost,Func<Cell,bool> mayReverse,Cell heading,out int visited, Func<Cell,Cell,Cell,long>? turnCost=null)
     {
         visited = 0;
+        // В пределах одного запроса разрешения не меняются. Запрещённая
+        // конечная клетка недостижима независимо от направления подхода.
+        if (source != target && !allow(target)) return [];
         var start=new Oriented(source,heading);var queue=new PriorityQueue<Oriented,(long,int)>();
         var distances=new Dictionary<Oriented,long>{{start,0}};var previous=new Dictionary<Oriented,Oriented>();int ordinal=0;queue.Enqueue(start,(0,ordinal++));
         while(queue.TryDequeue(out var state,out var priority))
