@@ -161,6 +161,7 @@ def plan():
         yield (f"H{seed}-3-10000", "real-v1-2", "", seed, 3, 10000, "ordinary", "D")
     for seed in [1889, 2333, 4109]:
         yield (f"Z{seed}-3-10000", "real-v1-2", "", seed, 3, 10000, "ordinary", "D")
+    yield ("X10009-3-15000", "real-v1-2", "", 10009, 3, 15000, "ordinary", "D")
     yield ("B42-3-10000", "real-v1-2", "", 42, 3, 10000, "ordinary", "B")
     yield ("S42-3-10000", "real-v1-2", "", 42, 3, 10000, "strategic", "D")
     for number, roster in enumerate(["materials,food,woodworking", "food,woodworking,dairy",

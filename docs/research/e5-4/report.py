@@ -35,7 +35,7 @@ def save(name, rows):
 def collect(directory, strict):
     packed = []
     expected = [r[0] for r in plan()]
-    prior = ["p6-" + key for key in expected if key[0].isupper() and not key.startswith(("H", "Z"))]
+    prior = ["p6-" + key for key in expected if key[0].isupper() and not key.startswith(("H", "Z", "X"))]
     prior += [f"p6-H{seed}-3-10000" for seed in (1889, 2333, 4109)]
     for key in ["control-1.1", *expected, "p3-42", "p3-43", "p4-42", "p4-43", "p5-42", "p5-43", *prior]:
         path = directory / (key + ".json")
@@ -186,7 +186,7 @@ def specialists(people):
 
 
 def development(d, workshops, levels):
-    if not d.get("industrial") or not d["run"].startswith(("control", "D", "H", "R", "S", "B", "Z", "p6-")):
+    if not d.get("industrial") or not d["run"].startswith(("control", "D", "H", "R", "S", "B", "Z", "X", "p6-")):
         return
     for entry in d["industrial"]["upgrades"]:
         first = entry.get("firstFundedTick")
@@ -213,15 +213,20 @@ def development(d, workshops, levels):
 
 def tables(strict):
     workshops, levels, deliveries = [], [], []
+    prefix = {}
     people, worlds, periods, details = [], [], [], []
     for line in gzip.decompress(SOURCE.read_bytes()).splitlines():
         d = json.loads(line)
         analyze(d, people, worlds, periods, details)
         development(d, workshops, levels)
         deliveries.extend(d["local"])
+        if d["run"] in ("D42-3-10000", "D42-3-30000", "H10009-3-10000", "X10009-3-15000"):
+            prefix[d["run"]] = d["industrial"]["windows"][:10]
     lookup = {r["run"]: r for r in worlds}
     if strict:
         assert len(lookup) == len(worlds)
+        assert prefix["D42-3-10000"] == prefix["D42-3-30000"]
+        assert prefix["H10009-3-10000"] == prefix["X10009-3-15000"]
         assert sum(name.startswith("p6-") for name in lookup) == 17
         for key, _, _, seed, count, ticks, *_ in plan():
             r = lookup[key]
