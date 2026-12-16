@@ -4,6 +4,7 @@ using System.Text.Json;
 using Simulation.Core;
 using Agents.Algorithmic;
 using Simulation.Hosting;
+if (args.FirstOrDefault() == "--investment-e54") return InvestmentStudy.Run(args);
 if (args is ["--observe-wait",var checkpointFile,var length] && int.TryParse(length,out int duration))
     return EconomySeries.ObserveWait(checkpointFile,duration);
 if (args.FirstOrDefault() is "--study-e52" or "--study-e53") return EconomySeries.Run(args);

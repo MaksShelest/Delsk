@@ -28,7 +28,7 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
     public event Action<GameSession>? TickCompleted;
     public event Action<WorldView>? StateSampled;
     // Только для агрегатного исследования без сохранений. Все команды, фазы и проверки Core сохраняются.
-    internal Action<WorldView>? AggregateOnly { get; init; }
+    internal Action<WorldView>? AggregateOnly { get; set; }
     internal event Action<StepTiming>? StepMeasured;
     public bool Paused { get; private set; }
     public RecordedCommand[] CommandTape => _tape.ToArray();
