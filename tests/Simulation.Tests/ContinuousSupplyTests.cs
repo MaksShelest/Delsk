@@ -10,7 +10,7 @@ public sealed class ContinuousSupplyTests
     // Подготовленный старт с оплачиваемой доставкой. Параметры 1.2 меняем только в проверяемой секции.
     private static readonly Lazy<ScenarioDefinition> Prepared = new(WithShops);
 
-    private static ScenarioDefinition WithShops()
+    internal static ScenarioDefinition WithShops()
     {
         var profile = RealEconomyV12.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
         var d = OrdinaryNewGame.Resolve(OrdinaryNewGameTests.Map(PlayMaps.LongTractV2), profile,
