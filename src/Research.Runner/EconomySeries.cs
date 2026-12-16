@@ -36,6 +36,7 @@ internal sealed class EconomySeries
     private readonly SimulationEngine engine;
     private readonly bool diagnostics;
     private readonly MovementMonitor movement = new();
+    private readonly IndustrialMeasurements industrial;
     private bool watch;
     private readonly List<object> delays = [];
     private long sequence;
@@ -45,6 +46,7 @@ internal sealed class EconomySeries
     private EconomySeries(SimulationEngine engine, ScenarioDefinition scenario, bool diagnostics)
     {
         this.engine = engine;
+        industrial = new(engine, engine.Inspect(), movement: movement);
         this.diagnostics = diagnostics;
         width = scenario.MapWidth;
         recipes = scenario.Recipes.ToDictionary(r => r.Id);
@@ -160,7 +162,9 @@ internal sealed class EconomySeries
         }
         foreach (var m in w.Equipment) actors[m.OwnerId.Value].Add("machine." + m.ReasonCode);
         foreach (var l in w.Logistics) actors[l.OwnerId.Value].Add("transport." + (l.Trip?.State ?? l.ReasonCode));
-        foreach (var e in engine.EventsSince(sequence))
+        var events = engine.EventsSince(sequence);
+        industrial.Sample(w, events);
+        foreach (var e in events)
         {
             sequence = e.Sequence;
             if (e.Type == "ResourceConsumed")
@@ -387,10 +391,11 @@ internal sealed class EconomySeries
             ms = series.timer.ElapsedMilliseconds, peakMiB = Process.GetCurrentProcess().PeakWorkingSet64 / 1048576,
             movement = watch ? series.movement.Capture() : null, series.delays,series.idleTicks,series.vehicleTicks,
             start = game.Scenario.Participants.Select(p=>new{p.Id,p.Position}),
+            industrial = series.industrial.History,
             series.windows, phaseMs = times.OrderByDescending(x => x.Value).Take(15).ToDictionary(x => x.Key,x => x.Value*1000/Stopwatch.Frequency), game.Scenario.StartingSpecializationRoster, series.actors,
             xp = series.actors.Keys.SelectMany(id => engine.DevelopmentOf(new(id))!.Experience),
             w.Enterprises, w.Equipment, w.Logistics,
-            w.Participants,w.Flows,series.harvest,series.areas,
+            w.Participants,w.Flows,series.harvest,series.areas, electionResults = w.Elections.Results,
             remaining = engine.ResourceSites().GroupBy(r => series.Zone(r.Position.X)+"."+r.ItemId)
                 .ToDictionary(g => g.Key,g => g.Sum(r => r.Stock)),
             capital = series.actors.Keys.Select(id => engine.CapitalOf(new(id))),
