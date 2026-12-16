@@ -97,12 +97,29 @@ public partial class ServicePanel : VBoxContainer
             foreach(var order in shownOrders)
             {
                 var row=new VBoxContainer{Name="ServiceOrder_"+order.Id};_orders.AddChild(TabletDesign.Wrap(row));bool carrier=order.Carrier==view.Participant.Id;bool seen=carrier?order.CarrierViewed:order.CustomerViewed;
-                row.AddChild(new Label{Text=(seen?"":"● ")+State(order.State)+" · "+WorldSkins.ActorName(order.Customer.Value,_language)+" → "+WorldSkins.ActorName(order.Carrier.Value,_language)+" · "+PlayerText.Item(_language,order.Quote.Terms.ItemId)+" ×"+order.Quote.Terms.Quantity+" · "+order.Quote.Trips+" "+L("рейсов","trips")+" · "+PlayerText.Money(order.Quote.FeeMinor, _language)+" · ≈"+order.Quote.EtaTicks+"t · "+L("ответ до t","reply through t")+order.RespondByTick+" · "+L("срок t","due t")+order.DeadlineTick+"\n"+Coordinates(order.Quote.SourcePosition)+" → "+Coordinates(order.Quote.DestinationPosition)+" · "+L("срок от принятия +","due after acceptance +")+(order.Quote.EtaTicks+order.Quote.BufferTicks)+(order.Quote.CargoRightsDeadline>0?L(" · право на груз до t"," · cargo rights through t")+order.Quote.CargoRightsDeadline:"")+"\n"+(data.Execution?.Runs.Any(r=>r.Run.Order==order.Id)==true?L("Фактическое исполнение ниже. Оплата — по разгрузке.","Actual execution below. Payment follows unloading."):TabletText.Reason(_language,order.Reason)),AutowrapMode=TextServer.AutowrapMode.WordSmart});
+                var receipt=order.Quote;
+                string due=order.DeadlineTick>0 ?
+                    L(" · доставить до "," · due by ")+GameDuration.Format(order.DeadlineTick,_language):
+                    L(" · срок после принятия "," · due after acceptance within ")+GameDuration.Format(receipt.EtaTicks+receipt.BufferTicks,_language);
+                row.AddChild(new Label
+                {
+                    Text=(seen?"":"● ")+State(order.State)+" · "+WorldSkins.ActorName(order.Customer.Value,_language)+
+                        " → "+WorldSkins.ActorName(order.Carrier.Value,_language)+" · "+PlayerText.Item(_language,receipt.Terms.ItemId)+
+                        " ×"+receipt.Terms.Quantity+" · "+PlayerText.Money(receipt.FeeMinor,_language)+
+                        L(" · рейсов "," · trips ")+receipt.Trips+" · ≈"+GameDuration.Format(receipt.EtaTicks,_language)+"\n"+
+                        Coordinates(receipt.SourcePosition)+" → "+Coordinates(receipt.DestinationPosition)+due+
+                        (receipt.CargoRightsDeadline>0?L(" · право на груз до "," · cargo rights until ")+
+                            GameDuration.Format(receipt.CargoRightsDeadline,_language):"")+"\n"+
+                        (data.Execution?.Runs.Any(r=>r.Run.Order==order.Id)==true ?
+                            L("Фактическое исполнение ниже. Оплата по разгрузке.","Actual execution below. Payment follows unloading.") :
+                            TabletText.Reason(_language,order.Reason)),
+                    AutowrapMode=TextServer.AutowrapMode.WordSmart
+                });
                 if(order.State is "Pending" or "Requote"){var time=new Label();var bar=new ProgressBar{Name="ServiceResponse_"+order.Id,MaxValue=data.Rules.ResponseTicks,ShowPercentage=false,CustomMinimumSize=new(0,12)};row.AddChild(time);row.AddChild(bar);_responses.Add(order.Id,(time,bar));}
                 if(!seen)Button(row,"ServiceView_"+order.Id,L("Отметить просмотренным","Mark viewed"),new(ActionKind.ViewDeliveryService,ServiceId:order.Id));
                 if(carrier&&order.State=="Pending")Button(row,"ServiceAccept_"+order.Id,L("Принять","Accept"),new(ActionKind.AcceptDeliveryService,ServiceId:order.Id));
                 if(carrier&&order.State is "Pending" or "Requote")Button(row,"ServiceReject_"+order.Id,L("Отклонить","Reject"),new(ActionKind.RejectDeliveryService,ServiceId:order.Id));
-                if(!carrier&&order.State=="Requote"&&order.ProposedQuote is {} revised){row.AddChild(new Label{Text=L("Новый расчёт: ","Revised terms: ")+PlayerText.Money(revised.FeeMinor, _language)+" · ≈"+revised.EtaTicks+"t · "+L("срок от принятия +","due after acceptance +")+(revised.EtaTicks+revised.BufferTicks),AutowrapMode=TextServer.AutowrapMode.WordSmart});Button(row,"ServiceConfirm_"+order.Id,L("Подтвердить новые условия","Confirm revised terms"),new(ActionKind.ConfirmDeliveryService,ServiceId:order.Id,ServiceQuote:revised.Token));}
+                if(!carrier&&order.State=="Requote"&&order.ProposedQuote is {} revised){row.AddChild(new Label{Text=L("Новый расчёт · ","Revised terms · ")+PlayerText.Money(revised.FeeMinor, _language)+" · ≈"+GameDuration.Format(revised.EtaTicks,_language)+L(" · срок после принятия "," · due after acceptance within ")+GameDuration.Format(revised.EtaTicks+revised.BufferTicks,_language),AutowrapMode=TextServer.AutowrapMode.WordSmart});Button(row,"ServiceConfirm_"+order.Id,L("Подтвердить новые условия","Confirm revised terms"),new(ActionKind.ConfirmDeliveryService,ServiceId:order.Id,ServiceQuote:revised.Token));}
                 if(data.Execution is {} execution&&execution.Runs.SingleOrDefault(r=>r.Run.Order==order.Id) is {} run)ShowRun(row,view,order,run,execution);
                 else if(order.Active)Button(row,"ServiceCancel_"+order.Id,L("Отменить до погрузки","Cancel before pickup"),new(ActionKind.CancelDeliveryService,ServiceId:order.Id));
             }
