@@ -1,5 +1,6 @@
 #if DEBUG || DELSK_DEVELOPER
 using System.Diagnostics;
+using System.Security.Cryptography;
 
 using System.Text.Json;
 using Godot;
@@ -109,7 +110,10 @@ public partial class Playfield
             bool opened = json.GetProperty("browserOpened").GetBoolean();
             bool stale = json.GetProperty("stale").GetBoolean();
             progress.DialogText = (stale
-                ? L("Работает прежняя версия. Для обновления выберите «Обновить…».", "The previous version is running. Choose Update to restart.")
+                ? json.TryGetProperty("message", out var message) && !string.IsNullOrEmpty(message.GetString())
+                    ? message.GetString()
+                    : L("Доступно обновление. Дождитесь окончания операций и откройте лабораторию снова.",
+                        "Update available. Reopen the lab when active operations finish.")
                 : status == "existing" ? L("Лаборатория уже работает.", "The lab is already running.")
                 : L("Лаборатория запущена.", "Research Lab is running.")) + "\n" + url;
             if (!opened)
@@ -143,28 +147,38 @@ public partial class Playfield
 
     private static (string Root, bool Installed) FindLab()
     {
-        string packaged = Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!, "ResearchLab");
-        if (File.Exists(Path.Combine(packaged, "scripts", "research_lab.py"))) return (packaged, true);
+        // В редакторе используем проект res://. Рядом с общим Godot может лежать чужой комплект.
+        string packaged;
+        if (!OS.HasFeature("editor"))
+        {
+            packaged = Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!, "ResearchLab");
+            if (File.Exists(Path.Combine(packaged, "scripts", "research_lab.py"))) return (packaged, true);
+        }
         for (var item = new DirectoryInfo(ProjectSettings.GlobalizePath("res://")); item is not null; item = item.Parent)
         {
-            packaged = Path.Combine(item.FullName, "ResearchLab");
-            if (File.Exists(Path.Combine(packaged, "scripts", "research_lab.py"))) return (packaged, true);
             if (File.Exists(Path.Combine(item.FullName, "ResearchLab.cmd")) &&
                 File.Exists(Path.Combine(item.FullName, "src", "Research.Runner", "Research.Runner.csproj")))
                 return (item.FullName, false);
+            packaged = Path.Combine(item.FullName, "ResearchLab");
+            if (File.Exists(Path.Combine(packaged, "scripts", "research_lab.py"))) return (packaged, true);
         }
         throw new FileNotFoundException("Компоненты ResearchLab не найдены рядом с Developer-клиентом или в исходниках.");
     }
 
     private static Process StartLab(string root, string output, string receipt, bool installed, bool restart)
     {
+        using var catalog = typeof(Simulation.Hosting.EconomyCatalog).Assembly
+            .GetManifestResourceStream("Delsk.economy-catalog.json") ?? throw new InvalidOperationException("Не найден каталог клиента.");
+        string catalogHash = Convert.ToHexString(SHA256.HashData(catalog)).ToLowerInvariant();
+        string build = typeof(Playfield).Assembly.ManifestModule.ModuleVersionId.ToString("N");
         string[] names = OperatingSystem.IsWindows() ? ["py", "python"] : ["python3", "python"];
         foreach (string executable in names)
         {
             var start = new ProcessStartInfo(executable) { WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true };
             if (executable == "py") start.ArgumentList.Add("-3");
             foreach (var argument in new[] { Path.Combine(root, "scripts", "research_lab.py"), installed ? "--installed" : "--prepare",
-                "--open-browser", "--port", "0", "--output", output, "--launch-receipt", receipt })
+                "--open-browser", "--port", "0", "--output", output, "--launch-receipt", receipt,
+                "--client-build", build, "--client-catalog", catalogHash })
                 start.ArgumentList.Add(argument);
             if (restart) start.ArgumentList.Add("--restart");
             try { if (Process.Start(start) is { } running) return running; }
