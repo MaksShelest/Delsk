@@ -361,7 +361,7 @@ def stop_host(workspace, record):
     current = running_host(workspace)
     if not current or current['instance'] != record['instance']:
         raise ValueError('Владелец очереди изменился. Повторите запуск.')
-    if not current['project'] and workspace != (ROOT/'artifacts/lab').resolve():
+    if not current['project'] and workspace.resolve() != (ROOT/'artifacts/lab').resolve():
         raise ForeignHost('Каталог прежней установки не подтверждён. Завершите её через собственное меню.')
     if not current['version']:
         # На старом сервере shutdown сам не снимает ручную паузу Runner.
@@ -382,6 +382,7 @@ def replace_idle(workspace, record, client=None):
     # E4.3–E5.5 не публиковали корень. Общую папку установленной игры нельзя
     # приписать конкретной установке. У старого сервера в checkout проверяем
     # также защищённое состояние. Его server_close дожидается начатых загрузок.
+    workspace = workspace.resolve()
     if not record['version'] or record['protocol'] or workspace != (ROOT/'artifacts/lab').resolve():
         return False
     state = local(url, 'api/state', token)

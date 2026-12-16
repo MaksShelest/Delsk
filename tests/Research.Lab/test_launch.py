@@ -61,17 +61,20 @@ class StartupTests(unittest.TestCase):
 
     def test_pre_protocol_update_requires_project_and_idle_state(self):
         folder = self.root/'artifacts/lab'
+        folder.mkdir(parents=True)
+        # В Windows временный путь может быть сокращённым. Проверяем и альтернативную запись на Linux.
+        alias = folder/'..'/'lab'
         record = dict(url='http://127.0.0.1:1234/', instance='owner', protocol=0, version='old')
         with patch.object(launch,'ROOT',self.root), patch.object(launch,'host_token',return_value='key'), \
              patch.object(launch,'local') as request:
             self.assertFalse(launch.replace_idle(self.root,record))
             request.assert_not_called()
-            state = dict(workspace=str(folder),series=[],running=True)
+            state = dict(workspace=str(folder.resolve()),series=[],running=True)
             request.return_value=state
-            self.assertFalse(launch.replace_idle(folder,record))
+            self.assertFalse(launch.replace_idle(alias,record))
             self.assertEqual('api/state',request.call_args.args[1])
             request.side_effect = [state | dict(running=False),dict(stopping=True)]
-            self.assertTrue(launch.replace_idle(folder,record))
+            self.assertTrue(launch.replace_idle(alias,record))
             self.assertEqual('api/shutdown',request.call_args.args[1])
 
     def test_preparation_uses_locked_restore_and_stops_on_failure(self):
