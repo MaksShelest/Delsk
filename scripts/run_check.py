@@ -50,15 +50,18 @@ def lab_wait(process, path, limit, started, receipt, grace):
             resuming = resuming or now
         else:
             resuming = None
-        if cancelling is None and action == 'cancelled':
+        # После подтверждения остановки Runner может долго писать контрольную точку и архив.
+        if p.get('status') in ('cancelled', 'stopping', 'checkpointing', 'exporting', 'preparing', 'completed'):
+            cancelling = None
+        elif cancelling is None and action == 'cancelled':
             cancelling = now
 
         # Между heartbeat (2 с) баланс заморожен. При выходе сверяем с точным
         # счётчиком Runner. Пропажа heartbeat на паузе не оставляет вечный процесс.
         credit = confirmed + (now - paused_at if paused_at is not None else 0)
-        remaining = limit - max(0, wall - credit)
+        remaining = None if limit is None else limit - max(0, wall - credit)
         reason = None
-        if deadline is not None or remaining <= 0:
+        if deadline is not None or (remaining is not None and remaining <= 0):
             reason = 'active-limit'
             remaining = 0
             if deadline is None:
@@ -76,7 +79,7 @@ def lab_wait(process, path, limit, started, receipt, grace):
             reason = 'resume-timeout'
         elif cancelling is not None and now - cancelling > 60:
             reason = 'cancel-timeout'
-        state = dict(limitSeconds=limit, remainingSeconds=max(0, round(remaining, 1)),
+        state = dict(limitSeconds=limit, remainingSeconds=None if remaining is None else max(0, round(remaining, 1)),
                      paused=paused_at is not None, reason=reason)
         if deadline is not None:
             state['cleanupRemainingSeconds'] = max(0, round(deadline - now, 1))
@@ -96,14 +99,16 @@ def lab_wait(process, path, limit, started, receipt, grace):
                 receipt['cleanup_seconds'] = round(now - (deadline - grace), 3)
             raise subprocess.TimeoutExpired(process.args, limit)
         try:
-            return finished(process.wait(timeout=min(.1, deadline - now if deadline is not None else remaining)))
+            return finished(process.wait(timeout=min(.1, deadline - now if deadline is not None else .1)))
         except subprocess.TimeoutExpired:
             pass
 
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--name', required=True)
-parser.add_argument('--timeout', type=int, default=180)
+timer = parser.add_mutually_exclusive_group()
+timer.add_argument('--timeout', type=int, default=180)
+timer.add_argument('--no-active-limit', action='store_true')
 parser.add_argument('--log-directory', default='artifacts/checks')
 parser.add_argument('--lab-progress', type=Path)
 parser.add_argument('--lab-grace', type=int, default=120, choices=range(1,121), metavar='1..120')
@@ -112,6 +117,8 @@ args = parser.parse_args()
 command = args.command[1:] if args.command[:1] == ['--'] else args.command
 if not re.fullmatch(r'[a-zA-Z0-9_-]+', args.name) or not command or args.timeout <= 0:
     parser.error('Use a simple check name, positive timeout and command after --')
+if args.no_active_limit:
+    args.timeout = None
 folder = Path(args.log_directory)
 folder.mkdir(parents=True, exist_ok=True)
 metadata = {'command': command, 'timeout_seconds': args.timeout,
