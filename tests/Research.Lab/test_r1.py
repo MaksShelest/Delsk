@@ -34,7 +34,12 @@ class CityPlanTests(unittest.TestCase):
         self.assertEqual('real-economy-v1-3', plan['economy'])
         self.assertEqual('scenarios/vnext/long-tract-v3.json', plan['scenario'])
         self.assertEqual(10000, plan['ticks'])
-        self.assertEqual(dict(human='ballot-only',ballot='self',continueAfterVictory=True), plan['electionPolicy'])
+        self.assertEqual(dict(human='algorithmic',ballot='self',continueAfterVictory=True), plan['electionPolicy'])
+        self.assertEqual((3,'Medium','algorithmic'), (plan['ordinaryNpcCount'],plan['ordinaryDifficulty'],plan['mode']))
+        self.assertNotIn('modelData', plan)
+        from research_lab_presets import real_economy_plans, sustainable_plans
+        for previous in real_economy_plans() + sustainable_plans():
+            self.assertEqual('ballot-only', previous['electionPolicy']['human'])
 
     def test_limits_and_recording_conflicts_fail_before_a_run(self):
         with self.assertRaisesRegex(ValueError, '1000000'):

@@ -46,6 +46,15 @@ class EconomyCatalogTests(unittest.TestCase):
                 self.assertNotIn(row['key'], ORDINARY_PROFILES)
         self.assertEqual('Экономика соперников', profile_label('vnext-g1-npc-economy-1'))
 
+    def test_current_first_then_numeric_releases_classic_and_custom(self):
+        from research_lab_presets import ordered_profiles
+        future = dict(key='future',version='1.10',choice=5,status='current',export='real-v1-10')
+        old = [p | dict(status='historical') if p['status']=='current' else p for p in PROFILE_CATALOG]
+        rows = ordered_profiles([*reversed(old),future | dict(key='1.9',version='1.9',status='historical'),future])
+        self.assertEqual([p['version'] for p in rows[:6]],['1.10','1.9','1.3','1.2','1.1','1.0'])
+        self.assertEqual([p['key'] for p in rows[6:8]],[CLASSIC_ECONOMY,'custom'])
+        self.assertEqual(len(PROFILE_CATALOG)+2,len(rows))
+
     def test_current_is_not_guessed_from_version_or_position(self):
         old = [p | {'status':'historical'} if p['status'] == 'current' else p for p in PROFILE_CATALOG]
         release = dict(id='v1-10', key='released', version='1.10', choice=5, export='real-v1-10', status='current')

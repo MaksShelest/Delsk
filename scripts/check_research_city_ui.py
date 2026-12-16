@@ -10,6 +10,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from research_lab import Lab
 from research_lab_server import make_server
+from research_lab_launch import prepare
 
 TRACT = 'scenarios/vnext/long-tract-v3.json'
 FIRST = 'scenarios/vnext/long-tract-v1.json'
@@ -71,6 +72,9 @@ def check(page, lab, out, live):
         data = plan()
         assert (data['scenario'], data['economy'], data['ticks']) == (TRACT, CURRENT, 10_000)
         assert page.input_value('#city-duration-unit') == '1' and 'economyName' not in data
+        assert data['ordinaryDifficulty']=='Medium' and data['mode']=='algorithmic' and 'modelData' not in data
+        assert data['electionPolicy']==dict(human='algorithmic',ballot='self',continueAfterVictory=True)
+        assert page.get_attribute('#lab-state', 'data-ok')=='true'
         review = page.inner_text('#city-summary')
         for label in ['Длинный тракт · Версия 3 · 120 × 28', 'Реалистичная экономика 1.3', 'Актуальная',
                       '3 NPC', 'Алгоритмические', '42']:
@@ -82,6 +86,29 @@ def check(page, lab, out, live):
     if live:
         measure_run(page, lab, out)
         return
+    assert page.locator('#city-profile option:not([hidden])').evaluate_all('opts=>opts.map(o=>o.value)')==[
+        CURRENT, 'real-economy-v1-2','real-economy-v1-1','real-economy-v1','ordinary-current','custom']
+    assert page.locator('#extra-profiles details').count()==3
+    assert page.locator('#extra-profiles details[open]').count()==0
+    assert 'Лесной край' in page.text_content('#extra-profiles')
+    assert page.is_disabled('#extra-profiles [data-base=historical]')
+    def counts():
+        return page.locator('#city-summary dd').all_text_contents()[3:8]
+    assert counts()==['4 (3 NPC и №1)','4','4','0','0']
+    page.click('#group-map>summary')
+    page.select_option('#city-human', 'ballot-only')
+    assert plan()['electionPolicy']['human']=='ballot-only' and counts()[1:]==['3','3','0','1']
+    page.click('#group-map>summary')
+    page.click('#group-economy>summary')
+    page.select_option('#city-profile','custom')
+    assert plan()['economy']==CURRENT and plan()['economyName']=='Пользовательская экономика'
+    page.click('#personal-profiles [data-personal]')
+    assert plan()['economyName']=='Моя экономика'
+    page.locator('#extra-profiles details').nth(1).locator('summary').click()
+    page.click('#extra-profiles [data-base=ordinary-e2-cycle-150]')
+    assert plan()['economy']=='ordinary-e2-cycle-150'
+    page.click('#group-economy>summary')
+    fresh()
     verify_statuses(page)
     lines = page.evaluate("""() => {
         const node=document.createElement('div');
@@ -98,6 +125,7 @@ def check(page, lab, out, live):
     plans = page.evaluate("labCatalog().city.comparisons.filter(p=>p.id.startsWith('e55-'))")
     assert len(plans) == 17
     for template in plans:
+        assert template['electionPolicy']['human']=='ballot-only'
         page.select_option('#city-comparison', template['id'])
         assert plan() == dict(template, id='city-economy'), template['id']
         assert 'Как читать результат' in page.inner_text('#city-guide')
@@ -207,13 +235,18 @@ def check(page, lab, out, live):
 
     # Файлы формы обновились, но прежний процесс Python ещё работает с каталогом E5.2.
     old = page.evaluate('labCatalog()')
-    del old['city']['profiles']
-    old['city']['plan']['economy'] = 'ordinary-current'
+    old.pop('verification')
+    old['hostStale'] = True
+    old['city']['profiles'] = [dict(p,status='current') if p['key']=='real-economy-v1-1' else p
+                               for p in old['city']['profiles'] if p.get('choice',0) <= 2]
+    old['city']['plan']['economy'] = 'real-economy-v1-1'
     page.route('**/api/catalog', lambda route: route.fulfill(json=old))
     page.reload()
     page.click('nav [data-page=new]')
     page.wait_for_selector('#city-update')
     assert page.is_disabled('[data-city-form]')
+    assert 'Актуальная' not in page.inner_text('#host-version')
+    assert 'актуальная' not in page.text_content('#city-profile').lower()
     page.click('nav [data-page=queue]')
     page.wait_for_selector('#queue-list [data-open]')
 
@@ -270,6 +303,8 @@ def main():
         parser.error('Для проверки истории нужна готовая очередь без ключа --live')
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
+        if not args.history:
+            prepare(Path(work))
         lab = Lab(args.history.resolve() if args.history else Path(work), interactive=True)
         if not args.history:
             lab.views.save_profile(dict(kind='balance', name='Моя экономика',

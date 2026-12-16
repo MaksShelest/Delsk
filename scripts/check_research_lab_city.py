@@ -63,6 +63,13 @@ def run_city(workspace, ticks):
     job = series['jobs'][0]
     if job['status'] != 'succeeded':
         raise AssertionError(job.get('error') or job['status'])
+    resolved = load_json(lab.workspace/job['result']/'resolved-settings.json')
+    actors = [c['state']['settings'] for c in resolved['controllers']]
+    if (resolved['horizon'] != plan['ticks'] or resolved['seed'] != plan['seeds'][0]
+            or resolved['economy']['id'] != plan['economy'] or plan['electionPolicy']['human'] != 'algorithmic'
+            or sorted(a['actorId'] for a in actors) != list(range(1, plan['ordinaryNpcCount']+2))
+            or any(a['difficulty'] != plan['ordinaryDifficulty'] for a in actors)):
+        raise AssertionError('Итоговые настройки Runner отличаются от настроек нового исследования')
     return check_city_result(lab.workspace, key, job, ticks)
 
 
