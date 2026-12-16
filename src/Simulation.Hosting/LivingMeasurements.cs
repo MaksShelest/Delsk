@@ -41,6 +41,11 @@ internal sealed class LivingWindow
     public long IncomingTicks { get; set; }
     public long Reordered { get; set; }
     public long BuyOrders { get; set; }
+    public long FilledBuyOrders { get; set; }
+    public long RoadFeesMinor { get; set; }
+    public long RoadWagesMinor { get; set; }
+    public long RoadRewardMinor { get; set; }
+    public long PaverCostMinor { get; set; }
     public long RoadStages { get; set; }
     public long RoadImprovements { get; set; }
     public long Pavers { get; set; }
@@ -200,6 +205,7 @@ internal sealed class LivingMeasurements
             if (stock.Remaining == 0) { item.StockoutTicks++; row.ImportStockoutTicks++; }
             if (item.PriceMinor == 0 || world.Tick % 1000 == 0) item.PriceMinor = _engine.ResearchImportPrice(key);
         }
+        HashSet<long>? localOrders = null;
         foreach (var evt in events)
         {
             switch (evt.Type)
@@ -218,9 +224,17 @@ internal sealed class LivingMeasurements
                         row.RemoteUnits += evt.Quantity;
                     break;
                 case "VehiclePurchased":
-                    if (evt.ItemId == "trakt_d1") row.Pavers++;
+                    if (evt.ItemId == "trakt_d1")
+                    {
+                        row.Pavers++;
+                        row.PaverCostMinor += evt.AmountMinor;
+                    }
                     else if (_engine.ResearchVehicle(evt.EntityId).HasValue) row.FirstVehicleTick ??= world.Tick;
                     break;
+                case "RoadWorkStarted": row.RoadFeesMinor += evt.AmountMinor; break;
+                case "RoadWorkAdvanced":
+                case "RoadWorkTravelled": row.RoadWagesMinor += evt.AmountMinor; break;
+                case "RoadOrderPaid": row.RoadRewardMinor += evt.AmountMinor; break;
                 case "RoadStageCompleted":
                     row.RoadStages++;
                     if (evt.Quantity > 1) row.RoadImprovements++;
@@ -243,6 +257,7 @@ internal sealed class LivingMeasurements
                     row.ContractsClosed++;
                     if (evt.ReasonCode == "Fulfilled")
                     {
+                        if (d.BuyOfferId > 0) (localOrders ??= []).Add(d.BuyOfferId);
                         row.Fulfilled++;
                         row.DeliveryTicks += world.Tick - d.CreatedTick;
                     }
@@ -250,5 +265,11 @@ internal sealed class LivingMeasurements
                     break;
             }
         }
+        // Объём одной заявки могут делить несколько договоров с разными поставщиками.
+        if (localOrders is not null)
+            foreach (var order in world.BuyOffers)
+                if (localOrders.Contains(order.Id) && order.Quantity == order.AllocatedQuantity &&
+                    world.DeliveryContracts.Where(d => d.BuyOfferId == order.Id).Sum(d => d.DeliveredQuantity) == order.Quantity)
+                    row.FilledBuyOrders++;
     }
 }

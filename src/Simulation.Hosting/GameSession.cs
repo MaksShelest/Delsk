@@ -61,7 +61,7 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
             {
                 var state=Engine.Inspect();sample=sample with{
                     ParticipantCashMinor=state.Accounts.Single(a=>a.Id==state.Participants[0].AccountId).BalanceMinor,
-                    WageExpenseMinor=state.Accounts.Single(a=>a.Kind=="WagesSink").BalanceMinor,
+                    WageExpenseMinor=Engine.ResearchPayrollMinor,
                     TreasuryBalanceMinor=state.Accounts.Single(a=>a.Kind=="Treasury").BalanceMinor};
             }
             _samples[^1]=sample;
@@ -91,7 +91,7 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
         if (AggregateOnly is { } collect) { collect(state); return; }
         var actor = state.Participants[0];
         _samples.Add(new(state.Tick, state.Accounts.Single(a => a.Id == actor.AccountId).BalanceMinor,
-            state.Accounts.Single(a => a.Kind == "WagesSink").BalanceMinor,
+            Engine.ResearchPayrollMinor,
             state.Accounts.Single(a => a.Kind == "Treasury").BalanceMinor,
             state.Flows.Sum(f => f.Harvested), state.Flows.Sum(f => f.Produced),
             state.Flows.Sum(f => f.Exported), MeasuredStateHash(state), state.Population, state.Unemployed));

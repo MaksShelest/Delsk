@@ -6,7 +6,7 @@ import collections,csv,gzip,json,statistics,itertools
 from pathlib import Path
 
 CAPEX_REASONS={'HandcartPurchase','Construction','BuildingUpgrade','PlotPurchase','ParcelPurchase','PlotReservation','VehiclePurchase','EquipmentPurchase','EquipmentUpgrade','LogisticsPurchase','LogisticsUpgrade','WorkshopOutfit','WorkshopModernization','RoadConstruction','ResourcePurchase','VehicleHandlingKit','LoadingPlatformUpgrade'}
-REVENUE_REASONS={'CapitalSettlement','DeliveryPayment','PickupPayment','RoadRevenue','RoadOrderReward','QuestReward','IndustryQuestReward','ProvincialOutputPurchase'}
+REVENUE_REASONS={'CapitalSettlement','ResidentPurchase','MunicipalFood','DeliveryPayment','PickupPayment','RoadRevenue','RoadOrderReward','QuestReward','IndustryQuestReward','ProvincialOutputPurchase'}
 OPERATING_REASONS={'Wages','Energy','ResourceLease','HandlingService','HandlingWages','EquipmentTravelWages','LogisticsWages','RoadWages','ServiceDriverWages','RoadPrincipal','RoadPenalty','Demolition'}
 FINANCIAL_REASONS={'MarketEscrow','DeliveryFunding','DeliveryBond','DeliveryBondReturn','DeliveryRefund','PickupRefund','ServiceFunding','ServiceRefund','ServiceLateRefund','PlotReservationRefund'}
 
@@ -92,6 +92,8 @@ def measure(folder):
             if da:actors[da]['goodsCostMinor']+=amount;actors[da]['importCostMinor']+=amount
             continue
         if reason in REVENUE_REASONS:
+            if ca and reason in {'ResidentPurchase','MunicipalFood'}:
+                actors[ca]['residentSalesMinor' if reason=='ResidentPurchase' else 'municipalSalesMinor']+=amount
             if ca:actors[ca]['roadRevenueMinor' if reason=='RoadRevenue' else 'workRewardMinor' if reason in {'RoadOrderReward','QuestReward','IndustryQuestReward'} else 'salesRevenueMinor']+=amount
             continue
         if reason in OPERATING_REASONS or reason.endswith('Wages'):

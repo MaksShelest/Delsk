@@ -3,6 +3,9 @@ namespace Simulation.Core;
 public sealed partial class SimulationEngine
 {
     // Только для агрегатора хоста. Проводка неизменяема, курсор принадлежит наблюдателю.
+    // Покупка жителей уменьшает остаток, но не отменяет выплаченную зарплату.
+    internal long ResearchPayrollMinor => checked(_economy.Accounts[_wages].Balance + (_basket?.Paid ?? 0));
+
     internal LedgerEntry ResearchPosting(int index) => _economy.Ledger[index];
 
     // Данные для окон исследования. Только чтение, без построения полной витрины транспорта.
