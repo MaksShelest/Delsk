@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E5.3. Форма, копия прежней серии и измерения в настоящем Chromium."""
+"""E5.4. Форма, копия прежней серии и измерения в настоящем Chromium."""
 import argparse
 import json
 import tempfile
@@ -12,7 +12,7 @@ from research_lab_server import make_server
 
 TRACT = 'scenarios/vnext/long-tract-v2.json'
 FIRST = 'scenarios/vnext/long-tract-v1.json'
-CURRENT = 'real-economy-v1-1'
+CURRENT = 'real-economy-v1-2'
 
 
 def verify_statuses(page):
@@ -42,7 +42,7 @@ def measure_run(page, lab, out):
     page.wait_for_selector('#live-progress')
     page.click('nav [data-page=queue]')
     page.wait_for_selector('#active-run .run-rates div:nth-child(2) strong:has-text("тик/с")', timeout=180000)
-    assert 'Реалистичная экономика 1.1' in page.inner_text('#active-run')
+    assert 'Реалистичная экономика 1.2' in page.inner_text('#active-run')
     assert 'Длинный тракт' in page.inner_text('#active-run')
     page.locator('#active-run').screenshot(path=out/'lab-active.jpg', quality=92)
     page.click('#active-run [data-control=paused]')
@@ -71,7 +71,7 @@ def check(page, lab, out, live):
         assert (data['scenario'], data['economy'], data['ticks']) == (TRACT, CURRENT, 10_000)
         assert page.input_value('#city-duration-unit') == '1' and 'economyName' not in data
         review = page.inner_text('#city-summary')
-        for label in ['Длинный тракт · 120 × 28', 'Реалистичная экономика 1.1', 'Актуальная',
+        for label in ['Длинный тракт · 120 × 28', 'Реалистичная экономика 1.2', 'Актуальная',
                       '3 NPC', 'Алгоритмические', '42']:
             assert label in review, label
 
@@ -82,6 +82,24 @@ def check(page, lab, out, live):
         measure_run(page, lab, out)
         return
     verify_statuses(page)
+    for template in ('standard', 'industry', 'transport', 'sectors', 'competition', 'versions', 'labor'):
+        page.select_option('#city-comparison', 'e54-'+template)
+        selected = plan()
+        original = page.evaluate('id => labCatalog().city.comparisons.find(p=>p.id===id)', 'e54-'+template)
+        assert selected == dict(original, id='city-economy'), selected
+        if template == 'competition':
+            assert '6 / 10 NPC' in page.inner_text('#city-summary')
+        elif template in ('transport', 'labor'):
+            count = 1+sum(len(f['values'])-1 for f in selected['factors'])
+            assert page.evaluate('designLab.runs()') == count
+    page.locator('#axes input').first.fill('8,12,16')
+    assert plan()['factors'][0]['values'] == [8, 12, 16]
+    page.uncheck('#single-changes')
+    assert page.is_disabled('#start-city')  # 3×3×3×3 превышает 64 комбинации.
+    page.check('#single-changes')
+    assert plan()['design']['oneAtATime']
+    page.locator('#group-factors').screenshot(path=out/'lab-factors.jpg', quality=89)
+    fresh()
     for ticks in [1000, 5000, 10000, 20000, 50000, 100000]:
         page.click(f'[data-ticks="{ticks}"]')
         assert plan()['ticks'] == ticks
@@ -111,6 +129,9 @@ def check(page, lab, out, live):
     assert plan()['scenario'] == FIRST and plan()['economy'] == 'ordinary-current'
     assert 'Историческая версия экономики' in page.inner_text('#city-summary')
     page.click('#group-economy>summary')
+    page.select_option('#city-profile', 'real-economy-v1-1')
+    assert 'Реалистичная экономика 1.1' in page.inner_text('#city-summary')
+    assert plan()['economy'] == 'real-economy-v1-1'
     page.select_option('#city-profile', 'real-economy-v1')
     assert 'Реалистичная экономика 1.0' in page.inner_text('#city-summary')
     assert plan()['economy'] == 'real-economy-v1'

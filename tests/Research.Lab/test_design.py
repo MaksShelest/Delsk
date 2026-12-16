@@ -7,8 +7,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'scripts'))
-from research_lab import ROOT, Lab, command, expand, read
-from research_lab_presets import city_plan, real_economy_plans, sustainable_plans
+from research_design import economy_fields
+from research_lab import ROOT, Lab, command, expand, read, write
+from research_lab_presets import INDUSTRIAL_PROFILE, city_plan, industrial_plans, real_economy_plans, sustainable_plans
 
 
 class DesignTests(unittest.TestCase):
@@ -67,6 +68,67 @@ class DesignTests(unittest.TestCase):
         self.assertEqual([(20, 'Medium'), (20, 'reference-v1'), (30, 'Medium'), (30, 'reference-v1')],
                          [(a['economy']['world']['population'], a['controllers']['researchActors'][1]['template']) for a in arms])
         self.assertTrue(all(a['controllers']['researchActors'][0]['settings']['cashReserveMinor'] == 4220 for a in arms))
+
+    def test_industrial_templates_follow_exported_fields_and_keep_comparisons_paired(self):
+        # Фикстура структуры. Переставляем объекты, чтобы шаблон не мог полагаться на номер строки.
+        original = ROOT/'docs/research/e5-2/real-v1-1.json'
+        profile = read(original)
+        profile['id'] = INDUSTRIAL_PROFILE
+        w = profile['world']
+        w['labor']['industrial'] = dict(retentionTicks=81, attritionTicks=180, migrationEmploymentPercent=80)
+        w['rules']['workshops']['staffLimit'] = 20
+        w['rules']['enterpriseSupply']['industrialPlanning'] = True
+        for rows in [w['recipes'], w['buildingTypes'], w['equipmentTypes'], w['rules']['fleet']['models']]:
+            rows.reverse()
+        src = self.root/'resolved.json'
+        write(src, profile)
+        fields = economy_fields(profile)
+        staff = next(k for k, row in fields.items() if row['label'] == 'saw_planks' and row['key'] == 'requiredStaff')
+        self.assertEqual([1,20], fields[staff]['range'])
+        self.assertEqual([1,5], economy_fields(read(original))['recipes.0.requiredStaff']['range'])
+        plans = {p['id']: p for p in industrial_plans(profile)}
+        self.assertEqual(len(plans), 7)
+        self.assertEqual(plans['e54-standard'], city_plan('e54-standard', 'E5.4 · Стандартная экономика'))
+        self.assertEqual(plans['e54-industry']['ticks'], 30000)
+        with patch('research_lab.economy_source', side_effect=lambda p, _: src if p['economy']==INDUSTRIAL_PROFILE else original):
+            def arms(name):
+                plan = plans['e54-'+name]
+                before = copy.deepcopy(plan)
+                result = expand(plan, self.root)[2]
+                self.assertEqual(plan, before)
+                return result
+            for name in ('labor', 'transport'):
+                control, *variants = arms(name)
+                self.assertEqual(control['economy']['world'], w)
+                changed = set()
+                for variant in variants:
+                    self.assertEqual(control['controllers'], variant['controllers'])
+                    keys = [k for k, v in variant['factors'].items() if v != control['factors'][k]]
+                    self.assertEqual(len(keys), 1)
+                    key = keys[0]
+                    changed.add(key)
+                    expected = copy.deepcopy(w)
+                    node = expected
+                    *parts, field = key.split('.')[1:]
+                    for part in parts:
+                        node = node[int(part)] if isinstance(node, list) else node[part]
+                    node[field] = variant['factors'][key]
+                    self.assertEqual(variant['economy']['world'], expected)
+                self.assertEqual(changed, set(control['factors']))
+            self.assertIn('world.'+staff, arms('labor')[0]['factors'])
+            self.assertEqual(81, arms('labor')[0]['factors']['world.labor.industrial.retentionTicks'])
+            self.assertEqual(['woodworking', 'food', 'dairy', 'materials'],
+                             [a['controllers']['researchActors'][0]['industry'] for a in arms('sectors')])
+            small, large = arms('competition')
+            self.assertEqual([6,10], [a['ordinary']['npcCount'] for a in (small, large)])
+            self.assertEqual(small['controllers']['researchActors'], large['controllers']['researchActors'][:6])
+            old, new = arms('versions')
+            self.assertEqual(old['controllers'], new['controllers'])
+            self.assertEqual(old['ordinary'], new['ordinary'])
+            self.assertEqual([old['economy']['id'], new['economy']['id']], ['real-economy-v1-1', INDUSTRIAL_PROFILE])
+            for key, value in [('ordinary.npcCount', 11), ('ordinary.npcCount', 2), ('actor.2.industry', 'unknown')]:
+                with self.assertRaises(ValueError):
+                    expand(self.plan | dict(factors=[dict(path=key, values=[value])]), self.root)
 
     def test_template_and_actor_identity_survive_the_queue(self):
         lab = Lab(self.root, lambda *args: (0, {}))

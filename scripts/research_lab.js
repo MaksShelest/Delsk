@@ -1154,7 +1154,7 @@ function cityOverview(map,count,ticks,hybrid){
   ['Карта',map.label+' · '+map.width+' × '+map.height],
   ['Экономика',profile,note],
   ['Горизонт',ticks?ticks.toLocaleString('ru-RU')+' тиков':'—'],
-  ['Участники',count+' NPC · '+actors],
+  ['Участники',(design?.counts?.join(' / ')||count)+' NPC · '+actors],
   ['Контроллеры',control],
   ...(hybrid?[['Подключение',cityConnection()]]:[]),
   ['Seed',n>1?seed+'–'+(Number(seed)+n-1):seed||'—']
@@ -1253,7 +1253,10 @@ function initCity(){
  $('city-comparison').onchange=async e=>{
   const plan=catalog.city.comparisons.find(p=>p.id===e.target.value);
   e.target.value='';
-  if(plan&&setCityForm(plan))await window.designLab.open();
+  if(plan&&setCityForm(plan)){
+   $('group-factors').open=Boolean(plan.factors.length);
+   await window.designLab.open();
+  }
  };
  setCityForm({...catalog.city.plan,timeoutSeconds:undefined});
 }
@@ -1424,7 +1427,7 @@ function renderCityJson(){
 $('city-json').addEventListener('toggle',()=>{if($('city-json').open)renderCityJson();});
 async function submitCity(start){
  const plan=buildCityPlan();
- const size=plan.factors.reduce((n,f)=>n*f.values.length,plan.seeds.length*plan.repetitions);
+ const size=window.designLab.runs();
  if((size>50||size*plan.ticks>1000000)&&!confirm('Запустить большую серию из '+size+' прогонов?'))return;
  if(plan.recording==='detailed'&&plan.ticks>=1000&&!confirm('Подробная запись сохраняет кадр на каждый тик. Продолжить?'))return;
  citySubmitting=true;refreshCity();

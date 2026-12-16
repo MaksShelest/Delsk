@@ -5,10 +5,13 @@ window.designLab=(()=>{
  const names={'reference-v1':'Эталон · v1','Medium+LLM':'Medium + LLM',custom:'Пользовательский',
   economic:'По окупаемости',DevelopEnterprise:'Расширить предприятие',BuyStrategicEquipment:'Механизировать добычу',
   BuyStrategicTransport:'Купить транспорт',woodworking:'Деревообработка',food:'Пища',materials:'Стройматериалы',dairy:'Молочная отрасль',
+  saw_planks:'Распиловка досок',extract_forest:'Лесозаготовительная техника',extract_mine:'Горная техника',extract_field:'Полевая техника',extract_dairy:'Молочная техника',
   wood:'Древесина',stone:'Камень',grain:'Зерно',milk:'Молоко',beet:'Свёкла',sand:'Песок',iron_ore:'Железная руда',copper_ore:'Медная руда',
   'continuous-production-v1':'Непрерывное производство','demand-liquidity-v2':'Спрос и ликвидность','strategic-medium-v1':'Стратегия E3',
   true:'Да',false:'Нет'};
  const titles={
+  retentionTicks:'Удержание без оплаты',attritionTicks:'Срок усиленного оттока',migrationEmploymentPercent:'Порог занятости для роста, %',
+  industry:'Стартовая отрасль',npcCount:'Число NPC',industrialPlanning:'Планирование снабжения 1.2',useLegacyInvestment:'Выбор инвестиций 1.1',
   cartEnabled:'Продажа ручных тележек',cartPriceMinor:'Цена тележки',cartCapacity:'Общая вместимость с тележкой',
   startBatches:'Партии сырья при вводе',replenish:'Упреждающее снабжение',mechanization:'Автоматизация добычи и рейсов',invest:'Инвестиции в механизацию и расширение',
   startingCashMinor:'Начальный капитал',population:'Население на участника',personalInventoryCapacity:'Вместимость рюкзака',harvestTicksPerUnit:'Ручная добыча, тиков на единицу',
@@ -31,7 +34,8 @@ window.designLab=(()=>{
   pickupFineBasisPoints:'Штраф за невывоз',contractTtlTicks:'Срок договора',fineBasisPoints:'Неустойка',offerTtlTicks:'Срок предложения'};
  const ranges={startBatches:[1,3],population:[1,60],wageAttractionExponent:[1,5],productionBudgetPercent:[0,100],starterOrderQuantity:[1,10],maximumBudgetMultiplier:[1,10],
   demandNumerator:[1,100],demandDenominator:[1,100],priceScaleBasisPoints:[1000,30000],costMarkupBasisPoints:[10000,100000],handlingMax:[10,100],
-  speed:[1,60],capacityVolume:[1,100000],requiredStaff:[1,5],minimumStaff:[1,5],starterExpansionXp:[0,600],serviceMinorPerFullTick:[0,10000],playerWageStepMinor:[1,10000],
+  speed:[1,60],capacityVolume:[1,100000],minimumStaff:[1,5],starterExpansionXp:[0,600],serviceMinorPerFullTick:[0,10000],playerWageStepMinor:[1,10000],
+  retentionTicks:[0,1000000],migrationEmploymentPercent:[1,100],
   purchaseWindowTicks:[1,100],responseTicks:[1,1000],invoicePeriod:[1,100000],supplyTicks:[1,100000],lightIncrementMinor:[1,100000]};
  const goals=['economic','BuyStrategicEquipment','BuyStrategicTransport','DevelopEnterprise'];
  const groups=['Специализация и ресурсы','Производство и снабжение','Финансовая стратегия','Строительство и развитие','Механизация и транспорт','Найм и зарплаты','Торговля и переговоры','Политика','Планирование и ИИ'];
@@ -113,6 +117,10 @@ window.designLab=(()=>{
   startingCashMinor:'Определяет, на какие покупки хватит денег сразу после старта.',population:'Больше жителей расширяет предложение труда.',
   fullStaffTicks:'Увеличение замедляет выпуск при полной укомплектованности.',outputQuantity:'Увеличивает выпуск одной партии и загрузку склада.',
   mobilityNumerator:'Увеличение ускоряет переход работников за один шаг.',mobilityDenominator:'Увеличение замедляет смену занятости.',
+  retentionTicks:'Сколько тиков короткого простоя сохранять работников без оплаты.',
+  attritionTicks:'После этого срока длительного простоя отток усиливается. Укажите больше срока удержания.',
+  migrationEmploymentPercent:'При меньшей доле занятых приток жителей ограничен. На рост также влияют оплачиваемые вакансии.',
+  useLegacyInvestment:'Проверяет прежний порядок выбора вложений с сохранением новых цен.',
   demandNumerator:'Увеличение расширяет объём заказов.',demandDenominator:'Увеличение сдерживает объём заказов.',
   speed:'Более быстрое движение сокращает время в пути.',xpPerUnit:'Чем больше опыта за выпуск, тем раньше доступно расширение.'
  };
@@ -140,9 +148,11 @@ window.designLab=(()=>{
  const editor=k=>$(k+'-editor');
  function rows(k,a=actor()){
   if(k==='balance')return Object.entries(schema.fields).map(([path,f])=>{
-   const range=ranges[f.key]??[/^(startingCashMinor|salaryChangeDelayTicks|growthPerPeriod|fixedFeeMinor|blockFeeMinor|reservationFeeBasisPoints|cityShareBasisPoints|energyPerBatchMinor)$/.test(f.key)?0:1,
+   const range=f.range??ranges[f.key]??[/^(startingCashMinor|salaryChangeDelayTicks|growthPerPeriod|fixedFeeMinor|blockFeeMinor|reservationFeeBasisPoints|cityShareBasisPoints|energyPerBatchMinor)$/.test(f.key)?0:1,
     /BasisPoints$/.test(f.key)?10000:/Ticks$/.test(f.key)?1000000:100000000];
-   return {path,key:f.key,group:f.group,label:(f.label?title(f.label)+' · ':'')+titles[f.key],range,base:f.value,value:balance[path]??f.value};
+   const caption=path==='logistics.purchasePriceMinor'?'Стоимость линии':titles[f.key];
+   const label=f.label?.split(' · ').map(title).join(' · ');
+   return {path,key:f.key,group:f.group,label:(label?label+' · ':'')+caption,range,base:f.value,value:balance[path]??f.value};
   });
   return npcFields.filter(([,p])=>p.startsWith('planning.')?a.template==='Hard':p.startsWith('reference.')?a.template==='reference-v1':
     ['difficulty','productionPolicy'].includes(p)?a.template==='custom':!(a.template==='Easy'&&['equipmentWeight','transportWeight'].includes(p)))
@@ -187,7 +197,7 @@ window.designLab=(()=>{
    '<div class="setting-input">'+(weight?'<input aria-label="'+label+' · ползунок" type="range" min="0" max="1000" value="'+esc(r.value)+'">':'')+
    control+' data-value aria-label="'+label+'">'+(typeof r.base==='string'?options(r.range,r.value)+'</select>':'')+'</div>'+
    '<button data-reset aria-label="Сбросить '+label+'" title="Сбросить">↺</button>'+
-   (n?'<button data-axis title="Сравнить значения" aria-label="Сравнить '+label+'">±</button>':'')+'</div>';
+   (n||typeof r.base==='boolean'||r.key==='industry'?'<button data-axis title="Сравнить значения" aria-label="Сравнить '+label+'">±</button>':'')+'</div>';
  }
  function saveFile(data,name){
   const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
@@ -271,15 +281,21 @@ window.designLab=(()=>{
   refreshCity();await open();
  }
  function addAxis(path,label,values,choices){
-  const value=path=>balance[path]??schema.fields[path]?.value;
-  if(value('labor.mobilityNumerator')>value('labor.mobilityDenominator'))return 'Рынок труда · числитель выше знаменателя';
-  if(Object.keys(balance).some(path=>!Object.hasOwn(schema.fields,path)))return 'Неизвестный параметр профиля';
   if(axes.some(a=>a.path===path))throw Error('Фактор уже выбран');
   if(axes.length>=6)throw Error('Доступно до 6 факторов');
   axes.push({path,label,values,choices});renderAxes();$('group-factors').open=true;refreshCity();
  }
+ const industries=['woodworking','food','dairy','materials'];
  function renderAxes(){
-  $('axes').innerHTML=axes.map((a,i)=>'<div data-i="'+i+'"><strong>'+esc(a.label??titles[a.path.split('.').at(-1)]??(a.path==='profile'?'Экономический профиль':a.path))+'</strong>'+
+  const labels=new Map(schema?rows('balance').map(r=>['world.'+r.path,r.label+(unit(r.key)?' · '+unit(r.key):'')]):[]);
+  function axisName(a){
+   if(a.path==='profile')return 'Экономический профиль';
+   if(a.path==='ordinary.npcCount')return 'Число NPC · первые участники из списка';
+   if(labels.has(a.path))return labels.get(a.path);
+   const [,id,key]=a.path.split('.');
+   return a.label??(a.path.startsWith('actor.')?'NPC '+id+' · '+(titles[key]??key):a.path);
+  }
+  $('axes').innerHTML=axes.map((a,i)=>'<div data-i="'+i+'"><strong>'+esc(axisName(a))+'</strong>'+
    (a.choices?'<div class="design-tools">'+a.choices.map(v=>'<label class="inline"><input type="checkbox" value="'+esc(v)+'" '+(a.values.includes(v)?'checked':'')+'>'+esc(a.path==='profile'?profileLabel(v):title(String(v)))+'</label>').join('')+'</div>':
     '<label>Целые значения через запятую<input value="'+esc(a.values.join(', '))+'"></label>')+'<button>Удалить ось</button></div>').join('');
  }
@@ -287,10 +303,14 @@ window.designLab=(()=>{
   const keys=designProfiles(),other=keys.find(k=>k!==profile());
   addAxis('profile','Экономический профиль',[profile(),other],keys);
  });
+ bind('compare-count',()=>addAxis('ordinary.npcCount',null,[...new Set([3,count()])]));
  $('axes').onclick=e=>{if(e.target.matches('button')){axes.splice(+e.target.parentElement.dataset.i,1);renderAxes();refreshCity();}};
  $('axes').oninput=e=>{
   const div=e.target.closest('[data-i]'),a=axes[+div.dataset.i];
-  a.values=a.choices?[...div.querySelectorAll(':checked')].map(x=>a.choices.find(v=>String(v)===x.value)):e.target.value.split(',').map(v=>v.trim()===''?NaN:Number(v));
+  if(a.choices){
+   const value=a.choices.find(v=>String(v)===e.target.value);
+   a.values=e.target.checked?[...a.values,value]:a.values.filter(v=>v!==value);
+  }else a.values=e.target.value.split(',').map(v=>v.trim()===''?NaN:Number(v));
  };
  for(const k of ['actor','balance']){
   const box=editor(k);
@@ -346,7 +366,10 @@ window.designLab=(()=>{
     else if('resetGroup' in d)rows(k).filter(r=>r.group===button.closest('details').dataset.group).forEach(r=>set(k,r,r.base));
     else{
      const r=rows(k).find(x=>x.path===button.closest('[data-path]').dataset.path);
-     if('axis' in d)return addAxis((k==='actor'?'actor.'+actor().actorId+'.':'world.')+r.path,(k==='actor'?'NPC '+actor().actorId+' · ':'')+r.label,[r.value]);
+     if('axis' in d){
+      const choices=typeof r.base==='boolean'?[r.value,!r.value]:r.key==='industry'?industries:null;
+      return addAxis((k==='actor'?'actor.'+actor().actorId+'.':'world.')+r.path,(k==='actor'?'NPC '+actor().actorId+' · ':'')+r.label,choices?[...choices]:[r.value],choices);
+     }
      set(k,r,r.base);
     }
     draw(k);refreshCity();
@@ -370,16 +393,26 @@ window.designLab=(()=>{
   }
   const value=path=>balance[path]??schema.fields[path]?.value;
   if(value('labor.mobilityNumerator')>value('labor.mobilityDenominator'))return 'Рынок труда · числитель выше знаменателя';
+  if(value('labor.industrial.attritionTicks')<=value('labor.industrial.retentionTicks'))return 'Рынок труда · срок оттока должен превышать срок удержания';
+  const counts=axes.find(a=>a.path==='ordinary.npcCount')?.values;
+  if(counts?.some(n=>n<3||n>count()))return 'В каждом варианте нужно от 3 до '+count()+' NPC. Состав меняется в разделе «Участники и NPC».';
+  if(counts&&axes.some(a=>a.path.startsWith('actor.')&&Number(a.path.split('.')[1])>Math.min(...counts)+1))return 'Изменяемый NPC должен участвовать в каждом варианте';
   if(Object.keys(balance).some(path=>!Object.hasOwn(schema.fields,path)))return 'Неизвестный параметр профиля';
+  for(const a of axes.filter(a=>a.path.startsWith('world.'))){
+   const field=schema.fields[a.path.slice(6)];
+   if(!field)return 'Параметр сравнения отсутствует в профиле · '+a.path;
+   if(field.range&&a.values.some(v=>v<field.range[0]||v>field.range[1]))return 'Штат вне диапазона '+field.range.join('–');
+  }
   if(axes.some(a=>!a.values.length||a.values.length>32||new Set(a.values).size!==a.values.length||!a.choices&&a.values.some(v=>!Number.isSafeInteger(v)||v<0)))return 'Проверьте значения факторов';
   if(combinations()>64||runs()>10000)return 'Лимит 64 комбинации и 10 000 прогонов';
   return '';
  }
- const combinations=()=>axes.reduce((n,a)=>n*a.values.length,1);
+ const single=()=>$('single-changes').checked;
+ const combinations=()=>axes.reduce((n,a)=>single()?n+a.values.length-1:n*a.values.length,1);
  const runs=()=>combinations()*Number($('city-seed-count').value)*Number($('city-repeats').value);
  function details(){
   return {name:balanceName,changed:Object.keys(balance).length||axes.some(a=>a.path.startsWith('world.')),
-   profiles:axes.find(a=>a.path==='profile')?.values,
+   profiles:axes.find(a=>a.path==='profile')?.values,counts:axes.find(a=>a.path==='ordinary.npcCount')?.values,
    templates:[...new Set(active().map(a=>title(a.template)))]};
  }
  function summary(){
@@ -389,6 +422,8 @@ window.designLab=(()=>{
   sum('map',$('city-map').selectedOptions[0]?.textContent+(profile()==='historical'?'':' · '+title($('city-industry').value)));
   sum('economy',(balanceName||profileLabel(profile()))+(Object.keys(balance).length?' · изменено '+Object.keys(balance).length:''));
   $('compare-profile').disabled=profile()==='historical';
+  $('compare-count').disabled=$('single-changes').disabled=profile()==='historical';
+  $('factor-method').textContent=single()?'Контроль · '+axes.map(a=>a.path==='profile'?profileLabel(a.values[0]):title(String(a.values[0]??'—'))).join(' / ')+'. Каждый следующий вариант меняет один параметр.':'Будут проверены все сочетания значений.';
   sum('actors',count()+' NPC · шаблонов '+new Set(active().map(a=>a.template)).size);
   sum('model',$('city-management').selectedOptions[0].textContent);
   sum('factors',combinations()+' комб. · '+runs()+' прог.');
@@ -408,6 +443,11 @@ window.designLab=(()=>{
     const next=await api(query('/api/design',{profile:requested}));
     if(requested!==profile())return;
     schema=next;loaded=requested;
+    for(const plan of (next.plans??[]).slice().reverse()){
+     if(catalog.city.comparisons.some(p=>p.id===plan.id))continue;
+     catalog.city.comparisons.unshift(plan);
+     $('city-comparison').add(new Option(plan.title, plan.id),1);
+    }
    }
    draw('actor');draw('balance');renderAxes();refreshCity();
   }catch(e){alertError(e);$('design-error').textContent=e.message;}
@@ -416,7 +456,8 @@ window.designLab=(()=>{
   explicitDesign=Boolean(plan.design);
   actors=plan.design?clone(plan.design.actors):[];selected=0;balance=clone(plan.design?.economy??{});balanceName=plan.economyName??'';
   axes=clone(plan.factors??[]);panels.clear();
-  for(const a of axes)a.choices=a.path==='profile'?designProfiles():typeof a.values[0]==='boolean'?[false,true]:a.path.endsWith('.template')?['Easy','Medium','Hard','Strategic E3','reference-v1','custom']:null;
+  $('single-changes').checked=plan.design?.oneAtATime??false;
+  for(const a of axes)a.choices=a.path==='profile'?designProfiles():typeof a.values[0]==='boolean'?[false,true]:a.path.endsWith('.industry')?industries:a.path.endsWith('.template')?['Easy','Medium','Hard','Strategic E3','reference-v1','custom']:null;
  }
  function apply(plan){
   if(!opened)return plan;
@@ -424,6 +465,7 @@ window.designLab=(()=>{
   if(balanceName)plan.economyName=balanceName;
   if(profile()!=='historical'&&(explicitDesign||axes.length||Object.keys(balance).length||active().some(a=>changes(a)||a.template!==plan.ordinaryDifficulty))){
    plan.design={version:1,actors:clone(active()),economy:clone(balance)};
+   if(single())plan.design.oneAtATime=true;
    plan.factors=axes.map(({path,values})=>({path,values}));
   }
   return plan;
@@ -448,5 +490,5 @@ window.designLab=(()=>{
    out.querySelector('button').onclick=()=>saveFile(report,'diagnostics');
   }catch(e){out.textContent=e.message;}finally{btn.disabled=false;}
  });
- return {open,restore,apply,summary,details};
+ return {open,restore,apply,summary,details,runs};
 })();
