@@ -366,7 +366,7 @@ def report(s):
              f'Профиль {fmt(plan.get("economyName") or profile_label(profile))} · {fmt(plan.get("economy"))} → {fmt(profile)}. Изменения к профилю по сохранённому плану — {fmt(design.get("economy"))}. '
              f'Факторы варианта — {fmt(job.get("factors"))}.',
              '', f'Запись — {fmt(job.get("recording"))}. Интервал восстановления, тиков — {fmt(job.get("checkpointInterval"))}. '
-             f'Лимит попытки, с — {fmt(job.get("timeoutSeconds"))}. Выборы — {fmt(plan.get("electionPolicy"))}.',
+             f'Лимит попытки, с — {"выключен" if "timeoutSeconds" in job and job["timeoutSeconds"] is None else fmt(job.get("timeoutSeconds"))}. Выборы — {fmt(plan.get("electionPolicy"))}.',
              '', 'Настройки взяты из resolved-settings и входов серии. Полные значения и версии доступны в ZIP. '
              'Индивидуальные правки показаны относительно шаблона.', '']
     rows = []
@@ -505,6 +505,10 @@ def report(s):
     failure = p.get("failure") or s.summary.get("failure") or s.diagnostic or job.get("error")
     if failure:
         lines += ['Ошибка — '+fmt(failure), '']
+    if p.get('inspectionWarning'):
+        lines += ['Недоступная точка 3D — '+fmt(p['inspectionWarning']), '']
+    if p.get('checkpointTick') is not None:
+        lines += ['Последняя проверенная точка восстановления — t'+fmt(p['checkpointTick']), '']
     if p.get('checkpointWarning'):
         lines += ['Предупреждение сохранения — '+fmt(p['checkpointWarning']), '']
     if events:
@@ -529,6 +533,23 @@ def report(s):
             'Ожидание модели, с — '+fmt(p.get('modelWaitSeconds'))+' · экспорт, мс — '+fmt(p.get('exportMilliseconds'))+
             ' · очередь слотов, мс — '+fmt(pool.get('queueMs'))+' · исполнение, мс — '+fmt(pool.get('executionMs')), '',
             'Фазы перекрываются. Неизвестная GPU не подтверждает размещение модели.', '']
+        measured=passport.get('measured') or {}
+        lines += ['Режим — '+fmt(passport['requested'].get('mode'))+' · работников на мир — '+fmt(p.get('workerLimit'))+
+                  ' · миров при запуске — '+fmt(limits.get('runnersAtStart')), '',
+                  'Процесс Runner, с CPU/с — среднее '+fmt(p.get('cpuAverage'))+' · пик '+fmt(p.get('cpuPeak')), '',
+                  'Всего, с — '+fmt(p.get('elapsedSeconds'))+' · моделирование — '+fmt(p.get('simulationSeconds'))+
+                  ' · обслуживание — '+fmt(p.get('serviceSeconds'))+' · ручная пауза — '+fmt(p.get('pauseSeconds')), '',
+                  'В обслуживание входят сохранение ('+fmt(p.get('checkpointSeconds'))+' с) и экспорт ('+
+                  fmt(p.get('exportSeconds'))+' с). Ожидание модели входит в моделирование.', '']
+        if not measured.get('systemCpu'):
+            lines+=['Загрузка компьютера — нет данных. Нет двух доступных показаний счётчика ОС.', '']
+        if not any(k.endswith('-utilization') for k in measured):
+            lines+=['Загрузка GPU — нет данных. Драйвер не передал показатели.', '']
+        if measured:
+            lines+=['Выборки компьютера и устройств за попытку. Нагрузка всей карты не доказывает размещение модели.', '']
+            lines+=table(['Счётчик','Проб','Среднее','Пик'], [
+                ['CPU компьютера, %' if k=='systemCpu' else k.replace('-utilization',' · GPU, %').replace('-usedMiB',' · VRAM, МиБ'),
+                 v['samples'],round(v['average'],2),v['peak']] for k,v in measured.items()])
         lines+=table(['Фаза','мс'],[[k,v.get('milliseconds')] for k,v in phases.items() if isinstance(v,dict)])
         lines+=table(['Исполнитель','GPU подтверждена','Загружено','Ошибка'],
                      [[e['id'],e.get('confirmed') or 'неизвестно',e.get('loaded'),e.get('error') or e.get('lastError')]

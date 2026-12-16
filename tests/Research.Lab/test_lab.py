@@ -83,11 +83,14 @@ class LabTests(unittest.TestCase):
             if name.startswith('validate'):return 0,{}
             calls.append(name);entered.set();release.wait(3)
             return 124,{'timed_out':True}
-        lab=Lab(self.root,execute);lab.enqueue(self.plan|dict(seeds=[42]));lab.start()
+        lab=Lab(self.root,execute)
+        lab.configure(dict(mode='background'))  # Проверяем границу между двумя последовательными попытками.
+        lab.enqueue(self.plan|dict(seeds=[42]));lab.start()
         self.assertTrue(entered.wait(2));lab.pause();release.set();self.wait(lab)
         self.assertEqual(['timeout','queued'],[j['status'] for j in lab.series[0]['jobs']])
         restored=Lab(self.root,self.executor)
         self.assertTrue(restored.paused)
+        self.assertEqual('background',restored.policy['mode'])
         self.assertEqual(1,restored.series[0]['jobs'][0]['attempt'])
         # Crash during an admitted run: explicit retry, new attempt directory.
         restored.series[0]['jobs'][0]['status']='running';restored.save()
@@ -115,7 +118,9 @@ class LabTests(unittest.TestCase):
             calls.append(name)
             Path(cmd[cmd.index('--output')+1]).mkdir(parents=True)
             return (124 if len(calls)==1 else 0),{}
-        lab=Lab(self.root,execute);lab.enqueue(self.plan|dict(seeds=[42]))
+        lab=Lab(self.root,execute)
+        lab.configure(dict(mode='background'))  # Проверяем границу между двумя последовательными попытками.
+        lab.enqueue(self.plan|dict(seeds=[42]))
         with patch('research_lab.measure',return_value=dict(capitalMinor=100)):
             lab.start();self.wait(lab)
             self.assertEqual(['timeout','succeeded'],[j['status'] for j in lab.series[0]['jobs']])

@@ -145,6 +145,15 @@ public sealed partial class SimulationEngine
         var road=_config.Layout?.InitialCityDirtCells.FirstOrDefault(o.Participant.Position)??o.Participant.Position;
         int moveTicks=economicPlanning&&Fleet is not null?80/FleetSpeed(road,road):_config.MoveTicksPerCell;
         var navigation=UsesAcceleratedMovement&&Roads is not null?_controllerBatchNavigation??MovementNavigationSnapshot():null;
+        var map = _controllerBatchMap;
+        if (map is null || map.MoveTicksPerCell != moveTicks)
+        {
+            map = new(_config.MapWidth, _config.MapHeight, _controllerBatchWalls ?? BlockedCells(), catalog.Nodes,
+                catalog.Items, catalog.Recipes, moveTicks, _config.HarvestTicksPerUnit, _config.TradeWindowTicks,
+                UsesAcceleratedMovement?Movement.SpeedDivisor:0, navigation?.Corridor??default, navigation?.Public??default,
+                navigation?.Restricted??default, Movement.Version==2?Movement:null, _config.Economy?.VehicleControl);
+            if (_controllerBatchView is not null) _controllerBatchMap = map;
+        }
         var result = new ControllerObservation(o.Tick, o.Participant, o.Account,
             o.OwnInventories.Select(i => new ControllerInventory(i.Id, i.Position, i.Capacity,
                 i.OccupiedVolume, i.ReservedCapacity, [.. i.Stock])).ToImmutableArray(),
@@ -154,9 +163,7 @@ public sealed partial class SimulationEngine
             catalog.Buildings,
             [.. o.OwnEmploymentGroups], [.. o.LaborMarket], o.Population, o.Unemployed, [.. o.OwnEquipment],
             catalog.Equipment,
-            new(_config.MapWidth, _config.MapHeight, BlockedCells(), catalog.Nodes,
-                catalog.Items, catalog.Recipes, moveTicks,
-                _config.HarvestTicksPerUnit, _config.TradeWindowTicks,UsesAcceleratedMovement?Movement.SpeedDivisor:0,navigation?.Corridor??default,navigation?.Public??default,navigation?.Restricted??default,Movement.Version==2?Movement:null,_config.Economy?.VehicleControl), [.. o.MarketOffers], [.. o.OwnMarketBids], [.. o.OwnMarketAllocations], o.MarketRules, [.. o.BuyOffers], [.. o.OwnSupplyRequests], [.. o.OwnDeliveryContracts], o.DeliveryRules, [.. o.OwnLogistics], o.LogisticsRules, o.CapitalPrices, o.CapitalPriceHistory, o.Elections, o.Support, o.City) { CityDemand=o.CityDemand,EconomicOpportunities=opportunities,Services=services,PersonalAccount=Billing is null?null:AccountOf(actor),Roads=RoadsOf(actor),Fleet=FleetOf(actor),ProductionContent=ProductionContentOf(actor),Development=DevelopmentOf(actor),Economics=new(Labor,EconomyRules.Handling??new(),EconomyRules.WageAttractionExponent,_config.Economy?.Workshops,EconomyRules.ResourceRights,EconomyRules.IndustrialParcels,OwnStartingIndustry(actor.Value),EconomyRules.EnterpriseSupply,HandcartOf(actor)),ProvincialProgram=ProvincialProgramOf(actor),Resources = o.Resources,Negotiations=o.Negotiations,NegotiationRules=o.NegotiationRules,TradingParticipants=o.TradingParticipants };
+            map, [.. o.MarketOffers], [.. o.OwnMarketBids], [.. o.OwnMarketAllocations], o.MarketRules, [.. o.BuyOffers], [.. o.OwnSupplyRequests], [.. o.OwnDeliveryContracts], o.DeliveryRules, [.. o.OwnLogistics], o.LogisticsRules, o.CapitalPrices, o.CapitalPriceHistory, o.Elections, o.Support, o.City) { CityDemand=o.CityDemand,EconomicOpportunities=opportunities,Services=services,PersonalAccount=Billing is null?null:AccountOf(actor),Roads=RoadsOf(actor),Fleet=FleetOf(actor),ProductionContent=ProductionContentOf(actor),Development=DevelopmentOf(actor),Economics=new(Labor,EconomyRules.Handling??new(),EconomyRules.WageAttractionExponent,_config.Economy?.Workshops,EconomyRules.ResourceRights,EconomyRules.IndustrialParcels,OwnStartingIndustry(actor.Value),EconomyRules.EnterpriseSupply,HandcartOf(actor)),ProvincialProgram=ProvincialProgramOf(actor),Resources = o.Resources,Negotiations=o.Negotiations,NegotiationRules=o.NegotiationRules,TradingParticipants=o.TradingParticipants };
         ObservationBoundary?.Invoke("extensions", actor.Value);
         return result;
     }

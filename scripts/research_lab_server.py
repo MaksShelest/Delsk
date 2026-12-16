@@ -53,7 +53,7 @@ def export_details(workspace, query, snap=None, failure=None):
 def make_server(lab, port=8765, *, installed=False, client=None):
     from research_lab_launch import components, component_status, version_id, workspace_id
     from research_lab import PROFILE_CATALOG
-    from research_lab_presets import CITY_MAPS, city_plan, ordered_profiles
+    from research_lab_presets import CITY_MAPS, city_plan, ordered_profiles, previous_guides
     initial = components()
     version = version_id(initial)
     # Одна вкладка получает один комплект интерфейса до смены процесса.
@@ -337,7 +337,7 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                     from research_lab_presets import MAPS, FACTOR_LABELS, presets, real_economy_plans, sustainable_plans
                     check = status()
                     return self.send(200, dict(hostVersion=version, hostStale=not check['current'], verification=check, default=DEFAULT, factors=FACTORS, presets=presets(), maps=MAPS, factorLabels=FACTOR_LABELS,
-                        city=dict(maps=CITY_MAPS, profiles=ordered_profiles(PROFILE_CATALOG), comparisons=real_economy_plans()+sustainable_plans(),
+                        city=dict(maps=CITY_MAPS, background=previous_guides(), profiles=ordered_profiles(PROFILE_CATALOG), comparisons=real_economy_plans()+sustainable_plans(),
                                   plan=city_plan(), ticks=[120,1000,3000,5000,10000,20000,50000,100000]),
                         limits=dict(ticks=10000, ordinaryTicks=ORDINARY_TICKS, timeoutSeconds=MAX_TIMEOUT, recording=['brief','normal','detailed']),
                         scenarios=[p.relative_to(ROOT).as_posix() for p in sorted((ROOT/'scenarios').glob('*.json')) if 'controllers' not in p.name]))
@@ -461,6 +461,10 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                         lab.pool.close()
                         lab.tuning=dict(running=False,message='Проверка завершена. См. таблицу подключений')
                     return self.send(200,lab.pool.snapshot())
+                if self.path=='/api/resource-plan':
+                    import research_resources as resources
+                    return self.send(200,resources.preview(lab.hardware|resources.memory(),lab.policy,
+                        lab.calibrated,data['plan'],data['count']))
                 if self.path=='/api/resources':return self.send(200,lab.configure(data))
                 if self.path=='/api/control':return self.send(200,lab.views.control(data['id'],data['action'],data.get('job'),data.get('attempt')))
                 if self.path=='/api/resume-attempt':

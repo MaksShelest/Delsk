@@ -95,6 +95,7 @@ internal sealed class InspectionCheckpoints
         { Console.Error.WriteLine(ex.Message); return 1; }
     }
 
+    public RunProgress? Progress { get; set; }
     public void Capture(bool final = false)
     {
         long tick = _session.Engine.Tick;
@@ -102,6 +103,7 @@ internal sealed class InspectionCheckpoints
             return;
         if (_points.Any(point => point.Tick == tick) || _rejected.Any(point => point.Tick == tick)) return;
 
+        Progress?.Write(true, "checkpointing");
         string file = "t" + tick.ToString(CultureInfo.InvariantCulture) + ".checkpoint.json";
         string full = Path.Combine(_directory, file);
         try
@@ -112,6 +114,7 @@ internal sealed class InspectionCheckpoints
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CheckpointException)
         {
             _rejected.Add(new(tick, ex is CheckpointException checkpoint ? checkpoint.ReasonCode : ex.GetType().Name));
+            Progress?.NoteInspectionWarning(tick, _rejected[^1].Reason);
             Console.Error.WriteLine("Inspection checkpoint t" + tick + ": " + ex.Message);
         }
         try
@@ -123,6 +126,9 @@ internal sealed class InspectionCheckpoints
             File.Move(temp, index, overwrite: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        { Console.Error.WriteLine("Inspection checkpoint index: " + ex.Message); }
+        {
+            Progress?.NoteInspectionWarning(tick, ex.GetType().Name);
+            Console.Error.WriteLine("Inspection checkpoint index: " + ex.Message);
+        }
     }
 }

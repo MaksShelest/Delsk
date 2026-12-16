@@ -6,10 +6,10 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from research_resources import memory, MIB
+from research_resources import memory, MIB, signature
 from research_lab_launch import ROOT, RUNNER, runner_digest
 
-VERSION=2
+VERSION=3
 
 
 def identity(hw):
@@ -75,7 +75,7 @@ def measure(hw,late,cancel,notify,seconds=120):
         for source in [cp]+([late] if late else []):
             baseline=None
             cmd=['dotnet',str(RUNNER),'--resource-trial',str(source)]
-            for worlds,workers in [(1,1),(1,2),(2,1),(4,1),(2,2)]:
+            for worlds,workers in [(1,1),(1,2),(1,4),(2,1),(4,1),(2,2)]:
                 if worlds*workers>cap:
                     continue
                 if worlds>1 and worlds*peak>max(0,(memory()['availableMiB'] or 0)-768):
@@ -99,8 +99,10 @@ def measure(hw,late,cancel,notify,seconds=120):
             (r['workers']==1 or all(x['checks'] for x in r['runs']))):
             candidates.append(r)
     best=max(candidates,key=lambda r:r['rate'])
+    single=max((r for r in candidates if r['worlds']==1),key=lambda r:r['rate'])
     return dict(workload=dict(seed=42,warm=24,ticks=72,lateTick=rows[-1]['start'] if late else None),
-                identity=identity(hw),worlds=best['worlds'],workers=best['workers'],rows=rows,
+                identity=identity(hw),singleWorkers=single['workers'],peakPerWorld=best['peakMiB']/best['worlds'],
+                worlds=best['worlds'],workers=best['workers'],rows=rows,
                 late=bool(late),budgetSeconds=seconds,created=time.time())
 
 
@@ -127,13 +129,14 @@ def start(lab,cancel=False):
                     try:
                         tick=json.loads(data.read_text(encoding='utf-8')).get('checkpointTick') or 0
                         if tick>=10000:
-                            choices.append((tick,path))
+                            choices.append((tick,path,signature(series['plan'])))
                     except (OSError,ValueError):
                         pass
         def run():
             try:
                 trial=measure(lab.hardware,max(choices)[1] if choices else None,lab.cancel_probe,
                               lambda msg:lab.tuning.update(message=msg))
+                trial['plan']=max(choices)[2] if choices else None
                 # Только наблюдавшиеся данные. При подборе модель не вызывается.
                 model=[]
                 for path in lab.workspace.glob('*/runs/*/*/resources.json'):

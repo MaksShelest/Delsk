@@ -273,7 +273,7 @@ def expand(plan, workspace):
             raise ValueError('Model study requires hybrid mode, an explicit provider and stop/continue fallback')
     if type(plan.get('profile',False)) is not bool or plan.get('profile',False) and plan['mode']!='algorithmic':
         raise ValueError('Step profiling requires an algorithmic run')
-    if not integer(plan.get('timeoutSeconds', 180), 1, MAX_TIMEOUT):
+    if plan.get('timeoutSeconds') is not None and not integer(plan['timeoutSeconds'], 1, MAX_TIMEOUT):
         raise ValueError('Лимит времени: 1..14400 секунд')
     record_world, _ = recording_of(plan)
     if 'checkpointInterval' in plan and (not integer(plan['checkpointInterval'], 1, plan['ticks']) or
@@ -549,6 +549,26 @@ def checkpoint_files(attempt):
     return [path for path in (primary, primary.with_suffix('.json.bak')) if path.is_file() and not path.is_symlink()]
 
 
+def verified_tick(attempt, progress, files):
+    primary = checkpoint_path(attempt)
+    if not progress.get('recoveryFile'):
+        return progress.get('checkpointTick') if primary in files else None
+    for path in files:
+        proof = progress.get('recoveryFile' if path == primary else 'recoveryBackup')
+        try:
+            if not isinstance(proof,dict) or path.stat().st_size != proof.get('bytes') or path.stat().st_size > 64*1024*1024:
+                continue
+            digest=hashlib.sha256()
+            with path.open('rb') as stream:
+                for block in iter(lambda:stream.read(1024*1024),b''):
+                    digest.update(block)
+            if digest.hexdigest()==proof.get('sha256'):
+                return proof.get('tick')
+        except OSError:
+            pass
+    return None
+
+
 def permits_resume(series, job):
     return (not job.get('recordWorld') and not job.get('profile') and
             'science' not in series['plan'] and 'model.selection' not in job.get('factors', {}) and job.get('modelStudy') != 'stop' and
@@ -583,7 +603,7 @@ def attempt_diagnostic(out, job, kind, code, message, metadata=None, stderr=None
                 elapsedSeconds=usage if usage is not None else progress.get('elapsedSeconds'),
                 heartbeatAt=progress.get('heartbeatAt'), lastAdvancedAt=progress.get('lastAdvancedAt'),
                 peakWorkingSetBytes=progress.get('peakWorkingSetBytes'), modelQueue=progress.get('modelQueue'),
-                checkpointTick=progress.get('checkpointTick') if checkpoints else None,
+                checkpointTick=verified_tick(out,progress,checkpoints),
                 checkpointFiles=[path.name for path in checkpoints],
                 checkpointWarning=progress.get('checkpointWarning'), resumedFrom=job.get('resumeAttempt'))
 
@@ -591,7 +611,7 @@ def attempt_diagnostic(out, job, kind, code, message, metadata=None, stderr=None
 def run_budget(plan, job, folder, series, *, interactive=False):
     if 'timeoutSeconds' in plan:
         if interactive:
-            job['budgetSource'] = 'Лимит задан в плане'
+            job['budgetSource'] = 'Лимит задан в плане' if plan['timeoutSeconds'] else 'Ограничение времени выключено'
         return plan['timeoutSeconds']
     keys = ('scenario', 'ordinaryNpcCount', 'recording', 'mode', 'modelStudy', 'modelProvider', 'modelTiming')
     model_input = folder/'inputs/model.json'
@@ -754,6 +774,7 @@ class Lab:
         self.active = {}
         self.wait_reason = None
         self.hardware = resources.hardware()
+        self.monitor = resources.Monitor(self.hardware)
         self.resource_path = self.workspace/'resources.local.json'
         self.policy = resources.validate({})
         from research_calibration import saved as profile
@@ -814,6 +835,7 @@ class Lab:
                         try:
                             j['progress'] = read(file)
                             p = j['progress']
+                            p['speedHistory'] = resources.speed_history(attempt/'performance.jsonl')
                             if p.get('status') == 'paused' and 'beforePause' not in p:
                                 key = (attempt, p.get('tick'))
                                 if self.last_pause.get(attempt, (None,))[0] != key:
@@ -829,7 +851,7 @@ class Lab:
                         workspace=str(self.workspace), series=series, resources=self.resource_status())
 
     def resource_status(self):
-        return dict(executors=self.pool.snapshot(),hardware=self.hardware|resources.memory(), policy=self.policy,
+        return dict(executors=self.pool.snapshot(),hardware=self.hardware|resources.memory()|self.monitor.sample(), policy=self.policy,
                     limits=resources.limits(self.hardware,self.policy,self.calibrated),
                     active=[{k:v for k,v in a.items() if k!="token"} for a in self.active.values()],waiting=self.wait_reason,error=self.resource_error,
                     changes=self.changes[-16:],tuning=self.tuning,calibration=self.calibrated)
@@ -969,7 +991,8 @@ class Lab:
                     for a in self.active.values():
                         sample=resources.progress(self.workspace/a['series']/'runs'/a['job']/str(a['attempt']))
                         a['peakMiB']=(sample.get('peakWorkingSetBytes') or 0)//resources.MIB
-                    grant,self.wait_reason=resources.admission(self.hardware,self.policy,list(self.active.values()),job,self.calibrated)
+                    grant,self.wait_reason=resources.admission(self.hardware|self.monitor.sample(),self.policy,
+                        list(self.active.values()),job,self.calibrated,plan=series['plan'],count=len(waiting)+len(self.active))
                     if grant is None:
                         if not self.interactive and not self.active:
                             self.paused=True
@@ -1047,15 +1070,19 @@ class Lab:
                     cmd += ['--series-model-lease','true']
             phase = 'runner'
             with self.lock:
-                budget = run_budget(s['plan'], job, folder, self.series, interactive=self.interactive)
+                # У старых городских планов без явного предела также нет скрытого таймера.
+                plan = s['plan']
+                if 'ordinaryNpcCount' in plan and 'timeoutSeconds' not in plan:
+                    plan = dict(plan, timeoutSeconds=None)
+                budget = run_budget(plan, job, folder, self.series, interactive=self.interactive)
                 j['timeoutSeconds'] = budget
                 if self.interactive:
                     j['budgetSource'] = job['budgetSource']
                 self.save()
-            watch = self.interactive and self.executor is run_checked and '--progress' in cmd
+            watch = (self.interactive or budget is None) and self.executor is run_checked and '--progress' in cmd
             options = dict(lab_progress=out/'run-progress.json') if watch else {}
             build = runner_build(self.workspace)
-            passport=dict(sha=build['commit'],build=build,binaries=s.get('binaries'),hardware=self.hardware,
+            passport=dict(sha=build['commit'],build=build,binaries=s.get('binaries'),hardware=self.hardware|resources.memory()|self.monitor.sample(),
                           requested=policy,granted={k:v for k,v in grant.items() if k!="token"},changes=self.changes[-16:],started=time.time())
             write(out.parent/(out.name+'-resources.json'),passport)
             if self.executor is run_checked:
@@ -1065,7 +1092,8 @@ class Lab:
                     passport['executors']=self.pool.snapshot()
                 if 'hiring' not in job:
                     write(out/'resources.json',passport)
-            code, meta = self.executor(job['id']+'-a'+str(job['attempt']), budget, folder/'checks', cmd, **options)
+            with self.monitor.track(passport.setdefault('measured',{})):
+                code, meta = self.executor(job['id']+'-a'+str(job['attempt']), budget, folder/'checks', cmd, **options)
             if 'DELSK_SLOTS' in options.get('child_env',{}):
                 passport['executors']=self.pool.finish(grant['token'])
             passport.update(finished=time.time(),progress=resources.progress(out),exitCode=code,changes=self.changes[-16:])

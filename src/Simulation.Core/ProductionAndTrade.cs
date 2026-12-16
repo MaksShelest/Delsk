@@ -183,9 +183,27 @@ public sealed partial class SimulationEngine
         // первичные данные, используют локальные суммы и собственную копию RNG.
         // С подписчиком на границы сохраняем синхронное профилирование.
         if (ValidationWorkers >= 2 && _stepping && _phase == 9 &&
-            InvariantBoundary is null && _demandPeriods.Count >= 180)
+            InvariantBoundary is null && (_demandPeriods.Count >= 180 || _events.Count >= 50000))
         {
             ParallelChecks++;
+            if (ValidationWorkers >= 4)
+            {
+                // Каждый проверяет свою проекцию после индексации. До выхода из барьера
+                // дожидаемся всех, ошибку возвращаем в исходном порядке проверок.
+                var demand = Task.Run(ValidateCapitalDemandInvariants);
+                var support = Task.Run(ValidateSupportInvariants);
+                var election = Task.Run(ValidateElectionInvariants);
+                try { ValidateBeforeHistory(); }
+                finally
+                {
+                    try { Task.WaitAll(demand, support, election); }
+                    catch (AggregateException) { } // Ниже получаем исходное исключение без обёртки.
+                }
+                demand.GetAwaiter().GetResult();
+                support.GetAwaiter().GetResult();
+                election.GetAwaiter().GetResult();
+                return;
+            }
             var history = Task.Run(ValidateHistory);
             try { ValidateBeforeHistory(); }
             catch

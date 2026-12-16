@@ -33,40 +33,41 @@
 <div class="creation-grid" id="city-form" hidden>
 <div class="panel city-setup"><button class="quiet" style="float:right" id="city-back">К выбору опыта</button><h2 tabindex="-1" id="city-heading">Экономика города</h2>
 <div class="design-tools"><button class="quiet" type="button" id="city-reset">Сбросить параметры нового исследования</button><button id="expand-city">Раскрыть всё</button><button id="fold-city">Свернуть всё</button></div>
-<label>Шаблон исследования<select id="city-comparison"><option value="">Выберите готовый план…</option></select></label>
-<div id="city-guide" hidden role="status"></div>
-<details class="design-group" id="group-general" open><summary>Общие параметры<span id="sum-general"></span></summary>
-<div class="form-grid">
+<details class="design-group" id="group-general" open><summary>Основные настройки<span id="sum-general"></span></summary>
 <label>Название<input id="city-title" value="Экономика города" maxlength="80"></label>
-<label>Количество независимых миров<input id="city-seed-count" type="number" min="1" max="500" value="1"></label>
-<label id="city-tick-field">Продолжительность<input id="city-ticks" type="number" min="1" max="1000000" step="1" inputmode="numeric"></label>
+<div class="plan-row"><label>Готовый план исследования<select id="city-comparison"><option value="">Обычное исследование</option></select></label>
+<button type="button" class="quiet" id="apply-plan" hidden>Применить план</button></div>
+<div id="city-guide" hidden role="status"></div>
+<div class="form-grid"><label>Базовый профиль<select id="city-profile"></select></label><label>Карта мира<select id="city-map"></select></label></div>
+<p id="city-profile-description"></p>
+<div class="form-grid"><label id="city-tick-field">Продолжительность<input id="city-ticks" type="number" min="1" max="1000000" step="1" inputmode="numeric"></label>
 <label id="city-unit-field" hidden>Продолжительность<input id="city-duration" type="number" min="1" step="any"></label>
-<label>Единицы времени<select id="city-duration-unit"><option value="1">Тики</option><option value="seconds">Секунды</option><option value="60">Минуты</option><option value="3600">Часы</option></select></label>
-</div>
+<label>Единицы времени<select id="city-duration-unit"><option value="1">Тики</option><option value="seconds">Секунды</option><option value="60">Минуты</option><option value="3600">Часы</option></select></label></div>
 <span class="muted" id="city-chips-label">Быстрый выбор в тиках</span><div class="chips" id="city-chips" role="group" aria-labelledby="city-chips-label"></div>
 <p id="city-game-time"></p>
-<details id="city-budget"><summary>Лимит реального времени Runner <span id="city-budget-label"></span></summary>
-<label>Предел на одну попытку, с<input id="city-limit" type="number" min="1" max="14400" placeholder="Автоматически"></label><p id="city-timeout"></p></details>
+<div class="form-grid primary-inputs"><label>Начальный seed мира<input id="city-seed" type="number" min="0" value="42"></label><label>Количество независимых миров<input id="city-seed-count" type="number" min="1" max="500" value="1"></label><label>Число NPC<input id="city-npcs" type="number" min="3" max="10" value="3"></label><label>Всего участников<output id="participant-total"></output></label></div>
 </details>
-<details class="design-group" id="group-map"><summary>Карта и условия мира<span id="sum-map"></span></summary>
-<label>Карта<select id="city-map"></select></label>
+<details class="design-group" id="group-actors"><summary>Участники исследования<span id="sum-actors"></span></summary>
+<label>Сложность NPC<select id="city-difficulty"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label>
+<details class="person" id="first-person"><summary id="first-summary">№1 · Ваш персонаж</summary>
+<div class="npc-block"><div class="form-grid"><label>Участник №1<select id="city-human"><option value="algorithmic">Алгоритмическое управление</option><option value="ballot-only">Пассивный · только голосование</option></select></label><label>Стартовая отрасль<select id="city-industry"><option value="woodworking">Деревообработка</option><option value="food">Пища</option><option value="dairy">Молочное производство</option><option value="materials">Строительные материалы</option></select></label><label class="inline"><input id="city-auto" type="checkbox" checked>Автоматическое голосование</label><label>Кандидат<select id="city-candidate"></select></label></div>
+<p>Участник №1 входит в общее число предпринимателей. В пассивном режиме он только голосует.</p></div></details>
+<div id="actor-editor"></div>
+</details>
+<details class="design-group" id="group-map"><summary>Карта и мир<span id="sum-map"></span></summary>
+
 <p id="city-geography"></p>
 <details id="city-preview"><summary>Схема карты</summary>
 <canvas id="city-projection" role="img"></canvas>
 <div class="map-key"><span>Дороги</span><span>Промышленные участки</span><span>Ресурсы</span><span>Город</span><span id="map-main" hidden>Старая дорога</span></div>
 </details>
-<div class="form-grid"><label>Стартовая отрасль<select id="city-industry"><option value="woodworking">Деревообработка</option><option value="food">Пища</option><option value="dairy">Молочное производство</option><option value="materials">Строительные материалы</option></select></label><label>Участник №1<select id="city-human"><option value="algorithmic">Алгоритмическое управление</option><option value="ballot-only">Пассивный · только голосование</option></select></label><label>Кандидат<select id="city-candidate"></select></label><label class="inline"><input id="city-auto" type="checkbox" checked>Автоматическое голосование</label><label class="inline"><input id="city-continue" type="checkbox" checked>Продолжать после победы</label></div><p id="city-note"></p>
+<label class="inline"><input id="city-continue" type="checkbox" checked>Продолжать после победы</label><p id="city-note"></p>
 </details>
-<details class="design-group" id="group-economy"><summary>Экономика<span id="sum-economy"></span></summary>
-<label>Базовый профиль<select id="city-profile"></select></label>
-<p id="city-profile-description"></p>
+<details class="design-group" id="group-economy"><summary>Экономика и производство<span id="sum-economy"></span></summary>
 <div id="personal-profiles" class="design-tools"></div><div id="extra-profiles"></div>
 <div id="balance-editor"></div>
 </details>
-<details class="design-group" id="group-actors"><summary>Участники и NPC<span id="sum-actors"></span></summary>
-<div class="form-grid"><label>Количество NPC без участника №1<input id="city-npcs" type="number" min="3" max="10" value="3"></label><label>Сложность NPC<select id="city-difficulty"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label></div><div id="actor-editor"></div>
-</details>
-<details class="design-group" id="group-model"><summary>Нейросетевые модели<span id="sum-model"></span></summary>
+<details class="design-group" id="group-model"><summary>Нейросети и подключения<span id="sum-model"></span></summary>
 <div class="form-grid"><label>Способ управления NPC<select id="city-management"><option value="algorithmic">Алгоритмический</option><option value="hybrid">Гибридный</option></select></label></div><div id="city-model-settings" hidden><h3>Нейросети и подключения</h3><p>Контролируемое исследование ожидает ответ модели в точке решения. В обычной новой игре NPC продолжают работу во время запроса.</p><div class="form-grid">
 <label>Сохранённое подключение Ollama<select id="city-model-profile"><option value="">Своё подключение</option></select></label>
 <label>Провайдер<select id="city-provider"><option value="">Выберите провайдер</option><option value="openai">OpenAI-compatible / llama.cpp</option><option value="ollama">Ollama</option></select></label><label>Локальный адрес<input id="city-endpoint" placeholder="http://127.0.0.1:8080/"></label><label>ID модели<input id="city-model" list="city-ids" autocomplete="off"><datalist id="city-ids"></datalist></label></div><div class="toolbar"><button type="button" id="city-check-model">Обновить список</button><span id="city-model-status" role="status"></span></div>
@@ -76,27 +77,35 @@
 <p>Выбранные NPC могут обращаться к локальной модели. Все участники используют общий слот запросов.</p></div>
 
 </details>
-<details class="design-group" id="group-factors"><summary>Экспериментальные факторы<span id="sum-factors"></span></summary>
-<p>Кнопка «±» добавляет параметр для сравнения. Все варианты используют одни и те же seed. Доступно до 6 осей и 64 комбинаций.</p>
-<label class="inline"><input id="single-changes" type="checkbox">По одному изменению относительно первых значений</label>
-<p id="factor-method"></p>
-<button id="compare-profile">Сравнить профили</button> <button id="compare-count">Сравнить число NPC</button> <button id="compare-road" hidden>Сравнить покрытия</button><div id="axes"></div>
-</details>
-<details class="design-group" id="group-record"><summary>Запись и диагностика<span id="sum-record"></span></summary>
+<details class="design-group" id="group-record"><summary>Производительность и сохранение<span id="sum-record"></span></summary>
+<label class="inline"><input id="limit-enabled" type="checkbox">Ограничить время выполнения исследования</label>
+<div id="city-budget" class="form-grid" hidden><label>Часы<input id="limit-hours" type="number" value="0" min="0" max="4"></label>
+<label>Минуты<input id="limit-minutes" type="number" value="30" min="0" max="59"></label>
+<label>Секунды<input id="city-limit" type="number" value="0" min="0" max="59"></label></div>
+<p id="city-timeout"></p><span id="city-budget-label" hidden></span>
 <details><summary>Сохранение результатов и состояния для 3D</summary><div class="form-grid">
 <label>Запись<select id="city-recording"><option value="brief">Краткая — итог без промежуточных срезов</option><option value="normal" selected>Обычная — показатели, события и графики</option><option value="detailed">Подробная — ещё и кадр мира на каждый тик</option></select></label><label>Интервал контрольных точек 3D, тики<input id="city-inspection-interval" type="number" min="1" placeholder="Только финал"></label>
 <label>Интервал восстановления Runner, тики<input id="city-recovery-interval" type="number" min="1" placeholder="Автоматически"></label>
 </div><p>Контрольные точки для 3D доступны при обычной записи. Подробная запись добавляет визуальные кадры каждого тика.</p></details><details><summary>Альтернативы и ограничения NPC</summary><div class="toolbar"><label class="inline"><input type="checkbox" id="city-trace">Записать проверки и оценки кандидатов</label></div><div class="form-grid"><label>Участник<input id="city-trace-actor" type="number" min="1" placeholder="Все"></label><label>Начальный тик<input id="city-trace-from" type="number" min="0" placeholder="0"></label><label>Конечный тик<input id="city-trace-to" type="number" min="0" placeholder="Итог"></label></div><p>До 50 000 строк или 16 МБ. Журнал доступен в результатах выбранной попытки.</p></details>
 <details><summary>Контрольные сценарии Core</summary><p>Восемь подготовленных примеров с фиксированными условиями, отдельно от текущего плана. Цена времени влияет только на оценку.</p><label>Цена тика, сотых монеты<input id="time-rate" type="number" value="25" min="0" max="1000000"></label><button id="run-bench">Запустить диагностику</button><div id="bench-report" aria-live="polite"></div></details>
 </details>
-<details class="design-group" id="group-extra"><summary>Дополнительные параметры<span id="sum-extra"></span></summary>
-<div class="form-grid"><label>Начальный seed мира<input id="city-seed" type="number" min="0" value="42"></label><label>Повторов каждого мира<input id="city-repeats" type="number" min="1" max="20" value="1"></label><label>Момент научного измерения, тик<input id="city-measurement" type="number" min="0" placeholder="По завершении"></label></div><p>Повтор одного seed не добавляет независимого наблюдения.</p><div class="toolbar"><button id="export-design">Скачать план</button><label>Импорт плана<input id="import-design" type="file" accept=".json"></label></div>
+<details class="design-group" id="group-factors"><summary>Экспериментальные факторы<span id="sum-factors"></span></summary>
+<p>Кнопка «±» добавляет параметр для сравнения. Все варианты используют одни и те же seed. Доступно до 6 осей и 64 комбинаций.</p>
+<label class="inline"><input id="single-changes" type="checkbox">По одному изменению относительно первых значений</label>
+<p id="factor-method"></p>
+<button id="compare-profile">Сравнить профили</button> <button id="compare-count">Сравнить число NPC</button> <button id="compare-road" hidden>Сравнить покрытия</button><div id="axes"></div>
+</details>
+<details class="design-group" id="group-extra"><summary>Расширенные настройки<span id="sum-extra"></span></summary>
+<div class="form-grid"><label>Повторов каждого мира<input id="city-repeats" type="number" min="1" max="20" value="1"></label><label>Момент научного измерения, тик<input id="city-measurement" type="number" min="0" placeholder="По завершении"></label></div><p>Повтор одного seed не добавляет независимого наблюдения.</p><div class="toolbar"><button id="export-design">Скачать план</button><label>Импорт плана<input id="import-design" type="file" accept=".json"></label></div>
 </details>
 </div>
 <div class="panel city-review" aria-labelledby="city-review-title">
 <h2 id="city-review-title">Перед запуском</h2>
+<p id="applied-plan" hidden></p>
 <div id="city-summary" aria-live="polite"></div>
 <div id="world-count"></div>
+<details id="machine-plan"><summary>Ресурсы компьютера</summary><div id="machine-estimate"></div>
+<button type="button" class="quiet" data-page="resources">Настроить ресурсы</button></details>
 <p id="design-error" role="alert"></p>
 <button id="start-city" class="primary" type="button" disabled>Начать исследование</button>
 <button id="queue-city" type="button" disabled>Добавить в очередь</button>
@@ -110,7 +119,7 @@
 <div class="tabs" id="setup-tabs"><button data-tab="basic" class="active">Основное</button><button data-tab="members">Участники</button><button data-tab="economy">Экономика</button><button data-tab="json">Полный JSON</button></div>
 <div id="setup-basic" class="panel setup-panel"><h2>План исследования</h2><div class="form-grid">
 <label>Готовое исследование<select id="preset"></select></label><label>Название / ID<input id="experiment-name" value="quick-check"></label><label>Карта<select id="map"></select></label><label>Режим<select id="mode"><option value="algorithmic">Алгоритмы</option><option value="hybrid">Алгоритмы + локальные модели</option></select></label>
-<label>Число тиков<input id="ticks" type="number" min="1" max="10000" value="120"></label><label>Seed через запятую<input id="seeds" value="42"></label><label>Повторов каждого seed<input id="repetitions" type="number" min="1" max="500" value="1"></label><label>Лимит всего прогона, секунд<input id="timeout" type="number" min="1" max="14400" placeholder="Автоматически"></label>
+<label>Число тиков<input id="ticks" type="number" min="1" max="10000" value="120"></label><label>Seed через запятую<input id="seeds" value="42"></label><label>Повторов каждого seed<input id="repetitions" type="number" min="1" max="500" value="1"></label><label>Лимит всего прогона, секунд<input id="timeout" type="number" min="1" max="14400" placeholder="Выключен"></label>
 <label>Запись<select id="recording"><option value="">Как в плане: кадры мира, без срезов экономики</option><option value="brief">Краткая</option><option value="normal">Обычная</option><option value="detailed">Подробная</option></select></label></div>
 <p id="preset-description" class="muted"></p><div class="callout" id="estimate"></div><details><summary>Изменяемые параметры — добавить свой фактор</summary><div class="toolbar"><select id="factor" aria-label="Фактор"></select><input id="factor-values" placeholder="Значения через запятую" aria-label="Значения фактора"><button id="add-factor">Добавить фактор</button></div><div id="factors"></div></details><div class="toolbar"><button id="queue">Добавить в очередь</button><span class="muted">Все сочетания проходят валидатор C#.</span></div></div>
 <div id="setup-members" class="panel setup-panel" hidden><div class="section-title"><div><h2>Участники одного мира</h2><p>Человек в headless-опыте не управляет хозяйством и голосует за себя.</p></div><label>NPC<input id="npc-count" type="number" min="1" max="15" value="3"></label></div><div id="members"></div><p class="muted">Права и проверки одинаковы. Выбор модели — отдельно для каждого NPC; общий слот запросов один.</p></div>
@@ -164,13 +173,13 @@
 </div>
 <article class="panel"><h2>Режим работы</h2>
 <div class="form-grid">
-<label>Режим<select id="rs-mode"><option value="auto">Авто</option><option value="background">Фоновый</option><option value="max">Максимальная скорость</option><option value="manual">Вручную</option></select></label>
+<label>Режим<select id="rs-mode"><option value="auto">Сбалансированный · авто</option><option value="background">Фоновый</option><option value="max">Максимальная скорость</option><option value="manual">Вручную</option></select></label>
 <label>Миров одновременно<input type="number" min="1" max="32" id="rs-worlds"></label>
-<label>Работников на мир<input type="number" min="1" max="2" id="rs-workers"></label>
+<label>Работников на мир<input type="number" min="1" max="4" id="rs-workers"></label>
 <label>Всего CPU<input type="number" id="rs-cpu" min="1"></label>
 <label>Память, МиБ<input type="number" id="rs-memoryMiB" min="256"></label></div>
 <p id="rs-hint"></p><div class="button-row"><button id="rs-calibrate">Подобрать настройки</button><button id="rs-cancel">Отменить подбор</button><span id="rs-result"></span></div>
-<p>До 120 с вне очереди. Ранняя проба и копия позднего сохранения от 10 000 тиков, если оно доступно. Итог использует режим «Авто».</p>
+<p>До 120 с вне очереди. Ранняя проба и копия позднего сохранения от 10 000 тиков, если оно доступно. Итог использует режим «Сбалансированный · авто».</p>
 </article>
 <article class="panel"><div class="section-title"><h2>Исполнители моделей</h2><button id="rs-add">Добавить исполнителя</button></div>
 <p>Без списка используется адрес профиля NPC с общим лимитом в один запрос. Для распределения укажите и исходный сервер. Автозамена требует совпадения digest и контекста загруженной модели.</p>

@@ -24,6 +24,11 @@ internal sealed class ControllerObservationPool
             System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)).ToArray();
     private const int CachedFieldLimit = 256 * 1024;
     private readonly (string? Json, int Node)[] _recentFields = new (string?, int)[Properties.Length];
+    // Чередование участников не должно вытеснять неизменный снимок дорог предыдущего хода.
+    // Сравниваем всю строку, включая частные поля. В кэше до 16 записей по 256 Ки символов.
+    private readonly Dictionary<long,(string Json, int Node)> _roadRows = [];
+    private ControllerMap? _lastMap;
+    private int _mapRoot;
     private ObservationGraph _graph=new();
     private readonly List<ArchivedControllerTurn> _turns=[];
     private readonly Dictionary<long,ControllerTurn> _last=[];
@@ -82,11 +87,20 @@ internal sealed class ControllerObservationPool
                 profile?.End("field-total-CapitalOffers", mark);
                 continue;
             }
+            bool map = property.Name == nameof(ControllerObservation.Map);
+            if (map && _lastMap is not null && ReferenceEquals(_lastMap, turn.Observation.Map))
+            {
+                fields[i] = _mapRoot;
+                continue;
+            }
             string json = JsonSerializer.Serialize(property.GetValue(turn.Observation), property.PropertyType, SimulationJson.Options);
             profile?.End("field-write-" + property.Name, mark);
             profile?.Count("chars-" + property.Name, json.Length);
             var recent = _recentFields[i];
+            bool roads = property.Name == nameof(ControllerObservation.Roads);
             if (string.Equals(recent.Json, json, StringComparison.Ordinal)) fields[i] = recent.Node;
+            else if (roads && _roadRows.TryGetValue(turn.Actor.Value, out var saved) && saved.Json == json)
+                fields[i] = saved.Node;
             else
             {
                 mark = profile?.Start() ?? default;
@@ -94,7 +108,10 @@ internal sealed class ControllerObservationPool
                 profile?.End("field-graph-" + property.Name, mark);
                 // The last exact representation is enough to reuse common fields across a barrier.
                 _recentFields[i] = json.Length <= CachedFieldLimit ? (json, fields[i]) : default;
+                if (roads && json.Length <= CachedFieldLimit && (_roadRows.Count < 16 || _roadRows.ContainsKey(turn.Actor.Value)))
+                    _roadRows[turn.Actor.Value] = (json, fields[i]);
             }
+            if (map) { _lastMap = turn.Observation.Map; _mapRoot = fields[i]; }
         }
         var metadata=turn with{Observation=null!};_turns.Add(new(metadata,fields));_last[turn.Actor.Value]=metadata;return turn;
     }
@@ -165,8 +182,9 @@ internal sealed class ControllerObservationPool
                 }
                 writer.WriteEndObject();writer.Flush();
             }
+            // Поток закрывает владелец архива. Принудительный сброс Deflate на каждом ходе
+            // мешал сжатию и замедлял длинные выгрузки.
             output.Write(line.WrittenSpan);
-            output.Flush();
             output.Write(newline);
         }
     }

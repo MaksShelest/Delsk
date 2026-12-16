@@ -106,19 +106,27 @@ public sealed partial class GameSession
         => epoch == SessionEpoch ? Submit(actor, command)
             : new(command.CommandId, ResultStatus.Rejected, "StaleSessionEpoch", Engine.Tick);
 
-    internal string CreateSessionJson()
+    internal string CreateSessionJson() => JsonSerializer.Serialize(CaptureSession(), SimulationJson.Options);
+
+    internal SavedSession CaptureSession()
     {
         var controllers=SaveControllers();
-        return JsonSerializer.Serialize(new SavedSession(controllers.ObservationArchive is null?2:controllers.ObservationArchive.Version==2?4:3, SessionId, SessionEpoch, Paused,
+        return new SavedSession(controllers.ObservationArchive is null?2:controllers.ObservationArchive.Version==2?4:3, SessionId, SessionEpoch, Paused,
             Engine.CreateCheckpointJson(), _sequences.OrderBy(x => x.Key).ToArray(), CommandTape, Samples,
             controllers.ObservationArchive?.Version==2?[]:LaborSamples, _playback, controllers,_researchPlayback,_researchIndex,
-            controllers.ObservationArchive?.Version==2?LaborHistoryArchive.Create(_laborSamples):null), SimulationJson.Options);
+            controllers.ObservationArchive?.Version==2?LaborHistoryArchive.Create(_laborSamples):null);
     }
     internal static GameSession FromSessionJson(string json, Action? beforeStep = null)
+        => RestoreSession(() => JsonSerializer.Deserialize<SavedSession>(json, SimulationJson.Options), beforeStep);
+
+    internal static GameSession FromSessionStream(Stream stream, Action? beforeStep)
+        => RestoreSession(() => JsonSerializer.Deserialize<SavedSession>(stream, SimulationJson.Options), beforeStep);
+
+    private static GameSession RestoreSession(Func<SavedSession?> read, Action? beforeStep)
     {
         try
         {
-            var s = JsonSerializer.Deserialize<SavedSession>(json, SimulationJson.Options)
+            var s = read()
                 ?? throw new CheckpointException("EmptySessionCheckpoint");
             if (s.SchemaVersion is not (1 or 2 or 3 or 4)) throw new CheckpointException("UnknownSessionSchema");
             if (string.IsNullOrWhiteSpace(s.SessionId) || s.SessionId.Length > 80 || s.Epoch < 1 || s.Epoch == long.MaxValue)
