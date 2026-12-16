@@ -32,6 +32,9 @@ public sealed class MapDraft
     public string PassingBays{get;set;}="Single-cell roads. Showroom parking stays on the dealership apron.";
     public string Assignment{get;set;}="startup-rotation-1; full six-cell industrial lots; eight public resources; no initial private ownership.";
     public List<Cell> Roads{get;}=[];
+    public List<Cell> MainRoad{get;}=[];
+    private List<Cell> Shoulders{get;}=[];
+    private string MainSurface{get;set;}="OldRoad";
     public List<DraftLot> Lots{get;}=[];
     public List<DraftDistrict> Districts{get;}=[];
     public List<DraftCivic> Civics{get;}=[];
@@ -59,6 +62,12 @@ public sealed class MapDraft
             PassingBays=file.PassingBays,Assignment=file.Assignment
         };
         draft.Roads.AddRange(Points(file.RoadCenterCells));
+        if(file.MainRoadCells is not null)
+        {
+            draft.MainRoad.AddRange(Points(file.MainRoadCells));
+            draft.MainSurface=file.MainRoadSurface??throw new ArgumentException("Нет покрытия главной дороги");
+            draft.Shoulders.AddRange(Points(file.RoadCorridorCells).Except(draft.Roads));
+        }
         draft.Lots.AddRange(file.IndustrialLots.Select(l=>new DraftLot(l.Id,Points(l.Cells).ToList(),Point(l.Entry))));
         draft.Districts.AddRange(file.ResourceDistricts.Select(d=>new DraftDistrict(d.Id,d.Item,Points(d.Cells).ToList(),Points(d.PublicCells).ToList())));
         draft.Civics.AddRange(file.CivicObjects.Select(c=>new DraftCivic(c.Id,c.Kind,Points(c.Footprint).ToList(),c.Entry is null?Point(c.Footprint[0]):Point(c.Entry),c.Parking is null?[]:Points(c.Parking).ToList(),c.Building is null?[]:Points(c.Building).ToList())));
@@ -71,7 +80,7 @@ public sealed class MapDraft
     public string ToJson()
     {
         var roads=Distinct(Roads);
-        var corridor=Distinct(roads.Concat(Spawns));
+        var corridor=Distinct(roads.Concat(Spawns).Concat(Shoulders.Where(c=>!Occupied(c)||Spawns.Contains(c))));
         var turns=Distinct(Turns.Where(corridor.Contains));
         if(turns.Count==0&&corridor.Count>0)turns.Add(corridor[0]);
         var parking=Distinct(EquipmentParking);
@@ -79,7 +88,8 @@ public sealed class MapDraft
             Lots.Select(l=>new LotFile(l.Id,Cells(l.Cells),Pair(l.Entry))).ToArray(),
             Districts.Where(d=>d.Cells.Count>0).Select(d=>new DistrictFile(d.Id,d.Item,Cells(d.Cells),Cells(d.PublicCells.Count==0?[d.Cells[^1]]:d.PublicCells),d.Item)).ToArray(),
             Civics.Select(c=>new CivicFile(c.Id,c.Kind,Cells(c.Footprint),Cells(c.Building),c.Kind=="dealership"?Cells(c.Parking):null,Pair(c.Entry),c.Kind=="dealership"&&parking.Count>0?Cells(parking):null)).ToArray(),
-            Stalls.Select(s=>new StallFile(s.Id,Pair(s.Cell))).ToArray(),Cells(Distinct(Spawns)),Cells(turns),PassingBays,AssignmentText());
+            Stalls.Select(s=>new StallFile(s.Id,Pair(s.Cell))).ToArray(),Cells(Distinct(Spawns)),Cells(turns),PassingBays,AssignmentText(),
+            MainRoad.Count==0?null:Cells(Distinct(MainRoad)),MainRoad.Count==0?null:MainSurface);
         return JsonSerializer.Serialize(file,Json)+"\n";
     }
     private bool _stroke;
@@ -93,15 +103,22 @@ public sealed class MapDraft
     {
         Record();Width=Math.Clamp(width,4,128);Height=Math.Clamp(height,4,128);
         bool Inside(Cell c)=>c.X>=0&&c.Z>=0&&c.X<Width&&c.Z<Height;
-        Roads.RemoveAll(c=>!Inside(c));Spawns.RemoveAll(c=>!Inside(c));Turns.RemoveAll(c=>!Inside(c));EquipmentParking.RemoveAll(c=>!Inside(c));
+        MainRoad.RemoveAll(c=>!Inside(c));Shoulders.RemoveAll(c=>!Inside(c));Roads.RemoveAll(c=>!Inside(c));Spawns.RemoveAll(c=>!Inside(c));Turns.RemoveAll(c=>!Inside(c));EquipmentParking.RemoveAll(c=>!Inside(c));
         foreach(var lot in Lots.ToArray())if(lot.Cells.Any(c=>!Inside(c))||!Inside(lot.Entry))Lots.Remove(lot);
         foreach(var d in Districts){d.Cells.RemoveAll(c=>!Inside(c));d.PublicCells.RemoveAll(c=>!d.Cells.Contains(c));}
         Districts.RemoveAll(d=>d.Cells.Count==0);
         foreach(var c in Civics.ToArray())if(c.Footprint.Any(p=>!Inside(p)))Civics.Remove(c);
         Stalls.RemoveAll(s=>!Inside(s.Cell));
     }
-    public void PaintRoad(Cell cell){if(!Inside(cell)||Roads.Contains(cell))return;Record();Roads.Add(cell);if(Turns.Count==0)Turns.Add(cell);}
-    public void EraseRoad(Cell cell){if(!Roads.Contains(cell))return;Record();Roads.Remove(cell);Turns.Remove(cell);}
+    public void PaintRoad(Cell cell,bool oldRoad=false)
+    {
+        if(!Inside(cell)||Roads.Contains(cell)&&MainRoad.Contains(cell)==oldRoad)return;
+        Record();
+        if(!Roads.Contains(cell))Roads.Add(cell);
+        if(oldRoad){MainRoad.Add(cell);MainSurface="OldRoad";}else MainRoad.Remove(cell);
+        if(Turns.Count==0)Turns.Add(cell);
+    }
+    public void EraseRoad(Cell cell){if(!Roads.Contains(cell))return;Record();MainRoad.Remove(cell);Roads.Remove(cell);Turns.Remove(cell);}
     public void BeginResourceGroup(string item)
     {
         if(!ResourceItems.Contains(item))throw new ArgumentException("Неизвестный ресурс");
@@ -116,6 +133,12 @@ public sealed class MapDraft
         else Record();
         district.Cells.Add(cell);if(district.PublicCells.Count==0)district.PublicCells.Add(cell);
     }
+    private static bool WideSquare(HashSet<Cell> road,Cell c)=>road.Contains(c)&&road.Contains(new(c.X+1,c.Z))&&
+        road.Contains(new(c.X,c.Z+1))&&road.Contains(new(c.X+1,c.Z+1));
+    private static bool TinyRing(HashSet<Cell> road,Cell c)=>!road.Contains(new(c.X+1,c.Z+1))&&
+        road.Contains(new(c.X,c.Z+1))&&road.Contains(new(c.X+2,c.Z+1))&&
+        Enumerable.Range(0,3).All(i=>road.Contains(new(c.X+i,c.Z))&&road.Contains(new(c.X+i,c.Z+2)));
+
     public bool PlaceStandardDistrict(Cell origin,string roads)
     {
         IndustrialLot[] lots;Cell[] extra;
@@ -123,6 +146,19 @@ public sealed class MapDraft
         catch(ArgumentException){return false;}
         if(lots.SelectMany(l=>l.Cells).Any(c=>!Inside(c)||Occupied(c)))return false;
         if(extra.Any(c=>!Inside(c)||Occupied(c)&&!Roads.Contains(c)))return false;
+        // Автоматический шаблон района повторно использует существующую улицу.
+        // Если подъезд создаёт полосу шириной в две клетки или крошечное кольцо,
+        // оставляем карту без изменений. Ручная кисть и дороги игроков независимы.
+        var existing=Roads.ToHashSet();
+        var merged=existing.Union(extra).ToHashSet();
+        foreach(var added in extra.Where(c=>!existing.Contains(c)))
+        for(int dx=0;dx<=2;dx++)
+        for(int dz=0;dz<=2;dz++)
+        {
+            var corner=new Cell(added.X-dx,added.Z-dz);
+            if(dx<=1 && dz<=1 && WideSquare(merged,corner))return false;
+            if((dx!=1||dz!=1) && TinyRing(merged,corner))return false;
+        }
         Record();SchemaVersion=ParcelSchema;
         foreach(var cell in extra)if(!Roads.Contains(cell))Roads.Add(cell);
         foreach(var lot in lots)Lots.Add(new(NextId("parcel"),lot.Cells.ToList(),lot.Entry));
@@ -228,7 +264,7 @@ public sealed class MapDraft
     public void DeleteAt(Cell cell)
     {
         Record();
-        Roads.Remove(cell);Turns.Remove(cell);EquipmentParking.Remove(cell);Spawns.Remove(cell);
+        MainRoad.Remove(cell);Roads.Remove(cell);Turns.Remove(cell);EquipmentParking.Remove(cell);Spawns.Remove(cell);
         Stalls.RemoveAll(s=>s.Cell==cell);
         var lot=Lots.FirstOrDefault(l=>l.Cells.Contains(cell));
         if(lot is not null)
@@ -336,8 +372,19 @@ public sealed class MapDraft
         if(Stalls.Count<MaxParticipants)Add(T($"Лавок {Stalls.Count}, нужно не меньше участников ({MaxParticipants}).",$"Stalls: {Stalls.Count}, participants need {MaxParticipants}."));
         Take(EquipmentParking,T("стоянка","parking"));
         var road=Roads.ToHashSet();
+        if(MainRoad.Count>0)
+        {
+            var main=MainRoad.ToHashSet();
+            int Degree(Cell c)=>new[]{new Cell(c.X-1,c.Z),new(c.X+1,c.Z),new(c.X,c.Z-1),new(c.X,c.Z+1)}.Count(main.Contains);
+            if(!main.IsSubsetOf(road)||!MapLots.Connected(MainRoad)||main.Any(c=>Degree(c)>2)||main.Count(c=>Degree(c)==1)!=2)
+                Add(T("Старая дорога должна образовать одну непрерывную линию без развилок. Для ответвлений выберите грунт.",
+                      "Paint a single continuous old road without loops. Use dirt for branches."),MainRoad[0]);
+        }
+        foreach(var c in road)
+            if(TinyRing(road,c))
+                Add(T("Короткое кольцо вокруг одной клетки. Проверьте, нужен ли объезд.","A road circles a single cell. Check the detour."),c,warning:true);
         foreach(var c in road)if(occupied.TryGetValue(c,out var label))Add(T($"Дорога пересекает {label}: ({c.X}, {c.Z}).",$"A road overlaps {label}: ({c.X}, {c.Z})."),c);
-        foreach(var c in road)if(road.Contains(new(c.X+1,c.Z))&&road.Contains(new(c.X,c.Z+1))&&road.Contains(new(c.X+1,c.Z+1)))
+        foreach(var c in road)if(WideSquare(road,c))
             Add(T($"Дорога шире одной клетки около ({c.X}, {c.Z}).",$"The road is wider than one cell near ({c.X}, {c.Z})."),c);
         if(road.Count>0)
         {
@@ -347,7 +394,7 @@ public sealed class MapDraft
             if(StandardParcels&&Spawns.Count>0&&road.Any(c=>!Path(road,Spawns[0],c)))Add(T("Изолированная дорога не входит в городскую сеть.","An isolated road is outside the city network."),warning:true);
         }
         else Add(T("Нет ни одной дороги.","There is no road."));
-        foreach(var c in Spawns)if(!road.Contains(c))Add(T($"Точка появления ({c.X}, {c.Z}) не стоит на дороге.",$"Spawn ({c.X}, {c.Z}) is not on a road."),c);
+        foreach(var c in Spawns)if(!road.Contains(c)&&!Shoulders.Contains(c))Add(T($"Точка появления ({c.X}, {c.Z}) не стоит на дороге.",$"Spawn ({c.X}, {c.Z}) is not on a road."),c);
         int spawns=Spawns.Distinct().Count();
         if(spawns<MaxParticipants)Add(T($"Недостаточно мест появления для {MaxParticipants} участников.",$"Not enough spawn points for {MaxParticipants} participants."),Spawns.FirstOrDefault());
         else if(spawns!=MaxParticipants)Add(T($"Точек появления {spawns}, а участников {MaxParticipants}.",$"Spawn points: {spawns}, participants: {MaxParticipants}."));
@@ -414,7 +461,7 @@ public sealed class MapDraft
         SchemaVersion=other.SchemaVersion;Id=other.Id;Name=other.Name;Width=other.Width;Height=other.Height;MaxParticipants=other.MaxParticipants;
         CompactExhibition=other.CompactExhibition;PassingBays=other.PassingBays;Assignment=other.Assignment;ActiveDistrictId=other.ActiveDistrictId;
         void Move<T>(List<T> target,IEnumerable<T> source){target.Clear();target.AddRange(source);}
-        Move(Roads,other.Roads);Move(Lots,other.Lots);Move(Districts,other.Districts);Move(Civics,other.Civics);Move(Stalls,other.Stalls);Move(Spawns,other.Spawns);Move(Turns,other.Turns);Move(EquipmentParking,other.EquipmentParking);
+        Move(MainRoad,other.MainRoad);Move(Shoulders,other.Shoulders);MainSurface=other.MainSurface;Move(Roads,other.Roads);Move(Lots,other.Lots);Move(Districts,other.Districts);Move(Civics,other.Civics);Move(Stalls,other.Stalls);Move(Spawns,other.Spawns);Move(Turns,other.Turns);Move(EquipmentParking,other.EquipmentParking);
     }
     private string AssignmentText()
     {
@@ -426,7 +473,7 @@ public sealed class MapDraft
         int height=Height;
         Cell Map(Cell cell)=>new(height-1-cell.Z,cell.X);
         void MapList(List<Cell> cells){var next=cells.Select(Map).ToList();cells.Clear();cells.AddRange(next);}
-        MapList(Roads);MapList(Spawns);MapList(Turns);MapList(EquipmentParking);
+        MapList(MainRoad);MapList(Shoulders);MapList(Roads);MapList(Spawns);MapList(Turns);MapList(EquipmentParking);
         foreach(var lot in Lots){MapList(lot.Cells);lot.Entry=Map(lot.Entry);}
         foreach(var district in Districts){MapList(district.Cells);MapList(district.PublicCells);}
         foreach(var civic in Civics){MapList(civic.Footprint);MapList(civic.Building);MapList(civic.Parking);civic.Entry=Map(civic.Entry);}
@@ -507,7 +554,9 @@ public sealed class MapDraft
     private static int[] Pair(Cell c)=>[c.X,c.Z];
     private static Cell Point(int[] p)=>new(p[0],p[1]);
     private static IEnumerable<Cell> Points(int[][]? cells)=>cells?.Select(Point)??[];
-    public sealed record DraftFile(string SchemaVersion,string Id,string Name,int Width,int Height,int MaxParticipants,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]bool CompactExhibition,int[][] RoadCenterCells,int[][] RoadCorridorCells,int[][] InitialCityDirtCells,LotFile[] IndustrialLots,DistrictFile[] ResourceDistricts,CivicFile[] CivicObjects,StallFile[] MarketStalls,int[][] SpawnCells,int[][] TurnCells,string PassingBays,string Assignment);
+    public sealed record DraftFile(string SchemaVersion,string Id,string Name,int Width,int Height,int MaxParticipants,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]bool CompactExhibition,int[][] RoadCenterCells,int[][] RoadCorridorCells,int[][] InitialCityDirtCells,LotFile[] IndustrialLots,DistrictFile[] ResourceDistricts,CivicFile[] CivicObjects,StallFile[] MarketStalls,int[][] SpawnCells,int[][] TurnCells,string PassingBays,string Assignment,
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]int[][]? MainRoadCells=null,
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]string? MainRoadSurface=null);
     public sealed record LotFile(string Id,int[][] Cells,int[] Entry);
     public sealed record DistrictFile(string Id,string Item,int[][] Cells,int[][] PublicCells,string Profile);
     public sealed record CivicFile(string Id,string Kind,int[][] Footprint,int[][] Building,int[][]? Parking,int[] Entry,int[][]? EquipmentParking);

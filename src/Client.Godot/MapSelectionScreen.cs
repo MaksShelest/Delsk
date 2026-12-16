@@ -318,7 +318,7 @@ public partial class MapSelectionScreen : ColorRect
         try
         {
             scenario=PreviewScenario(key);
-            if(scenario.Id is PlayMaps.LongTractV2ScenarioId or PlayMaps.LongTractScenarioId or PlayMaps.CompactValleyScenarioId or PlayMaps.CompactValleyI6C2ScenarioId or PlayMaps.CompactValleyI6C8CScenarioId or PlayMaps.WoodlandScenarioId or PlayMaps.WoodlandI6C4ScenarioId or PlayMaps.WoodlandI6C8CScenarioId&&scenario.Economy is not {Storage:not null,ProductionContent:not null,Fleet:{EquipmentDealerVersion:1 or 2}})
+            if(scenario.Id is PlayMaps.LongTractV3ScenarioId or PlayMaps.CompactValleyV2ScenarioId or PlayMaps.LongTractV2ScenarioId or PlayMaps.LongTractScenarioId or PlayMaps.CompactValleyScenarioId or PlayMaps.CompactValleyI6C2ScenarioId or PlayMaps.CompactValleyI6C8CScenarioId or PlayMaps.WoodlandScenarioId or PlayMaps.WoodlandI6C4ScenarioId or PlayMaps.WoodlandI6C8CScenarioId&&scenario.Economy is not {Storage:not null,ProductionContent:not null,Fleet:{EquipmentDealerVersion:1 or 2}})
                 throw new InvalidOperationException("Modern economy required");
             reason="";return true;
         }
@@ -500,6 +500,7 @@ public partial class UserMapSketch(MapDraft draft) : Control
         Rect2 Area(Cell c)=>new(offset+new Vector2(c.X,c.Z)*cell,Vector2.One*Mathf.Max(1,cell-1));
         DrawRect(new Rect2(offset,new Vector2(draft.Width,draft.Height)*cell),new Color("729365"));
         foreach(var c in draft.Roads)DrawRect(Area(c),new Color("a39578"));
+        foreach(var c in draft.MainRoad)DrawRect(Area(c),new Color("635e59"));
         foreach(var district in draft.Districts)foreach(var c in district.Cells)DrawRect(Area(c),new Color("3f7950"));
         foreach(var lot in draft.Lots)foreach(var c in lot.Cells){var area=Area(c);DrawRect(area,new Color("d9d3b2"));DrawRect(area,new Color("5c5344"),false,Mathf.Max(1,cell*.08f));}
         foreach(var civic in draft.Civics)foreach(var c in civic.Footprint)DrawRect(Area(c),new Color("c6bda2"));
@@ -518,7 +519,7 @@ public partial class MapPreview(ScenarioDefinition scenario) : Control
         Rect2 Area(int x, int z) => new(offset + new Vector2(x, z) * cell + Vector2.One*padding, Vector2.One * (cell - 2*padding));
         DrawRect(new Rect2(offset,new Vector2(scenario.MapWidth,scenario.MapHeight)*cell),new Color("729365"));
         if(scenario.Layout is {} layout)
-        {foreach(var c in layout.RoadCorridorCells)DrawRect(Area(c.X,c.Z),new Color("88947c"));foreach(var c in layout.InitialCityDirtCells)DrawRect(Area(c.X,c.Z),new Color("a39578"));foreach(var site in layout.CivicObjects)foreach(var c in site.Footprint)DrawRect(Area(c.X,c.Z),new Color(site.Kind=="dealership"?"947b6c":"c6bda2"));}
+        {foreach(var c in layout.RoadCorridorCells)DrawRect(Area(c.X,c.Z),new Color("88947c"));foreach(var c in layout.InitialCityDirtCells)DrawRect(Area(c.X,c.Z),new Color("a39578"));foreach(var c in layout.MainRoadCells??[])DrawRect(Area(c.X,c.Z),new Color("635e59"));foreach(var site in layout.CivicObjects)foreach(var c in site.Footprint)DrawRect(Area(c.X,c.Z),new Color(site.Kind=="dealership"?"947b6c":"c6bda2"));}
         foreach(var blocked in scenario.BlockedCells)DrawRect(Area(blocked.X,blocked.Z),new Color("566b55"));
         foreach(var plot in scenario.Plots??[])
             DrawRect(Area(plot.Position.X,plot.Position.Z),new Color(plot.IsCorridor?"88947c":plot.IsShopSite||plot.ShopParticipantId.HasValue?"a795b0":"bdac80"));

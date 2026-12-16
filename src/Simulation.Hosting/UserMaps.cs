@@ -9,7 +9,7 @@ public static class UserMaps
 {
     public static readonly string[] Reserved =
     [
-        "draft_map", "compact_valley", "compact_valley_i6c2", "compact_valley_i6c21", "compact_valley_i6c8c", "woodland_region_i6c2", "woodland_region_i6c4", "woodland_region_i6c8c",
+        "draft_map", "compact_valley_v2", "long_tract_v3", "compact_valley", "compact_valley_i6c2", "compact_valley_i6c21", "compact_valley_i6c8c", "woodland_region_i6c2", "woodland_region_i6c4", "woodland_region_i6c8c",
         "small_river", "large_districts", "user_map"
     ];
 
