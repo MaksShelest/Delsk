@@ -20,7 +20,7 @@ public sealed class LongTractTests
         var input = Encoding.UTF8.GetBytes(OrdinaryNewGameTests.Text("long_tract_v2.json"));
         var exported = Map();
         Assert.Equal(RealEconomyV11.ProfileId, exported.EconomyProfileId);
-        foreach (var profile in new[] { control, RealEconomyV1.Create(control), RealEconomyV11.Create(control) })
+        foreach (var profile in new[] { control, RealEconomyV1.Create(control), RealEconomyV11.Create(control), RealEconomyV12.Create(control) })
         {
             var design = MapDesignReader.Read(input, profile);
             var expected = profile.Apply(design);

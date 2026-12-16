@@ -1,7 +1,14 @@
 [
   {
+    "id": "real-economy-v1-2", "key": "real-economy-v1-2", "version": "1.2",
+    "status": "current", "choice": 3, "export": "real-v1-2",
+    "name": "Реалистичная экономика 1.2", "nameEn": "Real Economy 1.2",
+    "description": "Увеличенные смены, сохранение работников при коротких простоях, новые условия снабжения и покупки техники.",
+    "descriptionEn": "Larger crews, staff retention during short stops, revised supply and equipment costs."
+  },
+  {
     "id": "real-economy-v1-1", "key": "real-economy-v1-1", "version": "1.1",
-    "status": "current", "choice": 2, "export": "real-v1-1",
+    "status": "historical", "choice": 2, "export": "real-v1-1",
     "name": "Реалистичная экономика 1.1", "nameEn": "Real Economy 1.1",
     "description": "Ручная тележка, сырьё при открытии первого цеха и дополнительные поставки на терминал.",
     "descriptionEn": "A handcart, supplies when the first workshop opens and extra deliveries to the terminal."
