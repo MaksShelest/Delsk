@@ -193,6 +193,34 @@ public sealed class ContinuousSupplyTests
         Assert.True(Open(s).Quantity * 2 <= input.Capacity);
     }
 
+    [Theory]
+    [InlineData(1, 48)] [InlineData(12, 64)] [InlineData(36, 120)]
+    public void DynamicOrdersCoverExpectedDeliveryAndWaitingForReview(int interval, int units)
+    {
+        var s = new GameSession(new(City(new(ReviewTicks: interval))));
+        Step(s, Order(0));
+        s.AdvanceTo(interval);
+        Assert.Equal(units, Open(s).RemainingQuantity);
+    }
+
+    [Fact]
+    public void PromisedRaiseReleasesUnallocatedOrderBudgetForPayroll()
+    {
+        var s = new GameSession(new(City(new(ReviewTicks: 1))));
+        Move(s, Inventory(s, Mill(s).InputId).Position);
+        Step(s, Order(12, 500));
+        Assert.Equal(58, Open(s).RemainingQuantity);
+        Step(s, new(ActionKind.SetWage, Group: new(8), WageMinor: 100));
+        // Девять работников на 12 тиков и обслуживание. Остатка хватит на 38 брёвен.
+        Assert.Equal(38, Open(s).RemainingQuantity);
+        Assert.Equal(11000, s.Engine.Observe(new(1)).Account.AvailableMinor);
+        Step(s, new(ActionKind.SetWage, Group: new(8), WageMinor: 300));
+        Assert.DoesNotContain(s.Engine.Inspect().BuyOffers, o => o.Status == "Open");
+        Assert.Equal(30000, s.Engine.Observe(new(1)).Account.AvailableMinor);
+        Assert.Single(Mill(s).SupplyPlans);
+        MobileEquipmentI4Tests.Exact(s);
+    }
+
     [Fact]
     public void PaidImportsTravelFromPickupToTheShopOnTheAssignedTruck()
     {

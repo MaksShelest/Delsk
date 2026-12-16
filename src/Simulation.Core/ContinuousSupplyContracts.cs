@@ -12,7 +12,7 @@ public sealed record ContinuousSupplyRules(int TargetBatches = 0, int ReviewTick
     }
 }
 
-/// <summary>Добровольный местный заказ с доставкой. Цена и остаток денег указаны в рублях.</summary>
+/// <summary>Добровольный местный заказ с доставкой. Цена и остаток денег указаны в сотых долях монеты.</summary>
 public sealed record SupplyPolicy(int TargetBatches, long CeilingMinor, long ReserveMinor)
 {
     internal bool Valid => TargetBatches is >= 0 and <= 12 && CeilingMinor > 0 && ReserveMinor >= 0;

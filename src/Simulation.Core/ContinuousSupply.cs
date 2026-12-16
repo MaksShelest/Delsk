@@ -79,6 +79,7 @@ public sealed partial class SimulationEngine
         {
             var owner = _actors[e.Definition.OwnerId];
             bool closed = DemolitionInventory(e.Input) || !HasTradingAccess(new(owner.Id));
+            bool raise = ProductionUnits().Any(u => u.Definition.OwnerId == owner.Id && u.Group.PendingWage > u.Group.Wage);
             foreach (var plan in e.SupplyPlans)
             {
                 bool removed = closed || !ProductionUses(e, plan.ItemId);
@@ -94,13 +95,14 @@ public sealed partial class SimulationEngine
                     else if (plan.OfferId != 0) e.SupplyPlans = e.SupplyPlans.Replace(plan, plan with { OfferId = 0 });
                     continue;
                 }
-                if (Tick % rules.ReviewTicks != 0) continue;
-                PublishReplenishment(owner, e, plan, rules);
+                if (Tick % rules.ReviewTicks != 0 && !(raise && plan.OfferId != 0)) continue;
+                PublishReplenishment(owner, e, plan, rules, raise);
             }
         }
     }
 
-    private void PublishReplenishment(ActorState actor, EnterpriseState e, SupplyPlan plan, ContinuousSupplyRules rules)
+    private void PublishReplenishment(ActorState actor, EnterpriseState e, SupplyPlan plan,
+        ContinuousSupplyRules rules, bool raise)
     {
         var policy = plan.Policy;
         var item = plan.ItemId;
@@ -110,20 +112,23 @@ public sealed partial class SimulationEngine
             d.ItemId == item && d.Status == "Fulfilled");
         long lead = last?.ClosedTick is { } finished ? finished - last.CreatedTick : rules.ReviewTicks;
         var stock = EstimateSupply(e, item, policy.TargetBatches, lead, rules, plan.OfferId);
+        long floor = Math.Max(policy.ReserveMinor, ProductionReserve(actor.Id));
         if (plan.OfferId != 0)
         {
             var offer = _buyOffers[plan.OfferId];
             if (offer.View.Status == "Open")
             {
-                if (stock.Deficit >= offer.View.RemainingQuantity || offer.Requests.Count != 0) return;
+                // Уже поданные ответы поставщиков обрабатывает общее окно распределения.
+                if (offer.Requests.Count != 0 || stock.Deficit >= offer.View.RemainingQuantity &&
+                    (!raise || _economy.Accounts[actor.Account].Available >= floor)) return;
                 WithdrawUnassigned(plan);
             }
             e.SupplyPlans = e.SupplyPlans.Replace(plan, plan with { OfferId = 0 });
             plan = plan with { OfferId = 0 };
         }
         if (!stock.Reorder || stock.Deficit <= 0) return;
-        var account = _economy.Accounts[actor.Account];
-        long spendable = Math.Max(0, account.Available - Math.Max(policy.ReserveMinor, stock.OperatingReserve));
+        // Закрытие старой заявки заменяет запись счёта при освобождении резерва.
+        long spendable = Math.Max(0, _economy.Accounts[actor.Account].Available - floor);
         long quantity = Math.Min(stock.Deficit, spendable / policy.CeilingMinor);
         if (quantity <= 0) return;
         var action = new GameAction(ActionKind.CreateBuyOffer, ItemId: item, Quantity: quantity,
@@ -133,7 +138,24 @@ public sealed partial class SimulationEngine
         Emit("SupplyReordered", actor.Id, offerId, item, quantity, checked(quantity * policy.CeilingMinor));
     }
 
-    private readonly record struct SupplyEstimate(bool Reorder, long Deficit, long OperatingReserve, long CoverageTicks, long Batch);
+    // Все цеха владельца платят с одного счёта. Оставляем стоимость одной штатной партии
+    // на каждую включённую линию, включая объявленные повышения и обещанные ставки.
+    private long ProductionReserve(long owner)
+    {
+        Int128 cost = 0;
+        foreach (var unit in ProductionUnits())
+        {
+            if (unit.Definition.OwnerId != owner || !unit.Enabled && unit.Batch is null) continue;
+            var recipe = unit.Recipe;
+            long wage = Math.Max(unit.Batch?.Terms?.WageMinor ?? unit.Group.Wage,
+                unit.Group.PendingWage ?? unit.Group.Wage);
+            cost += ((Int128)recipe.RequiredStaff * wage + EconomyRules.Workshops!.ServiceMinorPerFullTick)
+                * recipe.FullStaffTicks;
+        }
+        return (long)Int128.Min(long.MaxValue, cost);
+    }
+
+    private readonly record struct SupplyEstimate(bool Reorder, long Deficit, long CoverageTicks, long Batch);
 
     // Свободные единицы и уже направленный товар считаются по одному разу, в том числе
     // при частичной приёмке. Место для других компонентов и зарплату нельзя потратить дважды.
@@ -168,7 +190,7 @@ public sealed partial class SimulationEngine
             plannedVolume += (Int128)o.RemainingQuantity * _items[o.ItemId].UnitVolume;
         }
 
-        Int128 desired = 0, trigger = 0, operating = 0, batch = 0;
+        Int128 desired = 0, trigger = 0, batch = 0;
         long shortest = long.MaxValue;
         foreach (var unit in UnitsFor(e.Definition.Id))
         {
@@ -185,13 +207,12 @@ public sealed partial class SimulationEngine
             trigger += (Int128)Math.Min(batches, threshold) * units;
             batch += units;
             shortest = Math.Min(shortest, ticks);
-            operating += ((Int128)recipe.RequiredStaff * unit.Group.Wage + EconomyRules.Workshops.ServiceMinorPerFullTick) * recipe.FullStaffTicks;
         }
         if (batch == 0) return default;
         long free = (long)Int128.Max(0, inventory.Capacity - inventory.Occupied(_items) - inventory.Incoming - plannedVolume);
         long room = ProductionInputRoom(e.Input, item, free) / _items[item].UnitVolume;
         long deficit = (long)Int128.Clamp(desired - available - inbound, 0, room);
-        return new(available + inbound < trigger, deficit, (long)Int128.Min(long.MaxValue, operating),
+        return new(available + inbound < trigger, deficit,
             (long)Int128.Min(long.MaxValue, (Int128)available * shortest / batch), (long)Int128.Min(long.MaxValue, batch));
     }
 
