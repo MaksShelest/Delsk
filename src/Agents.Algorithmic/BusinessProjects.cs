@@ -70,6 +70,9 @@ public sealed partial class AlgorithmicController
         return best;
     }
 
+    internal static long ReturnRawForConstruction(long carried,long unit,long room,long reservedForProject) =>
+        Math.Min(carried,Math.Max(0,room-reservedForProject)/unit);
+
     private Candidate? ExpandBusiness(ControllerObservation o,EnterpriseView e,RecipeDefinition recipe,
         ControllerInventory input,ControllerInventory output,long funds,out bool building)
     {
@@ -123,6 +126,19 @@ public sealed partial class AlgorithmicController
             return One("ExpandEnterprise","DrainInbound",1,new(ActionKind.SetTransportRoute,Logistics:system.Id,
                 Source:route.Source,Destination:route.Destination,ItemId:route.ItemId,Enabled:false));
         long volume = costs.Sum(m => Math.Max(0,m.Quantity-Free(input,m.ItemId))*Volume(o,m.ItemId));
+        // Нельзя парковать занятую сырьём тележку у импорта, ожидая места под стройматериалы.
+        // Сначала довозим сырьё, оставляя на входе место для всего проекта.
+        if (industrial && volume > 0 && bag.OccupiedVolume > 0)
+        {
+            foreach (var part in recipe.Ingredients)
+            {
+                string raw = part.ItemId;
+                if (costs.Any(m => m.ItemId == raw)) continue;
+                long unload = ReturnRawForConstruction(Free(bag,raw),Volume(o,raw),FreeVolume(input),volume);
+                if (unload > 0)
+                    return At(o,input.Position,"SupplyProduction",raw,StockTransfer(bag,input,raw,unload).Action);
+            }
+        }
         // Остаток меньше партии уже не израсходуется сам. Когда весь комплект в наличии,
         // освобождаем место под последнюю доставку. Сырьё остаётся у владельца до запуска цеха.
         if (volume > FreeVolume(input) && costs.All(m => owned(m.ItemId) >= m.Quantity) &&
@@ -150,7 +166,11 @@ public sealed partial class AlgorithmicController
                 if (m.ItemId == recipe.OutputItem || o.OwnMarketBids.Length > 0) continue;
                 long missing = Math.Min(m.Quantity-owned(m.ItemId),FreeVolume(input)/Volume(o,m.ItemId));
                 var import = market.Rules.Imports.FirstOrDefault(i => i.ItemId == m.ItemId);
+                // После срыва местного договора на один срок поставки возвращаемся к импорту.
                 if (missing <= 0 || import is null ||
+                    o.OwnDeliveryContracts.Any(c => c.Buyer == Actor && c.DestinationInventory == input.Id &&
+                        c.ItemId == m.ItemId && c.UnfulfilledQuantity > 0 && c.ClosedTick is { } closed &&
+                        o.Tick-closed < o.DeliveryRules.ContractTtlTicks) ||
                     o.BuyOffers.Any(l => l.Buyer == Actor && l.ItemId == m.ItemId &&
                         (l.Status == "Open" || o.Tick-l.ExpiresAtTick < o.DeliveryRules.OfferTtlTicks))) continue;
                 long price = Math.Min(import.UnitPriceMinor-1, BuyLimit(o,m.ItemId));

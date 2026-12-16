@@ -11,6 +11,21 @@ public sealed class IndustrialPlanningTests
     private static EconomyProfile Control() =>
         VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile());
 
+    [Theory]
+    [InlineData(12,4,560,32,12)] // Молоко занимало 48 из 50 у терминала. Сталь ждала на складе.
+    [InlineData(12,4,43,32,2)]
+    [InlineData(12,4,33,32,0)]
+    [InlineData(12,4,20,32,0)]
+    [InlineData(0,4,560,32,0)]
+    public void UnloadProductionRawWithoutDisplacingConstructionMaterials(
+        long carried, long volume, long room, long construction, long expected)
+    {
+        long returned = AlgorithmicController.ReturnRawForConstruction(carried,volume,room,construction);
+        Assert.Equal(expected,returned);
+        Assert.InRange(returned,0,carried);
+        Assert.True(room-returned*volume >= Math.Min(room,construction));
+    }
+
     [Fact]
     public void ForecastSeparatesSharedDriverTimeFromParallelProduction()
     {

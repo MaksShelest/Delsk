@@ -157,7 +157,14 @@ public sealed partial class AlgorithmicController
             Move(steps,finished.Position,content.Terminal);
             return new("SellOutput",product,1,steps.ToArray());
         }
-        if (industrial && building && funds >= _state.Business!.Saving && product != "plank") return null;
+        if (industrial && committed && product != "plank")
+        {
+            // Резерв для оплаченной доставки уже вычтен из свободного места.
+            // Пока ждём поставщика, работающую линию можно снабжать на остаток денег.
+            if (o.Development.Preparing.Contains(e.Id.Value) || !o.OwnDeliveryContracts.Any(c =>
+                c.Buyer == Actor && c.DestinationInventory == store.Id && c.ClosedTick is null)) return null;
+            funds -= _state.Business!.Saving;
+        }
         return Restock(o,rules,e,recipe,store,finished,demand,Math.Max(0,funds));
     }
 
