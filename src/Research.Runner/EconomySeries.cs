@@ -433,12 +433,14 @@ internal sealed class EconomySeries
                 capital = series.actors.Keys.Select(id => engine.CapitalOf(new(id))),
                 w.DeliveryContracts, w.MarketAllocations,
 
-                plans = session.ControllerStates.Where(c => c.Actor.Value != 1)
+                plans = session.ControllerStates.Where(c => c.Actor.Value != 1 && c.Kind != SelfBallotController.Kind)
                     .Select(c => JsonSerializer.Deserialize<Agents.Algorithmic.AlgorithmState>(c.StateJson,SimulationJson.Options)?.Business), stock = w.Inventories.Where(i => i.Stock.Length > 0),
                 w.InitialMoneyMinor,w.ExternalMoneyInMinor,w.ExternalMoneyOutMinor,w.Accounts,w.Population,w.Unemployed
             };
-            using var output = new FileStream(file,FileMode.CreateNew);
-            JsonSerializer.Serialize(output,result,SimulationJson.Options);
+            // Неполный файл не должен выглядеть завершённым запуском.
+            using (var output = new FileStream(file+".partial",FileMode.CreateNew))
+                JsonSerializer.Serialize(output,result,SimulationJson.Options);
+            File.Move(file+".partial",file);
         }
     }
 }
