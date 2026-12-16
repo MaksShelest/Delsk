@@ -122,6 +122,9 @@ def plan(group):
     if group == 'ordinary':
         for seed in [44,45,46,137,211,307]:
             yield case('D'+str(seed),seed=seed)
+    if group == 'validation':
+        for seed in [19579, 16093, 15969, 25523, 35639]:
+            yield case('V'+str(seed),seed=seed)
     if group == 'holdout':
         for seed in [2027,3547,6151,8581,11939]:
             yield case('H'+str(seed),seed=seed)
@@ -133,6 +136,13 @@ def plan(group):
         yield case('N6',n=6)
     if group == 'solo':
         yield case('N1',mode='solo')
+    if group == 'marathon':
+        yield case('solo',t=100000,mode='solo')
+    if group == 'contracts':
+        yield case('N10final',n=10)
+    if group == 'recheck':
+        yield case('N10fix',n=10)
+        yield case('repeat43',seed=43)
     if group == 'mix':
         for i,mode in enumerate(['dairy,materials,food','materials,food,dairy','food,dairy,materials',
                                  'materials,materials,materials','woodworking,dairy,materials']):
@@ -140,9 +150,9 @@ def plan(group):
         yield case('valley',world='compact-valley-v2')
         yield case('strategic',mode='strategic')
     if group == 'stress':
+        yield case('repeat',t=10000)
         yield case('scarce',f='scarce')
         yield case('manual',f='nomotor')
-        yield case('repeat',t=10000)
     if group == 'control':
         for version in ('1','2'):
             for i in [3,2]:
