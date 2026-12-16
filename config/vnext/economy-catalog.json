@@ -1,7 +1,14 @@
 [
   {
+    "id": "real-economy-v1-3", "key": "real-economy-v1-3", "version": "1.3",
+    "status": "current", "choice": 4, "export": "real-v1-3",
+    "name": "Реалистичная экономика 1.3", "nameEn": "Real Economy 1.3",
+    "description": "Спрос жителей, продовольственная помощь, регулярные заказы сырья и ограниченная торговля со столицей.",
+    "descriptionEn": "Household spending, food assistance, recurring supply orders and limited capital trade."
+  },
+  {
     "id": "real-economy-v1-2", "key": "real-economy-v1-2", "version": "1.2",
-    "status": "current", "choice": 3, "export": "real-v1-2",
+    "status": "historical", "choice": 3, "export": "real-v1-2",
     "name": "Реалистичная экономика 1.2", "nameEn": "Real Economy 1.2",
     "description": "Увеличенные смены, сохранение работников при коротких простоях, новые условия снабжения и покупки техники.",
     "descriptionEn": "Larger crews, staff retention during short stops, revised supply and equipment costs."
