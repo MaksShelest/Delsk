@@ -6,11 +6,15 @@ Author: Шелестов Максим Евгеньевич.
 import argparse
 import json
 import time
+import zipfile
 from pathlib import Path
 
+from research_analysis import capture
 from research_city_report import CANONICAL, load_json, report
-from research_lab import Lab, checkpoint_path, read
-from research_lab_presets import city_plan
+from research_experiment import extract_run
+from research_industry import INDICATORS
+from research_lab import Lab, checkpoint_path, economy_source, read
+from research_lab_presets import city_plan, city_timeout, industrial_plans
 
 
 def wait_until(predicate, seconds, message):
@@ -173,15 +177,66 @@ def timeout_city(workspace):
     return progress['tick']
 
 
+def check_versions(lab, key):
+    """Сверяем выгрузку каждой попытки с её показателями в очереди и в мастере сравнения."""
+    series = lab.views.series(key)
+    jobs = series['jobs']
+    if [job['status'] for job in jobs] != ['succeeded', 'succeeded']:
+        raise AssertionError([(job['status'], job.get('error')) for job in jobs])
+    pairs = lab.compare([key])['pairedRightMinusLeft']
+    if len(pairs) != 1 or pairs[0]['independentSeeds'] != 1:
+        raise AssertionError('Нет сопоставимой пары по общему seed')
+    attempts = []
+    for job in jobs:
+        folder = lab.workspace/job['result']
+        profile = read(folder/'manifest.json')['economyProfileId']
+        summary = load_json(folder/'summary.json')
+        if profile != job['factors']['profile'] or summary['tick'] != series['plan']['ticks']:
+            raise AssertionError('Профиль или длительность попытки расходятся с планом')
+        snapshot = capture(lab, key, job['id'], job['attempt'])
+        target = lab.workspace/(job['id']+'.zip')
+        with target.open('wb') as stream:
+            snapshot.package(stream)
+        with zipfile.ZipFile(target) as archive:
+            manifest = json.loads(archive.read('manifest.json'))
+            if archive.testzip() or manifest['incomplete'] or snapshot.prefix+'economy-diagnostics.json' not in archive.namelist():
+                raise AssertionError(('Неполный ZIP', manifest['unavailable'], manifest['issues']))
+            text = archive.read('report.md').decode()
+            totals = json.loads(archive.read('analysis.json'))['industrial']['totals']
+            if not all(name in text for name in ('Рынок труда','Загрузка и производительность','Сбыт и затраты')):
+                raise AssertionError('Таблицы промышленности отсутствуют в Markdown')
+        values = extract_run(folder, list(INDICATORS))['metrics']
+        for field in INDICATORS:
+            if not values[field] == totals[field] == job['metrics'][field]:
+                raise AssertionError('Расхождение результатов в ZIP, очереди и мастере по полю '+field)
+        if totals['outputUnits'] != job['metrics']['producedUnits'] or totals['payrollMinor'] != job['metrics']['payrollMinor']:
+            raise AssertionError('Окна диагностики не совпали с выпуском или фондом оплаты труда из итогового состояния')
+        attempts.append(dict(profile=profile, stateHash=summary['stateHash'], controllerStateHash=summary['controllerStateHash'],
+                             package=manifest['packageState'], entries=len(manifest['files']), totals=totals))
+    return dict(plan=series['plan'], binaries=series['binaries'], inputs=series['inputs'], attempts=attempts)
+
+
+def run_versions(workspace, ticks):
+    lab = Lab(workspace)
+    profile = read(economy_source(city_plan(), workspace))
+    plan = next(item for item in industrial_plans(profile) if item['id']=='e54-versions')
+    plan.update(ticks=ticks, seeds=[42], timeoutSeconds=city_timeout(ticks))
+    key = lab.enqueue(plan)
+    lab.start()
+    lab.thread.join(2*plan['timeoutSeconds']+120)
+    return check_versions(lab, key)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--ticks', type=int, default=120)
     parser.add_argument('--pause', action='store_true')
+    parser.add_argument('--versions', action='store_true', help='Сравнить 1.1 и 1.2 на seed 42 и проверить два ZIP')
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    result = run_city(output/'study', args.ticks)
+    result = run_versions(output/'versions', args.ticks) if args.versions else run_city(output/'study', args.ticks)
     if args.pause:
         pause_city(output/'pause')
         result['pauseCancel'] = True

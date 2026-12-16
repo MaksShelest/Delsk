@@ -17,6 +17,8 @@ from decimal import Decimal
 from pathlib import Path
 
 from research_findings import findings
+from research_health import matching_diagnostics
+from research_industry import INDICATORS, comparative_measures, industry
 from research_lab import (CLASSIC_ECONOMY, CURRENT_ECONOMY, PROFILE_CATALOG, ROOT, integer,
                           profile_label, read, read_metadata, validate_election_policy, write)
 from research_report import write_bundle
@@ -130,6 +132,12 @@ METRICS = {item['id']: item for item in [
              definition='Сумма размеров файлов папки попытки. Содержимое журналов для этого числа не читается.',
              source='размеры файлов папки прогона'),
 ]}
+for key, (title, units, definition) in INDICATORS.items():
+    money = units == 'монеты'
+    METRICS[key] = _metric(id=key, title=title, category='Промышленность и труд',
+                           unit='minor' if money else 'count', unitLabel=units, money=money, trajectory=False,
+                           definition=definition, source='services.json · execution.runs · paidMinor' if key=='servicePaidMinor'
+                           else 'economy-diagnostics.json · industrial.windows · весь прогон')
 
 TEMPLATES = {
     'production-continuity': dict(title='Непрерывность производства', ordinary=True, factor='npc.productionPolicy', kind='text',
@@ -576,8 +584,17 @@ def extract_run(folder, metric_ids, with_trajectory=False, cached=None, measurem
         values[key] = value if key in metric_ids else None
         if key in metric_ids and value is None and warning:
             warnings.append(warning)
-    if set(metric_ids).intersection(('workshopAdvanceBp','noInputsTicks','noOutputSpaceTicks','noStaffTicks','meanEmployment')):
-        diag = _load(folder/'economy-diagnostics.json') or {}
+    phases_requested = set(metric_ids).intersection(('workshopAdvanceBp','noInputsTicks','noOutputSpaceTicks','noStaffTicks','meanEmployment'))
+    industry_requested = set(metric_ids).intersection(INDICATORS)
+    if phases_requested or industry_requested:
+        diag = matching_diagnostics(summary or {}, _load(folder/'economy-diagnostics.json'))
+    if industry_requested:
+        measures = comparative_measures(industry(diag, _load(folder/'services.json')))
+        if not measures:
+            warnings.append('Для показателей промышленности нужна диагностика всех тиков этой попытки.')
+        for key in industry_requested:
+            put(key, measures.get(key))
+    if phases_requested:
         phases = list(diag.get('phases', {}).values())
         valid = diag.get('status') == 'succeeded' and phases
         work = sum(row['workshopTicks'] for row in phases)
@@ -661,6 +678,10 @@ def extract_run(folder, metric_ids, with_trajectory=False, cached=None, measurem
         warnings.append(f'Нет подтверждённого среза на тике {measurement_tick}.')
     else:
         for key in metric_ids:
+            if key in INDICATORS:
+                # Одноимённое поле среза (например, fundedVacancies) является состоянием на тик.
+                # Показатели промышленности определены за интервал наблюдения целиком.
+                continue
             if key == 'contractsFulfilled':
                 value = point.get('contracts', {}).get('fulfilled')
             elif key == 'npcCapitalMinor':

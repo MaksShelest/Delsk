@@ -8,11 +8,22 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
 
 from research_actor import finance, labor_history
-from research_city_report import thin
+from research_city_report import participant_rows, thin
 from research_workspace import agent_chart
 
 
 class ResearchAnalyticsTests(unittest.TestCase):
+    def test_staffed_building_is_counted_once_including_secondary_workshops(self):
+        state = dict(participants=[dict(id=2)], enterprises=[
+            dict(ownerId=2, enabled=False, staff=0, reasonCode='UserPaused', workshops=[
+                dict(enabled=False, staff=0, reasonCode='UserPaused'),
+                dict(enabled=True, staff=4, reasonCode='Working'),
+                dict(enabled=True, staff=5, reasonCode='NoInputs')]),
+            dict(ownerId=2, enabled=True, staff=1, reasonCode='Working')])
+        row, = participant_rows(state, {})
+        self.assertEqual(row['staffedProductions'], 2)
+        self.assertEqual(row['productionReasons'], ['UserPaused','Working','NoInputs','Working'])
+
     def test_purchase_reconciles_with_hold_and_principal_separate(self):
         wallet={'id':{'value':7},'balanceMinor':5500}
         purchase={'tick':3,'priceMinor':4000,'vehicleId':9,'commandId':'s1:1:4'}

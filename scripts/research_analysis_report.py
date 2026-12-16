@@ -7,6 +7,7 @@ from research_analysis import clean
 from research_health import cell, expansion_text, matching_diagnostics, motion_text, participant, reason
 from research_lab import profile_label
 from research_run_detail import detail
+from research_industry import tables as industry_tables
 
 NA = 'нет данных'
 
@@ -421,6 +422,9 @@ def report(s):
     lines += ['Прочерк или отсутствие столбца означает отсутствие измерения.', '']
     s.analysis, events = detail(s, actors, agents, settings, first_sample, at, world)
     lines += simulation_section(s.analysis['health'])
+    for section in industry_tables(s.analysis['industrial']):
+        lines += ['## '+section['title'], '', section['note'], '',
+                  *table(section['headers'], section['rows'])]
     lines += entrepreneur_section(s.analysis, (plan.get('electionPolicy') or {}).get('human'))
     lines += machinery_section(s.analysis['vehicles'])
     q = (p.get('modelQueue') or {}).get('metrics') or {}

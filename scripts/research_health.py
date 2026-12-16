@@ -22,6 +22,13 @@ REASONS = {
     'DeliveryServiceCommitment': 'есть обязательство по перевозке',
     'Pedestrian': 'пешеход', 'Vehicle': 'машина', 'Terrain': 'препятствие', 'RoadWorks': 'дорожные работы',
     'Dealer': 'техника автосалона',
+    'InputInTransit': 'сырьё уже в пути', 'CarrierMissing': 'для подвоза нет персонала',
+    'CarrierBlocked': 'перевозчик задержан', 'MachineFull': 'накопитель машины заполнен',
+    'OwnerHarvesting': 'владелец добывает сырьё', 'OwnerOccupied': 'владелец занят другой задачей',
+    'InputsElsewhere': 'сырьё в другом хранилище', 'InputUnavailable': 'сырьё недоступно',
+    'NoCapitalOrder': 'склад заполнен, нет заказа столицы или договора',
+    'WageBelowMarket': 'другой наниматель предлагает больше', 'AwaitingPickup': 'товар ожидает вывоза',
+    'NoPaidOffer': 'нет оплачиваемой работы',
 }
 
 
