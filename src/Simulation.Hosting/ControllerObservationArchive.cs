@@ -180,7 +180,7 @@ internal sealed class ControllerObservationPool
     }
     /// <summary>
     /// Старый архив называет поля и хранит их индексы. Совпадение всего списка больше не требуется:
-    /// отсутствует только ProvincialProgram, и тогда у каждого хода есть явная JSON-ссылка на null.
+    /// для ProvincialProgram и CityDemand из более новых версий восстанавливаем ссылку на null.
     /// </summary>
     private static int[] BindObservationProperties(string[] saved)
     {
@@ -195,7 +195,9 @@ internal sealed class ControllerObservationPool
         }
         var present=map.ToHashSet();
         for(int i=0;i<Properties.Length;i++)
-            if(!present.Contains(i)&&Properties[i].Name!=nameof(ControllerObservation.ProvincialProgram))throw new CheckpointException("InvalidObservationArchive");
+            if(!present.Contains(i)&&Properties[i].Name is not
+                (nameof(ControllerObservation.ProvincialProgram) or nameof(ControllerObservation.CityDemand)))
+                throw new CheckpointException("InvalidObservationArchive");
         return map;
     }
     internal static (ControllerObservationPool Pool,ControllerTurn[] Turns,ControllerSample[]? Samples) Restore(ControllerObservationArchive saved,long tick,int actors)

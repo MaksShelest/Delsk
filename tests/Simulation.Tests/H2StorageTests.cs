@@ -74,21 +74,34 @@ public class H2StorageTests
         Assert.Throws<CheckpointException>(()=>CheckpointStore.Decode(Wrap(payload)));
     }
     [Fact]
-    public void PreviousArchiveWithoutProvincialProgramRestoresAsNullAndOtherGapsStayInvalid()
+    public void PreviousArchivesRestoreMissingExtensionsAsNullAndOtherGapsStayInvalid()
     {
-        var payload=Payload(CheckpointStore.Encode(Frozen()));
-        var archive=payload["controllers"]!["observationArchive"]!;
-        var names=archive["properties"]!.AsArray();
-        int index=names.Select((node,i)=>(node,i)).Single(x=>x.node!.GetValue<string>()==nameof(ControllerObservation.ProvincialProgram)).i;
-        names.RemoveAt(index);
-        foreach(var turn in archive["turns"]!.AsArray())turn!["fields"]!.AsArray().RemoveAt(index);
-        var legacy=CheckpointStore.Decode(Wrap(payload));Restore(legacy);
-        Assert.Equal(30,legacy.Engine.Tick);
-        Assert.Null(legacy.Engine.ObserveController(new(1)).ProvincialProgram);
-        Assert.DoesNotContain("provincialProgram",JsonSerializer.Serialize(legacy.ControllerTurns[0],SimulationJson.Options),StringComparison.Ordinal);
-        string hash=legacy.Engine.ComputeStateHash();
-        legacy.Step();
-        Assert.NotEqual(hash,legacy.Engine.ComputeStateHash());
+        const string provincial=nameof(ControllerObservation.ProvincialProgram);
+        const string demand=nameof(ControllerObservation.CityDemand);
+        string original=CheckpointStore.Encode(Frozen());
+        foreach(string[] missing in new string[][] { [provincial], [demand], [provincial,demand] })
+        {
+            var payload=Payload(original);
+            var archive=payload["controllers"]!["observationArchive"]!;
+            var names=archive["properties"]!.AsArray();
+            foreach(string field in missing)
+            {
+                int index=names.Select((node,i)=>(node,i)).Single(x=>x.node!.GetValue<string>()==field).i;
+                names.RemoveAt(index);
+                foreach(var turn in archive["turns"]!.AsArray())turn!["fields"]!.AsArray().RemoveAt(index);
+            }
+            var legacy=CheckpointStore.Decode(Wrap(payload));Restore(legacy);
+            Assert.Equal(30,legacy.Engine.Tick);
+            var observation=legacy.Engine.ObserveController(new(1));
+            Assert.Null(observation.ProvincialProgram);
+            Assert.Null(observation.CityDemand);
+            string turnJson=JsonSerializer.Serialize(legacy.ControllerTurns[0],SimulationJson.Options);
+            Assert.DoesNotContain("provincialProgram",turnJson,StringComparison.Ordinal);
+            Assert.DoesNotContain("cityDemand",turnJson,StringComparison.Ordinal);
+            string hash=legacy.Engine.ComputeStateHash();
+            legacy.Step();
+            Assert.NotEqual(hash,legacy.Engine.ComputeStateHash());
+        }
         var broken=Payload(CheckpointStore.Encode(Frozen()));
         var brokenNames=broken["controllers"]!["observationArchive"]!["properties"]!.AsArray();
         brokenNames.RemoveAt(brokenNames.Select((node,i)=>(node,i)).Single(x=>x.node!.GetValue<string>()==nameof(ControllerObservation.Map)).i);
