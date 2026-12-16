@@ -39,7 +39,7 @@ public sealed partial class AlgorithmicController
                 return One("StopReorder",raw.ItemId,1,new(ActionKind.SetSupplyPolicy,Enterprise:e.Id,ItemId:raw.ItemId,Enabled:false));
             return null;
         }
-        if (paused || _state.Business!.Trips < 2 || funds < 2*cost || o.Unemployed == o.Population) return null;
+        if (paused || _state.Business is not { Trips:>=2 } || funds < 2*cost || o.Unemployed == o.Population) return null;
         long price = o.CapitalOffers.Where(a => a.ItemId == recipe.OutputItem && a.RemainingQuantity>0)
             .Select(a => a.UnitPriceMinor).DefaultIfEmpty(0).Max();
         long proceeds = Math.Min(price,BasePrice(o,recipe.OutputItem))*recipe.OutputQuantity;
