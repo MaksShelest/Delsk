@@ -44,7 +44,7 @@ public sealed partial class SimulationEngine
     public ProductionContentObservation? ProductionContentOf(ParticipantId actor)=>Content is null?null:new(InspectProductionContent()!.Imports,
         _importPickups.TryGetValue(actor.Value,out var pickup)?pickup:null,
         [.._workshopTechnologies.Where(p=>ProductionUnit(p.Key).Definition.OwnerId==actor.Value).OrderBy(p=>p.Key).Select(p=>new WorkshopTechnology(p.Key,p.Value))],
-        [.._modernizations.Values.Where(p=>ProductionUnit(p.Workshop).Definition.OwnerId==actor.Value).OrderBy(p=>p.Id)],Content,ImportTerminal);
+        [.._modernizations.Values.Where(p=>ProductionUnit(p.Workshop).Definition.OwnerId==actor.Value).OrderBy(p=>p.Id)],CurrentTerms(),ImportTerminal);
     private void BuyImport(ActorState actor,CommandEnvelope command)
     {
         if(Content is null)throw new RuleViolation("NotAvailable");
@@ -52,7 +52,9 @@ public sealed partial class SimulationEngine
         string item=command.Action.ItemId;long quantity=command.Action.Quantity;
         var rule=Content.Imports.SingleOrDefault(r=>r.ItemId==item)??throw new RuleViolation("NotAvailable");
         if(quantity<=0||quantity>_imports[item].Remaining)throw new RuleViolation("ImportStockUnavailable");
-        long payment=checked(quantity*rule.UnitPriceMinor),next=_nextId;
+        long price = ImportPrice(rule, Tick);
+        if (!MeetsImportLimit(command.Action, price)) throw new RuleViolation("BidLimitBelowPrice");
+        long payment=checked(quantity*price),next=_nextId;
         bool created=!_importPickups.TryGetValue(actor.Id,out var pickup);if(created)pickup=new(next++);
         // Ownership changes at the terminal. Handling and travel use the existing physical Transfer.
         long imported=checked(ImportQuantity(item)+quantity);
@@ -93,9 +95,7 @@ public sealed partial class SimulationEngine
         foreach(var rule in Content.Imports)
         {
             var stock=_imports[rule.ItemId];if(Tick<stock.NextRefreshTick)continue;
-            long remaining=rule.ItemId=="asphalt"&&AsphaltBootstrapEnded(Tick)?stock.Remaining:Math.Min(checked(rule.Package*2),checked(stock.Remaining+rule.Package));
-            _imports[rule.ItemId]=stock with{Remaining=remaining,NextRefreshTick=checked(stock.NextRefreshTick+rule.RefreshTicks)};
-            Emit("ImportRestocked",item:rule.ItemId,quantity:remaining-stock.Remaining);
+            RefillImport(rule, stock);
         }
         foreach(var p in _modernizations.Values.Where(p=>p.EndTick<=Tick).OrderBy(p=>p.Id).ToArray())
         {
@@ -106,7 +106,7 @@ public sealed partial class SimulationEngine
     private void RestoreProductionContent(ProductionContentState? saved)
     {
         if((Content is null)!=(saved is null))throw new CheckpointException("MissingProductionContentState");
-        if(saved is null)return;_imports.Clear();
+        if(saved is null)return;_imports.Clear();_currentTerms=null;
         foreach(var s in saved.Imports)_imports.Add(s.ItemId,s);
         foreach(var p in saved.Pickups)_importPickups.Add(p.Owner.Value,p.Inventory);
         foreach(var t in saved.Technologies)_workshopTechnologies.Add(t.Workshop,t.Version);
@@ -116,25 +116,7 @@ public sealed partial class SimulationEngine
     {
         if(Content is null)return;
         if(_imports.Count!=Content.Imports.Length)throw new CheckpointException("InvalidImportStock");
-        var imports = EventsOfType("ImportPurchased").Concat(EventsOfType("ImportRestocked")).OrderBy(e => e.Sequence).ToLookup(e => e.ItemId);
-        foreach(var rule in Content.Imports)
-        {
-            long remaining=rule.Package,next=rule.RefreshTicks;
-            foreach(var e in imports[rule.ItemId])
-            {
-                if(e.Type=="ImportRestocked")
-                {long added=rule.ItemId=="asphalt"&&AsphaltBootstrapEnded(e.Tick)?0:Math.Min(rule.Package,rule.Package*2-remaining);if(e.Tick!=next||e.Phase!=0||e.Quantity!=added)throw new CheckpointException("InvalidImportRefresh");remaining+=e.Quantity;next=checked(next+rule.RefreshTicks);}
-                else
-                {
-                    if(e.Quantity<=0||e.Quantity>remaining||e.AmountMinor!=checked(e.Quantity*rule.UnitPriceMinor)||e.ActorId is not {} owner||
-                        !_importPickups.TryGetValue(owner.Value,out var pickup)||pickup.Value!=e.EntityId||e.CommandId is not {} id||!_seenCommands.TryGetValue(id,out var command)||
-                        command.ActorId!=owner||command.Action.Kind!=ActionKind.BuyImport||command.Action.ItemId!=rule.ItemId||command.Action.Quantity!=e.Quantity||
-                        !_results.TryGetValue(id,out var result)||result.Status!=ResultStatus.Accepted||result.AppliedTick!=e.Tick)throw new CheckpointException("InvalidImportReceipt");
-                    remaining-=e.Quantity;
-                }
-            }
-            if(_imports.GetValueOrDefault(rule.ItemId)!=new ImportStock(rule.ItemId,remaining,next)||next<=Tick)throw new CheckpointException("InvalidImportStock");
-        }
+        ValidateImportHistory(Content);
         foreach(var p in _importPickups)
             if(!_actors.ContainsKey(p.Key)||!_economy.Inventories.TryGetValue(p.Value.Value,out var inv)||inv.Owner!=p.Key||inv.Position!=ImportTerminal||
                 inv.Capacity!=1000000000||!EventsOfType("ImportPurchased",p.Value.Value).Any(e=>e.ActorId?.Value==p.Key))throw new CheckpointException("InvalidImportPickup");

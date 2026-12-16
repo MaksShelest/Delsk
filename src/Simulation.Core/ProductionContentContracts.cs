@@ -1,11 +1,15 @@
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 
 namespace Simulation.Core;
 
 public sealed record ImportSupply(string ItemId,long Package,long RefreshTicks,long UnitPriceMinor);
 public sealed record RecipeVersionLink(string BaseRecipe,string RecipeId,int Version,int TechnologyLevel);
 public sealed record WorkshopModernization(int Version,long PriceMinor,ImmutableArray<MaterialCost> Materials,long Ticks);
-public sealed record ProductionContentRules(ImmutableArray<ImportSupply> Imports,ImmutableArray<RecipeVersionLink> Versions,ImmutableArray<WorkshopModernization> Modernizations);
+public sealed record ProductionContentRules(ImmutableArray<ImportSupply> Imports,ImmutableArray<RecipeVersionLink> Versions,ImmutableArray<WorkshopModernization> Modernizations,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] CapitalTradeRules? Trade=null);
+public sealed record CapitalTradeRules(int ShortagePeriods=1, int CyclePeriods=6, int PriceSwingPercent=6,
+    int VolumeSwingPercent=30, int SpreadPercent=100, bool Enabled=true);
 public sealed record ImportStock(string ItemId,long Remaining,long NextRefreshTick);
 public sealed record ImportPickup(ParticipantId Owner,InventoryId Inventory);
 public sealed record WorkshopTechnology(long Workshop,int Version);

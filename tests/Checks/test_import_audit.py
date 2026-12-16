@@ -29,6 +29,28 @@ class ImportAuditTests(unittest.TestCase):
     def test_paid_stock_refill_and_partial_physical_pickup(self):
         self.assertEqual(verify_imports(*example()), 9375)
 
+    def test_trade_cycle_uses_public_price_cap_and_only_recalls_unsold_stock(self):
+        values = example()
+        config, state, content, events, ledger, tape, public = values
+        # Same seed, product, prices and quantities as the C# checkpoint test.
+        config.update(seed=7, items=[dict(id='steel', basePriceMinor=2500)])
+        config['economy']['productionContent']['trade'] = {'enabled': True}
+        state['tick'] = 2400
+        events[0]['amountMinor'] = ledger[0]['amountMinor'] = 3 * 2969
+        events[-1].update(quantity=0, reasonCode='ImportShortage')
+        events.insert(-1, dict(type='ImportStockRecalled', tick=1200, phase=0, itemId='steel', quantity=9, amountMinor=0))
+        events.append(dict(type='ImportRestocked', tick=2400, phase=0, itemId='steel', quantity=13, amountMinor=0))
+        content['imports'][0].update(remaining=13, nextRefreshTick=3600)
+        self.assertEqual(verify_imports(*values), 8907)
+        action = tape[0]['command']['action']
+        action['maximumPriceMinor'] = 2968
+        with self.assertRaises(AssertionError):
+            verify_imports(*values)
+        action['maximumPriceMinor'] = 2969
+        events.pop(2)
+        with self.assertRaises(AssertionError):
+            verify_imports(*values)
+
     def test_bad_exports_are_rejected(self):
         def corrupt(which):
             values = example()

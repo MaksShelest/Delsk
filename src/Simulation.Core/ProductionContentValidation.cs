@@ -21,6 +21,14 @@ public static partial class ScenarioValidation
             throw new ArgumentException("Production content requires development/workshops/terminal");
         if(c.Imports.Select(i=>i.ItemId).Distinct().Count()!=c.Imports.Length||c.Imports.Any(i=>!s.Items.Any(item=>item.Id==i.ItemId)||i.Package<=0||i.Package>1000000||i.RefreshTicks<1||i.UnitPriceMinor<=0))
             throw new ArgumentException("Invalid finite import supply");
+        if (c.Trade is { } trade &&
+            (trade.CyclePeriods is < 3 or > 24 || trade.ShortagePeriods is < 0 or > 2 ||
+             trade.ShortagePeriods >= trade.CyclePeriods || trade.PriceSwingPercent is < 0 or > 20 ||
+             trade.VolumeSwingPercent is < 0 or > 80 || trade.SpreadPercent is < 25 or > 250 ||
+             c.Imports.Any(i => i.RefreshTicks > 1_000_000 ||
+                 i.UnitPriceMinor < 2 || i.UnitPriceMinor > long.MaxValue / (6 * i.Package) ||
+                 s.Items.Single(item => item.Id == i.ItemId).BasePriceMinor > i.UnitPriceMinor)))
+            throw new ArgumentException("Invalid external trade cycle");
         if(c.Versions.Select(v=>v.RecipeId).Distinct().Count()!=c.Versions.Length||c.Versions.Length!=s.Recipes.Length)throw new ArgumentException("Invalid recipe version mapping");
         foreach(var v in c.Versions)
         {
