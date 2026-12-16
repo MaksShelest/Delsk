@@ -73,8 +73,15 @@ public partial class DevelopmentPanel : VBoxContainer
             var b=view.Buildings.SingleOrDefault(b=>b.Id.Value==_building);Visible=b?.Kind==BuildingKind.Production;if(!Visible)return;
             var type=_scenario.BuildingTypes!.Single(t=>t.Id==b!.TypeId);var xp=d.Experience.Single(e=>e.Industry==b!.TypeId);var level=type.Levels.Single(l=>l.Level==b!.Level);var next=type.Levels.SingleOrDefault(l=>l.Level==b!.Level+1);
             var project=d.Projects.SingleOrDefault(p=>p.BuildingId==_building);var e=view.Enterprises.Single(x=>x.Id.Value==_building);bool preparing=d.Preparing.Contains(_building);
-            _status.Text=$"{xp.Total} XP · "+L("общая технология владельца ","owner's shared technology ")+xp.TechnologyLevel+"\n"+L("Этот корпус: уровень ","This building: level ")+$"{b!.Level} · {b.Footprint.Length} "+L("клеток · мест ","cells · places ")+level.WorkshopSlots+$" · {level.InputCapacity}/{level.OutputCapacity}"+"\n"+
-                (next is null?L("Максимальный корпус.","Maximum building size."):L("Следующая ступень: ","Next tier: ")+$"{next.Level} · {d.Rules.ExpansionThreshold(type.Id,next.Level)} XP · {next.Footprint.Length} "+L("клеток · мест ","cells · places ")+next.WorkshopSlots+$" · {next.InputCapacity}/{next.OutputCapacity}\n"+PlayerText.Money(next.PriceMinor, _language)+" + "+string.Join(", ",next.Materials.Select(m=>PlayerText.Item(_language,m.ItemId)+" ×"+m.Quantity))+L(" · активных тиков "," · active ticks ")+next.ConstructionTicks+L(". Земля оплачивается отдельно. Материалы — со входа; новые места оснащаются отдельно.",". Land is paid separately. Materials come from input; new places need separate outfitting."))+"\n"+
+            string Layout(int cells, int slots, long input, long output) =>
+                L(" · клеток "," · cells ") + cells + L(" · мест для цехов "," · workshop slots ") + slots +
+                L(" · вход/выход "," · input/output ") + input + "/" + output;
+            _status.Text=$"{xp.Total} XP · "+L("общая технология владельца ","owner's shared technology ")+xp.TechnologyLevel+"\n"+
+                L("Текущий уровень ","Current level ")+b!.Level+Layout(b.Footprint.Length,level.WorkshopSlots,level.InputCapacity,level.OutputCapacity)+"\n"+
+                (next is null?L("Максимальный корпус.","Maximum building size."):
+                    L("Следующий уровень ","Next level ")+$"{next.Level} · {d.Rules.ExpansionThreshold(type.Id,next.Level)} XP"+
+                    Layout(next.Footprint.Length,next.WorkshopSlots,next.InputCapacity,next.OutputCapacity)+"\n"+
+                    PlayerText.Money(next.PriceMinor, _language)+" + "+string.Join(", ",next.Materials.Select(m=>PlayerText.Item(_language,m.ItemId)+" ×"+m.Quantity))+L(" · активных тиков "," · active ticks ")+next.ConstructionTicks+L(". Земля оплачивается отдельно. Материалы — со входа; новые места оснащаются отдельно.",". Land is paid separately. Materials come from input; new places need separate outfitting."))+"\n"+
                 (project is null?preparing?L("Подготовка: завершаются начатые партии; новые не запускаются.","Preparing: current batches finish; new batches do not start."):"":L("Стройка: осталось ","Construction: remaining ")+(project.CompletesTick-view.Tick)+L(" активных тиков. Отмена — в разделе сноса с расчётом возврата."," active ticks. Cancel through the demolition preview and recovery calculation."));
             if(next is not null&&project is null)
             {

@@ -383,7 +383,7 @@ public partial class E54ExperienceProbe : Control
         await Shot("equipment");
     }
     // Только для дополнительной проверки маршрута. Обычный сценарий не вызывает эту ветвь.
-    private async Task Logistics()
+    private async Task<(Cell Saw, Cell Warehouse)> PrepareFactories()
     {
         var live=Session.Engine.Configuration();
         var lots=live.Layout!.IndustrialLots.Take(2).ToArray();
@@ -410,6 +410,130 @@ public partial class E54ExperienceProbe : Control
         await Frames();
         Check(View.Buildings.Length==2,"prepared before tick one: 10000 coins, sawmill and warehouse, two owned lots");
 
+        return (saw,warehouse);
+    }
+
+    private async Task PaidExpansion()
+    {
+        var (saw, warehouse) = await PrepareFactories();
+        var input=View.Enterprises.Single().InputId;
+        var output=View.Enterprises.Single().OutputId;
+        var store=View.Buildings.Single(b=>b.Id.Value==9).InputId;
+        var bag=View.Participant.InventoryId;
+        // Первое голосование выполняет кнопка, в следующих турах работает обычный Step пробы.
+        Session.SetPaused(false);
+        while (!Session.Engine.WaitingForBallots && View.Tick<650) Session.Step();
+        Session.SetPaused(true);
+        Call("Refresh");
+        await Frames();
+        Check(Session.Engine.WaitingForBallots && View.Elections.Voting!.Awaiting.Contains(Human),"ballot ready");
+        await Shot("ballot");
+        var panel=Field<VotingPanel>("_votingPanel");
+        var button=VisibleNodes<Button>(panel).First(b=>!b.Disabled && b.Text.StartsWith("Отдать голос"));
+        long votingTick=View.Tick;
+        await Click(button);
+        Session.PumpVoting();
+        Call("Refresh");
+        await Frames();
+        Check(Session.CommandTape.Any(c=>c.Command.ActorId==Human && c.Command.Action.Kind==ActionKind.SetVoteChoice)
+            && View.Tick==votingTick && (View.Elections.Voting is null || !View.Elections.Voting.Awaiting.Contains(Human)),
+            "ballot accepted at frozen tick "+votingTick);
+        await Shot("voted");
+        Move(View.Fleet!.Dealer);
+        Accepted(Session.Send(Human,new(ActionKind.BuyHandcart)));
+        Walk(saw);
+        Accepted(Session.Send(Human,new(ActionKind.SetProductionEnabled, Enterprise:View.Enterprises.Single().Id, Enabled:true)));
+        // Во время выгрузки машина может временно занять вход терминала.
+        void Walk(Cell cell)
+        {
+            for(int i=0; i<20 && View.Participant.Position!=cell; i++)
+            {
+                string id=Session.Send(Human,PlayerDesk.Move(cell.X,cell.Z));
+                Advance(()=>Session.Engine.Result(id)!=null && !View.Participant.Busy);
+                var result=Session.Engine.Result(id)!;
+                if(result.Status==ResultStatus.Accepted) break;
+                Check(result.ReasonCode=="NoPath", "busy route "+result.ReasonCode);
+                long next=View.Tick+12;
+                Advance(()=>View.Tick>=next);
+            }
+            Check(View.Participant.Position==cell,"reached "+cell);
+        }
+        long Quantity(InventoryId i,string item)=>View.Inventories.Single(x=>x.Id==i).Stock.Where(t=>t.ItemId==item).Sum(t=>t.Quantity-t.Reserved);
+        long XP()=>View.Development!.Experience.Single(x=>x.Industry=="woodworking").Total;
+        long target=View.Development!.Rules.ExpansionThreshold("woodworking",2);
+        void Carry(InventoryId src, InventoryId dst,string item,long count)
+        {
+            Accepted(Session.Send(Human,PlayerDesk.Transfer(src.Value,dst.Value,item,count)));
+        }
+        int loop=0;
+        while(XP()<target && loop++<75)
+        {
+            Walk(saw);
+            if(Quantity(output,"plank")>=96)
+            {
+                for(int i=0;i<3;i++)
+                {
+                    Carry(output,bag,"plank",24);
+                    Walk(warehouse);
+                    Carry(bag,store,"plank",24);
+                    Walk(saw);
+                }
+            }
+            var forest=FriendlyGuidance.GatherSite(View,"ru","wood")!;
+            Cell at=new(forest.X,forest.Z);
+            Walk(at);
+            var tree=View.Resources.Single(r=>r.Position==at && r.ItemId=="wood");
+            long amount=Math.Min(24,tree.Stock-tree.Reserved);
+            if(amount<1) continue;
+            Accepted(Session.Send(Human,new(ActionKind.Harvest,ItemId:"wood",Quantity:amount)));
+            Walk(saw);
+            Carry(bag,input,"wood",amount);
+            GD.Print("step ",View.Tick," XP ",XP(),"/",target, " In ",Quantity(input,"wood"), " out ",Quantity(output,"plank"));
+        }
+        Check(XP()>=target,"earned XP "+XP());
+        while(Quantity(input,"plank")<30)
+        {
+            long take=Math.Min(24,30-Quantity(input,"plank"));
+            long left=Quantity(output,"plank");
+            if(left>=take)Carry(output,bag,"plank",take);
+            else {Walk(warehouse);Carry(store,bag,"plank",take);Walk(saw);}
+            Carry(bag,input,"plank",take);
+        }
+        Walk(View.ProductionContent!.Terminal);
+        Accepted(Session.Send(Human,new(ActionKind.BuyImport,ItemId:"steel",Quantity:28)));
+        for(int i=0;i<3;i++)
+        {
+            Walk(View.ProductionContent!.Terminal);
+            long q=i<2?12:4;
+            Carry(View.ProductionContent!.Pickup!.Value,bag,"steel",q);
+            Walk(saw);
+            Carry(bag,input,"steel",q);
+        }
+        await Context("card:8");
+        await Click("WoodworkingNav_development");
+        await Shot("before-expansion");
+        if(View.Enterprises.Single().Enabled)
+        {
+           await Click("Development_prepare");
+           Accepted();
+           Advance(()=>!View.Enterprises.Single().Enabled);
+        }
+        GD.Print("Development ",Find<Label>("DevelopmentStatus").Text);
+        long cash=View.CashMinor;
+        Check(Quantity(input,"plank")==30 && Quantity(input,"steel")==28, "materials on site");
+        await Shot("ready-expansion");
+        await Click("Development_expand");
+        Accepted();
+        Check(View.CashMinor==cash-40000,"paid level 2 cost "+(cash-View.CashMinor));
+        Check(Quantity(input,"plank")==0 && Quantity(input,"steel")==0,"construction materials consumed");
+        Advance(()=>View.Enterprises.Single().Level==2);
+        Check(View.Enterprises.Single().Level==2,"upgrade complete at t"+View.Tick);
+        await Shot("upgraded");
+    }
+
+    private async Task Logistics()
+    {
+        var (saw, warehouse) = await PrepareFactories();
         var forest=FriendlyGuidance.GatherSite(View,"ru","wood")!;
         Move(new(forest.X,forest.Z));
         Accepted(Session.Send(Human,new(ActionKind.Harvest,ItemId:"wood",Quantity:8)));
@@ -507,10 +631,11 @@ public partial class E54ExperienceProbe : Control
             // Пропускаем только промежуточную отрисовку software GL. Ввод проходит через обычную сцену.
             RenderingServer.RenderLoopEnabled=false;
             MouseFilter = MouseFilterEnum.Ignore;
-            bool logistics=args.Contains("logistics");
-            await Start(before,logistics);
+            bool logistics=args.Contains("logistics"), expansion=args.Contains("expansion");
+            await Start(before,logistics||expansion);
             bool equipment=args.Contains("equipment"), oldScreens=before&&args.Contains("screens");
-            if(logistics)await Logistics();
+            if(expansion)await PaidExpansion();
+            else if(logistics)await Logistics();
             else if(equipment)await Equipment();
             else if(oldScreens)
             {
@@ -532,7 +657,7 @@ public partial class E54ExperienceProbe : Control
                 .OrderBy(g=>g.Key.Value).Select(g=>new { actor=g.Key.Value,commands=g.Count(),
                     kinds=g.GroupBy(c=>c.Command.Action.Kind.ToString()).ToDictionary(k=>k.Key,k=>k.Count()) }).ToArray();
             Check(npc.Length==3,"three active NPCs in ordinary session");
-            if(!before&&!equipment&&!logistics) await Resume();
+            if(!before&&!equipment&&!logistics&&!expansion) await Resume();
             File.WriteAllText(Path.Combine(_output,"native.json"),JsonSerializer.Serialize(new
                 { status="succeeded", ticks=View.Tick, hash=Session.Engine.ComputeStateHash(),npc,checks=_checks,pressed=_pressed }));
             _game.QueueFree();
