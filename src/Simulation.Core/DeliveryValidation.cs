@@ -105,10 +105,18 @@ public sealed partial class SimulationEngine
                 if (held != (d.CapacityForecast?0:checked(d.RemainingQuantity * _items[d.ItemId].UnitVolume)))
                     throw new InvalidOperationException("Delivery capacity reservation mismatch");
             }
-            long prepared = _serviceOrders.Values.Where(o=>o.Active&&o.Quote.Terms.ContractId==d.Id).Sum(o=>SourceRemaining(o))+_logistics.Values.Where(l=>l.Trip?.ContractId==d.Id).Sum(l=>FreightRemainingSource(l.Trip!)) +
-                _transfers.Values.Where(t=>t.Kind=="Delivery" && t.Contract==d.Id).Sum(t=>t.Remaining);
-            long transit = _serviceRuns.Values.Where(r=>_serviceOrders[r.Order].Active&&_serviceOrders[r.Order].Quote.Terms.ContractId==d.Id).Sum(r=>r.Cargo)+_logistics.Values.Where(l=>l.Trip?.ContractId==d.Id).Sum(l=>l.Trip!.Freight!.Cargo);
-            if (d.PreparedQuantity != (active ? prepared : 0) || d.InTransitQuantity != (active ? transit : 0))
+            // По закрытому обязательству доли должны быть нулевыми. Груз может
+            // ещё возвращаться домой, он уже не покрывает этот договор.
+            long prepared = 0, transit = 0;
+            if (active)
+            {
+                prepared = checked(_serviceOrders.Values.Where(o => o.Active && o.Quote.Terms.ContractId == d.Id).Sum(SourceRemaining)
+                    + _logistics.Values.Where(l => l.Trip?.ContractId == d.Id).Sum(l => FreightRemainingSource(l.Trip!))
+                    + _transfers.Values.Where(t => t.Kind == "Delivery" && t.Contract == d.Id).Sum(t => t.Remaining));
+                transit = checked(_serviceRuns.Values.Where(r => _serviceOrders[r.Order].Active && _serviceOrders[r.Order].Quote.Terms.ContractId == d.Id).Sum(r => r.Cargo)
+                    + _logistics.Values.Where(l => l.Trip?.ContractId == d.Id).Sum(l => l.Trip!.Freight!.Cargo));
+            }
+            if (d.PreparedQuantity != prepared || d.InTransitQuantity != transit)
                 throw new InvalidOperationException("Delivery trip quota mismatch");
             ValidateDeliveryLedger(d);
         }
@@ -128,25 +136,52 @@ public sealed partial class SimulationEngine
         // Сверяем обе стороны каждого счёта, включая проводки с неизвестной причиной.
         var escrow = _economy.StatementOf(d.EscrowAccount.Value).Rows;
         var bond = _economy.StatementOf(d.BondAccount.Value).Rows;
-        var funding = escrow.Where(l => l.CreditAccount == d.EscrowAccount.Value).ToArray();
-        var collateral = bond.Where(l => l.CreditAccount == d.BondAccount.Value).ToArray();
-        var payments = escrow.Where(l => l.DebitAccount == d.EscrowAccount.Value);
-        var release = bond.Where(l => l.DebitAccount == d.BondAccount.Value);
-        if (funding.Length != 1 || funding[0].Reason != "DeliveryFunding" || funding[0].DebitAccount != d.BuyerAccount.Value ||
-            funding[0].Tick != d.CreatedTick || funding[0].AmountMinor != checked(d.Quantity * d.UnitPriceMinor) ||
-            collateral.Length != (d.BondMinor > 0 ? 1 : 0) || collateral.Any(l => l.Reason != "DeliveryBond" ||
-                l.DebitAccount != supplier || l.AmountMinor != d.BondMinor || l.Tick != d.CreatedTick) ||
-            payments.Any(l => l.Tick <= d.CreatedTick || l.Tick > d.DeadlineTick ||
-                (l.Reason == "DeliveryPayment" ? l.CreditAccount != supplier :
-                    l.Reason != "DeliveryRefund" || l.CreditAccount != d.BuyerAccount.Value || l.Tick != d.DeadlineTick)) ||
-            release.Any(l => l.Tick <= d.CreatedTick || l.Tick != d.ClosedTick ||
-                (l.Reason == "DeliveryBondReturn" ? l.CreditAccount != supplier : l.Reason != "DeliveryFine" ||
-                    l.CreditAccount != (d.Buyer is null ? _capitalCompensation : d.BuyerAccount.Value))) ||
-            payments.Where(l => l.Reason == "DeliveryPayment").Sum(l => l.AmountMinor) != d.PaidMinor ||
-            payments.Where(l => l.Reason == "DeliveryRefund").Sum(l => l.AmountMinor) != d.RefundedMinor ||
-            release.Where(l => l.Reason == "DeliveryFine").Sum(l => l.AmountMinor) != d.FineMinor ||
-            release.Where(l => l.Reason == "DeliveryBondReturn").Sum(l => l.AmountMinor) != d.BondReturnedMinor)
-            throw new InvalidOperationException("Delivery ledger mismatch");
+        // Обе выписки короткие, но закрытых договоров за партию могут быть
+        // сотни. Один проход без промежуточных массивов и повторных выборок.
+        static void Require(bool ok)
+        {
+            if (!ok) throw new InvalidOperationException("Delivery ledger mismatch");
+        }
+        int funding = 0, collateral = 0;
+        long paid = 0, refunded = 0, fines = 0, returned = 0;
+        foreach (var row in escrow)
+        {
+            if (row.CreditAccount == d.EscrowAccount.Value)
+                Require(++funding == 1 && row.Reason == "DeliveryFunding" && row.DebitAccount == d.BuyerAccount.Value
+                    && row.Tick == d.CreatedTick && row.AmountMinor == checked(d.Quantity * d.UnitPriceMinor));
+            if (row.DebitAccount != d.EscrowAccount.Value) continue;
+            Require(row.Tick > d.CreatedTick && row.Tick <= d.DeadlineTick);
+            if (row.Reason == "DeliveryPayment")
+            {
+                Require(row.CreditAccount == supplier);
+                paid = checked(paid + row.AmountMinor);
+            }
+            else
+            {
+                Require(row.Reason == "DeliveryRefund" && row.CreditAccount == d.BuyerAccount.Value && row.Tick == d.DeadlineTick);
+                refunded = checked(refunded + row.AmountMinor);
+            }
+        }
+        foreach (var row in bond)
+        {
+            if (row.CreditAccount == d.BondAccount.Value)
+                Require(++collateral == 1 && row.Reason == "DeliveryBond" && row.DebitAccount == supplier
+                    && row.AmountMinor == d.BondMinor && row.Tick == d.CreatedTick);
+            if (row.DebitAccount != d.BondAccount.Value) continue;
+            Require(row.Tick > d.CreatedTick && row.Tick == d.ClosedTick);
+            if (row.Reason == "DeliveryBondReturn")
+            {
+                Require(row.CreditAccount == supplier);
+                returned = checked(returned + row.AmountMinor);
+            }
+            else
+            {
+                Require(row.Reason == "DeliveryFine" && row.CreditAccount == (d.Buyer is null ? _capitalCompensation : d.BuyerAccount.Value));
+                fines = checked(fines + row.AmountMinor);
+            }
+        }
+        Require(funding == 1 && collateral == (d.BondMinor > 0 ? 1 : 0) && paid == d.PaidMinor
+            && refunded == d.RefundedMinor && fines == d.FineMinor && returned == d.BondReturnedMinor);
     }
     private void AddExpectedDeliveryHolds(Dictionary<(long Inventory, string Hold), long> capacity,
         Dictionary<(long Account, string Hold), long> money)
