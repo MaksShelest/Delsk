@@ -83,11 +83,11 @@ public partial class Playfield
                 break;
             case InputEventMouseButton {Pressed:true,ButtonIndex:MouseButton.WheelUp or MouseButton.WheelDown} wheel:
                 _stage.ZoomView(wheel.ButtonIndex==MouseButton.WheelUp?.85f:1.18f);
-                _saveViewDelay=.4f;
+                CameraChanged();
                 break;
             case InputEventMagnifyGesture gesture when _cameraFingers.Count==0 && gesture.Factor>0:
                 _stage.ZoomView(1/gesture.Factor);
-                _saveViewDelay=.4f;
+                CameraChanged();
                 break;
             case InputEventMouseButton {Pressed:true,ButtonIndex:MouseButton.Left} click when !_rightDrag:
                 PickWorld(click.Position);
@@ -107,10 +107,16 @@ public partial class Playfield
         _stage.Pick(position/_view.Size*(Vector2)viewport.Size);
     }
 
+    private void CameraChanged()
+    {
+        _saveViewDelay=.4f;
+        if (_tutorial.Note(Lesson.Camera)) { SaveCityExperience(); Refresh(); }
+    }
+
     private void RotateCamera(float pixels)
     {
         _stage!.Orbit(-pixels*Mathf.Tau/Mathf.Max(480,_view!.Size.X));
-        _saveViewDelay=.4f;
+        CameraChanged();
     }
 
     private void CaptureCamera(InputEvent e)
@@ -148,7 +154,7 @@ public partial class Playfield
                     if(Mathf.Min(before,after)>12)
                     {
                         _stage.ZoomView(before/after);
-                        _saveViewDelay=.4f;
+                        CameraChanged();
                     }
                 }
                 break;

@@ -178,12 +178,14 @@ public partial class Playfield
         _goalTitle=TabletDesign.Heading("",17);_goalTitle.Name="StarterGoalTitle";_goalTitle.SizeFlagsHorizontal=SizeFlags.ExpandFill;
         _goalHint=new Label{Name="StarterGoalHint",AutowrapMode=TextServer.AutowrapMode.WordSmart,Visible=false,MaxLinesVisible=6,TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis};_goalHint.AddThemeColorOverride("font_color",new Color("24312d"));
         _goalWhere=new Button{Name="StarterGoalWhere",Text=L("К цели","Go"),CustomMinimumSize=new(0,36)};
-        _goalWhere.Pressed+=()=>{if(_goalStep is {} step)ShowGuide(step);};
+        _goalWhere.Pressed+=GoToGoal;
         _goalMore=new Button{Name="StarterGoalMore",Text=L("Ещё","More"),CustomMinimumSize=new(0,36)};
         _goalMore.Pressed+=()=>{_goalOpen=!_goalOpen;Refresh();};
         var hide=new Button{Name="StarterGoalHide",Text="×",CustomMinimumSize=new(36,36),TooltipText=L("Скрыть подсказку","Hide the hint")};
         hide.Pressed+=()=>{_guideVisible=false;SaveInterface();Refresh();};
-        var goalRow=TabletDesign.Flow();goalRow.AddChild(_goalWhere);goalRow.AddChild(_goalMore);goalRow.AddChild(hide);
+        _lessonButton = new Button { Name="TutorialOpen", CustomMinimumSize=new(44,36), Visible=false };
+        _lessonButton.Pressed += OpenCityJourney;
+        var goalRow=TabletDesign.Flow();goalRow.AddChild(_goalWhere);goalRow.AddChild(_goalMore);goalRow.AddChild(_lessonButton);goalRow.AddChild(hide);
         goal.AddChild(_goalTitle);goal.AddChild(goalRow);goal.AddChild(_goalHint);
         _goalBar=new PanelContainer{Name="StarterGoal",MouseFilter=MouseFilterEnum.Stop,Visible=false,Theme=CompactTabletDesign.ForPlayer(true)};
         _goalBar.AddThemeStyleboxOverride("panel",new StyleBoxFlat{BgColor=new Color("f7f4ea"),ContentMarginLeft=8,ContentMarginRight=8,ContentMarginTop=2,ContentMarginBottom=2,CornerRadiusTopLeft=8,CornerRadiusTopRight=8,CornerRadiusBottomRight=8,CornerRadiusBottomLeft=8});
@@ -250,7 +252,7 @@ public partial class Playfield
             ? _bottomChrome.Position.Y-8 : view.Y-(float)safe.Bottom-12;
         bool clear=_contextActions?.Expanded!=true && _roadWorkCard==null && !_tabletState.IsOpen && _helpOverlay==null;
         bool selected=clear && (_tooltip?.Visible==true || _openPlot?.Visible==true || _openStorage?.Visible==true);
-        bool goals=clear && _friendly && _guideVisible && _goalStep!=null && _surface==Surface.Play;
+        bool goals=clear && !_tutorial.Disabled && _provincial?.Visible!=true && _friendly && _guideVisible && _goalStep!=null && _surface==Surface.Play;
         bool stacked=available<560;
         float width=stacked?available:Math.Min(340,available*.54f-8);
         if(_goalHint!=null)_goalHint.MaxLinesVisible=view.Y<480?2:6;
@@ -321,7 +323,7 @@ public partial class Playfield
     {
         if(_goalBar is null||_goalTitle is null||_goalHint is null||_goalWhere is null)return;
         _goalStep=_session is null?null:FriendlyGuidance.Read(view,_scenario,_language,_cityRead.Noted("sale"));
-        bool show=_friendly&&_guideVisible&&_goalStep is not null&&_surface==Surface.Play&&!_tabletState.IsOpen&&_helpOverlay is null;
+        bool show=!_tutorial.Disabled&&_friendly&&_guideVisible&&_goalStep is not null&&_surface==Surface.Play&&!_tabletState.IsOpen&&_helpOverlay is null;
         _goalBar.Visible=show;
         if(_goalStep is not {} step||_goalMore is null)return;
         string title=StarterGoalUi.Title(step,_language);
@@ -347,6 +349,7 @@ public partial class Playfield
             _goalHint.Visible=true;
             _goalHint.Text=purchase.Details+(_goalOpen?"\n"+_goalHint.Text:"");
         }
+        RenderLesson(view);
         if (_hudBar is { } bar)
         {
             LayoutCityHud(bar);

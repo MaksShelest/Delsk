@@ -13,10 +13,16 @@ public partial class Playfield
     private string CityExperiencePath => Path.ChangeExtension(SavePath, ".ui.cfg");
     private void LoadCityExperience(string mode)
     {
-        _noticeViews.Clear();_cityNotices=[];_cityRead=new();_cityMapPreferences.Reset();_showOwnership=false;
+        _tutorial=new();_noticeViews.Clear();_cityNotices=[];_cityRead=new();_cityMapPreferences.Reset();_showOwnership=false;
         var file=new ConfigFile();
         if(file.Load(CityExperiencePath)!=Error.Ok &&
             (!SavedWorldStore.IsImported(_worldId!) || file.Load("user://city-experience-"+mode+".cfg")!=Error.Ok))return;
+        try
+        {
+            _tutorial = TutorialProgress.Restore(JsonSerializer.Deserialize<TutorialMemory>(
+                file.GetValue("ux","lessons","null").AsString()), _session.Engine.Tick);
+        }
+        catch (JsonException) { _tutorial = new(); }
         _showOwnership=file.GetValue("ux","ownership",false).AsBool();
         try
         {
@@ -30,12 +36,13 @@ public partial class Playfield
     {
         if (_worldId is null) return;
         var file=new ConfigFile();file.SetValue("ux","memory",JsonSerializer.Serialize(_cityRead.Capture()));file.SetValue("ux","map",JsonSerializer.Serialize(_cityMapPreferences.Capture()));file.SetValue("ux","ownership",_showOwnership);
+        file.SetValue("ux","lessons",JsonSerializer.Serialize(_tutorial.Capture(_session.Engine.Tick)));
         if(file.Save(CityExperiencePath)!=Error.Ok)_feedback=L("Не удалось сохранить настройки карты и памятки.","Could not save map and guide preferences.");
     }
     private void OpenCityNotices()
     {if(_surface!=Surface.Play)return;_tabletState.OpenNotices(PlayerDesk.Read(_session.Engine,_human));PrepareTablet();}
     private void OpenCityJourney()
-    {if(_surface!=Surface.Play)return;_tabletState.OpenTutorial(PlayerDesk.Read(_session.Engine,_human));PrepareTablet();}
+    {if(_surface!=Surface.Play)return;_provincial?.Hide();_tabletState.OpenTutorial(PlayerDesk.Read(_session.Engine,_human));PrepareTablet();}
     private void ReadCityNotice(CityNotice notice)
     {
         if(!notice.Unread)return;
@@ -57,6 +64,7 @@ public partial class Playfield
     private void UpdateCityExperience(PlayerView view)
     {
         foreach(var key in _noticeViews.Keys.ToArray())if(_session.Engine.Result(_noticeViews[key]) is {} result){if(result.Status==ResultStatus.Rejected)_tabletError=PlayerText.Reason(_language,result.ReasonCode);_noticeViews.Remove(key);}
+        UpdateTutorial(view);
         _cityNotices=CityNotices.Read(_scenario,view,_cityRead);
         _cityInbox?.ShowData(_cityNotices,view.Tick,WaitingCommand,_noticeViews.Keys.ToHashSet(StringComparer.Ordinal));
     }

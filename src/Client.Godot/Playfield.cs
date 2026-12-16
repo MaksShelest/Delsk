@@ -1001,6 +1001,7 @@ public partial class Playfield : Control
         world.AddChild(GameUi.Button("PauseMainMenu",L("Главное меню","Main menu"),()=>{if(TrySaveCurrent())ShowMaps();}));
         game.AddChild(GameUi.Hint(L("Игра","Game")));
         game.AddChild(GameUi.Button("OpenGameSettings",L("Настройки","Settings"),OpenGameSettings));
+        game.AddChild(GameUi.Button("PauseGuide",L("Обучение","Tutorial"),()=>{ContinueGame();OpenCityJourney();}));
         game.AddChild(GameUi.Button("PauseHelp",L("Справка","Help"),()=>OpenHelp()));
         game.AddChild(GameUi.Button("PauseQuit",T("menu.exit"),ExitGame));
 #if DEBUG || DELSK_DEVELOPER
@@ -1118,7 +1119,7 @@ public partial class Playfield : Control
     private void CatchPublicCursor()
     {
         var events = _session.Engine.PublicEventsSince(0);
-        NoteMilestones(events);
+        NoteMilestones(events,PlayerDesk.Read(_session.Engine,_human));
         _publicCursor = events.Length == 0 ? 0 : events[^1].Sequence;
         _effects.Reset(_publicCursor);_effects.Advance(0,true);
     }
@@ -1129,7 +1130,7 @@ public partial class Playfield : Control
         _effects.ObserveLabor(view.LaborMarket,_human.Value,_feedbackPreferences);
         _effects.Consume(events,_human.Value,_feedbackPreferences);
         if (events.Length == 0) return;
-        NoteMilestones(events);
+        NoteMilestones(events,view);
         _publicCursor = events[^1].Sequence;
         if (PlayerText.OwnHarvest(events, _human.Value, _language) is { } gain) _gain = gain;
         foreach (var done in events.Where(e => e.ActorId?.Value == _human.Value))
@@ -1150,13 +1151,14 @@ public partial class Playfield : Control
         }
     }
 
-    private void NoteMilestones(IEnumerable<PublicSimulationEvent> events)
+    private void NoteMilestones(IEnumerable<PublicSimulationEvent> events, PlayerView view)
     {
         bool changed = false;
         foreach (var done in events)
         {
-            if (done.ActorId?.Value != _human.Value || done.Type != "CapitalSaleSettled") continue;
-            if (_cityRead.Note("sale")) changed = true;
+            if (done.ActorId != _human) continue;
+            if (done.Type == "CapitalSaleSettled" && _cityRead.Note("sale")) changed = true;
+            if (_tutorial.Observe(done, view, _scenario)) changed = true;
         }
         if (changed) SaveCityExperience();
     }
