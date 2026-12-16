@@ -314,6 +314,15 @@ public sealed partial class SimulationEngine
         _dealerStock.AddRange(state.Stock); foreach (var v in state.Vehicles) _vehicles.Add(v.Id, v);
         _vehicleRequests.AddRange(state.Requests); _vehiclePurchases.AddRange(state.Purchases);
         if (!state.CatalogWaits.IsDefault) _catalogWaits.AddRange(state.CatalogWaits);
-        foreach (var v in state.Platforms) { var p = new PlatformState(v.Id, v.Building, v.Group.OwnerId.Value, Fleet.WageMinor) { Level = v.Level, Installation = v.Installation, LastWorkedTick = v.LastWorkedTick }; LoadGroup(p.Group, v.Group); _platforms.Add(p.Id, p); }
+        foreach (var v in state.Platforms)
+        {
+            var p = new PlatformState(v.Id, v.Building, v.Group.OwnerId.Value, Fleet.WageMinor)
+            {
+                Level = v.Level, Installation = v.Installation,
+                LastWorkedTick = v.LastWorkedTick, LastDemandTick = v.LastDemandTick
+            };
+            LoadGroup(p.Group, v.Group);
+            _platforms.Add(p.Id, p);
+        }
     }
 }

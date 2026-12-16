@@ -73,6 +73,7 @@ public sealed partial class SimulationEngine
         {
             if (e.Motion is not { } motion || motion.StartedTick >= Tick) continue;
             if (e.Mode != EquipmentMode.Automatic) { e.Reason = "UserPaused"; continue; }
+            if (Labor.Industrial is not null && e.Group.Wage == 0) { e.Reason = "NoPaidOffer"; continue; }
             if (e.Group.Headcount < e.Characteristics.MinimumCrew) { e.Reason = "BelowMinimumCrew"; continue; }
             if(Roads is not null){AdvanceRoadEquipment(e,motion);continue;}
             try

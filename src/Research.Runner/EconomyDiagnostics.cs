@@ -58,9 +58,10 @@ internal sealed class EconomyDiagnostics : IDisposable
     private sealed record RecoverySnapshot(int Version, long StartingTick, long Tick, string StateHash, long ObservedTicks,
         long PreviousOutput, UnitSnapshot[] Units, PhaseSnapshot[] Phases,
         MovementReport? Movement = null, long MotionStart = 0, Dictionary<long, VehicleActivity>? Vehicles = null,
-        Dictionary<long, long>? CartTicks = null);
+        Dictionary<long, long>? CartTicks = null, IndustrialHistory? Industrial = null);
 
     private readonly GameSession _session;
+    private readonly IndustrialMeasurements _industrial;
     private readonly string _output;
     private readonly Dictionary<Unit, History> _histories = [];
     private readonly Dictionary<ElectionMode, Phase> _phases = [];
@@ -80,7 +81,9 @@ internal sealed class EconomyDiagnostics : IDisposable
         _session = session;
         _output = output;
         _motionStart = _startingTick = session.Engine.Tick;
-        Observe(session.Engine.Inspect(), count: false);
+        var initial = session.Engine.Inspect();
+        IndustrialHistory? savedHistory = null;
+        Observe(initial, count: false);
         if (checkpoint is not null && File.Exists(RecoveryPath(checkpoint, session.Engine.Tick)))
         {
             var snapshot = JsonSerializer.Deserialize<RecoverySnapshot>(
@@ -88,6 +91,7 @@ internal sealed class EconomyDiagnostics : IDisposable
             if (snapshot is null || snapshot.Version != 1 || snapshot.Tick != session.Engine.Tick ||
                 snapshot.StateHash != session.Engine.ComputeStateHash() || snapshot.StartingTick + snapshot.ObservedTicks != snapshot.Tick)
                 throw new InvalidDataException("RecoveryEconomyDiagnosticsMismatch");
+            savedHistory = snapshot.Industrial;
             _startingTick = snapshot.StartingTick;
             _observedTicks = snapshot.ObservedTicks;
             _previousOutput = snapshot.PreviousOutput;
@@ -115,6 +119,7 @@ internal sealed class EconomyDiagnostics : IDisposable
                 _phases.Add(row.Mode, phase);
             }
         }
+        _industrial = new(session.Engine, initial, savedHistory, _movement);
         _session.StateSampled += OnState;
     }
 
@@ -129,7 +134,7 @@ internal sealed class EconomyDiagnostics : IDisposable
                 row.Value.AdvancedTicks, row.Value.TicksByReason, row.Value.Idle, row.Value.PersonalTicks)).ToArray(),
             _phases.Select(row => new PhaseSnapshot(row.Key, row.Value.Ticks, row.Value.WorkshopTicks, row.Value.AdvancedWorkshopTicks,
                 row.Value.EmployedTicks, row.Value.OutputUnits, row.Value.TicksByReason)).ToArray(),
-            _movement.Capture(), _motionStart, _vehicles, _cartTicks);
+            _movement.Capture(), _motionStart, _vehicles, _cartTicks, _industrial.History);
         string path = RecoveryPath(checkpoint, engine.Tick);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(snapshot, SimulationJson.Options));
@@ -143,7 +148,11 @@ internal sealed class EconomyDiagnostics : IDisposable
                 File.Delete(file);
     }
 
-    private void OnState(WorldView state) => Observe(state, count: true);
+    private void OnState(WorldView state)
+    {
+        Observe(state, count: true);
+        _industrial.Sample(state);
+    }
 
     private void ObserveTransport(WorldView state, bool count)
     {
@@ -243,6 +252,7 @@ internal sealed class EconomyDiagnostics : IDisposable
         var data = new
         {
             Version = 1, Status = status, StartingTick = _startingTick, state.Tick, ObservedTicks = _observedTicks,
+            Industrial = _industrial.History,
             Movement = _movement.Capture(), MotionStart = _motionStart, Vehicles = _vehicles, CartTicks = _cartTicks,
             StateHash = engine.ComputeStateHash(), Valuation = engine.PublicEconomy().ValuationVersion, Phases = _phases,
             Participants = state.Participants.Select(p => new { Actor = p.Id.Value, Capital = engine.CapitalOf(p.Id) }),

@@ -19,7 +19,7 @@ internal static class StarterGoalUi
         {
             "program" => L("Программа оплатит участок, стройку и первую партию.", "The program covers land, construction and the first batch."),
             "program-land" => L("На отмеченной клетке можно купить сразу все шесть клеток.", "Buy all six cells from the marked spot."),
-            "program-supply" => L("На терминале заберите материалы и сырьё для первой партии.", "Pick up building materials and your first batch of inputs at the terminal."),
+            "program-supply" => L("Получите поставку на терминале, затем загрузите материалы.", "Claim your supply at the terminal, then load the materials."),
             "find" => L("Встаньте на отмеченную клетку и начните добычу.", "Go to the marked cell and start gathering."),
             "harvest" => L("Дождитесь окончания добычи, чтобы товар попал в рюкзак.", "Wait for gathering to finish so the goods reach your backpack."),
             "sell" => L("На терминале выберите заказ на ваш товар.", "At the terminal, choose an order for your goods."),

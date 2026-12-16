@@ -210,6 +210,8 @@ def final_actor(folder, actor):
                 publicCapital=next((d['capitalMinor'] for d in city.get('participants', []) if ident(d['actor'])==actor), None),
                 valuation=city.get('valuationVersion'), inventories=owned(state['inventories']), plots=owned(state['plots']),
                 buildings=owned(state['buildings']), enterprises=owned(state['enterprises']),
+                recipeStaff={r['id']: dict(full=r.get('requiredStaff'), minimum=r.get('minimumStaff'))
+                             for r in scenario.get('recipes', [])},
                 equipment=owned(state['equipment']), vehicles=owned(fleet.get('vehicles', []), 'owner'),
                 groups=groups, fundedOffers=offers if city.get('labor') else None,
                 laborHistory=labor_history(folder, actor),

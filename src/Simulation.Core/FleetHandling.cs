@@ -58,11 +58,27 @@ public sealed partial class SimulationEngine
         return _transfers.Values.Any(t => t.Source == b.Input || t.Destination == b.Input || t.Source == b.Output || t.Destination == b.Output) ||
             _logistics.Values.Any(l => l.Trip is { } t && (t.Freight!.GoodsSource.Value == b.Input || t.Freight.GoodsSource.Value == b.Output || t.Freight.Destination.Value == b.Input));
     }
-    private long PlatformPower(long inventory)
+    private string PlatformReadiness(PlatformState p)
+    {
+        if (Demolished(p.Building) || p.Installation is not null || p.Level >= 3 || p.Group.Wage <= 0) return "UserPaused";
+        if (Labor.Industrial is not { } settings) return "Ready";
+        // Запрос погрузки может полностью пройти между двумя шагами рынка труда.
+        // Пустая площадка без реального грузооборота не даёт бессрочного голоса.
+        return p.LastDemandTick > 0 && Tick - p.LastDemandTick <= Math.Max(settings.RetentionTicks, Labor.StepTicks)
+            ? "Ready" : "Waiting";
+    }
+
+    private long PlatformPower(long inventory, ServiceOrder? service = null)
     {
         var p = _platforms.Values.SingleOrDefault(p => !Demolished(p.Building) && (_buildings[p.Building].Input == inventory || _buildings[p.Building].Output == inventory));
         if (p is null || p.Installation is not null || p.LastWorkedTick == Tick) return 0;
+        if (service is not null && p.Group.Owner != service.Customer.Value && p.Group.Owner != service.Carrier.Value) return 0;
         var definition = Fleet!.Platforms.Single(u => u.Level == p.Level);
+        if (definition.Staff > 0 && Labor.Industrial is not null)
+        {
+            p.LastDemandTick = Tick;
+            if (p.Group.Wage == 0) return 0;
+        }
         if (definition.Staff > 0 && p.Group.Headcount < definition.Staff) return 0;
         long cost = definition.Staff == 0 ? definition.ServiceMinor : checked(p.Group.Headcount * p.Group.Wage);
         if (cost > _economy.Accounts[_actors[p.Group.Owner].Account].Available) return 0;

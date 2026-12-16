@@ -5,7 +5,7 @@ Author: Шелестов Максим Евгеньевич.
 import collections,csv,gzip,json,statistics,itertools
 from pathlib import Path
 
-CAPEX_REASONS={'Construction','BuildingUpgrade','PlotPurchase','ParcelPurchase','PlotReservation','VehiclePurchase','EquipmentPurchase','EquipmentUpgrade','LogisticsPurchase','LogisticsUpgrade','WorkshopOutfit','WorkshopModernization','RoadConstruction','ResourcePurchase','VehicleHandlingKit','LoadingPlatformUpgrade'}
+CAPEX_REASONS={'HandcartPurchase','Construction','BuildingUpgrade','PlotPurchase','ParcelPurchase','PlotReservation','VehiclePurchase','EquipmentPurchase','EquipmentUpgrade','LogisticsPurchase','LogisticsUpgrade','WorkshopOutfit','WorkshopModernization','RoadConstruction','ResourcePurchase','VehicleHandlingKit','LoadingPlatformUpgrade'}
 REVENUE_REASONS={'CapitalSettlement','DeliveryPayment','PickupPayment','RoadRevenue','RoadOrderReward','QuestReward','IndustryQuestReward','ProvincialOutputPurchase'}
 OPERATING_REASONS={'Wages','Energy','ResourceLease','HandlingService','HandlingWages','EquipmentTravelWages','LogisticsWages','RoadWages','ServiceDriverWages','RoadPrincipal','RoadPenalty','Demolition'}
 FINANCIAL_REASONS={'MarketEscrow','DeliveryFunding','DeliveryBond','DeliveryBondReturn','DeliveryRefund','PickupRefund','ServiceFunding','ServiceRefund','ServiceLateRefund','PlotReservationRefund'}
@@ -134,12 +134,22 @@ def measure(folder):
         m['physicalLevels'][str(level)]=m['physicalLevels'][str(level)] or e['tick']
         if level==1:m['firstProductionTick']=m['firstProductionTick'] or e['tick']
     development=load('development.json',{}) or {};xp=collections.defaultdict(collections.Counter);unlock={}
-    thresholds=json.loads((Path(__file__).resolve().parents[1]/'docs/vnext/data/BALANCE_VNEXT.json').read_text(encoding='utf-8'))['enterprise_tiers']
+    # В новых мирах фактические пороги хранятся в разрешённом сценарии самой попытки.
+    rules=(scenario.get('economy') or {}).get('development') or {}
+    if rules.get('expansionXp'):
+        thresholds=dict(enumerate([0,*rules['expansionXp']],1))
+    else:
+        tiers=json.loads((Path(__file__).resolve().parents[1]/'docs/vnext/data/BALANCE_VNEXT.json').read_text(encoding='utf-8'))['enterprise_tiers']
+        thresholds={t['level']:t['xp'] for t in tiers}
+    starters=thresholds.copy()
+    if rules.get('starterExpansionXp'):
+        starters[2]=rules['starterExpansionXp']
     for grant in sorted(development.get('grants',[]),key=lambda g:g['tick']):
         key=str(grant['owner'])+':'+grant['industry'];xp[key][grant['source']]+=grant['xp'];total=sum(xp[key].values())
-        levels=unlock.setdefault(key,{str(t['level']):0 if t['xp']==0 else None for t in thresholds})
-        for tier in thresholds:
-            if total>=tier['xp'] and levels[str(tier['level'])] is None:levels[str(tier['level'])]=grant['tick']
+        targets=starters if grant['industry'] in ('woodworking','food','dairy','materials') else thresholds
+        levels=unlock.setdefault(key,{str(n):0 if required==0 else None for n,required in targets.items()})
+        for n,required in targets.items():
+            if total>=required and levels[str(n)] is None:levels[str(n)]=grant['tick']
     ownership=collections.defaultdict(collections.Counter)
     for b in state.get('buildings',[]):
         if b.get('kind')=='Production':ownership[b['typeId']][str(identity(b['ownerId']))]+=1

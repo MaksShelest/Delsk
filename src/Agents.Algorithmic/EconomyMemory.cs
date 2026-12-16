@@ -66,6 +66,18 @@ public sealed partial class AlgorithmicController
     {
         var r=o.Map.Recipes.Single(r=>r.Id==e.RecipeId);if(o.OwnDeliveryContracts.Any(d=>d.Supplier==Actor&&d.ClosedTick is null&&d.ItemId==r.OutputItem&&d.UnprovidedQuantity>0))return true;
         if(o.Enterprises.Where(other=>other.Id!=e.Id).SelectMany(ProductionWorkplaces).Any(l=>o.Map.Recipes.Single(recipe=>recipe.Id==l.Unit.RecipeId).Uses(r.OutputItem)))return true;
+        if (o.Economics?.EnterpriseSupply is { IndustrialPlanning:true })
+        {
+            // Реальный состав бригады до первого найма может быть ниже минимума.
+            // Нулевая скорость ещё не начатой смены не является её себестоимостью.
+            var crew = o.EmploymentGroups.Single(g => g.Id == groupId);
+            long rate = Math.Max(crew.WageMinor, crew.PendingWageMinor ?? crew.WageMinor);
+            int people = Math.Clamp(Math.Max(crew.Headcount,HiringEconomics.ExpectedStaff(o,crew,rate)),
+                r.MinimumStaff,r.RequiredStaff);
+            long salePrice = o.CapitalOffers.Where(a => a.ItemId == r.OutputItem && a.RemainingQuantity > 0)
+                .Select(a => a.UnitPriceMinor).DefaultIfEmpty(BasePrice(o,r.OutputItem)).Max();
+            return salePrice*r.OutputQuantity > ProductionBatchCost(o,r,crew,people,ProductionTicks(o,r,people));
+        }
         if (UsesLiquidityProduction) return FundedBatch(o, e, r, o.EmploymentGroups.Single(g => g.Id == groupId));
         var offer=BestOffer(o,r.OutputItem,r.OutputQuantity,Inventory(o,e.OutputId).Position);if(o.Population==0)return false;
         if(offer is null&&o.Inventories.Any(i=>i.Stock.Any(s=>s.ItemId==r.OutputItem&&s.Quantity>0)))

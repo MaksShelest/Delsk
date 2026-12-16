@@ -16,7 +16,7 @@ public sealed partial class SimulationEngine
                 (i > 0 && e.Tick < _events[i - 1].Tick) || (e.ActorId.HasValue && !_actors.ContainsKey(e.ActorId.Value.Value))).Any())
             throw new CheckpointException("UncommittedJournal");
         long lastGrowth = checked((Tick / Labor.StepTicks * Labor.StepTicks) / Labor.GrowthPeriodTicks);
-        if (_lastGrowthPeriod != lastGrowth || _population != ExpectedPopulation(lastGrowth))
+        if (_lastGrowthPeriod != lastGrowth || !ValidPopulation(lastGrowth))
             throw new CheckpointException("InvalidPopulationSchedule");
         if (_economy.Accounts[_treasury].Kind != "Treasury" || _economy.Accounts[_wages].Kind != "WagesSink" ||
             _economy.Accounts[_capital].Kind != "CapitalBudget" ||

@@ -39,6 +39,9 @@ public sealed partial class SimulationEngine
     private readonly Dictionary<long, ProvincialSupportState> _provincial = new();
     private readonly Dictionary<string, long> _provincialTotals = new(StringComparer.Ordinal);
 
+    public InventoryId? ProvincialPickupOf(ParticipantId actor) =>
+        _provincial.TryGetValue(actor.Value, out var state) && state.SupplyCollected ? new InventoryId(state.SupplyInventory) : null;
+
     public ProvincialProgramView? ProvincialProgramOf(ParticipantId actor)
     {
         if (EconomyRules.ProvincialSupport is not { Applies: true } || ! _specializations.TryGetValue(actor.Value, out var chosen)) return null;

@@ -63,7 +63,12 @@ public partial class WorkshopPanel : VBoxContainer
             }
             var recipe=_scenario.Recipes.Single(r=>r.Id==w.RecipeId);var group=view.Employment.Single(g=>g.Id==w.GroupId);
             row.Title.Text=L("Цех ","Workshop ")+(Array.FindIndex(e.Workshops.ToArray(),x=>x.Id==w.Id)+1)+" · "+PlayerText.Item(_language,recipe.OutputItem);row.Current.ShowRecipe(recipe,_language);
-            row.Status.Name="WorkshopStatus_"+w.Id;row.Status.Text=GameUi.Reason(_language,w.ReasonCode)+" · "+L("Команда ","Crew ")+w.Staff+" / "+group.Capacity+" · "+w.ProductivityPercent+"%\n"+L("Ставка ","Wage ")+PlayerText.Money(group.WageMinor, _language)+(group.PendingWageMinor is {} pay?L(" → объявлено "," → pending ")+PlayerText.Money(pay, _language):"");
+            int full=view.Economy?.Workshops?.RecipeStaffing==true?recipe.RequiredStaff:group.Capacity;
+            int minimum=view.Economy?.Workshops?.StaffLimit is null?1:recipe.MinimumStaff;
+            row.Status.MouseFilter=MouseFilterEnum.Pass;
+            row.Status.TooltipText=L("Скорость показывает долю мощности при таком штате. Зарплата списывается только за работу.",
+                "Speed is the fraction of capacity with this crew. Pay applies only to actual work.");
+            row.Status.Name="WorkshopStatus_"+w.Id;row.Status.Text=GameUi.Reason(_language,w.ReasonCode)+" · "+L("Команда ","Crew ")+w.Staff+" / "+full+L(" · минимум "," · minimum ")+minimum+L(" · скорость "," · speed ")+w.ProductivityPercent+"%\n"+L("Ставка ","Wage ")+PlayerText.Money(group.WageMinor, _language)+(group.PendingWageMinor is {} pay?L(" → объявлено "," → pending ")+PlayerText.Money(pay, _language):"");
             row.Progress.MaxValue=Math.Max(1,w.WorkRequired);row.Progress.Value=w.WorkDone;
             Action(row.Actions,"work:"+w.Id,w.Enabled?L("Остановить цех","Stop workshop"):L("Запустить цех","Start workshop"),new(ActionKind.SetProductionEnabled,Enterprise:e.Id,WorkshopId:w.Id,Enabled:!w.Enabled),true);
             int technology=view.Development?.Experience.Single(x=>x.Industry==building.TypeId).TechnologyLevel??building.Level;

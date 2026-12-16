@@ -18,7 +18,8 @@ public partial class CurrentDealsPanel : VBoxContainer
     private readonly OptionButton _destination = new() { FocusMode = FocusModeEnum.None };
     private readonly OptionButton _seller = new() { FocusMode = FocusModeEnum.None };
     private readonly SpinBox _quantity = new() { MinValue = 1, MaxValue = 1000000, Value = 1, Step = 1 };
-    private readonly SpinBox _price = new() { MinValue = 1, MaxValue = 1000000, Value = 5, Step = 0.01 };
+    private readonly Label _budget = GameUi.Hint("");
+    private readonly SpinBox _price = new() { MinValue = 0.01, MaxValue = 1000000, Value = 5, Step = 0.01 };
     private readonly Button _buy;
     private readonly Button _propose;
     private readonly Dictionary<string, (Button Button, GameAction Action)> _buttons = [];
@@ -37,6 +38,7 @@ public partial class CurrentDealsPanel : VBoxContainer
         form.AddChild(_price); form.AddChild(_destination);
         _buy = Button(form, L("Опубликовать закупку", "Publish buy offer"), () => submit(new(ActionKind.CreateBuyOffer,
             Destination: _destinations[_destination.Selected], ItemId: Item, Quantity: Quantity, UnitPriceMinor: Price)));
+        form.AddChild(_budget);
         foreach(var actor in scenario.Participants)_seller.AddItem(WorldSkins.ActorName(actor.Id,language),checked((int)actor.Id));
         var political=new VBoxContainer();var politics=TabletDesign.Flow();political.AddChild(politics);politics.AddChild(_seller);AddChild(new UiDisclosure(L("Поддержка и выборы","Support & elections"),political));
         _propose = Button(politics, L("Предложить товар за поддержку", "Offer these goods for support"), () => submit(new(ActionKind.ProposeSupport,
@@ -49,7 +51,7 @@ public partial class CurrentDealsPanel : VBoxContainer
     private void RefreshInputs() { if (_view is not null) ShowData(_view,_pending); }
     private string Item => _scenario.Items[_item.Selected].Id;
     private long Quantity => (long)_quantity.Value;
-    private long Price => checked((long)Math.Round(_price.Value * 100, MidpointRounding.AwayFromZero));
+    private long Price => PlayerDesk.MinorFromCoins(_price.Value);
     public void ShowData(PlayerView view, bool pending)
     {
         _view = view; _pending = pending;
@@ -62,7 +64,13 @@ public partial class CurrentDealsPanel : VBoxContainer
             foreach(var b in view.Buildings)_destination.AddItem(GameUi.InventoryName(view,b.InputId.Value,_language));
             if (destinations.Length > 0) _destination.Select(Math.Max(0, Array.FindIndex(destinations, d => d.Value == old)));
         }
-        _buy.Disabled = pending || destinations.Length == 0;
+        decimal budget=(decimal)Price*Quantity;
+        string why=!view.TradingParticipants.Contains(view.Participant.Id)?L("Для заявки нужна своя лавка.","A buy offer requires your own shop."):
+            destinations.Length==0?L("Нужен склад для приёмки.","A delivery destination is required."):
+            budget>view.AvailableCashMinor?GameUi.Reason(_language,"NoMoney"):"";
+        _budget.Text=L("Деньги в резерве после публикации · ","Hold for this offer · ")+PlayerText.Money(budget,_language)+" "+why;
+        _buy.Disabled=pending||why.Length>0;
+        _buy.TooltipText=why;
         _propose.Disabled = pending || view.Elections.NextElectionId is null || view.Support.Rules is null || _seller.GetSelectedId() == view.Participant.Id.Value;
         _detail.Text = L("Компенсацию нужно физически доставить в общую торговую точку. Подпись возможна только после полной передачи.", "Physically deliver compensation to the common trading point. Signing requires the complete compensation.") + "\n" +
             string.Join("\n", view.Contracts!.Select(c => L("Договор #", "Contract #") + c.Id + " · " + PlayerText.Item(_language, c.ItemId) + $" {c.DeliveredQuantity}/{c.Quantity}" + L(" · срок ", " · due ") + c.DeadlineTick)) + "\n" +

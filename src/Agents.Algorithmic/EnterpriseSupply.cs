@@ -4,6 +4,11 @@ namespace Agents.Algorithmic;
 
 public sealed partial class AlgorithmicController
 {
+    // Ограничение исследовательского сценария. Действует только на следующем
+    // выборе цели после завершения плана. Не меняет наблюдения и правила мира.
+    internal sealed record ResearchInvestment(GameAction? Command = null,bool UseFleet = false,bool Expand = false);
+    internal Func<ControllerObservation,ResearchInvestment?>? InvestmentStudy { get; set; }
+
     // Когда работа физически закончилась, пересматриваем только следующий шаг.
     // Бронь и количество ещё раз проверяет Core. Заявка на продажу выбирается по прибытии.
     private ControllerDecision RunEnterprise(ControllerObservation o, EnterpriseSupplyRules rules, bool completed)
@@ -23,7 +28,9 @@ public sealed partial class AlgorithmicController
             _state = _state with { Business = history with { Trips = history.Trips + 1,
                 OwnerTicks = history.OwnerTicks + o.Tick - history.Departure,
                 Volume = history.Volume + leg.Quantity * Volume(o,leg.ItemId), Departure = 0 } };
-        var plan = PlanEnterprise(o,rules);
+        var research = InvestmentStudy?.Invoke(o);
+        var plan = research?.Command is { } command
+            ? One("InvestmentStudy",command.Kind.ToString(),1,command) : PlanEnterprise(o,rules,research);
         if (plan?.Goal == "SupplyProduction" && plan.Steps.Length > 1)
             _state = _state with { Business = (_state.Business ?? new()) with { Departure = o.Tick } };
         if (plan is null || plan.Goal == _state.BlockedGoal && o.Tick < _state.BlockedUntilTick)
@@ -39,7 +46,7 @@ public sealed partial class AlgorithmicController
         return new(goal,reason,1,steps.ToArray());
     }
 
-    private Candidate? PlanEnterprise(ControllerObservation o, EnterpriseSupplyRules rules)
+    private Candidate? PlanEnterprise(ControllerObservation o, EnterpriseSupplyRules rules, ResearchInvestment? research = null)
     {
         var bag = Carrier(o);
         var direction = StartingSpecializations.Direction(o.Economics!.StartingIndustry)!;
@@ -72,6 +79,9 @@ public sealed partial class AlgorithmicController
 
         var content = o.ProductionContent!;
         string product = recipe.OutputItem;
+        if (rules is { IndustrialPlanning:true,UseLegacyInvestment:false } && HasObligations(o))
+            return Restock(o,rules,e,recipe,store,finished,
+                o.CapitalOffers.Where(x => x.ItemId == product).Sum(x => x.RemainingQuantity),Math.Max(0,funds));
         long sale = Free(bag,product);
         var orders = o.CapitalOffers.Where(x => x.ItemId == product && x.RemainingQuantity > 0 &&
             (x.ExpiresAtTick is null || x.ExpiresAtTick > o.Tick)).OrderByDescending(x => x.UnitPriceMinor).ThenBy(x => x.Id).ToArray();
@@ -88,17 +98,39 @@ public sealed partial class AlgorithmicController
                 return At(o,store.Position,"ReturnUnsold",product,StockTransfer(bag,finished,product,sale).Action);
             return null;
         }
+        bool industrial = rules.IndustrialPlanning && !rules.UseLegacyInvestment;
         bool building = false;
+        if (industrial && !o.Development.Preparing.Contains(e.Id.Value))
+        {
+            // После реконструкции возобновляем каждую оплаченную линию отдельно.
+            var paused = e.Workshops.FirstOrDefault(w => !w.Enabled && w.RecipeId == recipe.Id);
+            if (paused is not null && funds > 0 && ProductionWorthRunning(o,e,paused.GroupId))
+                return One("ResumeProduction",recipe.Id,1,new(ActionKind.SetProductionEnabled,
+                    Enterprise:e.Id,WorkshopId:paused.Id,Enabled:true));
+            if (o.Unemployed < recipe.RequiredStaff && o.Participant.Position == store.Position &&
+                e.Enabled && e.Staff < recipe.RequiredStaff && WageCandidates(o).FirstOrDefault() is { } wage)
+                return wage;
+        }
         if (rules.Invest && _state.Settings.ExpansionWeight > 0 && _state.Business is not null)
         {
-            var expansion = ExpandBusiness(o,e,recipe,store,finished,funds,out building);
-            if (expansion is not null) return expansion;
-            if (rules.Mechanization && !building && Mechanize(o,e,recipe,store,funds,demand) is { } investment) return investment;
+            bool staging = industrial && (o.Development.Preparing.Contains(e.Id.Value) ||
+                _state.Business.Goal == "Expansion" && _state.Business.Level == e.Level && funds >= _state.Business.Saving);
+            if (industrial && !staging && rules.Mechanization && research?.UseFleet != false &&
+                PlanMachinery(o,e,recipe,store,funds,demand,research is null) is { } machine)
+                return machine;
+            if (research is null && industrial && !staging && TradingAccess(o,e,recipe,funds) is { } shop) return shop;
+            if (research?.Expand ?? (!industrial || staging || MoreCapacityUseful(o,e,recipe,store,finished,demand)))
+            {
+                var expansion = ExpandBusiness(o,e,recipe,store,finished,funds,out building);
+                if (expansion is not null) return expansion;
+            }
+            if (!industrial && rules.Mechanization && !building && Mechanize(o,e,recipe,store,funds,demand) is { } investment)
+                return investment;
         }
         if (o.Economics.Handcart is { Attached:false } cart && bag.OccupiedVolume == 0 &&
             o.Fleet!.Vehicles.All(v => v.Vehicle.Driver != Actor.Value))
             return At(o,cart.Position,"CollectHandcart","ResumeHaul",new(ActionKind.AttachHandcart));
-        if (!e.Enabled && !o.Development.Preparing.Contains(e.Id.Value) && o.Account.AvailableMinor > 0)
+        if (!industrial && !e.Enabled && !o.Development.Preparing.Contains(e.Id.Value) && o.Account.AvailableMinor > 0)
             return One("ResumeProduction",recipe.Id,1,new(ActionKind.SetProductionEnabled,Enterprise:e.Id,Enabled:true));
 
         long held = Free(finished,product);
@@ -109,13 +141,29 @@ public sealed partial class AlgorithmicController
         bool full = take > 0 && take == FreeVolume(bag)/Volume(o,product);
         bool needed = funds < 0 || FreeVolume(finished) < recipe.OutputQuantity * Volume(o,product);
         if (building && product == "plank" && !needed && funds >= _state.Business!.Saving) available = 0;
-        if (available > 0 && (needed || full || held >= recipe.OutputQuantity))
+        if (industrial && !building && o.Development.Preparing.Contains(e.Id.Value)) return null;
+        bool committed = building && funds >= _state.Business!.Saving;
+        if (industrial && !committed && !o.OwnSupplyRequests.Any() &&
+            !o.OwnDeliveryContracts.Any(c => c.Supplier == Actor && c.ClosedTick is null) &&
+            DispatchOrder(o,e,recipe,finished,orders,funds) is { } order) return order;
+        if (rules.IndustrialPlanning && rules.Replenish && !committed && !needed && !full && available > 0 &&
+            e.CompletedBatches > 1 && demand > held &&
+            Restock(o,rules,e,recipe,store,finished,demand,Math.Max(0,funds)) is { } priority) return priority;
+        if (available > 0 && (needed || full || held >= recipe.OutputQuantity || rules.IndustrialPlanning))
         {
             var steps = new List<PlanStep>();
             Move(steps,o.Participant.Position,finished.Position);
             steps.Add(StockTransfer(finished,bag,product,available));
             Move(steps,finished.Position,content.Terminal);
             return new("SellOutput",product,1,steps.ToArray());
+        }
+        if (industrial && committed && product != "plank")
+        {
+            // Резерв для оплаченной доставки уже вычтен из свободного места.
+            // Пока ждём поставщика, работающую линию можно снабжать на остаток денег.
+            if (o.Development.Preparing.Contains(e.Id.Value) || !o.OwnDeliveryContracts.Any(c =>
+                c.Buyer == Actor && c.DestinationInventory == store.Id && c.ClosedTick is null)) return null;
+            funds -= _state.Business!.Saving;
         }
         return Restock(o,rules,e,recipe,store,finished,demand,Math.Max(0,funds));
     }
@@ -137,6 +185,17 @@ public sealed partial class AlgorithmicController
         long cost = recipe.EnergyPerBatchMinor + recipe.FullStaffTicks * recipe.RequiredStaff * _state.Settings.BaseWageMinor;
         long room = FreeVolume(output)/(recipe.OutputQuantity*Volume(o,recipe.OutputItem));
         long sales = Math.Max(0,demand-Free(output,recipe.OutputItem))/recipe.OutputQuantity;
+        if (rules.IndustrialPlanning)
+        {
+            var group = o.EmploymentGroups.Single(g => g.Id.Value == e.Id.Value);
+            int people = Math.Clamp(e.Staff, recipe.MinimumStaff, recipe.RequiredStaff);
+            long speed = Math.Max(1,o.Economics!.Workshops!.Productivity(people,recipe));
+            cycle = (100 * recipe.FullStaffTicks + speed - 1) / speed;
+            cost = cycle * people * Math.Max(group.WageMinor,group.PendingWageMinor ?? group.WageMinor) +
+                recipe.FullStaffTicks * o.Economics.Workshops.ServiceMinorPerFullTick;
+            // Последнюю частично востребованную партию тоже можно продать.
+            sales = (Math.Max(0,demand-Free(output,recipe.OutputItem)) + recipe.OutputQuantity - 1)/recipe.OutputQuantity;
+        }
         long Incoming(string item) => FreightDue(o,input.Id,item) + o.OwnDeliveryContracts.Where(c => c.Buyer == Actor && c.ClosedTick is null && c.ItemId == item)
             .Sum(c => c.RemainingQuantity) + o.OwnMarketAllocations.Where(c => c.ItemId == item && c.Buyer == Actor).Sum(c => c.RemainingQuantity);
         foreach (var part in recipe.Ingredients.OrderBy(i => (Free(input,i.ItemId)+Incoming(i.ItemId))*100/i.Quantity))
@@ -153,6 +212,8 @@ public sealed partial class AlgorithmicController
                 .Where(x => x.Distance >= 0).OrderBy(x => x.Distance).Take(4).ToArray();
             long delay = sites.Length == 0 ? cycle : 2*TravelTicks(o,input.Position,sites[0].Site.Position)
                 + Math.Min(part.Quantity,limit)*o.Map.HarvestTicksPerUnit;
+            if (rules.IndustrialPlanning)
+                delay += HandlingTicks(o,Math.Min(limit,part.Quantity)*Volume(o,item)) + _state.Settings.DecisionIntervalTicks;
             long target = part.Quantity*SupplyTarget(input.Capacity/batchVolume,delay,cycle,staff,sales,
                 funds/Math.Max(1,cost),room,rules.Replenish);
             long pending = Incoming(item);
@@ -160,6 +221,12 @@ public sealed partial class AlgorithmicController
             ResearchObserver?.Invoke(new(o.Tick,Actor.Value,"Stock","SupplyProduction",item,Building:e.Id.Value,
                 Actual:Free(input,item)+pending,Required:target));
             if (missing <= 0) continue;
+            if (rules.IndustrialPlanning)
+            {
+                // Машина уже движется. Владелец поедет только при дефиците после приёмки.
+                if (pending > 0 && pending + Free(input,item) >= part.Quantity*staff) continue;
+                if (missing < Math.Min(limit,part.Quantity) && Free(input,item) >= part.Quantity*staff) continue;
+            }
             long q = Math.Min(limit,missing);
             Candidate? best = null;
             long unit = long.MaxValue;
@@ -169,6 +236,10 @@ public sealed partial class AlgorithmicController
                 long ticks = TravelTicks(o,o.Participant.Position,from) + TravelTicks(o,from,input.Position)
                     + HandlingTicks(o,load*Volume(o,item)) + (source is null ? load*o.Map.HarvestTicksPerUnit : HandlingTicks(o,load*Volume(o,item)));
                 long rate = price + ticks*_state.Settings.BaseWageMinor/load;
+                if (rules.IndustrialPlanning && source is not null &&
+                    o.OwnLogistics.Any(l => l.InboundEnabled && l.Queue.Any(j => j.Enabled &&
+                        j.Source == source.Id && j.Destination == input.Id && j.ItemId == item)) &&
+                    (pending > 0 || Free(input,item) >= part.Quantity*staff)) return;
                 if (rate >= unit) return;
                 var steps = new List<PlanStep>();
                 Move(steps,o.Participant.Position,from);

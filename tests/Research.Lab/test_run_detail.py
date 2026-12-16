@@ -10,6 +10,8 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'scripts'))
 from research_analysis import Snapshot, required_files, series_progress
 from research_health import simulation_health
+from research_industry import COUNTS, LINES
+from research_experiment import extract_run
 
 
 def motion(kind, key, owner, **changes):
@@ -132,6 +134,62 @@ class RunDetailTests(unittest.TestCase):
         self.assertIsNone(data['participants'][0]['finance'])
         self.assertIsNone(data['health']['counts'])
         self.assertNotIn('ожидает 320', text)
+
+    def test_industrial_windows_in_markdown_zip_and_science_use_common_denominators(self):
+        # У второго окна меньше тиков. Простое усреднение двух процентов даст неверный результат.
+        def window(start, end, work, wage):
+            elapsed = end-start
+            row = dict.fromkeys(COUNTS, 0)
+            line = dict.fromkeys(LINES, 0)
+            line.update(lineTicks=elapsed, advancedTicks=work, enabledTicks=elapsed,
+                        workPoints=50*work, openOrderTicks=work, openOrderAdvancedTicks=work)
+            row.update(lineTicks=elapsed, advancedTicks=work, starvedTicks=elapsed-work, workPoints=50*work,
+                       fullStaffTicks=elapsed*8, staffTicks=elapsed*4, workingTicks=work*4, retainedTicks=4*(elapsed-work),
+                       productionStaffTicks=elapsed*4, productionWorkingTicks=work*4,
+                       payrollMinor=wage*4*work, outputUnits=work//10, productSalesUnits=work//20, productSalesMinor=work*5,
+                       idleReasons=dict(NoInputs=elapsed-work), idleCauses=dict(InputInTransit=elapsed-work),
+                       lines={'5':line})
+            return dict(startTick=start, endTick=end, populationTicks=elapsed*30, unemployedTicks=elapsed*26,
+                        netRecruitment=0, openVacancyTicks=elapsed*2, fundedVacancyTicks=elapsed, actors={'2':row})
+        records = [window(0,600,300,5), window(600,900,0,9)]
+        records[0]['actors']['2'].update(serviceFundingMinor=200, serviceRefundMinor=30)
+        self.write('services', dict(orders=[dict(id=11,customer=dict(value=2))],
+                                    execution=dict(runs=[dict(order=11,paidMinor=150)])))
+        upgrade = dict(actor=2, enterprise=5, fromLevel=1, targetLevel=2, priceMinor=40000, startTick=200, firstFundedTick=350)
+        self.diagnostic.update(industrial=dict(windows=records, upgrades=[upgrade], stops={}), observedTicks=900)
+        self.write('economy-diagnostics', self.diagnostic)
+        _, text, data = self.package()
+        details = data['industrial']
+        self.assertIn('Рынок труда', text)
+        self.assertIn('сырьё уже в пути', text)
+        self.assertIn('33,33', text)
+        self.assertEqual(150, details['upgrades'][0]['waitTicks'])
+        self.assertIsNone(details['lines'][0]['contractPct'])
+        self.assertEqual(100, details['lines'][0]['orderPct'])
+        self.assertEqual(5, details['totals']['meanWageMinor'])
+        self.assertEqual(25, details['totals']['unitsPerThousand'])
+        self.assertEqual(1, details['totals']['fundedVacancies'])
+        self.assertEqual(170, details['totals']['netServiceFundingMinor'])
+        self.assertEqual(150, details['actors']['2']['servicePaidMinor'])
+        self.assertEqual(0, details['totals']['logisticsMinor'])
+        self.assertAlmostEqual(100/3, details['totals']['advancePct'])
+        self.assertAlmostEqual(50/3, details['totals']['capacityPct'])
+        self.assertAlmostEqual(200/3, details['totals']['starvedPct'])
+        self.assertIsNone(details['windows'][1]['meanWageMinor'])
+        metrics = ['advancePct','capacityPct','starvedPct','meanWageMinor','working','retained','servicePaidMinor']
+        self.assertEqual({k:details['totals'][k] for k in metrics}, extract_run(self.run, metrics)['metrics'])
+        self.write('measurement', dict(requestedTick=600, point=dict(tick=600, votingPending=False, fundedVacancies=4)))
+        measured = extract_run(self.run, ['fundedVacancies'], measurement_tick=600)
+        self.assertIsNone(measured['metrics']['fundedVacancies'])
+        self.assertEqual(measured['finalMetrics']['fundedVacancies'], 1)
+        for key in ('startTick', 'netRecruitment'):
+            records[1][key] += 1
+            self.write('economy-diagnostics', self.diagnostic)
+            self.assertFalse(self.package()[2]['industrial'])
+            self.assertIsNone(extract_run(self.run, metrics)['metrics']['working'])
+            records[1][key] -= 1
+        self.write('economy-diagnostics', self.diagnostic | dict(stateHash='other'))
+        self.assertIsNone(extract_run(self.run, metrics)['metrics']['advancePct'])
 
     def test_paid_totals_stay_separate_when_sale_events_do_not_reconcile(self):
         self.rows('events', [dict(tick=700, type='DeliveryReceived', actorId=2,

@@ -4,7 +4,8 @@ Author: Шелестов Максим Евгеньевич.
 import csv
 import json
 from pathlib import Path
-from research_health import simulation_health
+from research_health import matching_diagnostics, simulation_health
+from research_industry import industry, tables as industry_tables
 from research_lab_launch import verified_attempt_commit
 
 CANONICAL = 'tick,participant_cash_minor,wages_minor,treasury_minor,harvested,produced,exported,state_hash,population,unemployed'
@@ -140,14 +141,16 @@ def participant_rows(final, city, fleet=None, development=None):
         capital = people.get(actor) or {}
         owned = [item for item in buildings if ident(item.get('ownerId')) == actor]
         factories = [item for item in enterprises if ident(item.get('ownerId')) == actor]
-        staffed = [item for item in enterprises if ident(item.get('ownerId')) == actor and item.get('enabled') and (item.get('staff') or 0) > 0]
+        # У многолинейного цеха старые поля на самом предприятии описывают первую линию.
+        workshop_sets = [e.get('workshops') or [e] for e in factories]
+        staffed = sum(any(w.get('enabled') and (w.get('staff') or 0) > 0 for w in lines) for lines in workshop_sets)
         rows.append(dict(actor=actor, human=actor == 1, cashMinor=account.get('balanceMinor'), capitalMinor=capital.get('capitalMinor'),
                          buildings=len(owned), productionBuildings=sum(1 for item in owned if item.get('kind') == 'Production'),
-                         staffedProductions=len(staffed), busy=bool(person.get('busy')),
+                         staffedProductions=staffed, busy=bool(person.get('busy')),
                          maximumProductionLevel=max((item.get('level',1) for item in factories),default=None),
                          industrialXp=None if development is None else xp.get(actor,0),
                          vehicles=None if fleet is None else sum(ident(v.get('owner'))==actor for v in fleet.get('vehicles', [])),
-                         productionReasons=[p.get('reasonCode') for p in factories if p.get('reasonCode')]))
+                         productionReasons=[w['reasonCode'] for lines in workshop_sets for w in lines if w.get('reasonCode')]))
     return rows
 
 
@@ -176,6 +179,7 @@ def report(folder):
     status = {2: 'cancelled', 124: 'timeout'}.get(passport.get('exitCode'), summary.get('status'))
     health = simulation_health(summary, diagnostic, optional('run-progress.json'), status=status,
                                roads=None if diagnostic.get('movement') else optional('roads.json'))
+    production = industry(matching_diagnostics(summary, diagnostic), optional('services.json'))
     metrics = read_metrics(folder)
     events = count_events(folder) if (folder/'events.jsonl').is_file() else None
     series, broken = samples(folder)
@@ -189,6 +193,8 @@ def report(folder):
     flows = (final or {}).get('flows') or []
     buildings = (final or {}).get('buildings') or []
     limitations = []
+    if diagnostic.get('industrial') and not production and diagnostic.get('observedTicks'):
+        limitations.append('Промышленные показатели недоступны. Проверьте полноту интервалов, хеш и сверку счётчиков.')
     if status != 'succeeded':
         limitations.append('Прогон не завершён успешно. Эти числа не входят в сравнительную статистику.')
     if metrics['kind'] == 'energy_minor':
@@ -215,7 +221,7 @@ def report(folder):
     commit = verified_attempt_commit(passport, manifest)
     return dict(
         complete=status == 'succeeded', status=status, failure=summary.get('failure'),
-        health=health,
+        health=health, industrial=industry_tables(production),
         tick=summary.get('tick') if summary else (series[-1].get('tick') if series else None),
         elapsedMilliseconds=summary.get('elapsedMilliseconds'),
         identity=dict(scenarioId=manifest.get('scenarioId'), seed=manifest.get('seed'), economyProfileId=manifest.get('economyProfileId'),

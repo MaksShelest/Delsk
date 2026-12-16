@@ -3,6 +3,7 @@ from collections import Counter
 
 from research_city_report import ident
 from research_health import matching_diagnostics, simulation_health
+from research_industry import industry
 
 SALES = {'CapitalSettlement', 'PickupPayment', 'DeliveryPayment', 'ProvincialOutputPurchase'}
 SALE_EVENTS = {'CapitalSaleSettled', 'PurchaseCollected', 'DeliveryReceived', 'ProvincialOutputPurchased'}
@@ -128,6 +129,9 @@ def detail(s, actors, agents, settings, first_sample, at, state):
         s.record(s.prefix+'economy-diagnostics.json', 'нет совпадения версии, тика или хеша итогового мира', ValueError())
     health = simulation_health(s.summary, diag, s.progress, status=s.status,
                                roads=None if diag.get('movement') else s.read('roads.json'))
+    production = industry(diag, s.read('services.json', nullable=True))
+    if diag.get('industrial') and not production and diag.get('observedTicks'):
+        health['limits'].append('Нарушена полнота интервалов или сверка счётчиков труда и производства.')
     events, history = event_totals(s, state.get('marketAllocations') or [])
     scenario = s.read('scenario.json')
     products = {recipe['outputItem'] for recipe in scenario.get('recipes', [])}
@@ -200,4 +204,5 @@ def detail(s, actors, agents, settings, first_sample, at, state):
         if not health['limits']:
             health['limits'].append('Часть первичных данных недоступна.')
     return dict(version=1, tick=s.tick, sampleTick=at, health=health, participants=people, vehicles=vehicles,
+                industrial=production,
                 measurementStart=diag.get('startingTick'), motionStart=diag.get('motionStart')), events

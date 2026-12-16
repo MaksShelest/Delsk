@@ -103,29 +103,14 @@ public sealed partial class SimulationEngine
         var groups = LaborWorkplaces();
         long employed = groups.Sum(w => (long)w.Group.Headcount);
         Int128 wages = groups.Aggregate((Int128)0, (sum, w) => sum + (Int128)w.Group.Headcount * w.Group.Wage);
-        var budget = _actors.Values.ToDictionary(a => a.Id, a => _economy.Accounts[a.Account].Available);
-        var ready = new List<LaborWorkplace>();
-        int offset = groups.Length == 0 ? 0 : (int)(Tick / Labor.StepTicks % groups.Length);
-        foreach (var workplace in groups.Skip(offset).Concat(groups.Take(offset)))
-        {
-            if (workplace.VacancyReason != "Ready" || workplace.Group.AttractionWage <= 0) continue;
-            long cost = workplace.Cost(Math.Max(workplace.Group.Headcount, workplace.MinimumStaff));
-            if (cost > budget[workplace.Group.Owner]) continue;
-            budget[workplace.Group.Owner] -= cost; ready.Add(workplace);
-        }
+        // Старые наблюдения публиковали все физические места, даже сверх штата рецепта.
+        var funded = FundedCapacity(PriorityOrder(groups), true, EconomyRules.Workshops?.StaffLimit.HasValue == true, out _);
         var offers = new List<VacancyOffer>();
-        foreach (var workplace in ready)
+        foreach (var workplace in groups)
         {
             var g = workplace.Group;
-            int baseline = Math.Max(g.Headcount, workplace.MinimumStaff), low = baseline, high = g.Capacity;
-            long cost = workplace.Cost(baseline);
-            while (low < high)
-            {
-                int mid = low + (high - low + 1) / 2;
-                if (workplace.Cost(mid) - cost <= budget[g.Owner]) low = mid; else high = mid - 1;
-            }
-            budget[g.Owner] -= workplace.Cost(low) - cost;
-            if (low > g.Headcount) offers.Add(new(new(g.Id), new(g.Owner), g.Role, low - g.Headcount, g.AttractionWage, g.Wage, g.PendingWage));
+            int vacancies = funded.GetValueOrDefault(g.Id) - g.Headcount;
+            if (vacancies > 0) offers.Add(new(new(g.Id), new(g.Owner), g.Role, vacancies, g.AttractionWage, g.Wage, g.PendingWage));
         }
         return new(new(wages, employed), new(offers.Aggregate((Int128)0, (sum, o) => sum + (Int128)o.Vacancies * o.AttractionWageMinor),
             offers.Sum(o => (long)o.Vacancies)), [.. offers.OrderBy(o => o.Group.Value)]);

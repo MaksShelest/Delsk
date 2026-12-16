@@ -32,6 +32,23 @@ public partial class ContextActionsPanel : PanelContainer
     private readonly Label _summary=new(){TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis,MouseFilter=MouseFilterEnum.Ignore};
     private readonly Dictionary<string,(VBoxContainer Row,Button Button,Label Reason,ProgressBar Progress)> _rows=[];
 
+    private Button? _highlight;
+
+    // Подсветка не меняет порядок кнопок, фокус клавиатуры или действие по Enter.
+    public void Highlight(string? key)
+    {
+        Button? next = null;
+        if (key is not null && _rows.TryGetValue(key, out var item) && !item.Button.Disabled)
+            next = Dismissed ? _reopen : !Expanded && item.Row.GetParent() != _primary ? _more : item.Button;
+        if (_highlight == next) return;
+        if (GodotObject.IsInstanceValid(_highlight)) _highlight!.RemoveThemeStyleboxOverride("normal");
+        if ((_highlight = next) is null) return;
+        var style = CompactTabletDesign.Surface("d7efdd", 8);
+        style.BorderColor = new("277247");
+        style.SetBorderWidthAll(2);
+        _highlight.AddThemeStyleboxOverride("normal", style);
+    }
+
     private string _language="en";
     private int _touchIndex=-1,_touchScroll;
     private Vector2 _touchOrigin;private float _heightTop;private bool _fittingHeight;

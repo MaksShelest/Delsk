@@ -82,6 +82,7 @@ public sealed partial class SimulationEngine
         Require(_platforms.Values.Select(p=>p.Building).Distinct().Count()==_platforms.Count);
         foreach (var p in _platforms.Values)
         {
+            Require(p.LastDemandTick >= 0 && p.LastDemandTick <= Tick && (p.LastDemandTick == 0 || Labor.Industrial is not null));
             Require(p.Id>=1000&&p.Id<_nextId && _buildings.TryGetValue(p.Building,out var b)&&b.Owner==p.Group.Owner && p.Group.Role==EmploymentRole.Handling && p.Group.Capacity==1 && p.Level is >=1 and <=3 && p.LastWorkedTick>=0&&p.LastWorkedTick<=Tick);
             if(p.Installation is {} i) Require(i.Level==p.Level+1 && i.StartedTick>=1&&i.StartedTick<=Tick&&i.CompletionTick>Tick&&i.CompletionTick==i.StartedTick+Fleet.Platforms.Single(u=>u.Level==i.Level).Ticks);
         }

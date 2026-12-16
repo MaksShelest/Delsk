@@ -56,7 +56,7 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
     internal sealed class Statement
     {
         public readonly List<LedgerEntry> Rows = [];
-        public Int128 Incoming, Outgoing;
+        public Int128 Incoming, Outgoing, GoodsSales;
     }
     private readonly Dictionary<long,Statement> _statements = [];
     private readonly Dictionary<string,List<LedgerEntry>> _byReason = new(StringComparer.Ordinal);
@@ -90,6 +90,8 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
             if (credit != debit) credit.Rows.Add(entry);
             debit.Outgoing = checked(debit.Outgoing + entry.AmountMinor);
             credit.Incoming = checked(credit.Incoming + entry.AmountMinor);
+            if (entry.Reason is "CapitalSettlement" or "PickupPayment" or "DeliveryPayment" or "ProvincialOutputPurchase")
+                credit.GoodsSales = checked(credit.GoodsSales + entry.AmountMinor);
         }
         return Get(id);
     }

@@ -30,7 +30,7 @@ public partial class StoragePanel : VBoxContainer
             _pages=new("StorageNav_");AddChild(_pages);var stocks=_pages.Add("stock",L("Запасы","Stock"));stocks.AddChild(GameUi.Card(overview));stocks.AddChild(_overflowRows);stocks.AddChild(_quick);
             _buildOpen=GameUi.Button("StorageBuildOpen",L("Строительство и развитие","Build & develop"),()=>_pages.Select("build"));stocks.AddChild(_buildOpen);
             var transfers=_pages.Add("transfer",L("Перенос","Transfer"));_manual=new(scenario,language,"StorageManual",submit,access);transfers.AddChild(GameUi.Card(_manual));transfers.AddChild(new UiDisclosure(L("Точные операции по товарам","Detailed item operations"),exact));
-            var build=_pages.Add("build",L("Строительство","Construction"));build.AddChild(GameUi.Hint(L("Материалы должны лежать на этой клетке. Платёж и начало работ проверяет игра.","Stage the materials on this cell. The game validates payment and starts the work.")));build.AddChild(_actions);
+            var build=_pages.Add("build",L("Строительство","Construction"));build.AddChild(GameUi.Hint(L("Сложите материалы на этом участке. При запуске стройки спишутся деньги и материалы.","Stage the materials on this cell. The game validates payment and starts the work.")));build.AddChild(_actions);
             if(demolitionQuote is not null){var management=_pages.Add("management",L("Управление","Management"));_demolitionPanel=new(language,submit,demolitionQuote,access);management.AddChild(_demolitionPanel);}
         }
         else{AddChild(GameUi.Card(overview));AddChild(_overflowRows);AddChild(_actions);exact.Visible=false;AddChild(exact);_quick.Visible=false;AddChild(_quick);_fill.Visible=false;_resources.Visible=false;}
@@ -49,6 +49,7 @@ public partial class StoragePanel : VBoxContainer
     {
         _view=view;_pending=pending;
         var plot=_kind=="ground"?view.Plots.SingleOrDefault(p=>p.Id.Value==_id):null;
+        bool shopSite=plot is { IsShopSite:true } || plot?.ShopParticipantId==view.Participant.Id;
         var building=_kind=="ground"?view.Buildings.FirstOrDefault(b=>b.Position==plot?.Position&&b.Kind==BuildingKind.Warehouse):view.Buildings.SingleOrDefault(b=>b.Id.Value==_id);
         long? inventory=building?.InputId.Value??view.Storage?.Ground.SingleOrDefault(g=>g.PlotId==_id)?.InventoryId;
         Visible=inventory is not null;if(inventory is null)return;
@@ -58,13 +59,14 @@ public partial class StoragePanel : VBoxContainer
         if(!_overflowOnly)
         {
             var items=stock.Stock.Select(s=>s.ItemId).Concat(pack.Stock.Select(s=>s.ItemId));_quickPut.ShowData(view,pack.Id,stock.Id,items,pending,"storage");_quickTake.ShowData(view,stock.Id,pack.Id,items,pending,"output");_resources.ShowStock(stock,_lang);
-            if(_focusedInventory!=inventory){_focusedInventory=inventory.Value;_manual!.FocusInventory(inventory.Value);}_manual!.ShowData(view,pending);_buildOpen!.Visible=building is null||building.Kind==BuildingKind.Warehouse;_pages!.SetAvailable("build",_buildOpen.Visible);
+            if(_focusedInventory!=inventory){_focusedInventory=inventory.Value;_manual!.FocusInventory(inventory.Value);}_manual!.ShowData(view,pending);_buildOpen!.Visible=!shopSite&&(building is null||building.Kind==BuildingKind.Warehouse);_pages!.SetAvailable("build",_buildOpen.Visible);
         }
         long expected=view.Contracts?.Where(c=>c.Buyer==view.Participant.Id&&c.DestinationInventory==stock.Id&&c.ClosedTick is null).Sum(c=>checked(c.RemainingQuantity*_scenario.Items.Single(i=>i.Id==c.ItemId).UnitVolume))??0;
         long excess=overflow.Sum(l=>checked(l.Quantity*_scenario.Items.Single(i=>i.Id==l.ItemId).UnitVolume));
         _title.Text=_overflowOnly?L("Излишек под риском","Overflow at risk"):building is null?L("Собственный участок","Owned plot"):PlayerText.Building(_lang,building.TypeId)+L(" · уровень "," · level ")+building.Level;
         _status.Text=_overflowOnly?L("Спасите ресурс до истечения срока каждой партии.","Move each lot before its expiry."):
             L("Занято ","Used ")+stock.OccupiedVolume+" / "+stock.Capacity+(stock.ReservedCapacity>0?L(" · место в резерве "," · space held ")+stock.ReservedCapacity:"")+(expected>0?L(" · ожидается "," · expected ")+expected:"")+(excess>0?L(" · излишек "," · overflow ")+excess:"");
+        if(shopSite&&!_overflowOnly)_status.Text+=L("\nДля лавки очистите землю и возьмите материалы с собой. Стройка доступна на месте, внизу экрана.","\nClear the plot and carry the materials. Use the build action on site at the bottom of the screen.");
         _fill.MaxValue=Math.Max(1,stock.Capacity);_fill.Value=stock.OccupiedVolume+stock.ReservedCapacity;
         _progress.Text=work is null?"":L("Строительство: осталось ","Construction: remaining ")+GameDuration.Format(work.CompletesTick-view.Tick,_lang)+L(". Материалы и оплата уже внесены.",". Materials and payment already committed.");_progress.Visible=_progress.Text.Length>0;
         _demolitionPanel?.ShowData(view,pending,work?.Id??building?.Id.Value??0,work is not null);
@@ -88,8 +90,8 @@ public partial class StoragePanel : VBoxContainer
                 var all=Action(L("Спасти всё","Rescue all"),()=>new(ActionKind.TakeOverflow,Source:stock.Id,OfferId:lotId,ItemId:item,Quantity:Math.Max(1,Maximum(_view!))),v=>Maximum(v)>0,buttons,"StorageOverflowAll_"+lotId);_overflowAll.Add(lotId,all);
                 quantity.ValueChanged+=_=>{if(_view is {} current)ShowData(current,_pending);};
             }
-            if(building is null&&!_overflowOnly&&view.Development is not null&&plot?.ExpansionFor is null)
-            foreach(var production in _scenario.BuildingTypes!.Where(t=>t.Kind==BuildingKind.Production))
+            if(!shopSite&&building is null&&!_overflowOnly&&view.Development is not null&&plot?.ExpansionFor is null)
+            foreach(var production in _scenario.BuildingTypes!.Where(t=>t.Kind==BuildingKind.Production).OrderByDescending(t=>view.ProvincialProgram?.IndustryId==t.Id))
             {
                 var initial=production.Levels.Single(l=>l.Level==1);bool anchor=_scenario.Layout is null||_scenario.Layout.IndustrialLots.Any(l=>(IndustrialParcelRules.Applies(view.Economy)&&IndustrialParcels.TryFrame(l) is {} frame?frame.Anchor:l.Cells.OrderBy(c=>c.Z).ThenBy(c=>c.X).First())==stock.Position);if(!anchor)continue;
                 var box=new VBoxContainer();box.AddChild(GameUi.Intro(GameUi.Industry(_lang,production.Id),PlayerText.Money(initial.PriceMinor, _lang)+" + "+string.Join(", ",initial.Materials.Select(m=>PlayerText.Item(_lang,m.ItemId)+" ×"+m.Quantity))+" · "+GameDuration.Format(initial.ConstructionTicks,_lang),production.Id,80));_actions.AddChild(box);string typeId=production.Id;
@@ -107,7 +109,7 @@ public partial class StoragePanel : VBoxContainer
                 }
             }
             var type=_scenario.BuildingTypes!.Single(t=>t.Id=="warehouse");var next=type.Levels.SingleOrDefault(l=>l.Level==(building?.Level??0)+1);
-            if(next is not null&&!_overflowOnly&&(building is null||building.Kind==BuildingKind.Warehouse)&&_scenario.Economy?.Storage is not null)
+            if(!shopSite&&next is not null&&!_overflowOnly&&(building is null||building.Kind==BuildingKind.Warehouse)&&_scenario.Economy?.Storage is not null)
             {
                 var box=new VBoxContainer();box.AddChild(GameUi.Text(PlayerText.Money(next.PriceMinor, _lang)+" + "+string.Join(", ",next.Materials.Select(m=>PlayerText.Item(_lang,m.ItemId)+" ×"+m.Quantity))+" · "+GameDuration.Format(next.ConstructionTicks,_lang)));_actions.AddChild(GameUi.Card(box));
                 Action(building is null?L("Построить склад","Build warehouse"):L("Улучшить склад","Upgrade warehouse"),()=>building is null?new(ActionKind.Build,Target:stock.Position,BuildingTypeId:type.Id):new(ActionKind.UpgradeBuilding,Building:building.Id),v=>work is null&&(building is not null||plot?.ExpansionFor is null)&&v.AvailableCashMinor>=next.PriceMinor&&next.Materials.All(m=>Free(Current(v),m.ItemId)>=m.Quantity),box);

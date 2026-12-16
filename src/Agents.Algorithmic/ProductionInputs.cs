@@ -5,8 +5,8 @@ namespace Agents.Algorithmic;
 public sealed partial class AlgorithmicController
 {
     private static bool RecipeStaffing(ControllerObservation o) => o.Economics?.Workshops?.RecipeStaffing == true;
-    private static int Crew(ControllerObservation o, RecipeDefinition r, int capacity = 5) =>
-        RecipeStaffing(o) ? Math.Min(capacity, r.RequiredStaff) : capacity;
+    private static int Crew(ControllerObservation o, RecipeDefinition r, int? capacity = null) =>
+        RecipeStaffing(o) ? Math.Min(capacity ?? r.RequiredStaff, r.RequiredStaff) : capacity ?? 5;
 
     // Запас, уже лежащий на входе, нельзя предлагать как источник очередной поставки туда же.
     private static ControllerObservation SupplySources(ControllerObservation o, ControllerInventory input) =>

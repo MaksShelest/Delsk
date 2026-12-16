@@ -49,8 +49,35 @@ public class FriendlyGuidanceTests
         var blocked = new ContextSelection();
         blocked.Update("plot", [Choice("buy", ActionKind.BuyPlot) with { Enabled = false, Details = "money" }, Choice("card", ActionKind.MoveTo)]);
         Assert.Contains("buy", blocked.PrimaryKeys(true));
-        Assert.Equal("Продать товары", FriendlyGuidance.Caption(new("exchange", "Биржа", null), "ru"));
-        Assert.Equal("Sell goods", FriendlyGuidance.Caption(new("exchange", "Exchange", null), "en"));
+        Assert.Equal("Биржа", FriendlyGuidance.Caption(new("exchange", "Биржа", null), "ru"));
+        Assert.Equal("Exchange", FriendlyGuidance.Caption(new("exchange", "Exchange", null), "en"));
+    }
+
+    [Fact]
+    public void ProcurementDraftCountsOnlyFreeStockAndUnfilledCommitmentsAtThisDestination()
+    {
+        var (scenario,session,view)=World();
+        string before=session.Engine.ComputeStateHash();
+        var input=new InventoryView(new(9001),Human,new(1,1),1000,12,0,[new("wood",6,2)]);
+        var enterprise=new EnterpriseView(new(9),Human,input.Id,new(9002),false,0,"NoInputs",0,0,8,0,0,"planks",1,2,1);
+        var recipe=new RecipeDefinition("planks","wood",10,"plank",5);
+        var offer=new BuyOfferView(1,Human,input.Id,input.Position,"wood",8,5,45,0,80,null,1,3,0,"Open");
+        var delivery=new DeliveryContractView(1,1,0,Human,new(2),input.Id,input.Position,"wood",
+            3,45,new(1),new(2),new(3),1,"hold",0,90,DeliveredQuantity:1);
+        var draft=EnterpriseTradePlan.Read(scenario,view with
+        {
+            Inventories=[input],
+            BuyOffers=[offer,offer with {Id=2,Status="Closed"},offer with {Id=3,DestinationInventory=new(9999)}],
+            Contracts=[delivery, delivery with {Id=2,ClosedTick=10}]
+        },enterprise,recipe,"wood",false);
+        Assert.Equal(0,draft.Shortage(1));
+        Assert.Equal(9,draft.Shortage(2));
+        Assert.Equal(4,draft.Available);
+        Assert.Equal(5,draft.Ordered);
+        Assert.Equal(2,draft.InTransit);
+        Assert.Equal(new GameAction(ActionKind.CreateBuyOffer,ItemId:"wood",Quantity:9,UnitPriceMinor:45,
+            Destination:input.Id),draft.Publish(false,9,45));
+        Assert.Equal(before,session.Engine.ComputeStateHash());
     }
 
     [Fact]

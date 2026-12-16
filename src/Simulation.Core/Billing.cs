@@ -62,6 +62,10 @@ public sealed partial class SimulationEngine
     private long BillingDebt(long actor)=>checked(_roadInvoices.Values.Where(i=>i.Payer.Value==actor).Sum(i=>i.Remaining)+BillingAccrued(actor));
     private long BillingReceivable(long actor)=>checked(_roadInvoices.Values.Sum(i=>i.Claims.Where(c=>c.Recipient.Value==actor).Sum(c=>c.PrincipalMinor-c.PaidMinor)+(actor==0?i.PenaltyRemaining:0))+
         _actors.Keys.Sum(p=>AccruedClaims(p).Where(c=>c.Key==actor).Sum(c=>c.Value)));
+    // Фактические поступления за товар по всем объектам владельца, без грантов и возврата резервов.
+    public long GoodsSalesMinor(ParticipantId participant) =>
+        checked((long)_economy.StatementOf(_actors[participant.Value].Account).GoodsSales);
+
     public PersonalAccount AccountOf(ParticipantId participant,int offset=0,int count=50,int invoiceOffset=0)
     {
         if(!_actors.TryGetValue(participant.Value,out var actor)||offset<0||invoiceOffset<0||count is <1 or >100)throw new ArgumentException("Invalid personal account query");

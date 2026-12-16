@@ -46,7 +46,11 @@ public static class FriendlyGuidance
         if (choice.Command?.Kind is ActionKind.StopHarvest or ActionKind.StopTransfer) return 0;
         if (choice.Key.StartsWith("machine:stop:", StringComparison.Ordinal)) return 1;
         if (choice.Command?.Kind is ActionKind.StartHarvesting or ActionKind.Harvest) return 2;
-        if (choice.Key == "provincial" || choice.Key.StartsWith("provincial:", StringComparison.Ordinal) || choice.Command?.Kind is ActionKind.AcceptProvincialSupport or ActionKind.CollectProvincialSupply) return 3;
+        if (choice.Key.StartsWith("grant-", StringComparison.Ordinal)) return 1;
+        if (choice.Command?.Kind is ActionKind.Build or ActionKind.BuyHandcart or ActionKind.AttachHandcart) return 3;
+        if (choice.Key == "provincial") return 30;
+        if (choice.Key.StartsWith("provincial:", StringComparison.Ordinal) || choice.Command?.Kind is ActionKind.AcceptProvincialSupport or ActionKind.CollectProvincialSupply) return 3;
+        if (choice.Key.StartsWith("card:", StringComparison.Ordinal)) return 3;
         if (choice.Command?.Kind is ActionKind.BuyPlot) return 3;
         if (choice.Command?.Kind is ActionKind.BuyResource) return 4;
         if (choice.Key == "exchange") return 4;
@@ -63,10 +67,14 @@ public static class FriendlyGuidance
     public static string? Caption(ContextChoice choice, string language)
     {
         string L(string ru, string en) => PlayerText.Local(language, ru, en);
-        if (choice.Key == "exchange") return L("Продать товары", "Sell goods");
+        if (choice.Key == "exchange") return L("Биржа", "Exchange");
         if (choice.Key == "market:0") return L("Посмотреть заказы", "View orders");
         if (choice.Key.StartsWith("object:equipment:", StringComparison.Ordinal)) return L("Управлять", "Control");
         if (choice.Command?.Kind is ActionKind.StopHarvest) return L("Остановить добычу", "Stop harvesting");
+        if (choice.Key.StartsWith("single:",StringComparison.Ordinal))return choice.Label;
+        if (choice.Command is { Kind:ActionKind.StartHarvesting,Equipment.Value:0 })
+            return PlayerText.ActionPhrase(language, Verb(choice.Command.ItemId), choice.Command.ItemId, 0) +
+                L(" до заполнения", " until full");
         if (choice.Command?.Kind is ActionKind.StartHarvesting or ActionKind.Harvest)
             return PlayerText.ActionPhrase(language, Verb(choice.Command.ItemId), choice.Command.ItemId ?? "", 0);
         if (choice.Key.StartsWith("resource:info:", StringComparison.Ordinal)) return L("Посмотреть ресурс", "View resource");
@@ -176,12 +184,18 @@ public static class FriendlyGuidance
             string note = MapLots.TooSmall(language, PlayerText.Building(language, type.Id), offsets.Length, lot.Cells.Length);
             gaps.Add(new("note", "", 0, 0, note, note));
         }
-        bool ready = gaps.All(g => g.Kind == "note" ? false : g.Have >= g.Need) && gaps.All(g => g.Kind != "note");
-        string name = PlayerText.Enterprise(language, type.Id, level.Level);
-        string prefix = name + "\n" + L("Цена каталога. Игра проверяет команду отдельно.", "Catalog price. The game still checks the command.");
-        if (ready) prefix = L("По каталогу денег и материалов хватает.", "Catalog money and materials are enough.") + " " + prefix;
+        bool ready = gaps.All(g => g.Kind != "note" && g.Have >= g.Need);
+        string prefix = L("Цена каталога · ", "Catalog price · ") + PlayerText.Money(level.PriceMinor,language);
+        if (cover>0)
+        {
+            long granted=Math.Min(cover,level.PriceMinor);
+            prefix+=L(" · оплатит программа ", " · program pays ")+PlayerText.Money(granted,language)+
+                L(" · из ваших денег ", " · you pay ")+PlayerText.Money(level.PriceMinor-granted,language);
+            gaps.RemoveAt(0);
+        }
         if (plot?.OwnerId != view.Participant.Id)
-            prefix = L("Нужен свой участок.", "You need your own plot.") + " " + prefix;
+            prefix += L(". Нужен свой участок.", ". You need your own plot.");
+        else if(ready)prefix+=L(". Можно строить.",". Ready to build.");
         return prefix + "\n" + Describe(gaps, language);
     }
 
@@ -259,6 +273,19 @@ public static class FriendlyGuidance
             ? L("В каталоге этой партии нет предприятия.", "This game has no enterprise in the catalog.")
             : L("Цена каталога здания, не рыночная оценка материалов. Игра проверяет команду отдельно.", "Catalog building price, not a market estimate of the materials. The game still checks the command.");
         bool ready = level is not null && gaps.All(g => g.Have >= g.Need);
+        if (program is not null && view.Economy?.EnterpriseSupply is not null && !ready &&
+            view.Inventories.FirstOrDefault(i=>i.Id==view.ProvincialPickup) is {} pickup)
+        {
+            var needed = gaps.Where(g=>g.Kind=="material" && g.Have<g.Need).ToArray();
+            if (needed.Any(g=>Free(pack,g.ItemId)>0))
+                return Step("program-drop", L("Доставьте материалы на участок", "Bring materials to the plot"),
+                    L("На месте выберите «На стройку». Повторите рейс, если материалы ещё остались.", "Choose To site on the plot. Repeat until all materials arrive."),
+                    plot.Position.X, plot.Position.Z, "property", 0, 0, program.IndustryId, false, "ground", plot.Id.Value, [..gaps]);
+            if (needed.Any(g=>Free(pickup,g.ItemId)>0))
+                return Step("program-load", L("Загрузите материалы на терминале", "Load supplies at the terminal"),
+                    L("Выберите «Забрать». Для большого груза купите тележку у дилера.", "Choose Take. Buy a handcart at the dealer for a larger load."),
+                    pickup.Position.X, pickup.Position.Z, "terminal", 0, 0, program.IndustryId, false, "terminal", 0, [..gaps]);
+        }
         return Step(ready ? "build" : "materials", ready ? L("Постройте: ", "Build: ") + name : name, detail, plot.Position.X, plot.Position.Z, "property", 0, 0, type?.Id ?? "", false, "ground", plot.Id.Value, [..gaps]);
     }
 

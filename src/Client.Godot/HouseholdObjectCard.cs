@@ -70,6 +70,7 @@ public partial class HouseholdObjectCard : VBoxContainer
         if(woodworkingPrototype)
         {
             SizeFlagsVertical=SizeFlags.ExpandFill;_woodworking=new(scenario,language,id,submit,access,_quickPut,_quickTake,productionType);_woodworking.MapRequested+=()=>MapRequested?.Invoke();
+            _woodworking.RouteRequested+=_routes.SuggestInbound;
             void Move(Control? control,string page){if(control is null)return;RemoveChild(control);_woodworking.Page(page).AddChild(control);}
             Move(_workshopPanel,"workers");Move(_developmentPanel,"development");RemoveChild(_details);_details.RemoveChild(_routes);routeToggle.Visible=false;_routes.Visible=true;_woodworking.Page("delivery").AddChild(_routes);_woodworking.Page("delivery").AddChild(new UiDisclosure(L("Запасы и расширенные настройки","Stocks & advanced settings"),_details));Move(_storagePanel,"delivery");
             if(_demolitionPanel is not null){RemoveChild(_demolitionPanel);_woodworking.Management.AddChild(_demolitionPanel);}

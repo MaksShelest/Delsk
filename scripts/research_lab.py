@@ -218,6 +218,15 @@ def recording_of(plan):
     return record_world, recording in ('normal', 'detailed')
 
 
+def single_changes(axes):
+    """Первое значение каждой оси образует общий контроль. Остальные меняем по одному."""
+    baseline = tuple(axis[0] for axis in axes)
+    yield baseline
+    for i, axis in enumerate(axes):
+        for value in axis[1:]:
+            yield baseline[:i] + (value,) + baseline[i+1:]
+
+
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
@@ -305,16 +314,20 @@ def expand(plan, workspace):
     if designed and (not ordinary or plan['economy'] not in ORDINARY_PROFILES or 'science' in plan):
         raise ValueError('Конструктор требует обычную партию или поддерживаемый исследовательский профиль')
     if designed:
+        if not isinstance(plan['design'], dict) or type(plan['design'].get('oneAtATime', False)) is not bool:
+            raise ValueError('Проверьте режим сравнения конструктора')
         axes = []
         for factor in plan['factors']:
             fields(factor, ['path', 'values'], ['path', 'values'])
             axis, path = factor['values'], factor['path']
-            if (not isinstance(path, str) or not (path.startswith(('actor.', 'world.')) or path == 'profile')
+            if (not isinstance(path, str) or not (path.startswith(('actor.', 'world.')) or path in ('profile', 'ordinary.npcCount'))
                     or not isinstance(axis, list) or not 1 <= len(axis) <= 32 or
                     any(type(v) not in (int, str, bool) for v in axis) or len(set(axis)) != len(axis)):
                 raise ValueError('Для каждого фактора нужны 1–32 различных значения')
             axes.append(axis)
-        if len(list(itertools.islice(itertools.product(*axes), 65))) > 64:
+        design_rows = list(itertools.islice(single_changes(axes) if plan['design'].get('oneAtATime')
+                                            else itertools.product(*axes), 65))
+        if len(design_rows) > 64:
             raise ValueError('Допустимо до 64 комбинаций конструктора')
     else:
         axes = [values(f) for f in plan['factors']]
@@ -322,8 +335,11 @@ def expand(plan, workspace):
     if len(paths) != len(set(paths)):
         raise ValueError('Conflicting duplicate factors')
     count = len(seeds) * plan['repetitions']
-    for axis in axes:
-        count *= len(axis)
+    if designed:
+        count *= len(design_rows)
+    else:
+        for axis in axes:
+            count *= len(axis)
     if count > 10000:
         raise ValueError('At most 10000 cells per series')
     scenario = read(source(plan['scenario'], workspace))
@@ -349,7 +365,7 @@ def expand(plan, workspace):
         for n in controllers['npcs']:
             n['preferredInput'] = next(c['preferredInput'] for c in composition if c['actorId'] == n['actorId'])
     arms = []
-    for index, combination in enumerate(itertools.product(*axes)):
+    for index, combination in enumerate(design_rows if designed else itertools.product(*axes)):
         e, c = copy.deepcopy(economy), copy.deepcopy(controllers)
         c['finalTick'] = plan['ticks']
         ordinary_difficulty=difficulty
@@ -358,6 +374,10 @@ def expand(plan, workspace):
         if designed:
             from research_design import apply_design
             selected = dict(zip(paths, combination))
+            if 'ordinary.npcCount' in selected:
+                ordinary_count = selected['ordinary.npcCount']
+                if not integer(ordinary_count, 3, plan['ordinaryNpcCount']):
+                    raise ValueError('Число NPC должно быть от 3 до размера списка участников')
             if 'profile' in selected:
                 if selected['profile'] not in ORDINARY_PROFILES:
                     raise ValueError('Неизвестный профиль')
@@ -1197,7 +1217,8 @@ class Lab:
                     jobs = [j for j in s['jobs'] if j['arm'] == arm and eligible(j)]
                     metrics = {k: spread([measured(j)[k] for j in jobs if type(measured(j).get(k)) in (int, float)])
                                for k in sorted({k for j in jobs for k in measured(j) if type(measured(j)[k]) in (int, float)})}
-                    groups.append(dict(series=s['id'], arm=arm, complete=len(jobs), metrics=metrics,
+                    factors = next(j.get('factors', {}) for j in s['jobs'] if j['arm']==arm)
+                    groups.append(dict(series=s['id'], arm=arm, factors=factors, complete=len(jobs), metrics=metrics,
                                        electionPolicy=s['plan'].get('electionPolicy'), measurementTick=s['plan'].get('measurementTick')))
             pairs = []
             for left,right in itertools.combinations(groups,2):

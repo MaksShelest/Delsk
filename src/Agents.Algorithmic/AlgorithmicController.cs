@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using Simulation.Core;
 
 [assembly: InternalsVisibleTo("Simulation.Tests")]
+[assembly: InternalsVisibleTo("Research.Runner")]
 
 namespace Agents.Algorithmic;
 
@@ -75,7 +76,9 @@ public sealed partial class AlgorithmicController
         if (o.Participant.Busy || Carrier(o).Stock.Any(s => s.Reserved > 0)) return Wait("ActiveJobOrSaleHold");
         if (o.Tick >= _state.NextDecisionTick && ClearFreightStop(o) is {} clearance)
             return Choose(o,[clearance]);
-        if (o.Economics?.EnterpriseSupply is { } supply && o.ProvincialProgram is not null && !HasObligations(o) && advisory is null && _state.Settings.Reference is null)
+        if (o.Economics?.EnterpriseSupply is { } supply && o.ProvincialProgram is not null &&
+            (!HasObligations(o) || supply is { IndustrialPlanning:true,UseLegacyInvestment:false } && FulfilledByDriver(o)) &&
+            advisory is null && _state.Settings.Reference is null)
             return RunEnterprise(o,supply,completed);
         if (!PlanRelevant(o) || (HasObligations(o) && !ObligationGoal(_state.Goal)))
             _state = _state with { Plan = [], NextStep = 0, NextDecisionTick = o.Tick };

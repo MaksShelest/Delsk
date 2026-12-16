@@ -58,7 +58,10 @@ public sealed partial class SimulationEngine
         foreach (var b in _config.Buildings ?? [])
             if (_buildingTypes[b.TypeId].Kind == BuildingKind.Production) counts.Add(b.Id, b.Staff);
         long population = _config.Population;
-        var employmentEvents=new[]{"RoadCrewCreated","LoadingPlatformCreated","EquipmentPurchased","LogisticsPurchased","BuildingConstructed","WorkshopOutfitCompleted","VehicleAssigned","EmploymentChanged","PopulationGrew","VoteChoiceChanged"}.SelectMany(type=>EventsOfType(type)).OrderBy(e=>e.Sequence).ToArray();
+        var employmentEvents = new[] { "RoadCrewCreated", "LoadingPlatformCreated", "EquipmentPurchased",
+            "LogisticsPurchased", "BuildingConstructed", "WorkshopOutfitCompleted", "VehicleAssigned",
+            "ServiceCrewConfigured", "EmploymentChanged", "PopulationGrew", "VoteChoiceChanged" }
+            .SelectMany(type => EventsOfType(type)).OrderBy(e => e.Sequence).ToArray();
         int cursor = 0;
         var choices = new Dictionary<long, long>();
         for (int i = 0; i < _electionResults.Count; i++)
@@ -74,6 +77,10 @@ public sealed partial class SimulationEngine
                     counts.Add(e.EntityId, 0);
                 else if(e.Type=="WorkshopOutfitCompleted"&&known.ContainsKey(e.Quantity))counts.Add(e.Quantity,0);
                 else if(e.Type=="VehicleAssigned"&&known.ContainsKey(e.Quantity))counts.TryAdd(e.Quantity,0);
+                // Событие ссылается на машину. Только первая настройка создаёт
+                // отдельную группу водителя, в том числе пока у неё ноль работников.
+                else if (e.Type == "ServiceCrewConfigured" && _serviceCrews.TryGetValue(e.EntityId, out var crew))
+                    counts.TryAdd(crew.Group.Id, 0);
                 else if (e.Type == "EmploymentChanged") counts[e.EntityId] = checked(counts[e.EntityId] + (int)e.Quantity);
                 else if (e.Type == "PopulationGrew") population = checked(population + e.Quantity);
                 else if (e.Type == "VoteChoiceChanged") choices[e.ActorId!.Value.Value] = long.Parse(e.ReasonCode, CultureInfo.InvariantCulture);

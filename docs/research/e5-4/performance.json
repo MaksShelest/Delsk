@@ -1,0 +1,233 @@
+{
+  "runs": [
+    {
+      "name": "base",
+      "profile": "real-v1-1",
+      "profileSha": "b88640ae590360c6d08ee52eae528b47ab6c30e236d494bdbe75b1caaaa6ad8b",
+      "binaries": {
+        "Agents.Algorithmic.dll": "c7c59ebf6ed8b310ffcb4aeb760c76fc03462fdb4ad7f867c30a69259f74b079",
+        "Agents.Llm.dll": "d2a353ca1d807815cf29dca023ecd43976bc04d1a8d9fce01dee79d0860b8dc0",
+        "Research.Runner.dll": "bbc20093196264267956fd1f90f9857f54bac14c6c07808e6bf825f738c418ff",
+        "Simulation.Core.dll": "3373c0266b51f41fd77670b38bfb985fd083c2bb2dcd7a796aa0bd9f0e2ce491",
+        "Simulation.Hosting.dll": "ea48fb0394ef0ab9268773ef2039408b5888fda59d5cc232c25971467d07360b"
+      },
+      "stateHash": "43fe99d7a6c9721881c08815264cecb3f7d95fc3ee39938ba0ea53ad1d8c4fce",
+      "controllerStateHash": "b18d9b8446dda7b37b464ec2c0e032bf0cf9ea7ef99d9260948a5cf083da5434",
+      "commandsJsonlSha": "9201bb28c8e1fb4188f35fe6ac366e671be5255253d0ca752d74dfad12f73605",
+      "ledgerJsonlSha": "e16051926d7dce12d740c555718666cb1801dba61d1932fa8ba367cb936a4571",
+      "checkpointSha": "3e5527602e0773c16b95294111f4aa65b77c96a8e974c4a78c910f56b8de4d87",
+      "gzipSha": "66bb8ea05734b1340d8f8596369f82b03bab67ce1b3b91ed436c77db2d7edc46",
+      "stageCpuSeconds": {
+        "simulation": 141.279349,
+        "checkpoint": 4.861452,
+        "export": 23.660946
+      },
+      "beforeSavePeak": 240070656,
+      "beforeExportPeak": 886185984,
+      "decisions": {
+        "version": 1,
+        "format": "gzip",
+        "uncompressedBytes": 2387142963,
+        "sha256": "1599032f55fa9a0b81cb3807f2e66821d68cc4bd2b2f946451ac123ce38518c4",
+        "compressedBytes": 224452998
+      },
+      "recoveryBytes": 4330,
+      "diagnosticsBytes": 7240,
+      "exportBytes": 255070913,
+      "phasesMs": {
+        "travel-quantum": 337.198,
+        "observations": 76133.821,
+        "policy-and-feedback": 22696.897,
+        "history-record": 35860.014,
+        "core-step": 87615.455,
+        "inspect-sample": 30086.674,
+        "state-hash": 223666.985,
+        "sampling-including-hash": 257837.814,
+        "checkpoint": 26153.117
+      },
+      "configHash": "4a29e7b69d4cee6b765f17224207d566c0b24c618d34dc51e02aa28dec7f8090",
+      "workerLimit": 1,
+      "simulationSeconds": 497.7271962,
+      "checkpointSeconds": 26.17440110000007,
+      "exportSeconds": 105.13411129999997,
+      "elapsedSeconds": 629.0357086,
+      "cpuSeconds": 171.121963,
+      "ticksPerSecond": 20.09132729002362,
+      "peakWorkingSetBytes": 2560778240,
+      "allocatedBytes": 43189553192,
+      "checkpointBytes": 4877285,
+      "exportMilliseconds": 104568.6434,
+      "scale": {
+        "tick": 10000,
+        "turns": 2873,
+        "events": 32697,
+        "commands": 1448,
+        "postings": 9879
+      }
+    },
+    {
+      "name": "compat",
+      "profile": "real-v1-1",
+      "profileSha": "b88640ae590360c6d08ee52eae528b47ab6c30e236d494bdbe75b1caaaa6ad8b",
+      "binaries": {
+        "Agents.Algorithmic.dll": "03abd51ade2ffae76c5ff070982956ba7994db68c65082bf45206f1924d851a3",
+        "Agents.Llm.dll": "235012e9e354be1007bda864f1d6069e119928294e9c8c445d46e3401165059f",
+        "Research.Runner.dll": "bb9c161c216a829fa073711f607d218f033b9a72bf8a9080b5e1f1df4d4466d2",
+        "Simulation.Core.dll": "bb52273ed8727d8f5c3f5058982b1689daf7b329c27ae19bada396717e84a3f4",
+        "Simulation.Hosting.dll": "f4811a3df22cb38494e45664246538d94bd1665aa0d46bc22f70795f82b54961"
+      },
+      "stateHash": "43fe99d7a6c9721881c08815264cecb3f7d95fc3ee39938ba0ea53ad1d8c4fce",
+      "controllerStateHash": "b18d9b8446dda7b37b464ec2c0e032bf0cf9ea7ef99d9260948a5cf083da5434",
+      "commandsJsonlSha": "9201bb28c8e1fb4188f35fe6ac366e671be5255253d0ca752d74dfad12f73605",
+      "ledgerJsonlSha": "e16051926d7dce12d740c555718666cb1801dba61d1932fa8ba367cb936a4571",
+      "checkpointSha": "3e5527602e0773c16b95294111f4aa65b77c96a8e974c4a78c910f56b8de4d87",
+      "gzipSha": "66bb8ea05734b1340d8f8596369f82b03bab67ce1b3b91ed436c77db2d7edc46",
+      "stageCpuSeconds": {
+        "simulation": 154.109468,
+        "checkpoint": 5.609247,
+        "export": 21.331763
+      },
+      "beforeSavePeak": 260579328,
+      "beforeExportPeak": 886095872,
+      "decisions": {
+        "version": 1,
+        "format": "gzip",
+        "uncompressedBytes": 2387142963,
+        "sha256": "1599032f55fa9a0b81cb3807f2e66821d68cc4bd2b2f946451ac123ce38518c4",
+        "compressedBytes": 224452998
+      },
+      "recoveryBytes": 51774,
+      "diagnosticsBytes": 54684,
+      "exportBytes": 255076857,
+      "phasesMs": {
+        "travel-quantum": 443.945,
+        "observations": 77316.287,
+        "policy-and-feedback": 24268.314,
+        "history-record": 42152.431,
+        "core-step": 79926.046,
+        "inspect-sample": 27856.727,
+        "state-hash": 201322.977,
+        "sampling-including-hash": 237823.769,
+        "checkpoint": 10064.554
+      },
+      "configHash": "4a29e7b69d4cee6b765f17224207d566c0b24c618d34dc51e02aa28dec7f8090",
+      "workerLimit": 1,
+      "simulationSeconds": 478.1548412,
+      "checkpointSeconds": 10.065929299999993,
+      "exportSeconds": 45.22007149999996,
+      "elapsedSeconds": 533.440842,
+      "cpuSeconds": 182.584655,
+      "ticksPerSecond": 20.913727391954303,
+      "peakWorkingSetBytes": 1806495744,
+      "allocatedBytes": 41620354568,
+      "checkpointBytes": 4877285,
+      "exportMilliseconds": 45128.8687,
+      "scale": {
+        "tick": 10000,
+        "turns": 2873,
+        "events": 32697,
+        "commands": 1448,
+        "postings": 9879
+      }
+    },
+    {
+      "name": "industrial",
+      "profile": "real-v1-2",
+      "profileSha": "7910893714f83ec136e96d97fe85cb262b23cb15768936722a0326002f57d908",
+      "binaries": {
+        "Agents.Algorithmic.dll": "66d50ecee5430ebc154c611fae4b7bf67d525a9fcb1985c5bfa9c811f88f2825",
+        "Agents.Llm.dll": "b47407ad6e98394104706b586a52ad6c333ef3a824e6166c1c9f4baa34c268c5",
+        "Research.Runner.dll": "df9d9208ac3bb09cbc5c1e1ebea1d74edda4936b3548964de9e7bdd035f6c71c",
+        "Simulation.Core.dll": "c0a2a0528c6e354ca2d9a26973097afce6b86bb3c1de7feac2bb4139429e6b76",
+        "Simulation.Hosting.dll": "fb4c6d6417d8a441e8eda54123d273aa872a3ff0d47f88ddec58f2ca90361494"
+      },
+      "stateHash": "dcedb30e8f6ef3098c232c922780c7ca6fdeb3ea3f65054e6a2c885272109244",
+      "controllerStateHash": "01f0648dfa6ba4e53b5be588f420620058da802a5c189d3b0d44f1903007cfce",
+      "commandsJsonlSha": "e36c68791d4f189c15ede00391f593d430e9eb0de0a011ae40a4598b2e4557ee",
+      "ledgerJsonlSha": "6646aa1f6bd4421f5c11657a5295a27e2b4af6fe55b545267eeb1a1f25b9e312",
+      "checkpointSha": "194285f233d1f7d9cb48aa8abae9523833082b52a3edf6c47f085595a1c3a22f",
+      "gzipSha": "df5f63a111c776269bbea686808334e90088f4731d69daba43cfd2b796b70f67",
+      "stageCpuSeconds": {
+        "simulation": 200.584275,
+        "checkpoint": 10.102803,
+        "export": 14.824418
+      },
+      "beforeSavePeak": 321716224,
+      "beforeExportPeak": 1899114496,
+      "decisions": {
+        "version": 1,
+        "format": "gzip",
+        "uncompressedBytes": 2957021627,
+        "sha256": "17082931957d8441f8f267fe1b534712f95b0244e5d9350c4027781e1f67d919",
+        "compressedBytes": 285579120
+      },
+      "recoveryBytes": 57502,
+      "diagnosticsBytes": 60084,
+      "exportBytes": 348260934,
+      "phasesMs": {
+        "travel-quantum": 158.886,
+        "observations": 37474.626,
+        "policy-and-feedback": 11128.305,
+        "history-record": 32537.286,
+        "core-step": 52674.831,
+        "inspect-sample": 10427.341,
+        "state-hash": 86773.324,
+        "sampling-including-hash": 106614.199,
+        "checkpoint": 9340.328
+      },
+      "configHash": "d80a3deb16857c69557f895619acacc4d93b038af16f69e1b7b49d7f30e87c1d",
+      "workerLimit": 1,
+      "simulationSeconds": 244.2955428,
+      "checkpointSeconds": 9.341757000000001,
+      "exportSeconds": 14.990144200000032,
+      "elapsedSeconds": 268.627444,
+      "cpuSeconds": 227.063891,
+      "ticksPerSecond": 40.93402558796091,
+      "peakWorkingSetBytes": 1917755392,
+      "allocatedBytes": 52474180016,
+      "checkpointBytes": 10025883,
+      "exportMilliseconds": 14951.731,
+      "scale": {
+        "tick": 10000,
+        "turns": 3431,
+        "events": 135678,
+        "commands": 1628,
+        "postings": 24389
+      }
+    }
+  ],
+  "exports": [
+    {
+      "name": "export-before",
+      "stateHash": "43fe99d7a6c9721881c08815264cecb3f7d95fc3ee39938ba0ea53ad1d8c4fce",
+      "decisions": {
+        "version": 1,
+        "format": "gzip",
+        "uncompressedBytes": 2387142963,
+        "sha256": "1599032f55fa9a0b81cb3807f2e66821d68cc4bd2b2f946451ac123ce38518c4",
+        "compressedBytes": 224452998
+      },
+      "gzipSha": "66bb8ea05734b1340d8f8596369f82b03bab67ce1b3b91ed436c77db2d7edc46",
+      "exportCpuSeconds": 23.633629,
+      "allocatedDuringExport": 6601647792,
+      "peakWorkingSetBytes": 1316978688,
+      "exportSeconds": 67.3966159
+    },
+    {
+      "name": "export-after",
+      "stateHash": "43fe99d7a6c9721881c08815264cecb3f7d95fc3ee39938ba0ea53ad1d8c4fce",
+      "decisions": {
+        "version": 1,
+        "format": "gzip",
+        "uncompressedBytes": 2387142963,
+        "sha256": "1599032f55fa9a0b81cb3807f2e66821d68cc4bd2b2f946451ac123ce38518c4",
+        "compressedBytes": 224452998
+      },
+      "gzipSha": "66bb8ea05734b1340d8f8596369f82b03bab67ce1b3b91ed436c77db2d7edc46",
+      "exportCpuSeconds": 16.292357,
+      "allocatedDuringExport": 115114360,
+      "peakWorkingSetBytes": 510808064,
+      "exportSeconds": 74.6358249
+    }
+  ]
+}

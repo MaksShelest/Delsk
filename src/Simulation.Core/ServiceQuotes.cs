@@ -71,6 +71,7 @@ public sealed partial class SimulationEngine
         var p=_platforms.Values.FirstOrDefault(p=>p.Installation is null&&(_buildings[p.Building].Input==inventory||_buildings[p.Building].Output==inventory));
         if(p is null||p.Group.Owner!=customer&&p.Group.Owner!=carrier)return(0,0);
         var rule=Fleet!.Platforms.Single(x=>x.Level==p.Level);
+        if (Labor.Industrial is not null && rule.Staff > 0 && p.Group.Wage == 0) return (0,0);
         if(p.Group.Headcount<rule.Staff||_economy.Accounts[_actors[p.Group.Owner].Account].Available<(rule.Staff==0?rule.ServiceMinor:checked(p.Group.Headcount*p.Group.Wage)))return(0,0);
         return(rule.Throughput,rule.Staff==0?0:p.Group.Headcount);
     }

@@ -23,13 +23,24 @@ def economy_fields(profile):
 
     add(0, '', 'startingCashMinor population personalInventoryCapacity harvestTicksPerUnit')
     add(0, 'labor', 'stepTicks salaryChangeDelayTicks mobilityNumerator mobilityDenominator growthPeriodTicks growthPerPeriod')
+    if w['labor'].get('industrial'):
+        add(0, 'labor.industrial', 'retentionTicks attritionTicks migrationEmploymentPercent useCalendarGrowth')
+        # Необязательные переключатели отсутствуют в проекции при значении false.
+        rows.setdefault('labor.industrial.useCalendarGrowth',
+                        dict(group=GROUPS[0], label='', key='useCalendarGrowth', value=False))
     add(0, 'rules', 'playerWageStepMinor wageAttractionExponent')
     if 'enterpriseSupply' in w['rules']:
-        add(4, 'rules.enterpriseSupply', 'cartEnabled cartCapacity cartPriceMinor startBatches replenish invest mechanization', 'Real Economy v1.1')
+        add(4, 'rules.enterpriseSupply', 'cartEnabled cartCapacity cartPriceMinor startBatches replenish invest mechanization industrialPlanning useLegacyInvestment investmentHorizonTicks strategicHorizonTicks', 'Снабжение')
+        if w['rules']['enterpriseSupply'].get('industrialPlanning'):
+            rows.setdefault('rules.enterpriseSupply.useLegacyInvestment',
+                            dict(group=GROUPS[4], label='Инвестиции', key='useLegacyInvestment', value=False))
     for i, item in enumerate(w['items']):
-        add(1, f'items.{i}', 'basePriceMinor', item['id'])
+        add(1, f'items.{i}', 'basePriceMinor unitVolume', item['id'])
     for i, item in enumerate(w['resources']):
         add(1, f'resources.{i}.private', 'purchasePriceMinor leasePriceMinor leaseTicks', item['itemId'])
+        for area, label in [('public', 'Общий участок'), ('private', 'Частный участок')]:
+            if area in item:
+                add(1, f'resources.{i}.{area}', 'capacity regenerationQuantity regenerationTicks', label+' · '+item['itemId'])
     content = w['rules']['productionContent']
     for i, item in enumerate(content['imports']):
         add(1, f'rules.productionContent.imports.{i}', 'package refreshTicks unitPriceMinor', 'Импорт · '+item['itemId'])
@@ -37,9 +48,15 @@ def economy_fields(profile):
     for i, r in enumerate(w['recipes']):
         if r['id'] not in base:
             continue
-        staffing = w['rules']['workshops'].get('recipeStaffing')
+        workshops = w['rules']['workshops']
+        staffing = workshops.get('recipeStaffing')
         fields = 'requiredStaff' if staffing else 'energyPerBatchMinor minimumStaff'
+        if staffing and workshops.get('staffLimit'):
+            fields += ' minimumStaff'
         add(2, f'recipes.{i}', 'fullStaffTicks outputQuantity '+fields, r['id'])
+        if staffing:
+            for key in fields.split():
+                rows[f'recipes.{i}.{key}']['range'] = [1, workshops.get('staffLimit', 5)]
         for j, ingredient in enumerate(r.get('inputs', [])):
             add(2, f'recipes.{i}.inputs.{j}', 'quantity', r['id']+' ← '+ingredient['itemId'])
     add(3, '', 'plotPriceMinor shopSitePriceMinor landReservationTicks')
@@ -72,7 +89,8 @@ def economy_fields(profile):
         if 'equipmentTypeId' not in model:
             add(4, f'rules.fleet.models.{i}', 'priceMinor capacityVolume speed handlingMax', model['name'])
     add(4, 'rules.fleet', 'wageMinor supplyTicks minimumStockTicks purchaseWindowTicks', 'Парк')
-    add(4, 'logistics', 'wageMinor', 'Логистика')
+    add(4, 'logistics', 'purchasePriceMinor wageMinor', 'Автоматическая линия')
+    add(4, 'rules.roads', 'wageMinor', 'Дорожные работы')
     add(4, 'rules.handling', 'personalVolumePerTick workerVolumePerTick')
     add(5, 'rules', 'reservationFeeBasisPoints')
     add(5, 'rules.workshops', 'serviceMinorPerFullTick')
@@ -89,7 +107,7 @@ def economy_fields(profile):
 def apply_design(plan, combination, economy, controllers, model):
     from research_lab import ROOT, fields, integer, read
     design = copy.deepcopy(plan['design'])
-    fields(design, ['version', 'actors', 'economy'], ['version', 'actors', 'economy'])
+    fields(design, ['version', 'actors', 'economy', 'oneAtATime'], ['version', 'actors', 'economy'])
     actors, changes = design['actors'], design['economy']
     if (design['version'] != 1 or not isinstance(changes, dict) or not isinstance(actors, list)
             or len(actors) != plan['ordinaryNpcCount']):
@@ -98,6 +116,9 @@ def apply_design(plan, combination, economy, controllers, model):
         fields(actor, ['actorId', 'template', 'industry', 'settings'], ['actorId', 'template', 'settings'])
         if actor['actorId'] != i or not isinstance(actor['settings'], dict):
             raise ValueError(f'Проверьте настройки NPC {i}')
+    if 'ordinary.npcCount' in combination:
+        # Один порядок участников во всех плечах. Индивидуальные условия общих NPC сохраняются.
+        actors = actors[:combination['ordinary.npcCount']]
     for path, value in combination.items():
         if path.startswith('world.'):
             changes[path[6:]] = value
@@ -109,6 +130,10 @@ def apply_design(plan, combination, economy, controllers, model):
             key = match[2]
             if key == 'template':
                 row['template'] = value
+            elif key == 'industry':
+                if value not in ('woodworking', 'food', 'dairy', 'materials'):
+                    raise ValueError('Неизвестная стартовая отрасль')
+                row['industry'] = value
             elif '.' in key:
                 parent, field = key.split('.')
                 if not isinstance(row['settings'].setdefault(parent, {}), dict):

@@ -57,8 +57,28 @@ public sealed partial class SimulationEngine
     {
         if(!w.Enabled||w.Mode!=EquipmentMode.Automatic)return "UserPaused";
         if(w.Cursor>=w.Route.Length)return "RouteCompleted";
+        if (Labor.Industrial is not null)
+        {
+            if ((w.Group.PendingWage ?? w.Group.Wage) <= 0 || w.Group.AttractionWage <= 0) return "NoPaidOffer";
+            var cargo = VehicleCargo(_vehicles[w.Vehicle]);
+            if (w.Batch is null && cargo.Position == w.Route[w.Cursor] && RoadLevel(cargo.Position) != w.Level)
+            {
+                var stage = Roads!.Stages.Single(r => r.Level == w.Level);
+                if (stage.Materials.Any(m => cargo.Free(m.ItemId) < m.Quantity)) return "NoRoadMaterials";
+            }
+            return "Ready";
+        }
         if(_actors[w.Group.Owner].Account is var a&&_economy.Accounts[a].Available<checked(2*w.Group.Wage))return "NoMoney";
         return "Ready";
+    }
+    private long NextRoadCost(RoadWorkState w, int staff)
+    {
+        if (Labor.Industrial is null) return checked(staff * w.Group.Wage);
+        long cost = checked(staff * (w.Group.PendingWage ?? w.Group.Wage));
+        if (w.Batch is not null || w.Cursor >= w.Route.Length) return cost;
+        var cell = w.Route[w.Cursor];
+        if (VehicleCargo(_vehicles[w.Vehicle]).Position != cell || RoadLevel(cell) == w.Level) return cost;
+        return checked(cost + Roads!.Stages.Single(r => r.Level == w.Level).PriceMinor);
     }
     private void AdvanceRoadWorks()
     {
@@ -69,6 +89,8 @@ public sealed partial class SimulationEngine
             if(!w.Enabled){if(PaverPositioning(w))continue;w.Reason=w.Route.Length>0&&w.Cursor>=w.Route.Length?"RouteCompleted":"UserPaused";continue;}
             if(w.Cursor>=w.Route.Length){w.Enabled=false;w.Reason="RouteCompleted";continue;}
             var v=_vehicles[w.Vehicle];var cargo=VehicleCargo(v);var actor=_actors[v.Owner.Value];
+            if (Labor.Industrial is not null && w.Mode == EquipmentMode.Automatic && w.Group.Wage == 0)
+            { w.Reason = PaverPositioning(w) ? "PaverPositioningNoMoney" : "NoPaidOffer"; continue; }
             if(PaverPositioning(w)&&!AdvancePaverPositioning(w,v))continue;
             int staff=w.Mode==EquipmentMode.Personal?(v.Driver==actor.Id?1:0):w.Group.Headcount;
             if(staff==0){w.Reason=w.Mode==EquipmentMode.Personal?"PaverOperatorRequired":"NoStaff";continue;}

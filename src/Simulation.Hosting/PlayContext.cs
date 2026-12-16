@@ -41,9 +41,9 @@ public static class PlayContext
         {
             choices.Add(new("provincial", L(language, "Программа провинции", "Provincial program"), null, true, ProgramStep(language, program.NextStep)));
             if (program.Status == "Open" && !program.SupplyCollected && view.ProductionContent?.Terminal == cell)
-                choices.Add(new("provincial:collect", L(language, "Забрать поставку программы", "Collect the program supply"),
+                choices.Add(new("provincial:collect", L(language, "Получить поставку программы", "Collect the program supply"),
                     new(ActionKind.CollectProvincialSupply), true,
-                    L(language, "Материалы и сырьё первой партии ждут на терминале.", "Materials and the first batch of input are waiting at the terminal.")));
+                    L(language, "Получите поставку, затем перенесите материалы с терминала.", "Claim the supply, then carry materials from the terminal.")));
             if (program.NextStep == "sell" && view.ProductionContent?.Terminal == cell)
             {
                 var direction = StartingSpecializations.Direction(program.IndustryId);
@@ -119,7 +119,7 @@ public static class PlayContext
                     string.Format(CultureInfo.InvariantCulture, PlayerText.Get(language, "context.reserve"), PlayerText.Money(ReservationFee(plot.PriceMinor, view.Economy), language)),
                     PlayerDesk.ReservePlot(plot.Id.Value)));
         }
-        if(tablets && plot is not null && view.Storage?.Ground.Any(g=>g.PlotId==plot.Id.Value)==true)choices.Insert(0,new("object:ground:"+plot.Id.Value,L(language,"Хранение на земле · склад","Ground storage · warehouse"),null));
+        if(tablets && plot is not null && view.Storage?.Ground.Any(g=>g.PlotId==plot.Id.Value)==true)choices.Insert(0,new("object:ground:"+plot.Id.Value,plot.IsShopSite||plot.ShopParticipantId is not null ? L(language,"Запас на участке","Plot storage") : view.Economy?.EnterpriseSupply is null ? L(language,"Хранение на земле · склад","Ground storage · warehouse") : L(language,"Участок и стройка","Plot & construction"),null));
         var building = view.Buildings.SingleOrDefault(b => b.Footprint.Contains(cell));
         if (building?.Kind == BuildingKind.Production)
             choices.Add(new("card:" + building.Id.Value, PlayerText.Get(language, "context.card"), null));
@@ -153,6 +153,16 @@ public static class PlayContext
             foreach (var cost in level.Materials)
                 if (Free(materialInventory, cost.ItemId) < cost.Quantity)
                     issues.Add(PlayerText.Item(language, cost.ItemId) + $": {Free(materialInventory, cost.ItemId)}/{cost.Quantity}");
+            if (type.Kind == BuildingKind.Shop)
+            {
+                if (view.Storage?.Ground.FirstOrDefault(g=>g.PlotId==plot.Id.Value) is {} site &&
+                    view.Inventories.FirstOrDefault(i=>i.Id.Value==site.InventoryId) is {} pile &&
+                    (pile.OccupiedVolume > 0 || pile.ReservedCapacity > 0 || pile.Overflow?.Length > 0))
+                    issues.Add(L(language,"Освободите землю под лавку.", "Clear the plot for your shop."));
+                if (issues.Count > 0)
+                    issues.Add(L(language,"Материалы для лавки держите при себе. Для большого груза купите тележку у дилера.",
+                        "Carry shop materials with you. Get a handcart from the dealer for large loads."));
+            }
             var offsets=MapLots.Offsets(type,1);
             var lot=scenario.Layout?.IndustrialLots.FirstOrDefault(l=>l.Cells.Contains(cell));
             var frame=lot is null||!IndustrialParcelRules.Applies(view.Economy)?null:IndustrialParcels.TryFrame(lot);
@@ -171,7 +181,7 @@ public static class PlayContext
                 issues.Add(L(language, "Нет свободной собственной площади под всё здание.", "The full footprint must be free and owned."));
             string materials = string.Join(", ", level.Materials.Select(m => PlayerText.Item(language, m.ItemId) + " ×" + m.Quantity));
             string price = PlayerText.Money(level.PriceMinor, language) + (materials.Length > 0 ? " + " + materials : "");
-            choices.Add(new("build:" + type.Id, L(language, "Построить: ", "Build: ") + PlayerText.Building(language, type.Id) + " — " + price,
+            choices.Add(new("build:" + type.Id, type.Kind==BuildingKind.Shop ? L(language,"Построить лавку · ","Build shop · ")+price : L(language, "Построить: ", "Build: ") + PlayerText.Building(language, type.Id) + " — " + price,
                 PlayerDesk.Build(cell, type.Id), issues.Count == 0, string.Join("; ", issues)));
         }
         if (tablets)

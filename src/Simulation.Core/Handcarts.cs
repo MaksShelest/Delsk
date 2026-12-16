@@ -2,11 +2,20 @@ namespace Simulation.Core;
 
 /// <summary>Опциональные правила снабжения. Отсутствие секции оставляет прежнюю экономику.</summary>
 public sealed record EnterpriseSupplyRules(long CartPriceMinor, long CartCapacity, int StartBatches,
-    bool CartEnabled = true, bool Replenish = true, bool Invest = true, bool Mechanization = true)
+    bool CartEnabled = true, bool Replenish = true, bool Invest = true, bool Mechanization = true,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool IndustrialPlanning = false,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool UseLegacyInvestment = false,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    int? InvestmentHorizonTicks = null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    int? StrategicHorizonTicks = null)
 {
     internal void Validate(EconomicRules rules)
     {
         if (CartPriceMinor <= 0 || CartCapacity <= 0 || StartBatches is < 1 or > 3 ||
+            InvestmentHorizonTicks is < 1 or > 1000000 || StrategicHorizonTicks is < 1 or > 1000000 ||
             rules.ProvincialSupport is not { Applies: true } || rules.Fleet is null || rules.Development is null)
             throw new ArgumentException("Invalid enterprise supply rules");
     }

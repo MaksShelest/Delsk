@@ -31,6 +31,14 @@ public static class ContextActions
                 choices[n]=c with{Label=L("Техника: ","Equipment: ")+PlayerText.Item(language,scenario.EquipmentTypes!.Single(e=>e.Id==type).ItemId)+" · "+(vehicle.Vehicle.Driver==0?L("сесть","board"):L("выйти","leave"))};
         }
         void Add(string key,string text,GameAction action)=>choices.Add(new(key,text,action));
+        if(v.Economy?.EnterpriseSupply is not null)
+        {
+            foreach(var gather in choices.Where(c=>c.Enabled&&c.Command is { Kind:ActionKind.StartHarvesting,Equipment.Value:0 }).ToArray())
+            {
+                string item=gather.Command!.ItemId;
+                Add("single:"+item,L("Взять 1 · ","Take 1 · ")+PlayerText.Item(language,item),PlayerDesk.Harvest(item,1));
+            }
+        }
 
         foreach(var e in (v.Equipment??[]).Where(e=>e.Position==cell&&e.Deployed is not null))
         {
@@ -49,8 +57,49 @@ public static class ContextActions
             else Add("machine:place:"+e.Id.Value,L("Разместить технику","Place equipment"),new(ActionKind.PlaceEquipment,Equipment:e.Id));
         }
         // The world dock offers routes into the existing goods chooser, never an item matrix.
-        choices.RemoveAll(c=>c.Command?.Kind==ActionKind.Transfer||c.Key.StartsWith("build:",StringComparison.Ordinal));
+        // Production and warehouses use the plot card. A shop is built on site from carried materials.
+        choices.RemoveAll(c => c.Command?.Kind == ActionKind.Transfer ||
+            c.Command?.Kind == ActionKind.Build && !scenario.BuildingTypes!.Any(t =>
+                t.Id == c.Command.BuildingTypeId && t.Kind == BuildingKind.Shop));
         var pack=v.Inventories.Single(i=>i.Id==v.Participant.InventoryId);
+        if (v.Economy?.EnterpriseSupply is { } supply)
+        {
+            if (v.ProvincialProgram is { NextStep: "build" } && v.ProvincialPickup is { } pickupId)
+            {
+                var step = FriendlyGuidance.Read(v,scenario,language);
+                var pickup = v.Inventories.FirstOrDefault(i=>i.Id==pickupId);
+                var ground = v.Storage?.Ground.FirstOrDefault(g=>g.PlotId==step.TargetId);
+                var site = v.Inventories.FirstOrDefault(i=>i.Id.Value==ground?.InventoryId);
+                foreach (var gap in step.Gaps.Where(g=>g.Kind=="material" && g.Have<g.Need))
+                {
+                    bool load = pickup?.Position==cell;
+                    if (!load && (step.Id!="program-drop" || site?.Position!=cell)) continue;
+                    long needed = gap.Need-gap.Have;
+                    if (load) needed -= pack.Stock.Where(s=>s.ItemId==gap.ItemId).Sum(s=>s.Quantity-s.Reserved);
+                    if (needed<=0) continue;
+                    var transfer = ManualTransferChoice.Read(scenario,v,load?pickup!.Id:pack.Id,load?pack.Id:site!.Id,
+                        gap.ItemId,a=>engine.AccessFor(actor,a),false);
+                    if (!transfer.Enabled) continue;
+                    long amount = Math.Min(needed,transfer.Maximum);
+                    Add((load?"grant-load:":"grant-drop:")+gap.ItemId,
+                        (load?L("Забрать · ","Take · "):L("На стройку · ","To site · "))+PlayerText.Item(language,gap.ItemId)+" ×"+amount,
+                        transfer.Action with { Quantity=amount });
+                }
+            }
+            if (supply.CartEnabled)
+            {
+                if (v.Handcart is null && cell==v.Fleet?.Dealer)
+                {
+                    bool enough = v.AvailableCashMinor>=supply.CartPriceMinor;
+                    choices.Add(new("cart:buy",L("Купить тележку · ","Buy handcart · ")+PlayerText.Money(supply.CartPriceMinor,language),
+                        new(ActionKind.BuyHandcart),enough,enough?L("Вместимость · ","Capacity · ")+supply.CartCapacity:PlayerText.Reason(language,"NoMoney")));
+                }
+                if (v.Handcart is { Attached:false } cart && cart.Position==cell)
+                    Add("cart:attach",L("Взять тележку","Attach handcart"),new(ActionKind.AttachHandcart));
+                if (v.Handcart is { Attached:true } && pack.OccupiedVolume==0 && pack.ReservedCapacity==0)
+                    Add("cart:park",L("Оставить тележку","Park handcart"),new(ActionKind.ParkHandcart));
+            }
+        }
         foreach(var inventory in v.Inventories.Where(i=>i.Id!=pack.Id&&i.OwnerId==actor))
         {
             void Transfer(InventoryView from,InventoryView to,string verb)
@@ -98,13 +147,16 @@ public static class ContextActions
                 return c with{Enabled=false,Details=PlayerText.Reason(language,"ParticipantBusy")};
             if(!c.Enabled&&c.Details.Length==0)return c with{Details=PlayerText.Reason(language,a.Kind is ActionKind.BuyResource or ActionKind.LeaseResource?"NoMoney":"NotAvailable")};
             return c;
-        }).Where(c=>c.Enabled||c.Command?.Kind is ActionKind.BuyVehicle or ActionKind.BuyPlot or ActionKind.ReservePlot or ActionKind.BuyResource or ActionKind.LeaseResource)
+        }).Where(c=>c.Enabled||c.Command?.Kind is ActionKind.Build or ActionKind.BuyHandcart or ActionKind.BuyVehicle or ActionKind.BuyPlot or ActionKind.ReservePlot or ActionKind.BuyResource or ActionKind.LeaseResource)
         .OrderBy(Priority).ThenBy(c=>c.Key,StringComparer.Ordinal).ToArray();
     }
 
     private static string InventoryName(PlayerView v,InventoryId id,string language)
     {
         string L(string ru,string en)=>PlayerText.Local(language,ru,en);
+        if(v.ProvincialPickup==id)return L("поставка программы","provincial supply");
+        if(v.ProductionContent?.Pickup==id)return L("импорт","imports");
+        if(v.Storage?.Ground.Any(g=>g.InventoryId==id.Value)==true)return L("участок","plot");
         if(v.Fleet?.Vehicles.Any(e=>e.Vehicle.CargoInventory==id)==true)return L("кузов","cargo");
         if(v.Buildings.Any(b=>b.InputId==id&&b.Kind==BuildingKind.Warehouse))return L("склад","storage");
         if(v.Buildings.Any(b=>b.InputId==id&&b.Kind==BuildingKind.Shop))return L("лавка","shop");
@@ -119,6 +171,9 @@ public static class ContextActions
         ActionKind.SetEquipmentMode when c.Command.Mode==EquipmentMode.Off=>1,
         ActionKind.StartHarvesting when c.Command.Equipment.Value!=0=>5,
         ActionKind.BoardVehicle or ActionKind.LeaveVehicle=>10,
+        ActionKind.Build when c.Key.StartsWith("build:",StringComparison.Ordinal)=>9,
+        ActionKind.BuyHandcart or ActionKind.AttachHandcart=>9,
+        ActionKind.Transfer when c.Key.StartsWith("grant-",StringComparison.Ordinal)=>2,
         ActionKind.BuyVehicle=>18,
         ActionKind.PlaceEquipment=>12,ActionKind.PackEquipment=>14,
         ActionKind.StartHarvesting or ActionKind.Harvest=>15,
@@ -127,7 +182,7 @@ public static class ContextActions
     public static string ResultText(string language,CommandResult? result)=>result is null?PlayerText.Get(language,"command.sent"):result.Status==ResultStatus.Rejected?PlayerText.Reason(language,result.ReasonCode):PlayerText.Get(language,"command.done");
     public static string Group(ContextChoice c)=>c.Command?.Kind switch
     {
-        ActionKind.BoardVehicle or ActionKind.LeaveVehicle or ActionKind.TurnVehicle=>"transport",
+        ActionKind.BoardVehicle or ActionKind.LeaveVehicle or ActionKind.TurnVehicle or ActionKind.BuyHandcart or ActionKind.AttachHandcart or ActionKind.ParkHandcart=>"transport",
         ActionKind.Harvest or ActionKind.StartHarvesting or ActionKind.StopHarvest or ActionKind.Transfer or ActionKind.StopTransfer or ActionKind.PlaceEquipment or ActionKind.PackEquipment or ActionKind.SetEquipmentMode or ActionKind.BuyResource or ActionKind.LeaseResource=>"resources",
         ActionKind.Build or ActionKind.ReservePlot or ActionKind.BuyPlot or ActionKind.CancelPlotReservation=>"production",
         ActionKind.SellAvailableToCapital=>"trade",

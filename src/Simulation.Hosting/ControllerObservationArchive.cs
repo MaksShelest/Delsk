@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Collections.Immutable;
 using System.Reflection;
 using System.Text.Json;
@@ -121,12 +122,18 @@ internal sealed class ControllerObservationPool
     internal void WriteLines(Stream output)
     {
         int offerRoot = -1;
-        byte[] offers = [];
-        byte[] newline=System.Text.Encoding.UTF8.GetBytes(Environment.NewLine);
-        foreach(var item in _turns)
+        // Повторно используем место для одной строки и одного списка заказов. В позднем городе
+        // даже одна строка попадает в кучу больших объектов. Между экспортами буферы не разделяются.
+        var offers = new ArrayBufferWriter<byte>();
+        var line = new ArrayBufferWriter<byte>();
+        using var offerWriter = new Utf8JsonWriter(offers);
+        using var writer = new Utf8JsonWriter(line, new JsonWriterOptions { Encoder = SimulationJson.Options.Encoder });
+        byte[] newline = System.Text.Encoding.UTF8.GetBytes(Environment.NewLine);
+        foreach (var item in _turns)
         {
-            using(var writer=new Utf8JsonWriter(output,new JsonWriterOptions{Encoder=SimulationJson.Options.Encoder}))
-            using(var metadata=JsonDocument.Parse(JsonSerializer.Serialize(item.Turn,SimulationJson.Options)))
+            line.ResetWrittenCount();
+            writer.Reset();
+            using (var metadata = JsonSerializer.SerializeToDocument(item.Turn, SimulationJson.Options))
             {
                 writer.WriteStartObject();
                 foreach(var property in metadata.RootElement.EnumerateObject())
@@ -142,8 +149,15 @@ internal sealed class ControllerObservationPool
                         writer.WritePropertyName(field.JsonName);
                         if (Properties[field.Index].Name == nameof(ControllerObservation.CapitalOffers))
                         {
-                            if (offerRoot != root) { offers = _graph.Bytes(root); offerRoot = root; }
-                            writer.WriteRawValue(offers, true);
+                            if (offerRoot != root)
+                            {
+                                offers.ResetWrittenCount();
+                                offerWriter.Reset();
+                                _graph.Write(offerWriter, root);
+                                offerWriter.Flush();
+                                offerRoot = root;
+                            }
+                            writer.WriteRawValue(offers.WrittenSpan, true);
                         }
                         else _graph.Write(writer, root);
                     }
@@ -151,6 +165,8 @@ internal sealed class ControllerObservationPool
                 }
                 writer.WriteEndObject();writer.Flush();
             }
+            output.Write(line.WrittenSpan);
+            output.Flush();
             output.Write(newline);
         }
     }

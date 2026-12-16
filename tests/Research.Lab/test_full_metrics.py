@@ -38,6 +38,24 @@ class FullMetricsTests(unittest.TestCase):
  def test_handling_investment_is_cash_capex_not_repeated_operating_cost(self):
   p=self.example([700,100],[(1,101,0,100,'VehicleHandlingKit'),(2,101,0,200,'LoadingPlatformUpgrade')]);r=measure(p)['fullEconomy']
   self.assertEqual(300,r['actors']['1']['cashCapitalSpendingMinor']);self.assertEqual(0,r['actors']['1']['operatingReceiptResultMinor']);self.assertEqual({},r['unclassifiedActorCashMinor'])
+ def test_handcart_is_classified_as_an_investment(self):
+  p=self.example([900,100],[(1,101,0,100,'HandcartPurchase')])
+  full=measure(p)['fullEconomy']
+  self.assertEqual(100,full['actors']['1']['cashCapitalSpendingMinor'])
+  self.assertEqual(0,full['actors']['1']['operatingReceiptResultMinor'])
+  self.assertFalse(full['unclassifiedActorCashMinor'])
+ def test_observed_experience_respects_profile_and_specialized_thresholds(self):
+  p=self.example([1000,100],[])
+  scenario=json.loads((p/'scenario.json').read_text())
+  scenario['economy']=dict(development=dict(expansionXp=[4000,10000,22000,40000],starterExpansionXp=200))
+  (p/'scenario.json').write_text(json.dumps(scenario))
+  grants=[dict(owner=2,industry=industry,source='Production',xp=700,tick=1) for industry in ('food','metallurgy')]
+  grants.append(dict(owner=2,industry='metallurgy',source='Delivery',xp=3300,tick=2))
+  (p/'development.json').write_text(json.dumps(dict(grants=grants)))
+  unlock=measure(p)['fullEconomy']['industryUnlockTicks']
+  self.assertEqual(1,unlock['2:food']['2'])
+  self.assertEqual(2,unlock['2:metallurgy']['2'])
+  self.assertIsNone(unlock['2:metallurgy']['3'])
  def test_provincial_parcel_grant_and_purchase_stay_outside_operations(self):
   export = self.example([1000,100], [(1,0,101,60000,'ProvincialParcelGrant'), (2,101,0,60000,'ParcelPurchase')])
   result = measure(export)['fullEconomy']

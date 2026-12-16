@@ -107,6 +107,68 @@ def sustainable_plans():
     return plans
 
 
+INDUSTRIAL_PROFILE = 'real-economy-v1-2'
+
+
+def industrial_plans(profile):
+    """Базовые значения и индексы объектов берём из проекции Runner для этой сборки."""
+    if profile['id'] != INDUSTRIAL_PROFILE:
+        raise ValueError('Для планов E5.4 нужна Реалистичная экономика 1.2')
+    w = profile['world']
+
+    def item(section, key):
+        node = w
+        for field in section.split('.'):
+            node = node[field]
+        index = next(i for i, obj in enumerate(node) if obj['id'] == key)
+        return f'{section}.{index}'
+
+    def axis(path, *alternatives):
+        value = w
+        for key in path.split('.'):
+            value = value[int(key)] if isinstance(value, list) else value[key]
+        return dict(path='world.'+path, values=list(dict.fromkeys([value, *alternatives])))
+
+    def plan(key, name, factors=(), *, ticks=CITY_TICKS, npcs=3, seeds=1, fixed=False, single=False):
+        result = city_plan('e54-'+key, 'E5.4 · '+name, ticks, npcs=npcs)
+        result.update(economy=INDUSTRIAL_PROFILE, seeds=list(range(42, 42+seeds)))
+        if factors:
+            actors = [dict(actorId=i, template='Medium', settings={}) for i in range(2, npcs+2)]
+            if fixed:
+                for actor, industry in zip(actors, ('woodworking', 'dairy', 'materials')):
+                    actor['industry'] = industry
+            result.update(factors=list(factors), design=dict(version=1, economy={}, actors=actors))
+            if single:
+                result['design']['oneAtATime'] = True
+        return result
+
+    return [
+        plan('standard', 'Стандартная экономика'),
+        plan('industry', 'Промышленное развитие', ticks=30_000),
+        plan('labor', 'Рынок труда', [
+            axis(item('recipes', 'saw_planks')+'.requiredStaff', 6, 12),
+            axis(item('buildingTypes', 'woodworking')+'.levels.0.wageMinor', 4, 6),
+            axis('labor.industrial.retentionTicks', 30, 90),
+            axis('labor.growthPeriodTicks', 120, 360),
+        ], fixed=True, single=True),
+        plan('transport', 'Транспорт и механизация', [
+            axis('rules.enterpriseSupply.cartEnabled', False, True),
+            axis(item('rules.fleet.models', 'sputnik20')+'.priceMinor', 25_000, 50_000),
+            axis('logistics.purchasePriceMinor', 10_000, 30_000),
+            axis(item('equipmentTypes', 'extract_forest')+'.levels.0.priceMinor', 12_000, 30_000),
+            axis('rules.services.costMarkupBasisPoints', 10_000, 18_000),
+        ], fixed=True, single=True),
+        plan('sectors', 'Отраслевой баланс', [
+            dict(path='actor.2.industry', values=['woodworking', 'food', 'dairy', 'materials']),
+        ], fixed=True, seeds=3),
+        plan('competition', 'Конкуренция', [dict(path='ordinary.npcCount', values=[6, 10])],
+             npcs=10, seeds=3),
+        plan('versions', 'Сравнение версий', [
+            dict(path='profile', values=['real-economy-v1-1', INDUSTRIAL_PROFILE]),
+        ], seeds=3),
+    ]
+
+
 FACTOR_LABELS = {
     'npc.productionPolicy': 'Планирование снабжения и сбыта NPC',
     'npc.difficulty': 'Сложность NPC', 'npc.negotiationsEnabled': 'Переговоры NPC',

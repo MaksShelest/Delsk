@@ -81,13 +81,13 @@ public sealed partial class SimulationEngine
     private IEnumerable<EmploymentGroup> EmploymentGroups() => ProductionUnits().Select(e => e.Group)
         .Concat(_equipment.Values.Select(e => e.Group)).Concat(_logistics.Values.Select(e => e.Group)).Concat(_platforms.Values.Select(p=>p.Group)).Concat(_roadWorks.Values.Select(w=>w.Group)).Concat(_serviceCrews.Values.Select(c=>c.Group));
     private LaborWorkplace[] LaborWorkplaces() => ProductionUnits()
-        .Select(e => new LaborWorkplace(e.Group, ParallelWorkshops ? 1 : e.Recipe.MinimumStaff, VacancyReason(e), n => NextWorkCost(e, n)))
+        .Select(e => new LaborWorkplace(e.Group, ProductionMinimum(e), VacancyReason(e), n => NextWorkCost(e, n)))
         .Concat(_equipment.Values.Select(e => new LaborWorkplace(e.Group, e.Characteristics.MinimumCrew,
             EquipmentVacancyReason(e), n => NextEquipmentCost(e, n))))
         .Concat(_logistics.Values.Select(e => new LaborWorkplace(e.Group, e.MinimumCrew,
             LogisticsVacancyReason(e), n => NextLogisticsCost(e))))
-        .Concat(_platforms.Values.Select(p=>new LaborWorkplace(p.Group,1, !Demolished(p.Building) && p.Installation is null && p.Level<3 && p.Group.Wage>0 ? "Ready":"UserPaused", n=>checked(n*p.Group.Wage))))
-        .Concat(_roadWorks.Values.Select(w=>new LaborWorkplace(w.Group,1,RoadReadiness(w),n=>checked(n*w.Group.Wage))))
+        .Concat(_platforms.Values.Select(p=>new LaborWorkplace(p.Group,1,PlatformReadiness(p), n=>checked(n*p.Group.Wage))))
+        .Concat(_roadWorks.Values.Select(w=>new LaborWorkplace(w.Group,1,RoadReadiness(w),n=>NextRoadCost(w,n))))
         .Concat(_serviceCrews.Values.Select(c=>new LaborWorkplace(c.Group,1,ServiceCrewReadiness(c),n=>checked(n*c.Group.Wage))))
         .OrderBy(e => e.Group.Id).ToArray();
 
@@ -97,6 +97,8 @@ public sealed partial class SimulationEngine
             ?? throw new RuleViolation("NotAvailable");
         if (c.Action.WageMinor < 0) throw new RuleViolation("InvalidWage");
         long energy = g.Role == EmploymentRole.Production ? ProductionUnit(g.Id).Recipe.EnergyPerBatchMinor : 0;
+        if (Labor.Industrial is not null && g.Role == EmploymentRole.RoadWorks)
+            energy = Roads!.Stages.Max(s => s.PriceMinor);
         _ = checked(g.Capacity * c.Action.WageMinor + energy);
         if (g.Role == EmploymentRole.Logistics)
             _ = checked(g.Capacity * c.Action.WageMinor * MaximumFreightTicks(_config,_logistics[g.Id].CargoCapacity,_logistics[g.Id].Level));
@@ -141,6 +143,15 @@ public sealed partial class SimulationEngine
         }
     }
 
+    private int ProductionMinimum(EnterpriseState e)
+        => ParallelWorkshops && EconomyRules.Workshops!.StaffLimit is null ? 1 : e.Recipe.MinimumStaff;
+
+    private int EmployedOnRecipe(EnterpriseState e, int staff)
+        => EconomyRules.Workshops?.StaffLimit is null ? staff : Math.Min(staff, e.Recipe.RequiredStaff);
+
+    private int HiringLimit(EmploymentGroup g) => g.Role == EmploymentRole.Production &&
+        EconomyRules.Workshops?.RecipeStaffing == true ? Math.Min(g.Capacity, ProductionUnit(g.Id).Recipe.RequiredStaff) : g.Capacity;
+
     private long NextWorkCost(EnterpriseState e, int staff)
     {
         int full = e.Definition.BuildingTypeId == "" ? e.Recipe.RequiredStaff : e.Group.Capacity;
@@ -151,12 +162,18 @@ public sealed partial class SimulationEngine
         long total = ParallelWorkshops ? checked((long)((Int128)_config.Economy!.Workshops!.ServiceMinorPerFullTick * next / 100)) : checked((long)((Int128)e.Recipe.EnergyPerBatchMinor * next / required));
         long energy = checked(total - (e.Batch?.EnergyPaid ?? 0));
         long wage = ParallelWorkshops && e.Batch?.Terms is { } terms ? terms.WageMinor : e.Group.PendingWage ?? e.Group.Wage;
-        return checked(staff * wage + energy);
+        return checked(EmployedOnRecipe(e, staff) * wage + energy);
     }
 
     private string VacancyReason(EnterpriseState e)
     {
         if (!e.Enabled || (PreparingDemolition(ProductionParent(e.Definition.Id))||PreparingDevelopment(ProductionParent(e.Definition.Id))) && e.Batch is null) return "UserPaused";
+        if (EconomyRules.Workshops?.StaffLimit.HasValue == true)
+        {
+            if (Modernizing(e.Definition.Id)) return "ConstructionInProgress";
+            // Обещанная следующая ставка не отменяет оплату незавершённой партии.
+            if (e.Batch?.Terms is { } terms) return terms.WageMinor > 0 ? "Ready" : "NoPaidOffer";
+        }
         if ((e.Group.PendingWage ?? e.Group.Wage) <= 0 || e.Group.AttractionWage <= 0) return "NoPaidOffer";
         if (e.Batch is not null) return "Ready"; // WIP already owns its inputs and output hold.
         if (e.Recipe.Ingredients.Any(i=>_economy.Inventories[e.Input].Free(i.ItemId)<i.Quantity)) return "NoInputs";
@@ -170,44 +187,173 @@ public sealed partial class SimulationEngine
         Int128 n=(Int128)_config.Population+(Int128)period*Labor.GrowthPerPeriod;
         return checked((long)(Labor.MaximumPopulation is {} max?Int128.Min(n,max):n));
     }
+
+    private bool ValidPopulation(long period)
+    {
+        if (Labor.Industrial is null or { UseCalendarGrowth: true }) return _population == ExpectedPopulation(period);
+        long previous = 0, actual = _config.Population;
+        foreach (var arrival in EventsOfType("PopulationGrew"))
+        {
+            long current = arrival.Tick / Labor.GrowthPeriodTicks;
+            if (arrival.Phase != 5 || arrival.Tick % Labor.StepTicks != 0 || current <= previous ||
+                current == (arrival.Tick - Labor.StepTicks) / Labor.GrowthPeriodTicks ||
+                arrival.Quantity <= 0 || arrival.Quantity > Labor.GrowthPerPeriod) return false;
+            actual = checked(actual + arrival.Quantity);
+            previous = current;
+        }
+        return _population == actual && actual <= ExpectedPopulation(period);
+    }
+
+    private LaborWorkplace[] PriorityOrder(LaborWorkplace[] groups)
+    {
+        if (groups.Length == 0) return groups;
+        int offset = (int)(Tick / Labor.StepTicks % groups.Length);
+        return groups.Skip(offset).Concat(groups.Take(offset)).ToArray();
+    }
+
+    // Кошелёк у работодателя общий. Сначала проверяем действующие смены и минимум
+    // для запуска каждой новой. Затем распределяем остаток между вакансиями.
+    private Dictionary<long, int> FundedCapacity(LaborWorkplace[] priority, bool checkVacancies,
+        bool recipeLimits, out long open)
+    {
+        open = 0;
+        var budget = _actors.Values.ToDictionary(a => a.Id, a => _economy.Accounts[a.Account].Available);
+        var admitted = new Dictionary<long, int>();
+        foreach (var e in priority)
+        {
+            var g = e.Group;
+            if (e.VacancyReason != "Ready" || checkVacancies && g.AttractionWage <= 0) continue;
+            int capacity = recipeLimits ? HiringLimit(g) : g.Capacity;
+            open += Math.Max(0, capacity - g.Headcount);
+            long cost = e.Cost(Math.Max(g.Headcount, e.MinimumStaff));
+            if (budget[g.Owner] < cost) continue;
+            budget[g.Owner] -= cost;
+            admitted.Add(g.Id, capacity);
+        }
+        if (!checkVacancies) return admitted;
+        foreach (var e in priority)
+        {
+            var g = e.Group;
+            if (!admitted.TryGetValue(g.Id, out int high)) continue;
+            int low = Math.Max(g.Headcount, e.MinimumStaff);
+            if (low >= high) continue;
+            long baseline = e.Cost(low);
+            while (low < high)
+            {
+                int mid = low + (high - low + 1) / 2;
+                if (e.Cost(mid) - baseline <= budget[g.Owner]) low = mid; else high = mid - 1;
+            }
+            budget[g.Owner] -= e.Cost(low) - baseline;
+            admitted[g.Id] = low;
+        }
+        return admitted;
+    }
+
+    /// <summary>Агрегаты для исследователя. Учитываются физически готовые места до и после проверки бюджета.</summary>
+    public (long Open, long Funded) InspectLaborDemand()
+    {
+        var groups = PriorityOrder(LaborWorkplaces());
+        var funded = FundedCapacity(groups, true, true, out long open);
+        return (open, groups.Sum(e => (long)Math.Max(0, funded.GetValueOrDefault(e.Group.Id) - e.Group.Headcount)));
+    }
+
+    private long PopulationGrowth(long period, LaborWorkplace[] groups, Dictionary<long, int> funded)
+    {
+        if (Labor.Industrial is not { UseCalendarGrowth: false } rules) return checked(ExpectedPopulation(period) - _population);
+        if (period <= _lastGrowthPeriod || Labor.GrowthPerPeriod == 0) return 0;
+        // Приток допускается при нехватке работников на двух последовательных оценках
+        // тех же рабочих мест. Пропущенные периоды не накапливают будущий прирост.
+        long demand = 0, employed = 0;
+        foreach (var e in groups)
+        {
+            var g = e.Group;
+            if (!funded.TryGetValue(g.Id, out int paid) || !g.Ready || g.AssessedAtTick != Tick - Labor.StepTicks) continue;
+            demand += paid;
+            employed += Math.Min(g.Headcount, paid);
+        }
+        if (demand <= _population || (Int128)employed * 100 < (Int128)_population * rules.MigrationEmploymentPercent) return 0;
+        long room = (Labor.MaximumPopulation ?? long.MaxValue) - _population;
+        return Math.Min(Math.Min(Labor.GrowthPerPeriod, room), demand - _population);
+    }
+
+    private long LastCrewPayment(long id)
+    {
+        var payments = EventsOfType("WagesPaid", id);
+        return payments.Count == 0 ? 0 : payments[^1].Tick;
+    }
+
+    private void RetainCrews(long population, LaborWorkplace[] groups, Dictionary<long, int> targets, IndustrialLaborRules rules)
+    {
+        // Рабочее место с оплатой приоритетнее ожидания. В резерв попадают только
+        // уже нанятые группы с недавней оплатой, даже после загрузки сохранения.
+        long spare = population - targets.Values.Sum(n => (long)n);
+        if (spare <= 0) return;
+        var waiting = new List<LaborCandidate>();
+        foreach (var e in groups)
+        {
+            var g = e.Group;
+            if (g.Headcount == 0 || g.Role is not (EmploymentRole.Production or EmploymentRole.Extraction) ||
+                e.VacancyReason is not ("NoInputs" or "NoOutputSpace" or "ResourceDepleted")) continue;
+            long paid = LastCrewPayment(g.Id);
+            if (paid == 0) continue;
+            long idle = Tick - paid;
+            if (idle >= rules.AttritionTicks) continue;
+            long elapsed = Math.Max(0, idle - rules.RetentionTicks);
+            long span = rules.AttritionTicks - rules.RetentionTicks;
+            int full = HiringLimit(g);
+            // Уход ускоряется к концу срока. Квота мобильности ниже по-прежнему действует.
+            int cap = full - (int)((Int128)full * elapsed * elapsed / (span * span));
+            waiting.Add(new(g.Id, Math.Min(g.Headcount, cap), g.AttractionWage));
+        }
+        if (waiting.Count == 0) return;
+        foreach (var pair in LaborAllocation.Cubic(spare, [..waiting], _laborRandom, EconomyRules.WageAttractionExponent))
+            targets.Add(pair.Key, pair.Value);
+    }
+
+    private Dictionary<long, int> PaidTargets(long population, LaborWorkplace[] groups, Dictionary<long, int> funded)
+    {
+        var offers = groups.Where(e => funded.ContainsKey(e.Group.Id)).ToList();
+        while (true)
+        {
+            var targets = LaborAllocation.Cubic(population, offers.Select(e =>
+                new LaborCandidate(e.Group.Id, funded[e.Group.Id], e.Group.AttractionWage))
+                .ToArray(), _laborRandom, EconomyRules.WageAttractionExponent);
+            if (Labor.Industrial is null) return targets;
+            // При дефиците квота ниже технологического минимума оставляла бы
+            // бессрочный неоплачиваемый штат. Повторяем раздел без слабейшего
+            // такого предложения. При равной ставке сохраняем собранную смену.
+            var incomplete = offers.Where(e => targets[e.Group.Id] > 0 && targets[e.Group.Id] < e.MinimumStaff).ToArray();
+            if (incomplete.Length == 0) return targets;
+            _laborRandom.Shuffle(incomplete);
+            offers.Remove(incomplete.OrderBy(e => e.Group.AttractionWage).ThenBy(e => e.Group.Headcount).First());
+        }
+    }
+
     private void AdvanceLabor()
     {
         if (Tick % Labor.StepTicks != 0) return;
         long period = Tick / Labor.GrowthPeriodTicks;
-        long growth = checked(ExpectedPopulation(period)-_population);
+        var groups = LaborWorkplaces();
+        var priority = PriorityOrder(groups);
+        var industrial = Labor.Industrial;
+        var funded = FundedCapacity(priority, industrial is not null, true, out _);
+        long growth = PopulationGrowth(period, groups, funded);
         long population = checked(_population + growth);
         long pool = checked(_unemployed + growth);
-        var groups = LaborWorkplaces();
-        // Same owner wallet: reserve each admitted group's first interval once, in rotating order.
-        var budget = _actors.Values.ToDictionary(a => a.Id, a => _economy.Accounts[a.Account].Available);
-        var ready = new Dictionary<long, bool>();
-        var reasons = new Dictionary<long, string>();
-        var priority = groups.Length == 0 ? groups : groups.Skip((int)(Tick / Labor.StepTicks % groups.Length))
-            .Concat(groups.Take((int)(Tick / Labor.StepTicks % groups.Length))).ToArray();
-        foreach (var e in priority)
-        {
-            string reason = e.VacancyReason;
-            if (reason == "Ready")
-            {
-                long cost = e.Cost(Math.Max(e.Group.Headcount, e.MinimumStaff));
-                if (budget[e.Group.Owner] < cost) reason = "NoMoney";
-                else budget[e.Group.Owner] -= cost;
-            }
-            ready[e.Group.Id] = reason == "Ready"; reasons[e.Group.Id] = reason;
-        }
-        var targets = LaborAllocation.Cubic(population, groups.Where(e => ready[e.Group.Id])
-            .Select(e => new LaborCandidate(e.Group.Id,
-                EconomyRules.Workshops?.RecipeStaffing == true && e.Group.Role == EmploymentRole.Production
-                    ? Math.Min(e.Group.Capacity, ProductionUnit(e.Group.Id).Recipe.RequiredStaff) : e.Group.Capacity,
-                e.Group.AttractionWage)).ToArray(), _laborRandom, EconomyRules.WageAttractionExponent);
+        var targets = PaidTargets(population, groups, funded);
+        if (industrial is not null) RetainCrews(population, groups, targets, industrial);
         var next = groups.ToDictionary(e => e.Group.Id, e => e.Group.Headcount);
         var credits = new Dictionary<long, long>();
         var requests = new List<WeightedPlace>();
         foreach (var e in groups)
         {
             var g = e.Group;
-            long stepCredit = checked((long)g.Capacity * Labor.MobilityNumerator);
-            long credit = Math.Min(checked(g.MobilityCredit + stepCredit), Math.Max(Labor.MobilityDenominator, stepCredit));
+            bool crew = industrial is not null && g.Role == EmploymentRole.Production;
+            long stepCredit = checked((long)(crew ? HiringLimit(g) : g.Capacity) * Labor.MobilityNumerator);
+            // Переносим дробную часть квоты, иначе 6 и 9 человек при ставке 2/10
+            // оба давали бы ровно одного нового работника за шаг.
+            long limit = crew ? stepCredit + Labor.MobilityDenominator - 1 : Math.Max(Labor.MobilityDenominator, stepCredit);
+            long credit = Math.Min(checked(g.MobilityCredit + stepCredit), limit);
             int quota = checked((int)(credit / Labor.MobilityDenominator));
             int target = targets.GetValueOrDefault(g.Id);
             int departure = Math.Min(Math.Max(0, g.Headcount - target), quota);
@@ -215,12 +361,12 @@ public sealed partial class SimulationEngine
             credit -= checked((long)departure * Labor.MobilityDenominator);
             credits[g.Id] = credit;
             int demand = Math.Min(Math.Max(0, target - g.Headcount), quota);
-            if (ready[g.Id] && demand > 0) requests.Add(new(g.Id, demand, demand));
+            if (funded.ContainsKey(g.Id) && demand > 0) requests.Add(new(g.Id, demand, demand));
         }
         var hires = LaborAllocation.Weighted(pool, requests.ToArray(), _laborRandom);
         // Recompute the budget after all departures, before admitting simultaneous hires.
-        budget = _actors.Values.ToDictionary(a => a.Id, a => _economy.Accounts[a.Account].Available);
-        foreach (var e in priority.Where(e => ready[e.Group.Id]))
+        var budget = _actors.Values.ToDictionary(a => a.Id, a => _economy.Accounts[a.Account].Available);
+        foreach (var e in priority.Where(e => funded.ContainsKey(e.Group.Id)))
             budget[e.Group.Owner] -= e.Cost(Math.Max(next[e.Group.Id], e.MinimumStaff));
         foreach (var e in priority)
         {
@@ -248,7 +394,9 @@ public sealed partial class SimulationEngine
         {
             var g = e.Group; int delta = next[g.Id] - g.Headcount;
             g.Headcount = next[g.Id]; g.MobilityCredit = credits[g.Id]; g.Target = targets.GetValueOrDefault(g.Id);
-            g.Ready = ready[g.Id]; g.ReadinessReason = reasons[g.Id]; g.AssessedAtTick = Tick;
+            g.Ready = funded.ContainsKey(g.Id);
+            g.ReadinessReason = !g.Ready && e.VacancyReason == "Ready" ? "NoMoney" : e.VacancyReason;
+            g.AssessedAtTick = Tick;
             Emit("EmploymentAssessed", g.Owner, g.Id, quantity: g.Target, reason: g.ReadinessReason);
             if (delta != 0) Emit("EmploymentChanged", g.Owner, g.Id, quantity: delta);
         }
@@ -262,7 +410,9 @@ public sealed partial class SimulationEngine
             throw new InvalidOperationException("I01: population not conserved");
         foreach (var g in EmploymentGroups())
         {
-            long limit = Math.Max(Labor.MobilityDenominator, checked((long)g.Capacity * Labor.MobilityNumerator));
+            long maximumStep = checked((long)g.Capacity * Labor.MobilityNumerator);
+            long limit = Labor.Industrial is not null && g.Role == EmploymentRole.Production
+                ? maximumStep + Labor.MobilityDenominator - 1 : Math.Max(Labor.MobilityDenominator, maximumStep);
             if (g.Headcount < 0 || g.Headcount > g.Capacity || g.Capacity < 1 ||
                 g.Target < 0 || g.Target > g.Capacity || g.Wage < 0 || g.AttractionWage < 0 ||
                 g.MobilityCredit < 0 || g.MobilityCredit > limit ||
