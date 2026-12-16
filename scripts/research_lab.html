@@ -1,11 +1,13 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Delsk · Исследования</title><link rel="stylesheet" href="/research_lab.css"></head>
-<body><script>const token='__TOKEN__';</script><div class="app"><aside>
+<body><script>const token='__TOKEN__';const serverInstance='__INSTANCE__';</script><div class="app"><aside>
 <a class="brand" href="#" data-page="overview"><b class="logo">D</b><span>Delsk<small>Исследовательская лаборатория</small></span></a>
 <nav aria-label="Лаборатория"><button data-page="overview" class="active" aria-current="page">Обзор</button><button data-page="new">Новое исследование</button><button data-page="queue">Очередь</button><button data-page="catalog">Результаты</button><button data-page="resources">Ресурсы</button><button data-page="models">Настройки</button></nav>
 <div class="sidebar-bottom"><p class="connection">● Локальная лаборатория</p>
-<p id="host-version"></p><button id="restart" class="quiet">Перезапустить и обновить лабораторию</button></div></aside>
-<main><header><span id="breadcrumb">Рабочее пространство / Исследования</span><button id="shutdown" class="quiet">Завершить работу</button></header><div id="error" role="alert" hidden></div><div id="notice" role="status" hidden></div>
+</div></aside>
+<main><header><span id="breadcrumb">Рабочее пространство / Исследования</span><details id="lab-state"><summary><strong id="host-version">Проверяю версию…</strong><span id="lab-defaults"></span></summary>
+<div class="version-details"><p id="lab-warning" role="status" hidden></p><p id="lab-technical"></p>
+<button type="button" class="quiet" id="restart">Обновить лабораторию</button></div></details><button id="shutdown" class="quiet">Завершить работу</button></header><div id="error" role="alert" hidden></div><div id="notice" role="status" hidden></div>
 <section id="page-overview" class="page">
 <div class="page-title"><div><h1>Обзор лаборатории</h1><p>Состояние очереди и последний завершённый опыт.</p></div><button class="primary" data-page="new">Новое исследование</button></div>
 <div class="overview-grid"><article class="panel"><h2>Очередь</h2><p id="overview-queue"></p><button type="button" data-page="queue">Открыть очередь</button></article><article class="panel"><h2>Последний результат</h2><div id="recent-result"></div></article></div>
@@ -22,7 +24,7 @@
 <div class="toolbar"><button id="compare">Сравнить выбранные</button><button id="bulk-delete" class="quiet danger">Удалить выбранные</button></div></div><div id="catalog" class="cards"></div><div id="comparison"></div></section>
 <section id="page-new" class="page" hidden>
 <div class="page-title"><div><h1>Новое исследование</h1><p>Выберите, что хотите проверить.</p></div></div>
-<p id="city-update" class="callout" hidden>Эта версия лаборатории не поддерживает выбор актуальной экономики и карты. В боковом меню нажмите «Перезапустить и обновить лабораторию». Сохранённые опыты и очередь доступны.</p>
+<p id="city-update" class="callout" hidden>Текущая версия не подтверждена. Проверьте состояние лаборатории вверху страницы перед новым запуском.</p>
 <div class="entry-grid">
 <button type="button" data-city-form disabled><strong>Экономика города</strong><span>Один мир или серия с одинаковыми условиями.</span></button>
 <button type="button" data-science-form disabled><strong>Сравнение условий</strong><span>Группы с общими seed и одним изменяемым фактором.</span></button>
@@ -53,15 +55,16 @@
 <canvas id="city-projection" role="img"></canvas>
 <div class="map-key"><span>Дороги</span><span>Промышленные участки</span><span>Ресурсы</span><span>Город</span><span id="map-main" hidden>Старая дорога</span></div>
 </details>
-<div class="form-grid"><label>Стартовая отрасль<select id="city-industry"><option value="woodworking">Деревообработка</option><option value="food">Пища</option><option value="dairy">Молочное производство</option><option value="materials">Строительные материалы</option></select></label><label>Человеческий участник<select id="city-human"><option value="ballot-only">Только голосование</option><option value="algorithmic">Алгоритмическое управление</option></select></label><label>Кандидат<select id="city-candidate"></select></label><label class="inline"><input id="city-auto" type="checkbox" checked>Автоматическое голосование</label><label class="inline"><input id="city-continue" type="checkbox" checked>Продолжать после победы</label></div><p id="city-note"></p>
+<div class="form-grid"><label>Стартовая отрасль<select id="city-industry"><option value="woodworking">Деревообработка</option><option value="food">Пища</option><option value="dairy">Молочное производство</option><option value="materials">Строительные материалы</option></select></label><label>Участник №1<select id="city-human"><option value="algorithmic">Алгоритмическое управление</option><option value="ballot-only">Пассивный · только голосование</option></select></label><label>Кандидат<select id="city-candidate"></select></label><label class="inline"><input id="city-auto" type="checkbox" checked>Автоматическое голосование</label><label class="inline"><input id="city-continue" type="checkbox" checked>Продолжать после победы</label></div><p id="city-note"></p>
 </details>
 <details class="design-group" id="group-economy"><summary>Экономика<span id="sum-economy"></span></summary>
 <label>Базовый профиль<select id="city-profile"></select></label>
 <p id="city-profile-description"></p>
+<div id="personal-profiles" class="design-tools"></div><div id="extra-profiles"></div>
 <div id="balance-editor"></div>
 </details>
 <details class="design-group" id="group-actors"><summary>Участники и NPC<span id="sum-actors"></span></summary>
-<div class="form-grid"><label>Участники NPC<input id="city-npcs" type="number" min="3" max="10" value="3"></label><label>Сложность NPC<select id="city-difficulty"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label></div><div id="actor-editor"></div>
+<div class="form-grid"><label>Количество NPC без участника №1<input id="city-npcs" type="number" min="3" max="10" value="3"></label><label>Сложность NPC<select id="city-difficulty"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label></div><div id="actor-editor"></div>
 </details>
 <details class="design-group" id="group-model"><summary>Нейросетевые модели<span id="sum-model"></span></summary>
 <div class="form-grid"><label>Способ управления NPC<select id="city-management"><option value="algorithmic">Алгоритмический</option><option value="hybrid">Гибридный</option></select></label></div><div id="city-model-settings" hidden><h3>Нейросети и подключения</h3><p>Контролируемое исследование ожидает ответ модели в точке решения. В обычной новой игре NPC продолжают работу во время запроса.</p><div class="form-grid">

@@ -17,6 +17,7 @@ import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'scripts'))
 from research_lab import DEFAULT, Lab, main, write
+import research_lab_launch as launch
 from research_lab_launch import prepare, reopen
 from research_lab_presets import MAPS, presets
 from research_lab_server import make_server
@@ -27,6 +28,54 @@ class StartupTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
+
+    def test_local_files_without_git_and_installed_receipt(self):
+        folder = self.root/'scripts'
+        folder.mkdir()
+        catalog = self.root/'config/vnext/economy-catalog.json'
+        write(catalog, [{'version':'1.1'}])
+        write(self.root/'global.json', {'sdk':{'version':'10.0.401'}})
+        runner = self.root/'bin/Research.Runner.dll'
+        runner.parent.mkdir()
+        runner.write_bytes(b'runner')
+        with patch.object(launch, 'ROOT', self.root), patch.object(launch, 'RUNNER', runner):
+            receipt = runner.with_name('runner-stamp.json')
+            launch.write_build_stamp(receipt, launch.build_inputs(), runner, self.root)
+            original = launch.components()
+            loaded = json.loads(catalog.read_text())
+            def check(client=None):
+                return launch.component_status(self.root,original,True,client,loaded)
+            self.assertTrue(check()['current'])
+            self.assertFalse(check(dict(build='other',catalog='wrong'))['current'])
+            for path in (folder/'research_lab.py', folder/'research_lab.js', runner, catalog):
+                before = path.read_bytes() if path.exists() else None
+                path.write_bytes(b'[{"version":"1.3"}]')
+                self.assertFalse(check()['current'], path)
+                if before is None:
+                    path.unlink()
+                else:
+                    path.write_bytes(before)
+            self.assertTrue(check()['current'])
+            receipt.unlink()
+            self.assertFalse(check()['current'])
+
+    def test_pre_protocol_update_requires_project_and_idle_state(self):
+        folder = self.root/'artifacts/lab'
+        folder.mkdir(parents=True)
+        # В Windows временный путь может быть сокращённым. Проверяем и альтернативную запись на Linux.
+        alias = folder/'..'/'lab'
+        record = dict(url='http://127.0.0.1:1234/', instance='owner', protocol=0, version='old')
+        with patch.object(launch,'ROOT',self.root), patch.object(launch,'host_token',return_value='key'), \
+             patch.object(launch,'local') as request:
+            self.assertFalse(launch.replace_idle(self.root,record))
+            request.assert_not_called()
+            state = dict(workspace=str(folder.resolve()),series=[],running=True)
+            request.return_value=state
+            self.assertFalse(launch.replace_idle(alias,record))
+            self.assertEqual('api/state',request.call_args.args[1])
+            request.side_effect = [state | dict(running=False),dict(stopping=True)]
+            self.assertTrue(launch.replace_idle(alias,record))
+            self.assertEqual('api/shutdown',request.call_args.args[1])
 
     def test_preparation_uses_locked_restore_and_stops_on_failure(self):
         version = json.loads((Path(__file__).resolve().parents[2]/'global.json').read_text(encoding='utf-8'))['sdk']['version']
@@ -111,6 +160,60 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(original, DEFAULT)
         self.assertEqual(1, len(presets()[0]['plan']['seeds']))
         self.assertEqual([], presets()[0]['plan']['factors'])
+
+    def host(self):
+        write(self.lab.workspace/'host.json', dict(url=self.url, instance=self.server.instance_id))
+        return launch.running_host(self.lab.workspace)
+
+    def test_stale_host_replaced_only_after_work_and_pause_finish(self):
+        record = self.host()
+        self.assertFalse(record['stale'])
+        caller = dict(build='a'*32, catalog='b'*64)
+        changed = launch.running_host(self.lab.workspace, caller)
+        self.assertTrue(changed['stale'])
+        with patch.object(launch,'ROOT',self.lab.workspace):
+            with self.assertRaises(launch.ForeignHost):
+                launch.running_host(self.lab.workspace)
+        key = self.lab.enqueue(copy.deepcopy(DEFAULT) | dict(seeds=[42]))
+        job = self.lab.series[0]['jobs'][0]
+        job.update(status='running', attempt=1)
+        self.lab.views.control(key,'paused')
+        control = self.lab.workspace/key/'runs'/job['id']/'1'/'control.json'
+        before = control.read_bytes()
+        self.assertFalse(launch.replace_idle(self.lab.workspace,changed,caller))
+        self.assertIn('другая сборка игры', ' '.join(json.loads(self.get('api/version'))['issues']))
+        self.assertFalse(self.server.stopping.is_set())
+        self.assertEqual(before,control.read_bytes())
+        job.update(status='queued',attempt=0)
+        self.lab.tuning = dict(running=True)
+        self.assertFalse(launch.replace_idle(self.lab.workspace,changed))
+        self.lab.tuning = None
+        queue = (self.lab.workspace/'queue.json').read_bytes()
+        self.assertTrue(launch.replace_idle(self.lab.workspace,changed))
+        self.assertTrue(self.server.stopping.is_set())
+        self.assertFalse(self.server.restart)
+        self.assertEqual(queue,(self.lab.workspace/'queue.json').read_bytes())
+
+    def test_update_waits_for_export_and_rejects_another_instance(self):
+        record = self.host()
+        with self.assertRaises(urllib.error.HTTPError):
+            launch.replace_idle(self.lab.workspace,record | dict(instance='foreign'))
+        entered, finish = threading.Event(),threading.Event()
+        def export(*args, **kwargs):
+            entered.set()
+            finish.wait(5)
+        with patch.object(zipfile.ZipFile,'write',export):
+            key = self.lab.enqueue(copy.deepcopy(DEFAULT) | dict(seeds=[42]))
+            self.lab.series[0]['jobs'][0]['status']='succeeded'
+            reader = threading.Thread(target=self.get,args=('archives/'+key+'.zip',))
+            reader.start()
+            try:
+                self.assertTrue(entered.wait(3))
+                self.assertFalse(launch.replace_idle(self.lab.workspace,record))
+                self.assertFalse(self.server.stopping.is_set())
+            finally:
+                finish.set()
+                reader.join(5)
 
     def test_reopen_verifies_live_instance(self):
         write(self.lab.workspace/'host.json', dict(url=self.url, instance=self.server.instance_id))

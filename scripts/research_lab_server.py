@@ -50,9 +50,34 @@ def export_details(workspace, query, snap=None, failure=None):
     return details
 
 
-def make_server(lab, port=8765):
-    from research_lab_launch import host_version, workspace_id
-    version = host_version()
+def make_server(lab, port=8765, *, installed=False, client=None):
+    from research_lab_launch import components, component_status, version_id, workspace_id
+    from research_lab import PROFILE_CATALOG
+    from research_lab_presets import CITY_MAPS, city_plan, ordered_profiles
+    initial = components()
+    version = version_id(initial)
+    # Одна вкладка получает один комплект интерфейса до смены процесса.
+    assets = {'/'+name:(ROOT/'scripts'/name).read_bytes() for name in (
+        'research_lab.html','research_lab.css','research_lab.js','research_lab_science.js',
+        'research_lab_actor.js','research_lab_design.js')}
+    gate = threading.Lock()
+    operations = 0
+    next_client = dict(client or {})
+
+    def busy():
+        return bool(operations or lab.active or (lab.thread and lab.thread.is_alive())
+                    or (lab.tuning or {}).get('running') or
+                    any(j['status'] == 'running' for s in lab.series for j in s['jobs']))
+
+    def status():
+        value = component_status(lab.workspace, initial, installed, client, PROFILE_CATALOG)
+        with gate:
+            if next_client != (client or {}):
+                value['current'] = False
+                value['issues'].append('Запущена другая сборка игры. Обновите лабораторию.')
+            value.update(busy=busy(), instance=instance, workspace=workspace)
+        return value
+
     workspace = workspace_id(lab.workspace)
     token = secrets.token_urlsafe(32)
     instance = secrets.token_hex(16)
@@ -138,21 +163,41 @@ def make_server(lab, port=8765):
                               package='Не удалось собрать ZIP. Проверьте место на диске или скачайте отдельные файлы.')
                 return self.send(400 if stage == 'selection' else 500, dict(error=reason[stage], details=details))
 
+        def admit(self, operation):
+            # Счётчик включает запись настроек, валидацию, архив и передачу последнего байта экспорта.
+            nonlocal operations
+            with gate:
+                if stopping.is_set():
+                    return self.send(409, {'error':'Сервер обновляется. Повторите после запуска.'})
+                operations += 1
+            try:
+                return operation()
+            finally:
+                with gate:
+                    operations -= 1
+
         def do_GET(self):
+            if urlsplit(self.path).path in ('/', '/api/version', '/api/health', '/api/state', '/api/catalog'):
+                return self.get_response()
+            return self.admit(self.get_response)
+
+        def get_response(self):
             path = urlsplit(self.path).path
             if path == '/api/health':
                 expected = f'127.0.0.1:{self.server.server_port}'
                 if self.headers.get('Host') != expected or self.headers.get('Origin', 'http://'+expected) != 'http://'+expected:
                     return self.send(403, {'error':'Use the loopback URL'})
-                return self.send(200, dict(application='Delsk Research Lab', instance=instance, version=version, workspace=workspace))
+                return self.send(200, dict(application='Delsk Research Lab', instance=instance, version=version, workspace=workspace,
+                    project=initial['project'], protocol=2, installed=installed,
+                    client=(client or {}).get('build'), clientCatalog=(client or {}).get('catalog')))
             if path == '/':
                 if self.headers.get('Host') != f'127.0.0.1:{self.server.server_port}':
                     return self.send(403, {'error':'Use the printed loopback URL'})
-                html = (ROOT/'scripts/research_lab.html').read_text(encoding='utf-8').replace('__TOKEN__', token)
+                html = assets['/research_lab.html'].decode().replace('__TOKEN__', token).replace('__INSTANCE__', instance)
                 return self.send(200, html.encode('utf-8'), 'text/html; charset=utf-8')
             if path in ('/research_lab.css','/research_lab.js','/research_lab_science.js','/research_lab_actor.js','/research_lab_design.js'):
                 if self.headers.get('Host')!=f'127.0.0.1:{self.server.server_port}':return self.send(403,{'error':'Use loopback'})
-                return self.send(200,(ROOT/'scripts'/path[1:]).read_bytes(),'text/css; charset=utf-8' if path.endswith('.css') else 'text/javascript; charset=utf-8')
+                return self.send(200,assets[path],'text/css; charset=utf-8' if path.endswith('.css') else 'text/javascript; charset=utf-8')
             if not self.authorized():
                 return self.send(403, {'error':'Local researcher token required'})
             try:
@@ -285,11 +330,14 @@ def make_server(lab, port=8765):
                     with target.open('rb') as stream:
                         shutil.copyfileobj(stream, self.wfile)
                     return
+                if path == '/api/version':
+                    return self.send(200, status())
                 if path == '/api/catalog':
                     from research_lab import MAX_TIMEOUT, ORDINARY_TICKS, PROFILE_CATALOG
-                    from research_lab_presets import MAPS, FACTOR_LABELS, presets, CITY_MAPS, city_plan, real_economy_plans, sustainable_plans
-                    return self.send(200, dict(hostVersion=version, hostStale=version != host_version(), default=DEFAULT, factors=FACTORS, presets=presets(), maps=MAPS, factorLabels=FACTOR_LABELS,
-                        city=dict(maps=CITY_MAPS, profiles=PROFILE_CATALOG, comparisons=real_economy_plans()+sustainable_plans(),
+                    from research_lab_presets import MAPS, FACTOR_LABELS, presets, real_economy_plans, sustainable_plans
+                    check = status()
+                    return self.send(200, dict(hostVersion=version, hostStale=not check['current'], verification=check, default=DEFAULT, factors=FACTORS, presets=presets(), maps=MAPS, factorLabels=FACTOR_LABELS,
+                        city=dict(maps=CITY_MAPS, profiles=ordered_profiles(PROFILE_CATALOG), comparisons=real_economy_plans()+sustainable_plans(),
                                   plan=city_plan(), ticks=[120,1000,3000,5000,10000,20000,50000,100000]),
                         limits=dict(ticks=10000, ordinaryTicks=ORDINARY_TICKS, timeoutSeconds=MAX_TIMEOUT, recording=['brief','normal','detailed']),
                         scenarios=[p.relative_to(ROOT).as_posix() for p in sorted((ROOT/'scenarios').glob('*.json')) if 'controllers' not in p.name]))
@@ -341,6 +389,11 @@ def make_server(lab, port=8765):
                 return self.send(400, {'error':str(e)})
 
         def do_POST(self):
+            if self.path == '/api/update':
+                return self.post_response()
+            return self.admit(self.post_response)
+
+        def post_response(self):
             if not self.authorized():
                 return self.send(403, {'error':'Local researcher token required'})
             if stopping.is_set():
@@ -350,6 +403,35 @@ def make_server(lab, port=8765):
                 if not 0 < size <= 2*1024*1024:
                     raise ValueError('Use a JSON body up to2MiB')
                 data = json.loads(self.rfile.read(size), object_pairs_hook=unique)
+                if self.path == '/api/update':
+                    if data.get('instance') != instance or data.get('project') != initial['project']:
+                        raise ValueError('Изменился владелец очереди')
+                    # Проверка простоя и запрет новых операций неделимы. Не снимаем ручную паузу.
+                    caller = data.get('client')
+                    if caller and (not isinstance(caller, dict) or set(caller) != {'build','catalog'}
+                                   or not re.fullmatch('[a-f0-9]{32}', caller['build'])
+                                   or not re.fullmatch('[a-f0-9]{64}', caller['catalog'])):
+                        raise ValueError('Не подтверждена версия клиента')
+                    with gate:
+                        if caller and not stopping.is_set():
+                            next_client.update(caller)
+                        if stopping.is_set() or busy():
+                            return self.send(200, dict(stopping=False, busy=True))
+                        with lab.lock:
+                            if busy():
+                                return self.send(200, dict(stopping=False, busy=True))
+                            stopping.set()
+                            self.server.restart = not data.get('handoff')
+                            lab.request_stop()
+                    try:
+                        return self.send(200, dict(stopping=True))
+                    finally:
+                        threading.Thread(target=self.server.shutdown, daemon=True).start()
+                # Между показом формы и нажатием кнопки файлы могли измениться.
+                if self.path == '/api/science/start' or (self.path == '/api/queue' and 'ordinaryNpcCount' in data):
+                    check = status()
+                    if not check['current']:
+                        return self.send(409, dict(error=' '.join(check['issues'])+' Обновите лабораторию.'))
                 if self.path == '/api/bench':
                     from research_lab import integer
                     from research_lab_launch import RUNNER
@@ -449,6 +531,8 @@ def make_server(lab, port=8765):
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     # Finish admitted validation/download requests before the owner releases its queue lock.
     server.daemon_threads = False
+    server.next_client = next_client
+    server.check_version = status
     server.version = version
     server.restart = False
     server.instance_id = instance
@@ -456,8 +540,8 @@ def make_server(lab, port=8765):
     return server
 
 
-def serve(lab, port, launch_browser=False, ready=None):
-    server = make_server(lab, port)
+def serve(lab, port, launch_browser=False, ready=None, *, installed=False, client=None):
+    server = make_server(lab, port, installed=installed, client=client)
     url = f'http://127.0.0.1:{server.server_port}/'
     host_file = lab.workspace/'host.json'
     from research_lab_launch import open_browser, running_host
@@ -471,7 +555,10 @@ def serve(lab, port, launch_browser=False, ready=None):
             raise ValueError('Не подтверждена готовность локального сервера')
         print('Лаборатория готова: '+url+'\nРезультаты: '+str(lab.workspace), flush=True)
         opened = open_browser(url) if launch_browser else None
+        check = server.check_version()
         result = dict(browserOpened=opened, **verified)
+        result['stale'] = not check['current']
+        result['message'] = ' '.join(check['issues'])
         write(lab.workspace/'startup'/'last-launch.json', result)
         if ready is not None:
             ready(**result)
@@ -495,4 +582,6 @@ def serve(lab, port, launch_browser=False, ready=None):
             server.server_close()
             if host_file.is_file() and json.loads(host_file.read_text(encoding='utf-8')).get('instance') == server.instance_id:
                 host_file.unlink(missing_ok=True)
+    if server.restart and client is not None:
+        client.update(server.next_client)
     return server.server_port if server.restart else None

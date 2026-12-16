@@ -94,7 +94,7 @@ class DesignTests(unittest.TestCase):
         plans = {p['id']: p for p in industrial_plans(profile)}
         self.assertEqual(len(plans), 7)
         self.assertEqual(plans['e54-standard'], city_plan('e54-standard', 'E5.4 · Стандартная экономика',
-                                                     map_path='scenarios/vnext/long-tract-v2.json') | dict(economy=INDUSTRIAL_PROFILE))
+                                                     map_path='scenarios/vnext/long-tract-v2.json', human='ballot-only') | dict(economy=INDUSTRIAL_PROFILE))
         self.assertEqual(plans['e54-industry']['ticks'], 30000)
         with patch('research_lab.economy_source', side_effect=lambda p, _: src if p['economy']==INDUSTRIAL_PROFILE else original):
             def arms(name):

@@ -166,13 +166,16 @@ def build_inputs():
     return dict(sources=source_fingerprint(), commit=head if reason == 'verified' else None, reason=reason)
 
 
-def write_build_stamp(path, before, runner=None):
+def write_build_stamp(path, before, runner=None, package=None):
     after = build_inputs()
     if before['sources'] != after['sources']:
         raise ValueError('Исходники изменились во время сборки. Повторите запуск.')
     if before != after:
         after.update(commit=None, reason='checkout-changed')
     stamp = dict(version=2, sdk=expected_sdk(), assembliesSha256=runner_digest(runner), **after)
+    if package is not None:
+        # В комплекте нет исходников. Квитанция связывает поставленные DLL с файлами этой поставки.
+        stamp['labFiles'] = lab_files(package)
     temporary = path.with_suffix('.tmp')
     temporary.write_text(json.dumps(stamp, indent=2) + '\n', encoding='utf-8')
     os.replace(temporary, path)
@@ -200,16 +203,67 @@ def runner_build(workspace):
     return dict(assembliesSha256=digest, commit=None, reason=reason)
 
 
-def host_version():
-    """Версия при старте. SHA ветки сам по себе не подтверждает состав процесса."""
+def files_digest(root, paths):
     digest = hashlib.sha256()
-    for value in (git_head(), source_fingerprint(), runner_digest()):
-        digest.update((value or '-').encode())
-    for path in sorted((ROOT/'scripts').iterdir()):
-        if path.suffix in ('.py', '.html', '.js', '.css') and path.is_file():
-            digest.update(path.name.encode())
-            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    for path in sorted(paths):
+        digest.update(path.relative_to(root).as_posix().encode() + b'\0')
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
     return digest.hexdigest()
+
+
+def lab_files(root):
+    scripts = root/'scripts'
+    helpers = {'run_research_series.py','run_check.py','analyze_paired_series.py','full_economy_metrics.py','verify_results.py'}
+    code = [p for p in scripts.glob('*.py') if p.name.startswith('research_') or p.name in helpers]
+    code.extend(p for p in (root/'ResearchLab.cmd',root/'ResearchLab.sh') if p.is_file())
+    return dict(python=files_digest(root, code),
+                web=files_digest(root, (p for p in scripts.iterdir() if p.name.startswith('research_') and p.suffix in ('.html', '.css', '.js'))),
+                catalog=hashlib.sha256((root/'config/vnext/economy-catalog.json').read_bytes()).hexdigest(),
+                data=files_digest(root, (p for base in ('config','scenarios') for p in (root/base).rglob('*.json'))))
+
+
+def components():
+    # Сравниваем содержимое, включая незакоммиченные правки и поставки без Git.
+    return dict(project=workspace_id(ROOT), runtime=platform.python_implementation()+' '+platform.python_version(),
+                sources=source_fingerprint(),
+                runner=runner_digest(), **lab_files(ROOT))
+
+
+def version_id(parts):
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
+
+
+def host_version():
+    return version_id(components())
+
+
+def component_status(workspace, initial, installed, client, loaded_catalog):
+    labels = dict(project='папка проекта', runtime='Python', sources='исходники Runner',
+                  runner='сборка Runner', python='код лаборатории', web='интерфейс',
+                  catalog='каталог экономик', data='карты и настройки')
+    issues = []
+    try:
+        now = components()
+        changed = [labels[k] for k in initial if now[k] != initial[k]]
+        if changed:
+            issues.append('Изменились локальные файлы (' + ', '.join(changed) + ').')
+        if loaded_catalog != json.loads((ROOT/'config/vnext/economy-catalog.json').read_text(encoding='utf-8-sig')):
+            issues.append('Сервер использует другой каталог экономик.')
+        if installed:
+            stamp = json.loads(RUNNER.with_name('runner-stamp.json').read_text(encoding='utf-8'))
+            if (not isinstance(stamp, dict) or stamp.get('version') != 2 or not now['runner']
+                    or stamp.get('assembliesSha256') != now['runner']
+                    or stamp.get('labFiles') != {k:now[k] for k in ('python','web','catalog','data')}):
+                issues.append('Состав комплекта Developer не подтверждён. Проверьте комплект целиком.')
+        elif not fresh(workspace):
+            issues.append('Сборка Runner не подтверждена исходниками. Нужна подготовка.')
+        if client and client['catalog'] != now['catalog']:
+            issues.append('Каталог запущенной игры отличается. Пересоберите или обновите клиент и откройте его заново.')
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        issues.append('Не удалось проверить локальные файлы (' + type(error).__name__ + ').')
+    return dict(current=not issues, issues=issues, build=version_id(initial), project=initial['project'],
+                installed=installed, client=client.get('build') if client else None,
+                runner=initial['runner'], root=str(ROOT))
 
 
 def workspace_id(workspace):
@@ -264,7 +318,11 @@ def host_token(url):
     return match[1]
 
 
-def running_host(workspace):
+class ForeignHost(RuntimeError):
+    pass
+
+
+def running_host(workspace, client=None, installed=None):
     """Только локальный экземпляр, подтвердивший и instance, и каталог очереди."""
     try:
         record = json.loads((workspace/'host.json').read_text(encoding='utf-8'))
@@ -285,7 +343,14 @@ def running_host(workspace):
             if Path(local(url, 'api/state', host_token(url))['workspace']).resolve() != workspace.resolve():
                 return None
         version = health.get('version')
-        return dict(url=url, instance=instance, version=version, stale=version != host_version())
+        project = health.get('project')
+        if project is not None and project != workspace_id(ROOT):
+            raise ForeignHost('Эту очередь использует другая папка проекта. Откройте её в исходном приложении.')
+        changed_client = bool(client and (client['build'] != health.get('client')
+                                         or client['catalog'] != health.get('clientCatalog')))
+        changed_mode = installed is not None and health.get('installed') != installed
+        return dict(url=url, instance=instance, version=version, project=project, protocol=health.get('protocol', 0),
+                    stale=version != host_version() or changed_client or changed_mode)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
@@ -296,6 +361,8 @@ def stop_host(workspace, record):
     current = running_host(workspace)
     if not current or current['instance'] != record['instance']:
         raise ValueError('Владелец очереди изменился. Повторите запуск.')
+    if not current['project'] and workspace.resolve() != (ROOT/'artifacts/lab').resolve():
+        raise ForeignHost('Каталог прежней установки не подтверждён. Завершите её через собственное меню.')
     if not current['version']:
         # На старом сервере shutdown сам не снимает ручную паузу Runner.
         state = local(url, 'api/pause', token, {})
@@ -305,13 +372,42 @@ def stop_host(workspace, record):
     local(url, 'api/shutdown', token, dict(instance=record['instance']))
 
 
-def reopen(workspace, report=None, launch_browser=True):
-    record = running_host(workspace)
+def replace_idle(workspace, record, client=None):
+    """Возвращает только подтверждённое разрешение занять этот же порт и каталог."""
+    url = record['url']
+    token = host_token(url)
+    if record['protocol'] == 2 and record['project'] == workspace_id(ROOT):
+        reply = local(url, 'api/update', token, dict(instance=record['instance'], project=record['project'], handoff=True, client=client))
+        return reply.get('stopping') is True
+    # E4.3–E5.5 не публиковали корень. Общую папку установленной игры нельзя
+    # приписать конкретной установке. У старого сервера в checkout проверяем
+    # также защищённое состояние. Его server_close дожидается начатых загрузок.
+    workspace = workspace.resolve()
+    if not record['version'] or record['protocol'] or workspace != (ROOT/'artifacts/lab').resolve():
+        return False
+    state = local(url, 'api/state', token)
+    resources = state.get('resources') or {}
+    if (Path(state['workspace']).resolve() != workspace or state.get('running') is not False
+            or resources.get('active') or (resources.get('tuning') or {}).get('running')
+            or any(j['status'] == 'running' for s in state['series'] for j in s['jobs'])):
+        return False
+    return local(url, 'api/shutdown', token, dict(instance=record['instance'])).get('stopping') is True
+
+
+def reopen(workspace, report=None, launch_browser=True, record=None):
+    record = record or running_host(workspace)
     if record is None:
         return False
     say('Лаборатория уже работает. Открываю существующую очередь: '+record['url'])
     if record['stale']:
-        say('Запущена прежняя версия. Для обновления используйте ResearchLab.cmd --restart.')
+        say('Доступно обновление. Дождитесь окончания операций и откройте лабораторию снова. '
+            'Для прежнего комплекта завершите старую лабораторию через её меню.')
+    if record.get('protocol') == 2 and not record['stale']:
+        check = local(record['url'], 'api/version', host_token(record['url']))
+        if check.get('instance') != record['instance']:
+            raise ValueError('Изменился владелец очереди')
+        record['stale'] = check.get('current') is not True
+        record['message'] = ' '.join(check.get('issues', []))
     opened = open_browser(record['url']) if launch_browser else None
     if report:
         report(status='existing', browserOpened=opened, **record)

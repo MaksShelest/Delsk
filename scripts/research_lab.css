@@ -193,3 +193,34 @@ fieldset .check-grid{grid-template-columns:repeat(auto-fit,minmax(94px,1fr))}
 #rs-diagnostics td{min-width:82px}
 #rs-result{color:var(--accent)}
 #active-run article+article{margin-top:16px}
+
+/* Состояние запущенной лаборатории и дополнительные группы профилей. */
+main>header{height:auto;min-height:64px;padding-block:10px;flex-wrap:wrap;background:var(--bg);z-index:6}
+@media(min-height:640px){
+ main>header{position:sticky;top:0}
+ html{scroll-padding-top:var(--lab-header)}
+ #city-form .city-review{top:calc(var(--lab-header) + 10px);max-height:calc(100vh - var(--lab-header) - 20px)}
+ #actor-editor .actor-nav{top:var(--lab-header)}
+}
+#lab-state{font-size:12px;min-width:0;margin-left:auto;max-width:100%;overflow-wrap:anywhere}
+#lab-state summary{cursor:pointer;line-height:1.55;color:var(--accent)}
+#lab-state[data-ok=true] summary{color:#abd4ba}
+#lab-defaults{display:block;color:var(--text);font-size:11px}
+#lab-state[open]{flex:1 1 345px}
+.version-details{padding:9px 0 2px;max-width:560px}
+.version-details p{margin:0 0 9px;line-height:1.45}
+#lab-warning,.profile-reason{color:var(--accent)}
+#extra-profiles{margin-block:12px}
+#extra-profiles details{border-top:1px solid var(--line);padding-block:8px}
+#extra-profiles details>div{padding:7px 0 9px}
+#extra-profiles summary{cursor:pointer;color:var(--muted);font-size:13px}
+#extra-profiles small{display:block;margin:4px 0;line-height:1.5}
+#extra-profiles button,#personal-profiles button{text-align:left;white-space:normal;overflow-wrap:anywhere}
+#personal-profiles:empty{display:none}
+#city-summary dl{grid-template-columns: minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:900px){
+ #lab-state{order:3;flex:1 1 100%;margin:0}
+ #lab-state[open]{flex-basis:100%}
+ #city-form .city-review{overflow:auto;max-height:40vh}
+ #lab-state[open] .version-details{max-height:22vh;overflow:auto}
+}

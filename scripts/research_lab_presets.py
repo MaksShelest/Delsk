@@ -70,12 +70,25 @@ def city_timeout(ticks):
     return min(14400, max(300, int(ticks) * 4))
 
 
-def city_plan(name='city-economy', title='Экономика города', ticks=CITY_TICKS, seed=42, npcs=3, map_path=None, recording='normal', difficulty=None):
+def ordered_profiles(catalog):
+    """Только очередность отображения. Статус выпуска назначает общий каталог."""
+    def rank(row):
+        if row['status'] == 'current':
+            return (0,)
+        if row['key'] == CLASSIC_ECONOMY:
+            return (2,)
+        if 'choice' in row:
+            return (1, tuple(-int(n) for n in row['version'].split('.')))
+        return ({'custom':3, 'research':4, 'diagnostic':5}.get(row['status'], 6),)
+    return sorted(catalog, key=rank)
+
+
+def city_plan(name='city-economy', title='Экономика города', ticks=CITY_TICKS, seed=42, npcs=3, map_path=None, recording='normal', difficulty=None, *, human='algorithmic'):
     choice = next(item for item in CITY_MAPS if item['path'] == map_path) if map_path else TRACT
     plan = dict(version=1, id=name, title=title, scenario=choice['path'], economy=choice['economy'],
                 ordinaryNpcCount=int(npcs), ticks=int(ticks), seeds=[int(seed)], repetitions=1, mode='algorithmic',
                 ordinaryDifficulty=difficulty or 'Medium', startingIndustry='woodworking',
-                electionPolicy=dict(human='ballot-only', ballot='self', continueAfterVictory=True),
+                electionPolicy=dict(human=human, ballot='self', continueAfterVictory=True),
                 factors=[], recording=recording, timeoutSeconds=city_timeout(ticks))
     return plan
 
@@ -85,7 +98,7 @@ def real_economy_plans():
     for arm, choice, profile in [('A', VALLEY, CLASSIC_ECONOMY), ('B', FIRST_TRACT, CLASSIC_ECONOMY),
                                  ('C', VALLEY, 'real-economy-v1'), ('D', FIRST_TRACT, 'real-economy-v1')]:
         name = profile_label(profile)
-        plan = city_plan('real-'+arm.lower(), f"{arm} · {choice['label']} · {name}", 10000, map_path=choice['path'])
+        plan = city_plan('real-'+arm.lower(), f"{arm} · {choice['label']} · {name}", 10000, map_path=choice['path'], human='ballot-only')
         plan.update(economy=profile, design=dict(version=1, economy={}, actors=[
             dict(actorId=i, template='Strategic E3', settings={}) for i in range(2, 5)]))
         plans.append(plan)
@@ -105,7 +118,7 @@ def sustainable_plans():
     ]
     plans = []
     for key, name, ticks, path, values in options:
-        plan = city_plan('e52-'+key, 'E5.2 · '+name, ticks, map_path=FIRST_TRACT['path'])
+        plan = city_plan('e52-'+key, 'E5.2 · '+name, ticks, map_path=FIRST_TRACT['path'], human='ballot-only')
         plan.update(economy=profile, design=dict(version=1, economy={}, actors=[
             dict(actorId=i, template='Medium', settings={}) for i in range(2, 5)]))
         if path:
@@ -137,7 +150,7 @@ def industrial_plans(profile):
         return dict(path='world.'+path, values=list(dict.fromkeys([value, *alternatives])))
 
     def plan(key, name, factors=(), *, ticks=CITY_TICKS, npcs=3, seeds=1, fixed=False, single=False):
-        result = city_plan('e54-'+key, 'E5.4 · '+name, ticks, npcs=npcs, map_path=SECOND_TRACT['path'])
+        result = city_plan('e54-'+key, 'E5.4 · '+name, ticks, npcs=npcs, map_path=SECOND_TRACT['path'], human='ballot-only')
         result.update(economy=INDUSTRIAL_PROFILE, seeds=list(range(42, 42+seeds)))
         if factors:
             actors = [dict(actorId=i, template='Medium', settings={}) for i in range(2, npcs+2)]
@@ -224,7 +237,7 @@ def living_plans(profile):
 
     def add(key, title, description, hypothesis, metrics, interpretation, *axes, ticks=CITY_TICKS, seeds=1, npcs=3,
             fixed=False, single=False):
-        plan = city_plan('e55-'+key, 'E5.5 · '+title, ticks, npcs=npcs)
+        plan = city_plan('e55-'+key, 'E5.5 · '+title, ticks, npcs=npcs, human='ballot-only')
         plan.update(economy=LIVING_PROFILE, seeds=list(range(42, 42+seeds)))
         if axes or fixed:
             actors = [dict(actorId=i, template='Medium', settings={}) for i in range(2, npcs+2)]

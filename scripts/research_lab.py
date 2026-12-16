@@ -181,7 +181,10 @@ def economy_source(plan, workspace):
     cache.mkdir(parents=True, exist_ok=True)
     base = ROOT/'config/vnext/economy.i4-mobile-equipment.json'
     name = ORDINARY_PROFILES[plan['economy']]
-    key = '-'.join((digest(runner), digest(runner.parent/'Simulation.Hosting.dll'), digest(base), name))
+    from research_lab_launch import runner_digest
+    # Влияют все сборки, включая Simulation.Core. Короткий ключ не превышает лимит пути Windows.
+    identity = (runner_digest(runner), digest(base), digest(ROOT/'config/vnext/economy-catalog.json'), name)
+    key = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
     profile = cache/(key + '.json')
     if not profile.exists():
         with tempfile.TemporaryDirectory(dir=cache) as temporary:
@@ -189,7 +192,10 @@ def economy_source(plan, workspace):
                                  timeout=60, capture_output=True, text=True)
             if run.returncode:
                 raise ValueError('Не удалось получить профиль обычной игры: ' + run.stderr.strip())
-            os.replace(Path(temporary)/(name + '.json'), profile)
+            exported = Path(temporary)/(name + '.json')
+            if not exported.is_file():
+                raise ValueError('Сборка Runner не экспортирует выбранный профиль. Обновите лабораторию.')
+            os.replace(exported, profile)
     return profile
 
 
@@ -1261,7 +1267,14 @@ def main(argv=None):
     p.add_argument('--installed', action='store_true', help='Use a packaged runner and .NET Runtime without an SDK')
     p.add_argument('--open-browser', action='store_true', help='Open this laboratory, or reopen the already running host')
     p.add_argument('--restart', action='store_true', help='Остановить текущую попытку и обновить лабораторию')
+    p.add_argument('--client-build', help=argparse.SUPPRESS)
+    p.add_argument('--client-catalog', help=argparse.SUPPRESS)
     a = p.parse_args(argv)
+    client = {}
+    if a.client_build or a.client_catalog:
+        if not re.fullmatch('[a-f0-9]{32}', a.client_build or '') or not re.fullmatch('[a-f0-9]{64}', a.client_catalog or ''):
+            p.error('Неверные идентификаторы сборки клиента')
+        client = dict(build=a.client_build, catalog=a.client_catalog)
     if a.restart:
         if a.run or a.plan:
             p.error('--restart несовместим с --run и --plan')
@@ -1284,7 +1297,7 @@ def main(argv=None):
     # One writer per queue, across browser/CLI instances; released automatically on crash.
     owner = (a.output.resolve()/'host.lock')
     owner.parent.mkdir(parents=True,exist_ok=True)
-    from research_lab_launch import reopen, running_host, stop_host
+    from research_lab_launch import ForeignHost, fresh, reopen, replace_idle, running_host, stop_host
     lock = owner.open('a+b')
     def acquire():
         from research_lab_launch import lock_queue
@@ -1298,15 +1311,23 @@ def main(argv=None):
                 raise ValueError('Лаборатория уже использует эту папку.')
             deadline = time.monotonic() + (405 if receipt else 15)
             while True:
-                if a.restart:
-                    host = running_host(owner.parent)
-                    if host:
+                host = running_host(owner.parent, client, a.installed)
+                if host:
+                    if a.restart:
                         say('Останавливаю прежнюю лабораторию. Активная попытка сохранит доступные данные.')
                         stop_host(owner.parent, host)
-                        break
-                elif reopen(owner.parent, report, a.open_browser):
-                    lock.close()
-                    return 0
+                    else:
+                        if a.prepare and not fresh(owner.parent):
+                            host['stale'] = True
+                        if not host['stale'] or not replace_idle(owner.parent, host, client):
+                            reopen(owner.parent, report, a.open_browser, host)
+                            lock.close()
+                            return 0
+                        say('Обновляю свободную лабораторию из локальных файлов.')
+                        a.prepare = not a.installed
+                    # Вкладки на том же loopback-адресе смогут получить новый ключ.
+                    a.port = int(host['url'].rstrip('/').rsplit(':',1)[1])
+                    break
                 if time.monotonic() >= deadline or failure_record.is_file():
                     raise ValueError('Владелец очереди не подтвердил готовность. Проверьте журналы запуска.')
                 time.sleep(.25)
@@ -1319,7 +1340,7 @@ def main(argv=None):
                     if time.monotonic() >= deadline:
                         raise ValueError('Владелец очереди не освободил каталог за 165 с. Второй сервер не запущен.')
                     time.sleep(.2)
-        except (ValueError, KeyError, OSError) as error:
+        except (ValueError, KeyError, OSError, ForeignHost) as error:
             lock.close()
             report(status='error', message=str(error))
             say(str(error), sys.stderr)
@@ -1346,12 +1367,14 @@ def main(argv=None):
                 t.join(.2)
             return int(any(j['status'] != 'succeeded' for s in lab.series for j in s['jobs']))
         from research_lab_server import serve
-        restart_port = serve(lab, a.port, a.open_browser, ready=lambda **host: report(status='ready', **host))
+        restart_port = serve(lab, a.port, a.open_browser, installed=a.installed, client=client,
+                             ready=lambda **host: report(status='ready', **host))
         if restart_port:
             # Новый интерпретатор читает изменённые модули с диска.
             lock.close()
             os.execv(sys.executable, [sys.executable, str(ROOT/'scripts/research_lab.py'), '--output', str(owner.parent),
-                                      '--port', str(restart_port), '--installed' if a.installed else '--prepare', '--open-browser'])
+                                      '--port', str(restart_port), '--installed' if a.installed else '--prepare', '--open-browser',
+                                      *(['--client-build', client['build'], '--client-catalog', client['catalog']] if client else [])])
         return 0
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         report(status='error', message=str(error))

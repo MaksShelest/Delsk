@@ -11,7 +11,7 @@ import time
 import zipfile
 
 from playwright.sync_api import expect, sync_playwright
-from research_lab_launch import ROOT, running_host, stop_host
+from research_lab_launch import ROOT, prepare, running_host, stop_host
 
 
 def wait_host(workspace, previous=None):
@@ -24,7 +24,7 @@ def wait_host(workspace, previous=None):
     raise AssertionError('Нет нового экземпляра лаборатории')
 
 
-def start(page, title, ticks):
+def start(page, workspace, title, ticks):
     page.click('nav [data-page=new]')
     if not page.is_visible('#city-form'):
         page.click('[data-city-form]')
@@ -32,10 +32,18 @@ def start(page, title, ticks):
         page.click('#group-general summary')
     page.fill('#city-title', title)
     page.fill('#city-ticks', str(ticks))
+    page.wait_for_selector('#start-city:enabled')
+    plan = page.evaluate('buildCityPlan()')
     page.click('#start-city')
     expect(page.locator('#detail-name')).to_have_text(title, timeout=60000)
     page.locator('#runs [data-status=succeeded]').wait_for(state='attached', timeout=60000)
-    return page.evaluate("currentSeries().id")
+    series = page.evaluate("currentSeries()")
+    resolved = json.loads((workspace/series['jobs'][0]['result']/'resolved-settings.json').read_text(encoding='utf-8'))
+    assert (plan['economy'], plan['ticks'], plan['seeds'][0]) == (resolved['economy']['id'], resolved['horizon'], resolved['seed'])
+    assert len(resolved['controllers']) == plan['ordinaryNpcCount']+1
+    assert {c['state']['settings']['actorId'] for c in resolved['controllers']} == set(range(1,plan['ordinaryNpcCount']+2))
+    assert all(c['state']['settings']['difficulty']==plan['ordinaryDifficulty'] for c in resolved['controllers'])
+    return series['id']
 
 
 def select(page, series):
@@ -137,8 +145,8 @@ def check(page, workspace):
     page.on('dialog', lambda dialog: dialog.accept())
     host = wait_host(workspace)
     page.goto(host['url'])
-    first = start(page, 'Опыт А', 120)
-    second = start(page, 'Опыт Б', 30)
+    first = start(page, workspace, 'Опыт А', 120)
+    second = start(page, workspace, 'Опыт Б', 30)
     before = fingerprints(workspace/first)
     queue = workspace/'queue.json'
     saved = queue.stat().st_mtime_ns, queue.read_bytes()
@@ -146,9 +154,11 @@ def check(page, workspace):
     page.reload()
     export(page, workspace, first)
     stale_response(page, first, second)
+    page.click('#lab-state summary')
     page.click('#restart')
     host = wait_host(workspace, host['instance'])
-    page.goto(host['url'])
+    page.wait_for_function('id=>window.labCatalog?.()?.verification?.instance===id', arg=host['instance'])
+    assert page.url==host['url']
     export(page, workspace, first)
     assert before == fingerprints(workspace/first) and saved == (queue.stat().st_mtime_ns, queue.read_bytes())
     assert not errors, errors
@@ -161,7 +171,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     root = args.output.resolve()/'lab'
     root.mkdir(parents=True, exist_ok=False)
-    with subprocess.Popen([sys.executable, str(ROOT/'scripts/research_lab.py'), '--installed',
+    prepare(root)
+    with subprocess.Popen([sys.executable, str(ROOT/'scripts/research_lab.py'), '--prepare',
                            '--port', '0', '--output', str(root)], env=dict(os.environ, BROWSER='true')) as process:
         try:
             with sync_playwright() as pw:
