@@ -44,8 +44,9 @@ public sealed partial class SimulationEngine
     /// <summary>Same public totals for all controllers. No foreign cash, stock, escrow IDs or secret terms.</summary>
     public CityEconomy PublicEconomy()
     {
+        var headcounts = EmploymentGroups().GroupBy(g => g.Owner).ToDictionary(g => g.Key, g => g.Sum(v => (long)v.Headcount));
         var participants = _actors.Keys.Order().Select(id => new ParticipantCapital(new(id), CapitalOf(new(id)).TotalMinor,
-            EmploymentGroups().Where(g => g.Owner == id).Sum(g => (long)g.Headcount), _config.Participants.Single(p => p.Id == id).PublicPreferenceItem)).ToImmutableArray();
+            headcounts.GetValueOrDefault(id), _config.Participants.Single(p => p.Id == id).PublicPreferenceItem)).ToImmutableArray();
         long municipal = checked(_economy.Accounts[_treasury].Balance+BillingReceivable(0));
         long start = _config.CapitalDemand is { } demand ? Tick / demand.PeriodTicks * demand.PeriodTicks : 0;
         long end = _config.CapitalDemand is { } settings ? Math.Min(_config.MaxTicks, checked(start + settings.PeriodTicks)) : _config.MaxTicks;

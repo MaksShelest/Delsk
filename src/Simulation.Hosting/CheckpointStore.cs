@@ -13,26 +13,55 @@ public record CheckpointLoadResult(GameSession Session, bool UsedBackup, string 
 public static class CheckpointStore
 {
     public const int MaximumBytes = 64 * 1024 * 1024;
-    public const int MaximumDecodedBytes = 512 * 1024 * 1024;
+    public const int MaximumDecodedBytes = SimulationEngine.MaximumCheckpointBytes;
     public const int FormatVersion = 2;
     private static string Digest(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
-    public static string Encode(GameSession session)
+    public static string Encode(GameSession session) => Encoding.UTF8.GetString(EncodeBytes(session));
+
+    // Ограничиваем именно поток до сжатия и после распаковки, включая вложенные строки и архивы.
+    private sealed class BoundedPayload(Stream inner) : Stream
+    {
+        public long Bytes { get; private set; }
+        private int Account(int count)
+        {
+            Bytes += count;
+            if (Bytes > MaximumDecodedBytes) throw new CheckpointException("CheckpointTooLarge");
+            return count;
+        }
+        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
+        public override void Write(ReadOnlySpan<byte> buffer) { Account(buffer.Length); inner.Write(buffer); }
+        public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+        public override int Read(Span<byte> buffer) => Account(inner.Read(buffer));
+        public override bool CanRead => inner.CanRead;
+        public override bool CanWrite => inner.CanWrite;
+        public override bool CanSeek => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => Bytes; set => throw new NotSupportedException(); }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Flush() => inner.Flush();
+    }
+
+    private static byte[] EncodeBytes(GameSession session)
     {
         var profile = session.Measurements is { Detailed: true } ? session.Measurements : null;
         var mark = profile?.Start() ?? default;
-        string payload = session.CreateSessionJson();
-        byte[] raw = Encoding.UTF8.GetBytes(payload);
-        if (raw.Length > MaximumDecodedBytes) throw new CheckpointException("CheckpointTooLarge");
+        var snapshot = session.CaptureSession();
         profile?.End("save-encode", mark);
-        profile?.Count("save-raw-bytes", raw.Length);
         mark = profile?.Start() ?? default;
         using var compressed = new MemoryStream();
-        using (var gzip = new GZipStream(compressed, CompressionLevel.Fastest, leaveOpen:true)) gzip.Write(raw);
+        using (var gzip = new GZipStream(compressed, CompressionLevel.Fastest, leaveOpen:true))
+        using (var bounded = new BoundedPayload(gzip))
+        {
+            JsonSerializer.Serialize(bounded, snapshot, SimulationJson.Options);
+            profile?.Count("save-raw-bytes", bounded.Bytes);
+        }
         profile?.End("save-gzip", mark);
         mark = profile?.Start() ?? default;
-        string encoded = Convert.ToBase64String(compressed.ToArray());
-        string json = JsonSerializer.Serialize(new CheckpointEnvelope(FormatVersion, encoded, Digest(encoded)), SimulationJson.Options);
-        if (Encoding.UTF8.GetByteCount(json) > MaximumBytes) throw new CheckpointException("CheckpointTooLarge");
+        if (compressed.Length > MaximumBytes * 3 / 4) throw new CheckpointException("CheckpointTooLarge");
+        string encoded = Convert.ToBase64String(compressed.GetBuffer(), 0, (int)compressed.Length);
+        byte[] json = JsonSerializer.SerializeToUtf8Bytes(new CheckpointEnvelope(FormatVersion, encoded, Digest(encoded)), SimulationJson.Options);
+        if (json.Length > MaximumBytes) throw new CheckpointException("CheckpointTooLarge");
         profile?.End("save-envelope", mark);
         return json;
     }
@@ -52,14 +81,8 @@ public static class CheckpointStore
             {
                 using var input = new MemoryStream(Convert.FromBase64String(payload));
                 using var gzip = new GZipStream(input,CompressionMode.Decompress);
-                using var output = new MemoryStream();
-                byte[] buffer = new byte[8192]; int count;
-                while ((count = gzip.Read(buffer)) > 0)
-                {
-                    if (output.Length + count > MaximumDecodedBytes) throw new CheckpointException("CheckpointTooLarge");
-                    output.Write(buffer,0,count);
-                }
-                payload = new UTF8Encoding(false,throwOnInvalidBytes:true).GetString(output.ToArray());
+                using var bounded = new BoundedPayload(gzip);
+                return GameSession.FromSessionStream(bounded, beforeStep);
             }
             return GameSession.FromSessionJson(payload, beforeStep);
         }
@@ -75,6 +98,17 @@ public static class CheckpointStore
         or "UnknownMovementSchema" or "UnknownEquipmentDealerSchema" or "UnknownVehicleControlSchema"
         or "DeveloperSessionUnsupported" or "UnknownControllerVersion" or "UnknownPolicyModuleVersion";
 
+    // Запоминаем только отпечаток уже проверенного файла этой сессии. При смене байтов
+    // или владельца полностью проверяем мир перед ротацией. Кэш не продлевает жизнь сессии.
+    private sealed record VerifiedFile(string Path, byte[] Digest);
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameSession, VerifiedFile> Verified = new();
+    private static bool Unchanged(GameSession session, string file)
+    {
+        if (!Verified.TryGetValue(session, out var previous) || previous.Path != file) return false;
+        using var input = File.OpenRead(file);
+        return input.Length <= MaximumBytes && SHA256.HashData(input).AsSpan().SequenceEqual(previous.Digest);
+    }
+
     internal static void Save(GameSession session, string path, bool preserveDamagedMain, bool protectExistingWorld)
     {
         string full = Path.GetFullPath(path);
@@ -82,7 +116,7 @@ public static class CheckpointStore
         string temporary = full + ".tmp-" + Guid.NewGuid().ToString("N");
         try
         {
-            byte[] bytes = Encoding.UTF8.GetBytes(Encode(session));
+            byte[] bytes = EncodeBytes(session);
             var profile = session.Measurements is { Detailed: true } ? session.Measurements : null;
             var mark = profile?.Start() ?? default;
             using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -95,7 +129,7 @@ public static class CheckpointStore
             if (File.Exists(full))
             {
                 string previous = full + ".bak";
-                try { CheckWorldIdentity(ReadFile(full), session, protectExistingWorld); }
+                try { if (!Unchanged(session, full)) CheckWorldIdentity(ReadFile(full), session, protectExistingWorld); }
                 catch (CheckpointException e) when (preserveDamagedMain && !(protectExistingWorld && IsIncompatible(e)))
                 {
                     if (e.ReasonCode == "DifferentSavedWorld") throw;
@@ -114,6 +148,7 @@ public static class CheckpointStore
                 File.Move(temporary, full);
                 profile?.End("save-replace", mark); // Same-directory first installation; refuse competing writers.
             }
+            Verified.AddOrUpdate(session, new(full, SHA256.HashData(bytes)));
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }

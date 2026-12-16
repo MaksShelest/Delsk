@@ -218,7 +218,7 @@ public sealed partial class SimulationEngine
     public RoadsState? InspectRoads()=>Roads is null?null:new(_roadRandom!.State,_nextRoadOrder,
         [.._roads.Values.OrderBy(c=>c.Cell.Z).ThenBy(c=>c.Cell.X)],[.._roadWorks.Values.OrderBy(w=>w.Vehicle).Select(w=>w.View())],
         [.._bypasses],[.._roadOrders],[.._traffic.Values.OrderBy(t=>t.VehicleId)]);
-    public RoadObservation? RoadsOf(ParticipantId actor)=>InspectRoads() is {} r?new(r.Cells,[..r.Works.Where(w=>w.Group.OwnerId==actor)],r.Bypasses,
+    public RoadObservation? RoadsOf(ParticipantId actor)=>(_controllerBatchRoads ?? InspectRoads()) is {} r?new(r.Cells,[..r.Works.Where(w=>w.Group.OwnerId==actor)],r.Bypasses,
         r.Orders,[..r.Traffic.Where(t=>FindBody(t.VehicleId)?.Owner==actor)],Roads!):null;
     private long RoadCapital(ParticipantId actor)
     {

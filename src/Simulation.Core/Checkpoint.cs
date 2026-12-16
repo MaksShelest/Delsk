@@ -59,6 +59,8 @@ internal record WorldCheckpoint(int SchemaVersion, string RulesVersion, Scenario
 
 public sealed partial class SimulationEngine
 {
+    // Общий предел для несжатой сессии и вложенного мира. В конверте мир ещё и экранирован.
+    public const int MaximumCheckpointBytes = 512 * 1024 * 1024;
     public const int CheckpointSchemaVersion = 28;
     public const int AcceleratedCheckpointSchemaVersion=29;
     public int ActiveCheckpointSchemaVersion=>UsesEquipmentClasses?32:UsesMobileEquipment?31:UsesFreeVehicleControl?30:UsesAcceleratedMovement?AcceleratedCheckpointSchemaVersion:CheckpointSchemaVersion;
@@ -135,11 +137,19 @@ public sealed partial class SimulationEngine
 
     public static SimulationEngine FromCheckpointJson(string json)
     {
-        if (json is null || json.Length > 64 * 1024 * 1024) throw new CheckpointException("CheckpointTooLarge");
+        if (json is null || json.Length > MaximumCheckpointBytes || System.Text.Encoding.UTF8.GetByteCount(json) > MaximumCheckpointBytes) throw new CheckpointException("CheckpointTooLarge");
         try
         {
-            var s = JsonSerializer.Deserialize<WorldCheckpoint>(MigrateTravel(json), SimulationJson.Options)
+            // Отсутствующие поля получают исходные параметры конструктора SavedActor.
+            // Дерево миграции нужно только для явного null вместо старой координаты или кванта.
+            static WorldCheckpoint Read(string text) => JsonSerializer.Deserialize<WorldCheckpoint>(text, SimulationJson.Options)
                 ?? throw new CheckpointException("EmptyCheckpoint");
+            WorldCheckpoint s;
+            try { s = Read(json); }
+            catch (JsonException ex) when (ex.Path == "$.travelQuantum" || ex.Path?.EndsWith(".offsetX", StringComparison.Ordinal) == true)
+            {
+                s = Read(MigrateTravel(json));
+            }
             if((s.SchemaVersion>=29)!=(s.Config.Economy?.Movement is not null))throw new CheckpointException("UnknownMovementSchema");
             if((s.SchemaVersion==32)!=(s.Config.Economy?.Fleet?.EquipmentDealerVersion==2)||(s.SchemaVersion==31)!=(s.Config.Economy?.Fleet?.EquipmentDealerVersion==1)||s.SchemaVersion<31&&s.Equipment.Any(e=>e.Deployed is not null))throw new CheckpointException("UnknownEquipmentDealerSchema");
             if((s.SchemaVersion>=30)!=(s.Config.Economy?.VehicleControl is not null)||s.SchemaVersion<30&&s.Roads?.Traffic.Any(t=>t.Steering is not null)==true)throw new CheckpointException("UnknownVehicleControlSchema");
@@ -181,7 +191,7 @@ public sealed partial class SimulationEngine
         _laborRandom.RestoreState(s.LaborRandom); _population = s.Population; _unemployed = s.Unemployed;
         _lastGrowthPeriod = s.LastGrowthPeriod;
         _economy.Accounts.Clear(); _economy.Inventories.Clear();
-        _ledgerHash.Reset(); _commandsHash.Reset(); _resultsHash.Reset(); _hashOptions = null;
+        _ledgerHash.Reset(); _commandsHash.Reset(); _resultsHash.Reset(); _hashWriter = null; _emptyOrderSet = null;
         _economy.RestoreTotals(s.InitialMoney, s.ExternalIn, s.ExternalOut);
         foreach (var a in s.Accounts)
         {
