@@ -1,3 +1,6 @@
+using System.Text;
+using System.Text.Json;
+using Simulation.Core;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
@@ -7,6 +10,28 @@ namespace Simulation.Tests;
 
 public class H3ExportTests
 {
+    [Fact]
+    public void ReusedExportBuffersPreserveChangingAndRepeatedCapitalOffers()
+    {
+        var original = H2StorageTests.Frozen().EnumerateControllerTurns().First();
+        var pool = new ControllerObservationPool();
+        var expected = new StringBuilder();
+        var offer = new CapitalOfferView(1, "wood", 4, 125, new(1, 2), null, 0);
+        foreach (int count in new[] { 0, 1000, 1000, 3, 0 })
+        {
+            var observation = original.Observation with
+            {
+                CapitalOffers = [.. Enumerable.Range(1, count).Select(i => offer with { Id = i })]
+            };
+            var turn = original with { Observation = observation };
+            pool.Add(turn);
+            expected.AppendLine(JsonSerializer.Serialize(turn, SimulationJson.Options));
+        }
+        using var stream = new MemoryStream();
+        pool.WriteLines(stream);
+        Assert.Equal(Encoding.UTF8.GetBytes(expected.ToString()), stream.ToArray());
+    }
+
     [Fact]public void DirectGzipPreservesEveryLegacyExportByteAndFullPrivateHistory()
     {
         var session=H2StorageTests.Frozen();string world=session.Engine.ComputeStateHash(),controllers=session.ComputeControllerStateHash();
