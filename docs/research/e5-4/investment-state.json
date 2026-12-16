@@ -1,0 +1,88 @@
+{
+  "start": 4000,
+  "configHash": "d80a3deb16857c69557f895619acacc4d93b038af16f69e1b7b49d7f30e87c1d",
+  "world": "42aa8d7d641cdd55e3f3fc8e24d416cad05f37c8313675b5a0cbbc763259d83b",
+  "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+  "initial": {
+    "moneyMinor": 151003,
+    "stockMinor": 19600,
+    "workInProgressMinor": 0,
+    "landMinor": 36000,
+    "buildingsMinor": 27950,
+    "equipmentMinor": 3000,
+    "liabilitiesMinor": 0,
+    "totalMinor": 237553
+  },
+  "balanceMinor": 151003,
+  "profileSha256": "7910893714f83ec136e96d97fe85cb262b23cb15768936722a0326002f57d908",
+  "market": {
+    "configHash": "42733c7e877718ad95664402166337e2bfd178e474970fcb906083fcdeb2d9a6",
+    "tick": 3100,
+    "shops": [
+      {
+        "value": 2
+      },
+      {
+        "value": 4
+      },
+      {
+        "value": 3
+      }
+    ],
+    "level": 2,
+    "offers": [
+      {
+        "id": 2484,
+        "createdTick": 2447,
+        "expiresAtTick": 2927,
+        "itemId": "plank",
+        "quantity": 30,
+        "unitPriceMinor": 212,
+        "status": "Exhausted"
+      }
+    ],
+    "deliveries": [
+      {
+        "buyOfferId": 2484,
+        "supplier": {
+          "value": 4
+        },
+        "createdTick": 2547,
+        "closedTick": 2710,
+        "status": "Fulfilled",
+        "itemId": "plank",
+        "deliveredQuantity": 16,
+        "unitPriceMinor": 212,
+        "paidMinor": 3392,
+        "refundedMinor": 0,
+        "fineMinor": 0
+      },
+      {
+        "buyOfferId": 2484,
+        "supplier": {
+          "value": 4
+        },
+        "createdTick": 2716,
+        "closedTick": 2886,
+        "status": "Fulfilled",
+        "itemId": "plank",
+        "deliveredQuantity": 14,
+        "unitPriceMinor": 212,
+        "paidMinor": 2968,
+        "refundedMinor": 0,
+        "fineMinor": 0
+      }
+    ],
+    "imports": [
+      {
+        "tick": 2479,
+        "itemId": "steel",
+        "quantity": 28,
+        "amountMinor": 12264
+      }
+    ],
+    "rejected": {
+      "ParcelOccupied": 3
+    }
+  }
+}

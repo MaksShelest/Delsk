@@ -74,7 +74,11 @@ def summarize(cases):
                    building=p.get("BuildingUpgrade", 0), outfit=p.get("WorkshopOutfit", 0), imports=p.get("ImportPurchase", 0),
                    debt=end["liabilitiesMinor"], cycles=x["cycles"], trips=x["trips"], inbound=x["inbound"],
                    orders=x["orders"], serviced=x["serviced"], fee=x["fee"],
-                   carrierInvestment=x["carrierInvestment"],
+                   serviceFunding=p.get("ServiceFunding", 0), carrierInvestment=x["carrierInvestment"],
+                   bond=p.get("DeliveryBond", 0) - x["receipts"].get("DeliveryBondReturn", 0),
+                   stockChange=end["stockMinor"] - base["stockMinor"],
+                   wipChange=end["workInProgressMinor"] - base["workInProgressMinor"],
+                   ownerRejections=sum(v for k, v in x["errors"].items() if k.startswith("2.")),
                    purchases=" ".join(f"{r['itemId']}+{r['tick'] - x['start']}" for r in x["purchases"]))
 
 
@@ -111,6 +115,14 @@ def verify_results(state, rows):
         for field, gain in (("capitalChange", "vsCart"), ("cashChange", "cashVsCart")):
             if int(r[field]) - int(control[field]) != int(r[gain]):
                 raise ValueError(f"Ошибка сравнения с тележкой {branch} +{ticks}")
+        costs = ("vehicles", "land", "payroll", "workshopService", "road", "building", "outfit",
+                 "imports", "serviceFunding", "bond")
+        flow = int(r["revenue"]) - sum(int(r[k]) for k in costs)
+        gain = (flow + int(r["bond"]) + int(r["serviceFunding"]) - int(r["fee"])
+                + int(r["fixedAssetsChange"]) + int(r["stockChange"]) + int(r["wipChange"])
+                - int(r["debt"]) + state["initial"]["liabilitiesMinor"])
+        if flow != int(r["cashChange"]) or gain != int(r["capitalChange"]):
+            raise ValueError(f"Сверка денег и капитала {branch} +{ticks}")
         if (not 0 <= int(r["free"]) <= ticks or int(r["minimumAvailable"]) < 0 or
                 int(r["sold"]) > int(r["output"]) + state["initial"]["stockMinor"] // cheese):
             raise ValueError(f"Ошибка времени, денег или товара {branch} +{ticks}")
