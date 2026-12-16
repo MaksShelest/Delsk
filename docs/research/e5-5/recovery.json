@@ -1,0 +1,981 @@
+{
+  "before": {
+    "ticks": 6900,
+    "config": "c55391ca5d5cbb10202458b54599d1884e5dca11db3bf88301946b8dd183d3ef",
+    "commands": "93a876cf5b9d16b727f20098a630ebbc80bfe86f7fe5315a4bfc9f7799e0d84d",
+    "hash": "d4c004203b7470af5b0e575c810b8934434778140206932c76cdefbe28283421",
+    "steps": [
+      {
+        "tick": 507,
+        "actor": 5,
+        "actions": [
+          "BuyPlot"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 508,
+        "actor": 5,
+        "actions": [],
+        "rejected": [
+          "PlotOwned"
+        ]
+      },
+      {
+        "tick": 529,
+        "actor": 8,
+        "actions": [
+          "BuyPlot"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 530,
+        "actor": 8,
+        "actions": [],
+        "rejected": [
+          "PlotOwned"
+        ]
+      }
+    ],
+    "at1000": [
+      {
+        "key": 5,
+        "position": {
+          "x": 107,
+          "z": 7
+        },
+        "goal": "Ballot",
+        "batches": 4,
+        "last": 409,
+        "lastProgress": 507,
+        "paid": 0,
+        "cash": 29618
+      },
+      {
+        "key": 8,
+        "position": {
+          "x": 107,
+          "z": 7
+        },
+        "goal": "Ballot",
+        "batches": 4,
+        "last": 431,
+        "lastProgress": 529,
+        "paid": 0,
+        "cash": 29618
+      }
+    ]
+  },
+  "shop": {
+    "ticks": 1500,
+    "config": "c55391ca5d5cbb10202458b54599d1884e5dca11db3bf88301946b8dd183d3ef",
+    "commands": "dff89e009c3f22d99c482d623258255e862137fdda476031147b01192f2e7ecb",
+    "hash": "3baeb4a6e08a54e16f24d1d83a71b59e65558870238826561bc45c59d2ba54f5",
+    "steps": [
+      {
+        "tick": 507,
+        "actor": 5,
+        "actions": [
+          "BuyPlot"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 508,
+        "actor": 5,
+        "actions": [],
+        "rejected": [
+          "PlotOwned"
+        ]
+      },
+      {
+        "tick": 529,
+        "actor": 8,
+        "actions": [
+          "BuyPlot"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 530,
+        "actor": 8,
+        "actions": [],
+        "rejected": [
+          "PlotOwned"
+        ]
+      },
+      {
+        "tick": 538,
+        "actor": 5,
+        "actions": [
+          "MoveTo"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 543,
+        "actor": 5,
+        "actions": [
+          "BuyPlot"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 544,
+        "actor": 5,
+        "actions": [
+          "Build"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 545,
+        "actor": 5,
+        "actions": [
+          "MoveTo"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 560,
+        "actor": 8,
+        "actions": [
+          "MoveTo"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 568,
+        "actor": 8,
+        "actions": [
+          "BuyPlot"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 569,
+        "actor": 8,
+        "actions": [
+          "Build"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 570,
+        "actor": 5,
+        "actions": [
+          "Transfer"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 570,
+        "actor": 8,
+        "actions": [
+          "MoveTo"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 573,
+        "actor": 5,
+        "actions": [
+          "MoveTo"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 591,
+        "actor": 8,
+        "actions": [
+          "Transfer"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 594,
+        "actor": 8,
+        "actions": [
+          "MoveTo"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 603,
+        "actor": 5,
+        "actions": [
+          "SellAvailableToCapital"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 609,
+        "actor": 5,
+        "actions": [
+          "SellAvailableToCapital"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 615,
+        "actor": 5,
+        "actions": [
+          "MoveTo"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 624,
+        "actor": 8,
+        "actions": [
+          "SellAvailableToCapital"
+        ],
+        "rejected": []
+      },
+      {
+        "tick": 630,
+        "actor": 8,
+        "actions": [
+          "MoveTo"
+        ],
+        "rejected": []
+      }
+    ],
+    "at1000": [
+      {
+        "key": 5,
+        "position": {
+          "x": 83,
+          "z": 11
+        },
+        "goal": "SupplyProduction",
+        "batches": 7,
+        "last": 940,
+        "lastProgress": 1000,
+        "paid": 3877,
+        "cash": 28634
+      },
+      {
+        "key": 8,
+        "position": {
+          "x": 82,
+          "z": 11
+        },
+        "goal": "SupplyProduction",
+        "batches": 7,
+        "last": 960,
+        "lastProgress": 982,
+        "paid": 3460,
+        "cash": 28217
+      }
+    ]
+  },
+  "old": {
+    "hash": "644211e0c7ff053c03a666547df3a2276387783bc44e7c00de14a49fe6a16591",
+    "start": [
+      {
+        "kind": "Vehicle",
+        "id": 6557,
+        "owner": 7,
+        "position": {
+          "x": 68,
+          "z": 1
+        },
+        "next": {
+          "x": 69,
+          "z": 1
+        },
+        "target": {
+          "x": 69,
+          "z": 1
+        },
+        "started": 6679,
+        "expectedTicks": 46,
+        "lastProgress": 0,
+        "waitTicks": 0,
+        "maxWait": 0,
+        "totalWait": 0,
+        "replans": 0,
+        "lastAttempt": 0,
+        "reason": "NoPath",
+        "blockerKind": "Vehicle",
+        "blockerId": 7236,
+        "resolution": "",
+        "conflicts": 0,
+        "cycles": 0,
+        "resolved": 0,
+        "threshold": 37,
+        "warning": false,
+        "lastConflict": 0,
+        "worstReason": "",
+        "worstBlockerId": 0,
+        "worstBlockerKind": "",
+        "worstTick": 0,
+        "progress": 0,
+        "tripId": 8746,
+        "worstThreshold": 0,
+        "longWait": 0,
+        "edge": 0,
+        "bearing": 0,
+        "laneX": 0,
+        "laneZ": 0,
+        "episodeAttempts": 0,
+        "inCycle": false,
+        "operation": "ObstacleBraking",
+        "waitSinceProgress": 0
+      },
+      {
+        "kind": "Vehicle",
+        "id": 7236,
+        "owner": 6,
+        "position": {
+          "x": 69,
+          "z": 1
+        },
+        "next": null,
+        "target": null,
+        "started": 0,
+        "expectedTicks": 0,
+        "lastProgress": 0,
+        "waitTicks": 0,
+        "maxWait": 0,
+        "totalWait": 0,
+        "replans": 0,
+        "lastAttempt": 0,
+        "reason": "Idle",
+        "blockerKind": "",
+        "blockerId": 0,
+        "resolution": "",
+        "conflicts": 0,
+        "cycles": 0,
+        "resolved": 0,
+        "threshold": 12,
+        "warning": false,
+        "lastConflict": 0,
+        "worstReason": "",
+        "worstBlockerId": 0,
+        "worstBlockerKind": "",
+        "worstTick": 0,
+        "progress": 0,
+        "tripId": 0,
+        "worstThreshold": 0,
+        "longWait": 0,
+        "edge": 0,
+        "bearing": 12000,
+        "laneX": 0,
+        "laneZ": 0,
+        "episodeAttempts": 0,
+        "inCycle": false,
+        "operation": "Parked",
+        "waitSinceProgress": 0
+      }
+    ],
+    "finish": [
+      {
+        "kind": "Vehicle",
+        "id": 6557,
+        "owner": 7,
+        "position": {
+          "x": 68,
+          "z": 1
+        },
+        "next": {
+          "x": 69,
+          "z": 1
+        },
+        "target": {
+          "x": 69,
+          "z": 1
+        },
+        "started": 6679,
+        "expectedTicks": 46,
+        "lastProgress": 0,
+        "waitTicks": 100,
+        "maxWait": 100,
+        "totalWait": 100,
+        "replans": 8,
+        "lastAttempt": 6780,
+        "reason": "NoPath",
+        "blockerKind": "Vehicle",
+        "blockerId": 7236,
+        "resolution": "NoPath",
+        "conflicts": 1,
+        "cycles": 0,
+        "resolved": 0,
+        "threshold": 37,
+        "warning": true,
+        "lastConflict": 6798,
+        "worstReason": "NoPath",
+        "worstBlockerId": 7236,
+        "worstBlockerKind": "Vehicle",
+        "worstTick": 6798,
+        "progress": 0,
+        "tripId": 8746,
+        "worstThreshold": 37,
+        "longWait": 1,
+        "edge": 0,
+        "bearing": 0,
+        "laneX": 0,
+        "laneZ": 0,
+        "episodeAttempts": 8,
+        "inCycle": false,
+        "operation": "ObstacleBraking",
+        "waitSinceProgress": 100
+      },
+      {
+        "kind": "Vehicle",
+        "id": 7236,
+        "owner": 6,
+        "position": {
+          "x": 69,
+          "z": 1
+        },
+        "next": null,
+        "target": null,
+        "started": 0,
+        "expectedTicks": 0,
+        "lastProgress": 0,
+        "waitTicks": 0,
+        "maxWait": 0,
+        "totalWait": 0,
+        "replans": 0,
+        "lastAttempt": 0,
+        "reason": "Idle",
+        "blockerKind": "",
+        "blockerId": 0,
+        "resolution": "",
+        "conflicts": 0,
+        "cycles": 0,
+        "resolved": 0,
+        "threshold": 12,
+        "warning": false,
+        "lastConflict": 0,
+        "worstReason": "",
+        "worstBlockerId": 0,
+        "worstBlockerKind": "",
+        "worstTick": 0,
+        "progress": 0,
+        "tripId": 0,
+        "worstThreshold": 0,
+        "longWait": 0,
+        "edge": 0,
+        "bearing": 12000,
+        "laneX": 0,
+        "laneZ": 0,
+        "episodeAttempts": 0,
+        "inCycle": false,
+        "operation": "Parked",
+        "waitSinceProgress": 0
+      }
+    ],
+    "attempts": [
+      {
+        "tick": 6699,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 68,
+          "z": 1
+        },
+        "next": {
+          "x": 69,
+          "z": 1
+        },
+        "reason": "NoPath",
+        "resolution": "Waiting",
+        "blockerId": 7236
+      },
+      {
+        "tick": 6700,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 68,
+          "z": 1
+        },
+        "next": {
+          "x": 69,
+          "z": 1
+        },
+        "reason": "NoPath",
+        "resolution": "NoPath",
+        "blockerId": 7236
+      },
+      {
+        "tick": 6705,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 68,
+          "z": 1
+        },
+        "next": {
+          "x": 69,
+          "z": 1
+        },
+        "reason": "NoPath",
+        "resolution": "NoPath",
+        "blockerId": 7236
+      },
+      {
+        "tick": 6710,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 68,
+          "z": 1
+        },
+        "next": {
+          "x": 69,
+          "z": 1
+        },
+        "reason": "NoPath",
+        "resolution": "NoPath",
+        "blockerId": 7236
+      },
+      {
+        "tick": 6715,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 68,
+          "z": 1
+        },
+        "next": {
+          "x": 69,
+          "z": 1
+        },
+        "reason": "NoPath",
+        "resolution": "NoPath",
+        "blockerId": 7236
+      },
+      {
+        "tick": 6720,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 68,
+          "z": 1
+        },
+        "next": {
+          "x": 69,
+          "z": 1
+        },
+        "reason": "NoPath",
+        "resolution": "NoPath",
+        "blockerId": 7236
+      },
+      {
+        "tick": 6735,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 68,
+          "z": 1
+        },
+        "next": {
+          "x": 69,
+          "z": 1
+        },
+        "reason": "NoPath",
+        "resolution": "NoPath",
+        "blockerId": 7236
+      },
+      {
+        "tick": 6740,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 68,
+          "z": 1
+        },
+        "next": {
+          "x": 69,
+          "z": 1
+        },
+        "reason": "NoPath",
+        "resolution": "NoPath",
+        "blockerId": 7236
+      },
+      {
+        "tick": 6760,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 68,
+          "z": 1
+        },
+        "next": {
+          "x": 69,
+          "z": 1
+        },
+        "reason": "NoPath",
+        "resolution": "NoPath",
+        "blockerId": 7236
+      },
+      {
+        "tick": 6780,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 68,
+          "z": 1
+        },
+        "next": {
+          "x": 69,
+          "z": 1
+        },
+        "reason": "NoPath",
+        "resolution": "NoPath",
+        "blockerId": 7236
+      }
+    ]
+  },
+  "fixed": {
+    "hash": "4210224287605acfbf00d2f47c5383fd31eab27ceb4aaed7e403469f877d9102",
+    "start": [
+      {
+        "kind": "Vehicle",
+        "id": 6557,
+        "owner": 7,
+        "position": {
+          "x": 68,
+          "z": 1
+        },
+        "next": {
+          "x": 69,
+          "z": 1
+        },
+        "target": {
+          "x": 69,
+          "z": 1
+        },
+        "started": 6679,
+        "expectedTicks": 46,
+        "lastProgress": 0,
+        "waitTicks": 0,
+        "maxWait": 0,
+        "totalWait": 0,
+        "replans": 0,
+        "lastAttempt": 0,
+        "reason": "NoPath",
+        "blockerKind": "Vehicle",
+        "blockerId": 7236,
+        "resolution": "",
+        "conflicts": 0,
+        "cycles": 0,
+        "resolved": 0,
+        "threshold": 37,
+        "warning": false,
+        "lastConflict": 0,
+        "worstReason": "",
+        "worstBlockerId": 0,
+        "worstBlockerKind": "",
+        "worstTick": 0,
+        "progress": 0,
+        "tripId": 8746,
+        "worstThreshold": 0,
+        "longWait": 0,
+        "edge": 0,
+        "bearing": 0,
+        "laneX": 0,
+        "laneZ": 0,
+        "episodeAttempts": 0,
+        "inCycle": false,
+        "operation": "ObstacleBraking",
+        "waitSinceProgress": 0
+      },
+      {
+        "kind": "Vehicle",
+        "id": 7236,
+        "owner": 6,
+        "position": {
+          "x": 69,
+          "z": 1
+        },
+        "next": null,
+        "target": null,
+        "started": 0,
+        "expectedTicks": 0,
+        "lastProgress": 0,
+        "waitTicks": 0,
+        "maxWait": 0,
+        "totalWait": 0,
+        "replans": 0,
+        "lastAttempt": 0,
+        "reason": "Idle",
+        "blockerKind": "",
+        "blockerId": 0,
+        "resolution": "",
+        "conflicts": 0,
+        "cycles": 0,
+        "resolved": 0,
+        "threshold": 12,
+        "warning": false,
+        "lastConflict": 0,
+        "worstReason": "",
+        "worstBlockerId": 0,
+        "worstBlockerKind": "",
+        "worstTick": 0,
+        "progress": 0,
+        "tripId": 0,
+        "worstThreshold": 0,
+        "longWait": 0,
+        "edge": 0,
+        "bearing": 12000,
+        "laneX": 0,
+        "laneZ": 0,
+        "episodeAttempts": 0,
+        "inCycle": false,
+        "operation": "Parked",
+        "waitSinceProgress": 0
+      }
+    ],
+    "finish": [
+      {
+        "kind": "Vehicle",
+        "id": 6557,
+        "owner": 7,
+        "position": {
+          "x": 112,
+          "z": 13
+        },
+        "next": {
+          "x": 113,
+          "z": 13
+        },
+        "target": {
+          "x": 113,
+          "z": 12
+        },
+        "started": 6729,
+        "expectedTicks": 32,
+        "lastProgress": 6743,
+        "waitTicks": 55,
+        "maxWait": 55,
+        "totalWait": 55,
+        "replans": 6,
+        "lastAttempt": 6785,
+        "reason": "RepeatedReplan",
+        "blockerKind": "Vehicle",
+        "blockerId": 2620,
+        "resolution": "NoPath",
+        "conflicts": 1,
+        "cycles": 0,
+        "resolved": 0,
+        "threshold": 32,
+        "warning": true,
+        "lastConflict": 6798,
+        "worstReason": "RepeatedReplan",
+        "worstBlockerId": 2620,
+        "worstBlockerKind": "Vehicle",
+        "worstTick": 6798,
+        "progress": 34,
+        "tripId": 8846,
+        "worstThreshold": 32,
+        "longWait": 1,
+        "edge": 0,
+        "bearing": 4000,
+        "laneX": 0,
+        "laneZ": 200,
+        "episodeAttempts": 6,
+        "inCycle": false,
+        "operation": "TrafficWaiting",
+        "waitSinceProgress": 55
+      },
+      {
+        "kind": "Vehicle",
+        "id": 7236,
+        "owner": 6,
+        "position": {
+          "x": 69,
+          "z": 1
+        },
+        "next": null,
+        "target": null,
+        "started": 0,
+        "expectedTicks": 0,
+        "lastProgress": 0,
+        "waitTicks": 0,
+        "maxWait": 0,
+        "totalWait": 0,
+        "replans": 0,
+        "lastAttempt": 0,
+        "reason": "Idle",
+        "blockerKind": "",
+        "blockerId": 0,
+        "resolution": "",
+        "conflicts": 0,
+        "cycles": 0,
+        "resolved": 0,
+        "threshold": 12,
+        "warning": false,
+        "lastConflict": 0,
+        "worstReason": "",
+        "worstBlockerId": 0,
+        "worstBlockerKind": "",
+        "worstTick": 0,
+        "progress": 0,
+        "tripId": 0,
+        "worstThreshold": 0,
+        "longWait": 0,
+        "edge": 0,
+        "bearing": 12000,
+        "laneX": 0,
+        "laneZ": 0,
+        "episodeAttempts": 0,
+        "inCycle": false,
+        "operation": "Parked",
+        "waitSinceProgress": 0
+      }
+    ],
+    "attempts": [
+      {
+        "tick": 6699,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 68,
+          "z": 1
+        },
+        "next": {
+          "x": 68,
+          "z": 2
+        },
+        "reason": "Moving",
+        "resolution": "",
+        "blockerId": 0
+      },
+      {
+        "tick": 6744,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 112,
+          "z": 13
+        },
+        "next": {
+          "x": 113,
+          "z": 13
+        },
+        "reason": "TrafficWaiting",
+        "resolution": "Waiting",
+        "blockerId": 2620
+      },
+      {
+        "tick": 6745,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 112,
+          "z": 13
+        },
+        "next": {
+          "x": 113,
+          "z": 13
+        },
+        "reason": "NoPath",
+        "resolution": "NoPath",
+        "blockerId": 2620
+      },
+      {
+        "tick": 6750,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 112,
+          "z": 13
+        },
+        "next": {
+          "x": 113,
+          "z": 13
+        },
+        "reason": "NoPath",
+        "resolution": "NoPath",
+        "blockerId": 2620
+      },
+      {
+        "tick": 6755,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 112,
+          "z": 13
+        },
+        "next": {
+          "x": 113,
+          "z": 13
+        },
+        "reason": "NoPath",
+        "resolution": "NoPath",
+        "blockerId": 2620
+      },
+      {
+        "tick": 6760,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 112,
+          "z": 13
+        },
+        "next": {
+          "x": 113,
+          "z": 13
+        },
+        "reason": "NoPath",
+        "resolution": "NoPath",
+        "blockerId": 2620
+      },
+      {
+        "tick": 6765,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 112,
+          "z": 13
+        },
+        "next": {
+          "x": 113,
+          "z": 13
+        },
+        "reason": "NoPath",
+        "resolution": "NoPath",
+        "blockerId": 2620
+      },
+      {
+        "tick": 6775,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 112,
+          "z": 13
+        },
+        "next": {
+          "x": 113,
+          "z": 13
+        },
+        "reason": "RepeatedReplan",
+        "resolution": "NoPath",
+        "blockerId": 2620
+      },
+      {
+        "tick": 6785,
+        "kind": "Vehicle",
+        "id": 6557,
+        "position": {
+          "x": 112,
+          "z": 13
+        },
+        "next": {
+          "x": 113,
+          "z": 13
+        },
+        "reason": "NoPath",
+        "resolution": "NoPath",
+        "blockerId": 2620
+      }
+    ]
+  },
+  "snapshotSha256": "65b6cd0cb9a39aeb567980e3253e683ce95c77c77b0ef3a21af4465a224f4cc8"
+}

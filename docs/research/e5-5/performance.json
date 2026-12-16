@@ -1,0 +1,204 @@
+[
+  {
+    "profile": "real-economy-v1-2",
+    "checkpoint": {
+      "tick": 1250,
+      "file": "t1250.checkpoint.json",
+      "stateHash": "cc7fdd4ab16cae8b405a49a1c82dd6d807b9b06b0a9c0b78f32b824ffb15366e",
+      "bytes": 837927,
+      "votingPending": false
+    },
+    "checkpointSha": "0e20204cffbd76dfaad2ddec0a45e65310307d9823fc8a28e567b4770126222a",
+    "inspectSeconds": [
+      {
+        "wall": 10.663,
+        "cpu": 3.4481
+      },
+      {
+        "wall": 14.763,
+        "cpu": 3.3956
+      },
+      {
+        "wall": 10.1593,
+        "cpu": 3.3326
+      }
+    ],
+    "exportCpuSeconds": 4.6414,
+    "bytes": 23380018,
+    "files": {
+      "events.jsonl": "c18c37294c375705bd65048563229b8e2301310e0c6fee43f996b32fba6bed84",
+      "ledger.jsonl": "954c893ec3dc5b9daf8da50413512f6b97f21d7a34886bbcdf1cf041e58a3ce2",
+      "commands.jsonl": "0e5ebd5db8db5ec3979798db25a0534dd92e83083532a2530f52e6cea51baa20",
+      "economy-profile.json": "7910893714f83ec136e96d97fe85cb262b23cb15768936722a0326002f57d908"
+    },
+    "scale": {
+      "tick": 1250,
+      "turns": 411,
+      "events": 5679,
+      "commands": 205,
+      "postings": 1728
+    },
+    "configHash": "999bd21fc9ce2476ef5a9a591345d8de76a20cc0e543ccad55c61ff0a915ef6b",
+    "workerLimit": 1,
+    "simulationSeconds": 70.8313871,
+    "elapsedSeconds": 83.3229378,
+    "cpuSeconds": 35.127897,
+    "exportSeconds": 12.491550700000005,
+    "ticksPerSecond": 17.647543711592796,
+    "peakWorkingSetBytes": 297484288,
+    "allocatedBytes": 3482223896,
+    "phases": {
+      "economy-snapshot": {
+        "calls": 44,
+        "milliseconds": 530.9788000000002,
+        "allocatedBytes": 28086768
+      },
+      "travel-quantum": {
+        "calls": 12500,
+        "milliseconds": 102.11120000000851,
+        "allocatedBytes": 9265872
+      },
+      "observations": {
+        "calls": 1250,
+        "milliseconds": 12561.080899999994,
+        "allocatedBytes": 1085226784
+      },
+      "policy-and-feedback": {
+        "calls": 1250,
+        "milliseconds": 2836.8254000000024,
+        "allocatedBytes": 108588176
+      },
+      "history-record": {
+        "calls": 411,
+        "milliseconds": 12339.495899999993,
+        "allocatedBytes": 600895928
+      },
+      "core-step": {
+        "calls": 1250,
+        "milliseconds": 13704.932300000006,
+        "allocatedBytes": 565379296
+      },
+      "inspect-sample": {
+        "calls": 1250,
+        "milliseconds": 2640.847499999994,
+        "allocatedBytes": 409710872
+      },
+      "state-hash": {
+        "calls": 1250,
+        "milliseconds": 20253.981200000024,
+        "allocatedBytes": 267212272
+      },
+      "sampling-including-hash": {
+        "calls": 1250,
+        "milliseconds": 25659.448699999994,
+        "allocatedBytes": 718099008
+      },
+      "inspection-checkpoint": {
+        "calls": 1251,
+        "milliseconds": 4166.6978,
+        "allocatedBytes": 275707488
+      }
+    }
+  },
+  {
+    "profile": "real-economy-v1-3",
+    "checkpoint": {
+      "tick": 1250,
+      "file": "t1250.checkpoint.json",
+      "stateHash": "27ff3fa7afc54c5b28d6f9be7cffb5d566991e9c50378ffdfde1f89e54a83b55",
+      "bytes": 744228,
+      "votingPending": false
+    },
+    "checkpointSha": "8ac86a77db4fd49bd9b190adbad382d1e09a5f6bb6b76426693df572893073b5",
+    "inspectSeconds": [
+      {
+        "wall": 8.9413,
+        "cpu": 3.0562
+      },
+      {
+        "wall": 9.1408,
+        "cpu": 2.7157
+      },
+      {
+        "wall": 7.5681,
+        "cpu": 2.6033
+      }
+    ],
+    "exportCpuSeconds": 4.20361,
+    "bytes": 22338554,
+    "files": {
+      "events.jsonl": "11a70aec77e449c969f30421c4453e3008d923cb5e68d38522390eb686a18e9b",
+      "ledger.jsonl": "67551a8a1d0750ae9f1c104fe5a9c8674d923f39e6b2b40ecc5e562e13714554",
+      "commands.jsonl": "b4f0c570055c6aa946f5e5457d6d0fd28fefb4df5848289efff97b82618cb20b",
+      "economy-profile.json": "061b403680836cf167212673b3cff2fdd2ed41ddb226ae8d8ea946bb1df53bff"
+    },
+    "scale": {
+      "tick": 1250,
+      "turns": 398,
+      "events": 4099,
+      "commands": 196,
+      "postings": 1435
+    },
+    "configHash": "26ce37081d021160706fd842faa960240d2f4234b8b6c3f17fd86d7887539dbd",
+    "workerLimit": 1,
+    "simulationSeconds": 53.5114152,
+    "elapsedSeconds": 64.7388476,
+    "cpuSeconds": 26.380987,
+    "exportSeconds": 11.227432399999998,
+    "ticksPerSecond": 23.35950180588758,
+    "peakWorkingSetBytes": 271843328,
+    "allocatedBytes": 3271220112,
+    "phases": {
+      "economy-snapshot": {
+        "calls": 44,
+        "milliseconds": 411.2805000000003,
+        "allocatedBytes": 27253112
+      },
+      "travel-quantum": {
+        "calls": 12500,
+        "milliseconds": 68.1768000000093,
+        "allocatedBytes": 8012784
+      },
+      "observations": {
+        "calls": 1250,
+        "milliseconds": 10495.272099999995,
+        "allocatedBytes": 1063913720
+      },
+      "policy-and-feedback": {
+        "calls": 1250,
+        "milliseconds": 2971.6939,
+        "allocatedBytes": 168725896
+      },
+      "history-record": {
+        "calls": 398,
+        "milliseconds": 7697.541399999989,
+        "allocatedBytes": 494442976
+      },
+      "core-step": {
+        "calls": 1250,
+        "milliseconds": 10274.091700000012,
+        "allocatedBytes": 499944896
+      },
+      "inspect-sample": {
+        "calls": 1250,
+        "milliseconds": 2414.364999999999,
+        "allocatedBytes": 410541080
+      },
+      "state-hash": {
+        "calls": 1250,
+        "milliseconds": 15350.107700000004,
+        "allocatedBytes": 264607688
+      },
+      "sampling-including-hash": {
+        "calls": 1250,
+        "milliseconds": 19452.1957,
+        "allocatedBytes": 691942624
+      },
+      "inspection-checkpoint": {
+        "calls": 1251,
+        "milliseconds": 4444.8861,
+        "allocatedBytes": 227921464
+      }
+    }
+  }
+]
