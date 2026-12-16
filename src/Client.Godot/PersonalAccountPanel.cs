@@ -51,8 +51,10 @@ public partial class PersonalAccountPanel : VBoxContainer
         _available.Value.Text=PlayerText.Money(data.Account.AvailableMinor, _language);_debt.Value.Text=PlayerText.Money(data.DebtMinor, _language);_receivable.Value.Text=PlayerText.Money(data.ReceivableMinor, _language);
         _summary.Text=L("Баланс / свободно / резерв: ","Balance / available / reserved: ")+string.Join(" / ",new[]{data.Account.BalanceMinor,data.Account.AvailableMinor,data.Account.ReservedMinor}.Select(value => PlayerText.Money(value, _language)))+"\n"+
             L("Деньги в расчётах по договорам: ","Funds in contract escrow: ")+PlayerText.Money(data.EscrowMinor, _language)+"\n"+
-            L("Доходы / расходы: ","Income / expenses: ")+PlayerText.Money(data.IncomeMinor, _language)+" / "+PlayerText.Money(data.ExpensesMinor, _language)+"\n"+
-            L("Долг / ещё не выставлено / к получению: ","Debt / unbilled / receivable: ")+PlayerText.Money(data.DebtMinor, _language)+" / "+PlayerText.Money(data.AccruedMinor, _language)+" / "+PlayerText.Money(data.ReceivableMinor, _language);
+            L("Поступления / списания · ","Account credits / debits · ")+PlayerText.Money(data.IncomeMinor, _language)+" / "+PlayerText.Money(data.ExpensesMinor, _language)+"\n"+
+            L("Долг / ещё не выставлено / к получению: ","Debt / unbilled / receivable: ")+PlayerText.Money(data.DebtMinor, _language)+" / "+PlayerText.Money(data.AccruedMinor, _language)+" / "+PlayerText.Money(data.ReceivableMinor, _language)+"\n"+
+            L("Доступные деньги можно потратить сейчас. Резерв уже обещан по заявкам. Средства в расчётах удерживаются до исполнения договора или возврата. Поступления включают возвраты.",
+                "Available funds can be spent now. Holds back open orders. Escrow remains locked until delivery or refund. Credits include refunds.");
         _refreshing=true;_auto.SetPressedNoSignal(data.AutoPay);_auto.Disabled=_pending||data.Rules is null;_refreshing=false;
         long selected=Selected;
         if(selected>0&&_query is not null&&_knownBillCount>0&&data.InvoiceCount>_knownBillCount&&!data.Invoices.Take(20).Any(i=>i.Id==selected))

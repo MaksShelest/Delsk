@@ -110,7 +110,7 @@ public partial class CapitalTablet : VBoxContainer
             var permission=_access?.Invoke(PlayerDesk.Sell(offer.Id,offer.ItemId,Math.Max(1,row.SellQuantity)));
             row.One.Disabled = _pending || view.Participant.Busy || free < 1||permission?.Allowed==false;
             row.All.Disabled = _pending || view.Participant.Busy || row.SellQuantity < 1||permission?.Allowed==false;
-            row.All.Text = row.SellQuantity > 0 ? L("Продать ", "Sell ") + row.SellQuantity : L("Продать", "Sell");
+            row.All.Text = row.SellQuantity > 0 ? L("Продать ", "Sell ") + row.SellQuantity + L(" · до "," · up to ")+PlayerText.Money((decimal)row.SellQuantity*offer.UnitPriceMinor,_language) : L("Продать", "Sell");
             string why = view.Participant.Busy ? L("Персонаж занят", "Participant busy") : free < 1 ? L("Нет доступного товара в рюкзаке", "No available goods in your backpack") : L("Подать заявку на продажу", "Submit a sale request");
             row.One.TooltipText = row.All.TooltipText = why;
             row.Why.Text=_pending?L("Заявка ожидает выполнения. Включите время.","Request queued. Run time to apply it."):permission?.Allowed==false?GameUi.Reason(_language,permission.ReasonCode):row.All.Disabled?why:"";row.Why.Visible=row.Why.Text.Length>0;

@@ -339,7 +339,7 @@ public partial class PlayerTablet : VBoxContainer
         _capital.Text=PlayerText.Money(own.CapitalMinor, _language);_employed.Text=own.Employed.ToString();_room.Text=Math.Max(0,pack.Capacity-pack.OccupiedVolume-pack.ReservedCapacity).ToString();
         _notices.Text=L("Сейчас в хозяйстве","Your attention")+"\n"+
             (view.PersonalAccount is {} bill?L("Непрочитанных счетов: ","Unread invoices: ")+bill.UnreadCount+L(" · долг: "," · debt: ")+PlayerText.Money(bill.DebtMinor, _language)+"\n":"")+
-            L("Производств в работе: ","Productions enabled: ")+view.Enterprises.Count(e=>e.Enabled)+" / "+view.Enterprises.Length+
+            L("Производств в работе: ","Productions running: ")+view.Enterprises.Count(e=>e.Workshops.IsDefault?e.ReasonCode=="Working":e.Workshops.Any(w=>w.ReasonCode=="Working"))+" / "+view.Enterprises.Length+
             L(" · активных передач: "," · active transfers: ")+view.Transfers.Length;
         string summarySignature=(_friendly?"s":"a")+":"+(view.Fleet?.Vehicles.Length??0)+":"+string.Join(';',view.Buildings.Select(b=>"b"+b.Id.Value).Concat((view.Equipment??[]).Select(e=>"e"+e.Id.Value)));
         if(summarySignature!=_summarySignature)
@@ -384,7 +384,7 @@ public partial class PlayerTablet : VBoxContainer
         {
             if(!_parkedRoutes.TryGetValue(system.Id.Value,out var routes)){var box=new VBoxContainer();box.AddChild(new Label{AutowrapMode=TextServer.AutowrapMode.WordSmart,Text=L("Сохранённая машина #","Retained vehicle #")+system.Id.Value+L(" · задайте явный маршрут между действующими объектами. Находится у освобождённого участка."," · set an explicit route between active objects. Parked at the released site.")});routes=new(_scenario,_language,"building",system.EnterpriseId.Value,_submit);box.AddChild(routes);_parked.AddChild(Fold(L("Сохранённая машина #","Retained vehicle #")+system.Id.Value,box));_parkedRoutes.Add(system.Id.Value,routes);}routes.ShowData(view,pending);
         }
-        _labor.Text=L("Действующая оплата занятых: ","Weighted current employed pay: ")+Wage(city.Labor.EmployedRate)+"\n"+L("Обеспеченные вакансии: ","Weighted ready-vacancy rate: ")+Wage(city.Labor.VacancyRate)+"\n\n"+string.Join("\n",city.Labor.Offers.Select(o=>WorldSkins.ActorName(o.Owner.Value,_language)+" · "+L("группа ","crew ")+o.Group.Value+L(" · мест "," · places ")+o.Vacancies+" · "+PlayerText.Money(o.AttractionWageMinor, _language)+(o.PendingWageMinor is long wage?L(" · объявлено "," · announced ")+PlayerText.Money(wage, _language):"")))+"\n\n"+L("Простой не оплачивается. Найм и изменение ставок происходят постепенно.","Idle work is unpaid. Hiring and wage changes take time.");
+        _labor.Text=L("Действующая оплата занятых: ","Weighted current employed pay: ")+Wage(city.Labor.EmployedRate)+"\n"+L("Средняя ставка открытых оплачиваемых вакансий · ","Average funded vacancy wage · ")+Wage(city.Labor.VacancyRate)+"\n\n"+string.Join("\n",city.Labor.Offers.Select(o=>WorldSkins.ActorName(o.Owner.Value,_language)+" · "+L("группа ","crew ")+o.Group.Value+L(" · мест "," · places ")+o.Vacancies+" · "+PlayerText.Money(o.AttractionWageMinor, _language)+(o.PendingWageMinor is long wage?L(" · объявлено "," · announced ")+PlayerText.Money(wage, _language):"")))+"\n\n"+L("Простой не оплачивается. Найм и изменение ставок происходят постепенно.","Idle work is unpaid. Hiring and wage changes take time.");
         UpdateGuide();
         if(IsInsideTree()&&Size.X>0)LayoutNavigation();
     }

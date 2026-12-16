@@ -11,7 +11,7 @@ public partial class DevelopmentPanel : VBoxContainer
     private readonly Action<GameAction> _submit;
     private readonly Func<GameAction,ActionAccess> _access;
     private readonly Label _status=new(){Name="DevelopmentStatus",AutowrapMode=TextServer.AutowrapMode.WordSmart};
-    private readonly Label _technical=new(){Name="DevelopmentTechnical",AutowrapMode=TextServer.AutowrapMode.WordSmart};
+    private readonly Label? _technical;
     private readonly VBoxContainer _actions=new();
     private readonly Dictionary<string,(Button Button,GameAction Action)> _buttons=[];
     private readonly HashSet<string> _shown=[];
@@ -23,7 +23,12 @@ public partial class DevelopmentPanel : VBoxContainer
         Name=building==0?"IndustryQuests":"EnterpriseDevelopment";_scenario=scenario;_language=language;_building=building;_submit=submit;_access=access;
         AddChild(TabletDesign.Heading(L(building==0?"Задания":"Развитие предприятия",building==0?"Quests":"Enterprise development")));
         AddChild(_status);
-        if(building==0){_more=new(L("Подробные показатели","Detailed figures"),_technical);AddChild(_more);}
+        if(building==0)
+        {
+            _technical=new(){Name="DevelopmentTechnical",AutowrapMode=TextServer.AutowrapMode.WordSmart};
+            _more=new(L("Подробные показатели","Detailed figures"),_technical);
+            AddChild(_more);
+        }
         AddChild(_actions);
     }
     private string L(string ru,string en)=>_language=="ru"?ru:en;
@@ -54,7 +59,7 @@ public partial class DevelopmentPanel : VBoxContainer
                     ?string.Join("\n",current.Select(q=>PlayerText.ActionPhrase(_language,"deliver",q.ItemId,0)+" — "+q.Delivered+"/"+q.Quantity+L(" · награда "," · reward ")+q.Reward+L(" опыта"," XP")))
                     :d.Choices.Length>0?L("Выберите, что доставить.","Choose what to deliver.")
                     :L("Пока нет заданий. Они появляются после заключения договора со столицей.","Quests appear after you sign a contract with the capital.");
-                _technical.Text=technical;_more!.Visible=true;
+                _technical!.Text=technical;_more!.Visible=true;
             }
             else{_status.Text=technical;if(_more is not null)_more.Visible=false;}
             foreach(var q in current)Button("abandon:"+q.Id,_plain?L("Отказаться от задания: ","Abandon quest: ")+PlayerText.Item(_language,q.ItemId):L("Отказаться от задания #","Abandon quest #")+q.Id+L(" (договор сохраняется)"," (contract remains)"),new(ActionKind.AbandonIndustryQuest,OfferId:q.Id));

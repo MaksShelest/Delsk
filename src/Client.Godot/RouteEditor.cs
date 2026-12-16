@@ -69,22 +69,64 @@ public partial class RouteEditor : VBoxContainer
                 {Select(_source,enterprise.OutputId.Value);var warehouse=view.Buildings.FirstOrDefault(b=>b.Kind==BuildingKind.Warehouse);if(warehouse is not null)Select(_destination,warehouse.InputId.Value);SelectItem(_scenario.Recipes.Single(r=>r.Id==enterprise.RecipeId).OutputItem);_transportInitialized=true;}
             }
             _map.Allowed=sources.Concat(destinations).Select(i=>i.Position).ToHashSet();_map.Current=view.Participant.Position;
-            _apply.Disabled=pending||system is null||sources.Length==0||destinations.Length==0||Id(_source)==Id(_destination);_stop.Disabled=pending||system is null||!system.Queue.Any(j=>j.Source.Value!=0&&j.Enabled);Preview();_map.QueueRedraw();
+            Preview();_map.QueueRedraw();
         }
         if(IsInsideTree()&&Size.X>0)GameUi.FitControls(this,Size.X);
+    }
+    public void SuggestInbound(string item)
+    {
+        if (_view is not {} view || _kind=="equipment" ||
+            view.Enterprises.FirstOrDefault(e=>e.Id.Value==_object) is not {} enterprise) return;
+        SelectItem(item);
+        Select(_destination,enterprise.InputId.Value);
+        var source=view.Inventories.Where(i=>i.Id!=enterprise.InputId &&
+            (view.Buildings.Any(b=>b.InputId==i.Id || b.OutputId==i.Id) ||
+             view.Equipment?.Any(e=>e.StorageId==i.Id)==true))
+            .OrderByDescending(i=>i.Stock.Where(s=>s.ItemId==item).Sum(s=>s.Quantity-s.Reserved))
+            .ThenBy(i=>i.Id.Value).FirstOrDefault(i=>i.Stock.Any(s=>s.ItemId==item && s.Quantity>s.Reserved));
+        if(source is not null)Select(_source,source.Id.Value);
+        else
+        {
+            _source.Select(-1);
+            _source.Text=L("Выберите источник","Choose a source");
+        }
+        Preview();
     }
     private void Preview()
     {
         if(_kind=="equipment"||_view is null)return;
         var system=_view.Logistics.FirstOrDefault(l=>l.EnterpriseId.Value==_object);var car=_view.Fleet?.Vehicles.FirstOrDefault(v=>v.Vehicle.Id==system?.VehicleId);
-        string executor=car?.Model.Name??L("Команда логистики","Logistics crew"),item=_item.Selected<0?"":_item.GetItemMetadata(_item.Selected).AsString();
-        _overview.Text=GameUi.InventoryName(_view,Id(_source),_language)+" → "+PlayerText.Item(_language,item)+" → "+GameUi.InventoryName(_view,Id(_destination),_language)+"\n"+L("Исполнитель: ","Executor: ")+executor+" · "+(system?.Trip is {} trip?trip.Quantity+L(" ед. в текущем рейсе"," units in the current trip"):L("Количество определяется запасом и местом в кузове.","Quantity follows available stock and cargo capacity."));
+        string executor=car?.Model.Name??(system is null?L("не назначен","unassigned"):L("Команда логистики","Logistics crew"));
+        string item=_item.Selected<0?"":_item.GetItemMetadata(_item.Selected).AsString();
+        long from=Id(_source),to=Id(_destination);
+        var job=system?.Queue.FirstOrDefault(j=>j.Source.Value!=0&&j.Enabled);
+        bool match=job is not null && job.Source.Value==from && job.Destination.Value==to && job.ItemId==item;
+        var receiver=_view.Enterprises.FirstOrDefault(e=>e.InputId.Value==to);
+        bool accepts=receiver is null || (receiver.Workshops.IsDefault
+            ? _scenario.Recipes.Single(r=>r.Id==receiver.RecipeId).Uses(item)
+            : receiver.Workshops.Any(w=>_scenario.Recipes.Single(r=>r.Id==w.RecipeId).Uses(item)));
+        bool available=_view.Inventories.FirstOrDefault(i=>i.Id.Value==from)?.Stock.Any(s=>s.ItemId==item&&s.Quantity>s.Reserved)==true;
+        _apply.Disabled=_pending||system is null||from==0||to==0||from==to||!accepts||match;
+        _stop.Disabled=_pending||!match;
+        _apply.Text=job is not null&&!match?L("Заменить маршрут и включить","Replace route & enable"):L("Сохранить и включить доставку","Save & enable delivery");
+        _overview.Text=(from==0?L("Источник не выбран","No source selected"):GameUi.InventoryName(_view,from,_language))+" → "+PlayerText.Item(_language,item)+" → "+GameUi.InventoryName(_view,to,_language)+
+            "\n"+L("Исполнитель · ","Executor · ")+executor+" · "+
+            (system?.Trip is {} trip?trip.Quantity+L(" ед. в текущем рейсе"," units in the current trip"):
+            from==0?L("Нет свободного сырья на других складах или у техники.","No free materials in other storage or equipment."):
+            from==to?L("Выберите отдельный источник сырья.","Choose a separate source of materials."):
+            !accepts?L("Получатель не использует этот товар.","Recipient does not use this item."):
+            !available?L("Нет свободного товара. Машина будет ждать загрузки.","No free stock. Vehicle will wait for cargo."):
+            L("Рейсы повторяются, пока есть товар и место.","Trips repeat while stock and space are available."));
+        if(job is not null&&!match)_overview.Text+="\n"+L("Сейчас включён другой маршрут · ","Currently running · ")+
+            GameUi.InventoryName(_view,job.Source.Value,_language)+" → "+PlayerText.Item(_language,job.ItemId)+" → "+
+            GameUi.InventoryName(_view,job.Destination.Value,_language);
     }
     private void SelectItem(string id){for(int i=0;i<_item.ItemCount;i++)if(_item.GetItemMetadata(i).AsString()==id)_item.Select(i);}
     private void SendTransport(bool enabled)
     {
         if(_pending||_view?.Logistics.FirstOrDefault(l=>l.EnterpriseId.Value==_object) is not {} system)return;
-        if(!enabled){var job=system.Queue.FirstOrDefault(j=>j.Source.Value!=0&&j.Enabled);if(job is not null)Send(new(ActionKind.SetTransportRoute,Logistics:system.Id,Source:job.Source,Destination:job.Destination,ItemId:job.ItemId,Enabled:false));return;}
+        if(!enabled){var job=system.Queue.FirstOrDefault(j=>j.Source.Value==Id(_source)&&j.Destination.Value==Id(_destination)&&
+            _item.Selected>=0&&j.ItemId==_item.GetItemMetadata(_item.Selected).AsString()&&j.Enabled);if(job is not null)Send(new(ActionKind.SetTransportRoute,Logistics:system.Id,Source:job.Source,Destination:job.Destination,ItemId:job.ItemId,Enabled:false));return;}
         if(_apply.Disabled||_item.Selected<0)return;Send(new(ActionKind.SetTransportRoute,Logistics:system.Id,Source:new(Id(_source)),Destination:new(Id(_destination)),ItemId:_item.GetItemMetadata(_item.Selected).AsString(),Enabled:true));
     }
     private void Fill(OptionButton option,InventoryView[] inventories)

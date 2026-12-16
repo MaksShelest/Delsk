@@ -22,6 +22,7 @@ public static class GameUi
     public static string InventoryName(PlayerView view,long id,string language)
     {
         if(view.Participant.InventoryId.Value==id)return L(language,"Рюкзак","Backpack");
+        if(view.ProvincialPickup?.Value==id)return L(language,"Поставка программы","Program supply");
         if(view.ProductionContent?.Pickup?.Value==id)return L(language,"Выдача импорта","Import pickup");
         var vehicle=view.Fleet?.Vehicles.FirstOrDefault(v=>v.Vehicle.CargoInventory.Value==id);
         if(vehicle is not null)return L(language,"Кузов · ","Cargo · ")+(vehicle.Model.EquipmentTypeId is null?vehicle.Model.Name:L(language,"добыча ","extract ")+PlayerText.Item(language,view.Fleet!.EquipmentTypes.Single(t=>t.Id==vehicle.Model.EquipmentTypeId).ItemId));
