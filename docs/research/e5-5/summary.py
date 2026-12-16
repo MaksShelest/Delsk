@@ -77,9 +77,72 @@ def timeline(worlds,root):
         prior=current
 
 
+def compare(worlds, roster):
+    """По одному результату каждого профиля на seed. Повторы не увеличивают вес города."""
+    lookup = {w['run']:w for w in worlds}
+    metrics = [('busy','Загрузка'), ('technical','Техническая'), ('employment','Занятость'),
+               ('starved','Без сырья'), ('travel','В дороге'), ('batches','Партии'), ('outputUnits','Выпуск'),
+               ('productSalesMinor','Оплаченная продукция'), ('externalSalesMinor','Экспорт'),
+               ('internalSalesMinor','Местные поставки'), ('b2b','Доля B2B'),
+               ('residentPaidMinor','Покупки жителей'), ('aidPaidMinor','Помощь'),
+               ('payrollMinor','Зарплата'), ('minFreeMinor','Мин. остаток'),
+               ('cars','Авто'), ('machines','Машины'), ('delegatedLegs','Плечи водителей'),
+               ('maxWait','Наибольшее ожидание'), ('endWait','Ожидание в конце')]
+    def value(r,k):
+        return float(r[k])/(100 if k.endswith('Minor') else 1)
+    def start(run):
+        return [(r['actor'], r['industry'], r['x'], r['z']) for r in roster if r['run']==run]
+    def delta(k, before, after):
+        return value(after,k)-value(before,k)
+    def signed(x):
+        return ('+' if x>0 else '')+n(x)
+    text = ['# Парный опыт на одинаковой карте',
+        'Длинный тракт v3, 10 000 тиков. P — экономика 1.2. Повтор D42 обозначен repeat, остальные повторы основной группы — Z. '
+        'V — отдельная проверочная группа. Все члены пар прошли на сборке audit, в режиме detail. '
+        'Проверены одинаковые точки старта и отрасли. Разность равна 1.3 минус 1.2. Для долей она выражена в процентных пунктах. '
+        'В столбцах со счётчиками и деньгами указаны изменения в единицах и монетах. '
+        'Мин. остаток — наименьшая свободная сумма среди предпринимателей на конец наблюдения.',
+        'В колонке «Совпало» сравниваются 1.3 в основной серии и её повтор на сборке audit. '
+        'Требуется полное совпадение конфигурации, профиля, хешей команд и состояния. '
+        'V выполнялась сразу на audit. Её повторы в объём опыта не входят. [Строки опытов и хеши](worlds.csv)']
+    for code, title in [('D','Восемь основных городов'),('V','Пять независимых городов')]:
+        pairs=[]
+        lines=[]
+        for r in sorted(group(code,worlds),key=lambda w:int(w['seed'])):
+            seed=r['seed']
+            ids=['P'+seed,r['run'] if code=='V' else ('repeat' if seed=='42' else 'Z'+seed)]
+            if any(k not in lookup for k in ids):
+                continue
+            before,after=(lookup[k] for k in ids)
+            for k in ('seed','ticks','mode','count','map','recording','build'):
+                assert before[k]==after[k],(ids,k)
+            assert start(ids[0])==start(ids[1]),ids
+            assert before['profileSha']!=after['profileSha']
+            same=all(r[k]==after[k] for k in ('hash','commands','configHash','profileSha'))
+            lines.append([seed,*ids,'—' if code=='V' else ('да' if same else 'нет'),n(before['busy']),n(after['busy']),
+                          *[signed(delta(k,before,after)) for k in ('busy','employment','starved','batches','productSalesMinor')]])
+            pairs.append((before,after))
+        if not pairs:
+            continue
+        text.append('## '+title)
+        text.append(table(['Seed','1.2','1.3','Совпало','Загр. 1.2','Загр. 1.3','Δ загр.','Δ занятости',
+                           'Δ без сырья','Δ партий','Δ продаж'],lines))
+        rows=[]
+        for k,title in metrics:
+            change=[delta(k,b,a) for b,a in pairs]
+            avg=[statistics.mean(value(r[i],k) for r in pairs) for i in [0,1]]
+            rows.append([title,*map(n,avg),signed(statistics.mean(change)),signed(statistics.median(change)),
+                         signed(min(change)),signed(max(change)),n(statistics.pstdev(change)),
+                         sum(x>0 for x in change),sum(x<0 for x in change)])
+        text.append(table(['Показатель','1.2 сред.','1.3 сред.','Средняя Δ','Медиана Δ','Мин. Δ',
+                           'Макс. Δ','σ Δ','Вырос','Снизился'],rows))
+    (HERE/'pairs.md').write_text('\n\n'.join(text)+'\n',encoding='utf-8')
+
+
 if __name__=='__main__':
     worlds=read('worlds')
     roster=read('participants')
+    compare(worlds,roster)
     distribution=read('distribution')
     industries=read('industries')
     chapters = ['# Результаты отдельных городов',
@@ -125,7 +188,7 @@ if __name__=='__main__':
 
     lookup={w['run']:w for w in worlds}
     for key,label in (('D','Основные'),('V','Проверочные'),('H','До исправления'),('X','Отдельные опыты')):
-        others='N1 N6 N10 N10fix N10final R0 R1 R2 R3 R4 valley strategic scarce manual D42stress'.split()
+        others='N1 N6 N10 N10fix N10final dense six check42 queue-10 clear-10 queue-20 clear-20 R0 R1 R2 R3 R4 valley strategic scarce manual D42stress'.split()
         part=group(key,worlds) if key!='X' else [lookup[k] for k in others if k in lookup]
         if not part:
             continue
@@ -135,8 +198,8 @@ if __name__=='__main__':
         chapters.append(table(['Мир','Авто','Добыча','Первое авто','Рейсы','Заполнение','Макс. ожид.','В конце','Уровни по ID','Улучшения'],map(fleet,part)))
     chapters.append('## Длинные серии')
     chapters.append('Каждая строка охватывает только очередные 10 000 тиков. Память — накопленный максимум процесса. '
-                    'CPU на тик включает работу Runner и формирование отчёта. В D42 и D43 работают три предпринимателя, в solo один.')
-    for root in ('D42','D43','solo'):
+                    'CPU на тик включает работу Runner и формирование отчёта. В D42 и D43 работают три предпринимателя, в solo один. Для сравнения former — D42 с профилем 1.2. time12 и time13 — одновременный запуск обоих профилей на последней сборке.')
+    for root in ('D42','D43','former','time12','time13','solo'):
         chapters.append(table(['Срез','Партии','Продано','B2B','Загрузка','Занятость','Проводки','мс CPU/тик','Пик, МиБ'],
                             timeline(worlds,root)))
     results=[r for r in worlds if r['prefix']=='False']

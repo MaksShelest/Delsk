@@ -28,7 +28,7 @@ BALANCE = ('wageBalanceMinor budgetMinor aidBudgetMinor reserve unmet residentPa
 def collect(root):
     packed = []
     builds = {}
-    for version in ('control','v1','v3','v4','trade-runs','v5','v6','final','audit'):
+    for version in ('control','v1','v3','v4','trade-runs','v5','v6','final','audit','arrival'):
         path = root / version
         origin = root / ('v1' if version == 'trade-runs' else version)
         if not path.is_dir():
@@ -47,7 +47,7 @@ def collect(root):
             if not isinstance(d, dict) or 'industrial' not in d:
                 continue
             key = file.stem.split('.')[0]
-            if key == 'solo' or key in ['D42','D43'] and d['ticks'] > 10000:
+            if key in ('solo','queue','clear','former','time12','time13') or key in ['D42','D43'] and d['ticks'] > 10000:
                 key += '-' + str(d['ticks']//1000)
             row = dict(run=key, build=version, revision=revision, prefix='.json.' in file.name, **d)
             packed.append(json.dumps(row, ensure_ascii=False, separators=(',',':')))
@@ -192,7 +192,9 @@ if __name__ == '__main__':
                 for k in ('hash','commands','configHash','profileSha','batches','cars','machines','lineTicks',
                           'advancedTicks','workingTicks','outputUnits','starvedTicks'):
                     assert str(lookup[key][k])==control[k],(key,k)
-    for run,base in [('repeat','D42'),('repeat43','D43'),('solo-10','N1')]:
+    for run,base in [('repeat','D42'),('repeat43','D43'),('solo-10','N1'),('former-10','P42'),('check42','D42'),('dense','N10final'),
+                     ('six','N6'),('time12-10','former-10'),('time12-20','former-20'),('time12-30','former-30'),
+                     ('time13-10','D42'),('time13-20','D42-20'),('time13-30','D42-30')]:
         if run in lookup:
             for k in ('hash','commands','profileSha','configHash'):
                 assert lookup[run][k]==lookup[base][k],(run,k)

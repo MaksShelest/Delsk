@@ -153,6 +153,33 @@ def plan(group):
         yield case('repeat',t=10000)
         yield case('scarce',f='scarce')
         yield case('manual',f='nomotor')
+    if group == 'paired':
+        # Те же города для оценки изменения экономики без изменения геометрии.
+        for seed in [42,43,44,45,46,137,211,307,19579,16093,15969,25523,35639]:
+            yield case('P'+str(seed),seed=seed,v='2')
+    if group == 'clear':
+        yield case('clear',seed=2027,t=20000)
+    if group == 'regression':
+        yield case('dense',n=10)
+        yield case('six',n=6)
+        yield case('check42')
+    if group == 'speed':
+        yield case('former',v='2',t=30000)
+    if group == 'mills':
+        # Разбор отставания относительно 1.2. Эти города больше не служат отбору параметров.
+        for seed in [46,137,35639]:
+            yield case('noDemand'+str(seed),seed=seed,f='income0+aid0')
+            yield case('oldPolicy'+str(seed),seed=seed,f='old')
+    if group == 'matched':
+        # Один старт, финальная сборка, два независимых процесса для измерения затрат.
+        for version in ('2','3'):
+            yield case('time1'+version,v=version,t=30000)
+    if group == 'queue':
+        yield case('queue',seed=2027,t=20000)
+    if group == 'verify':
+        # D42 уже прошёл проверку на этой же сборке в группе stress.
+        for seed in [43,44,45,46,137,211,307]:
+            yield case('Z'+str(seed),seed=seed)
     if group == 'control':
         for version in ('1','2'):
             for i in [3,2]:
