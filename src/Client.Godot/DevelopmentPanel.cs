@@ -74,18 +74,21 @@ public partial class DevelopmentPanel : VBoxContainer
             var type=_scenario.BuildingTypes!.Single(t=>t.Id==b!.TypeId);var xp=d.Experience.Single(e=>e.Industry==b!.TypeId);var level=type.Levels.Single(l=>l.Level==b!.Level);var next=type.Levels.SingleOrDefault(l=>l.Level==b!.Level+1);
             var project=d.Projects.SingleOrDefault(p=>p.BuildingId==_building);var e=view.Enterprises.Single(x=>x.Id.Value==_building);bool preparing=d.Preparing.Contains(_building);
             _status.Text=$"{xp.Total} XP · "+L("общая технология владельца ","owner's shared technology ")+xp.TechnologyLevel+"\n"+L("Этот корпус: уровень ","This building: level ")+$"{b!.Level} · {b.Footprint.Length} "+L("клеток · мест ","cells · places ")+level.WorkshopSlots+$" · {level.InputCapacity}/{level.OutputCapacity}"+"\n"+
-                (next is null?L("Максимальный корпус.","Maximum building size."):L("Следующая ступень: ","Next tier: ")+$"{next.Level} · {DevelopmentRules.Threshold(next.Level)} XP · {next.Footprint.Length} "+L("клеток · мест ","cells · places ")+next.WorkshopSlots+$" · {next.InputCapacity}/{next.OutputCapacity}\n"+PlayerText.Money(next.PriceMinor, _language)+" + "+string.Join(", ",next.Materials.Select(m=>PlayerText.Item(_language,m.ItemId)+" ×"+m.Quantity))+L(" · активных тиков "," · active ticks ")+next.ConstructionTicks+L(". Земля оплачивается отдельно. Материалы — со входа; новые места оснащаются отдельно.",". Land is paid separately. Materials come from input; new places need separate outfitting."))+"\n"+
+                (next is null?L("Максимальный корпус.","Maximum building size."):L("Следующая ступень: ","Next tier: ")+$"{next.Level} · {d.Rules.ExpansionThreshold(type.Id,next.Level)} XP · {next.Footprint.Length} "+L("клеток · мест ","cells · places ")+next.WorkshopSlots+$" · {next.InputCapacity}/{next.OutputCapacity}\n"+PlayerText.Money(next.PriceMinor, _language)+" + "+string.Join(", ",next.Materials.Select(m=>PlayerText.Item(_language,m.ItemId)+" ×"+m.Quantity))+L(" · активных тиков "," · active ticks ")+next.ConstructionTicks+L(". Земля оплачивается отдельно. Материалы — со входа; новые места оснащаются отдельно.",". Land is paid separately. Materials come from input; new places need separate outfitting."))+"\n"+
                 (project is null?preparing?L("Подготовка: завершаются начатые партии; новые не запускаются.","Preparing: current batches finish; new batches do not start."):"":L("Стройка: осталось ","Construction: remaining ")+(project.CompletesTick-view.Tick)+L(" активных тиков. Отмена — в разделе сноса с расчётом возврата."," active ticks. Cancel through the demolition preview and recovery calculation."));
             if(next is not null&&project is null)
             {
                 Button("prepare",preparing?L("Отменить подготовку (цеха останутся выключены)","Cancel preparation (workshops stay off)"):L("Подготовить к расширению","Prepare expansion"),new(preparing?ActionKind.CancelExpansionPreparation:ActionKind.PrepareEnterpriseExpansion,Building:b.Id));
                 var offsets=MapLots.Offsets(type,next.Level);
                 var owned=_scenario.Layout?.IndustrialLots.FirstOrDefault(l=>l.Cells.Contains(b.Position));
-                if(owned is not null && !MapLots.Covers(owned.Cells,b.Position,offsets))
+                var frame=owned is null||!IndustrialParcelRules.Applies(view.Economy)?null:IndustrialParcels.TryFrame(owned);
+                var cells=frame is {} oriented && oriented.Anchor==b.Position
+                    ?IndustrialParcels.MapFootprint(oriented,offsets)
+                    :offsets.Select(c=>new Cell(b.Position.X+c.X,b.Position.Z+c.Z)).ToArray();
+                if(owned is not null && !cells.All(owned.Cells.Contains))
                     _status.Text+="\n"+MapLots.TooSmall(_language,PlayerText.Building(_language,type.Id),offsets.Length,owned.Cells.Length);
                 else
                 {
-                    var cells=offsets.Select(c=>new Cell(b.Position.X+c.X,b.Position.Z+c.Z)).ToArray();
                     var plots=cells.Select(c=>view.Plots.FirstOrDefault(p=>p.Position==c)).ToArray();
                     if(plots.Any(p=>p is null))
                         _status.Text+="\n"+MapLots.TooSmall(_language,PlayerText.Building(_language,type.Id),offsets.Length,owned?.Cells.Length??0);
@@ -93,7 +96,21 @@ public partial class DevelopmentPanel : VBoxContainer
                     {
                         foreach(var plot in plots.Where(p=>p!.OwnerId is null))Button("land:"+plot!.Id.Value,L("Купить землю ","Buy land ")+$"({plot.Position.X},{plot.Position.Z}) · "+PlayerText.Money(plot.PriceMinor, _language),new(ActionKind.BuyExpansionLand,Building:b.Id,Plot:plot.Id),view.AvailableCashMinor>=plot.PriceMinor);
                         var input=view.Inventories.Single(i=>i.Id==b.InputId);
-                        bool ready=xp.TechnologyLevel>=next.Level&&plots.All(p=>p!.OwnerId==view.Participant.Id)&&view.AvailableCashMinor>=next.PriceMinor&&next.Materials.All(m=>input.Stock.Where(s=>s.ItemId==m.ItemId).Sum(s=>s.Quantity-s.Reserved)>=m.Quantity)&&e.Workshops.All(w=>!w.Enabled&&w.BatchId==0)&&e.Installations.Length==0;
+                        var missing=new List<string>();
+                        long threshold=d.Rules.ExpansionThreshold(type.Id,next.Level);
+                        if(!d.Rules.CanConstructLevel(type.Id,next.Level,xp.Total))missing.Add((threshold-xp.Total)+" XP");
+                        int land=plots.Count(p=>p!.OwnerId!=view.Participant.Id);
+                        if(land>0)missing.Add(L("клеток земли ","land cells ")+land);
+                        if(view.AvailableCashMinor<next.PriceMinor)missing.Add(PlayerText.Money(next.PriceMinor-view.AvailableCashMinor,_language));
+                        foreach(var material in next.Materials)
+                        {
+                            long need=material.Quantity-input.Stock.Where(s=>s.ItemId==material.ItemId).Sum(s=>s.Quantity-s.Reserved);
+                            if(need>0)missing.Add(PlayerText.Item(_language,material.ItemId)+" ×"+need);
+                        }
+                        if(missing.Count>0)_status.Text+="\n"+L("Не хватает для расширения · ","Still required · ")+string.Join(", ",missing);
+                        bool idle=e.Workshops.All(w=>!w.Enabled&&w.BatchId==0)&&e.Installations.Length==0;
+                        if(!idle&&!preparing)_status.Text+="\n"+L("Подготовка остановит цеха после текущих партий. Дождитесь окончания монтажа.","Preparation stops workshops after their current batches. Wait for installations to finish.");
+                        bool ready=missing.Count==0&&idle;
                         Button("expand",L("Оплатить расширение до ","Pay for expansion to ")+next.Level,new(ActionKind.UpgradeBuilding,Building:b.Id,Quantity:next.Level),ready);
                     }
                 }

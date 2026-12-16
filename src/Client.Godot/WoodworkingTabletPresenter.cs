@@ -80,8 +80,26 @@ public partial class WoodworkingTabletPresenter : VBoxContainer
     }
     private void LayoutArtwork()
     {
-        bool shortScreen=GetViewportRect().Size.Y<540;_illustration.CustomMinimumSize=shortScreen?new(180,128):new(240,170);_artCard.CustomMinimumSize=new(shortScreen?200:260,0);_headline.AddThemeFontSizeOverride("font_size",shortScreen?20:24);
-        if(_shortActions==shortScreen)return;_shortActions=shortScreen;Callable.From(()=>{if(!IsInsideTree()||IsQueuedForDeletion())return;var target=_shortActions?_overview:_mainInfo;if(_mainActions.GetParent()!=target){_mainActions.GetParent()?.RemoveChild(_mainActions);target.AddChild(_mainActions);if(_shortActions)target.MoveChild(_mainActions,0);}}).CallDeferred();
+        bool shortScreen=GetViewportRect().Size.Y<540;
+        _illustration.CustomMinimumSize=shortScreen?new(180,128):new(240,170);
+        _artCard.CustomMinimumSize=new(shortScreen?200:260,0);
+        _headline.AddThemeFontSizeOverride("font_size",shortScreen?20:24);
+        if(_shortActions==shortScreen)return;
+        _shortActions=shortScreen;
+        Callable.From(()=>
+        {
+            if(!IsInsideTree()||IsQueuedForDeletion())return;
+            var target=_shortActions?_overview:_mainInfo;
+            if(_mainActions.GetParent()==target)return;
+            _mainActions.GetParent()?.RemoveChild(_mainActions);
+            target.AddChild(_mainActions);
+            if(!_shortActions)return;
+            target.MoveChild(_mainActions,0);
+            // При переходе на низкий экран блок действий переезжает вверх.
+            // Оставшийся от большой карточки отступ не должен обрезать его кнопки.
+            var scroll=_pages.GetChild<ScrollContainer>(0);
+            if(scroll.ScrollVertical<_mainActions.Size.Y)scroll.ScrollVertical=0;
+        }).CallDeferred();
     }
     public VBoxContainer Page(string key)=>_pages.GetChild<ScrollContainer>(Array.IndexOf(_navigation.Keys.ToArray(),key)).GetChild<VBoxContainer>(0);
     private (EnterpriseView Enterprise,RecipeDefinition Recipe) CurrentRecipe()

@@ -9,7 +9,7 @@ public partial class ExtractionTabletPresenter : VBoxContainer
     public event Action<long>? FocusRequested;
     public VBoxContainer WorkActions{get;}=new();public VBoxContainer TeamActions{get;}=new();public VBoxContainer ExtraActions{get;}=new();
     private readonly string _language;private readonly ScenarioDefinition _scenario;private readonly long _id;
-    private readonly Label _name=TabletDesign.Heading("",18),_level=GameUi.Text("",15),_state=GameUi.Text("",15),_resource=GameUi.Text(),_hint=GameUi.Hint(""),_crew=GameUi.Text(),_team=GameUi.Text();
+    private readonly Label _name=TabletDesign.Heading("",18),_level=GameUi.Text("",15),_state=GameUi.Text("",15),_resource=GameUi.Text(),_hint=GameUi.Hint(""),_team=GameUi.Text();
     private readonly Label _cargoTitle=GameUi.Text("",16),_upgradeLines=GameUi.Text(),_upgradeReason=GameUi.Hint(""),_modeCaption=GameUi.Hint("");
     private readonly ProgressBar _progress=new(){ShowPercentage=false,CustomMinimumSize=new(0,10)},_fill=new(){ShowPercentage=false,CustomMinimumSize=new(0,10)};
     private readonly UiResourceList _stock=new();private readonly QuickStockTransfer _take;private readonly InventoryTransferPanel _transfer;
@@ -35,6 +35,7 @@ public partial class ExtractionTabletPresenter : VBoxContainer
             var button=GameUi.Button("ExtractionNav_"+key,caption,()=>Select(key));button.ToggleMode=true;navigation.AddChild(button);host.AddChild(page);_pages.Add(key,(button,page));return page;
         }
         var work=Page("work",L("Работа","Work"));
+        WorkActions.Visible=false;work.AddChild(WorkActions);
         work.AddChild(_resource);work.AddChild(_progress);work.AddChild(_fill);work.AddChild(_hint);work.AddChild(_primary);work.AddChild(_modeCaption);work.AddChild(_modes);
         var upgrade=new VBoxContainer();upgrade.AddChild(TabletDesign.Heading(L("Улучшение техники","Equipment upgrade"),16));upgrade.AddChild(_upgradeLines);upgrade.AddChild(_upgradeSlot);upgrade.AddChild(_upgradeReason);work.AddChild(GameUi.Card(upgrade));
         var goods=new VBoxContainer();goods.AddChild(_cargoTitle);goods.AddChild(_stock);
@@ -90,8 +91,7 @@ public partial class ExtractionTabletPresenter : VBoxContainer
         _hint.Text=Explain(machine,pending);
         _progress.MaxValue=Math.Max(1,machine.WorkRequired);_progress.Value=machine.WorkDone;_progress.Visible=machine.WorkRequired>0;
         _fill.MaxValue=Math.Max(1,stock.Capacity);_fill.Value=stock.OccupiedVolume;
-        _crew.Text=L("Команда ","Crew ")+group.Headcount+" / "+group.Capacity;
-        _team.Text=_crew.Text+"\n"+L("Ставка: ","Wage: ")+PlayerText.Money(group.WageMinor, _language)+(group.PendingWageMinor is {} wage?L(" → объявлено "," → pending ")+PlayerText.Money(wage, _language):"");
+        _team.Text=L("Команда ","Crew ")+group.Headcount+" / "+group.Capacity+"\n"+L("Ставка: ","Wage: ")+PlayerText.Money(group.WageMinor, _language)+(group.PendingWageMinor is {} wage?L(" → объявлено "," → pending ")+PlayerText.Money(wage, _language):"");
         long carried=stock.Stock.Sum(s=>s.Quantity-s.Reserved);
         _cargoTitle.Text=carried<=0?L("Груз пока пуст","Cargo is empty"):L("Груз: ","Cargo: ")+stock.OccupiedVolume+"/"+stock.Capacity;
         _stock.ShowStock(stock,_language,stock.Stock.Where(s=>s.Quantity>0).Select(s=>s.ItemId));_stock.Visible=carried>0;
