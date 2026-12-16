@@ -53,7 +53,9 @@ def augment(data, source):
     worst = payroll = 0
 
     def rates(r, route):
-        return dict(deliverySuccessPct=ratio(100*r['fulfilled'], r['contractsClosed']),
+        return dict(roadBuilt=r['roadStages']-r['roadImprovements'],
+                    deliveryExpiredPct=ratio(100*r['expired'], r['contractsClosed']),
+                    deliverySuccessPct=ratio(100*r['fulfilled'], r['contractsClosed']),
                     meanDeliveryTicks=ratio(r['deliveryTicks'], r['fulfilled']),
                     vehicleUsePct=ratio(100*r['activeVehicleTicks'], r['vehicleTicks']),
                     payloadPct=ratio(100*r['volumeTicks'], r['capacityTicks']),
@@ -67,6 +69,7 @@ def augment(data, source):
                 or any(type(stock[k]) is not int or stock[k] < 0 for stock in row['imports'].values()
                        for k in ('priceMinor','stockoutTicks','remaining'))
                 or any(type(row[k]) is not int or (row[k] < 0 and k not in ('localSavingMinor','errorMinor')) for k in fields+LEVELS)
+                or row['roadImprovements'] > row['roadStages']
                 or row['fulfilled']+row['expired'] != row['contractsClosed']
                 or row['moneyMinor']-row['initialMinor']-row['externalInMinor']+row['externalOutMinor'] != row['errorMinor']
                 or sum(row['travel'].values()) != row['activeVehicleTicks']
@@ -76,6 +79,7 @@ def augment(data, source):
         payroll += output['payrollMinor']
         if row['cityDemand'] and (row['earnedMinor'] != payroll
                 or row['earnedMinor'] != row['residentPaidMinor'] + row['wageBalanceMinor']
+                or row['fundedMinor'] + row['incomeOutsideBudgetMinor'] > row['earnedMinor']
                 or row['fundedMinor'] != row['residentPaidMinor'] + row['budgetMinor']
                 or row['need'] != row['residentConsumed'] + row['aidConsumed'] + row['unmet'] + row['missed']
                 or row['aidPurchased'] != row['aidConsumed'] + row['reserve']):
@@ -107,7 +111,8 @@ def augment(data, source):
         output.update(rates(row, row['distance']), maxWaitingTicks=row['maxWaitingTicks'])
         for item, stock in row['imports'].items():
             output[f'importPrice.{item}'] = stock['priceMinor']
-        output.update(tradingPairs=len(row['pairsMinor']), oldRoadTicks=row['travel'].get('OldRoad', 0),
+        output.update(pendingIncomeMinor=row['earnedMinor']-row['fundedMinor']-row['incomeOutsideBudgetMinor'],
+                      tradingPairs=len(row['pairsMinor']), oldRoadTicks=row['travel'].get('OldRoad', 0),
                       lostUnits=row['starvedMilliUnits']/1000, residentIntervalMinor=channel['resident'], aidIntervalMinor=channel['municipal'],
                       unitsPerTick=output['outputUnits']/(output['endTick']-output['startTick']))
         intervals.append(dict(endTick=window['endTick'], imports=row['imports'], sales=row['sales']))
@@ -121,7 +126,7 @@ def augment(data, source):
         sellers[key.split('.')[0]] += amount
     facts.update({k: final[k] for k in LEVELS}, **flows)
     facts.update(rates(flows, distance))
-    facts.update(firstVehicleTick=first_vehicle, maxWaitingTicks=worst,
+    facts.update(pendingIncomeMinor=output['pendingIncomeMinor'], firstVehicleTick=first_vehicle, maxWaitingTicks=worst,
                  activeCashMinor=output['activeCashMinor'], unitsPerTick=facts['outputUnits']/data['endTick'],
                  foodPct=ratio(100*(final['residentConsumed']+final['aidConsumed']), final['need']),
                  localSharePct=ratio(100*city, sold), businessSharePct=ratio(100*facts['internalSalesMinor'], sold),
@@ -146,21 +151,21 @@ def tables(data, add, money, value):
         ['Начало','Приток','Отток','Все счета','Расхождение','Свободно у участников','Казна'],
         [values('initialMinor','externalInMinor','externalOutMinor','moneyMinor','errorMinor','activeCashMinor','treasuryMinor')])
     if view['cityDemand']:
-        add('Бюджет жителей', 'В монетах. Доступно для покупок — неистраченная часть направленных в местный оборот зарплат. Вне бюджета — сумма к последнему распределению.',
-            ['Выдано зарплат','Направлено на покупки','Потрачено','Доступно','Вне бюджета','На счёте зарплат'],
-            [values('earnedMinor','fundedMinor','residentPaidMinor','budgetMinor','incomeOutsideBudgetMinor','wageBalanceMinor')])
+        add('Бюджет жителей', 'В монетах. Доступно для покупок — неистраченная часть направленных в местный оборот зарплат. Новые начисления ожидают распределения в начале следующего периода. Вне бюджета показана сумма, отложенная на прошлых распределениях.',
+            ['Выдано зарплат','Направлено на покупки','Потрачено','Доступно','Вне бюджета','Новые начисления','На счёте зарплат'],
+            [values('earnedMinor','fundedMinor','residentPaidMinor','budgetMinor','incomeOutsideBudgetMinor','pendingIncomeMinor','wageBalanceMinor')])
         add('Питание и социальная помощь', 'Съеденные порции и пропуски за всё время. Остатки запаса и потребности — на конец. Объём запаса в потребление не входит.',
             ['Потребность','Куплено жителями для питания','Выдано помощи','В запасе','Пропущено','Открыто','Покрыто, %','Бюджет помощи, мон.'],
             [values('need','residentConsumed','aidConsumed','reserve','missed','unmet','foodPct','aidBudgetMinor')])
     add('Связи предприятий', 'Пары направленные. Концентрация — сумма квадратов долей продавцов в обороте между предприятиями. Разница с импортом не учитывает перевозку и считается только при доступном количестве.',
-        ['Заявки на покупку','Из них повторных','Торговые пары','Концентрация','Сравнимых покупок','Импорт минус местная цена, мон.'],
+        ['Заявки на покупку','Из них автоматических','Торговые пары','Концентрация','Сравнимых покупок','Импорт минус местная цена, мон.'],
         [values('buyOrders','reordered','tradingPairs','sellerHhi','comparablePurchases','localSavingMinor')])
     if 'filledBuyOrders' in t:
         add('Исполнение заявок на покупку', 'Включает полностью доставленные заказы, в том числе разделённые между несколькими поставщиками. Договоры со столицей в число заявок не входят.',
             ['Опубликовано','Исполнено полностью'], [values('buyOrders','filledBuyOrders')])
     add('Снабжение и поставки', 'Включает договоры со столицей. Срок для полностью выполненных договоров. Потери оцениваются по полному составу за тики без сырья. Другие одновременные ограничения не вычитались.',
-        ['Закрыто','Исполнено','Просрочено','Успех, %','Срок, тики','До погрузки, тики','Входящие рейсы, тики','Выпуск за тик','Потери до, ед.'],
-        [[*values('contractsClosed','fulfilled','expired','deliverySuccessPct','meanDeliveryTicks','waitingForPickupTicks','incomingTicks','unitsPerTick'),
+        ['Закрыто','Исполнено','Просрочено','Успех, %','Просрочка, %','Срок, тики','До погрузки, тики','Входящие рейсы, тики','Выпуск за тик','Потери до, ед.'],
+        [[*values('contractsClosed','fulfilled','expired','deliverySuccessPct','deliveryExpiredPct','meanDeliveryTicks','waitingForPickupTicks','incomingTicks','unitsPerTick'),
           value(t['starvedMilliUnits']/1000)]])
     add('Занятость по службам', 'Среднее число нанятых, включая ожидающих работу.', ['Служба', 'Штат'],
         [[ROLES.get(key,key),value(ticks/data['endTick'])] for key,ticks in view['staffTicks'].items()])
@@ -171,7 +176,7 @@ def tables(data, add, money, value):
         ['Покрытие','Клетки','Тики','Клеток за тик'],
         [[SURFACES.get(k,k),view['distance'][k],n,value(ratio(view['distance'][k], n))] for k,n in view['travel'].items()])
     add('Строительство дорог', 'Считаются завершённые этапы, включая улучшения. Один участок может проходить несколько этапов.',
-        ['Дорожные машины','Все этапы','Из них улучшений'], [values('pavers','roadStages','roadImprovements')])
+        ['Дорожные машины','Все этапы','Новые клетки','Улучшения'], [values('pavers','roadStages','roadBuilt','roadImprovements')])
     if 'roadFeesMinor' in t:
         add('Дорожные расходы', 'В монетах. Плата за начало этапов и зарплаты дорожников, включая проезд. Материалы отдельно не переоценивались. Оплата заказа показана как поступление.',
             ['Техника','Оплачено этапов','Зарплаты','Получено за заказы'], [values('paverCostMinor','roadFeesMinor','roadWagesMinor','roadRewardMinor')])

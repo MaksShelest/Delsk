@@ -223,6 +223,7 @@ def check_history(page, lab, out):
     series = next(s for s in lab.series if s['plan']['id'] == 'e55-versions')
     job = next(j for j in series['jobs'] if j['factors']['profile'] == CURRENT and j['status'] == 'succeeded')
     page.click('nav [data-page=catalog]')
+    page.wait_for_selector('input[name=series]')
     page.evaluate('([id,job])=>window.openStudy(id,job)', [series['id'],job['id']])
     def section(title):
         return page.locator('#economy-report summary:has-text("'+title+'")')

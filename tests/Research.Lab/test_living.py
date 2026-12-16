@@ -23,7 +23,7 @@ def diagnostics():
         living = dict.fromkeys(FLOWS+LEVELS+EXTRA, 0)
         living.update(cityDemand=True, initialMinor=1000, moneyMinor=1000+219*n,
                       externalInMinor=230*n, externalOutMinor=11*n, wageBalanceMinor=120*n,
-                      fundedMinor=100*n, earnedMinor=200*n, residentPaidMinor=80*n, budgetMinor=20*n,
+                      fundedMinor=100*n, incomeOutsideBudgetMinor=70*n, earnedMinor=200*n, residentPaidMinor=80*n, budgetMinor=20*n,
                       need=3*n, residentConsumed=n, aidPurchased=2*n, aidConsumed=n, reserve=n,
                       aidPaidMinor=60*n, unmet=n, travel={'OldRoad':10}, distance={'OldRoad':7},
                       activeVehicleTicks=10, vehicleTicks=20, firstVehicleTick=50 if n == 1 else None,
@@ -51,6 +51,9 @@ class LivingTests(unittest.TestCase):
         self.assertEqual((t['firstVehicleTick'], t['maxWaitingTicks'], t['vehicleUsePct'], t['oldRoadDistance']),
                          (50, 2, 50, 14))
         self.assertIsNone(t['deliverySuccessPct'])
+        self.assertIsNone(t['deliveryExpiredPct'])
+        self.assertEqual(t['pendingIncomeMinor'], 60)
+        self.assertEqual(t['wageBalanceMinor'], t['incomeOutsideBudgetMinor']+t['pendingIncomeMinor']+t['budgetMinor'])
         output = {}
         tables(data, lambda title, note, cols, rows: output.update({title:rows}), lambda x:x, lambda x:x)
         self.assertEqual(output['Расчёты за товары'][0][:5], [60,160,120,460,22])
