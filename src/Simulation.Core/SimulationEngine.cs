@@ -477,16 +477,17 @@ public sealed partial class SimulationEngine
             EmploymentGroups().OrderBy(g => g.Id).Select(g => g.View()).ToArray(),
             checked(_population - _config.Population), _lastGrowthPeriod, EquipmentViews(), MarketOfferViews(), MarketBidViews(), _marketAllocations.ToArray(), BuyOfferViews(), SupplyRequestViews(), _deliveryContracts.ToArray(), LogisticsViews(), CapitalDemandState(), ElectionState());
     }
-    public ParticipantObservation Observe(ParticipantId actorId)
+    public ParticipantObservation Observe(ParticipantId actorId) => Observe(actorId, includeCatalogs:true);
+    private ParticipantObservation Observe(ParticipantId actorId, bool includeCatalogs)
     {
         if (!_actors.ContainsKey(actorId.Value)) throw new ArgumentException("Participant not available");
         var view = _controllerBatchView??Inspect(); var actor = view.Participants.Single(a => a.Id == actorId);
         return new(Tick, actor, view.Accounts.Single(a => a.Id == actor.AccountId),
             view.Inventories.Where(i => i.OwnerId == actorId).ToArray(), view.Enterprises.Where(e => e.OwnerId == actorId).ToArray(), view.CapitalOffers,
-            view.Plots, view.Buildings.Where(b => b.OwnerId == actorId).ToArray(), CopyBuildingCatalog(),
+            view.Plots, view.Buildings.Where(b => b.OwnerId == actorId).ToArray(), includeCatalogs ? CopyBuildingCatalog() : [],
             view.EmploymentGroups.Where(g => g.OwnerId == actorId).ToArray(),
             view.EmploymentGroups.Select(g => new PublicEmploymentView(g.Id, g.OwnerId, g.Role, g.Headcount, g.Capacity, g.PendingWageMinor ?? g.WageMinor)).ToArray(),
-            view.Population, view.Unemployed, view.Equipment.Where(e => e.OwnerId == actorId).ToArray(), CopyEquipmentCatalog(), view.MarketOffers.Where(o => o.Status != MarketOfferStatus.Closed || o.Seller == actorId || view.MarketAllocations.Any(a => a.OfferId == o.Id && a.Buyer == actorId && a.RemainingQuantity > 0)).ToArray(),
+            view.Population, view.Unemployed, view.Equipment.Where(e => e.OwnerId == actorId).ToArray(), includeCatalogs ? CopyEquipmentCatalog() : [], view.MarketOffers.Where(o => o.Status != MarketOfferStatus.Closed || o.Seller == actorId || view.MarketAllocations.Any(a => a.OfferId == o.Id && a.Buyer == actorId && a.RemainingQuantity > 0)).ToArray(),
             view.MarketBids.Where(b => b.Buyer == actorId).ToArray(),
             view.MarketAllocations.Where(a => a.Buyer == actorId || a.Seller == actorId).ToArray(), Market, view.BuyOffers.Where(o => o.Status == "Open" || o.Buyer == actorId).ToArray(),
             view.SupplyRequests.Where(r => r.Supplier == actorId).ToArray(),

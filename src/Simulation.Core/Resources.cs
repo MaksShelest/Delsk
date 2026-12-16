@@ -25,13 +25,22 @@ public sealed partial class SimulationEngine
 {
     private readonly Dictionary<(Cell Position,string Item), ResourceSite> _resources = [];
     private readonly Dictionary<long, ResourceClaim> _resourceClaims = [];
-    public ImmutableArray<ResourceSiteView> ResourceSites() => [.. _resources.Values
-        .OrderBy(r => r.Definition.Position.Z).ThenBy(r => r.Definition.Position.X).Select(r => new ResourceSiteView(
+    // Набор клеток после создания мира постоянен. В снимок попадают живые
+    // значения запаса, резервов и владельцев в прежнем стабильном порядке.
+    private ResourceSite[]? _orderedSites;
+    public ImmutableArray<ResourceSiteView> ResourceSites() => [.. (_orderedSites ??= _resources.Values
+        .OrderBy(r => r.Definition.Position.Z).ThenBy(r => r.Definition.Position.X).ToArray()).Select(r => new ResourceSiteView(
             r.Definition.Position, r.Definition.ItemId, r.Rules.Public, r.Stock, ResourceReserved(r.Definition.Position,r.Definition.ItemId),
             r.Rules.Capacity, r.Rules.RegenerationQuantity, r.Rules.RegenerationTicks, r.Rules.PurchasePriceMinor,
             r.Rules.LeasePriceMinor, r.Rules.LeaseTicks, r.Owner is { } owner ? new(owner) : null,
             r.Tenant is { } tenant ? new(tenant) : null, r.LeaseUntil))];
-    private long ResourceReserved(Cell cell,string item) => _resourceClaims.Values.Where(c => c.Position == cell && c.ItemId==item).Sum(c => c.Quantity);
+    private long ResourceReserved(Cell cell,string item)
+    {
+        long reserved = 0;
+        foreach (var claim in _resourceClaims.Values)
+            if (claim.Position == cell && claim.ItemId == item) reserved = checked(reserved + claim.Quantity);
+        return reserved;
+    }
     private bool ResourceAccess(long actor, ResourceSite site, bool machine = false) => machine
         ? site.Owner == actor
         : ResourceRightsRules.Manual(ResourceRightsRules.Applies(EconomyRules), site.Rules.Public, site.Owner, site.Tenant, site.LeaseUntil, actor, Tick);

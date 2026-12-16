@@ -116,10 +116,25 @@ public interface IController
 
 public sealed partial class SimulationEngine
 {
+    // Одинаковая для всех участников неизменяемая часть наблюдения. При загрузке
+    // создаётся заново из сохранённой конфигурации. Права и остатки в неё не входят.
+    private sealed record ControllerCatalog(ImmutableArray<ControllerBuildingType> Buildings,
+        ImmutableArray<ControllerEquipmentType> Equipment, ImmutableArray<ResourceNodeDefinition> Nodes,
+        ImmutableArray<ItemDefinition> Items, ImmutableArray<RecipeDefinition> Recipes);
+    private ControllerCatalog? _controllerCatalog;
+    private ControllerCatalog CreateControllerCatalog() => new(
+            CopyBuildingCatalog().Select(t => new ControllerBuildingType(t.Id, t.Kind, [.. t.Footprint],
+                t.Levels.Select(l => new ControllerBuildingLevel(l.Level, l.RecipeId, l.PriceMinor,
+                    [.. l.Materials], l.InputCapacity, l.OutputCapacity, l.StaffCapacity,
+                    l.WageMinor, l.WorkRateMultiplier, l.AdditionalRecipeIds,l.WorkshopSlots,l.Footprint,Development is null?0:l.ConstructionTicks)).ToImmutableArray(),t.WorkshopOutfit)).ToImmutableArray(),
+            CopyEquipmentCatalog().Select(t => new ControllerEquipmentType(t.Id, t.ItemId, [.. t.Levels], t.Items)).ToImmutableArray(),
+            [.. _config.ResourceNodes], [.. _config.Items], [.. _config.Recipes]);
+
     public ControllerObservation ObserveController(ParticipantId actor,bool economicPlanning=false)
     {
         ObservationBoundary?.Invoke("begin", actor.Value);
-        var o = Observe(actor);
+        var o = Observe(actor, includeCatalogs:false);
+        var catalog = _controllerCatalog ??= CreateControllerCatalog();
         ObservationBoundary?.Invoke("projection", actor.Value);
         var services = ServicesOf(actor);
         ObservationBoundary?.Invoke("catalog", actor.Value);
@@ -134,14 +149,11 @@ public sealed partial class SimulationEngine
             [.. o.OwnEnterprises], _controllerBatchOffers ?? o.CapitalOffers.ToImmutableArray(), [.. o.Plots],
             o.OwnBuildings.Select(b => new ControllerBuilding(b.Id, b.TypeId, b.Kind, b.Level,
                 b.Position, [.. b.Footprint], b.InputId, b.OutputId)).ToImmutableArray(),
-            o.BuildingTypes.Select(t => new ControllerBuildingType(t.Id, t.Kind, [.. t.Footprint],
-                t.Levels.Select(l => new ControllerBuildingLevel(l.Level, l.RecipeId, l.PriceMinor,
-                    [.. l.Materials], l.InputCapacity, l.OutputCapacity, l.StaffCapacity,
-                    l.WageMinor, l.WorkRateMultiplier, l.AdditionalRecipeIds,l.WorkshopSlots,l.Footprint,Development is null?0:l.ConstructionTicks)).ToImmutableArray(),t.WorkshopOutfit)).ToImmutableArray(),
+            catalog.Buildings,
             [.. o.OwnEmploymentGroups], [.. o.LaborMarket], o.Population, o.Unemployed, [.. o.OwnEquipment],
-            o.EquipmentTypes.Select(t => new ControllerEquipmentType(t.Id, t.ItemId, [.. t.Levels], t.Items)).ToImmutableArray(),
-            new(_config.MapWidth, _config.MapHeight, BlockedCells(), [.. _config.ResourceNodes],
-                [.. _config.Items], [.. _config.Recipes], moveTicks,
+            catalog.Equipment,
+            new(_config.MapWidth, _config.MapHeight, BlockedCells(), catalog.Nodes,
+                catalog.Items, catalog.Recipes, moveTicks,
                 _config.HarvestTicksPerUnit, _config.TradeWindowTicks,UsesAcceleratedMovement?Movement.SpeedDivisor:0,navigation?.Corridor??default,navigation?.Public??default,navigation?.Restricted??default,Movement.Version==2?Movement:null,_config.Economy?.VehicleControl), [.. o.MarketOffers], [.. o.OwnMarketBids], [.. o.OwnMarketAllocations], o.MarketRules, [.. o.BuyOffers], [.. o.OwnSupplyRequests], [.. o.OwnDeliveryContracts], o.DeliveryRules, [.. o.OwnLogistics], o.LogisticsRules, o.CapitalPrices, o.CapitalPriceHistory, o.Elections, o.Support, o.City) { EconomicOpportunities=opportunities,Services=services,PersonalAccount=Billing is null?null:AccountOf(actor),Roads=RoadsOf(actor),Fleet=FleetOf(actor),ProductionContent=ProductionContentOf(actor),Development=DevelopmentOf(actor),Economics=new(Labor,EconomyRules.Handling??new(),EconomyRules.WageAttractionExponent,_config.Economy?.Workshops,EconomyRules.ResourceRights,EconomyRules.IndustrialParcels,OwnStartingIndustry(actor.Value),EconomyRules.EnterpriseSupply,HandcartOf(actor)),ProvincialProgram=ProvincialProgramOf(actor),Resources = o.Resources,Negotiations=o.Negotiations,NegotiationRules=o.NegotiationRules,TradingParticipants=o.TradingParticipants };
         ObservationBoundary?.Invoke("extensions", actor.Value);
         return result;
