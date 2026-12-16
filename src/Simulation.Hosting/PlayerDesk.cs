@@ -81,7 +81,8 @@ public static class PlayerDesk
             seen.CapitalOffers, seen.Account.AvailableMinor, engine.HarvestOf(actor), engine.EconomyRules,
             new(seen.MarketOffers, seen.OwnMarketBids, seen.OwnMarketAllocations, seen.MarketRules, engine.PublicShops()),
             seen.OwnEquipment, seen.OwnDeliveryContracts, seen.BuyOffers, seen.OwnSupplyRequests, seen.City)
-            { Services=engine.ServicesOf(actor),PersonalAccount=engine.AccountOf(actor),Roads=engine.RoadsOf(actor),Fleet=engine.FleetOf(actor),ProductionContent=engine.ProductionContentOf(actor),Development=engine.DevelopmentOf(actor),Demolition=engine.DemolitionOf(actor),Storage=engine.HasGroundStorage?engine.StorageOf(actor):null,Resources=seen.Resources,Transfers=engine.TransfersOf(actor),Blocked=engine.BlockedCells(),Negotiations=seen.Negotiations,TradingParticipants=seen.TradingParticipants,PurchaseGuides=[..seen.OwnMarketAllocations.Where(a=>a.Buyer==actor && a.ClosedTick is null).Select(a=>engine.NavigatePurchase(actor,a.Id))],ProvincialProgram=engine.ProvincialProgramOf(actor),Handcart=engine.HandcartOf(actor) };
+            { Services=engine.ServicesOf(actor),PersonalAccount=engine.AccountOf(actor),Roads=engine.RoadsOf(actor),Fleet=engine.FleetOf(actor),ProductionContent=engine.ProductionContentOf(actor),Development=engine.DevelopmentOf(actor),Demolition=engine.DemolitionOf(actor),Storage=engine.HasGroundStorage?engine.StorageOf(actor):null,Resources=seen.Resources,Transfers=engine.TransfersOf(actor),Blocked=engine.BlockedCells(),Negotiations=seen.Negotiations,TradingParticipants=seen.TradingParticipants,PurchaseGuides=[..seen.OwnMarketAllocations.Where(a=>a.Buyer==actor && a.ClosedTick is null).Select(a=>engine.NavigatePurchase(actor,a.Id))],ProvincialProgram=engine.ProvincialProgramOf(actor),Handcart=engine.HandcartOf(actor),
+                ProvincialPickup=engine.ProvincialPickupOf(actor),GoodsSalesMinor=engine.GoodsSalesMinor(actor) };
     }
 }
 
@@ -106,6 +107,8 @@ public record PlayerView(long Tick, ParticipantView Participant, long CashMinor,
     public System.Collections.Immutable.ImmutableArray<ParticipantId> TradingParticipants {get;init;}=[];
     public System.Collections.Immutable.ImmutableArray<PurchaseGuide> PurchaseGuides {get;init;}=[];
     public HandcartView? Handcart {get;init;}
+    public InventoryId? ProvincialPickup {get;init;}
+    public long GoodsSalesMinor {get;init;}
     public ProvincialProgramView? ProvincialProgram {get;init;}
 }
 

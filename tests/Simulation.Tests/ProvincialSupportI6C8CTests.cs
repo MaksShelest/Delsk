@@ -210,6 +210,7 @@ public class ProvincialSupportI6C8CTests
         StorageC1Tests.Idle(s);
         var offer = s.Engine.Inspect().CapitalOffers.FirstOrDefault(o => o.ItemId == output && o.RemainingQuantity > 0);
         long before = Cash(s);
+        Assert.Equal(0, PlayerDesk.Read(s.Engine,new(1)).GoodsSalesMinor);
         if (offer is not null)
         {
             long sold = Math.Min(recipe.OutputQuantity, offer.RemainingQuantity);
@@ -227,6 +228,7 @@ public class ProvincialSupportI6C8CTests
             Assert.Contains(s.Engine.Ledger(), row => row.Reason == "ProvincialOutputPurchase" && row.AmountMinor == recipe.OutputQuantity * s.Engine.Configuration().Items.Single(i => i.Id == output).BasePriceMinor);
         }
         Assert.True(Cash(s) > before);
+        Assert.Equal(Cash(s) - before, PlayerDesk.Read(s.Engine,new(1)).GoodsSalesMinor);
         var quote = s.Engine.QuoteDemolition(new(1), made.Id.Value)!;
         Assert.All(quote.Recovery, row => Assert.True(row.Quantity == 0 || row.ItemId != "steel" && row.ItemId != "wood"));
         Assert.DoesNotContain(quote.Recovery, row => row.ItemId == "steel" && row.Quantity > 0);
@@ -328,7 +330,11 @@ public class ProvincialSupportI6C8CTests
         var shop = s.Engine.Inspect().Plots.First(p => p.IsShopSite && p.OwnerId is null && p.ReservedBy is null);
         StorageC1Tests.Move(s, shop.Position);
         Send(s, new(ActionKind.BuyPlot, Plot: shop.Id));
-        Send(s, new(ActionKind.Build, BuildingTypeId: "shop", Target: shop.Position));
+        var build = Assert.Single(ContextActions.Read(s.Engine,new(1),s.Engine.Configuration(),"ru"),
+            c=>c.Command?.Kind==ActionKind.Build);
+        Assert.True(build.Enabled,build.Details);
+        Assert.Equal(PlayerDesk.Build(shop.Position,"shop"),build.Command);
+        Send(s, build.Command!);
         Assert.Equal(wood - 10, WoodOf(1));
         Assert.Equal("SubsidizedGoods", Send(s, new(ActionKind.CreateSellOffer, Building: s.Engine.Observe(new(1)).OwnBuildings.Single(b => b.Kind == BuildingKind.Shop).Id, ItemId: "wood", Quantity: 1, UnitPriceMinor: 100), accepted: false));
         var forest = s.Engine.Configuration().ResourceNodes.First(n => n.ItemId == "wood");
