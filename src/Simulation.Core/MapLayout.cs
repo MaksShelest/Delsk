@@ -9,7 +9,9 @@ public sealed record CivicSite(string Id,string Kind,Cell[] Footprint,Cell[]? So
 public sealed record MapLayout(string Version,string SourceId,string SourceName,string SourceSha256,int MaxParticipants,
     Cell[] RoadCenterCells,Cell[] RoadCorridorCells,Cell[] InitialCityDirtCells,IndustrialLot[] IndustrialLots,
     ResourceDistrict[] ResourceDistricts,CivicSite[] CivicObjects,MarketStall[] MarketStalls,Cell[] SpawnCells,
-    Cell[] TurnCells,string PassingBays,string Assignment);
+    Cell[] TurnCells,string PassingBays,string Assignment,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] Cell[]? MainRoadCells=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? MainRoadSurface=null);
 
 public static partial class ScenarioValidation
 {
@@ -48,6 +50,17 @@ public static partial class ScenarioValidation
             var seen=new HashSet<Cell>();var queue=new Queue<Cell>();var start=cells.First();queue.Enqueue(start);seen.Add(start);
             while(queue.TryDequeue(out var cell))foreach(var next in new[]{new Cell(cell.X-1,cell.Z),new(cell.X+1,cell.Z),new(cell.X,cell.Z-1),new(cell.X,cell.Z+1)})if(cells.Contains(next)&&seen.Add(next))queue.Enqueue(next);
             return seen.Count==cells.Count;
+        }
+        if (l.MainRoadCells is not null || l.MainRoadSurface is not null)
+        {
+            Require(l.MainRoadSurface is "Dirt" or "OldRoad" or "Improved" or "Highway" &&
+                l.MainRoadCells is {Length: >= 2}, "main road surface");
+            var main = Cells(l.MainRoadCells, "main road");
+            var initial = l.InitialCityDirtCells.ToHashSet();
+            Require(main.IsSubsetOf(initial) && main.IsSubsetOf(l.RoadCenterCells), "main road outside initial network");
+            Require(Linked(initial) && Linked(main), "disconnected initial road");
+            int Degree(Cell p) => new[] {new Cell(p.X-1,p.Z), new(p.X+1,p.Z), new(p.X,p.Z-1), new(p.X,p.Z+1)}.Count(main.Contains);
+            Require(main.All(p => Degree(p) <= 2) && main.Count(p => Degree(p) == 1) == 2, "branched or circular main road");
         }
         foreach(var lot in l.IndustrialLots)
         {

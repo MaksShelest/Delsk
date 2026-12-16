@@ -30,14 +30,21 @@ def verify(folder):
     assert (folder/'billing.json').is_file(),'Missing E3 accounting export'
     movement=config['economy'].get('movement') or {}
     i1=movement.get('version')==2
-    if i1:assert movement['speedDivisor']==40 and movement['speedMultiplier']==3 and movement['nominalSpeeds']==dict(runningRoad=10,runningOffroad=8,vehicleOffroad=10)
+    speeds = [stage['speed'] for stage in config['economy']['roads']['stages']]
+    real = speeds == [30, 45, 60]
+    assert (real and i1) or speeds == [20, 40, 60]
+    if i1:assert movement['speedDivisor']==40 and movement['speedMultiplier']==3 and movement['nominalSpeeds']==dict(runningRoad=10,runningOffroad=8,vehicleOffroad=8 if real else 10)
     elif movement:assert movement['version']==1 and movement['speedDivisor']==32 and movement.get('speedMultiplier',0)==0 and movement.get('nominalSpeeds') is None
     state=load('billing.json');rules=config['economy']['billing']
     world=load('final-state.json');fleet=load('fleet.json')
     ledger=[json.loads(s) for s in (folder/'ledger.jsonl').read_text().splitlines()]
     events=[json.loads(s) for s in (folder/'events.jsonl').read_text().splitlines()]
     invoices={i['id']:i for i in state['invoices']};accrual=defaultdict(int);claims={};interest={};viewed=set()
-    layers={tuple((c['x'],c['z'])):[0] for c in config['layout']['initialCityDirtCells']}
+    spine={(c['x'],c['z']) for c in config['layout'].get('mainRoadCells', [])}
+    surface=config['layout'].get('mainRoadSurface','Dirt')
+    levels={'Improved':2,'Highway':3}.get(surface,1)
+    layers={(c['x'],c['z']):[0]*(levels if (c['x'],c['z']) in spine else 1)
+            for c in config['layout']['initialCityDirtCells']}
     vehicle={v['id']:v for v in fleet['vehicles']};machine={m['id']['value']:m for m in world['equipment']}
     accounts={p['id']['value']:p['accountId']['value'] for p in world['participants']}
     treasury=next(a['id']['value'] for a in world['accounts'] if a['kind']=='Treasury');accounts[0]=treasury
@@ -53,7 +60,9 @@ def verify(folder):
             limit=80
             if config['economy'].get('movement'):
                 nominal=next(m['speed'] for m in config['economy']['fleet']['models'] if m['id']==vehicle[identity]['modelId']) if identity in vehicle else max(1,80//config['moveTicksPerCell'])
-                cap=config['economy']['roads']['stages'][len(layers[cell])-1]['speed']
+                cap=speeds[len(layers[cell])-1]
+                if cell in spine and len(layers[cell])==1 and surface=='OldRoad':
+                    cap=(speeds[0]+speeds[1]+1)//2
                 limit=min(nominal,cap)*6 if i1 else (min(nominal,cap)*5+1)//2
             assert e['quantity']<=limit
             model=vehicle.get(identity);assert actor==(model['owner']['value'] if model else machine[identity]['ownerId']['value'])

@@ -16,7 +16,10 @@ def verify_roads(folder):
     i1=movement.get('version')==2
     i2=config['economy'].get('vehicleControl')
     if i2:assert i1 and i2==dict(version=1,exitHoldQuanta=5,laneOffset=200)
-    if i1:assert movement['speedDivisor']==40 and movement['speedMultiplier']==3 and movement['nominalSpeeds']==dict(runningRoad=10,runningOffroad=8,vehicleOffroad=10)
+    speeds = [stage['speed'] for stage in config['economy']['roads']['stages']]
+    real = speeds == [30, 45, 60]
+    assert (real and i1) or speeds == [20, 40, 60]
+    if i1:assert movement['speedDivisor']==40 and movement['speedMultiplier']==3 and movement['nominalSpeeds']==dict(runningRoad=10,runningOffroad=8,vehicleOffroad=8 if real else 10)
     elif movement:assert movement['version']==1 and movement['speedDivisor']==32 and movement.get('speedMultiplier',0)==0 and movement.get('nominalSpeeds') is None
     state=json.loads((folder/'final-state.json').read_text());roads=json.loads(path.read_text());fleet=json.loads((folder/'fleet.json').read_text())
     events=[json.loads(s) for s in (folder/'events.jsonl').read_text().splitlines()]
@@ -29,8 +32,17 @@ def verify_roads(folder):
     protected={cell(c) for s in config['layout']['civicObjects'] for c in s['footprint']}
     legal=corridor-private-protected
     stages={s['level']:s for s in rules['stages']}
-    assert list(stages)==[1,2,3] and [s['speed'] for s in stages.values()]==[20,40,60]
-    initial={cell(c) for c in config['layout']['initialCityDirtCells']};built={c:[(1,0,0,0)] for c in initial}
+    assert list(stages)==[1,2,3]
+    initial={cell(c) for c in config['layout']['initialCityDirtCells']}
+    spine={cell(c) for c in config['layout'].get('mainRoadCells', [])}
+    surface=config['layout'].get('mainRoadSurface','Dirt')
+    assert spine <= initial and surface in ('Dirt','OldRoad','Improved','Highway')
+    levels={'Improved':2,'Highway':3}.get(surface,1)
+    built={c:[(i+1,0,0,0) for i in range(levels if c in spine else 1)] for c in initial}
+    def limit(c, level):
+        if level == 1 and c in spine and surface == 'OldRoad':
+            return (speeds[0]+speeds[1]+1)//2
+        return stages[level]['speed']
     vehicles={v['id']:v for v in fleet['vehicles']};owned=set(vehicles);models={m['id']:m for m in config['economy']['fleet']['models']}
     lanes={v:0 for v in vehicles}
     def opposite(a,b):return a and b and (a-b)%4==2
@@ -123,11 +135,13 @@ def verify_roads(folder):
             if i2 and lanes.get(identity):assert {1:(0,-1),2:(1,0),3:(0,1),4:(-1,0)}[lanes[identity]]==(after[0]-before[0],after[1]-before[1])
             positions[identity]=after
             a=len(built.get(before,[]));b=len(built.get(after,[]))
-            cap=stages[min(a,b)]['speed'] if a and b else 10 if i1 else 8
+            cap=min(limit(before,a),limit(after,b)) if a and b else 10 if i1 and not real else 8
             assert 0<e['quantity']<=min(cap,models[vehicles[identity]['modelId']]['speed'])
         elif kind=='RoadOrderPaid':
             assert identity not in paid;paid[identity]=(owner(e),e['amountMinor'])
     actual={cell(c['cell']):[(x['level'],x['builder']['value'],x['tick'],x['vehicleId']) for x in c['contributions']] for c in roads['cells']}
+    assert {cell(c['cell']) for c in roads['cells'] if c.get('oldRoad')} == {
+        c for c in spine if surface=='OldRoad' and len(built[c])==1}
     assert actual==built,'Road contributions erased or invented'
     assert all(c['level']==len(c['contributions']) for c in roads['cells'])
     assert sum(e['amountMinor'] for e in starts)==sum(l['amountMinor'] for l in ledger if l['reason']=='RoadConstruction')

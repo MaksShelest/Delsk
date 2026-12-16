@@ -34,7 +34,7 @@ public sealed partial class SimulationEngine
         var parts=e.ReasonCode.Split(',');
         if(parts.Length!=2||!int.TryParse(parts[0],out int x)||!int.TryParse(parts[1],out int z))return false;
         int level=RoadLevel(new(x,z));if(level is <1 or >3)return false;
-        int speed=Math.Min(body.Speed,Roads!.Stages[level-1].Speed);
+        int speed=Math.Min(body.Speed,SurfaceLimit(new(x,z)));
         return e.Quantity<=(Movement.Version==2?speed*6:(speed*5+1)/2);
     }
     private void ValidateBilling()

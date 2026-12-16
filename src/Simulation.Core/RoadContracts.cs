@@ -4,9 +4,17 @@ namespace Simulation.Core;
 
 public sealed record RoadStageRule(int Level, int Speed, long PriceMinor, int Ticks, ImmutableArray<MaterialCost> Materials);
 public sealed record RoadRules(ImmutableArray<RoadStageRule> Stages, long WageMinor=20,
-    int ExitHoldTicks=1, int WarningTicks=30, int ReleaseTicks=60);
+    int ExitHoldTicks=1, int WarningTicks=30, int ReleaseTicks=60)
+{
+    // Покрытие отдельно от ступени строительства. Округление половины вверх, в тех же единицах, что у машины.
+    public int SurfaceSpeed(RoadCell road) => road.OldRoad
+        ? (Stages[0].Speed + Stages[1].Speed + 1) / 2
+        : Stages[road.Level-1].Speed;
+}
 public sealed record RoadContribution(Cell Cell, int Level, ParticipantId Builder, long Tick, long VehicleId, long PriceMinor);
-public sealed record RoadCell(Cell Cell, int Level, ImmutableArray<RoadContribution> Contributions);
+public sealed record RoadCell(Cell Cell, int Level, ImmutableArray<RoadContribution> Contributions,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool OldRoad=false);
 public sealed record RoadBatch(Cell Cell, int Level, long StartedTick, long Work, ImmutableArray<Cell> Bypass);
 public sealed record RoadWork(long VehicleId, EquipmentMode Mode, bool Enabled, int Level, ImmutableArray<Cell> Route,
     int Cursor, RoadBatch? Batch, EmploymentView Group, string Reason);

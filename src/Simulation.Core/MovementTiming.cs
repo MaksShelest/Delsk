@@ -44,12 +44,12 @@ public static class MovementTiming
         var driven=o.Fleet?.Vehicles.FirstOrDefault(v=>v.Vehicle.Driver==o.Participant.Id.Value);
         var model=driven?.Model;
         var path=model is null?Path(o.Map,source,destination):VehiclePath(o,source,destination,model,driven!.Vehicle.Id);
-        var levels=o.Roads?.Cells.ToDictionary(c=>c.Cell,c=>c.Level);
+        var limits=o.Roads?.Cells.ToDictionary(c=>c.Cell,c=>o.Roads!.Rules.SurfaceSpeed(c));
         for(int n=0;n<path.Length-1;n++)
         {
             if(o.Fleet is null&&rules.Version!=2){units=checked(units+rules.UnmodelledEdgeTime(o.Map.MoveTicksPerCell));continue;}
-            int a=levels?.GetValueOrDefault(path[n])??0,b=levels?.GetValueOrDefault(path[n+1])??0;
-            int speed=model is null?rules.RunningSpeed(a>0&&b>0):Math.Min(model.Speed,a>0&&b>0?o.Roads!.Rules.Stages.Single(s=>s.Level==Math.Min(a,b)).Speed:rules.OffroadVehicleSpeed());
+            int a=limits?.GetValueOrDefault(path[n])??0,b=limits?.GetValueOrDefault(path[n+1])??0;
+            int speed=model is null?rules.RunningSpeed(a>0&&b>0):Math.Min(model.Speed,a>0&&b>0?Math.Min(a,b):rules.OffroadVehicleSpeed());
             units=checked(units+rules.EdgeTime(speed));
         }
         if(model is not null&&o.Map.VehicleControl is not null)
@@ -60,7 +60,7 @@ public static class MovementTiming
     {
         if(o.Roads is null)return Path(o.Map,source,target);
         var rules=o.Map.Movement??MovementRules.H2;
-        var grid=new GridMap(o.Map.Width,o.Map.Height,o.Map.BlockedCells);var levels=o.Roads.Cells.ToDictionary(c=>c.Cell,c=>c.Level);
+        var grid=new GridMap(o.Map.Width,o.Map.Height,o.Map.BlockedCells);var limits=o.Roads.Cells.ToDictionary(c=>c.Cell,c=>o.Roads!.Rules.SurfaceSpeed(c));
         var corridor=o.Map.MovementCorridor.IsDefault?new HashSet<Cell>():o.Map.MovementCorridor.ToHashSet();
         var publicCells=o.Map.MovementPublicRoad.IsDefault?corridor:o.Map.MovementPublicRoad.ToHashSet();
         var bypass=o.Roads.Bypasses;bool publicCell(Cell c)=>publicCells.Contains(c);
@@ -86,34 +86,34 @@ public static class MovementTiming
         bool Allow(Cell c)=>grid.Walkable(c)&&!forbidden.Contains(c)&&!bypass.Any(b=>b.VehicleId!=vehicle&&b.WorkCell==c)&&(!corridorOnly||publicCell(c))&&
             (publicCell(c)||c==source||c==target||!bypass.Any(b=>Math.Abs(c.X-b.WorkCell.X)+Math.Abs(c.Z-b.WorkCell.Z)<=2))&&
             !bypass.Any(b=>b.Closing&&!b.Users.Contains(vehicle)&&b.Path.Skip(1).SkipLast(1).Contains(c)&&c!=source);
-        int Speed(Cell a,Cell b)=>Math.Min(model.Speed,levels.GetValueOrDefault(a)>0&&levels.GetValueOrDefault(b)>0?o.Roads.Rules.Stages.Single(s=>s.Level==Math.Min(levels[a],levels[b])).Speed:rules.OffroadVehicleSpeed());
+        int Speed(Cell a,Cell b)=>Math.Min(model.Speed,limits.GetValueOrDefault(a)>0&&limits.GetValueOrDefault(b)>0?Math.Min(limits[a],limits[b]):rules.OffroadVehicleSpeed());
         var body=o.Fleet?.Vehicles.FirstOrDefault(v=>v.Vehicle.Id==vehicle)?.Vehicle;
         var heading=facing??(body is null?new Cell(0,0):new Cell(body.FacingX,body.FacingZ));
         var restricted=o.Map.MovementRestrictedTurns.IsDefault?new HashSet<Cell>():o.Map.MovementRestrictedTurns.ToHashSet();
         var path=RouteSearch.FindOriented(source,target,Allow,(a,b)=>rules.EdgeTime(Speed(a,b)),c=>!restricted.Contains(c),heading,o.Map.VehicleControl is null?null:(c,old,direction)=>
-            old==new Cell(0,0)||old==direction?0:VehicleControlRules.TurnQuanta(Math.Min(model.Speed,levels.GetValueOrDefault(c)>0?o.Roads.Rules.Stages.Single(s=>s.Level==levels[c]).Speed:rules.OffroadVehicleSpeed()),levels.GetValueOrDefault(c)>0,direction.X==-old.X&&direction.Z==-old.Z)*rules.TimeScale/10);
+            old==new Cell(0,0)||old==direction?0:VehicleControlRules.TurnQuanta(Math.Min(model.Speed,limits.GetValueOrDefault(c)>0?limits[c]:rules.OffroadVehicleSpeed()),limits.GetValueOrDefault(c)>0,direction.X==-old.X&&direction.Z==-old.Z)*rules.TimeScale/10);
         if(path.Length==0)throw new RuleViolation("NoSafeVehiclePath");return path;
     }
     private static long ControlTurnTime(ControllerObservation o,Cell[] path,VehicleModel model,Cell? facing)
     {
-        var rules=o.Map.Movement!;var levels=o.Roads!.Cells.ToDictionary(c=>c.Cell,c=>c.Level);
-        int Speed(Cell c)=>Math.Min(model.Speed,levels.GetValueOrDefault(c)>0?o.Roads.Rules.Stages.Single(s=>s.Level==levels[c]).Speed:rules.OffroadVehicleSpeed());
-        return VehicleControlRules.PathTurnQuanta(path,c=>levels.GetValueOrDefault(c)>0,Speed,facing)*rules.TimeScale/10;
+        var rules=o.Map.Movement!;var limits=o.Roads!.Cells.ToDictionary(c=>c.Cell,c=>o.Roads!.Rules.SurfaceSpeed(c));
+        int Speed(Cell c)=>Math.Min(model.Speed,limits.GetValueOrDefault(c)>0?limits[c]:rules.OffroadVehicleSpeed());
+        return VehicleControlRules.PathTurnQuanta(path,c=>limits.GetValueOrDefault(c)>0,Speed,facing)*rules.TimeScale/10;
     }
     public static long FreightTicks(ControllerObservation o,Cell source,Cell target,VehicleModel? model=null,long vehicle=0)
     {
         var rules=o.Map.Movement??MovementRules.H2;
         var path=model is null?Path(o.Map,source,target):VehiclePath(o,source,target,model,vehicle);
-        var levels=o.Roads?.Cells.ToDictionary(c=>c.Cell,c=>c.Level);long total=0;
+        var limits=o.Roads?.Cells.ToDictionary(c=>c.Cell,c=>o.Roads!.Rules.SurfaceSpeed(c));long total=0;
         for(int n=0;n<path.Length-1;n++)
         {
-            int a=levels?.GetValueOrDefault(path[n])??0,b=levels?.GetValueOrDefault(path[n+1])??0;
+            int a=limits?.GetValueOrDefault(path[n])??0,b=limits?.GetValueOrDefault(path[n+1])??0;
             long edge;
             if(model is null&&rules.Version!=2)edge=rules.UnmodelledEdgeTime(o.LogisticsRules.MoveTicksPerCell);
             else
             {
                 int maximum=model?.Speed??Math.Max(1,80/o.LogisticsRules.MoveTicksPerCell);
-                int limit=a>0&&b>0?o.Roads!.Rules.Stages.Single(s=>s.Level==Math.Min(a,b)).Speed:rules.OffroadVehicleSpeed();
+                int limit=a>0&&b>0?Math.Min(a,b):rules.OffroadVehicleSpeed();
                 edge=rules.EdgeTime(Math.Min(maximum,limit));
             }
             total=checked(total+edge);

@@ -28,10 +28,12 @@ public sealed partial class SimulationEngine
         foreach(var c in _roads.Values)
         {
             Require(PublicRoadCell(c.Cell)&&c.Level is >=1 and <=3&&c.Contributions.Length==c.Level);
+            int initial = _cityDirt.Contains(c.Cell) ? InitialRoadLevel(c.Cell) : 0;
+            Require(c.Level >= initial && c.OldRoad == (c.Level == 1 && InheritedSurface(c.Cell)));
             for(int index=0;index<c.Level;index++)
             {
                 var contribution=c.Contributions[index];Require(contribution.Cell==c.Cell&&contribution.Level==index+1&&contribution.Tick>=0&&contribution.Tick<=Tick);
-                if(contribution.Builder.Value==0)Require(index==0&&contribution.Tick==0&&contribution.VehicleId==0&&contribution.PriceMinor==0&&_cityDirt.Contains(c.Cell));
+                if(index < initial)Require(contribution.Builder.Value==0&&contribution.Tick==0&&contribution.VehicleId==0&&contribution.PriceMinor==0&&_cityDirt.Contains(c.Cell));
                 else Require(_vehicles.TryGetValue(contribution.VehicleId,out var vehicle)&&vehicle.Owner==contribution.Builder&&vehicle.ModelId=="trakt_d1"&&contribution.PriceMinor==Roads.Stages[index].PriceMinor&&
                     _events.Any(e=>e.Type=="RoadStageCompleted"&&e.ActorId==contribution.Builder&&e.EntityId==contribution.VehicleId&&e.Tick==contribution.Tick&&e.Quantity==contribution.Level&&e.ReasonCode==c.Cell.X+","+c.Cell.Z));
             }
