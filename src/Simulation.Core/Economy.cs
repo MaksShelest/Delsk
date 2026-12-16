@@ -90,7 +90,7 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
             if (credit != debit) credit.Rows.Add(entry);
             debit.Outgoing = checked(debit.Outgoing + entry.AmountMinor);
             credit.Incoming = checked(credit.Incoming + entry.AmountMinor);
-            if (entry.Reason is "CapitalSettlement" or "PickupPayment" or "DeliveryPayment" or "ProvincialOutputPurchase")
+            if (entry.Reason is "CapitalSettlement" or "PickupPayment" or "DeliveryPayment" or "ProvincialOutputPurchase" or "ResidentPurchase" or "MunicipalFood")
                 credit.GoodsSales = checked(credit.GoodsSales + entry.AmountMinor);
         }
         return Get(id);

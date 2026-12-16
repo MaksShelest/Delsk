@@ -70,7 +70,7 @@ public sealed partial class SimulationEngine
             if (f.Harvested != totals[f.ItemId][0] ||
                 f.Imported!=totals[f.ItemId][1] || f.Imported>ImportQuantity(f.ItemId) ||
                 f.Produced != totals[f.ItemId][2] ||
-                f.RecipeInput + f.ConstructionInput != totals[f.ItemId][3] ||
+                f.FinalUse < 0 || f.FinalUse > _flows[f.ItemId].FinalUse || f.FinalUse + f.RecipeInput + f.ConstructionInput != totals[f.ItemId][3] ||
                 f.Exported != totals[f.ItemId][4] ||
                 f.Harvested > _flows[f.ItemId].Harvested || f.Produced > _flows[f.ItemId].Produced || f.RecipeInput > _flows[f.ItemId].RecipeInput ||
                 f.ConstructionInput > _flows[f.ItemId].ConstructionInput || f.Exported > _flows[f.ItemId].Exported ||

@@ -158,6 +158,7 @@ internal sealed class CapitalOffer(CapitalOfferDefinition definition, string bud
 internal record SaleRequest(long ActorId, long InventoryId, long Quantity, string Reservation, string CommandId);
 internal sealed class ItemFlow(string id)
 {
+    public long FinalUse { get; set; }
     public string Id { get; } = id;
     public long Initial { get; set; }
     public long Harvested { get; set; }

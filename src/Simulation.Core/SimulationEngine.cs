@@ -83,6 +83,7 @@ public sealed partial class SimulationEngine
         }
         _unemployed = checked(_population - EmploymentGroups().Sum(g => (long)g.Headcount));
         InitializeCapitalDemand();
+        RefreshCityDemand();
         InitializeElections();
         InitializeSupport();
         InitializeStorage();InitializeDevelopmentBuildings();InitializeProductionContent();InitializeFleet();InitializeRoads();InitializeBilling();
@@ -184,9 +185,9 @@ public sealed partial class SimulationEngine
             _phase = 4; AdvanceHarvests(); AdvanceWork(); AdvanceRoadWorks();
             StepPhaseBoundary?.Invoke(4);
             _phase = 5; AdvanceLabor();
-            StepPhaseBoundary?.Invoke(5);
             AdvanceSupplyPlans();
-            _phase = 6; CloseVehiclePurchases(); CloseCapitalWindows(); AdvanceMarketWindows(); CloseBuyWindows(); AdvanceCapitalDemand();
+            StepPhaseBoundary?.Invoke(5);
+            _phase = 6; CloseVehiclePurchases(); CloseCapitalWindows(); AdvanceMarketWindows(); CloseBuyWindows(); AdvanceCapitalDemand(); RefreshCityDemand();
             StepPhaseBoundary?.Invoke(6);
             _phase = 7; AdvanceServices(); AdvanceOverflow(true); ExpirePlotReservations(); ExpirePurchases(); ExpireDelivery(); ExpireCapitalOrders(); ExpireSupport(); ExpireNegotiations();AdvanceIndustryQuests();AdvanceBilling();
             StepPhaseBoundary?.Invoke(7);
@@ -248,6 +249,7 @@ public sealed partial class SimulationEngine
                 case ActionKind.CancelConstruction: ExecuteDemolition(actor,c,true);break;
                 case ActionKind.TakeOverflow: TakeOverflow(actor,c);break;
                 case ActionKind.SetProductionEnabled: SetProduction(actor, c); break;
+                case ActionKind.SellCityGoods: SellCityGoods(actor, c); break;
                 case ActionKind.SellAvailableToCapital: StartSale(actor, c); break;
                 case ActionKind.CancelCapitalSale: CancelSale(actor, c); break;
                 case ActionKind.ReservePlot: ReservePlot(actor, c); break;
@@ -280,9 +282,9 @@ public sealed partial class SimulationEngine
                 case ActionKind.RaiseBid: RaiseBid(actor, c); break;
                 case ActionKind.WithdrawBid: WithdrawBid(actor, c); break;
                 case ActionKind.CollectPurchase: CollectPurchase(actor, c); break;
+                case ActionKind.SetSupplyPolicy: SetSupplyPolicy(actor, c); break;
                 case ActionKind.CreateBuyOffer: CreateBuyOffer(actor, c); break;
                 case ActionKind.AcceptDeliveryQuantity: AcceptDeliveryQuantity(actor, c); break;
-                case ActionKind.SetSupplyPolicy: SetSupplyPolicy(actor, c); break;
                 case ActionKind.WithdrawSupplyRequest: WithdrawSupplyRequest(actor, c); break;
                 case ActionKind.CancelBuyOffer: CancelBuyOffer(actor, c); break;
                 case ActionKind.DeliverContract: DeliverContract(actor, c); break;
@@ -474,7 +476,7 @@ public sealed partial class SimulationEngine
                     SupplyPlans = ContinuousSupply is null ? default : e.SupplyPlans,
                     BatchRecipeId=e.Batch?.RecipeId??"",BatchInputs=e.Batch is {} batch?batch.Inputs:[],Workshops=WorkshopViews(e.Definition.Id),Installations=InstallationViews(e.Definition.Id)}).ToArray(),
             _flows.Values.OrderBy(f => f.Id, StringComparer.Ordinal).Select(f => new FlowView(f.Id, f.Initial, f.Harvested,
-                f.RecipeInput, f.Produced, f.Exported, f.ConstructionInput,f.Lost,f.ConstructionRecovered,ImportQuantity(f.Id),f.ProvincialSupplied)).ToArray(),
+                f.RecipeInput, f.Produced, f.Exported, f.ConstructionInput,f.Lost,f.ConstructionRecovered,ImportQuantity(f.Id),f.ProvincialSupplied,f.FinalUse)).ToArray(),
             offers,
             _settlements.ToArray(), _population, _unemployed,
             _economy.InitialMoney, _economy.ExternalIn, _economy.ExternalOut, LandViews(), BuildingViews(),
@@ -495,7 +497,7 @@ public sealed partial class SimulationEngine
             view.MarketBids.Where(b => b.Buyer == actorId).ToArray(),
             view.MarketAllocations.Where(a => a.Buyer == actorId || a.Seller == actorId).ToArray(), Market, view.BuyOffers.Where(o => o.Status == "Open" || o.Buyer == actorId).ToArray(),
             view.SupplyRequests.Where(r => r.Supplier == actorId).ToArray(),
-            view.DeliveryContracts.Where(d => d.Supplier == actorId || d.Buyer == actorId).ToArray(), Delivery, view.Logistics.Where(l => l.OwnerId == actorId).ToArray(), Logistics, _controllerBatchPrices??PublicCapitalPrices(false), _controllerBatchHistory??PublicCapitalPrices(true), ObserveElections(actorId), ObserveSupport(actorId), _controllerBatchEconomy??PublicEconomy()) { Resources = _controllerBatchResources??ResourceSites(),Negotiations=ObserveNegotiations(actorId),NegotiationRules=NegotiationRules,TradingParticipants=TradingParticipants() };
+            view.DeliveryContracts.Where(d => d.Supplier == actorId || d.Buyer == actorId).ToArray(), Delivery, view.Logistics.Where(l => l.OwnerId == actorId).ToArray(), Logistics, _controllerBatchPrices??PublicCapitalPrices(false), _controllerBatchHistory??PublicCapitalPrices(true), ObserveElections(actorId), ObserveSupport(actorId), _controllerBatchEconomy??PublicEconomy()) { CityDemand = CityDemand, Resources = _controllerBatchResources??ResourceSites(),Negotiations=ObserveNegotiations(actorId),NegotiationRules=NegotiationRules,TradingParticipants=TradingParticipants() };
     }
     public string ComputeStateHash() => ComputeStateHash(Inspect());
 
@@ -515,6 +517,7 @@ public sealed partial class SimulationEngine
         if(InspectDevelopment() is {} development)payload=new{Payload=payload,Development=development};
         if(CaptureStartingSpecializations() is { } chosen)payload=new{Payload=payload,StartingSpecializations=chosen};
         if(CaptureProvincialSupport() is { } program)payload=new{Payload=payload,ProvincialSupport=program};
+        if(_basket is not null)payload=new{Payload=payload,CityBasket=_basket};
         if(CaptureHandcarts() is { } carts)payload=new{Payload=payload,Handcarts=carts};
         // Срок удержания зависит от последнего оплаченного тика группы. Индекс
         // восстанавливается из журнала, дублировать дату в каждом срезе найма не нужно.
