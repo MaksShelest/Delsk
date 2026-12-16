@@ -7,7 +7,7 @@ using Simulation.Hosting;
 if (args.FirstOrDefault() == "--investment-e54") return InvestmentStudy.Run(args);
 if (args is ["--observe-wait",var checkpointFile,var length] && int.TryParse(length,out int duration))
     return EconomySeries.ObserveWait(checkpointFile,duration);
-if (args.FirstOrDefault() is "--study-e52" or "--study-e53") return EconomySeries.Run(args);
+if (args.FirstOrDefault() is "--study-e52" or "--study-e53" or "--study-e55") return EconomySeries.Run(args);
 
 if (args.FirstOrDefault() is "--export-i6c8-profiles" or "--study-i6c8d" or "--study-lab-economy") return I6C8DEconomyStudy.Run(args);
 if (args is ["--resource-trial", var trialPath]) return ResourceTrial.Run(trialPath);

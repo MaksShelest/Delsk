@@ -11,7 +11,7 @@ internal sealed class EconomySeries
 {
     private sealed class Actor
     {
-        public Dictionary<string, long> Metrics { get; } = new();
+        public Dictionary<string, long> Metrics { get; private set; } = new();
         public Dictionary<string, long> First { get; } = new();
         public string Goal { get; set; } = "";
         public Cell Position { get; set; }
@@ -20,6 +20,12 @@ internal sealed class EconomySeries
         internal long Restocked;
         internal string Handling = "";
 
+        public Actor ForReport()
+        {
+            var a = (Actor)MemberwiseClone();
+            a.Metrics = new(Metrics);
+            return a;
+        }
         public void Add(string key, long n = 1) => Metrics[key] = checked(Metrics.GetValueOrDefault(key) + n);
         public void Mark(string key, long tick) => First.TryAdd(key, tick);
     }
@@ -282,7 +288,8 @@ internal sealed class EconomySeries
 
     public static int Run(string[] args)
     {
-        bool watch = args[0] == "--study-e53";
+        bool segments = args[0] == "--study-e55";
+        bool watch = segments || args[0] == "--study-e53";
         int interval = 0;
         var mode = watch && args.Length >= 7 ? args[6].Split('@',2) : [args.ElementAtOrDefault(6) ?? ""];
         if (!(args.Length == 9 || watch && args.Length == 10 && int.TryParse(args[9],out interval) && interval > 0) || !ulong.TryParse(args[3],out ulong seed) || !int.TryParse(args[4],out int count)
@@ -370,49 +377,65 @@ internal sealed class EconomySeries
                 }
             }
             else if (engine.WaitingForBallots && !session.PumpVoting()) throw new InvalidOperationException("Voting stalled");
+            if (segments && engine.Tick < ticks && engine.Tick % 10000 == 0)
+            {
+                // Каждый срез проверяется независимо. Мир и контроллеры продолжают тот же прогон.
+                series.timer.Stop();
+                var start = Process.GetCurrentProcess().TotalProcessorTime;
+                WriteResult(args[8]+"."+engine.Tick+".json");
+                cpu += Process.GetCurrentProcess().TotalProcessorTime - start;
+                series.timer.Start();
+            }
         }
         series.timer.Stop();
-        var w = engine.Inspect();
-        var ledger = engine.Ledger();
-        foreach (var p in w.Participants.Where(p => p.Id.Value != 1))
-        {
-            var a = series.actors[p.Id.Value];
-            foreach (var r in ledger)
-            {
-                string reason = r.Reason.Split(':')[0];
-                if (r.DebitAccount == p.AccountId) { a.Add("out."+reason,r.AmountMinor); a.Add("out",r.AmountMinor); }
-                if (r.CreditAccount == p.AccountId) { a.Add("in."+reason,r.AmountMinor); a.Add("in",r.AmountMinor); }
-            }
-            if (a.Metrics["initial"] + a.Metrics.GetValueOrDefault("in") - a.Metrics.GetValueOrDefault("out") != a.Metrics["cash"])
-                throw new InvalidOperationException("Ledger mismatch");
-        }
-        var result = new
-        {
-            seed, count, ticks, mode = args[6], recording = args[7], map = map.Id, profile = profile.Id,
-            profileSha = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(args[2]))),
-            w.ConfigHash, hash = engine.ComputeStateHash(),
-            commands = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(session.CommandTape,SimulationJson.Options))),
-            cpuMs = (long)(Process.GetCurrentProcess().TotalProcessorTime - cpu).TotalMilliseconds,
-            ms = series.timer.ElapsedMilliseconds, peakMiB = Process.GetCurrentProcess().PeakWorkingSet64 / 1048576,
-            movement = watch ? series.movement.Capture() : null, series.delays,series.idleTicks,series.vehicleTicks,
-            start = game.Scenario.Participants.Select(p=>new{p.Id,p.Position}),
-            industrial = series.industrial.History,
-            trade = watch && series.diagnostics ? series.trade : null,
-            ledgerReview = watch ? CityLedgerReview.Review(game.Scenario,engine,w,ledger) : null,
-            series.windows, phaseMs = times.OrderByDescending(x => x.Value).Take(15).ToDictionary(x => x.Key,x => x.Value*1000/Stopwatch.Frequency), game.Scenario.StartingSpecializationRoster, series.actors,
-            xp = series.actors.Keys.SelectMany(id => engine.DevelopmentOf(new(id))!.Experience),
-            w.Enterprises, w.Equipment, w.Logistics,
-            w.Participants,w.Flows,series.harvest,series.areas, electionResults = w.Elections.Results,
-            remaining = engine.ResourceSites().GroupBy(r => series.Zone(r.Position.X)+"."+r.ItemId)
-                .ToDictionary(g => g.Key,g => g.Sum(r => r.Stock)),
-            capital = series.actors.Keys.Select(id => engine.CapitalOf(new(id))),
-            w.DeliveryContracts, w.MarketAllocations,
-
-            plans = session.ControllerStates.Where(c => c.Actor.Value != 1)
-                .Select(c => JsonSerializer.Deserialize<Agents.Algorithmic.AlgorithmState>(c.StateJson,SimulationJson.Options)?.Business), stock = w.Inventories.Where(i => i.Stock.Length > 0),
-            w.InitialMoneyMinor,w.ExternalMoneyInMinor,w.ExternalMoneyOutMinor,w.Accounts,w.Population,w.Unemployed
-        };
-        File.WriteAllBytes(args[8],JsonSerializer.SerializeToUtf8Bytes(result,SimulationJson.Options));
+        WriteResult(args[8]);
         return 0;
+
+        void WriteResult(string file)
+        {
+            var actors = series.actors.ToDictionary(p=>p.Key,p=>p.Value.ForReport());
+            var w = engine.Inspect();
+            var ledger = engine.Ledger();
+            foreach (var p in w.Participants.Where(p => p.Id.Value != 1))
+            {
+                var a = actors[p.Id.Value];
+                foreach (var r in ledger)
+                {
+                    string reason = r.Reason.Split(':')[0];
+                    if (r.DebitAccount == p.AccountId) { a.Add("out."+reason,r.AmountMinor); a.Add("out",r.AmountMinor); }
+                    if (r.CreditAccount == p.AccountId) { a.Add("in."+reason,r.AmountMinor); a.Add("in",r.AmountMinor); }
+                }
+                if (a.Metrics["initial"] + a.Metrics.GetValueOrDefault("in") - a.Metrics.GetValueOrDefault("out") != a.Metrics["cash"])
+                    throw new InvalidOperationException("Ledger mismatch");
+            }
+            var result = new
+            {
+                seed, count, ticks=engine.Tick, mode = args[6], recording = args[7], map = map.Id, profile = profile.Id,
+                profileSha = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(args[2]))),
+                w.ConfigHash, hash = engine.ComputeStateHash(),
+                commands = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(session.CommandTape,SimulationJson.Options))),
+                cpuMs = (long)(Process.GetCurrentProcess().TotalProcessorTime - cpu).TotalMilliseconds,
+                ms = series.timer.ElapsedMilliseconds, peakMiB = Process.GetCurrentProcess().PeakWorkingSet64 / 1048576,
+                movement = watch ? series.movement.Capture() : null, series.delays,series.idleTicks,series.vehicleTicks,
+                start = game.Scenario.Participants.Select(p=>new{p.Id,p.Position}),
+                industrial = series.industrial.History,
+                trade = watch && series.diagnostics ? series.trade : null,
+                ledgerReview = watch ? CityLedgerReview.Review(game.Scenario,engine,w,ledger) : null,
+                series.windows, phaseMs = times.OrderByDescending(x => x.Value).Take(15).ToDictionary(x => x.Key,x => x.Value*1000/Stopwatch.Frequency), game.Scenario.StartingSpecializationRoster, actors,
+                xp = series.actors.Keys.SelectMany(id => engine.DevelopmentOf(new(id))!.Experience),
+                w.Enterprises, w.Equipment, w.Logistics,
+                w.Participants,w.Flows,series.harvest,series.areas, electionResults = w.Elections.Results,
+                remaining = engine.ResourceSites().GroupBy(r => series.Zone(r.Position.X)+"."+r.ItemId)
+                    .ToDictionary(g => g.Key,g => g.Sum(r => r.Stock)),
+                capital = series.actors.Keys.Select(id => engine.CapitalOf(new(id))),
+                w.DeliveryContracts, w.MarketAllocations,
+
+                plans = session.ControllerStates.Where(c => c.Actor.Value != 1)
+                    .Select(c => JsonSerializer.Deserialize<Agents.Algorithmic.AlgorithmState>(c.StateJson,SimulationJson.Options)?.Business), stock = w.Inventories.Where(i => i.Stock.Length > 0),
+                w.InitialMoneyMinor,w.ExternalMoneyInMinor,w.ExternalMoneyOutMinor,w.Accounts,w.Population,w.Unemployed
+            };
+            using var output = new FileStream(file,FileMode.CreateNew);
+            JsonSerializer.Serialize(output,result,SimulationJson.Options);
+        }
     }
 }
