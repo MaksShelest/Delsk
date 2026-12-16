@@ -4,6 +4,20 @@ namespace Agents.Algorithmic;
 
 public sealed partial class AlgorithmicController
 {
+    private Cell DeliveryPoint(ControllerObservation o, DeliveryContractView contract, Cell from)
+    {
+        if (contract.Buyer is null || o.Economics?.EnterpriseSupply is not { CityPlanning:true, CurbsideDelivery:true } ||
+            o.Map.MovementPublicRoad.IsDefaultOrEmpty || from == contract.Position) return contract.Position;
+        // Тот же коридор, что использует AccessFor. Выбор соседнего подхода
+        // меняется после отказа маршрута, без чтения чужих машин или решений.
+        var points = o.Map.MovementPublicRoad.Where(c =>
+                Math.Abs(c.X-contract.Position.X)+Math.Abs(c.Z-contract.Position.Z)==1)
+            .OrderBy(c => Math.Abs(c.X-from.X)+Math.Abs(c.Z-from.Z)).ThenBy(c=>c.Z).ThenBy(c=>c.X).ToArray();
+        if (points.Length == 0) return contract.Position;
+        int n = (int)(o.Tick / Math.Max(1,_state.Settings.BlockedRetryTicks)) % points.Length;
+        return points.Contains(from) ? from : points[n];
+    }
+
     private IEnumerable<Candidate> ContractCandidates(ControllerObservation o)
     {
         var carrier=Carrier(o);long volume=FreeVolume(carrier);
@@ -31,9 +45,9 @@ public sealed partial class AlgorithmicController
             if(q<=0)continue;
             var steps=new List<PlanStep>();Cell position=o.Participant.Position;
             if(carried<q){var fetch=Fetch(o,c.ItemId,q-carried,out position);if(fetch is null){q=Math.Min(q,carried);if(q<=0)continue;}else steps.AddRange(fetch);}
-            Move(steps,position,c.Position);steps.Add(new(new(ActionKind.DeliverContract,ContractId:c.Id,Quantity:q)));
+            Move(steps,position,DeliveryPoint(o,c,position));steps.Add(new(new(ActionKind.DeliverContract,ContractId:c.Id,Quantity:q)));
             if(PlanTicks(o,steps)>c.DeadlineTick-o.Tick && q>carried && carried>0)
-            {q=Math.Min(carried,c.UnprovidedQuantity);steps.Clear();Move(steps,o.Participant.Position,c.Position);steps.Add(new(new(ActionKind.DeliverContract,ContractId:c.Id,Quantity:q)));}
+            {q=Math.Min(carried,c.UnprovidedQuantity);steps.Clear();Move(steps,o.Participant.Position,DeliveryPoint(o,c,o.Participant.Position));steps.Add(new(new(ActionKind.DeliverContract,ContractId:c.Id,Quantity:q)));}
             if(PlanTicks(o,steps)<=c.DeadlineTick-o.Tick)
                 yield return new("DeliverContract",c.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),1000000-c.DeadlineTick+o.Tick,steps.ToArray());
         }

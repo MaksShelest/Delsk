@@ -73,6 +73,14 @@ public sealed partial class AlgorithmicController
         var e = o.Enterprises[0];
         var store = Inventory(o,e.InputId);
         var finished = Inventory(o,e.OutputId);
+        if (rules.CityPlanning && recipe.Id == "mill_flour" && !HasObligations(o) &&
+            !o.Development.Preparing.Contains(e.Id.Value))
+        {
+            if (Bakery(o,e,store,finished,funds) is { } bakery) return bakery;
+            if (e.RecipeId == "bake_bread" && (e.BatchId != 0 ||
+                e.Enabled && Free(store,"flour") >= o.Map.Recipes.Single(r => r.Id == e.RecipeId).Ingredients[0].Quantity &&
+                e.ReasonCode != "NoMoney")) return null;
+        }
         if (e.RecipeId != recipe.Id && e.BatchId == 0)
             return e.Enabled ? One("SwitchLine",recipe.Id,1,new(ActionKind.SetProductionEnabled,Enterprise:e.Id,Enabled:false))
                 : One("SelectRecipe",recipe.Id,1,new(ActionKind.SetRecipe,Enterprise:e.Id,RecipeId:recipe.Id));
@@ -85,9 +93,12 @@ public sealed partial class AlgorithmicController
         long sale = Free(bag,product);
         var orders = o.CapitalOffers.Where(x => x.ItemId == product && x.RemainingQuantity > 0 &&
             (x.ExpiresAtTick is null || x.ExpiresAtTick > o.Tick)).OrderByDescending(x => x.UnitPriceMinor).ThenBy(x => x.Id).ToArray();
-        long demand = orders.Sum(x => x.RemainingQuantity);
+        var city = rules.CityPlanning ? CityBid(o,product) : null;
+        long demand = orders.Sum(x => x.RemainingQuantity) + (city?.Quantity ?? 0);
         if (sale > 0)
         {
+            if (city is not null && city.UnitPriceMinor >= (orders.FirstOrDefault()?.UnitPriceMinor ?? 0))
+                return At(o,content.Terminal,"SellCityGoods",product,SellToCity(city,sale));
             if (orders.FirstOrDefault() is { } offer)
                 return At(o,offer.Position,"SellCarried",product,new(ActionKind.SellAvailableToCapital,
                     ItemId:product,Quantity:Math.Min(offer.RemainingQuantity,sale),OfferId:offer.Id));
@@ -140,15 +151,20 @@ public sealed partial class AlgorithmicController
             available = recipe.OutputQuantity;
         bool full = take > 0 && take == FreeVolume(bag)/Volume(o,product);
         bool needed = funds < 0 || FreeVolume(finished) < recipe.OutputQuantity * Volume(o,product);
-        if (building && product == "plank" && !needed && funds >= _state.Business!.Saving) available = 0;
+        bool keepMaterial = product == "plank" || rules.CityPlanning && product == "gravel";
+        if (building && keepMaterial && !needed && funds >= _state.Business!.Saving) available = 0;
         if (industrial && !building && o.Development.Preparing.Contains(e.Id.Value)) return null;
         bool committed = building && funds >= _state.Business!.Saving;
         if (industrial && !committed && !o.OwnSupplyRequests.Any() &&
             !o.OwnDeliveryContracts.Any(c => c.Supplier == Actor && c.ClosedTick is null) &&
+            (city is null || city.UnitPriceMinor < (orders.FirstOrDefault()?.UnitPriceMinor ?? 0) ||
+             city.Quantity < Math.Min(held,recipe.OutputQuantity)) &&
             DispatchOrder(o,e,recipe,finished,orders,funds) is { } order) return order;
         if (rules.IndustrialPlanning && rules.Replenish && !committed && !needed && !full && available > 0 &&
             e.CompletedBatches > 1 && demand > held &&
             Restock(o,rules,e,recipe,store,finished,demand,Math.Max(0,funds)) is { } priority) return priority;
+        if (rules.CityPlanning && !committed && !needed && SupplyNeighbour(o,e,recipe,funds) is { } neighbour)
+            return neighbour;
         if (available > 0 && (needed || full || held >= recipe.OutputQuantity || rules.IndustrialPlanning))
         {
             var steps = new List<PlanStep>();
@@ -157,7 +173,7 @@ public sealed partial class AlgorithmicController
             Move(steps,finished.Position,content.Terminal);
             return new("SellOutput",product,1,steps.ToArray());
         }
-        if (industrial && committed && product != "plank")
+        if (industrial && committed && !keepMaterial)
         {
             // Резерв для оплаченной доставки уже вычтен из свободного места.
             // Пока ждём поставщика, работающую линию можно снабжать на остаток денег.
@@ -216,6 +232,13 @@ public sealed partial class AlgorithmicController
                 delay += HandlingTicks(o,Math.Min(limit,part.Quantity)*Volume(o,item)) + _state.Settings.DecisionIntervalTicks;
             long target = part.Quantity*SupplyTarget(input.Capacity/batchVolume,delay,cycle,staff,sales,
                 funds/Math.Max(1,cost),room,rules.Replenish);
+            if (rules is { CityPlanning:true, Replenish:true, Continuous: { } limitRules })
+            {
+                long preferred = CityBuffer(limitRules,delay,cycle,staff);
+                long roomAndCash = Math.Min(room,Math.Max(1,funds/Math.Max(1,cost)));
+                target = part.Quantity*Math.Min(input.Capacity/batchVolume,
+                    Math.Min(preferred,Math.Min(roomAndCash,Math.Max(1,sales))));
+            }
             long pending = Incoming(item);
             long missing = target-Free(input,item)-pending;
             ResearchObserver?.Invoke(new(o.Tick,Actor.Value,"Stock","SupplyProduction",item,Building:e.Id.Value,
@@ -253,6 +276,8 @@ public sealed partial class AlgorithmicController
                 PersonalSupplyStore(o,i.Id) && Reachable(o,i.Position) && Distance(o.Map,i.Position,input.Position) >= 0))
                 Compare(bin.Position,bin,Math.Min(q,Free(bin,item)),0);
             foreach (var (site,_) in sites) Compare(site.Position,null,Math.Min(q,site.Stock-site.Reserved),0);
+            if (rules is { CityPlanning:true, Replenish:true, Continuous: { } supply } &&
+                LocalStandingOrder(o,e,recipe,unit,cost,demand,funds,supply) is { } standing) return standing;
             if (Procure(o,input,item,missing,funds,unit) is { } paid) return paid;
             if (best is not null) return best;
         }
