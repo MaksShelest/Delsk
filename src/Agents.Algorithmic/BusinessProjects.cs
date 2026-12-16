@@ -51,7 +51,8 @@ public sealed partial class AlgorithmicController
                 Source:t.Source,Destination:t.Destination,ItemId:item,Quantity:t.Quantity,ServiceQuote:q.Token));
             unit = fee;
         }
-        if (o.OwnMarketBids.IsEmpty)
+        bool industrial = o.Economics?.EnterpriseSupply is { IndustrialPlanning:true,UseLegacyInvestment:false };
+        if (o.OwnMarketBids.IsEmpty && (!industrial || _state.Settings.TradeEnabled))
         foreach (var lot in o.MarketOffers.Where(m => m.ItemId == item && m.Status == MarketOfferStatus.Collecting &&
             m.Seller != Actor && m.CreatedTick <= o.Tick && m.CutoffTick > o.Tick && CanTradeWith(o,m.Seller)))
         {
@@ -61,7 +62,7 @@ public sealed partial class AlgorithmicController
             long time = TravelTicks(o,o.Participant.Position,lot.Position) + TravelTicks(o,lot.Position,input.Position)
                 + o.Map.TradeWindowTicks + 2*HandlingTicks(o,quantity*Volume(o,item));
             long cost = lot.BasePriceMinor + time*_state.Settings.BaseWageMinor/quantity;
-            if (cost >= unit || lot.BasePriceMinor > BasePrice(o,item)) continue;
+            if (cost >= unit || lot.BasePriceMinor > (industrial ? BuyLimit(o,item) : BasePrice(o,item))) continue;
             best = One("BuyInputs",item,1,new(ActionKind.SubmitBuyRequest,MarketOfferId:lot.Id,Quantity:quantity,
                 MaximumPriceMinor:lot.BasePriceMinor));
             unit = cost;
@@ -75,9 +76,16 @@ public sealed partial class AlgorithmicController
         building = false;
         var d = o.Development!;
         var b = o.Buildings.Single(x => x.Id.Value == e.Id.Value);
-        var next = o.BuildingTypes.Single(t => t.Id == b.TypeId).Levels.FirstOrDefault(l => l.Level == e.Level+1);
+        var type = o.BuildingTypes.Single(t => t.Id == b.TypeId);
+        bool industrial = o.Economics?.EnterpriseSupply is { IndustrialPlanning:true,UseLegacyInvestment:false };
+        var current = type.Levels.Single(l => l.Level == e.Level);
+        if (industrial && e.Installations.Length > 0) return null;
+        bool install = industrial && type.WorkshopOutfit is not null && e.Workshops.Length < current.WorkshopSlots;
+        var next = install
+            ? current with { PriceMinor = type.WorkshopOutfit!.PriceMinor, Materials = type.WorkshopOutfit.Materials }
+            : type.Levels.FirstOrDefault(l => l.Level == e.Level+1);
         long xp = d.Experience.Single(x => x.Industry == b.TypeId).Total;
-        if (next is null || !d.Rules.CanConstructLevel(b.TypeId,next.Level,xp))
+        if (next is null || !install && !d.Rules.CanConstructLevel(b.TypeId,next.Level,xp))
         {
             if (_state.Business!.Goal == "Expansion") Goal(o,e,"",0,default,"LevelChanged");
             if (next is not null) ResearchObserver?.Invoke(new(o.Tick,Actor.Value,"NotGenerated","ExpandEnterprise",
@@ -89,7 +97,9 @@ public sealed partial class AlgorithmicController
         bool preparing = d.Preparing.Contains(b.Id.Value);
         var costs = next.Materials;
         long owned(string item) => o.Inventories.Sum(i => Free(i,item)) + FreightDue(o,input.Id,item)
-            + o.OwnDeliveryContracts.Where(c => c.Buyer == Actor && c.ItemId == item && c.ClosedTick is null).Sum(c => c.RemainingQuantity);
+            + o.OwnDeliveryContracts.Where(c => c.Buyer == Actor && c.ItemId == item && c.ClosedTick is null).Sum(c => c.RemainingQuantity)
+            + (industrial ? o.BuyOffers.Where(l => l.Buyer == Actor && l.Status == "Open" && l.DestinationInventory == input.Id &&
+                l.ItemId == item).Sum(l => l.RemainingQuantity) : 0);
         long budget = next.PriceMinor;
         foreach (var m in costs)
         {
@@ -129,6 +139,29 @@ public sealed partial class AlgorithmicController
                     return At(o,input.Position,"ExpandEnterprise","MakeRoom:"+raw,StockTransfer(input,bag,raw,take).Action);
             }
         }
+        if (industrial && _state.Settings.TradeEnabled && _state.Settings.FutureContractsEnabled &&
+            o.TradingParticipants.Contains(Actor) && o.TradingParticipants.Length > 1)
+        {
+            // До покупки у терминала публикуем конечную заявку с доставкой.
+            // Деньги резервирует Core. Открытая часть, договор и приёмка
+            // последовательно заменяют друг друга в расчёте остатка.
+            foreach (var m in costs)
+            {
+                if (m.ItemId == recipe.OutputItem || o.OwnMarketBids.Length > 0) continue;
+                long missing = Math.Min(m.Quantity-owned(m.ItemId),FreeVolume(input)/Volume(o,m.ItemId));
+                var import = market.Rules.Imports.FirstOrDefault(i => i.ItemId == m.ItemId);
+                if (missing <= 0 || import is null ||
+                    o.BuyOffers.Any(l => l.Buyer == Actor && l.ItemId == m.ItemId &&
+                        (l.Status == "Open" || o.Tick-l.ExpiresAtTick < o.DeliveryRules.OfferTtlTicks))) continue;
+                long price = Math.Min(import.UnitPriceMinor-1, BuyLimit(o,m.ItemId));
+                if (price <= BasePrice(o,m.ItemId)) continue;
+                // Нет оснований ждать все строительные товары разом.
+                // Сначала интересует продукция стартовых цехов.
+                if (!StartingSpecializations.Directions.Any(s => s.OutputItem == m.ItemId)) continue;
+                return One("PostInputOffer",m.ItemId,1,new(ActionKind.CreateBuyOffer,ItemId:m.ItemId,
+                    Destination:input.Id,Quantity:missing,UnitPriceMinor:price));
+            }
+        }
         foreach (var m in costs.OrderByDescending(m => Free(bag,m.ItemId) > 0))
         {
             string item = m.ItemId;
@@ -140,7 +173,8 @@ public sealed partial class AlgorithmicController
             var source = o.Inventories.Where(i => i.Id != input.Id && i.Id != bag.Id && Free(i,item)>0)
                 .OrderBy(i => Distance(o.Map,input.Position,i.Position)).ThenBy(i => i.Id.Value).FirstOrDefault();
             long limit = market.Rules.Imports.FirstOrDefault(x => x.ItemId == item)?.UnitPriceMinor ?? BasePrice(o,item);
-            if (item != recipe.OutputItem && Procure(o,input,item,deficit-FreightDue(o,input.Id,item),funds-budget,limit) is { } service)
+            long procure = industrial ? m.Quantity-owned(item) : deficit-FreightDue(o,input.Id,item);
+            if (item != recipe.OutputItem && Procure(o,input,item,procure,funds-budget,limit) is { } service)
                 return service;
             if (source is not null)
             {
@@ -161,6 +195,11 @@ public sealed partial class AlgorithmicController
                 return At(o,market.Terminal,"ExpandEnterprise","Import:"+item,new(ActionKind.BuyImport,ItemId:item,Quantity:order));
         }
         if (volume > 0 || system?.Trip is not null) return null;
+        if (install)
+        {
+            Goal(o,e,"",0,default,"PaidWorkshop");
+            return At(o,input.Position,"OutfitWorkshop",recipe.Id,new(ActionKind.OutfitWorkshop,Enterprise:e.Id));
+        }
         if (!preparing && e.Workshops.Any(w => w.Enabled || w.BatchId != 0))
             return One("ExpandEnterprise","FinishBatches",1,new(ActionKind.PrepareEnterpriseExpansion,Building:b.Id));
         if (e.Workshops.Any(w => w.Enabled || w.BatchId != 0) || e.Installations.Length > 0) return null;

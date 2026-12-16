@@ -29,6 +29,9 @@ public sealed partial class AlgorithmicController
     {
         if (system.VehicleId == 0 || !e.Enabled || o.Equipment.IsEmpty ||
             o.Development?.Preparing.Contains(e.Id.Value) == true ||
+            o.Economics?.EnterpriseSupply is { IndustrialPlanning:true,UseLegacyInvestment:false } &&
+            _state.Business is { Goal:"Expansion" } plan && plan.Level == e.Level &&
+            o.Account.AvailableMinor >= plan.Saving + OperatingReserve(o) ||
             o.Development?.Projects.Any(p => p.BuildingId == e.Id.Value) == true) return null;
 
         // Один прямой маршрут на машину. SetTransportRoute заменяет его, поэтому
@@ -59,6 +62,7 @@ public sealed partial class AlgorithmicController
     private IEnumerable<Candidate> LogisticsCandidates(ControllerObservation o)
     {
         if(!_state.Settings.LogisticsEnabled)yield break;
+        bool industrial = o.Economics?.EnterpriseSupply is { IndustrialPlanning:true,UseLegacyInvestment:false };
         foreach(var e in o.Enterprises)
         {
             var r=o.Map.Recipes.Single(r=>r.Id==e.RecipeId);var output=Inventory(o,e.OutputId);var input=Inventory(o,e.InputId);
@@ -70,7 +74,7 @@ public sealed partial class AlgorithmicController
                 .OrderBy(b=>Distance(o.Map,output.Position,b.Position)).ThenBy(b=>b.Id.Value).FirstOrDefault();
             if(system is null)
             {
-                if(!UsesStrategicMedium && o.Account.AvailableMinor>=checked(o.LogisticsRules.PurchasePriceMinor+_state.Settings.CashReserveMinor) &&
+                if(!industrial && !UsesStrategicMedium && o.Account.AvailableMinor>=checked(o.LogisticsRules.PurchasePriceMinor+_state.Settings.CashReserveMinor) &&
                     (Free(output,r.OutputItem)>=r.OutputQuantity || e.CompletedBatches>0) && (contract is not null || destination is not null))
                 {
                     if(o.Fleet is not null){var fleet=AcquireFleetLogistics(o,e,output.Position);if(fleet is not null)yield return fleet;continue;}
@@ -82,8 +86,12 @@ public sealed partial class AlgorithmicController
             if(contract is not null)
             {
                 if(!system.Queue.Any(j=>j.ContractId==contract.Id && j.Enabled))
+                {
+                    if (industrial && system.Trip is { InboundSource.Value:0 }) continue;
                     yield return One("ConfigureContract",contract.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),800000,
-                        new(ActionKind.QueueLogisticsJob,Logistics:system.Id,ContractId:contract.Id,Enabled:true));
+                        new(industrial ? ActionKind.SetLogisticsContract : ActionKind.QueueLogisticsJob,
+                            Logistics:system.Id,ContractId:contract.Id,Enabled:true));
+                }
                 else if(!system.Enabled)yield return One("ConfigureContract","EnableOutput",790000,new(ActionKind.SetLogisticsEnabled,Logistics:system.Id,Direction:LogisticsDirection.Output,Enabled:true));
             }
             if(contract is not null)continue;
@@ -95,7 +103,7 @@ public sealed partial class AlgorithmicController
                 continue;
             }
             if (ExtractionRoute(o,system,e,input,r) is { } supply) yield return supply;
-            if(!UsesStrategicMedium && destination is not null && Free(output,r.OutputItem)>0)
+            if(!industrial && !UsesStrategicMedium && destination is not null && Free(output,r.OutputItem)>0)
             {
                 if(!system.Queue.Any(j=>j.OwnDestination==destination.InputId && j.Enabled))
                     yield return One("ConfigureOutput",destination.Id.ToString(),200000,new(ActionKind.QueueLogisticsJob,Logistics:system.Id,Destination:destination.InputId,Enabled:true));
