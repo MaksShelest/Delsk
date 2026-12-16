@@ -57,6 +57,14 @@ public partial class RouteEditor : VBoxContainer
         {
             var system=view.Logistics.SingleOrDefault(l=>l.EnterpriseId.Value==_object);
             _status.Text=system is null?L("Назначьте предприятию машину в автопарке, затем выберите точки доставки.","Assign a vehicle to this enterprise in Fleet, then choose delivery endpoints."):GameUi.Reason(_language,system.ReasonCode);
+            if(system is not null&&view.Fleet?.Vehicles.FirstOrDefault(v=>v.Vehicle.Id==system.VehicleId) is {} assigned)
+            {
+                var traffic=view.Roads?.OwnTraffic.FirstOrDefault(t=>t.VehicleId==system.VehicleId);
+                bool ahead=traffic is { WaitingSince:>0 }&&traffic.Index+1<traffic.Path.Length&&
+                    traffic.Path[traffic.Index+1]==view.Participant.Position;
+                if(ahead||assigned.Position==view.Participant.Position)
+                    _status.Text+="\n"+L("Отойдите от машины, чтобы освободить выезд.","Move away from the vehicle to clear its exit.");
+            }
             _fleet.Visible=system is null;
             var sources=view.Inventories.Where(i=>view.Buildings.Any(b=>b.InputId==i.Id||b.OutputId==i.Id)||(view.Equipment??[]).Any(e=>e.StorageId==i.Id)).ToArray();
             var destinations=view.Inventories.Where(i=>view.Buildings.Any(b=>b.InputId==i.Id)).ToArray();string key=string.Join(',',sources.Select(i=>$"{i.Id.Value}:{i.Position}"))+"|"+string.Join(',',destinations.Select(i=>i.Id.Value));

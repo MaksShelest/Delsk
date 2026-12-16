@@ -204,7 +204,7 @@ public partial class PresentationStage : Node3D
         }
         if (WorldSkins.Nature is {} nature) ShowResources(frame,nature);
         _shown=frame;_ownership=ownership;
-        ShowWarehouseStock(frame);ShowLand(frame,ownership);ShowRoads(frame);ShowFleet(frame,snap,appearanceChanged);ShowRoadEquipment(frame,snap,appearanceChanged);
+        ShowWarehouseStock(frame);ShowLand(frame,ownership);ShowRoads(frame);ShowFleet(frame,snap,appearanceChanged,language);ShowRoadEquipment(frame,snap,appearanceChanged);
         var liveActors = new System.Collections.Generic.HashSet<long>();
         foreach (var actor in frame.Actors)
         {

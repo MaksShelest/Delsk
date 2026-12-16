@@ -109,7 +109,9 @@ public partial class DevelopmentPanel : VBoxContainer
                         }
                         if(missing.Count>0)_status.Text+="\n"+L("Не хватает для расширения · ","Still required · ")+string.Join(", ",missing);
                         bool idle=e.Workshops.All(w=>!w.Enabled&&w.BatchId==0)&&e.Installations.Length==0;
-                        if(!idle&&!preparing)_status.Text+="\n"+L("Подготовка остановит цеха после текущих партий. Дождитесь окончания монтажа.","Preparation stops workshops after their current batches. Wait for installations to finish.");
+                        if(e.Workshops.Any(w=>w.Enabled||w.BatchId!=0)&&!preparing)
+                            _status.Text+="\n"+L("Подготовка остановит цеха после текущих партий.","Preparation stops workshops after their current batches.");
+                        if(e.Installations.Length>0)_status.Text+="\n"+L("Дождитесь окончания монтажа.","Wait for installations to finish.");
                         bool ready=missing.Count==0&&idle;
                         Button("expand",L("Оплатить расширение до ","Pay for expansion to ")+next.Level,new(ActionKind.UpgradeBuilding,Building:b.Id,Quantity:next.Level),ready);
                     }
