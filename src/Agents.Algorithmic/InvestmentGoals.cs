@@ -310,7 +310,10 @@ public sealed partial class AlgorithmicController
                 if (imports is null || stock is null || stock.Remaining == 0 || !Reachable(o, imports.Terminal)) continue;
                 steps = [];
                 Move(steps, o.Participant.Position, imports.Terminal);
-                steps.Add(new(new(ActionKind.BuyImport, ItemId: material.ItemId, Quantity: Math.Min(quantity, stock.Remaining))));
+                long ceiling = imports.Rules.Trade is { Enabled:true }
+                    ? imports.Rules.Imports.Single(i => i.ItemId == material.ItemId).UnitPriceMinor : 0;
+                steps.Add(new(new(ActionKind.BuyImport, ItemId: material.ItemId, Quantity: Math.Min(quantity, stock.Remaining),
+                    MaximumPriceMinor: ceiling)));
             }
             else
             {

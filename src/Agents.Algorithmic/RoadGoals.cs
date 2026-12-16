@@ -58,7 +58,10 @@ public sealed partial class AlgorithmicController
                 if(stock is null)yield break;
                 var price=o.ProductionContent!.Rules.Imports.Single(i=>i.ItemId==missing.ItemId).UnitPriceMinor;
                 if(order.Reward<=normative+quantity*(price-BasePrice(o,missing.ItemId))||o.Account.AvailableMinor<price*quantity+_state.Settings.CashReserveMinor)yield break;
-                var import=new List<PlanStep>();Move(import,o.Participant.Position,o.ProductionContent.Terminal);import.Add(new(new(ActionKind.BuyImport,ItemId:missing.ItemId,Quantity:quantity)));
+                var import=new List<PlanStep>();
+                Move(import,o.Participant.Position,o.ProductionContent.Terminal);
+                import.Add(new(new(ActionKind.BuyImport,ItemId:missing.ItemId,Quantity:quantity,
+                    MaximumPriceMinor:o.ProductionContent.Rules.Trade is { Enabled:true } ? price : 0)));
                 yield return new("BuildRoad","FiniteRoadInput",169000,import.ToArray());yield break;
             }
             if(held>0)quantity=held;

@@ -49,7 +49,10 @@ public sealed partial class AlgorithmicController
             long own=o.Inventories.Sum(i=>Free(i,pair.Key));long missing=Math.Max(0,pair.Value-own);if(missing==0)continue;
             var price=c.Rules.Imports.Single(i=>i.ItemId==pair.Key).UnitPriceMinor;
             long q=Math.Min(stock.Remaining,Math.Min(missing,Math.Max(0,o.Account.AvailableMinor-_state.Settings.CashReserveMinor)/price));if(q<=0)continue;
-            var steps=new List<PlanStep>();Move(steps,o.Participant.Position,c.Terminal);steps.Add(new(new(ActionKind.BuyImport,ItemId:pair.Key,Quantity:q)));
+            var steps=new List<PlanStep>();
+            Move(steps,o.Participant.Position,c.Terminal);
+            steps.Add(new(new(ActionKind.BuyImport,ItemId:pair.Key,Quantity:q,
+                MaximumPriceMinor:c.Rules.Trade is { Enabled:true } ? price : 0)));
             yield return new("BuyImport","FiniteSupply:"+pair.Key,153000,steps.ToArray());
         }
     }
