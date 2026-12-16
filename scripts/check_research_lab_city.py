@@ -14,7 +14,7 @@ from research_city_report import CANONICAL, load_json, report
 from research_experiment import extract_run
 from research_industry import INDICATORS
 from research_lab import Lab, checkpoint_path, economy_source, read
-from research_lab_presets import city_plan, city_timeout, living_plans
+from research_lab_presets import city_plan, city_timeout, living_plans, LIVING_PROFILE
 
 
 def wait_until(predicate, seconds, message):
@@ -100,7 +100,7 @@ def check_city_result(workspace, key, job, ticks):
     if data['population'] is None or data['municipalMinor'] is None:
         raise AssertionError('public-economy.json не попал в отчёт')
     manifest = read(folder/'manifest.json')
-    if manifest.get('economyProfileId') != 'real-economy-v1-3':
+    if manifest.get('economyProfileId') != 'real-economy-v1-4':
         raise AssertionError('Обычная партия взяла не текущий профиль экономики')
     definition = read(folder/'scenario.json')
     if definition.get('id') != 'long_tract_v3' or definition.get('economyProfileId') != manifest['economyProfileId']:
@@ -252,7 +252,7 @@ def check_versions(lab, key):
 
 def run_versions(workspace, ticks):
     lab = Lab(workspace)
-    profile = read(economy_source(city_plan(), workspace))
+    profile = read(economy_source(dict(city_plan(), economy=LIVING_PROFILE), workspace))
     plan = next(item for item in living_plans(profile)[0] if item['id']=='e55-versions')
     plan.update(ticks=ticks, seeds=[42], timeoutSeconds=city_timeout(ticks))
     key = lab.enqueue(plan)
@@ -264,7 +264,7 @@ def run_versions(workspace, ticks):
 
 def run_surfaces(workspace, ticks):
     lab = Lab(workspace)
-    profile = read(economy_source(city_plan(), workspace))
+    profile = read(economy_source(dict(city_plan(), economy=LIVING_PROFILE), workspace))
     plan = next(item for item in living_plans(profile)[0] if item['id']=='e55-road')
     plan.update(ticks=ticks, seeds=[42], timeoutSeconds=city_timeout(ticks))
     key = lab.enqueue(plan)

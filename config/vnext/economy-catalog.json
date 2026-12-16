@@ -1,7 +1,14 @@
 [
   {
+    "id": "real-economy-v1-4", "key": "real-economy-v1-4", "version": "1.4",
+    "status": "current", "choice": 5, "export": "real-v1-4",
+    "name": "Реалистичная экономика 1.4", "nameEn": "Real Economy 1.4",
+    "description": "Выбор отрасли с учётом конкуренции, дополнительное сырьё и торговая лавка с первого дня.",
+    "descriptionEn": "Industry selection based on competition, extra inputs and a market stall from day one."
+  },
+  {
     "id": "real-economy-v1-3", "key": "real-economy-v1-3", "version": "1.3",
-    "status": "current", "choice": 4, "export": "real-v1-3",
+    "status": "historical", "choice": 4, "export": "real-v1-3",
     "name": "Реалистичная экономика 1.3", "nameEn": "Real Economy 1.3",
     "description": "Спрос жителей, продовольственная помощь, регулярные заказы сырья и ограниченная торговля со столицей.",
     "descriptionEn": "Household spending, food assistance, recurring supply orders and limited capital trade."

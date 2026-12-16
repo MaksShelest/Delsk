@@ -373,6 +373,11 @@ public sealed partial class SimulationEngine
             operating = checked(batches * (recipe.RequiredStaff * level.WageMinor * recipe.FullStaffTicks + recipe.EnergyPerBatchMinor));
         }
         foreach (var ingredient in recipe.Ingredients) Add(ingredient.ItemId, checked(batches * ingredient.Quantity), false);
+        if (EconomyRules.StartingSpecializations?.Opening is not null)
+        {
+            var package = StartingSpecializations.Package(_config, actor, industry);
+            Add(package.Item, package.ExtraUnits, false);
+        }
         var lines = quantities.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair =>
         {
             long unit = ProvincialUnit(pair.Key);

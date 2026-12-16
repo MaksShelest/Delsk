@@ -26,6 +26,25 @@ class DesignTests(unittest.TestCase):
         source.start()
         self.addCleanup(source.stop)
 
+    def test_opening_pins_override_fixed_choices_and_default_first_is_automatic(self):
+        profile = read(ROOT/'config/vnext/economy.i4-mobile-equipment.json')
+        profile['world']['rules']['startingSpecializations'] = dict(version=1, opening=dict(version=1))
+        path = self.root/'opening.json'
+        write(path,profile)
+        with patch('research_lab.economy_source', return_value=path):
+            def options(**opening):
+                return expand(dict(self.plan,opening=opening),self.root)[2][0]['ordinary']
+            self.assertNotIn('startingIndustry',options())
+            self.assertEqual('random',options(mode='random')['specializationMode'])
+            self.assertEqual(104,options(maximumPercent=104)['maximumSupportPercent'])
+            self.assertEqual(100,options(bonus=False)['maximumSupportPercent'])
+            self.plan['design']['actors'][0]['industry']='materials'
+            fixed=options(mode='manual',frozen=['food','woodworking','dairy','food'])
+            self.assertEqual(['food','materials','dairy','food'],[a['industryId'] for a in fixed['specializationRoster']])
+            for bad in [dict(mode='manual'),dict(maximumPercent=121),dict(bonus='yes'),dict(frozen=['dairy'])]:
+                with self.assertRaises(ValueError):
+                    options(**bad)
+
     def test_real_economy_matrix_uses_the_same_roster_seed_and_time(self):
         plans = real_economy_plans()
         self.assertEqual(len(plans), 4)

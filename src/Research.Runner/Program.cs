@@ -152,14 +152,20 @@ try
             VNextBalance? full=null;
             if(economics!.VNext is not null)
             { var read=VNextBalanceReader.Load(Path.Combine(Path.GetDirectoryName(economyPath!)!,"balance.b1.json"));if(!read.IsValid || read.Sha256!=economics.VNext.FullBalanceSha256)throw new ArgumentException("Full balance/profile mismatch");full=read.Balance; }
+            var template = definition;
             ordinary=OrdinaryNewGame.Resolve(definition,economics!,gameOptions,vnextBalance:full);definition=ordinary.Scenario;
             if (options.TryGetValue("--controllers", out var path) &&
                 AutonomousRun.ReadConfiguration(definition, path, ordinary).ResearchActors is { } actors)
             {
-                var roster = (definition.StartingSpecializationRoster ?? []).ToDictionary(r => r.ActorId);
+                bool opening = definition.Economy?.StartingSpecializations?.Opening is not null;
+                var roster = ((opening ? gameOptions.SpecializationRoster : definition.StartingSpecializationRoster) ?? [])
+                    .ToDictionary(r => r.ActorId);
                 foreach (var a in actors.Where(a => a.Industry is not null))
                     roster[a.ActorId] = new(a.ActorId, a.Industry!);
-                definition = definition with { StartingSpecializationRoster = roster.Values.OrderBy(r => r.ActorId).ToArray() };
+                var assignments = roster.Values.OrderBy(r => r.ActorId).ToArray();
+                definition = opening ? OrdinaryNewGame.Resolve(template, economics!,
+                    gameOptions with { SpecializationRoster = assignments }, vnextBalance: full).Scenario :
+                    definition with { StartingSpecializationRoster = assignments };
                 ScenarioValidation.Validate(definition);
                 ordinary = ordinary with { Scenario = definition };
             }
@@ -172,6 +178,15 @@ try
             if (script == "hybrid") models.Configure(validationSession, definition, options.GetValueOrDefault("--controllers", "scenarios/baseline-controllers.json"), options, false, economics,ordinary,algorithmicHuman:electionPolicy?.AlgorithmicHuman == true);
             else AutonomousRun.Configure(validationSession, definition, options.GetValueOrDefault("--controllers", "scenarios/baseline-controllers.json"), economics: economics,ordinary:ordinary,algorithmicHuman:electionPolicy?.AlgorithmicHuman == true);
             electionPolicy?.Voter(definition);
+            if (definition.Economy?.StartingSpecializations?.Opening is not null)
+            {
+                var preview = definition.StartingSpecializationRoster!.Select(a =>
+                {
+                    var pack = StartingSpecializations.Package(definition, a.ActorId, a.IndustryId);
+                    return new { a.ActorId, a.IndustryId, pack.Competitors, pack.Percent, pack.ExtraUnits, pack.Item, a.Decision };
+                });
+                Console.WriteLine("OPENING " + JsonSerializer.Serialize(preview, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+            }
             Console.WriteLine($"Economy/scenario valid: {economics?.Id ?? definition.Id}"); return 0;
         }
         if (options.TryGetValue("--seed", out string? seed)) definition = definition with { Seed = ulong.Parse(seed, CultureInfo.InvariantCulture) };
