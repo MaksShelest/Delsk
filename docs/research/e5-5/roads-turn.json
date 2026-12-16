@@ -1,0 +1,64 @@
+{
+  "expected": 5,
+  "elapsed": 5,
+  "turnDistance": 9043,
+  "units": 904300000000,
+  "scale": 80000000000,
+  "edges": [
+    {
+      "Tick": 95,
+      "Quantity": 38,
+      "ReasonCode": "15,13\u003E14,13"
+    },
+    {
+      "Tick": 95,
+      "Quantity": 38,
+      "ReasonCode": "14,13\u003E13,13"
+    },
+    {
+      "Tick": 96,
+      "Quantity": 38,
+      "ReasonCode": "13,13\u003E12,13"
+    },
+    {
+      "Tick": 96,
+      "Quantity": 30,
+      "ReasonCode": "12,13\u003E12,14"
+    },
+    {
+      "Tick": 97,
+      "Quantity": 30,
+      "ReasonCode": "12,14\u003E12,15"
+    },
+    {
+      "Tick": 97,
+      "Quantity": 30,
+      "ReasonCode": "12,15\u003E12,16"
+    },
+    {
+      "Tick": 98,
+      "Quantity": 30,
+      "ReasonCode": "12,16\u003E12,17"
+    },
+    {
+      "Tick": 98,
+      "Quantity": 30,
+      "ReasonCode": "12,17\u003E12,18"
+    },
+    {
+      "Tick": 98,
+      "Quantity": 30,
+      "ReasonCode": "12,18\u003E12,19"
+    },
+    {
+      "Tick": 99,
+      "Quantity": 30,
+      "ReasonCode": "12,19\u003E12,20"
+    },
+    {
+      "Tick": 99,
+      "Quantity": 30,
+      "ReasonCode": "12,20\u003E12,21"
+    }
+  ]
+}

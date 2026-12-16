@@ -191,18 +191,48 @@ public class OldRoadTests
             Assert.Equal(cap,o.Roads!.Rules.SurfaceSpeed(o.Roads.Cells.Single(r=>r.Cell==from)));
             long eta=MovementTiming.PersonalTicks(o,from,to);
             long start=session.Tick;
+            int cursor=session.HistoryCounts.Events;
+            long fees=BillingE3Tests.TotalUnits(s);
             I1Fixture.Move(s,to);
             long elapsed=session.Tick-start-1;
             long nominal=car is null?10:Math.Min(cap,car.Speed);
+            long charged=BillingE3Tests.TotalUnits(s)-fees;
+            long tier=o.Roads.Cells.Single(r=>r.Cell==from).Level;
+            long tariff=mode switch{"vector200"=>2,"sputnik20"=>1,_=>0};
+            long distance=session.EventsSince(cursor).Where(e=>e.Type=="BillingDistance" && e.ActorId==new ParticipantId(1)).Sum(e=>e.Quantity);
+            Assert.Equal(checked(distance * tier * tariff * SimulationEngine.RoadAccrualScale / 800),charged);
+            if(car is null)Assert.Equal(0,charged);else Assert.True(charged>=100*tier*tariff*SimulationEngine.RoadAccrualScale);
             if(Store is {} folder)
             {
                 Directory.CreateDirectory(folder);
-                File.AppendAllText(Path.Combine(folder,"trips-"+surface+".csv"),$"{surface},{mode},100,{nominal},{eta},{elapsed},{session.ComputeStateHash()}\n");
+                File.AppendAllText(Path.Combine(folder,"trips-"+surface+".csv"),$"{surface},{mode},100,{nominal},{eta},{elapsed},{distance},{charged},{session.ComputeStateHash()}\n");
             }
             Assert.Equal(eta,elapsed);
             Assert.InRange(elapsed,(4000+3*nominal-1)/(3*nominal),(4000+3*nominal-1)/(3*nominal)+3);
             var copy=CheckpointStore.Decode(CheckpointStore.Encode(s));
             Assert.Equal(session.ComputeStateHash(),copy.Engine.ComputeStateHash());
+            if(surface=="OldRoad"&&mode=="sputnik20")
+            {
+                var branch=new Cell(12,21);
+                long entered=session.Tick;
+                cursor=session.HistoryCounts.Events;
+                long paid=BillingE3Tests.TotalUnits(s);
+                long expected=MovementTiming.PersonalTicks(session.ObserveController(new(1),true),to,branch);
+                I1Fixture.Move(s,branch);
+                var events=session.EventsSince(cursor).Where(e=>e.ActorId==new ParticipantId(1)).ToArray();
+                var changes=events.Where(e=>e.Type=="TrafficCellEntered").ToArray();
+                long turnDistance=events.Where(e=>e.Type=="BillingDistance").Sum(e=>e.Quantity);
+                Assert.Equal(checked(turnDistance * SimulationEngine.RoadAccrualScale / 800),BillingE3Tests.TotalUnits(s)-paid);
+                Assert.Contains(changes,e=>e.Quantity==38);
+                Assert.Contains(changes,e=>e.Quantity==30 && e.ReasonCode=="12,13>12,14");
+                Assert.Equal(expected,session.Tick-entered-1);
+                if(Store is {} path)
+                    File.WriteAllText(Path.Combine(path,"turn.json"),JsonSerializer.Serialize(new
+                    {
+                        expected,elapsed=session.Tick-entered-1,turnDistance,units=BillingE3Tests.TotalUnits(s)-paid,
+                        scale=SimulationEngine.RoadAccrualScale,edges=changes.Select(e=>new{e.Tick,e.Quantity,e.ReasonCode})
+                    },new JsonSerializerOptions{WriteIndented=true})+"\n");
+            }
         }
     }
 
