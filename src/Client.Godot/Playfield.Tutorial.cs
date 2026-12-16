@@ -22,8 +22,9 @@ public partial class Playfield
                     _guideVisible = true;
                     SaveInterface();
                 }
+                if (step is Lesson.Move or Lesson.Camera) _goalOpen = true;
                 CloseTablet();
-                if (step is { } lesson) GoToLesson(lesson);
+                if (step is { } lesson && lesson is not (Lesson.Move or Lesson.Camera)) GoToLesson(lesson);
             };
             body.AddChild(_tutorialPanel);
         }
@@ -72,15 +73,54 @@ public partial class Playfield
         _tutorialPanel?.ShowView(view, changed);
     }
 
+    private void HighlightLesson(Lesson? step, PlayerView view)
+    {
+        if (_contextActions is null) return;
+        bool Fits(ContextChoice c) => step switch
+        {
+            Lesson.Parcel => c.Key == "buy:" + _goalStep?.TargetId,
+            Lesson.Materials => c.Command?.Kind == ActionKind.CollectProvincialSupply,
+            Lesson.Build when _goalStep?.Id == "program-load" => c.Key.StartsWith("grant-load:", StringComparison.Ordinal),
+            Lesson.Build when _goalStep?.Id == "program-drop" => c.Key.StartsWith("grant-drop:", StringComparison.Ordinal),
+            Lesson.Build when _goalStep?.Id == "build" => c.Key == "build:" + _goalStep.ItemId,
+            Lesson.Card or Lesson.Enable or Lesson.Staff or Lesson.Batch or Lesson.Cargo or Lesson.Refill =>
+                c.Key == "card:" + view.Enterprises.FirstOrDefault()?.Id.Value,
+            Lesson.Exchange or Lesson.Sale or Lesson.Offers or Lesson.Purchase or Lesson.Order => c.Key == "exchange",
+            Lesson.Gather => c.Command?.Kind == ActionKind.StartHarvesting,
+            Lesson.Machine => c.Key == "dealership",
+            Lesson.Cart => c.Key == "cart:buy",
+            _ => false
+        };
+        _contextActions.Highlight(_friendly && _guideVisible && step.HasValue
+            ? _choices.FirstOrDefault(c => c.Enabled && Fits(c))?.Key : null);
+    }
+
     private void RenderLesson(PlayerView view)
     {
         if (_lessonButton is null || _goalWhere is null || _goalTitle is null || _goalHint is null) return;
         _lessonButton.Visible = view.ProvincialProgram is not null;
         if (!_lessonButton.Visible) return;
         var current = _tutorial.Current(view);
+        HighlightLesson(current, view);
         _lessonButton.Text = current is { } step ? L("Урок ", "Guide ") + TutorialProgress.Chapter(step) : L("Уроки", "Guide");
         _lessonButton.TooltipText = L("Все главы, пропуск и повтор", "Chapters, skip and restart");
         if (current is not { } lesson) return;
+        // Во время стройки обычный помощник уже знает, куда везти каждую часть поставки.
+        if (lesson == Lesson.Build && _goalStep?.Id is "program-load" or "program-drop" or "wait-construction")
+        {
+            if (_goalStep.Id == "wait-construction")
+                _goalHint.Text = L("Снимите паузу, чтобы стройка продолжилась.", "Resume time for building to continue.");
+            return;
+        }
+        if (lesson == Lesson.Parcel && _goalStep is { } parcel)
+        {
+            if (parcel.Id == "program-land-unavailable") return;
+            if (GuidePurchase(parcel, view.Participant.Position) is not null)
+            {
+                _goalWhere.Text = L("Купить", "Buy");
+                return;
+            }
+        }
         var card = TutorialGuide.Explain(lesson, view, _scenario, _language);
         _goalTitle.Text = card.Title;
         _goalHint.Text = card.Body;
@@ -102,7 +142,7 @@ public partial class Playfield
         {
             "starter" when _goalStep is {X: >= 0} step && view.Participant.Position != new Cell(step.X,step.Z) =>
                 _guideCell == new Cell(step.X,step.Z) ? L("Скрыть путь", "Hide route") : L("Показать путь", "Show route"),
-            "starter" or "route" or "world" => L("Подробнее", "Details"),
+            "starter" or "route" or "world" => L("Справка", "Help"),
             "map" => L("Карта", "Map"),
             "program" => L("Программа", "Grant"),
             "plant" => L("Открыть цех", "Workshop"),
@@ -117,14 +157,17 @@ public partial class Playfield
     private void GoToGoal()
     {
         var view = PlayerDesk.Read(_session.Engine, _human);
-        if (view.ProvincialProgram is not null && _tutorial.Current(view) is { } lesson) GoToLesson(lesson);
+        var current = view.ProvincialProgram is not null ? _tutorial.Current(view) : null;
+        if (current == Lesson.Parcel && _goalStep is { } parcel &&
+            GuidePurchase(parcel, view.Participant.Position) is not null) ShowGuide(parcel);
+        else if (current is { } lesson) GoToLesson(lesson, view);
         else if (_goalStep is { } step) ShowGuide(step);
     }
 
     // Уроки ведут к обычному экрану или показывают путь. Покупки требуют обычного подтверждения.
-    private void GoToLesson(Lesson lesson)
+    private void GoToLesson(Lesson lesson, PlayerView? snapshot = null)
     {
-        var view = PlayerDesk.Read(_session.Engine, _human);
+        var view = snapshot ?? PlayerDesk.Read(_session.Engine, _human);
         var card = TutorialGuide.Explain(lesson, view, _scenario, _language);
         if (card.Position is { } target && target != view.Participant.Position)
         {
@@ -133,13 +176,15 @@ public partial class Playfield
         }
         switch (card.Destination)
         {
-            case "world" or "route": _goalOpen = true; Refresh(); break;
+            case "world" or "route": OpenHelp(card.Topic); break;
             case "map": OpenCityMap(); break;
             case "program": OpenProvincial(view); break;
             case "starter":
                 if (_goalStep is { X: >= 0 } step && view.Participant.Position != new Cell(step.X, step.Z))
                     ShowGuideTo(new(step.X, step.Z));
-                else { _goalOpen = true; Refresh(); }
+                else if (lesson == Lesson.Build && _goalStep?.Id is "program-load" or "program-drop" or "wait-construction")
+                    ShowGuide(_goalStep);
+                else OpenHelp(card.Topic);
                 break;
             case "plant":
                 if (view.Enterprises.FirstOrDefault() is {} enterprise)

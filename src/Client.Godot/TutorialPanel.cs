@@ -53,15 +53,30 @@ public partial class TutorialPanel : VBoxContainer
         _skip = GameUi.Button("TutorialSkip", L("Пропустить шаг", "Skip step"), Skip);
         actions.AddChild(_skip);
         content.AddChild(actions);
-        AddChild(GameUi.Card(content));
+        var layout = new TabletColumns { Breakpoint = 900 };
+        var detail = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.65f };
+        var list = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        layout.AddChild(detail);
+        layout.AddChild(list);
+        AddChild(layout);
+        detail.AddChild(GameUi.Card(content));
         var settings = TabletDesign.Flow();
         _enable = GameUi.Button("TutorialToggle", "", Toggle);
         settings.AddChild(_enable);
         settings.AddChild(GameUi.Button("TutorialRestart", L("Начать обучение заново", "Restart tutorial"), Restart));
+        list.AddChild(GameUi.Hint(L("Шаги главы", "Chapter steps")));
+        list.AddChild(_steps);
+        detail.AddChild(GameUi.Hint(L("Выполненные действия засчитываются сами. Покупки, развитие и выборы можно отложить.",
+            "Completed actions count automatically. Purchases, upgrades and elections can wait.")));
         AddChild(settings);
-        AddChild(GameUi.Hint(L("Выберите шаг для пояснения. Выполненные действия засчитываются сами. Покупки, развитие и выборы можно отложить.",
-            "Select a step for details. Completed actions count automatically. Purchases, upgrades and elections can wait.")));
-        AddChild(_steps);
+        Resized += () =>
+        {
+            bool small = GetViewportRect().Size.Y < 480;
+            _bar.Visible = !small;
+            AddThemeConstantOverride("separation", small ? 3 : 8);
+            content.AddThemeConstantOverride("separation", small ? 3 : 8);
+            _title.AddThemeFontSizeOverride("font_size", small ? 18 : 21);
+        };
         SelectChapter(progress.Current(view) is { } current ? TutorialProgress.Chapter(current) : 1);
     }
 
@@ -81,7 +96,8 @@ public partial class TutorialPanel : VBoxContainer
         foreach (var row in _rows) { _steps.RemoveChild(row); row.QueueFree(); }
         _rows.Clear();
         var lessons = TutorialProgress.InChapter(chapter).ToArray();
-        _selected = lessons.FirstOrDefault(_progress.Pending, lessons[0]);
+        _selected = _progress.Current(_view) is { } current && lessons.Contains(current)
+            ? current : lessons.FirstOrDefault(_progress.Pending, lessons[0]);
         foreach (var step in lessons)
         {
             var button = GameUi.Button("Lesson_" + (int)step, "", () => { _selected = step; ShowStep(); });
@@ -120,7 +136,7 @@ public partial class TutorialPanel : VBoxContainer
 
     private void Follow()
     {
-        if (!_progress.Done(_selected)) _progress.Follow(_chapter);
+        if (!_progress.Done(_selected)) _progress.Follow(_selected);
         Changed?.Invoke();
         Go?.Invoke(_selected);
     }
@@ -143,7 +159,7 @@ public partial class TutorialPanel : VBoxContainer
 
     private void Restart()
     {
-        _progress.Restart();
+        _progress.Restart(_view.Participant.Position);
         _progress.Observe(_view, _scenario);
         Changed?.Invoke();
         SelectChapter(1);

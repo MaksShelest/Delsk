@@ -38,8 +38,20 @@ public static class TutorialGuide
         var recipe = scenario.Recipes.FirstOrDefault(r => r.Id == workshop);
         var terminal = scenario.CapitalDemand?.Terminal ?? view.ProductionContent?.Terminal;
         string business = industry.Length == 0 ? L("Цех", "Workshop") : PlayerText.Enterprise(language, industry, building?.Level ?? 1);
-        string Recipe() => recipe is null ? "" : string.Join(" + ", recipe.Ingredients.Select(i => Item(i.ItemId) + " ×" + i.Quantity)) +
-            " → " + Item(recipe.OutputItem) + " ×" + recipe.OutputQuantity + ". ";
+        string Recipe()
+        {
+            if (recipe is null) return "";
+            string formula = string.Join(" + ", recipe.Ingredients.Select(i => Item(i.ItemId) + " ×" + i.Quantity)) +
+                " → " + Item(recipe.OutputItem) + " ×" + recipe.OutputQuantity + ". ";
+            if (enterprise is null || view.Inventories.FirstOrDefault(i => i.Id == enterprise.InputId) is not { } input)
+                return formula;
+            long batches = recipe.Ingredients.Min(ingredient =>
+            {
+                var stock = input.Stock.FirstOrDefault(s => s.ItemId == ingredient.ItemId);
+                return stock is null ? 0 : (stock.Quantity - stock.Reserved) / ingredient.Quantity;
+            });
+            return formula + L($"Запас сырья в партиях — {batches}. ", $"Input stock covers {batches} more batches. ");
+        }
         string Staff()
         {
             if (recipe is null || enterprise is null) return "";
@@ -69,10 +81,10 @@ public static class TutorialGuide
 
         return lesson switch
         {
-            Lesson.Move => new(L("Пройдите шаг • WASD или стик", "Move • WASD or joystick"),
-                L("Выйдите на соседнюю клетку. Сверху видны свободные деньги и часы. Нажмите на часы, чтобы остановить весь город.",
-                    "Step into another cell. Your available cash and the clock are at the top. Tap the clock to pause everyone."), "basics", "map"),
-            Lesson.Camera => new(L("Приблизьте или поверните вид", "Zoom or turn the camera"),
+            Lesson.Move => new(L("Сделайте шаг • WASD или стик", "Move • WASD or joystick"),
+                L("Перейдите на соседнюю клетку. Вверху видны деньги и часы. Нажмите на часы для паузы.",
+                    "Move to a nearby cell. Your cash and clock are at the top. Tap the clock to pause."), "basics", "map"),
+            Lesson.Camera => new(L("Поверните камеру или приблизьте вид", "Zoom or turn the camera"),
                 L("Измените масштаб колесом или двумя пальцами. Поверните камеру правой кнопкой мыши или проведите пальцем по миру.",
                     "Zoom using the wheel or pinch. Turn the camera by dragging with the right mouse button or swiping on the world."), "basics", "world"),
             Lesson.Map => new(L("Откройте карту города", "Open the city map"),
@@ -159,7 +171,7 @@ public static class TutorialGuide
             Lesson.City => new(L("Откройте раздел города", "Open the city section"),
                 (view.City is { } city ? L($"Жителей {city.Population}, без работы {city.Unemployed}, в казне {Money(city.MunicipalMinor)}. ",
                     $"Population {city.Population}, unemployed {city.Unemployed}, treasury {Money(city.MunicipalMinor)}. ") : "") +
-                L("Сравните ставки конкурентов. Проверьте городские заказы на дороги.", "Compare competitors’ pay. Check municipal road orders."), "city", "city"),
+                L("Сравните ставки конкурентов. Проверьте городские заказы на дороги. Для победы в игре нужно выиграть выборы.", "Compare competitors’ pay. Check municipal road orders. Win the election to win the game."), "city", "city"),
             Lesson.Vote => new(L("Примите участие в выборах", "Take part in elections"),
                 L("При голосовании выберите кандидата. Учитывается ваш блок с работниками и исполненные договоры поддержки. Для победы нужно больше половины голосов.",
                     "Choose a candidate when voting opens. Your block includes employees and honors fulfilled support agreements. Winning requires more than half of the vote."), "politics", "city"),
