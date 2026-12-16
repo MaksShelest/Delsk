@@ -293,9 +293,9 @@ internal sealed class EconomySeries
         int interval = 0;
         var mode = watch && args.Length >= 7 ? args[6].Split('@',2) : [args.ElementAtOrDefault(6) ?? ""];
         if (!(args.Length == 9 || watch && args.Length == 10 && int.TryParse(args[9],out interval) && interval > 0) || !ulong.TryParse(args[3],out ulong seed) || !int.TryParse(args[4],out int count)
-            || !long.TryParse(args[5],out long ticks) || ticks is < 1 or > 100000 || mode[0] is not ("ordinary" or "strategic")
+            || !long.TryParse(args[5],out long ticks) || ticks is < 1 or > 100000 || mode[0] is not ("ordinary" or "strategic" or "solo")
             || args[7] is not ("brief" or "detail" or "full") || File.Exists(args[8]))
-            throw new ArgumentException("--study-e53 MAP PROFILE SEED NPC TICKS ordinary|strategic[@INDUSTRY,...] brief|detail|full NEW_JSON [CHECKPOINT_INTERVAL]");
+            throw new ArgumentException("--study-e53 MAP PROFILE SEED NPC TICKS ordinary|strategic|solo[@INDUSTRY,...] brief|detail|full NEW_JSON [CHECKPOINT_INTERVAL]");
         var profile = EconomyProfile.Load(args[2]);
         var balance = VNextBalanceReader.Load("config/vnext/balance.b1.json");
         if (!balance.IsValid || profile.VNext?.FullBalanceSha256 != balance.Sha256) throw new ArgumentException("Balance mismatch");
@@ -304,14 +304,17 @@ internal sealed class EconomySeries
             .Prepend("woodworking").Select((industry,i) => new StartingSpecializationAssignment(i+1,industry)).ToArray();
         if (roster is not null && roster.Length != count+1) throw new ArgumentException("Expected one industry per NPC");
         var game = OrdinaryNewGame.Resolve(map,profile,new(count,Seed:seed,StartingIndustry:"woodworking",
-            SpecializationRoster:roster,NpcProductionPolicy:mode[0] == "ordinary" ? null : OrdinaryGameOptions.StrategicMedium),vnextBalance:balance.Balance);
+            SpecializationRoster:roster,NpcProductionPolicy:mode[0] == "strategic" ? OrdinaryGameOptions.StrategicMedium : null),vnextBalance:balance.Balance);
         var engine = new SimulationEngine(game.Scenario);
         var series = new EconomySeries(engine,game.Scenario,args[7] != "brief");
         series.watch = watch;
         var session = new GameSession(engine) { AggregateOnly = args[7] == "full" ? null : series.Sample };
         if (args[7] == "full") session.StateSampled += series.Sample;
         session.ControllerDecided += series.Decision;
-        AutonomousRun.Configure(session,game.Scenario,"scenarios/baseline-controllers.json",economics:profile,selfBallots:!watch,ordinary:game);
+        // Контроль с одним предпринимателем. Состав города и денежная масса не меняются.
+        AutonomousRun.Configure(session,game.Scenario,"scenarios/baseline-controllers.json",
+            decorate: mode[0] == "solo" ? c => c.Actor.Value == 2 ? c : new SelfBallotController(c.Actor) : null,
+            economics:profile,selfBallots:!watch,ordinary:game);
         var elections = new ResearchElectionPolicy(false,"self",true);
         using var trace = interval == 0 ? null : new StreamWriter(new FileStream(args[8]+".jsonl",FileMode.CreateNew));
         if (trace is not null) session.ControllerDecided += t =>
