@@ -10,11 +10,19 @@ public sealed record EnterpriseSupplyRules(long CartPriceMinor, long CartCapacit
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     int? InvestmentHorizonTicks = null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    int? StrategicHorizonTicks = null)
+    int? StrategicHorizonTicks = null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    ContinuousSupplyRules? Continuous = null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool CityPlanning = false,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool CurbsideDelivery = false)
 {
     internal void Validate(EconomicRules rules)
     {
-        if (CartPriceMinor <= 0 || CartCapacity <= 0 || StartBatches is < 1 or > 3 ||
+        Continuous?.Validate();
+        if (Continuous is not null && rules.Workshops is not { RecipeStaffing: true } ||
+            CartPriceMinor <= 0 || CartCapacity <= 0 || StartBatches is < 1 or > 3 ||
             InvestmentHorizonTicks is < 1 or > 1000000 || StrategicHorizonTicks is < 1 or > 1000000 ||
             rules.ProvincialSupport is not { Applies: true } || rules.Fleet is null || rules.Development is null)
             throw new ArgumentException("Invalid enterprise supply rules");

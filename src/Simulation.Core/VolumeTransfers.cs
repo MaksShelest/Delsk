@@ -140,7 +140,8 @@ public sealed partial class SimulationEngine
                 a.ClosedTick is null && a.DeadlineTick>Tick && a.RemainingQuantity>=t.Remaining);
         return action.Kind==ActionKind.DeliverContract && action.ContractId==t.Contract && t.Source==actor.Inventory &&
             _deliveryContracts.Any(d=>d.Id==t.Contract && d.Supplier.Value==actor.Id && (d.DestinationInventory?.Value??0)==t.Destination && d.ItemId==t.ItemId &&
-                d.ClosedTick is null && d.DeadlineTick>Tick && d.PreparedQuantity>=t.Remaining);
+                d.ClosedTick is null && d.DeadlineTick>Tick && d.PreparedQuantity>=t.Remaining &&
+                ContractDeliveryLocations(d).Contains(t.Position));
     }
     private void ValidateTransfers()
     {

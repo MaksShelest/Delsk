@@ -24,7 +24,9 @@ internal record SavedBatch(long Id, string Hold, long WorkRequired, long WorkDon
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] System.Collections.Immutable.ImmutableArray<MaterialCost> Inputs=default,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] WorkshopBatchTerms? Terms=null);
 internal record SavedEnterprise(EnterpriseDefinition Definition, long Input, long Output, string RecipeId,
-    bool Enabled, string Reason, SavedBatch? Batch, long Completed, long EnergyPaid, EmploymentView Group);
+    bool Enabled, string Reason, SavedBatch? Batch, long Completed, long EnergyPaid, EmploymentView Group,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    System.Collections.Immutable.ImmutableArray<SupplyPlan> SupplyPlans = default);
 internal record SavedEquipment(long Id, long Owner, Cell Position, long Storage, string TypeId, int Level,
     EquipmentMode Mode, string Reason, SavedBatch? Batch, long Completed, long PersonalJobId, EmploymentView Group, EquipmentMotion? Motion=null, ExtractionRoute? Route=null, long MovedAtTick=0,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] bool? Deployed=null,
@@ -52,7 +54,8 @@ internal record WorldCheckpoint(int SchemaVersion, string RulesVersion, Scenario
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ServicesState? Services=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] StartingSpecializationState[]? StartingSpecializations=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ProvincialSupportState[]? ProvincialSupport=null,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] HandcartView[]? Handcarts=null);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] HandcartView[]? Handcarts=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] CityBasket? Basket=null);
 
 public sealed partial class SimulationEngine
 {
@@ -83,7 +86,8 @@ public sealed partial class SimulationEngine
             _actors.Values.OrderBy(a => a.Id).Select(a => new SavedActor(a.Id, a.Account, a.Inventory, a.Position, SaveJob(a.Job),
                 a.OffsetX, a.OffsetZ, a.HeadingX, a.HeadingZ, a.FacingX, a.FacingZ)).ToArray(),
             _enterprises.Values.OrderBy(e => e.Definition.Id).Select(e => new SavedEnterprise(e.Definition, e.Input,
-                e.Output, e.Recipe.Id, e.Enabled, e.Reason, SaveBatch(e.Batch), e.Completed, e.EnergyPaid, e.Group.View())).ToArray(),
+                e.Output, e.Recipe.Id, e.Enabled, e.Reason, SaveBatch(e.Batch), e.Completed, e.EnergyPaid, e.Group.View(),
+                e.SupplyPlans.IsEmpty ? default : e.SupplyPlans)).ToArray(),
             _equipment.Values.OrderBy(e => e.Id).Select(e => new SavedEquipment(e.Id, e.Owner, e.Position, e.Storage,
                 e.Type.Id, e.Level, e.Mode, e.Reason, SaveBatch(e.Batch), e.Completed, e.PersonalJobId, e.Group.View(),e.Motion,e.Route,e.MovedAtTick,e.Deployed,e.ResourceItemId)).ToArray(),
             world.Plots, BuildingViews(true),
@@ -92,7 +96,7 @@ public sealed partial class SimulationEngine
                     r.Reservation, r.CommandId)).ToArray(), o.SupplyRequests.Values.OrderBy(r => r.Supplier.Value).ToArray(), o.Window)).ToArray(), world.Flows, world.Settlements,
             _completedPersonalJobs.Order().ToArray(), _seenCommands.Values.OrderBy(c => c.CommandId, StringComparer.Ordinal).ToArray(),
             _results.Values.OrderBy(c => c.CommandId, StringComparer.Ordinal).ToArray(), _pending.Select(c => c.CommandId).ToArray(),
-            Ledger(), _events.ToArray(), _marketRandom.State, SaveMarketOffers(), _marketAllocations.ToArray(), SaveBuyOffers(), _deliveryContracts.ToArray(), _capitalCompensation, SaveLogistics(), CapitalDemandState(), ElectionState(), InspectSupport(), _travelQuantum, _cityStage,_researchModifications.ToArray(),IsDeveloperBuild,ResourceSites(),_resourceClaims.Values.OrderBy(c=>c.JobId).ToArray(),_transfers.Values.OrderBy(t=>t.Id).ToArray(),InspectNegotiations(),!HasGroundStorage?null:CaptureStorage(),CaptureDemolition(),CaptureWorkshops(),InspectDevelopment(),InspectProductionContent(),InspectFleet(),InspectRoads(),InspectBilling(),InspectServices(),StartingSpecializations:CaptureStartingSpecializations(),ProvincialSupport:CaptureProvincialSupport(),Handcarts:CaptureHandcarts());
+            Ledger(), _events.ToArray(), _marketRandom.State, SaveMarketOffers(), _marketAllocations.ToArray(), SaveBuyOffers(), _deliveryContracts.ToArray(), _capitalCompensation, SaveLogistics(), CapitalDemandState(), ElectionState(), InspectSupport(), _travelQuantum, _cityStage,_researchModifications.ToArray(),IsDeveloperBuild,ResourceSites(),_resourceClaims.Values.OrderBy(c=>c.JobId).ToArray(),_transfers.Values.OrderBy(t=>t.Id).ToArray(),InspectNegotiations(),!HasGroundStorage?null:CaptureStorage(),CaptureDemolition(),CaptureWorkshops(),InspectDevelopment(),InspectProductionContent(),InspectFleet(),InspectRoads(),InspectBilling(),InspectServices(),StartingSpecializations:CaptureStartingSpecializations(),ProvincialSupport:CaptureProvincialSupport(),Handcarts:CaptureHandcarts(),Basket:_basket);
         return JsonSerializer.Serialize(saved, SimulationJson.Options);
     }
     private static string MigrateTravel(string json)
@@ -213,6 +217,7 @@ public sealed partial class SimulationEngine
         {
             var value = new EnterpriseState(v.Definition, v.Input, v.Output, recipes[v.RecipeId])
                 { Enabled = v.Enabled, Reason = v.Reason, Batch = LoadBatch(v.Batch), Completed = v.Completed, EnergyPaid = v.EnergyPaid };
+            if (!v.SupplyPlans.IsDefault) value.SupplyPlans = v.SupplyPlans;
             LoadGroup(value.Group, v.Group); _enterprises.Add(v.Definition.Id, value);
         }
         RestoreWorkshops(s.Workshops);
@@ -261,7 +266,7 @@ public sealed partial class SimulationEngine
         }
         _flows.Clear();
         foreach (var f in s.Flows) _flows.Add(f.ItemId, new(f.ItemId) { Initial = f.Initial, Harvested = f.Harvested,
-            RecipeInput = f.RecipeInput, Produced = f.Produced, Exported = f.Exported, ConstructionInput = f.ConstructionInput,Lost=f.Lost,ConstructionRecovered=f.ConstructionRecovered,ProvincialSupplied=f.ProvincialSupplied });
+            RecipeInput = f.RecipeInput, Produced = f.Produced, Exported = f.Exported, ConstructionInput = f.ConstructionInput,Lost=f.Lost,ConstructionRecovered=f.ConstructionRecovered,FinalUse=f.FinalUse,ProvincialSupplied=f.ProvincialSupplied });
         _settlements.Clear(); _settlements.AddRange(s.Settlements);
         _completedPersonalJobs.Clear(); foreach (long id in s.CompletedJobs)
             if (!_completedPersonalJobs.Add(id)) throw new CheckpointException("DuplicateCompletedJob");
@@ -290,6 +295,7 @@ public sealed partial class SimulationEngine
         _transfers.Clear();foreach(var t in s.Transfers??[])_transfers.Add(t.Id,t);
         RestoreProvincialSupport(s.ProvincialSupport);
         RestoreHandcarts(s.Handcarts);
+        _basket = s.Basket;
         RestoreStartingSpecializations(s.StartingSpecializations);
         _phase = Tick == 0 ? 0 : 9;
     }

@@ -33,10 +33,34 @@ DECISIONS = {'actions', 'selected_goals', 'alternatives'}
 MODEL = {'model_requests', 'model_valid', 'model_applied', 'model_fallback', 'model_stale',
          'model_latency_ms', 'model_queue_ms', 'model_core_accepted'}
 INTERVAL = FINANCE | EVENTS.keys() | DECISIONS | MODEL | {'harvested','produced'}
-METRICS = CITY.keys() | PARTICIPANTS.keys() | LABOR | INTERVAL
+# На графике поток относится к своему исходному окну (1–1000 тиков).
+WINDOWS = {
+    'city_payroll_minor': 'payrollMinor', 'retained_staff': 'retained', 'units_per_worker': 'unitsPerThousand',
+    'funded_income_minor': 'fundedMinor', 'food_reserve': 'reserve', 'food_unmet': 'unmet',
+    'city_stock_in_minor': 'externalInMinor', 'city_stock_out_minor': 'externalOutMinor',
+    'buy_orders': 'buyOrders', 'filled_orders': 'filledBuyOrders', 'trading_pairs': 'tradingPairs',
+    'delivery_time': 'meanDeliveryTicks', 'incoming_ticks': 'incomingTicks', 'pickup_wait': 'waitingForPickupTicks',
+    'missing_output': 'lostUnits', 'delivery_cost_minor': 'logisticsMinor', 'savings_minor': 'localSavingMinor',
+    'delegated_legs': 'delegatedLegs', 'manual_legs': 'manualLegs', 'empty_legs': 'emptyLegs',
+    'old_road_ticks': 'oldRoadTicks', 'remote_units': 'remoteUnits', 'traffic_delays': 'delays',
+    'road_stages': 'roadStages', 'owner_travel': 'ownerTravelTicks', 'vehicle_use_pct': 'vehicleUsePct',
+    'steel_price_minor': 'importPrice.steel', 'plank_price_minor': 'importPrice.plank',
+    'cement_price_minor': 'importPrice.cement', 'road_fees_minor': 'roadFeesMinor',
+    'resident_budget_minor': 'budgetMinor', 'resident_spent_minor': 'residentIntervalMinor',
+    'municipal_food_minor': 'aidIntervalMinor', 'business_sales_minor': 'internalSalesMinor',
+    'outside_sales_minor': 'externalSalesMinor', 'import_payments_minor': 'importsMinor',
+    'all_money_minor': 'moneyMinor', 'cash_error_minor': 'errorMinor', 'active_cash_minor': 'activeCashMinor',
+    'fulfillment_pct': 'deliverySuccessPct', 'shortage_ticks': 'importStockoutTicks',
+    'actual_work': 'working', 'line_use_pct': 'advancePct', 'line_capacity_pct': 'capacityPct',
+    'starvation_pct': 'starvedPct', 'output_per_tick': 'unitsPerTick', 'old_road_cells': 'oldRoadDistance',
+    'vehicle_speed': 'speed', 'payload_pct': 'payloadPct', 'traffic_delay': 'maxWaitingTicks',
+}
+METRICS = CITY.keys() | PARTICIPANTS.keys() | LABOR | INTERVAL | WINDOWS.keys()
 
 
 def chart_source(metric):
+    if metric in WINDOWS:
+        return 'economy-diagnostics.json'
     if metric in CITY or metric in PARTICIPANTS:
         return 'economy-samples.jsonl'
     if metric in LABOR:
@@ -146,7 +170,14 @@ def source_chart(path, stamp, metric, first, last, actor, view, horizon, state_p
     """Keep extrema and endpoints after the range and interval are applied."""
     last = min(last, horizon) if horizon is not None else last
     source = path.name
-    if source == 'economy-samples.jsonl':
+    if metric in WINDOWS:
+        from research_health import matching_diagnostics
+        from research_industry import industry
+        summary = load_json(state_path) if state_path is not None else {}
+        diagnostic = matching_diagnostics(summary or {}, load_json(path))
+        series = industry(diagnostic)
+        points = ((w['endTick'], '0', w.get(WINDOWS[metric])) for w in series.get('windows', ()))
+    elif source == 'economy-samples.jsonl':
         points = sample_points(path, metric, actor)
         if view == 'interval' and metric in ('harvested','produced'):
             def differences(samples):

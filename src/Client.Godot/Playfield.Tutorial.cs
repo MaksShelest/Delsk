@@ -64,6 +64,8 @@ public partial class Playfield
         };
     }
 
+    private bool _trackedStopOrders;
+
     private void UpdateTutorial(PlayerView view)
     {
         if (view.ProvincialProgram is null) return;
@@ -72,6 +74,8 @@ public partial class Playfield
         // Выкуп провинции относится к личным командам. В публичной ленте его нет.
         if (_trackedKind == ActionKind.SellProvincialOutput && _trackedId is not null &&
             _session.Engine.Result(_trackedId)?.Status == ResultStatus.Accepted && _tutorial.Note(Lesson.Sale)) changed = true;
+        if (_trackedKind == ActionKind.SetSupplyPolicy && _trackedStopOrders && _trackedId is not null &&
+            _session.Engine.Result(_trackedId)?.Status == ResultStatus.Accepted && _tutorial.Note(Lesson.StopOrders)) changed = true;
         if (changed) SaveCityExperience();
         _tutorialPanel?.ShowView(view, changed);
     }
@@ -149,7 +153,7 @@ public partial class Playfield
             "map" => L("Карта", "Map"),
             "program" => L("Программа", "Grant"),
             "plant" => L("Открыть цех", "Workshop"),
-            "terminal" or "offers" => L("Биржа", "Exchange"),
+            "terminal" or "offers" or "citygoods" => L("Биржа", "Exchange"),
             "city" => L("Город", "City"),
             "fleet" => L("Транспорт", "Fleet"),
             "purchases" => L("Покупки", "Purchases"),
@@ -202,6 +206,7 @@ public partial class Playfield
                 else OpenCitySection("holdings");
                 break;
             case "terminal": OpenExchangeOrMap(); break;
+            case "citygoods": OpenExchangeOrMap(); _exchangeTablet?.SelectPage(6); break;
             case "offers": OpenExchangeOrMap(); _exchangeTablet?.SelectPage(1); break;
             default: OpenCitySection(card.Destination); break;
         }

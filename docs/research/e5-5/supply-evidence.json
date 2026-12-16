@@ -1,0 +1,1910 @@
+{
+  "seed": 42,
+  "map": "scenarios/vnext/long-tract-v2.json",
+  "dynamicSha256": "05bcf0d30034da0b0bfc1075376d1c53f28a7798c5413d78cc10b12ab43b9430",
+  "atChoice": {
+    "events": 14019,
+    "commands": 563,
+    "postings": 5082,
+    "initial": 620000,
+    "incoming": 1131602,
+    "outgoing": 676191,
+    "accounts": 1075411,
+    "population": 32,
+    "unemployed": 13
+  },
+  "branches": "EABDF",
+  "measurements": {
+    "dynamic": [
+      {
+        "branch": "E",
+        "start": 4000,
+        "elapsed": 1000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 180049,
+          "stockMinor": 24500,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 271499
+        },
+        "change": 33946,
+        "cashChange": 29046,
+        "minimum": 125235,
+        "noMoney": 0,
+        "freeTicks": 56,
+        "dry": 752,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 57,
+        "sold": 50,
+        "revenue": 36427,
+        "payments": {
+          "Wages": 6925,
+          "Energy": 456
+        },
+        "receipts": {
+          "CapitalSettlement": 36427
+        },
+        "purchases": [],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {},
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 0,
+          "reserved": 0,
+          "stoppedWithStock": 0,
+          "maximum": 0,
+          "firstCycle": 0,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "E",
+        "start": 4000,
+        "elapsed": 3000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 238191,
+          "stockMinor": 19440,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 28000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 349581
+        },
+        "change": 112028,
+        "cashChange": 87188,
+        "minimum": 125235,
+        "noMoney": 0,
+        "freeTicks": 159,
+        "dry": 2284,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 171,
+        "sold": 175,
+        "revenue": 134256,
+        "payments": {
+          "Wages": 20700,
+          "Energy": 1368,
+          "VehiclePurchase": 25000
+        },
+        "receipts": {
+          "CapitalSettlement": 134256
+        },
+        "purchases": [
+          {
+            "tick": 7000,
+            "itemId": "extractor_dairy_1",
+            "amountMinor": 25000
+          }
+        ],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {},
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 1,
+          "reserved": 0,
+          "stoppedWithStock": 0,
+          "maximum": 1,
+          "firstCycle": 0,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "E",
+        "start": 4000,
+        "elapsed": 5000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 292974,
+          "stockMinor": 17440,
+          "workInProgressMinor": 1320,
+          "landMinor": 54000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 63000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 456684
+        },
+        "change": 219131,
+        "cashChange": 141971,
+        "minimum": 125235,
+        "noMoney": 0,
+        "freeTicks": 744,
+        "dry": 3519,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 354,
+        "sold": 364,
+        "revenue": 274786,
+        "payments": {
+          "Wages": 44220,
+          "Energy": 2838,
+          "VehiclePurchase": 60000,
+          "ResourcePurchase": 18000,
+          "RoadPrincipal": 1482,
+          "DeliveryBond": 5668,
+          "LogisticsWages": 6275
+        },
+        "receipts": {
+          "CapitalSettlement": 161314,
+          "DeliveryPayment": 113472,
+          "DeliveryBondReturn": 5668
+        },
+        "purchases": [
+          {
+            "tick": 7000,
+            "itemId": "extractor_dairy_1",
+            "amountMinor": 25000
+          },
+          {
+            "tick": 7175,
+            "itemId": "sputnik20",
+            "amountMinor": 35000
+          }
+        ],
+        "cycles": 137,
+        "inbound": 252,
+        "trips": 45,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {
+          "2.NoPath": 4,
+          "4.NoPath": 2
+        },
+        "supply": {
+          "stages": {
+            "FetchingEmpty": 394,
+            "Loading": 50,
+            "ReturningInput": 628,
+            "Unloading": 50
+          },
+          "drivers": 1122,
+          "empty": 109,
+          "reserved": 140,
+          "stoppedWithStock": 987,
+          "maximum": 323,
+          "firstCycle": 7132,
+          "firstDeparture": 7364,
+          "firstReceipt": 7392,
+          "milkTrips": 29,
+          "milkCost": 4180
+        }
+      },
+      {
+        "branch": "E",
+        "start": 4000,
+        "elapsed": 10000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 587072,
+          "stockMinor": 19440,
+          "workInProgressMinor": 0,
+          "landMinor": 54000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 63000,
+          "liabilitiesMinor": 65,
+          "totalMinor": 751397
+        },
+        "change": 513844,
+        "cashChange": 435667,
+        "minimum": 125235,
+        "noMoney": 0,
+        "freeTicks": 2420,
+        "dry": 6482,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 864,
+        "sold": 868,
+        "revenue": 659955,
+        "payments": {
+          "Wages": 108455,
+          "Energy": 6912,
+          "VehiclePurchase": 60000,
+          "ResourcePurchase": 18000,
+          "RoadPrincipal": 5654,
+          "DeliveryBond": 25234,
+          "LogisticsWages": 24865
+        },
+        "receipts": {
+          "CapitalSettlement": 162859,
+          "DeliveryPayment": 497096,
+          "DeliveryBondReturn": 24832
+        },
+        "purchases": [
+          {
+            "tick": 7000,
+            "itemId": "extractor_dairy_1",
+            "amountMinor": 25000
+          },
+          {
+            "tick": 7175,
+            "itemId": "sputnik20",
+            "amountMinor": 35000
+          }
+        ],
+        "cycles": 449,
+        "inbound": 860,
+        "trips": 177,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {
+          "2.NoPath": 8,
+          "4.NoPath": 5
+        },
+        "supply": {
+          "stages": {
+            "FetchingEmpty": 1716,
+            "Loading": 179,
+            "ReturningInput": 2488,
+            "Unloading": 177
+          },
+          "drivers": 4560,
+          "empty": 112,
+          "reserved": 555,
+          "stoppedWithStock": 3532,
+          "maximum": 323,
+          "firstCycle": 7132,
+          "firstDeparture": 7364,
+          "firstReceipt": 7392,
+          "milkTrips": 112,
+          "milkCost": 16135
+        }
+      },
+      {
+        "branch": "A",
+        "start": 4000,
+        "elapsed": 1000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 201638,
+          "stockMinor": 7540,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 276128
+        },
+        "change": 38575,
+        "cashChange": 50635,
+        "minimum": 150235,
+        "noMoney": 0,
+        "freeTicks": 55,
+        "dry": 780,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 54,
+        "sold": 75,
+        "revenue": 57582,
+        "payments": {
+          "Wages": 6515,
+          "Energy": 432
+        },
+        "receipts": {
+          "CapitalSettlement": 57582
+        },
+        "purchases": [],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {},
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 0,
+          "reserved": 0,
+          "stoppedWithStock": 0,
+          "maximum": 0,
+          "firstCycle": 0,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "A",
+        "start": 4000,
+        "elapsed": 3000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 261292,
+          "stockMinor": 23100,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 351342
+        },
+        "change": 113789,
+        "cashChange": 110289,
+        "minimum": 150235,
+        "noMoney": 0,
+        "freeTicks": 158,
+        "dry": 2264,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 180,
+        "sold": 175,
+        "revenue": 133454,
+        "payments": {
+          "Wages": 21725,
+          "Energy": 1440
+        },
+        "receipts": {
+          "CapitalSettlement": 133454
+        },
+        "purchases": [],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {},
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 0,
+          "reserved": 0,
+          "stoppedWithStock": 0,
+          "maximum": 0,
+          "firstCycle": 0,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "A",
+        "start": 4000,
+        "elapsed": 5000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 344134,
+          "stockMinor": 18040,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 429124
+        },
+        "change": 191571,
+        "cashChange": 193131,
+        "minimum": 150235,
+        "noMoney": 0,
+        "freeTicks": 263,
+        "dry": 3797,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 294,
+        "sold": 300,
+        "revenue": 231013,
+        "payments": {
+          "Wages": 35530,
+          "Energy": 2352
+        },
+        "receipts": {
+          "CapitalSettlement": 231013
+        },
+        "purchases": [],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {},
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 0,
+          "reserved": 0,
+          "stoppedWithStock": 0,
+          "maximum": 0,
+          "firstCycle": 0,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "A",
+        "start": 4000,
+        "elapsed": 10000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 534744,
+          "stockMinor": 13300,
+          "workInProgressMinor": 1320,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 616314
+        },
+        "change": 378761,
+        "cashChange": 383741,
+        "minimum": 150235,
+        "noMoney": 0,
+        "freeTicks": 522,
+        "dry": 7571,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 591,
+        "sold": 600,
+        "revenue": 460086,
+        "payments": {
+          "Wages": 71605,
+          "Energy": 4740
+        },
+        "receipts": {
+          "CapitalSettlement": 460086
+        },
+        "purchases": [],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {
+          "4.NoPath": 2
+        },
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 0,
+          "reserved": 0,
+          "stoppedWithStock": 0,
+          "maximum": 0,
+          "firstCycle": 0,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "B",
+        "start": 4000,
+        "elapsed": 1000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 145049,
+          "stockMinor": 24500,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 38000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 271499
+        },
+        "change": 33946,
+        "cashChange": -5954,
+        "minimum": 115235,
+        "noMoney": 0,
+        "freeTicks": 56,
+        "dry": 752,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 57,
+        "sold": 50,
+        "revenue": 36427,
+        "payments": {
+          "Wages": 6925,
+          "Energy": 456,
+          "VehiclePurchase": 35000
+        },
+        "receipts": {
+          "CapitalSettlement": 36427
+        },
+        "purchases": [
+          {
+            "tick": 5000,
+            "itemId": "sputnik20",
+            "amountMinor": 35000
+          }
+        ],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {},
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 0,
+          "reserved": 0,
+          "stoppedWithStock": 0,
+          "maximum": 0,
+          "firstCycle": 0,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "B",
+        "start": 4000,
+        "elapsed": 3000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 245266,
+          "stockMinor": 8400,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 38000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 355616
+        },
+        "change": 118063,
+        "cashChange": 94152,
+        "minimum": 115235,
+        "noMoney": 0,
+        "freeTicks": 177,
+        "dry": 2203,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 189,
+        "sold": 205,
+        "revenue": 156809,
+        "payments": {
+          "Wages": 22865,
+          "Energy": 1512,
+          "VehiclePurchase": 35000,
+          "DeliveryBond": 5152,
+          "LogisticsWages": 2475,
+          "RoadPrincipal": 694
+        },
+        "receipts": {
+          "CapitalSettlement": 55773,
+          "DeliveryPayment": 101036,
+          "DeliveryBondReturn": 5041
+        },
+        "purchases": [
+          {
+            "tick": 5000,
+            "itemId": "sputnik20",
+            "amountMinor": 35000
+          }
+        ],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 19,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {
+          "4.NoPath": 1
+        },
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 0,
+          "reserved": 0,
+          "stoppedWithStock": 0,
+          "maximum": 0,
+          "firstCycle": 0,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "B",
+        "start": 4000,
+        "elapsed": 5000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 335008,
+          "stockMinor": 8400,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 38000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 445358
+        },
+        "change": 207805,
+        "cashChange": 184005,
+        "minimum": 115235,
+        "noMoney": 0,
+        "freeTicks": 292,
+        "dry": 3627,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 333,
+        "sold": 349,
+        "revenue": 268510,
+        "payments": {
+          "Wages": 40145,
+          "Energy": 2664,
+          "VehiclePurchase": 35000,
+          "DeliveryBond": 10615,
+          "LogisticsWages": 5250,
+          "RoadPrincipal": 1446
+        },
+        "receipts": {
+          "CapitalSettlement": 55773,
+          "DeliveryPayment": 212737,
+          "DeliveryBondReturn": 10615
+        },
+        "purchases": [
+          {
+            "tick": 5000,
+            "itemId": "sputnik20",
+            "amountMinor": 35000
+          }
+        ],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 40,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {
+          "4.NoPath": 1
+        },
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 0,
+          "reserved": 0,
+          "stoppedWithStock": 0,
+          "maximum": 0,
+          "firstCycle": 0,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "B",
+        "start": 4000,
+        "elapsed": 10000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 551697,
+          "stockMinor": 6920,
+          "workInProgressMinor": 1320,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 38000,
+          "liabilitiesMinor": 36,
+          "totalMinor": 661851
+        },
+        "change": 424298,
+        "cashChange": 400694,
+        "minimum": 115235,
+        "noMoney": 0,
+        "freeTicks": 593,
+        "dry": 7253,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 675,
+        "sold": 695,
+        "revenue": 537667,
+        "payments": {
+          "Wages": 81325,
+          "Energy": 5408,
+          "VehiclePurchase": 35000,
+          "DeliveryBond": 23969,
+          "LogisticsWages": 12005,
+          "RoadPrincipal": 3235
+        },
+        "receipts": {
+          "CapitalSettlement": 57442,
+          "DeliveryPayment": 480225,
+          "DeliveryBondReturn": 23969
+        },
+        "purchases": [
+          {
+            "tick": 5000,
+            "itemId": "sputnik20",
+            "amountMinor": 35000
+          }
+        ],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 91,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {
+          "4.NoPath": 1,
+          "2.NoPath": 4
+        },
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 0,
+          "reserved": 0,
+          "stoppedWithStock": 0,
+          "maximum": 0,
+          "firstCycle": 0,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "D",
+        "start": 4000,
+        "elapsed": 1000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 180049,
+          "stockMinor": 24500,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 271499
+        },
+        "change": 33946,
+        "cashChange": 29046,
+        "minimum": 125235,
+        "noMoney": 0,
+        "freeTicks": 56,
+        "dry": 752,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 57,
+        "sold": 50,
+        "revenue": 36427,
+        "payments": {
+          "Wages": 6925,
+          "Energy": 456
+        },
+        "receipts": {
+          "CapitalSettlement": 36427
+        },
+        "purchases": [],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {},
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 0,
+          "reserved": 0,
+          "stoppedWithStock": 0,
+          "maximum": 0,
+          "firstCycle": 0,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "D",
+        "start": 4000,
+        "elapsed": 3000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 238191,
+          "stockMinor": 19440,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 28000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 349581
+        },
+        "change": 112028,
+        "cashChange": 87188,
+        "minimum": 125235,
+        "noMoney": 0,
+        "freeTicks": 159,
+        "dry": 2284,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 171,
+        "sold": 175,
+        "revenue": 134256,
+        "payments": {
+          "Wages": 20700,
+          "Energy": 1368,
+          "VehiclePurchase": 25000
+        },
+        "receipts": {
+          "CapitalSettlement": 134256
+        },
+        "purchases": [
+          {
+            "tick": 7000,
+            "itemId": "extractor_dairy_1",
+            "amountMinor": 25000
+          }
+        ],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {},
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 1,
+          "reserved": 0,
+          "stoppedWithStock": 0,
+          "maximum": 1,
+          "firstCycle": 0,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "D",
+        "start": 4000,
+        "elapsed": 5000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 296479,
+          "stockMinor": 27320,
+          "workInProgressMinor": 0,
+          "landMinor": 54000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 28000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 433749
+        },
+        "change": 196196,
+        "cashChange": 145476,
+        "minimum": 125235,
+        "noMoney": 0,
+        "freeTicks": 317,
+        "dry": 3716,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 306,
+        "sold": 300,
+        "revenue": 229385,
+        "payments": {
+          "Wages": 38425,
+          "Energy": 2448,
+          "VehiclePurchase": 25000,
+          "ResourcePurchase": 18000,
+          "RoadPrincipal": 36
+        },
+        "receipts": {
+          "CapitalSettlement": 229385
+        },
+        "purchases": [
+          {
+            "tick": 7000,
+            "itemId": "extractor_dairy_1",
+            "amountMinor": 25000
+          }
+        ],
+        "cycles": 137,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {
+          "2.NoPath": 2
+        },
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 108,
+          "reserved": 0,
+          "stoppedWithStock": 1325,
+          "maximum": 289,
+          "firstCycle": 7132,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "D",
+        "start": 4000,
+        "elapsed": 10000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 535200,
+          "stockMinor": 11840,
+          "workInProgressMinor": 0,
+          "landMinor": 54000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 28000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 656990
+        },
+        "change": 419437,
+        "cashChange": 384197,
+        "minimum": 125235,
+        "noMoney": 0,
+        "freeTicks": 630,
+        "dry": 7292,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 657,
+        "sold": 675,
+        "revenue": 516309,
+        "payments": {
+          "Wages": 83820,
+          "Energy": 5256,
+          "VehiclePurchase": 25000,
+          "ResourcePurchase": 18000,
+          "RoadPrincipal": 36
+        },
+        "receipts": {
+          "CapitalSettlement": 516309
+        },
+        "purchases": [
+          {
+            "tick": 7000,
+            "itemId": "extractor_dairy_1",
+            "amountMinor": 25000
+          }
+        ],
+        "cycles": 449,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {
+          "2.NoPath": 2
+        },
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 108,
+          "reserved": 0,
+          "stoppedWithStock": 4901,
+          "maximum": 289,
+          "firstCycle": 7132,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "F",
+        "start": 4000,
+        "elapsed": 1000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 180407,
+          "stockMinor": 24500,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 271857
+        },
+        "change": 34304,
+        "cashChange": 29404,
+        "minimum": 125235,
+        "noMoney": 0,
+        "freeTicks": 56,
+        "dry": 752,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 57,
+        "sold": 50,
+        "revenue": 36785,
+        "payments": {
+          "Wages": 6925,
+          "Energy": 456
+        },
+        "receipts": {
+          "CapitalSettlement": 36785
+        },
+        "purchases": [],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {},
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 0,
+          "reserved": 0,
+          "stoppedWithStock": 0,
+          "maximum": 0,
+          "firstCycle": 0,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "F",
+        "start": 4000,
+        "elapsed": 3000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 263360,
+          "stockMinor": 19440,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 349750
+        },
+        "change": 112197,
+        "cashChange": 112357,
+        "minimum": 125235,
+        "noMoney": 0,
+        "freeTicks": 159,
+        "dry": 2284,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 171,
+        "sold": 175,
+        "revenue": 134425,
+        "payments": {
+          "Wages": 20700,
+          "Energy": 1368
+        },
+        "receipts": {
+          "CapitalSettlement": 134425
+        },
+        "purchases": [],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 35000,
+        "errors": {},
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 0,
+          "reserved": 0,
+          "stoppedWithStock": 0,
+          "maximum": 0,
+          "firstCycle": 0,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "F",
+        "start": 4000,
+        "elapsed": 5000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 343358,
+          "stockMinor": 13300,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 423608
+        },
+        "change": 186055,
+        "cashChange": 192355,
+        "minimum": 125235,
+        "noMoney": 0,
+        "freeTicks": 262,
+        "dry": 3792,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 291,
+        "sold": 300,
+        "revenue": 229878,
+        "payments": {
+          "Wages": 35195,
+          "Energy": 2328
+        },
+        "receipts": {
+          "CapitalSettlement": 229878
+        },
+        "purchases": [],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 35000,
+        "errors": {},
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 0,
+          "reserved": 0,
+          "stoppedWithStock": 0,
+          "maximum": 0,
+          "firstCycle": 0,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      },
+      {
+        "branch": "F",
+        "start": 4000,
+        "elapsed": 10000,
+        "configHash": "58bbe7e4f9190faf41790954fe4272d713e6451d6c6f1b1775f181014387ff7a",
+        "world": "44d90d4e559c05959f9d46251c84af55c47c587547defefdecda2914f6aa94f0",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 502173,
+          "stockMinor": 8160,
+          "workInProgressMinor": 0,
+          "landMinor": 54000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 28000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 620283
+        },
+        "change": 382730,
+        "cashChange": 350832,
+        "minimum": 125235,
+        "noMoney": 0,
+        "freeTicks": 1867,
+        "dry": 7482,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 609,
+        "sold": 631,
+        "revenue": 489691,
+        "payments": {
+          "Wages": 76475,
+          "Energy": 4872,
+          "VehiclePurchase": 25000,
+          "ResourcePurchase": 18000,
+          "ServiceFunding": 14476,
+          "RoadPrincipal": 36
+        },
+        "receipts": {
+          "CapitalSettlement": 489691
+        },
+        "purchases": [
+          {
+            "tick": 9500,
+            "itemId": "extractor_dairy_1",
+            "amountMinor": 25000
+          }
+        ],
+        "cycles": 291,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 40,
+        "serviced": 568,
+        "fee": 14138,
+        "carrierInvestment": 35000,
+        "errors": {
+          "2.NoPath": 28,
+          "2.NotAtLocation": 18,
+          "4.NoPath": 3
+        },
+        "supply": {
+          "stages": {},
+          "drivers": 0,
+          "empty": 128,
+          "reserved": 209,
+          "stoppedWithStock": 2975,
+          "maximum": 219,
+          "firstCycle": 9652,
+          "firstDeparture": 0,
+          "firstReceipt": 0,
+          "milkTrips": 0,
+          "milkCost": 0
+        }
+      }
+    ],
+    "before": [
+      {
+        "branch": "E",
+        "start": 4000,
+        "elapsed": 1000,
+        "configHash": "d80a3deb16857c69557f895619acacc4d93b038af16f69e1b7b49d7f30e87c1d",
+        "world": "42aa8d7d641cdd55e3f3fc8e24d416cad05f37c8313675b5a0cbbc763259d83b",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 180049,
+          "stockMinor": 24500,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 271499
+        },
+        "change": 33946,
+        "cashChange": 29046,
+        "minimum": 125235,
+        "noMoney": 0,
+        "freeTicks": 56,
+        "dry": 752,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 57,
+        "sold": 50,
+        "revenue": 36427,
+        "payments": {
+          "Wages": 6925,
+          "Energy": 456
+        },
+        "receipts": {
+          "CapitalSettlement": 36427
+        },
+        "purchases": [],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {}
+      },
+      {
+        "branch": "E",
+        "start": 4000,
+        "elapsed": 3000,
+        "configHash": "d80a3deb16857c69557f895619acacc4d93b038af16f69e1b7b49d7f30e87c1d",
+        "world": "42aa8d7d641cdd55e3f3fc8e24d416cad05f37c8313675b5a0cbbc763259d83b",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 238191,
+          "stockMinor": 19440,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 28000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 349581
+        },
+        "change": 112028,
+        "cashChange": 87188,
+        "minimum": 125235,
+        "noMoney": 0,
+        "freeTicks": 159,
+        "dry": 2284,
+        "constrained": 0,
+        "level": 1,
+        "workshops": 1,
+        "output": 171,
+        "sold": 175,
+        "revenue": 134256,
+        "payments": {
+          "Wages": 20700,
+          "Energy": 1368,
+          "VehiclePurchase": 25000
+        },
+        "receipts": {
+          "CapitalSettlement": 134256
+        },
+        "purchases": [
+          {
+            "tick": 7000,
+            "itemId": "extractor_dairy_1",
+            "amountMinor": 25000
+          }
+        ],
+        "cycles": 0,
+        "inbound": 0,
+        "trips": 0,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {}
+      },
+      {
+        "branch": "E",
+        "start": 4000,
+        "elapsed": 5000,
+        "configHash": "d80a3deb16857c69557f895619acacc4d93b038af16f69e1b7b49d7f30e87c1d",
+        "world": "42aa8d7d641cdd55e3f3fc8e24d416cad05f37c8313675b5a0cbbc763259d83b",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 292908,
+          "stockMinor": 14540,
+          "workInProgressMinor": 0,
+          "landMinor": 54000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 63000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 452398
+        },
+        "change": 214845,
+        "cashChange": 141905,
+        "minimum": 125235,
+        "noMoney": 0,
+        "freeTicks": 612,
+        "dry": 3452,
+        "constrained": 16,
+        "level": 1,
+        "workshops": 1,
+        "output": 357,
+        "sold": 368,
+        "revenue": 276053,
+        "payments": {
+          "Wages": 44580,
+          "Energy": 2856,
+          "VehiclePurchase": 60000,
+          "ResourcePurchase": 18000,
+          "RoadPrincipal": 1647,
+          "DeliveryBond": 5351,
+          "LogisticsWages": 7065
+        },
+        "receipts": {
+          "CapitalSettlement": 168910,
+          "DeliveryPayment": 107143,
+          "DeliveryBondReturn": 5351
+        },
+        "purchases": [
+          {
+            "tick": 7000,
+            "itemId": "extractor_dairy_1",
+            "amountMinor": 25000
+          },
+          {
+            "tick": 7175,
+            "itemId": "sputnik20",
+            "amountMinor": 35000
+          }
+        ],
+        "cycles": 137,
+        "inbound": 252,
+        "trips": 50,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {
+          "2.NoPath": 3
+        }
+      },
+      {
+        "branch": "E",
+        "start": 4000,
+        "elapsed": 10000,
+        "configHash": "d80a3deb16857c69557f895619acacc4d93b038af16f69e1b7b49d7f30e87c1d",
+        "world": "42aa8d7d641cdd55e3f3fc8e24d416cad05f37c8313675b5a0cbbc763259d83b",
+        "controllers": "f701b801cb286c8fa21b3415b0e686c5bbe9f703856b98f0a14824eb0eea98fe",
+        "initial": {
+          "moneyMinor": 151003,
+          "stockMinor": 19600,
+          "workInProgressMinor": 0,
+          "landMinor": 36000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 3000,
+          "liabilitiesMinor": 0,
+          "totalMinor": 237553
+        },
+        "balanceMinor": 151003,
+        "capital": {
+          "moneyMinor": 569908,
+          "stockMinor": 15940,
+          "workInProgressMinor": 1320,
+          "landMinor": 54000,
+          "buildingsMinor": 27950,
+          "equipmentMinor": 63000,
+          "liabilitiesMinor": 81,
+          "totalMinor": 732037
+        },
+        "change": 494484,
+        "cashChange": 418503,
+        "minimum": 125235,
+        "noMoney": 0,
+        "freeTicks": 2489,
+        "dry": 6521,
+        "constrained": 16,
+        "level": 1,
+        "workshops": 1,
+        "output": 837,
+        "sold": 846,
+        "revenue": 641327,
+        "payments": {
+          "Wages": 105635,
+          "Energy": 6718,
+          "VehiclePurchase": 60000,
+          "ResourcePurchase": 18000,
+          "RoadPrincipal": 5884,
+          "DeliveryBond": 23277,
+          "LogisticsWages": 26185
+        },
+        "receipts": {
+          "CapitalSettlement": 183335,
+          "DeliveryPayment": 457992,
+          "DeliveryBondReturn": 22875
+        },
+        "purchases": [
+          {
+            "tick": 7000,
+            "itemId": "extractor_dairy_1",
+            "amountMinor": 25000
+          },
+          {
+            "tick": 7175,
+            "itemId": "sputnik20",
+            "amountMinor": 35000
+          }
+        ],
+        "cycles": 449,
+        "inbound": 868,
+        "trips": 186,
+        "orders": 0,
+        "serviced": 0,
+        "fee": 0,
+        "carrierInvestment": 0,
+        "errors": {
+          "2.NoPath": 15,
+          "4.NoPath": 8,
+          "4.NotAvailable": 1
+        }
+      }
+    ]
+  },
+  "lines": [
+    {
+      "owner": 2,
+      "item": "milk",
+      "kit": 6,
+      "unitVolume": 4,
+      "base": 220,
+      "capacity": 240,
+      "cycle": 12,
+      "start": 287,
+      "active": 947,
+      "completed": 76,
+      "firstWork": 301,
+      "staff": 21870,
+      "paid": 5516,
+      "wageMinor": 5,
+      "idle": 16354,
+      "peopleAtEnd": 6
+    },
+    {
+      "owner": 3,
+      "item": "stone",
+      "kit": 12,
+      "unitVolume": 2,
+      "base": 12,
+      "capacity": 240,
+      "cycle": 6,
+      "start": 299,
+      "active": 408,
+      "completed": 38,
+      "firstWork": 311,
+      "staff": 20340,
+      "paid": 2076,
+      "wageMinor": 5,
+      "idle": 18264,
+      "peopleAtEnd": 8
+    },
+    {
+      "owner": 4,
+      "item": "grain",
+      "kit": 16,
+      "unitVolume": 2,
+      "base": 60,
+      "capacity": 240,
+      "cycle": 8,
+      "start": 270,
+      "active": 388,
+      "completed": 26,
+      "firstWork": 281,
+      "staff": 15510,
+      "paid": 1457,
+      "wageMinor": 5,
+      "idle": 14053,
+      "peopleAtEnd": 5
+    }
+  ]
+}

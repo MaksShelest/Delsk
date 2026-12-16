@@ -10,13 +10,17 @@ public sealed partial class AlgorithmicController
         var carrier=Carrier(o);
         var needs=new Dictionary<string,long>(StringComparer.Ordinal);
         void Require(IEnumerable<MaterialCost> costs){foreach(var m in costs)needs[m.ItemId]=Math.Max(needs.GetValueOrDefault(m.ItemId),m.Quantity);}
+        // До выполнения принятого договора закупаем входы для текущих линий.
+        // Смета следующего уровня не создаёт самостоятельной потребности в импорте.
+        bool deferConstruction = o.Economics?.EnterpriseSupply?.CityPlanning == true && HasObligations(o);
         foreach(var e in o.Enterprises)
         {
             foreach(var line in ProductionWorkplaces(e))Require(o.Map.Recipes.Single(r=>r.Id==line.Unit.RecipeId).Ingredients);
+            if (deferConstruction) continue;
             var type=o.BuildingTypes.Single(t=>t.Id==o.Buildings.Single(b=>b.Id.Value==e.Id.Value).TypeId);
             if(!o.Development!.Projects.Any(p=>p.BuildingId==e.Id.Value)&&type.Levels.SingleOrDefault(l=>l.Level==e.Level+1) is {} level&&o.Development!.Experience.Single(x=>x.Industry==type.Id).TechnologyLevel>=level.Level)Require(level.Materials);
         }
-        if(o.Development?.Projects.Length is not > 0 && UsesEconomicPlanning&&StartupIndustry(o) is {} plannedIndustry)Require(plannedIndustry.Levels[0].Materials);
+        if(!deferConstruction && o.Development?.Projects.Length is not > 0 && UsesEconomicPlanning&&StartupIndustry(o) is {} plannedIndustry)Require(plannedIndustry.Levels[0].Materials);
         if(o.Development?.Projects.Length is not > 0 && o.Enterprises.IsEmpty&&!UsesEconomicPlanning)
             foreach(var type in o.BuildingTypes.Where(t=>t.Kind==BuildingKind.Production&&t.Levels[0].UnlockedRecipes.Any(id=>o.Map.Recipes.Single(r=>r.Id==id).Uses(_state.Settings.PreferredInput))))Require(type.Levels[0].Materials);
         foreach(var e in o.Enterprises)
@@ -49,7 +53,10 @@ public sealed partial class AlgorithmicController
             long own=o.Inventories.Sum(i=>Free(i,pair.Key));long missing=Math.Max(0,pair.Value-own);if(missing==0)continue;
             var price=c.Rules.Imports.Single(i=>i.ItemId==pair.Key).UnitPriceMinor;
             long q=Math.Min(stock.Remaining,Math.Min(missing,Math.Max(0,o.Account.AvailableMinor-_state.Settings.CashReserveMinor)/price));if(q<=0)continue;
-            var steps=new List<PlanStep>();Move(steps,o.Participant.Position,c.Terminal);steps.Add(new(new(ActionKind.BuyImport,ItemId:pair.Key,Quantity:q)));
+            var steps=new List<PlanStep>();
+            Move(steps,o.Participant.Position,c.Terminal);
+            steps.Add(new(new(ActionKind.BuyImport,ItemId:pair.Key,Quantity:q,
+                MaximumPriceMinor:c.Rules.Trade is { Enabled:true } ? price : 0)));
             yield return new("BuyImport","FiniteSupply:"+pair.Key,153000,steps.ToArray());
         }
     }

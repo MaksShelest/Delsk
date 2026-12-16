@@ -83,6 +83,7 @@ public sealed partial class SimulationEngine
         }
         _unemployed = checked(_population - EmploymentGroups().Sum(g => (long)g.Headcount));
         InitializeCapitalDemand();
+        RefreshCityDemand();
         InitializeElections();
         InitializeSupport();
         InitializeStorage();InitializeDevelopmentBuildings();InitializeProductionContent();InitializeFleet();InitializeRoads();InitializeBilling();
@@ -184,8 +185,9 @@ public sealed partial class SimulationEngine
             _phase = 4; AdvanceHarvests(); AdvanceWork(); AdvanceRoadWorks();
             StepPhaseBoundary?.Invoke(4);
             _phase = 5; AdvanceLabor();
+            AdvanceSupplyPlans();
             StepPhaseBoundary?.Invoke(5);
-            _phase = 6; CloseVehiclePurchases(); CloseCapitalWindows(); AdvanceMarketWindows(); CloseBuyWindows(); AdvanceCapitalDemand();
+            _phase = 6; CloseVehiclePurchases(); CloseCapitalWindows(); AdvanceMarketWindows(); CloseBuyWindows(); AdvanceCapitalDemand(); RefreshCityDemand();
             StepPhaseBoundary?.Invoke(6);
             _phase = 7; AdvanceServices(); AdvanceOverflow(true); ExpirePlotReservations(); ExpirePurchases(); ExpireDelivery(); ExpireCapitalOrders(); ExpireSupport(); ExpireNegotiations();AdvanceIndustryQuests();AdvanceBilling();
             StepPhaseBoundary?.Invoke(7);
@@ -247,6 +249,7 @@ public sealed partial class SimulationEngine
                 case ActionKind.CancelConstruction: ExecuteDemolition(actor,c,true);break;
                 case ActionKind.TakeOverflow: TakeOverflow(actor,c);break;
                 case ActionKind.SetProductionEnabled: SetProduction(actor, c); break;
+                case ActionKind.SellCityGoods: SellCityGoods(actor, c); break;
                 case ActionKind.SellAvailableToCapital: StartSale(actor, c); break;
                 case ActionKind.CancelCapitalSale: CancelSale(actor, c); break;
                 case ActionKind.ReservePlot: ReservePlot(actor, c); break;
@@ -279,6 +282,7 @@ public sealed partial class SimulationEngine
                 case ActionKind.RaiseBid: RaiseBid(actor, c); break;
                 case ActionKind.WithdrawBid: WithdrawBid(actor, c); break;
                 case ActionKind.CollectPurchase: CollectPurchase(actor, c); break;
+                case ActionKind.SetSupplyPolicy: SetSupplyPolicy(actor, c); break;
                 case ActionKind.CreateBuyOffer: CreateBuyOffer(actor, c); break;
                 case ActionKind.AcceptDeliveryQuantity: AcceptDeliveryQuantity(actor, c); break;
                 case ActionKind.WithdrawSupplyRequest: WithdrawSupplyRequest(actor, c); break;
@@ -313,23 +317,50 @@ public sealed partial class SimulationEngine
     }
     // Каталог заказов дополняется целыми периодами. Данные заявок и остатки живые.
     private CapitalOffer[] _orderedOffers = [];
-    private CapitalOfferView[] OfferViews(out HashSet<long> sellers)
+    private CapitalOfferView[] _expiredOffers = [];
+    private int _expiredCount;
+    private bool _orderedDeadlines;
+
+    // Опубликованный заказ не открывается повторно после истечения срока.
+    // Держим исходные объекты для полной сверки, снимка, хеша и журнала.
+    private ArraySegment<CapitalOffer> CurrentOrders()
     {
         if (_orderedOffers.Length != _offers.Count)
-            _orderedOffers = _offers.Values.OrderBy(o => o.Definition.Id).ToArray();
-        var result = new CapitalOfferView[_orderedOffers.Length];
-        // В Inspect занятость всех участников относится к тому же снимку заказов.
-        sellers = [];
-        for (int i = 0; i < result.Length; i++)
         {
-            var offer = _orderedOffers[i];
-            result[i] = offer.Snapshot();
+            _orderedOffers = _offers.Values.OrderBy(o => o.Definition.Id).ToArray();
+            _orderedDeadlines = _config.CapitalDemand is not null;
+            for (int i = 1; i < _orderedOffers.Length && _orderedDeadlines; i++)
+                _orderedDeadlines = _orderedOffers[i - 1].ExpiresAtTick <= _orderedOffers[i].ExpiresAtTick;
+            Array.Resize(ref _expiredOffers, _orderedOffers.Length);
+        }
+        // В день закрытия заявка ещё доступна до фазы расчёта.
+        while (_orderedDeadlines && _expiredCount < _orderedOffers.Length &&
+            _orderedOffers[_expiredCount].ExpiresAtTick < Tick)
+        {
+            var order = _orderedOffers[_expiredCount];
+            if (order.Remaining != 0 || order.Cutoff.HasValue || order.Requests.Count + order.SupplyRequests.Count != 0)
+                throw new InvalidOperationException("Expired order still has claims");
+            _expiredOffers[_expiredCount++] = order.Snapshot();
+        }
+        return new(_orderedOffers, _expiredCount, _orderedOffers.Length - _expiredCount);
+    }
+
+    private CapitalOfferView[] OfferViews(out HashSet<long> sellers)
+    {
+        var current = CurrentOrders();
+        var result = new CapitalOfferView[_orderedOffers.Length];
+        Array.Copy(_expiredOffers, result, _expiredCount);
+        sellers = [];
+        int index = _expiredCount;
+        foreach (var offer in current)
+        {
+            result[index++] = offer.Snapshot();
             if (offer.Requests.Count > 0) sellers.UnionWith(offer.Requests.Keys);
         }
         return result;
     }
 
-    private bool HasSale(long actor) => _offers.Values.Any(o => o.Requests.ContainsKey(actor));
+    private bool HasSale(long actor) => CurrentOrders().Any(o => o.Requests.ContainsKey(actor));
     private void RequireIdle(ActorState actor)
     { if (actor.Job is not null || HasSale(actor.Id) || HasTransfer(actor.Id)) throw new RuleViolation("ParticipantBusy"); }
     private void StartMove(ActorState actor, CommandEnvelope c)
@@ -468,9 +499,11 @@ public sealed partial class SimulationEngine
             _enterprises.Values.Where(e=>!Demolished(e.Definition.Id)).OrderBy(e => e.Definition.Id).Select(e => new EnterpriseView(new(e.Definition.Id), new(e.Definition.OwnerId),
                 new(e.Input), new(e.Output), e.Enabled, e.Group.Headcount, e.Reason, e.Batch?.Id ?? 0,
                 e.Batch?.WorkDone ?? 0, e.Batch?.WorkRequired ?? 0, e.Completed, e.EnergyPaid,
-                e.Recipe.Id, e.Definition.Level, e.Definition.Capacity, e.Definition.WorkRateMultiplier) {BatchRecipeId=e.Batch?.RecipeId??"",BatchInputs=e.Batch is {} batch?batch.Inputs:[],Workshops=WorkshopViews(e.Definition.Id),Installations=InstallationViews(e.Definition.Id)}).ToArray(),
+                e.Recipe.Id, e.Definition.Level, e.Definition.Capacity, e.Definition.WorkRateMultiplier) {
+                    SupplyPlans = ContinuousSupply is null ? default : e.SupplyPlans,
+                    BatchRecipeId=e.Batch?.RecipeId??"",BatchInputs=e.Batch is {} batch?batch.Inputs:[],Workshops=WorkshopViews(e.Definition.Id),Installations=InstallationViews(e.Definition.Id)}).ToArray(),
             _flows.Values.OrderBy(f => f.Id, StringComparer.Ordinal).Select(f => new FlowView(f.Id, f.Initial, f.Harvested,
-                f.RecipeInput, f.Produced, f.Exported, f.ConstructionInput,f.Lost,f.ConstructionRecovered,ImportQuantity(f.Id),f.ProvincialSupplied)).ToArray(),
+                f.RecipeInput, f.Produced, f.Exported, f.ConstructionInput,f.Lost,f.ConstructionRecovered,ImportQuantity(f.Id),f.ProvincialSupplied,f.FinalUse)).ToArray(),
             offers,
             _settlements.ToArray(), _population, _unemployed,
             _economy.InitialMoney, _economy.ExternalIn, _economy.ExternalOut, LandViews(), BuildingViews(),
@@ -491,7 +524,7 @@ public sealed partial class SimulationEngine
             view.MarketBids.Where(b => b.Buyer == actorId).ToArray(),
             view.MarketAllocations.Where(a => a.Buyer == actorId || a.Seller == actorId).ToArray(), Market, view.BuyOffers.Where(o => o.Status == "Open" || o.Buyer == actorId).ToArray(),
             view.SupplyRequests.Where(r => r.Supplier == actorId).ToArray(),
-            view.DeliveryContracts.Where(d => d.Supplier == actorId || d.Buyer == actorId).ToArray(), Delivery, view.Logistics.Where(l => l.OwnerId == actorId).ToArray(), Logistics, _controllerBatchPrices??PublicCapitalPrices(false), _controllerBatchHistory??PublicCapitalPrices(true), ObserveElections(actorId), ObserveSupport(actorId), _controllerBatchEconomy??PublicEconomy()) { Resources = _controllerBatchResources??ResourceSites(),Negotiations=ObserveNegotiations(actorId),NegotiationRules=NegotiationRules,TradingParticipants=TradingParticipants() };
+            view.DeliveryContracts.Where(d => d.Supplier == actorId || d.Buyer == actorId).ToArray(), Delivery, view.Logistics.Where(l => l.OwnerId == actorId).ToArray(), Logistics, _controllerBatchPrices??PublicCapitalPrices(false), _controllerBatchHistory??PublicCapitalPrices(true), ObserveElections(actorId), ObserveSupport(actorId), _controllerBatchEconomy??PublicEconomy()) { CityDemand = CityDemand, Resources = _controllerBatchResources??ResourceSites(),Negotiations=ObserveNegotiations(actorId),NegotiationRules=NegotiationRules,TradingParticipants=TradingParticipants() };
     }
     public string ComputeStateHash() => ComputeStateHash(Inspect());
 
@@ -511,6 +544,7 @@ public sealed partial class SimulationEngine
         if(InspectDevelopment() is {} development)payload=new{Payload=payload,Development=development};
         if(CaptureStartingSpecializations() is { } chosen)payload=new{Payload=payload,StartingSpecializations=chosen};
         if(CaptureProvincialSupport() is { } program)payload=new{Payload=payload,ProvincialSupport=program};
+        if(_basket is not null)payload=new{Payload=payload,CityBasket=_basket};
         if(CaptureHandcarts() is { } carts)payload=new{Payload=payload,Handcarts=carts};
         // Срок удержания зависит от последнего оплаченного тика группы. Индекс
         // восстанавливается из журнала, дублировать дату в каждом срезе найма не нужно.

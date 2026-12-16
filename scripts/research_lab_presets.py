@@ -37,6 +37,8 @@ def map_geometry(path):
                    parcels=positions(c for lot in layout['industrialLots'] for c in lot['cells']),
                    resources=positions(c for area in layout['resourceDistricts'] for c in area['cells']),
                    city=positions(c for obj in layout['civicObjects'] for c in obj['footprint']))
+    if layout.get('mainRoadCells'):
+        preview['main'] = positions(layout['mainRoadCells'])
     return dict(label=layout['sourceName'], path=path, id=scenario['id'], width=width, height=height,
                 maxNpcs=layout['maxParticipants']-1, preview=preview)
 
@@ -52,11 +54,16 @@ def city_map(name, note, *, previous=False, historical=None):
 
 
 CITY_TICKS = 10_000
-TRACT = city_map('long-tract-v2', 'Торговый центр на востоке, промышленные кварталы в центре, крупные месторождения на западе. Два пути для дальних перевозок.')
+TRACT = city_map('long-tract-v3', 'Длинный тракт v3. Старая дорога соединяет город и удалённые ресурсы. К участкам ведут грунтовые ответвления.')
+TRACT['label'] += ' · Версия 3'
+SECOND_TRACT = city_map('long-tract-v2', 'Торговый центр на востоке, промышленные кварталы в центре, крупные месторождения на западе. Два пути для дальних перевозок.')
+SECOND_TRACT['label'] += ' · Версия 2'
+NEW_VALLEY = city_map('compact-valley-v2', 'Малая долина v2. Короткая магистраль со старым покрытием.')
+NEW_VALLEY['label'] += ' · Версия 2'
 VALLEY = city_map('compact-valley-i6c8c', 'Ресурсы на западе, участки вдоль дороги в центре и город на востоке.', historical=MAPS[3])
 WOODLAND = city_map('woodland-region-i6c8c', 'Лесные массивы на западе и промышленные площадки внутри кольцевой дороги.', historical=MAPS[4])
 FIRST_TRACT = city_map('long-tract-v1', 'Просторная карта с дальними месторождениями на западе и рынком на востоке.', previous=True)
-CITY_MAPS = [TRACT, VALLEY, WOODLAND, FIRST_TRACT]
+CITY_MAPS = [TRACT, NEW_VALLEY, SECOND_TRACT, VALLEY, WOODLAND, FIRST_TRACT]
 
 
 def city_timeout(ticks):
@@ -130,7 +137,7 @@ def industrial_plans(profile):
         return dict(path='world.'+path, values=list(dict.fromkeys([value, *alternatives])))
 
     def plan(key, name, factors=(), *, ticks=CITY_TICKS, npcs=3, seeds=1, fixed=False, single=False):
-        result = city_plan('e54-'+key, 'E5.4 · '+name, ticks, npcs=npcs)
+        result = city_plan('e54-'+key, 'E5.4 · '+name, ticks, npcs=npcs, map_path=SECOND_TRACT['path'])
         result.update(economy=INDUSTRIAL_PROFILE, seeds=list(range(42, 42+seeds)))
         if factors:
             actors = [dict(actorId=i, template='Medium', settings={}) for i in range(2, npcs+2)]
@@ -195,3 +202,108 @@ def presets():
         dict(id='negotiations', label='Сравнить переговоры · 6 прогонов', description='Включены / выключены при одинаковых seed. При отсутствии переговорных событий этот опыт не доказывает эффект механизма.',
              plan=base),
     ]
+
+
+LIVING_PROFILE = 'real-economy-v1-3'
+
+
+def living_plans(profile):
+    """Текущая конфигурация из Runner. Описания не становятся параметрами симуляции."""
+    if profile['id'] != LIVING_PROFILE:
+        raise ValueError('Для планов E5.5 нужна Реалистичная экономика 1.3')
+    world = profile['world']
+    models = world['rules']['fleet']['models']
+    car = next(i for i, model in enumerate(models) if model['id'] == 'sputnik20')
+    machine = next(i for i, model in enumerate(models) if model['id'] == 'trakt_d1')
+    supply = 'world.rules.enterpriseSupply.continuous.'
+    city = 'world.rules.cityDemand.'
+    trade = 'world.rules.productionContent.trade.'
+    truck = f'world.rules.fleet.models.{car}.'
+    paver = f'world.rules.fleet.models.{machine}.'
+    plans, guides = [], {}
+
+    def add(key, title, description, hypothesis, metrics, interpretation, *axes, ticks=CITY_TICKS, seeds=1, npcs=3,
+            fixed=False, single=False):
+        plan = city_plan('e55-'+key, 'E5.5 · '+title, ticks, npcs=npcs)
+        plan.update(economy=LIVING_PROFILE, seeds=list(range(42, 42+seeds)))
+        if axes or fixed:
+            actors = [dict(actorId=i, template='Medium', settings={}) for i in range(2, npcs+2)]
+            if fixed:
+                for actor, industry in zip(actors, ('woodworking', 'dairy', 'materials')):
+                    actor['industry'] = industry
+            plan.update(factors=[dict(path=k, values=list(dict.fromkeys(values))) for k, values in axes],
+                        design=dict(version=1, economy={}, actors=actors))
+            if single:
+                plan['design']['oneAtATime'] = True
+        plans.append(plan)
+        guides[plan['id']] = dict(description=description, hypothesis=hypothesis, metrics=metrics, interpretation=interpretation)
+
+    add('versions', 'Контроль экономики 1.2 и 1.3', 'На новой карте меняется весь профиль экономики.',
+        'Подвоз и спрос повысят оплаченный выпуск.', 'Загрузка, оплата продукции, время без сырья.',
+        'Сравните пары одинаковых seed. Отдельный эффект дороги здесь не измерен.',
+        ('profile', [INDUSTRIAL_PROFILE, LIVING_PROFILE]), seeds=3)
+    add('supply', 'Непрерывное снабжение', 'Динамический расчёт запаса и три фиксированных предела.',
+        'Запаса на несколько партий хватит до следующего рейса.', 'Тики без сырья, долгие остановки, оборотные средства.',
+        'Если остановок меньше, проверьте, сколько денег осталось на оплату смен.',
+        (supply+'targetBatches', [0, 1, 3, 6]), fixed=True)
+    add('delegation', 'Эффективность делегирования', 'Отдельно меняем оплату своих водителей и наёмных перевозчиков.',
+        'Оплаченные перевозки высвободят время владельца.', 'Личные поездки, плечи с водителем, затраты на логистику.',
+        'Сравните затраты с дополнительной выручкой. Свободное время учитывайте отдельно.',
+        ('world.logistics.wageMinor', [5, 3, 8]), ('world.rules.services.driverWageMinor', [5, 3, 8]), single=True)
+    add('consumption', 'Потребительский спрос населения', 'Доля зарплат для покупок в городе и адаптивный режим.',
+        'Часть выданной зарплаты вернётся в кассы местных предприятий.', 'Доход жителей, покупки, удовлетворение потребностей.',
+        'Контроль равен 0%. В адаптивном режиме доля зависит от дохода на жителя. Помощь выделена отдельно.',
+        (city+'wagePercent', [0, 20, 40, 60, 80]), (city+'dynamicShare', [False, True]), single=True)
+    add('aid', 'Социальная продовольственная программа', 'Расходы казны, адресная помощь и запас.',
+        'Небольшой резерв сократит пропуски потребления.', 'Порции, помощь, запас, остаток казны.',
+        'Сопоставьте режимы без расходов, с прямой помощью, с резервом и их сочетание при том же доходе.',
+        (city+'aidPercent', [3, 0, 1]), (city+'reserveLimit', [4, 0]), (city+'targetedAid', [True, False]), single=True)
+    add('local', 'Внутренний рынок', 'Заказы на пополнение в одном составе поставщиков.',
+        'Повторные заявки свяжут предприятия разных отраслей.', 'Пары покупателей и продавцов, заявки, оплата между предприятиями.',
+        'Считать нужно полученную оплату. Новые заявки без расчёта не увеличивают оборот.',
+        (supply+'localOrders', [False, True]), npcs=6, seeds=3)
+    add('capital', 'Конкуренция со столицей', 'Меняется надбавка столицы к базовой цене.',
+        'При дорогом импорте вырастут местные продажи.', 'Импорт, доля местного сбыта, сопоставимые цены.',
+        'Проверьте, что замещение импорта сопровождалось продажами, а не остановкой покупателя.',
+        (trade+'spreadPercent', [50, 100, 175]), npcs=6)
+    add('shortage', 'Дефицит внешних товаров', 'Число периодов дефицита за один цикл.',
+        'Местные поставщики частично закроют паузы импорта.', 'Товаро-тики дефицита, выпуск, местные продажи.',
+        'Сопоставьте длительность нулевого остатка с исполнением местных заявок.',
+        (trade+'shortagePeriods', [0, 1, 2]), npcs=6)
+    add('sectors', 'Баланс отраслей', 'У второго участника меняется стартовая специализация.',
+        'Состав соседей повлияет на реализованный выпуск.', 'Выручка, простой, инвестиции, время первой продажи.',
+        'Сравните того же участника с теми же соседями на нескольких seed.',
+        ('actor.2.industry', ['woodworking', 'food', 'dairy', 'materials']), fixed=True, seeds=3)
+    add('machines', 'Окупаемость механизации', 'Выбор механизации предпринимателем при неизменных ценах.',
+        'Автоматизация позволит продать больше продукции.', 'Инвестиции, работа техники, оплаченная продукция, свободный остаток.',
+        'Проверьте покупку и эксплуатацию. Отсутствие покупки не даёт срока окупаемости.',
+        ('world.rules.enterpriseSupply.mechanization', [False, True]), ticks=20_000)
+    add('road', 'Влияние старой дороги', 'Одна геометрия, разные покрытия магистрали.',
+        'Старая дорога ускорит дальние перевозки относительно грунтовки.', 'Путь по покрытиям, скорость, заполнение, задержки.',
+        'Проверяйте долю пути по магистрали. Пустая дорога не даёт оценки скорости.',
+        ('map.mainRoadSurface', ['Dirt', 'OldRoad', 'Improved', 'Highway']))
+    add('transport', 'Экономическая эффективность транспорта', 'По одному меняем цену и грузовой объём Спутника.',
+        'Ранний автомобиль сократит время владельца в пути.', 'Тик покупки, пробег, пустые плечи, выпуск и оплата.',
+        'Сверяйте загрузку машины с оборотом и расходами на подвоз.',
+        (truck+'priceMinor', [models[car]['priceMinor'], 25000, 50000]),
+        (truck+'capacityVolume', [models[car]['capacityVolume'], 60, 150]), single=True)
+    add('construction', 'Самостоятельное строительство дорог', 'Цена дорожной машины и второй ступени покрытия.',
+        'Более доступная техника ускорит первые улучшения.', 'Покупки техники, выполненные этапы, дорожные расходы.',
+        'Нулевое число построек означает отсутствие наблюдаемой отдачи. Проверьте решения о покупке и доступность материалов.',
+        (paver+'priceMinor', [models[machine]['priceMinor'], max(1, models[machine]['priceMinor']//2)]),
+        ('world.rules.roads.stages.1.priceMinor', [250, 125]), single=True, npcs=6, ticks=30_000)
+    add('long', 'Долгосрочное развитие города', 'Поздние интервалы после стартовой помощи.',
+        'После истощения ближних запасов выпуск сохранится.', 'Выпуск по окнам, дальняя добыча, простои и остатки.',
+        'Сравните равные поздние и ранние окна. Продолжение мира не является новым seed.', ticks=30_000)
+    add('competition', 'Конкуренция десяти NPC', 'Одинаковое начало состава в двух размерах города.',
+        'Рост числа предприятий создаст торговые пары и нагрузку на дороги.', 'Число пар, активные средства, задержки.',
+        'Сопоставьте оборот на предприятие и отдельно общий результат.',
+        ('ordinary.npcCount', [6, 10]), npcs=10, seeds=3)
+    add('small', 'Маленький город с тремя NPC', 'Три независимых мира с обычным выбором отраслей.',
+        'Даже в малом городе появится оплаченная местная торговля.', 'Состав отраслей, торговые пары, расходы населения.',
+        'Отделите случай отсутствия поставщика от отказа купить у доступного.', seeds=3)
+    add('money', 'Денежный баланс и инфляция', 'Долгая серия с разной долей дохода для местных покупок.',
+        'Возврат зарплат изменит оборот и цены без нарушения денежного баланса.', 'Денежная масса, притоки, оттоки, цены по товарам.',
+        'Сопоставьте цены одного товара в одном канале. Рост кассы сам по себе не доказывает инфляцию.',
+        (city+'wagePercent', [0, 40, 80]), ticks=30_000)
+    return plans, guides

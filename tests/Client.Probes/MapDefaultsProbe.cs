@@ -60,7 +60,7 @@ public partial class MapDefaultsProbe : Control
             await Frames(4);
             await Click("NewGameSetup");
             CheckDefaults();
-            await CreateWorld(PlayMaps.LongTractV2ScenarioId, RealEconomyV12.ProfileId);
+            await CreateWorld(PlayMaps.LongTractV3ScenarioId, RealEconomyV13.ProfileId);
             Check(Field<string>("_worldId") != historical, "Reused the historical world");
             InvokePrivate("OpenSavedWorld", historical, true);
             await Frames(5);
@@ -81,7 +81,7 @@ public partial class MapDefaultsProbe : Control
 
     private void CheckDefaults()
     {
-        Check(Field<MapSelectionScreen>("_mapSelection").SelectedMap == PlayMaps.LongTractV2, "Unexpected default map");
+        Check(Field<MapSelectionScreen>("_mapSelection").SelectedMap == PlayMaps.LongTractV3, "Unexpected default map");
         Check(Find<Label>("MapAvailability").Text.Contains("120 × 28"), "Missing dimensions");
         var choice = Find<OptionButton>("NewGameEconomy");
         Check(choice.GetSelectedId() == EconomyCatalog.CurrentChoice && Find<Label>("CurrentEconomy").Visible,

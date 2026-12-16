@@ -365,7 +365,8 @@ class Workspace:
                 horizon = read_metadata(marker).get('tick')
         except (OSError,ValueError):
             pass
-        state = artifact('final-state.json') if name == 'ledger.jsonl' else None
+        state = (artifact('final-state.json') if name == 'ledger.jsonl' else
+                 artifact('summary.json') if name == 'economy-diagnostics.json' else None)
         return source_chart(file,(stat.st_mtime_ns,stat.st_size),metric,first,last,actor,view,
                             horizon,state,state.stat().st_mtime_ns if state else None)
 

@@ -122,7 +122,7 @@ public sealed partial class SimulationEngine
                 (road || c==source || c==target || !_roadWorks.Values.Any(w=>w.Batch is {} batch && Manhattan(c,batch.Cell)<=2)) &&
                 !_bypasses.Any(b=>b.Closing && b.Path.Skip(1).SkipLast(1).Contains(c) && c!=source && !b.Users.Contains(v.Id));
         }
-        int Cost(Cell c)=>RoadLevel(c)>0?80/Roads!.Stages.Single(s=>s.Level==RoadLevel(c)).Speed+1:12;
+        int Cost(Cell c)=>RoadLevel(c)>0?80/SurfaceLimit(c)+1:12;
         var path=UsesAcceleratedMovement?RouteSearch.FindOriented(source,target,Allow,(a,b)=>Movement.EdgeTime(RoadBodySpeed(a,b,v)),c=>MayTurn(v,c),new(v.FacingX,v.FacingZ),UsesFreeVehicleControl?(c,old,direction)=>old!=new Cell(0,0)&&old!=direction?VehicleControlRules.TurnQuanta(RoadBodySpeed(c,c,v),RoadLevel(c)>0,direction.X==-old.X&&direction.Z==-old.Z)*MotionTimeScale/10:0:null):FindRoadPath(source,target,Allow,Cost);
         if(path.Length==0)throw new RuleViolation("NoSafeVehiclePath");
         return path;

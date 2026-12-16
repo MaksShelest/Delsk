@@ -3,7 +3,22 @@ namespace Simulation.Core;
 public sealed partial class SimulationEngine
 {
     // Только для агрегатора хоста. Проводка неизменяема, курсор принадлежит наблюдателю.
+    // Покупка жителей уменьшает остаток, но не отменяет выплаченную зарплату.
+    internal long ResearchPayrollMinor => checked(_economy.Accounts[_wages].Balance + (_basket?.Paid ?? 0));
+
     internal LedgerEntry ResearchPosting(int index) => _economy.Ledger[index];
+
+    // Данные для окон исследования. Только чтение, без построения полной витрины транспорта.
+    internal RoadCell? ResearchRoad(Cell cell) => _roads.GetValueOrDefault(cell);
+    internal ImportStock? ResearchImport(string item) => _imports.GetValueOrDefault(item);
+    internal long ResearchImportPrice(string item) => Content is null ? 0 :
+        CurrentTerms().Imports.FirstOrDefault(x => x.ItemId == item)?.UnitPriceMinor ?? 0;
+    internal (long Volume, long Capacity, bool Manual)? ResearchVehicle(long id)
+    {
+        if (!_vehicles.TryGetValue(id, out var vehicle) || _equipment.ContainsKey(id)) return null;
+        var hold = VehicleCargo(vehicle);
+        return (hold.Occupied(_items), hold.Capacity, vehicle.Driver != 0);
+    }
 
     internal (bool Loaded, bool Driving) ResearchCargo(ParticipantId id)
     {

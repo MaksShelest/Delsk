@@ -1,0 +1,150 @@
+{
+  "control": {
+    "head": "56145a98bd251c90920424c8f365ad3f3bfa07c3",
+    "sha256": {
+      "Agents.Algorithmic.dll": "9ae9cbffefcf28ad33dc448a71c8521026985f01eb1eab3a3fcffcd84535e80b",
+      "Agents.Llm.dll": "09f6b4d53943c7f123d5cd794d40d52f8f989ae2d6254a4d61b2af9138e1ea0b",
+      "Research.Runner.dll": "d73bd3bab596c213b9c1365cb4c838b0b9c427603e25847d87cd4ae4dc7429d6",
+      "Simulation.Core.dll": "4f6339a936ae96e8c0bb155f340f8f5033224e13d070b6ab3b74850df73963ce",
+      "Simulation.Hosting.dll": "4f383f46e069361e32b670582bd88b378e118382e45276bd39376950c117892e",
+      "real-v1-1.json": "b88640ae590360c6d08ee52eae528b47ab6c30e236d494bdbe75b1caaaa6ad8b",
+      "real-v1-2.json": "f5cdc6e90bdf042d5f0e760f98158dcd318c763c3312bb372788731f9bb5bf97",
+      "real-v1.json": "64fb7abf0a9f1fb906fd4346022304f49bf7a64de891da7e0b97a38040074844"
+    }
+  },
+  "v1": {
+    "head": "0292f228936dd26e72c0b6458d81944d7a49380d",
+    "sha256": {
+      "Agents.Algorithmic.dll": "ba5a67abd2fb452370d0c3316b00cdfdc4c5698d6f25fadb2aa2ed99c13278ba",
+      "Agents.Llm.dll": "3aa6695b4bc507b21243aa071237b5d535d0eec63e0df6540802efd750315bc4",
+      "Research.Runner.dll": "701acf630e04fd26a657d43338ac4533599f843e896325740bcb308997b5bdb0",
+      "Simulation.Core.dll": "2d205f3329fdbce7fa9dac51076edbe38fbafc12dcd27fa70cb10a064d60825e",
+      "Simulation.Hosting.dll": "317d9e7a314882c04ee0619d279eea6a74790a18ca27c0ae56ab2fa82edab2b7",
+      "real-v1-1.json": "b88640ae590360c6d08ee52eae528b47ab6c30e236d494bdbe75b1caaaa6ad8b",
+      "real-v1-2.json": "7910893714f83ec136e96d97fe85cb262b23cb15768936722a0326002f57d908",
+      "real-v1-3.json": "de8e4375fe241f0886af3e930015490ca2a09d7eba3346a4c52743045d8f4e68",
+      "real-v1.json": "64fb7abf0a9f1fb906fd4346022304f49bf7a64de891da7e0b97a38040074844"
+    },
+    "trackedDiff": "8f17f877bdc842b9b2e350bb0ed563ed7c8f7654b7739a430de7c58f13f55935"
+  },
+  "v3": {
+    "head": "52d1774be1cba02adaeee517621835f25108fc5b",
+    "sha256": {
+      "Agents.Algorithmic.dll": "67190ac0cd27c7fbaf07280aff57d78df9c02fcdef7ae224a68ab1fda4ec4ce9",
+      "Agents.Llm.dll": "d135c88432b449f868231d455c47282530b0b294fc75f9df939d4da15fe7e156",
+      "Research.Runner.dll": "3c614c9fb6e3508abc1b1a00599528f58de72ee06a1f093518242a2eb8579457",
+      "Simulation.Core.dll": "c9142bcb23bef0a90585a07350ec20585d1821fd15a8ded5c881b09dfc0fa995",
+      "Simulation.Hosting.dll": "42c23a0775921ff2f5d01f77e6078ef4b1f999154a219eb48b3371ffa314519a",
+      "real-v1-1.json": "b88640ae590360c6d08ee52eae528b47ab6c30e236d494bdbe75b1caaaa6ad8b",
+      "real-v1-2.json": "7910893714f83ec136e96d97fe85cb262b23cb15768936722a0326002f57d908",
+      "real-v1-3.json": "a540fe94e5b9dc17463925ddbc8d75e3cab44344e94fd59e2e177307b51397ef",
+      "real-v1.json": "64fb7abf0a9f1fb906fd4346022304f49bf7a64de891da7e0b97a38040074844"
+    },
+    "trackedDiff": "4d59e22210b519bc508efae84596b89230a5b39d54f3ee7d27f1491a9c8ebdd3"
+  },
+  "v4": {
+    "head": "c70a4748553eba56d62fc2405618846f21090b63",
+    "sha256": {
+      "Agents.Algorithmic.dll": "ff594b3cda0825a43826c35c90113b9b094bf95c1da585a43aaffba0f7a438fa",
+      "Agents.Llm.dll": "4ad416b41f2c203ba56189adfd654baafe83884299d23729109a0d808b4d055f",
+      "Research.Runner.dll": "1e3779446a9a3c24a8b479bbd177a0491bef3a07ddb762ed6ec8a8dc97e821a3",
+      "Simulation.Core.dll": "7ee61b27d3a9c41326d6717469d779a770dcafdc3980d9a7f3b8651db6166ce5",
+      "Simulation.Hosting.dll": "e37476ad0cd0516a6ba473e2350f09f51d97bf37967b8e969f88c128e8aa6f51",
+      "real-v1-1.json": "b88640ae590360c6d08ee52eae528b47ab6c30e236d494bdbe75b1caaaa6ad8b",
+      "real-v1-2.json": "7910893714f83ec136e96d97fe85cb262b23cb15768936722a0326002f57d908",
+      "real-v1-3.json": "a540fe94e5b9dc17463925ddbc8d75e3cab44344e94fd59e2e177307b51397ef",
+      "real-v1.json": "64fb7abf0a9f1fb906fd4346022304f49bf7a64de891da7e0b97a38040074844"
+    },
+    "trackedDiff": "4f392b0114264d5be4e3e3c08834b8c524c772612bd4c6cabaada5d2bc46090f"
+  },
+  "trade-runs": {
+    "head": "0292f228936dd26e72c0b6458d81944d7a49380d",
+    "sha256": {
+      "Agents.Algorithmic.dll": "ba5a67abd2fb452370d0c3316b00cdfdc4c5698d6f25fadb2aa2ed99c13278ba",
+      "Agents.Llm.dll": "3aa6695b4bc507b21243aa071237b5d535d0eec63e0df6540802efd750315bc4",
+      "Research.Runner.dll": "701acf630e04fd26a657d43338ac4533599f843e896325740bcb308997b5bdb0",
+      "Simulation.Core.dll": "2d205f3329fdbce7fa9dac51076edbe38fbafc12dcd27fa70cb10a064d60825e",
+      "Simulation.Hosting.dll": "317d9e7a314882c04ee0619d279eea6a74790a18ca27c0ae56ab2fa82edab2b7",
+      "real-v1-1.json": "b88640ae590360c6d08ee52eae528b47ab6c30e236d494bdbe75b1caaaa6ad8b",
+      "real-v1-2.json": "7910893714f83ec136e96d97fe85cb262b23cb15768936722a0326002f57d908",
+      "real-v1-3.json": "de8e4375fe241f0886af3e930015490ca2a09d7eba3346a4c52743045d8f4e68",
+      "real-v1.json": "64fb7abf0a9f1fb906fd4346022304f49bf7a64de891da7e0b97a38040074844"
+    },
+    "trackedDiff": "8f17f877bdc842b9b2e350bb0ed563ed7c8f7654b7739a430de7c58f13f55935"
+  },
+  "v5": {
+    "head": "58b13f54731ddbd6bb7df183b4f3451fd5e5469a",
+    "sha256": {
+      "Agents.Algorithmic.dll": "c126772b77c684d922b52ef88bf16e27be4562ab73fd84b88c095125c3f82b73",
+      "Agents.Llm.dll": "9c288fb3d0c908d6e9b8f436da5717fe0401b13018aa0bf1f22f0ca33675a313",
+      "Research.Runner.dll": "d0f336ecd59ee8ac7029d9f9400dd3652fdbc427e1b1645616cadf9f67ded451",
+      "Simulation.Core.dll": "95816704b71b8f5f585fdefc93a5a4fb95bcdcd309cd25fa8749160633b3a49e",
+      "Simulation.Hosting.dll": "e72b940700601190af5d7cb7992f03f9357daccf69dba61d18057226b7d47b7a",
+      "real-v1-1.json": "b88640ae590360c6d08ee52eae528b47ab6c30e236d494bdbe75b1caaaa6ad8b",
+      "real-v1-2.json": "7910893714f83ec136e96d97fe85cb262b23cb15768936722a0326002f57d908",
+      "real-v1-3.json": "a540fe94e5b9dc17463925ddbc8d75e3cab44344e94fd59e2e177307b51397ef",
+      "real-v1.json": "64fb7abf0a9f1fb906fd4346022304f49bf7a64de891da7e0b97a38040074844"
+    },
+    "trackedDiff": "5260e3816910c4900438bec9f8fc43d5a69e7c71a4760ee74b7e4b98d93cdba5"
+  },
+  "v6": {
+    "head": "bb2b7d98a045809c47deb15234726e0e5686c757",
+    "sha256": {
+      "Agents.Algorithmic.dll": "47ffc003a6588e47aa1c47534297739e3ebdef62eb6548045d56dc1a9628865a",
+      "Agents.Llm.dll": "68777d3fdd00d1ec284d1d8f56b9fa7559ebe7e1b2f97d845840957d1784643a",
+      "Research.Runner.dll": "1a8021c8084a037495893577157e03fd4c171358f88f8342d2cf0a89a3b1045e",
+      "Simulation.Core.dll": "e10a8e2db7d5de7af7599cf6e6cb7455b17ac3218fc8f698bec2a6bb3a7a8fc5",
+      "Simulation.Hosting.dll": "5318fb12d8c10f42bf3c734a8a81b683cfbbe8d442d2b5d5ffe3a44bf3a446f4",
+      "real-v1-1.json": "b88640ae590360c6d08ee52eae528b47ab6c30e236d494bdbe75b1caaaa6ad8b",
+      "real-v1-2.json": "7910893714f83ec136e96d97fe85cb262b23cb15768936722a0326002f57d908",
+      "real-v1-3.json": "a540fe94e5b9dc17463925ddbc8d75e3cab44344e94fd59e2e177307b51397ef",
+      "real-v1.json": "64fb7abf0a9f1fb906fd4346022304f49bf7a64de891da7e0b97a38040074844"
+    },
+    "trackedDiff": "4fd926a80917a67f0c05f7d2822a2ee925a550cf28aa1a78af62f3e077359d90"
+  },
+  "final": {
+    "head": "812fe546a8911e65c4eded4ecf32b0ec0be985c3",
+    "sha256": {
+      "Agents.Algorithmic.dll": "6b8f409336dd002f305699643a28ddc3a3f634abaa454bd88ff1e14ddafa0c70",
+      "Agents.Llm.dll": "af3dfa2df5b0bec7734f72659e3c65b111d619dc9e56e8bfcc40f5553f52829b",
+      "Research.Runner.dll": "4610c9ac7911d3222a01857517c7589bda870b45e6b6afef47d995f8a5ae6cae",
+      "Simulation.Core.dll": "45914306d2068ea2c521be15c94bb00fa1664a41123157907d63495897fcc2ad",
+      "Simulation.Hosting.dll": "6d8796bbcbc9a7347646e1706d7fb2f37351ae648048711556cafffc97f8b06b",
+      "real-v1-1.json": "b88640ae590360c6d08ee52eae528b47ab6c30e236d494bdbe75b1caaaa6ad8b",
+      "real-v1-2.json": "7910893714f83ec136e96d97fe85cb262b23cb15768936722a0326002f57d908",
+      "real-v1-3.json": "a540fe94e5b9dc17463925ddbc8d75e3cab44344e94fd59e2e177307b51397ef",
+      "real-v1.json": "64fb7abf0a9f1fb906fd4346022304f49bf7a64de891da7e0b97a38040074844"
+    },
+    "trackedDiff": "3e8b496759a681b38302b2595b81201cb8881b9de6c6419c13295975acfc7d1a"
+  },
+  "audit": {
+    "head": "68cbba6c5eaa62fcba8b32538cb5b4096eb6671f",
+    "sha256": {
+      "Agents.Algorithmic.dll": "1e838943db3f1521fa3c6d866777ad870d3bc8bf30199c5743323c23a7539dad",
+      "Agents.Llm.dll": "0fb29526a964e26f48a5659c6acd657b42587935e9ac21059a27ccc5f1100e1c",
+      "Research.Runner.dll": "438702dbc0937b391a7b21b2bc2f9dab866a8a7cb638e2cfbfff7660db259f21",
+      "Simulation.Core.dll": "4202c0b85a95f42b95ce8d3ea4fa4098b34e4fb47698dc8a1bc0b76ca3093dbf",
+      "Simulation.Hosting.dll": "12f156d5dcd806e9063926281e207478dcad0756072eba2f734ab3cd3c08f478",
+      "real-v1-1.json": "b88640ae590360c6d08ee52eae528b47ab6c30e236d494bdbe75b1caaaa6ad8b",
+      "real-v1-2.json": "7910893714f83ec136e96d97fe85cb262b23cb15768936722a0326002f57d908",
+      "real-v1-3.json": "a540fe94e5b9dc17463925ddbc8d75e3cab44344e94fd59e2e177307b51397ef",
+      "real-v1.json": "64fb7abf0a9f1fb906fd4346022304f49bf7a64de891da7e0b97a38040074844"
+    },
+    "trackedDiff": "d4a44ad2870a86ccbe1ec52f3baa23d7c09da3da0fef6e3b4286e88db15beba2"
+  },
+  "arrival": {
+    "head": "f7da6417db22de5b7695065b3c3e6dd845d63c42",
+    "sha256": {
+      "Agents.Algorithmic.dll": "5a4c710389d404846dfba0bd7b863574cd3163ecbb0997221fe369b3c5c1d2c0",
+      "Agents.Llm.dll": "e08fb5266dd711bb828c9e74a4bbc62eb6048bc9a4232f2d2eee17817fe4c97b",
+      "Research.Runner.dll": "a8017e64f3e7d555631eb752504458126868d548763f9d39a9561e76e0c4eb5e",
+      "Simulation.Core.dll": "d8a34de28e35341d2b0d6beb1fd88d09c41343c30bb8834aece4e0ef43529fda",
+      "Simulation.Hosting.dll": "f47d3d89f288c85d2c094aa62ae2afc817e9806ae3d6ff37b5f20e7df3abf632",
+      "real-v1-1.json": "b88640ae590360c6d08ee52eae528b47ab6c30e236d494bdbe75b1caaaa6ad8b",
+      "real-v1-2.json": "7910893714f83ec136e96d97fe85cb262b23cb15768936722a0326002f57d908",
+      "real-v1-3.json": "a540fe94e5b9dc17463925ddbc8d75e3cab44344e94fd59e2e177307b51397ef",
+      "real-v1.json": "64fb7abf0a9f1fb906fd4346022304f49bf7a64de891da7e0b97a38040074844"
+    },
+    "trackedDiff": "dfa4f3852a24df83195b17cb492457b962cca3a181093b7ca1d49a8131ad6446"
+  }
+}

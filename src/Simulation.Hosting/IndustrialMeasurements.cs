@@ -20,6 +20,7 @@ internal sealed class IndustrialWindow(long startTick)
 {
     public long StartTick { get; } = startTick;
     public long EndTick { get; set; }
+    public LivingWindow? Living { get; set; }
     public long PopulationTicks { get; set; }
     public long UnemployedTicks { get; set; }
     public long NetRecruitment { get; set; }
@@ -145,6 +146,7 @@ internal sealed class IndustrialMeasurements
     private readonly Dictionary<long, int> _deliveries = [];
     private readonly Dictionary<long, int> _purchases = [];
     private readonly MovementMonitor? _movement;
+    private readonly LivingMeasurements _living;
     private readonly bool _recipeStaffing;
     private int _posted, _seenOrders;
     private long _sequence;
@@ -159,6 +161,7 @@ internal sealed class IndustrialMeasurements
             throw new InvalidDataException("RecoveryIndustrialTickMismatch");
         foreach (var row in History.Upgrades) _upgrade[row.Enterprise] = row;
         var scenario = engine.Configuration();
+        _living = new(engine, scenario, movement);
         _recipeStaffing = scenario.Economy?.Workshops?.RecipeStaffing == true;
         _recipes = scenario.Recipes.ToDictionary(r => r.Id);
         _products = scenario.Recipes.Select(r => r.OutputItem).ToHashSet(StringComparer.Ordinal);
@@ -209,6 +212,7 @@ internal sealed class IndustrialMeasurements
         // Состав на этапе работы, до перемещений персонала в фазе 5.
         var events = delta ?? _engine.EventsSince(_sequence);
         if (events.Length != 0) _sequence = events[^1].Sequence;
+        _living.Sample(window, world, events, _deliveries, _purchases);
         _laborChanges.Clear();
         _groups.Clear();
         foreach (var e in events)
@@ -223,6 +227,9 @@ internal sealed class IndustrialMeasurements
             var row = actors[group.OwnerId.Value];
             int employed = group.Headcount - _laborChanges.GetValueOrDefault(group.Id.Value);
             row.StaffTicks += employed;
+            var staff = window.Living!.StaffTicks;
+            string role = group.Role.ToString();
+            staff[role] = staff.GetValueOrDefault(role)+employed;
             if (group.Role == EmploymentRole.Production) row.ProductionStaffTicks += employed;
         }
         _harvesting.Clear();
@@ -252,7 +259,7 @@ internal sealed class IndustrialMeasurements
         {
             if (e.ActorId is not { } id) continue;
             var row = actors[id.Value];
-            if (e.Type is "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived" or "PurchaseCollected" &&
+            if (e.Type is "ResidentPurchase" or "MunicipalFood" or "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived" or "PurchaseCollected" &&
                 e.AmountMinor > 0 && _products.Contains(e.ItemId))
             {
                 var seller = e.Type == "PurchaseCollected"
@@ -430,6 +437,9 @@ internal sealed class IndustrialMeasurements
             if (shortage.Missing is { } item)
             {
                 row.StarvedTicks++;
+                // Верхняя оценка при полном составе без учёта одновременных ограничений.
+                if (History.Windows[^1].Living is { } living && recipe.FullStaffTicks > 0)
+                    living.StarvedMilliUnits += recipe.OutputQuantity * 1000 / recipe.FullStaffTicks;
                 row.MissingItems[item] = row.MissingItems.GetValueOrDefault(item) + 1;
                 cause = SupplyCause(world, e, item);
             }

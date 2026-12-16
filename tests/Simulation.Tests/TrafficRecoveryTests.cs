@@ -86,6 +86,26 @@ public sealed class TrafficRecoveryTests
         var away = NpcEconomyG1Tests.Controller(1).Decide(industrial, []);
         Assert.Equal("ClearFreightStop",away.Goal);
         Assert.NotEqual(departure.Path[2],Assert.Single(away.Actions).Target);
+        // Объезд через другой подъезд невозможен, если свободный владелец
+        // ждёт свой груз в самой конечной клетке. Даём разъезду завершиться.
+        var inbound = traffic with { Path=[new(17,0),new(18,0),o.Participant.Position],
+            Reason="TrafficWaiting", WaitingSince=o.Tick-roads.Rules.WarningTicks-roads.Rules.ReleaseTicks };
+        var city = industrial with
+        {
+            Economics=rules with { EnterpriseSupply=rules.EnterpriseSupply! with { CityPlanning=true } },
+            Roads=roads with { OwnTraffic=[inbound] }
+        };
+        ControllerDecision Incoming(ControllerObservation view) => NpcEconomyG1Tests.Controller(1).Decide(view,[]);
+        Assert.NotEqual("ClearFreightStop",Next(inbound,active).Goal);
+        Assert.NotEqual("ClearFreightStop",Incoming(city with { OwnLogistics=[truck] }).Goal);
+        Assert.NotEqual("ClearFreightStop",Incoming(city with
+        {
+            Roads=roads with { OwnTraffic=[inbound with { WaitingSince=inbound.WaitingSince+1 }] }
+        }).Goal);
+        var release=Incoming(city);
+        Assert.Equal("ClearFreightStop",release.Goal);
+        Assert.DoesNotContain(Assert.Single(release.Actions).Target,inbound.Path);
+
         var decision = Next(traffic,active);
         Assert.Equal("ClearFreightStop",decision.Goal);
         var move = Assert.Single(decision.Actions);

@@ -35,7 +35,7 @@ public sealed partial class AlgorithmicController
                     long capital = (packed is null ? model.PriceMinor : 0) + land;
                     long payroll = level.CrewCapacity * level.WageMinor;
                     long setup = TravelTicks(o, o.Participant.Position, packed?.Position ?? fleet.Dealer) +
-                        (MovementTiming.TryFreightTicks(o, origin, site.Position, model, packed?.Id.Value ?? 0) ?? horizon);
+                        (EstimateRoute(o, origin, site.Position, model, packed?.Id.Value ?? 0) ?? horizon);
                     long quantity = Math.Min(outputBatches * recipe.Ingredients.Single(i => i.ItemId == site.ItemId).Quantity,
                         Math.Min(site.Stock - site.Reserved, Math.Max(0, horizon - setup) / level.CycleTicks * level.CycleQuantity));
                     long cycles = quantity / level.CycleQuantity;
@@ -89,15 +89,15 @@ public sealed partial class AlgorithmicController
                 var listing = fleet.Stock.FirstOrDefault(l => l.ModelId == model.Id);
                 Cell origin = existing?.Position ?? listing?.Position ?? fleet.Dealer;
                 long setup = TravelTicks(o, o.Participant.Position, existing?.Position ?? fleet.Dealer) +
-                    (MovementTiming.TryFreightTicks(o, origin, input.Position, model) ?? horizon);
+                    (EstimateRoute(o, origin, input.Position, model) ?? horizon);
                 long price = existing is null ? model.PriceMinor : 0;
                 long best = 0, working = 0;
                 foreach (var route in routes.Where(r => r.Quantity > 0 && r.Until > o.Tick))
                 {
                     long quantity = Math.Min(route.Quantity, model.CapacityVolume / Volume(o, route.Item));
                     if (quantity <= 0 || Distance(o.Map, route.Source, route.Target) < 0) continue;
-                    long driven = MovementTiming.TryFreightTicks(o, route.Source, route.Target, model) ?? horizon;
-                    long back = MovementTiming.TryFreightTicks(o, route.Target, route.Source, model) ?? horizon;
+                    long driven = EstimateRoute(o, route.Source, route.Target, model) ?? horizon;
+                    long back = EstimateRoute(o, route.Target, route.Source, model) ?? horizon;
                     long handlingRate = Math.Max(1, Math.Min(model.HandlingMax, o.Economics?.Handling.PersonalVolumePerTick ?? 1));
                     long manualHandling = (quantity * Volume(o, route.Item) + handlingRate - 1) / handlingRate;
                     if (fleet.BaseHandling > 0) handlingRate = fleet.LoadingRate(model, existing?.Vehicle.HandlingLevel ?? 0);

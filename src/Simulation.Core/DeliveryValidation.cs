@@ -4,6 +4,7 @@ public sealed partial class SimulationEngine
 {
     private void ValidateDeliveryInvariants()
     {
+        ValidateSupplyPlans();
         // Для сверки квот нужна сумма, без списков и повторного обхода для каждого заказа.
         var capitalSettled = new Dictionary<long,long>();
         var capitalContracts = new Dictionary<long,long>();

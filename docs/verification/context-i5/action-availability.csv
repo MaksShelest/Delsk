@@ -102,3 +102,5 @@ SellProvincialOutput,AtLocation,Import terminal after the first batch when the c
 BuyHandcart,AtLocation,Вход в автосалон и доступная цена при отсутствии тележки,src/Client.Godot/Handcart.cs,src/Agents.Algorithmic/EnterpriseSupply.cs,Подойти к входу или накопить средства,Ordinary UI/form/input
 ParkHandcart,AtLocation,Владелец пешком с пустой тележкой без ожидаемого груза,src/Client.Godot/Handcart.cs,src/Agents.Algorithmic/RecurringRoutes.cs,Сначала разгрузить тележку,Ordinary UI/form/input
 AttachHandcart,AtLocation,Владелец пешком на месте парковки своей тележки,src/Client.Godot/Handcart.cs,src/Agents.Algorithmic/EnterpriseSupply.cs,Подойти к тележке и выйти из машины,Ordinary UI/form/input
+SetSupplyPolicy,Remote,Owner with shop and compatible recipe,src/Client.Godot,src/Agents.Algorithmic,Недоступное сырьё или закрытая лавка,Ordinary UI/form/input
+SellCityGoods,AtLocation,City basket and available goods at the terminal,src/Client.Godot/ExchangeTablet.cs,Shared Core gate and price comparison,NotAvailable,Ordinary UI/form/input

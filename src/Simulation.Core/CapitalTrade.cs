@@ -1,0 +1,134 @@
+namespace Simulation.Core;
+
+public sealed partial class SimulationEngine
+{
+    // One deterministic schedule per item. No draws from demand, elections or movement.
+    // The branch depends only on the current period. The player gets today's terms only.
+    private (bool Closed, int VolumeChange, int PriceChange) ImportCycle(ImportSupply rule, long tick)
+    {
+        if (Content?.Trade is not { Enabled: true } trade) return default;
+        long period = tick / rule.RefreshTicks;
+        ulong phase = _config.Seed ^ 14695981039346656037UL;
+        foreach (char c in rule.ItemId) phase = unchecked((phase ^ c) * 1099511628211UL);
+        long position = (period + (long)(phase % (uint)trade.CyclePeriods)) % trade.CyclePeriods;
+        // The opening package is always offered. A shortage cannot run past the configured window.
+        bool closed = period > 0 && position < trade.ShortagePeriods;
+        ulong draw = unchecked(phase + (ulong)period * 0x9E3779B97F4A7C15UL);
+        draw = unchecked((draw ^ (draw >> 30)) * 0xBF58476D1CE4E5B9UL);
+        draw = unchecked((draw ^ (draw >> 27)) * 0x94D049BB133111EBUL);
+        draw ^= draw >> 31;
+        // Scarcer shipments cost more. Separate volume and price amplitudes permit controls.
+        int index = (int)(draw % 201) - 100;
+        return (closed, index * trade.VolumeSwingPercent / 100, -index * trade.PriceSwingPercent / 100);
+    }
+
+    private long DeliveredPrice(ImportSupply rule, int change)
+    {
+        if (Content?.Trade is not { Enabled: true } trade) return rule.UnitPriceMinor;
+        long basis = _items[rule.ItemId].BasePriceMinor;
+        Int128 markup = ((Int128)(rule.UnitPriceMinor - basis) * trade.SpreadPercent + 99) / 100;
+        return checked((long)Int128.Max(basis + 1, (((Int128)basis + markup) * (100 + change) + 99) / 100));
+    }
+
+    private long ImportPrice(ImportSupply rule, long tick) => DeliveredPrice(rule, ImportCycle(rule, tick).PriceChange);
+
+    // Every outstanding bid, including bids carried over from an earlier period, stays below
+    // the cheapest possible import. No origin tags or restrictions on local resale are needed.
+    private long LimitCapitalBid(string item, long price)
+    {
+        if (Content?.Trade is not { } trade) return price;
+        foreach (var supply in Content.Imports)
+            if (supply.ItemId == item) return Math.Min(price, DeliveredPrice(supply, -trade.PriceSwingPercent) - 1);
+        return price;
+    }
+
+    private ProductionContentRules? _currentTerms;
+    private ProductionContentRules CurrentTerms()
+    {
+        if (Content!.Trade is not { Enabled: true }) return Content;
+        return _currentTerms ??= Content with
+        {
+            Imports = [.. Content.Imports.Select(r => r with { UnitPriceMinor = ImportPrice(r, Tick) })]
+        };
+    }
+
+    private readonly record struct Refill(bool Shortage, long Added);
+    private Refill ImportRefill(ImportSupply rule, long remaining, long tick)
+    {
+        // Old saves stop importing asphalt after local technology IV. E5.5 still has finite
+        // emergency supply, e.g. after the sole supplier closes down.
+        if (Content!.Trade is null && rule.ItemId == "asphalt" && AsphaltBootstrapEnded(tick)) return default;
+        var cycle = ImportCycle(rule, tick);
+        if (cycle.Closed) return new(true, 0);
+        long shipment = Math.Max(1L, (rule.Package * (100 + cycle.VolumeChange) + 50) / 100);
+        return new(false, Math.Min(shipment, rule.Package * 2 - remaining));
+    }
+
+    private void RefillImport(ImportSupply rule, ImportStock stock)
+    {
+        var refill = ImportRefill(rule, stock.Remaining, Tick);
+        // Only unsold, externally owned stock leaves the terminal, never paid pickup inventory.
+        if (refill.Shortage && stock.Remaining > 0)
+            Emit("ImportStockRecalled", item: rule.ItemId, quantity: stock.Remaining);
+        _imports[rule.ItemId] = stock with
+        {
+            Remaining = refill.Shortage ? 0 : stock.Remaining + refill.Added,
+            NextRefreshTick = checked(stock.NextRefreshTick + rule.RefreshTicks)
+        };
+        _currentTerms = null;
+        Emit("ImportRestocked", item: rule.ItemId, quantity: refill.Added,
+            reason: refill.Shortage ? "ImportShortage" : "");
+    }
+
+    private void ValidateImportHistory(ProductionContentRules rules)
+    {
+        var imports = EventsOfType("ImportPurchased").Concat(EventsOfType("ImportRestocked"))
+            .Concat(EventsOfType("ImportStockRecalled")).OrderBy(e => e.Sequence).ToLookup(e => e.ItemId);
+        if (imports.Any(group => !_imports.ContainsKey(group.Key))) throw new CheckpointException("UnknownImportReceipt");
+        var receipts = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var rule in rules.Imports)
+        {
+            long remaining = rule.Package, next = rule.RefreshTicks;
+            bool recalled = false;
+            foreach (var e in imports[rule.ItemId])
+            {
+                if (e.Type == "ImportStockRecalled")
+                {
+                    if (recalled || e.Tick != next || e.Phase != 0 || remaining <= 0 ||
+                        e.Quantity != remaining || e.AmountMinor != 0 || !ImportCycle(rule, next).Closed)
+                        throw new CheckpointException("InvalidImportRecall");
+                    recalled = true;
+                    continue;
+                }
+                if (e.Type == "ImportRestocked")
+                {
+                    var refill = ImportRefill(rule, remaining, next);
+                    if (e.Tick != next || e.Phase != 0 || e.Quantity != refill.Added || e.AmountMinor != 0 ||
+                        recalled != (refill.Shortage && remaining > 0) ||
+                        e.ReasonCode != (refill.Shortage ? "ImportShortage" : ""))
+                        throw new CheckpointException("InvalidImportRefresh");
+                    remaining = refill.Shortage ? 0 : remaining + refill.Added;
+                    recalled = false;
+                    next = checked(next + rule.RefreshTicks);
+                    continue;
+                }
+                long price = ImportPrice(rule, e.Tick);
+                if (e.Phase != 1 || e.Tick >= next || e.Quantity <= 0 || e.Quantity > remaining ||
+                    e.AmountMinor != checked(e.Quantity * price) || e.ActorId is not { } owner ||
+                    !_importPickups.TryGetValue(owner.Value, out var pickup) || pickup.Value != e.EntityId ||
+                    e.CommandId is not { } id || !receipts.Add(id) || !_seenCommands.TryGetValue(id, out var command) ||
+                    command.ActorId != owner || command.Action.Kind != ActionKind.BuyImport ||
+                    command.Action.ItemId != rule.ItemId || command.Action.Quantity != e.Quantity ||
+                    !MeetsImportLimit(command.Action, price) ||
+                    !_results.TryGetValue(id, out var result) || result.Status != ResultStatus.Accepted || result.AppliedTick != e.Tick)
+                    throw new CheckpointException("InvalidImportReceipt");
+                remaining -= e.Quantity;
+            }
+            if (recalled || _imports.GetValueOrDefault(rule.ItemId) != new ImportStock(rule.ItemId, remaining, next) || next <= Tick)
+                throw new CheckpointException("InvalidImportStock");
+        }
+    }
+
+    private bool MeetsImportLimit(GameAction action, long price) => Content!.Trade is null ||
+        action.MaximumPriceMinor == 0 || action.MaximumPriceMinor >= price;
+}

@@ -117,7 +117,7 @@ public static class CityMap
                 layer==CityLayer.Resources?(m.ResourceStock==0?"Depleted":"Available"):holder>0?"Reserved":"",Deadline:plot?.ReservationUntilTick??site?.LeaseUntil??0,Holder:holder,Facts:facts));
         }
         foreach(var r in own.Roads?.Cells??[])
-            objects.Add(new($"road:{r.Cell.X}:{r.Cell.Z}",CityLayer.Roads,"road",0,0,r.Cell,[r.Cell],"",r.Level,Contributions:[..r.Contributions]));
+            objects.Add(new($"road:{r.Cell.X}:{r.Cell.Z}",CityLayer.Roads,"road",0,0,r.Cell,[r.Cell],r.OldRoad?"old-road":"",r.Level,Contributions:[..r.Contributions]));
         foreach(var bypass in own.Roads?.Bypasses??[])
             objects.Add(new($"bypass:{bypass.VehicleId}",CityLayer.Roads,"bypass",bypass.VehicleId,0,bypass.WorkCell,[..bypass.Path],"",Status:bypass.Closing?"Closing":"Working",Route:[..bypass.Path]));
         foreach(var v in publicFrame.Vehicles.Where(v=>!v.ForSale))

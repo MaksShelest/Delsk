@@ -16,7 +16,7 @@ public readonly record struct Cell(int X, int Z);
 
 public enum ActionKind { MoveTo, Harvest, Transfer, SetProductionEnabled, SellAvailableToCapital, CancelCapitalSale, SetTravelHeading,
     ReservePlot, BuyPlot, CancelPlotReservation, Build, UpgradeBuilding, SetRecipe, SetWage, BuyEquipment, UpgradeEquipment, SetEquipmentMode, CreateSellOffer, SubmitBuyRequest, RaiseBid, WithdrawBid, CollectPurchase, CreateBuyOffer, AcceptDeliveryQuantity, WithdrawSupplyRequest, CancelBuyOffer, DeliverContract, BuyLogistics, SetLogisticsContract, UpgradeLogistics, SetLogisticsStorage, SetLogisticsInbound, SetLogisticsProduction, QueueLogisticsJob, SetLogisticsEnabled, SetVoteChoice, ContinueAfterVictory, ProposeSupport, AcceptSupport, RejectSupport, SignSupport, StartHarvesting, StopHarvest,
-    BuyResource, LeaseResource, StopTransfer, MoveEquipment, SetExtractionRoute, SetTransportRoute,ProposeTrade,CounterTrade,AcceptTrade,RejectTrade,TakeOverflow,PrepareDemolition,CancelDemolitionPreparation,DemolishBuilding,CancelConstruction,OutfitWorkshop,AssignWorkshopWorkers,AcceptIndustryQuest,AbandonIndustryQuest,BuyExpansionLand,PrepareEnterpriseExpansion,CancelExpansionPreparation,BuyImport,ModernizeWorkshop, BuyVehicle, BoardVehicle, LeaveVehicle, AssignVehicle, InstallVehicleKit, BuildLoadingPlatform, SetRoadWork, AcceptRoadOrder, TurnVehicle, PayInvoice, ViewInvoice, SetAutoPay, SetDeliveryService, RequestDeliveryService, AcceptDeliveryService, RejectDeliveryService, ConfirmDeliveryService, CancelDeliveryService, ViewDeliveryService, PickupDeliveryService, UnloadDeliveryService, NavigateDeliveryService, SetServiceAutomation, ForceCloseDeliveryService, StopDeliveryServiceHandling, StartRoadCell, SetRoadCellEnabled, PlaceEquipment, PackEquipment, ChooseStartingSpecialization, AcceptProvincialSupport, CollectProvincialSupply, SellProvincialOutput, BuyHandcart, AttachHandcart, ParkHandcart }
+    BuyResource, LeaseResource, StopTransfer, MoveEquipment, SetExtractionRoute, SetTransportRoute,ProposeTrade,CounterTrade,AcceptTrade,RejectTrade,TakeOverflow,PrepareDemolition,CancelDemolitionPreparation,DemolishBuilding,CancelConstruction,OutfitWorkshop,AssignWorkshopWorkers,AcceptIndustryQuest,AbandonIndustryQuest,BuyExpansionLand,PrepareEnterpriseExpansion,CancelExpansionPreparation,BuyImport,ModernizeWorkshop, BuyVehicle, BoardVehicle, LeaveVehicle, AssignVehicle, InstallVehicleKit, BuildLoadingPlatform, SetRoadWork, AcceptRoadOrder, TurnVehicle, PayInvoice, ViewInvoice, SetAutoPay, SetDeliveryService, RequestDeliveryService, AcceptDeliveryService, RejectDeliveryService, ConfirmDeliveryService, CancelDeliveryService, ViewDeliveryService, PickupDeliveryService, UnloadDeliveryService, NavigateDeliveryService, SetServiceAutomation, ForceCloseDeliveryService, StopDeliveryServiceHandling, StartRoadCell, SetRoadCellEnabled, PlaceEquipment, PackEquipment, ChooseStartingSpecialization, AcceptProvincialSupport, CollectProvincialSupply, SellProvincialOutput, BuyHandcart, AttachHandcart, ParkHandcart, SetSupplyPolicy, SellCityGoods }
 public enum ResultStatus { Accepted, Rejected }
 public record GameAction(ActionKind Kind, Cell Target = default, string ItemId = "", long Quantity = 0,
     InventoryId Source = default, InventoryId Destination = default, EnterpriseId Enterprise = default,
@@ -27,7 +27,8 @@ public record GameAction(ActionKind Kind, Cell Target = default, string ItemId =
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long WorkshopId=0,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long VehicleId=0,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long ServiceId=0,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? ServiceQuote=null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? ServiceQuote=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SupplyPolicy? Supply=null);
 public record CommandEnvelope(string CommandId, ParticipantId ActorId, long LocalSequence,
     long IssuedAtTick, long NotBeforeTick, long ExpiresAtTick, GameAction Action)
 {
@@ -145,6 +146,8 @@ public record EnterpriseView(EnterpriseId Id, ParticipantId OwnerId, InventoryId
     public System.Collections.Immutable.ImmutableArray<WorkshopView> Workshops {get;init;}=default;
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public System.Collections.Immutable.ImmutableArray<WorkshopInstallation> Installations {get;init;}=default;
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public System.Collections.Immutable.ImmutableArray<SupplyPlan> SupplyPlans {get;init;}=default;
     public string BatchRecipeId {get;init;}="";
     public System.Collections.Immutable.ImmutableArray<MaterialCost> BatchInputs {get;init;}=[];
 }
@@ -159,7 +162,8 @@ public record FlowView(string ItemId, long Initial, long Harvested, long RecipeI
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] long Lost=0,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] long ConstructionRecovered=0,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long Imported=0,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long ProvincialSupplied=0);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long ProvincialSupplied=0,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long FinalUse=0);
 public record CapitalOfferView(long Id, string ItemId, long RemainingQuantity, long UnitPriceMinor,
     Cell Position, long? CutoffTick, long RequestedQuantity, int Window = 1,
     long OriginalQuantity = 0, long CreatedTick = 0, long? ExpiresAtTick = null, long ReleasedQuantity = 0);
@@ -193,6 +197,8 @@ public record ParticipantObservation(long Tick, ParticipantView Participant, Acc
     PlotView[] Plots, BuildingView[] OwnBuildings, BuildingTypeDefinition[] BuildingTypes,
     EmploymentView[] OwnEmploymentGroups, PublicEmploymentView[] LaborMarket, long Population, long Unemployed, EquipmentView[] OwnEquipment, EquipmentTypeDefinition[] EquipmentTypes, MarketOfferView[] MarketOffers, MarketBidView[] OwnMarketBids, MarketAllocationView[] OwnMarketAllocations, MarketSettings MarketRules, BuyOfferView[] BuyOffers, SupplyRequest[] OwnSupplyRequests, DeliveryContractView[] OwnDeliveryContracts, DeliverySettings DeliveryRules, LogisticsView[] OwnLogistics, LogisticsSettings LogisticsRules, System.Collections.Immutable.ImmutableArray<MarketPricePoint> CapitalPrices, System.Collections.Immutable.ImmutableArray<MarketPricePoint> CapitalPriceHistory, ElectionObservation Elections, SupportObservation Support, CityEconomy City)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CityDemandView? CityDemand {get;init;}
     public System.Collections.Immutable.ImmutableArray<ResourceSiteView> Resources { get; init; } = [];
     public System.Collections.Immutable.ImmutableArray<TradeNegotiation> Negotiations {get;init;}=[];
     public NegotiationSettings NegotiationRules {get;init;}=new();

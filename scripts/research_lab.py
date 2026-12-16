@@ -320,7 +320,7 @@ def expand(plan, workspace):
         for factor in plan['factors']:
             fields(factor, ['path', 'values'], ['path', 'values'])
             axis, path = factor['values'], factor['path']
-            if (not isinstance(path, str) or not (path.startswith(('actor.', 'world.')) or path in ('profile', 'ordinary.npcCount'))
+            if (not isinstance(path, str) or not (path.startswith(('actor.', 'world.')) or path in ('profile', 'ordinary.npcCount', 'map.mainRoadSurface'))
                     or not isinstance(axis, list) or not 1 <= len(axis) <= 32 or
                     any(type(v) not in (int, str, bool) for v in axis) or len(set(axis)) != len(axis)):
                 raise ValueError('Для каждого фактора нужны 1–32 различных значения')
@@ -371,6 +371,7 @@ def expand(plan, workspace):
         ordinary_difficulty=difficulty
         ordinary_count=plan['ordinaryNpcCount'] if ordinary else None
         production_policy='control'
+        arm_map = None
         if designed:
             from research_design import apply_design
             selected = dict(zip(paths, combination))
@@ -382,6 +383,11 @@ def expand(plan, workspace):
                 if selected['profile'] not in ORDINARY_PROFILES:
                     raise ValueError('Неизвестный профиль')
                 e = read(economy_source(plan | {'economy': selected['profile']}, workspace))
+            if 'map.mainRoadSurface' in selected:
+                surface = selected['map.mainRoadSurface']
+                if not scenario.get('layout', {}).get('mainRoadCells') or surface not in ('Dirt', 'OldRoad', 'Improved', 'Highway'):
+                    raise ValueError('Для сравнения покрытия выберите карту с выделенной магистралью и поддерживаемый тип дороги')
+                arm_map = scenario | dict(layout=scenario['layout'] | dict(mainRoadSurface=surface))
             apply_design(plan, selected, e, c, model)
         for path, value in zip(paths, combination) if not designed else ():
             if path=='ordinary.npcCount':
@@ -419,6 +425,8 @@ def expand(plan, workspace):
         if policy and type(policy['ballot']) is int and policy['ballot'] > ordinary_count + 1:
             raise ValueError('Кандидат должен быть в составе каждого сравниваемого мира')
         arms.append(dict(id=f'arm-{index}', factors=dict(zip(paths, combination)), economy=e, controllers=c, setup=setup,ordinary=options,electionPolicy=policy))
+        if arm_map is not None:
+            arms[-1]['scenario'] = arm_map
     return scenario, model, arms
 
 
@@ -461,8 +469,9 @@ def command(folder, job, output):
         return hiring_command(folder, job, output)
     path = folder / 'inputs' / job['arm']
     mode = job['mode']
+    scenario = path/'scenario.json' if 'map.mainRoadSurface' in job.get('factors', {}) else folder/'inputs/scenario.json'
     cmd = runner_command(str(output), 'baseline' if mode == 'algorithmic' else 'hybrid', 'headless',
-                         job['ticks'], job['seed'], str(folder/'inputs/scenario.json'),
+                         job['ticks'], job['seed'], str(scenario),
                          str(path/'controllers.json'), job.get('modelProvider', 'ollama'), str(folder/'inputs/model.json'))
     # Reuse the common runner CLI, without rebuilding per cell.
     cmd = ['dotnet', str(ROOT/'src/Research.Runner/bin/Release/net10.0/Research.Runner.dll'), *cmd[cmd.index('--')+1:]]
@@ -850,7 +859,7 @@ class Lab:
             source_economy = None if 'economyData' in plan else economy_source(plan, self.workspace)
             baseline = copy.deepcopy(plan['economyData']) if 'economyData' in plan else read(source_economy)
             for arm in arms:
-                for name in ('controllers', 'setup', 'ordinary', 'electionPolicy'):
+                for name in ('controllers', 'setup', 'ordinary', 'electionPolicy', 'scenario'):
                     if arm.get(name) is None:continue
                     write(stage/f"inputs/{arm['id']}/{name}.json", arm[name])
                 economy_path = stage/f"inputs/{arm['id']}/economy.json"

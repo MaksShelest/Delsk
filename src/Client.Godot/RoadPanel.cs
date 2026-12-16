@@ -84,7 +84,16 @@ public partial class RoadPanel : VBoxContainer
         _state.Text=selectedVehicle is null?L("Сначала приобретите Тракт в автосалоне.","Purchase a Trakt at the dealer first."):
             L("Место ","Position ")+selectedVehicle.Position.X+","+selectedVehicle.Position.Z+" · "+(work?.Reason=="NoStaff"?TabletText.Reason(_language,"NoStaff"):PlayerText.Reason(_language,work?.Reason??traffic?.Reason??"Parked"))+
             (work is null?"":$" · {work.Cursor}/{work.Route.Length} · "+L("работники ","workers ")+work.Group.Headcount+"/2"+(work.Batch is {} batch?$" · {batch.Work}/{2*roads.Rules.Stages[batch.Level-1].Ticks}":""));
-        try{var cell=Route()[0];var road=roads.Cells.FirstOrDefault(c=>c.Cell==cell);_contributions.Text=L("Ступени / будущие права: ","Stages / future rights: ")+(road is null?L("нет покрытия","no surface"):string.Join(" → ",road.Contributions.Select(c=>c.Level+": "+(c.Builder.Value==0?L("город","city"):"#"+c.Builder.Value))));}catch(FormatException){_contributions.Text="";}
+        try
+        {
+            var cell=Route()[0];
+            var road=roads.Cells.FirstOrDefault(c=>c.Cell==cell);
+            _contributions.Text=road is null?L("Нет покрытия","No surface"):
+                (road.OldRoad?L("Старая дорога","Old road"):L("Ступень ","Stage ")+road.Level)+
+                " · "+roads.Rules.SurfaceSpeed(road)+L(" км/ч · вклады "," km/h · built by ")+
+                string.Join(" → ",road.Contributions.Select(c=>c.Builder.Value==0?L("город","city"):WorldSkins.ActorName(c.Builder.Value,_language)).DefaultIfEmpty(L("город","city")));
+        }
+        catch(FormatException){_contributions.Text="";}
         _start.Disabled=_stop.Disabled=pending||Selected==0;
         _pay.Disabled=pending||work is null||!_access(new(ActionKind.SetWage,Group:new(Selected),WageMinor:PlayerDesk.MinorFromCoins(_wage.Value))).Allowed;
         _turn.Disabled=pending||Selected==0||!_access(new(ActionKind.TurnVehicle,VehicleId:Selected)).Allowed;

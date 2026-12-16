@@ -14,14 +14,14 @@ public static class ActionPolicy
     public static bool IsServiceDecision(ActionKind kind)=>kind is ActionKind.ForceCloseDeliveryService or ActionKind.AcceptDeliveryService or ActionKind.RejectDeliveryService or ActionKind.ConfirmDeliveryService or ActionKind.CancelDeliveryService or ActionKind.ViewDeliveryService;
     public static ActionReach Reach(ActionKind kind) => kind switch
     {
-        ActionKind.CollectProvincialSupply or ActionKind.SellProvincialOutput or ActionKind.PlaceEquipment or ActionKind.PackEquipment or ActionKind.PickupDeliveryService or ActionKind.UnloadDeliveryService or ActionKind.SetRoadCellEnabled or ActionKind.StartRoadCell or ActionKind.SetRoadWork or ActionKind.TurnVehicle or ActionKind.BuyHandcart or ActionKind.AttachHandcart or ActionKind.ParkHandcart or ActionKind.BuyVehicle or ActionKind.BoardVehicle or ActionKind.AssignVehicle or ActionKind.InstallVehicleKit or ActionKind.BuildLoadingPlatform or ActionKind.BuyImport or ActionKind.ModernizeWorkshop or ActionKind.BuyExpansionLand or ActionKind.OutfitWorkshop or ActionKind.DemolishBuilding or ActionKind.CancelConstruction or ActionKind.TakeOverflow or ActionKind.BuyResource or ActionKind.LeaseResource or ActionKind.Harvest or ActionKind.StartHarvesting or ActionKind.Transfer or ActionKind.SellAvailableToCapital or
+        ActionKind.SellCityGoods or ActionKind.CollectProvincialSupply or ActionKind.SellProvincialOutput or ActionKind.PlaceEquipment or ActionKind.PackEquipment or ActionKind.PickupDeliveryService or ActionKind.UnloadDeliveryService or ActionKind.SetRoadCellEnabled or ActionKind.StartRoadCell or ActionKind.SetRoadWork or ActionKind.TurnVehicle or ActionKind.BuyHandcart or ActionKind.AttachHandcart or ActionKind.ParkHandcart or ActionKind.BuyVehicle or ActionKind.BoardVehicle or ActionKind.AssignVehicle or ActionKind.InstallVehicleKit or ActionKind.BuildLoadingPlatform or ActionKind.BuyImport or ActionKind.ModernizeWorkshop or ActionKind.BuyExpansionLand or ActionKind.OutfitWorkshop or ActionKind.DemolishBuilding or ActionKind.CancelConstruction or ActionKind.TakeOverflow or ActionKind.BuyResource or ActionKind.LeaseResource or ActionKind.Harvest or ActionKind.StartHarvesting or ActionKind.Transfer or ActionKind.SellAvailableToCapital or
         ActionKind.ReservePlot or ActionKind.BuyPlot or ActionKind.Build or ActionKind.UpgradeBuilding or
         ActionKind.SetWage or ActionKind.BuyEquipment or ActionKind.UpgradeEquipment or ActionKind.CollectPurchase or
         ActionKind.DeliverContract or ActionKind.BuyLogistics or ActionKind.UpgradeLogistics or ActionKind.SignSupport => ActionReach.AtLocation,
         ActionKind.StopDeliveryServiceHandling or ActionKind.NavigateDeliveryService or ActionKind.SetServiceAutomation or ActionKind.ForceCloseDeliveryService or ActionKind.SetDeliveryService or ActionKind.RequestDeliveryService or ActionKind.AcceptDeliveryService or ActionKind.RejectDeliveryService or ActionKind.ConfirmDeliveryService or ActionKind.CancelDeliveryService or ActionKind.ViewDeliveryService or ActionKind.PayInvoice or ActionKind.ViewInvoice or ActionKind.SetAutoPay or ActionKind.AcceptRoadOrder or ActionKind.LeaveVehicle or ActionKind.PrepareEnterpriseExpansion or ActionKind.CancelExpansionPreparation or ActionKind.AcceptIndustryQuest or ActionKind.AbandonIndustryQuest or ActionKind.AssignWorkshopWorkers or ActionKind.PrepareDemolition or ActionKind.CancelDemolitionPreparation or ActionKind.ProposeTrade or ActionKind.CounterTrade or ActionKind.AcceptTrade or ActionKind.RejectTrade or ActionKind.MoveEquipment or ActionKind.SetExtractionRoute or ActionKind.SetTransportRoute or ActionKind.StopTransfer or ActionKind.MoveTo or ActionKind.CancelCapitalSale or ActionKind.SetTravelHeading or ActionKind.StopHarvest or
         ActionKind.SetProductionEnabled or ActionKind.CancelPlotReservation or ActionKind.SetRecipe or ActionKind.SetEquipmentMode or
         ActionKind.CreateSellOffer or ActionKind.SubmitBuyRequest or ActionKind.RaiseBid or ActionKind.WithdrawBid or
-        ActionKind.CreateBuyOffer or ActionKind.AcceptDeliveryQuantity or ActionKind.WithdrawSupplyRequest or ActionKind.CancelBuyOffer or
+        ActionKind.SetSupplyPolicy or ActionKind.CreateBuyOffer or ActionKind.AcceptDeliveryQuantity or ActionKind.WithdrawSupplyRequest or ActionKind.CancelBuyOffer or
         ActionKind.SetLogisticsContract or ActionKind.SetLogisticsStorage or ActionKind.SetLogisticsInbound or ActionKind.SetLogisticsProduction or
         ActionKind.QueueLogisticsJob or ActionKind.SetLogisticsEnabled or ActionKind.SetVoteChoice or ActionKind.ContinueAfterVictory or
         ActionKind.ProposeSupport or ActionKind.AcceptSupport or ActionKind.RejectSupport or ActionKind.ChooseStartingSpecialization or ActionKind.AcceptProvincialSupport => ActionReach.Remote,
@@ -87,10 +87,11 @@ public sealed partial class SimulationEngine
                 : _config.ResourceNodes.Where(n => n.ItemId == action.ItemId).Select(n => n.Position).ToArray(),
             ActionKind.Transfer => TransferLocations(actor, action),
             ActionKind.TakeOverflow=>_economy.Inventories.TryGetValue(action.Source.Value,out var overflow)&&overflow.Owner==actor.Id&&overflow.Overflow.ContainsKey(action.OfferId)?[overflow.Position]:null,
+            ActionKind.SellCityGoods => EconomyRules.CityDemand is not null && _config.CapitalDemand is { } city ? [city.Terminal] : null,
             ActionKind.SellAvailableToCapital => _offers.TryGetValue(action.OfferId, out var offer) ? [offer.Definition.Position] : null,
             ActionKind.CollectPurchase => _marketAllocations.FirstOrDefault(p => p.Id == action.PurchaseId && p.Buyer.Value == actor.Id) is { } purchase
                 ? [_economy.Inventories[purchase.SourceInventory.Value].Position] : null,
-            ActionKind.DeliverContract => _deliveryContracts.FirstOrDefault(d => d.Id == action.ContractId && d.Supplier.Value == actor.Id) is { } contract ? [contract.Position] : null,
+            ActionKind.DeliverContract => _deliveryContracts.FirstOrDefault(d => d.Id == action.ContractId && d.Supplier.Value == actor.Id) is { } contract ? ContractDeliveryLocations(contract) : null,
             ActionKind.SignSupport => _supportProposals.Values.Any(p => p.Id == action.SupportProposalId && (p.Candidate.Value == actor.Id || p.Seller.Value == actor.Id)) && _config.Support is { } support
                 ? [support.TradingPoint] : null,
             _ => null
@@ -99,6 +100,13 @@ public sealed partial class SimulationEngine
         if (locations.Length == 0) return new(reach, [], action.Kind is ActionKind.Harvest or ActionKind.StartHarvesting ? "NoResourceNode" : "NotAtLocation");
         return new(reach, [.. locations], locations.Contains(actor.Position) ? "Allowed" : "NotAtLocation");
     }
+
+    // Получатель может занять вход своей машиной. Передать груз по договору
+    // можно с примыкающей общественной дороги, без доступа к чужому складу.
+    private Cell[] ContractDeliveryLocations(DeliveryContractView contract) =>
+        contract.Buyer is not null && EconomyRules.EnterpriseSupply?.CurbsideDelivery == true
+            ? [contract.Position, ..RoadNeighbors(contract.Position).Where(PublicRoadCell)]
+            : [contract.Position];
 
     private Cell[]? WageLocation(long actor, long group)
     {

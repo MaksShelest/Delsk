@@ -61,7 +61,7 @@ public sealed partial class SimulationEngine
         if (_controllerBatchView is not null) ObservationBoundary?.Invoke("search", 0);
         var path=UsesAcceleratedMovement?RouteSearch.FindOriented(source,target,Allow,(a,b)=>Movement.EdgeTime(RoadBodySpeed(a,b,body)),c=>MayTurn(body,c),initial,out visited):
             FindRoadPath(source,target,c=>_map.Walkable(c)&&!WorkBlocks(vehicle,c)&&(!corridor||PublicRoadCell(c))&&
-            !_bypasses.Any(b=>b.Closing&&!b.Users.Contains(vehicle)&&b.Path.Skip(1).SkipLast(1).Contains(c)),c=>RoadLevel(c)>0?80/Roads!.Stages[RoadLevel(c)-1].Speed+1:12);
+            !_bypasses.Any(b=>b.Closing&&!b.Users.Contains(vehicle)&&b.Path.Skip(1).SkipLast(1).Contains(c)),c=>RoadLevel(c)>0?80/SurfaceLimit(c)+1:12);
         if (_controllerBatchView is not null) ObservationRoute?.Invoke(vehicle,source,target,initial,visited);
         if (routes is not null && routes.Paths.Count < 128 && path.Length <= 512) routes.Paths.Add(key, path);
         if(path.Length==0)throw new RuleViolation("NoPath");return path;
@@ -82,7 +82,7 @@ public sealed partial class SimulationEngine
             long turns=UsesFreeVehicleControl?VehicleControlRules.PathTurnQuanta(path,c=>RoadLevel(c)>0,c=>VehicleSurfaceSpeed(c,c,model.Speed),initial)*MotionTimeScale/10:0;
             return Movement.WholeTicks(checked(turns+path.Zip(path.Skip(1)).Sum(p=>Movement.EdgeTime(FleetSpeed(p.First,p.Second,model)))));
         }
-        long quanta=0;for(int n=0;n<path.Length-1;n++){int a=RoadLevel(path[n]),b=RoadLevel(path[n+1]);int speed=Math.Min(model.Speed,a>0&&b>0?Roads!.Stages[Math.Min(a,b)-1].Speed:8);quanta=checked(quanta+(800+speed-1)/speed);}
+        long quanta=0;for(int n=0;n<path.Length-1;n++){int speed=VehicleSurfaceSpeed(path[n],path[n+1],model.Speed);quanta=checked(quanta+(800+speed-1)/speed);}
         return checked((quanta+9)/10);
     }
     private long PathRoadUnits(Cell[] path,string model)

@@ -212,7 +212,8 @@ public sealed partial class AlgorithmicController
             if (stock is null) continue;
             long order = Math.Min(stock.Remaining,m.Quantity-owned(item));
             if (order > 0)
-                return At(o,market.Terminal,"ExpandEnterprise","Import:"+item,new(ActionKind.BuyImport,ItemId:item,Quantity:order));
+                return At(o,market.Terminal,"ExpandEnterprise","Import:"+item,new(ActionKind.BuyImport,ItemId:item,Quantity:order,
+                    MaximumPriceMinor:o.Economics?.EnterpriseSupply?.CityPlanning == true ? limit : 0));
         }
         if (volume > 0 || system?.Trip is not null) return null;
         if (install)

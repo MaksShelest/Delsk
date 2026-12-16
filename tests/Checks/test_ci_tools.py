@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
 from reuse_godot_imports import reuse
-from test_partitions import PARTITIONS, INTEGRATION, DEVELOPMENT, PHYSICAL, MODELS, FLEET, FLEET_STOCK, ROADS, TRAFFIC, ROAD_FREIGHT, ROAD_HISTORY, UX, NPC, RUNS, SERVICES, BILLING, BILLING_DISTRIBUTION, BILLING_TIMING, H2, H3, I1, I2, I3, I4, selected_partitions, run_suite
+from test_partitions import PARTITIONS, INTEGRATION, DEVELOPMENT, PHYSICAL, MODELS, FLEET, FLEET_STOCK, ROADS, TRAFFIC, ROAD_FREIGHT, ROAD_HISTORY, ROAD_LOADS, UX, NPC, RUNS, SERVICES, BILLING, BILLING_DISTRIBUTION, BILLING_TIMING, H2, H3, I1, I2, I3, I4, selected_partitions, run_suite
 
 class CheckReceiptTests(unittest.TestCase):
     def test_closed_console_preserves_success_and_failure_codes(self):
@@ -31,11 +31,12 @@ class CheckReceiptTests(unittest.TestCase):
 
 class PartitionsTests(unittest.TestCase):
     def test_every_class_including_future_and_developer_has_exactly_one_partition(self):
-        for name in (*INTEGRATION,*DEVELOPMENT,*PHYSICAL,*MODELS,*FLEET,*FLEET_STOCK,*ROADS,*TRAFFIC,*ROAD_FREIGHT,*ROAD_HISTORY,*SERVICES,*RUNS,*UX,*NPC,*BILLING,*BILLING_DISTRIBUTION,*BILLING_TIMING,*H2,*H3,*I1,*I2,*I3,*I4,'Simulation.Tests.FutureNewTests','Simulation.Tests.Developer.DeveloperToolsTests'):
+        for name in (*INTEGRATION,*DEVELOPMENT,*PHYSICAL,*MODELS,*FLEET,*FLEET_STOCK,*ROADS,*TRAFFIC,*ROAD_FREIGHT,*ROAD_HISTORY,*ROAD_LOADS,*SERVICES,*RUNS,*UX,*NPC,*BILLING,*BILLING_DISTRIBUTION,*BILLING_TIMING,*H2,*H3,*I1,*I2,*I3,*I4,'Simulation.Tests.FutureNewTests','Simulation.Tests.Developer.DeveloperToolsTests'):
             self.assertEqual(sum(p.matches(name) for p in PARTITIONS),1,name)
 
     def test_disjoint_jobs_preserve_every_partition_and_deadlines(self):
         old=set(selected_partitions('previous'));roads=set(selected_partitions('roads'));billing=set(selected_partitions('billing'));services=set(selected_partitions('services'));runs=set(selected_partitions('runs'));npc=set(selected_partitions('npc'));ux=set(selected_partitions('ux'));new=roads|billing|services|runs|npc|ux
+        self.assertTrue(set(ROAD_LOADS) <= {c for part in roads for c in part.include})
         self.assertTrue(ux);self.assertFalse(ux&(roads|billing|services|runs|npc))
         self.assertTrue(npc);self.assertFalse(npc&(roads|billing|services|runs));self.assertTrue(runs);self.assertFalse(runs&(roads|billing|services));self.assertFalse(roads&billing);self.assertTrue(billing)
         self.assertTrue(services);self.assertFalse(services&(roads|billing))

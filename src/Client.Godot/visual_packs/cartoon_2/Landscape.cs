@@ -106,7 +106,7 @@ internal sealed partial class Countryside
                 }
             }
         }
-        if(frame.Layout?.SourceId is PlayMaps.LongTractScenarioId or PlayMaps.LongTractV2ScenarioId)
+        if(frame.Layout?.SourceId is PlayMaps.LongTractScenarioId or PlayMaps.LongTractV2ScenarioId or PlayMaps.LongTractV3ScenarioId)
         {
             var reserved=new HashSet<Cell>(used);
             reserved.UnionWith(gardens);

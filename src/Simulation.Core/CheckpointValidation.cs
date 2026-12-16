@@ -158,6 +158,7 @@ public sealed partial class SimulationEngine
                 expectedStock.Add((r.InventoryId, r.Reservation), new(o.Definition.ItemId, r.Quantity));
             }
         }
+        ValidateSavedBasket(expectedMoney);
         AddExpectedDevelopmentHolds(expectedCapacity);
         AddExpectedTransferHolds(expectedCapacity,expectedStock);
         AddExpectedSupportHolds(expectedStock);

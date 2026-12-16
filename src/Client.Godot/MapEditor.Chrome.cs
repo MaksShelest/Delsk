@@ -44,7 +44,8 @@ public partial class MapEditor
         edit.AddChild(ToolCommand("RotateContent","rotate",L("Повернуть","Rotate"),L("Повернуть содержимое карты на 90°. Это меняет саму карту и отменяется одним шагом.","Rotate the map contents by 90°. This changes the world and is one undo step."),RotateContent));
         tools.AddChild(new UiDisclosure(L("Редактирование","Edit"),edit,true));
         Group(L("Территория","Land"),
-            ("road","road","Дорога","Road","Ведите мышью: дорога шириной в одну клетку.","Drag to paint a one-cell-wide road."),
+            ("road","road","Грунтовка","Dirt road","Ведите мышью по клеткам. Обратная замена старого покрытия на грунт.","Drag to paint dirt or convert an old road to dirt."),
+            ("oldroad","road","Старая дорога","Old road","Проведите один связный путь. Ответвления оставьте грунтовыми.","Paint one connected route. Keep branches as dirt roads."),
             ("lot","lot","Участок","Lot","Клетка, прямоугольник или шаблон 2×3. Форму можно менять, не удаляя участок.","Paint a cell, drag a rectangle, or place the 2×3 template. Reshape a lot without deleting it."),
             ("resource","resource","Ресурс","Resource","Выберите ресурс и закрасьте его область.","Choose a resource, then paint its area."),
             ("stall","stall","Лавка","Stall","Поставьте или снимите торговую клетку.","Place or remove a market stall."));

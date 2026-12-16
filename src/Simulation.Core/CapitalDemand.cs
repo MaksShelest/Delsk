@@ -12,8 +12,8 @@ public sealed partial class SimulationEngine
     private ImmutableArray<MarketPricePoint> PublicCapitalPrices(bool history) => [.. _demandPeriods
         .TakeLast(history ? 16 : 1).SelectMany(p => p.Goods.Select(g => new MarketPricePoint(g.ItemId, g.UnitPriceMinor, p.Tick)))];
     private ImmutableArray<FlowView> CurrentFlows() => [.. _flows.Values.OrderBy(f => f.Id, StringComparer.Ordinal)
-        .Select(f => new FlowView(f.Id, f.Initial, f.Harvested, f.RecipeInput, f.Produced, f.Exported, f.ConstructionInput,f.Lost,f.ConstructionRecovered,ImportQuantity(f.Id),f.ProvincialSupplied))];
-    private static long Physical(FlowView f) => checked(f.Initial + f.Imported + f.ProvincialSupplied + f.Harvested + f.Produced - f.RecipeInput - f.ConstructionInput - f.Exported-f.Lost+f.ConstructionRecovered);
+        .Select(f => new FlowView(f.Id, f.Initial, f.Harvested, f.RecipeInput, f.Produced, f.Exported, f.ConstructionInput,f.Lost,f.ConstructionRecovered,ImportQuantity(f.Id),f.ProvincialSupplied,f.FinalUse))];
+    private static long Physical(FlowView f) => checked(f.Initial + f.Imported + f.ProvincialSupplied + f.Harvested + f.Produced - f.RecipeInput - f.FinalUse - f.ConstructionInput - f.Exported-f.Lost+f.ConstructionRecovered);
     private void InitializeCapitalDemand()
     {
         if (_config.CapitalDemand is not { } settings) return;
@@ -35,7 +35,8 @@ public sealed partial class SimulationEngine
         int common = Wave(tick, settings.CommonWaveTicks, _commonPhase, EconomyRules.CommonPriceMinimumBasisPoints, EconomyRules.CommonPriceMaximumBasisPoints);
         int commodity = Wave(tick, settings.ItemWaveTicks, cycle.PricePhase, EconomyRules.ItemPriceMinimumBasisPoints, EconomyRules.ItemPriceMaximumBasisPoints);
         int noise = EconomyRules.NoiseMinimumBasisPoints + random.Index(EconomyRules.NoiseMaximumBasisPoints - EconomyRules.NoiseMinimumBasisPoints + 1);
-        return Math.Max(1, checked((long)((Int128)item.BasePriceMinor * common * commodity * noise * settings.PriceScaleBasisPoints / 10000000000000000L)));
+        long price = Math.Max(1, checked((long)((Int128)item.BasePriceMinor * common * commodity * noise * settings.PriceScaleBasisPoints / 10000000000000000L)));
+        return LimitCapitalBid(item.Id, price);
     }
     private void AdvanceCapitalDemand()
     {
@@ -80,7 +81,7 @@ public sealed partial class SimulationEngine
         var metrics = flows.Select(f => {
             var old = _demandBaseline.Single(o => o.ItemId == f.ItemId);
             return new DemandCommodityView(f.ItemId, f.Harvested - old.Harvested, f.Produced - old.Produced,
-                checked(f.RecipeInput + f.ConstructionInput - old.RecipeInput - old.ConstructionInput),
+                checked(f.FinalUse - old.FinalUse + f.RecipeInput + f.ConstructionInput - old.RecipeInput - old.ConstructionInput),
                 f.Exported - old.Exported, checked(Physical(f) - Physical(old)), 0, 0, f.Lost-old.Lost,f.ConstructionRecovered-old.ConstructionRecovered,f.Imported-old.Imported,f.ProvincialSupplied-old.ProvincialSupplied);
         }).ToArray();
         long gross = metrics.Aggregate(0L, (sum, m) => checked(sum + checked((m.Harvested + m.Produced) * _items[m.ItemId].BasePriceMinor)));
@@ -143,7 +144,7 @@ public sealed partial class SimulationEngine
     }
     private void ExpireCapitalOrders()
     {
-        foreach (var o in _offers.Values.Where(o => o.ExpiresAtTick == Tick && o.Remaining > 0).OrderBy(o => o.Definition.Id))
+        foreach (var o in CurrentOrders().Where(o => o.ExpiresAtTick == Tick && o.Remaining > 0))
         {
             if (o.Requests.Count + o.SupplyRequests.Count != 0) throw new InvalidOperationException("Capital window survived expiry");
             long budget = checked(o.Remaining * o.Definition.UnitPriceMinor);
@@ -168,7 +169,7 @@ public sealed partial class SimulationEngine
         _demandView = null;
         _demandRandom!.RestoreState(saved.RandomState); _commonPhase = saved.CommonPhase;
         _commodityCycles = saved.Cycles; _demandBaseline = saved.Baseline;
-        _demandPeriods.Clear(); _demandPeriods.AddRange(saved.Periods); _offers.Clear(); _orderedOffers = [];
+        _demandPeriods.Clear(); _demandPeriods.AddRange(saved.Periods); _offers.Clear(); _orderedOffers = []; _expiredOffers = []; _expiredCount = 0;
         foreach (var v in saved.Orders) _offers.Add(v.Definition.Id, new(v.Definition, $"capital-offer:{v.Definition.Id}")
             { CreatedTick = v.CreatedTick, ExpiresAtTick = v.ExpiresAtTick, ReleasedQuantity = v.ReleasedQuantity });
     }

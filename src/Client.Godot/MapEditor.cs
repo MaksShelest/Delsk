@@ -131,7 +131,7 @@ public partial class MapEditor : Control
         {
             _hover=CellAt(motion.Position);
             if(_panning)_pan=_panOrigin+motion.Position-_panStart;
-            else if(_painting&&_hover is{} cell&&_tool is "road" or "erase" or "resource" or "lot"&&_lotMode=="cell")Apply(cell);
+            else if(_painting&&_hover is{} cell&&(_tool is "road" or "oldroad" or "erase" or "resource"||_tool=="lot"&&_lotMode=="cell"))Apply(cell);
             QueueRedraw();
         }
     }
@@ -143,6 +143,7 @@ public partial class MapEditor : Control
         DrawSetTransform(_pan);float zoom=_zoom;
         for(int x=0;x<Draft.Width;x++)for(int row=0;row<Draft.Height;row++)DrawRect(Tile(new(x,row),zoom),new Color("8eae78"));
         foreach(var cell in Draft.Roads)DrawRect(Tile(cell,zoom),new Color("c4b396"));
+        foreach(var cell in Draft.MainRoad)DrawRect(Tile(cell,zoom),new Color("757069"));
         foreach(var district in Draft.Districts)foreach(var cell in district.Cells)DrawRect(Tile(cell,zoom),ColorOf(district.Item,district.PublicCells.Contains(cell)));
         foreach(var lot in Draft.Lots)
         {
@@ -161,10 +162,11 @@ public partial class MapEditor : Control
     }
     private void Apply(Cell cell)
     {
-        if(_tool is "road" or "erase" or "resource" or "lot")Draft.BeginStroke();
+        if(_tool is "road" or "oldroad" or "erase" or "resource" or "lot")Draft.BeginStroke();
         switch(_tool)
         {
             case "road":Draft.PaintRoad(cell);break;
+            case "oldroad":Draft.PaintRoad(cell,true);break;
             case "erase":Draft.DeleteAt(cell);break;
             case "resource":Draft.PaintResource(cell,_item);break;
             case "lot" when _lotMode=="cell":_selectedLot=Draft.AddLotCell(cell,_selectedLot)??_selectedLot;break;
@@ -207,7 +209,8 @@ public partial class MapEditor : Control
     private void Describe(Cell cell)
     {
         var lines=new List<string>{L($"Клетка ({cell.X}, {cell.Z})",$"Cell ({cell.X}, {cell.Z})")};
-        if(Draft.Roads.Contains(cell))lines.Add(L("Дорога, ширина одна клетка.","Road, one cell wide."));
+        if(Draft.MainRoad.Contains(cell))lines.Add(L("Старая дорога. Можно улучшить до обычной.","Old road. Can be upgraded to a regular road."));
+        else if(Draft.Roads.Contains(cell))lines.Add(L("Грунтовка, ширина одна клетка.","Dirt road, one cell wide."));
         var district=Draft.Districts.FirstOrDefault(d=>d.Cells.Contains(cell));
         if(district is not null)lines.Add($"{PlayerText.Item(_language,district.Item)}, {district.Id}, {(district.PublicCells.Contains(cell)?L("общая","public"):L("покупаемая","purchasable"))}.");
         var lot=Draft.Lots.FirstOrDefault(l=>l.Id==_selectedLot)??Draft.Lots.FirstOrDefault(l=>l.Cells.Contains(cell)||l.Entry==cell);

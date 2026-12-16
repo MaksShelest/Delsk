@@ -10,12 +10,12 @@ public sealed class EconomyCatalogTests
     [Fact]
     public void OrdinaryDefaultsAndExplicitEarlierChoicesReachCoreIndependently()
     {
-        Assert.Equal(PlayMaps.LongTractV2, PlayMaps.Default);
+        Assert.Equal(PlayMaps.LongTractV3, PlayMaps.Default);
         Assert.Equal("Длинный тракт", PlayMaps.Name(PlayMaps.Default, "ru"));
         Assert.Equal("Длинный тракт · Первая версия", PlayMaps.Name(OrdinaryNewGameTests.Map(PlayMaps.LongTract), "ru"));
         var mobile = MobileEquipmentI4Tests.Profile();
-        Assert.Equal(RealEconomyV12.ProfileId, EconomyCatalog.ForNewGame(mobile).Id);
-        Assert.Equal(new[] { "Классическая экономика", "Реалистичная экономика 1.0", "Реалистичная экономика 1.1", "Реалистичная экономика 1.2" },
+        Assert.Equal(RealEconomyV13.ProfileId, EconomyCatalog.ForNewGame(mobile).Id);
+        Assert.Equal(new[] { "Классическая экономика", "Реалистичная экономика 1.0", "Реалистичная экономика 1.1", "Реалистичная экономика 1.2", "Реалистичная экономика 1.3" },
             EconomyCatalog.Choices.Select(item => item.Title("ru")));
         foreach (var choice in EconomyCatalog.Choices)
         {

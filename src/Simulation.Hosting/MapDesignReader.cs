@@ -15,7 +15,7 @@ public static class MapDesignReader
     private sealed record Design([property:JsonRequired]string SchemaVersion,[property:JsonRequired]string Id,[property:JsonRequired]string Name,[property:JsonRequired]int Width,[property:JsonRequired]int Height,
         [property:JsonRequired]int MaxParticipants,[property:JsonRequired]int[][] RoadCenterCells,[property:JsonRequired]int[][] RoadCorridorCells,[property:JsonRequired]int[][] InitialCityDirtCells,
         [property:JsonRequired]Lot[] IndustrialLots,[property:JsonRequired]District[] ResourceDistricts,[property:JsonRequired]Civic[] CivicObjects,[property:JsonRequired]Stall[] MarketStalls,
-        [property:JsonRequired]int[][] SpawnCells,[property:JsonRequired]int[][] TurnCells,[property:JsonRequired]string PassingBays,[property:JsonRequired]string Assignment,bool CompactExhibition=false);
+        [property:JsonRequired]int[][] SpawnCells,[property:JsonRequired]int[][] TurnCells,[property:JsonRequired]string PassingBays,[property:JsonRequired]string Assignment,bool CompactExhibition=false,int[][]? MainRoadCells=null,string? MainRoadSurface=null);
     private static readonly JsonSerializerOptions Options=new(){PropertyNamingPolicy=JsonNamingPolicy.SnakeCaseLower,UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow,MaxDepth=16};
     public static bool IsDesign(ReadOnlyMemory<byte> json)
     {using var d=JsonDocument.Parse(json);return d.RootElement.TryGetProperty("schema_version",out _);}
@@ -50,7 +50,8 @@ public static class MapDesignReader
         var layout=new MapLayout(adapter,d.Id,d.Name,VNextBalanceReader.Digest(bytes.Span),d.MaxParticipants,Cells(d.RoadCenterCells),Cells(d.RoadCorridorCells),Cells(d.InitialCityDirtCells),
             d.IndustrialLots.Select(l=>new IndustrialLot(l.Id,Cells(l.Cells),Point(l.Entry))).ToArray(),
             d.ResourceDistricts.Select(r=>new ResourceDistrict(r.Id,r.Item,r.Profile,Cells(r.Cells),Cells(r.PublicCells))).ToArray(),civic,
-            d.MarketStalls.Select(s=>new MarketStall(s.Id,Point(s.Cell))).ToArray(),Cells(d.SpawnCells),Cells(d.TurnCells),d.PassingBays,assignment);
+            d.MarketStalls.Select(s=>new MarketStall(s.Id,Point(s.Cell))).ToArray(),Cells(d.SpawnCells),Cells(d.TurnCells),d.PassingBays,assignment,
+            d.MainRoadCells is null ? null : Cells(d.MainRoadCells),d.MainRoadSurface);
         var resources=(economy.World.Resources??[]).ToDictionary(r=>r.ItemId,StringComparer.Ordinal);
         var nodes=layout.ResourceDistricts.SelectMany(r=>
         {
@@ -72,7 +73,7 @@ public static class MapDesignReader
     // На каждом старте берём исходные правила профиля, включая повторное применение к экспорту.
     internal static ResourceNodeDefinition[] DistributeDeposits(MapLayout? layout, ResourceNodeDefinition[] nodes)
     {
-        if (layout?.SourceId != PlayMaps.LongTractV2ScenarioId ||
+        if (layout?.SourceId is not (PlayMaps.LongTractV2ScenarioId or PlayMaps.LongTractV3ScenarioId) ||
             layout.Assignment?.Contains("split-public-deposits-1", StringComparison.Ordinal) != true) return nodes;
 
         var firstInPair = new HashSet<Cell>();

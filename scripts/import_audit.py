@@ -4,10 +4,36 @@ Author: Шелестов Максим Евгеньевич.
 from collections import Counter
 
 
+def _delivery_terms(config, trade, item, row, tick):
+    """Independently verify the archived integer quote and shipment, without advancing a world."""
+    if not trade or not trade.get('enabled', True):
+        return False, row['package'], row['unitPriceMinor']
+    period = tick // row['refreshTicks']
+    mask = (1 << 64) - 1
+    phase = config['seed'] ^ 14695981039346656037
+    raw = item.encode('utf-16le')
+    for offset in range(0, len(raw), 2):
+        phase = ((phase ^ int.from_bytes(raw[offset:offset+2], 'little')) * 1099511628211) & mask
+    position = (period + phase) % trade.get('cyclePeriods', 6)
+    closed = period > 0 and position < trade.get('shortagePeriods', 1)
+    value = (phase + period * 0x9E3779B97F4A7C15) & mask
+    value = ((value ^ (value >> 30)) * 0xBF58476D1CE4E5B9) & mask
+    value = ((value ^ (value >> 27)) * 0x94D049BB133111EB) & mask
+    index = (value ^ (value >> 31)) % 201 - 100
+    sign = -1 if index < 0 else 1
+    volume = sign * (abs(index) * trade.get('volumeSwingPercent', 30) // 100)
+    change = -sign * (abs(index) * trade.get('priceSwingPercent', 6) // 100)
+    package = max(1, (row['package'] * (100 + volume) + 50) // 100)
+    basis = next(i['basePriceMinor'] for i in config['items'] if i['id'] == item)
+    markup = ((row['unitPriceMinor'] - basis) * trade.get('spreadPercent', 100) + 99) // 100
+    price = max(basis + 1, ((basis + markup) * (100 + change) + 99) // 100)
+    return closed, package, price
+
+
 def verify_imports(config, state, content, events, ledger, tape, public, modifications=()):
     rules = (config.get('economy') or {}).get('productionContent')
     imported = [e for e in events if e['type'] == 'ImportPurchased']
-    restocked = [e for e in events if e['type'] == 'ImportRestocked']
+    restocked = [e for e in events if e['type'] in ('ImportRestocked', 'ImportStockRecalled')]
     payments = [l for l in ledger if l['reason'] == 'ImportPurchase']
     if rules is None:
         assert content is None and not imported and not restocked and not payments, 'Unexpected import state'
@@ -41,15 +67,29 @@ def verify_imports(config, state, content, events, ledger, tape, public, modific
 
     totals, owned, paid = Counter(), Counter(), Counter()
     seen = set()
+    trade = rules.get('trade')
+    recalled = set()
     for e in events:
-        if e['type'] not in ('ImportPurchased', 'ImportRestocked'):
+        if e['type'] not in ('ImportPurchased', 'ImportRestocked', 'ImportStockRecalled'):
             continue
         item = e['itemId']
         assert item in supplies, 'Unknown imported item'
         r = supplies[item]
+        closed, package, price = _delivery_terms(config, trade, item, r, e['tick'])
+        if e['type'] == 'ImportStockRecalled':
+            assert closed and item not in recalled and e['tick'] == next_tick[item] and e['phase'] == 0
+            assert e['quantity'] == remaining[item] > 0 and e['amountMinor'] == 0
+            recalled.add(item)
+            continue
         if e['type'] == 'ImportRestocked':
             assert e['tick'] == next_tick[item] and e['phase'] == 0, 'Missing/duplicate/early refill'
-            addition = 0 if item == 'asphalt' and asphalt_cutoff is not None and e['tick'] >= asphalt_cutoff else min(r['package'], 2 * r['package'] - remaining[item])
+            assert (item in recalled) == (closed and remaining[item] > 0), 'Missing or invalid external recall'
+            assert e.get('reasonCode', '') == ('ImportShortage' if closed else ''), 'Wrong shortage reason'
+            recalled.discard(item)
+            if closed:
+                remaining[item] = 0
+            ended = trade is None and item == 'asphalt' and asphalt_cutoff is not None and e['tick'] >= asphalt_cutoff
+            addition = 0 if closed or ended else min(package, 2 * r['package'] - remaining[item])
             assert e['quantity'] == addition and e['amountMinor'] == 0, 'Unbounded refill'
             remaining[item] += addition
             next_tick[item] += r['refreshTicks']
@@ -65,13 +105,15 @@ def verify_imports(config, state, content, events, ledger, tape, public, modific
         assert e['phase'] == 1 and e['tick'] < next_tick[item], 'Invalid purchase phase/refill order'
         assert 0 < e['quantity'] <= remaining[item], 'Import oversold'
         assert owner in pickups and e['entityId'] == pickups[owner], 'Wrong pickup section'
-        amount = e['quantity'] * r['unitPriceMinor']
+        assert not closed and (trade is None or not action.get('maximumPriceMinor') or action['maximumPriceMinor'] >= price)
+        amount = e['quantity'] * price
         assert e['amountMinor'] == amount, 'Wrong import price'
         paid[(e['tick'], people[owner]['accountId']['value'])] += amount
         totals[item] += e['quantity']
         owned[(pickups[owner], item)] += e['quantity']
         remaining[item] -= e['quantity']
 
+    assert not recalled, "Recall without terminal review"
     exported = {s['itemId']: s for s in content['imports']}
     assert len(exported) == len(content['imports']) == len(supplies), 'Invalid stock export'
     for item in supplies:

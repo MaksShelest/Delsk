@@ -168,10 +168,13 @@ public partial class CityMapPanel : VBoxContainer
     }
     private CityMapObject? Selected=>_map is null?null:CityMap.Selected(_map,_state.SelectedKey);
     private string Title(CityMapObject o)=>o.Kind switch
-    {"cell"=>L("Пустая клетка","Empty cell"),"road"=>RoadTitle(o.Level),"bypass"=>L("Временный объезд","Temporary bypass"),"actor"=>OwnerCaption(o.Id),"vehicle" or "service"=>Model(o.Label)+" #"+o.Id,
+    {"cell"=>L("Пустая клетка","Empty cell"),"road"=>RoadName(o),"bypass"=>L("Временный объезд","Temporary bypass"),"actor"=>OwnerCaption(o.Id),"vehicle" or "service"=>Model(o.Label)+" #"+o.Id,
         "resource" or "resource-depleted"=>PlayerText.Item(_language,o.Label),"production" or "warehouse" or "shop" or "project"=>PlayerText.Building(_language,o.Label)+" #"+o.Id,
         "pickup"=>L("Оплачено · забрать #","Paid · collect #")+o.Id+" · "+PlayerText.Item(_language,o.Label),"delivery" or "incoming" or "outgoing" or "offer" or "logistics"=>L("Заказ #","Order #")+o.Id+" · "+PlayerText.Item(_language,o.Label),"equipment"=>L("Добывающая техника #","Extraction equipment #")+o.Id,
         "civic"=>o.Label switch{"cityhall" or "town_hall"=>L("Ратуша","Town hall"),"capital_terminal"=>L("Терминал столицы","Capital terminal"),"bank"=>L("Банк","Bank"),"dealership"=>L("Автосалон","Dealership"),_=>L("Городской объект","City facility")},"capital"=>L("Биржа и столица","Exchange and capital"),_=>L("Участок #","Plot #")+o.Id};
+    private RoadCell? Surface(CityMapObject o)=>_view?.Roads?.Cells.FirstOrDefault(c=>c.Cell==o.Entry);
+    private string RoadName(CityMapObject o)=>o.Label=="old-road"?
+        L("Старая дорога","Old road"):RoadTitle(o.Level);
     private string RoadTitle(int level)=>level switch{1=>L("Грунтовка","Dirt road"),2=>L("Дорога I","Road I"),3=>L("Магистраль II","Highway II"),_=>L("Нет покрытия","No surface")};
     private string Model(string id)=>_view?.Fleet?.Models.FirstOrDefault(m=>m.Id==id)?.Name??id;
     private void UpdateDetails(bool refreshChoices=true)
@@ -180,7 +183,7 @@ public partial class CityMapPanel : VBoxContainer
         var selected=Selected;
         if(selected is null)
         {
-            _details.Text=_state.SelectedKey.Length==0?L("Выберите объект на карте. Масштаб, фильтр и выбор сохраняются.","Select an object. Zoom, filters and selection stay put."):L("Объект больше недоступен. Выбор сохранён.","The object is no longer available. Selection is kept.")+" "+_state.SelectedKey;
+            _details.Text=_state.SelectedKey.Length==0?L("Выберите объект на карте. Масштаб, фильтр и выбор сохраняются.","Select an object. Zoom, filters and selection stay put."):L("Объект больше недоступен. Выбор сохранён.","The object is no longer available. Selection is kept.");
             _open.Disabled=_walk.Disabled=_showRoute.Disabled=true;_routeInfo.Text="";return;
         }
         if(selected.Layer!=0&&!CityMap.Shown(selected,_state.Layers,_state.Participant,_state.Focus))
@@ -214,8 +217,21 @@ public partial class CityMapPanel : VBoxContainer
         if(o.Holder>0)lines.Add(L(o.Layer==CityLayer.Resources?"Арендатор: ":"Бронь: ",o.Layer==CityLayer.Resources?"Tenant: ":"Reserved by: ")+OwnerCaption(o.Holder)+(o.Deadline>0?L(" · до t"," · through t")+o.Deadline:""));
         if(o.Layer==CityLayer.Roads)
         {
-            lines.Add(RoadCardText.Header(_language));
-            lines.Add(string.Join("\n",(o.Contributions??[]).OrderBy(c=>c.Level).Select(c=>RoadCardText.Line(_language,RoadTitle(c.Level),OwnerCaption(c.Builder.Value),c))));
+            if(o.Kind=="road" && Surface(o) is {} road && _view?.Roads?.Rules is {} rules)
+            {
+                lines.Add(L("Ограничение ","Speed limit ")+rules.SurfaceSpeed(road)+L(" км/ч"," km/h"));
+                if(rules.Stages.FirstOrDefault(s=>s.Level==road.Level+1) is {} stage)
+                {
+                    lines.Add(L("Улучшить до «","Upgrade to “")+RoadTitle(stage.Level)+L("» · ","” · ")+stage.Speed+L(" км/ч · "," km/h · ")+
+                        PlayerText.Money(stage.PriceMinor,_language));
+                    lines.Add(L("Тракт-Д1 · ","Trakt-D1 · ")+string.Join(", ",stage.Materials.Select(m=>PlayerText.Item(_language,m.ItemId)+" ×"+m.Quantity)));
+                    lines.Add(L("В автопарке выберите «Строить дорогу». Проверьте запас в кузове.",
+                        "Select Build road in your fleet. Check materials in the truck."));
+                }
+                else lines.Add(L("Максимальная ступень покрытия.","Top surface level."));
+            }
+            if(o.Contributions is {Length:>0})lines.Add(RoadCardText.Header(_language));
+            lines.Add(string.Join("\n",(o.Contributions??[]).OrderBy(c=>c.Level).Select(c=>RoadCardText.Line(_language,c.Level==o.Level?RoadName(o):RoadTitle(c.Level),OwnerCaption(c.Builder.Value),c))));
         }
         var reason=OwnReason(o);if(reason.Length>0&&(o.Facts?.Reason.Length??0)==0)lines.Add(reason);
         return string.Join("\n",lines.Where(l=>l.Length>0));

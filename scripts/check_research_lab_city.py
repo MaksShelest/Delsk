@@ -14,7 +14,7 @@ from research_city_report import CANONICAL, load_json, report
 from research_experiment import extract_run
 from research_industry import INDICATORS
 from research_lab import Lab, checkpoint_path, economy_source, read
-from research_lab_presets import city_plan, city_timeout, industrial_plans
+from research_lab_presets import city_plan, city_timeout, living_plans
 
 
 def wait_until(predicate, seconds, message):
@@ -79,6 +79,8 @@ def check_city_result(workspace, key, job, ticks):
     if lines[0] != CANONICAL:
         raise AssertionError('Заголовок metrics.csv изменился')
     cells = lines[-1].split(',')
+    if int(cells[2]) != job['metrics']['payrollMinor']:
+        raise AssertionError('В фонде оплаты труда не учтены средства, потраченные жителями')
     if int(cells[3]) != treasury:
         raise AssertionError('Колонка treasury_minor не равна балансу счёта казны')
     document = read(folder/'metrics-format.json')
@@ -90,10 +92,10 @@ def check_city_result(workspace, key, job, ticks):
     if data['population'] is None or data['municipalMinor'] is None:
         raise AssertionError('public-economy.json не попал в отчёт')
     manifest = read(folder/'manifest.json')
-    if manifest.get('economyProfileId') != 'real-economy-v1-2':
+    if manifest.get('economyProfileId') != 'real-economy-v1-3':
         raise AssertionError('Обычная партия взяла не текущий профиль экономики')
     definition = read(folder/'scenario.json')
-    if definition.get('id') != 'long_tract_v2' or definition.get('economyProfileId') != manifest['economyProfileId']:
+    if definition.get('id') != 'long_tract_v3' or definition.get('economyProfileId') != manifest['economyProfileId']:
         raise AssertionError('В готовой партии потеряна стандартная карта или экономика')
     if len(definition['startingSpecializationRoster']) != 4 or not any('ProvincialSupportAccepted' in line for line in (folder/'events.jsonl').open(encoding='utf-8')):
         raise AssertionError('В текущем профиле не подтверждены специализация и стартовая поддержка')
@@ -106,6 +108,18 @@ def check_city_result(workspace, key, job, ticks):
                 activeProductions=data['activeProductions'], constructed=data['buildings']['constructed'],
                 existing=data['buildings']['existing'], profile=manifest['economyProfileId'], scenario=definition['id'],
                 timing=check_export_clock(folder))
+
+
+def check_partial(lab, key, job, expected):
+    snapshot = capture(lab, key, job['id'], job['attempt'])
+    target = lab.workspace/(expected+'.zip')
+    with target.open('wb') as stream:
+        snapshot.package(stream)
+    with zipfile.ZipFile(target) as archive:
+        manifest = json.loads(archive.read('manifest.json'))
+        if (archive.testzip() or manifest['attemptComplete'] or manifest['status'] != expected
+                or not archive.read('report.md').strip() or snapshot.prefix+'run-progress.json' not in archive.namelist()):
+            raise AssertionError(('Недостаточно данных для разбора остановки', manifest['issues']))
 
 
 def pause_city(workspace):
@@ -125,6 +139,7 @@ def pause_city(workspace):
         held = progress_of(lab, key, job)
         if held['tick'] != frozen or held['status'] != 'paused':
             raise AssertionError('Во время паузы тик продолжил идти')
+        check_partial(lab, key, job, 'paused')
         lab.views.control(key, 'running')
         wait_until(lambda: (progress_of(lab, key, job) or {}).get('status') in ('running', 'voting', 'exporting'), 30,
                    'Прогон не продолжился после паузы')
@@ -135,6 +150,7 @@ def pause_city(workspace):
         summary = load_json(lab.workspace/job['result']/'summary.json')
         if summary.get('status') != 'cancelled':
             raise AssertionError('Остановленный прогон не записан как cancelled')
+        check_partial(lab, key, job, 'cancelled')
         if lab.compare([key])['groups'][0]['complete'] != 0:
             raise AssertionError('Неполный прогон попал в статистику')
         if not checkpoint_path(lab.workspace/job['result']).is_file():
@@ -203,8 +219,18 @@ def check_versions(lab, key):
                 raise AssertionError(('Неполный ZIP', manifest['unavailable'], manifest['issues']))
             text = archive.read('report.md').decode()
             totals = json.loads(archive.read('analysis.json'))['industrial']['totals']
-            if not all(name in text for name in ('Рынок труда','Загрузка и производительность','Сбыт и затраты')):
+            if not all(name in text for name in ('Рынок труда','Загрузка и производительность','Сбыт и затраты',
+                                                  'Денежный баланс','Расчёты за товары')):
                 raise AssertionError('Таблицы промышленности отсутствуют в Markdown')
+        if totals['errorMinor'] or totals['moneyMinor'] != sum(a['balanceMinor'] for a in load_json(folder/'final-state.json')['accounts']):
+            raise AssertionError('Расхождение итогового денежного баланса')
+        if profile == 'real-economy-v1-3' and ('Бюджет жителей' not in text or
+                totals['residentPaidMinor'] + totals['wageBalanceMinor'] != totals['payrollMinor']):
+            raise AssertionError('Расхождение зарплат и бюджета жителей')
+        for metric, field in [('all_money_minor','moneyMinor'),('resident_budget_minor','budgetMinor')]:
+            chart = lab.views.chart(key, job['id'], job['attempt'], metric=metric, last=summary['tick'])
+            if int(chart['rows'][-1][metric]) != totals[field]:
+                raise AssertionError('Не совпал итог графика '+metric)
         values = extract_run(folder, list(INDICATORS))['metrics']
         for field in INDICATORS:
             if not values[field] == totals[field] == job['metrics'][field]:
@@ -219,12 +245,43 @@ def check_versions(lab, key):
 def run_versions(workspace, ticks):
     lab = Lab(workspace)
     profile = read(economy_source(city_plan(), workspace))
-    plan = next(item for item in industrial_plans(profile) if item['id']=='e54-versions')
+    plan = next(item for item in living_plans(profile)[0] if item['id']=='e55-versions')
     plan.update(ticks=ticks, seeds=[42], timeoutSeconds=city_timeout(ticks))
     key = lab.enqueue(plan)
     lab.start()
     lab.thread.join(2*plan['timeoutSeconds']+120)
-    return check_versions(lab, key)
+    # Повторно открываем лабораторию. Измерения восстанавливаются из истории.
+    return check_versions(Lab(workspace), key)
+
+
+def run_surfaces(workspace, ticks):
+    lab = Lab(workspace)
+    profile = read(economy_source(city_plan(), workspace))
+    plan = next(item for item in living_plans(profile)[0] if item['id']=='e55-road')
+    plan.update(ticks=ticks, seeds=[42], timeoutSeconds=city_timeout(ticks))
+    key = lab.enqueue(plan)
+    lab.start()
+    lab.thread.join(4*plan['timeoutSeconds']+120)
+    layouts, attempts = [], []
+    for job in lab.views.series(key)['jobs']:
+        if job['status'] != 'succeeded':
+            raise AssertionError((job['status'],job.get('error')))
+        folder = workspace / job['result']
+        layout = read(folder/'scenario.json')['layout']
+        surface = layout.pop('mainRoadSurface')
+        if surface != job['factors']['map.mainRoadSurface'] or not layout['mainRoadCells']:
+            raise AssertionError('Вариант покрытия не совпал с паспортом карты')
+        layouts.append(layout)
+        summary = load_json(folder/'summary.json')
+        chart = lab.views.chart(key, job['id'], job['attempt'], metric='steel_price_minor', last=summary['tick'])
+        price = load_json(folder/'economy-diagnostics.json')['industrial']['windows'][-1]['living']['imports']['steel']['priceMinor']
+        if summary['tick'] != ticks or int(chart['rows'][-1]['steel_price_minor']) != price:
+            raise AssertionError('Обрыв прогона или некорректная цена на графике')
+        attempts.append(dict(surface=surface, stateHash=summary['stateHash'], steelPriceMinor=price))
+    if (len(attempts) != 4 or {r['surface'] for r in attempts} != {'Dirt','OldRoad','Improved','Highway'}
+            or any(row != layouts[0] for row in layouts)):
+        raise AssertionError('Поверхность изменила геометрию испытательной карты')
+    return dict(plan=plan, attempts=attempts)
 
 
 def main():
@@ -232,11 +289,18 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--ticks', type=int, default=120)
     parser.add_argument('--pause', action='store_true')
-    parser.add_argument('--versions', action='store_true', help='Сравнить 1.1 и 1.2 на seed 42 и проверить два ZIP')
+    study = parser.add_mutually_exclusive_group()
+    study.add_argument('--surfaces', action='store_true', help='Сверить четыре покрытия по сохранённым картам Runner')
+    study.add_argument('--versions', action='store_true', help='Сравнить 1.2 и 1.3 на seed 42 и проверить два ZIP')
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    result = run_versions(output/'versions', args.ticks) if args.versions else run_city(output/'study', args.ticks)
+    if args.surfaces:
+        result = run_surfaces(output/'surfaces', args.ticks)
+    elif args.versions:
+        result = run_versions(output/'versions', args.ticks)
+    else:
+        result = run_city(output/'study', args.ticks)
     if args.pause:
         pause_city(output/'pause')
         result['pauseCancel'] = True

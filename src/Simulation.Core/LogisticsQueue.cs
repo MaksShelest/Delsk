@@ -66,7 +66,13 @@ public sealed partial class SimulationEngine
             {
                 var plan = job.Source.Value!=0 ? TransportPlan(l,job) : input ? InboundLogisticsPlan(l, job.InboundSource.Value) :
                     OutputLogisticsPlan(l, job.ContractId, job.OwnDestination.Value) with { OwnDestination = job.OwnDestination.Value, GoodsSource = l.Source };
-                int priority = job.ContractId != 0 ? 0 : input ? (shortage ? 1 : 3) : 2;
+                bool urgent = shortage;
+                if (ContinuousSupply is { } rules && plan.OwnDestination != 0 &&
+                    _enterprises.Values.FirstOrDefault(e => e.Input == plan.OwnDestination) is { } receiver)
+                {
+                    (plan, urgent) = BufferedRoute(l, job, plan, receiver, rules);
+                }
+                int priority = job.ContractId != 0 ? 0 : input ? (urgent ? 1 : 3) : 2;
                 long deadline = job.ContractId != 0 ? _deliveryContracts[plan.Index].DeadlineTick : long.MaxValue;
                 candidates.Add((job, plan with { JobKey = job.Key }, priority, deadline));
             }

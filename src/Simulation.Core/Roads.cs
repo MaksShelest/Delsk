@@ -17,18 +17,29 @@ public sealed partial class SimulationEngine
     private readonly HashSet<Cell> _corridorCells = [];
     private readonly HashSet<Cell> _civicFootprints = [];
     private readonly HashSet<Cell> _cityDirt = [];
+    private readonly HashSet<Cell> _mainRoad = [];
+    // Только исследовательские карты могут начинаться сразу с двух или трёх городских вкладов.
+    private int InitialRoadLevel(Cell c) => !_mainRoad.Contains(c) ? 1 :
+        _config.Layout!.MainRoadSurface switch { "Improved" => 2, "Highway" => 3, _ => 1 };
+    private bool InheritedSurface(Cell c) => _mainRoad.Contains(c) && _config.Layout!.MainRoadSurface == "OldRoad";
+    private int SurfaceLimit(Cell c) => _roads.TryGetValue(c, out var road) ? Roads!.SurfaceSpeed(road) : 0;
     private void InitializeRoads()
     {
         if (_config.Layout is {} layout)
         {
             _corridorCells.UnionWith(layout.RoadCorridorCells);
             _cityDirt.UnionWith(layout.InitialCityDirtCells);
+            if (layout.MainRoadCells is { } main) _mainRoad.UnionWith(main);
             foreach (var site in layout.CivicObjects) _civicFootprints.UnionWith(site.Footprint);
         }
         if(Roads is null)return;
         _roadRandom=new(unchecked(_config.Seed^0xE270ADUL));_nextRoadOrder=1;
         foreach(var c in _config.Layout!.InitialCityDirtCells)
-            _roads.Add(c,new(c,1,[new(c,1,new(0),0,0,0)]));
+        {
+            var level = InitialRoadLevel(c);
+            var city = Enumerable.Range(1, level).Select(i => new RoadContribution(c,i,new(0),0,0,0));
+            _roads.Add(c,new(c,level,[..city],InheritedSurface(c)));
+        }
     }
     private int RoadLevel(Cell cell)=>_roads.GetValueOrDefault(cell)?.Level??0;
     private bool PublicRoadCell(Cell cell)=>_corridorCells.Contains(cell)&&_map.Walkable(cell)&&

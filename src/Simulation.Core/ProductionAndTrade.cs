@@ -117,7 +117,7 @@ public sealed partial class SimulationEngine
     }
     private void CloseCapitalWindows()
     {
-        foreach (var offer in _offers.Values.Where(o => o.Cutoff <= Tick).OrderBy(o => o.Definition.Id))
+        foreach (var offer in CurrentOrders().Where(o => o.Cutoff <= Tick))
         {
             var requests = offer.Requests.Values.OrderBy(r => r.ActorId).ToArray();
             var future = offer.SupplyRequests.Values.OrderBy(r => r.Supplier.Value).ToArray();
@@ -217,6 +217,7 @@ public sealed partial class SimulationEngine
         if (_plots.Values.Where(p => p.Definition.IsShopSite).SelectMany(p => new[] { p.Owner, p.ReservedBy }.Where(a => a.HasValue))
             .GroupBy(a => a).Any(g => g.Count() > 1)) throw new InvalidOperationException("Shared shop site limit exceeded");
         _economy.Validate();InvariantBoundary?.Invoke("accounts-and-inventories");
+        ValidateCityDemand();
         ValidateLaborInvariants();InvariantBoundary?.Invoke("ValidateLaborInvariants");
         foreach (var actor in _actors.Values)
         {
@@ -235,7 +236,7 @@ public sealed partial class SimulationEngine
         {
             if (flow.ProvincialSupplied != _provincialTotals.GetValueOrDefault(flow.Id)) throw new InvalidOperationException($"I05: {flow.Id} provincial supply");
             long physical = _economy.Inventories.Values.Aggregate(0L, (n, inv) => checked(n + inv.Count(flow.Id)+inv.Overflow.Values.Where(l=>l.ItemId==flow.Id).Sum(l=>l.Quantity)));
-            long expected = checked(flow.Initial + ImportQuantity(flow.Id) + flow.ProvincialSupplied + flow.Harvested + flow.Produced + ResearchStockDelta(flow.Id) - flow.RecipeInput - flow.Exported - flow.ConstructionInput-flow.Lost+flow.ConstructionRecovered);
+            long expected = checked(flow.Initial + ImportQuantity(flow.Id) + flow.ProvincialSupplied + flow.Harvested + flow.Produced + ResearchStockDelta(flow.Id) - flow.RecipeInput - flow.FinalUse - flow.Exported - flow.ConstructionInput-flow.Lost+flow.ConstructionRecovered);
             if (physical != expected || expected < 0) throw new InvalidOperationException($"I05: {flow.Id} not conserved");
         }
         foreach (var e in ProductionUnits())

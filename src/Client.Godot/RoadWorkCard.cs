@@ -96,7 +96,11 @@ public partial class RoadWorkCard : PanelContainer
         bool active=work is {Enabled:true}||work?.Batch is not null||work?.Reason=="PaverPositioningPaused";
         _progress.Visible=work?.Batch is not null;_loadBlock.Visible=!active;_go.Visible=_board.Visible=!active;
         _cell.Disabled=_mode.Disabled=active||_pending;
-        _details.Text=q is null?L("Не выбран участок.","Select a cell."):$"{Surface(q.CurrentLevel)} → {(q.Next is null?"—":Surface(q.Next.Level))}\n"+
+        var surface=_view.Roads?.Cells.FirstOrDefault(c=>c.Cell==selected);
+        string now=surface is null?Surface(0):(surface.OldRoad?L("Старая дорога","Old road"):Surface(surface.Level))+
+            " "+_view.Roads!.Rules.SurfaceSpeed(surface)+L(" км/ч"," km/h");
+        _details.Text=q is null?L("Не выбран участок.","Select a cell."):now+" → "+
+            (q.Next is null?"—":Surface(q.Next.Level)+" "+q.Next.Speed+L(" км/ч"," km/h"))+"\n"+
             (q.Next is null?"":PlayerText.Money(q.Next.PriceMinor, _language)+" · "+(q.ExpectedTicks is {} ticks?GameDuration.Format(ticks,_language):"—"));
         var order=_view.Roads?.Orders.FirstOrDefault(o=>o.Cell==selected&&o.Level==q?.Next?.Level&&o.PaidTick==0);if(order is not null)_details.Text+="\n"+L("Городской заказ · награда ","City order · reward ")+PlayerText.Money(order.Reward, _language)+(order.Assignee==0?L(" · примите в разделе дорог"," · accept in Roads"):order.Assignee==_view.Participant.Id.Value?L(" · принят вами"," · accepted by you"):L(" · принят другим участником"," · assigned to another participant"));
         _stock.Text=L("Тракт-Д1 #","Trakt-D1 #")+_vehicle+L(" · запас "," · cargo ")+$"{cargo.OccupiedVolume}+{cargo.ReservedCapacity}/{cargo.Capacity}\n"+

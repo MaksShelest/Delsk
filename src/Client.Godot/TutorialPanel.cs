@@ -95,7 +95,7 @@ public partial class TutorialPanel : VBoxContainer
         _chapters.Select(chapter - 1);
         foreach (var row in _rows) { _steps.RemoveChild(row); row.QueueFree(); }
         _rows.Clear();
-        var lessons = TutorialProgress.InChapter(chapter).ToArray();
+        var lessons = TutorialProgress.InChapter(chapter, _view).ToArray();
         _selected = _progress.Current(_view) is { } current && lessons.Contains(current)
             ? current : lessons.FirstOrDefault(_progress.Pending, lessons[0]);
         foreach (var step in lessons)
@@ -111,7 +111,7 @@ public partial class TutorialPanel : VBoxContainer
     private void ShowStep()
     {
         int done = 0, index = 0;
-        foreach (var step in TutorialProgress.InChapter(_chapter))
+        foreach (var step in TutorialProgress.InChapter(_chapter, _view))
         {
             var card = TutorialGuide.Explain(step, _view, _scenario, _language);
             var row = _rows[index++];
@@ -145,7 +145,7 @@ public partial class TutorialPanel : VBoxContainer
     {
         _progress.Skip(_selected);
         Changed?.Invoke();
-        if (TutorialProgress.InChapter(_chapter).Any(_progress.Pending)) SelectChapter(_chapter);
+        if (TutorialProgress.InChapter(_chapter, _view).Any(_progress.Pending)) SelectChapter(_chapter);
         else if (_progress.Current(_view) is { } pending) SelectChapter(TutorialProgress.Chapter(pending));
         else ShowStep();
     }

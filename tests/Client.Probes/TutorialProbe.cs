@@ -125,8 +125,8 @@ public partial class TutorialProbe : Control
         await Click("ConfirmSpecialization");
         _game.SetProcess(false);
         var cfg = Session.Engine.Configuration();
-        Check(cfg.Seed == 42 && cfg.Participants.Length == 4 && cfg.Id == PlayMaps.LongTractV2ScenarioId &&
-            cfg.EconomyProfileId == "real-economy-v1-2", "resolved " + cfg.EconomyProfileId);
+        Check(cfg.Seed == 42 && cfg.Participants.Length == 4 && cfg.Id == PlayMaps.LongTractV3ScenarioId &&
+            cfg.EconomyProfileId == "real-economy-v1-3", "resolved " + cfg.EconomyProfileId);
         await Click("JoinProvincialProgram");
         await Click("JoinProvincialProgram");
         Accepted();
@@ -151,6 +151,21 @@ public partial class TutorialProbe : Control
         await Click("TutorialOpen");
         Check(Find<OptionButton>("TutorialChapter").ItemCount == 9, "nine chapters");
         await Shot("guide");
+        var chapters=Find<OptionButton>("TutorialChapter");
+        foreach(var pair in new[]{(Lesson.AutoOrder,"regular"),(Lesson.RoadUpgrade,"upgrade"),(Lesson.FoodAid,"aid")})
+        {
+            int chapter=TutorialProgress.Chapter(pair.Item1)-1;
+            chapters.Select(chapter);
+            chapters.EmitSignal(OptionButton.SignalName.ItemSelected,(long)chapter);
+            await Frames();
+            await Click("Lesson_"+(int)pair.Item1);
+            Check(!Progress.Done(pair.Item1),"no preview credit "+pair.Item1);
+            UiNavigation.Reveal(Find<Label>("TutorialDirections"));
+            await Shot("lesson-"+pair.Item2);
+        }
+        chapters.Select(0);
+        chapters.EmitSignal(OptionButton.SignalName.ItemSelected,0L);
+        await Frames();
         await Click("TutorialHelp");
         Check(Session.Paused, "help pauses time");
         var topics = (OptionButton)_game.FindChild("HelpTopics", true, false);

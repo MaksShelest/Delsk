@@ -17,13 +17,16 @@ internal static class InvestmentStudy
         policy.ResolveBoundary(session,new(1),end,false);
     }
 
-    private static void Prepare(string file,string save,ulong seed)
+    private static void Prepare(string file,string save,ulong seed,string? mapFile = null)
     {
         var profile = EconomyProfile.Load(file);
         var balance = VNextBalanceReader.Load("config/vnext/balance.b1.json");
         if (!balance.IsValid || profile.VNext?.FullBalanceSha256 != balance.Sha256 ||
-            profile.Id != RealEconomyV12.ProfileId) throw new ArgumentException("Expected 1.2 with matching balance");
-        var map = RunArtifacts.LoadScenario("scenarios/vnext/long-tract-v2.json",profile);
+            (mapFile is null ? profile.Id != RealEconomyV12.ProfileId :
+             profile.Id is not ("real-economy-v1-3" or VNextLabEconomyProfile.CustomId) ||
+             profile.World.Rules.EnterpriseSupply?.Continuous is null))
+            throw new ArgumentException("Expected 1.2 or a continuous supply study with matching balance");
+        var map = RunArtifacts.LoadScenario(mapFile ?? "scenarios/vnext/long-tract-v2.json",profile);
         var game = OrdinaryNewGame.Resolve(map,profile,new(3,Seed:seed,StartingIndustry:"woodworking"),
             vnextBalance:balance.Balance);
         var session = new GameSession(new SimulationEngine(game.Scenario));
@@ -124,6 +127,10 @@ internal static class InvestmentStudy
             engine.HandcartOf(Owner) is null || before.Equipment.Any(m => m.OwnerId == Owner))
             throw new ArgumentException("Expected a dairy with a handcart");
         long busy = 0, dry = 0, constrained = 0, noMoney = 0;
+        var stages = new SortedDictionary<string,long>(StringComparer.Ordinal);
+        long empty = 0, stoppedWithStock = 0, stalled = 0, reserved = 0, maximum = 0, drivers = 0;
+        bool first = true;
+        long firstCycle = 0, firstDeparture = 0, firstReceipt = 0;
         var begin = before.Accounts.Single(a => a.Id == account);
         long minimum = begin.AvailableMinor;
         var initial = engine.CapitalOf(Owner);
@@ -148,6 +155,30 @@ internal static class InvestmentStudy
             if (owner.Busy) busy++;
             if (!w.CapitalOffers.Any(x => x.ItemId == "cheese" && x.RemainingQuantity > 0)) constrained++;
             dry += e.Workshops.Count(u => u.ReasonCode == "NoInputs");
+            // Время измеряется фактическими тактами. Наличие водителя и грузовика само по себе
+            // не доказывает полезную работу. Ожидаемые остатки смотрим только на собственных машинах.
+            if (engine.EconomyRules.EnterpriseSupply?.Continuous is null) return;
+            foreach (var l in w.Logistics.Where(l => l.OwnerId == Owner))
+            {
+                if (l.Trip?.ItemId != "milk") continue;
+                stages[l.Trip.State] = stages.GetValueOrDefault(l.Trip.State) + 1;
+                if (firstDeparture == 0) firstDeparture = w.Tick;
+                if (firstReceipt == 0 && l.Trip.Freight?.Received > 0) firstReceipt = w.Tick;
+                drivers += w.EmploymentGroups.Single(g => g.Id == l.GroupId).Headcount;
+            }
+            var machine = w.Equipment.FirstOrDefault(m => m.OwnerId == Owner);
+            if (machine is null) return;
+            var milk = w.Inventories.Single(i => i.Id == machine.StorageId).Stock.FirstOrDefault(x => x.ItemId == "milk");
+            if (firstCycle == 0 && milk?.Quantity > 0) firstCycle = w.Tick;
+            if (e.Workshops.Any(u => u.ReasonCode == "NoInputs"))
+            {
+                if (first) { first = false; stalled = 0; }
+                maximum = Math.Max(maximum, ++stalled);
+                if (milk == null || milk.Quantity == 0) ++empty;
+                else if (milk.Reserved == milk.Quantity) ++reserved;
+                else ++stoppedWithStock;
+            }
+            else first = true;
         };
         var elections = new ResearchElectionPolicy(false,"self",true);
         while (engine.Tick < start + ticks)
@@ -161,7 +192,7 @@ internal static class InvestmentStudy
             var events = engine.EventsSince(offset.Events);
             var mine = events.Where(x => x.ActorId == Owner).ToArray();
             var sales = mine.Where(x => x.ItemId == "cheese" && x.AmountMinor > 0 &&
-                x.Type is "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived").ToArray();
+                x.Type is "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived" or "ResidentPurchase" or "MunicipalFood").ToArray();
             var capital = engine.CapitalOf(Owner);
             var ledger = engine.Ledger().Skip(offset.Postings).ToArray();
             Dictionary<string,long> Amounts(bool debit) => ledger.Where(r => (debit ? r.DebitAccount : r.CreditAccount) == account)
@@ -188,7 +219,18 @@ internal static class InvestmentStudy
                 carrierInvestment = events.Where(x => x.ActorId == Carrier && x.Type == "VehiclePurchased").Sum(x => x.AmountMinor),
                 errors
             };
-            writer.WriteLine(JsonSerializer.Serialize(row,SimulationJson.Options));
+            var line = JsonSerializer.Serialize(row,SimulationJson.Options);
+            if (engine.EconomyRules.EnterpriseSupply?.Continuous is not null)
+            {
+                var node = System.Text.Json.Nodes.JsonNode.Parse(line)!;
+                node["supply"] = JsonSerializer.SerializeToNode(new { stages, drivers, empty, reserved, stoppedWithStock,
+                    maximum, firstCycle, firstDeparture, firstReceipt,
+                    milkTrips = mine.Count(x => x.ItemId == "milk" && x.Type == "LogisticsTripCompleted"),
+                    milkCost = mine.Where(x => x.ItemId == "milk" && x.Type == "LogisticsTripCompleted").Sum(x => x.AmountMinor)
+                }, SimulationJson.Options);
+                line = node.ToJsonString(SimulationJson.Options);
+            }
+            writer.WriteLine(line);
             writer.Flush();
             Console.Error.WriteLine($"{branch} +{elapsed} paid={row.sold} net={row.change} trips={row.trips} service={row.serviced}");
         }
@@ -265,6 +307,8 @@ internal static class InvestmentStudy
     {
         if (args is ["--investment-e54","prepare",var profile,var checkpoint,var seed] &&
             !File.Exists(checkpoint) && ulong.TryParse(seed,out ulong value)) Prepare(profile,checkpoint,value);
+        else if (args is ["--investment-e54","supply",var custom,var map,var common,var citySeed] &&
+            !File.Exists(common) && ulong.TryParse(citySeed,out ulong cityValue)) Prepare(custom,common,cityValue,map);
         else if (args is ["--investment-e54","run",var save,var output,var choices,var horizon] &&
             choices.Length > 0 && choices.Distinct().Count() == choices.Length && choices.All(c => c is >= 'A' and <= 'H') &&
             int.TryParse(horizon,out int ticks) && ticks is 1000 or 3000 or 5000 or Horizon)
@@ -273,7 +317,7 @@ internal static class InvestmentStudy
             foreach (char branch in choices) Continue(save,writer,branch,ticks);
         }
         else if (args is ["--investment-e54","market",var source,var report] && !File.Exists(report)) LocalMarket(source,report);
-        else throw new ArgumentException("--investment-e54 prepare PROFILE NEW_SAVE SEED | run SAVE NEW_JSONL ABCDEFGH TICKS | market PROFILE NEW_JSON");
+        else throw new ArgumentException("--investment-e54 prepare PROFILE NEW_SAVE SEED | supply PROFILE MAP NEW_SAVE SEED | run SAVE NEW_JSONL ABCDEFGH TICKS | market PROFILE NEW_JSON");
         return 0;
     }
 }

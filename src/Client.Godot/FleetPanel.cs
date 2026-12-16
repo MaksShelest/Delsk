@@ -91,6 +91,10 @@ public partial class FleetPanel : VBoxContainer
         RefreshCart(view,pending,fleet.Dealer);
         _ownSummary.Text=L("Ваших машин: ","Your vehicles: ")+fleet.Vehicles.Length+L(". Откройте груз для переноса ресурсов или выберите машину для поездки и работы.",". Open Cargo to move resources, or choose a vehicle to travel and work.");
         _summary.Text=L("Вход автосалона: ","Dealer entrance: ")+$"({fleet.Dealer.X},{fleet.Dealer.Z})"+L(". Покупка проходит через обычное окно заявок. Машина остаётся на стоянке; сядьте и вывезите её. Во время паузы заявки и перемещения ожидают включения времени.",". Purchases use the ordinary request window. The vehicle stays parked; board it and drive away. Requests and movement wait while time is paused.");
+        var inherited=view.Roads?.Cells.FirstOrDefault(c=>c.OldRoad);
+        if(inherited is not null)
+            _summary.Text+="\n"+L("Сравните предел скорости с дорогой на вашем пути. Дальние рейсы могут окупить машину. Учтите загрузку, простой и порожние рейсы.",
+                "Compare speeds on your route. Long trips can justify a purchase. Include loading time, idle time and empty legs.");
         _emptyDealer.Visible=fleet.Stock.IsEmpty;
         foreach(long id in _listings.Keys.Where(id=>!fleet.Stock.Any(v=>v.Id==id)).ToArray()){var row=_listings[id];row.Shell.GetParent().RemoveChild(row.Shell);row.Shell.QueueFree();_listings.Remove(id);}
         foreach(var listing in fleet.Stock)
@@ -109,6 +113,14 @@ public partial class FleetPanel : VBoxContainer
             string purpose=model.MaterialsOnly?L("Дорожные работы","Road works"):model.Id=="sputnik20"?L("Поездки по городу","City travel"):model.EquipmentTypeId is null?L("Перевозка грузов","Cargo"):L("Добыча: ","Extracts: ")+typeText;
             string stats=model.Speed+L(" км/ч · объём "," km/h · volume ")+model.CapacityVolume;
             if(model.EquipmentTypeId is {} typeId){var data=fleet.EquipmentTypes.Single(t=>t.Id==typeId).Levels.Single(l=>l.Level==model.EquipmentLevel);stats+=" · "+(data.OutputByResource.IsDefault ? data.CycleQuantity.ToString() : string.Join("/",data.OutputByResource.Select(x=>x.Quantity)))+L(" за цикл"," per cycle");}
+            if(inherited is not null && view.Roads is {} roads)
+            {
+                int limit=roads.Rules.SurfaceSpeed(inherited);
+                stats+="\n"+L("Грунтовка ","Dirt road ")+Math.Min(model.Speed,roads.Rules.Stages[0].Speed)+
+                    L(" · старая дорога "," · old road ")+Math.Min(model.Speed,limit)+
+                    L(" · дорога I "," · road I ")+Math.Min(model.Speed,roads.Rules.Stages[1].Speed)+
+                    L(" · магистраль II "," · highway II ")+Math.Min(model.Speed,roads.Rules.Stages[2].Speed)+L(" км/ч"," km/h");
+            }
             row.Terms.Text=purpose+"\n"+stats;
             var access=_access(new(ActionKind.BuyVehicle,VehicleId:id));row.Buy.Disabled=pending||view.Participant.Busy||fleet.OwnRequests.Length>0||view.AvailableCashMinor<model.PriceMinor||!access.Allowed;
             string blocked=pending?"Pending":fleet.OwnRequests.Length>0?"Request":view.AvailableCashMinor<model.PriceMinor?"NoMoney":!access.Allowed?access.ReasonCode:view.Participant.Busy?"ParticipantBusy":"";

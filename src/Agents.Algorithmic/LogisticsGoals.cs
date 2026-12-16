@@ -19,7 +19,13 @@ public sealed partial class AlgorithmicController
             // следующая клетка уже свободна. Объезд через другой выезд не поможет.
             bool turn = o.Economics?.EnterpriseSupply is { IndustrialPlanning:true } &&
                 t.Path[t.Index] == at && t.Reason is "TurnSpaceOccupied" or "Detour";
-            if (!turn && t.Path[t.Index+1]!=at) continue;
+            // При объезде маршрут проверяется до конца. Стоящий на складе
+            // владелец закрывает путь своей машине даже вдали от склада.
+            // Сначала даём обычному разъезду время освободить дорогу.
+            bool destination = o.Economics?.EnterpriseSupply is { CityPlanning:true } &&
+                t.Path[^1]==at && o.Tick-t.WaitingSince>=roads.Rules.WarningTicks+roads.Rules.ReleaseTicks &&
+                t.Reason is "TrafficWaiting" or "WaitingForSafePath";
+            if (!turn && !destination && t.Path[t.Index+1]!=at) continue;
             Cell[] exits=[new(at.X+1,at.Z),new(at.X,at.Z+1),new(at.X-1,at.Z),new(at.X,at.Z-1)];
             foreach (var exit in exits.Where(c=>c.X>=0 && c.Z>=0 && c.X<o.Map.Width && c.Z<o.Map.Height &&
                 !o.Map.BlockedCells.Contains(c) && !t.Path.Skip(t.Index).Contains(c) &&

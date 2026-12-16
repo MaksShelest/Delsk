@@ -47,7 +47,7 @@ public sealed class IndustrialProfileTests
         var replay = GameSession.Replay(scenario, [.. game.CommandTape], game.Engine.Tick);
         Assert.Equal(game.Engine.ComputeStateHash(), copy.Engine.ComputeStateHash());
         Assert.Equal(game.Engine.ComputeStateHash(), replay.Engine.ComputeStateHash());
-        Assert.Equal(RealEconomyV12.ProfileId, scenario.EconomyProfileId);
+        Assert.Equal(RealEconomyV13.ProfileId, scenario.EconomyProfileId);
         Assert.Equal(32, scenario.Population);
         var earlier = EconomyCatalog.ForNewGame(MobileEquipmentI4Tests.Profile(), 2);
         Assert.Equal(RealEconomyV11.ProfileId, earlier.Id);

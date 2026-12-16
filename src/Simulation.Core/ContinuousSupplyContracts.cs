@@ -1,0 +1,22 @@
+namespace Simulation.Core;
+
+/// <summary>Параметры профиля. Ноль партий означает расчёт по сроку подвоза.</summary>
+public sealed record ContinuousSupplyRules(int TargetBatches = 0, int ReviewTicks = 20, int SafetyBatches = 1,
+    int DispatchLoadPercent = 60, bool LocalOrders = true)
+{
+    internal void Validate()
+    {
+        if (TargetBatches is < 0 or > 12 || ReviewTicks is < 1 or > 240 || SafetyBatches is < 0 or > 4 ||
+            DispatchLoadPercent is < 0 or > 100)
+            throw new ArgumentException("Invalid continuous supply rules");
+    }
+}
+
+/// <summary>Добровольный местный заказ с доставкой. Цена и остаток денег указаны в сотых долях монеты.</summary>
+public sealed record SupplyPolicy(int TargetBatches, long CeilingMinor, long ReserveMinor)
+{
+    internal bool Valid => TargetBatches is >= 0 and <= 12 && CeilingMinor > 0 && ReserveMinor >= 0;
+}
+
+/// <summary>Решение владельца и незакрытая часть соответствующей заявки. Принятые договоры существуют отдельно.</summary>
+public sealed record SupplyPlan(string ItemId, SupplyPolicy Policy, long OfferId = 0);

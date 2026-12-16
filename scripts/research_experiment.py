@@ -85,8 +85,8 @@ METRICS = {item['id']: item for item in [
     _metric(id='unemployed', title='Безработица', category='Население', unit='count', unitLabel='жители', money=False, trajectory=True, sample='unemployed',
              definition='Численность незанятых на конец прогона.',
              source='public-economy.json, поле unemployed'),
-    _metric(id='wagesSinkMinor', title='Выплаченные зарплаты', category='Население', unit='minor', unitLabel='монеты', money=True, trajectory=False,
-             definition='Баланс счёта WagesSink: уже выплаченные зарплаты. Это не ставка и не обещание найма.',
+    _metric(id='wagesSinkMinor', title='Остаток счёта зарплат', category='Население', unit='minor', unitLabel='монеты', money=True, trajectory=False,
+             definition='Начисленная зарплата за вычетом покупок жителей. В профилях без потребительского спроса совпадает с выплатами.',
              source='summary.json, счёт WagesSink'),
     _metric(id='idleWorkerSamples', title='Простой в срезах труда', category='Население', unit='count', unitLabel='человеко-срезы', money=False, trajectory=False,
              definition='Сумма численности трудовых групп в срезах labor.csv, где ready не равно True. Это не число простаивающих людей на конец партии и не простой предприятия.',
@@ -626,7 +626,7 @@ def extract_run(folder, metric_ids, with_trajectory=False, cached=None, measurem
     put('population', (city or {}).get('population') if isinstance((city or {}).get('population'), int) else None, 'Население в public-economy.json не найдено.')
     put('employed', (city or {}).get('employed') if isinstance((city or {}).get('employed'), int) else None, 'Занятость в public-economy.json не найдена.')
     put('unemployed', (city or {}).get('unemployed') if isinstance((city or {}).get('unemployed'), int) else None, 'Безработица в public-economy.json не найдена.')
-    put('wagesSinkMinor', _account(summary, 'WagesSink'), 'Счёт выплаченных зарплат не найден.')
+    put('wagesSinkMinor', _account(summary, 'WagesSink'), 'Счёт зарплат не найден.')
     if 'idleWorkerSamples' in metric_ids:
         try:
             values['idleWorkerSamples'] = _idle(folder / 'labor.csv')

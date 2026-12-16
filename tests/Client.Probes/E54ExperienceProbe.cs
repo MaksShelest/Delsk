@@ -11,6 +11,8 @@ public partial class E54ExperienceProbe : Control
     private static readonly ParticipantId Human = new(1);
     private string _output = "";
     private Playfield _game = null!;
+    private bool _living, _food;
+    private string Industry=>_food?"dairy":"woodworking";
     private GameSession Session => Field<GameSession>("_session");
     private PlayerView View => PlayerDesk.Read(Session.Engine, Human);
     private readonly List<string> _checks = [], _pressed = [];
@@ -121,17 +123,24 @@ public partial class E54ExperienceProbe : Control
         await Shot("setup");
         await Click("ChooseMap");
         await Shot("maps");
-        await Click("SelectMap_" + PlayMaps.LongTractV2);
+        await Click("SelectMap_" + (_living?"long-tract-v3":PlayMaps.LongTractV2));
+        if(!before&&!_living)
+        {
+            var profile=Find<OptionButton>("NewGameEconomy");
+            var index=profile.GetItemIndex(3);
+            profile.Select(index);
+            profile.EmitSignal(OptionButton.SignalName.ItemSelected,(long)index);
+        }
         await Click(VisibleNodes<Button>(Find<Control>("AdvancedWorldOptions")).First());
         Find<LineEdit>("NewWorldSeed").Text = "42";
         await Click("StartGame");
-        await Click("Specialization_woodworking");
+        await Click("Specialization_"+Industry);
         await Shot("industry");
         await Click("ConfirmSpecialization");
         _game.SetProcess(false);
         var cfg = Session.Engine.Configuration();
-        Check(cfg.Seed == 42 && cfg.Participants.Length == 4 && cfg.Id == PlayMaps.LongTractV2ScenarioId &&
-            cfg.EconomyProfileId == (before ? "real-economy-v1-1" : "real-economy-v1-2"), "resolved " + cfg.EconomyProfileId);
+        Check(cfg.Seed == 42 && cfg.Participants.Length == 4 && cfg.Id == (_living?"long_tract_v3":PlayMaps.LongTractV2ScenarioId) &&
+            cfg.EconomyProfileId == (_living?"real-economy-v1-3":before ? "real-economy-v1-1" : "real-economy-v1-2"), "resolved " + cfg.EconomyProfileId);
         if(logistics)return;
         await Shot("grant");
         await Click("JoinProvincialProgram");
@@ -181,7 +190,7 @@ public partial class E54ExperienceProbe : Control
         await Context("object:ground:" + step.TargetId);
         await Click("StorageBuildOpen");
         await Shot("construction");
-        var card = Find<Label>("BuildGap_woodworking").GetParent();
+        var card = Find<Label>("BuildGap_"+Industry).GetParent();
         await Click(VisibleNodes<Button>(card).Single(b => b.Text == "Построить"));
         Accepted();
         await Click("TabletClose");
@@ -242,6 +251,11 @@ public partial class E54ExperienceProbe : Control
         await Context("exchange");
         await Shot("exchange");
         if(before)return;
+        if(_food)
+        {
+            await CitySales();
+            return;
+        }
         await Click("CapitalGoods_plank");
         await Shot("sale");
         var sell=VisibleNodes<Button>(_game).FirstOrDefault(b=>b.Name.ToString().StartsWith("CapitalSellAll_",StringComparison.Ordinal)&&!b.Disabled);
@@ -254,6 +268,19 @@ public partial class E54ExperienceProbe : Control
         }
         await Click("ExchangePage5");
         await Shot("imports");
+        if(_living)
+        {
+            var shortage=View.ProductionContent!.Imports.FirstOrDefault(i=>i.Remaining==0);
+            if(shortage is not null)
+            {
+                var buy=Find<Button>("ImportBuy_"+shortage.ItemId);
+                Check(buy.Disabled,"blocked during shortage");
+                UiNavigation.Reveal(buy);
+                await Shot("shortage");
+            }
+            if(Find<Button>("ImportBuy_steel").Disabled)
+                Advance(()=>View.ProductionContent!.Imports.Single(i=>i.ItemId=="steel").Remaining>0);
+        }
         await Click("ImportBuy_steel");
         Accepted();
         await Click("ImportTakeAll_steel");
@@ -326,6 +353,11 @@ public partial class E54ExperienceProbe : Control
         Check(Find<Button>("TradePublish").Disabled,"respect user's cash floor");
         Find<SpinBox>("TradeReserve").Value=0;
         await Shot("order");
+        if(_living)
+        {
+            await AutoOrders();
+            return;
+        }
         long old=View.AvailableCashMinor;
         await Click("TradePublish");
         Accepted();
@@ -349,6 +381,66 @@ public partial class E54ExperienceProbe : Control
         await Click("PlayerNav_city");
         await Click("CityNav_labor");
         await Shot("labour");
+        await Click("TabletClose");
+    }
+    private async Task AutoOrders()
+    {
+        var progress=Field<TutorialProgress>("_tutorial");
+        Find<SpinBox>("TradeBatches").Value=2;
+        Find<SpinBox>("TradeReserve").Value=20;
+        await Click("TradeRecurringToggle");
+        var confirm=Find<Button>("TradeEnableAuto");
+        UiNavigation.Reveal(confirm);
+        await Shot("review");
+        Check(!progress.Done(Lesson.AutoOrder),"preview spends nothing");
+        await Click(confirm);
+        Accepted();
+        Advance(()=>View.BuyOffers!.Any(o=>o.Buyer==Human && o.Status=="Open"));
+        Check(progress.Done(Lesson.AutoOrder) && View.AvailableCashMinor>=2000,"active after actual approval, floor retained");
+        var order=View.BuyOffers!.Single(o=>o.Buyer==Human && o.Status=="Open");
+        Check(order.UnitPriceMinor==65 && order.DestinationInventory==View.Enterprises.Single().InputId,"delivered local order at user price");
+        UiNavigation.Reveal(Find<Label>("TradeActivePolicy"));
+        await Shot("order-active");
+        Find<SpinBox>("TradeReserve").Value=25;
+        Check(View.Enterprises.Single().SupplyPlans.Single().Policy.ReserveMinor==2000,"editing does not grant consent");
+        await Click("TradeEnableAuto");
+        Accepted();
+        Check(View.Enterprises.Single().SupplyPlans.Single().Policy.ReserveMinor==2500,"confirmed new floor");
+        await SizeTo(800,360);
+        UiNavigation.Reveal(Find<Button>("TradeStopAuto"));
+        await Shot("compact-policy");
+        await Click("TradeStopAuto");
+        Accepted();
+        Check(View.Enterprises.Single().SupplyPlans.IsDefaultOrEmpty && progress.Done(Lesson.StopOrders),"policy stopped and credited");
+        await SizeTo(1100,720);
+        await Click("TabletClose");
+        await Click("HudTablet");
+        if(!VisibleNodes<Button>(_game).Any(b=>b.Name=="PlayerNav_city"))await Click("PlayerGroup_more");
+        await Click("PlayerNav_city");
+        await Shot("city");
+        await Click("TabletClose");
+    }
+    private async Task CitySales()
+    {
+        await Click("ExchangePage6");
+        var progress=Field<TutorialProgress>("_tutorial");
+        foreach(bool municipal in new[]{true,false})
+        {
+            string key=municipal?"CityAid_cheese":"CityResident_cheese";
+            var step=municipal?Lesson.FoodAid:Lesson.ResidentSale;
+            Advance(()=>!Session.Engine.WaitingForBallots && View.CityDemand!.Offers.Any(o=>
+                o.Municipal==municipal && o.ItemId=="cheese" && o.Quantity>0));
+            await Frames();
+            var sale=Find<Button>(key);
+            UiNavigation.Reveal(sale);
+            await Shot(municipal?"aid":"residents");
+            var cash=View.CashMinor;
+            Check(!progress.Done(step),"viewing demand grants no credit");
+            await Click(sale);
+            Accepted();
+            Check(View.CashMinor>cash && progress.Done(step),key+" payment and lesson");
+        }
+        Check(Sales>0,"business account records local receipts");
         await Click("TabletClose");
     }
     private async Task Equipment()
@@ -383,7 +475,7 @@ public partial class E54ExperienceProbe : Control
         await Shot("equipment");
     }
     // Только для дополнительной проверки маршрута. Обычный сценарий не вызывает эту ветвь.
-    private async Task<(Cell Saw, Cell Warehouse)> PrepareFactories()
+    private async Task<(Cell Saw, Cell Warehouse)> PrepareFactories(bool carrier=false)
     {
         var live=Session.Engine.Configuration();
         var lots=live.Layout!.IndustrialLots.Take(2).ToArray();
@@ -396,10 +488,21 @@ public partial class E54ExperienceProbe : Control
             Plots=live.Plots!.Select(p=>lots.Any(l=>l.Cells.Contains(p.Position))?p with {OwnerId=1}:p).ToArray(),
             Buildings=[new(8,1,saw,"woodworking"),new(9,1,warehouse,"warehouse")]
         };
+        if(carrier)
+        {
+            var sites=live.Plots!.Where(p=>p.IsShopSite).Take(2).ToArray();
+            prepared=prepared with
+            {
+                Participants=prepared.Participants.Select(p=>p.Id==2?p with { CashMinor=1000000 }:p).ToArray(),
+                Plots=prepared.Plots!.Select(p=>p.Id==sites[0].Id?p with {OwnerId=1}:
+                    p.Id==sites[1].Id?p with {OwnerId=2}:p).ToArray(),
+                Buildings=[..prepared.Buildings!,new(10,1,sites[0].Position,"shop"),new(11,2,sites[1].Position,"shop")]
+            };
+        }
         var controllers=new List<IController>();
-        Session.VisitControllers(controllers.Add);
+        if(!carrier)Session.VisitControllers(controllers.Add);
         var test=new GameSession(new SimulationEngine(prepared));
-        test.AttachControllers(controllers);
+        if(!carrier)test.AttachControllers(controllers);
         void Set(string key,object value)=>typeof(Playfield).GetField(key,Flags)!.SetValue(_game,value);
         Set("_scenario",prepared);
         Set("_session",test);
@@ -408,7 +511,9 @@ public partial class E54ExperienceProbe : Control
         Call("RebuildChrome");
         Call("Refresh");
         await Frames();
-        Check(View.Buildings.Length==2,"prepared before tick one: 10000 coins, sawmill and warehouse, two owned lots");
+        if(carrier)Check(View.Buildings.Length==3 && View.TradingParticipants.Length==2,
+            "prepared: sawmill, warehouse and two shops, participants 1 and 2 have 10000 each, no controllers");
+        else Check(View.Buildings.Length==2,"prepared before tick one: 10000 coins, sawmill and warehouse, two owned lots");
 
         return (saw,warehouse);
     }
@@ -531,6 +636,103 @@ public partial class E54ExperienceProbe : Control
         await Shot("upgraded");
     }
 
+    // Отдельная сцена приёмки. Второй участник выполняет явные команды продавца и перевозчика.
+    private async Task Carrier()
+    {
+        var (_,warehouse)=await PrepareFactories(true);
+        var supplier=new ParticipantId(2);
+        PlayerView Supplier()=>PlayerDesk.Read(Session.Engine,supplier);
+        void Send(GameAction action)
+        {
+            string id=Session.Send(supplier,action);
+            Advance(()=>Session.Engine.Result(id)!=null && !Supplier().Participant.Busy && !Supplier().Transfers.Any());
+            var result=Session.Engine.Result(id)!;
+            Check(result.Status==ResultStatus.Accepted,"second participant "+action.Kind+" · "+result.ReasonCode);
+        }
+        var dealer=View.Fleet!.Dealer;
+        Send(PlayerDesk.Move(dealer.X,dealer.Z));
+        var truck=Supplier().Fleet!.Stock.First(s=>s.ModelId=="muravey70");
+        Send(new(ActionKind.BuyVehicle,VehicleId:truck.Id));
+        Advance(()=>Supplier().Fleet!.Vehicles.Any(v=>v.Vehicle.Id==truck.Id));
+        Send(new(ActionKind.SetDeliveryService,VehicleId:truck.Id,Enabled:true));
+        var terminal=View.ProductionContent!.Terminal;
+        Send(PlayerDesk.Move(terminal.X,terminal.Z));
+        var item=View.ProductionContent!.Imports.First(s=>s.Remaining>=3 && s.ItemId is "plank" or "steel" or "gravel");
+        long price=Supplier().ProductionContent!.Rules.Imports.Single(i=>i.ItemId==item.ItemId).UnitPriceMinor;
+        Send(new(ActionKind.BuyImport,ItemId:item.ItemId,Quantity:3,MaximumPriceMinor:price));
+        var bag=Supplier().Participant.InventoryId;
+        Send(PlayerDesk.Transfer(Supplier().ProductionContent!.Pickup!.Value.Value,bag.Value,item.ItemId,3));
+        var shop=Supplier().Buildings.Single(s=>s.Kind==BuildingKind.Shop);
+        Send(PlayerDesk.Move(shop.Position.X,shop.Position.Z));
+        Send(PlayerDesk.Transfer(bag.Value,shop.InputId.Value,item.ItemId,3));
+        Move(terminal);
+        Send(PlayerDesk.PublishLot(shop.Id.Value,item.ItemId,3,price-1,shop.InputId.Value));
+        await Context("exchange");
+        await Click("ExchangePage1");
+        await Click("MarketSelect_"+View.Market!.Offers.Single(o=>o.Seller==supplier).Id);
+        await Shot("compare");
+        await Click("ExchangePage5");
+        UiNavigation.Reveal(Find<Button>("ImportBuy_"+item.ItemId));
+        await Shot("local-import");
+        await Click("ExchangePage1");
+        long beforeBid=View.AvailableCashMinor;
+        await Click(VisibleNodes<Button>(_game).Single(b=>b.Text=="Подать заявку"));
+        Accepted();
+        Check(beforeBid-View.AvailableCashMinor==price-1,"local bid holds one unit at the displayed price");
+        await Click("TabletClose");
+        Send(PlayerDesk.Move(dealer.X,dealer.Z));
+        Advance(()=>View.Market!.Allocations.Any(a=>a.ItemId==item.ItemId && a.RemainingQuantity>0));
+        var purchase=View.Market!.Allocations.Single();
+        Move(shop.Position);
+        long received=Supplier().GoodsSalesMinor;
+        Accepted(Session.Send(Human,PlayerDesk.CollectPurchase(purchase.Id,1)));
+        Check(Supplier().GoodsSalesMinor-received==price-1 && View.Market!.Allocations.Single().CollectedQuantity==1,
+            "seller paid only after physical pickup");
+        var forest=FriendlyGuidance.GatherSite(View,"ru","wood")!;
+        Move(new(forest.X,forest.Z));
+        Accepted(Session.Send(Human,new(ActionKind.Harvest,ItemId:"wood",Quantity:8)));
+        Move(warehouse);
+        var store=View.Buildings.Single(b=>b.Id.Value==9).InputId;
+        var input=View.Enterprises.Single().InputId;
+        Accepted(Session.Send(Human,PlayerDesk.Transfer(View.Participant.InventoryId.Value,store.Value,"wood",8)));
+        await Click("HudTablet");
+        if(!VisibleNodes<Button>(_game).Any(b=>b.Name=="PlayerNav_services"))await Click("PlayerGroup_more");
+        await Click("PlayerNav_services");
+        void Select(string key,long id)
+        {
+            var button=Find<OptionButton>(key);
+            int index=Enumerable.Range(0,button.ItemCount).Single(i=>button.GetItemMetadata(i).AsInt64()==id);
+            button.Select(index);
+            button.EmitSignal(OptionButton.SignalName.ItemSelected,(long)index);
+        }
+        Select("ServiceVehicle",truck.Id);
+        Select("ServiceSource",store.Value);
+        Select("ServiceDestination",input.Value);
+        var commodity=Find<OptionButton>("ServiceItem");
+        int selected=Array.FindIndex(Session.Engine.Configuration().Items,i=>i.Id=="wood");
+        commodity.Select(selected);
+        commodity.EmitSignal(OptionButton.SignalName.ItemSelected,(long)selected);
+        Find<SpinBox>("ServiceQuantity").Value=8;
+        var money=View.AvailableCashMinor;
+        await Click("ServiceCalculate");
+        var quote=Session.Engine.QuoteDeliveryService(Human,new(truck.Id,store,input,"wood",8));
+        Check(quote.Quote is not null && !Find<Button>("ServiceRequest").Disabled && View.AvailableCashMinor==money,
+            "delivery quote, no payment · "+quote.Reason);
+        UiNavigation.Reveal(Find<Button>("ServiceRequest"));
+        await Shot("carrier");
+        await Click("ServiceRequest");
+        Accepted();
+        var order=View.Services!.OwnOrders.Single();
+        Check(order.State=="Pending" && money-View.AvailableCashMinor==quote.Quote!.FeeMinor,
+            "reserved exact quoted freight pending carrier response");
+        await Frames();
+        UiNavigation.Reveal(Find<Control>("ServiceOrder_"+order.Id).GetChild<Label>(0));
+        await Shot("requested");
+        Send(new(ActionKind.AcceptDeliveryService,ServiceId:order.Id));
+        Check(View.Services!.OwnOrders.Single().State=="Accepted","carrier accepts actual request");
+        Session.Engine.ValidateInvariants();
+    }
+
     private async Task Logistics()
     {
         var (saw, warehouse) = await PrepareFactories();
@@ -624,6 +826,9 @@ public partial class E54ExperienceProbe : Control
     {
         var args = OS.GetCmdlineUserArgs();
         _output = args[Array.IndexOf(args, "--output") + 1];
+        _food=args.Contains("city-food");
+        bool carrier=args.Contains("city-carrier");
+        _living=carrier || _food || args.Contains("city-supply");
         bool before = args.Contains("before")||args.Contains("screens");
         Directory.CreateDirectory(_output);
         try
@@ -632,9 +837,10 @@ public partial class E54ExperienceProbe : Control
             RenderingServer.RenderLoopEnabled=false;
             MouseFilter = MouseFilterEnum.Ignore;
             bool logistics=args.Contains("logistics"), expansion=args.Contains("expansion");
-            await Start(before,logistics||expansion);
+            await Start(before,logistics||expansion||carrier);
             bool equipment=args.Contains("equipment"), oldScreens=before&&args.Contains("screens");
-            if(expansion)await PaidExpansion();
+            if(carrier)await Carrier();
+            else if(expansion)await PaidExpansion();
             else if(logistics)await Logistics();
             else if(equipment)await Equipment();
             else if(oldScreens)
@@ -651,15 +857,15 @@ public partial class E54ExperienceProbe : Control
             {
                 await Build(before);
                 await Production(before);
-                if(!before)await Trade();
+                if(!before&&!_food)await Trade();
             }
             var npc=Session.CommandTape.Where(c=>c.Command.ActorId!=Human).GroupBy(c=>c.Command.ActorId)
                 .OrderBy(g=>g.Key.Value).Select(g=>new { actor=g.Key.Value,commands=g.Count(),
                     kinds=g.GroupBy(c=>c.Command.Action.Kind.ToString()).ToDictionary(k=>k.Key,k=>k.Count()) }).ToArray();
-            Check(npc.Length==3,"three active NPCs in ordinary session");
-            if(!before&&!equipment&&!logistics&&!expansion) await Resume();
+            if(!carrier)Check(npc.Length==3,"three active NPCs in ordinary session");
+            if(!before&&!equipment&&!logistics&&!expansion&&!carrier) await Resume();
             File.WriteAllText(Path.Combine(_output,"native.json"),JsonSerializer.Serialize(new
-                { status="succeeded", ticks=View.Tick, hash=Session.Engine.ComputeStateHash(),npc,checks=_checks,pressed=_pressed }));
+                { status="succeeded", ticks=View.Tick, hash=Session.Engine.ComputeStateHash(),npc=carrier?[]:npc,checks=_checks,pressed=_pressed }));
             _game.QueueFree();
             _game=null!;
             await Frames(5);

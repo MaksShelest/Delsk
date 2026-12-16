@@ -99,7 +99,7 @@ public sealed partial class AlgorithmicController
     }
     private Candidate[] DecisionCandidates(ControllerObservation o) => EvaluateCandidates(o, updateInvestment: true);
 
-    private Candidate[] EvaluateCandidates(ControllerObservation o, bool updateInvestment) => StrategicCandidates(o,Candidates(o).Concat(WageCandidates(o)).Concat(ContractCandidates(o)).Concat(MarketCandidates(o))
+    private Candidate[] EvaluateCandidates(ControllerObservation o, bool updateInvestment) => StrategicCandidates(o,Candidates(o).Concat(CitySaleCandidates(o)).Concat(WageCandidates(o)).Concat(ContractCandidates(o)).Concat(MarketCandidates(o))
             .Concat(EconomicCandidates(o)).Concat(ContinuousProductionCandidates(o)).Concat(UsesStrategicMedium ? [] : EconomicExtraction(o)).Concat(UsesStrategicMedium ? [] : MobileEquipmentTransport(o)).Concat(UsesStrategicMedium ? StrategicEquipmentOperation(o) : MobileEquipmentOperation(o)).Concat(RoadCandidates(o)).Concat(ProductionContentCandidates(o)).Concat(DevelopmentCandidates(o)).Concat(InvestmentCandidates(o, updateInvestment)).Concat(LogisticsCandidates(o)).Concat(WorkshopCandidates(o)).Concat(RecipeCandidates(o)).Concat(PoliticalCandidates(o)).Concat(NegotiationCandidates(o)).Concat(NegotiationResponses(o))
             .Select(c => ResearchScore(c,o))
             .Where(c => CandidateAllowed(c,o))
@@ -107,6 +107,10 @@ public sealed partial class AlgorithmicController
                 ? c with { Score = c.Score + 300000 } : c).ToArray());
     private bool CandidateAllowed(Candidate c, ControllerObservation o)
     {
+        if (o.Economics?.EnterpriseSupply is { CityPlanning:true } && HasObligations(o) &&
+            c.Steps.Any(step => step.Action.Kind is ActionKind.SellAvailableToCapital or ActionKind.SellProvincialOutput or
+                ActionKind.SellCityGoods && o.OwnDeliveryContracts.Any(d => d.Supplier == Actor &&
+                    d.UnprovidedQuantity > 0 && d.ItemId == step.Action.ItemId))) return false;
         string? reason = SimplePolicy && !SimpleGoal(c) && !HasObligations(o) && !(UsesEconomicPlanning && c.Goal=="SelectRecipe") ? "SimplePolicy" :
             FeasibilityFailure(c,o) ?? (HasObligations(o) && ExpansionGoal(c.Goal) ? "OutstandingObligation" :
                 o.OwnSupplyRequests.Length>0 && c.Goal is ("SellCarried" or "SellOutput" or "HarvestForSale") ? "ReservedForOwnSupply" : null);

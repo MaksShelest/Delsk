@@ -90,6 +90,8 @@ public partial class Playfield
         var view = PlayerDesk.Read(_session.Engine,_human);
         string title = _tabletState.Kind==TabletKind.Notices?L("События хозяйства","Business notices"):_tabletState.Kind==TabletKind.Tutorial?L("Обучение","Tutorial"):_tabletState.Kind == TabletKind.CityMap ? L("Карта всего города","City map") : _tabletState.Kind == TabletKind.Player ? (_friendly?L("Хозяйство","Business"):L("Планшет игрока", "Player tablet")) : _tabletState.Kind == TabletKind.Object ? L("Карточка хозяйства", "Holdings card") : _tabletState.Kind == TabletKind.Market ? PlayerText.Local(_language,"Рынок участников · лавки","Participant market · shops") : _tabletState.Kind == TabletKind.Capital ? PlayerText.Local(_language,"Биржа · столичные заказы","Exchange · capital orders")
             : PlayerText.Building(_language,view.Buildings.Single(b => b.Id.Value == _tabletState.EnterpriseId).TypeId) + " #" + _tabletState.EnterpriseId;
+        if(view.CityDemand is not null && _tabletState.Kind is TabletKind.Market or TabletKind.Capital)
+            title=L("Биржа","Exchange");
         bool woodworking=_tabletState.Kind is TabletKind.Enterprise or TabletKind.Object&&
             (_tabletState.Kind!=TabletKind.Object||_objectKind=="building")&&view.Buildings.Any(b=>b.Id.Value==_tabletState.EnterpriseId&&b.Kind==BuildingKind.Production&&view.Enterprises.Any(e=>e.Id==new EnterpriseId(b.Id.Value)));
         if(woodworking){var b=view.Buildings.Single(b=>b.Id.Value==_tabletState.EnterpriseId);title=GameUi.Industry(_language,b.TypeId,b.Level);}

@@ -573,12 +573,12 @@ public partial class PresentationStage : Node3D
         }
         if(frame.Layout is {} layout)
         {
-            if(layout.SourceId is PlayMaps.LongTractV2ScenarioId or PlayMaps.LongTractScenarioId or PlayMaps.CompactValleyScenarioId or PlayMaps.CompactValleyI6C2ScenarioId or PlayMaps.CompactValleyI6C8CScenarioId or PlayMaps.WoodlandScenarioId or PlayMaps.WoodlandI6C4ScenarioId or PlayMaps.WoodlandI6C8CScenarioId)
+            if(layout.SourceId is PlayMaps.LongTractV3ScenarioId or PlayMaps.CompactValleyV2ScenarioId or PlayMaps.LongTractV2ScenarioId or PlayMaps.LongTractScenarioId or PlayMaps.CompactValleyScenarioId or PlayMaps.CompactValleyI6C2ScenarioId or PlayMaps.CompactValleyI6C8CScenarioId or PlayMaps.WoodlandScenarioId or PlayMaps.WoodlandI6C4ScenarioId or PlayMaps.WoodlandI6C8CScenarioId)
             {
                 // Трава остаётся цельной. Границы участка и контур действия появляются отдельно, не как постоянная сетка.
                 foreach(var lot in layout.IndustrialLots)
                 {
-                    bool wide=layout.SourceId is PlayMaps.LongTractV2ScenarioId or PlayMaps.LongTractScenarioId or PlayMaps.CompactValleyI6C8CScenarioId or PlayMaps.WoodlandI6C8CScenarioId;
+                    bool wide=layout.SourceId is PlayMaps.LongTractV3ScenarioId or PlayMaps.CompactValleyV2ScenarioId or PlayMaps.LongTractV2ScenarioId or PlayMaps.LongTractScenarioId or PlayMaps.CompactValleyI6C8CScenarioId or PlayMaps.WoodlandI6C8CScenarioId;
                     float x=wide?(lot.Cells.Min(c=>c.X)+lot.Cells.Max(c=>c.X))/2f:lot.Cells.Min(c=>c.X)+.5f;
                     float z=wide?(lot.Cells.Min(c=>c.Z)+lot.Cells.Max(c=>c.Z))/2f:lot.Cells.Min(c=>c.Z)+1;
                     if(layout.SourceId==PlayMaps.CompactValleyScenarioId)WorldModels.Part(ground,new BoxMesh{Size=new(1.98f,.01f,2.98f)},new Color("5c5344"),new(x,.008f,z));

@@ -153,7 +153,7 @@ public partial class WoodworkingTabletPresenter : VBoxContainer
         string missing=string.Join(", ",recipe.Ingredients.Where(i=>Free(input,i.ItemId)<i.Quantity)
             .Select(i=>PlayerText.Item(_language,i.ItemId)+" ×"+(i.Quantity-Free(input,i.ItemId))));
         var shipments=(view.Contracts??[]).Where(c=>c.Buyer==view.Participant.Id&&c.DestinationInventory==input.Id&&
-            c.ClosedTick is null&&recipe.Ingredients.Any(i=>i.ItemId==c.ItemId&&Free(input,i.ItemId)<i.Quantity)).ToArray();
+            c.ClosedTick is null&&recipe.Ingredients.Any(i=>i.ItemId==c.ItemId)).ToArray();
         string delivery=shipments.Length==0?"":L(" По договору ожидается "," Under contract: ")+
             string.Join(", ",shipments.Select(c=>PlayerText.Item(_language,c.ItemId)+" ×"+c.RemainingQuantity))+".";
         string restock=L("Недостающие материалы · ","Next batch needs ")+missing+"."+
@@ -193,12 +193,18 @@ public partial class WoodworkingTabletPresenter : VBoxContainer
                 "One batch is one recipe run. Materials are used at the start. All workshops share storage. Contract holds cannot be taken.")+"\n"+
             L("Списания включают покупки и переводы в расчёт по договорам. По этим суммам нельзя определить прибыль отдельного цеха.",
                 "Debits include purchases and transfers to escrow. These figures do not measure workshop profit.");
+        decimal raw=recipe.Ingredients.Sum(i=>(decimal)i.Quantity*_scenario.Items.Single(d=>d.Id==i.ItemId).BasePriceMinor);
+        decimal revenue=(decimal)recipe.OutputQuantity*_scenario.Items.Single(d=>d.Id==recipe.OutputItem).BasePriceMinor;
+        _figures.Text+="\n"+L("Если продать всю партию по базовым ценам · выручка ","Full sale at base prices · revenue ")+
+            Money(revenue)+L(" · сырьё "," · inputs ")+Money(raw)+L(" · остаток до перевозки и сборов "," · balance before freight and fees ")+
+            Money(revenue-raw-direct)+L(". Цена и сбыт не гарантированы.",". Price and sales are not guaranteed.");
         _trade.ShowData(view,e,recipe,pending);
         _status.Text="● "+status;_status.AddThemeColorOverride("font_color",new(color));_status.TooltipText=hint;_hint.Text=pending?L("Действие запрошено. Включите время, чтобы оно выполнилось.","Action queued. Run time to apply it."):hint;
         _progress.MaxValue=Math.Max(1,total);_progress.Value=done;_percent.Text=total>0?Int128.Clamp((Int128)100*done/total,0,100)+"%":L("Новая партия","Next batch");
         _work.Text=enabled?L("Остановить","Stop"):L("Запустить","Start");var access=_access(new(ActionKind.SetProductionEnabled,Enterprise:e.Id,WorkshopId:active?.Id??0,Enabled:!enabled));_work.Disabled=pending||!access.Allowed||preparing;_work.TooltipText=access.Allowed?pending?L("Действие ожидает выполнения.","An action is pending."):"":PlayerText.Reason(_language,access.ReasonCode);
         _staff.Text=(!e.Workshops.IsDefault&&e.Workshops.Length>1?L("Команда цеха ","Workshop crew "):L("Работники ","Workers "))+group.Headcount+" / "+full+
-            L(" · мин. "," · min. ")+minimum;
+            L(" · мин. "," · min. ")+minimum+L(" · работают "," · working ")+
+            (reason=="Working"?(rules?.StaffLimit is null?group.Headcount:Math.Min(group.Headcount,recipe.RequiredStaff)):0);
         _staff.TooltipText=L("Нанято / полный штат. Для начала работы нужно не меньше ","Hired / full crew. Starting requires at least ")+minimum;
         _progress.TooltipText=L("Готовность начатой партии. Скорость зависит от штата.","Progress on this batch. Crew size determines speed.");
         _map.Visible=enabled&&batch==0&&batches==0&&!canLoad&&recipe.Ingredients.Any(i=>Free(input,i.ItemId)<i.Quantity&&FriendlyGuidance.GatherSite(view,_language,i.ItemId) is not null);
@@ -206,6 +212,11 @@ public partial class WoodworkingTabletPresenter : VBoxContainer
         _inputValue.Text=string.Join(" · ",recipe.Ingredients.Select(i=>Cap(PlayerText.Item(_language,i.ItemId))+" · "+Free(input,i.ItemId)));
         _inputHint.Text=L("Полных партий в запасе · ","Full batches in stock · ")+batches+
             (recipe.Ingredients.Any(i=>Free(pack,i.ItemId)>0)?L(" · с собой "," · carrying ")+string.Join(" · ",recipe.Ingredients.Select(i=>PlayerText.Item(_language,i.ItemId)+" ×"+Free(pack,i.ItemId))):"");
+        if(batches>0)_inputHint.Text+=L(" · полная смена ≈ "," · full crew ≈ ")+
+            GameDuration.Format((long)Math.Min(long.MaxValue,(decimal)batches*recipe.FullStaffTicks),_language);
+        if(shipments.Length>0 && batches>0)_inputHint.Text+=delivery;
+        if(!e.SupplyPlans.IsDefaultOrEmpty)_inputHint.Text+="\n"+L("Автозаказ · ","Auto order · ")+
+            string.Join(", ",e.SupplyPlans.Select(p=>PlayerText.Item(_language,p.ItemId)));
         _inputValue.TooltipText=L("Свободное сырьё на входном складе. Запас общий для всех цехов.","Unreserved inputs shared by all workshops.");
         _outputValue.Text=Cap(PlayerText.Item(_language,recipe.OutputItem))+" · "+Free(output,recipe.OutputItem);
         _outputValue.TooltipText=L("Готовый товар на выходном складе за вычетом резервов.","Finished stock in output storage excluding holds.");

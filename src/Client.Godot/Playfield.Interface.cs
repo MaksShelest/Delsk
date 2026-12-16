@@ -37,7 +37,7 @@ public partial class Playfield
         DismissHelp();
         StopHeading();
         CloseContextActions(); _waitRelease = true;
-        _helpOverlay = new HelpOverlay(_language, topic,_session.Engine.Configuration().Economy?.Movement,_session.Engine.UsesFreeVehicleControl);
+        _helpOverlay = new HelpOverlay(_language, topic,_scenario.Economy?.Movement,_session.Engine.UsesFreeVehicleControl,_scenario.Economy);
         _helpOverlay.Closed += CloseHelp;
         AddChild(_helpOverlay);
         ApplyPause(); Refresh();

@@ -10,16 +10,17 @@ from research_lab import (CLASSIC_ECONOMY, CURRENT_ECONOMY, ORDINARY_PROFILES, P
 
 class EconomyCatalogTests(unittest.TestCase):
     def test_explicit_release_and_stable_lab_keys(self):
-        self.assertEqual('real-economy-v1-2', CURRENT_ECONOMY)
+        self.assertEqual('real-economy-v1-3', CURRENT_ECONOMY)
         self.assertEqual('ordinary-current', CLASSIC_ECONOMY)
         self.assertEqual('i6c8d', ORDINARY_PROFILES['ordinary-current'])
         self.assertEqual('real-v1', ORDINARY_PROFILES['real-economy-v1'])
         self.assertEqual('real-v1-1', ORDINARY_PROFILES['real-economy-v1-1'])
-        self.assertEqual('real-v1-2', ORDINARY_PROFILES[CURRENT_ECONOMY])
+        self.assertEqual('real-v1-2', ORDINARY_PROFILES['real-economy-v1-2'])
+        self.assertEqual('real-v1-3', ORDINARY_PROFILES[CURRENT_ECONOMY])
         self.assertEqual('Классическая экономика', profile_label('vnext-i6c8d-economic-balance-1'))
         self.assertEqual('Реалистичная экономика 1.0', profile_label('real-economy-v1'))
         self.assertEqual('Реалистичная экономика 1.1', profile_label('real-economy-v1-1'))
-        self.assertEqual('Реалистичная экономика 1.2', profile_label(CURRENT_ECONOMY))
+        self.assertEqual('Реалистичная экономика 1.3', profile_label(CURRENT_ECONOMY))
         for row in PROFILE_CATALOG:
             self.assertTrue(row['description'].strip() and row['version'].strip())
             self.assertEqual(profile_label(row['id']), profile_label(row['key']))
@@ -47,7 +48,7 @@ class EconomyCatalogTests(unittest.TestCase):
 
     def test_current_is_not_guessed_from_version_or_position(self):
         old = [p | {'status':'historical'} if p['status'] == 'current' else p for p in PROFILE_CATALOG]
-        release = dict(id='v1-10', key='released', version='1.10', choice=4, export='real-v1-10', status='current')
+        release = dict(id='v1-10', key='released', version='1.10', choice=5, export='real-v1-10', status='current')
         experimental = dict(id='v9', key='candidate', version='9.0', status='research', export='candidate')
         self.assertEqual(release, current_profile([experimental, release, *old]))
         for bad in [old, [release, *PROFILE_CATALOG], [experimental | {'status':'current'}, *old],
@@ -59,8 +60,8 @@ class EconomyCatalogTests(unittest.TestCase):
     def test_map_identity_dimensions_and_comparison_presets(self):
         from research_lab import ROOT, read
         from research_lab_presets import CITY_MAPS, city_plan, sustainable_plans
-        self.assertEqual('scenarios/vnext/long-tract-v2.json', city_plan()['scenario'])
-        self.assertEqual({'long_tract_v1', 'long_tract_v2', 'compact_valley_i6c8c', 'woodland_region_i6c8c'},
+        self.assertEqual('scenarios/vnext/long-tract-v3.json', city_plan()['scenario'])
+        self.assertEqual({'long_tract_v1', 'long_tract_v2', 'long_tract_v3', 'compact_valley_v2', 'compact_valley_i6c8c', 'woodland_region_i6c8c'},
                          {m['id'] for m in CITY_MAPS})
         for item in CITY_MAPS:
             source = read(ROOT/item['path'])

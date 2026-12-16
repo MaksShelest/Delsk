@@ -277,8 +277,8 @@ public sealed partial class SimulationEngine
         int limit;
         if(Roads is not null)
         {
-            int level=Math.Min(RoadLevel(from),RoadLevel(to));
-            limit=level>0?Roads.Stages[level-1].Speed:Movement.OffroadVehicleSpeed();
+            int roadLimit=Math.Min(SurfaceLimit(from),SurfaceLimit(to));
+            limit=roadLimit>0?roadLimit:Movement.OffroadVehicleSpeed();
         }
         else limit=RoadSurface(from,to)?20:Movement.OffroadVehicleSpeed();
         return Math.Min(maximum,limit);

@@ -114,6 +114,7 @@ internal sealed class BatchState(long id, string hold, long required, string rec
 }
 internal sealed class EnterpriseState(EnterpriseDefinition definition, long input, long output, RecipeDefinition recipe)
 {
+    public System.Collections.Immutable.ImmutableArray<SupplyPlan> SupplyPlans { get; set; } = [];
     public EnterpriseDefinition Definition { get; set; } = definition;
     public EmploymentGroup Group { get; } = new(definition.Id, definition.OwnerId, definition.Staff, definition.Capacity, definition.WageMinor);
     public long Input { get; } = input;
@@ -157,6 +158,7 @@ internal sealed class CapitalOffer(CapitalOfferDefinition definition, string bud
 internal record SaleRequest(long ActorId, long InventoryId, long Quantity, string Reservation, string CommandId);
 internal sealed class ItemFlow(string id)
 {
+    public long FinalUse { get; set; }
     public string Id { get; } = id;
     public long Initial { get; set; }
     public long Harvested { get; set; }

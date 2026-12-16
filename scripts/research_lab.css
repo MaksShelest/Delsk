@@ -87,13 +87,17 @@ fieldset .check-grid{grid-template-columns:repeat(auto-fit,minmax(94px,1fr))}
 #city-chips button {font-size:13px;padding:6px 10px}
 #city-chips button.active {background:#443925}
 #city-ticks,#city-duration {font-size:16px;color:var(--text);padding:6px 11px}
-#city-projection,#city-preview {--map-roads:#e6d9bb;--map-parcels:#e6a658;--map-resources:#8bdc88;--map-city:#90c7ef}
+#city-projection,#city-preview {--map-roads:#e6d9bb;--map-main:#ff9b80;--map-parcels:#e6a658;--map-resources:#8bdc88;--map-city:#90c7ef}
 #city-projection {display:block;max-height:300px;width:auto;margin:auto}
 .map-key {display:flex;gap:8px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0}
 .map-key span:before {display:inline-block;content:"";width:9px;height:9px;margin-right:6px;background:var(--map-roads);border-radius:2px}
 .map-key span:nth-child(2):before {background:var(--map-parcels)}
 .map-key span:nth-child(3):before {background:var(--map-resources)}
 .map-key span:nth-child(4):before {background:var(--map-city)}
+#map-main:before {background:var(--map-main)}
+#city-guide {border-left:3px solid var(--accent);padding:4px 12px;margin:12px 0}
+#city-guide p {margin:3px 0;color:var(--muted);font-size:13px}
+#city-guide strong {color:var(--text);font-weight:550}
 #city-form .review-facts {grid-template-columns:auto minmax(0,1fr);gap:8px;margin:12px 0}
 #city-form .review-facts dd {text-align:right}
 #city-form #city-risk,#design-error {font-size:12px;margin:7px 0 0}
