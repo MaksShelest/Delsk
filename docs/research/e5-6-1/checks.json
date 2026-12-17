@@ -1,0 +1,2398 @@
+{
+  "map": "long_tract_v3",
+  "difficulty": "Medium",
+  "ticksPerRun": 3000,
+  "totalsInMinorUnits": true,
+  "initialOnly": {
+    "firstSeed": 20,
+    "lastSeed": 51,
+    "order": [
+      "woodworking",
+      "food",
+      "dairy",
+      "materials"
+    ],
+    "groups": [
+      {
+        "Id": "real-economy-v1-3",
+        "npcs": 3,
+        "choices": [
+          [
+            2,
+            0,
+            0,
+            2
+          ],
+          [
+            1,
+            3,
+            0,
+            0
+          ],
+          [
+            1,
+            2,
+            0,
+            1
+          ],
+          [
+            2,
+            1,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            2
+          ],
+          [
+            1,
+            2,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            0,
+            1
+          ],
+          [
+            3,
+            0,
+            1,
+            0
+          ],
+          [
+            1,
+            0,
+            3,
+            0
+          ],
+          [
+            2,
+            2,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            2
+          ],
+          [
+            3,
+            0,
+            1,
+            0
+          ],
+          [
+            1,
+            0,
+            1,
+            2
+          ],
+          [
+            2,
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            1,
+            0
+          ],
+          [
+            3,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            1,
+            0,
+            2
+          ],
+          [
+            3,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2,
+            0
+          ],
+          [
+            3,
+            0,
+            1,
+            0
+          ],
+          [
+            2,
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            3,
+            0,
+            0
+          ],
+          [
+            1,
+            2,
+            1,
+            0
+          ],
+          [
+            2,
+            2,
+            0,
+            0
+          ],
+          [
+            2,
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            1,
+            2,
+            0
+          ],
+          [
+            1,
+            2,
+            1,
+            0
+          ],
+          [
+            3,
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            2
+          ]
+        ],
+        "largest": 0.570312,
+        "unique": 2.5,
+        "wood": 0.4375,
+        "dominant": 9
+      },
+      {
+        "Id": "real-economy-v1-3",
+        "npcs": 6,
+        "choices": [
+          [
+            4,
+            0,
+            0,
+            3
+          ],
+          [
+            1,
+            4,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            2,
+            1
+          ],
+          [
+            2,
+            2,
+            1,
+            2
+          ],
+          [
+            3,
+            1,
+            0,
+            3
+          ],
+          [
+            1,
+            2,
+            2,
+            2
+          ],
+          [
+            3,
+            0,
+            2,
+            2
+          ],
+          [
+            1,
+            4,
+            0,
+            2
+          ],
+          [
+            3,
+            1,
+            2,
+            1
+          ],
+          [
+            3,
+            0,
+            3,
+            1
+          ],
+          [
+            2,
+            4,
+            0,
+            1
+          ],
+          [
+            4,
+            0,
+            0,
+            3
+          ],
+          [
+            4,
+            2,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            2,
+            2
+          ],
+          [
+            3,
+            1,
+            1,
+            2
+          ],
+          [
+            3,
+            3,
+            1,
+            0
+          ],
+          [
+            4,
+            1,
+            1,
+            1
+          ],
+          [
+            3,
+            2,
+            1,
+            1
+          ],
+          [
+            1,
+            3,
+            1,
+            2
+          ],
+          [
+            5,
+            1,
+            0,
+            1
+          ],
+          [
+            2,
+            1,
+            1,
+            3
+          ],
+          [
+            3,
+            0,
+            4,
+            0
+          ],
+          [
+            5,
+            0,
+            1,
+            1
+          ],
+          [
+            3,
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            5,
+            0,
+            0
+          ],
+          [
+            3,
+            2,
+            2,
+            0
+          ],
+          [
+            3,
+            4,
+            0,
+            0
+          ],
+          [
+            2,
+            1,
+            1,
+            3
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            3,
+            2,
+            0
+          ],
+          [
+            3,
+            2,
+            2,
+            0
+          ],
+          [
+            1,
+            2,
+            2,
+            2
+          ]
+        ],
+        "largest": 0.46875,
+        "unique": 3.25,
+        "wood": 0.375,
+        "dominant": 12
+      },
+      {
+        "Id": "real-economy-v1-3",
+        "npcs": 10,
+        "choices": [
+          [
+            4,
+            0,
+            0,
+            7
+          ],
+          [
+            2,
+            4,
+            1,
+            4
+          ],
+          [
+            4,
+            3,
+            3,
+            1
+          ],
+          [
+            3,
+            2,
+            2,
+            4
+          ],
+          [
+            4,
+            2,
+            1,
+            4
+          ],
+          [
+            1,
+            3,
+            3,
+            4
+          ],
+          [
+            4,
+            0,
+            3,
+            4
+          ],
+          [
+            4,
+            4,
+            1,
+            2
+          ],
+          [
+            3,
+            1,
+            6,
+            1
+          ],
+          [
+            3,
+            0,
+            6,
+            2
+          ],
+          [
+            2,
+            5,
+            2,
+            2
+          ],
+          [
+            7,
+            0,
+            1,
+            3
+          ],
+          [
+            5,
+            4,
+            2,
+            0
+          ],
+          [
+            2,
+            2,
+            2,
+            5
+          ],
+          [
+            4,
+            2,
+            3,
+            2
+          ],
+          [
+            5,
+            4,
+            1,
+            1
+          ],
+          [
+            6,
+            2,
+            1,
+            2
+          ],
+          [
+            4,
+            3,
+            2,
+            2
+          ],
+          [
+            1,
+            4,
+            3,
+            3
+          ],
+          [
+            6,
+            2,
+            1,
+            2
+          ],
+          [
+            2,
+            3,
+            1,
+            5
+          ],
+          [
+            4,
+            2,
+            4,
+            1
+          ],
+          [
+            5,
+            1,
+            2,
+            3
+          ],
+          [
+            5,
+            2,
+            1,
+            3
+          ],
+          [
+            4,
+            6,
+            0,
+            1
+          ],
+          [
+            4,
+            2,
+            5,
+            0
+          ],
+          [
+            3,
+            6,
+            2,
+            0
+          ],
+          [
+            3,
+            3,
+            1,
+            4
+          ],
+          [
+            4,
+            3,
+            2,
+            2
+          ],
+          [
+            2,
+            4,
+            2,
+            3
+          ],
+          [
+            4,
+            4,
+            3,
+            0
+          ],
+          [
+            3,
+            2,
+            2,
+            4
+          ]
+        ],
+        "largest": 0.4375,
+        "unique": 3.6875,
+        "wood": 0.332386,
+        "dominant": 8
+      },
+      {
+        "Id": "real-economy-v1-4",
+        "npcs": 3,
+        "choices": [
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1
+          ]
+        ],
+        "largest": 0.25,
+        "unique": 4,
+        "wood": 0.25,
+        "dominant": 0
+      },
+      {
+        "Id": "real-economy-v1-4",
+        "npcs": 6,
+        "choices": [
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            1,
+            2
+          ],
+          [
+            2,
+            2,
+            1,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            1,
+            2
+          ],
+          [
+            2,
+            2,
+            1,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            1,
+            3
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            1,
+            3
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            1,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            1,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            1,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            2,
+            2
+          ]
+        ],
+        "largest": 0.294643,
+        "unique": 4,
+        "wood": 0.285714,
+        "dominant": 0
+      },
+      {
+        "Id": "real-economy-v1-4",
+        "npcs": 10,
+        "choices": [
+          [
+            3,
+            1,
+            3,
+            4
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            2,
+            4
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            2,
+            4
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            2,
+            4
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            2,
+            4
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            3,
+            2,
+            3
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            2,
+            4
+          ],
+          [
+            3,
+            2,
+            2,
+            4
+          ],
+          [
+            3,
+            1,
+            3,
+            4
+          ],
+          [
+            3,
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            2,
+            2,
+            4
+          ],
+          [
+            3,
+            2,
+            2,
+            4
+          ]
+        ],
+        "largest": 0.301136,
+        "unique": 4,
+        "wood": 0.272727,
+        "dominant": 0
+      }
+    ]
+  },
+  "shortRuns": {
+    "A": {
+      "tick": 3000,
+      "mode": "legacy",
+      "maximumPercent": null,
+      "unique": 3,
+      "people": [
+        {
+          "actorId": 1,
+          "industryId": "woodworking",
+          "decision": null,
+          "competitors": 4,
+          "percent": 100,
+          "item": "wood",
+          "baseUnits": 48,
+          "extraUnits": 0,
+          "receivedExtra": 0,
+          "grantGoodsMinor": 6040,
+          "grantCashMinor": 57692,
+          "stall": null,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 2,
+          "industryId": "dairy",
+          "decision": null,
+          "competitors": 0,
+          "percent": 100,
+          "item": "milk",
+          "baseUnits": 18,
+          "extraUnits": 0,
+          "receivedExtra": 0,
+          "grantGoodsMinor": 7610,
+          "grantCashMinor": 62152,
+          "stall": null,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 3,
+          "industryId": "woodworking",
+          "decision": null,
+          "competitors": 4,
+          "percent": 100,
+          "item": "wood",
+          "baseUnits": 48,
+          "extraUnits": 0,
+          "receivedExtra": 0,
+          "grantGoodsMinor": 6040,
+          "grantCashMinor": 57692,
+          "stall": null,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 4,
+          "industryId": "woodworking",
+          "decision": null,
+          "competitors": 4,
+          "percent": 100,
+          "item": "wood",
+          "baseUnits": 48,
+          "extraUnits": 0,
+          "receivedExtra": 0,
+          "grantGoodsMinor": 6040,
+          "grantCashMinor": 57692,
+          "stall": null,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 5,
+          "industryId": "materials",
+          "decision": null,
+          "competitors": 0,
+          "percent": 100,
+          "item": "stone",
+          "baseUnits": 36,
+          "extraUnits": 0,
+          "receivedExtra": 0,
+          "grantGoodsMinor": 4082,
+          "grantCashMinor": 61756,
+          "stall": null,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 6,
+          "industryId": "woodworking",
+          "decision": null,
+          "competitors": 4,
+          "percent": 100,
+          "item": "wood",
+          "baseUnits": 48,
+          "extraUnits": 0,
+          "receivedExtra": 0,
+          "grantGoodsMinor": 6040,
+          "grantCashMinor": 57692,
+          "stall": null,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 7,
+          "industryId": "woodworking",
+          "decision": null,
+          "competitors": 4,
+          "percent": 100,
+          "item": "wood",
+          "baseUnits": 48,
+          "extraUnits": 0,
+          "receivedExtra": 0,
+          "grantGoodsMinor": 6040,
+          "grantCashMinor": 57692,
+          "stall": null,
+          "unsoldVolume": 0,
+          "firstUse": null
+        }
+      ],
+      "firstOffer": 740,
+      "firstPurchase": null,
+      "local": {
+        "completed": 0,
+        "paid": 0,
+        "units": 0,
+        "minor": 0,
+        "pairs": 0
+      },
+      "unsoldVolume": 0,
+      "prices": [],
+      "residents": {
+        "units": 27,
+        "minor": 20790
+      },
+      "municipal": {
+        "units": 1,
+        "minor": 700
+      },
+      "exports": {
+        "units": 1308,
+        "minor": 263890
+      },
+      "province": {
+        "units": 36,
+        "minor": 6120
+      },
+      "imports": {
+        "units": 0,
+        "minor": 0
+      },
+      "seed": 42,
+      "profile": "real-economy-v1-3",
+      "stateHash": "b6d82d7d4e8a74de92f8743b885c7486c0828147db9c2b9964696ceb91cf606e",
+      "controllerStateHash": "3fb55acc813acdede963930cc9629938b9415a6d8f531418263886b677018340",
+      "population": 56,
+      "produced": 1526,
+      "contracts": 5,
+      "localContracts": 0,
+      "pickupLots": 0
+    },
+    "B": {
+      "tick": 3000,
+      "mode": "economic",
+      "maximumPercent": 120,
+      "unique": 4,
+      "people": [
+        {
+          "actorId": 1,
+          "industryId": "food",
+          "decision": {
+            "method": "economic",
+            "order": 4,
+            "rivalsAtChoice": 0,
+            "percentAtChoice": 120,
+            "possibleCustomers": 0,
+            "distance": 28,
+            "batchCost": 1216,
+            "batchValue": 1500,
+            "score": 63,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 0,
+          "percent": 120,
+          "item": "grain",
+          "baseUnits": 48,
+          "extraUnits": 10,
+          "receivedExtra": 10,
+          "grantGoodsMinor": 6640,
+          "grantCashMinor": 56768,
+          "stall": 1,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 2,
+          "industryId": "dairy",
+          "decision": {
+            "method": "economic",
+            "order": 3,
+            "rivalsAtChoice": 0,
+            "percentAtChoice": 120,
+            "possibleCustomers": 0,
+            "distance": 25,
+            "batchCost": 1704,
+            "batchValue": 2100,
+            "score": 65,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 1,
+          "percent": 110,
+          "item": "milk",
+          "baseUnits": 18,
+          "extraUnits": 2,
+          "receivedExtra": 2,
+          "grantGoodsMinor": 8050,
+          "grantCashMinor": 62152,
+          "stall": 2,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 3,
+          "industryId": "materials",
+          "decision": {
+            "method": "economic",
+            "order": 1,
+            "rivalsAtChoice": 0,
+            "percentAtChoice": 120,
+            "possibleCustomers": 0,
+            "distance": 30,
+            "batchCost": 396,
+            "batchValue": 935,
+            "score": 70,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 1,
+          "percent": 110,
+          "item": "stone",
+          "baseUnits": 36,
+          "extraUnits": 4,
+          "receivedExtra": 4,
+          "grantGoodsMinor": 4130,
+          "grantCashMinor": 61756,
+          "stall": 3,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 4,
+          "industryId": "dairy",
+          "decision": {
+            "method": "economic",
+            "order": 6,
+            "rivalsAtChoice": 1,
+            "percentAtChoice": 110,
+            "possibleCustomers": 0,
+            "distance": 31,
+            "batchCost": 1704,
+            "batchValue": 2100,
+            "score": 45,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 1,
+          "percent": 110,
+          "item": "milk",
+          "baseUnits": 18,
+          "extraUnits": 2,
+          "receivedExtra": 2,
+          "grantGoodsMinor": 8050,
+          "grantCashMinor": 62152,
+          "stall": 4,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 5,
+          "industryId": "woodworking",
+          "decision": {
+            "method": "economic",
+            "order": 2,
+            "rivalsAtChoice": 0,
+            "percentAtChoice": 120,
+            "possibleCustomers": 1,
+            "distance": 36,
+            "batchCost": 1524,
+            "batchValue": 2040,
+            "score": 79,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 1,
+          "percent": 110,
+          "item": "wood",
+          "baseUnits": 48,
+          "extraUnits": 5,
+          "receivedExtra": 5,
+          "grantGoodsMinor": 6340,
+          "grantCashMinor": 57692,
+          "stall": 5,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 6,
+          "industryId": "woodworking",
+          "decision": {
+            "method": "economic",
+            "order": 7,
+            "rivalsAtChoice": 1,
+            "percentAtChoice": 110,
+            "possibleCustomers": 5,
+            "distance": 27,
+            "batchCost": 1524,
+            "batchValue": 2040,
+            "score": 47,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 1,
+          "percent": 110,
+          "item": "wood",
+          "baseUnits": 48,
+          "extraUnits": 5,
+          "receivedExtra": 5,
+          "grantGoodsMinor": 6340,
+          "grantCashMinor": 57692,
+          "stall": 6,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 7,
+          "industryId": "materials",
+          "decision": {
+            "method": "economic",
+            "order": 5,
+            "rivalsAtChoice": 1,
+            "percentAtChoice": 110,
+            "possibleCustomers": 3,
+            "distance": 21,
+            "batchCost": 396,
+            "batchValue": 935,
+            "score": 60,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 1,
+          "percent": 110,
+          "item": "stone",
+          "baseUnits": 36,
+          "extraUnits": 4,
+          "receivedExtra": 4,
+          "grantGoodsMinor": 4130,
+          "grantCashMinor": 61756,
+          "stall": 7,
+          "unsoldVolume": 0,
+          "firstUse": null
+        }
+      ],
+      "firstOffer": 540,
+      "firstPurchase": 1845,
+      "local": {
+        "completed": 12,
+        "paid": 13,
+        "units": 178,
+        "minor": 25191,
+        "pairs": 7
+      },
+      "unsoldVolume": 0,
+      "prices": [
+        {
+          "itemId": "wood",
+          "recent": {
+            "units": 97,
+            "minor": 6642,
+            "sales": 5,
+            "meanMinor": 68.47422680412372
+          },
+          "lifetime": {
+            "units": 97,
+            "minor": 6642,
+            "sales": 5,
+            "meanMinor": 68.47422680412372
+          }
+        },
+        {
+          "itemId": "milk",
+          "recent": {
+            "units": 81,
+            "minor": 18549,
+            "sales": 8,
+            "meanMinor": 229
+          },
+          "lifetime": {
+            "units": 81,
+            "minor": 18549,
+            "sales": 8,
+            "meanMinor": 229
+          }
+        }
+      ],
+      "residents": {
+        "units": 151,
+        "minor": 20377
+      },
+      "municipal": {
+        "units": 2,
+        "minor": 1400
+      },
+      "exports": {
+        "units": 1843,
+        "minor": 358886
+      },
+      "province": {
+        "units": 0,
+        "minor": 0
+      },
+      "imports": {
+        "units": 0,
+        "minor": 0
+      },
+      "seed": 42,
+      "profile": "real-economy-v1-4",
+      "stateHash": "dbd911a07b70285e8960c0266c27cf098f3a7dcb40d2734ad6adc336c3a60276",
+      "controllerStateHash": "deea163b486ca6239413b322c1648c6622d9a58f965d8c468aa2268edc49309f",
+      "population": 56,
+      "produced": 2193,
+      "contracts": 44,
+      "localContracts": 15,
+      "pickupLots": 0
+    },
+    "C": {
+      "tick": 3000,
+      "mode": "balanced",
+      "maximumPercent": 120,
+      "unique": 4,
+      "people": [
+        {
+          "actorId": 1,
+          "industryId": "food",
+          "decision": {
+            "method": "balanced",
+            "order": 4,
+            "rivalsAtChoice": 0,
+            "percentAtChoice": 120,
+            "possibleCustomers": 0,
+            "distance": 28,
+            "batchCost": 1216,
+            "batchValue": 1500,
+            "score": 63,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 1,
+          "percent": 110,
+          "item": "grain",
+          "baseUnits": 48,
+          "extraUnits": 5,
+          "receivedExtra": 5,
+          "grantGoodsMinor": 6340,
+          "grantCashMinor": 56768,
+          "stall": 1,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 2,
+          "industryId": "dairy",
+          "decision": {
+            "method": "balanced",
+            "order": 3,
+            "rivalsAtChoice": 0,
+            "percentAtChoice": 120,
+            "possibleCustomers": 0,
+            "distance": 25,
+            "batchCost": 1704,
+            "batchValue": 2100,
+            "score": 65,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 0,
+          "percent": 120,
+          "item": "milk",
+          "baseUnits": 18,
+          "extraUnits": 4,
+          "receivedExtra": 4,
+          "grantGoodsMinor": 8490,
+          "grantCashMinor": 62152,
+          "stall": 2,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 3,
+          "industryId": "woodworking",
+          "decision": {
+            "method": "balanced",
+            "order": 1,
+            "rivalsAtChoice": 0,
+            "percentAtChoice": 120,
+            "possibleCustomers": 0,
+            "distance": 38,
+            "batchCost": 1524,
+            "batchValue": 2040,
+            "score": 64,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 1,
+          "percent": 110,
+          "item": "wood",
+          "baseUnits": 48,
+          "extraUnits": 5,
+          "receivedExtra": 5,
+          "grantGoodsMinor": 6340,
+          "grantCashMinor": 57692,
+          "stall": 3,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 4,
+          "industryId": "food",
+          "decision": {
+            "method": "balanced",
+            "order": 6,
+            "rivalsAtChoice": 1,
+            "percentAtChoice": 110,
+            "possibleCustomers": 0,
+            "distance": 39,
+            "batchCost": 1216,
+            "batchValue": 1500,
+            "score": 25,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 1,
+          "percent": 110,
+          "item": "grain",
+          "baseUnits": 48,
+          "extraUnits": 5,
+          "receivedExtra": 5,
+          "grantGoodsMinor": 6340,
+          "grantCashMinor": 56768,
+          "stall": 4,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 5,
+          "industryId": "materials",
+          "decision": {
+            "method": "balanced",
+            "order": 2,
+            "rivalsAtChoice": 0,
+            "percentAtChoice": 120,
+            "possibleCustomers": 1,
+            "distance": 28,
+            "batchCost": 396,
+            "batchValue": 935,
+            "score": 69,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 1,
+          "percent": 110,
+          "item": "stone",
+          "baseUnits": 36,
+          "extraUnits": 4,
+          "receivedExtra": 4,
+          "grantGoodsMinor": 4130,
+          "grantCashMinor": 61756,
+          "stall": 5,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 6,
+          "industryId": "materials",
+          "decision": {
+            "method": "balanced",
+            "order": 7,
+            "rivalsAtChoice": 1,
+            "percentAtChoice": 110,
+            "possibleCustomers": 5,
+            "distance": 27,
+            "batchCost": 396,
+            "batchValue": 935,
+            "score": 54,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 1,
+          "percent": 110,
+          "item": "stone",
+          "baseUnits": 36,
+          "extraUnits": 4,
+          "receivedExtra": 4,
+          "grantGoodsMinor": 4130,
+          "grantCashMinor": 61756,
+          "stall": 6,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 7,
+          "industryId": "woodworking",
+          "decision": {
+            "method": "balanced",
+            "order": 5,
+            "rivalsAtChoice": 1,
+            "percentAtChoice": 110,
+            "possibleCustomers": 3,
+            "distance": 17,
+            "batchCost": 1524,
+            "batchValue": 2040,
+            "score": 51,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 1,
+          "percent": 110,
+          "item": "wood",
+          "baseUnits": 48,
+          "extraUnits": 5,
+          "receivedExtra": 5,
+          "grantGoodsMinor": 6340,
+          "grantCashMinor": 57692,
+          "stall": 7,
+          "unsoldVolume": 0,
+          "firstUse": null
+        }
+      ],
+      "firstOffer": 640,
+      "firstPurchase": 1006,
+      "local": {
+        "completed": 15,
+        "paid": 15,
+        "units": 243,
+        "minor": 28336,
+        "pairs": 8
+      },
+      "unsoldVolume": 0,
+      "prices": [
+        {
+          "itemId": "wood",
+          "recent": {
+            "units": 128,
+            "minor": 9437,
+            "sales": 7,
+            "meanMinor": 73.7265625
+          },
+          "lifetime": {
+            "units": 128,
+            "minor": 9437,
+            "sales": 7,
+            "meanMinor": 73.7265625
+          }
+        },
+        {
+          "itemId": "grain",
+          "recent": {
+            "units": 44,
+            "minor": 2640,
+            "sales": 2,
+            "meanMinor": 60
+          },
+          "lifetime": {
+            "units": 44,
+            "minor": 2640,
+            "sales": 2,
+            "meanMinor": 60
+          }
+        },
+        {
+          "itemId": "milk",
+          "recent": {
+            "units": 71,
+            "minor": 16259,
+            "sales": 6,
+            "meanMinor": 229
+          },
+          "lifetime": {
+            "units": 71,
+            "minor": 16259,
+            "sales": 6,
+            "meanMinor": 229
+          }
+        }
+      ],
+      "residents": {
+        "units": 177,
+        "minor": 18767
+      },
+      "municipal": {
+        "units": 0,
+        "minor": 0
+      },
+      "exports": {
+        "units": 2138,
+        "minor": 294658
+      },
+      "province": {
+        "units": 0,
+        "minor": 0
+      },
+      "imports": {
+        "units": 0,
+        "minor": 0
+      },
+      "seed": 42,
+      "profile": "real-economy-v1-4",
+      "stateHash": "deb415fcce04e1bc3eda353d08726654ffbfab571a9816c14151005724850d32",
+      "controllerStateHash": "042dd99946030b5431b1182b21516fcba588fc22a39d154ba1813b2bc73aa3f0",
+      "population": 56,
+      "produced": 2545,
+      "contracts": 37,
+      "localContracts": 15,
+      "pickupLots": 0
+    },
+    "D": {
+      "tick": 3000,
+      "mode": "economic",
+      "maximumPercent": 120,
+      "unique": 4,
+      "people": [
+        {
+          "actorId": 1,
+          "industryId": "woodworking",
+          "decision": {
+            "method": "economic",
+            "order": 4,
+            "rivalsAtChoice": 0,
+            "percentAtChoice": 120,
+            "possibleCustomers": 3,
+            "distance": 42,
+            "batchCost": 1524,
+            "batchValue": 2040,
+            "score": 75,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 0,
+          "percent": 120,
+          "item": "wood",
+          "baseUnits": 48,
+          "extraUnits": 10,
+          "receivedExtra": 10,
+          "grantGoodsMinor": 6640,
+          "grantCashMinor": 57692,
+          "stall": 1,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 2,
+          "industryId": "materials",
+          "decision": {
+            "method": "economic",
+            "order": 1,
+            "rivalsAtChoice": 0,
+            "percentAtChoice": 120,
+            "possibleCustomers": 0,
+            "distance": 28,
+            "batchCost": 396,
+            "batchValue": 935,
+            "score": 78,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 0,
+          "percent": 120,
+          "item": "stone",
+          "baseUnits": 36,
+          "extraUnits": 7,
+          "receivedExtra": 7,
+          "grantGoodsMinor": 4166,
+          "grantCashMinor": 61756,
+          "stall": 2,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 3,
+          "industryId": "dairy",
+          "decision": {
+            "method": "economic",
+            "order": 2,
+            "rivalsAtChoice": 0,
+            "percentAtChoice": 120,
+            "possibleCustomers": 0,
+            "distance": 16,
+            "batchCost": 1704,
+            "batchValue": 2100,
+            "score": 72,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 0,
+          "percent": 120,
+          "item": "milk",
+          "baseUnits": 18,
+          "extraUnits": 4,
+          "receivedExtra": 4,
+          "grantGoodsMinor": 8490,
+          "grantCashMinor": 62152,
+          "stall": 3,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 4,
+          "industryId": "food",
+          "decision": {
+            "method": "economic",
+            "order": 3,
+            "rivalsAtChoice": 0,
+            "percentAtChoice": 120,
+            "possibleCustomers": 0,
+            "distance": 17,
+            "batchCost": 1216,
+            "batchValue": 1500,
+            "score": 80,
+            "nodes": 22,
+            "imports": false
+          },
+          "competitors": 0,
+          "percent": 120,
+          "item": "grain",
+          "baseUnits": 48,
+          "extraUnits": 10,
+          "receivedExtra": 10,
+          "grantGoodsMinor": 6640,
+          "grantCashMinor": 56768,
+          "stall": 4,
+          "unsoldVolume": 0,
+          "firstUse": null
+        }
+      ],
+      "firstOffer": 620,
+      "firstPurchase": 1183,
+      "local": {
+        "completed": 7,
+        "paid": 7,
+        "units": 96,
+        "minor": 13863,
+        "pairs": 3
+      },
+      "unsoldVolume": 0,
+      "prices": [
+        {
+          "itemId": "wood",
+          "recent": {
+            "units": 25,
+            "minor": 1850,
+            "sales": 1,
+            "meanMinor": 74
+          },
+          "lifetime": {
+            "units": 25,
+            "minor": 1850,
+            "sales": 1,
+            "meanMinor": 74
+          }
+        },
+        {
+          "itemId": "grain",
+          "recent": {
+            "units": 25,
+            "minor": 1525,
+            "sales": 1,
+            "meanMinor": 61
+          },
+          "lifetime": {
+            "units": 25,
+            "minor": 1525,
+            "sales": 1,
+            "meanMinor": 61
+          }
+        },
+        {
+          "itemId": "milk",
+          "recent": {
+            "units": 46,
+            "minor": 10488,
+            "sales": 5,
+            "meanMinor": 228
+          },
+          "lifetime": {
+            "units": 46,
+            "minor": 10488,
+            "sales": 5,
+            "meanMinor": 228
+          }
+        }
+      ],
+      "residents": {
+        "units": 81,
+        "minor": 10458
+      },
+      "municipal": {
+        "units": 1,
+        "minor": 700
+      },
+      "exports": {
+        "units": 1002,
+        "minor": 165518
+      },
+      "province": {
+        "units": 0,
+        "minor": 0
+      },
+      "imports": {
+        "units": 0,
+        "minor": 0
+      },
+      "seed": 73,
+      "profile": "real-economy-v1-4",
+      "stateHash": "7f106a4a885b853e87bbb5080fe06d881d1ffa17ae287e9405e0ccf870272f78",
+      "controllerStateHash": "3801483380ad51e52754c68a99d7ad86aed212203ed374d663d91ca7f34f7185",
+      "population": 32,
+      "produced": 1214,
+      "contracts": 24,
+      "localContracts": 8,
+      "pickupLots": 0
+    },
+    "F": {
+      "tick": 3000,
+      "mode": "economic",
+      "maximumPercent": 100,
+      "unique": 4,
+      "people": [
+        {
+          "actorId": 1,
+          "industryId": "food",
+          "decision": null,
+          "competitors": 0,
+          "percent": 100,
+          "item": "grain",
+          "baseUnits": 48,
+          "extraUnits": 0,
+          "receivedExtra": 0,
+          "grantGoodsMinor": 6040,
+          "grantCashMinor": 56768,
+          "stall": 1,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 2,
+          "industryId": "dairy",
+          "decision": null,
+          "competitors": 1,
+          "percent": 100,
+          "item": "milk",
+          "baseUnits": 18,
+          "extraUnits": 0,
+          "receivedExtra": 0,
+          "grantGoodsMinor": 7610,
+          "grantCashMinor": 62152,
+          "stall": 2,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 3,
+          "industryId": "materials",
+          "decision": null,
+          "competitors": 1,
+          "percent": 100,
+          "item": "stone",
+          "baseUnits": 36,
+          "extraUnits": 0,
+          "receivedExtra": 0,
+          "grantGoodsMinor": 4082,
+          "grantCashMinor": 61756,
+          "stall": 3,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 4,
+          "industryId": "dairy",
+          "decision": null,
+          "competitors": 1,
+          "percent": 100,
+          "item": "milk",
+          "baseUnits": 18,
+          "extraUnits": 0,
+          "receivedExtra": 0,
+          "grantGoodsMinor": 7610,
+          "grantCashMinor": 62152,
+          "stall": 4,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 5,
+          "industryId": "woodworking",
+          "decision": null,
+          "competitors": 1,
+          "percent": 100,
+          "item": "wood",
+          "baseUnits": 48,
+          "extraUnits": 0,
+          "receivedExtra": 0,
+          "grantGoodsMinor": 6040,
+          "grantCashMinor": 57692,
+          "stall": 5,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 6,
+          "industryId": "woodworking",
+          "decision": null,
+          "competitors": 1,
+          "percent": 100,
+          "item": "wood",
+          "baseUnits": 48,
+          "extraUnits": 0,
+          "receivedExtra": 0,
+          "grantGoodsMinor": 6040,
+          "grantCashMinor": 57692,
+          "stall": 6,
+          "unsoldVolume": 0,
+          "firstUse": null
+        },
+        {
+          "actorId": 7,
+          "industryId": "materials",
+          "decision": null,
+          "competitors": 1,
+          "percent": 100,
+          "item": "stone",
+          "baseUnits": 36,
+          "extraUnits": 0,
+          "receivedExtra": 0,
+          "grantGoodsMinor": 4082,
+          "grantCashMinor": 61756,
+          "stall": 7,
+          "unsoldVolume": 0,
+          "firstUse": null
+        }
+      ],
+      "firstOffer": 600,
+      "firstPurchase": 1238,
+      "local": {
+        "completed": 15,
+        "paid": 15,
+        "units": 240,
+        "minor": 30955,
+        "pairs": 4
+      },
+      "unsoldVolume": 0,
+      "prices": [
+        {
+          "itemId": "wood",
+          "recent": {
+            "units": 125,
+            "minor": 8875,
+            "sales": 5,
+            "meanMinor": 71
+          },
+          "lifetime": {
+            "units": 125,
+            "minor": 8875,
+            "sales": 5,
+            "meanMinor": 71
+          }
+        },
+        {
+          "itemId": "grain",
+          "recent": {
+            "units": 25,
+            "minor": 1500,
+            "sales": 1,
+            "meanMinor": 60
+          },
+          "lifetime": {
+            "units": 25,
+            "minor": 1500,
+            "sales": 1,
+            "meanMinor": 60
+          }
+        },
+        {
+          "itemId": "milk",
+          "recent": {
+            "units": 90,
+            "minor": 20580,
+            "sales": 9,
+            "meanMinor": 228.66666666666666
+          },
+          "lifetime": {
+            "units": 90,
+            "minor": 20580,
+            "sales": 9,
+            "meanMinor": 228.66666666666666
+          }
+        }
+      ],
+      "residents": {
+        "units": 151,
+        "minor": 26866
+      },
+      "municipal": {
+        "units": 7,
+        "minor": 4900
+      },
+      "exports": {
+        "units": 1713,
+        "minor": 335047
+      },
+      "province": {
+        "units": 0,
+        "minor": 0
+      },
+      "imports": {
+        "units": 0,
+        "minor": 0
+      },
+      "seed": 42,
+      "profile": "real-economy-v1-4",
+      "stateHash": "7cdeb5206a4a89ecef96d05a56eadac60d2b940c32c76d295416db92aa89b8a8",
+      "controllerStateHash": "4f163323ea746c7eb49978dfa291670e6dc0cd9d9ed406527e14126cfba56de7",
+      "population": 56,
+      "produced": 2114,
+      "contracts": 44,
+      "localContracts": 16,
+      "pickupLots": 0
+    }
+  },
+  "prepared": {
+    "case": "TutorialProbe --case opening",
+    "tick": 388,
+    "product": "wood",
+    "offered": 6,
+    "unitsCollected": 4,
+    "minorPaid": 260,
+    "remotePickupRejected": true
+  },
+  "labSmoke": {
+    "status": "succeeded",
+    "ticks": 120,
+    "treasuryMinor": 644000,
+    "population": 32,
+    "municipalMinor": 644000,
+    "activeProductions": 0,
+    "constructed": 0,
+    "existing": 4,
+    "profile": "real-economy-v1-4",
+    "scenario": "long_tract_v3",
+    "timing": {
+      "simulationSeconds": 2.2275325,
+      "exportSeconds": 0.6973571000000001,
+      "ticksPerSecond30": null,
+      "ticksPerSecond60": null
+    },
+    "pauseCancel": true,
+    "timeoutTick": 568
+  }
+}

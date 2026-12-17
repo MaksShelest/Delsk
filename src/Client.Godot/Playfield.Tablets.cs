@@ -141,6 +141,10 @@ public partial class Playfield
         {
             long shop=view.Buildings.FirstOrDefault(b=>b.Kind==BuildingKind.Shop)?.Id.Value??0;
             _exchangeTablet=new(_scenario,_language,_capitalPreferences,_marketPreferences,shop,Submit,_tabletState.Kind==TabletKind.Market,a=>_session.Engine.AccessFor(_human,a),_friendly);
+            _exchangeTablet.Market.GuideRequested += ShowGuideTo;
+            if (_scenario.Economy?.StartingSpecializations?.Opening is not null)
+                _exchangeTablet.SelectPage(_tabletState.EnterpriseId == shop && shop != 0 ? 3 :
+                    TabletState.IsCapital(_scenario,view.Participant.Position) ? 0 : 1);
             _capitalTablet=_exchangeTablet.Capital;_marketTablet=_exchangeTablet.Market;_tabletPanel.Body.AddChild(_exchangeTablet);
         }
         else
@@ -253,6 +257,8 @@ public partial class Playfield
         if (!_tabletState.IsOpen || _surface != Surface.Play) return;
         if (_tabletPanel is null) RebuildTablet();
         _cityMapPanel?.ShowData(CityMap.Read(Presentation.Read(_scenario,_session.Engine,_human.Value),view),view,WaitingCommand);
+        if (_exchangeTablet is { } exchange && _scenario.Economy?.StartingSpecializations?.Opening is not null)
+            exchange.ShowPrices(view, _session.Engine.LocalPrices());
         _exchangeTablet?.ShowHeader(view,WaitingCommand);
         _capitalTablet?.ShowData(view,_session.Engine.CapitalTradingOf(_human),WaitingCommand,_session.Paused);
         _marketTablet?.ShowData(view,WaitingCommand);

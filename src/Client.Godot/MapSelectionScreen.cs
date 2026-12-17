@@ -17,6 +17,8 @@ public partial class MapSelectionScreen : ColorRect
     public event System.Action<string>? UserMapEdit;
     public event System.Action? SettingsRequested;
     public string SelectedMap { get; private set; }
+    public Func<string, ScenarioDefinition>? UserPreview { get; set; }
+    public string? PreliminaryIndustry { get; private set; }
     public string? SelectedIndustry { get; private set; }
     public string WorldName => _worldName.Text.Trim();
     public string SeedText => _seed.Text.Trim();
@@ -454,30 +456,31 @@ public partial class MapSelectionScreen : ColorRect
     public void EnsureSpecialization(System.Action next, System.Action cancel)
     {
         if (SelectedIndustry is { Length: > 0 } || !UserMapsNeedSpecialization()) { next(); return; }
-        ShowSpecialization(next, cancel, PlayMaps.CompactValley);
+        ShowSpecialization(next, cancel, PlayMaps.CompactValley,MapHandoff.Play);
     }
     private void BeginChosen(System.Action next)
     {
         if (!_previewAvailable) return;
-        if (!SpecializationFor(SelectedMap)) { SelectedIndustry = null; next(); return; }
+        if (!SpecializationFor(SelectedMap)) { PreliminaryIndustry = SelectedIndustry = null; next(); return; }
         ShowSpecialization(next, null, SelectedMap);
     }
     private void BeginUserMap(string path)
     {
-        if (UserMapsNeedSpecialization()) ShowSpecialization(() => UserMapChosen?.Invoke(path), null, PlayMaps.CompactValley);
-        else { SelectedIndustry = null; UserMapChosen?.Invoke(path); }
+        if (UserMapsNeedSpecialization()) ShowSpecialization(() => UserMapChosen?.Invoke(path), null, PlayMaps.CompactValley,path);
+        else { PreliminaryIndustry = SelectedIndustry = null; UserMapChosen?.Invoke(path); }
     }
     private bool SpecializationFor(string key) => TrySetup(key, out _, out var scenario) && scenario.Economy?.StartingSpecializations is { Version: 1, Enabled: true };
     private bool UserMapsNeedSpecialization() => SpecializationFor(PlayMaps.CompactValley);
-    private void ShowSpecialization(System.Action next, System.Action? cancel, string map)
+    private void ShowSpecialization(System.Action next, System.Action? cancel, string map, string? userPath=null)
     {
         CloseCatalog();
         CloseSpecialization();
-        bool grants=PreviewScenario(map).Economy?.ProvincialSupport is { Applies: true };
-        var screen = new SpecializationScreen(_language,_friendly,grants);
+        var preview = userPath is not null && UserPreview is not null ? UserPreview(userPath) : PreviewScenario(map);
+        bool grants=preview.Economy?.ProvincialSupport is { Applies: true };
+        var screen = new SpecializationScreen(_language,_friendly,grants,preview);
         _specialization = screen;
-        screen.Confirmed += industry => { SelectedIndustry = industry; CloseSpecialization(); next(); };
-        screen.Cancelled += () => { SelectedIndustry = null; CloseSpecialization(); cancel?.Invoke(); };
+        screen.Confirmed += industry => { SelectedIndustry = industry; PreliminaryIndustry = screen.Preliminary; CloseSpecialization(); next(); };
+        screen.Cancelled += () => { PreliminaryIndustry = SelectedIndustry = null; CloseSpecialization(); cancel?.Invoke(); };
         AddChild(screen);
     }
     private void CloseSpecialization()

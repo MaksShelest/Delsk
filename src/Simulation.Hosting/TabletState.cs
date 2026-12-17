@@ -17,7 +17,7 @@ public sealed class TabletState
 
     public bool OpenCapital(PlayerView view, ScenarioDefinition scenario)
     {
-        if (!IsCapital(scenario, view.Participant.Position)) return false;
+        if (scenario.Economy?.StartingSpecializations?.Opening is null && !IsCapital(scenario, view.Participant.Position)) return false;
         Open(TabletKind.Capital, view.Participant.Position, 0); return true;
     }
     public bool OpenEnterprise(PlayerView view, long id)
@@ -43,7 +43,9 @@ public sealed class TabletState
     }
     public bool OpenMarket(PlayerView view, ScenarioDefinition scenario, long shop = 0)
     {
-        if (shop == 0 ? !IsCapital(scenario, view.Participant.Position) :
+        bool remote = scenario.Economy?.StartingSpecializations?.Opening is not null;
+        if (shop == 0 ? !remote && !IsCapital(scenario, view.Participant.Position) :
+            remote ? view.Market?.Shops.Any(s => s.Id.Value == shop) != true :
             view.Market?.Shops.Any(s => s.Id.Value == shop && s.Footprint.Contains(view.Participant.Position)) != true) return false;
         Open(TabletKind.Market, view.Participant.Position, shop); return true;
     }
@@ -61,6 +63,7 @@ public sealed class TabletState
     {
         if (!IsOpen) return false;
         if (Kind is TabletKind.Player or TabletKind.CityMap or TabletKind.Notices or TabletKind.Tutorial) return true;
+        if (Kind is TabletKind.Market or TabletKind.Capital && scenario.Economy?.StartingSpecializations?.Opening is not null) return true;
         if (Kind == TabletKind.Object)
         {
             bool available = view.Participant.Position == Location&&(_objectKind=="building"?view.Buildings.Any(b=>b.Id.Value==EnterpriseId):true);

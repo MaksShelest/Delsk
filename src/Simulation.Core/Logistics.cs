@@ -121,6 +121,8 @@ public sealed partial class SimulationEngine
         if (index < 0) throw new RuleViolation("NoActiveContract");
         var d = _deliveryContracts[index];
         long quantity = Math.Min(source.Free(d.ItemId), Math.Min(d.UnprovidedQuantity, l.CargoCapacity / _items[d.ItemId].UnitVolume));
+        if (_config.Economy?.StartingSpecializations?.Opening is not null)
+            quantity = ProvincialSellable(l.Owner, d.ItemId, quantity);
         if (quantity <= 0) throw new RuleViolation(d.UnprovidedQuantity == 0 ? "NoUnassignedQuota" : "NoStock");
         Cell[] path = _map.FindPath(source.Position, d.Position);
         long leg = Math.Max(1, UsesAcceleratedMovement?FreightTravelTicks(l,path):checked((path.Length - 1L) * Logistics.MoveTicksPerCell));

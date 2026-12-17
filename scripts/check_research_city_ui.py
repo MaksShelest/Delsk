@@ -14,7 +14,7 @@ from research_lab_launch import prepare
 
 TRACT = 'scenarios/vnext/long-tract-v3.json'
 FIRST = 'scenarios/vnext/long-tract-v1.json'
-CURRENT = 'real-economy-v1-3'
+CURRENT = 'real-economy-v1-4'
 
 
 def verify_statuses(page):
@@ -44,7 +44,7 @@ def measure_run(page, lab, out):
     page.wait_for_selector('#live-progress')
     page.click('nav [data-page=queue]')
     page.wait_for_selector('#active-run .run-rates div:nth-child(2) strong:has-text("тик/с")', timeout=180000)
-    assert 'Реалистичная экономика 1.3' in page.inner_text('#active-run')
+    assert 'Реалистичная экономика 1.4' in page.inner_text('#active-run')
     assert 'Длинный тракт' in page.inner_text('#active-run')
     assert 'Ограничение времени: выключено' in page.inner_text('#active-run')
     page.wait_for_selector('#active-run .speed-graph')
@@ -79,7 +79,7 @@ def check(page, lab, out, live):
         assert data['electionPolicy']==dict(human='algorithmic',ballot='self',continueAfterVictory=True)
         assert page.get_attribute('#lab-state', 'data-ok')=='true'
         review = page.inner_text('#city-summary')
-        for label in ['Длинный тракт · Версия 3 · 120 × 28', 'Реалистичная экономика 1.3', 'Актуальная',
+        for label in ['Длинный тракт · Версия 3 · 120 × 28', 'Реалистичная экономика 1.4', 'Актуальная',
                       '3 NPC', 'Алгоритмические', '42']:
             assert label in review, label
 
@@ -92,7 +92,7 @@ def check(page, lab, out, live):
         measure_run(page, lab, out)
         return
     assert page.locator('#city-profile option:not([hidden])').evaluate_all('opts=>opts.map(o=>o.value)')==[
-        CURRENT, 'real-economy-v1-2','real-economy-v1-1','real-economy-v1','ordinary-current','custom']
+        CURRENT, 'real-economy-v1-3','real-economy-v1-2','real-economy-v1-1','real-economy-v1','ordinary-current','custom']
     assert page.locator('#extra-profiles details').count()==3
     assert page.locator('#extra-profiles details[open]').count()==0
     assert 'Лесной край' in page.text_content('#extra-profiles')
@@ -106,6 +106,15 @@ def check(page, lab, out, live):
     page.click('#machine-plan>summary')
     page.click('#group-actors>summary')
     page.locator('#group-actors').screenshot(path=out/'lab-people.jpg', quality=89)
+    page.click('#opening-options>summary')
+    page.click('#opening-preview')
+    page.wait_for_selector('#opening-rows tr:nth-child(5)')
+    page.locator('#opening-options').screenshot(path=out/'lab-opening.jpg', quality=92)
+    page.click('#opening-freeze')
+    assert len(plan()['opening']['frozen']) == 4
+    page.wait_for_selector('#opening-rows tr:nth-child(5)')
+    page.click('#opening-freeze')
+    page.click('#opening-options>summary')
     page.click('#first-person>summary')
     for i in [0,1]:
         page.click(f'#actor-editor details[data-member="{i}"]>summary')
@@ -292,7 +301,7 @@ def check(page, lab, out, live):
 def check_history(page, lab, out):
     """Только готовая пара из check_research_lab_city.py --versions. Отдельно проверяем браузерные загрузки."""
     series = next(s for s in lab.series if s['plan']['id'] == 'e55-versions')
-    job = next(j for j in series['jobs'] if j['factors']['profile'] == CURRENT and j['status'] == 'succeeded')
+    job = next(j for j in series['jobs'] if j['factors']['profile'] == 'real-economy-v1-3' and j['status'] == 'succeeded')
     page.click('nav [data-page=catalog]')
     page.wait_for_selector('input[name=series]')
     page.evaluate('([id,job])=>window.openStudy(id,job)', [series['id'],job['id']])

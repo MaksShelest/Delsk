@@ -49,6 +49,15 @@
 </details>
 <details class="design-group" id="group-actors"><summary>Участники исследования<span id="sum-actors"></span></summary>
 <label>Сложность NPC<select id="city-difficulty"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label>
+<details class="person" id="opening-options"><summary>Стартовые отрасли и помощь <span id="opening-status"></span></summary>
+<div class="npc-block"><div class="form-grid">
+<label>Распределение<select id="opening-mode"><option value="economic">Экономический выбор</option><option value="balanced">Сбалансированное</option><option value="random">Случайное по seed</option><option value="manual">Ручные назначения</option></select></label>
+<label>Предел помощи, %<input type="number" id="opening-cap" value="120" min="100" max="120" step="1"></label>
+<label><input type="checkbox" id="opening-bonus" checked> Дополнительное сырьё</label>
+<label><input type="checkbox" id="opening-pin"> Задать отрасль №1 вручную</label>
+</div><p>Назначения в карточках участников имеют приоритет. Помощь зависит от числа конкурентов после окончательного выбора. Первый вариант и первый seed можно проверить до запуска.</p>
+<div class="actions"><button type="button" id="opening-preview">Показать состав</button><button type="button" id="opening-freeze" disabled>Зафиксировать состав</button></div>
+<div id="opening-rows" aria-live="polite"></div></div></details>
 <details class="person" id="first-person"><summary id="first-summary">№1 · Ваш персонаж</summary>
 <div class="npc-block"><div class="form-grid"><label>Участник №1<select id="city-human"><option value="algorithmic">Алгоритмическое управление</option><option value="ballot-only">Пассивный · только голосование</option></select></label><label>Стартовая отрасль<select id="city-industry"><option value="woodworking">Деревообработка</option><option value="food">Пища</option><option value="dairy">Молочное производство</option><option value="materials">Строительные материалы</option></select></label><label class="inline"><input id="city-auto" type="checkbox" checked>Автоматическое голосование</label><label>Кандидат<select id="city-candidate"></select></label></div>
 <p>Участник №1 входит в общее число предпринимателей. В пассивном режиме он только голосует.</p></div></details>

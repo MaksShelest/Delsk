@@ -236,7 +236,7 @@ def single_changes(axes):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design', 'opening'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if type(plan['version']) is not int or plan['version'] != 1 or not isinstance(plan['id'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', str(plan['id'])):
         raise ValueError('Invalid plan version/id')
@@ -424,7 +424,30 @@ def expand(plan, workspace):
         if 'npc' in e and isinstance(e['npc'].get('baseWageMinor'),int) and isinstance(e['npc'].get('maximumWageMinor'),int) and e['npc']['baseWageMinor']>e['npc']['maximumWageMinor']:
             raise ValueError('Целевая ставка NPC выше записанного в профиле предела')
         options = dict(npcCount=ordinary_count,difficulty=ordinary_difficulty) if ordinary else None
-        if options is not None and industry is not None:
+        opening = e.get('world', {}).get('rules', {}).get('startingSpecializations') or {}
+        if options is not None and opening.get('opening'):
+            start = plan.get('opening', {})
+            fields(start, ['mode', 'maximumPercent', 'bonus', 'pinFirst', 'frozen'], [])
+            mode, cap = start.get('mode', 'economic'), start.get('maximumPercent', 120)
+            if (mode not in ('economic', 'balanced', 'random', 'manual') or not integer(cap,100,120)
+                    or any(type(start[k]) is not bool for k in ('bonus','pinFirst') if k in start)):
+                raise ValueError('Проверьте режим и предел поддержки от 100 до 120%')
+            options.update(specializationMode=mode, maximumSupportPercent=cap if start.get('bonus',True) else 100)
+            frozen = start.get('frozen', [])
+            if (not isinstance(frozen, list) or frozen and len(frozen) != ordinary_count+1 or
+                    any(v not in ('dairy','food','materials','woodworking') for v in frozen)):
+                raise ValueError('Состав изменился. Снимите фиксацию или обновите назначения.')
+            pins = dict(enumerate(frozen,1))
+            if industry and (start.get('pinFirst') or mode == 'manual' and not frozen):
+                pins[1] = industry
+            pins.update({a['actorId']:a['industry'] for a in (c or {}).get('researchActors', []) if a.get('industry')})
+            if mode == 'manual' and len(pins) != ordinary_count+1:
+                raise ValueError('Укажите отрасли каждого участника или зафиксируйте состав')
+            if pins:
+                options['specializationRoster'] = [dict(actorId=k,industryId=v) for k,v in sorted(pins.items())]
+        elif 'opening' in plan:
+            raise ValueError('Выбор специализаций требует профиль 1.4')
+        elif options is not None and industry is not None:
             options['startingIndustry'] = industry
         if options is not None and production_policy != 'control':
             options['npcProductionPolicy'] = production_policy
@@ -873,7 +896,9 @@ class Lab:
             self.wake.notify_all()
             return self.resource_status()
 
-    def enqueue(self, plan):
+    def enqueue(self, plan, *, preview_opening=False):
+        if preview_opening and (not isinstance(plan,dict) or 'ordinaryNpcCount' not in plan or 'hiring' in plan):
+            raise ValueError('Выберите обычную партию')
         if isinstance(plan, dict) and 'hiring' in plan:
             from research_hiring import enqueue
             return enqueue(self, plan)
@@ -909,6 +934,12 @@ class Lab:
                 if code:
                     detail = (stage/'checks'/('validate-'+arm['id']+'.stderr.log'))
                     raise ValueError('Runner rejected '+arm['id']+': '+(detail.read_text(encoding='utf-8')[-3000:] if detail.exists() else str(code)))
+                if preview_opening:
+                    log = (stage/'checks'/('validate-'+arm['id']+'.stdout.log')).read_text(encoding='utf-8')
+                    row = next((line[8:] for line in log.splitlines() if line.startswith('OPENING ')), None)
+                    if not row:
+                        raise ValueError('Предпросмотр недоступен для этой версии экономики')
+                    return json.loads(row)
             key = plan['id'] + '-' + uuid.uuid4().hex[:10]
             folder = self.workspace/key
             folder.mkdir()

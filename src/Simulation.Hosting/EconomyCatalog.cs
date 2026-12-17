@@ -51,6 +51,7 @@ public static class EconomyCatalog
             VNextI6C8DBalanceProfile.ProfileId => control,
             RealEconomyV1.ProfileId => RealEconomyV1.Create(control),
             RealEconomyV12.ProfileId => RealEconomyV12.Create(control),
+            RealEconomyV14.ProfileId => RealEconomyV14.Create(control),
             RealEconomyV13.ProfileId => RealEconomyV13.Create(control),
             RealEconomyV11.ProfileId => RealEconomyV11.Create(control),
             _ => throw new InvalidOperationException("Unsupported ordinary economy " + selected.Id)

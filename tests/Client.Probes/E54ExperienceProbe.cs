@@ -124,10 +124,10 @@ public partial class E54ExperienceProbe : Control
         await Click("ChooseMap");
         await Shot("maps");
         await Click("SelectMap_" + (_living?"long-tract-v3":PlayMaps.LongTractV2));
-        if(!before&&!_living)
+        if(!before || _living)
         {
             var profile=Find<OptionButton>("NewGameEconomy");
-            var index=profile.GetItemIndex(3);
+            var index=profile.GetItemIndex(_living ? 4 : 3);
             profile.Select(index);
             profile.EmitSignal(OptionButton.SignalName.ItemSelected,(long)index);
         }

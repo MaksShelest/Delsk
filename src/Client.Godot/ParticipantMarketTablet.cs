@@ -19,6 +19,12 @@ public partial class ParticipantMarketTablet : VBoxContainer
     private readonly Label _intro;
     private readonly bool _friendly;
     private readonly System.Func<GameAction,ActionAccess>? _access;
+    public event Action<Cell>? GuideRequested;
+    public LocalPrice[] Prices { get; set; } = [];
+    private bool Opening => _scenario.Economy?.StartingSpecializations?.Opening is not null;
+    private readonly Label _advice = GameUi.Text(), _address = GameUi.Text();
+    private Button? _average;
+    private readonly Dictionary<long,Cell> _pickupLocations = [];
     private int _page;
     public void ShowPage(int page){_page=Math.Clamp(page,0,3);ApplyPage();}
     private void ApplyPage()
@@ -26,6 +32,8 @@ public partial class ParticipantMarketTablet : VBoxContainer
         _filters.Visible=_rows.Visible=_selected.Visible=_bidActions.Visible=_page==0;_inputs.Visible=_page<3;_price.Visible=_priceLabel.Visible=_page is 0 or 2;
         _pickups.Visible=_pickupTitle.Visible=_page==1;_history.Visible=_page==3;
         if(_friendly)_intro.Visible=_page==0;
+        if (_selected.GetParent() is Control panel) panel.Visible=_page==0;
+        _reason.Visible=_page==0;
         bool owns=_view?.Buildings.Any(b=>b.Id.Value==_shop && b.Kind==BuildingKind.Shop)??false;
         _ownOffers.Visible=_page==2;if(_ownOffers.GetParent() is Control ownShell)ownShell.Visible=_ownOffers.Visible;
         _seller.Visible=_page==2 && owns;if(_seller.GetParent() is Control shell)shell.Visible=_seller.Visible;_emptyOwn.Visible=_page==2 && !owns;
@@ -63,6 +71,8 @@ public partial class ParticipantMarketTablet : VBoxContainer
         _access=access;_item = scenario.Items[0].Id; _price.Value = scenario.Items[0].BasePriceMinor / 100d;
         AddChild(_intro=new Label { Text = friendly?L("Для торговли нужна своя лавка. Заберите оплаченные покупки до срока.","You need your own shop to trade. Collect paid purchases before the deadline.") : L("Выберите товар и максимальную цену. Оплаченную покупку нужно забрать до срока; для торговли требуется своя лавка.",
             "Choose goods and your maximum price. Successful purchases must be collected before their deadline. Your own shop is needed to trade."), AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        if (Opening) _intro.Text=L("Местные лоты · заявка из любой точки. Для получения нужен рейс к продавцу.",
+            "Local listings · bid anywhere. Collect at the seller’s stall.");
         var filters = TabletDesign.Flow();_filters=filters; AddChild(filters);
         var items = new[] { "" }.Concat(scenario.Items.Select(i => i.Id)).ToArray();
         var filter = new OptionButton { FocusMode = FocusModeEnum.None };
@@ -79,6 +89,10 @@ public partial class ParticipantMarketTablet : VBoxContainer
         AddChild(GameUi.Card(_selected));AddChild(_reason);
         var actions = TabletDesign.Flow();_bidActions=actions; AddChild(actions);
         _buy = Action(actions, L("Подать заявку", "Request goods"), () => _submit(PlayerDesk.Bid(_offer, Quantity, Price)));
+        _buy.Name="MarketRequest";
+        if (Opening) Action(actions,L("Показать на карте","Show on map"),()=>{
+            if (_view?.Market?.Offers.FirstOrDefault(o=>o.Id==_offer) is { } o) GuideRequested?.Invoke(o.Position);
+        },false).Name="MarketRoute";
         _raise = Action(actions, L("Повысить ставку до цены", "Raise bid to price"), () => {
             var offer = _view?.Market?.Offers.SingleOrDefault(o => o.Id == _offer);
             if (offer is not null) _submit(PlayerDesk.RaiseBid(_offer, offer.Round, Price)); });
@@ -86,17 +100,43 @@ public partial class ParticipantMarketTablet : VBoxContainer
         _quantity.Changed += _ => UpdateActions(); _price.ValueChanged += _ => UpdateActions();
         AddChild(_rows);
         AddChild(TabletDesign.Wrap(_ownOffers));AddChild(TabletDesign.Wrap(_seller));
-        _seller.AddChild(new Label { Text = L("Мой источник лота · свободный запас здания", "My lot source · free building stock") });
+        if (Opening)
+        {
+            _seller.AddChild(_address);
+            Action(_seller,L("Показать на карте","Show on map"),()=>{
+                if (Source() is {} storage) GuideRequested?.Invoke(storage.Position);
+            },false).Name="StallRoute";
+        }
+        else _seller.AddChild(new Label { Text = L("Мой источник лота · свободный запас здания", "My lot source · free building stock") });
+        _source.Visible=!Opening;
         _seller.AddChild(_source);_source.ItemSelected+=_=>UpdateActions();
         var goods = TabletDesign.Flow(); _seller.AddChild(goods);
         var goodsList = new OptionButton { FocusMode = FocusModeEnum.None };
         foreach (var item in scenario.Items) goodsList.AddItem(PlayerText.Item(language, item.Id));
         goodsList.ItemSelected += i => { _item = scenario.Items[(int)i].Id; _price.Value = scenario.Items[(int)i].BasePriceMinor / 100d; Refresh(); };
+        goodsList.Name="StallItem";
         goods.AddChild(goodsList);
         _deposit = Action(goods, L("Положить из рюкзака", "Deposit from backpack"), () => Transfer(true));
         _take = Action(goods, L("Забрать в рюкзак", "Take to backpack"), () => Transfer(false));
         _publish = Action(goods, L("Опубликовать лот", "Publish lot"), () => _submit(PlayerDesk.PublishLot(_shop, _item, Quantity, Price,Source()?.Id.Value??0)));
+        _publish.Name="MarketPublish";
         _seller.AddChild(_stock);
+        if (Opening)
+        {
+            var prices=TabletDesign.Flow();
+            _seller.AddChild(prices);
+            _average=Action(prices,L("По средней цене","Use average"),()=>{
+                var stats=Prices.Single(p=>p.ItemId==_item);
+                if ((stats.Recent.MeanMinor??stats.Lifetime.MeanMinor) is { } mean)
+                    _price.Value=(double)decimal.Round(mean,0,MidpointRounding.AwayFromZero)/100;
+            },false);
+            Action(prices,L("Своя цена","Custom price"),()=>{
+                _price.GetLineEdit().GrabFocus();
+                _price.GetLineEdit().SelectAll();
+            },false);
+            _seller.AddChild(_advice);
+            MoveChild(_seller.GetParent(),_ownOffers.GetParent().GetIndex());
+        }
         _emptyOwn=new Label{Text=L("Чтобы публиковать лоты, откройте свою лавочку. Уже заключённые обязательства сохраняются.","Open your own shop to publish lots. Existing obligations remain valid."),AutowrapMode=TextServer.AutowrapMode.WordSmart};AddChild(_emptyOwn);
         _pickupTitle=new Label { Text = L("Мои покупки: физическое получение", "My purchases: physical pickup") };AddChild(_pickupTitle);
         AddChild(_pickups); AddChild(_history);TabletDesign.CompactInputs(this);ApplyPage();
@@ -130,7 +170,7 @@ public partial class ParticipantMarketTablet : VBoxContainer
     private void Refresh()
     {
         if (_view?.Market is not { } market) return;
-        string key = _preferences.ItemId + _preferences.HighestPriceFirst + string.Join(';', market.Offers.Select(o => $"{o.Id}:{o.Status}:{o.Round}:{o.AllocatedQuantity}:" + string.Join(',',o.Bids))) +
+        string key = _preferences.ItemId + _preferences.HighestPriceFirst + string.Join(';', market.Offers.Select(o => $"{o.Id}:{o.Status}:{o.Quantity}:{o.BasePriceMinor}:{o.Round}:{o.AllocatedQuantity}:" + string.Join(',',o.Bids))) +
             string.Join(';', market.Allocations.Select(a => $"{a.Id}:{a.Status}:{a.CollectedQuantity}"));
         if (key != _key)
         {
@@ -138,10 +178,27 @@ public partial class ParticipantMarketTablet : VBoxContainer
             foreach(Node n in _ownOffers.GetChildren()){_ownOffers.RemoveChild(n);n.QueueFree();}
             _ownOffers.AddChild(TabletDesign.Heading(L("Мои опубликованные лоты","My published lots"),22));
             var mine=market.Offers.Where(o=>o.Seller==_view.Participant.Id).ToArray();
-            foreach(var own in mine)_ownOffers.AddChild(new Label{Text=PlayerText.Item(_language,own.ItemId)+" ×"+own.Quantity+" · "+PlayerText.Money(own.BasePriceMinor, _language)+" · "+(own.Status==MarketOfferStatus.Closed?L("Закрыт","Closed"):own.Status==MarketOfferStatus.Auction?L("Аукцион","Auction"):L("Сбор заявок","Collecting requests")),AutowrapMode=TextServer.AutowrapMode.WordSmart});
+            foreach(var own in mine.Where(o=>!Opening||o.Status!=MarketOfferStatus.Closed))
+            {
+                _ownOffers.AddChild(new Label{Text=PlayerText.Item(_language,own.ItemId)+" ×"+own.Quantity+" · "+PlayerText.Money(own.BasePriceMinor, _language)+" · "+(own.Status==MarketOfferStatus.Closed?L("Закрыт","Closed"):own.Status==MarketOfferStatus.Auction?L("Аукцион","Auction"):L("Сбор заявок","Collecting requests")),AutowrapMode=TextServer.AutowrapMode.WordSmart});
+                if (Opening && own.Status == MarketOfferStatus.Collecting && own.Bids.IsEmpty)
+                {
+                    var manage=TabletDesign.Flow();
+                    _ownOffers.AddChild(manage);
+                    Action(manage,L("Изменить по полям выше","Apply amount and price above"),()=>
+                        _submit(new(ActionKind.ChangeSellOffer,MarketOfferId:own.Id,Quantity:Quantity,UnitPriceMinor:Price)));
+                    Action(manage,L("Снять лот","Withdraw listing"),()=>
+                        _submit(new(ActionKind.ChangeSellOffer,MarketOfferId:own.Id)));
+                }
+                else if (Opening) _ownOffers.AddChild(GameUi.Hint(L("Заявки приняты. Цена и объём зафиксированы.","Bids placed. The terms are locked.")));
+            }
+            if (Opening)
+                foreach (var a in market.Allocations.Where(a=>a.Seller==_view.Participant.Id && a.RemainingQuantity>0))
+                    _ownOffers.AddChild(GameUi.Hint(L("Ждёт выдачи · ","Awaiting pickup · ")+PlayerText.Item(_language,a.ItemId)+" ×"+a.RemainingQuantity+
+                        " · "+WorldSkins.ActorName(a.Buyer.Value,_language)));
             if(mine.Length==0)_ownOffers.AddChild(new Label{Text=L("Вы ещё не публиковали лоты.","You have not published any lots yet.")});
             foreach (Node n in _rows.GetChildren()){_rows.RemoveChild(n);n.QueueFree();}
-            var offers = market.Offers.Where(o => (_preferences.ItemId.Length == 0 || o.ItemId == _preferences.ItemId));
+            var offers = market.Offers.Where(o => (!Opening || o.Status!=MarketOfferStatus.Closed) && (_preferences.ItemId.Length == 0 || o.ItemId == _preferences.ItemId));
             offers = _preferences.HighestPriceFirst ? offers.OrderByDescending(o => o.BasePriceMinor).ThenBy(o => o.Id) : offers.OrderBy(o => o.BasePriceMinor).ThenBy(o => o.Id);
             foreach (var offer in offers)
             {
@@ -175,9 +232,19 @@ public partial class ParticipantMarketTablet : VBoxContainer
             if(!_pickupRows.TryGetValue(claim.Id,out var display))
             {
                 var body=new VBoxContainer();var row=new HBoxContainer();row.AddChild(TabletDesign.Art(claim.ItemId,new(42,42)));var text=GameUi.Text();row.AddChild(text);body.AddChild(row);
+                if (Opening) Action(body,L("Показать на карте","Show on map"),()=>{
+                    if (_pickupLocations.TryGetValue(claim.Id,out var position)) GuideRequested?.Invoke(position);
+                },false);
                 var collect=Action(body,L("Забрать","Collect"),()=>Collect(claim.Id));collect.Name="MarketCollect_"+claim.Id;var shell=GameUi.Card(body);_pickups.AddChild(shell);display=(shell,text,collect);_pickupRows.Add(claim.Id,display);
             }
             display.Text.Text=PlayerText.Item(_language,claim.ItemId)+" ×"+claim.RemainingQuantity+" · "+L("получить за ","collect within ")+GameDuration.Format(claim.DeadlineTick-_view.Tick,_language)+(offer is null?"":$" · ({offer.Position.X},{offer.Position.Z})");
+            if (Opening && _view.PurchaseGuides.FirstOrDefault(g=>g.PurchaseId==claim.Id) is {} guide)
+            {
+                _pickupLocations[claim.Id]=guide.Position;
+                display.Text.Text+="\n"+WorldSkins.ActorName(claim.Seller.Value,_language)+L(" · оплачено в резерв "," · in escrow ")+
+                    PlayerText.Money(claim.RemainingQuantity*claim.UnitPriceMinor,_language)+L(" · путь, клеток "," · route, cells ")+Math.Max(0,guide.Path.Length-1)+
+                    L(". Самовывоз или «Хозяйство → Доставка».",". Collect or use Business → Delivery.");
+            }
             display.Collect.TooltipText=L("Подойдите к месту выдачи. Количество ограничено выбранным значением и местом в рюкзаке.","Visit the pickup point. Collection is limited by the selected amount and backpack capacity.");_collectButtons.Add((claim.Id,display.Collect));
         }
         if(_collectButtons.Count==0&&_pickups.GetChildCount()==0)_pickups.AddChild(GameUi.Hint(L("Оплаченных покупок к выдаче нет.","No paid purchases awaiting collection.")));
@@ -205,6 +272,14 @@ public partial class ParticipantMarketTablet : VBoxContainer
         decimal remaining=_view.AvailableCashMinor+held-required;
         if(offer is not null && offer.Seller!=_view.Participant.Id && offer.Status!=MarketOfferStatus.Closed)
         {
+            if (Opening)
+            {
+                var cell=offer.Position;
+                var from=_view.Participant.Position;
+                _selected.Text+="\n"+L("Доступно ","Listed ")+offer.Quantity+" × "+PlayerText.Money(offer.BasePriceMinor,_language)+
+                    L(" · самовывоз "," · pickup ")+$"({cell.X}, {cell.Z})"+L(" · минимум клеток "," · at least ")+
+                    (Math.Abs(from.X-cell.X)+Math.Abs(from.Z-cell.Z));
+            }
             _selected.Text+="\n"+L("Уже в резерве ","Held ")+PlayerText.Money(held,_language)+
                 L(" · новый резерв "," · new hold ")+PlayerText.Money(required,_language)+
                 (remaining<0?L(" · не хватает "," · short "):L(" · останется "," · left "))+PlayerText.Money(Math.Abs(remaining),_language);
@@ -246,7 +321,7 @@ public partial class ParticipantMarketTablet : VBoxContainer
         var shop = _view.Buildings.SingleOrDefault(b => b.Id.Value == _shop && b.Kind == BuildingKind.Shop);
         ApplyPage();
         if (shop is null) return;
-        var sources=_view.Inventories.Where(i=>_view.Buildings.Any(b=>b.InputId==i.Id||b.OutputId==i.Id)).ToArray();
+        var sources=_view.Inventories.Where(i=>Opening?i.Id==shop.InputId:_view.Buildings.Any(b=>b.InputId==i.Id||b.OutputId==i.Id)).ToArray();
         string sourcesKey=string.Join(',',sources.Select(i=>i.Id.Value));
         if(sourcesKey!=_sourcesKey){_sourcesKey=sourcesKey;_source.Clear();foreach(var i in sources){_source.AddItem(GameUi.InventoryName(_view,i.Id.Value,_language));_source.SetItemMetadata(_source.ItemCount-1,i.Id.Value);}}
         var storage=Source();if(storage is null)return;
@@ -255,6 +330,28 @@ public partial class ParticipantMarketTablet : VBoxContainer
         long volume = _scenario.Items.Single(i=>i.Id==_item).UnitVolume;
         _stock.Text = PlayerText.Item(_language,_item) + L(" · свободно в источнике "," · free source stock ") + Free(storage) + L(" · в рюкзаке "," · backpack ") + Free(pack);
         _publish.Disabled = _pending || Free(storage)<Quantity || Denied(_publish,PlayerDesk.PublishLot(_shop,_item,Quantity,Price,storage.Id.Value));
+        if (Opening)
+        {
+            var stats=Prices.FirstOrDefault(p=>p.ItemId==_item);
+            var mean=stats?.Recent.MeanMinor??stats?.Lifetime.MeanMinor;
+            _average!.Disabled=!mean.HasValue;
+            string Money(decimal n)=>PlayerText.Money(n,_language);
+            _advice.Text=(mean.HasValue ? L("Средняя ","Average ")+Money(mean.Value)+
+                L(" · отклонение за единицу "," · difference per unit ")+Money(Price-mean.Value):
+                L("Мало данных о местных сделках. Смотрите «Справочник цен».","Limited local sales. See Price guide."))+
+                L("\nВыручка при полной продаже · ","\nRevenue if fully sold · ")+Money((decimal)Price*Quantity);
+            _address.Text=L("Торговая лавка I","Trading stall I")+$" · ({shop.Position.X}, {shop.Position.Z}) · "+
+                L("объём ","volume ")+storage.OccupiedVolume+"/"+storage.Capacity+
+                L(". Один вид в продаже. Привезите товар и разгрузите его здесь.",". One listed product. Bring and unload goods here.");
+            if (volume>storage.Capacity) _stock.Text+=L(" · единица не помещается в лавку"," · one unit exceeds stall capacity");
+            else if (volume>storage.Capacity-storage.OccupiedVolume-storage.ReservedCapacity)
+                _stock.Text+=L(" · нет места для пополнения"," · no room to restock");
+            if (market.Offers.Any(o=>o.Shop==shop.Id && o.ItemId!=_item && o.Status!=MarketOfferStatus.Closed))
+            {
+                _publish.Disabled=true;
+                _stock.Text+=L(" · сначала снимите другой товар"," · withdraw the other product first");
+            }
+        }
         _deposit.Disabled = _pending || _view.Participant.Busy || Free(pack)<Quantity || (Int128)Quantity*volume > storage.Capacity-storage.OccupiedVolume-storage.ReservedCapacity || Denied(_deposit,PlayerDesk.Transfer(pack.Id.Value,storage.Id.Value,_item,Quantity));
         _take.Disabled = _pending || _view.Participant.Busy || Free(storage)<Quantity || (Int128)Quantity*volume > pack.Capacity-pack.OccupiedVolume-pack.ReservedCapacity || Denied(_take,PlayerDesk.Transfer(storage.Id.Value,pack.Id.Value,_item,Quantity));
     }

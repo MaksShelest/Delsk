@@ -7,6 +7,99 @@ namespace Simulation.Tests;
 
 public class MarketTests
 {
+    private static ScenarioDefinition Stalls()
+    {
+        var s = Scenario();
+        return s with
+        {
+            Economy = new(StartingSpecializations:new(1, Opening:new())),
+            MaxTicks = 4000,
+            Items = [..s.Items, new("stone",3,100)],
+            BuildingTypes = [..s.BuildingTypes!.Select(t=>t with { Levels=[t.Levels[0] with { InputCapacity=50 }] })]
+        };
+    }
+
+    [Fact]
+    public void RemoteChangesKeepOneProductAndPhysicalClaimsAfterRestore()
+    {
+        var definition = Stalls();
+        var s = Stocked(definition);
+        LandContentFixtures.Move(s,new(0,0));
+        Assert.True(new TabletState().OpenMarket(PlayerDesk.Read(s.Engine,new(1)),definition));
+        var lot = Offer(s);
+        string Edit(long q) => LandContentFixtures.Reason(s,new(ActionKind.ChangeSellOffer,MarketOfferId:lot,Quantity:q,UnitPriceMinor:200));
+        Assert.Equal("ShopItemLimit",LandContentFixtures.Reason(s, new(ActionKind.CreateSellOffer,
+            Building:new(1),ItemId:"stone",Quantity:1,UnitPriceMinor:99)));
+        Assert.Equal("Accepted",Edit(10));
+        Assert.Equal(200,View(s,lot).BasePriceMinor);
+        Assert.Equal("Accepted",Edit(0));
+        Assert.Empty(s.Engine.Inspect().MarketOffers);
+        lot = Offer(s);
+        var left=Bid(s,lot,2,6);
+        var right=Bid(s,lot,3,7);
+        s.Step();
+        Assert.All(new[]{left,right},id=>Assert.Equal(ResultStatus.Accepted,s.Engine.Result(id)!.Status));
+        Assert.Equal("MarketBidPending",Edit(0));
+        s.AdvanceTo(View(s,lot).CutoffTick);
+        s = CheckpointStore.Decode(CheckpointStore.Encode(s));
+        var claim=s.Engine.Inspect().MarketAllocations.Single(a=>a.Buyer.Value==2);
+        Assert.Equal(15,s.Engine.Observe(new(1)).OwnInventories.Single(i=>i.Id==claim.SourceInventory).OccupiedVolume);
+        Assert.Null(s.Engine.LocalPrices().Single(p=>p.ItemId=="wood").Recent.MeanMinor);
+        Assert.NotEqual("Accepted",LandContentFixtures.Reason(s,PlayerDesk.CollectPurchase(claim.Id,4),2));
+        Assert.NotEqual("Accepted",LandContentFixtures.Reason(s,PlayerDesk.PublishLot(1,"wood",3,100)));
+        StorageC1Tests.Move(s,new(2,0),2);
+        Fixtures.Command(s,PlayerDesk.CollectPurchase(claim.Id,2),2);
+        Fixtures.Command(s,PlayerDesk.CollectPurchase(claim.Id,2),2);
+        Assert.Equal(new LocalTurnover(4,2000,1),s.Engine.LocalPrices()[0].Recent);
+        s.AdvanceTo(claim.DeadlineTick);
+        Assert.Equal(11,s.Engine.Observe(new(1)).OwnInventories.Single(i=>i.Id==claim.SourceInventory).OccupiedVolume);
+        Assert.Equal(new LocalTurnover(4,2000,1),s.Engine.LocalPrices()[0].Lifetime);
+        Assert.Equal("Accepted",LandContentFixtures.Reason(s,PlayerDesk.PublishLot(1,"wood",11,100)));
+        Assert.Equal(s.Engine.ComputeStateHash(),GameSession.Replay(definition,[..s.CommandTape],s.Engine.Tick).Engine.ComputeStateHash());
+    }
+
+    [Fact]
+    public void WeightedPricesUsePaidUnitsAndExpireOnTheExactTick()
+    {
+        var map=Scenario();
+        var definition=map with
+        {
+            MaxTicks=4000,
+            Participants=[..map.Participants.Select(p=>p with { CashMinor=50000,InventoryCapacity=200 })],
+            BuildingTypes=[..map.BuildingTypes!.Select(t=>t with { Levels=[t.Levels[0] with {InputCapacity=200}] })]
+        };
+        var s=new GameSession(new SimulationEngine(definition));
+        Assert.Equal("base",s.Engine.LocalPrices().Single().Source);
+        LandContentFixtures.Harvest(s,"wood",151);
+        LandContentFixtures.Move(s,new(2,0));
+        var own=s.Engine.Observe(new(1));
+        Fixtures.Command(s,PlayerDesk.Transfer(own.Participant.InventoryId.Value,own.OwnBuildings.Single().InputId.Value,"wood",151));
+        StorageC1Tests.Move(s,new(2,0),2);
+        long first=0;
+        foreach (var (quantity,price) in new[]{(100,200),(50,220),(1,1000)})
+        {
+            Fixtures.Command(s,PlayerDesk.PublishLot(1,"wood",quantity,price));
+            var lot=s.Engine.Inspect().MarketOffers.Last();
+            Assert.Equal(price,s.Engine.LocalPrices().Single().Ask);
+            Fixtures.Command(s,PlayerDesk.Bid(lot.Id,quantity,price),2);
+            s.AdvanceTo(lot.CutoffTick);
+            var claim=s.Engine.Inspect().MarketAllocations.Last();
+            Fixtures.Command(s,PlayerDesk.CollectPurchase(claim.Id,quantity),2);
+            if(first==0) first=s.Engine.Tick;
+        }
+        var stats=s.Engine.LocalPrices().Single();
+        Assert.Equal(new LocalTurnover(151,32000,3),stats.Recent);
+        Assert.Equal(32000m/151,stats.Recent.MeanMinor);
+        s=CheckpointStore.Decode(CheckpointStore.Encode(s));
+        Assert.Equal(stats,s.Engine.LocalPrices().Single());
+        s.AdvanceTo(first+1999);
+        Assert.Equal(stats,s.Engine.LocalPrices().Single());
+        s.AdvanceTo(first+2000);
+        Assert.Equal(new LocalTurnover(51,12000,2),s.Engine.LocalPrices().Single().Recent);
+        Assert.Equal(stats.Lifetime,s.Engine.LocalPrices().Single().Lifetime);
+        Assert.Equal(200m,s.Engine.LocalPrices().Single().PreviousMeanMinor);
+    }
+
     private static ScenarioDefinition Scenario()
     {
         using var stream = typeof(MarketTests).Assembly.GetManifestResourceStream("Fixture.market-window.json")!;

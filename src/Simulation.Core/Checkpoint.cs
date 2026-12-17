@@ -294,6 +294,7 @@ public sealed partial class SimulationEngine
                 IndexTradeCommand(command,r.AppliedTick);
         }
         foreach (string id in s.Pending) _pending.Add(_seenCommands[id]);
+        _localPrices.Clear(); _publicSales.Clear(); _saleCursor = _pickupCursor = _deliveryCursor = 0;
         _events.Clear(); ResetEventIndex(); _events.AddRange(s.Events);IndexImports();
         if(s.Flows.Any(f=>f.Imported!=ImportQuantity(f.ItemId)))throw new CheckpointException("InvalidImportFlow");
         RestoreMarket(s.MarketOffers, s.MarketAllocations, s.MarketRandom);

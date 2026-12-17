@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Serialization;
 
 namespace Simulation.Core;
 
@@ -8,21 +9,24 @@ namespace Simulation.Core;
 /// </summary>
 public sealed record StartingDirection(string IndustryId, string RecipeId, string InputItem, string OutputItem);
 
-public sealed record StartingSpecializationRules(int Version, bool Enabled = true)
+public sealed record StartingSpecializationRules(int Version, bool Enabled = true,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] OpeningRules? Opening = null)
 {
     public const int CurrentVersion = 1;
     public bool Applies => Version == CurrentVersion && Enabled;
     public void Validate()
     {
+        Opening?.Validate();
         if (Version != CurrentVersion) throw new ArgumentException("Starting specialization version is not supported");
     }
 }
 
-public sealed record StartingSpecializationAssignment(long ActorId, string IndustryId);
+public sealed record StartingSpecializationAssignment(long ActorId, string IndustryId,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] OpeningDecision? Decision = null);
 
 public sealed record StartingSpecializationState(long ActorId, string IndustryId, int SupportSlotsRemaining);
 
-public static class StartingSpecializations
+public static partial class StartingSpecializations
 {
     public static readonly StartingDirection[] Directions =
     [

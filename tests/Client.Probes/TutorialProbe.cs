@@ -112,6 +112,86 @@ public partial class TutorialProbe : Control
         if (View.Participant.Position != cell) Accepted(Session.Send(Human, PlayerDesk.Move(cell.X, cell.Z)));
         Check(View.Participant.Position == cell, "arrived " + cell);
     }
+    private static bool Opening => OS.GetCmdlineUserArgs().Contains("opening");
+
+    private async Task OpenStalls()
+    {
+        // Отдельный сеанс для двух операторов. Весь товар добыт и перевезён обычными командами.
+        var scenario=Session.Engine.Configuration();
+        var prepared=new GameSession(new SimulationEngine(scenario));
+        void Set(string key,object value)=>typeof(Playfield).GetField(key,Flags)!.SetValue(_game,value);
+        Set("_session",prepared);
+        Set("_scheduler",new TickScheduler(prepared));
+        prepared.SetPaused(true);
+        Call("RebuildChrome");
+        Call("Refresh");
+        await Frames();
+        var supplier=new ParticipantId(2);
+        PlayerView Supplier()=>PlayerDesk.Read(Session.Engine,supplier);
+        void Send(GameAction action)
+        {
+            var id=Session.Send(supplier,action);
+            Advance(()=>Session.Engine.Result(id)!=null && !Supplier().Participant.Busy && !Supplier().Transfers.Any());
+            var result=Session.Engine.Result(id);
+            Check(result?.Status==ResultStatus.Accepted, "supplier "+action.Kind+" "+result?.ReasonCode);
+        }
+        var shop=Supplier().Buildings.Single(s=>s.Kind==BuildingKind.Shop);
+        var own=View.Buildings.Single(s=>s.Kind==BuildingKind.Shop);
+        var node=scenario.ResourceNodes.Where(n=>n.ItemId=="wood" && n.Rules!.Public)
+            .OrderBy(n=>Math.Abs(n.Position.X-shop.Position.X)).First().Position;
+        Send(PlayerDesk.Move(node.X,node.Z));
+        Send(PlayerDesk.Harvest("wood",6));
+        Send(PlayerDesk.Move(shop.Position.X,shop.Position.Z));
+        Send(PlayerDesk.Transfer(Supplier().Participant.InventoryId.Value,shop.InputId.Value,"wood",6));
+        Move(node);
+        Accepted(Session.Send(Human,PlayerDesk.Harvest("wood",3)));
+        Move(own.Position);
+        Accepted(Session.Send(Human,PlayerDesk.Transfer(View.Participant.InventoryId.Value,own.InputId.Value,"wood",3)));
+        Move(View.ProductionContent!.Terminal);
+        Move(node);
+        await Click("HudTablet");
+        await Click("PlayerSell");
+        await Frames();
+        await Click("ExchangePage3");
+        await Shot("stall");
+        await Click("MarketPublish");
+        Accepted();
+        UiNavigation.Reveal(VisibleNodes<Button>(_game).Single(b=>b.Text=="Снять лот"));
+        await Shot("listing");
+        await Click("ExchangePage7");
+        UiNavigation.Reveal(VisibleNodes<Label>(_game).Single(l=>l.Text.StartsWith("Источники · ")));
+        await Shot("guide");
+        await Click("ExchangePage8");
+        await Frames();
+        Send(PlayerDesk.PublishLot(shop.Id.Value,"wood",6,65));
+        await Click("ExchangePage1");
+        await Click("MarketSelect_"+View.Market!.Offers.Single(o=>o.Seller==supplier).Id);
+        VisibleNodes<QuantityInput>(_game).First().Value=4;
+        await Shot("remote");
+        await Click("MarketRequest");
+        Accepted();
+        Advance(()=>View.Market!.Allocations.Any(a=>a.Buyer==Human));
+        await Click("ExchangePage2");
+        var claim=View.Market!.Allocations.Single(a=>a.Buyer==Human);
+        Check(Find<Button>("MarketCollect_"+claim.Id).Disabled,"no remote pickup");
+        await Shot("reserved");
+        Call("CloseTablet");
+        Move(shop.Position);
+        Call("OpenExchangeOrMap");
+        await Frames();
+        await Click("ExchangePage2");
+        VisibleNodes<QuantityInput>(_game).First().Value=4;
+        await Shot("pickup");
+        await Click("MarketCollect_"+claim.Id);
+        Accepted();
+        var receipt=Session.Engine.LocalPrices().Single(p=>p.ItemId=="wood");
+        Check(receipt.Lifetime==new LocalTurnover(4,260,1),"one local payment, four units");
+        await Click("ExchangePage7");
+        Check(VisibleNodes<Label>(_game).Any(l=>l.Text.Contains("Местная средняя") && l.Text.Contains("0,65")),"paused guide");
+        await Shot("price");
+        GD.Print("Opening t",View.Tick);
+    }
+
     private async Task Start()
     {
         _game = GD.Load<PackedScene>("res://Playfield.tscn").Instantiate<Playfield>();
@@ -121,12 +201,24 @@ public partial class TutorialProbe : Control
         await Click(VisibleNodes<Button>(Find<Control>("AdvancedWorldOptions")).First());
         Find<LineEdit>("NewWorldSeed").Text = "42";
         await Click("StartGame");
-        await Click("Specialization_woodworking");
+        if (Opening)
+        {
+            await Shot("preliminary");
+            await Click("Specialization_dairy");
+            await Shot("choices");
+            await Click("Specialization_woodworking");
+            await Click("OpeningDetails");
+            await Shot("support");
+            await SizeTo(820,410);
+            await Shot("compact");
+            await SizeTo(1100,720);
+        }
+        else await Click("Specialization_woodworking");
         await Click("ConfirmSpecialization");
         _game.SetProcess(false);
         var cfg = Session.Engine.Configuration();
         Check(cfg.Seed == 42 && cfg.Participants.Length == 4 && cfg.Id == PlayMaps.LongTractV3ScenarioId &&
-            cfg.EconomyProfileId == "real-economy-v1-3", "resolved " + cfg.EconomyProfileId);
+            cfg.EconomyProfileId == "real-economy-v1-4", "resolved " + cfg.EconomyProfileId);
         await Click("JoinProvincialProgram");
         await Click("JoinProvincialProgram");
         Accepted();
@@ -303,6 +395,7 @@ public partial class TutorialProbe : Control
             var args = OS.GetCmdlineUserArgs();
             _output = args[Array.IndexOf(args, "--output") + 1];
             await Start();
+            if (Opening) { await OpenStalls(); GetTree().Quit(); return; }
             await ReadGuide();
             await Reload();
             await Learn();

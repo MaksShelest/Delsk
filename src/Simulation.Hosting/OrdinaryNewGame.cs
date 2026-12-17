@@ -7,7 +7,10 @@ namespace Simulation.Hosting;
 
 public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Medium",ulong? Seed=null,long HumanActorId=1,int MovementVersion=2,
     string? StartingIndustry=null,bool DisableStartingSpecializations=false,StartingSpecializationAssignment[]? SpecializationRoster=null,bool AllowUnassigned=false,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? NpcProductionPolicy=null)
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? NpcProductionPolicy=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? SpecializationMode=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? MaximumSupportPercent=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? PreliminaryIndustry=null)
 {
     public const string ContinuousProduction = "continuous-production-v1";
     public const string LiquidityProduction = "demand-liquidity-v2";
@@ -106,12 +109,17 @@ public static class OrdinaryNewGame
             VehicleControl=options.MovementVersion==2 && scenario.Economy is {Roads:not null,Fleet:not null}?VehicleControlRules.I2:null}};
         scenario=ApplySpecializations(scenario,options);
         ScenarioValidation.Validate(scenario);
-        return new(scenario,options.HumanActorId,[..actors.Where(p=>p.Id!=options.HumanActorId).Select(p=>new ControllerAssignment(p.Id,p.PublicPreferenceItem,options.Difficulty))],options.NpcProductionPolicy);
+        return new(scenario,options.HumanActorId,[..actors.Where(p=>p.Id!=options.HumanActorId).Select(p=>new ControllerAssignment(p.Id,
+            scenario.Economy?.StartingSpecializations?.Opening is null || scenario.StartingSpecializationRoster is null ? p.PublicPreferenceItem :
+                StartingSpecializations.Direction(scenario.StartingSpecializationRoster!.Single(r => r.ActorId == p.Id).IndustryId)!.InputItem,
+            options.Difficulty))],options.NpcProductionPolicy);
     }
     private static ScenarioDefinition ApplySpecializations(ScenarioDefinition scenario,OrdinaryGameOptions options)
     {
         var rules=scenario.Economy?.StartingSpecializations;
         bool requested=options.StartingIndustry is not null||options.DisableStartingSpecializations||options.SpecializationRoster is not null;
+        if (rules?.Opening is null && (options.SpecializationMode is not null || options.MaximumSupportPercent is not null ||
+            options.PreliminaryIndustry is not null)) throw new ArgumentException("Для настроек старта нужна экономика 1.4");
         if(rules is null)
         {
             if(requested)throw new ArgumentException("This profile has no starting specializations");
@@ -120,12 +128,41 @@ public static class OrdinaryNewGame
         if(options.DisableStartingSpecializations)
         {
             if(options.StartingIndustry is not null||options.SpecializationRoster is not null)throw new ArgumentException("Disabled specializations cannot assign a direction");
-            return scenario with{Economy=scenario.Economy! with{StartingSpecializations=rules with{Enabled=false}}};
+            return scenario with{Economy=scenario.Economy! with{StartingSpecializations=rules with{Enabled=false,Opening=null}}};
         }
         if(!rules.Enabled)
         {
             if(requested)throw new ArgumentException("Starting specializations are turned off");
             return scenario;
+        }
+        if (rules.Opening is { } opening)
+        {
+            opening = opening with { Mode = options.SpecializationMode ?? opening.Mode,
+                MaximumPercent = options.MaximumSupportPercent ?? opening.MaximumPercent };
+            var fixedChoices = (options.SpecializationRoster ?? []).ToList();
+            if (options.StartingIndustry is { } chosen)
+            {
+                var assigned = fixedChoices.FirstOrDefault(a => a.ActorId == options.HumanActorId);
+                if (assigned is null) fixedChoices.Add(new(options.HumanActorId,chosen));
+                else if (assigned.IndustryId != chosen) throw new ArgumentException("Противоречащие назначения участника");
+            }
+            var roster = StartingSpecializations.Select(scenario, opening, fixedChoices, options.HumanActorId, options.PreliminaryIndustry);
+            var plots = scenario.Plots!.ToArray();
+            var buildings = (scenario.Buildings ?? []).ToList();
+            var sites = plots.Where(p => p.IsShopSite && p.OwnerId is null).OrderBy(p => p.Id).ToArray();
+            var shop = scenario.BuildingTypes!.Single(t => t.Kind == BuildingKind.Shop);
+            if (sites.Length < roster.Length || shop.Levels[0].InputCapacity != opening.StallVolume)
+                throw new ArgumentException("Недостаточно площадок для стартовых лавок или неверная вместимость");
+            int id = 1;
+            for (int i = 0; i < roster.Length; i++)
+            {
+                long owner = roster[i].ActorId;
+                plots[Array.FindIndex(plots, p => p.Id == sites[i].Id)] = sites[i] with { OwnerId = owner };
+                while (buildings.Any(b => b.Id == id) || scenario.Enterprises.Any(e => e.Id == id)) id++;
+                buildings.Add(new(id++,owner,sites[i].Position,shop.Id));
+            }
+            return scenario with { Plots = plots, Buildings = buildings.ToArray(), StartingSpecializationRoster = roster,
+                Economy = scenario.Economy! with { StartingSpecializations = rules with { Opening = opening } } };
         }
         if(options.SpecializationRoster is not null)
         {

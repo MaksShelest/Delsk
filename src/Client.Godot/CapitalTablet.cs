@@ -71,7 +71,8 @@ public partial class CapitalTablet : VBoxContainer
     private void RefreshRows()
     {
         if (_view is not { } view || _trading is not { } trading) return;
-        var offers = _preferences.Offers(view, view.Participant.Position);
+        var offers = _preferences.Offers(view, _scenario.Economy?.StartingSpecializations?.Opening is not null &&
+            _scenario.CapitalDemand is { } capital ? capital.Terminal : view.Participant.Position);
         string key = string.Join(",", offers.Select(o => o.Id));
         if (key != _key || _rows.GetChildCount() == 0)
         {
