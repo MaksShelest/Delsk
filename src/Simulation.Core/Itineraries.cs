@@ -20,7 +20,8 @@ public sealed record Itinerary(string Name, ImmutableArray<FreightStop> Stops, b
 }
 public sealed record RouteRun(long Id,long Owner,long Vehicle,Itinerary Plan,int Stop = 0,int Operation = 0,
     string State = "Departure",bool Paused = false,long Queued = 0,int Place = 0,long Work = 0,long Handled = 0,
-    long Cycles = 0,Cell? Berth = null,long Retry = 0,long Goal = 0,long Wages = 0, long Started = 0);
+    long Cycles = 0,Cell? Berth = null,long Retry = 0,long Goal = 0,long Wages = 0, long Started = 0,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] long BlockedAt=0);
 
 public sealed partial class SimulationEngine
 {
@@ -49,9 +50,10 @@ public sealed partial class SimulationEngine
         if (!_items.ContainsKey(a.Item) || a.Units < 0) return false;
         if (a.Inventory == 0) return !a.Load && _config.CapitalDemand != null;
         if (!_economy.Inventories.TryGetValue(a.Inventory,out var inv) || inv.Owner != owner || DemolitionInventory(a.Inventory)) return false;
+        if(_bays.TryGetValue(inv.Id,out var bay))return !a.Load&&BayAccepts(bay,a.Item);
         if (_counters.ContainsKey(inv.Id) || _importPickups.GetValueOrDefault(owner).Value == inv.Id) return a.Load;
         if (_equipment.Values.SingleOrDefault(m => m.Storage == inv.Id) is { } machine)
-            return a.Load && machine.Type.ItemId == a.Item;
+            return a.Load && (_town==null?machine.Type.ItemId==a.Item:EquipmentItem(machine)==a.Item);
         var b = _buildings.Values.SingleOrDefault(x => x.Input == inv.Id || x.Output == inv.Id);
         if (b is null) return false;
         if (b.Type.Kind != BuildingKind.Production) return true;
@@ -145,7 +147,7 @@ public sealed partial class SimulationEngine
                 return;
             }
             if (old.Paused == !a.Enabled) return;
-            _runs[v.Id] = old with { Paused = !a.Enabled, Queued = 0, Place = 0 };
+            _runs[v.Id] = old with { Paused = !a.Enabled, BlockedAt=0, Queued = 0, Place = 0 };
             l.Reason = a.Enabled ? old.State : "UserPaused";
             return;
         }

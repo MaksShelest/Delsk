@@ -128,6 +128,13 @@ public sealed partial class SimulationEngine
         if (e.Group.Headcount < level.MinimumCrew) { e.Reason = "BelowMinimumCrew"; return; }
         try
         {
+            if(_town!=null)
+            {
+                var service=MobileService(e.Id);
+                service.Duty+=EfficiencyOf(service);
+                if(service.Duty<100){e.Reason="Maintenance";return;}
+                service.Duty-=100;
+            }
             bool starting = e.Batch is null;
             if (starting) RequireResource(e.Owner, e.Position, EquipmentItem(e), level.CycleQuantity, true);
             long required = e.Batch?.WorkRequired ?? checked(level.CycleTicks * level.CrewCapacity);

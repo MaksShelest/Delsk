@@ -29,6 +29,8 @@ public sealed partial class SimulationEngine
             string hold = e.Batch?.Hold ?? $"batch:{id}";
             long previousWork = e.Batch?.WorkDone ?? 0;
             long work = ParallelWorkshops ? EconomyRules.Workshops!.Productivity(e.Group.Headcount, e.Recipe) : checked((long)Math.Min(e.Group.Headcount, fullStaff) * e.Definition.WorkRateMultiplier);
+            var asset=_town==null?null:_service.GetValueOrDefault((false,ProductionParent(e.Definition.Id)));
+            if(asset!=null)work=Math.Max(1,work*EfficiencyOf(asset)/100);
             long nextWork = Math.Min(required, checked(previousWork + work));
             long service = e.Batch?.Terms?.ServiceMinorPerFullTick ?? _config.Economy?.Workshops?.ServiceMinorPerFullTick ?? 0;
             long nextEnergy = EnergyAt(e.Recipe, nextWork, required);
@@ -41,6 +43,14 @@ public sealed partial class SimulationEngine
             long newTotalEnergy = checked(e.EnergyPaid + energy);
             var consumed = starting ? e.Recipe.Ingredients.ToDictionary(i=>i.ItemId,i=>checked(_flows[i.ItemId].RecipeInput+i.Quantity),StringComparer.Ordinal) : null;
             bool complete = nextWork == required;
+            if(complete && asset!=null)
+            {
+                var plant=_buildings[asset.Id];
+                int per=EconomyRules.Industry!.PerBox(e.Recipe.OutputItem,plant.Level);
+                if(per>0&&(_economy.Inventories[asset.Bay].Free("box")+_economy.Inventories[e.Input].Free("box"))<
+                    (asset.Packed[Array.IndexOf(PackItems,e.Recipe.OutputItem)]+e.Recipe.OutputQuantity)/per)
+                {e.Reason="NoBoxes";return;}
+            }
             long newProduced = complete ? checked(_flows[e.Recipe.OutputItem].Produced + e.Recipe.OutputQuantity)
                 : _flows[e.Recipe.OutputItem].Produced;
             long newCompleted = complete ? checked(e.Completed + 1) : e.Completed;
@@ -60,6 +70,11 @@ public sealed partial class SimulationEngine
                 tx.AddStock(e.Output, e.Recipe.OutputItem, e.Recipe.OutputQuantity);
             }
             tx.Commit();
+            if(asset!=null)
+            {
+                asset.Points+=checked((int)(nextWork-previousWork));
+                if(complete)Pack(asset,_buildings[asset.Id],e.Recipe.OutputItem,e.Recipe.OutputQuantity);
+            }
             if (_flowsObserved is not null)
                 RecordWork(e, starting, complete, nextWork - previousWork, paidStaff, wage, energy);
             e.PayrollRemainder = remainder;

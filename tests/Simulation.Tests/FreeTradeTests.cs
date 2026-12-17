@@ -7,9 +7,9 @@ namespace Simulation.Tests;
 
 public sealed class FreeTradeTests
 {
-    private static ScenarioDefinition City()
+    internal static ScenarioDefinition City(int choice=7)
     {
-        var profile = EconomyCatalog.ForNewGame(MobileEquipmentI4Tests.Profile());
+        var profile = EconomyCatalog.ForNewGame(MobileEquipmentI4Tests.Profile(),choice);
         var d = OrdinaryNewGame.Resolve(OrdinaryNewGameTests.Map(PlayMaps.LongTractV3),profile,
             new(3,Seed:42,StartingIndustry:"food"),vnextBalance:MapDesignTests.Balance()).Scenario;
         var lot = d.Layout!.IndustrialLots[8];
@@ -23,25 +23,25 @@ public sealed class FreeTradeTests
         };
     }
 
-    private static GameSession Resume(GameSession s)
+    internal static GameSession Resume(GameSession s)
     {
         var copy = CheckpointStore.Decode(CheckpointStore.Encode(s));
         Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
         return copy;
     }
 
-    private static void Capture(GameSession s,string name)
+    internal static void Capture(GameSession s,string name)
     {
         if (Environment.GetEnvironmentVariable("DELSK_TRADE_OUTPUT") is {} path)
             File.WriteAllText(Path.Combine(path,name+".save"),CheckpointStore.Encode(s));
     }
 
-    private static GameAction Sale(BuildingView b,string item="steel",long price=200)=>
+    internal static GameAction Sale(BuildingView b,string item="steel",long price=200)=>
         new(ActionKind.SetShelf,Building:b.Id,ItemId:item,UnitPriceMinor:price,Enabled:true);
-    private static GameAction Buy(BuildingView b,long amount,string item="steel",long price=200)=>
+    internal static GameAction Buy(BuildingView b,long amount,string item="steel",long price=200)=>
         new(ActionKind.BuyGoods,Building:b.Id,ItemId:item,Quantity:amount,UnitPriceMinor:price);
 
-    private static BuildingView Stock(GameSession s,long actor,string item,long quantity)
+    internal static BuildingView Stock(GameSession s,long actor,string item,long quantity)
     {
         var shop = Assert.Single(s.Engine.Observe(new(actor)).OwnBuildings,b=>b.Kind==BuildingKind.Shop);
         Assert.Equal(1,shop.Level);

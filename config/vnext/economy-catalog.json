@@ -1,7 +1,14 @@
 [
   {
+    "id": "real-economy-v1-7", "key": "real-economy-v1-7", "version": "1.7",
+    "status": "current", "choice": 8, "export": "real-v1-7",
+    "name": "Реалистичная экономика 1.7", "nameEn": "Real Economy 1.7",
+    "description": "Промышленность, внутренний рынок, занятость жителей, обслуживание и налог с продаж.",
+    "descriptionEn": "Industry, domestic trade, employment, maintenance and sales tax."
+  },
+  {
     "id": "real-economy-v1-6", "key": "real-economy-v1-6", "version": "1.6",
-    "status": "current", "choice": 7, "export": "real-v1-6",
+    "status": "historical", "choice": 7, "export": "real-v1-6",
     "name": "Реалистичная экономика 1.6", "nameEn": "Real Economy 1.6",
     "description": "Покупки через планшет, выдача в лавочках и на терминале, грузовые маршруты с несколькими остановками.",
     "descriptionEn": "Remote purchases, physical collection at shops and the terminal, multi-stop truck routes."

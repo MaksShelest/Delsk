@@ -276,9 +276,10 @@ public sealed partial class SimulationEngine
             demand += paid;
             employed += Math.Min(g.Headcount, paid);
         }
-        if (demand <= _population || (Int128)employed * 100 < (Int128)_population * rules.MigrationEmploymentPercent) return 0;
+        long available=PrivateWorkforce(_population);
+        if (demand <= available || (Int128)employed * 100 < (Int128)available * rules.MigrationEmploymentPercent) return 0;
         long room = (Labor.MaximumPopulation ?? long.MaxValue) - _population;
-        return Math.Min(Math.Min(Labor.GrowthPerPeriod, room), demand - _population);
+        return Math.Min(Math.Min(Labor.GrowthPerPeriod, room), demand - available);
     }
 
     private long LastCrewPayment(long id)
@@ -345,8 +346,9 @@ public sealed partial class SimulationEngine
         long growth = PopulationGrowth(period, groups, funded);
         long population = checked(_population + growth);
         long pool = checked(_unemployed + growth);
-        var targets = PaidTargets(population, groups, funded);
-        if (industrial is not null) RetainCrews(population, groups, targets, industrial);
+        long workforce=PrivateWorkforce(population);
+        var targets = PaidTargets(workforce, groups, funded);
+        if (industrial is not null) RetainCrews(workforce, groups, targets, industrial);
         var next = groups.ToDictionary(e => e.Group.Id, e => e.Group.Headcount);
         var credits = new Dictionary<long, long>();
         var requests = new List<WeightedPlace>();
@@ -368,7 +370,7 @@ public sealed partial class SimulationEngine
             int demand = Math.Min(Math.Max(0, target - g.Headcount), quota);
             if (funded.ContainsKey(g.Id) && demand > 0) requests.Add(new(g.Id, demand, demand));
         }
-        var hires = LaborAllocation.Weighted(pool, requests.ToArray(), _laborRandom);
+        var hires = LaborAllocation.Weighted(Math.Max(0,pool-(population-workforce)), requests.ToArray(), _laborRandom);
         // Recompute the budget after all departures, before admitting simultaneous hires.
         var budget = _actors.Values.ToDictionary(a => a.Id, a => _economy.Accounts[a.Account].Available);
         foreach (var e in priority.Where(e => funded.ContainsKey(e.Group.Id)))

@@ -36,6 +36,7 @@ public sealed partial class SimulationEngine
         int commodity = Wave(tick, settings.ItemWaveTicks, cycle.PricePhase, EconomyRules.ItemPriceMinimumBasisPoints, EconomyRules.ItemPriceMaximumBasisPoints);
         int noise = EconomyRules.NoiseMinimumBasisPoints + random.Index(EconomyRules.NoiseMaximumBasisPoints - EconomyRules.NoiseMinimumBasisPoints + 1);
         long price = Math.Max(1, checked((long)((Int128)item.BasePriceMinor * common * commodity * noise * settings.PriceScaleBasisPoints / 10000000000000000L)));
+        if(EconomyRules.Industry is {} rules)price=Math.Max(1,checked((long)((Int128)price*rules.Terms(item.Id).Bid/100)));
         return LimitCapitalBid(item.Id, price);
     }
     private void AdvanceCapitalDemand()

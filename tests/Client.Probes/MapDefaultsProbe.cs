@@ -60,7 +60,7 @@ public partial class MapDefaultsProbe : Control
             await Frames(4);
             await Click("NewGameSetup");
             CheckDefaults();
-            await CreateWorld(PlayMaps.LongTractV3ScenarioId, RealEconomyV16.ProfileId);
+            await CreateWorld(PlayMaps.LongTractV3ScenarioId, RealEconomyV17.ProfileId);
             Check(Field<string>("_worldId") != historical, "Reused the historical world");
             InvokePrivate("OpenSavedWorld", historical, true);
             await Frames(5);

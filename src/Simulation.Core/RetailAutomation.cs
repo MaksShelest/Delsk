@@ -38,7 +38,7 @@ public sealed partial class SimulationEngine
         // Если для того же сырья действует автозаказ предприятия, у покупателя
         // остаётся один публичный сигнал спроса на уже учтённый объём.
         foreach (var n in SortedNeeds())
-            if (n.Automatic || !_enterprises.Values.Any(e => e.Definition.OwnerId == n.Buyer &&
+            if (_town==null&&n.Automatic || !_enterprises.Values.Any(e => e.Definition.OwnerId == n.Buyer &&
                 e.SupplyPlans.Any(p => p.ItemId == n.Item))) yield return CurrentNeed(n);
         if (ContinuousSupply is not { LocalOrders:true } rules) yield break;
         foreach (var e in _enterprises.Values.Where(e => !e.SupplyPlans.IsEmpty).OrderBy(e => e.Definition.Id))
@@ -64,7 +64,9 @@ public sealed partial class SimulationEngine
     {
         if (!EconomyRules.FreeTrade) return;
         if (Tick % 20 == 0)
-            foreach (var n in SortedNeeds()) PurchaseFor(CurrentNeed(n));
+            foreach (var n in SortedNeeds())
+                if(_town==null||!_enterprises.Values.Any(e=>e.Definition.OwnerId==n.Buyer&&e.SupplyPlans.Any(x=>x.ItemId==n.Item)))
+                    PurchaseFor(CurrentNeed(n));
         if (Tick % 120 == 0)
         {
             foreach (var s in SortedShelves().Where(s => s.Open && s.Pricing != null).ToArray())
@@ -76,6 +78,7 @@ public sealed partial class SimulationEngine
                 _shelves[(s.Shop,s.Item)] = s with { Price = price };
             }
         }
+        if(_town!=null){ShopForCity(_town);return;}
         if (_basket is null || EconomyRules.CityDemand is not { } rules) return;
         foreach (var s in _shelves.Values.Where(s => s.Open && CityItems.Contains(s.Item)).OrderBy(s => s.Price).ThenBy(s => s.Shop).ThenBy(s => s.Item,StringComparer.Ordinal))
         {

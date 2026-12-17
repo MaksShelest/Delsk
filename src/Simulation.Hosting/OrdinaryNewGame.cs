@@ -108,6 +108,8 @@ public static class OrdinaryNewGame
         scenario=scenario with{Economy=(scenario.Economy??new()) with{Movement=realMovement?MovementRules.Real:options.MovementVersion==1?MovementRules.H2:MovementRules.I1,
             VehicleControl=options.MovementVersion==2 && scenario.Economy is {Roads:not null,Fleet:not null}?VehicleControlRules.I2:null}};
         scenario=ApplySpecializations(scenario,options);
+        if(scenario.Economy?.Industry?.PilotFactories==true)
+            scenario=RealEconomyV17.Pilot(scenario);
         ScenarioValidation.Validate(scenario);
         return new(scenario,options.HumanActorId,[..actors.Where(p=>p.Id!=options.HumanActorId).Select(p=>new ControllerAssignment(p.Id,
             scenario.Economy?.StartingSpecializations?.Opening is null || scenario.StartingSpecializationRoster is null ? p.PublicPreferenceItem :

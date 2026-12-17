@@ -105,7 +105,11 @@ public static partial class ScenarioValidation
                 if (type.Kind == BuildingKind.Shop &&
                     (!byCell.TryGetValue(building.Position, out var site) || !site.IsShopSite && site.ShopParticipantId != building.OwnerId))
                     throw new ArgumentException("Shop must use its assigned trading site");
-                foreach (var cell in FootprintCells(building.Position, type,building.Level))
+                var cells=FootprintCells(building.Position,type,building.Level);
+                if(IndustrialParcelRules.Applies(s.Economy)&&s.Layout?.IndustrialLots.FirstOrDefault(l=>l.Cells.Contains(building.Position)) is {} lot
+                    &&IndustrialParcels.TryFrame(lot) is {} frame&&frame.Anchor==building.Position)
+                    cells=IndustrialParcels.MapFootprint(frame,level.Footprint.IsDefault?type.Footprint:level.Footprint.ToArray());
+                foreach (var cell in cells)
                     if (!byCell.TryGetValue(cell, out var plot) || plot.IsCorridor || plot.OwnerId != building.OwnerId ||
                         (plot.IsShopSite && type.Kind != BuildingKind.Shop) ||
                         (plot.ShopParticipantId.HasValue && (type.Kind != BuildingKind.Shop || plot.ShopParticipantId != building.OwnerId)) ||

@@ -86,6 +86,12 @@ public static partial class StartingSpecializations
                     (distance is null && i.ItemId == d.InputItem ? imports?.UnitPriceMinor ?? Price(i.ItemId) : Price(i.ItemId))))
                     + WorkshopRules.Payroll(s.Economy?.Workshops, level.WageMinor, recipe.RequiredStaff * recipe.FullStaffTicks) + recipe.EnergyPerBatchMinor);
                 long value = checked(recipe.OutputQuantity * Price(recipe.OutputItem));
+                if(s.Economy?.Industry is {} policy)
+                {
+                    long raw=recipe.Ingredients.Sum(i=>i.Quantity*Price(i.ItemId));
+                    cost+=(raw+value)*policy.LogisticsPercent/100+Price("plank")*recipe.FullStaffTicks*18/10000;
+                    value-=policy.TaxOn(value).Tax;
+                }
                 bool Customer(string id) => s.BuildingTypes!.Single(t => t.Id == id).Levels.Any(l =>
                     l.Materials.Any(m => m.ItemId == d.OutputItem) ||
                     l.UnlockedRecipes.Any(k => s.Recipes.Any(r => r.Id == k && r.Uses(d.OutputItem))));

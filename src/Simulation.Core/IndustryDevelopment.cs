@@ -31,6 +31,11 @@ public sealed partial class SimulationEngine
         _experienceGrants.Add(grant);
         Emit("IndustryExperienceEarned",grant.Owner,grant.SourceId,grant.Industry,grant.Xp,reason:grant.Source);
     }
+    private int AvailableTechnology(BuildingState b)
+    {
+        int tech=Experience(b.Owner,b.Type.Id).TechnologyLevel;
+        return _town==null?tech:Math.Min(tech,b.Level);
+    }
     private bool IndustryRecipeAvailable(string industry,string recipe,int technology)
     {
         var r=Development?.Industries.SingleOrDefault(i=>i.Id==industry)?.Products.SingleOrDefault(p=>p.RecipeId==recipe);

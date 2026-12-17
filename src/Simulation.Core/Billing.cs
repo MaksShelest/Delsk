@@ -20,6 +20,7 @@ public sealed partial class SimulationEngine
     // E2 sub-quantum at the cell centre is not distance and must not be charged.
     private void AccrueRoadTravel(RoadBody vehicle,Cell cell,int distance)
     {
+        if(_town!=null)MobileService(vehicle.Id).Travel+=distance;
         if(Billing is null||!_roads.TryGetValue(cell,out var road))return;
         int factor=_vehicles.TryGetValue(vehicle.Id,out var owned)?Billing.ClassFactors[owned.ModelId]:10000;
         long units=checked(distance*Billing.LightIncrementMinor*factor);
