@@ -253,6 +253,7 @@ internal sealed class EconomyDiagnostics : IDisposable
     {
         var state = _session.Engine.Inspect();
         var engine = _session.Engine;
+        _freight.City.Take(engine,state);
         var retail = engine.EconomyRules.FreeTrade
             ? state.Participants.ToDictionary(p=>p.Id,p=>engine.RetailOf(p.Id)!) : null;
         var waiting = retail?.Values.SelectMany(r=>r.Waiting).ToLookup(r=>r.Shop);
@@ -261,6 +262,8 @@ internal sealed class EconomyDiagnostics : IDisposable
             Version = 1, Status = status, StartingTick = _startingTick, state.Tick, ObservedTicks = _observedTicks,
             Industrial = _industrial.History,
             Transport = _freight.Windows.Values,
+            Community = engine.EconomyRules.Industry==null ? null : _freight.City.Samples,
+            Payments = engine.EconomyRules.Industry==null ? null : _freight.City.Payments,
             Routes = engine.EconomyRules.FreeTrade ? state.Logistics.Select(l=>engine.ActiveRoute(l.VehicleId)).OfType<RouteRun>() : null,
             Shops = retail != null ? state.Buildings.Where(b => b.Kind == BuildingKind.Shop).Select(b => new {
                 Shop = b.Id.Value, Actor = b.OwnerId.Value, b.Level, Inventory = state.Inventories.Single(i => i.Id == b.InputId).Stock,

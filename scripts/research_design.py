@@ -7,6 +7,49 @@ GROUPS = ['Население и рынок труда', 'Ресурсы и це
           'Транспорт и оборудование', 'Налоги, услуги и сборы', 'Спрос и торговля']
 
 
+INDUSTRY_GROUPS = {
+    'Население и занятость': 'officePercent utilityPercent socialPercent officeRate utilityRate socialRate',
+    'Внешние доходы жителей': 'remotePercent remoteRate',
+    'Потребление населения': 'bread dairy pastry furniture electronics foodCarry durableCarry renewalTicks',
+    'Муниципальный бюджет': 'aidPerThousand reserveMinor cityPurchases foodOrders materialOrders equipmentOrders',
+    'Налоги': 'salesTax',
+    'Эксплуатационные материалы': 'plantUse vehicleUse mineUse truckDistance machineTicks',
+    'Износ и восстановление': 'warningTicks wearTicks repairTicks',
+    'Промышленность и производство': 'packaging pilotFactories',
+    'Торговля со столицей': 'rawBuy rawSell buildingBuy buildingSell foodBuy foodSell metalBuy metalSell partsBuy partsSell techBuy techSell',
+    'Внутренний рынок': 'shopPaybackTicks logisticsPercent',
+}
+
+
+def industry_fields(rows, policy):
+    for group, names in INDUSTRY_GROUPS.items():
+        for key in names.split():
+            value = policy[key]
+            row = dict(group=group, label='', key=key, value=value)
+            if type(value) is int:
+                low, high = 0, 100
+                if key.endswith('Buy'):
+                    low = 1
+                elif key.endswith('Sell'):
+                    low, high = 101, 300
+                elif key.endswith(('Carry', 'Ticks', 'Distance')):
+                    low, high = (0, 100000) if key == 'warningTicks' else (1, 1000000)
+                elif key.endswith('Use'):
+                    high = 1000
+                elif key.endswith(('Rate', 'Minor', 'Thousand')):
+                    high = 10000000
+                row['range'] = [low, high]
+            rows['rules.industry.'+key] = row
+    for name in ('dynamicShare','aidPercent','reserveLimit','targetedAid','dairyPercent'):
+        rows.pop('rules.cityDemand.'+name, None)
+    for name in ('wagePercent','periodTicks','peoplePerPortion','pricePercent'):
+        rows['rules.cityDemand.'+name]['group'] = 'Потребление населения'
+    rows['rules.cityDemand.aidPricePercent']['group'] = 'Муниципальный бюджет'
+    for k in list(rows):
+        if k.startswith('rules.productionContent.imports.') and k.endswith('.unitPriceMinor'):
+            del rows[k]
+
+
 def economy_fields(profile):
     w = profile['world']
     rows = {}
@@ -130,6 +173,8 @@ def economy_fields(profile):
         add(6, 'capitalDemand.allocation', 'starterOrderQuantity productionBudgetPercent maximumBudgetMultiplier')
     add(6, 'market', 'auctionRoundTicks auctionRounds minimumRaiseMinor pickupTtlTicks pickupFineBasisPoints')
     add(6, 'delivery', 'contractTtlTicks fineBasisPoints offerTtlTicks', 'Доставка')
+    if policy := w['rules'].get('industry'):
+        industry_fields(rows, policy)
     return rows
 
 
@@ -185,6 +230,8 @@ def apply_design(plan, combination, economy, controllers, model):
         if path not in catalog or (type(value) is not bool if isinstance(catalog[path]['value'], bool)
                                    else not integer(value, 0, 10**9)):
             raise ValueError('Неизвестный параметр или значение экономики: '+path)
+        if path.startswith('rules.industry.') and 'range' in catalog[path] and not integer(value,*catalog[path]['range']):
+            raise ValueError('Значение вне диапазона 1.7 · '+path)
         obj = economy['world']
         if path.startswith('rules.development.expansionXp.'):
             obj['rules']['development'].setdefault('expansionXp', [catalog[f'rules.development.expansionXp.{i}']['value'] for i in range(4)])
@@ -192,3 +239,12 @@ def apply_design(plan, combination, economy, controllers, model):
         for part in parts:
             obj = obj[int(part)] if isinstance(obj, list) else obj[part]
         obj[int(last) if isinstance(obj, list) else last] = value
+    if policy := economy['world']['rules'].get('industry'):
+        def total(keys):
+            return sum(policy[k] for k in keys.split())
+        if total('remotePercent officePercent utilityPercent socialPercent') > 100:
+            raise ValueError('Занятость превышает 100%')
+        if total('bread dairy pastry furniture electronics') != 100 or total('foodOrders materialOrders equipmentOrders') != 100:
+            raise ValueError('Доли корзины и доли заказов должны отдельно составлять 100%')
+        if policy['pilotFactories'] and not plan['scenario'].endswith('long-tract-v3.json'):
+            raise ValueError('Подготовленные заводы требуют карты v3')

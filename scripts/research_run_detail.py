@@ -23,7 +23,7 @@ def event_totals(s, allocations=()):
         events[kind] += 1
         actor, entity = ident(row.get('actorId')), row.get('entityId')
         if hasattr(s,'measure_economy'):
-            s.measure_economy(row, actor)
+            s.measure_economy(row, sellers.get(entity) if kind == 'PurchaseCollected' else actor)
         if kind == 'ProductionCompleted' and actor is not None:
             value = production.setdefault(actor, dict(batches=0, output=Counter()))
             value['batches'] += 1

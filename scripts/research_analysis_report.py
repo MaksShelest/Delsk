@@ -453,6 +453,35 @@ def report(s):
     if hasattr(s,'export_progress'):
         s.export_progress('Формирование Markdown')
     lines += simulation_section(s.analysis['health'])
+    diagnostics = matching_diagnostics(s.summary, s.read('economy-diagnostics.json'))
+    samples17 = diagnostics.get('community')
+    if not samples17 and s.live:
+        samples17 = [dict(city=r['community']) for r in s.rows('economy-samples.jsonl') if r.get('community')]
+    if not samples17:
+        lines += ['Общественные счета 1.7 · нет данных для этой версии или границы снимка.', '']
+    else:
+        city = samples17[-1]['city']
+        c = city['data']
+        lines += ['## Город и налоги', '', 'Суммы в сотых монеты. Зарплаты и покупки накоплены с начала игры.', '',
+                  f"Жителей {city['residents']}, занято в бизнесе {city['privateJobs']}, свободно {city['unemployed']}. "
+                  f"Доход {city['income']}, бюджет {city['funded']}, оплачено {city['paid']}. "
+                  f"Вне текущей корзины {city['income']-city['paid']-sum(c['wallet'])}.", '']
+        lines += table(['Сектор','Занято','Получено'],list(zip(
+            ['Столица','Администрация','Коммунальные службы','Образование и медицина'],c['jobs'],c['salary'])))
+        lines += table(['Корзина','Расход','Остаток','Пропущено','Текущая потребность'],list(zip(
+            ['Хлеб','Молочные','Выпечка','Мебель','Электроника'],c['spend'],c['wallet'],c['unmet'],c['demand'])))
+        lines += [f"Мебель и электроника в пользовании {fmt(c['stock'])}. Налог {city['taxPercent']}%, получено {city['tax']}. "
+                  f"Казна {city['treasury']}, доступно {city['available']}, помощь {c['subsidy']}, дефицит зарплат {c['shortfall']}. "
+                  f"Закупки еды, материалов и оснащения {fmt(c['procurement'])}.", '',
+                  f"Деньги в мире {city['initial']} + {city['externalIn']} − {city['externalOut']} = {city['total']}. "
+                  f"Расхождение {city['error']}.", '']
+        totals = Counter()
+        for row in diagnostics.get('payments',[]):
+            totals[row['reason']] += row['minor']
+        lines += table(['Операция','Оборот'], sorted(totals.items()))
+        lines += ['Оборот проводок включает внутренние переводы. Не складывайте его с внешним притоком и выручкой.', '']
+        policy = (((settings.get('economy') or {}).get('world') or {}).get('rules') or {})
+        lines += ['Параметры 1.7', '', fmt(policy.get('industry')), '', fmt(policy.get('cityDemand')), '']
     for section in industry_tables(s.analysis['industrial']):
         lines += ['## '+section['title'], '', section['note'], '',
                   *table(section['headers'], section['rows'])]

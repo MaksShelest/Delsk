@@ -394,3 +394,35 @@ def production_plans(profile):
         'Потенциал, добыча, время полного накопителя, объём поставок и выпуск.',
         'При длительном ожидании вывоза дополнительная скорость может не окупиться.')
     return plans, guides
+
+
+def industry_plans():
+    plans, guides = [], {}
+    def add(key, title, path, values, hypothesis, metrics, count=3):
+        plan = city_plan('e564-'+key,'E5.6.4 · '+title, ticks=15000, npcs=count)
+        plan.update(economy='real-economy-v1-7', factors=[dict(path=path,values=values)],
+                    design=dict(version=1, economy={}, actors=[
+                        dict(actorId=i, template='Medium', settings={}) for i in range(2,count+2)]))
+        plans.append(plan)
+        guides[plan['id']] = dict(description=title+' · '+', '.join(map(str,values)), hypothesis=hypothesis,
+            metrics=metrics, interpretation='Сравните одинаковые seed, оплаченные сделки и физическую выдачу. Учитывайте начальные активы.')
+
+    prefix = 'world.rules.industry.'
+    add('profiles','Экономика 1.6 и 1.7','profile',['real-economy-v1-6','real-economy-v1-7'],
+        'Рост внутреннего спроса компенсирует расходы на обслуживание.','Загрузка, капитал, местный оборот и расходы')
+    add('demand','Влияние потребления населения','world.rules.cityDemand.wagePercent',[0,10,20,40],
+        'Бюджет увеличит продажи при наличии товара на полках.','Финансирование, расходы по категориям и дефицит')
+    add('remote','Влияние удалённой занятости',prefix+'remotePercent',[0,10,15,25],
+        'Внешняя зарплата поддержит покупки, но сократит предложение частного труда.','Доходы, найм и выпуск')
+    add('tax','Влияние налога с продаж',prefix+'salesTax',[0,3,5,10],
+        'Поступления в казну зависят и от числа сделок.','Налог, оборот и внешняя помощь')
+    add('service','Влияние обслуживания предприятий',prefix+'plantUse',[0,100],
+        'Расход материалов создаст повторные заказы.','Состояние, эффективность, запчасти, оплаченные поставки')
+    add('market','Внутренняя торговля и специализация','actor.2.industry',['woodworking','dairy','materials','food'],
+        'Смена специализации второго участника изменит число поставщиков.','Ассортимент, причины отказа, концентрация')
+    add('tech','Высокотехнологичная промышленность',prefix+'pilotFactories',[False,True],
+        'Готовые химический, металлургический и электронный заводы сократят зависимость от импорта.',
+        'Выпуск, импорт, зарплаты, изменение капитала с учётом стартовых предприятий')
+    add('size','Малый и крупный город','ordinary.npcCount',[3,9],
+        'При десяти участниках вырастет разнообразие предложения.','Оборот на участника, спрос и конкуренция',9)
+    return plans, guides

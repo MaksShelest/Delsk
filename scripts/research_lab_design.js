@@ -2,7 +2,8 @@
 'use strict';
 window.designLab=(()=>{
  $('city-back').onclick=()=>{$('city-form').hidden=true;document.querySelector('[data-city-form]').focus();};
- const names={'reference-v1':'Эталон · v1','Medium+LLM':'Medium + LLM',custom:'Пользовательский',
+ const names={chemical:'Химический завод',electronics:'Электроника',coal:'Уголь',oil:'Нефть',quartz:'Кварц',bauxite:'Бокситы',
+  box:'Коробка',spare:'Запчасти',chip:'Микросхема',board:'Плата',controller:'Блок управления',aluminum:'Алюминий',plastic:'Пластик',lubricant:'Масло','reference-v1':'Эталон · v1','Medium+LLM':'Medium + LLM',custom:'Пользовательский',
   economic:'По окупаемости',DevelopEnterprise:'Расширить предприятие',BuyStrategicEquipment:'Механизировать добычу',
   BuyStrategicTransport:'Купить транспорт',woodworking:'Деревообработка',food:'Пища',materials:'Стройматериалы',dairy:'Молочная отрасль',
   saw_planks:'Распиловка досок',extract_forest:'Лесозаготовительная техника',extract_mine:'Горная техника',extract_field:'Полевая техника',extract_dairy:'Молочная техника',
@@ -10,6 +11,53 @@ window.designLab=(()=>{
   'continuous-production-v1':'Непрерывное производство','demand-liquidity-v2':'Спрос и ликвидность','strategic-medium-v1':'Стратегия E3',
   Dirt:'Грунтовая',OldRoad:'Старая дорога',Improved:'Улучшенная',Highway:'Шоссе',true:'Да',false:'Нет'};
  const titles={
+  officePercent:'Администрация, %',
+  utilityPercent:'Коммунальные службы, %',
+  socialPercent:'Образование и медицина, %',
+  officeRate:'Администрация, сотых за 100 тиков',
+  utilityRate:'Коммунальные службы, сотых за 100 тиков',
+  socialRate:'Образование и медицина, сотых за 100 тиков',
+  remotePercent:'Удалённые работники, %',
+  remoteRate:'Оплата из столицы, сотых за 100 тиков',
+  bread:'Хлеб, %',
+  dairy:'Молочные продукты, %',
+  pastry:'Выпечка, %',
+  furniture:'Мебель, %',
+  electronics:'Бытовая электроника, %',
+  foodCarry:'Перенос бюджета еды, периодов',
+  durableCarry:'Накопление на крупные покупки, периодов',
+  renewalTicks:'Срок замены покупки, тики',
+  aidPerThousand:'Предел субсидии на 114 жителей за 1000 тиков, сотые',
+  reserveMinor:'Неснижаемый резерв',
+  cityPurchases:'Заказы из налогов прошлого периода, %',
+  foodOrders:'Доля питания, %',
+  materialOrders:'Доля материалов, %',
+  equipmentOrders:'Доля оснащения, %',
+  salesTax:'Налог с продаж, %',
+  plantUse:'Расход завода, % нормы',
+  vehicleUse:'Расход автомобиля, % нормы',
+  mineUse:'Расход добывающей техники, % нормы',
+  truckDistance:'Пробег на комплект, клетки',
+  machineTicks:'Работа на комплект, тики',
+  warningTicks:'Предупреждение до износа, тики',
+  wearTicks:'До полного износа под нагрузкой, тики',
+  repairTicks:'На полное восстановление, тики',
+  packaging:'Упаковка со II уровня',
+  pilotFactories:'Подготовленный старт с тремя заводами на карте v3',
+  rawBuy:'Сырьё · экспорт от базы, %',
+  rawSell:'Сырьё · импорт от базы, %',
+  buildingBuy:'Стройматериалы · экспорт от базы, %',
+  buildingSell:'Стройматериалы · импорт от базы, %',
+  foodBuy:'Продукты · экспорт от базы, %',
+  foodSell:'Продукты · импорт от базы, %',
+  metalBuy:'Металлы · экспорт от базы, %',
+  metalSell:'Металлы · импорт от базы, %',
+  partsBuy:'Компоненты · экспорт от базы, %',
+  partsSell:'Компоненты · импорт от базы, %',
+  techBuy:'Технологии · экспорт от базы, %',
+  techSell:'Технологии · импорт от базы, %',
+  shopPaybackTicks:'Предел окупаемости лавочки, тики',
+  logisticsPercent:'Оценка перевозки от стоимости, %',
   mainRoadSurface:'Покрытие магистрали',ticks:'Продолжительность работ',cityPlanning:'Планирование городской экономики',
   wagePercent:'Доля зарплат на покупки, %',dynamicShare:'Доля по доходу на жителя',aidPercent:'Доля свободной казны, %',
   reserveLimit:'Максимум порций в резерве',targetedAid:'Адресная помощь',pricePercent:'Цена для жителей, % от базовой',
@@ -471,6 +519,12 @@ window.designLab=(()=>{
    if(a.template==='Medium+LLM'&&($('city-management').value!=='hybrid'||!$('city-roster').querySelector('[value="'+a.actorId+'"]:checked')))return 'Подключите NPC '+a.actorId+' к модели';
   }
   const value=path=>balance[path]??schema.fields[path]?.value;
+  if(schema.fields['rules.industry.salesTax']){
+   const total=keys=>keys.split(' ').reduce((n,k)=>n+value('rules.industry.'+k),0);
+   if(total('remotePercent officePercent utilityPercent socialPercent')>100)return 'Для занятости доступно не более 100% жителей';
+   if(total('bread dairy pastry furniture electronics')!==100)return 'Распределите ровно 100% потребительской корзины';
+   if(total('foodOrders materialOrders equipmentOrders')!==100)return 'Распределите ровно 100% муниципальных заказов';
+  }
   if(value('labor.mobilityNumerator')>value('labor.mobilityDenominator'))return 'Рынок труда · числитель выше знаменателя';
   if(value('labor.growthPeriodTicks')<value('labor.stepTicks'))return 'Рынок труда · период роста короче шага рынка';
   if(value('labor.industrial.attritionTicks')<=value('labor.industrial.retentionTicks'))return 'Рынок труда · срок оттока должен превышать срок удержания';

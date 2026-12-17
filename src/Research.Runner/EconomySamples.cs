@@ -88,6 +88,7 @@ internal sealed class EconomySamples
         var line = new
         {
             Tick = state.Tick,
+            Community = _session.Engine.Community(),
             PoliticalMode = state.Elections.Mode,
             VotingPending = state.Elections.Voting is not null,
             CityCapitalMinor = city.CapitalMinor,
