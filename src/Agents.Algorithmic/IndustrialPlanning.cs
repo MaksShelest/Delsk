@@ -73,7 +73,7 @@ public sealed partial class AlgorithmicController
 
         if (!buy || demand <= 0) return null;
         long wage = o.EmploymentGroups.Single(g => g.Id.Value == e.Id.Value).WageMinor;
-        long cost = recipe.FullStaffTicks * (recipe.RequiredStaff*wage + o.Economics.Workshops!.ServiceMinorPerFullTick);
+        long cost = WorkshopRules.Payroll(o.Economics.Workshops, wage, recipe.RequiredStaff * recipe.FullStaffTicks) + recipe.EnergyPerBatchMinor;
         long price = o.CapitalOffers.Where(a => a.ItemId == recipe.OutputItem && a.RemainingQuantity > 0)
             .Select(a => a.UnitPriceMinor).DefaultIfEmpty(0).Max();
         long sold = Math.Max(0,e.CompletedBatches*recipe.OutputQuantity-Free(Inventory(o,e.OutputId),recipe.OutputItem));
@@ -119,7 +119,9 @@ public sealed partial class AlgorithmicController
                 EstimateRoute(o,input.Position,market,car.Model) is long to)
             {
                 long rate = fleet.LoadingRate(car.Model,car.Vehicle.HandlingLevel);
-                long freight = LoadShare(2*from+2*((capacity+rate-1)/rate),raw,capacity);
+                long pickup = o.Economics.Workshops?.CyclePercent is null ? capacity :
+                    Math.Min(input.Capacity,Math.Min(level.StorageCapacity,car.Model.CapacityVolume));
+                long freight = LoadShare(2*from+2*((pickup+rate-1)/rate),raw,pickup);
                 long delivery = LoadShare(2*to+2*((load+rate-1)/rate),goods,Math.Max(1,load));
                 long extra = freight*o.LogisticsRules.WageMinor;
                 long shared = Math.Min(horizon,periods*Math.Max(cycle,Math.Max(extraction,freight+delivery)));
@@ -211,8 +213,7 @@ public sealed partial class AlgorithmicController
             long budget = wage*duration;
             long value = quantity*offer.UnitPriceMinor;
             long security = value*o.DeliveryRules.FineBasisPoints/10000;
-            long production = recipe.FullStaffTicks*(recipe.RequiredStaff*_state.Settings.BaseWageMinor +
-                o.Economics!.Workshops!.ServiceMinorPerFullTick);
+            long production = WorkshopRules.Payroll(o.Economics?.Workshops, _state.Settings.BaseWageMinor, recipe.RequiredStaff * recipe.FullStaffTicks) + recipe.EnergyPerBatchMinor;
             if (duration >= o.DeliveryRules.ContractTtlTicks || budget+security > funds ||
                 value <= budget + production*quantity/recipe.OutputQuantity) continue;
             return One("AcceptCapitalDelivery",recipe.OutputItem,1,new(ActionKind.AcceptDeliveryQuantity,
@@ -238,6 +239,42 @@ public sealed partial class AlgorithmicController
         bool incoming = o.OwnLogistics.Any(l => l.EnterpriseId == e.Id && l.InboundEnabled && l.CompletedTrips > 0 &&
             l.Queue.Any(j => j.Enabled && j.Destination == input.Id && recipe.Uses(j.ItemId)));
         bool fed = stock >= 2*lines && (manual || incoming);
+        if (o.Economics?.Workshops?.CyclePercent is not null)
+        {
+            // Отдельно проверяем каждое плечо. Старый счётчик рейсов включает сбыт.
+            // Разрешаем пересмотр при появлении поставщика или подтверждённого запаса.
+            long availableTicks = recipe.FullStaffTicks * 100 /
+                Math.Max(1, o.Economics.Workshops.Productivity(Math.Clamp(e.Staff, recipe.MinimumStaff, recipe.RequiredStaff), recipe));
+            long haul = 0;
+            bool covered = true;
+            foreach (var part in recipe.Ingredients)
+            {
+                long contracted = o.OwnDeliveryContracts.Where(c => c.Buyer == Actor && c.DestinationInventory == input.Id &&
+                    c.ItemId == part.ItemId && c.ClosedTick is null).Sum(c => c.RemainingQuantity);
+                if (contracted + Free(input, part.ItemId) >= (lines + 1) * part.Quantity * 2) continue;
+                var route = o.OwnLogistics.FirstOrDefault(l => l.EnterpriseId == e.Id && l.InboundEnabled &&
+                    l.Queue.Any(j => j.Enabled && j.Destination == input.Id && j.ItemId == part.ItemId));
+                var job = route?.Queue.First(j => j.Enabled && j.Destination == input.Id && j.ItemId == part.ItemId);
+                var truck = o.Fleet?.Vehicles.FirstOrDefault(v => v.Vehicle.Id == route?.VehicleId);
+                if (job is null || truck is null) { covered &= manual; continue; }
+                var source = Inventory(o, job.Source);
+                long capacity = Math.Min(source.Capacity, Math.Min(input.Capacity,truck.Model.CapacityVolume));
+                long travel = EstimateRoute(o,input.Position,source.Position,truck.Model) ?? long.MaxValue / 10000;
+                long rate = o.Fleet!.LoadingRate(truck.Model,truck.Vehicle.HandlingLevel);
+                if (capacity <= 0 || travel > availableTicks * capacity) { covered = false; break; }
+                haul += LoadShare(2 * (travel + (capacity + rate - 1) / rate),part.Quantity * Volume(o,part.ItemId),capacity);
+                var extractor = o.Equipment.FirstOrDefault(m => m.StorageId == source.Id);
+                if (extractor is not null)
+                {
+                    var level = o.EquipmentTypes.Single(t => t.Id == extractor.TypeId).Levels.Single(l => l.Level == extractor.Level).ForResource(part.ItemId);
+                    covered &= extractor.Mode == EquipmentMode.Automatic && extractor.ReasonCode != "ResourceDepleted" &&
+                        level.CycleQuantity * availableTicks >= part.Quantity * (lines + 1) * level.CycleTicks;
+                }
+            }
+            fed = covered && haul * (lines + 1) <= availableTicks &&
+                (stock >= lines || recipe.Ingredients.All(i => o.OwnDeliveryContracts.Any(c => c.Buyer == Actor &&
+                    c.ItemId == i.ItemId && c.DestinationInventory == input.Id && c.ClosedTick is null)));
+        }
         bool market = demand >= recipe.OutputQuantity*lines && Free(output,recipe.OutputItem) < demand;
         bool useful = fed && market && o.Unemployed >= recipe.MinimumStaff;
         if (!useful)

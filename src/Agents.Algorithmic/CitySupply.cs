@@ -85,7 +85,7 @@ public sealed partial class AlgorithmicController
                 recipe.Ingredients.Any(p => Free(input,p.ItemId) < p.Quantity))
             {
                 long gross = BasePrice(o,recipe.OutputItem)*recipe.OutputQuantity;
-                long operating = gross - recipe.EnergyPerBatchMinor - recipe.RequiredStaff*recipe.FullStaffTicks*alternative;
+                long operating = gross - recipe.EnergyPerBatchMinor - WorkshopRules.Payroll(o.Economics?.Workshops,alternative,recipe.RequiredStaff*recipe.FullStaffTicks);
                 alternative = Math.Max(alternative,operating*history.Trips/history.OwnerTicks);
             }
             if (q*bid.UnitPriceMinor <= time*alternative) continue;

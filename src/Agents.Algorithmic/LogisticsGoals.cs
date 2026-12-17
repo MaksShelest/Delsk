@@ -45,13 +45,19 @@ public sealed partial class AlgorithmicController
             o.Account.AvailableMinor >= plan.Saving + OperatingReserve(o) ||
             o.Development?.Projects.Any(p => p.BuildingId == e.Id.Value) == true) return null;
 
-        // Один прямой маршрут на машину. SetTransportRoute заменяет его, поэтому
-        // не вытесняем чужую задачу. Очередь склада и договоров остаётся в Core.
+        // В 1.5 компоненты одной линии обслуживаются последовательно.
+        bool regular = o.Economics?.Workshops?.CyclePercent is not null;
         var assigned = system.Queue.FirstOrDefault(j => j.Enabled && j.Source.Value != 0);
-        if (assigned is not null && system.InboundEnabled) return null;
+        if (!regular && assigned is not null && system.InboundEnabled) return null;
         foreach (var part in recipe.Ingredients)
         {
             string item = part.ItemId;
+            if (regular)
+            {
+                assigned = system.Queue.FirstOrDefault(j => j.Enabled && j.Source.Value != 0 &&
+                    j.Destination == input.Id && j.ItemId == item);
+                if (assigned is not null && system.InboundEnabled) continue;
+            }
             if (InputSpace(o,input,recipe,item) == 0 ||
                 Free(input,item) + FreightDue(o,input.Id,item) >= InputTarget(o,input,recipe,part)) continue;
             var hopper = o.Equipment.Where(m => m.Deployed == true && m.Motion is null &&

@@ -174,7 +174,7 @@ public sealed partial class AlgorithmicController
         long remaining=batches*r.OutputQuantity;Int128 revenue=0;
         foreach(var offer in eligible){long q=Math.Min(remaining,offer.RemainingQuantity);remaining-=q;revenue+=(Int128)q*offer.UnitPriceMinor;}
         long raw=r.Ingredients.Sum(i=>checked(i.Quantity*Math.Max(BasePrice(o,i.ItemId),o.CapitalPrices.Where(p=>p.ItemId==i.ItemId).Select(p=>p.UnitPriceMinor).DefaultIfEmpty(0).Max())));
-        return Bounded(revenue-(Int128)batches*(raw+r.EnergyPerBatchMinor+(long)staff*wage*duration));
+        return Bounded(revenue-(Int128)batches*(raw+r.EnergyPerBatchMinor+WorkshopRules.Payroll(o.Economics?.Workshops,wage,staff*duration)));
     }
     private Candidate[] StrategicCandidates(ControllerObservation o,Candidate[] candidates)
     {
