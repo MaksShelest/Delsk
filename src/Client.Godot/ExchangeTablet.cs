@@ -6,11 +6,15 @@ using Simulation.Hosting;
 public partial class ExchangeTablet : VBoxContainer
 {
     private PlayerView? _snapshot;
+    public ShopTablet? Shops { get; }
+    public FleetPanel? Dealer { get; }
+    private LocalPrice[] _prices=[];
     private bool _waiting;
     private readonly ProductDirectory? _directory;
     private readonly CurrentDealsPanel? _ordersPanel;
     public void ShowPrices(PlayerView view, LocalPrice[] prices)
     {
+        _prices=prices;
         Market.Prices = prices;
         _directory?.UpdatePrices(view,prices);
     }
@@ -35,8 +39,17 @@ public partial class ExchangeTablet : VBoxContainer
             : new[]{("Заказы столицы","Capital orders"),("Рынок","Market"),("Получить покупки","Collect purchases"),("Мои предложения","My offers"),("История","History"),("Импорт","Import")};
         bool opening = scenario.Economy?.StartingSpecializations?.Opening is not null;
         if (opening) captions[3] = ("Моя лавка","My stall");
+        bool free = scenario.Economy?.FreeTrade == true;
+        if(free)
+        {
+            captions[0]=("Экспорт","Export");
+            captions[1]=("Все товары","All offers");
+            captions[2]=("Забрать покупки","Collect purchases");
+            captions[3]=("Моя лавочка","My shop");
+        }
         var pages = captions.Append(("Городу","City orders"));
         if (opening) pages = pages.Append(("Справочник цен","Price guide")).Append(("Поставки","Supply contracts"));
+        if(free)pages=pages.Take(8).Append(("Автосалон","Dealer")).Append(("Спрос","Demand")).Append(("Участки","Land"));
         foreach(var pair in pages)
         {
             int page=_tabs.Count;var b=new Button{Name="ExchangePage"+page,Text=PlayerText.Local(language,pair.Item1,pair.Item2),ToggleMode=true,FocusMode=FocusModeEnum.None,SizeFlagsHorizontal=SizeFlags.ExpandFill};b.Pressed+=()=>SelectPage(page);_tabs.Add(b);(friendly&&(page==4||page==3&&!opening)?extra:nav).AddChild(b);
@@ -45,7 +58,15 @@ public partial class ExchangeTablet : VBoxContainer
         {
             _directory = new(scenario,language);
             AddChild(_directory);
-            if (access is not null)
+            if (free && access != null)
+            {
+                Shops=new(scenario,language,submit);
+                AddChild(Shops);
+                Dealer=new(language,submit,access,scenario);
+                AddChild(Dealer);
+                Dealer.ShowCatalog();
+            }
+            else if (access is not null)
             {
                 _ordersPanel = new(scenario,language,submit,access);
                 AddChild(_ordersPanel);
@@ -70,8 +91,18 @@ public partial class ExchangeTablet : VBoxContainer
         _demand.Visible=SelectedPage==6;for(int i=0;i<_tabs.Count;i++)_tabs[i].SetPressedNoSignal(i==SelectedPage);
         if(SelectedPage == 4 || SelectedPage == 3 && _directory is null)_more?.Open();
         Capital.Visible=SelectedPage is 0 or 4;Market.Visible=SelectedPage is >0 and <5;_imports.Visible=SelectedPage==5;
+        if(Shops!=null)
+        {
+            Market.Visible=false;
+            _imports.Visible=false;
+            Shops.Page(SelectedPage);
+            Dealer!.Visible=SelectedPage==8;
+            if(Dealer.Visible && _snapshot!=null)Dealer.ShowData(_snapshot,_waiting);
+            if(_snapshot!=null)Shops.ShowData(_snapshot,_prices,_waiting);
+        }
         Capital.ShowPage(SelectedPage==4);Market.ShowPage(SelectedPage switch{1=>0,2=>1,3=>2,_=>3});
     }
+    private string LVersion()=>PlayerText.Local(_language," · Экономика 1.6"," · Economy 1.6");
     public void ShowHeader(PlayerView view,bool pending=false)
     {
         _snapshot=view;
@@ -79,7 +110,13 @@ public partial class ExchangeTablet : VBoxContainer
         _tabs[6].Visible=view.CityDemand is not null;
         if (_ordersPanel is { Visible:true }) _ordersPanel.ShowData(view,pending);
         _demand.ShowData(view,pending);
-        _imports.ShowView(view,pending);_cash.Text=PlayerText.Local(_language,"Доступно: ","Available: ")+PlayerText.Money(view.AvailableCashMinor, _language)+(_friendly?"":PlayerText.Local(_language," · баланс "," · balance ")+PlayerText.Money(view.CashMinor, _language));if(IsInsideTree()&&Size.X>0)GameUi.FitControls(this,Size.X);}
+        if(Shops!=null)
+        {
+            Shops.ShowData(view,_prices,pending);
+            if(SelectedPage==8)Dealer!.ShowData(view,pending);
+        }
+        else _imports.ShowView(view,pending);
+        _cash.Text=PlayerText.Local(_language,"Доступно: ","Available: ")+PlayerText.Money(view.AvailableCashMinor, _language)+(Shops!=null?LVersion():_friendly?"":PlayerText.Local(_language," · баланс "," · balance ")+PlayerText.Money(view.CashMinor, _language));if(IsInsideTree()&&Size.X>0)GameUi.FitControls(this,Size.X);}
 }
 
 /// <summary>Остатки заказов обновляются во время просмотра. Нажатие не меняет покупателя или минимальную цену.</summary>

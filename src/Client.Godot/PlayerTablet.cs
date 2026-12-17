@@ -110,7 +110,7 @@ public partial class PlayerTablet : VBoxContainer
         if(scenario.Economy?.Fleet is not null)Nav("fleet","Транспорт","Vehicles");
         if(scenario.Economy?.Services is not null)Nav("services","Доставка","Delivery");
         if(scenario.Economy?.Roads is not null)Nav("roads","Дороги","Roads");
-        Group("economy","ЭКОНОМИКА","ECONOMY");Nav("account","Счёт","Account");Nav("quests","Задания","Quests");Nav("negotiations","Переговоры","Negotiations");Nav("purchases","Покупки","Purchases");
+        Group("economy","ЭКОНОМИКА","ECONOMY");Nav("account","Счёт","Account");Nav("quests","Задания","Quests");if(scenario.Economy?.FreeTrade!=true)Nav("negotiations","Переговоры","Negotiations");Nav("purchases","Покупки","Purchases");
         Group("city","ГОРОД","CITY");Nav("participants","Участники","Participants");Nav("city","Город","City");
         Group("information","ИНФОРМАЦИЯ","INFORMATION");Nav("map","Карта","Map");Nav("notices","События","Notices");Nav("tutorial","Обучение","Guide");
         _mobile.ItemSelected+=index=>{if((int)index>=0&&(int)index<_pickerKeys.Count)OpenSection(_pickerKeys[(int)index]);};
@@ -288,6 +288,7 @@ public partial class PlayerTablet : VBoxContainer
     public void OpenHolding(string kind,long id){if(_view is not null)Open(kind,id);}
     public void OpenSection(string section,long id=0)
     {
+        if(_scenario.Economy?.FreeTrade==true && section is "purchases" or "negotiations"){ExchangeRequested?.Invoke();return;}
         switch(section)
         {
             case "sell":RefreshPicker();ExchangeRequested?.Invoke();return;

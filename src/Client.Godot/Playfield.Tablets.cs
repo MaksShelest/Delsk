@@ -142,9 +142,18 @@ public partial class Playfield
             long shop=view.Buildings.FirstOrDefault(b=>b.Kind==BuildingKind.Shop)?.Id.Value??0;
             _exchangeTablet=new(_scenario,_language,_capitalPreferences,_marketPreferences,shop,Submit,_tabletState.Kind==TabletKind.Market,a=>_session.Engine.AccessFor(_human,a),_friendly);
             _exchangeTablet.Market.GuideRequested += ShowGuideTo;
+            if (_exchangeTablet.Shops is {} shops)
+            {
+                shops.Guide+=ShowGuideTo;
+                shops.Fleet+=()=>OpenCitySection("fleet");
+                _exchangeTablet.Dealer!.ShowOnMap+=ShowGuideTo;
+                _exchangeTablet.Dealer.EquipmentRequested+=id=>OpenObjectTablet("equipment",id);
+                _exchangeTablet.Dealer.RoadWorkRequested+=id=>OpenCitySection("fleet",id);
+                shops.FocusShop(_tabletState.EnterpriseId);
+            }
             if (_scenario.Economy?.StartingSpecializations?.Opening is not null)
                 _exchangeTablet.SelectPage(_tabletState.EnterpriseId == shop && shop != 0 ? 3 :
-                    TabletState.IsCapital(_scenario,view.Participant.Position) ? 0 : 1);
+                    _tabletState.EnterpriseId==0 && TabletState.IsCapital(_scenario,view.Participant.Position) ? 0 : 1);
             _capitalTablet=_exchangeTablet.Capital;_marketTablet=_exchangeTablet.Market;_tabletPanel.Body.AddChild(_exchangeTablet);
         }
         else
@@ -261,7 +270,7 @@ public partial class Playfield
             exchange.ShowPrices(view, _session.Engine.LocalPrices());
         _exchangeTablet?.ShowHeader(view,WaitingCommand);
         _capitalTablet?.ShowData(view,_session.Engine.CapitalTradingOf(_human),WaitingCommand,_session.Paused);
-        _marketTablet?.ShowData(view,WaitingCommand);
+        if(view.Retail==null)_marketTablet?.ShowData(view,WaitingCommand);
         _enterpriseTablet?.ShowData(view,WaitingCommand,_session.Paused);
         _groundPanel?.ShowData(view,WaitingCommand);
         if(_playerTablet is not null)_playerTablet.ConfirmedSale=_cityRead.Noted("sale");

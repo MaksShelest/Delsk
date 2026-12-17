@@ -557,7 +557,7 @@ public partial class Playfield : Control
         if (choice.Key.StartsWith("market:", StringComparison.Ordinal))
         { OpenMarketTablet(long.Parse(choice.Key[7..], CultureInfo.InvariantCulture)); return; }
         if(choice.Key=="city"){_playerTab=3;OpenPlayerTablet();return;}
-        if(choice.Key=="dealership"){if(_scenario.Economy?.Fleet is not null){OpenCitySection("dealer");}else OpenHelp("dealership");return;}
+        if(choice.Key=="dealership"){if(_scenario.Economy?.FreeTrade==true){OpenMarketTablet(0);_exchangeTablet?.SelectPage(8);}else if(_scenario.Economy?.Fleet is not null){OpenCitySection("dealer");}else OpenHelp("dealership");return;}
         if (choice.Key == "exchange") { OpenCapitalTablet(); return; }
         if (choice.Key == "provincial") { OpenProvincial(); return; }
         if (choice.Command is { } action)
