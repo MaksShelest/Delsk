@@ -58,7 +58,9 @@ internal sealed class EconomyDiagnostics : IDisposable
     private sealed record RecoverySnapshot(int Version, long StartingTick, long Tick, string StateHash, long ObservedTicks,
         long PreviousOutput, UnitSnapshot[] Units, PhaseSnapshot[] Phases,
         MovementReport? Movement = null, long MotionStart = 0, Dictionary<long, VehicleActivity>? Vehicles = null,
-        Dictionary<long, long>? CartTicks = null, IndustrialHistory? Industrial = null);
+        Dictionary<long, long>? CartTicks = null, IndustrialHistory? Industrial = null, TransportMeasurements? Freight = null);
+
+    private readonly TransportMeasurements _freight = new();
 
     private readonly GameSession _session;
     private readonly IndustrialMeasurements _industrial;
@@ -101,6 +103,7 @@ internal sealed class EconomyDiagnostics : IDisposable
                 _movement = new(saved);
                 _motionStart = snapshot.MotionStart;
                 _vehicles = snapshot.Vehicles ?? [];
+                _freight = snapshot.Freight ?? new() { Cursor = session.Engine.HistoryCounts.Events };
                 _cartTicks = snapshot.CartTicks ?? [];
             }
             _histories.Clear();
@@ -134,7 +137,7 @@ internal sealed class EconomyDiagnostics : IDisposable
                 row.Value.AdvancedTicks, row.Value.TicksByReason, row.Value.Idle, row.Value.PersonalTicks)).ToArray(),
             _phases.Select(row => new PhaseSnapshot(row.Key, row.Value.Ticks, row.Value.WorkshopTicks, row.Value.AdvancedWorkshopTicks,
                 row.Value.EmployedTicks, row.Value.OutputUnits, row.Value.TicksByReason)).ToArray(),
-            _movement.Capture(), _motionStart, _vehicles, _cartTicks, _industrial.History);
+            _movement.Capture(), _motionStart, _vehicles, _cartTicks, _industrial.History, _freight);
         string path = RecoveryPath(checkpoint, engine.Tick);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(snapshot, SimulationJson.Options));
@@ -159,6 +162,7 @@ internal sealed class EconomyDiagnostics : IDisposable
         _movement.Sample(_session.Engine);
         if (count)
         {
+            _freight.Sample(_session.Engine,state,_movement.Current);
             _lines.Clear();
             _equipment.Clear();
             foreach (var line in state.Logistics)
@@ -249,10 +253,20 @@ internal sealed class EconomyDiagnostics : IDisposable
     {
         var state = _session.Engine.Inspect();
         var engine = _session.Engine;
+        var retail = engine.EconomyRules.FreeTrade
+            ? state.Participants.ToDictionary(p=>p.Id,p=>engine.RetailOf(p.Id)!) : null;
+        var waiting = retail?.Values.SelectMany(r=>r.Waiting).ToLookup(r=>r.Shop);
         var data = new
         {
             Version = 1, Status = status, StartingTick = _startingTick, state.Tick, ObservedTicks = _observedTicks,
             Industrial = _industrial.History,
+            Transport = _freight.Windows.Values,
+            Routes = engine.EconomyRules.FreeTrade ? state.Logistics.Select(l=>engine.ActiveRoute(l.VehicleId)).OfType<RouteRun>() : null,
+            Shops = retail != null ? state.Buildings.Where(b => b.Kind == BuildingKind.Shop).Select(b => new {
+                Shop = b.Id.Value, Actor = b.OwnerId.Value, b.Level, Inventory = state.Inventories.Single(i => i.Id == b.InputId).Stock,
+                Shelves = retail[b.OwnerId].Offers.Where(x => x.Shelf.Shop == b.Id.Value),
+                Waiting = waiting![b.Id.Value], Demand = retail[b.OwnerId].Demand.Where(n => n.Buyer == b.OwnerId.Value)
+            }) : null,
             Movement = _movement.Capture(), MotionStart = _motionStart, Vehicles = _vehicles, CartTicks = _cartTicks,
             StateHash = engine.ComputeStateHash(), Valuation = engine.PublicEconomy().ValuationVersion, Phases = _phases,
             Participants = state.Participants.Select(p => new { Actor = p.Id.Value, Capital = engine.CapitalOf(p.Id) }),

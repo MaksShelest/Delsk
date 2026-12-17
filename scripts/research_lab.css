@@ -264,3 +264,8 @@ main>header{height:auto;min-height:64px;padding-block:10px;flex-wrap:wrap;backgr
 .flow-period div { display:grid; grid-template-columns:1fr 54px; align-items:center; margin-top:12px; }
 .flow-period i { height:10px; border-radius:2px; }
 .flow-period b { font-variant-numeric:tabular-nums; text-align:right; }
+
+.exports{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:16px}
+.exports button{width:100%;height:auto;min-height:44px;white-space:normal}
+.exports small{display:block;line-height:1.45;margin:6px 3px}
+#export-progress{width:100%;margin-top:14px}

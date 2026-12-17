@@ -448,7 +448,7 @@ function renderDetail(){
  }
  $('analysis').hidden=!chosen?.attempt;
  const finalAttempt=chosen?.status==='succeeded'&&Number($('attempt').value)===chosen.attempt;
- $('pack-analysis').textContent=finalAttempt?'Скачать пакет результата .zip':'Скачать пакет текущего снимка .zip';
+ $('export-progress').hidden=true;
  if(!hiring){
   const plan=s.plan,latest=Number($('attempt').value)===chosen?.attempt;
   const metrics=latest?chosen?.metrics:null;
@@ -508,14 +508,25 @@ function saveBlob(blob,name){
  const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name;
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
-async function download(url,name,current){
+async function download(url,name,current,progress){
  const key=page==='detail'?attemptKey():null;
  current??=()=>!key||key===attemptKey();
  try{
   const r=await fetch(url,{headers:{'X-Lab-Token':token}});
   if(!r.ok){const e=await r.json();throw Object.assign(Error(e.error),{details:e.details});}
   const details=JSON.parse(r.headers.get('X-Delsk-Export')||'{}');
-  const blob=await r.blob();
+  let blob;
+  if(progress&&r.body){
+   const reader=r.body.getReader(),size=Number(r.headers.get('Content-Length')),parts=[];
+   let done=0;
+   while(true){
+    const chunk=await reader.read();
+    if(chunk.done)break;
+    parts.push(chunk.value);done+=chunk.value.byteLength;progress(done,size);
+   }
+   blob=new Blob(parts,{type:'application/zip'});
+  }else blob=await r.blob();
+  details.archiveSize=blob.size;
   if(!current())return;
   saveBlob(blob,details.incomplete?name.replace(/\.zip$/,'-partial.zip'):name);
   return details;
@@ -1172,6 +1183,59 @@ function showPerformance(root,windows){
  block.ontoggle=()=>{if(block.open&&!component.options.length)choose();};
 }
 
+function showTransport(root,windows,shops){
+ if(!windows?.length&&!shops?.length)return;
+ const block=document.createElement('details');
+ block.className='production-flow';
+ block.innerHTML='<summary>Перевозки и местная торговля</summary><div class="button-row"></div><div class="flow-report"></div>';
+ root.append(block);
+ const report=block.lastElementChild,filters=[];
+ for(const [key,name] of [['actor','Участник'],['vehicle','Машина'],['route','Маршрут'],['start','Тики']]){
+  const label=document.createElement('label'),select=document.createElement('select');
+  label.textContent=name+' ';label.append(select);block.children[1].append(label);
+  filters.push([key,select]);select.onchange=draw;
+ }
+ function draw(){
+  let rows=windows||[];
+  for(const [key,picker] of filters){
+   const old=picker.value;
+   picker.replaceChildren(new Option('Все',''));
+   const ends=new Map();
+   for(const r of rows)ends.set(r[key],Math.max(ends.get(r[key])||0,r.end));
+   for(const id of [...ends.keys()].sort((a,b)=>a-b)){
+    const label=key==='start'?(id+1)+'–'+ends.get(id):
+      (key==='route'&&!id?'Вне маршрута':'№'+id);
+    picker.add(new Option(label,id));
+   }
+   picker.value=old;
+   if(picker.selectedIndex<0)picker.selectedIndex=0;
+   if(picker.value)rows=rows.filter(r=>String(r[key])===picker.value);
+  }
+  const total=k=>rows.reduce((s,r)=>s+r[k],0),pct=(a,b)=>b?(a*100/b).toFixed(1)+' %':'—';
+  const reasons={Empty:'Порожняк',MultiStop:'Между точками',Outbound:'Вывоз',FetchingEmpty:'За сырьём',
+   ReturningInput:'Доставка сырья',ReturningEmpty:'Возврат'};
+  const counts={};
+  for(const row of rows)for(const [k,v] of Object.entries(row.reasons||{}))counts[k]=(counts[k]||0)+v;
+  report.innerHTML=rows.length?
+   table(['Пробег, кл.','Порожняком','Загрузка по пробегу','При отправке','Циклы','Остановки','Оплата водителей'],
+    [[total('distance'),total('empty')+' · '+pct(total('empty'),total('distance')),pct(total('work'),total('potential')),
+     pct(total('departureVolume'),total('departureCapacity')),total('cycles'),total('stops'),money(total('payroll'))]])+
+   table(['Отправления','< 10 %','< 20 %','< 50 %','< 70 %','Погружено / выгружено, объём','Очередь, т.','Задержка движения, т.','Вручную, т.'],
+    [[total('legs'),total('below10'),total('below20'),total('below50'),total('below70'),total('loaded')+' / '+total('delivered'),
+     total('queue'),total('wait'),total('manualTicks')]])+
+   (rows.every(r=>r.replans!=null)?table(['Ждали товар, т.','Ждали место, т.','Без водителя, т.','Без оплаты, т.','Поиск пути','Погрузка, т.','Разгрузка, т.'],
+    [[total('awaitingStock'),total('awaitingSpace'),total('driverShortage'),total('budgetShortage'),total('replans'),total('loadingTicks'),total('unloadingTicks')]]):'')+
+   '<p>Загрузка взвешена по вместимости и пройденным клеткам. Пороги вложенные, включая пустые отправления. Остановки учитываются для многоточечных маршрутов.</p>'+
+   (total('below70')?'<p>Отправления с загрузкой ниже 70 % · '+Object.entries(counts).map(([k,v])=>esc(reasons[k]||k)+' '+v).join(' · ')+'</p>':'')
+   :'<p>Нет наблюдений транспорта.</p>';
+  const owner=filters[0][1].value;
+  const stalls=(shops||[]).filter(s=>!owner||String(s.actor)===owner);
+  if(stalls.length)report.innerHTML+='<h4>Лавочки на конец снимка</h4>'+table(['Участник','Лавка','Уровень','Товаров на витрине','К выдаче, партий','Заявки','Продано, ед.','Выручка'],
+   stalls.map(s=>[s.actor,s.shop,s.level,s.shelves.filter(r=>r.shelf.open).length,s.waiting.length,s.demand.length,
+    s.shelves.reduce((n,x)=>n+x.sold,0),money(s.shelves.reduce((n,x)=>n+x.revenue,0))]));
+ }
+ draw();
+}
 function paintEconomy(){
  const data=lastReport;if(!data)return;
  const samples=data.samples||[],live=samples.length?samples[samples.length-1]:{},pick=(a,b)=>a!=null?a:b;
@@ -1191,12 +1255,13 @@ function paintEconomy(){
  const contractSource=Object.keys(data.contracts||{}).length?data.contracts:(live.contracts||{});
  const contracts=Object.entries(contractSource).map(([k,v])=>k+': '+v).join(', ')||'нет';
  const limits=(data.limitations||[]).map(x=>'<li>'+esc(x)+'</li>').join('');
- const body=renderHealth(data.health)+'<div class="metric-grid">'+cards.map(([a,b])=>'<div class="metric"><span>'+esc(a)+'</span><strong style="font-size:18px">'+esc(b)+'</strong></div>').join('')+'</div><p>Договоры поставки: '+esc(contracts)+'. Статус прогона: '+esc(labels[data.status]||data.status||'идёт')+(data.elapsedMilliseconds==null?'':', '+Math.round(data.elapsedMilliseconds/1000)+' с')+'.</p>'+(data.identity?.economyProfileId?'<p>'+esc(currentSeries()?.plan?.economyName||profileLabel(data.identity.economyProfileId))+' · '+esc(seriesMap(currentSeries().plan))+' · seed '+esc(data.identity.seed??'')+(data.identity.commit?' · Git '+esc(data.identity.commit.slice(0,12)):'')+'</p><details><summary>Идентификаторы мира</summary>'+esc(data.identity.economyProfileId)+' · '+esc(data.identity.scenarioId)+'</details>':'')+(data.identity?.commitNote?'<p>'+esc(data.identity.commitNote)+'</p>':'')+'<ul>'+limits+'</ul>';
+ const body=renderHealth(data.health)+'<div class="metric-grid">'+cards.map(([a,b])=>'<div class="metric"><span>'+esc(a)+'</span><strong style="font-size:18px">'+esc(b)+'</strong></div>').join('')+'</div><p>'+(data.identity?.economyProfileId==='real-economy-v1-6'?'':'Договоры поставки: '+esc(contracts)+'. ')+'Статус прогона: '+esc(labels[data.status]||data.status||'идёт')+(data.elapsedMilliseconds==null?'':', '+Math.round(data.elapsedMilliseconds/1000)+' с')+'.</p>'+(data.identity?.economyProfileId?'<p>'+esc(currentSeries()?.plan?.economyName||profileLabel(data.identity.economyProfileId))+' · '+esc(seriesMap(currentSeries().plan))+' · seed '+esc(data.identity.seed??'')+(data.identity.commit?' · Git '+esc(data.identity.commit.slice(0,12)):'')+'</p><details><summary>Идентификаторы мира</summary>'+esc(data.identity.economyProfileId)+' · '+esc(data.identity.scenarioId)+'</details>':'')+(data.identity?.commitNote?'<p>'+esc(data.identity.commitNote)+'</p>':'')+'<ul>'+limits+'</ul>';
  const recent=data.events?.recent?.length?data.events.recent:(live.recentEvents||[]);
  const industry=(data.industrial??[]).map((s,i)=>'<details '+(i===0||i===2?'open':'')+'><summary>'+esc(s.title)+'</summary><p>'+esc(s.note)+'</p>'+
   table(s.headers,s.rows.map(row=>row.map(v=>esc(v??'—'))))+'</details>').join('');
  $('economy-report').innerHTML=body+'<div id="production-report"></div>'+industry+elections;
  showPerformance($('production-report'),data.performance);
+ showTransport($('production-report'),data.transport,data.shops);
  $('npc-report').innerHTML=npc+(recent.length?'<h3>Последние события</h3>'+recent.map(e=>'<p>Тик '+esc(e.tick)+' · '+esc(e.type)+' · участник '+esc(e.actor??'—')+' · '+esc(e.reason||e.item||'')+'</p>').join(''):'');
 
 }
@@ -1450,7 +1515,7 @@ function openingSettings(){
   bonus:$('opening-bonus').checked,pinFirst:$('opening-pin').checked,...(frozenIndustries.length?{frozen:frozenIndustries}:{})};
 }
 function refreshOpening(){
- const active=['real-economy-v1-4','real-economy-v1-5'].includes(cityBase())&&$('city-profile').value!=='historical';
+ const active=['real-economy-v1-4','real-economy-v1-5','real-economy-v1-6'].includes(cityBase())&&$('city-profile').value!=='historical';
  $('opening-options').hidden=!active;
  $('opening-cap').disabled=!$('opening-bonus').checked;
  $('opening-status').textContent=frozenIndustries.length?' · состав закреплён':'';
@@ -1718,7 +1783,7 @@ function buildCityPlan(){
  plan.timeoutSeconds=activeLimit();
  if($('city-profile').value==='custom')plan.economyName=profileLabel('custom');
  if(!historical)plan.startingIndustry=$('city-industry').value;
- if(!historical&&['real-economy-v1-4','real-economy-v1-5'].includes(plan.economy))plan.opening=openingSettings();
+ if(!historical&&['real-economy-v1-4','real-economy-v1-5','real-economy-v1-6'].includes(plan.economy))plan.opening=openingSettings();
  const interval=$('city-inspection-interval').value;
  if(interval!=='')plan.inspectionInterval=integer(interval,1,ticks,'Интервал точек 3D');
  const recovery=$('city-recovery-interval');
@@ -2061,20 +2126,43 @@ bind('copy-path',async()=>{
  try{await navigator.clipboard.writeText($('storage-path').textContent);if(key===attemptKey())notice('Путь скопирован');}
  catch{if(key===attemptKey())notice('Буфер недоступен. Выделите путь и скопируйте вручную.');}
 });
-for(const action of ['copy','save','pack'])bind(action+'-analysis',async()=>{
+const pendingExports=new Set();
+for(const action of ['copy','save','economy','pack'])bind(action+'-analysis',async()=>{
  const params=attemptParams(),key=attemptKey(),status=$('analysis-status'),out=$('analysis-text');
  if(!params.attempt)throw Error('Выберите начатую попытку');
+ if(pendingExports.has(key))return;
  const request=++exportRequest,current=()=>request===exportRequest&&key===attemptKey()&&page==='detail';
  const name='Delsk-'+params.id+'-'+params.job+'-'+params.attempt;
- out.hidden=true;status.textContent=action==='pack'?'Собираю пакет…':'Готовлю отчёт…';
+ const archive=['pack','economy'].includes(action),bar=$('export-progress'),start=performance.now();
+ const elapsed=()=>((performance.now()-start)/1000).toFixed(1)+' с';
+ let transferring=false,busy=false;
+ const tick=async()=>{
+  if(!archive||transferring||busy||!current())return;
+  busy=true;
+  try{
+   const state=await api(query('/api/analysis/progress',params));
+   if(current()&&!transferring&&state.stage)status.textContent=state.stage+' · '+elapsed();
+  }catch{}finally{busy=false;}
+ };
+ const timer=setInterval(tick,450);
+ pendingExports.add(key);
+ for(const b of document.querySelectorAll('.exports button'))b.disabled=true;
+ bar.hidden=false;bar.removeAttribute('value');
+ out.hidden=true;status.textContent=archive?'Подготовка данных…':'Готовлю отчёт…';
  showStorage({reportState:'working',incomplete:false,issues:[],diagnosticFile:undefined});
  try{
-  if(action==='pack'){
-   const details=await download(query('/api/analysis.zip',params),name+'.zip',current);
+  if(archive){
+   const compact=action==='economy';
+   const details=await download(query(compact?'/api/economy.zip':'/api/analysis.zip',params),name+(compact?'-economy':'')+'.zip',current,(done,total)=>{
+    if(!current())return;
+    transferring=true;
+    if(total)bar.value=100*done/total;
+    status.textContent='Передача браузеру · '+bytes(done)+(total?' из '+bytes(total)+' · '+Math.floor(bar.value)+'%':'')+' · '+elapsed();
+   });
    if(!current())return;
    showStorage(details);
-   status.textContent=details.reportState==='failed'?'Скачан неполный пакет без Markdown. Причина указана в manifest.json.':
-    details.incomplete?'Скачан неполный пакет. Проверьте исключения в manifest.json.':'Пакет передан браузеру.';
+   status.textContent='Пакет передан браузеру. '+bytes(details.archiveSize)+' · '+elapsed()+
+    (details.incomplete?' · Неполные данные. Проверьте '+(compact?'diagnostics.json':'manifest.json')+'.':'');
    return;
   }
   const {text,info,details}=await api(query('/api/analysis',params));
@@ -2091,7 +2179,11 @@ for(const action of ['copy','save','pack'])bind(action+'-analysis',async()=>{
  }catch(error){
   if(!current())return;
   showStorage({reportState:'pending',...error.details},error.message);
-  status.textContent='Ошибка экспорта. '+error.message;
+  status.textContent='Ошибка экспорта. '+error.message+' Повторите попытку.';
+ }finally{
+  clearInterval(timer);pendingExports.delete(key);
+  if(current())bar.hidden=true;
+  for(const b of document.querySelectorAll('.exports button'))b.disabled=pendingExports.has(attemptKey());
  }
 });
 

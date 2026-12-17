@@ -406,7 +406,10 @@ class Snapshot:
 
     def package(self, stream):
         started = time.monotonic()
+        progress = getattr(self, 'export_progress', lambda stage: None)
+        progress('Формирование статистики')
         text = self.markdown()
+        progress('Упаковка архива')
         report_ms = (time.monotonic()-started)*1000
         with zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED, compresslevel=3) as archive:
             def add(name, source, **stats):
@@ -523,6 +526,156 @@ class Snapshot:
                 reportMs=report_ms, packagingThroughDataMs=(time.monotonic()-started)*1000,
                 scope='One attempt. JSONL through tick, complete lines only. Telemetry at heartbeat. Original file hashes apply before redaction.')))
         return stream.tell()
+
+
+def economic_package(s, stream, progress=lambda stage: None):
+    """Фиксированная граница Snapshot. В ZIP попадают только аналитические таблицы."""
+    from collections import defaultdict
+    started = time.monotonic()
+    progress('Чтение результатов')
+    source = s.read('manifest.json')
+    settings = s.read('resolved-settings.json')
+    plan = s.meta.get('plan') or {}
+    config = {k: settings[k] for k in ('seed', 'horizon', 'startingSpecializationRoster', 'population',
+                                        'labor', 'economy') if k in settings}
+    if not config.get('economy'):
+        config['economy'] = s.read('economy-profile.json') or s.read(
+            str(s.job.get('arm'))+'/economy.json', base='inputs/')
+    config['simulation'] = {k: source[k] for k in ('scenarioId','seed','mapId','newGame','economyProfileId',
+                             'participantCount','difficulty','tickSeconds','rulesVersion','configHash','commit','runtimeVersion',
+                             'developerBuild','schemaVersion','researchModified','researchElectionContinuation',
+                             'cleanComparisonEligible','npcCount','script','timingPolicy') if k in source}
+    config['design'] = {k: plan[k] for k in ('economy','design','factors','ordinaryMap','ordinaryDifficulty',
+                         'ordinaryNpcCount','opening','electionPolicy') if k in plan}
+    config['controllers'] = [dict(kind=c.get('kind'), actor=c.get('actorId'),
+                             settings=(c.get('state') or {}).get('settings')) for c in settings.get('controllers', [])
+                             if isinstance(c, dict) and isinstance(c.get('state', {}), dict)]
+    progress('Формирование статистики')
+    groups = defaultdict(lambda: dict(events=0, units=0, minor=0))
+    paid = defaultdict(lambda: dict(units=0, minor=0, deals=0))
+    kinds = {'ShopPurchase','ShopRevenue','GoodsCollected','ResidentPurchase','MunicipalFood','PurchaseCollected',
+             'DeliveryReceived','ImportPurchased','CapitalSaleSettled','ShelfReplenished','SupplyReordered',
+             'BuildingUpgraded','VehiclePurchased','BuildingConstructed','EquipmentPurchased','PlotPurchased',
+             'RouteStop','RouteCompleted','RouteLoaded','RouteUnloaded','RouteWages','LogisticsWagesPaid',
+             'RouteConfigured','RouteCancelled','ShelfSale','DemandChanged','ShelfChanged','SupplyPolicySet',
+             'ResourcePurchased','HandcartPurchased','ParcelPurchased','WorkshopOutfitted','EquipmentUpgraded'}
+
+    def measure(row, actor):
+        kind = row.get('type')
+        if kind not in kinds or type(row.get('tick')) is not int:
+            return
+        window = max(0, (row['tick']-1)//100)*100
+        item = row.get('itemId')
+        units, money = row.get('quantity', 0), row.get('amountMinor', 0)
+        if not isinstance(item, str) or type(units) is not int or type(money) is not int:
+            return
+        entity = row.get('entityId') if kind.startswith(('Route','Shelf')) else None
+        if kind in ('ShopPurchase','ShopRevenue') and str(row.get('reasonCode')).isdigit():
+            entity = int(row['reasonCode'])
+        g = groups[window,actor,kind,item,entity]
+        g['events'] += 1
+        g['units'] += units
+        g['minor'] += money
+        if kind == 'GoodsCollected' and str(row.get('reasonCode')).isdigit():
+            g['unitWaitTicks'] = g.get('unitWaitTicks', 0) + units * int(row['reasonCode'])
+        if kind in ('ShopPurchase','PurchaseCollected','DeliveryReceived','CapitalSaleSettled',
+                    'ResidentPurchase','ImportPurchased') and units and money:
+            p = paid[window,item,kind]
+            p.update(units=p['units']+units, minor=p['minor']+money, deals=p['deals']+1,
+                     low=min(money/units,p.get('low',money/units)), high=max(money/units,p.get('high',0)))
+
+    # Общий с отчётом проход по журналу. Сами строки событий не сохраняются.
+    s.measure_economy = measure
+    s.export_progress = progress
+    text = s.markdown()
+    analysis = s.analysis or dict(tick=s.tick, unavailable='Нет полной сводки')
+    if not text:
+        text = f"# Экономический снимок · t{s.tick}\n\nЧасть данных недоступна. См. diagnostics.json.\n"
+    text = text.split('В ZIP файл /manifest.json')[0].rstrip() + '\n\nОграничения снимка указаны в diagnostics.json.\n'
+    diag = s.read('economy-diagnostics.json')
+    if diag and (diag.get('tick') != s.tick or s.summary.get('stateHash') and
+                 diag.get('stateHash') != s.summary['stateHash']):
+        diag = {}
+    progress('Упаковка архива')
+    tables = {}
+    with zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED, compresslevel=5) as z:
+        def data(name, value):
+            z.writestr(name, json.dumps(clean(value), ensure_ascii=False, separators=(',',':'), allow_nan=False))
+
+        def table(name, rows, columns=None):
+            if columns is None:
+                rows = list(rows)
+                columns = list(dict.fromkeys(k for row in rows for k in row))
+            count = 0
+
+            def scalar(x):
+                if isinstance(x, (list, dict)):
+                    return json.dumps(x, ensure_ascii=False, separators=(',',':'))
+                if isinstance(x, str) and x.lstrip().startswith(('=', '+', '-', '@')):
+                    return "'"+x
+                return x
+            if columns:
+                with z.open(name+'.csv', 'w') as dest, io.TextIOWrapper(dest, encoding='utf-8-sig', newline='') as out:
+                    writer = csv.writer(out)
+                    writer.writerow(columns)
+                    for row in rows:
+                        writer.writerow([scalar(row.get(k)) for k in columns])
+                        count += 1
+            tables[name] = count or None
+
+        z.writestr('report.md', text)
+        data('settings.json', config)
+        data('analysis.json', {k:v for k,v in analysis.items() if k not in ('shops','transport')})
+        # Строка на фактическую выборку графика. Ни команды, ни события из recentEvents не входят.
+        def samples():
+            for record in s.rows('economy-samples.jsonl'):
+                yield {k:v for k,v in record.items() if k != 'recentEvents'}
+        table('economy', (dict(tick=r.get('tick'), values={k:v for k,v in r.items() if k != 'tick'}) for r in samples()),
+              ['tick','values'])
+        table('agents', analysis.get('participants') or [])
+        table('equipment', (r for r in diag.get('units', []) if r.get('kind') == 'equipment'))
+        table('enterprises', (r for r in diag.get('units', []) if r.get('kind') != 'equipment'))
+        table('transport', diag.get('transport') or [])
+        table('shops', diag.get('shops') or [])
+        table('labor', (dict(mode=k, **v) for k,v in (diag.get('phases') or {}).items() if isinstance(v,dict)))
+        windows = (diag.get('industrial') or {}).get('windows') or []
+        if isinstance(windows,dict):
+            windows = [dict(id=k,values=v) for k,v in windows.items()]
+        def by_actor():
+            for window in windows:
+                actors = window.get('actors')
+                if isinstance(actors,dict):
+                    for actor,values in actors.items():
+                        if isinstance(values,dict):
+                            yield dict(start=window.get('startTick'),end=window.get('endTick'),actor=actor,**values)
+        table('production', by_actor())
+        table('routes', diag.get('routes') or [])
+        table('economy-windows', ({k:v for k,v in w.items() if k!='actors'} for w in windows))
+        channels = defaultdict(list)
+        for (start,a,k,i,e),g in groups.items():
+            name = ('investments' if k.endswith(('Upgraded','Constructed','Outfitted')) or k.endswith('Purchased') and
+                    k != 'ImportPurchased' else 'supply' if k.startswith(('Supply','Route','Logistics','Demand')) or
+                    k == 'ShelfReplenished' else 'trade')
+            channels[name].append(dict(start=start,actor=a,type=k,item=i,entity=e,**g))
+        for name in ('trade','supply','investments'):
+            table(name,channels[name])
+        table('prices', (dict(start=start,item=i,channel=k,mean=p['minor']/p['units'],**p)
+                         for (start,i,k),p in paid.items()))
+        perf = ('tick','elapsedSeconds','simulationSeconds','serviceSeconds','pauseSeconds','ticksPerSecond',
+                'ticksPerSecond30','ticksPerSecond60','cpuAverage','cpuPeak','workingSetBytes','peakWorkingSetBytes')
+        table('performance', (r for r in s.rows('performance.jsonl')), perf)
+        data('diagnostics.json', dict(issues=list(s.issues.values()), missing=s.missing, excluded=s.notes,
+             summary={k:s.progress.get(k) for k in perf}, limits=(analysis.get('health') or {}).get('limits')))
+        data('manifest.json', dict(s.info, format='delsk-economic-1', simulation=config['simulation'],
+             tables=tables, reportState=s.report_state, incomplete=not s.info['attemptComplete'] or bool(s.issues),
+             units='minor = 0.01 монеты. transport, trade, prices, supply и investments группируются по 100 тиков. '
+                   'У производства границы start < tick <= end. Нет строк = данные не наблюдались.',
+             availability='Вложенные структуры в ячейках CSV записаны в JSON. В routes только активные планы. '
+                          'Завершённые рейсы учтены в transport и supply.',
+             sources='Экономические выборки, диагностика, агрегаты платежей и движения. Каналы не суммировать.',
+             preparationSeconds=round(time.monotonic()-started, 4)))
+    s.incomplete = not s.info['attemptComplete'] or bool(s.issues)
+    return stream.tell()
 
 
 class Excluded(ValueError):

@@ -5,8 +5,8 @@ from research_city_report import ident
 from research_health import matching_diagnostics, simulation_health
 from research_industry import industry
 
-SALES = {'ResidentPurchase', 'MunicipalFood', 'CapitalSettlement', 'PickupPayment', 'DeliveryPayment', 'ProvincialOutputPurchase'}
-SALE_EVENTS = {'ResidentPurchase', 'MunicipalFood', 'CapitalSaleSettled', 'PurchaseCollected', 'DeliveryReceived', 'ProvincialOutputPurchased'}
+SALES = {'ShopPurchase', 'ResidentPurchase', 'MunicipalFood', 'CapitalSettlement', 'PickupPayment', 'DeliveryPayment', 'ProvincialOutputPurchase'}
+SALE_EVENTS = {'ShopRevenue', 'ResidentPurchase', 'MunicipalFood', 'CapitalSaleSettled', 'PurchaseCollected', 'DeliveryReceived', 'ProvincialOutputPurchased'}
 
 
 def event_totals(s, allocations=()):
@@ -22,6 +22,8 @@ def event_totals(s, allocations=()):
         kind = row.get('type')
         events[kind] += 1
         actor, entity = ident(row.get('actorId')), row.get('entityId')
+        if hasattr(s,'measure_economy'):
+            s.measure_economy(row, actor)
         if kind == 'ProductionCompleted' and actor is not None:
             value = production.setdefault(actor, dict(batches=0, output=Counter()))
             value['batches'] += 1
@@ -204,5 +206,5 @@ def detail(s, actors, agents, settings, first_sample, at, state):
         if not health['limits']:
             health['limits'].append('Часть первичных данных недоступна.')
     return dict(version=1, tick=s.tick, sampleTick=at, health=health, participants=people, vehicles=vehicles,
-                industrial=production,
+                industrial=production, transport=diag.get("transport"), shops=diag.get("shops"),
                 measurementStart=diag.get('startingTick'), motionStart=diag.get('motionStart')), events

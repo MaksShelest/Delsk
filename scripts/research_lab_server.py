@@ -82,6 +82,8 @@ def make_server(lab, port=8765, *, installed=False, client=None):
     token = secrets.token_urlsafe(32)
     instance = secrets.token_hex(16)
     stopping = threading.Event()
+    exports = {}
+    export_lock = threading.Lock()
     class Handler(BaseHTTPRequestHandler):
         timeout = 30
         def log_message(self, *_):
@@ -108,6 +110,28 @@ def make_server(lab, port=8765, *, installed=False, client=None):
             return self.headers.get('Host') == expected and self.headers.get('Origin', 'http://'+expected) == 'http://'+expected and secrets.compare_digest(self.headers.get('X-Lab-Token', ''), token)
 
         def analysis(self, path, q):
+            key = tuple(q.get(k) for k in ('id','job','attempt'))
+            archive = path.endswith('.zip')
+            with export_lock:
+                if path == '/api/analysis/progress':
+                    return self.send(200, dict(stage=exports.get(key)))
+                if archive and key in exports:
+                    return self.send(409, dict(error='Архив этой попытки уже формируется.'))
+                if archive:
+                    exports[key] = 'Подготовка данных'
+
+            def progress(stage):
+                if archive:
+                    with export_lock:
+                        exports[key] = stage
+            try:
+                return self.build_analysis(path, q, progress)
+            finally:
+                if archive:
+                    with export_lock:
+                        exports.pop(key, None)
+
+        def build_analysis(self, path, q, progress):
             from research_analysis import InvalidSelection, PackageError, capture, diagnostic
             snap = None
             stage = 'read'
@@ -132,7 +156,13 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                     return self.send(200, dict(info=snap.info, text=text, details=details))
                 stage = 'package'
                 with tempfile.TemporaryFile() as stream:
-                    length = snap.package(stream)
+                    snap.export_progress = progress
+                    if path == '/api/economy.zip':
+                        from research_analysis import economic_package
+                        length = economic_package(snap, stream, progress)
+                    else:
+                        length = snap.package(stream)
+                    progress('Передача браузеру')
                     stream.seek(0)
                     details = export_details(lab.workspace, q, snap)
                     # Короткий заголовок для браузера. Все исключения есть в манифесте.
@@ -202,7 +232,7 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                 return self.send(403, {'error':'Local researcher token required'})
             try:
                 q={k:v[0] for k,v in parse_qs(urlsplit(self.path).query).items()}
-                if path in ('/api/analysis', '/api/analysis.zip', '/api/analysis/status'):
+                if path in ('/api/analysis', '/api/analysis.zip', '/api/economy.zip', '/api/analysis/progress', '/api/analysis/status'):
                     return self.analysis(path, q)
                 if path=='/api/design':
                     from research_lab import read, economy_source, ORDINARY_PROFILES
@@ -214,14 +244,14 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                     profile = read(economy_source(dict(economy=name, ordinaryNpcCount=3), lab.workspace))
                     plans = industrial_plans(profile) if name == INDUSTRIAL_PROFILE else []
                     guides = {}
-                    if name in (LIVING_PROFILE, 'real-economy-v1-4', 'real-economy-v1-5'):
+                    if name in (LIVING_PROFILE, 'real-economy-v1-4', 'real-economy-v1-5', 'real-economy-v1-6'):
                         living = profile if name == LIVING_PROFILE else read(economy_source(dict(economy=LIVING_PROFILE, ordinaryNpcCount=3), lab.workspace))
                         plans, guides = living_plans(living)
                         previous = read(economy_source(dict(economy=INDUSTRIAL_PROFILE, ordinaryNpcCount=3), lab.workspace))
                         plans += industrial_plans(previous)
-                        if name == 'real-economy-v1-5':
+                        if name in ('real-economy-v1-5', 'real-economy-v1-6'):
                             from research_lab_presets import production_plans
-                            current, notes = production_plans(profile)
+                            current, notes = production_plans(profile if name.endswith('-5') else read(economy_source(dict(economy='real-economy-v1-5', ordinaryNpcCount=3), lab.workspace)))
                             plans = current + plans
                             guides.update(notes)
                     return self.send(200, dict(fields=economy_fields(profile), templates=TEMPLATES, npc=profile['npc'],

@@ -221,7 +221,8 @@ def report(folder):
     commit = verified_attempt_commit(passport, manifest)
     return dict(
         complete=status == 'succeeded', status=status, failure=summary.get('failure'),
-        health=health, industrial=industry_tables(production), performance=production.get('performance', []),
+        health=health, transport=matching_diagnostics(summary, diagnostic).get('transport'),
+        shops=matching_diagnostics(summary, diagnostic).get('shops'), industrial=industry_tables(production), performance=production.get('performance', []),
         tick=summary.get('tick') if summary else (series[-1].get('tick') if series else None),
         elapsedMilliseconds=summary.get('elapsedMilliseconds'),
         identity=dict(scenarioId=manifest.get('scenarioId'), seed=manifest.get('seed'), economyProfileId=manifest.get('economyProfileId'),
