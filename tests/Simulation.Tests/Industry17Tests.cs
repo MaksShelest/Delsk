@@ -1,3 +1,4 @@
+using Agents.Algorithmic;
 using Simulation.Core;
 using Simulation.Hosting;
 using Xunit;
@@ -212,5 +213,146 @@ public sealed class Industry17Tests
         Assert.True(Read().Efficiency>65);
         Assert.True(Read().Parts.Single().Used>0);
         Resume(s);
+    }
+
+    [Theory]
+    [InlineData("woodworking","food","box",2)]
+    [InlineData("chemical","metallurgy","coke",1)]
+    [InlineData("metallurgy","machinery","steel",1)]
+    [InlineData("metallurgy","electronics","copper",1)]
+    [InlineData("chemical","electronics","plastic",3)]
+    [InlineData("woodworking","materials","plank",1)]
+    public void SupplierProducesSellsAndCustomerCollects(string supplier,string customer,string item,int level)
+    {
+        var d=Plant(supplier,level);
+        var lot=d.Layout!.IndustrialLots[10];
+        var s=new GameSession(new(d with
+        {
+            Plots=[..d.Plots!.Select(p=>lot.Cells.Contains(p.Position)?p with {OwnerId=2}:p)],
+            Buildings=[..d.Buildings!,new(9,2,IndustrialParcels.TryFrame(lot)!.Value.Anchor,customer)]
+        }));
+        EnterpriseView Line()=>s.Engine.Observe(new(1)).OwnEnterprises.Single();
+        var recipe=d.Recipes.First(r=>r.OutputItem==item);
+        foreach(var id in new[]{Line().RecipeId,recipe.Id}.Distinct())
+        {
+            var r=d.Recipes.Single(r=>r.Id==id);
+            foreach(var m in r.Ingredients)Import(s,Line().InputId,m.ItemId,m.Quantity);
+            if(id!=Line().RecipeId)Step(s,new(ActionKind.SetRecipe,Enterprise:new(8),RecipeId:id));
+            Step(s,new(ActionKind.SetProductionEnabled,Enterprise:new(8),Enabled:true));
+            s.AdvanceTo(s.Engine.Tick+2*r.FullStaffTicks+20);
+            Step(s,new(ActionKind.SetProductionEnabled,Enterprise:new(8),Enabled:false));
+        }
+        var shop=s.Engine.Observe(new(1)).OwnBuildings.Single(b=>b.Kind==BuildingKind.Shop);
+        Step(s,PlayerDesk.Transfer(Line().OutputId.Value,Carrier(s).Value,item,2));
+        Idle(s);
+        Put(s,shop.InputId,item,2);
+        long price=d.Items.Single(i=>i.Id==item).BasePriceMinor;
+        Step(s,Sale(shop,item,price));
+        Step(s,new(ActionKind.PublishNeed,ItemId:item,Quantity:2,MaximumPriceMinor:price-1,Enabled:true,WageMinor:5000),2);
+        s.AdvanceTo(s.Engine.Tick+20);
+        Assert.Empty(s.Engine.RetailOf(new(2))!.Waiting);
+        Step(s,new(ActionKind.PublishNeed,ItemId:item,Quantity:2,MaximumPriceMinor:price,Enabled:true,WageMinor:5000),2);
+        s.AdvanceTo(s.Engine.Tick+20);
+        var receipt=Assert.Single(s.Engine.RetailOf(new(2))!.Waiting);
+        Assert.Equal(2,receipt.Remaining);
+        Move(s,shop.Position,2);
+        Step(s,PlayerDesk.Transfer(receipt.Inventory,Carrier(s,2).Value,item,2),2);
+        Idle(s,2);
+        var input=s.Engine.Observe(new(2)).OwnEnterprises.Single().InputId;
+        Put(s,input,item,2,2);
+        Assert.Equal(2,FleetE1Tests.Stock(s,input,item));
+        Assert.Empty(Resume(s).Engine.RetailOf(new(2))!.Waiting);
+    }
+
+    [Fact]
+    public void UpgradeStockIsSeparateFromSalesAndUsesRealMaterials()
+    {
+        var s=new GameSession(new(Plant("woodworking",1)));
+        var shop=s.Engine.Observe(new(1)).OwnBuildings.Single(b=>b.Kind==BuildingKind.Shop);
+        var stage=new InventoryId(s.Engine.Conditions(new(1)).Single(v=>v.Kind=="shop").Inventory);
+        Import(s,stage,"wood",10);
+        Step(s,new(ActionKind.UpgradeBuilding,Building:shop.Id));
+        Assert.Equal(0,FleetE1Tests.Stock(s,stage,"wood"));
+        var supplier=Stock(s,2,"plank",15);
+        Move(s,supplier.Position);
+        Step(s,Buy(supplier,15,"plank") with {Enabled=true});
+        Idle(s);Put(s,stage,"plank",15);
+        Import(s,stage,"gravel",8);
+        Import(s,stage,"steel",4);
+        Step(s,new(ActionKind.UpgradeBuilding,Building:shop.Id));
+        Assert.Equal(3,Resume(s).Engine.Observe(new(1)).OwnBuildings.Single(b=>b.Kind==BuildingKind.Shop).Level);
+        Assert.Equal(0,FleetE1Tests.Stock(s,stage,"plank"));
+        Assert.True(Agents.Algorithmic.AlgorithmicController.ShopPays(30000,1000,0,11000,15000,5000));
+        Assert.False(Agents.Algorithmic.AlgorithmicController.ShopPays(30000,1000,0,11000,10000,5000));
+    }
+
+    [Fact]
+    public void PlannerStagesLocalMaterialsAndReopensWithStockTarget()
+    {
+        var s=new GameSession(new(Plant("woodworking",1)));
+        var planner=new AlgorithmicController(new(1,"wood"),42,[1,2,3,4]);
+        var stand=Stock(s,1,"plank",10);
+        Step(s,Sale(stand,"plank",1000));
+        Step(s,Buy(stand,10,"plank",1000),2);
+        var supplier=Stock(s,3,"wood",10);
+        Step(s,Sale(supplier,"wood",60),3);
+        ControllerObservation View()=>s.Engine.ObserveController(new(1));
+        var goals=new List<ActionKind>();
+        for(int i=0;i<5&&View().Buildings.Single(x=>x.Kind==BuildingKind.Shop).Level<2;i++)
+        {
+            var o=View();
+            var proposal=planner.IndustrialDelivery(o,o.Enterprises.Single(),o.Retail!,o.Economics!.Industry!);
+            Assert.NotNull(proposal);
+            foreach(var step in proposal.Steps)
+            {
+                goals.Add(step.Action.Kind);
+                Step(s,step.Action);
+                Idle(s);
+            }
+        }
+        Assert.Contains(ActionKind.BuyGoods,goals);
+        Assert.DoesNotContain(ActionKind.BuyImport,goals);
+        Assert.Contains(ActionKind.Transfer,goals);
+        Assert.Contains(ActionKind.UpgradeBuilding,goals);
+        var v=View();var e=v.Enterprises.Single();var market=v.Retail!;
+        Assert.Empty(market.Waiting);
+        var shop=v.Buildings.Single(x=>x.Kind==BuildingKind.Shop);
+        Assert.Equal(2,shop.Level);
+        var target=planner.LocalMarket(v,e,market,shop,[..market.Offers.Where(x=>x.Seller==1)],
+            v.Map.Recipes.Single(r=>r.Id==e.RecipeId),v.Economics!.Industry!,30000,5000).First();
+        Step(s,target.Steps.Single().Action);
+        Assert.NotNull(Resume(s).Engine.RetailOf(new(1))!.Offers.Single(x=>x.Seller==1).Shelf.Target);
+    }
+
+    [Fact]
+    public void SurplusExcludesTwoBatchesAndService()
+    {
+        var s=new GameSession(new(Plant("woodworking",1)));
+        var planner=new AlgorithmicController(new(1,"wood"),42,[1,2,3,4]);
+        var input=s.Engine.Observe(new(1)).OwnEnterprises.Single().InputId;
+        Import(s,input,"wood",34);
+        Import(s,input,"plank",1);
+        var v=s.Engine.ObserveController(new(1));
+        Assert.Equal(2,planner.Surplus(v,"wood").Sum(x=>x.Count));
+        Assert.Empty(planner.Surplus(v,"plank"));
+        Assert.True(AlgorithmicController.ProjectReturn(25,12,500,28000,8000,18)>0);
+        Assert.True(AlgorithmicController.ProjectReturn(1,12,500,28000,8000,18)<0);
+    }
+
+    [Fact]
+    public void MileageWearAndContinuedMovement()
+    {
+        var s=new GameSession(new(Setup(settings:new(TruckDistance:1,WarningTicks:0,WearTicks:8))));
+        var model=s.Engine.FleetOf(new(1))!.Stock.First(v=>v.ModelId is "sputnik20" or "muravey70" or "eger70" or "vector200").ModelId;
+        var truck=FleetE1Tests.Buy(s,model);
+        FleetE1Tests.Board(s,truck);
+        Move(s,new(90,6));
+        ConditionView Read()=>s.Engine.Conditions(new(1)).Single(x=>x.Id==truck.Id&&x.Kind=="vehicle");
+        Assert.True(Read().Distance>0);
+        Assert.InRange(Read().Efficiency,65,97);
+        long before=Read().Distance;
+        s=Resume(s);
+        Move(s,new(91,6));
+        Assert.True(Read().Distance>before);
     }
 }

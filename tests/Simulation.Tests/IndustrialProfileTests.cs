@@ -24,7 +24,9 @@ public sealed class IndustrialProfileTests
             var recipe = recipes[product.RecipeId];
             var output = items[recipe.OutputItem];
             Assert.InRange(recipe.RequiredStaff, 1, level.StaffCapacity);
-            Assert.Equal(recipe.Id.StartsWith("make_", StringComparison.Ordinal) && Array.IndexOf(world.Recipes,recipe)>=69 ? Math.Max(2,recipe.RequiredStaff/4) : (recipe.RequiredStaff+4)/5, recipe.MinimumStaff);
+            bool added = sector.Id is "chemical" or "electronics" || recipe.OutputItem is "box" or "aluminum" or "spare";
+            int minimum = added ? Math.Max(2,recipe.RequiredStaff/4) : (recipe.RequiredStaff+4)/5;
+            Assert.Equal(minimum, recipe.MinimumStaff);
             Assert.True(level.InputCapacity >= recipe.Ingredients.Sum(i => items[i.ItemId].UnitVolume * i.Quantity));
             Assert.True(level.OutputCapacity >= output.UnitVolume * recipe.OutputQuantity);
             long inputs = recipe.Ingredients.Sum(i => items[i.ItemId].BasePriceMinor * i.Quantity);

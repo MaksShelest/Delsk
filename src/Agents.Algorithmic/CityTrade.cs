@@ -81,6 +81,9 @@ public sealed partial class AlgorithmicController
             }
             return null;
         }
+        if(o.Economics?.Industry is {} policy&&o.Retail is {} retail&&retail.Offers.Any(x=>x.Seller==Actor.Value&&
+            x.Shelf.Item==product&&x.Shelf.Open&&x.Units<10)&&retail.Residents.FirstOrDefault(x=>x.ItemId==product) is {} order17)
+            city=order17 with {Quantity=Math.Min(recipe.OutputQuantity,order17.Quantity*policy.FoodCarry)};
         if (mill.BatchId != 0 || !mill.Enabled || mill.CompletedBatches < 2 || city is null ||
             FreeVolume(output) < recipe.OutputQuantity*Volume(o,product) ||
             FreeVolume(input) < quantity*Volume(o,raw) || Free(output,raw) < quantity ||
@@ -98,6 +101,11 @@ public sealed partial class AlgorithmicController
             (2*HandlingTicks(o,quantity*Volume(o,raw)) + trips*2*TravelTicks(o,output.Position,terminal));
         long expected = BakeryProceeds(recipe.OutputQuantity,city.Quantity,city.UnitPriceMinor,
             capital.Sum(a => a.RemainingQuantity),BasePrice(o,product));
+        if(o.Economics?.Industry is {} marketPolicy)
+        {
+            cost=FullBatchCost(o,recipe,mill.Level,wage)+HandlingTicks(o,quantity*Volume(o,raw))*wage;
+            expected=Math.Min(expected,recipe.OutputQuantity*BasePrice(o,product));
+        }
         if (cash > funds || expected <= cost) return null;
         var steps = new List<PlanStep>();
         Move(steps,o.Participant.Position,output.Position);

@@ -12,6 +12,15 @@ public sealed partial class AlgorithmicController
         long reserve = OperatingReserve(o);
         long funds = o.Account.AvailableMinor - reserve;
         var stall = o.Buildings.FirstOrDefault(b => b.Kind == BuildingKind.Shop);
+        if(o.Economics?.Industry!=null&&_state.Settings.LogisticsEnabled&&funds>0)
+            foreach(var route in market.Routes.Where(t=>t.Paused&&t.State=="ReviewDestination"))
+            {
+                var action=route.Plan.Stops[route.Stop].Actions[route.Operation];
+                var destination=o.Inventories.FirstOrDefault(i=>i.Id.Value==action.Inventory);
+                if(!action.Load&&destination!=null&&FreeVolume(destination)>=Volume(o,action.Item))
+                    yield return One("TruckRoute","DestinationFree",235000,
+                        new(ActionKind.SetItinerary,VehicleId:route.Vehicle,Enabled:true));
+            }
         foreach (var e in o.Enterprises.Take(3))
         {
             var recipe = o.Map.Recipes.Single(r => r.Id == e.RecipeId);
@@ -28,6 +37,12 @@ public sealed partial class AlgorithmicController
                 + recipe.EnergyPerBatchMinor;
             long revenue = BasePrice(o,product)*recipe.OutputQuantity;
             var goods = Inventory(o,stall.InputId);
+            if(o.Economics?.Industry is {} policy)
+            {
+                foreach(var option in LocalMarket(o,e,market,stall,mine,recipe,policy,funds,reserve))
+                    yield return option;
+                continue;
+            }
             long competing = market.Offers.Where(x => x.Seller != Actor.Value && x.Shelf.Item == product && x.Units > 0)
                 .Select(x => x.Shelf.Price).DefaultIfEmpty(BasePrice(o,product)+1).Min();
             long price = Math.Max(1,Math.Max(cost/recipe.OutputQuantity+1,
@@ -87,6 +102,8 @@ public sealed partial class AlgorithmicController
             steps.Add(StockTransfer(carrier,to,item,quantity));
             return new("ShopHaul",item,1,steps.ToArray());
         }
+        if(o.Economics?.Industry is {} policy)
+            return IndustrialDelivery(o,e,market,policy);
         foreach (var r in market.Waiting)
         {
             if (market.Routes.Any(t => t.Plan.Stops.Any(s => s.Actions.Any(a => a.Inventory == r.Inventory)))) continue;
