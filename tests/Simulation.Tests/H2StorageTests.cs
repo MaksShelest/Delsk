@@ -78,8 +78,9 @@ public class H2StorageTests
     {
         const string provincial=nameof(ControllerObservation.ProvincialProgram);
         const string demand=nameof(ControllerObservation.CityDemand);
+        const string retail=nameof(ControllerObservation.Retail);
         string original=CheckpointStore.Encode(Frozen());
-        foreach(string[] missing in new string[][] { [provincial], [demand], [provincial,demand] })
+        foreach(string[] missing in new string[][] { [provincial], [demand], [provincial,demand], [retail], [provincial,demand,retail] })
         {
             var payload=Payload(original);
             var archive=payload["controllers"]!["observationArchive"]!;
@@ -95,9 +96,11 @@ public class H2StorageTests
             var observation=legacy.Engine.ObserveController(new(1));
             Assert.Null(observation.ProvincialProgram);
             Assert.Null(observation.CityDemand);
+            Assert.Null(observation.Retail);
             string turnJson=JsonSerializer.Serialize(legacy.ControllerTurns[0],SimulationJson.Options);
             Assert.DoesNotContain("provincialProgram",turnJson,StringComparison.Ordinal);
             Assert.DoesNotContain("cityDemand",turnJson,StringComparison.Ordinal);
+            Assert.DoesNotContain("retail",turnJson,StringComparison.Ordinal);
             string hash=legacy.Engine.ComputeStateHash();
             legacy.Step();
             Assert.NotEqual(hash,legacy.Engine.ComputeStateHash());
