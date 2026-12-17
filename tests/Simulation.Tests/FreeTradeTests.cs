@@ -64,6 +64,30 @@ public sealed class FreeTradeTests
     }
 
     [Fact]
+    public void DealerOpensOneCatalogWithoutOfferingDirectPurchasesOnTheStreet()
+    {
+        var d=City();
+        var s=new GameSession(new(d));
+        var fleet=s.Engine.FleetOf(new(1))!;
+        ContextChoice[] Here()=>ContextActions.Read(s.Engine,new(1),d,"ru");
+        Assert.True(s.Engine.AccessFor(new(1),new(ActionKind.BuyVehicle,VehicleId:fleet.Stock.First().Id)).Allowed);
+        Assert.DoesNotContain(Here(),c=>c.Key=="dealership"||c.Command?.Kind is ActionKind.BuyVehicle or ActionKind.BuyHandcart);
+        Move(s,fleet.Dealer);
+        Assert.Single(Here(),c=>c.Key=="dealership" && c.Command==null);
+        Assert.DoesNotContain(Here(),c=>c.Command?.Kind is ActionKind.BuyVehicle or ActionKind.BuyHandcart);
+        var view=PlayerDesk.Read(s.Engine,new(1));
+        var tablet=new TabletState();
+        Assert.True(tablet.OpenMarket(view,d));
+        var other=Stock(s,2,"steel",1);
+        Move(s,other.Position);
+        Assert.Single(Here(),c=>c.Key=="market:"+other.Id.Value && c.Command==null);
+        Assert.True(tablet.OpenMarket(PlayerDesk.Read(s.Engine,new(1)),d,other.Id.Value));
+        Step(s,Buy(other,1));
+        Assert.Equal(1,Assert.Single(s.Engine.RetailOf(new(1))!.Waiting).Remaining);
+        Assert.Equal(200,s.Engine.ShopTurnoverMinor);
+    }
+
+    [Fact]
     public void FivePhysicalTrucksCollectSeparateLoadsAtOneCounter()
     {
         var d=City();

@@ -88,7 +88,7 @@ public static class ContextActions
             }
             if (supply.CartEnabled)
             {
-                if (v.Handcart is null && cell==v.Fleet?.Dealer)
+                if (v.Retail is null && v.Handcart is null && cell==v.Fleet?.Dealer)
                 {
                     bool enough = v.AvailableCashMinor>=supply.CartPriceMinor;
                     choices.Add(new("cart:buy",L("Купить тележку · ","Buy handcart · ")+PlayerText.Money(supply.CartPriceMinor,language),
@@ -111,7 +111,12 @@ public static class ContextActions
             }
             Transfer(pack,inventory,L("Положить","Store"));Transfer(inventory,pack,L("Забрать","Take"));
         }
-        if(v.Fleet is {} fleet)
+        // В 1.6 доступ к оплате дистанционный. У витрины открываем общий
+        // каталог, а список покупок не должен следовать за героем по карте.
+        if(v.Retail is not null && v.Fleet?.Stock.Any(s=>s.Position==cell)==true &&
+           choices.All(c=>c.Key!="dealership"))
+            choices.Add(new("dealership",L("Открыть автосалон","Open dealer"),null));
+        if(v.Retail is null && v.Fleet is {} fleet)
         {
         var ordered=fleet.Stock.Where(s=>engine.AccessFor(actor,new(ActionKind.BuyVehicle,VehicleId:s.Id)).Allowed)
             .OrderBy(s=>Math.Abs(s.Position.X-cell.X)+Math.Abs(s.Position.Z-cell.Z)).ThenBy(s=>s.Id).ToArray();
@@ -135,6 +140,8 @@ public static class ContextActions
         return choices.Select(c=>
         {
             if(c.Command is not {} a)return c;
+            if(v.Retail is not null && a.Kind is ActionKind.BuyPlot or ActionKind.BuyResource or ActionKind.LeaseResource)
+                c=c with {Label=L("В планшете · ","Tablet · ")+c.Label};
             var access=engine.AccessFor(actor,a);
             if(!access.Allowed)return c with{Enabled=false,Details=PlayerText.Reason(language,access.ReasonCode)};
             if(a.Kind==ActionKind.Transfer)

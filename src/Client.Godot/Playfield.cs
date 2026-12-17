@@ -538,6 +538,13 @@ public partial class Playfield : Control
         _contextMessage="";
         choice = valid;
         if (!choice.Enabled) { _feedback = choice.Details; _gain = ""; _trackedId = null; Refresh(); return; }
+        if(view.Retail is not null && choice.Command is { Kind: ActionKind.BuyPlot or ActionKind.BuyResource or ActionKind.LeaseResource } property)
+        {
+            OpenMarketTablet(0);
+            _exchangeTablet?.Shops?.FocusProperty(view,property);
+            _exchangeTablet?.SelectPage(10);
+            return;
+        }
         if(choice.Key.StartsWith("local-transfer:",StringComparison.Ordinal))
         {var parts=choice.Key.Split(':');OpenPlayerTablet();_playerTablet?.OpenTransfer(long.Parse(parts[1],CultureInfo.InvariantCulture),long.Parse(parts[2],CultureInfo.InvariantCulture));return;}
         if(choice.Key.StartsWith("section:",StringComparison.Ordinal)){OpenCitySection(choice.Key[8..]);return;}
@@ -557,7 +564,7 @@ public partial class Playfield : Control
         if (choice.Key.StartsWith("market:", StringComparison.Ordinal))
         { OpenMarketTablet(long.Parse(choice.Key[7..], CultureInfo.InvariantCulture)); return; }
         if(choice.Key=="city"){_playerTab=3;OpenPlayerTablet();return;}
-        if(choice.Key=="dealership"){if(_scenario.Economy?.FreeTrade==true){OpenMarketTablet(0);_exchangeTablet?.SelectPage(8);}else if(_scenario.Economy?.Fleet is not null){OpenCitySection("dealer");}else OpenHelp("dealership");return;}
+        if(choice.Key=="dealership"){if(_scenario.Economy?.FreeTrade==true){OpenDealer(false);}else if(_scenario.Economy?.Fleet is not null){OpenCitySection("dealer");}else OpenHelp("dealership");return;}
         if (choice.Key == "exchange") { OpenCapitalTablet(); return; }
         if (choice.Key == "provincial") { OpenProvincial(); return; }
         if (choice.Command is { } action)

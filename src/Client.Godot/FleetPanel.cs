@@ -19,6 +19,7 @@ public partial class FleetPanel : VBoxContainer
     public event Action<long>? RoadWorkRequested;
     public event Action<long>? EquipmentRequested;
     public event Action<Cell>? ShowOnMap;
+    private readonly Action<bool>? _openDealer;
     private readonly string _language;private readonly ScenarioDefinition _scenario;
     private readonly Action<GameAction> _submit;private readonly Func<GameAction,ActionAccess> _access;
     private readonly UiSections _sections=new("FleetNav_");private readonly VBoxContainer _stock=new(),_owned=new(),_platforms=new();
@@ -33,8 +34,9 @@ public partial class FleetPanel : VBoxContainer
     private readonly Dictionary<Container,HFlowContainer> _flows=[];private readonly Dictionary<Container,Container> _advanced=[];
     private readonly List<(Button Button,GameAction Action)> _actions=[];
     private PlayerView? _view;private bool _pending;private long _focus;private string _controlsKey="uninitialized";
-    public FleetPanel(string language,Action<GameAction> submit,Func<GameAction,ActionAccess> access,ScenarioDefinition scenario)
+    public FleetPanel(string language,Action<GameAction> submit,Func<GameAction,ActionAccess> access,ScenarioDefinition scenario,Action<bool>? openDealer=null)
     {
+        _openDealer=openDealer;
         Name="FleetPanel";Theme=CompactTabletDesign.Theme;_language=language;_submit=submit;_access=access;_scenario=scenario;AddChild(_sections);
         if (scenario.Economy?.EnterpriseSupply is { CartEnabled:true }) BuildCartControls();
         var own=_sections.Add("owned",L("Мой транспорт","My vehicles"));own.AddChild(_ownSummary);own.AddChild(_owned);
@@ -45,6 +47,11 @@ public partial class FleetPanel : VBoxContainer
         var cargo=_sections.Add("cargo",L("Груз","Cargo"));cargo.AddChild(GameUi.Intro(L("Погрузка и разгрузка","Load & unload"),L("Выберите источник, товар и получателя. Кнопки учитывают свободное место и резервы; перенос выполняется рядом с грузом.","Choose source, goods and recipient. Amounts allow for capacity and holds; transfers require you to be beside the cargo."),"truck",64));
         _transfer=new(scenario,language,"FleetTransfer",submit,access);cargo.AddChild(GameUi.Card(_transfer));
         var platforms=_sections.Add("platforms",L("Погрузка и оснащение","Platforms & equipment"));platforms.AddChild(GameUi.Hint(L("Площадки ускоряют работу с грузом у здания. Условия оплаты и материалы показаны возле действия.","Platforms improve cargo handling at buildings. Each action shows its price and materials.")));platforms.AddChild(_platforms);
+        if(_openDealer!=null)
+        {
+            _sections.SetAvailable("dealer",false);
+            own.AddChild(GameUi.Button("FleetTradeDealer",L("Автосалон в торговом планшете","Dealer in trading tablet"),()=>ShowCatalog()));
+        }
         Resized+=()=>{int columns=Size.X>=700?2:1;_catalog.Columns=columns;_orderGrid.Columns=columns;};
     }
     private string L(string ru,string en)=>GameUi.L(_language,ru,en);
@@ -59,7 +66,13 @@ public partial class FleetPanel : VBoxContainer
             ? ClassTitle(type)+L(" — уровень "," — level ")+model.EquipmentLevel
             : L("Добыча: ","Extract: ")+PlayerText.Item(_language,type.ItemId)+" · "+(model.EquipmentLevel==1?L("малая","small"):L("большая","large"));
     }
-    public void ShowCatalog(bool extractionOnly=false){_sections.Select("dealer");if(extractionOnly)_category.Select(3);FilterCatalog();}
+    public void ShowCatalog(bool extractionOnly=false)
+    {
+        if(_openDealer!=null){_openDealer(extractionOnly);return;}
+        _sections.Select("dealer");
+        if(extractionOnly)_category.Select(3);
+        FilterCatalog();
+    }
     public void FocusVehicle(long id){_focus=id;_sections.Select("owned");if(_vehicles.TryGetValue(id,out var row))UiNavigation.Reveal(row.Shell);}
     private HFlowContainer Flow(Container host)
     {if(host is HFlowContainer existing)return existing;if(!_flows.TryGetValue(host,out var flow)){flow=TabletDesign.Flow();host.AddChild(flow);_flows.Add(host,flow);}return flow;}
@@ -134,7 +147,7 @@ public partial class FleetPanel : VBoxContainer
         if(key!=_controlsKey)
         {
             var scroll=UiNavigation.KeepScroll(this);var focus=UiNavigation.KeepFocus(this);_controlsKey=key;Clear(_owned);Clear(_platforms);_vehicles.Clear();_flows.Clear();_advanced.Clear();_actions.Clear();
-            if(fleet.Vehicles.IsEmpty){_owned.AddChild(GameUi.Intro(L("Своих машин пока нет","No vehicles owned yet"),L("Откройте автосалон, чтобы сравнить модели и выбрать подходящую.","Open the dealer to compare models and choose one."),"truck",80));_owned.AddChild(GameUi.Button("FleetOpenDealer",L("Открыть автосалон","Open dealer"),()=>ShowCatalog(),true));}
+            if(fleet.Vehicles.IsEmpty&&_openDealer==null){_owned.AddChild(GameUi.Intro(L("Своих машин пока нет","No vehicles owned yet"),L("Откройте автосалон, чтобы сравнить модели и выбрать подходящую.","Open the dealer to compare models and choose one."),"truck",80));_owned.AddChild(GameUi.Button("FleetOpenDealer",L("Открыть автосалон","Open dealer"),()=>ShowCatalog(),true));}
             foreach(var item in fleet.Vehicles)
             {
                 var vehicle=item.Vehicle;var body=new VBoxContainer();var card=new VehicleCard{Shell=GameUi.Card(body)};body.AddChild(TabletDesign.Heading(ModelName(item.Model),20));

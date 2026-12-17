@@ -50,6 +50,15 @@ public partial class ShopTablet : VBoxContainer
     }
 
     private void Filter(){_offset=0;_selected=null;Refresh(true);}
+    public void FocusProperty(PlayerView view,GameAction action)
+    {
+        if(action.Kind==ActionKind.BuyPlot && view.Plots.FirstOrDefault(p=>p.Id==action.Plot) is {} plot &&
+           _scenario.Layout?.IndustrialLots.FirstOrDefault(l=>l.Cells.Contains(plot.Position)) is {} lot &&
+           IndustrialParcels.TryFrame(lot) is {} frame)
+            action=PlayerDesk.BuyPlot(view.Plots.Single(p=>p.Position==frame.Anchor).Id.Value);
+        _property=action;
+        Refresh(true);
+    }
     public void FocusShop(long shop){_shop=shop;_seller.Clear();Filter();}
     public void Page(int page){_page=page;Visible=page is 1 or 2 or 3 or 5 or 9 or 10;Filter();}
     public void ShowData(PlayerView view, LocalPrice[] prices,bool pending)
@@ -216,6 +225,17 @@ public partial class ShopTablet : VBoxContainer
                     PlayerDesk.BuyPlot(plots[frame.Anchor].Id.Value),policy.ParcelCost(),grant));
             }
         }
+        var parcels=_scenario.Layout?.IndustrialLots.SelectMany(l=>l.Cells).ToHashSet();
+        foreach(var plot in view.Plots.Where(p=>!p.IsCorridor && p.OwnerId==null && p.ExpansionFor==null &&
+                    (p.ReservedBy==null||p.ReservedBy==view.Participant.Id) &&
+                    (p.ShopParticipantId==null||p.ShopParticipantId==view.Participant.Id) &&
+                    (p.IsShopSite||parcels?.Contains(p.Position)!=true)))
+        {
+            if(plot.IsShopSite && view.Plots.Any(p=>p.IsShopSite && p.Id!=plot.Id &&
+                (p.OwnerId==view.Participant.Id||p.ReservedBy==view.Participant.Id)))continue;
+            offers.Add((plot.IsShopSite?L("Место для лавки","Shop site"):L("Участок","Land"),
+                plot.Position,PlayerDesk.BuyPlot(plot.Id.Value),plot.PriceMinor,0));
+        }
         bool open=ResourceRightsRules.Applies(view.Economy);
         foreach(var site in view.Resources.Where(s=>s.Reserved==0))
         {
@@ -244,9 +264,19 @@ public partial class ShopTablet : VBoxContainer
             if(buy.Disabled)info.Text+=view.Participant.Busy?L(" · дождитесь остановки"," · finish current task"):L(" · проверьте баланс"," · check balance");
         }
         picker.ItemSelected+=index=>Select((int)index);
-        picker.Select(Math.Max(0,Array.FindIndex(sorted,o=>o.Action==_property)));
-        Select(picker.Selected);
-        controls.AddChild(GameUi.Button("Locate",L("На карте","Locate"),()=>Guide?.Invoke(sorted[picker.Selected].At)));
+        int chosen=Array.FindIndex(sorted,o=>o.Action==_property);
+        if(chosen<0 && _property!=null)
+        {
+            info.Text=L("Выбранное право уже недоступно. Выберите другое.","No longer available. Choose another listing.");
+            picker.Select(-1);
+            buy.Disabled=true;
+        }
+        else
+        {
+            picker.Select(Math.Max(0,chosen));
+            Select(picker.Selected);
+        }
+        controls.AddChild(GameUi.Button("Locate",L("На карте","Locate"),()=>{if(picker.Selected>=0)Guide?.Invoke(sorted[picker.Selected].At);}));
         controls.AddChild(buy);
         _body.AddChild(picker);_body.AddChild(info);_body.AddChild(controls);
     }

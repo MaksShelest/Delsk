@@ -11,6 +11,12 @@ public partial class Playfield
     private ExchangeTablet? _exchangeTablet;
     private ParticipantMarketTablet? _marketTablet;
     private readonly CapitalTablePreferences _marketPreferences = new();
+    private void OpenDealer(bool extractionOnly)
+    {
+        OpenMarketTablet(0);
+        _exchangeTablet?.SelectPage(8);
+        _exchangeTablet?.Dealer?.ShowCatalog(extractionOnly);
+    }
     private void OpenMarketTablet(long shop)
     {
         if (_surface != Surface.Play || !_tabletState.OpenMarket(PlayerDesk.Read(_session.Engine,_human),_scenario,shop)) return;
@@ -127,6 +133,7 @@ public partial class Playfield
         {
             _playerTablet = new PlayerTablet(_scenario,_language,Submit,a => _session.Engine.AccessFor(_human,a),(id,construction)=>_session.Engine.QuoteDemolition(_human,id,construction),(offset,bills)=>_session.Engine.AccountOf(_human,offset,20,bills),terms=>_session.Engine.QuoteDeliveryService(_human,terms),_friendly);
             _playerTablet.GuideRequested+=ShowGuide;_playerTablet.ExchangeRequested+=OpenExchangeOrMap;
+            _playerTablet.DealerRequested+=OpenDealer;
             _playerTablet.RoadWorkRequested+=OpenRoadWork;
             _playerTablet.ObjectRequested+=OpenObjectTablet;_playerTablet.LocationRequested+=ShowOnCityMap;
             _tabletPanel.AttachNavigation(_playerTablet.SectionPicker);

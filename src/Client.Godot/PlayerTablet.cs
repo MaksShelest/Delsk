@@ -14,6 +14,7 @@ public partial class PlayerTablet : VBoxContainer
     public event System.Action? TutorialRequested;
     public event System.Action? NoticesRequested;
     public event System.Action? ExchangeRequested;
+    public event System.Action<bool>? DealerRequested;
     public event Action<StarterStep>? GuideRequested;
     private readonly ScenarioDefinition _scenario;
     private readonly string _language;
@@ -141,7 +142,7 @@ public partial class PlayerTablet : VBoxContainer
         _backpack=new(scenario,language,submit,access);Page("inventory").AddChild(_backpack);
         _account=new(language,submit,accountQuery);Page("account").AddChild(_account);
         if(scenario.Economy?.Services is not null){_services=new(scenario,language,submit,serviceQuery,access);Page("services").AddChild(_services);}
-        if(scenario.Economy?.Fleet is not null){_fleet=new(language,submit,access,scenario);_fleet.RoadWorkRequested+=id=>RoadWorkRequested?.Invoke(id);_fleet.EquipmentRequested+=id=>ObjectRequested?.Invoke("equipment",id);_fleet.ShowOnMap+=cell=>LocationRequested?.Invoke(cell);Page("fleet").AddChild(_fleet);Page("fleet").AddChild(_parked);}
+        if(scenario.Economy?.Fleet is not null){_fleet=new(language,submit,access,scenario,scenario.Economy.FreeTrade?only=>DealerRequested?.Invoke(only):null);_fleet.RoadWorkRequested+=id=>RoadWorkRequested?.Invoke(id);_fleet.EquipmentRequested+=id=>ObjectRequested?.Invoke("equipment",id);_fleet.ShowOnMap+=cell=>LocationRequested?.Invoke(cell);Page("fleet").AddChild(_fleet);Page("fleet").AddChild(_parked);}
         if(scenario.Economy?.Fleet is null)Page("holdings").AddChild(_parked);
         if(scenario.Economy?.Roads is not null){_roads=new(language,submit,access);Page("roads").AddChild(_roads);}
         _development=new(scenario,language,0,submit,access);Page("quests").AddChild(_development);
