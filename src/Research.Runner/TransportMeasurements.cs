@@ -1,0 +1,126 @@
+using Simulation.Core;
+using Simulation.Hosting;
+
+// Счётчики относятся к окну, в котором пройден участок. Отправление
+// приписывается только одному окну, даже если груз ехал через его границу.
+internal sealed class HaulWindow
+{
+    public long Actor { get; set; }
+    public long Vehicle { get; set; }
+    public long Route { get; set; }
+    public long Start { get; set; }
+    public long End { get; set; }
+    public long Distance { get; set; }
+    public long Empty { get; set; }
+    public long Work { get; set; }
+    public long Potential { get; set; }
+    public long Legs { get; set; }
+    public long DepartureVolume { get; set; }
+    public long DepartureCapacity { get; set; }
+    public long Below10 { get; set; }
+    public long Below20 { get; set; }
+    public long Below50 { get; set; }
+    public long Below70 { get; set; }
+    public long Cycles { get; set; }
+    public long Stops { get; set; }
+    public long Loaded { get; set; }
+    public long Delivered { get; set; }
+    public long ManualTicks { get; set; }
+    public long Payroll { get; set; }
+    public long Queue { get; set; }
+    public long AwaitingStock { get; set; }
+    public long AwaitingSpace { get; set; }
+    public long Replans { get; set; }
+    public long LoadingTicks { get; set; }
+    public long UnloadingTicks { get; set; }
+    public long DriverShortage { get; set; }
+    public long BudgetShortage { get; set; }
+    public long Wait { get; set; }
+    public Dictionary<string,long> Reasons { get; init; } = [];
+
+    public void Depart(long volume,long capacity,string reason)
+    {
+        ++Legs;
+        DepartureVolume += volume;
+        DepartureCapacity += capacity;
+        if (volume*100 < capacity*10) ++Below10;
+        if (volume*100 < capacity*20) ++Below20;
+        if (volume*100 < capacity*50) ++Below50;
+        if (volume*100 < capacity*70)
+        {
+            ++Below70;
+            Reasons[reason] = Reasons.GetValueOrDefault(reason)+1;
+        }
+    }
+}
+
+internal sealed record PriorHaul(Cell At,long Amount,long Route,long Trip,string State,long Replans = 0);
+
+internal sealed class TransportMeasurements
+{
+    public Dictionary<string,HaulWindow> Windows { get; init; } = [];
+    public Dictionary<long,PriorHaul> Last { get; init; } = [];
+    public long Cursor { get; set; }
+
+    public void Sample(SimulationEngine engine, WorldView world, IEnumerable<MovementStatus> traffic)
+    {
+        var rows = engine.EventsSince(Cursor);
+        Cursor = engine.HistoryCounts.Events;
+        if (engine.InspectFleet() is not {} fleet || fleet.Vehicles.IsDefaultOrEmpty) return;
+        long start = (world.Tick-1)/100*100;
+        foreach (var vehicle in fleet.Vehicles)
+        {
+            long id = vehicle.Id;
+            var movement = traffic.FirstOrDefault(t => t.Id == id && t.Kind != "Pedestrian");
+            if (movement == null || world.Equipment.Any(m => m.Id.Value == id)) continue;
+            var cargo = world.Inventories.Single(i => i.Id == vehicle.CargoInventory);
+            var line = world.Logistics.FirstOrDefault(l => l.VehicleId == id);
+            var run = engine.ActiveRoute(id);
+            var prior = Last.GetValueOrDefault(id);
+            long trip = line?.Trip?.Id ?? 0;
+            long route = run?.Id ?? (trip != 0 ? line!.Id.Value : 0);
+            if (route == 0 && prior != null && rows.Any(e => e.EntityId == prior.Route && e.Type == "RouteCompleted" ||
+                e.EntityId == prior.Trip && e.Type == "LogisticsTripCompleted")) route = prior.Route;
+            string state = run?.Paused == true ? "UserPaused" : run?.State ?? line?.Trip?.State ?? (vehicle.Driver != 0 ? "Personal" : "Parked");
+            string key = $"{start}:{id}:{route}";
+            if (!Windows.TryGetValue(key,out var w)) Windows[key] = w = new()
+                { Actor = vehicle.Owner.Value,Vehicle = id,Route = route,Start = start };
+            w.End = world.Tick;
+            if (state == "Queue") w.Queue++;
+            if (state == "GroupingCargo") ++w.AwaitingStock;
+            if (state == "NoDestinationSpace") ++w.AwaitingSpace;
+            if (state == "NoDriver") ++w.DriverShortage;
+            if (state == "NoMoney") ++w.BudgetShortage;
+            if (state is "Loading" or "Collecting" || rows.Any(e=>e.EntityId==route && e.Type=="RouteLoaded")) ++w.LoadingTicks;
+            if (state == "Unloading" || rows.Any(e=>e.EntityId==route && e.Type=="RouteUnloaded")) ++w.UnloadingTicks;
+            if (movement.WaitTicks > 0 && state != "Queue") w.Wait++;
+            if (prior != null) w.Replans += Math.Max(0,movement.Replans-prior.Replans);
+            if (vehicle.Driver != 0 && (movement.LastProgress == world.Tick || cargo.OccupiedVolume > 0)) w.ManualTicks++;
+            if (prior != null)
+            {
+                long distance = Math.Abs(prior.At.X-cargo.Position.X)+Math.Abs(prior.At.Z-cargo.Position.Z);
+                w.Distance += distance;
+                if (prior.Amount == 0) w.Empty += distance;
+                w.Work += distance*prior.Amount;
+                w.Potential += distance*cargo.Capacity;
+                if (run == null && state is "Outbound" or "FetchingEmpty" or "ReturningEmpty" or "ReturningInput" &&
+                    (prior.Trip != trip || prior.State != state))
+                    w.Depart(cargo.OccupiedVolume,cargo.Capacity,state);
+                w.Loaded += Math.Max(0,cargo.OccupiedVolume-prior.Amount);
+                w.Delivered += Math.Max(0,prior.Amount-cargo.OccupiedVolume);
+            }
+            foreach (var e in rows)
+            {
+                if (e.EntityId == 0 || e.EntityId != route && e.EntityId != trip && e.EntityId != prior?.Trip) continue;
+                switch(e.Type)
+                {
+                    case "RouteDeparture": w.Depart(e.Quantity,e.AmountMinor,e.Quantity == 0 ? "Empty" : "MultiStop"); break;
+                    case "RouteStop": ++w.Stops; break;
+                    case "RouteCompleted": case "LogisticsTripCompleted": ++w.Cycles; break;
+                    case "RouteWages": case "LogisticsWagesPaid": w.Payroll += e.AmountMinor; break;
+                }
+            }
+            Last[id] = new(cargo.Position,cargo.OccupiedVolume,route,trip,state,movement.Replans);
+        }
+    }
+}

@@ -14,6 +14,7 @@ public partial class PlayerTablet : VBoxContainer
     public event System.Action? TutorialRequested;
     public event System.Action? NoticesRequested;
     public event System.Action? ExchangeRequested;
+    public event System.Action<bool>? DealerRequested;
     public event Action<StarterStep>? GuideRequested;
     private readonly ScenarioDefinition _scenario;
     private readonly string _language;
@@ -110,7 +111,7 @@ public partial class PlayerTablet : VBoxContainer
         if(scenario.Economy?.Fleet is not null)Nav("fleet","Транспорт","Vehicles");
         if(scenario.Economy?.Services is not null)Nav("services","Доставка","Delivery");
         if(scenario.Economy?.Roads is not null)Nav("roads","Дороги","Roads");
-        Group("economy","ЭКОНОМИКА","ECONOMY");Nav("account","Счёт","Account");Nav("quests","Задания","Quests");Nav("negotiations","Переговоры","Negotiations");Nav("purchases","Покупки","Purchases");
+        Group("economy","ЭКОНОМИКА","ECONOMY");Nav("account","Счёт","Account");Nav("quests","Задания","Quests");if(scenario.Economy?.FreeTrade!=true)Nav("negotiations","Переговоры","Negotiations");Nav("purchases","Покупки","Purchases");
         Group("city","ГОРОД","CITY");Nav("participants","Участники","Participants");Nav("city","Город","City");
         Group("information","ИНФОРМАЦИЯ","INFORMATION");Nav("map","Карта","Map");Nav("notices","События","Notices");Nav("tutorial","Обучение","Guide");
         _mobile.ItemSelected+=index=>{if((int)index>=0&&(int)index<_pickerKeys.Count)OpenSection(_pickerKeys[(int)index]);};
@@ -141,7 +142,7 @@ public partial class PlayerTablet : VBoxContainer
         _backpack=new(scenario,language,submit,access);Page("inventory").AddChild(_backpack);
         _account=new(language,submit,accountQuery);Page("account").AddChild(_account);
         if(scenario.Economy?.Services is not null){_services=new(scenario,language,submit,serviceQuery,access);Page("services").AddChild(_services);}
-        if(scenario.Economy?.Fleet is not null){_fleet=new(language,submit,access,scenario);_fleet.RoadWorkRequested+=id=>RoadWorkRequested?.Invoke(id);_fleet.EquipmentRequested+=id=>ObjectRequested?.Invoke("equipment",id);_fleet.ShowOnMap+=cell=>LocationRequested?.Invoke(cell);Page("fleet").AddChild(_fleet);Page("fleet").AddChild(_parked);}
+        if(scenario.Economy?.Fleet is not null){_fleet=new(language,submit,access,scenario,scenario.Economy.FreeTrade?only=>DealerRequested?.Invoke(only):null);_fleet.RoadWorkRequested+=id=>RoadWorkRequested?.Invoke(id);_fleet.EquipmentRequested+=id=>ObjectRequested?.Invoke("equipment",id);_fleet.ShowOnMap+=cell=>LocationRequested?.Invoke(cell);Page("fleet").AddChild(_fleet);Page("fleet").AddChild(_parked);}
         if(scenario.Economy?.Fleet is null)Page("holdings").AddChild(_parked);
         if(scenario.Economy?.Roads is not null){_roads=new(language,submit,access);Page("roads").AddChild(_roads);}
         _development=new(scenario,language,0,submit,access);Page("quests").AddChild(_development);
@@ -288,6 +289,7 @@ public partial class PlayerTablet : VBoxContainer
     public void OpenHolding(string kind,long id){if(_view is not null)Open(kind,id);}
     public void OpenSection(string section,long id=0)
     {
+        if(_scenario.Economy?.FreeTrade==true && section is "purchases" or "negotiations"){ExchangeRequested?.Invoke();return;}
         switch(section)
         {
             case "sell":RefreshPicker();ExchangeRequested?.Invoke();return;

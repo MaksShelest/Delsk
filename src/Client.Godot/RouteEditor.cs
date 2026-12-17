@@ -206,6 +206,7 @@ public partial class RouteEditor : VBoxContainer
 public partial class RouteMiniMap(ScenarioDefinition scenario) : Control
 {
     public event System.Action<Cell>? Chosen;
+    public bool Letters;
     public HashSet<Cell> Allowed=[];
     public HashSet<Cell> Blocked=[];
     public Cell[] Stops=[];
@@ -228,6 +229,23 @@ public partial class RouteMiniMap(ScenarioDefinition scenario) : Control
             if(Current==cell)DrawCircle(area.GetCenter(),Mathf.Max(2,CellSize/5),Colors.White);
         }
         for(int i=1;i<Path.Length;i++)DrawLine(Origin+(new Vector2(Path[i-1].X,Path[i-1].Z)+Vector2.One/2)*CellSize,Origin+(new Vector2(Path[i].X,Path[i].Z)+Vector2.One/2)*CellSize,new Color("ead275"),2);
+        if(Letters)
+        {
+            for(int i=0;i<Stops.Length;i++)
+            {
+                var point=Origin+new Vector2(Stops[i].X+.5f,Stops[i].Z+.5f)*CellSize;
+                var label=point+new Vector2((i%3-1)*15,i%2==0?-19:19);
+                DrawLine(point,label,Colors.White,1);
+                DrawCircle(label,11,new Color("173c32"));
+                DrawString(ThemeDB.FallbackFont,label+new Vector2(-5,5),"АБВГДЕ"[i].ToString(),fontSize:14,modulate:Colors.White);
+                if(i==0)continue;
+                var previous=Origin+new Vector2(Stops[i-1].X+.5f,Stops[i-1].Z+.5f)*CellSize;
+                var dir=(point-previous).Normalized();
+                var mid=(point+previous)/2;
+                foreach(float sign in new[]{-1f,1f})DrawLine(mid,mid-dir.Rotated(sign*.6f)*8,Colors.White,2);
+            }
+            return;
+        }
         for(int i=0;i<Stops.Length;i++)
             DrawString(ThemeDB.FallbackFont,Origin+new Vector2(Stops[i].X+.15f,Stops[i].Z+.8f)*CellSize,(i+1).ToString(),fontSize:Mathf.Max(9,(int)CellSize-2),modulate:Colors.Black);
     }

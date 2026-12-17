@@ -23,6 +23,7 @@ public sealed partial class SimulationEngine
             _buildings.TryGetValue(e.EntityId,out var b)&&b.Type.Id=="materials");
     private void RequireProductionItem(long inventory,string item)
     {
+        if (_counters.ContainsKey(inventory)) throw new RuleViolation("PickupOnly");
         if(Content is null)return;
         if(_importPickups.Values.Any(i=>i.Value==inventory))throw new RuleViolation("ImportPickupOnly");
         var building=_buildings.Values.SingleOrDefault(b=>b.Type.Kind==BuildingKind.Production&&!Demolished(b.Id)&&(b.Input==inventory||b.Output==inventory));
@@ -48,7 +49,8 @@ public sealed partial class SimulationEngine
     private void BuyImport(ActorState actor,CommandEnvelope command)
     {
         if(Content is null)throw new RuleViolation("NotAvailable");
-        RequireIdle(actor);RequireActionLocation(actor,command.Action);
+        if (!EconomyRules.FreeTrade) RequireIdle(actor);
+        RequireActionLocation(actor,command.Action);
         string item=command.Action.ItemId;long quantity=command.Action.Quantity;
         var rule=Content.Imports.SingleOrDefault(r=>r.ItemId==item)??throw new RuleViolation("NotAvailable");
         if(quantity<=0||quantity>_imports[item].Remaining)throw new RuleViolation("ImportStockUnavailable");
@@ -60,7 +62,7 @@ public sealed partial class SimulationEngine
         long imported=checked(ImportQuantity(item)+quantity);
         _=checked(_flows[item].Initial+_flows[item].Harvested+_flows[item].Produced+imported);
         var tx=_economy.Begin(Tick);
-        if(created)tx.CreateInventory(pickup.Value,actor.Id,ImportTerminal,1000000000);
+        if(created)tx.CreateInventory(pickup.Value,actor.Id,ImportTerminal,EconomyRules.FreeTrade ? 1000 : 1000000000);
         tx.DebitExternal(actor.Account,payment,"ImportPurchase");tx.AddStock(pickup.Value,item,quantity);tx.Commit();
         _nextId=next;if(created)_importPickups.Add(actor.Id,pickup);
         _importTotals[item]=imported;
@@ -119,7 +121,7 @@ public sealed partial class SimulationEngine
         ValidateImportHistory(Content);
         foreach(var p in _importPickups)
             if(!_actors.ContainsKey(p.Key)||!_economy.Inventories.TryGetValue(p.Value.Value,out var inv)||inv.Owner!=p.Key||inv.Position!=ImportTerminal||
-                inv.Capacity!=1000000000||!EventsOfType("ImportPurchased",p.Value.Value).Any(e=>e.ActorId?.Value==p.Key))throw new CheckpointException("InvalidImportPickup");
+                inv.Capacity!=(EconomyRules.FreeTrade ? 1000 : 1000000000)||!EventsOfType("ImportPurchased",p.Value.Value).Any(e=>e.ActorId?.Value==p.Key))throw new CheckpointException("InvalidImportPickup");
         if(_modernizations.Values.GroupBy(p=>p.Workshop).Any(g=>g.Count()!=1))throw new CheckpointException("DuplicateModernization");
         foreach(var p in _modernizations.Values)
         {

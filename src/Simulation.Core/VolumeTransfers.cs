@@ -79,6 +79,7 @@ public sealed partial class SimulationEngine
                 {
                     var tx = _economy.Begin(Tick); tx.ConsumeReserved(t.Source, t.StockHold, work.Units);
                     tx.ReceiveReservedCapacity(t.Destination, t.CapacityHold, t.ItemId, work.Units); tx.Commit();
+                    RecordCollection(t.Source,t.ItemId,work.Units);
                     Emit("StockTransferred", actor.Id, t.Destination, t.ItemId, work.Units, command: t.CommandId);
                 }
             }

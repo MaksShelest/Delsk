@@ -94,7 +94,7 @@ internal sealed class EconomySamples
             TreasuryBalanceMinor = treasury,
             ParticipantCashMinor = state.Accounts.Where(a => a.Kind == "Participant").Sum(a => a.BalanceMinor),
             WagesSinkMinor = state.Accounts.SingleOrDefault(a => a.Kind == "WagesSink")?.BalanceMinor,
-            TradeTurnoverMinor = state.MarketAllocations.Sum(a => a.PaidMinor) + state.DeliveryContracts.Sum(c => c.PaidMinor),
+            TradeTurnoverMinor = _session.Engine.ShopTurnoverMinor + state.MarketAllocations.Sum(a => a.PaidMinor) + state.DeliveryContracts.Sum(c => c.PaidMinor),
             ProductionBuildings = production.Length,
             MaximumProductionLevel = production.Select(b => b.Level).DefaultIfEmpty(0).Max(),
             IndustrialXp = grants?.Sum(g => g.Xp),

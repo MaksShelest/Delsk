@@ -198,7 +198,7 @@ internal sealed class ControllerObservationPool
     }
     /// <summary>
     /// Старый архив называет поля и хранит их индексы. Совпадение всего списка больше не требуется:
-    /// для ProvincialProgram и CityDemand из более новых версий восстанавливаем ссылку на null.
+    /// для ProvincialProgram, CityDemand и Retail из более новых версий восстанавливаем ссылку на null.
     /// </summary>
     private static int[] BindObservationProperties(string[] saved)
     {
@@ -214,7 +214,7 @@ internal sealed class ControllerObservationPool
         var present=map.ToHashSet();
         for(int i=0;i<Properties.Length;i++)
             if(!present.Contains(i)&&Properties[i].Name is not
-                (nameof(ControllerObservation.ProvincialProgram) or nameof(ControllerObservation.CityDemand)))
+                (nameof(ControllerObservation.ProvincialProgram) or nameof(ControllerObservation.CityDemand) or nameof(ControllerObservation.Retail)))
                 throw new CheckpointException("InvalidObservationArchive");
         return map;
     }

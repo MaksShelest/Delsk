@@ -80,7 +80,8 @@ public sealed partial class AlgorithmicController
     private static Candidate At(ControllerObservation o, Cell location, string goal, string reason, GameAction command)
     {
         var steps = new List<PlanStep>();
-        Move(steps,o.Participant.Position,location);
+        if (o.Retail == null || command.Kind is not (ActionKind.BuyHandcart or ActionKind.BuyImport or ActionKind.BuyVehicle))
+            Move(steps,o.Participant.Position,location);
         steps.Add(new(command));
         return new(goal,reason,1,steps.ToArray());
     }
@@ -115,6 +116,8 @@ public sealed partial class AlgorithmicController
         if (o.Development!.Projects.Length > 0) return null;
         if (o.Enterprises.Length == 0) return DevelopmentCandidates(o).FirstOrDefault();
         var e = o.Enterprises[0];
+        if (o.Retail is { } retail && _state.Settings.TradeEnabled && RetailHaul(o,e,retail) is { } shipment)
+            return shipment;
         var store = Inventory(o,e.InputId);
         var finished = Inventory(o,e.OutputId);
         if (rules.CityPlanning && recipe.Id == "mill_flour" && !HasObligations(o) &&
@@ -202,7 +205,7 @@ public sealed partial class AlgorithmicController
         if (building && keepMaterial && !needed && funds >= _state.Business!.Saving) available = 0;
         if (industrial && !building && o.Development.Preparing.Contains(e.Id.Value)) return null;
         bool committed = building && funds >= _state.Business!.Saving;
-        if (industrial && !committed && !o.OwnSupplyRequests.Any() &&
+        if (o.Retail is null && industrial && !committed && !o.OwnSupplyRequests.Any() &&
             !o.OwnDeliveryContracts.Any(c => c.Supplier == Actor && c.ClosedTick is null) &&
             (city is null || city.UnitPriceMinor < (orders.FirstOrDefault()?.UnitPriceMinor ?? 0) ||
              city.Quantity < Math.Min(held,recipe.OutputQuantity)) &&

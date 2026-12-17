@@ -62,7 +62,7 @@ public static class GameUi
                 float limit=Math.Max(80,available-4);b.CustomMinimumSize=new(Math.Min(Math.Max(40,natural),limit),Math.Max(40,Math.Min(48,b.CustomMinimumSize.Y)));
                 b.SizeFlagsHorizontal=Control.SizeFlags.ShrinkBegin;b.AutowrapMode=natural>limit?TextServer.AutowrapMode.WordSmart:TextServer.AutowrapMode.Off;
             }
-            if(child is OptionButton option){option.FitToLongestItem=false;option.ClipText=true;option.CustomMinimumSize=new(Math.Min(150,available),40);}
+            if(child is OptionButton option){option.FitToLongestItem=false;option.ClipText=true;option.CustomMinimumSize=new(Math.Min(option.Name=="LoadSplit"?210:150,available),40);}
             if(child is Label label&&label.AutowrapMode!=TextServer.AutowrapMode.Off&&root is HBoxContainer)label.SizeFlagsHorizontal=Control.SizeFlags.ExpandFill;
             FitControls(child,available);
         }

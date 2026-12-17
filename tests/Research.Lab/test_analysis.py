@@ -10,7 +10,7 @@ import unittest
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'scripts'))
-from research_analysis import Filtered, Snapshot, check_stream
+from research_analysis import Filtered, Snapshot, check_stream, economic_package
 
 
 class AnalysisTests(unittest.TestCase):
@@ -84,6 +84,26 @@ class AnalysisTests(unittest.TestCase):
         self.assertIn(manifest['snapshotId'], report)
         self.assertNotIn(b'HIDDEN', b''.join(data.values()))
         return report, manifest, data
+
+    def test_economic_export_reads_only_completed_samples_across_states(self):
+        for state in ('running', 'paused', 'stopped', 'succeeded'):
+            with self.subTest(state=state):
+                self.job['status'] = state
+                snap = Snapshot(self.root, json.loads(json.dumps(self.meta)), 1)
+                snap.package = lambda *args: self.fail('unexpected full archive')
+                progress, stream = [], io.BytesIO()
+                self.assertEqual(economic_package(snap, stream, progress.append), len(stream.getvalue()))
+                self.assertGreaterEqual(len(progress), 3)
+                with zipfile.ZipFile(stream) as archive:
+                    self.assertIsNone(archive.testzip())
+                    data = {n:archive.read(n) for n in archive.namelist()}
+                self.assertNotIn(b'HIDDEN', b''.join(data.values()))
+                self.assertFalse(any(n.endswith(('.jsonl', '.log', '.gz')) for n in data))
+                manifest = json.loads(data['manifest.json'])
+                self.assertEqual(12, manifest['tick'])
+                self.assertEqual(2, manifest['tables']['economy'])
+                self.assertEqual(['10', '12'], [r.split(',')[0] for r in data['economy.csv'].decode().splitlines()[1:]])
+                self.assertIsNone(manifest['tables']['transport'])
 
     def test_running_freezes_tick_size_and_heartbeat(self):
         snap = self.snapshot()

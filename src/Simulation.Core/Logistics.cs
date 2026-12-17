@@ -131,6 +131,7 @@ public sealed partial class SimulationEngine
     }
     private string LogisticsVacancyReason(LogisticsState l)
     {
+        if (_runs.TryGetValue(l.VehicleId,out var run)) return run.Paused ? "UserPaused" : "Ready";
         if (l.VehicleId != 0 && (_vehicles[l.VehicleId].Driver != 0 || _vehicles[l.VehicleId].Installation is not null || VehicleTransferring(l.Cargo))) return "VehicleBusy";
         if (l.Trip is null && l.VehicleId!=0 && _economy.Inventories[l.Cargo].Stock.Count!=0) return "VehicleLoaded";
         if (l.Trip is not null) return "Ready"; // Payroll already funded, even when free cash is zero.
@@ -139,14 +140,15 @@ public sealed partial class SimulationEngine
     }
     private long NextLogisticsCost(LogisticsState l)
     {
+        if (_runs.ContainsKey(l.VehicleId)) return l.Group.Wage;
         if (l.Trip is not null) return 0;
         var plan = LogisticsPlan(l);
         return FreightCost(l,plan);
     }
     private void AdvanceLogisticsWork(LogisticsState l)
-    { if(l.Trip is null) PrepareFreight(l); else PayFreightWork(l); }
+    { if (_runs.ContainsKey(l.VehicleId)) return; if(l.Trip is null) PrepareFreight(l); else PayFreightWork(l); }
     private void AdvanceLogisticsMovements()
-    { foreach(var l in _logistics.Values.OrderBy(l=>l.Id)) AdvanceFreightMovement(l); }
+    { foreach(var l in _logistics.Values.OrderBy(l=>l.Id)) AdvanceFreightMovement(l); AdvanceItineraries(); }
     private void AcceptLogisticsArrivals()
     { foreach(var l in _logistics.Values.OrderBy(l=>l.Id)) AdvanceFreightHandling(l); }
     private void ReleasePreparedLogistics(long contract) => CancelPreparedFreight(contract);

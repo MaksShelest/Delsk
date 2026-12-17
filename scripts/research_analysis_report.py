@@ -450,6 +450,8 @@ def report(s):
         lines += ['Штат, техника и запасы — agents.csv на том же тике.', '']
     lines += ['Прочерк или отсутствие столбца означает отсутствие измерения.', '']
     s.analysis, events = detail(s, actors, agents, settings, first_sample, at, world)
+    if hasattr(s,'export_progress'):
+        s.export_progress('Формирование Markdown')
     lines += simulation_section(s.analysis['health'])
     for section in industry_tables(s.analysis['industrial']):
         lines += ['## '+section['title'], '', section['note'], '',

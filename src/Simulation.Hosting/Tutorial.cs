@@ -118,6 +118,12 @@ public sealed class TutorialProgress
                 return Note(Lesson.RoadUpgrade);
             case "CapitalSaleSettled" when e.Quantity > 0 && e.AmountMinor > 0 && !Done(Lesson.Sale) && IsProduct(e.ItemId):
                 return Note(Lesson.Sale);
+            case "ShopPurchase": return Note(Lesson.Purchase);
+            case "ShopRevenue": return Note(Lesson.Sale);
+            case "GoodsCollected": return Note(Lesson.Delivery);
+            case "RouteConfigured": return Note(Lesson.Route);
+            case "RouteCompleted": return Note(Lesson.Trip);
+            case "DemandChanged":
             case "BuyOfferPublished": return Note(Lesson.Order);
             case "HandcartPurchased": return Note(Lesson.Cart);
             case "LogisticsTripCompleted": return Note(Lesson.Trip);

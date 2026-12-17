@@ -82,7 +82,7 @@ public static class PlayerDesk
             new(seen.MarketOffers, seen.OwnMarketBids, seen.OwnMarketAllocations, seen.MarketRules, engine.PublicShops()),
             seen.OwnEquipment, seen.OwnDeliveryContracts, seen.BuyOffers, seen.OwnSupplyRequests, seen.City)
             { Services=engine.ServicesOf(actor),PersonalAccount=engine.AccountOf(actor),Roads=engine.RoadsOf(actor),Fleet=engine.FleetOf(actor),ProductionContent=engine.ProductionContentOf(actor),Development=engine.DevelopmentOf(actor),Demolition=engine.DemolitionOf(actor),Storage=engine.HasGroundStorage?engine.StorageOf(actor):null,Resources=seen.Resources,Transfers=engine.TransfersOf(actor),Blocked=engine.BlockedCells(),Negotiations=seen.Negotiations,TradingParticipants=seen.TradingParticipants,PurchaseGuides=[..seen.OwnMarketAllocations.Where(a=>a.Buyer==actor && a.ClosedTick is null).Select(a=>engine.NavigatePurchase(actor,a.Id))],ProvincialProgram=engine.ProvincialProgramOf(actor),Handcart=engine.HandcartOf(actor),
-                Performance=engine.ProductionOf(actor),CityDemand=seen.CityDemand,ProvincialPickup=engine.ProvincialPickupOf(actor),GoodsSalesMinor=engine.GoodsSalesMinor(actor) };
+                Retail=engine.RetailOf(actor),Performance=engine.ProductionOf(actor),CityDemand=seen.CityDemand,ProvincialPickup=engine.ProvincialPickupOf(actor),GoodsSalesMinor=engine.GoodsSalesMinor(actor) };
     }
 }
 
@@ -92,6 +92,7 @@ public record PlayerView(long Tick, ParticipantView Participant, long CashMinor,
     CapitalOfferView[] CapitalOffers, long AvailableCashMinor, OwnHarvest? Harvest = null, EconomicRules? Economy = null, PlayerMarketView? Market = null, EquipmentView[]? Equipment = null, DeliveryContractView[]? Contracts = null,
     BuyOfferView[]? BuyOffers = null, SupplyRequest[]? SupplyRequests = null, CityEconomy? City = null)
 {
+    public RetailView? Retail { get; init; }
     public ProductionFlow[] Performance { get; init; } = [];
     public DevelopmentObservation? Development {get;init;}
     public FleetObservation? Fleet {get;init;}
@@ -200,6 +201,20 @@ public static class PlayerText
         ["reason.SpecializationDisabled"]="В этой партии стартовая специализация не выбирается.",
         ["reason.UnknownSpecialization"]="Это направление не входит в стартовые специализации.",
         ["reason.SpecializationAlreadyChosen"]="Стартовая специализация уже выбрана и не меняется.",
+        ["reason.AssortmentFull"] = "Освободите позицию или улучшите лавочку.",
+        ["reason.InvalidShelf"] = "Проверьте цену, границы цены, уровень лавки и цель запаса.",
+        ["reason.PickupFull"] = "Зона выдачи заполнена. Заберите предыдущую покупку или уменьшите количество.",
+        ["reason.PickupOnly"] = "Зона выдачи предназначена только для получения покупок.",
+        ["reason.PriceChanged"] = "Цена изменилась. Выберите предложение снова.",
+        ["reason.InvalidShares"] = "Сумма долей до полной выгрузки должна составлять 100 %.",
+        ["reason.InvalidCargoSize"] = "Партия превышает объём кузова.",
+        ["reason.UnbalancedRoute"] = "Проверьте порядок и количество товара на загрузке и выгрузке.",
+        ["reason.AssignVehicleFirst"] = "Сначала назначьте машину предприятию.",
+        ["reason.UnloadFirst"] = "Перед изменением маршрута остановите и разгрузите машину.",
+        ["reason.SalePending"] = "Машина ожидает расчёта за экспорт.",
+        ["reason.NoDemand"] = "В столице сейчас нет заказов на этот товар.",
+        ["reason.RetryPath"] = "Водитель ищет безопасный подъезд.",
+        ["reason.SourceMoved"] = "Источник переместился. Машина уточняет маршрут.",
         ["reason.InvalidRoute"]="Проверьте остановки, источник, получателя и товар.",
         ["reason.RouteWouldBeBlocked"]="Стена пересекает действующий маршрут или занятый объект.",
         ["reason.AccessWouldBeBlocked"]="Стройка перекроет общий доступ.",
@@ -493,6 +508,20 @@ public static class PlayerText
         ["reason.SpecializationDisabled"]="This game does not choose a starting specialization.",
         ["reason.UnknownSpecialization"]="This direction is not a starting specialization.",
         ["reason.SpecializationAlreadyChosen"]="The starting specialization is already chosen and stays fixed.",
+        ["reason.AssortmentFull"] = "Remove a listing or upgrade the shop.",
+        ["reason.InvalidShelf"] = "Check price bounds, stock target and shop level.",
+        ["reason.PickupFull"] = "Collect earlier orders or reduce the quantity.",
+        ["reason.PickupOnly"] = "Purchases can only be collected here.",
+        ["reason.PriceChanged"] = "The price has changed. Choose the offer again.",
+        ["reason.InvalidShares"] = "Load shares before a full unload must add up to 100%.",
+        ["reason.InvalidCargoSize"] = "The cargo exceeds the capacity of this truck.",
+        ["reason.UnbalancedRoute"] = "Check the loading sequence and quantities.",
+        ["reason.AssignVehicleFirst"] = "Assign this truck to a plant first.",
+        ["reason.UnloadFirst"] = "Stop and unload the vehicle before editing the route.",
+        ["reason.SalePending"] = "Waiting for export payment.",
+        ["reason.NoDemand"] = "No active capital order for this item.",
+        ["reason.RetryPath"] = "Looking for a safe approach.",
+        ["reason.SourceMoved"] = "The pickup point moved. Replanning.",
         ["reason.InvalidRoute"]="Check stops, source, destination and item.",
         ["reason.RouteWouldBeBlocked"]="A wall would intersect an active route or occupied object.",
         ["reason.AccessWouldBeBlocked"]="Construction would block shared access.",

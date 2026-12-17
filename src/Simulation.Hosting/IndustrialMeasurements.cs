@@ -264,7 +264,7 @@ internal sealed class IndustrialMeasurements
         {
             if (e.ActorId is not { } id) continue;
             var row = actors[id.Value];
-            if (e.Type is "ResidentPurchase" or "MunicipalFood" or "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived" or "PurchaseCollected" &&
+            if (e.Type is "ShopRevenue" or "ResidentPurchase" or "MunicipalFood" or "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived" or "PurchaseCollected" &&
                 e.AmountMinor > 0 && _products.Contains(e.ItemId))
             {
                 var seller = e.Type == "PurchaseCollected"
@@ -282,7 +282,9 @@ internal sealed class IndustrialMeasurements
                     row.MachineUnits += e.Quantity;
                     row.ManualUnits -= e.Quantity;
                     break;
-                case "LogisticsTripCompleted": row.Trips++; break;
+                case "LogisticsTripCompleted" or "RouteCompleted": row.Trips++; break;
+                case "RouteWages": row.WorkingTicks++; break;
+                case "ShopRevenue": row.InternalSalesMinor += e.AmountMinor; break;
                 case "WagesPaid" or "EquipmentTravelWagesPaid":
                     var group = _groups[e.EntityId];
                     var work = e.Quantity > 0 && group.Role == EmploymentRole.Production ? e.Quantity : e.AmountMinor / group.WageMinor;

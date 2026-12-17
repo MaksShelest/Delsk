@@ -10,14 +10,20 @@ internal static class OpeningReport
         var roster = scenario.StartingSpecializationRoster!;
         var rules = scenario.Economy!.StartingSpecializations!.Opening;
         var events = engine.EventsSince(0);
-        var channels = events.Where(e => e.Type is "MarketOfferPublished" or "BuyOfferPublished" or
+        var channels = events.Where(e => e.Type is "ShopPurchase" or "ShelfChanged" or "GoodsCollected" or "MarketOfferPublished" or "BuyOfferPublished" or
             "PurchaseCollected" or "DeliveryReceived" or "StockTransferred" or "ProvincialSupplyDelivered" or
             "ImportPurchased" or "ResidentPurchase" or "MunicipalFood" or "CapitalSaleSettled" or "ProvincialOutputPurchased").ToArray();
         long? First(Func<SimulationEvent, bool> predicate) => channels.FirstOrDefault(predicate)?.Tick;
         var local = world.DeliveryContracts.Where(d => d.Buyer.HasValue).ToDictionary(d => d.Id);
         var orders = world.BuyOffers.ToDictionary(b => b.Id);
+        var collected = channels.Where(e => e.Type == "GoodsCollected").GroupBy(e => e.EntityId)
+            .ToDictionary(g => g.Key,g => g.Sum(e => e.Quantity));
+        var stalls = world.Buildings.Where(b => b.Kind == BuildingKind.Shop).ToDictionary(b => b.Id.Value);
         var trades = world.MarketAllocations.Select(a => (a.Id, a.Seller, a.Buyer, a.CollectedQuantity, a.PaidMinor, a.Status))
             .Concat(local.Values.Select(d => (d.Id, d.Supplier, d.Buyer!.Value, d.DeliveredQuantity, d.PaidMinor, d.Status)))
+            .Concat(channels.Where(e => e.Type == "ShopPurchase").Select(e =>
+                (e.EntityId,stalls[long.Parse(e.ReasonCode)].OwnerId,e.ActorId!.Value,e.Quantity,e.AmountMinor,
+                 collected.GetValueOrDefault(e.EntityId) == e.Quantity ? "Fulfilled" : "Waiting")))
             .Where(t => t.Item5 > 0).ToArray();
         var people = roster.Select(a =>
         {
@@ -56,8 +62,8 @@ internal static class OpeningReport
         {
             world.Tick, mode = rules?.Mode ?? "legacy", rules?.MaximumPercent,
             unique = roster.Select(a => a.IndustryId).Distinct().Count(), people,
-            firstOffer = First(e => e.Type is "MarketOfferPublished" or "BuyOfferPublished"),
-            firstPurchase = First(e => e.Type == "PurchaseCollected" || e.Type == "DeliveryReceived" && local.ContainsKey(e.EntityId)),
+            firstOffer = First(e => e.Type is "ShelfChanged" or "MarketOfferPublished" or "BuyOfferPublished"),
+            firstPurchase = First(e => e.Type is "ShopPurchase" or "PurchaseCollected" || e.Type == "DeliveryReceived" && local.ContainsKey(e.EntityId)),
             local = new { completed = trades.Count(t => t.Item6 == "Fulfilled"), paid = trades.Length,
                 units = trades.Sum(t => t.Item4), minor = trades.Sum(t => t.Item5),
                 pairs = trades.Select(t => (Math.Min(t.Item2.Value,t.Item3.Value), Math.Max(t.Item2.Value,t.Item3.Value))).Distinct().Count() },

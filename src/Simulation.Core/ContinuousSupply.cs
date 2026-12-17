@@ -96,7 +96,11 @@ public sealed partial class SimulationEngine
                     continue;
                 }
                 if (Tick % rules.ReviewTicks != 0 && !(raise && plan.OfferId != 0)) continue;
-                PublishReplenishment(owner, e, plan, rules, raise);
+                if (EconomyRules.FreeTrade)
+                {
+                    if (ShopDemand(owner,e,plan,rules) is {} demand) PurchaseFor(demand);
+                }
+                else PublishReplenishment(owner, e, plan, rules, raise);
             }
         }
     }

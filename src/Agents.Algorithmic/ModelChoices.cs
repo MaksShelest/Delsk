@@ -54,7 +54,7 @@ public sealed partial class AlgorithmicController
         if (_state.NextStep < _state.Plan.Length && PlanRelevant(o) && (!HasObligations(o) || ObligationGoal(_state.Goal)))
             candidates = new[] { new Candidate(_state.Goal, _state.Reason, long.MaxValue,
                 _state.Plan.Skip(_state.NextStep).ToArray()) }.Concat(candidates);
-        return candidates;
+        return candidates.Where(c => c.Steps.All(s => TradeRules.Available(o.Retail != null,s.Action.Kind)));
     }
     public void DeferUnsubmittedDecision()
     {

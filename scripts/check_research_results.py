@@ -77,6 +77,13 @@ def export(page, root, series):
     page.click('#copy-analysis')
     expect(page.locator('#analysis-status')).to_contain_text('скопирован', timeout=30000)
     copied = page.evaluate('navigator.clipboard.readText()')
+    assert page.locator('#analysis .exports button:visible').count() == 4
+    with zipfile.ZipFile(download(page,'economy-analysis')) as compact:
+        assert compact.testzip() is None
+        assert 'economy.csv' in compact.namelist()
+        assert all('/' not in n and not n.endswith(('.gz','.jsonl','.bak')) for n in compact.namelist())
+        assert json.loads(compact.read('manifest.json'))['tick'] == 120
+        assert json.loads(compact.read('analysis.json'))['tick'] == 120
     saved = download(page, 'save-analysis').read_text(encoding='utf-8')
     with zipfile.ZipFile(download(page, 'pack-analysis')) as archive:
         assert archive.testzip() is None
@@ -109,11 +116,12 @@ def export(page, root, series):
 
 def stale_response(page, first, second):
     # Задерживаем ответ после отправки запроса и меняем карточку.
-    for button, failure in [('copy-analysis',True), ('pack-analysis',False)]:
+    for button, failure in [('copy-analysis',True), ('pack-analysis',False), ('economy-analysis',False)]:
         select(page, first)
         page.click('#analysis summary')
         pending, downloads = [], []
-        pattern = '**/api/analysis?*' if failure else '**/api/analysis.zip?*'
+        pattern = {'copy-analysis':'**/api/analysis?*','pack-analysis':'**/api/analysis.zip?*',
+                   'economy-analysis':'**/api/economy.zip?*'}[button]
         page.route(pattern, lambda route: pending.append(route))
         def listener(download):
             downloads.append(download)
@@ -121,12 +129,11 @@ def stale_response(page, first, second):
         with page.expect_request(pattern):
             page.click('#'+button)
         select(page, second)
-        with page.expect_response(pattern) as response:
+        with page.expect_event('requestfinished', predicate=lambda r: r == pending[0].request):
             if failure:
                 pending[0].fulfill(status=500, json={'error':'ОШИБКА ПРЕЖНЕЙ КАРТОЧКИ'})
             else:
                 pending[0].continue_()
-        response.value.body()
         page.evaluate('() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
         assert not downloads and not page.text_content('#analysis-status')
         assert 'ПРЕЖНЕЙ' not in page.text_content('#storage')
@@ -154,7 +161,8 @@ def check(page, workspace):
     page.reload()
     export(page, workspace, first)
     stale_response(page, first, second)
-    page.click('#lab-state summary')
+    if not page.is_visible('#restart'):
+        page.click('#lab-state summary')
     page.click('#restart')
     host = wait_host(workspace, host['instance'])
     page.wait_for_function('id=>window.labCatalog?.()?.verification?.instance===id', arg=host['instance'])

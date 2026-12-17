@@ -155,7 +155,7 @@ public sealed partial class AlgorithmicController
                     return At(o,input.Position,"ExpandEnterprise","MakeRoom:"+raw,StockTransfer(input,bag,raw,take).Action);
             }
         }
-        if (industrial && _state.Settings.TradeEnabled && _state.Settings.FutureContractsEnabled &&
+        if (industrial && _state.Settings.TradeEnabled && (o.Retail != null || _state.Settings.FutureContractsEnabled) &&
             o.TradingParticipants.Contains(Actor) && o.TradingParticipants.Length > 1)
         {
             // До покупки у терминала публикуем конечную заявку с доставкой.
@@ -178,6 +178,12 @@ public sealed partial class AlgorithmicController
                 // Нет оснований ждать все строительные товары разом.
                 // Сначала интересует продукция стартовых цехов.
                 if (!StartingSpecializations.Directions.Any(s => s.OutputItem == m.ItemId)) continue;
+                if (o.Retail is { } retail)
+                {
+                    if (retail.Demand.Any(n => n.Buyer == Actor.Value && n.Item == m.ItemId)) continue;
+                    return One("PublishNeed",m.ItemId,1,new(ActionKind.PublishNeed,ItemId:m.ItemId,Enabled:true,
+                        Quantity:m.Quantity,MaximumPriceMinor:price,WageMinor:OperatingReserve(o)));
+                }
                 return One("PostInputOffer",m.ItemId,1,new(ActionKind.CreateBuyOffer,ItemId:m.ItemId,
                     Destination:input.Id,Quantity:missing,UnitPriceMinor:price));
             }

@@ -20,7 +20,7 @@ public sealed partial class SimulationEngine
     private LogisticsState? VehicleLogistics(long id) => _logistics.Values.SingleOrDefault(l => l.VehicleId == id);
     private OwnedVehicle? DrivenVehicle(long actor) => _vehicles.Values.SingleOrDefault(v => v.Driver == actor);
     private bool VehicleInUse(long cargo) => _vehicles.Values.Any(v => v.CargoInventory.Value == cargo &&
-        (RoadVehicleBusy(v.Id) || v.Installation is not null || VehicleLogistics(v.Id) is { Trip: not null } || v.Driver != 0 && _actors[v.Driver].Job is not null));
+        (_runs.ContainsKey(v.Id) || RoadVehicleBusy(v.Id) || v.Installation is not null || VehicleLogistics(v.Id) is { Trip: not null } || v.Driver != 0 && _actors[v.Driver].Job is not null));
     private bool VehicleTransferring(long cargo) => _transfers.Values.Any(t => t.Source == cargo || t.Destination == cargo);
     private void InitializeFleet()
     {
@@ -148,7 +148,8 @@ public sealed partial class SimulationEngine
     }
     private void RequestCatalogVehicle(ActorState actor, CommandEnvelope c)
     {
-        RequireIdle(actor); RequireActionLocation(actor, c.Action);
+        if (!EconomyRules.FreeTrade) RequireIdle(actor);
+        RequireActionLocation(actor, c.Action);
         var model = Fleet!.Models.SingleOrDefault(m => m.Id == c.Action.EquipmentTypeId) ?? throw new RuleViolation("NotAvailable");
         if (model.EquipmentLevel > 1) throw new RuleViolation("NotAvailable");
         if (_dealerStock.Any(s => s.ModelId == model.Id)) throw new RuleViolation("VehicleInStock");
@@ -189,7 +190,8 @@ public sealed partial class SimulationEngine
     private void BuyVehicle(ActorState actor, CommandEnvelope c)
     {
         if (UsesEquipmentClasses && c.Action.VehicleId == 0) { RequestCatalogVehicle(actor, c); return; }
-        RequireIdle(actor); RequireActionLocation(actor, c.Action);
+        if (!EconomyRules.FreeTrade) RequireIdle(actor);
+        RequireActionLocation(actor, c.Action);
         var listing = _dealerStock.SingleOrDefault(v => v.Id == c.Action.VehicleId) ?? throw new RuleViolation("NotAvailable");
         if (_vehicleRequests.Any(r => r.Actor.Value == actor.Id) || _catalogWaits.Any(w => w.Actor.Value == actor.Id)) throw new RuleViolation("VehiclePurchasePending");
         long cutoff = _vehicleRequests.FirstOrDefault(r => r.VehicleId == listing.Id)?.CutoffTick ?? checked(Tick + Fleet!.PurchaseWindowTicks);
@@ -256,9 +258,9 @@ public sealed partial class SimulationEngine
         var cargo = VehicleCargo(v);
         if (Model(v.ModelId).EquipmentTypeId is not null) throw new RuleViolation("ExtractionVehicleOnly");
         if (Model(v.ModelId).MaterialsOnly) throw new RuleViolation("RoadVehicleOnly");
-        if (RoadVehicleBusy(v.Id) || v.Driver != 0 || v.Installation is not null || VehicleLogistics(v.Id) is not null || cargo.Position != e.Definition.Position || cargo.Stock.Count != 0 || VehicleTransferring(cargo.Id)) throw new RuleViolation("VehicleBusy");
+        if (RoadVehicleBusy(v.Id) || v.Driver != 0 || v.Installation is not null || VehicleLogistics(v.Id) is not null || !EconomyRules.FreeTrade && cargo.Position != e.Definition.Position || cargo.Stock.Count != 0 || VehicleTransferring(cargo.Id)) throw new RuleViolation("VehicleBusy");
         var l = _logistics.Values.SingleOrDefault(l => l.Enterprise == e.Definition.Id);
-        if (l is not null && (l.Trip is not null || l.Enabled || l.InboundEnabled || _economy.Inventories[l.Cargo].Stock.Count != 0 || _vehicles[l.VehicleId].Driver != 0)) throw new RuleViolation("LogisticsNotSafe");
+        if (l is not null && (_runs.ContainsKey(l.VehicleId) || l.Trip is not null || l.Enabled || l.InboundEnabled || _economy.Inventories[l.Cargo].Stock.Count != 0 || _vehicles[l.VehicleId].Driver != 0)) throw new RuleViolation("LogisticsNotSafe");
         if (l is null) { l = new(_nextId++, actor.Id, e.Definition.Id, e.Output, cargo.Id, Logistics, vehicle: Model(v.ModelId), vehicleId: v.Id); _logistics.Add(l.Id, l); }
         else { l.Cargo = cargo.Id; l.Vehicle = Model(v.ModelId); l.VehicleId = v.Id; }
         Emit("VehicleAssigned", actor.Id, v.Id, quantity: l.Id, command: c.CommandId);
@@ -302,7 +304,7 @@ public sealed partial class SimulationEngine
         { CatalogWaits = _catalogWaits.Count == 0 ? default : [.. _catalogWaits.OrderBy(w => w.ModelId, StringComparer.Ordinal).ThenBy(w => w.Actor.Value)] };
     public FleetObservation? FleetOf(ParticipantId actor) => Fleet is null ? null : new(Dealer.Entry, Fleet.Models,
         [.. _dealerStock.OrderBy(v => v.Id)], [.. _vehicles.Values.Where(v => v.Owner == actor).OrderBy(v => v.Id).Select(v => new VehicleView(v, Model(v.ModelId), VehicleCargo(v).Position,
-            ServiceVehicleBusy(v.Id) ? "ServiceReserved" : v.Installation is not null ? "Installing" : v.Driver != 0 ? "Personal" : VehicleLogistics(v.Id)?.Trip?.State ?? "Parked", new(VehicleLogistics(v.Id)?.Id ?? 0)))],
+            ServiceVehicleBusy(v.Id) ? "ServiceReserved" : v.Installation is not null ? "Installing" : v.Driver != 0 ? "Personal" : _runs.GetValueOrDefault(v.Id)?.Paused == true ? "UserPaused" : _runs.GetValueOrDefault(v.Id)?.State ?? VehicleLogistics(v.Id)?.Trip?.State ?? "Parked", new(VehicleLogistics(v.Id)?.Id ?? 0)))],
         [.. _vehicleRequests.Where(r => r.Actor == actor)], [.. _platforms.Values.Where(p => p.Group.Owner == actor.Value).OrderBy(p => p.Id).Select(p => p.View())], Fleet.Kits, Fleet.Platforms,UsesMobileEquipment?[..CopyEquipmentCatalog()]:default,
         UsesEquipmentClasses ? _nextVehicleSupply : 0, _catalogWaits.Any(w => w.Actor == actor) ? [.. _catalogWaits.Where(w => w.Actor == actor).OrderBy(w => w.ModelId, StringComparer.Ordinal)] : default, Fleet.BaseHandling);
     private void RestoreFleet(FleetState? state)

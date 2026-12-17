@@ -11,6 +11,7 @@ public partial class FleetPanel : VBoxContainer
     }
     private sealed class VehicleCard
     {
+        public TruckPlanner? Planner;
         public required Control Shell;public Label Status=GameUi.Text(),Capacity=GameUi.Hint(""),Crew=GameUi.Hint(""),Guidance=GameUi.Hint("");
         public UiResourceList Stock=new();public ProgressBar Fill=new(){ShowPercentage=false,CustomMinimumSize=new(0,10)},Work=new(){ShowPercentage=true,CustomMinimumSize=new(0,10)};
         public VBoxContainer Controls=new(),Advanced=new();
@@ -18,6 +19,7 @@ public partial class FleetPanel : VBoxContainer
     public event Action<long>? RoadWorkRequested;
     public event Action<long>? EquipmentRequested;
     public event Action<Cell>? ShowOnMap;
+    private readonly Action<bool>? _openDealer;
     private readonly string _language;private readonly ScenarioDefinition _scenario;
     private readonly Action<GameAction> _submit;private readonly Func<GameAction,ActionAccess> _access;
     private readonly UiSections _sections=new("FleetNav_");private readonly VBoxContainer _stock=new(),_owned=new(),_platforms=new();
@@ -32,18 +34,24 @@ public partial class FleetPanel : VBoxContainer
     private readonly Dictionary<Container,HFlowContainer> _flows=[];private readonly Dictionary<Container,Container> _advanced=[];
     private readonly List<(Button Button,GameAction Action)> _actions=[];
     private PlayerView? _view;private bool _pending;private long _focus;private string _controlsKey="uninitialized";
-    public FleetPanel(string language,Action<GameAction> submit,Func<GameAction,ActionAccess> access,ScenarioDefinition scenario)
+    public FleetPanel(string language,Action<GameAction> submit,Func<GameAction,ActionAccess> access,ScenarioDefinition scenario,Action<bool>? openDealer=null)
     {
+        _openDealer=openDealer;
         Name="FleetPanel";Theme=CompactTabletDesign.Theme;_language=language;_submit=submit;_access=access;_scenario=scenario;AddChild(_sections);
         if (scenario.Economy?.EnterpriseSupply is { CartEnabled:true }) BuildCartControls();
         var own=_sections.Add("owned",L("Мой транспорт","My vehicles"));own.AddChild(_ownSummary);own.AddChild(_owned);
-        var dealer=_sections.Add("dealer",L("Автосалон","Dealer"));dealer.AddChild(GameUi.Hint(L("Выберите модель по назначению и вместимости. Для покупки подойдите ко входу в автосалон.","Choose a model for its purpose and capacity. Visit the dealer entrance to buy.")));
+        var dealer=_sections.Add("dealer",L("Автосалон","Dealer"));dealer.AddChild(GameUi.Hint(scenario.Economy?.FreeTrade==true?L("Оплатите через планшет. Заберите машину или тележку в автосалоне.","Order remotely. Collect your vehicle or cart at the dealer."):L("Выберите модель по назначению и вместимости. Для покупки подойдите ко входу в автосалон.","Choose a model for its purpose and capacity. Visit the dealer entrance to buy.")));
         foreach(var name in new[]{L("Все модели","All models"),L("Легковые","Passenger"),L("Грузовые","Cargo"),L("Добывающие","Extraction"),L("Дорожные","Road works")})_category.AddItem(name);
         dealer.AddChild(_category);dealer.AddChild(_stock);_stock.AddChild(_catalog);_emptyDealer.Text=L("Машин в продаже пока нет. Включите время и дождитесь новой поставки.","No vehicles in stock. Run time and wait for the next delivery.");dealer.AddChild(_emptyDealer);_orders.AddChild(_orderGrid);dealer.AddChild(_orders);dealer.AddChild(_refresh);
         dealer.AddChild(new UiDisclosure(L("Условия покупки","Purchase details"),_summary));_category.ItemSelected+=_=>{if(_view?.Fleet is {} fleet)ShowCatalogWaits(_view,fleet,_pending);FilterCatalog();};
         var cargo=_sections.Add("cargo",L("Груз","Cargo"));cargo.AddChild(GameUi.Intro(L("Погрузка и разгрузка","Load & unload"),L("Выберите источник, товар и получателя. Кнопки учитывают свободное место и резервы; перенос выполняется рядом с грузом.","Choose source, goods and recipient. Amounts allow for capacity and holds; transfers require you to be beside the cargo."),"truck",64));
         _transfer=new(scenario,language,"FleetTransfer",submit,access);cargo.AddChild(GameUi.Card(_transfer));
         var platforms=_sections.Add("platforms",L("Погрузка и оснащение","Platforms & equipment"));platforms.AddChild(GameUi.Hint(L("Площадки ускоряют работу с грузом у здания. Условия оплаты и материалы показаны возле действия.","Platforms improve cargo handling at buildings. Each action shows its price and materials.")));platforms.AddChild(_platforms);
+        if(_openDealer!=null)
+        {
+            _sections.SetAvailable("dealer",false);
+            own.AddChild(GameUi.Button("FleetTradeDealer",L("Автосалон в торговом планшете","Dealer in trading tablet"),()=>ShowCatalog()));
+        }
         Resized+=()=>{int columns=Size.X>=700?2:1;_catalog.Columns=columns;_orderGrid.Columns=columns;};
     }
     private string L(string ru,string en)=>GameUi.L(_language,ru,en);
@@ -58,7 +66,13 @@ public partial class FleetPanel : VBoxContainer
             ? ClassTitle(type)+L(" — уровень "," — level ")+model.EquipmentLevel
             : L("Добыча: ","Extract: ")+PlayerText.Item(_language,type.ItemId)+" · "+(model.EquipmentLevel==1?L("малая","small"):L("большая","large"));
     }
-    public void ShowCatalog(bool extractionOnly=false){_sections.Select("dealer");if(extractionOnly)_category.Select(3);FilterCatalog();}
+    public void ShowCatalog(bool extractionOnly=false)
+    {
+        if(_openDealer!=null){_openDealer(extractionOnly);return;}
+        _sections.Select("dealer");
+        if(extractionOnly)_category.Select(3);
+        FilterCatalog();
+    }
     public void FocusVehicle(long id){_focus=id;_sections.Select("owned");if(_vehicles.TryGetValue(id,out var row))UiNavigation.Reveal(row.Shell);}
     private HFlowContainer Flow(Container host)
     {if(host is HFlowContainer existing)return existing;if(!_flows.TryGetValue(host,out var flow)){flow=TabletDesign.Flow();host.AddChild(flow);_flows.Add(host,flow);}return flow;}
@@ -122,8 +136,8 @@ public partial class FleetPanel : VBoxContainer
                     L(" · магистраль II "," · highway II ")+Math.Min(model.Speed,roads.Rules.Stages[2].Speed)+L(" км/ч"," km/h");
             }
             row.Terms.Text=purpose+"\n"+stats;
-            var access=_access(new(ActionKind.BuyVehicle,VehicleId:id));row.Buy.Disabled=pending||view.Participant.Busy||fleet.OwnRequests.Length>0||view.AvailableCashMinor<model.PriceMinor||!access.Allowed;
-            string blocked=pending?"Pending":fleet.OwnRequests.Length>0?"Request":view.AvailableCashMinor<model.PriceMinor?"NoMoney":!access.Allowed?access.ReasonCode:view.Participant.Busy?"ParticipantBusy":"";
+            var access=_access(new(ActionKind.BuyVehicle,VehicleId:id));row.Buy.Disabled=pending||view.Retail==null&&view.Participant.Busy||fleet.OwnRequests.Length>0||view.AvailableCashMinor<model.PriceMinor||!access.Allowed;
+            string blocked=pending?"Pending":fleet.OwnRequests.Length>0?"Request":view.AvailableCashMinor<model.PriceMinor?"NoMoney":!access.Allowed?access.ReasonCode:view.Retail==null&&view.Participant.Busy?"ParticipantBusy":"";
             row.Why.Text=blocked switch{"Pending"=>L("Заявка отправляется. Включите время.","Request queued. Run time."),"Request"=>L("Дождитесь результата текущей заявки.","Wait for your current purchase request."),"NoMoney"=>L("Недостаточно денег. Нужно ","Insufficient funds. Need ")+PlayerText.Money(model.PriceMinor, _language)+L(", свободно ",", available ")+PlayerText.Money(view.AvailableCashMinor, _language)+".","NotAtLocation"=>L("Для покупки подойдите к этой машине на стоянке.","To buy, walk up to this vehicle on the lot."),""=>L("В продаже","In stock"),_=>GameUi.Reason(_language,blocked)};
             row.Map.Visible=blocked=="NotAtLocation";row.Why.Visible=true;row.Buy.TooltipText=blocked.Length==0?"":row.Why.Text;
         }
@@ -133,7 +147,7 @@ public partial class FleetPanel : VBoxContainer
         if(key!=_controlsKey)
         {
             var scroll=UiNavigation.KeepScroll(this);var focus=UiNavigation.KeepFocus(this);_controlsKey=key;Clear(_owned);Clear(_platforms);_vehicles.Clear();_flows.Clear();_advanced.Clear();_actions.Clear();
-            if(fleet.Vehicles.IsEmpty){_owned.AddChild(GameUi.Intro(L("Своих машин пока нет","No vehicles owned yet"),L("Откройте автосалон, чтобы сравнить модели и выбрать подходящую.","Open the dealer to compare models and choose one."),"truck",80));_owned.AddChild(GameUi.Button("FleetOpenDealer",L("Открыть автосалон","Open dealer"),()=>ShowCatalog(),true));}
+            if(fleet.Vehicles.IsEmpty&&_openDealer==null){_owned.AddChild(GameUi.Intro(L("Своих машин пока нет","No vehicles owned yet"),L("Откройте автосалон, чтобы сравнить модели и выбрать подходящую.","Open the dealer to compare models and choose one."),"truck",80));_owned.AddChild(GameUi.Button("FleetOpenDealer",L("Открыть автосалон","Open dealer"),()=>ShowCatalog(),true));}
             foreach(var item in fleet.Vehicles)
             {
                 var vehicle=item.Vehicle;var body=new VBoxContainer();var card=new VehicleCard{Shell=GameUi.Card(body)};body.AddChild(TabletDesign.Heading(ModelName(item.Model),20));
@@ -142,6 +156,11 @@ public partial class FleetPanel : VBoxContainer
                 Flow(card.Controls).AddChild(GameUi.Button("FleetFind_"+vehicle.Id,L("К машине","Go to vehicle"),()=>{if(_pending)return;var current=_view!.Fleet!.Vehicles.Single(v=>v.Vehicle.Id==vehicle.Id).Position;_pending=true;_submit(new(ActionKind.MoveTo,Target:current));}));
                 ActionButton(card.Controls,"FleetBoard_"+vehicle.Id,vehicle.Driver==0?L("Сесть","Board"):L("Выйти","Leave"),new(vehicle.Driver==0?ActionKind.BoardVehicle:ActionKind.LeaveVehicle,VehicleId:vehicle.Id));
                 Flow(card.Controls).AddChild(GameUi.Button("FleetCargo_"+vehicle.Id,L("Груз","Cargo"),()=>{_sections.Select("cargo");_transfer.FocusInventory(vehicle.CargoInventory.Value);}));
+                if(view.Retail!=null&&item.Model.EquipmentTypeId==null&&!item.Model.MaterialsOnly)
+                {
+                    card.Planner=new(_scenario,_language,vehicle.Id,_submit);
+                    body.AddChild(new UiDisclosure(L("Настроить маршрут","Configure route"),card.Planner));
+                }
                 if(item.Model.MaterialsOnly&&view.Roads is not null)Flow(card.Controls).AddChild(GameUi.Button("FleetRoadWork_"+vehicle.Id,L("Строить дорогу","Build road"),()=>RoadWorkRequested?.Invoke(vehicle.Id)));
                 if(view.Roads is not null)ActionButton(card.Controls,"FleetTurn_"+vehicle.Id,L("Развернуться","Turn around"),new(ActionKind.TurnVehicle,VehicleId:vehicle.Id));
                 foreach(var kit in fleet.Kits.Where(k=>k.Level>vehicle.HandlingLevel&&(k.Level==2?vehicle.ModelId=="vector200":vehicle.ModelId is "muravey70" or "eger70" or "trakt_d1")))
@@ -179,6 +198,12 @@ public partial class FleetPanel : VBoxContainer
             row.Status.Text=State(item.State)+$" · ({item.Position.X},{item.Position.Z})"+(vehicle.Installation is {} install?"\n"+L("Монтаж: осталось ","Installation: remaining ")+GameDuration.Format(install.CompletionTick-view.Tick,_language):"");
             row.Capacity.Text=L("Кузов ","Cargo ")+inventory.OccupiedVolume+" / "+inventory.Capacity+(inventory.ReservedCapacity>0?L(" · резерв места "," · space held ")+inventory.ReservedCapacity:"");row.Fill.MaxValue=Math.Max(1,inventory.Capacity);row.Fill.Value=inventory.OccupiedVolume+inventory.ReservedCapacity;row.Stock.ShowStock(inventory,_language);
             row.Work.Visible=row.Crew.Visible=row.Guidance.Visible=item.Model.EquipmentTypeId is not null;
+            if(row.Planner!=null)
+            {
+                row.Planner.ShowData(view,pending);
+                row.Crew.Visible=true;
+                row.Crew.Text=TruckPlanner.Status(view,vehicle.Id,_language);
+            }
             if(item.Model.EquipmentTypeId is not null)
             {
                 var equipment=view.Equipment!.Single(e=>e.Id.Value==vehicle.Id);var group=view.Employment.Single(g=>g.Id==equipment.GroupId);
@@ -215,7 +240,7 @@ public partial class FleetPanel : VBoxContainer
             var action=new GameAction(ActionKind.BuyVehicle,VehicleId:0,EquipmentTypeId:model.Id);
             var button=GameUi.Button("FleetOrder_"+model.Id,waiting?L("Заявка принята","Request accepted"):L("Заказать","Request"),()=>{});
             GameUi.Command(button,()=>{if(_pending||!_access(action).Allowed)return;_pending=true;_submit(action);});
-            var access=_access(action);button.Disabled=pending||waiting||view.Participant.Busy||view.AvailableCashMinor<model.PriceMinor||!access.Allowed;
+            var access=_access(action);button.Disabled=pending||waiting||view.Retail==null&&view.Participant.Busy||view.AvailableCashMinor<model.PriceMinor||!access.Allowed;
             body.AddChild(button);if(!access.Allowed&&!waiting)body.AddChild(GameUi.Hint(access.ReasonCode=="NotAtLocation"?L("Для заказа подойдите ко входу в автосалон.","Walk up to the dealer entrance to place the request."):GameUi.Reason(_language,access.ReasonCode)));
             _orderGrid.AddChild(GameUi.Card(body));
         }

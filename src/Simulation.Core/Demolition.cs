@@ -56,6 +56,9 @@ public sealed partial class SimulationEngine
     {
         long id=command.Action.Building.Value;if(QuoteDemolition(new(actor.Id),id) is null)throw new RuleViolation("NotAvailable");
         if(BuildingInventories(_buildings[id]).Any(ServicePointBusy))throw new RuleViolation("DeliveryServiceCommitment");
+        if (EconomyRules.FreeTrade && _buildings[id].Type.Kind == BuildingKind.Shop)
+            throw new RuleViolation("ProtectedPickupPoint");
+        if (StopInUse(id)) throw new RuleViolation("RouteActive");
         if(!_preparingDemolition.Add(id))return;
         var b=_buildings[id];long[] inventories=BuildingInventories(b);
         foreach(var production in UnitsFor(id))production.Enabled=production.Batch is not null;

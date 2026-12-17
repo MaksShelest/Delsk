@@ -100,7 +100,7 @@ def check_city_result(workspace, key, job, ticks):
     if data['population'] is None or data['municipalMinor'] is None:
         raise AssertionError('public-economy.json не попал в отчёт')
     manifest = read(folder/'manifest.json')
-    if manifest.get('economyProfileId') != 'real-economy-v1-5':
+    if manifest.get('economyProfileId') != 'real-economy-v1-6':
         raise AssertionError('Обычная партия взяла не текущий профиль экономики')
     definition = read(folder/'scenario.json')
     if definition.get('id') != 'long_tract_v3' or definition.get('economyProfileId') != manifest['economyProfileId']:

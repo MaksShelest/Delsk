@@ -16,7 +16,7 @@ public readonly record struct Cell(int X, int Z);
 
 public enum ActionKind { MoveTo, Harvest, Transfer, SetProductionEnabled, SellAvailableToCapital, CancelCapitalSale, SetTravelHeading,
     ReservePlot, BuyPlot, CancelPlotReservation, Build, UpgradeBuilding, SetRecipe, SetWage, BuyEquipment, UpgradeEquipment, SetEquipmentMode, CreateSellOffer, SubmitBuyRequest, RaiseBid, WithdrawBid, CollectPurchase, CreateBuyOffer, AcceptDeliveryQuantity, WithdrawSupplyRequest, CancelBuyOffer, DeliverContract, BuyLogistics, SetLogisticsContract, UpgradeLogistics, SetLogisticsStorage, SetLogisticsInbound, SetLogisticsProduction, QueueLogisticsJob, SetLogisticsEnabled, SetVoteChoice, ContinueAfterVictory, ProposeSupport, AcceptSupport, RejectSupport, SignSupport, StartHarvesting, StopHarvest,
-    BuyResource, LeaseResource, StopTransfer, MoveEquipment, SetExtractionRoute, SetTransportRoute,ProposeTrade,CounterTrade,AcceptTrade,RejectTrade,TakeOverflow,PrepareDemolition,CancelDemolitionPreparation,DemolishBuilding,CancelConstruction,OutfitWorkshop,AssignWorkshopWorkers,AcceptIndustryQuest,AbandonIndustryQuest,BuyExpansionLand,PrepareEnterpriseExpansion,CancelExpansionPreparation,BuyImport,ModernizeWorkshop, BuyVehicle, BoardVehicle, LeaveVehicle, AssignVehicle, InstallVehicleKit, BuildLoadingPlatform, SetRoadWork, AcceptRoadOrder, TurnVehicle, PayInvoice, ViewInvoice, SetAutoPay, SetDeliveryService, RequestDeliveryService, AcceptDeliveryService, RejectDeliveryService, ConfirmDeliveryService, CancelDeliveryService, ViewDeliveryService, PickupDeliveryService, UnloadDeliveryService, NavigateDeliveryService, SetServiceAutomation, ForceCloseDeliveryService, StopDeliveryServiceHandling, StartRoadCell, SetRoadCellEnabled, PlaceEquipment, PackEquipment, ChooseStartingSpecialization, AcceptProvincialSupport, CollectProvincialSupply, SellProvincialOutput, BuyHandcart, AttachHandcart, ParkHandcart, SetSupplyPolicy, SellCityGoods, ChangeSellOffer }
+    BuyResource, LeaseResource, StopTransfer, MoveEquipment, SetExtractionRoute, SetTransportRoute,ProposeTrade,CounterTrade,AcceptTrade,RejectTrade,TakeOverflow,PrepareDemolition,CancelDemolitionPreparation,DemolishBuilding,CancelConstruction,OutfitWorkshop,AssignWorkshopWorkers,AcceptIndustryQuest,AbandonIndustryQuest,BuyExpansionLand,PrepareEnterpriseExpansion,CancelExpansionPreparation,BuyImport,ModernizeWorkshop, BuyVehicle, BoardVehicle, LeaveVehicle, AssignVehicle, InstallVehicleKit, BuildLoadingPlatform, SetRoadWork, AcceptRoadOrder, TurnVehicle, PayInvoice, ViewInvoice, SetAutoPay, SetDeliveryService, RequestDeliveryService, AcceptDeliveryService, RejectDeliveryService, ConfirmDeliveryService, CancelDeliveryService, ViewDeliveryService, PickupDeliveryService, UnloadDeliveryService, NavigateDeliveryService, SetServiceAutomation, ForceCloseDeliveryService, StopDeliveryServiceHandling, StartRoadCell, SetRoadCellEnabled, PlaceEquipment, PackEquipment, ChooseStartingSpecialization, AcceptProvincialSupport, CollectProvincialSupply, SellProvincialOutput, BuyHandcart, AttachHandcart, ParkHandcart, SetSupplyPolicy, SellCityGoods, ChangeSellOffer, SetShelf, BuyGoods, PublishNeed, SetItinerary }
 public enum ResultStatus { Accepted, Rejected }
 public record GameAction(ActionKind Kind, Cell Target = default, string ItemId = "", long Quantity = 0,
     InventoryId Source = default, InventoryId Destination = default, EnterpriseId Enterprise = default,
@@ -29,7 +29,9 @@ public record GameAction(ActionKind Kind, Cell Target = default, string ItemId =
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long ServiceId=0,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? ServiceQuote=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SupplyPolicy? Supply=null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] StockTarget? StockTarget=null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] StockTarget? StockTarget=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] PriceBand? Pricing=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Itinerary? Route=null);
 public record CommandEnvelope(string CommandId, ParticipantId ActorId, long LocalSequence,
     long IssuedAtTick, long NotBeforeTick, long ExpiresAtTick, GameAction Action)
 {
@@ -38,9 +40,9 @@ public record CommandEnvelope(string CommandId, ParticipantId ActorId, long Loca
         (CommandId, ActorId, LocalSequence, IssuedAtTick, NotBeforeTick, ExpiresAtTick) ==
         (other.CommandId, other.ActorId, other.LocalSequence, other.IssuedAtTick, other.NotBeforeTick, other.ExpiresAtTick) &&
         (ReferenceEquals(Action, other.Action) || (Action is not null && other.Action is not null &&
-            (Action with { Compensation = null, Stops = null, Terms=null }) == (other.Action with { Compensation = null, Stops = null, Terms=null }) &&
+            (Action with { Compensation = null, Stops = null, Terms=null, Route=null }) == (other.Action with { Compensation = null, Stops = null, Terms=null, Route=null }) &&
             (Action.Compensation ?? []).SequenceEqual(other.Action.Compensation ?? []) &&
-            (Action.Stops ?? []).SequenceEqual(other.Action.Stops ?? []) && TradeTerms.Same(Action.Terms,other.Action.Terms)));
+            (Action.Stops ?? []).SequenceEqual(other.Action.Stops ?? []) && TradeTerms.Same(Action.Terms,other.Action.Terms) && Itinerary.Same(Action.Route,other.Action.Route)));
     public override int GetHashCode() => HashCode.Combine(CommandId, ActorId, LocalSequence);
 }
 public record CommandResult(string CommandId, ResultStatus Status, string ReasonCode, long AppliedTick);

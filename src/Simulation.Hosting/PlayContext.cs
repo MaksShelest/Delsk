@@ -23,7 +23,7 @@ public static class PlayContext
     };
     private static long Free(InventoryView pack, string item) => pack.Stock.Where(s => s.ItemId == item).Sum(s => s.Quantity - s.Reserved);
 
-    internal static bool ParcelCellFree(PlotView plot, long price) =>
+    public static bool ParcelCellFree(PlotView plot, long price) =>
         plot is { IsCorridor: false, IsShopSite: false, ShopParticipantId: null, OwnerId: null,
             ReservedBy: null, BuildingId: null, ExpansionFor: null } && plot.PriceMinor == price;
 

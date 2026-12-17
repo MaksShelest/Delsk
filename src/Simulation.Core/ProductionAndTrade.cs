@@ -121,7 +121,7 @@ public sealed partial class SimulationEngine
     {
         if (!_offers.TryGetValue(c.Action.OfferId, out var offer) || !offer.Requests.TryGetValue(actor.Id, out var request))
             throw new RuleViolation("NotAvailable");
-        var tx = _economy.Begin(Tick); tx.ReleaseStock(actor.Inventory, request.Reservation); tx.Commit();
+        var tx = _economy.Begin(Tick); tx.ReleaseStock(request.InventoryId, request.Reservation); tx.Commit();
         offer.Requests.Remove(actor.Id);
         Emit("CapitalSaleCancelled", actor.Id, offer.Definition.Id, command: c.CommandId);
         // The original cutoff remains, even if the last request is withdrawn.
@@ -246,6 +246,7 @@ public sealed partial class SimulationEngine
         if (_plots.Values.Where(p => p.Definition.IsShopSite).SelectMany(p => new[] { p.Owner, p.ReservedBy }.Where(a => a.HasValue))
             .GroupBy(a => a).Any(g => g.Count() > 1)) throw new InvalidOperationException("Shared shop site limit exceeded");
         _economy.Validate();InvariantBoundary?.Invoke("accounts-and-inventories");
+        ValidateRetail();
         ValidateCityDemand();
         ValidateLaborInvariants();InvariantBoundary?.Invoke("ValidateLaborInvariants");
         foreach (var actor in _actors.Values)

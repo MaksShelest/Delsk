@@ -22,6 +22,7 @@ public partial class FleetPanel
         _cartCommand = GameUi.Button("CartCommand","",()=>{});
         GameUi.Command(_cartCommand,() =>
         {
+            if (_openDealer!=null && _cartAction.Kind==ActionKind.BuyHandcart){ShowCatalog();return;}
             if (_pending || !_access(_cartAction).Allowed) return;
             _pending = true;
             _submit(_cartAction);
@@ -50,6 +51,11 @@ public partial class FleetPanel
         _cartCommand!.Text = buy ? L("Купить · ","Buy · ") + PlayerText.Money(rules.CartPriceMinor,_language) :
             park ? L("Оставить тележку","Park cart") : L("Взять тележку","Attach cart");
         _cartCommand.Disabled = pending || why.Length > 0;
+        if(buy && _openDealer!=null)
+        {
+            _cartCommand.Text=L("Тележки в автосалоне","Handcarts at dealer");
+            _cartCommand.Disabled=pending;
+        }
         _cartMap!.Visible = !park;
     }
 }

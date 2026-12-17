@@ -241,6 +241,10 @@ internal sealed class LivingMeasurements
                     break;
                 case "BuyOfferPublished": row.BuyOrders++; break;
                 case "SupplyReordered": row.Reordered++; break;
+                case "ShopPurchase":
+                    var shop = world.Buildings.Single(b => b.Id.Value == long.Parse(evt.ReasonCode));
+                    Local(row,evt,shop.OwnerId,evt.ActorId!.Value);
+                    break;
                 case "PurchaseCollected":
                     var a = world.MarketAllocations[purchases[evt.EntityId]];
                     Local(row, evt, a.Seller, a.Buyer);

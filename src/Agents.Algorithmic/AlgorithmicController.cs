@@ -65,7 +65,7 @@ public sealed partial class AlgorithmicController
         _state = _state with { BidReviews = _state.BidReviews.Where(r => o.MarketOffers.Any(m => m.Id == r.OfferId && m.Status != MarketOfferStatus.Closed)).ToArray() };
         // Preserve the remainder while a remote decision runs; then restore and revalidate it.
         // The physical job itself keeps advancing in the core.
-        var remote = RemoteCandidates(o).Where(c => Feasible(c,o)).ToArray();
+        var remote = RemoteCandidates(o).Concat(RetailRemote(o)).Where(c => Feasible(c,o)).ToArray();
         if (remote.Length > 0) {
             if(_state.NextStep<_state.Plan.Length)
                 _state=_state with {SuspendedPlan=_state.Plan,SuspendedNextStep=_state.NextStep,SuspendedGoal=_state.Goal,SuspendedReason=_state.Reason};
@@ -99,7 +99,7 @@ public sealed partial class AlgorithmicController
     }
     private Candidate[] DecisionCandidates(ControllerObservation o) => EvaluateCandidates(o, updateInvestment: true);
 
-    private Candidate[] EvaluateCandidates(ControllerObservation o, bool updateInvestment) => StrategicCandidates(o,Candidates(o).Concat(CitySaleCandidates(o)).Concat(WageCandidates(o)).Concat(ContractCandidates(o)).Concat(MarketCandidates(o))
+    private Candidate[] EvaluateCandidates(ControllerObservation o, bool updateInvestment) => StrategicCandidates(o,Candidates(o).Concat(RetailRemote(o)).Concat(CitySaleCandidates(o)).Concat(WageCandidates(o)).Concat(ContractCandidates(o)).Concat(MarketCandidates(o))
             .Concat(EconomicCandidates(o)).Concat(ContinuousProductionCandidates(o)).Concat(UsesStrategicMedium ? [] : EconomicExtraction(o)).Concat(UsesStrategicMedium ? [] : MobileEquipmentTransport(o)).Concat(UsesStrategicMedium ? StrategicEquipmentOperation(o) : MobileEquipmentOperation(o)).Concat(RoadCandidates(o)).Concat(ProductionContentCandidates(o)).Concat(DevelopmentCandidates(o)).Concat(InvestmentCandidates(o, updateInvestment)).Concat(LogisticsCandidates(o)).Concat(WorkshopCandidates(o)).Concat(RecipeCandidates(o)).Concat(PoliticalCandidates(o)).Concat(NegotiationCandidates(o)).Concat(NegotiationResponses(o))
             .Select(c => ResearchScore(c,o))
             .Where(c => CandidateAllowed(c,o))
@@ -121,6 +121,7 @@ public sealed partial class AlgorithmicController
     private bool Feasible(Candidate c, ControllerObservation o) => FeasibilityFailure(c,o) is null;
 
     private string? FeasibilityFailure(Candidate c, ControllerObservation o) =>
+        c.Steps.Any(s => !TradeRules.Available(o.Retail != null,s.Action.Kind)) ? "Unavailable" :
         c.Steps.Length==0 ? "NoSteps" : c.Score<=0 ? "NonPositiveScore" :
         ExpansionGoal(c.Goal) && _state.Settings.ExpansionWeight<=0 ? "ExpansionDisabled" :
         c.Goal==_state.BlockedGoal && o.Tick<_state.BlockedUntilTick ? "RetryCooldown" :
