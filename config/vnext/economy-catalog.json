@@ -1,7 +1,14 @@
 [
   {
+    "id": "real-economy-v1-6", "key": "real-economy-v1-6", "version": "1.6",
+    "status": "current", "choice": 7, "export": "real-v1-6",
+    "name": "Реалистичная экономика 1.6", "nameEn": "Real Economy 1.6",
+    "description": "Покупки через планшет, выдача в лавочках и на терминале, грузовые маршруты с несколькими остановками.",
+    "descriptionEn": "Remote purchases, physical collection at shops and the terminal, multi-stop truck routes."
+  },
+  {
     "id": "real-economy-v1-5", "key": "real-economy-v1-5", "version": "1.5",
-    "status": "current", "choice": 6, "export": "real-v1-5",
+    "status": "historical", "choice": 6, "export": "real-v1-5",
     "name": "Реалистичная экономика 1.5", "nameEn": "Real Economy 1.5",
     "description": "Цикл производства ×1,5. За 100 тиков цех платит 3,33 монеты, добыча и доставка — 5,00. Одна машина обслуживает несколько компонентов.",
     "descriptionEn": "Production takes 50% longer. Pay per 100 ticks is 3.33 coins in workshops and 5.00 for extraction and freight. One truck handles multiple inputs."

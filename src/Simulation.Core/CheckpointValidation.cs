@@ -153,7 +153,10 @@ public sealed partial class SimulationEngine
             if (budget > 0) expectedMoney.Add((_capital, o.BudgetHold), budget);
             foreach (var r in o.Requests.Values)
             {
-                if (r.InventoryId != _actors[r.ActorId].Inventory || r.Quantity <= 0 || !_results.ContainsKey(r.CommandId))
+                bool truck = EconomyRules.FreeTrade && r.CommandId.StartsWith("route-sale-",StringComparison.Ordinal) &&
+                    _vehicles.Values.Any(v => v.Owner.Value == r.ActorId && VehicleCargo(v).Id == r.InventoryId &&
+                        VehicleCargo(v).Position == ImportTerminal);
+                if (r.Quantity <= 0 || !truck && (r.InventoryId != _actors[r.ActorId].Inventory || !_results.ContainsKey(r.CommandId)))
                     throw new CheckpointException("InvalidSaleRequest");
                 expectedStock.Add((r.InventoryId, r.Reservation), new(o.Definition.ItemId, r.Quantity));
             }

@@ -52,7 +52,10 @@ public sealed partial class SimulationEngine
         int fraction=angle%1000;return new(a.X+(b.X-a.X)*fraction/1000,a.Z+(b.Z-a.Z)*fraction/1000);
     }
     private VehicleSteering Steering(RoadBody body,TrafficVehicle t)=>t.Steering??new(0,0,Bearing(body.FacingX,body.FacingZ));
-    private bool AuthorizedVehicleStop(RoadBody body,Cell cell)=>ExecutingService(body.Id) is {} service&&
+    private bool AuthorizedVehicleStop(RoadBody body,Cell cell)=>
+        (EconomyRules.FreeTrade && _counters.Values.Any(c => c.Buyer == body.Owner.Value && _buildings[c.Shop].Position == cell &&
+            (_economy.Inventories[c.Inventory].Stock.Count > 0 || VehicleCargo(body).Position == cell))) ||
+        ExecutingService(body.Id) is {} service&&
         (service.Quote.SourcePosition==cell||service.Quote.DestinationPosition==cell||service.Quote.ReturnPosition==cell)||
         VehicleLogistics(body.Id)?.Trip is {} trip&&(trip.Path[0]==cell||trip.Path[^1]==cell);
     private bool EquipmentStockAt(Cell cell)=>UsesMobileEquipment&&_dealerStock.Any(s=>s.Position==cell&&Model(s.ModelId).EquipmentTypeId is not null);

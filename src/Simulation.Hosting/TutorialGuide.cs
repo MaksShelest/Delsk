@@ -96,6 +96,21 @@ public static class TutorialGuide
                     L("Ваша лавка уже открыта. Найдите её через «Хозяйство → Биржа и моя лавка».",
                         "Your stall is open. Find it under Business → Exchange and my stall."),"land","program");
             }
+            if (scenario.Economy.FreeTrade)
+            {
+                if (lesson is Lesson.Offers or Lesson.Order or Lesson.AutoOrder or Lesson.StopOrders)
+                    return new(L("Продажа и спрос","Selling and demand"),
+                        L("Планшет работает везде. Привезите товар в лавочку и выставьте цену. Выручка поступит при оплате. На вкладке «Спрос» укажите желаемый запас и предел цены. Автозакупка оставит товар у продавца.",
+                          "Trade from anywhere. Bring stock to your shop and set a price. Payment is immediate. Under Demand set target and price. Auto-purchases await collection."),"market","offers");
+                if (lesson is Lesson.Purchase or Lesson.Delivery or Lesson.Exchange or Lesson.Cart)
+                    return new(L("Покупайте из любой точки","Buy anywhere"),
+                        L("Откройте «Хозяйство → Покупки». Оплатите товар и откройте «Забрать покупки». Получите его у продавца и доставьте на склад. Тележку или машину после оплаты заберите в автосалоне.",
+                          "Open Business → Purchases. Pay and choose Collect purchases. Pick up at the seller and deliver to storage. Collect your cart or vehicle at the dealer."),"market","offers");
+                if (lesson is Lesson.Route or Lesson.Trip)
+                    return new(L("Настройте маршрут","Plan a route"),
+                        L("Назначьте грузовик предприятию. Выберите точки погрузки и выгрузки. Для регулярного пополнения задайте цель в лавочке II уровня и включите повтор по потребностям.",
+                          "Assign a truck. Select loading and delivery stops. To restock regularly set a target at a level II shop and repeat by demand."),"truck","fleet");
+            }
             if (lesson == Lesson.Offers)
                 return new(L("Проверьте цену и выставьте лот","Check the price and list goods"),
                     L("В «Хозяйстве» откройте биржу и справочник цен. Выберите «Моя лавка → Показать на карте». Привезите товар, положите его из рюкзака, укажите количество и цену. Оплата поступит после выдачи.",

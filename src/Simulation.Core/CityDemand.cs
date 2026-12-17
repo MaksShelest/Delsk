@@ -113,20 +113,20 @@ public sealed partial class SimulationEngine
         if (Tick > 0) Emit("CityDemandRenewed", quantity: need, money: funded - old.Funded);
     }
 
-    private void SellCityGoods(ActorState actor, CommandEnvelope command)
+    private void SellCityGoods(ActorState actor, CommandEnvelope command, long shopInventory = 0)
     {
         var a = command.Action;
-        RequireIdle(actor);
+        if (shopInventory == 0) RequireIdle(actor);
         if (a.OfferId is not (1 or 2) || _basket is not { } b || EconomyRules.CityDemand is not { } r)
             throw new RuleViolation("NotAvailable");
         if (a.Quantity <= 0 || a.UnitPriceMinor < 0) throw new RuleViolation("InvalidQuantity");
-        RequireActionLocation(actor, a);
+        if (shopInventory == 0) RequireActionLocation(actor, a);
         bool aid = a.OfferId == 2;
         if (CityQuote(a.ItemId, aid, b, r) is not { } quote || quote.UnitPriceMinor < a.UnitPriceMinor)
             throw new RuleViolation("NotAvailable");
         long quantity = Math.Min(a.Quantity, quote.Quantity);
         RequireProvincialSale(actor.Id, a.ItemId, quantity);
-        long amount = checked(quantity * quote.UnitPriceMinor);
+        long amount = checked(quantity * (shopInventory == 0 ? quote.UnitPriceMinor : a.UnitPriceMinor));
         long final = checked(_flows[a.ItemId].FinalUse + quantity);
         // Личная покупка и выдача помощи закрывают одну общую потребность.
         // Остаток разрешено отложить только в ограниченный городской запас.
@@ -146,7 +146,7 @@ public sealed partial class SimulationEngine
         };
         string reason = aid ? "MunicipalFood" : "ResidentPurchase";
         var tx = _economy.Begin(Tick);
-        tx.RemoveFreeStock(actor.Inventory, a.ItemId, quantity);
+        tx.RemoveFreeStock(shopInventory == 0 ? actor.Inventory : shopInventory, a.ItemId, quantity);
         tx.Pay(aid ? _treasury : _wages, actor.Account, amount, reason, aid ? FoodHold : BasketHold);
         tx.Commit();
         _flows[a.ItemId].FinalUse = final;

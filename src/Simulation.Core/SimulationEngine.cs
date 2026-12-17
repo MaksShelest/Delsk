@@ -188,7 +188,7 @@ public sealed partial class SimulationEngine
             _phase = 5; AdvanceLabor();
             AdvanceSupplyPlans();
             StepPhaseBoundary?.Invoke(5);
-            _phase = 6; CloseVehiclePurchases(); CloseCapitalWindows(); AdvanceMarketWindows(); CloseBuyWindows(); AdvanceCapitalDemand(); RefreshCityDemand();
+            _phase = 6; CloseVehiclePurchases(); CloseCapitalWindows(); AdvanceMarketWindows(); CloseBuyWindows(); AdvanceCapitalDemand(); RefreshCityDemand(); AdvanceRetail();
             StepPhaseBoundary?.Invoke(6);
             _phase = 7; AdvanceServices(); AdvanceOverflow(true); ExpirePlotReservations(); ExpirePurchases(); ExpireDelivery(); ExpireCapitalOrders(); ExpireSupport(); ExpireNegotiations();AdvanceIndustryQuests();AdvanceBilling();
             StepPhaseBoundary?.Invoke(7);
@@ -209,15 +209,24 @@ public sealed partial class SimulationEngine
     {
         try
         {
+            if (!TradeRules.Available(EconomyRules.FreeTrade, c.Action.Kind)) throw new RuleViolation("NotAvailable");
             if (c.Action.Quantity < 0) throw new RuleViolation("InvalidQuantity");
             ActorState actor = _actors[c.ActorId.Value];
             GuardDemolition(c.Action,actor.Id);
+            if (_logistics.TryGetValue(c.Action.Logistics.Value,out var controlled) && controlled.Owner == actor.Id &&
+                _runs.ContainsKey(controlled.VehicleId) && c.Action.Kind is ActionKind.SetTransportRoute or ActionKind.SetLogisticsEnabled
+                    or ActionKind.SetLogisticsInbound or ActionKind.SetLogisticsStorage or ActionKind.SetLogisticsProduction or ActionKind.QueueLogisticsJob)
+                throw new RuleViolation("RouteActive");
             var access = AccessFor(c.ActorId, c.Action);
             // Existing local handlers retain their established privacy/busy/resource error order.
             if (!access.Allowed && (c.Action.Kind == ActionKind.SetWage || NewTradingAction(c.Action.Kind)))
                 throw new RuleViolation(access.ReasonCode);
             switch (c.Action.Kind)
             {
+                case ActionKind.SetShelf: SetShelf(actor, c.Action); break;
+                case ActionKind.BuyGoods: BuyGoods(actor, c.Action, c.CommandId); break;
+                case ActionKind.PublishNeed: PublishNeed(actor, c.Action); break;
+                case ActionKind.SetItinerary: ChangeItinerary(actor, c.Action); break;
                 case ActionKind.StopDeliveryServiceHandling: case ActionKind.PickupDeliveryService: case ActionKind.UnloadDeliveryService: case ActionKind.NavigateDeliveryService: case ActionKind.SetServiceAutomation: case ActionKind.ForceCloseDeliveryService: ServiceExecutionCommand(actor,c); break;
                 case ActionKind.SetDeliveryService: case ActionKind.RequestDeliveryService: case ActionKind.AcceptDeliveryService: case ActionKind.RejectDeliveryService: case ActionKind.ConfirmDeliveryService: case ActionKind.CancelDeliveryService: case ActionKind.ViewDeliveryService: ServiceCommand(actor,c); break;
                 case ActionKind.PayInvoice: case ActionKind.ViewInvoice: case ActionKind.SetAutoPay: BillingCommand(actor,c); break;
@@ -537,6 +546,7 @@ public sealed partial class SimulationEngine
     {
         var options = SimulationJson.Options;
         object payload = StatePayload(world, cached);
+        if (SaveRetail() is { } retail) payload = new { Payload = payload, Retail = retail };
         if(HasGroundStorage)payload=new{Payload=payload,Storage=CaptureStorage()};
         if(CaptureDemolition() is {} demolition)payload=new{Payload=payload,Demolition=demolition,RetiredBuildings=BuildingViews(true).Where(b=>Demolished(b.Id.Value)).ToArray(),RetiredEnterprises=_enterprises.Values.Where(e=>Demolished(e.Definition.Id)).OrderBy(e=>e.Definition.Id).Select(e=>new{e.Definition,e.Input,e.Output,Recipe=e.Recipe.Id,e.Enabled,e.Completed,e.EnergyPaid,Group=e.Group.View()}).ToArray()};
         if (CaptureWorkshops() is {} workshops) payload = new { Payload = payload, Workshops = workshops };

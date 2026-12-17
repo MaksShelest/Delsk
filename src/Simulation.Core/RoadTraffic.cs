@@ -507,7 +507,7 @@ public sealed partial class SimulationEngine
         foreach(var v in _vehicles.Values.OrderBy(v=>v.Id).ToArray())
         {
             var t=Traffic(v.Id);var at=VehicleCargo(v).Position;
-            if(ExecutingService(v.Id) is not null||RoadVehicleWorking(v.Id)||VehicleLogistics(v.Id)?.Trip is not null||v.Driver!=0&&_actors[v.Driver].Job is not null)continue;
+            if(_runs.ContainsKey(v.Id)||ExecutingService(v.Id) is not null||RoadVehicleWorking(v.Id)||VehicleLogistics(v.Id)?.Trip is not null||v.Driver!=0&&_actors[v.Driver].Job is not null)continue;
             if(v.Driver!=0)for(int q=0;q<TravelQuantaPerTick;q++)ManualRoadTravel(_actors[v.Driver]);
             t=Traffic(v.Id);at=VehicleCargo(v).Position;
             if(t.Resume is not null||t.Assistance)

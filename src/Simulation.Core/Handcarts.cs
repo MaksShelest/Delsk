@@ -47,6 +47,16 @@ public sealed partial class SimulationEngine
     private void ChangeHandcart(ActorState actor, CommandEnvelope command)
     {
         if (EconomyRules.EnterpriseSupply is not { CartEnabled:true } rules) throw new RuleViolation("NotAvailable");
+        if (EconomyRules.FreeTrade && command.Action.Kind == ActionKind.BuyHandcart)
+        {
+            if (_handcarts.ContainsKey(actor.Id)) throw new RuleViolation("NotAvailable");
+            var payment = _economy.Begin(Tick);
+            payment.DebitExternal(actor.Account,rules.CartPriceMinor,"HandcartPurchase");
+            payment.Commit();
+            _handcarts.Add(actor.Id,new(new(actor.Id),Dealer.Entry,false));
+            Emit("HandcartPurchased",actor.Id,actor.Inventory,money:rules.CartPriceMinor,command:command.CommandId);
+            return;
+        }
         RequireIdle(actor);
         RequireActionLocation(actor,command.Action);
         if (DrivenVehicle(actor.Id) is not null) throw new RuleViolation("VehicleBusy");

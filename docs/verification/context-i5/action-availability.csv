@@ -105,3 +105,7 @@ ParkHandcart,AtLocation,Владелец пешком с пустой тележ
 AttachHandcart,AtLocation,Владелец пешком на месте парковки своей тележки,src/Client.Godot/Handcart.cs,src/Agents.Algorithmic/EnterpriseSupply.cs,Подойти к тележке и выйти из машины,Ordinary UI/form/input
 SetSupplyPolicy,Remote,Owner with shop and compatible recipe,src/Client.Godot,src/Agents.Algorithmic,Недоступное сырьё или закрытая лавка,Ordinary UI/form/input
 SellCityGoods,AtLocation,City basket and available goods at the terminal,src/Client.Godot/ExchangeTablet.cs,Shared Core gate and price comparison,NotAvailable,Ordinary UI/form/input
+SetShelf,Remote,1.6 и своя лавка со свободной позицией,src/Client.Godot/ShopTablet.cs,src/Agents.Algorithmic/RetailPlanning.cs,AssortmentFull или InvalidShelf,Ordinary UI/form/input
+BuyGoods,Remote,1.6 и открытая лавка другого владельца. Немедленное получение только у лавки,src/Client.Godot/ShopTablet.cs,src/Agents.Algorithmic/RetailPlanning.cs,PriceChanged или PickupFull,Ordinary UI/form/input
+PublishNeed,Remote,1.6 и целевой запас с положительным пределом цены,src/Client.Godot/ShopTablet.cs,src/Simulation.Core/RetailAutomation.cs,InvalidQuantity,Ordinary UI/form/input
+SetItinerary,Remote,1.6 и назначенный грузовик с доступными остановками,src/Client.Godot/TruckPlanner.cs,src/Agents.Algorithmic/RetailPlanning.cs,InvalidRoute или VehicleBusy,Ordinary UI/form/input

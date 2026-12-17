@@ -14,7 +14,7 @@ public sealed partial class AlgorithmicController
         {
             if (t.WaitingSince==0 || o.Tick-t.WaitingSince<roads.Rules.WarningTicks ||
                 t.Index+1>=t.Path.Length ||
-                !o.OwnLogistics.Any(l=>l.VehicleId==t.VehicleId && l.Trip is not null)) continue;
+                !o.OwnLogistics.Any(l=>l.VehicleId==t.VehicleId && l.Trip is not null) && o.Retail?.Routes.Any(r=>r.Vehicle==t.VehicleId)!=true) continue;
             // После погрузки человек может остаться ВНУТРИ зоны поворота, хотя
             // следующая клетка уже свободна. Объезд через другой выезд не поможет.
             bool turn = o.Economics?.EnterpriseSupply is { IndustrialPlanning:true } &&
@@ -38,6 +38,7 @@ public sealed partial class AlgorithmicController
     private Candidate? ExtractionRoute(ControllerObservation o, LogisticsView system, EnterpriseView e,
         ControllerInventory input, RecipeDefinition recipe)
     {
+        if (o.Retail != null) return null;
         if (system.VehicleId == 0 || !e.Enabled || o.Equipment.IsEmpty ||
             o.Development?.Preparing.Contains(e.Id.Value) == true ||
             o.Economics?.EnterpriseSupply is { IndustrialPlanning:true,UseLegacyInvestment:false } &&

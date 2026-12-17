@@ -24,7 +24,7 @@ public sealed partial class AlgorithmicController
     private Candidate? LocalStandingOrder(ControllerObservation o, EnterpriseView e, RecipeDefinition recipe,
         long manualUnit,long cost,long demand,long funds,ContinuousSupplyRules rules)
     {
-        if (!_state.Settings.TradeEnabled || !_state.Settings.FutureContractsEnabled || !rules.LocalOrders ||
+        if (!_state.Settings.TradeEnabled || o.Retail == null && !_state.Settings.FutureContractsEnabled || !rules.LocalOrders ||
             recipe.Ingredients.Length != 1 || e.CompletedBatches < 3 || !e.Enabled || e.RecipeId != recipe.Id ||
             !o.TradingParticipants.Contains(Actor) || e.SupplyPlans.IsDefault) return null;
         var raw = recipe.Ingredients[0];
