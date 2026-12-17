@@ -35,11 +35,11 @@ public partial class ServicePanel
             }
             if(execution.Crews.SingleOrDefault(c=>c.Vehicle==run.Vehicle) is {} crew)
             {
-                row.AddChild(new Label{Text=L("Зарплата за рабочий тик: ","Wage per working tick: ")+PlayerText.Money(crew.Group.WageMinor, _language)+" · "+TabletText.Reason(_language,crew.Group.ReadinessReason)});
+                row.AddChild(new Label{Text=L("Зарплата за 100 тиков: ","Wage per 100 ticks: ")+PlayerText.Money(100m*crew.Group.WageMinor, _language)+" · "+TabletText.Reason(_language,crew.Group.ReadinessReason)});
                 long actual=crew.Group.PendingWageMinor??crew.Group.WageMinor;
                 if(_wageDrafts.TryGetValue(order.Id,out var saved)&&saved==actual)_wageDrafts.Remove(order.Id);
-                var wage=new SpinBox{Name="ServiceWage_"+order.Id,UpdateOnTextChanged=true,MinValue=.01,MaxValue=10000,Value=_wageDrafts.GetValueOrDefault(order.Id,actual)/100d,Step=.01,TooltipText=L("Ставка за рабочий тик","Wage per working tick")};wage.ValueChanged+=value=>_wageDrafts[order.Id]=PlayerDesk.MinorFromCoins(value);row.AddChild(wage);
-                var change=new Button{Name="ServiceSetWage_"+order.Id,Text=L("Изменить зарплату у машины","Set wage at vehicle")};change.Pressed+=()=>_submit(new(ActionKind.SetWage,Group:crew.Group.Id,WageMinor:PlayerDesk.MinorFromCoins(wage.Value)));row.AddChild(change);_buttons.Add((change,new(ActionKind.SetWage,Group:crew.Group.Id)));
+                var wage=new SpinBox{Name="ServiceWage_"+order.Id,UpdateOnTextChanged=true,MinValue=1,MaxValue=1000000,Value=_wageDrafts.GetValueOrDefault(order.Id,actual),Step=1,TooltipText=L("Ставка за 100 тиков","Wage per 100 ticks")};wage.ValueChanged+=value=>_wageDrafts[order.Id]=(long)Math.Round(value);row.AddChild(wage);
+                var change=new Button{Name="ServiceSetWage_"+order.Id,Text=L("Изменить зарплату у машины","Set wage at vehicle")};change.Pressed+=()=>_submit(new(ActionKind.SetWage,Group:crew.Group.Id,WageMinor:(long)Math.Round(wage.Value)));row.AddChild(change);_buttons.Add((change,new(ActionKind.SetWage,Group:crew.Group.Id)));
             }
             if(!run.Automatic&&car.Vehicle.Driver==view.Participant.Id.Value&&!view.Participant.Busy)
             {

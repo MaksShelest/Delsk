@@ -13,7 +13,7 @@ public partial class RoadPanel : VBoxContainer
     private readonly LineEdit _route=new(){Name="RoadRoute",PlaceholderText="10,1; 11,1",SizeFlagsHorizontal=SizeFlags.ExpandFill};
     private readonly Label _state=Wrap(),_cost=Wrap(),_contributions=Wrap(),_error=Wrap(),_exit=Wrap();
     private readonly Button _start=new(){Name="RoadStart"},_stop=new(){Name="RoadStop"},_turn=new(){Name="RoadTurn"};
-    private readonly SpinBox _wage=new(){Name="RoadWage",MinValue=0,MaxValue=1000,Step=.02,Value=0};
+    private readonly SpinBox _wage=new(){Name="RoadWage",MinValue=0,MaxValue=100000,Step=2,Value=0};
     private readonly Button _pay=new(){Name="RoadSetWage"};
     private readonly VBoxContainer _orders=new();private readonly List<(Button Button,GameAction Action)> _orderButtons=[];
     private bool _pending;private long _selectedState;private long[] _ids=[];private string _key="",_orderKey="";private PlayerView? _view;
@@ -28,8 +28,8 @@ public partial class RoadPanel : VBoxContainer
         AddChild(_state);AddChild(_cost);var advanced=new VBoxContainer();advanced.AddChild(GameUi.Hint(L("Маршрут: x,z; x,z (до 64 клеток)","Route: x,z; x,z (up to 64 cells)")));advanced.AddChild(_route);advanced.AddChild(_contributions);AddChild(new UiDisclosure(L("Маршрут и права на дорогу","Route & road rights"),advanced));AddChild(_error);
         var buttons=TabletDesign.Flow();_start.Text=L("Начать / продолжить","Start / resume");_stop.Text=L("Остановить работы","Pause work");_turn.Text=L("Развернуться","Turn around");
         GameUi.Primary(_start);foreach(var b in new[]{_start,_stop,_turn})buttons.AddChild(b);AddChild(buttons);
-        var wages=TabletDesign.Flow();_pay.Text=L("Зарплата группы за тик","Crew wage per tick");wages.AddChild(_wage);wages.AddChild(_pay);AddChild(wages);
-        _pay.Pressed+=()=>{if(Selected>0)Submit(new(ActionKind.SetWage,Group:new(Selected),WageMinor:PlayerDesk.MinorFromCoins(_wage.Value)));};
+        var wages=TabletDesign.Flow();_pay.Text=L("Ставка за 100 тиков","Pay per 100 ticks");wages.AddChild(_wage);wages.AddChild(_pay);AddChild(wages);
+        _pay.Pressed+=()=>{if(Selected>0)Submit(new(ActionKind.SetWage,Group:new(Selected),WageMinor:(long)Math.Round(_wage.Value)));};
         _start.Pressed+=()=>Send(true);_stop.Pressed+=()=>Send(false);_turn.Pressed+=()=>{if(Selected>0)Submit(new(ActionKind.TurnVehicle,VehicleId:Selected));};
         AddChild(new UiDisclosure(L("Управление машиной","Vehicle controls"),_exit));
         AddChild(_orders);
@@ -72,11 +72,11 @@ public partial class RoadPanel : VBoxContainer
             _mode.Select(work?.Mode==EquipmentMode.Automatic?1:0);
         }
         long step=view.Economy?.PlayerWageStepMinor??PlayerDesk.WageStepMinor;
-        _wage.Step=step/100d;
+        _wage.Step=step;
         if(!_wage.HasFocus())
         {
             long desired=work?.Group.PendingWageMinor??work?.Group.WageMinor??roads.Rules.WageMinor;
-            if(PlayerDesk.MinorFromCoins(_wage.Value)!=desired)_wage.SetValueNoSignal(desired/100d);
+            if((long)Math.Round(_wage.Value)!=desired)_wage.SetValueNoSignal(desired);
         }
         var rule=roads.Rules.Stages[_level.Selected];
         _cost.Text=L("На клетку: ","Per cell: ")+PlayerText.Money(rule.PriceMinor, _language)+" · "+string.Join(", ",rule.Materials.Select(m=>m.Quantity+" "+PlayerText.Item(_language,m.ItemId)))+" · "+rule.Ticks+L(" тиков при 2 рабочих; ×2 лично/при одном."," ticks with 2 workers; ×2 personal/with one.");
@@ -95,7 +95,7 @@ public partial class RoadPanel : VBoxContainer
         }
         catch(FormatException){_contributions.Text="";}
         _start.Disabled=_stop.Disabled=pending||Selected==0;
-        _pay.Disabled=pending||work is null||!_access(new(ActionKind.SetWage,Group:new(Selected),WageMinor:PlayerDesk.MinorFromCoins(_wage.Value))).Allowed;
+        _pay.Disabled=pending||work is null||!_access(new(ActionKind.SetWage,Group:new(Selected),WageMinor:(long)Math.Round(_wage.Value))).Allowed;
         _turn.Disabled=pending||Selected==0||!_access(new(ActionKind.TurnVehicle,VehicleId:Selected)).Allowed;
         string orderKey=string.Join(';',roads.Orders.Select(o=>$"{o.Id}/{o.Assignee}/{o.PaidTick}"));
         foreach(var entry in _orderButtons){var permission=_access(entry.Action);entry.Button.Disabled=pending||!permission.Allowed;entry.Button.TooltipText=permission.Allowed?"":GameUi.Reason(_language,permission.ReasonCode);}

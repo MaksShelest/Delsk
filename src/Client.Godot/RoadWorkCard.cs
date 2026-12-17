@@ -118,7 +118,7 @@ public partial class RoadWorkCard : PanelContainer
         _status.Text+=Mode==EquipmentMode.Personal?L(" · управляете вы"," · operated by you"):L(" · работников "," · workers ")+(work?.Group.Headcount??0)+"/2";
         if(Mode==EquipmentMode.Automatic&&!active)_status.Text+="\n"+L("Выйдите и отойдите; затем «Нанять и запустить».","Leave and step aside, then hire and start.");
         _wage.Visible=Mode==EquipmentMode.Automatic;_wage.Disabled=_pending||work is null;
-        if(Mode==EquipmentMode.Automatic&&work is not null)_status.Text+=" · "+PlayerText.Money(work.Group.WageMinor, _language)+L("/работник/рабочий тик","/worker/working tick");
+        if(Mode==EquipmentMode.Automatic&&work is not null)_status.Text+=" · "+PlayerText.Pay(work.Group.WageMinor, _language);
         _start.Text=work is {Enabled:false}&&(work.Batch is not null||work.Reason=="PaverPositioningPaused")?L("Продолжить","Resume"):
             q?.Reason=="NoStaff"?L("Нанять и запустить","Hire and start"):L("Начать строительство","Start construction");
         _start.Disabled=_pending||(active?work!.Enabled:q?.CanStart!=true);

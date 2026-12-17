@@ -19,7 +19,7 @@ public partial class WorkshopPanel : VBoxContainer
     private readonly long _enterprise;
     private readonly Action<GameAction> _submit;
     private readonly Func<GameAction,ActionAccess> _access;
-    private readonly Label _summary=GameUi.Hint("");
+    private readonly Label _summary=GameUi.Hint(""), _efficiency=GameUi.Text();
     private readonly Dictionary<long,Row> _rows=[];
     private readonly Dictionary<VBoxContainer,HFlowContainer> _flows=[];
     private readonly Dictionary<string,(Button Button,GameAction Action)> _buttons=[];
@@ -29,9 +29,53 @@ public partial class WorkshopPanel : VBoxContainer
     public WorkshopPanel(ScenarioDefinition scenario,string language,long enterprise,Action<GameAction> submit,Func<GameAction,ActionAccess> access)
     {
         _scenario=scenario;_language=language;_enterprise=enterprise;_submit=submit;_access=access;
-        AddChild(TabletDesign.Heading(L("Команды и рецепты цехов","Workshop teams & recipes")));AddChild(_summary);AddChild(_installation);
+        AddChild(TabletDesign.Heading(L("Команды и рецепты цехов","Workshop teams & recipes")));AddChild(_summary);
+        AddChild(new UiDisclosure(L("Эффективность производства","Production efficiency"),_efficiency));
+        AddChild(_installation);
     }
     private string L(string ru,string en)=>GameUi.L(_language,ru,en);
+    private string Advice(string cause) => cause switch
+    {
+        "Transport" => L("Автомобиль не успевает. Сравните более вместительную машину и улучшение дороги.",
+            "The vehicle cannot keep up. Compare a larger vehicle and road improvements."),
+        "ResourceDepleted" => L("Ресурс истощён. Проверьте другой участок.", "Resource depleted. Check another site."),
+        "BufferFull" => L("Техника ждёт вывоза. Проверьте маршрут и водителя.", "Equipment awaiting pickup. Check route and driver."),
+        "Extraction" => L("Добыча ниже потребности. Сравните модернизацию и закупку.", "Extraction is too slow. Compare upgrades and purchases."),
+        "AwaitingDelivery" => L("Ожидание поставки. Проверьте груз в пути.", "Waiting for delivery. Check cargo in transit."),
+        "NoInputs" => L("Не хватает сырья. Проверьте источник и подвоз.", "Missing materials. Check source and delivery."),
+        "NoStaff" => L("Не хватает работников. Проверьте набор и ставку.", "Short of workers. Check hiring and pay."),
+        "NoMoney" => L("Не хватает денег на смену. Проверьте резерв.", "Short of funds for a shift. Check reserves."),
+        "NoOutputSpace" => L("Склад заполнен. Проверьте вывоз и спрос.", "Output full. Check dispatch and demand."),
+        "UserPaused" => L("Цех остановлен вручную.", "Workshop paused manually."),
+        "Working" => L("Устойчивого ограничения не выявлено.", "No persistent constraint observed."),
+        _ => L("Недостаточно данных для оценки", "Not enough data to assess")
+    };
+
+    private string Describe(ProductionFlow? p)
+    {
+        if (p is null || p.Ticks < 100 || p.LineTicks == 0) return Advice("InsufficientData");
+        string Rate(decimal n) => (100*n/p.Ticks).ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo(_language == "ru" ? "ru-RU" : "en-US"));
+        var rows = new List<string>
+        {
+            L("Наблюдение с тика ", "Observed since tick ") + p.Start + L(" · загрузка ", " · utilization ") +
+                $"{100m*p.Advanced/p.LineTicks:0}%" + L(" · по мощности ", " · capacity used ") + $"{(decimal)p.WorkPoints/p.LineTicks:0}%",
+            L("Выпуск ", "Output ") + p.Output + L(" · расчётный максимум ", " · potential ") + $"{p.PotentialOutput:0}",
+            L("За 100 тиков", "Per 100 ticks")
+        };
+        foreach (var (id, x) in p.Inputs.OrderByDescending(i=>i.Value.MissingTicks))
+        {
+            rows.Add(PlayerText.Item(_language,id) + L(" · нужно ", " · required ") + Rate(x.Required) +
+                L(" · получено ", " · received ") + Rate(x.Received) + L(" · расход ", " · used ") + Rate(x.Consumed));
+            if (x.BufferCapacity > 0) rows.Add(L("Своя добыча ", "Own extraction ") + Rate(x.Extracted) +
+                L(" · среднее заполнение накопителей ", " · mean buffer fill ") + $"{100m*x.BufferVolume/x.BufferCapacity:0}%");
+            if (x.Trips > 0 && x.TruckCapacity > 0) rows.Add(L("Рейсов ", "Trips ") + x.Trips +
+                L(" · средний оборот ", " · mean turnaround ") + $"{(decimal)x.TripTicks/x.Trips:0}" +
+                L(" тиков · загрузка машины ", " ticks · truck fill ") + $"{100m*x.DeliveredVolume/x.TruckCapacity:0}%");
+        }
+        rows.Add(L("За период · ", "Over period · ") + Advice(p.Constraint));
+        return string.Join("\n", rows);
+    }
+
     private void Action(VBoxContainer host,string key,string title,GameAction action,bool enabled,string why="")
     {
         if(!_buttons.TryGetValue(key,out var entry))
@@ -53,6 +97,10 @@ public partial class WorkshopPanel : VBoxContainer
         var building=view.Buildings.Single(b=>b.Id.Value==_enterprise);var type=_scenario.BuildingTypes!.Single(t=>t.Id==building.TypeId);
         int slots=type.Levels.Single(l=>l.Level==building.Level).WorkshopSlots;
         _summary.Text=L("Цехов: ","Equipped workshops: ")+e!.Workshops.Length+" / "+slots+L(". Сырьё и продукция хранятся вместе. Найм идёт постепенно; перевод меняет существующий штат.",". Materials and goods use shared storage. Hiring takes time; transfers use your existing crew.");
+        var flow = view.Performance?.FirstOrDefault(p => p.Enterprise == _enterprise);
+        _efficiency.Text = Describe(flow);
+        if (flow is { Ticks: >= 100 } && e.Workshops.Any(w => w.ReasonCode == "NoInputs"))
+            _summary.Text += "\n" + L("За период · ", "Over period · ") + Advice(flow.Constraint);
         foreach(var w in e.Workshops)
         {
             if(!_rows.TryGetValue(w.Id,out var row))
@@ -63,12 +111,13 @@ public partial class WorkshopPanel : VBoxContainer
             }
             var recipe=_scenario.Recipes.Single(r=>r.Id==w.RecipeId);var group=view.Employment.Single(g=>g.Id==w.GroupId);
             row.Title.Text=L("Цех ","Workshop ")+(Array.FindIndex(e.Workshops.ToArray(),x=>x.Id==w.Id)+1)+" · "+PlayerText.Item(_language,recipe.OutputItem);row.Current.ShowRecipe(recipe,_language);
+            row.Title.Text += " · " + recipe.FullStaffTicks + L(" тиков при полном штате"," ticks with full crew");
             int full=view.Economy?.Workshops?.RecipeStaffing==true?recipe.RequiredStaff:group.Capacity;
             int minimum=view.Economy?.Workshops?.StaffLimit is null?1:recipe.MinimumStaff;
             row.Status.MouseFilter=MouseFilterEnum.Pass;
             row.Status.TooltipText=L("Скорость показывает долю мощности при таком штате. Зарплата списывается только за работу.",
                 "Speed is the fraction of capacity with this crew. Pay applies only to actual work.");
-            row.Status.Name="WorkshopStatus_"+w.Id;row.Status.Text=GameUi.Reason(_language,w.ReasonCode)+" · "+L("Команда ","Crew ")+w.Staff+" / "+full+L(" · минимум "," · minimum ")+minimum+L(" · скорость "," · speed ")+w.ProductivityPercent+"%\n"+L("Ставка ","Wage ")+PlayerText.Money(group.WageMinor, _language)+(group.PendingWageMinor is {} pay?L(" → объявлено "," → pending ")+PlayerText.Money(pay, _language):"");
+            row.Status.Name="WorkshopStatus_"+w.Id;row.Status.Text=(w.ReasonCode=="Working"?L("Идёт производство","Producing"):GameUi.Reason(_language,w.ReasonCode))+" · "+L("Команда ","Crew ")+w.Staff+" / "+full+L(" · минимум "," · minimum ")+minimum+L(" · скорость "," · speed ")+w.ProductivityPercent+"%\n"+L("Ставка ","Wage ")+PlayerText.Pay(group.WageMinor, _language, group.Role, view.Economy?.Workshops)+(group.PendingWageMinor is {} pay?L(" → объявлено "," → pending ")+PlayerText.Pay(pay, _language, group.Role, view.Economy?.Workshops):"");
             row.Progress.MaxValue=Math.Max(1,w.WorkRequired);row.Progress.Value=w.WorkDone;
             Action(row.Actions,"work:"+w.Id,w.Enabled?L("Остановить цех","Stop workshop"):L("Запустить цех","Start workshop"),new(ActionKind.SetProductionEnabled,Enterprise:e.Id,WorkshopId:w.Id,Enabled:!w.Enabled),true);
             int technology=view.Development?.Experience.Single(x=>x.Industry==building.TypeId).TechnologyLevel??building.Level;
@@ -82,7 +131,7 @@ public partial class WorkshopPanel : VBoxContainer
             }
             string chosen=row.Recipes.Selected>=0?row.Recipes.GetItemMetadata(row.Recipes.Selected).AsString():w.RecipeId;
             row.Preview.ShowRecipe(_scenario.Recipes.Single(r=>r.Id==chosen),_language);
-            row.Details.Text=(w.BatchId>0?L("Партия сохранена. Для смены рецепта завершите её, затем остановите цех между партиями.","A batch is retained. Finish it, then stop between batches to change the recipe."):w.Enabled?L("Остановите цех, чтобы выбрать другой рецепт.","Stop this workshop to choose another recipe."):L("Выберите рецепт и запустите цех. Новые варианты открываются развитием и оснащением.","Choose a recipe, then start. Development and equipment unlock further recipes."))+"\n"+L("Оснащение ","Equipment ")+version+L(" · готовых партий "," · completed batches ")+w.CompletedBatches+L(" · услуга за полный рабочий тик "," · service per full work tick ")+PlayerText.Money(_scenario.Economy!.Workshops!.ServiceMinorPerFullTick, _language);
+            row.Details.Text=(w.BatchId>0?L("Партия сохранена. Для смены рецепта завершите её, затем остановите цех между партиями.","A batch is retained. Finish it, then stop between batches to change the recipe."):w.Enabled?L("Остановите цех, чтобы выбрать другой рецепт.","Stop this workshop to choose another recipe."):L("Выберите рецепт и запустите цех. Новые варианты открываются развитием и оснащением.","Choose a recipe, then start. Development and equipment unlock further recipes."))+"\n"+L("Оснащение ","Equipment ")+version+L(" · готовых партий "," · completed batches ")+w.CompletedBatches+L(" · энергия за партию "," · energy per batch ")+PlayerText.Money(_scenario.Economy!.Workshops!.CyclePercent is null ? recipe.FullStaffTicks*_scenario.Economy.Workshops.ServiceMinorPerFullTick : recipe.EnergyPerBatchMinor, _language);
             Action(row.Advanced,"recipe:"+w.Id,L("Выбрать рецепт","Use recipe"),new(ActionKind.SetRecipe,Enterprise:e.Id,WorkshopId:w.Id,RecipeId:chosen),!w.Enabled&&w.BatchId==0&&chosen!=w.RecipeId,row.Details.Text);
             if(view.ProductionContent is {} pc)
             {
@@ -97,8 +146,8 @@ public partial class WorkshopPanel : VBoxContainer
                 }
             }
             long wage=group.PendingWageMinor??group.WageMinor,step=view.Economy!.PlayerWageStepMinor;
-            Action(row.Team,"wage-plus:"+w.Id,L("Ставка +","Wage +")+PlayerText.Money(step, _language),PlayerDesk.Wage(w.GroupId.Value,wage>long.MaxValue-step?wage:wage+step),wage<=long.MaxValue-step);
-            Action(row.Team,"wage-minus:"+w.Id,L("Ставка −","Wage −")+PlayerText.Money(step, _language),PlayerDesk.Wage(w.GroupId.Value,Math.Max(0,wage-step)),wage>0,L("Ставка уже равна нулю.","The wage is already zero."));
+            Action(row.Team,"wage-plus:"+w.Id,L("Повысить до ","Raise to ")+PlayerText.Pay(wage>long.MaxValue-step?wage:wage+step, _language, group.Role, view.Economy.Workshops),PlayerDesk.Wage(w.GroupId.Value,wage>long.MaxValue-step?wage:wage+step),wage<=long.MaxValue-step);
+            Action(row.Team,"wage-minus:"+w.Id,L("Снизить до ","Lower to ")+PlayerText.Pay(Math.Max(0,wage-step), _language, group.Role, view.Economy.Workshops),PlayerDesk.Wage(w.GroupId.Value,Math.Max(0,wage-step)),wage>0,L("Ставка уже равна нулю.","The wage is already zero."));
             foreach(var donor in e.Workshops.Where(d=>d.Id!=w.Id))
                 Action(row.Team,$"staff:{donor.Id}:{w.Id}",L("Перевести 1 из цеха ","Transfer 1 from workshop ")+(Array.FindIndex(e.Workshops.ToArray(),x=>x.Id==donor.Id)+1),new(ActionKind.AssignWorkshopWorkers,Enterprise:e.Id,WorkshopId:w.Id,Group:donor.GroupId,Quantity:1),donor.Staff>0&&w.Staff<group.Capacity,L("В исходном цехе нужен работник, а в этом — свободное место.","The source needs a worker and this workshop needs a free place."));
         }

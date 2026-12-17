@@ -122,9 +122,9 @@ function actorProduction(d){
 function actorLabor(d){
  const vacancies=new Map((d.fundedOffers??[]).map(o=>[entityId(o.group),o.vacancies]));
  return '<p>Заняты '+d.labor.employed+' из '+d.labor.capacity+' мест по вместимости. Доступные вакансии по расчёту Core · '+actorCell(d.labor.fundedVacancies)+'.</p>'+
-  actorRows(['Группа','Роль','Работники','Вместимость','Вакансии','Ставка','Последняя оценка группы'],
+  actorRows(['Группа','Роль','Работники','Вместимость','Вакансии','Ставка за 100 тиков','Последняя оценка группы'],
    d.groups.map(g=>[entityId(g.id),actorCell(g.role),g.headcount,g.capacity,d.fundedOffers==null?'—':vacancies.get(entityId(g.id))??0,
-    coins(g.wageMinor),actorCell(reasonLabels[g.readinessReason]??g.readinessReason)+' · t'+g.assessedAtTick]))+
+    coins(g.wagePer100Minor??g.wageMinor*100),actorCell(reasonLabels[g.readinessReason]??g.readinessReason)+' · t'+g.assessedAtTick]))+
   actorSection('Изменения штата по группам',d.laborHistory==null?'<p>История занятости отсутствует.</p>':
    '<p>Приход и уход рассчитаны по изменению численности между соседними тиками. Момент создания и исчезновения группы в оценку текучести не входит.</p>'+
    actorRows(['Группа','От тика','До тика','Рост штата','Сокращение','Чел. × тики','Мест × тики'],

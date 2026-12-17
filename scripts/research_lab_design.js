@@ -28,7 +28,7 @@ window.designLab=(()=>{
   growthPeriodTicks:'Период роста',growthPerPeriod:'Прирост населения',playerWageStepMinor:'Шаг ставки',wageAttractionExponent:'Сила влияния зарплаты',
   basePriceMinor:'Базовая цена',purchasePriceMinor:'Цена участка',leasePriceMinor:'Аренда',leaseTicks:'Срок аренды',package:'Объём поставки',refreshTicks:'Период пополнения',
   unitVolume:'Объём единицы груза',capacity:'Предел запаса',regenerationQuantity:'Восстановление за период',regenerationTicks:'Период восстановления',
-  requiredStaff:'Работники при полной загрузке',unitPriceMinor:'Цена единицы',fullStaffTicks:'Цикл при полном штате',outputQuantity:'Выпуск за цикл',energyPerBatchMinor:'Энергия на партию',minimumStaff:'Минимум работников',
+  requiredStaff:'Работники при полной загрузке',unitPriceMinor:'Цена единицы',cyclePercent:'Длительность партии, % (100, 125, 150)',baseFullStaffTicks:'Цикл до применения коэффициента',fullStaffTicks:'Цикл при полном штате',outputQuantity:'Выпуск за цикл',energyPerBatchMinor:'Энергия на партию',minimumStaff:'Минимум работников',
   quantity:'Количество',plotPriceMinor:'Цена клетки · 6 клеток в участке',shopSitePriceMinor:'Торговый участок',landReservationTicks:'Бронь земли',priceMinor:'Цена',
   constructionTicks:'Длительность стройки',inputCapacity:'Вместимость приёмки',outputCapacity:'Вместимость выпуска',wageMinor:'Ставка',cycleQuantity:'Добыча за цикл',
   cycleTicks:'Длительность цикла',storageCapacity:'Вместимость техники',minimumCrew:'Минимальный экипаж',crewCapacity:'Мест в экипаже',ticks:'Длительность',
@@ -140,6 +140,8 @@ window.designLab=(()=>{
   'reference.stableBatches':'Сколько партий требуется до перехода к инвестициям.',
   'reference.furtherBusiness':'Разрешает вкладывать деньги в дополнительные предприятия.',
   startingCashMinor:'Определяет, на какие покупки хватит денег сразу после старта.',population:'Больше жителей расширяет предложение труда.',
+  cyclePercent:'Коэффициент применяется один раз. Ставка производства на 100 тиков уменьшается пропорционально.',
+  baseFullStaffTicks:'Базовая длительность при полном штате. Время в игре зависит от коэффициента.',
   fullStaffTicks:'Увеличение замедляет выпуск при полной укомплектованности.',outputQuantity:'Увеличивает выпуск одной партии и загрузку склада.',
   mobilityNumerator:'Увеличение ускоряет переход работников за один шаг.',mobilityDenominator:'Увеличение замедляет смену занятости.',
   retentionTicks:'Сколько тиков короткого простоя сохранять работников без оплаты.',
@@ -191,7 +193,7 @@ window.designLab=(()=>{
     /BasisPoints$/.test(f.key)?10000:/Ticks$/.test(f.key)?1000000:100000000];
    const caption=path==='logistics.purchasePriceMinor'?'Стоимость линии':titles[f.key];
    const label=f.label?.split(' · ').filter(Boolean).map(title).join(' · ');
-   return {path,key:f.key,group:f.group,label:(label?label+' · ':'')+caption,range,base:f.value,value:balance[path]??f.value};
+   return {path,key:f.key,production:f.production,group:f.group,label:(label?label+' · ':'')+caption,range,base:f.value,value:balance[path]??f.value};
   });
   return npcFields.filter(([,p])=>p.startsWith('planning.')?a.template==='Hard':p.startsWith('reference.')?a.template==='reference-v1':
     ['difficulty','productionPolicy'].includes(p)?a.template==='custom':!(a.template==='Easy'&&['equipmentWeight','transportWeight'].includes(p)))
@@ -201,6 +203,7 @@ window.designLab=(()=>{
    });
  }
  function invalid(r){
+  if(r.key==='cyclePercent')return ![100,125,150].includes(r.value);
   if(typeof r.base==='boolean')return typeof r.value!=='boolean';
   if(typeof r.base==='string')return !r.range.includes(r.value);
   return !Number.isInteger(r.value)||r.value<r.range[0]||r.value>r.range[1];
@@ -221,18 +224,25 @@ window.designLab=(()=>{
   if(v===r.base)delete obj[key];else obj[key]=v;
  }
  function unit(key){
+  if(/wage.*Minor$/i.test(key))return 'монет / 100 тиков';
   if(key.endsWith('Weight'))return 'вес · 100 = ×1';
   if(key.endsWith('Minor'))return 'сотых монеты';
   if(key.endsWith('BasisPoints'))return 'б.п. · 10 000 = 100%';
   if(/ticks$/i.test(key))return 'тики';
   return '';
  }
+ function payScale(r){
+  return r.production?(balance['rules.workshops.cyclePercent']??schema.fields['rules.workshops.cyclePercent']?.value??100):100;
+ }
+ function displayed(r,n){
+  return payScale(r)===100?n:Math.round(n*10000/payScale(r))/100;
+ }
  function field(r){
   const n=typeof r.base==='number',weight=r.key.endsWith('Weight'),label=esc(r.label);
-  const control=n?'<input type="number" step="1" min="'+r.range[0]+'" max="'+r.range[1]+'" value="'+esc(r.value)+'"':
+  const control=n?'<input type="number" step="'+(r.production?'0.01':r.key==='cyclePercent'?25:1)+'" min="'+displayed(r,r.range[0])+'" max="'+displayed(r,r.range[1])+'" value="'+esc(displayed(r,r.value))+'"':
    typeof r.base==='boolean'?'<input type="checkbox" '+(r.value?'checked':''):'<select ';
   return '<div class="setting '+(r.value!==r.base?'edited':'')+'" data-path="'+esc(r.path)+'"><div><strong>'+label+'</strong>'+hint(explain(r))+'<small>'+
-   (n?(unit(r.key)?unit(r.key)+' · ':'')+r.range.join('–')+' · ':'')+'Исходно '+esc(typeof r.base==='boolean'?r.base?'да':'нет':title(String(r.base)))+'</small><small class="issue"></small></div>'+
+   (n?(unit(r.key)?unit(r.key)+' · ':'')+r.range.map(x=>displayed(r,x)).join('–')+' · ':'')+'Исходно '+esc(typeof r.base==='boolean'?r.base?'да':'нет':title(String(displayed(r,r.base))))+'</small><small class="issue"></small></div>'+
    '<div class="setting-input">'+(weight?'<input aria-label="'+label+' · ползунок" type="range" min="0" max="1000" value="'+esc(r.value)+'">':'')+
    control+' data-value aria-label="'+label+'">'+(typeof r.base==='string'?options(r.range,r.value)+'</select>':'')+'</div>'+
    '<button data-reset aria-label="Сбросить '+label+'" title="Сбросить">↺</button>'+
@@ -387,7 +397,7 @@ window.designLab=(()=>{
    const div=el.closest('[data-path]');if(!div)return;
    const r=rows(k).find(f=>f.path===div.dataset.path);
    const v=el.type==='checkbox'?el.checked:typeof r.base==='number'?el.value===''?'':Number(el.value):el.value;
-   set(k,r,v);
+   set(k,r,r.production&&v!==''?Math.round(v*payScale(r)/100):v);
    if(el.type==='range')div.querySelector('[data-value]').value=v;
    else if(div.querySelector('[type=range]'))div.querySelector('[type=range]').value=v;
    mark(k);
@@ -397,6 +407,8 @@ window.designLab=(()=>{
    choose(e);
    const el=e.target;
    try{
+    const key=el.closest('[data-path]')?.dataset.path;
+    if(k==='balance' && (key==='rules.workshops.cyclePercent'||schema.fields[key]?.production))drawPanel(k);
     if(el.matches('[data-template]'))replace({template:el.value,settings:{}});
     if(el.matches('[data-copy]')&&el.value!=='')replace(actors[+el.value]);
     if(el.matches('[data-load]')&&el.value){
@@ -436,7 +448,7 @@ window.designLab=(()=>{
      const r=rows(k).find(x=>x.path===button.closest('[data-path]').dataset.path);
      if('axis' in d){
       const choices=typeof r.base==='boolean'?[r.value,!r.value]:r.key==='industry'?industries:null;
-      return addAxis((k==='actor'?'actor.'+actor().actorId+'.':'world.')+r.path,(k==='actor'?'NPC '+actor().actorId+' · ':'')+r.label,choices?[...choices]:[r.value],choices);
+      return addAxis((k==='actor'?'actor.'+actor().actorId+'.':'world.')+r.path,(k==='actor'?'NPC '+actor().actorId+' · ':'')+r.label+(/wage.*Minor$/i.test(r.key)?' · базовая сетка, монет / 100 тиков':''),choices?[...choices]:[r.value],choices);
      }
      set(k,r,r.base);
     }

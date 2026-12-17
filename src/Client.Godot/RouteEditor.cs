@@ -9,6 +9,11 @@ public partial class RouteEditor : VBoxContainer
     private readonly ScenarioDefinition _scenario;private readonly string _language,_kind;private readonly long _object;private readonly Action<GameAction> _submit;
     private readonly RouteMiniMap _map;private readonly List<Cell> _stops=[];private readonly CheckBox _repeat=null!;
     private readonly Label _status=GameUi.Text(),_overview=GameUi.Text();private readonly OptionButton _source=null!,_destination=null!,_item=null!;
+    private readonly VBoxContainer _stock = new();
+    private readonly SpinBox _units = new(){Step=1,MinValue=0}, _reorder = new(){Step=1,MinValue=0};
+    private string _policyKey = "";
+    private StockTarget? Policy => !_stock.Visible || _units.Value == 0 ? null : new((long)_units.Value,(long)_reorder.Value);
+    private readonly Button _inbound = new(), _outbound = new();
     private readonly Button _apply=new(),_stop=new(),_fleet;
     private PlayerView? _view;private bool _pending,_extractionInitialized,_transportInitialized;private string _inventoryKey="";
     public RouteEditor(ScenarioDefinition scenario,string language,string kind,long id,Action<GameAction> submit)
@@ -32,8 +37,30 @@ public partial class RouteEditor : VBoxContainer
             foreach(var pair in new[]{(L("Источник","Source"),_source),(L("Товар","Goods"),_item),(L("Получатель","Recipient"),_destination)})
             {var box=new VBoxContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};box.AddChild(GameUi.Hint(pair.Item1));pair.Item2.SizeFlagsHorizontal=SizeFlags.ExpandFill;box.AddChild(pair.Item2);fields.AddChild(box);pair.Item2.ItemSelected+=_=>Preview();}
             foreach(var item in scenario.Items){_item.AddItem(PlayerText.Item(language,item.Id));_item.SetItemMetadata(_item.ItemCount-1,item.Id);}
+            AddChild(_stock);
+            _stock.AddChild(TabletDesign.Heading(L("Автоматическое снабжение", "Automatic supply"),19));
+            var stockRow = TabletDesign.Flow();
+            _stock.AddChild(stockRow);
+            stockRow.AddChild(GameUi.Text(L("Запас, ед.", "Stock target")));
+            stockRow.AddChild(_units);
+            stockRow.AddChild(GameUi.Text(L("Пополнять при остатке до", "Reorder at or below")));
+            stockRow.AddChild(_reorder);
+            _stock.AddChild(GameUi.Hint(L("Нулевой запас включает расчёт по расходу и времени рейса. Груз в пути уже учтён.",
+                "Zero uses demand and travel time. Cargo in transit is included.")));
+            _units.ValueChanged += _ => Preview();
+            _reorder.ValueChanged += _ => Preview();
             _apply.Text=L("Сохранить и включить доставку","Save & enable delivery");_apply.Pressed+=()=>SendTransport(true);_stop.Text=L("Остановить маршрут","Stop route");_stop.Pressed+=()=>SendTransport(false);
-            AddChild(new UiDisclosure(L("Карта и подробности","Map & details"),_map));
+            var details = new VBoxContainer();
+            var switches = TabletDesign.Flow();
+            details.AddChild(switches);
+            switches.AddChild(_inbound);
+            switches.AddChild(_outbound);
+            _inbound.Pressed += () => Toggle(LogisticsDirection.Inbound);
+            _outbound.Pressed += () => Toggle(LogisticsDirection.Output);
+            details.AddChild(GameUi.Hint(L("Для замены отключите оба направления и дождитесь завершения рейса. Отгоните старую машину от входа и подведите новую.",
+                "To replace a vehicle, pause both directions and wait for the trip to finish. Move the old vehicle clear before parking the new one.")));
+            details.AddChild(_map);
+            AddChild(new UiDisclosure(L("Карта и подробности","Map & details"),details));
         }
         var actions=TabletDesign.Flow();_apply.Name="RouteApply";_stop.Name="RouteStop";actions.AddChild(_apply);actions.AddChild(_stop);AddChild(actions);GameUi.Primary(_apply);
         AddChild(GameUi.Hint(L("Начатый рейс завершится после выключения маршрута. Груз и обязательства сохраняются.","An active trip finishes after disabling the route. Cargo and commitments are retained.")));
@@ -102,21 +129,44 @@ public partial class RouteEditor : VBoxContainer
         }
         Preview();
     }
+    private void Toggle(LogisticsDirection direction)
+    {
+        if (_view?.Logistics.FirstOrDefault(l=>l.EnterpriseId.Value==_object) is not { } system) return;
+        bool active = direction == LogisticsDirection.Inbound ? system.InboundEnabled : system.Enabled;
+        Send(new(ActionKind.SetLogisticsEnabled,Logistics:system.Id,Direction:direction,Enabled:!active));
+    }
     private void Preview()
     {
         if(_kind=="equipment"||_view is null)return;
         var system=_view.Logistics.FirstOrDefault(l=>l.EnterpriseId.Value==_object);var car=_view.Fleet?.Vehicles.FirstOrDefault(v=>v.Vehicle.Id==system?.VehicleId);
+        _inbound.Disabled = _outbound.Disabled = system is null || _pending;
+        _inbound.Text = system?.InboundEnabled == true ? L("Отключить подвоз","Pause inbound") : L("Включить подвоз","Enable inbound");
+        _outbound.Text = system?.Enabled == true ? L("Отключить вывоз","Pause outbound") : L("Включить вывоз","Enable outbound");
         string executor=car?.Model.Name??(system is null?L("не назначен","unassigned"):L("Команда логистики","Logistics crew"));
         string item=_item.Selected<0?"":_item.GetItemMetadata(_item.Selected).AsString();
         long from=Id(_source),to=Id(_destination);
-        var job=system?.Queue.FirstOrDefault(j=>j.Source.Value!=0&&j.Enabled);
+        bool regular = _view.Economy?.Workshops?.CyclePercent is not null;
+        var job=system?.Queue.FirstOrDefault(j=>j.Source.Value!=0 && j.Enabled &&
+            (!regular || j.Destination.Value==to && j.ItemId==item));
         bool match=job is not null && job.Source.Value==from && job.Destination.Value==to && job.ItemId==item;
         var receiver=_view.Enterprises.FirstOrDefault(e=>e.InputId.Value==to);
+        _stock.Visible = regular && receiver?.Id.Value == _object && item != "";
+        string policyKey = $"{from}:{to}:{item}";
+        if (_stock.Visible && _policyKey != policyKey)
+        {
+            _policyKey = policyKey;
+            _units.MaxValue = _view.Inventories.Single(i=>i.Id.Value==to).Capacity / _scenario.Items.Single(i=>i.Id==item).UnitVolume;
+            _units.SetValueNoSignal(match ? job!.StockTarget?.Units ?? 0 : 0);
+            _reorder.MaxValue = Math.Max(0,_units.Value-1);
+            _reorder.SetValueNoSignal(match ? job!.StockTarget?.ReorderAt ?? 0 : 0);
+        }
+        _reorder.MaxValue = Math.Max(0,_units.Value-1);
+        _reorder.Editable = _units.Value > 0;
         bool accepts=receiver is null || (receiver.Workshops.IsDefault
             ? _scenario.Recipes.Single(r=>r.Id==receiver.RecipeId).Uses(item)
             : receiver.Workshops.Any(w=>_scenario.Recipes.Single(r=>r.Id==w.RecipeId).Uses(item)));
         bool available=_view.Inventories.FirstOrDefault(i=>i.Id.Value==from)?.Stock.Any(s=>s.ItemId==item&&s.Quantity>s.Reserved)==true;
-        _apply.Disabled=_pending||system is null||from==0||to==0||from==to||!accepts||match;
+        _apply.Disabled=_pending||system is null||from==0||to==0||from==to||!accepts||match && job!.StockTarget==Policy;
         _stop.Disabled=_pending||!match;
         _apply.Text=job is not null&&!match?L("Заменить маршрут и включить","Replace route & enable"):L("Сохранить и включить доставку","Save & enable delivery");
         _overview.Text=(from==0?L("Источник не выбран","No source selected"):GameUi.InventoryName(_view,from,_language))+" → "+PlayerText.Item(_language,item)+" → "+GameUi.InventoryName(_view,to,_language)+
@@ -127,6 +177,11 @@ public partial class RouteEditor : VBoxContainer
             !accepts?L("Получатель не использует этот товар.","Recipient does not use this item."):
             !available?L("Нет свободного товара. Машина будет ждать загрузки.","No free stock. Vehicle will wait for cargo."):
             L("Рейсы повторяются, пока есть товар и место.","Trips repeat while stock and space are available."));
+        if (regular && system is not null)
+        {
+            var active = system.Queue.Where(j=>j.Enabled && j.Source.Value!=0).Select(j=>PlayerText.Item(_language,j.ItemId)).ToArray();
+            if (active.Length > 0) _overview.Text += "\n" + L("Очередь машины · ", "Vehicle queue · ") + string.Join(", ",active);
+        }
         if(_view.ProductionContent?.Pickup?.Value==from)
             _overview.Text+="\n"+L("Только оплаченный импорт. Маршрут не покупает товар.",
                 "Paid imports only. The route does not buy goods.");
@@ -140,7 +195,7 @@ public partial class RouteEditor : VBoxContainer
         if(_pending||_view?.Logistics.FirstOrDefault(l=>l.EnterpriseId.Value==_object) is not {} system)return;
         if(!enabled){var job=system.Queue.FirstOrDefault(j=>j.Source.Value==Id(_source)&&j.Destination.Value==Id(_destination)&&
             _item.Selected>=0&&j.ItemId==_item.GetItemMetadata(_item.Selected).AsString()&&j.Enabled);if(job is not null)Send(new(ActionKind.SetTransportRoute,Logistics:system.Id,Source:job.Source,Destination:job.Destination,ItemId:job.ItemId,Enabled:false));return;}
-        if(_apply.Disabled||_item.Selected<0)return;Send(new(ActionKind.SetTransportRoute,Logistics:system.Id,Source:new(Id(_source)),Destination:new(Id(_destination)),ItemId:_item.GetItemMetadata(_item.Selected).AsString(),Enabled:true));
+        if(_apply.Disabled||_item.Selected<0)return;Send(new(ActionKind.SetTransportRoute,Logistics:system.Id,Source:new(Id(_source)),Destination:new(Id(_destination)),ItemId:_item.GetItemMetadata(_item.Selected).AsString(),Enabled:true,StockTarget:Policy));
     }
     private void Fill(OptionButton option,InventoryView[] inventories)
     {long selected=Id(option);option.Clear();foreach(var inventory in inventories){option.AddItem(GameUi.InventoryName(_view!,inventory.Id.Value,_language));option.SetItemMetadata(option.ItemCount-1,inventory.Id.Value);if(inventory.Id.Value==selected)option.Select(option.ItemCount-1);}}

@@ -825,7 +825,7 @@ public partial class Playfield : Control
     private void WageRow(Container parent, EmploymentView group)
     {
         long shown = group.PendingWageMinor ?? group.WageMinor;
-        parent.AddChild(new Label { Text = $"{group.Role} {group.Headcount}/{group.Capacity} {PlayerText.Money(shown, _language)}" });
+        parent.AddChild(new Label { Text = $"{group.Role} {group.Headcount}/{group.Capacity} {PlayerText.Pay(shown, _language, group.Role, _scenario.Economy?.Workshops)}" });
         var row = new HBoxContainer();
         parent.AddChild(row);
         Button(row, "wage.raise", () => Offer(PlayerDesk.Wage(group.Id.Value, shown + (_scenario.Economy ?? new()).PlayerWageStepMinor)));

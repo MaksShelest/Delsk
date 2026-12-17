@@ -218,7 +218,7 @@ public partial class TutorialProbe : Control
         _game.SetProcess(false);
         var cfg = Session.Engine.Configuration();
         Check(cfg.Seed == 42 && cfg.Participants.Length == 4 && cfg.Id == PlayMaps.LongTractV3ScenarioId &&
-            cfg.EconomyProfileId == "real-economy-v1-4", "resolved " + cfg.EconomyProfileId);
+            cfg.EconomyProfileId == "real-economy-v1-5", "resolved " + cfg.EconomyProfileId);
         await Click("JoinProvincialProgram");
         await Click("JoinProvincialProgram");
         Accepted();

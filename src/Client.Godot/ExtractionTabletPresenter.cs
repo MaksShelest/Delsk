@@ -91,7 +91,7 @@ public partial class ExtractionTabletPresenter : VBoxContainer
         _hint.Text=Explain(machine,pending);
         _progress.MaxValue=Math.Max(1,machine.WorkRequired);_progress.Value=machine.WorkDone;_progress.Visible=machine.WorkRequired>0;
         _fill.MaxValue=Math.Max(1,stock.Capacity);_fill.Value=stock.OccupiedVolume;
-        _team.Text=L("Команда ","Crew ")+group.Headcount+" / "+group.Capacity+"\n"+L("Ставка: ","Wage: ")+PlayerText.Money(group.WageMinor, _language)+(group.PendingWageMinor is {} wage?L(" → объявлено "," → pending ")+PlayerText.Money(wage, _language):"");
+        _team.Text=L("Команда ","Crew ")+group.Headcount+" / "+group.Capacity+"\n"+L("Ставка: ","Wage: ")+PlayerText.Pay(group.WageMinor, _language)+(group.PendingWageMinor is {} wage?L(" → объявлено "," → pending ")+PlayerText.Pay(wage, _language):"");
         long carried=stock.Stock.Sum(s=>s.Quantity-s.Reserved);
         _cargoTitle.Text=carried<=0?L("Груз пока пуст","Cargo is empty"):L("Груз: ","Cargo: ")+stock.OccupiedVolume+"/"+stock.Capacity;
         _stock.ShowStock(stock,_language,stock.Stock.Where(s=>s.Quantity>0).Select(s=>s.ItemId));_stock.Visible=carried>0;

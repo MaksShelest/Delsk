@@ -139,6 +139,7 @@ def industry(diag, services=None):
                     totals=_measures(totals, elapsed) | _city(city, elapsed),
                     actors={actor: _measures(row, elapsed) for actor, row in people.items()},
                     idleReasons=direct, idleCauses=causes, lines=line_rows, upgrades=upgrades, stops=record['stops'])
+        result['performance'] = performance(record['windows'])
         return research_living.augment(result, record['windows'])
     except (KeyError, TypeError, ValueError, IndexError, AttributeError):
         return {}
@@ -155,7 +156,7 @@ INDICATORS = {
     'unemploymentPct': ('Доля безработных', '%', 'Сумма безработных по итогам тиков / сумма численности населения.'),
     'openVacancies': ('Открытые вакансии', 'мест', 'Среднее число свободных мест с физической готовностью к работе.'),
     'fundedVacancies': ('Обеспеченные вакансии', 'мест', 'Среднее число открытых мест с учётом бюджета нанимателей.'),
-    'meanWageMinor': ('Оплаченная ставка', 'сотых монеты', 'Выплаченная зарплата всех служб / оплаченные человеко-тики.'),
+    'meanWageMinor': ('Оплаченная ставка', 'монет / 100 тиков', 'Выплаты всех служб в монетах за 100 оплаченных человеко-тиков.'),
     'unitsPerThousand': ('Производительность труда', 'ед. / 1000 чел.-тиков',
                          'Штучный выпуск всех продуктов на 1000 оплаченных производственных человеко-тиков.'),
     'advancePct': ('Загрузка всех линий', '%', 'Тики с прогрессом партии / наблюдавшиеся тики всех оснащённых линий.'),
@@ -209,7 +210,7 @@ def tables(data):
         [[value(total[k]) for k in ('population','unemployed','unemploymentPct','staff','working','retained','openVacancies','fundedVacancies')]])
     actors = [('Итого', total)] + [(participant(int(key)), row) for key, row in data['actors'].items()
                                     if any(row[k] for k in COUNTS)]
-    add('Штат и оплата', 'План и штат линий относятся к производству. Остальные столбцы включают все службы. Ставка — сотые монеты за оплаченный человеко-тик.',
+    add('Штат и оплата', 'План и штат линий относятся к производству. Остальные столбцы включают все службы. Ставка в монетах за 100 оплаченных человеко-тиков.',
         ['Участник','План линий','Штат линий','Работали','Удержано','Ставка','Фонд, мон.'],
         [[name, *(value(r[k]) for k in ('fullStaff','productionStaff','working','retained','meanWageMinor')), money(r['payrollMinor'])] for name, r in actors])
     add('Загрузка и производительность', 'В знаменателе все тики оснащённых линий. Загрузка учитывает продвижение партии, мощность — объём выполненной работы. Выпуск в штуках разных товаров. Производительность дана на 1000 оплаченных человеко-тиков производства.',
@@ -251,4 +252,33 @@ def tables(data):
         ['Тики','Штат','На работе','Загрузка, %','Мощность, %','Без сырья, %','Выпуск','Сбыт, мон.'],
         [[f"{r['startTick']+1}–{r['endTick']}", *(value(r[k]) for k in ('staff','working','advancePct','capacityPct','starvedPct','outputUnits')),
           money(r['externalSalesMinor']+r['internalSalesMinor']+r.get('residentIntervalMinor',0)+r.get('aidIntervalMinor',0))] for r in (windows[:6]+windows[-6:] if shortened else windows)])
+    return result
+
+
+def performance(windows):
+    """Потоки входов в штуках за 100 тиков предприятия. Доли без знаменателя не определены."""
+    result = []
+    previous = {}
+    for window in windows:
+        for ident, plant in window.get('production', {}).items():
+            ticks, lines = plant['ticks'], plant['lineTicks']
+            owner = window['actors'][str(plant['actor'])]
+            components = {}
+            for name, item in plant['inputs'].items():
+                rates = {k+'100': _ratio(100*item[k], ticks) for k in
+                         ('required', 'consumed', 'received', 'extracted', 'potentialExtraction', 'delivered')}
+                components[name] = dict(item, **rates, turnover=_ratio(item['tripTicks'], item['trips']),
+                    payloadPct=_ratio(100*item['deliveredVolume'], item['truckCapacity']),
+                    fillPct=_ratio(100*item['bufferVolume'], item['bufferCapacity']))
+            old, spent = previous.get(ident, (None, 0))
+            output = _ratio(100*plant['output'], ticks)
+            result.append(dict(plant, inputs=components, end=window['endTick'],
+                load=_ratio(100*plant['advanced'], lines), technical=_ratio(plant['workPoints'], lines),
+                output100=output, wage100=_ratio(plant['laborMinor'], plant['peopleTicks']),
+                batchLaborMinor=_ratio(plant.get('completedLaborMinor', 0), plant.get('costedBatches', 0)),
+                batchEnergyMinor=_ratio(plant.get('completedEnergyMinor', 0), plant.get('costedBatches', 0)),
+                ownerInvestmentMinor=owner['investmentMinor'], ownerLogisticsMinor=owner['logisticsMinor'],
+                ownerSalesMinor=owner.get('productSalesMinor'), previousOwnerInvestmentMinor=spent,
+                outputChange100=output-old if old is not None and output is not None else None))
+            previous[ident] = output, owner['investmentMinor']
     return result

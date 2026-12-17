@@ -98,7 +98,7 @@ def labor_points(path, metric, actor):
                     continue
                 headcount = int(row['headcount'])
                 value = aggregate[who]
-                value[0] += int(row['capacity']) if metric == 'worker_capacity' else headcount * int(row['wage_minor'])
+                value[0] += int(row['capacity']) if metric == 'worker_capacity' else headcount * int(row.get('wage_per_100_minor') or int(row['wage_minor']) * 100)
                 value[1] += headcount
             for who, (value, employed) in aggregate.items():
                 yield tick, who, value if metric == 'worker_capacity' else value / employed if employed else None

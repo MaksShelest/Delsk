@@ -390,13 +390,13 @@ public partial class PlayerTablet : VBoxContainer
         {
             if(!_parkedRoutes.TryGetValue(system.Id.Value,out var routes)){var box=new VBoxContainer();box.AddChild(new Label{AutowrapMode=TextServer.AutowrapMode.WordSmart,Text=L("Сохранённая машина #","Retained vehicle #")+system.Id.Value+L(" · задайте явный маршрут между действующими объектами. Находится у освобождённого участка."," · set an explicit route between active objects. Parked at the released site.")});routes=new(_scenario,_language,"building",system.EnterpriseId.Value,_submit);box.AddChild(routes);_parked.AddChild(Fold(L("Сохранённая машина #","Retained vehicle #")+system.Id.Value,box));_parkedRoutes.Add(system.Id.Value,routes);}routes.ShowData(view,pending);
         }
-        _labor.Text=L("Действующая оплата занятых: ","Weighted current employed pay: ")+Wage(city.Labor.EmployedRate)+"\n"+L("Средняя ставка открытых оплачиваемых вакансий · ","Average funded vacancy wage · ")+Wage(city.Labor.VacancyRate)+"\n\n"+string.Join("\n",city.Labor.Offers.Select(o=>WorldSkins.ActorName(o.Owner.Value,_language)+" · "+L("группа ","crew ")+o.Group.Value+L(" · мест "," · places ")+o.Vacancies+" · "+PlayerText.Money(o.AttractionWageMinor, _language)+(o.PendingWageMinor is long wage?L(" · объявлено "," · announced ")+PlayerText.Money(wage, _language):"")))+"\n\n"+L("Простой не оплачивается. Найм и изменение ставок происходят постепенно.","Idle work is unpaid. Hiring and wage changes take time.");
+        _labor.Text=L("Действующая оплата занятых: ","Weighted current employed pay: ")+Wage(city.Labor.EmployedRate)+"\n"+L("Средняя ставка открытых оплачиваемых вакансий · ","Average funded vacancy wage · ")+Wage(city.Labor.VacancyRate)+"\n\n"+string.Join("\n",city.Labor.Offers.Select(o=>WorldSkins.ActorName(o.Owner.Value,_language)+" · "+L("группа ","crew ")+o.Group.Value+L(" · мест "," · places ")+o.Vacancies+" · "+PlayerText.Pay(o.AttractionWageMinor, _language,o.Role,view.Economy?.Workshops)+(o.PendingWageMinor is long wage?L(" · объявлено "," · announced ")+PlayerText.Pay(wage, _language,o.Role,view.Economy?.Workshops):"")))+"\n\n"+L("Простой не оплачивается. Найм и изменение ставок происходят постепенно.","Idle work is unpaid. Hiring and wage changes take time.");
         UpdateGuide();
         if(IsInsideTree()&&Size.X>0)LayoutNavigation();
     }
     private string Stage(int stage)=>stage switch{0=>L("Деревня","Village"),1=>L("Посёлок","Settlement"),2=>L("Небольшой город","Small town"),_=>L("Развитый город","Developed town")};
     private string Wage(WeightedWage r)=>r.Weight==0?L("нет данных","no data"):
-        PlayerText.Money((decimal)(r.WeightedMinor/r.Weight)+(decimal)(r.WeightedMinor%r.Weight)/r.Weight, _language);
+        PlayerText.Money((decimal)(r.WeightedPer100Minor ?? r.WeightedMinor * 100) / r.Weight, _language)+L(" / 100 тиков"," / 100 ticks");
     private static Label Wrapped()=>new(){AutowrapMode=TextServer.AutowrapMode.WordSmart};
     private string L(string ru,string en)=>PlayerText.Local(_language,ru,en);
 }
