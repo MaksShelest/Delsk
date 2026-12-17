@@ -36,6 +36,36 @@ public sealed class IndustrialLaborTests
     private static EmploymentView Crew(GameSession s) => Assert.Single(s.Engine.Inspect().EmploymentGroups);
 
     [Theory]
+    [InlineData(10, 10)]
+    [InlineData(6, 19)]
+    public void FractionalWagesSurviveLoadAndBatchRetainsAgreedRate(int staff, int duration)
+    {
+        var scenario = Scenario(staff, ticks:10, step:1000);
+        var s = Fixtures.Session(scenario with { Economy = scenario.Economy! with
+            { Workshops = scenario.Economy!.Workshops! with { CyclePercent = 150 } } });
+        long total = s.Engine.Inspect().Accounts.Sum(a=>a.BalanceMinor);
+        Supply(s);
+        Assert.Equal(333 * staff / 100, Wages(s));
+        var loaded = CheckpointStore.Decode(CheckpointStore.Encode(s));
+        foreach (var run in new[] { s, loaded })
+        {
+            long end = run.Engine.Tick + duration - 1;
+            StorageC1Tests.Step(run, new(ActionKind.SetWage, Group:new(1), WageMinor:7));
+            run.AdvanceTo(end);
+            var view = run.Engine.Inspect();
+            Assert.Equal(333 * staff * duration / 100, Wages(run));
+            Assert.Equal(1, Fixtures.Count(run, view.Enterprises.Single().OutputId, "plank"));
+            Assert.Equal(2, view.Flows.Single(f=>f.ItemId=="wood").RecipeInput);
+            Assert.Equal(20, view.Enterprises.Single().EnergyPaidMinor);
+            Assert.Equal(total, view.Accounts.Sum(a=>a.BalanceMinor));
+            run.AdvanceTo(end + 10);
+            Assert.Equal(333 * staff * duration / 100, Wages(run));
+            run.Engine.ValidateInvariants();
+        }
+        Assert.Equal(s.Engine.ComputeStateHash(),loaded.Engine.ComputeStateHash());
+    }
+
+    [Theory]
     [InlineData(0, 0)] [InlineData(1, 0)] [InlineData(2, 10)] [InlineData(4, 30)] [InlineData(6, 55)]
     [InlineData(8, 80)] [InlineData(10, 100)]
     public void PartialCrewPaysExactTicksAndOnlyOneSetOfInputs(int staff, int rate)

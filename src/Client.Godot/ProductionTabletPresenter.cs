@@ -36,7 +36,7 @@ public partial class ProductionTabletPresenter : Control
         foreach(var pair in new[]{("Production/PauseProduction","work"),("Workers/WageMinus","wage-:"+id),("Workers/WagePlus","wage+:"+id),("Upgrade/UpgradeProduction","upgrade"),("Delivery/SupplyToggle","inbound"),("Delivery/SendToggle","output"),("Delivery/NoTransport/BuyTransport","truck")})Bind(pair.Item1,pair.Item2);
         Resized+=ResizeArtwork;
         Text("Title",PlayerText.Building(_language,type));Text("Production/Heading",L("Производство","Production"));Text("Workers/Heading",L("Работники","Workers"));
-        Text("Workers/WageLabel",L("Зарплата","Wage"));Text("Workers/WageUnit",L("за тик","per tick"));Text("Stock/Heading",L("Склад","Stock"));
+        Text("Workers/WageLabel",L("Зарплата","Wage"));Text("Workers/WageUnit",L("за 100 тиков","per 100 ticks"));Text("Stock/Heading",L("Склад","Stock"));
         Text("Delivery/Heading",L("Доставка","Logistics"));Text("Delivery/SupplyTitle",L("Подвоз сырья","Inbound supplies"));Text("Delivery/SendTitle",L("Отправка продукции","Outbound goods"));
         Text("Upgrade/Title",L("Улучшение производства","Production upgrade"));
         if(_newArt)Node<Button>("Production/Recipes").Text=L("Рецепты ›","Recipes ›");Text("Delivery/NoTransport/Title",L("Транспорт не приобретён","No transport purchased"));
@@ -81,7 +81,7 @@ public partial class ProductionTabletPresenter : Control
         Text("Production/ProgressValue",$"{p.Done}/{p.Total}");Text("Production/RecipeNote",L("Энергия за партию: ","Energy per batch: ")+PlayerText.Money(r.EnergyPerBatchMinor, _language)+" · "+TabletText.Reason(_language,e.ReasonCode));
         ButtonState("Production/PauseProduction","work",e.Enabled?L("Остановить производство","Stop production"):L("Включить производство","Start production"));
         Text("Workers/Headcount",$"{g.Headcount} / {g.Capacity}");Text("Workers/Full",g.Headcount==g.Capacity?L("Все места заняты","Fully staffed"):L("Есть свободные места","Vacancies available"));
-        Text("Workers/WageAmount",PlayerText.Money(g.WageMinor, _language));Text("Workers/Hint",g.PendingWageMinor is long wage?L("Новая ставка ","Pending wage ")+PlayerText.Money(wage, _language)+L(" с тика "," from tick ")+g.PayEffectiveTick:L("Наём происходит по правилам города.","Hiring follows city labor rules."));
+        Text("Workers/WageAmount",PlayerText.Money((decimal)g.WageMinor*100, _language));Text("Workers/Hint",g.PendingWageMinor is long wage?L("Новая ставка ","Pending wage ")+PlayerText.Pay(wage, _language)+L(" с тика "," from tick ")+g.PayEffectiveTick:L("Наём происходит по правилам города.","Hiring follows city labor rules."));
         ButtonState("Workers/WageMinus","wage-:"+_id);ButtonState("Workers/WagePlus","wage+:"+_id);
         void Stock(string prefix,InventoryView stock,string item)
         {
@@ -107,7 +107,7 @@ public partial class ProductionTabletPresenter : Control
         Node<CheckButton>("Delivery/SupplyToggle").SetPressedNoSignal(l?.InboundEnabled??false);Node<CheckButton>("Delivery/SendToggle").SetPressedNoSignal(l?.Enabled??false);
         Node<Button>("Delivery/SupplyToggle").Text=L("Вкл.","On");Node<Button>("Delivery/SendToggle").Text=L("Вкл.","On");
         var crew=l is null?null:view.Employment.Single(g=>g.Id==l.GroupId);
-        Text("Delivery/CrewBrief",crew is null?"":L("Команда ","Crew ")+crew.Headcount+"/"+crew.Capacity+" · "+PlayerText.Money(crew.WageMinor, _language));
+        Text("Delivery/CrewBrief",crew is null?"":L("Команда ","Crew ")+crew.Headcount+"/"+crew.Capacity+" · "+PlayerText.Pay(crew.WageMinor, _language));
         Text("Delivery/TripStatus",l is null?"":TabletText.Reason(_language,l.ReasonCode)+(l.Trip is {} trip?" · "+PlayerText.Item(_language,trip.ItemId)+" ×"+trip.Quantity:""));
         Node<Button>("Delivery/Source").Text=l is null?"—":L("Источники · ","Sources · ")+l.Queue.Count(j=>j.Enabled && (j.InboundSource.Value!=0 || j.Source.Value!=0));
         Node<Button>("Delivery/Destination").Text=l is null?"—":L("Получатели / договоры · ","Destinations / contracts · ")+l.Queue.Count(j=>j.Enabled && (j.OwnDestination.Value!=0 || j.ContractId!=0 || j.Destination.Value!=0));

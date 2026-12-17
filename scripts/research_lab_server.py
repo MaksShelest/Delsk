@@ -214,11 +214,16 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                     profile = read(economy_source(dict(economy=name, ordinaryNpcCount=3), lab.workspace))
                     plans = industrial_plans(profile) if name == INDUSTRIAL_PROFILE else []
                     guides = {}
-                    if name in (LIVING_PROFILE, 'real-economy-v1-4'):
+                    if name in (LIVING_PROFILE, 'real-economy-v1-4', 'real-economy-v1-5'):
                         living = profile if name == LIVING_PROFILE else read(economy_source(dict(economy=LIVING_PROFILE, ordinaryNpcCount=3), lab.workspace))
                         plans, guides = living_plans(living)
                         previous = read(economy_source(dict(economy=INDUSTRIAL_PROFILE, ordinaryNpcCount=3), lab.workspace))
                         plans += industrial_plans(previous)
+                        if name == 'real-economy-v1-5':
+                            from research_lab_presets import production_plans
+                            current, notes = production_plans(profile)
+                            plans = current + plans
+                            guides.update(notes)
                     return self.send(200, dict(fields=economy_fields(profile), templates=TEMPLATES, npc=profile['npc'],
                                                plans=plans, guides=guides))
                 if path=='/api/profiles':return self.send(200,lab.views.profiles())

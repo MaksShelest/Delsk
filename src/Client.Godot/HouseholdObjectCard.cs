@@ -146,7 +146,7 @@ public partial class HouseholdObjectCard : VBoxContainer
             {
                 var recipe = _scenario.Recipes.Single(r => r.Id == enterprise.RecipeId);
                 _heading.Text += "\n" + string.Join(" + ",recipe.Ingredients.Select(i=>PlayerText.Item(_language,i.ItemId)+" ×"+i.Quantity))+" → "+PlayerText.Item(_language,recipe.OutputItem)+" ×"+recipe.OutputQuantity +
-                    (_scenario.Economy?.Workshops is null?L(" · энергия/партия ", " · energy/batch "):L(" · услуга/полный тик "," · service/full tick ")) + PlayerText.Money(_scenario.Economy?.Workshops?.ServiceMinorPerFullTick??recipe.EnergyPerBatchMinor, _language) + "\n" + TabletText.Reason(_language, enterprise.ReasonCode);
+                    L(" · энергия/партия ", " · energy/batch ") + PlayerText.Money(_scenario.Economy?.Workshops is { CyclePercent:null } rules ? rules.ServiceMinorPerFullTick*recipe.FullStaffTicks : recipe.EnergyPerBatchMinor, _language) + "\n" + TabletText.Reason(_language, enterprise.ReasonCode);
                 var progress = TabletProgress.Production(enterprise); _progress.MaxValue = progress.Total; _progress.Value = progress.Done;
                 if(enterprise.Workshops.IsDefault)Add("work", enterprise.Enabled ? L("Остановить производство", "Stop production") : L("Включить производство", "Start production"), PlayerDesk.Work(_id, !enterprise.Enabled));
                 if (building is not null && enterprise.Workshops.IsDefault)
@@ -185,13 +185,13 @@ public partial class HouseholdObjectCard : VBoxContainer
             }
         var groups = view.Employment.Where(g => machine is null ? g.Role == EmploymentRole.Production && (g.Id.Value == _id || enterprise is not null && !enterprise.Workshops.IsDefault && enterprise.Workshops.Any(w=>w.GroupId==g.Id)) ||
             view.Logistics.Any(l => l.EnterpriseId.Value == _id && l.GroupId == g.Id) : g.Id == machine.GroupId).ToArray();
-        _workers.Text = string.Join("\n", groups.Select(g => Role(g.Role) + L(": на вас работают ", ": working for you ") + $"{g.Headcount}/{g.Capacity}" + L(" · ставка ", " · wage ") + PlayerText.Money(g.WageMinor, _language) +
-            (g.PendingWageMinor is long pay ? L(" · новая ", " · pending ") + PlayerText.Money(pay, _language) + L(" с тика ", " from tick ") + g.PayEffectiveTick : "")));
+        _workers.Text = string.Join("\n", groups.Select(g => Role(g.Role) + L(": на вас работают ", ": working for you ") + $"{g.Headcount}/{g.Capacity}" + L(" · ставка ", " · wage ") + PlayerText.Pay(g.WageMinor, _language, g.Role, view.Economy?.Workshops) +
+            (g.PendingWageMinor is long pay ? L(" · новая ", " · pending ") + PlayerText.Pay(pay, _language, g.Role, view.Economy?.Workshops) + L(" с тика ", " from tick ") + g.PayEffectiveTick : "")));
         foreach (var group in groups)
         {
             long wage = group.PendingWageMinor ?? group.WageMinor, step = view.Economy!.PlayerWageStepMinor;
-            Add("wage+:" + group.Id.Value, Role(group.Role) + L(": зарплата +", ": wage +") + PlayerText.Money(step, _language), PlayerDesk.Wage(group.Id.Value, wage > long.MaxValue-step ? wage : wage + step), wage <= long.MaxValue-step);
-            Add("wage-:" + group.Id.Value, Role(group.Role) + L(": зарплата −", ": wage −") + PlayerText.Money(step, _language), PlayerDesk.Wage(group.Id.Value, Math.Max(0, wage - step)), wage > 0);
+            Add("wage+:" + group.Id.Value, Role(group.Role) + L(" ↑ ", " ↑ ") + PlayerText.Pay(wage>long.MaxValue-step?wage:wage+step, _language, group.Role, view.Economy.Workshops), PlayerDesk.Wage(group.Id.Value, wage > long.MaxValue-step ? wage : wage + step), wage <= long.MaxValue-step);
+            Add("wage-:" + group.Id.Value, Role(group.Role) + L(" ↓ ", " ↓ ") + PlayerText.Pay(Math.Max(0,wage-step), _language, group.Role, view.Economy.Workshops), PlayerDesk.Wage(group.Id.Value, Math.Max(0, wage - step)), wage > 0);
         }
         _delivery.Text = "";
         if (enterprise is not null) LogisticsActions(view, enterprise, Add);

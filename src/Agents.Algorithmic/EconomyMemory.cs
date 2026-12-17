@@ -96,14 +96,14 @@ public sealed partial class AlgorithmicController
     {
         long wage = group.WageMinor > 0 ? group.WageMinor : _state.Settings.BaseWageMinor;
         long inputs=r.Ingredients.Sum(i=>i.Quantity*(o.Map.ResourceNodes.Any(n=>n.ItemId==i.ItemId)||o.Enterprises.SelectMany(ProductionWorkplaces).Any(l=>o.Map.Recipes.Single(recipe=>recipe.Id==l.Unit.RecipeId).OutputItem==i.ItemId)?BasePrice(o,i.ItemId):o.ProductionContent?.Rules.Imports.FirstOrDefault(stock=>stock.ItemId==i.ItemId)?.UnitPriceMinor??BasePrice(o,i.ItemId)));
-        return inputs + staff*wage*ticks + (o.Economics?.Workshops is {} workshops?workshops.ServiceMinorPerFullTick*(workshops.RecipeStaffing?r.FullStaffTicks:ticks):r.EnergyPerBatchMinor);
+        return inputs + WorkshopRules.Payroll(o.Economics?.Workshops,wage,staff*ticks) + (o.Economics?.Workshops is { CyclePercent:null } workshops?workshops.ServiceMinorPerFullTick*(workshops.RecipeStaffing?r.FullStaffTicks:ticks):r.EnergyPerBatchMinor);
     }
     private bool CanBootstrapIndustry(ControllerObservation o,ControllerBuildingType type)
     {
         if(o.Population==0)return false;
         return type.Levels[0].UnlockedRecipes.Select(id=>o.Map.Recipes.Single(r=>r.Id==id)).Any(r=>
             r.Ingredients.All(i=>o.Map.ResourceNodes.Any(n=>n.ItemId==i.ItemId&&AvailableResource(o,n))||o.ProductionContent?.Imports.Any(stock=>stock.ItemId==i.ItemId&&stock.Remaining>=i.Quantity)==true||o.Inventories.Any(inv=>Free(inv,i.ItemId)>=i.Quantity))&&
-            r.OutputQuantity*o.CapitalPrices.Where(p=>p.ItemId==r.OutputItem).Select(p=>p.UnitPriceMinor).DefaultIfEmpty(0).Max()>RecipeInputValue(o,r)+Crew(o,r)*_state.Settings.BaseWageMinor*r.FullStaffTicks+r.EnergyPerBatchMinor);
+            r.OutputQuantity*o.CapitalPrices.Where(p=>p.ItemId==r.OutputItem).Select(p=>p.UnitPriceMinor).DefaultIfEmpty(0).Max()>RecipeInputValue(o,r)+WorkshopRules.Payroll(o.Economics?.Workshops,_state.Settings.BaseWageMinor,Crew(o,r)*r.FullStaffTicks)+r.EnergyPerBatchMinor);
     }
     private ControllerBuildingType? StartupIndustry(ControllerObservation o)
     {

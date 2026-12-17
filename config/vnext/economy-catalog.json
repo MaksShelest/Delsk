@@ -1,7 +1,14 @@
 [
   {
+    "id": "real-economy-v1-5", "key": "real-economy-v1-5", "version": "1.5",
+    "status": "current", "choice": 6, "export": "real-v1-5",
+    "name": "Реалистичная экономика 1.5", "nameEn": "Real Economy 1.5",
+    "description": "Цикл производства ×1,5. За 100 тиков цех платит 3,33 монеты, добыча и доставка — 5,00. Одна машина обслуживает несколько компонентов.",
+    "descriptionEn": "Production takes 50% longer. Pay per 100 ticks is 3.33 coins in workshops and 5.00 for extraction and freight. One truck handles multiple inputs."
+  },
+  {
     "id": "real-economy-v1-4", "key": "real-economy-v1-4", "version": "1.4",
-    "status": "current", "choice": 5, "export": "real-v1-4",
+    "status": "historical", "choice": 5, "export": "real-v1-4",
     "name": "Реалистичная экономика 1.4", "nameEn": "Real Economy 1.4",
     "description": "Выбор отрасли с учётом конкуренции, дополнительное сырьё и торговая лавка с первого дня.",
     "descriptionEn": "Industry selection based on competition, extra inputs and a market stall from day one."

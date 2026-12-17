@@ -69,7 +69,7 @@ public sealed partial class AlgorithmicController
                     long payroll=checked(crew.Capacity*(crew.PendingWageMinor??crew.WageMinor)*Math.Max(2L,FreightTicks(o,system,source.Position,offer.Position)+FreightTicks(o,system,offer.Position,source.Position)));
                     long bond=checked((long)((Int128)q*offer.UnitPriceMinor*o.DeliveryRules.FineBasisPoints/10000));
                     long unitCost=checked((RecipeInputValue(o,recipe)+recipe.EnergyPerBatchMinor+
-                        recipe.RequiredStaff*_state.Settings.BaseWageMinor*recipe.FullStaffTicks)/recipe.OutputQuantity);
+                        WorkshopRules.Payroll(o.Economics?.Workshops,_state.Settings.BaseWageMinor,recipe.RequiredStaff*recipe.FullStaffTicks))/recipe.OutputQuantity);
                     long net=checked(q*(offer.UnitPriceMinor-unitCost)-payroll);
                     if(net>0 && checked(payroll+bond)<=o.Account.AvailableMinor)
                         yield return One("AcceptCapitalDelivery",offer.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),200000+net,

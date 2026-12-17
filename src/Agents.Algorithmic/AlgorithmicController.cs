@@ -237,7 +237,7 @@ public sealed partial class AlgorithmicController
             if (!recipe.Uses(settings.PreferredInput)) continue;
             var offer = BestOffer(o, recipe.OutputItem, recipe.OutputQuantity, o.Participant.Position);
             long margin = offer is null ? 0 : checked(offer.UnitPriceMinor * recipe.OutputQuantity - RecipeInputValue(o,recipe) -
-                recipe.EnergyPerBatchMinor - settings.BaseWageMinor * recipe.RequiredStaff * recipe.FullStaffTicks);
+                recipe.EnergyPerBatchMinor - WorkshopRules.Payroll(o.Economics?.Workshops,settings.BaseWageMinor,recipe.RequiredStaff*recipe.FullStaffTicks));
             if (margin <= 0) continue;
             foreach (var plot in o.Plots.Where(p => p.BuildingId is null && !p.IsCorridor && !p.IsShopSite && p.ShopParticipantId is null &&
                 (p.OwnerId is null || p.OwnerId == Actor) && (p.ReservedBy is null || p.ReservedBy == Actor)).OrderBy(p => p.Id.Value))

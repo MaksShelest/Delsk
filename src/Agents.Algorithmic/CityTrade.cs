@@ -91,7 +91,7 @@ public sealed partial class AlgorithmicController
 
         var crew = o.EmploymentGroups.Single(g => g.Id.Value == mill.Id.Value);
         long wage = Math.Max(crew.WageMinor,crew.PendingWageMinor ?? crew.WageMinor);
-        long cash = recipe.RequiredStaff*wage*recipe.FullStaffTicks+recipe.EnergyPerBatchMinor;
+        long cash = WorkshopRules.Payroll(o.Economics?.Workshops,wage,recipe.RequiredStaff*recipe.FullStaffTicks)+recipe.EnergyPerBatchMinor;
         long volume = recipe.OutputQuantity*Volume(o,product);
         long trips = (volume+bag.Capacity-1)/bag.Capacity;
         long cost = cash + quantity * BasePrice(o,raw) + _state.Settings.BaseWageMinor *

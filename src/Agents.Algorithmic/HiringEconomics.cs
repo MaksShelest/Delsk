@@ -21,9 +21,10 @@ public static class HiringEconomics
         }
         int exponent=o.Economics?.WageExponent??3;
         Int128 Weight(int capacity,long pay){Int128 a=capacity;for(int i=0;i<exponent;i++)a*=pay;return a;}
-        var competitors=o.LaborMarket.Where(g=>g.Id!=group.Id).Select(g=>(g.Capacity,g.WageMinor)).ToList();
+        long Pay(EmploymentRole role, long nominal) => WorkshopRules.MarketRate(o.Economics?.Workshops, role, nominal);
+        var competitors=o.LaborMarket.Where(g=>g.Id!=group.Id).Select(g=>(g.Capacity,WageMinor:Pay(g.Role,g.WageMinor))).ToList();
         // Water filling at public capacity bounds; rounding ties are deliberately not predicted.
-        long people=o.Population;Int128 own=Weight(group.Capacity,wage);
+        long people=o.Population;Int128 own=Weight(group.Capacity,Pay(group.Role,wage));
         while(true)
         {
             Int128 total=own+competitors.Aggregate((Int128)0,(sum,g)=>sum+Weight(g.Capacity,g.WageMinor));
@@ -81,11 +82,17 @@ public static class HiringEconomics
         long needed=Limit((Int128)batches*required),first=Math.Min(needed,checked((long)Rate(n0)*delay));
         Int128 payroll=(Int128)Ceil(first,Math.Max(1,Rate(n0)))*n0*wage+
             (Int128)Ceil(needed-first,Math.Max(1,Rate(n1)))*n1*wage;
+        if (o.Economics?.Workshops?.CyclePercent is not null)
+        {
+            long personTicks = Ceil(first,Math.Max(1,Rate(n0))) * Math.Min(n0,r.RequiredStaff) +
+                Ceil(needed-first,Math.Max(1,Rate(n1))) * Math.Min(n1,r.RequiredStaff);
+            payroll = WorkshopRules.Payroll(o.Economics.Workshops, wage, personTicks);
+        }
         // Manual shipping has an opportunity cost even when no transport payroll is charged.
         long opportunity=o.CapitalOffers.Where(a=>o.Resources.Any(n=>n.ItemId==a.ItemId && n.Stock>n.Reserved && (n.Public || n.Owner==o.Participant.Id || n.Tenant==o.Participant.Id)))
             .Select(a=>a.UnitPriceMinor/Math.Max(1,o.Map.HarvestTicksPerUnit+(AlgorithmicController.TravelTicks(o,output.Position,terminal.Value)+AlgorithmicController.TravelTicks(o,terminal.Value,output.Position))/Math.Max(1,cargo))).DefaultIfEmpty(0).Max();
         Int128 transport=(Int128)Ceil(units,cargo)*trip*opportunity;
-        Int128 energy=(Int128)batches*(workshops?checked(r.FullStaffTicks*o.Economics!.Workshops!.ServiceMinorPerFullTick):r.EnergyPerBatchMinor);
+        Int128 energy=(Int128)batches*(workshops && o.Economics?.Workshops?.CyclePercent is null ?checked(r.FullStaffTicks*o.Economics!.Workshops!.ServiceMinorPerFullTick):r.EnergyPerBatchMinor);
         return new(wage,target,batches,Limit(revenue),Limit(raw),Limit(energy),Limit(payroll),Limit(transport),Limit(revenue-raw-energy-payroll-transport),delay,"PublishedDemandEstimate");
     }
 }

@@ -19,7 +19,7 @@ public sealed partial class AlgorithmicController
                 long Net(RecipeDefinition r)
                 {
                     var offer=BestOffer(o,r.OutputItem,r.OutputQuantity,b.Position);long price=offer?.UnitPriceMinor??(UsesEconomicPlanning?o.CapitalPrices.Where(p=>p.ItemId==r.OutputItem).Select(p=>p.UnitPriceMinor).DefaultIfEmpty(0).Max():0);if(price<=0)return long.MinValue/1000000;
-                    return checked(r.OutputQuantity*price-RecipeInputValue(o,r)-r.EnergyPerBatchMinor-Crew(o,r)*group.WageMinor*r.FullStaffTicks);
+                    return checked(r.OutputQuantity*price-RecipeInputValue(o,r)-r.EnergyPerBatchMinor-WorkshopRules.Payroll(o.Economics?.Workshops,group.WageMinor,Crew(o,r)*r.FullStaffTicks));
                 }
                 var current=o.Map.Recipes.Single(r=>r.Id==unit.RecipeId);RecipeDefinition? best=null;
                 foreach(var id in type.Levels.Where(l=>l.Level<=tech).SelectMany(l=>l.UnlockedRecipes).Distinct(StringComparer.Ordinal))
@@ -44,7 +44,7 @@ public sealed partial class AlgorithmicController
             var group=o.EmploymentGroups.Single(g=>g.Id.Value==e.Id.Value);
             long Duration(RecipeDefinition r)=>checked((r.FullStaffTicks+e.WorkRateMultiplier-1)/e.WorkRateMultiplier);
             long Net(RecipeDefinition r)=>checked(r.OutputQuantity*offer.UnitPriceMinor-RecipeInputValue(o,r)-r.EnergyPerBatchMinor-
-                Crew(o,r,e.StaffCapacity)*group.WageMinor*Duration(r));
+                WorkshopRules.Payroll(o.Economics?.Workshops,group.WageMinor,Crew(o,r,e.StaffCapacity)*Duration(r)));
             var best=current;
             foreach(string id in o.BuildingTypes.Single(t=>t.Id==b.TypeId).Levels.Where(l=>l.Level<=(o.Development?.Experience.Single(x=>x.Industry==b.TypeId).TechnologyLevel??b.Level)).SelectMany(l=>l.UnlockedRecipes).Distinct(StringComparer.Ordinal))
             {

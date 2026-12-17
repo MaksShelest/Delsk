@@ -15,14 +15,31 @@ public sealed partial class SimulationEngine
             (c.Action.Enabled ? !TransportDestination(actor.Id,c.Action.Destination.Value,c.Action.ItemId) :
                 !_buildings.Values.Any(b=>b.Owner==actor.Id && b.Input==c.Action.Destination.Value)))throw new RuleViolation("NotAvailable");
         if(!_items.ContainsKey(c.Action.ItemId)||c.Action.Quantity!=0||c.Action.Source==c.Action.Destination)throw new RuleViolation("InvalidRoute");
+        bool regular = EconomyRules.Workshops?.CyclePercent is not null;
+        // У склада одна постоянная очередь подвоза. Торговые контракты,
+        // передача владельцем и разовая доставка работают независимо от неё.
+        if (regular && c.Action.Enabled && _logistics.Values.Any(other => other.Id != l.Id &&
+            other.Owner == l.Owner && other.Queue.Any(job => job.Enabled && job.Source.Value != 0 &&
+                job.Destination == c.Action.Destination)))
+            throw new RuleViolation("VehicleBusy");
+        if (c.Action.StockTarget is { } target && (!regular || !target.Valid ||
+            c.Action.Destination.Value != _enterprises[l.Enterprise].Input ||
+            target.Units > _economy.Inventories[c.Action.Destination.Value].Capacity / _items[c.Action.ItemId].UnitVolume))
+            throw new RuleViolation("InvalidSupplyPolicy");
         string key=TransportKey(c.Action.Source.Value,c.Action.Destination.Value,c.Action.ItemId);
         int existing=l.Queue.FindIndex(j=>j.Key==key);
-        if(existing<0 && l.Queue.Count>=64)throw new RuleViolation("LogisticsQueueFull");
+        // По одной точке отбора на пару склад/товар. Другие компоненты
+        // обслуживает та же машина. Начатый рейс всегда сохраняет ссылку на задачу.
+        if (regular && !c.Action.Enabled && existing < 0) throw new RuleViolation("NotAvailable");
+        bool Replace(LogisticsJobView job) => job.Source.Value != 0 && job.Key != key &&
+            (!regular || c.Action.Enabled && job.Destination == c.Action.Destination && job.ItemId == c.Action.ItemId);
+        if(existing<0 && l.Queue.Count>=64 && !l.Queue.Any(j=>Replace(j) && l.Trip?.JobKey!=j.Key))
+            throw new RuleViolation("LogisticsQueueFull");
         for(int i=l.Queue.Count-1;i>=0;--i)
-            if(l.Queue[i].Source.Value!=0 && l.Queue[i].Key!=key)
+            if(Replace(l.Queue[i]))
             {if(l.Trip?.JobKey==l.Queue[i].Key)l.Queue[i]=l.Queue[i] with {Enabled=false};else l.Queue.RemoveAt(i);}
         existing=l.Queue.FindIndex(j=>j.Key==key);
-        var job=new LogisticsJobView(key,0,default,default,c.Action.Enabled,existing>=0?l.Queue[existing].LastServed:0,c.Action.Source,c.Action.Destination,c.Action.ItemId);
+        var job=new LogisticsJobView(key,0,default,default,c.Action.Enabled,existing>=0?l.Queue[existing].LastServed:0,c.Action.Source,c.Action.Destination,c.Action.ItemId,c.Action.StockTarget);
         if(existing>=0)l.Queue[existing]=job;else l.Queue.Add(job);
         if(c.Action.Enabled)
         {if(c.Action.Destination.Value==_enterprises[l.Enterprise].Input)l.InboundEnabled=true;else l.Enabled=true;}

@@ -99,11 +99,16 @@ public sealed partial class AlgorithmicController
         {
             long input = recipe.Ingredients.Sum(i => i.Quantity * Volume(o,i.ItemId));
             long output = recipe.OutputQuantity * Volume(o,recipe.OutputItem);
-            long Trips(long cap) => (input+cap-1)/cap + (output+cap-1)/cap;
+            // Для повторяющегося подвоза мелкая партия может целиком войти
+            // в рюкзак, а запас на несколько смен потребует нескольких походов.
+            long batches = o.Economics.Workshops?.CyclePercent is null ? 1 : rules.StartBatches;
+            long Trips(long cap) => (input*batches+cap-1)/cap + (output*batches+cap-1)/cap;
             long saved = Trips(bag.Capacity)-Trips(rules.CartCapacity);
             long margin = recipe.OutputQuantity * BasePrice(o,recipe.OutputItem) - recipe.EnergyPerBatchMinor -
-                recipe.FullStaffTicks * recipe.RequiredStaff * _state.Settings.BaseWageMinor;
-            if (saved > 0 && margin > 0 && Reachable(o,dealer.Dealer))
+                WorkshopRules.Payroll(o.Economics.Workshops, _state.Settings.BaseWageMinor, recipe.FullStaffTicks * recipe.RequiredStaff);
+            bool repays = o.Economics.Workshops?.CyclePercent is null || saved * margin *
+                (rules.InvestmentHorizonTicks ?? 24000) / (batches * recipe.FullStaffTicks * Trips(bag.Capacity)) > rules.CartPriceMinor;
+            if (saved > 0 && margin > 0 && repays && Reachable(o,dealer.Dealer))
                 return At(o,dealer.Dealer,"BuyHandcart","FewerTrips",new(ActionKind.BuyHandcart));
         }
 
@@ -157,6 +162,9 @@ public sealed partial class AlgorithmicController
             if (paused is not null && funds > 0 && ProductionWorthRunning(o,e,paused.GroupId))
                 return One("ResumeProduction",recipe.Id,1,new(ActionKind.SetProductionEnabled,
                     Enterprise:e.Id,WorkshopId:paused.Id,Enabled:true));
+            if (o.Economics.Workshops?.CyclePercent is not null && funds > 0 && demand > 0 &&
+                _state.Settings.LogisticsEnabled && o.OwnLogistics.FirstOrDefault(l => l.EnterpriseId == e.Id) is { } system &&
+                ExtractionRoute(o,system,e,store,recipe) is { } supply) return supply;
             if (o.Unemployed < recipe.RequiredStaff && o.Participant.Position == store.Position &&
                 e.Enabled && e.Staff < recipe.RequiredStaff && WageCandidates(o).FirstOrDefault() is { } wage)
                 return wage;
@@ -237,7 +245,7 @@ public sealed partial class AlgorithmicController
         long cycle = recipe.FullStaffTicks * recipe.RequiredStaff / Math.Max(1,e.Staff);
         long staff = Math.Max(1,e.Workshops.Count(u => u.Enabled && u.RecipeId == recipe.Id));
         long batchVolume = recipe.Ingredients.Sum(i => i.Quantity*Volume(o,i.ItemId));
-        long cost = recipe.EnergyPerBatchMinor + recipe.FullStaffTicks * recipe.RequiredStaff * _state.Settings.BaseWageMinor;
+        long cost = recipe.EnergyPerBatchMinor + WorkshopRules.Payroll(o.Economics?.Workshops, _state.Settings.BaseWageMinor, recipe.FullStaffTicks * recipe.RequiredStaff);
         long room = FreeVolume(output)/(recipe.OutputQuantity*Volume(o,recipe.OutputItem));
         long sales = Math.Max(0,demand-Free(output,recipe.OutputItem))/recipe.OutputQuantity;
         if (rules.IndustrialPlanning)
@@ -246,8 +254,8 @@ public sealed partial class AlgorithmicController
             int people = Math.Clamp(e.Staff, recipe.MinimumStaff, recipe.RequiredStaff);
             long speed = Math.Max(1,o.Economics!.Workshops!.Productivity(people,recipe));
             cycle = (100 * recipe.FullStaffTicks + speed - 1) / speed;
-            cost = cycle * people * Math.Max(group.WageMinor,group.PendingWageMinor ?? group.WageMinor) +
-                recipe.FullStaffTicks * o.Economics.Workshops.ServiceMinorPerFullTick;
+            cost = WorkshopRules.Payroll(o.Economics.Workshops, Math.Max(group.WageMinor,group.PendingWageMinor ?? group.WageMinor), cycle * people) +
+                recipe.EnergyPerBatchMinor;
             // Последнюю частично востребованную партию тоже можно продать.
             sales = (Math.Max(0,demand-Free(output,recipe.OutputItem)) + recipe.OutputQuantity - 1)/recipe.OutputQuantity;
         }
@@ -289,6 +297,10 @@ public sealed partial class AlgorithmicController
                 if (pending > 0 && pending + Free(input,item) >= part.Quantity*staff) continue;
                 if (missing < Math.Min(limit,part.Quantity) && Free(input,item) >= part.Quantity*staff) continue;
             }
+            if (o.Economics?.Workshops?.CyclePercent is not null && o.OwnLogistics.Any(l =>
+                l.InboundEnabled && l.Trip is null && l.ReasonCode is "GroupingCargo" or "Ready" &&
+                l.Queue.Any(j => j.Enabled && j.Destination == input.Id && j.ItemId == item &&
+                    Free(Inventory(o,j.Source),item) >= part.Quantity))) continue;
             long q = Math.Min(limit,missing);
             Candidate? best = null;
             long unit = long.MaxValue;

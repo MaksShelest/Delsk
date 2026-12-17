@@ -13,6 +13,33 @@ public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
     // У исторических цехов пять мест. Новые профили задают предел всех рецептов одной линии.
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public int? StaffLimit { get; init; }
+    // При отсутствии коэффициента действуют прежние единицы, формулы и округление.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? CyclePercent { get; init; }
+
+    public long Duration(long ticks) => checked((ticks * (CyclePercent ?? 100) + 50) / 100);
+
+    // Исходная сетка ставок остаётся в сотых за базовый тик. Для работников цеха
+    // объявляем целую ставку за 100 тиков нового цикла, округлив её только один раз.
+    public long Rate100(long nominal) => CyclePercent is int percent
+        ? checked((long)(((Int128)nominal * 10000 + percent / 2) / percent))
+        : checked(nominal * 100);
+
+    public static long MarketRate(WorkshopRules? rules, EmploymentRole role, long nominal) =>
+        rules?.CyclePercent is null ? nominal :
+        role == EmploymentRole.Production ? rules.Rate100(nominal) : checked(nominal * 100);
+
+    public static long Payroll(WorkshopRules? rules, long nominal, long peopleTicks) =>
+        rules?.CyclePercent is null ? checked(nominal * peopleTicks) :
+        checked((long)(((Int128)rules.Rate100(nominal) * peopleTicks + 99) / 100));
+
+    public (long Paid, int Remainder) Accrue(long nominal, int staff, int remainder)
+    {
+        if (CyclePercent is null) return (checked(nominal * staff), 0);
+        Int128 sum = (Int128)Rate100(nominal) * staff + remainder;
+        return (checked((long)(sum / 100)), (int)(sum % 100));
+    }
+
     internal int Places => StaffLimit ?? 5;
 
     public int Productivity(int staff, RecipeDefinition recipe)
@@ -34,6 +61,8 @@ public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
     public static int Rate(int staff) => staff switch { 0 => 0, 1 => 25, 2 => 45, 3 => 65, 4 => 85, 5 => 100, _ => throw new ArgumentOutOfRangeException(nameof(staff)) };
     public void Validate()
     {
+        if (CyclePercent is not null && (CyclePercent is not (100 or 125 or 150) || StaffLimit is null))
+            throw new ArgumentException("Invalid industrial cycle");
         if (ServiceMinorPerFullTick is < 0 or > 10000) throw new ArgumentException("Invalid workshop service cost");
         if (StaffLimit is < 1 or > 100 || StaffLimit.HasValue && !RecipeStaffing)
             throw new ArgumentException("Workshop staff limit requires recipe staffing and 1..100 places");

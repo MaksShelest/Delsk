@@ -57,7 +57,7 @@ public sealed partial class AlgorithmicController
         long amount = part.Quantity;
         long volume = amount*Volume(o,item);
         long wage = _state.Settings.BaseWageMinor;
-        long net = recipe.OutputQuantity*BasePrice(o,recipe.OutputItem) - recipe.FullStaffTicks*recipe.RequiredStaff*wage - recipe.EnergyPerBatchMinor;
+        long net = recipe.OutputQuantity*BasePrice(o,recipe.OutputItem) - WorkshopRules.Payroll(o.Economics?.Workshops,wage,recipe.RequiredStaff*recipe.FullStaffTicks) - recipe.EnergyPerBatchMinor;
         long time = history.Volume == 0 ? 0 : history.OwnerTicks*volume/history.Volume;
         long manual = amount*o.Map.HarvestTicksPerUnit;
         long market = TravelTicks(o,input.Position,o.ProductionContent!.Terminal)*2 + o.Map.TradeWindowTicks;

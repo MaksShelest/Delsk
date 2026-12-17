@@ -21,6 +21,18 @@ public static class VNextLabEconomyProfile
             bool staffing = rules.Workshops?.RecipeStaffing == true;
             if (v.Version == 1 && !staffing) return r;
             var expected = ScenarioValidation.RecipeVariant(world.Recipes.Single(b => b.Id == v.BaseRecipe), v.Version);
+            if (rules.Workshops?.CyclePercent is not null)
+            {
+                var basis = world.Recipes.Single(b => b.Id == v.BaseRecipe);
+                var original = ScenarioValidation.RecipeVariant(basis with
+                    { FullStaffTicks = basis.BaseFullStaffTicks ?? basis.FullStaffTicks }, v.Version);
+                return original with
+                {
+                    Id = r.Id, BaseFullStaffTicks = original.FullStaffTicks,
+                    FullStaffTicks = rules.Workshops.Duration(original.FullStaffTicks),
+                    EnergyPerBatchMinor = checked(original.FullStaffTicks * rules.Workshops.ServiceMinorPerFullTick)
+                };
+            }
             if (staffing) return expected with
             {
                 Id = r.Id, EnergyPerBatchMinor = checked(expected.FullStaffTicks * rules.Workshops!.ServiceMinorPerFullTick)
@@ -64,7 +76,7 @@ public static class VNextLabEconomyProfile
         ["cycle-150-wage-10-sputnik-675"] = (150, 10, 67_500),
     };
 
-    internal static bool Contains(string id) => id is RealEconomyV14.ProfileId or RealEconomyV13.ProfileId or RealEconomyV12.ProfileId or RealEconomyV11.ProfileId or RealEconomyV1.ProfileId or CustomId or DemandId or DevelopmentId or CombinedId ||
+    internal static bool Contains(string id) => id is RealEconomyV15.ProfileId or RealEconomyV14.ProfileId or RealEconomyV13.ProfileId or RealEconomyV12.ProfileId or RealEconomyV11.ProfileId or RealEconomyV1.ProfileId or CustomId or DemandId or DevelopmentId or CombinedId ||
         id.StartsWith("vnext-lab-e2-", StringComparison.Ordinal) &&
         id.EndsWith("-1", StringComparison.Ordinal) && Rebalancing.ContainsKey(id[13..^2]);
 

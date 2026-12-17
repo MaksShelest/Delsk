@@ -28,7 +28,7 @@ public sealed class IndustrialProfileTests
             Assert.True(level.InputCapacity >= recipe.Ingredients.Sum(i => items[i.ItemId].UnitVolume * i.Quantity));
             Assert.True(level.OutputCapacity >= output.UnitVolume * recipe.OutputQuantity);
             long inputs = recipe.Ingredients.Sum(i => items[i.ItemId].BasePriceMinor * i.Quantity);
-            long payroll = level.WageMinor * recipe.RequiredStaff * recipe.FullStaffTicks;
+            long payroll = WorkshopRules.Payroll(world.Rules.Workshops, level.WageMinor, recipe.RequiredStaff * recipe.FullStaffTicks);
             Assert.True(recipe.OutputQuantity * output.BasePriceMinor > inputs + payroll + recipe.EnergyPerBatchMinor, recipe.Id);
         }
     }
@@ -47,7 +47,7 @@ public sealed class IndustrialProfileTests
         var replay = GameSession.Replay(scenario, [.. game.CommandTape], game.Engine.Tick);
         Assert.Equal(game.Engine.ComputeStateHash(), copy.Engine.ComputeStateHash());
         Assert.Equal(game.Engine.ComputeStateHash(), replay.Engine.ComputeStateHash());
-        Assert.Equal(RealEconomyV14.ProfileId, scenario.EconomyProfileId);
+        Assert.Equal(RealEconomyV15.ProfileId, scenario.EconomyProfileId);
         Assert.Equal(32, scenario.Population);
         var earlier = EconomyCatalog.ForNewGame(MobileEquipmentI4Tests.Profile(), 2);
         Assert.Equal(RealEconomyV11.ProfileId, earlier.Id);

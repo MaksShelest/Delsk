@@ -61,7 +61,7 @@ public static class TutorialGuide
             var groupId = line?.GroupId.Value ?? enterprise.Id.Value;
             int staff = line?.Staff ?? enterprise.Staff;
             var group = view.Employment.FirstOrDefault(g => g.Id.Value == groupId && g.Role == EmploymentRole.Production);
-            var cost = group is null ? "" : L(" Ставка ", " Wage ") + Money(group.WageMinor) + ".";
+            var cost = group is null ? "" : L(" Ставка ", " Wage ") + Money((long)PlayerText.Wage100(group.WageMinor,group.Role,view.Economy?.Workshops)) + L(" за 100 тиков.", " per 100 ticks.");
             return L($"Штат {staff} из {recipe.RequiredStaff}, минимум {recipe.MinimumStaff}.",
                 $"Staff {staff} of {recipe.RequiredStaff}, minimum {recipe.MinimumStaff}.") + cost + " ";
         }
@@ -135,8 +135,8 @@ public static class TutorialGuide
                 L("Проверьте входной склад и место на выходе. Подтвердите запуск и включите ход времени.",
                     "Check inputs and output space. Confirm the start and run time."), "production", "plant", building?.Position),
             Lesson.Staff => new(L("Дождитесь найма", "Wait for hiring"), Staff() +
-                L("Найм идёт постепенно. Работников привлекает ставка за рабочий тик. Если поднять её, расходы вырастут после задержки.",
-                    "Hiring takes time. Pay per working tick attracts workers. A raise adds costs after a delay."), "workers", "plant", building?.Position),
+                L("Найм идёт постепенно. Работников привлекает ставка за 100 рабочих тиков. Если поднять её, расходы вырастут после задержки.",
+                    "Hiring takes time. Pay per 100 working ticks attracts workers. A raise adds costs after a delay."), "workers", "plant", building?.Position),
             Lesson.Batch => new(L("Выпустите первую партию", "Complete a batch"), Recipe() + Staff() +
                 L("До окончания работы продукция недоступна. При простое проверьте сырьё, оплату и место для готовых товаров.",
                     "Goods are unavailable until the batch finishes. If idle, check inputs, payroll and free space for goods."), "problems", "plant", building?.Position),

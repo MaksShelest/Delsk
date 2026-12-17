@@ -176,19 +176,19 @@ public partial class WoodworkingTabletPresenter : VBoxContainer
                 _=>(L("Ожидание производства","Waiting to produce"),L("Проверьте сырьё, работников и условия выбранного цеха.","Check materials, workers and the selected workshop."),"69766e")
             };
         string Money(decimal amount)=>PlayerText.Money(amount,_language);
-        decimal service=rules is null?recipe.EnergyPerBatchMinor:(decimal)rules.ServiceMinorPerFullTick*recipe.FullStaffTicks;
-        decimal direct=(decimal)full*group.WageMinor*recipe.FullStaffTicks+service;
-        _cost.Text=L("Ставка ","Wage ")+Money(group.WageMinor)+L(" · партия при полном штате ≈ "," · full crew per batch ≈ ")+Money(direct)+
+        decimal service=rules?.CyclePercent is not null || rules is null?recipe.EnergyPerBatchMinor:(decimal)rules.ServiceMinorPerFullTick*recipe.FullStaffTicks;
+        decimal direct=(decimal)full*PlayerText.Wage100(group.WageMinor,group.Role,rules)*recipe.FullStaffTicks/100+service;
+        _cost.Text=L("Ставка ","Wage ")+PlayerText.Pay(group.WageMinor,_language,group.Role,rules)+L(" · партия при полном штате ≈ "," · full crew per batch ≈ ")+Money(direct)+
             L(" · доступно "," · available ")+Money(view.AvailableCashMinor)+(direct>view.AvailableCashMinor?L(" · есть риск простоя"," · risk of stoppage"):"");
         _cost.TooltipText=L("Оценка для следующей партии при полном штате. Включает зарплату и услугу производства. Сырьё и перевозка оплачиваются отдельно.",
             "Next batch with a full crew, including wages and production service. Goods and transport cost extra.");
         _figures.Text=L("Всё хозяйство с начала игры · поступило от продаж ","Business since start · receipts from goods sold ")+Money(view.GoodsSalesMinor)+
             L(" · все списания со счёта "," · all account debits ")+Money(view.PersonalAccount?.ExpensesMinor??0)+"\n"+
             L("Выбранный цех · готовых партий ","Selected workshop · completed batches ")+(active?.CompletedBatches??e.CompletedBatches)+
-            L(" · услуга на партию "," · service per batch ")+Money(service)+(active?.BatchWageMinor is long fixedPay?L(" · ставка начатой партии "," · current batch wage ")+Money(fixedPay):"");
+            L(" · услуга на партию "," · service per batch ")+Money(service)+(active?.BatchWageMinor is long fixedPay?L(" · ставка начатой партии "," · current batch wage ")+PlayerText.Pay(fixedPay,_language,group.Role,rules):"");
         _glossary.Text=_cost.TooltipText+"\n"+L("Штат — работники этого цеха. Для старта нужно ","Crew means workers in this workshop. Start with ")+minimum+
-            L(", для полной скорости — ",", reach full speed at ")+full+L(". Наём идёт постепенно. Ставка — оплата одного работника за шаг работы.",
-                ". Hiring takes time. Pay is per worker per work step.")+"\n"+
+            L(", для полной скорости — ",", reach full speed at ")+full+L(". Наём идёт постепенно. Ставка — оплата одного работника за 100 тиков работы.",
+                ". Hiring takes time. Pay is per worker per 100 work ticks.")+"\n"+
             L("Партия — один выпуск по рецепту. Сырьё списывается при старте. Все цеха делят склад. Резерв по договору нельзя забрать.",
                 "One batch is one recipe run. Materials are used at the start. All workshops share storage. Contract holds cannot be taken.")+"\n"+
             L("Списания включают покупки и переводы в расчёт по договорам. По этим суммам нельзя определить прибыль отдельного цеха.",

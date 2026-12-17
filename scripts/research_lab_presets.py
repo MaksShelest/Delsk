@@ -346,3 +346,51 @@ def previous_guides():
     return {key:dict(description=title,hypothesis=hypothesis,metrics=metrics,
                      interpretation='Сопоставляйте одинаковые seed и отмечайте различия карты и правил.')
             for key,(title,hypothesis,metrics) in notes.items()}
+
+
+def production_plans(profile):
+    """Фиксируем специализации в обеих ветках, включая владельца."""
+    if profile['id'] != 'real-economy-v1-5':
+        raise ValueError('Для E5.6.2 нужна экономика 1.5')
+    world = profile['world']
+    car = next(i for i, m in enumerate(world['rules']['fleet']['models']) if m['id'] == 'sputnik20')
+    machine = next(i for i, m in enumerate(world['equipmentTypes']) if m['id'] == 'extract_forest')
+    plans, guides = [], {}
+
+    def add(key, title, path, values, description, hypothesis, metrics, interpretation):
+        plan = city_plan('e562-'+key, 'E5.6.2 · '+title, ticks=3000, npcs=6)
+        plan.update(economy=profile['id'], startingIndustry='food',
+                    opening=dict(mode='manual', frozen=['food', 'dairy', 'materials', 'dairy',
+                                                       'woodworking', 'woodworking', 'materials']),
+                    factors=[dict(path=path, values=values)], design=dict(version=1, economy={},
+                    actors=[dict(actorId=i, template='Medium', settings={}) for i in range(2, 8)]))
+        plans.append(plan)
+        guides[plan['id']] = dict(description=description, hypothesis=hypothesis,
+                                  metrics=metrics, interpretation=interpretation)
+
+    add('profiles', 'Сравнение экономики 1.4 и 1.5', 'profile', ['real-economy-v1-4', profile['id']],
+        'Два профиля на Длинном тракте v3 с семью одинаково распределёнными отраслями.',
+        'Регулярный подвоз и более длинная партия сократят время без сырья.',
+        'Загрузка, выпуск, оплаченные продажи, занятость и инвестиции.',
+        'Сопоставьте выпуск и поступления при том же seed. Это совокупный эффект профиля.')
+    add('cycle', 'Длительность производственного цикла', 'world.rules.workshops.cyclePercent', [100, 125, 150],
+        'Длительность в процентах базовой. Ставка цеха изменяется обратно пропорционально.',
+        'При дефиците сырья длинная партия удержит работников при близком выпуске.',
+        'Загрузка, мощность, выпуск, оплата труда за партию, спрос жителей.',
+        'Рост процента при меньшем выпуске может объясняться одной длительностью.')
+    add('supply', 'Пропускная способность снабжения', 'world.rules.enterpriseSupply.continuous.targetBatches', [0, 2, 5],
+        'Автоматический запас и две фиксированные цели в партиях.',
+        'Упреждающая отправка уменьшит простои из-за задержки поставок.',
+        'Потребность, поступления, расход, ожидание и оборотные средства.',
+        'Проверьте каждый обязательный компонент и свободное место приёмки.')
+    add('truck', 'Эффективность транспорта', f'world.rules.fleet.models.{car}.capacityVolume', [80, 100, 120],
+        'Три вместимости Спутника при неизменной цене.',
+        'На дальнем маршруте полный кузов позволит реже ездить за тем же объёмом.',
+        'Оборот, заполнение, ожидание, доставленный объём и расходы.',
+        'Сравнивайте действующие маршруты. Без покупки машины эффект не определён.')
+    add('extraction', 'Производительность добывающей техники', f'world.equipmentTypes.{machine}.levels.0.cycleTicks', [2, 3, 4],
+        'Длительность цикла лесной техники первого уровня.',
+        'Замедление добычи снизит выпуск там, где автомобиль успевает вывозить сырьё.',
+        'Потенциал, добыча, время полного накопителя, объём поставок и выпуск.',
+        'При длительном ожидании вывоза дополнительная скорость может не окупиться.')
+    return plans, guides

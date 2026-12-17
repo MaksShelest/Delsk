@@ -204,6 +204,10 @@ def final_actor(folder, actor):
         actor in (ident(r['terms']['buyer']), ident(r['terms']['seller'])) for r in n['revisions'])]
     offers = [offer for offer in city.get('labor', {}).get('offers', []) if ident(offer['owner']) == actor]
     groups = owned(state['employmentGroups'])
+    percent = ((scenario.get('economy') or {}).get('workshops') or {}).get('cyclePercent', 100)
+    for group in groups:
+        scale = percent if group.get('role') == 'Production' else 100
+        group['wagePer100Minor'] = (group['wageMinor'] * 10000 + scale//2) // scale
     return dict(available=True, tick=state['tick'], stateHash=summary.get('stateHash'),
                 participants=[ident(p['id']) for p in people], person=person, account=account,
                 capital=next((d['capital'] for d in diagnostic.get('participants', []) if d['actor']==actor), None),

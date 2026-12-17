@@ -67,13 +67,14 @@ public sealed partial class SimulationEngine
                 var plan = job.Source.Value!=0 ? TransportPlan(l,job) : input ? InboundLogisticsPlan(l, job.InboundSource.Value) :
                     OutputLogisticsPlan(l, job.ContractId, job.OwnDestination.Value) with { OwnDestination = job.OwnDestination.Value, GoodsSource = l.Source };
                 bool urgent = shortage;
+                long slack = long.MaxValue;
                 if (ContinuousSupply is { } rules && plan.OwnDestination != 0 &&
                     _enterprises.Values.FirstOrDefault(e => e.Input == plan.OwnDestination) is { } receiver)
                 {
-                    (plan, urgent) = BufferedRoute(l, job, plan, receiver, rules);
+                    (plan, urgent, slack) = BufferedRoute(l, job, plan, receiver, rules);
                 }
                 int priority = job.ContractId != 0 ? 0 : input ? (urgent ? 1 : 3) : 2;
-                long deadline = job.ContractId != 0 ? _deliveryContracts[plan.Index].DeadlineTick : long.MaxValue;
+                long deadline = job.ContractId != 0 ? _deliveryContracts[plan.Index].DeadlineTick : slack;
                 candidates.Add((job, plan with { JobKey = job.Key }, priority, deadline));
             }
             catch (RuleViolation ex) { reason = ex.ReasonCode; }
@@ -98,6 +99,9 @@ public sealed partial class SimulationEngine
             throw new InvalidOperationException("Invalid logistics queue");
         foreach (var j in l.Queue)
         {
+            if (j.StockTarget is { } target && (!target.Valid || EconomyRules.Workshops?.CyclePercent is null ||
+                j.Source.Value == 0 || j.Destination.Value != _enterprises[l.Enterprise].Input))
+                throw new InvalidOperationException("Invalid route stock target");
             long contract = j.ContractId, destination = j.OwnDestination.Value, source = j.InboundSource.Value;
             if(j.Source.Value!=0)
             {if(!TransportSource(l.Owner,j.Source.Value) || !_buildings.Values.Any(b=>b.Owner==l.Owner && b.Input==j.Destination.Value) || j.Key!=TransportKey(j.Source.Value,j.Destination.Value,j.ItemId) || j.LastServed<0 || j.LastServed>l.DispatchCount)throw new InvalidOperationException("Invalid transport job");continue;}

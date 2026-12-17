@@ -64,6 +64,9 @@ def economy_fields(profile):
     content = w['rules']['productionContent']
     for i, item in enumerate(content['imports']):
         add(1, f'rules.productionContent.imports.{i}', 'package refreshTicks unitPriceMinor', 'Импорт · '+item['itemId'])
+    add(2, 'rules.workshops', 'cyclePercent')
+    if 'rules.workshops.cyclePercent' in rows:
+        rows['rules.workshops.cyclePercent']['range'] = [100, 150]
     base = {r['recipeId'] for r in content['versions'] if r['version'] == 1}
     for i, r in enumerate(w['recipes']):
         if r['id'] not in base:
@@ -73,7 +76,8 @@ def economy_fields(profile):
         fields = 'requiredStaff' if staffing else 'energyPerBatchMinor minimumStaff'
         if staffing and workshops.get('staffLimit'):
             fields += ' minimumStaff'
-        add(2, f'recipes.{i}', 'fullStaffTicks outputQuantity '+fields, r['id'])
+        duration = 'baseFullStaffTicks' if 'baseFullStaffTicks' in r else 'fullStaffTicks'
+        add(2, f'recipes.{i}', duration+' outputQuantity '+fields, r['id'])
         if staffing:
             for key in fields.split():
                 rows[f'recipes.{i}.{key}']['range'] = [1, workshops.get('staffLimit', 5)]
@@ -88,6 +92,8 @@ def economy_fields(profile):
                 path = f'{section}.{i}.levels.{j}'
                 outputs = level.get('outputByResource', [])
                 add(group, path, ' '.join(k for k in keys.split() if level.get(k) and not (outputs and k == 'cycleQuantity')), title)
+                if section == 'buildingTypes' and kind.get('kind') == 'Production' and level.get('wageMinor'):
+                    rows[path+'.wageMinor']['production'] = True
                 for n, material in enumerate(outputs):
                     add(group, path+f'.outputByResource.{n}', 'quantity', title+' → '+material['itemId'])
                 for n, material in enumerate(level.get('materials', [])):
@@ -174,6 +180,8 @@ def apply_design(plan, combination, economy, controllers, model):
     catalog = economy_fields(economy)
     economy['id'] = 'vnext-lab-custom-1'
     for path, value in changes.items():
+        if path == 'rules.workshops.cyclePercent' and value not in (100, 125, 150):
+            raise ValueError('Для длительности партии доступны 100, 125 и 150 процентов')
         if path not in catalog or (type(value) is not bool if isinstance(catalog[path]['value'], bool)
                                    else not integer(value, 0, 10**9)):
             raise ValueError('Неизвестный параметр или значение экономики: '+path)

@@ -370,7 +370,7 @@ public sealed partial class SimulationEngine
             long volume = recipe.Ingredients.Sum(i => checked(i.Quantity * _items[i.ItemId].UnitVolume));
             batches = Math.Min(rules.StartBatches, level.InputCapacity / volume);
             if (batches < 1) throw new RuleViolation("NoCapacity");
-            operating = checked(batches * (recipe.RequiredStaff * level.WageMinor * recipe.FullStaffTicks + recipe.EnergyPerBatchMinor));
+            operating = checked(batches * (WorkshopRules.Payroll(EconomyRules.Workshops, level.WageMinor, recipe.RequiredStaff * recipe.FullStaffTicks) + recipe.EnergyPerBatchMinor));
         }
         foreach (var ingredient in recipe.Ingredients) Add(ingredient.ItemId, checked(batches * ingredient.Quantity), false);
         if (EconomyRules.StartingSpecializations?.Opening is not null)

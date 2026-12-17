@@ -148,6 +148,9 @@ public sealed partial class SimulationEngine
         if (Roads is not null && l.VehicleId != 0)
         {
             if (t.State != "FetchingEmpty" || ResolveFreightPickup(l,t,f)) AdvanceRoadFreight(l);
+            if (_flowsObserved is not null && l.Trip is { } updated &&
+                _flowsObserved.TryGetValue(l.Enterprise, out var plant) && f.Destination.Value == _enterprises[l.Enterprise].Input)
+                plant.Input(t.ItemId).Distance += Math.Abs(updated.Position.X - t.Position.X) + Math.Abs(updated.Position.Z - t.Position.Z);
             return;
         }
         int index=t.PathIndex,segment=t.SegmentTicks;
@@ -236,6 +239,7 @@ public sealed partial class SimulationEngine
         if(t.State=="Finishing")
         {
             if(l.Group.PendingWage is not null){l.Group.PayEffectiveTick=checked(Tick+1);l.Group.AttractionEffectiveTick=Math.Max(Tick+1,l.Group.AttractionEffectiveTick??0);}
+            if (_flowsObserved is not null) ObserveFreight(l, t, f);
             l.Trip=null;++l.Completed;l.Reason="Ready";Emit("LogisticsTripCompleted",l.Owner,t.Id,t.ItemId,t.Quantity,paid);
         }
         else l.Trip=t with {WagesPaidMinor=paid};

@@ -158,6 +158,7 @@ public sealed partial class SimulationEngine
         try
         {
             StepPhaseBoundary?.Invoke(-1);
+            if (_flowsObserved is not null) { BeginFlowTick(); ObserveLegs(); }
             _motionAttempts.Clear();
             ++Tick; _phase = 0; AdvanceFleet(); AdvanceStorageConstruction(); AdvanceWorkshopInstallations(); AdvanceProductionContent(); AdvanceOverflow(); AdvanceResourceIntervals(); MaintainRoadFreightTimes(); ApplyWages();
             var due = _pending.Where(c => c.NotBeforeTick <= Tick).ToArray();
@@ -193,7 +194,9 @@ public sealed partial class SimulationEngine
             StepPhaseBoundary?.Invoke(7);
             _phase = 8; AdvanceElections();
             StepPhaseBoundary?.Invoke(8);
-            _phase = 9; AdvanceCityStage(); RefreshTimedMoveEstimates(); ValidateInvariants(); Emit("TickCommitted"); StepPhaseBoundary?.Invoke(9);
+            _phase = 9; AdvanceCityStage(); RefreshTimedMoveEstimates(); ValidateInvariants(); Emit("TickCommitted");
+            if (_flowsObserved is not null) EndFlowTick();
+            StepPhaseBoundary?.Invoke(9);
         }
         finally { _stepping = false; }
     }

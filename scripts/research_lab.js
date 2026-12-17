@@ -688,7 +688,7 @@ const actorTimeMetrics={
   ['no_input','Цеха без сырья','цеха'],['no_output_space','Цеха без места для выпуска','цеха'],
   ['industrial_xp','Промышленный опыт','XP'],['production_level','Максимальный уровень цеха','уровень']],
  labor:[['headcount','Нанятые работники','человек'],['worker_capacity','Вместимость рабочих групп','места'],
-  ['funded_vacancies','Финансируемые вакансии','места'],['wage_rate_minor','Средняя ставка занятых','монеты/тик'],
+  ['funded_vacancies','Финансируемые вакансии','места'],['wage_rate_minor','Средняя ставка занятых','монеты/100 тиков'],
   ['wage_paid_minor','Выплаты труда с личного счёта','монеты',true]],
  strategy:[['actions','Отправленные команды','команды',true],['selected_goals','Решения с действиями','решения',true],
   ['rejected_commands','Отклонённые команды','команды',true],['alternatives','Записанные варианты (включая отсеянные)','варианты',true]],
@@ -1103,6 +1103,75 @@ function drawLines(canvas,lines,xTitle,yTitle){
  }
  ctx.fillStyle='#a39e94';ctx.fillText(xTitle+'  '+minX+'–'+maxX,58,16);ctx.fillText(yTitle,w-220,16);
 }
+// По одному предприятию и компоненту. Показатели окон доступны и в компактном отчёте.
+function showPerformance(root,windows){
+ if(!windows?.length)return;
+ const plants=new Map(),num=x=>x==null?'—':Number(x).toLocaleString('ru-RU',{maximumFractionDigits:1});
+ const cash=n=>n==null?'—':money(n);
+ const names={wood:'Древесина',milk:'Молоко',stone:'Камень',grain:'Зерно',flour:'Мука',iron_ore:'Железная руда',plank:'Доски',gravel:'Щебень'};
+ const causes={NoInputs:'Нехватка сырья',NoStaff:'Нехватка работников',NoMoney:'Нехватка денег',NoOutputSpace:'Склад заполнен',
+  UserPaused:'Остановлено вручную',ResourceDepleted:'Ресурс истощён',Transport:'Машина не успевает',Extraction:'Добыча ниже потребности',
+  BufferFull:'Ожидание вывоза',AwaitingDelivery:'Ожидание поставки',InsufficientData:'Мало наблюдений',Working:'Работа',ConstructionInProgress:'Строительство'};
+ for(const w of windows){
+  const key='№'+w.actor+' · предприятие '+w.enterprise;
+  if(!plants.has(key))plants.set(key,[]);
+  plants.get(key).push(w);
+ }
+ const block=document.createElement('details');
+ block.className='production-flow';
+ block.innerHTML='<summary>Эффективность производства и снабжения</summary><div class="button-row"></div><div class="flow-report"></div>';
+ root.append(block);
+ const report=block.lastElementChild;
+ function picker(label,items){
+  const box=document.createElement('label'),select=document.createElement('select');
+  box.textContent=label+' ';box.append(select);
+  block.querySelector('.button-row').append(box);
+  for(const name of items)select.add(new Option(name,name));
+  return select;
+ }
+ const plant=picker('Владелец',[...plants.keys()].sort()),component=picker('Сырьё',[]);
+ const metrics=picker('Показатель',['Потребность и поступление','Загрузка, %','Добыча и доставка','Причины остановки, тики','Транспорт, %','Оборот машины, тики']);
+ const colors=['#d4b483','#6bd6ba','#8cb7fa','#ef9f95','#b8a1e2','#93c5d3'];
+ function draw(){
+  const records=plants.get(plant.value),rows=records.map(w=>({...w,...w.inputs[component.value]}));
+  const stops=[...new Set(rows.flatMap(r=>Object.keys(r.stops)))];
+  const series=[
+   [['required100','Потребность'],['received100','Поступление'],['consumed100','Расход']],
+   [['load','С продвижением партии'],['technical','По мощности']],
+   [['potentialExtraction100','Возможная добыча'],['extracted100','Фактическая добыча'],['delivered100','Автоподвоз']],
+   stops.map(s=>[s,causes[s]??s]),[['payloadPct','Заполнение машины'],['fillPct','Заполнение накопителя']],
+   [['turnover','Средний полный рейс']]
+  ][metrics.selectedIndex];
+  const value=(r,k)=>metrics.selectedIndex===3?r.stops[k]??0:r[k];
+  const max=rows.reduce((m,r)=>Math.max(m,...series.map(([k])=>value(r,k)??0)),1);
+  const recent=rows.slice(-60);
+  const chart=recent.map(r=>'<div class="flow-period"><strong>До тика '+esc(r.end)+'</strong>'+series.map(([k,label],i)=>{
+   const v=value(r,k);
+   return '<div title="'+esc(label)+'"><i style="background:'+colors[i%colors.length]+';width:'+((v??0)*100/max)+'%"></i><b>'+num(v)+'</b></div>';
+  }).join('')+'</div>').join('');
+  const legend=series.map(([,label],i)=>'<span style="color:'+colors[i%colors.length]+'">● '+esc(label)+'</span>').join('　');
+  const note=['Штук за 100 тиков предприятия при полном штате и по факту.','Доля тиков с работой и выполненная доля полного объёма работы.',
+   'Штук за 100 тиков. Добыча владельца по выбранному ресурсу.','По одной непосредственной причине на тик цеха.',
+   'По принятым грузам и занятости накопителя во времени.','От отправки до завершения, включая пустой подход и обработку.'][metrics.selectedIndex];
+  report.innerHTML='<p>'+note+' Последние '+recent.length+' окн. Прочерк означает отсутствие измерения.</p><p>'+legend+
+   '</p><div class="flow-plot">'+chart+'</div>'+
+   table(['До тика','Ограничение','Загрузка, %','Мощность, %','Выпуск','Изм. / 100 т.','Рейсы','Оборот','Кузов, %','Полный бункер, т.'],
+    recent.map(r=>[r.end,esc(causes[r.constraint]??r.constraint),num(r.load),num(r.technical),r.output,num(r.outputChange100),
+     num(r.trips),num(r.turnover),num(r.payloadPct),num(r.fullTicks)]))+
+   '<details><summary>Партия, затраты и оплаченный сбыт</summary><p>Монеты. Труд и энергия в среднем за полностью наблюдавшуюся партию. Инвестиции, логистика и продажи относятся к владельцу. Изменение выпуска между окнами не доказывает эффект покупки.</p>'+
+   table(['До тика','Цикл, т.','Ставка / 100 т.','Труд','Энергия','Инвестиции','Логистика','Сбыт'],recent.map(r=>[r.end,
+    esc(Object.entries(r.cycles).map(([k,v])=>k+' · '+v).join(', ')),num(r.wage100),cash(r.batchLaborMinor),
+    cash(r.batchEnergyMinor),cash(r.ownerInvestmentMinor),cash(r.ownerLogisticsMinor),cash(r.ownerSalesMinor)]))+'</details>';
+ }
+ function choose(){
+  component.replaceChildren();
+  for(const key of new Set(plants.get(plant.value).flatMap(w=>Object.keys(w.inputs))))component.add(new Option(names[key]??key,key));
+  draw();
+ }
+ plant.onchange=choose;component.onchange=metrics.onchange=draw;
+ block.ontoggle=()=>{if(block.open&&!component.options.length)choose();};
+}
+
 function paintEconomy(){
  const data=lastReport;if(!data)return;
  const samples=data.samples||[],live=samples.length?samples[samples.length-1]:{},pick=(a,b)=>a!=null?a:b;
@@ -1126,7 +1195,9 @@ function paintEconomy(){
  const recent=data.events?.recent?.length?data.events.recent:(live.recentEvents||[]);
  const industry=(data.industrial??[]).map((s,i)=>'<details '+(i===0||i===2?'open':'')+'><summary>'+esc(s.title)+'</summary><p>'+esc(s.note)+'</p>'+
   table(s.headers,s.rows.map(row=>row.map(v=>esc(v??'—'))))+'</details>').join('');
- $('economy-report').innerHTML=body+industry+elections;$('npc-report').innerHTML=npc+(recent.length?'<h3>Последние события</h3>'+recent.map(e=>'<p>Тик '+esc(e.tick)+' · '+esc(e.type)+' · участник '+esc(e.actor??'—')+' · '+esc(e.reason||e.item||'')+'</p>').join(''):'');
+ $('economy-report').innerHTML=body+'<div id="production-report"></div>'+industry+elections;
+ showPerformance($('production-report'),data.performance);
+ $('npc-report').innerHTML=npc+(recent.length?'<h3>Последние события</h3>'+recent.map(e=>'<p>Тик '+esc(e.tick)+' · '+esc(e.type)+' · участник '+esc(e.actor??'—')+' · '+esc(e.reason||e.item||'')+'</p>').join(''):'');
 
 }
 async function loadEconomy(){
@@ -1379,7 +1450,7 @@ function openingSettings(){
   bonus:$('opening-bonus').checked,pinFirst:$('opening-pin').checked,...(frozenIndustries.length?{frozen:frozenIndustries}:{})};
 }
 function refreshOpening(){
- const active=cityBase()==='real-economy-v1-4'&&$('city-profile').value!=='historical';
+ const active=['real-economy-v1-4','real-economy-v1-5'].includes(cityBase())&&$('city-profile').value!=='historical';
  $('opening-options').hidden=!active;
  $('opening-cap').disabled=!$('opening-bonus').checked;
  $('opening-status').textContent=frozenIndustries.length?' · состав закреплён':'';
@@ -1647,7 +1718,7 @@ function buildCityPlan(){
  plan.timeoutSeconds=activeLimit();
  if($('city-profile').value==='custom')plan.economyName=profileLabel('custom');
  if(!historical)plan.startingIndustry=$('city-industry').value;
- if(!historical&&plan.economy==='real-economy-v1-4')plan.opening=openingSettings();
+ if(!historical&&['real-economy-v1-4','real-economy-v1-5'].includes(plan.economy))plan.opening=openingSettings();
  const interval=$('city-inspection-interval').value;
  if(interval!=='')plan.inspectionInterval=integer(interval,1,ticks,'Интервал точек 3D');
  const recovery=$('city-recovery-interval');

@@ -256,3 +256,11 @@ main>header{height:auto;min-height:64px;padding-block:10px;flex-wrap:wrap;backgr
  #city-form .design-group details,#city-form .npc-block .categories{margin-left:0;padding-inline:7px}
  #city-form .plan-row label{flex-basis:100%}
 }
+
+.production-flow .button-row { margin: 18px 0; gap: 18px; flex-wrap: wrap; }
+.production-flow select { display:block; margin-top:6px; }
+.flow-plot { display:flex; gap:14px; overflow-x:auto; padding-bottom:15px; }
+.flow-period { padding:14px; background:var(--bg); border:1px solid var(--line); border-radius:8px; flex:1 0 170px; }
+.flow-period div { display:grid; grid-template-columns:1fr 54px; align-items:center; margin-top:12px; }
+.flow-period i { height:10px; border-radius:2px; }
+.flow-period b { font-variant-numeric:tabular-nums; text-align:right; }
