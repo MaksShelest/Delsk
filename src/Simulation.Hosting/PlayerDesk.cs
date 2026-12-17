@@ -82,7 +82,7 @@ public static class PlayerDesk
             new(seen.MarketOffers, seen.OwnMarketBids, seen.OwnMarketAllocations, seen.MarketRules, engine.PublicShops()),
             seen.OwnEquipment, seen.OwnDeliveryContracts, seen.BuyOffers, seen.OwnSupplyRequests, seen.City)
             { Services=engine.ServicesOf(actor),PersonalAccount=engine.AccountOf(actor),Roads=engine.RoadsOf(actor),Fleet=engine.FleetOf(actor),ProductionContent=engine.ProductionContentOf(actor),Development=engine.DevelopmentOf(actor),Demolition=engine.DemolitionOf(actor),Storage=engine.HasGroundStorage?engine.StorageOf(actor):null,Resources=seen.Resources,Transfers=engine.TransfersOf(actor),Blocked=engine.BlockedCells(),Negotiations=seen.Negotiations,TradingParticipants=seen.TradingParticipants,PurchaseGuides=[..seen.OwnMarketAllocations.Where(a=>a.Buyer==actor && a.ClosedTick is null).Select(a=>engine.NavigatePurchase(actor,a.Id))],ProvincialProgram=engine.ProvincialProgramOf(actor),Handcart=engine.HandcartOf(actor),
-                Retail=engine.RetailOf(actor),Performance=engine.ProductionOf(actor),CityDemand=seen.CityDemand,ProvincialPickup=engine.ProvincialPickupOf(actor),GoodsSalesMinor=engine.GoodsSalesMinor(actor) };
+                Community=engine.Community(),Retail=engine.RetailOf(actor),Performance=engine.ProductionOf(actor),CityDemand=seen.CityDemand,ProvincialPickup=engine.ProvincialPickupOf(actor),GoodsSalesMinor=engine.GoodsSalesMinor(actor) };
     }
 }
 
@@ -93,6 +93,7 @@ public record PlayerView(long Tick, ParticipantView Participant, long CashMinor,
     BuyOfferView[]? BuyOffers = null, SupplyRequest[]? SupplyRequests = null, CityEconomy? City = null)
 {
     public RetailView? Retail { get; init; }
+    public CommunityView? Community { get; init; }
     public ProductionFlow[] Performance { get; init; } = [];
     public DevelopmentObservation? Development {get;init;}
     public FleetObservation? Fleet {get;init;}
@@ -747,6 +748,11 @@ public static class PlayerText
     {
         if(itemId is "stone" or "iron_ore" or "copper_ore" or "sand")return itemId switch {"stone"=>Local(language,"Камень","Stone"),"iron_ore"=>Local(language,"Железная руда","Iron ore"),"copper_ore"=>Local(language,"Медная руда","Copper ore"),_=>Local(language,"Песок","Sand")};
         var additional = itemId switch {
+            "oil"=>("Нефть","Oil"),"coal"=>("Уголь","Coal"),"quartz"=>("Кварц","Quartz"),
+            "bauxite"=>("Бокситы","Bauxite"),"lubricant"=>("Машинное масло","Machine oil"),
+            "box"=>("Коробка","Box"),"aluminum"=>("Алюминий","Aluminum"),"plastic"=>("Пластик","Plastic"),
+            "spare"=>("Запчасть","Spare part"),"chip"=>("Микросхема","Microchip"),"board"=>("Электронная плата","Circuit board"),
+            "controller"=>("Блок управления","Control unit"),"electronics"=>("Бытовая электроника","Consumer electronics"),
             "coke"=>("Кокс","Coke"), "soda"=>("Сода","Soda"), "limestone"=>("Известняк","Limestone"),
             "cement"=>("Цемент","Cement"), "bitumen"=>("Битум","Bitumen"), "steel"=>("Сталь","Steel"),
             "copper"=>("Медь","Copper"), "gravel"=>("Щебень","Gravel"), "curd"=>("Творог","Curd"), "flour"=>("Мука","Flour"),
@@ -805,6 +811,8 @@ public static class PlayerText
     {
         "woodworking" => Local(language, level == 1 ? "Лесопилка" : "Деревообрабатывающий комбинат", level == 1 ? "Sawmill" : "Woodworks"),
         "food" => Local(language, level == 1 ? "Пекарня" : "Пищевой комбинат", level == 1 ? "Bakery" : "Food works"),
+        "chemical" => Local(language,"Химический завод","Chemical plant"),
+        "electronics" => Local(language,"Завод электроники","Electronics factory"),
         "metallurgy" => Local(language, "Металлургический цех", "Metal works"),
         "materials" => Local(language, "Стройматериалы", "Building materials"),
         "dairy" => Local(language, "Молочное производство", "Dairy"),
@@ -816,6 +824,8 @@ public static class PlayerText
     {
         "sawmill" => Local(language, "Лесопилка", "Sawmill"),
         "woodworking" => Local(language,"Деревообрабатывающее предприятие","Woodworking factory"),
+        "chemical" => Local(language,"Химический завод","Chemical plant"),
+        "electronics" => Local(language,"Завод электроники","Electronics factory"),
         "metallurgy" => Local(language,"Металлургическое предприятие","Metallurgy factory"),
         "materials" => Local(language,"Предприятие стройматериалов","Building materials factory"),
         "food" => Local(language,"Пищевое предприятие","Food factory"),

@@ -98,6 +98,7 @@ public static partial class WorldSkins
 
     public static Node3D Resource(PresentationMarker marker)
     {
+        if(marker.Label is "coal" or "oil" or "quartz" or "bauxite")return WorldModels.Deposit(marker.Label,marker.Kind=="resource-depleted"?0:marker.ResourceStock,marker.ResourceCapacity);
         if(Nature!=null)return Nature.Resource(marker);
         if(Look!=null)return Look.Resource(marker);
         bool cozy=Preferences.ForModel("resource:"+marker.Label)==AppearancePreferences.Cozy;
@@ -124,6 +125,12 @@ public static partial class WorldSkins
     }
     public static Node3D Building(PresentationMarker marker)
     {
+        if(marker.Kind=="production"&&marker.Label is "chemical" or "electronics")
+        {
+            var plant=WorldModels.IndustrialBuilding(marker.Label,marker.Level);
+            FaceRoad(marker,plant);
+            return WorldModels.EnterpriseExtent(marker,plant);
+        }
         if(Look!=null)return Look.Building(marker);
         if(marker.Kind=="capital")return WorldModels.EnterpriseExtent(marker,Preferences.ForModel("capital")==AppearancePreferences.Cozy?WorldModels.LegacyTownHall(true):Classic(WorldModels.LegacyTownHall(false)));
         string id=marker.Kind=="production"?marker.Label:marker.Kind;

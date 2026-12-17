@@ -60,7 +60,7 @@ public partial class ShopTablet : VBoxContainer
         Refresh(true);
     }
     public void FocusShop(long shop){_shop=shop;_seller.Clear();Filter();}
-    public void Page(int page){_page=page;Visible=page is 1 or 2 or 3 or 5 or 9 or 10;Filter();}
+    public void Page(int page){_page=page;Visible=page is 1 or 2 or 3 or 5 or 9 or 10 or 11||page==6&&_scenario.Economy?.Industry!=null;Filter();}
     public void ShowData(PlayerView view, LocalPrice[] prices,bool pending)
     {
         _view=view;_prices=prices;_pending=pending;
@@ -81,7 +81,8 @@ public partial class ShopTablet : VBoxContainer
     {
         if(!Visible||_view?.Retail is not {} market)return;
         var view=_view;
-        var signature=_page==10?
+        var signature=_page is 6 or 11?$"{view.Tick/10}|{_page}|{_pending}|{view.Participant.Position}|{view.AvailableCashMinor}":
+            _page==10?
             $"{_pending}|{view.AvailableCashMinor}|{view.Participant.Busy}|{view.Participant.Position}|"+
             string.Join('|',view.Plots.Select(p=>(p.OwnerId,p.ReservedBy)))+
             string.Join('|',view.Resources.Select(r=>(r.Owner,r.Tenant,r.Reserved))) :
@@ -96,7 +97,9 @@ public partial class ShopTablet : VBoxContainer
         if(!force&&_last==signature)return;
         _last=signature;
         Clear(_body);_filters.Visible=_page==1;
-        _quantity.GetParent<Control>().Visible=_page!=10;
+        _quantity.GetParent<Control>().Visible=_page is not (10 or 6);
+        if(_page==6&&view.Community is {} city){City(city);return;}
+        if(_page==11){Maintenance(view,market);return;}
         if(_page==10){Property(view);return;}
         if(_page==2){Waiting(view,market);return;}
         if(_page is 3 or 9){Manage(view,market);return;}
@@ -319,6 +322,19 @@ public partial class ShopTablet : VBoxContainer
             foreach(var n in market.Demand)_body.AddChild(GameUi.Text(SellerName(n.Buyer)+" · "+Item(n.Item)+$" ×{n.Quantity} · "+Money(n.Ceiling)+L(" · обеспечено "," · funded ")+n.Funded));
             return;
         }
+        if(_scenario.Economy?.Industry is {} policy)
+        {
+            var net=GameUi.Hint("");
+            void ShowNet()
+            {
+                long gross=checked(Price()*Quantity);
+                long tax=policy.TaxOn(gross,market.TaxCarry).Tax;
+                net.Text=L("Продажа ","Sale ")+Money(gross)+L("  ·  налог ","  ·  tax ")+Money(tax)+
+                    L("  ·  поступит ","  ·  net ")+Money(gross-tax);
+            }
+            price.ValueChanged+=_=>ShowNet();
+            card.AddChild(net);ShowNet();
+        }
         var target=stall.Level>=2?Field(L("Цель пополнения","Restock target"),offer?.Shelf.Target?.Units??0):null;
         var reorder=stall.Level>=2?Field(L("Порог пополнения","Reorder at"),offer?.Shelf.Target?.ReorderAt??0):null;
         var low=stall.Level>=3?Field(L("Автоцена от","Floor"),(offer?.Shelf.Pricing?.Minimum??0)/100d,0,.01):null;
@@ -340,7 +356,18 @@ public partial class ShopTablet : VBoxContainer
         _body.AddChild(GameUi.Hint(L("Привезите товар в лавку. Оплата поступит при покупке. Со II уровня задайте порог и цель для маршрута пополнения.",
             "Bring goods to your stall. Payment arrives on purchase. From level II use a restocking route with stock targets.")));
         if(_scenario.BuildingTypes!.Single(b=>b.Kind==BuildingKind.Shop).Levels.FirstOrDefault(x=>x.Level==stall.Level+1) is {} next)
+        {
+            if(_scenario.Economy?.Industry!=null)
+            {
+                var stage=v.Inventories.Single(i=>i.Id.Value==market.Service.Single(s=>s.Id==stall.Id.Value&&s.Kind=="shop").Inventory);
+                _body.AddChild(GameUi.Hint(L("Резерв стройки · ","Upgrade stock · ")+
+                    string.Join("  /  ",next.Materials.Select(m=>Item(m.ItemId)+" "+Stock(stage,m.ItemId)+"/"+m.Quantity))));
+                if(v.Participant.Position==stock.Position)
+                    foreach(var material in next.Materials)
+                        TransferRow(v,stage,material.ItemId);
+            }
             _body.AddChild(GameUi.Button("Upgrade",L("Улучшить · ","Upgrade · ")+Money(next.PriceMinor)+" + "+
                 string.Join(", ",next.Materials.Select(m=>Item(m.ItemId)+" ×"+m.Quantity)),()=>Send(new(ActionKind.UpgradeBuilding,Building:stall.Id))));
+        }
     }
 }

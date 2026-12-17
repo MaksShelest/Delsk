@@ -50,6 +50,8 @@ public partial class ExchangeTablet : VBoxContainer
         var pages = captions.Append(("Городу","City orders"));
         if (opening) pages = pages.Append(("Справочник цен","Price guide")).Append(("Поставки","Supply contracts"));
         if(free)pages=pages.Take(8).Append(("Автосалон","Dealer")).Append(("Спрос","Demand")).Append(("Участки","Land"));
+        if(scenario.Economy?.Industry!=null)
+            pages=pages.Select((page,index)=>index==6?("Город","City"):page).Append(("Обслуживание","Maintenance"));
         foreach(var pair in pages)
         {
             int page=_tabs.Count;var b=new Button{Name="ExchangePage"+page,Text=PlayerText.Local(language,pair.Item1,pair.Item2),ToggleMode=true,FocusMode=FocusModeEnum.None,SizeFlagsHorizontal=SizeFlags.ExpandFill};b.Pressed+=()=>SelectPage(page);_tabs.Add(b);(friendly&&(page==4||page==3&&!opening)?extra:nav).AddChild(b);
@@ -61,6 +63,7 @@ public partial class ExchangeTablet : VBoxContainer
             if (free && access != null)
             {
                 Shops=new(scenario,language,submit);
+                Shops.Navigate+=SelectPage;
                 AddChild(Shops);
                 Dealer=new(language,submit,access,scenario);
                 AddChild(Dealer);
@@ -88,7 +91,7 @@ public partial class ExchangeTablet : VBoxContainer
             _ordersPanel.Visible = SelectedPage == 8;
             if (_ordersPanel.Visible && _snapshot is not null) _ordersPanel.ShowData(_snapshot,_waiting);
         }
-        _demand.Visible=SelectedPage==6;for(int i=0;i<_tabs.Count;i++)_tabs[i].SetPressedNoSignal(i==SelectedPage);
+        _demand.Visible=SelectedPage==6&&_tabs.Count<12;for(int i=0;i<_tabs.Count;i++)_tabs[i].SetPressedNoSignal(i==SelectedPage);
         if(SelectedPage == 4 || SelectedPage == 3 && _directory is null)_more?.Open();
         Capital.Visible=SelectedPage is 0 or 4;Market.Visible=SelectedPage is >0 and <5;_imports.Visible=SelectedPage==5;
         if(Shops!=null)
@@ -102,7 +105,7 @@ public partial class ExchangeTablet : VBoxContainer
         }
         Capital.ShowPage(SelectedPage==4);Market.ShowPage(SelectedPage switch{1=>0,2=>1,3=>2,_=>3});
     }
-    private string LVersion()=>PlayerText.Local(_language," · Экономика 1.6"," · Economy 1.6");
+    private string LVersion()=>_tabs.Count>=12?PlayerText.Local(_language," · Экономика 1.7"," · Economy 1.7"):PlayerText.Local(_language," · Экономика 1.6"," · Economy 1.6");
     public void ShowHeader(PlayerView view,bool pending=false)
     {
         _snapshot=view;
