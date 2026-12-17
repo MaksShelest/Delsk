@@ -17,6 +17,37 @@ public sealed class Industry17Tests
             Economy=d.Economy! with {Industry=settings??new(),CityDemand=d.Economy!.CityDemand! with {WagePercent=share}}};
     }
 
+    [Theory]
+    [InlineData("coal",51,11)]
+    [InlineData("coal",24,11)]
+    [InlineData("bauxite",52,16)]
+    [InlineData("bauxite",28,16)]
+    [InlineData("oil",13,11)]
+    [InlineData("quartz",30,11)]
+    public void MineralDistrictHasPhysicalAccess(string item,int x,int z)
+    {
+        var s=new GameSession(new(Setup()));
+        var cell=new Cell(x,z);
+        Step(s,new(ActionKind.BuyResource,Target:cell,ItemId:item));
+        // Освобождаем физическое место поставки, обе площадки салона заняты на старте.
+        var moved=EquipmentClassesI6C22Tests.Buy(s,"wood");
+        FleetE1Tests.Board(s,moved);
+        Move(s,s.Engine.Configuration().Layout!.InitialCityDirtCells[0]);
+        Step(s,new(ActionKind.LeaveVehicle));
+        Move(s,s.Engine.FleetOf(new(1))!.Dealer);
+        Step(s,new(ActionKind.BuyVehicle,VehicleId:0,EquipmentTypeId:"extractor_mine_1"));
+        s.AdvanceTo(s.Engine.InspectFleet()!.NextSupplyTick);
+        var extractor=s.Engine.InspectFleet()!.Vehicles.Single(v=>v.ModelId=="extractor_mine_1");
+        var id=new EquipmentId(extractor.Id);
+        FleetE1Tests.Board(s,extractor);
+        Move(s,cell);
+        Step(s,new(ActionKind.PlaceEquipment,Equipment:id,ItemId:item));
+        Step(s,new(ActionKind.SetEquipmentMode,Equipment:id,Mode:EquipmentMode.Automatic));
+        for(int i=0;i<200&&FleetE1Tests.Stock(s,extractor.CargoInventory,item)==0;i++)s.Step();
+        Assert.True(FleetE1Tests.Stock(s,extractor.CargoInventory,item)>0);
+        Assert.Equal(0,Resume(s).Engine.Community()!.Error);
+    }
+
     [Fact]
     public void PeopleTaxesAndMoney()
     {
