@@ -157,6 +157,10 @@ public sealed partial class SimulationEngine
             {
                 ConsumeResource(id);
                 _flows[EquipmentItem(e)].Harvested = harvested; e.Completed = completed; e.Batch = null;
+                if (_flowsObserved is not null)
+                    foreach (var plant in _flowsObserved.Values)
+                        if (plant.Actor == e.Owner && plant.Inputs.TryGetValue(EquipmentItem(e), out var part))
+                            part.Extracted += level.CycleQuantity;
                 Emit("EquipmentCycleCompleted", e.Owner, e.Id, EquipmentItem(e), level.CycleQuantity);
             }
         }

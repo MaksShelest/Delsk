@@ -43,7 +43,9 @@ public sealed partial class SimulationEngine
         var destination = _economy.Inventories[e.Input];
         // Serve the least supplied component first. Ratio uses current + incoming stock and no PRNG.
         var requirements=ParallelWorkshops ? ProductionRecipes(e).SelectMany(r=>r.Ingredients).GroupBy(i=>i.ItemId,StringComparer.Ordinal).Select(g=>new MaterialCost(g.Key,g.Max(i=>i.Quantity))).OrderBy(i=>i.ItemId,StringComparer.Ordinal).ToArray() : e.Recipe.Ingredients.ToArray();
-        var available=requirements.Where(i=>source.Free(i.ItemId)>0).ToArray();
+        bool regular = EconomyRules.Workshops?.CyclePercent is not null;
+        var available=requirements.Where(i=>source.Free(i.ItemId)>0 && (!regular ||
+            UnitsFor(l.Enterprise).Any(u=>u.Enabled && u.Recipe.Uses(i.ItemId)))).ToArray();
         if(available.Length==0)throw new RuleViolation("NoStock");
         var ingredient=available.Aggregate((a,b)=>
             (Int128)(destination.Free(a.ItemId)+IncomingIngredient(e.Input,a.ItemId))*b.Quantity<=
@@ -57,7 +59,7 @@ public sealed partial class SimulationEngine
         quantity=Math.Min(quantity,ProductionInputRoom(e.Input,item,free)/volume);
         // Mixed recipes still reserve room for other components and arrive in single-batch lots.
         // Workshops that all use the same ingredient can fill the vehicle and the receiving buffer.
-        if (ParallelWorkshops && (requirements.Length != 1 || EconomyRules.Workshops is not { FillSingleIngredientInboundCargo: true }))
+        if (!regular && ParallelWorkshops && (requirements.Length != 1 || EconomyRules.Workshops is not { FillSingleIngredientInboundCargo: true }))
             quantity = Math.Min(quantity, ingredient.Quantity);
         if (quantity <= 0) throw new RuleViolation("NoStock");
         var path = _map.FindPath(_economy.Inventories[l.Source].Position, source.Position);

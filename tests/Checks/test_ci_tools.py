@@ -53,7 +53,9 @@ class PartitionsTests(unittest.TestCase):
         i4=set(selected_partitions('i4'));self.assertTrue(i4);self.assertFalse(i4&(old|new|h2|h3|i1|i2|i3))
         self.assertEqual({c for p in i4 for c in p.include},set(I4))
         self.assertFalse(old&new);self.assertEqual(old|new|h2|h3|i1|i2|i3|i4,set(PARTITIONS))
-        self.assertTrue(new);self.assertEqual(len(old),9)
+        self.assertTrue(new)
+        self.assertEqual(len(old), 10)
+        self.assertEqual([p.include for p in old if p.name == '-production-flow'], [('Simulation.Tests.ProductionFlowTests',)])
 
     def test_all_actual_theory_rows_count_and_bad_result_is_rejected(self):
         with tempfile.TemporaryDirectory() as folder:

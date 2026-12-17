@@ -9,8 +9,14 @@ public record LogisticsSettings(long PurchasePriceMinor = 20000, long CargoCapac
     int MoveTicksPerCell = 1, int MinimumCrew = 2, int CrewCapacity = 2, long WageMinor = 25,
     LogisticsUpgradeDefinition? Upgrade = null);
 public enum LogisticsDirection { Output, Inbound }
+public sealed record StockTarget(long Units, long ReorderAt)
+{
+    internal bool Valid => Units > 0 && ReorderAt >= 0 && ReorderAt < Units;
+}
 public record LogisticsJobView(string Key, long ContractId, InventoryId OwnDestination, InventoryId InboundSource,
-    bool Enabled, long LastServed, InventoryId Source=default, InventoryId Destination=default, string ItemId="");
+    bool Enabled, long LastServed, InventoryId Source=default, InventoryId Destination=default, string ItemId="",
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    StockTarget? StockTarget = null);
 public record LogisticsTripView(long Id, long ContractId, string ItemId, long Quantity, string State,
     long PreparedTick, long LoadTick, long ArrivalTick, long EndTick, Cell Position,
     ImmutableArray<Cell> Path, int PathIndex, int SegmentTicks, long CommittedWageMinor,

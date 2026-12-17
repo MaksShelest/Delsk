@@ -82,7 +82,7 @@ public static class PlayerDesk
             new(seen.MarketOffers, seen.OwnMarketBids, seen.OwnMarketAllocations, seen.MarketRules, engine.PublicShops()),
             seen.OwnEquipment, seen.OwnDeliveryContracts, seen.BuyOffers, seen.OwnSupplyRequests, seen.City)
             { Services=engine.ServicesOf(actor),PersonalAccount=engine.AccountOf(actor),Roads=engine.RoadsOf(actor),Fleet=engine.FleetOf(actor),ProductionContent=engine.ProductionContentOf(actor),Development=engine.DevelopmentOf(actor),Demolition=engine.DemolitionOf(actor),Storage=engine.HasGroundStorage?engine.StorageOf(actor):null,Resources=seen.Resources,Transfers=engine.TransfersOf(actor),Blocked=engine.BlockedCells(),Negotiations=seen.Negotiations,TradingParticipants=seen.TradingParticipants,PurchaseGuides=[..seen.OwnMarketAllocations.Where(a=>a.Buyer==actor && a.ClosedTick is null).Select(a=>engine.NavigatePurchase(actor,a.Id))],ProvincialProgram=engine.ProvincialProgramOf(actor),Handcart=engine.HandcartOf(actor),
-                CityDemand=seen.CityDemand,ProvincialPickup=engine.ProvincialPickupOf(actor),GoodsSalesMinor=engine.GoodsSalesMinor(actor) };
+                Performance=engine.ProductionOf(actor),CityDemand=seen.CityDemand,ProvincialPickup=engine.ProvincialPickupOf(actor),GoodsSalesMinor=engine.GoodsSalesMinor(actor) };
     }
 }
 
@@ -92,6 +92,7 @@ public record PlayerView(long Tick, ParticipantView Participant, long CashMinor,
     CapitalOfferView[] CapitalOffers, long AvailableCashMinor, OwnHarvest? Harvest = null, EconomicRules? Economy = null, PlayerMarketView? Market = null, EquipmentView[]? Equipment = null, DeliveryContractView[]? Contracts = null,
     BuyOfferView[]? BuyOffers = null, SupplyRequest[]? SupplyRequests = null, CityEconomy? City = null)
 {
+    public ProductionFlow[] Performance { get; init; } = [];
     public DevelopmentObservation? Development {get;init;}
     public FleetObservation? Fleet {get;init;}
     public RoadObservation? Roads {get;init;}
@@ -730,6 +731,11 @@ public static class PlayerText
     }
 
     public static string Local(string language, string ru, string en) => language == "ru" ? ru : en;
+    public static decimal Wage100(long wage, EmploymentRole role, WorkshopRules? rules) =>
+        role == EmploymentRole.Production && rules?.CyclePercent is not null ? rules.Rate100(wage) : (decimal)wage * 100;
+    public static string Pay(long wage, string language, EmploymentRole role = EmploymentRole.Logistics, WorkshopRules? rules = null) =>
+        Money(Wage100(wage, role, rules), language) + Local(language, " / 100 тиков", " / 100 ticks");
+
     public static string Money(long minor, string language = "en") => Money((decimal)minor, language);
     public static string Money(decimal minor, string language) => (minor / 100m).ToString("0.00",
         language == "ru" ? System.Globalization.CultureInfo.GetCultureInfo("ru-RU") : System.Globalization.CultureInfo.InvariantCulture);

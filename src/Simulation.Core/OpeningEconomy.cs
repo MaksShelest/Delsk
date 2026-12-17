@@ -40,7 +40,7 @@ public static partial class StartingSpecializations
             long units = batches * recipe.Ingredients.Single(i => i.ItemId == direction.InputItem).Quantity;
             long extra = Math.Min((units * (percent - 100) + 50) / 100,
                 (level.InputCapacity - batches * volume) / Volume(direction.InputItem));
-            long operating = batches * (recipe.RequiredStaff * level.WageMinor * recipe.FullStaffTicks + recipe.EnergyPerBatchMinor);
+            long operating = batches * (WorkshopRules.Payroll(s.Economy?.Workshops, level.WageMinor, recipe.RequiredStaff * recipe.FullStaffTicks) + recipe.EnergyPerBatchMinor);
             return new(rivals, percent, direction.InputItem, units, extra, batches, operating,
                 s.Economy?.IndustrialParcels?.ParcelCost() ?? IndustrialParcelRules.PriceMinor, level.PriceMinor, [.. level.Materials]);
         }
@@ -84,7 +84,7 @@ public static partial class StartingSpecializations
                 long Price(string item) => s.Items.Single(i => i.Id == item).BasePriceMinor;
                 long cost = checked(recipe.Ingredients.Sum(i => checked(i.Quantity *
                     (distance is null && i.ItemId == d.InputItem ? imports?.UnitPriceMinor ?? Price(i.ItemId) : Price(i.ItemId))))
-                    + recipe.RequiredStaff * level.WageMinor * recipe.FullStaffTicks + recipe.EnergyPerBatchMinor);
+                    + WorkshopRules.Payroll(s.Economy?.Workshops, level.WageMinor, recipe.RequiredStaff * recipe.FullStaffTicks) + recipe.EnergyPerBatchMinor);
                 long value = checked(recipe.OutputQuantity * Price(recipe.OutputItem));
                 bool Customer(string id) => s.BuildingTypes!.Single(t => t.Id == id).Levels.Any(l =>
                     l.Materials.Any(m => m.ItemId == d.OutputItem) ||

@@ -2,6 +2,11 @@ namespace Simulation.Core;
 
 public sealed partial class SimulationEngine
 {
+    private long EnergyAt(RecipeDefinition recipe, long work, long required) =>
+        ParallelWorkshops && EconomyRules.Workshops!.CyclePercent is null
+            ? checked((long)((Int128)EconomyRules.Workshops.ServiceMinorPerFullTick * work / 100))
+            : checked((long)((Int128)recipe.EnergyPerBatchMinor * work / required));
+
     private void AdvanceProduction(EnterpriseState e)
     {
         if((PreparingDemolition(ProductionParent(e.Definition.Id))||PreparingDevelopment(ProductionParent(e.Definition.Id)))&&e.Batch is null){e.Enabled=false;e.Reason=PreparingDemolition(ProductionParent(e.Definition.Id))?"PreparingDemolition":"PreparingDevelopment";return;}
@@ -26,10 +31,13 @@ public sealed partial class SimulationEngine
             long work = ParallelWorkshops ? EconomyRules.Workshops!.Productivity(e.Group.Headcount, e.Recipe) : checked((long)Math.Min(e.Group.Headcount, fullStaff) * e.Definition.WorkRateMultiplier);
             long nextWork = Math.Min(required, checked(previousWork + work));
             long service = e.Batch?.Terms?.ServiceMinorPerFullTick ?? _config.Economy?.Workshops?.ServiceMinorPerFullTick ?? 0;
-            long nextEnergy = ParallelWorkshops ? checked((long)((Int128)service * nextWork / 100)) : checked((long)((Int128)e.Recipe.EnergyPerBatchMinor * nextWork / required));
+            long nextEnergy = EnergyAt(e.Recipe, nextWork, required);
             long energy = checked(nextEnergy - (e.Batch?.EnergyPaid ?? 0));
             long wageRate = ParallelWorkshops ? e.Batch?.Terms?.WageMinor ?? e.Group.Wage : e.Group.Wage;
-            long wage = checked(EmployedOnRecipe(e, e.Group.Headcount) * wageRate);
+            int paidStaff = EmployedOnRecipe(e, e.Group.Headcount);
+            var (wage, remainder) = ParallelWorkshops
+                ? EconomyRules.Workshops!.Accrue(wageRate, paidStaff, e.PayrollRemainder)
+                : (checked(paidStaff * wageRate), 0);
             long newTotalEnergy = checked(e.EnergyPaid + energy);
             var consumed = starting ? e.Recipe.Ingredients.ToDictionary(i=>i.ItemId,i=>checked(_flows[i.ItemId].RecipeInput+i.Quantity),StringComparer.Ordinal) : null;
             bool complete = nextWork == required;
@@ -52,6 +60,9 @@ public sealed partial class SimulationEngine
                 tx.AddStock(e.Output, e.Recipe.OutputItem, e.Recipe.OutputQuantity);
             }
             tx.Commit();
+            if (_flowsObserved is not null)
+                RecordWork(e, starting, complete, nextWork - previousWork, paidStaff, wage, energy);
+            e.PayrollRemainder = remainder;
             if (starting)
             {
                 ++_nextId; e.Batch = new(id, hold, required,e.Recipe.Id,e.Recipe.Ingredients);
@@ -70,7 +81,7 @@ public sealed partial class SimulationEngine
             }
             e.Batch!.WorkDone = nextWork; e.Batch.EnergyPaid = nextEnergy;
             e.EnergyPaid = newTotalEnergy; e.Reason = "Working";
-            if (wage > 0) Emit("WagesPaid", actor.Id, e.Definition.Id, money: wage);
+            if (wage > 0) Emit("WagesPaid", actor.Id, e.Definition.Id, quantity: EconomyRules.Workshops?.CyclePercent is null ? 0 : paidStaff, money: wage);
             if (energy > 0) Emit("EnergyPaid", actor.Id, e.Definition.Id, money: energy);
             if (complete)
             {

@@ -2,7 +2,11 @@ using System.Collections.Immutable;
 
 namespace Simulation.Core;
 
-public sealed record WeightedWage(Int128 WeightedMinor, long Weight);
+public sealed record WeightedWage(Int128 WeightedMinor, long Weight)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Int128? WeightedPer100Minor { get; init; }
+}
 public sealed record VacancyOffer(EmploymentGroupId Group, ParticipantId Owner, EmploymentRole Role,
     int Vacancies, long AttractionWageMinor, long CurrentWageMinor, long? PendingWageMinor);
 public sealed record PublicLabor(WeightedWage EmployedRate, WeightedWage VacancyRate, ImmutableArray<VacancyOffer> Offers);
@@ -113,8 +117,18 @@ public sealed partial class SimulationEngine
             int vacancies = funded.GetValueOrDefault(g.Id) - g.Headcount;
             if (vacancies > 0) offers.Add(new(new(g.Id), new(g.Owner), g.Role, vacancies, g.AttractionWage, g.Wage, g.PendingWage));
         }
-        return new(new(wages, employed), new(offers.Aggregate((Int128)0, (sum, o) => sum + (Int128)o.Vacancies * o.AttractionWageMinor),
-            offers.Sum(o => (long)o.Vacancies)), [.. offers.OrderBy(o => o.Group.Value)]);
+        var workshops = EconomyRules.Workshops;
+        var paid = new WeightedWage(wages, employed);
+        var vacanciesRate = new WeightedWage(offers.Aggregate((Int128)0, (sum, o) => sum + (Int128)o.Vacancies * o.AttractionWageMinor),
+            offers.Sum(o => (long)o.Vacancies));
+        if (workshops?.CyclePercent is not null)
+        {
+            paid = paid with { WeightedPer100Minor = groups.Aggregate((Int128)0, (sum, w) => sum +
+                (Int128)w.Group.Headcount * WorkshopRules.MarketRate(workshops, w.Group.Role, w.Group.Wage)) };
+            vacanciesRate = vacanciesRate with { WeightedPer100Minor = offers.Aggregate((Int128)0, (sum, o) => sum +
+                (Int128)o.Vacancies * WorkshopRules.MarketRate(workshops, o.Role, o.AttractionWageMinor)) };
+        }
+        return new(paid, vacanciesRate, [.. offers.OrderBy(o => o.Group.Value)]);
     }
 
     private void AdvanceCityStage()

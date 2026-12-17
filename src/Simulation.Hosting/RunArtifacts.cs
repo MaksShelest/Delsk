@@ -130,10 +130,10 @@ public static class RunArtifacts
             CheckpointField = "Saved TickSample JSON keeps the historical name energyExpenseMinor. The value is the same Treasury balance."
         });
         using var labor = new StreamWriter(Path.Combine(directory, "labor.csv"), false, new UTF8Encoding(false));
-        labor.WriteLine("tick,group_id,owner_id,headcount,capacity,wage_minor,attraction_wage_minor,target,ready,reason,credit");
+        labor.WriteLine("tick,group_id,owner_id,headcount,capacity,wage_minor,attraction_wage_minor,target,ready,reason,credit,wage_per_100_minor,attraction_per_100_minor");
         foreach (var sample in session.LaborSamples)
             foreach (var group in sample.EmploymentGroups)
-                labor.WriteLine(FormattableString.Invariant($"{sample.Tick},{group.Id.Value},{group.OwnerId.Value},{group.Headcount},{group.Capacity},{group.WageMinor},{group.AttractionWageMinor},{group.TargetHeadcount},{group.Ready},{group.ReadinessReason},{group.MobilityCredit}"));
+                labor.WriteLine(FormattableString.Invariant($"{sample.Tick},{group.Id.Value},{group.OwnerId.Value},{group.Headcount},{group.Capacity},{group.WageMinor},{group.AttractionWageMinor},{group.TargetHeadcount},{group.Ready},{group.ReadinessReason},{group.MobilityCredit},{PlayerText.Wage100(group.WageMinor, group.Role, session.Engine.EconomyRules.Workshops)},{PlayerText.Wage100(group.AttractionWageMinor, group.Role, session.Engine.EconomyRules.Workshops)}"));
         if(compressControllerTurns)
         {
             agents.Flush();csv.Flush();labor.Flush();

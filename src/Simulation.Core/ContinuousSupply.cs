@@ -149,6 +149,12 @@ public sealed partial class SimulationEngine
             var recipe = unit.Recipe;
             long wage = Math.Max(unit.Batch?.Terms?.WageMinor ?? unit.Group.Wage,
                 unit.Group.PendingWage ?? unit.Group.Wage);
+            if (EconomyRules.Workshops?.CyclePercent is not null)
+            {
+                cost += ((Int128)recipe.RequiredStaff * EconomyRules.Workshops.Rate100(wage) * recipe.FullStaffTicks + 99) / 100
+                    + recipe.EnergyPerBatchMinor;
+                continue;
+            }
             cost += ((Int128)recipe.RequiredStaff * wage + EconomyRules.Workshops!.ServiceMinorPerFullTick)
                 * recipe.FullStaffTicks;
         }
@@ -160,7 +166,7 @@ public sealed partial class SimulationEngine
     // Свободные единицы и уже направленный товар считаются по одному разу, в том числе
     // при частичной приёмке. Место для других компонентов и зарплату нельзя потратить дважды.
     private SupplyEstimate EstimateSupply(EnterpriseState e, string item, int target, long lead,
-        ContinuousSupplyRules rules, long ignoreOffer = 0)
+        ContinuousSupplyRules rules, long ignoreOffer = 0, StockTarget? stockTarget = null)
     {
         var inventory = _economy.Inventories[e.Input];
         long available = inventory.Free(item);
@@ -209,6 +215,11 @@ public sealed partial class SimulationEngine
             shortest = Math.Min(shortest, ticks);
         }
         if (batch == 0) return default;
+        if (stockTarget is { } manual)
+        {
+            desired = manual.Units;
+            trigger = manual.ReorderAt + 1;
+        }
         long free = (long)Int128.Max(0, inventory.Capacity - inventory.Occupied(_items) - inventory.Incoming - plannedVolume);
         long room = ProductionInputRoom(e.Input, item, free) / _items[item].UnitVolume;
         long deficit = (long)Int128.Clamp(desired - available - inbound, 0, room);
@@ -217,7 +228,7 @@ public sealed partial class SimulationEngine
     }
 
     // План не изменяет мир. На этом же пути проверяются вакансия, зарплата и фактический выезд.
-    private (LogisticsPlanData Plan, bool Urgent) BufferedRoute(LogisticsState system, LogisticsJobView job,
+    private (LogisticsPlanData Plan, bool Urgent, long Slack) BufferedRoute(LogisticsState system, LogisticsJobView job,
         LogisticsPlanData plan, EnterpriseState receiver, ContinuousSupplyRules rules)
     {
         if (DemolitionInventory(receiver.Input) || PreparingDevelopment(receiver.Definition.Id))
@@ -225,7 +236,7 @@ public sealed partial class SimulationEngine
         if (!UnitsFor(receiver.Definition.Id).Any(u => u.Enabled && u.Recipe.Uses(plan.ItemId)))
         {
             // До первого запуска сохраняем одну явную начальную загрузку, как в ручной доставке.
-            if (job.LastServed == 0) return (plan, false);
+            if (job.LastServed == 0 && EconomyRules.Workshops?.CyclePercent is null) return (plan, false, long.MaxValue);
             throw new RuleViolation("UserPaused");
         }
         long volume = _items[plan.ItemId].UnitVolume;
@@ -237,7 +248,7 @@ public sealed partial class SimulationEngine
         long lead = checked(empty + plan.LegTicks + 2 * handling);
         int target = receiver.SupplyPlans.FirstOrDefault(p => p.ItemId == plan.ItemId)?.Policy.TargetBatches
             ?? rules.TargetBatches;
-        var stock = EstimateSupply(receiver, plan.ItemId, target, lead, rules);
+        var stock = EstimateSupply(receiver, plan.ItemId, target, lead, rules, stockTarget: job.StockTarget);
         if (!stock.Reorder || stock.Deficit <= 0) throw new RuleViolation("SupplyCovered");
         long quantity = Math.Min(plan.Quantity, stock.Deficit);
         bool urgent = stock.CoverageTicks <= lead;
@@ -252,6 +263,14 @@ public sealed partial class SimulationEngine
             if (urgent) minimum = Math.Min(minimum, stock.Batch);
             if (quantity < Math.Min(stock.Deficit, minimum)) throw new RuleViolation("GroupingCargo");
         }
-        return (plan with { Quantity = quantity }, urgent);
+        var selected = plan with { Quantity = quantity };
+        if (EconomyRules.Workshops?.CyclePercent is null) return (selected, urgent, long.MaxValue);
+        // Один и тот же бюджет проверяется при найме и выезде. Если материал
+        // критичен, сохраняем хотя бы средства на следующий шаг работы цеха.
+        long reserve = urgent ? UnitsFor(receiver.Definition.Id).Where(u => u.Enabled)
+            .Sum(u => NextWorkCost(u, Math.Max(ProductionMinimum(u), u.Group.Headcount))) : ProductionReserve(system.Owner);
+        if (FreightCost(system, selected) > _economy.Accounts[_actors[system.Owner].Account].Available - reserve)
+            throw new RuleViolation("NoMoney");
+        return (selected, urgent, stock.CoverageTicks - lead);
     }
 }

@@ -28,7 +28,8 @@ public record GameAction(ActionKind Kind, Cell Target = default, string ItemId =
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long VehicleId=0,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long ServiceId=0,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? ServiceQuote=null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SupplyPolicy? Supply=null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SupplyPolicy? Supply=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] StockTarget? StockTarget=null);
 public record CommandEnvelope(string CommandId, ParticipantId ActorId, long LocalSequence,
     long IssuedAtTick, long NotBeforeTick, long ExpiresAtTick, GameAction Action)
 {
@@ -54,6 +55,9 @@ public record RecipeDefinition(string Id, string InputItem = "", long InputQuant
     long OutputQuantity = 0, long FullStaffTicks = 0, int RequiredStaff = 0, int MinimumStaff = 0, long EnergyPerBatchMinor = 0,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] System.Collections.Immutable.ImmutableArray<MaterialCost> Inputs = default)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? BaseFullStaffTicks { get; init; }
+
     // Legacy scenario syntax remains readable; every runtime consumer uses the same ingredient list.
     [System.Text.Json.Serialization.JsonIgnore]
     public System.Collections.Immutable.ImmutableArray<MaterialCost> Ingredients => Inputs.IsDefault ? [new(InputItem,InputQuantity)] : Inputs;

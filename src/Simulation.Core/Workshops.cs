@@ -97,7 +97,7 @@ public sealed partial class SimulationEngine
         _additionalWorkshops.Values.OrderBy(e => e.Definition.Id).Select(e => new SavedWorkshop(ProductionParent(e.Definition.Id), SaveProductionUnit(e))).ToArray(),
         _workshopInstallations.Values.OrderBy(w => w.Id).ToArray());
     private static SavedEnterprise SaveProductionUnit(EnterpriseState e) => new(e.Definition, e.Input, e.Output, e.Recipe.Id,
-        e.Enabled, e.Reason, SaveBatch(e.Batch), e.Completed, e.EnergyPaid, e.Group.View());
+        e.Enabled, e.Reason, SaveBatch(e.Batch), e.Completed, e.EnergyPaid, e.Group.View(), PayrollRemainder: e.PayrollRemainder);
     private void RestoreWorkshops(WorkshopCheckpoint? saved)
     {
         if (ParallelWorkshops != (saved is not null)) throw new CheckpointException("MissingWorkshopState");
@@ -108,7 +108,7 @@ public sealed partial class SimulationEngine
         {
             var v = w.Unit;
             var unit = new EnterpriseState(v.Definition, v.Input, v.Output, _config.Recipes.Single(r => r.Id == v.RecipeId))
-                { Enabled = v.Enabled, Reason = v.Reason, Batch = LoadBatch(v.Batch), Completed = v.Completed, EnergyPaid = v.EnergyPaid };
+                { Enabled = v.Enabled, Reason = v.Reason, Batch = LoadBatch(v.Batch), Completed = v.Completed, EnergyPaid = v.EnergyPaid, PayrollRemainder = v.PayrollRemainder };
             LoadGroup(unit.Group, v.Group); _additionalWorkshops.Add(v.Definition.Id, unit); _workshopParents.Add(v.Definition.Id, w.Enterprise);
         }
         foreach (var w in saved.Installations) _workshopInstallations.Add(w.Id, w);
@@ -128,6 +128,8 @@ public sealed partial class SimulationEngine
         if (EmploymentGroups().Select(g=>g.Id).Distinct().Count()!=EmploymentGroups().Count() || _workshopInstallations.Keys.Any(id=>ProductionUnits().Any(e=>e.Definition.Id==id))) throw new CheckpointException("DuplicateWorkshopIdentity");
         foreach (var e in ProductionUnits())
         {
+            if (e.PayrollRemainder is < 0 or > 99 || EconomyRules.Workshops!.CyclePercent is null && e.PayrollRemainder != 0)
+                throw new CheckpointException("InvalidPayrollRemainder");
             long parentId = ProductionParent(e.Definition.Id);
             if (!_enterprises.TryGetValue(parentId, out var parent) || e.Group.Capacity != EconomyRules.Workshops!.Places || e.Definition.WorkRateMultiplier != 1 ||
                 parent.Input != e.Input || parent.Output != e.Output || parent.Definition.OwnerId != e.Definition.OwnerId || parent.Definition.Position != e.Definition.Position ||

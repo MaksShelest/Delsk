@@ -35,6 +35,15 @@ public static partial class ScenarioValidation
             var basis=s.Recipes.SingleOrDefault(r=>r.Id==v.BaseRecipe);var recipe=s.Recipes.SingleOrDefault(r=>r.Id==v.RecipeId);
             if(basis is null||recipe is null||v.Version is <1 or >3||v.TechnologyLevel is <1 or >5||v.Version==2&&v.TechnologyLevel!=4||v.Version==3&&v.TechnologyLevel!=5)throw new ArgumentException("Invalid recipe version");
             var expected = RecipeVariant(basis, v.Version);
+            if (s.Economy.Workshops.CyclePercent.HasValue)
+            {
+                if (basis.BaseFullStaffTicks is not > 0) throw new ArgumentException("Missing base duration");
+                var original = RecipeVariant(basis with { FullStaffTicks = basis.BaseFullStaffTicks.Value }, v.Version);
+                if (recipe.BaseFullStaffTicks != original.FullStaffTicks ||
+                    recipe.EnergyPerBatchMinor != checked(original.FullStaffTicks * s.Economy.Workshops.ServiceMinorPerFullTick))
+                    throw new ArgumentException("Invalid base duration or batch service");
+                expected = expected with { FullStaffTicks = s.Economy.Workshops.Duration(original.FullStaffTicks) };
+            }
             if(recipe.OutputItem!=basis.OutputItem||recipe.OutputQuantity!=expected.OutputQuantity||recipe.FullStaffTicks!=expected.FullStaffTicks||
                 !recipe.Ingredients.SequenceEqual(expected.Ingredients))throw new ArgumentException("Invalid recipe version formula");
         }

@@ -20,6 +20,7 @@ internal sealed class IndustrialWindow(long startTick)
 {
     public long StartTick { get; } = startTick;
     public long EndTick { get; set; }
+    public Dictionary<long, ProductionFlow> Production { get; init; } = [];
     public LivingWindow? Living { get; set; }
     public long PopulationTicks { get; set; }
     public long UnemployedTicks { get; set; }
@@ -147,6 +148,7 @@ internal sealed class IndustrialMeasurements
     private readonly Dictionary<long, int> _purchases = [];
     private readonly MovementMonitor? _movement;
     private readonly LivingMeasurements _living;
+    private Dictionary<long, ProductionFlow> _production = [];
     private readonly bool _recipeStaffing;
     private int _posted, _seenOrders;
     private long _sequence;
@@ -162,6 +164,8 @@ internal sealed class IndustrialMeasurements
         foreach (var row in History.Upgrades) _upgrade[row.Enterprise] = row;
         var scenario = engine.Configuration();
         _living = new(engine, scenario, movement);
+        if (initial.Tick % 1000 != 0 && History.Windows.Count > 0) _production = History.Windows[^1].Production;
+        engine.ObserveProduction(_production, previous: initial.Tick % 1000 == 0 ? History.Windows.LastOrDefault()?.Production : null);
         _recipeStaffing = scenario.Economy?.Workshops?.RecipeStaffing == true;
         _recipes = scenario.Recipes.ToDictionary(r => r.Id);
         _products = scenario.Recipes.Select(r => r.OutputItem).ToHashSet(StringComparer.Ordinal);
@@ -192,12 +196,13 @@ internal sealed class IndustrialMeasurements
         long tick = world.Tick;
         if (History.Windows.Count == 0 || (tick - 1) % 1000 == 0)
         {
-            var next = new IndustrialWindow(tick - 1);
+            var next = new IndustrialWindow(tick - 1) { Production = _production };
             foreach (var p in world.Participants) next.Actors.Add(p.Id.Value, new());
             History.Windows.Add(next);
         }
         var window = History.Windows[^1];
         window.EndTick = tick;
+        if (tick % 1000 == 0) _engine.ObserveProduction(_production = [], previous: window.Production);
         var actors = window.Actors;
         window.PopulationTicks += world.Population;
         window.UnemployedTicks += world.Unemployed;
@@ -280,7 +285,7 @@ internal sealed class IndustrialMeasurements
                 case "LogisticsTripCompleted": row.Trips++; break;
                 case "WagesPaid" or "EquipmentTravelWagesPaid":
                     var group = _groups[e.EntityId];
-                    var work = e.AmountMinor / group.WageMinor;
+                    var work = e.Quantity > 0 && group.Role == EmploymentRole.Production ? e.Quantity : e.AmountMinor / group.WageMinor;
                     row.WorkingTicks += work;
                     if (group.Role == EmploymentRole.Production)
                     {

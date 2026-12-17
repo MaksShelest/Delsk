@@ -95,7 +95,7 @@ public sealed partial class SimulationEngine
     {
         var g = EmploymentGroups().FirstOrDefault(g => g.Id == c.Action.Group.Value && g.Owner == actor.Id)
             ?? throw new RuleViolation("NotAvailable");
-        if (c.Action.WageMinor < 0) throw new RuleViolation("InvalidWage");
+        if (c.Action.WageMinor < 0 || EconomyRules.Workshops?.CyclePercent is not null && c.Action.WageMinor > long.MaxValue / 100) throw new RuleViolation("InvalidWage");
         long energy = g.Role == EmploymentRole.Production ? ProductionUnit(g.Id).Recipe.EnergyPerBatchMinor : 0;
         if (Labor.Industrial is not null && g.Role == EmploymentRole.RoadWorks)
             energy = Roads!.Stages.Max(s => s.PriceMinor);
@@ -143,6 +143,9 @@ public sealed partial class SimulationEngine
         }
     }
 
+    private long Attraction(EmploymentGroup g) =>
+        WorkshopRules.MarketRate(EconomyRules.Workshops, g.Role, g.AttractionWage);
+
     private int ProductionMinimum(EnterpriseState e)
         => ParallelWorkshops && EconomyRules.Workshops!.StaffLimit is null ? 1 : e.Recipe.MinimumStaff;
 
@@ -159,10 +162,12 @@ public sealed partial class SimulationEngine
         long progress = e.Batch?.WorkDone ?? 0;
         long work = ParallelWorkshops ? EconomyRules.Workshops!.Productivity(staff, e.Recipe) : checked((long)Math.Min(staff, full) * e.Definition.WorkRateMultiplier);
         long next = Math.Min(required, checked(progress + work));
-        long total = ParallelWorkshops ? checked((long)((Int128)_config.Economy!.Workshops!.ServiceMinorPerFullTick * next / 100)) : checked((long)((Int128)e.Recipe.EnergyPerBatchMinor * next / required));
+        long total = EnergyAt(e.Recipe, next, required);
         long energy = checked(total - (e.Batch?.EnergyPaid ?? 0));
         long wage = ParallelWorkshops && e.Batch?.Terms is { } terms ? terms.WageMinor : e.Group.PendingWage ?? e.Group.Wage;
-        return checked(EmployedOnRecipe(e, staff) * wage + energy);
+        int people = EmployedOnRecipe(e, staff);
+        return checked((ParallelWorkshops ? EconomyRules.Workshops!.Accrue(wage, people, e.PayrollRemainder).Paid :
+            people * wage) + energy);
     }
 
     private string VacancyReason(EnterpriseState e)
@@ -303,7 +308,7 @@ public sealed partial class SimulationEngine
             int full = HiringLimit(g);
             // Уход ускоряется к концу срока. Квота мобильности ниже по-прежнему действует.
             int cap = full - (int)((Int128)full * elapsed * elapsed / (span * span));
-            waiting.Add(new(g.Id, Math.Min(g.Headcount, cap), g.AttractionWage));
+            waiting.Add(new(g.Id, Math.Min(g.Headcount, cap), Attraction(g)));
         }
         if (waiting.Count == 0) return;
         foreach (var pair in LaborAllocation.Cubic(spare, [..waiting], _laborRandom, EconomyRules.WageAttractionExponent))
@@ -316,7 +321,7 @@ public sealed partial class SimulationEngine
         while (true)
         {
             var targets = LaborAllocation.Cubic(population, offers.Select(e =>
-                new LaborCandidate(e.Group.Id, funded[e.Group.Id], e.Group.AttractionWage))
+                new LaborCandidate(e.Group.Id, funded[e.Group.Id], Attraction(e.Group)))
                 .ToArray(), _laborRandom, EconomyRules.WageAttractionExponent);
             if (Labor.Industrial is null) return targets;
             // При дефиците квота ниже технологического минимума оставляла бы
@@ -325,7 +330,7 @@ public sealed partial class SimulationEngine
             var incomplete = offers.Where(e => targets[e.Group.Id] > 0 && targets[e.Group.Id] < e.MinimumStaff).ToArray();
             if (incomplete.Length == 0) return targets;
             _laborRandom.Shuffle(incomplete);
-            offers.Remove(incomplete.OrderBy(e => e.Group.AttractionWage).ThenBy(e => e.Group.Headcount).First());
+            offers.Remove(incomplete.OrderBy(e => Attraction(e.Group)).ThenBy(e => e.Group.Headcount).First());
         }
     }
 
