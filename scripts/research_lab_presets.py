@@ -442,6 +442,8 @@ def automation_plans():
                          npcs=5, map_path=(TRACT if long_map else VALLEY)['path'])
         plan['economy'] = 'real-economy-v1-7' if key=='control' else 'real-economy-v1-8'
         if key=='pair':
+            plan['design']=dict(version=1,economy={},actors=[
+                dict(actorId=i, template='Medium',settings={}) for i in range(2,7)])
             plan['factors']=[dict(path='profile', values=['real-economy-v1-7','real-economy-v1-8'])]
         if key=='hybrid':
             plan.update(mode='hybrid',modelProvider='ollama',modelStudy='continue',

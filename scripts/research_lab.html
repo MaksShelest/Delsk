@@ -14,7 +14,9 @@
 </section>
 <section id="page-queue" class="page" hidden>
 <div class="page-title"><div><h1>Очередь</h1><p id="queue-status" role="status">Проверка очереди…</p></div><div class="button-row"><button data-queue="start">Запустить очередь</button><button data-queue="pause">Пауза очереди</button></div></div>
-<div id="active-run"></div><div class="panel"><h2>Ожидание и ошибки</h2><div id="queue-list"></div><div class="button-row" id="queue-pagination" hidden><button id="queue-prev" aria-label="Предыдущая страница">←</button><span id="queue-page"></span><button id="queue-next" aria-label="Следующая страница">→</button></div><div class="button-row"><button data-queue="retry" id="queue-retry">Повторить неудачные</button></div><p>Пауза очереди действует между прогонами. Активным прогоном можно управлять в его карточке.</p></div>
+<div id="active-run"></div><article id="parallel" class="panel" hidden>
+<div class="section-title"><h2>Параллельные миры</h2><select id="parallel-mode" aria-label="Режим сравнения"><option value="all">Все миры</option><option value="one">Один мир</option><option value="compare">Общие оси</option></select></div>
+<div class="toolbar" id="parallel-choices"></div><div id="parallel-plots"></div></article><div class="panel"><h2>Ожидание и ошибки</h2><div id="queue-list"></div><div class="button-row" id="queue-pagination" hidden><button id="queue-prev" aria-label="Предыдущая страница">←</button><span id="queue-page"></span><button id="queue-next" aria-label="Следующая страница">→</button></div><div class="button-row"><button data-queue="retry" id="queue-retry">Повторить неудачные</button></div><p>Пауза очереди действует между прогонами. Активным прогоном можно управлять в его карточке.</p></div>
 </section>
 <section id="page-catalog" class="page" hidden><div class="page-title"><div><h1>Результаты</h1><p>Сохранённые серии и частичные результаты. Статистика использует завершённые прогоны.</p></div><button class="primary" data-page="new">Новое исследование</button></div>
 <div class="panel filter-panel"><div class="toolbar"><input id="search" type="search" placeholder="Поиск по названию или ID" aria-label="Поиск исследований"><label class="inline"><input type="checkbox" id="show-archive">Архив</label></div>
@@ -157,11 +159,38 @@
 </div>
 <progress id="export-progress" hidden max="100"></progress>
 <p role="status" id="analysis-status"></p><textarea id="analysis-text" aria-label="Текст отчёта" readonly hidden></textarea></details>
-<div class="tabs" id="detail-tabs"><button data-tab="overview" class="active">Обзор</button><button data-tab="hiring" hidden>Сводка найма</button><button data-tab="analysis">Экономика</button><button data-tab="npc">Участники</button><button data-tab="journal">Журналы</button><button data-tab="diagnostics">Диагностика</button><button data-tab="runs">Прогоны</button><button data-tab="world">Мир</button><button data-tab="files">Файлы и экспорт</button></div>
+<div class="tabs" id="detail-tabs"><button data-tab="overview" class="active">Обзор</button><button data-tab="hiring" hidden>Сводка найма</button><button data-tab="analysis">Экономика</button><button data-tab="npc">Участники</button><button data-tab="neural">Работа нейросети</button><button data-tab="journal">Журналы</button><button data-tab="diagnostics">Диагностика</button><button data-tab="runs">Прогоны</button><button data-tab="world">Мир</button><button data-tab="files">Файлы и экспорт</button></div>
 <div id="detail-hiring" class="panel detail-panel" hidden><div id="hiring-report"></div><button id="hiring-download" hidden>Скачать журнал решений</button></div>
 <div id="detail-overview" class="panel detail-panel"><h2>Выбранная попытка</h2><div id="result-overview"></div></div>
 <div id="detail-runs" class="panel detail-panel" hidden><div id="runs"></div><div class="button-row"><button id="runs-prev">←</button><span id="runs-page"></span><button id="runs-next">→</button></div></div>
 <div id="detail-world" class="panel detail-panel" hidden><p id="world-context"></p><button type="button" id="world-inspection">Исследовать выбранную попытку в 3D</button><p id="world-no-frames" hidden>У выбранной попытки пока нет записанного кадра или контрольной точки.</p><div id="world-frames"><div class="toolbar"><label id="world-point-label" class="inline" hidden>Контрольная точка<select id="world-point"></select></label><button id="step-back">←</button><button id="play-frames">Воспроизвести</button><button id="step-next">→</button><label class="inline">Шаг<input id="world-tick" type="number" min="0" value="0"></label><button id="open-tick">Открыть</button><span id="frame-hash" class="muted mono"></span></div><input id="world-slider" type="range" min="0" max="120" value="0" aria-label="Шаг мира"><canvas id="world-canvas" width="1050" height="650" aria-label="Карта записанного мира"></canvas><div class="legend">● Участники · зелёный: ресурсы · серый: дороги · песочный: производство · фиолетовый: торговля · бирюзовый: город</div><div id="world-actors"></div></div></div>
+<div id="detail-neural" class="panel detail-panel" hidden>
+<div class="section-title"><h2>Работа нейросети</h2><button id="nn-read">Обновить</button></div>
+<p class="muted" id="nn-source"></p>
+<div class="nn-filters">
+<label>NPC<input id="nn-actor" type="number" min="1" placeholder="Все"></label>
+<label>Модель<input id="nn-model" placeholder="Все"></label>
+<label>С тика<input id="nn-first" type="number" min="0"></label>
+<label>По тик<input id="nn-last" type="number" min="0"></label>
+<label>Категория<select id="nn-category"><option value="">Все</option><option value="strategy">Инвестиции</option><option value="policy">Другие решения</option></select></label>
+<label>Статус<select id="nn-status"><option value="">Все</option><option>Requested</option><option value="ModelResolved">Выбрано</option><option value="accepted">Принято Core</option><option value="FallbackResolved">Отклонено / fallback</option><option value="errors">Ошибки</option></select></label>
+<label>Текст<input id="nn-search" type="search" maxlength="200"></label>
+<label>Отображение<select id="nn-view"><option value="ru">Русский</option><option value="original">Оригинал</option><option value="both">Сравнение</option></select></label>
+</div>
+<div class="toolbar"><button id="nn-pin">Закрепить NPC</button><label><input id="nn-follow" type="checkbox">Следить за новыми</label>
+<button id="nn-prev">← Назад</button><span id="nn-count"></span><button id="nn-next">Вперёд →</button></div>
+<details><summary>Перевод свободного текста</summary>
+<p>Словарь работает без модели. По запросу в локальную Ollama уходит только свободный текст. На общем сервере дождитесь паузы.</p>
+<div class="toolbar"><label><input type="checkbox" id="nn-enabled">Ollama · 127.0.0.1</label>
+<label>Порт<input type="number" min="1024" max="65535" value="11434" id="nn-port"></label>
+<label>Модель перевода<input id="nn-translator" placeholder="Имя модели"></label>
+<label><input id="nn-separate" type="checkbox">Отдельный сервер</label></div>
+<div class="toolbar"><button id="nn-translate">Перевести</button><button id="nn-redo">Перевести заново</button><button id="nn-range">Перевести выборку</button><button id="nn-stop">Прервать очередь</button><button id="nn-clear">Очистить кеш</button></div>
+</details><p id="nn-note" role="status"></p>
+<div class="nn-layout"><div id="nn-list"></div><div id="nn-card"></div></div>
+<div class="toolbar"><button id="nn-copy-q">Запрос</button><button id="nn-copy-a">Ответ</button><button id="nn-copy-both">Скопировать оба</button><button id="nn-copy">Карточка Markdown</button></div>
+<div class="toolbar"><label><input id="nn-brief" type="checkbox">Кратко</label><button id="nn-md">Выборка Markdown</button><button id="nn-json">Выборка JSONL</button></div>
+</div>
 <div id="detail-journal" class="panel detail-panel" hidden><div class="toolbar"><select id="journal-kind" aria-label="Категория"><option value="events">События</option><option value="decisions">Решения NPC</option><option value="candidate-trace">Альтернативы и ограничения NPC</option><option value="models">Запросы и ответы моделей</option></select><input id="journal-actor" placeholder="ID участника" aria-label="Фильтр участника" type="number" min="1"><input id="journal-tick" placeholder="Тик" aria-label="Фильтр по тику" type="number" min="0"><input id="journal-search" placeholder="Поиск по записи" aria-label="Поиск в журнале"><label class="inline"><input id="journal-important" type="checkbox">Только проблемы</label><button id="journal-load">Показать</button></div><div id="journal"></div><button id="journal-more" hidden>Следующая страница</button></div>
 <div id="detail-npc" class="panel detail-panel" hidden><div id="npc-report"></div><section id="actor-card" hidden></section></div>
 <div id="detail-diagnostics" class="panel detail-panel" hidden><div id="diagnostics"></div><pre id="diagnostics-log"></pre></div>
@@ -207,4 +236,4 @@
 <div id="rs-diagnostics"></div></article>
 </section>
 <section id="page-models" class="page" hidden><div class="page-title"><div><span class="eyebrow">МОДЕЛИ И ПОДКЛЮЧЕНИЯ</span><h1>Настройки лаборатории</h1><p>Профили экономики и подключения локальных моделей.</p></div><button type="button" data-page="profiles">Профили экономики</button></div><div class="panel"><h2>Нейросети и подключения</h2><p>Здесь сохраняются профили Ollama. Совместимый с OpenAI локальный сервер задаётся при создании опыта «Экономика города».</p><div class="form-grid"><label>Название профиля<input id="model-name" value="Локальная модель"></label><label>Адрес Ollama<input id="model-endpoint" value="http://127.0.0.1:11434/"></label><label>Имя модели<input id="model-tag" value="qwen3.5:4b" list="installed-models"><datalist id="installed-models"></datalist></label><label>Таймаут запроса, секунд<input id="model-timeout" type="number" min="1" max="120" value="30"></label></div><div class="toolbar"><button id="scan-models">Показать установленные</button><button id="save-model" class="primary">Сохранить профиль</button></div><p id="model-status" class="muted"></p></div><div id="model-profiles" class="cards"></div></section>
-<footer>Delsk · исследовательское пространство <span>Все игровые правила выполняет C# Simulation.Core</span></footer></main></div><script src="/research_lab.js"></script><script src="/research_lab_design.js"></script><script src="/research_lab_actor.js"></script><script src="/research_lab_science.js"></script></body></html>
+<footer>Delsk · исследовательское пространство <span>Все игровые правила выполняет C# Simulation.Core</span></footer></main></div><script src="/research_lab.js"></script><script src="/research_lab_design.js"></script><script src="/research_lab_actor.js"></script><script src="/research_lab_science.js"></script><script src="/research_lab_automation.js"></script></body></html>

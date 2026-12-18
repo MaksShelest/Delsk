@@ -92,7 +92,7 @@ def check(page, lab, out, live):
         measure_run(page, lab, out)
         return
     assert page.locator('#city-profile option:not([hidden])').evaluate_all('opts=>opts.map(o=>o.value)')==[
-        CURRENT, 'real-economy-v1-6','real-economy-v1-5','real-economy-v1-4','real-economy-v1-3','real-economy-v1-2','real-economy-v1-1','real-economy-v1','ordinary-current','custom']
+        CURRENT, 'real-economy-v1-7','real-economy-v1-6','real-economy-v1-5','real-economy-v1-4','real-economy-v1-3','real-economy-v1-2','real-economy-v1-1','real-economy-v1','ordinary-current','custom']
     assert page.locator('#extra-profiles details').count()==3
     assert page.locator('#extra-profiles details[open]').count()==0
     assert 'Лесной край' in page.text_content('#extra-profiles')
@@ -128,6 +128,7 @@ def check(page, lab, out, live):
     page.click('#group-economy>summary')
     page.wait_for_selector('#city-comparison option[value=e564-tech]',state='attached')
     assert page.locator('#city-comparison option[value^="e564-"]').count()==8
+    assert page.locator('#city-comparison option[value^="e60-"]').count()==6
     for group in ('Население и занятость','Потребление населения'):
         page.locator('#balance-editor [data-group="'+group+'"]>summary').click()
     consumption=page.locator('#balance-editor [data-group="Потребление населения"]')

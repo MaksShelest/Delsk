@@ -316,6 +316,7 @@ function renderQueue(){
   const speed=s.jobs.length>1?' · серия за 30 с '+seriesRate(s.jobs):'';
   return '<article class="panel"><div class="section-title"><h2>Активный прогон</h2>'+openButton(s,j,'Управление прогоном')+'</div><p>'+esc(s.name??s.plan.id)+' · '+esc(j.id)+' · seed '+j.seed+' · попытка '+j.attempt+' · готово '+s.jobs.filter(run=>run.status==='succeeded').length+' / '+s.jobs.length+speed+'</p>'+performanceFacts(p,s,j)+controls+'</article>';
  }).join(''):'<div class="panel"><h2>Активный прогон</h2><p>Сейчас ни один прогон не выполняется.</p></div>');
+ window.DelskAutomation?.worlds(active);
  const waiting=rows.filter(([,j])=>j.status==='queued'||retryStatuses.includes(j.status));
  const pages=Math.max(1,Math.ceil(waiting.length/queuePageSize));
  queuePage=Math.min(queuePage,pages-1);
@@ -590,6 +591,7 @@ bind('compare',async()=>{
 });
 async function loadDetailTab(){
  stopPlayback();if(detailTab==='hiring'){await loadHiring();return;}if(!$('attempt').value)return;
+ if(detailTab==='neural')await window.DelskAutomation.read();
  if(detailTab==='world')await loadWorld();
  if(detailTab==='files')await loadFiles();
  if(detailTab==='journal'){journalCursor=0;await loadJournal();}
