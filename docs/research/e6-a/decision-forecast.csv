@@ -1,0 +1,4 @@
+actor,decision,site,siteBought,trips,volume,ownerTicks,supply,market,sale,source,haul,extraction,wages,horizon,active,before,after,stock,regen,every,perBatch,availableInActive,proxyGain,paidGain,capital,linearPayback
+6,1296,"82,5",1555,4,200,598,96,29,34,35,53,8,40,24000,5133,39,59,144,4,120,16,19,30520,24220,30000,5046
+1,1506,"94,4",2047,9,416,854,50,29,9,30,35,6,30,24000,22264,377,506,40,2,16,6,470,193284,179868,43000,4954
+2,1782,"82,7",1959,5,172,582,109,34,38,27,43,8,40,24000,20655,140,255,80,4,24,16,220,134470,86745,30000,4609

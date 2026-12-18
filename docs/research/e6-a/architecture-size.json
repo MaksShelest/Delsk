@@ -1,0 +1,850 @@
+{
+  "commit": "071953af76c1c8d540c96cfa1a0f0615818d1134",
+  "compiler": "5.9.0.0",
+  "tree": 4826,
+  "docs": 3373,
+  "verification": 2461,
+  "rootDocs": 205,
+  "reports": 116,
+  "worklogs": 30,
+  "clientRoot": 171,
+  "allSources": 937,
+  "lines": 129170,
+  "markers": [],
+  "modules": [
+    {
+      "module": "art",
+      "files": 3,
+      "lines": 351,
+      "flat": 0,
+      "extensions": {
+        ".gd": 2,
+        ".py": 1
+      }
+    },
+    {
+      "module": "launch",
+      "files": 2,
+      "lines": 42,
+      "flat": 0,
+      "extensions": {
+        ".cmd": 1,
+        ".sh": 1
+      }
+    },
+    {
+      "module": "scripts/other",
+      "files": 149,
+      "lines": 11624,
+      "flat": 149,
+      "extensions": {
+        ".py": 147,
+        ".gd": 1,
+        ".ps1": 1
+      }
+    },
+    {
+      "module": "scripts/research_*",
+      "files": 38,
+      "lines": 15044,
+      "flat": 38,
+      "extensions": {
+        ".py": 31,
+        ".css": 1,
+        ".html": 1,
+        ".js": 5
+      }
+    },
+    {
+      "module": "src/Agents.Algorithmic",
+      "files": 42,
+      "lines": 5865,
+      "flat": 42,
+      "extensions": {
+        ".cs": 42
+      }
+    },
+    {
+      "module": "src/Agents.Llm",
+      "files": 15,
+      "lines": 1461,
+      "flat": 15,
+      "extensions": {
+        ".cs": 15
+      }
+    },
+    {
+      "module": "src/Client.Godot",
+      "files": 122,
+      "lines": 20408,
+      "flat": 106,
+      "extensions": {
+        ".cs": 119,
+        ".gd": 3
+      }
+    },
+    {
+      "module": "src/Research.Runner",
+      "files": 35,
+      "lines": 5232,
+      "flat": 35,
+      "extensions": {
+        ".cs": 35
+      }
+    },
+    {
+      "module": "src/Simulation.Core",
+      "files": 126,
+      "lines": 16940,
+      "flat": 125,
+      "extensions": {
+        ".cs": 126
+      }
+    },
+    {
+      "module": "src/Simulation.Developer",
+      "files": 1,
+      "lines": 131,
+      "flat": 1,
+      "extensions": {
+        ".cs": 1
+      }
+    },
+    {
+      "module": "src/Simulation.Hosting",
+      "files": 110,
+      "lines": 11507,
+      "flat": 109,
+      "extensions": {
+        ".cs": 110
+      }
+    },
+    {
+      "module": "tests/Checks",
+      "files": 12,
+      "lines": 777,
+      "flat": 12,
+      "extensions": {
+        ".py": 12
+      }
+    },
+    {
+      "module": "tests/Client.Probes",
+      "files": 63,
+      "lines": 10185,
+      "flat": 63,
+      "extensions": {
+        ".cs": 54,
+        ".gd": 9
+      }
+    },
+    {
+      "module": "tests/Research.Lab",
+      "files": 26,
+      "lines": 3190,
+      "flat": 26,
+      "extensions": {
+        ".py": 26
+      }
+    },
+    {
+      "module": "tests/Research.Window",
+      "files": 1,
+      "lines": 118,
+      "flat": 1,
+      "extensions": {
+        ".cs": 1
+      }
+    },
+    {
+      "module": "tests/Simulation.Tests",
+      "files": 188,
+      "lines": 25791,
+      "flat": 187,
+      "extensions": {
+        ".cs": 188
+      }
+    },
+    {
+      "module": "tools",
+      "files": 4,
+      "lines": 504,
+      "flat": 0,
+      "extensions": {
+        ".cs": 4
+      }
+    }
+  ],
+  "files": [
+    {
+      "Path": "scripts/research_lab.js",
+      "Lines": 2305
+    },
+    {
+      "Path": "scripts/research_lab.py",
+      "Lines": 1452
+    },
+    {
+      "Path": "src/Client.Godot/Playfield.cs",
+      "Lines": 1281
+    },
+    {
+      "Path": "scripts/research_experiment.py",
+      "Lines": 997
+    },
+    {
+      "Path": "tests/Client.Probes/E54ExperienceProbe.cs",
+      "Lines": 887
+    },
+    {
+      "Path": "src/Simulation.Hosting/PlayerDesk.cs",
+      "Lines": 859
+    },
+    {
+      "Path": "scripts/research_analysis.py",
+      "Lines": 789
+    },
+    {
+      "Path": "scripts/research_analysis_report.py",
+      "Lines": 663
+    },
+    {
+      "Path": "scripts/research_lab_server.py",
+      "Lines": 649
+    },
+    {
+      "Path": "scripts/research_lab_design.js",
+      "Lines": 645
+    },
+    {
+      "Path": "tests/Simulation.Tests/FreeTradeTests.cs",
+      "Lines": 639
+    },
+    {
+      "Path": "src/Simulation.Core/SimulationEngine.cs",
+      "Lines": 609
+    },
+    {
+      "Path": "src/Research.Runner/Program.cs",
+      "Lines": 604
+    },
+    {
+      "Path": "src/Client.Godot/PresentationStage.cs",
+      "Lines": 599
+    },
+    {
+      "Path": "src/Simulation.Hosting/MapDraft.cs",
+      "Lines": 570
+    },
+    {
+      "Path": "src/Client.Godot/MapSelectionScreen.cs",
+      "Lines": 550
+    },
+    {
+      "Path": "src/Simulation.Core/RoadTraffic.cs",
+      "Lines": 528
+    },
+    {
+      "Path": "tests/Simulation.Tests/ProvincialSupportI6C8CTests.cs",
+      "Lines": 505
+    },
+    {
+      "Path": "src/Simulation.Hosting/FriendlyGuidance.cs",
+      "Lines": 504
+    },
+    {
+      "Path": "src/Simulation.Hosting/IndustrialMeasurements.cs",
+      "Lines": 501
+    }
+  ],
+  "types": [
+    {
+      "Module": "src/Simulation.Core",
+      "Type": "Simulation.Core.SimulationEngine",
+      "parts": 94,
+      "partialParts": 94,
+      "files": 94,
+      "lines": 12960,
+      "methods": 870,
+      "fields": 188,
+      "reach": [
+        {
+          "field": "_economy",
+          "files": 77
+        },
+        {
+          "field": "_actors",
+          "files": 70
+        },
+        {
+          "field": "_config",
+          "files": 55
+        },
+        {
+          "field": "_items",
+          "files": 45
+        },
+        {
+          "field": "_nextId",
+          "files": 36
+        }
+      ]
+    },
+    {
+      "Module": "src/Agents.Algorithmic",
+      "Type": "Agents.Algorithmic.AlgorithmicController",
+      "parts": 41,
+      "partialParts": 41,
+      "files": 41,
+      "lines": 5452,
+      "methods": 214,
+      "fields": 11,
+      "reach": [
+        {
+          "field": "_state",
+          "files": 37
+        },
+        {
+          "field": "Routes",
+          "files": 6
+        },
+        {
+          "field": "ModularPolicyKind",
+          "files": 2
+        },
+        {
+          "field": "StrategicMediumPolicy",
+          "files": 2
+        },
+        {
+          "field": "ContinuousProductionPolicy",
+          "files": 1
+        }
+      ]
+    },
+    {
+      "Module": "src/Client.Godot",
+      "Type": "Playfield",
+      "parts": 18,
+      "partialParts": 18,
+      "files": 17,
+      "lines": 3672,
+      "methods": 202,
+      "fields": 196,
+      "reach": [
+        {
+          "field": "_session",
+          "files": 16
+        },
+        {
+          "field": "_language",
+          "files": 14
+        },
+        {
+          "field": "_surface",
+          "files": 13
+        },
+        {
+          "field": "_human",
+          "files": 12
+        },
+        {
+          "field": "_feedback",
+          "files": 9
+        }
+      ]
+    },
+    {
+      "Module": "src/Client.Godot",
+      "Type": "WorldArt",
+      "parts": 10,
+      "partialParts": 10,
+      "files": 10,
+      "lines": 1572,
+      "methods": 38,
+      "fields": 1,
+      "reach": [
+        {
+          "field": "Materials",
+          "files": 1
+        }
+      ]
+    },
+    {
+      "Module": "src/Client.Godot",
+      "Type": "PresentationStage",
+      "parts": 6,
+      "partialParts": 6,
+      "files": 6,
+      "lines": 1259,
+      "methods": 63,
+      "fields": 55,
+      "reach": [
+        {
+          "field": "_cameraDistance",
+          "files": 3
+        },
+        {
+          "field": "_fleet",
+          "files": 3
+        },
+        {
+          "field": "_driveWheels",
+          "files": 2
+        },
+        {
+          "field": "_handcarts",
+          "files": 2
+        },
+        {
+          "field": "_ownership",
+          "files": 2
+        }
+      ]
+    },
+    {
+      "Module": "src/Client.Godot",
+      "Type": "Countryside",
+      "parts": 5,
+      "partialParts": 5,
+      "files": 5,
+      "lines": 907,
+      "methods": 26,
+      "fields": 7,
+      "reach": [
+        {
+          "field": "Up",
+          "files": 5
+        },
+        {
+          "field": "Bark",
+          "files": 3
+        },
+        {
+          "field": "Cream",
+          "files": 2
+        },
+        {
+          "field": "Foliage",
+          "files": 2
+        },
+        {
+          "field": "Paint",
+          "files": 1
+        }
+      ]
+    },
+    {
+      "Module": "src/Simulation.Hosting",
+      "Type": "Simulation.Hosting.ScriptedScenarios",
+      "parts": 24,
+      "partialParts": 24,
+      "files": 24,
+      "lines": 897,
+      "methods": 30,
+      "fields": 0,
+      "reach": []
+    },
+    {
+      "Module": "src/Simulation.Hosting",
+      "Type": "Simulation.Hosting.PlayerText",
+      "parts": 1,
+      "partialParts": 0,
+      "files": 1,
+      "lines": 738,
+      "methods": 18,
+      "fields": 1,
+      "reach": [
+        {
+          "field": "Table",
+          "files": 1
+        }
+      ]
+    },
+    {
+      "Module": "src/Client.Godot",
+      "Type": "WorldArt.Cartoon",
+      "parts": 4,
+      "partialParts": 4,
+      "files": 4,
+      "lines": 687,
+      "methods": 18,
+      "fields": 9,
+      "reach": [
+        {
+          "field": "Gold",
+          "files": 4
+        },
+        {
+          "field": "Ink",
+          "files": 4
+        },
+        {
+          "field": "Oak",
+          "files": 4
+        },
+        {
+          "field": "Pine",
+          "files": 4
+        },
+        {
+          "field": "Sides",
+          "files": 4
+        }
+      ]
+    },
+    {
+      "Module": "src/Client.Godot",
+      "Type": "MapEditor",
+      "parts": 3,
+      "partialParts": 3,
+      "files": 3,
+      "lines": 676,
+      "methods": 67,
+      "fields": 53,
+      "reach": [
+        {
+          "field": "_chrome",
+          "files": 3
+        },
+        {
+          "field": "_previewOverlay",
+          "files": 3
+        },
+        {
+          "field": "LeftMargin",
+          "files": 2
+        },
+        {
+          "field": "RightMargin",
+          "files": 2
+        },
+        {
+          "field": "_camera",
+          "files": 2
+        }
+      ]
+    },
+    {
+      "Module": "src/Simulation.Core",
+      "Type": "Simulation.Core.ScenarioValidation",
+      "parts": 15,
+      "partialParts": 15,
+      "files": 15,
+      "lines": 647,
+      "methods": 18,
+      "fields": 0,
+      "reach": []
+    },
+    {
+      "Module": "src/Simulation.Hosting",
+      "Type": "Simulation.Hosting.GameSession",
+      "parts": 5,
+      "partialParts": 5,
+      "files": 5,
+      "lines": 628,
+      "methods": 48,
+      "fields": 18,
+      "reach": [
+        {
+          "field": "_tape",
+          "files": 5
+        },
+        {
+          "field": "_researchPlayback",
+          "files": 3
+        },
+        {
+          "field": "_samples",
+          "files": 3
+        },
+        {
+          "field": "_closingTravelTick",
+          "files": 2
+        },
+        {
+          "field": "_controllerAwaiting",
+          "files": 2
+        }
+      ]
+    },
+    {
+      "Module": "src/Simulation.Hosting",
+      "Type": "Simulation.Hosting.MapDraft",
+      "parts": 1,
+      "partialParts": 0,
+      "files": 1,
+      "lines": 556,
+      "methods": 66,
+      "fields": 9,
+      "reach": [
+        {
+          "field": "ExhibitionToken",
+          "files": 1
+        },
+        {
+          "field": "FlexibleSchema",
+          "files": 1
+        },
+        {
+          "field": "Json",
+          "files": 1
+        },
+        {
+          "field": "MaxLotCells",
+          "files": 1
+        },
+        {
+          "field": "ParcelSchema",
+          "files": 1
+        }
+      ]
+    },
+    {
+      "Module": "src/Client.Godot",
+      "Type": "WorldModels",
+      "parts": 6,
+      "partialParts": 6,
+      "files": 6,
+      "lines": 544,
+      "methods": 31,
+      "fields": 1,
+      "reach": [
+        {
+          "field": "Materials",
+          "files": 1
+        }
+      ]
+    },
+    {
+      "Module": "src/Client.Godot",
+      "Type": "ShopTablet",
+      "parts": 2,
+      "partialParts": 2,
+      "files": 2,
+      "lines": 505,
+      "methods": 25,
+      "fields": 21,
+      "reach": [
+        {
+          "field": "_body",
+          "files": 2
+        },
+        {
+          "field": "_category",
+          "files": 2
+        },
+        {
+          "field": "_item",
+          "files": 2
+        },
+        {
+          "field": "_language",
+          "files": 2
+        },
+        {
+          "field": "_scenario",
+          "files": 2
+        }
+      ]
+    }
+  ],
+  "longest": [
+    {
+      "Path": "src/Simulation.Hosting/PlayerDesk.cs",
+      "Name": "Ru",
+      "Start": 133,
+      "Lines": 306,
+      "Branches": 0,
+      "Tokens": 1832
+    },
+    {
+      "Path": "src/Simulation.Hosting/PlayerDesk.cs",
+      "Name": "En",
+      "Start": 440,
+      "Lines": 306,
+      "Branches": 0,
+      "Tokens": 1832
+    },
+    {
+      "Path": "src/Simulation.Hosting/PlayContext.cs",
+      "Name": "At",
+      "Start": 30,
+      "Lines": 231,
+      "Branches": 87,
+      "Tokens": 4568
+    },
+    {
+      "Path": "src/Simulation.Hosting/TutorialGuide.cs",
+      "Name": "Explain",
+      "Start": 28,
+      "Lines": 213,
+      "Branches": 60,
+      "Tokens": 2333
+    },
+    {
+      "Path": "src/Client.Godot/visual_packs/cartoon_2/Landscape.cs",
+      "Name": "Landscape",
+      "Start": 7,
+      "Lines": 192,
+      "Branches": 81,
+      "Tokens": 2373
+    },
+    {
+      "Path": "src/Simulation.Core/CheckpointValidation.cs",
+      "Name": "ValidateCheckpointState",
+      "Start": 5,
+      "Lines": 186,
+      "Branches": 61,
+      "Tokens": 3247
+    },
+    {
+      "Path": "src/Agents.Algorithmic/IndustrialPlanning.cs",
+      "Name": "PlanMachinery",
+      "Start": 19,
+      "Lines": 185,
+      "Branches": 47,
+      "Tokens": 3162
+    },
+    {
+      "Path": "src/Agents.Algorithmic/AlgorithmicController.cs",
+      "Name": "Candidates",
+      "Start": 168,
+      "Lines": 176,
+      "Branches": 53,
+      "Tokens": 3172
+    },
+    {
+      "Path": "src/Agents.Algorithmic/MarketGoals.cs",
+      "Name": "MarketCandidates",
+      "Start": 7,
+      "Lines": 164,
+      "Branches": 54,
+      "Tokens": 3434
+    },
+    {
+      "Path": "src/Research.Runner/EconomySeries.cs",
+      "Name": "Sample",
+      "Start": 83,
+      "Lines": 164,
+      "Branches": 49,
+      "Tokens": 2003
+    },
+    {
+      "Path": "src/Agents.Algorithmic/BusinessProjects.cs",
+      "Name": "ExpandBusiness",
+      "Start": 80,
+      "Lines": 160,
+      "Branches": 42,
+      "Tokens": 2313
+    },
+    {
+      "Path": "src/Agents.Algorithmic/EnterpriseSupply.cs",
+      "Name": "PlanEnterprise",
+      "Start": 89,
+      "Lines": 160,
+      "Branches": 45,
+      "Tokens": 2551
+    }
+  ],
+  "mostBranches": [
+    {
+      "Path": "src/Simulation.Core/SimulationEngine.cs",
+      "Name": "Execute",
+      "Start": 213,
+      "Lines": 123,
+      "Branches": 101,
+      "Tokens": 1703
+    },
+    {
+      "Path": "src/Simulation.Hosting/PlayContext.cs",
+      "Name": "At",
+      "Start": 30,
+      "Lines": 231,
+      "Branches": 87,
+      "Tokens": 4568
+    },
+    {
+      "Path": "src/Simulation.Core/ActionAccess.cs",
+      "Name": "AccessFor",
+      "Start": 41,
+      "Lines": 69,
+      "Branches": 84,
+      "Tokens": 1899
+    },
+    {
+      "Path": "src/Client.Godot/visual_packs/cartoon_2/Landscape.cs",
+      "Name": "Landscape",
+      "Start": 7,
+      "Lines": 192,
+      "Branches": 81,
+      "Tokens": 2373
+    },
+    {
+      "Path": "src/Simulation.Hosting/MapDraft.cs",
+      "Name": "Notes",
+      "Start": 322,
+      "Lines": 106,
+      "Branches": 67,
+      "Tokens": 3354
+    },
+    {
+      "Path": "src/Client.Godot/FleetPanel.cs",
+      "Name": "ShowData",
+      "Start": 102,
+      "Lines": 120,
+      "Branches": 63,
+      "Tokens": 4148
+    },
+    {
+      "Path": "src/Simulation.Core/CheckpointValidation.cs",
+      "Name": "ValidateCheckpointState",
+      "Start": 5,
+      "Lines": 186,
+      "Branches": 61,
+      "Tokens": 3247
+    },
+    {
+      "Path": "src/Simulation.Hosting/TutorialGuide.cs",
+      "Name": "Explain",
+      "Start": 28,
+      "Lines": 213,
+      "Branches": 60,
+      "Tokens": 2333
+    },
+    {
+      "Path": "src/Client.Godot/HouseholdObjectCard.cs",
+      "Name": "ShowData",
+      "Start": 87,
+      "Lines": 138,
+      "Branches": 59,
+      "Tokens": 3605
+    },
+    {
+      "Path": "src/Agents.Algorithmic/DevelopmentGoals.cs",
+      "Name": "DevelopmentCandidates",
+      "Start": 14,
+      "Lines": 155,
+      "Branches": 56,
+      "Tokens": 3291
+    },
+    {
+      "Path": "src/Agents.Algorithmic/MarketGoals.cs",
+      "Name": "MarketCandidates",
+      "Start": 7,
+      "Lines": 164,
+      "Branches": 54,
+      "Tokens": 3434
+    },
+    {
+      "Path": "src/Client.Godot/Playfield.Provincial.cs",
+      "Name": "Show",
+      "Start": 75,
+      "Lines": 61,
+      "Branches": 54,
+      "Tokens": 703
+    }
+  ],
+  "duplicates": [],
+  "testMethods": 1354
+}

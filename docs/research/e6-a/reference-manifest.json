@@ -1,0 +1,331 @@
+{
+  "baseCommit": "071953af76c1c8d540c96cfa1a0f0615818d1134",
+  "branch": "audit/e6a-comprehensive-system-audit",
+  "worktree": "Добавлялись материалы аудита. Игровые src, config и scenarios соответствуют базе. Опубликованные исходники объединяют последовательно добавленные сценарии. Повтор R8a выполнен до добавления R7u.",
+  "diagnostics": "E6Reference-v1",
+  "build": "Linux, .NET SDK 10.0.401 Release",
+  "setup": [
+    "dotnet restore tools/E6Reference --locked-mode",
+    "dotnet build tools/E6Reference -c Release --no-restore"
+  ],
+  "check": "python3 tools/E6Reference/check.py",
+  "reproduceAll": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll",
+  "data": "docs/research/e6-a/reference.jsonl",
+  "format": "Общие условия и настройки групп применяются ко всем входящим опытам. Нумерация строк с 1. SHA-256 строки с LF. configSha256 соответствует сериализации ScenarioDefinition через SimulationJson.Options. В строке opening и hash относятся к мирам, controllers и prefix к состоянию контроллеров, tape к сериализованной ленте. Деньги в сотых. Выход и оплаченные товары в штуках. Для R1 конец производственного окна указан до реализации R2. В остальных строках счётчики только после отсечки.",
+  "map": "compact_valley_i6c8c",
+  "seed": 42,
+  "profile": "real-economy-v1-8",
+  "choice": 9,
+  "pauseForBallots": false,
+  "startingIndustry": {
+    "1": "woodworking",
+    "2": "food",
+    "3": "dairy",
+    "4": "materials"
+  },
+  "settings": "OrdinaryNewGame.Resolve. Сценарий №1 задан через StartingIndustry, у соседей автоматический выбор. Настройки Medium участника №1 приведены в поле policy строки R8. Скрипт после передачи выполняет максимум одну команду раз в пять тиков. Один seed и короткие окна ограничивают переносимость выводов.",
+  "groups": {
+    "R1+R2": "У №1 1100 монет, лавка II, выключенное предприятие I на участке №4, три пассивных соседа. Оплаченный импорт, 4 партии, затем до 150 тиков на новые попытки сбыта. Только здесь нет задержки на обдумывание в измеряемом окне. Не гарантируется продажа.",
+    "R": "У №1 1100 монет, лавка II, включённая пилорама I на участке №4. Три пассивных соседа. Подготовка до t=200 по Supply.cs, активы и проводки в initial, setup, before. Скрипты в R3–R7s. R8 и R8a запускают Medium с пустой памятью. В R8a первый вызов сдвинут на тик из-за назначения машины.",
+    "N": "По 300 монет и лавке I у четырёх Medium. У №1 текущее состояние и три активных соседа на t=560. В N2 с этого тика действует сценарий. Сравнение включает весь набор будущих решений."
+  },
+  "peerProfilesN": [
+    {
+      "actorId": 2,
+      "difficulty": "Medium",
+      "preferredInput": "grain"
+    },
+    {
+      "actorId": 3,
+      "difficulty": "Medium",
+      "preferredInput": "milk"
+    },
+    {
+      "actorId": 4,
+      "difficulty": "Medium",
+      "preferredInput": "stone"
+    }
+  ],
+  "experiments": [
+    {
+      "id": "R1w",
+      "group": "R1+R2",
+      "purpose": "Проверить время и себестоимость четырёх партий досок, получить оплату.",
+      "configSha256": "afb02bb06175df21c18c42bd86a4e03f9d3e11a01289577995f5298ac0cd6ab3",
+      "ticks": 458,
+      "startExclusive": 221,
+      "endInclusive": 323,
+      "result": {
+        "output": 48,
+        "paid": 48
+      },
+      "line": 1,
+      "lineSha256": "31b77c15d1c3043256229e6d8449290eb2c9564c3d2cde1b8886cef9c520aaaa",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll R1w"
+    },
+    {
+      "id": "R1d",
+      "group": "R1+R2",
+      "purpose": "Сопоставить затраты труда и сбыт четырёх партий сыра с досками.",
+      "configSha256": "7fd7f941ed4fdae6d59c9ccde6e0b1e09d35a9534f137e03d05baf540f05fb03",
+      "ticks": 299,
+      "startExclusive": 151,
+      "endInclusive": 252,
+      "result": {
+        "output": 12,
+        "paid": 12
+      },
+      "line": 2,
+      "lineSha256": "86130e57feb2320b652c9ec81534cda56a035c1ed9560029141bac39e751c47b",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll R1d"
+    },
+    {
+      "id": "R1m",
+      "group": "R1+R2",
+      "purpose": "Проверить двухкомпонентный рецепт мотора и доступность спроса.",
+      "configSha256": "980911339d998fe76c1fcc7c3424d19be4b6258ccc81bc2316e957dda9d82683",
+      "ticks": 536,
+      "startExclusive": 212,
+      "endInclusive": 386,
+      "result": {
+        "output": 4,
+        "paid": 0
+      },
+      "line": 3,
+      "lineSha256": "7f81767ccc8aa90514328eb50882ae4cd2bef31298c67b69c7657e5b472ce1b7",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll R1m"
+    },
+    {
+      "id": "R3",
+      "group": "R",
+      "purpose": "Проверить ручную добычу и доставку в рюкзаке.",
+      "configSha256": "c4e99547b090d9c0b3a408d6a20c9f5f44d6fbc982b6caca9b3bdfa986e186bc",
+      "ticks": 900,
+      "startExclusive": 200,
+      "endInclusive": 900,
+      "result": {
+        "output": 60,
+        "paid": 30
+      },
+      "line": 4,
+      "lineSha256": "f59f190c1efc408a9370b7191282b757815eb5fc21d0c256307676aeb4ccdcea",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll R3"
+    },
+    {
+      "id": "R4",
+      "group": "R",
+      "purpose": "Измерить изменение при покупке и использовании тележки.",
+      "configSha256": "c4e99547b090d9c0b3a408d6a20c9f5f44d6fbc982b6caca9b3bdfa986e186bc",
+      "ticks": 900,
+      "startExclusive": 200,
+      "endInclusive": 900,
+      "result": {
+        "output": 84,
+        "paid": 75
+      },
+      "line": 5,
+      "lineSha256": "7fdc6fdfb6f705a597852ccf7542efa1f68f70e30076b6945ca000b0c913a79e",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll R4"
+    },
+    {
+      "id": "R5",
+      "group": "R",
+      "purpose": "Проверить машинную добычу с ручной перевозкой тележкой.",
+      "configSha256": "c4e99547b090d9c0b3a408d6a20c9f5f44d6fbc982b6caca9b3bdfa986e186bc",
+      "ticks": 900,
+      "startExclusive": 200,
+      "endInclusive": 900,
+      "result": {
+        "output": 84,
+        "paid": 75
+      },
+      "line": 6,
+      "lineSha256": "12247775029699fee463269fba80db03bef2aec6382493bc55ac57a50fe2b61d",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll R5"
+    },
+    {
+      "id": "R6",
+      "group": "R",
+      "purpose": "Проверить регулярную доставку водителем при личном сбыте.",
+      "configSha256": "c4e99547b090d9c0b3a408d6a20c9f5f44d6fbc982b6caca9b3bdfa986e186bc",
+      "ticks": 900,
+      "startExclusive": 200,
+      "endInclusive": 900,
+      "result": {
+        "output": 252,
+        "paid": 112
+      },
+      "line": 7,
+      "lineSha256": "9e520e6a5d3a2334ab283f186b7fbe315cfe892665977f5b87dec3a9fb0c2fd6",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll R6"
+    },
+    {
+      "id": "R7",
+      "group": "R",
+      "purpose": "Проверить подвоз и экспорт при неподвижном владельце на складе.",
+      "configSha256": "c4e99547b090d9c0b3a408d6a20c9f5f44d6fbc982b6caca9b3bdfa986e186bc",
+      "ticks": 900,
+      "startExclusive": 200,
+      "endInclusive": 900,
+      "result": {
+        "output": 0,
+        "paid": 0
+      },
+      "line": 8,
+      "lineSha256": "16c41c5d2ec78173f16a0a49d026dda93c1c5f63f7e796440c6969200a0b29bc",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll R7"
+    },
+    {
+      "id": "R7c",
+      "group": "R",
+      "purpose": "Изолировать влияние освобождения подъезда в R7 одной командой MoveTo.",
+      "configSha256": "c4e99547b090d9c0b3a408d6a20c9f5f44d6fbc982b6caca9b3bdfa986e186bc",
+      "ticks": 900,
+      "startExclusive": 200,
+      "endInclusive": 900,
+      "result": {
+        "output": 240,
+        "paid": 204
+      },
+      "line": 9,
+      "lineSha256": "ef3f23186a886aa2461b7ec26eb4775a5b94de781ede006c9a424a8afe337ff6",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll R7c"
+    },
+    {
+      "id": "R7u",
+      "group": "R",
+      "purpose": "Проверить только отключение срочности в плане R7c.",
+      "configSha256": "c4e99547b090d9c0b3a408d6a20c9f5f44d6fbc982b6caca9b3bdfa986e186bc",
+      "ticks": 900,
+      "startExclusive": 200,
+      "endInclusive": 900,
+      "result": {
+        "output": 240,
+        "paid": 204
+      },
+      "line": 10,
+      "lineSha256": "3daafff14376b061b5aadf7646b7c980f5511d091d3bd012aaa91a5daf6bc49c",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll R7u"
+    },
+    {
+      "id": "R7s",
+      "group": "R",
+      "purpose": "Проверить обратный рейс на полку собственной лавки.",
+      "configSha256": "c4e99547b090d9c0b3a408d6a20c9f5f44d6fbc982b6caca9b3bdfa986e186bc",
+      "ticks": 900,
+      "startExclusive": 200,
+      "endInclusive": 900,
+      "result": {
+        "output": 144,
+        "paid": 0
+      },
+      "line": 11,
+      "lineSha256": "09e312a272b90a41d7debbdc2d21d888d41d308fc94b00287dc7f820baaf8e89",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll R7s"
+    },
+    {
+      "id": "R8",
+      "group": "R",
+      "purpose": "Измерить поведение штатного Medium после передачи готовых активов.",
+      "configSha256": "c4e99547b090d9c0b3a408d6a20c9f5f44d6fbc982b6caca9b3bdfa986e186bc",
+      "ticks": 900,
+      "startExclusive": 200,
+      "endInclusive": 900,
+      "result": {
+        "output": 168,
+        "paid": 50
+      },
+      "line": 12,
+      "lineSha256": "0d23312d1cdd607c2756632a7c01719c08d89320828d332400f2b4eff5d354e2",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll R8"
+    },
+    {
+      "id": "R8a",
+      "group": "R",
+      "purpose": "Проверить назначение грузовика до передачи управления Medium на следующем тике.",
+      "configSha256": "c4e99547b090d9c0b3a408d6a20c9f5f44d6fbc982b6caca9b3bdfa986e186bc",
+      "ticks": 900,
+      "startExclusive": 200,
+      "endInclusive": 900,
+      "result": {
+        "output": 300,
+        "paid": 183
+      },
+      "line": 13,
+      "lineSha256": "10c3c9cc426d5cf8253e0855f5d2ae1c6b9ef530ad6a4616997e34707b1805f5",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll R8a"
+    },
+    {
+      "id": "N1",
+      "group": "N",
+      "purpose": "Измерить штатную траекторию четырёх Medium.",
+      "configSha256": "9c6975dfe4246f5efa92ae1b663964eebe4969215ab77aee8bf198d6a2cf98bf",
+      "ticks": 1400,
+      "startExclusive": 560,
+      "endInclusive": 1400,
+      "result": {
+        "output": 156,
+        "paid": 63
+      },
+      "line": 14,
+      "lineSha256": "cb7c1872c3cc555ab5ae5cf97d71b74da7a1fe36c3194a3a87d0db3a939237c0",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll N1"
+    },
+    {
+      "id": "N2",
+      "group": "N",
+      "purpose": "После общего состояния N1 переключить №1 на ручную добычу без инвестиций.",
+      "configSha256": "9c6975dfe4246f5efa92ae1b663964eebe4969215ab77aee8bf198d6a2cf98bf",
+      "ticks": 1400,
+      "startExclusive": 560,
+      "endInclusive": 1400,
+      "result": {
+        "output": 120,
+        "paid": 75
+      },
+      "line": 15,
+      "lineSha256": "f120fc4f32e19a247d3e38c37b3b61664d8b7ab92b45b5cafb5ebdbd51bc89ea",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll N2"
+    }
+  ],
+  "additional": [
+    {
+      "id": "R8a-repeat",
+      "sameAs": "R8a",
+      "ticks": 900,
+      "purpose": "Сверить воспроизводимость целой строки.",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll R8a",
+      "result": "Совпадает",
+      "lineSha256": "10c3c9cc426d5cf8253e0855f5d2ae1c6b9ef530ad6a4616997e34707b1805f5"
+    },
+    {
+      "id": "R1w-interrupted",
+      "sameAs": "R1w",
+      "ticks": 268,
+      "purpose": "Отладить измерение начисления.",
+      "reproduce": "dotnet tools/E6Reference/bin/Release/net10.0/E6Reference.dll R1w",
+      "result": "Первый запуск остановлен при ошибке наблюдения. Проверка 190 × 333 // 100 = 632 вместо 612 по первой партии. В опубликованной строке сохранены оба ряда работников, в диагностике учтён штат до тика. Для восстановления ошибки подставить postWorkersTotal вместо workersTotal.",
+      "lineSha256": null
+    }
+  ],
+  "mainTicks": 13093,
+  "completedTicks": 13993,
+  "interruptedTicks": 268,
+  "totalTicks": 14261,
+  "sha256": {
+    "tools/E6Reference/Program.cs": "a1306638743c3dfbc7c3d517fec3f42bbab7703b2a1f5b16f12e837414de19ee",
+    "tools/E6Reference/Natural.cs": "ecb9031eff5911bfd3b3e5c3207279b34acf7e4a633dbedebaae4bdbf51fb881",
+    "tools/E6Reference/Supply.cs": "f33f88cc709b9849f4c2a95065b9bb58df85b397795a437b0bde26625e4e4927",
+    "tools/E6Reference/E6Reference.csproj": "85fc3e3e54b12b62531c051928855e51635fca4b8df2373c05cadcfbfe048d83",
+    "tools/E6Reference/packages.lock.json": "fbbcd7f8de185116b2676d5dbd9029746b90392f19b19577ae5f4f17eacc8426",
+    "tools/E6Reference/check.py": "4b92750facb27d5cd81775f9255429d192a54fbe43290d0ec15256c3d3c1c9f9",
+    "config/vnext/economy.i4-mobile-equipment.json": "6602b65ce149c69b0086a4bef35d7338d5cf82cc272d8ea274797c9e60cd2334",
+    "config/vnext/balance.b1.json": "5352b6e48b39f4548ddb0fea404603ed200528798b6a40130d521648dc65765d",
+    "config/vnext/economy-catalog.json": "1a68cc7515d93219cdbb1209743d1c14461da229e75ec6e6fc6e5f90fbd8f430",
+    "scenarios/vnext/compact-valley-i6c8c.json": "44f0b17c686e53b1db89423560b150491acfd0089d5fdec7f3d56d121579597e",
+    "scenarios/baseline-controllers.json": "239f3d0fa2ec898a99f11a4da39e63f2b18e69534a43cd147905bb012f02dec8",
+    "docs/research/e6-a/reference.csv": "60d87bcc4f307fad4f9241017e8970d32fb02b919d90d17b3510d5eb108397c9",
+    "docs/research/e6-a/reference.jsonl": "07a6e8252910f6483fb0c9bbd13d56d24c7b4e115d856dba54d55cc8700e1324",
+    "docs/research/e6-a/reference-issues.json": "d648f0adb5f5fc484d9c35c7829b7ed56fe9699ee46bcd3c2908c735d4748558"
+  }
+}

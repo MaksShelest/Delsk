@@ -1,0 +1,39 @@
+{
+  "recipe": "smelt_steel",
+  "ingredients": [
+    {
+      "itemId": "coke",
+      "quantity": 6
+    },
+    {
+      "itemId": "iron_ore",
+      "quantity": 14
+    }
+  ],
+  "offered": [
+    {
+      "id": "Reserve",
+      "goal": "Reserve",
+      "reason": "Protect working capital",
+      "utility": 0,
+      "actions": [],
+      "relevantVersion": "1355"
+    },
+    {
+      "id": "Equipment",
+      "goal": "Equipment",
+      "reason": "Mechanize extraction",
+      "utility": 18000,
+      "actions": [],
+      "relevantVersion": "1355"
+    },
+    {
+      "id": "Freight",
+      "goal": "Freight",
+      "reason": "Automate freight",
+      "utility": 35000,
+      "actions": [],
+      "relevantVersion": "1355"
+    }
+  ]
+}

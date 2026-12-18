@@ -1,0 +1,11 @@
+map,target,lots,nodes,cellsMin,cellsMedian,cellsMax,walkMin,walkMedian,walkMax,truckMin,truckMedian,truckMax
+compact-valley-i6c8c,terminal,16,1,18,22.0,34,30,36.0,48,21,23.0,26
+compact-valley-i6c8c,wood,16,19,3,9.0,21,5,14.5,30,4,9.5,14
+compact-valley-i6c8c,grain,16,16,4,10.5,16,7,16.5,23,5,10.0,12
+compact-valley-i6c8c,stone,16,5,8,20.0,28,14,30.0,40,12,16.5,20
+compact-valley-i6c8c,milk,16,7,7,15.0,23,12,22.0,32,8,10.0,13
+long-tract-v3,terminal,46,1,14,44.5,106,23,61.5,145,10,19.5,42
+long-tract-v3,wood,46,22,7,19.0,40,10,28.0,54,4,10.0,17
+long-tract-v3,grain,46,22,4,16.0,31,7,24.0,44,5,9.5,15
+long-tract-v3,stone,46,22,2,12.0,26,4,19.0,36,2,8.0,13
+long-tract-v3,milk,46,22,3,12.5,38,5,17.5,54,4,7.5,17

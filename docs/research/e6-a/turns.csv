@@ -1,0 +1,4 @@
+actor,route,fromTick,personal,truck,capacity,rate,minimumPercent,waitTicks,stockBatches,urgent,completed,urgentCycles,urgentWithWip,groupWait,stockWait,traffic,driverWait,meanPeriod,medianPeriod,medianActive,medianEmptyLeg,medianLoadedLeg,medianToSource,medianToPlant,medianVolume
+1,3675,2738,60,26,100,25,50,34,8,True,134,130,82,80,45,205,52,31.211,29,29.0,14.0,13.0,17.0,17.0,16.0
+6,6308,5239,70,26,100,25,70,39,8,True,13,8,2,196,1040,34,41,128.583,117.0,34,16,16,22,22,8
+2,6688,5583,54,22,100,25,70,31,9,True,34,26,10,320,128,36,47,39.909,32,23.0,11.0,10.0,17.0,17.0,8.0

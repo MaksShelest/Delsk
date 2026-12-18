@@ -1,0 +1,17 @@
+map,item,public,nodes,batchGate,purchasable,walkable,reachBefore,reachAfter,gained,exampleX,exampleZ,exampleTicks
+compact-valley-i6c8c,wood,1,2,2,2,2,2,2,0,,,
+compact-valley-i6c8c,wood,0,17,17,17,17,0,9,9,6,0,23
+compact-valley-i6c8c,grain,1,1,1,1,1,1,1,0,,,
+compact-valley-i6c8c,grain,0,15,15,15,15,0,10,10,1,6,31
+compact-valley-i6c8c,milk,1,1,1,1,1,1,1,0,,,
+compact-valley-i6c8c,milk,0,6,6,6,6,0,6,6,0,14,19
+compact-valley-i6c8c,stone,1,1,1,1,1,1,1,0,,,
+compact-valley-i6c8c,stone,0,4,4,4,4,0,4,4,0,18,29
+long-tract-v3,wood,1,16,16,16,16,16,16,0,,,
+long-tract-v3,wood,0,6,6,6,6,0,6,6,6,10,49
+long-tract-v3,grain,1,16,16,16,16,16,16,0,,,
+long-tract-v3,grain,0,6,6,6,6,0,6,6,16,22,45
+long-tract-v3,milk,1,16,16,16,16,16,16,0,,,
+long-tract-v3,milk,0,6,6,6,6,0,6,6,35,24,38
+long-tract-v3,stone,1,16,16,16,16,16,16,0,,,
+long-tract-v3,stone,0,6,6,6,6,0,6,6,14,15,42

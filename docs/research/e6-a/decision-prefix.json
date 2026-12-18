@@ -1,0 +1,292 @@
+{
+  "id": "D0",
+  "version": 1,
+  "commit": "071953af76c1c8d540c96cfa1a0f0615818d1134",
+  "map": "long_tract_v3",
+  "seed": 42,
+  "economyProfileId": "real-economy-v1-8",
+  "newGame": {
+    "version": "ordinary-setup-1",
+    "humanActorId": 1,
+    "difficulty": "Medium",
+    "sourceMapId": "long_tract_v3",
+    "economyProfileSha256": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+    "assignmentVersion": "startup-rotation-1",
+    "basePopulation": 32,
+    "baseMaximumPopulation": 240,
+    "baseTreasuryMinor": 500000,
+    "baseDemandBudgetMinor": 14000
+  },
+  "targets": [
+    {
+      "id": "Reserve",
+      "price": 0
+    },
+    {
+      "id": "Equipment",
+      "price": 25000
+    },
+    {
+      "id": "Freight",
+      "price": 35000
+    }
+  ],
+  "actor": 1,
+  "recipeId": "make_cheese",
+  "completedBatches": 21,
+  "account": {
+    "id": {
+      "value": 1003
+    },
+    "kind": "Participant",
+    "balanceMinor": 57447,
+    "reservedMinor": 0,
+    "availableMinor": 57447
+  },
+  "unemployed": 5,
+  "busy": true,
+  "capital": {
+    "moneyMinor": 57447,
+    "stockMinor": 8055,
+    "workInProgressMinor": 0,
+    "landMinor": 7500,
+    "buildingsMinor": 31400,
+    "equipmentMinor": 3000,
+    "liabilitiesMinor": 0,
+    "totalMinor": 107402
+  },
+  "initial": {
+    "settings": {
+      "actorId": 1,
+      "preferredInput": "milk",
+      "decisionIntervalTicks": 5,
+      "cashReserveMinor": 6000,
+      "batchQuantity": 16,
+      "baseWageMinor": 5,
+      "maximumWageMinor": 50,
+      "wageReviewTicks": 60,
+      "blockedRetryTicks": 30,
+      "expansionWeight": 100,
+      "cashWeight": 100,
+      "productionWeight": 100,
+      "ownVictoryWeight": 100,
+      "humanDefeatWeight": 0,
+      "harvestCoefficient": 1,
+      "productionCoefficient": 1,
+      "maximumBuyPriceBasisPoints": 12500,
+      "sellPriceBasisPoints": 10000,
+      "supportPricePerVoteMinor": 500,
+      "politicalHorizonTicks": 180,
+      "tradeEnabled": true,
+      "logisticsEnabled": true,
+      "politicsEnabled": true,
+      "humanActorId": 1,
+      "futureContractsEnabled": true,
+      "marketLotQuantity": 10,
+      "wageRaiseMinor": 1,
+      "difficulty": "Medium",
+      "politicalBudgetMinor": 5000,
+      "coherentEconomy": true
+    },
+    "randomState": 13756221086740493136,
+    "goal": "SellCarried",
+    "reason": "cheese",
+    "plan": [
+      {
+        "action": {
+          "kind": "SellAvailableToCapital",
+          "target": {
+            "x": 0,
+            "z": 0
+          },
+          "itemId": "cheese",
+          "quantity": 1,
+          "source": {
+            "value": 0
+          },
+          "destination": {
+            "value": 0
+          },
+          "enterprise": {
+            "value": 0
+          },
+          "enabled": false,
+          "offerId": 2327,
+          "plot": {
+            "value": 0
+          },
+          "building": {
+            "value": 0
+          },
+          "buildingTypeId": "",
+          "recipeId": "",
+          "group": {
+            "value": 0
+          },
+          "wageMinor": 0,
+          "equipment": {
+            "value": 0
+          },
+          "equipmentTypeId": "",
+          "equipmentLevel": 1,
+          "mode": "Personal",
+          "marketOfferId": 0,
+          "unitPriceMinor": 0,
+          "maximumPriceMinor": 0,
+          "marketRound": 0,
+          "purchaseId": 0,
+          "buyOfferId": 0,
+          "offerWindow": 1,
+          "contractId": 0,
+          "logistics": {
+            "value": 0
+          },
+          "direction": "Output",
+          "election": {
+            "value": 0
+          },
+          "candidate": {
+            "value": 0
+          },
+          "supportSeller": {
+            "value": 0
+          },
+          "supportProposalId": 0,
+          "compensation": null,
+          "stops": null,
+          "repeat": false,
+          "negotiationId": 0,
+          "negotiationVersion": 0,
+          "terms": null
+        }
+      }
+    ],
+    "nextStep": 1,
+    "pendingCommandId": null,
+    "nextDecisionTick": 1443,
+    "nextWageTick": 0,
+    "blockedUntilTick": 86,
+    "blockedGoal": "",
+    "decisions": 54,
+    "rejections": 2,
+    "trust": [
+      {
+        "participantId": 2,
+        "value": 0
+      },
+      {
+        "participantId": 3,
+        "value": 0
+      },
+      {
+        "participantId": 4,
+        "value": 0
+      },
+      {
+        "participantId": 5,
+        "value": 0
+      },
+      {
+        "participantId": 6,
+        "value": 0
+      }
+    ],
+    "bidReviews": [],
+    "suspendedPlan": [],
+    "suspendedNextStep": 0,
+    "suspendedGoal": "",
+    "suspendedReason": "",
+    "failedSupport": [],
+    "profile": {
+      "version": 1,
+      "difficulty": "Medium",
+      "modules": [
+        {
+          "id": "executor",
+          "version": 1
+        },
+        {
+          "id": "simple",
+          "version": 1
+        },
+        {
+          "id": "economics",
+          "version": 2
+        }
+      ],
+      "experienceSchemaVersion": 1
+    },
+    "economyMemory": {
+      "rejected": [
+        {
+          "key": "51de2fc6b72ab78cfca23fd7cb897cb0b2ed9ba2ed279ea89ba74b9c9173b76a",
+          "failures": 1,
+          "retryTick": 79,
+          "reason": "ParcelOccupied"
+        },
+        {
+          "key": "8d88b063be93b988492cac3b494a44a80f129ce70a0650829222e844fe78cc96",
+          "failures": 1,
+          "retryTick": 86,
+          "reason": "ParcelOccupied"
+        }
+      ],
+      "constructionIndustry": ""
+    },
+    "business": {
+      "trips": 9,
+      "volume": 416,
+      "ownerTicks": 854,
+      "departure": 0,
+      "goal": "",
+      "saving": 0,
+      "site": {
+        "x": 0,
+        "z": 0
+      },
+      "level": 0
+    },
+    "review": {
+      "tick": 1401,
+      "since": 1281,
+      "progress": 20,
+      "milestone": "sell/2/0/6/True/0",
+      "goal": "Equipment",
+      "cause": "Capacity",
+      "samples": [
+        "Equipment",
+        "Equipment",
+        "Capacity",
+        "Equipment",
+        "Equipment",
+        "Equipment",
+        "Equipment",
+        "Capacity"
+      ],
+      "failedSite": null,
+      "avoidUntil": 0,
+      "retryRoute": 0,
+      "preference": "",
+      "until": 0,
+      "enterprise": 0,
+      "lastProgress": 1401,
+      "driverReview": 0
+    }
+  },
+  "hashes": {
+    "tick": 1440,
+    "configHash": "55722169c48b0901738aa8185a1818bee3a5b8748f45d34f420572c615e52338",
+    "world": "7c7f981eca9c28fb6e67880c6d43708c805b72df36e5816049350f929264152f",
+    "controllers": "d7d57b73747c740e0fd4b4c85d4cb23b0de3c419409dbbcf24f1fb78740a57d0",
+    "commands": "212139b9705dec4c254e22d2bfdbbe379981b1068d638234cda57dd122238a9e"
+  },
+  "duration": 760,
+  "settings": {
+    "minimumIntervalTicks": 30,
+    "applyDelayTicks": 2,
+    "decisionTtlTicks": 15,
+    "budgetPeriodTicks": 120,
+    "maximumRequestsPerPeriod": 4,
+    "enabled": true
+  }
+}

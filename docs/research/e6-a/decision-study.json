@@ -1,0 +1,55 @@
+{
+  "fork": 1440,
+  "duration": 760,
+  "ticks": 4480,
+  "results": [
+    {
+      "branch": "Off",
+      "hashes": {
+        "tick": 2200,
+        "configHash": "55722169c48b0901738aa8185a1818bee3a5b8748f45d34f420572c615e52338",
+        "world": "91e1d39cd9842a6cbd02820e1df06fc46f3dd662ae64443802938e1453ea2521",
+        "controllers": "12eb18d03f5cbeeee4a35a60997909e7eaddc671852d36be88f53f270a0daf80",
+        "commands": "f73a0ff4e4c6177ae17b7952a7daf05204e444169c8e36fc7a5ea09122552d91"
+      },
+      "issued": 1,
+      "purchased": 1
+    },
+    {
+      "branch": "Reserve",
+      "hashes": {
+        "tick": 2200,
+        "configHash": "55722169c48b0901738aa8185a1818bee3a5b8748f45d34f420572c615e52338",
+        "world": "d5bf5575eb94f579cc315184f93117d6992eb00acbb3d29c32af30906a310644",
+        "controllers": "64c9a8ba3f5ea5294c28903721fdd56bf9ac82169994f3064be8f82e64e97733",
+        "commands": "d4fd6c98043bef8fc25230caba0160e754bbd51e194535ff4ba6489d1bdb5913"
+      },
+      "issued": 0,
+      "purchased": 0
+    },
+    {
+      "branch": "Equipment",
+      "hashes": {
+        "tick": 2200,
+        "configHash": "55722169c48b0901738aa8185a1818bee3a5b8748f45d34f420572c615e52338",
+        "world": "91e1d39cd9842a6cbd02820e1df06fc46f3dd662ae64443802938e1453ea2521",
+        "controllers": "06b3e94a80f01c4f7a07db5005cdff03bd6ae283914ec7cb099b0ce865f1695a",
+        "commands": "f73a0ff4e4c6177ae17b7952a7daf05204e444169c8e36fc7a5ea09122552d91"
+      },
+      "issued": 1,
+      "purchased": 1
+    },
+    {
+      "branch": "Freight",
+      "hashes": {
+        "tick": 2200,
+        "configHash": "55722169c48b0901738aa8185a1818bee3a5b8748f45d34f420572c615e52338",
+        "world": "91e1d39cd9842a6cbd02820e1df06fc46f3dd662ae64443802938e1453ea2521",
+        "controllers": "8be6cf38b8499642746617310f05b684f407b12466c9b3f47dcd483a8dbb40a3",
+        "commands": "f73a0ff4e4c6177ae17b7952a7daf05204e444169c8e36fc7a5ea09122552d91"
+      },
+      "issued": 1,
+      "purchased": 1
+    }
+  ]
+}

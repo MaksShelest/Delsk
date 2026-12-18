@@ -1,0 +1,3 @@
+map,participants,ticks,nominalMinor,targetMinor,rawMinor,floorMinor,productionMinor,weightedAtMaxProductionMinor,extraMinor,maxOrdersMinor,maxSustainablePct
+long-tract-v3,6,60,43900.0,21000,743,4660,9358,1361,1165,16544,37.68565
+long-tract-v3,6,60,43900.0,42000,743,4660,21958,3193,1165,30976,70.56036

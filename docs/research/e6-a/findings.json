@@ -1,0 +1,239 @@
+{
+  "count": 28,
+  "priorities": {
+    "P0": 1,
+    "P1": 8,
+    "P2": 17,
+    "P3": 2
+  },
+  "evidence": {
+    "CONFIRMED": 26,
+    "STRONG EVIDENCE": 2
+  },
+  "cards": [
+    {
+      "id": "AR-01",
+      "priority": "P0",
+      "evidence": "CONFIRMED",
+      "title": "Принятая смена рецепта оставляет несохраняемый маршрут",
+      "source": "architecture-issues.json",
+      "index": 0
+    },
+    {
+      "id": "A2-01",
+      "priority": "P1",
+      "evidence": "CONFIRMED",
+      "title": "Из прогноза пути выпадают приобретаемые непубличные участки",
+      "source": "system-issues.json",
+      "index": 0
+    },
+    {
+      "id": "D-02",
+      "priority": "P1",
+      "evidence": "CONFIRMED",
+      "title": "Выбытие из выходного склада и выпуск разных рецептов искажают маржу",
+      "source": "decision-issues.json",
+      "index": 1
+    },
+    {
+      "id": "D-04",
+      "priority": "P1",
+      "evidence": "CONFIRMED",
+      "title": "Добыча сбрасывает признак остановки завода",
+      "source": "decision-issues.json",
+      "index": 3
+    },
+    {
+      "id": "D-06",
+      "priority": "P1",
+      "evidence": "CONFIRMED",
+      "title": "Будущая регенерация участка целиком попадает в сокращённый расчётный период",
+      "source": "decision-issues.json",
+      "index": 5
+    },
+    {
+      "id": "LOG-01",
+      "priority": "P1",
+      "evidence": "CONFIRMED",
+      "title": "Активный маршрут может исключить поиск дополнительного сырья до оценки срока",
+      "source": "system-issues.json",
+      "index": 2
+    },
+    {
+      "id": "MET-01",
+      "priority": "P1",
+      "evidence": "CONFIRMED",
+      "title": "Автопланы выпадают из части измерений снабжения",
+      "source": "metrics-issues.json",
+      "index": 0
+    },
+    {
+      "id": "MET-02",
+      "priority": "P1",
+      "evidence": "CONFIRMED",
+      "title": "Анализатор отклоняет корректные данные о труде и доходах 1.7–1.8",
+      "source": "metrics-issues.json",
+      "index": 1
+    },
+    {
+      "id": "MK-02",
+      "priority": "P1",
+      "evidence": "STRONG EVIDENCE",
+      "title": "Товар с первой выручкой надолго занимает единственную полку NPC",
+      "source": "market-issues.json",
+      "index": 1
+    },
+    {
+      "id": "AR-02",
+      "priority": "P2",
+      "evidence": "CONFIRMED",
+      "title": "Стартовые оценки учитывают скрытую историческую долю спроса",
+      "source": "architecture-issues.json",
+      "index": 1
+    },
+    {
+      "id": "AR-03",
+      "priority": "P2",
+      "evidence": "CONFIRMED",
+      "title": "Проверки одного правила разбросаны по общему изменяемому состоянию",
+      "source": "architecture-issues.json",
+      "index": 2
+    },
+    {
+      "id": "AR-04",
+      "priority": "P2",
+      "evidence": "CONFIRMED",
+      "title": "Выбор версии профиля требует синхронных изменений в нескольких местах",
+      "source": "architecture-issues.json",
+      "index": 3
+    },
+    {
+      "id": "AR-05",
+      "priority": "P2",
+      "evidence": "CONFIRMED",
+      "title": "Проверки маршрутов и NPC не замыкают устойчивый цикл 1.8",
+      "source": "architecture-issues.json",
+      "index": 4
+    },
+    {
+      "id": "D-01",
+      "priority": "P2",
+      "evidence": "CONFIRMED",
+      "title": "В прогнозе износа автомобиля время пути подставляется вместо пробега",
+      "source": "decision-issues.json",
+      "index": 0
+    },
+    {
+      "id": "D-03",
+      "priority": "P2",
+      "evidence": "CONFIRMED",
+      "title": "Меню намерений и счётчик применения не определяют исполнимость и эффект",
+      "source": "decision-issues.json",
+      "index": 2
+    },
+    {
+      "id": "D-05",
+      "priority": "P2",
+      "evidence": "CONFIRMED",
+      "title": "Для составной рецептуры отсутствует полный выбор парка снабжения",
+      "source": "decision-issues.json",
+      "index": 4
+    },
+    {
+      "id": "LOG-02",
+      "priority": "P2",
+      "evidence": "CONFIRMED",
+      "title": "Срочный старт зависит от запаса на входе без срока текущей партии",
+      "source": "system-issues.json",
+      "index": 3
+    },
+    {
+      "id": "LOG-03",
+      "priority": "P2",
+      "evidence": "CONFIRMED",
+      "title": "Для параметров грузового рейса используется режим движения самого владельца",
+      "source": "system-issues.json",
+      "index": 4
+    },
+    {
+      "id": "MET-03",
+      "priority": "P2",
+      "evidence": "CONFIRMED",
+      "title": "Последняя выплата водителю смещена в поле завершения цикла",
+      "source": "metrics-issues.json",
+      "index": 2
+    },
+    {
+      "id": "MET-04",
+      "priority": "P2",
+      "evidence": "CONFIRMED",
+      "title": "Независимая сверка товаров пропускает конечное потребление",
+      "source": "metrics-issues.json",
+      "index": 3
+    },
+    {
+      "id": "MK-01",
+      "priority": "P2",
+      "evidence": "CONFIRMED",
+      "title": "Автозаказ повторно вычитает остаток личной разгрузки",
+      "source": "market-issues.json",
+      "index": 0
+    },
+    {
+      "id": "MK-03",
+      "priority": "P2",
+      "evidence": "STRONG EVIDENCE",
+      "title": "Большинство доходов граждан не возвращается в потребительский оборот",
+      "source": "market-issues.json",
+      "index": 2
+    },
+    {
+      "id": "PATH-01",
+      "priority": "P2",
+      "evidence": "CONFIRMED",
+      "title": "Повтор недостижимой цели оставляет технику в упаковке",
+      "source": "system-issues.json",
+      "index": 1
+    },
+    {
+      "id": "PERF-01",
+      "priority": "P2",
+      "evidence": "CONFIRMED",
+      "title": "Полный журнал повторно входит в хеш каждого тика",
+      "source": "system-issues.json",
+      "index": 5
+    },
+    {
+      "id": "REF-01",
+      "priority": "P2",
+      "evidence": "CONFIRMED",
+      "title": "Без истории ручного снабжения Medium оставляет купленный грузовик без назначения",
+      "source": "reference-issues.json",
+      "index": 0
+    },
+    {
+      "id": "REF-02",
+      "priority": "P2",
+      "evidence": "CONFIRMED",
+      "title": "Стоящий у входа владелец блокирует разгрузку своего грузовика",
+      "source": "reference-issues.json",
+      "index": 1
+    },
+    {
+      "id": "AR-06",
+      "priority": "P3",
+      "evidence": "CONFIRMED",
+      "title": "Playfield объединяет управление сессией, ввод и экраны",
+      "source": "architecture-issues.json",
+      "index": 5
+    },
+    {
+      "id": "AR-07",
+      "priority": "P3",
+      "evidence": "CONFIRMED",
+      "title": "Исторические срезы трудно отличить от текущего описания запуска",
+      "source": "architecture-issues.json",
+      "index": 6
+    }
+  ]
+}

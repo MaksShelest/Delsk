@@ -1,0 +1,803 @@
+{
+  "branch": "Reserve",
+  "traces": [
+    {
+      "tick": 1440,
+      "decisionId": "s1:model:1:1",
+      "reasonCode": "InvestmentReview",
+      "resolution": "Requested",
+      "evidence": null,
+      "promptHash": "a079d23355f19b768b9d8d474c3c1324f5ba051e04f3513f4ce6a7e98997d9c5",
+      "offered": [
+        "Reserve",
+        "Equipment",
+        "Freight"
+      ],
+      "applyTick": 1442,
+      "requestedTick": 1440
+    },
+    {
+      "tick": 1441,
+      "decisionId": "s1:model:1:1",
+      "reasonCode": "IntentAccepted",
+      "resolution": "ModelResolved",
+      "evidence": {
+        "apiOutcome": "Completed",
+        "parsed": true,
+        "selectedOption": "Reserve",
+        "baselineGoal": "Equipment",
+        "sameAsBaseline": false
+      },
+      "promptHash": "a079d23355f19b768b9d8d474c3c1324f5ba051e04f3513f4ce6a7e98997d9c5",
+      "offered": [
+        "Reserve",
+        "Equipment",
+        "Freight"
+      ],
+      "applyTick": 1442,
+      "requestedTick": 1440
+    },
+    {
+      "tick": 1761,
+      "decisionId": "s1:model:1:2",
+      "reasonCode": "InvestmentReview",
+      "resolution": "Requested",
+      "evidence": null,
+      "promptHash": "5370a2d4b2e247bcffbb2df56ca3cf372a611bfcf61dd267aa48ff30d230905b",
+      "offered": [
+        "Reserve",
+        "Equipment",
+        "Freight"
+      ],
+      "applyTick": 1763,
+      "requestedTick": 1761
+    },
+    {
+      "tick": 1762,
+      "decisionId": "s1:model:1:2",
+      "reasonCode": "IntentAccepted",
+      "resolution": "ModelResolved",
+      "evidence": {
+        "apiOutcome": "Completed",
+        "parsed": true,
+        "selectedOption": "Reserve",
+        "baselineGoal": "Equipment",
+        "sameAsBaseline": false
+      },
+      "promptHash": "5370a2d4b2e247bcffbb2df56ca3cf372a611bfcf61dd267aa48ff30d230905b",
+      "offered": [
+        "Reserve",
+        "Equipment",
+        "Freight"
+      ],
+      "applyTick": 1763,
+      "requestedTick": 1761
+    },
+    {
+      "tick": 2082,
+      "decisionId": "s1:model:1:3",
+      "reasonCode": "InvestmentReview",
+      "resolution": "Requested",
+      "evidence": null,
+      "promptHash": "d94e1992daa521601aa6f3ad1f940c30eac86135b036fa0337a029185f6b6adc",
+      "offered": [
+        "Reserve",
+        "Equipment",
+        "Freight"
+      ],
+      "applyTick": 2084,
+      "requestedTick": 2082
+    },
+    {
+      "tick": 2083,
+      "decisionId": "s1:model:1:3",
+      "reasonCode": "IntentAccepted",
+      "resolution": "ModelResolved",
+      "evidence": {
+        "apiOutcome": "Completed",
+        "parsed": true,
+        "selectedOption": "Reserve",
+        "baselineGoal": "Equipment",
+        "sameAsBaseline": false
+      },
+      "promptHash": "d94e1992daa521601aa6f3ad1f940c30eac86135b036fa0337a029185f6b6adc",
+      "offered": [
+        "Reserve",
+        "Equipment",
+        "Freight"
+      ],
+      "applyTick": 2084,
+      "requestedTick": 2082
+    }
+  ],
+  "buys": [],
+  "choices": [],
+  "goals": {
+    "SellCarried": 4,
+    "SellOutput": 2,
+    "ShopHaul": 12,
+    "SupplyProduction": 25
+  },
+  "reasons": {
+    "NoInputs": 536,
+    "NoStaff": 13,
+    "Working": 211
+  },
+  "cash": {
+    "CapitalSettlement": 20548,
+    "Energy": -236,
+    "ResidentPurchase": 3000,
+    "SalesTax": -706,
+    "ShopPurchase": -185,
+    "Wages": -3663
+  },
+  "amounts": [
+    {
+      "tick": 1760,
+      "busy": 305,
+      "travel": 232,
+      "manual": 60,
+      "output": 9,
+      "sold": 3,
+      "revenue": 2151,
+      "cashDelta": 875,
+      "totalDelta": 8015,
+      "capital": {
+        "moneyMinor": 58322,
+        "stockMinor": 15195,
+        "workInProgressMinor": 0,
+        "landMinor": 7500,
+        "buildingsMinor": 31400,
+        "equipmentMinor": 3000,
+        "liabilitiesMinor": 0,
+        "totalMinor": 115417
+      },
+      "hashes": {
+        "tick": 1760,
+        "configHash": "55722169c48b0901738aa8185a1818bee3a5b8748f45d34f420572c615e52338",
+        "world": "3c0af0b3bacbd267b7c647aedcfe172e3a402426dd0e65ad83547e90716df1de",
+        "controllers": "90f8c819b1029ad4aea258b9049dadacca6ea1409f1040d4cc39f201aa4a95c5",
+        "commands": "ba11d78b02384c9b27f344c25310918a27f1fc633d09f3337f9649636e8f1f7d"
+      }
+    },
+    {
+      "tick": 2080,
+      "busy": 603,
+      "travel": 443,
+      "manual": 108,
+      "output": 21,
+      "sold": 28,
+      "revenue": 22048,
+      "cashDelta": 18456,
+      "totalDelta": 15846,
+      "capital": {
+        "moneyMinor": 75903,
+        "stockMinor": 5445,
+        "workInProgressMinor": 0,
+        "landMinor": 7500,
+        "buildingsMinor": 31400,
+        "equipmentMinor": 3000,
+        "liabilitiesMinor": 0,
+        "totalMinor": 123248
+      },
+      "hashes": {
+        "tick": 2080,
+        "configHash": "55722169c48b0901738aa8185a1818bee3a5b8748f45d34f420572c615e52338",
+        "world": "eb3f9d3e25fbc22264a307eaf3fbd159f252b0126915c90aa315c098aa81f99a",
+        "controllers": "4ac3ee1b026201b0aa914339d868079c8673ebe5ac27f635974caa06008a8055",
+        "commands": "b2360c1fb127bcdd39f415777ae6b4f73dde64d9fa7428cdcf684030681bf30a"
+      }
+    },
+    {
+      "tick": 2200,
+      "busy": 717,
+      "travel": 537,
+      "manual": 120,
+      "output": 27,
+      "sold": 30,
+      "revenue": 23548,
+      "cashDelta": 18758,
+      "totalDelta": 17828,
+      "capital": {
+        "moneyMinor": 76205,
+        "stockMinor": 5805,
+        "workInProgressMinor": 1320,
+        "landMinor": 7500,
+        "buildingsMinor": 31400,
+        "equipmentMinor": 3000,
+        "liabilitiesMinor": 0,
+        "totalMinor": 125230
+      },
+      "hashes": {
+        "tick": 2200,
+        "configHash": "55722169c48b0901738aa8185a1818bee3a5b8748f45d34f420572c615e52338",
+        "world": "d5bf5575eb94f579cc315184f93117d6992eb00acbb3d29c32af30906a310644",
+        "controllers": "64c9a8ba3f5ea5294c28903721fdd56bf9ac82169994f3064be8f82e64e97733",
+        "commands": "d4fd6c98043bef8fc25230caba0160e754bbd51e194535ff4ba6489d1bdb5913"
+      }
+    }
+  ],
+  "hashes": {
+    "tick": 2200,
+    "configHash": "55722169c48b0901738aa8185a1818bee3a5b8748f45d34f420572c615e52338",
+    "world": "d5bf5575eb94f579cc315184f93117d6992eb00acbb3d29c32af30906a310644",
+    "controllers": "64c9a8ba3f5ea5294c28903721fdd56bf9ac82169994f3064be8f82e64e97733",
+    "commands": "d4fd6c98043bef8fc25230caba0160e754bbd51e194535ff4ba6489d1bdb5913"
+  },
+  "records": [
+    {
+      "tick": 1440,
+      "goal": "SellCarried",
+      "reason": "ActiveJobOrSaleHold",
+      "actions": [],
+      "ids": [],
+      "rejections": []
+    },
+    {
+      "tick": 1441,
+      "goal": "SellCarried",
+      "reason": "ActiveJobOrSaleHold",
+      "actions": [],
+      "ids": [],
+      "rejections": []
+    },
+    {
+      "tick": 1444,
+      "goal": "ShopHaul",
+      "reason": "Medium:cheese",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:91"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1474,
+      "goal": "ShopHaul",
+      "reason": "cheese",
+      "actions": [
+        "Transfer"
+      ],
+      "ids": [
+        "s1:1:92"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1476,
+      "goal": "ShopHaul",
+      "reason": "cheese",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:93"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1504,
+      "goal": "ShopHaul",
+      "reason": "cheese",
+      "actions": [
+        "Transfer"
+      ],
+      "ids": [
+        "s1:1:94"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1506,
+      "goal": "SupplyProduction",
+      "reason": "Medium:Harvest:milk",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:95"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1534,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "Harvest"
+      ],
+      "ids": [
+        "s1:1:96"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1559,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:97"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1590,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "Transfer"
+      ],
+      "ids": [
+        "s1:1:98"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1596,
+      "goal": "SupplyProduction",
+      "reason": "Medium:Harvest:milk",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:99"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1627,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "Harvest"
+      ],
+      "ids": [
+        "s1:1:100"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1640,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:101"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1671,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "Transfer"
+      ],
+      "ids": [
+        "s1:1:102"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1675,
+      "goal": "SupplyProduction",
+      "reason": "Medium:Harvest:milk",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:103"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1706,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "Harvest"
+      ],
+      "ids": [
+        "s1:1:104"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1731,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:105"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1761,
+      "goal": "SupplyProduction",
+      "reason": "ActiveJobOrSaleHold",
+      "actions": [],
+      "ids": [],
+      "rejections": []
+    },
+    {
+      "tick": 1762,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "Transfer"
+      ],
+      "ids": [
+        "s1:1:106"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1768,
+      "goal": "SupplyProduction",
+      "reason": "Medium:Harvest:milk",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:107"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1799,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "Harvest"
+      ],
+      "ids": [
+        "s1:1:108"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1824,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:110"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1855,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "Transfer"
+      ],
+      "ids": [
+        "s1:1:111"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1861,
+      "goal": "ShopHaul",
+      "reason": "Medium:plank",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:112"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1876,
+      "goal": "ShopHaul",
+      "reason": "plank",
+      "actions": [
+        "Transfer"
+      ],
+      "ids": [
+        "s1:1:113"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1878,
+      "goal": "ShopHaul",
+      "reason": "plank",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:114"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1893,
+      "goal": "ShopHaul",
+      "reason": "plank",
+      "actions": [
+        "Transfer"
+      ],
+      "ids": [
+        "s1:1:115"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1895,
+      "goal": "SellOutput",
+      "reason": "Medium:cheese",
+      "actions": [
+        "Transfer"
+      ],
+      "ids": [
+        "s1:1:116"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1901,
+      "goal": "SellOutput",
+      "reason": "cheese",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:117"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1931,
+      "goal": "SellCarried",
+      "reason": "Medium:cheese",
+      "actions": [
+        "SellAvailableToCapital"
+      ],
+      "ids": [
+        "s1:1:118"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1937,
+      "goal": "SellCarried",
+      "reason": "Medium:cheese",
+      "actions": [
+        "SellAvailableToCapital"
+      ],
+      "ids": [
+        "s1:1:119"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1943,
+      "goal": "SellCarried",
+      "reason": "Medium:cheese",
+      "actions": [
+        "SellAvailableToCapital"
+      ],
+      "ids": [
+        "s1:1:120"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1949,
+      "goal": "SellCarried",
+      "reason": "Medium:cheese",
+      "actions": [
+        "SellAvailableToCapital"
+      ],
+      "ids": [
+        "s1:1:121"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1955,
+      "goal": "ShopHaul",
+      "reason": "Medium:cheese",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:122"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1985,
+      "goal": "ShopHaul",
+      "reason": "cheese",
+      "actions": [
+        "Transfer"
+      ],
+      "ids": [
+        "s1:1:123"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 1987,
+      "goal": "ShopHaul",
+      "reason": "cheese",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:124"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 2015,
+      "goal": "ShopHaul",
+      "reason": "cheese",
+      "actions": [
+        "Transfer"
+      ],
+      "ids": [
+        "s1:1:125"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 2017,
+      "goal": "SupplyProduction",
+      "reason": "Medium:Harvest:milk",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:126"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 2045,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "Harvest"
+      ],
+      "ids": [
+        "s1:1:127"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 2070,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:128"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 2082,
+      "goal": "SupplyProduction",
+      "reason": "ActiveJobOrSaleHold",
+      "actions": [],
+      "ids": [],
+      "rejections": []
+    },
+    {
+      "tick": 2083,
+      "goal": "SupplyProduction",
+      "reason": "ActiveJobOrSaleHold",
+      "actions": [],
+      "ids": [],
+      "rejections": []
+    },
+    {
+      "tick": 2101,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "Transfer"
+      ],
+      "ids": [
+        "s1:1:129"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 2107,
+      "goal": "SupplyProduction",
+      "reason": "Medium:Harvest:milk",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:130"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 2138,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "Harvest"
+      ],
+      "ids": [
+        "s1:1:131"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 2151,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:132"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 2182,
+      "goal": "SupplyProduction",
+      "reason": "Harvest:milk",
+      "actions": [
+        "Transfer"
+      ],
+      "ids": [
+        "s1:1:133"
+      ],
+      "rejections": []
+    },
+    {
+      "tick": 2186,
+      "goal": "SupplyProduction",
+      "reason": "Medium:Harvest:milk",
+      "actions": [
+        "MoveTo"
+      ],
+      "ids": [
+        "s1:1:134"
+      ],
+      "rejections": []
+    }
+  ],
+  "assessments": [
+    {
+      "tick": 1601,
+      "stage": "ReviewBusiness",
+      "goal": "Equipment",
+      "reason": "Capacity",
+      "actual": 21,
+      "required": 0
+    },
+    {
+      "tick": 1921,
+      "stage": "ReviewBusiness",
+      "goal": "Equipment",
+      "reason": "Equipment",
+      "actual": 28,
+      "required": 0
+    }
+  ]
+}
