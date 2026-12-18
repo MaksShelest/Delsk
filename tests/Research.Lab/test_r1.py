@@ -31,7 +31,7 @@ class CityPlanTests(unittest.TestCase):
 
     def test_new_city_plan_selects_current_ordinary_world_and_election_policy(self):
         plan = city_plan()
-        self.assertEqual('real-economy-v1-7', plan['economy'])
+        self.assertEqual('real-economy-v1-8', plan['economy'])
         self.assertEqual('scenarios/vnext/long-tract-v3.json', plan['scenario'])
         self.assertEqual(10000, plan['ticks'])
         self.assertEqual(dict(human='algorithmic',ballot='self',continueAfterVictory=True), plan['electionPolicy'])

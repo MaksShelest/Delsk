@@ -1283,7 +1283,7 @@ function paintEconomy(){
  const contractSource=Object.keys(data.contracts||{}).length?data.contracts:(live.contracts||{});
  const contracts=Object.entries(contractSource).map(([k,v])=>k+': '+v).join(', ')||'нет';
  const limits=(data.limitations||[]).map(x=>'<li>'+esc(x)+'</li>').join('');
- const body=renderHealth(data.health)+'<div class="metric-grid">'+cards.map(([a,b])=>'<div class="metric"><span>'+esc(a)+'</span><strong style="font-size:18px">'+esc(b)+'</strong></div>').join('')+'</div><p>'+(['real-economy-v1-6','real-economy-v1-7'].includes(data.identity?.economyProfileId)?'':'Договоры поставки: '+esc(contracts)+'. ')+'Статус прогона: '+esc(labels[data.status]||data.status||'идёт')+(data.elapsedMilliseconds==null?'':', '+Math.round(data.elapsedMilliseconds/1000)+' с')+'.</p>'+(data.identity?.economyProfileId?'<p>'+esc(currentSeries()?.plan?.economyName||profileLabel(data.identity.economyProfileId))+' · '+esc(seriesMap(currentSeries().plan))+' · seed '+esc(data.identity.seed??'')+(data.identity.commit?' · Git '+esc(data.identity.commit.slice(0,12)):'')+'</p><details><summary>Идентификаторы мира</summary>'+esc(data.identity.economyProfileId)+' · '+esc(data.identity.scenarioId)+'</details>':'')+(data.identity?.commitNote?'<p>'+esc(data.identity.commitNote)+'</p>':'')+'<ul>'+limits+'</ul>';
+ const body=renderHealth(data.health)+'<div class="metric-grid">'+cards.map(([a,b])=>'<div class="metric"><span>'+esc(a)+'</span><strong style="font-size:18px">'+esc(b)+'</strong></div>').join('')+'</div><p>'+(['real-economy-v1-6','real-economy-v1-7','real-economy-v1-8'].includes(data.identity?.economyProfileId)?'':'Договоры поставки: '+esc(contracts)+'. ')+'Статус прогона: '+esc(labels[data.status]||data.status||'идёт')+(data.elapsedMilliseconds==null?'':', '+Math.round(data.elapsedMilliseconds/1000)+' с')+'.</p>'+(data.identity?.economyProfileId?'<p>'+esc(currentSeries()?.plan?.economyName||profileLabel(data.identity.economyProfileId))+' · '+esc(seriesMap(currentSeries().plan))+' · seed '+esc(data.identity.seed??'')+(data.identity.commit?' · Git '+esc(data.identity.commit.slice(0,12)):'')+'</p><details><summary>Идентификаторы мира</summary>'+esc(data.identity.economyProfileId)+' · '+esc(data.identity.scenarioId)+'</details>':'')+(data.identity?.commitNote?'<p>'+esc(data.identity.commitNote)+'</p>':'')+'<ul>'+limits+'</ul>';
  const recent=data.events?.recent?.length?data.events.recent:(live.recentEvents||[]);
  const industry=(data.industrial??[]).map((s,i)=>'<details '+(i===0||i===2?'open':'')+'><summary>'+esc(s.title)+'</summary><p>'+esc(s.note)+'</p>'+
   table(s.headers,s.rows.map(row=>row.map(v=>esc(v??'—'))))+'</details>').join('');
@@ -1544,7 +1544,7 @@ function openingSettings(){
   bonus:$('opening-bonus').checked,pinFirst:$('opening-pin').checked,...(frozenIndustries.length?{frozen:frozenIndustries}:{})};
 }
 function refreshOpening(){
- const active=['real-economy-v1-4','real-economy-v1-5','real-economy-v1-6','real-economy-v1-7'].includes(cityBase())&&$('city-profile').value!=='historical';
+ const active=['real-economy-v1-4','real-economy-v1-5','real-economy-v1-6','real-economy-v1-7','real-economy-v1-8'].includes(cityBase())&&$('city-profile').value!=='historical';
  $('opening-options').hidden=!active;
  $('opening-cap').disabled=!$('opening-bonus').checked;
  $('opening-status').textContent=frozenIndustries.length?' · состав закреплён':'';
@@ -1812,7 +1812,7 @@ function buildCityPlan(){
  plan.timeoutSeconds=activeLimit();
  if($('city-profile').value==='custom')plan.economyName=profileLabel('custom');
  if(!historical)plan.startingIndustry=$('city-industry').value;
- if(!historical&&['real-economy-v1-4','real-economy-v1-5','real-economy-v1-6','real-economy-v1-7'].includes(plan.economy))plan.opening=openingSettings();
+ if(!historical&&['real-economy-v1-4','real-economy-v1-5','real-economy-v1-6','real-economy-v1-7','real-economy-v1-8'].includes(plan.economy))plan.opening=openingSettings();
  const interval=$('city-inspection-interval').value;
  if(interval!=='')plan.inspectionInterval=integer(interval,1,ticks,'Интервал точек 3D');
  const recovery=$('city-recovery-interval');
