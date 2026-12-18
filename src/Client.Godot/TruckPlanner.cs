@@ -20,6 +20,13 @@ public partial class TruckPlanner : VBoxContainer
     private readonly Label _estimate=GameUi.Text(),_status=GameUi.Text();
     private readonly Button _save,_pause,_cancel;
     private bool _initialized;
+    private readonly SpinBox _minimum=new(){Value=50,MaxValue=100,Suffix="%"};
+    private readonly SpinBox _delay=new(){Value=45,MaxValue=10000};
+    private readonly SpinBox _batches=new(){MinValue=1,MaxValue=100,Value=6};
+    private readonly CheckBox _urgent=new(){ButtonPressed=true};
+    private readonly SpinBox _pay=new(){MinValue=0,MaxValue=1000000,Step=.01};
+    private readonly HFlowContainer _hire=TabletDesign.Flow();
+    private bool Automatic=>_scenario.Economy?.Industry?.Automation==true;
     private PlayerView? _view;
     private RouteRun? _run;
     private long _capacity;
@@ -37,7 +44,26 @@ public partial class TruckPlanner : VBoxContainer
             var i=_choices.FindIndex(c=>c.Position==at);
             if(i>=0)_picker.Select(i);
         };
-        AddChild(_status);AddChild(_title);AddChild(_map);
+        AddChild(_status);
+        if(Automatic)
+        {
+            AddChild(_hire);
+            void Wage(long? value)
+            {
+                if(_view?.Logistics.FirstOrDefault(l=>l.VehicleId==vehicle) is {} l)
+                    submit(new(ActionKind.SetWage,Group:l.GroupId,WageMinor:value??PlayerDesk.MinorFromCoins(_pay.Value)));
+            }
+            _hire.AddChild(_pay);
+            _hire.AddChild(GameUi.Button("HireDriver",L("Нанять / ставка","Hire / rate"),()=>Wage(null)));
+            _hire.AddChild(GameUi.Button("ReleaseDriver",L("Уволить","Release"),()=>Wage(0)));
+            AddChild(GameUi.Hint(L("Ставка за рабочий тик. Набор идёт через рынок труда. Без маршрута машина остаётся личной.","Pay per working tick. Hiring uses the labor market. Without a route the vehicle stays personal.")));
+            var modes=TabletDesign.Flow();AddChild(modes);
+            modes.AddChild(GameUi.Button("SupplyPreset",L("Снабжение","Supply"),()=>Preset(false)));
+            modes.AddChild(GameUi.Button("SalePreset",L("Сбыт","Distribution"),()=>Preset(true)));
+            modes.AddChild(GameUi.Button("CustomPreset",L("Свой маршрут","Custom route"),()=>{_stops.Clear();Render();}));
+        }
+        else {foreach(Node node in new Node[]{_pay,_hire,_minimum,_delay,_batches,_urgent})node.Free();}
+        AddChild(_title);AddChild(_map);
         AddChild(GameUi.Hint(L("Нажмите на карту или выберите операцию из списка. Ноль означает доступную партию.","Pick a point on the map or choose an operation. Zero means available stock.")));
         AddChild(_picker);
         var add=TabletDesign.Flow();AddChild(add);
@@ -49,13 +75,56 @@ public partial class TruckPlanner : VBoxContainer
         foreach(var name in new[]{L("Поровну","Equal"),L("Вручную, %","Manual, %"),L("По потребностям","By demand")})_split.AddItem(name);
         _split.CustomMinimumSize = new(204,42);mode.AddChild(_split);_split.ItemSelected+=_=>Render();
         _repeat.Text=L("Повторять","Repeat");mode.AddChild(_repeat);
+        if(Automatic)
+        {
+            var fields=TabletDesign.Flow();AddChild(fields);
+            foreach(var pair in new[]{(L("Мин. загрузка","Min. load"),_minimum),(L("Ждать тиков","Wait ticks"),_delay),(L("Запас партий","Batches"),_batches)})
+            {
+                var cell=new VBoxContainer();fields.AddChild(cell);
+                cell.AddChild(GameUi.Text(pair.Item1));pair.Item2.CustomMinimumSize=new(128,42);cell.AddChild(pair.Item2);
+            }
+            _urgent.Text=L("Срочно при остановке цеха","Urgent on shortage");fields.AddChild(_urgent);
+        }
         AddChild(_estimate);
         var controls=TabletDesign.Flow();AddChild(controls);
         _save=GameUi.Button("Run",L("Сохранить и запустить","Save and start"),()=>submit(new(ActionKind.SetItinerary,
-            VehicleId:vehicle,Route:new(_title.Text,[.._stops],_repeat.ButtonPressed,(LoadSplit)_split.Selected))),true);
+            VehicleId:vehicle,Route:new(_title.Text,[.._stops],_repeat.ButtonPressed,(LoadSplit)_split.Selected,
+                Automatic?new((int)_minimum.Value,(int)_delay.Value,(int)_batches.Value,_urgent.ButtonPressed):null))),true);
         _pause=GameUi.Button("PauseRoute","",()=>submit(new(ActionKind.SetItinerary,VehicleId:vehicle,Enabled:_run?.Paused==true)));
-        _cancel=GameUi.Button("StopRoute",L("Отменить","Cancel"),()=>submit(new(ActionKind.SetItinerary,VehicleId:vehicle,Repeat:true)));
+        _cancel=GameUi.Button("StopRoute",Automatic?L("В личный режим","Personal mode"):L("Отменить","Cancel"),()=>submit(new(ActionKind.SetItinerary,VehicleId:vehicle,Repeat:true)));
         controls.AddChild(_save);controls.AddChild(_pause);controls.AddChild(_cancel);
+    }
+
+    private void Preset(bool sale)
+    {
+        if(_view?.Logistics.FirstOrDefault(l=>l.VehicleId==_id) is not {} line)return;
+        var plant=_view.Enterprises.Single(e=>e.Id==line.EnterpriseId);
+        var recipe=_scenario.Recipes.Single(r=>r.Id==plant.RecipeId);
+        _stops.Clear();
+        if(sale)
+        {
+            var item=recipe.OutputItem;
+            var shelf=_view.Retail!.Offers.FirstOrDefault(x=>x.Seller==_view.Participant.Id.Value&&
+                x.Shelf.Open&&x.Shelf.Item==item&&_view.Buildings.Any(b=>b.Id.Value==x.Shelf.Shop&&b.Level>=2));
+            long target=shelf==null?0:_view.Buildings.Single(b=>b.Id.Value==shelf.Shelf.Shop).InputId.Value;
+            _stops.Add(new([new(plant.OutputId.Value,item,true)],100));
+            _stops.Add(new([new(target,item,false)]));
+        }
+        else
+        {
+            List<CargoAction> unload=[];
+            foreach(var part in recipe.Ingredients.Take(2))
+            {
+                var source=_choices.FirstOrDefault(c=>c.Action.Load&&c.Action.Item==part.ItemId);
+                if(source==null)continue;
+                _stops.Add(new([source.Action],50));
+                unload.Add(new(plant.InputId.Value,part.ItemId,false));
+            }
+            if(unload.Count>0)_stops.Add(new([..unload]));
+        }
+        _title.Text=sale?L("Сбыт","Distribution"):L("Снабжение","Supply");
+        _split.Select(0);_repeat.ButtonPressed=true;Render();
+        if(_stops.Count==0)_estimate.Text=L("Нужен накопитель добычи или оплаченный товар.","Set up extraction or purchase goods first.");
     }
 
     private Cell StopAt(CargoAction action)=>action.Inventory==0?_view!.ProductionContent!.Terminal:
@@ -74,6 +143,11 @@ public partial class TruckPlanner : VBoxContainer
         _pause.Text=_run?.Paused==true?L("Продолжить","Resume"):L("Пауза","Pause");
         _cancel.Disabled=_pause.Disabled=pending;
         _status.Text=Status(view,_id,_language);
+        if(Automatic)
+        {
+            _hire.Visible=line!=null;
+            if(!_initialized&&line!=null)_pay.Value=view.Employment.Single(g=>g.Id==line.GroupId).WageMinor/100d;
+        }
         if(!_initialized)
         {
             _initialized=true;
@@ -82,6 +156,10 @@ public partial class TruckPlanner : VBoxContainer
                 _title.Text=_run.Plan.Name;_split.Select((int)_run.Plan.Split);
                 _repeat.ButtonPressed=_run.Plan.Repeat;
                 _stops.AddRange(_run.Plan.Stops);
+                if(_run.Plan.Dispatch is {} p)
+                {
+                    _minimum.Value=p.MinimumPercent;_delay.Value=p.WaitTicks;_batches.Value=p.StockBatches;_urgent.ButtonPressed=p.Urgent;
+                }
             }
             Render();
         }
@@ -109,7 +187,8 @@ public partial class TruckPlanner : VBoxContainer
         {
             string label=b.Kind==BuildingKind.Shop?L("Лавка","Shop"):L("Склад","Warehouse");
             foreach(var s in view.Inventories.Single(i=>i.Id==b.InputId).Stock)Add(b.InputId.Value,label,s.ItemId,true);
-            foreach(var item in _scenario.Items.Where(i=>i.UnitVolume<=_capacity))Add(b.InputId.Value,label,item.Id,false);
+            foreach(var item in _scenario.Items.Where(i=>i.UnitVolume<=_capacity&&(!Automatic||b.Kind!=BuildingKind.Shop||
+                b.Level>=2&&view.Retail.Offers.Any(s=>s.Shelf.Shop==b.Id.Value&&s.Shelf.Item==i.Id&&s.Shelf.Open))))Add(b.InputId.Value,label,item.Id,false);
         }
         foreach(var item in view.CapitalOffers.Where(x=>x.RemainingQuantity>0).DistinctBy(x=>x.ItemId))
             Add(0,L("Экспорт","Export"),item.ItemId,false);
@@ -129,14 +208,29 @@ public partial class TruckPlanner : VBoxContainer
     {
         string L(string ru,string en)=>PlayerText.Local(language,ru,en);
         var line=view.Logistics.SingleOrDefault(x=>x.VehicleId==id);
-        if(line==null)return L("Назначьте машину предприятию для найма водителя.","Assign this vehicle to a plant to hire a driver.");
+        string detail="";
+        if(view.Economy?.Industry?.Automation==true)
+        {
+            detail=L("Владелец № ","Owner #")+view.Participant.Id.Value;
+            if(view.Retail!.Service.FirstOrDefault(x=>x.Kind=="vehicle"&&x.Id==id) is {} asset)
+                detail+=L("  ·  Износ ","  ·  Wear ")+$"{100-asset.Condition/100m:0.#}%";
+            detail+="\n";
+        }
+        if(line==null)return detail+L("Личный режим. ","Personal mode. ")+L("Назначьте машину предприятию для найма водителя.","Assign this vehicle to a plant to hire a driver.");
         var group=view.Employment.Single(g=>g.Id==line.GroupId);
-        string info=L("Водитель ","Driver ")+group.Headcount+"/1";
+        string info=detail+L("Водитель ","Driver ")+group.Headcount+"/1 · "+PlayerText.Pay(group.WageMinor,language);
         if(view.Retail!.Routes.FirstOrDefault(x=>x.Vehicle==id) is not {} run)
             return info+L(" · задайте остановки, товар и доли кузова"," · choose stops, goods and load shares");
         var work=run.Plan.Stops[run.Stop].Actions[run.Operation];
+        if(view.Economy?.Industry?.Automation==true)
+            info+="\n"+L("Рейсы ","Trips ")+run.Cycles+L(" · доставлено "," · volume ")+run.DeliveredVolume+
+                L(" · зарплата "," · pay ")+PlayerText.Money(run.TotalPay,language)+
+                L("\nДалее ","\nNext ")+(run.Stop+1==run.Plan.Stops.Length&&!run.Plan.Repeat?"—":"АБВГДЕ"[(run.Stop+1)%run.Plan.Stops.Length].ToString());
         return info+"  ·  "+run.Plan.Name+"  →  "+"АБВГДЕ"[run.Stop]+"  ·  "+PlayerText.Item(language,work.Item)+"\n"+
             ((run.Paused?"UserPaused":run.State) switch{
+                "AwaitingStock"=>L("Ожидает товар или место на складе","Awaiting stock or space"),
+                "NoMoney"=>L("Не хватает денег","Insufficient funds"),
+                "NoDemand"=>L("Нет спроса","No demand"),
                 "Departure" or "GroupingCargo"=>L("Ожидает накопления партии","Waiting for batch"),
                 "Moving"=>L("В пути","En route"),
                 "Loading"=>L("Загружает товар","Loading"),
