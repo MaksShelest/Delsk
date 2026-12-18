@@ -378,7 +378,7 @@ public sealed partial class SimulationEngine
         return result;
     }
 
-    private bool HasSale(long actor) => CurrentOrders().Any(o => o.Requests.ContainsKey(actor));
+    private bool HasSale(long actor) => CurrentOrders().Any(o => o.Requests.TryGetValue(actor,out var sale) && (!Automated||sale.InventoryId==_actors[actor].Inventory));
     private void RequireIdle(ActorState actor)
     { if (actor.Job is not null || HasSale(actor.Id) || HasTransfer(actor.Id)) throw new RuleViolation("ParticipantBusy"); }
     private void StartMove(ActorState actor, CommandEnvelope c)

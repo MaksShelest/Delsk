@@ -2,12 +2,16 @@ namespace Simulation.Core;
 
 public sealed partial class SimulationEngine
 {
+    private bool Automated => EconomyRules.Industry?.Automation == true;
+    private bool ValidPurchasingPolicy(StockTarget? policy,long quantity,long freight) =>
+        policy==null ? freight==0 : Automated && policy.Valid && policy.Units==quantity &&
+        policy.Keep==0 && freight is >=0 and <=1000000000;
     private void PublishNeed(ActorState actor, GameAction a)
     {
-        if (!_items.ContainsKey(a.ItemId) || a.Quantity is < 0 or > 1000000 || a.WageMinor < 0 ||
+        if (!ValidPurchasingPolicy(a.StockTarget,a.Quantity,a.UnitPriceMinor) || !_items.ContainsKey(a.ItemId) || a.Quantity is < 0 or > 1000000 || a.WageMinor < 0 ||
             a.Quantity > 0 && a.MaximumPriceMinor is <= 0 or > 1000000000) throw new RuleViolation("InvalidQuantity");
         if (a.Quantity == 0) _needs.Remove((actor.Id,a.ItemId));
-        else _needs[(actor.Id,a.ItemId)] = new(actor.Id,a.ItemId,a.Quantity,a.MaximumPriceMinor,a.WageMinor,a.Enabled);
+        else _needs[(actor.Id,a.ItemId)] = new(actor.Id,a.ItemId,a.Quantity,a.MaximumPriceMinor,a.WageMinor,a.Enabled,Policy:a.StockTarget,FreightMinor:a.UnitPriceMinor);
         Emit("DemandChanged",actor.Id,item:a.ItemId,quantity:a.Quantity,money:a.MaximumPriceMinor);
     }
 
@@ -17,7 +21,17 @@ public sealed partial class SimulationEngine
         long owned = _economy.Inventories.Values.Where(i => i.Owner == n.Buyer).Sum(i => i.Count(n.Item));
         long available = Math.Max(0,_economy.Accounts[actor.Account].Available - Math.Max(n.Reserve,ProductionReserve(actor.Id)));
         long deficit = Math.Max(0,n.Quantity - owned);
-        return n with { Quantity = deficit, Funded = Math.Min(deficit,available / n.Ceiling) };
+        if(n.Policy is {} policy)
+        {
+            if(owned>policy.ReorderAt)deficit=0;
+            long space=_economy.Inventories.Values.Where(i=>i.Owner==n.Buyer&&
+                (_bays.ContainsKey(i.Id)&&BayAccepts(_bays[i.Id],n.Item)||_buildings.Values.Any(b=>b.Input==i.Id&&
+                    !Demolished(b.Id)&&(b.Type.Kind==BuildingKind.Warehouse||b.Type.Kind==BuildingKind.Production&&ProductionUses(_enterprises[b.Id],n.Item)))))
+                .Sum(i=>Math.Max(0,i.Capacity-i.Occupied(_items)-i.Incoming)/_items[n.Item].UnitVolume);
+            deficit=Math.Min(deficit,space);
+        }
+        long ceiling=Math.Max(0,n.Ceiling-n.FreightMinor);
+        return n with { Quantity=deficit,Ceiling=ceiling,Funded=ceiling==0?0:Math.Min(deficit,available/n.Ceiling) };
     }
 
     private Need? ShopDemand(ActorState actor, EnterpriseState e, SupplyPlan plan, ContinuousSupplyRules rules)

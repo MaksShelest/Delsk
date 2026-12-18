@@ -115,7 +115,7 @@ public sealed partial class SimulationEngine
     private void StartSale(ActorState actor, CommandEnvelope c)
     {
         RequireIdle(actor);
-        if (_offers.TryGetValue(c.Action.OfferId, out var pending) && pending.SupplyRequests.ContainsKey(actor.Id))
+        if (_offers.TryGetValue(c.Action.OfferId, out var pending) && (pending.SupplyRequests.ContainsKey(actor.Id)||Automated&&pending.Requests.ContainsKey(actor.Id)))
             throw new RuleViolation("ExistingDeliveryRequest");
         if (!_offers.TryGetValue(c.Action.OfferId, out var offer) || offer.Remaining <= 0 || offer.CreatedTick >= Tick || offer.ExpiresAtTick < Tick)
             throw new RuleViolation("NotAvailable");
@@ -187,6 +187,14 @@ public sealed partial class SimulationEngine
             }
             tx.Commit(); _capitalCompensation = compensation; _deliveryContracts.AddRange(contracts);
             foreach (var d in contracts) EmitDeliveryCreated(d);
+            if(Automated)
+                foreach(var sale in requests.Where(r=>r.InventoryId!=_actors[r.ActorId].Inventory))
+                    if(_runs.Values.SingleOrDefault(r=>r.Owner==sale.ActorId&&VehicleLogistics(r.Vehicle)?.Cargo==sale.InventoryId) is {} run)
+                    {
+                        long units=allocated[sale.ActorId];
+                        _runs[run.Vehicle]=run with {DeliveredVolume=run.DeliveredVolume+units*_items[offer.Definition.ItemId].UnitVolume};
+                        Emit("RouteSold",sale.ActorId,run.Id,offer.Definition.ItemId,units,command:sale.CommandId);
+                    }
             _nextId = nextId; _flows[offer.Definition.ItemId].Exported = exported;
             offer.Remaining = remaining; offer.Requests.Clear(); offer.SupplyRequests.Clear(); offer.Cutoff = null; ++offer.Window;
             _settlements.AddRange(settlements);
@@ -298,7 +306,10 @@ public sealed partial class SimulationEngine
             if (_economy.Accounts[_capital].Holds.GetValueOrDefault(offer.BudgetHold) != budget)
                 throw new InvalidOperationException("Order budget differs from remaining quantity");
             foreach (var request in offer.Requests.Values)
-                if (_actors[request.ActorId].Position != offer.Definition.Position ||
+                if ((Automated && request.InventoryId != _actors[request.ActorId].Inventory
+                        ? !_vehicles.Values.Any(v=>v.Owner.Value==request.ActorId&&VehicleCargo(v).Id==request.InventoryId&&
+                            VehicleCargo(v).Position==offer.Definition.Position)
+                        : _actors[request.ActorId].Position != offer.Definition.Position) ||
                     !_economy.Inventories[request.InventoryId].Reservations.TryGetValue(request.Reservation, out var reserved) ||
                     reserved.Quantity != request.Quantity || reserved.Item != offer.Definition.ItemId)
                     throw new InvalidOperationException("Reserved sale changed before closing");

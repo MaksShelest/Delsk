@@ -1,11 +1,15 @@
 using System.Collections.Immutable;
 
+using System.Text.Json.Serialization;
 namespace Simulation.Core;
+
+public sealed record DispatchPolicy(int MinimumPercent=50,int WaitTicks=45,int StockBatches=4,bool Urgent=true);
 
 public enum LoadSplit { Equal, Manual, Demand }
 public sealed record CargoAction(long Inventory, string Item, bool Load, long Units = 0, bool Optional = false);
 public sealed record FreightStop(ImmutableArray<CargoAction> Actions, int Share = 0);
-public sealed record Itinerary(string Name, ImmutableArray<FreightStop> Stops, bool Repeat = true, LoadSplit Split = LoadSplit.Equal)
+public sealed record Itinerary(string Name, ImmutableArray<FreightStop> Stops, bool Repeat = true, LoadSplit Split = LoadSplit.Equal,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] DispatchPolicy? Dispatch=null)
 {
     internal static long Space(LoadSplit split,long capacity,long room,IReadOnlyList<FreightStop> later,int operations)
     {
@@ -15,13 +19,18 @@ public sealed record Itinerary(string Name, ImmutableArray<FreightStop> Stops, b
     }
 
     internal static bool Same(Itinerary? a, Itinerary? b) => a == b || a != null && b != null && a.Name == b.Name &&
-        a.Repeat == b.Repeat && a.Split == b.Split && a.Stops.Length == b.Stops.Length &&
+        a.Repeat == b.Repeat && a.Dispatch==b.Dispatch && a.Split == b.Split && a.Stops.Length == b.Stops.Length &&
         a.Stops.Zip(b.Stops).All(p => p.First.Share == p.Second.Share && p.First.Actions.SequenceEqual(p.Second.Actions));
 }
 public sealed record RouteRun(long Id,long Owner,long Vehicle,Itinerary Plan,int Stop = 0,int Operation = 0,
     string State = "Departure",bool Paused = false,long Queued = 0,int Place = 0,long Work = 0,long Handled = 0,
     long Cycles = 0,Cell? Berth = null,long Retry = 0,long Goal = 0,long Wages = 0, long Started = 0,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] long BlockedAt=0);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] long BlockedAt=0,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long WaitingSince=0,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long DeliveredVolume=0,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long TotalPay=0,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long EmergencyTrips=0,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long IdleSince=0);
 
 public sealed partial class SimulationEngine
 {
@@ -36,7 +45,8 @@ public sealed partial class SimulationEngine
         foreach (var r in _runs.Values)
         {
             if (VehicleLogistics(r.Vehicle) is not { } l || l.Owner != r.Owner || r.Stop < 0 || r.Stop >= r.Plan.Stops.Length ||
-                r.Operation < 0 || r.Operation >= r.Plan.Stops[r.Stop].Actions.Length || r.Queued > Tick || r.Work < 0 ||
+                r.WaitingSince<0 || r.WaitingSince>Tick || r.IdleSince<0 || r.IdleSince>Tick ||
+                r.DeliveredVolume<0 || r.TotalPay<0 || r.EmergencyTrips<0 || r.Operation < 0 || r.Operation >= r.Plan.Stops[r.Stop].Actions.Length || r.Queued > Tick || r.Work < 0 ||
                 r.Handled < 0 || r.Goal < r.Handled || l.Trip != null || _vehicles[r.Vehicle].Driver != 0)
                 throw new CheckpointException("InvalidItinerary");
             ValidateItinerary(l,r.Plan,false);
@@ -56,6 +66,8 @@ public sealed partial class SimulationEngine
             return a.Load && (_town==null?machine.Type.ItemId==a.Item:EquipmentItem(machine)==a.Item);
         var b = _buildings.Values.SingleOrDefault(x => x.Input == inv.Id || x.Output == inv.Id);
         if (b is null) return false;
+        if(Automated&&b.Type.Kind==BuildingKind.Shop&&!a.Load)
+            return b.Level>=2 && _shelves.TryGetValue((b.Id,a.Item),out var shelf) && shelf.Open;
         if (b.Type.Kind != BuildingKind.Production) return true;
         if (a.Load) return b.Output == inv.Id && b.Type.Levels.SelectMany(x => x.UnlockedRecipes)
             .Any(id => _config.Recipes.Any(recipe => recipe.Id == id && recipe.OutputItem == a.Item));
@@ -64,6 +76,9 @@ public sealed partial class SimulationEngine
 
     private void ValidateItinerary(LogisticsState l, Itinerary p, bool paths)
     {
+        if(p.Dispatch is {} policy&&(!Automated||policy.MinimumPercent is <0 or >100||
+            policy.WaitTicks is <0 or >10000||policy.StockBatches is <1 or >100))
+            throw new RuleViolation("InvalidDeparture");
         if (string.IsNullOrWhiteSpace(p.Name) || p.Name.Length > 60 || !Enum.IsDefined(p.Split) ||
             p.Stops.IsDefault || p.Stops.Length is < 2 or > 6) throw new RuleViolation("InvalidRoute");
         var balance = new Dictionary<string,long>();
@@ -124,6 +139,12 @@ public sealed partial class SimulationEngine
             }
         }
         if (balance.Count != 0) throw new RuleViolation("UnbalancedRoute");
+        if(Automated&&paths&&p.Repeat)
+        {
+            var a=p.Stops[0].Actions[0];
+            var dest=SideLoading(l.VehicleId,a.Inventory)?FreightPickup(l,_economy.Inventories[a.Inventory],from):StopCell(a);
+            ServicePath(from,dest,l.VehicleId);
+        }
     }
 
     private void ChangeItinerary(ActorState actor, GameAction a)
@@ -147,7 +168,7 @@ public sealed partial class SimulationEngine
                 return;
             }
             if (old.Paused == !a.Enabled) return;
-            _runs[v.Id] = old with { Paused = !a.Enabled, BlockedAt=0, Queued = 0, Place = 0 };
+            _runs[v.Id] = old with { Paused = !a.Enabled, BlockedAt=0, Queued = 0, Place = 0, IdleSince=0, WaitingSince=0 };
             l.Reason = a.Enabled ? old.State : "UserPaused";
             return;
         }
@@ -161,5 +182,6 @@ public sealed partial class SimulationEngine
         long id = old?.Id ?? _nextId++;
         _runs[v.Id] = new(id,actor.Id,v.Id,a.Route);
         Emit("RouteConfigured",actor.Id,id,quantity:v.Id,reason:a.Route.Name);
+        if(Automated&&a.Route.Repeat)Emit("RecurringRoute",actor.Id,id,quantity:v.Id);
     }
 }

@@ -33,6 +33,29 @@ public sealed partial class SimulationEngine
             }
             return free;
         }
+        if(Automated)
+        {
+            var next=r.Plan.Stops.Skip(r.Stop+1).SelectMany(s=>s.Actions).FirstOrDefault(t=>!t.Load&&t.Item==item);
+            if(next is {Inventory:>0} unloading)
+            {
+                var store=_economy.Inventories[unloading.Inventory];
+                var free=ProductionInputRoom(store.Id,item,Math.Max(0,store.Capacity-store.Incoming-store.Occupied(_items)));
+                long space=free/unit-cargo.Count(item);
+                if(_enterprises.Values.FirstOrDefault(e=>e.Input==store.Id) is {} plant && r.Plan.Dispatch is {} policy)
+                {
+                    long batch=UnitsFor(plant.Definition.Id).Where(u=>u.Enabled)
+                        .Sum(u=>u.Recipe.Ingredients.Where(i=>i.ItemId==item).Sum(i=>i.Quantity));
+                    if(batch>0)space=Math.Min(space,Math.Max(batch,policy.StockBatches*batch)-store.Count(item)-cargo.Count(item));
+                }
+                if(_shelves.Values.FirstOrDefault(s=>s.Item==item&&_buildings[s.Shop].Input==store.Id)?.Target is {} target)
+                {
+                    if(store.Count(item)>target.ReorderAt)return 0;
+                    space=Math.Min(space,target.Units-store.Count(item)-cargo.Count(item));
+                    amount=Math.Min(amount,_economy.Inventories[action.Inventory].Free(item)-target.Keep);
+                }
+                amount=Math.Max(0,Math.Min(space,amount));
+            }
+        }
         var stop = r.Plan.Stops[r.Stop];
         var remaining = stop.Actions.Skip(r.Operation).Where(x => x.Load).ToArray();
         var later = r.Plan.Stops.Skip(r.Stop+1).TakeWhile(s => s.Actions.All(a => a.Load)).ToArray();
@@ -45,6 +68,12 @@ public sealed partial class SimulationEngine
         else
         {
             room = Itinerary.Space(r.Plan.Split,cargo.Capacity,room,later,remaining.Length);
+        }
+        if(Automated)
+        {
+            long reserve=remaining.Skip(1).Concat(later.SelectMany(s=>s.Actions)).Sum(a=>
+                Math.Min(cargo.Capacity,Math.Max(1,a.Units)*_items[a.Item].UnitVolume));
+            room=Math.Min(room,Math.Max(0,cargo.Capacity-cargo.Incoming-cargo.Occupied(_items)-reserve));
         }
         return Math.Min(amount,room/unit);
     }
@@ -125,7 +154,7 @@ public sealed partial class SimulationEngine
                         tx.Pay(account,_wages,wage,"LogisticsWages");
                         tx.Commit();
                         Emit("RouteWages",r.Owner,r.Id,money:wage);
-                        r = r with { Wages = r.Wages + wage };
+                        r = r with { Wages = r.Wages + wage, TotalPay=Automated?r.TotalPay+wage:0 };
                     }
                 }
             }
@@ -140,6 +169,17 @@ public sealed partial class SimulationEngine
                 {
                     r=r with {State="ReviewDestination",Paused=true,Queued=0,Place=0,Berth=null};
                     Emit("RouteReview",r.Owner,r.Id,quantity:cargo.Occupied(_items),reason:"NoDestinationSpace");
+                }
+            }
+            if(Automated)
+            {
+                bool stalled=r.State is "Queue" or "RetryPath" or "NoPath" or "NoDemand" or "SourceMoved" or "NotAvailable";
+                long since=stalled ? run.IdleSince==0?Tick:run.IdleSince : 0;
+                r=r with { IdleSince=since };
+                if(since>0&&Tick-since>=240&&!HasRoadProgress(Traffic(v.Id)))
+                {
+                    r=r with {Paused=true,State="ReviewRoute",Queued=0,Place=0,Berth=null};
+                    Emit("RouteReview",r.Owner,r.Id,reason:run.State);
                 }
             }
             l.Reason = r.State;
@@ -159,7 +199,42 @@ public sealed partial class SimulationEngine
         long unit = _items[action.Item].UnitVolume;
         if (!PermittedStop(r.Owner,action)) return Blocked(r,"NotAvailable");
         if (cargo.Reservations.Count > 0) return r with { State = "SalePending" };
-        if (r.State == "SalePending") return NextOperation(r,l);
+        if (r.State == "SalePending")
+        {
+            if(Automated&&cargo.Free(action.Item)>0)return Blocked(r,"NoDemand");
+            return NextOperation(r,l);
+        }
+        if(r.Started==0&&r.Stop==0&&r.Plan.Dispatch is {} policy&&cargo.Occupied(_items)==0)
+        {
+            long available=0;
+            bool urgent=false;
+            for(int i=0;i<r.Plan.Stops.Length;i++)
+            {
+                var actions=r.Plan.Stops[i].Actions;
+                if(actions.Any(a=>!a.Load))break;
+                for(int j=0;j<actions.Length;j++)
+                {
+                    var a=actions[j];
+                    long load=RouteLimit(r with {Stop=i,Operation=j},cargo,a);
+                    if(load<=0)continue;
+                    available+=load*_items[a.Item].UnitVolume;
+                    if(policy.Urgent&&r.Plan.Stops.Skip(i+1).SelectMany(s=>s.Actions).Any(t=>!t.Load&&t.Item==a.Item&&
+                        _enterprises.Values.Any(e=>e.Input==t.Inventory&&e.Enabled&&e.Recipe.Ingredients.Any(m=>
+                            m.ItemId==a.Item&&_economy.Inventories[e.Input].Free(a.Item)<m.Quantity))))urgent=true;
+                }
+            }
+            long start=r.WaitingSince==0?Tick:r.WaitingSince;
+            bool small=available*100<cargo.Capacity*policy.MinimumPercent;
+            if(available==0||small&&!urgent&&Tick-start<policy.WaitTicks)
+            {
+                if(r.Cycles>0&&r.Plan.Stops[^1].Actions[0].Inventory==0&&
+                    (cargo.Position==ImportTerminal||HasRoadProgress(Traffic(vehicle.Id))))
+                    RouteMove(r,vehicle,StopCell(r));
+                return r with {State=available==0?"AwaitingStock":"GroupingCargo",WaitingSince=available==0?0:start,Retry=Tick+5};
+            }
+            if(small&&urgent)Emit("UrgentDispatch",r.Owner,r.Id,quantity:available);
+            r=r with {WaitingSince=0,EmergencyTrips=r.EmergencyTrips+(small&&urgent?1:0)};
+        }
         if (r.State == "Departure" || r.Started == 0)
         {
             // Не отправляем пустую машину на выгрузку пропущенного обратного груза.
@@ -233,6 +308,7 @@ public sealed partial class SimulationEngine
             tx.Commit();
             RecordCollection(source.Id,action.Item,work.Units);
             Emit(action.Load ? "RouteLoaded" : "RouteUnloaded",r.Owner,r.Id,action.Item,work.Units,reason:store.Id.ToString());
+            if(Automated&&!action.Load)r=r with {DeliveredVolume=r.DeliveredVolume+work.Units*unit};
             if (!action.Load && _shelves.Values.Any(s => _buildings[s.Shop].Input == store.Id && s.Item == action.Item))
                 Emit("ShelfReplenished",r.Owner,store.Id,action.Item,work.Units);
         }
@@ -244,7 +320,7 @@ public sealed partial class SimulationEngine
     private RouteRun RouteExport(RouteRun r, Inventory cargo,CargoAction action,long limit)
     {
         var offer = CurrentOrders().Where(o => o.Definition.ItemId == action.Item && o.CreatedTick < Tick &&
-            o.Remaining > 0 && !o.Requests.ContainsKey(r.Owner)).OrderByDescending(o => o.Definition.UnitPriceMinor)
+            o.Remaining > 0 && !o.Requests.ContainsKey(r.Owner)&&(!Automated||!o.SupplyRequests.ContainsKey(r.Owner))).OrderByDescending(o => o.Definition.UnitPriceMinor)
             .ThenBy(o => o.Definition.Id).FirstOrDefault();
         if (offer == null) return Blocked(r,"NoDemand");
         long quantity = Math.Min(limit,offer.Remaining);
