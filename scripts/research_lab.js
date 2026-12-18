@@ -1183,6 +1183,34 @@ function showPerformance(root,windows){
  block.ontoggle=()=>{if(block.open&&!component.options.length)choose();};
 }
 
+function showCommunity(root,samples){
+ if(!samples?.length){
+  root.insertAdjacentHTML('beforeend','<p>Занятость и муниципальные счета 1.7 · нет измерений на этой границе</p>');
+  return;
+ }
+ const pane=document.createElement('details');
+ pane.open=true;
+ pane.innerHTML='<summary>Занятость и муниципальные счета</summary><label>Снимок на тике <select></select></label><div></div>';
+ const selector=pane.querySelector('select');
+ for(const s of samples)selector.add(new Option(s.tick,s.tick));
+ selector.selectedIndex=samples.length-1;
+ function display(){
+  const {city:c,assets,market}=samples[selector.selectedIndex],d=c.data;
+  const cards=[['Жителей',c.residents],['В бизнесе',c.privateJobs],['Свободно',c.unemployed],['Доходы',money(c.income)],
+   ['Потребительский бюджет',money(c.funded)],['Покупки',money(c.paid)],['Налог '+c.taxPercent+'%',money(c.tax)],
+   ['Казна',money(c.treasury)],['Помощь',money(d.subsidy)],['Дефицит зарплат',money(d.shortfall)],
+   ['Деньги в мире',money(c.total)],['Расхождение',money(c.error)]];
+  const rows=['Столица','Администрация','Коммунальные службы','Образование и медицина'].map((name,i)=>
+   '<tr><td>'+name+'</td><td>'+esc(d.jobs[i])+'</td><td>'+money(d.salary[i])+'</td></tr>');
+  pane.querySelector('div').innerHTML='<div class="metric-grid">'+cards.map(([k,v])=>'<div class="metric"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join('')+
+   '</div><table><thead><tr><th>Источник</th><th>Занято</th><th>Выплачено</th></tr></thead><tbody>'+rows.join('')+
+   '</tbody></table><p>Хлеб, молочные, выпечка, мебель и электроника · '+d.spend.map(money).join(' / ')+
+   '</p><p>Закупки города · '+d.procurement.map(money).join(' / ')+' · свободно в казне '+money(c.available)+
+   '</p><p>Требуют обслуживания · '+assets.filter(a=>a.asset.warning>0).length+'   ·   заявок без предложения по лимиту · '+
+   market.filter(x=>x.funded>0&&!x.available).length+'</p><p>Начальные средства '+money(c.initial)+' + поступления '+money(c.externalIn)+' − отток '+money(c.externalOut)+'</p>';
+ }
+ selector.onchange=display;display();root.appendChild(pane);
+}
 function showTransport(root,windows,shops){
  if(!windows?.length&&!shops?.length)return;
  const block=document.createElement('details');
@@ -1255,12 +1283,13 @@ function paintEconomy(){
  const contractSource=Object.keys(data.contracts||{}).length?data.contracts:(live.contracts||{});
  const contracts=Object.entries(contractSource).map(([k,v])=>k+': '+v).join(', ')||'нет';
  const limits=(data.limitations||[]).map(x=>'<li>'+esc(x)+'</li>').join('');
- const body=renderHealth(data.health)+'<div class="metric-grid">'+cards.map(([a,b])=>'<div class="metric"><span>'+esc(a)+'</span><strong style="font-size:18px">'+esc(b)+'</strong></div>').join('')+'</div><p>'+(data.identity?.economyProfileId==='real-economy-v1-6'?'':'Договоры поставки: '+esc(contracts)+'. ')+'Статус прогона: '+esc(labels[data.status]||data.status||'идёт')+(data.elapsedMilliseconds==null?'':', '+Math.round(data.elapsedMilliseconds/1000)+' с')+'.</p>'+(data.identity?.economyProfileId?'<p>'+esc(currentSeries()?.plan?.economyName||profileLabel(data.identity.economyProfileId))+' · '+esc(seriesMap(currentSeries().plan))+' · seed '+esc(data.identity.seed??'')+(data.identity.commit?' · Git '+esc(data.identity.commit.slice(0,12)):'')+'</p><details><summary>Идентификаторы мира</summary>'+esc(data.identity.economyProfileId)+' · '+esc(data.identity.scenarioId)+'</details>':'')+(data.identity?.commitNote?'<p>'+esc(data.identity.commitNote)+'</p>':'')+'<ul>'+limits+'</ul>';
+ const body=renderHealth(data.health)+'<div class="metric-grid">'+cards.map(([a,b])=>'<div class="metric"><span>'+esc(a)+'</span><strong style="font-size:18px">'+esc(b)+'</strong></div>').join('')+'</div><p>'+(['real-economy-v1-6','real-economy-v1-7'].includes(data.identity?.economyProfileId)?'':'Договоры поставки: '+esc(contracts)+'. ')+'Статус прогона: '+esc(labels[data.status]||data.status||'идёт')+(data.elapsedMilliseconds==null?'':', '+Math.round(data.elapsedMilliseconds/1000)+' с')+'.</p>'+(data.identity?.economyProfileId?'<p>'+esc(currentSeries()?.plan?.economyName||profileLabel(data.identity.economyProfileId))+' · '+esc(seriesMap(currentSeries().plan))+' · seed '+esc(data.identity.seed??'')+(data.identity.commit?' · Git '+esc(data.identity.commit.slice(0,12)):'')+'</p><details><summary>Идентификаторы мира</summary>'+esc(data.identity.economyProfileId)+' · '+esc(data.identity.scenarioId)+'</details>':'')+(data.identity?.commitNote?'<p>'+esc(data.identity.commitNote)+'</p>':'')+'<ul>'+limits+'</ul>';
  const recent=data.events?.recent?.length?data.events.recent:(live.recentEvents||[]);
  const industry=(data.industrial??[]).map((s,i)=>'<details '+(i===0||i===2?'open':'')+'><summary>'+esc(s.title)+'</summary><p>'+esc(s.note)+'</p>'+
   table(s.headers,s.rows.map(row=>row.map(v=>esc(v??'—'))))+'</details>').join('');
  $('economy-report').innerHTML=body+'<div id="production-report"></div>'+industry+elections;
  showPerformance($('production-report'),data.performance);
+ showCommunity($('production-report'),data.community);
  showTransport($('production-report'),data.transport,data.shops);
  $('npc-report').innerHTML=npc+(recent.length?'<h3>Последние события</h3>'+recent.map(e=>'<p>Тик '+esc(e.tick)+' · '+esc(e.type)+' · участник '+esc(e.actor??'—')+' · '+esc(e.reason||e.item||'')+'</p>').join(''):'');
 
@@ -1515,7 +1544,7 @@ function openingSettings(){
   bonus:$('opening-bonus').checked,pinFirst:$('opening-pin').checked,...(frozenIndustries.length?{frozen:frozenIndustries}:{})};
 }
 function refreshOpening(){
- const active=['real-economy-v1-4','real-economy-v1-5','real-economy-v1-6'].includes(cityBase())&&$('city-profile').value!=='historical';
+ const active=['real-economy-v1-4','real-economy-v1-5','real-economy-v1-6','real-economy-v1-7'].includes(cityBase())&&$('city-profile').value!=='historical';
  $('opening-options').hidden=!active;
  $('opening-cap').disabled=!$('opening-bonus').checked;
  $('opening-status').textContent=frozenIndustries.length?' · состав закреплён':'';
@@ -1783,7 +1812,7 @@ function buildCityPlan(){
  plan.timeoutSeconds=activeLimit();
  if($('city-profile').value==='custom')plan.economyName=profileLabel('custom');
  if(!historical)plan.startingIndustry=$('city-industry').value;
- if(!historical&&['real-economy-v1-4','real-economy-v1-5','real-economy-v1-6'].includes(plan.economy))plan.opening=openingSettings();
+ if(!historical&&['real-economy-v1-4','real-economy-v1-5','real-economy-v1-6','real-economy-v1-7'].includes(plan.economy))plan.opening=openingSettings();
  const interval=$('city-inspection-interval').value;
  if(interval!=='')plan.inspectionInterval=integer(interval,1,ticks,'Интервал точек 3D');
  const recovery=$('city-recovery-interval');

@@ -17,7 +17,11 @@ public sealed partial class SimulationEngine
     private static DemolitionReceipt CopyReceipt(DemolitionReceipt r)=>r with{Cells=r.Cells.ToArray(),Invested=r.Invested.ToArray(),Recovery=r.Recovery.ToArray(),GroundInventories=r.GroundInventories.ToArray()};
     private DemolitionState? CaptureDemolition()=>_preparingDemolition.Count+_demolitionReceipts.Count==0?null:new(_preparingDemolition.Order().ToArray(),_demolitionReceipts.Select(CopyReceipt).ToArray());
     private bool BuildingInvestment(SimulationEvent e,long target) => e.EntityId==target&&e.Type is "BuildingConstructed" or "BuildingUpgraded" or "WorkshopOutfitStarted" or "WorkshopModernizationStarted" || e.Type=="LoadingPlatformStarted"&&_platforms.TryGetValue(e.EntityId,out var platform)&&platform.Building==target;
-    private long[] BuildingInventories(BuildingState b)=>b.Output is {} output?[b.Input,output]:[b.Input];
+    private long[] BuildingInventories(BuildingState b)
+    {
+        long[] stores=b.Output is {} output?[b.Input,output]:[b.Input];
+        return _service.TryGetValue((false,b.Id),out var s)?[..stores,s.Bay]:stores;
+    }
     public DemolitionQuote? QuoteDemolition(ParticipantId actor,long target,bool construction=false)
     {
         if(!_actors.ContainsKey(actor.Value))return null;

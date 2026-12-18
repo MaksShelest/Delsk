@@ -25,7 +25,10 @@ public sealed record Receipt(long Id, long Buyer, long Shop, long Seller, long I
     long Quantity, long Remaining, long Price, long Tick);
 public sealed record Need(long Buyer, string Item, long Quantity, long Ceiling, long Reserve, bool Automatic, long Funded = 0);
 public sealed record RetailView(ImmutableArray<Listing> Offers, ImmutableArray<Receipt> Waiting,
-    ImmutableArray<Need> Demand, ImmutableArray<RouteRun> Routes);
+    ImmutableArray<Need> Demand, ImmutableArray<RouteRun> Routes,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ConditionView> Service=default,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] int TaxCarry=0,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<CityOrder> Residents=default);
 internal sealed record Counter(long Shop, long Buyer, long Inventory);
 internal sealed record RetailSave(Shelf[] Shelves, Receipt[] Waiting, Counter[] Counters, Need[] Demand, RouteRun[] Routes);
 
@@ -137,7 +140,7 @@ public sealed partial class SimulationEngine
         return new([.. SortedShelves().Where(s => s.Open || _buildings[s.Shop].Owner == id.Value).Select(s => ListingFor(s,id.Value))],
             [.. _waiting.Values.Where(r => r.Buyer == id.Value)],
             [.. VisibleDemand().Select(n => n.Buyer == id.Value ? n : n with { Reserve = 0 })],
-            [.. _runs.Values.Where(r => r.Owner == id.Value).OrderBy(r => r.Id)]);
+            [.. _runs.Values.Where(r => r.Owner == id.Value).OrderBy(r => r.Id)],_town==null?default:[..Conditions(id)],SalesRemainder(id),_town==null?default:[..ResidentOrders(_town)]);
     }
 
     private void ValidateShelf(BuildingState b, Shelf s)

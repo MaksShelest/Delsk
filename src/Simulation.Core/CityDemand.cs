@@ -47,7 +47,7 @@ public sealed partial class SimulationEngine
                 if (CityQuote(id, false, b, rules) is { } household) offers.Add(household);
                 if (CityQuote(id, true, b, rules) is { } aid) offers.Add(aid);
             }
-            return new(b.Funded - b.Paid, b.AidBudget, b.Reserve, b.Unmet,
+            return new(b.Funded - b.Paid - (_town?.Expired??0), b.AidBudget, b.Reserve, b.Unmet,
                 Tick - Tick % rules.PeriodTicks + rules.PeriodTicks, b.Paid, b.AidPaid, Earned(b),
                 b.ResidentConsumed, b.AidConsumed, b.Need, b.Funded, b.AidConsumed + b.Reserve,
                 offers.ToImmutable(), b.Furniture, b.Missed, b.Targeted, b.Earned - b.Funded);
@@ -56,7 +56,7 @@ public sealed partial class SimulationEngine
 
     private CityOrder? CityQuote(string item, bool aid, CityBasket b, CityDemandRules r)
     {
-        if (!_items.TryGetValue(item, out var product)) return null;
+        if (_town!=null || !_items.TryGetValue(item, out var product)) return null;
         long limit = item switch
         {
             "bread" => b.Unmet,
@@ -76,6 +76,7 @@ public sealed partial class SimulationEngine
     private void RefreshCityDemand()
     {
         if (_config.Economy?.CityDemand is not { } r || Tick % r.PeriodTicks != 0) return;
+        if(_town!=null){RenewBudgets(_town,r);return;}
         var old = _basket ?? new();
         long earned = Earned(old);
         long income = earned - old.Earned;
@@ -157,6 +158,7 @@ public sealed partial class SimulationEngine
 
     private void ValidateCityDemand()
     {
+        if(_town!=null)CheckCommunity(_town);
         if (_config.Economy?.CityDemand is not { } r)
         {
             if (_basket is not null) throw new InvalidOperationException("Unexpected basket");
@@ -168,7 +170,7 @@ public sealed partial class SimulationEngine
             b.Missed < 0 || b.ResidentConsumed < 0 || b.AidConsumed < 0 || b.Furniture < 0 ||
             b.DairyLeft < 0 || b.DessertLeft < 0 || b.DurableLeft is < 0 or > 1 ||
             b.Need != checked(b.ResidentConsumed + b.AidConsumed + b.Missed + b.Unmet) ||
-            _economy.Accounts[_wages].Holds.GetValueOrDefault(BasketHold) != b.Funded - b.Paid ||
+            _economy.Accounts[_wages].Holds.GetValueOrDefault(BasketHold) != b.Funded - b.Paid - (_town?.Expired??0) ||
             _economy.Accounts[_treasury].Holds.GetValueOrDefault(FoodHold) != b.AidBudget)
             throw new InvalidOperationException("Unbalanced city basket");
     }
@@ -182,7 +184,7 @@ public sealed partial class SimulationEngine
             return;
         }
         ValidateCityDemand();
-        if (b.Funded > b.Paid) holds.Add((_wages, BasketHold), b.Funded - b.Paid);
+        if (b.Funded > b.Paid+(_town?.Expired??0)) holds.Add((_wages, BasketHold), b.Funded - b.Paid-(_town?.Expired??0));
         if (b.AidBudget > 0) holds.Add((_treasury, FoodHold), b.AidBudget);
         var purchases = _events.Where(e => e.Type is "MunicipalFood" or "ResidentPurchase").ToArray();
         if (_economy.Ledger.Where(l => l.DebitAccount == _wages).Sum(l => l.AmountMinor) != b.Paid ||

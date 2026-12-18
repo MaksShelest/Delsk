@@ -551,6 +551,8 @@ def economic_package(s, stream, progress=lambda stage: None):
                              settings=(c.get('state') or {}).get('settings')) for c in settings.get('controllers', [])
                              if isinstance(c, dict) and isinstance(c.get('state', {}), dict)]
     progress('Формирование статистики')
+    from research_operating import SALES, operating_rows
+    economic_events = defaultdict(int)
     groups = defaultdict(lambda: dict(events=0, units=0, minor=0))
     paid = defaultdict(lambda: dict(units=0, minor=0, deals=0))
     kinds = {'ShopPurchase','ShopRevenue','GoodsCollected','ResidentPurchase','MunicipalFood','PurchaseCollected',
@@ -558,18 +560,22 @@ def economic_package(s, stream, progress=lambda stage: None):
              'BuildingUpgraded','VehiclePurchased','BuildingConstructed','EquipmentPurchased','PlotPurchased',
              'RouteStop','RouteCompleted','RouteLoaded','RouteUnloaded','RouteWages','LogisticsWagesPaid',
              'RouteConfigured','RouteCancelled','ShelfSale','DemandChanged','ShelfChanged','SupplyPolicySet',
-             'ResourcePurchased','HandcartPurchased','ParcelPurchased','WorkshopOutfitted','EquipmentUpgraded'}
+             'MaintenanceUsed','BoxesUsed','MaintenanceDue','RouteReview','ResourcePurchased','HandcartPurchased','ParcelPurchased','WorkshopOutfitted','EquipmentUpgraded'}
 
     def measure(row, actor):
         kind = row.get('type')
-        if kind not in kinds or type(row.get('tick')) is not int:
+        if (kind not in kinds and kind not in SALES and kind != 'ProductionCompleted') or type(row.get('tick')) is not int:
             return
         window = max(0, (row['tick']-1)//100)*100
         item = row.get('itemId')
         units, money = row.get('quantity', 0), row.get('amountMinor', 0)
         if not isinstance(item, str) or type(units) is not int or type(money) is not int:
             return
-        entity = row.get('entityId') if kind.startswith(('Route','Shelf')) else None
+        if kind in SALES or kind in ('ProductionCompleted','BoxesUsed','MaintenanceUsed'):
+            economic_events[window,actor,kind,item] += units
+        if kind not in kinds:
+            return
+        entity = row.get('entityId') if kind.startswith(('Route','Shelf','Maintenance','Boxes')) else None
         if kind in ('ShopPurchase','ShopRevenue') and str(row.get('reasonCode')).isdigit():
             entity = int(row['reasonCode'])
         g = groups[window,actor,kind,item,entity]
@@ -635,6 +641,18 @@ def economic_package(s, stream, progress=lambda stage: None):
         table('agents', analysis.get('participants') or [])
         table('equipment', (r for r in diag.get('units', []) if r.get('kind') == 'equipment'))
         table('enterprises', (r for r in diag.get('units', []) if r.get('kind') != 'equipment'))
+        samples17 = diag.get('community') or []
+        if not samples17:
+            samples17 = [dict(tick=r['tick'],city=r['community'],assets=[],market=[])
+                         for r in s.rows('economy-samples.jsonl') if r.get('community')]
+        table('population', (dict(tick=r['tick'],**{k:v for k,v in r['city'].items() if k!='data'},
+                                  **r['city']['data']) for r in samples17))
+        table('payments', diag.get('payments') or [])
+        table('maintenance', (dict(tick=r['tick'], **{k:v for k,v in a.items() if k!='asset'}, **a['asset'])
+                              for r in samples17 for a in r['assets']))
+        table('constraints', (dict(tick=r['tick'], **m) for r in samples17 for m in r['market']))
+        table('consumables', (dict(start=w,actor=a,kind=k,item=i,asset=e,**g) for (w,a,k,i,e),g in groups.items()
+                              if k in ('MaintenanceUsed','BoxesUsed','MaintenanceDue')))
         table('transport', diag.get('transport') or [])
         table('shops', diag.get('shops') or [])
         table('labor', (dict(mode=k, **v) for k,v in (diag.get('phases') or {}).items() if isinstance(v,dict)))
@@ -649,6 +667,12 @@ def economic_package(s, stream, progress=lambda stage: None):
                         if isinstance(values,dict):
                             yield dict(start=window.get('startTick'),end=window.get('endTick'),actor=actor,**values)
         table('production', by_actor())
+        table('operating', operating_rows(windows, diag.get('payments'), economic_events, config))
+        if tables['operating']:
+            z.writestr('operating.md', 'Оценка переработки в сотых монеты за окно. Выручка за продукцию плюс выпуск минус '
+                'проданная продукция по базовым ценам, минус сырьё и расходники по базовым ценам, все зарплаты, энергия, '
+                'перевозки без зарплат и налог. Закупки и вложения отдельно. Оценка не учитывает переоценку сырья, '
+                'собственное время, амортизацию и незавершёнку. Это не чистая прибыль. Пустое поле при неполном журнале.')
         table('routes', diag.get('routes') or [])
         table('economy-windows', ({k:v for k,v in w.items() if k!='actors'} for w in windows))
         channels = defaultdict(list)

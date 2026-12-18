@@ -116,6 +116,13 @@ public sealed partial class AlgorithmicController
         if (o.Development!.Projects.Length > 0) return null;
         if (o.Enterprises.Length == 0) return DevelopmentCandidates(o).FirstOrDefault();
         var e = o.Enterprises[0];
+        if(o.Economics.Industry is {} policy)
+        {
+            var primary=o.Enterprises.FirstOrDefault(x=>o.Buildings.Any(b=>b.Id.Value==x.Id.Value&&b.TypeId==direction.IndustryId));
+            if(primary==null)return DevelopmentCandidates(o,direction.IndustryId).FirstOrDefault(c=>c.Goal=="BuildProduction");
+            e=primary;
+            if(Portfolio(o,e,funds,policy) is {} plan)return plan;
+        }
         if (o.Retail is { } retail && _state.Settings.TradeEnabled && RetailHaul(o,e,retail) is { } shipment)
             return shipment;
         var store = Inventory(o,e.InputId);

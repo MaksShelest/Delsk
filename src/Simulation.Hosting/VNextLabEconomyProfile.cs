@@ -14,6 +14,14 @@ public static class VNextLabEconomyProfile
     {
         var world = profile.World;
         var rules = world.Rules;
+        if(rules.Industry is {} policy)
+        {
+            var content=rules.ProductionContent!;
+            rules=rules with {ProductionContent=content with {Imports=[..content.Imports.Select(i=>i with
+            {
+                UnitPriceMinor=checked((world.Items.Single(x=>x.Id==i.ItemId).BasePriceMinor*policy.Terms(i.ItemId).Ask+99)/100)
+            })]}};
+        }
         var versions = rules.ProductionContent!.Versions.ToDictionary(v => v.RecipeId);
         var recipes = world.Recipes.Select(r =>
         {
@@ -76,7 +84,7 @@ public static class VNextLabEconomyProfile
         ["cycle-150-wage-10-sputnik-675"] = (150, 10, 67_500),
     };
 
-    internal static bool Contains(string id) => id is RealEconomyV16.ProfileId or RealEconomyV15.ProfileId or RealEconomyV14.ProfileId or RealEconomyV13.ProfileId or RealEconomyV12.ProfileId or RealEconomyV11.ProfileId or RealEconomyV1.ProfileId or CustomId or DemandId or DevelopmentId or CombinedId ||
+    internal static bool Contains(string id) => id is RealEconomyV17.ProfileId or RealEconomyV16.ProfileId or RealEconomyV15.ProfileId or RealEconomyV14.ProfileId or RealEconomyV13.ProfileId or RealEconomyV12.ProfileId or RealEconomyV11.ProfileId or RealEconomyV1.ProfileId or CustomId or DemandId or DevelopmentId or CombinedId ||
         id.StartsWith("vnext-lab-e2-", StringComparison.Ordinal) &&
         id.EndsWith("-1", StringComparison.Ordinal) && Rebalancing.ContainsKey(id[13..^2]);
 

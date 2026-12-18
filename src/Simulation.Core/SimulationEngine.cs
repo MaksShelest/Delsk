@@ -53,6 +53,9 @@ public sealed partial class SimulationEngine
         _population = _config.Population;
         _treasury = CreateAccount("Treasury",_config.StartingTreasuryMinor); _economy.InitialMoney=_config.StartingTreasuryMinor; _wages = CreateAccount("WagesSink");
         _capital = CreateAccount("CapitalBudget");
+        _economy.Treasury=_treasury;
+        _economy.Industry=EconomyRules.Industry;
+        if(EconomyRules.Industry!=null)_town=new();
         foreach (var p in _config.Participants.OrderBy(p => p.Id))
         {
             long account = CreateAccount("Participant", p.CashMinor);
@@ -83,10 +86,11 @@ public sealed partial class SimulationEngine
         }
         _unemployed = checked(_population - EmploymentGroups().Sum(g => (long)g.Headcount));
         InitializeCapitalDemand();
+        PayCommunity();
         RefreshCityDemand();
         InitializeElections();
         InitializeSupport();
-        InitializeStorage();InitializeDevelopmentBuildings();InitializeProductionContent();InitializeFleet();InitializeRoads();InitializeBilling();
+        InitializeStorage();InitializeDevelopmentBuildings();InitializeProductionContent();InitializeFleet();InitializeRoads();InitializeBilling(); ServiceAssets();
         Emit("WorldCreated");
         ValidateInvariants();
     }
@@ -109,7 +113,8 @@ public sealed partial class SimulationEngine
         return events;
     }
     public (int Events, int Commands, int Postings) HistoryCounts => (_events.Count, _seenCommands.Count, _economy.Ledger.Count);
-    public LedgerRecord[] Ledger() => _economy.Ledger.Select(x => new LedgerRecord(x.Tick,
+    public LedgerRecord[] Ledger() => LedgerSince(0);
+    public LedgerRecord[] LedgerSince(int count) => _economy.Ledger.Skip(count).Select(x => new LedgerRecord(x.Tick,
         new(x.DebitAccount), new(x.CreditAccount), x.AmountMinor, x.Reason)).ToArray();
     public CommandResult? Result(string commandId) => _results.GetValueOrDefault(commandId);
     public CommandResult? Enqueue(ParticipantId authenticatedActor, CommandEnvelope command)
@@ -183,9 +188,9 @@ public sealed partial class SimulationEngine
             foreach (var c in allowed.Where(c => !IsManagement(c.Action.Kind))) Execute(c);
             AdvanceTransfers(); AdvanceServiceHandling(); AdvanceOverflow(); ReserveSupportResources();
             StepPhaseBoundary?.Invoke(3);
-            _phase = 4; AdvanceHarvests(); AdvanceWork(); AdvanceRoadWorks();
+            _phase = 4; AdvanceHarvests(); AdvanceWork(); AdvanceRoadWorks(); ServiceAssets();
             StepPhaseBoundary?.Invoke(4);
-            _phase = 5; AdvanceLabor();
+            _phase = 5; AdvanceLabor(); PayCommunity();
             AdvanceSupplyPlans();
             StepPhaseBoundary?.Invoke(5);
             _phase = 6; CloseVehiclePurchases(); CloseCapitalWindows(); AdvanceMarketWindows(); CloseBuyWindows(); AdvanceCapitalDemand(); RefreshCityDemand(); AdvanceRetail();
@@ -518,7 +523,7 @@ public sealed partial class SimulationEngine
             _flows.Values.OrderBy(f => f.Id, StringComparer.Ordinal).Select(f => new FlowView(f.Id, f.Initial, f.Harvested,
                 f.RecipeInput, f.Produced, f.Exported, f.ConstructionInput,f.Lost,f.ConstructionRecovered,ImportQuantity(f.Id),f.ProvincialSupplied,f.FinalUse)).ToArray(),
             offers,
-            _settlements.ToArray(), _population, _unemployed,
+            _settlements.ToArray(), _population, FreeResidents,
             _economy.InitialMoney, _economy.ExternalIn, _economy.ExternalOut, LandViews(), BuildingViews(),
             EmploymentGroups().OrderBy(g => g.Id).Select(g => g.View()).ToArray(),
             checked(_population - _config.Population), _lastGrowthPeriod, EquipmentViews(), MarketOfferViews(), MarketBidViews(), _marketAllocations.ToArray(), BuyOfferViews(), SupplyRequestViews(), _deliveryContracts.ToArray(), LogisticsViews(), CapitalDemandState(), ElectionState());
@@ -558,6 +563,7 @@ public sealed partial class SimulationEngine
         if(InspectDevelopment() is {} development)payload=new{Payload=payload,Development=development};
         if(CaptureStartingSpecializations() is { } chosen)payload=new{Payload=payload,StartingSpecializations=chosen};
         if(CaptureProvincialSupport() is { } program)payload=new{Payload=payload,ProvincialSupport=program};
+        if(SaveIndustry() is {} industry)payload=new{Payload=payload,Industry=industry};
         if(_basket is not null)payload=new{Payload=payload,CityBasket=_basket};
         if(CaptureHandcarts() is { } carts)payload=new{Payload=payload,Handcarts=carts};
         // Срок удержания зависит от последнего оплаченного тика группы. Индекс

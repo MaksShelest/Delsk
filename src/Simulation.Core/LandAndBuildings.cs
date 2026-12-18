@@ -206,9 +206,11 @@ public sealed partial class SimulationEngine
         var tx = _economy.Begin(Tick);
         foreach (var material in level.Materials)
         {
-            long fromInput = Math.Min(material.Quantity, _economy.Inventories[b.Input].Free(material.ItemId));
+            long fromBay=_service.TryGetValue((false,b.Id),out var bay)?Math.Min(material.Quantity,_economy.Inventories[bay.Bay].Free(material.ItemId)):0;
+            if(fromBay>0)tx.RemoveFreeStock(bay!.Bay,material.ItemId,fromBay);
+            long fromInput = Math.Min(material.Quantity-fromBay, _economy.Inventories[b.Input].Free(material.ItemId));
             if (fromInput > 0) tx.RemoveFreeStock(b.Input, material.ItemId, fromInput);
-            long remainder = checked(material.Quantity - fromInput);
+            long remainder = checked(material.Quantity - fromInput - fromBay);
             if (remainder > 0)
             {
                 if (!b.Output.HasValue) throw new RuleViolation("NoStock");
@@ -245,7 +247,7 @@ public sealed partial class SimulationEngine
         var e = OwnProductionUnit(actor, c.Action);
         if (e.Enabled || e.Batch is not null) throw new RuleViolation("ProductionNotSafe");
         bool unlocked = _buildings.TryGetValue(ProductionParent(e.Definition.Id), out var b)
-            ? Development is not null ? IndustryRecipeAvailable(b.Type.Id,c.Action.RecipeId,Experience(actor.Id,b.Type.Id).TechnologyLevel) : b.Type.Levels.Any(l => l.Level <= b.Level && l.UnlockedRecipes.Contains(c.Action.RecipeId,StringComparer.Ordinal))
+            ? Development is not null ? IndustryRecipeAvailable(b.Type.Id,c.Action.RecipeId,AvailableTechnology(b)) : b.Type.Levels.Any(l => l.Level <= b.Level && l.UnlockedRecipes.Contains(c.Action.RecipeId,StringComparer.Ordinal))
             : c.Action.RecipeId == e.Recipe.Id;
         if (Modernizing(e.Definition.Id))throw new RuleViolation("ConstructionInProgress");
         if (RecipeVersion(c.Action.RecipeId)>WorkshopVersion(e.Definition.Id))throw new RuleViolation("WorkshopVersionLocked");

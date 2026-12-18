@@ -5,12 +5,13 @@ internal sealed class MoneyAccount(long id, string kind, long balance)
     public long Id { get; } = id;
     public string Kind { get; } = kind;
     public long Balance { get; set; } = balance;
+    internal int TaxCarry { get; set; }
     public Dictionary<string, long> Holds { get; } = new(StringComparer.Ordinal);
     public long Reserved => Holds.Values.Aggregate(0L, (s, n) => checked(s + n));
     public long Available => checked(Balance - Reserved);
     public MoneyAccount Copy()
     {
-        var copy = new MoneyAccount(Id, Kind, Balance);
+        var copy = new MoneyAccount(Id, Kind, Balance){TaxCarry=TaxCarry};
         foreach (var pair in Holds) copy.Holds.Add(pair.Key, pair.Value);
         return copy;
     }
@@ -48,6 +49,9 @@ internal record LedgerEntry(long Tick, long DebitAccount, long CreditAccount, lo
 /// <summary>Single writer. Transactions stage changed accounts/inventories before replacing them.</summary>
 internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> items)
 {
+    internal IndustrialRules? Industry {get;set;}
+    internal long Treasury {get;set;}
+    internal long CollectedTax {get;private set;}
     public Dictionary<long, MoneyAccount> Accounts { get; } = [];
     public Dictionary<long, Inventory> Inventories { get; } = [];
     private readonly List<LedgerEntry> _ledger = [];
@@ -68,6 +72,7 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
         foreach (var row in rows)
         {
             _ledger.Add(row);
+            if(row.Reason=="SalesTax")CollectedTax=checked(CollectedTax+row.AmountMinor);
             if (row.Reason is null) continue;
             if (!_byReason.TryGetValue(row.Reason,out var group)) _byReason.Add(row.Reason,group = []);
             group.Add(row);
@@ -95,7 +100,7 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
         }
         return Get(id);
     }
-    internal void RestoreLedger(IEnumerable<LedgerEntry> rows) { _ledger.Clear(); _statements.Clear(); _indexed = 0; _byReason.Clear(); AppendLedger(rows); }
+    internal void RestoreLedger(IEnumerable<LedgerEntry> rows) { CollectedTax=0; _ledger.Clear(); _statements.Clear(); _indexed = 0; _byReason.Clear(); AppendLedger(rows); }
     public long InitialMoney { get; set; }
     public long ExternalIn { get; private set; }
     public long ExternalOut { get; private set; }
@@ -260,7 +265,16 @@ internal sealed class EconomyTransaction
         debit.Balance = checked(debit.Balance - amount);
         credit.Balance = checked(credit.Balance + amount);
         LedgerChanges.Add(new(_tick, from, to, amount, reason));
+        // Обе проводки и дробная часть живут в копиях счетов до Commit.
+        if(_store.Industry is {} rules && Taxable(reason))
+        {
+            var (tax,carry)=rules.TaxOn(amount,credit.TaxCarry);
+            credit.TaxCarry=carry;
+            if(tax>0)Pay(to,_store.Treasury,tax,"SalesTax");
+        }
     }
+    internal static bool Taxable(string reason)=>reason is "ShopPurchase" or "CapitalSettlement" or "ResidentPurchase"
+        or "ProvincialOutputPurchase" or "DeliveryPayment" or "PickupPayment";
     public void AddStock(long id, string item, long quantity)
     {
         long volume = Volume(item, quantity); var inv = Inventory(id);

@@ -51,6 +51,7 @@ public static class EconomyCatalog
             VNextI6C8DBalanceProfile.ProfileId => control,
             RealEconomyV1.ProfileId => RealEconomyV1.Create(control),
             RealEconomyV12.ProfileId => RealEconomyV12.Create(control),
+            RealEconomyV17.ProfileId => RealEconomyV17.Create(control),
             RealEconomyV16.ProfileId => RealEconomyV16.Create(control),
             RealEconomyV15.ProfileId => RealEconomyV15.Create(control),
             RealEconomyV14.ProfileId => RealEconomyV14.Create(control),

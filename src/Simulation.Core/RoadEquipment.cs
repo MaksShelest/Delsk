@@ -14,7 +14,11 @@ public sealed partial class SimulationEngine
     private IEnumerable<RoadBody> RoadBodies()=>_vehicles.Values.Select(Body).Concat(_equipment.Values.Where(e=>!_vehicles.ContainsKey(e.Id)).Select(Body));
     private Inventory VehicleCargo(RoadBody body)=>_economy.Inventories[body.CargoInventory.Value];
     private int RoadBodySpeed(Cell from,Cell to,RoadBody body)
-    =>VehicleSurfaceSpeed(from,to,body.Speed);
+    {
+        int baseSpeed=VehicleSurfaceSpeed(from,to,body.Speed);
+        return _town!=null && _service.TryGetValue((true,body.Id),out var r)
+            ?Math.Max(1,baseSpeed*EfficiencyOf(r)/100):baseSpeed;
+    }
     private void AdvanceRoadEquipment(EquipmentState e,EquipmentMotion motion)
     {
         long wage=checked(e.Group.Headcount*e.Group.Wage);

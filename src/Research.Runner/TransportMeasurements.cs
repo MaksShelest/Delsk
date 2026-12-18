@@ -62,8 +62,10 @@ internal sealed class TransportMeasurements
     public Dictionary<long,PriorHaul> Last { get; init; } = [];
     public long Cursor { get; set; }
 
+    public CommunityHistory City {get;init;}=new();
     public void Sample(SimulationEngine engine, WorldView world, IEnumerable<MovementStatus> traffic)
     {
+        if(world.Tick%100==0)City.Take(engine,world);
         var rows = engine.EventsSince(Cursor);
         Cursor = engine.HistoryCounts.Events;
         if (engine.InspectFleet() is not {} fleet || fleet.Vehicles.IsDefaultOrEmpty) return;

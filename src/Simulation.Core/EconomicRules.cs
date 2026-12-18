@@ -24,7 +24,8 @@ public sealed record EconomicRules(long PlayerWageStepMinor = 100, int Reservati
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ProvincialSupportRules? ProvincialSupport=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] EnterpriseSupplyRules? EnterpriseSupply=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] CityDemandRules? CityDemand=null,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool FreeTrade=false)
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool FreeTrade=false,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IndustrialRules? Industry=null)
 {
     public long ReservationFee(long price) => checked((long)(((Int128)price * ReservationFeeBasisPoints + 9999) / 10000));
     public void Validate()
@@ -32,6 +33,7 @@ public sealed record EconomicRules(long PlayerWageStepMinor = 100, int Reservati
         IndustrialParcels?.Validate();StartingSpecializations?.Validate();ProvincialSupport?.Validate();
         EnterpriseSupply?.Validate(this);
         CityDemand?.Validate();
+        Industry?.Validate(this);
         ResourceRights?.Validate();
         Movement?.Validate();
         VehicleControl?.Validate();if(VehicleControl is not null&&((Movement!=MovementRules.I1&&Movement!=MovementRules.Real)||Roads is null||Fleet is null))throw new ArgumentException("Vehicle control requires Movement2 and roads");

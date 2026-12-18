@@ -62,7 +62,7 @@ public sealed partial class SimulationEngine
         long contractDelivered = PeriodReceipts("DeliveryReceived",start).Where(e =>
             _deliveryContracts.Any(c => c.Id == e.EntityId && c.CapitalOfferId != 0)).Sum(e => e.Quantity);
         return new("capital-reference-v1", participants, checked(participants.Sum(p => p.CapitalMinor) + municipal), municipal,
-            _population, checked(_population - _unemployed), _unemployed,
+            _population, checked(_population - FreeResidents), FreeResidents,
             _enterprises.Values.Count(e => UnitsFor(e.Definition.Id).Any(w=>w.Enabled && w.Group.Headcount>0)), _cityStage.Stage,
             start, end, gross, checked(delivered + contractDelivered), contracts.Sum(c => c.Quantity), contractDelivered, LaborSummary());
     }

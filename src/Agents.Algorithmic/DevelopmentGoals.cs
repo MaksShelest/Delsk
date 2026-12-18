@@ -11,7 +11,7 @@ public sealed partial class AlgorithmicController
         foreach(var c in d.Choices.GroupBy(c=>c.ContractId).Select(g=>g.OrderBy(c=>c.Quantity).First()))
             yield return One("AcceptIndustryQuest","FundedDemand:"+c.ContractId,400000,new(ActionKind.AcceptIndustryQuest,ContractId:c.ContractId,BuildingTypeId:c.Industry,Quantity:c.Batches,OfferWindow:c.ReviewWindow));
     }
-    private IEnumerable<Candidate> DevelopmentCandidates(ControllerObservation o)
+    private IEnumerable<Candidate> DevelopmentCandidates(ControllerObservation o,string? second=null)
     {
         // Та же программа, что у человека: сначала участие, затем поставка на терминал.
         if(o.ProvincialProgram is { Status: "Offered" } offered)
@@ -128,12 +128,12 @@ public sealed partial class AlgorithmicController
             {Gate(b,"MaterialsOrWorkshopNotReady");continue;}
             var build=new List<PlanStep>();Move(build,o.Participant.Position,b.Position);build.Add(new(new(ActionKind.UpgradeBuilding,Building:b.Id,Quantity:next.Level)));yield return new("ExpandEnterprise","PaidTier:"+next.Level,150000,build.ToArray());
         }
-        if(o.Enterprises.Length>0&&!UsesEconomicPlanning||d.Projects.Length>0)yield break;
+        if(second==null&&o.Enterprises.Length>0&&!UsesEconomicPlanning||d.Projects.Length>0)yield break;
         foreach(var type in o.BuildingTypes.Where(t=>t.Kind==BuildingKind.Production))
         {
             var level=type.Levels.Single(l=>l.Level==1);var recipe=o.Map.Recipes.Single(r=>r.Id==level.RecipeId);
             bool preferred=o.ProductionContent is null?recipe.Uses(settings.PreferredInput):level.UnlockedRecipes.Any(id=>o.Map.Recipes.Single(r=>r.Id==id).Uses(settings.PreferredInput));
-            if(o.Economics?.EnterpriseSupply is not null ? o.Economics.StartingIndustry!=type.Id :
+            if(second!=null?second!=type.Id:o.Economics?.EnterpriseSupply is not null ? o.Economics.StartingIndustry!=type.Id :
                 UsesEconomicPlanning?StartupIndustry(o)?.Id!=type.Id:!preferred||BestOffer(o,recipe.OutputItem,recipe.OutputQuantity,o.Participant.Position) is null)continue;
             bool provincial = NeedsProvincialParcel(o);
             var sites = o.Plots.Where(p=>p.BuildingId is null&&p.ExpansionFor is null&&!p.IsCorridor&&!p.IsShopSite&&p.ShopParticipantId is null&&(p.OwnerId is null||p.OwnerId==Actor)&&(p.ReservedBy is null||p.ReservedBy==Actor)&&

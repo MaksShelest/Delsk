@@ -23,12 +23,14 @@ public sealed partial class SimulationEngine
             _buildings.TryGetValue(e.EntityId,out var b)&&b.Type.Id=="materials");
     private void RequireProductionItem(long inventory,string item)
     {
+        if(_bays.TryGetValue(inventory,out var bay)&&!BayAccepts(bay,item))throw new RuleViolation("InventoryItemNotAllowed");
         if (_counters.ContainsKey(inventory)) throw new RuleViolation("PickupOnly");
         if(Content is null)return;
         if(_importPickups.Values.Any(i=>i.Value==inventory))throw new RuleViolation("ImportPickupOnly");
         var building=_buildings.Values.SingleOrDefault(b=>b.Type.Kind==BuildingKind.Production&&!Demolished(b.Id)&&(b.Input==inventory||b.Output==inventory));
         if(building is null)return;
         var products=Development!.Industries.Single(i=>i.Id==building.Type.Id).Products;
+        if(_town!=null&&building.Input==inventory&&(item=="box"||Parts.Contains(item)))return;
         bool allowed=building.Output==inventory?products.Any(p=>p.ItemId==item):
             products.Select(p=>_config.Recipes.Single(r=>r.Id==p.RecipeId)).Any(r=>r.Uses(item))||
             building.Type.Levels.SelectMany(l=>l.Materials).Any(m=>m.ItemId==item)||building.Type.WorkshopOutfit!.Materials.Any(m=>m.ItemId==item)||Content.Modernizations.SelectMany(m=>m.Materials).Any(m=>m.ItemId==item);

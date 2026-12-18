@@ -130,6 +130,18 @@ public sealed partial class SimulationEngine
                 }
             }
             catch (RuleViolation ex) { r = Blocked(r,ex.ReasonCode); }
+            if(_town!=null)
+            {
+                // На повторном подъезде очередь может меняться. Срок сбрасывает только полезная работа.
+                if(r.Handled!=run.Handled||r.Operation!=run.Operation||r.Stop!=run.Stop)
+                    r=r with {BlockedAt=0};
+                if(r.State=="NoDestinationSpace" && r.BlockedAt==0)r=r with {BlockedAt=Tick};
+                if(r.BlockedAt>0&&Tick-r.BlockedAt>=120&&!HasRoadProgress(Traffic(v.Id))&&r.State!="Completed")
+                {
+                    r=r with {State="ReviewDestination",Paused=true,Queued=0,Place=0,Berth=null};
+                    Emit("RouteReview",r.Owner,r.Id,quantity:cargo.Occupied(_items),reason:"NoDestinationSpace");
+                }
+            }
             l.Reason = r.State;
             if (r.State == "Completed")
             {

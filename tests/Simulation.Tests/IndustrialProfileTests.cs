@@ -16,7 +16,7 @@ public sealed class IndustrialProfileTests
         var world = Released().World;
         var items = world.Items.ToDictionary(i => i.Id);
         var recipes = world.Recipes.ToDictionary(r => r.Id);
-        Assert.Equal(69, recipes.Count);
+        Assert.Equal(102, recipes.Count);
         foreach (var sector in world.Rules.Development!.Industries)
         foreach (var product in sector.Products)
         {
@@ -24,7 +24,9 @@ public sealed class IndustrialProfileTests
             var recipe = recipes[product.RecipeId];
             var output = items[recipe.OutputItem];
             Assert.InRange(recipe.RequiredStaff, 1, level.StaffCapacity);
-            Assert.Equal((recipe.RequiredStaff + 4) / 5, recipe.MinimumStaff);
+            bool added = sector.Id is "chemical" or "electronics" || recipe.OutputItem is "box" or "aluminum" or "spare";
+            int minimum = added ? Math.Max(2,recipe.RequiredStaff/4) : (recipe.RequiredStaff+4)/5;
+            Assert.Equal(minimum, recipe.MinimumStaff);
             Assert.True(level.InputCapacity >= recipe.Ingredients.Sum(i => items[i.ItemId].UnitVolume * i.Quantity));
             Assert.True(level.OutputCapacity >= output.UnitVolume * recipe.OutputQuantity);
             long inputs = recipe.Ingredients.Sum(i => items[i.ItemId].BasePriceMinor * i.Quantity);
@@ -47,7 +49,7 @@ public sealed class IndustrialProfileTests
         var replay = GameSession.Replay(scenario, [.. game.CommandTape], game.Engine.Tick);
         Assert.Equal(game.Engine.ComputeStateHash(), copy.Engine.ComputeStateHash());
         Assert.Equal(game.Engine.ComputeStateHash(), replay.Engine.ComputeStateHash());
-        Assert.Equal(RealEconomyV16.ProfileId, scenario.EconomyProfileId);
+        Assert.Equal(RealEconomyV17.ProfileId, scenario.EconomyProfileId);
         Assert.Equal(32, scenario.Population);
         var earlier = EconomyCatalog.ForNewGame(MobileEquipmentI4Tests.Profile(), 2);
         Assert.Equal(RealEconomyV11.ProfileId, earlier.Id);

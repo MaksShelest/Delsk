@@ -15,7 +15,7 @@ public sealed partial class AlgorithmicController
         long? Required = null, string? FirstAction = null, StrategyAssessment? Forecast = null);
 
     public Action<ResearchDecision>? ResearchObserver { get; set; }
-    private sealed record Candidate(string Goal, string Reason, long Score, PlanStep[] Steps,StrategyAssessment? Assessment=null);
+    internal sealed record Candidate(string Goal, string Reason, long Score, PlanStep[] Steps,StrategyAssessment? Assessment=null);
 
     private void ObserveCandidate(long tick, string stage, Candidate candidate, string reason) =>
         ResearchObserver?.Invoke(new(tick,Actor.Value,stage,candidate.Goal,reason,candidate.Score,candidate.Steps.Length,
