@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Simulation.Hosting/Simulation.Hosting.csproj" />
+    <ProjectReference Include="../../src/Agents.Llm/Agents.Llm.csproj" />
+    <Compile Include="../../src/Research.Runner/AutonomousRun.cs" Link="AutonomousRun.cs" />
+  </ItemGroup>
+</Project>
