@@ -59,7 +59,7 @@ def make_server(lab, port=8765, *, installed=False, client=None):
     # Одна вкладка получает один комплект интерфейса до смены процесса.
     assets = {'/'+name:(ROOT/'scripts'/name).read_bytes() for name in (
         'research_lab.html','research_lab.css','research_lab.js','research_lab_science.js',
-        'research_lab_actor.js','research_lab_design.js')}
+        'research_lab_actor.js','research_lab_design.js','research_lab_automation.js')}
     gate = threading.Lock()
     operations = 0
     next_client = dict(client or {})
@@ -225,7 +225,7 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                     return self.send(403, {'error':'Use the printed loopback URL'})
                 html = assets['/research_lab.html'].decode().replace('__TOKEN__', token).replace('__INSTANCE__', instance)
                 return self.send(200, html.encode('utf-8'), 'text/html; charset=utf-8')
-            if path in ('/research_lab.css','/research_lab.js','/research_lab_science.js','/research_lab_actor.js','/research_lab_design.js'):
+            if path in ('/research_lab.css','/research_lab.js','/research_lab_science.js','/research_lab_actor.js','/research_lab_design.js','/research_lab_automation.js'):
                 if self.headers.get('Host')!=f'127.0.0.1:{self.server.server_port}':return self.send(403,{'error':'Use loopback'})
                 return self.send(200,assets[path],'text/css; charset=utf-8' if path.endswith('.css') else 'text/javascript; charset=utf-8')
             if not self.authorized():
@@ -234,6 +234,9 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                 q={k:v[0] for k,v in parse_qs(urlsplit(self.path).query).items()}
                 if path in ('/api/analysis', '/api/analysis.zip', '/api/economy.zip', '/api/analysis/progress', '/api/analysis/status'):
                     return self.analysis(path, q)
+                if path in ('/api/automation/world','/api/automation/log'):
+                    from research_automation import world, journal
+                    return self.send(200,(world if path.endswith('/world') else journal)(lab,q))
                 if path=='/api/design':
                     from research_lab import read, economy_source, ORDINARY_PROFILES
                     from research_design import economy_fields, TEMPLATES
@@ -244,19 +247,24 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                     profile = read(economy_source(dict(economy=name, ordinaryNpcCount=3), lab.workspace))
                     plans = industrial_plans(profile) if name == INDUSTRIAL_PROFILE else []
                     guides = {}
-                    if name in (LIVING_PROFILE, 'real-economy-v1-4', 'real-economy-v1-5', 'real-economy-v1-6','real-economy-v1-7'):
+                    if name in (LIVING_PROFILE, 'real-economy-v1-4', 'real-economy-v1-5', 'real-economy-v1-6','real-economy-v1-7','real-economy-v1-8'):
                         living = profile if name == LIVING_PROFILE else read(economy_source(dict(economy=LIVING_PROFILE, ordinaryNpcCount=3), lab.workspace))
                         plans, guides = living_plans(living)
                         previous = read(economy_source(dict(economy=INDUSTRIAL_PROFILE, ordinaryNpcCount=3), lab.workspace))
                         plans += industrial_plans(previous)
-                        if name in ('real-economy-v1-5', 'real-economy-v1-6','real-economy-v1-7'):
+                        if name in ('real-economy-v1-5', 'real-economy-v1-6','real-economy-v1-7','real-economy-v1-8'):
                             from research_lab_presets import production_plans
                             current, notes = production_plans(profile if name.endswith('-5') else read(economy_source(dict(economy='real-economy-v1-5', ordinaryNpcCount=3), lab.workspace)))
                             plans = current + plans
                             guides.update(notes)
-                    if name == 'real-economy-v1-7':
+                    if name in ('real-economy-v1-7','real-economy-v1-8'):
                         from research_lab_presets import industry_plans
                         additions, notes = industry_plans()
+                        plans = additions + plans
+                        guides.update(notes)
+                    if name=='real-economy-v1-8':
+                        from research_lab_presets import automation_plans
+                        additions, notes = automation_plans()
                         plans = additions + plans
                         guides.update(notes)
                     return self.send(200, dict(fields=economy_fields(profile), templates=TEMPLATES, npc=profile['npc'],
@@ -486,6 +494,13 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                     report = dict(version=1, rate=data['rate'], rows=rows)
                     write(lab.workspace/'diagnostics'/(uuid.uuid4().hex+'.json'), report)
                     return self.send(200, report)
+                if self.path=='/api/automation/translate':
+                    from research_automation import translate
+                    if data.get('enabled') and not data.get('lookup') and not data.get('separate') and any(
+                            j['status']=='running' and (j.get('progress') or {}).get('status')!='paused'
+                            for series in lab.series if series['plan'].get('mode')=='hybrid' for j in series['jobs']):
+                        raise ValueError('Перевод на игровом сервере отложен до паузы или завершения мира')
+                    return self.send(200,translate(lab.workspace,data))
                 if self.path=='/api/manage':return self.send(200,lab.views.manage(data))
                 if self.path=='/api/calibrate':
                     from research_calibration import start

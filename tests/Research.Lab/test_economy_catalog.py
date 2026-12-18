@@ -10,17 +10,17 @@ from research_lab import (CLASSIC_ECONOMY, CURRENT_ECONOMY, ORDINARY_PROFILES, P
 
 class EconomyCatalogTests(unittest.TestCase):
     def test_explicit_release_and_stable_lab_keys(self):
-        self.assertEqual('real-economy-v1-7', CURRENT_ECONOMY)
+        self.assertEqual('real-economy-v1-8', CURRENT_ECONOMY)
         self.assertEqual('ordinary-current', CLASSIC_ECONOMY)
         self.assertEqual('i6c8d', ORDINARY_PROFILES['ordinary-current'])
         self.assertEqual('real-v1', ORDINARY_PROFILES['real-economy-v1'])
         self.assertEqual('real-v1-1', ORDINARY_PROFILES['real-economy-v1-1'])
         self.assertEqual('real-v1-2', ORDINARY_PROFILES['real-economy-v1-2'])
-        self.assertEqual('real-v1-7', ORDINARY_PROFILES[CURRENT_ECONOMY])
+        self.assertEqual('real-v1-8', ORDINARY_PROFILES[CURRENT_ECONOMY])
         self.assertEqual('Классическая экономика', profile_label('vnext-i6c8d-economic-balance-1'))
         self.assertEqual('Реалистичная экономика 1.0', profile_label('real-economy-v1'))
         self.assertEqual('Реалистичная экономика 1.1', profile_label('real-economy-v1-1'))
-        self.assertEqual('Реалистичная экономика 1.7', profile_label(CURRENT_ECONOMY))
+        self.assertEqual('Реалистичная экономика 1.8', profile_label(CURRENT_ECONOMY))
         for row in PROFILE_CATALOG:
             self.assertTrue(row['description'].strip() and row['version'].strip())
             self.assertEqual(profile_label(row['id']), profile_label(row['key']))
@@ -48,16 +48,16 @@ class EconomyCatalogTests(unittest.TestCase):
 
     def test_current_first_then_numeric_releases_classic_and_custom(self):
         from research_lab_presets import ordered_profiles
-        future = dict(key='future',version='1.10',choice=9,status='current',export='real-v1-10')
+        future = dict(key='future',version='1.10',choice=10,status='current',export='real-v1-10')
         old = [p | dict(status='historical') if p['status']=='current' else p for p in PROFILE_CATALOG]
         rows = ordered_profiles([*reversed(old),future | dict(key='1.9',version='1.9',status='historical'),future])
-        self.assertEqual([p['version'] for p in rows[:10]],['1.10','1.9','1.7','1.6','1.5','1.4','1.3','1.2','1.1','1.0'])
-        self.assertEqual([p['key'] for p in rows[10:12]],[CLASSIC_ECONOMY,'custom'])
+        self.assertEqual([p['version'] for p in rows[:11]],['1.10','1.9','1.8','1.7','1.6','1.5','1.4','1.3','1.2','1.1','1.0'])
+        self.assertEqual([p['key'] for p in rows[11:13]],[CLASSIC_ECONOMY,'custom'])
         self.assertEqual(len(PROFILE_CATALOG)+2,len(rows))
 
     def test_current_is_not_guessed_from_version_or_position(self):
         old = [p | {'status':'historical'} if p['status'] == 'current' else p for p in PROFILE_CATALOG]
-        release = dict(id='v1-10', key='released', version='1.10', choice=9, export='real-v1-10', status='current')
+        release = dict(id='v1-10', key='released', version='1.10', choice=10, export='real-v1-10', status='current')
         experimental = dict(id='v9', key='candidate', version='9.0', status='research', export='candidate')
         self.assertEqual(release, current_profile([experimental, release, *old]))
         for bad in [old, [release, *PROFILE_CATALOG], [experimental | {'status':'current'}, *old],
@@ -101,8 +101,8 @@ class EconomyCatalogTests(unittest.TestCase):
         plans, guides = industry_plans()
         self.assertEqual(len(plans), 8)
         self.assertEqual({p['id'] for p in plans}, set(guides))
-        self.assertTrue(all(p['economy'] == CURRENT_ECONOMY and p['factors'] for p in plans))
+        self.assertTrue(all(p['economy'] == 'real-economy-v1-7' and p['factors'] for p in plans))
         cases = {p['id']: p['factors'][0]['values'] for p in plans}
         self.assertEqual(cases['e564-size'], [3, 9])
         self.assertEqual(cases['e564-tech'], [False, True])
-        self.assertEqual(cases['e564-profiles'], ['real-economy-v1-6', CURRENT_ECONOMY])
+        self.assertEqual(cases['e564-profiles'], ['real-economy-v1-6', 'real-economy-v1-7'])

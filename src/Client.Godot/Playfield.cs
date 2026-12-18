@@ -548,6 +548,7 @@ public partial class Playfield : Control
         if(choice.Key.StartsWith("local-transfer:",StringComparison.Ordinal))
         {var parts=choice.Key.Split(':');OpenPlayerTablet();_playerTablet?.OpenTransfer(long.Parse(parts[1],CultureInfo.InvariantCulture),long.Parse(parts[2],CultureInfo.InvariantCulture));return;}
         if(choice.Key.StartsWith("section:",StringComparison.Ordinal)){OpenCitySection(choice.Key[8..]);return;}
+        if(choice.Key.StartsWith("truck:",StringComparison.Ordinal)){OpenCitySection("fleet",long.Parse(choice.Key[6..],CultureInfo.InvariantCulture));return;}
         if(choice.Key.StartsWith("road-work:",StringComparison.Ordinal)){OpenRoadWork(long.Parse(choice.Key[10..],CultureInfo.InvariantCulture));return;}
         if (choice.Key.StartsWith("object:", StringComparison.Ordinal))
         {

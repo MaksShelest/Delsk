@@ -23,6 +23,30 @@ public sealed class FreeTradeTests
         };
     }
 
+    [Fact]
+    public async Task PublishedRecoveryIsTheCapturedTickAndFailureKeepsThePreviousFile()
+    {
+        var dir=Directory.CreateTempSubdirectory();
+        try
+        {
+            var path=Path.Combine(dir.FullName,"world.save");
+            var s=new GameSession(new(City(9)));
+            var hash=s.Engine.ComputeStateHash();
+            var first=CheckpointStore.SaveRecoveryAsync(s,path);
+            s.AdvanceTo(12);
+            Assert.True(await first>0);
+            var saved=CheckpointStore.Load(path).Session;
+            Assert.Equal(hash,saved.Engine.ComputeStateHash());
+            saved.AdvanceTo(12);
+            Assert.Equal(s.Engine.ComputeStateHash(),saved.Engine.ComputeStateHash());
+            await CheckpointStore.SaveRecoveryAsync(s,path);
+            Assert.Equal(hash,CheckpointStore.Load(path+".bak").Session.Engine.ComputeStateHash());
+            await Assert.ThrowsAnyAsync<IOException>(()=>CheckpointStore.SaveRecoveryAsync(s,Path.Combine(path,"invalid")));
+            Assert.Equal(s.Engine.ComputeStateHash(),CheckpointStore.Load(path).Session.Engine.ComputeStateHash());
+        }
+        finally {dir.Delete(true);}
+    }
+
     internal static GameSession Resume(GameSession s)
     {
         var copy = CheckpointStore.Decode(CheckpointStore.Encode(s));
@@ -146,9 +170,62 @@ public sealed class FreeTradeTests
     }
 
     [Fact]
-    public void AutomaticExtractorDeliversToLineAndBackhaulsOutputToLevelTwoShop()
+    public void TruckIsPersonalUntilConfiguredAndCanExportWithoutTheOwner()
     {
-        var d=City();
+        var d=City(9);
+        d=d with {Buildings=[..d.Buildings!.Select(b=>b.Id==8?b with {TypeId="woodworking"}:b)]};
+        var s=new GameSession(new(d));
+        EnterpriseView Line()=>s.Engine.Observe(new(1)).OwnEnterprises.Single();
+        Industry17Tests.Import(s,Line().InputId,"wood",10);
+        Industry17Tests.Import(s,Line().InputId,"wood",6);
+        var truck=FleetE1Tests.Buy(s,"sputnik20");
+        var id=truck.Id;
+        Assert.Empty(s.Engine.RetailOf(new(1))!.Routes);
+        Assert.DoesNotContain(s.Engine.Inspect().EmploymentGroups,g=>g.Role==EmploymentRole.Logistics);
+        Move(s,Inventory(s,truck.CargoInventory).Position);
+        Assert.Contains(ContextActions.Read(s.Engine,new(1),d,"ru"),c=>c.Key=="truck:"+id);
+        Capture(s,"personal");
+        FleetE1Tests.Board(s,truck);
+        Step(s,new(ActionKind.LeaveVehicle,VehicleId:id));
+        Step(s,new(ActionKind.AssignVehicle,Enterprise:new(8),VehicleId:id));
+        Move(s,new(99,6));
+        var job=s.Engine.Inspect().Logistics.Single();
+        var group=s.Engine.Inspect().EmploymentGroups.Single(g=>g.Id==job.GroupId);
+        Step(s,new(ActionKind.SetWage,Group:group.Id,WageMinor:0));
+        var output=Line().OutputId;
+        var shop=s.Engine.Observe(new(1)).OwnBuildings.First(b=>b.Kind==BuildingKind.Shop);
+        GameAction Route(long target)=>new(ActionKind.SetItinerary,VehicleId:id,
+            Route:new("Сбыт",[new([new(output.Value,"plank",true)]),
+                new([new(target,"plank",false)])],Dispatch:new(40,5)));
+        Step(s,Route(shop.InputId.Value),accepted:false);
+        Step(s,Route(0));
+        s.AdvanceTo(s.Engine.Tick+20);
+        Assert.Equal("NoDriver",s.Engine.ActiveRoute(id)!.State);
+        Assert.DoesNotContain(s.Engine.EventsSince(0),x=>x.Type=="RouteWages");
+        Step(s,new(ActionKind.SetWage,Group:group.Id,WageMinor:group.WageMinor));
+        bool reserved=false;
+        for(int i=0;i<650&&s.Engine.ActiveRoute(id)!.Cycles==0;i++)
+        {
+            s.Step();
+            if(s.Engine.ActiveRoute(id)!.State!="SalePending"||reserved)continue;
+            reserved=true;
+            Resume(s);
+            Assert.NotEqual(s.Engine.ProductionContentOf(new(1))!.Terminal,s.Engine.Observe(new(1)).Participant.Position);
+        }
+        Assert.True(reserved,s.Engine.ActiveRoute(id)!.State+" "+Line().ReasonCode);
+        Assert.True(s.Engine.ActiveRoute(id)!.DeliveredVolume>0);
+        Assert.Contains(s.Engine.EventsSince(0),x=>x.Type=="RouteSold"&&x.Quantity>0);
+        Step(s,new(ActionKind.SetItinerary,VehicleId:id,Repeat:true));
+        FleetE1Tests.Board(s,truck);
+        Resume(s);
+    }
+
+    [Theory]
+    [InlineData(7)]
+    [InlineData(9)]
+    public void AutomaticExtractorDeliversToLineAndBackhaulsOutputToLevelTwoShop(int version)
+    {
+        var d=City(version);
         d=d with { Buildings=[..d.Buildings!.Select(b=>b.Id==8?b with {TypeId="woodworking"}:b)] };
         var s=new GameSession(new(d));
         var site=new Cell(8,12);
@@ -164,7 +241,13 @@ public sealed class FreeTradeTests
         Move(s,site);
         Step(s,PlayerDesk.Transfer(bin.Value,Carrier(s).Value,"wood",4));
         Idle(s);
-        Put(s,shop.InputId,"wood",4);
+        if(version==9)
+        {
+            var stage=new InventoryId(s.Engine.Conditions(new(1)).Single(v=>v.Kind=="shop").Inventory);
+            Put(s,stage,"wood",4);
+            Industry17Tests.Import(s,stage,"wood",6);
+        }
+        else Put(s,shop.InputId,"wood",4);
         Step(s,new(ActionKind.UpgradeBuilding,Building:shop.Id));
         Step(s,Sale(shop,"plank",210) with {StockTarget=new(12,4)});
         var truck=FleetE1Tests.Buy(s,"sputnik20");
@@ -175,21 +258,52 @@ public sealed class FreeTradeTests
             new([new(bin.Value,"wood",true)]),
             new([new(plant.InputId.Value,"wood",false),new(plant.OutputId.Value,"plank",true,0,true)]),
             new([new(shop.InputId.Value,"plank",false)])],true,LoadSplit.Demand);
+        if(version==9)
+        {
+            Assert.Null(s.Engine.ActiveRoute(truck.Id));
+            route=route with {Dispatch=new(40,25,5)};
+        }
         Step(s,new(ActionKind.SetItinerary,VehicleId:truck.Id,Route:route));
+        if(version==9)
+        {
+            Step(s,new(ActionKind.SetItinerary,VehicleId:truck.Id,Enabled:false));
+            var paused=Resume(s).Engine.ActiveRoute(truck.Id)!;
+            Assert.True(paused.Paused);
+            Assert.Equal(0,paused.Cycles);
+            Step(s,new(ActionKind.SetItinerary,VehicleId:truck.Id,Enabled:true));
+        }
         for(int i=0;i<1100 && Fixtures.Count(s,shop.InputId,"plank")==0;i++)s.Step();
         var run=s.Engine.ActiveRoute(truck.Id)!;
         Assert.True(Fixtures.Count(s,shop.InputId,"plank")>0,
             $"{run.State} {run.Stop} cycles {run.Cycles}, wood {Fixtures.Count(s,bin,"wood")}, line {Fixtures.Count(s,plant.InputId,"wood")}, output {Fixtures.Count(s,plant.OutputId,"plank")}");
         Assert.True(run.Cycles>0);
         Assert.True(run.Plan.Repeat);
+        if(version==9)
+        {
+            Capture(s,"auto");
+            for(int i=0;i<700&&s.Engine.ActiveRoute(truck.Id)!.Cycles<2;i++)s.Step();
+            var active=s.Engine.ActiveRoute(truck.Id)!;
+            Assert.True(active.Cycles>=2,$"{active.State} · {active.Stop}");
+            Assert.True(active.TotalPay>0&&active.DeliveredVolume>0);
+            Assert.Single(s.Engine.EventsSince(0),x=>x.Type=="RouteConfigured");
+            var copy=Resume(s);
+            copy.AdvanceTo(s.Engine.Tick+50);
+            var replay=Resume(s);
+            replay.AdvanceTo(copy.Engine.Tick);
+            Assert.Equal(replay.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
+            Step(s,new(ActionKind.SetItinerary,VehicleId:truck.Id,Repeat:true));
+            Assert.Null(s.Engine.ActiveRoute(truck.Id));
+        }
         Assert.Contains(s.Engine.EventsSince(0),e=>e.Type=="ShelfReplenished" && e.ItemId=="plank");
         Resume(s);
     }
 
-    [Fact]
-    public void TwoVehiclesShareOneCounterWithSaveAndSafeDeparture()
+    [Theory]
+    [InlineData(7)]
+    [InlineData(9)]
+    public void TwoVehiclesShareOneCounterWithSaveAndSafeDeparture(int version)
     {
-        var d=City();
+        var d=City(version);
         var lot=d.Layout!.IndustrialLots[9];
         var home=IndustrialParcels.TryFrame(lot)!.Value.Anchor;
         var s=new GameSession(new(d with
@@ -412,6 +526,72 @@ public sealed class FreeTradeTests
         Assert.Empty(s.Engine.RetailOf(new(1))!.Waiting);
         Assert.Equal(7,s.Engine.EventsSince(0).Where(x=>x.Type=="RouteUnloaded").Sum(x=>x.Quantity));
         Resume(s);
+    }
+
+    [Fact]
+    public void ReplenishmentCountsPaidGoodsAndCargoAndRespectsFreightAndCash()
+    {
+        var s=new GameSession(new(City(9)));
+        var stall=Stock(s,2,"steel",6);
+        long cash=s.Engine.Observe(new(1)).Account.BalanceMinor;
+        var need=new GameAction(ActionKind.PublishNeed,ItemId:"steel",Quantity:4,StockTarget:new(4,2),
+            UnitPriceMinor:10,MaximumPriceMinor:209,Enabled:true);
+        Step(s,need);
+        s.AdvanceTo(s.Engine.Tick+40);
+        Assert.Empty(s.Engine.RetailOf(new(1))!.Waiting);
+        Step(s,need with {MaximumPriceMinor=210,WageMinor=cash});
+        s.AdvanceTo(s.Engine.Tick+40);
+        Assert.Empty(s.Engine.RetailOf(new(1))!.Waiting);
+        Step(s,need with {MaximumPriceMinor=210});
+        s.AdvanceTo(s.Engine.Tick+60);
+        var receipt=Assert.Single(Resume(s).Engine.RetailOf(new(1))!.Waiting);
+        Assert.Equal(4,receipt.Quantity);
+        Move(s,stall.Position);
+        Step(s,PlayerDesk.Transfer(receipt.Inventory,Carrier(s).Value,"steel",2));
+        Idle(s);
+        s.AdvanceTo(s.Engine.Tick+40);
+        Assert.Equal(2,Assert.Single(s.Engine.RetailOf(new(1))!.Waiting).Remaining);
+        Assert.Equal(2,Fixtures.Count(s,Carrier(s),"steel"));
+        Assert.Equal(800,s.Engine.ShopTurnoverMinor);
+        Assert.Single(s.Engine.EventsSince(0),e=>e.Type=="SupplyReordered");
+    }
+
+    [Fact]
+    public void TwoPaidSourcesShareSpaceOnOnePermanentRouteAndWaitForAnotherPurchase()
+    {
+        var s = new GameSession(new(City(9)));
+        var first = Stock(s,2,"steel",5);
+        var second = Stock(s,3,"steel",2);
+        Step(s,Buy(first,4));
+        Step(s,Buy(second,2));
+        var truck = FleetE1Tests.Buy(s,"sputnik20");
+        Step(s,new(ActionKind.AssignVehicle,Enterprise:new(8),VehicleId:truck.Id));
+        Move(s,new(99,6));
+        var receipts = s.Engine.RetailOf(new(1))!.Waiting;
+        long dest = s.Engine.Observe(new(1)).OwnEnterprises.Single().InputId.Value;
+        var route = new Itinerary("Две выдачи",[
+            new([new(receipts[0].Inventory,"steel",true,4)],65),
+            new([new(receipts[1].Inventory,"steel",true,2)],35),
+            new([new(dest,"steel",false)])],true,LoadSplit.Manual,new(85,10,8,false));
+        var command = new GameAction(ActionKind.SetItinerary,VehicleId:truck.Id,Route:route);
+        Step(s,command with { Route=route with { Dispatch=new(101) } },accepted:false);
+        Step(s,command);
+        for(int i=0;i<500&&s.Engine.ActiveRoute(truck.Id)!.Cycles==0;i++)s.Step();
+        s.AdvanceTo(s.Engine.Tick+50);
+        var active=Resume(s).Engine.ActiveRoute(truck.Id)!;
+        Assert.Equal(1,active.Cycles);
+        Assert.Equal("AwaitingStock",active.State);
+        Assert.Empty(s.Engine.RetailOf(new(1))!.Waiting);
+        Assert.Equal(6,s.Engine.EventsSince(0).Where(x=>x.Type=="RouteUnloaded").Sum(x=>x.Quantity));
+        Assert.Equal(2,s.Engine.EventsSince(0).Where(x=>x.Type=="RouteLoaded").Select(x=>x.ReasonCode).Distinct().Count());
+        Assert.Equal(1,Assert.Single(s.Engine.Observe(new(1)).OwnEmploymentGroups,g=>g.Role==EmploymentRole.Logistics).Headcount);
+        long cash=s.Engine.Observe(new(1)).Account.AvailableMinor;
+        Step(s,Sale(first,price:cash),2);
+        Step(s,Buy(first,1,price:cash));
+        s.Step();
+        Assert.Equal("NoMoney",s.Engine.ActiveRoute(truck.Id)!.State);
+        Assert.Equal(1,Assert.Single(Resume(s).Engine.RetailOf(new(1))!.Waiting).Remaining);
+        Assert.Equal(1,s.Engine.ActiveRoute(truck.Id)!.Cycles);
     }
 
     [Fact]

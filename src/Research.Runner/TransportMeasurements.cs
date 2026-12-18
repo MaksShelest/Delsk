@@ -26,6 +26,9 @@ internal sealed class HaulWindow
     public long Loaded { get; set; }
     public long Delivered { get; set; }
     public long ManualTicks { get; set; }
+    public long AutoTicks {get;set;}
+    public long EmptyCapacityDistance {get;set;}
+    public long UrgentTrips {get;set;}
     public long Payroll { get; set; }
     public long Queue { get; set; }
     public long AwaitingStock { get; set; }
@@ -89,7 +92,8 @@ internal sealed class TransportMeasurements
                 { Actor = vehicle.Owner.Value,Vehicle = id,Route = route,Start = start };
             w.End = world.Tick;
             if (state == "Queue") w.Queue++;
-            if (state == "GroupingCargo") ++w.AwaitingStock;
+            if(run is {Paused:false})w.AutoTicks++;
+            if (state is "GroupingCargo" or "AwaitingStock") ++w.AwaitingStock;
             if (state == "NoDestinationSpace") ++w.AwaitingSpace;
             if (state == "NoDriver") ++w.DriverShortage;
             if (state == "NoMoney") ++w.BudgetShortage;
@@ -102,7 +106,7 @@ internal sealed class TransportMeasurements
             {
                 long distance = Math.Abs(prior.At.X-cargo.Position.X)+Math.Abs(prior.At.Z-cargo.Position.Z);
                 w.Distance += distance;
-                if (prior.Amount == 0) w.Empty += distance;
+                if (prior.Amount == 0) { w.Empty += distance; w.EmptyCapacityDistance+=distance*cargo.Capacity; }
                 w.Work += distance*prior.Amount;
                 w.Potential += distance*cargo.Capacity;
                 if (run == null && state is "Outbound" or "FetchingEmpty" or "ReturningEmpty" or "ReturningInput" &&
@@ -117,6 +121,7 @@ internal sealed class TransportMeasurements
                 switch(e.Type)
                 {
                     case "RouteDeparture": w.Depart(e.Quantity,e.AmountMinor,e.Quantity == 0 ? "Empty" : "MultiStop"); break;
+                    case "UrgentDispatch": ++w.UrgentTrips; break;
                     case "RouteStop": ++w.Stops; break;
                     case "RouteCompleted": case "LogisticsTripCompleted": ++w.Cycles; break;
                     case "RouteWages": case "LogisticsWagesPaid": w.Payroll += e.AmountMinor; break;

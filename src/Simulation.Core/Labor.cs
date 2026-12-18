@@ -319,6 +319,12 @@ public sealed partial class SimulationEngine
     private Dictionary<long, int> PaidTargets(long population, LaborWorkplace[] groups, Dictionary<long, int> funded)
     {
         var offers = groups.Where(e => funded.ContainsKey(e.Group.Id)).ToList();
+        // Водитель сохраняет место только при действующем найме и финансировании.
+        var retained = Automated && Labor.Industrial!=null ? offers.Where(e => e.Group.Role==EmploymentRole.Logistics && e.Group.Headcount>0 &&
+            _runs.GetValueOrDefault(_logistics[e.Group.Id].VehicleId) is {Paused:false,Plan.Repeat:true})
+            .OrderBy(x=>x.Group.Id).Take((int)Math.Min(int.MaxValue,population)).ToArray() : [];
+        foreach(var current in retained)offers.Remove(current);
+        population-=retained.Length;
         while (true)
         {
             var targets = LaborAllocation.Cubic(population, offers.Select(e =>
@@ -329,7 +335,11 @@ public sealed partial class SimulationEngine
             // бессрочный неоплачиваемый штат. Повторяем раздел без слабейшего
             // такого предложения. При равной ставке сохраняем собранную смену.
             var incomplete = offers.Where(e => targets[e.Group.Id] > 0 && targets[e.Group.Id] < e.MinimumStaff).ToArray();
-            if (incomplete.Length == 0) return targets;
+            if (incomplete.Length == 0)
+            {
+                foreach(var current in retained)targets.Add(current.Group.Id,1);
+                return targets;
+            }
             _laborRandom.Shuffle(incomplete);
             offers.Remove(incomplete.OrderBy(e => Attraction(e.Group)).ThenBy(e => e.Group.Headcount).First());
         }

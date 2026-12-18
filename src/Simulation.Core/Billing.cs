@@ -35,6 +35,8 @@ public sealed partial class SimulationEngine
             if(contribution.Builder.Value==0)Add(0,checked(units*10000));
             else {Add(0,checked(units*Billing.CityShareBasisPoints));Add(contribution.Builder.Value,checked(units*(10000-Billing.CityShareBasisPoints)));}
         }
+        if(Automated&&_runs.TryGetValue(vehicle.Id,out var run))
+            _runs[vehicle.Id]=run with {RoadUnits=(long)Int128.Min(long.MaxValue,run.RoadUnits+(Int128)units*10000*road.Contributions.Length)};
         Emit("BillingDistance",vehicle.Owner.Value,vehicle.Id,quantity:distance,reason:cell.X+","+cell.Z);
     }
     public BillingState? InspectBilling()=>Billing is null?null:new(_roadClearing,

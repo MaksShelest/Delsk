@@ -21,6 +21,29 @@ public sealed partial class AlgorithmicController
                     yield return One("TruckRoute","DestinationFree",235000,
                         new(ActionKind.SetItinerary,VehicleId:route.Vehicle,Enabled:true));
             }
+        if(Automates(o)&&_state.Settings.LogisticsEnabled&&_state.Review is {} review&&o.Tick>=review.DriverReview)
+        {
+            foreach(var r in market.Routes.Where(r=>r.Paused&&r.State=="ReviewRoute"&&o.Tick>=review.RetryRoute))
+            {
+                var step=r.Plan.Stops[r.Stop].Actions[r.Operation];
+                if(step.Inventory==0&&!o.CapitalOffers.Any(x=>x.ItemId==step.Item&&x.RemainingQuantity>0))continue;
+                if(funds<=0)continue;
+                _state=_state with {Review=review with {RetryRoute=o.Tick+320}};
+                yield return One("TruckRoute","RetryService",235000,
+                    new(ActionKind.SetItinerary,VehicleId:r.Vehicle,Enabled:true));
+            }
+            foreach(var r in market.Routes.Where(r=>!r.Paused&&r.State=="NoDriver"))
+            {
+                var job=o.OwnLogistics.Single(l=>l.VehicleId==r.Vehicle);
+                var group=o.EmploymentGroups.Single(g=>g.Id==job.GroupId);
+                long offer=Math.Min(_state.Settings.MaximumWageMinor,Math.Max(group.WageMinor+_state.Settings.WageRaiseMinor,_state.Settings.BaseWageMinor));
+                if(group.Headcount>0||group.PendingWageMinor!=null||group.PendingAttractionWageMinor!=null||
+                    offer<=group.WageMinor||funds<offer*_state.Settings.WageReviewTicks)continue;
+                if((review.Samples??[]).TakeLast(4).Count(x=>x=="NoDriver")<4)continue;
+                _state=_state with {Review=review with {DriverReview=o.Tick+180}};
+                yield return One("AdjustWage","DriverShortage",230000,new(ActionKind.SetWage,Group:group.Id,WageMinor:offer));
+            }
+        }
         foreach (var e in o.Enterprises.Take(3))
         {
             var recipe = o.Map.Recipes.Single(r => r.Id == e.RecipeId);
@@ -166,6 +189,7 @@ public sealed partial class AlgorithmicController
     {
         var v = o.Fleet!.Vehicles.Single(x => x.Vehicle.Id == line.VehicleId);
         if (Inventory(o,v.Vehicle.CargoInventory).OccupiedVolume != 0) return null;
+        if(Automates(o))return RecurringFreight(o,e,recipe,line,market,shop,funds);
         var input = Inventory(o,e.InputId);
         long capacity = v.Model.CapacityVolume, room = Math.Min(capacity,FreeVolume(input));
         long wage = o.EmploymentGroups.Single(g => g.Id == line.GroupId).WageMinor;

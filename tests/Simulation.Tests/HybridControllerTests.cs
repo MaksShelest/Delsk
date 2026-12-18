@@ -201,6 +201,40 @@ public class HybridControllerTests
         request[field] = field is "actorId" or "applyTick" ? JsonValue.Create(999) : JsonValue.Create("corrupt");
         Assert.Throws<CheckpointException>(() => HybridController.Restore(saved with { StateJson = state.ToJsonString() }, runtime));
     }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InvestmentIgnoresCoordinatesButRechecksAvailableCapital(bool spent)
+    {
+        var s=new GameSession(new(FreeTradeTests.City(9)));
+        var initial=s.Engine.ObserveController(new(1));
+        var view=initial with {Enterprises=[initial.Enterprises[0] with {CompletedBatches=2,Enabled=true}],
+            Participant=initial.Participant with {Busy=true}};
+        var adapter=new TestModelAdapter((r,_)=>Task.FromResult(new ModelReply(ModelTestFixtures.Intent(r,"Freight"))));
+        using var runtime=new ModelRuntime(adapter,[1]);
+        var controller=new HybridController(new AlgorithmicController(new(1,"wood"),42,[1,2,3,4]),runtime,
+            new(ApplyDelayTicks:2,DecisionTtlTicks:2));
+        controller.BindSession(new(s.SessionId,s.SessionEpoch,view.Tick,false));
+        ControllerDecision Read(ControllerObservation current)
+        {
+            controller.BeginDecisionBarrier(current.Tick);
+            var result=controller.Decide(current,[]);
+            controller.EndDecisionBarrier(current.Tick);
+            return result;
+        }
+        var first=Read(view);
+        Assert.Equal("Requested",first.ModelTrace?.Resolution);
+        await ModelTestFixtures.Completed(runtime,adapter);
+        var later=view with {Tick=view.Tick+20,Participant=view.Participant with {Position=new(23,9)},
+            Account=view.Account with {BalanceMinor=spent?view.Account.ReservedMinor:view.Account.BalanceMinor}};
+        var outcome=Read(later);
+        Assert.Equal(first.ModelTrace!.DecisionId,outcome.ModelTrace!.DecisionId);
+        Assert.Equal(spent?"StaleRelevantState":"IntentAccepted",outcome.ModelTrace.ReasonCode);
+        Assert.Empty(outcome.Actions);
+        Assert.Null(Read(later with {Tick=later.Tick+1}).ModelTrace);
+        Assert.Single(adapter.Calls);
+    }
+
     private static ControllerDecision TickPolicy(GameSession session, HybridController policy)
     {
         var feedback = policy.Capture().PendingCommandIds.Select(session.Engine.Result)

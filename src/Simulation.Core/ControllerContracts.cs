@@ -97,7 +97,11 @@ public record ModelDecisionEvidence(string? ApiOutcome, bool? Parsed, string? Se
     string? BaselineGoal, bool? SameAsBaseline);
 public record ControllerDecision(string Goal, string Reason, ImmutableArray<GameAction> Actions, bool Record = true,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ModelDecisionTrace? ModelTrace = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ImmutableArray<UtilityScore>? Candidates = null, int PlanStep = 0);
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ImmutableArray<UtilityScore>? Candidates = null, int PlanStep = 0)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? InvestmentId {get;init;}
+}
 public record UtilityScore(string Goal,string Reason,long Score,int Steps);
 public record ControllerCheckpoint(string Kind, int Version, ParticipantId Actor, string StateJson, ImmutableArray<string> PendingCommandIds);
 public record ControllerSessionContext(string SessionId, long Epoch, long Tick, bool Restored);

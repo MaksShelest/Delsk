@@ -287,7 +287,13 @@ internal sealed class ModelServices : IAsyncDisposable
         }
         public async Task<ModelReply> CompleteAsync(ModelRequest request,CancellationToken cancellationToken)
         {
-            Transcript(new {Tick=request.RequestedTick,ActorId=request.ActorId,Request=request,Status="Requested"});
+            var chat=_logical.OpenAi;
+            var local=_logical.Bindings?.GetValueOrDefault(request.ActorId.ToString())??_logical.Ollama??new();
+            Transcript(new {Tick=request.RequestedTick,ActorId=request.ActorId,Request=request,Status="Requested",
+                Provider=chat==null?"Ollama":"OpenAI-compatible",Model=chat?.Model??local.Model,
+                Generation=new {Temperature=chat?.Temperature??local.Temperature,
+                    MaximumOutputTokens=chat?.MaximumOutputTokens??local.MaximumOutputTokens,
+                    Seed=chat==null?local.Seed:chat.Seed},SystemMessage=(string?)null});
             var adapter=_bindings.GetValueOrDefault(request.ActorId)??_default;
             ModelReply reply;
             if(adapter is null)reply=new(null,"ModelDisabled");

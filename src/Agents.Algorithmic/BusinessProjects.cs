@@ -13,6 +13,10 @@ public sealed partial class AlgorithmicController
     {
         long freight = o.OwnLogistics.Where(l => l.Trip?.ItemId == item && l.Trip.Freight?.Destination == input)
             .Sum(l => Math.Max(0,l.Trip!.Quantity - l.Trip.Freight!.Received - l.Trip.Freight.Cancelled));
+        if(Automates(o)&&o.Retail is {} market)
+            foreach(var r in market.Routes.Where(r=>r.Plan.Stops.Skip(r.Stop).Any(s=>
+                s.Actions.Any(a=>!a.Load&&a.Inventory==input.Value&&a.Item==item))))
+                freight+=Free(Inventory(o,o.OwnLogistics.Single(l=>l.VehicleId==r.Vehicle).CargoInventory),item);
         // Перевозка покупки или договора уже учтена по остатку самого обязательства.
         return freight + (o.Services?.OwnOrders.Where(s => s.Active && s.Customer == o.Participant.Id &&
             s.Quote.Terms is { PurchaseId:0,ContractId:0 } t && t.Destination == input && t.ItemId == item)

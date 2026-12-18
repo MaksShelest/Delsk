@@ -14,7 +14,7 @@ from research_lab_launch import prepare
 
 TRACT = 'scenarios/vnext/long-tract-v3.json'
 FIRST = 'scenarios/vnext/long-tract-v1.json'
-CURRENT = 'real-economy-v1-7'
+CURRENT = 'real-economy-v1-8'
 
 
 def verify_statuses(page):
@@ -44,7 +44,7 @@ def measure_run(page, lab, out):
     page.wait_for_selector('#live-progress')
     page.click('nav [data-page=queue]')
     page.wait_for_selector('#active-run .run-rates div:nth-child(2) strong:has-text("тик/с")', timeout=180000)
-    assert 'Реалистичная экономика 1.7' in page.inner_text('#active-run')
+    assert 'Реалистичная экономика 1.8' in page.inner_text('#active-run')
     assert 'Длинный тракт' in page.inner_text('#active-run')
     assert 'Ограничение времени: выключено' in page.inner_text('#active-run')
     page.wait_for_selector('#active-run .speed-graph')
@@ -79,7 +79,7 @@ def check(page, lab, out, live):
         assert data['electionPolicy']==dict(human='algorithmic',ballot='self',continueAfterVictory=True)
         assert page.get_attribute('#lab-state', 'data-ok')=='true'
         review = page.inner_text('#city-summary')
-        for label in ['Длинный тракт · Версия 3 · 120 × 28', 'Реалистичная экономика 1.7', 'Актуальная',
+        for label in ['Длинный тракт · Версия 3 · 120 × 28', 'Реалистичная экономика 1.8', 'Актуальная',
                       '3 NPC', 'Алгоритмические', '42']:
             assert label in review, label
 
@@ -92,7 +92,7 @@ def check(page, lab, out, live):
         measure_run(page, lab, out)
         return
     assert page.locator('#city-profile option:not([hidden])').evaluate_all('opts=>opts.map(o=>o.value)')==[
-        CURRENT, 'real-economy-v1-6','real-economy-v1-5','real-economy-v1-4','real-economy-v1-3','real-economy-v1-2','real-economy-v1-1','real-economy-v1','ordinary-current','custom']
+        CURRENT, 'real-economy-v1-7','real-economy-v1-6','real-economy-v1-5','real-economy-v1-4','real-economy-v1-3','real-economy-v1-2','real-economy-v1-1','real-economy-v1','ordinary-current','custom']
     assert page.locator('#extra-profiles details').count()==3
     assert page.locator('#extra-profiles details[open]').count()==0
     assert 'Лесной край' in page.text_content('#extra-profiles')
@@ -128,6 +128,7 @@ def check(page, lab, out, live):
     page.click('#group-economy>summary')
     page.wait_for_selector('#city-comparison option[value=e564-tech]',state='attached')
     assert page.locator('#city-comparison option[value^="e564-"]').count()==8
+    assert page.locator('#city-comparison option[value^="e60-"]').count()==6
     for group in ('Население и занятость','Потребление населения'):
         page.locator('#balance-editor [data-group="'+group+'"]>summary').click()
     consumption=page.locator('#balance-editor [data-group="Потребление населения"]')

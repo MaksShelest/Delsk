@@ -131,7 +131,8 @@ public sealed partial class SimulationEngine
     }
     private string LogisticsVacancyReason(LogisticsState l)
     {
-        if (_runs.TryGetValue(l.VehicleId,out var run)) return run.Paused ? "UserPaused" : "Ready";
+        if (_runs.TryGetValue(l.VehicleId,out var run)) return run.Paused ? "UserPaused" :
+            Automated && (l.Group.PendingWage??l.Group.Wage)<=0 ? "NoPaidOffer" : "Ready";
         if (l.VehicleId != 0 && (_vehicles[l.VehicleId].Driver != 0 || _vehicles[l.VehicleId].Installation is not null || VehicleTransferring(l.Cargo))) return "VehicleBusy";
         if (l.Trip is null && l.VehicleId!=0 && _economy.Inventories[l.Cargo].Stock.Count!=0) return "VehicleLoaded";
         if (l.Trip is not null) return "Ready"; // Payroll already funded, even when free cash is zero.

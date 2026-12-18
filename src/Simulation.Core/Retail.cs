@@ -23,7 +23,9 @@ public sealed record Listing(Shelf Shelf, long Seller, Cell Position, int Level,
     long Sold, long Revenue, long Forecast);
 public sealed record Receipt(long Id, long Buyer, long Shop, long Seller, long Inventory, Cell Position, string Item,
     long Quantity, long Remaining, long Price, long Tick);
-public sealed record Need(long Buyer, string Item, long Quantity, long Ceiling, long Reserve, bool Automatic, long Funded = 0);
+public sealed record Need(long Buyer, string Item, long Quantity, long Ceiling, long Reserve, bool Automatic, long Funded = 0,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] StockTarget? Policy=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] long FreightMinor=0);
 public sealed record RetailView(ImmutableArray<Listing> Offers, ImmutableArray<Receipt> Waiting,
     ImmutableArray<Need> Demand, ImmutableArray<RouteRun> Routes,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ConditionView> Service=default,
@@ -89,7 +91,7 @@ public sealed partial class SimulationEngine
         if (!EconomyRules.FreeTrade) return;
         foreach (var n in _needs.Values)
             if (!_actors.ContainsKey(n.Buyer) || !_items.ContainsKey(n.Item) || n.Quantity is <= 0 or > 1000000 ||
-                n.Ceiling is <= 0 or > 1000000000 || n.Reserve < 0) throw new CheckpointException("InvalidDemand");
+                n.Ceiling is <= 0 or > 1000000000 || n.Reserve < 0 || !ValidPurchasingPolicy(n.Policy,n.Quantity,n.FreightMinor)) throw new CheckpointException("InvalidDemand");
         foreach (var b in _counters.Values.Select(x => x.Shop).Distinct())
             if (PickupSpace(_buildings[b],0,out _) < 0) throw new CheckpointException("InvalidCounter");
         foreach (var r in _waiting.Values)
@@ -139,7 +141,7 @@ public sealed partial class SimulationEngine
         if (!EconomyRules.FreeTrade || !_actors.ContainsKey(id.Value)) return null;
         return new([.. SortedShelves().Where(s => s.Open || _buildings[s.Shop].Owner == id.Value).Select(s => ListingFor(s,id.Value))],
             [.. _waiting.Values.Where(r => r.Buyer == id.Value)],
-            [.. VisibleDemand().Select(n => n.Buyer == id.Value ? n : n with { Reserve = 0 })],
+            [.. VisibleDemand().Select(n => n.Buyer == id.Value ? n : n with { Reserve = 0, Policy=null, FreightMinor=0 })],
             [.. _runs.Values.Where(r => r.Owner == id.Value).OrderBy(r => r.Id)],_town==null?default:[..Conditions(id)],SalesRemainder(id),_town==null?default:[..ResidentOrders(_town)]);
     }
 
@@ -150,7 +152,7 @@ public sealed partial class SimulationEngine
         if (!_shelves.ContainsKey((b.Id,s.Item)) && _shelves.Values.Count(v => v.Shop == b.Id) >= TradeRules.Slots(b.Level))
             throw new RuleViolation("AssortmentFull");
         if (s.Price is <= 0 or > 1000000000 ||
-            s.Target is { } t && (b.Level < 2 || !t.Valid || t.Units > _economy.Inventories[b.Input].Capacity / _items[s.Item].UnitVolume) ||
+            s.Target is { } t && (b.Level < 2 || !t.Valid || !Automated && t.Keep!=0 || t.Units > _economy.Inventories[b.Input].Capacity / _items[s.Item].UnitVolume) ||
             s.Pricing is { } p && (b.Level < 3 || p.Minimum <= 0 || p.Minimum > s.Price || p.Maximum < s.Price || p.Maximum > 1000000000))
             throw new RuleViolation("InvalidShelf");
     }
@@ -158,6 +160,8 @@ public sealed partial class SimulationEngine
     private void SetShelf(ActorState actor, GameAction a)
     {
         var b = OwnBuilding(actor,a.Building);
+        if(Automated&&!a.Enabled&&_runs.Values.Any(r=>r.Plan.Stops.Any(s=>s.Actions.Any(op=>!op.Load&&op.Inventory==b.Input&&op.Item==a.ItemId))))
+            throw new RuleViolation("RouteActive");
         if (!a.Enabled && a.UnitPriceMinor == 0) _shelves.Remove((b.Id,a.ItemId));
         else
         {

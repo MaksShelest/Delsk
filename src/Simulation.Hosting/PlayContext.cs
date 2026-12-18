@@ -194,7 +194,11 @@ public static class PlayContext
         }
         if(view.Fleet is {} fleet)
             foreach(var v in fleet.Vehicles.Where(v=>v.Position==cell))
+            {
+                if(tablets&&view.Economy?.Industry?.Automation==true&&v.Model.EquipmentTypeId==null&&!v.Model.MaterialsOnly)
+                    choices.Insert(0,new("truck:"+v.Vehicle.Id,L(language,"Карточка автомобиля","Vehicle card")+" · "+v.Model.Name,null));
                 choices.Add(new("vehicle:"+v.Vehicle.Id,v.Model.Name+" · "+(v.Vehicle.Driver==0?L(language,"сесть","board"):L(language,"выйти","leave")),new(v.Vehicle.Driver==0?ActionKind.BoardVehicle:ActionKind.LeaveVehicle,VehicleId:v.Vehicle.Id),!view.Participant.Busy));
+            }
         if(tablets && scenario.Layout?.CivicObjects.Single(c=>c.Kind=="town_hall").Entry==cell)
             choices.Add(new("city",L(language,"Ратуша · город и выборы","Town hall · city and elections"),null));
         if(tablets && scenario.Layout?.CivicObjects.Single(c=>c.Kind=="dealership").Entry==cell)

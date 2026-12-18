@@ -20,6 +20,12 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
     public string? Availability { get; set; }
     public void Observe(ControllerTurn turn)
     {
+        if (turn.Decision.ModelTrace is {} model)
+        {
+            Directory.CreateDirectory(directory);
+            File.AppendAllText(Path.Combine(directory,"model-decisions.jsonl"),
+                JsonSerializer.Serialize(new {turn.Tick,turn.Actor,Trace=model},SimulationJson.Options)+"\n");
+        }
         if (turn.Decision.ModelTrace is { Resolution: "FallbackResolved" } trace)
             _fallback ??= trace.ReasonCode;
     }
@@ -32,7 +38,7 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
 
     public void RequireAppliedDecision()
     {
-        if (!session.ControllerTurnMetadata.Skip(_initialTurnCount).Any(t => t.Decision.ModelTrace?.Resolution == "ModelResolved" &&
+        if (!session.ControllerTurnMetadata.Skip(_initialTurnCount).Any(t => (t.Decision.InvestmentId!=null||t.Decision.ModelTrace is {Resolution:"ModelResolved",ReasonCode:not "IntentAccepted"}) &&
             t.CommandIds.Any(id => session.Engine.Result(id)?.Status == ResultStatus.Accepted)))
             throw new ModelStudyFailure("model-policy", "NoModelCommandAccepted", "NoModelCommandAccepted");
     }
@@ -40,14 +46,20 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
     public void Write(string status, string? failure = null)
     {
         var turns = session.ControllerTurnMetadata.ToArray();
+        var purchases=(session.Engine.InspectFleet()?.Purchases??[]).ToDictionary(p=>p.CommandId);
+        var links=turns.Where(t=>t.Decision.InvestmentId!=null).ToLookup(t=>t.Decision.InvestmentId!);
         var rows = turns.Select((t, i) => (Turn: t, CurrentAttempt: i >= _initialTurnCount))
             .Where(item => item.Turn.Decision.ModelTrace is not null).Select(item =>
         {
             var t = item.Turn;
+            var trace=t.Decision.ModelTrace!;
+            IEnumerable<ControllerTurn> linked=trace.ReasonCode=="IntentAccepted"?links[trace.DecisionId]:[t];
             return new
             {
                 item.CurrentAttempt, t.Tick, t.Actor, t.Voting, Trace = t.Decision.ModelTrace!, t.Decision.Goal,
-                Commands = t.CommandIds.Select(id => new { Id = id, Result = session.Engine.Result(id) }).ToArray()
+                Commands = linked.SelectMany(turn=>turn.CommandIds.Select((id,i)=>new {Id=id,turn.Tick,
+                    Kind=turn.Decision.Actions.ElementAtOrDefault(i)?.Kind.ToString(),Result=session.Engine.Result(id),
+                    Purchase=purchases.GetValueOrDefault(id)})).ToArray()
             };
         }).ToArray();
         object Summarize(long? actor, bool currentAttempt = false)
@@ -77,6 +89,9 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
                 ValidIntents = resolved.Count(row => row.Trace.Evidence?.Parsed == true),
                 ParseErrors = resolved.Count(row => row.Trace.Evidence?.Parsed == false),
                 RevalidatedSelections = selected.Length,
+                AcceptedIntentions = selected.Count(row=>row.Trace.ReasonCode=="IntentAccepted"),
+                AcquiredInvestments = selected.Count(row=>row.Trace.ReasonCode=="IntentAccepted"&&row.Commands.Any(c=>c.Purchase!=null)),
+                Stale = fallback.Count(row=>row.Trace.ReasonCode is "StaleRelevantState" or "DecisionExpired" or "EnterpriseGone"),
                 WithCommands = selected.Count(row => row.Commands.Length > 0),
                 AppliedDecisions = selected.Count(row => row.Commands.Any(c => c.Result?.Status == ResultStatus.Accepted)),
                 GeneratedCommands = commands.Length,
@@ -98,7 +113,7 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
         File.WriteAllText(Path.Combine(directory, "model-study.json"), JsonSerializer.Serialize(new
         {
             Version = 1, Provider = provider, Policy = policy, Availability, StartTick = _initialTick, Tick = session.Engine.Tick,
-            Status = status == "completed" && (_fallback is not null || Availability != "Available") ? "completed-with-fallback" : status,
+            Status = status == "completed" && (_fallback is not null || Availability is not (null or "Available")) ? "completed-with-fallback" : status,
             Failure = failure, Total = Summarize(null), CurrentAttempt = Summarize(null, true),
             Actors = session.ControllerStates.Select(c => c.Actor.Value).Order().Select(id => Summarize(id))
         }, new JsonSerializerOptions(SimulationJson.Options) { WriteIndented = true }));
@@ -106,7 +121,9 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
         foreach (var row in rows.Where(row => row.Trace.Resolution != "Requested"))
             log.WriteLine(JsonSerializer.Serialize(new
             {
-                row.CurrentAttempt, row.Tick, row.Actor, row.Voting, row.Trace.DecisionId, row.Trace.Resolution, row.Goal, row.Commands
+                row.CurrentAttempt, row.Tick, row.Actor, row.Voting, row.Trace.DecisionId, row.Trace.Resolution,
+                Goal=row.Trace.ReasonCode=="IntentAccepted"?row.Trace.Evidence?.SelectedOption:row.Goal,
+                row.Commands
             }, SimulationJson.Options));
     }
 

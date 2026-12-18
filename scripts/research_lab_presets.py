@@ -426,3 +426,31 @@ def industry_plans():
     add('size','Малый и крупный город','ordinary.npcCount',[3,9],
         'При десяти участниках вырастет разнообразие предложения.','Оборот на участника, спрос и конкуренция',9)
     return plans, guides
+
+
+def automation_plans():
+    plans, guides = [], {}
+    for key, title, purpose, metrics in [
+        ('control','Контрольная экономика 1.7','Воспроизвести ручное снабжение и разовые рейсы.','Загрузка, голодание, переназначения'),
+        ('baseline','Алгоритмические NPC 1.8','Оценить постоянный вывоз при тех же ценах.','Рейсы на настройку, выпуск, часы владельца'),
+        ('hybrid','Гибридные NPC 1.8','Сопоставить принятые намерения и покупки. Выберите установленную модель Ollama.','Ответы, fallback, принятые команды и задержка'),
+        ('distance','Автоматизация на длинной карте','Проверить длинное плечо снабжения.','Пустой пробег, ожидание водителя и сырья'),
+        ('retail','Внутренняя торговля 1.8','Проверить потребности и физическую выдачу.','Оплачено, выдано, оборот и доля местного сбыта'),
+        ('pair','Сравнение двух миров','Сравнить версии 1.7 и 1.8 в двух заданиях. Для одновременного запуска нужны два свободных слота.','Загрузка, выпуск, выручка и скорость каждого мира')]:
+        long_map = key in ('distance','retail','pair')
+        plan = city_plan('e60-'+key,'E6.0 · '+title, ticks=4000 if long_map else 5000,
+                         npcs=5, map_path=(TRACT if long_map else VALLEY)['path'])
+        plan['economy'] = 'real-economy-v1-7' if key=='control' else 'real-economy-v1-8'
+        if key=='pair':
+            plan['design']=dict(version=1,economy={},actors=[
+                dict(actorId=i, template='Medium',settings={}) for i in range(2,7)])
+            plan['factors']=[dict(path='profile', values=['real-economy-v1-7','real-economy-v1-8'])]
+        if key=='hybrid':
+            plan.update(mode='hybrid',modelProvider='ollama',modelStudy='continue',
+                        modelData=dict(ollama=dict(endpoint='http://127.0.0.1:11434/',model='qwen3.5:4b'),
+                                       runtime=dict(queueCapacity=5,timeoutMilliseconds=20000)))
+        plans.append(plan)
+        guides[plan['id']] = dict(description=title+' · '+('Длинный тракт v3' if long_map else 'Малая долина i6c8c')+
+            f" · 5 NPC Medium · seed 42 · {plan['ticks']} тиков", hypothesis=purpose, metrics=metrics,
+            interpretation='Сравнивайте одинаковые карты и seed. Одна пара не показывает разброс. Время LLM зависит от оборудования.')
+    return plans, guides

@@ -60,6 +60,8 @@ internal sealed class IndustrialActor
     public long AdvancedTicks { get; set; }
     public long WorkPoints { get; set; }
     public long StarvedTicks { get; set; }
+    public long StarvedWithStock {get;set;}
+    public long StarvedNoTruck {get;set;}
     public Dictionary<string, long> MissingItems { get; init; } = [];
     public long OwnerTravelTicks { get; set; }
     public long OwnerLoadedTicks { get; set; }
@@ -444,6 +446,13 @@ internal sealed class IndustrialMeasurements
             if (shortage.Missing is { } item)
             {
                 row.StarvedTicks++;
+                if(world.Equipment.Any(m=>m.OwnerId==e.OwnerId&&m.Deployed==true&&world.Inventories.Any(i=>
+                    i.Id==m.StorageId&&i.Stock.Any(s=>s.ItemId==item&&s.Quantity>s.Reserved))))
+                {
+                    row.StarvedWithStock++;
+                    if(!world.Logistics.Any(l=>l.EnterpriseId==e.Id&&l.VehicleId>0&&(l.Enabled||l.InboundEnabled)))
+                        row.StarvedNoTruck++;
+                }
                 // Верхняя оценка при полном составе без учёта одновременных ограничений.
                 if (History.Windows[^1].Living is { } living && recipe.FullStaffTicks > 0)
                     living.StarvedMilliUnits += recipe.OutputQuantity * 1000 / recipe.FullStaffTicks;

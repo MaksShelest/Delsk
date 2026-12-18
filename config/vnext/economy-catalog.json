@@ -1,7 +1,14 @@
 [
   {
+    "id": "real-economy-v1-8", "key": "real-economy-v1-8", "version": "1.8",
+    "status": "current", "choice": 9, "export": "real-v1-8",
+    "name": "Реалистичная экономика 1.8", "nameEn": "Real Economy 1.8",
+    "description": "Постоянные рейсы, закреплённые водители и планирование автоматизации бизнеса.",
+    "descriptionEn": "Recurring freight, assigned drivers and business automation planning."
+  },
+  {
     "id": "real-economy-v1-7", "key": "real-economy-v1-7", "version": "1.7",
-    "status": "current", "choice": 8, "export": "real-v1-7",
+    "status": "historical", "choice": 8, "export": "real-v1-7",
     "name": "Реалистичная экономика 1.7", "nameEn": "Real Economy 1.7",
     "description": "Промышленность, внутренний рынок, занятость жителей, обслуживание и налог с продаж.",
     "descriptionEn": "Industry, domestic trade, employment, maintenance and sales tax."

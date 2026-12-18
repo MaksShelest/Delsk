@@ -4,7 +4,9 @@ using Agents.Algorithmic;
 namespace Agents.Llm;
 
 public record HybridSettings(int MinimumIntervalTicks = 30, int ApplyDelayTicks = 15, int DecisionTtlTicks = 15,
-    int BudgetPeriodTicks = 120, int MaximumRequestsPerPeriod = 4, bool Enabled = true)
+    int BudgetPeriodTicks = 120, int MaximumRequestsPerPeriod = 4, bool Enabled = true,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool LegacyChoices=false)
 {
     public void Validate()
     {

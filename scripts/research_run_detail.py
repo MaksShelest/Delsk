@@ -9,7 +9,7 @@ SALES = {'ShopPurchase', 'ResidentPurchase', 'MunicipalFood', 'CapitalSettlement
 SALE_EVENTS = {'ShopRevenue', 'ResidentPurchase', 'MunicipalFood', 'CapitalSaleSettled', 'PurchaseCollected', 'DeliveryReceived', 'ProvincialOutputPurchased'}
 
 
-def event_totals(s, allocations=()):
+def event_totals(s, allocations=(), automation=None):
     """Один проход журнала на всех участников. Водителя определяем на момент прибытия."""
     events = Counter()
     production, carts, purchased, drivers, assets = {}, {}, {}, {}, {}
@@ -22,6 +22,8 @@ def event_totals(s, allocations=()):
         kind = row.get('type')
         events[kind] += 1
         actor, entity = ident(row.get('actorId')), row.get('entityId')
+        if automation:
+            automation.observe(row,actor)
         if hasattr(s,'measure_economy'):
             s.measure_economy(row, sellers.get(entity) if kind == 'PurchaseCollected' else actor)
         if kind == 'ProductionCompleted' and actor is not None:
@@ -33,7 +35,7 @@ def event_totals(s, allocations=()):
             # В событии самовывоза указан покупатель. Получатель денег задан сделкой.
             seller = sellers.get(entity) if kind == 'PurchaseCollected' else actor
             if seller is not None:
-                sale = sales.setdefault(seller, dict(units=Counter(), minor=Counter()))
+                sale = sales.setdefault(seller, dict(units=Counter(), minor=Counter(), firstSale=row["tick"]))
                 sale['units'][row['itemId']] += row['quantity']
                 sale['minor'][row['itemId']] += row['amountMinor']
         elif kind == 'HandcartPurchased':
@@ -134,8 +136,10 @@ def detail(s, actors, agents, settings, first_sample, at, state):
     production = industry(diag, s.read('services.json', nullable=True))
     if diag.get('industrial') and not production and diag.get('observedTicks'):
         health['limits'].append('Нарушена полнота интервалов или сверка счётчиков труда и производства.')
-    events, history = event_totals(s, state.get('marketAllocations') or [])
+    from research_automation_metrics import Automation
     scenario = s.read('scenario.json')
+    automation = Automation(state,scenario)
+    events, history = event_totals(s, state.get('marketAllocations') or [],automation)
     products = {recipe['outputItem'] for recipe in scenario.get('recipes', [])}
     roster = settings.get('startingSpecializationRoster') or scenario.get('startingSpecializationRoster') or []
     specialties = {row['actorId']: row['industryId'] for row in roster}
@@ -206,5 +210,5 @@ def detail(s, actors, agents, settings, first_sample, at, state):
         if not health['limits']:
             health['limits'].append('Часть первичных данных недоступна.')
     return dict(version=1, tick=s.tick, sampleTick=at, health=health, participants=people, vehicles=vehicles,
-                industrial=production, transport=diag.get("transport"), shops=diag.get("shops"),
+                automation=automation.summary(diag,history,people), industrial=production, transport=diag.get("transport"), shops=diag.get("shops"),
                 measurementStart=diag.get('startingTick'), motionStart=diag.get('motionStart')), events

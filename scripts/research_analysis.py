@@ -559,7 +559,7 @@ def economic_package(s, stream, progress=lambda stage: None):
              'DeliveryReceived','ImportPurchased','CapitalSaleSettled','ShelfReplenished','SupplyReordered',
              'BuildingUpgraded','VehiclePurchased','BuildingConstructed','EquipmentPurchased','PlotPurchased',
              'RouteStop','RouteCompleted','RouteLoaded','RouteUnloaded','RouteWages','LogisticsWagesPaid',
-             'RouteConfigured','RouteCancelled','ShelfSale','DemandChanged','ShelfChanged','SupplyPolicySet',
+             'RecurringRoute','UrgentDispatch','RouteSold','RouteConfigured','RouteCancelled','ShelfSale','DemandChanged','ShelfChanged','SupplyPolicySet',
              'MaintenanceUsed','BoxesUsed','MaintenanceDue','RouteReview','ResourcePurchased','HandcartPurchased','ParcelPurchased','WorkshopOutfitted','EquipmentUpgraded'}
 
     def measure(row, actor):
@@ -654,6 +654,12 @@ def economic_package(s, stream, progress=lambda stage: None):
         table('consumables', (dict(start=w,actor=a,kind=k,item=i,asset=e,**g) for (w,a,k,i,e),g in groups.items()
                               if k in ('MaintenanceUsed','BoxesUsed','MaintenanceDue')))
         table('transport', diag.get('transport') or [])
+        auto = analysis.get('automation') or {}
+        table('automation',auto.get('actors') or [])
+        table('fleet-automation',auto.get('trucks') or [])
+        study=s.read('model-study.json')
+        if study:
+            data('model-totals.json', {k:study.get(k) for k in ('total','actors','currentAttempt')})
         table('shops', diag.get('shops') or [])
         table('labor', (dict(mode=k, **v) for k,v in (diag.get('phases') or {}).items() if isinstance(v,dict)))
         windows = (diag.get('industrial') or {}).get('windows') or []

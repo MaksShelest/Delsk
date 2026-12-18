@@ -15,7 +15,9 @@ public sealed record IndustrialRules(
     int RawBuy=80, int RawSell=140, int BuildingBuy=85, int BuildingSell=135,
     int FoodBuy=90, int FoodSell=125, int MetalBuy=90, int MetalSell=130,
     int PartsBuy=90, int PartsSell=125, int TechBuy=90, int TechSell=120,
-    int ShopPaybackTicks=5000, int LogisticsPercent=4, bool Packaging=true, bool PilotFactories=false)
+    int ShopPaybackTicks=5000, int LogisticsPercent=4, bool Packaging=true, bool PilotFactories=false,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool Automation=false)
 {
     public (int Bid,int Ask) Terms(string item)=>item switch
     {

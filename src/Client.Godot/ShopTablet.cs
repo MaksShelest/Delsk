@@ -316,7 +316,12 @@ public partial class ShopTablet : VBoxContainer
         {
             var reserve=Field(L("Оставить на счёте","Keep in cash"),50,0,.01);
             var auto=new CheckBox{Text=L("Покупать до заданного запаса","Auto-buy to target")};card.AddChild(auto);
-            void Post(long q)=>Send(new(ActionKind.PublishNeed,ItemId:_item,Quantity:q,Enabled:auto.ButtonPressed,MaximumPriceMinor:Price(),WageMinor:PlayerDesk.MinorFromCoins(reserve.Value)));
+            var lower=_scenario.Economy?.Industry?.Automation==true?Field(L("Закупать при остатке до","Buy at or below"),0):null;
+            var freight=lower!=null?Field(L("Перевозка за единицу в пределах цены","Freight per unit within ceiling"),0,0,.01):null;
+            if(lower!=null)card.AddChild(GameUi.Hint(L("Количество сверху задаёт целевой запас. Оплаченный товар ожидает вывоза у продавца.","Quantity sets the target. Collect paid goods at the seller.")));
+            void Post(long q)=>Send(new(ActionKind.PublishNeed,ItemId:_item,Quantity:q,Enabled:auto.ButtonPressed,MaximumPriceMinor:Price(),
+                StockTarget:q>0&&lower!=null&&auto.ButtonPressed?new(q,(long)lower.Value):null,
+                UnitPriceMinor:q>0&&freight!=null&&auto.ButtonPressed?PlayerDesk.MinorFromCoins(freight.Value):0,WageMinor:PlayerDesk.MinorFromCoins(reserve.Value)));
             card.AddChild(GameUi.Button("Post",L("Опубликовать","Post demand"),()=>Post(Quantity),true));
             card.AddChild(GameUi.Button("Remove",L("Снять","Remove"),()=>Post(0)));
             foreach(var n in market.Demand)_body.AddChild(GameUi.Text(SellerName(n.Buyer)+" · "+Item(n.Item)+$" ×{n.Quantity} · "+Money(n.Ceiling)+L(" · обеспечено "," · funded ")+n.Funded));
@@ -336,12 +341,14 @@ public partial class ShopTablet : VBoxContainer
             card.AddChild(net);ShowNet();
         }
         var target=stall.Level>=2?Field(L("Цель пополнения","Restock target"),offer?.Shelf.Target?.Units??0):null;
+        var keep=stall.Level>=2&&_scenario.Economy?.Industry?.Automation==true?
+            Field(L("Оставлять у источника","Leave at source"),offer?.Shelf.Target?.Keep??0):null;
         var reorder=stall.Level>=2?Field(L("Порог пополнения","Reorder at"),offer?.Shelf.Target?.ReorderAt??0):null;
         var low=stall.Level>=3?Field(L("Автоцена от","Floor"),(offer?.Shelf.Pricing?.Minimum??0)/100d,0,.01):null;
         var high=stall.Level>=3?Field(L("До","Ceiling"),(offer?.Shelf.Pricing?.Maximum??0)/100d,0,.01):null;
         var controls=TabletDesign.Flow();card.AddChild(controls);
         void Set(bool open,bool remove=false)=>Send(new(ActionKind.SetShelf,Building:stall.Id,ItemId:_item,Enabled:open,UnitPriceMinor:remove?0:Price(),
-            StockTarget:target?.Value>0?new((long)target.Value,(long)reorder!.Value):null,
+            StockTarget:target?.Value>0?new((long)target.Value,(long)reorder!.Value,(long)(keep?.Value??0)):null,
             Pricing:low?.Value>0?new(PlayerDesk.MinorFromCoins(low.Value),PlayerDesk.MinorFromCoins(high!.Value)):null));
         controls.AddChild(GameUi.Button("List",L("Выставить","List"),()=>Set(true),true));
         controls.AddChild(GameUi.Button("Pause",L("Приостановить","Pause"),()=>Set(false)));

@@ -195,7 +195,10 @@ public partial class FleetPanel : VBoxContainer
         foreach(var item in fleet.Vehicles)
         {
             var inventory=view.Inventories.Single(i=>i.Id==item.Vehicle.CargoInventory);var row=_vehicles[item.Vehicle.Id];var vehicle=item.Vehicle;
-            row.Status.Text=State(item.State)+$" · ({item.Position.X},{item.Position.Z})"+(vehicle.Installation is {} install?"\n"+L("Монтаж: осталось ","Installation: remaining ")+GameDuration.Format(install.CompletionTick-view.Tick,_language):"");
+            row.Status.Text=(view.Retail?.Routes.FirstOrDefault(r=>r.Vehicle==vehicle.Id) is {} itinerary?
+                itinerary.Paused?L("Пауза","Paused"):itinerary.Plan.Stops.Any(s=>s.Actions.Any(a=>a.Load&&view.Equipment!.Any(m=>m.StorageId.Value==a.Inventory)))?
+                    L("Автоснабжение","Automatic supply"):itinerary.Plan.Stops.Any(s=>s.Actions.Any(a=>a.Load&&view.Enterprises.Any(e=>e.OutputId.Value==a.Inventory)))?
+                    L("Доставка продукции","Distribution"):L("Свой маршрут","Custom route"):State(item.State))+$" · ({item.Position.X},{item.Position.Z})"+(vehicle.Installation is {} install?"\n"+L("Монтаж: осталось ","Installation: remaining ")+GameDuration.Format(install.CompletionTick-view.Tick,_language):"");
             row.Capacity.Text=L("Кузов ","Cargo ")+inventory.OccupiedVolume+" / "+inventory.Capacity+(inventory.ReservedCapacity>0?L(" · резерв места "," · space held ")+inventory.ReservedCapacity:"");row.Fill.MaxValue=Math.Max(1,inventory.Capacity);row.Fill.Value=inventory.OccupiedVolume+inventory.ReservedCapacity;row.Stock.ShowStock(inventory,_language);
             row.Work.Visible=row.Crew.Visible=row.Guidance.Visible=item.Model.EquipmentTypeId is not null;
             if(row.Planner!=null)

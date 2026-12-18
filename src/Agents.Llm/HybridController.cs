@@ -15,7 +15,8 @@ public record DecisionSlot(ModelRequest Request, string Status = "Pending", Mode
 public record HybridState(HybridSettings Settings, ControllerCheckpoint Baseline, long NextDecisionNumber = 1,
     long NextEligibleTick = 0, long BudgetPeriod = 0, int RequestsInPeriod = 0, string LastTrigger = "",
     string Memory = "", long ResolvedDecisions = 0, DecisionSlot? Slot = null, DecisionSlot? BallotSlot = null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] LocalGameModel? GameModel=null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] LocalGameModel? GameModel=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] StrategicIntent? Intent=null);
 
 /// <summary>Model choice is optional; the existing algorithm executes all plans and fallbacks.</summary>
 public sealed partial class HybridController : IController
@@ -54,7 +55,7 @@ public sealed partial class HybridController : IController
         }
         if (context.Restored && _state.Slot is { } slot)
         {
-            if ((IsAdvisory ? slot.Request.ExpiresTick < context.Tick : slot.Request.ApplyTick <= context.Tick) || slot.Request.RequestedTick > context.Tick ||
+            if ((IsAdvisory || Strategic(slot.Request) ? slot.Request.ExpiresTick < context.Tick : slot.Request.ApplyTick <= context.Tick) || slot.Request.RequestedTick > context.Tick ||
                 slot.ReplyObservedTick > context.Tick ||
                 slot.Request.SessionId != context.SessionId || slot.Request.SessionEpoch >= context.Epoch)
                 throw new CheckpointException("InvalidDecisionSlotTime");
@@ -85,7 +86,7 @@ public sealed partial class HybridController : IController
                 if (slot.Status is not ("Pending" or "Ready") || (slot.Status == "Ready") != (slot.Reply is not null) ||
                     slot.ReplyObservedTick is long observed && (slot.Reply is null || observed < r.RequestedTick) ||
                     r.ActorId != baseline.Actor.Value || r.SessionEpoch < 1 || r.RequestedTick < 0 || r.ObservationVersion != r.RequestedTick ||
-                    r.ApplyTick != checked(r.RequestedTick + state.Settings.ApplyDelayTicks) || r.ExpiresTick != checked(r.RequestedTick + state.Settings.DecisionTtlTicks) ||
+                    r.ApplyTick != checked(r.RequestedTick + state.Settings.ApplyDelayTicks) || r.ExpiresTick != checked(r.RequestedTick + (Strategic(r)?Math.Max(320,state.Settings.DecisionTtlTicks):state.Settings.DecisionTtlTicks)) ||
                     r.Options.IsDefaultOrEmpty || r.Options.Length > 5 || r.Options.Select(p => p.Id).Distinct().Count() != r.Options.Length ||
                     r.Options.Any(p => p.Actions.IsDefault || p.Actions.Length > 100 || p.Actions.Any(a => !Enum.IsDefined(a.Kind))) ||
                     Encoding.UTF8.GetByteCount(r.Prompt) > 16384 || r.PromptHash != Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(r.Prompt))) ||
@@ -104,6 +105,8 @@ public sealed partial class HybridController : IController
     {
         if (o.Participant.Id != Actor) throw new ArgumentException("Observation actor mismatch");
         var context = _context ?? throw new InvalidOperationException("BindSession required");
+        if(o.Economics?.Industry?.Automation==true&&!_state.Settings.LegacyChoices)
+            return DecideStrategy(o,ownResults,context);
         if (IsAdvisory) return DecideAdvisory(o, ownResults, context);
         if (_state.Slot is { } pending)
         {

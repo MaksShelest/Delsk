@@ -35,6 +35,8 @@ public sealed partial class AlgorithmicController
         Candidate Park() => One("ParkHandcart","BoardMachine",1,new(ActionKind.ParkHandcart));
         if (truck is not null && system is null && truck.State != "ServiceReserved")
         {
+            if(Automates(o)&&truck.Vehicle.Driver==0)
+                return One("AssignTruck",part.ItemId,1,new(ActionKind.AssignVehicle,Enterprise:e.Id,VehicleId:truck.Vehicle.Id));
             if (attached) return Park();
             if (truck.Vehicle.Driver == Actor.Value)
                 return At(o,input.Position,"BringTruck",part.ItemId,new(ActionKind.LeaveVehicle,VehicleId:truck.Vehicle.Id));
@@ -50,15 +52,22 @@ public sealed partial class AlgorithmicController
         if (machine is { Deployed:true } && !exhausted && machine.Mode != EquipmentMode.Automatic && funds > 0)
             return One("MechanizedSupply",part.ItemId,1,new(ActionKind.SetEquipmentMode,Equipment:machine.Id,Mode:EquipmentMode.Automatic));
         bool deploy = machine is { Deployed:false } || exhausted;
-        if (!deploy && (system is not null && machine is not null || history.Trips < 3 || demand == 0 || o.Unemployed <= 0 ||
+        bool blocked=Automates(o)&&machine is {Deployed:true,ReasonCode:"NoOutputSpace"};
+        if (!deploy && (system is not null && machine is not null || !blocked&&history.Trips < 3 || demand == 0 || !blocked&&o.Unemployed <= 0 ||
             fleet.OwnRequests.Length != 0 || !fleet.CatalogWaits.IsDefaultOrEmpty)) return null;
 
+        var tractor=fleet.Models.FirstOrDefault(m=>m.EquipmentTypeId==type.Id&&m.EquipmentLevel==1);
         var site = o.Resources.Where(r => r.ItemId == part.ItemId && r.Stock-r.Reserved >= Math.Max(part.Quantity*3,level.CycleQuantity) &&
                 (r.Owner == Actor || ResourceRightsRules.Purchasable(Open(o),r.Public,r.Owner?.Value,r.Tenant?.Value)))
+            .Where(r=>!Automates(o)||tractor==null||
+                ((_state.Review?.FailedSite!=r.Position||o.Tick>=_state.Review.AvoidUntil)&&
+                 EstimateRoute(o,machine?.Position ?? fleet.Dealer,r.Position,tractor,machine?.Id.Value ?? 0)!=null))
             .OrderByDescending(r => r.Owner == Actor).ThenByDescending(r => history.Site == r.Position)
             .ThenBy(r => Distance(o.Map,input.Position,r.Position)).FirstOrDefault();
         if (deploy)
         {
+            if(Automates(o)&&site==null&&machine!=null&&fleet.Vehicles.Any(v=>v.Vehicle.Id==machine.Id.Value&&v.Vehicle.Driver==Actor.Value))
+                return One("LeaveBlockedMachine",part.ItemId,1,new(ActionKind.LeaveVehicle,VehicleId:machine.Id.Value));
             if (site is null || site.Owner != Actor && funds < site.PurchasePriceMinor) return null;
             if (exhausted)
             {
@@ -71,7 +80,7 @@ public sealed partial class AlgorithmicController
             return DeployStrategicEquipment(o,machine!,site);
         }
 
-        if (!buy || demand <= 0) return null;
+        if (!buy || demand <= 0 || Preference(o,e)=="Reserve") return null;
         long wage = o.EmploymentGroups.Single(g => g.Id.Value == e.Id.Value).WageMinor;
         long cost = WorkshopRules.Payroll(o.Economics.Workshops, wage, recipe.RequiredStaff * recipe.FullStaffTicks) + recipe.EnergyPerBatchMinor;
         long price = o.CapitalOffers.Where(a => a.ItemId == recipe.OutputItem && a.RemainingQuantity > 0)
@@ -90,6 +99,12 @@ public sealed partial class AlgorithmicController
         long sale = system is { CompletedTrips:>0 } ? 0 :
             LoadShare(2*TravelTicks(o,input.Position,market)+HandlingTicks(o,load)+o.Map.TradeWindowTicks,goods,Math.Max(1,load));
         long supply = LoadShare(history.OwnerTicks,raw,Math.Max(1,history.Volume));
+        if(blocked)
+        {
+            long cart=Math.Min(hand,Math.Min(input.Capacity,level.StorageCapacity));
+            supply=Math.Max(supply,LoadShare(2*TravelTicks(o,input.Position,machine!.Position)+
+                2*HandlingTicks(o,cart),raw,Math.Max(1,cart)));
+        }
         long extraction = LoadShare(level.CycleTicks,part.Quantity,level.CycleQuantity);
         long wages = extraction*level.WageMinor*level.CrewCapacity;
         long baseline = OperatingForecast(horizon,margin,cycle,supply+sale);
@@ -98,6 +113,20 @@ public sealed partial class AlgorithmicController
         void Consider(VehicleModel model,Cell route,long capital,long gain,string goal)
         {
             ResearchObserver?.Invoke(new(o.Tick,Actor.Value,"Appraise",goal,model.Id,Building:e.Id.Value,Actual:gain,Required:capital));
+            if(Automates(o))
+            {
+                if(goal=="Freight")
+                {
+                    long hiring=o.LogisticsRules.WageMinor;
+                    if(o.Unemployed==0)
+                        hiring=Math.Max(hiring,o.LaborMarket.Where(x=>x.Headcount>0&&x.OwnerId!=Actor)
+                            .Select(x=>x.WageMinor+_state.Settings.WageRaiseMinor).DefaultIfEmpty(hiring).Min());
+                    if(hiring>_state.Settings.MaximumWageMinor||funds-capital<hiring*60)return;
+                }
+                if(gain<=capital)return;
+                gain=gain*9/10;
+                if(Preference(o,e)==goal || _state.Review?.Goal==goal)gain+=gain/8;
+            }
             if (gain-capital <= best || funds < capital) return;
             best = gain-capital;
             choice = (model,route,capital,goal);
@@ -138,15 +167,29 @@ public sealed partial class AlgorithmicController
             long Benefit(Cell endpoint,long volume,long available,long owner,long profit,long yield)
             {
                 long capacity = Math.Min(model.CapacityVolume,available);
-                if (capacity <= 0 || EstimateRoute(o,input.Position,endpoint,model) is not long travel) return long.MinValue/2;
+                if (capacity <= 0)return long.MinValue/2;
+                long? distance=EstimateRoute(o,input.Position,endpoint,model);
+                if(Automates(o)&&endpoint==machine?.Position)
+                {
+                    Cell[] neighbors=[new(endpoint.X+1,endpoint.Z),new(endpoint.X-1,endpoint.Z),
+                        new(endpoint.X,endpoint.Z+1),new(endpoint.X,endpoint.Z-1)];
+                    distance=neighbors.Where(p=>p.X>=0&&p.X<o.Map.Width&&p.Z>=0&&p.Z<o.Map.Height)
+                        .Select(p=>EstimateRoute(o,input.Position,p,model)).Min();
+                }
+                if(distance is not long travel)return long.MinValue/2;
                 long rate = fleet.LoadingRate(model,0);
                 long duration = 2*travel + 2*((capacity+rate-1)/rate);
                 long road = 2L*Distance(o.Map,input.Position,endpoint)*(o.PersonalAccount?.Rules?.LightIncrementMinor ?? 0)
                     * (o.PersonalAccount?.Rules?.ClassFactors.GetValueOrDefault(model.Id,10000) ?? 10000)/10000;
                 long operating = LoadShare(o.LogisticsRules.WageMinor*duration+road,volume,capacity);
-                return OperatingForecast(horizon,profit-operating,cycle,owner,LoadShare(duration,volume,capacity),yield) - baseline;
+                long freed=Automates(o)?Math.Max(0,supply+sale-owner):0;
+                long value=Math.Min(profit/3,freed*_state.Settings.BaseWageMinor);
+                if(Automates(o))operating+=LoadShare(BasePrice(o,"lubricant")+BasePrice(o,"spare"),
+                    2*distance.Value*volume,Math.Max(1,capacity*o.Economics.Industry!.TruckDistance));
+                return OperatingForecast(horizon,profit-operating+value,cycle,owner,LoadShare(duration,volume,capacity),yield) - baseline;
             }
-            long delivery = _state.Settings.FutureContractsEnabled ?
+            long delivery = _state.Settings.FutureContractsEnabled &&
+                (!Automates(o)||machine==null&&e.ReasonCode=="NoOutputSpace") ?
                 Benefit(market,goods,Math.Min(Inventory(o,e.OutputId).Capacity,demand*Volume(o,recipe.OutputItem)),supply,margin,0) : 0;
             long incoming = machine is { CompletedCycles:>0 } ?
                 Benefit(machine.Position,raw,Math.Min(input.Capacity,level.StorageCapacity),sale,margin-wages,extraction) : 0;
