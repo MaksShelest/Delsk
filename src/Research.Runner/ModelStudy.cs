@@ -46,6 +46,7 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
     public void Write(string status, string? failure = null)
     {
         var turns = session.ControllerTurnMetadata.ToArray();
+        var purchases=(session.Engine.InspectFleet()?.Purchases??[]).ToDictionary(p=>p.CommandId);
         var links=turns.Where(t=>t.Decision.InvestmentId!=null).ToLookup(t=>t.Decision.InvestmentId!);
         var rows = turns.Select((t, i) => (Turn: t, CurrentAttempt: i >= _initialTurnCount))
             .Where(item => item.Turn.Decision.ModelTrace is not null).Select(item =>
@@ -57,7 +58,8 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
             {
                 item.CurrentAttempt, t.Tick, t.Actor, t.Voting, Trace = t.Decision.ModelTrace!, t.Decision.Goal,
                 Commands = linked.SelectMany(turn=>turn.CommandIds.Select((id,i)=>new {Id=id,turn.Tick,
-                    Kind=turn.Decision.Actions.ElementAtOrDefault(i)?.Kind.ToString(),Result=session.Engine.Result(id)})).ToArray()
+                    Kind=turn.Decision.Actions.ElementAtOrDefault(i)?.Kind.ToString(),Result=session.Engine.Result(id),
+                    Purchase=purchases.GetValueOrDefault(id)})).ToArray()
             };
         }).ToArray();
         object Summarize(long? actor, bool currentAttempt = false)
@@ -88,6 +90,8 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
                 ParseErrors = resolved.Count(row => row.Trace.Evidence?.Parsed == false),
                 RevalidatedSelections = selected.Length,
                 AcceptedIntentions = selected.Count(row=>row.Trace.ReasonCode=="IntentAccepted"),
+                AcquiredInvestments = selected.Count(row=>row.Trace.ReasonCode=="IntentAccepted"&&row.Commands.Any(c=>c.Purchase!=null)),
+                Stale = fallback.Count(row=>row.Trace.ReasonCode is "StaleRelevantState" or "DecisionExpired" or "EnterpriseGone"),
                 WithCommands = selected.Count(row => row.Commands.Length > 0),
                 AppliedDecisions = selected.Count(row => row.Commands.Any(c => c.Result?.Status == ResultStatus.Accepted)),
                 GeneratedCommands = commands.Length,

@@ -27,7 +27,8 @@ public sealed partial class HybridController
                 _state=_state with { Intent=null };
                 return decision;
             }
-            if(decision.Goal==(intent.Goal=="Equipment"?"BuyStrategicEquipment":"BuyStrategicTransport") &&
+            if(intent.Goal!="Reserve"&&o.Enterprises.FirstOrDefault()?.Id.Value==intent.Enterprise&&
+                decision.Goal==(intent.Goal=="Equipment"?"BuyStrategicEquipment":"BuyStrategicTransport") &&
                 decision.Actions.Any(a=>a.Kind==ActionKind.BuyVehicle))
             {
                 _state=_state with { Intent=null };

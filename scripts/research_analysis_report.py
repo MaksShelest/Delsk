@@ -487,6 +487,25 @@ def report(s):
                   *table(section['headers'], section['rows'])]
     lines += entrepreneur_section(s.analysis, (plan.get('electionPolicy') or {}).get('human'))
     lines += machinery_section(s.analysis['vehicles'])
+    auto = s.analysis.get('automation') or {}
+    if auto.get('actors'):
+        lines += ['## Автоматизация бизнеса','',
+                  'Первые события в тиках. Устойчивое снабжение означает три завершённых цикла одного постоянного маршрута с фактической выгрузкой на вход предприятия.', '']
+        lines += table(['№','Тележка','Запуск','Продажа','Добыча','Авто','Водитель','Маршрут','Рейс','Устойчиво'],
+                       [[a.get(k) for k in ('actor','HandcartPurchased','ProductionBatchStarted','firstSale','EquipmentPurchased',
+                           'truck','driver','RecurringRoute','RouteCompleted','steady')] for a in auto['actors']])
+        lines += table(['№','Добыча вручную, т','С грузом, т','Без груза, т','За рулём, т','Сырьё авто','На полку авто','Выпуск до','После'],
+                       [[a.get(k) for k in ('actor','ownerHarvestTicks','ownerLoadedTicks','ownerEmptyTicks','ownerDrivingTicks')]+
+                        [share(a.get('auto'+side,0),a.get('auto'+side,0)+a.get('manual'+side,0)) for side in ('Supply','Shelf')]+
+                        [a.get('beforeOutput'),a.get('afterOutput')] for a in auto['actors']])
+        lines += ['Доли по объёму разгрузки на входе действующих цехов и лавок. Знаменатель включает RouteUnloaded и StockTransferred. '
+                  'Вождение пересекается с движением. Граница выпуска по первому назначению постоянного маршрута. Длительности периодов различаются.','']
+        if auto.get('trucks'):
+            lines += table(['Авто','Настроек','Регулярных','Циклы','Срочно','Пустой пробег','Загрузка с грузом','Без водителя, т','Зарплата, сотые'],
+                [[r.get(k) for k in ('vehicle','configurations','recurring','cycles','urgentTrips')]+
+                 [share(r.get('empty'),r.get('distance')),fmt(r.get('loadedShare'))]+
+                 [r.get('driverShortage'),r.get('payroll')] for r in auto['trucks']])
+            lines += ['Загрузка на гружёном плече равна объёму груза × путь, делённому на вместимость × гружёный путь. Пустой пробег делится на весь пробег.','']
     q = (p.get('modelQueue') or {}).get('metrics') or {}
     m = study.get('currentAttempt') or study.get('total') or p.get('decisions') or {}
     if not m and not s.live and s.start in (None, 0):
@@ -518,7 +537,9 @@ def report(s):
                   'Применено, если Core принял хотя бы одну команду решения.', '',
                   f'Применено {share(m.get("appliedDecisions"), m.get("resolved"))} · '
                   f'замены {share(m.get("fallbacks"),m.get("resolved"))} · причины {fmt(m.get("fallbackReasons"))}.',
-                  '', pairs(m, ['requests','validIntents','revalidatedSelections','appliedDecisions','fallbacks','latency']),
+                  '', pairs(m, ['requests','apiSuccesses','validIntents','revalidatedSelections','acceptedIntentions','acquiredInvestments','stale','appliedDecisions','acceptedCommands','fallbacks','latency']),
+                  '', f'Устарело {share(m.get("stale"),m.get("resolved"))} · отличается от базового алгоритма '
+                  f'{share(m.get("differentFromBaseline"),m.get("comparable"))}. Покупка засчитывается по квитанции автосалона с тем же ID команды.',
                   '', pairs(q, ['created','sent','completed','responses','timeouts','discarded','errors']),
                   '', pairs(q, ['inputBytes','outputBytes','queueMs','latencyMs','promptMs','validationMs','serverGenerationMs','serverPromptMs','serverLoadMs']),
                   '', f'Токены вход/выход по известным ответам — {fmt(q.get("promptTokens",m.get("promptTokens")))} / '
