@@ -39,6 +39,14 @@ public sealed partial class AlgorithmicController
             {
                 var failed = _state.Plan[_state.NextStep].Action;
                 RememberEconomicFailure(failed,o.Tick,result.ReasonCode);
+                if(Automates(o))
+                {
+                    var review=_state.Review ?? new();
+                    if(failed.Kind==ActionKind.MoveTo && result.ReasonCode=="NoSafeVehiclePath")
+                        review=review with { FailedSite=failed.Target,AvoidUntil=o.Tick+600 };
+                    if(failed.Kind==ActionKind.SetItinerary)review=review with {RetryRoute=o.Tick+120};
+                    _state=_state with { Review=review };
+                }
                 if(failed.Kind==ActionKind.SignSupport && result.ReasonCode=="NotAvailable")
                     _state = _state with {FailedSupport=[.._state.FailedSupport.Where(id=>id!=failed.SupportProposalId),failed.SupportProposalId]};
                 bool lostProvincialParcel = failed.Kind == ActionKind.BuyPlot && NeedsProvincialParcel(o) &&
@@ -65,6 +73,7 @@ public sealed partial class AlgorithmicController
         _state = _state with { BidReviews = _state.BidReviews.Where(r => o.MarketOffers.Any(m => m.Id == r.OfferId && m.Status != MarketOfferStatus.Closed)).ToArray() };
         // Preserve the remainder while a remote decision runs; then restore and revalidate it.
         // The physical job itself keeps advancing in the core.
+        if(Automates(o))ReviewBusiness(o);
         var remote = RemoteCandidates(o).Concat(RetailRemote(o)).Where(c => Feasible(c,o)).ToArray();
         if (remote.Length > 0) {
             if(_state.NextStep<_state.Plan.Length)

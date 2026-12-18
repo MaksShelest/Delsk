@@ -20,6 +20,12 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
     public string? Availability { get; set; }
     public void Observe(ControllerTurn turn)
     {
+        if (turn.Decision.ModelTrace is {} model)
+        {
+            Directory.CreateDirectory(directory);
+            File.AppendAllText(Path.Combine(directory,"model-decisions.jsonl"),
+                JsonSerializer.Serialize(new {turn.Tick,turn.Actor,Trace=model},SimulationJson.Options)+"\n");
+        }
         if (turn.Decision.ModelTrace is { Resolution: "FallbackResolved" } trace)
             _fallback ??= trace.ReasonCode;
     }
@@ -32,7 +38,7 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
 
     public void RequireAppliedDecision()
     {
-        if (!session.ControllerTurnMetadata.Skip(_initialTurnCount).Any(t => t.Decision.ModelTrace?.Resolution == "ModelResolved" &&
+        if (!session.ControllerTurnMetadata.Skip(_initialTurnCount).Any(t => (t.Decision.InvestmentId!=null||t.Decision.ModelTrace is {Resolution:"ModelResolved",ReasonCode:not "IntentAccepted"}) &&
             t.CommandIds.Any(id => session.Engine.Result(id)?.Status == ResultStatus.Accepted)))
             throw new ModelStudyFailure("model-policy", "NoModelCommandAccepted", "NoModelCommandAccepted");
     }
@@ -40,14 +46,18 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
     public void Write(string status, string? failure = null)
     {
         var turns = session.ControllerTurnMetadata.ToArray();
+        var links=turns.Where(t=>t.Decision.InvestmentId!=null).ToLookup(t=>t.Decision.InvestmentId!);
         var rows = turns.Select((t, i) => (Turn: t, CurrentAttempt: i >= _initialTurnCount))
             .Where(item => item.Turn.Decision.ModelTrace is not null).Select(item =>
         {
             var t = item.Turn;
+            var trace=t.Decision.ModelTrace!;
+            IEnumerable<ControllerTurn> linked=trace.ReasonCode=="IntentAccepted"?links[trace.DecisionId]:[t];
             return new
             {
                 item.CurrentAttempt, t.Tick, t.Actor, t.Voting, Trace = t.Decision.ModelTrace!, t.Decision.Goal,
-                Commands = t.CommandIds.Select(id => new { Id = id, Result = session.Engine.Result(id) }).ToArray()
+                Commands = linked.SelectMany(turn=>turn.CommandIds.Select((id,i)=>new {Id=id,turn.Tick,
+                    Kind=turn.Decision.Actions.ElementAtOrDefault(i)?.Kind.ToString(),Result=session.Engine.Result(id)})).ToArray()
             };
         }).ToArray();
         object Summarize(long? actor, bool currentAttempt = false)
@@ -77,6 +87,7 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
                 ValidIntents = resolved.Count(row => row.Trace.Evidence?.Parsed == true),
                 ParseErrors = resolved.Count(row => row.Trace.Evidence?.Parsed == false),
                 RevalidatedSelections = selected.Length,
+                AcceptedIntentions = selected.Count(row=>row.Trace.ReasonCode=="IntentAccepted"),
                 WithCommands = selected.Count(row => row.Commands.Length > 0),
                 AppliedDecisions = selected.Count(row => row.Commands.Any(c => c.Result?.Status == ResultStatus.Accepted)),
                 GeneratedCommands = commands.Length,

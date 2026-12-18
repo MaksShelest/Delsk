@@ -67,6 +67,8 @@ public record AlgorithmState(ControllerSettings Settings, ulong RandomState, str
     public InvestmentAim? Investment { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public BusinessPlan? Business { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public BusinessReview? Review { get; init; }
 }
 
 public sealed partial class AlgorithmicController : IController

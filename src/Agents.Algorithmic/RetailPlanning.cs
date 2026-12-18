@@ -166,6 +166,7 @@ public sealed partial class AlgorithmicController
     {
         var v = o.Fleet!.Vehicles.Single(x => x.Vehicle.Id == line.VehicleId);
         if (Inventory(o,v.Vehicle.CargoInventory).OccupiedVolume != 0) return null;
+        if(Automates(o))return RecurringFreight(o,e,recipe,line,market,shop,funds);
         var input = Inventory(o,e.InputId);
         long capacity = v.Model.CapacityVolume, room = Math.Min(capacity,FreeVolume(input));
         long wage = o.EmploymentGroups.Single(g => g.Id == line.GroupId).WageMinor;

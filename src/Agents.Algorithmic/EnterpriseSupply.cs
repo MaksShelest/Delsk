@@ -123,6 +123,12 @@ public sealed partial class AlgorithmicController
             e=primary;
             if(Portfolio(o,e,funds,policy) is {} plan)return plan;
         }
+        if(Automates(o)&&rules.Invest&&rules.Mechanization&&research==null&&_state.Business!=null&&
+            !o.Development.Preparing.Contains(e.Id.Value)&&e.RecipeId==recipe.Id&&
+            (o.Equipment.Any(m=>m.ReasonCode=="NoOutputSpace")||o.Fleet?.Vehicles.Any(v=>
+                v.Model.EquipmentTypeId==null&&!v.Model.MaterialsOnly&&v.Logistics.Value==0)==true)&&
+            PlanMachinery(o,e,recipe,Inventory(o,e.InputId),funds,o.CapitalOffers.Where(x=>x.ItemId==recipe.OutputItem)
+                .Sum(x=>x.RemainingQuantity),true) is {} haul)return haul;
         if (o.Retail is { } retail && _state.Settings.TradeEnabled && RetailHaul(o,e,retail) is { } shipment)
             return shipment;
         var store = Inventory(o,e.InputId);
@@ -174,7 +180,7 @@ public sealed partial class AlgorithmicController
                     Enterprise:e.Id,WorkshopId:paused.Id,Enabled:true));
             if (o.Economics.Workshops?.CyclePercent is not null && funds > 0 && demand > 0 &&
                 _state.Settings.LogisticsEnabled && o.OwnLogistics.FirstOrDefault(l => l.EnterpriseId == e.Id) is { } system &&
-                ExtractionRoute(o,system,e,store,recipe) is { } supply) return supply;
+                !Automates(o) && ExtractionRoute(o,system,e,store,recipe) is { } supply) return supply;
             if (o.Unemployed < recipe.RequiredStaff && o.Participant.Position == store.Position &&
                 e.Enabled && e.Staff < recipe.RequiredStaff && WageCandidates(o).FirstOrDefault() is { } wage)
                 return wage;
@@ -203,7 +209,7 @@ public sealed partial class AlgorithmicController
 
         long held = Free(finished,product);
         long take = Math.Min(held,FreeVolume(bag)/Volume(o,product));
-        long available = Math.Min(take,demand);
+        long available = Routed(o,e.OutputId,product,true) && funds>0 ? 0 : Math.Min(take,demand);
         if (demand == 0 && o.ProvincialProgram!.NextStep == "sell" && take >= recipe.OutputQuantity)
             available = recipe.OutputQuantity;
         bool full = take > 0 && take == FreeVolume(bag)/Volume(o,product);
@@ -277,6 +283,8 @@ public sealed partial class AlgorithmicController
             long space = InputSpace(o,input,recipe,item);
             long carried = Math.Min(space,Free(bag,item));
             if (carried > 0) return At(o,input.Position,"SupplyProduction",item,StockTransfer(bag,input,item,carried).Action);
+            if(Routed(o,input.Id,item,false) && (Incoming(item)>0 || Free(input,item)>=part.Quantity ||
+                o.Equipment.Any(m=>Free(Inventory(o,m.StorageId),item)>0)))continue;
             long limit = Math.Min(space,FreeVolume(bag)/Volume(o,item));
             if (limit == 0) continue;
             var sites = o.Resources.Where(r => r.ItemId == item && r.Stock > r.Reserved &&

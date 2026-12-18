@@ -101,10 +101,14 @@ public static class RunArtifacts
         }
         else
         {using var turns=File.Create(Path.Combine(directory,"decisions.jsonl"));session.WriteControllerTurns(turns);}
+        var linked=session.ControllerTurnMetadata.Where(t=>t.Decision.InvestmentId!=null)
+            .ToLookup(t=>t.Decision.InvestmentId!);
         WriteLines("model-decisions.jsonl", session.ControllerTurnMetadata.Where(t => t.Decision.ModelTrace is not null)
             .Select(t => new ModelDecisionRow(t.Tick, t.Actor, t.Decision.ModelTrace!,
                 t.Decision.ModelTrace!.AdviceTiming is not null && t.Decision.ModelTrace.Resolution == "ModelResolved"
-                    ? t.CommandIds.Count(id => session.Engine.Result(id)?.Status == ResultStatus.Accepted) : null)));
+                    ? (t.Decision.ModelTrace.ReasonCode=="IntentAccepted" ?
+                        linked[t.Decision.ModelTrace.DecisionId].SelectMany(step=>step.CommandIds) : t.CommandIds)
+                        .Count(id => session.Engine.Result(id)?.Status == ResultStatus.Accepted) : null)));
         using var agents = new StreamWriter(Path.Combine(directory, "agents.csv"), false, new UTF8Encoding(false));
         agents.WriteLine("tick,actor_id,cash_minor,stock_base_value_minor,stock_units,headcount,enterprises,equipment,busy,goal,reason");
         foreach (var row in session.ControllerSamples)

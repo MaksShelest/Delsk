@@ -137,7 +137,8 @@ public sealed class ModelRuntime : IDisposable
             if (_disposed || _pumpedTick == tick) return;
             _pumpedTick = tick;
             int offset = (int)(tick / 30 % _actors.Length);
-            var ordered = _waiting.OrderBy(w => _advisory ? w.Request.ExpiresTick : w.Request.RequestedTick)
+            var ordered = _waiting.OrderByDescending(w=>w.Request.Trigger.StartsWith("investment:",StringComparison.Ordinal))
+                .ThenBy(w => _advisory ? w.Request.ExpiresTick : w.Request.RequestedTick)
                 .ThenBy(w => (Array.IndexOf(_actors, w.Request.ActorId) + _actors.Length - offset) % _actors.Length).ToArray();
             int admitted = _settings.QueueCapacity + (_active is null ? 1 : 0);
             _waiting.Clear(); _waiting.AddRange(ordered.Take(admitted));
