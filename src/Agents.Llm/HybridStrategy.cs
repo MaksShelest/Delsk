@@ -47,6 +47,8 @@ public sealed partial class HybridController
             if(rejection==null&&slot.Reply==null&&_runtime.Read(request) is {} response)
                 _state=_state with {Slot=slot=slot with {Status="Ready",Reply=response,ReplyObservedTick=tick}};
             if(rejection==null&&(slot.Reply==null||tick+1<request.ApplyTick))return Execute();
+            string? baseline=_baseline.InvestmentPriority;
+            if(!request.Options.Any(x=>x.Id==baseline))baseline=null;
             ModelIntent? parsed=null;
             if(rejection==null)
             {
@@ -67,7 +69,7 @@ public sealed partial class HybridController
             var decision=Execute();
             var trace=AdvisoryTrace(slot,tick,rejection==null?"ModelResolved":"FallbackResolved",LastAdvisoryResult)
                 with {Evidence=new(slot.Reply?.Outcome,slot.Reply?.Outcome=="Completed"?parsed!=null:null,
-                    parsed?.OptionId,null,null),LatencyMilliseconds=slot.Reply?.LatencyMilliseconds};
+                    parsed?.OptionId,baseline,rejection==null&&baseline!=null?baseline==parsed?.OptionId:null),LatencyMilliseconds=slot.Reply?.LatencyMilliseconds};
             return decision with {Record=true,ModelTrace=trace};
         }
 

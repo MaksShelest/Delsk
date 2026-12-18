@@ -30,6 +30,8 @@ public sealed partial class AlgorithmicController
         return [..options];
     }
 
+    public string? InvestmentPriority => _state.Review?.Goal is "Reserve" or "Freight" or "Equipment" ? _state.Review.Goal : null;
+
     public void PreferInvestment(long enterprise,string preference,long until)
     {
         _state = _state with { Review=(_state.Review ?? new()) with

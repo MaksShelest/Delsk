@@ -2,7 +2,8 @@
 (()=>{
 'use strict';
 const nn=k=>$('nn-'+k), missing='Нет данных',json=x=>JSON.stringify(x,null,2);
-const terms={Reserve:'Оборотный резерв',Freight:'Автоматизация перевозок',Equipment:'Добывающая техника',
+const terms={Acquired:'Покупка подтверждена',OrderAccepted:'Команда принята, квитанции пока нет',
+ OrderUnconfirmed:'Принятие команды не подтверждено',IntentOnly:'Намерение без подтверждённой команды',Reserve:'Оборотный резерв',Freight:'Автоматизация перевозок',Equipment:'Добывающая техника',
  'Protect working capital':'Сохранить оборотный резерв','Mechanize extraction':'Механизировать добычу',
  'Automate freight':'Перейти на автоматические рейсы',Requested:'Запрошено',Dispatched:'Отправлено',
  ReplyObserved:'Получен ответ',Completed:'Получено',ModelResolved:'Выбрано',FallbackResolved:'Замена алгоритмом',
@@ -58,7 +59,7 @@ function report(row,brief=false,mode=nn('view').value){
  if(brief)return summary;
  return {...summary,provider:row.provider,generation:row.generation,trigger:row.trigger,expires:row.expires,
   sent:row.sent,observed:row.observed,inputTokens:row.inputTokens,outputTokens:row.outputTokens,
-  resolved:row.resolved,timing:row.timing,evidence:row.evidence,goal:row.goal,commands:row.commands,
+  resolved:row.resolved,timing:row.timing,evidence:row.evidence,goal:row.goal,commands:row.commands,execution:row.execution,
   observedBefore:row.before,observedAfter:row.after,options:row.options,
   ...(mode!=='ru'?{original}:{}),...(mode!=='original'?{russian}:{})};
 }
@@ -82,10 +83,11 @@ function render(){
  const column=(title,x)=>'<div><h3>'+title+'</h3>'+block('Системное сообщение',x.system)+block('Запрос',x.request)+block('Ответ модели',x.response)+'</div>';
  nn('card').innerHTML='<div class="section-title"><h3>NPC '+esc(r.actor)+' · t'+esc(r.tick)+'</h3><span>'+esc(r.provider??missing)+' / '+esc(r.model??missing)+'</span></div>'+
  '<p>'+esc(r.id)+' · '+esc(r.category==='strategy'?'Инвестиции':r.trigger??missing)+' · '+esc(ru(r.reason))+'</p>'+
- '<details><summary>Контекст, параметры и варианты</summary>'+block('Параметры',r.generation)+block('Варианты',r.options)+block('Токены и время',{input:r.inputTokens,output:r.outputTokens,ms:r.latency,...r.timing})+'</details>'+
+ '<details><summary>Контекст, параметры и варианты</summary>'+block('Параметры',r.generation)+block('Варианты',r.options)+block('Токены и время',{input:r.inputTokens??missing,output:r.outputTokens??missing,ms:r.latency??missing,sent:r.sent??missing,observed:r.observed??missing,...r.timing})+'</details>'+
  '<div class="nn-columns '+mode+'">'+(mode!=='ru'?column('Оригинал',original):'')+(mode!=='original'?column('Русский · словарь и перевод',russian):'')+'</div>'+
  (mode!=='original'&&texts.some(t=>!translations.has(cacheKey(t)))?'<p class="muted">Свободный текст без перевода показан в оригинале.</p>':'')+
  '<div class="nn-columns both">'+block('Решение контроллера · '+ru(r.status),local(r.evidence))+block('Проверка Core',local(r.commands??r.coreAccepted))+'</div>'+
+ (r.execution?block('Исполнение · '+ru(r.goal??r.evidence?.selectedOption),local(r.execution)):'')+
  '<details><summary>Наблюдения до и после</summary><p>Ближайшие замеры. Изменение показателей не доказывает влияние решения.</p>'+block('До',local(r.before))+block('После',local(r.after))+'</details>';
 }
 async function read(offset=0,position=0,follow=nn('follow').checked){
@@ -212,7 +214,7 @@ async function worlds(active){
   panels=await Promise.all(active.map(async([s,j],i)=>{
    const args={id:s.id,job:j.id,attempt:j.attempt},id=JSON.stringify(args);
    const name=(s.name??s.plan.id)+' / '+j.id+' · seed '+j.seed;
-   const label=planEconomy(s.plan,j)+' · '+(s.plan.mode==='hybrid'?'гибридный':'алгоритмический')+' · t'+(j.progress?.tick??'—');
+   const label=planEconomy(s.plan,j)+' · '+((j.mode??s.plan.mode)==='hybrid'?'гибридный':'алгоритмический')+' · t'+(j.progress?.tick??'—');
    const data=await api(query('/api/automation/world',args)).catch(()=>({samples:[],speed:[]}));
    return {id,n:i+1,name,label,color:colors[i%colors.length],data};
   }));

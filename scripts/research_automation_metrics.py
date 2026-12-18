@@ -37,6 +37,10 @@ class Automation:
         if kind=='EmploymentChanged' and entity in self.lines and qty>0:
             person.setdefault('driver',tick)
         if kind=='RouteConfigured':
+            # При редактировании Core может оставить тот же идентификатор.
+            self.recurring.discard(entity)
+            self.cycles.pop(entity,None)
+            self.delivered.discard(entity)
             self.routes[entity]=qty
             self.vehicles[qty]['configurations']+=1
         if kind=='RecurringRoute':

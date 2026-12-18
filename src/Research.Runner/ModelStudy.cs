@@ -113,7 +113,7 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
         File.WriteAllText(Path.Combine(directory, "model-study.json"), JsonSerializer.Serialize(new
         {
             Version = 1, Provider = provider, Policy = policy, Availability, StartTick = _initialTick, Tick = session.Engine.Tick,
-            Status = status == "completed" && (_fallback is not null || Availability != "Available") ? "completed-with-fallback" : status,
+            Status = status == "completed" && (_fallback is not null || Availability is not (null or "Available")) ? "completed-with-fallback" : status,
             Failure = failure, Total = Summarize(null), CurrentAttempt = Summarize(null, true),
             Actors = session.ControllerStates.Select(c => c.Actor.Value).Order().Select(id => Summarize(id))
         }, new JsonSerializerOptions(SimulationJson.Options) { WriteIndented = true }));
@@ -121,7 +121,9 @@ internal sealed class ModelStudy(GameSession session, string directory, string p
         foreach (var row in rows.Where(row => row.Trace.Resolution != "Requested"))
             log.WriteLine(JsonSerializer.Serialize(new
             {
-                row.CurrentAttempt, row.Tick, row.Actor, row.Voting, row.Trace.DecisionId, row.Trace.Resolution, row.Goal, row.Commands
+                row.CurrentAttempt, row.Tick, row.Actor, row.Voting, row.Trace.DecisionId, row.Trace.Resolution,
+                Goal=row.Trace.ReasonCode=="IntentAccepted"?row.Trace.Evidence?.SelectedOption:row.Goal,
+                row.Commands
             }, SimulationJson.Options));
     }
 

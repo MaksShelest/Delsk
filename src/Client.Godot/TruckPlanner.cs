@@ -152,6 +152,8 @@ public partial class TruckPlanner : VBoxContainer
         if(Automatic)
         {
             _hire.Visible=line!=null;
+            foreach(var button in _hire.GetChildren().OfType<Button>())button.Disabled=pending;
+            _pay.Editable=!pending;
             if(!_initialized&&line!=null)_pay.Value=view.Employment.Single(g=>g.Id==line.GroupId).WageMinor/100d;
         }
         if(!_initialized)
@@ -237,10 +239,16 @@ public partial class TruckPlanner : VBoxContainer
                 L(" · зарплата "," · pay ")+PlayerText.Money(run.TotalPay,language)+
                 L(" · дороги "," · roads ")+PlayerText.Money(run.RoadUnits/SimulationEngine.RoadAccrualScale,language)+
                 L("\nДалее ","\nNext ")+(run.Stop+1==run.Plan.Stops.Length&&!run.Plan.Repeat?"—":"АБВГДЕ"[(run.Stop+1)%run.Plan.Stops.Length].ToString());
+        if(run.Paused&&run.State=="ReviewRoute")
+            info+=L("\nПроверьте доступ к точке и спрос на груз.","\nCheck access to the stop and demand for the cargo.");
+        if(run.Paused&&run.State=="ReviewDestination")
+            info+=L("\nОсвободите место у получателя.","\nFree space at the destination.");
         return info+"  ·  "+run.Plan.Name+"  →  "+"АБВГДЕ"[run.Stop]+"  ·  "+PlayerText.Item(language,work.Item)+"\n"+
             ((run.Paused?"UserPaused":run.State) switch{
                 "AwaitingStock"=>L("Ожидает товар или место на складе","Awaiting stock or space"),
                 "NoMoney"=>L("Не хватает денег","Insufficient funds"),
+                "SalePending"=>L("Ожидает расчёта за груз","Waiting for settlement"),
+                "MovingToTarget" or "Handling"=>L("Подъезд к точке","Approaching stop"),
                 "NoDemand"=>L("Нет спроса","No demand"),
                 "Departure" or "GroupingCargo"=>L("Ожидает накопления партии","Waiting for batch"),
                 "Moving"=>L("В пути","En route"),

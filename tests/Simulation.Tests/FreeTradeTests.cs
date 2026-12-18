@@ -184,6 +184,7 @@ public sealed class FreeTradeTests
         Assert.DoesNotContain(s.Engine.Inspect().EmploymentGroups,g=>g.Role==EmploymentRole.Logistics);
         Move(s,Inventory(s,truck.CargoInventory).Position);
         Assert.Contains(ContextActions.Read(s.Engine,new(1),d,"ru"),c=>c.Key=="truck:"+id);
+        Capture(s,"personal");
         FleetE1Tests.Board(s,truck);
         Step(s,new(ActionKind.LeaveVehicle,VehicleId:id));
         Step(s,new(ActionKind.AssignVehicle,Enterprise:new(8),VehicleId:id));
@@ -528,10 +529,38 @@ public sealed class FreeTradeTests
     }
 
     [Fact]
+    public void ReplenishmentCountsPaidGoodsAndCargoAndRespectsFreightAndCash()
+    {
+        var s=new GameSession(new(City(9)));
+        var stall=Stock(s,2,"steel",6);
+        long cash=s.Engine.Observe(new(1)).Account.BalanceMinor;
+        var need=new GameAction(ActionKind.PublishNeed,ItemId:"steel",Quantity:4,StockTarget:new(4,2),
+            UnitPriceMinor:10,MaximumPriceMinor:209,Enabled:true);
+        Step(s,need);
+        s.AdvanceTo(s.Engine.Tick+40);
+        Assert.Empty(s.Engine.RetailOf(new(1))!.Waiting);
+        Step(s,need with {MaximumPriceMinor=210,WageMinor=cash});
+        s.AdvanceTo(s.Engine.Tick+40);
+        Assert.Empty(s.Engine.RetailOf(new(1))!.Waiting);
+        Step(s,need with {MaximumPriceMinor=210});
+        s.AdvanceTo(s.Engine.Tick+60);
+        var receipt=Assert.Single(Resume(s).Engine.RetailOf(new(1))!.Waiting);
+        Assert.Equal(4,receipt.Quantity);
+        Move(s,stall.Position);
+        Step(s,PlayerDesk.Transfer(receipt.Inventory,Carrier(s).Value,"steel",2));
+        Idle(s);
+        s.AdvanceTo(s.Engine.Tick+40);
+        Assert.Equal(2,Assert.Single(s.Engine.RetailOf(new(1))!.Waiting).Remaining);
+        Assert.Equal(2,Fixtures.Count(s,Carrier(s),"steel"));
+        Assert.Equal(800,s.Engine.ShopTurnoverMinor);
+        Assert.Single(s.Engine.EventsSince(0),e=>e.Type=="SupplyReordered");
+    }
+
+    [Fact]
     public void TwoPaidSourcesShareSpaceOnOnePermanentRouteAndWaitForAnotherPurchase()
     {
         var s = new GameSession(new(City(9)));
-        var first = Stock(s,2,"steel",4);
+        var first = Stock(s,2,"steel",5);
         var second = Stock(s,3,"steel",2);
         Step(s,Buy(first,4));
         Step(s,Buy(second,2));
@@ -556,6 +585,13 @@ public sealed class FreeTradeTests
         Assert.Equal(6,s.Engine.EventsSince(0).Where(x=>x.Type=="RouteUnloaded").Sum(x=>x.Quantity));
         Assert.Equal(2,s.Engine.EventsSince(0).Where(x=>x.Type=="RouteLoaded").Select(x=>x.ReasonCode).Distinct().Count());
         Assert.Equal(1,Assert.Single(s.Engine.Observe(new(1)).OwnEmploymentGroups,g=>g.Role==EmploymentRole.Logistics).Headcount);
+        long cash=s.Engine.Observe(new(1)).Account.AvailableMinor;
+        Step(s,Sale(first,price:cash),2);
+        Step(s,Buy(first,1,price:cash));
+        s.Step();
+        Assert.Equal("NoMoney",s.Engine.ActiveRoute(truck.Id)!.State);
+        Assert.Equal(1,Assert.Single(Resume(s).Engine.RetailOf(new(1))!.Waiting).Remaining);
+        Assert.Equal(1,s.Engine.ActiveRoute(truck.Id)!.Cycles);
     }
 
     [Fact]

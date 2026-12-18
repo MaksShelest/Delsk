@@ -19,9 +19,11 @@ internal sealed class RunProgress : IDisposable
     private object? _scale;
     private void Decision(ControllerTurn turn)
     {
-        if (turn.Decision.ModelTrace is not { } trace) return;
+        if (turn.Decision.ModelTrace is null && turn.Decision.InvestmentId==null) return;
         lock (_gate)
         {
+            if(turn.Decision.InvestmentId!=null&&turn.CommandIds.Length>0)_pending.Add(turn);
+            if(turn.Decision.ModelTrace is not {} trace)return;
             if (trace.Resolution == "Requested") _requests++;
             if (trace.Resolution is not ("ModelResolved" or "FallbackResolved")) return;
             _resolved++;
@@ -29,7 +31,7 @@ internal sealed class RunProgress : IDisposable
             if (trace.Resolution == "ModelResolved")
             {
                 _selected++;
-                if (turn.CommandIds.Length > 0) _pending.Add(turn);
+                if (trace.ReasonCode!="IntentAccepted"&&turn.Decision.InvestmentId==null&&turn.CommandIds.Length>0)_pending.Add(turn);
             }
             else _fallback[trace.ReasonCode] = _fallback.GetValueOrDefault(trace.ReasonCode) + 1;
         }

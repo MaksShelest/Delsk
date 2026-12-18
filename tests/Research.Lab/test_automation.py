@@ -47,6 +47,13 @@ class AutomationTests(unittest.TestCase):
         (self.root/'a'/'model-decisions.jsonl').write_text(json.dumps(request)+'\n')
         item=journal(self.lab,dict(self.args,status='accepted',last=20))['rows'][0]
         self.assertEqual((12,42,1),(item['tick'],item['resolved'],item['coreAccepted']))
+        self.assertEqual(0,journal(self.lab,dict(self.args,status='acquired'))['total'])
+        row['commands'][0]['purchase']=dict(tick=97,vehicleId=14)
+        (self.root/'a'/'model-command-results.jsonl').write_text(json.dumps(row)+'\n')
+        request['trace'].update(reasonCode="IntentAccepted",resolution="ModelResolved")
+        (self.root/'a'/'model-decisions.jsonl').write_text(json.dumps(request)+'\n')
+        acquired=journal(self.lab,dict(self.args,status='acquired'))['rows'][0]
+        self.assertEqual(dict(tick=97,vehicleId=14,status='Acquired'),acquired['execution'])
 
     def test_graphs_are_bounded_by_world_and_keep_endpoints(self):
         for key,n in [('a',200),('b',900)]:
@@ -70,6 +77,10 @@ class AutomationTests(unittest.TestCase):
             response.read.return_value=b'{"response":"13"}'
             with self.assertRaises(ValueError):
                 translate(self.root,dict(data,refresh=True))
+            response.read.return_value=b'{"response":"BuyVehicle 12 kg"}'
+            for changed in ['BuyVehicle -12 kg','BuyVehicle 12 ms','AssignVehicle 12 kg']:
+                with self.assertRaises(ValueError):
+                    translate(self.root,dict(data,text=changed))
             self.assertTrue(translate(self.root,dict(clear=True))['cleared'])
             connect.return_value.request.side_effect=ConnectionRefusedError()
             with self.assertRaises(ValueError):

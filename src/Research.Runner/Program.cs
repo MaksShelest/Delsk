@@ -288,8 +288,10 @@ try
     if (progress is not null && models.AppliedConfiguration is { } configuration)
         File.WriteAllText(Path.Combine(directory, "resolved-model.json"), JsonSerializer.Serialize(configuration, SimulationJson.Options));
     var samples=economySample?new EconomySamples(directory,session,measurementTick):null;
-    var modelStudy = modelStudyPolicy is null ? null : new ModelStudy(session, directory, modelStudyPolicy,
-        rankedChoice ? "ranked-control" : options["--model-mode"]);
+    bool observeHybrid=script=="hybrid"&&progress!=null&&definition.Economy?.Industry?.Automation==true;
+    var modelStudy = modelStudyPolicy is null && !observeHybrid ? null :
+        new ModelStudy(session, directory, modelStudyPolicy??"continue",
+            rankedChoice ? "ranked-control" : options.GetValueOrDefault("--model-mode","unknown"));
     if (modelStudy is not null) session.ControllerDecided += modelStudy.Observe;
     var inspection = InspectionCheckpoints.Configure(options, session, target, directory);
     if (inspection is not null) inspection.Progress = progress;
@@ -325,7 +327,7 @@ try
     }
     try
     {
-        if (modelStudy is not null)
+        if (modelStudy is not null && modelStudyPolicy!=null)
         {
             progress?.Write(true, "model-preflight");
             modelStudy.Availability = await models.Availability();
