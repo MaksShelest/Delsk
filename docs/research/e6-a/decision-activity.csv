@@ -1,0 +1,7 @@
+actor,observed,maxPlants,busy,idleGoal,longestIdleGoal,longestFree,produced,sinceFirstMaxGap,first,last,machineCyclesInGap,routeCyclesInGap,accepted,rejected,uniqueRejected,maxSameRejected,reasons
+1,7000,1,6212,320,60,63,135,341,1896,2236,20,0,474,9,3,7,"{""NoPath"": 7, ""ParcelOccupied"": 2}"
+2,7000,1,6279,295,60,64,69,329,1960,2288,28,0,438,4,3,2,"{""NoPath"": 2, ""ParcelOccupied"": 2}"
+3,7000,1,6505,196,120,124,83,528,6168,6695,0,0,307,1,1,1,"{""ParcelOccupied"": 1}"
+4,7000,1,6487,205,120,124,86,437,6399,6835,0,0,320,1,1,1,"{""ResourceDepleted"": 1}"
+5,7000,1,6562,145,60,63,46,383,5635,6017,0,0,294,4,4,1,"{""NoResourceRights"": 1, ""ParcelOccupied"": 3}"
+6,7000,1,6418,225,60,72,51,552,6216,6767,5,4,372,6,3,3,"{""ParcelOccupied"": 1, ""ResourceBusy"": 2, ""RouteActive"": 3}"

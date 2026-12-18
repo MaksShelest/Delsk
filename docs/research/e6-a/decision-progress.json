@@ -1,0 +1,24 @@
+[
+  {
+    "tick": 2200,
+    "completedBatches": 28,
+    "reasonCode": "NoInputs",
+    "completed": 0,
+    "stages": [
+      "Recovery"
+    ],
+    "lastProgress": 1840,
+    "progress": 28
+  },
+  {
+    "tick": 2200,
+    "completedBatches": 28,
+    "reasonCode": "NoInputs",
+    "completed": 1,
+    "stages": [
+      "Recovered"
+    ],
+    "lastProgress": 2200,
+    "progress": 29
+  }
+]

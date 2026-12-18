@@ -1,0 +1,5 @@
+map,profile,operatingRows,processingMinor,harvested,output,actor1,actor2,actor3,actor4,actor5,actor6,trucks,planChanges,cycles,noDriver,emptyPct,autoSupplyPct,activePercent,starvedPercent,b2bPercent,ownerHarvestTicks,ownerLoadedTicks,ownerDrivingTicks,logisticsMinor
+compact_valley_i6c8c,real-economy-v1-7,30,139431,4130,3235,744,132,649,784,222,704,3,30,28,776,63.03,7.67,19.89,67.18,0.92,2964,8881,147,3385
+compact_valley_i6c8c,real-economy-v1-8,30,147449,4876,3660,768,600,605,784,210,693,3,3,31,97,56.94,10.83,23.85,61.41,0.86,2990,10170,130,3833
+long_tract_v3,real-economy-v1-7,24,105457,2909,2566,207,512,594,605,312,336,4,13,12,312,53.37,6.36,21.58,72.07,0.84,4434,7408,121,2635
+long_tract_v3,real-economy-v1-8,24,101839,2920,2506,216,498,572,572,312,336,1,1,37,52,49.92,12.76,21.72,71.78,1.08,4182,7548,69,6689

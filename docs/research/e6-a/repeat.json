@@ -1,0 +1,333 @@
+{
+  "stateHash": "dfda252349a03e61bc92dd60a6484b31fe3615bd29a1b4412a0e10ae004b1121",
+  "controllerStateHash": "2e8bf88e53729c25fd99bb2971fefb3e5a19df8b8c711d9dc08a28d4476f922f",
+  "ticks": 7000,
+  "checkedItems": 329000,
+  "checkedAccounts": 1209251,
+  "work": 662100,
+  "staffPotential": 2395374,
+  "totals": {
+    "ticks": 41939,
+    "enabled": 39139,
+    "working": 8780,
+    "potentialAtStaff": 2395374,
+    "lowCrew": 5729,
+    "noRoom": 730,
+    "starved": 29555,
+    "simultaneous": 5218,
+    "stock": 7190,
+    "positiveOrder": 28238,
+    "priced": 27815,
+    "positiveWithStock": 6654,
+    "movable": 6654,
+    "fullBin": 1222,
+    "movableBatch": 5324,
+    "ready": 4542,
+    "pricedRouted": 2030,
+    "pricedRoutedDriver": 2030,
+    "moving": 1390,
+    "withCargo": 946,
+    "ownerFree": 481,
+    "noRoute": 4624,
+    "noRouteFree": 222,
+    "routedFree": 259,
+    "routedNoCargo": 1084,
+    "routedBelowBatch": 221,
+    "routedSmallFree": 28
+  },
+  "plans": [
+    {
+      "tick": 2738,
+      "id": 3675,
+      "plan": {
+        "name": "Предприятие 1355",
+        "stops": [
+          {
+            "actions": [
+              {
+                "inventory": 2920,
+                "item": "milk",
+                "load": true,
+                "units": 0,
+                "optional": false
+              }
+            ],
+            "share": 0
+          },
+          {
+            "actions": [
+              {
+                "inventory": 1165,
+                "item": "milk",
+                "load": false,
+                "units": 0,
+                "optional": false
+              }
+            ],
+            "share": 0
+          }
+        ],
+        "repeat": true,
+        "split": "Equal",
+        "dispatch": {
+          "minimumPercent": 50,
+          "waitTicks": 34,
+          "stockBatches": 8,
+          "urgent": true
+        }
+      },
+      "model": "sputnik20",
+      "capacity": 100,
+      "rate": 25,
+      "legs": [
+        {
+          "from": {
+            "x": 100,
+            "z": 16
+          },
+          "to": {
+            "x": 94,
+            "z": 4
+          },
+          "personal": 30,
+          "truck": 13
+        },
+        {
+          "from": {
+            "x": 94,
+            "z": 4
+          },
+          "to": {
+            "x": 100,
+            "z": 16
+          },
+          "personal": 30,
+          "truck": 13
+        }
+      ]
+    },
+    {
+      "tick": 5239,
+      "id": 6308,
+      "plan": {
+        "name": "Предприятие 1350",
+        "stops": [
+          {
+            "actions": [
+              {
+                "inventory": 2252,
+                "item": "wood",
+                "load": true,
+                "units": 0,
+                "optional": false
+              }
+            ],
+            "share": 0
+          },
+          {
+            "actions": [
+              {
+                "inventory": 1117,
+                "item": "wood",
+                "load": false,
+                "units": 0,
+                "optional": false
+              }
+            ],
+            "share": 0
+          }
+        ],
+        "repeat": true,
+        "split": "Equal",
+        "dispatch": {
+          "minimumPercent": 70,
+          "waitTicks": 39,
+          "stockBatches": 8,
+          "urgent": true
+        }
+      },
+      "model": "sputnik20",
+      "capacity": 100,
+      "rate": 25,
+      "legs": [
+        {
+          "from": {
+            "x": 100,
+            "z": 8
+          },
+          "to": {
+            "x": 82,
+            "z": 5
+          },
+          "personal": 35,
+          "truck": 13
+        },
+        {
+          "from": {
+            "x": 82,
+            "z": 5
+          },
+          "to": {
+            "x": 100,
+            "z": 8
+          },
+          "personal": 35,
+          "truck": 13
+        }
+      ]
+    },
+    {
+      "tick": 5583,
+      "id": 6688,
+      "plan": {
+        "name": "Предприятие 1359",
+        "stops": [
+          {
+            "actions": [
+              {
+                "inventory": 2699,
+                "item": "grain",
+                "load": true,
+                "units": 0,
+                "optional": false
+              }
+            ],
+            "share": 0
+          },
+          {
+            "actions": [
+              {
+                "inventory": 1112,
+                "item": "grain",
+                "load": false,
+                "units": 0,
+                "optional": false
+              }
+            ],
+            "share": 0
+          }
+        ],
+        "repeat": true,
+        "split": "Equal",
+        "dispatch": {
+          "minimumPercent": 70,
+          "waitTicks": 31,
+          "stockBatches": 9,
+          "urgent": true
+        }
+      },
+      "model": "sputnik20",
+      "capacity": 100,
+      "rate": 25,
+      "legs": [
+        {
+          "from": {
+            "x": 98,
+            "z": 7
+          },
+          "to": {
+            "x": 82,
+            "z": 7
+          },
+          "personal": 27,
+          "truck": 11
+        },
+        {
+          "from": {
+            "x": 82,
+            "z": 7
+          },
+          "to": {
+            "x": 98,
+            "z": 7
+          },
+          "personal": 27,
+          "truck": 11
+        }
+      ]
+    }
+  ],
+  "routeStates": {
+    "3675": {
+      "NoDriver": 52,
+      "Moving": 2655,
+      "Handling": 269,
+      "Loading": 8,
+      "Departure": 269,
+      "VehicleTurning": 46,
+      "Unloading": 8,
+      "GroupingCargo": 80,
+      "TurnCompleted": 556,
+      "TrafficWaiting": 205,
+      "AwaitingStock": 45,
+      "WaitingForSafePath": 19,
+      "Detour": 18,
+      "TurnSpaceOccupied": 33
+    },
+    "6308": {
+      "NoDriver": 41,
+      "Moving": 354,
+      "Handling": 26,
+      "Loading": 8,
+      "Departure": 26,
+      "TurnSpaceOccupied": 9,
+      "Detour": 5,
+      "TrafficWaiting": 34,
+      "Unloading": 8,
+      "AwaitingStock": 1040,
+      "VehicleTurning": 12,
+      "YieldingToBay": 1,
+      "WaitingForSafePath": 1,
+      "GroupingCargo": 196,
+      "TurnCompleted": 1
+    },
+    "6688": {
+      "NoDriver": 47,
+      "Moving": 648,
+      "Handling": 68,
+      "Loading": 9,
+      "Departure": 68,
+      "TurnSpaceOccupied": 37,
+      "Detour": 14,
+      "Unloading": 9,
+      "VehicleTurning": 26,
+      "TrafficWaiting": 36,
+      "WaitingForSafePath": 5,
+      "GroupingCargo": 320,
+      "TurnCompleted": 3,
+      "AwaitingStock": 128
+    }
+  },
+  "incomplete": [
+    {
+      "actor": 1,
+      "route": 3675,
+      "available": 8,
+      "depart": 6981,
+      "loaded": 6996,
+      "firstDrop": 0,
+      "lastDrop": 0,
+      "volume": 0
+    },
+    {
+      "actor": 6,
+      "route": 6308,
+      "available": 0,
+      "depart": 0,
+      "loaded": 0,
+      "firstDrop": 0,
+      "lastDrop": 0,
+      "volume": 0
+    },
+    {
+      "actor": 2,
+      "route": 6688,
+      "available": 0,
+      "depart": 0,
+      "loaded": 0,
+      "firstDrop": 0,
+      "lastDrop": 0,
+      "volume": 0
+    }
+  ]
+}

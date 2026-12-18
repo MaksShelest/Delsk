@@ -1,0 +1,107 @@
+{
+  "profile": "real-economy-v1-8",
+  "Seed": 42,
+  "ConfigHash": "644a084108c5cace1dc3bd15afd75568b9bba2728543aba2ef9ea19eb4045543",
+  "Id": "long_tract_v3",
+  "truck": 1059,
+  "source": 1103,
+  "destination": 1015,
+  "steps": 77,
+  "failure": true,
+  "log": [
+    {
+      "Tick": 1,
+      "action": "MoveTo",
+      "result": "Accepted",
+      "ReasonCode": "Accepted"
+    },
+    {
+      "Tick": 33,
+      "action": "BuyVehicle",
+      "result": "Accepted",
+      "ReasonCode": "Accepted"
+    },
+    {
+      "Tick": 39,
+      "action": "AssignVehicle",
+      "result": "Accepted",
+      "ReasonCode": "Accepted"
+    },
+    {
+      "Tick": 40,
+      "action": "MoveTo",
+      "result": "Accepted",
+      "ReasonCode": "Accepted"
+    },
+    {
+      "Tick": 72,
+      "action": "BuyImport",
+      "result": "Accepted",
+      "ReasonCode": "Accepted"
+    },
+    {
+      "Tick": 73,
+      "action": "SetItinerary",
+      "result": "Accepted",
+      "ReasonCode": "Accepted"
+    },
+    {
+      "Tick": 74,
+      "action": "SetItinerary",
+      "result": "Accepted",
+      "ReasonCode": "Accepted"
+    },
+    {
+      "Tick": 74,
+      "phase": "paused",
+      "recipe": "assemble_motor",
+      "state": "149d664c1834a975b1b6c16e4ca07eb9ead0067266fad20386cfb2c01f03b2ce",
+      "status": "ok",
+      "disk": "ok",
+      "diskTick": 74,
+      "sha256": "c061e808b3df12ed435df9e69ca3ac751cadfc4f0d26ebe70cf460d5fe7b6db3"
+    },
+    {
+      "Tick": 75,
+      "phase": "unchanged",
+      "recipe": "assemble_motor",
+      "state": "ce3d9dd94c5ad6a24a19d5bb4283a4025ab381c5f1bb8cba5b57c35378494d33",
+      "status": "ok",
+      "disk": "ok",
+      "diskTick": 75,
+      "sha256": "a2cd2e803f07509bc71f14604c0e853fcd9a7681c5611c787a149b8363a2c8a3"
+    },
+    {
+      "Tick": 75,
+      "action": "SetRecipe",
+      "result": "Accepted",
+      "ReasonCode": "Accepted"
+    },
+    {
+      "Tick": 75,
+      "phase": "recipeChange",
+      "recipe": "make_spare",
+      "state": "cdec768687cac4d1b25c88754176b0aa57189c713056b5844061416a3dff37c0",
+      "status": "Simulation.Core.RuleViolation InvalidRoute",
+      "disk": "Simulation.Core.RuleViolation InvalidRoute",
+      "diskTick": 75,
+      "sha256": "19f7a8264d2153fac756a814e9b0c59753389dc8c199358d0fc39834bf2e0f27"
+    },
+    {
+      "Tick": 76,
+      "action": "SetItinerary",
+      "result": "Accepted",
+      "ReasonCode": "Accepted"
+    },
+    {
+      "Tick": 76,
+      "phase": "routeCancelled",
+      "recipe": "make_spare",
+      "state": "ad080896aaf4aa6c759995392d86c9126dc339f71d1731ed5d4f2ddd4c06b6dd",
+      "status": "ok",
+      "disk": "ok",
+      "diskTick": 76,
+      "sha256": "7fb2fc7853d86d200ea9bf4ea86c5b72e65a1ce8c9ce15d7b30fa85d9a464bdd"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+[
+  {
+    "id": "single",
+    "ticks": 800,
+    "seconds": 93.687,
+    "world": "56b0880cfc14ad4a00acbc1c1a27589aa293848135472156e0e661f319571404",
+    "controllers": "5c60f9ac5838cf644248f8b44c478ba3239bc3b77f162bfd10dc3f587843e474"
+  },
+  {
+    "id": "parallel",
+    "ticks": 800,
+    "seconds": 107.482,
+    "world": "56b0880cfc14ad4a00acbc1c1a27589aa293848135472156e0e661f319571404",
+    "controllers": "5c60f9ac5838cf644248f8b44c478ba3239bc3b77f162bfd10dc3f587843e474"
+  },
+  {
+    "id": "measured",
+    "ticks": 800,
+    "seconds": 117.468,
+    "world": "56b0880cfc14ad4a00acbc1c1a27589aa293848135472156e0e661f319571404",
+    "controllers": "5c60f9ac5838cf644248f8b44c478ba3239bc3b77f162bfd10dc3f587843e474",
+    "diagnostics": "3861b0fa50e1357645c739d18d8b6bd80897d8492c649068dbb9afffe9b076b4"
+  },
+  {
+    "id": "save",
+    "ticks": 800,
+    "seconds": 124.276,
+    "world": "56b0880cfc14ad4a00acbc1c1a27589aa293848135472156e0e661f319571404",
+    "controllers": "5c60f9ac5838cf644248f8b44c478ba3239bc3b77f162bfd10dc3f587843e474",
+    "bytes": 503195,
+    "checkpointSeconds": 15.149802100000002,
+    "diagnostics": "3861b0fa50e1357645c739d18d8b6bd80897d8492c649068dbb9afffe9b076b4"
+  },
+  {
+    "id": "load",
+    "ticks": 400,
+    "seconds": 72.751,
+    "world": "56b0880cfc14ad4a00acbc1c1a27589aa293848135472156e0e661f319571404",
+    "controllers": "5c60f9ac5838cf644248f8b44c478ba3239bc3b77f162bfd10dc3f587843e474",
+    "diagnostics": "3861b0fa50e1357645c739d18d8b6bd80897d8492c649068dbb9afffe9b076b4"
+  },
+  {
+    "id": "replay",
+    "ticks": 800,
+    "seconds": 41.567,
+    "world": "56b0880cfc14ad4a00acbc1c1a27589aa293848135472156e0e661f319571404",
+    "controllers": "8284481dad00c92ace1b6bdbfe7969873b2320519f7a9bd0f46e87cb543ceeec"
+  }
+]
