@@ -111,13 +111,30 @@ public static class CheckpointStore
 
     internal static void Save(GameSession session, string path, bool preserveDamagedMain, bool protectExistingWorld)
     {
+        Publish(session,path,preserveDamagedMain,protectExistingWorld,EncodeBytes(session));
+    }
+
+    // В рабочий поток передаётся только закрытый массив. Состояние мира,
+    // измеритель и кэш подтверждённых файлов остаются у вызывающего потока.
+    public static Task<int> SaveRecoveryAsync(GameSession session,string path,bool preserveDamagedMain=false)
+    {
+        byte[] snapshot=EncodeBytes(session);
+        string full=Path.GetFullPath(path);
+        return Task.Run(()=>
+        {
+            Publish(null,full,preserveDamagedMain,false,snapshot);
+            return snapshot.Length;
+        });
+    }
+
+    private static void Publish(GameSession? session,string path,bool preserveDamagedMain,bool protectExistingWorld,byte[] bytes)
+    {
         string full = Path.GetFullPath(path);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         string temporary = full + ".tmp-" + Guid.NewGuid().ToString("N");
         try
         {
-            byte[] bytes = EncodeBytes(session);
-            var profile = session.Measurements is { Detailed: true } ? session.Measurements : null;
+            var profile = session?.Measurements is { Detailed: true } ? session.Measurements : null;
             var mark = profile?.Start() ?? default;
             using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             { stream.Write(bytes); stream.Flush(flushToDisk: true); }
@@ -129,11 +146,12 @@ public static class CheckpointStore
             if (File.Exists(full))
             {
                 string previous = full + ".bak";
-                try { if (!Unchanged(session, full)) CheckWorldIdentity(ReadFile(full), session, protectExistingWorld); }
+                try { if(session==null)_=ReadFile(full);
+                    else if (!Unchanged(session, full)) CheckWorldIdentity(ReadFile(full), session, protectExistingWorld); }
                 catch (CheckpointException e) when (preserveDamagedMain && !(protectExistingWorld && IsIncompatible(e)))
                 {
                     if (e.ReasonCode == "DifferentSavedWorld") throw;
-                    if (protectExistingWorld) CheckBackupIdentity(full, session);
+                    if (protectExistingWorld) CheckBackupIdentity(full, session!);
                     // Keep the damaged bytes separately and leave the recovery copy available.
                     previous = full + ".corrupt-" + Guid.NewGuid().ToString("N");
                 }
@@ -144,11 +162,11 @@ public static class CheckpointStore
             }
             else
             {
-                if (protectExistingWorld) CheckBackupIdentity(full, session);
+                if (protectExistingWorld) CheckBackupIdentity(full, session!);
                 File.Move(temporary, full);
                 profile?.End("save-replace", mark); // Same-directory first installation; refuse competing writers.
             }
-            Verified.AddOrUpdate(session, new(full, SHA256.HashData(bytes)));
+            if(session!=null)Verified.AddOrUpdate(session, new(full, SHA256.HashData(bytes)));
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }

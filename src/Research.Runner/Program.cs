@@ -296,6 +296,33 @@ try
     if(waitForModel)mode="ResearchWaitAtDecision-v1";
     string failureKind = "simulation";
     long? lastCheckpointTick = null;
+    Task<int>? pendingSave=null;
+    long pendingTick=0;
+    int skipped=0;
+    Stopwatch? saving=null;
+    void FinishRecovery(bool wait)
+    {
+        if(pendingSave==null||!wait&&!pendingSave.IsCompleted)return;
+        var task=pendingSave;
+        pendingSave=null;
+        string path=Path.GetFullPath(options["--checkpoint"]);
+        try
+        {
+            int bytes=task.GetAwaiter().GetResult();
+            saved=true;
+            progress?.NoteCheckpoint(pendingTick,path);
+            diagnostics?.PruneRecovery(path,pendingTick,lastCheckpointTick);
+            lastCheckpointTick=pendingTick;
+            File.AppendAllText(Path.Combine(directory,"recovery-times.jsonl"),
+                JsonSerializer.Serialize(new{tick=pendingTick,bytes,elapsedMs=saving!.ElapsedMilliseconds,skipped})+"\n");
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or CheckpointException)
+        {
+            string code=ex is CheckpointException c?c.ReasonCode:ex.GetType().Name;
+            progress?.NoteCheckpointWarning(code);
+            Console.Error.WriteLine("Periodic recovery failed: "+code);
+        }
+    }
     try
     {
         if (modelStudy is not null)
@@ -325,6 +352,7 @@ try
         {
             while(session.Engine.Tick<target.Value)
             {
+                FinishRecovery(false);
                 Boundary("running");
                 while(waitForModel && session.WaitingForModel)
                 {
@@ -347,7 +375,21 @@ try
                 if (checkpointInterval is { } every && session.Engine.Tick > prior && session.Engine.Tick < target.Value &&
                     session.Engine.Tick % every == 0 && !session.Engine.WaitingForBallots)
                 {
-                    try { Save(session); }
+                    try
+                    {
+                        if(pendingSave!=null)skipped++;
+                        else if(definition.Economy?.Industry?.Automation==true&&!saveTick.HasValue)
+                        {
+                            string path=Path.GetFullPath(options["--checkpoint"]);
+                            saving=Stopwatch.StartNew();
+                            progress?.Write(true,"checkpointing");
+                            diagnostics?.CaptureRecovery(path);
+                            pendingTick=session.Engine.Tick;
+                            pendingSave=CheckpointStore.SaveRecoveryAsync(session,path,
+                                string.Equals(path,recoveredPrimaryPath,OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal));
+                        }
+                        else Save(session);
+                    }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CheckpointException)
                     {
                         string problem = ex is CheckpointException checkpoint ? checkpoint.ReasonCode : ex.GetType().Name;
@@ -376,6 +418,7 @@ try
             if (observer is not null) Measure("recording", observer.Capture); // Include recorded inputs at the final barrier.
         }
         else RunScript(session, definition, script);
+        FinishRecovery(true);
         // Research profiles may deliberately eliminate profitable production. Fixed fixture targets are not economic rules.
         if (definition.EconomyProfileId is null) BaselineValidation.Check(session,definition);
         modelStudy?.CheckFallback();
@@ -399,6 +442,7 @@ try
     }
     catch (ResearchCancelledException stop)
     {
+        FinishRecovery(true);
         string status = stop.Limit ? "timeout" : "cancelled";
         string code = stop.Limit ? "RunTimeLimit" : "ResearcherCancelled";
         string reason = stop.Limit ? "Active time limit reached" : "Researcher cancelled between steps";
@@ -426,6 +470,7 @@ try
     }
     catch (Exception ex)
     {
+        FinishRecovery(true);
         var studyFailure = ex as ModelStudyFailure;
         string kind = studyFailure?.Kind ?? failureKind;
         string code = studyFailure?.Code ?? (ex is CheckpointException checkpoint ? checkpoint.ReasonCode : ex.GetType().Name);

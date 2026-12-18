@@ -115,7 +115,7 @@ public sealed class Industry17Tests
         Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
     }
 
-    private static void Import(GameSession s,InventoryId target,string item,long count,long actor=1)
+    internal static void Import(GameSession s,InventoryId target,string item,long count,long actor=1)
     {
         var stock=s.Engine.ProductionContentOf(new(actor))!.Imports.Single(i=>i.ItemId==item);
         if(stock.Remaining<count)s.AdvanceTo(stock.NextRefreshTick);

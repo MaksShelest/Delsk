@@ -23,6 +23,30 @@ public sealed class FreeTradeTests
         };
     }
 
+    [Fact]
+    public async Task PublishedRecoveryIsTheCapturedTickAndFailureKeepsThePreviousFile()
+    {
+        var dir=Directory.CreateTempSubdirectory();
+        try
+        {
+        var path=Path.Combine(dir.FullName,"world.save");
+        var s=new GameSession(new(City(9)));
+        var hash=s.Engine.ComputeStateHash();
+        var first=CheckpointStore.SaveRecoveryAsync(s,path);
+        s.AdvanceTo(12);
+        Assert.True(await first>0);
+        var saved=CheckpointStore.Load(path).Session;
+        Assert.Equal(hash,saved.Engine.ComputeStateHash());
+        saved.AdvanceTo(12);
+        Assert.Equal(s.Engine.ComputeStateHash(),saved.Engine.ComputeStateHash());
+        await CheckpointStore.SaveRecoveryAsync(s,path);
+        Assert.Equal(hash,CheckpointStore.Load(path+".bak").Session.Engine.ComputeStateHash());
+        await Assert.ThrowsAnyAsync<IOException>(()=>CheckpointStore.SaveRecoveryAsync(s,Path.Combine(path,"invalid")));
+        Assert.Equal(s.Engine.ComputeStateHash(),CheckpointStore.Load(path).Session.Engine.ComputeStateHash());
+        }
+        finally {dir.Delete(true);}
+    }
+
     internal static GameSession Resume(GameSession s)
     {
         var copy = CheckpointStore.Decode(CheckpointStore.Encode(s));
@@ -145,10 +169,12 @@ public sealed class FreeTradeTests
         Assert.Equal(5,s.Engine.EventsSince(0).Where(x=>x.Type=="RouteUnloaded").Sum(x=>x.Quantity));
     }
 
-    [Fact]
-    public void AutomaticExtractorDeliversToLineAndBackhaulsOutputToLevelTwoShop()
+    [Theory]
+    [InlineData(7)]
+    [InlineData(9)]
+    public void AutomaticExtractorDeliversToLineAndBackhaulsOutputToLevelTwoShop(int version)
     {
-        var d=City();
+        var d=City(version);
         d=d with { Buildings=[..d.Buildings!.Select(b=>b.Id==8?b with {TypeId="woodworking"}:b)] };
         var s=new GameSession(new(d));
         var site=new Cell(8,12);
@@ -164,7 +190,13 @@ public sealed class FreeTradeTests
         Move(s,site);
         Step(s,PlayerDesk.Transfer(bin.Value,Carrier(s).Value,"wood",4));
         Idle(s);
-        Put(s,shop.InputId,"wood",4);
+        if(version==9)
+        {
+            var stage=new InventoryId(s.Engine.Conditions(new(1)).Single(v=>v.Kind=="shop").Inventory);
+            Put(s,stage,"wood",4);
+            Industry17Tests.Import(s,stage,"wood",6);
+        }
+        else Put(s,shop.InputId,"wood",4);
         Step(s,new(ActionKind.UpgradeBuilding,Building:shop.Id));
         Step(s,Sale(shop,"plank",210) with {StockTarget=new(12,4)});
         var truck=FleetE1Tests.Buy(s,"sputnik20");
@@ -175,21 +207,52 @@ public sealed class FreeTradeTests
             new([new(bin.Value,"wood",true)]),
             new([new(plant.InputId.Value,"wood",false),new(plant.OutputId.Value,"plank",true,0,true)]),
             new([new(shop.InputId.Value,"plank",false)])],true,LoadSplit.Demand);
+        if(version==9)
+        {
+            Assert.Null(s.Engine.ActiveRoute(truck.Id));
+            route=route with {Dispatch=new(40,25,5)};
+        }
         Step(s,new(ActionKind.SetItinerary,VehicleId:truck.Id,Route:route));
+        if(version==9)
+        {
+            Step(s,new(ActionKind.SetItinerary,VehicleId:truck.Id,Enabled:false));
+            var paused=Resume(s).Engine.ActiveRoute(truck.Id)!;
+            Assert.True(paused.Paused);
+            Assert.Equal(0,paused.Cycles);
+            Step(s,new(ActionKind.SetItinerary,VehicleId:truck.Id,Enabled:true));
+        }
         for(int i=0;i<1100 && Fixtures.Count(s,shop.InputId,"plank")==0;i++)s.Step();
         var run=s.Engine.ActiveRoute(truck.Id)!;
         Assert.True(Fixtures.Count(s,shop.InputId,"plank")>0,
             $"{run.State} {run.Stop} cycles {run.Cycles}, wood {Fixtures.Count(s,bin,"wood")}, line {Fixtures.Count(s,plant.InputId,"wood")}, output {Fixtures.Count(s,plant.OutputId,"plank")}");
         Assert.True(run.Cycles>0);
         Assert.True(run.Plan.Repeat);
+        if(version==9)
+        {
+            Capture(s,"auto");
+            for(int i=0;i<700&&s.Engine.ActiveRoute(truck.Id)!.Cycles<2;i++)s.Step();
+            var active=s.Engine.ActiveRoute(truck.Id)!;
+            Assert.True(active.Cycles>=2,$"{active.State} · {active.Stop}");
+            Assert.True(active.TotalPay>0&&active.DeliveredVolume>0);
+            Assert.Single(s.Engine.EventsSince(0),x=>x.Type=="RouteConfigured");
+            var copy=Resume(s);
+            copy.AdvanceTo(s.Engine.Tick+50);
+            var replay=Resume(s);
+            replay.AdvanceTo(copy.Engine.Tick);
+            Assert.Equal(replay.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
+            Step(s,new(ActionKind.SetItinerary,VehicleId:truck.Id,Repeat:true));
+            Assert.Null(s.Engine.ActiveRoute(truck.Id));
+        }
         Assert.Contains(s.Engine.EventsSince(0),e=>e.Type=="ShelfReplenished" && e.ItemId=="plank");
         Resume(s);
     }
 
-    [Fact]
-    public void TwoVehiclesShareOneCounterWithSaveAndSafeDeparture()
+    [Theory]
+    [InlineData(7)]
+    [InlineData(9)]
+    public void TwoVehiclesShareOneCounterWithSaveAndSafeDeparture(int version)
     {
-        var d=City();
+        var d=City(version);
         var lot=d.Layout!.IndustrialLots[9];
         var home=IndustrialParcels.TryFrame(lot)!.Value.Anchor;
         var s=new GameSession(new(d with
