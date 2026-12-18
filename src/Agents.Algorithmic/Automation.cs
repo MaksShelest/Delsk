@@ -5,7 +5,7 @@ namespace Agents.Algorithmic;
 // Храним только последние замеры и намерение. Остатки и полномочия всегда читаем заново.
 public sealed record BusinessReview(long Tick=0,long Since=0,long Progress=0,string Milestone="",
     string Goal="",string Cause="",string[]? Samples=null,Cell? FailedSite=null,long AvoidUntil=0,
-    long RetryRoute=0,string Preference="",long Until=0,long Enterprise=0,long LastProgress=0);
+    long RetryRoute=0,string Preference="",long Until=0,long Enterprise=0,long LastProgress=0,long DriverReview=0);
 
 public sealed partial class AlgorithmicController
 {
@@ -89,6 +89,11 @@ public sealed partial class AlgorithmicController
         if(o.Tick<(_state.Review?.RetryRoute ?? 0))return null;
         var driver=o.EmploymentGroups.Single(g=>g.Id==line.GroupId);
         if(funds<Math.Max(1,driver.WageMinor)*60)return null;
+        var vehicle=o.Fleet!.Vehicles.Single(v=>v.Vehicle.Id==line.VehicleId);
+        long capacity=vehicle.Model.CapacityVolume, extraction=0, batchVolume=0;
+        var input=Inventory(o,e.InputId);
+        long travel=0;
+        Cell at=input.Position;
         List<FreightStop> stops=[];
         List<CargoAction> plant=[];
         foreach(var part in recipe.Ingredients.Take(2))
@@ -99,7 +104,16 @@ public sealed partial class AlgorithmicController
             var receipt=market.Waiting.FirstOrDefault(r=>r.Item==item);
             if(machine==null&&receipt==null)continue;
             long source=machine?.StorageId.Value ?? receipt!.Inventory;
-            stops.Add(new([new(source,item,true)]));
+            var store=Inventory(o,new(source));
+            travel+=TravelTicks(o,at,store.Position);
+            at=store.Position;
+            batchVolume+=part.Quantity*Volume(o,item);
+            if(machine!=null)
+            {
+                var level=o.EquipmentTypes.Single(t=>t.Id==machine.TypeId).Levels.Single(x=>x.Level==machine.Level).ForResource(item);
+                extraction=Math.Max(extraction,LoadShare(level.CycleTicks,part.Quantity,level.CycleQuantity));
+            }
+            stops.Add(new([new(source,item,true,Optional:machine==null&&recipe.Ingredients.Length>1)]));
             plant.Add(new(e.InputId.Value,item,false));
         }
         string product=recipe.OutputItem;
@@ -111,7 +125,18 @@ public sealed partial class AlgorithmicController
         if(sale)plant.Add(new(e.OutputId.Value,product,true,Optional:stops.Count>0));
         stops.Add(new([..plant]));
         if(sale)stops.Add(new([new(stock?shop!.InputId.Value:0,product,false)]));
+        travel+=TravelTicks(o,at,input.Position);
+        if(sale)travel+=2*TravelTicks(o,input.Position,stock?Inventory(o,shop!.InputId).Position:o.ProductionContent!.Terminal);
+        long rate=Math.Max(1,o.Fleet.LoadingRate(vehicle.Model,vehicle.Vehicle.HandlingLevel));
+        long turn=travel+2*((capacity+rate-1)/rate);
+        long cycle=Math.Max(1,recipe.FullStaffTicks);
+        long batches=batchVolume==0?1:Math.Max(1,capacity/batchVolume);
+        // Порог выше на длинном плече. Срочный выезд остаётся доступен при нехватке компонента.
+        int minimum=turn>cycle*batches?70:50;
+        int wait=(int)Math.Clamp(Math.Max(turn/2,extraction*batches/2),15,120);
+        int target=(int)Math.Clamp(batches+(turn+cycle-1)/cycle,8,100);
+        if(funds<driver.WageMinor*turn)return null;
         return One("TruckRoute",sale?"Distribution":"Supply",215000,new(ActionKind.SetItinerary,
-            VehicleId:line.VehicleId,Route:new("Предприятие "+e.Id.Value,[..stops],true,LoadSplit.Equal,new(50,45,8))));
+            VehicleId:line.VehicleId,Route:new("Предприятие "+e.Id.Value,[..stops],true,LoadSplit.Equal,new(minimum,wait,target))));
     }
 }

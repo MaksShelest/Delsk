@@ -173,7 +173,8 @@ public sealed partial class SimulationEngine
             }
             if(Automated)
             {
-                bool stalled=r.State is "Queue" or "RetryPath" or "NoPath" or "NoDemand" or "SourceMoved" or "NotAvailable";
+                r=r with {RoadUnits=_runs[v.Id].RoadUnits};
+                bool stalled=r.State is "Queue" or "RetryPath" or "NoPath" or "NoDemand" or "SourceMoved" or "NotAvailable" or "NoSafeVehiclePath";
                 long since=stalled ? run.IdleSince==0?Tick:run.IdleSince : 0;
                 r=r with { IdleSince=since };
                 if(since>0&&Tick-since>=240&&!HasRoadProgress(Traffic(v.Id)))
@@ -208,6 +209,7 @@ public sealed partial class SimulationEngine
         {
             long available=0;
             bool urgent=false;
+            bool missingRequired=false;
             for(int i=0;i<r.Plan.Stops.Length;i++)
             {
                 var actions=r.Plan.Stops[i].Actions;
@@ -216,7 +218,11 @@ public sealed partial class SimulationEngine
                 {
                     var a=actions[j];
                     long load=RouteLimit(r with {Stop=i,Operation=j},cargo,a);
-                    if(load<=0)continue;
+                    if(load<=0)
+                    {
+                        if(!a.Optional)missingRequired=true;
+                        continue;
+                    }
                     available+=load*_items[a.Item].UnitVolume;
                     if(policy.Urgent&&r.Plan.Stops.Skip(i+1).SelectMany(s=>s.Actions).Any(t=>!t.Load&&t.Item==a.Item&&
                         _enterprises.Values.Any(e=>e.Input==t.Inventory&&e.Enabled&&e.Recipe.Ingredients.Any(m=>
@@ -225,7 +231,7 @@ public sealed partial class SimulationEngine
             }
             long start=r.WaitingSince==0?Tick:r.WaitingSince;
             bool small=available*100<cargo.Capacity*policy.MinimumPercent;
-            if(available==0||small&&!urgent&&Tick-start<policy.WaitTicks)
+            if(available==0||(missingRequired||small)&&!urgent&&Tick-start<policy.WaitTicks)
             {
                 if(r.Cycles>0&&r.Plan.Stops[^1].Actions[0].Inventory==0&&
                     (cargo.Position==ImportTerminal||HasRoadProgress(Traffic(vehicle.Id))))
@@ -275,7 +281,16 @@ public sealed partial class SimulationEngine
             return r with { Berth = target, State = arrived ? "Handling" : Traffic(vehicle.Id).Reason };
         }
         long limit = r.Goal == 0 ? RouteLimit(r,cargo,action) : r.Goal - r.Handled;
-        if (action.Load) limit = Math.Min(limit,_economy.Inventories[action.Inventory].Free(action.Item));
+        if (action.Load)
+        {
+            long available=_economy.Inventories[action.Inventory].Free(action.Item);
+            // Между квантами погрузки владелец мог взять товар или изменить неснижаемый остаток.
+            if(Automated&&r.Goal!=0&&r.Plan.Stops.Skip(r.Stop+1).SelectMany(s=>s.Actions)
+                .FirstOrDefault(a=>!a.Load&&a.Item==action.Item) is {} next &&
+                _shelves.Values.FirstOrDefault(s=>s.Item==action.Item&&_buildings[s.Shop].Input==next.Inventory)?.Target is {} targetStock)
+                available=Math.Max(0,available-targetStock.Keep);
+            limit=Math.Min(limit,available);
+        }
         else limit = Math.Min(limit,cargo.Free(action.Item));
         if (limit == 0)
         {

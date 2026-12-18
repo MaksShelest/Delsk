@@ -115,6 +115,14 @@ public sealed partial class AlgorithmicController
             ResearchObserver?.Invoke(new(o.Tick,Actor.Value,"Appraise",goal,model.Id,Building:e.Id.Value,Actual:gain,Required:capital));
             if(Automates(o))
             {
+                if(goal=="Freight")
+                {
+                    long hiring=o.LogisticsRules.WageMinor;
+                    if(o.Unemployed==0)
+                        hiring=Math.Max(hiring,o.LaborMarket.Where(x=>x.Headcount>0&&x.OwnerId!=Actor)
+                            .Select(x=>x.WageMinor+_state.Settings.WageRaiseMinor).DefaultIfEmpty(hiring).Min());
+                    if(hiring>_state.Settings.MaximumWageMinor||funds-capital<hiring*60)return;
+                }
                 if(gain<=capital)return;
                 gain=gain*9/10;
                 if(Preference(o,e)==goal || _state.Review?.Goal==goal)gain+=gain/8;

@@ -23,6 +23,7 @@ public partial class TruckPlanner : VBoxContainer
     private readonly SpinBox _minimum=new(){Value=50,MaxValue=100,Suffix="%"};
     private readonly SpinBox _delay=new(){Value=45,MaxValue=10000};
     private readonly SpinBox _batches=new(){MinValue=1,MaxValue=100,Value=6};
+    private readonly CheckBox _optional=new();
     private readonly CheckBox _urgent=new(){ButtonPressed=true};
     private readonly SpinBox _pay=new(){MinValue=0,MaxValue=1000000,Step=.01};
     private readonly HFlowContainer _hire=TabletDesign.Flow();
@@ -32,7 +33,7 @@ public partial class TruckPlanner : VBoxContainer
     private long _capacity;
     private string L(string ru,string en)=>PlayerText.Local(_language,ru,en);
     private string Describe(CargoAction a)=>(a.Load?L("Забрать ","Load "):L("Выгрузить ","Unload "))+
-        PlayerText.Item(_language,a.Item)+(a.Units==0?"":" ×"+a.Units);
+        PlayerText.Item(_language,a.Item)+(a.Units==0?"":" ×"+a.Units)+(a.Optional?L(" (если есть)"," (if available)"):"");
     public TruckPlanner(ScenarioDefinition scenario,string language,long vehicle,Action<GameAction> submit)
     {
         Name="TruckPlanner";
@@ -68,6 +69,11 @@ public partial class TruckPlanner : VBoxContainer
         AddChild(_picker);
         var add=TabletDesign.Flow();AddChild(add);
         add.AddChild(_units);
+        if(Automatic)
+        {
+            _optional.Text=L("Можно пропустить","Optional pickup");add.AddChild(_optional);
+        }
+        else _optional.Free();
         add.AddChild(GameUi.Button("AddStop",L("+ Остановка","+ Stop"),()=>Append(false)));
         add.AddChild(GameUi.Button("AddWork",L("+ Операция","+ Operation"),()=>Append(true)));
         AddChild(_points);
@@ -183,6 +189,10 @@ public partial class TruckPlanner : VBoxContainer
             foreach(var m in recipe.Ingredients)Add(e.InputId.Value,L("Цех","Workshop"),m.ItemId,false);
             Add(e.OutputId.Value,L("Цех","Workshop"),recipe.OutputItem,true);
         }
+        if(Automatic)
+            foreach(var asset in view.Retail.Service.Where(s=>s.Inventory!=0))
+                foreach(var part in asset.Parts)
+                    Add(asset.Inventory,L("Обслуживание","Maintenance"),part.Item,false);
         foreach(var b in view.Buildings.Where(b=>b.Kind!=BuildingKind.Production))
         {
             string label=b.Kind==BuildingKind.Shop?L("Лавка","Shop"):L("Склад","Warehouse");
@@ -225,6 +235,7 @@ public partial class TruckPlanner : VBoxContainer
         if(view.Economy?.Industry?.Automation==true)
             info+="\n"+L("Рейсы ","Trips ")+run.Cycles+L(" · доставлено "," · volume ")+run.DeliveredVolume+
                 L(" · зарплата "," · pay ")+PlayerText.Money(run.TotalPay,language)+
+                L(" · дороги "," · roads ")+PlayerText.Money(run.RoadUnits/SimulationEngine.RoadAccrualScale,language)+
                 L("\nДалее ","\nNext ")+(run.Stop+1==run.Plan.Stops.Length&&!run.Plan.Repeat?"—":"АБВГДЕ"[(run.Stop+1)%run.Plan.Stops.Length].ToString());
         return info+"  ·  "+run.Plan.Name+"  →  "+"АБВГДЕ"[run.Stop]+"  ·  "+PlayerText.Item(language,work.Item)+"\n"+
             ((run.Paused?"UserPaused":run.State) switch{
@@ -246,7 +257,7 @@ public partial class TruckPlanner : VBoxContainer
     private void Append(bool join)
     {
         if(_picker.Selected<0)return;
-        var a=_choices[_picker.Selected].Action with { Units=(long)_units.Value };
+        var a=_choices[_picker.Selected].Action with { Units=(long)_units.Value,Optional=Automatic&&_optional.ButtonPressed&&_choices[_picker.Selected].Action.Load };
         if(join&&_stops.Count>0&&StopAt(_stops[^1].Actions[0])==StopAt(a))
         {
             var last=_stops[^1];

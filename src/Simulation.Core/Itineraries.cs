@@ -30,7 +30,8 @@ public sealed record RouteRun(long Id,long Owner,long Vehicle,Itinerary Plan,int
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long DeliveredVolume=0,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long TotalPay=0,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long EmergencyTrips=0,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long IdleSince=0);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long IdleSince=0,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long RoadUnits=0);
 
 public sealed partial class SimulationEngine
 {
@@ -46,7 +47,7 @@ public sealed partial class SimulationEngine
         {
             if (VehicleLogistics(r.Vehicle) is not { } l || l.Owner != r.Owner || r.Stop < 0 || r.Stop >= r.Plan.Stops.Length ||
                 r.WaitingSince<0 || r.WaitingSince>Tick || r.IdleSince<0 || r.IdleSince>Tick ||
-                r.DeliveredVolume<0 || r.TotalPay<0 || r.EmergencyTrips<0 || r.Operation < 0 || r.Operation >= r.Plan.Stops[r.Stop].Actions.Length || r.Queued > Tick || r.Work < 0 ||
+                r.RoadUnits<0 || r.DeliveredVolume<0 || r.TotalPay<0 || r.EmergencyTrips<0 || r.Operation < 0 || r.Operation >= r.Plan.Stops[r.Stop].Actions.Length || r.Queued > Tick || r.Work < 0 ||
                 r.Handled < 0 || r.Goal < r.Handled || l.Trip != null || _vehicles[r.Vehicle].Driver != 0)
                 throw new CheckpointException("InvalidItinerary");
             ValidateItinerary(l,r.Plan,false);

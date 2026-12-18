@@ -45,6 +45,8 @@ public sealed partial class SimulationEngine
         if (!TradeRules.Available(EconomyRules.FreeTrade, action.Kind)) return new(reach, [], "NotAvailable");
         if (EconomyRules.FreeTrade && (action.Kind is ActionKind.BuyVehicle or ActionKind.BuyImport or ActionKind.BuyHandcart
             or ActionKind.BuyPlot or ActionKind.ReservePlot or ActionKind.BuyResource or ActionKind.LeaseResource or ActionKind.AssignVehicle ||
+            Automated&&action.Kind==ActionKind.SetWage&&_logistics.TryGetValue(action.Group.Value,out var ownLine)&&
+                ownLine.Owner==actor.Id&&ownLine.VehicleId>0 ||
             action.Kind == ActionKind.UpgradeBuilding && _buildings.GetValueOrDefault(action.Building.Value)?.Type.Kind == BuildingKind.Shop))
             reach = ActionReach.Remote;
         string equipmentReason=MobileEquipmentAccess(actor,action);
