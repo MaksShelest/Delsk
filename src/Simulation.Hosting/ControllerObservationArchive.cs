@@ -12,7 +12,7 @@ internal record ControllerObservationArchive(int Version,string[] Properties,Obs
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string[][]? Shapes=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] long[]? SampleTicks=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] int[]? SampleValues=null);
-internal sealed class ControllerObservationPool
+internal sealed partial class ControllerObservationPool
 {
     private static readonly PropertyInfo[] DeclarationOrder = typeof(ControllerObservation).GetProperties(BindingFlags.Instance | BindingFlags.Public)
         .Where(p => p.CanRead && p.SetMethod?.IsPublic == true).ToArray();
