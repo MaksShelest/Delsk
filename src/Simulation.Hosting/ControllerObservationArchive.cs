@@ -40,38 +40,46 @@ internal sealed class ControllerObservationPool
     private readonly List<int> _sampleValues=[];
     internal int Count=>_turns.Count;
     internal ControllerTurn? Last(long actor)=>_last.GetValueOrDefault(actor);
-    private ImmutableArray<CapitalOfferView> _offers;
-    private int[] _offerNodes = [];
-    private int _offerRoot;
+    private readonly PublicRows<CapitalOfferView> _offers = new();
+    private readonly PublicRows<PlotView> _plots = new();
+    private readonly PublicRows<ResourceSiteView> _resources = new();
 
-    // Только последнее публичное поле этого архива. Равенство включает все
-    // значения записи, в том числе изменения старого заказа на прежнем месте.
-    private int AddOffers(ImmutableArray<CapitalOfferView> offers, SessionMeasurements? profile)
+    private sealed class PublicRows<T>
     {
-        if (!_offers.IsDefault && offers.AsSpan().SequenceEqual(_offers.AsSpan()))
+        private ImmutableArray<T> _rows;
+        private int[] _rowNodes = [];
+        private int _rowRoot;
+
+        // Только последнее публичное поле этого архива. Равенство включает все
+        // значения записи, в том числе изменения старого заказа на прежнем месте.
+        internal int Add(ObservationGraph graph, ImmutableArray<T> rows, SessionMeasurements? profile)
         {
-            profile?.Count("offers-reused", offers.Length);
-            return _offerRoot;
+            if (!_rows.IsDefault && rows.AsSpan().SequenceEqual(_rows.AsSpan()))
+            {
+                profile?.Count("offers-reused", rows.Length);
+                return _rowRoot;
+            }
+            var nodes = new int[rows.Length];
+            int written = 0;
+            for (int i = 0; i < rows.Length; i++)
+            {
+                if (i < _rowNodes.Length && EqualityComparer<T>.Default.Equals(rows[i],_rows[i])) { nodes[i] = _rowNodes[i]; continue; }
+                var mark = profile?.Start() ?? default;
+                string json = JsonSerializer.Serialize(rows[i], SimulationJson.Options);
+                profile?.End("offer-serialize", mark);
+                profile?.Count("offer-chars", json.Length);
+                mark = profile?.Start() ?? default;
+                nodes[i] = graph.AddJson(json);
+                profile?.End("offer-graph", mark);
+                written++;
+            }
+            profile?.Count("offers-reused", rows.Length - written);
+            profile?.Count("offers-written", written);
+            _rows = rows;
+            _rowNodes = nodes;
+            return _rowRoot = graph.AddArray(nodes);
         }
-        var nodes = new int[offers.Length];
-        int written = 0;
-        for (int i = 0; i < offers.Length; i++)
-        {
-            if (i < _offerNodes.Length && offers[i] == _offers[i]) { nodes[i] = _offerNodes[i]; continue; }
-            var mark = profile?.Start() ?? default;
-            string json = JsonSerializer.Serialize(offers[i], SimulationJson.Options);
-            profile?.End("offer-serialize", mark);
-            profile?.Count("offer-chars", json.Length);
-            mark = profile?.Start() ?? default;
-            nodes[i] = _graph.AddJson(json);
-            profile?.End("offer-graph", mark);
-            written++;
-        }
-        profile?.Count("offers-reused", offers.Length - written);
-        profile?.Count("offers-written", written);
-        _offers = offers;
-        _offerNodes = nodes;
-        return _offerRoot = _graph.AddArray(nodes);
+
     }
 
     internal ControllerTurn Add(ControllerTurn turn, SessionMeasurements? profile = null)
@@ -83,8 +91,20 @@ internal sealed class ControllerObservationPool
             var mark = profile?.Start() ?? default;
             if (property.Name == nameof(ControllerObservation.CapitalOffers) && !turn.Observation.CapitalOffers.IsDefault)
             {
-                fields[i] = AddOffers(turn.Observation.CapitalOffers, profile);
+                fields[i] = _offers.Add(_graph,turn.Observation.CapitalOffers,profile);
                 profile?.End("field-total-CapitalOffers", mark);
+                continue;
+            }
+            if (property.Name == nameof(ControllerObservation.Plots) && !turn.Observation.Plots.IsDefault)
+            {
+                fields[i] = _plots.Add(_graph,turn.Observation.Plots,null);
+                profile?.End("field-total-Plots",mark);
+                continue;
+            }
+            if (property.Name == nameof(ControllerObservation.Resources) && !turn.Observation.Resources.IsDefault)
+            {
+                fields[i] = _resources.Add(_graph,turn.Observation.Resources,null);
+                profile?.End("field-total-Resources",mark);
                 continue;
             }
             bool map = property.Name == nameof(ControllerObservation.Map);

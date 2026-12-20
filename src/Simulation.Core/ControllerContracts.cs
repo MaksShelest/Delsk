@@ -140,6 +140,15 @@ public sealed partial class SimulationEngine
             CopyEquipmentCatalog().Select(t => new ControllerEquipmentType(t.Id, t.ItemId, [.. t.Levels], t.Items)).ToImmutableArray(),
             [.. _config.ResourceNodes], [.. _config.Items], [.. _config.Recipes]);
 
+    private ControllerMap? _lastControllerMap;
+    private static bool SameNavigation(ControllerMap a, ControllerMap b) =>
+        a.BlockedCells.AsSpan().SequenceEqual(b.BlockedCells.AsSpan()) &&
+        a.MovementCorridor.AsSpan().SequenceEqual(b.MovementCorridor.AsSpan()) &&
+        a.MovementPublicRoad.AsSpan().SequenceEqual(b.MovementPublicRoad.AsSpan()) &&
+        a.MovementRestrictedTurns.AsSpan().SequenceEqual(b.MovementRestrictedTurns.AsSpan()) &&
+        (a with { BlockedCells=b.BlockedCells, MovementCorridor=b.MovementCorridor,
+            MovementPublicRoad=b.MovementPublicRoad, MovementRestrictedTurns=b.MovementRestrictedTurns }) == b;
+
     public ControllerObservation ObserveController(ParticipantId actor,bool economicPlanning=false)
     {
         ObservationBoundary?.Invoke("begin", actor.Value);
@@ -160,12 +169,15 @@ public sealed partial class SimulationEngine
                 catalog.Items, catalog.Recipes, moveTicks, _config.HarvestTicksPerUnit, _config.TradeWindowTicks,
                 UsesAcceleratedMovement?Movement.SpeedDivisor:0, navigation?.Corridor??default, navigation?.Public??default,
                 navigation?.Restricted??default, Movement.Version==2?Movement:null, _config.Economy?.VehicleControl);
+            // Участки, стройки, стены и проезды проверяются заново до переиспользования карты.
+            if (_lastControllerMap is { } prior && SameNavigation(map,prior)) map = prior;
+            else _lastControllerMap = map;
             if (_controllerBatchView is not null) _controllerBatchMap = map;
         }
         var result = new ControllerObservation(o.Tick, o.Participant, o.Account,
             o.OwnInventories.Select(i => new ControllerInventory(i.Id, i.Position, i.Capacity,
                 i.OccupiedVolume, i.ReservedCapacity, [.. i.Stock])).ToImmutableArray(),
-            [.. o.OwnEnterprises], _controllerBatchOffers ?? o.CapitalOffers.ToImmutableArray(), [.. o.Plots],
+            [.. o.OwnEnterprises], _controllerBatchOffers ?? o.CapitalOffers.ToImmutableArray(), _controllerBatchPlots ?? [.. o.Plots],
             o.OwnBuildings.Select(b => new ControllerBuilding(b.Id, b.TypeId, b.Kind, b.Level,
                 b.Position, [.. b.Footprint], b.InputId, b.OutputId)).ToImmutableArray(),
             catalog.Buildings,

@@ -36,6 +36,7 @@ internal sealed class EconomySamples
         if (!force && tick != 1 && tick % 30 != 0 && tick != _measurementTick) return;
         Write();
     }
+    public long LastTick => _last;
     public void Finish()
     {
         if (_session.Engine.Tick != _last) Maybe(true);

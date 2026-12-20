@@ -11,7 +11,8 @@ public record RecordedCommand(long SubmittedAtTick, ParticipantId AuthenticatedA
 /// </summary>
 public record TickSample(long Tick, long ParticipantCashMinor, long WageExpenseMinor,
     [property: JsonPropertyName("energyExpenseMinor")] long TreasuryBalanceMinor,
-    long Harvested, long Produced, long Exported, string StateHash, long Population, long Unemployed);
+    long Harvested, long Produced, long Exported, string StateHash, long Population, long Unemployed,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] long? PublicJobs=null);
 public record LaborSample(long Tick, EmploymentView[] EmploymentGroups);
 
 /// <summary>Common adapter for console and future client. The core owns every game rule.</summary>
@@ -94,7 +95,7 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
             Engine.ResearchPayrollMinor,
             state.Accounts.Single(a => a.Kind == "Treasury").BalanceMinor,
             state.Flows.Sum(f => f.Harvested), state.Flows.Sum(f => f.Produced),
-            state.Flows.Sum(f => f.Exported), MeasuredStateHash(state), state.Population, state.Unemployed));
+            state.Flows.Sum(f => f.Exported), MeasuredStateHash(state), state.Population, state.Unemployed, Engine.ResearchPublicJobs));
         _laborSamples.Add(new(state.Tick, state.EmploymentGroups));
         SampleControllers(state);
         StateSampled?.Invoke(state);

@@ -77,10 +77,20 @@ def augment(data, source):
                 or sum(v['stockoutTicks'] for v in row['imports'].values()) != row['importStockoutTicks']):
             raise ValueError('Несогласованные измерения города')
         payroll += output['payrollMinor']
-        if row['cityDemand'] and (row['earnedMinor'] != payroll
+        public, expired = row.get('publicIncomeMinor'), row.get('expiredMinor')
+        if window.get('publicStaffTicks') is not None:
+            if any(type(n) is not int or n < 0 for n in (public, expired)):
+                raise ValueError('Нет полного учёта четырёх секторов и бюджета')
+            if any(row[k] < (previous.get(k) or 0) for k in ('publicIncomeMinor','expiredMinor')):
+                raise ValueError('Нарушена монотонность выплат или истёкших средств')
+            output.update(publicIncomeMinor=public, expiredMinor=expired)
+            facts.update(publicIncomeMinor=public, expiredMinor=expired)
+        elif public is not None or expired is not None:
+            raise ValueError('Нет измерения общественной занятости')
+        if row['cityDemand'] and (row['earnedMinor'] != payroll + (public or 0)
                 or row['earnedMinor'] != row['residentPaidMinor'] + row['wageBalanceMinor']
                 or row['fundedMinor'] + row['incomeOutsideBudgetMinor'] > row['earnedMinor']
-                or row['fundedMinor'] != row['residentPaidMinor'] + row['budgetMinor']
+                or row['fundedMinor'] != row['residentPaidMinor'] + row['budgetMinor'] + (expired or 0)
                 or row['need'] != row['residentConsumed'] + row['aidConsumed'] + row['unmet'] + row['missed']
                 or row['aidPurchased'] != row['aidConsumed'] + row['reserve']):
             raise ValueError('Не сходятся доходы или продовольствие')

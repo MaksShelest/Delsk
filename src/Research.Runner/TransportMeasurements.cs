@@ -65,12 +65,46 @@ internal sealed class TransportMeasurements
     public Dictionary<long,PriorHaul> Last { get; init; } = [];
     public long Cursor { get; set; }
 
+    [System.Text.Json.Serialization.JsonIgnore] internal HashSet<long> Handling { get; } = [];
+    [System.Text.Json.Serialization.JsonIgnore] internal HashSet<long> Completed { get; } = [];
+    public Dictionary<long,MeasuredCycle> Open { get; init; } = [];
+    public List<MeasuredCycle> Cycles { get; init; } = [];
+
+    // Суммируем реально оплаченные тики, в том числе RouteWages ПОСЛЕ
+    // RouteCompleted на том же тике. Журнал и баланс симуляции остаются прежними.
+    private void RecordCycles(SimulationEvent[] rows, long tick)
+    {
+        foreach (var e in rows)
+        {
+            if (e.Type == "RouteConfigured" || e.Type == "RouteCancelled")
+            {
+                if (Open.Remove(e.EntityId,out var previous) && previous.HasActivity)
+                    Cycles.Add(previous with { End=tick, Status="interrupted" });
+                if (e.Type=="RouteConfigured")
+                    Open[e.EntityId]=new(e.EntityId,e.ActorId!.Value.Value,e.Quantity,tick);
+            }
+            else if (Open.TryGetValue(e.EntityId,out var cycle))
+            {
+                switch (e.Type)
+                {
+                    case "RouteWages": cycle.Wages+=e.AmountMinor; break;
+                    case "RouteLoaded": cycle.Loaded+=e.Quantity; break;
+                    case "RouteUnloaded": cycle.Delivered+=e.Quantity; break;
+                    case "RouteSold": cycle.Sold+=e.Quantity; break;
+                    case "RouteCompleted": cycle.End=tick; cycle.Status="completed"; break;
+                }
+            }
+        }
+    }
+
     public CommunityHistory City {get;init;}=new();
     public void Sample(SimulationEngine engine, WorldView world, IEnumerable<MovementStatus> traffic)
     {
+        Handling.Clear(); Completed.Clear();
         if(world.Tick%100==0)City.Take(engine,world);
         var rows = engine.EventsSince(Cursor);
         Cursor = engine.HistoryCounts.Events;
+        RecordCycles(rows,world.Tick);
         if (engine.InspectFleet() is not {} fleet || fleet.Vehicles.IsDefaultOrEmpty) return;
         long start = (world.Tick-1)/100*100;
         foreach (var vehicle in fleet.Vehicles)
@@ -82,8 +116,12 @@ internal sealed class TransportMeasurements
             var line = world.Logistics.FirstOrDefault(l => l.VehicleId == id);
             var run = engine.ActiveRoute(id);
             var prior = Last.GetValueOrDefault(id);
+            if (run is not null && !Open.ContainsKey(run.Id))
+                Open[run.Id]=new(run.Id,run.Owner,id,world.Tick) { Partial=true };
             long trip = line?.Trip?.Id ?? 0;
             long route = run?.Id ?? (trip != 0 ? line!.Id.Value : 0);
+            if (run == null && rows.FirstOrDefault(e=>e.Type=="RouteCompleted" &&
+                Open.GetValueOrDefault(e.EntityId)?.Vehicle==id) is { } closed) route=closed.EntityId;
             if (route == 0 && prior != null && rows.Any(e => e.EntityId == prior.Route && e.Type == "RouteCompleted" ||
                 e.EntityId == prior.Trip && e.Type == "LogisticsTripCompleted")) route = prior.Route;
             string state = run?.Paused == true ? "UserPaused" : run?.State ?? line?.Trip?.State ?? (vehicle.Driver != 0 ? "Personal" : "Parked");
@@ -120,6 +158,7 @@ internal sealed class TransportMeasurements
                 if (e.EntityId == 0 || e.EntityId != route && e.EntityId != trip && e.EntityId != prior?.Trip) continue;
                 switch(e.Type)
                 {
+                    case "RouteLoaded": case "RouteUnloaded": Handling.Add(id); break;
                     case "RouteDeparture": w.Depart(e.Quantity,e.AmountMinor,e.Quantity == 0 ? "Empty" : "MultiStop"); break;
                     case "UrgentDispatch": ++w.UrgentTrips; break;
                     case "RouteStop": ++w.Stops; break;
@@ -127,7 +166,26 @@ internal sealed class TransportMeasurements
                     case "RouteWages": case "LogisticsWagesPaid": w.Payroll += e.AmountMinor; break;
                 }
             }
+            if (Open.TryGetValue(route,out var cycle) && cycle.End==world.Tick)
+            {
+                Cycles.Add(cycle);
+                Completed.Add(id);
+                Open.Remove(route);
+                if (run!=null) Open[run.Id]=new(run.Id,run.Owner,id,world.Tick+1);
+            }
             Last[id] = new(cargo.Position,cargo.OccupiedVolume,route,trip,state,movement.Replans);
         }
     }
+}
+
+internal sealed record MeasuredCycle(long Route,long Actor,long Vehicle,long Start)
+{
+    public long? End { get; set; }
+    public string Status { get; set; }="open";
+    public bool Partial { get; set; }
+    public long Wages { get; set; }
+    public long Loaded { get; set; }
+    public long Delivered { get; set; }
+    public long Sold { get; set; }
+    internal bool HasActivity => Wages!=0 || Loaded!=0 || Delivered!=0 || Sold!=0;
 }

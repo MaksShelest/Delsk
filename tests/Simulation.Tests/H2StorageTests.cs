@@ -34,7 +34,7 @@ public class H2StorageTests
     internal static string Wrap(JsonObject payload)
     {
         using var compressed=new MemoryStream();using(var zip=new GZipStream(compressed,CompressionLevel.Fastest,true))zip.Write(Encoding.UTF8.GetBytes(payload.ToJsonString()));
-        string data=Convert.ToBase64String(compressed.ToArray());return JsonSerializer.Serialize(new{formatVersion=2,payloadJson=data,sha256=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(data)))},SimulationJson.Options);
+        string data=Convert.ToBase64String(compressed.ToArray());return JsonSerializer.Serialize(new{formatVersion=CheckpointStore.FormatVersion,payloadJson=data,sha256=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(data)))},SimulationJson.Options);
     }
     [Fact]public void ActualH1Session3ConvertsStorageAndKeepsGoldenWorldReplayAndEveryObservation()
     {

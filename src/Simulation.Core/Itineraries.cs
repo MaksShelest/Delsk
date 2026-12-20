@@ -50,13 +50,14 @@ public sealed partial class SimulationEngine
                 r.RoadUnits<0 || r.DeliveredVolume<0 || r.TotalPay<0 || r.EmergencyTrips<0 || r.Operation < 0 || r.Operation >= r.Plan.Stops[r.Stop].Actions.Length || r.Queued > Tick || r.Work < 0 ||
                 r.Handled < 0 || r.Goal < r.Handled || l.Trip != null || _vehicles[r.Vehicle].Driver != 0)
                 throw new CheckpointException("InvalidItinerary");
-            ValidateItinerary(l,r.Plan,false);
+            try { ValidateItinerary(l,r.Plan,false); }
+            catch (RuleViolation ex) { throw new CheckpointException(ex.ReasonCode,ex); }
             if (r.Work >= _items[r.Plan.Stops[r.Stop].Actions[r.Operation].Item].UnitVolume)
                 throw new CheckpointException("InvalidHandling");
         }
     }
 
-    private bool PermittedStop(long owner,CargoAction a)
+    private bool PermittedStop(long owner,CargoAction a, LogisticsState? restoring = null, Itinerary? installed = null)
     {
         if (!_items.ContainsKey(a.Item) || a.Units < 0) return false;
         if (a.Inventory == 0) return !a.Load && _config.CapitalDemand != null;
@@ -72,7 +73,14 @@ public sealed partial class SimulationEngine
         if (b.Type.Kind != BuildingKind.Production) return true;
         if (a.Load) return b.Output == inv.Id && b.Type.Levels.SelectMany(x => x.UnlockedRecipes)
             .Any(id => _config.Recipes.Any(recipe => recipe.Id == id && recipe.OutputItem == a.Item));
-        return b.Input == inv.Id && ProductionUses(_enterprises[b.Id],a.Item);
+        if (b.Input != inv.Id) return false;
+        if (ProductionUses(_enterprises[b.Id],a.Item)) return true;
+        // Принятый план переживает смену рецепта. Доказательство относится к тому же
+        // владельцу, машине и полному плану. На установке и при выгрузке льготы нет.
+        return restoring is not null && installed is not null &&
+            _seenCommands.Values.Any(c => c.ActorId.Value == owner && c.Action.Kind == ActionKind.SetItinerary &&
+                c.Action.VehicleId == restoring.VehicleId && c.Action.Route is { } plan &&
+                _results.GetValueOrDefault(c.CommandId)?.Status == ResultStatus.Accepted && Itinerary.Same(plan,installed));
     }
 
     private void ValidateItinerary(LogisticsState l, Itinerary p, bool paths)
@@ -89,7 +97,7 @@ public sealed partial class SimulationEngine
         foreach (var stop in p.Stops)
         {
             if (stop is null || stop.Actions.IsDefault || stop.Actions.Length is < 1 or > 10 ||
-                stop.Actions.Any(a => a is null || !PermittedStop(l.Owner,a)) ||
+                stop.Actions.Any(a => a is null || !PermittedStop(l.Owner,a,paths ? null : l,p)) ||
                 stop.Actions.DistinctBy(a => (a.Inventory,a.Item,a.Load)).Count() != stop.Actions.Length)
                 throw new RuleViolation("InvalidRoute");
             var at = StopCell(stop.Actions[0]);
@@ -162,6 +170,7 @@ public sealed partial class SimulationEngine
             {
                 if (VehicleCargo(v).Reservations.Count != 0) throw new RuleViolation("SalePending");
                 CancelTrafficRoute(v.Id);
+                CloseObservedRoute(old,false);
                 _runs.Remove(v.Id);
                 l.Enabled = l.InboundEnabled = false;
                 l.Reason = "UserPaused";
@@ -175,7 +184,7 @@ public sealed partial class SimulationEngine
         }
         if (VehicleCargo(v).Stock.Count > 0 || HasRoadProgress(Traffic(v.Id))) throw new RuleViolation("UnloadFirst");
         ValidateItinerary(l,a.Route,true);
-        if (old != null) CancelTrafficRoute(v.Id);
+        if (old != null) { CancelTrafficRoute(v.Id); CloseObservedRoute(old,false); }
         l.Queue.Clear();
         l.Destination = l.InboundSource = l.Contract = 0;
         l.Enabled = true;

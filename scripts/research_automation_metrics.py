@@ -108,6 +108,12 @@ class Automation:
                     r[k]=sum(w[k] for w in rows)
             if r.get('distance'):
                 r['emptyShare']=r['empty']/r['distance']
+            if r.get('potential'):
+                r['allDistanceShare']=r['work']/r['potential']
+            if 'routeCycles' in diag and not diag.get('legacyThrough') and not any(
+                    c.get('partial') and c['vehicle']==truck for c in diag['routeCycles']):
+                r['productiveCycles']=sum(c['vehicle']==truck and c['status']=='completed' and c['delivered']>0
+                                          for c in diag['routeCycles'])
             if 'emptyCapacityDistance' in r and r['potential']>r['emptyCapacityDistance']:
                 r['loadedShare']=r['work']/(r['potential']-r['emptyCapacityDistance'])
             trucks.append(r)

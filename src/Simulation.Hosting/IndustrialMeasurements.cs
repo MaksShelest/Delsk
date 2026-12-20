@@ -23,6 +23,7 @@ internal sealed class IndustrialWindow(long startTick)
     public Dictionary<long, ProductionFlow> Production { get; init; } = [];
     public LivingWindow? Living { get; set; }
     public long PopulationTicks { get; set; }
+    public long? PublicStaffTicks { get; set; }
     public long UnemployedTicks { get; set; }
     public long NetRecruitment { get; set; }
     public long OpenVacancyTicks { get; set; }
@@ -63,6 +64,7 @@ internal sealed class IndustrialActor
     public long StarvedWithStock {get;set;}
     public long StarvedNoTruck {get;set;}
     public Dictionary<string, long> MissingItems { get; init; } = [];
+    public long OwnerIdleTicks { get; set; }
     public long OwnerTravelTicks { get; set; }
     public long OwnerLoadedTicks { get; set; }
     public long OwnerDrivingTicks { get; set; }
@@ -208,6 +210,11 @@ internal sealed class IndustrialMeasurements
         var actors = window.Actors;
         window.PopulationTicks += world.Population;
         window.UnemployedTicks += world.Unemployed;
+        if (_engine.ResearchPublicJobs is { } jobs)
+        {
+            if (tick==window.StartTick+1) window.PublicStaffTicks=0;
+            window.PublicStaffTicks+=jobs;
+        }
         if (world.EmploymentGroups.Length != 0)
         {
             var vacancies = _engine.InspectLaborDemand();
@@ -246,7 +253,7 @@ internal sealed class IndustrialMeasurements
             var account = world.Accounts.First(a => a.Id == person.AccountId);
             row.CashMinor = account.BalanceMinor;
             row.AvailableMinor = account.AvailableMinor;
-            if (!person.Busy) continue;
+            if (!person.Busy) { row.OwnerIdleTicks++; continue; }
             if (person.Destination is not null)
             {
                 row.OwnerTravelTicks++;

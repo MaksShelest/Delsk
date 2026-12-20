@@ -1,0 +1,18 @@
+{
+  "tick": 50000,
+  "stateHash": "ff0c778f098393151087dc1e453a9553015001da3169a1e5b6e685f18fbb26a5",
+  "controllerStateHash": "de56e635fbe7853303d7565308a83735e0d003fab513bba2760bd3eec1979ad3",
+  "matchedFiles": {
+    "metrics.csv": "6eb9377ff0d02dd8e271962eba930d9f35afff988468ef49b6932a3a96db6c80",
+    "labor.csv": "b6dc94ed3789f4f2e59dc02210b2b98981223fd2d828c79c3d33f41fb78dff81",
+    "events.jsonl": "4e212fc1efdc66833b9c91ccc8307bce712607417b5c265f74172d14f0188a83",
+    "public-events.jsonl": "341cbf885880bbea11635ee8e8f6403ea20fd41b1c70abdf1ffe0524ad42aa74",
+    "ledger.jsonl": "43fa9545766fc320a04103b18c911c9b55c092a03f5e15bf3416214871170b37",
+    "commands.jsonl": "00accfbc560e8821d6087106821ca03a5e476dae715eff0befaa659e83adc77b",
+    "agents.csv": "6cf741299f8afbab41b0a005a7484dc6073513cd41beb0603a0376bf57b042d5",
+    "final-state.json": "5ea00155386025c064c0534a1c418ea8b0ad5089ac88d452af327594d7f47520",
+    "decisions.jsonl.gz": "a48428c1a253337ee5922e49686ed6e9d7c867c19df7f1e14a9bb750853ea6df"
+  },
+  "from": 49000,
+  "differingDiagnostics": []
+}

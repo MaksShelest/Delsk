@@ -19,6 +19,7 @@ public sealed partial class SimulationEngine
     }
     // Один публичный срез на барьер. Работы и трафик фильтруются в RoadsOf отдельно для каждого владельца.
     private ControllerMap? _controllerBatchMap;
+    private ImmutableArray<PlotView>? _controllerBatchPlots;
     private RoadsState? _controllerBatchRoads;
     private ImmutableArray<Cell>? _controllerBatchWalls;
     private WorldView? _controllerBatchView;
@@ -36,6 +37,7 @@ public sealed partial class SimulationEngine
         {
             ObservationBoundary?.Invoke("begin", 0);
             _controllerBatchView=Inspect();
+            _controllerBatchPlots=[.._controllerBatchView.Plots];
             _controllerBatchRoads=InspectRoads();
             _controllerBatchWalls=BlockedCells();
             _controllerBatchOffers = _controllerBatchView.CapitalOffers.ToImmutableArray();
@@ -53,6 +55,6 @@ public sealed partial class SimulationEngine
             return results;
         }
         finally
-        {_checkedRoutes.Clear();_controllerBatchNavigation=null;_controllerBatchView=null;_controllerBatchRoads=null;_controllerBatchWalls=null;_controllerBatchMap=null;_controllerBatchOffers=null;_controllerBatchEconomy=null;_controllerBatchPrices=null;_controllerBatchHistory=null;_controllerBatchResources=null;_controllerBatchParcels=null;}
+        {_checkedRoutes.Clear();_controllerBatchNavigation=null;_controllerBatchView=null;_controllerBatchRoads=null;_controllerBatchWalls=null;_controllerBatchMap=null;_controllerBatchPlots=null;_controllerBatchOffers=null;_controllerBatchEconomy=null;_controllerBatchPrices=null;_controllerBatchHistory=null;_controllerBatchResources=null;_controllerBatchParcels=null;}
     }
 }

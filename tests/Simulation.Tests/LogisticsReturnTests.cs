@@ -43,7 +43,7 @@ public class LogisticsReturnTests
         };
         var parent = At(68, d);
         var session = JsonSerializer.Deserialize<SavedSession>(parent.CreateSessionJson(), SimulationJson.Options)!;
-        var world = JsonSerializer.Deserialize<WorldCheckpoint>(session.WorldJson, SimulationJson.Options)!;
+        var world = JsonSerializer.Deserialize<WorldCheckpoint>(session.WorldJson!, SimulationJson.Options)!;
         var config = d with { Id = "controlled-late-return-fork", Delivery = d.Delivery! with { ContractTtlTicks = ttl } };
         var engine = new SimulationEngine(config);
         world = world with { Config = config, ConfigHash = engine.ConfigHash,

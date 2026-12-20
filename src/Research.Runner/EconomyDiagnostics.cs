@@ -58,7 +58,7 @@ internal sealed class EconomyDiagnostics : IDisposable
     private sealed record RecoverySnapshot(int Version, long StartingTick, long Tick, string StateHash, long ObservedTicks,
         long PreviousOutput, UnitSnapshot[] Units, PhaseSnapshot[] Phases,
         MovementReport? Movement = null, long MotionStart = 0, Dictionary<long, VehicleActivity>? Vehicles = null,
-        Dictionary<long, long>? CartTicks = null, IndustrialHistory? Industrial = null, TransportMeasurements? Freight = null);
+        Dictionary<long, long>? CartTicks = null, IndustrialHistory? Industrial = null, TransportMeasurements? Freight = null, long? LegacyThrough = null);
 
     private readonly TransportMeasurements _freight = new();
 
@@ -68,6 +68,7 @@ internal sealed class EconomyDiagnostics : IDisposable
     private readonly Dictionary<Unit, History> _histories = [];
     private readonly Dictionary<ElectionMode, Phase> _phases = [];
     private readonly long _startingTick;
+    private readonly long? _legacyThrough;
     private readonly MovementMonitor _movement = new();
     private readonly long _motionStart;
     private readonly Dictionary<long, VehicleActivity> _vehicles = [];
@@ -90,9 +91,13 @@ internal sealed class EconomyDiagnostics : IDisposable
         {
             var snapshot = JsonSerializer.Deserialize<RecoverySnapshot>(
                 File.ReadAllText(RecoveryPath(checkpoint, session.Engine.Tick)), SimulationJson.Options);
-            if (snapshot is null || snapshot.Version != 1 || snapshot.Tick != session.Engine.Tick ||
+            if (snapshot is null || snapshot.Version is not (1 or 2) || snapshot.Tick != session.Engine.Tick ||
                 snapshot.StateHash != session.Engine.ComputeStateHash() || snapshot.StartingTick + snapshot.ObservedTicks != snapshot.Tick)
                 throw new InvalidDataException("RecoveryEconomyDiagnosticsMismatch");
+            // В версии 1 отсутствовали счётчики автопланов и общественных рабочих мест.
+            // Переходные файлы с этими полями распознаём по наличию самих измерений.
+            _legacyThrough = snapshot.Version==1 && snapshot.Industrial?.Windows.LastOrDefault()?.PublicStaffTicks==null
+                && session.Engine.EconomyRules.Industry!=null ? snapshot.Tick : snapshot.LegacyThrough;
             savedHistory = snapshot.Industrial;
             _startingTick = snapshot.StartingTick;
             _observedTicks = snapshot.ObservedTicks;
@@ -132,12 +137,12 @@ internal sealed class EconomyDiagnostics : IDisposable
     public void CaptureRecovery(string checkpoint)
     {
         var engine = _session.Engine;
-        var snapshot = new RecoverySnapshot(1, _startingTick, engine.Tick, engine.ComputeStateHash(), _observedTicks, _previousOutput,
+        var snapshot = new RecoverySnapshot(2, _startingTick, engine.Tick, engine.ComputeStateHash(), _observedTicks, _previousOutput,
             _histories.Select(row => new UnitSnapshot(row.Key, row.Value.First, row.Value.Last, row.Value.Previous,
                 row.Value.AdvancedTicks, row.Value.TicksByReason, row.Value.Idle, row.Value.PersonalTicks)).ToArray(),
             _phases.Select(row => new PhaseSnapshot(row.Key, row.Value.Ticks, row.Value.WorkshopTicks, row.Value.AdvancedWorkshopTicks,
                 row.Value.EmployedTicks, row.Value.OutputUnits, row.Value.TicksByReason)).ToArray(),
-            _movement.Capture(), _motionStart, _vehicles, _cartTicks, _industrial.History, _freight);
+            _movement.Capture(), _motionStart, _vehicles, _cartTicks, _industrial.History, _freight, _legacyThrough);
         string path = RecoveryPath(checkpoint, engine.Tick);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(snapshot, SimulationJson.Options));
@@ -153,8 +158,10 @@ internal sealed class EconomyDiagnostics : IDisposable
 
     private void OnState(WorldView state)
     {
+        var mark=_session.Measurements?.Start()??default;
         Observe(state, count: true);
         _industrial.Sample(state);
+        _session.Measurements?.End("economy-observation",mark);
     }
 
     private void ObserveTransport(WorldView state, bool count)
@@ -184,7 +191,9 @@ internal sealed class EconomyDiagnostics : IDisposable
                 // При замене машины на линии не приписываем ей рейсы прежнего транспорта.
                 long trips = line is null ? 0 : line.CompletedTrips - _completedTrips.GetValueOrDefault(line.Id.Value);
                 activity.AutomaticTrips += trips;
-                bool handled = !moved && (line?.Trip?.Freight?.LastWorkedTick == state.Tick || trips > 0);
+                bool handled = _freight.Handling.Contains(item.Id) ||
+                    !moved && (line?.Trip?.Freight?.LastWorkedTick == state.Tick ||
+                        trips > 0 && !_freight.Completed.Contains(item.Id));
                 if (handled) activity.HandlingTicks++;
                 activity.Idle.Sample(moved || handled, item.Reason == "Idle" ? line?.ReasonCode ?? "Parked" : item.Reason);
             }
@@ -249,6 +258,7 @@ internal sealed class EconomyDiagnostics : IDisposable
         }
     }
 
+    public long ObservedThrough => _startingTick+_observedTicks;
     public void Write(string status)
     {
         var state = _session.Engine.Inspect();
@@ -259,9 +269,11 @@ internal sealed class EconomyDiagnostics : IDisposable
         var waiting = retail?.Values.SelectMany(r=>r.Waiting).ToLookup(r=>r.Shop);
         var data = new
         {
-            Version = 1, Status = status, StartingTick = _startingTick, state.Tick, ObservedTicks = _observedTicks,
+            Version = 1, MetricsVersion = 2, LegacyThrough = _legacyThrough, Status = status, StartingTick = _startingTick, state.Tick, ObservedTicks = _observedTicks,
             Industrial = _industrial.History,
             Transport = _freight.Windows.Values,
+            RouteCycles = _freight.Cycles, OpenCycles = _freight.Open.Values,
+            Availability = _freight.City.Inputs,
             Community = engine.EconomyRules.Industry==null ? null : _freight.City.Samples,
             Payments = engine.EconomyRules.Industry==null ? null : _freight.City.Payments,
             Routes = engine.EconomyRules.FreeTrade ? state.Logistics.Select(l=>engine.ActiveRoute(l.VehicleId)).OfType<RouteRun>() : null,

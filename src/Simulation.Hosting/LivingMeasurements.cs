@@ -19,6 +19,8 @@ internal sealed class LivingWindow
     public long Unmet { get; set; }
     public long ResidentPaidMinor { get; set; }
     public long AidPaidMinor { get; set; }
+    public long? PublicIncomeMinor { get; set; }
+    public long? ExpiredMinor { get; set; }
     public long EarnedMinor { get; set; }
     public long ResidentConsumed { get; set; }
     public long AidConsumed { get; set; }
@@ -125,6 +127,8 @@ internal sealed class LivingMeasurements
         row.Unmet = demand.Unmet;
         row.ResidentPaidMinor = demand.ResidentPaidMinor;
         row.AidPaidMinor = demand.AidPaidMinor;
+        row.PublicIncomeMinor = engine.ResearchPublicPay;
+        row.ExpiredMinor = engine.ResearchExpired;
         row.EarnedMinor = demand.EarnedMinor;
         row.ResidentConsumed = demand.ResidentConsumed;
         row.AidConsumed = demand.AidConsumed;

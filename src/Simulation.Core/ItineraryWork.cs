@@ -90,6 +90,7 @@ public sealed partial class SimulationEngine
             return r with { Stop = r.Stop-1, State = "UnloadFirst", Paused = true };
         ++l.DispatchCount;
         ++l.Completed;
+        CloseObservedRoute(r,true);
         Emit("RouteCompleted",r.Owner,r.Id,quantity:r.Cycles+1,money:r.Wages);
         return r with { Stop = 0, Cycles = r.Cycles+1, Wages = 0, Started = 0,
             State = r.Plan.Repeat ? "Departure" : "Completed" };
@@ -323,6 +324,7 @@ public sealed partial class SimulationEngine
             tx.Commit();
             RecordCollection(source.Id,action.Item,work.Units);
             Emit(action.Load ? "RouteLoaded" : "RouteUnloaded",r.Owner,r.Id,action.Item,work.Units,reason:store.Id.ToString());
+            if (!action.Load) ObserveUnload(r,store.Id,action.Item,work.Units);
             if(Automated&&!action.Load)r=r with {DeliveredVolume=r.DeliveredVolume+work.Units*unit};
             if (!action.Load && _shelves.Values.Any(s => _buildings[s.Shop].Input == store.Id && s.Item == action.Item))
                 Emit("ShelfReplenished",r.Owner,store.Id,action.Item,work.Units);

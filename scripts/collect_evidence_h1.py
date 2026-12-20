@@ -10,7 +10,7 @@ from full_economy_metrics import measure
 def checkpoint_bytes(path):
  if path.stat().st_size>64*1024*1024:raise ValueError('Checkpoint exceeds existing envelope limit')
  envelope=json.loads(path.read_text(encoding='utf-8'));size=0
- if envelope['formatVersion']!=2:return dict(fileBytes=path.stat().st_size,decodedBytes=None)
+ if envelope['formatVersion'] not in (2,3):return dict(fileBytes=path.stat().st_size,decodedBytes=None)
  with gzip.GzipFile(fileobj=io.BytesIO(base64.b64decode(envelope['payloadJson']))) as stream:
   for block in iter(lambda:stream.read(1024*1024),b''):
    size+=len(block)

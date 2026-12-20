@@ -133,6 +133,13 @@ public static class RunArtifacts
             Flows = "harvested, produced and exported are cumulative totals, not the tick delta.",
             CheckpointField = "Saved TickSample JSON keeps the historical name energyExpenseMinor. The value is the same Treasury balance."
         });
+        if (session.Engine.ResearchPublicJobs.HasValue)
+        {
+            using var jobs = new StreamWriter(Path.Combine(directory,"community-jobs.csv"),false,new UTF8Encoding(false));
+            jobs.WriteLine("tick,public_jobs");
+            foreach (var sample in session.Samples)
+                jobs.WriteLine(FormattableString.Invariant($"{sample.Tick},{sample.PublicJobs}"));
+        }
         using var labor = new StreamWriter(Path.Combine(directory, "labor.csv"), false, new UTF8Encoding(false));
         labor.WriteLine("tick,group_id,owner_id,headcount,capacity,wage_minor,attraction_wage_minor,target,ready,reason,credit,wage_per_100_minor,attraction_per_100_minor");
         foreach (var sample in session.LaborSamples)

@@ -1,0 +1,97 @@
+{
+  "M1": {
+    "tick": 7000,
+    "stateHash": "a60cf37166314997b528d28a437b6688d28b951a603816e5ccc8ac29bd636d57",
+    "sha256": "34257a2edd8c645bce24966339214142cb3c5002a3ceb222ba6c8bb11fa8072c",
+    "output": 4385,
+    "units": 576,
+    "volume": 1952,
+    "cycles": 79,
+    "wages": 13000,
+    "paidOnLastTick": 79,
+    "handlingTicks": 229,
+    "periods": 70,
+    "zipSeconds": 2.3821,
+    "configHash": "f1e033889b0be7412037c2928ae08657bb01645e6e1c564d3213731e04a3276a",
+    "controllerStateHash": "41698d1edf063b2ea4e32a14cd5d5c46ccd60c4dad32b1c00e138190ddaa7f23"
+  },
+  "M2": {
+    "tick": 7000,
+    "stateHash": "dfda252349a03e61bc92dd60a6484b31fe3615bd29a1b4412a0e10ae004b1121",
+    "sha256": "84ee6ab76add10ea1261c3a82751205ea78ece3fd5e5c77af67eb87f903c44d5",
+    "output": 4408,
+    "units": 1043,
+    "volume": 3194,
+    "cycles": 181,
+    "wages": 26100,
+    "paidOnLastTick": 181,
+    "handlingTicks": 413,
+    "periods": 70,
+    "zipSeconds": 2.5673,
+    "configHash": "55722169c48b0901738aa8185a1818bee3a5b8748f45d34f420572c615e52338",
+    "controllerStateHash": "2e8bf88e53729c25fd99bb2971fefb3e5a19df8b8c711d9dc08a28d4476f922f"
+  },
+  "K": [
+    {
+      "id": "single",
+      "ticks": 800,
+      "seconds": 15.794,
+      "world": "56b0880cfc14ad4a00acbc1c1a27589aa293848135472156e0e661f319571404",
+      "controllers": "5c60f9ac5838cf644248f8b44c478ba3239bc3b77f162bfd10dc3f587843e474"
+    },
+    {
+      "id": "parallel",
+      "ticks": 800,
+      "seconds": 15.501,
+      "world": "56b0880cfc14ad4a00acbc1c1a27589aa293848135472156e0e661f319571404",
+      "controllers": "5c60f9ac5838cf644248f8b44c478ba3239bc3b77f162bfd10dc3f587843e474"
+    },
+    {
+      "id": "measured",
+      "ticks": 800,
+      "seconds": 18.356,
+      "world": "56b0880cfc14ad4a00acbc1c1a27589aa293848135472156e0e661f319571404",
+      "controllers": "5c60f9ac5838cf644248f8b44c478ba3239bc3b77f162bfd10dc3f587843e474",
+      "diagnostics": "f3687262647b74e849f86c91981caff07dca08d6129248529e4ac3c47039ad1f"
+    },
+    {
+      "id": "save",
+      "ticks": 800,
+      "seconds": 17.677,
+      "world": "56b0880cfc14ad4a00acbc1c1a27589aa293848135472156e0e661f319571404",
+      "controllers": "5c60f9ac5838cf644248f8b44c478ba3239bc3b77f162bfd10dc3f587843e474",
+      "bytes": 451450,
+      "checkpointSeconds": 1.0298948999999986,
+      "diagnostics": "f3687262647b74e849f86c91981caff07dca08d6129248529e4ac3c47039ad1f"
+    },
+    {
+      "id": "load",
+      "ticks": 400,
+      "seconds": 12.397,
+      "world": "56b0880cfc14ad4a00acbc1c1a27589aa293848135472156e0e661f319571404",
+      "controllers": "5c60f9ac5838cf644248f8b44c478ba3239bc3b77f162bfd10dc3f587843e474",
+      "diagnostics": "f3687262647b74e849f86c91981caff07dca08d6129248529e4ac3c47039ad1f"
+    },
+    {
+      "id": "replay",
+      "ticks": 800,
+      "seconds": 7.005,
+      "world": "56b0880cfc14ad4a00acbc1c1a27589aa293848135472156e0e661f319571404",
+      "controllers": "8284481dad00c92ace1b6bdbfe7969873b2320519f7a9bd0f46e87cb543ceeec"
+    }
+  ],
+  "ticks": {
+    "base": 6000,
+    "after": 6000,
+    "long": 50000,
+    "resume": 1000,
+    "legacy": 1000,
+    "M1": 7000,
+    "M2": 7000,
+    "K": 4400,
+    "route": 154,
+    "periodic": 52,
+    "explicit": 11
+  },
+  "totalTicks": 82617
+}

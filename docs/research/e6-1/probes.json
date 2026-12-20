@@ -1,0 +1,109 @@
+{
+  "before": {
+    "steps": 77,
+    "configHash": "644a084108c5cace1dc3bd15afd75568b9bba2728543aba2ef9ea19eb4045543",
+    "failed": true,
+    "checkpoints": [
+      {
+        "Tick": 74,
+        "phase": "paused",
+        "recipe": "assemble_motor",
+        "state": "149d664c1834a975b1b6c16e4ca07eb9ead0067266fad20386cfb2c01f03b2ce",
+        "status": "ok",
+        "disk": "ok",
+        "diskTick": 74
+      },
+      {
+        "Tick": 75,
+        "phase": "unchanged",
+        "recipe": "assemble_motor",
+        "state": "ce3d9dd94c5ad6a24a19d5bb4283a4025ab381c5f1bb8cba5b57c35378494d33",
+        "status": "ok",
+        "disk": "ok",
+        "diskTick": 75
+      },
+      {
+        "Tick": 75,
+        "phase": "recipeChange",
+        "recipe": "make_spare",
+        "state": "cdec768687cac4d1b25c88754176b0aa57189c713056b5844061416a3dff37c0",
+        "status": "Simulation.Core.RuleViolation InvalidRoute",
+        "disk": "Simulation.Core.RuleViolation InvalidRoute",
+        "diskTick": 75
+      },
+      {
+        "Tick": 76,
+        "phase": "routeCancelled",
+        "recipe": "make_spare",
+        "state": "ad080896aaf4aa6c759995392d86c9126dc339f71d1731ed5d4f2ddd4c06b6dd",
+        "status": "ok",
+        "disk": "ok",
+        "diskTick": 76
+      }
+    ]
+  },
+  "after": {
+    "steps": 77,
+    "configHash": "644a084108c5cace1dc3bd15afd75568b9bba2728543aba2ef9ea19eb4045543",
+    "failed": false,
+    "checkpoints": [
+      {
+        "Tick": 74,
+        "phase": "paused",
+        "recipe": "assemble_motor",
+        "state": "149d664c1834a975b1b6c16e4ca07eb9ead0067266fad20386cfb2c01f03b2ce",
+        "status": "ok",
+        "disk": "ok",
+        "diskTick": 74
+      },
+      {
+        "Tick": 75,
+        "phase": "unchanged",
+        "recipe": "assemble_motor",
+        "state": "ce3d9dd94c5ad6a24a19d5bb4283a4025ab381c5f1bb8cba5b57c35378494d33",
+        "status": "ok",
+        "disk": "ok",
+        "diskTick": 75
+      },
+      {
+        "Tick": 75,
+        "phase": "recipeChange",
+        "recipe": "make_spare",
+        "state": "cdec768687cac4d1b25c88754176b0aa57189c713056b5844061416a3dff37c0",
+        "status": "ok",
+        "disk": "ok",
+        "diskTick": 75
+      },
+      {
+        "Tick": 76,
+        "phase": "routeCancelled",
+        "recipe": "make_spare",
+        "state": "ad080896aaf4aa6c759995392d86c9126dc339f71d1731ed5d4f2ddd4c06b6dd",
+        "status": "ok",
+        "disk": "ok",
+        "diskTick": 76
+      }
+    ]
+  },
+  "oldJson": {
+    "actual": 167576414,
+    "Message": "The JSON value of length 167576414 is too large and not supported.",
+    "stack": "   at System.Text.Json.ThrowHelper.ThrowArgumentException_ValueTooLarge(Int64 tokenLength)\n   at System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1.GetMemberAndWriteJson(Object obj, WriteStack& state, Utf8JsonWriter writer)\n   at System.Text.Json.Serialization.Converters.ObjectDefaultConverter`1.OnTryWrite(Utf8JsonWriter writer, T value, JsonSerializerOptions options, WriteStack& state)\n   at System.Text.Json.Serialization.JsonConverter`1.TryWrite(Utf8JsonWriter writer, T& value, JsonSerializerOptions options, WriteStack& state)\n   at System.Text.Json.Serialization.JsonConverter`1.WriteCore(Utf8JsonWriter writer, T& value, JsonSerializerOptions options, WriteStack& state)\n   at System.Text.Json.Serialization.Metadata.JsonTypeInfo`1.Serialize(Stream utf8Json, T& rootValue, Object rootValueBoxed)\n   at System.Text.Json.JsonSerializer.Serialize[TValue](Stream utf8Json, TValue value, JsonSerializerOptions options)\n   at Simulation.Hosting.CheckpointStore.EncodeBytes(GameSession session)\n   at Program.<Main>$(String[] args)\n"
+  },
+  "newJson": {
+    "actual": 167576414,
+    "bytes": 3544053,
+    "restored": true
+  },
+  "world34000_original": {
+    "tick": 34000,
+    "Length": 167576414,
+    "Message": "The JSON value of length 167576414 is too large and not supported.",
+    "stack": "   at System.Text.Json.ThrowHelper.ThrowArgumentException_ValueTooLarge(Int64 tokenLength)\n   at System.Text.Json.Serialization.JsonConverter`1.TryWrite(Utf8JsonWriter writer, T& value, JsonSerializerOptions options, WriteStack& state)\n   at System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1.GetMemberAndWriteJson(Object obj, WriteStack& state, Utf8JsonWriter writer)\n   at System.Text.Json.Serialization.Converters.ObjectDefaultConverter`1.OnTryWrite(Utf8JsonWriter writer, T value, JsonSerializerOptions options, WriteStack& state)\n   at System.Text.Json.Serialization.JsonConverter`1.TryWrite(Utf8JsonWriter writer, T& value, JsonSerializerOptions options, WriteStack& state)\n   at System.Text.Json.Serialization.JsonConverter`1.WriteCore(Utf8JsonWriter writer, T& value, JsonSerializerOptions options, WriteStack& state)\n   at System.Text.Json.Serialization.Metadata.JsonTypeInfo`1.Serialize(Stream utf8Json, T& rootValue, Object rootValueBoxed)\n   at System.Text.Json.JsonSerializer.Serialize[TValue](Stream utf8Json, TValue value, JsonSerializerOptions options)\n   at Simulation.Hosting.CheckpointStore.EncodeBytes(GameSession session)\n   at Simulation.Hosting.CheckpointStore.Encode(GameSession session)\n   at Program.<Main>$(String[] args)\n"
+  },
+  "world34000_current": {
+    "tick": 34000,
+    "Length": 167576414,
+    "bytes": 13374472
+  }
+}

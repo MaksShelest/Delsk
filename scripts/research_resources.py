@@ -16,6 +16,22 @@ DEFAULT = dict(mode='auto', worlds=1, workers=1, cpu=1, memoryMiB=4096,
                modelCpu=1, queue=8, endpoints=[], pins={}, sticky=True)
 
 
+def cgroup_available(base, limit, current, host_available):
+    """После экспорта memory.current включает и обратимо занятый файловый кэш."""
+    clean=0
+    try:
+        lines=(base/'memory.stat').read_text().splitlines()
+        stats={k:int(v) for k,v in (line.split() for line in lines)}
+        # Не рассчитываем на активные страницы, отображения, несброшенные
+        # записи или разделяемую память. При неполной статистике берём только остаток.
+        reserved=sum(stats[k] for k in ('file_mapped','file_dirty','file_writeback','shmem','unevictable'))
+        if min(stats.values())>=0:
+            clean=max(0,min(current,stats['file'],stats['inactive_file'])-reserved)
+    except (OSError,ValueError,KeyError):
+        pass
+    return min(host_available,max(0,limit-current+clean))
+
+
 def memory():
     total = available = limit = None
     try:
@@ -30,7 +46,7 @@ def memory():
             base = Path('/sys/fs/cgroup')
             if (base/'memory.max').is_file() and (base/'memory.max').read_text().strip().isdigit():
                 limit = int((base/'memory.max').read_text())
-                available = min(available, max(0, limit-int((base/'memory.current').read_text())))
+                available = cgroup_available(base,limit,int((base/'memory.current').read_text()),available)
     except (OSError, ValueError, AttributeError, TypeError):
         pass
     return {k: v//MIB if v is not None else None for k,v in
@@ -240,7 +256,7 @@ def progress(out):
         return {k:v.get(k) for k in ('tick','activeSeconds','pauseSeconds','modelWaitSeconds','exportMilliseconds',
             'workingSetBytes','peakWorkingSetBytes','cpuSeconds','cpuLoad','allocatedBytes','phases','decisions',
             'workerLimit','parallelChecks','checkpointTick','heartbeatAt','simulationSeconds','elapsedSeconds',
-            'checkpointSeconds','exportSeconds','ticksPerSecond','cpuAverage','cpuPeak','checkpointWarning')}
+            'scale','gc','checkpointFault','serviceSeconds','checkpointSeconds','exportSeconds','ticksPerSecond','cpuAverage','cpuPeak','checkpointWarning')}
     except (OSError,ValueError):
         return {}
 

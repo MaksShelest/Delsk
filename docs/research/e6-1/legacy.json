@@ -1,0 +1,35 @@
+{
+  "tick": 6000,
+  "stateHash": "4f8f935f3394eafe0aae1c5e895ad26ca9393181179d570d92bcf3b66fbcb593",
+  "controllerStateHash": "98b672b3bcecc365844ea359d6ee984ab1022619d6f397c25fa5857123f27b84",
+  "matchedFiles": {
+    "metrics.csv": "144edc80e7aef2fd2f0e8d68a5b4bfdc19fea4389062e3ad0f11f97436666019",
+    "labor.csv": "5f378132bb4a35736dedbfa449ecf1d7547f58a59bc1c8e5e789d14efd15ad93",
+    "events.jsonl": "892043388c97de007d79c44a49c8becc7c49be3db4c7a9c7be95f2cb8eb7824d",
+    "public-events.jsonl": "557aaeff9f56c284cee43da05be7293b154b98453e8bb4d429e65bc3e5383241",
+    "ledger.jsonl": "846198061e037a0e54afb34c6199b5fbc7d2c785d99b46372e362c0bd409e7c5",
+    "commands.jsonl": "59125e76ad180f2ca05e50553257fcbbfec09c34a39b209c2e3ea6cdf22aa14e",
+    "agents.csv": "a7df3f840d7b87b216bb4465af9aea5eae12b0c84d309bbe8707b194e12bae4a",
+    "final-state.json": "1bebb2f40b7d89046e888b5bed7631065f13657e2d67397552dcea3060092554",
+    "decisions.jsonl.gz": "78c3fc66d9609ba77580c903b998168d1ae20ee284d5d193724242af69fb8ca8"
+  },
+  "from": 5000,
+  "envelope": 2,
+  "coverage": {
+    "target": 6000,
+    "start": 5000,
+    "executed": 6000,
+    "confirmed": 6000,
+    "sample": 6000,
+    "diagnostics": 6000,
+    "observed": 6000,
+    "legacyThrough": 5000,
+    "industrial": 6000,
+    "community": 6000,
+    "recovery": null,
+    "canResume": null,
+    "fault": null,
+    "checkpointFault": null,
+    "industryState": "inconsistent"
+  }
+}

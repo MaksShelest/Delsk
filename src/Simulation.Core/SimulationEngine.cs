@@ -145,6 +145,7 @@ public sealed partial class SimulationEngine
         if (!_actorSequences.Add((command.ActorId.Value, command.LocalSequence)))
             return new(command.CommandId, ResultStatus.Rejected, "SequenceReused", Tick);
         _seenCommands.Add(command.CommandId, command);
+        _commandsHash.Added(command.CommandId);
         if(IsImmediateServiceDecision(command))return ApplyServiceDecision(command);
         if (WaitingForBallots)
         {
@@ -208,6 +209,7 @@ public sealed partial class SimulationEngine
     private void Reject(CommandEnvelope c, string reason)
     {
         _results[c.CommandId] = new(c.CommandId, ResultStatus.Rejected, reason, Tick);
+        _resultsHash.Added(c.CommandId);
         Emit("CommandRejected", c.ActorId.Value, reason: reason, command: c.CommandId);
     }
     private void Execute(CommandEnvelope c)
@@ -327,6 +329,7 @@ public sealed partial class SimulationEngine
                 default: throw new RuleViolation("UnknownAction");
             }
             _results[c.CommandId] = new(c.CommandId, ResultStatus.Accepted, "Accepted", Tick);
+            _resultsHash.Added(c.CommandId);
             IndexTradeCommand(c,Tick);
             Emit("CommandAccepted", actor.Id, command: c.CommandId);
         }

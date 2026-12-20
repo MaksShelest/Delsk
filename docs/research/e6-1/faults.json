@@ -1,0 +1,123 @@
+{
+  "periodic": {
+    "status": "completed",
+    "target": 52,
+    "tick": 52,
+    "checkpointWarning": "IOException",
+    "checkpointFault": {
+      "tick": 33,
+      "stage": "prepare",
+      "disabled": true,
+      "exception": "IOException",
+      "code": null,
+      "bytes": null,
+      "limitBytes": null,
+      "writtenBytes": null,
+      "stack": [
+        "FileSystem.CreateDirectory",
+        "Directory.CreateDirectory",
+        "EconomyDiagnostics.CaptureRecovery",
+        "<>c__DisplayClass0_4.<<Main>$>b__30",
+        "<>c__DisplayClass0_0.<<Main>$>g__Measure|7",
+        "<<Main>$>d__0.MoveNext"
+      ]
+    },
+    "zipCoverage": {
+      "target": 52,
+      "start": 0,
+      "executed": 52,
+      "confirmed": 52,
+      "sample": 52,
+      "diagnostics": 52,
+      "observed": 52,
+      "legacyThrough": null,
+      "industrial": 52,
+      "community": 52,
+      "recovery": null,
+      "canResume": false,
+      "fault": null,
+      "checkpointFault": {
+        "tick": 33,
+        "disabled": true,
+        "stack": [
+          "FileSystem.CreateDirectory",
+          "Directory.CreateDirectory",
+          "EconomyDiagnostics.CaptureRecovery",
+          null,
+          null,
+          null
+        ],
+        "stage": "prepare",
+        "exception": "IOException",
+        "code": null
+      },
+      "industryState": "ready"
+    }
+  },
+  "explicit": {
+    "fault": {
+      "tick": 11,
+      "stage": "checkpoint",
+      "disabled": false,
+      "exception": "IOException",
+      "code": null,
+      "bytes": null,
+      "limitBytes": null,
+      "writtenBytes": null,
+      "stack": [
+        "FileSystem.CreateDirectory",
+        "Directory.CreateDirectory",
+        "EconomyDiagnostics.CaptureRecovery",
+        "<>c__DisplayClass0_0.<<Main>$>g__Save|9",
+        "<>c__DisplayClass0_0.<<Main>$>b__22",
+        "GameSession.Step",
+        "GameSession.AdvanceTravelQuantum",
+        "GameSession.CompleteTravelTick",
+        "GameSession.Step",
+        "<<Main>$>d__0.MoveNext"
+      ]
+    },
+    "executed": 11,
+    "confirmed": 11,
+    "economyTick": 11,
+    "diagnosticsTick": 11,
+    "recoveryTick": null,
+    "canResume": false,
+    "target": 52,
+    "zipCoverage": {
+      "target": 52,
+      "start": 0,
+      "executed": 11,
+      "confirmed": 11,
+      "sample": 11,
+      "diagnostics": 11,
+      "observed": 11,
+      "legacyThrough": null,
+      "industrial": 11,
+      "community": 11,
+      "recovery": null,
+      "canResume": false,
+      "fault": {
+        "tick": 11,
+        "disabled": false,
+        "stack": [
+          "FileSystem.CreateDirectory",
+          "Directory.CreateDirectory",
+          "EconomyDiagnostics.CaptureRecovery",
+          null,
+          null,
+          "GameSession.Step",
+          "GameSession.AdvanceTravelQuantum",
+          "GameSession.CompleteTravelTick",
+          "GameSession.Step",
+          null
+        ],
+        "stage": "checkpoint",
+        "exception": "IOException",
+        "code": null
+      },
+      "checkpointFault": null,
+      "industryState": "ready"
+    }
+  }
+}

@@ -326,7 +326,7 @@ def report(s):
             first_sample = point
         count += 1
         samples = point
-    at = samples.get('tick')
+    observed_sample = at = samples.get('tick')
     actors = samples.get('participants') or []
     fallback = False
     world = s.read('final-state.json')
@@ -376,7 +376,7 @@ def report(s):
              'Этот пакет относится к одной выбранной попытке. Полноту файлов ZIP показывает manifest.json.', '',
              f'Капитал города на t{fmt(at)} в монетах — {fmt(coins(samples.get("cityCapitalMinor")))}. '
              f'Режим — {fmt(job.get("mode"))}.', '', '## Паспорт', '',
-             f'Формат 1 · снимок {s.info["snapshotId"]} · UTC {s.info["observedUtc"]}',
+             f'Версия снимка {s.info["version"]} · {s.info["snapshotId"]} · UTC {s.info["observedUtc"]}',
              '', f'Старт t{fmt(s.start)} · seed {fmt(job.get("seed"))} · карта {fmt(manifest.get("mapId") or plan.get("scenario"))} '
              f'· участников {fmt(manifest.get("participantCount") or len(actors) or None)}',
              '', ' · '.join(label+' '+fmt(value) for label,value in (
@@ -454,6 +454,21 @@ def report(s):
         s.export_progress('Формирование Markdown')
     lines += simulation_section(s.analysis['health'])
     diagnostics = matching_diagnostics(s.summary, s.read('economy-diagnostics.json'))
+    from research_windows import boundaries, snapshot_detail
+    coverage=boundaries(s,diagnostics,observed_sample)
+    detail_rows=snapshot_detail(diagnostics,first_sample.get('treasuryBalanceMinor') if first_sample.get('tick')==0 else None)
+    lines += ['## Границы наблюдений', '']
+    lines += table(['Цель','Выполнено','Подтверждено','Экономический срез','Промышленность','Город','Восстановление'],
+                   [[coverage[k] for k in ('target','executed','confirmed','sample','industrial','community','recovery')]])
+    if coverage.get('legacyThrough'):
+        lines += [f"До тика {coverage['legacyThrough']} включительно использованы прежние счётчики. Покрытие рейсов и общественной занятости неполное.", '']
+    for fault in (coverage['fault'],coverage['checkpointFault']):
+        if fault:
+            lines += [f"Сбой на t{fmt(fault['tick'])} · {fmt(fault['stage'])} · {fmt(fault['exception'])} · {fmt(fault['code'])}", '']
+    if (diagnostics.get('industrial') or {}).get('windows') and not s.analysis.get('industrial'):
+        reason='Промышленные окна не прошли сверку труда, доходов или охвата. Исходные накопители сохранены отдельно.'
+        lines += [reason, '']
+        s.record(s.prefix+'economy-diagnostics.json',reason,ValueError())
     samples17 = diagnostics.get('community')
     if not samples17 and s.live:
         samples17 = [dict(city=r['community']) for r in s.rows('economy-samples.jsonl') if r.get('community')]
@@ -475,6 +490,14 @@ def report(s):
                   f"Закупки еды, материалов и оснащения {fmt(c['procurement'])}.", '',
                   f"Деньги в мире {city['initial']} + {city['externalIn']} − {city['externalOut']} = {city['total']}. "
                   f"Расхождение {city['error']}.", '']
+        flows=detail_rows['treasury']
+        if flows:
+            groups=('tax','regularExTax','assets','support','otherIn','salary','social','provincial','otherOut','net','residual')
+            lines += table(['Налоги','Регулярные без налогов','Активы','Поддержка','Прочие поступления','Зарплаты','Социальные',
+                           'Региональные','Прочие расходы','Сальдо','Расхождение'],
+                           [[flows[k] for k in groups]])
+            lines += ['Расходные группы показаны положительными суммами. Истёкшие бюджеты жителей за всё время в сотых монеты '+
+                      fmt(c.get('expired'))+'.', '']
         totals = Counter()
         for row in diagnostics.get('payments',[]):
             totals[row['reason']] += row['minor']
@@ -482,6 +505,12 @@ def report(s):
         lines += ['Оборот проводок включает внутренние переводы. Не складывайте его с внешним притоком и выручкой.', '']
         policy = (((settings.get('economy') or {}).get('world') or {}).get('rules') or {})
         lines += ['Параметры 1.7', '', fmt(policy.get('industry')), '', fmt(policy.get('cityDemand')), '']
+    if detail_rows['inputs']:
+        lines += ['## Наличие на последней границе', '',
+                  'Штуки. Местное предложение и импорт показывают наличие, доступность по цене зависит от условий покупателя. Поля могут пересекаться.', '']
+        lines += table(['№','Предприятие','Товар','Вход','На технике','В пути','К выдаче','На рынке','Можно заказать','Импорт'],
+                       [[v.get(k) for k in ('actor','enterprise','item','input','machines','inTransit','waiting','localUnits','orderable','importUnits')]
+                        for v in detail_rows['inputs']])
     for section in industry_tables(s.analysis['industrial']):
         lines += ['## '+section['title'], '', section['note'], '',
                   *table(section['headers'], section['rows'])]
@@ -500,10 +529,15 @@ def report(s):
                         [a.get('beforeOutput'),a.get('afterOutput')] for a in auto['actors']])
         lines += ['Доли по объёму разгрузки на входе действующих цехов и лавок. Знаменатель включает RouteUnloaded и StockTransferred. '
                   'Вождение пересекается с движением. Граница выпуска по первому назначению постоянного маршрута. Длительности периодов различаются.','']
+        if detail_rows['cycles']:
+            cycles=detail_rows['cycles']
+            lines += ['Полностью наблюдавшиеся циклы автопланов с учётом оплаты последнего тика. Разгрузка и продажа учитываются отдельно.', '']
+            lines += table(['Завершено','С выгрузкой','Выгружено, ед.','Оплачено, сотые','Не закрыто','Прервано','Неполные данные'],
+                [[cycles[k] for k in ('completed','productive','unloaded','paid','opened','interrupted','partial')]])
         if auto.get('trucks'):
-            lines += table(['Авто','Настроек','Регулярных','Циклы','Срочно','Пустой пробег','Загрузка с грузом','Без водителя, т','Зарплата, сотые'],
+            lines += table(['Авто','Настроек','Регулярных','Циклы','Срочно','Пустой пробег','Загрузка на всём пути','Загрузка с грузом','Без водителя, т','Зарплата, сотые'],
                 [[r.get(k) for k in ('vehicle','configurations','recurring','cycles','urgentTrips')]+
-                 [share(r.get('empty'),r.get('distance')),fmt(r.get('loadedShare'))]+
+                 [share(r.get('empty'),r.get('distance')),fmt(r.get('allDistanceShare')),fmt(r.get('loadedShare'))]+
                  [r.get('driverShortage'),r.get('payroll')] for r in auto['trucks']])
             lines += ['Загрузка на гружёном плече равна объёму груза × путь, делённому на вместимость × гружёный путь. Пустой пробег делится на весь пробег.','']
     q = (p.get('modelQueue') or {}).get('metrics') or {}

@@ -111,11 +111,11 @@ internal sealed class InspectionCheckpoints
             CheckpointStore.Save(_session, full);
             _points.Add(new(tick, file, _session.Engine.ComputeStateHash(), new FileInfo(full).Length, _session.Engine.WaitingForBallots));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CheckpointException)
+        catch (Exception ex) when (RunFault.IsStorageFault(ex))
         {
             _rejected.Add(new(tick, ex is CheckpointException checkpoint ? checkpoint.ReasonCode : ex.GetType().Name));
             Progress?.NoteInspectionWarning(tick, _rejected[^1].Reason);
-            Console.Error.WriteLine("Inspection checkpoint t" + tick + ": " + ex.Message);
+            Console.Error.WriteLine("Inspection checkpoint t" + tick + ": " + _rejected[^1].Reason);
         }
         try
         {
