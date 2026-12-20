@@ -52,6 +52,17 @@ class DesignTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             arms(dict(new,electionPolicy=dict(human='ballot-only',ballot='self',continueAfterVictory=True)))
 
+    def test_mixed_generations_reach_runner_after_queue_reload(self):
+        from research_lab_presets import entrepreneur_plans
+        mixed = entrepreneur_plans()[0][-1]
+        lab = Lab(self.root, lambda *args: (0, {}))
+        key = lab.enqueue(mixed)
+        saved = Lab(self.root, lambda *args: (0, {}))
+        cmd = command(self.root/key, saved.series[0]['jobs'][0], self.root/'out')
+        actual = read(Path(cmd[cmd.index('--controllers')+1]))
+        self.assertEqual(mixed['generations'], actual['generations'])
+        self.assertEqual(mixed, saved.views.series(key)['plan'])
+
     def test_opening_pins_override_fixed_choices_and_default_first_is_automatic(self):
         profile = read(ROOT/'config/vnext/economy.i4-mobile-equipment.json')
         profile['world']['rules']['startingSpecializations'] = dict(version=1, opening=dict(version=1))

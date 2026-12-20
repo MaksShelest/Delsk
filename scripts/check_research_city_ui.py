@@ -125,7 +125,9 @@ def check(page, lab, out, live):
     assert versions=={'1':'V2','2':'V2','3':'V1','4':'V2'}
     assert page.evaluate('async()=>{if(!setCityForm(buildCityPlan()))return false;await window.designLab.open();return true;}')
     assert plan()['generations']==versions
+    runs=page.evaluate('window.designLab.runs()')
     page.check('#generation-pair')
+    assert page.evaluate('window.designLab.runs()')==runs*2
     assert {'path':'npc.generation','values':['V1','V2']} in plan()['factors']
     assert page.evaluate('async()=>{if(!setCityForm(buildCityPlan()))return false;await window.designLab.open();return true;}')
     assert page.is_checked('#generation-pair')
