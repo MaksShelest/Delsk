@@ -1,0 +1,4 @@
+run,actor,goal,item,started,requested,deployed,useful,paidAfterUse,status,actualCost,cost,forecast,horizon,submitted,accepted,received,firstBatch,closed,beforeTicks,beforeUnits,afterTicks,observedUnits,shop,oldShelfRevenue,shelfReceipts,shared,attribution,comparison
+UC,1,ExpandEnterprise,gravel,5853,5853,5974,0,0,Deployed,0,36848,57329,24000,5853,5854,5974,-1,-1,854,99,0,0,0,0,0,False,Unknown,InsufficientData
+HC,1,ExpandEnterprise,gravel,5404,5435,5556,0,0,Deployed,0,36572,58058,24000,5435,5436,5556,-1,-1,905,143,0,0,0,0,0,False,Unknown,InsufficientData
+HC,1,OutfitWorkshop,gravel,5932,5932,5993,0,0,Deployed,0,21998,28402,24000,5932,5933,5993,-1,-1,933,55,0,0,0,0,0,False,Unknown,InsufficientData
