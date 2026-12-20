@@ -77,6 +77,7 @@ public partial class Playfield : Control
     private enum Surface { Play, Menu, Debug, Maps, Worlds }
     private string _mapKey = PlayMaps.First;
     private string _newMapKey = PlayMaps.Default;
+    private bool _newEntrepreneur;
     private MapSelectionScreen? _mapSelection;
     private ResourceInventoryHud? _hudGoods;
 
@@ -319,6 +320,7 @@ public partial class Playfield : Control
         _newMapKey = setup.SelectedMap;
         _newDifficulty = setup.Difficulty;
         _newModel = setup.ModelConfiguration;
+        _newEntrepreneur = setup.EntrepreneurV2;
         _startingIndustry = setup.SelectedIndustry;
         _preliminaryIndustry = setup.PreliminaryIndustry;
         RemoveChild(setup);
@@ -334,7 +336,7 @@ public partial class Playfield : Control
         var setup = new MapSelectionScreen(_language, _session is not null || _lastWorld is not null, ReadMap,
             _newMapKey, _newDifficulty, _newModel, _newNpcCount, (key,count)=>ResolveNewGame(key,count,allowUnassigned:true).Scenario, _friendly,
             showHome:true,recent:worlds.FirstOrDefault(world=>world.Id==(_worldId??_lastWorld)),
-            realEconomy:_newRealEconomy, selectEconomy:OS.GetCmdlineUserArgs().Contains("--economy") ? null : real=>_newRealEconomy=real);
+            realEconomy:_newRealEconomy, selectEconomy:OS.GetCmdlineUserArgs().Contains("--economy") ? null : real=>_newRealEconomy=real, entrepreneurV2:_newEntrepreneur);
         setup.UserPreview = path => ResolveUserMap(path,ReadEconomy(PlayMaps.CompactValley),
             MapHandoff.Play is not null ? MapHandoff.Npcs : setup.NpcCount).Scenario;
         _mapSelection = setup;
@@ -404,6 +406,7 @@ public partial class Playfield : Control
         _newNpcCount = MapHandoff.Play is not null ? MapHandoff.Npcs : setup.NpcCount;
         _newDifficulty = MapHandoff.Play is not null ? MapHandoff.Difficulty : setup.Difficulty;
         _newModel = setup.ModelConfiguration;
+        _newEntrepreneur = setup.EntrepreneurV2;
         _startingIndustry = setup.SelectedIndustry;
         _preliminaryIndustry = setup.PreliminaryIndustry;
         _userMapPath = path;

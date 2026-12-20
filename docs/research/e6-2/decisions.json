@@ -1,0 +1,676 @@
+[
+  {
+    "run": "M2",
+    "actor": 4,
+    "tick": 1254,
+    "goal": "BuyMachine",
+    "reason": "PositiveReturn",
+    "business": {
+      "plant": 1250,
+      "workshop": 1250,
+      "item": "gravel",
+      "constraint": "PositiveReturn",
+      "need": 21000,
+      "available": 29955,
+      "cost": 21000,
+      "benefit": 50736,
+      "duration": 6350,
+      "riskPercent": 20,
+      "options": 1,
+      "strategy": "Invest",
+      "review": "SaveForWorkingCapital",
+      "stalled": 0,
+      "reviewAt": 1434,
+      "excluded": []
+    },
+    "candidates": [
+      {
+        "goal": "BuyMachine",
+        "reason": "PositiveReturn",
+        "score": 307,
+        "steps": 1
+      }
+    ],
+    "actions": [
+      {
+        "kind": "BuyVehicle",
+        "target": {
+          "x": 0,
+          "z": 0
+        },
+        "itemId": "",
+        "quantity": 0,
+        "equipmentTypeId": "extractor_mine_1"
+      }
+    ]
+  },
+  {
+    "run": "M2",
+    "actor": 4,
+    "tick": 1279,
+    "goal": "HaulOutput",
+    "reason": "FundedDemand",
+    "business": {
+      "plant": 1250,
+      "workshop": 1250,
+      "item": "gravel",
+      "constraint": "FundedDemand",
+      "need": 33,
+      "available": 11,
+      "cost": 0,
+      "benefit": 968,
+      "duration": 34,
+      "riskPercent": 10,
+      "options": 1,
+      "strategy": "Operate",
+      "review": "Expansion:SupplyOrDemand",
+      "stalled": 0,
+      "reviewAt": 1439,
+      "excluded": []
+    },
+    "candidates": [
+      {
+        "goal": "HaulOutput",
+        "reason": "FundedDemand",
+        "score": 1979,
+        "steps": 2
+      }
+    ],
+    "actions": [
+      {
+        "kind": "Transfer",
+        "target": {
+          "x": 0,
+          "z": 0
+        },
+        "itemId": "gravel",
+        "quantity": 11,
+        "equipmentTypeId": ""
+      }
+    ]
+  },
+  {
+    "run": "M2",
+    "actor": 4,
+    "tick": 6891,
+    "goal": "BuyTruck",
+    "reason": "PositiveReturn",
+    "business": {
+      "plant": 1250,
+      "workshop": 1250,
+      "item": "gravel",
+      "constraint": "PositiveReturn",
+      "need": 35000,
+      "available": 35749,
+      "cost": 35000,
+      "benefit": 154308,
+      "duration": 1950,
+      "riskPercent": 20,
+      "options": 3,
+      "strategy": "Invest",
+      "review": "SaveForWorkingCapital",
+      "stalled": 0,
+      "reviewAt": 7071,
+      "excluded": []
+    },
+    "candidates": [
+      {
+        "goal": "BuyTruck",
+        "reason": "PositiveReturn",
+        "score": 4512,
+        "steps": 1
+      },
+      {
+        "goal": "BuyTruck",
+        "reason": "PositiveReturn",
+        "score": 892,
+        "steps": 1
+      },
+      {
+        "goal": "OwnSupply",
+        "reason": "Buffer",
+        "score": 504,
+        "steps": 4
+      }
+    ],
+    "actions": [
+      {
+        "kind": "BuyVehicle",
+        "target": {
+          "x": 0,
+          "z": 0
+        },
+        "itemId": "",
+        "quantity": 0,
+        "equipmentTypeId": "sputnik20"
+      }
+    ]
+  },
+  {
+    "run": "M2",
+    "actor": 4,
+    "tick": 9040,
+    "goal": "TruckRoute",
+    "reason": "RecurringSupply",
+    "business": {
+      "plant": 1250,
+      "workshop": 1250,
+      "item": "stone",
+      "constraint": "RecurringSupply",
+      "need": 1,
+      "available": 0,
+      "cost": 0,
+      "benefit": 685,
+      "duration": 1,
+      "riskPercent": 5,
+      "options": 2,
+      "strategy": "Operate",
+      "review": "DemandOrBlocker",
+      "stalled": 2,
+      "reviewAt": 9215,
+      "excluded": [
+        "Restock:UnsoldStock"
+      ]
+    },
+    "candidates": [
+      {
+        "goal": "TruckRoute",
+        "reason": "RecurringSupply",
+        "score": 5968,
+        "steps": 1
+      },
+      {
+        "goal": "SellCapital",
+        "reason": "CapitalDemand",
+        "score": 4646,
+        "steps": 1
+      }
+    ],
+    "actions": [
+      {
+        "kind": "SetItinerary",
+        "target": {
+          "x": 0,
+          "z": 0
+        },
+        "itemId": "",
+        "quantity": 0,
+        "equipmentTypeId": "",
+        "vehicleId": 7952
+      }
+    ]
+  },
+  {
+    "run": "M2",
+    "actor": 4,
+    "tick": 14382,
+    "goal": "TruckRoute",
+    "reason": "StalledRoute",
+    "business": {
+      "plant": 1250,
+      "workshop": 1250,
+      "item": "gravel",
+      "constraint": "StalledRoute",
+      "need": 1,
+      "available": 0,
+      "cost": 0,
+      "benefit": 600,
+      "duration": 1,
+      "riskPercent": 5,
+      "options": 2,
+      "strategy": "Recover",
+      "review": "DemandOrBlocker",
+      "stalled": 678,
+      "reviewAt": 14427,
+      "excluded": [
+        "Supply:NoAvailableSource:lubricant",
+        "Restock:UnsoldStock",
+        "HaulOutput:RetryLater"
+      ]
+    },
+    "candidates": [
+      {
+        "goal": "TruckRoute",
+        "reason": "StalledRoute",
+        "score": 15545,
+        "steps": 1
+      },
+      {
+        "goal": "BuyImport",
+        "reason": "FleetService",
+        "score": 6650,
+        "steps": 1
+      }
+    ],
+    "actions": [
+      {
+        "kind": "SetItinerary",
+        "target": {
+          "x": 0,
+          "z": 0
+        },
+        "itemId": "",
+        "quantity": 0,
+        "equipmentTypeId": "",
+        "vehicleId": 7952
+      }
+    ]
+  },
+  {
+    "run": "M2",
+    "actor": 2,
+    "tick": 9414,
+    "goal": "BuyMachine",
+    "reason": "PositiveReturn",
+    "business": {
+      "plant": 1340,
+      "workshop": 1340,
+      "item": "flour",
+      "constraint": "PositiveReturn",
+      "need": 30000,
+      "available": 30782,
+      "cost": 30000,
+      "benefit": 190960,
+      "duration": 6270,
+      "riskPercent": 20,
+      "options": 5,
+      "strategy": "Recover",
+      "review": "SaveForWorkingCapital",
+      "stalled": 270,
+      "reviewAt": 9474,
+      "excluded": [
+        "BuyImport:AboveCeiling"
+      ]
+    },
+    "candidates": [
+      {
+        "goal": "BuyMachine",
+        "reason": "PositiveReturn",
+        "score": 5864,
+        "steps": 1
+      },
+      {
+        "goal": "Harvest",
+        "reason": "Buffer",
+        "score": 2558,
+        "steps": 4
+      },
+      {
+        "goal": "Harvest",
+        "reason": "Buffer",
+        "score": 2522,
+        "steps": 4
+      },
+      {
+        "goal": "Harvest",
+        "reason": "Buffer",
+        "score": 2522,
+        "steps": 4
+      }
+    ],
+    "actions": [
+      {
+        "kind": "BuyVehicle",
+        "target": {
+          "x": 0,
+          "z": 0
+        },
+        "itemId": "",
+        "quantity": 0,
+        "equipmentTypeId": "extractor_field_1",
+        "vehicleId": 6887
+      }
+    ]
+  },
+  {
+    "run": "M6",
+    "actor": 2,
+    "tick": 12571,
+    "goal": "LeaveMachine",
+    "reason": "InterruptedTravel",
+    "business": {
+      "plant": 0,
+      "workshop": 0,
+      "item": "extractor_field_1",
+      "constraint": "InterruptedTravel",
+      "need": 1,
+      "available": 0,
+      "cost": 0,
+      "benefit": 5,
+      "duration": 1,
+      "riskPercent": 0,
+      "options": 1,
+      "strategy": "Recover",
+      "review": "DemandOrBlocker",
+      "stalled": 0,
+      "reviewAt": 12631,
+      "excluded": []
+    },
+    "candidates": [
+      {
+        "goal": "LeaveMachine",
+        "reason": "InterruptedTravel",
+        "score": 45,
+        "steps": 1
+      }
+    ],
+    "actions": [
+      {
+        "kind": "LeaveVehicle",
+        "target": {
+          "x": 0,
+          "z": 0
+        },
+        "itemId": "",
+        "quantity": 0,
+        "equipmentTypeId": "",
+        "vehicleId": 6887
+      }
+    ]
+  },
+  {
+    "run": "M6",
+    "actor": 2,
+    "tick": 12633,
+    "goal": "CollectPaid",
+    "reason": "PlantService",
+    "business": {
+      "plant": 1340,
+      "workshop": 1340,
+      "item": "plank",
+      "constraint": "PlantService",
+      "need": 2,
+      "available": 0,
+      "cost": 0,
+      "benefit": 1278,
+      "duration": 30,
+      "riskPercent": 0,
+      "options": 7,
+      "strategy": "Recover",
+      "review": "DemandOrBlocker",
+      "stalled": 3054,
+      "reviewAt": 12693,
+      "excluded": []
+    },
+    "candidates": [
+      {
+        "goal": "CollectPaid",
+        "reason": "PlantService",
+        "score": 9585,
+        "steps": 3
+      },
+      {
+        "goal": "SellCapital",
+        "reason": "CapitalDemand",
+        "score": 3540,
+        "steps": 1
+      },
+      {
+        "goal": "Harvest",
+        "reason": "MissingInput",
+        "score": 1895,
+        "steps": 4
+      },
+      {
+        "goal": "Harvest",
+        "reason": "MissingInput",
+        "score": 1865,
+        "steps": 4
+      }
+    ],
+    "actions": [
+      {
+        "kind": "Transfer",
+        "target": {
+          "x": 0,
+          "z": 0
+        },
+        "itemId": "plank",
+        "quantity": 2,
+        "equipmentTypeId": ""
+      }
+    ]
+  },
+  {
+    "run": "M6",
+    "actor": 2,
+    "tick": 12668,
+    "goal": "Harvest",
+    "reason": "MissingInput",
+    "business": {
+      "plant": 1340,
+      "workshop": 1340,
+      "item": "grain",
+      "constraint": "MissingInput",
+      "need": 14,
+      "available": 2,
+      "cost": 0,
+      "benefit": 858,
+      "duration": 96,
+      "riskPercent": 3,
+      "options": 6,
+      "strategy": "Recover",
+      "review": "DemandOrBlocker",
+      "stalled": 3089,
+      "reviewAt": 12693,
+      "excluded": []
+    },
+    "candidates": [
+      {
+        "goal": "Harvest",
+        "reason": "MissingInput",
+        "score": 2354,
+        "steps": 4
+      },
+      {
+        "goal": "Harvest",
+        "reason": "MissingInput",
+        "score": 2311,
+        "steps": 4
+      },
+      {
+        "goal": "Harvest",
+        "reason": "MissingInput",
+        "score": 2311,
+        "steps": 4
+      },
+      {
+        "goal": "Harvest",
+        "reason": "MissingInput",
+        "score": 2228,
+        "steps": 4
+      }
+    ],
+    "actions": [
+      {
+        "kind": "MoveTo",
+        "target": {
+          "x": 82,
+          "z": 8
+        },
+        "itemId": "",
+        "quantity": 0,
+        "equipmentTypeId": ""
+      }
+    ]
+  },
+  {
+    "run": "M6",
+    "actor": 3,
+    "tick": 12552,
+    "goal": "LeaveMachine",
+    "reason": "InterruptedTravel",
+    "business": {
+      "plant": 0,
+      "workshop": 0,
+      "item": "extractor_mine_1",
+      "constraint": "InterruptedTravel",
+      "need": 1,
+      "available": 0,
+      "cost": 0,
+      "benefit": 5,
+      "duration": 1,
+      "riskPercent": 0,
+      "options": 1,
+      "strategy": "Recover",
+      "review": "DemandOrBlocker",
+      "stalled": 0,
+      "reviewAt": 12612,
+      "excluded": []
+    },
+    "candidates": [
+      {
+        "goal": "LeaveMachine",
+        "reason": "InterruptedTravel",
+        "score": 45,
+        "steps": 1
+      }
+    ],
+    "actions": [
+      {
+        "kind": "LeaveVehicle",
+        "target": {
+          "x": 0,
+          "z": 0
+        },
+        "itemId": "",
+        "quantity": 0,
+        "equipmentTypeId": "",
+        "vehicleId": 4719
+      }
+    ]
+  },
+  {
+    "run": "M6",
+    "actor": 3,
+    "tick": 12720,
+    "goal": "CollectPaid",
+    "reason": "FleetService",
+    "business": {
+      "plant": 1291,
+      "workshop": 1291,
+      "item": "lubricant",
+      "constraint": "FleetService",
+      "need": 1,
+      "available": 0,
+      "cost": 0,
+      "benefit": 4560,
+      "duration": 53,
+      "riskPercent": 0,
+      "options": 7,
+      "strategy": "Recover",
+      "review": "DemandOrBlocker",
+      "stalled": 8089,
+      "reviewAt": 12775,
+      "excluded": [
+        "Supply:NoAvailableSource:plank",
+        "Deploy:NoSafeVehiclePath"
+      ]
+    },
+    "candidates": [
+      {
+        "goal": "CollectPaid",
+        "reason": "FleetService",
+        "score": 21714,
+        "steps": 4
+      },
+      {
+        "goal": "BuyImport",
+        "reason": "FleetService",
+        "score": 14898,
+        "steps": 1
+      },
+      {
+        "goal": "BuyImport",
+        "reason": "MissingInput",
+        "score": 3922,
+        "steps": 1
+      },
+      {
+        "goal": "Harvest",
+        "reason": "MissingInput",
+        "score": 3321,
+        "steps": 4
+      }
+    ],
+    "actions": [
+      {
+        "kind": "MoveTo",
+        "target": {
+          "x": 113,
+          "z": 12
+        },
+        "itemId": "",
+        "quantity": 0,
+        "equipmentTypeId": ""
+      }
+    ]
+  },
+  {
+    "run": "M6",
+    "actor": 3,
+    "tick": 12815,
+    "goal": "Harvest",
+    "reason": "MissingInput",
+    "business": {
+      "plant": 1291,
+      "workshop": 1291,
+      "item": "stone",
+      "constraint": "MissingInput",
+      "need": 70,
+      "available": 2,
+      "cost": 0,
+      "benefit": 1028,
+      "duration": 104,
+      "riskPercent": 3,
+      "options": 4,
+      "strategy": "Recover",
+      "review": "DemandOrBlocker",
+      "stalled": 8184,
+      "reviewAt": 12875,
+      "excluded": [
+        "Supply:NoAvailableSource:plank",
+        "Buy:PaidStockAwaitingPickup",
+        "Deploy:NoSafeVehiclePath"
+      ]
+    },
+    "candidates": [
+      {
+        "goal": "Harvest",
+        "reason": "MissingInput",
+        "score": 2623,
+        "steps": 4
+      },
+      {
+        "goal": "Harvest",
+        "reason": "MissingInput",
+        "score": 2534,
+        "steps": 4
+      },
+      {
+        "goal": "Harvest",
+        "reason": "MissingInput",
+        "score": 2534,
+        "steps": 4
+      },
+      {
+        "goal": "Harvest",
+        "reason": "MissingInput",
+        "score": 2514,
+        "steps": 4
+      }
+    ],
+    "actions": [
+      {
+        "kind": "MoveTo",
+        "target": {
+          "x": 82,
+          "z": 12
+        },
+        "itemId": "",
+        "quantity": 0,
+        "equipmentTypeId": ""
+      }
+    ]
+  }
+]

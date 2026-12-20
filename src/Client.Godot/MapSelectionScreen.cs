@@ -27,6 +27,7 @@ public partial class MapSelectionScreen : ColorRect
     private SpecializationScreen? _specialization;
     public int NpcCount {get;private set;}=3;
     public NpcDifficulty Difficulty {get;private set;}=NpcDifficulty.Medium;
+    public bool EntrepreneurV2 {get;private set;}
     public LocalGameModel? ModelConfiguration {get;private set;}
     private readonly VBoxContainer _preview = new();
     private bool _previewAvailable=true;
@@ -53,7 +54,7 @@ public partial class MapSelectionScreen : ColorRect
         GetViewport().SetInputAsHandled();
     }
     private readonly Label _selected=new();
-    public MapSelectionScreen(string language, bool canContinue, System.Func<string, ScenarioDefinition> read, string selected = PlayMaps.Default, NpcDifficulty difficulty=NpcDifficulty.Medium,LocalGameModel? model=null,int npcCount=3,System.Func<string,int,ScenarioDefinition>? readSetup=null,bool friendly=true,bool showHome=true,SavedWorld? recent=null, int? realEconomy=null, Action<int>? selectEconomy=null)
+    public MapSelectionScreen(string language, bool canContinue, System.Func<string, ScenarioDefinition> read, string selected = PlayMaps.Default, NpcDifficulty difficulty=NpcDifficulty.Medium,LocalGameModel? model=null,int npcCount=3,System.Func<string,int,ScenarioDefinition>? readSetup=null,bool friendly=true,bool showHome=true,SavedWorld? recent=null, int? realEconomy=null, Action<int>? selectEconomy=null,bool entrepreneurV2=false)
     {
         new OrdinaryGameOptions(npcCount).Validate();NpcCount=npcCount;_readSetup=readSetup;
         SelectedMap=PlayMaps.UserCatalog.Contains(selected)?selected:PlayMaps.Default;_read=read;_language=language;_friendly=friendly;
@@ -93,6 +94,7 @@ public partial class MapSelectionScreen : ColorRect
         _startButton.CustomMinimumSize=new(0,48);
         var advanced=new VBoxContainer();
         advanced.AddChild(_seed);
+        EntrepreneurV2=entrepreneurV2 && model==null;
         var modelSettings=new VBoxContainer();AddNpcSettings(modelSettings,difficulty,model);
         advanced.AddChild(new UiDisclosure(L("Управление NPC · Ollama","NPC controllers · Ollama"),modelSettings));
         controls.AddChild(new UiDisclosure(L("Больше настроек","More options"),advanced){Name="AdvancedWorldOptions"});
@@ -242,6 +244,13 @@ public partial class MapSelectionScreen : ColorRect
     private void AddNpcSettings(VBoxContainer column,NpcDifficulty difficulty,LocalGameModel? model)
     {
         Difficulty=difficulty;ModelConfiguration=model;
+        var generation=new OptionButton{Name="NpcGeneration",SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        generation.AddItem(L("Алгоритмический V1 · классический","Algorithmic V1 · classic"));
+        generation.AddItem(L("Алгоритмический V2 · предприниматель","Algorithmic V2 · entrepreneur"));
+        generation.Selected=EntrepreneurV2?1:0;
+        generation.Disabled=model!=null;
+        generation.ItemSelected+=index=>EntrepreneurV2=index==1;
+        column.AddChild(generation);
         var hybrid=new CheckButton{Text=L("Гибрид · локальная модель","Hybrid · local model"),ButtonPressed=model is not null};column.AddChild(hybrid);
         var settings=new HFlowContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};column.AddChild(settings);
         var provider = new OptionButton();
@@ -301,7 +310,11 @@ public partial class MapSelectionScreen : ColorRect
             status.Text=L("NPC действуют по алгоритму. Модель может предложить следующий план, пока мир продолжает работу.",
                 "NPCs keep acting algorithmically. The model can suggest a future plan while the world runs.");
         }
-        hybrid.Toggled+=_=>Update();name.TextChanged+=_=>Update();timeout.ValueChanged+=_=>Update();budget.ValueChanged+=_=>Update();
+        hybrid.Toggled+=enabled=>{
+            generation.Disabled=enabled;
+            if(enabled){generation.Selected=0;EntrepreneurV2=false;}
+            Update();
+        };name.TextChanged+=_=>Update();timeout.ValueChanged+=_=>Update();budget.ValueChanged+=_=>Update();
         provider.ItemSelected += _ => Update(); endpoint.TextChanged += _ => Update(); Update();
         var probe=new Button{Text=L("Проверить runtime и модель","Check runtime and model")};column.AddChild(probe);
         probe.Pressed+=async()=>

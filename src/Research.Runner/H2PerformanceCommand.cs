@@ -14,7 +14,7 @@ internal static class H2PerformanceCommand
         {
             var options=new Dictionary<string,string>();for(int i=0;i<args.Length;i+=2){if(i+1>=args.Length||args[i] is not("--measure-session" or "--output" or "--ticks" or "--operation"))throw new ArgumentException("Invalid measure-session arguments");options.Add(args[i],args[i+1]);}
             directory=options["--output"];if(Directory.Exists(directory)&&Directory.EnumerateFileSystemEntries(directory).Any())throw new ArgumentException("Measurement output must be empty");Directory.CreateDirectory(directory);
-            stage="load";Save();var mark=metrics.Start();session=CheckpointStore.Load(options["--measure-session"]).Session;session.RestoreControllers(c=>c.Kind==SelfBallotController.Kind?SelfBallotController.Restore(c):AlgorithmicController.Restore(c));metrics.End("load-total",mark);session.Measurements=metrics;initialTick=session.Engine.Tick;
+            stage="load";Save();var mark=metrics.Start();session=CheckpointStore.Load(options["--measure-session"]).Session;session.RestoreControllers(c=>c.Kind==SelfBallotController.Kind?SelfBallotController.Restore(c):AlgorithmPolicies.Restore(c));metrics.End("load-total",mark);session.Measurements=metrics;initialTick=session.Engine.Tick;
             SessionMeasurements.Mark phaseMark=default;session.Engine.StepPhaseBoundary+=phase=>{if(phase>=0)metrics.End("core-phase-"+phase,phaseMark);phaseMark=metrics.Start();};
             SessionMeasurements.Mark invariantMark=default;session.Engine.InvariantBoundary+=name=>{if(name!="$begin")metrics.End("invariant-"+name,invariantMark);invariantMark=metrics.Start();};
             long final=options.TryGetValue("--ticks",out var t)?long.Parse(t):initialTick;stage="step";Save();

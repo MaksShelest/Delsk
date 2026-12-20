@@ -30,6 +30,7 @@ def action_row(row, results, index):
     actor = ident(row.get('actor', row.get('actorId')))
     commands = [dict(id=command, result=results.get((actor, command))) for command in row.get('commandIds', ())]
     return dict(offset=index, tick=row.get('tick'), goal=choice.get('goal'), reason=choice.get('reason'),
+                business=choice.get('business'),
                 actions=[action.get('kind') for action in choice.get('actions', ())], commands=commands,
                 decisionId=trace.get('decisionId') if trace else None,
                 stage=trace.get('resolution') if trace else 'Algorithmic',

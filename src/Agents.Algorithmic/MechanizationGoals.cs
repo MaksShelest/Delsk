@@ -141,7 +141,7 @@ public sealed partial class AlgorithmicController
         }
     }
 
-    private Candidate? DeployStrategicEquipment(ControllerObservation o, EquipmentView machine, ResourceSiteView site)
+    internal Candidate? DeployStrategicEquipment(ControllerObservation o, EquipmentView machine, ResourceSiteView site)
     {
         var vehicle = o.Fleet!.Vehicles.Single(v => v.Vehicle.Id == machine.Id.Value);
         var steps = new List<PlanStep>();

@@ -26,6 +26,43 @@ class DesignTests(unittest.TestCase):
         source.start()
         self.addCleanup(source.stop)
 
+    def test_generations_round_trip_preserves_world_and_legacy_default(self):
+        from research_lab_presets import entrepreneur_plans
+        plans, guides = entrepreneur_plans()
+        self.assertEqual(len(plans),4)
+        control, new, pair, mixed = plans
+        def arms(plan):
+            saved = self.root/'plan.json'
+            write(saved,plan)
+            return expand(read(saved),self.root)[2]
+        self.assertNotIn('generations',arms(self.plan)[0]['controllers'])
+        self.assertEqual(set(guides),{p['id'] for p in plans})
+        first, second = arms(pair)
+        for key in ('ordinary','economy','electionPolicy'):
+            self.assertEqual(first[key],second[key])
+        self.assertEqual(first['controllers'],arms(control)[0]['controllers'])
+        self.assertEqual(second['controllers'],arms(new)[0]['controllers'])
+        versions = arms(mixed)[0]['controllers']['generations']
+        self.assertEqual(5,list(versions.values()).count('V2'))
+        self.assertEqual(5,list(versions.values()).count('V1'))
+        self.assertEqual('V2',arms(dict(self.plan,generations={'1':'V2','2':'V1'}))[0]['controllers']['generations']['1'])
+        for bad in ({'1':'V3'},{'30':'V2'},[],{'2':None}):
+            with self.assertRaises(ValueError):
+                arms(dict(self.plan,generations=bad))
+        with self.assertRaises(ValueError):
+            arms(dict(new,electionPolicy=dict(human='ballot-only',ballot='self',continueAfterVictory=True)))
+
+    def test_mixed_generations_reach_runner_after_queue_reload(self):
+        from research_lab_presets import entrepreneur_plans
+        mixed = entrepreneur_plans()[0][-1]
+        lab = Lab(self.root, lambda *args: (0, {}))
+        key = lab.enqueue(mixed)
+        saved = Lab(self.root, lambda *args: (0, {}))
+        cmd = command(self.root/key, saved.series[0]['jobs'][0], self.root/'out')
+        actual = read(Path(cmd[cmd.index('--controllers')+1]))
+        self.assertEqual(mixed['generations'], actual['generations'])
+        self.assertEqual(mixed, saved.views.series(key)['plan'])
+
     def test_opening_pins_override_fixed_choices_and_default_first_is_automatic(self):
         profile = read(ROOT/'config/vnext/economy.i4-mobile-equipment.json')
         profile['world']['rules']['startingSpecializations'] = dict(version=1, opening=dict(version=1))

@@ -89,6 +89,12 @@ public partial class Playfield
 
     private GameControllerRuntime? AttachGameControllers(GameSession session, ScenarioDefinition scenario, AutonomousConfiguration config, bool ordinary)
     {
+        if (ordinary && _newEntrepreneur && _newModel == null)
+        {
+            session.AttachControllers(config.Npcs.Select(n => new EntrepreneurController(n with
+            { HumanActorId=config.HumanActorId, Difficulty=_newDifficulty, PoliticalBudgetMinor=5000 })));
+            return null;
+        }
         var policies = config.Npcs.Select(n => new AlgorithmicController(n with
         {
             HumanActorId = config.HumanActorId,
@@ -127,7 +133,7 @@ public partial class Playfield
             session.RestoreControllers(c =>
             {
                 if (c.Kind == SelfBallotController.Kind) return SelfBallotController.Restore(c);
-                if (c.Kind != HybridController.PolicyKind) return AlgorithmicController.Restore(c);
+                if (c.Kind != HybridController.PolicyKind) return AlgorithmPolicies.Restore(c);
                 var hybrid = HybridController.Restore(c, binding!.Runtime);
                 restored.Add(hybrid);
                 return hybrid;

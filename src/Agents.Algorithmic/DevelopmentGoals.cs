@@ -11,7 +11,7 @@ public sealed partial class AlgorithmicController
         foreach(var c in d.Choices.GroupBy(c=>c.ContractId).Select(g=>g.OrderBy(c=>c.Quantity).First()))
             yield return One("AcceptIndustryQuest","FundedDemand:"+c.ContractId,400000,new(ActionKind.AcceptIndustryQuest,ContractId:c.ContractId,BuildingTypeId:c.Industry,Quantity:c.Batches,OfferWindow:c.ReviewWindow));
     }
-    private IEnumerable<Candidate> DevelopmentCandidates(ControllerObservation o,string? second=null)
+    internal IEnumerable<Candidate> DevelopmentCandidates(ControllerObservation o,string? second=null)
     {
         // Та же программа, что у человека: сначала участие, затем поставка на терминал.
         if(o.ProvincialProgram is { Status: "Offered" } offered)

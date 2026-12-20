@@ -25,6 +25,9 @@ function renderHealth(health){
   detail('Условия расширения',health.expansion)+'<p>'+esc(health.note)+'</p></section>';
 }
 
+const controllerNames={'utility-economy-v2':'Алгоритмический V1 · классический',
+ 'utility-modular-v3':'Алгоритмический V1 · классический','entrepreneur-v2':'Алгоритмический V2 · предприниматель',
+ 'hybrid-plan-v1':'Гибридный V1 · с языковой моделью'};
 async function openActor(actor){
  actorScope=attemptKey();
  actorId=Number(actor);
@@ -39,6 +42,7 @@ async function openActor(actor){
  const selector='<select id="actor-tick" aria-label="Тик участника"><option value="">Итог · t'+data.tick+'</option>'+
   inspection.points.filter(p=>p.tick!==data.tick).map(p=>'<option value="'+p.tick+'">t'+p.tick+'</option>').join('')+'</select>';
  panel.innerHTML='<div class="section-title"><h2>Участник '+actorId+'</h2><button class="quiet" data-close-actor>Закрыть</button></div>'+
+  (data.controller?'<p>'+esc(controllerNames[data.controller]??data.controller)+'</p>':'')+
   '<div class="toolbar">'+selector+'<label class="inline">Сравнить<select id="actor-compare"><option value="">Выберите участника</option>'+
   data.participants.filter(n=>n!==actorId).map(n=>'<option value="'+n+'">Участник '+n+'</option>').join('')+'</select></label></div>'+
   '<div id="actor-comparison"></div><div class="tabs" aria-label="Данные участника">'+
@@ -173,6 +177,13 @@ function decisionDetails(row){
   text('Ответ модели',model.response)+'</div>';
  }
  return facts([['Тик',row.tick],['Участник',actorId],['Выбранная цель',row.goal],['Основание контроллера',row.reason]])+
+  (row.business?actorSection('Оценка предпринимателя V2',facts([
+   ['Стратегия',row.business.strategy],['Пересмотр',row.business.review],['Предприятие',row.business.plant],
+   ['Линия',row.business.workshop],['Ограничение',row.business.constraint],['Товар',row.business.item],
+   ['Необходимо',row.business.need],['Доступно',row.business.available],['Простой, тики',row.business.stalled],
+   ['Затраты, мон.',coins(row.business.cost)],['Ожидаемый эффект до затрат, мон.',coins(row.business.benefit)],
+   ['Риск, %',row.business.riskPercent],['Вариантов',row.business.options],['Следующая проверка',row.business.reviewAt],
+   ['Исключено',row.business.excluded.join(' · ')]])):'')+
   (commands.length?actorSection('Команды и результат Core',table(['ID','Действие','Результат','Причина','События'],commands)):'')+
   (row.alternatives?.length?actorSection('Оценки алгоритма',table(['Цель','Причина','Балл','Шагов'],row.alternatives.map(a=>[esc(a.goal),esc(a.reason),esc(a.score),esc(a.steps)]))):'')+
   (row.candidateTrace?.length?actorSection('Проверки кандидатов в этом тике',table(['Этап','Цель','Причина','Балл'],row.candidateTrace.map(a=>[esc(a.stage),esc(a.goal),esc(a.reason),esc(a.score)]))):'')+

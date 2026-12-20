@@ -51,7 +51,8 @@ internal sealed class CandidateTrace : IDisposable
         _session.VisitControllers(controller =>
         {
             if (_actor is not null && controller.Actor.Value != _actor) return;
-            if (controller is AlgorithmicController algorithm) algorithm.ResearchObserver=observer;
+            if (controller is EntrepreneurController v2) v2.ResearchObserver=observer;
+            else if (controller is AlgorithmicController algorithm) algorithm.ResearchObserver=observer;
             if (controller is HybridController hybrid) hybrid.ResearchObserver=observer;
         });
 

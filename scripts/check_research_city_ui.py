@@ -116,6 +116,23 @@ def check(page, lab, out, live):
     page.locator('#machine-plan').screenshot(path=out/'lab-machine.jpg', quality=89)
     page.click('#machine-plan>summary')
     page.click('#group-actors>summary')
+    page.wait_for_selector('#city-comparison option[value=e62-pair]', state='attached')
+    assert page.locator('#city-comparison option[value^="e62-"]').count()==4
+    page.click('#all-entrepreneurs')
+    assert plan()['generations']=={str(i):'V2' for i in range(1,5)}
+    page.select_option('[data-generation="3"]','V1')
+    versions=plan()['generations']
+    assert versions=={'1':'V2','2':'V2','3':'V1','4':'V2'}
+    assert page.evaluate('async()=>{if(!setCityForm(buildCityPlan()))return false;await window.designLab.open();return true;}')
+    assert plan()['generations']==versions
+    runs=page.evaluate('window.designLab.runs()')
+    page.check('#generation-pair')
+    assert page.evaluate('window.designLab.runs()')==runs*2
+    assert {'path':'npc.generation','values':['V1','V2']} in plan()['factors']
+    assert page.evaluate('async()=>{if(!setCityForm(buildCityPlan()))return false;await window.designLab.open();return true;}')
+    assert page.is_checked('#generation-pair')
+    page.click('#all-classic')
+    assert not plan().get('generations') and not page.is_checked('#generation-pair')
     page.locator('#group-actors').screenshot(path=out/'lab-people.jpg', quality=89)
     page.click('#opening-options>summary')
     page.click('#opening-preview')

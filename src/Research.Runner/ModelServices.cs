@@ -120,6 +120,9 @@ internal sealed class ModelServices : IAsyncDisposable
     {
         var config = AutonomousRun.ReadConfiguration(definition, controllers, ordinary);
         Setup(options, config.Npcs.Select(p => p.ActorId).ToArray(), safety);
+        if (config.Npcs.Any(n => config.Generations?.GetValueOrDefault(n.ActorId)=="V2" &&
+            (_config.HybridActors==null || _config.HybridActors.Contains(n.ActorId))))
+            throw new ArgumentException("Для гибридного управления выберите V1");
         var advisory = AdvisoryConfiguration;
         if (advisory is not null && ordinary is null) throw new ArgumentException("Advisory benchmark requires ordinary new-game options");
         var policy = _config.Policy ?? new();
@@ -152,7 +155,7 @@ internal sealed class ModelServices : IAsyncDisposable
             if (_config.HybridActors is { } selected && !selected.Order().SequenceEqual(actors.Order()))
                 throw new ArgumentException("Model configuration does not match checkpoint controllers");
         }
-        session.RestoreControllers(c => c.Kind == HybridController.PolicyKind ? HybridController.Restore(c, _runtime!, researchDiagnostics: options.ContainsKey("--model-study")) : c.Kind==SelfBallotController.Kind ? SelfBallotController.Restore(c) : AlgorithmicController.Restore(c));
+        session.RestoreControllers(c => c.Kind == HybridController.PolicyKind ? HybridController.Restore(c, _runtime!, researchDiagnostics: options.ContainsKey("--model-study")) : c.Kind==SelfBallotController.Kind ? SelfBallotController.Restore(c) : AlgorithmPolicies.Restore(c));
     }
     public async Task<string> Availability()
     {

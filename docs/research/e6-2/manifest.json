@@ -1,0 +1,109 @@
+[
+  {
+    "id": "M1",
+    "commit": "0edb187068abe0c38af2c44f3066b900137aec00",
+    "seed": 42,
+    "scenario": "long_tract_v3",
+    "economy": "real-economy-v1-8",
+    "ticks": 15000,
+    "controllers": {
+      "1": "V1",
+      "2": "V1",
+      "3": "V1",
+      "4": "V1",
+      "5": "V1"
+    },
+    "runtime": "10.0.12",
+    "configHash": "5b1fccbb4dd635daac8fa8d1d27da1a17b36526b7d101c96671e00d3d6995534",
+    "stateHash": "85b2a0e462b559d149e39739fc80fc2d207e13869b55c3042c11aaf86f968ace",
+    "controllerStateHash": "3cc5bdc07d9efc8cdee47548502db1c6129b335852343cb433b6302a59d992b3",
+    "diagnosticsSha256": "577b1736a7213b701d33d9bad8de663ed405c0c92bd99bea3a6dda39731fb38d"
+  },
+  {
+    "id": "M2",
+    "commit": "1b38ff2cd185fdf4eff0fdf2cbe67b3d77349c8e",
+    "seed": 42,
+    "scenario": "long_tract_v3",
+    "economy": "real-economy-v1-8",
+    "ticks": 15000,
+    "controllers": {
+      "1": "V2",
+      "2": "V2",
+      "3": "V2",
+      "4": "V2",
+      "5": "V2"
+    },
+    "runtime": "10.0.12",
+    "configHash": "5b1fccbb4dd635daac8fa8d1d27da1a17b36526b7d101c96671e00d3d6995534",
+    "stateHash": "3c504882aab5e19c612be1699c864897a1330b1e0c05b2df803dc238c64b364e",
+    "controllerStateHash": "dfcc6b93d57715c197b8847b9efd4c56801fe72af435babeb6287137c1aa3725",
+    "diagnosticsSha256": "9957a15fc8118e936a3f7871366091b7d4e6f57438648632a1367048ec72fdd2"
+  },
+  {
+    "id": "M3",
+    "commit": "0edb187068abe0c38af2c44f3066b900137aec00",
+    "seed": 100,
+    "scenario": "long_tract_v3",
+    "economy": "real-economy-v1-8",
+    "ticks": 7000,
+    "controllers": {
+      "1": "V1",
+      "2": "V1",
+      "3": "V1",
+      "4": "V1",
+      "5": "V1",
+      "6": "V1"
+    },
+    "runtime": "10.0.12",
+    "configHash": "8ce80745ac553b46146d4cd44b338829f3f8228fa4ceaf62dd9425b80de32e0a",
+    "stateHash": "3d1d5feec69010fb2ccc4eabc53cee190748f5c6d72379eb5d8671598d70a72e",
+    "controllerStateHash": "1f7dc2c0a0195ba3994b7390fe229ee9e0dca591edbb29a3c68f98cb3428f309",
+    "diagnosticsSha256": "569060654faddf26249951a6b193b528998b5a5791acba622ead2419337812e4"
+  },
+  {
+    "id": "M4",
+    "commit": "1b38ff2cd185fdf4eff0fdf2cbe67b3d77349c8e",
+    "seed": 100,
+    "scenario": "long_tract_v3",
+    "economy": "real-economy-v1-8",
+    "ticks": 7000,
+    "controllers": {
+      "1": "V2",
+      "2": "V2",
+      "3": "V2",
+      "4": "V2",
+      "5": "V2",
+      "6": "V2"
+    },
+    "runtime": "10.0.12",
+    "configHash": "8ce80745ac553b46146d4cd44b338829f3f8228fa4ceaf62dd9425b80de32e0a",
+    "stateHash": "e28180025defae28519c3bfec3d4a9a44731856cf063a0bc8b9eebebd8c71032",
+    "controllerStateHash": "518645603dd9916717ab04f08989840dad3eb4d4982d886e2b286946003021db",
+    "diagnosticsSha256": "fcf51b61b2241f657f4c31ac11ebb42a19adebf1ff0acbd27fad2269b8b7b785"
+  },
+  {
+    "id": "M5",
+    "commit": "713827c68894c70ddf3485cdeab658b5b902c5fe",
+    "seed": 42,
+    "scenario": "long_tract_v3",
+    "economy": "real-economy-v1-8",
+    "ticks": 7000,
+    "controllers": {
+      "1": "V1",
+      "2": "V2",
+      "3": "V1",
+      "4": "V2",
+      "5": "V1",
+      "6": "V2",
+      "7": "V1",
+      "8": "V2",
+      "9": "V1",
+      "10": "V2"
+    },
+    "runtime": "10.0.12",
+    "configHash": "2cb040c50922794a913a91b9ba6c5ecca9120edca6b00eb47d9d32a356301f1a",
+    "stateHash": "66abbbd0d05ef18d66c05a128daed1ce947b909f9fc71926d53186ef729bf876",
+    "controllerStateHash": "20fca94e208c266fdfc4fbc1babb35093c0b43cf46929f760f2d3ed1a5d80cae",
+    "diagnosticsSha256": "bb07946b6090bbffdf9b9a63e83fbbbb72a7fb10035c1fca40c009b5f0254c08"
+  }
+]

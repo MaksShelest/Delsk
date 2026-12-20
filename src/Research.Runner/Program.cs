@@ -247,6 +247,16 @@ try
     if(hostProfile)
     {
         session.Measurements=new SessionMeasurements { Detailed = true };
+        session.VisitControllers(c =>
+        {
+            if (c is not EntrepreneurController entrepreneur) return;
+            var mark = session.Measurements.Start();
+            entrepreneur.Phase = (phase, start) =>
+            {
+                if (start) mark = session.Measurements.Start();
+                else session.Measurements.End("v2-"+phase, mark);
+            };
+        });
         var stepMark = session.Measurements.Start();
         session.Engine.StepPhaseBoundary += phase =>
         {
@@ -369,7 +379,7 @@ try
         {
             if (mode != "headless" || script is not ("baseline" or "autonomous") || target is null || saveTick.HasValue)
                 throw new ArgumentException("--profile true requires a new headless baseline/autonomous run without checkpoint-at");
-            var profile = SessionProfiler.Run(session,target.Value,c=>c.Kind==SelfBallotController.Kind ? SelfBallotController.Restore(c) : AlgorithmicController.Restore(c));
+            var profile = SessionProfiler.Run(session,target.Value,c=>c.Kind==SelfBallotController.Kind ? SelfBallotController.Restore(c) : AlgorithmPolicies.Restore(c));
             Directory.CreateDirectory(directory);
             File.WriteAllText(Path.Combine(directory,"profile.json"),JsonSerializer.Serialize(profile,new JsonSerializerOptions(SimulationJson.Options) {WriteIndented=true}));
         }

@@ -1,0 +1,702 @@
+{
+  "pairs": [
+    {
+      "control": "M1",
+      "experiment": "M2",
+      "changes": {
+        "ticks": {
+          "delta": 0,
+          "relativePct": 0.0
+        },
+        "seed": {
+          "delta": 0,
+          "relativePct": 0.0
+        },
+        "players": {
+          "delta": 0,
+          "relativePct": 0.0
+        },
+        "capital": {
+          "delta": -236347,
+          "relativePct": -21.802
+        },
+        "cash": {
+          "delta": -203076,
+          "relativePct": -40.449
+        },
+        "income": {
+          "delta": -325901,
+          "relativePct": -25.469
+        },
+        "expenses": {
+          "delta": -122825,
+          "relativePct": -13.242
+        },
+        "output": {
+          "delta": -857,
+          "relativePct": -13.106
+        },
+        "sales": {
+          "delta": -325901,
+          "relativePct": -28.701
+        },
+        "paidEvents": {
+          "delta": -280,
+          "relativePct": -35.044
+        },
+        "paidUnits": {
+          "delta": -812,
+          "relativePct": -12.63
+        },
+        "inventory": {
+          "delta": 84059,
+          "relativePct": 161.574
+        },
+        "stockProductsBase": {
+          "delta": 106935,
+          "relativePct": 699.607
+        },
+        "investment": {
+          "delta": -93000,
+          "relativePct": -19.914
+        },
+        "processingEstimate": {
+          "delta": 64573,
+          "relativePct": 39.25
+        },
+        "internal": {
+          "delta": -10715,
+          "relativePct": -100.0
+        },
+        "external": {
+          "delta": -290436,
+          "relativePct": -26.566
+        },
+        "imports": {
+          "delta": 121276,
+          "relativePct": 209.277
+        },
+        "manualUnits": {
+          "delta": -996,
+          "relativePct": -23.276
+        },
+        "machineUnits": {
+          "delta": -1794,
+          "relativePct": -44.962
+        },
+        "transportCycles": {
+          "delta": -365,
+          "relativePct": -84.884
+        },
+        "delivered": {
+          "delta": -5132,
+          "relativePct": -65.778
+        },
+        "ownerBusy": {
+          "delta": 568,
+          "relativePct": 0.878
+        },
+        "crises": {
+          "delta": -5,
+          "relativePct": -9.615
+        },
+        "recovered": {
+          "delta": -5,
+          "relativePct": -10.204
+        },
+        "lineTicks": {
+          "delta": -22045,
+          "relativePct": -23.099
+        },
+        "advanced": {
+          "delta": -4606,
+          "relativePct": -32.384
+        },
+        "points": {
+          "delta": -256180,
+          "relativePct": -25.948
+        },
+        "cityCapital": {
+          "delta": -353499,
+          "relativePct": -17.875
+        },
+        "activeAtEnd": {
+          "delta": 0,
+          "relativePct": 0.0
+        },
+        "money": {
+          "delta": -409070,
+          "relativePct": -17.586
+        },
+        "treasury": {
+          "delta": -117152,
+          "relativePct": -13.11
+        },
+        "treasuryChange": {
+          "delta": -117152,
+          "relativePct": -43.619
+        },
+        "outputPer1000": {
+          "delta": -57.13,
+          "relativePct": -13.105
+        },
+        "activity": {
+          "delta": -1.8,
+          "relativePct": -12.078
+        },
+        "capacity": {
+          "delta": -0.384,
+          "relativePct": -3.712
+        },
+        "recoveryPct": {
+          "delta": -0.614,
+          "relativePct": -0.652
+        },
+        "employment": {
+          "delta": -14.967,
+          "relativePct": -16.593
+        },
+        "plants": {
+          "delta": 0,
+          "relativePct": 0.0
+        },
+        "developing": {
+          "delta": -1,
+          "relativePct": -20.0
+        },
+        "simulationSeconds": {
+          "delta": -6.676,
+          "relativePct": -3.742
+        },
+        "elapsedSeconds": {
+          "delta": -9.301,
+          "relativePct": -4.98
+        },
+        "policyMs": {
+          "delta": -4100.452,
+          "relativePct": -46.684
+        },
+        "policyUs": {
+          "delta": -54.672,
+          "relativePct": -46.684
+        },
+        "peakBytes": {
+          "delta": -220430336,
+          "relativePct": -25.641
+        },
+        "archiveBytes": {
+          "delta": -2451840,
+          "relativePct": -34.889
+        },
+        "rejected": {
+          "delta": 22,
+          "relativePct": 64.706
+        },
+        "blocked": {
+          "delta": 55,
+          "relativePct": null
+        }
+      }
+    },
+    {
+      "control": "M3",
+      "experiment": "M4",
+      "changes": {
+        "ticks": {
+          "delta": 0,
+          "relativePct": 0.0
+        },
+        "seed": {
+          "delta": 0,
+          "relativePct": 0.0
+        },
+        "players": {
+          "delta": 0,
+          "relativePct": 0.0
+        },
+        "capital": {
+          "delta": -252675,
+          "relativePct": -24.403
+        },
+        "cash": {
+          "delta": -151662,
+          "relativePct": -38.572
+        },
+        "income": {
+          "delta": -325792,
+          "relativePct": -31.514
+        },
+        "expenses": {
+          "delta": -174130,
+          "relativePct": -21.22
+        },
+        "output": {
+          "delta": -1488,
+          "relativePct": -37.107
+        },
+        "sales": {
+          "delta": -325792,
+          "relativePct": -37.993
+        },
+        "paidEvents": {
+          "delta": -208,
+          "relativePct": -44.068
+        },
+        "paidUnits": {
+          "delta": -1668,
+          "relativePct": -43.034
+        },
+        "inventory": {
+          "delta": 112245,
+          "relativePct": 189.811
+        },
+        "stockProductsBase": {
+          "delta": 112665,
+          "relativePct": 271.123
+        },
+        "investment": {
+          "delta": -206000,
+          "relativePct": -39.015
+        },
+        "processingEstimate": {
+          "delta": -10638,
+          "relativePct": -7.08
+        },
+        "internal": {
+          "delta": -8095,
+          "relativePct": -100.0
+        },
+        "external": {
+          "delta": -298097,
+          "relativePct": -36.45
+        },
+        "imports": {
+          "delta": 149915,
+          "relativePct": 595.492
+        },
+        "manualUnits": {
+          "delta": -480,
+          "relativePct": -19.584
+        },
+        "machineUnits": {
+          "delta": -2124,
+          "relativePct": -83.425
+        },
+        "transportCycles": {
+          "delta": -121,
+          "relativePct": -68.75
+        },
+        "delivered": {
+          "delta": -3488,
+          "relativePct": -82.929
+        },
+        "ownerBusy": {
+          "delta": -10033,
+          "relativePct": -26.609
+        },
+        "crises": {
+          "delta": 3,
+          "relativePct": 16.667
+        },
+        "recovered": {
+          "delta": 2,
+          "relativePct": 11.111
+        },
+        "lineTicks": {
+          "delta": -568,
+          "relativePct": -1.421
+        },
+        "advanced": {
+          "delta": -3527,
+          "relativePct": -36.843
+        },
+        "points": {
+          "delta": -286200,
+          "relativePct": -36.915
+        },
+        "cityCapital": {
+          "delta": -476547,
+          "relativePct": -21.442
+        },
+        "activeAtEnd": {
+          "delta": 0,
+          "relativePct": 0.0
+        },
+        "money": {
+          "delta": -417861,
+          "relativePct": -19.825
+        },
+        "treasury": {
+          "delta": -223750,
+          "relativePct": -18.851
+        },
+        "treasuryChange": {
+          "delta": -223750,
+          "relativePct": -51.209
+        },
+        "outputPer1000": {
+          "delta": -212.57,
+          "relativePct": -37.107
+        },
+        "activity": {
+          "delta": -8.607,
+          "relativePct": -35.933
+        },
+        "capacity": {
+          "delta": -6.984,
+          "relativePct": -36.002
+        },
+        "recoveryPct": {
+          "delta": -4.762,
+          "relativePct": -4.762
+        },
+        "employment": {
+          "delta": -16.012,
+          "relativePct": -18.486
+        },
+        "plants": {
+          "delta": 0,
+          "relativePct": 0.0
+        },
+        "developing": {
+          "delta": -2,
+          "relativePct": -40.0
+        },
+        "simulationSeconds": {
+          "delta": -13.172,
+          "relativePct": -16.626
+        },
+        "elapsedSeconds": {
+          "delta": -14.528,
+          "relativePct": -17.321
+        },
+        "policyMs": {
+          "delta": -2550.032,
+          "relativePct": -46.853
+        },
+        "policyUs": {
+          "delta": -60.715,
+          "relativePct": -46.853
+        },
+        "peakBytes": {
+          "delta": -121737216,
+          "relativePct": -21.914
+        },
+        "archiveBytes": {
+          "delta": -1200848,
+          "relativePct": -30.884
+        },
+        "rejected": {
+          "delta": 39,
+          "relativePct": 177.273
+        },
+        "blocked": {
+          "delta": 6,
+          "relativePct": null
+        }
+      }
+    }
+  ],
+  "groups": {
+    "M1V1": {
+      "capital": {
+        "median": 150178,
+        "low": 135466,
+        "high": 440971,
+        "total": 1084066
+      },
+      "cash": {
+        "median": 54610,
+        "low": 43263,
+        "high": 241201,
+        "total": 502051
+      },
+      "output": {
+        "median": 1397,
+        "low": 678,
+        "high": 2050,
+        "total": 6539
+      },
+      "sales": {
+        "median": 162187,
+        "low": 107360,
+        "high": 494144,
+        "total": 1135485
+      },
+      "activity": {
+        "median": 15.72,
+        "low": 9.84,
+        "high": 21.768,
+        "total": 77.053
+      },
+      "capacity": {
+        "median": 10.062,
+        "low": 5.057,
+        "high": 19.681,
+        "total": 53.472
+      },
+      "processingEstimate": {
+        "median": 42130,
+        "low": 6247,
+        "high": 51892,
+        "total": 164519
+      },
+      "longestLineHalt": {
+        "median": 1401,
+        "low": 343,
+        "high": 3281,
+        "total": 7118
+      }
+    },
+    "M2V2": {
+      "capital": {
+        "median": 162085,
+        "low": 107671,
+        "high": 293637,
+        "total": 847719
+      },
+      "cash": {
+        "median": 12747,
+        "low": 4405,
+        "high": 136377,
+        "total": 298975
+      },
+      "output": {
+        "median": 957,
+        "low": 363,
+        "high": 2838,
+        "total": 5682
+      },
+      "sales": {
+        "median": 162413,
+        "low": 69647,
+        "high": 273347,
+        "total": 809584
+      },
+      "activity": {
+        "median": 14.229,
+        "low": 5.562,
+        "high": 19.39,
+        "total": 65.471
+      },
+      "capacity": {
+        "median": 10.324,
+        "low": 3.526,
+        "high": 15.766,
+        "total": 49.766
+      },
+      "processingEstimate": {
+        "median": 35881,
+        "low": 15465,
+        "high": 91819,
+        "total": 229092
+      },
+      "longestLineHalt": {
+        "median": 2009,
+        "low": 1088,
+        "high": 10369,
+        "total": 20083
+      }
+    },
+    "M3V1": {
+      "capital": {
+        "median": 133544.0,
+        "low": 108049,
+        "high": 281675,
+        "total": 1035440
+      },
+      "cash": {
+        "median": 55297.5,
+        "low": 15760,
+        "high": 131114,
+        "total": 393187
+      },
+      "output": {
+        "median": 665.0,
+        "low": 378,
+        "high": 1054,
+        "total": 4010
+      },
+      "sales": {
+        "median": 98559.0,
+        "low": 62533,
+        "high": 275048,
+        "total": 857516
+      },
+      "activity": {
+        "median": 18.313000000000002,
+        "low": 14.835,
+        "high": 39.0,
+        "total": 143.924
+      },
+      "capacity": {
+        "median": 13.106,
+        "low": 10.041,
+        "high": 35.615,
+        "total": 116.619
+      },
+      "processingEstimate": {
+        "median": 27887.0,
+        "low": 13008,
+        "high": 32843,
+        "total": 150263
+      },
+      "longestLineHalt": {
+        "median": 457.0,
+        "low": 248,
+        "high": 892,
+        "total": 3093
+      }
+    },
+    "M4V2": {
+      "capital": {
+        "median": 99451.5,
+        "low": 79610,
+        "high": 215564,
+        "total": 782765
+      },
+      "cash": {
+        "median": 40239.0,
+        "low": 3555,
+        "high": 77459,
+        "total": 241525
+      },
+      "output": {
+        "median": 265.5,
+        "low": 243,
+        "high": 836,
+        "total": 2522
+      },
+      "sales": {
+        "median": 51943.0,
+        "low": 28975,
+        "high": 181716,
+        "total": 531724
+      },
+      "activity": {
+        "median": 11.756,
+        "low": 5.948,
+        "high": 26.753,
+        "total": 91.79599999999999
+      },
+      "capacity": {
+        "median": 9.6145,
+        "low": 3.776,
+        "high": 23.322,
+        "total": 74.295
+      },
+      "processingEstimate": {
+        "median": 29202.0,
+        "low": 7604,
+        "high": 34756,
+        "total": 139625
+      },
+      "longestLineHalt": {
+        "median": 2482.5,
+        "low": 444,
+        "high": 3443,
+        "total": 12107
+      }
+    },
+    "M5V1": {
+      "capital": {
+        "median": 126558,
+        "low": 112798,
+        "high": 293606,
+        "total": 780636
+      },
+      "cash": {
+        "median": 82698,
+        "low": 34019,
+        "high": 91045,
+        "total": 366956
+      },
+      "output": {
+        "median": 516,
+        "low": 417,
+        "high": 891,
+        "total": 2844
+      },
+      "sales": {
+        "median": 82150,
+        "low": 68219,
+        "high": 270728,
+        "total": 578844
+      },
+      "activity": {
+        "median": 16.559,
+        "low": 13.18,
+        "high": 31.914,
+        "total": 95.489
+      },
+      "capacity": {
+        "median": 11.641,
+        "low": 8.51,
+        "high": 30.097,
+        "total": 73.173
+      },
+      "processingEstimate": {
+        "median": 20038,
+        "low": 14972,
+        "high": 43198,
+        "total": 134228
+      },
+      "longestLineHalt": {
+        "median": 572,
+        "low": 400,
+        "high": 869,
+        "total": 2947
+      }
+    },
+    "M5V2": {
+      "capital": {
+        "median": 108929,
+        "low": 100146,
+        "high": 290223,
+        "total": 732862
+      },
+      "cash": {
+        "median": 49978,
+        "low": 14792,
+        "high": 69650,
+        "total": 222535
+      },
+      "output": {
+        "median": 390,
+        "low": 324,
+        "high": 1309,
+        "total": 3120
+      },
+      "sales": {
+        "median": 44607,
+        "low": 39774,
+        "high": 206570,
+        "total": 436472
+      },
+      "activity": {
+        "median": 14.164,
+        "low": 7.521,
+        "high": 37.443,
+        "total": 87.80799999999999
+      },
+      "capacity": {
+        "median": 9.203,
+        "low": 4.816,
+        "high": 35.53,
+        "total": 70.914
+      },
+      "processingEstimate": {
+        "median": 31948,
+        "low": 9618,
+        "high": 50410,
+        "total": 140327
+      },
+      "longestLineHalt": {
+        "median": 754,
+        "low": 376,
+        "high": 2783,
+        "total": 7195
+      }
+    }
+  }
+}

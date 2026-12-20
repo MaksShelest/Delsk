@@ -544,7 +544,11 @@ window.designLab=(()=>{
   return '';
  }
  const single=()=>$('single-changes').checked;
- const combinations=()=>axes.reduce((n,a)=>single()?n+a.values.length-1:n*a.values.length,1);
+ const combinations=()=>{
+  const base=axes.reduce((n,a)=>single()?n+a.values.length-1:n*a.values.length,1);
+  if(!$('generation-pair').checked)return base;
+  return single()?base+1:base*2;
+ };
  const runs=()=>combinations()*Number($('city-seed-count').value)*Number($('city-repeats').value);
  function details(){
   return {name:balanceName,changed:Object.keys(balance).length||axes.some(a=>a.path.startsWith('world.')),

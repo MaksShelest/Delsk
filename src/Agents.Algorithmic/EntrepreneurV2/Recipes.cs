@@ -1,0 +1,36 @@
+using Simulation.Core;
+
+namespace Agents.Algorithmic;
+
+internal static class Recipes
+{
+    internal static void Compare(Business b,Options options,Line l)
+    {
+        if (l.InProcess || b.Preparing(l) || l.Full || l.Workshop.CompletedBatches>0 && l.Stalled<b.CrisisTicks) return;
+        var o=b.O;
+        var plant=o.Buildings.FirstOrDefault(x=>x.Id.Value==l.Id);
+        if (plant==null) return;
+        var type=o.BuildingTypes.First(t=>t.Id==plant.TypeId);
+        foreach (var id in type.Levels.Where(x=>x.Level<=plant.Level).SelectMany(x=>x.UnlockedRecipes).Distinct())
+        {
+            if (id==l.Recipe.Id) continue;
+            var r=o.Map.Recipes.First(x=>x.Id==id);
+            if (!r.Ingredients.All(i=>o.Inventories.Sum(s=>Business.Free(s,i.ItemId))>=i.Quantity ||
+                o.Resources.Any(x=>x.ItemId==i.ItemId && x.Stock>x.Reserved && Execution.Manual(o,x)))) continue;
+            var bid=b.Orders(r.OutputItem).FirstOrDefault();
+            bool preferred=r.Uses(b.Settings.PreferredInput);
+            if (bid==null && (!preferred || o.ProvincialProgram?.Status!="Open")) continue;
+            long price=bid?.UnitPriceMinor ?? b.Base(r.OutputItem);
+            long expense=b.Expense(r,b.Settings.BaseWageMinor,plant.Level,price);
+            long revenue=r.OutputQuantity*price;
+            if (!preferred && l.Margin>0 && (revenue-expense)*l.Recipe.FullStaffTicks<=l.Margin*r.FullStaffTicks) continue;
+            if (b.Room(l.Output,r.OutputItem)<r.OutputQuantity) continue;
+            List<GameAction> steps=[];
+            if (l.Workshop.Enabled) steps.Add(new(ActionKind.SetProductionEnabled,Enterprise:l.Plant.Id,WorkshopId:l.Workshop.Id,Enabled:false));
+            steps.Add(new(ActionKind.SetRecipe,Enterprise:l.Plant.Id,WorkshopId:l.Workshop.Id,RecipeId:id));
+            steps.Add(new(ActionKind.SetProductionEnabled,Enterprise:l.Plant.Id,WorkshopId:l.Workshop.Id,Enabled:true));
+            options.Add(l,"SelectRecipe",preferred?"Specialization":"AlternativeInputs",r.OutputItem,r.OutputQuantity,
+                bid?.RemainingQuantity ?? 0,revenue,expense,steps.Count,10,[..steps],weight:b.Settings.ProductionWeight);
+        }
+    }
+}

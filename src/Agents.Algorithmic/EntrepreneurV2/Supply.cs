@@ -1,0 +1,151 @@
+using Simulation.Core;
+using static Agents.Algorithmic.Business;
+using static Agents.Algorithmic.Execution;
+
+namespace Agents.Algorithmic;
+
+internal static class Supply
+{
+    internal static void Consumables(Business b, Options options, Line l)
+    {
+        var o=b.O;
+        if (l.Service is not {} service || o.Retail is not {} retail) return;
+        var bay=b.Store(new(service.Inventory));
+        long batches=Math.Max(1,Math.Min(6,(l.Buyers+l.Paid)/l.Recipe.OutputQuantity));
+        long value=Math.Max(l.InProcess ? l.Price*l.Recipe.OutputQuantity : 0, l.Margin*batches);
+        void Need(string item,long target,string why,bool critical)
+        {
+            long have=Free(bay,item)+Free(l.Input,item);
+            if (have>=target) return;
+            var dest=b.Room(bay,item)>0 ? bay : l.Input;
+            Source(b,options,l,dest,item,target-have,why,critical?value:value/3,critical,have);
+        }
+        int per=o.Economics?.Industry?.PerBox(l.Product,l.Plant.Level) ?? 0;
+        if (per>0 && (l.Blocker=="NoBoxes" || !l.Full && !b.Preparing(l)))
+        {
+            var peers=b.Lines.Where(x=>x.Id==l.Id && x.Product==l.Product);
+            long required=(peers.Sum(x=>x.Recipe.OutputQuantity)*batches+per-1)/per;
+            Need("box",Math.Max(3,required),l.Blocker=="NoBoxes"?"NoBoxes":"PackagingBuffer",l.Blocker=="NoBoxes");
+        }
+        foreach (var part in service.Parts.Where(p=>p.Due>0 || p.Ticks is >=0 and <100))
+            Need(part.Item,Math.Min(4,part.Due+1),"PlantService",part.Due>0);
+        foreach (var g in retail.Service.Where(s=>s.Kind is "machine" or "vehicle")
+                     .SelectMany(s=>s.Parts).Where(p=>p.Due>0).GroupBy(p=>p.Item))
+            Need(g.Key,Math.Min(3,g.Sum(p=>p.Due)),"FleetService",true);
+    }
+
+    internal static void Materials(Business b, Options options,Line l)
+    {
+        if (l.Full || b.Preparing(l) || l.Blocker=="NoBoxes")
+        { options.Exclude("Restock",l.Blocker,l); return; }
+        var recipe=l.Recipe;
+        long saleable=Math.Max(l.Buyers,l.Paid/3)-l.Held;
+        if (l.Workshop.CompletedBatches==0 && b.O.ProvincialProgram is {Status:"Open"})
+            saleable=Math.Max(saleable,recipe.OutputQuantity);
+        if (saleable<=0 || l.Margin<=0)
+        { options.Exclude("Restock",saleable<=0?"UnsoldStock":"NegativeMargin",l); return; }
+        long batches=Math.Clamp((saleable+recipe.OutputQuantity-1)/recipe.OutputQuantity,1,6);
+        long volume=recipe.Ingredients.Sum(i=>i.Quantity*b.Volume(i.ItemId));
+        batches=Math.Min(batches,Math.Max(1,l.Input.Capacity/Math.Max(1,volume)));
+        foreach (var part in recipe.Ingredients)
+        {
+            long have=Free(l.Input,part.ItemId)+AlgorithmicController.FreightDue(b.O,l.Input.Id,part.ItemId);
+            long missing=part.Quantity*batches-have;
+            if (missing<=0 || have>=part.Quantity*2 && l.InProcess) continue;
+            bool urgent=have<part.Quantity && !l.InProcess;
+            long other=recipe.Ingredients.Where(i=>i.ItemId!=part.ItemId).Sum(i=>i.Quantity*b.Base(i.ItemId));
+            long margin=(l.Margin-other)*Math.Min(batches,(missing+part.Quantity-1)/part.Quantity);
+            Source(b,options,l,l.Input,part.ItemId,missing,urgent?"MissingInput":"Buffer",urgent?margin:margin/2,urgent,have);
+        }
+    }
+
+    // Покупка даёт право забрать товар. Следующее решение использует только реальную выдачу.
+    internal static void Source(Business b,Options options,Line l,ControllerInventory dest,string item,
+        long missing,string why,long value,bool urgent,long have)
+    {
+        var o=b.O;
+        var bag=b.Bag;
+        var here=o.Participant.Position;
+        long amount=Math.Min(missing,b.Room(dest,item));
+        long held=Math.Min(amount,Free(bag,item));
+        int weight=b.Settings.ProductionWeight;
+        if (amount<=0) { options.Exclude("Restock","NoStorage",l); return; }
+        if (held>0)
+        {
+            options.Add(l,"DeliverInput",why,item,missing,have,value,0,b.Travel(here,dest.Position),0,
+                At(here,dest.Position,Transfer(bag,dest,item,held)),weight:weight);
+            return;
+        }
+        long load=Math.Min(amount,b.Room(bag,item));
+        if (load<=0) { options.Exclude("Restock","CarrierFull",l); return; }
+        long Benefit(long q) => Math.Max(1,value*Math.Min(amount,q)/amount);
+        long Trip(Cell source) => b.Travel(here,source)+b.Travel(source,dest.Position);
+        bool inStock=false;
+        foreach (var source in o.Inventories.Where(i=>i.Id!=bag.Id && i.Id!=dest.Id && Free(i,item)>0)
+                     .OrderBy(i=>AlgorithmicController.Distance(o.Map,here,i.Position)).ThenBy(i=>i.Id.Value).Take(b.Depth))
+        {
+            // Не изъять обратно запас с той же площадки или последнюю партию соседнего цеха.
+            if (source.Id==l.Input.Id || source.Id.Value==l.Service?.Inventory ||
+                o.OwnLogistics.Any(t=>t.CargoInventory==source.Id)) continue;
+            long safety=b.Lines.Where(x=>x.Input.Id==source.Id).Sum(x=>x.Recipe.Ingredients.Where(m=>m.ItemId==item).Sum(m=>m.Quantity));
+            if (b.Lines.Any(x=>x.Service?.Inventory==source.Id.Value)) safety++;
+            long q=Math.Min(load,Free(source,item)-safety);
+            if (q<=0 || b.Memory.Avoid(Options.PathKey(source.Position),b.Tick)) continue;
+            if (o.Retail?.Routes.Any(r=>!r.Paused && r.State is not ("NoDriver" or "NoMoney") &&
+                b.Memory.Stalled("delivery:"+r.Vehicle,b.Tick)<b.CrisisTicks &&
+                r.Plan.Stops.Any(s=>s.Actions.Any(a=>a.Load && a.Inventory==source.Id.Value && a.Item==item)))==true && !urgent)
+            { inStock=true; continue; }
+            bool paid=o.ProductionContent?.Pickup==source.Id || o.Retail?.Waiting.Any(r=>r.Inventory==source.Id.Value && r.Item==item)==true;
+            long time=Trip(source.Position);
+            if (time is <0 or >1000000) continue;
+            if (b.Memory.Avoid($"{(paid?"CollectPaid":"OwnSupply")}:{l.Id}:{item}:{bag.Id.Value}:{dest.Id.Value}",b.Tick)) continue;
+            inStock=true;
+            options.Add(l,paid?"CollectPaid":"OwnSupply",why,item,missing,have,Benefit(q),0,time,0,
+                [..At(here,source.Position,Transfer(source,bag,item,q)),
+                 ..At(source.Position,dest.Position,Transfer(bag,dest,item,q))],weight:weight);
+        }
+        if (inStock) return;
+        bool possible=false;
+        foreach (var site in o.Resources.Where(r=>r.ItemId==item && r.Stock>r.Reserved && Manual(o,r))
+                     .OrderBy(r=>AlgorithmicController.Distance(o.Map,here,r.Position)+AlgorithmicController.Distance(o.Map,dest.Position,r.Position))
+                     .Take(b.Depth))
+        {
+            long q=Math.Min(load,site.Stock-site.Reserved);
+            long duration=Trip(site.Position)+q*o.Map.HarvestTicksPerUnit;
+            if (duration is <0 or >1000000) continue;
+            possible=true;
+            options.Add(l,"Harvest",why,item,missing,have,Benefit(q),0,duration,3,
+                [..At(here,site.Position,new(ActionKind.Harvest,ItemId:item,Quantity:q)),
+                 ..At(site.Position,dest.Position,Transfer(bag,dest,item,q))],
+                $"harvest:{l.Id}:{site.Position.X},{site.Position.Z}",weight);
+        }
+        if (!b.Settings.TradeEnabled) return;
+        // Даже при недоступном пути нельзя покупать повторно ожидающую на выдаче партию.
+        if (o.ProductionContent?.Pickup is {} paidStore && Free(b.Store(paidStore),item)>0 ||
+            o.Retail?.Waiting.Any(r=>r.Item==item && r.Remaining>0)==true)
+        { options.Exclude("Buy","PaidStockAwaitingPickup",l); return; }
+        long budget=Math.Max(0,b.Cash-(urgent?Math.Min(b.Reserve,l.InProcess?1:l.BatchCost):b.Reserve));
+        void Buy(string goal,long price,long stock,Cell pickup,long seller)
+        {
+            if (price<=0 || stock<=0 || b.Memory.Avoid(Options.PathKey(pickup),b.Tick)) return;
+            long q=Math.Min(load,Math.Min(stock,budget/price));
+            if (q<=0) { options.Exclude(goal,"Reserve",l,budget,price); return; }
+            long expense=q*price;
+            if (price*10000>b.Base(item)*b.Settings.MaximumBuyPriceBasisPoints && (!urgent || Benefit(q)<=expense*2))
+            { options.Exclude(goal,"AboveCeiling",l,price,b.Base(item)); return; }
+            possible=true;
+            var action=seller==0 ? new GameAction(ActionKind.BuyImport,ItemId:item,Quantity:q,MaximumPriceMinor:price)
+                : new GameAction(ActionKind.BuyGoods,Building:new(seller),ItemId:item,Quantity:q,UnitPriceMinor:price);
+            var steps=seller==0 && o.Retail==null ? At(here,pickup,action) : [action];
+            options.Add(l,goal,why,item,missing,have,Benefit(q),expense,Trip(pickup)+b.Settings.DecisionIntervalTicks,4,
+                steps,$"{goal}:{l.Id}:{item}:{seller}",weight);
+        }
+        if (o.Retail is {} market)
+            foreach (var offer in market.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Item==item && x.CanOrder>0)
+                         .OrderBy(x=>x.Shelf.Price).ThenBy(x=>x.Shelf.Shop).Take(b.Depth))
+                Buy("BuyLocal",offer.Shelf.Price,offer.CanOrder,offer.Position,offer.Shelf.Shop);
+        if (o.ProductionContent is {} terminal && terminal.Rules.Imports.FirstOrDefault(r=>r.ItemId==item) is {} rule)
+            Buy("BuyImport",rule.UnitPriceMinor,terminal.Imports.FirstOrDefault(i=>i.ItemId==item)?.Remaining ?? 0,terminal.Terminal,0);
+        if (!possible) options.Exclude("Supply","NoAvailableSource:"+item,l);
+    }
+}

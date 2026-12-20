@@ -454,3 +454,23 @@ def automation_plans():
             f" · 5 NPC Medium · seed 42 · {plan['ticks']} тиков", hypothesis=purpose, metrics=metrics,
             interpretation='Сравнивайте одинаковые карты и seed. Одна пара не показывает разброс. Время LLM зависит от оборудования.')
     return plans, guides
+
+
+def entrepreneur_plans():
+    plans, guides = [], {}
+    for key, title in [('control','V1 · контроль'), ('new','V2 · предприниматель'),
+                       ('pair','V1 и V2 · парное сравнение'), ('mixed','V1 против V2 · смешанный город')]:
+        count = 10 if key=='mixed' else 5
+        plan = city_plan('e62-'+key, 'E6.2 · '+title, ticks=15000, npcs=count-1, map_path=TRACT['path'])
+        plan['economy'] = 'real-economy-v1-8'
+        if key=='pair':
+            plan['factors'] = [dict(path='npc.generation', values=['V1','V2'])]
+        else:
+            plan['generations'] = {str(i):'V2' if key=='new' or key=='mixed' and i%2==0 else 'V1'
+                                   for i in range(1,count+1)}
+        plans.append(plan)
+        guides[plan['id']] = dict(description=f'{title} · Длинный тракт v3 · {count} участников · Medium · seed 42',
+            hypothesis='Влияет ли планирование V2 на фактическую загрузку и оплаченный сбыт?',
+            metrics='Партии, выручка, простой линий, остатки и капитал по участникам',
+            interpretation='Сравните одинаковые позиции в двух мирах. Для смешанного города повторите опыт со сменой позиций.')
+    return plans, guides
