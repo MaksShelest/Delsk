@@ -2,19 +2,21 @@ namespace Simulation.Core;
 
 public sealed partial class SimulationEngine
 {
+    private readonly Dictionary<long,long> _capitalAllocations = [];
+
     private void ValidateDeliveryInvariants()
     {
         ValidateSupplyPlans();
         // Для сверки квот нужна сумма, без списков и повторного обхода для каждого заказа.
-        var capitalSettled = new Dictionary<long,long>();
-        var capitalContracts = new Dictionary<long,long>();
+        var capitalSettled = _capitalAllocations;
+        capitalSettled.Clear();
         var buyerContracts = new Dictionary<long,long>();
         foreach (var s in _settlements)
             capitalSettled[s.OfferId] = checked(capitalSettled.GetValueOrDefault(s.OfferId) + s.Accepted);
         foreach (var d in _deliveryContracts)
         {
             if (d.CapitalOfferId != 0)
-                capitalContracts[d.CapitalOfferId] = checked(capitalContracts.GetValueOrDefault(d.CapitalOfferId) + d.Quantity);
+                capitalSettled[d.CapitalOfferId] = checked(capitalSettled.GetValueOrDefault(d.CapitalOfferId) + d.Quantity);
             if (d.BuyOfferId != 0)
                 buyerContracts[d.BuyOfferId] = checked(buyerContracts.GetValueOrDefault(d.BuyOfferId) + d.Quantity);
         }
@@ -46,9 +48,9 @@ public sealed partial class SimulationEngine
         foreach (var o in _offers.Values)
         {
             if (o.Window < 1 || (o.SupplyRequests.Count > 0 && o.Cutoff is null) ||
-                o.Definition.Quantity != checked(o.Remaining + o.ReleasedQuantity + capitalSettled.GetValueOrDefault(o.Definition.Id) +
-                    capitalContracts.GetValueOrDefault(o.Definition.Id)))
+                o.Definition.Quantity != checked(o.Remaining + o.ReleasedQuantity + capitalSettled.GetValueOrDefault(o.Definition.Id)))
                 throw new InvalidOperationException("Capital delivery quota mismatch");
+            if (o.SupplyRequests.Count == 0) continue;
             foreach (var pair in o.SupplyRequests)
             {
                 if (o.Requests.ContainsKey(pair.Key)) throw new InvalidOperationException("Duplicate capital supplier");

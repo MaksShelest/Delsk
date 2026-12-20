@@ -16,7 +16,7 @@ public static class RunArtifacts
     {
         // Keep previous archives and failed attempts intact. A fresh run may
         // already have its progress/research files here, before the export.
-        if(new[]{"decisions.jsonl.gz","decisions-storage.json","export-complete.json"}.Any(n=>File.Exists(Path.Combine(directory,n))) ||
+        if(new[]{"decisions.dag.zip","decisions.jsonl.gz","decisions-storage.json","export-complete.json"}.Any(n=>File.Exists(Path.Combine(directory,n))) ||
            compressControllerTurns&&new[]{"manifest.json","summary.json","decisions.jsonl"}.Any(n=>File.Exists(Path.Combine(directory,n))))
             throw new ArgumentException("History archive export requires a new output directory; retain the previous attempt",nameof(directory));
     }
@@ -89,7 +89,16 @@ public static class RunArtifacts
         WriteLines("commands.jsonl", session.CommandTape);
         WriteLines("ledger.jsonl", session.Engine.Ledger());
         WriteJson("controllers.json", session.ControllerStates);
-        if(compressControllerTurns)
+        var historyMark = session.Measurements?.Start() ?? default;
+        if(session.IndexedHistory)
+        {
+            using var file = new FileStream(Path.Combine(directory,"decisions.dag.zip"),FileMode.CreateNew,FileAccess.ReadWrite);
+            session.WriteDecisionIndex(file);
+            file.Position = 0;
+            WriteJson("decisions-storage.json",new { Version=2, Format="indexed-dag", CompressedBytes=file.Length,
+                ArchiveSha256=Convert.ToHexStringLower(SHA256.HashData(file)), Turns=session.ControllerTurnCount });
+        }
+        else if(compressControllerTurns)
         {
             long bytes;string digest;
             using(var file=File.Create(Path.Combine(directory,"decisions.jsonl.gz")))
@@ -101,6 +110,7 @@ public static class RunArtifacts
         }
         else
         {using var turns=File.Create(Path.Combine(directory,"decisions.jsonl"));session.WriteControllerTurns(turns);}
+        session.Measurements?.End("export-decisions",historyMark);
         var linked=session.ControllerTurnMetadata.Where(t=>t.Decision.InvestmentId!=null)
             .ToLookup(t=>t.Decision.InvestmentId!);
         WriteLines("model-decisions.jsonl", session.ControllerTurnMetadata.Where(t => t.Decision.ModelTrace is not null)
@@ -148,7 +158,7 @@ public static class RunArtifacts
         if(compressControllerTurns)
         {
             agents.Flush();csv.Flush();labor.Flush();
-            WriteJson("export-complete.json",new{Complete=true,Tick=state.Tick,ControllerDecisionTurns=session.ControllerTurnCount,ControllerHistory="decisions.jsonl.gz"});
+            WriteJson("export-complete.json",new{Complete=true,Tick=state.Tick,ControllerDecisionTurns=session.ControllerTurnCount,ControllerHistory=session.IndexedHistory ? "decisions.dag.zip" : "decisions.jsonl.gz"});
         }
         static string CsvText(string value) => "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
         void WriteJson(string name, object value)

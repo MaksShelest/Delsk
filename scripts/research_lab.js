@@ -666,6 +666,10 @@ async function previewFile(){
  const key=attemptKey(),path=filePath,cursor=fileCursor;
  $('file-name').textContent=path;
  $('file-download').hidden=false;
+ if(path.endsWith('/decisions.dag.zip')){
+  $('file-preview').textContent='Индекс решений. В карточке участника можно выбрать тик и скачать решение с его наблюдением.';
+  return;
+ }
  if(path.endsWith('/decisions.jsonl.gz')){
   $('file-preview').textContent='Сжатый журнал решений. Скачайте исходный файл для просмотра.';
   return;
@@ -1121,7 +1125,7 @@ function measuredTime(p){
  const n=x=>Number.isFinite(x)?x.toLocaleString('ru-RU',{maximumFractionDigits:2}):'—';
  const parts=[['Симуляция','simulationSeconds'],['Обслуживание','serviceSeconds'],['Ожидание модели','modelWaitSeconds'],
   ['Сохранение','checkpointSeconds'],['Экспорт','exportSeconds'],['Пауза','pauseSeconds']];
- const names=[['Шаг мира','core-step'],['Наблюдения','observations'],['Решения','policy'],['Контрольные суммы','state-hash'],
+ const names=[['Шаг мира','core-step'],['Наблюдения','observations'],['Решения и обратная связь','policy-and-feedback'],['Вызовы контроллера','policy'],['Контрольные суммы','state-hash'],['Ожидание SHA-256','hash-wait'],['Экспорт решений','export-decisions'],
   ['История','history-record'],['Подготовка сохранения','save-encode'],['JSON и сжатие','save-gzip'],['Запись и сброс','save-write-flush'],['Проверка','save-verify-new']];
  const phases=names.filter(([,k])=>p.phases?.[k]).map(([title,k])=>title+' '+n(p.phases[k].milliseconds/1000));
  const scale=p.scale, cache=scale?.cache;
@@ -1430,6 +1434,14 @@ function performanceFacts(p,series,job){
  const tech=[(finished?'Последняя фаза Runner ':'Фаза ')+(p.phase??p.status),'heartbeat '+samaraClock(p.heartbeatAt),'последнее продвижение '+samaraClock(p.lastAdvancedAt),
   'пик памяти '+(p.peakWorkingSetBytes?bytes(p.peakWorkingSetBytes):'—'),'checkpoint '+(p.checkpointBytes==null?'—':bytes(p.checkpointBytes)),
   'запись файлов '+(p.exportMilliseconds==null?'—':Math.round(p.exportMilliseconds)+' мс'),'серия '+(series?.bytes?bytes(series.bytes):'—')];
+ const mode=({brief:'Краткая',normal:'Обычная',detailed:'Подробная'})[job?.recording??plan.recording];
+ if(mode)tech.push('запись '+mode+(p.indexedHistory?' · индекс решений':''));
+ if(p.checkpointMs!=null)tech.push('последняя точка '+durationText(p.checkpointMs/1000));
+ if(p.dataBytes?.decisions!=null)tech.push('решения на диске '+bytes(p.dataBytes.decisions));
+ if(p.indexedHistory&&!p.dataBytes?.decisions)tech.push('журнал решений формируется при экспорте');
+ if(p.scale)tech.push('решения '+counter(p.scale.turns));
+ const history=['decisions','commands','events','ledger','samples','frames'].map(k=>p.dataBytes?.[k]).filter(Number.isFinite);
+ if(history.length)tech.push('измеренные журналы и срезы на диске '+bytes(history.reduce((a,b)=>a+b,0)));
  if(p.etaWindowSeconds)tech.push('окно прогноза '+p.etaWindowSeconds+' с');
  if(p.modelQueue)tech.push('в очереди '+p.modelQueue.waiting+' · выполняется '+p.modelQueue.active);
  const from=p.startTick?' · от t'+p.startTick:'';
@@ -1688,9 +1700,10 @@ function refreshCity(){
  recovery.disabled=recording==='detailed'||strict;
  $('city-timeout').textContent='Без ограничения мир идёт до цели в тиках. Явный предел от 1 с до 4 ч включает запуск, ожидание модели, сохранение и экспорт. Ручная пауза исключается. '+({
   detailed:'Кадр мира на каждый тик может занять гигабайты.',
-  normal:'Срезы каждые 30 тиков и полный журнал Core.',
-  brief:'Сохраняются итоговый экспорт и журналы Core.'
+  normal:'Экономические срезы каждые 30 тиков, журнал Core и наблюдения участников. Без покадровой записи.',
+  brief:'Итоги, решения и журнал Core. Нет регулярных экономических срезов и покадровой записи.'
  })[recording];
+ if(recording!=='detailed'&&ticks>=3000)$('city-timeout').textContent+=' Индекс решений сохраняет исходные наблюдения. При переносе восстановления нужен каталог .parts.';
  if(recovery.disabled)$('city-timeout').textContent+=' Возобновление этого режима через Runner недоступно.';
  else if(ticks>=3000&&!recovery.value)$('city-timeout').textContent+=' Точка восстановления каждые 1000 тиков.';
  $('city-game-time').textContent='1 тик = 1 игровая секунда. '+(ticks?'В мире пройдёт '+durationText(ticks)+'. ':'')+'Реальное время зависит от скорости моделирования.';

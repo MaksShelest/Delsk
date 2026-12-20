@@ -19,7 +19,7 @@ def performance_windows(records):
         for key in ('elapsedSeconds', 'simulationSeconds', 'serviceSeconds', 'checkpointSeconds',
                     'exportSeconds', 'modelWaitSeconds', 'pauseSeconds', 'allocatedBytes'):
             row[key] = delta(a, b, key)
-        for key in ('workingSetBytes','peakWorkingSetBytes','checkpointTick','checkpointBytes'):
+        for key in ('workingSetBytes','peakWorkingSetBytes','checkpointTick','checkpointBytes','checkpointMs'):
             row[key] = b.get(key)
         for key in ('gen0','gen1','gen2','pauseMs'):
             row['gc_'+key] = delta(a.get('gc') or {}, b.get('gc') or {}, key)
@@ -32,7 +32,7 @@ def performance_windows(records):
         for key in ('core-step','step-9','invariant-ValidateLandInvariants','invariant-ValidateCapitalDemandInvariants',
                     'invariant-ValidateElectionInvariants','invariant-ValidateDeliveryInvariants','invariant-ValidateProductionContent',
                     'observations','policy','policy-and-feedback','history-record','state-hash',
-                    'hash-prepare','hash-serialize','hash-sha256','economy-observation','economy-snapshot',
+                    'hash-prepare','hash-serialize','hash-sha256','hash-wait','invariant-capital-budgets','economy-observation','economy-snapshot',
                     'save-diagnostics','save-encode','save-gzip','save-compression','save-envelope',
                     'save-write-flush','save-verify-new','save-verify-old','save-replace'):
             old, new = (v.get('phases') or {} for v in (a,b))

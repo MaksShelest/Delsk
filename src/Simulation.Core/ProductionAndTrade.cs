@@ -262,6 +262,8 @@ public sealed partial class SimulationEngine
         ValidateSupportInvariants();InvariantBoundary?.Invoke("ValidateSupportInvariants");
     }
 
+    private readonly Dictionary<string,CapitalOffer> _budgetOwners = new(StringComparer.Ordinal);
+
     private void ValidateBeforeHistory()
     {
         ValidateProductionContent();InvariantBoundary?.Invoke("ValidateProductionContent");ValidateStorage();InvariantBoundary?.Invoke("ValidateStorage");ValidateDemolition();InvariantBoundary?.Invoke("ValidateDemolition");ValidateWorkshops();InvariantBoundary?.Invoke("ValidateWorkshops");ValidateIndustryDevelopment();InvariantBoundary?.Invoke("ValidateIndustryDevelopment");ValidateDevelopmentBuildings();InvariantBoundary?.Invoke("ValidateDevelopmentBuildings");
@@ -300,11 +302,23 @@ public sealed partial class SimulationEngine
                 throw new InvalidOperationException("Invalid work in progress");
         }
         InvariantBoundary?.Invoke("flows-and-wip");
+        var holds = _economy.Accounts[_capital].Holds;
+        // Большинство заказов закрыто. Проверяем обратную связь по немногочисленным
+        // удержаниям, а для ненулевого остатка по-прежнему требуем точную сумму.
+        if (!_stepping || _budgetOwners.Count != _offers.Count)
+        {
+            _budgetOwners.Clear();
+            foreach (var order in _offers.Values) _budgetOwners.Add(order.BudgetHold, order);
+        }
+        foreach (var hold in holds)
+            if (_budgetOwners.TryGetValue(hold.Key, out var owner) && owner.Remaining == 0)
+                throw new InvalidOperationException("Order budget differs from remaining quantity");
         foreach (var offer in _offers.Values)
         {
             long budget = checked(offer.Remaining * offer.Definition.UnitPriceMinor);
-            if (_economy.Accounts[_capital].Holds.GetValueOrDefault(offer.BudgetHold) != budget)
+            if (offer.Remaining != 0 && holds.GetValueOrDefault(offer.BudgetHold) != budget)
                 throw new InvalidOperationException("Order budget differs from remaining quantity");
+            if (offer.Requests.Count == 0) continue;
             foreach (var request in offer.Requests.Values)
                 if ((Automated && request.InventoryId != _actors[request.ActorId].Inventory
                         ? !_vehicles.Values.Any(v=>v.Owner.Value==request.ActorId&&VehicleCargo(v).Id==request.InventoryId&&
@@ -314,6 +328,7 @@ public sealed partial class SimulationEngine
                     reserved.Quantity != request.Quantity || reserved.Item != offer.Definition.ItemId)
                     throw new InvalidOperationException("Reserved sale changed before closing");
         }
+        InvariantBoundary?.Invoke("capital-budgets");
         ValidateLandInvariants();InvariantBoundary?.Invoke("ValidateLandInvariants");
         ValidateEquipmentInvariants();InvariantBoundary?.Invoke("ValidateEquipmentInvariants");
         ValidateNegotiations();InvariantBoundary?.Invoke("ValidateNegotiations");

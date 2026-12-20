@@ -12,7 +12,7 @@ internal sealed class RunProgress : IDisposable
     private readonly string _path, _history, _directory;
     private readonly ActiveClock _active;
     private double _recorded = -5, _measured = -5;
-    private long? _checkpointBytes;
+    private long? _checkpointBytes, _checkpointMs;
     private long _requests, _resolved, _selected, _valid, _applied;
     private readonly Dictionary<string, long> _fallback = [];
     private readonly List<ControllerTurn> _pending = [];
@@ -82,7 +82,7 @@ internal sealed class RunProgress : IDisposable
     private double? _exportMilliseconds;
     private string? _lastSuccessfulAction, _checkpointWarning, _inspectionWarning;
     private long? _checkpointTick;
-    private sealed record Recovery(long Tick, long Bytes, string Sha256);
+    private sealed record Recovery(long Tick, long Bytes, string Sha256, long PageBytes);
     private Recovery? _current, _previous;
     private string? _checkpointPath;
     private object? _failure;
@@ -132,10 +132,10 @@ internal sealed class RunProgress : IDisposable
     private static Recovery Identify(string path, long tick)
     {
         using var input = File.OpenRead(path);
-        if (input.Length > CheckpointStore.MaximumBytes) throw new CheckpointException("CheckpointTooLarge");
-        return new(tick, input.Length, Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(input)));
+        if (input.Length > CheckpointStore.MaximumPortableBytes) throw new CheckpointException("CheckpointTooLarge");
+        return new(tick, input.Length, Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(input)),CheckpointStore.CheckPages(path));
     }
-    public void NoteCheckpoint(long tick, string path)
+    public void NoteCheckpoint(long tick, string path,long? elapsedMs = null)
     {
         var proof = Identify(path, tick);
         lock (_gate)
@@ -143,7 +143,8 @@ internal sealed class RunProgress : IDisposable
             _previous = path == _checkpointPath ? _current : null;
             _current = proof;
             _checkpointPath = path;
-            _checkpointBytes = proof.Bytes;
+            _checkpointBytes = proof.Bytes + proof.PageBytes;
+            _checkpointMs = elapsedMs;
             _checkpointTick = tick;
             _checkpointWarning = null;
             _lastSuccessfulAction = "recovery-checkpoint-written";
@@ -167,7 +168,8 @@ internal sealed class RunProgress : IDisposable
         lock (_gate)
         {
             _checkpointTick = available?.Tick;
-            _checkpointBytes = available?.Bytes;
+            _checkpointBytes = available?.Bytes + available?.PageBytes;
+            _checkpointMs = null;
             _checkpointWarning = code;
         }
     }
@@ -213,7 +215,7 @@ internal sealed class RunProgress : IDisposable
         }
         var value = new
         {
-            WorkerLimit = _session.Engine.ValidationWorkers, _session.Engine.ParallelChecks,
+            WorkerLimit = _session.Engine.ValidationWorkers + (_session.PipelineHashes ? 1 : 0), _session.PipelineHashes, _session.IndexedHistory, _session.Engine.ParallelChecks,
             CpuSeconds = cpu, CpuLoad = load, CpuPeak = _peakCpu,
             CpuAverage = seconds > 0 ? (cpu - _initialCpu) / seconds : null, AllocatedBytes = GC.GetTotalAllocatedBytes(false),
             Version = 3, Status = _status, Phase = _status, Tick = tick, LastCompletedTick = tick, Target = _target, StartTick = _start,
@@ -222,14 +224,14 @@ internal sealed class RunProgress : IDisposable
             _active.BeforePause, _active.SimulationSeconds, _active.CheckpointSeconds, _active.ExportSeconds,
             ActiveSeconds = rates.Active, PauseSeconds = rates.Paused, ModelWaitSeconds = rates.Waiting,
             TicksPerSecond = rates.Average, TicksPerSecond30 = rates.Last30, TicksPerSecond60 = rates.Last60,
-            EtaWindowSeconds = rates.Window, StalledSeconds = rates.Stalled, CheckpointBytes = _checkpointBytes,
+            EtaWindowSeconds = rates.Window, StalledSeconds = rates.Stalled, CheckpointBytes = _checkpointBytes, CheckpointMs = _checkpointMs,
             Phases = _session.Measurements?.Capture(), Scale = _scale,
             Gc = new { Gen0=GC.CollectionCount(0), Gen1=GC.CollectionCount(1), Gen2=GC.CollectionCount(2),
                 ManagedBytes=GC.GetTotalMemory(false), PauseMs=GC.GetTotalPauseDuration().TotalMilliseconds,
                 LohBytes=GC.GetGCMemoryInfo().GenerationInfo.Length>3 ? GC.GetGCMemoryInfo().GenerationInfo[3].SizeAfterBytes : (long?)null },
             CheckpointFault = _checkpointFault,
             DataBytes = new { Samples = Size("economy-samples.jsonl"), Frames = Size("world-frames.jsonl"),
-                Decisions = Size("live-decisions.jsonl"), Events = Size("live-events.jsonl") },
+                Decisions = Size("decisions.dag.zip") ?? Size("decisions.jsonl.gz") ?? Size("decisions.jsonl") ?? Size("live-decisions.jsonl"), Events = Size("events.jsonl") ?? Size("live-events.jsonl"), Ledger = Size("ledger.jsonl"), Commands = Size("commands.jsonl") },
             Decisions = new { Requests = _requests, Resolved = _resolved, ValidIntents = _valid,
                 RevalidatedSelections = _selected, AppliedDecisions = _applied, Fallbacks = _resolved - _selected,
                 FallbackReasons = _fallback },

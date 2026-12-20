@@ -33,7 +33,21 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
     internal event Action<StepTiming>? StepMeasured;
     public bool Paused { get; private set; }
     public RecordedCommand[] CommandTape => _tape.ToArray();
-    public TickSample[] Samples => _samples.ToArray();
+    internal bool IndexedHistory { get; set; }
+    internal bool PipelineHashes { get; set; }
+    private Task<string>? _sampleHash;
+    public TickSample[] Samples { get { CompleteSample(); return _samples.ToArray(); } }
+
+    // Незавершённый срез виден только владельцу списка. Чтение, сохранение,
+    // немедленная команда и публикация следующей строки сначала завершают его.
+    internal void CompleteSample()
+    {
+        if (_sampleHash is not { } pending) return;
+        var mark = Measurements?.Start() ?? default;
+        _samples[^1] = _samples[^1] with { StateHash = pending.GetAwaiter().GetResult() };
+        _sampleHash = null;
+        Measurements?.End("hash-wait", mark);
+    }
     public LaborSample[] LaborSamples => _laborSamples.Select(s => s with { EmploymentGroups = s.EmploymentGroups.ToArray() }).ToArray();
     public string Send(ParticipantId actor, GameAction action, long delayTicks = 1, long ttlTicks = 10)
     {
@@ -57,6 +71,7 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
         var result = Engine.Enqueue(actor, command);
         if (result is not null && _samples.Count > 0 && _samples[^1].Tick == Engine.Tick)
         {
+            CompleteSample();
             var sample=_samples[^1] with {StateHash=Engine.ComputeStateHash()};
             if(command.NotBeforeTick==Engine.Tick&&ActionPolicy.IsServiceDecision(command.Action.Kind))
             {
@@ -90,6 +105,7 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
         var state = Engine.Inspect();
         Measurements?.End("inspect-sample",inspectMark);
         if (AggregateOnly is { } collect) { collect(state); return; }
+        CompleteSample();
         var actor = state.Participants[0];
         _samples.Add(new(state.Tick, state.Accounts.Single(a => a.Id == actor.AccountId).BalanceMinor,
             Engine.ResearchPayrollMinor,
@@ -109,6 +125,22 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
     private string MeasuredStateHash(WorldView state)
     {
         var mark = Measurements?.Start() ?? default;
+        if (PipelineHashes && !Engine.WaitingForBallots)
+        {
+            var recorder = Measurements;
+            var part = mark;
+            _sampleHash = Engine.StartSampleHash(state, recorder is null ? null : (name, bytes) =>
+            {
+                if (recorder.Detailed)
+                {
+                    recorder.End("hash-" + name, part);
+                    if (bytes != 0) recorder.Count("canonicalBytes", bytes);
+                    part = recorder.Start();
+                }
+                if (name == "sha256") recorder.End("state-hash", mark);
+            });
+            return string.Empty;
+        }
         string hash = Measurements is { Detailed: true } profile
             ? DetailedHash(state, profile) : Engine.ComputeStateHash(state);
         Measurements?.End("state-hash",mark);

@@ -8,7 +8,7 @@ import zipfile
 
 from research_lab import read
 
-CHECKPOINT_BYTES = 64 * 1024**2
+CHECKPOINT_BYTES = 128 * 1024**2
 
 
 def catalog(lab, key, job_id, attempt):
@@ -96,7 +96,7 @@ def frame(lab, key, job, attempt, tick):
                                     capture_output=True, timeout=30)
         except subprocess.TimeoutExpired as error:
             raise ValueError('Чтение карты превысило 30 секунд. Выберите сохранённый тик.') from error
-    if result.returncode or len(result.stdout) > CHECKPOINT_BYTES:
+    if result.returncode or len(result.stdout) > 64 * 1024**2:
         raise ValueError('Карта не прошла проверку контрольной точки. '+result.stderr.decode(errors='replace')[-400:])
     value = json.loads(result.stdout)
     if value.get('tick') != tick or value.get('stateHash') != digest:

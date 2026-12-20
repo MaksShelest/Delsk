@@ -18,6 +18,16 @@ public static partial class ScenarioValidation
 
 public sealed partial class SimulationEngine
 {
+    // Меняется только при пополнении затрагиваемых журналов, замене итогов,
+    // обязательств, владельцев, ролей или привязки сервисной бригады.
+    private static readonly string[] EmploymentEventTypes =
+        ["RoadCrewCreated", "LoadingPlatformCreated", "EquipmentPurchased", "LogisticsPurchased",
+         "BuildingConstructed", "WorkshopOutfitCompleted", "VehicleAssigned", "ServiceCrewConfigured",
+         "EmploymentChanged", "PopulationGrew", "VoteChoiceChanged"];
+    private sealed record BallotProof(long Tick, int JournalCount, long[] Actors, ElectionResult[] Results,
+        PoliticalCommitment[] Commitments, EmploymentGroup[] Groups, (long, long)[] Crews);
+    private BallotProof? _ballotsChecked;
+
     private void ValidateElectionInvariants()
     {
         if (!Enum.IsDefined(_electionMode)) throw new InvalidOperationException("Invalid election mode");
@@ -51,16 +61,57 @@ public sealed partial class SimulationEngine
             throw new InvalidOperationException("Invalid frozen voting snapshot");
         if (EventsOfType("VotingOpened").Count != (Elections.PauseForBallots ? _electionResults.Count + (WaitingForBallots?1:0) : 0))
             throw new InvalidOperationException("Invalid voting stage journal");
+        var groups = EmploymentGroups().ToArray();
+        var crews = _serviceCrews.Select(kv => (kv.Key, kv.Value.Group.Id)).ToArray();
+        int journal = EmploymentEventTypes.Sum(t => EventsOfType(t).Count)
+            + EventsOfType("ElectionBallot").Count + EventsOfType("BallotSubmitted").Count
+            + EventsOfType("ElectionCompleted").Count;
+        // События и принятые входные команды только добавляются. При восстановлении
+        // и явной проверке всегда заново проигрываем журнал, включая старые бюллетени.
+        if (!_stepping || _ballotsChecked is not { } proof || Tick < proof.Tick ||
+            journal != proof.JournalCount || !actors.AsSpan().SequenceEqual(proof.Actors) ||
+            !groups.AsSpan().SequenceEqual(proof.Groups) || !crews.AsSpan().SequenceEqual(proof.Crews) ||
+            !_electionResults.SequenceEqual(proof.Results, ReferenceEqualityComparer.Instance) ||
+            !_politicalCommitments.Values.SequenceEqual(proof.Commitments, ReferenceEqualityComparer.Instance))
+        {
+            ValidateCompletedBallots(groups, actors, period, resultPhase);
+            _ballotsChecked = new(Tick, journal, actors, [.. _electionResults],
+                [.. _politicalCommitments.Values], groups, crews);
+        }
+        // No hidden carry of a previous election's choice; declared choices remain private until voting.
+        long lastVote = _electionResults.LastOrDefault()?.VotingTick ?? 0;
+        var pendingChoices = EventsOfType("VoteChoiceChanged").Where(e=> e.Tick > lastVote)
+            .GroupBy(e => e.ActorId!.Value.Value).ToDictionary(g => g.Key, g => long.Parse(g.Last().ReasonCode, CultureInfo.InvariantCulture));
+        if (!_voteChoices.OrderBy(c => c.Key).SequenceEqual(pendingChoices.OrderBy(c => c.Key)) ||
+            EventsOfType("ElectionCompleted").Count != _electionResults.Count ||
+            EventsOfType("FirstVictory").Count != (_firstVictory is null ? 0 : 1) ||
+            EventsOfType("SandboxStarted").Count != (_sandboxStartedAtTick.HasValue ? 1 : 0))
+            throw new InvalidOperationException("Election state differs from journal");
+        if (_firstVictory is { } first)
+        {
+            var won = EventsOfType("FirstVictory").Single();
+            if (won.ActorId != first.Winner || won.EntityId != first.Election.Value || won.Tick != first.Tick || won.Phase != resultPhase)
+                throw new InvalidOperationException("First victory journal mismatch");
+        }
+        if (_sandboxStartedAtTick is { } started)
+        {
+            var sandbox = EventsOfType("SandboxStarted").Single();
+            if (sandbox.Tick != started || (!IsResearchSandboxEvent(sandbox) &&
+                (sandbox.Phase != 1 || sandbox.EntityId != _firstVictory!.Election.Value || sandbox.ActorId != _firstVictory.Winner)))
+                throw new InvalidOperationException("Sandbox journal mismatch");
+        }
+    }
+
+    private void ValidateCompletedBallots(EmploymentGroup[] groups, long[] actors, long period, int resultPhase)
+    {
         // Reconstruct numeric employment from the committed journal, not from another copy of Staff.
         // This also validates old ballots after later hiring, construction and new purchases.
-        var known = EmploymentGroups().ToDictionary(g => g.Id);
+        var known = groups.ToDictionary(g => g.Id);
         var counts = _config.Enterprises.ToDictionary(e => e.Id, e => e.Staff);
         foreach (var b in _config.Buildings ?? [])
             if (_buildingTypes[b.TypeId].Kind == BuildingKind.Production) counts.Add(b.Id, b.Staff);
         long population = _config.Population;
-        var employmentEvents = new[] { "RoadCrewCreated", "LoadingPlatformCreated", "EquipmentPurchased",
-            "LogisticsPurchased", "BuildingConstructed", "WorkshopOutfitCompleted", "VehicleAssigned",
-            "ServiceCrewConfigured", "EmploymentChanged", "PopulationGrew", "VoteChoiceChanged" }
+        var employmentEvents = EmploymentEventTypes
             .SelectMany(type => EventsOfType(type)).OrderBy(e => e.Sequence).ToArray();
         int cursor = 0;
         var choices = new Dictionary<long, long>();
@@ -117,28 +168,6 @@ public sealed partial class SimulationEngine
             if (completed is null || completed.Tick != r.VotingTick || completed.Phase != resultPhase || completed.Quantity != r.TotalWeight ||
                 completed.ReasonCode != (r.Winner?.Value.ToString(CultureInfo.InvariantCulture) ?? "NoMajority"))
                 throw new InvalidOperationException("Election journal result mismatch");
-        }
-        // No hidden carry of a previous election's choice; declared choices remain private until voting.
-        long lastVote = _electionResults.LastOrDefault()?.VotingTick ?? 0;
-        var pendingChoices = EventsOfType("VoteChoiceChanged").Where(e=> e.Tick > lastVote)
-            .GroupBy(e => e.ActorId!.Value.Value).ToDictionary(g => g.Key, g => long.Parse(g.Last().ReasonCode, CultureInfo.InvariantCulture));
-        if (!_voteChoices.OrderBy(c => c.Key).SequenceEqual(pendingChoices.OrderBy(c => c.Key)) ||
-            EventsOfType("ElectionCompleted").Count != _electionResults.Count ||
-            EventsOfType("FirstVictory").Count != (_firstVictory is null ? 0 : 1) ||
-            EventsOfType("SandboxStarted").Count != (_sandboxStartedAtTick.HasValue ? 1 : 0))
-            throw new InvalidOperationException("Election state differs from journal");
-        if (_firstVictory is { } first)
-        {
-            var won = EventsOfType("FirstVictory").Single();
-            if (won.ActorId != first.Winner || won.EntityId != first.Election.Value || won.Tick != first.Tick || won.Phase != resultPhase)
-                throw new InvalidOperationException("First victory journal mismatch");
-        }
-        if (_sandboxStartedAtTick is { } started)
-        {
-            var sandbox = EventsOfType("SandboxStarted").Single();
-            if (sandbox.Tick != started || (!IsResearchSandboxEvent(sandbox) &&
-                (sandbox.Phase != 1 || sandbox.EntityId != _firstVictory!.Election.Value || sandbox.ActorId != _firstVictory.Winner)))
-                throw new InvalidOperationException("Sandbox journal mismatch");
         }
     }
 }

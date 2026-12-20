@@ -485,6 +485,9 @@ def runner_protocol(plan):
     for key in ('inspectionInterval', 'inspectionTicks', 'candidateTrace'):
         if key in plan:
             options[key] = plan[key]
+    # Старые задания и их возобновления сохраняют выбранный при создании формат.
+    if plan['ticks'] >= 3000 and plan.get('recording') in ('normal','brief') and not plan.get('profile'):
+        options['indexedHistory'] = True
     if 'checkpointInterval' in plan:
         options['checkpointInterval'] = plan['checkpointInterval']
     elif plan['ticks'] >= 3000 and not recording_of(plan)[0] and not plan.get('profile') and study != 'stop' and 'science' not in plan:
@@ -545,6 +548,8 @@ def command(folder, job, output):
         cmd += ['--human-ballot', 'self']
     if not job.get('recordWorld') and not job.get('profile'):
         cmd += ['--compress-controller-turns', 'true']
+        if job.get('indexedHistory'):
+            cmd += ['--indexed-history','true']
     if job.get('checkpointInterval') or (path/'electionPolicy.json').is_file() and not job.get('recordWorld'):
         cmd += ['--checkpoint', str(checkpoint_path(output)), '--checkpoint-on-cancel', 'true']
         if job.get('checkpointInterval'):
@@ -586,8 +591,13 @@ def verified_tick(attempt, progress, files):
                 for block in iter(lambda:stream.read(1024*1024),b''):
                     digest.update(block)
             if digest.hexdigest()==proof.get('sha256'):
+                if proof.get('pageBytes'):
+                    from research_checkpoint import pages
+                    blocks = {file:len(data) for file,data,_ in pages(read(path),primary.with_name(primary.name+'.parts'))}
+                    if sum(blocks.values()) != proof['pageBytes']:
+                        continue
                 return proof.get('tick')
-        except OSError:
+        except (OSError,ValueError,KeyError,TypeError):
             pass
     return None
 
@@ -1165,6 +1175,12 @@ class Lab:
             if self.executor is run_checked and '--compress-controller-turns' in cmd:
                 if not read(out/'export-complete.json').get('complete'):
                     raise ValueError('Архив истории не закрыт')
+                if job.get('indexedHistory'):
+                    from research_decision_archive import Archive, NAME
+                    with Archive(out/NAME) as archive:
+                        closed = read(out/'export-complete.json')
+                        if closed.get('controllerHistory') != NAME or closed.get('controllerDecisionTurns') != len(archive.rows):
+                            raise ValueError('Неполный архив решений')
             if job.get('recordWorld'):validate_recording(out)
             if 'hiring' in job:
                 from research_hiring import measure as measure_hiring

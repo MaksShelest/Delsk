@@ -63,8 +63,18 @@ public sealed partial class SimulationEngine
             _verifiedDemand = VerifyPublishedDemand(items,settings,random);
 
         var totals = _verifiedDemand.Totals;
+        long retired = 0;
+        foreach (var o in _offers.Values)
+        {
+            retired = checked(retired + o.ReleasedQuantity * o.Definition.UnitPriceMinor);
+            if (o.Definition.Id < 1000 || o.Definition.Position != settings.Terminal || o.CreatedTick < 0 || o.CreatedTick > Tick ||
+                o.CreatedTick % settings.PeriodTicks != 0 || o.ExpiresAtTick != o.CreatedTick + settings.OrderTtlTicks ||
+                o.ReleasedQuantity < 0 || (o.ExpiresAtTick <= Tick && (o.Remaining != 0 || o.Requests.Count + o.SupplyRequests.Count > 0)) ||
+                (o.ReleasedQuantity > 0 && o.ExpiresAtTick > Tick) || o.Cutoff > o.ExpiresAtTick)
+                throw new InvalidOperationException("Invalid generated order lifecycle");
+        }
         if (_verifiedDemand.RandomState != _demandRandom.State || _economy.Entries("CapitalDemandBudget").Sum(l => l.AmountMinor) != _demandPeriods.Sum(p => p.ExternalFundingMinor) ||
-            _economy.Entries("CapitalDemandRetired").Sum(l => l.AmountMinor) != _offers.Values.Sum(o => checked(o.ReleasedQuantity * o.Definition.UnitPriceMinor)))
+            _economy.Entries("CapitalDemandRetired").Sum(l => l.AmountMinor) != retired)
             throw new InvalidOperationException("Demand funding/random state mismatch");
         foreach (var f in _demandBaseline)
             if (f.Harvested != totals[f.ItemId][0] ||
@@ -77,12 +87,6 @@ public sealed partial class SimulationEngine
                 f.Lost != totals[f.ItemId][5] || f.Lost>_flows[f.ItemId].Lost || f.ConstructionRecovered!=totals[f.ItemId][6] || f.ConstructionRecovered>_flows[f.ItemId].ConstructionRecovered ||
                 f.ProvincialSupplied!=totals[f.ItemId][7] || f.ProvincialSupplied>_flows[f.ItemId].ProvincialSupplied)
                 throw new InvalidOperationException("Demand baseline does not match measured periods");
-        foreach (var o in _offers.Values)
-            if (o.Definition.Id < 1000 || o.Definition.Position != settings.Terminal || o.CreatedTick < 0 || o.CreatedTick > Tick ||
-                o.CreatedTick % settings.PeriodTicks != 0 || o.ExpiresAtTick != o.CreatedTick + settings.OrderTtlTicks ||
-                o.ReleasedQuantity < 0 || (o.ExpiresAtTick <= Tick && (o.Remaining != 0 || o.Requests.Count + o.SupplyRequests.Count > 0)) ||
-                (o.ReleasedQuantity > 0 && o.ExpiresAtTick > Tick) || o.Cutoff > o.ExpiresAtTick)
-                throw new InvalidOperationException("Invalid generated order lifecycle");
     }
 
     private DemandProof VerifyPublishedDemand(string[] items, CapitalDemandSettings settings, DeterministicRandom random)

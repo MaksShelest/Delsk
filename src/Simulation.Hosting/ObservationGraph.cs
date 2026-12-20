@@ -16,7 +16,22 @@ internal sealed class ObservationGraph
     internal readonly List<ObservationNode> Nodes=[];
     internal readonly List<string[]> Shapes=[];
     private readonly List<int> _depths=[];
-    private readonly Dictionary<string,int> _atoms=new(StringComparer.Ordinal),_branches=new(StringComparer.Ordinal),_shapes=new(StringComparer.Ordinal);
+    private readonly Dictionary<string,int> _atoms=new(StringComparer.Ordinal),_shapes=new(StringComparer.Ordinal);
+    // Массив потомков принадлежит графу. Не удерживаем вторую копию в виде строки номеров.
+    private readonly record struct BranchKey(int Kind, int Shape, int[] Children)
+    {
+        public bool Equals(BranchKey other) => Kind == other.Kind && Shape == other.Shape &&
+            Children.AsSpan().SequenceEqual(other.Children);
+        public override int GetHashCode()
+        {
+            var code = new HashCode();
+            code.Add(Kind);
+            code.Add(Shape);
+            code.AddBytes(System.Runtime.InteropServices.MemoryMarshal.AsBytes(Children.AsSpan()));
+            return code.ToHashCode();
+        }
+    }
+    private readonly Dictionary<BranchKey,int> _branches=[];
     private readonly HashSet<(int,Type)> _validated=[];
     private readonly JsonSerializerOptions _metadata=new(Simulation.Core.SimulationJson.Options){TypeInfoResolver=new DefaultJsonTypeInfoResolver()};
     private readonly Dictionary<(Type,int),Type[]> _shapeTypes = [];
@@ -51,7 +66,7 @@ internal sealed class ObservationGraph
     }
     private int Branch(int kind,int shape,int[] children)
     {
-        string key=kind+":"+shape+":"+string.Join(',',children);
+        var key=new BranchKey(kind,shape,children);
         if(_branches.TryGetValue(key,out int id))return id;
         int depth=1+children.Select(c=>_depths[c]).DefaultIfEmpty(0).Max();if(depth>128)throw new Simulation.Core.CheckpointException("ObservationGraphDepth");
         id=Nodes.Count;Nodes.Add(new(kind,null,shape,children));_depths.Add(depth);_branches.Add(key,id);return id;
@@ -82,7 +97,7 @@ internal sealed class ObservationGraph
                 if(node.Json is not null||node.Children is null||node.Children.Any(id=>id<0||id>=graph.Nodes.Count)||node.Kind!=1&&node.Children.Length>32||
                     node.Kind==1&&(node.Shape<0||node.Shape>=shapes.Length||node.Children.Length!=shapes[node.Shape].Length)||node.Kind!=1&&node.Shape!=0||
                     node.Kind==3&&node.Children.Any(id=>graph.Nodes[id].Kind is not(2 or 3)))throw new Simulation.Core.CheckpointException("InvalidObservationBranch");
-                string key=node.Kind+":"+node.Shape+":"+string.Join(',',node.Children);
+                var key=new BranchKey(node.Kind,node.Shape,node.Children);
                 if(!graph._branches.TryAdd(key,graph.Nodes.Count))throw new Simulation.Core.CheckpointException("DuplicateObservationBranch");
             }
             int depth=node.Kind==0?0:1+node.Children!.Select(c=>graph._depths[c]).DefaultIfEmpty(0).Max();if(depth>128)throw new Simulation.Core.CheckpointException("ObservationGraphDepth");

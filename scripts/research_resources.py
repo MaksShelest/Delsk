@@ -225,6 +225,9 @@ def admission(hw,policy,active,job,calibrated=None,*,plan=None,count=None):
     slots=model_limit(calibrated,policy)
     calibrated=calibration_for(calibrated,plan)
     cap=limits(hw,policy,calibrated,count)
+    if (count == 1 and job.get('indexedHistory') and not calibrated and policy['mode'] in ('max','auto')
+            and cap['cpu']-cap['modelCpu'] >= 2):
+        cap.update(workers=2,worlds=1)
     if plan and 'ordinaryNpcCount' in plan:
         job=dict(job,ordinaryNpcCount=plan['ordinaryNpcCount'])
     if active and policy['mode']=='auto' and (hw.get('systemCpu') or 0)>90:
@@ -256,7 +259,7 @@ def progress(out):
         return {k:v.get(k) for k in ('tick','activeSeconds','pauseSeconds','modelWaitSeconds','exportMilliseconds',
             'workingSetBytes','peakWorkingSetBytes','cpuSeconds','cpuLoad','allocatedBytes','phases','decisions',
             'workerLimit','parallelChecks','checkpointTick','heartbeatAt','simulationSeconds','elapsedSeconds',
-            'scale','gc','checkpointFault','serviceSeconds','checkpointSeconds','exportSeconds','ticksPerSecond','cpuAverage','cpuPeak','checkpointWarning')}
+            'scale','gc','checkpointMs','checkpointBytes','dataBytes','pipelineHashes','indexedHistory','checkpointFault','serviceSeconds','checkpointSeconds','exportSeconds','ticksPerSecond','cpuAverage','cpuPeak','checkpointWarning')}
     except (OSError,ValueError):
         return {}
 
@@ -365,7 +368,10 @@ def preview(hw,policy,calibrated,plan,count):
     cap=limits(hw,policy,probe,count)
     job=plan|dict(recordWorld=plan.get('recording')=='detailed')
     request=max(estimate(job),int((probe or {}).get('peakPerWorld',0)))
-    _,reason=admission(hw,policy,[],job,calibrated,plan=plan,count=count)
+    job['indexedHistory'] = plan.get('recording') in ('normal','brief') and job['ticks'] >= 3000 and not plan.get('profile')
+    grant,reason=admission(hw,policy,[],job,calibrated,plan=plan,count=count)
+    if grant:
+        cap.update(workers=grant['workers'],worlds=grant['worlds'])
     possible=cap['memoryMiB']//request
     if hw.get('availableMiB') is not None:
         possible=min(possible,max(0,hw['availableMiB']-512)//request)

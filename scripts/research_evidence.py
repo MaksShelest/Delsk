@@ -14,7 +14,7 @@ MAX_BYTES = 2 * 1024**3
 MAX_FILES = 40000
 MAX_INDEX = 20 * 1024**2
 BLOCK = 1024**2
-EXCLUDED_RUN = {'decisions.jsonl', 'decisions.jsonl.gz', 'world-frames.jsonl', 'world-index.jsonl'}
+EXCLUDED_RUN = {'decisions.jsonl', 'decisions.jsonl.gz', 'decisions.dag.zip', 'world-frames.jsonl', 'world-index.jsonl'}
 CORE_EVIDENCE = ('summary.json', 'manifest.json', 'scenario.json', 'controllers.json', 'final-state.json',
                  'ledger.jsonl', 'events.jsonl', 'commands.jsonl', 'public-economy.json', 'labor.csv', 'agents.csv')
 

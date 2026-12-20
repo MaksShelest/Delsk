@@ -219,7 +219,17 @@ function mountDecisionHistory(container, actor, key){
   detail.textContent='Загрузка подробностей…';
   try{
    const data=await api(query('/api/decisions',{...attemptParams(),actor,cursor:row.dataset.decisionOffset,detail:true}));
-   if(active()&&detail.isConnected)detail.innerHTML=decisionDetails(data);
+   if(active()&&detail.isConnected){
+    detail.innerHTML=decisionDetails(data);
+    if(data.indexed){
+     const save=document.createElement('button');
+     save.className='quiet';
+     save.textContent='Скачать решение с исходным наблюдением';
+     const args={...attemptParams(),actor,cursor:row.dataset.decisionOffset};
+     save.onclick=()=>download(query('/api/decision-export',args),'decision-'+actor+'-t'+data.tick+'.jsonl');
+     detail.append(save);
+    }
+   }
   }catch(error){detail.textContent=error.message;}
  },true);
  container.addEventListener('click',e=>{

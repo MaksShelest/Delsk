@@ -22,6 +22,58 @@ void Pair(string reason, int extra=0)
 }
 int Width(string reason) => JsonSerializer.SerializeToUtf8Bytes(
     new LedgerRecord(0,new(accounts[0]),new(accounts[1]),1,reason),options).Length + 1;
+if (args is ["restore",var saved])
+{
+    long before = GC.GetTotalAllocatedBytes(true);
+    var watch = Stopwatch.StartNew();
+    var restored = CheckpointStore.Load(saved).Session;
+    double ms = watch.Elapsed.TotalMilliseconds;
+    long allocated = GC.GetTotalAllocatedBytes(true)-before;
+    Console.WriteLine(JsonSerializer.Serialize(new{tick=restored.Engine.Tick,ms,allocated,
+        stateHash=restored.Engine.ComputeStateHash(),controllerStateHash=restored.ComputeControllerStateHash()}));
+    return 0;
+}
+if (args is ["pages",var folder,var fixture])
+{
+    Directory.CreateDirectory(folder);
+    if (fixture == "synthetic")
+    {
+        var random = new Random(42);
+        byte[] buffer = new byte[1536];
+        for (int i = 0; i < 46000; i++)
+        {
+            random.NextBytes(buffer);
+            Pair(Convert.ToBase64String(buffer));
+        }
+        try { CheckpointStore.Encode(session); throw new Exception("Legacy limit not reached"); }
+        catch (CheckpointException ex) when (ex.ReasonCode == "CheckpointTooLarge") { }
+    }
+    else session = CheckpointStore.Load(fixture).Session;
+    typeof(GameSession).GetProperty("IndexedHistory", Hidden)!.SetValue(session,true);
+    string hash = session.Engine.ComputeStateHash();
+    var clock = Stopwatch.StartNew();
+    string file = Path.Combine(folder,"recovery.json");
+    int bytes = await CheckpointStore.SaveRecoveryAsync(session,file);
+    double saveMs = clock.Elapsed.TotalMilliseconds;
+    clock.Restart();
+    var copy = CheckpointStore.Load(file).Session;
+    double loadMs = clock.Elapsed.TotalMilliseconds;
+    if (copy.Engine.ComputeStateHash() != hash || copy.ComputeControllerStateHash()!=session.ComputeControllerStateHash())
+        throw new Exception("Recovery hash");
+    long? portable = null;
+    string point = Path.Combine(folder,"inspection.json");
+    CheckpointStore.Save(session,point);
+    portable = new FileInfo(point).Length;
+    if (fixture == "synthetic")
+    {
+        if (bytes <= CheckpointStore.MaximumBytes || portable <= CheckpointStore.MaximumBytes)
+            throw new Exception("File too small");
+        session.Step(); copy.Step();
+        if (copy.Engine.ComputeStateHash()!=session.Engine.ComputeStateHash()) throw new Exception("Continuation");
+    }
+    Console.WriteLine(JsonSerializer.Serialize(new{tick=session.Engine.Tick,hash,bytes,portable,saveMs,loadMs}));
+    return 0;
+}
 if (args is ["extract",var path,var destination])
 {
     var copy=CheckpointStore.Load(path).Session;

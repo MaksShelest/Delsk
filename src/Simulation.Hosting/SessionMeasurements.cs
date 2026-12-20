@@ -6,7 +6,10 @@ public sealed class SessionMeasurements
 {
     public bool Detailed { get; init; }
     internal readonly Dictionary<string,long> Counters = [];
-    internal void Count(string name, long value) => Counters[name] = Counters.GetValueOrDefault(name) + value;
+    internal void Count(string name, long value)
+    {
+        lock (Counters) Counters[name] = Counters.GetValueOrDefault(name) + value;
+    }
     public sealed record Metric(long Calls,double Milliseconds,long AllocatedBytes);
     private readonly Dictionary<string,Metric> _metrics=[];
     public readonly record struct Mark(long Timestamp,long Allocated);

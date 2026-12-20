@@ -35,21 +35,23 @@ try
     for (int i = 0; i < args.Length; i += 2)
     {
         if (i + 1 >= args.Length || args[i] is not ("--scenario" or "--output" or "--script" or "--mode" or "--seed" or
-            "--replay" or "--ticks" or "--checkpoint" or "--checkpoint-at" or "--load" or "--recover-backup" or "--recovery-config" or "--recovery-seed" or "--controllers" or "--model-mode" or "--model-config" or "--economy" or "--new-game" or "--validate-only" or "--profile" or "--human-ballot" or "--research" or "--research-setup" or "--model-wait" or "--progress" or "--economy-sample" or "--compress-controller-turns" or "--host-profile"
+            "--replay" or "--ticks" or "--checkpoint" or "--checkpoint-at" or "--load" or "--recover-backup" or "--recovery-config" or "--recovery-seed" or "--controllers" or "--model-mode" or "--model-config" or "--economy" or "--new-game" or "--validate-only" or "--profile" or "--human-ballot" or "--research" or "--research-setup" or "--model-wait" or "--progress" or "--economy-sample" or "--indexed-history" or "--compress-controller-turns" or "--host-profile"
             or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel" or "--checkpoint-interval" or "--model-study" or "--matched-choice" or "--ranked-choice" or "--measurement-tick" or "--series-model-lease" or "--inspection-checkpoints" or "--inspection-interval" or "--inspection-ticks" or "--economy-diagnostics" or "--candidate-trace" or "--trace-actor" or "--trace-from" or "--trace-to"
             ))
-            throw new ArgumentException("Usage: --scenario PATH --output DIRECTORY [--economy config/economy.json] [--new-game OPTIONS_JSON (new baseline/hybrid only)] [--validate-only true] [--profile true] [--script cycle|recovery|development|labor|equipment|autonomous|market|pickup|delivery|capital-delivery|logistics|logistics-upgrade|own-storage|inbound|own-production|logistics-queue|capital-demand|elections|stopped-elections|physical-automation|participant-trade|food-chain|support|baseline|hybrid|model-safety] [--mode headless|paced] [--model-mode off|ollama|openai --model-config PATH] [--seed N] [--replay COMMANDS --ticks N] [--checkpoint FILE --checkpoint-at T] [--load FILE --ticks FINAL_TICK --recover-backup true] [--compress-controller-turns true]");
+            throw new ArgumentException("Usage: --scenario PATH --output DIRECTORY [--economy config/economy.json] [--new-game OPTIONS_JSON (new baseline/hybrid only)] [--validate-only true] [--profile true] [--script cycle|recovery|development|labor|equipment|autonomous|market|pickup|delivery|capital-delivery|logistics|logistics-upgrade|own-storage|inbound|own-production|logistics-queue|capital-demand|elections|stopped-elections|physical-automation|participant-trade|food-chain|support|baseline|hybrid|model-safety] [--mode headless|paced] [--model-mode off|ollama|openai --model-config PATH] [--seed N] [--replay COMMANDS --ticks N] [--checkpoint FILE --checkpoint-at T] [--load FILE --ticks FINAL_TICK --recover-backup true] [--compress-controller-turns true] [--indexed-history true]");
         if (!options.TryAdd(args[i], args[i + 1])) throw new ArgumentException("Duplicate argument");
     }
-    foreach (string flag in new[] { "--profile", "--validate-only", "--research", "--model-wait", "--recover-backup", "--progress", "--economy-sample", "--compress-controller-turns", "--host-profile", "--checkpoint-on-cancel", "--series-model-lease", "--inspection-checkpoints", "--economy-diagnostics", "--candidate-trace" })
+    foreach (string flag in new[] { "--profile", "--validate-only", "--research", "--model-wait", "--recover-backup", "--progress", "--economy-sample", "--indexed-history","--compress-controller-turns", "--host-profile", "--checkpoint-on-cancel", "--series-model-lease", "--inspection-checkpoints", "--economy-diagnostics", "--candidate-trace" })
         if (options.TryGetValue(flag,out var value) && !bool.TryParse(value,out _)) throw new ArgumentException(flag + " requires true or false");
-    foreach(string flag in new[]{"--profile","--validate-only","--research","--model-wait","--recover-backup","--progress","--economy-sample","--compress-controller-turns","--host-profile","--checkpoint-on-cancel","--series-model-lease","--inspection-checkpoints","--economy-diagnostics","--candidate-trace"})
+    foreach(string flag in new[]{"--profile","--validate-only","--research","--model-wait","--recover-backup","--progress","--economy-sample","--indexed-history","--compress-controller-turns","--host-profile","--checkpoint-on-cancel","--series-model-lease","--inspection-checkpoints","--economy-diagnostics","--candidate-trace"})
         if(options.ContainsKey(flag))options[flag]=bool.Parse(options[flag]).ToString().ToLowerInvariant();
     if ((options.ContainsKey("--load") || options.ContainsKey("--replay")) &&
         (options.GetValueOrDefault("--profile","false") == "true" || options.GetValueOrDefault("--validate-only","false") == "true"))
         throw new ArgumentException("Profile/validate-only require a new run");
     if(options.ContainsKey("--research-setup") && (options.ContainsKey("--load") || options.ContainsKey("--replay")))throw new ArgumentException("Research setup applies only to new runs");
     bool compressControllerTurns=options.GetValueOrDefault("--compress-controller-turns")=="true";
+    bool indexed = options.GetValueOrDefault("--indexed-history") == "true";
+    if (indexed && !compressControllerTurns) throw new ArgumentException("--indexed-history requires --compress-controller-turns true");
     bool hostProfile=options.GetValueOrDefault("--host-profile")=="true";
     byte[]? economyBytes = options.TryGetValue("--economy", out var economyPath) ? VNextBalanceReader.ReadBounded(economyPath) : null;
     EconomyProfile? economics = economyBytes is null ? null : EconomyProfile.Read(System.Text.Encoding.UTF8.GetString(economyBytes));
@@ -225,12 +227,17 @@ try
         session.ConfigureElectionAuditPlayback(JsonSerializer.Deserialize<ResearchModification[]>(File.ReadAllText(researchPath),SimulationJson.Options)??throw new ArgumentException("InvalidResearchReplay"));
     }
     var researchVoter = electionPolicy?.Voter(definition);
+    session.IndexedHistory = indexed;
     if (compressControllerTurns) session.UseCompactControllerHistory();
     if (options.ContainsKey("--load") && researchVoter is { } restoredVoter &&
         session.ControllerStates.Any(c => c.Actor == restoredVoter) != electionPolicy!.AlgorithmicHuman)
         throw new ArgumentException("The research human policy does not match the checkpoint controllers");
     session.Engine.ValidationWorkers = ExecutionBudget.Workers(
         int.TryParse(Environment.GetEnvironmentVariable("DELSK_WORKERS"),out var requestedWorkers) ? requestedWorkers : 1);
+    // Один рабочий слот отводим чтению готовых байтов, остальные остаются Core.
+    int workers = session.Engine.ValidationWorkers;
+    session.PipelineHashes = workers >= 2 && indexed;
+    if (session.PipelineHashes) session.Engine.ValidationWorkers = ExecutionBudget.Workers(workers - 1);
     double startupMilliseconds=watch.Elapsed.TotalMilliseconds;
     long profileWindowStart = session.Engine.Tick;
     long profileWindowTimestamp = Stopwatch.GetTimestamp();
@@ -258,6 +265,7 @@ try
             invariantMark=session.Measurements.Start();
         };
     }
+    else if (indexed) session.Measurements = new SessionMeasurements();
     bool observe=options.GetValueOrDefault("--research")=="true";
     bool waitForModel=options.GetValueOrDefault("--model-wait")=="true";
     long? measurementTick = options.TryGetValue("--measurement-tick", out var rawMeasurement)
@@ -325,7 +333,7 @@ try
         {
             int bytes=task.GetAwaiter().GetResult();
             saved=true;
-            progress?.NoteCheckpoint(pendingTick,path);
+            progress?.NoteCheckpoint(pendingTick,path,saving!.ElapsedMilliseconds);
             diagnostics?.PruneRecovery(path,pendingTick,lastCheckpointTick);
             lastCheckpointTick=pendingTick;
             failures=0;
@@ -426,6 +434,7 @@ try
                         .ToDictionary(x => x.Key, x => Math.Round(x.Value.Milliseconds, 3)) });
                 if (hostProfile && session.Engine.Tick - profileWindowStart >= 100) FinishProfileWindow();
             }
+            session.CompleteSample();
             session.AdvanceTo(target.Value); // Submit replay inputs at the final voting boundary first.
             while(session.Engine.WaitingForBallots)
             {
@@ -568,11 +577,14 @@ try
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         progress?.Write(true, "checkpointing");
         var mark = session.Measurements?.Start() ?? default;
+        var elapsed = Stopwatch.StartNew();
         diagnostics?.CaptureRecovery(path);
-        CheckpointStore.Save(s, path, preserveDamagedMain: string.Equals(path, recoveredPrimaryPath, comparison));
+        bool damaged = string.Equals(path, recoveredPrimaryPath, comparison);
+        if (indexed && !saveTick.HasValue) CheckpointStore.SaveRecoveryAsync(s,path,damaged).GetAwaiter().GetResult();
+        else CheckpointStore.Save(s, path, preserveDamagedMain:damaged);
         saved = true;
         session.Measurements?.End("checkpoint", mark);
-        progress?.NoteCheckpoint(s.Engine.Tick, path);
+        progress?.NoteCheckpoint(s.Engine.Tick, path,elapsed.ElapsedMilliseconds);
         diagnostics?.PruneRecovery(path, s.Engine.Tick, lastCheckpointTick);
         lastCheckpointTick = s.Engine.Tick;
         failures=0;
