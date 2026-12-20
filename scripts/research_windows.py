@@ -29,7 +29,9 @@ def performance_windows(records):
             row[key] = (b.get('scale') or {}).get(key)
             row[key+'Added'] = delta(a.get('scale') or {}, b.get('scale') or {}, key)
         row.update((b.get('scale') or {}).get('cache') or {})
-        for key in ('core-step','observations','policy','policy-and-feedback','history-record','state-hash',
+        for key in ('core-step','step-9','invariant-ValidateLandInvariants','invariant-ValidateCapitalDemandInvariants',
+                    'invariant-ValidateElectionInvariants','invariant-ValidateDeliveryInvariants','invariant-ValidateProductionContent',
+                    'observations','policy','policy-and-feedback','history-record','state-hash',
                     'hash-prepare','hash-serialize','hash-sha256','economy-observation','economy-snapshot',
                     'save-diagnostics','save-encode','save-gzip','save-compression','save-envelope',
                     'save-write-flush','save-verify-new','save-verify-old','save-replace'):
