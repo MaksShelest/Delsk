@@ -79,6 +79,15 @@ internal sealed class Options(Business b,Action<AlgorithmicController.ResearchDe
         }
         var stalled=b.Lines.MaxBy(l=>l.Stalled);
         string reason=stalled?.Blocker ?? (b.O.Development?.Projects.Length>0 ? "Construction" : "NoFeasibleStart");
+        if (stalled!=null)
+        {
+            if (exclusions.Any(x=>x.EndsWith(":RetryLater",StringComparison.Ordinal))) reason="NavigationRetry";
+            else if (exclusions.Any(x=>x.EndsWith(":Reserve",StringComparison.Ordinal))) reason="Liquidity";
+            else if (stalled.InProcess && stalled.Blocker=="Working") reason="BatchInProgress";
+            else if (stalled.Full || stalled.Held>0 && stalled.Buyers==0) reason="AwaitingBuyer";
+            else if (exclusions.Any(x=>x.StartsWith("Supply:Regeneration:",StringComparison.Ordinal))) reason="AwaitingRegeneration";
+            else if (stalled.Stalled>=b.CrisisTicks && exclusions.Count==0) reason="BlockedPlan";
+        }
         return (new("Idle","",[],new(stalled?.Id ?? 0,stalled?.Workshop.Id ?? 0,stalled?.Product ?? "",reason,
             0,b.Cash,0,0,next-b.Tick,0,0,b.Memory.Strategy,b.Memory.Review,stalled?.Stalled ?? 0,next,[..exclusions]),null),scores);
     }

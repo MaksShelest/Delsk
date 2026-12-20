@@ -60,6 +60,7 @@ internal static class Resources
             !o.Equipment.Any(m=>m.Deployed==true && m.Position==r.Position) &&
             (r.Owner==o.Participant.Id || r.PurchasePriceMinor<=b.Cash-b.Reserve &&
                 ResourceRightsRules.Purchasable(ResourceRightsRules.Applies(o.Economics?.ResourceRights),r.Public,r.Owner?.Value,r.Tenant?.Value)))
+            .Where(r=>Service(r)>0)
             .OrderByDescending(r=>r.Owner==o.Participant.Id).ThenByDescending(Service)
             .ThenBy(r=>AlgorithmicController.Distance(o.Map,l.Input.Position,r.Position)).Take(b.Depth);
         foreach (var r in site)
@@ -82,13 +83,22 @@ internal static class Strategy
         bool stuck=b.Lines.Any(l=>l.Stalled>=b.CrisisTicks);
         m.Strategy=b.Lines.Length==0 ? "Start" : stuck ? "Recover" : b.Cash<b.Reserve ? "Liquidity" : "Operate";
         m.StrategyAt=b.Tick+(stuck ? 60 : 180);
+        var ongoing=m.Proposals.Where(p=>p.Goal=="ExpandEnterprise" &&
+            b.O.Development?.Preparing.Contains(p.Plant)==true).ToArray();
         m.Proposals.Clear();
         if (b.Lines.Length==0) return;
         m.Review="SaveForWorkingCapital";
         foreach (var l in b.Lines.GroupBy(l=>l.Id).Select(g=>g.MaxBy(l=>l.Margin)!))
         {
             if (m.Proposals.Count>26) break;
-            Evaluate(b,l);
+            var prior=ongoing.FirstOrDefault(p=>p.Plant==l.Id);
+            if (prior!=null && b.Cash>=b.Reserve+prior.Cost && l.Stalled<6*b.CrisisTicks &&
+                (l.Buyers>l.Held || l.Paid>0) && !l.Full)
+            {
+                m.Proposals.Add(prior);
+                m.Review="Expansion:Preparing";
+            }
+            else Evaluate(b,l);
         }
         if (m.Proposals.Count>0 && m.Strategy=="Operate") m.Strategy="Invest";
     }
@@ -147,28 +157,8 @@ internal static class Strategy
         if (b.Settings.LogisticsEnabled && o.Fleet is {} fleet && o.Economics?.EnterpriseSupply?.Mechanization==true &&
             fleet.OwnRequests.IsEmpty && fleet.CatalogWaits.IsDefaultOrEmpty)
         {
-            // При отсутствии собственного сырьевого рейса можно автоматизировать сбыт.
-            if (o.Economics.Industry?.Automation==true && o.ProductionContent is {} terminal &&
-                !o.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id) &&
-                !fleet.Vehicles.Any(v=>v.Model.EquipmentTypeId==null && !v.Model.MaterialsOnly && v.Logistics.Value==0))
-            {
-                long time=b.Travel(l.Output.Position,terminal.Terminal);
-                long volume=r.OutputQuantity*b.Volume(l.Product);
-                long load=Math.Max(1,Math.Min(b.Bag.Capacity,volume*2));
-                long availableTime=2*time*((batches*volume+load-1)/load);
-                long achievable=Math.Min(batches/2,Math.Max(0,l.Buyers-l.Held)*horizon/(300*r.OutputQuantity));
-                var truck=fleet.Models.Where(v=>v.EquipmentTypeId==null && !v.MaterialsOnly && v.PriceMinor<=funds)
-                    .MinBy(v=>v.PriceMinor);
-                if (truck!=null && time is >0 and <1000000 &&
-                    MovementTiming.TryFreightTicks(o,l.Output.Position,terminal.Terminal,truck) is {} road)
-                {
-                    long cap=Math.Max(1,Math.Min(truck.CapacityVolume,l.Output.Capacity));
-                    long trips=(batches*volume+cap-1)/cap;
-                    long operating=2*trips*(road+cap/Math.Max(1,fleet.LoadingRate(truck,0)))*o.LogisticsRules.WageMinor;
-                    long value=availableTime*Math.Max(b.Settings.BaseWageMinor,margin*paid/(observed*r.OutputQuantity));
-                    Consider("BuyTruck",truck.PriceMinor,Math.Min(achievable*margin,value)-operating,truck.Id,terminal.Terminal);
-                }
-            }
+            // Не подменяем снабжение регулярными поездками к общему терминалу.
+            // Продажи остаются задачей владельца, пока вывоз не стал ограничением.
             foreach (var part in r.Ingredients)
             {
                 var t=o.EquipmentTypes.FirstOrDefault(t=>t.Accepts(part.ItemId));
@@ -182,44 +172,74 @@ internal static class Strategy
                     long setup=access.Walk+access.Drive+b.Travel(access.Site.Position,fleet.Dealer)+
                         (fleet.Stock.Any(x=>x.ModelId==model.Id)?5:Math.Max(0,fleet.NextSupplyTick-b.Tick))+o.Economics.Labor.StepTicks;
                     long yield=Resources.Yield(access.Site,b.Tick,setup,horizon,level.CycleQuantity,level.CycleTicks);
-                    long useful=Math.Min(yield/part.Quantity,batches);
-                    // Стоимость часа владельца ограничена наблюдаемым сбытом.
-                    long ownerRate=Math.Max(b.Settings.BaseWageMinor,margin*paid/(observed*r.OutputQuantity));
+                    long cart=Math.Max(1,b.Bag.Capacity/b.Volume(part.ItemId));
+                    long transit=2*b.Travel(l.Input.Position,access.Site.Position)+2*Flow.Handling(b,cart*b.Volume(part.ItemId));
+                    long sale=o.ProductionContent is {} port ? 2*b.Travel(l.Output.Position,port.Terminal)+o.Map.TradeWindowTicks : 0;
+                    long haul=Flow.Ceil(transit*part.Quantity,cart);
+                    long sell=Flow.Ceil(sale*r.OutputQuantity*b.Volume(l.Product),b.Bag.Capacity);
                     long freed=part.Quantity*o.Map.HarvestTicksPerUnit;
-                    long saved=freed*ownerRate;
-                    long wages=level.CycleTicks*level.CrewCapacity*level.WageMinor*part.Quantity/level.CycleQuantity;
+                    long attainable=Math.Min(yield/part.Quantity,(horizon-setup)/Math.Max(r.FullStaffTicks,haul+sell));
+                    long demand=Math.Max(0,l.Buyers-l.Held)*horizon/(300*r.OutputQuantity);
+                    long useful=Math.Max(0,Math.Min(attainable,batches+demand));
+                    long wages=Flow.Ceil(level.CycleTicks*level.CrewCapacity*level.WageMinor*part.Quantity,level.CycleQuantity);
                     long upkeep=o.Economics.Industry is {MachineTicks:>0} industry ?
-                        (b.Base("lubricant")+b.Base("spare"))*level.CycleTicks*part.Quantity/(level.CycleQuantity*industry.MachineTicks) : 0;
-                    // Высвобождённое время позволяет обслужить дополнительный спрос.
-                    long growth=Math.Min((l.Buyers-l.Held)*horizon/(300*r.OutputQuantity),useful*freed/
-                        Math.Max(1,r.FullStaffTicks+2*b.Travel(l.Input.Position,access.Site.Position)));
-                    long gain=Math.Max(useful*Math.Min(margin,saved),growth*margin)-useful*(wages+upkeep);
+                        Flow.Ceil((b.Base("lubricant")+b.Base("spare"))*level.CycleTicks*part.Quantity*industry.MineUse,
+                            level.CycleQuantity*industry.MachineTicks*100L) : 0;
+                    // Освободившееся время ценно лишь при наличии покупателей.
+                    long growth=Math.Min(demand,useful*freed/Math.Max(r.FullStaffTicks,haul+sell+freed));
+                    long gain=growth*margin-useful*(wages+upkeep);
                     Consider("BuyMachine",model.PriceMinor+access.Purchase,gain,model.Id,access.Site.Position);
                 }
-                if (machine is not { Deployed:true, CompletedCycles:>0 } || o.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id) ||
+                if (machine is not { Deployed:true } || o.Economics.Industry?.Automation!=true ||
+                    o.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id) ||
                     fleet.Vehicles.Any(v=>v.Model.EquipmentTypeId==null && !v.Model.MaterialsOnly && v.Logistics.Value==0)) continue;
-                foreach (var truck in fleet.Models.Where(v=>v.EquipmentTypeId==null && !v.MaterialsOnly && v.PriceMinor<=funds).Take(b.Depth))
+                var source=o.Resources.FirstOrDefault(x=>x.Position==machine.Position && x.ItemId==part.ItemId);
+                if (source==null) continue;
+                var spec=t.Levels.First(x=>x.Level==machine.Level).ForResource(part.ItemId);
+                long available=Resources.Yield(source,b.Tick,0,horizon,spec.CycleQuantity,spec.CycleTicks)+
+                    Business.Free(b.Store(machine.StorageId),part.ItemId);
+                long volume=part.Quantity*b.Volume(part.ItemId);
+                long manualTime=2*b.Travel(l.Input.Position,machine.Position)+2*Flow.Handling(b,b.Bag.Capacity);
+                long manualPerBatch=Flow.Ceil(manualTime*volume,b.Bag.Capacity);
+                long saleTime=o.ProductionContent is {} terminal ?
+                    Flow.Ceil((2*b.Travel(l.Output.Position,terminal.Terminal)+o.Map.TradeWindowTicks)*
+                        r.OutputQuantity*b.Volume(l.Product),b.Bag.Capacity) : 0;
+                long market=Math.Min(available/part.Quantity,batches+Math.Max(0,l.Buyers-l.Held)*horizon/(300*r.OutputQuantity));
+                long current=Math.Min(market,horizon/Math.Max(r.FullStaffTicks,manualPerBatch+saleTime));
+                foreach (var truck in fleet.Models.Where(v=>v.EquipmentTypeId==null && !v.MaterialsOnly && v.PriceMinor<=funds)
+                             .OrderBy(v=>v.PriceMinor).Take(b.Depth))
                 {
-                    if (MovementTiming.TryFreightTicks(o,l.Input.Position,machine.Position,truck) is not {} road) continue;
-                    long volume=part.Quantity*b.Volume(part.ItemId);
-                    long trips=(batches*volume+truck.CapacityVolume-1)/truck.CapacityVolume;
-                    long manual=2*b.Travel(l.Input.Position,machine.Position)*((batches*volume+b.Bag.Capacity-1)/b.Bag.Capacity);
-                    long operating=2*trips*(road+truck.CapacityVolume/Math.Max(1,fleet.LoadingRate(truck,0)))*o.LogisticsRules.WageMinor;
-                    if (o.Economics.Industry is { TruckDistance:>0 } transport)
-                        operating+=trips*2*AlgorithmicController.Distance(o.Map,l.Input.Position,machine.Position)*
-                            (b.Base("lubricant")+b.Base("spare"))/transport.TruckDistance;
-                    Consider("BuyTruck",truck.PriceMinor,Math.Min(batches*margin/2,manual*Math.Max(b.Settings.BaseWageMinor,margin*paid/(observed*r.OutputQuantity)))-operating,truck.Id,machine.Position);
+                    if (Freight.Quote(b,machine.Position,l.Input.Position,truck) is not {} leg) continue;
+                    long cap=Math.Min(truck.CapacityVolume,Math.Min(spec.StorageCapacity,l.Input.Capacity));
+                    long trip=2*(leg.Ticks+Flow.Ceil(cap,fleet.LoadingRate(truck,0)));
+                    long possible=Math.Min(market,Math.Min(horizon/Math.Max(r.FullStaffTicks,saleTime),horizon*cap/(volume*Math.Max(1,trip))));
+                    long trips=Flow.Ceil(possible*volume,cap);
+                    long operating=trips*(trip*o.LogisticsRules.WageMinor+2*(leg.RoadMinor+leg.WearMinor));
+                    long extraMargin=margin-Flow.Ceil(spec.CycleTicks*spec.CrewCapacity*spec.WageMinor*part.Quantity,spec.CycleQuantity);
+                    long gain=(possible-current)*extraMargin-operating;
+                    Consider("BuyTruck",truck.PriceMinor,gain,truck.Id,machine.Position);
                 }
             }
         }
 
-        bool buffered=r.Ingredients.All(i=>Business.Free(l.Input,i.ItemId)>=i.Quantity*2 &&
-            o.Equipment.Any(m=>m.Deployed==true && m.CompletedCycles>0 && o.Resources.Any(x=>x.Position==m.Position && x.ItemId==i.ItemId)));
         long capacity=horizon/Math.Max(1,r.FullStaffTicks);
-        bool bottleneck=buffered && batches*2>=capacity && o.Unemployed>=r.MinimumStaff && l.Buyers>l.Held+r.OutputQuantity;
-        if (!bottleneck) { if(m.Proposals.Count==0 && m.Review=="SaveForWorkingCapital") m.Review="Expansion:SupplyOrDemand"; return; }
-        long extra=Math.Min(capacity/2,Math.Min(batches/2,(l.Buyers-l.Held)*horizon/(300*r.OutputQuantity)));
-        long net=margin-r.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId));
+        bool slot=l.Plant.Workshops.Length+l.Plant.Installations.Length<type.Levels.First(x=>x.Level==building.Level).WorkshopSlots;
+        if (!slot && !o.Development.Rules.CanConstructLevel(type.Id,building.Level+1,
+            o.Development.Experience.First(x=>x.Industry==type.Id).Total))
+        { m.Review="Expansion:Experience"; return; }
+        bool supplied=r.Ingredients.All(i=>Business.Free(l.Input,i.ItemId)>=i.Quantity ||
+            o.Equipment.Any(a=>a.Deployed==true && a.CompletedCycles>0 && o.Resources.Any(x=>x.Position==a.Position && x.ItemId==i.ItemId)
+                && (Business.Free(b.Store(a.StorageId),i.ItemId)>=i.Quantity || a.ReasonCode=="Working")) ||
+            m.Supplies.Any(h=>h.Item==i.ItemId && h.Plant==l.Id && h.Trips>=2 && b.Tick-h.Delivered<b.CrisisTicks));
+        if (!supplied || o.Unemployed<r.MinimumStaff || l.Buyers<=l.Held+r.OutputQuantity)
+        { m.Review=!supplied?"Expansion:Supply":o.Unemployed<r.MinimumStaff?"Expansion:Labor":"Expansion:Demand"; return; }
+        // При подвозе крупными партиями ограничение проявляется во время
+        // разгрузки. Учитываем и подтверждённый запас, и оборот за окно.
+        long covered=r.Ingredients.Min(i=>Business.Free(l.Input,i.ItemId)/i.Quantity);
+        long extra=Math.Min(Math.Min(capacity/2,batches/2),(l.Buyers-l.Held)*horizon/(300*r.OutputQuantity));
+        extra=Math.Min(extra,Math.Max(0,batches*2-capacity/2)+covered*horizon/observed);
+        long net=l.Price*r.OutputQuantity-b.Expense(r,l.Group?.WageMinor??b.Settings.BaseWageMinor,
+            building.Level+(slot?0:1),l.Price)-r.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId));
         long materials(IEnumerable<MaterialCost> parts)=>parts.Sum(i=>i.Quantity*(o.ProductionContent?.Rules.Imports
             .FirstOrDefault(p=>p.ItemId==i.ItemId)?.UnitPriceMinor ?? b.Base(i.ItemId)));
         if (type.WorkshopOutfit is {} outfit && l.Plant.Workshops.Length+l.Plant.Installations.Length<

@@ -15,7 +15,8 @@ internal static class Sales
         if (l.Recipe.Uses(item) || o.Retail?.Waiting.Any(r=>r.Item==item && r.Remaining>0)==true ||
             inBag>0 && stock==0 && !b.Lines.Any(x=>x.Product==item) && b.Memory.Paid(item,b.Tick).Units==0) return;
         var here=o.Participant.Position;
-        var orders=b.Orders(item).ToArray();
+        var orders=b.Orders(item).Where(a=>a.ExpiresAtTick==null ||
+            a.ExpiresAtTick>=b.Tick+b.Travel(inBag>0?here:l.Output.Position,a.Position)+1).ToArray();
         var city=o.CityDemand?.Offers.Where(a=>a.ItemId==item && a.Quantity>0).MaxBy(a=>a.UnitPriceMinor);
         long price=Math.Max(orders.FirstOrDefault()?.UnitPriceMinor ?? 0,city?.UnitPriceMinor ?? 0);
         bool provincial=o.ProvincialProgram is { Status:"Open",NextStep:"sell" } && item==l.Product;
@@ -45,12 +46,13 @@ internal static class Sales
         bool driver=o.Retail?.Routes.Any(r=>!r.Paused && r.State is not ("NoDriver" or "NoMoney") &&
             b.Memory.Stalled("delivery:"+r.Vehicle,b.Tick)<b.CrisisTicks*2 &&
             r.Plan.Stops.Any(s=>s.Actions.Any(a=>a.Load && a.Inventory==l.Output.Id.Value && a.Item==item)))==true;
-        if (load>0 && inBag==0 && (!driver || l.Full || b.Cash<b.Reserve))
+        if (load>0 && (inBag==0 || here==l.Output.Position) && (!driver || l.Full || b.Cash<b.Reserve))
         {
             var take=At(here,l.Output.Position,Transfer(l.Output,bag,item,load));
             // После дороги заявка и цена проверяются заново.
             options.Add(l,"HaulOutput",l.Full?"NoOutputSpace":"FundedDemand",item,available,stock,price*load,0,
-                b.Travel(here,l.Output.Position)+b.Travel(l.Output.Position,content.Terminal),10,
+                b.Travel(here,l.Output.Position)+b.Travel(l.Output.Position,content.Terminal)+
+                    Flow.Handling(b,load*b.Volume(item))+o.Map.TradeWindowTicks,10,
                 l.Output.Position==content.Terminal ? take : [..take,new(ActionKind.MoveTo,Target:content.Terminal)],weight:weight);
         }
         if (o.Retail is not {} market || !b.Settings.TradeEnabled) return;

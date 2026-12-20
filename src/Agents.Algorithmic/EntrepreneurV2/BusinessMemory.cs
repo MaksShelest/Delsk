@@ -12,7 +12,7 @@ internal sealed record Project(long Plant, string Goal, string Item, long Cost, 
     long BaselineBatches = 0, long Batches = 0, long BusyBefore = 0, long BusyAfter = 0, long Requested = 0);
 internal sealed record Proposal(long Plant, string Goal, string Product, string Model, Cell? Site,
     long Cost, long Benefit, long Horizon, int Risk);
-internal sealed class BusinessMemory
+internal sealed partial class BusinessMemory
 {
     public const int Limit = 128;
     public List<Progress> Processes { get; init; } = [];
@@ -99,13 +99,26 @@ internal sealed class BusinessMemory
         foreach (var e in o.Enterprises)
         {
             if (e.Workshops.IsDefaultOrEmpty) Update("line:"+e.Id.Value,e.CompletedBatches,e.WorkDone,o.Tick);
-            else foreach (var w in e.Workshops) Update("line:"+w.Id,w.CompletedBatches,w.WorkDone,o.Tick);
+            else foreach (var w in e.Workshops)
+            {
+                Update("line:"+w.Id,w.CompletedBatches,w.WorkDone,o.Tick);
+                ObserveLine(o,e,w);
+            }
         }
         foreach (var m in o.Equipment) Update("mine:"+m.Id.Value,m.CompletedCycles,m.WorkDone,o.Tick);
         if (o.Retail is {} market)
             foreach (var r in market.Routes)
             {
+                // Core сохраняет id при смене плана. Собственная команда сбрасывает
+                // часы назначения отдельно от часов последней доставки.
                 Update("route:"+r.Vehicle,r.Id,0,o.Tick);
+                var prior=Processes.Find(x=>x.Key=="delivery:"+r.Vehicle);
+                if (prior!=null && r.DeliveredVolume>prior.Count)
+                {
+                    for (int i=0;i<History.Count;i++)
+                        if (o.OwnLogistics.Any(l=>l.VehicleId==r.Vehicle && l.EnterpriseId.Value==History[i].Plant))
+                            History[i]=History[i] with { LastDelivery=o.Tick };
+                }
                 Update("delivery:"+r.Vehicle,r.DeliveredVolume,0,o.Tick);
             }
     }

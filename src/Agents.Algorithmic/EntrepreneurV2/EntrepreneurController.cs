@@ -57,6 +57,7 @@ public sealed class EntrepreneurController : IController
                     s.Step >= s.Active.Steps.Length || s.Active.Steps.Length > 24) ||
                 !c.PendingCommandIds.SequenceEqual(s.Pending == null ? Array.Empty<string>() : [s.Pending]) ||
                 s.Memory.Processes.Count > BusinessMemory.Limit || s.Memory.Sales.Count > BusinessMemory.Limit ||
+                s.Memory.History.Count > BusinessMemory.Limit || s.Memory.Supplies.Count > BusinessMemory.Limit ||
                 s.Memory.Failures.Count > 32 || s.Memory.Investments.Count > 16 || s.Memory.Proposals.Count > 32)
                 throw new CheckpointException("InvalidControllerState");
             return new(s);
@@ -84,6 +85,7 @@ public sealed class EntrepreneurController : IController
         if (result.Status == ResultStatus.Rejected)
         {
             Memory.Rejected++;
+            Memory.Attempt(plan.Details.Workshop);
             Memory.Reject(plan.Key,result.ReasonCode,o.Tick,state.Settings.BlockedRetryTicks);
             if (plan.Steps[state.Step] is {Kind:ActionKind.MoveTo} move)
                 Memory.Reject(Options.PathKey(move.Target),result.ReasonCode,o.Tick,state.Settings.BlockedRetryTicks);
@@ -103,6 +105,9 @@ public sealed class EntrepreneurController : IController
                 BusinessMemory.Keep(Memory.Investments,p,16);
                 Memory.StrategyAt = 0;
             }
+            Memory.Arrived(plan,o.Tick);
+            if (plan.Steps[^1] is {Kind:ActionKind.SetItinerary,Route:not null} route)
+                Memory.Processes.RemoveAll(p=>p.Key=="route:"+route.VehicleId);
             Memory.Failures.RemoveAll(f => f.Key == plan.Key);
             if (plan.Steps[^1].Kind==ActionKind.SetWage) Memory.WageReview=o.Tick+state.Settings.WageReviewTicks;
             Memory.Completed++;
@@ -177,6 +182,8 @@ public sealed class EntrepreneurController : IController
             return new("Idle",state.LastWait,[],record,Candidates:record?scores:null) { Business=record?choice.Details:null };
         }
         state.LastWait = "";
+        Memory.Started(choice,o.Tick);
+        if (choice.Details.Stalled>=view.CrisisTicks) Memory.Attempt(choice.Details.Workshop);
         state.Active = choice;
         return new(choice.Goal,choice.Details.Constraint,[choice.Steps[0]],Candidates:scores)
             { Business = choice.Details, InvestmentId = choice.Project == null ? null : $"{Actor.Value}-{o.Tick}" };
