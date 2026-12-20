@@ -42,7 +42,10 @@ internal static class Sales
                     b.Travel(here,content.Terminal),0,At(here,content.Terminal,new(ActionKind.SellProvincialOutput,ItemId:item,Quantity:l.Recipe.OutputQuantity)),weight:weight);
         }
         long load=Math.Min(b.Room(bag,item),Math.Min(stock,available-inBag));
-        if (load>0 && inBag==0)
+        bool driver=o.Retail?.Routes.Any(r=>!r.Paused && r.State is not ("NoDriver" or "NoMoney") &&
+            b.Memory.Stalled("delivery:"+r.Vehicle,b.Tick)<b.CrisisTicks*2 &&
+            r.Plan.Stops.Any(s=>s.Actions.Any(a=>a.Load && a.Inventory==l.Output.Id.Value && a.Item==item)))==true;
+        if (load>0 && inBag==0 && (!driver || l.Full || b.Cash<b.Reserve))
         {
             var take=At(here,l.Output.Position,Transfer(l.Output,bag,item,load));
             // После дороги заявка и цена проверяются заново.

@@ -98,7 +98,9 @@ internal static class Operations
         if (l.Group is not {} g || g.PendingWageMinor!=null || b.Tick<b.Memory.WageReview ||
             l.Workshop.Staff>=l.Recipe.RequiredStaff || l.Full || b.Preparing(l)) return;
         bool shortStaff=l.Workshop.Staff<l.Recipe.MinimumStaff;
-        if (!shortStaff && (l.Stalled==0 || b.O.Unemployed>0) || l.Blocker=="NoBoxes") return;
+        // Найм возобновляется только после подвоза. Не повышаем ставку при каждом открытии вакансии.
+        if (l.Blocker=="NoBoxes" || g.WageMinor>0 && (!shortStaff || l.Stalled<b.Settings.WageReviewTicks ||
+            !g.Ready || b.O.Unemployed>0 && g.TargetHeadcount>=l.Recipe.MinimumStaff)) return;
         if (g.WageMinor>0 && !l.InProcess && l.Recipe.Ingredients.Any(i=>Free(l.Input,i.ItemId)<i.Quantity)) return;
         var donor=b.Lines.FirstOrDefault(x=>x.Id==l.Id && x.Workshop.Staff>x.Recipe.MinimumStaff && x.Workshop.Id!=l.Workshop.Id);
         if (shortStaff && donor!=null)

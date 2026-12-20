@@ -91,6 +91,10 @@ internal static class Supply
             if (b.Lines.Any(x=>x.Service?.Inventory==source.Id.Value)) safety++;
             long q=Math.Min(load,Free(source,item)-safety);
             if (q<=0 || b.Memory.Avoid(Options.PathKey(source.Position),b.Tick)) continue;
+            if (o.Retail?.Routes.Any(r=>!r.Paused && r.State is not ("NoDriver" or "NoMoney") &&
+                b.Memory.Stalled("delivery:"+r.Vehicle,b.Tick)<b.CrisisTicks &&
+                r.Plan.Stops.Any(s=>s.Actions.Any(a=>a.Load && a.Inventory==source.Id.Value && a.Item==item)))==true && !urgent)
+            { inStock=true; continue; }
             bool paid=o.ProductionContent?.Pickup==source.Id || o.Retail?.Waiting.Any(r=>r.Inventory==source.Id.Value && r.Item==item)==true;
             long time=Trip(source.Position);
             if (time is <0 or >1000000) continue;

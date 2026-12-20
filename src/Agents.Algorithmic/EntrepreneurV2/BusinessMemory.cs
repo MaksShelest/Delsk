@@ -8,7 +8,8 @@ internal sealed record Failure(string Key, string Reason, int Count, long Until)
 internal sealed record SalesBucket(string Item, long Period, long Units, long Minor);
 internal sealed record Project(long Plant, string Goal, string Item, long Cost, long Forecast, long Horizon,
     long Started, long BaselineUnits, long BaselineCash, long Units = 0, long Receipts = 0,
-    long CashChange = 0, string Status = "Pending");
+    long CashChange = 0, string Status = "Pending", string Model = "", long ActualCost = 0,
+    long BaselineBatches = 0, long Batches = 0, long BusyBefore = 0, long BusyAfter = 0, long Requested = 0);
 internal sealed record Proposal(long Plant, string Goal, string Product, string Model, Cell? Site,
     long Cost, long Benefit, long Horizon, int Risk);
 internal sealed class BusinessMemory
@@ -31,6 +32,7 @@ internal sealed class BusinessMemory
     public long Rejected { get; set; }
     public long Cancelled { get; set; }
     public long Completed { get; set; }
+    public long BusyTicks { get; set; }
 
     internal static void Keep<T>(List<T> rows, T entry, int limit)
     {
@@ -56,6 +58,26 @@ internal sealed class BusinessMemory
     {
         if (ReceiptTick >= o.Tick) return;
         ReceiptTick = o.Tick;
+        if (o.Participant.Busy) BusyTicks++;
+        for (int i=0;i<Investments.Count;i++)
+        {
+            var p=Investments[i];
+            if (p.Status!="Ordered" || o.Fleet is not {} fleet) continue;
+            var acquired=fleet.Vehicles.FirstOrDefault(v=>v.Model.Id==p.Model);
+            if (acquired!=null)
+            {
+                Investments[i]=p with { Started=o.Tick,Status="Pending",ActualCost=acquired.Model.PriceMinor,
+                    BaselineUnits=Paid(p.Item,o.Tick).Units,BusyBefore=BusyTicks,
+                    BaselineBatches=o.Enterprises.FirstOrDefault(e=>e.Id.Value==p.Plant)?.CompletedBatches ?? 0 };
+                StrategyAt=0;
+                Review="Acquired:"+p.Model;
+            }
+            else if (fleet.OwnRequests.IsEmpty && fleet.CatalogWaits.IsDefaultOrEmpty)
+            {
+                Investments[i]=p with {Status="NotAllocated"};
+                Reject($"{p.Goal}:{p.Plant}:{p.Item}:0:0","NotAllocated",o.Tick,120);
+            }
+        }
         if (o.Economics is { Receipts.IsDefaultOrEmpty: false } economy)
         foreach (var payment in economy.Receipts)
         {
@@ -70,7 +92,7 @@ internal sealed class BusinessMemory
             for (int i = 0; i < Investments.Count; i++)
             {
                 var p = Investments[i];
-                if (p.Item == payment.Item && p.Started < o.Tick && p.Started + p.Horizon >= o.Tick)
+                if (p.Status is not ("Ordered" or "NotAllocated") && p.Item == payment.Item && p.Started < o.Tick && p.Started + p.Horizon >= o.Tick)
                     Investments[i] = p with { Units = p.Units + payment.Quantity, Receipts = p.Receipts + payment.Minor };
             }
         }
@@ -101,11 +123,13 @@ internal sealed class BusinessMemory
         {
             var p = Investments[i];
             long age = o.Tick - p.Started;
-            if (age <= 0 || p.Status is "Realized" or "Shortfall") continue;
+            if (age <= 0 || p.Status is "AtBaseline" or "Shortfall" or "Ordered" or "NotAllocated") continue;
             bool slow = p.Units * 1000 < p.BaselineUnits * age;
-            string status = age >= p.Horizon ? slow ? "Shortfall" : "Realized" :
+            string status = age >= p.Horizon ? slow ? "Shortfall" : "AtBaseline" :
                 age >= 600 ? slow ? "BelowBaseline" : "InUse" : "Pending";
-            Investments[i] = p with { CashChange = o.Account.AvailableMinor - p.BaselineCash, Status = status };
+            var plant=o.Enterprises.FirstOrDefault(e=>e.Id.Value==p.Plant);
+            Investments[i] = p with { CashChange=o.Account.AvailableMinor-p.BaselineCash, Status=status,
+                BusyAfter=BusyTicks-p.BusyBefore, Batches=(plant?.CompletedBatches ?? p.BaselineBatches)-p.BaselineBatches };
         }
     }
 

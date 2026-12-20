@@ -105,7 +105,7 @@ internal static class Strategy
         long funds=b.Cash-runway;
         long lines=b.Lines.Count(x=>x.Product==l.Product);
         long paid=l.Paid/lines;
-        long observed=Math.Max(250,Math.Min(1000,b.Tick%250+750));
+        long observed=Math.Min(Math.Max(250,b.Tick),b.Tick%250+750);
         long batches=paid*horizon/(observed*r.OutputQuantity);
         long margin=l.Margin;
         int risk=b.Settings.Difficulty==NpcDifficulty.Easy ? 35 : 20;
@@ -130,6 +130,28 @@ internal static class Strategy
         if (b.Settings.LogisticsEnabled && o.Fleet is {} fleet && o.Economics?.EnterpriseSupply?.Mechanization==true &&
             fleet.OwnRequests.IsEmpty && fleet.CatalogWaits.IsDefaultOrEmpty)
         {
+            // При отсутствии собственного сырьевого рейса можно автоматизировать сбыт.
+            if (o.Economics.Industry?.Automation==true && o.ProductionContent is {} terminal &&
+                !o.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id) &&
+                !fleet.Vehicles.Any(v=>v.Model.EquipmentTypeId==null && !v.Model.MaterialsOnly && v.Logistics.Value==0))
+            {
+                long time=b.Travel(l.Output.Position,terminal.Terminal);
+                long volume=r.OutputQuantity*b.Volume(l.Product);
+                long load=Math.Max(1,Math.Min(b.Bag.Capacity,volume*2));
+                long availableTime=2*time*((batches*volume+load-1)/load);
+                long achievable=Math.Min(batches/2,Math.Max(0,l.Buyers-l.Held)*horizon/(300*r.OutputQuantity));
+                var truck=fleet.Models.Where(v=>v.EquipmentTypeId==null && !v.MaterialsOnly && v.PriceMinor<=funds)
+                    .MinBy(v=>v.PriceMinor);
+                if (truck!=null && time is >0 and <1000000 &&
+                    MovementTiming.TryFreightTicks(o,l.Output.Position,terminal.Terminal,truck) is {} road)
+                {
+                    long cap=Math.Max(1,Math.Min(truck.CapacityVolume,l.Output.Capacity));
+                    long trips=(batches*volume+cap-1)/cap;
+                    long operating=2*trips*(road+cap/Math.Max(1,fleet.LoadingRate(truck,0)))*o.LogisticsRules.WageMinor;
+                    long value=availableTime*Math.Max(b.Settings.BaseWageMinor,margin*paid/(observed*r.OutputQuantity));
+                    Consider("BuyTruck",truck.PriceMinor,Math.Min(achievable*margin,value)-operating,truck.Id,terminal.Terminal);
+                }
+            }
             foreach (var part in r.Ingredients)
             {
                 var t=o.EquipmentTypes.FirstOrDefault(t=>t.Accepts(part.ItemId));
@@ -166,6 +188,9 @@ internal static class Strategy
                     long trips=(batches*volume+truck.CapacityVolume-1)/truck.CapacityVolume;
                     long manual=2*b.Travel(l.Input.Position,machine.Position)*((batches*volume+b.Bag.Capacity-1)/b.Bag.Capacity);
                     long operating=2*trips*(road+truck.CapacityVolume/Math.Max(1,fleet.LoadingRate(truck,0)))*o.LogisticsRules.WageMinor;
+                    if (o.Economics.Industry is { TruckDistance:>0 } transport)
+                        operating+=trips*2*AlgorithmicController.Distance(o.Map,l.Input.Position,machine.Position)*
+                            (b.Base("lubricant")+b.Base("spare"))/transport.TruckDistance;
                     Consider("BuyTruck",truck.PriceMinor,Math.Min(batches*margin/2,manual*Math.Max(b.Settings.BaseWageMinor,margin*paid/(observed*r.OutputQuantity)))-operating,truck.Id,machine.Position);
                 }
             }

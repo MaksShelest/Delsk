@@ -11,6 +11,39 @@ internal static class Assets
         if (!b.Settings.LogisticsEnabled || o.Fleet is not {} fleet) return;
         var system=o.OwnLogistics.FirstOrDefault(x=>x.EnterpriseId==l.Plant.Id);
         long value=Math.Max(l.Margin,l.Price*l.Recipe.OutputQuantity/2);
+        var route=system==null ? null : o.Retail?.Routes.FirstOrDefault(x=>x.Vehicle==system.VehicleId);
+        if (system==null && fleet.Vehicles.FirstOrDefault(v=>v.Model.EquipmentTypeId==null && !v.Model.MaterialsOnly &&
+            v.Logistics.Value==0 && v.Vehicle.Driver==0 && v.State!="ServiceReserved") is {} truck && o.Economics?.Industry?.Automation==true)
+            options.Add(l,"AssignTruck","IdleTruck",l.Product,1,0,value,0,1,0,
+                [new(ActionKind.AssignVehicle,Enterprise:l.Plant.Id,VehicleId:truck.Vehicle.Id)]);
+        if (system!=null && o.Retail!=null && b.Cash>=o.LogisticsRules.WageMinor*60)
+        {
+            bool stale=route!=null && b.Memory.Stalled("delivery:"+system.VehicleId,b.Tick)>b.CrisisTicks*3;
+            var driver=o.EmploymentGroups.FirstOrDefault(g=>g.Id==system.GroupId);
+            if (route?.State=="NoDriver" && stale && driver is { PendingWageMinor:null } &&
+                driver.WageMinor<b.Settings.MaximumWageMinor && b.Tick>=b.Memory.WageReview)
+            {
+                long wage=Math.Min(b.Settings.MaximumWageMinor,driver.WageMinor+b.Settings.WageRaiseMinor);
+                options.Add(l,"HireDriver","NoDriver",l.Product,1,0,value,wage*10,1,10,
+                    [new(ActionKind.SetWage,Group:driver.Id,WageMinor:wage)]);
+            }
+            if (route is not { Paused:false } || stale)
+            {
+                var source=o.Equipment.FirstOrDefault(m=>m.Deployed==true && o.Resources.Any(r=>r.Position==m.Position &&
+                    l.Recipe.Uses(r.ItemId)) && (m.CompletedCycles>0 || m.Mode==EquipmentMode.Automatic));
+                bool sale=source==null || stale && Business.Free(l.Output,l.Product)>0 &&
+                    route!.Plan.Stops[0].Actions[0].Inventory!=l.Output.Id.Value;
+                string item=sale ? l.Product : o.Resources.First(r=>r.Position==source!.Position).ItemId;
+                long from=sale ? l.Output.Id.Value : source!.StorageId.Value;
+                if ((!sale || l.Buyers>0) && (route==null || route.Paused || route.Plan.Stops[0].Actions[0].Inventory!=from))
+                {
+                    Itinerary trip=new("Предприятие "+l.Id,[new([new(from,item,true)]),
+                        new([new(sale?0:l.Input.Id.Value,item,false)])],true,LoadSplit.Equal,new(50,60,8));
+                    options.Add(l,"TruckRoute",stale?"StalledRoute":sale?"Distribution":"RecurringSupply",item,1,0,value,0,1,5,
+                        [new(ActionKind.SetItinerary,VehicleId:system.VehicleId,Route:trip)]);
+                }
+            }
+        }
         foreach (var part in l.Recipe.Ingredients)
         {
             foreach (var machine in o.Equipment.Where(m=>o.EquipmentTypes.Any(t=>t.Id==m.TypeId && t.Accepts(part.ItemId))))
@@ -43,22 +76,6 @@ internal static class Assets
                 if (machine.Mode!=EquipmentMode.Automatic && b.Cash>0)
                     options.Add(l,"Automate","IdleMachine",part.ItemId,part.Quantity,0,value,0,1,0,
                         [new(ActionKind.SetEquipmentMode,Equipment:machine.Id,Mode:EquipmentMode.Automatic)]);
-                if (system==null && fleet.Vehicles.FirstOrDefault(v=>v.Model.EquipmentTypeId==null && !v.Model.MaterialsOnly &&
-                    v.Logistics.Value==0 && v.Vehicle.Driver==0 && v.State!="ServiceReserved") is {} truck && o.Economics?.Industry?.Automation==true)
-                    options.Add(l,"AssignTruck","IdleTruck",part.ItemId,1,0,value,0,1,0,
-                        [new(ActionKind.AssignVehicle,Enterprise:l.Plant.Id,VehicleId:truck.Vehicle.Id)]);
-                if (system==null || o.Retail is not {} market || b.Cash<o.LogisticsRules.WageMinor*60) continue;
-                var route=market.Routes.FirstOrDefault(x=>x.Vehicle==system.VehicleId);
-                bool stale=route!=null && b.Memory.Stalled("delivery:"+system.VehicleId,b.Tick)>b.CrisisTicks*3;
-                if (route is {Paused:false} && !stale) continue;
-                bool sell=stale && Business.Free(l.Output,l.Product)>0 && l.Buyers>0;
-                long from=sell ? l.Output.Id.Value : machine.StorageId.Value;
-                string item=sell ? l.Product : part.ItemId;
-                if (route!=null && route.Plan.Stops[0].Actions[0].Inventory==from && !route.Paused) continue;
-                Itinerary trip=new("Предприятие "+l.Id,[new([new(from,item,true)]),
-                    new([new(sell?0:l.Input.Id.Value,item,false)])],true,LoadSplit.Equal,new(50,60,8));
-                options.Add(l,"TruckRoute",stale?"StalledRoute":"RecurringSupply",item,part.Quantity,0,value,0,1,5,
-                    [new(ActionKind.SetItinerary,VehicleId:system.VehicleId,Route:trip)]);
             }
         }
     }
@@ -107,7 +124,9 @@ internal static class Assets
             }
         }
         bool committing=steps[^1].Kind is ActionKind.BuyVehicle or ActionKind.OutfitWorkshop or ActionKind.UpgradeBuilding;
-        var project=new Project(l.Id,p.Goal,l.Product,p.Cost,p.Benefit,p.Horizon,b.Tick,l.Paid,b.Cash);
+        var project=new Project(l.Id,p.Goal,l.Product,p.Cost,p.Benefit,p.Horizon,b.Tick,l.Paid,b.Cash,
+            Status:p.Model==""?"Pending":"Ordered", Model:p.Model, BaselineBatches:l.Plant.CompletedBatches,
+            BusyBefore:b.Memory.BusyTicks, Requested:b.Tick);
         // Сопоставляем сроки окупаемости, а не весь будущий поток с одной поездкой.
         // Капитальная операция занимает владельца только при оформлении и вводе.
         // Сравниваем долю результата за рабочее окно с ближайшей ручной альтернативой.
