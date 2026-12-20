@@ -188,6 +188,25 @@ internal static class Strategy
                     // Освободившееся время ценно лишь при наличии покупателей.
                     long growth=Math.Min(demand,useful*freed/Math.Max(r.FullStaffTicks,haul+sell+freed));
                     long gain=growth*margin-useful*(wages+upkeep);
+                    // Если первым ограничением станет запас, проверяем ещё один
+                    // доступный участок с учётом покупки и времени переезда.
+                    if (useful>0 && useful==yield/part.Quantity && useful<batches+demand)
+                    {
+                        var reserve=o.Resources.Where(x=>x.ItemId==part.ItemId && x.Position!=access.Site.Position &&
+                            x.Stock-x.Reserved>=part.Quantity &&
+                            (x.Owner==o.Participant.Id || ResourceRightsRules.Purchasable(ResourceRightsRules.Applies(o.Economics.ResourceRights),
+                                x.Public,x.Owner?.Value,x.Tenant?.Value)))
+                            .MinBy(x=>AlgorithmicController.Distance(o.Map,access.Site.Position,x.Position));
+                        if (reserve!=null)
+                        {
+                            long left=horizon-setup-useful*(haul+sell)-2*b.Travel(access.Site.Position,reserve.Position);
+                            long extraUnits=Math.Min(Math.Max(0,left/Math.Max(r.FullStaffTicks,haul+sell)),
+                                Math.Min((reserve.Stock-reserve.Reserved)/part.Quantity,batches+demand-useful));
+                            long price=reserve.Owner==o.Participant.Id?0:reserve.PurchasePriceMinor;
+                            gain+=Math.Max(0,extraUnits*freed*margin/Math.Max(r.FullStaffTicks,haul+sell+freed)
+                                -extraUnits*(wages+upkeep)-price);
+                        }
+                    }
                     Consider("BuyMachine",model.PriceMinor+access.Purchase,gain,model.Id,access.Site.Position);
                 }
                 if (machine is not { Deployed:true } || o.Economics.Industry?.Automation!=true ||
@@ -205,7 +224,11 @@ internal static class Strategy
                     Flow.Ceil((2*b.Travel(l.Output.Position,terminal.Terminal)+o.Map.TradeWindowTicks)*
                         r.OutputQuantity*b.Volume(l.Product),b.Bag.Capacity) : 0;
                 long marketBatches=Math.Min(available/part.Quantity,batches+Math.Max(0,l.Buyers-l.Held)*horizon/(300*r.OutputQuantity));
-                long current=Math.Min(marketBatches,horizon/Math.Max(r.FullStaffTicks,manualPerBatch+saleTime));
+                // Время по факту содержит погрузку, очереди, подход и обход.
+                var history=m.Supplies.FirstOrDefault(x=>x.Item==part.ItemId && x.Plant==l.Id);
+                if (history is {Trips:>0})
+                    manualPerBatch=Math.Max(manualPerBatch,Flow.Ceil(history.MeanTicks*volume,b.Bag.Capacity));
+                long current=Math.Min(batches,Math.Min(marketBatches,horizon/Math.Max(r.FullStaffTicks,manualPerBatch+saleTime)));
                 foreach (var truck in fleet.Models.Where(v=>v.EquipmentTypeId==null && !v.MaterialsOnly && v.PriceMinor<=funds)
                              .OrderBy(v=>v.PriceMinor).Take(b.Depth))
                 {
@@ -216,7 +239,9 @@ internal static class Strategy
                     long trips=Flow.Ceil(possible*volume,cap);
                     long operating=trips*(trip*o.LogisticsRules.WageMinor+2*(leg.RoadMinor+leg.WearMinor));
                     long extraMargin=margin-Flow.Ceil(spec.CycleTicks*spec.CrewCapacity*spec.WageMinor*part.Quantity,spec.CycleQuantity);
-                    long gain=(possible-current)*extraMargin-operating;
+                    long freed=Math.Min(horizon,current*manualPerBatch);
+                    long increment=Math.Min(possible-current,freed/Math.Max(r.FullStaffTicks,saleTime));
+                    long gain=increment*extraMargin-operating;
                     Consider("BuyTruck",truck.PriceMinor,gain,truck.Id,machine.Position);
                 }
             }
@@ -238,10 +263,23 @@ internal static class Strategy
         long covered=r.Ingredients.Min(i=>Business.Free(l.Input,i.ItemId)/i.Quantity);
         long extra=Math.Min(Math.Min(capacity/2,batches/2),(l.Buyers-l.Held)*horizon/(300*r.OutputQuantity));
         extra=Math.Min(extra,Math.Max(0,batches*2-capacity/2)+covered*horizon/observed);
+        long Ingredient(MaterialCost part)
+        {
+            var machine=o.Equipment.FirstOrDefault(x=>x.Deployed==true && x.CompletedCycles>0 &&
+                o.Resources.Any(site=>site.Position==x.Position && site.ItemId==part.ItemId));
+            if (machine==null) return part.Quantity*b.Base(part.ItemId);
+            var spec=o.EquipmentTypes.First(t=>t.Id==machine.TypeId).Levels.First(x=>x.Level==machine.Level).ForResource(part.ItemId);
+            long production=Flow.Ceil(spec.WageMinor*spec.CrewCapacity*part.Quantity*spec.CycleTicks,spec.CycleQuantity);
+            long transport=Flow.Ceil(2*b.Travel(machine.Position,l.Input.Position)*b.Settings.BaseWageMinor*
+                part.Quantity*b.Volume(part.ItemId),b.Bag.Capacity);
+            return production+transport;
+        }
         long net=l.Price*r.OutputQuantity-b.Expense(r,l.Group?.WageMinor??b.Settings.BaseWageMinor,
-            building.Level+(slot?0:1),l.Price)-r.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId));
+            building.Level+(slot?0:1),l.Price)-r.Ingredients.Sum(Ingredient);
         long materials(IEnumerable<MaterialCost> parts)=>parts.Sum(i=>i.Quantity*(o.ProductionContent?.Rules.Imports
             .FirstOrDefault(p=>p.ItemId==i.ItemId)?.UnitPriceMinor ?? b.Base(i.ItemId)));
+        if (!l.Plant.Installations.IsDefaultOrEmpty || b.Preparing(l) && l.Stalled>=6*b.CrisisTicks)
+        { m.Review="Expansion:ReviewOrCancel"; return; }
         if (type.WorkshopOutfit is {} outfit && l.Plant.Workshops.Length+l.Plant.Installations.Length<
             type.Levels.First(x=>x.Level==building.Level).WorkshopSlots)
             Consider("OutfitWorkshop",outfit.PriceMinor+materials(outfit.Materials),extra*net);

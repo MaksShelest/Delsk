@@ -134,6 +134,18 @@ internal static class Assets
             }
             else
             {
+                var next=type.Levels.FirstOrDefault(x=>x.Level==building.Level+1);
+                if (next==null) return;
+                // Fetch общего построителя не покупает недостающие материалы
+                // в режиме свободной торговли. Сначала довозим их командами V2.
+                foreach (var m in next.Materials)
+                {
+                    long have=Business.Free(l.Input,m.ItemId);
+                    if (have>=m.Quantity) continue;
+                    Supply.Source(b,options,l,l.Input,m.ItemId,m.Quantity-have,"ExpansionMaterials",
+                        p.Benefit-p.Cost,false,have);
+                    return;
+                }
                 var job=Operations.Builder(b).DevelopmentCandidates(o with { Buildings=[building] })
                     .FirstOrDefault(c=>c.Goal=="ExpandEnterprise");
                 if (job==null)
@@ -147,7 +159,8 @@ internal static class Assets
         bool committing=steps[^1].Kind is ActionKind.BuyVehicle or ActionKind.OutfitWorkshop or ActionKind.UpgradeBuilding;
         var project=new Project(l.Id,p.Goal,l.Product,p.Cost,p.Benefit,p.Horizon,b.Tick,l.Paid,b.Cash,
             Status:p.Model==""?"Pending":"Ordered", Model:p.Model, BaselineBatches:l.Plant.CompletedBatches,
-            BusyBefore:b.Memory.BusyTicks, Requested:b.Tick);
+            BusyBefore:b.Memory.BusyTicks, Requested:b.Tick, InitialLevel:l.Plant.Level,
+            InitialLines:l.Plant.Workshops.Length);
         // Сопоставляем сроки окупаемости, а не весь будущий поток с одной поездкой.
         // Капитальная операция занимает владельца только при оформлении и вводе.
         // Сравниваем долю результата за рабочее окно с ближайшей ручной альтернативой.
@@ -155,7 +168,7 @@ internal static class Assets
             (p.Site is {} site ? b.Travel(l.Input.Position,site) : 0);
         long equivalent=(setup+10)*p.Horizon/Math.Max(1,10*b.Settings.WageReviewTicks)-10;
         if (b.Preparing(l)) equivalent=setup;
-        if (p.Model!="" && b.Bag.OccupiedVolume>0) return;
+        if (p.Model!="" && b.Bag.OccupiedVolume>0 && o.Retail==null) return;
         options.Add(l,p.Goal,"PositiveReturn",p.Product,p.Cost,b.Cash-b.Reserve,p.Benefit,p.Cost,Math.Max(1,equivalent),p.Risk,steps,
             weight:weight,project:committing ? project : null);
     }

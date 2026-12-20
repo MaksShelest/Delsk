@@ -125,14 +125,18 @@ internal static class Supply
             long q=Math.Min(load,Math.Min(stock,budget/price));
             if (q<=0) { options.Exclude(goal,"Reserve",l,budget,price); return; }
             long expense=q*price;
-            if (price*10000>b.Base(item)*b.Settings.MaximumBuyPriceBasisPoints &&
+            bool project=why is "WorkshopMaterials" or "ExpansionMaterials" or "ShopMaterials";
+            if (!project && price*10000>b.Base(item)*b.Settings.MaximumBuyPriceBasisPoints &&
                 (!urgent || item!="box" && (possible || inStock || Benefit(q)<=expense)))
             { options.Exclude(goal,"AboveCeiling",l,price,b.Base(item)); return; }
             possible=true;
             var action=seller==0 ? new GameAction(ActionKind.BuyImport,ItemId:item,Quantity:q,MaximumPriceMinor:price)
                 : new GameAction(ActionKind.BuyGoods,Building:new(seller),ItemId:item,Quantity:q,UnitPriceMinor:price);
             var steps=seller==0 && o.Retail==null ? At(here,pickup,action) : [action];
-            options.Add(l,goal,why,item,missing,have,Benefit(q),expense,Trip(pickup)+2*Handling(q)+b.Settings.DecisionIntervalTicks,4,
+            // В оценку проекта уже вошла смета материалов, заменяем оценку
+            // конкретной закупки её фактической стоимостью.
+            long allowance=project?q*(o.ProductionContent?.Rules.Imports.FirstOrDefault(i=>i.ItemId==item)?.UnitPriceMinor??b.Base(item)):0;
+            options.Add(l,goal,why,item,missing,have,Benefit(q)+allowance,expense,Trip(pickup)+2*Handling(q)+b.Settings.DecisionIntervalTicks,4,
                 steps,$"{goal}:{l.Id}:{item}:{seller}",weight);
         }
         if (o.Retail is {} market)

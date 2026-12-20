@@ -25,7 +25,7 @@ internal static class Operations
                 Supply.Consumables(b,options,l);
             Supply.Materials(b,options,l);
             Staff(b,options,l);
-            if (!l.Workshop.Enabled && !b.Preparing(l) && !l.Full && (l.Margin>0 || l.InProcess) && b.Cash>=l.BatchCost)
+            if (!l.Workshop.Enabled && o.Development?.Projects.Any(p=>p.BuildingId==l.Id)!=true && !b.Preparing(l) && !l.Full && (l.Margin>0 || l.InProcess) && b.Cash>=l.BatchCost)
                 options.Add(l,"ResumeProduction",l.Blocker,l.Product,1,0,Math.Max(1,l.Margin),0,1,0,
                     [new(ActionKind.SetProductionEnabled,Enterprise:l.Plant.Id,
                         WorkshopId:l.Plant.Workshops.IsDefaultOrEmpty ? 0 : l.Workshop.Id,Enabled:true)]);
@@ -46,7 +46,9 @@ internal static class Operations
         if (o.Economics?.Handcart is {Attached:false} cart && !o.Equipment.Any(m=>m.Deployed==false))
             options.Add(null,"CollectHandcart","FreeCapacity","",1,0,b.Lines.Max(l=>l.Margin),0,b.Travel(o.Participant.Position,cart.Position),0,
                 At(o.Participant.Position,cart.Position,new(ActionKind.AttachHandcart)));
-        if (b.Bag.OccupiedVolume>0)
+        if (b.Bag.OccupiedVolume>0 && (b.Bag.OccupiedVolume*2>=b.Bag.Capacity ||
+            o.Equipment.Any(m=>m.Deployed==false) || b.Lines.Any(x=>x.Full || b.Preparing(x)) ||
+            b.Bag.Stock.Any(s=>b.Lines.Any(x=>x.Recipe.Uses(s.ItemId)))))
             Stow(b,options);
         YieldAccess(b,options);
     }
