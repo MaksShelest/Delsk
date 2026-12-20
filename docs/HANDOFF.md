@@ -4,6 +4,8 @@
 Обзор продукта сверен с `6b924d731616b1f817048ca460d2c9ea1b60119c` 6 декабря 2026 года, Europe/Samara.
 Изменения после среза искать по теме в [журнале](DEVELOPMENT_LOG.md) и Git. Дата сверки, известные расхождения и результаты проверок среза приведены в [паспорте актуальности](KNOWLEDGE_STATUS.md).
 
+В [E6.3](research/e6-3/README.md) V1 остаётся основным. Для диагностики V2 начните с [сроков снабжения](../src/Agents.Algorithmic/EntrepreneurV2/Flow.cs), [маршрутов](../src/Agents.Algorithmic/EntrepreneurV2/Freight.cs) и [случаев с ID команд](research/e6-3/DECISION_CASES.md). Матрица измерена до финальной защиты от циклической смены рецепта. Её проверяют развилки F1/F2. [Оставшиеся задачи](research/e6-3/NEXT_STEPS.md) включают проверку новой партии и снабжения удалённой техники.
+
 [E6.2](research/e6-2/README.md) добавляет Algorithmic V2 по выбору. Начните с [EntrepreneurController](../src/Agents.Algorithmic/EntrepreneurV2/EntrepreneurController.cs), [запуска](RESEARCH_LAB.md) и [разбора остановок](research/e6-2/DECISION_CASES.md). V1 остаётся основным. В E6.3 проверить снабжение и работу терминала, затем повторить парные исследования с последними изменениями.
 
 Для длинного Normal см. [E6.1.1](research/e6-1-1/README.md). Индекс решений читает scripts/research_decision_archive.py. Восстановление требует манифеста, соседнего каталога .parts и соответствующего файла экономики. Инспекция переносится отдельно. Фактически проверено 50 000 тиков. [Решение о V1 и V2](DECISIONS.md#npc-v1-и-v2) и [оставшиеся задачи аудита](ROADMAP.md) обновлены в E6.2.
