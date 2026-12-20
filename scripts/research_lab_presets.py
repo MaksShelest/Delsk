@@ -456,6 +456,24 @@ def automation_plans():
     return plans, guides
 
 
+def planning_plans():
+    plans, guides = [], {}
+    for key, title in [('pair','Сравнение V2 E6.3 и планирования E6.3.1'),
+                       ('mixed','Смешанный город с двумя версиями V2')]:
+        plan = city_plan('e631-'+key, 'E6.3.1 · '+title, ticks=6000, npcs=6, map_path=TRACT['path'])
+        plan['economy'] = 'real-economy-v1-8'
+        if key=='pair':
+            plan['factors'] = [dict(path='npc.generation', values=['V2','V2P631'])]
+        else:
+            plan['generations'] = {str(i): 'V2P631' if i%2 else 'V2' for i in range(1,8)}
+        plans.append(plan)
+        guides[plan['id']] = dict(description=f'{title} · Длинный тракт v3 · 7 участников · Medium',
+            hypothesis='Помогает ли расчёт последовательности рейсов повысить денежный поток?',
+            metrics='Оплаты, денежный поток, простои, резерв и медиана капитала',
+            interpretation='Планирование экспериментальное. Меняйте seed и проверяйте результаты отдельных участников.')
+    return plans, guides
+
+
 def entrepreneur_plans():
     plans, guides = [], {}
     for key, title in [('control','V1 · контроль'), ('new','V2 · предприниматель'),

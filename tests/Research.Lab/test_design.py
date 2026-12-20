@@ -52,6 +52,21 @@ class DesignTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             arms(dict(new,electionPolicy=dict(human='ballot-only',ballot='self',continueAfterVictory=True)))
 
+    def test_planner_comparison_and_individual_versions(self):
+        from research_lab_presets import planning_plans
+        pair, mixed = planning_plans()[0]
+        a, b = expand(pair,self.root)[2]
+        self.assertEqual(a['ordinary'],b['ordinary'])
+        self.assertEqual(set(a['controllers']['generations'].values()),{'V2'})
+        self.assertEqual(set(b['controllers']['generations'].values()),{'V2P631'})
+        mixed['generations'].update({'1':'V2P631','2':'V2','3':'V1'})
+        lab = Lab(self.root, lambda *args: (0, {}))
+        key = lab.enqueue(mixed)
+        saved = Lab(self.root, lambda *args: (0, {}))
+        cmd = command(self.root/key, saved.series[0]['jobs'][0], self.root/'out')
+        self.assertEqual(mixed['generations'], read(Path(cmd[cmd.index('--controllers')+1]))['generations'])
+        self.assertEqual(mixed, saved.views.series(key)['plan'])
+
     def test_mixed_generations_reach_runner_after_queue_reload(self):
         from research_lab_presets import entrepreneur_plans
         mixed = entrepreneur_plans()[0][-1]

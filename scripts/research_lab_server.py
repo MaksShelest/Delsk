@@ -263,10 +263,12 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                         plans = additions + plans
                         guides.update(notes)
                     if name=='real-economy-v1-8':
-                        from research_lab_presets import automation_plans, entrepreneur_plans
+                        from research_lab_presets import automation_plans, entrepreneur_plans, planning_plans
                         additions, notes = automation_plans()
                         versions, explanations = entrepreneur_plans()
-                        additions = versions + additions
+                        planning, descriptions = planning_plans()
+                        notes.update(descriptions)
+                        additions = planning + versions + additions
                         notes.update(explanations)
                         plans = additions + plans
                         guides.update(notes)

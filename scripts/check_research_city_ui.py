@@ -131,6 +131,17 @@ def check(page, lab, out, live):
     assert {'path':'npc.generation','values':['V1','V2']} in plan()['factors']
     assert page.evaluate('async()=>{if(!setCityForm(buildCityPlan()))return false;await window.designLab.open();return true;}')
     assert page.is_checked('#generation-pair')
+    page.select_option('#generation-arms','planning')
+    assert {'path':'npc.generation','values':['V2','V2P631']} in plan()['factors']
+    assert page.evaluate('async()=>{if(!setCityForm(buildCityPlan()))return false;await window.designLab.open();return true;}')
+    assert page.input_value('#generation-arms')=='planning'
+    page.select_option('#generation-arms','classic')
+    page.click('#all-planning')
+    page.select_option('[data-generation="2"]','V2')
+    page.select_option('[data-generation="3"]','V1')
+    assert plan()['generations']=={'1':'V2P631','2':'V2','3':'V1','4':'V2P631'}
+    assert page.evaluate('async()=>{if(!setCityForm(buildCityPlan()))return false;await window.designLab.open();return true;}')
+    assert page.input_value('[data-generation="1"]')=='V2P631'
     page.click('#all-classic')
     assert not plan().get('generations') and not page.is_checked('#generation-pair')
     page.locator('#group-actors').screenshot(path=out/'lab-people.jpg', quality=89)

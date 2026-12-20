@@ -26,7 +26,8 @@ function renderHealth(health){
 }
 
 const controllerNames={'utility-economy-v2':'Алгоритмический V1 · классический',
- 'utility-modular-v3':'Алгоритмический V1 · классический','entrepreneur-v2':'Алгоритмический V2 · предприниматель',
+ 'utility-modular-v3':'Алгоритмический V1 · классический','entrepreneur-v2':'Алгоритмический V2 · E6.3',
+ 'entrepreneur-v2-planning-631':'Алгоритмический V2 · планирование E6.3.1',
  'hybrid-plan-v1':'Гибридный V1 · с языковой моделью'};
 async function openActor(actor){
  actorScope=attemptKey();
