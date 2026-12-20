@@ -512,6 +512,13 @@ public sealed partial class SimulationEngine
             t=Traffic(v.Id);at=VehicleCargo(v).Position;
             if(t.Resume is not null||t.Assistance)
             {
+                // После прерывания личной поездки и высадки путь уже может быть очищен.
+                // Без точки возврата и пути у автоматики нет цели для движения.
+                if (v.Driver==0 && t.Resume is null && t.Path.IsDefaultOrEmpty)
+                {
+                    _traffic[v.Id]=t with {Assistance=false};
+                    continue;
+                }
                 if(v.Driver==0)try{TrafficTravel(v,t.Resume??t.Path[^1]);}catch(RuleViolation){ }
                 t=Traffic(v.Id);
                 if(t.Resume is null&&t.Index==t.Path.Length-1&&!HasRoadProgress(t))_traffic[v.Id]=t with{Assistance=false};

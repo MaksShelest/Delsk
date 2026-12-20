@@ -8,6 +8,26 @@ namespace Simulation.Tests;
 public sealed class TrafficRecoveryTests
 {
     [Fact]
+    public void ReleasedDriverWithClearedAssistancePathDoesNotIndexMissingDestination()
+    {
+        var (s,car)=I2Fixture.Car(offroad:true);
+        I2Fixture.Move(s,new(12,2));
+        I2Fixture.Step(s,new(ActionKind.LeaveVehicle));
+        // Точное промежуточное состояние после MovementBlocked и высадки в M2, t12553.
+        var field=typeof(SimulationEngine).GetField("_traffic",
+            System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!;
+        var traffic=(Dictionary<long,TrafficVehicle>)field.GetValue(s.Engine)!;
+        traffic[car.Id]=traffic[car.Id] with {Path=[],Index=0,Resume=null,Assistance=true};
+        s.Step();
+        var updated=I2Fixture.Traffic(s,car.Id);
+        Assert.False(updated.Assistance);
+        Assert.Empty(updated.Path);
+        Assert.Equal(0,s.Engine.InspectFleet()!.Vehicles.Single(v=>v.Id==car.Id).Driver);
+        var copy=CheckpointStore.Decode(CheckpointStore.Encode(s));
+        Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
+    }
+
+    [Fact]
     public void WideBodyBacksOutOfPrivateDeadEndAlongTheReservedEdgeAndRestoresMidway()
     {
         var world = I2Fixture.Definition(offroad:true);
