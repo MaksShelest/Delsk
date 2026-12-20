@@ -152,7 +152,7 @@ internal sealed class ModelServices : IAsyncDisposable
             if (_config.HybridActors is { } selected && !selected.Order().SequenceEqual(actors.Order()))
                 throw new ArgumentException("Model configuration does not match checkpoint controllers");
         }
-        session.RestoreControllers(c => c.Kind == HybridController.PolicyKind ? HybridController.Restore(c, _runtime!, researchDiagnostics: options.ContainsKey("--model-study")) : c.Kind==SelfBallotController.Kind ? SelfBallotController.Restore(c) : AlgorithmicController.Restore(c));
+        session.RestoreControllers(c => c.Kind == HybridController.PolicyKind ? HybridController.Restore(c, _runtime!, researchDiagnostics: options.ContainsKey("--model-study")) : c.Kind==SelfBallotController.Kind ? SelfBallotController.Restore(c) : AlgorithmPolicies.Restore(c));
     }
     public async Task<string> Availability()
     {

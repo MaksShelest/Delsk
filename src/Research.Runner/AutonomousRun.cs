@@ -27,8 +27,22 @@ internal static class AutonomousRun
             if (config.Npcs.Any(n => !scenario.ResourceNodes.Any(r => r.ItemId == n.PreferredInput)))
                 throw new ArgumentException("Preferred input unavailable on map");
         }
-        session.AttachControllers(config.Npcs.Select(n => new AlgorithmicController(n with { HumanActorId=config.HumanActorId }, AlgorithmicController.RuntimeSeed(scenario.Seed, n.ActorId), scenario.Participants.Select(p => p.Id)))
-            .Select(c => decorate is null ? (IController)c : decorate(c))
+        if (!algorithmicHuman && config.Generations?.GetValueOrDefault(config.HumanActorId) == "V2")
+            throw new ArgumentException("V2 requires an algorithmic player");
+        IController Create(ControllerSettings settings)
+        {
+            var n = settings with { HumanActorId = config.HumanActorId };
+            if (config.Generations?.GetValueOrDefault(n.ActorId) == "V2")
+            {
+                if (config.ResearchActors?.Any(a => a.ActorId == n.ActorId && a.Template == "Medium+LLM") == true)
+                    throw new ArgumentException("Hybrid V1 requires the classic controller");
+                return new EntrepreneurController(n);
+            }
+            var classic = new AlgorithmicController(n, AlgorithmicController.RuntimeSeed(scenario.Seed, n.ActorId),
+                scenario.Participants.Select(p => p.Id));
+            return decorate is null ? classic : decorate(classic);
+        }
+        session.AttachControllers(config.Npcs.Select(Create)
             .Concat(selfBallots ? [new SelfBallotController(new(config.HumanActorId))] : Array.Empty<IController>()));
         return config.FinalTick;
     }

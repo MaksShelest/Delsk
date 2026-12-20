@@ -1,0 +1,90 @@
+using Simulation.Core;
+
+namespace Agents.Algorithmic;
+
+internal sealed record Line(EnterpriseView Plant, WorkshopView Workshop, RecipeDefinition Recipe,
+    ControllerInventory Input, ControllerInventory Output, ConditionView? Service, EmploymentView? Group,
+    long Stalled, long BatchCost, long Price, long Buyers, long Paid, long Held, bool Full, string Blocker)
+{
+    internal long Id => Plant.Id.Value;
+    internal string Product => Recipe.OutputItem;
+    internal long Margin => Price * Recipe.OutputQuantity - BatchCost;
+    internal bool InProcess => Workshop.BatchId != 0;
+}
+
+internal sealed class Business
+{
+    internal readonly ControllerObservation O;
+    internal readonly ControllerSettings Settings;
+    internal readonly BusinessMemory Memory;
+    internal readonly ControllerInventory Bag;
+    internal readonly Line[] Lines;
+    internal long Cash => O.Account.AvailableMinor;
+    internal long Reserve => Settings.CashReserveMinor * (Settings.SavingWeight ?? 100) / 100;
+    internal long CrisisTicks => Math.Max(120,Settings.DecisionIntervalTicks * 6);
+    internal int Depth => Settings.Difficulty switch { NpcDifficulty.Easy => 2, NpcDifficulty.Hard => 6, _ => 4 };
+    internal long Tick => O.Tick;
+    internal long Actor => O.Participant.Id.Value;
+
+    internal Business(ControllerObservation o, ControllerSettings settings, BusinessMemory memory)
+    {
+        O = o;
+        Settings = settings;
+        Memory = memory;
+        Bag = Store(o.Participant.InventoryId);
+        Lines = o.Enterprises.OrderBy(e=>e.Id.Value).SelectMany(e=>Workshops(e).OrderBy(w=>w.Id)
+            .Select(w=>Inspect(e,w))).ToArray();
+    }
+
+    private static IEnumerable<WorkshopView> Workshops(EnterpriseView e) => !e.Workshops.IsDefaultOrEmpty
+        ? e.Workshops : [new WorkshopView(e.Id.Value,new(e.Id.Value),e.RecipeId,e.Enabled,e.Staff,
+            e.ReasonCode,e.BatchId,e.WorkDone,e.WorkRequired,e.CompletedBatches,0,null,100)];
+
+    internal ControllerInventory Store(InventoryId id) => O.Inventories.First(s=>s.Id==id);
+    internal static long Free(ControllerInventory i,string item) => i.Stock.Where(s=>s.ItemId==item).Sum(s=>s.Quantity-s.Reserved);
+    internal long Base(string item) => O.Map.Items.First(i=>i.Id==item).BasePriceMinor;
+    internal long Volume(string item) => O.Map.Items.First(i=>i.Id==item).UnitVolume;
+    internal long Room(ControllerInventory i,string item) => (i.Capacity-i.OccupiedVolume-i.ReservedCapacity)/Volume(item);
+    internal IEnumerable<CapitalOfferView> Orders(string item) => O.CapitalOffers.Where(a=>a.ItemId==item &&
+        a.RemainingQuantity>0 && (a.ExpiresAtTick==null || a.ExpiresAtTick>Tick)).OrderByDescending(a=>a.UnitPriceMinor).ThenBy(a=>a.Id);
+    internal long Travel(Cell from,Cell to) => from==to ? 0 : AlgorithmicController.TravelTicks(O,from,to);
+    internal bool Preparing(Line l) => O.Development?.Preparing.Contains(l.Id)==true;
+    internal long Expense(RecipeDefinition r, long wage, int level, long price)
+    {
+        long cost = WorkshopRules.Payroll(O.Economics?.Workshops,Math.Max(1,wage),r.RequiredStaff*r.FullStaffTicks)
+            + r.EnergyPerBatchMinor;
+        if (O.Economics?.Industry is not {} p) return cost;
+        int per = p.PerBox(r.OutputItem,level);
+        long gross = r.OutputQuantity*price;
+        long parts = IndustrialRules.Upkeep(level).Sum(i=>Base(i.ItemId)*i.Quantity);
+        return cost + (per>0 ? (r.OutputQuantity*Base("box")+per-1)/per : 0) +
+            p.TaxOn(gross).Tax + parts*r.FullStaffTicks*180*p.PlantUse/10000000;
+    }
+
+    private Line Inspect(EnterpriseView e, WorkshopView w)
+    {
+        var r = O.Map.Recipes.First(x=>x.Id==w.RecipeId);
+        var input = Store(e.InputId);
+        var output = Store(e.OutputId);
+        var group = O.EmploymentGroups.FirstOrDefault(g=>g.Id==w.GroupId);
+        string item = r.OutputItem;
+        var paid = Memory.Paid(item,Tick);
+        var orders = Orders(item).ToArray();
+        long external = orders.Sum(a=>a.RemainingQuantity);
+        var city = O.CityDemand?.Offers.Where(a=>a.ItemId==item && a.Quantity>0).MaxBy(a=>a.UnitPriceMinor);
+        long local = O.Retail?.Demand.Where(d=>d.Buyer!=Actor && d.Item==item).Sum(d=>d.Funded) ?? 0;
+        long buyers = external + local + (city?.Quantity ?? 0);
+        if (O.ProvincialProgram is {Status:"Open",NextStep:"sell"}) buyers = Math.Max(buyers,r.OutputQuantity);
+        long price = Math.Max(city?.UnitPriceMinor ?? 0,orders.FirstOrDefault()?.UnitPriceMinor ?? 0);
+        if (paid.Units > 0) price = (price + 2*(paid.Minor/paid.Units))/(price>0 ? 3 : 2);
+        if (price==0 && buyers>0) price = Base(item);
+        long cost = Expense(r,w.BatchWageMinor ?? group?.WageMinor ?? Settings.BaseWageMinor,e.Level,price);
+        long held = O.Inventories.Sum(i=>Free(i,item));
+        bool full = w.ReasonCode=="NoOutputSpace" || !w.Enabled && Room(output,item)<r.OutputQuantity ||
+            w.BatchId==0 && Room(output,item)<r.OutputQuantity;
+        var service = O.Retail is { Service.IsDefaultOrEmpty:false } m ? m.Service.FirstOrDefault(a=>a.Kind=="plant" && a.Id==e.Id.Value) : null;
+        string blocker = w.ReasonCode=="NoBoxes" ? w.ReasonCode : full ? "NoOutputSpace" :
+            !w.Enabled ? "Paused" : w.ReasonCode;
+        return new(e,w,r,input,output,service,group,Memory.Stalled("line:"+w.Id,Tick),cost,price,buyers,paid.Units,held,full,blocker);
+    }
+}

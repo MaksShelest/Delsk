@@ -12,7 +12,7 @@ internal static class ResourceTrial
         var timer=Stopwatch.StartNew();
         var session=CheckpointStore.Load(path).Session;
         session.RestoreControllers(c=>c.Kind==SelfBallotController.Kind
-            ? SelfBallotController.Restore(c) : AlgorithmicController.Restore(c));
+            ? SelfBallotController.Restore(c) : AlgorithmPolicies.Restore(c));
         session.SetPaused(false);
         var engine=session.Engine;
         engine.ValidationWorkers=ExecutionBudget.Workers(int.TryParse(Environment.GetEnvironmentVariable("DELSK_WORKERS"),out var budget)?budget:1);

@@ -127,7 +127,7 @@ public partial class Playfield
             session.RestoreControllers(c =>
             {
                 if (c.Kind == SelfBallotController.Kind) return SelfBallotController.Restore(c);
-                if (c.Kind != HybridController.PolicyKind) return AlgorithmicController.Restore(c);
+                if (c.Kind != HybridController.PolicyKind) return AlgorithmPolicies.Restore(c);
                 var hybrid = HybridController.Restore(c, binding!.Runtime);
                 restored.Add(hybrid);
                 return hybrid;

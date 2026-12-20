@@ -35,9 +35,14 @@ public record AutonomousConfiguration(int Version, long HumanActorId, long Final
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ResearchActor[]? ResearchActors { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<long,string>? Generations { get; init; }
+
     public void Validate(ScenarioDefinition scenario)
     {
         var ids=scenario.Participants.Select(p=>p.Id).ToHashSet();
+        if (Generations?.Any(g => !ids.Contains(g.Key) || g.Value is not ("V1" or "V2")) == true)
+            throw new ArgumentException("Unknown controller generation or participant");
         if(Version!=1 || !ids.Contains(HumanActorId) || FinalTick<1 || FinalTick>scenario.MaxTicks || Npcs is null || Npcs.Length!=ids.Count-1 ||
             Npcs.Select(n=>n.ActorId).Distinct().Count()!=Npcs.Length || Npcs.Any(n=>n.ActorId==HumanActorId || !ids.Contains(n.ActorId) || !scenario.ResourceNodes.Any(r=>r.ItemId==n.PreferredInput)))
             throw new ArgumentException("Invalid autonomous configuration");
@@ -136,7 +141,7 @@ public sealed partial class AlgorithmicController : IController
         catch (Exception ex) when (ex is System.Text.Json.JsonException or ArgumentException or NullReferenceException)
         { throw new CheckpointException("InvalidControllerState", ex); }
     }
-    private static void ValidateSettings(ControllerSettings s)
+    internal static void ValidateSettings(ControllerSettings s)
     {
         s.Planning?.Validate();
         if (s.Reference is { } r && (s.ProductionPolicy != StrategicMediumPolicy ||
