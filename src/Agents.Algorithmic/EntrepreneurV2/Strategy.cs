@@ -204,15 +204,15 @@ internal static class Strategy
                 long saleTime=o.ProductionContent is {} terminal ?
                     Flow.Ceil((2*b.Travel(l.Output.Position,terminal.Terminal)+o.Map.TradeWindowTicks)*
                         r.OutputQuantity*b.Volume(l.Product),b.Bag.Capacity) : 0;
-                long market=Math.Min(available/part.Quantity,batches+Math.Max(0,l.Buyers-l.Held)*horizon/(300*r.OutputQuantity));
-                long current=Math.Min(market,horizon/Math.Max(r.FullStaffTicks,manualPerBatch+saleTime));
+                long marketBatches=Math.Min(available/part.Quantity,batches+Math.Max(0,l.Buyers-l.Held)*horizon/(300*r.OutputQuantity));
+                long current=Math.Min(marketBatches,horizon/Math.Max(r.FullStaffTicks,manualPerBatch+saleTime));
                 foreach (var truck in fleet.Models.Where(v=>v.EquipmentTypeId==null && !v.MaterialsOnly && v.PriceMinor<=funds)
                              .OrderBy(v=>v.PriceMinor).Take(b.Depth))
                 {
                     if (Freight.Quote(b,machine.Position,l.Input.Position,truck) is not {} leg) continue;
                     long cap=Math.Min(truck.CapacityVolume,Math.Min(spec.StorageCapacity,l.Input.Capacity));
                     long trip=2*(leg.Ticks+Flow.Ceil(cap,fleet.LoadingRate(truck,0)));
-                    long possible=Math.Min(market,Math.Min(horizon/Math.Max(r.FullStaffTicks,saleTime),horizon*cap/(volume*Math.Max(1,trip))));
+                    long possible=Math.Min(marketBatches,Math.Min(horizon/Math.Max(r.FullStaffTicks,saleTime),horizon*cap/(volume*Math.Max(1,trip))));
                     long trips=Flow.Ceil(possible*volume,cap);
                     long operating=trips*(trip*o.LogisticsRules.WageMinor+2*(leg.RoadMinor+leg.WearMinor));
                     long extraMargin=margin-Flow.Ceil(spec.CycleTicks*spec.CrewCapacity*spec.WageMinor*part.Quantity,spec.CycleQuantity);
