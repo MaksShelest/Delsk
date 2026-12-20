@@ -229,6 +229,10 @@ internal static class Strategy
                 if (history is {Trips:>0})
                     manualPerBatch=Math.Max(manualPerBatch,Flow.Ceil(history.MeanTicks*volume,b.Bag.Capacity));
                 long current=Math.Min(batches,Math.Min(marketBatches,horizon/Math.Max(r.FullStaffTicks,manualPerBatch+saleTime)));
+                // При дефиците основной площадки владелец может дополнить
+                // машину ручной добычей. Не приписываем этот объём автомату.
+                long manualExtra=Math.Min(Math.Max(0,batches-current+Math.Max(0,l.Buyers-l.Held)/r.OutputQuantity),
+                    current*manualPerBatch/Math.Max(1,manualPerBatch+part.Quantity*o.Map.HarvestTicksPerUnit+saleTime));
                 foreach (var truck in fleet.Models.Where(v=>v.EquipmentTypeId==null && !v.MaterialsOnly && v.PriceMinor<=funds)
                              .OrderBy(v=>v.PriceMinor).Take(b.Depth))
                 {
@@ -241,7 +245,9 @@ internal static class Strategy
                     long extraMargin=margin-Flow.Ceil(spec.CycleTicks*spec.CrewCapacity*spec.WageMinor*part.Quantity,spec.CycleQuantity);
                     long freed=Math.Min(horizon,current*manualPerBatch);
                     long increment=Math.Min(possible-current,freed/Math.Max(r.FullStaffTicks,saleTime));
-                    long gain=increment*extraMargin-operating;
+                    long additional=Math.Min(manualExtra,Math.Max(0,freed-increment*Math.Max(r.FullStaffTicks,saleTime))/
+                        Math.Max(1,manualPerBatch+part.Quantity*o.Map.HarvestTicksPerUnit+saleTime));
+                    long gain=increment*extraMargin+additional*margin-operating;
                     Consider("BuyTruck",truck.PriceMinor,gain,truck.Id,machine.Position);
                 }
             }

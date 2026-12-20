@@ -30,7 +30,8 @@ internal static class Supply
             Need("box",Math.Max(1,required+1),l.Blocker=="NoBoxes"?"NoBoxes":"PackagingBuffer",l.Blocker=="NoBoxes");
         }
         foreach (var part in service.Parts.Where(p=>p.Due>0 || p.Ticks>=0 && p.Ticks<trip+b.Settings.WageReviewTicks))
-            if (l.Blocker!="NoBoxes") Need(part.Item,Math.Min(4,part.Due+1),"PlantService",part.Due>0);
+            if (l.Blocker!="NoBoxes" && !b.Preparing(l))
+                Need(part.Item,Math.Min(4,part.Due+1),"PlantService",part.Due>0);
         foreach (var g in retail.Service.Where(s=>s.Kind is "machine" or "vehicle" && (s.Kind=="vehicle" || s.Efficiency<100))
                      .SelectMany(s=>s.Parts).Where(p=>p.Due>0 || p.Ticks>=0 && p.Ticks<trip).GroupBy(p=>p.Item))
             Need(g.Key,Math.Min(3,1+g.Sum(p=>p.Due)),"FleetService",g.Any(p=>p.Due>0));
@@ -126,7 +127,9 @@ internal static class Supply
             if (q<=0) { options.Exclude(goal,"Reserve",l,budget,price); return; }
             long expense=q*price;
             bool project=why is "WorkshopMaterials" or "ExpansionMaterials" or "ShopMaterials";
-            if (!project && price*10000>b.Base(item)*b.Settings.MaximumBuyPriceBasisPoints &&
+            bool maintenance=why is "PlantService" or "FleetService" or "PackagingBuffer" or "NoBoxes";
+            if (!project && !(maintenance && Benefit(q)>expense*2) &&
+                price*10000>b.Base(item)*b.Settings.MaximumBuyPriceBasisPoints &&
                 (!urgent || item!="box" && (possible || inStock || Benefit(q)<=expense)))
             { options.Exclude(goal,"AboveCeiling",l,price,b.Base(item)); return; }
             possible=true;

@@ -83,7 +83,10 @@ internal static class Freight
         if (o.Fleet?.Vehicles.FirstOrDefault(v=>v.Vehicle.Id==system.VehicleId) is not {} vehicle ||
             b.Store(system.CargoInventory).OccupiedVolume!=0) return;
         bool stalled=route!=null && b.Memory.RouteStalled(system.VehicleId,b.Tick,3*b.CrisisTicks);
-        if (route is {Paused:false} && !stalled && route.State!="Completed") return;
+        // Срочность первого выезда не переносится на все будущие циклы.
+        // Менять план можно только после разгрузки, на границе рейса.
+        bool grouped=route is {Paused:false, Started:0, Cycles:>0, DeliveredVolume:>0, Plan.Dispatch.Urgent:true};
+        if (route is {Paused:false} && !stalled && !grouped && route.State!="Completed") return;
         if (route is {Started:>0} && !stalled) return;
         var truck=vehicle.Model;
         int load=o.Economics?.EnterpriseSupply?.Continuous?.DispatchLoadPercent??50;
@@ -100,12 +103,14 @@ internal static class Freight
         {
             var (line,part,machine,stock)=flows[0];
             long source=machine.StorageId.Value;
-            if (route is {Paused:false} && route.Plan.Repeat && route.Plan.Stops[0].Actions[0].Inventory==source &&
+            if (!grouped && route is {Paused:false} && route.Plan.Repeat && route.Plan.Stops[0].Actions[0].Inventory==source &&
                 route.State is not ("NoPath" or "NoSafeVehiclePath" or "NotAvailable")) return;
             long time=MovementTiming.TryFreightTicks(o,machine.Position,line.Input.Position,truck,system.VehicleId)??-1;
             if (time<0) { options.Exclude("TruckRoute","NoSafeVehiclePath",line); return; }
             long handling=Ceil(truck.CapacityVolume,o.Fleet.LoadingRate(truck,vehicle.Vehicle.HandlingLevel));
             var policy=Dispatch(stock,part.Quantity,Remaining(line),Cycle(line),time+handling,truck.CapacityVolume,b.Volume(part.ItemId),load);
+            if (grouped)
+                policy=policy with {Urgent=false,WaitTicks=(int)Math.Clamp(Math.Max(policy.WaitTicks,Math.Min(time,Cycle(line))),1,10000)};
             var stops=new List<FreightStop> {new([new(source,part.ItemId,true)])};
             var unload=new List<CargoAction> {new(line.Input.Id.Value,part.ItemId,false)};
             if (flows.Length>1 && flows[1].machine.Position!=machine.Position &&
@@ -117,7 +122,7 @@ internal static class Freight
             }
             stops.Add(new([..unload]));
             var trip=new Itinerary("Снабжение "+line.Id,[..stops],true,LoadSplit.Demand,policy);
-            options.Add(line,"TruckRoute",stalled?"StalledRoute":"RecurringSupply",part.ItemId,part.Quantity,stock,value,0,1,5,
+            options.Add(line,"TruckRoute",grouped?"GroupAfterDelivery":stalled?"StalledRoute":"RecurringSupply",part.ItemId,part.Quantity,stock,value,0,1,5,
                 [new(ActionKind.SetItinerary,VehicleId:system.VehicleId,Route:trip)],"route:"+system.VehicleId+":"+source);
             return;
         }
