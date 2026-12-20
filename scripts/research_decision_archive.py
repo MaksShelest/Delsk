@@ -1,10 +1,12 @@
 """Индекс Normal. На диске только версии доступных контроллеру полей, без обращения к текущему миру."""
 import argparse
+from array import array
 from collections import OrderedDict
 import gzip
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 import zipfile
 
@@ -36,11 +38,40 @@ def verify_archive(stream, storage):
     stream.seek(0)
 
 
+class NodePage:
+    """Сохраняем исходную строку и смещения, без тысячи живых словарей на страницу."""
+    def __init__(self, raw, maximum):
+        self.text = raw.decode('utf-8').strip()
+        decoder = json.JSONDecoder()
+        self.bounds = array('I')
+        i = 0
+        # Смещения указывают на значения внутри массива.
+        while i < len(self.text) and self.text[i] == ('[' if i == 0 else ','):
+            if len(self.bounds) >= maximum*2 or i+1 >= len(self.text):
+                raise ValueError('Некорректная длина страницы узлов')
+            i = json.decoder.WHITESPACE.match(self.text,i+1).end()
+            self.bounds.append(i)
+            _, i = decoder.raw_decode(self.text,i)
+            self.bounds.append(i)
+            i = json.decoder.WHITESPACE.match(self.text,i).end()
+        if i != len(self.text)-1 or not self.text.endswith(']') or not self.bounds:
+            raise ValueError('Некорректная страница узлов')
+        self.bytes = sys.getsizeof(self.text)+sys.getsizeof(self.bounds)
+
+    def __getitem__(self, i):
+        i *= 2
+        if i+1 >= len(self.bounds):
+            raise ValueError('Нет узла на странице')
+        return json.loads(self.text[self.bounds[i]:self.bounds[i+1]])
+
+
 class Archive:
     def __init__(self, path):
         self.path = path
         self.cache = OrderedDict()
         self.pages = OrderedDict()
+        self.node_pages = OrderedDict()
+        self.page_bytes = 0
         self.cached = 0
 
     def __enter__(self):
@@ -73,17 +104,30 @@ class Archive:
     def __exit__(self, *_):
         self.file.close()
         self.pages.clear()
+        self.node_pages.clear()
+        self.page_bytes = 0
         self.cache.clear()
         self.cached = 0
 
-    def _read(self, name):
+    def _read(self, name, *, raw=False):
         if self.file.getinfo(name).file_size > LIMIT:
             raise ValueError('Превышен размер страницы истории')
-        return json.loads(self.file.read(name))
+        data = self.file.read(name)
+        return data if raw else json.loads(data)
 
     def _entry(self, table, ident):
         size = self.index['turnPage' if table == 'turns' else 'nodePage']
         name = f'{table}/{ident//size}'
+        if table == 'nodes':
+            if name in self.node_pages:
+                self.node_pages.move_to_end(name)
+                return self.node_pages[name][ident % size]
+            page = NodePage(self._read(name,raw=True),size)
+            self.node_pages[name] = page
+            self.page_bytes += page.bytes
+            while self.page_bytes > 96*MIB or len(self.node_pages) > 1024:
+                self.page_bytes -= self.node_pages.popitem(last=False)[1].bytes
+            return page[ident % size]
         if name not in self.pages:
             self.pages[name] = self._read(name)
             if len(self.pages) > 24:

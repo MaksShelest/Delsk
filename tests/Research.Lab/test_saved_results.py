@@ -80,6 +80,19 @@ class SavedResultsTests(unittest.TestCase):
         self.assertNotIn('HIDDEN', str(record)+str(result))
         return record
 
+    def test_node_page_preserves_boundaries_and_limits(self):
+        from research_decision_archive import NodePage
+        rows = [dict(kind=0,json='"42,] Привет"'),None,dict(kind=1,children=[0],shape=0)]
+        raw = json.dumps(rows,ensure_ascii=False,indent=2).encode()
+        page = NodePage(raw,3)
+        self.assertEqual(rows,[page[i] for i in range(3)])
+        with self.assertRaises(ValueError):
+            page[3]
+        with self.assertRaises(ValueError):
+            NodePage(raw,2)
+        with self.assertRaises(ValueError):
+            NodePage(raw+b'[]',3)
+
     def test_indexed_turn_export_actor_and_closed_archive(self):
         from research_decision_archive import NAME
         from research_decisions import history
