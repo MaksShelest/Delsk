@@ -81,7 +81,7 @@ internal sealed class InspectionCheckpoints
         try
         {
             if (args.Length != 4 || !long.TryParse(args[2], NumberStyles.None, CultureInfo.InvariantCulture, out long tick) ||
-                args[3].Length != 64 || new FileInfo(args[1]).Length > CheckpointStore.MaximumBytes)
+                args[3].Length != 64 || new FileInfo(args[1]).Length > CheckpointStore.MaximumPortableBytes)
                 throw new ArgumentException("Usage: --inspect-frame CHECKPOINT TICK EXPECTED_HASH");
             var engine = CheckpointStore.Load(args[1]).Session.Engine;
             string hash = engine.ComputeStateHash();

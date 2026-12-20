@@ -14,7 +14,7 @@ internal sealed record InspectionWorld(InspectionDescription Description, GameSe
     public static InspectionWorld Read(string path)
     {
         using var file = File.OpenRead(path);
-        if (file.Length > CheckpointStore.MaximumBytes + 32768) throw new CheckpointException("InspectionPackageTooLarge");
+        if (file.Length > CheckpointStore.MaximumPortableBytes + 32768) throw new CheckpointException("InspectionPackageTooLarge");
         using var archive = new ZipArchive(file, ZipArchiveMode.Read);
         if (archive.Entries.Count != 2) throw new CheckpointException("InvalidInspectionPackage");
 
@@ -40,7 +40,7 @@ internal sealed record InspectionWorld(InspectionDescription Description, GameSe
             descriptor.Attempt < 1 || descriptor.Tick < 0 ||
             !ulong.TryParse(descriptor.Seed, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out ulong seed))
             throw new CheckpointException("InvalidInspectionDescription");
-        var session = CheckpointStore.Decode(ReadEntry("checkpoint.json", CheckpointStore.MaximumBytes));
+        var session = CheckpointStore.Decode(ReadEntry("checkpoint.json", CheckpointStore.MaximumPortableBytes));
         if (session.Engine.Tick != descriptor.Tick || session.Engine.Configuration().Seed != seed ||
             session.Engine.ComputeStateHash() != descriptor.StateHash)
             throw new CheckpointException("InspectionStateHashMismatch");
