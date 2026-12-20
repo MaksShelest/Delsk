@@ -1,0 +1,82 @@
+[
+  {
+    "id": "F1",
+    "base": "R3",
+    "actor": 4,
+    "start": 13000,
+    "end": 13250,
+    "startHash": "3ca25255ff4d7548769258e2a4b006dc9da1847a0018c5dc3b94e26463ca89f0",
+    "stateHash": "99f4233ebbf00e2f559de4d795efe14357517a2b72df8b1eb52d3c3027742f3f",
+    "revision": "333d234efe8eb18bb891269e8aaf2de11dd94c1a",
+    "seconds": 26.082,
+    "policySha256": "42cc43092a85681ea366c8a1095ab0c71f2ef6fccfe4c186c9361ebcfe095613",
+    "matrix": {
+      "owner": {
+        "changes": 50,
+        "output": 0,
+        "paid": 0,
+        "rejected": 0
+      },
+      "city": {
+        "changes": 50,
+        "output": 214,
+        "paid": 16429,
+        "rejected": 1
+      }
+    },
+    "final": {
+      "owner": {
+        "changes": 0,
+        "output": 20,
+        "paid": 17895,
+        "rejected": 0
+      },
+      "city": {
+        "changes": 0,
+        "output": 234,
+        "paid": 34536,
+        "rejected": 0
+      }
+    }
+  },
+  {
+    "id": "F2",
+    "base": "R6",
+    "actor": 3,
+    "start": 5000,
+    "end": 5250,
+    "startHash": "b8fe6c68b9c1362396c6661a1fce329efaad087e9f508c89dbc4d0be5e0af367",
+    "stateHash": "765455abc5bfde777cb43317d02c7a7289cf8c4e2a1a6bc20fe6dab22c723191",
+    "revision": "333d234efe8eb18bb891269e8aaf2de11dd94c1a",
+    "seconds": 22.812,
+    "policySha256": "42cc43092a85681ea366c8a1095ab0c71f2ef6fccfe4c186c9361ebcfe095613",
+    "matrix": {
+      "owner": {
+        "changes": 21,
+        "output": 15,
+        "paid": 9406,
+        "rejected": 0
+      },
+      "city": {
+        "changes": 21,
+        "output": 105,
+        "paid": 38235,
+        "rejected": 0
+      }
+    },
+    "final": {
+      "owner": {
+        "changes": 0,
+        "output": 25,
+        "paid": 13332,
+        "rejected": 0
+      },
+      "city": {
+        "changes": 0,
+        "output": 115,
+        "paid": 41671,
+        "rejected": 0
+      }
+    }
+  }
+]

@@ -1,0 +1,576 @@
+{
+  "groups": [
+    [
+      "R1",
+      "R2",
+      "R3"
+    ],
+    [
+      "R4",
+      "R5",
+      "R6"
+    ],
+    [
+      "R7",
+      "R8"
+    ],
+    [
+      "R9",
+      "R10"
+    ]
+  ],
+  "matrix": {
+    "R1": [
+      42,
+      7,
+      "V1",
+      15000
+    ],
+    "R2": [
+      42,
+      7,
+      "V2",
+      15000
+    ],
+    "R3": [
+      42,
+      7,
+      "V2",
+      15000
+    ],
+    "R4": [
+      100,
+      6,
+      "V1",
+      7000
+    ],
+    "R5": [
+      100,
+      6,
+      "V2",
+      7000
+    ],
+    "R6": [
+      100,
+      6,
+      "V2",
+      7000
+    ],
+    "R7": [
+      713,
+      7,
+      "V1",
+      7000
+    ],
+    "R8": [
+      713,
+      7,
+      "V2",
+      7000
+    ],
+    "R9": [
+      42,
+      10,
+      "odd1",
+      7000
+    ],
+    "R10": [
+      42,
+      10,
+      "odd2",
+      7000
+    ]
+  },
+  "probes": [
+    "P1",
+    "P2",
+    "P3",
+    "P4"
+  ],
+  "runs": {
+    "R1": {
+      "id": "R1",
+      "commit": "6ce2715dfecaf77743321cf5825f2692f1612d78",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 15000,
+      "controllers": {
+        "1": "V1",
+        "2": "V1",
+        "3": "V1",
+        "4": "V1",
+        "5": "V1",
+        "6": "V1",
+        "7": "V1"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "eea82a10a5d37ef78c65ae9f020093507b7b9c3b146146bb990be46a4d160924",
+      "controllerStateHash": "12754b392a56f7826129b4a3c386b8d39c4b7776e92bb1845df4ac9967cf49f2",
+      "diagnosticsSha256": "ba385f75e3a7c0f9b503cb07170bb9b72873d64eddbc5113bc1aa7a0da1d6b6d",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "f6e6a3c6d57941e696dff90a7bde955f6cc8e24415f562d76ae9d22ed56246e1",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "ffbda52720c64a4e7489d97a1961dab83d7494d67758fe441997f43639e54356",
+        "Agents.Llm.dll": "3284146db94a36318ca3ffe6245b3dc0699decdc0c1ccb4b566836f401296e35",
+        "Research.Runner.dll": "89a9bc80f2c2de160d9e247969d7b3f65c65c920303f88855264ff855ffdc5cf",
+        "Simulation.Core.dll": "9be0c70d4175f60885ea527f8f9b6d065292dda5ca59fe47e82f8d002afa2b6a",
+        "Simulation.Hosting.dll": "c00120f96a311ba20705c10d48f01fb53edd38371bc4b99df04e3ee48956a814"
+      },
+      "wallSeconds": 283.636,
+      "peakKiB": 1080248
+    },
+    "R2": {
+      "id": "R2",
+      "commit": "6ce2715dfecaf77743321cf5825f2692f1612d78",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 15000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "f5fc0fbc2c932185daa7c636d9009c97b15c508dfd59b1ae4e72c9c1bfe61dcb",
+      "controllerStateHash": "d2e2a12558b69666a667b7d88ab7b3344a27117ae5aa350b13a7942ec18259c3",
+      "diagnosticsSha256": "b3733243a3c8152e33c64c3ee68c0b4018d489cc2d8cf00189db030b5cc5f57f",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "f6e6a3c6d57941e696dff90a7bde955f6cc8e24415f562d76ae9d22ed56246e1",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "ffbda52720c64a4e7489d97a1961dab83d7494d67758fe441997f43639e54356",
+        "Agents.Llm.dll": "3284146db94a36318ca3ffe6245b3dc0699decdc0c1ccb4b566836f401296e35",
+        "Research.Runner.dll": "89a9bc80f2c2de160d9e247969d7b3f65c65c920303f88855264ff855ffdc5cf",
+        "Simulation.Core.dll": "9be0c70d4175f60885ea527f8f9b6d065292dda5ca59fe47e82f8d002afa2b6a",
+        "Simulation.Hosting.dll": "c00120f96a311ba20705c10d48f01fb53edd38371bc4b99df04e3ee48956a814"
+      },
+      "wallSeconds": 217.18,
+      "peakKiB": 849216
+    },
+    "R3": {
+      "id": "R3",
+      "commit": "0dbbdcd464fe1921ee02e9968bb114c1a603c564",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 15000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "01f6683fa8345b836303e3d64bff5a15741bd676370df1716b2467b9d4cf400f",
+      "controllerStateHash": "b6be83b0142fe208433a9624f411b3ad06240ae1ec686d573ddd702fc74122e5",
+      "diagnosticsSha256": "0346804a50ec47be6ff22c5a491fb74305cc9650751c777721b258b600e9c0f4",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "f6e6a3c6d57941e696dff90a7bde955f6cc8e24415f562d76ae9d22ed56246e1",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "d778195c961cee4cfeda00b0579451a68859de8b2d350868119fc5012774172a",
+        "Agents.Llm.dll": "0f1a8eb060b713c5d1ade09959264a07c34b71d77c6cea05f39fba50eca6afd8",
+        "Research.Runner.dll": "a517363da0097dfe66d43e0ac9e705f1185cac447a2d2701bb3f6a0e2ece7553",
+        "Simulation.Core.dll": "6b75918604fc0dfbf9df50fb70f4ca8d9c4c1df843cc2c8ad5eb804b87df5d1e",
+        "Simulation.Hosting.dll": "0e608884f9ee4b4b16e5d5e9f92e6c4d0dc121ad4dca69f2b69c4a31d7cc53f7"
+      },
+      "wallSeconds": 458.222,
+      "peakKiB": 1108752
+    },
+    "R4": {
+      "id": "R4",
+      "commit": "6ce2715dfecaf77743321cf5825f2692f1612d78",
+      "seed": 100,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 7000,
+      "controllers": {
+        "1": "V1",
+        "2": "V1",
+        "3": "V1",
+        "4": "V1",
+        "5": "V1",
+        "6": "V1"
+      },
+      "runtime": "10.0.12",
+      "configHash": "8ce80745ac553b46146d4cd44b338829f3f8228fa4ceaf62dd9425b80de32e0a",
+      "stateHash": "3d1d5feec69010fb2ccc4eabc53cee190748f5c6d72379eb5d8671598d70a72e",
+      "controllerStateHash": "1f7dc2c0a0195ba3994b7390fe229ee9e0dca591edbb29a3c68f98cb3428f309",
+      "diagnosticsSha256": "569060654faddf26249951a6b193b528998b5a5791acba622ead2419337812e4",
+      "scenarioSha256": "17560135bd16166865e29c05da14a9b70d0d4fb5c70ea022fe75923455930dfa",
+      "settingsSha256": "f8fabe73a222b9e541e9eb2160f2d4c2629becd1f08a8a12e93ef908d2431153",
+      "t0Sha256": "f24d0de24ab319a87e02e1c88d1ed9944237863a2f8a409b72f638ede93f8e7d",
+      "dlls": {
+        "Agents.Algorithmic.dll": "ffbda52720c64a4e7489d97a1961dab83d7494d67758fe441997f43639e54356",
+        "Agents.Llm.dll": "3284146db94a36318ca3ffe6245b3dc0699decdc0c1ccb4b566836f401296e35",
+        "Research.Runner.dll": "89a9bc80f2c2de160d9e247969d7b3f65c65c920303f88855264ff855ffdc5cf",
+        "Simulation.Core.dll": "9be0c70d4175f60885ea527f8f9b6d065292dda5ca59fe47e82f8d002afa2b6a",
+        "Simulation.Hosting.dll": "c00120f96a311ba20705c10d48f01fb53edd38371bc4b99df04e3ee48956a814"
+      },
+      "wallSeconds": 87.481,
+      "peakKiB": 544524
+    },
+    "R5": {
+      "id": "R5",
+      "commit": "6ce2715dfecaf77743321cf5825f2692f1612d78",
+      "seed": 100,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 7000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "8ce80745ac553b46146d4cd44b338829f3f8228fa4ceaf62dd9425b80de32e0a",
+      "stateHash": "e8918b542cb2082a619bbf57aeb7dbc40dd95d19d9fc94055708ef4ca1f3d2d4",
+      "controllerStateHash": "2d0d4eccd8da9a3a2254efe5e3ff8a08b68accf22f455bd94151925d312cf96f",
+      "diagnosticsSha256": "74dd963658d475f891c05105c80d28f20a4d01a3f873bc31899e2cdd1fe02ada",
+      "scenarioSha256": "17560135bd16166865e29c05da14a9b70d0d4fb5c70ea022fe75923455930dfa",
+      "settingsSha256": "f8fabe73a222b9e541e9eb2160f2d4c2629becd1f08a8a12e93ef908d2431153",
+      "t0Sha256": "f24d0de24ab319a87e02e1c88d1ed9944237863a2f8a409b72f638ede93f8e7d",
+      "dlls": {
+        "Agents.Algorithmic.dll": "ffbda52720c64a4e7489d97a1961dab83d7494d67758fe441997f43639e54356",
+        "Agents.Llm.dll": "3284146db94a36318ca3ffe6245b3dc0699decdc0c1ccb4b566836f401296e35",
+        "Research.Runner.dll": "89a9bc80f2c2de160d9e247969d7b3f65c65c920303f88855264ff855ffdc5cf",
+        "Simulation.Core.dll": "9be0c70d4175f60885ea527f8f9b6d065292dda5ca59fe47e82f8d002afa2b6a",
+        "Simulation.Hosting.dll": "c00120f96a311ba20705c10d48f01fb53edd38371bc4b99df04e3ee48956a814"
+      },
+      "wallSeconds": 71.695,
+      "peakKiB": 431552
+    },
+    "R6": {
+      "id": "R6",
+      "commit": "0dbbdcd464fe1921ee02e9968bb114c1a603c564",
+      "seed": 100,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 7000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "8ce80745ac553b46146d4cd44b338829f3f8228fa4ceaf62dd9425b80de32e0a",
+      "stateHash": "e4af66176e0b0ec9ba9ee4d6ce6dae9060463f1592002d532679607141d79c9e",
+      "controllerStateHash": "61d9e42c4df436778d89c6e8998af3741d6223a4313ceb190a831f056c402f1d",
+      "diagnosticsSha256": "06a6c84f232abe1c43c36c3cfb62365cf090f72919e371b562fb13b3f718dd09",
+      "scenarioSha256": "17560135bd16166865e29c05da14a9b70d0d4fb5c70ea022fe75923455930dfa",
+      "settingsSha256": "f8fabe73a222b9e541e9eb2160f2d4c2629becd1f08a8a12e93ef908d2431153",
+      "t0Sha256": "f24d0de24ab319a87e02e1c88d1ed9944237863a2f8a409b72f638ede93f8e7d",
+      "dlls": {
+        "Agents.Algorithmic.dll": "d778195c961cee4cfeda00b0579451a68859de8b2d350868119fc5012774172a",
+        "Agents.Llm.dll": "0f1a8eb060b713c5d1ade09959264a07c34b71d77c6cea05f39fba50eca6afd8",
+        "Research.Runner.dll": "a517363da0097dfe66d43e0ac9e705f1185cac447a2d2701bb3f6a0e2ece7553",
+        "Simulation.Core.dll": "6b75918604fc0dfbf9df50fb70f4ca8d9c4c1df843cc2c8ad5eb804b87df5d1e",
+        "Simulation.Hosting.dll": "0e608884f9ee4b4b16e5d5e9f92e6c4d0dc121ad4dca69f2b69c4a31d7cc53f7"
+      },
+      "wallSeconds": 117.318,
+      "peakKiB": 550296
+    },
+    "R7": {
+      "id": "R7",
+      "commit": "6ce2715dfecaf77743321cf5825f2692f1612d78",
+      "seed": 713,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 7000,
+      "controllers": {
+        "1": "V1",
+        "2": "V1",
+        "3": "V1",
+        "4": "V1",
+        "5": "V1",
+        "6": "V1",
+        "7": "V1"
+      },
+      "runtime": "10.0.12",
+      "configHash": "de86e07635b034029d5af698859520e9bdc8becb864de88dde58c8b267a61b53",
+      "stateHash": "7c2d105e56fc7c9b6c3057adb563a9774350d2f21d1f3f2f1ea34c4044764894",
+      "controllerStateHash": "f92be01fe20d8ea6e495e592cddf0d67ee5bed0fc5b73e77cc5a83685b50a21e",
+      "diagnosticsSha256": "bc4ecf22bbc1b1d60d0e396631f4f65aa855134f4b5871ec0723aa6abe56060e",
+      "scenarioSha256": "a35fa608882441aed89e32e792129e717155718ba6e9006e06dbf6f6aff4e93b",
+      "settingsSha256": "dc2a8e63ac5c6721cc6e2836d4afbec42c0390bd3bf8462bebcfacb025e80471",
+      "t0Sha256": "a27f2fa2754c1e94f9fc9e6778f6a440d6b09ea9c5ea0054f8167640fa356bef",
+      "dlls": {
+        "Agents.Algorithmic.dll": "ffbda52720c64a4e7489d97a1961dab83d7494d67758fe441997f43639e54356",
+        "Agents.Llm.dll": "3284146db94a36318ca3ffe6245b3dc0699decdc0c1ccb4b566836f401296e35",
+        "Research.Runner.dll": "89a9bc80f2c2de160d9e247969d7b3f65c65c920303f88855264ff855ffdc5cf",
+        "Simulation.Core.dll": "9be0c70d4175f60885ea527f8f9b6d065292dda5ca59fe47e82f8d002afa2b6a",
+        "Simulation.Hosting.dll": "c00120f96a311ba20705c10d48f01fb53edd38371bc4b99df04e3ee48956a814"
+      },
+      "wallSeconds": 92.012,
+      "peakKiB": 571228
+    },
+    "R8": {
+      "id": "R8",
+      "commit": "0dbbdcd464fe1921ee02e9968bb114c1a603c564",
+      "seed": 713,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 7000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "de86e07635b034029d5af698859520e9bdc8becb864de88dde58c8b267a61b53",
+      "stateHash": "663e55fde484e55440162de7b7dd98aa30947fecfbee4e3579cdb3327c9a20e1",
+      "controllerStateHash": "a45517e0628b619620d886a79823aae9802fbb1554ad50d72de10da67fd3586a",
+      "diagnosticsSha256": "9250f994796194718e930537468266ee5b5ea349423a52a0ce9b4738c0fd2f48",
+      "scenarioSha256": "a35fa608882441aed89e32e792129e717155718ba6e9006e06dbf6f6aff4e93b",
+      "settingsSha256": "dc2a8e63ac5c6721cc6e2836d4afbec42c0390bd3bf8462bebcfacb025e80471",
+      "t0Sha256": "a27f2fa2754c1e94f9fc9e6778f6a440d6b09ea9c5ea0054f8167640fa356bef",
+      "dlls": {
+        "Agents.Algorithmic.dll": "d778195c961cee4cfeda00b0579451a68859de8b2d350868119fc5012774172a",
+        "Agents.Llm.dll": "0f1a8eb060b713c5d1ade09959264a07c34b71d77c6cea05f39fba50eca6afd8",
+        "Research.Runner.dll": "a517363da0097dfe66d43e0ac9e705f1185cac447a2d2701bb3f6a0e2ece7553",
+        "Simulation.Core.dll": "6b75918604fc0dfbf9df50fb70f4ca8d9c4c1df843cc2c8ad5eb804b87df5d1e",
+        "Simulation.Hosting.dll": "0e608884f9ee4b4b16e5d5e9f92e6c4d0dc121ad4dca69f2b69c4a31d7cc53f7"
+      },
+      "wallSeconds": 110.283,
+      "peakKiB": 506652
+    },
+    "R9": {
+      "id": "R9",
+      "commit": "0dbbdcd464fe1921ee02e9968bb114c1a603c564",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 7000,
+      "controllers": {
+        "1": "V1",
+        "2": "V2",
+        "3": "V1",
+        "4": "V2",
+        "5": "V1",
+        "6": "V2",
+        "7": "V1",
+        "8": "V2",
+        "9": "V1",
+        "10": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "2cb040c50922794a913a91b9ba6c5ecca9120edca6b00eb47d9d32a356301f1a",
+      "stateHash": "e3d6134cad84a18771f10ab1973e56cae48b14306cb45b16471a7c9c9605d897",
+      "controllerStateHash": "d322959b3c194ad0fc63b5199c4714269331c5d64919c0c5bc2d5ad55fb4e205",
+      "diagnosticsSha256": "3b14fc2d1a49ba4c5bee8d910aafe5c903c5f94b5a79dee3909a6b4c0ad3c7db",
+      "scenarioSha256": "d30ebeb31f917396ee3889039809383e8499b7ffd853b43a4610b9e54b1cae83",
+      "settingsSha256": "520273536c98ee5cb564e67ae227d55b06142d71697c2b87009625ac2a60a9ee",
+      "t0Sha256": "dde56cc5fdc5b7aa3c4310bb25299bc0a4cb2f55385ade3542fe95f8e31d5aec",
+      "dlls": {
+        "Agents.Algorithmic.dll": "d778195c961cee4cfeda00b0579451a68859de8b2d350868119fc5012774172a",
+        "Agents.Llm.dll": "0f1a8eb060b713c5d1ade09959264a07c34b71d77c6cea05f39fba50eca6afd8",
+        "Research.Runner.dll": "a517363da0097dfe66d43e0ac9e705f1185cac447a2d2701bb3f6a0e2ece7553",
+        "Simulation.Core.dll": "6b75918604fc0dfbf9df50fb70f4ca8d9c4c1df843cc2c8ad5eb804b87df5d1e",
+        "Simulation.Hosting.dll": "0e608884f9ee4b4b16e5d5e9f92e6c4d0dc121ad4dca69f2b69c4a31d7cc53f7"
+      },
+      "wallSeconds": 243.184,
+      "peakKiB": 645300
+    },
+    "R10": {
+      "id": "R10",
+      "commit": "0dbbdcd464fe1921ee02e9968bb114c1a603c564",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 7000,
+      "controllers": {
+        "1": "V2",
+        "2": "V1",
+        "3": "V2",
+        "4": "V1",
+        "5": "V2",
+        "6": "V1",
+        "7": "V2",
+        "8": "V1",
+        "9": "V2",
+        "10": "V1"
+      },
+      "runtime": "10.0.12",
+      "configHash": "2cb040c50922794a913a91b9ba6c5ecca9120edca6b00eb47d9d32a356301f1a",
+      "stateHash": "2e31fae8de7f51c7f1a8680d77c854291f594123f2da359180a5ee309a68a915",
+      "controllerStateHash": "c4d57255b2cedc13d66cd44bccff5dfdf6c1dd6f24db94ea30685b6eea7fa278",
+      "diagnosticsSha256": "fc88774c46049f933896d2c16524b2bc28397048b8b787c420aea71c0b3791db",
+      "scenarioSha256": "d30ebeb31f917396ee3889039809383e8499b7ffd853b43a4610b9e54b1cae83",
+      "settingsSha256": "520273536c98ee5cb564e67ae227d55b06142d71697c2b87009625ac2a60a9ee",
+      "t0Sha256": "dde56cc5fdc5b7aa3c4310bb25299bc0a4cb2f55385ade3542fe95f8e31d5aec",
+      "dlls": {
+        "Agents.Algorithmic.dll": "d778195c961cee4cfeda00b0579451a68859de8b2d350868119fc5012774172a",
+        "Agents.Llm.dll": "0f1a8eb060b713c5d1ade09959264a07c34b71d77c6cea05f39fba50eca6afd8",
+        "Research.Runner.dll": "a517363da0097dfe66d43e0ac9e705f1185cac447a2d2701bb3f6a0e2ece7553",
+        "Simulation.Core.dll": "6b75918604fc0dfbf9df50fb70f4ca8d9c4c1df843cc2c8ad5eb804b87df5d1e",
+        "Simulation.Hosting.dll": "0e608884f9ee4b4b16e5d5e9f92e6c4d0dc121ad4dca69f2b69c4a31d7cc53f7"
+      },
+      "wallSeconds": 249.83,
+      "peakKiB": 646028
+    },
+    "P1": {
+      "id": "P1",
+      "commit": "420c9e0b790d4501b05f4a6852f34c2277f7b859",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 7000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "46d5235c76e4a6e919cff262cef84ff81e628c5d44066dfbb7d061043c5def9d",
+      "controllerStateHash": "e07c11e24099df65ad6621aa5399305879ad50e7e86efcf02af73f70d6f94276",
+      "diagnosticsSha256": "483cdabb49c5aa2c796f7426b708fccc2eddb857e166a5917f8046a40510cda4",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "5a0a0efe3421e4507146e7e70cf89abcf101d6626ec82ea704a1eee5304087c4",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "118c2fa4cff80d8f98153bf540d8387b68e075cc78bade37664e891e0ac4c508",
+        "Agents.Llm.dll": "6853567b0b5ade34feb4ff2c26476d3457126ba8c9be0e369a60a336a7f5cfa6",
+        "Research.Runner.dll": "8f4e2ad724b12925fba5193635a6f0c10e47dcdfeca7bec59fed150fe539b080",
+        "Simulation.Core.dll": "803586ba9df5414eb2c55f30e81a1b2bcd140520d3110770066cfb38e140c4e6",
+        "Simulation.Hosting.dll": "d17b89ac123674ee7987ac9e11d2bf7f629eedf268fbfdad7b15cf009395146f"
+      },
+      "wallSeconds": 82.732,
+      "peakKiB": 494060
+    },
+    "P2": {
+      "id": "P2",
+      "commit": "809cd366a358217213748a3a680d9dd15069cef6",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 7000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "e3ade6232e90892a21029f7d023253dd35439e18aed19d5fe73b4f9e920b4033",
+      "controllerStateHash": "4d75ff99fb3604743e0aa6961936320d3f3721e757e28be06cd42a2be51c8e12",
+      "diagnosticsSha256": "a9b83bb33c1a595d9b1595393c2a77fc48eea645d5a29a5826b7b599d55ce557",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "5a0a0efe3421e4507146e7e70cf89abcf101d6626ec82ea704a1eee5304087c4",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "501ae2ef9c35924f47b07d01fd42a7e270f07342f25ed79348670ea5faae87e5",
+        "Agents.Llm.dll": "4ecc28daddf73ba76894e580d3d5b427c62d118dd51d95403a97c6e007357d9b",
+        "Research.Runner.dll": "2e58985737a1dca93de2ed8ea73179c498dfe90fb359e0a2246002fadd325e63",
+        "Simulation.Core.dll": "b3279f940894a11a2c9e778e178beb484514a89ff65719c2f2cc78c9a414133b",
+        "Simulation.Hosting.dll": "174deecdf9529bd95166c0cfe666cd1958e7d42602b348a3e433ec0386dcf170"
+      },
+      "wallSeconds": 87.549,
+      "peakKiB": 478864
+    },
+    "P3": {
+      "id": "P3",
+      "commit": "717baba5a727bdbcfe9e50c1e43093f51aac1f96",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6500,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "d5e25278ec9d6a4caee114487b6d2ca9ed5a15826cdf985c83ba5ca7a6341931",
+      "controllerStateHash": "d5a732f6b993471334d73005870b4f7d3d6b652a89a2987b2a35dade41793569",
+      "diagnosticsSha256": "544efe51e0d68de33e7c6cc3ea2cfb8efd7319ff2345947b22b86ec39ead7aeb",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "28a4ebce1051be1077da06f8cb34373111fe47dced51849b74b4b4a6392b5e25",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "2589966c7b44b55d35d919e8102ec49d22b27ef823845337e2bbaf90d8551c55",
+        "Agents.Llm.dll": "63768811d019e5462fcb1683019835b85fe163dacb7ddb5762d48c09cc62ccd3",
+        "Research.Runner.dll": "0c8a24f28dfa1a046f7ba200769f41328db44d15cb0ad63f088ec085b3a83125",
+        "Simulation.Core.dll": "5ab2ece6b4a7a533a57c1419d514b01cc63f21161803c11a81f52832ac708a96",
+        "Simulation.Hosting.dll": "e75edb758850389bf3d139ae4fae5e6756a3d72fae1e33f799f76d3497eda213"
+      },
+      "wallSeconds": 103.074,
+      "peakKiB": 547816
+    },
+    "P4": {
+      "id": "P4",
+      "commit": "efa8cfb012f1b332a37f7a01cd46c6c67e2f884e",
+      "seed": 100,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 5000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "8ce80745ac553b46146d4cd44b338829f3f8228fa4ceaf62dd9425b80de32e0a",
+      "stateHash": "b8fe6c68b9c1362396c6661a1fce329efaad087e9f508c89dbc4d0be5e0af367",
+      "controllerStateHash": "62fcca4263186c7329ea3f004994114f4b2e9d87e79ed937be048eaa1a2c9f09",
+      "diagnosticsSha256": "05ee480861fd1202483c59a545798859eb42aea554a882ca97cac1b84d62aa05",
+      "scenarioSha256": "17560135bd16166865e29c05da14a9b70d0d4fb5c70ea022fe75923455930dfa",
+      "settingsSha256": "b3ce98a454e55f0c308469729ca6d8656c1311655bba68bead01c89066f5d5d2",
+      "t0Sha256": "f24d0de24ab319a87e02e1c88d1ed9944237863a2f8a409b72f638ede93f8e7d",
+      "dlls": {
+        "Agents.Algorithmic.dll": "9ec31cc1c2643c3e545242ac81af59978896eb53513646b490fe801eec275875",
+        "Agents.Llm.dll": "5a2e7f7650bb19130b1688e4ec95cf9ff6e4fb1128b779a6680c6c255f98156c",
+        "Research.Runner.dll": "6daca95d4a87efc906b01124303fab28dcca0881fc14eefe0dcd76f393b604e3",
+        "Simulation.Core.dll": "6b75918604fc0dfbf9df50fb70f4ca8d9c4c1df843cc2c8ad5eb804b87df5d1e",
+        "Simulation.Hosting.dll": "0e608884f9ee4b4b16e5d5e9f92e6c4d0dc121ad4dca69f2b69c4a31d7cc53f7"
+      },
+      "wallSeconds": 55.66,
+      "peakKiB": 396996
+    }
+  },
+  "finalBranches": "branches.json",
+  "finalRevision": "333d234efe8eb18bb891269e8aaf2de11dd94c1a",
+  "fullTicks": 94000,
+  "probeTicks": 25500,
+  "forkTicks": 500,
+  "ticks": 120000
+}

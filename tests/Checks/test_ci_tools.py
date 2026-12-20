@@ -54,6 +54,9 @@ class PartitionsTests(unittest.TestCase):
         self.assertEqual({c for p in i4 for c in p.include},set(I4))
         self.assertFalse(old&new);self.assertEqual(old|new|h2|h3|i1|i2|i3|i4,set(PARTITIONS))
         self.assertTrue(new)
+        models = next(p for p in old if p.name == '-models')
+        for cls in ('EntrepreneurTests', 'EnterpriseFlowTests', 'EnterpriseReviewTests', 'AdvisoryModelTests'):
+            self.assertTrue(models.matches('Simulation.Tests.' + cls), cls)
         industry = {p for p in old if p.name == '-industry17'}
         self.assertEqual([p.include for p in industry], [('Simulation.Tests.Industry17Tests',)])
         self.assertEqual(len(old - industry), 10)

@@ -29,6 +29,7 @@ PHYSICAL = tuple('Simulation.Tests.'+name for name in (
     'PhysicalResourcesTests','PhysicalMapTests','PhysicalAutomationTests','VolumeContractTests',
     'TravelTests','ManualHarvestTests','DemolitionC2Tests','WorkshopD1Tests'))
 MODELS = tuple('Simulation.Tests.'+name for name in (
+    'EntrepreneurTests','EnterpriseFlowTests','EnterpriseReviewTests','AdvisoryModelTests',
     'HybridControllerTests','ModelRuntimeTests','ModelIntentTests','OllamaAdapterTests','OrdinaryModelTests',
     'BallotModelTests','StrategicPlanningTests','DifficultyTests','HiringEconomicsTests','NegotiationPolicyTests','BaselineTests'))
 PRODUCTION = ('Simulation.Tests.ProductionD3Tests',)

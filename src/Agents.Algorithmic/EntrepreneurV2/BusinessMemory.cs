@@ -9,10 +9,12 @@ internal sealed record SalesBucket(string Item, long Period, long Units, long Mi
 internal sealed record Project(long Plant, string Goal, string Item, long Cost, long Forecast, long Horizon,
     long Started, long BaselineUnits, long BaselineCash, long Units = 0, long Receipts = 0,
     long CashChange = 0, string Status = "Pending", string Model = "", long ActualCost = 0,
-    long BaselineBatches = 0, long Batches = 0, long BusyBefore = 0, long BusyAfter = 0, long Requested = 0);
+    long BaselineBatches = 0, long Batches = 0, long BusyBefore = 0, long BusyAfter = 0, long Requested = 0,
+    long Asset = 0, long Deployed = 0, long Useful = 0, long PaidAfterUse = 0, int InitialLevel = 0,
+    int InitialLines = 0);
 internal sealed record Proposal(long Plant, string Goal, string Product, string Model, Cell? Site,
     long Cost, long Benefit, long Horizon, int Risk);
-internal sealed class BusinessMemory
+internal sealed partial class BusinessMemory
 {
     public const int Limit = 128;
     public List<Progress> Processes { get; init; } = [];
@@ -62,11 +64,16 @@ internal sealed class BusinessMemory
         for (int i=0;i<Investments.Count;i++)
         {
             var p=Investments[i];
-            if (p.Status!="Ordered" || o.Fleet is not {} fleet) continue;
+            if (p.Status!="Ordered")
+            {
+                if (p.Useful==0 && p.Status!="NotAllocated") ObserveUse(o,p,i);
+                continue;
+            }
+            if (o.Fleet is not {} fleet) continue;
             var acquired=fleet.Vehicles.FirstOrDefault(v=>v.Model.Id==p.Model);
             if (acquired!=null)
             {
-                Investments[i]=p with { Started=o.Tick,Status="Pending",ActualCost=acquired.Model.PriceMinor,
+                Investments[i]=p with { Started=o.Tick,Status="Acquired",Asset=acquired.Vehicle.Id,ActualCost=acquired.Model.PriceMinor,
                     BaselineUnits=Paid(p.Item,o.Tick).Units,BusyBefore=BusyTicks,
                     BaselineBatches=o.Enterprises.FirstOrDefault(e=>e.Id.Value==p.Plant)?.CompletedBatches ?? 0 };
                 StrategyAt=0;
@@ -92,20 +99,34 @@ internal sealed class BusinessMemory
             for (int i = 0; i < Investments.Count; i++)
             {
                 var p = Investments[i];
-                if (p.Status is not ("Ordered" or "NotAllocated") && p.Item == payment.Item && p.Started < o.Tick && p.Started + p.Horizon >= o.Tick)
-                    Investments[i] = p with { Units = p.Units + payment.Quantity, Receipts = p.Receipts + payment.Minor };
+                if (p.Useful>0 && p.Item==payment.Item && p.Useful<o.Tick && p.Useful+p.Horizon>=o.Tick)
+                    Investments[i] = p with { Units=p.Units+payment.Quantity, Receipts=p.Receipts+payment.Minor,
+                        PaidAfterUse=p.PaidAfterUse==0?o.Tick:p.PaidAfterUse };
             }
         }
         foreach (var e in o.Enterprises)
         {
             if (e.Workshops.IsDefaultOrEmpty) Update("line:"+e.Id.Value,e.CompletedBatches,e.WorkDone,o.Tick);
-            else foreach (var w in e.Workshops) Update("line:"+w.Id,w.CompletedBatches,w.WorkDone,o.Tick);
+            else foreach (var w in e.Workshops)
+            {
+                Update("line:"+w.Id,w.CompletedBatches,w.WorkDone,o.Tick);
+                ObserveLine(o,e,w);
+            }
         }
         foreach (var m in o.Equipment) Update("mine:"+m.Id.Value,m.CompletedCycles,m.WorkDone,o.Tick);
         if (o.Retail is {} market)
             foreach (var r in market.Routes)
             {
+                // Core сохраняет id при смене плана. Собственная команда сбрасывает
+                // часы назначения отдельно от часов последней доставки.
                 Update("route:"+r.Vehicle,r.Id,0,o.Tick);
+                var prior=Processes.Find(x=>x.Key=="delivery:"+r.Vehicle);
+                if (prior!=null && r.DeliveredVolume>prior.Count)
+                {
+                    for (int i=0;i<History.Count;i++)
+                        if (o.OwnLogistics.Any(l=>l.VehicleId==r.Vehicle && l.EnterpriseId.Value==History[i].Plant))
+                            History[i]=History[i] with { LastDelivery=o.Tick };
+                }
                 Update("delivery:"+r.Vehicle,r.DeliveredVolume,0,o.Tick);
             }
     }
@@ -124,16 +145,46 @@ internal sealed class BusinessMemory
         return (units,minor);
     }
 
+    private void ObserveUse(ControllerObservation o,Project p,int i)
+    {
+        var plant=o.Enterprises.FirstOrDefault(e=>e.Id.Value==p.Plant);
+        if (plant==null) return;
+        var machine=o.Equipment.FirstOrDefault(e=>e.Id.Value==p.Asset);
+        var route=o.Retail?.Routes.FirstOrDefault(r=>r.Vehicle==p.Asset);
+        bool deployed=p.Goal switch
+        {
+            "BuyMachine"=>machine?.Deployed==true,
+            "BuyTruck"=>route!=null,
+            "ExpandEnterprise"=>plant.Level>p.InitialLevel,
+            "OutfitWorkshop"=>plant.Workshops.Length>p.InitialLines,
+            "UpgradeShop"=>o.Buildings.Any(b=>b.Kind==BuildingKind.Shop && b.Level>p.InitialLevel),
+            _=>false
+        };
+        bool useful=deployed && p.Goal switch
+        {
+            "BuyMachine"=>machine!.CompletedCycles>0,
+            "BuyTruck"=>route!.DeliveredVolume>0,
+            "OutfitWorkshop"=>plant.Workshops.Skip(p.InitialLines).Any(w=>w.CompletedBatches>0),
+            "ExpandEnterprise"=>plant.Workshops.Length>p.InitialLines &&
+                plant.Workshops.Skip(p.InitialLines).Any(w=>w.CompletedBatches>0),
+            _=>false
+        };
+        if (useful) Investments[i]=p with { Status="Productive", Useful=o.Tick,
+            Deployed=p.Deployed==0?o.Tick:p.Deployed, BaselineBatches=plant.CompletedBatches };
+        else if (deployed && p.Deployed==0) Investments[i]=p with { Status="Deployed", Deployed=o.Tick };
+        else if (o.Tick-p.Started>=p.Horizon) Investments[i]=p with { Status="Unused" };
+    }
+
     internal void Assess(ControllerObservation o)
     {
         for (int i = 0; i < Investments.Count; i++)
         {
             var p = Investments[i];
-            long age = o.Tick - p.Started;
-            if (age <= 0 || p.Status is "AtBaseline" or "Shortfall" or "Ordered" or "NotAllocated") continue;
+            long age = o.Tick - p.Useful;
+            if (p.Useful == 0 || age <= 0 || p.Status is "AtBaseline" or "Shortfall" or "Ordered" or "NotAllocated") continue;
             bool slow = p.Units * 1000 < p.BaselineUnits * age;
             string status = age >= p.Horizon ? slow ? "Shortfall" : "AtBaseline" :
-                age >= 600 ? slow ? "BelowBaseline" : "InUse" : "Pending";
+                age >= 600 ? slow ? "BelowBaseline" : "InUse" : "Productive";
             var plant=o.Enterprises.FirstOrDefault(e=>e.Id.Value==p.Plant);
             Investments[i] = p with { CashChange=o.Account.AvailableMinor-p.BaselineCash, Status=status,
                 BusyAfter=BusyTicks-p.BusyBefore, Batches=(plant?.CompletedBatches ?? p.BaselineBatches)-p.BaselineBatches };
@@ -146,7 +197,11 @@ internal sealed class BusinessMemory
         int count = Math.Min(6,1 + (Failures.Find(f => f.Key == key)?.Count ?? 0));
         Failures.RemoveAll(f => f.Key == key);
         long pause = Math.Max(retry,reason is "NoSafeVehiclePath" or "Unreachable" ? 120 : 5);
-        Keep(Failures,new(key,reason,count,now + Math.Min(2400,pause << (count-1))),32);
+        // Занятая транспортом клетка может освободиться за один шаг рынка труда.
+        // Отказ в движении не должен закрывать все каналы терминала на тысячи тиков.
+        long delay = reason is "NoPath" or "InterruptedTravel"
+            ? Math.Min(60, Math.Max(5, retry / 4) * count) : Math.Min(2400,pause << (count-1));
+        Keep(Failures,new(key,reason,count,now + delay),32);
         StrategyAt = 0;
         Review = "Rejected:"+reason;
     }

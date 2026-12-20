@@ -27,23 +27,7 @@ internal static class Assets
                 options.Add(l,"HireDriver","NoDriver",l.Product,1,0,value,wage*10,1,10,
                     [new(ActionKind.SetWage,Group:driver.Id,WageMinor:wage)]);
             }
-            if ((route is not { Paused:false } || stale) && b.Store(system.CargoInventory).OccupiedVolume==0 &&
-                (route==null || route.State is "AwaitingStock" or "NoDriver" or "NoMoney" or "Waiting"))
-            {
-                var source=o.Equipment.FirstOrDefault(m=>m.Deployed==true && o.Resources.Any(r=>r.Position==m.Position &&
-                    l.Recipe.Uses(r.ItemId)) && (m.CompletedCycles>0 || m.Mode==EquipmentMode.Automatic));
-                bool sale=source==null || stale && Business.Free(l.Output,l.Product)>0 &&
-                    route!.Plan.Stops[0].Actions[0].Inventory!=l.Output.Id.Value;
-                string item=sale ? l.Product : o.Resources.First(r=>r.Position==source!.Position).ItemId;
-                long from=sale ? l.Output.Id.Value : source!.StorageId.Value;
-                if ((!sale || l.Buyers>0) && (route==null || route.Paused || route.Plan.Stops[0].Actions[0].Inventory!=from))
-                {
-                    Itinerary trip=new("Предприятие "+l.Id,[new([new(from,item,true)]),
-                        new([new(sale?0:l.Input.Id.Value,item,false)])],true,LoadSplit.Equal,new(50,60,8));
-                    options.Add(l,"TruckRoute",stale?"StalledRoute":sale?"Distribution":"RecurringSupply",item,1,0,value,0,1,5,
-                        [new(ActionKind.SetItinerary,VehicleId:system.VehicleId,Route:trip)]);
-                }
-            }
+            Freight.Route(b,options,l,system,route,value);
         }
         foreach (var part in l.Recipe.Ingredients)
         {
@@ -74,6 +58,20 @@ internal static class Assets
                     continue;
                 }
                 if (!o.Resources.Any(r=>r.Position==machine.Position && r.ItemId==part.ItemId)) continue;
+                var siteNow=o.Resources.First(r=>r.Position==machine.Position && r.ItemId==part.ItemId);
+                var level=o.EquipmentTypes.First(t=>t.Id==machine.TypeId).Levels.First(x=>x.Level==machine.Level).ForResource(part.ItemId);
+                if (siteNow.Stock-siteNow.Reserved<level.CycleQuantity && machine.CycleId==0 &&
+                    b.Memory.Stalled("mine:"+machine.Id.Value,b.Tick)>b.CrisisTicks &&
+                    Business.Free(b.Store(machine.StorageId),part.ItemId)<part.Quantity &&
+                    Resources.Yield(siteNow,b.Tick,0,2*b.CrisisTicks,level.CycleQuantity,level.CycleTicks)<part.Quantity &&
+                    Resources.Best(b,l,part.ItemId,fleet.Vehicles.First(v=>v.Vehicle.Id==machine.Id.Value).Model,machine) is {} next &&
+                    Resources.Yield(next.Site,b.Tick,next.Drive,2*b.CrisisTicks,level.CycleQuantity,level.CycleTicks)>=part.Quantity)
+                {
+                    var pack=At(o.Participant.Position,machine.Position,new(ActionKind.PackEquipment,Equipment:machine.Id));
+                    if (machine.Mode!=EquipmentMode.Off) pack=[new(ActionKind.SetEquipmentMode,Equipment:machine.Id,Mode:EquipmentMode.Off),..pack];
+                    options.Add(l,"Relocate","Depleted",part.ItemId,part.Quantity,0,value*2,0,next.Walk+next.Drive,5,pack);
+                    continue;
+                }
                 if (machine.Mode!=EquipmentMode.Automatic && b.Cash>0)
                     options.Add(l,"Automate","IdleMachine",part.ItemId,part.Quantity,0,value,0,1,0,
                         [new(ActionKind.SetEquipmentMode,Equipment:machine.Id,Mode:EquipmentMode.Automatic)]);
@@ -136,22 +134,41 @@ internal static class Assets
             }
             else
             {
+                var next=type.Levels.FirstOrDefault(x=>x.Level==building.Level+1);
+                if (next==null) return;
+                // Fetch общего построителя не покупает недостающие материалы
+                // в режиме свободной торговли. Сначала довозим их командами V2.
+                foreach (var m in next.Materials)
+                {
+                    long have=Business.Free(l.Input,m.ItemId);
+                    if (have>=m.Quantity) continue;
+                    Supply.Source(b,options,l,l.Input,m.ItemId,m.Quantity-have,"ExpansionMaterials",
+                        p.Benefit-p.Cost,false,have);
+                    return;
+                }
                 var job=Operations.Builder(b).DevelopmentCandidates(o with { Buildings=[building] })
                     .FirstOrDefault(c=>c.Goal=="ExpandEnterprise");
-                if (job==null) return;
+                if (job==null)
+                {
+                    options.Exclude("ExpandEnterprise","NoConstructionStep",l);
+                    return;
+                }
                 steps=[..job.Steps.Select(s=>s.Action)];
             }
         }
         bool committing=steps[^1].Kind is ActionKind.BuyVehicle or ActionKind.OutfitWorkshop or ActionKind.UpgradeBuilding;
         var project=new Project(l.Id,p.Goal,l.Product,p.Cost,p.Benefit,p.Horizon,b.Tick,l.Paid,b.Cash,
             Status:p.Model==""?"Pending":"Ordered", Model:p.Model, BaselineBatches:l.Plant.CompletedBatches,
-            BusyBefore:b.Memory.BusyTicks, Requested:b.Tick);
+            BusyBefore:b.Memory.BusyTicks, Requested:b.Tick, InitialLevel:l.Plant.Level,
+            InitialLines:l.Plant.Workshops.Length);
         // Сопоставляем сроки окупаемости, а не весь будущий поток с одной поездкой.
         // Капитальная операция занимает владельца только при оформлении и вводе.
         // Сравниваем долю результата за рабочее окно с ближайшей ручной альтернативой.
         long setup=steps.Length*b.Settings.DecisionIntervalTicks+
             (p.Site is {} site ? b.Travel(l.Input.Position,site) : 0);
         long equivalent=(setup+10)*p.Horizon/Math.Max(1,10*b.Settings.WageReviewTicks)-10;
+        if (b.Preparing(l)) equivalent=setup;
+        if (p.Model!="" && b.Bag.OccupiedVolume>0 && o.Retail==null) return;
         options.Add(l,p.Goal,"PositiveReturn",p.Product,p.Cost,b.Cash-b.Reserve,p.Benefit,p.Cost,Math.Max(1,equivalent),p.Risk,steps,
             weight:weight,project:committing ? project : null);
     }

@@ -21,10 +21,11 @@ internal static class Operations
         foreach (var l in b.Lines)
         {
             Recipes.Compare(b,options,l);
-            Supply.Consumables(b,options,l);
+            if (l==b.Lines.First(x=>x.Id==l.Id && x.Product==l.Product))
+                Supply.Consumables(b,options,l);
             Supply.Materials(b,options,l);
             Staff(b,options,l);
-            if (!l.Workshop.Enabled && !b.Preparing(l) && !l.Full && (l.Margin>0 || l.InProcess) && b.Cash>=l.BatchCost)
+            if (!l.Workshop.Enabled && o.Development?.Projects.Any(p=>p.BuildingId==l.Id)!=true && !b.Preparing(l) && !l.Full && (l.Margin>0 || l.InProcess) && b.Cash>=l.BatchCost)
                 options.Add(l,"ResumeProduction",l.Blocker,l.Product,1,0,Math.Max(1,l.Margin),0,1,0,
                     [new(ActionKind.SetProductionEnabled,Enterprise:l.Plant.Id,
                         WorkshopId:l.Plant.Workshops.IsDefaultOrEmpty ? 0 : l.Workshop.Id,Enabled:true)]);
@@ -45,8 +46,11 @@ internal static class Operations
         if (o.Economics?.Handcart is {Attached:false} cart && !o.Equipment.Any(m=>m.Deployed==false))
             options.Add(null,"CollectHandcart","FreeCapacity","",1,0,b.Lines.Max(l=>l.Margin),0,b.Travel(o.Participant.Position,cart.Position),0,
                 At(o.Participant.Position,cart.Position,new(ActionKind.AttachHandcart)));
-        if (b.Bag.OccupiedVolume>0 && (b.Bag.OccupiedVolume>=b.Bag.Capacity/2 || o.Equipment.Any(m=>m.Deployed==false)))
+        if (b.Bag.OccupiedVolume>0 && (b.Bag.OccupiedVolume*2>=b.Bag.Capacity ||
+            o.Equipment.Any(m=>m.Deployed==false) || b.Lines.Any(x=>x.Full || b.Preparing(x)) ||
+            b.Bag.Stock.Any(s=>b.Lines.Any(x=>x.Recipe.Uses(s.ItemId)))))
             Stow(b,options);
+        YieldAccess(b,options);
     }
 
     private static void Start(Business b, Options options)
@@ -122,11 +126,39 @@ internal static class Operations
             At(b.O.Participant.Position,l.Input.Position,new(ActionKind.SetWage,Group:g.Id,WageMinor:wage)));
     }
 
+    // Отойти от занятой точки, если владелец не занят своей погрузкой.
+    // Нельзя из наблюдения считать чужие будущие перемещения.
+    internal static void YieldAccess(Business b,Options options)
+    {
+        var o=b.O;
+        var here=o.Participant.Position;
+        if (o.Fleet==null || o.Fleet.Vehicles.Any(v=>v.Vehicle.Driver==b.Actor)) return;
+        bool terminal=here==o.ProductionContent?.Terminal;
+        bool berth=o.Retail?.Routes.Any(r=>!r.Paused && r.Started>0 &&
+            r.Plan.Stops[r.Stop].Actions.Any(a=>a.Inventory!=0 &&
+                o.Inventories.Any(i=>i.Id.Value==a.Inventory && i.Position==here)))==true;
+        if (!berth && !terminal) return;
+        foreach (var target in new[]{new Cell(here.X,here.Z+1),new Cell(here.X,here.Z-1),
+                     new Cell(here.X+1,here.Z),new Cell(here.X-1,here.Z)}
+                 .OrderBy(c=>o.Roads?.Cells.Any(r=>r.Cell==c)==true))
+        {
+            if (target.X<0 || target.Z<0 || target.X>=o.Map.Width || target.Z>=o.Map.Height ||
+                o.Map.BlockedCells.Contains(target) || o.Fleet.Vehicles.Any(v=>v.Position==target) ||
+                b.Memory.Avoid(Options.PathKey(target),b.Tick)) continue;
+            options.Add(null,"YieldAccess",berth?"Unloading":"Terminal","",1,0,
+                berth?b.Settings.BaseWageMinor*b.CrisisTicks:1,0,1,0,[new(ActionKind.MoveTo,Target:target)],
+                "yield:"+Options.PathKey(target));
+            return;
+        }
+    }
+
     private static void Stow(Business b,Options options)
     {
         foreach (var part in b.Bag.Stock.Where(s=>s.Quantity>s.Reserved))
         {
             var l=b.Lines.FirstOrDefault(x=>x.Recipe.Uses(part.ItemId)) ?? b.Lines.MinBy(x=>b.Travel(b.O.Participant.Position,x.Input.Position))!;
+            if (part.ItemId==l.Product && b.Orders(part.ItemId).Any() &&
+                !(b.O.ProductionContent is {} port && b.Memory.Avoid(Options.PathKey(port.Terminal),b.Tick)) && !b.O.Equipment.Any(m=>m.Deployed==false)) continue;
             var dest=part.ItemId==l.Product ? l.Output : l.Input;
             if (part.ItemId is "lubricant" or "spare" or "box" && l.Service is {} s) dest=b.Store(new(s.Inventory));
             long q=Math.Min(part.Quantity-part.Reserved,b.Room(dest,part.ItemId));

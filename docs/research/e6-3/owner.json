@@ -1,0 +1,405 @@
+{
+  "commonTick": 47460,
+  "equal": {
+    "seed": true,
+    "horizon": true,
+    "startingSpecializationRoster": true,
+    "population": true,
+    "labor": true,
+    "economy": true,
+    "simulation": false,
+    "design": false,
+    "controllers": false,
+    "controllerSettings": true,
+    "t0": true
+  },
+  "labor": {
+    "stepTicks": 10,
+    "salaryChangeDelayTicks": 10,
+    "mobilityNumerator": 2,
+    "mobilityDenominator": 10,
+    "growthPeriodTicks": 180,
+    "growthPerPeriod": 1,
+    "maximumPopulation": 420,
+    "industrial": {
+      "retentionTicks": 60,
+      "attritionTicks": 180,
+      "migrationEmploymentPercent": 80
+    }
+  },
+  "sectors": [
+    "dairy",
+    "food",
+    "materials",
+    "dairy",
+    "woodworking",
+    "woodworking",
+    "materials"
+  ],
+  "V1": {
+    "status": "succeeded",
+    "tick": 50000,
+    "target": 50000,
+    "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+    "commitVerified": false,
+    "industryState": "ready",
+    "sha256": "f98f79d1aa25eefc2321945b61772086f97efac09c03e6b5c95efb896718bde1",
+    "start": "Старт t0 · seed 42 · карта long_tract_v3 · участников 7",
+    "lastSample": 50000,
+    "samples": 1669,
+    "design": {
+      "economy": "real-economy-v1-8",
+      "factors": [],
+      "ordinaryDifficulty": "Medium",
+      "ordinaryNpcCount": 6,
+      "opening": {
+        "mode": "economic",
+        "maximumPercent": 120,
+        "bonus": true,
+        "pinFirst": false
+      },
+      "electionPolicy": {
+        "human": "algorithmic",
+        "ballot": "self",
+        "continueAfterVictory": true
+      }
+    },
+    "controllers": [
+      "utility-modular-v3",
+      "utility-modular-v3",
+      "utility-modular-v3",
+      "utility-modular-v3",
+      "utility-modular-v3",
+      "utility-modular-v3",
+      "utility-modular-v3"
+    ],
+    "lineTicks": 559092,
+    "idle": {
+      "UserPaused": 27259,
+      "NoStaff": 6210,
+      "NoInputs": 290643,
+      "PreparingDevelopment": 105,
+      "NoBoxes": 181100,
+      "NoOutputSpace": 800
+    },
+    "causes": {
+      "UserPaused": 27259,
+      "NoStaff": 5800,
+      "OwnerHarvesting": 53536,
+      "InputsElsewhere": 127070,
+      "OwnerOccupied": 104524,
+      "InputUnavailable": 5588,
+      "PreparingDevelopment": 105,
+      "NoBoxes": 181100,
+      "NoOutputSpace": 800,
+      "WageBelowMarket": 335
+    },
+    "boxSamples": 446,
+    "boxesAvailable": 372,
+    "cityCapitalMinor": 2939278,
+    "treasuryBalanceMinor": 518420,
+    "produced": 23422,
+    "harvested": 29231,
+    "population": 70,
+    "employed": 70,
+    "unemployed": 0,
+    "potentialCapacity": 248,
+    "fundedVacancies": 9,
+    "capital": [
+      234661,
+      615712,
+      285761,
+      229603,
+      429206,
+      348866,
+      276913
+    ],
+    "owners": 2420722,
+    "median": 285761,
+    "cash": [
+      45796,
+      502443,
+      205218,
+      40738,
+      380371,
+      179136,
+      191983
+    ],
+    "populationRange": [
+      56,
+      70
+    ],
+    "levels": [
+      2,
+      1,
+      2,
+      2,
+      1,
+      2,
+      2
+    ],
+    "lateReasons": [
+      {
+        "NoFeasibleGoal": 660,
+        "ActiveJobOrSaleHold": 23
+      },
+      {
+        "ActiveJobOrSaleHold": 574,
+        "flour": 10,
+        "NoFeasibleGoal": 72,
+        "ExplicitSelfBallot": 9,
+        "Medium:Harvest:grain": 1,
+        "Harvest:grain": 1,
+        "Medium:flour": 14,
+        "plank": 1,
+        "ExtractionThreshold;revenue=236;wholeCrew=26": 1
+      },
+      {
+        "ActiveJobOrSaleHold": 620,
+        "ExplicitSelfBallot": 45,
+        "Medium:gravel": 3,
+        "NoFeasibleGoal": 8,
+        "Medium:Harvest:stone": 2,
+        "Harvest:stone": 4,
+        "gravel": 1
+      },
+      {
+        "NoFeasibleGoal": 664,
+        "ActiveJobOrSaleHold": 16,
+        "plank": 3
+      },
+      {
+        "ActiveJobOrSaleHold": 624,
+        "ExplicitSelfBallot": 19,
+        "Medium:plank": 3,
+        "plank": 7,
+        "NoFeasibleGoal": 19,
+        "Harvest:wood": 8,
+        "Medium:PauseUnsoldOrLossmaking:1427": 1,
+        "Medium:saw_planks": 1,
+        "Medium:Harvest:wood": 1
+      },
+      {
+        "ActiveJobOrSaleHold": 573,
+        "NoFeasibleGoal": 71,
+        "Harvest:wood": 8,
+        "Medium:saw_planks": 3,
+        "plank": 5,
+        "Medium:plank": 10,
+        "ExplicitSelfBallot": 9,
+        "Medium:PauseUnsoldOrLossmaking:12282": 1,
+        "Medium:Harvest:wood": 2,
+        "Medium:PauseUnsoldOrLossmaking:1371": 1
+      },
+      {
+        "ActiveJobOrSaleHold": 606,
+        "ExplicitSelfBallot": 56,
+        "Harvest:stone": 5,
+        "Medium:Harvest:stone": 2,
+        "NoFeasibleGoal": 7,
+        "gravel": 2,
+        "steel": 1,
+        "Medium:gravel": 4
+      }
+    ],
+    "control": {
+      "run": "R1",
+      "shared": 502,
+      "matched": 502,
+      "fields": [
+        "produced",
+        "harvested",
+        "cityCapitalMinor",
+        "treasuryBalanceMinor",
+        "population",
+        "employed",
+        "participants",
+        "potentialCapacity",
+        "fundedVacancies"
+      ]
+    }
+  },
+  "V2": {
+    "status": "paused",
+    "tick": 47485,
+    "target": 50000,
+    "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+    "commitVerified": false,
+    "industryState": "missing",
+    "sha256": "f75f42ebda09553ba68dd9c3f4685528e0d0d2d1f0a6670b7eb38e350069bc51",
+    "start": "Старт t0 · seed 42 · карта scenarios/vnext/long-tract-v3.json · участников 7",
+    "lastSample": 47460,
+    "samples": 1584,
+    "design": {
+      "economy": "real-economy-v1-8",
+      "factors": [],
+      "ordinaryDifficulty": "Medium",
+      "ordinaryNpcCount": 6,
+      "opening": {
+        "mode": "economic",
+        "maximumPercent": 120,
+        "bonus": true,
+        "pinFirst": false
+      },
+      "electionPolicy": {
+        "human": "algorithmic",
+        "ballot": "self",
+        "continueAfterVictory": true
+      },
+      "generations": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      }
+    },
+    "controllers": [
+      "entrepreneur-v2",
+      "entrepreneur-v2",
+      "entrepreneur-v2",
+      "entrepreneur-v2",
+      "entrepreneur-v2",
+      "entrepreneur-v2",
+      "entrepreneur-v2"
+    ],
+    "cityCapitalMinor": 3207591,
+    "treasuryBalanceMinor": 386606,
+    "produced": 12382,
+    "harvested": 15933,
+    "population": 56,
+    "employed": 26,
+    "unemployed": 30,
+    "potentialCapacity": 148,
+    "fundedVacancies": 0,
+    "capital": [
+      875572,
+      128012,
+      229802,
+      1083920,
+      129496,
+      138190,
+      235992
+    ],
+    "owners": 2820984,
+    "median": 229802,
+    "cash": [
+      675672,
+      36592,
+      153923,
+      933685,
+      77491,
+      91490,
+      116558
+    ],
+    "populationRange": [
+      56,
+      56
+    ],
+    "levels": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "lateReasons": [
+      {
+        "ActiveJobOrSaleHold": 245,
+        "Buffer": 8,
+        "Working": 47,
+        "NoInputs": 352,
+        "ReviewScheduled": 2,
+        "PlantService": 2,
+        "NoOutputSpace": 24,
+        "FundedDemand": 1,
+        "MissingInput": 1,
+        "CapitalDemand": 1
+      },
+      {
+        "NoInputs": 596,
+        "ExplicitSelfBallot": 22,
+        "ReviewScheduled": 4,
+        "ActiveJobOrSaleHold": 44,
+        "PlantService": 1,
+        "FundedDemand": 2,
+        "CapitalDemand": 1,
+        "Buffer": 1,
+        "NoOutputSpace": 12
+      },
+      {
+        "NoInputs": 163,
+        "ExplicitSelfBallot": 17,
+        "ActiveJobOrSaleHold": 469,
+        "ReviewScheduled": 6,
+        "Buffer": 4,
+        "FundedDemand": 2,
+        "MissingInput": 2,
+        "Working": 19,
+        "NoStaff": 1
+      },
+      {
+        "NoInputs": 345,
+        "ExplicitSelfBallot": 11,
+        "ActiveJobOrSaleHold": 297,
+        "LocalDemand": 3,
+        "ReviewScheduled": 4,
+        "Buffer": 15,
+        "FundedDemand": 2,
+        "MissingInput": 1,
+        "Working": 3,
+        "FleetService": 2
+      },
+      {
+        "NoInputs": 435,
+        "ExplicitSelfBallot": 24,
+        "ReviewScheduled": 3,
+        "ActiveJobOrSaleHold": 54,
+        "Buffer": 1,
+        "NoOutputSpace": 166
+      },
+      {
+        "NoInputs": 330,
+        "ExplicitSelfBallot": 18,
+        "ActiveJobOrSaleHold": 84,
+        "NoStaff": 1,
+        "Working": 1,
+        "Buffer": 1,
+        "NoOutputSpace": 245,
+        "FundedDemand": 2,
+        "FreeCarrier": 1
+      },
+      {
+        "NoInputs": 299,
+        "ExplicitSelfBallot": 9,
+        "FleetService": 1,
+        "ActiveJobOrSaleHold": 345,
+        "Buffer": 2,
+        "Working": 20,
+        "ReviewScheduled": 3,
+        "NoStaff": 3,
+        "MissingInput": 1
+      }
+    ],
+    "control": {
+      "run": "R2",
+      "shared": 502,
+      "matched": 502,
+      "fields": [
+        "produced",
+        "harvested",
+        "cityCapitalMinor",
+        "treasuryBalanceMinor",
+        "population",
+        "employed",
+        "participants",
+        "potentialCapacity",
+        "fundedVacancies"
+      ]
+    }
+  }
+}

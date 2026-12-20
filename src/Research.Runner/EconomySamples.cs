@@ -110,6 +110,8 @@ internal sealed class EconomySamples
             Unemployed = city.Unemployed,
             FundedVacancies = city.Labor.VacancyRate.Weight,
             Vacancies = city.Labor.Offers,
+            FundedJobs = _session.Engine.ResearchLabor?.Funded,
+            LaborAssessedAt = _session.Engine.ResearchLabor?.Tick,
             PotentialCapacity = state.EmploymentGroups.Sum(group => (long)group.Capacity),
             ActiveProductions = city.ActiveProductions,
             Harvested = state.Flows.Sum(flow => flow.Harvested),
