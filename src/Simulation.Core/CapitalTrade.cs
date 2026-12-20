@@ -80,10 +80,18 @@ public sealed partial class SimulationEngine
             reason: refill.Shortage ? "ImportShortage" : "");
     }
 
+    private (int Count, ILookup<string, SimulationEvent> Rows)? _importJournal;
+
     private void ValidateImportHistory(ProductionContentRules rules)
     {
-        var imports = EventsOfType("ImportPurchased").Concat(EventsOfType("ImportRestocked"))
-            .Concat(EventsOfType("ImportStockRecalled")).OrderBy(e => e.Sequence).ToLookup(e => e.ItemId);
+        var purchases = EventsOfType("ImportPurchased");
+        var shipments = EventsOfType("ImportRestocked");
+        var recalls = EventsOfType("ImportStockRecalled");
+        int count = purchases.Count + shipments.Count + recalls.Count;
+        if (!_stepping || _importJournal?.Count != count)
+            _importJournal = (count, purchases.Concat(shipments).Concat(recalls)
+                .OrderBy(e => e.Sequence).ToLookup(e => e.ItemId));
+        var imports = _importJournal.Value.Rows;
         if (imports.Any(group => !_imports.ContainsKey(group.Key))) throw new CheckpointException("UnknownImportReceipt");
         var receipts = new HashSet<string>(StringComparer.Ordinal);
         foreach (var rule in rules.Imports)

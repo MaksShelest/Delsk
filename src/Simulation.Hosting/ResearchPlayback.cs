@@ -28,7 +28,7 @@ public sealed partial class GameSession
         _researchPlayback=modifications.ToArray();_researchIndex=0;
     }
     private void RefreshResearchHash()
-    {if(_samples.Count>0 && _samples[^1].Tick==Engine.Tick)_samples[^1]=_samples[^1] with {StateHash=Engine.ComputeStateHash()};}
+    {CompleteSample();if(_samples.Count>0 && _samples[^1].Tick==Engine.Tick)_samples[^1]=_samples[^1] with {StateHash=Engine.ComputeStateHash()};}
     private void PumpResearchPlayback()
     {
         while(_researchIndex<_researchPlayback.Length)

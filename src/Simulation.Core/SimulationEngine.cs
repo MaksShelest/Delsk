@@ -553,6 +553,40 @@ public sealed partial class SimulationEngine
     internal string ComputeStateHash(WorldView world, Action<string, int>? measured = null, bool cached = true)
     {
         var options = SimulationJson.Options;
+        var payload = PrepareHash(world, cached);
+        if (cached)
+        {
+            measured?.Invoke("prepare", 0);
+            return (_hashWriter ??= new CanonicalHash()).Compute(payload, measured);
+        }
+        if (measured is null) return ScenarioValidation.Hash(payload, options);
+        measured("prepare", 0);
+        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(payload, options);
+        measured("serialize", bytes.Length);
+        string digest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes));
+        measured("sha256", 0);
+        return digest;
+    }
+
+    // Не больше одного читателя закрытых буферов. Добавление команд на следующем
+    // тике затрагивает только список ключей. Блоки меняются исключительно после барьера.
+    private Task<string>? _readingHash;
+    internal Task<string> StartSampleHash(WorldView world, Action<string,int>? measured)
+    {
+        var payload = PrepareHash(world, true);
+        measured?.Invoke("prepare", 0);
+        var writer = _hashWriter ??= new CanonicalHash();
+        writer.Prepare(payload, measured);
+        return _readingHash = Task.Run(() => writer.Digest(measured));
+    }
+
+    private object PrepareHash(WorldView world, bool cached)
+    {
+        if (_readingHash is { } reader)
+        {
+            reader.GetAwaiter().GetResult();
+            _readingHash = null;
+        }
         object payload = StatePayload(world, cached);
         if (SaveRetail() is { } retail) payload = new { Payload = payload, Retail = retail };
         if(HasGroundStorage)payload=new{Payload=payload,Storage=CaptureStorage()};
@@ -577,22 +611,11 @@ public sealed partial class SimulationEngine
                 .Select(g => LastCrewPayment(g.Id.Value)).ToArray() };
         var travel = TravelDeviation();
         if (travel is not null) payload = new { Payload = payload, Travel = travel };
-        if (cached)
-        {
-            measured?.Invoke("prepare", 0);
-            return (_hashWriter ??= new CanonicalHash()).Compute(payload, measured);
-        }
-        if (measured is null) return ScenarioValidation.Hash(payload, options);
-        measured("prepare", 0);
-        // Только для раздельного замера сериализации и SHA в профиле хоста.
-        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(payload, options);
-        measured("serialize", bytes.Length);
-        string digest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes));
-        measured("sha256", 0);
-        return digest;
+        return payload;
     }
 
-    internal object StatePayload(WorldView world, bool cached = false) => new
+    internal object StatePayload(WorldView world) => StatePayload(world, false);
+    private object StatePayload(WorldView world, bool cached) => new
     {
         Transfers = _transfers.Values.OrderBy(t=>t.Id).ToArray(), EquipmentMotionIntervals = _equipment.Values.OrderBy(e=>e.Id).Select(e=>new { e.Id,e.MovedAtTick }).ToArray(), Resources = ResourceSites(), ResourceClaims = _resourceClaims.Values.OrderBy(c => c.JobId).ToArray(), World = world, Research = ResearchModifications, CityStage = _cityStage, Support = InspectSupport(), Negotiations=InspectNegotiations(), CommandRandom = _commandRandom.State, LaborRandom = _laborRandom.State, MarketRandom = _marketRandom.State,
         MoneyHolds = _economy.Accounts.OrderBy(x => x.Key).Select(x => new { x.Key, Holds = x.Value.Holds.OrderBy(h => h.Key, StringComparer.Ordinal).ToArray() }).ToArray(),

@@ -48,11 +48,21 @@ public sealed partial class SimulationEngine
 
         public string Compute(object value, Action<string,int>? measured)
         {
+            Prepare(value, measured);
+            return Digest(measured);
+        }
+
+        public void Prepare(object value, Action<string,int>? measured)
+        {
             _buffer.ResetWrittenCount();
             _parts.Clear();
             using (var writer = new Utf8JsonWriter(_buffer, new JsonWriterOptions { Encoder = _options.Encoder }))
                 JsonSerializer.Serialize(writer, value, _options);
             measured?.Invoke("serialize", _buffer.WrittenCount + _parts.Sum(p => (p.Array?.Length ?? p.Bytes.Length) - 4));
+        }
+
+        public string Digest(Action<string,int>? measured)
+        {
             using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             int next = 0;
             foreach (var part in _parts)
