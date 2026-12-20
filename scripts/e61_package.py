@@ -17,7 +17,7 @@ def package(run, output, checkpoint_interval=None):
         dest=Path(temp)/'runs'/'cli'/'1'
         dest.mkdir(parents=True)
         for path in run.iterdir():
-            if path.is_file() and not path.is_symlink() and path.suffix in ('.json','.jsonl','.csv','.gz'):
+            if path.is_file() and not path.is_symlink() and (path.suffix in ('.json','.jsonl','.csv','.gz') or path.name=='decisions.dag.zip'):
                 (dest/path.name).hardlink_to(path)
         manifest=dest/'manifest.json'
         source=json.loads(manifest.read_bytes()) if manifest.is_file() else {}

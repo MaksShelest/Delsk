@@ -218,10 +218,14 @@ class Snapshot:
             closed = self.read('export-complete.json')
             archived = (self.meta.get('build') and 'hiring' not in job and not job.get('profile') and
                         (job.get('recordWorld') is False or job.get('recording') in ('normal', 'brief')))
-            if (archived or closed.get('controllerHistory') == 'decisions.jsonl.gz'
+            from research_decision_archive import NAME
+            if (archived or closed.get('controllerHistory') in ('decisions.jsonl.gz',NAME)
                     or 'decisions-storage.json' in (job.get('artifacts') or []) or self.prefix+'decisions-storage.json' in self.files
                     or self.prefix+'decisions.jsonl.gz' in self.files or '--compress-controller-turns' in (job.get('command') or [])):
-                expected.update(('decisions-storage.json', 'decisions.jsonl.gz', 'export-complete.json'))
+                history = NAME if job.get('indexedHistory') or closed.get('controllerHistory') == NAME else 'decisions.jsonl.gz'
+                expected.update(('decisions-storage.json',history,'export-complete.json'))
+                if closed and history == NAME and closed.get('controllerHistory') != NAME:
+                    self.record(self.prefix+'export-complete.json','не совпал формат решений',ValueError())
                 if closed and (closed.get('complete') is not True or closed.get('tick') != self.tick):
                     self.record(self.prefix+'export-complete.json', 'не подтверждена граница архива', ValueError())
         self.required = {self.prefix+name for name in expected}
@@ -322,7 +326,7 @@ class Snapshot:
                 reason = None
                 if self.live and base != self.folder/'inputs' and (base != self.root or path.name not in LIVE):
                     reason = 'изменяемый файл до закрытия попытки'
-                elif path.suffix not in ('.json', '.jsonl', '.log', '.csv') and path.name != 'decisions.jsonl.gz':
+                elif path.suffix not in ('.json', '.jsonl', '.log', '.csv') and path.name not in ('decisions.jsonl.gz','decisions.dag.zip'):
                     reason = 'неподдерживаемый формат'
                 if reason:
                     self.notes[name] = reason
@@ -419,7 +423,8 @@ class Snapshot:
                     return
                 source.seek(0)
                 try:
-                    with archive.open(name, 'w', force_zip64=True) as dst:
+                    target = zipfile.ZipInfo(name) if name.endswith(('.gz','.dag.zip')) else name
+                    with archive.open(target, 'w', force_zip64=True) as dst:
                         self.index[name] = stats | digest_copy(source, dst, self.remaining)
                 except (OSError, ValueError) as error:
                     # Отказ записи ZIP нельзя принять за пропуск исходного файла.
@@ -466,12 +471,42 @@ class Snapshot:
                                     self.notes[name] = 'после границы снимка'
                                     continue
                                 if 'payloadJson' in value:
-                                    verify_payload(value)
+                                    if value.get('formatVersion') == 4:
+                                        from research_checkpoint import pages, unpack
+                                        parts = None
+                                        if re.fullmatch(r'\d+-world\.save\.json(\.bak)?',path.name):
+                                            parts = path.with_name(path.name.removesuffix('.bak')+'.parts')
+                                        external = {}
+                                        tail = b''
+                                        for part, packed, length in pages(value,parts):
+                                            data = tail + unpack(packed,length)
+                                            check_stream(io.BytesIO(data))
+                                            tail = data[-128:]
+                                            if part:
+                                                external[part.relative_to(self.folder).as_posix()] = packed
+                                        needed = {k:v for k,v in external.items() if k not in self.index}
+                                        if (sum(map(len,needed.values())) + size > self.remaining
+                                                or len(needed)+len(self.index) >= MAX_FILES):
+                                            raise Excluded('недостаточно места для комплекта восстановления')
+                                        for filename, block in needed.items():
+                                            add(filename,io.BytesIO(block))
+                                        stats['version'] = 4
+                                    else:
+                                        verify_payload(value)
                             safe = clean(value)
+                            if safe != value and isinstance(value,dict) and 'payloadJson' in value:
+                                raise Filtered('фильтр не допускает изменение сохранения')
                             if safe != value:
                                 stats['redacted'] = True
                                 raw = encoded(safe)
                             temp.write(raw)
+                        elif path.name == 'decisions.dag.zip':
+                            if self.prefix+'export-complete.json' in self.issues:
+                                raise Excluded('не подтверждена граница архива')
+                            with path.open('rb') as source:
+                                if digest_copy(source,temp,size)['bytes'] != size:
+                                    raise Excluded('изменился размер архива')
+                            verify_index(temp,self.read('decisions-storage.json'),self.read('export-complete.json'))
                         elif path.suffix == '.gz':
                             if self.prefix+'export-complete.json' in self.issues:
                                 raise Excluded('не подтверждена граница архива')
@@ -514,7 +549,7 @@ class Snapshot:
                     if error.errno == errno.ENOSPC:
                         raise PackageError(name) from error
                     self.record(name, 'файл недоступен для чтения', error)
-                except (ValueError, IndexError, csv.Error, RecursionError) as error:
+                except (ValueError, IndexError, KeyError, TypeError, zipfile.BadZipFile, csv.Error, RecursionError) as error:
                     self.record(name, 'ошибка формата или превышен лимит чтения', error)
             # Необязательные журналы и пропущенные служебные файлы видны в excluded.
             # Предупреждение о результате опыта не делает пакет данных неполным.
@@ -768,7 +803,9 @@ def economic_package(s, stream, progress=lambda stage: None):
         coverage=boundaries(s,diag,last_sample)
         coverage['industryState']='ready' if analysis.get('industrial') else 'inconsistent' if diag.get('industrial') else 'missing'
         data('performance-diagnostics.json',dict(coverage=coverage, version=2,
+             recording=s.job.get('recording'), history=s.read('decisions-storage.json') if s.prefix+'decisions-storage.json' in s.files else None,
              totals={k:s.progress.get(k) for k in ('phases','scale','gc','allocatedBytes','checkpointSeconds',
+                'checkpointBytes','checkpointTick','checkpointMs','dataBytes','workerLimit','pipelineHashes','indexedHistory','workingSetBytes','peakWorkingSetBytes',
                 'simulationSeconds','serviceSeconds','modelWaitSeconds','exportSeconds','pauseSeconds')},
              note='Фазы вложены и могут выполняться параллельно. Скорость по времени симуляции. '
                   'Размеры и счётчики истории на конец интервала. Пустое поле означает отсутствие измерения.'))
@@ -799,6 +836,33 @@ class Filtered(Excluded):
 
 class PackageError(RuntimeError):
     pass
+
+
+def verify_index(stream,storage,closed):
+    from research_decision_archive import verify_archive, NAME, LIMIT as PAGE_LIMIT
+    verify_archive(stream,storage)
+    if closed.get('controllerHistory') != NAME or closed.get('controllerDecisionTurns') != storage['turns']:
+        raise Excluded('граница решений не совпала с описанием архива')
+    with zipfile.ZipFile(stream) as archive:
+        entries = archive.infolist()
+        if sum(item.file_size for item in entries) > MAX_BYTES or any(item.file_size > PAGE_LIMIT for item in entries):
+            raise Excluded('превышен лимит распакованного журнала')
+        index = json.loads(archive.read('index.json'))
+        if (index['version'] != 1 or len(index['rows']) != storage['turns']
+                or not 0 <= index['nodes'] <= 8_000_000 or len(index['rows']) > 2_000_000
+                or index['nodePage'] != 2048 or index['turnPage'] != 128):
+            raise Excluded('неизвестный индекс решений')
+        wanted = {'index.json'}
+        for name,n,k in [('turns',storage['turns'],128),('nodes',index['nodes'],2048)]:
+            wanted.update(f'{name}/{i}' for i in range((n+k-1)//k))
+        if len(entries) != len(wanted) or set(archive.namelist()) != wanted:
+            raise Excluded('неполный или неоднозначный архив решений')
+        for item in entries:
+            with archive.open(item) as page:
+                check_stream(page)
+            if item.filename.startswith('turns/'):
+                for turn in json.loads(archive.read(item)):
+                    check_stream(io.BytesIO(turn['metadata'].encode()))
 
 
 def verify_payload(value):

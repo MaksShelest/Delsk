@@ -3,6 +3,7 @@ from functools import lru_cache
 import gzip
 import json
 
+from research_decision_archive import NAME, MetadataStream
 from research_actor import export_lines
 from research_city_report import ident, load_json
 
@@ -74,7 +75,7 @@ def history(folder, actor, first=0, last=1_000_000, cursor=0, mode='', search=''
         raise ValueError('Недопустимый фильтр истории решений')
     names = ['decisions.jsonl', 'live-decisions.jsonl', 'model-decisions.jsonl']
     if (folder/'decisions-storage.json').is_file() and not (folder/'decisions-storage.json').is_symlink():
-        names.insert(1, 'decisions.jsonl.gz')
+        names[1:1] = [NAME, 'decisions.jsonl.gz']
     source = next((folder/name for name in names if (folder/name).is_file() and not (folder/name).is_symlink()), None)
     if source is None:
         return dict(rows=[], nextCursor=0, hasMore=False, source=None)
@@ -84,12 +85,13 @@ def history(folder, actor, first=0, last=1_000_000, cursor=0, mode='', search=''
     rows = []
     search = search.casefold()
     open_stream = gzip.open if source.suffix == '.gz' else open
-    with open_stream(source, 'rb') as stream:
+    indexed = source.name == NAME
+    with (MetadataStream(source,actor,first,last,detail) if indexed else open_stream(source,'rb')) as stream:
         stream.seek(cursor)
         reached_end = False
         for _ in range(1 if detail else 1200):
             offset = stream.tell()
-            if offset-cursor >= 32 * 1024 * 1024:
+            if not indexed and offset-cursor >= 32 * 1024 * 1024:
                 break
             raw = stream.readline()
             if not raw.endswith(b'\n'):
@@ -117,7 +119,7 @@ def history(folder, actor, first=0, last=1_000_000, cursor=0, mode='', search=''
                 continue
             if detail:
                 choice = row.get('decision') or {}
-                item.update(actionDetails=choice.get('actions', []), alternatives=choice.get('candidates'), feedback=row.get('feedback', []))
+                item.update(indexed=indexed, actionDetails=choice.get('actions', []), alternatives=choice.get('candidates'), feedback=row.get('feedback', []))
                 scopes = (*reversed(ancestors), (folder, 1_000_001))
                 item['model'] = model_details(trace, scopes) if trace else None
                 item['candidateTrace'] = []

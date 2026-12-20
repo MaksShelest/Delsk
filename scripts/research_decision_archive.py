@@ -4,6 +4,7 @@ from collections import OrderedDict
 import gzip
 import hashlib
 import json
+import re
 from pathlib import Path
 import zipfile
 
@@ -17,7 +18,22 @@ def quoted(name):
     text = json.dumps(name, ensure_ascii=True)
     for symbol in "<>&'+`":
         text = text.replace(symbol, f'\\u{ord(symbol):04X}')
-    return text.encode()
+    text = text.replace(r'\"', r'\u0022')
+    return re.sub(r'\\u[0-9a-f]{4}', lambda m: m[0][:2]+m[0][2:].upper(),text).encode()
+
+
+def verify_archive(stream, storage):
+    import hmac
+    if (storage.get('version') != 2 or storage.get('format') != 'indexed-dag'
+            or stream.seek(0, 2) != storage.get('compressedBytes')):
+        raise ValueError('Неверный формат или размер архива решений')
+    stream.seek(0)
+    digest = hashlib.sha256()
+    for block in iter(lambda:stream.read(MIB), b''):
+        digest.update(block)
+    if not hmac.compare_digest(digest.hexdigest(), str(storage.get('archiveSha256'))):
+        raise ValueError('Не совпала контрольная сумма архива решений')
+    stream.seek(0)
 
 
 class Archive:
@@ -30,6 +46,12 @@ class Archive:
     def __enter__(self):
         if self.path.is_symlink() or self.path.stat().st_size > 1024*MIB:
             raise ValueError('Некорректный архив решений')
+        marker = self.path.with_name('decisions-storage.json')
+        if marker.is_symlink() or marker.stat().st_size > MIB:
+            raise ValueError('Некорректное описание журнала')
+        storage = json.loads(marker.read_bytes())
+        with self.path.open('rb') as source:
+            verify_archive(source,storage)
         self.file = zipfile.ZipFile(self.path)
         try:
             self.index = self._read('index.json')
@@ -39,6 +61,8 @@ class Archive:
                     or len(index['rows']) > 2_000_000):
                 raise ValueError('Неизвестный формат индекса')
             self.rows = index['rows']
+            if len(self.rows) != storage['turns']:
+                raise ValueError('Число решений не совпадает с индексом')
             self.fields = [quoted(k) + b':' for k in index['fields']]
             self.shapes = [[quoted(k) + b':' for k in names] for names in index['shapes']]
             return self
@@ -113,6 +137,9 @@ class Archive:
                 yield i
 
     def line(self, i, observation=True):
+        return b''.join(self.chunks(i,observation))
+
+    def chunks(self, i, observation=True, measure=None):
         if not 0 <= i < len(self.rows):
             raise ValueError('Запись решения отсутствует')
         entry = self._entry('turns', i)
@@ -121,20 +148,54 @@ class Archive:
         if [row['tick'],row['actor']['value']] != self.rows[i] or len(self.fields) != len(entry['roots']):
             raise ValueError('Индекс решения не совпадает с записью')
         if observation:
-            parts = []
+            key = b'"observation":null'
+            if meta.count(key) != 1:
+                raise ValueError('Отсутствует место для наблюдения')
+            head, tail = meta.split(key)
+            yield head + b'"observation":{'
             size = len(meta)
-            for name, root in zip(self.fields,entry['roots']):
+            comma = b''
+            for pos,(name,root) in enumerate(zip(self.fields,entry['roots'])):
                 if root != -1:
                     value = self._render(root)
                     size += len(name) + len(value) + 1
                     if size > LIMIT:
                         raise ValueError('Превышен размер решения')
-                    parts.append(name + value)
-            key = b'"observation":null'
-            if meta.count(key) != 1:
-                raise ValueError('Отсутствует место для наблюдения')
-            meta = meta.replace(key, b'"observation":{' + b','.join(parts) + b'}', 1)
-        return meta + self.index['newline'].encode()
+                    if measure is not None:
+                        measure(pos,root,len(value))
+                    yield comma + name
+                    yield value
+                    comma = b','
+            yield b'}' + tail
+        else:
+            yield meta
+        yield self.index['newline'].encode()
+
+
+class MetadataStream(Archive):
+    """Курсор в индексированном журнале измеряется номерами ходов."""
+    def __init__(self,path, actor=None, first=0, last=1_000_000, detail=False):
+        super().__init__(path)
+        self.actor, self.first, self.last, self.detail = actor, first, last, detail
+
+    def seek(self, cursor):
+        self.items = self.find(self.actor,self.first,self.last,cursor)
+        self.current = next(self.items,None)
+        if self.detail and self.current != cursor:
+            raise ValueError('Запись решения отсутствует')
+
+    def tell(self):
+        return len(self.rows) if self.current is None else self.current
+
+    def peek(self, _):
+        return self.current is not None
+
+    def readline(self, *_):
+        if self.current is None:
+            return b''
+        line = self.line(self.current, observation=False)
+        self.current = next(self.items,None)
+        return line
 
 
 def records(folder, actor=None, first=0, last=1_000_000):

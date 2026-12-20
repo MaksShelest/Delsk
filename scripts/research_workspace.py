@@ -229,7 +229,7 @@ class Workspace:
         if not parts or any(part in ('', '..') or part.endswith(':') for part in parts):
             raise ValueError('Неизвестный файл опыта')
         path=base.joinpath(*parts)
-        supported = path.suffix in ('.json','.jsonl','.csv','.log') or download and path.name == 'decisions.jsonl.gz'
+        supported = path.suffix in ('.json','.jsonl','.csv','.log') or download and path.name in ('decisions.jsonl.gz','decisions.dag.zip')
         if not supported or not path.resolve().is_relative_to(base) or path.is_symlink() or not path.is_file():
             raise ValueError('Неизвестный файл опыта')
         return path
@@ -350,9 +350,11 @@ class Workspace:
             except ValueError: return None
         file = artifact(name)
         if file is None and name == 'decisions.jsonl' and (marker := artifact('decisions-storage.json')):
-            compressed = marker.with_name('decisions.jsonl.gz')
-            if not compressed.is_symlink() and compressed.is_file():
-                file = compressed
+            for archive in ('decisions.dag.zip','decisions.jsonl.gz'):
+                compressed = marker.with_name(archive)
+                if not compressed.is_symlink() and compressed.is_file():
+                    file = compressed
+                    break
         if file is None:
             return dict(rows=[],sourceRows=0,horizon=None,metric=metric,source=name)
         stat=file.stat()
@@ -446,18 +448,27 @@ class Workspace:
             try: parent=self.file(key,prefix+'/decisions-storage.json').parent
             except ValueError: pass
             else:
-                candidate=parent/'decisions.jsonl.gz'
-                if candidate.is_file() and not candidate.is_symlink():path=candidate;compressed=True
+                for archive in ('decisions.dag.zip','decisions.jsonl.gz'):
+                    candidate=parent/archive
+                    if candidate.is_file() and not candidate.is_symlink():
+                        path=candidate
+                        compressed=True
+                        break
         if path is None:return dict(rows=[],nextCursor=0,hasMore=False)
         rows=[]
-        with (gzip.open(path,'rb') if compressed else path.open('rb')) as stream:
+        from research_decision_archive import MetadataStream, NAME
+        if path.name == NAME:
+            reader = MetadataStream(path,int(actor) if actor else None,int(tick) if tick else 0,int(tick) if tick else 1_000_000)
+        else:
+            reader = gzip.open(path,'rb') if compressed else path.open('rb')
+        with reader as stream:
             stream.seek(max(0,int(cursor)))
             for _ in range(1000):
                 raw=stream.readline(2*1024*1024)
                 if not raw:break
                 if not raw.endswith(b'\n'):break
                 row=json.loads(raw)
-                if len(raw) > 8192:
+                if len(raw) > 8192 or path.name == NAME:
                     decision=row.get('decision') if isinstance(row.get('decision'), dict) else {}
                     actions=decision.get('actions') if isinstance(decision.get('actions'), list) else []
                     row=dict(tick=row.get('tick'), actor=row.get('actor', row.get('actorId')),

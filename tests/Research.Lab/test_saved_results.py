@@ -80,6 +80,62 @@ class SavedResultsTests(unittest.TestCase):
         self.assertNotIn('HIDDEN', str(record)+str(result))
         return record
 
+    def test_indexed_turn_export_actor_and_closed_archive(self):
+        from research_decision_archive import NAME
+        from research_decisions import history
+        path = self.run/NAME
+        def row(actor,root):
+            data = dict(tick=42,actor=dict(value=actor),observation=None,feedback=[],commandIds=[],
+                        decision=dict(goal='G',actions=[],modelTrace=None))
+            return dict(metadata=json.dumps(data,separators=(',',':')),roots=[root])
+        with zipfile.ZipFile(path,'w') as archive:
+            archive.writestr('index.json',json.dumps(dict(version=1,nodePage=2048,turnPage=128,rows=[[42,1],[42,2]],
+                                                           fields=['balance'],shapes=[],nodes=2,newline='\n')))
+            archive.writestr('nodes/0',json.dumps([dict(kind=0,json='7'),dict(kind=0,json='9')]))
+            archive.writestr('turns/0',json.dumps([row(1,0),row(2,1)]))
+        storage = dict(version=2,format='indexed-dag',compressedBytes=path.stat().st_size,
+                       archiveSha256=hashlib.sha256(path.read_bytes()).hexdigest(),turns=2)
+        write(self.run/'decisions-storage.json',storage)
+        write(self.run/'export-complete.json',dict(complete=True,tick=100,controllerDecisionTurns=2,controllerHistory=NAME))
+        self.assertEqual(1,history(self.run,2,first=42,last=42)['rows'][0]['offset'])
+        self.assertFalse(history(self.run,2,first=43)['rows'])
+        self.assertTrue(history(self.run,2,cursor=1,detail=True)['indexed'])
+        with self.assertRaises(ValueError):
+            history(self.run,1,cursor=1,detail=True)
+        url = self.url+'/api/decision-export?id=study&job=second&attempt=1&cursor=1&actor='
+        with urlopen(Request(url+'2',headers={'X-Lab-Token':self.token}),timeout=5) as response:
+            self.assertEqual({'balance':9},json.loads(response.read())['observation'])
+        with self.assertRaises(HTTPError):
+            urlopen(Request(url+'1',headers={'X-Lab-Token':self.token}),timeout=5)
+        entry = 'runs/second/1/'+NAME
+        self.assertEqual(path.read_bytes(),self.get('/api/analysis.zip')[entry])
+        storage['archiveSha256']='a'*64
+        write(self.run/'decisions-storage.json',storage)
+        self.assertNotIn(entry,self.get('/api/analysis.zip'))
+        with self.assertRaises(ValueError):
+            history(self.run,1)
+
+    def test_external_checkpoint_transfers_required_pages_and_detects_corruption(self):
+        from research_lab import verified_tick
+        path = self.run.with_name('1-world.save.json')
+        directory = path.with_name(path.name+'.parts')
+        directory.mkdir()
+        data = gzip.compress(b'{"tick":100}')
+        digest = hashlib.sha256(data).hexdigest()
+        page = directory/(digest+'.gz')
+        page.write_bytes(data)
+        index = json.dumps([dict(sha256=digest,bytes=len(data),plain=12)])
+        write(path,dict(formatVersion=4,payloadJson=index,sha256=hashlib.sha256(index.encode()).hexdigest()))
+        proof = dict(recoveryFile=dict(tick=100,bytes=path.stat().st_size,pageBytes=len(data),
+                                       sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
+        self.assertEqual(100,verified_tick(self.run,proof,[path]))
+        package = self.get('/api/analysis.zip')
+        self.assertEqual(data,package['runs/second/'+directory.name+'/'+page.name])
+        self.assertEqual(path.read_bytes(),package['runs/second/'+path.name])
+        page.write_bytes(bytes(len(data)))
+        self.assertIsNone(verified_tick(self.run,proof,[path]))
+        self.assertNotIn('runs/second/'+path.name,self.get('/api/analysis.zip'))
+
     def test_selected_job_and_attempt_only(self):
         before = self.sources()
         for job, number, tick in [('first', 2, 100), ('first', 1, 25), ('second', 1, 100)]:

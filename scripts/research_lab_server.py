@@ -322,6 +322,15 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                                                        q.get('last',1_000_000), q.get('view','cumulative'))
                     return self.send(200, result | {'aggregationMs': (time.monotonic()-start)*1000})
                 if path=='/api/actor':return self.send(200,lab.views.actor(q['id'],q['job'],q['attempt'],q['actor']))
+                if path=='/api/decision-export':
+                    from research_decision_archive import Archive, NAME
+                    prefix = lab.views.attempt(q['id'],q['job'],q['attempt'])
+                    source = lab.views.file(q['id'],prefix+'/'+NAME,download=True)
+                    cursor, actor = int(q['cursor']), int(q['actor'])
+                    with Archive(source) as archive:
+                        if not 0 <= cursor < len(archive.rows) or archive.rows[cursor][1] != actor:
+                            raise ValueError('Запись не принадлежит выбранному участнику')
+                        return self.send(200,archive.line(cursor),'application/octet-stream')
                 if path=='/api/decisions':
                     return self.send(200,lab.views.decision_history(q['id'],q['job'],q['attempt'],q['actor'],
                         q.get('first',0),q.get('last',1_000_000),q.get('cursor',0),q.get('mode',''),q.get('search',''),q.get('detail')=='true'))

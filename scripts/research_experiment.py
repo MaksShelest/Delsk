@@ -27,7 +27,7 @@ from research_statistics import METHOD, METHOD_NOTES, describe, mean_interval, p
 SAMARA = timezone(timedelta(hours=4))
 HUMAN = 1
 KEEP_RUN = ('summary.json', 'public-economy.json', 'manifest.json', 'metrics.csv', 'metrics-format.json', 'run-progress.json', 'economy-samples.jsonl', 'measurement.json', 'economy-diagnostics.json')
-SKIP_RUN = ('decisions.jsonl', 'decisions.jsonl.gz', 'events.jsonl', 'world-frames.jsonl', 'world-index.jsonl', 'ledger.jsonl')
+SKIP_RUN = ('decisions.jsonl', 'decisions.jsonl.gz', 'decisions.dag.zip', 'events.jsonl', 'world-frames.jsonl', 'world-index.jsonl', 'ledger.jsonl')
 
 
 def _metric(**kwargs):

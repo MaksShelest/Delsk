@@ -6,6 +6,8 @@ internal static class RunFault
     // Не продолжаем симуляцию при нарушении инвариантов восстановленного мира.
     internal static bool IsStorageFault(Exception ex) => ex is IOException or UnauthorizedAccessException ||
         ex is CheckpointException { ReasonCode:"CheckpointTooLarge" or "CheckpointValueTooLarge" or
+            "MissingCheckpointPage" or "MissingCheckpointPages" or "CheckpointPageChecksumMismatch" or
+            "InvalidCheckpointPages" or "InvalidCheckpointPage" or "InvalidCheckpointPageSize" or
             "CheckpointChecksumMismatch" or "InvalidCompressedCheckpoint" or "InvalidCheckpointJson" };
 
     // Только имена методов и типы, без входных строк, путей и запросов моделей.

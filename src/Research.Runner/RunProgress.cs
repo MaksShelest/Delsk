@@ -231,7 +231,7 @@ internal sealed class RunProgress : IDisposable
                 LohBytes=GC.GetGCMemoryInfo().GenerationInfo.Length>3 ? GC.GetGCMemoryInfo().GenerationInfo[3].SizeAfterBytes : (long?)null },
             CheckpointFault = _checkpointFault,
             DataBytes = new { Samples = Size("economy-samples.jsonl"), Frames = Size("world-frames.jsonl"),
-                Decisions = Size("decisions.dag.zip") ?? Size("decisions.jsonl.gz") ?? Size("decisions.jsonl") ?? Size("live-decisions.jsonl"), Events = Size("live-events.jsonl") },
+                Decisions = Size("decisions.dag.zip") ?? Size("decisions.jsonl.gz") ?? Size("decisions.jsonl") ?? Size("live-decisions.jsonl"), Events = Size("events.jsonl") ?? Size("live-events.jsonl"), Ledger = Size("ledger.jsonl"), Commands = Size("commands.jsonl") },
             Decisions = new { Requests = _requests, Resolved = _resolved, ValidIntents = _valid,
                 RevalidatedSelections = _selected, AppliedDecisions = _applied, Fallbacks = _resolved - _selected,
                 FallbackReasons = _fallback },

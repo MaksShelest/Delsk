@@ -265,6 +265,7 @@ try
             invariantMark=session.Measurements.Start();
         };
     }
+    else if (indexed) session.Measurements = new SessionMeasurements();
     bool observe=options.GetValueOrDefault("--research")=="true";
     bool waitForModel=options.GetValueOrDefault("--model-wait")=="true";
     long? measurementTick = options.TryGetValue("--measurement-tick", out var rawMeasurement)

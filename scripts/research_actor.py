@@ -38,8 +38,13 @@ def category(reason, incoming):
 def export_lines(folder, name):
     path = folder / name
     compressed = path.with_suffix(path.suffix + '.gz')
-    if path.is_file() and not path.is_symlink():
+    if name != 'decisions.dag.zip' and path.is_file() and not path.is_symlink():
         yield from stream_jsonl(path)
+    elif name in ('decisions.dag.zip','decisions.jsonl') and (folder/'decisions.dag.zip').is_file():
+        from research_decision_archive import Archive, NAME
+        with Archive(folder/NAME) as archive:
+            for i in archive.find():
+                yield json.loads(archive.line(i,observation=False))
     elif compressed.is_file() and not compressed.is_symlink():
         with gzip.open(compressed, 'rt', encoding='utf-8') as stream:
             for line in stream:
