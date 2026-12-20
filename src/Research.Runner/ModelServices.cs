@@ -120,7 +120,7 @@ internal sealed class ModelServices : IAsyncDisposable
     {
         var config = AutonomousRun.ReadConfiguration(definition, controllers, ordinary);
         Setup(options, config.Npcs.Select(p => p.ActorId).ToArray(), safety);
-        if (config.Npcs.Any(n => config.Generations?.GetValueOrDefault(n.ActorId)=="V2" &&
+        if (config.Npcs.Any(n => EntrepreneurController.IsEntrepreneur(config.Generations?.GetValueOrDefault(n.ActorId)) &&
             (_config.HybridActors==null || _config.HybridActors.Contains(n.ActorId))))
             throw new ArgumentException("Для гибридного управления выберите V1");
         var advisory = AdvisoryConfiguration;

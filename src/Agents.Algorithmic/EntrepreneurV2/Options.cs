@@ -28,7 +28,7 @@ internal static class Execution
         from==location ? [a] : [new(ActionKind.MoveTo,Target:location),a];
 }
 
-internal sealed class Options(Business b,Action<AlgorithmicController.ResearchDecision>? trace)
+internal sealed partial class Options(Business b,Action<AlgorithmicController.ResearchDecision>? trace)
 {
     private sealed record Choice(Intent Plan,long Score);
     private readonly List<Choice> choices = [];
@@ -53,7 +53,7 @@ internal sealed class Options(Business b,Action<AlgorithmicController.ResearchDe
         { Exclude(goal,"RetryLater",line); return; }
         if (cost>b.Cash) { Exclude(goal,"NoCash",line,b.Cash,cost); return; }
         if (duration<0 || duration>1000000) { Exclude(goal,"Unreachable",line); return; }
-        long net = benefit*(100-risk)/100-cost;
+        long net = checked((long)((Int128)benefit*(100-risk)/100))-cost;
         if (net<=0 || weight==0) { Exclude(goal,"InsufficientReturn",line,net,1); return; }
         long age = line?.Stalled ?? 0;
         // Выгода на занятый такт. Длительность простоя усиливает срочность, но не делает убыток выгодным.
@@ -65,15 +65,60 @@ internal sealed class Options(Business b,Action<AlgorithmicController.ResearchDe
         trace?.Invoke(new(b.Tick,b.Actor,"Candidate",goal,why,score,steps.Length,plant,available,need,steps[0].Kind.ToString()));
     }
 
+    // Дополнительная реализация только в отдельной исследовательской сборке.
+    partial void Study(Business business,ref Choice[] ranked);
+    internal Action<string,bool>? Measure { get; set; }
+    private Choice[] Plan(Choice[] ranked,PlannerStats stats)
+    {
+        stats.Calls++;
+        if (ranked.Length==0 || ranked[0].Plan.Goal!="HaulOutput") return ranked;
+        var original=ranked[0];
+        var sources=choices.Where(c=>OrderPlanner.IsSupply(c.Plan,original.Plan))
+            .OrderByDescending(c=>c.Score).ThenBy(c=>c.Plan.Key,StringComparer.Ordinal).Take(3).ToArray();
+        if (sources.Length==0) return ranked;
+        var supply=sources[0];
+        Measure?.Invoke("conflict",true);
+        var comparison=OrderPlanner.Compare(b,original.Plan,supply.Plan,true);
+        // Второй путь только с тем же ресурсом и объёмом. При равенстве сохраняем первый.
+        int compared=1;
+        foreach (var other in sources.Skip(1))
+        {
+            if (other.Plan.Details.Item!=supply.Plan.Details.Item || other.Plan.Goal!=supply.Plan.Goal ||
+                other.Plan.Steps[^1].Quantity!=supply.Plan.Steps[^1].Quantity) continue;
+            compared++;
+            var alternative=OrderPlanner.Compare(b,original.Plan,other.Plan,true);
+            if (alternative.Selected!="P2" || comparison.Selected=="P0" ||
+                alternative.Second.Downside<comparison.Chosen.Downside ||
+                OrderPlanner.Prefer(comparison.Chosen,alternative.Second)!="P2") continue;
+            supply=other;
+            comparison=alternative;
+        }
+        comparison=comparison with {Sources=compared};
+        stats.Record(b,comparison);
+        Measure?.Invoke("conflict",false);
+        if (comparison.Selected=="P2") return [supply,..ranked.Where(x=>x!=supply).Take(3)];
+        if (comparison.Selected=="P3")
+        {
+            var wait=original.Plan with {Goal="WaitForBatch",Steps=[],
+                Details=original.Plan.Details with {Constraint="BatchDue"}};
+            return [new(wait,0),..ranked.Take(3)];
+        }
+        return ranked;
+    }
+
     internal (Intent,ImmutableArray<UtilityScore>) Select(long next)
     {
         b.Memory.Options+=choices.Count;
         b.Memory.Decisions++;
         var ranked = choices.OrderByDescending(c=>c.Score).ThenBy(c=>c.Plan.Key,StringComparer.Ordinal).Take(4).ToArray();
+        Study(b,ref ranked);
+        if (b.Memory.Economy is {Planning:true} economy) ranked=Plan(ranked,economy.Stats);
         var scores = ranked.Select(c=>new UtilityScore(c.Plan.Goal,c.Plan.Details.Constraint,c.Score,c.Plan.Steps.Length)).ToImmutableArray();
         if (ranked.Length>0)
         {
             var p=ranked[0].Plan;
+            if (b.Memory.Economy?.Stats.Last is {} comparison && comparison.Tick==b.Tick)
+                p=p with { Details=p.Details with {Review="E631 "+System.Text.Json.JsonSerializer.Serialize(comparison,SimulationJson.Options)} };
             trace?.Invoke(new(b.Tick,b.Actor,"Chosen",p.Goal,p.Details.Constraint,ranked[0].Score,p.Steps.Length,p.Details.Plant));
             return (p with { Details=p.Details with { Options=choices.Count,Excluded=[..exclusions] } },scores);
         }

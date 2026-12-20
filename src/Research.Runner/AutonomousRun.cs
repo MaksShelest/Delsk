@@ -27,16 +27,17 @@ internal static class AutonomousRun
             if (config.Npcs.Any(n => !scenario.ResourceNodes.Any(r => r.ItemId == n.PreferredInput)))
                 throw new ArgumentException("Preferred input unavailable on map");
         }
-        if (!algorithmicHuman && config.Generations?.GetValueOrDefault(config.HumanActorId) == "V2")
+        if (!algorithmicHuman && EntrepreneurController.IsEntrepreneur(config.Generations?.GetValueOrDefault(config.HumanActorId)))
             throw new ArgumentException("V2 requires an algorithmic player");
         IController Create(ControllerSettings settings)
         {
             var n = settings with { HumanActorId = config.HumanActorId };
-            if (config.Generations?.GetValueOrDefault(n.ActorId) == "V2")
+            var generation=config.Generations?.GetValueOrDefault(n.ActorId);
+            if (EntrepreneurController.IsEntrepreneur(generation))
             {
                 if (config.ResearchActors?.Any(a => a.ActorId == n.ActorId && a.Template == "Medium+LLM") == true)
                     throw new ArgumentException("Hybrid V1 requires the classic controller");
-                return new EntrepreneurController(n);
+                return new EntrepreneurController(n,generation!);
             }
             var classic = new AlgorithmicController(n, AlgorithmicController.RuntimeSeed(scenario.Seed, n.ActorId),
                 scenario.Participants.Select(p => p.Id));

@@ -51,6 +51,7 @@ internal sealed class Business
     internal bool Preparing(Line l) => O.Development?.Preparing.Contains(l.Id)==true;
     internal long Expense(RecipeDefinition r, long wage, int level, long price)
     {
+        if (Memory.Economy!=null) return Economics.Quote(this,r,wage,level,price*r.OutputQuantity,0,0,0).Cost;
         long cost = WorkshopRules.Payroll(O.Economics?.Workshops,Math.Max(1,wage),r.RequiredStaff*r.FullStaffTicks)
             + r.EnergyPerBatchMinor;
         if (O.Economics?.Industry is not {} p) return cost;

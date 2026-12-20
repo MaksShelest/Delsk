@@ -11,11 +11,17 @@ internal sealed record Project(long Plant, string Goal, string Item, long Cost, 
     long CashChange = 0, string Status = "Pending", string Model = "", long ActualCost = 0,
     long BaselineBatches = 0, long Batches = 0, long BusyBefore = 0, long BusyAfter = 0, long Requested = 0,
     long Asset = 0, long Deployed = 0, long Useful = 0, long PaidAfterUse = 0, int InitialLevel = 0,
-    int InitialLines = 0);
+    int InitialLines = 0)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ProjectEvidence? Evidence { get; init; }
+}
 internal sealed record Proposal(long Plant, string Goal, string Product, string Model, Cell? Site,
     long Cost, long Benefit, long Horizon, int Risk);
 internal sealed partial class BusinessMemory
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public EconomicHistory? Economy { get; set; }
     public const int Limit = 128;
     public List<Progress> Processes { get; init; } = [];
     public List<Failure> Failures { get; init; } = [];
@@ -60,10 +66,12 @@ internal sealed partial class BusinessMemory
     {
         if (ReceiptTick >= o.Tick) return;
         ReceiptTick = o.Tick;
+        Economy?.Observe(o,this);
         if (o.Participant.Busy) BusyTicks++;
         for (int i=0;i<Investments.Count;i++)
         {
             var p=Investments[i];
+            if (Economy!=null) continue;
             if (p.Status!="Ordered")
             {
                 if (p.Useful==0 && p.Status!="NotAllocated") ObserveUse(o,p,i);
@@ -96,6 +104,7 @@ internal sealed partial class BusinessMemory
                 var old = Sales[index];
                 Sales[index] = old with { Units = old.Units + payment.Quantity, Minor = old.Minor + payment.Minor };
             }
+            if (Economy!=null) continue;
             for (int i = 0; i < Investments.Count; i++)
             {
                 var p = Investments[i];
@@ -177,6 +186,7 @@ internal sealed partial class BusinessMemory
 
     internal void Assess(ControllerObservation o)
     {
+        if (Economy!=null) return;
         for (int i = 0; i < Investments.Count; i++)
         {
             var p = Investments[i];

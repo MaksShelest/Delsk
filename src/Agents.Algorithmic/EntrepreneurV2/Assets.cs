@@ -161,13 +161,32 @@ internal static class Assets
             Status:p.Model==""?"Pending":"Ordered", Model:p.Model, BaselineBatches:l.Plant.CompletedBatches,
             BusyBefore:b.Memory.BusyTicks, Requested:b.Tick, InitialLevel:l.Plant.Level,
             InitialLines:l.Plant.Workshops.Length);
+        if (b.Memory.Economy!=null)
+        {
+            var shop=p.Goal=="UpgradeShop" ? o.Buildings.Single(x=>x.Id==steps[^1].Building) : null;
+            project=project with {InitialLevel=shop?.Level??l.Plant.Level, Asset=shop?.Id.Value??0,
+                Evidence=ProjectEvidence.Start(b,l,shop), Requested=-1};
+        }
         // Сопоставляем сроки окупаемости, а не весь будущий поток с одной поездкой.
         // Капитальная операция занимает владельца только при оформлении и вводе.
         // Сравниваем долю результата за рабочее окно с ближайшей ручной альтернативой.
         long setup=steps.Length*b.Settings.DecisionIntervalTicks+
             (p.Site is {} site ? b.Travel(l.Input.Position,site) : 0);
-        long equivalent=(setup+10)*p.Horizon/Math.Max(1,10*b.Settings.WageReviewTicks)-10;
-        if (b.Preparing(l)) equivalent=setup;
+        long equivalent;
+        if (b.Memory.Economy!=null)
+        {
+            // Доход проекта уже за вычетом эксплуатации. Сравнение по темпу возврата
+            // на горизонте проекта, без связи с периодичностью кадровых решений.
+            long delay=Economics.Commissioning(b,p,steps,setup);
+            p=p with { Benefit=Economics.InvestmentBenefit(p,delay) };
+            equivalent=Math.Max(1,p.Horizon-10);
+            project=project with { Forecast=p.Benefit };
+        }
+        else
+        {
+            equivalent=(setup+10)*p.Horizon/Math.Max(1,10*b.Settings.WageReviewTicks)-10;
+            if (b.Preparing(l)) equivalent=setup;
+        }
         if (p.Model!="" && b.Bag.OccupiedVolume>0 && o.Retail==null) return;
         options.Add(l,p.Goal,"PositiveReturn",p.Product,p.Cost,b.Cash-b.Reserve,p.Benefit,p.Cost,Math.Max(1,equivalent),p.Risk,steps,
             weight:weight,project:committing ? project : null);

@@ -117,8 +117,17 @@ internal static class Strategy
         long lines=b.Lines.Count(x=>x.Product==l.Product);
         long paid=l.Paid/lines;
         long observed=Math.Min(Math.Max(250,b.Tick),b.Tick%250+750);
+        if (m.Economy is {} ledger) observed=Math.Max(1,ledger.Exposure(b.Tick));
         long batches=paid*horizon/(observed*r.OutputQuantity);
+        // Публичный остаток — одна волна. Продолжение подтверждает лишь собственный темп.
+        long Demand(long units) => m.Economy==null ? units*horizon/(300*r.OutputQuantity)
+            : units/r.OutputQuantity+(m.Economy.Markets.Count(x=>x.Item==l.Product && x.Offered>0 && x.Units>0 && x.Period>=b.Tick/250-3 && x.Period<b.Tick/250)>=2 ? batches : 0);
         long margin=l.Margin;
+        if (m.Economy!=null && l.Paid>0)
+        {
+            long price=Math.Min(l.Price,m.Paid(l.Product,b.Tick).Minor/l.Paid);
+            margin=price*r.OutputQuantity-b.Expense(r,l.Group?.WageMinor??b.Settings.BaseWageMinor,l.Plant.Level,price);
+        }
         int risk=b.Settings.Difficulty==NpcDifficulty.Easy ? 35 : 20;
         if (m.Investments.Any(p=>p.Plant==l.Id && p.Status=="BelowBaseline")) risk+=20;
         void Consider(string goal,long cost,long gain,string model="",Cell? site=null)
@@ -179,7 +188,7 @@ internal static class Strategy
                     long sell=Flow.Ceil(sale*r.OutputQuantity*b.Volume(l.Product),b.Bag.Capacity);
                     long freed=part.Quantity*o.Map.HarvestTicksPerUnit;
                     long attainable=Math.Min(yield/part.Quantity,(horizon-setup)/Math.Max(r.FullStaffTicks,haul+sell));
-                    long demand=Math.Max(0,l.Buyers-l.Held)*horizon/(300*r.OutputQuantity);
+                    long demand=Demand(Math.Max(0,l.Buyers-l.Held));
                     long useful=Math.Max(0,Math.Min(attainable,batches+demand));
                     long wages=Flow.Ceil(level.CycleTicks*level.CrewCapacity*level.WageMinor*part.Quantity,level.CycleQuantity);
                     long upkeep=o.Economics.Industry is {MachineTicks:>0} industry ?
@@ -223,7 +232,7 @@ internal static class Strategy
                 long saleTime=o.ProductionContent is {} terminal ?
                     Flow.Ceil((2*b.Travel(l.Output.Position,terminal.Terminal)+o.Map.TradeWindowTicks)*
                         r.OutputQuantity*b.Volume(l.Product),b.Bag.Capacity) : 0;
-                long marketBatches=Math.Min(available/part.Quantity,batches+Math.Max(0,l.Buyers-l.Held)*horizon/(300*r.OutputQuantity));
+                long marketBatches=Math.Min(available/part.Quantity,batches+Demand(Math.Max(0,l.Buyers-l.Held)));
                 // Время по факту содержит погрузку, очереди, подход и обход.
                 var history=m.Supplies.FirstOrDefault(x=>x.Item==part.ItemId && x.Plant==l.Id);
                 if (history is {Trips:>0})
@@ -267,7 +276,7 @@ internal static class Strategy
         // При подвозе крупными партиями ограничение проявляется во время
         // разгрузки. Учитываем и подтверждённый запас, и оборот за окно.
         long covered=r.Ingredients.Min(i=>Business.Free(l.Input,i.ItemId)/i.Quantity);
-        long extra=Math.Min(Math.Min(capacity/2,batches/2),(l.Buyers-l.Held)*horizon/(300*r.OutputQuantity));
+        long extra=Math.Min(Math.Min(capacity/2,batches/2),Demand(l.Buyers-l.Held));
         extra=Math.Min(extra,Math.Max(0,batches*2-capacity/2)+covered*horizon/observed);
         long Ingredient(MaterialCost part)
         {

@@ -12,6 +12,16 @@ public sealed class SessionMeasurements
     }
     public sealed record Metric(long Calls,double Milliseconds,long AllocatedBytes);
     private readonly Dictionary<string,Metric> _metrics=[];
+    private readonly Dictionary<string,List<double>> _samples=[];
+    public object[] Distribution()
+    {
+        lock (_metrics) return _samples.Select(p=>
+        {
+            var a=p.Value.Order().ToArray();
+            double At(int percent)=>Math.Round(a[(a.Length*percent+99)/100-1],3);
+            return (object)new { Phase=p.Key, Count=a.Length, P50Us=At(50), P95Us=At(95), P99Us=At(99), MaxUs=a[^1] };
+        }).ToArray();
+    }
     public readonly record struct Mark(long Timestamp,long Allocated);
     public Mark Start()=>new(Stopwatch.GetTimestamp(),GC.GetTotalAllocatedBytes(false));
     internal void AddElapsed(string phase, TimeSpan duration)
@@ -27,7 +37,13 @@ public sealed class SessionMeasurements
         lock (_metrics)
         {
             var previous=_metrics.GetValueOrDefault(phase)??new(0,0,0);
-            _metrics[phase]=new(previous.Calls+1,previous.Milliseconds+Stopwatch.GetElapsedTime(mark.Timestamp).TotalMilliseconds,
+            var elapsed=Stopwatch.GetElapsedTime(mark.Timestamp);
+            if (Detailed && phase is "policy" or "v2-operations" or "v2-conflict" or "decision-barrier")
+            {
+                if (!_samples.TryGetValue(phase,out var list)) _samples[phase]=list=[];
+                if (list.Count<65536) list.Add(elapsed.TotalMicroseconds);
+            }
+            _metrics[phase]=new(previous.Calls+1,previous.Milliseconds+elapsed.TotalMilliseconds,
                 previous.AllocatedBytes+Math.Max(0,GC.GetTotalAllocatedBytes(false)-mark.Allocated));
         }
     }

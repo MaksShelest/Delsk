@@ -26,8 +26,19 @@ internal static class Recipes
             long price=bid?.UnitPriceMinor ?? b.Base(r.OutputItem);
             long expense=b.Expense(r,b.Settings.BaseWageMinor,plant.Level,price);
             long revenue=r.OutputQuantity*price;
+            if (b.Memory.Economy!=null)
+            {
+                var proposed=Economics.Recipe(b,l,r,price,bid);
+                var current=Economics.Recipe(b,l,l.Recipe,l.Price,b.Orders(l.Product).FirstOrDefault());
+                if (proposed==null || proposed.Value.Margin<=0 ||
+                    current is {} continuing && (Int128)proposed.Value.Margin*continuing.Duration<=
+                        (Int128)continuing.Margin*proposed.Value.Duration)
+                { options.Exclude("SelectRecipe","DeliveredMargin",l); continue; }
+                revenue=proposed.Value.Revenue;
+                expense=proposed.Value.Cost;
+            }
             bool focus=preferred && !l.Recipe.Uses(b.Settings.PreferredInput);
-            if (!focus && l.Margin>0 && (revenue-expense)*l.Recipe.FullStaffTicks<=l.Margin*r.FullStaffTicks) continue;
+            if (b.Memory.Economy==null && !focus && l.Margin>0 && (revenue-expense)*l.Recipe.FullStaffTicks<=l.Margin*r.FullStaffTicks) continue;
             // Два рецепта одной специализации могут требовать одно дефицитное
             // сырьё. Смена названия продукта не устраняет такое ограничение.
             if (preferred && !focus && r.Ingredients.Any(i=>l.Recipe.Uses(i.ItemId) &&

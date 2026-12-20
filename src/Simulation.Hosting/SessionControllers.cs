@@ -162,6 +162,7 @@ public sealed partial class GameSession
             awaiting.RemoveAll(id => feedback[i].Any(r => r.CommandId == id));
         }
         Measurements?.End("policy-and-feedback",decisionMark);
+        if (Measurements is {Detailed:true}) Measurements.End("decision-barrier",observationMark);
         foreach (var controller in _controllers) controller.EndDecisionBarrier(Engine.Tick);
         for (int i = 0; i < _controllers.Length; i++)
         {

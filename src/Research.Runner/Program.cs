@@ -250,11 +250,11 @@ try
         session.VisitControllers(c =>
         {
             if (c is not EntrepreneurController entrepreneur) return;
-            var mark = session.Measurements.Start();
+            var marks = new Stack<SessionMeasurements.Mark>();
             entrepreneur.Phase = (phase, start) =>
             {
-                if (start) mark = session.Measurements.Start();
-                else session.Measurements.End("v2-"+phase, mark);
+                if (start) marks.Push(session.Measurements.Start());
+                else session.Measurements.End("v2-"+phase, marks.Pop());
             };
         });
         var stepMark = session.Measurements.Start();
@@ -614,7 +614,7 @@ try
         File.WriteAllText(Path.Combine(directory,"host-profile.json"),JsonSerializer.Serialize(new
         {
             Scope="Host timings around Step and invariant sections. Absent from the world hash and from economic totals.",
-            Tick=session.Engine.Tick,ExportMilliseconds=exportMilliseconds,Phases=phases,
+            Tick=session.Engine.Tick,ExportMilliseconds=exportMilliseconds,Phases=phases, Distributions=measured.Distribution(),
             Observations = observationProfile?.Capture(), Counters = measured.Counters, PhaseSamples = phaseSamples,
             PeakWorkingSetBytes = process.PeakWorkingSet64,
             Windows = profileWindows.Select(w => new { w.From, w.To, w.Milliseconds,

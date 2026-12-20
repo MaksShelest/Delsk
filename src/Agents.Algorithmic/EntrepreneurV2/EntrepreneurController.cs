@@ -6,7 +6,7 @@ namespace Agents.Algorithmic;
 
 public static class AlgorithmPolicies
 {
-    public static IController Restore(ControllerCheckpoint c) => c.Kind == EntrepreneurController.Kind
+    public static IController Restore(ControllerCheckpoint c) => c.Kind is EntrepreneurController.Kind or EntrepreneurController.PlanningKind or EntrepreneurController.AccountingKind
         ? EntrepreneurController.Restore(c) : AlgorithmicController.Restore(c);
 }
 
@@ -25,6 +25,10 @@ internal sealed record EntrepreneurState(ControllerSettings Settings, BusinessMe
 public sealed class EntrepreneurController : IController
 {
     public const string Kind = "entrepreneur-v2";
+    public const string AccountingKind = "entrepreneur-v2-accounting-631";
+    public const string PlanningKind = "entrepreneur-v2-planning-631";
+    public static bool IsEntrepreneur(string? generation) => generation is "V2" or "V2C631" or "V2P631";
+    private string PolicyKind => Memory.Economy switch { null => Kind, { Planning:true } => PlanningKind, _ => AccountingKind };
     public const int StateVersion = 1;
     private readonly EntrepreneurState state;
     internal BusinessMemory Memory => state.Memory;
@@ -35,6 +39,11 @@ public sealed class EntrepreneurController : IController
     public Action<AlgorithmicController.ResearchDecision>? ResearchObserver { get; set; }
 
     public EntrepreneurController(ControllerSettings settings) : this(new EntrepreneurState(settings,new())) {}
+    public EntrepreneurController(ControllerSettings settings,string generation) : this(settings)
+    {
+        if (!IsEntrepreneur(generation)) throw new ArgumentException("Unknown V2 policy");
+        if (generation!="V2") Memory.Economy=new() { Planning=generation=="V2P631" };
+    }
     private EntrepreneurController(EntrepreneurState saved)
     {
         if (saved.Settings.Reference != null) throw new ArgumentException("Reference strategy requires V1");
@@ -42,12 +51,12 @@ public sealed class EntrepreneurController : IController
         state = saved;
     }
 
-    public ControllerCheckpoint Capture() => new(Kind,StateVersion,Actor,
+    public ControllerCheckpoint Capture() => new(PolicyKind,StateVersion,Actor,
         JsonSerializer.Serialize(state,SimulationJson.Options),state.Pending is {} id ? [id] : []);
 
     public static EntrepreneurController Restore(ControllerCheckpoint c)
     {
-        if (c.Kind != Kind || c.Version != StateVersion) throw new CheckpointException("UnknownControllerVersion");
+        if (c.Kind is not (Kind or PlanningKind or AccountingKind) || c.Version != StateVersion) throw new CheckpointException("UnknownControllerVersion");
         try
         {
             var s = JsonSerializer.Deserialize<EntrepreneurState>(c.StateJson,SimulationJson.Options)
@@ -60,7 +69,12 @@ public sealed class EntrepreneurController : IController
                 s.Memory.History.Count > BusinessMemory.Limit || s.Memory.Supplies.Count > BusinessMemory.Limit ||
                 s.Memory.Failures.Count > 32 || s.Memory.Investments.Count > 16 || s.Memory.Proposals.Count > 32)
                 throw new CheckpointException("InvalidControllerState");
-            return new(s);
+            var controller=new EntrepreneurController(s);
+            if (controller.PolicyKind!=c.Kind || s.Memory.Economy?.Valid()==false ||
+                s.Memory.Investments.Any(p=>(p.Evidence!=null)!=(s.Memory.Economy!=null)) ||
+                s.Active?.Project is {} active && (active.Evidence!=null)!=(s.Memory.Economy!=null))
+                throw new CheckpointException("InvalidControllerState");
+            return controller;
         }
         catch (Exception ex) when (ex is ArgumentException or JsonException or NullReferenceException)
         { throw new CheckpointException("InvalidControllerState",ex); }
@@ -70,6 +84,8 @@ public sealed class EntrepreneurController : IController
     {
         if (state.Active == null || state.Pending != null) throw new InvalidOperationException("Unexpected controller submission");
         state.Pending = commandId;
+        if (state.Active.Project?.Evidence is {} log && state.Step==state.Active.Steps.Length-1)
+            log.Submitted=Memory.ReceiptTick;
     }
 
     private void Clear() { state.Pending = null; state.Active = null; state.Step = 0; }
@@ -84,6 +100,7 @@ public sealed class EntrepreneurController : IController
         state.Pending = null;
         if (result.Status == ResultStatus.Rejected)
         {
+            Memory.Economy?.Stats.Finish(o.Tick,result.ReasonCode);
             Memory.Rejected++;
             Memory.Attempt(plan.Details.Workshop);
             Memory.Reject(plan.Key,result.ReasonCode,o.Tick,state.Settings.BlockedRetryTicks);
@@ -104,9 +121,15 @@ public sealed class EntrepreneurController : IController
             }
             if (plan.Project is {} p)
             {
+                if (p.Evidence is {} log)
+                {
+                    log.Accepted=o.Tick;
+                    p=p with { Requested=log.Submitted };
+                }
                 BusinessMemory.Keep(Memory.Investments,p,16);
                 Memory.StrategyAt = 0;
             }
+            if (Memory.Economy?.Stats is {Active:not null} tracking) tracking.Accepted=true;
             Memory.Accepted(plan);
             if (plan.Steps[^1] is {Kind:ActionKind.SetItinerary,Route:not null} route)
                 Memory.Processes.RemoveAll(p=>p.Key=="route:"+route.VehicleId);
@@ -126,9 +149,23 @@ public sealed class EntrepreneurController : IController
         Memory.ConfirmDelivery(o);
         if (o.Participant.Busy || o.Inventories.First(i => i.Id == o.Participant.InventoryId).Stock.Any(s => s.Reserved > 0))
             return Wait("ActiveJobOrSaleHold");
+        var stats=Memory.Economy?.Stats;
+        if (stats is { Accepted:true, Active:{} active })
+        {
+            if (active.Goal=="P3")
+            {
+                var line=o.Enterprises.FirstOrDefault(e=>e.Id.Value==active.Plant)?.Workshops.FirstOrDefault(x=>x.Id==active.Workshop);
+                if (line is {BatchId:>0,Enabled:true} && o.Tick-active.Started<active.ETA &&
+                    stats.ValidStep(o,new(ActionKind.MoveTo),state.Settings.CashReserveMinor)) return Wait("BatchDue");
+                if (line==null || line.BatchId>0) stats.Finish(o.Tick,"BatchDelayed");
+            }
+            stats.Finish(o.Tick,active.Supply && !Memory.Supplies.Any(x=>x.Plant==active.Plant && x.Delivered==o.Tick)
+                ? "UnconfirmedDelivery" : null);
+        }
         if (state.ExpectedArrival is {} destination)
         {
             state.ExpectedArrival=null;
+            stats?.Finish(o.Tick,o.Participant.Position==destination?null:"InterruptedTravel");
             if (o.Participant.Position==destination)
             {
                 Memory.Completed++;
@@ -151,13 +188,15 @@ public sealed class EntrepreneurController : IController
                 Memory.Reject(Options.PathKey(prior.Target),"InterruptedTravel",o.Tick,120);
                 Memory.Reject(plan.Key,"InterruptedTravel",o.Tick,120);
             }
-            else if (Execution.Valid(o,step))
+            else if (Execution.Valid(o,step) && (stats?.ValidStep(o,step,state.Settings.CashReserveMinor)??true))
             {
                 if (state.Step>0 && plan.Steps[state.Step-1].Kind==ActionKind.MoveTo)
                     Memory.Failures.RemoveAll(f=>f.Key==Options.PathKey(o.Participant.Position));
+                if (stats?.Active!=null) stats.Continued++;
                 return new(plan.Goal,plan.Details.Constraint,[step],PlanStep:state.Step);
             }
             else Memory.Review="ChangedConditions";
+            stats?.Finish(o.Tick,"ChangedConditions");
             Memory.Cancelled++;
             Memory.StrategyAt = 0;
             Clear();
@@ -165,6 +204,7 @@ public sealed class EntrepreneurController : IController
         if (o.Tick < state.NextDecision) return Wait("ReviewScheduled");
         state.NextDecision = o.Tick + state.Settings.DecisionIntervalTicks;
         var view = new Business(o,state.Settings,Memory);
+        Memory.Economy?.Sample(view);
         if (o.Tick >= Memory.StrategyAt || o.Enterprises.Length != Memory.Plants ||
             view.Lines.Any(l => l.Stalled >= view.CrisisTicks) && Memory.Strategy != "Recover")
         {
@@ -173,13 +213,13 @@ public sealed class EntrepreneurController : IController
             Phase?.Invoke("strategy",false);
         }
         Phase?.Invoke("operations",true);
-        var options = new Options(view,ResearchObserver);
+        var options = new Options(view,ResearchObserver) {Measure=Phase};
         Operations.Generate(view,options);
         var (choice,scores) = options.Select(state.NextDecision);
         Phase?.Invoke("operations",false);
         if (choice.Steps.Length == 0)
         {
-            bool record = choice.Details.Constraint != state.LastWait || o.Tick >= state.WaitReport;
+            bool record = choice.Goal=="WaitForBatch" || choice.Details.Constraint != state.LastWait || o.Tick >= state.WaitReport;
             if (record) state.WaitReport = o.Tick + 120;
             state.LastWait = choice.Details.Constraint;
             return new("Idle",state.LastWait,[],record,Candidates:record?scores:null) { Business=record?choice.Details:null };
