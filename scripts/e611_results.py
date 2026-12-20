@@ -65,6 +65,20 @@ def measure(run):
     return entry,windows
 
 
+def reuse(folder):
+    previous = set()
+    rows = []
+    for tick,path in [(48000,folder/'recovery.json.bak'),(49000,folder/'recovery.json'),
+                      (50000,folder/'run/world-checkpoints/t50000.checkpoint.json')]:
+        pageset = json.loads(read(path)['payloadJson'])
+        same = [p for p in pageset if p['sha256'] in previous]
+        def totals(parts):
+            return dict(count=len(parts),plain=sum(p['plain'] for p in parts),packed=sum(p['bytes'] for p in parts))
+        rows.append(dict(tick=tick,**totals(pageset),matched=totals(same) if previous else None))
+        previous = {p['sha256'] for p in pageset}
+    return rows
+
+
 def report(args):
     root,old,out = args.root,args.old,args.out
     out.mkdir(parents=True,exist_ok=True)
@@ -90,7 +104,8 @@ def report(args):
             times.append(dict(case=name,**row))
     write(out/'intervals.csv',times)
     write(out/'checkpoints.csv',checks)
-    write(out/'memory.csv',({k:v for k,v in row.items() if k not in ('gc','cgroup')}|row['gc']|row['cgroup']
+    if (root/'resources.jsonl').exists():
+        write(out/'memory.csv',({k:v for k,v in row.items() if k not in ('gc','cgroup')}|row['gc']|row['cgroup']
                             for row in lines(root/'resources.jsonl')))
     world = root/'long/run'
     for k,v in [('short',root/'base/run'),('E6.1.1',old)]:
@@ -99,6 +114,7 @@ def report(args):
         result['expanded']=read(root/('history-short.json' if k=='short' else 'history.json'))
         assert all(result['expanded'][s]==read(v/'decisions-storage.json')[s] for s in ('sha256','uncompressedBytes'))
         results[k]['comparison']=result
+    results['pageReuse']=reuse(world.parent)
     metrics=audit(world,args.archive)
     participants=list(economy(world))
     with tempfile.TemporaryDirectory() as temp:
@@ -119,6 +135,16 @@ def report(args):
     assert hashes=={r['tick']:r['reference'] for r in results['micro']}
     results['controls']=read(root/'control.json')
     results['continuation']=read(root/'continuation.json')
+    continuation = results['continuation']
+    for case in continuation:
+        assert not case['diagnosticsDelta'],case
+        if not case['sameArchive']:
+            other = next(r for r in continuation if r['decisions']==case['decisions'])
+            path = root/(other['name']+'-history.json')
+            case['expanded'] = read(path)
+            assert all(case['expanded'][s]==results['E6.1']['history'][s] for s in ('sha256','uncompressedBytes'))
+    if (root/'sections.csv').exists():
+        (out/'sections.csv').write_bytes((root/'sections.csv').read_bytes())
     results['ticks']=sum(r['ticks'] for r in results['controls']+results['continuation'])+sum(
         results[k]['tick'] for k in ('base','short','E6.1.1'))
     (out/'comparison.json').write_text(json.dumps(results,indent=2,ensure_ascii=False)+'\n')

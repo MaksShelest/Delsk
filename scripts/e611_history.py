@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import time
+import sys
 
 from e61_results import read, write
 from research_decision_archive import Archive, NAME
@@ -24,6 +25,8 @@ def expand(folder, table):
         digest = hashlib.sha256()
         size = 0
         for i in range(len(archive.rows)):
+            if i and i % 2000 == 0:
+                print(i, "из", len(archive.rows), file=sys.stderr, flush=True)
             for part in archive.chunks(i,measure=observe):
                 digest.update(part)
                 size += len(part)
