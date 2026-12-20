@@ -120,10 +120,14 @@ internal static class Supply
                 $"harvest:{l.Id}:{site.Position.X},{site.Position.Z}",weight);
         }
         if (!b.Settings.TradeEnabled) return;
+        // Даже при недоступном пути нельзя покупать повторно ожидающую на выдаче партию.
+        if (o.ProductionContent?.Pickup is {} paidStore && Free(b.Store(paidStore),item)>0 ||
+            o.Retail?.Waiting.Any(r=>r.Item==item && r.Remaining>0)==true)
+        { options.Exclude("Buy","PaidStockAwaitingPickup",l); return; }
         long budget=Math.Max(0,b.Cash-(urgent?Math.Min(b.Reserve,l.InProcess?1:l.BatchCost):b.Reserve));
         void Buy(string goal,long price,long stock,Cell pickup,long seller)
         {
-            if (price<=0 || stock<=0) return;
+            if (price<=0 || stock<=0 || b.Memory.Avoid(Options.PathKey(pickup),b.Tick)) return;
             long q=Math.Min(load,Math.Min(stock,budget/price));
             if (q<=0) { options.Exclude(goal,"Reserve",l,budget,price); return; }
             long expense=q*price;

@@ -10,6 +10,14 @@ internal static class Operations
     {
         if (b.Lines.Length==0) { Start(b,options); return; }
         var o=b.O;
+        // При отменённом переезде сначала освободить владельца от управления техникой.
+        if (o.Fleet?.Vehicles.FirstOrDefault(v=>v.Vehicle.Driver==b.Actor && v.Model.EquipmentTypeId!=null) is {} driven &&
+            b.Memory.Failures.Any(f=>f.Key.StartsWith("deploy:",StringComparison.Ordinal) && f.Until>b.Tick))
+        {
+            options.Add(null,"LeaveMachine","InterruptedTravel",driven.Model.Id,1,0,
+                Math.Max(1,b.Settings.BaseWageMinor),0,1,0,[new(ActionKind.LeaveVehicle,VehicleId:driven.Vehicle.Id)]);
+            return;
+        }
         foreach (var l in b.Lines)
         {
             Recipes.Compare(b,options,l);

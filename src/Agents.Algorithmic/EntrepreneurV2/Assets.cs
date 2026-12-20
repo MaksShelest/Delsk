@@ -27,7 +27,8 @@ internal static class Assets
                 options.Add(l,"HireDriver","NoDriver",l.Product,1,0,value,wage*10,1,10,
                     [new(ActionKind.SetWage,Group:driver.Id,WageMinor:wage)]);
             }
-            if (route is not { Paused:false } || stale)
+            if ((route is not { Paused:false } || stale) && b.Store(system.CargoInventory).OccupiedVolume==0 &&
+                (route==null || route.State is "AwaitingStock" or "NoDriver" or "NoMoney" or "Waiting"))
             {
                 var source=o.Equipment.FirstOrDefault(m=>m.Deployed==true && o.Resources.Any(r=>r.Position==m.Position &&
                     l.Recipe.Uses(r.ItemId)) && (m.CompletedCycles>0 || m.Mode==EquipmentMode.Automatic));
@@ -60,7 +61,7 @@ internal static class Assets
                                 [new(ActionKind.LeaveVehicle,VehicleId:machine.Id.Value)]);
                     }
                     if (plan==null) { Release(); options.Exclude("Deploy","NoSafeVehiclePath",l); continue; }
-                    if (plan.Purchase>b.Cash-b.Reserve) { Release(); continue; }
+                    if (plan.Purchase>b.Cash-b.Reserve || plan.Purchase>0 && vehicle.Vehicle.Driver==b.Actor) { Release(); continue; }
                     var site=plan.Site;
                     var job=Operations.Builder(b).DeployStrategicEquipment(o,machine,site);
                     if (job==null) { Release(); continue; }

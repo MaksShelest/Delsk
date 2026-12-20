@@ -50,9 +50,10 @@ internal static class Resources
         long Service(ResourceSiteView r)
         {
             long distance=AlgorithmicController.Distance(o.Map,l.Input.Position,r.Position);
-            if (distance<0) return 0;
+            if (distance<0 || r.Stock<=r.Reserved && r.RegenerationTicks>1200) return 0;
             long units=Yield(r,b.Tick,0,1200,level.CycleQuantity,level.CycleTicks);
-            return units*100/(10+distance);
+            long loads=1200*Math.Max(1,b.Bag.Capacity/b.Volume(item))/Math.Max(1,2*distance+10);
+            return Math.Min(units,loads)*100/(10+distance);
         }
         var site=o.Resources.Where(r=>r.ItemId==item && !b.Memory.Avoid(Options.PathKey(r.Position),b.Tick) &&
             !b.Memory.Avoid("deploy:"+Options.PathKey(r.Position),b.Tick) &&

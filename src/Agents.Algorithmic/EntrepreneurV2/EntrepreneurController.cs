@@ -114,10 +114,18 @@ public sealed class EntrepreneurController : IController
         if (state.Active is {} plan)
         {
             var step = plan.Steps[state.Step];
-            if (Execution.Valid(o,step))
+            // Валидатор мог принять поездку, которую впоследствии прервал дорожный конфликт.
+            // Проверяем результат движения и при загрузке посередине рейса.
+            if (state.Step>0 && plan.Steps[state.Step-1] is {Kind:ActionKind.MoveTo} prior &&
+                o.Participant.Position!=prior.Target)
+            {
+                Memory.Reject(Options.PathKey(prior.Target),"InterruptedTravel",o.Tick,120);
+                Memory.Reject(plan.Key,"InterruptedTravel",o.Tick,120);
+            }
+            else if (Execution.Valid(o,step))
                 return new(plan.Goal,plan.Details.Constraint,[step],PlanStep:state.Step);
+            else Memory.Review="ChangedConditions";
             Memory.Cancelled++;
-            Memory.Review = "ChangedConditions";
             Memory.StrategyAt = 0;
             Clear();
         }
