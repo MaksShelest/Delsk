@@ -6,7 +6,7 @@ from collections import Counter
 from pathlib import Path
 import sys
 from import_audit import verify_imports
-from fleet_audit import verify_fleet
+from fleet_audit import verify_fleet, public_jobs, check_workers
 from road_audit import verify_roads
 from billing_audit import verify as verify_billing
 from service_audit import verify as verify_services
@@ -25,7 +25,9 @@ def verify(folder):
     assert money == summary['initialMoneyMinor'] + summary['externalMoneyInMinor'] - summary['externalMoneyOutMinor']
     state = json.loads((folder/'final-state.json').read_text(encoding='utf-8'))
     groups = state['employmentGroups']
-    assert state['population'] == state['unemployed'] + sum(g['headcount'] for g in groups)
+    config = json.loads((folder/'scenario.json').read_text(encoding='utf-8'))
+    jobs = public_jobs(folder, config)
+    check_workers(config, jobs, state['tick'], state['population'], state['unemployed'], sum(g['headcount'] for g in groups))
     assert all(0 <= g['headcount'] <= g['capacity'] for g in groups)
     assert state['populationGrowth'] >= 0
     with (folder/'metrics.csv').open(newline='', encoding='utf-8') as f:
@@ -41,7 +43,7 @@ def verify(folder):
             seen.add((tick, group)); employed[tick] += n
             labor_by_tick.setdefault(tick, {})[group] = (int(row["owner_id"]), n)
     for tick, sample in samples.items():
-        assert int(sample['population']) == int(sample['unemployed']) + employed[tick]
+        jobs[tick] = check_workers(config, jobs, tick, int(sample['population']), int(sample['unemployed']), employed[tick])
     events = [json.loads(line) for line in (folder/'events.jsonl').read_text(encoding='utf-8').splitlines()]
     provincial_quantities, provincial_cost = Counter(), Counter()
     for event in events:
@@ -50,11 +52,17 @@ def verify(folder):
             provincial_quantities[event['itemId']] += event['quantity']
             provincial_cost[event['tick']] += event['amountMinor']
     assert provincial_quantities == Counter({f['itemId']: f.get('provincialSupplied', 0) for f in summary['flows']})
+    consumed = Counter()
+    for event in events:
+        if event['type'] in ('ResidentPurchase', 'MunicipalFood'):
+            assert event['quantity'] > 0
+            consumed[event['itemId']] += event['quantity']
+    assert consumed == Counter({f['itemId']:f.get('finalUse',0) for f in summary['flows']})
     for flow in summary['flows']:
         physical = sum(stock['quantity'] for inventory in state['inventories'] for stock in inventory['stock'] if stock['itemId']==flow['itemId']) + sum(lot['quantity'] for inventory in state['inventories'] for lot in (inventory.get('overflow') or []) if lot['itemId']==flow['itemId'])
         stock_adjustment = sum(m['newValue'] - m['oldValue'] for m in modifications if m['kind'] == 'Stock' and m['item'] == flow['itemId'])
         assert physical == (flow['initial'] + flow.get('imported', 0) + flow.get('provincialSupplied', 0)
-                            + flow['harvested'] + flow['produced'] + stock_adjustment - flow['recipeInput']
+                            + flow['harvested'] + flow['produced'] + stock_adjustment - flow['recipeInput'] - flow.get('finalUse',0)
                             - flow['exported'] - flow.get('constructionInput', 0) - flow.get('lost', 0)
                             + flow.get('constructionRecovered', 0))
     for inv in state['inventories']:
@@ -120,7 +128,8 @@ def verify(folder):
             assert e['batchInputs'] == ingredients(recipes[e['batchRecipeId']])
         else:
             assert e['batchRecipeId'] == '' and e['batchInputs'] == []
-    starts = [json.loads(line) for line in (folder/'events.jsonl').read_text().splitlines() if json.loads(line)['type']=='ProductionBatchStarted']
+    with (folder/'events.jsonl').open(encoding='utf-8') as source:
+        starts = [e for e in map(json.loads, source) if e['type'] in ('ProductionBatchStarted', 'MaintenanceUsed', 'BoxesUsed')]
     for flow in summary['flows']:
         assert flow['recipeInput'] == sum(e['quantity'] for e in starts if e['itemId']==flow['itemId'])
     delivery_rules = config.get('delivery') or {}
@@ -240,10 +249,20 @@ def verify(folder):
             emissions = [l for l in ledger if l['reason'] == 'CapitalDemandBudget' and l['tick'] == period['tick']]
             assert len(emissions) <= 1 and sum(l['amountMinor'] for l in emissions) == period['externalFundingMinor']
             assert sum(o['originalQuantity'] * o['unitPriceMinor'] for o in state['capitalOffers'] if o['createdTick'] == period['tick']) == monetary
-        assert sum(p['externalFundingMinor'] for p in periods) + sum(provincial_funding.values()) == state['externalMoneyInMinor']
+        public_in = 0
+        if (config.get('economy') or {}).get('industry'):
+            for entry in ledger:
+                if entry['reason'] in ('RemotePay','PublicGrant'):
+                    assert entry['debitAccount']['value'] == 0
+                    assert accounts[entry['creditAccount']['value']]['kind'] == ('Treasury' if entry['reason']=='PublicGrant' else 'WagesSink')
+                    public_in += entry['amountMinor']
+        assert sum(p['externalFundingMinor'] for p in periods) + sum(provincial_funding.values()) + public_in == state['externalMoneyInMinor']
         assert all(l['tick'] % rules['periodTicks'] == 0 for l in ledger if l['reason'] == 'CapitalDemandBudget')
         retired_demand = sum(o['releasedQuantity'] * o['unitPriceMinor'] for o in state['capitalOffers'])
-        assert retired_demand + import_paid + sum(material_expense.values()) == state['externalMoneyOutMinor']
+        carts = sum(l['amountMinor'] for l in ledger if l['reason']=='HandcartPurchase' and l['creditAccount']['value']==0)
+        with (folder/'events.jsonl').open(encoding='utf-8') as source:
+            assert carts == sum(e['amountMinor'] for e in map(json.loads, source) if e['type']=='HandcartPurchased')
+        assert retired_demand + import_paid + sum(material_expense.values()) + carts == state['externalMoneyOutMinor']
     assert sum(l['amountMinor'] for l in ledger if l['reason'] == 'DeliveryFunding') == sum(d['quantity'] * d['unitPriceMinor'] for d in contracts)
     assert sum(l['amountMinor'] for l in ledger if l['reason'] == 'DeliveryBond') == sum(d['bondMinor'] for d in contracts)
     systems = state.get('logistics', [])
@@ -300,7 +319,7 @@ def verify(folder):
                 assert group['payEffectiveTick'] >= max(state['tick']+1,trip['endTick']+1)
             owner = accounts[people[system['ownerId']['value']]]
             assert owner['reservedMinor'] >= trip['wageBudgetMinor'] - trip['wagesPaidMinor'] >= 0
-    assert sum(l['amountMinor'] for l in ledger if l['reason'] == 'LogisticsWages') == sum(e['amountMinor'] for e in events if e['type'] == 'LogisticsWagesPaid')
+    assert sum(l['amountMinor'] for l in ledger if l['reason'] == 'LogisticsWages') == sum(e['amountMinor'] for e in events if e['type'] in ('LogisticsWagesPaid','RouteWages'))
     for d in contracts:
         active_trips = [l['trip'] for l in systems if l['trip'] and l['trip']['contractId'] == d['id']]
         if d['closedTick'] is None:
@@ -321,7 +340,10 @@ def verify(folder):
         regenerated=sum(e['quantity'] for e in events if e['type']=='ResourceRegenerated' and e['itemId']==site['itemId'] and e['reasonCode']==coordinate)
         assert site['stock']==site['capacity']+regenerated-consumed
         assert not (site['owner'] and site['tenant'])
-        assert not site['public'] or not site['owner'] and not site['tenant']
+        if ((config.get('economy') or {}).get('resourceRights') or {}).get('version') == 1:
+            assert not site['tenant'] and (not site['owner'] or site['owner']['value'] in people)
+        else:
+            assert not site['public'] or not site['owner'] and not site['tenant']
         assert (site['tenant'] is None)==(site['leaseUntil'] is None)
         assert site['leaseUntil'] is None or site['leaseUntil']>state['tick']
     for process in physical['transfers']:
@@ -345,7 +367,7 @@ def verify(folder):
         assert len({g['group']['value'] for g in result['employment']}) == len(result['employment'])
         assert {g['group']['value']: (g['owner']['value'], g['headcount']) for g in result['employment']} == expected_groups
         assert result['population'] == int(samples[tick]['population'])
-        assert result['unemployed'] == int(samples[tick]['unemployed'])
+        assert result['unemployed'] == int(samples[tick]['unemployed']) + jobs[tick]
         assert [b['voter']['value'] for b in result['ballots']] == actor_ids
         tally = {}
         for ballot in result['ballots']:

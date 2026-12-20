@@ -1,9 +1,54 @@
 """Independent E1 audit of listings, acquisitions, shared cargo and labour from real runner exports.
 Author: Шелестов Максим Евгеньевич.
 """
+import csv
 import json
 from collections import Counter
 from pathlib import Path
+
+
+def public_jobs(folder, config):
+    """Факт на конце тика. По старым результатам сохраняем независимые контрольные точки."""
+    rules = (config.get('economy') or {}).get('industry')
+    if not rules:
+        return {}
+    samples = {}
+    diagnostics = folder/'economy-diagnostics.json'
+    if diagnostics.exists():
+        for point in json.loads(diagnostics.read_text()).get('community') or []:
+            jobs = point['city']['data']['jobs']
+            assert len(jobs) == 4 and all(isinstance(n,int) and n >= 0 for n in jobs)
+            samples[point['tick']] = sum(jobs)
+    path = folder/'community-jobs.csv'
+    if path.exists():
+        with path.open(newline='') as stream:
+            for index, row in enumerate(csv.DictReader(stream), 1):
+                assert int(row['tick']) == index
+                if row['public_jobs']:
+                    jobs = int(row['public_jobs'])
+                    assert jobs >= 0 and jobs == samples.get(index, jobs)
+                    samples[index] = jobs
+    return samples
+
+
+def check_workers(config, jobs, tick, population, free, private):
+    assert min(population, free, private) >= 0
+    rules = (config.get('economy') or {}).get('industry')
+    if not rules:
+        assert population == private + free
+        return 0
+    # Для прежних данных без нового столбца независимо проверяем полный состав
+    # по ставкам и долям. При недофинансировании обязателен фактический срез.
+    remaining = population
+    maximum = 0
+    for name in ('remote','office','utility','social'):
+        count = min(remaining, (population*rules[name+'Percent']+50)//100)
+        remaining -= count
+        if rules[name+'Rate'] > 0:
+            maximum += count
+    employed = jobs.get(tick, min(population-private, maximum))
+    assert 0 <= employed <= maximum and population == private + free + employed, (tick, population, private, free, employed)
+    return employed
 
 
 def verify_fleet(folder):
@@ -118,7 +163,8 @@ def verify_fleet(folder):
     for platform in fleet['platforms']:
         assert groups[platform['id']]==platform['group']
         assert platform['group']['role']=='Handling' and platform['group']['capacity']==1
-    assert state['population']==state['unemployed']+sum(g['headcount'] for g in groups.values())
+    check_workers(config, public_jobs(folder, config), state['tick'], state['population'], state['unemployed'],
+                  sum(g['headcount'] for g in groups.values()))
     public=[json.loads(line) for line in (folder/'public-events.jsonl').read_text().splitlines()]
     assert not any(e['type'].startswith(('VehicleKit','LoadingPlatform')) for e in public)
     print(str(folder)+': E1 finite dealer, real purchases, one cargo/vehicle, occupation and numeric labour verified')

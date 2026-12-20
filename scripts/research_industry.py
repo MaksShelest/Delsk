@@ -24,21 +24,30 @@ def _counts(row, fields=None):
     return all(type(row[k]) is int and row[k] >= 0 for k in (row if fields is None else fields))
 
 
+def activity(row):
+    enabled=row.get('enabledTicks')
+    if enabled is None and 'lines' in row:
+        enabled=sum(v.get('enabledTicks',0) for v in row['lines'].values())
+    return dict(advancePct=_ratio(100*row['advancedTicks'],row['lineTicks']),
+                enabledAdvancePct=_ratio(100*row['advancedTicks'],enabled),
+                capacityPct=_ratio(row.get('workPoints',0), row['lineTicks']) if 'workPoints' in row else None)
+
+
 def _measures(row, ticks):
     return dict(row,
                 fullStaff=row['fullStaffTicks']/ticks, productionStaff=row['productionStaffTicks']/ticks,
                 staff=row['staffTicks']/ticks, working=row['workingTicks']/ticks, retained=row['retainedTicks']/ticks,
                 meanWageMinor=_ratio(row['payrollMinor'], row['workingTicks']),
                 unitsPerThousand=_ratio(1000*row['outputUnits'], row['productionWorkingTicks']),
-                advancePct=_ratio(100*row['advancedTicks'], row['lineTicks']),
-                capacityPct=_ratio(row['workPoints'], row['lineTicks']),
+                **activity(row),
                 starvedPct=_ratio(100*row['starvedTicks'], row['lineTicks']),
                 equipmentPct=_ratio(100*row['equipmentWorkTicks'], row['equipmentTicks']),
                 netServiceFundingMinor=row['serviceFundingMinor']-row['serviceRefundMinor'])
 
 
 def _city(row, ticks):
-    return dict(population=row['populationTicks']/ticks, unemployed=row['unemployedTicks']/ticks,
+    return dict(publicStaff=_ratio(row['publicStaffTicks'], ticks) if 'publicStaffTicks' in row else None,
+                population=row['populationTicks']/ticks, unemployed=row['unemployedTicks']/ticks,
                 unemploymentPct=_ratio(100*row['unemployedTicks'], row['populationTicks']),
                 openVacancies=row['openVacancyTicks']/ticks, fundedVacancies=row['fundedVacancyTicks']/ticks)
 
@@ -82,13 +91,21 @@ def industry(diag, services=None):
             elapsed = end - previous
             if people and window['actors'].keys() != people.keys():
                 return {}
+            public = window.get('publicStaffTicks')
+            if public is not None:
+                if type(public) is not int or public < 0:
+                    return {}
+                city['publicStaffTicks'] += public
             city.update({k: window[k] for k in CITY})
             subtotal = Counter()
             for actor, row in window['actors'].items():
                 if not str(actor).isdecimal():
                     return {}
                 counts = {k: row[k] for k in COUNTS}
+                if 'ownerIdleTicks' in row:
+                    counts['ownerIdleTicks'] = row['ownerIdleTicks']
                 if extended:
+                    counts['enabledTicks'] = sum(line['enabledTicks'] for line in row['lines'].values())
                     counts.update(productSalesMinor=row['productSalesMinor'], productSalesUnits=row['productSalesUnits'])
                     for ident, line in row['lines'].items():
                         if (not _counts(line, LINES) or line['advancedTicks'] > line['lineTicks'] or
@@ -107,8 +124,10 @@ def industry(diag, services=None):
                 subtotal.update(counts)
                 causes.update(row['idleCauses'])
                 direct.update(row['idleReasons'])
-            if extended and subtotal['staffTicks']+window['netRecruitment']+window['unemployedTicks'] != window['populationTicks']:
+            if extended and subtotal['staffTicks']+window['netRecruitment']+window['unemployedTicks']+(public or 0) != window['populationTicks']:
                 return {}
+            if public is not None:
+                subtotal['publicStaffTicks'] = public
             totals.update(subtotal)
             intervals.append(dict(startTick=previous, endTick=end, **_measures(subtotal, elapsed), **_city(window, elapsed)))
             previous = end
@@ -131,6 +150,7 @@ def industry(diag, services=None):
             for actor in people:
                 people[actor]['servicePaidMinor'] = paid[actor]
         line_rows = [dict(actor=actor, id=ident, **r, advancePct=_ratio(100*r['advancedTicks'], r['lineTicks']),
+                          enabledAdvancePct=_ratio(100*r['advancedTicks'], r['enabledTicks']),
                           capacityPct=_ratio(r['workPoints'], r['lineTicks']),
                           orderPct=_ratio(100*r['openOrderAdvancedTicks'], r['openOrderTicks']),
                           contractPct=_ratio(100*r['contractAdvancedTicks'], r['contractTicks']))
@@ -139,7 +159,7 @@ def industry(diag, services=None):
                     totals=_measures(totals, elapsed) | _city(city, elapsed),
                     actors={actor: _measures(row, elapsed) for actor, row in people.items()},
                     idleReasons=direct, idleCauses=causes, lines=line_rows, upgrades=upgrades, stops=record['stops'])
-        result['performance'] = performance(record['windows'])
+        result['performance'] = performance(record['windows'], any(r.get('route') for r in diag.get('transport') or []))
         return research_living.augment(result, record['windows'])
     except (KeyError, TypeError, ValueError, IndexError, AttributeError):
         return {}
@@ -159,12 +179,13 @@ INDICATORS = {
     'meanWageMinor': ('Оплаченная ставка', 'монет / 100 тиков', 'Выплаты всех служб в монетах за 100 оплаченных человеко-тиков.'),
     'unitsPerThousand': ('Производительность труда', 'ед. / 1000 чел.-тиков',
                          'Штучный выпуск всех продуктов на 1000 оплаченных производственных человеко-тиков.'),
-    'advancePct': ('Загрузка всех линий', '%', 'Тики с прогрессом партии / наблюдавшиеся тики всех оснащённых линий.'),
+    'enabledAdvancePct': ('Активность включённых линий', '%', 'Тики с прогрессом / тики включённых линий.'),
+    'advancePct': ('Активность всех линий', '%', 'Тики с прогрессом партии / наблюдавшиеся тики всех оснащённых линий.'),
     'capacityPct': ('Использование мощности', '%', 'Проделанная работа / полная мощность всех линий в окне.'),
     'starvedPct': ('Нехватка сырья', '%', 'Подтверждённое отсутствие входов при NoInputs или NoStaff / все тики линий.'),
     'ownerLoadedTicks': ('Ход собственников с грузом', 'тики', 'Сумма тиков личного движения с грузом у всех участников.'),
     'ownerHarvestTicks': ('Добыча собственниками', 'тики', 'Сумма тиков личных заданий добычи у всех участников.'),
-    'ownerSaleTicks': ('Сбыт собственниками', 'тики', 'Сумма тиков личных заданий сбыта у всех участников.'),
+    'ownerSaleTicks': ('Другие действия владельцев', 'тики', 'Заняты без движения, добычи или ручной обработки груза.'),
     'equipmentPct': ('Использование добывающей техники', '%', 'Тики продвижения цикла или занятости личным заданием / все тики оборудования.'),
     'logisticsMinor': ('Прямые расходы на логистику', 'монеты', 'Оплаченные перевозки своими силами, обработка груза, дороги и штрафы.'),
     'servicePaidMinor': ('Оплачено перевозчикам', 'монеты', 'Фактические выплаты заказчиков за выполненную часть перевозок.'),
@@ -206,20 +227,25 @@ def tables(data):
     total = data['totals']
     period = f"Тики {data['startTick']+1}–{data['endTick']}"
     add('Рынок труда', period+'. Средние за тик. Для штата берём состав на момент работы, для населения и вакансий — итог тика.',
-        ['Жители', 'Без работы', 'Безработица, %', 'Штат всех служб', 'На работе', 'Без работы в штате', 'Вакансии', 'Обеспечены'],
+        ['Жители', 'Без работы', 'Безработица, %', 'Частный штат', 'На работе', 'Без работы в штате', 'Вакансии', 'Обеспечены'],
         [[value(total[k]) for k in ('population','unemployed','unemploymentPct','staff','working','retained','openVacancies','fundedVacancies')]])
     actors = [('Итого', total)] + [(participant(int(key)), row) for key, row in data['actors'].items()
                                     if any(row[k] for k in COUNTS)]
     add('Штат и оплата', 'План и штат линий относятся к производству. Остальные столбцы включают все службы. Ставка в монетах за 100 оплаченных человеко-тиков.',
         ['Участник','План линий','Штат линий','Работали','Удержано','Ставка','Фонд, мон.'],
         [[name, *(value(r[k]) for k in ('fullStaff','productionStaff','working','retained','meanWageMinor')), money(r['payrollMinor'])] for name, r in actors])
-    add('Загрузка и производительность', 'В знаменателе все тики оснащённых линий. Загрузка учитывает продвижение партии, мощность — объём выполненной работы. Выпуск в штуках разных товаров. Производительность дана на 1000 оплаченных человеко-тиков производства.',
-        ['Участник','Тики линий','Загрузка, %','Мощность, %','Без сырья, %','Партий','Выпуск','Производительность'],
-        [[name, *(value(r[k]) for k in ('lineTicks','advancePct','capacityPct','starvedPct','batches','outputUnits','unitsPerThousand'))] for name, r in actors])
+    add('Загрузка и производительность', 'Активность показывает тики с прогрессом среди всех тиков оснащённых линий и отдельно среди включённых. Мощность показывает работу относительно номинала всех линий. Выпуск в штуках разных товаров. Производительность дана на 1000 оплаченных человеко-тиков производства.',
+        ['Участник','Тики линий','Активность, %','Из включённых, %','Мощность, %','Без сырья, %','Партий','Выпуск','Производительность'],
+        [[name, *(value(r[k]) for k in ('lineTicks','advancePct','enabledAdvancePct','capacityPct','starvedPct','batches','outputUnits','unitsPerThousand'))] for name, r in actors])
+    if total.get('publicStaff') is not None:
+        add('Общественные рабочие места', 'Среднее по четырём секторам. В частные голоса не входят.',
+            ['Заняты', 'Выплаты, мон.', 'Истекло из бюджета, мон.'],
+            [[value(total['publicStaff']), *(money(total[k]) if total.get(k) is not None else 'нет данных'
+                                               for k in ('publicIncomeMinor','expiredMinor'))]])
     research_living.tables(data, add, money, value)
     add('Оснащённые линии', 'При заказе и по договору загрузка рассчитана только за время открытого заказа столицы или действующего обязательства владельца по этому товару. Открытый заказ ещё могут исполнить конкуренты.',
-        ['Владелец','Линия','Всего тиков','Включена','Загрузка, %','Мощность, %','При заказе, %','По договору, %'],
-        [[r['actor'], r['id'], *(value(r[k]) for k in ('lineTicks','enabledTicks','advancePct','capacityPct','orderPct','contractPct'))]
+        ['Владелец','Линия','Всего тиков','Включена','Все, %','Включённые, %','Мощность, %','При заказе, %','По договору, %'],
+        [[r['actor'], r['id'], *(value(r[k]) for k in ('lineTicks','enabledTicks','advancePct','enabledAdvancePct','capacityPct','orderPct','contractPct'))]
          for r in data['lines']])
     add('Простои линий', 'Уточняющий признак помогает отличить нехватку работников от отсутствия сырья и ожидания перевозки. В каждой группе причин тик учитывается один раз.',
         ['Разбор','Признак','Тики линий'],
@@ -229,9 +255,11 @@ def tables(data):
         ['Линия','Эпизоды','Всего тиков','Начало самого длинного','Его длительность'],
         [[ident, r['longEpisodes'], r['longEpisodeTicks'], r.get('longestStart'), r['longestTicks']]
          for ident,r in data['stops'].items() if r['longEpisodes']])
-    add('Время собственников и механизация', 'Длительности указаны в тиках. Путь с грузом входит в путь всего. Работа техники включает тики продвижения добычи или занятости личным заданием. Сопоставьте выпуск и затраты с контрольным вариантом на том же seed, чтобы оценить эффект механизации.',
-        ['Участник','Путь всего','С грузом','Добыча','Обработка','Сбыт','Рейсы линий','Работа техники','Техника, %','Добыто техникой'],
-        [[name, *(value(r[k]) for k in ('ownerTravelTicks','ownerLoadedTicks','ownerHarvestTicks','ownerHandlingTicks','ownerSaleTicks',
+    add('Время собственников и механизация', 'Длительности указаны в тиках. Вождение входит в движение. Прочее включает продажу и иные задания. Работа техники включает тики продвижения добычи или занятости личным заданием. Сопоставьте выпуск и затраты с контрольным вариантом на том же seed, чтобы оценить эффект механизации.',
+        ['Участник','С грузом','Без груза','За рулём','Добыча','Обработка','Прочее','Свободен','Рейсы линий','Работа техники','Техника, %','Добыто техникой'],
+        [[name, r['ownerLoadedTicks'], r['ownerTravelTicks']-r['ownerLoadedTicks'], r['ownerDrivingTicks'],
+          r['ownerHarvestTicks'],r['ownerHandlingTicks'],r['ownerSaleTicks'],r.get('ownerIdleTicks'),
+          *(value(r[k]) for k in (
                                          'trips','equipmentWorkTicks','equipmentPct','machineUnits'))] for name, r in actors])
     add('Сбыт и затраты', 'Монеты. Здесь нет оплат жителей и казны. Сделки между предприятиями учтены у продавца. Прямая логистика включает выплаты работникам, обработку груза и дорожные платежи. Финансирование услуг за вычетом возвратов может включать незакрытое эскроу. В инвестиции входят и покупки за счёт поддержки.',
         ['Участник','Внешний сбыт','Предприятиям','Импорт','Энергия','Логистика','Финансирование услуг','Оплачено перевозчикам','Инвестиции'],
@@ -255,7 +283,7 @@ def tables(data):
     return result
 
 
-def performance(windows):
+def performance(windows, routes=False):
     """Потоки входов в штуках за 100 тиков предприятия. Доли без знаменателя не определены."""
     result = []
     previous = {}
@@ -267,9 +295,13 @@ def performance(windows):
             for name, item in plant['inputs'].items():
                 rates = {k+'100': _ratio(100*item[k], ticks) for k in
                          ('required', 'consumed', 'received', 'extracted', 'potentialExtraction', 'delivered')}
-                components[name] = dict(item, **rates, turnover=_ratio(item['tripTicks'], item['trips']),
-                    payloadPct=_ratio(100*item['deliveredVolume'], item['truckCapacity']),
+                missing=routes and 'itineraryTrips' not in item
+                components[name] = dict(item, **rates, turnover=None if missing or item.get('itineraryTrips') else _ratio(item['tripTicks'], item['trips']),
+                    payloadPct=None if missing or item.get('unloadEvents') or item.get('itineraryTrips') else
+                        _ratio(100*item['deliveredVolume'], item['truckCapacity']),
                     fillPct=_ratio(100*item['bufferVolume'], item['bufferCapacity']))
+                if missing:
+                    components[name].update(delivered=None,deliveredVolume=None,delivered100=None,trips=None)
             old, spent = previous.get(ident, (None, 0))
             output = _ratio(100*plant['output'], ticks)
             result.append(dict(plant, inputs=components, end=window['endTick'],
