@@ -121,7 +121,11 @@ public sealed class EntrepreneurController : IController
         if (state.ExpectedArrival is {} destination)
         {
             state.ExpectedArrival=null;
-            if (o.Participant.Position==destination) Memory.Completed++;
+            if (o.Participant.Position==destination)
+            {
+                Memory.Completed++;
+                Memory.Failures.RemoveAll(f=>f.Key==Options.PathKey(destination));
+            }
             else
             {
                 Memory.Cancelled++;
@@ -140,7 +144,11 @@ public sealed class EntrepreneurController : IController
                 Memory.Reject(plan.Key,"InterruptedTravel",o.Tick,120);
             }
             else if (Execution.Valid(o,step))
+            {
+                if (state.Step>0 && plan.Steps[state.Step-1].Kind==ActionKind.MoveTo)
+                    Memory.Failures.RemoveAll(f=>f.Key==Options.PathKey(o.Participant.Position));
                 return new(plan.Goal,plan.Details.Constraint,[step],PlanStep:state.Step);
+            }
             else Memory.Review="ChangedConditions";
             Memory.Cancelled++;
             Memory.StrategyAt = 0;

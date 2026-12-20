@@ -146,7 +146,11 @@ internal sealed class BusinessMemory
         int count = Math.Min(6,1 + (Failures.Find(f => f.Key == key)?.Count ?? 0));
         Failures.RemoveAll(f => f.Key == key);
         long pause = Math.Max(retry,reason is "NoSafeVehiclePath" or "Unreachable" ? 120 : 5);
-        Keep(Failures,new(key,reason,count,now + Math.Min(2400,pause << (count-1))),32);
+        // Занятая транспортом клетка может освободиться за один шаг рынка труда.
+        // Отказ в движении не должен закрывать все каналы терминала на тысячи тиков.
+        long delay = reason is "NoPath" or "InterruptedTravel"
+            ? Math.Min(60, Math.Max(5, retry / 4) * count) : Math.Min(2400,pause << (count-1));
+        Keep(Failures,new(key,reason,count,now + delay),32);
         StrategyAt = 0;
         Review = "Rejected:"+reason;
     }
