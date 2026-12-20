@@ -302,6 +302,20 @@ try
     long pendingTick=0;
     int skipped=0;
     Stopwatch? saving=null;
+    int failures=0;
+    string stage="simulation";
+    long committed=session.Engine.Tick;
+    bool StorageFault(Exception ex) => ex is IOException or UnauthorizedAccessException ||
+        ex is CheckpointException { ReasonCode:"CheckpointTooLarge" or "CheckpointValueTooLarge" or
+            "CheckpointChecksumMismatch" or "InvalidCompressedCheckpoint" or "InvalidCheckpointJson" };
+    void Warn(Exception ex,long tick,string operation)
+    {
+        string code=ex is CheckpointException c?c.ReasonCode:ex.GetType().Name;
+        if (++failures>=3 || code is "CheckpointTooLarge" or "CheckpointValueTooLarge") checkpointInterval=null;
+        progress?.NoteFault(RunFault.Describe(ex,operation,tick,checkpointInterval is null));
+        progress?.NoteCheckpointWarning(code);
+        Console.Error.WriteLine($"Periodic recovery failed at t{tick} ({operation}): {code}, disabled={checkpointInterval is null}");
+    }
     void FinishRecovery(bool wait)
     {
         if(pendingSave==null||!wait&&!pendingSave.IsCompleted)return;
@@ -315,15 +329,11 @@ try
             progress?.NoteCheckpoint(pendingTick,path);
             diagnostics?.PruneRecovery(path,pendingTick,lastCheckpointTick);
             lastCheckpointTick=pendingTick;
+            failures=0;
             File.AppendAllText(Path.Combine(directory,"recovery-times.jsonl"),
                 JsonSerializer.Serialize(new{tick=pendingTick,bytes,elapsedMs=saving!.ElapsedMilliseconds,skipped})+"\n");
         }
-        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or CheckpointException)
-        {
-            string code=ex is CheckpointException c?c.ReasonCode:ex.GetType().Name;
-            progress?.NoteCheckpointWarning(code);
-            Console.Error.WriteLine("Periodic recovery failed: "+code);
-        }
+        catch(Exception ex) when(StorageFault(ex)) { Warn(ex,pendingTick,"publish"); }
     }
     try
     {
@@ -363,7 +373,9 @@ try
                 }
                 progress?.Write(false,"running");
                 if (researchVoter is { } voter) await ResolveElection(voter);
+                stage="step";
                 long prior=session.Engine.Tick;session.Step();progress?.Commit();
+                stage="sample";
                 if (researchVoter is null && !measurementTick.HasValue) samples?.Maybe();
                 progress?.Write(false,session.Engine.WaitingForBallots?"voting":"running");
                 modelStudy?.CheckFallback();
@@ -373,33 +385,30 @@ try
                     if(!session.HasControllers && (session.PlaybackFinalTick is null || prior==session.Engine.Tick))throw new InvalidOperationException("ElectionWaitingForBallots");
                     if(session.HasControllers) {session.PumpVoting();if(session.Engine.WaitingForBallots)Thread.Sleep(1);}
                 }
+                if (!session.Engine.WaitingForBallots) committed=session.Engine.Tick;
                 if (researchVoter is not null || measurementTick.HasValue) samples?.Maybe();
                 if (checkpointInterval is { } every && session.Engine.Tick > prior && session.Engine.Tick < target.Value &&
                     session.Engine.Tick % every == 0 && !session.Engine.WaitingForBallots)
                 {
                     try
                     {
+                        stage="checkpoint";
                         if(pendingSave!=null)skipped++;
                         else if(definition.Economy?.Industry?.Automation==true&&!saveTick.HasValue)
                         {
                             string path=Path.GetFullPath(options["--checkpoint"]);
                             saving=Stopwatch.StartNew();
                             progress?.Write(true,"checkpointing");
-                            diagnostics?.CaptureRecovery(path);
+                            Measure("save-diagnostics",()=>diagnostics?.CaptureRecovery(path));
                             pendingTick=session.Engine.Tick;
                             pendingSave=CheckpointStore.SaveRecoveryAsync(session,path,
                                 string.Equals(path,recoveredPrimaryPath,OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal));
                         }
                         else Save(session);
                     }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CheckpointException)
-                    {
-                        string problem = ex is CheckpointException checkpoint ? checkpoint.ReasonCode : ex.GetType().Name;
-                        progress?.NoteCheckpointWarning(problem);
-                        if (problem == "CheckpointTooLarge") checkpointInterval = null;
-                        Console.Error.WriteLine("Periodic recovery failed: " + problem);
-                    }
+                    catch (Exception ex) when (StorageFault(ex)) { Warn(ex,session.Engine.Tick,"prepare"); }
                 }
+                stage="recording";
                 if(observer is not null && !session.Engine.WaitingForBallots && session.Engine.Tick<target.Value)Measure("recording", observer.Capture);
                 if (inspection is not null) Measure("inspection-checkpoint", () => inspection.Capture());
                 string phase=session.Engine.WaitingForBallots?"voting":"running";
@@ -427,7 +436,7 @@ try
         if (modelStudyPolicy == "stop" || matchedChoice) modelStudy?.RequireAppliedDecision();
         if (saveTick.HasValue && !saved) throw new ArgumentException("Checkpoint tick was not reached");
         if (!saveTick.HasValue && !cancelCheckpoint && !options.ContainsKey("--checkpoint-interval") && options.ContainsKey("--checkpoint")) Save(session);
-        failureKind = "export";
+        stage=failureKind = "export";
         progress?.Commit();
         progress?.Write(true,"preparing");
         samples?.Finish();
@@ -472,26 +481,41 @@ try
     }
     catch (Exception ex)
     {
-        FinishRecovery(true);
+        // Даже при повторной ошибке записываем первичную причину.
+        try { FinishRecovery(true); }
+        catch (Exception secondary) { Console.Error.WriteLine("Secondary recovery: "+secondary.GetType().Name); }
         var studyFailure = ex as ModelStudyFailure;
         string kind = studyFailure?.Kind ?? failureKind;
         string code = studyFailure?.Code ?? (ex is CheckpointException checkpoint ? checkpoint.ReasonCode : ex.GetType().Name);
-        progress?.Finish("failed", kind, code, ex.Message);
-        await models.Stop("RunFailed");
-        observer?.Progress("failed");progress?.Write(true,"failed");
-        watch.Stop();
-        try
+        void Partial(Action action)
         {
-            modelStudy?.Write("failed", ex.Message);
-            if (failureKind != "export")
-            {
-                if (measurementTick.HasValue) samples?.Finish();
-                WriteHostProfile();
-                RunArtifacts.Export(session, definition, directory, mode, script, watch.Elapsed.TotalMilliseconds, "failed", ex.Message, models.Metadata,compressControllerTurns:compressControllerTurns);
-                diagnostics?.Write("failed");
-            }
+            try { action(); }
+            catch (Exception secondary) { Console.Error.WriteLine("Secondary export: "+secondary.GetType().Name); }
         }
-        catch (Exception exportError) { Console.Error.WriteLine("Partial export: " + exportError.Message); }
+        bool completeBoundary=committed==session.Engine.Tick && !session.Engine.WaitingForBallots && stage!="step";
+        if (completeBoundary) Partial(()=>samples?.Finish());
+        var fault=RunFault.Describe(ex,stage,session.Engine.Tick,false);
+        progress?.NoteFault(fault);
+        Partial(()=>progress?.Finish("failed", kind, code, studyFailure?.Message ?? code));
+        Partial(()=>File.WriteAllText(Path.Combine(directory,"run-failure.json"), JsonSerializer.Serialize(new
+        {
+            Fault=fault, Executed=session.Engine.Tick, Confirmed=committed, EconomyTick=samples?.LastTick,
+            DiagnosticsTick=diagnostics?.ObservedThrough, RecoveryTick=progress?.VerifiedTick??lastCheckpointTick,
+            CanResume=progress?.VerifiedTick is not null, Target=target
+        },SimulationJson.Options)));
+        try { await models.Stop("RunFailed"); }
+        catch (Exception secondary) { Console.Error.WriteLine("Secondary shutdown: "+secondary.GetType().Name); }
+        Partial(()=>observer?.Progress("failed"));
+        watch.Stop();
+        Partial(()=>modelStudy?.Write("failed",studyFailure?.Message ?? code));
+        Partial(()=>WriteHostProfile());
+        if (completeBoundary)
+        {
+            Partial(()=>diagnostics?.Write("failed"));
+            if (failureKind!="export")
+                Partial(()=>RunArtifacts.Export(session, definition, directory, mode, script,
+                    watch.Elapsed.TotalMilliseconds,"failed",code,models.Metadata,compressControllerTurns:compressControllerTurns));
+        }
         throw;
     }
     observer?.Progress("completed");progress?.Write(true,"completed");
@@ -541,6 +565,7 @@ try
         progress?.NoteCheckpoint(s.Engine.Tick, path);
         diagnostics?.PruneRecovery(path, s.Engine.Tick, lastCheckpointTick);
         lastCheckpointTick = s.Engine.Tick;
+        failures=0;
     }
     void WriteHostProfile(double? exportMilliseconds=null)
     {

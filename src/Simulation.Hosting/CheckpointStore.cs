@@ -23,17 +23,24 @@ public static class CheckpointStore
     public static string Encode(GameSession session) => Encoding.UTF8.GetString(EncodeBytes(session));
 
     // Ограничиваем именно поток до сжатия и после распаковки, включая вложенные строки и архивы.
-    private sealed class BoundedPayload(Stream inner) : Stream
+    private sealed class BoundedPayload(Stream inner, int limit = MaximumDecodedBytes) : Stream
     {
         public long Bytes { get; private set; }
         private int Account(int count)
         {
             Bytes += count;
-            if (Bytes > MaximumDecodedBytes) throw new CheckpointException("CheckpointTooLarge");
+            if (Bytes > limit) throw new CheckpointException("CheckpointTooLarge");
             return count;
         }
         public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
-        public override void Write(ReadOnlySpan<byte> buffer) { Account(buffer.Length); inner.Write(buffer); }
+        public long WriteTicks { get; private set; }
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            Account(buffer.Length);
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            inner.Write(buffer);
+            WriteTicks += System.Diagnostics.Stopwatch.GetTimestamp()-start;
+        }
         public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
         public override int Read(Span<byte> buffer) => Account(inner.Read(buffer));
         public override bool CanRead => inner.CanRead;
@@ -48,16 +55,20 @@ public static class CheckpointStore
 
     private static byte[] EncodeBytes(GameSession session)
     {
-        var profile = session.Measurements is { Detailed: true } ? session.Measurements : null;
+        var profile = session.Measurements;
         var mark = profile?.Start() ?? default;
         var snapshot = session.CaptureSession(structured: true);
         profile?.End("save-encode", mark);
         mark = profile?.Start() ?? default;
         using var compressed = new MemoryStream();
-        using (var gzip = new GZipStream(compressed, CompressionLevel.Fastest, leaveOpen:true))
+        using (var output = new BoundedPayload(compressed, MaximumBytes*3/4))
+        using (var gzip = new GZipStream(output, CompressionLevel.Fastest, leaveOpen:true))
         using (var bounded = new BoundedPayload(gzip))
         {
-            JsonSerializer.Serialize(bounded, snapshot, Structured);
+            try { JsonSerializer.Serialize(bounded, snapshot, Structured); }
+            catch (ArgumentException ex) when (ex.TargetSite?.Name == "ThrowArgumentException_ValueTooLarge")
+            { throw new CheckpointException("CheckpointValueTooLarge",ex); }
+            profile?.AddElapsed("save-compression",System.Diagnostics.Stopwatch.GetElapsedTime(0,bounded.WriteTicks));
             profile?.Count("save-raw-bytes", bounded.Bytes);
         }
         profile?.End("save-gzip", mark);
@@ -121,32 +132,33 @@ public static class CheckpointStore
 
     internal static void Save(GameSession session, string path, bool preserveDamagedMain, bool protectExistingWorld)
     {
-        Publish(session,path,preserveDamagedMain,protectExistingWorld,EncodeBytes(session));
+        Publish(session,path,preserveDamagedMain,protectExistingWorld,EncodeBytes(session),session.Measurements);
     }
 
     // В рабочий поток передаются закрытый массив и ключ кэша. Состояние мира и
-    // измеритель остаются у вызывающего потока.
+    // контроллеры остаются у вызывающего потока. Метрики защищены блокировкой.
     public static Task<int> SaveRecoveryAsync(GameSession session,string path,bool preserveDamagedMain=false)
     {
         byte[] snapshot=EncodeBytes(session);
         string full=Path.GetFullPath(path);
+        var profile=session.Measurements;
         return Task.Run(()=>
         {
-            Publish(session,full,preserveDamagedMain,false,snapshot, background: true);
+            Publish(session,full,preserveDamagedMain,false,snapshot, profile);
             return snapshot.Length;
         });
     }
 
     // В фоне ключ сессии служит только для сверки отпечатка и не разыменовывается.
     private static void Publish(GameSession session,string path,bool preserveDamagedMain,bool protectExistingWorld,byte[] bytes,
-        bool background = false, Action<FileStream,byte[]>? testWrite = null)
+        SessionMeasurements? profile = null, Action<FileStream,byte[]>? testWrite = null)
     {
         string full = Path.GetFullPath(path);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         string temporary = full + ".tmp-" + Guid.NewGuid().ToString("N");
         try
         {
-            var profile = !background && session.Measurements is { Detailed: true } ? session.Measurements : null;
+
             var mark = profile?.Start() ?? default;
             using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {

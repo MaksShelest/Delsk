@@ -17,6 +17,11 @@ internal sealed class RunProgress : IDisposable
     private readonly Dictionary<string, long> _fallback = [];
     private readonly List<ControllerTurn> _pending = [];
     private object? _scale;
+    private object? _checkpointFault;
+    private long _lastWindow=-1;
+    public long LastCommitted => Interlocked.Read(ref _lastCompleted);
+    public long? VerifiedTick => _checkpointTick;
+    public void NoteFault(object fault) { lock (_gate) _checkpointFault=fault; }
     private void Decision(ControllerTurn turn)
     {
         if (turn.Decision.ModelTrace is null && turn.Decision.InvestmentId==null) return;
@@ -51,11 +56,12 @@ internal sealed class RunProgress : IDisposable
                 }
                 return turn.CommandIds.All(id => _session.Engine.Result(id) != null);
             });
-            if (_clock.Elapsed.TotalSeconds - _measured >= 5 || _session.Engine.Tick == _target)
+            if (_clock.Elapsed.TotalSeconds - _measured >= 5 || _session.Engine.Tick == _target || _session.Engine.Tick % 1000 == 0)
             {
                 _measured = _clock.Elapsed.TotalSeconds;
                 var counts = _session.Engine.HistoryCounts;
-                _scale = new { _session.Engine.Tick, Turns = _session.ControllerTurnCount, counts.Events, counts.Commands, counts.Postings };
+                _scale = new { _session.Engine.Tick, Turns = _session.ControllerTurnCount, counts.Events, counts.Commands, counts.Postings,
+                    Cache = _session.Engine.HashCacheStatistics() };
             }
         }
     }
@@ -112,7 +118,8 @@ internal sealed class RunProgress : IDisposable
             double since = _clock.Elapsed.TotalSeconds - _lastSeconds;
             bool moved = tick != _last;
             // Смена статуса сразу. Новый тик не чаще четырёх раз в секунду. Тот же тик — heartbeat раз в две секунды.
-            if (!changed && !(moved && since >= 0.25) && !(since >= 2) && !(force && status is "completed" or "failed" or "cancelled" or "timeout")) return;
+            bool window = tick != _lastWindow && (tick%1000==0 || tick==_target);
+            if (!window && !changed && !(moved && since >= 0.25) && !(since >= 2) && !(force && status is "completed" or "failed" or "cancelled" or "timeout")) return;
             double seconds = _clock.Elapsed.TotalSeconds;
             Persist(tick, seconds, changed);
             _last = tick;
@@ -218,6 +225,10 @@ internal sealed class RunProgress : IDisposable
             TicksPerSecond = rates.Average, TicksPerSecond30 = rates.Last30, TicksPerSecond60 = rates.Last60,
             EtaWindowSeconds = rates.Window, StalledSeconds = rates.Stalled, CheckpointBytes = _checkpointBytes,
             Phases = _session.Measurements?.Capture(), Scale = _scale,
+            Gc = new { Gen0=GC.CollectionCount(0), Gen1=GC.CollectionCount(1), Gen2=GC.CollectionCount(2),
+                ManagedBytes=GC.GetTotalMemory(false), PauseMs=GC.GetTotalPauseDuration().TotalMilliseconds,
+                LohBytes=GC.GetGCMemoryInfo().GenerationInfo.Length>3 ? GC.GetGCMemoryInfo().GenerationInfo[3].SizeAfterBytes : (long?)null },
+            CheckpointFault = _checkpointFault,
             DataBytes = new { Samples = Size("economy-samples.jsonl"), Frames = Size("world-frames.jsonl"),
                 Decisions = Size("live-decisions.jsonl"), Events = Size("live-events.jsonl") },
             Decisions = new { Requests = _requests, Resolved = _resolved, ValidIntents = _valid,
@@ -236,10 +247,11 @@ internal sealed class RunProgress : IDisposable
             Scope = "Host wall time. Active excludes manual pauses. Tick rates use simulation seconds including model waits, excluding preflight, manual pauses, checkpoints and export. Phase totals overlap. Runtime counters sampled at heartbeat."
         };
         string json = JsonSerializer.Serialize(value, SimulationJson.Options);
-        if (seconds - _recorded >= 5 || changed || _status is "completed" or "failed" or "cancelled" or "timeout")
+        if (tick != _lastWindow && (tick%1000==0 || tick==_target) || seconds - _recorded >= 5 || changed || _status is "completed" or "failed" or "cancelled" or "timeout")
         {
             File.AppendAllText(_history, json + "\n");
             _recorded = seconds;
+            _lastWindow = tick;
         }
         File.WriteAllText(_path + ".tmp", json);
         // На Windows краткое чтение из Python может запретить замену открытого файла.

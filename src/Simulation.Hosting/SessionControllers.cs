@@ -148,7 +148,9 @@ public sealed partial class GameSession
         {
             var awaiting = _controllerAwaiting[_controllers[i].Actor.Value];
             feedback[i] = awaiting.Select(Engine.Result).Where(r => r is not null).Select(r => r!).ToImmutableArray();
+            var policyMark=Measurements is { Detailed:true } ? Measurements.Start() : default;
             decisions[i] = _controllers[i].Decide(observations[i], feedback[i]);
+            if (Measurements is { Detailed:true }) Measurements.End("policy",policyMark);
             if (decisions[i].Actions.IsDefault || decisions[i].Actions.Length > Engine.CommandBudget)
                 throw new InvalidOperationException("Controller exceeded equal command budget");
             awaiting.RemoveAll(id => feedback[i].Any(r => r.CommandId == id));
