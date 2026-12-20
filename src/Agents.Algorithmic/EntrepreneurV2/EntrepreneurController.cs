@@ -92,6 +92,8 @@ public sealed class EntrepreneurController : IController
             Clear();
             return true;
         }
+        if (plan.Steps[state.Step].Kind==ActionKind.SetRecipe)
+            Memory.Update("recipe:"+plan.Details.Workshop,o.Tick,0,o.Tick);
         if (++state.Step == plan.Steps.Length)
         {
             if (plan.Steps[^1] is {Kind:ActionKind.MoveTo} trip)

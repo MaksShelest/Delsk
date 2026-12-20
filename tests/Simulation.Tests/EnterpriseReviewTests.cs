@@ -21,6 +21,49 @@ public sealed class EnterpriseReviewTests
     }
 
     [Fact]
+    public void SameMissingIngredientDoesNotTriggerRepeatedRecipeChanges()
+    {
+        var d=FreeTradeTests.City(9);
+        d=d with {Buildings=[..d.Buildings!.Select(b=>b.Id==8?b with {TypeId="dairy"}:b)]};
+        var o=new SimulationEngine(d).ObserveController(new(1),true);
+        var type=o.Buildings.Single(x=>x.Id.Value==8);
+        o=o with {Tick=500,Buildings=[..o.Buildings.Select(x=>x==type ? x with {Level=2}:x)],
+            CapitalOffers=[new(7,"curd",10,900,o.ProductionContent!.Terminal,null,0),new(8,"cheese",12,400,o.ProductionContent.Terminal,null,0)]};
+        var b=new Business(o,Settings with {PreferredInput="milk"},new());
+        Intent Select(Line l)
+        {
+            var opts=new Options(b,null);
+            Recipes.Compare(b,opts,l);
+            return opts.Select(505).Item1;
+        }
+        var line=b.Lines.Single() with {Stalled=500};
+        Assert.Equal("cheese",line.Product);
+        Assert.Empty(Select(line).Steps);
+        var ready=line with {Input=line.Input with {Stock=[new("milk",6,0)]}};
+        Assert.Contains(Select(ready).Steps,s=>s.Kind==ActionKind.SetRecipe && s.RecipeId=="make_curd");
+        b.Memory.Update("recipe:"+line.Workshop.Id,498,0,498);
+        Assert.Empty(Select(ready).Steps);
+    }
+
+    [Fact]
+    public void MachineRequiresValueOfTimeSavedOverManualHarvest()
+    {
+        var o=Plant();
+        var site=o.Resources.Single(r=>r.Position==new Cell(8,12));
+        var ample=site with {Owner=new(1),Stock=4800,Capacity=4800};
+        Proposal[] Purchases(int ticks)
+        {
+            var memory=new BusinessMemory();
+            memory.Sales.Add(new("plank",3,300,135000));
+            var observed=o with {Resources=[ample],Map=o.Map with {HarvestTicksPerUnit=ticks}};
+            Strategy.Review(new(observed,Settings,memory));
+            return [..memory.Proposals.Where(p=>p.Goal=="BuyMachine")];
+        }
+        Assert.Empty(Purchases(0));
+        Assert.Equal(site.Position,Assert.Single(Purchases(40)).Site);
+    }
+
+    [Fact]
     public void ExpansionNeedsRealMarginAndResourcesDespiteHighExperience()
     {
         var o=Plant();

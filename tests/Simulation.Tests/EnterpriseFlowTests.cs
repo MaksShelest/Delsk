@@ -144,6 +144,16 @@ public sealed class EnterpriseFlowTests
         bool Loaded()=>s.Engine.EventsSince(0).Any(e=>e.Type=="RouteLoaded");
         for (int i=0;i<500 && !Loaded();i++) s.Step();
         Assert.True(Loaded(),s.Engine.ActiveRoute(truck.Id)?.State);
+        var loaded=View();
+        var business=new Business(loaded,Settings,new());
+        var cargo=business.Store(loaded.OwnLogistics.Single().CargoInventory);
+        long wood=Business.Free(cargo,"wood");
+        Assert.True(wood>0);
+        Assert.Equal(wood,Freight.Expected(business,business.Lines.Single(),"wood",1000,50));
+        var route=loaded.Retail!.Routes.Single();
+        var delayed=loaded with {Retail=loaded.Retail with {Routes=[route with {Retry=loaded.Tick+2000}]}};
+        Assert.Equal(0,Freight.Expected(new(delayed,Settings,new()),business.Lines.Single(),"wood",1000,50));
+        Assert.Equal(0,Freight.Expected(business,business.Lines.Single(),"stone",1000,50));
         var c=FreeTradeTests.Resume(s);
         for (int i=0;i<600 && s.Engine.ActiveRoute(truck.Id)!.DeliveredVolume==0;i++) s.Step();
         Assert.True(s.Engine.ActiveRoute(truck.Id)!.DeliveredVolume>0,s.Engine.ActiveRoute(truck.Id)?.State);

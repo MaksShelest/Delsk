@@ -7,6 +7,9 @@ internal static class Recipes
     internal static void Compare(Business b,Options options,Line l)
     {
         if (l.InProcess || b.Preparing(l) || l.Full || l.Workshop.CompletedBatches>0 && l.Stalled<b.CrisisTicks) return;
+        // Даже не запустившийся новый цех должен дождаться снабжения и найма.
+        var last=b.Memory.Processes.Find(x=>x.Key=="recipe:"+l.Workshop.Id);
+        if (last!=null && b.Tick-last.Changed<b.CrisisTicks) return;
         var o=b.O;
         var plant=o.Buildings.FirstOrDefault(x=>x.Id.Value==l.Id);
         if (plant==null) return;
@@ -23,7 +26,13 @@ internal static class Recipes
             long price=bid?.UnitPriceMinor ?? b.Base(r.OutputItem);
             long expense=b.Expense(r,b.Settings.BaseWageMinor,plant.Level,price);
             long revenue=r.OutputQuantity*price;
-            if (!preferred && l.Margin>0 && (revenue-expense)*l.Recipe.FullStaffTicks<=l.Margin*r.FullStaffTicks) continue;
+            bool focus=preferred && !l.Recipe.Uses(b.Settings.PreferredInput);
+            if (!focus && l.Margin>0 && (revenue-expense)*l.Recipe.FullStaffTicks<=l.Margin*r.FullStaffTicks) continue;
+            // Два рецепта одной специализации могут требовать одно дефицитное
+            // сырьё. Смена названия продукта не устраняет такое ограничение.
+            if (preferred && !focus && r.Ingredients.Any(i=>l.Recipe.Uses(i.ItemId) &&
+                Business.Free(l.Input,i.ItemId)<i.Quantity))
+            { options.Exclude("SelectRecipe","SameShortage",l); continue; }
             if (b.Room(l.Output,r.OutputItem)<r.OutputQuantity) continue;
             List<GameAction> steps=[];
             if (l.Workshop.Enabled) steps.Add(new(ActionKind.SetProductionEnabled,Enterprise:l.Plant.Id,WorkshopId:l.Workshop.Id,Enabled:false));
