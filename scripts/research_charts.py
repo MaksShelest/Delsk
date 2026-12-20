@@ -9,7 +9,7 @@ from research_city_report import ident, load_json, stream_jsonl
 CITY = {
     'city_capital_minor':'cityCapitalMinor', 'municipal_minor':'municipalMinor',
     'treasury_minor':'treasuryBalanceMinor', 'city_cash_minor':'participantCashMinor',
-    'population':'population', 'employed':'employed', 'vacancies':'fundedVacancies',
+    'population':'population', 'unemployed':'unemployed', 'funded_jobs':'fundedJobs', 'employed':'employed', 'vacancies':'fundedVacancies',
     'potential_capacity':'potentialCapacity', 'harvested':'harvested', 'produced':'produced',
 }
 PARTICIPANTS = {
@@ -259,7 +259,7 @@ class ChartReduction:
         return dict(rows=rows,sourceRows=self.count,horizon=horizon,metric=metric,source=source)
 
 
-OVERVIEW_CITY = ('treasury_minor','municipal_minor','population','employed','potential_capacity','vacancies','harvested','produced')
+OVERVIEW_CITY = ('treasury_minor','municipal_minor','population','employed','unemployed','funded_jobs','potential_capacity','vacancies','harvested','produced')
 
 
 @lru_cache(maxsize=16)

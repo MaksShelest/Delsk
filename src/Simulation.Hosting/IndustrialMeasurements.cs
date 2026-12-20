@@ -22,6 +22,7 @@ internal sealed class IndustrialWindow(long startTick)
     public long EndTick { get; set; }
     public Dictionary<long, ProductionFlow> Production { get; init; } = [];
     public LivingWindow? Living { get; set; }
+    public MigrationWindow? Migration { get; set; }
     public long PopulationTicks { get; set; }
     public long? PublicStaffTicks { get; set; }
     public long UnemployedTicks { get; set; }
@@ -29,6 +30,24 @@ internal sealed class IndustrialWindow(long startTick)
     public long OpenVacancyTicks { get; set; }
     public long FundedVacancyTicks { get; set; }
     public Dictionary<long, IndustrialActor> Actors { get; init; } = [];
+}
+
+// Равные интервалы StepTicks. Доля дефицита измеряется на всех оценках,
+// условия переезда отдельно на границах периода роста.
+internal sealed class MigrationWindow
+{
+    public long Steps { get; set; }
+    public long Shortage { get; set; }
+    public long Surplus { get; set; }
+    public List<LaborAssessment> Checks { get; init; } = [];
+
+    internal void Add(LaborAssessment a)
+    {
+        Steps++;
+        if (a.Funded > a.Workforce) Shortage++;
+        if (a.Funded < a.Workforce) Surplus++;
+        if (a.Checked) Checks.Add(a);
+    }
 }
 
 internal sealed class LineUsage
@@ -208,6 +227,8 @@ internal sealed class IndustrialMeasurements
         window.EndTick = tick;
         if (tick % 1000 == 0) _engine.ObserveProduction(_production = [], previous: window.Production);
         var actors = window.Actors;
+        if (_engine.ResearchLabor is {} assessment && assessment.Tick == tick)
+            (window.Migration ??= new()).Add(assessment);
         window.PopulationTicks += world.Population;
         window.UnemployedTicks += world.Unemployed;
         if (_engine.ResearchPublicJobs is { } jobs)

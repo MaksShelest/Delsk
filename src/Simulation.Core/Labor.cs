@@ -70,6 +70,11 @@ internal static class LaborAllocation
     }
 }
 
+// Измерение до распределения. В конце тика Ready и Headcount уже перезаписаны.
+// Не входит в наблюдение участников, события, checkpoint и хеш мира.
+public sealed record LaborAssessment(long Tick, long Workforce, long Funded, long Demand, long Employed,
+    long Threshold, bool Checked, long Arrivals, string Reason);
+
 public sealed partial class SimulationEngine
 {
     private readonly DeterministicRandom _laborRandom;
@@ -262,24 +267,32 @@ public sealed partial class SimulationEngine
         return (open, groups.Sum(e => (long)Math.Max(0, funded.GetValueOrDefault(e.Group.Id) - e.Group.Headcount)));
     }
 
+    public LaborAssessment? ResearchLabor { get; private set; }
+
     private long PopulationGrowth(long period, LaborWorkplace[] groups, Dictionary<long, int> funded)
     {
         if (Labor.Industrial is not { UseCalendarGrowth: false } rules) return checked(ExpectedPopulation(period) - _population);
-        if (period <= _lastGrowthPeriod || Labor.GrowthPerPeriod == 0) return 0;
-        // Приток допускается при нехватке работников на двух последовательных оценках
-        // тех же рабочих мест. Пропущенные периоды не накапливают будущий прирост.
-        long demand = 0, employed = 0;
+        bool due = period > _lastGrowthPeriod && Labor.GrowthPerPeriod > 0;
+        long total = 0, demand = 0, employed = 0;
         foreach (var e in groups)
         {
             var g = e.Group;
-            if (!funded.TryGetValue(g.Id, out int paid) || !g.Ready || g.AssessedAtTick != Tick - Labor.StepTicks) continue;
+            if (!funded.TryGetValue(g.Id, out int paid)) continue;
+            total += paid;
+            // Устойчивый спрос требует готовности той же группы на прошлом шаге.
+            if (!g.Ready || g.AssessedAtTick != Tick - Labor.StepTicks) continue;
             demand += paid;
             employed += Math.Min(g.Headcount, paid);
         }
-        long available=PrivateWorkforce(_population);
-        if (demand <= available || (Int128)employed * 100 < (Int128)available * rules.MigrationEmploymentPercent) return 0;
+        long available = PrivateWorkforce(_population);
+        long threshold = (long)(((Int128)available * rules.MigrationEmploymentPercent + 99) / 100);
         long room = (Labor.MaximumPopulation ?? long.MaxValue) - _population;
-        return Math.Min(Math.Min(Labor.GrowthPerPeriod, room), demand - available);
+        string reason = !due ? "BetweenChecks" : room == 0 ? "PopulationCap" :
+            total <= available ? "DemandCovered" : demand <= available ? "NotSustained" :
+            employed < threshold ? "BelowEmployment" : "Admitted";
+        long growth = reason == "Admitted" ? Math.Min(Math.Min(Labor.GrowthPerPeriod, room), demand - available) : 0;
+        ResearchLabor = new(Tick, available, total, demand, employed, threshold, due, growth, reason);
+        return growth;
     }
 
     private long LastCrewPayment(long id)

@@ -756,7 +756,7 @@ const cityChartGroups=[
  ['Город',[
  ['city_capital_minor','Оценка капитала города','монеты'],['municipal_minor','Муниципальный капитал','монеты'],
  ['treasury_minor','Казна','монеты'],['city_cash_minor','Денежные средства участников, сумма','монеты'],
- ['population','Население','человек'],['employed','Нанятые работники','человек'],['vacancies','Доступные вакансии','места'],
+ ['population','Население','человек'],['employed','Занятые, включая общественный сектор','человек'],['unemployed','Безработные','человек'],['funded_jobs','Обеспеченные частные места','места'],['vacancies','Доступные вакансии','места'],
  ['potential_capacity','Вместимость групп','места'],['harvested','Добыча','единицы',true],['produced','Производство','единицы',true]
  ]]
 ];
@@ -868,12 +868,16 @@ const overviewPanels=[
  ['Денежные средства участников','монеты',[['cash_minor']]],
  ['Оценка капитала участников','монеты',[['capital_minor']]],
  ['Добыча и производство города','единицы',[['harvested','Добыча'],['produced','Производство']]],
- ['Население и рабочие места города','человек / места',[['population','Население'],['employed','Заняты'],['potential_capacity','Вместимость групп'],['vacancies','Вакансии']]]
+ ['Население и рабочие места города','человек / места',[['population','Население'],['employed','Заняты'],['unemployed','Безработные'],['potential_capacity','Вместимость групп'],['funded_jobs','Обеспеченные частные места'],['vacancies','Доступные вакансии']]]
 ];
 function mountOverviewCharts(container,zoom){
  container.innerHTML='<div class="toolbar"><details class="overview-actors"><summary>Участники на графиках</summary><div></div></details>'+
   '<label>Добыча и производство<select><option value="cumulative">С начала</option><option value="interval">За интервал</option></select></label>'+
   '<p class="muted">Выделите участок графика, чтобы изменить общий диапазон тиков.</p></div>'+
+  '<p class="muted">Вместимость групп показывает предельное число мест, включая простаивающие цеха. '+
+  'Обеспеченные частные места учитывают готовность, рецепт и бюджет на последней оценке. '+
+  'Вакансии показывают свободные места. В занятость входят также общественные работы. '+
+  'Для миграции нужны устойчивый спрос и достаточная занятость. Причины по периодам см. в migration.csv экономического ZIP.</p>'+
   '<div class="overview-charts">'+overviewPanels.map(([name])=>'<section class="overview-chart"><h3>'+name+'</h3>'+
   '<canvas width="640" height="270" aria-label="'+name+'"></canvas><p class="chart-readout mono" role="status"></p></section>').join('')+'</div>';
  const chooser=container.querySelector('.overview-actors div'),select=container.querySelector('select');

@@ -779,7 +779,9 @@ def economic_package(s, stream, progress=lambda stage: None):
                 'перевозки без зарплат и налог. Закупки и вложения отдельно. Оценка не учитывает переоценку сырья, '
                 'собственное время, амортизацию и незавершёнку. Это не чистая прибыль. Пустое поле при неполном журнале.')
         table('routes', diag.get('routes') or [])
-        table('economy-windows', ({k:v for k,v in w.items() if k!='actors'} for w in windows))
+        from research_migration import migration_rows
+        table('migration', migration_rows((diag.get('industrial') or {}).get('windows') or []))
+        table('economy-windows', ({k:v for k,v in w.items() if k not in ('actors','migration')} for w in windows))
         channels = defaultdict(list)
         for (start,a,k,i,e),g in groups.items():
             name = ('investments' if k.endswith(('Upgraded','Constructed','Outfitted')) or k.endswith('Purchased') and
