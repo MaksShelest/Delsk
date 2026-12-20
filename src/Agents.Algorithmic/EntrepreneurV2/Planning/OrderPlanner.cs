@@ -138,14 +138,17 @@ internal static class OrderPlanner
                 return calendar.Add(new(kind,start,time,owner,take??[],give??[],[],
                     Confirmation:kind==OperationKind.Move?"Position":"Stock",CancelIf:"Rejected"));
             }
+            long TimeTo(Cell from,Cell target)
+            {
+                if (from==target) return 0;
+                if (legs.TryGetValue((from,target),out long travel)) return travel;
+                if (legs.Count>=12) return -1;
+                return legs[(from,target)]=b.Travel(from,target);
+            }
             bool Move(Cell target)
             {
                 if (here==target) return true;
-                if (!legs.TryGetValue((here,target),out long travel))
-                {
-                    if (legs.Count>=12) return false;
-                    legs[(here,target)]=travel=b.Travel(here,target);
-                }
+                long travel=TimeTo(here,target);
                 here=target;
                 return travel is >=0 and <=1000000 && Work(OperationKind.Move,travel);
             }
@@ -184,10 +187,30 @@ internal static class OrderPlanner
                     [Lot(l.Output,product,r.OutputQuantity,true)],[new(start,Expense:cost)],
                     Confirmation:"CompletedBatches",CancelIf:"StaffOrInputs"));
             }
-            bool Sell(long count)
+            bool Sell(long count,bool optional=false)
             {
                 long load=Math.Min(b.Room(b.Bag,product),Math.Min(count,remaining.Sum()));
-                if (load<=0 || !Move(l.Output.Position) || !Work(OperationKind.Haul,Flow.Handling(b,load*b.Volume(product)),
+                if (load<=0) return optional;
+                // Не обнуляем первую оплату из-за невозможности следующей. Ограничиваем
+                // погрузку теми заявками, до которых успеем даже с полной партией.
+                long approach=TimeTo(here,l.Output.Position);
+                long trip=TimeTo(l.Output.Position,o.ProductionContent!.Terminal);
+                if (approach is <0 or >1000000 || trip is <0 or >1000000) return false;
+                long arrival=time+approach+Flow.Handling(b,load*b.Volume(product))+trip;
+                long budget=load;
+                for (int i=0;i<orders.Length && budget>0;i++)
+                {
+                    if (remaining[i]<=0) continue;
+                    var offer=orders[i];
+                    long expiry=(offer.ExpiresAtTick??long.MaxValue)-b.Tick;
+                    long close=offer.CutoffTick is {} cutoff ? cutoff-b.Tick : Math.Min(expiry,arrival+o.Map.TradeWindowTicks);
+                    if (arrival>=close || arrival>=expiry || close>horizon || close>expiry) continue;
+                    budget-=Math.Min(remaining[i],budget);
+                    arrival=close;
+                }
+                load-=budget;
+                if (load==0) return optional;
+                if (!Move(l.Output.Position) || !Work(OperationKind.Haul,Flow.Handling(b,load*b.Volume(product)),
                     [Lot(l.Output,product,load)],[Lot(b.Bag,product,load)]) || !Move(o.ProductionContent!.Terminal)) return false;
                 if (firstArrival==0) firstArrival=time;
                 long left=load;
@@ -199,6 +222,7 @@ internal static class OrderPlanner
                     long until=offer.CutoffTick is {} cutoff?cutoff-b.Tick:expires;
                     if (n==0 || until<=time || expires<=time) continue;
                     long close=offer.CutoffTick==null?Math.Min(expires,time+o.Map.TradeWindowTicks):until;
+                    if (close>horizon || close>expires) continue;
                     long gross=n*offer.UnitPriceMinor;
                     var tax=o.Economics?.Industry?.TaxOn(gross,carry)??(0L,0);
                     carry=tax.Item2;
@@ -235,9 +259,7 @@ internal static class OrderPlanner
             if (!Produce(start,done-start,false)) return Fail("Batch");
             output+=r.OutputQuantity*(l.InProcess?2:1);
             time=done;
-            if (remaining.Sum()>0 && orders.Where((x,i)=>remaining[i]>0 &&
-                (x.CutoffTick??x.ExpiresAtTick??long.MaxValue)>b.Tick+time).Any() &&
-                !Sell(output)) return Fail("ExpiredOrPartial");
+            if (!Sell(output,true)) return Fail("ExpiredOrPartial");
             if (!calendar.Evaluate()) return Fail("Calendar");
             var money=calendar.Balance;
             return new(order,null,time,paid,money.Sales,money.Spending,money.Minimum,start-ready,

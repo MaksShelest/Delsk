@@ -242,11 +242,25 @@ try
     long profileWindowStart = session.Engine.Tick;
     long profileWindowTimestamp = Stopwatch.GetTimestamp();
     var phaseSamples = new List<object>();
+    var minAvailable = new Dictionary<long,long>();
     var profileWindows = new List<(long From, long To, double Milliseconds)>();
     var observationProfile = hostProfile ? new ObservationProfile(session.Engine) : null;
     if(hostProfile)
     {
         session.Measurements=new SessionMeasurements { Detailed = true };
+        void Liquidity(WorldView w)
+        {
+            foreach (var actor in w.Participants)
+                foreach (var account in w.Accounts)
+                    if (account.Id==actor.AccountId)
+                    {
+                        long id=actor.Id.Value;
+                        minAvailable[id]=Math.Min(minAvailable.GetValueOrDefault(id,long.MaxValue),account.AvailableMinor);
+                        break;
+                    }
+        }
+        Liquidity(session.Engine.Inspect());
+        session.StateSampled+=Liquidity;
         session.VisitControllers(c =>
         {
             if (c is not EntrepreneurController entrepreneur) return;
@@ -614,7 +628,7 @@ try
         File.WriteAllText(Path.Combine(directory,"host-profile.json"),JsonSerializer.Serialize(new
         {
             Scope="Host timings around Step and invariant sections. Absent from the world hash and from economic totals.",
-            Tick=session.Engine.Tick,ExportMilliseconds=exportMilliseconds,Phases=phases, Distributions=measured.Distribution(),
+            Tick=session.Engine.Tick,ExportMilliseconds=exportMilliseconds,Phases=phases, Distributions=measured.Distribution(), MinAvailable=minAvailable,
             Observations = observationProfile?.Capture(), Counters = measured.Counters, PhaseSamples = phaseSamples,
             PeakWorkingSetBytes = process.PeakWorkingSet64,
             Windows = profileWindows.Select(w => new { w.From, w.To, w.Milliseconds,

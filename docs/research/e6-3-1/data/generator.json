@@ -1,0 +1,1 @@
+{"tick":3700,"product":"cheese","lines":[{"blocker":"NoInputs","margin":1732},{"blocker":"NoBoxes","margin":1803}],"baseline":[],"added":{"plant":1334,"goal":"BuyMachine","product":"cheese","model":"extractor_dairy_1","site":{"x":93,"z":5},"cost":25000,"benefit":184644,"horizon":24000,"risk":20},"goal":"BuyMachine","constraint":"PositiveReturn"}

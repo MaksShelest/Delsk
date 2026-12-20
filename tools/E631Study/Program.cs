@@ -4,7 +4,8 @@ using Agents.Algorithmic;
 using Simulation.Core;
 using Simulation.Hosting;
 
-if (args.Length!=4) throw new ArgumentException("Profile, seed, length (1000/3000), new folder");
+if (args is ["audit",var snapshot]) { GeneratorAudit.Check(snapshot); return; }
+if (args.Length is not (4 or 5)) throw new ArgumentException("Profile, seed, length (1000/3000), new folder");
 ulong seed=ulong.Parse(args[1],CultureInfo.InvariantCulture);
 int length=int.Parse(args[2],CultureInfo.InvariantCulture);
 if (length is not (1000 or 3000) || Directory.Exists(args[3])) throw new ArgumentException("Length or destination");
@@ -46,6 +47,16 @@ try
 {
     Prediction? found=null;
     Options.Record=x=>{ found=x; Save("prediction",x); };
+    if (args.Length==5)
+    {
+        var original=JsonSerializer.Deserialize<Prediction>(File.ReadAllText(args[4]),SimulationJson.Options)!;
+        s.AggregateOnly=_=>{};
+        while (found==null && s.Engine.Tick<=original.Tick) Advance(s);
+        if (found==null || original with {Comparison=found.Comparison,Planner=found.Planner}!=found)
+            throw new InvalidDataException("Reassessment on different inputs");
+        Save("checked",new {seed,found.Tick,found.Observation});
+        return;
+    }
     string checkpoint="";
     while (found==null && s.Engine.Tick<1000)
     {

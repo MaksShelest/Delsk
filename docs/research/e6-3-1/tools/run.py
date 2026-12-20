@@ -29,13 +29,16 @@ def save(file, value):
 def used(root):
     # Все каталоги попыток сохраняются. Сбой Runner без отчёта резервирует полный прогон.
     pairs=sum(read(p)['cost'] for p in root.glob('pairs/*/cost.json'))
-    return pairs+sum(PLAN['ticks'] for p in root.glob('??/game.json'))
+    again=sum(read(p)['cost'] for p in root.glob('recheck/*/cost.json'))
+    return pairs+again+sum(1500 if p.parent.name.startswith('M') else PLAN['ticks'] for p in root.glob('??/game.json'))
 
 
 def world(root,key,revision):
-    spec=PLAN['sets'][key[0]]
+    mixed=key.startswith('M')
+    spec=(17921,6) if mixed else PLAN['sets'][key[0]]
+    ticks=1500 if mixed else PLAN['ticks']
     seed,n=spec
-    g=PLAN['policies'][key[-1]]
+    g='mixed' if mixed else PLAN['policies'][key[-1]]
     dll=root/'copy'/DLL if key[-1]=='F' else DLL
     if key[-1]=='F':
         revision=PLAN['control']+'+F'
@@ -47,10 +50,12 @@ def world(root,key,revision):
     profiles=folder/'profiles'
     shutil.copytree(root/'profiles',profiles)
     cmd=['dotnet',dll,'--script','baseline','--scenario',PLAN['scenario'],'--new-game',game,
-         '--economy',profiles/'real-v1-8.json','--ticks',str(PLAN['ticks'])]
+         '--economy',profiles/'real-v1-8.json','--ticks',str(ticks)]
     if g!='V1':
         cfg=read(Path('scenarios/baseline-controllers.json'))
         cfg['generations']={str(i):g for i in range(1,n+1)}
+        if mixed:
+            cfg['generations']={str(i):'V2P631' if i%2==int(key[-1]) else 'V2' for i in range(1,n+1)}
         save(folder/'controllers.json',cfg)
         cmd+=['--controllers',folder/'controllers.json']
     cmd+=['--research-human','algorithmic','--research-continue-after-victory','true','--research-ballot','self',
@@ -59,7 +64,7 @@ def world(root,key,revision):
           '--inspection-checkpoints','true','--checkpoint',folder/'recovery.json','--checkpoint-on-cancel','true',
           '--checkpoint-interval','1000']
     env=dict(os.environ,DELSK_COMMIT=revision,E6A2_MODE=key[-1])
-    meta=dict(revision=revision,spec=[seed,n,g,PLAN['ticks']],dlls={p.name:sha(p) for p in sorted(dll.parent.glob('*.dll'))})
+    meta=dict(revision=revision,spec=[seed,n,g,ticks],dlls={p.name:sha(p) for p in sorted(dll.parent.glob('*.dll'))})
     start=time.monotonic()
     with (folder/'log').open('w') as stream:
         process=subprocess.Popen(cmd,env=env,stdout=stream,stderr=subprocess.STDOUT)
@@ -102,6 +107,16 @@ def main(root,mode):
             assert used(root)+PLAN['prefix']+PLAN['maxReplay']+2*window<=PLAN['limit']
             subprocess.run(['dotnet',STUDY,profile,str(seed),str(window),path],check=True)
             print(seed,read(path/'cost.json'),used(root),flush=True)
+    elif mode=='recheck':
+        save(root/'recheck-version.json',dict(revision=version,dll=sha(STUDY),economy=sha(profile)))
+        for seed,window in PLAN['pairs']:
+            path=root/'recheck'/str(seed)
+            old=root/'pairs'/str(seed)/'prediction.json'
+            if not old.exists() or (path/'checked.json').exists():
+                continue
+            assert used(root)+read(old)['tick']+1+PLAN['ticks']*len(PLAN['runs'])<=PLAN['limit']
+            subprocess.run(['dotnet',STUDY,profile,str(seed),str(window),path,old],check=True)
+            print(seed,read(path/'cost.json'),used(root),flush=True)
     elif mode=='worlds':
         assert all((root/'pairs'/str(s)/'result.json').exists() for s,_ in PLAN['pairs'])
         for key in PLAN['runs']:
@@ -111,6 +126,9 @@ def main(root,mode):
             if used(root)+PLAN['ticks']>PLAN['limit']:
                 raise SystemExit('Остаток бюджета меньше длины мира')
             world(root,key,version)
+        if used(root)+3000<=PLAN['limit'] and not (root/'M1').exists():
+            for key in ('M1','M0'):
+                world(root,key,version)
     else:
         raise ValueError(mode)
 

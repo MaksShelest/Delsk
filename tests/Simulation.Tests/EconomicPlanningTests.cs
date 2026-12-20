@@ -223,6 +223,16 @@ public sealed class EconomicPlanningTests
         Assert.True(result.Chosen.Minimum>=b.Reserve);
         Assert.Equal(0,result.Chosen.Unsettled);
         Assert.Equal(0,OrderPlanner.Compare(b,haul,supply,false).Wait?.Units??0);
+        if (!active && ttl==300)
+        {
+            long close=c.Tick+result.First.End-c.Map.TradeWindowTicks-1;
+            var narrow=new Business(c with {CapitalOffers=[c.CapitalOffers[0] with {ExpiresAtTick=close}]},
+                Settings,new(){Economy=new(){Planning=true}});
+            var two=OrderPlanner.Compare(narrow,haul,supply,false);
+            Assert.Null(two.First.Excluded);
+            Assert.Equal(output*220,two.First.Gross);
+            Assert.Equal(output,two.First.Stock);
+        }
     }
 
     [Fact]
