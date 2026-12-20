@@ -105,7 +105,7 @@ public sealed class EntrepreneurController : IController
                 BusinessMemory.Keep(Memory.Investments,p,16);
                 Memory.StrategyAt = 0;
             }
-            Memory.Arrived(plan,o.Tick);
+            Memory.Accepted(plan);
             if (plan.Steps[^1] is {Kind:ActionKind.SetItinerary,Route:not null} route)
                 Memory.Processes.RemoveAll(p=>p.Key=="route:"+route.VehicleId);
             Memory.Failures.RemoveAll(f => f.Key == plan.Key);
@@ -121,6 +121,7 @@ public sealed class EntrepreneurController : IController
         if (o.Participant.Id != Actor) throw new ArgumentException("Observation actor mismatch");
         Memory.Observe(o);
         if (!Feedback(o,ownResults)) return Wait("AwaitingValidation");
+        Memory.ConfirmDelivery(o);
         if (o.Participant.Busy || o.Inventories.First(i => i.Id == o.Participant.InventoryId).Stock.Any(s => s.Reserved > 0))
             return Wait("ActiveJobOrSaleHold");
         if (state.ExpectedArrival is {} destination)
@@ -182,7 +183,7 @@ public sealed class EntrepreneurController : IController
             return new("Idle",state.LastWait,[],record,Candidates:record?scores:null) { Business=record?choice.Details:null };
         }
         state.LastWait = "";
-        Memory.Started(choice,o.Tick);
+        Memory.Started(choice,view);
         if (choice.Details.Stalled>=view.CrisisTicks) Memory.Attempt(choice.Details.Workshop);
         state.Active = choice;
         return new(choice.Goal,choice.Details.Constraint,[choice.Steps[0]],Candidates:scores)
