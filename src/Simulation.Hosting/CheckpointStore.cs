@@ -23,13 +23,21 @@ public static class CheckpointStore
     public static string Encode(GameSession session) => Encoding.UTF8.GetString(EncodeBytes(session));
 
     // Ограничиваем именно поток до сжатия и после распаковки, включая вложенные строки и архивы.
+    private static CheckpointException TooLarge(long bytes,long limit)
+    {
+        var failure=new CheckpointException("CheckpointTooLarge");
+        failure.Data["bytes"]=bytes;
+        failure.Data["limitBytes"]=limit;
+        return failure;
+    }
+
     private sealed class BoundedPayload(Stream inner, int limit = MaximumDecodedBytes) : Stream
     {
         public long Bytes { get; private set; }
         private int Account(int count)
         {
             Bytes += count;
-            if (Bytes > limit) throw new CheckpointException("CheckpointTooLarge");
+            if (Bytes > limit) throw TooLarge(Bytes,limit);
             return count;
         }
         public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
@@ -67,7 +75,11 @@ public static class CheckpointStore
         {
             try { JsonSerializer.Serialize(bounded, snapshot, Structured); }
             catch (ArgumentException ex) when (ex.TargetSite?.Name == "ThrowArgumentException_ValueTooLarge")
-            { throw new CheckpointException("CheckpointValueTooLarge",ex); }
+            {
+                var failure=new CheckpointException("CheckpointValueTooLarge",ex);
+                failure.Data["writtenBytes"]=bounded.Bytes;
+                throw failure;
+            }
             profile?.AddElapsed("save-compression",System.Diagnostics.Stopwatch.GetElapsedTime(0,bounded.WriteTicks));
             profile?.Count("save-raw-bytes", bounded.Bytes);
         }
@@ -76,7 +88,7 @@ public static class CheckpointStore
         if (compressed.Length > MaximumBytes * 3 / 4) throw new CheckpointException("CheckpointTooLarge");
         string encoded = Convert.ToBase64String(compressed.GetBuffer(), 0, (int)compressed.Length);
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(new CheckpointEnvelope(FormatVersion, encoded, Digest(encoded)), SimulationJson.Options);
-        if (json.Length > MaximumBytes) throw new CheckpointException("CheckpointTooLarge");
+        if (json.Length > MaximumBytes) throw TooLarge(json.Length,MaximumBytes);
         profile?.End("save-envelope", mark);
         return json;
     }
@@ -198,7 +210,13 @@ public static class CheckpointStore
             }
             Verified.AddOrUpdate(session, new(full, SHA256.HashData(bytes)));
         }
-        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        finally
+        {
+            // Ошибка очистки не должна подменять первичную причину сбоя публикации.
+            try { if (File.Exists(temporary)) File.Delete(temporary); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { System.Diagnostics.Trace.TraceWarning("Checkpoint cleanup: "+ex.GetType().Name); }
+        }
     }
     internal static void TestPublication(GameSession session, string path, Action<FileStream,byte[]> write)
         => Publish(session, path, false, false, EncodeBytes(session), testWrite:write);
@@ -219,7 +237,7 @@ public static class CheckpointStore
     private static GameSession ReadFile(string path, Action? beforeStep = null)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (stream.Length > MaximumBytes) throw new CheckpointException("CheckpointTooLarge");
+        if (stream.Length > MaximumBytes) throw TooLarge(stream.Length,MaximumBytes);
         using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
         return Decode(reader.ReadToEnd(), beforeStep);
     }

@@ -305,9 +305,6 @@ try
     int failures=0;
     string stage="simulation";
     long committed=session.Engine.Tick;
-    bool StorageFault(Exception ex) => ex is IOException or UnauthorizedAccessException ||
-        ex is CheckpointException { ReasonCode:"CheckpointTooLarge" or "CheckpointValueTooLarge" or
-            "CheckpointChecksumMismatch" or "InvalidCompressedCheckpoint" or "InvalidCheckpointJson" };
     void Warn(Exception ex,long tick,string operation)
     {
         string code=ex is CheckpointException c?c.ReasonCode:ex.GetType().Name;
@@ -321,6 +318,8 @@ try
         if(pendingSave==null||!wait&&!pendingSave.IsCompleted)return;
         var task=pendingSave;
         pendingSave=null;
+        string previousStage=stage;
+        stage="publish";
         string path=Path.GetFullPath(options["--checkpoint"]);
         try
         {
@@ -333,7 +332,8 @@ try
             File.AppendAllText(Path.Combine(directory,"recovery-times.jsonl"),
                 JsonSerializer.Serialize(new{tick=pendingTick,bytes,elapsedMs=saving!.ElapsedMilliseconds,skipped})+"\n");
         }
-        catch(Exception ex) when(StorageFault(ex)) { Warn(ex,pendingTick,"publish"); }
+        catch(Exception ex) when(RunFault.IsStorageFault(ex)) { Warn(ex,pendingTick,"publish"); }
+        stage=previousStage;
     }
     try
     {
@@ -349,7 +349,12 @@ try
         {
             if (saveTick.Value < session.Engine.Tick) throw new ArgumentException("Checkpoint tick precedes loaded tick");
             if (saveTick.Value == session.Engine.Tick) Save(session);
-            session.TickCompleted += s => { if (s.Engine.Tick == saveTick.Value) Save(s); };
+            session.TickCompleted += s =>
+            {
+                if (s.Engine.Tick != saveTick.Value) return;
+                if (!s.Engine.WaitingForBallots) committed=s.Engine.Tick;
+                Save(s);
+            };
         }
         if (script == "model-safety" && session.HasControllers) await models.RunSafety(session, target!.Value);
         else if (options.GetValueOrDefault("--profile", "false") == "true")
@@ -407,7 +412,7 @@ try
                         }
                         else Save(session);
                     }
-                    catch (Exception ex) when (StorageFault(ex)) { Warn(ex,session.Engine.Tick,"prepare"); }
+                    catch (Exception ex) when (RunFault.IsStorageFault(ex)) { Warn(ex,session.Engine.Tick,"prepare"); }
                 }
                 stage="recording";
                 if(observer is not null && !session.Engine.WaitingForBallots && session.Engine.Tick<target.Value)Measure("recording", observer.Capture);
@@ -464,10 +469,11 @@ try
         if (cancelCheckpoint)
         {
             try { Save(session); }
-            catch (Exception ex) when (ex is CheckpointException or IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (RunFault.IsStorageFault(ex))
             {
+                progress?.NoteFault(RunFault.Describe(ex,"cancel",session.Engine.Tick,false));
                 progress?.NoteCheckpointWarning(ex is CheckpointException failure ? failure.ReasonCode : ex.GetType().Name);
-                Console.Error.WriteLine("Checkpoint was not updated on cancellation: " + ex.Message);
+                Console.Error.WriteLine("Checkpoint was not updated on cancellation: " + ex.GetType().Name);
             }
         }
         watch.Stop();samples?.Finish();Measure("recording", () => observer?.Capture());observer?.Progress("exporting");progress?.Write(true,"exporting");
@@ -483,6 +489,7 @@ try
     catch (Exception ex)
     {
         // Даже при повторной ошибке записываем первичную причину.
+        string failedStage=stage;
         try { FinishRecovery(true); }
         catch (Exception secondary) { Console.Error.WriteLine("Secondary recovery: "+secondary.GetType().Name); }
         var studyFailure = ex as ModelStudyFailure;
@@ -493,16 +500,16 @@ try
             try { action(); }
             catch (Exception secondary) { Console.Error.WriteLine("Secondary export: "+secondary.GetType().Name); }
         }
-        bool completeBoundary=committed==session.Engine.Tick && !session.Engine.WaitingForBallots && stage!="step";
+        bool completeBoundary=committed==session.Engine.Tick && !session.Engine.WaitingForBallots && failedStage!="step";
         if (completeBoundary) Partial(()=>samples?.Finish());
-        var fault=RunFault.Describe(ex,stage,session.Engine.Tick,false);
-
+        var fault=RunFault.Describe(ex,failedStage,session.Engine.Tick,false);
+        long? verified=progress is null ? lastCheckpointTick : progress.VerifiedTick;
         Partial(()=>progress?.Finish("failed", kind, code, studyFailure?.Message ?? code));
         Partial(()=>File.WriteAllText(Path.Combine(directory,"run-failure.json"), JsonSerializer.Serialize(new
         {
             Fault=fault, Executed=session.Engine.Tick, Confirmed=committed, EconomyTick=samples?.LastTick,
-            DiagnosticsTick=diagnostics?.ObservedThrough, RecoveryTick=progress?.VerifiedTick??lastCheckpointTick,
-            CanResume=(progress?.VerifiedTick??lastCheckpointTick) is not null, Target=target
+            DiagnosticsTick=diagnostics?.ObservedThrough, RecoveryTick=verified,
+            CanResume=verified is not null, Target=target
         },SimulationJson.Options)));
         try { await models.Stop("RunFailed"); }
         catch (Exception secondary) { Console.Error.WriteLine("Secondary shutdown: "+secondary.GetType().Name); }
@@ -555,6 +562,8 @@ try
     }
     void Save(GameSession s)
     {
+        string previousStage=stage;
+        stage="checkpoint";
         string path = Path.GetFullPath(options["--checkpoint"]);
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         progress?.Write(true, "checkpointing");
@@ -567,6 +576,7 @@ try
         diagnostics?.PruneRecovery(path, s.Engine.Tick, lastCheckpointTick);
         lastCheckpointTick = s.Engine.Tick;
         failures=0;
+        stage=previousStage;
     }
     void WriteHostProfile(double? exportMilliseconds=null)
     {
