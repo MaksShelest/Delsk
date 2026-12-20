@@ -615,6 +615,8 @@ def economic_package(s, stream, progress=lambda stage: None):
     cycles=(diag.get('routeCycles') or [])+(diag.get('openCycles') or [])
     closed=cycle_payments(cycles)
     for (window,actor,kind,item,entity),g in groups.items():
+        if kind in ('RouteConfigured','RouteStop','RecurringRoute','RouteCancelled','UrgentDispatch'):
+            g.update(units=None,minor=None)
         if kind=='RouteCompleted':
             # quantity в событии — порядковый номер, amountMinor не включает последний тик.
             actual=closed.get((window,actor,entity))
@@ -653,16 +655,42 @@ def economic_package(s, stream, progress=lambda stage: None):
         data('analysis.json', {k:v for k,v in analysis.items() if k not in ('shops','transport')})
         # Строка на фактическую выборку графика. Ни команды, ни события из recentEvents не входят.
         last_sample = initial = None
+        objects = []
         def samples():
             nonlocal last_sample, initial
             for record in s.rows('economy-samples.jsonl'):
                 last_sample = record.get('tick')
+                if type(last_sample) is int:
+                    objects.append(dict(objectsTick=last_sample,**{k:record.get(k) for k in (
+                        'productionBuildings','activeProductions','existingBuildings','vehicles','population')}))
                 if last_sample==0:
                     initial = record.get('treasuryBalanceMinor')
                 yield {k:v for k,v in record.items() if k != 'recentEvents'}
         table('economy', (dict(tick=r.get('tick'), values={k:v for k,v in r.items() if k != 'tick'}) for r in samples()),
               ['tick','values'])
         table('agents', analysis.get('participants') or [])
+        def stocks():
+            if s.prefix+'agents.csv' not in s.files or type(s.tick) is not int:
+                return
+            previous={}
+            try:
+                with s.open_frozen(s.prefix+'agents.csv') as src:
+                    records=csv.DictReader(line.decode('utf-8-sig') for line in src)
+                    if not {'tick','actor_id','stock_base_value_minor','stock_units'}<=set(records.fieldnames or ()):
+                        return
+                    for row in records:
+                        tick=int(row['tick'])
+                        if tick>s.tick or tick%100 and tick!=s.tick:
+                            continue
+                        actor,stock=int(row['actor_id']),int(row['stock_base_value_minor'])
+                        prior=previous.get(actor)
+                        yield dict(tick=tick,actor=actor,units=int(row['stock_units']),stockBaseMinor=stock,
+                                   previousTick=prior[0] if prior else None,
+                                   changeBaseMinor=stock-prior[1] if prior else None)
+                        previous[actor]=(tick,stock)
+            except (TypeError,KeyError,ValueError,OSError,csv.Error) as ex:
+                s.record(s.prefix+'agents.csv','Нет полного ряда запасов',ex)
+        table('stock',stocks(),['tick','actor','units','stockBaseMinor','previousTick','changeBaseMinor'])
         table('equipment', (r for r in diag.get('units', []) if r.get('kind') == 'equipment'))
         table('enterprises', (r for r in diag.get('units', []) if r.get('kind') != 'equipment'))
         samples17 = diag.get('community') or []
@@ -699,6 +727,8 @@ def economic_package(s, stream, progress=lambda stage: None):
                     for actor,values in actors.items():
                         if isinstance(values,dict):
                             flat=dict(start=window.get('startTick'),end=window.get('endTick'),actor=actor,**values)
+                            if diag.get('legacyThrough') and window['startTick']<diag['legacyThrough']:
+                                flat['ownerIdleTicks']=None
                             if 'lineTicks' in values and 'advancedTicks' in values:
                                 from research_industry import activity
                                 flat.update(activity(values))
@@ -731,7 +761,13 @@ def economic_package(s, stream, progress=lambda stage: None):
         perf = ('tick','elapsedSeconds','simulationSeconds','serviceSeconds','pauseSeconds','ticksPerSecond',
                 'ticksPerSecond30','ticksPerSecond60','cpuAverage','cpuPeak','workingSetBytes','peakWorkingSetBytes')
         table('performance', (r for r in s.rows('performance.jsonl')), perf)
-        table('performance-windows',performance_windows(s.rows('performance.jsonl')))
+        def measured():
+            i=0
+            for row in performance_windows(s.rows('performance.jsonl')):
+                while i<len(objects) and objects[i]['objectsTick']<=row['end']:
+                    i+=1
+                yield row if i==0 else dict(row,**objects[i-1])
+        table('performance-windows',measured())
         table('checkpoints',s.rows('recovery-times.jsonl'))
         coverage=boundaries(s,diag,last_sample)
         coverage['industryState']='ready' if analysis.get('industrial') else 'inconsistent' if diag.get('industrial') else 'missing'

@@ -130,6 +130,7 @@ def safe_fault(fault):
     def symbol(v):
         return v if isinstance(v,str) and re.fullmatch(r'[A-Za-z0-9._+<>\x60-]{1,140}',v) else None
     return dict(tick=fault.get('tick') if type(fault.get('tick')) is int else None,
+                **{k:fault.get(k) for k in ('bytes','limitBytes','writtenBytes') if type(fault.get(k)) is int},
                 disabled=fault.get('disabled') is True, stack=[symbol(v) for v in (fault.get('stack') or [])[:12]],
                 **{k:symbol(fault.get(k)) for k in ('stage','exception','code')})
 
@@ -146,3 +147,21 @@ def boundaries(s, diag, sample):
                 community=max((r['tick'] for r in diag.get('community') or []), default=None),
                 recovery=recovery, canResume=failure.get('canResume',True if recovery is not None else None),
                 fault=safe_fault(failure.get('fault')), checkpointFault=safe_fault(p.get('checkpointFault')))
+
+
+def snapshot_detail(diag, initial):
+    """Только итоговые строки для карточки браузера и Markdown."""
+    periods=list(treasury(diag.get('payments'),diag.get('community') or [],initial))
+    flows={}
+    if periods:
+        for key in ('tax','regularExTax','assets','support','otherIn','salary','social','provincial','otherOut','net','residual'):
+            flows[key]=sum(r[key] for r in periods) if all(r.get(key) is not None for r in periods) else None
+    latest=[v for v in diag.get('availability') or [] if v['tick']==diag.get('tick')]
+    cycles=diag.get('routeCycles')
+    service={}
+    if isinstance(cycles,list):
+        closed=[c for c in cycles if c['status']=='completed']
+        service=dict(completed=len(closed),productive=sum(c['delivered']>0 for c in closed),
+                     unloaded=sum(c['delivered'] for c in closed),paid=sum(c['wages'] for c in closed),
+                     opened=len(diag.get('openCycles') or []),interrupted=len(cycles)-len(closed))
+    return dict(treasury=flows,inputs=latest,cycles=service,legacyThrough=diag.get('legacyThrough'))

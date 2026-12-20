@@ -27,6 +27,17 @@ def verify_statuses(page):
         }""", dict(version=3, status=status, tick=420, target=1000, **values))
 
     assert 'лимит Runner' in card('running', estimatedRemainingSeconds=16, budget=dict(remainingSeconds=10))
+    profile=card('running',scale=dict(events=123,commands=45,postings=11,cache=dict(ledgerBytes=1048576,ledgerUncachedRows=0)),
+                 phases={'state-hash':dict(milliseconds=1500)},gc=dict(pauseMs=100))
+    assert 'Контрольные суммы 1,5' in profile and 'кэш проводок, МиБ 1' in profile and 'строк вне кэша 0' in profile
+    assert 'Причина замедления неизвестна' in card('running')
+    view=page.evaluate("""()=>{
+        const root=document.createElement('div');
+        showMeasurements(root,{inputs:[{actor:2,enterprise:123,item:'wire',input:0,waiting:1,importUnits:89}],
+            treasury:{tax:2,net:6,residual:0},cycles:{completed:2,productive:1,unloaded:5,paid:71,opened:1,interrupted:0}});
+        return [root.querySelectorAll('table').length,root.textContent];
+    }""")
+    assert view[0]==3 and all(k in view[1] for k in ('wire','89','К выдаче','Прервано','Расхождение'))
     rates = dict(ticksPerSecond30=12, ticksPerSecond60=11)
     assert '12,00 тик/с' in card('paused', beforePause=dict(tick=420, **rates))
     export = card('exporting', simulationSeconds=75, exportSeconds=98, **rates)

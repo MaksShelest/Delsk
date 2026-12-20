@@ -1228,6 +1228,25 @@ function showCommunity(root,samples){
  }
  selector.onchange=display;display();root.appendChild(pane);
 }
+function showMeasurements(root,m){
+ if(!m)return;
+ const t=m.treasury,c=m.cycles,rows=m.inputs??[];
+ if(!rows.length&&t?.net==null&&c?.completed==null)return;
+ const block=document.createElement('details');
+ block.className='production-flow';
+ const coins=v=>v==null?'—':money(v);
+ block.innerHTML='<summary>Сырьё, оплата рейсов и казна</summary>'+
+  (m.legacyThrough?'<p>До t'+esc(m.legacyThrough)+' часть измерений недоступна.</p>':'')+
+  (rows.length?'<p>Штуки на конец наблюдения. Каналы пересекаются. Наличие не гарантирует покупку по доступной цене.</p>'+
+    table(['Участник','Предприятие','Товар','Вход','На технике','В пути','К выдаче','Рынок','Заказ','Импорт'],
+    rows.map(r=>['actor','enterprise','item','input','machines','inTransit','waiting','localUnits','orderable','importUnits'].map(k=>esc(r[k]??'—')))):'')+
+  (c?.completed==null?'':'<p>Все автопланы. Сумма включает последний оплаченный тик завершённых рейсов.</p>'+
+   table(['Циклы','С выгрузкой','Выгружено, ед.','Оплачено','Открыто','Прервано'],[[c.completed,c.productive,c.unloaded,coins(c.paid),c.opened,c.interrupted]]))+
+  (t?.net==null?'':'<p>Казна за наблюдаемый период, монеты. Расходы указаны положительными суммами.</p>'+
+   table(['Налоги','Регулярные без налогов','Активы','Поддержка','Прочие поступления','Зарплаты','Социальные','Региональные','Прочие расходы','Сальдо','Расхождение'],
+    [['tax','regularExTax','assets','support','otherIn','salary','social','provincial','otherOut','net','residual'].map(k=>coins(t[k]))]));
+ root.append(block);
+}
 function showTransport(root,windows,shops){
  if(!windows?.length&&!shops?.length)return;
  const block=document.createElement('details');
@@ -1262,9 +1281,10 @@ function showTransport(root,windows,shops){
   const counts={};
   for(const row of rows)for(const [k,v] of Object.entries(row.reasons||{}))counts[k]=(counts[k]||0)+v;
   report.innerHTML=rows.length?
-   table(['Пробег, кл.','Порожняком','Загрузка по пробегу','При отправке','Циклы','Остановки','Оплата водителей'],
+   table(['Пробег, кл.','Порожняком','Загрузка по пробегу','С грузом','При отправке','Циклы','Срочно','Остановки','Оплата водителей'],
     [[total('distance'),total('empty')+' · '+pct(total('empty'),total('distance')),pct(total('work'),total('potential')),
-     pct(total('departureVolume'),total('departureCapacity')),total('cycles'),total('stops'),money(total('payroll'))]])+
+     pct(total('work'),total('potential')-total('emptyCapacityDistance')),
+     pct(total('departureVolume'),total('departureCapacity')),total('cycles'),rows.every(r=>r.urgentTrips!=null)?total('urgentTrips'):'—',total('stops'),money(total('payroll'))]])+
    table(['Отправления','< 10 %','< 20 %','< 50 %','< 70 %','Погружено / выгружено, объём','Очередь, т.','Задержка движения, т.','Вручную, т.'],
     [[total('legs'),total('below10'),total('below20'),total('below50'),total('below70'),total('loaded')+' / '+total('delivered'),
      total('queue'),total('wait'),total('manualTicks')]])+
@@ -1307,6 +1327,7 @@ function paintEconomy(){
  $('economy-report').innerHTML=body+'<div id="production-report"></div>'+industry+elections;
  showPerformance($('production-report'),data.performance);
  showCommunity($('production-report'),data.community);
+ showMeasurements($('production-report'),data.measurements);
  showTransport($('production-report'),data.transport,data.shops);
  $('npc-report').innerHTML=npc+(recent.length?'<h3>Последние события</h3>'+recent.map(e=>'<p>Тик '+esc(e.tick)+' · '+esc(e.type)+' · участник '+esc(e.actor??'—')+' · '+esc(e.reason||e.item||'')+'</p>').join(''):'');
 

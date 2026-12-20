@@ -179,7 +179,9 @@ def report(folder):
     status = {2: 'cancelled', 124: 'timeout'}.get(passport.get('exitCode'), summary.get('status'))
     health = simulation_health(summary, diagnostic, optional('run-progress.json'), status=status,
                                roads=None if diagnostic.get('movement') else optional('roads.json'))
-    production = industry(matching_diagnostics(summary, diagnostic), optional('services.json'))
+    from research_windows import snapshot_detail
+    verified=matching_diagnostics(summary, diagnostic)
+    production = industry(verified, optional('services.json'))
     metrics = read_metrics(folder)
     events = count_events(folder) if (folder/'events.jsonl').is_file() else None
     series, broken = samples(folder)
@@ -221,9 +223,11 @@ def report(folder):
     commit = verified_attempt_commit(passport, manifest)
     return dict(
         complete=status == 'succeeded', status=status, failure=summary.get('failure'),
-        community=matching_diagnostics(summary, diagnostic).get('community'),
-        health=health, transport=matching_diagnostics(summary, diagnostic).get('transport'),
-        shops=matching_diagnostics(summary, diagnostic).get('shops'), industrial=industry_tables(production), performance=production.get('performance', []),
+        community=verified.get('community'), measurements=snapshot_detail(verified,
+            series[0].get('treasuryBalanceMinor') if series and series[0].get('tick')==0 else None),
+        industryState='ready' if production else 'inconsistent' if verified.get('industrial') else 'missing',
+        health=health, transport=verified.get('transport'),
+        shops=verified.get('shops'), industrial=industry_tables(production), performance=production.get('performance', []),
         tick=summary.get('tick') if summary else (series[-1].get('tick') if series else None),
         elapsedMilliseconds=summary.get('elapsedMilliseconds'),
         identity=dict(scenarioId=manifest.get('scenarioId'), seed=manifest.get('seed'), economyProfileId=manifest.get('economyProfileId'),
