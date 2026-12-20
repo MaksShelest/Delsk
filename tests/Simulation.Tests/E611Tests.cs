@@ -159,6 +159,13 @@ public class E611Tests
             var b = City();
             for (int i=0;i<4;i++)
             {
+                if (i == 3)
+                {
+                    using var manifest = JsonDocument.Parse(File.ReadAllText(primary));
+                    var pretty = JsonSerializer.Serialize(manifest.RootElement,
+                        new JsonSerializerOptions { WriteIndented = true });
+                    File.WriteAllText(primary,pretty);
+                }
                 a.Step();
                 b.AdvanceTo(5*(i+1));
                 await Task.WhenAll(CheckpointStore.SaveRecoveryAsync(a,primary),CheckpointStore.SaveRecoveryAsync(b,second));
@@ -166,6 +173,7 @@ public class E611Tests
             foreach (var (path,tick) in new[]{ (primary,4), (second,20) })
             {
                 Assert.Equal(tick,CheckpointStore.Load(path).Session.Engine.Tick);
+                Assert.Equal(tick==4 ? 3 : 15,CheckpointStore.Load(path+".bak").Session.Engine.Tick);
                 var live = File.ReadAllText(path)+File.ReadAllText(path+".bak");
                 Assert.All(Directory.GetFiles(path+".parts"),file=>Assert.Contains(Path.GetFileNameWithoutExtension(file),live));
             }

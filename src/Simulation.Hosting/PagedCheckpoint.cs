@@ -210,9 +210,8 @@ public static partial class CheckpointStore
     {
         if (!File.Exists(full)) return [];
         using var input = File.OpenRead(full);
-        Span<byte> prefix = stackalloc byte[19];
-        if (input.ReadAtLeast(prefix,prefix.Length,false) != prefix.Length || !prefix.SequenceEqual("{\"formatVersion\":4,"u8)) return [];
-        input.Position = 0;
+        // Допустимое форматирование манифеста не должно скрывать зависимости .bak
+        // от очистки после ротации. При ошибке разбора удаление откладывается.
         if (input.Length > MaximumPortableBytes) throw TooLarge(input.Length,MaximumPortableBytes);
         var envelope = JsonSerializer.Deserialize<CheckpointEnvelope>(input,SimulationJson.Options);
         if (envelope is null || envelope.PayloadJson is null) throw new CheckpointException("InvalidCheckpointEnvelope");
