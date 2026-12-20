@@ -22,6 +22,19 @@ class Resources(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root=Path(temp.name)
 
+    def test_cgroup_after_export_preserves_active_and_dirty_memory(self):
+        stats=self.root/'memory.stat'
+        self.assertEqual(4,rr.cgroup_available(self.root,100,96,80))
+        stats.write_text('file 75\ninactive_file 30\n')
+        self.assertEqual(4,rr.cgroup_available(self.root,100,96,80))
+        stats.write_text('file 75\ninactive_file 30\nactive_file 45\nfile_mapped 2\n'
+                         'file_dirty 10\nfile_writeback 3\nshmem 2\nunevictable 1\n')
+        self.assertEqual(16,rr.cgroup_available(self.root,100,96,80))
+        self.assertEqual(5,rr.cgroup_available(self.root,100,96,5))
+        stats.write_text('file 75\ninactive_file 10\nfile_mapped 0\nfile_dirty 16\n'
+                         'file_writeback 0\nshmem 0\nunevictable 0\n')
+        self.assertEqual(4,rr.cgroup_available(self.root,100,96,80))
+
     @patch('research_resources.memory',return_value=dict(availableMiB=12288))
     def test_preview_balanced_and_matching_calibration(self,unused):
         hw=dict(availableCpu=8,physical=8,efficiency={0:4,1:4},limitMiB=16384,availableMiB=12288)
