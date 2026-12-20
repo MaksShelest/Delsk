@@ -185,7 +185,7 @@ def enrich(root, run, tables):
         tables['migration'].append(dict(run=run,**row))
         assert all(c['checked'] for c in decisions)
     for start in range(0,end['tick'],1000):
-        s=min((s for s in samples if s['tick']>=start+1000),key=lambda s:s['tick'])
+        s=min((s for s in samples if s['tick']>=min(start+1000,end['tick'])),key=lambda s:s['tick'])
         tables['city'].append(dict(run=run,**{k:s.get(k) for k in ('tick','cityCapitalMinor','treasuryBalanceMinor',
             'population','employed','unemployed','potentialCapacity','fundedJobs','fundedVacancies','produced','harvested')}))
     if run=='R2':

@@ -36,7 +36,7 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def summarize(key, folder, tables):
+def summarize(key, folder, tables, *, extra_v2=()):
     root=folder/key/'run'
     get=lambda name: read(root/(name+'.json'))
     manifest, world, settings=get('manifest'), get('final-state'), get('resolved-settings')
@@ -48,8 +48,9 @@ def summarize(key, folder, tables):
     industries={x['actorId']:x['industryId'] for x in settings['startingSpecializationRoster']}
     policies={c['actor']['value']:c for c in get('controllers')}
     assert policies.keys()==people.keys()
-    assert all(c['kind'] in ('entrepreneur-v2','utility-modular-v3') for c in policies.values())
-    versions={i:('V2' if p['kind']=='entrepreneur-v2' else 'V1') for i,p in policies.items()}
+    family=('entrepreneur-v2', *extra_v2)
+    assert all(c['kind'] in (*family,'utility-modular-v3') for c in policies.values())
+    versions={i:('V2' if p['kind'] in family else 'V1') for i,p in policies.items()}
     for c in settings['controllers']:
         cfg=c['state']['settings']
         assert cfg['decisionIntervalTicks']==5 and cfg['cashReserveMinor']==6000 and cfg['difficulty']=='Medium'

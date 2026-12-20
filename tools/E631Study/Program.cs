@@ -4,6 +4,7 @@ using Agents.Algorithmic;
 using Simulation.Core;
 using Simulation.Hosting;
 
+if (args is ["rank",var sample]) { GeneratorAudit.Rank(sample); return; }
 if (args is ["audit",var snapshot]) { GeneratorAudit.Check(snapshot); return; }
 if (args.Length is not (4 or 5)) throw new ArgumentException("Profile, seed, length (1000/3000), new folder");
 ulong seed=ulong.Parse(args[1],CultureInfo.InvariantCulture);
