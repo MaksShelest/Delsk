@@ -130,7 +130,7 @@ public sealed class Industry17Tests
         Put(s,target,item,count,actor);
     }
 
-    private static ScenarioDefinition Plant(string industry,int level)
+    internal static ScenarioDefinition Plant(string industry,int level)
     {
         var d=Setup();
         var dev=d.Economy!.Development!;
