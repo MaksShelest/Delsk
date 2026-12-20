@@ -115,18 +115,34 @@ internal static class Strategy
         {
             if (funds<cost) { m.Review=goal+":Reserve"; return; }
             if (gain*(100-risk)<=100*cost) { m.Review=goal+":Payback"; return; }
-            m.Proposals.Add(new(l.Id,goal,l.Product,model,site,cost,gain,horizon,risk));
+            if (m.Proposals.Count<32) m.Proposals.Add(new(l.Id,goal,l.Product,model,site,cost,gain,horizon,risk));
         }
-        if (b.Preparing(l))
-        {
-            if (type.Levels.FirstOrDefault(x=>x.Level==building.Level+1) is {} next && funds>=next.PriceMinor)
-                m.Proposals.Add(new(l.Id,"ExpandEnterprise",l.Product,"",null,next.PriceMinor,
-                    Math.Max(next.PriceMinor*2,batches*margin/4),horizon,risk));
-            return;
-        }
+        // Подготовка расширения сама по себе не доказывает его выгоду.
+        // Снова проверяем сбыт и снабжение даже после остановки мастерских.
         if (l.Full || l.Blocker=="NoBoxes" || paid<r.OutputQuantity*2 || margin<=0 || l.Buyers<=0 || l.Held>l.Buyers)
         { m.Review="DemandOrBlocker"; return; }
         if (funds<=0) return;
+        if (b.Settings.TradeEnabled && o.Retail is {} market && o.Economics?.Industry is {} rules)
+        foreach (var shop in o.Buildings.Where(x=>x.Kind==BuildingKind.Shop))
+        {
+            var next=o.BuildingTypes.First(t=>t.Id==shop.TypeId).Levels.FirstOrDefault(x=>x.Level==shop.Level+1);
+            if (m.Proposals.Count>=28) break;
+            if (next==null) continue;
+            var shelves=market.Offers.Where(x=>x.Shelf.Shop==shop.Id.Value).ToArray();
+            if (shelves.Length<TradeRules.Slots(shop.Level) || shelves.Any(x=>x.Shelf.Item==l.Product)) continue;
+            long ask=b.Base(l.Product)*b.Settings.SellPriceBasisPoints/10000;
+            long demand=market.Demand.Where(d=>d.Buyer!=b.Actor && d.Item==l.Product && d.Ceiling>=ask).Sum(d=>d.Funded)
+                +(market.Residents.IsDefault ? 0 : market.Residents.Where(x=>x.ItemId==l.Product && x.UnitPriceMinor>=ask).Sum(x=>x.Quantity));
+            // Одна подтверждённая волна спроса. Прирост ограничен фактическим оборотом точки.
+            long sales=Math.Min(demand,Business.Free(l.Output,l.Product));
+            long cost=next.PriceMinor+next.Materials.Sum(i=>i.Quantity*(o.ProductionContent?.Rules.Imports
+                .FirstOrDefault(p=>p.ItemId==i.ItemId)?.UnitPriceMinor ?? b.Base(i.ItemId)));
+            long shopBenefit=Math.Min(sales*Math.Max(0,ask-l.BatchCost/r.OutputQuantity),
+                shelves.Sum(x=>x.Revenue)*rules.ShopPaybackTicks/Math.Max(b.Tick,1));
+            if (shopBenefit*(100-risk)>100*cost && funds>=cost)
+                m.Proposals.Add(new(l.Id,"UpgradeShop",l.Product,"",shop.Position,cost,shopBenefit,rules.ShopPaybackTicks,risk));
+            else m.Review="UpgradeShop:DemandOrPayback";
+        }
 
         if (b.Settings.LogisticsEnabled && o.Fleet is {} fleet && o.Economics?.EnterpriseSupply?.Mechanization==true &&
             fleet.OwnRequests.IsEmpty && fleet.CatalogWaits.IsDefaultOrEmpty)

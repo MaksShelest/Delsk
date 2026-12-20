@@ -153,6 +153,48 @@ public sealed class EntrepreneurTests
         Assert.Equal(6,Resources.Yield(s with {Stock=0,Reserved=0},9,0,14,2,2));
     }
 
+    [Theory]
+    [InlineData(1296,5133,144,4,120,16,19)]
+    [InlineData(1506,22264,40,2,16,6,470)]
+    [InlineData(1782,20655,80,4,24,16,220)]
+    public void AuditRegenerationCannotExceedActiveWindow(int now,int active,int stock,int regen,int period,int batch,int maximum)
+    {
+        var site=new ResourceSiteView(new(2,3),"wood",false,stock,0,stock,regen,period,100,0,0,null,null,null);
+        long units=Resources.Yield(site,now,0,active,1,1);
+        Assert.InRange(units/batch,maximum-1,maximum);
+        Assert.Equal(0,Resources.Yield(site,now,active-1,active,1,2));
+    }
+
+    [Fact]
+    public void RouteChangeGetsTimeToDeliverEvenIfVolumeIsStillZero()
+    {
+        var o=Stopped().Engine.ObserveController(new(1),true);
+        var m=new BusinessMemory();
+        var route=new RouteRun(3,1,7,new("Сырьё",[new([new(1,"grain",true)]),new([new(2,"grain",false)])]));
+        void See(long id,long tick,long volume=0) => m.Observe(o with
+            { Tick=tick,Retail=o.Retail! with {Routes=[route with {Id=id,DeliveredVolume=volume}]} });
+        See(3,1000);
+        See(3,1400);
+        Assert.True(m.RouteStalled(7,1400,360));
+        See(4,1405);
+        Assert.False(m.RouteStalled(7,1410,360));
+        Assert.Equal(410,m.Stalled("delivery:7",1410));
+        See(4,1720,20);
+        Assert.False(m.RouteStalled(7,1770,360));
+    }
+
+    [Fact]
+    public void AuditFlourDoesNotCreditBreadOrUnsoldStock()
+    {
+        var o=Stopped().Engine.ObserveController(new(1),true);
+        var m=new BusinessMemory();
+        var e=o.Enterprises.Single();
+        m.Observe(o with {Tick=1782,Enterprises=[e with {CompletedBatches=11}],
+            Economics=o.Economics! with {Receipts=[new("flour",87,12092,"CapitalSaleSettled"),new("bread",24,2000,"ShopRevenue")]}});
+        Assert.Equal((87L,12092L),m.Paid("flour",1782));
+        Assert.Equal(24,m.Paid("bread",1782).Units);
+    }
+
     [Fact]
     public void ForecastAfterAcquisitionMatchesRealPurchaseAndDoesNotMutateTheMap()
     {

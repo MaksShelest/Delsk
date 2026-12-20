@@ -28,9 +28,9 @@ internal static class Operations
                 options.Add(l,"ResumeProduction",l.Blocker,l.Product,1,0,Math.Max(1,l.Margin),0,1,0,
                     [new(ActionKind.SetProductionEnabled,Enterprise:l.Plant.Id,
                         WorkshopId:l.Plant.Workshops.IsDefaultOrEmpty ? 0 : l.Workshop.Id,Enabled:true)]);
-            if (l.Plant.Installations.IsDefaultOrEmpty && b.Preparing(l) && !l.InProcess &&
-                b.Memory.Proposals.All(p=>p.Plant!=l.Id || p.Goal!="ExpandEnterprise") && l.Stalled>b.CrisisTicks)
-                options.Add(l,"CancelExpansion","RestoreCapacity",l.Product,1,0,l.Margin,0,1,0,
+            if (l.Plant.Installations.IsDefaultOrEmpty && b.Preparing(l) && b.Lines.All(x=>x.Id!=l.Id || !x.InProcess) &&
+                b.Memory.Proposals.All(p=>p.Plant!=l.Id || p.Goal!="ExpandEnterprise") && o.Development!.Projects.All(p=>p.BuildingId!=l.Id))
+                options.Add(l,"CancelExpansion","RestoreCapacity",l.Product,1,0,Math.Max(1,l.Margin),0,1,0,
                     [new(ActionKind.CancelExpansionPreparation,Building:new(l.Id))]);
         }
         foreach (var l in b.Lines.DistinctBy(l=>l.Id))

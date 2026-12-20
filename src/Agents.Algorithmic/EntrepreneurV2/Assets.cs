@@ -18,7 +18,7 @@ internal static class Assets
                 [new(ActionKind.AssignVehicle,Enterprise:l.Plant.Id,VehicleId:truck.Vehicle.Id)]);
         if (system!=null && o.Retail!=null && b.Cash>=o.LogisticsRules.WageMinor*60)
         {
-            bool stale=route!=null && b.Memory.Stalled("delivery:"+system.VehicleId,b.Tick)>b.CrisisTicks*3;
+            bool stale=route!=null && b.Memory.RouteStalled(system.VehicleId,b.Tick,b.CrisisTicks*3);
             var driver=o.EmploymentGroups.FirstOrDefault(g=>g.Id==system.GroupId);
             if (route?.State=="NoDriver" && stale && driver is { PendingWageMinor:null } &&
                 driver.WageMinor<b.Settings.MaximumWageMinor && b.Tick>=b.Memory.WageReview)
@@ -88,7 +88,25 @@ internal static class Assets
         if (l==null || l.Full || l.Blocker=="NoBoxes" || b.Cash<b.Reserve+p.Cost) return;
         GameAction[] steps;
         int weight=b.Settings.ExpansionWeight;
-        if (p.Model!="")
+        if (p.Goal=="UpgradeShop")
+        {
+            var shop=o.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop && x.Position==p.Site);
+            if (shop==null || o.Retail is not {} market ||
+                market.Service.FirstOrDefault(s=>s.Id==shop.Id.Value && s.Kind=="shop") is not {} bay) return;
+            var next=o.BuildingTypes.First(t=>t.Id==shop.TypeId).Levels.FirstOrDefault(x=>x.Level==shop.Level+1);
+            if (next==null || market.Offers.Count(x=>x.Shelf.Shop==shop.Id.Value)<TradeRules.Slots(shop.Level)) return;
+            var stage=b.Store(new(bay.Inventory));
+            foreach (var part in next.Materials)
+            {
+                long have=Business.Free(stage,part.ItemId)+Business.Free(b.Store(shop.InputId),part.ItemId);
+                if (have>=part.Quantity) continue;
+                Supply.Source(b,options,l,stage,part.ItemId,part.Quantity-have,"ShopMaterials",p.Benefit-p.Cost,false,have);
+                return;
+            }
+            weight=b.Settings.UpgradeWeight ?? weight;
+            steps=At(o.Participant.Position,shop.Position,new(ActionKind.UpgradeBuilding,Building:shop.Id));
+        }
+        else if (p.Model!="")
         {
             if (o.Fleet is not {} f || !f.OwnRequests.IsEmpty || !f.CatalogWaits.IsDefaultOrEmpty ||
                 f.Vehicles.Any(v=>v.Model.Id==p.Model)) return;

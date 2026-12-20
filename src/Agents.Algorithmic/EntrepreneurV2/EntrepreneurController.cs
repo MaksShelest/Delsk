@@ -17,6 +17,7 @@ internal sealed record EntrepreneurState(ControllerSettings Settings, BusinessMe
     public int Step { get; set; }
     public string? Pending { get; set; }
     public long NextDecision { get; set; }
+    public Cell? ExpectedArrival { get; set; }
     public string LastWait { get; set; } = "";
     public long WaitReport { get; set; }
 }
@@ -91,6 +92,12 @@ public sealed class EntrepreneurController : IController
         }
         if (++state.Step == plan.Steps.Length)
         {
+            if (plan.Steps[^1] is {Kind:ActionKind.MoveTo} trip)
+            {
+                state.ExpectedArrival=trip.Target;
+                Clear();
+                return true;
+            }
             if (plan.Project is {} p)
             {
                 BusinessMemory.Keep(Memory.Investments,p,16);
@@ -111,6 +118,16 @@ public sealed class EntrepreneurController : IController
         if (!Feedback(o,ownResults)) return Wait("AwaitingValidation");
         if (o.Participant.Busy || o.Inventories.First(i => i.Id == o.Participant.InventoryId).Stock.Any(s => s.Reserved > 0))
             return Wait("ActiveJobOrSaleHold");
+        if (state.ExpectedArrival is {} destination)
+        {
+            state.ExpectedArrival=null;
+            if (o.Participant.Position==destination) Memory.Completed++;
+            else
+            {
+                Memory.Cancelled++;
+                Memory.Reject(Options.PathKey(destination),"InterruptedTravel",o.Tick,120);
+            }
+        }
         if (state.Active is {} plan)
         {
             var step = plan.Steps[state.Step];

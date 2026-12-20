@@ -104,8 +104,15 @@ internal sealed class BusinessMemory
         foreach (var m in o.Equipment) Update("mine:"+m.Id.Value,m.CompletedCycles,m.WorkDone,o.Tick);
         if (o.Retail is {} market)
             foreach (var r in market.Routes)
+            {
+                Update("route:"+r.Vehicle,r.Id,0,o.Tick);
                 Update("delivery:"+r.Vehicle,r.DeliveredVolume,0,o.Tick);
+            }
     }
+
+    // После переназначения дайте новому маршруту время на первый полезный рейс.
+    internal bool RouteStalled(long vehicle,long tick,long interval) =>
+        Stalled("route:"+vehicle,tick)>interval && Stalled("delivery:"+vehicle,tick)>interval;
 
     // Одно окно по товару на владельца. Продажи нельзя зачислять каждому цеху целиком.
     internal (long Units,long Minor) Paid(string item, long tick)
