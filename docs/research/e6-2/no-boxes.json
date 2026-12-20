@@ -1,0 +1,1019 @@
+[
+  {
+    "replace": false,
+    "hash": "a9b5506cf3e786e1d08de3dde2d15c037230056294e93e86442e2b6162ed94f7",
+    "tick": 12500,
+    "availableMinor": 242181,
+    "cashReserveMinor": 6000,
+    "bag": {
+      "id": {
+        "value": 1004
+      },
+      "position": {
+        "x": 101,
+        "z": 8
+      },
+      "capacity": 50,
+      "occupiedVolume": 1,
+      "reservedCapacity": 0,
+      "stock": [
+        {
+          "itemId": "lubricant",
+          "quantity": 1,
+          "reserved": 0
+        }
+      ]
+    },
+    "bay": {
+      "id": {
+        "value": 1362
+      },
+      "position": {
+        "x": 100,
+        "z": 8
+      },
+      "capacity": 48,
+      "occupiedVolume": 0,
+      "reservedCapacity": 0,
+      "stock": []
+    },
+    "preparing": [
+      1310
+    ],
+    "box": {
+      "itemId": "box",
+      "package": 200,
+      "refreshTicks": 240,
+      "unitPriceMinor": 84
+    },
+    "stock": {
+      "itemId": "box",
+      "remaining": 376,
+      "nextRefreshTick": 12720
+    },
+    "input": {
+      "id": {
+        "value": 1107
+      },
+      "position": {
+        "x": 100,
+        "z": 8
+      },
+      "capacity": 600,
+      "occupiedVolume": 434,
+      "reservedCapacity": 0,
+      "stock": [
+        {
+          "itemId": "gravel",
+          "quantity": 10,
+          "reserved": 0
+        },
+        {
+          "itemId": "milk",
+          "quantity": 96,
+          "reserved": 0
+        },
+        {
+          "itemId": "plank",
+          "quantity": 12,
+          "reserved": 0
+        },
+        {
+          "itemId": "steel",
+          "quantity": 4,
+          "reserved": 0
+        }
+      ]
+    },
+    "interventions": {
+      "actual": null,
+      "empty": null,
+      "released": null,
+      "both": "box"
+    },
+    "actions": [
+      {
+        "tick": 12600,
+        "goal": "Ballot",
+        "reason": "ExplicitSelfBallot",
+        "kind": "SetVoteChoice",
+        "itemId": "",
+        "quantity": 0,
+        "source": {
+          "value": 0
+        },
+        "destination": {
+          "value": 0
+        },
+        "target": {
+          "x": 0,
+          "z": 0
+        }
+      }
+    ],
+    "events": [],
+    "start": [
+      {
+        "id": 1310,
+        "groupId": {
+          "value": 1310
+        },
+        "recipeId": "make_cheese",
+        "enabled": true,
+        "staff": 4,
+        "reasonCode": "NoBoxes",
+        "batchId": 11878,
+        "workDone": 1797,
+        "workRequired": 1800,
+        "completedBatches": 197,
+        "servicePaidMinor": 4751,
+        "batchWageMinor": 5,
+        "productivityPercent": 63
+      },
+      {
+        "id": 9173,
+        "groupId": {
+          "value": 9173
+        },
+        "recipeId": "make_cheese",
+        "enabled": true,
+        "staff": 4,
+        "reasonCode": "NoBoxes",
+        "batchId": 11859,
+        "workDone": 1783,
+        "workRequired": 1800,
+        "completedBatches": 29,
+        "servicePaidMinor": 719,
+        "batchWageMinor": 5,
+        "productivityPercent": 63
+      }
+    ],
+    "end": [
+      {
+        "id": 1310,
+        "groupId": {
+          "value": 1310
+        },
+        "recipeId": "make_cheese",
+        "enabled": true,
+        "staff": 6,
+        "reasonCode": "NoBoxes",
+        "batchId": 11878,
+        "workDone": 1797,
+        "workRequired": 1800,
+        "completedBatches": 197,
+        "servicePaidMinor": 4751,
+        "batchWageMinor": 5,
+        "productivityPercent": 100
+      },
+      {
+        "id": 9173,
+        "groupId": {
+          "value": 9173
+        },
+        "recipeId": "make_cheese",
+        "enabled": true,
+        "staff": 6,
+        "reasonCode": "NoBoxes",
+        "batchId": 11859,
+        "workDone": 1783,
+        "workRequired": 1800,
+        "completedBatches": 29,
+        "servicePaidMinor": 719,
+        "batchWageMinor": 5,
+        "productivityPercent": 100
+      }
+    ]
+  },
+  {
+    "replace": true,
+    "hash": "a9b5506cf3e786e1d08de3dde2d15c037230056294e93e86442e2b6162ed94f7",
+    "tick": 12500,
+    "availableMinor": 242181,
+    "cashReserveMinor": 6000,
+    "bag": {
+      "id": {
+        "value": 1004
+      },
+      "position": {
+        "x": 101,
+        "z": 8
+      },
+      "capacity": 50,
+      "occupiedVolume": 1,
+      "reservedCapacity": 0,
+      "stock": [
+        {
+          "itemId": "lubricant",
+          "quantity": 1,
+          "reserved": 0
+        }
+      ]
+    },
+    "bay": {
+      "id": {
+        "value": 1362
+      },
+      "position": {
+        "x": 100,
+        "z": 8
+      },
+      "capacity": 48,
+      "occupiedVolume": 0,
+      "reservedCapacity": 0,
+      "stock": []
+    },
+    "preparing": [
+      1310
+    ],
+    "box": {
+      "itemId": "box",
+      "package": 200,
+      "refreshTicks": 240,
+      "unitPriceMinor": 84
+    },
+    "stock": {
+      "itemId": "box",
+      "remaining": 376,
+      "nextRefreshTick": 12720
+    },
+    "input": {
+      "id": {
+        "value": 1107
+      },
+      "position": {
+        "x": 100,
+        "z": 8
+      },
+      "capacity": 600,
+      "occupiedVolume": 434,
+      "reservedCapacity": 0,
+      "stock": [
+        {
+          "itemId": "gravel",
+          "quantity": 10,
+          "reserved": 0
+        },
+        {
+          "itemId": "milk",
+          "quantity": 96,
+          "reserved": 0
+        },
+        {
+          "itemId": "plank",
+          "quantity": 12,
+          "reserved": 0
+        },
+        {
+          "itemId": "steel",
+          "quantity": 4,
+          "reserved": 0
+        }
+      ]
+    },
+    "interventions": {
+      "actual": null,
+      "empty": null,
+      "released": null,
+      "both": "box"
+    },
+    "actions": [
+      {
+        "tick": 12500,
+        "goal": "DeliverInput",
+        "reason": "FleetService",
+        "kind": "MoveTo",
+        "itemId": "",
+        "quantity": 0,
+        "source": {
+          "value": 0
+        },
+        "destination": {
+          "value": 0
+        },
+        "target": {
+          "x": 100,
+          "z": 8
+        }
+      },
+      {
+        "tick": 12503,
+        "goal": "DeliverInput",
+        "reason": "FleetService",
+        "kind": "Transfer",
+        "itemId": "lubricant",
+        "quantity": 1,
+        "source": {
+          "value": 1004
+        },
+        "destination": {
+          "value": 1362
+        },
+        "target": {
+          "x": 0,
+          "z": 0
+        }
+      },
+      {
+        "tick": 12505,
+        "goal": "BuyImport",
+        "reason": "NoBoxes",
+        "kind": "BuyImport",
+        "itemId": "box",
+        "quantity": 3,
+        "source": {
+          "value": 0
+        },
+        "destination": {
+          "value": 0
+        },
+        "target": {
+          "x": 0,
+          "z": 0
+        }
+      },
+      {
+        "tick": 12510,
+        "goal": "CollectPaid",
+        "reason": "NoBoxes",
+        "kind": "MoveTo",
+        "itemId": "",
+        "quantity": 0,
+        "source": {
+          "value": 0
+        },
+        "destination": {
+          "value": 0
+        },
+        "target": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "tick": 12540,
+        "goal": "CollectPaid",
+        "reason": "NoBoxes",
+        "kind": "Transfer",
+        "itemId": "box",
+        "quantity": 3,
+        "source": {
+          "value": 3505
+        },
+        "destination": {
+          "value": 1004
+        },
+        "target": {
+          "x": 0,
+          "z": 0
+        }
+      },
+      {
+        "tick": 12542,
+        "goal": "CollectPaid",
+        "reason": "NoBoxes",
+        "kind": "MoveTo",
+        "itemId": "",
+        "quantity": 0,
+        "source": {
+          "value": 0
+        },
+        "destination": {
+          "value": 0
+        },
+        "target": {
+          "x": 100,
+          "z": 8
+        }
+      },
+      {
+        "tick": 12572,
+        "goal": "CollectPaid",
+        "reason": "NoBoxes",
+        "kind": "Transfer",
+        "itemId": "box",
+        "quantity": 3,
+        "source": {
+          "value": 1004
+        },
+        "destination": {
+          "value": 1362
+        },
+        "target": {
+          "x": 0,
+          "z": 0
+        }
+      },
+      {
+        "tick": 12574,
+        "goal": "CancelExpansion",
+        "reason": "RestoreCapacity",
+        "kind": "CancelExpansionPreparation",
+        "itemId": "",
+        "quantity": 0,
+        "source": {
+          "value": 0
+        },
+        "destination": {
+          "value": 0
+        },
+        "target": {
+          "x": 0,
+          "z": 0
+        }
+      },
+      {
+        "tick": 12579,
+        "goal": "BuyImport",
+        "reason": "FleetService",
+        "kind": "BuyImport",
+        "itemId": "lubricant",
+        "quantity": 2,
+        "source": {
+          "value": 0
+        },
+        "destination": {
+          "value": 0
+        },
+        "target": {
+          "x": 0,
+          "z": 0
+        }
+      },
+      {
+        "tick": 12584,
+        "goal": "CollectPaid",
+        "reason": "FleetService",
+        "kind": "MoveTo",
+        "itemId": "",
+        "quantity": 0,
+        "source": {
+          "value": 0
+        },
+        "destination": {
+          "value": 0
+        },
+        "target": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "tick": 12600,
+        "goal": "Ballot",
+        "reason": "ExplicitSelfBallot",
+        "kind": "SetVoteChoice",
+        "itemId": "",
+        "quantity": 0,
+        "source": {
+          "value": 0
+        },
+        "destination": {
+          "value": 0
+        },
+        "target": {
+          "x": 0,
+          "z": 0
+        }
+      },
+      {
+        "tick": 12614,
+        "goal": "CollectPaid",
+        "reason": "FleetService",
+        "kind": "Transfer",
+        "itemId": "lubricant",
+        "quantity": 2,
+        "source": {
+          "value": 3505
+        },
+        "destination": {
+          "value": 1004
+        },
+        "target": {
+          "x": 0,
+          "z": 0
+        }
+      },
+      {
+        "tick": 12616,
+        "goal": "CollectPaid",
+        "reason": "FleetService",
+        "kind": "MoveTo",
+        "itemId": "",
+        "quantity": 0,
+        "source": {
+          "value": 0
+        },
+        "destination": {
+          "value": 0
+        },
+        "target": {
+          "x": 100,
+          "z": 8
+        }
+      },
+      {
+        "tick": 12647,
+        "goal": "DeliverInput",
+        "reason": "FleetService",
+        "kind": "MoveTo",
+        "itemId": "",
+        "quantity": 0,
+        "source": {
+          "value": 0
+        },
+        "destination": {
+          "value": 0
+        },
+        "target": {
+          "x": 100,
+          "z": 8
+        }
+      },
+      {
+        "tick": 12677,
+        "goal": "DeliverInput",
+        "reason": "FleetService",
+        "kind": "Transfer",
+        "itemId": "lubricant",
+        "quantity": 2,
+        "source": {
+          "value": 1004
+        },
+        "destination": {
+          "value": 1362
+        },
+        "target": {
+          "x": 0,
+          "z": 0
+        }
+      },
+      {
+        "tick": 12679,
+        "goal": "HaulOutput",
+        "reason": "FundedDemand",
+        "kind": "Transfer",
+        "itemId": "cheese",
+        "quantity": 25,
+        "source": {
+          "value": 1360
+        },
+        "destination": {
+          "value": 1004
+        },
+        "target": {
+          "x": 0,
+          "z": 0
+        }
+      }
+    ],
+    "events": [
+      {
+        "sequence": 191952,
+        "tick": 12506,
+        "phase": 1,
+        "type": "ImportPurchased",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 3505,
+        "itemId": "box",
+        "quantity": 3,
+        "amountMinor": 252,
+        "reasonCode": "",
+        "commandId": "s1:1:873",
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 192832,
+        "tick": 12541,
+        "phase": 3,
+        "type": "TransferStarted",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 12595,
+        "itemId": "box",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "Stock",
+        "commandId": "s1:1:875",
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 192848,
+        "tick": 12542,
+        "phase": 3,
+        "type": "StockTransferred",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 1004,
+        "itemId": "box",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": "s1:1:875",
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 192849,
+        "tick": 12542,
+        "phase": 3,
+        "type": "TransferCompleted",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 12595,
+        "itemId": "box",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": "s1:1:875",
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 193318,
+        "tick": 12573,
+        "phase": 3,
+        "type": "TransferStarted",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 12611,
+        "itemId": "box",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "Stock",
+        "commandId": "s1:1:877",
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 193336,
+        "tick": 12574,
+        "phase": 3,
+        "type": "StockTransferred",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 1362,
+        "itemId": "box",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": "s1:1:877",
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 193337,
+        "tick": 12574,
+        "phase": 3,
+        "type": "TransferCompleted",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 12611,
+        "itemId": "box",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": "s1:1:877",
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 193338,
+        "tick": 12574,
+        "phase": 4,
+        "type": "BoxesUsed",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 1310,
+        "itemId": "box",
+        "quantity": 1,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 193342,
+        "tick": 12574,
+        "phase": 4,
+        "type": "ProductionCompleted",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 11859,
+        "itemId": "cheese",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 193348,
+        "tick": 12574,
+        "phase": 4,
+        "type": "ProductionCompleted",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 11878,
+        "itemId": "cheese",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 193769,
+        "tick": 12592,
+        "phase": 4,
+        "type": "ProductionCompleted",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 12612,
+        "itemId": "cheese",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 193773,
+        "tick": 12592,
+        "phase": 4,
+        "type": "ProductionCompleted",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 12613,
+        "itemId": "cheese",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 194224,
+        "tick": 12610,
+        "phase": 4,
+        "type": "ProductionCompleted",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 12620,
+        "itemId": "cheese",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 194228,
+        "tick": 12610,
+        "phase": 4,
+        "type": "ProductionCompleted",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 12621,
+        "itemId": "cheese",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 194571,
+        "tick": 12617,
+        "phase": 3,
+        "type": "CommandRejected",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 0,
+        "itemId": "",
+        "quantity": 0,
+        "amountMinor": 0,
+        "reasonCode": "NoPath",
+        "commandId": "s1:1:883",
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 194849,
+        "tick": 12628,
+        "phase": 4,
+        "type": "ProductionCompleted",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 12657,
+        "itemId": "cheese",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 194850,
+        "tick": 12628,
+        "phase": 4,
+        "type": "BoxesUsed",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 1310,
+        "itemId": "box",
+        "quantity": 1,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 194854,
+        "tick": 12628,
+        "phase": 4,
+        "type": "ProductionCompleted",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 12658,
+        "itemId": "cheese",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 195411,
+        "tick": 12646,
+        "phase": 4,
+        "type": "ProductionCompleted",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 12664,
+        "itemId": "cheese",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 195416,
+        "tick": 12646,
+        "phase": 4,
+        "type": "ProductionCompleted",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 12665,
+        "itemId": "cheese",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 195943,
+        "tick": 12664,
+        "phase": 4,
+        "type": "ProductionCompleted",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 12670,
+        "itemId": "cheese",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 195947,
+        "tick": 12664,
+        "phase": 4,
+        "type": "ProductionCompleted",
+        "actorId": {
+          "value": 1
+        },
+        "entityId": 12671,
+        "itemId": "cheese",
+        "quantity": 3,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      }
+    ],
+    "start": [
+      {
+        "id": 1310,
+        "groupId": {
+          "value": 1310
+        },
+        "recipeId": "make_cheese",
+        "enabled": true,
+        "staff": 4,
+        "reasonCode": "NoBoxes",
+        "batchId": 11878,
+        "workDone": 1797,
+        "workRequired": 1800,
+        "completedBatches": 197,
+        "servicePaidMinor": 4751,
+        "batchWageMinor": 5,
+        "productivityPercent": 63
+      },
+      {
+        "id": 9173,
+        "groupId": {
+          "value": 9173
+        },
+        "recipeId": "make_cheese",
+        "enabled": true,
+        "staff": 4,
+        "reasonCode": "NoBoxes",
+        "batchId": 11859,
+        "workDone": 1783,
+        "workRequired": 1800,
+        "completedBatches": 29,
+        "servicePaidMinor": 719,
+        "batchWageMinor": 5,
+        "productivityPercent": 63
+      }
+    ],
+    "end": [
+      {
+        "id": 1310,
+        "groupId": {
+          "value": 1310
+        },
+        "recipeId": "make_cheese",
+        "enabled": true,
+        "staff": 6,
+        "reasonCode": "Working",
+        "batchId": 12707,
+        "workDone": 1600,
+        "workRequired": 1800,
+        "completedBatches": 203,
+        "servicePaidMinor": 4893,
+        "batchWageMinor": 5,
+        "productivityPercent": 100
+      },
+      {
+        "id": 9173,
+        "groupId": {
+          "value": 9173
+        },
+        "recipeId": "make_cheese",
+        "enabled": true,
+        "staff": 6,
+        "reasonCode": "Working",
+        "batchId": 12706,
+        "workDone": 1600,
+        "workRequired": 1800,
+        "completedBatches": 35,
+        "servicePaidMinor": 861,
+        "batchWageMinor": 5,
+        "productivityPercent": 100
+      }
+    ]
+  }
+]
