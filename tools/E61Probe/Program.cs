@@ -22,6 +22,17 @@ void Pair(string reason, int extra=0)
 }
 int Width(string reason) => JsonSerializer.SerializeToUtf8Bytes(
     new LedgerRecord(0,new(accounts[0]),new(accounts[1]),1,reason),options).Length + 1;
+if (args is ["restore",var saved])
+{
+    long before = GC.GetTotalAllocatedBytes(true);
+    var watch = Stopwatch.StartNew();
+    var restored = CheckpointStore.Load(saved).Session;
+    double ms = watch.Elapsed.TotalMilliseconds;
+    long allocated = GC.GetTotalAllocatedBytes(true)-before;
+    Console.WriteLine(JsonSerializer.Serialize(new{tick=restored.Engine.Tick,ms,allocated,
+        stateHash=restored.Engine.ComputeStateHash(),controllerStateHash=restored.ComputeControllerStateHash()}));
+    return 0;
+}
 if (args is ["pages",var folder,var fixture])
 {
     Directory.CreateDirectory(folder);
@@ -50,17 +61,15 @@ if (args is ["pages",var folder,var fixture])
     if (copy.Engine.ComputeStateHash() != hash || copy.ComputeControllerStateHash()!=session.ComputeControllerStateHash())
         throw new Exception("Recovery hash");
     long? portable = null;
+    string point = Path.Combine(folder,"inspection.json");
+    CheckpointStore.Save(session,point);
+    portable = new FileInfo(point).Length;
     if (fixture == "synthetic")
     {
-        if (bytes <= CheckpointStore.MaximumBytes) throw new Exception("File too small");
+        if (bytes <= CheckpointStore.MaximumBytes || portable <= CheckpointStore.MaximumBytes)
+            throw new Exception("File too small");
         session.Step(); copy.Step();
         if (copy.Engine.ComputeStateHash()!=session.Engine.ComputeStateHash()) throw new Exception("Continuation");
-    }
-    else
-    {
-        string point = Path.Combine(folder,"inspection.json");
-        CheckpointStore.Save(session,point);
-        portable = new FileInfo(point).Length;
     }
     Console.WriteLine(JsonSerializer.Serialize(new{tick=session.Engine.Tick,hash,bytes,portable,saveMs,loadMs}));
     return 0;

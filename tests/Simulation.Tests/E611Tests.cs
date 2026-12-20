@@ -118,4 +118,58 @@ public class E611Tests
         }
         finally { dir.Delete(true); }
     }
+
+    [Theory, InlineData(2_097_153, 1, 1), InlineData(20, 1_048_577, 1),
+     InlineData(1_048_576, 20, 129), InlineData(20, 1_048_576, 1025)]
+    public void AggregateAndPerPageLimitsPrecedeAnyRead(int bytes,int plain,int count)
+    {
+        string index = JsonSerializer.Serialize(Enumerable.Repeat(new { sha256=new string('a',64),bytes,plain },count));
+        var envelope = new CheckpointEnvelope(4,index,Hash(System.Text.Encoding.UTF8.GetBytes(index)));
+        var error = Assert.Throws<CheckpointException>(()=>CheckpointStore.Decode(
+            JsonSerializer.Serialize(envelope,SimulationJson.Options)));
+        Assert.Equal(count == 1 ? "InvalidCheckpointPages" : "CheckpointTooLarge",error.ReasonCode);
+    }
+
+    private static string Hash(byte[] bytes) =>
+        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes));
+
+    [Fact]
+    public void ValidDigestCannotHideUndeclaredInflatedBytes()
+    {
+        using var buffer = new MemoryStream();
+        using (var gzip = new System.IO.Compression.GZipStream(buffer,System.IO.Compression.CompressionLevel.Fastest,true))
+            gzip.Write(new byte[65536]);
+        byte[] data = buffer.ToArray();
+        string index = JsonSerializer.Serialize(new[]{new{sha256=Hash(data),bytes=data.Length,plain=1}});
+        var envelope = new CheckpointEnvelope(4,index,Hash(System.Text.Encoding.UTF8.GetBytes(index))) { Pages=[data] };
+        var error = Assert.Throws<CheckpointException>(()=>CheckpointStore.Decode(
+            JsonSerializer.Serialize(envelope,SimulationJson.Options)));
+        Assert.Equal("InvalidCheckpointPageSize",error.ReasonCode);
+    }
+
+    [Fact]
+    public async Task RotationKeepsOnlyReferencedPagesAndDoesNotTouchAnotherSlot()
+    {
+        var dir = Directory.CreateTempSubdirectory("e611-");
+        try
+        {
+            string primary = Path.Combine(dir.FullName,"one");
+            string second = Path.Combine(dir.FullName,"two");
+            var a = City();
+            var b = City();
+            for (int i=0;i<4;i++)
+            {
+                a.Step();
+                b.AdvanceTo(5*(i+1));
+                await Task.WhenAll(CheckpointStore.SaveRecoveryAsync(a,primary),CheckpointStore.SaveRecoveryAsync(b,second));
+            }
+            foreach (var (path,tick) in new[]{ (primary,4), (second,20) })
+            {
+                Assert.Equal(tick,CheckpointStore.Load(path).Session.Engine.Tick);
+                var live = File.ReadAllText(path)+File.ReadAllText(path+".bak");
+                Assert.All(Directory.GetFiles(path+".parts"),file=>Assert.Contains(Path.GetFileNameWithoutExtension(file),live));
+            }
+        }
+        finally { dir.Delete(true); }
+    }
 }
