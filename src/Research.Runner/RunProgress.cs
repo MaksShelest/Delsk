@@ -19,7 +19,6 @@ internal sealed class RunProgress : IDisposable
     private object? _scale;
     private object? _checkpointFault;
     private long _lastWindow=-1;
-    public long LastCommitted => Interlocked.Read(ref _lastCompleted);
     public long? VerifiedTick => _checkpointTick;
     public void NoteFault(object fault) { lock (_gate) _checkpointFault=fault; }
     private void Decision(ControllerTurn turn)

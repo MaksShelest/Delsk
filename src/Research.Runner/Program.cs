@@ -376,6 +376,7 @@ try
                 stage="step";
                 long prior=session.Engine.Tick;session.Step();progress?.Commit();
                 stage="sample";
+                if (!session.Engine.WaitingForBallots) committed=session.Engine.Tick;
                 if (researchVoter is null && !measurementTick.HasValue) samples?.Maybe();
                 progress?.Write(false,session.Engine.WaitingForBallots?"voting":"running");
                 modelStudy?.CheckFallback();
@@ -495,13 +496,13 @@ try
         bool completeBoundary=committed==session.Engine.Tick && !session.Engine.WaitingForBallots && stage!="step";
         if (completeBoundary) Partial(()=>samples?.Finish());
         var fault=RunFault.Describe(ex,stage,session.Engine.Tick,false);
-        progress?.NoteFault(fault);
+
         Partial(()=>progress?.Finish("failed", kind, code, studyFailure?.Message ?? code));
         Partial(()=>File.WriteAllText(Path.Combine(directory,"run-failure.json"), JsonSerializer.Serialize(new
         {
             Fault=fault, Executed=session.Engine.Tick, Confirmed=committed, EconomyTick=samples?.LastTick,
             DiagnosticsTick=diagnostics?.ObservedThrough, RecoveryTick=progress?.VerifiedTick??lastCheckpointTick,
-            CanResume=progress?.VerifiedTick is not null, Target=target
+            CanResume=(progress?.VerifiedTick??lastCheckpointTick) is not null, Target=target
         },SimulationJson.Options)));
         try { await models.Stop("RunFailed"); }
         catch (Exception secondary) { Console.Error.WriteLine("Secondary shutdown: "+secondary.GetType().Name); }

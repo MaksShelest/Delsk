@@ -615,6 +615,8 @@ public sealed class FreeTradeTests
         var action = new GameAction(ActionKind.SetItinerary,VehicleId:truck.Id,Route:plan);
         Step(s,action with { Route=plan with { Stops=[steel,delivery] } },accepted:false);
         Capture(s,"paid");
+        var meters = new IndustrialMeasurements(s.Engine, s.Engine.Inspect());
+        s.StateSampled += state => meters.Sample(state);
         Step(s,action);
         Capture(s,"route");
         var copies = new List<GameSession>();
@@ -629,6 +631,14 @@ public sealed class FreeTradeTests
         Assert.Empty(s.Engine.RetailOf(new(1))!.Waiting);
         Assert.Equal(1200,s.Engine.ShopTurnoverMinor);
         Assert.Equal(6,s.Engine.EventsSince(0).Where(x=>x.Type=="RouteUnloaded").Sum(x=>x.Quantity));
+        foreach (var item in new[]{"steel","wire"})
+        {
+            var flows=meters.History.Windows.SelectMany(w=>w.Production.Values).Select(p=>p.Inputs[item]).ToArray();
+            var unloads=s.Engine.EventsSince(0).Where(e=>e.Type=="RouteUnloaded" && e.ItemId==item).ToArray();
+            Assert.Equal(unloads.Length,flows.Sum(f=>f.UnloadEvents));
+            Assert.Equal(unloads.Sum(e=>e.Quantity),flows.Sum(f=>f.Delivered));
+            Assert.Equal(1,flows.Sum(f=>f.ItineraryTrips));
+        }
         Assert.NotEmpty(copies);
         foreach (var copy in copies)
         {

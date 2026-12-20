@@ -103,7 +103,7 @@ public class EconomyProfileTests
         var s=Fixtures.Session();s.AdvanceTo(40);
         string raw=s.CreateSessionJson();string compressed=CheckpointStore.Encode(s);
         Assert.True(compressed.Length<raw.Length);
-        Assert.Equal(2,JsonNode.Parse(compressed)!["formatVersion"]!.GetValue<int>());
+        Assert.Equal(3,JsonNode.Parse(compressed)!["formatVersion"]!.GetValue<int>());
         var loaded=CheckpointStore.Decode(compressed);Assert.Equal(s.CommandTape,loaded.CommandTape);Assert.Equal(s.Engine.EventsSince(0),loaded.Engine.EventsSince(0));
         string digest=Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(raw)));
         string legacy=JsonSerializer.Serialize(new CheckpointEnvelope(1,raw,digest),SimulationJson.Options);

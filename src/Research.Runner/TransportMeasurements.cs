@@ -116,7 +116,7 @@ internal sealed class TransportMeasurements
             var line = world.Logistics.FirstOrDefault(l => l.VehicleId == id);
             var run = engine.ActiveRoute(id);
             var prior = Last.GetValueOrDefault(id);
-            if (prior is null && run is not null && !Open.ContainsKey(run.Id))
+            if (run is not null && !Open.ContainsKey(run.Id))
                 Open[run.Id]=new(run.Id,run.Owner,id,world.Tick) { Partial=true };
             long trip = line?.Trip?.Id ?? 0;
             long route = run?.Id ?? (trip != 0 ? line!.Id.Value : 0);

@@ -22,6 +22,40 @@ void Pair(string reason, int extra=0)
 }
 int Width(string reason) => JsonSerializer.SerializeToUtf8Bytes(
     new LedgerRecord(0,new(accounts[0]),new(accounts[1]),1,reason),options).Length + 1;
+if (args is ["extract",var path,var destination])
+{
+    var copy=CheckpointStore.Load(path).Session;
+    string world=copy.Engine.CreateCheckpointJson();
+    using (var file = new StreamWriter(new FileStream(destination,FileMode.CreateNew))) file.Write(world);
+    Console.WriteLine(JsonSerializer.Serialize(new{tick=copy.Engine.Tick, length=world.Length, bytes=new FileInfo(path).Length}));
+    return 0;
+}
+if (args is ["world",var source])
+{
+    // Один и тот же декодированный мир можно подать обеим ревизиям.
+    var engine=SimulationEngine.FromCheckpointJson(File.ReadAllText(source));
+    var postings=engine.Ledger();
+    int rows=postings.Length;
+    int bytes=JsonSerializer.SerializeToUtf8Bytes(postings,options).Length;
+    var probe=typeof(SimulationEngine).GetMethod("ComputeStateHash",Hidden)!;
+    string reference=(string)probe.Invoke(engine,[engine.Inspect(),null,false])!;
+    if (engine.ComputeStateHash()!=reference) throw new Exception("Hash");
+    var prefix=Field(engine,"_ledgerHash");
+    int cached=(int)prefix.GetType().GetProperty("Count")!.GetValue(prefix)!;
+    const int repeat=8;
+    var gc=Enumerable.Range(0,3).Select(GC.CollectionCount).ToArray();
+    long initial=GC.GetAllocatedBytesForCurrentThread();
+    var timer=Stopwatch.StartNew();
+    for (int i=0;i<repeat;i++) if (engine.ComputeStateHash()!=reference) throw new Exception("Repeat");
+    timer.Stop();
+    long allocated=GC.GetAllocatedBytesForCurrentThread()-initial;
+    int fallback=rows>cached ? repeat : 0;
+    Console.WriteLine(JsonSerializer.Serialize(new {tick=engine.Tick,rows,bytes,cached,repeat,fallback,arrays=fallback,
+        firstUncachedTick=cached<rows ? postings[cached].Tick : (long?)null,
+        reserialized=rows*fallback,allocated,ms=timer.Elapsed.TotalMilliseconds,
+        gc=gc.Select((n,i)=>GC.CollectionCount(i)-n),reference}));
+    return 0;
+}
 if (args is ["large"])
 {
     const int size = 167576414;

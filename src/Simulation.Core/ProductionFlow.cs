@@ -243,7 +243,7 @@ public sealed partial class SimulationEngine
         if (_flowsObserved is null) return;
         foreach (var plant in _flowsObserved.Values)
         {
-            if (plant.Actor!=run.Owner || _enterprises[plant.Enterprise].Input!=inventory) continue;
+            if (plant.Actor!=run.Owner || !_enterprises.TryGetValue(plant.Enterprise,out var enterprise) || enterprise.Input!=inventory) continue;
             var input=plant.Input(item);
             input.Delivered+=units;
             input.DeliveredVolume+=units*_items[item].UnitVolume;
