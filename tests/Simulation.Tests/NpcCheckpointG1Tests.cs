@@ -21,7 +21,7 @@ public class NpcCheckpointG1Tests
     }
     private static string Envelope(JsonObject payload)
     {
-        using var output=new MemoryStream();using(var gzip=new GZipStream(output,CompressionLevel.Fastest,true))gzip.Write(Encoding.UTF8.GetBytes(payload.ToJsonString()));string data=Convert.ToBase64String(output.ToArray());return new JsonObject{["formatVersion"]=2,["payloadJson"]=data,["sha256"]=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(data)))}.ToJsonString();
+        using var output=new MemoryStream();using(var gzip=new GZipStream(output,CompressionLevel.Fastest,true))gzip.Write(Encoding.UTF8.GetBytes(payload.ToJsonString()));string data=Convert.ToBase64String(output.ToArray());return new JsonObject{["formatVersion"]=CheckpointStore.FormatVersion,["payloadJson"]=data,["sha256"]=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(data)))}.ToJsonString();
     }
     [Fact]public void LargeRosterArchiveRetainsEveryHistoricalViewAndContinuesExactly()
     {

@@ -14,7 +14,11 @@ public static class CheckpointStore
 {
     public const int MaximumBytes = 64 * 1024 * 1024;
     public const int MaximumDecodedBytes = SimulationEngine.MaximumCheckpointBytes;
-    public const int FormatVersion = 2;
+    public const int FormatVersion = 3;
+    private static readonly JsonSerializerOptions Structured = new(SimulationJson.Options)
+    {
+        Converters = { new CheckpointEventConverter() }
+    };
     private static string Digest(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
     public static string Encode(GameSession session) => Encoding.UTF8.GetString(EncodeBytes(session));
 
@@ -46,14 +50,14 @@ public static class CheckpointStore
     {
         var profile = session.Measurements is { Detailed: true } ? session.Measurements : null;
         var mark = profile?.Start() ?? default;
-        var snapshot = session.CaptureSession();
+        var snapshot = session.CaptureSession(structured: true);
         profile?.End("save-encode", mark);
         mark = profile?.Start() ?? default;
         using var compressed = new MemoryStream();
         using (var gzip = new GZipStream(compressed, CompressionLevel.Fastest, leaveOpen:true))
         using (var bounded = new BoundedPayload(gzip))
         {
-            JsonSerializer.Serialize(bounded, snapshot, SimulationJson.Options);
+            JsonSerializer.Serialize(bounded, snapshot, Structured);
             profile?.Count("save-raw-bytes", bounded.Bytes);
         }
         profile?.End("save-gzip", mark);
@@ -73,16 +77,22 @@ public static class CheckpointStore
             var envelope = JsonSerializer.Deserialize<CheckpointEnvelope>(json, SimulationJson.Options)
                 ?? throw new CheckpointException("EmptyCheckpointEnvelope");
             if (envelope.FormatVersion <= 0) throw new CheckpointException("InvalidCheckpointEnvelope");
-            if (envelope.FormatVersion is not (1 or FormatVersion)) throw new CheckpointException("UnknownCheckpointFormat");
+            if (envelope.FormatVersion is not (1 or 2 or FormatVersion)) throw new CheckpointException("UnknownCheckpointFormat");
             if (envelope.PayloadJson is null || envelope.Sha256 != Digest(envelope.PayloadJson))
                 throw new CheckpointException("CheckpointChecksumMismatch");
             string payload = envelope.PayloadJson;
-            if (envelope.FormatVersion == FormatVersion)
+            if (envelope.FormatVersion >= 2)
             {
-                using var input = new MemoryStream(Convert.FromBase64String(payload));
+                var compressed = Convert.FromBase64String(payload);
+                using var input = new MemoryStream(compressed);
                 using var gzip = new GZipStream(input,CompressionMode.Decompress);
                 using var bounded = new BoundedPayload(gzip);
-                return GameSession.FromSessionStream(bounded, beforeStep);
+                var result = GameSession.FromSessionStream(bounded, beforeStep,
+                    envelope.FormatVersion == FormatVersion ? Structured : null);
+                if (envelope.FormatVersion == FormatVersion && (input.Length < 18 ||
+                    System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(compressed.AsSpan()[^4..]) != bounded.Bytes))
+                    throw new CheckpointException("InvalidCompressedCheckpoint");
+                return result;
             }
             return GameSession.FromSessionJson(payload, beforeStep);
         }
@@ -114,30 +124,36 @@ public static class CheckpointStore
         Publish(session,path,preserveDamagedMain,protectExistingWorld,EncodeBytes(session));
     }
 
-    // В рабочий поток передаётся только закрытый массив. Состояние мира,
-    // измеритель и кэш подтверждённых файлов остаются у вызывающего потока.
+    // В рабочий поток передаются закрытый массив и ключ кэша. Состояние мира и
+    // измеритель остаются у вызывающего потока.
     public static Task<int> SaveRecoveryAsync(GameSession session,string path,bool preserveDamagedMain=false)
     {
         byte[] snapshot=EncodeBytes(session);
         string full=Path.GetFullPath(path);
         return Task.Run(()=>
         {
-            Publish(null,full,preserveDamagedMain,false,snapshot);
+            Publish(session,full,preserveDamagedMain,false,snapshot, background: true);
             return snapshot.Length;
         });
     }
 
-    private static void Publish(GameSession? session,string path,bool preserveDamagedMain,bool protectExistingWorld,byte[] bytes)
+    // В фоне ключ сессии служит только для сверки отпечатка и не разыменовывается.
+    private static void Publish(GameSession session,string path,bool preserveDamagedMain,bool protectExistingWorld,byte[] bytes,
+        bool background = false, Action<FileStream,byte[]>? testWrite = null)
     {
         string full = Path.GetFullPath(path);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         string temporary = full + ".tmp-" + Guid.NewGuid().ToString("N");
         try
         {
-            var profile = session?.Measurements is { Detailed: true } ? session.Measurements : null;
+            var profile = !background && session.Measurements is { Detailed: true } ? session.Measurements : null;
             var mark = profile?.Start() ?? default;
             using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            { stream.Write(bytes); stream.Flush(flushToDisk: true); }
+            {
+                if (testWrite is null) stream.Write(bytes);
+                else testWrite(stream,bytes);
+                stream.Flush(flushToDisk: true);
+            }
             profile?.End("save-write-flush", mark);
             mark = profile?.Start() ?? default;
             _ = ReadFile(temporary); // Check checksum, schema, references, invariants and hash before installation.
@@ -146,8 +162,10 @@ public static class CheckpointStore
             if (File.Exists(full))
             {
                 string previous = full + ".bak";
-                try { if(session==null)_=ReadFile(full);
-                    else if (!Unchanged(session, full)) CheckWorldIdentity(ReadFile(full), session, protectExistingWorld); }
+                try
+                {
+                    if (!Unchanged(session, full)) CheckWorldIdentity(ReadFile(full), session, protectExistingWorld);
+                }
                 catch (CheckpointException e) when (preserveDamagedMain && !(protectExistingWorld && IsIncompatible(e)))
                 {
                     if (e.ReasonCode == "DifferentSavedWorld") throw;
@@ -166,10 +184,13 @@ public static class CheckpointStore
                 File.Move(temporary, full);
                 profile?.End("save-replace", mark); // Same-directory first installation; refuse competing writers.
             }
-            if(session!=null)Verified.AddOrUpdate(session, new(full, SHA256.HashData(bytes)));
+            Verified.AddOrUpdate(session, new(full, SHA256.HashData(bytes)));
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
+    internal static void TestPublication(GameSession session, string path, Action<FileStream,byte[]> write)
+        => Publish(session, path, false, false, EncodeBytes(session), testWrite:write);
+
     private static void CheckBackupIdentity(string path, GameSession session)
     {
         if (!File.Exists(path + ".bak")) return;

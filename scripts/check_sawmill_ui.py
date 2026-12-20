@@ -68,5 +68,5 @@ if a.mode=='model-errors':
  assert len(fallbacks)==3 and any(t.get('retryCount')==1 for t in fallbacks) and 2<=requests<=6
  for controller in state['controllers']['states']:
   policy=json.loads(controller['stateJson']);assert not policy['settings']['enabled'] and policy['gameModel']['timingPolicy']=='pause-at-decision-v1'
- (out/'model-state-check.json').write_text(json.dumps({'status':'succeeded','fixture':'HTTP503; not a real model','requests':requests,'recordedUserFallbacks':len(fallbacks),'recordedRetries':sum(t.get('retryCount',0) for t in fallbacks),'worldTick':json.loads(state['worldJson'])['tick']},indent=2)+'\n')
+ (out/'model-state-check.json').write_text(json.dumps({'status':'succeeded','fixture':'HTTP503; not a real model','requests':requests,'recordedUserFallbacks':len(fallbacks),'recordedRetries':sum(t.get('retryCount',0) for t in fallbacks),'worldTick':(state.get('world') or json.loads(state['worldJson']))['tick']},indent=2)+'\n')
 print(a.mode+' rendered interaction probe passed')

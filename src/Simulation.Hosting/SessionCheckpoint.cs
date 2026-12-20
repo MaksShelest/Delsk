@@ -5,10 +5,11 @@ namespace Simulation.Hosting;
 
 public record RecordedPlaybackState(RecordedCommand[] Commands, long FinalTick, int NextIndex, string Label = "recorded-inputs");
 internal record SavedSession(int SchemaVersion, string SessionId, long Epoch, bool Paused,
-    string WorldJson, KeyValuePair<long, long>[] Sequences, RecordedCommand[] Tape, TickSample[] Samples,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? WorldJson, KeyValuePair<long, long>[] Sequences, RecordedCommand[] Tape, TickSample[] Samples,
     LaborSample[] LaborSamples, RecordedPlaybackState? Playback, SavedControllers? Controllers = null,
     ResearchModification[]? ResearchPlayback=null,int ResearchIndex=0,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] LaborHistoryArchive? LaborArchive=null);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] LaborHistoryArchive? LaborArchive=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] WorldCheckpoint? World=null);
 
 public sealed partial class GameSession
 {
@@ -108,21 +109,22 @@ public sealed partial class GameSession
 
     internal string CreateSessionJson() => JsonSerializer.Serialize(CaptureSession(), SimulationJson.Options);
 
-    internal SavedSession CaptureSession()
+    internal SavedSession CaptureSession(bool structured = false)
     {
         var controllers=SaveControllers();
         return new SavedSession(controllers.ObservationArchive is null?2:controllers.ObservationArchive.Version==2?4:3, SessionId, SessionEpoch, Paused,
-            Engine.CreateCheckpointJson(), _sequences.OrderBy(x => x.Key).ToArray(), CommandTape, Samples,
+            structured ? null : Engine.CreateCheckpointJson(), _sequences.OrderBy(x => x.Key).ToArray(), CommandTape, Samples,
             controllers.ObservationArchive?.Version==2?[]:LaborSamples, _playback, controllers,_researchPlayback,_researchIndex,
-            controllers.ObservationArchive?.Version==2?LaborHistoryArchive.Create(_laborSamples):null);
+            controllers.ObservationArchive?.Version==2?LaborHistoryArchive.Create(_laborSamples):null, structured ? Engine.CaptureWorld() : null);
     }
     internal static GameSession FromSessionJson(string json, Action? beforeStep = null)
         => RestoreSession(() => JsonSerializer.Deserialize<SavedSession>(json, SimulationJson.Options), beforeStep);
 
-    internal static GameSession FromSessionStream(Stream stream, Action? beforeStep)
-        => RestoreSession(() => JsonSerializer.Deserialize<SavedSession>(stream, SimulationJson.Options), beforeStep);
+    internal static GameSession FromSessionStream(Stream stream, Action? beforeStep, JsonSerializerOptions? structured = null)
+        => RestoreSession(() => JsonSerializer.Deserialize<SavedSession>(stream, structured ?? SimulationJson.Options),
+            beforeStep, structured is not null);
 
-    private static GameSession RestoreSession(Func<SavedSession?> read, Action? beforeStep)
+    private static GameSession RestoreSession(Func<SavedSession?> read, Action? beforeStep, bool structured = false)
     {
         try
         {
@@ -133,7 +135,10 @@ public sealed partial class GameSession
                 throw new CheckpointException("InvalidSessionIdentity");
             if(s.LaborArchive is not null)
             {if(s.SchemaVersion!=4||s.LaborSamples.Length!=0)throw new CheckpointException("MixedLaborHistory");s=s with{LaborSamples=s.LaborArchive.Restore(s.Samples)};}
-            var session = new GameSession(SimulationEngine.FromCheckpointJson(s.WorldJson), s.SessionId, beforeStep)
+            if (structured != (s.World is not null) || structured == (s.WorldJson is not null))
+                throw new CheckpointException("InvalidWorldRepresentation");
+            var engine = structured ? SimulationEngine.RestoreCheckpoint(s.World!) : SimulationEngine.FromCheckpointJson(s.WorldJson!);
+            var session = new GameSession(engine, s.SessionId, beforeStep)
                 { SessionEpoch = s.Epoch + 1, Paused = s.Paused, _playback = s.Playback };
             session._playbackNeedsTravel = s.Playback?.Commands.Any(c => c.TravelQuantum != 0 || c.Command.Action.Kind == ActionKind.SetTravelHeading) ?? false;
             session._researchPlayback=s.ResearchPlayback??[];session._researchIndex=s.ResearchIndex;

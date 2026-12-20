@@ -722,7 +722,7 @@ class PackageError(RuntimeError):
 
 def verify_payload(value):
     encoded_payload = value['payloadJson']
-    if not isinstance(encoded_payload, str) or value.get('formatVersion') not in (1, 2):
+    if not isinstance(encoded_payload, str) or value.get('formatVersion') not in (1, 2, 3):
         raise Excluded('неизвестный формат конверта checkpoint')
     raw = encoded_payload.encode('utf-8')
     if hashlib.sha256(raw).hexdigest() != value.get('sha256'):
