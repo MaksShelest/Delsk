@@ -56,6 +56,27 @@ if (args is ["world",var source])
         gc=gc.Select((n,i)=>GC.CollectionCount(i)-n),reference}));
     return 0;
 }
+if (args is ["isolate",var checkpoint])
+{
+    // Только запись. Передаём старому хосту реальный мир без истории контроллеров,
+    // измерителей и Runner, чтобы локализовать большое поле.
+    string json = File.ReadAllText(checkpoint);
+    var engine = SimulationEngine.FromCheckpointJson(json);
+    if (!string.Equals(json,engine.CreateCheckpointJson(),StringComparison.Ordinal))
+        throw new Exception("World");
+    try
+    {
+        int bytes = CheckpointStore.Encode(new GameSession(engine)).Length;
+        Console.WriteLine(JsonSerializer.Serialize(new {tick=engine.Tick,json.Length,bytes}));
+    }
+    catch (ArgumentException ex)
+    {
+        Console.WriteLine(JsonSerializer.Serialize(new {tick=engine.Tick,json.Length,ex.Message,
+            stack=new StackTrace(ex,false).ToString()}));
+        return 2;
+    }
+    return 0;
+}
 if (args is ["large"])
 {
     const int size = 167576414;
