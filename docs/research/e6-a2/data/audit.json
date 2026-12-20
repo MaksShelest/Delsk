@@ -1,0 +1,220 @@
+{
+  "comparison": [
+    {
+      "includeBlocked": false,
+      "boostBlocked": false,
+      "lines": [
+        {
+          "Blocker": "NoInputs",
+          "Margin": 1732
+        }
+      ],
+      "offers": [
+        "BuyMachine"
+      ],
+      "Review": "Expansion:Supply"
+    },
+    {
+      "includeBlocked": true,
+      "boostBlocked": false,
+      "lines": [
+        {
+          "Blocker": "NoInputs",
+          "Margin": 1732
+        },
+        {
+          "Blocker": "NoBoxes",
+          "Margin": 1660
+        }
+      ],
+      "offers": [
+        "BuyMachine"
+      ],
+      "Review": "Expansion:Experience"
+    },
+    {
+      "includeBlocked": true,
+      "boostBlocked": true,
+      "lines": [
+        {
+          "Blocker": "NoInputs",
+          "Margin": 1732
+        },
+        {
+          "Blocker": "NoBoxes",
+          "Margin": 1803
+        }
+      ],
+      "offers": [],
+      "Review": "DemandOrBlocker"
+    }
+  ],
+  "tick": 3700,
+  "Id": 1334,
+  "item": "cheese",
+  "ledger": 2000,
+  "projects": [
+    {
+      "Goal": "BuyMachine",
+      "Receipts": 2000,
+      "Deployed": 0,
+      "Useful": 3600
+    },
+    {
+      "Goal": "BuyTruck",
+      "Receipts": 2000,
+      "Deployed": 0,
+      "Useful": 3600
+    },
+    {
+      "Goal": "UpgradeShop",
+      "Receipts": 0,
+      "Deployed": 3700,
+      "Useful": 0
+    }
+  ],
+  "status": "InUse",
+  "ranks": [
+    {
+      "model": "muravey70",
+      "wagePeriod": 30,
+      "mode": "Start",
+      "Goal": "Now",
+      "capitalScore": 1083,
+      "nowScore": 2000
+    },
+    {
+      "model": "muravey70",
+      "wagePeriod": 30,
+      "mode": "Operate",
+      "Goal": "Now",
+      "capitalScore": 1083,
+      "nowScore": 2000
+    },
+    {
+      "model": "muravey70",
+      "wagePeriod": 30,
+      "mode": "Recover",
+      "Goal": "Now",
+      "capitalScore": 1083,
+      "nowScore": 2000
+    },
+    {
+      "model": "muravey70",
+      "wagePeriod": 30,
+      "mode": "Liquidity",
+      "Goal": "Now",
+      "capitalScore": 1083,
+      "nowScore": 2000
+    },
+    {
+      "model": "muravey70",
+      "wagePeriod": 30,
+      "mode": "Invest",
+      "Goal": "Now",
+      "capitalScore": 1083,
+      "nowScore": 2000
+    },
+    {
+      "model": "muravey70",
+      "wagePeriod": 60,
+      "mode": "Start",
+      "Goal": "BuyTruck",
+      "capitalScore": 2166,
+      "nowScore": 2000
+    },
+    {
+      "model": "muravey70",
+      "wagePeriod": 60,
+      "mode": "Operate",
+      "Goal": "BuyTruck",
+      "capitalScore": 2166,
+      "nowScore": 2000
+    },
+    {
+      "model": "muravey70",
+      "wagePeriod": 60,
+      "mode": "Recover",
+      "Goal": "BuyTruck",
+      "capitalScore": 2166,
+      "nowScore": 2000
+    },
+    {
+      "model": "muravey70",
+      "wagePeriod": 60,
+      "mode": "Liquidity",
+      "Goal": "BuyTruck",
+      "capitalScore": 2166,
+      "nowScore": 2000
+    },
+    {
+      "model": "muravey70",
+      "wagePeriod": 60,
+      "mode": "Invest",
+      "Goal": "BuyTruck",
+      "capitalScore": 2166,
+      "nowScore": 2000
+    },
+    {
+      "model": "muravey70",
+      "wagePeriod": 120,
+      "mode": "Start",
+      "Goal": "BuyTruck",
+      "capitalScore": 4333,
+      "nowScore": 2000
+    },
+    {
+      "model": "muravey70",
+      "wagePeriod": 120,
+      "mode": "Operate",
+      "Goal": "BuyTruck",
+      "capitalScore": 4333,
+      "nowScore": 2000
+    },
+    {
+      "model": "muravey70",
+      "wagePeriod": 120,
+      "mode": "Recover",
+      "Goal": "BuyTruck",
+      "capitalScore": 4333,
+      "nowScore": 2000
+    },
+    {
+      "model": "muravey70",
+      "wagePeriod": 120,
+      "mode": "Liquidity",
+      "Goal": "BuyTruck",
+      "capitalScore": 4333,
+      "nowScore": 2000
+    },
+    {
+      "model": "muravey70",
+      "wagePeriod": 120,
+      "mode": "Invest",
+      "Goal": "BuyTruck",
+      "capitalScore": 4333,
+      "nowScore": 2000
+    }
+  ],
+  "duplicate": {
+    "model": "sputnik20",
+    "wagePeriod": 60,
+    "mode": "Invest",
+    "Goal": "Now",
+    "capitalScore": null,
+    "nowScore": 2000
+  },
+  "pauses": [
+    7,
+    14,
+    21,
+    28,
+    35,
+    42,
+    42
+  ],
+  "deadline": 18,
+  "depleted": 0,
+  "Goal": "DeliverInput",
+  "Reason": "AwaitingValidation"
+}

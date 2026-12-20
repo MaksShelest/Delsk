@@ -1,0 +1,50 @@
+[
+  {
+    "url": "https://github.com/dananau/GTPyhop/blob/main/README.md",
+    "blob": "b9eb8f2ce4c08cf8cbb368802ed9c224c9ee7ddb"
+  },
+  {
+    "url": "https://github.com/robjhyndman/forecast/blob/master/R/croston.R",
+    "blob": "36a2f9276e122640bccccb38dcbc9013063dbcb8"
+  },
+  {
+    "url": "https://github.com/do-mpc/do-mpc/blob/master/documentation/source/theory_mpc.rst",
+    "blob": "bfe5a4ac012688bfe975d03b8191e5c63ee2b945"
+  },
+  {
+    "url": "https://github.com/LarrySnyder/stockpyl/blob/main/src/stockpyl/policy.py",
+    "blob": "b7021cb499ca50c4423de24c53d1a0bd1a822659"
+  },
+  {
+    "url": "https://github.com/google/or-tools/blob/main/examples/python/jobshop_ft06_sat.py",
+    "blob": "0c22d03c97fbb18d4de62fe7b2953e6aa75d4b00"
+  },
+  {
+    "url": "https://github.com/google/or-tools/blob/main/ortools/sat/docs/scheduling.md",
+    "blob": "17c1a529cd5162c47e68f2dd7d9eecf431999f96"
+  },
+  {
+    "url": "https://github.com/BehaviorTree/BehaviorTree.CPP/blob/master/README.md",
+    "blob": "ec81824a2c79ed37edc29bf85a399fe9b644a74d"
+  },
+  {
+    "url": "https://github.com/google-deepmind/open_spiel/blob/master/open_spiel/python/algorithms/mcts.py",
+    "blob": "c88d1aa2a20f84190145392df01d25c3fd206c5e"
+  },
+  {
+    "url": "https://github.com/QuantEcon/lecture-python-intro/blob/main/lectures/intro_supply_demand.md",
+    "blob": "446cb8bac3d7d830052376af20a35382c211699e"
+  },
+  {
+    "url": "https://github.com/VowpalWabbit/vowpal_wabbit/blob/master/vowpalwabbit/core/src/reductions/cb/cb_adf.cc",
+    "blob": "458bda11eefcd804b44123343868268df8049473"
+  },
+  {
+    "url": "https://github.com/d2l-ai/d2l-en/blob/master/chapter_reinforcement-learning/qlearning.md",
+    "blob": "e9c4b0d4c1cde8b97a6c323da899140c6fad3dfe"
+  },
+  {
+    "url": "https://github.com/dananau/GTPyhop/blob/main/gtpyhop.py",
+    "blob": "33ba4838f2da7b4fcea7ffed1c9bd8ec45dc442e"
+  }
+]
