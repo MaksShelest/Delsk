@@ -6,6 +6,10 @@ public sealed partial class SimulationEngine
     // Покупка жителей уменьшает остаток, но не отменяет выплаченную зарплату.
     internal long ResearchPayrollMinor => checked(_economy.Accounts[_wages].Balance + (_basket?.Paid ?? 0));
 
+    internal long? ResearchPublicJobs => _town?.Jobs.Sum();
+    internal long? ResearchPublicPay => _town?.Salary.Sum();
+    internal long? ResearchExpired => _town?.Expired;
+
     internal LedgerEntry ResearchPosting(int index) => _economy.Ledger[index];
 
     // Данные для окон исследования. Только чтение, без построения полной витрины транспорта.

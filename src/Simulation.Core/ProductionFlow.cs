@@ -20,6 +20,8 @@ public sealed class IngredientFlow
     public long TripTicks { get; set; }
     public long Trips { get; set; }
     public long Delivered { get; set; }
+    public long UnloadEvents { get; set; }
+    public long ItineraryTrips { get; set; }
     public long DeliveredVolume { get; set; }
     public long TruckCapacity { get; set; }
     public long EmptyTrips { get; set; }
@@ -43,6 +45,13 @@ public sealed class ProductionFlow(long actor, long enterprise, long start)
     public long Output { get; set; }
     public decimal PotentialOutput { get; set; }
     public long Batches { get; set; }
+    public long? LastBatchTick { get; set; }
+    public long HaltTicks { get; set; }
+    public long LongestHalt { get; set; }
+    public string? CurrentReason { get; set; }
+    public long ReasonTicks { get; set; }
+    public Dictionary<long,HashSet<string>> OpenRoutes { get; init; } = [];
+    internal bool Worked;
     public long PeopleTicks { get; set; }
     public long LaborMinor { get; set; }
     public long EnergyMinor { get; set; }
@@ -115,8 +124,17 @@ public sealed partial class SimulationEngine
             {
                 _flowsObserved.Add(e.Definition.Id, plant = new(e.Definition.OwnerId, e.Definition.Id, Tick));
                 if (_previousFlows?.GetValueOrDefault(e.Definition.Id) is { } last)
+                {
                     foreach (var (workshop, pay) in last.OpenLabor) plant.OpenLabor.Add(workshop, pay);
+                    foreach (var (route, items) in last.OpenRoutes) plant.OpenRoutes.Add(route,[..items]);
+                    plant.LastBatchTick=last.LastBatchTick;
+                    plant.HaltTicks=last.HaltTicks;
+                    plant.LongestHalt=last.LongestHalt;
+                    plant.CurrentReason=last.CurrentReason;
+                    plant.ReasonTicks=last.ReasonTicks;
+                }
             }
+            plant.Worked=false;
             foreach (var line in UnitsFor(e.Definition.Id))
             foreach (var part in line.Recipe.Ingredients)
                 plant.Input(part.ItemId);
@@ -131,6 +149,7 @@ public sealed partial class SimulationEngine
     private void RecordWork(EnterpriseState line, bool starting, bool complete, long work, int people, long pay, long energy)
     {
         if (!_flowsObserved!.TryGetValue(ProductionParent(line.Definition.Id), out var plant)) return;
+        plant.Worked=true;
         plant.Advanced++;
         plant.WorkPoints += work;
         plant.PeopleTicks += people;
@@ -157,6 +176,7 @@ public sealed partial class SimulationEngine
             }
         }
         if (!complete) return;
+        plant.LastBatchTick=Tick;
         plant.Batches++;
         plant.Output += line.Recipe.OutputQuantity;
     }
@@ -167,9 +187,13 @@ public sealed partial class SimulationEngine
         {
             if (!_enterprises.TryGetValue(id, out var e) || Demolished(id)) continue;
             plant.Ticks++;
+            plant.HaltTicks=plant.Worked ? 0 : plant.HaltTicks+1;
+            plant.LongestHalt=Math.Max(plant.LongestHalt,plant.HaltTicks);
+            string? reason = null;
             var store = _economy.Inventories[e.Input];
             foreach (var line in UnitsFor(id))
             {
+                reason = reason is null || reason == line.Reason ? line.Reason : "Mixed";
                 var r = line.Recipe;
                 plant.LineTicks++;
                 plant.Cycles[r.Id] = r.FullStaffTicks;
@@ -182,10 +206,14 @@ public sealed partial class SimulationEngine
                     if (line.Reason == "NoInputs" && store.Free(part.ItemId) < part.Quantity) input.MissingTicks++;
                 }
             }
+            if (plant.Worked) reason=null;
+            plant.ReasonTicks=reason is null ? 0 : plant.CurrentReason==reason ? plant.ReasonTicks+1 : 1;
+            plant.CurrentReason=reason;
             foreach (var (item, input) in plant.Inputs)
             {
                 input.Received += Math.Max(0, store.Count(item) - input.Before + input.Used);
-                bool routed = false;
+                bool routed = _runs.Values.Any(r=>!r.Paused && r.Owner==plant.Actor &&
+                    r.Plan.Stops.Any(s=>s.Actions.Any(a=>!a.Load && a.Inventory==e.Input && a.Item==item)));
                 foreach (var l in _logistics.Values)
                     if (l.Owner == plant.Actor && l.InboundEnabled && l.Enterprise == id &&
                         l.Queue.Any(j => j.Enabled && (j.Destination.Value == e.Input && j.ItemId == item ||
@@ -204,6 +232,39 @@ public sealed partial class SimulationEngine
                     input.BufferVolume += _economy.Inventories[machine.Storage].Occupied(_items);
                     input.BufferCapacity += level.StorageCapacity;
                 }
+            }
+        }
+    }
+
+    // Событие выгрузки исполняется после commit переноса. Считаем фактического
+    // получателя, включая обратный груз, отдельно от завершения всего цикла.
+    private void ObserveUnload(RouteRun run, long inventory, string item, long units)
+    {
+        if (_flowsObserved is null) return;
+        foreach (var plant in _flowsObserved.Values)
+        {
+            if (plant.Actor!=run.Owner || _enterprises[plant.Enterprise].Input!=inventory) continue;
+            var input=plant.Input(item);
+            input.Delivered+=units;
+            input.DeliveredVolume+=units*_items[item].UnitVolume;
+            input.UnloadEvents++;
+            if (!plant.OpenRoutes.TryGetValue(run.Id,out var items)) plant.OpenRoutes.Add(run.Id,items=[]);
+            items.Add(item);
+        }
+    }
+
+    private void CloseObservedRoute(RouteRun run, bool completed)
+    {
+        if (_flowsObserved is null) return;
+        foreach (var plant in _flowsObserved.Values)
+        {
+            if (!plant.OpenRoutes.Remove(run.Id,out var items) || !completed) continue;
+            foreach (var item in items)
+            {
+                var input=plant.Input(item);
+                input.Trips++;
+                input.ItineraryTrips++;
+                if (run.Started>0) input.TripTicks+=Tick-run.Started+1;
             }
         }
     }

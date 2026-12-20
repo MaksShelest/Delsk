@@ -153,8 +153,10 @@ internal sealed class EconomyDiagnostics : IDisposable
 
     private void OnState(WorldView state)
     {
+        var mark=_session.Measurements?.Start()??default;
         Observe(state, count: true);
         _industrial.Sample(state);
+        _session.Measurements?.End("economy-observation",mark);
     }
 
     private void ObserveTransport(WorldView state, bool count)
@@ -184,7 +186,9 @@ internal sealed class EconomyDiagnostics : IDisposable
                 // При замене машины на линии не приписываем ей рейсы прежнего транспорта.
                 long trips = line is null ? 0 : line.CompletedTrips - _completedTrips.GetValueOrDefault(line.Id.Value);
                 activity.AutomaticTrips += trips;
-                bool handled = !moved && (line?.Trip?.Freight?.LastWorkedTick == state.Tick || trips > 0);
+                bool handled = _freight.Handling.Contains(item.Id) ||
+                    !moved && (line?.Trip?.Freight?.LastWorkedTick == state.Tick ||
+                        trips > 0 && !_freight.Completed.Contains(item.Id));
                 if (handled) activity.HandlingTicks++;
                 activity.Idle.Sample(moved || handled, item.Reason == "Idle" ? line?.ReasonCode ?? "Parked" : item.Reason);
             }
@@ -249,6 +253,7 @@ internal sealed class EconomyDiagnostics : IDisposable
         }
     }
 
+    public long ObservedThrough => _startingTick+_observedTicks;
     public void Write(string status)
     {
         var state = _session.Engine.Inspect();
@@ -259,9 +264,11 @@ internal sealed class EconomyDiagnostics : IDisposable
         var waiting = retail?.Values.SelectMany(r=>r.Waiting).ToLookup(r=>r.Shop);
         var data = new
         {
-            Version = 1, Status = status, StartingTick = _startingTick, state.Tick, ObservedTicks = _observedTicks,
+            Version = 1, MetricsVersion = 2, Status = status, StartingTick = _startingTick, state.Tick, ObservedTicks = _observedTicks,
             Industrial = _industrial.History,
             Transport = _freight.Windows.Values,
+            RouteCycles = _freight.Cycles, OpenCycles = _freight.Open.Values,
+            Availability = _freight.City.Inputs,
             Community = engine.EconomyRules.Industry==null ? null : _freight.City.Samples,
             Payments = engine.EconomyRules.Industry==null ? null : _freight.City.Payments,
             Routes = engine.EconomyRules.FreeTrade ? state.Logistics.Select(l=>engine.ActiveRoute(l.VehicleId)).OfType<RouteRun>() : null,

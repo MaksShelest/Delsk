@@ -170,6 +170,7 @@ public sealed partial class SimulationEngine
             {
                 if (VehicleCargo(v).Reservations.Count != 0) throw new RuleViolation("SalePending");
                 CancelTrafficRoute(v.Id);
+                CloseObservedRoute(old,false);
                 _runs.Remove(v.Id);
                 l.Enabled = l.InboundEnabled = false;
                 l.Reason = "UserPaused";
@@ -183,7 +184,7 @@ public sealed partial class SimulationEngine
         }
         if (VehicleCargo(v).Stock.Count > 0 || HasRoadProgress(Traffic(v.Id))) throw new RuleViolation("UnloadFirst");
         ValidateItinerary(l,a.Route,true);
-        if (old != null) CancelTrafficRoute(v.Id);
+        if (old != null) { CancelTrafficRoute(v.Id); CloseObservedRoute(old,false); }
         l.Queue.Clear();
         l.Destination = l.InboundSource = l.Contract = 0;
         l.Enabled = true;

@@ -11,6 +11,14 @@ public sealed class SessionMeasurements
     private readonly Dictionary<string,Metric> _metrics=[];
     public readonly record struct Mark(long Timestamp,long Allocated);
     public Mark Start()=>new(Stopwatch.GetTimestamp(),GC.GetTotalAllocatedBytes(false));
+    internal void AddElapsed(string phase, TimeSpan duration)
+    {
+        lock (_metrics)
+        {
+            var previous=_metrics.GetValueOrDefault(phase)??new(0,0,0);
+            _metrics[phase]=new(previous.Calls+1,previous.Milliseconds+duration.TotalMilliseconds,previous.AllocatedBytes);
+        }
+    }
     public void End(string phase,Mark mark)
     {
         lock (_metrics)

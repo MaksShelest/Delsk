@@ -4,6 +4,8 @@ internal sealed record CommunitySample(long Tick,CommunityView City,AssetSample[
 internal sealed record AssetSample(long Actor,ConditionView Asset,int Level,long Staff,long Capacity,long Batches);
 internal sealed record SupplySample(long Actor,string Item,long Quantity,long Funded,long Limit,long Units,long Available,
     long MinimumPrice,string Constraint,long Waiting,long Vehicles);
+internal sealed record InputSample(long Tick,long Actor,long Enterprise,string Item,long Input,long OutputFreeVolume,
+    long Machines,long InTransit,long Waiting,long LocalUnits,long Orderable,long? ImportUnits,long OwnFree);
 internal sealed record PaymentSample(long Start,long End,string From,string To,string Reason,long Minor,int Entries);
 
 // Состояние на правой границе окна. Обороты только за прошедший интервал.
@@ -12,6 +14,8 @@ internal sealed class CommunityHistory
 {
     public List<CommunitySample> Samples {get;init;}=[];
     public List<PaymentSample> Payments {get;init;}=[];
+    public List<InputSample> Inputs {get;init;}=[];
+    private Dictionary<string,RecipeDefinition>? _recipes;
     public int Cursor {get;set;}
 
     public void Take(SimulationEngine engine,WorldView world)
@@ -30,6 +34,38 @@ internal sealed class CommunityHistory
                 var plant=world.Enterprises.FirstOrDefault(e=>asset.Kind=="plant"&&e.Id.Value==asset.Id);
                 assets.Add(new(actor.Id.Value,asset,plant?.Level??world.Buildings.FirstOrDefault(b=>b.Id.Value==asset.Id)?.Level??1,
                     plant?.Staff??0,plant?.StaffCapacity??0,plant?.CompletedBatches??0));
+            }
+            // Наличие в разных местах может пересекаться. В пути учитываем только
+            // маршрут к указанному приёмнику. Запасы и листинги не означают доступность по цене.
+            _recipes??=engine.Configuration().Recipes.ToDictionary(x=>x.Id);
+            var content=engine.ProductionContentOf(actor.Id);
+            long Free(InventoryId id,string item)
+            {
+                var store=world.Inventories.First(x=>x.Id==id);
+                return store.Stock.Where(v=>v.ItemId==item).Sum(v=>v.Quantity-v.Reserved);
+            }
+            foreach (var e in world.Enterprises.Where(e=>e.OwnerId==actor.Id))
+            {
+                var items=e.Workshops.IsDefaultOrEmpty ? new[]{e.RecipeId} : e.Workshops.Select(w=>w.RecipeId);
+                var output=world.Inventories.First(i=>i.Id==e.OutputId);
+                foreach(var item in items.SelectMany(id=>_recipes[id].Ingredients).Select(i=>i.ItemId).Append("box").Distinct())
+                {
+                    long delivery=world.Logistics.Where(l=>l.OwnerId==actor.Id &&
+                        (l.Trip?.Freight?.Destination==e.InputId && l.Trip.ItemId==item ||
+                        engine.ActiveRoute(l.VehicleId) is {Paused:false} r && r.Plan.Stops.Skip(r.Stop)
+                        .Any(s=>s.Actions.Any(a=>!a.Load && a.Inventory==e.InputId.Value && a.Item==item))))
+                        .Sum(l=>Free(l.CargoInventory,item));
+                    var listings=view.Offers.Where(x=>x.Seller!=actor.Id.Value && x.Shelf.Item==item).ToArray();
+                    long pickup=content?.Pickup is { } id ? Free(id,item) : 0;
+                    Inputs.Add(new(world.Tick,actor.Id.Value,e.Id.Value,item,Free(e.InputId,item),
+                        output.Capacity-output.OccupiedVolume-output.ReservedCapacity,
+                        world.Equipment.Where(x=>x.OwnerId==actor.Id).Sum(x=>Free(x.StorageId,item)),delivery,
+                        pickup+view.Waiting.Where(x=>x.Buyer==actor.Id.Value&&x.Item==item).Sum(x=>x.Remaining),
+                        listings.Sum(x=>x.Units),listings.Sum(x=>x.CanOrder),
+                        content?.Imports.FirstOrDefault(x=>x.ItemId==item)?.Remaining,
+                        world.Inventories.Where(i=>i.OwnerId==actor.Id).SelectMany(i=>i.Stock)
+                            .Where(x=>x.ItemId==item).Sum(x=>x.Quantity-x.Reserved)));
+                }
             }
             foreach(var need in view.Demand.Where(d=>d.Buyer==actor.Id.Value))
             {
