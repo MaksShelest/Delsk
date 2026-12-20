@@ -3,6 +3,21 @@ namespace Simulation.Core;
 
 public sealed partial class SimulationEngine
 {
+    // Только расчёты предыдущего шага, без зеркальных событий полки и рейса.
+    public ImmutableArray<PaidSale> SalesAtBarrier(ParticipantId owner)
+    {
+        ImmutableArray<PaidSale>.Builder? rows = null;
+        for (int i = _events.Count - 1; i >= 0 && _events[i].Tick == Tick; i--)
+        {
+            var e = _events[i];
+            if (e.ActorId == owner && e.Quantity > 0 && e.AmountMinor > 0 &&
+                e.Type is "ShopRevenue" or "ResidentPurchase" or "MunicipalFood" or
+                    "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived")
+                (rows ??= ImmutableArray.CreateBuilder<PaidSale>()).Add(new(e.ItemId,e.Quantity,e.AmountMinor,e.Type));
+        }
+        return rows?.ToImmutable() ?? default;
+    }
+
     // Только границы вычислений и счётчики. Часы и сбор статистики остаются в хосте.
     public event Action<string, long>? ObservationBoundary;
     public event Action<long, Cell, Cell, Cell, int>? ObservationRoute;

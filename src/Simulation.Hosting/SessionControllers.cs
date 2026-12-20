@@ -146,6 +146,12 @@ public sealed partial class GameSession
         var feedback = new ImmutableArray<CommandResult>[_controllers.Length];
         for (int i = 0; i < _controllers.Length; i++)
         {
+            if (_controllers[i].UsesSaleFeedback && observations[i].Economics is {} economy)
+            {
+                var sales = Engine.SalesAtBarrier(_controllers[i].Actor);
+                if (!sales.IsDefaultOrEmpty)
+                    observations[i] = observations[i] with { Economics = economy with { Receipts = sales } };
+            }
             var awaiting = _controllerAwaiting[_controllers[i].Actor.Value];
             feedback[i] = awaiting.Select(Engine.Result).Where(r => r is not null).Select(r => r!).ToImmutableArray();
             var policyMark=Measurements is { Detailed:true } ? Measurements.Start() : default;

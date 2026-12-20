@@ -35,6 +35,7 @@ public record ControllerMap(int Width, int Height, ImmutableArray<Cell> BlockedC
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<Cell> MovementRestrictedTurns=default,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] MovementRules? Movement=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] VehicleControlRules? VehicleControl=null);
+public record PaidSale(string Item, long Quantity, long Minor, string Channel);
 public record ControllerEconomics(LaborSettings Labor,HandlingRules Handling,int WageExponent,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] WorkshopRules? Workshops=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ResourceRightsRules? ResourceRights=null,
@@ -43,7 +44,11 @@ public record ControllerEconomics(LaborSettings Labor,HandlingRules Handling,int
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] EnterpriseSupplyRules? EnterpriseSupply=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] HandcartView? Handcart=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool BasicStalls=false,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IndustrialRules? Industry=null);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IndustrialRules? Industry=null)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public ImmutableArray<PaidSale> Receipts { get; init; }
+}
 public record ControllerObservation(long Tick, ParticipantView Participant, AccountView Account,
     ImmutableArray<ControllerInventory> Inventories, ImmutableArray<EnterpriseView> Enterprises,
     ImmutableArray<CapitalOfferView> CapitalOffers, ImmutableArray<PlotView> Plots,
@@ -95,12 +100,17 @@ public record ModelAdviceTiming(long? ReplyObservedTick, long? ResolvedTick, int
     long? QueueMilliseconds, long? PromptMilliseconds, long? GenerationMilliseconds, long? LoadMilliseconds);
 public record ModelDecisionEvidence(string? ApiOutcome, bool? Parsed, string? SelectedOption,
     string? BaselineGoal, bool? SameAsBaseline);
+public record BusinessDecision(long Plant, long Workshop, string Item, string Constraint, long Need,
+    long Available, long Cost, long Benefit, long Duration, int RiskPercent, int Options, string Strategy,
+    string Review, long Stalled, long ReviewAt, string[] Excluded);
 public record ControllerDecision(string Goal, string Reason, ImmutableArray<GameAction> Actions, bool Record = true,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ModelDecisionTrace? ModelTrace = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ImmutableArray<UtilityScore>? Candidates = null, int PlanStep = 0)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? InvestmentId {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public BusinessDecision? Business {get;init;}
 }
 public record UtilityScore(string Goal,string Reason,long Score,int Steps);
 public record ControllerCheckpoint(string Kind, int Version, ParticipantId Actor, string StateJson, ImmutableArray<string> PendingCommandIds);
@@ -119,6 +129,7 @@ public interface IController
     void EndDecisionBarrier(long tick) { }
     bool WaitingForModel => false;
     bool UsesEconomicPlanning=>false;
+    bool UsesSaleFeedback => false;
     void BeginBallotBarrier(long barrier) { }
     void EndBallotBarrier(long barrier, long election) { }
     BallotDecision DecideBallot(ControllerObservation observation) => new(observation.Elections.Voting?.RequiredCandidate ?? observation.Elections.OwnChoice ?? Actor, "ExplicitSelfBallot");
