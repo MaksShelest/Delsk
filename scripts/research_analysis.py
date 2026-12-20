@@ -581,8 +581,9 @@ def economic_package(s, stream, progress=lambda stage: None):
                              'developerBuild','schemaVersion','researchModified','researchElectionContinuation',
                              'cleanComparisonEligible','npcCount','script','timingPolicy') if k in source}
     config['design'] = {k: plan[k] for k in ('economy','design','factors','ordinaryMap','ordinaryDifficulty',
-                         'ordinaryNpcCount','opening','electionPolicy') if k in plan}
-    config['controllers'] = [dict(kind=c.get('kind'), actor=c.get('actorId'),
+                         'ordinaryNpcCount','opening','electionPolicy','generations') if k in plan}
+    config['controllers'] = [dict(kind=c.get('kind'), version=c.get('version'),
+                             actor=c.get('actorId') or ((c.get('state') or {}).get('settings') or {}).get('actorId'),
                              settings=(c.get('state') or {}).get('settings')) for c in settings.get('controllers', [])
                              if isinstance(c, dict) and isinstance(c.get('state', {}), dict)]
     progress('Формирование статистики')

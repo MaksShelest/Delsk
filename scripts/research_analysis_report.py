@@ -407,7 +407,10 @@ def report(s):
                 pass
         actor = cfg.get('actorId') or state.get('actorId')
         a = templates.get(actor, {})
-        rows.append([actor, a.get('template', cfg.get('difficulty')), controller.get('kind'),
+        kind = controller.get('kind')
+        label = {'utility-modular-v3':'Алгоритмический V1','utility-economy-v2':'Алгоритмический V1',
+                 'entrepreneur-v2':'Алгоритмический V2','hybrid-plan-v1':'Гибридный V1'}.get(kind,kind)
+        rows.append([actor, a.get('template', cfg.get('difficulty')), label,
                      cfg.get('decisionIntervalTicks'), coins(cfg.get('cashReserveMinor')), a.get('settings')])
     lines += table(['ID', 'Шаблон', 'Контроллер', 'Шаг, тики', 'Резерв, мон.', 'Правки'], rows)
     if s.prefix+'opening.json' in getattr(s, 'files', {}):

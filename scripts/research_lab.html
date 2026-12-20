@@ -63,6 +63,12 @@
 <details class="person" id="first-person"><summary id="first-summary">№1 · Ваш персонаж</summary>
 <div class="npc-block"><div class="form-grid"><label>Участник №1<select id="city-human"><option value="algorithmic">Алгоритмическое управление</option><option value="ballot-only">Пассивный · только голосование</option></select></label><label>Стартовая отрасль<select id="city-industry"><option value="woodworking">Деревообработка</option><option value="food">Пища</option><option value="dairy">Молочное производство</option><option value="materials">Строительные материалы</option></select></label><label class="inline"><input id="city-auto" type="checkbox" checked>Автоматическое голосование</label><label>Кандидат<select id="city-candidate"></select></label></div>
 <p>Участник №1 входит в общее число предпринимателей. В пассивном режиме он только голосует.</p></div></details>
+<div class="npc-block" id="generation-settings">
+<h3>Поколение интеллекта</h3>
+<div class="actions"><button type="button" class="quiet" id="all-classic">Всем V1</button><button type="button" class="quiet" id="all-entrepreneurs">Всем V2</button>
+<label class="inline"><input type="checkbox" id="generation-pair">Два одинаковых мира, V1 и V2</label></div>
+<p class="muted" id="generation-help">V1 — классический алгоритм. V2 — предприниматель. Политики производства V1 и гибрид работают только с V1.</p>
+<div id="generation-actors" class="form-grid"></div></div>
 <div id="actor-editor"></div>
 </details>
 <details class="design-group" id="group-map"><summary>Карта и мир<span id="sum-map"></span></summary>

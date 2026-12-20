@@ -1668,6 +1668,7 @@ function refreshCity(){
  $('city-fallback').disabled=advisory;
  const selectedActors=new Set($('city-hybrid-actors').value.split(',').filter(Boolean).map(Number));
  if($('city-roster').children.length!==count)syncCityRoster(count,selectedActors);
+ generationRoster(count);
  $('start-city').disabled=$('queue-city').disabled=catalog.hostStale||citySubmitting||!Number.isSafeInteger(ticks)||ticks<1||ticks>catalog.limits.ordinaryTicks||
   hybrid&&(!$('city-roster').querySelector('input:checked')||!$('city-model').value.trim());
  const measurement=$('city-measurement').value;
@@ -1772,6 +1773,32 @@ function displayCityHorizon(){
  const value=ticks===1||ticks===catalog.limits.ordinaryTicks?ticks/scale:Number((ticks/scale).toPrecision(12));
  $('city-duration').value=$('city-ticks').value===''?'':String(value);
 }
+let generations={}, generationDefault='V1';
+function generationRoster(npcs){
+ const hybrid=$('city-management').value==='hybrid';
+ const pair=$('generation-pair');
+ pair.disabled=hybrid;
+ if(hybrid)pair.checked=false;
+ const selections={};
+ const rows=[];
+ for(let id=$('city-human').value==='algorithmic'?1:2;id<=npcs+1;id++){
+  const bound=hybrid&&$('city-roster').querySelector('input[value="'+id+'"]:checked');
+  const version=bound?'V1':generations[id]??generationDefault;
+  if(!bound)selections[id]=version;
+  rows.push('<label>'+(id===1?'Персонаж №1':'NPC '+id)+(bound?'<span>Гибридный V1 · с языковой моделью</span>':
+   '<select data-generation="'+id+'"><option value="V1" '+(version==='V1'?'selected':'')+'>V1 · классический</option><option value="V2" '+(version==='V2'?'selected':'')+'>V2 · предприниматель</option></select>')+'</label>');
+ }
+ const host=$('generation-actors'),html=rows.join('');
+ host.hidden=pair.checked;
+ if(host.dataset.roster!==html){host.innerHTML=html;host.dataset.roster=html;}
+ return selections;
+}
+$('generation-actors').addEventListener('change',e=>{
+ if(e.target.dataset.generation){generations[e.target.dataset.generation]=e.target.value;refreshCity();}
+});
+for(const [id,value] of [['all-classic','V1'],['all-entrepreneurs','V2']])
+ $(id).onclick=()=>{generationDefault=value;generations={};$('generation-pair').checked=false;refreshCity();};
+$('generation-pair').onchange=refreshCity;
 function syncCityRoster(count,selectedActors){
  const actors=Array.from({length:count},(_,index)=>index+2);
  const enabled=actors.filter(actor=>selectedActors.has(actor));
@@ -1894,7 +1921,11 @@ function buildCityPlan(){
   delete plan.modelData.hybridActors;
   if(roster)plan.modelData.hybridActors=roster.split(',').map(s=>integer(s.trim(),2,npcs+1,'ID NPC'));
  }
- return window.designLab?.apply(plan)??plan;
+ const prepared=window.designLab?.apply(plan)??plan;
+ const versions=generationRoster(npcs);
+ if($('generation-pair').checked)prepared.factors.push({path:'npc.generation',values:['V1','V2']});
+ else if(Object.values(versions).includes('V2')||Object.keys(generations).length)prepared.generations=versions;
+ return prepared;
 }
 function renderCityJson(){
  try{$('city-plan').textContent=JSON.stringify(buildCityPlan(),null,2);}
@@ -2018,6 +2049,8 @@ function previewResources(){
 }
 $('machine-plan').ontoggle=previewResources;
 function setCityForm(plan){
+ const paired=plan.factors?.some(f=>f.path==='npc.generation'&&JSON.stringify(f.values)==='["V1","V2"]');
+ if(paired)plan={...plan,factors:plan.factors.filter(f=>f.path!=='npc.generation')};
  appliedPlan=null;
  $('city-comparison').value=catalog.city.comparisons.some(p=>p.id===plan.id)?plan.id:'';
  $('apply-plan').hidden=!$('city-comparison').value;
@@ -2068,6 +2101,7 @@ function setCityForm(plan){
  $('city-model-timing').value=plan.modelTiming??'controlled';
  }
  $('city-recovery-interval').value=plan.checkpointInterval??'';
+ generations={...plan.generations};generationDefault='V1';$('generation-pair').checked=!!paired;
  window.designLab?.restore(plan);
  modelAddress='';
  syncCityRoster(plan.ordinaryNpcCount,new Set(plan.modelData?.hybridActors??[]));

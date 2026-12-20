@@ -93,6 +93,7 @@ FACTORS = {
 }
 # Не попадают в общий каталог расширенного режима: мастер научных опытов проверяет их сам.
 EXTRA_FACTORS = {
+    'npc.generation': ['V1', 'V2'],
     'npc.baseWageMinor': [15],
     'ordinary.npcCount': [3],
 }
@@ -154,7 +155,7 @@ def values(factor):
     if not isinstance(result, list) or not 1 <= len(result) <= 32 or len({json.dumps(v) for v in result}) != len(result):
         raise ValueError('Use 1..32 distinct scalar values')
     exemplar = catalog[0]
-    if any(type(v) is not type(exemplar) or isinstance(v, str) and v not in FACTORS[key] or
+    if any(type(v) is not type(exemplar) or isinstance(v, str) and v not in catalog or
            type(v) is int and not integer(v, 0, 10**9) for v in result):
         raise ValueError('Invalid factor value type/range: ' + key)
     return result
@@ -236,7 +237,7 @@ def single_changes(axes):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design', 'opening'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design', 'opening', 'generations'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if type(plan['version']) is not int or plan['version'] != 1 or not isinstance(plan['id'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', str(plan['id'])):
         raise ValueError('Invalid plan version/id')
@@ -326,7 +327,7 @@ def expand(plan, workspace):
         for factor in plan['factors']:
             fields(factor, ['path', 'values'], ['path', 'values'])
             axis, path = factor['values'], factor['path']
-            if (not isinstance(path, str) or not (path.startswith(('actor.', 'world.')) or path in ('profile', 'ordinary.npcCount', 'map.mainRoadSurface'))
+            if (not isinstance(path, str) or not (path.startswith(('actor.', 'world.')) or path in ('profile', 'ordinary.npcCount', 'map.mainRoadSurface', 'npc.generation'))
                     or not isinstance(axis, list) or not 1 <= len(axis) <= 32 or
                     any(type(v) not in (int, str, bool) for v in axis) or len(set(axis)) != len(axis)):
                 raise ValueError('Для каждого фактора нужны 1–32 различных значения')
@@ -407,7 +408,7 @@ def expand(plan, workspace):
             elif path=='world.rebalance':
                 if value != 'control':
                     e = read(economy_source(plan | {'economy':'ordinary-e2-'+value}, workspace))
-            elif path=='model.selection':
+            elif path in ('model.selection','npc.generation'):
                 continue
             elif path=='npc.baseWageMinor':
                 scalar(e, path, value)
@@ -423,6 +424,29 @@ def expand(plan, workspace):
                 scalar(e, path, value)
         if 'npc' in e and isinstance(e['npc'].get('baseWageMinor'),int) and isinstance(e['npc'].get('maximumWageMinor'),int) and e['npc']['baseWageMinor']>e['npc']['maximumWageMinor']:
             raise ValueError('Целевая ставка NPC выше записанного в профиле предела')
+        if 'generations' in plan or 'npc.generation' in paths:
+            if not ordinary:
+                raise ValueError('Выбор поколения требует обычной партии')
+            first = 1 if policy and policy['human']=='algorithmic' else 2
+            roster = {str(i) for i in range(first, plan['ordinaryNpcCount']+2)}
+            versions = plan.get('generations', {})
+            bound = set((model or {}).get('hybridActors') or range(2, ordinary_count+2)) if plan['mode']=='hybrid' else set()
+            if (not isinstance(versions,dict) or not versions.keys() <= roster or
+                    any(v not in ('V1','V2') for v in versions.values()) or versions and 'npc.generation' in paths):
+                raise ValueError('Проверьте поколения и номера алгоритмических участников')
+            if 'npc.generation' in paths:
+                value = combination[paths.index('npc.generation')]
+                if value not in ('V1','V2') or bound:
+                    raise ValueError('Для парного сравнения V1 и V2 отключите гибридное управление')
+                versions = {str(i):value for i in range(first, ordinary_count+2)}
+            incompatible = bound | {a['actorId'] for a in c.get('researchActors', [])
+                                    if a['template'] in ('reference-v1','Medium+LLM','Strategic E3') or
+                                    a.get('settings',{}).get('productionPolicy')}
+            if any(versions.get(str(i))=='V2' for i in incompatible):
+                raise ValueError('Гибрид, эталонная стратегия и политики производства V1 несовместимы с V2')
+            if not c.get('npcs'):
+                c['npcs'] = read(ROOT/'scenarios/baseline-controllers.json')['npcs']
+            c['generations'] = {k:v for k,v in versions.items() if int(k)<=ordinary_count+1}
         options = dict(npcCount=ordinary_count,difficulty=ordinary_difficulty) if ordinary else None
         opening = e.get('world', {}).get('rules', {}).get('startingSpecializations') or {}
         if options is not None and opening.get('opening'):
@@ -513,7 +537,7 @@ def command(folder, job, output):
         startup=output.with_name(output.name+'-new-game.json');write(startup,options)
         cmd=cmd[:2]+[v for flag,value in zip(cmd[2::2],cmd[3::2]) if flag not in ('--controllers','--seed') for v in (flag,value)]
         cmd+=['--new-game',str(startup)]
-        if (path/'controllers.json').is_file() and 'researchActors' in read(path/'controllers.json'):
+        if (path/'controllers.json').is_file() and {'researchActors','generations'} & read(path/'controllers.json').keys():
             cmd+=['--controllers', str(path/'controllers.json')]
     if not job.get('profile'):cmd+=['--progress','true']
     if job.get('profile'):

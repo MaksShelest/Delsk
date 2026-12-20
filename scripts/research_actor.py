@@ -213,7 +213,9 @@ def final_actor(folder, actor):
     for group in groups:
         scale = percent if group.get('role') == 'Production' else 100
         group['wagePer100Minor'] = (group['wageMinor'] * 10000 + scale//2) // scale
-    return dict(available=True, tick=state['tick'], stateHash=summary.get('stateHash'),
+    controllers = artifact(folder,'controllers.json') or []
+    controller = next((c.get('kind') for c in controllers if ident(c.get('actor'))==actor), None)
+    return dict(available=True, controller=controller, tick=state['tick'], stateHash=summary.get('stateHash'),
                 participants=[ident(p['id']) for p in people], person=person, account=account,
                 capital=next((d['capital'] for d in diagnostic.get('participants', []) if d['actor']==actor), None),
                 publicCapital=next((d['capitalMinor'] for d in city.get('participants', []) if ident(d['actor'])==actor), None),
