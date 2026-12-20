@@ -1,0 +1,145 @@
+{
+  "case": "unseen",
+  "recipe": {
+    "id": "make_chip",
+    "inputItem": "",
+    "inputQuantity": 0,
+    "outputItem": "chip",
+    "outputQuantity": 8,
+    "fullStaffTicks": 18,
+    "requiredStaff": 10,
+    "minimumStaff": 2,
+    "energyPerBatchMinor": 24,
+    "inputs": [
+      {
+        "itemId": "copper",
+        "quantity": 2
+      },
+      {
+        "itemId": "quartz",
+        "quantity": 10
+      }
+    ],
+    "baseFullStaffTicks": 12
+  },
+  "prices": {
+    "quartz": 75,
+    "copper": 900
+  },
+  "views": [
+    {
+      "staff": 20,
+      "bid": 600,
+      "haul": 26,
+      "demand": 208,
+      "permit": true,
+      "freight": 100,
+      "perBox": 10,
+      "boxes": 21,
+      "stock": {
+        "copper": 52,
+        "quartz": 260
+      }
+    },
+    {
+      "staff": 20,
+      "bid": 600,
+      "haul": 26,
+      "demand": 208,
+      "permit": true,
+      "freight": 100,
+      "perBox": 10,
+      "boxes": 21,
+      "stock": {
+        "copper": 52,
+        "quartz": 260
+      }
+    },
+    {
+      "staff": 20,
+      "bid": 600,
+      "haul": 26,
+      "demand": 208,
+      "permit": true,
+      "freight": 100,
+      "perBox": 10,
+      "boxes": 21,
+      "stock": {
+        "copper": 52,
+        "quartz": 260
+      }
+    },
+    {
+      "staff": 20,
+      "bid": 600,
+      "haul": 26,
+      "demand": 208,
+      "permit": true,
+      "freight": 100,
+      "perBox": 10,
+      "boxes": 21,
+      "stock": {
+        "copper": 52,
+        "quartz": 0
+      }
+    },
+    {
+      "staff": 20,
+      "bid": 600,
+      "haul": 26,
+      "demand": 208,
+      "permit": true,
+      "freight": 100,
+      "perBox": 10,
+      "boxes": 21,
+      "stock": {
+        "copper": 52,
+        "quartz": 20
+      }
+    },
+    {
+      "staff": 20,
+      "bid": 600,
+      "haul": 26,
+      "demand": 208,
+      "permit": true,
+      "freight": 100,
+      "perBox": 10,
+      "boxes": 21,
+      "stock": {
+        "copper": 52,
+        "quartz": 60
+      }
+    },
+    {
+      "staff": 20,
+      "bid": 600,
+      "haul": 26,
+      "demand": 208,
+      "permit": true,
+      "freight": 100,
+      "perBox": 10,
+      "boxes": 21,
+      "stock": {
+        "copper": 52,
+        "quartz": 130
+      }
+    },
+    {
+      "staff": 20,
+      "bid": 600,
+      "haul": 26,
+      "demand": 208,
+      "permit": true,
+      "freight": 100,
+      "perBox": 10,
+      "boxes": 21,
+      "stock": {
+        "copper": 52,
+        "quartz": 260
+      }
+    }
+  ],
+  "cash": 100000,
+  "cost": 36600
+}

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <Game>../../../../../src</Game>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(Game)/Simulation.Core/Simulation.Core.csproj" />
+    <Compile Include="$(Game)/Agents.Algorithmic/*.cs;$(Game)/Agents.Algorithmic/EntrepreneurV2/*.cs" />
+  </ItemGroup>
+</Project>

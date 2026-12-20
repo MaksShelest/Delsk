@@ -1,0 +1,133 @@
+[
+  {
+    "source": "TD",
+    "mode": "D",
+    "start": 5000,
+    "end": 6000,
+    "startHash": "c929b8eac0a0f8b77ffc8bf488beed571daead0d5af03c463633a40f29ebc7f5",
+    "base": {
+      "world": "80100b98261533d383e2ab9987d5b85618f4b9fb6b90d0119a726c78bdca105d",
+      "controller": "1cbaf9c0b00b2db738cd391b2c4b4a0a91e81753626d7d7fca3390a2301965ad",
+      "changes": 0,
+      "output": 612,
+      "paid": 163263,
+      "rejected": 3,
+      "flow": 96315,
+      "investment": 0,
+      "capital": 1065172
+    },
+    "continuation": {
+      "world": "80100b98261533d383e2ab9987d5b85618f4b9fb6b90d0119a726c78bdca105d",
+      "controller": "1cbaf9c0b00b2db738cd391b2c4b4a0a91e81753626d7d7fca3390a2301965ad",
+      "changes": 0,
+      "output": 612,
+      "paid": 163263,
+      "rejected": 3,
+      "flow": 96315,
+      "investment": 0,
+      "capital": 1065172
+    },
+    "switches": []
+  },
+  {
+    "source": "TD",
+    "mode": "K",
+    "start": 5000,
+    "end": 6000,
+    "startHash": "c929b8eac0a0f8b77ffc8bf488beed571daead0d5af03c463633a40f29ebc7f5",
+    "base": {
+      "world": "80100b98261533d383e2ab9987d5b85618f4b9fb6b90d0119a726c78bdca105d",
+      "controller": "1cbaf9c0b00b2db738cd391b2c4b4a0a91e81753626d7d7fca3390a2301965ad",
+      "changes": 0,
+      "output": 612,
+      "paid": 163263,
+      "rejected": 3,
+      "flow": 96315,
+      "investment": 0,
+      "capital": 1065172
+    },
+    "continuation": {
+      "world": "7a8eb6b7fe0f091bc86f0c7b639932b325bc0d4a9e6f0917398fe9fdb3dc6c86",
+      "controller": "acdd731fa42bf63056b88e482daf02bd01eb31adbf6041d39bf4d2b4cb1c5224",
+      "changes": 0,
+      "output": 645,
+      "paid": 153738,
+      "rejected": 2,
+      "flow": 78384,
+      "investment": 27000,
+      "capital": 1068956
+    },
+    "switches": [
+      "A2,5336,3,Invest,HaulOutput,6647,OutfitWorkshop,1433,,,OutfitWorkshop,True",
+      "A2,5506,2,Invest,HaulOutput,12160,ExpandEnterprise,2839,,,ExpandEnterprise,True",
+      "A2,5841,2,Invest,BuyImport,10523,BuyImport,9465,,,BuyImport,True",
+      "A2,5846,2,Invest,CollectPaid,12687,CollectPaid,10793,,,CollectPaid,True"
+    ]
+  },
+  {
+    "source": "UD",
+    "mode": "K",
+    "start": 5000,
+    "end": 6000,
+    "startHash": "bdb84a0e68f12678ddb0f8ccb3c57b17acd0910f6247580b0c80b3958388167f",
+    "base": {
+      "world": "599125a635d5c341afac376f843544dcd4fd8f55a3027b7959b39945d2cdbcc2",
+      "controller": "89711249ac60089d9723858e96292c1a3b2a9415b67fa3a9514f77ca920cc46b",
+      "changes": 1,
+      "output": 557,
+      "paid": 140991,
+      "rejected": 1,
+      "flow": 84766,
+      "investment": 12000,
+      "capital": 922886
+    },
+    "continuation": {
+      "world": "cac7489f140ebfdcecab03ab3397465bf33569d45e4c39ce7607269fa7c72eb9",
+      "controller": "868acb66a05a929e7a7fe5958e37a75fe70a8886447c527061081e63cd99db81",
+      "changes": 1,
+      "output": 634,
+      "paid": 136250,
+      "rejected": 1,
+      "flow": 67769,
+      "investment": 74000,
+      "capital": 925902
+    },
+    "switches": [
+      "A2,5470,6,Invest,HaulOutput,2718,BuyTruck,408,,,BuyTruck,True",
+      "A2,5589,1,Recover,Harvest,1811,ExpandEnterprise,1490,,,ExpandEnterprise,True",
+      "A2,5958,1,Recover,ResumeProduction,14918,OutfitWorkshop,560,,,OutfitWorkshop,True"
+    ]
+  },
+  {
+    "source": "HD",
+    "mode": "K",
+    "start": 5000,
+    "end": 6000,
+    "startHash": "9788519a085d86d49efa4ce821e1e9d7977d6b1d27238127e6cbfb103d83964e",
+    "base": {
+      "world": "0449f1072b5b9f6600cbfcc35fca9d445b19ce65f081ff2eb0b2877caab7f1c1",
+      "controller": "108579a5b2a1ced6e9b6feadf9a29567010d2f7deb446fb59bacd6b468355987",
+      "changes": 0,
+      "output": 737,
+      "paid": 165157,
+      "rejected": 2,
+      "flow": 105507,
+      "investment": 0,
+      "capital": 1078264
+    },
+    "continuation": {
+      "world": "571f87c41ffce2b2459a3e9dbf93d7f721e9dd8bd1ec96ccbfbb104ef97b8add",
+      "controller": "0b13eee43daf6f110092ae75adaca3c7727020c4c51a99069bf52eef958cf935",
+      "changes": 0,
+      "output": 881,
+      "paid": 173095,
+      "rejected": 0,
+      "flow": 105139,
+      "investment": 35000,
+      "capital": 1083589
+    },
+    "switches": [
+      "A2,5029,3,Invest,HaulOutput,2790,BuyTruck,1039,,,BuyTruck,True"
+    ]
+  }
+]
