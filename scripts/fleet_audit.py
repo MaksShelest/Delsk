@@ -37,6 +37,7 @@ def check_workers(config, jobs, tick, population, free, private):
     if not rules:
         assert population == private + free
         return 0
+    assert type(tick) is int and tick >= 0
     # Для прежних данных без нового столбца независимо проверяем полный состав
     # по ставкам и долям. При недофинансировании обязателен фактический срез.
     remaining = population
@@ -163,7 +164,7 @@ def verify_fleet(folder):
     for platform in fleet['platforms']:
         assert groups[platform['id']]==platform['group']
         assert platform['group']['role']=='Handling' and platform['group']['capacity']==1
-    check_workers(config, public_jobs(folder, config), state['tick'], state['population'], state['unemployed'],
+    check_workers(config, public_jobs(folder, config), state.get('tick'), state['population'], state['unemployed'],
                   sum(g['headcount'] for g in groups.values()))
     public=[json.loads(line) for line in (folder/'public-events.jsonl').read_text().splitlines()]
     assert not any(e['type'].startswith(('VehicleKit','LoadingPlatform')) for e in public)

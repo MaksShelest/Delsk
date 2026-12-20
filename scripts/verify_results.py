@@ -2,7 +2,7 @@
 """Independent arithmetic checks of runner exports. Author: Шелестов Максим Евгеньевич."""
 import csv
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 import sys
 from import_audit import verify_imports
@@ -10,6 +10,11 @@ from fleet_audit import verify_fleet, public_jobs, check_workers
 from road_audit import verify_roads
 from billing_audit import verify as verify_billing
 from service_audit import verify as verify_services
+
+def json_lines(path):
+    with path.open(encoding='utf-8-sig') as source:
+        return list(map(json.loads,source))
+
 
 def verify(folder):
     verify_billing(folder)
@@ -44,10 +49,20 @@ def verify(folder):
             labor_by_tick.setdefault(tick, {})[group] = (int(row["owner_id"]), n)
     for tick, sample in samples.items():
         jobs[tick] = check_workers(config, jobs, tick, int(sample['population']), int(sample['unemployed']), employed[tick])
-    events = [json.loads(line) for line in (folder/'events.jsonl').read_text(encoding='utf-8').splitlines()]
+    events = json_lines(folder/'events.jsonl')
     provincial_quantities, provincial_cost = Counter(), Counter()
+    # На длинном прогоне сверяем те же квитанции одним проходом для всех клеток и выборов.
+    use, resources = Counter(), Counter()
+    ballots_by_election = defaultdict(list)
     for event in events:
-        if event['type'] == 'ProvincialSupplyDelivered':
+        kind=event['type']
+        if kind in ('ProductionBatchStarted','MaintenanceUsed','BoxesUsed'):
+            use[event['itemId']] += event['quantity']
+        elif kind in ('ResourceConsumed','ResourceRegenerated'):
+            resources[kind,event['itemId'],event['reasonCode']] += event['quantity']
+        elif kind=='ElectionBallot':
+            ballots_by_election[event['entityId']].append(event)
+        if kind == 'ProvincialSupplyDelivered':
             assert event['quantity'] > 0 and event['amountMinor'] > 0
             provincial_quantities[event['itemId']] += event['quantity']
             provincial_cost[event['tick']] += event['amountMinor']
@@ -68,9 +83,9 @@ def verify(folder):
     for inv in state['inventories']:
         assert inv['occupiedVolume']+inv['reservedCapacity'] <= inv['capacity']
         assert all(0 <= item['reserved'] <= item['quantity'] for item in inv['stock'])
-    tape = [json.loads(line) for line in (folder/'commands.jsonl').read_text(encoding='utf-8').splitlines()]
+    tape = json_lines(folder/'commands.jsonl')
     assert tape or json.loads((folder/'scenario.json').read_text(encoding='utf-8')).get('economyProfileId'), 'No real commands recorded'
-    ledger = [json.loads(line) for line in (folder/'ledger.jsonl').read_text(encoding='utf-8').splitlines()]
+    ledger = json_lines(folder/'ledger.jsonl')
     assert sum(entry['amountMinor'] for entry in ledger if entry['reason']=='CapitalSettlement') == sum(s['paidMinor'] for s in summary['settlements'])
     assert all(0 <= a['reservedMinor'] <= a['balanceMinor'] for a in state['accounts'])
     accounts = {a['id']['value']: a for a in state['accounts']}
@@ -128,10 +143,8 @@ def verify(folder):
             assert e['batchInputs'] == ingredients(recipes[e['batchRecipeId']])
         else:
             assert e['batchRecipeId'] == '' and e['batchInputs'] == []
-    with (folder/'events.jsonl').open(encoding='utf-8') as source:
-        starts = [e for e in map(json.loads, source) if e['type'] in ('ProductionBatchStarted', 'MaintenanceUsed', 'BoxesUsed')]
     for flow in summary['flows']:
-        assert flow['recipeInput'] == sum(e['quantity'] for e in starts if e['itemId']==flow['itemId'])
+        assert flow['recipeInput'] == use[flow['itemId']]
     delivery_rules = config.get('delivery') or {}
     rate = delivery_rules.get('fineBasisPoints', 500)
     contracts = state.get('deliveryContracts', [])
@@ -191,11 +204,17 @@ def verify(folder):
         assert original == offer['remainingQuantity'] + offer['releasedQuantity'] + sum(s['accepted'] for s in state['settlements'] if s['offerId'] == offer['id']) + sum(d['quantity'] for d in contracts if d['capitalOfferId'] == offer['id'])
     content_path = folder/'production-content.json'
     content = json.loads(content_path.read_text()) if content_path.is_file() else None
-    public = [json.loads(line) for line in (folder/'public-events.jsonl').read_text().splitlines()]
+    public = json_lines(folder/'public-events.jsonl')
     import_paid = verify_imports(config, state, content, events, ledger, tape, public, modifications)
     assert not any(e['type'].startswith('Provincial') for e in public)
     provincial_funding, provincial_expense, material_expense = Counter(), Counter(), Counter()
+    demands = defaultdict(list)
+    amounts = Counter()
+    for offer in state['capitalOffers']:
+        amounts[offer['createdTick']]+=offer['originalQuantity']*offer['unitPriceMinor']
     for entry in ledger:
+        if entry['reason']=='CapitalDemandBudget':
+            demands[entry['tick']].append(entry)
         reason = entry['reason']
         if not reason.startswith('Provincial'):
             continue
@@ -246,9 +265,9 @@ def verify(folder):
             assert all(g['demandQuantity'] >= 1 for g in goods if g['itemId'] in raw)
             monetary = sum(g['demandQuantity'] * g['unitPriceMinor'] for g in goods)
             assert monetary == period['monetaryBudgetMinor'] and 0 <= period['externalFundingMinor'] <= monetary
-            emissions = [l for l in ledger if l['reason'] == 'CapitalDemandBudget' and l['tick'] == period['tick']]
+            emissions = demands[period['tick']]
             assert len(emissions) <= 1 and sum(l['amountMinor'] for l in emissions) == period['externalFundingMinor']
-            assert sum(o['originalQuantity'] * o['unitPriceMinor'] for o in state['capitalOffers'] if o['createdTick'] == period['tick']) == monetary
+            assert amounts[period['tick']] == monetary
         public_in = 0
         if (config.get('economy') or {}).get('industry'):
             for entry in ledger:
@@ -260,8 +279,7 @@ def verify(folder):
         assert all(l['tick'] % rules['periodTicks'] == 0 for l in ledger if l['reason'] == 'CapitalDemandBudget')
         retired_demand = sum(o['releasedQuantity'] * o['unitPriceMinor'] for o in state['capitalOffers'])
         carts = sum(l['amountMinor'] for l in ledger if l['reason']=='HandcartPurchase' and l['creditAccount']['value']==0)
-        with (folder/'events.jsonl').open(encoding='utf-8') as source:
-            assert carts == sum(e['amountMinor'] for e in map(json.loads, source) if e['type']=='HandcartPurchased')
+        assert carts == sum(e['amountMinor'] for e in events if e['type']=='HandcartPurchased')
         assert retired_demand + import_paid + sum(material_expense.values()) + carts == state['externalMoneyOutMinor']
     assert sum(l['amountMinor'] for l in ledger if l['reason'] == 'DeliveryFunding') == sum(d['quantity'] * d['unitPriceMinor'] for d in contracts)
     assert sum(l['amountMinor'] for l in ledger if l['reason'] == 'DeliveryBond') == sum(d['bondMinor'] for d in contracts)
@@ -336,8 +354,8 @@ def verify(folder):
     for site in physical['resources']:
         assert 0<=site['reserved']<=site['stock']<=site['capacity']
         coordinate=str(site['position']['x'])+','+str(site['position']['z'])
-        consumed=sum(e['quantity'] for e in events if e['type']=='ResourceConsumed' and e['itemId']==site['itemId'] and e['reasonCode']==coordinate)
-        regenerated=sum(e['quantity'] for e in events if e['type']=='ResourceRegenerated' and e['itemId']==site['itemId'] and e['reasonCode']==coordinate)
+        consumed=resources['ResourceConsumed',site['itemId'],coordinate]
+        regenerated=resources['ResourceRegenerated',site['itemId'],coordinate]
         assert site['stock']==site['capacity']+regenerated-consumed
         assert not (site['owner'] and site['tenant'])
         if ((config.get('economy') or {}).get('resourceRights') or {}).get('version') == 1:
@@ -380,7 +398,7 @@ def verify(folder):
         assert {t['candidate']['value']: t['weight'] for t in result['tally']} == tally
         winner = next((candidate for candidate, weight in tally.items() if 2 * weight > result['totalWeight']), None)
         assert (result['winner']['value'] if result['winner'] else None) == winner
-        ballots = [e for e in events if e['type'] == 'ElectionBallot' and e['entityId'] == index]
+        ballots = ballots_by_election[index]
         assert len(ballots) == len(people) and all(e['tick'] == tick and e['phase'] == (9 if election_rules.get('pauseForBallots') else 8) for e in ballots)
         assert [(e['actorId']['value'], int(e['reasonCode']), e['quantity']) for e in ballots] == [(b['voter']['value'], b['candidate']['value'], b['weight']) for b in result['ballots']]
         if winner is not None: winners.append((index, winner, tick))
@@ -434,7 +452,6 @@ def verify(folder):
             assert next(x for x in inventories[p['source']['value']]['stock'] if x['itemId']==r['itemId'])['reserved']>=r['quantity']
         if p['status']=='Expired': assert p['closedTick']==p['expiryTick'] and not p['reserved']
         if p['status'] in ('Proposed','AcceptedAwaitingResources'): assert p['closedTick'] is None and p['expiryTick']>state['tick']
-    public=[json.loads(line) for line in (folder/'public-events.jsonl').read_text(encoding='utf-8').splitlines()]
     assert [e['sequence'] for e in public]==list(range(1,len(public)+1))
     assert all(not e['type'].startswith('Support') and e['type']!='VoteChoiceChanged' and 'commandId' not in e and 'support' not in e for e in public)
     assert len(talks)==len(negotiations)
