@@ -1240,8 +1240,8 @@ function showMeasurements(root,m){
   (rows.length?'<p>Штуки на конец наблюдения. Каналы пересекаются. Наличие не гарантирует покупку по доступной цене.</p>'+
     table(['Участник','Предприятие','Товар','Вход','На технике','В пути','К выдаче','Рынок','Заказ','Импорт'],
     rows.map(r=>['actor','enterprise','item','input','machines','inTransit','waiting','localUnits','orderable','importUnits'].map(k=>esc(r[k]??'—')))):'')+
-  (c?.completed==null?'':'<p>Все автопланы. Сумма включает последний оплаченный тик завершённых рейсов.</p>'+
-   table(['Циклы','С выгрузкой','Выгружено, ед.','Оплачено','Открыто','Прервано'],[[c.completed,c.productive,c.unloaded,coins(c.paid),c.opened,c.interrupted]]))+
+  (c?.completed==null?'':'<p>Учтены полностью наблюдавшиеся циклы автопланов, включая оплату последнего тика.</p>'+
+   table(['Циклы','С выгрузкой','Выгружено, ед.','Оплачено','Открыто','Прервано','Неполные данные'],[[c.completed,c.productive,c.unloaded,coins(c.paid),c.opened,c.interrupted,c.partial??'—']]))+
   (t?.net==null?'':'<p>Казна за наблюдаемый период, монеты. Расходы указаны положительными суммами.</p>'+
    table(['Налоги','Регулярные без налогов','Активы','Поддержка','Прочие поступления','Зарплаты','Социальные','Региональные','Прочие расходы','Сальдо','Расхождение'],
     [['tax','regularExTax','assets','support','otherIn','salary','social','provincial','otherOut','net','residual'].map(k=>coins(t[k]))]));

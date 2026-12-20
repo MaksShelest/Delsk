@@ -552,7 +552,7 @@ def economic_package(s, stream, progress=lambda stage: None):
                              if isinstance(c, dict) and isinstance(c.get('state', {}), dict)]
     progress('Формирование статистики')
     from research_operating import SALES, operating_rows
-    from research_windows import boundaries, businesses, cycle_payments, performance_windows, treasury
+    from research_windows import boundaries, businesses, cycle_payments, export_windows, performance_windows, treasury
     economic_events = defaultdict(int)
     milestones = defaultdict(dict)
     groups = defaultdict(lambda: dict(events=0, units=0, minor=0))
@@ -717,9 +717,7 @@ def economic_package(s, stream, progress=lambda stage: None):
             data('model-totals.json', {k:study.get(k) for k in ('total','actors','currentAttempt')})
         table('shops', diag.get('shops') or [])
         table('labor', (dict(mode=k, **v) for k,v in (diag.get('phases') or {}).items() if isinstance(v,dict)))
-        windows = (diag.get('industrial') or {}).get('windows') or []
-        if isinstance(windows,dict):
-            windows = [dict(id=k,values=v) for k,v in windows.items()]
+        windows = export_windows(diag)
         def by_actor():
             for window in windows:
                 actors = window.get('actors')
@@ -727,8 +725,6 @@ def economic_package(s, stream, progress=lambda stage: None):
                     for actor,values in actors.items():
                         if isinstance(values,dict):
                             flat=dict(start=window.get('startTick'),end=window.get('endTick'),actor=actor,**values)
-                            if diag.get('legacyThrough') and window['startTick']<diag['legacyThrough']:
-                                flat['ownerIdleTicks']=None
                             if 'lineTicks' in values and 'advancedTicks' in values:
                                 from research_industry import activity
                                 flat.update(activity(values))

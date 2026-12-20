@@ -19,9 +19,16 @@ def package(run, output):
         for path in run.iterdir():
             if path.is_file() and not path.is_symlink() and path.suffix in ('.json','.jsonl','.csv','.gz'):
                 (dest/path.name).hardlink_to(path)
+        manifest=dest/'manifest.json'
+        source=json.loads(manifest.read_bytes()) if manifest.is_file() else {}
+        mode=source.get('controller')
+        plan={}
+        if mode=='algorithmic' and any(c.get('actor',{}).get('value')==1 for c in source.get('controllers',[])):
+            plan['electionPolicy']=dict(human='algorithmic')
+        # Проверяем комплект Normal, в том числе при прерывании до полного экспорта.
         job=dict(id='cli',attempt=1,status=status,arm='arm-0',seed=progress['seed'],ticks=progress['target'],
-                 mode='algorithmic',recording='normal')
-        snap=Snapshot(Path(temp),dict(id='E61',job=job,plan=dict(electionPolicy=dict(human='algorithmic'))),1)
+                 mode=mode,recording='normal')
+        snap=Snapshot(Path(temp),dict(id='E61',job=job,plan=plan),1)
         with output.open('xb') as f:
             economic_package(snap,f)
     with zipfile.ZipFile(output) as archive:

@@ -10,7 +10,7 @@ import zipfile
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
 from research_analysis import Snapshot, economic_package
 from research_industry import activity, industry
-from research_windows import cycle_payments, performance_windows, treasury
+from research_windows import cycle_payments, export_windows, performance_windows, snapshot_detail, treasury
 from test_living import diagnostics
 
 
@@ -33,6 +33,23 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(activity(dict(lineTicks=10,advancedTicks=4,workPoints=300,enabledTicks=5)),
                          dict(advancePct=40,enabledAdvancePct=80,capacityPct=30))
         self.assertIsNone(activity(dict(lineTicks=8,advancedTicks=0,enabledTicks=0))['enabledAdvancePct'])
+
+    def test_resumed_legacy_windows_exclude_unmeasured_fields(self):
+        old=dict(startTick=0,endTick=5000,actors={'1':dict(ownerIdleTicks=0)},
+                 production={'7':dict(haltTicks=0,inputs={'wire':dict(delivered=0,consumed=9)})})
+        new=old|dict(startTick=5000,endTick=6000)
+        data=dict(legacyThrough=5000,industrial=dict(windows=[old,new]),
+                  routeCycles=[dict(status='completed',partial=True,delivered=7,wages=22)])
+        first,last=export_windows(data)
+        self.assertIsNone(first['actors']['1']['ownerIdleTicks'])
+        self.assertIsNone(first['production']['7']['haltTicks'])
+        item=first['production']['7']['inputs']['wire']
+        self.assertIsNone(item['delivered'])
+        self.assertEqual(item['consumed'],9)
+        self.assertEqual(last['production']['7']['inputs']['wire']['delivered'],0)
+        self.assertEqual(old['production']['7']['haltTicks'],0)
+        cycles=snapshot_detail(data,None)['cycles']
+        self.assertEqual((cycles['completed'],cycles['interrupted'],cycles['partial']),(0,0,1))
 
     def test_completed_cycle_only_and_distinct_statuses(self):
         c=dict(actor=1,route=5,end=100,status='completed',partial=False,wages=15,delivered=2)

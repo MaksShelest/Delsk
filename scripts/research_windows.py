@@ -104,6 +104,30 @@ def treasury(payments, samples, initial):
                    residual=change-net if change is not None else None)
 
 
+def export_windows(diag):
+    """Пустые поля старого накопителя после загрузки не являются измеренными нулями."""
+    windows=(diag.get('industrial') or {}).get('windows') or []
+    if isinstance(windows,dict):
+        return [dict(id=k,values=v) for k,v in windows.items()]
+    through=diag.get('legacyThrough')
+    if not through:
+        return windows
+    result=[]
+    for window in windows:
+        if window.get('startTick',0)>=through:
+            result.append(window)
+            continue
+        plants={}
+        for key,plant in window.get('production',{}).items():
+            inputs={k:dict(row,trips=None,delivered=None,deliveredVolume=None,
+                           itineraryTrips=None,unloadEvents=None) for k,row in plant.get('inputs',{}).items()}
+            plants[key]=dict(plant,inputs=inputs,lastBatchTick=None,haltTicks=None,longestHalt=None,
+                             currentReason=None,reasonTicks=None,openRoutes=None)
+        actors={k:dict(row,ownerIdleTicks=None) for k,row in window.get('actors',{}).items()}
+        result.append(dict(window,production=plants,actors=actors))
+    return result
+
+
 def businesses(windows, milestones):
     last=defaultdict(dict)
     for w in windows:
@@ -142,12 +166,13 @@ def boundaries(s, diag, sample):
     p=s.progress
     recovery=failure.get('recoveryTick',p.get('checkpointTick'))
     windows=(diag.get('industrial') or {}).get('windows') or []
+    can_resume=True if recovery is not None else False if (p.get('checkpointFault') or {}).get('disabled') else None
     return dict(target=s.info.get('target'), start=s.start, executed=failure.get('executed',p.get('tick')),
                 confirmed=failure.get('confirmed',p.get('lastCompletedTick')), sample=sample,
                 diagnostics=diag.get('tick'), observed=failure.get('diagnosticsTick',diag.get('tick')), legacyThrough=diag.get('legacyThrough'),
                 industrial=max((w.get('endTick') for w in windows if type(w)==dict),default=None),
                 community=max((r['tick'] for r in diag.get('community') or []), default=None),
-                recovery=recovery, canResume=failure.get('canResume',True if recovery is not None else None),
+                recovery=recovery, canResume=failure.get('canResume',can_resume),
                 fault=safe_fault(failure.get('fault')), checkpointFault=safe_fault(p.get('checkpointFault')))
 
 
@@ -162,8 +187,9 @@ def snapshot_detail(diag, initial):
     cycles=diag.get('routeCycles')
     service={}
     if isinstance(cycles,list):
-        closed=[c for c in cycles if c['status']=='completed']
+        closed=[c for c in cycles if c['status']=='completed' and not c.get('partial')]
         service=dict(completed=len(closed),productive=sum(c['delivered']>0 for c in closed),
                      unloaded=sum(c['delivered'] for c in closed),paid=sum(c['wages'] for c in closed),
-                     opened=len(diag.get('openCycles') or []),interrupted=len(cycles)-len(closed))
+                     opened=len(diag.get('openCycles') or []),interrupted=sum(c['status']=='interrupted' for c in cycles),
+                     partial=sum(bool(c.get('partial')) for c in cycles))
     return dict(treasury=flows,inputs=latest,cycles=service,legacyThrough=diag.get('legacyThrough'))
