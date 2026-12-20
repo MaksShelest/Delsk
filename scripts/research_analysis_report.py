@@ -376,7 +376,7 @@ def report(s):
              'Этот пакет относится к одной выбранной попытке. Полноту файлов ZIP показывает manifest.json.', '',
              f'Капитал города на t{fmt(at)} в монетах — {fmt(coins(samples.get("cityCapitalMinor")))}. '
              f'Режим — {fmt(job.get("mode"))}.', '', '## Паспорт', '',
-             f'Формат 1 · снимок {s.info["snapshotId"]} · UTC {s.info["observedUtc"]}',
+             f'Версия снимка {s.info["version"]} · {s.info["snapshotId"]} · UTC {s.info["observedUtc"]}',
              '', f'Старт t{fmt(s.start)} · seed {fmt(job.get("seed"))} · карта {fmt(manifest.get("mapId") or plan.get("scenario"))} '
              f'· участников {fmt(manifest.get("participantCount") or len(actors) or None)}',
              '', ' · '.join(label+' '+fmt(value) for label,value in (
