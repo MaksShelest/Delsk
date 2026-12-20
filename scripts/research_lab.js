@@ -1117,12 +1117,27 @@ function drawLines(canvas,lines,xTitle,yTitle){
  ctx.fillStyle='#a39e94';ctx.fillText(xTitle+'  '+minX+'–'+maxX,58,16);ctx.fillText(yTitle,w-220,16);
 }
 // По одному предприятию и компоненту. Показатели окон доступны и в компактном отчёте.
+function measuredTime(p){
+ const n=x=>Number.isFinite(x)?x.toLocaleString('ru-RU',{maximumFractionDigits:2}):'—';
+ const parts=[['Симуляция','simulationSeconds'],['Обслуживание','serviceSeconds'],['Ожидание модели','modelWaitSeconds'],
+  ['Сохранение','checkpointSeconds'],['Экспорт','exportSeconds'],['Пауза','pauseSeconds']];
+ const names=[['Шаг мира','core-step'],['Наблюдения','observations'],['Решения','policy'],['Контрольные суммы','state-hash'],
+  ['История','history-record'],['Подготовка сохранения','save-encode'],['JSON и сжатие','save-gzip'],['Запись и сброс','save-write-flush'],['Проверка','save-verify-new']];
+ const phases=names.filter(([,k])=>p.phases?.[k]).map(([title,k])=>title+' '+n(p.phases[k].milliseconds/1000));
+ const scale=p.scale, cache=scale?.cache;
+ const facts=parts.map(([title,k])=>title+' '+n(p[k])).join(' · ');
+ const history=scale?'События '+n(scale.events)+' · команды '+n(scale.commands)+' · проводки '+n(scale.postings)+
+  ' · кэш проводок, МиБ '+n(cache?.ledgerBytes/1048576)+' · строк вне кэша '+n(cache?.ledgerUncachedRows):'';
+ const memory='Память, МиБ '+n(p.workingSetBytes/1048576)+' · пик '+n(p.peakWorkingSetBytes/1048576)+' · паузы GC, с '+n(p.gc?.pauseMs/1000);
+ return '<p>С начала попытки, с. '+esc(facts)+'</p><p>'+esc(phases.length?phases.join(' · '):'Детальный профиль не записан. Причина замедления неизвестна.')+
+  '</p><p>'+esc(history)+'</p><p>'+esc(memory)+'</p><p>Фазы могут пересекаться. Время подготовки архива учитывается отдельно в его манифесте.</p>';
+}
 function showPerformance(root,windows){
  if(!windows?.length)return;
  const plants=new Map(),num=x=>x==null?'—':Number(x).toLocaleString('ru-RU',{maximumFractionDigits:1});
  const cash=n=>n==null?'—':money(n);
  const names={wood:'Древесина',milk:'Молоко',stone:'Камень',grain:'Зерно',flour:'Мука',iron_ore:'Железная руда',plank:'Доски',gravel:'Щебень'};
- const causes={NoInputs:'Нехватка сырья',NoStaff:'Нехватка работников',NoMoney:'Нехватка денег',NoOutputSpace:'Склад заполнен',
+ const causes={NoBoxes:'Нет коробок',NoInputs:'Нет сырья',NoStaff:'Нехватка работников',NoMoney:'Нехватка денег',NoOutputSpace:'Склад заполнен',
   UserPaused:'Остановлено вручную',ResourceDepleted:'Ресурс истощён',Transport:'Машина не успевает',Extraction:'Добыча ниже потребности',
   BufferFull:'Ожидание вывоза',AwaitingDelivery:'Ожидание поставки',InsufficientData:'Мало наблюдений',Working:'Работа',ConstructionInProgress:'Строительство'};
  for(const w of windows){
@@ -1150,7 +1165,7 @@ function showPerformance(root,windows){
   const stops=[...new Set(rows.flatMap(r=>Object.keys(r.stops)))];
   const series=[
    [['required100','Потребность'],['received100','Поступление'],['consumed100','Расход']],
-   [['load','С продвижением партии'],['technical','По мощности']],
+   [['load','Все линии'],['technical','Номинальная работа']],
    [['potentialExtraction100','Возможная добыча'],['extracted100','Фактическая добыча'],['delivered100','Автоподвоз']],
    stops.map(s=>[s,causes[s]??s]),[['payloadPct','Заполнение машины'],['fillPct','Заполнение накопителя']],
    [['turnover','Средний полный рейс']]
@@ -1164,13 +1179,13 @@ function showPerformance(root,windows){
   }).join('')+'</div>').join('');
   const legend=series.map(([,label],i)=>'<span style="color:'+colors[i%colors.length]+'">● '+esc(label)+'</span>').join('　');
   const note=['Штук за 100 тиков предприятия при полном штате и по факту.','Доля тиков с работой и выполненная доля полного объёма работы.',
-   'Штук за 100 тиков. Добыча владельца по выбранному ресурсу.','По одной непосредственной причине на тик цеха.',
+   'Штук за 100 тиков. Подвоз учитывается при фактической выгрузке на вход. Добыча относится к владельцу.','По одной непосредственной причине на тик цеха.',
    'По принятым грузам и занятости накопителя во времени.','От отправки до завершения, включая пустой подход и обработку.'][metrics.selectedIndex];
   report.innerHTML='<p>'+note+' Последние '+recent.length+' окн. Прочерк означает отсутствие измерения.</p><p>'+legend+
    '</p><div class="flow-plot">'+chart+'</div>'+
-   table(['До тика','Ограничение','Загрузка, %','Мощность, %','Выпуск','Изм. / 100 т.','Рейсы','Оборот','Кузов, %','Полный бункер, т.'],
+   table(['До тика','Ограничение','Все линии, %','Номинал, %','Выпуск','Изм. / 100 т.','Циклы с товаром','Доставлено, ед.','Объём','Оборот','Кузов, %','Полный бункер, т.'],
     recent.map(r=>[r.end,esc(causes[r.constraint]??r.constraint),num(r.load),num(r.technical),r.output,num(r.outputChange100),
-     num(r.trips),num(r.turnover),num(r.payloadPct),num(r.fullTicks)]))+
+     num(r.trips),num(r.delivered),num(r.deliveredVolume),num(r.turnover),num(r.payloadPct),num(r.fullTicks)]))+
    '<details><summary>Партия, затраты и оплаченный сбыт</summary><p>Монеты. Труд и энергия в среднем за полностью наблюдавшуюся партию. Инвестиции, логистика и продажи относятся к владельцу. Изменение выпуска между окнами не доказывает эффект покупки.</p>'+
    table(['До тика','Цикл, т.','Ставка / 100 т.','Труд','Энергия','Инвестиции','Логистика','Сбыт'],recent.map(r=>[r.end,
     esc(Object.entries(r.cycles).map(([k,v])=>k+' · '+v).join(', ')),num(r.wage100),cash(r.batchLaborMinor),
@@ -1412,7 +1427,7 @@ function performanceFacts(p,series,job){
   (limit?'<p>'+esc(limit)+'</p>':'')+
   (mayTimeout?'<p class="run-warning">При такой скорости лимит Runner может закончиться до достижения цели.</p>':'')+
   '<details class="run-tech" data-run="'+esc([series.id,job?.id,job?.attempt].join('/'))+'"><summary>Диагностика прогона</summary><p>'+esc(tech.join(' · '))+'</p>'+
-  (!finished?'<p>'+esc(diagnosis(p))+'</p>':'')+involvement(p.decisions)+'</details></div>';
+  measuredTime(p)+(!finished?'<p>'+esc(diagnosis(p))+'</p>':'')+involvement(p.decisions)+'</details></div>';
 }
 function failureFacts(job,number){
  const result=job?.diagnostics?.[number];

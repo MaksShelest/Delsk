@@ -326,7 +326,7 @@ def report(s):
             first_sample = point
         count += 1
         samples = point
-    at = samples.get('tick')
+    observed_sample = at = samples.get('tick')
     actors = samples.get('participants') or []
     fallback = False
     world = s.read('final-state.json')
@@ -454,6 +454,18 @@ def report(s):
         s.export_progress('Формирование Markdown')
     lines += simulation_section(s.analysis['health'])
     diagnostics = matching_diagnostics(s.summary, s.read('economy-diagnostics.json'))
+    from research_windows import boundaries, treasury
+    coverage=boundaries(s,diagnostics,observed_sample)
+    lines += ['## Границы наблюдений', '']
+    lines += table(['Цель','Выполнено','Подтверждено','Экономический срез','Промышленность','Город','Восстановление'],
+                   [[coverage[k] for k in ('target','executed','confirmed','sample','industrial','community','recovery')]])
+    for fault in (coverage['fault'],coverage['checkpointFault']):
+        if fault:
+            lines += [f"Сбой на t{fmt(fault['tick'])} · {fmt(fault['stage'])} · {fmt(fault['exception'])} · {fmt(fault['code'])}", '']
+    if (diagnostics.get('industrial') or {}).get('windows') and not s.analysis.get('industrial'):
+        reason='Промышленные окна не прошли сверку труда, доходов или охвата. Исходные накопители сохранены отдельно.'
+        lines += [reason, '']
+        s.record(s.prefix+'economy-diagnostics.json',reason,ValueError())
     samples17 = diagnostics.get('community')
     if not samples17 and s.live:
         samples17 = [dict(city=r['community']) for r in s.rows('economy-samples.jsonl') if r.get('community')]
@@ -475,6 +487,15 @@ def report(s):
                   f"Закупки еды, материалов и оснащения {fmt(c['procurement'])}.", '',
                   f"Деньги в мире {city['initial']} + {city['externalIn']} − {city['externalOut']} = {city['total']}. "
                   f"Расхождение {city['error']}.", '']
+        flows=list(treasury(diagnostics.get('payments'),diagnostics.get('community') or [],
+                            first_sample.get('treasuryBalanceMinor') if first_sample.get('tick')==0 else None))
+        if flows:
+            groups=('tax','regularExTax','assets','support','otherIn','salary','social','provincial','otherOut','net','residual')
+            lines += table(['Налоги','Регулярные без налогов','Активы','Поддержка','Прочие поступления','Зарплаты','Социальные',
+                           'Региональные','Прочие расходы','Сальдо','Расхождение'],
+                           [[sum(r[k] for r in flows) if all(r.get(k)!=None for r in flows) else None for k in groups]])
+            lines += ['Расходные группы показаны положительными суммами. Истёкшие бюджеты жителей за всё время в сотых монеты '+
+                      fmt(c.get('expired'))+'.', '']
         totals = Counter()
         for row in diagnostics.get('payments',[]):
             totals[row['reason']] += row['minor']
@@ -500,6 +521,12 @@ def report(s):
                         [a.get('beforeOutput'),a.get('afterOutput')] for a in auto['actors']])
         lines += ['Доли по объёму разгрузки на входе действующих цехов и лавок. Знаменатель включает RouteUnloaded и StockTransferred. '
                   'Вождение пересекается с движением. Граница выпуска по первому назначению постоянного маршрута. Длительности периодов различаются.','']
+        if 'routeCycles' in diagnostics:
+            closed=[c for c in diagnostics['routeCycles'] if c['status']=='completed']
+            lines += ['Циклы всех автопланов с учётом оплаты последнего тика. Разгрузка и продажа учитываются отдельно.', '']
+            lines += table(['Завершено','С выгрузкой','Выгружено, ед.','Оплачено, сотые','Не закрыто','Прервано'],
+                [[len(closed),sum(c['delivered']>0 for c in closed),sum(c['delivered'] for c in closed),
+                  sum(c['wages'] for c in closed),len(diagnostics.get('openCycles') or []),len(diagnostics['routeCycles'])-len(closed)]])
         if auto.get('trucks'):
             lines += table(['Авто','Настроек','Регулярных','Циклы','Срочно','Пустой пробег','Загрузка с грузом','Без водителя, т','Зарплата, сотые'],
                 [[r.get(k) for k in ('vehicle','configurations','recurring','cycles','urgentTrips')]+

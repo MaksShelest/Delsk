@@ -240,7 +240,7 @@ def progress(out):
         return {k:v.get(k) for k in ('tick','activeSeconds','pauseSeconds','modelWaitSeconds','exportMilliseconds',
             'workingSetBytes','peakWorkingSetBytes','cpuSeconds','cpuLoad','allocatedBytes','phases','decisions',
             'workerLimit','parallelChecks','checkpointTick','heartbeatAt','simulationSeconds','elapsedSeconds',
-            'checkpointSeconds','exportSeconds','ticksPerSecond','cpuAverage','cpuPeak','checkpointWarning')}
+            'scale','gc','checkpointFault','serviceSeconds','checkpointSeconds','exportSeconds','ticksPerSecond','cpuAverage','cpuPeak','checkpointWarning')}
     except (OSError,ValueError):
         return {}
 

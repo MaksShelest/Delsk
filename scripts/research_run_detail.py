@@ -209,6 +209,8 @@ def detail(s, actors, agents, settings, first_sample, at, state):
         health.update(quality='limited', title='Есть технические ограничения')
         if not health['limits']:
             health['limits'].append('Часть первичных данных недоступна.')
-    return dict(version=1, tick=s.tick, sampleTick=at, health=health, participants=people, vehicles=vehicles,
+    return dict(version=1, metricsVersion=diag.get('metricsVersion',1) if diag else None,
+                industryState='ready' if production else 'inconsistent' if diag.get('industrial') else 'missing',
+                tick=s.tick, sampleTick=at, health=health, participants=people, vehicles=vehicles,
                 automation=automation.summary(diag,history,people), industrial=production, transport=diag.get("transport"), shops=diag.get("shops"),
                 measurementStart=diag.get('startingTick'), motionStart=diag.get('motionStart')), events
