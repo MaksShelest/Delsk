@@ -1,0 +1,15 @@
+{
+  "base": "92ecc68d60035e4bcce590fdf3dea55e514c0eca",
+  "control": "ea64b3d4f90f5dac90a19c6a50a03c1d16bcf0b6",
+  "limit": 120000, "prefix": 1000, "maxReplay": 99,
+  "pairs": [[5473,3000],[6553,3000],[7919,3000],[8209,3000],[9283,1000],
+            [10301,1000],[11119,1000],[12227,1000],[13339,1000],[14447,1000]],
+  "primary": "supply.ocf[1000] - haul.ocf[1000]",
+  "players": 7, "scenario": "scenarios/vnext/long-tract-v3.json", "economy": "real-v1-8",
+  "difficulty": "Medium", "interval": 5, "cashReserveMinor": 6000, "history": "Normal",
+  "ballot": "self", "human": "algorithmic", "continueAfterVictory": true, "checkpoint": 1000,
+  "ticks": 6000, "sets": {"T":[42,7],"U":[100,6],"H":[3187,7],"N":[15259,7]},
+  "policies": {"A":"V1","B":"V2","C":"V2C631","F":"V2","P":"V2P631"},
+  "runs": ["TB","TC","TP","UP","UC","HC","HP","NB","NP","NC","NF","NA"],
+  "reuse": ["TA","TF","UA","UB","UF","HA","HB","HF"]
+}

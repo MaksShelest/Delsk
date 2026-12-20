@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Simulation.Hosting/Simulation.Hosting.csproj" />
+    <Compile Include="../../src/Agents.Algorithmic/*.cs;../../src/Agents.Algorithmic/EntrepreneurV2/**/*.cs" />
+    <Compile Include="../../src/Research.Runner/AutonomousRun.cs;../../src/Research.Runner/ResearchElectionPolicy.cs" />
+  </ItemGroup>
+</Project>
