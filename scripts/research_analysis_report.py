@@ -519,6 +519,12 @@ def report(s):
     for section in trading_tables(s.analysis["trading"]) + sector_tables(s.analysis.get('sectors')) + industry_tables(s.analysis['industrial']):
         lines += ['## '+section['title'], '', section['note'], '',
                   *table(section['headers'], section['rows'])]
+    if s.prefix+'commerce.jsonl' in s.files:
+        from research_commerce import project, summarize, tables as commerce_tables
+        commerce = summarize(map(project,s.rows('commerce.jsonl')),trading=s.analysis['trading'],sectors=s.analysis.get('sectors'))
+        s.analysis['commerce'] = commerce
+        for section in commerce_tables(commerce):
+            lines += ['## '+section['title'], '', section['note'], '', *table(section['headers'],section['rows'])]
     lines += entrepreneur_section(s.analysis, (plan.get('electionPolicy') or {}).get('human'))
     lines += machinery_section(s.analysis['vehicles'])
     auto = s.analysis.get('automation') or {}

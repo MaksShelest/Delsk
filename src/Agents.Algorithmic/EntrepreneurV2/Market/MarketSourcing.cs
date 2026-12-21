@@ -13,7 +13,7 @@ internal sealed record SourceOffer(long Shop,long Units,long Price,long Ticks,lo
 internal static class MarketSourcing
 {
     internal static void Compare(Business b,Options options,Line l,ControllerInventory dest,string item,
-        long load,long missing,long have,string why,bool urgent,long budget,bool own,Func<long,long> benefit)
+        long load,long missing,long have,string why,bool urgent,long budget,bool own,Func<long,long> benefit,bool stocked=false)
     {
         var o=b.O;
         var memory=b.Memory.Market!;
@@ -74,6 +74,9 @@ internal static class MarketSourcing
             if (local.Beats(import)) memory.Stats.LocalBetter++;
         }
         var best=local!=null && (import==null || local.Beats(import))?local:import;
+        if (b.Memory.Commerce!=null && !stocked && local==null && (!waiting || !urgent) &&
+            Broker.Request(b,options,l,dest,item,load,missing,have,why,urgent,ceiling,import,
+                q=>benefit(q)+Allowance(q),own)) return;
         if (waiting && best is not {Shop:>0})
         {
             if (urgent || own || hold!.Funded==0)

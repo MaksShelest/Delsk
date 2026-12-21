@@ -36,13 +36,26 @@ public sealed partial class SimulationEngine
 
     private void ValidateNegotiations()
     {
+        // Полную сверку с лентой выполняем при восстановлении и явном аудите.
+        // В тике закрытые ревизии неизменяемы. Проверяем состояние активных индексов.
+        if (LiveMarket && _stepping)
+        {
+            foreach (long id in _openTalks)
+            {
+                var talk=_negotiations[id];
+                if (talk.Status!=NegotiationStatus.Proposed || talk.ExpiresTick<=Tick ||
+                    !_activeByParty[talk.Current.Terms.Buyer].Contains(id) || !_activeByParty[talk.Current.Terms.Seller].Contains(id))
+                    throw new InvalidOperationException("Invalid open negotiation");
+            }
+            return;
+        }
         if(_negotiations.Values.Any(n=>n.Revisions.IsDefaultOrEmpty))throw new InvalidOperationException("Missing negotiation revisions");
         foreach(var group in _negotiations.Values.GroupBy(n=>n.Revisions[0].ProposedBy))
             if(group.OrderBy(n=>n.Id).Where((n,i)=>n.Id!=checked(1_000_000_000_000L+(group.Key.Value-1)*1_000_000_000L+i+1)).Any())
                 throw new InvalidOperationException("Invalid private negotiation namespace");
         foreach(var n in _negotiations.Values)
         {
-            if(n.Id<1000 || n.CreatedTick<1 || n.CreatedTick>Tick || !Enum.IsDefined(n.Status) ||
+            if(!Enum.IsDefined(n.Reason) || n.ShelfUnits<0 || LiveMarket!=n.ShelfUnits.HasValue || n.Id<1000 || n.CreatedTick<1 || n.CreatedTick>Tick || !Enum.IsDefined(n.Status) ||
                 n.Revisions.IsDefaultOrEmpty || n.Revisions.Length>NegotiationRules.MaxVersions ||
                 n.ExpiresTick<=n.CreatedTick || n.ExpiresTick>checked(n.CreatedTick+NegotiationRules.TtlTicks))
                 throw new InvalidOperationException("Invalid negotiation");
@@ -70,7 +83,8 @@ public sealed partial class SimulationEngine
             {
                 var kind=n.Status==NegotiationStatus.Accepted?ActionKind.AcceptTrade:ActionKind.RejectTrade;
                 if(!TradeCommands(n.ClosedTick!.Value,kind).Any(c=>c.Action.Kind==kind && c.Action.NegotiationId==n.Id && c.Action.NegotiationVersion==n.Current.Version &&
-                    c.ActorId!=n.Current.ProposedBy && (c.ActorId==n.Current.Terms.Buyer || c.ActorId==n.Current.Terms.Seller) &&
+                    (c.ActorId==n.Current.ProposedBy)==(LiveMarket && kind==ActionKind.RejectTrade && n.Reason==TradeReason.Withdrew) &&
+                    (c.ActorId==n.Current.Terms.Buyer || c.ActorId==n.Current.Terms.Seller) &&
                     _results.TryGetValue(c.CommandId,out var r) && r.Status==ResultStatus.Accepted && r.AppliedTick==n.ClosedTick))
                     throw new InvalidOperationException("Negotiation closure has no accepted command");
             }

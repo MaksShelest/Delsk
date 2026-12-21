@@ -591,6 +591,7 @@ bind('compare',async()=>{
 });
 async function loadDetailTab(){
  stopPlayback();if(detailTab==='hiring'){await loadHiring();return;}if(!$('attempt').value)return;
+ if(detailTab==='talks')await window.DelskCommerce.read();
  if(detailTab==='neural')await window.DelskAutomation.read();
  if(detailTab==='world')await loadWorld();
  if(detailTab==='files')await loadFiles();
@@ -1862,8 +1863,9 @@ function buildCityPlan(){
  const versions=generationRoster(npcs);
  if($('generation-pair').checked)prepared.factors.push({path:'npc.generation',values:pairValues()});
  else if(Object.values(versions).some(v=>v!=='V1')||Object.keys(generations).length)prepared.generations=versions;
- const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>prepared.generations?.[id]==='V5'));
+ const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6'].includes(prepared.generations?.[id])));
  if(Object.keys(styles).length)prepared.marketStyles=styles;
+ if(!$('commerce-settings').hidden)prepared.commerce={direct:$('commerce-direct').checked,preorders:$('commerce-preorders').checked};
  return prepared;
 }
 function renderCityJson(){
@@ -2046,6 +2048,8 @@ function setCityForm(plan){
  }
  $('city-recovery-interval').value=plan.checkpointInterval??'';
  marketStyles={...plan.marketStyles};
+ $('commerce-direct').checked=plan.commerce?.direct??true;
+ $('commerce-preorders').checked=plan.commerce?.preorders??true;
  generations={...plan.generations};
  const loaded=Object.values(generations);
  generationDefault=loaded.length&&new Set(loaded).size===1&&loaded.length===plan.ordinaryNpcCount+(policy.human==='algorithmic'?1:0)?loaded[0]:'V1';

@@ -6,8 +6,12 @@ public static class TradeRules
 {
     public const string BalancedMarketProfile = "real-economy-v1-11";
     public const string DomesticMarketProfile = "real-economy-v1-10";
-    public static bool Available(bool retail, ActionKind kind) => kind switch
+    public static bool Available(bool retail, ActionKind kind) => Available(retail,false,kind);
+    public static bool Available(bool retail, bool live, ActionKind kind) => kind switch
     {
+        ActionKind.SetProductCard or ActionKind.PackDelivery => live && retail,
+        ActionKind.ProposeTrade or ActionKind.CounterTrade or ActionKind.AcceptTrade or ActionKind.RejectTrade
+            or ActionKind.DeliverContract when live => retail,
         ActionKind.SetShelf or ActionKind.BuyGoods or ActionKind.PublishNeed or ActionKind.SetItinerary => retail,
         ActionKind.CreateSellOffer or ActionKind.ChangeSellOffer or ActionKind.SubmitBuyRequest or ActionKind.RaiseBid
             or ActionKind.WithdrawBid or ActionKind.CollectPurchase or ActionKind.CreateBuyOffer or ActionKind.AcceptDeliveryQuantity
@@ -34,9 +38,11 @@ public sealed record RetailView(ImmutableArray<Listing> Offers, ImmutableArray<R
     ImmutableArray<Need> Demand, ImmutableArray<RouteRun> Routes,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ConditionView> Service=default,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] int TaxCarry=0,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<CityOrder> Residents=default);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<CityOrder> Residents=default,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ProductCard> Cards=default);
 internal sealed record Counter(long Shop, long Buyer, long Inventory);
-internal sealed record RetailSave(Shelf[] Shelves, Receipt[] Waiting, Counter[] Counters, Need[] Demand, RouteRun[] Routes);
+internal sealed record RetailSave(Shelf[] Shelves, Receipt[] Waiting, Counter[] Counters, Need[] Demand, RouteRun[] Routes,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ProductCard[]? Cards=null);
 
 public sealed partial class SimulationEngine
 {
@@ -57,7 +63,7 @@ public sealed partial class SimulationEngine
 
     private RetailSave? SaveRetail() => !EconomyRules.FreeTrade ? null :
         new([..SortedShelves()], [.._waiting.Values], [.._counters.Values.OrderBy(x => x.Inventory)],
-            [..SortedNeeds()], [.._runs.Values.OrderBy(r => r.Id)]);
+            [..SortedNeeds()], [.._runs.Values.OrderBy(r => r.Id)], LiveMarket ? [..SortedCards()] : null);
     private IEnumerable<Shelf> SortedShelves() => _shelves.Values.OrderBy(x => x.Shop).ThenBy(x => x.Item,StringComparer.Ordinal);
     private IEnumerable<Need> SortedNeeds() => _needs.Values.OrderBy(x => x.Buyer).ThenBy(x => x.Item,StringComparer.Ordinal);
 
@@ -65,6 +71,12 @@ public sealed partial class SimulationEngine
     {
         if (EconomyRules.FreeTrade != (saved is not null)) throw new CheckpointException("InvalidTradeProfile");
         if (saved is null) return;
+        if (LiveMarket != (saved.Cards!=null)) throw new CheckpointException("InvalidCommerceVersion");
+        foreach (var card in saved.Cards??[])
+        {
+            ValidateCard(_buildings[card.Shop],card);
+            _cards.Add((card.Shop,card.Item),card);
+        }
         foreach (var s in saved.Shelves)
         {
             ValidateShelf(_buildings[s.Shop],s);
@@ -149,7 +161,8 @@ public sealed partial class SimulationEngine
         return new([.. SortedShelves().Where(s => s.Open || _buildings[s.Shop].Owner == id.Value).Select(s => ListingFor(s,id.Value))],
             [.. _waiting.Values.Where(r => r.Buyer == id.Value)],
             [.. VisibleDemand().Select(n => n.Buyer == id.Value ? n : n with { Reserve = 0, ReservedUnits=0, Policy=null, FreightMinor=0 })],
-            [.. _runs.Values.Where(r => r.Owner == id.Value).OrderBy(r => r.Id)],_town==null?default:[..Conditions(id)],SalesRemainder(id),_town==null?default:[..ResidentOrders(_town)]);
+            [.. _runs.Values.Where(r => r.Owner == id.Value).OrderBy(r => r.Id)],_town==null?default:[..Conditions(id)],SalesRemainder(id),_town==null?default:[..ResidentOrders(_town)],
+            LiveMarket ? PublicCards() : default);
     }
 
     private void ValidateShelf(BuildingState b, Shelf s)
@@ -182,6 +195,7 @@ public sealed partial class SimulationEngine
     private void BuyGoods(ActorState buyer, GameAction a, string? command)
     {
         if (!_shelves.TryGetValue((a.Building.Value,a.ItemId), out var s) || !s.Open) throw new RuleViolation("NotAvailable");
+        RequireUncommitted(buyer.Id,s.Item);
         var shop = _buildings[s.Shop];
         var seller = _actors[shop.Owner];
         if (seller == buyer || DemolitionInventory(shop.Input)) throw new RuleViolation("NotAvailable");

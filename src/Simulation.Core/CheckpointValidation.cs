@@ -171,6 +171,8 @@ public sealed partial class SimulationEngine
         AddExpectedSupportHolds(expectedStock);
         AddExpectedMarketHolds(expectedStock, expectedMoney);
         AddExpectedDeliveryHolds(expectedCapacity, expectedMoney);
+        foreach (var d in _deliveryContracts.Where(x=>x.Packed>0))
+            expectedStock.Add((_actors[d.Supplier.Value].Inventory,Parcel(d.Id)),new(d.ItemId,d.Packed));
         AddExpectedLogisticsHolds(expectedCapacity, expectedStock, expectedMoney);AddExpectedFleetHolds(expectedMoney);AddExpectedRoadHolds(expectedMoney);AddExpectedServiceHolds(expectedStock,expectedMoney,expectedCapacity);
         foreach (var inv in _economy.Inventories.Values)
         {

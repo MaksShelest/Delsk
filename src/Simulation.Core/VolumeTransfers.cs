@@ -38,7 +38,7 @@ public sealed partial class SimulationEngine
     public ImmutableArray<TransferOperation> TransfersOf(ParticipantId actor) => [.. _transfers.Values.Where(t => t.Owner == actor).OrderBy(t => t.Id)];
     private bool HasTransfer(long actor) => _transfers.Values.Any(t => t.Owner.Value == actor);
     private void BeginTransfer(ActorState actor, CommandEnvelope c, long source, long destination, string item,
-        long quantity, string kind = "Stock", long contract = 0)
+        long quantity, string kind = "Stock", long contract = 0,long packed=0)
     {
         RequireIdle(actor);
         if (quantity <= 0 || source == destination) throw new RuleViolation("InvalidQuantity");
@@ -46,13 +46,14 @@ public sealed partial class SimulationEngine
             Tick, actor.Position, c.CommandId, kind, contract);
         long nextId = checked(_nextId + 1);
         var tx = _economy.Begin(Tick);
+        if (packed>0) tx.ReleaseStock(source,Parcel(contract));
         if (kind is not ("Pickup" or "Overflow")) tx.ReserveStock(source, operation.StockHold, item, quantity);
         if (destination != 0 && kind != "Delivery") tx.ReserveCapacity(destination, operation.CapacityHold, item, quantity);
         tx.Commit();
         if (kind == "Delivery")
         {
             int index = _deliveryContracts.FindIndex(d => d.Id == contract);
-            _deliveryContracts[index] = _deliveryContracts[index] with { PreparedQuantity = checked(_deliveryContracts[index].PreparedQuantity + quantity) };
+            _deliveryContracts[index] = _deliveryContracts[index] with { Packed=0, PreparedQuantity = checked(_deliveryContracts[index].PreparedQuantity + quantity-packed) };
         }
         _nextId = nextId; _transfers.Add(operation.Id, operation);
         Emit("TransferStarted", actor.Id, operation.Id, item, quantity, reason: kind, command: c.CommandId);

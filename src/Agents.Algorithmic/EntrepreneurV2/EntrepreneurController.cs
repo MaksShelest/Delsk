@@ -7,7 +7,7 @@ namespace Agents.Algorithmic;
 public static class AlgorithmPolicies
 {
     public static IController Restore(ControllerCheckpoint c) => c.Kind is EntrepreneurController.Kind or EntrepreneurController.PlanningKind or EntrepreneurController.AccountingKind
-        or EntrepreneurController.RecoveryKind or EntrepreneurController.EconomicKind or EntrepreneurController.RuleKind or EntrepreneurController.AdaptiveKind
+        or EntrepreneurController.RecoveryKind or EntrepreneurController.EconomicKind or EntrepreneurController.RuleKind or EntrepreneurController.AdaptiveKind or EntrepreneurController.NegotiatorKind
         ? EntrepreneurController.Restore(c) : AlgorithmicController.Restore(c);
 }
 
@@ -25,6 +25,7 @@ internal sealed record EntrepreneurState(ControllerSettings Settings, BusinessMe
 
 public sealed class EntrepreneurController : IController
 {
+    public const string NegotiatorKind = "entrepreneur-v6-negotiator-67";
     public const string AdaptiveKind = "entrepreneur-v5-adaptive-65";
     public const string Kind = "entrepreneur-v2";
     public const string AccountingKind = "entrepreneur-v2-accounting-631";
@@ -32,13 +33,13 @@ public sealed class EntrepreneurController : IController
     public const string RecoveryKind = "entrepreneur-v2-recovery-6311";
     public const string EconomicKind = "entrepreneur-v2-economic-6311";
     public const string RuleKind = "entrepreneur-v2-rule-6311";
-    public static bool IsEntrepreneur(string? generation) => generation is "V5" or "V2" or "V2C631" or "V2P631" or "V2R6311" or "V2E6311" or "V2F6311";
+    public static bool IsEntrepreneur(string? generation) => generation is "V6" or "V5" or "V2" or "V2C631" or "V2P631" or "V2R6311" or "V2E6311" or "V2F6311";
     private string PolicyKind => Memory.Economy switch
     {
         null => Kind,
         { Recovery: {} recovery } => recovery.Mode switch
         {
-            "V5" => AdaptiveKind, "V2E6311" => EconomicKind, "V2F6311" => RuleKind, _ => RecoveryKind
+            "V6" => NegotiatorKind, "V5" => AdaptiveKind, "V2E6311" => EconomicKind, "V2F6311" => RuleKind, _ => RecoveryKind
         },
         { Planning:true } => PlanningKind,
         _ => AccountingKind
@@ -57,12 +58,13 @@ public sealed class EntrepreneurController : IController
     public EntrepreneurController(ControllerSettings settings,string generation,string? marketStyle=null) : this(settings)
     {
         if (!IsEntrepreneur(generation)) throw new ArgumentException("Unknown V2 policy");
-        if (generation=="V5") Memory.Market=new(marketStyle??"standard");
-        else if (marketStyle!=null) throw new ArgumentException("Торговый стиль требует V5");
+        if (generation=="V6") Memory.Commerce=new();
+        if (generation is "V5" or "V6") Memory.Market=new(marketStyle??"standard");
+        else if (marketStyle!=null) throw new ArgumentException("Торговый стиль требует V5 или V6");
         if (generation!="V2") Memory.Economy=new()
         {
             Planning=generation=="V2P631",
-            Recovery=generation is "V5" or "V2R6311" or "V2E6311" or "V2F6311" ? new(generation) : null
+            Recovery=generation is "V6" or "V5" or "V2R6311" or "V2E6311" or "V2F6311" ? new(generation) : null
         };
     }
     private EntrepreneurController(EntrepreneurState saved)
@@ -77,13 +79,13 @@ public sealed class EntrepreneurController : IController
 
     public static EntrepreneurController Restore(ControllerCheckpoint c)
     {
-        if (c.Kind is not (Kind or PlanningKind or AccountingKind or RecoveryKind or EconomicKind or RuleKind or AdaptiveKind) || c.Version != StateVersion) throw new CheckpointException("UnknownControllerVersion");
+        if (c.Kind is not (Kind or PlanningKind or AccountingKind or RecoveryKind or EconomicKind or RuleKind or AdaptiveKind or NegotiatorKind) || c.Version != StateVersion) throw new CheckpointException("UnknownControllerVersion");
         try
         {
             var s = JsonSerializer.Deserialize<EntrepreneurState>(c.StateJson,SimulationJson.Options)
                 ?? throw new CheckpointException("EmptyControllerState");
             if (s.Settings.ActorId != c.Actor.Value || s.Step < 0 ||
-                (s.Active == null ? s.Step != 0 || s.Pending != null :
+                (s.Active == null ? s.Step != 0 || s.Pending != null && s.Memory.Commerce?.SideAction==null :
                     s.Step >= s.Active.Steps.Length || s.Active.Steps.Length > 24) ||
                 !c.PendingCommandIds.SequenceEqual(s.Pending == null ? Array.Empty<string>() : [s.Pending]) ||
                 s.Memory.Processes.Count > BusinessMemory.Limit || s.Memory.Sales.Count > BusinessMemory.Limit ||
@@ -91,7 +93,9 @@ public sealed class EntrepreneurController : IController
                 s.Memory.Failures.Count > 32 || s.Memory.Investments.Count > 16 || s.Memory.Proposals.Count > 32)
                 throw new CheckpointException("InvalidControllerState");
             var controller=new EntrepreneurController(s);
-            if (controller.PolicyKind!=c.Kind || (s.Memory.Market!=null)!=(c.Kind==AdaptiveKind) ||
+            if (controller.PolicyKind!=c.Kind || (s.Memory.Market!=null)!=(c.Kind is AdaptiveKind or NegotiatorKind) ||
+                (s.Memory.Commerce!=null)!=(c.Kind==NegotiatorKind) ||
+                s.Memory.Commerce is {} book && (!book.Valid() || book.SideAction!=null && s.Pending==null) ||
                 s.Memory.Market?.Valid()==false || s.Memory.Economy?.Valid()==false ||
                 s.Memory.Investments.Any(p=>(p.Evidence!=null)!=(s.Memory.Economy!=null)) ||
                 s.Active?.Project is {} active && (active.Evidence!=null)!=(s.Memory.Economy!=null))
@@ -104,9 +108,10 @@ public sealed class EntrepreneurController : IController
 
     public void CommandSubmitted(string commandId)
     {
-        if (state.Active == null || state.Pending != null) throw new InvalidOperationException("Unexpected controller submission");
+        if (state.Active == null && Memory.Commerce?.SideAction==null || state.Pending != null) throw new InvalidOperationException("Unexpected controller submission");
         state.Pending = commandId;
-        if (state.Active.Project?.Evidence is {} log && state.Step==state.Active.Steps.Length-1)
+        if (Memory.Commerce?.SideAction!=null) return;
+        if (state.Active!.Project?.Evidence is {} log && state.Step==state.Active.Steps.Length-1)
             log.Submitted=Memory.ReceiptTick;
     }
 
@@ -118,8 +123,13 @@ public sealed class EntrepreneurController : IController
         if (state.Pending is not {} id) return true;
         var result = feedback.FirstOrDefault(r => r.CommandId == id);
         if (result == null) return false;
-        var plan = state.Active!;
         state.Pending = null;
+        if (Memory.Commerce is {SideAction:not null} book)
+        {
+            book.Acknowledge(o,result);
+            return true;
+        }
+        var plan = state.Active!;
         Memory.Market?.Feedback(o,plan,state.Step,result.Status!=ResultStatus.Rejected);
         if (result.Status == ResultStatus.Rejected)
         {
@@ -170,6 +180,21 @@ public sealed class EntrepreneurController : IController
         Memory.Observe(o);
         if (!Feedback(o,ownResults)) return Wait("AwaitingValidation");
         Memory.ConfirmDelivery(o);
+        if (Memory.Commerce is {} book && o.Retail is {Cards.IsDefault:false})
+        {
+            book.Observe(o);
+            if (Broker.Next(o,state.Settings,Memory,state.Active!=null) is {} action)
+            {
+                book.SideAction=action;
+                return new(action.Kind.ToString(),action.TradeReason.ToString(),[action]);
+            }
+            if (state.Active==null && (o.OwnDeliveryContracts.Any(d=>d.Supplier==Actor && d.ClosedTick==null &&
+                    (d.Packed>0 || o.Enterprises.Any(e=>!e.Workshops.IsDefault && e.Workshops.Any(w=>w.BatchId>0 &&
+                        o.Map.Recipes.Any(r=>r.Id==w.RecipeId && r.OutputItem==d.ItemId))))) ||
+                o.Negotiations.Any(n=>n.Status==NegotiationStatus.Proposed && n.Current.Terms.Seller==Actor &&
+                    n.Current.ProposedBy==Actor && o.Tick-n.Current.Tick<=2*state.Settings.DecisionIntervalTicks)))
+                return Wait("PreparingDelivery");
+        }
         if (o.Participant.Busy || o.Inventories.First(i => i.Id == o.Participant.InventoryId).Stock.Any(s => s.Reserved > 0))
             return Wait("ActiveJobOrSaleHold");
         var stats=Memory.Economy?.Stats;
@@ -248,6 +273,12 @@ public sealed class EntrepreneurController : IController
             return new("Idle",state.LastWait,[],record,Candidates:record?scores:null) { Business=record?choice.Details:null };
         }
         state.LastWait = "";
+        if (choice.Steps[0] is {Kind:ActionKind.ProposeTrade,Terms:{} offer})
+        {
+            Memory.Commerce!.Requested(view,offer,choice.Details);
+            Memory.Commerce.SideAction=choice.Steps[0];
+            return new(choice.Goal,choice.Details.Constraint,[choice.Steps[0]],Candidates:scores) {Business=choice.Details};
+        }
         Memory.Market?.Selected(view,choice);
         Memory.Started(choice,view);
         if (choice.Details.Stalled>=view.CrisisTicks) Memory.Attempt(choice.Details.Workshop);

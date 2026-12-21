@@ -54,6 +54,7 @@ public sealed partial class SimulationEngine
         if (!EconomyRules.FreeTrade) RequireIdle(actor);
         RequireActionLocation(actor,command.Action);
         string item=command.Action.ItemId;long quantity=command.Action.Quantity;
+        RequireUncommitted(actor.Id,item);
         var rule=Content.Imports.SingleOrDefault(r=>r.ItemId==item)??throw new RuleViolation("NotAvailable");
         if(quantity<=0||quantity>_imports[item].Remaining)throw new RuleViolation("ImportStockUnavailable");
         long price = ImportPrice(rule, Tick);

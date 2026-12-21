@@ -17,7 +17,7 @@ internal sealed class RecoveryState(string mode)
     public long Postponed { get; set; }
     public long Started { get; set; }
     public long Abandoned { get; set; }
-    internal bool Valid() => Mode is "V2E6311" or "V2F6311" or "V2R6311" or "V5" &&
+    internal bool Valid() => Mode is "V2E6311" or "V2F6311" or "V2R6311" or "V5" or "V6" &&
         (Deferred==null || Deferred.Since>=0 && Deferred.Due>=Deferred.Since && !string.IsNullOrEmpty(Deferred.Key)) &&
         Evaluations>=0 && Postponed>=0 && Started>=0 && Abandoned>=0;
 }

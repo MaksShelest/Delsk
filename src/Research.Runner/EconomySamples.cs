@@ -11,6 +11,7 @@ using Simulation.Hosting;
 internal sealed class EconomySamples
 {
     private readonly string _path;
+    private readonly string? _commerce;
     private readonly GameSession _session;
     private readonly long? _measurementTick;
     private JsonElement? _measurement;
@@ -43,6 +44,14 @@ internal sealed class EconomySamples
         Directory.CreateDirectory(directory);
         _path = Path.Combine(directory, "economy-samples.jsonl");
         _session = session;
+        var scenario=session.Engine.Configuration();
+        if (scenario.Economy?.CommerceVersion==1)
+        {
+            _commerce=Path.Combine(directory,"commerce.jsonl");
+            var roster=scenario.StartingSpecializationRoster?.ToDictionary(r=>r.ActorId,r=>r.IndustryId);
+            // При восстановлении первый проход читает журнал с начала, как и счётчики лавки.
+            File.WriteAllText(_commerce,JsonSerializer.Serialize(new {Version=1,Roster=roster},SimulationJson.Options)+"\n");
+        }
         _measurementTick = measurementTick;
         if (File.Exists(_path)) File.Delete(_path);
         if (!session.Engine.WaitingForBallots) Write();
@@ -83,6 +92,15 @@ internal sealed class EconomySamples
         var city = _session.Engine.PublicEconomy();
         var events = _session.Engine.EventsSince(_sequence).ToArray();
         if (events.Length > 0) _sequence = events[^1].Sequence;
+        if (_commerce!=null)
+        {
+            var rows=new StringBuilder();
+            foreach (var e in events)
+                if (e.Negotiation!=null || e.Type is "ProductCardChanged" or "DeliveryPacked" or "DeliveryUnloading"
+                    or "DeliveryReceived" or "DeliveryTax" or "DeliveryExpired" or "ShopPurchase" or "GoodsCollected")
+                    rows.AppendLine(JsonSerializer.Serialize(e,SimulationJson.Options));
+            if (rows.Length>0) File.AppendAllText(_commerce,rows.ToString());
+        }
         foreach (var item in events)
         {
             switch(item.Type)

@@ -12,7 +12,8 @@ public record DeliveryContractView(long Id, long BuyOfferId, long CapitalOfferId
     long BondMinor, string CapacityHold, long CreatedTick, long DeadlineTick,
     long DeliveredQuantity = 0, long UnfulfilledQuantity = 0, long PaidMinor = 0, long RefundedMinor = 0,
     long FineMinor = 0, long BondReturnedMinor = 0, string Status = "Active", long? ClosedTick = null, long PreparedQuantity = 0, long InTransitQuantity = 0,long NegotiationId=0,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool CapacityForecast=false)
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool CapacityForecast=false,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] long Packed=0)
 {
     public long RemainingQuantity => ClosedTick is null ? checked(Quantity - DeliveredQuantity) : 0;
     public long UnprovidedQuantity => checked(RemainingQuantity - PreparedQuantity - InTransitQuantity);

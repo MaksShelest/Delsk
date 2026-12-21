@@ -82,6 +82,10 @@
 <div class="form-grid"><label class="inline"><input type="checkbox" id="generation-pair">Парное сравнение</label>
 <label>Сравнить<select id="generation-arms"></select></label></div>
 <p class="muted" id="generation-help">Индивидуальный выбор сохраняет настройки поведения. Гибрид и классические политики производства работают с V1.</p>
+<div id="commerce-settings" hidden>
+<label class="inline"><input id="commerce-direct" type="checkbox" checked>Прямые переговоры V6</label>
+<label class="inline"><input id="commerce-preorders" type="checkbox" checked>Предзаказы с доставкой</label>
+<p class="muted">Участники V6 сохраняют каталог при отключении переговоров. Для договоров поставки включите оба параметра.</p></div>
 <div id="generation-actors" class="form-grid"></div></div>
 <div id="actor-editor"></div>
 </details>
@@ -179,11 +183,32 @@
 </div>
 <progress id="export-progress" hidden max="100"></progress>
 <p role="status" id="analysis-status"></p><textarea id="analysis-text" aria-label="Текст отчёта" readonly hidden></textarea></details>
-<div class="tabs" id="detail-tabs"><button data-tab="overview" class="active">Обзор</button><button data-tab="hiring" hidden>Сводка найма</button><button data-tab="analysis">Экономика</button><button data-tab="npc">Участники</button><button data-tab="neural">Работа нейросети</button><button data-tab="journal">Журналы</button><button data-tab="diagnostics">Диагностика</button><button data-tab="runs">Прогоны</button><button data-tab="world">Мир</button><button data-tab="files">Файлы и экспорт</button></div>
+<div class="tabs" id="detail-tabs"><button data-tab="overview" class="active">Обзор</button><button data-tab="hiring" hidden>Сводка найма</button><button data-tab="analysis">Экономика</button><button data-tab="npc">Участники</button><button data-tab="talks">Переговоры</button><button data-tab="neural">Работа нейросети</button><button data-tab="journal">Журналы</button><button data-tab="diagnostics">Диагностика</button><button data-tab="runs">Прогоны</button><button data-tab="world">Мир</button><button data-tab="files">Файлы и экспорт</button></div>
 <div id="detail-hiring" class="panel detail-panel" hidden><div id="hiring-report"></div><button id="hiring-download" hidden>Скачать журнал решений</button></div>
 <div id="detail-overview" class="panel detail-panel"><h2>Выбранная попытка</h2><div id="result-overview"></div></div>
 <div id="detail-runs" class="panel detail-panel" hidden><div id="runs"></div><div class="button-row"><button id="runs-prev">←</button><span id="runs-page"></span><button id="runs-next">→</button></div></div>
 <div id="detail-world" class="panel detail-panel" hidden><p id="world-context"></p><button type="button" id="world-inspection">Исследовать выбранную попытку в 3D</button><p id="world-no-frames" hidden>У выбранной попытки пока нет записанного кадра или контрольной точки.</p><div id="world-frames"><div class="toolbar"><label id="world-point-label" class="inline" hidden>Контрольная точка<select id="world-point"></select></label><button id="step-back">←</button><button id="play-frames">Воспроизвести</button><button id="step-next">→</button><label class="inline">Шаг<input id="world-tick" type="number" min="0" value="0"></label><button id="open-tick">Открыть</button><span id="frame-hash" class="muted mono"></span></div><input id="world-slider" type="range" min="0" max="120" value="0" aria-label="Шаг мира"><canvas id="world-canvas" width="1050" height="650" aria-label="Карта записанного мира"></canvas><div class="legend">● Участники · зелёный: ресурсы · серый: дороги · песочный: производство · фиолетовый: торговля · бирюзовый: город</div><div id="world-actors"></div></div></div>
+<div id="detail-talks" class="panel detail-panel" hidden>
+<div class="section-title"><div><h2>Переговоры</h2><p>Реплики составлены по действиям участников. Сводка и связи охватывают весь мир. Фильтры применяются к диалогам.</p></div>
+<label class="inline"><input id="talk-follow" type="checkbox" checked>Обновлять</label></div>
+<div class="metric-grid" id="talk-summary"></div>
+<details><summary>Торговые связи мира</summary><div id="talk-links"></div></details>
+<div class="filter-grid">
+<label>Участник №<input id="talk-actor" type="number" min="1"></label>
+<label>Контрагент №<input id="talk-peer" type="number" min="1"></label>
+<label>Отрасль<select id="talk-industry"><option value="">Все</option></select></label>
+<label>Товар<select id="talk-item"><option value="">Все</option></select></label>
+<label>Статус<select id="talk-status"><option value="">Все</option><option value="active">Активные</option>
+<option value="closed">Завершённые</option><option value="Rejected">Отказы</option>
+<option value="Fulfilled">Исполненные</option><option value="Breached">Нарушения</option>
+<option value="Withdrawn">Отзывы</option><option value="Expired">Без ответа</option></select></label>
+<label>С тика<input id="talk-from" type="number" min="0"></label>
+<label>По тик<input id="talk-to" type="number" min="0"></label>
+<label>Режим<select id="talk-view"><option value="dialogue">Диалог</option><option value="raw">Технические подробности</option></select></label>
+</div>
+<div class="toolbar"><button id="talk-search">Показать</button><button id="talk-prev">← Назад</button>
+<span id="talk-count" role="status"></span><button id="talk-next">Вперёд →</button></div>
+<div id="talk-rows"></div></div>
 <div id="detail-neural" class="panel detail-panel" hidden>
 <div class="section-title"><h2>Работа нейросети</h2><button id="nn-read">Обновить</button></div>
 <p class="muted" id="nn-source"></p>
@@ -256,4 +281,4 @@
 <div id="rs-diagnostics"></div></article>
 </section>
 <section id="page-models" class="page" hidden><div class="page-title"><div><span class="eyebrow">МОДЕЛИ И ПОДКЛЮЧЕНИЯ</span><h1>Настройки лаборатории</h1><p>Профили экономики и подключения локальных моделей.</p></div><button type="button" data-page="profiles">Профили экономики</button></div><div class="panel"><h2>Нейросети и подключения</h2><p>Здесь сохраняются профили Ollama. Совместимый с OpenAI локальный сервер задаётся при создании опыта «Экономика города».</p><div class="form-grid"><label>Название профиля<input id="model-name" value="Локальная модель"></label><label>Адрес Ollama<input id="model-endpoint" value="http://127.0.0.1:11434/"></label><label>Имя модели<input id="model-tag" value="qwen3.5:4b" list="installed-models"><datalist id="installed-models"></datalist></label><label>Таймаут запроса, секунд<input id="model-timeout" type="number" min="1" max="120" value="30"></label></div><div class="toolbar"><button id="scan-models">Показать установленные</button><button id="save-model" class="primary">Сохранить профиль</button></div><p id="model-status" class="muted"></p></div><div id="model-profiles" class="cards"></div></section>
-<footer>Delsk · исследовательское пространство <span>Все игровые правила выполняет C# Simulation.Core</span></footer></main></div><script src="/research_lab.js"></script><script src="/research_lab_eta.js"></script><script src="/research_lab_industries.js"></script><script src="/research_lab_policies.js"></script><script src="/research_lab_design.js"></script><script src="/research_lab_actor.js"></script><script src="/research_lab_science.js"></script><script src="/research_lab_automation.js"></script></body></html>
+<footer>Delsk · исследовательское пространство <span>Все игровые правила выполняет C# Simulation.Core</span></footer></main></div><script src="/research_lab.js"></script><script src="/research_lab_eta.js"></script><script src="/research_lab_industries.js"></script><script src="/research_lab_policies.js"></script><script src="/research_lab_design.js"></script><script src="/research_lab_actor.js"></script><script src="/research_lab_science.js"></script><script src="/research_lab_commerce.js"></script><script src="/research_lab_automation.js"></script></body></html>

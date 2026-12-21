@@ -296,3 +296,10 @@ main>header{height:auto;min-height:64px;padding-block:10px;flex-wrap:wrap;backgr
 #parallel details{margin-top:16px}
 #parallel summary{cursor:pointer;padding:9px 0}
 @media(max-width:860px){.nn-layout,.nn-columns.both{grid-template-columns:1fr}#nn-list{max-height:188px}}
+
+#detail-talks .filter-grid{margin:1rem 0}
+#talk-rows .talk{padding:1rem 0;border-top:1px solid #71819755}
+.talk-line{display:grid;grid-template-columns:5rem 3rem 1fr;gap:.45rem;margin:.5rem 0}
+.talk small{opacity:.82}
+.talk pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:28rem;overflow:auto}
+@media(max-width:600px){.talk-line{grid-template-columns:auto 1fr}.talk-line span{grid-column:1/-1}}

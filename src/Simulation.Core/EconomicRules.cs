@@ -25,7 +25,8 @@ public sealed record EconomicRules(long PlayerWageStepMinor = 100, int Reservati
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] EnterpriseSupplyRules? EnterpriseSupply=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] CityDemandRules? CityDemand=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool FreeTrade=false,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IndustrialRules? Industry=null)
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IndustrialRules? Industry=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] int CommerceVersion=0)
 {
     public long ReservationFee(long price) => checked((long)(((Int128)price * ReservationFeeBasisPoints + 9999) / 10000));
     public void Validate()
@@ -42,6 +43,7 @@ public sealed record EconomicRules(long PlayerWageStepMinor = 100, int Reservati
         Billing?.Validate();if(Billing is not null&&(Roads is null||Fleet is null||!Fleet.Models.All(m=>Billing.ClassFactors.ContainsKey(m.Id))))throw new ArgumentException("Billing requires roads");
         Storage?.Validate();Demolition?.Validate();Workshops?.Validate();Development?.Validate();
         (Negotiations??new()).Validate();
+        if (CommerceVersion is <0 or >1 || CommerceVersion!=0 && !FreeTrade) throw new ArgumentException("Invalid commerce version");
         (City ?? new()).Validate(); (Handling ?? new()).Validate();
         if (PlayerWageStepMinor is < 1 or > 10000 || ReservationFeeBasisPoints is < 0 or > 10000 || WageAttractionExponent is < 1 or > 5)
             throw new ArgumentException("Invalid economy wage step, reservation fee or attraction exponent");

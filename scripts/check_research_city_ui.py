@@ -204,8 +204,19 @@ def check(page, lab, out, live):
     assert page.input_value('#generation-arms')=='recovery'
     page.select_option('#generation-arms','adaptive')
     assert {'path':'npc.generation','values':['V2R6311','V5']} in plan()['factors']
+    page.select_option('#generation-arms','negotiator')
+    assert {'path':'npc.generation','values':['V5','V6']} in plan()['factors']
+    assert plan()['commerce']==dict(direct=True,preorders=True)
+    page.click('#all-negotiators')
+    page.uncheck('#commerce-preorders')
+    assert set(plan()['generations'].values())=={'V6'}
+    assert plan()['commerce']==dict(direct=True,preorders=False)
+    assert page.evaluate('()=>setCityForm(buildCityPlan())')
+    assert not page.is_checked('#commerce-preorders')
+    page.check('#commerce-preorders')
     page.select_option('#generation-arms','classic')
     page.click('#all-adaptive')
+    assert 'commerce' not in plan()
     page.select_option('[data-market="2"]','conservative')
     assert plan()['marketStyles']=={'2':'conservative'}
     assert page.evaluate('()=>setCityForm(buildCityPlan())')

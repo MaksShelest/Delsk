@@ -14,6 +14,7 @@ public sealed partial class SimulationEngine
         var old = enterprise.SupplyPlans.FirstOrDefault(p => p.ItemId == action.ItemId);
         if (action.Enabled)
         {
+            RequireUncommitted(actor.Id,action.ItemId);
             RequireTradingAccess(actor.Id);
             if (DemolitionInventory(enterprise.Input)) throw new RuleViolation("PreparingDemolition");
             if (!ProductionUses(enterprise, action.ItemId)) throw new RuleViolation("IncompatibleRecipe");

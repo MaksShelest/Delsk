@@ -60,7 +60,7 @@ def make_server(lab, port=8765, *, installed=False, client=None):
     assets = {'/'+name:(ROOT/'scripts'/name).read_bytes() for name in (
         'research_lab.html','research_lab.css','research_lab.js','research_lab_science.js',
         'research_lab_actor.js','research_lab_design.js','research_lab_automation.js',
-        'research_lab_eta.js','research_lab_policies.js','research_lab_industries.js')}
+        'research_lab_commerce.js','research_lab_eta.js','research_lab_policies.js','research_lab_industries.js')}
     gate = threading.Lock()
     operations = 0
     next_client = dict(client or {})
@@ -122,15 +122,18 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                     exports[key] = 'Подготовка данных'
 
             def progress(stage):
+                nonlocal archive
                 if archive:
                     with export_lock:
-                        exports[key] = stage
+                        if stage is None:
+                            exports.pop(key, None)
+                            archive = False
+                        else:
+                            exports[key] = stage
             try:
                 return self.build_analysis(path, q, progress)
             finally:
-                if archive:
-                    with export_lock:
-                        exports.pop(key, None)
+                progress(None)
 
         def build_analysis(self, path, q, progress):
             from research_analysis import InvalidSelection, PackageError, capture, diagnostic
@@ -176,6 +179,8 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                     self.send_header('Content-Length', str(length))
                     self.send_header('X-Delsk-Export', json.dumps(header))
                     stage = 'transfer'
+                    # Снимок уже сформирован. Следующая выгрузка не зависит от передачи этого файла.
+                    progress(None)
                     self.end_headers()
                     shutil.copyfileobj(stream, self.wfile)
             except Exception as error:
@@ -227,7 +232,7 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                 html = assets['/research_lab.html'].decode().replace('__TOKEN__', token).replace('__INSTANCE__', instance)
                 return self.send(200, html.encode('utf-8'), 'text/html; charset=utf-8')
             if path in ('/research_lab.css','/research_lab.js','/research_lab_science.js','/research_lab_actor.js','/research_lab_design.js','/research_lab_automation.js',
-                         '/research_lab_eta.js','/research_lab_policies.js','/research_lab_industries.js'):
+                         '/research_lab_commerce.js','/research_lab_eta.js','/research_lab_policies.js','/research_lab_industries.js'):
                 if self.headers.get('Host')!=f'127.0.0.1:{self.server.server_port}':return self.send(403,{'error':'Use loopback'})
                 return self.send(200,assets[path],'text/css; charset=utf-8' if path.endswith('.css') else 'text/javascript; charset=utf-8')
             if not self.authorized():
@@ -236,6 +241,9 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                 q={k:v[0] for k,v in parse_qs(urlsplit(self.path).query).items()}
                 if path in ('/api/analysis', '/api/analysis.zip', '/api/economy.zip', '/api/analysis/progress', '/api/analysis/status'):
                     return self.analysis(path, q)
+                if path=='/api/commerce':
+                    from research_commerce import journal
+                    return self.send(200,journal(lab,q))
                 if path in ('/api/automation/world','/api/automation/log'):
                     from research_automation import world, journal
                     return self.send(200,(world if path.endswith('/world') else journal)(lab,q))

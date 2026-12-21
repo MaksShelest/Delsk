@@ -10,9 +10,11 @@ public sealed partial class SimulationEngine
         if (d.CreatedTick>=Tick || d.ClosedTick is not null || Tick > d.DeadlineTick) throw new RuleViolation("ContractClosed");
         RequireIdle(actor);
         RequireActionLocation(actor, c.Action);
-        if (c.Action.Quantity <= 0 || c.Action.Quantity > d.UnprovidedQuantity) throw new RuleViolation("InvalidQuantity");
-        RequireProvincialSale(actor.Id, d.ItemId, c.Action.Quantity);
-        BeginTransfer(actor,c,actor.Inventory,d.DestinationInventory?.Value??0,d.ItemId,c.Action.Quantity,"Delivery",d.Id);
+        if (c.Action.Quantity<=0 || (d.Packed>0 ? c.Action.Quantity!=d.Packed : c.Action.Quantity>d.UnprovidedQuantity))
+            throw new RuleViolation("InvalidQuantity");
+        if (d.Packed==0) RequireProvincialSale(actor.Id,d.ItemId,c.Action.Quantity);
+        BeginTransfer(actor,c,actor.Inventory,d.DestinationInventory?.Value??0,d.ItemId,c.Action.Quantity,"Delivery",d.Id,d.Packed);
+        if (LiveMarket) Emit("DeliveryUnloading",actor.Id,d.Id,d.ItemId,c.Action.Quantity);
     }
     private void ReceiveDelivery(int index, long sourceInventory, long q, bool inTransit,
         LogisticsState? logistics, string? command = null, string? preparedHold = null,string? cargoHold=null,long serviceReturnInventory=0,string? serviceReturnHold=null)
@@ -36,11 +38,14 @@ public sealed partial class SimulationEngine
         if (d.DestinationInventory is { } inventory){if(d.CapacityForecast)excess=ReceiveForecast(tx,inventory.Value,d.ItemId,q,$"delivery:{d.Id}");else tx.ReceiveReservedCapacity(inventory.Value, d.CapacityHold, d.ItemId, q);}
         if (logistics is not null) tx.ReleaseCapacityVolume(logistics.Trip!.Freight!.GoodsSource.Value, logistics.Trip.ReturnHold,d.ItemId,q);
         if(serviceReturnHold is not null)tx.ReleaseCapacityVolume(serviceReturnInventory,serviceReturnHold,d.ItemId,q);
+        long taxBefore=_economy.CollectedTax;
         tx.Pay(d.EscrowAccount.Value, _actors[supplier].Account, payment, "DeliveryPayment");
         if (complete && d.BondMinor > 0) tx.Pay(d.BondAccount.Value, _actors[supplier].Account, d.BondMinor, "DeliveryBondReturn");
         tx.Commit(); _deliveryContracts[index] = next; _flows[d.ItemId].Exported = exported;
         if(d.DestinationInventory is {} received)ForecastReceived(received.Value,d.ItemId,excess);
         Emit("DeliveryReceived", supplier, d.Id, d.ItemId, q, payment, next.Status, command);
+        if (LiveMarket && d.NegotiationId!=0)
+            Emit("DeliveryTax",supplier,d.Id,d.ItemId,money:_economy.CollectedTax-taxBefore);
     }
     private void ExpireDelivery()
     {
@@ -52,8 +57,9 @@ public sealed partial class SimulationEngine
             long remainder = d.RemainingQuantity, refund = checked(remainder * d.UnitPriceMinor);
             long fine = DeliveryFine(refund, Delivery.FineBasisPoints), returned = checked(d.BondMinor - fine);
             var next = d with { UnfulfilledQuantity = remainder, RefundedMinor = refund, FineMinor = fine,
-                BondReturnedMinor = returned, PreparedQuantity = 0, InTransitQuantity = 0, Status = "Expired", ClosedTick = Tick };
+                BondReturnedMinor = returned, Packed=0, PreparedQuantity = 0, InTransitQuantity = 0, Status = "Expired", ClosedTick = Tick };
             var tx = _economy.Begin(Tick);
+            if (d.Packed>0) tx.ReleaseStock(_actors[d.Supplier.Value].Inventory,Parcel(d.Id));
             tx.Pay(d.EscrowAccount.Value, d.BuyerAccount.Value, refund, "DeliveryRefund");
             if (fine > 0) tx.Pay(d.BondAccount.Value, d.Buyer is null ? _capitalCompensation : d.BuyerAccount.Value, fine, "DeliveryFine");
             if (returned > 0) tx.Pay(d.BondAccount.Value, _actors[d.Supplier.Value].Account, returned, "DeliveryBondReturn");

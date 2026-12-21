@@ -37,6 +37,12 @@ internal static class AutonomousRun
             {
                 if (config.ResearchActors?.Any(a => a.ActorId == n.ActorId && a.Template == "Medium+LLM") == true)
                     throw new ArgumentException("Hybrid V1 requires the classic controller");
+                if (generation=="V6")
+                {
+                    if (scenario.Economy?.CommerceVersion!=1) throw new ArgumentException("Для V6 включите commerceVersion=1");
+                    if (config.Commerce is {} market)
+                        n=n with {NegotiationsEnabled=market.Direct,FutureContractsEnabled=market.Preorders};
+                }
                 return new EntrepreneurController(n,generation!,config.MarketStyles?.GetValueOrDefault(n.ActorId));
             }
             var classic = new AlgorithmicController(n, AlgorithmicController.RuntimeSeed(scenario.Seed, n.ActorId),
