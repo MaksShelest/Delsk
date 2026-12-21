@@ -709,6 +709,8 @@ def economic_package(s, stream, progress=lambda stage: None):
         if analysis.get('trading'):
             table('market-snapshot', [analysis['trading']])
         if sectors := analysis.get('sectors'):
+            if overview := sectors.get('marketSummary'):
+                table('market-summary', [overview])
             if receipts := sectors.get('receipts'):
                 table('market-pairs', receipts['links'], ['seller','buyer','item','source','destination','purchases','units','minor','collected','fulfilled'])
             table('industries', sectors['rows'])

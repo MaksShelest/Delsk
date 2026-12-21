@@ -9,7 +9,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
 from research_catalog import BASIC, IDS
 from research_lab import ROOT, expand, read, write
 from research_lab_presets import new_lab_plan
-from research_trading import Receipts, snapshot, trading_tables
+from research_trading import Receipts, market_summary, snapshot, trading_tables
 
 
 class AdaptiveMarketTests(unittest.TestCase):
@@ -63,6 +63,20 @@ class AdaptiveMarketTests(unittest.TestCase):
         event('GoodsCollected',2)
         self.assertEqual((1,1,420,3),tuple(totals()[k] for k in ('fulfilled','purchases','minor','collected')))
         self.assertFalse(receipts.pending)
+
+    def test_shelf_exposure_requires_an_observed_window(self):
+        receipts=Receipts().report({})
+        result=market_summary(receipts,0,{})
+        self.assertNotIn('emptyPct',result)
+        self.assertIsNone(result['sharePct'])
+        market=dict(interval=50,fromExclusive=200,counts=[
+            dict(goal='ShelfSample',stage='Stock',count=3),dict(goal='ShelfSample',stage='Empty',count=1)])
+        diag=dict(shops=[dict(shelves=[dict(shelf=dict(open=True),units=3)])],market=market)
+        result=market_summary(receipts,100,diag)
+        self.assertEqual((25,50,1,3),tuple(result[k] for k in ('emptyPct','emptyShelfTicks','stocked','units')))
+        self.assertIn('t200',trading_tables(summary=result)[0]['note'])
+        market['omitted']=1
+        self.assertNotIn('emptyPct',market_summary(receipts,100,diag))
 
     def test_missing_counter_is_not_zero(self):
         self.assertFalse(trading_tables(snapshot(dict(tick=30))))

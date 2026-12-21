@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 from statistics import median
 
 from research_catalog import BASIC, INDUSTRIES, IDS, LEGACY
-from research_trading import Receipts, trading_tables
+from research_trading import Receipts, market_summary, trading_tables
 
 CHANNEL = {'CapitalSaleSettled': 'capitalSales', 'ProvincialOutputPurchased': 'regional',
            'ResidentPurchase': 'residents', 'MunicipalFood': 'municipal',
@@ -144,8 +144,11 @@ class Sectors:
                 **{k:sum_of(k) for k in ('capitalMinor','operatingMinor','importMinor','investmentMinor','cashSupportMinor',
                                           'goodsSupportMinor','machineUnits','lessSupportMinor')}))
         links=[dict(seller=a,buyer=b,paidMinor=v) for (a,b),v in sorted(self.links.items())]
+        receipts=self.trading.report(self.start)
+        sales=sum(s['salesMinor'] for s in sectors)+sum(self.unknown.values())
         return dict(version=1, tick=tick, rows=sectors, owners=owners, imports=dict(self.by_item), links=links,
-                    otherSales=dict(self.unknown), receipts=self.trading.report(self.start), market=diag.get('market'))
+                    otherSales=dict(self.unknown), receipts=receipts, market=diag.get('market'),
+                    marketSummary=market_summary(receipts, sales, diag))
 
 
 def tables(result):
@@ -192,4 +195,5 @@ def tables(result):
             sections.append(dict(title='Лавки и закупки · выбор действий', headers=['Действие','Кандидаты','Выбрано','Условия и отказы'],
                 rows=funnel, note=f"V2–V5 после t{market['fromExclusive']}. Один выбор может потребовать нескольких команд. "
                     f"Пропущено наблюдений при достижении лимита {market['omitted']}."))
-    return sections+trading_tables(receipts=result.get("receipts"), traders=(market or {}).get("traders"))
+    return sections+trading_tables(receipts=result.get("receipts"), traders=(market or {}).get("traders"),
+                                   summary=result.get("marketSummary"))
