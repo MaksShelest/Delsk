@@ -43,7 +43,7 @@
 <div class="form-grid" id="main-policies"><label>Экономическая модель<select id="city-profile"></select></label>
 <label>Интеллект NPC<select id="generation-main"></select></label><label>Карта мира<select id="city-map"></select></label></div>
 <p class="muted" id="generation-summary" aria-live="polite"></p>
-<details class="person" id="industry-options"><summary>Отрасли промышленности · <span id="industry-count"></span></summary>
+<details class="person" id="industry-options"><summary>Отрасли промышленности <span id="industry-count"></span></summary>
 <div class="npc-block"><p>Отметьте доступные стартовые специализации. Позднее можно строить предприятия любой отрасли.</p>
 <div class="actions"><button type="button" class="quiet" id="industry-all">Выбрать все</button><button type="button" class="quiet" id="industry-base">Базовые четыре</button></div>
 <div class="form-grid" id="industry-list"></div>
@@ -62,8 +62,8 @@
 <div class="npc-block"><div class="form-grid">
 <label>Распределение<select id="opening-mode"><option value="economic">Экономический выбор</option><option value="balanced">Сбалансированное</option><option value="random">Случайное по seed</option><option value="manual">Ручные назначения</option></select></label>
 <label>Предел помощи, %<input type="number" id="opening-cap" value="120" min="100" max="120" step="1"></label>
-<label><input type="checkbox" id="opening-bonus" checked> Дополнительное сырьё</label>
-<label><input type="checkbox" id="opening-pin"> Задать отрасль №1 вручную</label>
+<label class="inline"><input type="checkbox" id="opening-bonus" checked> Дополнительное сырьё</label>
+<label class="inline"><input type="checkbox" id="opening-pin"> Задать отрасль №1 вручную</label>
 </div><p>Назначения в карточках участников имеют приоритет. Помощь зависит от числа конкурентов после окончательного выбора. Первый вариант и первый seed можно проверить до запуска.</p>
 <div id="manual-roster" class="form-grid"></div>
 <div class="actions"><button type="button" id="opening-preview">Показать состав</button><button type="button" id="opening-freeze" disabled>Зафиксировать состав</button></div>

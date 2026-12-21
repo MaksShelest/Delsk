@@ -59,8 +59,11 @@ function initIndustries(){
  $('industry-list').oninput=()=>selectIndustries([...$('industry-list').querySelectorAll('input:checked')].map(e=>e.value));
  $('manual-roster').oninput=e=>{manual[e.target.dataset.assignment]=e.target.value;};
 }
+function hasOpening(){
+ return industrial()||['real-economy-v1-4','real-economy-v1-5','real-economy-v1-6','real-economy-v1-7','real-economy-v1-8'].includes(cityBase());
+}
 function refreshOpening(){
- const active=['real-economy-v1-4','real-economy-v1-5','real-economy-v1-6','real-economy-v1-7','real-economy-v1-8','real-economy-v1-9'].includes(cityBase())&&$('city-profile').value!=='historical';
+ const active=hasOpening();
  $('opening-options').hidden=!active;
  $('opening-cap').disabled=!$('opening-bonus').checked;
  $('opening-status').textContent=frozenIndustries.length&&$('opening-mode').value!=='manual'?' · состав закреплён':'';
@@ -84,7 +87,7 @@ $('opening-preview').onclick=async()=>{
   if(JSON.stringify(plan)!==JSON.stringify(buildCityPlan()))return;
   lastOpening=rows.map(r=>r.industryId);
   const grid=document.createElement('table');
-  for(const cells of [['№','Отрасль','Соперников','Помощь','Материалы и сырьё','Порядок'],...rows.map(r=>[
+  for(const cells of [['№','Отрасль','Соперники','Помощь','Материалы и сырьё','Порядок'],...rows.map(r=>[
    r.actorId,industryLabel(r.industryId),r.competitors,r.percent+'%',kitText(r.kit)||'+'+r.extraUnits+' '+r.item,
    r.decision?.order??'вручную'])]){
    const tr=grid.insertRow();

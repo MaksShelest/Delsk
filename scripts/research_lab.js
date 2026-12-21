@@ -1827,7 +1827,7 @@ function buildCityPlan(){
  plan.timeoutSeconds=activeLimit();
  if($('city-profile').value==='custom')plan.economyName=profileLabel('custom');
  if(!historical)plan.startingIndustry=$('city-industry').value;
- if(!historical&&['real-economy-v1-4','real-economy-v1-5','real-economy-v1-6','real-economy-v1-7','real-economy-v1-8','real-economy-v1-9'].includes(plan.economy))plan.opening=openingSettings();
+ if(!historical&&hasOpening())plan.opening=openingSettings();
  const interval=$('city-inspection-interval').value;
  if(interval!=='')plan.inspectionInterval=integer(interval,1,ticks,'Интервал точек 3D');
  const recovery=$('city-recovery-interval');
