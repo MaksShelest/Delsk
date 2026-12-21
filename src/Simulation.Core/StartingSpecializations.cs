@@ -60,6 +60,10 @@ public static partial class StartingSpecializations
             Catalog.Where(d=>rules.Available==null || rules.Available.Contains(d.IndustryId)) : Directions;
     }
 
+    // Снятая стартовая отметка не запрещает последующее производство или торговлю.
+    public static bool StarterProduct(string item,bool industrial) =>
+        (industrial ? Catalog : Directions).Any(d=>d.OutputItem==item);
+
     public static bool IsDirection(string? industry) =>
         industry is not null && Directions.Any(d => d.IndustryId == industry);
 
