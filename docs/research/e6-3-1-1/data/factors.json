@@ -1,0 +1,1592 @@
+{
+  "TB": {
+    "operatingCash": 545115,
+    "capital": 1065172,
+    "sales": 843759,
+    "investment": 469000,
+    "imports": 54245,
+    "machineUnits": 1624,
+    "transportCycles": 134,
+    "output": 3833,
+    "industry": {
+      "dairy": 310365,
+      "food": 60707,
+      "materials": 70037,
+      "woodworking": 104006
+    },
+    "importsByOwner": {
+      "(1, 'plank')": 6109,
+      "(4, 'plank')": 5844,
+      "(7, 'plank')": 2192,
+      "(2, 'plank')": 2359,
+      "(3, 'plank')": 4900,
+      "(3, 'gravel')": 732,
+      "(1, 'lubricant')": 956,
+      "(1, 'spare')": 3940,
+      "(1, 'gravel')": 774,
+      "(7, 'gravel')": 774,
+      "(4, 'spare')": 5800,
+      "(1, 'box')": 848,
+      "(1, 'steel')": 5348,
+      "(4, 'gravel')": 762,
+      "(4, 'lubricant')": 1196,
+      "(4, 'steel')": 5758,
+      "(4, 'box')": 599,
+      "(3, 'steel')": 4592,
+      "(2, 'gravel')": 762
+    },
+    "firstCapital": [],
+    "capitalRounds": 0,
+    "relativeToB": {}
+  },
+  "TC": {
+    "operatingCash": 457683,
+    "capital": 946129,
+    "sales": 724597,
+    "investment": 217000,
+    "imports": 44053,
+    "machineUnits": 0,
+    "transportCycles": 0,
+    "output": 5496,
+    "industry": {
+      "dairy": 252535,
+      "food": 17275,
+      "materials": 82497,
+      "woodworking": 105376
+    },
+    "importsByOwner": {
+      "(2, 'flour')": 35638,
+      "(2, 'plank')": 999,
+      "(1, 'plank')": 746,
+      "(4, 'plank')": 748,
+      "(3, 'plank')": 2248,
+      "(7, 'plank')": 2192,
+      "(7, 'gravel')": 732,
+      "(3, 'gravel')": 750
+    },
+    "firstCapital": [],
+    "capitalRounds": 0,
+    "relativeToB": {
+      "action": {
+        "tick": 354,
+        "actor": 2,
+        "base": [
+          "SetProductionEnabled",
+          "",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": [
+          "BuyImport",
+          "flour",
+          4,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "order": {
+        "tick": 1453,
+        "actor": 4,
+        "base": [
+          "BuyVehicle",
+          "extractor_dairy_1",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "deploy": {
+        "tick": 1732,
+        "actor": 2,
+        "base": [
+          "PlaceEquipment",
+          "grain",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "recipe": {
+        "tick": 355,
+        "actor": 2,
+        "base": [
+          "SetRecipe",
+          "mill_flour",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "supply": {
+        "tick": 354,
+        "actor": 2,
+        "base": null,
+        "variant": [
+          "BuyImport",
+          "flour",
+          4,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "route": {
+        "tick": 3046,
+        "actor": 1,
+        "base": [
+          "SetItinerary",
+          "",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "before": {
+        "hash": "4616413e71c5fece7d537db9442414929276fa648b31f5f1df83e7aba78a23c9",
+        "goal": "SelectRecipe",
+        "business": {
+          "plant": 1342,
+          "workshop": 1342,
+          "item": "flour",
+          "constraint": "Specialization",
+          "need": 12,
+          "available": 6,
+          "cost": 309,
+          "benefit": 1668,
+          "duration": 3,
+          "riskPercent": 10,
+          "options": 2,
+          "strategy": "Operate",
+          "review": "DemandOrBlocker",
+          "stalled": 9,
+          "reviewAt": 529,
+          "excluded": []
+        },
+        "candidates": [
+          {
+            "goal": "SelectRecipe",
+            "reason": "Specialization",
+            "score": 9811,
+            "steps": 3
+          },
+          {
+            "goal": "BuyImport",
+            "reason": "MissingInput",
+            "score": 961,
+            "steps": 1
+          }
+        ]
+      },
+      "after": {
+        "hash": "4616413e71c5fece7d537db9442414929276fa648b31f5f1df83e7aba78a23c9",
+        "goal": "BuyImport",
+        "business": {
+          "plant": 1342,
+          "workshop": 1342,
+          "item": "flour",
+          "constraint": "MissingInput",
+          "need": 4,
+          "available": 0,
+          "cost": 680,
+          "benefit": 1336,
+          "duration": 57,
+          "riskPercent": 4,
+          "options": 1,
+          "strategy": "Operate",
+          "review": "DemandOrBlocker",
+          "stalled": 9,
+          "reviewAt": 529,
+          "excluded": [
+            "SelectRecipe:DeliveredMargin"
+          ]
+        },
+        "candidates": [
+          {
+            "goal": "BuyImport",
+            "reason": "MissingInput",
+            "score": 961,
+            "steps": 1
+          }
+        ]
+      },
+      "receiptGap": {
+        "tick": 489,
+        "actor": 2,
+        "minor": 2754
+      }
+    }
+  },
+  "TP": {
+    "operatingCash": 469163,
+    "capital": 967149,
+    "sales": 749721,
+    "investment": 217000,
+    "imports": 45445,
+    "machineUnits": 0,
+    "transportCycles": 0,
+    "output": 5845,
+    "industry": {
+      "dairy": 263895,
+      "food": 14297,
+      "materials": 82578,
+      "woodworking": 108393
+    },
+    "importsByOwner": {
+      "(2, 'flour')": 39856,
+      "(2, 'plank')": 1248,
+      "(4, 'plank')": 751,
+      "(1, 'plank')": 728,
+      "(7, 'plank')": 2352,
+      "(3, 'plank')": 510
+    },
+    "firstCapital": [],
+    "capitalRounds": 0,
+    "relativeToB": {
+      "action": {
+        "tick": 354,
+        "actor": 2,
+        "base": [
+          "SetProductionEnabled",
+          "",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": [
+          "BuyImport",
+          "flour",
+          4,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "order": {
+        "tick": 1453,
+        "actor": 4,
+        "base": [
+          "BuyVehicle",
+          "extractor_dairy_1",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "deploy": {
+        "tick": 1732,
+        "actor": 2,
+        "base": [
+          "PlaceEquipment",
+          "grain",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "recipe": {
+        "tick": 355,
+        "actor": 2,
+        "base": [
+          "SetRecipe",
+          "mill_flour",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "supply": {
+        "tick": 354,
+        "actor": 2,
+        "base": null,
+        "variant": [
+          "BuyImport",
+          "flour",
+          4,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "route": {
+        "tick": 3046,
+        "actor": 1,
+        "base": [
+          "SetItinerary",
+          "",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "before": {
+        "hash": "4616413e71c5fece7d537db9442414929276fa648b31f5f1df83e7aba78a23c9",
+        "goal": "SelectRecipe",
+        "business": {
+          "plant": 1342,
+          "workshop": 1342,
+          "item": "flour",
+          "constraint": "Specialization",
+          "need": 12,
+          "available": 6,
+          "cost": 309,
+          "benefit": 1668,
+          "duration": 3,
+          "riskPercent": 10,
+          "options": 2,
+          "strategy": "Operate",
+          "review": "DemandOrBlocker",
+          "stalled": 9,
+          "reviewAt": 529,
+          "excluded": []
+        },
+        "candidates": [
+          {
+            "goal": "SelectRecipe",
+            "reason": "Specialization",
+            "score": 9811,
+            "steps": 3
+          },
+          {
+            "goal": "BuyImport",
+            "reason": "MissingInput",
+            "score": 961,
+            "steps": 1
+          }
+        ]
+      },
+      "after": {
+        "hash": "4616413e71c5fece7d537db9442414929276fa648b31f5f1df83e7aba78a23c9",
+        "goal": "BuyImport",
+        "business": {
+          "plant": 1342,
+          "workshop": 1342,
+          "item": "flour",
+          "constraint": "MissingInput",
+          "need": 4,
+          "available": 0,
+          "cost": 680,
+          "benefit": 1336,
+          "duration": 57,
+          "riskPercent": 4,
+          "options": 1,
+          "strategy": "Operate",
+          "review": "DemandOrBlocker",
+          "stalled": 9,
+          "reviewAt": 529,
+          "excluded": [
+            "SelectRecipe:DeliveredMargin"
+          ]
+        },
+        "candidates": [
+          {
+            "goal": "BuyImport",
+            "reason": "MissingInput",
+            "score": 961,
+            "steps": 1
+          }
+        ]
+      },
+      "receiptGap": {
+        "tick": 489,
+        "actor": 2,
+        "minor": 2754
+      }
+    }
+  },
+  "T1": {
+    "operatingCash": 545115,
+    "capital": 1065172,
+    "sales": 843759,
+    "investment": 469000,
+    "imports": 54245,
+    "machineUnits": 1624,
+    "transportCycles": 134,
+    "output": 3833,
+    "industry": {
+      "dairy": 310365,
+      "food": 60707,
+      "materials": 70037,
+      "woodworking": 104006
+    },
+    "importsByOwner": {
+      "(1, 'plank')": 6109,
+      "(4, 'plank')": 5844,
+      "(7, 'plank')": 2192,
+      "(2, 'plank')": 2359,
+      "(3, 'plank')": 4900,
+      "(3, 'gravel')": 732,
+      "(1, 'lubricant')": 956,
+      "(1, 'spare')": 3940,
+      "(1, 'gravel')": 774,
+      "(7, 'gravel')": 774,
+      "(4, 'spare')": 5800,
+      "(1, 'box')": 848,
+      "(1, 'steel')": 5348,
+      "(4, 'gravel')": 762,
+      "(4, 'lubricant')": 1196,
+      "(4, 'steel')": 5758,
+      "(4, 'box')": 599,
+      "(3, 'steel')": 4592,
+      "(2, 'gravel')": 762
+    },
+    "firstCapital": [
+      [
+        "1453",
+        "4",
+        "BuyMachine",
+        "11250",
+        "BuyMachine",
+        "11250",
+        "extractor_dairy_1"
+      ],
+      [
+        "1463",
+        "2",
+        "BuyMachine",
+        "5208",
+        "BuyMachine",
+        "5208",
+        "extractor_field_1"
+      ]
+    ],
+    "capitalRounds": 32,
+    "relativeToB": {}
+  },
+  "T2": {
+    "operatingCash": 496968,
+    "capital": 982139,
+    "sales": 681968,
+    "investment": 217000,
+    "imports": 7348,
+    "machineUnits": 0,
+    "transportCycles": 0,
+    "output": 3562,
+    "industry": {
+      "dairy": 249736,
+      "food": 58757,
+      "materials": 81678,
+      "woodworking": 106797
+    },
+    "importsByOwner": {
+      "(1, 'plank')": 751,
+      "(4, 'plank')": 748,
+      "(7, 'plank')": 2248,
+      "(3, 'plank')": 2232,
+      "(6, 'plank')": 496,
+      "(2, 'plank')": 505,
+      "(7, 'gravel')": 125,
+      "(5, 'plank')": 243
+    },
+    "firstCapital": [
+      [
+        "1453",
+        "4",
+        "Harvest",
+        "6028",
+        "BuyMachine",
+        "937",
+        "extractor_dairy_1"
+      ],
+      [
+        "1463",
+        "2",
+        "Harvest",
+        "2625",
+        "BuyMachine",
+        "451",
+        "extractor_field_1"
+      ]
+    ],
+    "capitalRounds": 300,
+    "relativeToB": {
+      "action": {
+        "tick": 1453,
+        "actor": 4,
+        "base": [
+          "BuyVehicle",
+          "extractor_dairy_1",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": [
+          "MoveTo",
+          "",
+          0,
+          0,
+          0,
+          93,
+          5,
+          0
+        ]
+      },
+      "order": {
+        "tick": 1453,
+        "actor": 4,
+        "base": [
+          "BuyVehicle",
+          "extractor_dairy_1",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "deploy": {
+        "tick": 1732,
+        "actor": 2,
+        "base": [
+          "PlaceEquipment",
+          "grain",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "supply": {
+        "tick": 1492,
+        "actor": 4,
+        "base": null,
+        "variant": [
+          "Harvest",
+          "milk",
+          12,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "route": {
+        "tick": 3046,
+        "actor": 1,
+        "base": [
+          "SetItinerary",
+          "",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "before": {
+        "hash": "bccfb09c15e78a3d556ae80052b25550b1843f6e10d5f21bb73070da3dcd6623",
+        "goal": "BuyMachine",
+        "business": {
+          "plant": 1287,
+          "workshop": 1287,
+          "item": "cheese",
+          "constraint": "PositiveReturn",
+          "need": 43000,
+          "available": 48625,
+          "cost": 43000,
+          "benefit": 158308,
+          "duration": 1990,
+          "riskPercent": 20,
+          "options": 5,
+          "strategy": "Recover",
+          "review": "Expansion:Experience",
+          "stalled": 203,
+          "reviewAt": 1513,
+          "excluded": [
+            "BuyImport:AboveCeiling"
+          ]
+        },
+        "candidates": [
+          {
+            "goal": "BuyMachine",
+            "reason": "PositiveReturn",
+            "score": 11250,
+            "steps": 1
+          },
+          {
+            "goal": "Harvest",
+            "reason": "Buffer",
+            "score": 6028,
+            "steps": 4
+          },
+          {
+            "goal": "Harvest",
+            "reason": "Buffer",
+            "score": 6028,
+            "steps": 4
+          },
+          {
+            "goal": "Harvest",
+            "reason": "Buffer",
+            "score": 5816,
+            "steps": 4
+          }
+        ]
+      },
+      "after": {
+        "hash": "bccfb09c15e78a3d556ae80052b25550b1843f6e10d5f21bb73070da3dcd6623",
+        "goal": "Harvest",
+        "business": {
+          "plant": 1287,
+          "workshop": 1287,
+          "item": "milk",
+          "constraint": "Buffer",
+          "need": 36,
+          "available": 12,
+          "cost": 0,
+          "benefit": 2542,
+          "duration": 100,
+          "riskPercent": 3,
+          "options": 5,
+          "strategy": "Recover",
+          "review": "Expansion:Experience",
+          "stalled": 203,
+          "reviewAt": 1513,
+          "excluded": [
+            "BuyImport:AboveCeiling"
+          ]
+        },
+        "candidates": [
+          {
+            "goal": "Harvest",
+            "reason": "Buffer",
+            "score": 6028,
+            "steps": 4
+          },
+          {
+            "goal": "Harvest",
+            "reason": "Buffer",
+            "score": 6028,
+            "steps": 4
+          },
+          {
+            "goal": "Harvest",
+            "reason": "Buffer",
+            "score": 5816,
+            "steps": 4
+          },
+          {
+            "goal": "Harvest",
+            "reason": "Buffer",
+            "score": 5619,
+            "steps": 4
+          }
+        ]
+      },
+      "receiptGap": {
+        "tick": 1689,
+        "actor": 4,
+        "minor": 1026
+      }
+    }
+  },
+  "T3": {
+    "operatingCash": 435176,
+    "capital": 936284,
+    "sales": 715093,
+    "investment": 269000,
+    "imports": 53014,
+    "machineUnits": 0,
+    "transportCycles": 0,
+    "output": 5685,
+    "industry": {
+      "dairy": 245824,
+      "food": 16511,
+      "materials": 74053,
+      "woodworking": 98788
+    },
+    "importsByOwner": {
+      "(2, 'flour')": 37804,
+      "(2, 'plank')": 1006,
+      "(1, 'plank')": 2472,
+      "(4, 'plank')": 746,
+      "(3, 'plank')": 4971,
+      "(6, 'plank')": 248,
+      "(7, 'plank')": 491,
+      "(3, 'gravel')": 732,
+      "(3, 'steel')": 4544
+    },
+    "firstCapital": [
+      [
+        "1229",
+        "1",
+        "BuyMachine",
+        "18324",
+        "BuyMachine",
+        "18324",
+        "extractor_dairy_1"
+      ],
+      [
+        "1453",
+        "4",
+        "BuyMachine",
+        "11439",
+        "BuyMachine",
+        "11439",
+        "extractor_dairy_1"
+      ]
+    ],
+    "capitalRounds": 5,
+    "relativeToB": {
+      "action": {
+        "tick": 354,
+        "actor": 2,
+        "base": [
+          "SetProductionEnabled",
+          "",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": [
+          "BuyImport",
+          "flour",
+          4,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "order": {
+        "tick": 1229,
+        "actor": 1,
+        "base": null,
+        "variant": [
+          "BuyVehicle",
+          "extractor_dairy_1",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "deploy": {
+        "tick": 1732,
+        "actor": 2,
+        "base": [
+          "PlaceEquipment",
+          "grain",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "recipe": {
+        "tick": 355,
+        "actor": 2,
+        "base": [
+          "SetRecipe",
+          "mill_flour",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "supply": {
+        "tick": 354,
+        "actor": 2,
+        "base": null,
+        "variant": [
+          "BuyImport",
+          "flour",
+          4,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "route": {
+        "tick": 3046,
+        "actor": 1,
+        "base": [
+          "SetItinerary",
+          "",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "before": {
+        "hash": "4616413e71c5fece7d537db9442414929276fa648b31f5f1df83e7aba78a23c9",
+        "goal": "SelectRecipe",
+        "business": {
+          "plant": 1342,
+          "workshop": 1342,
+          "item": "flour",
+          "constraint": "Specialization",
+          "need": 12,
+          "available": 6,
+          "cost": 309,
+          "benefit": 1668,
+          "duration": 3,
+          "riskPercent": 10,
+          "options": 2,
+          "strategy": "Operate",
+          "review": "DemandOrBlocker",
+          "stalled": 9,
+          "reviewAt": 529,
+          "excluded": []
+        },
+        "candidates": [
+          {
+            "goal": "SelectRecipe",
+            "reason": "Specialization",
+            "score": 9811,
+            "steps": 3
+          },
+          {
+            "goal": "BuyImport",
+            "reason": "MissingInput",
+            "score": 961,
+            "steps": 1
+          }
+        ]
+      },
+      "after": {
+        "hash": "4616413e71c5fece7d537db9442414929276fa648b31f5f1df83e7aba78a23c9",
+        "goal": "BuyImport",
+        "business": {
+          "plant": 1342,
+          "workshop": 1342,
+          "item": "flour",
+          "constraint": "MissingInput",
+          "need": 4,
+          "available": 0,
+          "cost": 680,
+          "benefit": 1336,
+          "duration": 57,
+          "riskPercent": 4,
+          "options": 1,
+          "strategy": "Operate",
+          "review": "DemandOrBlocker",
+          "stalled": 9,
+          "reviewAt": 529,
+          "excluded": [
+            "SelectRecipe:DeliveredMargin"
+          ]
+        },
+        "candidates": [
+          {
+            "goal": "BuyImport",
+            "reason": "MissingInput",
+            "score": 961,
+            "steps": 1
+          }
+        ]
+      },
+      "receiptGap": {
+        "tick": 489,
+        "actor": 2,
+        "minor": 2754
+      }
+    }
+  },
+  "T4": {
+    "operatingCash": 567494,
+    "capital": 1090243,
+    "sales": 859052,
+    "investment": 457000,
+    "imports": 44325,
+    "machineUnits": 1584,
+    "transportCycles": 119,
+    "output": 3808,
+    "industry": {
+      "dairy": 329442,
+      "food": 63406,
+      "materials": 77322,
+      "woodworking": 97324
+    },
+    "importsByOwner": {
+      "(1, 'plank')": 6080,
+      "(4, 'plank')": 5994,
+      "(3, 'plank')": 2352,
+      "(2, 'plank')": 518,
+      "(7, 'plank')": 2494,
+      "(1, 'lubricant')": 1264,
+      "(1, 'spare')": 6060,
+      "(4, 'lubricant')": 1250,
+      "(7, 'gravel')": 774,
+      "(4, 'spare')": 4820,
+      "(1, 'gravel')": 762,
+      "(1, 'steel')": 5768,
+      "(4, 'gravel')": 756,
+      "(1, 'box')": 416,
+      "(4, 'steel')": 4592,
+      "(4, 'box')": 425
+    },
+    "firstCapital": [
+      [
+        "1330",
+        "1",
+        "BuyMachine",
+        "8309",
+        "BuyMachine",
+        "8309",
+        "extractor_dairy_1"
+      ],
+      [
+        "1515",
+        "4",
+        "SellCapital",
+        "38454",
+        "BuyMachine",
+        "3987",
+        "extractor_dairy_1"
+      ]
+    ],
+    "capitalRounds": 47,
+    "relativeToB": {
+      "action": {
+        "tick": 440,
+        "actor": 4,
+        "base": [
+          "MoveTo",
+          "",
+          0,
+          0,
+          0,
+          100,
+          19,
+          0
+        ],
+        "variant": [
+          "MoveTo",
+          "",
+          0,
+          0,
+          0,
+          93,
+          5,
+          0
+        ]
+      },
+      "order": {
+        "tick": 1330,
+        "actor": 1,
+        "base": null,
+        "variant": [
+          "BuyVehicle",
+          "extractor_dairy_1",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "deploy": {
+        "tick": 1732,
+        "actor": 2,
+        "base": [
+          "PlaceEquipment",
+          "grain",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "supply": {
+        "tick": 475,
+        "actor": 4,
+        "base": [
+          "Transfer",
+          "cheese",
+          6,
+          1336,
+          1010,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "route": {
+        "tick": 2908,
+        "actor": 1,
+        "base": null,
+        "variant": [
+          "SetItinerary",
+          "",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "before": {
+        "hash": "25611fd402f127341053bfff10d0ccf73a96687c3f7c6cc38240b7fc5e189c02",
+        "goal": "HaulOutput",
+        "business": {
+          "plant": 1287,
+          "workshop": 1287,
+          "item": "cheese",
+          "constraint": "FundedDemand",
+          "need": 28,
+          "available": 6,
+          "cost": 0,
+          "benefit": 3948,
+          "duration": 76,
+          "riskPercent": 10,
+          "options": 7,
+          "strategy": "Operate",
+          "review": "DemandOrBlocker",
+          "stalled": 23,
+          "reviewAt": 457,
+          "excluded": [
+            "BuyImport:AboveCeiling"
+          ]
+        },
+        "candidates": [
+          {
+            "goal": "HaulOutput",
+            "reason": "FundedDemand",
+            "score": 4916,
+            "steps": 3
+          },
+          {
+            "goal": "Harvest",
+            "reason": "MissingInput",
+            "score": 3124,
+            "steps": 4
+          },
+          {
+            "goal": "Harvest",
+            "reason": "MissingInput",
+            "score": 3124,
+            "steps": 4
+          },
+          {
+            "goal": "Harvest",
+            "reason": "MissingInput",
+            "score": 3023,
+            "steps": 4
+          }
+        ]
+      },
+      "after": {
+        "hash": "25611fd402f127341053bfff10d0ccf73a96687c3f7c6cc38240b7fc5e189c02",
+        "goal": "Harvest",
+        "business": {
+          "plant": 1287,
+          "workshop": 1287,
+          "item": "milk",
+          "constraint": "MissingInput",
+          "need": 40,
+          "available": 2,
+          "cost": 0,
+          "benefit": 3249,
+          "duration": 110,
+          "riskPercent": 3,
+          "options": 7,
+          "strategy": "Operate",
+          "review": "E631 {\"tick\":440,\"actor\":4,\"plant\":1287,\"workshop\":1287,\"item\":\"cheese\",\"original\":\"HaulOutput\",\"supply\":\"Harvest\",\"horizon\":300,\"reviewAt\":110,\"first\":{\"order\":\"P1\",\"excluded\":null,\"end\":213,\"paidAt\":81,\"gross\":3446,\"costs\":495,\"minimum\":32300,\"idle\":191,\"stock\":3,\"inputs\":8,\"unsettled\":0,\"atReview\":3342,\"contested\":0,\"units\":6,\"exposure\":436,\"ownerTicks\":183,\"firstArrival\":71,\"flow\":2951,\"downside\":2951},\"second\":{\"order\":\"P2\",\"excluded\":null,\"end\":174,\"paidAt\":174,\"gross\":4617,\"costs\":530,\"minimum\":31843,\"idle\":110,\"stock\":0,\"inputs\":8,\"unsettled\":0,\"atReview\":-391,\"contested\":0,\"units\":9,\"exposure\":1521,\"ownerTicks\":148,\"firstArrival\":169,\"flow\":4087,\"downside\":4087},\"wait\":null,\"selected\":\"P2\",\"reason\":\"HigherNet\",\"deadline\":0,\"expectedArrival\":110,\"constraint\":\"FundedDemand\",\"source\":\"harvest:1287:93,5\",\"sources\":3}",
+          "stalled": 23,
+          "reviewAt": 457,
+          "excluded": [
+            "BuyImport:AboveCeiling"
+          ]
+        },
+        "candidates": [
+          {
+            "goal": "Harvest",
+            "reason": "MissingInput",
+            "score": 3124,
+            "steps": 4
+          },
+          {
+            "goal": "HaulOutput",
+            "reason": "FundedDemand",
+            "score": 4916,
+            "steps": 3
+          },
+          {
+            "goal": "Harvest",
+            "reason": "MissingInput",
+            "score": 3124,
+            "steps": 4
+          },
+          {
+            "goal": "Harvest",
+            "reason": "MissingInput",
+            "score": 3023,
+            "steps": 4
+          }
+        ]
+      },
+      "receiptGap": {
+        "tick": 519,
+        "actor": 1,
+        "minor": 4105
+      }
+    }
+  },
+  "T5": {
+    "operatingCash": 435176,
+    "capital": 936284,
+    "sales": 715093,
+    "investment": 269000,
+    "imports": 53014,
+    "machineUnits": 0,
+    "transportCycles": 0,
+    "output": 5685,
+    "industry": {
+      "dairy": 245824,
+      "food": 16511,
+      "materials": 74053,
+      "woodworking": 98788
+    },
+    "importsByOwner": {
+      "(2, 'flour')": 37804,
+      "(2, 'plank')": 1006,
+      "(1, 'plank')": 2472,
+      "(4, 'plank')": 746,
+      "(3, 'plank')": 4971,
+      "(6, 'plank')": 248,
+      "(7, 'plank')": 491,
+      "(3, 'gravel')": 732,
+      "(3, 'steel')": 4544
+    },
+    "firstCapital": [
+      [
+        "1229",
+        "1",
+        "BuyMachine",
+        "16101",
+        "BuyMachine",
+        "16101",
+        "extractor_dairy_1"
+      ],
+      [
+        "1453",
+        "4",
+        "BuyMachine",
+        "11429",
+        "BuyMachine",
+        "11429",
+        "extractor_dairy_1"
+      ]
+    ],
+    "capitalRounds": 5,
+    "relativeToB": {
+      "action": {
+        "tick": 354,
+        "actor": 2,
+        "base": [
+          "SetProductionEnabled",
+          "",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": [
+          "BuyImport",
+          "flour",
+          4,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "order": {
+        "tick": 1229,
+        "actor": 1,
+        "base": null,
+        "variant": [
+          "BuyVehicle",
+          "extractor_dairy_1",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "deploy": {
+        "tick": 1732,
+        "actor": 2,
+        "base": [
+          "PlaceEquipment",
+          "grain",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "recipe": {
+        "tick": 355,
+        "actor": 2,
+        "base": [
+          "SetRecipe",
+          "mill_flour",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "supply": {
+        "tick": 354,
+        "actor": 2,
+        "base": null,
+        "variant": [
+          "BuyImport",
+          "flour",
+          4,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "route": {
+        "tick": 3046,
+        "actor": 1,
+        "base": [
+          "SetItinerary",
+          "",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "variant": null
+      },
+      "before": {
+        "hash": "4616413e71c5fece7d537db9442414929276fa648b31f5f1df83e7aba78a23c9",
+        "goal": "SelectRecipe",
+        "business": {
+          "plant": 1342,
+          "workshop": 1342,
+          "item": "flour",
+          "constraint": "Specialization",
+          "need": 12,
+          "available": 6,
+          "cost": 309,
+          "benefit": 1668,
+          "duration": 3,
+          "riskPercent": 10,
+          "options": 2,
+          "strategy": "Operate",
+          "review": "DemandOrBlocker",
+          "stalled": 9,
+          "reviewAt": 529,
+          "excluded": []
+        },
+        "candidates": [
+          {
+            "goal": "SelectRecipe",
+            "reason": "Specialization",
+            "score": 9811,
+            "steps": 3
+          },
+          {
+            "goal": "BuyImport",
+            "reason": "MissingInput",
+            "score": 961,
+            "steps": 1
+          }
+        ]
+      },
+      "after": {
+        "hash": "4616413e71c5fece7d537db9442414929276fa648b31f5f1df83e7aba78a23c9",
+        "goal": "BuyImport",
+        "business": {
+          "plant": 1342,
+          "workshop": 1342,
+          "item": "flour",
+          "constraint": "MissingInput",
+          "need": 4,
+          "available": 0,
+          "cost": 680,
+          "benefit": 1336,
+          "duration": 57,
+          "riskPercent": 4,
+          "options": 1,
+          "strategy": "Operate",
+          "review": "DemandOrBlocker",
+          "stalled": 9,
+          "reviewAt": 529,
+          "excluded": [
+            "SelectRecipe:DeliveredMargin"
+          ]
+        },
+        "candidates": [
+          {
+            "goal": "BuyImport",
+            "reason": "MissingInput",
+            "score": 961,
+            "steps": 1
+          }
+        ]
+      },
+      "receiptGap": {
+        "tick": 489,
+        "actor": 2,
+        "minor": 2754
+      }
+    }
+  },
+  "C_vs_T5": {
+    "action": {
+      "tick": 1229,
+      "actor": 1,
+      "base": [
+        "BuyVehicle",
+        "extractor_dairy_1",
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variant": [
+        "MoveTo",
+        "",
+        0,
+        0,
+        0,
+        94,
+        4,
+        0
+      ]
+    },
+    "order": {
+      "tick": 1229,
+      "actor": 1,
+      "base": [
+        "BuyVehicle",
+        "extractor_dairy_1",
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variant": null
+    },
+    "supply": {
+      "tick": 1255,
+      "actor": 1,
+      "base": null,
+      "variant": [
+        "Harvest",
+        "milk",
+        12,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "before": {
+      "hash": "43ec415d83651e6f98714e5b5b3b9fec72107e0eb820658dc3f8568da76c69d4",
+      "goal": "BuyMachine",
+      "business": {
+        "plant": 1334,
+        "workshop": 1334,
+        "item": "cheese",
+        "constraint": "PositiveReturn",
+        "need": 43000,
+        "available": 44063,
+        "cost": 43000,
+        "benefit": 180036,
+        "duration": 1590,
+        "riskPercent": 20,
+        "options": 5,
+        "strategy": "Recover",
+        "review": "Expansion:Experience",
+        "stalled": 186,
+        "reviewAt": 1289,
+        "excluded": [
+          "BuyImport:AboveCeiling"
+        ]
+      },
+      "candidates": [
+        {
+          "goal": "BuyMachine",
+          "reason": "PositiveReturn",
+          "score": 16101,
+          "steps": 1
+        },
+        {
+          "goal": "Harvest",
+          "reason": "Buffer",
+          "score": 6740,
+          "steps": 4
+        },
+        {
+          "goal": "Harvest",
+          "reason": "Buffer",
+          "score": 6453,
+          "steps": 4
+        },
+        {
+          "goal": "Harvest",
+          "reason": "Buffer",
+          "score": 6190,
+          "steps": 4
+        }
+      ]
+    },
+    "after": {
+      "hash": "43ec415d83651e6f98714e5b5b3b9fec72107e0eb820658dc3f8568da76c69d4",
+      "goal": "Harvest",
+      "business": {
+        "plant": 1334,
+        "workshop": 1334,
+        "item": "milk",
+        "constraint": "Buffer",
+        "need": 30,
+        "available": 12,
+        "cost": 0,
+        "benefit": 2453,
+        "duration": 80,
+        "riskPercent": 3,
+        "options": 5,
+        "strategy": "Recover",
+        "review": "Expansion:Experience",
+        "stalled": 186,
+        "reviewAt": 1289,
+        "excluded": [
+          "BuyImport:AboveCeiling"
+        ]
+      },
+      "candidates": [
+        {
+          "goal": "Harvest",
+          "reason": "Buffer",
+          "score": 6740,
+          "steps": 4
+        },
+        {
+          "goal": "Harvest",
+          "reason": "Buffer",
+          "score": 6453,
+          "steps": 4
+        },
+        {
+          "goal": "Harvest",
+          "reason": "Buffer",
+          "score": 6190,
+          "steps": 4
+        },
+        {
+          "goal": "Harvest",
+          "reason": "Buffer",
+          "score": 5946,
+          "steps": 4
+        }
+      ]
+    },
+    "receiptGap": {
+      "tick": 1689,
+      "actor": 4,
+      "minor": 1026
+    }
+  }
+}
