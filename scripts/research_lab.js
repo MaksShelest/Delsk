@@ -1317,7 +1317,7 @@ function paintEconomy(){
  const contractSource=Object.keys(data.contracts||{}).length?data.contracts:(live.contracts||{});
  const contracts=Object.entries(contractSource).map(([k,v])=>k+': '+v).join(', ')||'нет';
  const limits=(data.limitations||[]).map(x=>'<li>'+esc(x)+'</li>').join('');
- const body=renderHealth(data.health)+'<div class="metric-grid">'+cards.map(([a,b])=>'<div class="metric"><span>'+esc(a)+'</span><strong style="font-size:18px">'+esc(b)+'</strong></div>').join('')+'</div><p>'+(['real-economy-v1-6','real-economy-v1-7','real-economy-v1-8','real-economy-v1-9'].includes(data.identity?.economyProfileId)?'':'Договоры поставки: '+esc(contracts)+'. ')+'Статус прогона: '+esc(labels[data.status]||data.status||'идёт')+(data.elapsedMilliseconds==null?'':', '+Math.round(data.elapsedMilliseconds/1000)+' с')+'.</p>'+(data.identity?.economyProfileId?'<p>'+esc(currentSeries()?.plan?.economyName||profileLabel(data.identity.economyProfileId))+' · '+esc(seriesMap(currentSeries().plan))+' · seed '+esc(data.identity.seed??'')+(data.identity.commit?' · Git '+esc(data.identity.commit.slice(0,12)):'')+'</p><details><summary>Идентификаторы мира</summary>'+esc(data.identity.economyProfileId)+' · '+esc(data.identity.scenarioId)+'</details>':'')+(data.identity?.commitNote?'<p>'+esc(data.identity.commitNote)+'</p>':'')+'<ul>'+limits+'</ul>';
+ const body=renderHealth(data.health)+'<div class="metric-grid">'+cards.map(([a,b])=>'<div class="metric"><span>'+esc(a)+'</span><strong style="font-size:18px">'+esc(b)+'</strong></div>').join('')+'</div><p>'+(['real-economy-v1-6','real-economy-v1-7','real-economy-v1-8','real-economy-v1-9','real-economy-v1-10'].includes(data.identity?.economyProfileId)?'':'Договоры поставки: '+esc(contracts)+'. ')+'Статус прогона: '+esc(labels[data.status]||data.status||'идёт')+(data.elapsedMilliseconds==null?'':', '+Math.round(data.elapsedMilliseconds/1000)+' с')+'.</p>'+(data.identity?.economyProfileId?'<p>'+esc(currentSeries()?.plan?.economyName||profileLabel(data.identity.economyProfileId))+' · '+esc(seriesMap(currentSeries().plan))+' · seed '+esc(data.identity.seed??'')+(data.identity.commit?' · Git '+esc(data.identity.commit.slice(0,12)):'')+'</p><details><summary>Идентификаторы мира</summary>'+esc(data.identity.economyProfileId)+' · '+esc(data.identity.scenarioId)+'</details>':'')+(data.identity?.commitNote?'<p>'+esc(data.identity.commitNote)+'</p>':'')+'<ul>'+limits+'</ul>';
  const recent=data.events?.recent?.length?data.events.recent:(live.recentEvents||[]);
  const industry=(data.industrial??[]).map((s,i)=>'<details '+(i===0||i===2?'open':'')+'><summary>'+esc(s.title)+'</summary><p>'+esc(s.note)+'</p>'+
   table(s.headers,s.rows.map(row=>row.map(v=>esc(v??'—'))))+'</details>').join('');
@@ -1862,6 +1862,8 @@ function buildCityPlan(){
  const versions=generationRoster(npcs);
  if($('generation-pair').checked)prepared.factors.push({path:'npc.generation',values:pairValues()});
  else if(Object.values(versions).some(v=>v!=='V1')||Object.keys(generations).length)prepared.generations=versions;
+ const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>prepared.generations?.[id]==='V5'));
+ if(Object.keys(styles).length)prepared.marketStyles=styles;
  return prepared;
 }
 function renderCityJson(){
@@ -2026,6 +2028,8 @@ function setCityForm(plan){
  $('opening-bonus').checked=plan.opening?.bonus??true;
  $('opening-pin').checked=plan.opening?.pinFirst??false;
  manual={};delete $('manual-roster').dataset.signature;
+ $('support-all').checked=!!plan.opening?.experimentalFullStart;
+ $('advanced-price').value=plan.opening?.advancedBuildingPriceMinor?plan.opening.advancedBuildingPriceMinor/100:'';
  selectIndustries(plan.opening?.industries??catalog.city.industries.map(i=>i.industryId));refreshIndustries();
  $('city-industry').value=plan.startingIndustry??'woodworking';$('city-recording').value=plan.recording??'normal';
  $('city-human').value=policy.human;$('city-auto').checked=policy.ballot!=='off';$('city-continue').checked=policy.continueAfterVictory;
@@ -2041,6 +2045,7 @@ function setCityForm(plan){
  $('city-model-timing').value=plan.modelTiming??'controlled';
  }
  $('city-recovery-interval').value=plan.checkpointInterval??'';
+ marketStyles={...plan.marketStyles};
  generations={...plan.generations};
  const loaded=Object.values(generations);
  generationDefault=loaded.length&&new Set(loaded).size===1&&loaded.length===plan.ordinaryNpcCount+(policy.human==='algorithmic'?1:0)?loaded[0]:'V1';

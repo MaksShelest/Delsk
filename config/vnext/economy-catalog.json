@@ -1,13 +1,13 @@
 [
   {
     "id": "real-economy-v1-10", "key": "real-economy-v1-10", "version": "1.10",
-    "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-10",
+    "status": "research", "labCurrent": true, "industrialOpening": true, "basicSupport": true, "export": "real-v1-10",
     "name": "Реалистичная экономика 1.10", "nameEn": "Real Economy 1.10",
     "description": "Шесть базовых направлений поддержки. Два развитых производства доступны за свой счёт."
   },
   {
     "id": "real-economy-v1-9", "key": "real-economy-v1-9", "version": "1.9",
-    "status": "research", "labCurrent": true, "industrialOpening": true, "export": "real-v1-9",
+    "status": "research", "industrialOpening": true, "export": "real-v1-9",
     "name": "Реалистичная экономика 1.9", "nameEn": "Real Economy 1.9",
     "description": "Восемь стартовых отраслей, выбор специализаций и согласованные комплекты помощи."
   },

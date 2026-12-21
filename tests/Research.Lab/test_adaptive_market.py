@@ -1,0 +1,69 @@
+"""Старые профили, ограничения поддержки, сопоставление чеков и промежуточный срез."""
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
+from research_catalog import BASIC, IDS
+from research_lab import ROOT, expand, read, write
+from research_lab_presets import new_lab_plan
+from research_trading import Receipts, snapshot, trading_tables
+
+
+class AdaptiveMarketTests(unittest.TestCase):
+    def test_basic_and_experimental_support_are_explicit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            base=read(ROOT/'config/vnext/economy.i4-mobile-equipment.json')
+            rules=dict(version=1,industrialOpening=True,basicSupport=True,opening=dict(version=1))
+            base['world']['rules']['startingSpecializations']=rules
+            source=root/'base.json'
+            write(source,base)
+            with patch('research_lab.economy_source',return_value=source):
+                def resolve(**options):
+                    return expand(dict(new_lab_plan(),**options),root)[2][0]
+                self.assertEqual(len(BASIC),6)
+                advanced=['electronics','machinery']
+                self.assertEqual(set(IDS)-set(BASIC),set(advanced))
+                self.assertNotIn('experimentalFullStart',resolve()['ordinary'])
+                for invalid in [dict(industries=advanced),dict(experimentalFullStart='false'),
+                                dict(advancedBuildingPriceMinor=0),dict(frozen=advanced*2)]:
+                    with self.assertRaises(ValueError):
+                        resolve(opening=invalid)
+                full=dict(experimentalFullStart=True,advancedBuildingPriceMinor=250000)
+                chosen=resolve(opening=dict(full,industries=advanced),marketStyles={'1':'off','2':'active'})
+                self.assertEqual(250000,chosen['ordinary']['advancedBuildingPriceMinor'])
+                self.assertTrue(chosen['ordinary']['experimentalFullStart'])
+                self.assertEqual({'1':'off','2':'active'},chosen['controllers']['marketStyles'])
+                for invalid in [{'1':'unknown'},{'8':'off'}]:
+                    with self.assertRaises(ValueError):
+                        resolve(marketStyles=invalid)
+                rules.pop('basicSupport')
+                write(source,base)
+                old=resolve(economy='real-economy-v1-9',generations={'1':'V2R6311'},opening=dict(industries=advanced))
+                self.assertEqual(set(advanced),set(old['ordinary']['availableIndustries']))
+                with self.assertRaises(ValueError):
+                    resolve(generations={'1':'V2R6311'},marketStyles={'1':'active'})
+                with self.assertRaises(ValueError):
+                    resolve(opening=full)
+
+    def test_partial_collection_is_not_a_second_sale(self):
+        receipts=Receipts()
+        def event(kind,q,actor=2):
+            receipts.observe(dict(type=kind,entityId=23,itemId='plank',quantity=q,amountMinor=420,reasonCode='8'),{'8':1},actor)
+        event('ShopPurchase',3)
+        event('ShopRevenue',3,1)
+        event('GoodsCollected',1)
+        def totals():
+            return receipts.report({1:'woodworking',2:'dairy'})['links'][0]
+        self.assertEqual(0,totals()['fulfilled'])
+        self.assertEqual(1,totals()['collected'])
+        event('GoodsCollected',2)
+        self.assertEqual((1,1,420,3),tuple(totals()[k] for k in ('fulfilled','purchases','minor','collected')))
+        self.assertFalse(receipts.pending)
+
+    def test_missing_counter_is_not_zero(self):
+        self.assertFalse(trading_tables(snapshot(dict(tick=30))))
+        self.assertEqual(dict(tick=60,purchases=0),snapshot(dict(tick=60,trading=dict(purchases=0))))

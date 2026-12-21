@@ -1,5 +1,5 @@
 'use strict';
-let generations={}, generationDefault;
+let generations={}, marketStyles={}, generationDefault;
 const policy=id=>catalog.city.policies.find(p=>p.id===id);
 const policyName=p=>p.number+' · '+p.name;
 const generationOptions=version=>catalog.city.policies.map(p=>
@@ -31,6 +31,9 @@ function generationRoster(npcs){
   if(!bound)selections[id]=version;
   rows.push('<label>'+(id===1?'Персонаж №1':'NPC '+id)+(bound?'<span>Гибридный V1 · с языковой моделью</span>':
    '<select data-generation="'+id+'">'+generationOptions(version)+'</select>')+'</label>');
+  if(version==='V5')rows.push('<label>Торговля №'+id+'<select data-market="'+id+'">'+
+   Object.entries({standard:'Стандартная',off:'Без пробных партий',conservative:'Осторожная',active:'Активная'}).map(([v,t])=>
+    '<option value="'+v+'" '+(marketStyles[id]===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>');
  }
  const ids=Object.values(selections), unique=[...new Set(ids)];
  const counts=unique.map(id=>policy(id).number+' × '+ids.filter(x=>x===id).length);
@@ -46,6 +49,7 @@ function generationRoster(npcs){
  return selections;
 }
 $('generation-actors').addEventListener('change',e=>{
+ if(e.target.dataset.market){marketStyles[e.target.dataset.market]=e.target.value;refreshCity();}
  if(e.target.dataset.generation){generations[e.target.dataset.generation]=e.target.value;refreshCity();}
 });
 $('generation-pair').onchange=refreshCity;

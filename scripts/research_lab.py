@@ -2,7 +2,7 @@
 """P58 local research queue. All simulation/validation is in the existing C# runner.
 Author: Шелестов Максим Евгеньевич.
 """
-from research_catalog import CLASSIC, GENERATIONS, IDS, LEGACY
+from research_catalog import BASIC, CLASSIC, GENERATIONS, IDS, LEGACY, MARKET_STYLES
 import argparse
 import copy
 import hashlib
@@ -239,7 +239,7 @@ def single_changes(axes):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design', 'opening', 'generations'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design', 'opening', 'generations', 'marketStyles'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if type(plan['version']) is not int or plan['version'] != 1 or not isinstance(plan['id'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', str(plan['id'])):
         raise ValueError('Invalid plan version/id')
@@ -449,6 +449,12 @@ def expand(plan, workspace):
             if not c.get('npcs'):
                 c['npcs'] = read(ROOT/'scenarios/baseline-controllers.json')['npcs']
             c['generations'] = {k:v for k,v in versions.items() if int(k)<=ordinary_count+1}
+        if 'marketStyles' in plan:
+            styles = plan['marketStyles']
+            if (not isinstance(styles, dict) or 'generations' not in plan or
+                    any(plan['generations'].get(k) != 'V5' or v not in MARKET_STYLES for k,v in styles.items())):
+                raise ValueError('Укажите торговый стиль только для участников V5')
+            c['marketStyles'] = {k:v for k,v in styles.items() if k in c['generations']}
         options = dict(npcCount=ordinary_count,difficulty=ordinary_difficulty) if ordinary else None
         opening = e.get('world', {}).get('rules', {}).get('startingSpecializations') or {}
         industrial = opening.get('industrialOpening') is True
@@ -457,12 +463,27 @@ def expand(plan, workspace):
             raise ValueError('Эта отрасль недоступна в выбранной экономике')
         if options is not None and opening.get('opening'):
             start = plan.get('opening', {})
-            fields(start, ['mode', 'maximumPercent', 'bonus', 'pinFirst', 'frozen', 'industries'], [])
+            fields(start, ['mode', 'maximumPercent', 'bonus', 'pinFirst', 'frozen', 'industries', 'experimentalFullStart', 'advancedBuildingPriceMinor'], [])
+            if opening.get('basicSupport'):
+                full = start.get('experimentalFullStart',False)
+                if type(full) is not bool:
+                    raise ValueError('Неверный режим столичной поддержки')
+                if full:
+                    options['experimentalFullStart'] = True
+                else:
+                    allowed = BASIC
+                if 'advancedBuildingPriceMinor' in start:
+                    price = start['advancedBuildingPriceMinor']
+                    if not integer(price,100,1000000):
+                        raise ValueError('Проверьте цену развитого предприятия')
+                    options['advancedBuildingPriceMinor'] = price
+            elif {'experimentalFullStart','advancedBuildingPriceMinor'} & start.keys():
+                raise ValueError('Нужна экономика 1.10')
             if 'industries' in start:
                 chosen = start['industries']
                 if (not industrial or not isinstance(chosen, list) or not chosen or
-                        any(i not in IDS for i in chosen) or len(set(chosen)) != len(chosen)):
-                    raise ValueError('Выберите доступные стартовые отрасли без повторов в экономике 1.9')
+                        any(i not in allowed for i in chosen) or len(set(chosen)) != len(chosen)):
+                    raise ValueError('Выберите доступные стартовые отрасли без повторов в текущем режиме')
                 allowed = [i for i in IDS if i in chosen]
                 options['availableIndustries'] = allowed
             mode, cap = start.get('mode', 'economic'), start.get('maximumPercent', 120)

@@ -2,7 +2,8 @@
 from collections import Counter, defaultdict
 from statistics import median
 
-from research_catalog import INDUSTRIES, IDS, LEGACY
+from research_catalog import BASIC, INDUSTRIES, IDS, LEGACY
+from research_trading import Receipts, trading_tables
 
 CHANNEL = {'CapitalSaleSettled': 'capitalSales', 'ProvincialOutputPurchased': 'regional',
            'ResidentPurchase': 'residents', 'MunicipalFood': 'municipal',
@@ -20,7 +21,7 @@ class Sectors:
         rules = scenario.get('economy') or {}
         self.start = {a['actorId']: a['industryId'] for a in scenario.get('startingSpecializationRoster') or []}
         opening = rules.get('startingSpecializations') or {}
-        self.enabled = opening.get('available') or (IDS if opening.get('industrialOpening') else LEGACY)
+        self.enabled = opening.get('available') or (BASIC if opening.get('basicSupport') else IDS if opening.get('industrialOpening') else LEGACY)
         self.ready = bool(self.start and opening.get('opening') and state)
         if not self.ready:
             return
@@ -39,6 +40,7 @@ class Sectors:
         self.stalls = {str(b['id']):b['ownerId'] for b in scenario.get('buildings') or []}
         self.stalls.update({str(ident(b['id'])):ident(b['ownerId']) for b in self.state.get('buildings', [])})
         self.links = Counter()
+        self.trading = Receipts()
         self.imports = Counter()
         self.by_item = Counter()
         self.unknown = Counter()
@@ -53,6 +55,7 @@ class Sectors:
                 self.stalls[str(entity)]=ident(event['actorId'])
         elif kind == 'BuildingDemolished':
             self.closed[self.plants.get(entity, event.get('reasonCode'))] += 1
+        self.trading.observe(event,self.stalls,ident(event.get("actorId")))
         # Для лавки матрицу строим по покупке, отраслевую выручку по парному событию продавца.
         if event.get('amountMinor',0)>0 and (kind in ('ShopPurchase','PurchaseCollected') or
                                               kind=='DeliveryReceived' and entity in self.delivery):
@@ -142,7 +145,7 @@ class Sectors:
                                           'goodsSupportMinor','machineUnits','lessSupportMinor')}))
         links=[dict(seller=a,buyer=b,paidMinor=v) for (a,b),v in sorted(self.links.items())]
         return dict(version=1, tick=tick, rows=sectors, owners=owners, imports=dict(self.by_item), links=links,
-                    otherSales=dict(self.unknown), market=diag.get('market'))
+                    otherSales=dict(self.unknown), receipts=self.trading.report(self.start), market=diag.get('market'))
 
 
 def tables(result):
@@ -179,7 +182,7 @@ def tables(result):
         for row in market['counts']:
             grouped[row['goal'],row['stage']]+=row['count']
         funnel=[]
-        for key,label in (('OpenShelf','Открытие полки'),('StockShelf','Пополнение'),('BuyLocal','Местная закупка'),('BuyImport','Импорт')):
+        for key,label in (('PublishNeed','Публикация заявки'),('Trial','Пробная партия'),('OpenShelf','Открытие полки'),('StockShelf','Пополнение'),('BuyLocal','Местная закупка'),('BuyImport','Импорт')):
             if not any(k==key for k,_ in grouped):
                 continue
             reasons=', '.join(f'{stage} × {count}' for (k,stage),count in sorted(grouped.items())
@@ -187,6 +190,6 @@ def tables(result):
             funnel.append([label,grouped[key,'Candidate'],grouped[key,'Chosen'],reasons or '—'])
         if funnel:
             sections.append(dict(title='Лавки и закупки · выбор действий', headers=['Действие','Кандидаты','Выбрано','Условия и отказы'],
-                rows=funnel, note=f"V2–V4 после t{market['fromExclusive']}. Один выбор может потребовать нескольких команд. "
+                rows=funnel, note=f"V2–V5 после t{market['fromExclusive']}. Один выбор может потребовать нескольких команд. "
                     f"Пропущено наблюдений при достижении лимита {market['omitted']}."))
-    return sections
+    return sections+trading_tables(receipts=result.get("receipts"), traders=(market or {}).get("traders"))

@@ -513,8 +513,10 @@ def report(s):
         lines += table(['№','Предприятие','Товар','Вход','На технике','В пути','К выдаче','На рынке','Можно заказать','Импорт'],
                        [[v.get(k) for k in ('actor','enterprise','item','input','machines','inTransit','waiting','localUnits','orderable','importUnits')]
                         for v in detail_rows['inputs']])
+    from research_trading import snapshot, trading_tables
+    s.analysis["trading"]=snapshot(samples)
     from research_sectors import tables as sector_tables
-    for section in sector_tables(s.analysis.get('sectors')) + industry_tables(s.analysis['industrial']):
+    for section in trading_tables(s.analysis["trading"]) + sector_tables(s.analysis.get('sectors')) + industry_tables(s.analysis['industrial']):
         lines += ['## '+section['title'], '', section['note'], '',
                   *table(section['headers'], section['rows'])]
     lines += entrepreneur_section(s.analysis, (plan.get('electionPolicy') or {}).get('human'))

@@ -1,16 +1,23 @@
 'use strict';
 let frozenIndustries=[], lastOpening=null, manual={}, selectedIndustries=[];
 const industrial=()=>!!profileInfo(cityBase())?.industrialOpening;
-const enabledIndustries=()=>catalog.city.industries.filter(i=>industrial()?selectedIndustries.includes(i.industryId):i.legacy);
+const basicSupport=()=>!!profileInfo(cityBase())?.basicSupport;
+const fullSupport=()=>basicSupport()&&$('support-all').checked;
+const permitted=i=>!basicSupport()||fullSupport()||!i.advanced;
+const enabledIndustries=()=>catalog.city.industries.filter(i=>industrial()?permitted(i)&&selectedIndustries.includes(i.industryId):i.legacy);
 const industryLabel=id=>catalog.city.industries.find(i=>i.industryId===id)?.name??id;
 const kitText=kit=>(kit??[]).map(x=>x.quantity+' × '+(window.designLab.title(x.itemId))).join(', ');
 function openingSettings(){
  const explicit=$('opening-mode').value==='manual';
  const frozen=explicit?[...$('manual-roster').querySelectorAll('select')].map(e=>e.value):frozenIndustries;
- if(industrial()&&!selectedIndustries.length)throw Error('Выберите хотя бы одну стартовую отрасль');
+ const ids=enabledIndustries().map(i=>i.industryId);
+ const price=$('advanced-price').value;
+ if(industrial()&&!ids.length)throw Error('Выберите хотя бы одну стартовую отрасль');
  return {mode:$('opening-mode').value,maximumPercent:integer($('opening-cap').value,100,120,'Предел помощи'),
   bonus:$('opening-bonus').checked,pinFirst:!explicit&&$('opening-pin').checked,
-  ...(industrial()&&selectedIndustries.length!==catalog.city.industries.length?{industries:selectedIndustries}:{}),
+  ...(fullSupport()?{experimentalFullStart:true}:{}),
+  ...(basicSupport()&&price?{advancedBuildingPriceMinor:integer(Math.round(Number(price)*100),100,1000000,'Цена здания')}:{}),
+  ...(industrial()&&ids.length!==catalog.city.industries.filter(permitted).length?{industries:ids}:{}),
   ...(frozen.length?{frozen}:{})};
 }
 function selectIndustries(ids){
@@ -20,7 +27,13 @@ function selectIndustries(ids){
 function refreshIndustries(){
  const enabled=enabledIndustries(), allowed=enabled.map(i=>i.industryId);
  $('industry-options').hidden=!industrial();
- $('industry-count').textContent=allowed.length+' из '+catalog.city.industries.length;
+ $('support-110').hidden=!basicSupport();
+ $('industry-count').textContent=allowed.length+' из '+catalog.city.industries.length+
+  (basicSupport()?(fullSupport()?' · экспериментальная поддержка':' · 6 базовых и 2 развитых'):'');
+ for(const box of $('industry-list').querySelectorAll('input')){
+  box.disabled=!permitted(catalog.city.industries.find(i=>i.industryId===box.value));
+  box.checked=!box.disabled&&selectedIndustries.includes(box.value);
+ }
  const explicit=$('opening-mode').value==='manual';
  const count=Number($('city-npcs').value)+1;
  const invalid=!allowed.length?'Нужна хотя бы одна стартовая отрасль.':
@@ -54,6 +67,7 @@ function initIndustries(){
   '<small>'+esc(i.description)+'</small><div class="muted">'+esc(kitText(i.inputs)+(i.quantity?' → '+i.quantity+' × ':'')+
   (window.designLab.title(i.outputItem)))+'</div></div>').join('');
  function apply(ids){selectIndustries(ids);clearOpening();refreshCity();}
+ $('support-all').oninput=()=>apply(catalog.city.industries.filter(permitted).map(i=>i.industryId));
  $('industry-all').onclick=()=>apply(catalog.city.industries.map(i=>i.industryId));
  $('industry-base').onclick=()=>apply(catalog.city.industries.filter(i=>i.legacy).map(i=>i.industryId));
  $('industry-list').oninput=()=>selectIndustries([...$('industry-list').querySelectorAll('input:checked')].map(e=>e.value));
