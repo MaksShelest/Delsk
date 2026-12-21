@@ -49,7 +49,8 @@ internal static class Routing
             if (Broker.Pending(b.O,item)) continue;
             var load=task.Steps.First(x=>x.Kind!=ActionKind.MoveTo);
             long q=Math.Min(load.Quantity,Math.Min(space,storage)/b.Volume(item));
-            if (q<=0) continue;
+            // Дробление полной партии оставляет второй выезд за остатком.
+            if (q<=0 || q<load.Quantity && task.Goal!="CollectPaid") continue;
             Cell site;
             if (load.Kind==ActionKind.BuyGoods)
             {
@@ -73,8 +74,7 @@ internal static class Routing
             long work=(load.Kind==ActionKind.Harvest?q*b.O.Map.HarvestTicksPerUnit:Flow.Handling(b,q*b.Volume(item)))
                 +Flow.Handling(b,q*b.Volume(item));
             long saving=standalone*q/load.Quantity-detour;
-            if (saving<=0 || detour+work>baseline+b.CrisisTicks ||
-                (task.Details.Constraint!="MissingInput" && detour>saving)) continue;
+            if (saving<=0 || detour+work>baseline+b.CrisisTicks || detour>saving) continue;
             long benefit=(task.Details.Benefit-task.Details.Cost)*q/load.Quantity;
             long value=benefit-OwnerCost.Marginal(b,baseline,detour+work);
             if (value<=0 || best!=null && (value<best.Value || value==best.Value && saving<=best.Saving)) continue;
@@ -112,6 +112,11 @@ internal static class Routing
         var insert=Extra(b,from,line.Input,main.Details.Item,space+(supply || main.Goal=="SellCapital"?0:volume),
             room-(supply?volume:0),duration,candidates);
         if (insert==null) return null;
+        // Если срочная основная поставка разблокирует производство, лишняя
+        // остановка до разгрузки должна окупать задержку начала цикла.
+        if (supply && main.Details.Constraint=="MissingInput" && line.Recipe.Uses(main.Details.Item) &&
+            !line.Recipe.Uses(insert.Pickup.Action.ItemId) &&
+            Detour(b,from,insert.Pickup.At,line.Input.Position)>Flow.Remaining(line)) return null;
         stops.Insert(supply?1:stops.Count,insert.Pickup);
         stops.Add(insert.Drop);
         return Remember(b,main.Key,stops,insert.Saving,b.Tick+CommerceV1.MaxLead);

@@ -11,7 +11,7 @@ internal static class Replenishment
     internal static ShelfLot? Lot(Business b,string item,long available,long volume,long detour,long basis)
     {
         var m=b.Memory.Market!;
-        if (!b.Settings.TradeEnabled || m.Style=="off" || m.Active!=null || b.O.Retail is not {} market ||
+        if (!b.Settings.TradeEnabled || m.Style=="off" || m.Active?.Item==item || b.O.Retail is not {} market ||
             b.O.ProvincialProgram is {Status:"Open",NextStep:"sell"} ||
             b.O.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop) is not {} shop ||
             b.Memory.Trade?.Find(item) is not {Proven:true} trace || trace.Price<=0) return null;
@@ -53,11 +53,11 @@ internal static class Replenishment
             }
             return;
         }
-        if (b.Memory.Market!.Active!=null || b.O.OwnDeliveryContracts.Any(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null)) return;
+        if (b.O.OwnDeliveryContracts.Any(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null)) return;
         foreach (var trace in trade.Goods.Where(x=>x.Proven).OrderByDescending(x=>x.LastSold).Take(b.Depth))
         {
             string item=trace.Item;
-            if (trace.Target(b.Memory.Market.Window,b.Settings.BatchQuantity)<=trace.Shelf) continue;
+            if (trace.Target(b.Memory.Market!.Window,b.Settings.BatchQuantity)<=trace.Shelf) continue;
             var l=b.Lines.FirstOrDefault(x=>x.Product==item)??b.Lines.First();
             var allocation=InventoryPolicy.Evaluate(b,item);
             long free=allocation.Free;
@@ -71,7 +71,30 @@ internal static class Replenishment
             var stock=b.O.Inventories.Where(i=>i.Id==l.Output.Id || i.Id==l.Input.Id || i.Id==b.Bag.Id)
                 .OrderByDescending(i=>Free(i,item)).First();
             long have=Math.Min(free,Free(stock,item));
-            if (have<=0) continue;
+            if (have<=0)
+            {
+                // Регулярно оплаченный ресурс можно заготовить заранее. Запасы
+                // действующего производства остаются на месте.
+                if (b.Lines.Any(x=>x.Product==item || x.Recipe.Uses(item) &&
+                    Free(x.Input,item)<x.Recipe.Ingredients.First(i=>i.ItemId==item).Quantity)) continue;
+                if (Broker.Sources(b,item,shop.Position).FirstOrDefault() is not {} site) continue;
+                long travel=b.Travel(b.O.Participant.Position,site.Position)+b.Travel(site.Position,shop.Position);
+                long available=site.Stock-site.Reserved;
+                long volume=b.Bag.Capacity-b.Bag.OccupiedVolume-b.Bag.ReservedCapacity;
+                if (Lot(b,item,available,volume,travel,0) is not {} gathered) continue;
+                long ticks=travel+gathered.Quantity*b.O.Map.HarvestTicksPerUnit+
+                    Flow.Handling(b,gathered.Quantity*b.Volume(item));
+                long gross=gathered.Quantity*gathered.Price;
+                long net=(gross-Economics.Tax(b,gross))*trace.Sales/(trace.Sales+1);
+                long cost=OwnerCost.Estimate(b,ticks);
+                if (cost>=net) continue;
+                List<GameAction> harvest=[];
+                if (gathered.Publish!=null) harvest.Add(gathered.Publish);
+                harvest.AddRange(At(b.O.Participant.Position,site.Position,new(ActionKind.Harvest,ItemId:item,Quantity:gathered.Quantity)));
+                harvest.AddRange(At(site.Position,shop.Position,Transfer(b.Bag,gathered.Store,item,gathered.Quantity)));
+                options.Add(l,"StockAhead","PaidDemand",item,gathered.Quantity,0,net,cost,ticks,0,[..harvest],weight:b.Settings.CashWeight);
+                continue;
+            }
             long time=b.Travel(b.O.Participant.Position,stock.Position)+b.Travel(stock.Position,shop.Position);
             long basis=Math.Max(b.Orders(item).FirstOrDefault()?.UnitPriceMinor??0,
                 l.Product==item?Flow.Ceil(l.BatchCost+l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId)),l.Recipe.OutputQuantity):0);

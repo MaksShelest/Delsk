@@ -50,7 +50,8 @@ internal static class InventoryPolicy
         var last=b.Memory.Supplies.Find(x=>x.Plant==l.Id && l.Recipe.Uses(x.Item));
         long error=last is {Trips:>0}?last.AbsoluteError/last.Trips:0;
         bool scarce=l.Recipe.Ingredients.Any(i=>!b.O.Retail!.Offers.Any(s=>s.Seller!=b.Actor && s.Shelf.Item==i.ItemId && s.CanOrder>=i.Quantity));
-        long risk=Flow.Ceil(error+(scarce && trace?.Proven==true ? lead : 0),Flow.Cycle(l));
+        // Единичное отклонение на один такт не требует целой партии сверху.
+        long risk=(error+(scarce && trace?.Proven==true ? lead : 0))/Flow.Cycle(l);
         return Math.Min(limit+risk,Math.Min(Flow.Ceil(demand,l.Recipe.OutputQuantity),
             Flow.Ceil(lead+error,Flow.Cycle(l))+1));
     }

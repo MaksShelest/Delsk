@@ -56,6 +56,10 @@ internal sealed class Tour(string purpose,Stop[] stops,long until)
         }
         if (action.Kind==ActionKind.MoveTo) { Travelling=true; return; }
         var stop=Stops[Position++];
+        if (action.Kind==ActionKind.Transfer && action.Source==o.Participant.InventoryId &&
+            o.Enterprises.FirstOrDefault(e=>e.InputId==action.Destination) is {} plant &&
+            memory.Supplies.Find(x=>x.Plant==plant.Id.Value && x.Item==action.ItemId && x.Started>x.Delivered) is {} history)
+            memory.PendingDelivery=new(history.Plant,history.Item,Math.Max(0,history.Initial-action.Quantity));
         if (stop.Restock)
             memory.Trade!.Track(action.ItemId,o.Tick).Refilled=o.Tick;
         if (stop.Group>0 && !Stops.Skip(Position).Any(s=>s.Group==stop.Group))

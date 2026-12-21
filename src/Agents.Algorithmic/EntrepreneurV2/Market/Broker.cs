@@ -50,11 +50,14 @@ internal static partial class Broker
             if (talk.Current.Terms.Buyer==me) return Consider(view,talk);
             if (order!=null && (memory.Trade==null || !Routing.CanShare(view,order,talk)) || o.Negotiations.Any(n=>n.Status==NegotiationStatus.Proposed &&
                 n.Current.ProposedBy==me && n.Current.Terms.Seller==me)) return Reply(talk,TradeReason.Busy);
-            if (memory.Trade!=null && (memory.Trade.Route!=null || plan?.Project!=null)) return Reply(talk,TradeReason.Busy);
+            // Переговоры остаются открытыми на время разгрузки. Не обещаем
+            // будущие свободные места до подтверждения команды ядром.
+            bool canWait=talk.ExpiresTick-o.Tick>2*settings.DecisionIntervalTicks;
+            if (memory.Trade!=null && (memory.Trade.Route!=null || plan?.Project!=null))
+                return canWait?null:Reply(talk,TradeReason.Busy);
             var reply=Quote(view,talk,!free,plan,step);
-            // Если сейчас разгружаем другой рейс, можно дождаться освобождения транспорта.
-            if (reply.TradeReason==TradeReason.NoRoom && !free && talk.ExpiresTick-o.Tick>2*settings.DecisionIntervalTicks)
-                return null;
+            if (canWait && (reply.TradeReason==TradeReason.NoRoom && (!free || memory.Trade!=null) ||
+                memory.Trade!=null && reply.TradeReason==TradeReason.Busy)) return null;
             return reply;
         }
         // Если во время ожидания закончился запас, сравнение источников нужно повторить.
