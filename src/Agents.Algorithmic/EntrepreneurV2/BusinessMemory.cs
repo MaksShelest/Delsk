@@ -34,6 +34,8 @@ internal sealed partial class BusinessMemory
     public List<SalesBucket> Sales { get; init; } = [];
     public List<Project> Investments { get; init; } = [];
     public List<Proposal> Proposals { get; init; } = [];
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public MarketMemory? Market { get; set; }
     public long ReceiptTick { get; set; } = -1;
     public long WageReview { get; set; }
     public long StrategyAt { get; set; }
@@ -72,6 +74,7 @@ internal sealed partial class BusinessMemory
     {
         if (ReceiptTick >= o.Tick) return;
         ReceiptTick = o.Tick;
+        Market?.Observe(o);
         Economy?.Observe(o,this);
         if (o.Participant.Busy) BusyTicks++;
         for (int i=0;i<Investments.Count;i++)

@@ -36,7 +36,7 @@ internal static class Supply
             long required=(peers.Sum(x=>x.Recipe.OutputQuantity)*batches+per-1)/per;
             Need("box",Math.Max(1,required+1),l.Blocker=="NoBoxes"?"NoBoxes":"PackagingBuffer",l.Blocker=="NoBoxes");
         }
-        foreach (var part in service.Parts.Where(p=>p.Due>0 || p.Ticks>=0 && p.Ticks<trip+b.Settings.WageReviewTicks))
+        foreach (var part in service.Parts.Where(p=>p.Due>0 || p.Ticks>=0 && p.Ticks<trip+b.Settings.WageReviewTicks+(b.Memory.Market!=null?120:0)))
             if (l.Blocker!="NoBoxes" && !b.Preparing(l))
                 Need(part.Item,Math.Min(4,part.Due+1),"PlantService",part.Due>0);
         foreach (var g in retail.Service.Where(s=>s.Kind is "machine" or "vehicle" && (s.Kind=="vehicle" || s.Efficiency<100))
@@ -128,6 +128,11 @@ internal static class Supply
             o.Retail?.Waiting.Any(r=>r.Item==item && r.Remaining>0)==true)
         { options.Exclude("Buy","PaidStockAwaitingPickup",l); return; }
         long budget=Math.Max(0,b.Cash-(urgent?Math.Min(b.Reserve,l.InProcess?1:l.BatchCost):b.Reserve));
+        if (b.Memory.Market!=null && o.Retail!=null && o.ProductionContent!=null)
+        {
+            MarketSourcing.Compare(b,options,l,dest,item,load,missing,have,why,urgent,budget,inStock || possible,Benefit);
+            return;
+        }
         void Buy(string goal,long price,long stock,Cell pickup,long seller)
         {
             if (price<=0 || stock<=0 || b.Memory.Avoid(Options.PathKey(pickup),b.Tick))

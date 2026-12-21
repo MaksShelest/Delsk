@@ -59,9 +59,20 @@ internal sealed class MarketMeasurements : IDisposable
         return events;
     }
 
+    private object[] Traders()
+    {
+        List<object> rows=[];
+        _session.VisitControllers(c=>
+        {
+            if (c is EntrepreneurController v && v.Memory.Market is {} m)
+                rows.Add(new {Actor=v.Actor.Value,m.Style,m.Stats,m.History,m.Active});
+        });
+        return [..rows];
+    }
+
     internal object Report() => new
     {
-        FromExclusive=_start,Interval,Omitted=_omitted,
+        Traders=Traders(),FromExclusive=_start,Interval,Omitted=_omitted,
         Counts=_counts.OrderBy(x=>x.Key.Actor).ThenBy(x=>x.Key.Goal,StringComparer.Ordinal)
             .ThenBy(x=>x.Key.Item,StringComparer.Ordinal).ThenBy(x=>x.Key.Stage,StringComparer.Ordinal)
             .Select(x=>new{x.Key.Actor,x.Key.Goal,x.Key.Item,x.Key.Stage,Count=x.Value}).ToArray()

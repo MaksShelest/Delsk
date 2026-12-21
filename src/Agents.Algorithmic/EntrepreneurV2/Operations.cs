@@ -18,6 +18,7 @@ internal static class Operations
                 Math.Max(1,b.Settings.BaseWageMinor),0,1,0,[new(ActionKind.LeaveVehicle,VehicleId:driven.Vehicle.Id)]);
             return;
         }
+        if (b.Memory.Market!=null) ShopPolicy.Review(b,options);
         foreach (var l in b.Lines)
         {
             Recipes.Compare(b,options,l);
