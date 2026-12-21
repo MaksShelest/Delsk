@@ -4,7 +4,9 @@
 Обзор продукта сверен с `6b924d731616b1f817048ca460d2c9ea1b60119c` 6 декабря 2026 года, Europe/Samara.
 Изменения после среза искать по теме в [журнале](DEVELOPMENT_LOG.md) и Git. Дата сверки, известные расхождения и результаты проверок среза приведены в [паспорте актуальности](KNOWLEDGE_STATUS.md).
 
-Текущий этап [E6.6](research/e6-6/IMPLEMENTATION_REPORT.md) от #158. Выбор 1.11 явный. Новые планы по умолчанию сохраняют 1.10 и V5, обычная игра 1.8. Сначала сверить [факторы и отложенные пары](research/e6-6/ECONOMIC_COMPARISON.md), [узкие места](research/e6-6/PRODUCTION_BOTTLENECKS.md) и [два длинных плана](research/e6-6/NEXT_STEPS.md). Команда проверки таблиц `python3 docs/research/e6-6/tools/verify.py`. [Пересчёт себестоимости](research/e6-6/BALANCE_TOOL.md) не требует прогона. Далее E6.7, стратегический предприниматель.
+Текущий этап [E6.7](research/e6-7/IMPLEMENTATION_REPORT.md) от #159. Сначала сверить [сравнение](research/e6-7/ECONOMIC_COMPARISON.md), [исполнение](research/e6-7/CATALOG_AND_PREORDERS.md) и [планы владельца](research/e6-7/NEXT_STEPS.md). Команда проверки без прогона `python3 docs/research/e6-7/tools/verify.py`. V6 доступна по выбору. Далее E6.8, стратегическое предпринимательство и окупаемость снабжения.
+
+Предыдущий этап [E6.6](research/e6-6/IMPLEMENTATION_REPORT.md) от #158. Выбор 1.11 явный. Новые планы по умолчанию сохраняют 1.10 и V5, обычная игра 1.8. Сначала сверить [факторы и отложенные пары](research/e6-6/ECONOMIC_COMPARISON.md), [узкие места](research/e6-6/PRODUCTION_BOTTLENECKS.md) и [два длинных плана](research/e6-6/NEXT_STEPS.md). Команда проверки таблиц `python3 docs/research/e6-6/tools/verify.py`. [Пересчёт себестоимости](research/e6-6/BALANCE_TOOL.md) не требует прогона.
 
 В [E6.5](research/e6-5/IMPLEMENTATION_REPORT.md) от #157 см. [путь чека](research/e6-5/INTERNAL_MARKET.md), [пробы](research/e6-5/MARKET_EXPERIMENTS.md) и [контрольную пару](research/e6-5/ECONOMIC_COMPARISON.md). Проверка прежних CSV через `python3 docs/research/e6-5/tools/verify.py --followup`.
 
