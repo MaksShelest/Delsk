@@ -47,14 +47,20 @@ def command(folder, arm, seed, ticks, players=8, scenario=None):
 
 def run(root, key):
     smoke = key == "smoke"
-    seed = 42 if smoke else int(key[1:])
+    replay = key in ("legacy7", "replay8")
+    seed = 42 if smoke or replay else int(key[1:])
     ticks = 1200 if smoke else PLAN["horizon"]
     assert seed in PLAN["seeds"] and ticks <= PLAN["perRunLimit"]
     charged = sum(read(p)["ticks"] for p in root.glob("*/cost.json"))
     assert charged + ticks <= PLAN["limit"]
     folder = root / key
     folder.mkdir()
-    cmd = command(folder, "D" if smoke else key[0], seed, ticks)
+    cmd = command(folder, "A" if key=="legacy7" else "D" if smoke or replay else key[0],
+                  seed, ticks, 7 if key=="legacy7" else 8)
+    if key=="legacy7":
+        game=read(folder/"game.json")
+        del game["specializationMode"]
+        save(folder/"game.json",game)
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     meta = dict(revision=revision, ticks=ticks, seed=seed, dlls={
         p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(DLL.parent.glob("*.dll"))})
@@ -80,6 +86,8 @@ def run(root, key):
 
 if __name__ == "__main__":
     root = Path(sys.argv[1]).resolve()
+    if os.environ.get("E64_RUNNER"):
+        DLL = Path(os.environ["E64_RUNNER"]).resolve()
     profiles = root / "profiles"
     if not profiles.exists():
         subprocess.run(["dotnet", DLL, "--export-i6c8-profiles", CFG / "economy.i4-mobile-equipment.json", profiles], check=True)

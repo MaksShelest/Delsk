@@ -100,12 +100,16 @@ internal sealed class CostTrend(long start)
     private readonly List<(double Tick,double Cost)> _blocks=[];
     private long _tick=start;
     private double _time, _base, _slope;
+    private double _originTime;
+    private long _originTick=start;
     public string? Trend { get; private set; }
     public int Count => _blocks.Count;
 
     public void Reset(long tick,double time)
     {
         _blocks.Clear();
+        _originTime=time;
+        _originTick=tick;
         _tick=tick;
         _time=time;
         Trend=null;
@@ -131,7 +135,11 @@ internal sealed class CostTrend(long start)
         {
             double prior=Median(_blocks.SkipLast(2).TakeLast(4).Select(b=>b.Cost));
             if (_blocks.TakeLast(2).All(b=>b.Cost>prior*1.45) || _blocks.TakeLast(2).All(b=>b.Cost<prior/1.45))
+            {
                 _blocks.RemoveRange(0,Count-2);
+                _originTick=tick;
+                _originTime=time;
+            }
         }
         _base=Median(_blocks.TakeLast(3).Select(b=>b.Cost));
         _slope=0;
@@ -156,8 +164,17 @@ internal sealed class CostTrend(long start)
         if (Count<2) return recent*left;
         // Средняя ордината линейной функции равна значению в середине отрезка.
         double mean=_base+_slope*(tick-_tick+left*.5);
-        double blend=Trend==null?.6:.85;
-        return left*(blend*Math.Clamp(mean,.5*_base,2.5*_base)+
-                     (1-blend)*Math.Clamp(recent,.7*_base,1.4*_base));
+        double blend=Trend==null ? .6 : .85;
+        double predicted=blend*Math.Clamp(mean,.5*_base,2.5*_base)+
+                         (1-blend)*Math.Clamp(recent,.7*_base,1.4*_base);
+        // Для короткой работы с малым числом блоков стартовая дисперсия велика.
+        // Смешиваем со средним режима по ожидаемой длительности всего участка.
+        if (_tick>_originTick)
+        {
+            double weight=Math.Clamp((_time-_originTime+left*_base-90)/120,0,1);
+            double average=Math.Clamp((_time-_originTime)/(_tick-_originTick),.7*_base,1.4*_base);
+            predicted=weight*predicted+(1-weight)*average;
+        }
+        return left*predicted;
     }
 }

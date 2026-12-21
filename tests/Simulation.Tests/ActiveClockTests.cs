@@ -77,4 +77,35 @@ public class ActiveClockTests
         Assert.Null(stopped.Last60);
         Assert.Null(stopped.Eta);
     }
+
+    [Fact]
+    public void ForecastAdaptsToChangesAndIgnoresOneSlowBlock()
+    {
+        var trend = new CostTrend(0);
+        for (int i=1;i<=8;i++) trend.Observe(i*500,10*i+i*i);
+        Assert.Equal("slowing",trend.Trend);
+        Assert.InRange(trend.Estimate(4000,4000,.05),230,300);
+        trend.Reset(4000,0);
+        for (int i=1;i<=25;i++) trend.Observe(4000+i*500,10*i+(i>=22?60:0));
+        Assert.Equal(20,trend.Count);
+        Assert.InRange(trend.Estimate(16500,5000,.02),99,101);
+        trend.Observe(17000,330);
+        trend.Observe(17500,350);
+        Assert.Equal(2,trend.Count);
+        Assert.InRange(trend.Estimate(17500,5000,.04),199,201);
+    }
+
+    [Fact]
+    public void OnlyFuturePeriodicSavesAreCounted()
+    {
+        var clock=new ActiveClock(500,2500,500);
+        for (int i=0;i<50;i++) clock.Observe(i,500+10*i,"running");
+        clock.Observe(50,1000,"checkpointing");
+        var sample=clock.Observe(54,1000,"running");
+        Assert.Equal(8,clock.SaveEstimate);
+        Assert.Equal(158,sample.Eta);
+        Assert.Null(clock.Observe(54,1000,"paused").Eta);
+        Assert.Equal(0,clock.Samples);
+        Assert.Null(clock.Observe(300,1000,"running").Eta);
+    }
 }
