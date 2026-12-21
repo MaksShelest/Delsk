@@ -6,6 +6,8 @@ internal sealed record PlanEstimate(string Order,string? Excluded,long End=0,lon
     long Minimum=0,long Idle=0,long Stock=0,long Inputs=0,long Unsettled=0,long AtReview=0,long Contested=0,
     long Units=0,long Exposure=0,long OwnerTicks=0,long FirstArrival=0)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public long FirstPaidAt { get; init; }
     public long Flow=>Gross-Costs;
     public long Downside=>Flow-Contested;
 }
@@ -38,7 +40,7 @@ internal static class OrderPlanner
             supply.Unsettled<=sale.Unsettled ? "P2" : "P1";
     }
 
-    internal static PlanComparison Compare(Business b,Intent haul,Intent supply,bool allowWait)
+    internal static PlanComparison Compare(Business b,Intent haul,Intent supply,bool allowWait,bool calibrated=false)
     {
         var d=haul.Details;
         var line=b.Lines.FirstOrDefault(x=>x.Id==d.Plant && x.Product==d.Item && x.Recipe.Uses(supply.Details.Item));
@@ -84,7 +86,7 @@ internal static class OrderPlanner
                     s.ReservedCapacity))).ToArray();
             var orders=b.Orders(line.Product).Where(x=>x.Position==b.O.ProductionContent.Terminal).Take(4).ToArray();
             if (orders.Length==0) return Skip("NoVisibleOrder");
-            var context=new Schedule(b,line,supply,delivery,positions,legs,orders,review,horizon);
+            var context=new Schedule(b,line,supply,delivery,positions,legs,orders,review,horizon,calibrated);
             var first=context.Run("P1");
             var second=context.Run("P2");
             arrival=context.Delivery;
@@ -111,7 +113,7 @@ internal static class OrderPlanner
 
     // Границы — тики от момента выбора. Один новый комплект и максимум две отправки.
     private sealed class Schedule(Business b,Line l,Intent supply,GameAction delivery,Position[] positions,
-        Dictionary<(Cell,Cell),long> legs,CapitalOfferView[] orders,long review,long horizon)
+        Dictionary<(Cell,Cell),long> legs,CapitalOfferView[] orders,long review,long horizon,bool calibrated)
     {
         internal long Delivery { get; private set; }
         private readonly Occupation[] owner=[new(Slot.Owner,b.Actor)];
@@ -124,15 +126,18 @@ internal static class OrderPlanner
             var o=b.O;
             var here=o.Participant.Position;
             var r=l.Recipe;
-            long firstArrival=0, time=0, paid=0, contested=0, units=0, early=0, working=0, exposure=0;
+            long firstPaid=0, firstArrival=0, time=0, paid=0, contested=0, units=0, early=0, working=0, exposure=0;
             int carry=o.Retail?.TaxCarry??0;
-            long[] remaining=orders.Select(x=>x.RemainingQuantity).ToArray();
+            long[] remaining=orders.Select(x=>Math.Max(0,x.RemainingQuantity-(calibrated?x.RequestedQuantity:0))).ToArray();
+            long command=calibrated?1:0;
             string product=l.Product,item=delivery.ItemId;
             long q=delivery.Quantity, output=Business.Free(l.Output,product);
             PlanEstimate Fail(string reason)=>new(order,calendar.Error??reason);
             bool Work(OperationKind kind,long ticks,Goods[]? take=null,Goods[]? give=null)
             {
                 long start=time;
+                // Перемещение и сбор начинаются на следующем тике. Handling уже включает подачу.
+                if (kind is OperationKind.Move or OperationKind.Harvest) ticks+=command;
                 time+=Math.Max(1,ticks);
                 working+=time-start;
                 return calendar.Add(new(kind,start,time,owner,take??[],give??[],[],
@@ -196,14 +201,15 @@ internal static class OrderPlanner
                 long approach=TimeTo(here,l.Output.Position);
                 long trip=TimeTo(l.Output.Position,o.ProductionContent!.Terminal);
                 if (approach is <0 or >1000000 || trip is <0 or >1000000) return false;
-                long arrival=time+approach+Flow.Handling(b,load*b.Volume(product))+trip;
+                long arrival=time+approach+Flow.Handling(b,load*b.Volume(product))+trip+
+                    (approach>0?command:0)+(trip>0?command:0);
                 long budget=load;
                 for (int i=0;i<orders.Length && budget>0;i++)
                 {
                     if (remaining[i]<=0) continue;
                     var offer=orders[i];
                     long expiry=(offer.ExpiresAtTick??long.MaxValue)-b.Tick;
-                    long close=offer.CutoffTick is {} cutoff ? cutoff-b.Tick : Math.Min(expiry,arrival+o.Map.TradeWindowTicks);
+                    long close=offer.CutoffTick is {} cutoff ? cutoff-b.Tick : Math.Min(expiry,arrival+command+o.Map.TradeWindowTicks);
                     if (arrival>=close || arrival>=expiry || close>horizon || close>expiry) continue;
                     budget-=Math.Min(remaining[i],budget);
                     arrival=close;
@@ -221,7 +227,7 @@ internal static class OrderPlanner
                     long expires=(offer.ExpiresAtTick??long.MaxValue)-b.Tick;
                     long until=offer.CutoffTick is {} cutoff?cutoff-b.Tick:expires;
                     if (n==0 || until<=time || expires<=time) continue;
-                    long close=offer.CutoffTick==null?Math.Min(expires,time+o.Map.TradeWindowTicks):until;
+                    long close=offer.CutoffTick==null?Math.Min(expires,time+command+o.Map.TradeWindowTicks):until;
                     if (close>horizon || close>expires) continue;
                     long gross=n*offer.UnitPriceMinor;
                     var tax=o.Economics?.Industry?.TaxOn(gross,carry)??(0L,0);
@@ -235,6 +241,7 @@ internal static class OrderPlanner
                     long lag=supplyHistory is {Trips:>0}?Flow.Ceil(supplyHistory.AbsoluteError,supplyHistory.Trips):0;
                     if (offer.RequestedQuantity>0 || time+lag+1>=until) contested+=gross-tax.Item1;
                     if (close<=review) early+=gross-tax.Item1;
+                    if (calibrated && firstPaid==0) firstPaid=close;
                     paid=close;
                     units+=n;
                     working++;
@@ -258,13 +265,20 @@ internal static class OrderPlanner
             long done=start+Flow.Cycle(l);
             if (!Produce(start,done-start,false)) return Fail("Batch");
             output+=r.OutputQuantity*(l.InProcess?2:1);
-            time=done;
-            if (!Sell(output,true)) return Fail("ExpiredOrPartial");
+            // После снабжения владелец свободен. Пока партия работает, уже возможен
+            // вывоз старого остатка. Не записываем ещё не произведённую партию в груз.
+            if (calibrated && order=="P2" && output>r.OutputQuantity)
+            {
+                if (!Sell(output-r.OutputQuantity,true)) return Fail("ExpiredOrPartial");
+                time=Math.Max(done,time);
+            }
+            else time=done;
+            if ((!calibrated || order!="P2" || firstArrival==0) && !Sell(output,true)) return Fail("ExpiredOrPartial");
             if (!calendar.Evaluate()) return Fail("Calendar");
             var money=calendar.Balance;
             return new(order,null,time,paid,money.Sales,money.Spending,money.Minimum,start-ready,
                 calendar.Stock(l.Output.Id.Value,product),calendar.Stock(l.Input.Id.Value,item),money.Pending,
-                early,contested,units,exposure,working,firstArrival);
+                early,contested,units,exposure,working,firstArrival) {FirstPaidAt=firstPaid};
         }
     }
 }

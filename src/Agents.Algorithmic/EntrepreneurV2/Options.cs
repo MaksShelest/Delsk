@@ -114,6 +114,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         var ranked=pool.OrderByDescending(c=>c.Score).ThenBy(c=>c.Plan.Key,StringComparer.Ordinal).Take(4).ToArray();
         if (b.Recovery is {} recovery) ranked=Projects(ranked,recovery);
         Study(b,ref ranked);
+        if (b.Recovery is {} updated) ranked=Dispatch(ranked,updated);
         if (b.Memory.Economy is {Planning:true} economy) ranked=Plan(ranked,economy.Stats);
         var scores = ranked.Select(c=>new UtilityScore(c.Plan.Goal,c.Plan.Details.Constraint,c.Score,c.Plan.Steps.Length)).ToImmutableArray();
         if (ranked.Length>0)
