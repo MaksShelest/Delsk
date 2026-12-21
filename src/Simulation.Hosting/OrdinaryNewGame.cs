@@ -10,7 +10,8 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? NpcProductionPolicy=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? SpecializationMode=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? MaximumSupportPercent=null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? PreliminaryIndustry=null)
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? PreliminaryIndustry=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string[]? AvailableIndustries=null)
 {
     public const string ContinuousProduction = "continuous-production-v1";
     public const string LiquidityProduction = "demand-liquidity-v2";
@@ -113,12 +114,22 @@ public static class OrdinaryNewGame
         ScenarioValidation.Validate(scenario);
         return new(scenario,options.HumanActorId,[..actors.Where(p=>p.Id!=options.HumanActorId).Select(p=>new ControllerAssignment(p.Id,
             scenario.Economy?.StartingSpecializations?.Opening is null || scenario.StartingSpecializationRoster is null ? p.PublicPreferenceItem :
-                StartingSpecializations.Direction(scenario.StartingSpecializationRoster!.Single(r => r.ActorId == p.Id).IndustryId)!.InputItem,
+                StartingSpecializations.ForProgram(scenario.StartingSpecializationRoster!.Single(r => r.ActorId == p.Id).IndustryId)!.InputItem,
             options.Difficulty))],options.NpcProductionPolicy);
     }
     private static ScenarioDefinition ApplySpecializations(ScenarioDefinition scenario,OrdinaryGameOptions options)
     {
         var rules=scenario.Economy?.StartingSpecializations;
+        if (options.AvailableIndustries is {} allowed)
+        {
+            if (rules is not {IndustrialOpening:true,Enabled:true,Opening:not null} || options.DisableStartingSpecializations)
+                throw new ArgumentException("Ограничение начального выбора требует промышленный профиль");
+            rules=rules with {Available=[..allowed.Order(StringComparer.Ordinal)]};
+            rules.Validate();
+            scenario=scenario with {Economy=scenario.Economy! with {StartingSpecializations=rules}};
+            if (allowed.Any(id=>!StartingSpecializations.ChainReady(scenario,id)))
+                throw new ArgumentException("Стартовая цепочка недоступна на карте");
+        }
         bool requested=options.StartingIndustry is not null||options.DisableStartingSpecializations||options.SpecializationRoster is not null;
         if (rules?.Opening is null && (options.SpecializationMode is not null || options.MaximumSupportPercent is not null ||
             options.PreliminaryIndustry is not null)) throw new ArgumentException("Для настроек старта нужна экономика 1.4");

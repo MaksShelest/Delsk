@@ -89,7 +89,7 @@ public sealed partial class AlgorithmicController
     private Candidate? PlanEnterprise(ControllerObservation o, EnterpriseSupplyRules rules, ResearchInvestment? research = null)
     {
         var bag = Carrier(o);
-        var direction = StartingSpecializations.Direction(o.Economics!.StartingIndustry)!;
+        var direction = StartingSpecializations.ForProgram(o.Economics!.StartingIndustry)!;
         var recipe = o.Map.Recipes.First(r => r.Id == direction.RecipeId);
         long reserve = OperatingReserve(o);
         long funds = o.Account.AvailableMinor - reserve;

@@ -80,7 +80,7 @@ internal static class Operations
                 return;
             }
             if (o.Economics.Handcart==null && b.Cash>=b.Reserve+rules.CartPriceMinor &&
-                StartingSpecializations.Direction(industry) is {} dir)
+                StartingSpecializations.ForProgram(industry) is {} dir)
             {
                 var r=o.Map.Recipes.First(x=>x.Id==dir.RecipeId);
                 long volume=rules.StartBatches*(r.Ingredients.Sum(i=>i.Quantity*b.Volume(i.ItemId))+r.OutputQuantity*b.Volume(r.OutputItem));

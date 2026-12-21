@@ -185,7 +185,7 @@ try
                 var preview = definition.StartingSpecializationRoster!.Select(a =>
                 {
                     var pack = StartingSpecializations.Package(definition, a.ActorId, a.IndustryId);
-                    return new { a.ActorId, a.IndustryId, pack.Competitors, pack.Percent, pack.ExtraUnits, pack.Item, a.Decision };
+                    return new { a.ActorId, a.IndustryId, pack.Competitors, pack.Percent, pack.ExtraUnits, pack.Item, a.Decision, kit = validationSession.Engine.ProvincialProgramOf(new(a.ActorId))?.Restricted };
                 });
                 Console.WriteLine("OPENING " + JsonSerializer.Serialize(preview, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
             }

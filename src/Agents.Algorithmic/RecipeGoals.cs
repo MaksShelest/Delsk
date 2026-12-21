@@ -63,7 +63,7 @@ public sealed partial class AlgorithmicController
     private RecipeDefinition? DirectedRecipe(ControllerObservation o,string industry,ControllerBuildingType type,int tech,ControllerInventory input,ControllerInventory output)
     {
         if(o.ProvincialProgram is not {} program||program.IndustryId!=industry)return null;
-        var direction=StartingSpecializations.Direction(program.IndustryId);if(direction is null)return null;
+        var direction=StartingSpecializations.ForProgram(program.IndustryId);if(direction is null)return null;
         if(!type.Levels.Where(l=>l.Level<=tech).SelectMany(l=>l.UnlockedRecipes).Contains(direction.RecipeId))return null;
         var recipe=o.Map.Recipes.Single(r=>r.Id==direction.RecipeId);
         if(recipe.Ingredients.Sum(i=>i.Quantity*Volume(o,i.ItemId))>input.Capacity||recipe.OutputQuantity*Volume(o,recipe.OutputItem)>output.Capacity)return null;

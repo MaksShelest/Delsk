@@ -38,13 +38,21 @@ public record AutonomousConfiguration(int Version, long HumanActorId, long Final
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<long,string>? Generations { get; init; }
 
+    // Полуфабрикат может поступать по импорту только для реально назначенного направления.
+    public static bool HasInput(ScenarioDefinition s,ControllerSettings n) =>
+        s.ResourceNodes.Any(r=>r.ItemId==n.PreferredInput) ||
+        s.Economy?.StartingSpecializations?.IndustrialOpening==true &&
+        s.StartingSpecializationRoster?.SingleOrDefault(a=>a.ActorId==n.ActorId) is {} row &&
+        StartingSpecializations.ForProgram(row.IndustryId)?.InputItem==n.PreferredInput &&
+        StartingSpecializations.ChainReady(s,row.IndustryId);
+
     public void Validate(ScenarioDefinition scenario)
     {
         var ids=scenario.Participants.Select(p=>p.Id).ToHashSet();
         if (Generations?.Any(g => !ids.Contains(g.Key) || g.Value!="V1" && !EntrepreneurController.IsEntrepreneur(g.Value)) == true)
             throw new ArgumentException("Unknown controller generation or participant");
         if(Version!=1 || !ids.Contains(HumanActorId) || FinalTick<1 || FinalTick>scenario.MaxTicks || Npcs is null || Npcs.Length!=ids.Count-1 ||
-            Npcs.Select(n=>n.ActorId).Distinct().Count()!=Npcs.Length || Npcs.Any(n=>n.ActorId==HumanActorId || !ids.Contains(n.ActorId) || !scenario.ResourceNodes.Any(r=>r.ItemId==n.PreferredInput)))
+            Npcs.Select(n=>n.ActorId).Distinct().Count()!=Npcs.Length || Npcs.Any(n=>n.ActorId==HumanActorId || !ids.Contains(n.ActorId) || !HasInput(scenario,n)))
             throw new ArgumentException("Invalid autonomous configuration");
     }
     public AutonomousConfiguration ForOrdinary(ScenarioDefinition scenario,long human,IEnumerable<ControllerAssignment> assignments)

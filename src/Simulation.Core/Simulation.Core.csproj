@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <EmbeddedResource Include="../../config/vnext/opening-industries.json" LogicalName="Delsk.opening-industries.json" />
     <InternalsVisibleTo Include="Simulation.Tests" />
     <InternalsVisibleTo Include="Simulation.Hosting" />
   </ItemGroup>

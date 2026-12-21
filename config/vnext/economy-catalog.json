@@ -1,5 +1,11 @@
 [
   {
+    "id": "real-economy-v1-9", "key": "real-economy-v1-9", "version": "1.9",
+    "status": "research", "labCurrent": true, "export": "real-v1-9",
+    "name": "Реалистичная экономика 1.9", "nameEn": "Real Economy 1.9",
+    "description": "Восемь стартовых отраслей, выбор специализаций и согласованные комплекты помощи."
+  },
+  {
     "id": "real-economy-v1-8", "key": "real-economy-v1-8", "version": "1.8",
     "status": "current", "choice": 9, "export": "real-v1-8",
     "name": "Реалистичная экономика 1.8", "nameEn": "Real Economy 1.8",
