@@ -62,7 +62,12 @@ internal static class Sales
             var listing=mine.FirstOrDefault(x=>x.Shelf.Item==item);
             long local=market.Demand.Where(d=>d.Buyer!=b.Actor && d.Item==item).Sum(d=>d.Funded)
                 +(market.Residents.IsDefault ? 0 : market.Residents.Where(x=>x.ItemId==item).Sum(x=>x.Quantity));
-            if (local<=0) continue;
+            if (local<=0)
+            {
+                options.Market("OpenShelf",item,listing==null?"NoDemand":"NoDemandListed");
+                continue;
+            }
+            options.Market("OpenShelf",item,listing!=null?"Listed":mine.Length<TradeRules.Slots(shop.Level)?"FreeSlot":"NoSlot");
             long ask=b.Base(item)*b.Settings.SellPriceBasisPoints/10000;
             if (listing==null && mine.Length<TradeRules.Slots(shop.Level))
                 options.Add(l,"OpenShelf","LocalDemand",item,local,stock,ask*Math.Min(stock,local),0,1,20,
@@ -70,7 +75,11 @@ internal static class Sales
             if (listing is not { Shelf.Open:true }) continue;
             var store=b.Store(shop.InputId);
             long q=Math.Min(Math.Min(b.Room(store,item),local-listing.Units),inBag>0 ? inBag : Math.Min(stock,b.Room(bag,item)));
-            if (q<=0) continue;
+            if (q<=0)
+            {
+                options.Market("StockShelf",item,listing.Units>=local?"Covered":"NoRoom");
+                continue;
+            }
             GameAction[] collect=inBag>0 ? [] : At(here,l.Output.Position,Transfer(l.Output,bag,item,q));
             var from=inBag>0 ? here : l.Output.Position;
             options.Add(l,"StockShelf","LocalDemand",item,local,listing.Units,q*listing.Shelf.Price,0,

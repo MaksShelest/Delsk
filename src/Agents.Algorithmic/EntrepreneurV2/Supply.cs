@@ -130,18 +130,19 @@ internal static class Supply
         long budget=Math.Max(0,b.Cash-(urgent?Math.Min(b.Reserve,l.InProcess?1:l.BatchCost):b.Reserve));
         void Buy(string goal,long price,long stock,Cell pickup,long seller)
         {
-            if (price<=0 || stock<=0 || b.Memory.Avoid(Options.PathKey(pickup),b.Tick)) return;
+            if (price<=0 || stock<=0 || b.Memory.Avoid(Options.PathKey(pickup),b.Tick))
+            { options.Market(goal,item,stock<=0?"NoStock":"Unavailable"); return; }
             long q=Math.Min(load,Math.Min(stock,budget/price));
-            if (q<=0) { options.Exclude(goal,"Reserve",l,budget,price); return; }
+            if (q<=0) { options.Market(goal,item,"Reserve"); options.Exclude(goal,"Reserve",l,budget,price); return; }
             long expense=q*price;
             if (b.Recovery!=null && why is "MissingInput" or "Buffer" && !RecipeMarket.Affordable(b,l,item,price))
-            { options.Exclude(goal,"DeliveredCost",l); return; }
+            { options.Market(goal,item,"DeliveredCost"); options.Exclude(goal,"DeliveredCost",l); return; }
             bool project=why is "WorkshopMaterials" or "ExpansionMaterials" or "ShopMaterials";
             bool maintenance=why is "PlantService" or "FleetService" or "PackagingBuffer" or "NoBoxes";
             if (!project && !(maintenance && Benefit(q)>expense*2) &&
                 price*10000>b.Base(item)*b.Settings.MaximumBuyPriceBasisPoints &&
                 (!urgent || item!="box" && (possible || inStock || Benefit(q)<=expense)))
-            { options.Exclude(goal,"AboveCeiling",l,price,b.Base(item)); return; }
+            { options.Market(goal,item,"AboveCeiling"); options.Exclude(goal,"AboveCeiling",l,price,b.Base(item)); return; }
             possible=true;
             var action=seller==0 ? new GameAction(ActionKind.BuyImport,ItemId:item,Quantity:q,MaximumPriceMinor:price)
                 : new GameAction(ActionKind.BuyGoods,Building:new(seller),ItemId:item,Quantity:q,UnitPriceMinor:price);
@@ -153,9 +154,15 @@ internal static class Supply
                 steps,$"{goal}:{l.Id}:{item}:{seller}",weight);
         }
         if (o.Retail is {} market)
+        {
+            if (options.MarketObserver!=null)
+                options.Market("BuyLocal",item,
+                    market.Offers.Any(x=>x.Seller!=b.Actor && x.Shelf.Item==item && x.CanOrder>0)?"Available":
+                    market.Offers.Any(x=>x.Seller!=b.Actor && x.Shelf.Item==item)?"CannotOrder":"NoOffer");
             foreach (var offer in market.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Item==item && x.CanOrder>0)
                          .OrderBy(x=>x.Shelf.Price).ThenBy(x=>x.Shelf.Shop).Take(b.Depth))
                 Buy("BuyLocal",offer.Shelf.Price,offer.CanOrder,offer.Position,offer.Shelf.Shop);
+        }
         if (o.ProductionContent is {} terminal && terminal.Rules.Imports.FirstOrDefault(r=>r.ItemId==item) is {} rule)
             Buy("BuyImport",rule.UnitPriceMinor,terminal.Imports.FirstOrDefault(i=>i.ItemId==item)?.Remaining ?? 0,terminal.Terminal,0);
         if (!possible && !inStock)

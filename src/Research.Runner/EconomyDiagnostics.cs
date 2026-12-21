@@ -62,6 +62,7 @@ internal sealed class EconomyDiagnostics : IDisposable
 
     private readonly TransportMeasurements _freight = new();
 
+    private readonly MarketMeasurements? _market;
     private readonly GameSession _session;
     private readonly IndustrialMeasurements _industrial;
     private readonly string _output;
@@ -128,6 +129,7 @@ internal sealed class EconomyDiagnostics : IDisposable
             }
         }
         _industrial = new(session.Engine, initial, savedHistory, _movement);
+        if (session.Engine.EconomyRules.FreeTrade) _market = new(session);
         _session.StateSampled += OnState;
     }
 
@@ -160,7 +162,7 @@ internal sealed class EconomyDiagnostics : IDisposable
     {
         var mark=_session.Measurements?.Start()??default;
         Observe(state, count: true);
-        _industrial.Sample(state);
+        _industrial.Sample(state, _market?.Sample(state));
         _session.Measurements?.End("economy-observation",mark);
     }
 
@@ -270,7 +272,7 @@ internal sealed class EconomyDiagnostics : IDisposable
         var data = new
         {
             Version = 1, MetricsVersion = 2, LegacyThrough = _legacyThrough, Status = status, StartingTick = _startingTick, state.Tick, ObservedTicks = _observedTicks,
-            Industrial = _industrial.History,
+            Industrial = _industrial.History, Market = _market?.Report(),
             Transport = _freight.Windows.Values,
             RouteCycles = _freight.Cycles, OpenCycles = _freight.Open.Values,
             Availability = _freight.City.Inputs,
@@ -302,5 +304,9 @@ internal sealed class EconomyDiagnostics : IDisposable
         File.Move(path + ".tmp", path, overwrite: true);
     }
 
-    public void Dispose() => _session.StateSampled -= OnState;
+    public void Dispose()
+    {
+        _session.StateSampled -= OnState;
+        _market?.Dispose();
+    }
 }

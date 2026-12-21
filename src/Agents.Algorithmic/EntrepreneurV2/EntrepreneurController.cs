@@ -49,6 +49,7 @@ public sealed class EntrepreneurController : IController
     public bool UsesEconomicPlanning => true;
     public bool UsesSaleFeedback => true;
     internal Action<string,bool>? Phase { get; set; }
+    internal Action<long,string,string,string>? MarketObserver { get; set; }
     public Action<AlgorithmicController.ResearchDecision>? ResearchObserver { get; set; }
 
     public EntrepreneurController(ControllerSettings settings) : this(new EntrepreneurState(settings,new())) {}
@@ -230,7 +231,7 @@ public sealed class EntrepreneurController : IController
             Phase?.Invoke("strategy",false);
         }
         Phase?.Invoke("operations",true);
-        var options = new Options(view,ResearchObserver) {Measure=Phase};
+        var options = new Options(view,ResearchObserver) {Measure=Phase, MarketObserver=MarketObserver};
         Operations.Generate(view,options);
         var (choice,scores) = options.Select(state.NextDecision);
         Phase?.Invoke("operations",false);
