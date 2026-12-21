@@ -217,7 +217,9 @@ public sealed partial class SimulationEngine
         try
         {
             if (!TradeRules.Available(EconomyRules.FreeTrade, LiveMarket, c.Action.Kind)) throw new RuleViolation("NotAvailable");
-            if (!Enum.IsDefined(c.Action.TradeReason)) throw new RuleViolation("InvalidTradeReason");
+            // Отзыв выводится только из авторства действующей редакции.
+            if (!Enum.IsDefined(c.Action.TradeReason) || c.Action.TradeReason==TradeReason.Withdrew)
+                throw new RuleViolation("InvalidTradeReason");
             if (c.Action.Quantity < 0) throw new RuleViolation("InvalidQuantity");
             ActorState actor = _actors[c.ActorId.Value];
             GuardDemolition(c.Action,actor.Id);

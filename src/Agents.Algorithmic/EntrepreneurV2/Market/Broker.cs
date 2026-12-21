@@ -36,6 +36,21 @@ internal static partial class Broker
                 return null;
             return reply;
         }
+        // Если во время ожидания закончился запас, сравнение источников нужно повторить.
+        // Отзываем только свою открытую редакцию. Новая закупка пройдёт на следующем решении.
+        if (free && book.Bid is {} bid && o.Tick>=book.NextBid &&
+            o.Negotiations.FirstOrDefault(n=>n.Status==NegotiationStatus.Proposed && n.Current.ProposedBy==me &&
+                n.Current.Terms.Buyer==me && n.Current.Terms.ItemId==bid.Item &&
+                n.Current.Terms.Seller.Value==bid.Seller && n.ExpiresTick>o.Tick) is {} pending)
+        {
+            bool open=o.Retail!.Cards.Any(c=>c.Seller==bid.Seller && c.Item==bid.Item && c.Terms.Mode==OrderMode.Preorder);
+            if (!open) return Reply(pending,TradeReason.Disabled);
+            if (bid.Have>0 && o.Inventories.FirstOrDefault(i=>i.Id==pending.Current.Terms.Destination) is {} input &&
+                Free(input,bid.Item)==0 && o.ProductionContent is {} port &&
+                port.Imports.Any(x=>x.ItemId==bid.Item && x.Remaining>0) &&
+                port.Rules.Imports.Any(x=>x.ItemId==bid.Item && x.UnitPriceMinor<=o.Account.AvailableMinor-settings.CashReserveMinor))
+                return Reply(pending,TradeReason.Deadline);
+        }
         if (settings.TradeEnabled && order==null && o.Tick>=book.NextCard &&
             o.Enterprises.Length>0 && o.TradingParticipants.Contains(me))
             return Publish(new(o,settings,memory));

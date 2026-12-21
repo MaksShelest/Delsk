@@ -60,7 +60,7 @@ public sealed class EntrepreneurController : IController
         if (!IsEntrepreneur(generation)) throw new ArgumentException("Unknown V2 policy");
         if (generation=="V6") Memory.Commerce=new();
         if (generation is "V5" or "V6") Memory.Market=new(marketStyle??"standard");
-        else if (marketStyle!=null) throw new ArgumentException("Торговый стиль требует V5");
+        else if (marketStyle!=null) throw new ArgumentException("Торговый стиль требует V5 или V6");
         if (generation!="V2") Memory.Economy=new()
         {
             Planning=generation=="V2P631",

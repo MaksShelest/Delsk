@@ -45,14 +45,44 @@ public sealed class NegotiatorTests
         Step(s,request.Steps.Single());
         var n=s.Engine.InspectNegotiations().Single();
         Step(s,new(ActionKind.BuyImport,ItemId:"steel",Quantity:1),1,false);
-        Step(s,Answer(n,ActionKind.RejectTrade));
-        c.Memory.Commerce!.Observe(s.Engine.ObserveController(new(1)));
+        Step(s,Answer(n,ActionKind.RejectTrade) with {TradeReason=TradeReason.Withdrew},2,false);
+        // В начале ожидания на входе была одна единица, теперь она израсходована.
+        c.Memory.Commerce!.Bid=new("steel",2,410,150,1,100);
+        var b=View(s,1,c.Memory);
+        var cancel=Broker.Next(b.O,b.Settings,c.Memory,false);
+        Assert.Equal(ActionKind.RejectTrade,cancel!.Kind);
+        Assert.Equal(TradeReason.Deadline,cancel.TradeReason);
+        Step(s,cancel);
+        c.Memory.Commerce.Observe(s.Engine.ObserveController(new(1)));
         var fallback=Select(View(s,1,c.Memory),urgent:true);
         Assert.Equal("BuyImport",fallback.Goal);
         Step(s,fallback.Steps.Single());
         Step(s,Answer(n),2,false);
         Assert.Empty(s.Engine.Inspect().DeliveryContracts);
         Assert.Single(s.Engine.EventsSince(0),e=>e.Type=="ImportPurchased" && e.ActorId==new ParticipantId(1));
+    }
+
+    [Fact]
+    public void ExpensiveCounterLeadsToActualImportAndNoContract()
+    {
+        var s=Town();
+        var c=Agent(1);
+        Step(s,Card(s,"steel",410),2);
+        var initial=Select(View(s,1,c.Memory)).Steps.Single();
+        Assert.Equal(ActionKind.ProposeTrade,initial.Kind);
+        Step(s,initial);
+        var n=Assert.Single(s.Engine.InspectNegotiations());
+        Step(s,Answer(n,ActionKind.CounterTrade) with {Terms=n.Current.Terms with {UnitPriceMinor=50000}},2);
+        c.Memory.Commerce!.Bid=new("steel",2,410,n.Current.Terms.FulfillmentTicks,0,100);
+        var reply=Broker.Consider(View(s,1,c.Memory),s.Engine.InspectNegotiations().Single());
+        Assert.Equal(TradeReason.Price,reply.TradeReason);
+        Step(s,reply);
+        c.Memory.Commerce.Observe(s.Engine.ObserveController(new(1)));
+        var fallback=Select(View(s,1,c.Memory),urgent:true);
+        Assert.Equal("BuyImport",fallback.Goal);
+        Step(s,fallback.Steps.Single());
+        Assert.Empty(s.Engine.Inspect().DeliveryContracts);
+        Assert.Single(s.Engine.EventsSince(0),e=>e.Type=="ImportPurchased");
     }
 
     [Fact]

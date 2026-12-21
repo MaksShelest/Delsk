@@ -83,7 +83,8 @@ public sealed partial class SimulationEngine
             {
                 var kind=n.Status==NegotiationStatus.Accepted?ActionKind.AcceptTrade:ActionKind.RejectTrade;
                 if(!TradeCommands(n.ClosedTick!.Value,kind).Any(c=>c.Action.Kind==kind && c.Action.NegotiationId==n.Id && c.Action.NegotiationVersion==n.Current.Version &&
-                    (c.ActorId!=n.Current.ProposedBy || LiveMarket && kind==ActionKind.RejectTrade && n.Reason==TradeReason.Withdrew) && (c.ActorId==n.Current.Terms.Buyer || c.ActorId==n.Current.Terms.Seller) &&
+                    (c.ActorId==n.Current.ProposedBy)==(LiveMarket && kind==ActionKind.RejectTrade && n.Reason==TradeReason.Withdrew) &&
+                    (c.ActorId==n.Current.Terms.Buyer || c.ActorId==n.Current.Terms.Seller) &&
                     _results.TryGetValue(c.CommandId,out var r) && r.Status==ResultStatus.Accepted && r.AppliedTick==n.ClosedTick))
                     throw new InvalidOperationException("Negotiation closure has no accepted command");
             }
