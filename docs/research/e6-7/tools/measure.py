@@ -30,7 +30,7 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def inspect(folder, out):
+def inspect(folder, out, *, kind=None, participants=None):
     key, path = folder.name, folder/'run'
     get = lambda name: read(path/(name+'.json'))
     def logs(name):
@@ -47,7 +47,10 @@ def inspect(folder, out):
     assert meta['exit']==0 and summary['status']=='succeeded' and not d['market']['omitted']
     assert meta['ticks']==summary['tick']==w['tick']==d['observedTicks']==stats['tick']==progress['tick']==6000
     assert len(owners)==10 and len(sectors)==8
-    kind='entrepreneur-v5-adaptive-65' if key[0] in 'AB' else 'entrepreneur-v6-negotiator-67'
+    if participants is not None:
+        participants.extend(dict(run=key, **owner) for owner in owners)
+    if kind is None:
+        kind='entrepreneur-v5-adaptive-65' if key[0] in 'AB' else 'entrepreneur-v6-negotiator-67'
     controllers = get('resolved-settings')['controllers']
     assert len(controllers)==10 and all(c['kind']==kind and
         c['state']['settings']['cashReserveMinor']==6000 and c['state']['settings']['decisionIntervalTicks']==5 for c in controllers)
