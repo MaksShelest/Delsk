@@ -1,0 +1,34 @@
+"""Матрица E6.6 использует команду, запись и учёт ресурсов E6.5."""
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+DOC = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(DOC.parent/'e6-5/tools'))
+import run
+
+run.PLAN = run.read(DOC/'data/design.json')
+original = run.command
+
+
+def command(folder, arm, *args):
+    cmd = original(folder, arm, *args)
+    if arm == 'H':
+        game = folder/'game.json'
+        run.save(game, dict(run.read(game), experimentalFullStart=True))
+    return cmd
+
+
+run.command = command
+if __name__ == '__main__':
+    root = Path(sys.argv[1]).resolve()
+    root.mkdir(exist_ok=True, parents=True)
+    for k in sys.argv[2:]:
+        if k == 'export':
+            profiles = root/'profiles'
+            subprocess.run(['dotnet', run.DLL, '--export-i6c8-profiles',
+                            run.CFG/'economy.i4-mobile-equipment.json', profiles], check=True)
+            shutil.copy(run.CFG/'balance.b1.json', profiles)
+        else:
+            run.run(root, k)
