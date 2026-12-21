@@ -104,12 +104,17 @@ def trading_tables(sample=None, receipts=None, traders=None, summary=None):
                   ['Пустой пробег, %',ratio('empty','distance',100)],['Единиц на гружёном плече',ratio('units','loadedLegs')],
                   ['Единиц на всех плечах',h['units']],['Смешанные / менее половины',f"{h['mixed']} / {h['small']}"],
                   ['Движение / погрузка / выгрузка, тики',f"{h['moves']} / {h['loadTicks']} / {h['unloadTicks']}"],
-                  ['С открытым договором, тики',h['contractTicks']],['NoPath / перестроения пути',f"{h['noPath']} / {h['replans']}"]],
+                  ['С открытым договором, тики',h['contractTicks']],['NoPath / перестроения пути',f"{h['noPath']} / {h['replans']}"],
+                  ['Отказы команд',', '.join(f'{k} × {v}' for k,v in sorted(h.get('failures',{}).items())) or '—'],
+                  ['Рейсы без операций / повтор первой точки',f"{h['tripsWithoutTask']} / {h['repeatedStops']}"]],
             note='Рейс от производства до возвращения. Успешные операции вне предприятия. Груз учитывается на каждом плече, расстояние по осям сетки. Период договора пересекается с движением.'))
     if sample and sample.get('adaptive'):
         stats = Counter()
         for row in sample['adaptive']:
             stats.update(row['stats'])
+        sold=sum(row.get('shelfSold',0) for row in sample['adaptive'])
+        stock=sum(row.get('shelfUnitTicks',0) for row in sample['adaptive'])
+        turns=round(sold*sample['tick']/stock,2) if stock else '—'
         def per_sample(key):
             return round(stats[key]/stats['samples'],2) if stats['samples'] else '—'
         sections.append(dict(title='Торговля и логистика V7',headers=['Показатель','Значение'],
@@ -121,13 +126,15 @@ def trading_tables(sample=None, receipts=None, traders=None, summary=None):
                   ['Пустая полка / в наличии, тики',f"{stats['emptyTicks']} / {stats['inStockTicks']}"],
                   ['Пополнения заранее / единицы / затем продано',f"{stats['refilled']} / {stats['placed']} / {stats['soldAfter']}"],
                   ['Остаток без продаж за окно',stats['stale']],
+                  ['Оборотов полочного запаса за период ≈',turns],
+                  ['Отказ по цене времени, затратам или сроку',stats['declined']],
                   ['Предложено отложить / ускорить',f"{stats['deferredOffers']} / {stats['urgentOffers']}"],
                   ['Предложенная доплата, мон.',f"{stats['urgentPremium']/100:.2f}"],
                   ['Закрытые поставки с оценкой',stats['settled']],
                   ['Прогноз валовой оплаты / получено, мон.',f"{stats['forecastGross']/100:.2f} / {stats['receivedGross']/100:.2f}"],
                   ['Прогноз срока / прошло, тики',f"{stats['expectedTicks']} / {stats['elapsedTicks']}"],
                   ['Оценка стоимости времени, мон.',f"{stats['opportunityMinor']/100:.2f}"]],
-            note='Запасы в единицах на срез владельца. Сроки и оплата суммируются по сопоставленным заказам. Доплата предложения и стоимость времени не являются проводками.'))
+            note='Запасы в единицах на срез владельца. Обороты по наблюдаемым позициям равны проданным единицам, делённым на средний остаток по выборке. Сроки и оплата суммируются по сопоставленным заказам. Доплата предложения и стоимость времени не являются проводками.'))
     if summary:
         columns = [('offers','Открытий'), ('priceChanges','Обновлений'), ('pairs','Пар'),
                    ('sellers','Продавцов'), ('buyers','Покупателей'), ('sharePct','Доля сбыта, %'),

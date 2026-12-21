@@ -421,4 +421,61 @@ public sealed class AdaptiveCommerceTests
             result.Actions.Where(x=>x!=ActionKind.MoveTo));
         Assert.Empty(Inventory(result.Session,b.Bag.Id).Stock);
     }
+
+    [Fact]
+    public void WhenCarrierIsReservedProposalWaitsForReleaseAndIsAcceptedOnce()
+    {
+        var s=World();
+        Step(s,Card(s),2);
+        Step(s,Ask(s));
+        var agent=Agent();
+        var b=View(s,agent);
+        var plan=new Intent("HaulOutput","haul",[new(ActionKind.Transfer,Destination:b.Bag.Id,ItemId:"grain",
+            Quantity:b.Bag.Capacity/b.Volume("grain"))],new(1,1,"grain","",1,0,0,1,30,0,1,"","",0,0,[]),null);
+        Assert.Null(Broker.Next(b.O,b.Settings,b.Memory,true,plan));
+        Assert.Empty(s.Engine.Inspect().DeliveryContracts);
+        s.AdvanceTo(b.Tick+b.Settings.DecisionIntervalTicks);
+        var free=View(s,agent);
+        var action=Broker.Next(free.O,free.Settings,agent.Memory,false);
+        Assert.Equal(ActionKind.AcceptTrade,action!.Kind);
+        Step(s,action,2);
+        Assert.Single(s.Engine.Inspect().DeliveryContracts);
+    }
+
+    [Fact]
+    public void ActiveWorkshopKeepsOneKitAndIgnoresPhysicallyReservedItems()
+    {
+        var b=View(Town(),Agent(1));
+        var line=b.Lines.Single();
+        var part=line.Recipe.Ingredients.First();
+        var item=part.ItemId;
+        // Проверяем проекцию склада. Три уже оплаченные единицы недоступны.
+        long quantity=part.Quantity+5;
+        var store=line.Input with { Stock=[new(item,quantity,3)],OccupiedVolume=quantity*b.Volume(item) };
+        var view=b.O with {Inventories=[..b.O.Inventories.Select(x=>x.Id==store.Id?store:x)]};
+        var trader=new Business(view,b.Settings,b.Memory);
+        trader.Lines[0]=trader.Lines[0] with {Workshop=line.Workshop with {Enabled=true},Buyers=0,Paid=0};
+        var allocated=InventoryPolicy.Evaluate(trader,item);
+        Assert.Equal(part.Quantity,allocated.Production);
+        Assert.Equal(2,allocated.Free);
+        Assert.Equal(0,allocated.Contract);
+        Assert.Equal(part.Quantity,Business.Free(store,item)-allocated.Free);
+    }
+
+    [Fact]
+    public void EmptyShopWithPaidHistoryCanReceiveNewStockButAnUnsoldLotExpires()
+    {
+        var s=World();
+        var b=View(s,Agent());
+        var t=b.Memory.Trade!.Track("wood",b.Tick);
+        t.Sold(1,3,300);
+        Assert.Null(Replenishment.Lot(b,"wood",8,b.Bag.Capacity,0,0));
+        t.Sold(50,3,300);
+        var lot=Replenishment.Lot(b,"wood",8,b.Bag.Capacity,0,0);
+        Assert.NotNull(lot);
+        Assert.True(lot.Quantity>0);
+        Assert.Equal(ActionKind.SetShelf,lot.Publish!.Kind);
+        t.Offered=b.Memory.Market!.Window;
+        Assert.Null(Replenishment.Lot(b,"wood",8,b.Bag.Capacity,0,0));
+    }
 }

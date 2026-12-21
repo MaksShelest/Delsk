@@ -35,7 +35,8 @@ internal sealed class EconomySamples
                 success+=m.Stats.Success;
                 result+=m.Stats.TrialResult;
                 if (v.Memory.Trade is {} commerce)
-                    (adaptive??=[]).Add(new {Actor=v.Actor.Value,commerce.Stats});
+                    (adaptive??=[]).Add(new {Actor=v.Actor.Value,commerce.Stats,
+                        ShelfSold=commerce.Goods.Sum(t=>t.SoldBefore),ShelfUnitTicks=commerce.Goods.Sum(t=>t.Stored)});
             }
         });
         return new {Adaptive=adaptive,Needs=_needs,Funded=_funded,Expired=_expired,Cancelled=_cancelled,

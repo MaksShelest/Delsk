@@ -70,7 +70,7 @@ internal sealed class OwnerHaul
         Trips, Combined, Stops, Tasks, Backhauls, EmptyReturns, Legs, Volume, Capacity, Small,
         LoadedLegs, Units, Distance, Empty, Work, Potential, LoadTicks, UnloadTicks, ContractTicks,
         PaidWaitTicks, RepeatedStops, NoPath, Opens, Moves, TripsWithoutTask, Mixed, Replans,
-        Refused, Buying, Selling, Packed, Parcels, EmptyShelfSamples, ShelfSamples
+        Refused, Buying, Selling, Packed, Parcels, EmptyShelfSamples, ShelfSamples, Failures
     };
 
     public void Observe(SimulationEngine engine, WorldView world, SimulationEvent[] events,

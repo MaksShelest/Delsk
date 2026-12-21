@@ -107,3 +107,19 @@ class CommerceTests(unittest.TestCase):
                 dict(delivery(43,'ShopPurchase',2,154),actor=3)]
         data=summarize(events)['summary']
         self.assertEqual((65,1,1,1),tuple(data[k] for k in ('meanLead','later','onTime','withoutRequest')))
+
+
+class TransportReportTests(unittest.TestCase):
+    def test_sample_reports_observed_sales_and_distance_in_separate_units(self):
+        from collections import Counter
+        from research_trading import snapshot, trading_tables
+        sample=snapshot(dict(tick=120, ownerHaul=Counter(distance=80, empty=20, tasks=6, trips=3),
+            trading=dict(dict.fromkeys("needs funded expired cancelled purchases units collected turnover imports exports started completed success result".split(),0),adaptive=[dict(actor=1,stats={},shelfSold=8,shelfUnitTicks=480)])))
+        tables=trading_tables(sample)
+        transport=dict(tables[1]['rows'])
+        self.assertEqual(transport['Пустой пробег, %'],25)
+        self.assertEqual(transport['Операций за рейс'],2)
+        stats=dict(tables[2]['rows'])
+        self.assertEqual(stats['Оборотов полочного запаса за период ≈'],2)
+        sample['adaptive'][0].pop('shelfUnitTicks')
+        self.assertEqual(dict(trading_tables(sample)[2]['rows'])['Оборотов полочного запаса за период ≈'],'—')
