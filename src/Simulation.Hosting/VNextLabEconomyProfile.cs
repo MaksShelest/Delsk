@@ -84,7 +84,7 @@ public static class VNextLabEconomyProfile
         ["cycle-150-wage-10-sputnik-675"] = (150, 10, 67_500),
     };
 
-    internal static bool Contains(string id) => id is RealEconomyV19.ProfileId or RealEconomyV18.ProfileId or RealEconomyV17.ProfileId or RealEconomyV16.ProfileId or RealEconomyV15.ProfileId or RealEconomyV14.ProfileId or RealEconomyV13.ProfileId or RealEconomyV12.ProfileId or RealEconomyV11.ProfileId or RealEconomyV1.ProfileId or CustomId or DemandId or DevelopmentId or CombinedId ||
+    internal static bool Contains(string id) => id is RealEconomyV110.ProfileId or RealEconomyV19.ProfileId or RealEconomyV18.ProfileId or RealEconomyV17.ProfileId or RealEconomyV16.ProfileId or RealEconomyV15.ProfileId or RealEconomyV14.ProfileId or RealEconomyV13.ProfileId or RealEconomyV12.ProfileId or RealEconomyV11.ProfileId or RealEconomyV1.ProfileId or CustomId or DemandId or DevelopmentId or CombinedId ||
         id.StartsWith("vnext-lab-e2-", StringComparison.Ordinal) &&
         id.EndsWith("-1", StringComparison.Ordinal) && Rebalancing.ContainsKey(id[13..^2]);
 
