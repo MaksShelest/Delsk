@@ -64,6 +64,11 @@ internal static class Supply
         var o=b.O;
         var bag=b.Bag;
         var here=o.Participant.Position;
+        if (b.Memory.Commerce!=null && Broker.Pending(o,item))
+        {
+            options.Exclude("Restock","NegotiatedSupply",l);
+            return;
+        }
         long amount=Math.Min(missing,b.Room(dest,item));
         long held=Math.Min(amount,Free(bag,item));
         long Benefit(long q) => Math.Max(1,value*Math.Min(missing,q)/Math.Max(1,missing));
@@ -130,7 +135,7 @@ internal static class Supply
         long budget=Math.Max(0,b.Cash-(urgent?Math.Min(b.Reserve,l.InProcess?1:l.BatchCost):b.Reserve));
         if (b.Memory.Market!=null && o.Retail!=null && o.ProductionContent!=null)
         {
-            MarketSourcing.Compare(b,options,l,dest,item,load,missing,have,why,urgent,budget,inStock || possible,Benefit);
+            MarketSourcing.Compare(b,options,l,dest,item,load,missing,have,why,urgent,budget,inStock || possible,Benefit,inStock);
             return;
         }
         void Buy(string goal,long price,long stock,Cell pickup,long seller)

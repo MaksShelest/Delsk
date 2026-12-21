@@ -1,0 +1,185 @@
+using Simulation.Core;
+using static Agents.Algorithmic.Business;
+using static Agents.Algorithmic.Execution;
+
+namespace Agents.Algorithmic;
+
+internal static partial class Broker
+{
+    private static IEnumerable<ResourceSiteView> Sites(Business b,string item,Cell destination) =>
+        b.O.Resources.Where(r=>r.ItemId==item && r.Stock>r.Reserved && Manual(b.O,r) &&
+                !b.Memory.Avoid(Options.PathKey(r.Position),b.Tick))
+            .OrderBy(r=>AlgorithmicController.Distance(b.O.Map,b.O.Participant.Position,r.Position)+
+                AlgorithmicController.Distance(b.O.Map,r.Position,destination)).Take(b.Depth);
+
+    private static long Cost(Business b,Line l)
+    {
+        long inputs=l.Recipe.Ingredients.Sum(x=>x.Quantity*b.Base(x.ItemId));
+        return Flow.Ceil(inputs+l.BatchCost-Economics.Tax(b,l.Recipe.OutputQuantity*l.Price),l.Recipe.OutputQuantity);
+    }
+
+    private static GameAction? Publish(Business b)
+    {
+        var o=b.O;
+        var book=b.Memory.Commerce!;
+        book.NextCard=b.Tick+b.CrisisTicks;
+        var shop=o.Buildings.First(x=>x.Kind==BuildingKind.Shop);
+        var mine=o.Retail!.Cards.Where(x=>x.Shop==shop.Id.Value).ToArray();
+        var wanted=new Dictionary<string,(CardTerms Terms,long Score)>();
+        void Offer(string item,long cost,long lead,long max,int priority)
+        {
+            long quantity=Math.Min(max,Math.Min(b.Settings.BatchQuantity,b.Bag.Capacity/b.Volume(item)));
+            if (quantity<=0 || lead>=CommerceV1.MaxLead) return;
+            var history=book.History(b.Tick,item,true);
+            long interest=history.Count(h=>h.Result is "Rejected" or "Accepted");
+            long paid=history.Count(h=>h.Result=="Fulfilled");
+            long demand=o.Retail.Demand.Where(d=>d.Item==item && d.Buyer!=b.Actor).Sum(d=>d.Funded);
+            long basis=b.Base(item);
+            long price=Math.Max(cost+1,basis+Math.Min(basis/10,paid*basis/40));
+            var mode=!Trading(b.Settings)?OrderMode.Closed:OrderMode.Preorder;
+            long step=b.Settings.DecisionIntervalTicks*4;
+            int ticks=(int)Math.Min(CommerceV1.MaxLead,Flow.Ceil(Math.Max(1,lead),step)*step);
+            var terms=new CardTerms(price,quantity,ticks,mode);
+            wanted.TryAdd(item,(terms,priority+Math.Min(8,interest)+Math.Min(10,paid*2)+Math.Min(5,demand)));
+        }
+        foreach (var l in b.Lines.Where(l=>!b.Preparing(l)))
+        {
+            if (l.Workshop.Enabled || Free(l.Output,l.Product)>0)
+                Offer(l.Product,Cost(b,l),Flow.Cycle(l)+b.Settings.DecisionIntervalTicks,
+                    l.Recipe.OutputQuantity,10);
+            foreach (var part in l.Recipe.Ingredients)
+                if (Sites(b,part.ItemId,l.Input.Position).FirstOrDefault() is {} r)
+                    Offer(part.ItemId,0,b.Travel(l.Input.Position,r.Position)+
+                        b.Settings.BatchQuantity*o.Map.HarvestTicksPerUnit,r.Stock-r.Reserved,6);
+        }
+        foreach (var request in o.Retail.Demand.Where(d=>d.Buyer!=b.Actor && d.Funded>0)
+            .OrderByDescending(d=>d.Funded*d.Ceiling).Take(b.Depth))
+            if (Sites(b,request.Item,shop.Position).FirstOrDefault() is {} raw)
+                Offer(request.Item,0,b.Travel(shop.Position,raw.Position)+b.Settings.BatchQuantity*o.Map.HarvestTicksPerUnit,
+                    raw.Stock-raw.Reserved,5);
+        // Соседний доступный источник можно обслуживать заодно с основной работой.
+        var home=b.Lines.FirstOrDefault()?.Input.Position??shop.Position;
+        var nearby=o.Resources.Where(r=>Manual(o,r) && r.Stock>r.Reserved && !wanted.ContainsKey(r.ItemId))
+            .OrderBy(r=>AlgorithmicController.Distance(o.Map,home,r.Position))
+            .DistinctBy(r=>r.ItemId).Take(b.Depth);
+        foreach (var site in nearby)
+        {
+            long leg=b.Travel(home,site.Position);
+            long limit=Math.Min(site.Stock-site.Reserved,b.Bag.Capacity/b.Volume(site.ItemId));
+            int competitors=o.Retail.Cards.Count(c=>c.Item==site.ItemId && c.Seller!=b.Actor);
+            if (leg<b.CrisisTicks && b.Base(site.ItemId)*limit>2*leg+limit*o.Map.HarvestTicksPerUnit)
+                Offer(site.ItemId,0,leg+limit*o.Map.HarvestTicksPerUnit,limit,Math.Max(1,b.Depth-competitors));
+        }
+        var keep=wanted.OrderByDescending(x=>x.Value.Score).ThenBy(x=>x.Key,StringComparer.Ordinal)
+            .Take(CommerceV1.Cards(shop.Level)).ToArray();
+        GameAction Change(string item,CardTerms? terms)
+        {
+            book.NextCard=b.Tick+b.Settings.DecisionIntervalTicks;
+            return new(ActionKind.SetProductCard,Building:shop.Id,ItemId:item,Card:terms);
+        }
+        foreach (var old in mine)
+            if (!keep.Any(x=>x.Key==old.Item)) return Change(old.Item,null);
+        foreach (var (item,offer) in keep)
+        {
+            var old=mine.FirstOrDefault(x=>x.Item==item)?.Terms;
+            if (old==null || old with {LeadTicks=offer.Terms.LeadTicks}!=offer.Terms ||
+                Math.Abs(old.LeadTicks-offer.Terms.LeadTicks)>b.Settings.BlockedRetryTicks)
+                return Change(item,offer.Terms);
+        }
+        return null;
+    }
+
+    private static bool ProduceSoon(Line l) => l.InProcess || l.Workshop.Enabled && l.Workshop.Staff>=l.Recipe.MinimumStaff &&
+        !l.Full && l.Blocker!="NoBoxes" && l.Recipe.Ingredients.All(i=>Free(l.Input,i.ItemId)>=i.Quantity);
+
+    internal static GameAction Quote(Business b,TradeNegotiation n,bool busy)
+    {
+        var t=n.Current.Terms;
+        var item=t.ItemId;
+        if (n.Current.Position is not {} destination) return Reply(n,TradeReason.Unreachable);
+        var card=b.O.Retail!.Cards.FirstOrDefault(x=>x.Seller==b.Actor && x.Item==item && x.Terms.Mode==OrderMode.Preorder);
+        if (card==null || b.O.ProvincialProgram is {Status:"Open",NextStep:"sell"}) return Reply(n,TradeReason.NoSupply);
+        var carrier=b.Bag;
+        if (b.O.Fleet?.Vehicles.Any(v=>v.Vehicle.Driver==b.Actor)==true) return Reply(n,TradeReason.Busy);
+        long q=Math.Min(Math.Min(t.Quantity,card.Terms.Limit),b.Room(carrier,item)+Free(carrier,item));
+        if (q<=0) return Reply(n,TradeReason.NoRoom);
+        long time=4*b.Settings.DecisionIntervalTicks;
+        if (busy) time+=Math.Max(b.Settings.DecisionIntervalTicks,
+            (b.O.Participant.ArrivalTick??(b.Tick+b.Settings.BlockedRetryTicks))-b.Tick);
+        long cost=0;
+        var output=b.Lines.Where(x=>x.Product==item && !b.Preparing(x))
+            .OrderByDescending(l=>Free(l.Output,item)).FirstOrDefault();
+        var here=b.O.Participant.Position;
+        if (output!=null)
+        {
+            long ready=Free(output.Output,item)+Free(carrier,item);
+            long future=ProduceSoon(output)?output.Recipe.OutputQuantity:0;
+            q=Math.Min(q,ready+future);
+            if (q<=0) return Reply(n,TradeReason.NoSupply);
+            if (ready<q) time+=output.InProcess?Flow.Remaining(output):Flow.Cycle(output);
+            long export=b.Orders(item).FirstOrDefault()?.UnitPriceMinor??0;
+            // Вывоз по лучшей доступной цене и затраты на воспроизводство — альтернативы.
+            long shipping=b.O.ProductionContent is {} port?Math.Min(b.CrisisTicks,b.Travel(output.Output.Position,port.Terminal)):0;
+            cost=Math.Max(q*Cost(b,output),export*q-Economics.Tax(b,export*q)-shipping);
+            time+=b.Travel(here,output.Output.Position)+Flow.Handling(b,q*b.Volume(item))+b.Travel(output.Output.Position,destination);
+        }
+        else
+        {
+            var site=Sites(b,item,destination).FirstOrDefault();
+            if (site==null) return Reply(n,TradeReason.NoSupply);
+            q=Math.Min(q,site.Stock-site.Reserved);
+            time+=b.Travel(here,site.Position)+q*b.O.Map.HarvestTicksPerUnit+b.Travel(site.Position,destination);
+            foreach (var l in b.Lines.Where(l=>l.Recipe.Uses(item)))
+            {
+                var part=l.Recipe.Ingredients.First(i=>i.ItemId==item);
+                long available=Free(l.Input,item);
+                long loss=l.Margin-l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId));
+                if (loss>0 && l.Buyers>l.Held && available<part.Quantity && !l.InProcess && l.Workshop.Enabled)
+                    return Reply(n,TradeReason.OwnUse);
+                if (loss>0 && l.Buyers>l.Held && Flow.Remaining(l)+available/part.Quantity*Flow.Cycle(l)<time)
+                    cost+=Math.Min(loss,loss*q/part.Quantity);
+            }
+        }
+        time+=Flow.Handling(b,q*b.Volume(item));
+        if (time>CommerceV1.MaxLead) return Reply(n,TradeReason.Unreachable);
+        // Стоимость отвлечения владельца выражена в сотых за такт, как при сравнении рейсов V5.
+        long net=cost+time+1;
+        long tax=b.O.Economics?.Industry?.SalesTax??0;
+        long floor=Flow.Ceil(Flow.Ceil(net*100,100-tax),q);
+        long price=Math.Max(t.UnitPriceMinor,floor);
+        long lead=Math.Max(t.FulfillmentTicks,time);
+        if (price>1000000000 || price*q*b.O.DeliveryRules.FineBasisPoints/10000>b.Cash-b.Reserve)
+            return Reply(n,TradeReason.Reserve);
+        if (floor>Math.Max(card.Terms.Price,t.UnitPriceMinor)*2) return Reply(n,TradeReason.Cost);
+        if (q==t.Quantity && price==t.UnitPriceMinor && time<=t.FulfillmentTicks) return Reply(n);
+        if (n.Current.Version>=b.O.NegotiationRules.MaxVersions) return Reply(n,TradeReason.NoAgreement);
+        return Reply(n,q<t.Quantity?TradeReason.SmallerLot:time>t.FulfillmentTicks?TradeReason.Deadline:TradeReason.Price,
+            t with {Quantity=q,UnitPriceMinor=price,FulfillmentTicks=(int)lead});
+    }
+
+    private static GameAction? Dispatch(Business b,DeliveryContractView d)
+    {
+        var here=b.O.Participant.Position;
+        string item=d.ItemId;
+        GameAction Go(Cell where,GameAction action)=>here==where?action:new(ActionKind.MoveTo,Target:where);
+        if (d.Packed>0) return Go(d.Position,new(ActionKind.DeliverContract,Quantity:d.Packed,ContractId:d.Id));
+        long q=d.UnprovidedQuantity;
+        if (q<=0) return null;
+        long held=Free(b.Bag,item);
+        if (held>0) return new(ActionKind.PackDelivery,Quantity:Math.Min(held,q),ContractId:d.Id);
+        q=Math.Min(q,b.Room(b.Bag,item));
+        if (q<=0) return null;
+        var output=b.Lines.FirstOrDefault(x=>x.Product==item);
+        if (output!=null)
+        {
+            long ready=Free(output.Output,item);
+            if (ready>0) return Go(output.Output.Position,Transfer(output.Output,b.Bag,item,Math.Min(q,ready)));
+            if (!output.Workshop.Enabled) return new(ActionKind.SetProductionEnabled,Enterprise:output.Plant.Id,
+                WorkshopId:output.Workshop.Id,Enabled:true);
+            if (ProduceSoon(output) && here!=output.Output.Position) return new(ActionKind.MoveTo,Target:output.Output.Position);
+            return null;
+        }
+        var site=Sites(b,item,d.Position).FirstOrDefault();
+        return site==null?null:Go(site.Position,new(ActionKind.Harvest,ItemId:item,Quantity:Math.Min(q,site.Stock-site.Reserved)));
+    }
+}

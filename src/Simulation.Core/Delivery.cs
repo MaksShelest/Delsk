@@ -38,11 +38,14 @@ public sealed partial class SimulationEngine
         if (d.DestinationInventory is { } inventory){if(d.CapacityForecast)excess=ReceiveForecast(tx,inventory.Value,d.ItemId,q,$"delivery:{d.Id}");else tx.ReceiveReservedCapacity(inventory.Value, d.CapacityHold, d.ItemId, q);}
         if (logistics is not null) tx.ReleaseCapacityVolume(logistics.Trip!.Freight!.GoodsSource.Value, logistics.Trip.ReturnHold,d.ItemId,q);
         if(serviceReturnHold is not null)tx.ReleaseCapacityVolume(serviceReturnInventory,serviceReturnHold,d.ItemId,q);
+        long taxBefore=_economy.CollectedTax;
         tx.Pay(d.EscrowAccount.Value, _actors[supplier].Account, payment, "DeliveryPayment");
         if (complete && d.BondMinor > 0) tx.Pay(d.BondAccount.Value, _actors[supplier].Account, d.BondMinor, "DeliveryBondReturn");
         tx.Commit(); _deliveryContracts[index] = next; _flows[d.ItemId].Exported = exported;
         if(d.DestinationInventory is {} received)ForecastReceived(received.Value,d.ItemId,excess);
         Emit("DeliveryReceived", supplier, d.Id, d.ItemId, q, payment, next.Status, command);
+        if (LiveMarket && d.NegotiationId!=0)
+            Emit("DeliveryTax",supplier,d.Id,d.ItemId,money:_economy.CollectedTax-taxBefore);
     }
     private void ExpireDelivery()
     {

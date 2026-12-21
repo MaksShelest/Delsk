@@ -1,0 +1,20 @@
+{
+  "base": "2396622471a3ed7d5abe19661de84dcccd0cd73c",
+  "map": "scenarios/vnext/long-tract-v3.json", "players": 10,
+  "difficulty": "Medium", "interval": 5, "reserveMinor": 6000,
+  "human": "algorithmic", "ballot": "self", "continueAfterVictory": true,
+  "history": "Normal", "checkpoint": 1000, "horizon": 6000,
+  "seeds": [42,41719,73129,93047], "holdout": [73129,93047],
+  "target": 108000, "limit": 150000, "perRunLimit": 7000,
+  "arms": {
+    "A":["1.10","economic","V5","standard"],
+    "B":["1.11","economic","V5","standard"],
+    "C":["1.10","economic","V6","standard"],
+    "D":["1.11","economic","V6","standard"],
+    "E":["1.11","economic","V6","standard"],
+    "H":["1.10","economic","mixed","standard"]
+  },
+  "factor": "E = cards only, direct=false. H = V5 on even IDs, V6 on odd IDs. Primary A-D on all seeds, E on 42 and 41719. H smoke only.",
+  "primary": ["delivered units", "fulfilled preorders", "operating flow", "capital", "imports", "input downtime"],
+  "pairing": "same seed, positions, roster, profile and settings within A/C and B/D/E. No filtering by outcome."
+}

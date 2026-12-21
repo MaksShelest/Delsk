@@ -141,7 +141,8 @@ public sealed class LiveMarketTests
             }
             long view=Measure(()=>s.Engine.ObserveController(new(1)),500);
             long hash=Measure(()=>s.Engine.ComputeStateHash(),30);
-            long step=Measure(()=>s.Step(),100);
+            var probe=Resume(s).Engine;
+            long step=Measure(probe.Step,250);
             File.AppendAllText(path,$"{i},{view},{hash},{step},{CheckpointStore.Encode(s).Length}\n");
         }
         Assert.Equal(s.Engine.InspectNegotiations().Length,Resume(s).Engine.InspectNegotiations().Length);
