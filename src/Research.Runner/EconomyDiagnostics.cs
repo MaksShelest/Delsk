@@ -260,6 +260,7 @@ internal sealed class EconomyDiagnostics : IDisposable
         }
     }
 
+    internal OwnerHaul Owners => _freight.Owners;
     public long ObservedThrough => _startingTick+_observedTicks;
     public void Write(string status)
     {
@@ -273,7 +274,7 @@ internal sealed class EconomyDiagnostics : IDisposable
         {
             Version = 1, MetricsVersion = 2, LegacyThrough = _legacyThrough, Status = status, StartingTick = _startingTick, state.Tick, ObservedTicks = _observedTicks,
             Industrial = _industrial.History, Market = _market?.Report(),
-            Transport = _freight.Windows.Values,
+            Transport = _freight.Windows.Values, OwnerHaul = Owners,
             RouteCycles = _freight.Cycles, OpenCycles = _freight.Open.Values,
             Availability = _freight.City.Inputs,
             Community = engine.EconomyRules.Industry==null ? null : _freight.City.Samples,

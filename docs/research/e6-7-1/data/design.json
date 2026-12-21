@@ -1,0 +1,80 @@
+{
+  "base": "eb59c843bb6e8147e6ba90bed78f97978c152f6e",
+  "map": "scenarios/vnext/long-tract-v3.json",
+  "players": 10,
+  "difficulty": "Medium",
+  "interval": 5,
+  "reserveMinor": 6000,
+  "human": "algorithmic",
+  "ballot": "self",
+  "continueAfterVictory": true,
+  "history": "Normal",
+  "checkpoint": 1000,
+  "horizon": 6000,
+  "seeds": [
+    42,
+    41719,
+    73129,
+    93047
+  ],
+  "holdout": [
+    93047
+  ],
+  "target": 120000,
+  "limit": 150000,
+  "perRunLimit": 7000,
+  "arms": {
+    "A": [
+      "1.10",
+      "economic",
+      "V5",
+      "standard"
+    ],
+    "B": [
+      "1.10",
+      "economic",
+      "V6",
+      "standard"
+    ],
+    "C": [
+      "1.10",
+      "economic",
+      "V7",
+      "standard"
+    ],
+    "D": [
+      "1.11",
+      "economic",
+      "V5",
+      "standard"
+    ],
+    "E": [
+      "1.11",
+      "economic",
+      "V6",
+      "standard"
+    ],
+    "F": [
+      "1.11",
+      "economic",
+      "V7",
+      "standard"
+    ],
+    "G": [
+      "1.10",
+      "economic",
+      "V7",
+      "standard"
+    ]
+  },
+  "factor": "A/D V5, B/E V6, C/F V7. G = V7 without combined trips (separate build).",
+  "primary": [
+    "delivered units",
+    "fulfilled preorders",
+    "operating flow",
+    "capital",
+    "imports",
+    "input downtime"
+  ],
+  "pairing": "ABC and DEF matched by scenario without commerceVersion, start and industry roster. Segregate DLLs and verify controls against E6.7."
+}
