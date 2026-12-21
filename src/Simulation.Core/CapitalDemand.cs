@@ -75,6 +75,31 @@ public sealed partial class SimulationEngine
         return remaining;
     }
 
+    // Дорогая единица могла никогда не поместиться в среднюю долю и остаток округления.
+    // Один лот конкурирует за прежний бюджет. Цена, срок и физическая сдача остаются общими.
+    private long AllocateLot(DemandCommodityView[] goods, long[] quantities, long remaining, int percent)
+    {
+        if (percent == 0 || remaining == 0) return remaining;
+        long target = (long)((Int128)remaining * percent / 100);
+        long mean = remaining / goods.Length;
+        int[] candidates = Enumerable.Range(0, goods.Length).Where(i =>
+        {
+            long cost = _items[goods[i].ItemId].BasePriceMinor;
+            return quantities[i] == 0 && cost > mean && cost <= remaining;
+        }).ToArray();
+        if (candidates.Length == 0) return remaining;
+
+        // Отдельный поток не сдвигает волны цен или случайность выборов.
+        var random = new DeterministicRandom(unchecked(_config.Seed + (ulong)Tick * 0x9E3779B97F4A7C15UL));
+        int index = candidates[random.Index(candidates.Length)];
+        long price = _items[goods[index].ItemId].BasePriceMinor;
+        // Для неделимого изделия дороже доли вероятность заказа ограничена отношением доли к цене.
+        if (price > target && (Int128)random.Next() * price >= (Int128)target << 64) return remaining;
+        long units = Math.Max(1, target / price);
+        quantities[index] = units;
+        return remaining - units * price;
+    }
+
     private void PublishCapitalDemand()
     {
         var settings = _config.CapitalDemand!;
@@ -102,7 +127,10 @@ public sealed partial class SimulationEngine
         }
         long remaining = checked(target - metrics.Select((m, i) => checked(quantities[i] * _items[m.ItemId].BasePriceMinor)).Sum());
         if (settings.Allocation is { } allocation)
+        {
+            remaining = AllocateLot(metrics, quantities, remaining, allocation.LotPercent);
             remaining = AllocateProductionDemand(metrics, quantities, remaining, allocation);
+        }
         long[] weights = metrics.Select(m => (long)Wave(Tick, settings.ItemWaveTicks,
             _commodityCycles.Single(c => c.ItemId == m.ItemId).DemandPhase, EconomyRules.DemandWeightMinimumBasisPoints, EconomyRules.DemandWeightMaximumBasisPoints)).ToArray();
         long totalWeight = weights.Sum();

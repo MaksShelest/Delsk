@@ -102,6 +102,36 @@
       "economic",
       "V5",
       "active"
+    ],
+    "A": [
+      "1.10",
+      "economic",
+      "V5",
+      "standard"
+    ],
+    "R": [
+      "1.10",
+      "balanced",
+      "V5",
+      "standard"
+    ],
+    "J": [
+      "1.11",
+      "economic",
+      "V5",
+      "standard"
+    ],
+    "V": [
+      "1.10",
+      "economic",
+      "V5",
+      "active"
+    ],
+    "W": [
+      "1.11",
+      "economic",
+      "V5",
+      "active"
     ]
   },
   "packages": {

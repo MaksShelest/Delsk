@@ -14,12 +14,12 @@ original = run.command
 
 def command(folder, arm, *args):
     cmd = original(folder, arm, *args)
-    if arm in run.PLAN['packages']:
-        control = folder.parent/('D'+str(args[0]))/'run/opening.json'
+    if arm in run.PLAN['packages'] or arm=='J':
+        control = folder.parent/(('A' if arm=='J' else 'D')+str(args[0]))/'run/opening.json'
         game = folder/'game.json'
         roster = [dict(actorId=x['actorId'], industryId=x['industryId']) for x in run.read(control)['people']]
         run.save(game, dict(run.read(game), specializationRoster=roster))
-    if arm == 'H':
+    if arm in ('H','R'):
         game = folder/'game.json'
         run.save(game, dict(run.read(game), experimentalFullStart=True))
     return cmd
