@@ -109,3 +109,5 @@ SetShelf,Remote,1.6 и своя лавка со свободной позици�
 BuyGoods,Remote,1.6 и открытая лавка другого владельца. Немедленное получение только у лавки,src/Client.Godot/ShopTablet.cs,src/Agents.Algorithmic/RetailPlanning.cs,PriceChanged или PickupFull,Ordinary UI/form/input
 PublishNeed,Remote,1.6 и целевой запас с положительным пределом цены,src/Client.Godot/ShopTablet.cs,src/Simulation.Core/RetailAutomation.cs,InvalidQuantity,Ordinary UI/form/input
 SetItinerary,Remote,1.6 и назначенный грузовик с доступными остановками,src/Client.Godot/TruckPlanner.cs,src/Agents.Algorithmic/RetailPlanning.cs,InvalidRoute или VehicleBusy,Ordinary UI/form/input
+SetProductCard,Remote,Live market and free trade with owned shop and valid card or removal,No ordinary form,src/Agents.Algorithmic/EntrepreneurV2/Market/Supplier.cs,InvalidCard or CatalogFull or NotAvailable,Shared management command
+PackDelivery,Remote,Live market and free trade with own open negotiated delivery and free personal stock,No ordinary form,src/Agents.Algorithmic/EntrepreneurV2/Market/Supplier.cs,NotAvailable or InvalidQuantity or NoStock,Shared management command
