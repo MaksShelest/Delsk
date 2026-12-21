@@ -97,7 +97,8 @@ internal static class MarketSourcing
                 options.Add(l,"PublishNeed",why,item,missing,have,Math.Max(1,savings),0,1,0,
                     [new(ActionKind.PublishNeed,ItemId:item,Quantity:owned+q,MaximumPriceMinor:ask,WageMinor:floor,
                         NeedUntilTick:b.Tick+Math.Max(10,wait))],weight:b.Settings.ProductionWeight);
-                if (!urgent) return;
+                // Публикация пока лишь один из вариантов. Блокировать повторную закупку
+                // можно только после реального резервирования средств в Core.
             }
         }
         if (best==null) { options.Market("BuyLocal",item,"NoOffer"); return; }
