@@ -1,15 +1,115 @@
 {
   "base": "22bc3cf64718e54af783dad1b5464bbdf75bda38",
-  "map": "scenarios/vnext/long-tract-v3.json", "players": 10, "difficulty": "Medium",
-  "interval": 5, "reserveMinor": 6000, "human": "algorithmic", "ballot": "self",
-  "continueAfterVictory": true, "history": "Normal", "checkpoint": 1000, "horizon": 6000,
-  "seeds": [42, 41719, 73129, 93047], "holdout": [73129, 93047],
-  "target": 108000, "limit": 150000, "perRunLimit": 7000,
+  "map": "scenarios/vnext/long-tract-v3.json",
+  "players": 10,
+  "difficulty": "Medium",
+  "interval": 5,
+  "reserveMinor": 6000,
+  "human": "algorithmic",
+  "ballot": "self",
+  "continueAfterVictory": true,
+  "history": "Normal",
+  "checkpoint": 1000,
+  "horizon": 6000,
+  "seeds": [
+    42,
+    41719,
+    73129,
+    93047
+  ],
+  "holdout": [
+    73129,
+    93047
+  ],
+  "target": 108000,
+  "limit": 150000,
+  "perRunLimit": 7000,
   "arms": {
-    "D": ["1.10","economic","V5","standard"],
-    "C": ["1.10","economic","V5","off"],
-    "F": ["1.10","balanced","V5","standard"],
-    "G": ["1.11","economic","V5","standard"],
-    "H": ["1.11","balanced","V5","standard"]
+    "D": [
+      "1.10",
+      "economic",
+      "V5",
+      "standard"
+    ],
+    "C": [
+      "1.10",
+      "economic",
+      "V5",
+      "off"
+    ],
+    "F": [
+      "1.10",
+      "balanced",
+      "V5",
+      "standard"
+    ],
+    "G": [
+      "1.11",
+      "economic",
+      "V5",
+      "standard"
+    ],
+    "H": [
+      "1.11",
+      "balanced",
+      "V5",
+      "standard"
+    ],
+    "B": [
+      "B",
+      "economic",
+      "V5",
+      "standard"
+    ],
+    "M": [
+      "M",
+      "economic",
+      "V5",
+      "standard"
+    ],
+    "L": [
+      "L",
+      "economic",
+      "V5",
+      "standard"
+    ],
+    "Q": [
+      "Q",
+      "economic",
+      "V5",
+      "standard"
+    ],
+    "T": [
+      "T",
+      "economic",
+      "V5",
+      "standard"
+    ],
+    "P": [
+      "P",
+      "economic",
+      "V5",
+      "standard"
+    ],
+    "S": [
+      "1.10",
+      "economic",
+      "V5",
+      "conservative"
+    ],
+    "E": [
+      "1.10",
+      "economic",
+      "V5",
+      "active"
+    ]
+  },
+  "packages": {
+    "B": "B",
+    "M": "M",
+    "L": "L",
+    "Q": "Q",
+    "T": "T",
+    "P": "BM"
   }
 }
