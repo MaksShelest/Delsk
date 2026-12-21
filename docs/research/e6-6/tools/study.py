@@ -19,7 +19,7 @@ def command(folder, arm, *args):
         game = folder/'game.json'
         roster = [dict(actorId=x['actorId'], industryId=x['industryId']) for x in run.read(control)['people']]
         run.save(game, dict(run.read(game), specializationRoster=roster))
-    if arm in ('H','R'):
+    if arm in ('H','R','X'):
         game = folder/'game.json'
         run.save(game, dict(run.read(game), experimentalFullStart=True))
     return cmd
@@ -30,7 +30,10 @@ if __name__ == '__main__':
     root = Path(sys.argv[1]).resolve()
     root.mkdir(exist_ok=True, parents=True)
     for k in sys.argv[2:]:
-        if k == 'factors':
+        if k == 'chips':
+            from factors import split
+            split(root)
+        elif k == 'factors':
             from factors import prepare
             prepare(root, run.PLAN['packages'])
         elif k == 'export':

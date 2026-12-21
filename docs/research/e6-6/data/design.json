@@ -132,6 +132,12 @@
       "economic",
       "V5",
       "active"
+    ],
+    "X": [
+      "X",
+      "balanced",
+      "V5",
+      "standard"
     ]
   },
   "packages": {

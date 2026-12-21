@@ -51,3 +51,17 @@ def prepare(root, cases):
         run.save(source, variant)
         subprocess.run(['dotnet', run.DLL, '--refresh-projection-hash', source,
                         profiles/('real-v'+key+'.json')], check=True)
+
+
+def split(root):
+    profiles = root/'profiles'
+    variant = run.read(profiles/'real-v1-11.json')
+    variant['id'] = 'vnext-lab-custom-1'
+    chip = next(x for x in variant['world']['recipes'] if x['id']=='make_chip')
+    assert chip['outputQuantity']==8
+    for part in chip['inputs']:
+        part['quantity'] //= 2
+    chip.update(outputQuantity=4,baseFullStaffTicks=6)
+    source = root/'X.json'
+    run.save(source,variant)
+    subprocess.run(['dotnet',run.DLL,'--refresh-projection-hash',source,profiles/'real-vX.json'],check=True)
