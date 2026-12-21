@@ -31,7 +31,8 @@ public record GameAction(ActionKind Kind, Cell Target = default, string ItemId =
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SupplyPolicy? Supply=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] StockTarget? StockTarget=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] PriceBand? Pricing=null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Itinerary? Route=null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Itinerary? Route=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long NeedUntilTick=0);
 public record CommandEnvelope(string CommandId, ParticipantId ActorId, long LocalSequence,
     long IssuedAtTick, long NotBeforeTick, long ExpiresAtTick, GameAction Action)
 {

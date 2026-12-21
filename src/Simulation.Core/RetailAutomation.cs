@@ -10,6 +10,11 @@ public sealed partial class SimulationEngine
     {
         if (!ValidPurchasingPolicy(a.StockTarget,a.Quantity,a.UnitPriceMinor) || !_items.ContainsKey(a.ItemId) || a.Quantity is < 0 or > 1000000 || a.WageMinor < 0 ||
             a.Quantity > 0 && a.MaximumPriceMinor is <= 0 or > 1000000000) throw new RuleViolation("InvalidQuantity");
+        if (a.NeedUntilTick!=0 || _needs.GetValueOrDefault((actor.Id,a.ItemId)) is {UntilTick:>0})
+        {
+            FundedDemand(actor,a);
+            return;
+        }
         if (a.Quantity == 0) _needs.Remove((actor.Id,a.ItemId));
         else _needs[(actor.Id,a.ItemId)] = new(actor.Id,a.ItemId,a.Quantity,a.MaximumPriceMinor,a.WageMinor,a.Enabled,Policy:a.StockTarget,FreightMinor:a.UnitPriceMinor);
         Emit("DemandChanged",actor.Id,item:a.ItemId,quantity:a.Quantity,money:a.MaximumPriceMinor);
@@ -21,6 +26,8 @@ public sealed partial class SimulationEngine
         long owned = _economy.Inventories.Values.Where(i => i.Owner == n.Buyer).Sum(i => i.Count(n.Item));
         long available = Math.Max(0,_economy.Accounts[actor.Account].Available - Math.Max(n.Reserve,ProductionReserve(actor.Id)));
         long deficit = Math.Max(0,n.Quantity - owned);
+        if (n.UntilTick>0)
+            return n with {Quantity=deficit,Funded=Math.Min(deficit,n.ReservedUnits)};
         if(n.Policy is {} policy)
         {
             if(owned>policy.ReorderAt)deficit=0;
@@ -77,6 +84,7 @@ public sealed partial class SimulationEngine
     private void AdvanceRetail()
     {
         if (!EconomyRules.FreeTrade) return;
+        if (_needs.Count>0) ReviewFundedDemand();
         if (Tick % 20 == 0)
             foreach (var n in SortedNeeds())
                 if(_town==null||!_enterprises.Values.Any(e=>e.Definition.OwnerId==n.Buyer&&e.SupplyPlans.Any(x=>x.ItemId==n.Item)))
