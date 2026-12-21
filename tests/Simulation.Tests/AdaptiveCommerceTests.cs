@@ -478,4 +478,26 @@ public sealed class AdaptiveCommerceTests
         t.Offered=b.Memory.Market!.Window;
         Assert.Null(Replenishment.Lot(b,"wood",8,b.Bag.Capacity,0,0));
     }
+
+    [Fact]
+    public void ContractAgreedWhileTravellingPreemptsUnsentShelfTransfer()
+    {
+        var s=Orders(false);
+        Harvest(s,"wood",4,2);
+        var a=Agent();
+        var b=View(s,a);
+        var shop=b.Store(b.O.Buildings.First(x=>x.Kind==BuildingKind.Shop).InputId);
+        var plan=new Intent("StockShelf","sale",[Execution.Transfer(b.Bag,shop,"wood",4)],
+            new(1,1,"wood","",4,0,0,1,30,0,1,"","",0,0,[]),null);
+        var checkpoint=a.Capture();
+        var state=System.Text.Json.JsonSerializer.Deserialize<EntrepreneurState>(checkpoint.StateJson,SimulationJson.Options)!;
+        state.Active=plan;
+        a=EntrepreneurController.Restore(checkpoint with
+            {StateJson=System.Text.Json.JsonSerializer.Serialize(state,SimulationJson.Options)});
+        var completed=Execute(s,a,true,(world,_)=>world.Engine.Inspect().DeliveryContracts.Single().Status=="Fulfilled");
+        Assert.Equal(ActionKind.PackDelivery,completed.Actions[0]);
+        Assert.Empty(Inventory(completed.Session,shop.Id).Stock);
+        Assert.Equal(4,Inventory(completed.Session,Warehouse(completed.Session)).Stock.Sum(x=>x.Quantity));
+        Assert.Single(completed.Agent.Memory.Trade!.Examples,e=>e.Event=="ProtectOrder");
+    }
 }

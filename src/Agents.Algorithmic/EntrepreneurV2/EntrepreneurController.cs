@@ -186,6 +186,32 @@ public sealed class EntrepreneurController : IController
         return true;
     }
 
+    // Условие могло измениться в дороге. Подписанный договор получает
+    // приоритет перед старым намерением выставить тот же груз на полке.
+    private void ProtectOrder(ControllerObservation o,TradeMemory memory)
+    {
+        if (state.Active is not {} plan || o.Participant.Busy ||
+            plan.Steps[state.Step] is not {Kind:ActionKind.Transfer} action ||
+            action.Source!=o.Participant.InventoryId ||
+            !o.OwnDeliveryContracts.Any(x=>x.Supplier==Actor && x.ClosedTick==null &&
+                x.ItemId==action.ItemId && x.UnprovidedQuantity>0) ||
+            !o.Buildings.Any(x=>x.Kind==BuildingKind.Shop && x.InputId==action.Destination)) return;
+        var bag=o.Inventories.First(x=>x.Id==action.Source);
+        long due=o.OwnDeliveryContracts.Where(d=>d.Supplier==Actor && d.ClosedTick==null &&
+            d.ItemId==action.ItemId).Sum(d=>d.UnprovidedQuantity);
+        if (Business.Free(bag,action.ItemId)>=due+action.Quantity) return;
+        memory.Example(o.Tick,"ProtectOrder",action.ItemId,due,action.Quantity);
+        memory.Stats.Replanned++;
+        Memory.Cancelled++;
+        Memory.Economy?.Stats.Finish(o.Tick,"CommittedCargo");
+        if (Memory.Market?.Active is {Stocked:0} trial && trial.Item==action.ItemId)
+        {
+            Memory.Market.Active=null;
+            Memory.Market.Stats.Interrupted++;
+        }
+        Clear();
+    }
+
     public ControllerDecision Decide(ControllerObservation o, ImmutableArray<CommandResult> ownResults)
     {
         if (o.Participant.Id != Actor) throw new ArgumentException("Observation actor mismatch");
@@ -196,6 +222,7 @@ public sealed class EntrepreneurController : IController
         {
             book.Observe(o);
             Memory.Trade?.Observe(o,Memory.Market!.Window);
+            if (Memory.Trade is {} orders) ProtectOrder(o,orders);
             if (Memory.Trade is {} trade && !o.Participant.Busy && state.Active==null &&
                 !o.Inventories.First(x=>x.Id==o.Participant.InventoryId).Stock.Any(s=>s.Reserved>0 &&
                     !o.OwnDeliveryContracts.Any(d=>d.Supplier==Actor && d.Packed>0 && d.ItemId==s.ItemId)))
