@@ -1,0 +1,23 @@
+{
+  "ticks": {
+    "audit": 6000,
+    "controls": 60000,
+    "pilot": 12000,
+    "mainV7": 48000,
+    "ablation": 6000,
+    "resume": 3000,
+    "archives": 1000,
+    "priority": 6000,
+    "backup": 100
+  },
+  "total": 142100,
+  "limit": 150000,
+  "maxHorizon": 6000,
+  "reusedV5": 6,
+  "holdout": 93047,
+  "ablation": "G73129",
+  "controls": "48652824",
+  "pilot": "0b313e6c",
+  "matrix": "1bce21ea",
+  "priority": "bbbd61cb"
+}
