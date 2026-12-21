@@ -153,6 +153,21 @@ def inspect(folder, out):
             'retainedTicks','outputUnits','batches','manualUnits','productSalesUnits','productionPayrollMinor','energyMinor')},
             reasons=counts('idleReasons'),causes=counts('idleCauses'),missing=counts('missingItems'),samples=len(signals),
             **{f:sum(v[f]>0 for v in signals) for f in ('machines','inTransit','waiting','orderable','importUnits','ownFree')})
+    contexts = defaultdict(Counter)
+    for v in d['availability']:
+        c = v.get('context')
+        if not c or v['input']>=c['required']:
+            continue
+        z = contexts[v['actor'],v['item']]
+        z['samples'] += 1
+        z['outOfRoom'] += c['inputRoom'] < (c['required']-v['input'])*next(i['unitVolume'] for i in s['items'] if i['id']==v['item'])
+        z['enoughFunds'] += (c['required']-v['input'])*c['price']<=c['funds']
+        for field in ('inHand','inVehicle','reserved','harvestable','busy','idleVehicles','demand'):
+            z[field] += c[field]>0
+        for field in ('waiting','inTransit','ownFree','orderable','importUnits','machines'):
+            z[field] += v[field]>0
+    for (actor,item),z in contexts.items():
+        add('gaps',actor=actor,item=item,**z)
     for trader in d['market']['traders']:
         add('trials',actor=trader['actor'],style=trader['style'],**trader['stats'])
     def total(field):
@@ -198,13 +213,18 @@ if __name__=='__main__':
     folders = [p for root in sys.argv[1:] for p in sorted(Path(root).glob('*/cost.json'))]
     out, runs = defaultdict(list), {}
     for p in folders:
-        if read(p).get('exit')==0:
+        if read(p).get('exit')==0 and read(p)['ticks']==6000:
             assert p.parent.name not in runs
             runs[p.parent.name] = inspect(p.parent,out)
     for key, row in runs.items():
         if key[0] in run.PLAN['packages'] or key[0] in 'CSE':
             control = runs['D'+str(row['seed'])]
             assert row['roster']==control['roster'] and row['dlls']==control['dlls']
+        if key[0] in 'GHJX':
+            other = 'R42' if key[0]=='H' else 'H42' if key[0]=='X' else 'A'+str(row['seed'])
+            assert row['dlls']==runs[other]['dlls']
+            if key[0]!='G':
+                assert row['roster']==runs[other]['roster']
     for name, rows in out.items():
         table(DOC/'data'/(name+'.csv'),rows)
     run.save(DOC/'data/runs.json',runs)

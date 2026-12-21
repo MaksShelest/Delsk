@@ -43,6 +43,8 @@ internal static class BalanceInput
             long revenue = quotes.Single(i => i.ItemId == r.OutputItem).export * r.OutputQuantity;
             int perBox = policy.PerBox(r.OutputItem, level.Level);
             return new { r.Id, sector, v.Version, v.BaseRecipe, v.TechnologyLevel, level.Level, staff, perBox,
+                boxesByLevel = building.Levels.Select(l => policy.PerBox(r.OutputItem, l.Level)),
+                serviceByLevel = building.Levels.Select(l => new { materials = IndustrialRules.Upkeep(l.Level) }),
                 tax = policy.TaxOn(revenue).Tax, upkeep = IndustrialRules.Upkeep(level.Level) };
         });
         double PerCell(int speed) => (double)movement.EdgeTime(speed) / movement.TimeScale;
