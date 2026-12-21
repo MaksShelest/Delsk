@@ -43,6 +43,8 @@ internal static class RecipeMarket
             remaining-=q;
             if (remaining==0) break;
         }
+        if (b.Memory.Market!=null && ShopPolicy.Outlet(b,l,item,load,ready) is {} shop && shop.Gross>Math.Max(local,gross))
+            return shop;
         if (city!=null && local>gross) return new(Math.Min(load,city.Quantity),local,arrival+1);
         return new(load-remaining,gross,at);
     }

@@ -1,0 +1,10 @@
+{
+  "same": {
+    "scenario.json": "c129e28f0172471e60b081b7628928f4f07c162132c33da10e8c02d5ae9aaa28",
+    "commands.jsonl": "86546ff7076b432523c6cf16da5d25fe18688b9be49a30dd43f62f6d3375e337",
+    "events.jsonl": "c686c443e5cf8ba4b813bf7042a85cfa272b03ed129aa6bebc2cd64dcec3d9f8",
+    "ledger.jsonl": "58a2d5f8c495bf71b12b51d571f44119ce2c1ee8f6c5e119c9b48f50533ca234"
+  },
+  "original": "E6.4 C42",
+  "ticks": 6000
+}

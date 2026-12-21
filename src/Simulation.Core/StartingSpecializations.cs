@@ -9,6 +9,8 @@ namespace Simulation.Core;
 /// </summary>
 public sealed record StartingDirection(string IndustryId, string RecipeId, string InputItem, string OutputItem)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Advanced { get; init; }
     public bool Legacy { get; init; }
     public string Name { get; init; } = "";
     public string Description { get; init; } = "";
@@ -19,6 +21,8 @@ public sealed record StartingSpecializationRules(int Version, bool Enabled = tru
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool IndustrialOpening { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BasicSupport { get; init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public string[]? Available { get; init; }
     public const int CurrentVersion = 1;
@@ -26,6 +30,7 @@ public sealed record StartingSpecializationRules(int Version, bool Enabled = tru
     public void Validate()
     {
         Opening?.Validate();
+        if (BasicSupport && !IndustrialOpening) throw new ArgumentException("Для базовой поддержки нужен промышленный профиль");
         if (Available is {} ids && (!IndustrialOpening || ids.Length==0 || ids.Distinct().Count()!=ids.Length ||
             ids.Any(i=>StartingSpecializations.ForProgram(i)==null)))
             throw new ArgumentException("Неверный список стартовых отраслей");
@@ -57,7 +62,7 @@ public static partial class StartingSpecializations
     {
         var rules=scenario.Economy?.StartingSpecializations;
         return rules?.IndustrialOpening==true ?
-            Catalog.Where(d=>rules.Available==null || rules.Available.Contains(d.IndustryId)) : Directions;
+            Catalog.Where(d=>(!rules.BasicSupport || !d.Advanced) && (rules.Available==null || rules.Available.Contains(d.IndustryId))) : Directions;
     }
 
     // Снятая стартовая отметка не запрещает последующее производство или торговлю.

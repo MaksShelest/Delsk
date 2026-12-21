@@ -1,0 +1,14 @@
+{
+  "D42": {
+    "start": 5000,
+    "tick": 6000,
+    "stateHash": "f15fae1fb33f6ae133695d1500666427e3adbe6980874caf306f2a8559cc5881",
+    "controllerStateHash": "e098420f3a142cc5fb9fa7306057535a024911f67b71dafb3a31831e9fb9590b"
+  },
+  "C42": {
+    "start": 5000,
+    "tick": 6000,
+    "stateHash": "fb01cf6ceef9e9e3b5904f77d0a09e31eac2a804b7cc5bb389d830fd9545fa5b",
+    "controllerStateHash": "e6917a605c2e483f18d3ca2f7e523053616d506cb352e072b5562e5c7b1cdef5"
+  }
+}

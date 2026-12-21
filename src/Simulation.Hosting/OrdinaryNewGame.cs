@@ -11,7 +11,9 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? SpecializationMode=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? MaximumSupportPercent=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? PreliminaryIndustry=null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string[]? AvailableIndustries=null)
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string[]? AvailableIndustries=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool ExperimentalFullStart=false,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] long? AdvancedBuildingPriceMinor=null)
 {
     public const string ContinuousProduction = "continuous-production-v1";
     public const string LiquidityProduction = "demand-liquidity-v2";
@@ -120,6 +122,20 @@ public static class OrdinaryNewGame
     private static ScenarioDefinition ApplySpecializations(ScenarioDefinition scenario,OrdinaryGameOptions options)
     {
         var rules=scenario.Economy?.StartingSpecializations;
+        if (options.ExperimentalFullStart || options.AdvancedBuildingPriceMinor.HasValue)
+        {
+            if (rules is not { BasicSupport:true } || options.ExperimentalFullStart && options.DisableStartingSpecializations)
+                throw new ArgumentException("Параметры развитой промышленности требуют профиль 1.10");
+            rules=rules with {BasicSupport=!options.ExperimentalFullStart};
+            scenario=scenario with {Economy=scenario.Economy! with {StartingSpecializations=rules}};
+            if (options.AdvancedBuildingPriceMinor is long price)
+            {
+                if (price is < 100 or > 1000000) throw new ArgumentException("Цена здания вне диапазона");
+                scenario=scenario with {BuildingTypes=[..scenario.BuildingTypes!.Select(t=>
+                    StartingSpecializations.ForProgram(t.Id)?.Advanced!=true ? t : t with
+                    { Levels=[..t.Levels.Select(l=>l.Level==1 ? l with {PriceMinor=price} : l)] })]};
+            }
+        }
         if (options.AvailableIndustries is {} allowed)
         {
             if (rules is not {IndustrialOpening:true,Enabled:true,Opening:not null} || options.DisableStartingSpecializations)

@@ -37,7 +37,7 @@ internal static class AutonomousRun
             {
                 if (config.ResearchActors?.Any(a => a.ActorId == n.ActorId && a.Template == "Medium+LLM") == true)
                     throw new ArgumentException("Hybrid V1 requires the classic controller");
-                return new EntrepreneurController(n,generation!);
+                return new EntrepreneurController(n,generation!,config.MarketStyles?.GetValueOrDefault(n.ActorId));
             }
             var classic = new AlgorithmicController(n, AlgorithmicController.RuntimeSeed(scenario.Seed, n.ActorId),
                 scenario.Participants.Select(p => p.Id));

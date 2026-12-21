@@ -249,22 +249,22 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                     profile = read(economy_source(dict(economy=name, ordinaryNpcCount=3), lab.workspace))
                     plans = industrial_plans(profile) if name == INDUSTRIAL_PROFILE else []
                     guides = {}
-                    if name in (LIVING_PROFILE, 'real-economy-v1-4', 'real-economy-v1-5', 'real-economy-v1-6','real-economy-v1-7','real-economy-v1-8','real-economy-v1-9'):
+                    if name in (LIVING_PROFILE, 'real-economy-v1-4', 'real-economy-v1-5', 'real-economy-v1-6','real-economy-v1-7','real-economy-v1-8','real-economy-v1-9','real-economy-v1-10'):
                         living = profile if name == LIVING_PROFILE else read(economy_source(dict(economy=LIVING_PROFILE, ordinaryNpcCount=3), lab.workspace))
                         plans, guides = living_plans(living)
                         previous = read(economy_source(dict(economy=INDUSTRIAL_PROFILE, ordinaryNpcCount=3), lab.workspace))
                         plans += industrial_plans(previous)
-                        if name in ('real-economy-v1-5', 'real-economy-v1-6','real-economy-v1-7','real-economy-v1-8','real-economy-v1-9'):
+                        if name in ('real-economy-v1-5', 'real-economy-v1-6','real-economy-v1-7','real-economy-v1-8','real-economy-v1-9','real-economy-v1-10'):
                             from research_lab_presets import production_plans
                             current, notes = production_plans(profile if name.endswith('-5') else read(economy_source(dict(economy='real-economy-v1-5', ordinaryNpcCount=3), lab.workspace)))
                             plans = current + plans
                             guides.update(notes)
-                    if name in ('real-economy-v1-7','real-economy-v1-8','real-economy-v1-9'):
+                    if name in ('real-economy-v1-7','real-economy-v1-8','real-economy-v1-9','real-economy-v1-10'):
                         from research_lab_presets import industry_plans
                         additions, notes = industry_plans()
                         plans = additions + plans
                         guides.update(notes)
-                    if name in ('real-economy-v1-8','real-economy-v1-9'):
+                    if name in ('real-economy-v1-8','real-economy-v1-9','real-economy-v1-10'):
                         from research_lab_presets import automation_plans, entrepreneur_plans, planning_plans
                         additions, notes = automation_plans()
                         versions, explanations = entrepreneur_plans()
@@ -409,7 +409,9 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                         world = read(economy_source(plan, lab.workspace))['world']
                     except (ValueError, OSError):
                         world = {}
-                    profiles = sorted(ordered_profiles(PROFILE_CATALOG), key=lambda row: not row.get('labCurrent'))
+                    profiles = sorted(ordered_profiles(PROFILE_CATALOG), key=lambda row: (
+                        not row.get('labCurrent'), not row.get('industrialOpening'),
+                        tuple(-int(v) for v in row['version'].split('.')) if row.get('industrialOpening') else ()))
                     check = status()
                     return self.send(200, dict(hostVersion=version, hostStale=not check['current'], verification=check, default=DEFAULT, factors=FACTORS, presets=presets(), maps=MAPS, factorLabels=FACTOR_LABELS,
                         city=dict(maps=[dict(m, economy=plan["economy"], profile=LAB_PROFILE["id"]) for m in CITY_MAPS],

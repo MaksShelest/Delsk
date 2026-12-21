@@ -14,7 +14,7 @@ from research_lab_launch import prepare
 
 TRACT = 'scenarios/vnext/long-tract-v3.json'
 FIRST = 'scenarios/vnext/long-tract-v1.json'
-CURRENT = 'real-economy-v1-9'
+CURRENT = 'real-economy-v1-10'
 
 
 def verify_statuses(page):
@@ -55,7 +55,7 @@ def measure_run(page, lab, out):
     page.wait_for_selector('#live-progress')
     page.click('nav [data-page=queue]')
     page.wait_for_selector('#active-run .run-rates div:nth-child(2) strong:has-text("тик/с")', timeout=180000)
-    assert 'Реалистичная экономика 1.9' in page.inner_text('#active-run')
+    assert 'Реалистичная экономика 1.10' in page.inner_text('#active-run')
     assert 'Длинный тракт' in page.inner_text('#active-run')
     assert 'Ограничение времени: выключено' in page.inner_text('#active-run')
     page.wait_for_selector('#active-run .speed-graph')
@@ -86,14 +86,14 @@ def check(page, lab, out, live):
         assert (data['scenario'], data['economy'], data['ticks']) == (TRACT, CURRENT, 10_000)
         assert page.input_value('#city-duration-unit') == '1' and 'economyName' not in data
         assert data['timeoutSeconds'] is None
-        assert data['generations']=={str(i): 'V2R6311' for i in range(1,5)}
-        assert page.input_value('#generation-main')=='V2R6311'
-        assert page.inner_text('#industry-count')=='8 из 8'
+        assert data['generations']=={str(i): 'V5' for i in range(1,5)}
+        assert page.input_value('#generation-main')=='V5'
+        assert page.inner_text('#industry-count').startswith('6 из 8')
         assert data['ordinaryDifficulty']=='Medium' and data['mode']=='algorithmic' and 'modelData' not in data
         assert data['electionPolicy']==dict(human='algorithmic',ballot='self',continueAfterVictory=True)
         assert page.get_attribute('#lab-state', 'data-ok')=='true'
         review = page.inner_text('#city-summary')
-        for label in ['Длинный тракт · Версия 3 · 120 × 28', 'Реалистичная экономика 1.9', 'Актуальная',
+        for label in ['Длинный тракт · Версия 3 · 120 × 28', 'Реалистичная экономика 1.10', 'Актуальная',
                       '3 NPC', 'Алгоритмические', '42']:
             assert label in review, label
 
@@ -114,6 +114,18 @@ def check(page, lab, out, live):
       return [pair,three,seriesEta(s,q)];
     }""")==[80,120,None]
     page.click('#industry-options>summary')
+    assert page.locator('#industry-list input:checked').count()==6
+    assert page.locator('#industry-list input:disabled').count()==2
+    assert not plan()['opening'].get('experimentalFullStart')
+    page.fill('#advanced-price','2500')
+    page.check('#support-all')
+    assert plan()['opening']['experimentalFullStart'] and plan()['opening']['advancedBuildingPriceMinor']==250000
+    assert page.evaluate('()=>setCityForm(buildCityPlan())')
+    assert page.is_checked('#support-all') and page.input_value('#advanced-price')=='2500'
+    page.uncheck('#support-all')
+    page.select_option('#city-profile','real-economy-v1-9')
+    page.click('#industry-all')
+    assert 'advancedBuildingPriceMinor' not in plan()['opening']
     assert page.locator('#industry-list input:checked').count()==8
     assert 'Проволока' in page.inner_text('#industry-list')
     page.locator('#industry-options').screenshot(path=out/'industries.jpg',quality=92)
@@ -125,7 +137,7 @@ def check(page, lab, out, live):
     page.click('#industry-all')
     page.click('#industry-options>summary')
     page.fill('#city-npcs','7')
-    assert set(plan()['generations'].values())=={'V2R6311'} and len(plan()['generations'])==8
+    assert set(plan()['generations'].values())=={'V5'} and len(plan()['generations'])==8
     page.select_option('#generation-main','V2P631')
     assert set(plan()['generations'].values())=={'V2P631'}
     page.select_option('#generation-main','V2R6311')
@@ -149,7 +161,7 @@ def check(page, lab, out, live):
     page.evaluate('()=>newCity()')
     fresh()
     assert page.locator('#city-profile option:not([hidden])').evaluate_all('opts=>opts.map(o=>o.value)')==[
-        CURRENT, 'real-economy-v1-8','real-economy-v1-7','real-economy-v1-6','real-economy-v1-5','real-economy-v1-4','real-economy-v1-3','real-economy-v1-2','real-economy-v1-1','real-economy-v1','ordinary-current','custom']
+        CURRENT, 'real-economy-v1-9','real-economy-v1-8','real-economy-v1-7','real-economy-v1-6','real-economy-v1-5','real-economy-v1-4','real-economy-v1-3','real-economy-v1-2','real-economy-v1-1','real-economy-v1','ordinary-current','custom']
     assert page.locator('#extra-profiles details').count()==3
     assert page.locator('#extra-profiles details[open]').count()==0
     assert 'Лесной край' in page.text_content('#extra-profiles')
@@ -186,7 +198,14 @@ def check(page, lab, out, live):
     assert {'path':'npc.generation','values':['V2','V2R6311']} in plan()['factors']
     assert page.evaluate('async()=>{if(!setCityForm(buildCityPlan()))return false;await window.designLab.open();return true;}')
     assert page.input_value('#generation-arms')=='recovery'
+    page.select_option('#generation-arms','adaptive')
+    assert {'path':'npc.generation','values':['V2R6311','V5']} in plan()['factors']
     page.select_option('#generation-arms','classic')
+    page.click('#all-adaptive')
+    page.select_option('[data-market="2"]','conservative')
+    assert plan()['marketStyles']=={'2':'conservative'}
+    assert page.evaluate('()=>setCityForm(buildCityPlan())')
+    assert page.input_value('[data-market="2"]')=='conservative'
     page.click('#all-recovery')
     assert set(plan()['generations'].values())=={'V2R6311'}
     page.click('#all-planning')

@@ -6,7 +6,9 @@ internal static class Recipes
 {
     internal static void Compare(Business b,Options options,Line l)
     {
-        if (l.InProcess || b.Preparing(l) || l.Full || l.Workshop.CompletedBatches>0 && l.Stalled<b.CrisisTicks) return;
+        if (l.InProcess || b.Preparing(l) || l.Full || l.Workshop.CompletedBatches>0 && l.Stalled<b.CrisisTicks &&
+            !(b.Memory.Market!=null && b.Tick/Math.Max(1,b.Settings.DecisionIntervalTicks)%12==0 &&
+                b.O.Retail is {Residents.IsDefaultOrEmpty:false})) return;
         // Даже не запустившийся новый цех должен дождаться снабжения и найма.
         var last=b.Memory.Processes.Find(x=>x.Key=="recipe:"+l.Workshop.Id);
         if (last!=null && b.Tick-last.Changed<b.CrisisTicks) return;

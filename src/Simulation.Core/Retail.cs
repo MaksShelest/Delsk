@@ -4,6 +4,7 @@ namespace Simulation.Core;
 
 public static class TradeRules
 {
+    public const string DomesticMarketProfile = "real-economy-v1-10";
     public static bool Available(bool retail, ActionKind kind) => kind switch
     {
         ActionKind.SetShelf or ActionKind.BuyGoods or ActionKind.PublishNeed or ActionKind.SetItinerary => retail,
@@ -25,7 +26,9 @@ public sealed record Receipt(long Id, long Buyer, long Shop, long Seller, long I
     long Quantity, long Remaining, long Price, long Tick);
 public sealed record Need(long Buyer, string Item, long Quantity, long Ceiling, long Reserve, bool Automatic, long Funded = 0,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] StockTarget? Policy=null,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] long FreightMinor=0);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] long FreightMinor=0,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] long UntilTick=0,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] long ReservedUnits=0);
 public sealed record RetailView(ImmutableArray<Listing> Offers, ImmutableArray<Receipt> Waiting,
     ImmutableArray<Need> Demand, ImmutableArray<RouteRun> Routes,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ConditionView> Service=default,
@@ -91,7 +94,10 @@ public sealed partial class SimulationEngine
         if (!EconomyRules.FreeTrade) return;
         foreach (var n in _needs.Values)
             if (!_actors.ContainsKey(n.Buyer) || !_items.ContainsKey(n.Item) || n.Quantity is <= 0 or > 1000000 ||
-                n.Ceiling is <= 0 or > 1000000000 || n.Reserve < 0 || !ValidPurchasingPolicy(n.Policy,n.Quantity,n.FreightMinor)) throw new CheckpointException("InvalidDemand");
+                n.Ceiling is <= 0 or > 1000000000 || n.Reserve < 0 ||
+                (n.UntilTick==0 ? n.ReservedUnits!=0 : n.UntilTick<=Tick || n.UntilTick-Tick>MaxNeedAge ||
+                    n.ReservedUnits<=0 || n.ReservedUnits>n.Quantity || n.Automatic || n.Policy!=null) ||
+                !ValidPurchasingPolicy(n.Policy,n.Quantity,n.FreightMinor)) throw new CheckpointException("InvalidDemand");
         foreach (var b in _counters.Values.Select(x => x.Shop).Distinct())
             if (PickupSpace(_buildings[b],0,out _) < 0) throw new CheckpointException("InvalidCounter");
         foreach (var r in _waiting.Values)
@@ -141,7 +147,7 @@ public sealed partial class SimulationEngine
         if (!EconomyRules.FreeTrade || !_actors.ContainsKey(id.Value)) return null;
         return new([.. SortedShelves().Where(s => s.Open || _buildings[s.Shop].Owner == id.Value).Select(s => ListingFor(s,id.Value))],
             [.. _waiting.Values.Where(r => r.Buyer == id.Value)],
-            [.. VisibleDemand().Select(n => n.Buyer == id.Value ? n : n with { Reserve = 0, Policy=null, FreightMinor=0 })],
+            [.. VisibleDemand().Select(n => n.Buyer == id.Value ? n : n with { Reserve = 0, ReservedUnits=0, Policy=null, FreightMinor=0 })],
             [.. _runs.Values.Where(r => r.Owner == id.Value).OrderBy(r => r.Id)],_town==null?default:[..Conditions(id)],SalesRemainder(id),_town==null?default:[..ResidentOrders(_town)]);
     }
 
@@ -196,6 +202,14 @@ public sealed partial class SimulationEngine
         if (!direct && counter is null) tx.CreateInventory(dest,buyer.Id,shop.Position,TradeRules.Pickup(4));
         tx.RemoveFreeStock(shop.Input,s.Item,a.Quantity);
         tx.AddStock(dest,s.Item,a.Quantity);
+        var order=_needs.GetValueOrDefault((buyer.Id,s.Item));
+        bool funded=order is {UntilTick:>0};
+        if (funded)
+        {
+            if (s.Price>order!.Ceiling || a.Quantity>CurrentNeed(order).Funded)
+                throw new RuleViolation("OutsideFundedDemand");
+            tx.ReleaseMoney(buyer.Account,NeedHold);
+        }
         tx.Pay(buyer.Account,seller.Account,amount,"ShopPurchase");
         tx.Commit();
         _nextId = next;
@@ -203,6 +217,12 @@ public sealed partial class SimulationEngine
         {
             if (counter is null) _counters.Add(dest,new(s.Shop,buyer.Id,dest));
             _waiting.Add(id,new(id,buyer.Id,s.Shop,seller.Id,dest,shop.Position,s.Item,a.Quantity,a.Quantity,s.Price,Tick));
+        }
+        // Одна оплаченная партия закрывает котировку, в том числе при частичной покупке.
+        if (funded)
+        {
+            _needs.Remove((buyer.Id,s.Item));
+            Emit("DemandPurchased",buyer.Id,id,s.Item,a.Quantity,amount);
         }
         ShopTurnoverMinor += amount;
         Emit("ShopPurchase",buyer.Id,id,s.Item,a.Quantity,amount,reason:s.Shop.ToString(),command:command);

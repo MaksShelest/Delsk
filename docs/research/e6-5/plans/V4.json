@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "e65-control-v4",
+  "title": "DELSK E6.5 · V4",
+  "scenario": "scenarios/vnext/long-tract-v3.json",
+  "economy": "real-economy-v1-10",
+  "ordinaryNpcCount": 9,
+  "ticks": 60000,
+  "seeds": [
+    42
+  ],
+  "repetitions": 1,
+  "mode": "algorithmic",
+  "ordinaryDifficulty": "Medium",
+  "startingIndustry": "woodworking",
+  "electionPolicy": {
+    "human": "algorithmic",
+    "ballot": "self",
+    "continueAfterVictory": true
+  },
+  "factors": [],
+  "recording": "normal",
+  "timeoutSeconds": null,
+  "generations": {
+    "1": "V2R6311",
+    "2": "V2R6311",
+    "3": "V2R6311",
+    "4": "V2R6311",
+    "5": "V2R6311",
+    "6": "V2R6311",
+    "7": "V2R6311",
+    "8": "V2R6311",
+    "9": "V2R6311",
+    "10": "V2R6311"
+  },
+  "checkpointInterval": 1000,
+  "opening": {
+    "mode": "economic",
+    "maximumPercent": 120,
+    "bonus": true,
+    "pinFirst": false
+  }
+}

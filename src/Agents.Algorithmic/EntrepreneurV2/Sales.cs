@@ -56,6 +56,11 @@ internal static class Sales
                 l.Output.Position==content.Terminal ? take : [..take,new(ActionKind.MoveTo,Target:content.Terminal)],weight:weight);
         }
         if (o.Retail is not {} market || !b.Settings.TradeEnabled) return;
+        if (b.Memory.Market!=null)
+        {
+            if (stock>0) ShopPolicy.Offer(b,options,l,item,stock,price);
+            return;
+        }
         foreach (var shop in o.Buildings.Where(x=>x.Kind==BuildingKind.Shop))
         {
             var mine=market.Offers.Where(x=>x.Shelf.Shop==shop.Id.Value).ToArray();

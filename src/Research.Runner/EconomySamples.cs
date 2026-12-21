@@ -19,6 +19,24 @@ internal sealed class EconomySamples
     private readonly Dictionary<long, int> _removed = new();
     private long _last = -1;
     private long _sequence;
+    private long _needs,_funded,_expired,_cancelled,_purchases,_units,_collected,_turnover,_imports,_exports;
+    private object Trading()
+    {
+        long started=0,completed=0,success=0,result=0;
+        _session.VisitControllers(c=>
+        {
+            if (c is Agents.Algorithmic.EntrepreneurController v && v.Memory.Market is {} m)
+            {
+                started+=m.Stats.Started;
+                completed+=m.Stats.Completed;
+                success+=m.Stats.Success;
+                result+=m.Stats.TrialResult;
+            }
+        });
+        return new {Needs=_needs,Funded=_funded,Expired=_expired,Cancelled=_cancelled,
+            Purchases=_purchases,Units=_units,Collected=_collected,Turnover=_turnover,
+            Imports=_imports,Exports=_exports,Started=started,Completed=completed,Success=success,Result=result};
+    }
     private int _constructed, _demolished;
     public EconomySamples(string directory, GameSession session, long? measurementTick = null)
     {
@@ -67,6 +85,17 @@ internal sealed class EconomySamples
         if (events.Length > 0) _sequence = events[^1].Sequence;
         foreach (var item in events)
         {
+            switch(item.Type)
+            {
+                case "DemandChanged" when item.Quantity>0: _needs++; break;
+                case "DemandFunded": _funded++; break;
+                case "DemandExpired": _expired++; break;
+                case "DemandCancelled": _cancelled++; break;
+                case "ShopPurchase": _purchases++; _units+=item.Quantity; _turnover+=item.AmountMinor; break;
+                case "GoodsCollected": _collected+=item.Quantity; break;
+                case "ImportPurchased": _imports+=item.AmountMinor; break;
+                case "CapitalSaleSettled": _exports+=item.AmountMinor; break;
+            }
             if (item.Type == "BuildingConstructed")
             {
                 _constructed++;
@@ -90,6 +119,7 @@ internal sealed class EconomySamples
         {
             Tick = state.Tick,
             Community = _session.Engine.Community(),
+            Trading = Trading(),
             PoliticalMode = state.Elections.Mode,
             VotingPending = state.Elections.Voting is not null,
             CityCapitalMinor = city.CapitalMinor,

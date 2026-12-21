@@ -7,7 +7,7 @@ namespace Agents.Algorithmic;
 public static class AlgorithmPolicies
 {
     public static IController Restore(ControllerCheckpoint c) => c.Kind is EntrepreneurController.Kind or EntrepreneurController.PlanningKind or EntrepreneurController.AccountingKind
-        or EntrepreneurController.RecoveryKind or EntrepreneurController.EconomicKind or EntrepreneurController.RuleKind
+        or EntrepreneurController.RecoveryKind or EntrepreneurController.EconomicKind or EntrepreneurController.RuleKind or EntrepreneurController.AdaptiveKind
         ? EntrepreneurController.Restore(c) : AlgorithmicController.Restore(c);
 }
 
@@ -25,19 +25,20 @@ internal sealed record EntrepreneurState(ControllerSettings Settings, BusinessMe
 
 public sealed class EntrepreneurController : IController
 {
+    public const string AdaptiveKind = "entrepreneur-v5-adaptive-65";
     public const string Kind = "entrepreneur-v2";
     public const string AccountingKind = "entrepreneur-v2-accounting-631";
     public const string PlanningKind = "entrepreneur-v2-planning-631";
     public const string RecoveryKind = "entrepreneur-v2-recovery-6311";
     public const string EconomicKind = "entrepreneur-v2-economic-6311";
     public const string RuleKind = "entrepreneur-v2-rule-6311";
-    public static bool IsEntrepreneur(string? generation) => generation is "V2" or "V2C631" or "V2P631" or "V2R6311" or "V2E6311" or "V2F6311";
+    public static bool IsEntrepreneur(string? generation) => generation is "V5" or "V2" or "V2C631" or "V2P631" or "V2R6311" or "V2E6311" or "V2F6311";
     private string PolicyKind => Memory.Economy switch
     {
         null => Kind,
         { Recovery: {} recovery } => recovery.Mode switch
         {
-            "V2E6311" => EconomicKind, "V2F6311" => RuleKind, _ => RecoveryKind
+            "V5" => AdaptiveKind, "V2E6311" => EconomicKind, "V2F6311" => RuleKind, _ => RecoveryKind
         },
         { Planning:true } => PlanningKind,
         _ => AccountingKind
@@ -53,13 +54,15 @@ public sealed class EntrepreneurController : IController
     public Action<AlgorithmicController.ResearchDecision>? ResearchObserver { get; set; }
 
     public EntrepreneurController(ControllerSettings settings) : this(new EntrepreneurState(settings,new())) {}
-    public EntrepreneurController(ControllerSettings settings,string generation) : this(settings)
+    public EntrepreneurController(ControllerSettings settings,string generation,string? marketStyle=null) : this(settings)
     {
         if (!IsEntrepreneur(generation)) throw new ArgumentException("Unknown V2 policy");
+        if (generation=="V5") Memory.Market=new(marketStyle??"standard");
+        else if (marketStyle!=null) throw new ArgumentException("Торговый стиль требует V5");
         if (generation!="V2") Memory.Economy=new()
         {
             Planning=generation=="V2P631",
-            Recovery=generation is "V2R6311" or "V2E6311" or "V2F6311" ? new(generation) : null
+            Recovery=generation is "V5" or "V2R6311" or "V2E6311" or "V2F6311" ? new(generation) : null
         };
     }
     private EntrepreneurController(EntrepreneurState saved)
@@ -74,7 +77,7 @@ public sealed class EntrepreneurController : IController
 
     public static EntrepreneurController Restore(ControllerCheckpoint c)
     {
-        if (c.Kind is not (Kind or PlanningKind or AccountingKind or RecoveryKind or EconomicKind or RuleKind) || c.Version != StateVersion) throw new CheckpointException("UnknownControllerVersion");
+        if (c.Kind is not (Kind or PlanningKind or AccountingKind or RecoveryKind or EconomicKind or RuleKind or AdaptiveKind) || c.Version != StateVersion) throw new CheckpointException("UnknownControllerVersion");
         try
         {
             var s = JsonSerializer.Deserialize<EntrepreneurState>(c.StateJson,SimulationJson.Options)
@@ -88,7 +91,8 @@ public sealed class EntrepreneurController : IController
                 s.Memory.Failures.Count > 32 || s.Memory.Investments.Count > 16 || s.Memory.Proposals.Count > 32)
                 throw new CheckpointException("InvalidControllerState");
             var controller=new EntrepreneurController(s);
-            if (controller.PolicyKind!=c.Kind || s.Memory.Economy?.Valid()==false ||
+            if (controller.PolicyKind!=c.Kind || (s.Memory.Market!=null)!=(c.Kind==AdaptiveKind) ||
+                s.Memory.Market?.Valid()==false || s.Memory.Economy?.Valid()==false ||
                 s.Memory.Investments.Any(p=>(p.Evidence!=null)!=(s.Memory.Economy!=null)) ||
                 s.Active?.Project is {} active && (active.Evidence!=null)!=(s.Memory.Economy!=null))
                 throw new CheckpointException("InvalidControllerState");
@@ -116,6 +120,7 @@ public sealed class EntrepreneurController : IController
         if (result == null) return false;
         var plan = state.Active!;
         state.Pending = null;
+        Memory.Market?.Feedback(o,plan,state.Step,result.Status!=ResultStatus.Rejected);
         if (result.Status == ResultStatus.Rejected)
         {
             Memory.Economy?.Stats.Finish(o.Tick,result.ReasonCode);
@@ -243,6 +248,7 @@ public sealed class EntrepreneurController : IController
             return new("Idle",state.LastWait,[],record,Candidates:record?scores:null) { Business=record?choice.Details:null };
         }
         state.LastWait = "";
+        Memory.Market?.Selected(view,choice);
         Memory.Started(choice,view);
         if (choice.Details.Stalled>=view.CrisisTicks) Memory.Attempt(choice.Details.Workshop);
         state.Active = choice;

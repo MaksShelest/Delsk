@@ -4,7 +4,9 @@
 Обзор продукта сверен с `6b924d731616b1f817048ca460d2c9ea1b60119c` 6 декабря 2026 года, Europe/Samara.
 Изменения после среза искать по теме в [журнале](DEVELOPMENT_LOG.md) и Git. Дата сверки, известные расхождения и результаты проверок среза приведены в [паспорте актуальности](KNOWLEDGE_STATUS.md).
 
-Текущий переход [E6.4](research/e6-4/IMPLEMENTATION_REPORT.md) от #156. Лаборатория создаёт план с 1.9 и V4, обычный клиент остаётся на 1.8. Начните со [сравнения](research/e6-4/ECONOMIC_COMPARISON.md), [отказов лавок](research/e6-4/LOCAL_MARKET_DIAGNOSTICS.md) и [проверки по сохранённым данным](research/e6-4/tools/verify.py). Следующая работа — E6.5, публикация потребности и пробная полка. [Контроль владельца](research/e6-4/NEXT_STEPS.md).
+Текущий этап [E6.5](research/e6-5/IMPLEMENTATION_REPORT.md) от #157. Новый совместимый план лаборатории получает 1.10 и V5, обычный клиент остаётся на 1.8. Сначала сверьте [итоговую пару и исходную матрицу](research/e6-5/ECONOMIC_COMPARISON.md), [путь чека](research/e6-5/INTERNAL_MARKET.md) и [пробы](research/e6-5/MARKET_EXPERIMENTS.md). Следующая работа — E6.6, стратегическое расширение. [Два длинных плана владельца и дорожные решения](research/e6-5/NEXT_STEPS.md). Для проверки итоговых CSV выполните `python3 docs/research/e6-5/tools/verify.py --followup`.
+
+Для [E6.4](research/e6-4/IMPLEMENTATION_REPORT.md) от #156 начните со [сравнения](research/e6-4/ECONOMIC_COMPARISON.md), [отказов лавок](research/e6-4/LOCAL_MARKET_DIAGNOSTICS.md) и [проверки по сохранённым данным](research/e6-4/tools/verify.py). [Прежний контроль владельца](research/e6-4/NEXT_STEPS.md).
 
 Для [E6.3.1.1](research/e6-3-1-1/README.md) начните с [времени вложения](research/e6-3-1-1/INVESTMENT_DECISIONS.md), [источников сырья](research/e6-3-1-1/RECIPE_ECONOMICS.md) и [решений о рейсе](research/e6-3-1-1/PLANNER_CALIBRATION.md). `V2R6311` доступен индивидуально. [Парный опыт с V2 E6.3](research/e6-3-1-1/NEXT_STEPS.md) нужен для контроля медианы, небольших предприятий и долгой окупаемости.
 

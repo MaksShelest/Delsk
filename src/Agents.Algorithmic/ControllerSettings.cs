@@ -38,6 +38,9 @@ public record AutonomousConfiguration(int Version, long HumanActorId, long Final
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<long,string>? Generations { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<long,string>? MarketStyles { get; init; }
+
     // Полуфабрикат может поступать по импорту только для реально назначенного направления.
     public static bool HasInput(ScenarioDefinition s,ControllerSettings n) =>
         s.ResourceNodes.Any(r=>r.ItemId==n.PreferredInput) ||
@@ -49,6 +52,8 @@ public record AutonomousConfiguration(int Version, long HumanActorId, long Final
     public void Validate(ScenarioDefinition scenario)
     {
         var ids=scenario.Participants.Select(p=>p.Id).ToHashSet();
+        if (MarketStyles?.Any(s=>Generations?.GetValueOrDefault(s.Key)!="V5" || !MarketMemory.Known(s.Value))==true)
+            throw new ArgumentException("Неизвестный стиль торговли V5 или участник");
         if (Generations?.Any(g => !ids.Contains(g.Key) || g.Value!="V1" && !EntrepreneurController.IsEntrepreneur(g.Value)) == true)
             throw new ArgumentException("Unknown controller generation or participant");
         if(Version!=1 || !ids.Contains(HumanActorId) || FinalTick<1 || FinalTick>scenario.MaxTicks || Npcs is null || Npcs.Length!=ids.Count-1 ||

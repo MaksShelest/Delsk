@@ -4,7 +4,7 @@
   {"industryId":"dairy","name":"Молочная промышленность","legacy":true,"recipeId":"make_cheese","inputItem":"milk","outputItem":"cheese","description":"Молочное сырьё для продовольственного рынка."},
   {"industryId":"materials","name":"Стройматериалы","legacy":true,"recipeId":"crush_stone","inputItem":"stone","outputItem":"gravel","description":"Щебень для строительства и дальнейшей переработки."},
   {"industryId":"metallurgy","name":"Металлургия","recipeId":"smelt_copper","inputItem":"copper_ore","outputItem":"copper","description":"Выплавка меди и стали для других производств."},
-  {"industryId":"machinery","name":"Машиностроение","recipeId":"assemble_motor","inputItem":"steel","outputItem":"motor","description":"Двигатели и запасные части из металлов."},
+  {"industryId":"machinery","advanced":true,"name":"Машиностроение","recipeId":"assemble_motor","inputItem":"steel","outputItem":"motor","description":"Двигатели и запасные части из металлов."},
   {"industryId":"chemical","name":"Химическая промышленность","recipeId":"make_coke","inputItem":"coal","outputItem":"coke","description":"Кокс для металлургии и смазка для обслуживания."},
-  {"industryId":"electronics","name":"Электроника","recipeId":"make_chip","inputItem":"quartz","outputItem":"chip","description":"Микросхемы из кварца и меди для сложных изделий."}
+  {"industryId":"electronics","advanced":true,"name":"Электроника","recipeId":"make_chip","inputItem":"quartz","outputItem":"chip","description":"Микросхемы из кварца и меди для сложных изделий."}
 ]

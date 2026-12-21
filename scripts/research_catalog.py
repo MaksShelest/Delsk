@@ -12,6 +12,8 @@ def catalog(name):
 INDUSTRIES = catalog('opening-industries.json')
 IDS = tuple(i['industryId'] for i in INDUSTRIES)
 LEGACY = tuple(i['industryId'] for i in INDUSTRIES if i.get('legacy'))
+BASIC = tuple(i['industryId'] for i in INDUSTRIES if not i.get('advanced'))
+MARKET_STYLES = ('off', 'standard', 'conservative', 'active')
 POLICIES = catalog('npc-policies.json')
 GENERATIONS = tuple(p['id'] for p in POLICIES)
 CURRENT, = (p['id'] for p in POLICIES if p['current'] and p['status'] == 'Актуальная')

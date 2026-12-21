@@ -706,11 +706,20 @@ def economic_package(s, stream, progress=lambda stage: None):
         table('economy', (dict(tick=r.get('tick'), values={k:v for k,v in r.items() if k != 'tick'}) for r in samples()),
               ['tick','values'])
         table('agents', analysis.get('participants') or [])
+        if analysis.get('trading'):
+            table('market-snapshot', [analysis['trading']])
         if sectors := analysis.get('sectors'):
+            if overview := sectors.get('marketSummary'):
+                table('market-summary', [overview])
+            if receipts := sectors.get('receipts'):
+                table('market-pairs', receipts['links'], ['seller','buyer','item','source','destination','purchases','units','minor','collected','fulfilled'])
             table('industries', sectors['rows'])
             table('industry-owners', sectors['owners'])
             table('industry-links', sectors['links'], ['seller','buyer','paidMinor'])
             if market := sectors.get('market'):
+                if traders := market.get('traders'):
+                    table('market-trials', [dict(actor=t['actor'], style=t['style'], **t['stats']) for t in traders])
+                    table('market-history', [dict(actor=t['actor'], **h) for t in traders for h in t['history']])
                 table('market-decisions', market.get('counts') or [], ['actor','goal','item','stage','count'])
         def stocks():
             if s.prefix+'agents.csv' not in s.files or type(s.tick) is not int:

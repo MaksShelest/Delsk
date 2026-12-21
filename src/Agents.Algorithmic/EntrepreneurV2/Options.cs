@@ -37,7 +37,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
     internal Action<long,string,string,string>? MarketObserver { get; init; }
     internal void Market(string goal,string item,string stage)
     {
-        if (goal is "OpenShelf" or "StockShelf" or "BuyLocal" or "BuyImport" or "HaulOutput" or "SellCapital")
+        if (goal is "PublishNeed" or "Trial" or "Reprice" or "Withdraw" or "OpenShelf" or "StockShelf" or "BuyLocal" or "BuyImport" or "HaulOutput" or "SellCapital")
             MarketObserver?.Invoke(b.Actor,goal,item,stage);
     }
     internal static string PathKey(Cell c) => $"path:{c.X},{c.Z}";
@@ -129,6 +129,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         Study(b,ref ranked);
         if (b.Recovery is {} updated) ranked=Dispatch(ranked,updated);
         if (b.Memory.Economy is {Planning:true} economy) ranked=Plan(ranked,economy.Stats);
+        if (b.Memory.Market!=null && ranked.Length>0) ranked=MarketTrip(ranked);
         var scores = ranked.Select(c=>new UtilityScore(c.Plan.Goal,c.Plan.Details.Constraint,c.Score,c.Plan.Steps.Length)).ToImmutableArray();
         if (ranked.Length>0)
         {

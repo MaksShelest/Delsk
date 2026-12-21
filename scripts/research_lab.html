@@ -45,6 +45,11 @@
 <p class="muted" id="generation-summary" aria-live="polite"></p>
 <details class="person" id="industry-options"><summary>Отрасли промышленности <span id="industry-count"></span></summary>
 <div class="npc-block"><p>Отметьте доступные стартовые специализации. Позднее можно строить предприятия любой отрасли.</p>
+<div id="support-110" hidden>
+<p>Всего 8 отраслей. Поддержка доступна по 6 базовым направлениям. Машиностроение и электроника требуют собственных вложений.</p>
+<label class="inline"><input type="checkbox" id="support-all">Экспериментальная поддержка всех восьми отраслей</label>
+<label>Цена каждого развитого здания, монет<input id="advanced-price" type="number" min="1" max="10000" step="0.01" placeholder="По профилю · 450 и 550"></label>
+</div>
 <div class="actions"><button type="button" class="quiet" id="industry-all">Выбрать все</button><button type="button" class="quiet" id="industry-base">Базовые четыре</button></div>
 <div class="form-grid" id="industry-list"></div>
 <p id="industry-error" role="alert"></p></div></details>

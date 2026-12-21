@@ -192,6 +192,8 @@ def report(folder):
                              events and not events['invalidLines'] and status=='succeeded' and
                              (final or {}).get('tick')==summary.get('tick'), participant_rows(final,city) if final else ())
     series, broken = samples(folder)
+    from research_trading import snapshot, trading_tables
+    trading = snapshot(series[-1] if series else None)
     accounts = {item.get('kind'): item for item in (final or summary).get('accounts') or []} if final or summary else {}
     treasury = (accounts.get('Treasury') or {}).get('balanceMinor')
     wages = (accounts.get('WagesSink') or {}).get('balanceMinor')
@@ -234,7 +236,7 @@ def report(folder):
             series[0].get('treasuryBalanceMinor') if series and series[0].get('tick')==0 else None),
         industryState='ready' if production else 'inconsistent' if verified.get('industrial') else 'missing',
         health=health, transport=verified.get('transport'),
-        shops=verified.get('shops'), sectors=grouped, industrial=tables(grouped)+industry_tables(production), performance=production.get('performance', []),
+        shops=verified.get('shops'), sectors=grouped, trading=trading, industrial=trading_tables(trading)+tables(grouped)+industry_tables(production), performance=production.get('performance', []),
         tick=summary.get('tick') if summary else (series[-1].get('tick') if series else None),
         elapsedMilliseconds=summary.get('elapsedMilliseconds'),
         identity=dict(scenarioId=manifest.get('scenarioId'), seed=manifest.get('seed'), economyProfileId=manifest.get('economyProfileId'),

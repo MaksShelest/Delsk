@@ -75,6 +75,8 @@ internal sealed class Business
         long external = orders.Sum(a=>a.RemainingQuantity);
         var city = O.CityDemand?.Offers.Where(a=>a.ItemId==item && a.Quantity>0).MaxBy(a=>a.UnitPriceMinor);
         long local = O.Retail?.Demand.Where(d=>d.Buyer!=Actor && d.Item==item).Sum(d=>d.Funded) ?? 0;
+        if (Memory.Market!=null && O.Retail is {Residents.IsDefault:false} market)
+            local+=market.Residents.Where(r=>r.ItemId==item).Sum(r=>r.Quantity);
         long buyers = external + local + (city?.Quantity ?? 0);
         if (O.ProvincialProgram is {Status:"Open",NextStep:"sell"}) buyers = Math.Max(buyers,r.OutputQuantity);
         long price = Math.Max(city?.UnitPriceMinor ?? 0,orders.FirstOrDefault()?.UnitPriceMinor ?? 0);
