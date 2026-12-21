@@ -1,0 +1,17 @@
+{
+  "base": "ad4089131153cd22492d5d0c288d24c176ad05ab",
+  "map": "scenarios/vnext/long-tract-v3.json", "seeds": [42, 41719, 17921], "players": 10, "horizon": 6000,
+  "primary": ["interindustryPaid", "collected", "repeatPairs", "operatingCash", "capital"],
+  "difficulty": "Medium", "interval": 5, "reserveMinor": 6000,
+  "human": "algorithmic", "ballot": "self", "continueAfterVictory": true, "history": "Normal", "checkpoint": 1000,
+  "arms": {
+    "A": ["1.9","economic","V2R6311","off"],
+    "B": ["1.10","economic","V2R6311","off"],
+    "C": ["1.10","economic","V5","off"],
+    "D": ["1.10","economic","V5","standard"],
+    "F": ["1.10","balanced","V5","standard"]
+  },
+  "method": "A–D mandatory. B/A includes composition. Verify matching B/C/D assignments per seed. C/B trading, D/C trials. No pooling different starting mixes as a policy effect.",
+  "extra": "Independent smoke and short diagnostic before matrix. F optional eight supported industries to check downstream links. Separate two-world queue and compatibility check.",
+  "target": 95000, "limit": 120000, "perRunLimit": 7000
+}
