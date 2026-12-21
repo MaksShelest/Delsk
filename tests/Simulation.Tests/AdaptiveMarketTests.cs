@@ -203,6 +203,27 @@ public sealed class AdaptiveMarketTests
     }
 
     [Fact]
+    public void AnUnselectedRequestCannotHideAnImportForAnExpansion()
+    {
+        var s=new GameSession(new(FreeTradeTests.City(9)));
+        var o=s.Engine.ObserveController(new(1),true);
+        var settings=AlgorithmicController.WithEconomy(new(1,"grain",Difficulty:NpcDifficulty.Medium),Lab().Npc);
+        var b=new Business(o,settings,new(){Market=new("standard")});
+        var line=Assert.Single(b.Lines);
+        var candidates=new List<string>();
+        var options=new Options(b,null) {MarketObserver=(_,goal,_,stage)=>
+        {
+            if (stage=="Candidate") candidates.Add(goal);
+        }};
+        MarketSourcing.Compare(b,options,line,line.Input,"steel",2,2,0,"ExpansionMaterials",false,
+            b.Cash-b.Reserve,false,q=>q*50000);
+        Assert.Contains("PublishNeed",candidates);
+        Assert.Contains("BuyImport",candidates);
+        Assert.Equal("BuyImport",options.Select(b.Tick+5).Item1.Goal);
+        Assert.Empty(s.Engine.RetailOf(new(1))!.Demand);
+    }
+
+    [Fact]
     public void FullCostFlipsSourceAndIncludesRiskCapacityAndRoads()
     {
         var port=new SourceOffer(0,4,250,42,0,0);
