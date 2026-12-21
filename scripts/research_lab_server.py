@@ -53,13 +53,14 @@ def export_details(workspace, query, snap=None, failure=None):
 def make_server(lab, port=8765, *, installed=False, client=None):
     from research_lab_launch import components, component_status, version_id, workspace_id
     from research_lab import PROFILE_CATALOG
-    from research_lab_presets import CITY_MAPS, city_plan, ordered_profiles, previous_guides
+    from research_lab_presets import CITY_MAPS, city_plan, new_lab_plan, ordered_profiles, previous_guides
     initial = components()
     version = version_id(initial)
     # Одна вкладка получает один комплект интерфейса до смены процесса.
     assets = {'/'+name:(ROOT/'scripts'/name).read_bytes() for name in (
         'research_lab.html','research_lab.css','research_lab.js','research_lab_science.js',
-        'research_lab_actor.js','research_lab_design.js','research_lab_automation.js')}
+        'research_lab_actor.js','research_lab_design.js','research_lab_automation.js',
+        'research_lab_eta.js','research_lab_policies.js','research_lab_industries.js')}
     gate = threading.Lock()
     operations = 0
     next_client = dict(client or {})
@@ -225,7 +226,8 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                     return self.send(403, {'error':'Use the printed loopback URL'})
                 html = assets['/research_lab.html'].decode().replace('__TOKEN__', token).replace('__INSTANCE__', instance)
                 return self.send(200, html.encode('utf-8'), 'text/html; charset=utf-8')
-            if path in ('/research_lab.css','/research_lab.js','/research_lab_science.js','/research_lab_actor.js','/research_lab_design.js','/research_lab_automation.js'):
+            if path in ('/research_lab.css','/research_lab.js','/research_lab_science.js','/research_lab_actor.js','/research_lab_design.js','/research_lab_automation.js',
+                         '/research_lab_eta.js','/research_lab_policies.js','/research_lab_industries.js'):
                 if self.headers.get('Host')!=f'127.0.0.1:{self.server.server_port}':return self.send(403,{'error':'Use loopback'})
                 return self.send(200,assets[path],'text/css; charset=utf-8' if path.endswith('.css') else 'text/javascript; charset=utf-8')
             if not self.authorized():
@@ -247,22 +249,22 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                     profile = read(economy_source(dict(economy=name, ordinaryNpcCount=3), lab.workspace))
                     plans = industrial_plans(profile) if name == INDUSTRIAL_PROFILE else []
                     guides = {}
-                    if name in (LIVING_PROFILE, 'real-economy-v1-4', 'real-economy-v1-5', 'real-economy-v1-6','real-economy-v1-7','real-economy-v1-8'):
+                    if name in (LIVING_PROFILE, 'real-economy-v1-4', 'real-economy-v1-5', 'real-economy-v1-6','real-economy-v1-7','real-economy-v1-8','real-economy-v1-9'):
                         living = profile if name == LIVING_PROFILE else read(economy_source(dict(economy=LIVING_PROFILE, ordinaryNpcCount=3), lab.workspace))
                         plans, guides = living_plans(living)
                         previous = read(economy_source(dict(economy=INDUSTRIAL_PROFILE, ordinaryNpcCount=3), lab.workspace))
                         plans += industrial_plans(previous)
-                        if name in ('real-economy-v1-5', 'real-economy-v1-6','real-economy-v1-7','real-economy-v1-8'):
+                        if name in ('real-economy-v1-5', 'real-economy-v1-6','real-economy-v1-7','real-economy-v1-8','real-economy-v1-9'):
                             from research_lab_presets import production_plans
                             current, notes = production_plans(profile if name.endswith('-5') else read(economy_source(dict(economy='real-economy-v1-5', ordinaryNpcCount=3), lab.workspace)))
                             plans = current + plans
                             guides.update(notes)
-                    if name in ('real-economy-v1-7','real-economy-v1-8'):
+                    if name in ('real-economy-v1-7','real-economy-v1-8','real-economy-v1-9'):
                         from research_lab_presets import industry_plans
                         additions, notes = industry_plans()
                         plans = additions + plans
                         guides.update(notes)
-                    if name=='real-economy-v1-8':
+                    if name in ('real-economy-v1-8','real-economy-v1-9'):
                         from research_lab_presets import automation_plans, entrepreneur_plans, planning_plans
                         additions, notes = automation_plans()
                         versions, explanations = entrepreneur_plans()
@@ -400,10 +402,19 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                 if path == '/api/catalog':
                     from research_lab import MAX_TIMEOUT, ORDINARY_TICKS, PROFILE_CATALOG
                     from research_lab_presets import MAPS, FACTOR_LABELS, presets, real_economy_plans, sustainable_plans
+                    from research_catalog import POLICIES, opening_catalog
+                    from research_lab import LAB_PROFILE, economy_source, read
+                    plan = new_lab_plan()
+                    try:
+                        world = read(economy_source(plan, lab.workspace))['world']
+                    except (ValueError, OSError):
+                        world = {}
+                    profiles = sorted(ordered_profiles(PROFILE_CATALOG), key=lambda row: not row.get('labCurrent'))
                     check = status()
                     return self.send(200, dict(hostVersion=version, hostStale=not check['current'], verification=check, default=DEFAULT, factors=FACTORS, presets=presets(), maps=MAPS, factorLabels=FACTOR_LABELS,
-                        city=dict(maps=CITY_MAPS, background=previous_guides(), profiles=ordered_profiles(PROFILE_CATALOG), comparisons=real_economy_plans()+sustainable_plans(),
-                                  plan=city_plan(), ticks=[120,1000,3000,5000,10000,20000,50000,100000]),
+                        city=dict(maps=[dict(m, economy=plan["economy"], profile=LAB_PROFILE["id"]) for m in CITY_MAPS],
+                                  policies=POLICIES, industries=opening_catalog(world), background=previous_guides(), profiles=profiles, comparisons=real_economy_plans()+sustainable_plans(),
+                                  plan=plan, ticks=[120,1000,3000,5000,10000,20000,50000,100000]),
                         limits=dict(ticks=10000, ordinaryTicks=ORDINARY_TICKS, timeoutSeconds=MAX_TIMEOUT, recording=['brief','normal','detailed']),
                         scenarios=[p.relative_to(ROOT).as_posix() for p in sorted((ROOT/'scenarios').glob('*.json')) if 'controllers' not in p.name]))
                 if path.startswith('/archives/') and path.endswith('.zip'):

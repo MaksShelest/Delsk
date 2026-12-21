@@ -2,6 +2,7 @@
 """P58 local research queue. All simulation/validation is in the existing C# runner.
 Author: Шелестов Максим Евгеньевич.
 """
+from research_catalog import CLASSIC, GENERATIONS, IDS, LEGACY
 import argparse
 import copy
 import hashlib
@@ -61,6 +62,7 @@ def current_profile(catalog):
 PROFILE_CATALOG = read(ROOT/'config/vnext/economy-catalog.json')
 CURRENT_PROFILE = current_profile(PROFILE_CATALOG)
 CURRENT_ECONOMY = CURRENT_PROFILE['key']
+LAB_PROFILE, = (row for row in PROFILE_CATALOG if row.get('labCurrent'))
 # Старый ключ планов навсегда закреплён за исходным контролем I6-C8D.
 CLASSIC_ECONOMY = 'ordinary-current'
 ORDINARY_PROFILES = {p['key']: p['export'] for p in PROFILE_CATALOG if 'export' in p}
@@ -93,7 +95,7 @@ FACTORS = {
 }
 # Не попадают в общий каталог расширенного режима: мастер научных опытов проверяет их сам.
 EXTRA_FACTORS = {
-    'npc.generation': ['V1', 'V2', 'V2P631','V2R6311'],
+    'npc.generation': list(GENERATIONS),
     'npc.baseWageMinor': [15],
     'ordinary.npcCount': [3],
 }
@@ -251,7 +253,7 @@ def expand(plan, workspace):
         raise ValueError('Настройки обычной партии требуют обычную карту и состав')
     difficulty = plan.get('ordinaryDifficulty', 'Medium')
     industry = plan.get('startingIndustry')
-    if difficulty not in ('Easy','Medium','Hard') or industry is not None and industry not in ('woodworking','food','dairy','materials'):
+    if difficulty not in ('Easy','Medium','Hard') or industry is not None and industry not in IDS:
         raise ValueError('Неизвестная сложность или стартовая отрасль')
     policy = plan.get('electionPolicy')
     if 'electionPolicy' in plan:
@@ -432,26 +434,37 @@ def expand(plan, workspace):
             versions = plan.get('generations', {})
             bound = set((model or {}).get('hybridActors') or range(2, ordinary_count+2)) if plan['mode']=='hybrid' else set()
             if (not isinstance(versions,dict) or not versions.keys() <= roster or
-                    any(v not in ('V1','V2','V2P631','V2R6311') for v in versions.values()) or versions and 'npc.generation' in paths):
+                    any(v not in GENERATIONS for v in versions.values()) or versions and 'npc.generation' in paths):
                 raise ValueError('Проверьте поколения и номера алгоритмических участников')
             if 'npc.generation' in paths:
                 value = combination[paths.index('npc.generation')]
-                if value not in ('V1','V2','V2P631','V2R6311') or bound:
+                if value not in GENERATIONS or bound:
                     raise ValueError('Для парного сравнения V1 и V2 отключите гибридное управление')
                 versions = {str(i):value for i in range(first, ordinary_count+2)}
             incompatible = bound | {a['actorId'] for a in c.get('researchActors', [])
                                     if a['template'] in ('reference-v1','Medium+LLM','Strategic E3') or
                                     a.get('settings',{}).get('productionPolicy')}
-            if any(versions.get(str(i)) in ('V2','V2P631','V2R6311') for i in incompatible):
+            if any(versions.get(str(i), CLASSIC) != CLASSIC for i in incompatible):
                 raise ValueError('Гибрид, эталонная стратегия и политики производства V1 несовместимы с V2')
             if not c.get('npcs'):
                 c['npcs'] = read(ROOT/'scenarios/baseline-controllers.json')['npcs']
             c['generations'] = {k:v for k,v in versions.items() if int(k)<=ordinary_count+1}
         options = dict(npcCount=ordinary_count,difficulty=ordinary_difficulty) if ordinary else None
         opening = e.get('world', {}).get('rules', {}).get('startingSpecializations') or {}
+        industrial = opening.get('industrialOpening') is True
+        allowed = IDS if industrial else LEGACY
+        if industry and industry not in allowed:
+            raise ValueError('Эта отрасль недоступна в выбранной экономике')
         if options is not None and opening.get('opening'):
             start = plan.get('opening', {})
-            fields(start, ['mode', 'maximumPercent', 'bonus', 'pinFirst', 'frozen'], [])
+            fields(start, ['mode', 'maximumPercent', 'bonus', 'pinFirst', 'frozen', 'industries'], [])
+            if 'industries' in start:
+                chosen = start['industries']
+                if (not industrial or not isinstance(chosen, list) or not chosen or
+                        any(i not in IDS for i in chosen) or len(set(chosen)) != len(chosen)):
+                    raise ValueError('Выберите доступные стартовые отрасли без повторов в экономике 1.9')
+                allowed = [i for i in IDS if i in chosen]
+                options['availableIndustries'] = allowed
             mode, cap = start.get('mode', 'economic'), start.get('maximumPercent', 120)
             if (mode not in ('economic', 'balanced', 'random', 'manual') or not integer(cap,100,120)
                     or any(type(start[k]) is not bool for k in ('bonus','pinFirst') if k in start)):
@@ -459,12 +472,18 @@ def expand(plan, workspace):
             options.update(specializationMode=mode, maximumSupportPercent=cap if start.get('bonus',True) else 100)
             frozen = start.get('frozen', [])
             if (not isinstance(frozen, list) or frozen and len(frozen) != ordinary_count+1 or
-                    any(v not in ('dairy','food','materials','woodworking') for v in frozen)):
+                    any(v not in allowed for v in frozen)):
                 raise ValueError('Состав изменился. Снимите фиксацию или обновите назначения.')
             pins = dict(enumerate(frozen,1))
             if industry and (start.get('pinFirst') or mode == 'manual' and not frozen):
                 pins[1] = industry
-            pins.update({a['actorId']:a['industry'] for a in (c or {}).get('researchActors', []) if a.get('industry')})
+            for actor in (c or {}).get('researchActors', []):
+                if actor.get('industry'):
+                    if industrial and frozen and pins[actor['actorId']] != actor['industry']:
+                        raise ValueError('Индивидуальная отрасль отличается от закреплённого состава')
+                    pins[actor['actorId']] = actor['industry']
+            if any(row not in allowed for row in pins.values()):
+                raise ValueError('Назначенная отрасль отключена или несовместима с профилем')
             if mode == 'manual' and len(pins) != ordinary_count+1:
                 raise ValueError('Укажите отрасли каждого участника или зафиксируйте состав')
             if pins:

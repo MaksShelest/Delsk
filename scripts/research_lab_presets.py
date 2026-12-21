@@ -93,6 +93,16 @@ def city_plan(name='city-economy', title='Экономика города', tick
     return plan
 
 
+def new_lab_plan():
+    """Только новая форма. Сохранённые планы и исторические шаблоны не мигрируют."""
+    from research_catalog import CURRENT
+    from research_lab import LAB_PROFILE
+    plan = city_plan()
+    plan.update(economy=LAB_PROFILE['key'],
+                generations={str(i): CURRENT for i in range(1, plan['ordinaryNpcCount']+2)})
+    return plan
+
+
 def real_economy_plans():
     plans = []
     for arm, choice, profile in [('A', VALLEY, CLASSIC_ECONOMY), ('B', FIRST_TRACT, CLASSIC_ECONOMY),

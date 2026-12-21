@@ -1,0 +1,52 @@
+'use strict';
+let generations={}, generationDefault;
+const policy=id=>catalog.city.policies.find(p=>p.id===id);
+const policyName=p=>p.number+' · '+p.name;
+const generationOptions=version=>catalog.city.policies.map(p=>
+ '<option value="'+esc(p.id)+'" title="'+esc(p.description)+'" '+(p.id===version?'selected':'')+'>'+esc(policyName(p))+'</option>').join('');
+const pairValues=()=>{const p=catalog.city.policies.find(p=>p.pair===$('generation-arms').value);return [p.control,p.id];};
+function applyGeneration(value){
+ generationDefault=value;generations={};$('generation-pair').checked=false;clearOpening();refreshCity();
+}
+function initPolicies(){
+ $('generation-main').innerHTML='<option disabled value="">Смешанный набор</option>'+generationOptions();
+ $('generation-main').oninput=e=>applyGeneration(e.target.value);
+ for(const p of catalog.city.policies){
+  const button=document.createElement('button');
+  button.id=p.button;button.type='button';button.className='quiet';button.textContent='Всем '+p.number;button.title=p.description;
+  button.onclick=()=>applyGeneration(p.id);$('generation-buttons').append(button);
+  if(p.control)$('generation-arms').add(new Option(policy(p.control).number+' и '+p.number,p.pair));
+ }
+}
+function generationRoster(npcs){
+ const hybrid=$('city-management').value==='hybrid';
+ const pair=$('generation-pair');
+ pair.disabled=hybrid;
+ if(hybrid)pair.checked=false;
+ const selections={};
+ const rows=[];
+ for(let id=$('city-human').value==='algorithmic'?1:2;id<=npcs+1;id++){
+  const bound=hybrid&&$('city-roster').querySelector('input[value="'+id+'"]:checked');
+  const version=bound?'V1':generations[id]??generationDefault;
+  if(!bound)selections[id]=version;
+  rows.push('<label>'+(id===1?'Персонаж №1':'NPC '+id)+(bound?'<span>Гибридный V1 · с языковой моделью</span>':
+   '<select data-generation="'+id+'">'+generationOptions(version)+'</select>')+'</label>');
+ }
+ const ids=Object.values(selections), unique=[...new Set(ids)];
+ const counts=unique.map(id=>policy(id).number+' × '+ids.filter(x=>x===id).length);
+ const main=$('generation-main');
+ main.value=unique.length===1&&!pair.checked?unique[0]:'';
+ main.disabled=!ids.length;
+ main.options[0].textContent=pair.checked?'Парное сравнение':ids.length?'Смешанный набор':'Нет алгоритмических участников';
+ const pairLabel=pair.checked?'Сравнение '+pairValues().map(id=>policy(id).number).join(' и '):counts.join(', ');
+ $('generation-summary').textContent=[pairLabel,hybrid?'Гибридные участники сохраняют модель и V1':'',policy(main.value)?.description].filter(Boolean).join(' · ');
+ const host=$('generation-actors'),html=rows.join('');
+ host.hidden=pair.checked;
+ if(host.dataset.roster!==html){host.innerHTML=html;host.dataset.roster=html;}
+ return selections;
+}
+$('generation-actors').addEventListener('change',e=>{
+ if(e.target.dataset.generation){generations[e.target.dataset.generation]=e.target.value;refreshCity();}
+});
+$('generation-pair').onchange=refreshCity;
+$('generation-arms').onchange=refreshCity;

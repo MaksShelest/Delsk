@@ -120,7 +120,8 @@ def source_fingerprint():
             if path.suffix.lower() in {'.cs', '.csproj', '.props', '.targets'} or path.name == 'packages.lock.json':
                 files.append(path)
     for extra in (ROOT/'global.json', ROOT/'Directory.Build.props', ROOT/'Directory.Build.targets',
-                  ROOT/'config/vnext/economy-catalog.json'):
+                  ROOT/'config/vnext/economy-catalog.json', ROOT/'config/vnext/opening-industries.json',
+                  ROOT/'config/vnext/npc-policies.json'):
         if extra.is_file():
             files.append(extra)
     for path in sorted(set(files)):

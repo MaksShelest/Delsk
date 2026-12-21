@@ -219,11 +219,11 @@ function profileNote(status){
  return status==='historical'?'Историческая версия экономики':status==='current'&&!catalog.hostStale?'Актуальная':'';
 }
 function profileOptions(comparison=false){
- const options=catalog.city.profiles.filter(p=>p.choice!=null||p.key==='historical'||
+ const options=catalog.city.profiles.filter(p=>p.choice!=null||p.industrialOpening||p.key==='historical'||
   !comparison&&(p.status==='custom'||p.status==='research'||p.status==='diagnostic'));
  return options.map(p=>{
-  const extra=p.choice==null&&p.status!=='custom';
-  const suffix=p.status==='current'&&!catalog.hostStale?' — актуальная':'';
+  const extra=p.choice==null&&!p.industrialOpening&&p.status!=='custom';
+  const suffix=p.labCurrent&&!catalog.hostStale?' — актуальная':'';
   return '<option value="'+esc(p.key)+'" '+(extra&&!comparison?'hidden ':'')+'title="'+esc(p.description+' · '+p.id)+'">'+esc(p.name+suffix)+'</option>';
  }).join('');
 }
@@ -240,7 +240,7 @@ function extraProfiles(map){
  target.dataset.map=map.path;
  const groups={research:'Экспериментальные',diagnostic:'Диагностические',historical:'Исторические и архивные'};
  target.innerHTML=Object.entries(groups).map(([status,label])=>{
-  const rows=catalog.city.profiles.filter(p=>p.choice==null&&p.status===status);
+  const rows=catalog.city.profiles.filter(p=>p.choice==null&&!p.industrialOpening&&p.status===status);
   return '<details><summary>'+label+' · '+rows.length+'</summary>'+rows.map(p=>{
    const reason=archiveReason(p,map);
    return '<div><button type="button" class="quiet" data-base="'+esc(p.key)+'" '+(reason?'disabled':'')+'>'+esc(p.name)+'</button>'+
@@ -989,7 +989,7 @@ const header=document.querySelector('main>header');
 new ResizeObserver(()=>document.documentElement.style.setProperty('--lab-header',header.offsetHeight+'px')).observe(header);
 function displayVersion(check){
  const city=catalog?.city;
- const base=city?.profiles?.find(p=>p.status==='current');
+ const base=city?.profiles?.find(p=>p.labCurrent);
  const map=city?.maps?.find(m=>m.path===city.plan?.scenario);
  const coherent=Boolean(base&&map&&base.key===city.plan?.economy&&check?.instance===serverInstance&&check?.build===catalog.hostVersion);
  const current=coherent&&check.current===true;
@@ -1062,17 +1062,6 @@ bind('city-reset',()=>{
  newCity();
  notice('Возвращены начальные параметры исследования.');
 });
-function etaText(p){
- if(p?.status==='paused')return 'пауза';
- if(p?.status==='exporting')return 'идёт финальная запись';
- if(!p||p.version!==3)return 'нет интервальных данных';
- if(['failed','cancelled','completed'].includes(p.status))return labels[p.status];
- if(Date.now()-Date.parse(p.heartbeatAt)>6000)return 'нет свежих данных';
- if(p.stalledSeconds>=5)return 'нет продвижения';
- if(p.estimatedRemainingSeconds==null)return 'недостаточно данных';
- const left=p.estimatedRemainingSeconds;
- return '≈ '+durationText(left);
-}
 function involvement(m){
  if(!m?.resolved)return '';
  const ratio=n=>n==null?'нет данных':n+'/'+m.resolved+' ('+(100*n/m.resolved).toFixed(1)+'%)';
@@ -1328,7 +1317,7 @@ function paintEconomy(){
  const contractSource=Object.keys(data.contracts||{}).length?data.contracts:(live.contracts||{});
  const contracts=Object.entries(contractSource).map(([k,v])=>k+': '+v).join(', ')||'нет';
  const limits=(data.limitations||[]).map(x=>'<li>'+esc(x)+'</li>').join('');
- const body=renderHealth(data.health)+'<div class="metric-grid">'+cards.map(([a,b])=>'<div class="metric"><span>'+esc(a)+'</span><strong style="font-size:18px">'+esc(b)+'</strong></div>').join('')+'</div><p>'+(['real-economy-v1-6','real-economy-v1-7','real-economy-v1-8'].includes(data.identity?.economyProfileId)?'':'Договоры поставки: '+esc(contracts)+'. ')+'Статус прогона: '+esc(labels[data.status]||data.status||'идёт')+(data.elapsedMilliseconds==null?'':', '+Math.round(data.elapsedMilliseconds/1000)+' с')+'.</p>'+(data.identity?.economyProfileId?'<p>'+esc(currentSeries()?.plan?.economyName||profileLabel(data.identity.economyProfileId))+' · '+esc(seriesMap(currentSeries().plan))+' · seed '+esc(data.identity.seed??'')+(data.identity.commit?' · Git '+esc(data.identity.commit.slice(0,12)):'')+'</p><details><summary>Идентификаторы мира</summary>'+esc(data.identity.economyProfileId)+' · '+esc(data.identity.scenarioId)+'</details>':'')+(data.identity?.commitNote?'<p>'+esc(data.identity.commitNote)+'</p>':'')+'<ul>'+limits+'</ul>';
+ const body=renderHealth(data.health)+'<div class="metric-grid">'+cards.map(([a,b])=>'<div class="metric"><span>'+esc(a)+'</span><strong style="font-size:18px">'+esc(b)+'</strong></div>').join('')+'</div><p>'+(['real-economy-v1-6','real-economy-v1-7','real-economy-v1-8','real-economy-v1-9'].includes(data.identity?.economyProfileId)?'':'Договоры поставки: '+esc(contracts)+'. ')+'Статус прогона: '+esc(labels[data.status]||data.status||'идёт')+(data.elapsedMilliseconds==null?'':', '+Math.round(data.elapsedMilliseconds/1000)+' с')+'.</p>'+(data.identity?.economyProfileId?'<p>'+esc(currentSeries()?.plan?.economyName||profileLabel(data.identity.economyProfileId))+' · '+esc(seriesMap(currentSeries().plan))+' · seed '+esc(data.identity.seed??'')+(data.identity.commit?' · Git '+esc(data.identity.commit.slice(0,12)):'')+'</p><details><summary>Идентификаторы мира</summary>'+esc(data.identity.economyProfileId)+' · '+esc(data.identity.scenarioId)+'</details>':'')+(data.identity?.commitNote?'<p>'+esc(data.identity.commitNote)+'</p>':'')+'<ul>'+limits+'</ul>';
  const recent=data.events?.recent?.length?data.events.recent:(live.recentEvents||[]);
  const industry=(data.industrial??[]).map((s,i)=>'<details '+(i===0||i===2?'open':'')+'><summary>'+esc(s.title)+'</summary><p>'+esc(s.note)+'</p>'+
   table(s.headers,s.rows.map(row=>row.map(v=>esc(v??'—'))))+'</details>').join('');
@@ -1418,7 +1407,17 @@ function performanceFacts(p,series,job){
  const mayTimeout=!finished&&p.status==='running'&&budget?.remainingSeconds!=null&&
   p.estimatedRemainingSeconds>budget.remainingSeconds&&Date.now()-Date.parse(p.heartbeatAt)<=6000;
  const timeout=job?.status==='timeout'?job.diagnostics?.[job.attempt]:null;
- const time=['Активно '+durationText(timeout?.activeSeconds??p.activeSeconds)];
+ const time=['Активно в попытке '+durationText(timeout?.activeSeconds??p.activeSeconds)];
+ if(!finished&&Number.isFinite(p.estimatedRemainingSeconds)&&etaText(p).startsWith('≈')){
+  const forecast=new Date(Date.now()+1000*p.estimatedRemainingSeconds);
+  const trend={slowing:'замедление',faster:'ускорение',stable:'стабильно'}[p.etaTrend];
+  time.push('До цели мира ≈ '+durationText(p.estimatedRemainingSeconds)+(trend?' · '+trend:' · предварительно'));
+  if(Number.isFinite(forecast.getTime()))time.push('Окончание расчёта около '+forecast.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));
+  if(series.jobs?.length>1){
+   const seriesLeft=seriesEta(series);
+   time.push('Вся серия '+(seriesLeft==null?'· уточнение прогноза':'≈ '+durationText(seriesLeft)));
+  }
+ }
  if(p.simulationSeconds!=null)time.push('Моделирование '+durationText(p.simulationSeconds));
  if(p.modelWaitSeconds)time.push('из них ожидание модели '+durationText(p.modelWaitSeconds));
  if(p.checkpointSeconds)time.push('Сохранение '+durationText(p.checkpointSeconds));
@@ -1446,7 +1445,8 @@ function performanceFacts(p,series,job){
  if(p.scale)tech.push('решения '+counter(p.scale.turns));
  const history=['decisions','commands','events','ledger','samples','frames'].map(k=>p.dataBytes?.[k]).filter(Number.isFinite);
  if(history.length)tech.push('измеренные журналы и срезы на диске '+bytes(history.reduce((a,b)=>a+b,0)));
- if(p.etaWindowSeconds)tech.push('окно прогноза '+p.etaWindowSeconds+' с');
+ if(p.etaWindowSeconds)tech.push('окно скорости '+p.etaWindowSeconds+' с');
+ if(p.etaBlocks!=null)tech.push('блоков прогноза '+p.etaBlocks+' · без финального экспорта');
  if(p.modelQueue)tech.push('в очереди '+p.modelQueue.waiting+' · выполняется '+p.modelQueue.active);
  const from=p.startTick?' · от t'+p.startTick:'';
  const stats=[['За 30 с',rate(rates?.ticksPerSecond30)],['За 60 с',rate(rates?.ticksPerSecond60)],
@@ -1566,7 +1566,7 @@ function cityOverview(map,count,ticks,hybrid){
  const profile=compared?.length?compared.map(profileLabel).join(' / '):
   custom?(design.name||profileLabel('custom'))+' · '+base.name:base.name;
  const historical=compared?.length?compared.some(k=>profileInfo(k)?.status==='historical'):base.status==='historical';
- const current=!custom&&!compared?.length&&base.status==='current';
+ const current=!custom&&!compared?.length&&base.labCurrent;
  const note=profileNote(historical?'historical':current?'current':'');
  const seed=$('city-seed').value,n=Number($('city-seed-count').value);
  const selected=[...$('city-roster').querySelectorAll('input:checked')].map(i=>i.value);
@@ -1592,49 +1592,6 @@ function cityOverview(map,count,ticks,hybrid){
  $('city-summary').innerHTML='<strong>'+esc($('city-title').value||'Экономика города')+'</strong><dl class="review-facts">'+
   facts.map(([key,value,tag])=>'<dt>'+key+'</dt><dd>'+esc(value)+(tag?'<small class="'+(current?'current':'previous')+'">'+tag+'</small>':'')+'</dd>').join('')+'</dl>';
 }
-let frozenIndustries=[], lastOpening=null;
-function openingSettings(){
- return {mode:$('opening-mode').value,maximumPercent:integer($('opening-cap').value,100,120,'Предел помощи'),
-  bonus:$('opening-bonus').checked,pinFirst:$('opening-pin').checked,...(frozenIndustries.length?{frozen:frozenIndustries}:{})};
-}
-function refreshOpening(){
- const active=['real-economy-v1-4','real-economy-v1-5','real-economy-v1-6','real-economy-v1-7','real-economy-v1-8'].includes(cityBase())&&$('city-profile').value!=='historical';
- $('opening-options').hidden=!active;
- $('opening-cap').disabled=!$('opening-bonus').checked;
- $('opening-status').textContent=frozenIndustries.length?' · состав закреплён':'';
- $('opening-freeze').textContent=frozenIndustries.length?'Снять фиксацию':'Зафиксировать состав';
- $('opening-freeze').disabled=!lastOpening&&!frozenIndustries.length;
- return active&& !$('opening-pin').checked && ($('opening-mode').value!=='manual'||!!frozenIndustries.length);
-}
-function clearPreview(){
- lastOpening=null;
- $('opening-rows').replaceChildren();
-}
-$('opening-preview').onclick=async()=>{
- const plan=buildCityPlan();
- clearPreview();
- $('opening-preview').disabled=true;
- try{
-  const rows=await api('/api/opening',{plan});
-  if(JSON.stringify(plan)!==JSON.stringify(buildCityPlan()))return;
-  lastOpening=rows.map(r=>r.industryId);
-  const items={wood:'древесины',grain:'зерна',milk:'молока',stone:'камня'};
-  const grid=document.createElement('table');
-  for(const cells of [['№','Отрасль','Соперников','Помощь','Сверх базы','Порядок'],...rows.map(r=>[
-   r.actorId,Array.from($('city-industry').options).find(o=>o.value===r.industryId)?.textContent||r.industryId,
-   r.competitors,r.percent+'%','+'+r.extraUnits+' '+items[r.item],r.decision?.order??'вручную'])]){
-   const tr=grid.insertRow();
-   for(const v of cells)tr.insertCell().textContent=v;
-  }
-  $('opening-rows').replaceChildren(grid);
- }catch(e){alertError(e);}
- finally{$('opening-preview').disabled=false;refreshOpening();}
-};
-$('opening-freeze').onclick=()=>{
- frozenIndustries=frozenIndustries.length?[]:[...lastOpening];
- clearPreview();refreshCity();
- if(frozenIndustries.length)$('opening-preview').click();
-};
 function refreshCity(){
  if(!catalog?.city)return;
  const map=catalog.city.maps.find(m=>m.path===$('city-map').value);
@@ -1658,6 +1615,7 @@ function refreshCity(){
  }
  const historical=$('city-profile').value==='historical';
  const world=historical?map.historical:map;
+ const invalidStart=refreshIndustries();
  $('city-industry').disabled=refreshOpening()||historical;
  $('city-geography').textContent=world.width+' × '+world.height+' · до '+(world.maxNpcs+1)+' участников (№1 и '+world.maxNpcs+' NPC). '+map.note;
  drawCityMap(world);
@@ -1673,7 +1631,7 @@ function refreshCity(){
  const selectedActors=new Set($('city-hybrid-actors').value.split(',').filter(Boolean).map(Number));
  if($('city-roster').children.length!==count)syncCityRoster(count,selectedActors);
  generationRoster(count);
- $('start-city').disabled=$('queue-city').disabled=catalog.hostStale||citySubmitting||!Number.isSafeInteger(ticks)||ticks<1||ticks>catalog.limits.ordinaryTicks||
+ $('start-city').disabled=$('queue-city').disabled=!!invalidStart||catalog.hostStale||citySubmitting||!Number.isSafeInteger(ticks)||ticks<1||ticks>catalog.limits.ordinaryTicks||
   hybrid&&(!$('city-roster').querySelector('input:checked')||!$('city-model').value.trim());
  const measurement=$('city-measurement').value;
  const interval=Number($('city-inspection-interval').value);
@@ -1724,11 +1682,12 @@ function refreshCity(){
 async function init(){catalog=await api('/api/catalog');
  displayVersion(catalog.verification);
  $('preset').innerHTML=catalog.presets.map(p=>'<option value="'+p.id+'">'+esc(p.label)+'</option>').join('');$('map').innerHTML=catalog.maps.map(m=>'<option value="'+esc(m.path)+'">'+esc(m.label)+'</option>').join('');$('factor').innerHTML=Object.keys(catalog.factors).map(k=>'<option value="'+k+'">'+esc(catalog.factorLabels[k]??k)+'</option>').join('');
- if(catalog.city?.profiles?.some(p=>p.status==='current'&&p.key===catalog.city.plan?.economy))initCity();
+ if(catalog.city?.profiles?.some(p=>p.labCurrent&&p.key===catalog.city.plan?.economy))initCity();
  $('preset-description').textContent=catalog.presets[0].description;
  await loadProfiles();await setPlan(catalog.presets[0].plan);await refresh();
 }
 function initCity(){
+ initPolicies();initIndustries();
  $('city-map').innerHTML=catalog.city.maps.map(m=>'<option value="'+esc(m.path)+'">'+esc(m.label)+'</option>').join('');
  $('city-profile').innerHTML=profileOptions();
  $('city-chips').innerHTML=catalog.city.ticks.map(n=>'<button type="button" data-ticks="'+n+'">'+n.toLocaleString('ru-RU')+'</button>').join('');
@@ -1777,33 +1736,6 @@ function displayCityHorizon(){
  const value=ticks===1||ticks===catalog.limits.ordinaryTicks?ticks/scale:Number((ticks/scale).toPrecision(12));
  $('city-duration').value=$('city-ticks').value===''?'':String(value);
 }
-let generations={}, generationDefault='V1';
-function generationRoster(npcs){
- const hybrid=$('city-management').value==='hybrid';
- const pair=$('generation-pair');
- pair.disabled=hybrid;
- if(hybrid)pair.checked=false;
- const selections={};
- const rows=[];
- for(let id=$('city-human').value==='algorithmic'?1:2;id<=npcs+1;id++){
-  const bound=hybrid&&$('city-roster').querySelector('input[value="'+id+'"]:checked');
-  const version=bound?'V1':generations[id]??generationDefault;
-  if(!bound)selections[id]=version;
-  rows.push('<label>'+(id===1?'Персонаж №1':'NPC '+id)+(bound?'<span>Гибридный V1 · с языковой моделью</span>':
-   '<select data-generation="'+id+'"><option value="V1" '+(version==='V1'?'selected':'')+'>V1 · классический</option><option value="V2" '+(version==='V2'?'selected':'')+'>V2 · E6.3</option><option value="V2P631" '+(version==='V2P631'?'selected':'')+'>V2 · планирование E6.3.1</option><option value="V2R6311" '+(version==='V2R6311'?'selected':'')+'>V2 · коррекция E6.3.1.1</option></select>')+'</label>');
- }
- const host=$('generation-actors'),html=rows.join('');
- host.hidden=pair.checked;
- if(host.dataset.roster!==html){host.innerHTML=html;host.dataset.roster=html;}
- return selections;
-}
-$('generation-actors').addEventListener('change',e=>{
- if(e.target.dataset.generation){generations[e.target.dataset.generation]=e.target.value;refreshCity();}
-});
-for(const [id,value] of [['all-classic','V1'],['all-entrepreneurs','V2'],['all-planning','V2P631'],['all-recovery','V2R6311']])
- $(id).onclick=()=>{generationDefault=value;generations={};$('generation-pair').checked=false;refreshCity();};
-$('generation-pair').onchange=refreshCity;
-$('generation-arms').onchange=refreshCity;
 function syncCityRoster(count,selectedActors){
  const actors=Array.from({length:count},(_,index)=>index+2);
  const enabled=actors.filter(actor=>selectedActors.has(actor));
@@ -1831,7 +1763,7 @@ $('city-management').addEventListener('change',()=>{
  refreshCity();
 });
 $('city-form').addEventListener('input',e=>{
- clearPreview();
+ clearOpening();
  const id=e.target.id;
  if(id==='city-duration'){
   const value=$('city-duration').value;
@@ -1895,7 +1827,7 @@ function buildCityPlan(){
  plan.timeoutSeconds=activeLimit();
  if($('city-profile').value==='custom')plan.economyName=profileLabel('custom');
  if(!historical)plan.startingIndustry=$('city-industry').value;
- if(!historical&&['real-economy-v1-4','real-economy-v1-5','real-economy-v1-6','real-economy-v1-7','real-economy-v1-8'].includes(plan.economy))plan.opening=openingSettings();
+ if(!historical&&['real-economy-v1-4','real-economy-v1-5','real-economy-v1-6','real-economy-v1-7','real-economy-v1-8','real-economy-v1-9'].includes(plan.economy))plan.opening=openingSettings();
  const interval=$('city-inspection-interval').value;
  if(interval!=='')plan.inspectionInterval=integer(interval,1,ticks,'Интервал точек 3D');
  const recovery=$('city-recovery-interval');
@@ -1928,7 +1860,7 @@ function buildCityPlan(){
  }
  const prepared=window.designLab?.apply(plan)??plan;
  const versions=generationRoster(npcs);
- if($('generation-pair').checked)prepared.factors.push({path:'npc.generation',values:$('generation-arms').value==='recovery'?['V2','V2R6311']:$('generation-arms').value==='planning'?['V2','V2P631']:['V1','V2']});
+ if($('generation-pair').checked)prepared.factors.push({path:'npc.generation',values:pairValues()});
  else if(Object.values(versions).some(v=>v!=='V1')||Object.keys(generations).length)prepared.generations=versions;
  return prepared;
 }
@@ -2055,7 +1987,7 @@ function previewResources(){
 $('machine-plan').ontoggle=previewResources;
 function setCityForm(plan){
  const arms=plan.factors?.find(f=>f.path==='npc.generation')?.values;
- const paired=['["V1","V2"]','["V2","V2P631"]','["V2","V2R6311"]'].includes(JSON.stringify(arms));
+ const paired=arms?.length===2&&catalog.city.policies.find(p=>p.control===arms[0]&&p.id===arms[1]);
  if(paired)plan={...plan,factors:plan.factors.filter(f=>f.path!=='npc.generation')};
  appliedPlan=null;
  $('city-comparison').value=catalog.city.comparisons.some(p=>p.id===plan.id)?plan.id:'';
@@ -2087,12 +2019,14 @@ function setCityForm(plan){
  $('city-measurement').value=plan.measurementTick??'';$('city-inspection-interval').value=plan.inspectionInterval??'';
  $('city-trace').checked=Boolean(plan.candidateTrace);$('city-trace-from').value=plan.candidateTrace?.from??'';
  $('city-trace-to').value=plan.candidateTrace?.to??'';$('city-trace-actor').value=plan.candidateTrace?.actor??'';
- clearPreview();
+ clearOpening();
  frozenIndustries=[...(plan.opening?.frozen??[])];
  $('opening-mode').value=plan.opening?.mode??'economic';
  $('opening-cap').value=plan.opening?.maximumPercent??120;
  $('opening-bonus').checked=plan.opening?.bonus??true;
  $('opening-pin').checked=plan.opening?.pinFirst??false;
+ manual={};delete $('manual-roster').dataset.signature;
+ selectIndustries(plan.opening?.industries??catalog.city.industries.map(i=>i.industryId));refreshIndustries();
  $('city-industry').value=plan.startingIndustry??'woodworking';$('city-recording').value=plan.recording??'normal';
  $('city-human').value=policy.human;$('city-auto').checked=policy.ballot!=='off';$('city-continue').checked=policy.continueAfterVictory;
  $('city-management').value=plan.mode;$('city-model-profile').value='';$('city-model-status').textContent='';
@@ -2107,8 +2041,11 @@ function setCityForm(plan){
  $('city-model-timing').value=plan.modelTiming??'controlled';
  }
  $('city-recovery-interval').value=plan.checkpointInterval??'';
- generations={...plan.generations};generationDefault='V1';$('generation-pair').checked=!!paired;
- $('generation-arms').value=paired&&arms[1]==='V2R6311'?'recovery':paired&&arms[0]==='V2'?'planning':'classic';
+ generations={...plan.generations};
+ const loaded=Object.values(generations);
+ generationDefault=loaded.length&&new Set(loaded).size===1&&loaded.length===plan.ordinaryNpcCount+(policy.human==='algorithmic'?1:0)?loaded[0]:'V1';
+ $('generation-pair').checked=!!paired;
+ $('generation-arms').value=paired?.pair??'classic';
  window.designLab?.restore(plan);
  modelAddress='';
  syncCityRoster(plan.ordinaryNpcCount,new Set(plan.modelData?.hybridActors??[]));
@@ -2124,7 +2061,7 @@ window.openStudy=async function(id,job,section='analysis'){
  setDetailTab(section);renderDetail();await loadDetailTab();
 };
 window.labLabels=labels;window.labEsc=esc;window.labBytes=bytes;window.labPage=()=>page;window.labState=()=>state;window.labCatalog=()=>catalog;
-let refreshing=false;const poll=setInterval(async()=>{if(refreshing)return;refreshing=true;try{await refresh();}catch(e){alertError(e);}finally{refreshing=false;}},1000);init().catch(alertError);
+let refreshing=false;const poll=setInterval(async()=>{if(refreshing)return;refreshing=true;try{await refresh();}catch(e){alertError(e);}finally{refreshing=false;}},1000);window.addEventListener('DOMContentLoaded',()=>init().catch(alertError));
 
 const hiringDescriptions={
  discovery:'Пассивное наблюдение, фиксированные пары и самостоятельный выбор опыта на тех же исходных мирах.',
