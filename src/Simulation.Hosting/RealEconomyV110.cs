@@ -3,7 +3,7 @@ namespace Simulation.Hosting;
 // Отдельный профиль лаборатории. Состав обычного клиента выбирает EconomyCatalog.
 public static class RealEconomyV110
 {
-    public const string ProfileId="real-economy-v1-10";
+    public const string ProfileId=Simulation.Core.TradeRules.DomesticMarketProfile;
     public static EconomyProfile Create(EconomyProfile control)
     {
         var baseline=RealEconomyV19.Create(control);

@@ -48,6 +48,13 @@ public sealed partial class SimulationEngine
         var estimate = EstimateSupply(e,item,policy.TargetBatches,rules.ReviewTicks,rules);
         if (!estimate.Reorder) return null;
         long other = _economy.Inventories.Values.Where(i => i.Owner == actor.Id && i.Id != e.Input).Sum(i => i.Count(item));
+        // MK-01. EstimateSupply уже вычел ожидаемую разгрузку во вход цеха,
+        // хотя её остаток ещё числится на складе отправителя в резерве.
+        if (_config.EconomyProfileId==TradeRules.DomesticMarketProfile)
+            foreach (var t in _transfers.Values)
+                if (t.Kind!="Delivery" && t.Destination==e.Input && t.ItemId==item &&
+                    t.Source!=e.Input && _economy.Inventories[t.Source].Owner==actor.Id)
+                    other-=t.Remaining;
         long reserve = Math.Max(policy.ReserveMinor,ProductionReserve(actor.Id));
         long funds = Math.Max(0,_economy.Accounts[actor.Account].Available - reserve);
         long units = Math.Min(estimate.Deficit - other,funds / policy.CeilingMinor);

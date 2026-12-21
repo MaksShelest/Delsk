@@ -42,6 +42,7 @@ public sealed partial class SimulationEngine
 
     private void ReviewFundedDemand()
     {
+        if (!_needs.Values.Any(n=>n.UntilTick>0)) return;
         foreach (var n in SortedNeeds().Where(n=>n.UntilTick>0).ToArray())
             if (Tick>=n.UntilTick) ReleaseDemand(n,"DemandExpired");
             else if (Tick%10==0 && (CurrentNeed(n).Quantity==0 ||

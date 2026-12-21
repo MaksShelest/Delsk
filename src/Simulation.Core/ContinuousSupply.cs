@@ -26,6 +26,8 @@ public sealed partial class SimulationEngine
             WithdrawUnassigned(old);
             enterprise.SupplyPlans = enterprise.SupplyPlans.Remove(old);
         }
+        if (action.Enabled && _needs.GetValueOrDefault((actor.Id,action.ItemId)) is {UntilTick:>0} request)
+            ReleaseDemand(request,"DemandCancelled");
         if (action.Enabled)
             enterprise.SupplyPlans = [.. enterprise.SupplyPlans.Add(new(action.ItemId, action.Supply!))
                 .OrderBy(p => p.ItemId, StringComparer.Ordinal)];

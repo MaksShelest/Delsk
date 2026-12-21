@@ -4,6 +4,7 @@ namespace Simulation.Core;
 
 public static class TradeRules
 {
+    public const string DomesticMarketProfile = "real-economy-v1-10";
     public static bool Available(bool retail, ActionKind kind) => kind switch
     {
         ActionKind.SetShelf or ActionKind.BuyGoods or ActionKind.PublishNeed or ActionKind.SetItinerary => retail,
