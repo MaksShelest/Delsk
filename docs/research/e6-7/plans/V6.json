@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "id": "e67-v6",
+  "title": "DELSK E6.7 · 1.10 · V6",
+  "scenario": "scenarios/vnext/long-tract-v3.json",
+  "economy": "real-economy-v1-10",
+  "ordinaryNpcCount": 9,
+  "ticks": 60000,
+  "seeds": [
+    42
+  ],
+  "repetitions": 1,
+  "mode": "algorithmic",
+  "ordinaryDifficulty": "Medium",
+  "startingIndustry": "woodworking",
+  "electionPolicy": {
+    "human": "algorithmic",
+    "ballot": "self",
+    "continueAfterVictory": true
+  },
+  "factors": [],
+  "recording": "normal",
+  "timeoutSeconds": null,
+  "generations": {
+    "1": "V6",
+    "2": "V6",
+    "3": "V6",
+    "4": "V6",
+    "5": "V6",
+    "6": "V6",
+    "7": "V6",
+    "8": "V6",
+    "9": "V6",
+    "10": "V6"
+  },
+  "checkpointInterval": 1000,
+  "opening": {
+    "mode": "economic",
+    "maximumPercent": 120,
+    "bonus": true,
+    "pinFirst": false,
+    "frozen": [
+      "woodworking",
+      "materials",
+      "materials",
+      "metallurgy",
+      "woodworking",
+      "food",
+      "dairy",
+      "food",
+      "chemical",
+      "dairy"
+    ]
+  },
+  "marketStyles": {
+    "1": "standard",
+    "2": "standard",
+    "3": "standard",
+    "4": "standard",
+    "5": "standard",
+    "6": "standard",
+    "7": "standard",
+    "8": "standard",
+    "9": "standard",
+    "10": "standard"
+  },
+  "commerce": {
+    "direct": true,
+    "preorders": true
+  }
+}

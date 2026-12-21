@@ -239,7 +239,7 @@ def single_changes(axes):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design', 'opening', 'generations', 'marketStyles'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design', 'opening', 'generations', 'marketStyles', 'commerce'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if type(plan['version']) is not int or plan['version'] != 1 or not isinstance(plan['id'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', str(plan['id'])):
         raise ValueError('Invalid plan version/id')
@@ -452,10 +452,18 @@ def expand(plan, workspace):
         if 'marketStyles' in plan:
             styles = plan['marketStyles']
             if (not isinstance(styles, dict) or 'generations' not in plan or
-                    any(plan['generations'].get(k) != 'V5' or v not in MARKET_STYLES for k,v in styles.items())):
-                raise ValueError('Укажите торговый стиль только для участников V5')
+                    any(plan['generations'].get(k) not in ('V5','V6') or v not in MARKET_STYLES for k,v in styles.items())):
+                raise ValueError('Укажите торговый стиль только для участников V5 и V6')
             c['marketStyles'] = {k:v for k,v in styles.items() if k in c['generations']}
         options = dict(npcCount=ordinary_count,difficulty=ordinary_difficulty) if ordinary else None
+        controls=plan.get('commerce',{})
+        if not isinstance(controls,dict) or not set(controls)<={'direct','preorders'} or any(type(v)!=bool for v in controls.values()):
+            raise ValueError('Проверьте параметры переговоров')
+        if 'V6' in (c.get('generations') or {}).values():
+            if options is None or e.get('id') not in ('real-economy-v1-10','real-economy-v1-11'):
+                raise ValueError('Для V6 выберите экономику 1.10 или 1.11')
+            options['commerceVersion']=1
+            c['commerce']=dict(direct=controls.get('direct',True),preorders=controls.get('preorders',True))
         opening = e.get('world', {}).get('rules', {}).get('startingSpecializations') or {}
         industrial = opening.get('industrialOpening') is True
         allowed = IDS if industrial else LEGACY

@@ -194,6 +194,12 @@ def report(folder):
     series, broken = samples(folder)
     from research_trading import snapshot, trading_tables
     trading = snapshot(series[-1] if series else None)
+    commerce, commercial = {}, []
+    if (folder/'commerce.jsonl').is_file() and not (folder/'commerce.jsonl').is_symlink():
+        from research_commerce import project, summarize, tables as commerce_tables
+        result=summarize(map(project,stream_jsonl(folder/'commerce.jsonl')),trading=trading,sectors=grouped)
+        commerce=result['summary']
+        commercial=commerce_tables(result)
     accounts = {item.get('kind'): item for item in (final or summary).get('accounts') or []} if final or summary else {}
     treasury = (accounts.get('Treasury') or {}).get('balanceMinor')
     wages = (accounts.get('WagesSink') or {}).get('balanceMinor')
@@ -236,7 +242,7 @@ def report(folder):
             series[0].get('treasuryBalanceMinor') if series and series[0].get('tick')==0 else None),
         industryState='ready' if production else 'inconsistent' if verified.get('industrial') else 'missing',
         health=health, transport=verified.get('transport'),
-        shops=verified.get('shops'), sectors=grouped, trading=trading, industrial=trading_tables(trading)+tables(grouped)+industry_tables(production), performance=production.get('performance', []),
+        shops=verified.get('shops'), sectors=grouped, trading=trading, commerce=commerce, industrial=trading_tables(trading)+commercial+tables(grouped)+industry_tables(production), performance=production.get('performance', []),
         tick=summary.get('tick') if summary else (series[-1].get('tick') if series else None),
         elapsedMilliseconds=summary.get('elapsedMilliseconds'),
         identity=dict(scenarioId=manifest.get('scenarioId'), seed=manifest.get('seed'), economyProfileId=manifest.get('economyProfileId'),

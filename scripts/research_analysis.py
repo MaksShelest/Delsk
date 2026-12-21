@@ -25,7 +25,7 @@ from research_lab_launch import verified_attempt_commit
 SECRET = re.compile(r'authorization|bearer\s+|api[-_ ]?key|(?:access|refresh|auth|secret|lab)[-_ ]?token|'
                     r'\btoken\b\s*["\']?\s*[:=]|password|secret|\bsk-[a-zA-Z0-9_-]{12,}|://[^/\s]+@', re.I)
 LIVE = {'resources.json', 'executor-requests.jsonl', 'resolved-settings.json', 'resolved-model.json', 'world-scenario.json', 'world-frames.jsonl', 'world-index.jsonl',
-        'economy-samples.jsonl', 'live-events.jsonl', 'live-decisions.jsonl', 'model-transcripts.jsonl',
+        'economy-samples.jsonl', 'commerce.jsonl', 'live-events.jsonl', 'live-decisions.jsonl', 'model-transcripts.jsonl',
         'performance.jsonl', 'candidate-trace.jsonl'}
 REQUIRED = ('resolved-settings.json', 'manifest.json', 'summary.json', 'economy-samples.jsonl',
             'performance.jsonl', 'agents.csv', 'metrics.csv', 'commands.jsonl', 'events.jsonl')
@@ -384,6 +384,8 @@ class Snapshot:
                     tick = row.get('tick', row.get('submittedAtTick'))
                     if tick is not None and type(tick) is not int:
                         raise ValueError()
+                    if path.name=='commerce.jsonl' and tick is None and row.get('version')==1 and 'roster' in row:
+                        tick=0
                     if self.live and (tick is None or self.tick is None):
                         self.notes[name] = 'нет границы тика'
                         continue
@@ -581,7 +583,7 @@ def economic_package(s, stream, progress=lambda stage: None):
                              'developerBuild','schemaVersion','researchModified','researchElectionContinuation',
                              'cleanComparisonEligible','npcCount','script','timingPolicy') if k in source}
     config['design'] = {k: plan[k] for k in ('economy','design','factors','ordinaryMap','ordinaryDifficulty',
-                         'ordinaryNpcCount','opening','electionPolicy','generations') if k in plan}
+                         'ordinaryNpcCount','opening','electionPolicy','generations','marketStyles','commerce') if k in plan}
     from research_catalog import policy_label
     config['controllers'] = [dict(kind=c.get('kind'), policy=policy_label(c.get('kind')), version=c.get('version'),
                              actor=c.get('actorId') or ((c.get('state') or {}).get('settings') or {}).get('actorId'),
@@ -593,6 +595,7 @@ def economic_package(s, stream, progress=lambda stage: None):
     economic_events = defaultdict(int)
     milestones = defaultdict(dict)
     groups = defaultdict(lambda: dict(events=0, units=0, minor=0))
+    counted_deliveries = set()
     paid = defaultdict(lambda: dict(units=0, minor=0, deals=0))
     kinds = {'ShopPurchase','ShopRevenue','GoodsCollected','ResidentPurchase','MunicipalFood','PurchaseCollected',
              'DeliveryReceived','ImportPurchased','CapitalSaleSettled','ShelfReplenished','SupplyReordered',
@@ -633,7 +636,11 @@ def economic_package(s, stream, progress=lambda stage: None):
         if kind in ('ShopPurchase','PurchaseCollected','DeliveryReceived','CapitalSaleSettled',
                     'ResidentPurchase','ImportPurchased') and units and money:
             p = paid[window,item,kind]
-            p.update(units=p['units']+units, minor=p['minor']+money, deals=p['deals']+1,
+            first = True
+            if kind=='DeliveryReceived' and row.get('entityId') is not None:
+                first = row['entityId'] not in counted_deliveries
+                counted_deliveries.add(row['entityId'])
+            p.update(units=p['units']+units, minor=p['minor']+money, deals=p['deals']+int(first),
                      low=min(money/units,p.get('low',money/units)), high=max(money/units,p.get('high',0)))
 
     # Общий с отчётом проход по журналу. Сами строки событий не сохраняются.
@@ -706,6 +713,13 @@ def economic_package(s, stream, progress=lambda stage: None):
         table('economy', (dict(tick=r.get('tick'), values={k:v for k,v in r.items() if k != 'tick'}) for r in samples()),
               ['tick','values'])
         table('agents', analysis.get('participants') or [])
+        if commerce:=analysis.get('commerce'):
+            table('negotiations-summary',[commerce['summary']])
+            table('negotiations-links',commerce['links'],['seller','buyer','item','source','destination',
+                'contracts','fulfilled','repeats','units','minor','sellerNetMinor'])
+            table('negotiations',commerce['talks'],['id','start','end','buyer','seller','item','shelf','status',
+                'reason','contract','deadline','units','price','delivered','paidMinor','taxMinor','fineMinor','refundMinor',
+                'resultMinor','response','repeat','versions','events'])
         if analysis.get('trading'):
             table('market-snapshot', [analysis['trading']])
         if sectors := analysis.get('sectors'):
