@@ -4,6 +4,7 @@ using System.Text.Json;
 using Simulation.Core;
 using Agents.Algorithmic;
 using Simulation.Hosting;
+if (args is ["--balance-input", var profilePath]) return BalanceInput.Export(profilePath);
 if (args.FirstOrDefault() == "--investment-e54") return InvestmentStudy.Run(args);
 if (args is ["--observe-wait",var checkpointFile,var length] && int.TryParse(length,out int duration))
     return EconomySeries.ObserveWait(checkpointFile,duration);
