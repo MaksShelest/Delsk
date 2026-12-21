@@ -201,7 +201,8 @@ def inspect(folder, out):
         coreMs=ms('core-step'),cpu=progress['cpuSeconds'],allocMiB=progress['allocatedBytes']/2**20,peakMiB=meta['peakKiB']/1024,
         checkpoint=(path/'world-checkpoints/t6000.checkpoint.json').stat().st_size,state=(path/'final-state.json').stat().st_size,
         diagnostics=(path/'economy-diagnostics.json').stat().st_size,samples=(path/'economy-samples.jsonl').stat().st_size,
-        exportSeconds=progress['exportSeconds'])
+        exportSeconds=progress['exportSeconds'],economyMs=ms('economy-observation'),
+        samplingMs=ms('sampling-including-hash'),snapshotMs=ms('economy-snapshot'))
     print(key,flow,total('capitalMinor'),out['worlds'][-1]['median'],total('units'),snap['purchases'],food,
           round(out['worlds'][-1]['idlePct'],1),flush=True)
     return dict(revision=meta['revision'],seed=s['seed'],ticks=w['tick'],profile=s['economyProfileId'],
