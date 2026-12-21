@@ -1,0 +1,12 @@
+{
+  "smoke-D42": 1000,
+  "mixed-H42": 300,
+  "diagnostic-D41719": 2500,
+  "diagnostic-D42": 3000,
+  "series": 108000,
+  "restore-C42": 1000,
+  "restore-D41719": 1000,
+  "restore-C73129": 1000,
+  "pause": 1000,
+  "replay": 1000
+}

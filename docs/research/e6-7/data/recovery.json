@@ -1,0 +1,20 @@
+{
+  "C42": {
+    "start": 5000,
+    "tick": 6000,
+    "stateHash": "6f000aa5c66c7e47fff139db2594818dcfbb528564b81e303e330b76c4e1dc4e",
+    "controllerStateHash": "f099029d0bd7212ae7df65814f33df742cb78587f87fb6e7f641dab5bfe2d85f"
+  },
+  "D41719": {
+    "start": 5000,
+    "tick": 6000,
+    "stateHash": "2227943cbf0c84aca0e7dfe128a0b6f7e1454af31617b03c586a6e03864b279a",
+    "controllerStateHash": "03e02ec0dcdfe3429901230327f7b57f75c843cc78f7f5ecf93f7ed27ea4e885"
+  },
+  "C73129": {
+    "start": 5000,
+    "tick": 6000,
+    "stateHash": "cb4c095f9bcf9bfe8fd9a79742150e5ca69d18ba55ca682837dc72bda62856c7",
+    "controllerStateHash": "0bafee002138487ea7a8edc1daa34fb540b84a6a99cad212d934c889c2fc0f6e"
+  }
+}
