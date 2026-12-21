@@ -1,0 +1,15 @@
+{
+  "base": "52f886e99dbb301a6a210056840d15d6205d14a0",
+  "control": "ea64b3d4f90f5dac90a19c6a50a03c1d16bcf0b6",
+  "limit": 120000, "ticks": 6000, "scenario": "scenarios/vnext/long-tract-v3.json",
+  "economy": "real-v1-8", "difficulty": "Medium", "interval": 5, "cashReserveMinor": 6000,
+  "history": "Normal", "ballot": "self", "human": "algorithmic", "continueAfterVictory": true, "checkpoint": 1000,
+  "sets": {"T":[42,7],"U":[100,6],"H":[3187,7],"N":[15259,7],"X":[24133,7],"Y":[32749,6]},
+  "isolation": ["T1","T2","T3","T4","T5"],
+  "confirm": ["TX","UX","HX","NX","XB","XF","XX","YB","YF","YX"],
+  "holdout": ["X","Y"], "contrast": ["TE","TR"], "repeat": ["TQ"],
+  "forks": [20113,20323,20717,20929,21433,21559,21881,22307],
+  "window": 500, "prefix": 900, "primary": "operatingCash",
+  "policies": {"1":"V2C631","2":"V2","3":"V2","4":"V2P631","5":"V2C631",
+               "B":"V2","F":"V2","C":"V2C631","P":"V2P631","A":"V1","X":"V2R6311","Q":"V2R6311","E":"V2E6311","R":"V2F6311"}
+}

@@ -110,13 +110,18 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
     {
         b.Memory.Options+=choices.Count;
         b.Memory.Decisions++;
-        var ranked = choices.OrderByDescending(c=>c.Score).ThenBy(c=>c.Plan.Key,StringComparer.Ordinal).Take(4).ToArray();
+        var pool=b.Recovery==null ? choices : choices.Where(c=>c.Plan.Project==null);
+        var ranked=pool.OrderByDescending(c=>c.Score).ThenBy(c=>c.Plan.Key,StringComparer.Ordinal).Take(4).ToArray();
+        if (b.Recovery is {} recovery) ranked=Projects(ranked,recovery);
         Study(b,ref ranked);
+        if (b.Recovery is {} updated) ranked=Dispatch(ranked,updated);
         if (b.Memory.Economy is {Planning:true} economy) ranked=Plan(ranked,economy.Stats);
         var scores = ranked.Select(c=>new UtilityScore(c.Plan.Goal,c.Plan.Details.Constraint,c.Score,c.Plan.Steps.Length)).ToImmutableArray();
         if (ranked.Length>0)
         {
             var p=ranked[0].Plan;
+            if (b.Recovery?.Last is {} evaluation && evaluation.Tick==b.Tick)
+                p=p with {Details=p.Details with {Review="Investment "+System.Text.Json.JsonSerializer.Serialize(evaluation,SimulationJson.Options)}};
             if (b.Memory.Economy?.Stats.Last is {} comparison && comparison.Tick==b.Tick)
                 p=p with { Details=p.Details with {Review="E631 "+System.Text.Json.JsonSerializer.Serialize(comparison,SimulationJson.Options)} };
             trace?.Invoke(new(b.Tick,b.Actor,"Chosen",p.Goal,p.Details.Constraint,ranked[0].Score,p.Steps.Length,p.Details.Plant));

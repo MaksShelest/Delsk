@@ -59,7 +59,13 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(a['ordinary'],b['ordinary'])
         self.assertEqual(set(a['controllers']['generations'].values()),{'V2'})
         self.assertEqual(set(b['controllers']['generations'].values()),{'V2P631'})
-        mixed['generations'].update({'1':'V2P631','2':'V2','3':'V1'})
+        recovered, sample = planning_plans(recovery=True)[0]
+        self.assertNotEqual(pair['id'], recovered['id'])
+        control, candidate = expand(recovered,self.root)[2]
+        self.assertEqual(control['ordinary'],candidate['ordinary'])
+        self.assertEqual(set(candidate['controllers']['generations'].values()),{'V2R6311'})
+        self.assertEqual(sample['generations']['1'],'V2R6311')
+        mixed['generations'].update({'1':'V2P631','2':'V2','3':'V1','4':'V2R6311'})
         lab = Lab(self.root, lambda *args: (0, {}))
         key = lab.enqueue(mixed)
         saved = Lab(self.root, lambda *args: (0, {}))

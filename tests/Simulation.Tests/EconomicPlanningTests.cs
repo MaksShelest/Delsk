@@ -232,6 +232,29 @@ public sealed class EconomicPlanningTests
             Assert.Null(two.First.Excluded);
             Assert.Equal(output*220,two.First.Gross);
             Assert.Equal(output,two.First.Stock);
+
+            // F разрешает снабжение. При двух оплачиваемых вывозах терять второй нельзя.
+            Assert.True(DispatchChoice.Rule(b,l));
+            var guarded=DispatchChoice.Compare(b,l,haul,supply);
+            Assert.Equal("P1",guarded.Selected);
+            Assert.True(guarded.First.Gross>guarded.Second.Gross);
+            Assert.Equal(guarded.First.FirstArrival+1+c.Map.TradeWindowTicks,guarded.First.FirstPaidAt);
+            // При равном времени владельца не переключаемся только ради раннего пуска.
+            Assert.Equal("P1",DispatchChoice.Compare(narrow,narrow.Lines.Single(),haul,supply).Selected);
+            // Владелец уже у склада. Ранний подвоз устраняет обратный рейс без потери оплаты.
+            var neighbor=new[]{new Cell(site.X-1,site.Z),new Cell(site.X+1,site.Z),
+                new Cell(site.X,site.Z-1),new Cell(site.X,site.Z+1)}.First(p=>b.Travel(p,site) is >0 and <10);
+            var nearby=source with {Position=neighbor};
+            var atSource=new Business(narrow.O with {Participant=o.Participant with {Position=neighbor},
+                Inventories=[..c.Inventories.Where(i=>i.Id!=source.Id),nearby],
+                CapitalOffers=[c.CapitalOffers[0] with {ExpiresAtTick=close+b.Travel(nearby.Position,site)+1}]},
+                Settings,new(){Economy=new(){Recovery=new("V2R6311")}});
+            var move=new GameAction(ActionKind.MoveTo,Target:site);
+            var combined=DispatchChoice.Compare(atSource,atSource.Lines.Single(),
+                haul with {Steps=[move,..haul.Steps]},supply with {Steps=[supply.Steps[0],move,supply.Steps[1]]});
+            Assert.True(combined.Selected=="P2",JsonSerializer.Serialize(combined));
+            Assert.Equal("SupplyAndSell",combined.Reason);
+            Assert.Equal(combined.First.Gross,combined.Second.Gross);
         }
     }
 

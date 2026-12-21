@@ -68,6 +68,9 @@ internal sealed class ProjectEvidence
             memory.StrategyAt=0;
         }
         var plant=o.Enterprises.FirstOrDefault(e=>e.Id.Value==p.Plant);
+        if (memory.Economy?.Recovery!=null && plant!=null &&
+            !plant.Workshops.Any(w=>o.Map.Recipes.Any(r=>r.Id==w.RecipeId && r.OutputItem==p.Item)))
+            Attribution="ProductChanged";
         if (p.Useful==0)
         {
             var machine=o.Equipment.FirstOrDefault(e=>e.Id.Value==p.Asset);
@@ -93,7 +96,13 @@ internal sealed class ProjectEvidence
                 "UpgradeShop"=>ShopUse(o,p),
                 _=>plant!.Workshops.Skip(p.InitialLines).Any(w=>w.CompletedBatches>0)
             };
-            if (!used) return now-p.Started>=p.Horizon ? p with {Status="Unused"} : p;
+            if (!used)
+            {
+                if (now-p.Started<p.Horizon) return p;
+                if (memory.Economy?.Recovery==null) return p with {Status="Unused"};
+                Closed=now;
+                return p with {Status=deployed?"Unused":"NotCommissioned"};
+            }
             if (p.Goal is "ExpandEnterprise" or "OutfitWorkshop") FirstBatch=now;
             p=p with { Useful=now,Status="Productive",BaselineBatches=plant?.CompletedBatches??0 };
         }
@@ -120,7 +129,7 @@ internal sealed class ProjectEvidence
             if (memory.Investments.Any(x=>x!=p && x.Item==p.Item && x.Useful>0 && x.Useful<now &&
                 now-x.Useful<=x.Horizon && x.Evidence!=this)) Shared=true;
         }
-        if (Shared) Attribution="SharedObservation";
+        if (Shared && Attribution!="ProductChanged") Attribution="SharedObservation";
         bool done=now-p.Useful>=p.Horizon;
         if (done) Closed=now;
         if (done || AfterTicks>=BeforeTicks)
@@ -137,6 +146,8 @@ internal sealed record MarketWindow(string Item,long Period,long Seen,long Offer
 internal sealed class EconomicHistory
 {
     public bool Planning { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public RecoveryState? Recovery { get; init; }
     public long FirstTick { get; set; } = -1;
     public long Receipts { get; set; }
     public long Payments { get; set; }
@@ -145,7 +156,7 @@ internal sealed class EconomicHistory
     public PlannerStats Stats { get; init; } = new();
 
     internal bool Valid() => Markets is { Count:<=64 } && Stats is not null && Stats.Valid() &&
-        FirstTick>=-1 && Payments>=SharedPayments && SharedPayments>=0 && Receipts>=0;
+        (Recovery==null || !Planning && Recovery.Valid()) && FirstTick>=-1 && Payments>=SharedPayments && SharedPayments>=0 && Receipts>=0;
     internal long Exposure(long tick) => FirstTick<0 ? 0 : Math.Max(0,tick-Math.Max(FirstTick,Math.Max(0,(tick/250-3)*250))+1);
 
     internal void Observe(ControllerObservation o,BusinessMemory m)

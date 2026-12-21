@@ -1790,7 +1790,7 @@ function generationRoster(npcs){
   const version=bound?'V1':generations[id]??generationDefault;
   if(!bound)selections[id]=version;
   rows.push('<label>'+(id===1?'Персонаж №1':'NPC '+id)+(bound?'<span>Гибридный V1 · с языковой моделью</span>':
-   '<select data-generation="'+id+'"><option value="V1" '+(version==='V1'?'selected':'')+'>V1 · классический</option><option value="V2" '+(version==='V2'?'selected':'')+'>V2 · E6.3</option><option value="V2P631" '+(version==='V2P631'?'selected':'')+'>V2 · планирование E6.3.1</option></select>')+'</label>');
+   '<select data-generation="'+id+'"><option value="V1" '+(version==='V1'?'selected':'')+'>V1 · классический</option><option value="V2" '+(version==='V2'?'selected':'')+'>V2 · E6.3</option><option value="V2P631" '+(version==='V2P631'?'selected':'')+'>V2 · планирование E6.3.1</option><option value="V2R6311" '+(version==='V2R6311'?'selected':'')+'>V2 · коррекция E6.3.1.1</option></select>')+'</label>');
  }
  const host=$('generation-actors'),html=rows.join('');
  host.hidden=pair.checked;
@@ -1800,7 +1800,7 @@ function generationRoster(npcs){
 $('generation-actors').addEventListener('change',e=>{
  if(e.target.dataset.generation){generations[e.target.dataset.generation]=e.target.value;refreshCity();}
 });
-for(const [id,value] of [['all-classic','V1'],['all-entrepreneurs','V2'],['all-planning','V2P631']])
+for(const [id,value] of [['all-classic','V1'],['all-entrepreneurs','V2'],['all-planning','V2P631'],['all-recovery','V2R6311']])
  $(id).onclick=()=>{generationDefault=value;generations={};$('generation-pair').checked=false;refreshCity();};
 $('generation-pair').onchange=refreshCity;
 $('generation-arms').onchange=refreshCity;
@@ -1928,7 +1928,7 @@ function buildCityPlan(){
  }
  const prepared=window.designLab?.apply(plan)??plan;
  const versions=generationRoster(npcs);
- if($('generation-pair').checked)prepared.factors.push({path:'npc.generation',values:$('generation-arms').value==='planning'?['V2','V2P631']:['V1','V2']});
+ if($('generation-pair').checked)prepared.factors.push({path:'npc.generation',values:$('generation-arms').value==='recovery'?['V2','V2R6311']:$('generation-arms').value==='planning'?['V2','V2P631']:['V1','V2']});
  else if(Object.values(versions).some(v=>v!=='V1')||Object.keys(generations).length)prepared.generations=versions;
  return prepared;
 }
@@ -2055,7 +2055,7 @@ function previewResources(){
 $('machine-plan').ontoggle=previewResources;
 function setCityForm(plan){
  const arms=plan.factors?.find(f=>f.path==='npc.generation')?.values;
- const paired=['["V1","V2"]','["V2","V2P631"]'].includes(JSON.stringify(arms));
+ const paired=['["V1","V2"]','["V2","V2P631"]','["V2","V2R6311"]'].includes(JSON.stringify(arms));
  if(paired)plan={...plan,factors:plan.factors.filter(f=>f.path!=='npc.generation')};
  appliedPlan=null;
  $('city-comparison').value=catalog.city.comparisons.some(p=>p.id===plan.id)?plan.id:'';
@@ -2108,7 +2108,7 @@ function setCityForm(plan){
  }
  $('city-recovery-interval').value=plan.checkpointInterval??'';
  generations={...plan.generations};generationDefault='V1';$('generation-pair').checked=!!paired;
- $('generation-arms').value=paired&&arms[0]==='V2'?'planning':'classic';
+ $('generation-arms').value=paired&&arms[1]==='V2R6311'?'recovery':paired&&arms[0]==='V2'?'planning':'classic';
  window.designLab?.restore(plan);
  modelAddress='';
  syncCityRoster(plan.ordinaryNpcCount,new Set(plan.modelData?.hybridActors??[]));

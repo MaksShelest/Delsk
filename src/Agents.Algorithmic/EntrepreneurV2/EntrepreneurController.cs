@@ -7,6 +7,7 @@ namespace Agents.Algorithmic;
 public static class AlgorithmPolicies
 {
     public static IController Restore(ControllerCheckpoint c) => c.Kind is EntrepreneurController.Kind or EntrepreneurController.PlanningKind or EntrepreneurController.AccountingKind
+        or EntrepreneurController.RecoveryKind or EntrepreneurController.EconomicKind or EntrepreneurController.RuleKind
         ? EntrepreneurController.Restore(c) : AlgorithmicController.Restore(c);
 }
 
@@ -27,8 +28,20 @@ public sealed class EntrepreneurController : IController
     public const string Kind = "entrepreneur-v2";
     public const string AccountingKind = "entrepreneur-v2-accounting-631";
     public const string PlanningKind = "entrepreneur-v2-planning-631";
-    public static bool IsEntrepreneur(string? generation) => generation is "V2" or "V2C631" or "V2P631";
-    private string PolicyKind => Memory.Economy switch { null => Kind, { Planning:true } => PlanningKind, _ => AccountingKind };
+    public const string RecoveryKind = "entrepreneur-v2-recovery-6311";
+    public const string EconomicKind = "entrepreneur-v2-economic-6311";
+    public const string RuleKind = "entrepreneur-v2-rule-6311";
+    public static bool IsEntrepreneur(string? generation) => generation is "V2" or "V2C631" or "V2P631" or "V2R6311" or "V2E6311" or "V2F6311";
+    private string PolicyKind => Memory.Economy switch
+    {
+        null => Kind,
+        { Recovery: {} recovery } => recovery.Mode switch
+        {
+            "V2E6311" => EconomicKind, "V2F6311" => RuleKind, _ => RecoveryKind
+        },
+        { Planning:true } => PlanningKind,
+        _ => AccountingKind
+    };
     public const int StateVersion = 1;
     private readonly EntrepreneurState state;
     internal BusinessMemory Memory => state.Memory;
@@ -42,7 +55,11 @@ public sealed class EntrepreneurController : IController
     public EntrepreneurController(ControllerSettings settings,string generation) : this(settings)
     {
         if (!IsEntrepreneur(generation)) throw new ArgumentException("Unknown V2 policy");
-        if (generation!="V2") Memory.Economy=new() { Planning=generation=="V2P631" };
+        if (generation!="V2") Memory.Economy=new()
+        {
+            Planning=generation=="V2P631",
+            Recovery=generation is "V2R6311" or "V2E6311" or "V2F6311" ? new(generation) : null
+        };
     }
     private EntrepreneurController(EntrepreneurState saved)
     {
@@ -56,7 +73,7 @@ public sealed class EntrepreneurController : IController
 
     public static EntrepreneurController Restore(ControllerCheckpoint c)
     {
-        if (c.Kind is not (Kind or PlanningKind or AccountingKind) || c.Version != StateVersion) throw new CheckpointException("UnknownControllerVersion");
+        if (c.Kind is not (Kind or PlanningKind or AccountingKind or RecoveryKind or EconomicKind or RuleKind) || c.Version != StateVersion) throw new CheckpointException("UnknownControllerVersion");
         try
         {
             var s = JsonSerializer.Deserialize<EntrepreneurState>(c.StateJson,SimulationJson.Options)
@@ -103,7 +120,7 @@ public sealed class EntrepreneurController : IController
             Memory.Economy?.Stats.Finish(o.Tick,result.ReasonCode);
             Memory.Rejected++;
             Memory.Attempt(plan.Details.Workshop);
-            Memory.Reject(plan.Key,result.ReasonCode,o.Tick,state.Settings.BlockedRetryTicks);
+            Memory.Reject(Supply.RetryKey(Memory,plan),result.ReasonCode,o.Tick,state.Settings.BlockedRetryTicks);
             if (plan.Steps[state.Step] is {Kind:ActionKind.MoveTo} move)
                 Memory.Reject(Options.PathKey(move.Target),result.ReasonCode,o.Tick,state.Settings.BlockedRetryTicks);
             Clear();
@@ -133,7 +150,7 @@ public sealed class EntrepreneurController : IController
             Memory.Accepted(plan);
             if (plan.Steps[^1] is {Kind:ActionKind.SetItinerary,Route:not null} route)
                 Memory.Processes.RemoveAll(p=>p.Key=="route:"+route.VehicleId);
-            Memory.Failures.RemoveAll(f => f.Key == plan.Key);
+            Memory.Failures.RemoveAll(f => f.Key == Supply.RetryKey(Memory,plan));
             if (plan.Steps[^1].Kind==ActionKind.SetWage) Memory.WageReview=o.Tick+state.Settings.WageReviewTicks;
             Memory.Completed++;
             Clear();
@@ -186,7 +203,7 @@ public sealed class EntrepreneurController : IController
                 o.Participant.Position!=prior.Target)
             {
                 Memory.Reject(Options.PathKey(prior.Target),"InterruptedTravel",o.Tick,120);
-                Memory.Reject(plan.Key,"InterruptedTravel",o.Tick,120);
+                Memory.Reject(Supply.RetryKey(Memory,plan),"InterruptedTravel",o.Tick,120);
             }
             else if (Execution.Valid(o,step) && (stats?.ValidStep(o,step,state.Settings.CashReserveMinor)??true))
             {

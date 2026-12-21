@@ -410,7 +410,8 @@ def report(s):
         kind = controller.get('kind')
         label = {'utility-modular-v3':'Алгоритмический V1','utility-economy-v2':'Алгоритмический V1',
                  'entrepreneur-v2':'Алгоритмический V2 · E6.3',
-                 'entrepreneur-v2-planning-631':'Алгоритмический V2 · планирование E6.3.1','hybrid-plan-v1':'Гибридный V1'}.get(kind,kind)
+                 'entrepreneur-v2-planning-631':'Алгоритмический V2 · планирование E6.3.1',
+                 'entrepreneur-v2-recovery-6311':'Алгоритмический V2 · коррекция E6.3.1.1','hybrid-plan-v1':'Гибридный V1'}.get(kind,kind)
         rows.append([actor, a.get('template', cfg.get('difficulty')), label,
                      cfg.get('decisionIntervalTicks'), coins(cfg.get('cashReserveMinor')), a.get('settings')])
     lines += table(['ID', 'Шаблон', 'Контроллер', 'Шаг, тики', 'Резерв, мон.', 'Правки'], rows)

@@ -14,6 +14,11 @@ internal static class Recipes
         var plant=o.Buildings.FirstOrDefault(x=>x.Id.Value==l.Id);
         if (plant==null) return;
         var type=o.BuildingTypes.First(t=>t.Id==plant.TypeId);
+        if (b.Recovery!=null)
+        {
+            RecipeMarket.Choose(b,options,l,plant,type);
+            return;
+        }
         foreach (var id in type.Levels.Where(x=>x.Level<=plant.Level).SelectMany(x=>x.UnlockedRecipes).Distinct())
         {
             if (id==l.Recipe.Id) continue;
