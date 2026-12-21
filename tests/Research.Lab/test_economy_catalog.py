@@ -21,6 +21,8 @@ class EconomyCatalogTests(unittest.TestCase):
         self.assertEqual('Реалистичная экономика 1.0', profile_label('real-economy-v1'))
         self.assertEqual('Реалистичная экономика 1.1', profile_label('real-economy-v1-1'))
         self.assertEqual('Реалистичная экономика 1.8', profile_label(CURRENT_ECONOMY))
+        self.assertEqual('real-v1-11', ORDINARY_PROFILES['real-economy-v1-11'])
+        self.assertEqual('Реалистичная экономика 1.11', profile_label('real-economy-v1-11'))
         for row in PROFILE_CATALOG:
             self.assertTrue(row['description'].strip() and row['version'].strip())
             self.assertEqual(profile_label(row['id']), profile_label(row['key']))

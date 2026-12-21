@@ -123,6 +123,10 @@ def check(page, lab, out, live):
     assert page.evaluate('()=>setCityForm(buildCityPlan())')
     assert page.is_checked('#support-all') and page.input_value('#advanced-price')=='2500'
     page.uncheck('#support-all')
+    page.select_option('#city-profile','real-economy-v1-11')
+    assert plan()['economy']=='real-economy-v1-11'
+    assert page.locator('#industry-list input:checked').count()==6
+    assert page.locator('#industry-list input:disabled').count()==2
     page.select_option('#city-profile','real-economy-v1-9')
     page.click('#industry-all')
     assert 'advancedBuildingPriceMinor' not in plan()['opening']
@@ -161,7 +165,7 @@ def check(page, lab, out, live):
     page.evaluate('()=>newCity()')
     fresh()
     assert page.locator('#city-profile option:not([hidden])').evaluate_all('opts=>opts.map(o=>o.value)')==[
-        CURRENT, 'real-economy-v1-9','real-economy-v1-8','real-economy-v1-7','real-economy-v1-6','real-economy-v1-5','real-economy-v1-4','real-economy-v1-3','real-economy-v1-2','real-economy-v1-1','real-economy-v1','ordinary-current','custom']
+        CURRENT, 'real-economy-v1-11', 'real-economy-v1-9','real-economy-v1-8','real-economy-v1-7','real-economy-v1-6','real-economy-v1-5','real-economy-v1-4','real-economy-v1-3','real-economy-v1-2','real-economy-v1-1','real-economy-v1','ordinary-current','custom']
     assert page.locator('#extra-profiles details').count()==3
     assert page.locator('#extra-profiles details[open]').count()==0
     assert 'Лесной край' in page.text_content('#extra-profiles')
