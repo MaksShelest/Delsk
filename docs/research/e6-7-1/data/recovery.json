@@ -1,0 +1,40 @@
+{
+  "A42": {
+    "start": 5000,
+    "tick": 6000,
+    "stateHash": "8fb03c05acb8fb8128dfde56039ed200e49c770fde70497a11ad155852650789",
+    "controllerStateHash": "481da22073251224dc4e5646d13d7420d6ea5ebb0f93ff47097cedf016d83aef",
+    "identical": [
+      "commands.jsonl",
+      "ledger.jsonl",
+      "events.jsonl"
+    ],
+    "ownerHaul": true
+  },
+  "B42": {
+    "start": 5000,
+    "tick": 6000,
+    "stateHash": "6f000aa5c66c7e47fff139db2594818dcfbb528564b81e303e330b76c4e1dc4e",
+    "controllerStateHash": "f099029d0bd7212ae7df65814f33df742cb78587f87fb6e7f641dab5bfe2d85f",
+    "identical": [
+      "commands.jsonl",
+      "ledger.jsonl",
+      "events.jsonl",
+      "commerce.jsonl"
+    ],
+    "ownerHaul": true
+  },
+  "C42": {
+    "start": 5000,
+    "tick": 6000,
+    "stateHash": "ee14be10f66abffdc40896c0789295a3e5df1d4fd17cdcdb44a4d20dd674eafb",
+    "controllerStateHash": "7aea758459ade956518c360c27a519a3fc053180a8d8b533f3226525aa4e2ac0",
+    "identical": [
+      "commands.jsonl",
+      "ledger.jsonl",
+      "events.jsonl",
+      "commerce.jsonl"
+    ],
+    "ownerHaul": true
+  }
+}

@@ -97,6 +97,7 @@ internal sealed class TransportMeasurements
         }
     }
 
+    public OwnerHaul Owners {get;init;}=new();
     public CommunityHistory City {get;init;}=new();
     public void Sample(SimulationEngine engine, WorldView world, IEnumerable<MovementStatus> traffic)
     {
@@ -105,6 +106,7 @@ internal sealed class TransportMeasurements
         var rows = engine.EventsSince(Cursor);
         Cursor = engine.HistoryCounts.Events;
         RecordCycles(rows,world.Tick);
+        if (engine.EconomyRules.FreeTrade) Owners.Observe(engine,world,rows,traffic);
         if (engine.InspectFleet() is not {} fleet || fleet.Vehicles.IsDefaultOrEmpty) return;
         long start = (world.Tick-1)/100*100;
         foreach (var vehicle in fleet.Vehicles)

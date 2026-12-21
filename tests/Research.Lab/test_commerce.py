@@ -85,9 +85,41 @@ class CommerceTests(unittest.TestCase):
                 self.assertEqual(dict(a['ordinary'],commerceVersion=1),b['ordinary'])
                 self.assertNotIn('commerce',a['controllers'])
                 self.assertEqual(dict(direct=True,preorders=True),b['controllers']['commerce'])
+                v7=dict(plans[1],generations={str(i):'V7' for i in range(1,11)})
+                modern=jobs(v7)[0]
+                self.assertEqual({'V7'},set(modern['controllers']['generations'].values()))
+                self.assertEqual(b['ordinary'],modern['ordinary'])
+                custom=jobs(dict(v7,generations={**v7['generations'],'2':'V6','3':'V5'}))[0]
+                self.assertEqual('V6',custom['controllers']['generations']['2'])
+                self.assertEqual('V5',custom['controllers']['generations']['3'])
                 mixed=dict(plans[1],generations={**plans[1]['generations'],'2':'V5'},commerce=dict(direct=False))
                 self.assertFalse(jobs(mixed)[0]['controllers']['commerce']['direct'])
                 paired=dict({k:v for k,v in plans[0].items() if k not in ('generations','marketStyles')},factors=[dict(path='npc.generation',values=['V5','V6'])])
                 self.assertEqual([0,1],[x['ordinary'].get('commerceVersion',0) for x in jobs(paired)])
                 with self.assertRaises(ValueError):
                     jobs(dict(mixed,commerce=dict(direct=1)))
+
+    def test_deadlines_and_sales_without_request(self):
+        events=[offer(),offer(2,version=2,actor=1,lead=65,reason='Deadline'),
+                offer(3,kind='Accepted',version=2,lead=65,contract=9),
+                delivery(40,'DeliveryReceived',5,385,'Fulfilled'),
+                dict(delivery(42,'ShopPurchase',1,77),actor=2),
+                dict(delivery(43,'ShopPurchase',2,154),actor=3)]
+        data=summarize(events)['summary']
+        self.assertEqual((65,1,1,1),tuple(data[k] for k in ('meanLead','later','onTime','withoutRequest')))
+
+
+class TransportReportTests(unittest.TestCase):
+    def test_sample_reports_observed_sales_and_distance_in_separate_units(self):
+        from collections import Counter
+        from research_trading import snapshot, trading_tables
+        sample=snapshot(dict(tick=120, ownerHaul=Counter(distance=80, empty=20, tasks=6, trips=3),
+            trading=dict(dict.fromkeys("needs funded expired cancelled purchases units collected turnover imports exports started completed success result".split(),0),adaptive=[dict(actor=1,stats={},shelfSold=8,shelfUnitTicks=480)])))
+        tables=trading_tables(sample)
+        transport=dict(tables[1]['rows'])
+        self.assertEqual(transport['Пустой пробег, %'],25)
+        self.assertEqual(transport['Операций за рейс'],2)
+        stats=dict(tables[2]['rows'])
+        self.assertEqual(stats['Оборотов полочного запаса за период ≈'],2)
+        sample['adaptive'][0].pop('shelfUnitTicks')
+        self.assertEqual(dict(trading_tables(sample)[2]['rows'])['Оборотов полочного запаса за период ≈'],'—')

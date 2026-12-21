@@ -320,7 +320,7 @@ try
     using var progress=options.GetValueOrDefault("--progress")=="true"?new RunProgress(directory,session,target??definition.MaxTicks,definition.Seed,()=>models.QueueStatus,checkpointInterval ?? 0):null;
     if (progress is not null && models.AppliedConfiguration is { } configuration)
         File.WriteAllText(Path.Combine(directory, "resolved-model.json"), JsonSerializer.Serialize(configuration, SimulationJson.Options));
-    var samples=economySample?new EconomySamples(directory,session,measurementTick):null;
+    var samples=economySample?new EconomySamples(directory,session,measurementTick,session.Engine.EconomyRules.FreeTrade?diagnostics?.Owners:null):null;
     bool observeHybrid=script=="hybrid"&&progress!=null&&definition.Economy?.Industry?.Automation==true;
     var modelStudy = modelStudyPolicy is null && !observeHybrid ? null :
         new ModelStudy(session, directory, modelStudyPolicy??"continue",

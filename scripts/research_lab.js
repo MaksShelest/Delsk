@@ -1863,7 +1863,7 @@ function buildCityPlan(){
  const versions=generationRoster(npcs);
  if($('generation-pair').checked)prepared.factors.push({path:'npc.generation',values:pairValues()});
  else if(Object.values(versions).some(v=>v!=='V1')||Object.keys(generations).length)prepared.generations=versions;
- const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6'].includes(prepared.generations?.[id])));
+ const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6','V7'].includes(prepared.generations?.[id])));
  if(Object.keys(styles).length)prepared.marketStyles=styles;
  if(!$('commerce-settings').hidden)prepared.commerce={direct:$('commerce-direct').checked,preorders:$('commerce-preorders').checked};
  return prepared;

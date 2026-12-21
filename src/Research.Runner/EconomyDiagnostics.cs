@@ -88,6 +88,11 @@ internal sealed class EconomyDiagnostics : IDisposable
         var initial = session.Engine.Inspect();
         IndustrialHistory? savedHistory = null;
         Observe(initial, count: false);
+        // Обе страницы восстановления принадлежат одному слоту. При явной загрузке
+        // резервной копии история экономики имеет имя основного слота и прежний тик.
+        if (checkpoint is not null && checkpoint.EndsWith(".bak",StringComparison.Ordinal) &&
+            !File.Exists(RecoveryPath(checkpoint,session.Engine.Tick)))
+            checkpoint=checkpoint[..^4];
         if (checkpoint is not null && File.Exists(RecoveryPath(checkpoint, session.Engine.Tick)))
         {
             var snapshot = JsonSerializer.Deserialize<RecoverySnapshot>(
@@ -260,6 +265,7 @@ internal sealed class EconomyDiagnostics : IDisposable
         }
     }
 
+    internal OwnerHaul Owners => _freight.Owners;
     public long ObservedThrough => _startingTick+_observedTicks;
     public void Write(string status)
     {
@@ -273,7 +279,7 @@ internal sealed class EconomyDiagnostics : IDisposable
         {
             Version = 1, MetricsVersion = 2, LegacyThrough = _legacyThrough, Status = status, StartingTick = _startingTick, state.Tick, ObservedTicks = _observedTicks,
             Industrial = _industrial.History, Market = _market?.Report(),
-            Transport = _freight.Windows.Values,
+            Transport = _freight.Windows.Values, OwnerHaul = Owners,
             RouteCycles = _freight.Cycles, OpenCycles = _freight.Open.Values,
             Availability = _freight.City.Inputs,
             Community = engine.EconomyRules.Industry==null ? null : _freight.City.Samples,

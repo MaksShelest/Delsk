@@ -22,6 +22,11 @@ internal static class ShopPolicy
         if (b.O.Retail==null || !b.Settings.TradeEnabled ||
             b.O.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop) is not {} shop) return null;
         var (qty,price)=Demand(b,item);
+        if (b.Memory.Trade?.Find(item) is {Proven:true} trace && trace.Price>0)
+        {
+            long extra=InventoryPolicy.ExtraDemand(b,item,load,price);
+            if (extra>qty) (qty,price)=(extra,trace.Price);
+        }
         long q=Math.Min(qty,Math.Min(load,b.Room(b.Store(shop.InputId),item)));
         if (q<=0) return null;
         long at=ready+b.Travel(l.Output.Position,shop.Position)+2*Flow.Handling(b,q*b.Volume(item))+50;
@@ -107,6 +112,8 @@ internal static class ShopPolicy
         foreach (var x in m.Offers.Where(x=>x.Seller==b.Actor))
         {
             var s=x.Shelf;
+            if (b.Memory.Trade?.Find(s.Item) is {Proven:true} trace && trace.Offered<memory.Window &&
+                trace.Target(memory.Window,b.Settings.BatchQuantity)>0 && memory.Active==null) continue;
             bool expired=memory.Active is {Stocked:>0} running && running.Shop==s.Shop &&
                 running.Item==s.Item && b.Tick-running.Stocked>=memory.Window;
             if (!expired && memory.Active is {} a && s.Shop==a.Shop && s.Item==a.Item)

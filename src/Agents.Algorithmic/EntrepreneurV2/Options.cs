@@ -32,6 +32,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
 {
     private sealed record Choice(Intent Plan,long Score);
     private readonly List<Choice> choices = [];
+    internal IEnumerable<Intent> Candidates => choices.Select(x=>x.Plan);
     private readonly List<string> exclusions = [];
     // Счётчик наблюдателя не попадает в память, оценки и список исключений решения.
     internal Action<long,string,string,string>? MarketObserver { get; init; }
@@ -51,7 +52,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
 
     internal void Add(Line? line, string goal, string why, string item, long need, long available,
         long benefit, long cost, long duration, int risk, GameAction[] steps, string? key=null,
-        int weight=100, Project? project=null)
+        int weight=100, Project? project=null,long latest=0)
     {
         if (steps.Length is 0 or >24) return;
         void Reject(string reason,long? actual=null,long? required=null)
@@ -74,7 +75,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         var details = new BusinessDecision(plant,line?.Workshop.Id ?? 0,item,why,need,available,cost,benefit,
             duration,risk,0,b.Memory.Strategy,b.Memory.Review,age,b.Memory.StrategyAt,[]);
         Market(goal,item,"Candidate");
-        choices.Add(new(new(goal,key,steps,details,project),score));
+        choices.Add(new(new Intent(goal,key,steps,details,project){Latest=latest},score));
         trace?.Invoke(new(b.Tick,b.Actor,"Candidate",goal,why,score,steps.Length,plant,available,need,steps[0].Kind.ToString()));
     }
 

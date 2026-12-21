@@ -6,7 +6,7 @@ namespace Agents.Algorithmic;
 
 internal static partial class Broker
 {
-    private static IEnumerable<ResourceSiteView> Sites(Business b,string item,Cell destination) =>
+    internal static IEnumerable<ResourceSiteView> Sources(Business b,string item,Cell destination) =>
         b.O.Resources.Where(r=>r.ItemId==item && r.Stock>r.Reserved && Manual(b.O,r) &&
                 !b.Memory.Avoid(Options.PathKey(r.Position),b.Tick))
             .OrderBy(r=>AlgorithmicController.Distance(b.O.Map,b.O.Participant.Position,r.Position)+
@@ -48,13 +48,13 @@ internal static partial class Broker
                 Offer(l.Product,Cost(b,l),Flow.Cycle(l)+b.Settings.DecisionIntervalTicks,
                     l.Recipe.OutputQuantity,10);
             foreach (var part in l.Recipe.Ingredients)
-                if (Sites(b,part.ItemId,l.Input.Position).FirstOrDefault() is {} r)
+                if (Sources(b,part.ItemId,l.Input.Position).FirstOrDefault() is {} r)
                     Offer(part.ItemId,0,b.Travel(l.Input.Position,r.Position)+
                         b.Settings.BatchQuantity*o.Map.HarvestTicksPerUnit,r.Stock-r.Reserved,6);
         }
         foreach (var request in o.Retail.Demand.Where(d=>d.Buyer!=b.Actor && d.Funded>0)
             .OrderByDescending(d=>d.Funded*d.Ceiling).Take(b.Depth))
-            if (Sites(b,request.Item,shop.Position).FirstOrDefault() is {} raw)
+            if (Sources(b,request.Item,shop.Position).FirstOrDefault() is {} raw)
                 Offer(request.Item,0,b.Travel(shop.Position,raw.Position)+b.Settings.BatchQuantity*o.Map.HarvestTicksPerUnit,
                     raw.Stock-raw.Reserved,5);
         // Соседний доступный источник можно обслуживать заодно с основной работой.
@@ -92,7 +92,7 @@ internal static partial class Broker
     private static bool ProduceSoon(Line l) => l.InProcess || l.Workshop.Enabled && l.Workshop.Staff>=l.Recipe.MinimumStaff &&
         !l.Full && l.Blocker!="NoBoxes" && l.Recipe.Ingredients.All(i=>Free(l.Input,i.ItemId)>=i.Quantity);
 
-    internal static GameAction Quote(Business b,TradeNegotiation n,bool busy)
+    internal static GameAction Quote(Business b,TradeNegotiation n,bool busy,Intent? plan=null,int step=0)
     {
         var t=n.Current.Terms;
         var item=t.ItemId;
@@ -102,17 +102,44 @@ internal static partial class Broker
         var carrier=b.Bag;
         if (b.O.Fleet?.Vehicles.Any(v=>v.Vehicle.Driver==b.Actor)==true) return Reply(n,TradeReason.Busy);
         long q=Math.Min(Math.Min(t.Quantity,card.Terms.Limit),b.Room(carrier,item)+Free(carrier,item));
+        long delay=0;
+        if (b.Memory.Trade!=null)
+        {
+            if (b.Memory.Avoid(Options.PathKey(destination),b.Tick)) return Reply(n,TradeReason.Unreachable);
+            long reserved=b.O.OwnDeliveryContracts.Where(x=>x.ClosedTick==null && x.Supplier.Value==b.Actor)
+                .Sum(x=>x.UnprovidedQuantity*b.Volume(x.ItemId));
+            if (plan!=null)
+            {
+                // Учитываем ещё не исполненные погрузки. Возможную будущую продажу не
+                // считаем свободным объёмом, пока Core не подтвердил списание груза.
+                foreach (var a in plan.Steps.Skip(step))
+                    if (a.Kind==ActionKind.Harvest || a.Kind==ActionKind.Transfer && a.Destination==carrier.Id)
+                        reserved+=a.Quantity*b.Volume(a.ItemId);
+                delay=Math.Max(0,plan.Details.Duration);
+            }
+            q=Math.Min(q,(carrier.Capacity-carrier.OccupiedVolume-carrier.ReservedCapacity-reserved)/b.Volume(item));
+            if (q<t.Quantity && plan!=null) return Reply(n,TradeReason.Busy);
+        }
         if (q<=0) return Reply(n,TradeReason.NoRoom);
         long time=4*b.Settings.DecisionIntervalTicks;
         if (busy) time+=Math.Max(b.Settings.DecisionIntervalTicks,
             (b.O.Participant.ArrivalTick??(b.Tick+b.Settings.BlockedRetryTicks))-b.Tick);
+        time+=delay;
         long cost=0;
         var output=b.Lines.Where(x=>x.Product==item && !b.Preparing(x))
             .OrderByDescending(l=>Free(l.Output,item)).FirstOrDefault();
         var here=b.O.Participant.Position;
-        if (output!=null)
+        if (b.Memory.Trade!=null && Free(carrier,item)>=q && InventoryPolicy.Evaluate(b,item).Free>=q)
+        {
+            var first=b.O.OwnDeliveryContracts.FirstOrDefault(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null);
+            time+=first==null?b.Travel(here,destination):b.Travel(here,first.Position)+
+                Flow.Handling(b,first.RemainingQuantity*b.Volume(first.ItemId))+b.Travel(first.Position,destination);
+            cost=q*(output==null?b.Base(item):Cost(b,output));
+        }
+        else if (output!=null)
         {
             long ready=Free(output.Output,item)+Free(carrier,item);
+            if (b.Memory.Trade!=null) ready=Math.Min(ready,InventoryPolicy.Evaluate(b,item).Free);
             long future=ProduceSoon(output)?output.Recipe.OutputQuantity:0;
             q=Math.Min(q,ready+future);
             if (q<=0) return Reply(n,TradeReason.NoSupply);
@@ -125,9 +152,11 @@ internal static partial class Broker
         }
         else
         {
-            var site=Sites(b,item,destination).FirstOrDefault();
+            var site=Sources(b,item,destination).FirstOrDefault();
             if (site==null) return Reply(n,TradeReason.NoSupply);
             q=Math.Min(q,site.Stock-site.Reserved);
+            if (b.Memory.Trade!=null && Free(carrier,item)>0 && InventoryPolicy.Evaluate(b,item).Free<Free(carrier,item))
+                return Reply(n,TradeReason.OwnUse);
             time+=b.Travel(here,site.Position)+q*b.O.Map.HarvestTicksPerUnit+b.Travel(site.Position,destination);
             foreach (var l in b.Lines.Where(l=>l.Recipe.Uses(item)))
             {
@@ -136,12 +165,18 @@ internal static partial class Broker
                 long loss=l.Margin-l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId));
                 if (loss>0 && l.Buyers>l.Held && available<part.Quantity && !l.InProcess && l.Workshop.Enabled)
                     return Reply(n,TradeReason.OwnUse);
-                if (loss>0 && l.Buyers>l.Held && Flow.Remaining(l)+available/part.Quantity*Flow.Cycle(l)<time)
+                if (b.Memory.Trade==null && loss>0 && l.Buyers>l.Held && Flow.Remaining(l)+available/part.Quantity*Flow.Cycle(l)<time)
                     cost+=Math.Min(loss,loss*q/part.Quantity);
             }
         }
         time+=Flow.Handling(b,q*b.Volume(item));
         if (time>CommerceV1.MaxLead) return Reply(n,TradeReason.Unreachable);
+        if (b.Memory.Trade!=null)
+        {
+            long release=b.Lines.Where(l=>l.InProcess && l.Buyers>l.Held && l.Margin>0)
+                .Select(Flow.Remaining).Where(x=>x>0 && x<time).DefaultIfEmpty().Min();
+            return Terms(b,n,q,time+release,cost,Math.Max(card.Terms.Price,t.UnitPriceMinor),release);
+        }
         // Стоимость отвлечения владельца выражена в сотых за такт, как при сравнении рейсов V5.
         long net=cost+time+1;
         long tax=b.O.Economics?.Industry?.SalesTax??0;
@@ -157,7 +192,7 @@ internal static partial class Broker
             t with {Quantity=q,UnitPriceMinor=price,FulfillmentTicks=(int)lead});
     }
 
-    private static GameAction? Dispatch(Business b,DeliveryContractView d)
+    internal static GameAction? SingleDispatch(Business b,DeliveryContractView d)
     {
         var here=b.O.Participant.Position;
         string item=d.ItemId;
@@ -179,7 +214,7 @@ internal static partial class Broker
             if (ProduceSoon(output) && here!=output.Output.Position) return new(ActionKind.MoveTo,Target:output.Output.Position);
             return null;
         }
-        var site=Sites(b,item,d.Position).FirstOrDefault();
+        var site=Sources(b,item,d.Position).FirstOrDefault();
         return site==null?null:Go(site.Position,new(ActionKind.Harvest,ItemId:item,Quantity:Math.Min(q,site.Stock-site.Reserved)));
     }
 }

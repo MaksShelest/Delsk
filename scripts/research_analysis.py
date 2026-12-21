@@ -722,6 +722,10 @@ def economic_package(s, stream, progress=lambda stage: None):
                 'resultMinor','response','repeat','versions','events'])
         if analysis.get('trading'):
             table('market-snapshot', [analysis['trading']])
+            if haul:=analysis['trading'].get('ownerHaul'):
+                table('owner-haul', [dict(tick=analysis['trading']['tick'],**haul)])
+            if adaptive:=analysis['trading'].get('adaptive'):
+                table('adaptive-commerce',[{k:v for k,v in x.items() if k!='stats'} | x['stats'] for x in adaptive])
         if sectors := analysis.get('sectors'):
             if overview := sectors.get('marketSummary'):
                 table('market-summary', [overview])

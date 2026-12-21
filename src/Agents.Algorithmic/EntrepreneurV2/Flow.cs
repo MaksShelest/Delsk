@@ -79,7 +79,13 @@ internal static class Flow
                 long saleable=Ceil(demand,r.OutputQuantity);
                 if (saleable==0) continue;
                 long volume=r.Ingredients.Sum(i=>i.Quantity*b.Volume(i.ItemId));
-                long horizon=Ceil(lead-Remaining(line),Cycle(line))+safety;
+                long buffer=b.Memory.Trade!=null ? InventoryPolicy.Buffer(b,line,lead,demand) : safety;
+                long horizon=Ceil(lead-Remaining(line),Cycle(line))+buffer;
+                if (buffer>safety && saleable>horizon-buffer+safety && b.Memory.Trade is {} memory)
+                {
+                    memory.Stats.Adapted++;
+                    memory.Example(b.Tick,"Buffer",line.Product,saleable,safety,buffer);
+                }
                 long kits=Math.Min(saleable,Math.Min(input.Capacity/volume,Math.Max(1,horizon)));
                 // За недостающий комплект платим только один раз. Под следующий
                 // компонент сохраняем место даже при частичной разгрузке.

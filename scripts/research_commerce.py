@@ -52,6 +52,7 @@ def project(e):
 def summarize(events, roster=None, trading=None, sectors=None):
     talks, contracts, cards, published = {}, {}, {}, set()
     market=Counter()
+    requested=set()
     for e in events:
         if e is None:
             continue
@@ -70,11 +71,14 @@ def summarize(events, roster=None, trading=None, sectors=None):
                 cards[key]=e['reason']
         elif kind=='ShopPurchase':
             market.update(shops=1,shopUnits=e['units'],shopMinor=e['minor'])
+            if e.get('actor') is not None and (e['actor'],e['item']) not in requested:
+                market['withoutRequest']+=1
         elif kind=='GoodsCollected':
             market['shopHanded']+=e['units']
         elif 'id' in e:
             key=e['id']
             if kind=='Proposed' and e['version']==1:
+                requested.add((e['buyer'],e['item']))
                 talks[key]=dict(id=key,buyer=e['buyer'],seller=e['seller'],item=e['item'],start=tick,
                     shelf=e['shelf'],expires=e['expires'],destination=e['destination'],position=e['position'],
                     status=kind,versions=[],events=[],contract=0,delivered=0,paidMinor=0,taxMinor=0,fineMinor=0,
@@ -149,6 +153,10 @@ def summarize(events, roster=None, trading=None, sectors=None):
         s['sourcingMinor']=trading['imports']+s['buyerLocalMinor']
     if sectors and (detail:=sectors.get('rows')) and all(r.get('lineTicks') is not None for r in detail):
         s['withoutInputs']=sum(r['idle'].get('NoInputs',0) for r in detail)
+    s['withoutRequest']=market['withoutRequest']
+    s['later']=sum(t['versions'][-1]['lead']>t['versions'][0]['lead'] for t in contracts.values())
+    s['onTime']=sum(t['status']=='Fulfilled' and t['end']<=t['deadline'] for t in contracts.values())
+    s['meanLead']=average([t['deadline']-t['accepted'] for t in contracts.values()])
     return dict(summary=s,links=links,talks=rows)
 
 
@@ -223,6 +231,9 @@ def tables(data):
               ['Инициаторы / адресаты / пары',f"{s['initiators']} / {s['suppliers']} / {s['pairs']}"],
               ['Отказы / отзывы / истечение',f"{s['refusals']} / {s['cancelled']} / {s['expired']}"],
               ['Договоры / исполнено / нарушено',f"{s['contracts']} / {s['fulfilled']} / {s['breached']}"],
+              ['Средний согласованный срок, тики',s['meanLead']],
+              ['Позднее пожелания / в срок',f"{s['later']} / {s['onTime']}"],
+              ['Покупки без прежнего запроса покупателя на этот товар',s['withoutRequest']],
               ['Причины отказа',', '.join(REASONS.get(k,k)+' × '+str(v) for k,v in sorted(s['reasons'].items())) or '—'],
               ['Упаковано договоров / приёмок',f"{s['prepared']} / {s['receipts']}"],
               ['Частично исполнено',s['partial']],['Исполнено с пустой полки',s['fulfilledFromEmpty']],

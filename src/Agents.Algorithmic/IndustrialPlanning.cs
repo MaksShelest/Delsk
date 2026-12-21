@@ -326,7 +326,7 @@ public sealed partial class AlgorithmicController
         return useful;
     }
 
-    private Candidate? TradingAccess(ControllerObservation o, EnterpriseView e,RecipeDefinition recipe,long funds)
+    internal Candidate? TradingAccess(ControllerObservation o, EnterpriseView e,RecipeDefinition recipe,long funds)
     {
         if (!_state.Settings.TradeEnabled || !_state.Settings.FutureContractsEnabled || o.TradingParticipants.Contains(Actor) ||
             e.CompletedBatches < 3 || o.Fleet is not { } fleet || fleet.OwnRequests.Length > 0 || !fleet.CatalogWaits.IsDefaultOrEmpty ||
