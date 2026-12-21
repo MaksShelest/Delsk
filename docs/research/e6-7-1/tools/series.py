@@ -23,6 +23,8 @@ def command(folder, arm, *args):
         cfg = run.read(file)
         cfg['marketStyles'] = {i:'standard' for i in cfg['generations']}
         cfg['commerce'] = dict(direct=True, preorders=True)
+        if arm=='G':
+            cfg['commerce']['separateTrips']=True
         run.save(file, cfg)
     return cmd
 

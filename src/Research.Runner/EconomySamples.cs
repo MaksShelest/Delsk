@@ -25,6 +25,7 @@ internal sealed class EconomySamples
     private object Trading()
     {
         long started=0,completed=0,success=0,result=0;
+        List<object>? adaptive=null;
         _session.VisitControllers(c=>
         {
             if (c is Agents.Algorithmic.EntrepreneurController v && v.Memory.Market is {} m)
@@ -33,9 +34,11 @@ internal sealed class EconomySamples
                 completed+=m.Stats.Completed;
                 success+=m.Stats.Success;
                 result+=m.Stats.TrialResult;
+                if (v.Memory.Trade is {} commerce)
+                    (adaptive??=[]).Add(new {Actor=v.Actor.Value,commerce.Stats});
             }
         });
-        return new {Needs=_needs,Funded=_funded,Expired=_expired,Cancelled=_cancelled,
+        return new {Adaptive=adaptive,Needs=_needs,Funded=_funded,Expired=_expired,Cancelled=_cancelled,
             Purchases=_purchases,Units=_units,Collected=_collected,Turnover=_turnover,
             Imports=_imports,Exports=_exports,Started=started,Completed=completed,Success=success,Result=result};
     }

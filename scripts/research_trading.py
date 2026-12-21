@@ -54,7 +54,10 @@ class Receipts:
 def snapshot(point):
     if not point or not point.get('trading'):
         return {}
-    return dict(tick=point['tick'], **point['trading'])
+    sample = dict(tick=point['tick'], **point['trading'])
+    if point.get('ownerHaul'):
+        sample['ownerHaul'] = point['ownerHaul']
+    return sample
 
 
 def market_summary(receipts, sales, diag):
@@ -90,6 +93,41 @@ def trading_tables(sample=None, receipts=None, traders=None, summary=None):
             headers=[title for _,title in headers],
             rows=[[f"{sample[k]/100:.2f}" if k in ('turnover','imports','exports','result') else sample[k] for k,_ in headers]],
             note='Накоплено к указанному тику. Оборот лавок между владельцами и внешние платежи в монетах. Эффект проб учитывает оценку времени и альтернативного сбыта.'))
+    if sample and (h := sample.get('ownerHaul')):
+        def ratio(a, b, scale=1):
+            return round(scale*h[a]/h[b], 2) if h[b] else '—'
+        sections.append(dict(title='Рейсы владельцев · t'+str(sample['tick']), headers=['Показатель','Значение'],
+            rows=[['Завершено / несколько операций',f"{h['trips']} / {h['combined']}"],
+                  ['Остановки / операции',f"{h['stops']} / {h['tasks']}"],['Операций за рейс',ratio('tasks','trips')],
+                  ['С грузом после выдачи / пустые возвраты',f"{h['backhauls']} / {h['emptyReturns']}"],
+                  ['Объём при выезде, %',ratio('volume','capacity',100)],['С учётом пути, %',ratio('work','potential',100)],
+                  ['Пустой пробег, %',ratio('empty','distance',100)],['Единиц на гружёном плече',ratio('units','loadedLegs')],
+                  ['Единиц на всех плечах',h['units']],['Смешанные / менее половины',f"{h['mixed']} / {h['small']}"],
+                  ['Движение / погрузка / выгрузка, тики',f"{h['moves']} / {h['loadTicks']} / {h['unloadTicks']}"],
+                  ['С открытым договором, тики',h['contractTicks']],['NoPath / перестроения пути',f"{h['noPath']} / {h['replans']}"]],
+            note='Рейс от производства до возвращения. Успешные операции вне предприятия. Груз учитывается на каждом плече, расстояние по осям сетки. Период договора пересекается с движением.'))
+    if sample and sample.get('adaptive'):
+        stats = Counter()
+        for row in sample['adaptive']:
+            stats.update(row['stats'])
+        def per_sample(key):
+            return round(stats[key]/stats['samples'],2) if stats['samples'] else '—'
+        sections.append(dict(title='Торговля и логистика V7',headers=['Показатель','Значение'],
+            rows=[['Планы с совмещением / доп. задачи / пропуски',f"{stats['combined']} / {stats['extraDone']} / {stats['skipped']}"],
+                  ['Перепланирования',stats['replanned']],['Прогноз экономии пути, тики',stats['savedEstimate']],
+                  ['Резерв производства / страховой',f"{per_sample('reserve')} / {per_sample('safety')}"],
+                  ['Обязательства / развитие / излишек',f"{per_sample('committed')} / {per_sample('development')} / {per_sample('surplus')}"],
+                  ['Дефициты в срезах / изменения запаса',f"{stats['lacking']} / {stats['adapted']}"],
+                  ['Пустая полка / в наличии, тики',f"{stats['emptyTicks']} / {stats['inStockTicks']}"],
+                  ['Пополнения заранее / единицы / затем продано',f"{stats['refilled']} / {stats['placed']} / {stats['soldAfter']}"],
+                  ['Остаток без продаж за окно',stats['stale']],
+                  ['Предложено отложить / ускорить',f"{stats['deferredOffers']} / {stats['urgentOffers']}"],
+                  ['Предложенная доплата, мон.',f"{stats['urgentPremium']/100:.2f}"],
+                  ['Закрытые поставки с оценкой',stats['settled']],
+                  ['Прогноз валовой оплаты / получено, мон.',f"{stats['forecastGross']/100:.2f} / {stats['receivedGross']/100:.2f}"],
+                  ['Прогноз срока / прошло, тики',f"{stats['expectedTicks']} / {stats['elapsedTicks']}"],
+                  ['Оценка стоимости времени, мон.',f"{stats['opportunityMinor']/100:.2f}"]],
+            note='Запасы в единицах на срез владельца. Сроки и оплата суммируются по сопоставленным заказам. Доплата предложения и стоимость времени не являются проводками.'))
     if summary:
         columns = [('offers','Открытий'), ('priceChanges','Обновлений'), ('pairs','Пар'),
                    ('sellers','Продавцов'), ('buyers','Покупателей'), ('sharePct','Доля сбыта, %'),

@@ -67,7 +67,7 @@
       "standard"
     ]
   },
-  "factor": "A/D V5, B/E V6, C/F V7. G = V7 without combined trips (separate build).",
+  "factor": "A/D V5, B/E V6, C/F V7. G = V7 without combined trips (commerce.separateTrips).",
   "primary": [
     "delivered units",
     "fulfilled preorders",
