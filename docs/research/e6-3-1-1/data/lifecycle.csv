@@ -1,0 +1,646 @@
+run,actor,tick,kind,item,asset,cost,detail
+TA,1,1497,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TA,1,2000,VehicleNotAllocated,extractor_dairy_1,3076,0,
+TA,1,2008,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TA,1,2500,VehiclePurchased,extractor_dairy_1,3611,25000,
+TA,1,2636,EquipmentPlaced,,3611,0,"94,4"
+TA,1,2726,VehicleCatalogRequested,sputnik20,0,0,
+TA,1,3000,VehiclePurchased,sputnik20,4204,35000,
+TA,1,3009,VehicleAssigned,,4204,0,
+TA,1,3014,RouteConfigured,,4261,0,Предприятие 1376
+TA,2,344,RecipeChanged,,1381,0,mill_flour
+TA,2,595,RecipeChanged,,1381,0,bake_bread
+TA,2,687,RecipeChanged,,1381,0,mill_flour
+TA,2,1545,RecipeChanged,,1381,0,bake_bread
+TA,2,1637,RecipeChanged,,1381,0,mill_flour
+TA,2,1914,VehiclePurchaseRequested,,1066,0,
+TA,2,1919,VehiclePurchased,extractor_field_1,1066,24000,
+TA,2,2161,EquipmentPlaced,,1066,0,"82,7"
+TA,2,2621,RecipeChanged,,1381,0,bake_bread
+TA,2,2713,RecipeChanged,,1381,0,mill_flour
+TA,2,3623,RecipeChanged,,1381,0,bake_bread
+TA,2,3720,RecipeChanged,,1381,0,mill_flour
+TA,2,5176,RecipeChanged,,1381,0,bake_bread
+TA,4,1400,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TA,4,2000,VehiclePurchased,extractor_dairy_1,3076,25000,
+TA,4,2179,EquipmentPlaced,,3076,0,"93,5"
+TA,4,2590,VehiclePurchaseRequested,,1064,0,
+TA,4,2595,VehiclePurchased,sputnik20,1064,35000,
+TA,4,2672,VehicleAssigned,,1064,0,
+TA,4,2681,RouteConfigured,,3830,0,Предприятие 1317
+TA,6,1292,VehiclePurchaseRequested,,1067,0,
+TA,6,1297,VehiclePurchased,extractor_forest_1,1067,20000,
+TA,6,1594,EquipmentPlaced,,1067,0,"82,5"
+TA,6,4129,EquipmentPlaced,,1067,0,"82,4"
+TB,1,1539,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TB,1,2000,VehicleNotAllocated,extractor_dairy_1,3050,0,
+TB,1,2176,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TB,1,2500,VehiclePurchased,extractor_dairy_1,3568,25000,
+TB,1,2641,EquipmentPlaced,,3568,0,"93,5"
+TB,1,2973,VehiclePurchaseRequested,,1064,0,
+TB,1,2978,VehiclePurchased,sputnik20,1064,35000,
+TB,1,3042,VehicleAssigned,,1064,0,
+TB,1,3047,RouteConfigured,,4186,0,Снабжение 1334
+TB,2,356,RecipeChanged,,1342,0,mill_flour
+TB,2,1464,VehiclePurchaseRequested,,1066,0,
+TB,2,1469,VehiclePurchased,extractor_field_1,1066,24000,
+TB,2,1733,EquipmentPlaced,,1066,0,"82,7"
+TB,4,1454,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TB,4,2000,VehiclePurchased,extractor_dairy_1,3050,25000,
+TB,4,2156,EquipmentPlaced,,3050,0,"94,4"
+TB,4,3055,VehicleCatalogRequested,sputnik20,0,0,
+TB,4,3500,VehiclePurchased,sputnik20,4728,35000,
+TB,4,3541,VehicleAssigned,,4728,0,
+TB,4,3546,RouteConfigured,,4778,0,Снабжение 1287
+TB,4,5827,RouteConfigured,,4778,0,Снабжение 1287
+TF,1,1171,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TF,1,2000,VehiclePurchased,extractor_dairy_1,3050,25000,
+TF,1,2154,EquipmentPlaced,,3050,0,"94,4"
+TF,1,2731,VehiclePurchaseRequested,,1064,0,
+TF,1,2736,VehiclePurchased,sputnik20,1064,35000,
+TF,1,2776,VehicleAssigned,,1064,0,
+TF,1,2781,RouteConfigured,,3876,0,Снабжение 1334
+TF,1,2981,RouteConfigured,,3876,0,Снабжение 1334
+TF,2,356,RecipeChanged,,1342,0,mill_flour
+TF,2,1304,VehiclePurchaseRequested,,1066,0,
+TF,2,1309,VehiclePurchased,extractor_field_1,1066,24000,
+TF,2,1606,EquipmentPlaced,,1066,0,"82,7"
+UA,2,1747,VehicleCatalogRequested,extractor_dairy_1,0,0,
+UA,2,2000,VehiclePurchased,extractor_dairy_1,2951,25000,
+UA,2,2182,EquipmentPlaced,,2951,0,"93,5"
+UA,2,4585,VehiclePurchaseRequested,,5200,0,
+UA,2,4590,VehiclePurchased,sputnik20,5200,35000,
+UA,2,4670,VehicleAssigned,,5200,0,
+UA,2,4803,RouteConfigured,,6102,0,Предприятие 1396
+UA,3,1511,VehicleCatalogRequested,extractor_dairy_1,0,0,
+UA,3,2000,VehicleNotAllocated,extractor_dairy_1,2951,0,
+UA,3,2383,VehicleCatalogRequested,extractor_dairy_1,0,0,
+UA,3,2500,VehiclePurchased,extractor_dairy_1,3505,25000,
+UA,3,2663,EquipmentPlaced,,3505,0,"94,4"
+UA,3,2826,VehiclePurchaseRequested,,1062,0,
+UA,3,2831,VehiclePurchased,sputnik20,1062,35000,
+UA,3,2870,VehicleAssigned,,1062,0,
+UA,3,2872,RouteConfigured,,3887,0,Предприятие 1390
+UA,5,1394,VehiclePurchaseRequested,,1065,0,
+UA,5,1399,VehiclePurchased,extractor_forest_1,1065,20000,
+UA,5,1648,EquipmentPlaced,,1065,0,"82,5"
+UA,6,279,RecipeChanged,,1289,0,mill_flour
+UA,6,416,RecipeChanged,,1289,0,bake_bread
+UA,6,513,RecipeChanged,,1289,0,mill_flour
+UA,6,1490,RecipeChanged,,1289,0,bake_bread
+UA,6,1572,RecipeChanged,,1289,0,mill_flour
+UA,6,1726,VehiclePurchaseRequested,,1064,0,
+UA,6,1731,VehiclePurchased,extractor_field_1,1064,24000,
+UA,6,1999,EquipmentPlaced,,1064,0,"82,8"
+UA,6,2471,RecipeChanged,,1289,0,bake_bread
+UA,6,2558,RecipeChanged,,1289,0,mill_flour
+UA,6,3882,RecipeChanged,,1289,0,bake_bread
+UA,6,3959,RecipeChanged,,1289,0,mill_flour
+UA,6,5597,VehiclePurchaseRequested,,6338,0,
+UA,6,5602,VehiclePurchased,sputnik20,6338,35000,
+UA,6,5706,VehicleAssigned,,6338,0,
+UA,6,5707,RouteConfigured,,7162,0,Предприятие 1289
+UB,2,1274,VehicleCatalogRequested,extractor_dairy_1,0,0,
+UB,2,2500,VehicleNotAllocated,extractor_dairy_1,3295,0,
+UB,2,2657,VehicleCatalogRequested,extractor_dairy_1,0,0,
+UB,2,3000,VehiclePurchased,extractor_dairy_1,3785,25000,
+UB,2,3214,EquipmentPlaced,,3785,0,"93,4"
+UB,2,3397,VehicleCatalogRequested,sputnik20,0,0,
+UB,2,3500,VehiclePurchased,sputnik20,4333,35000,
+UB,2,3513,VehicleAssigned,,4333,0,
+UB,2,3518,RouteConfigured,,4349,0,Снабжение 1299
+UB,2,5340,RecipeChanged,,1299,0,make_curd
+UB,2,5380,RouteConfigured,,4349,0,Снабжение 1299
+UB,3,1497,VehicleCatalogRequested,extractor_dairy_1,0,0,
+UB,3,2500,VehiclePurchased,extractor_dairy_1,3295,25000,
+UB,3,2642,EquipmentPlaced,,3295,0,"94,4"
+UB,3,3193,VehiclePurchaseRequested,,1062,0,
+UB,3,3198,VehiclePurchased,sputnik20,1062,35000,
+UB,3,3262,VehicleAssigned,,1062,0,
+UB,3,3267,RouteConfigured,,4073,0,Снабжение 1357
+UB,6,338,RecipeChanged,,1301,0,mill_flour
+UB,6,1735,VehiclePurchaseRequested,,1064,0,
+UB,6,1740,VehiclePurchased,extractor_field_1,1064,24000,
+UB,6,2030,EquipmentPlaced,,1064,0,"82,7"
+UF,2,1514,VehicleCatalogRequested,extractor_dairy_1,0,0,
+UF,2,2000,VehiclePurchased,extractor_dairy_1,2859,25000,
+UF,2,2220,EquipmentPlaced,,2859,0,"93,4"
+UF,2,2830,VehiclePurchaseRequested,,1062,0,
+UF,2,2835,VehiclePurchased,sputnik20,1062,35000,
+UF,2,2868,VehicleAssigned,,1062,0,
+UF,2,2873,RouteConfigured,,3722,0,Снабжение 1299
+UF,2,3167,RouteConfigured,,3722,0,Снабжение 1299
+UF,3,1546,VehicleCatalogRequested,extractor_dairy_1,0,0,
+UF,3,2000,VehicleNotAllocated,extractor_dairy_1,2859,0,
+UF,3,2155,VehicleCatalogRequested,extractor_dairy_1,0,0,
+UF,3,2500,VehiclePurchased,extractor_dairy_1,3343,25000,
+UF,3,2668,EquipmentPlaced,,3343,0,"94,4"
+UF,3,2991,VehicleCatalogRequested,sputnik20,0,0,
+UF,3,3000,VehiclePurchased,sputnik20,3867,35000,
+UF,3,3030,VehicleAssigned,,3867,0,
+UF,3,3035,RouteConfigured,,3927,0,Снабжение 1357
+UF,3,4166,RouteConfigured,,3927,0,Снабжение 1357
+UF,3,4757,RecipeChanged,,1357,0,make_curd
+UF,6,338,RecipeChanged,,1301,0,mill_flour
+UF,6,1648,VehiclePurchaseRequested,,1064,0,
+UF,6,1653,VehiclePurchased,extractor_field_1,1064,24000,
+UF,6,1947,EquipmentPlaced,,1064,0,"82,7"
+HA,3,345,RecipeChanged,,1387,0,mill_flour
+HA,3,499,RecipeChanged,,1387,0,bake_bread
+HA,3,612,RecipeChanged,,1387,0,mill_flour
+HA,3,1541,RecipeChanged,,1387,0,bake_bread
+HA,3,1644,RecipeChanged,,1387,0,mill_flour
+HA,3,1933,VehiclePurchaseRequested,,1070,0,
+HA,3,1938,VehiclePurchased,extractor_field_1,1070,24000,
+HA,3,2188,EquipmentPlaced,,1070,0,"82,8"
+HA,3,2714,RecipeChanged,,1387,0,bake_bread
+HA,3,2807,RecipeChanged,,1387,0,mill_flour
+HA,5,1239,VehicleCatalogRequested,extractor_dairy_1,0,0,
+HA,5,2500,VehicleNotAllocated,extractor_dairy_1,3588,0,
+HA,5,2504,VehicleCatalogRequested,extractor_dairy_1,0,0,
+HA,5,3000,VehiclePurchased,extractor_dairy_1,4152,25000,
+HA,5,3159,EquipmentPlaced,,4152,0,"94,4"
+HA,5,3206,VehicleCatalogRequested,sputnik20,0,0,
+HA,5,3500,VehiclePurchased,sputnik20,4780,35000,
+HA,5,3525,VehicleAssigned,,4780,0,
+HA,5,3534,RouteConfigured,,4807,0,Предприятие 1386
+HA,6,1311,VehicleCatalogRequested,extractor_dairy_1,0,0,
+HA,6,2500,VehiclePurchased,extractor_dairy_1,3588,25000,
+HA,6,2606,EquipmentPlaced,,3588,0,"93,5"
+HA,6,2800,VehiclePurchaseRequested,,1068,0,
+HA,6,2805,VehiclePurchased,sputnik20,1068,35000,
+HA,6,2830,VehicleAssigned,,1068,0,
+HA,6,2839,RouteConfigured,,3984,0,Предприятие 1370
+HA,7,4240,VehiclePurchaseRequested,,1071,0,
+HA,7,4245,VehiclePurchased,extractor_forest_1,1071,20000,
+HA,7,4463,EquipmentPlaced,,1071,0,"81,4"
+HB,3,537,RecipeChanged,,1541,0,mill_flour
+HB,3,1431,VehiclePurchaseRequested,,1070,0,
+HB,3,1436,VehiclePurchased,extractor_field_1,1070,24000,
+HB,3,1719,EquipmentPlaced,,1070,0,"81,7"
+HB,5,1308,VehicleCatalogRequested,extractor_dairy_1,0,0,
+HB,5,2000,VehiclePurchased,extractor_dairy_1,3078,25000,
+HB,5,2183,EquipmentPlaced,,3078,0,"94,4"
+HB,5,2969,VehiclePurchaseRequested,,1068,0,
+HB,5,2974,VehiclePurchased,sputnik20,1068,35000,
+HB,5,3008,VehicleAssigned,,1068,0,
+HB,5,3013,RouteConfigured,,4180,0,Снабжение 1347
+HB,5,3508,RouteConfigured,,4180,0,Снабжение 1347
+HB,6,1237,VehicleCatalogRequested,extractor_dairy_1,0,0,
+HB,6,2000,VehicleNotAllocated,extractor_dairy_1,3078,0,
+HB,6,2304,VehicleCatalogRequested,extractor_dairy_1,0,0,
+HB,6,2500,VehiclePurchased,extractor_dairy_1,3588,25000,
+HB,6,2633,EquipmentPlaced,,3588,0,"93,4"
+HB,6,3089,VehicleCatalogRequested,sputnik20,0,0,
+HB,6,3500,VehiclePurchased,sputnik20,4790,35000,
+HB,6,3507,VehicleAssigned,,4790,0,
+HB,6,3512,RouteConfigured,,4801,0,Снабжение 1296
+HB,6,4197,RouteConfigured,,4801,0,Снабжение 1296
+HB,6,4889,RecipeChanged,,1296,0,make_curd
+HF,3,537,RecipeChanged,,1536,0,mill_flour
+HF,3,1301,VehiclePurchaseRequested,,1070,0,
+HF,3,1306,VehiclePurchased,extractor_field_1,1070,24000,
+HF,3,1577,EquipmentPlaced,,1070,0,"81,7"
+HF,3,5575,VehiclePurchaseRequested,,4797,0,
+HF,3,5580,VehiclePurchased,sputnik20,4797,35000,
+HF,3,5627,VehicleAssigned,,4797,0,
+HF,3,5632,RouteConfigured,,7314,0,Снабжение 1536
+HF,5,1299,VehicleCatalogRequested,extractor_dairy_1,0,0,
+HF,5,2000,VehiclePurchased,extractor_dairy_1,3070,25000,
+HF,5,2201,EquipmentPlaced,,3070,0,"94,4"
+HF,5,2727,VehiclePurchaseRequested,,1068,0,
+HF,5,2732,VehiclePurchased,sputnik20,1068,35000,
+HF,5,2772,VehicleAssigned,,1068,0,
+HF,5,2777,RouteConfigured,,3911,0,Снабжение 1347
+HF,5,4387,RouteConfigured,,3911,0,Снабжение 1347
+HF,6,1332,VehicleCatalogRequested,extractor_dairy_1,0,0,
+HF,6,2000,VehicleNotAllocated,extractor_dairy_1,3070,0,
+HF,6,2406,VehicleCatalogRequested,extractor_dairy_1,0,0,
+HF,6,2500,VehiclePurchased,extractor_dairy_1,3579,25000,
+HF,6,2642,EquipmentPlaced,,3579,0,"93,4"
+HF,6,2983,VehicleCatalogRequested,sputnik20,0,0,
+HF,6,3000,VehiclePurchased,sputnik20,4146,35000,
+HF,6,3027,VehicleAssigned,,4146,0,
+HF,6,3032,RouteConfigured,,4200,0,Снабжение 1296
+HF,6,3806,RouteConfigured,,4200,0,Снабжение 1296
+NA,1,1285,VehicleCatalogRequested,extractor_dairy_1,0,0,
+NA,1,2000,VehiclePurchased,extractor_dairy_1,3021,25000,
+NA,1,2131,EquipmentPlaced,,3021,0,"93,5"
+NA,1,2961,VehiclePurchaseRequested,,1066,0,
+NA,1,2966,VehiclePurchased,sputnik20,1066,35000,
+NA,1,3051,VehicleAssigned,,1066,0,
+NA,1,3062,RouteConfigured,,4277,0,Предприятие 1416
+NA,3,5258,VehiclePurchaseRequested,,6087,0,
+NA,3,5263,VehiclePurchased,extractor_forest_1,6087,20000,
+NA,3,5613,EquipmentPlaced,,6087,0,"81,4"
+NA,3,5717,VehicleCatalogRequested,sputnik20,0,0,
+NA,3,6000,VehiclePurchased,sputnik20,7854,35000,
+NA,4,2217,VehiclePurchaseRequested,,1069,0,
+NA,4,2222,VehiclePurchased,extractor_forest_1,1069,20000,
+NA,4,2492,EquipmentPlaced,,1069,0,"82,4"
+NA,4,4867,VehiclePurchaseRequested,,5483,0,
+NA,4,4872,VehiclePurchased,sputnik20,5483,35000,
+NA,4,4977,VehicleAssigned,,5483,0,
+NA,4,5045,RouteConfigured,,6771,0,Предприятие 1415
+NA,5,327,RecipeChanged,,1366,0,mill_flour
+NA,5,473,RecipeChanged,,1366,0,bake_bread
+NA,5,609,RecipeChanged,,1366,0,mill_flour
+NA,5,1575,RecipeChanged,,1366,0,bake_bread
+NA,5,1660,RecipeChanged,,1366,0,mill_flour
+NA,5,1729,VehiclePurchaseRequested,,1068,0,
+NA,5,1734,VehiclePurchased,extractor_field_1,1068,24000,
+NA,5,2012,EquipmentPlaced,,1068,0,"82,8"
+NA,5,2587,RecipeChanged,,1366,0,bake_bread
+NA,5,2700,RecipeChanged,,1366,0,mill_flour
+NA,5,3905,RecipeChanged,,1366,0,bake_bread
+NA,5,3990,RecipeChanged,,1366,0,mill_flour
+NA,5,5658,VehiclePurchaseRequested,,6708,0,
+NA,5,5663,VehiclePurchased,sputnik20,6708,35000,
+NA,5,5769,VehicleAssigned,,6708,0,
+NA,5,5778,RouteConfigured,,7609,0,Предприятие 1366
+NA,6,2024,VehicleCatalogRequested,extractor_dairy_1,0,0,
+NA,6,2500,VehiclePurchased,extractor_dairy_1,3563,25000,
+NA,6,2658,EquipmentPlaced,,3563,0,"94,4"
+NA,6,3150,VehicleCatalogRequested,sputnik20,0,0,
+NA,6,3500,VehiclePurchased,sputnik20,4831,35000,
+NA,6,3575,VehicleAssigned,,4831,0,
+NA,6,3583,RouteConfigured,,4924,0,Предприятие 1431
+NB,1,1543,VehicleCatalogRequested,extractor_dairy_1,0,0,
+NB,1,2000,VehiclePurchased,extractor_dairy_1,3001,25000,
+NB,1,2151,EquipmentPlaced,,3001,0,"93,5"
+NB,1,3044,VehicleCatalogRequested,sputnik20,0,0,
+NB,1,3500,VehicleNotAllocated,sputnik20,4673,0,
+NB,1,3713,VehicleCatalogRequested,sputnik20,0,0,
+NB,1,4000,VehiclePurchased,sputnik20,5258,35000,
+NB,1,4009,VehicleAssigned,,5258,0,
+NB,1,4014,RouteConfigured,,5275,0,Снабжение 1477
+NB,5,325,RecipeChanged,,1310,0,mill_flour
+NB,5,1161,VehiclePurchaseRequested,,1068,0,
+NB,5,1166,VehiclePurchased,extractor_field_1,1068,24000,
+NB,5,1464,EquipmentPlaced,,1068,0,"82,7"
+NB,5,5412,VehiclePurchaseRequested,,5851,0,
+NB,5,5417,VehiclePurchased,sputnik20,5851,35000,
+NB,5,5536,VehicleAssigned,,5851,0,
+NB,5,5541,RouteConfigured,,7144,0,Снабжение 1310
+NB,6,1309,VehicleCatalogRequested,extractor_dairy_1,0,0,
+NB,6,1500,VehiclePurchased,extractor_dairy_1,2452,25000,
+NB,6,1644,EquipmentPlaced,,2452,0,"94,4"
+NB,6,3142,VehicleCatalogRequested,sputnik20,0,0,
+NB,6,3500,VehiclePurchased,sputnik20,4673,35000,
+NB,6,3531,VehicleAssigned,,4673,0,
+NB,6,3536,RouteConfigured,,4688,0,Снабжение 1366
+NF,1,1534,VehicleCatalogRequested,extractor_dairy_1,0,0,
+NF,1,6000,VehiclePurchased,extractor_dairy_1,6963,25000,
+NF,5,325,RecipeChanged,,1310,0,mill_flour
+NF,5,1161,VehiclePurchaseRequested,,1068,0,
+NF,5,1166,VehiclePurchased,extractor_field_1,1068,24000,
+NF,5,1464,EquipmentPlaced,,1068,0,"82,7"
+NF,6,1560,VehicleCatalogRequested,extractor_dairy_1,0,0,
+NF,6,6000,VehicleNotAllocated,extractor_dairy_1,6963,0,
+T1,1,1539,VehicleCatalogRequested,extractor_dairy_1,0,0,
+T1,1,2000,VehicleNotAllocated,extractor_dairy_1,3050,0,
+T1,1,2176,VehicleCatalogRequested,extractor_dairy_1,0,0,
+T1,1,2500,VehiclePurchased,extractor_dairy_1,3568,25000,
+T1,1,2641,EquipmentPlaced,,3568,0,"93,5"
+T1,1,2973,VehiclePurchaseRequested,,1064,0,
+T1,1,2978,VehiclePurchased,sputnik20,1064,35000,
+T1,1,3042,VehicleAssigned,,1064,0,
+T1,1,3047,RouteConfigured,,4186,0,Снабжение 1334
+T1,2,356,RecipeChanged,,1342,0,mill_flour
+T1,2,1464,VehiclePurchaseRequested,,1066,0,
+T1,2,1469,VehiclePurchased,extractor_field_1,1066,24000,
+T1,2,1733,EquipmentPlaced,,1066,0,"82,7"
+T1,4,1454,VehicleCatalogRequested,extractor_dairy_1,0,0,
+T1,4,2000,VehiclePurchased,extractor_dairy_1,3050,25000,
+T1,4,2156,EquipmentPlaced,,3050,0,"94,4"
+T1,4,3055,VehicleCatalogRequested,sputnik20,0,0,
+T1,4,3500,VehiclePurchased,sputnik20,4728,35000,
+T1,4,3541,VehicleAssigned,,4728,0,
+T1,4,3546,RouteConfigured,,4778,0,Снабжение 1287
+T1,4,5827,RouteConfigured,,4778,0,Снабжение 1287
+T2,2,356,RecipeChanged,,1342,0,mill_flour
+T3,1,1230,VehicleCatalogRequested,extractor_dairy_1,0,0,
+T3,1,6000,VehicleNotAllocated,extractor_dairy_1,6972,0,
+T3,4,1454,VehicleCatalogRequested,extractor_dairy_1,0,0,
+T3,4,6000,VehiclePurchased,extractor_dairy_1,6972,25000,
+T4,1,1331,VehicleCatalogRequested,extractor_dairy_1,0,0,
+T4,1,2000,VehicleNotAllocated,extractor_dairy_1,3017,0,
+T4,1,2226,VehicleCatalogRequested,extractor_dairy_1,0,0,
+T4,1,2500,VehiclePurchased,extractor_dairy_1,3548,25000,
+T4,1,2661,EquipmentPlaced,,3548,0,"93,4"
+T4,1,2859,VehiclePurchaseRequested,,1064,0,
+T4,1,2864,VehiclePurchased,sputnik20,1064,35000,
+T4,1,2904,VehicleAssigned,,1064,0,
+T4,1,2909,RouteConfigured,,4017,0,Снабжение 1334
+T4,1,4270,RouteConfigured,,4017,0,Снабжение 1334
+T4,2,356,RecipeChanged,,1342,0,mill_flour
+T4,2,1713,VehiclePurchaseRequested,,1066,0,
+T4,2,1718,VehiclePurchased,extractor_field_1,1066,24000,
+T4,2,2014,EquipmentPlaced,,1066,0,"82,7"
+T4,4,1607,VehicleCatalogRequested,extractor_dairy_1,0,0,
+T4,4,2000,VehiclePurchased,extractor_dairy_1,3017,25000,
+T4,4,2148,EquipmentPlaced,,3017,0,"94,4"
+T4,4,3019,VehicleCatalogRequested,sputnik20,0,0,
+T4,4,3500,VehiclePurchased,sputnik20,4727,35000,
+T4,4,3523,VehicleAssigned,,4727,0,
+T4,4,3528,RouteConfigured,,4738,0,Снабжение 1287
+T4,4,5111,RouteConfigured,,4738,0,Снабжение 1287
+T5,1,1230,VehicleCatalogRequested,extractor_dairy_1,0,0,
+T5,1,6000,VehicleNotAllocated,extractor_dairy_1,6972,0,
+T5,4,1454,VehicleCatalogRequested,extractor_dairy_1,0,0,
+T5,4,6000,VehiclePurchased,extractor_dairy_1,6972,25000,
+TE,1,1539,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TE,1,2000,VehicleNotAllocated,extractor_dairy_1,3050,0,
+TE,1,2176,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TE,1,2500,VehiclePurchased,extractor_dairy_1,3568,25000,
+TE,1,2641,EquipmentPlaced,,3568,0,"93,5"
+TE,1,2973,VehiclePurchaseRequested,,1064,0,
+TE,1,2978,VehiclePurchased,sputnik20,1064,35000,
+TE,1,3042,VehicleAssigned,,1064,0,
+TE,1,3047,RouteConfigured,,4186,0,Снабжение 1334
+TE,2,356,RecipeChanged,,1342,0,mill_flour
+TE,2,1464,VehiclePurchaseRequested,,1066,0,
+TE,2,1469,VehiclePurchased,extractor_field_1,1066,24000,
+TE,2,1733,EquipmentPlaced,,1066,0,"82,7"
+TE,4,1454,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TE,4,2000,VehiclePurchased,extractor_dairy_1,3050,25000,
+TE,4,2156,EquipmentPlaced,,3050,0,"94,4"
+TE,4,3149,VehicleCatalogRequested,sputnik20,0,0,
+TE,4,3500,VehiclePurchased,sputnik20,4729,35000,
+TE,4,3594,VehicleAssigned,,4729,0,
+TE,4,3599,RouteConfigured,,4814,0,Снабжение 1287
+TR,1,1423,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TR,1,2000,VehicleNotAllocated,extractor_dairy_1,3033,0,
+TR,1,2327,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TR,1,2500,VehiclePurchased,extractor_dairy_1,3547,25000,
+TR,1,2653,EquipmentPlaced,,3547,0,"93,5"
+TR,1,2851,VehicleCatalogRequested,sputnik20,0,0,
+TR,1,3000,VehiclePurchased,sputnik20,4110,35000,
+TR,1,3020,VehicleAssigned,,4110,0,
+TR,1,3025,RouteConfigured,,4159,0,Снабжение 1334
+TR,1,3157,RouteConfigured,,4159,0,Снабжение 1334
+TR,2,356,RecipeChanged,,1342,0,mill_flour
+TR,2,1457,VehiclePurchaseRequested,,1066,0,
+TR,2,1462,VehiclePurchased,extractor_field_1,1066,24000,
+TR,2,1734,EquipmentPlaced,,1066,0,"82,7"
+TR,2,5254,VehiclePurchaseRequested,,5349,0,
+TR,2,5259,VehiclePurchased,sputnik20,5349,35000,
+TR,2,5294,VehicleAssigned,,5349,0,
+TR,2,5299,RouteConfigured,,6941,0,Снабжение 1342
+TR,2,5666,RouteConfigured,,6941,0,Снабжение 1342
+TR,4,1562,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TR,4,2000,VehiclePurchased,extractor_dairy_1,3033,25000,
+TR,4,2154,EquipmentPlaced,,3033,0,"94,4"
+TR,4,2834,VehiclePurchaseRequested,,1064,0,
+TR,4,2839,VehiclePurchased,sputnik20,1064,35000,
+TR,4,2933,VehicleAssigned,,1064,0,
+TR,4,2938,RouteConfigured,,4034,0,Снабжение 1287
+TQ,1,1523,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TQ,1,2000,VehicleNotAllocated,extractor_dairy_1,3039,0,
+TQ,1,2285,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TQ,1,2500,VehiclePurchased,extractor_dairy_1,3534,25000,
+TQ,1,2629,EquipmentPlaced,,3534,0,"94,4"
+TQ,1,2797,VehiclePurchaseRequested,,1064,0,
+TQ,1,2802,VehiclePurchased,sputnik20,1064,35000,
+TQ,1,2807,VehicleAssigned,,1064,0,
+TQ,1,2812,RouteConfigured,,3896,0,Снабжение 1334
+TQ,2,356,RecipeChanged,,1342,0,mill_flour
+TQ,2,1458,VehiclePurchaseRequested,,1066,0,
+TQ,2,1463,VehiclePurchased,extractor_field_1,1066,24000,
+TQ,2,1735,EquipmentPlaced,,1066,0,"82,7"
+TQ,2,5008,VehiclePurchaseRequested,,5352,0,
+TQ,2,5013,VehiclePurchased,sputnik20,5352,35000,
+TQ,2,5048,VehicleAssigned,,5352,0,
+TQ,2,5053,RouteConfigured,,6646,0,Снабжение 1342
+TQ,4,1501,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TQ,4,2000,VehiclePurchased,extractor_dairy_1,3039,25000,
+TQ,4,2190,EquipmentPlaced,,3039,0,"93,4"
+TQ,4,3415,VehicleCatalogRequested,sputnik20,0,0,
+TQ,4,3500,VehiclePurchased,sputnik20,4724,35000,
+TQ,4,3508,VehicleAssigned,,4724,0,
+TQ,4,3513,RouteConfigured,,4729,0,Снабжение 1287
+TX,1,1523,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TX,1,2000,VehicleNotAllocated,extractor_dairy_1,3039,0,
+TX,1,2285,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TX,1,2500,VehiclePurchased,extractor_dairy_1,3534,25000,
+TX,1,2629,EquipmentPlaced,,3534,0,"94,4"
+TX,1,2797,VehiclePurchaseRequested,,1064,0,
+TX,1,2802,VehiclePurchased,sputnik20,1064,35000,
+TX,1,2807,VehicleAssigned,,1064,0,
+TX,1,2812,RouteConfigured,,3896,0,Снабжение 1334
+TX,2,356,RecipeChanged,,1342,0,mill_flour
+TX,2,1458,VehiclePurchaseRequested,,1066,0,
+TX,2,1463,VehiclePurchased,extractor_field_1,1066,24000,
+TX,2,1735,EquipmentPlaced,,1066,0,"82,7"
+TX,2,5008,VehiclePurchaseRequested,,5352,0,
+TX,2,5013,VehiclePurchased,sputnik20,5352,35000,
+TX,2,5048,VehicleAssigned,,5352,0,
+TX,2,5053,RouteConfigured,,6646,0,Снабжение 1342
+TX,4,1501,VehicleCatalogRequested,extractor_dairy_1,0,0,
+TX,4,2000,VehiclePurchased,extractor_dairy_1,3039,25000,
+TX,4,2190,EquipmentPlaced,,3039,0,"93,4"
+TX,4,3415,VehicleCatalogRequested,sputnik20,0,0,
+TX,4,3500,VehiclePurchased,sputnik20,4724,35000,
+TX,4,3508,VehicleAssigned,,4724,0,
+TX,4,3513,RouteConfigured,,4729,0,Снабжение 1287
+UX,2,1421,VehicleCatalogRequested,extractor_dairy_1,0,0,
+UX,2,2000,VehiclePurchased,extractor_dairy_1,2871,25000,
+UX,2,2198,EquipmentPlaced,,2871,0,"94,4"
+UX,2,3254,VehicleCatalogRequested,sputnik20,0,0,
+UX,2,3500,VehiclePurchased,sputnik20,4439,35000,
+UX,2,3513,VehicleAssigned,,4439,0,
+UX,2,3518,RouteConfigured,,4449,0,Снабжение 1299
+UX,3,1445,VehicleCatalogRequested,extractor_dairy_1,0,0,
+UX,3,2000,VehicleNotAllocated,extractor_dairy_1,2871,0,
+UX,3,2201,VehicleCatalogRequested,extractor_dairy_1,0,0,
+UX,3,2500,VehiclePurchased,extractor_dairy_1,3359,25000,
+UX,3,2661,EquipmentPlaced,,3359,0,"93,5"
+UX,3,2988,VehiclePurchaseRequested,,1062,0,
+UX,3,2993,VehiclePurchased,sputnik20,1062,35000,
+UX,3,3057,VehicleAssigned,,1062,0,
+UX,3,3062,RouteConfigured,,3961,0,Снабжение 1357
+UX,6,338,RecipeChanged,,1301,0,mill_flour
+UX,6,1284,VehiclePurchaseRequested,,1064,0,
+UX,6,1289,VehiclePurchased,extractor_field_1,1064,24000,
+UX,6,1587,EquipmentPlaced,,1064,0,"82,7"
+UX,6,5580,VehiclePurchaseRequested,,5007,0,
+UX,6,5585,VehiclePurchased,sputnik20,5007,35000,
+UX,6,5689,VehicleAssigned,,5007,0,
+UX,6,5694,RouteConfigured,,6893,0,Снабжение 1301
+HX,3,537,RecipeChanged,,1536,0,mill_flour
+HX,3,1582,VehiclePurchaseRequested,,1070,0,
+HX,3,1587,VehiclePurchased,extractor_field_1,1070,24000,
+HX,3,1838,EquipmentPlaced,,1070,0,"81,7"
+HX,3,5287,VehiclePurchaseRequested,,5362,0,
+HX,3,5292,VehiclePurchased,sputnik20,5362,35000,
+HX,3,5337,VehicleAssigned,,5362,0,
+HX,3,5342,RouteConfigured,,7019,0,Снабжение 1536
+HX,5,1308,VehicleCatalogRequested,extractor_dairy_1,0,0,
+HX,5,2000,VehiclePurchased,extractor_dairy_1,3036,25000,
+HX,5,2120,EquipmentPlaced,,3036,0,"94,4"
+HX,5,2751,VehiclePurchaseRequested,,1068,0,
+HX,5,2756,VehiclePurchased,sputnik20,1068,35000,
+HX,5,2814,VehicleAssigned,,1068,0,
+HX,5,2819,RouteConfigured,,3941,0,Снабжение 1347
+HX,6,1237,VehicleCatalogRequested,extractor_dairy_1,0,0,
+HX,6,2000,VehicleNotAllocated,extractor_dairy_1,3036,0,
+HX,6,2241,VehicleCatalogRequested,extractor_dairy_1,0,0,
+HX,6,2500,VehiclePurchased,extractor_dairy_1,3566,25000,
+HX,6,2678,EquipmentPlaced,,3566,0,"93,4"
+HX,6,3375,VehicleCatalogRequested,sputnik20,0,0,
+HX,6,3500,VehiclePurchased,sputnik20,4760,35000,
+HX,6,3537,VehicleAssigned,,4760,0,
+HX,6,3542,RouteConfigured,,4816,0,Снабжение 1296
+NX,1,1663,VehicleCatalogRequested,extractor_dairy_1,0,0,
+NX,1,2000,VehiclePurchased,extractor_dairy_1,3008,25000,
+NX,1,2121,EquipmentPlaced,,3008,0,"93,4"
+NX,1,3013,VehicleCatalogRequested,sputnik20,0,0,
+NX,1,3500,VehicleNotAllocated,sputnik20,4683,0,
+NX,1,3655,VehicleCatalogRequested,sputnik20,0,0,
+NX,1,4000,VehiclePurchased,sputnik20,5271,35000,
+NX,1,4033,VehicleAssigned,,5271,0,
+NX,1,4038,RouteConfigured,,5322,0,Снабжение 1477
+NX,1,4142,RouteConfigured,,5322,0,Снабжение 1477
+NX,5,325,RecipeChanged,,1310,0,mill_flour
+NX,5,1161,VehiclePurchaseRequested,,1068,0,
+NX,5,1166,VehiclePurchased,extractor_field_1,1068,24000,
+NX,5,1464,EquipmentPlaced,,1068,0,"82,7"
+NX,5,5268,VehiclePurchaseRequested,,5881,0,
+NX,5,5273,VehiclePurchased,sputnik20,5881,35000,
+NX,5,5313,VehicleAssigned,,5881,0,
+NX,5,5318,RouteConfigured,,6880,0,Снабжение 1310
+NX,6,1452,VehicleCatalogRequested,extractor_dairy_1,0,0,
+NX,6,1500,VehiclePurchased,extractor_dairy_1,2449,25000,
+NX,6,1653,EquipmentPlaced,,2449,0,"94,4"
+NX,6,3112,VehicleCatalogRequested,sputnik20,0,0,
+NX,6,3500,VehiclePurchased,sputnik20,4683,35000,
+NX,6,3517,VehicleAssigned,,4683,0,
+NX,6,3522,RouteConfigured,,4696,0,Снабжение 1366
+NX,6,4666,RouteConfigured,,4696,0,Снабжение 1366
+XB,4,1355,VehicleCatalogRequested,extractor_dairy_1,0,0,
+XB,4,1500,VehicleNotAllocated,extractor_dairy_1,2523,0,
+XB,4,1636,VehicleCatalogRequested,extractor_dairy_1,0,0,
+XB,4,2000,VehiclePurchased,extractor_dairy_1,3072,25000,
+XB,4,2138,EquipmentPlaced,,3072,0,"93,4"
+XB,4,2971,VehiclePurchaseRequested,,1068,0,
+XB,4,2976,VehiclePurchased,sputnik20,1068,35000,
+XB,4,3038,VehicleAssigned,,1068,0,
+XB,4,3043,RouteConfigured,,4231,0,Снабжение 1398
+XB,4,4579,RecipeChanged,,5786,0,make_curd
+XB,5,302,RecipeChanged,,1296,0,mill_flour
+XB,5,1137,VehiclePurchaseRequested,,1070,0,
+XB,5,1142,VehiclePurchased,extractor_field_1,1070,24000,
+XB,5,1440,EquipmentPlaced,,1070,0,"82,7"
+XB,5,5247,VehiclePurchaseRequested,,4848,0,
+XB,5,5252,VehiclePurchased,sputnik20,4848,35000,
+XB,5,5357,VehicleAssigned,,4848,0,
+XB,5,5362,RouteConfigured,,7083,0,Снабжение 1296
+XB,5,5837,RouteConfigured,,7083,0,Снабжение 1296
+XB,6,1329,VehicleCatalogRequested,extractor_dairy_1,0,0,
+XB,6,1500,VehiclePurchased,extractor_dairy_1,2523,25000,
+XB,6,1698,EquipmentPlaced,,2523,0,"94,4"
+XB,6,3046,VehiclePurchaseRequested,,4163,0,
+XB,6,3051,VehiclePurchased,sputnik20,4163,35000,
+XB,6,3135,VehicleAssigned,,4163,0,
+XB,6,3140,RouteConfigured,,4362,0,Снабжение 1289
+XF,4,1444,VehicleCatalogRequested,extractor_dairy_1,0,0,
+XF,4,1500,VehiclePurchased,extractor_dairy_1,2530,25000,
+XF,4,1659,EquipmentPlaced,,2530,0,"94,4"
+XF,4,3077,VehiclePurchaseRequested,,4100,0,
+XF,4,3082,VehiclePurchased,sputnik20,4100,35000,
+XF,4,3155,VehicleAssigned,,4100,0,
+XF,4,3160,RouteConfigured,,4276,0,Снабжение 1398
+XF,4,4148,RecipeChanged,,5302,0,make_curd
+XF,4,5697,RouteConfigured,,4276,0,Снабжение 1398
+XF,4,5929,RecipeChanged,,1398,0,make_curd
+XF,5,302,RecipeChanged,,1296,0,mill_flour
+XF,5,1137,VehiclePurchaseRequested,,1070,0,
+XF,5,1142,VehiclePurchased,extractor_field_1,1070,24000,
+XF,5,1440,EquipmentPlaced,,1070,0,"82,7"
+XF,5,5258,VehiclePurchaseRequested,,4693,0,
+XF,5,5263,VehiclePurchased,sputnik20,4693,35000,
+XF,5,5269,VehicleAssigned,,4693,0,
+XF,5,5274,RouteConfigured,,6670,0,Снабжение 1296
+XF,5,5413,RouteConfigured,,6670,0,Снабжение 1296
+XX,4,1454,VehicleCatalogRequested,extractor_dairy_1,0,0,
+XX,4,1500,VehicleNotAllocated,extractor_dairy_1,2525,0,
+XX,4,1735,VehicleCatalogRequested,extractor_dairy_1,0,0,
+XX,4,2000,VehiclePurchased,extractor_dairy_1,3079,25000,
+XX,4,2119,EquipmentPlaced,,3079,0,"93,5"
+XX,4,2793,VehiclePurchaseRequested,,1068,0,
+XX,4,2798,VehiclePurchased,sputnik20,1068,35000,
+XX,4,2856,VehicleAssigned,,1068,0,
+XX,4,2861,RouteConfigured,,4016,0,Снабжение 1398
+XX,5,302,RecipeChanged,,1296,0,mill_flour
+XX,5,1137,VehiclePurchaseRequested,,1070,0,
+XX,5,1142,VehiclePurchased,extractor_field_1,1070,24000,
+XX,5,1440,EquipmentPlaced,,1070,0,"82,7"
+XX,5,4978,VehiclePurchaseRequested,,4820,0,
+XX,5,4983,VehiclePurchased,sputnik20,4820,35000,
+XX,5,5023,VehicleAssigned,,4820,0,
+XX,5,5028,RouteConfigured,,6617,0,Снабжение 1296
+XX,5,5596,RouteConfigured,,6617,0,Снабжение 1296
+XX,6,1492,VehicleCatalogRequested,extractor_dairy_1,0,0,
+XX,6,1500,VehiclePurchased,extractor_dairy_1,2525,25000,
+XX,6,1704,EquipmentPlaced,,2525,0,"94,4"
+XX,6,3186,VehiclePurchaseRequested,,4181,0,
+XX,6,3191,VehiclePurchased,sputnik20,4181,35000,
+XX,6,3272,VehicleAssigned,,4181,0,
+XX,6,3277,RouteConfigured,,4527,0,Снабжение 1289
+XX,6,4594,RouteConfigured,,4527,0,Снабжение 1289
+YB,1,361,RecipeChanged,,1332,0,mill_flour
+YB,1,1121,VehiclePurchaseRequested,,1063,0,
+YB,1,1126,VehiclePurchased,extractor_field_1,1063,24000,
+YB,1,1419,EquipmentPlaced,,1063,0,"82,7"
+YB,2,1322,VehicleCatalogRequested,extractor_dairy_1,0,0,
+YB,2,1500,VehiclePurchased,extractor_dairy_1,2421,25000,
+YB,2,1673,EquipmentPlaced,,2421,0,"94,4"
+YB,2,3088,VehicleCatalogRequested,sputnik20,0,0,
+YB,2,3500,VehiclePurchased,sputnik20,4460,35000,
+YB,2,3551,VehicleAssigned,,4460,0,
+YB,2,3556,RouteConfigured,,4514,0,Снабжение 1321
+YB,4,390,RecipeChanged,,1380,0,mill_flour
+YB,4,1399,VehicleCatalogRequested,extractor_field_1,0,0,
+YB,4,2000,VehiclePurchased,extractor_field_1,2931,24000,
+YB,4,2190,EquipmentPlaced,,2931,0,"81,8"
+YF,1,361,RecipeChanged,,1332,0,mill_flour
+YF,1,1354,VehiclePurchaseRequested,,1063,0,
+YF,1,1359,VehiclePurchased,extractor_field_1,1063,24000,
+YF,1,1663,EquipmentPlaced,,1063,0,"82,7"
+YF,2,1556,VehicleCatalogRequested,extractor_dairy_1,0,0,
+YF,2,2000,VehiclePurchased,extractor_dairy_1,2871,25000,
+YF,2,2129,EquipmentPlaced,,2871,0,"94,4"
+YF,2,2802,VehiclePurchaseRequested,,1061,0,
+YF,2,2807,VehiclePurchased,sputnik20,1061,35000,
+YF,2,2896,VehicleAssigned,,1061,0,
+YF,2,2901,RouteConfigured,,3810,0,Снабжение 1321
+YF,2,4451,RecipeChanged,,5289,0,make_curd
+YF,4,390,RecipeChanged,,1380,0,mill_flour
+YF,4,1405,VehicleCatalogRequested,extractor_field_1,0,0,
+YF,4,2500,VehiclePurchased,extractor_field_1,3370,24000,
+YF,4,2784,EquipmentPlaced,,3370,0,"81,8"
+YX,1,361,RecipeChanged,,1332,0,mill_flour
+YX,1,1121,VehiclePurchaseRequested,,1063,0,
+YX,1,1126,VehiclePurchased,extractor_field_1,1063,24000,
+YX,1,1419,EquipmentPlaced,,1063,0,"82,7"
+YX,1,4777,VehiclePurchaseRequested,,3916,0,
+YX,1,4782,VehiclePurchased,sputnik20,3916,35000,
+YX,1,4820,VehicleAssigned,,3916,0,
+YX,1,4825,RouteConfigured,,5897,0,Снабжение 1332
+YX,1,5101,RouteConfigured,,5897,0,Снабжение 1332
+YX,2,1475,VehicleCatalogRequested,extractor_dairy_1,0,0,
+YX,2,1500,VehiclePurchased,extractor_dairy_1,2421,25000,
+YX,2,1667,EquipmentPlaced,,2421,0,"94,4"
+YX,2,2989,VehiclePurchaseRequested,,1061,0,
+YX,2,2994,VehiclePurchased,sputnik20,1061,35000,
+YX,2,3068,VehicleAssigned,,1061,0,
+YX,2,3073,RouteConfigured,,4011,0,Снабжение 1321
+YX,4,390,RecipeChanged,,1380,0,mill_flour
+YX,4,1553,VehicleCatalogRequested,extractor_field_1,0,0,
+YX,4,2000,VehiclePurchased,extractor_field_1,2922,24000,
+YX,4,2203,EquipmentPlaced,,2922,0,"81,8"
+YX,4,5005,VehiclePurchaseRequested,,6098,0,
+YX,4,5010,VehiclePurchased,sputnik20,6098,35000,
+YX,4,5044,VehicleAssigned,,6098,0,
+YX,4,5049,RouteConfigured,,6163,0,Снабжение 1380
+YX,4,5531,RouteConfigured,,6163,0,Снабжение 1380

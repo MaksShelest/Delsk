@@ -1,0 +1,1696 @@
+{
+  "used": 119713,
+  "inputs": {
+    "global.json": "67381be18aa807c04218165844967cf58235875477f30495ba98c3648248a9d4",
+    "scenarios/vnext/long-tract-v3.json": "d371edbe16b21dcb12d1228f10d552e49462ed45e95dfa4ee7a74481f91c98d4",
+    "scenarios/vnext/compact-valley-i6c8c.json": "44f0b17c686e53b1db89423560b150491acfd0089d5fdec7f3d56d121579597e",
+    "scenarios/baseline-controllers.json": "239f3d0fa2ec898a99f11a4da39e63f2b18e69534a43cd147905bb012f02dec8",
+    "config/vnext/balance.b1.json": "5352b6e48b39f4548ddb0fea404603ed200528798b6a40130d521648dc65765d",
+    "config/vnext/economy.i4-mobile-equipment.json": "6602b65ce149c69b0086a4bef35d7338d5cf82cc272d8ea274797c9e60cd2334",
+    "config/vnext/economy-catalog.json": "1a68cc7515d93219cdbb1209743d1c14461da229e75ec6e6fc6e5f90fbd8f430"
+  },
+  "pairs": 10213,
+  "archive": [
+    "TA",
+    "TB",
+    "TC",
+    "TF",
+    "TP",
+    "UA",
+    "UB",
+    "UC",
+    "UF",
+    "UP",
+    "HA",
+    "HB",
+    "HC",
+    "HF",
+    "HP",
+    "NA",
+    "NB",
+    "NC",
+    "NF",
+    "NP"
+  ],
+  "runs": {
+    "TA": {
+      "id": "TA",
+      "commit": "ea64b3d4f90f5dac90a19c6a50a03c1d16bcf0b6",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V1",
+        "2": "V1",
+        "3": "V1",
+        "4": "V1",
+        "5": "V1",
+        "6": "V1",
+        "7": "V1"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "0f337250bbd4aa4e4ea2e7fa38a1cd391766f6ef6a69311110b31c5dc66e5535",
+      "controllerStateHash": "8aea469f5184957d0cf8deb01d945211df73b6dddb4e7e54a5bce2d200cfa536",
+      "diagnosticsSha256": "c170e2e0e63fb86e884dc2d41226800fb8419ad2e4fb12b5d72f903314489e22",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "b70dce2e5d3cae6d6aaa426dcc1f753dfb90b12fb653a9abb4d4bb081b491920",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "7f25e1d8ab850edfac07c46ad872a12d35846b5ae88347493e3a4076e173cac5",
+        "Agents.Llm.dll": "4a7bad8015ff7380e00ad22547a25ac1a9094d675f43fafa920865ba9ed6dd37",
+        "Research.Runner.dll": "fee1f6c32bdc49c75c3a841329a231bfcbc696ebe436a0b8536d51a321cff05f",
+        "Simulation.Core.dll": "7bed586e57232152e4955ef6db649fc034276957022de05d7b69974474b59933",
+        "Simulation.Hosting.dll": "b79f9f2d9ca02b10ce17dfa12eda206f4063e55906b4b27d45301bf5a7071f41"
+      },
+      "wallSeconds": 73.654,
+      "peakKiB": 528780,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "e794a297007b2bc4c945c670b3f32a963bcae082afda800cc89c4303814adf3c"
+      },
+      "files": {
+        "commands.jsonl": "ccaf48c96f5825b67f3b2ead346206d8e232155b3a220f1d2ae1700e9557f4c8",
+        "events.jsonl": "fa588a2f1d5f70da639ada1b7edb3459c669c00c35d13a6ab42f9dbbfcab8ee3",
+        "controllers.json": "6fbb56778bd1e7540f809c9dfae405927b56811256571f4763e4efc3c2c2f5a3"
+      }
+    },
+    "TB": {
+      "id": "TB",
+      "commit": "f7ce1febf00c6813d288a49346e4286a9e2c49f7",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "80100b98261533d383e2ab9987d5b85618f4b9fb6b90d0119a726c78bdca105d",
+      "controllerStateHash": "1cbaf9c0b00b2db738cd391b2c4b4a0a91e81753626d7d7fca3390a2301965ad",
+      "diagnosticsSha256": "443701310a68f47711b8b751defb104c2fa1a75ca0104dd38ccc813c261b1b03",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "b70dce2e5d3cae6d6aaa426dcc1f753dfb90b12fb653a9abb4d4bb081b491920",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "e4e25f8f0aff079731bdb5646dabb84f31de12ca5edcef4e5e49d2a96a229b16",
+        "Agents.Llm.dll": "b4f24be3191a6a450098b27a5f9c4a0e1e061e1b748b61e8d8c7e559c6ef95ee",
+        "Research.Runner.dll": "6cf264142dcb12f77093b156f105d061baac8d4a66643f57ef3ef9cd279d65d4",
+        "Simulation.Core.dll": "680c308150e60e5d1ccff4514c7d99c48c2c0d5922bcde499e29fc197aaf8eb0",
+        "Simulation.Hosting.dll": "d39305d256a24d0b1c3f473e4eb550924ea510e46d5f728f0e25bf3299b25eea"
+      },
+      "wallSeconds": 63.373,
+      "peakKiB": 489816,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "6eec136940a6bdc8d65e2c5bcc285eb72e693a297901afb3345164e139b943ea",
+        "controllers.json": "dbee4fab808c77fae5ac56cd7b99b656c0cc41a8d0e24b6b2b344f26d2820d9c"
+      },
+      "files": {
+        "commands.jsonl": "e8b341de25447632fbb937ebffaaa1bff1278445bcd40403c5200be79a29aafb",
+        "events.jsonl": "ec097ac128175f4f51548b34908372ab447b52a2b41e12cb966bbf62537ec5cf",
+        "controllers.json": "c17cf32b0fc559ab6950e48dcfb592376a324db6962d09a6fa8acde79e659c25"
+      }
+    },
+    "TC": {
+      "id": "TC",
+      "commit": "f7ce1febf00c6813d288a49346e4286a9e2c49f7",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2C631",
+        "2": "V2C631",
+        "3": "V2C631",
+        "4": "V2C631",
+        "5": "V2C631",
+        "6": "V2C631",
+        "7": "V2C631"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "7aba02a7ea1f554986eb7fad8f895b8f09fa5665123b847432cb2b6579f073d4",
+      "controllerStateHash": "078f9fa88aa0c93f3c9647f35c10fdf70d3bb2660f06b31c6abff043b14d302b",
+      "diagnosticsSha256": "35aae6fda60e337c0a4ad2294eaa7e52abdff486b32630925fd8db80e833bb53",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "b70dce2e5d3cae6d6aaa426dcc1f753dfb90b12fb653a9abb4d4bb081b491920",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "e4e25f8f0aff079731bdb5646dabb84f31de12ca5edcef4e5e49d2a96a229b16",
+        "Agents.Llm.dll": "b4f24be3191a6a450098b27a5f9c4a0e1e061e1b748b61e8d8c7e559c6ef95ee",
+        "Research.Runner.dll": "6cf264142dcb12f77093b156f105d061baac8d4a66643f57ef3ef9cd279d65d4",
+        "Simulation.Core.dll": "680c308150e60e5d1ccff4514c7d99c48c2c0d5922bcde499e29fc197aaf8eb0",
+        "Simulation.Hosting.dll": "d39305d256a24d0b1c3f473e4eb550924ea510e46d5f728f0e25bf3299b25eea"
+      },
+      "wallSeconds": 56.901,
+      "peakKiB": 430472,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "6eec136940a6bdc8d65e2c5bcc285eb72e693a297901afb3345164e139b943ea",
+        "controllers.json": "ed93ad9b645156931b4e2e31ed503b7d88daee63a559befe5e7f6d20b29e659d"
+      },
+      "files": {
+        "commands.jsonl": "8612fa959485754da456d25667bc6658167f3ea3a4aab5e8e246b794861be4fc",
+        "events.jsonl": "629b8af52766d2d1c5e5a7bacec75ac70a0553e8c973bfa5699506b0ddeba051",
+        "controllers.json": "3aa7237b24c9e1bcb1f9f17bbba3806e0b9d8fb497da250ba3d202e366372e85"
+      }
+    },
+    "TF": {
+      "id": "TF",
+      "commit": "ea64b3d4f90f5dac90a19c6a50a03c1d16bcf0b6+F",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "ce73ab2df6b21a427934c8748cf1a6c17f8beca9cba6b7e1ad47f8ae637098b1",
+      "controllerStateHash": "5cf0b5647e7b37b0e916f929fdd0ba26b8635e54196bc8513ceff1117665bf56",
+      "diagnosticsSha256": "9ca18d8a7c0da79ddaa279fdea4565c1a783a13f6b3920e11a2aed9f8666320b",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "b70dce2e5d3cae6d6aaa426dcc1f753dfb90b12fb653a9abb4d4bb081b491920",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "63cdd1a302e07d2711cb535e0a6d600f3e0bc9aa3bc6e1fa13b3d2ba362258a1",
+        "Agents.Llm.dll": "51a7a06889e1a913cfdf4e2a93ccbc1696817a0caaafe8ad4850acf086505faa",
+        "Research.Runner.dll": "d33036fb18d86db651b37fbbbfc83ba47e4a27ab3e7074e96b21a0b1a814aaf1",
+        "Simulation.Core.dll": "be9298209adbb0bde71ed4e2e7467a070e733508472d50cdd8dd086dbb4f3c0a",
+        "Simulation.Hosting.dll": "1f44f609db993ad246ac95bfd9d2e6b821f5f2b2914fbd1ed54893b5f5e31253"
+      },
+      "wallSeconds": 57.614,
+      "peakKiB": 467264,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "e794a297007b2bc4c945c670b3f32a963bcae082afda800cc89c4303814adf3c",
+        "controllers.json": "e9b4069475ea38cb56e2012e7b7ca9a07801f4744118b0029bc6a1c5fea2877b"
+      },
+      "files": {
+        "commands.jsonl": "7992b2fa3216ff7c56ea958df1cafc1872e500f7445ccaff43cdf5be2b98ed4a",
+        "events.jsonl": "5aafc296a96c0c61884b0d06c259b6410f9478d0a33d0889c28210bb095c293e",
+        "controllers.json": "cdf25885de6c86e90aaa8a61349c5cf46ef051e069c3643c1968059812156f3b"
+      }
+    },
+    "TP": {
+      "id": "TP",
+      "commit": "f7ce1febf00c6813d288a49346e4286a9e2c49f7",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2P631",
+        "2": "V2P631",
+        "3": "V2P631",
+        "4": "V2P631",
+        "5": "V2P631",
+        "6": "V2P631",
+        "7": "V2P631"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "f273d599bdc65c2a1b970c40b90f17a9b0a17bf09f9187a4c87ef5fdcb5db5b2",
+      "controllerStateHash": "86a0cf764aaff65a367d0c6cc4158fdaa4e04cce6673c3ebdd4aacaeed6a8164",
+      "diagnosticsSha256": "273ba00529266bc995010a87f32ffb7473cfa203555146402d0df8854ef619c8",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "b70dce2e5d3cae6d6aaa426dcc1f753dfb90b12fb653a9abb4d4bb081b491920",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "e4e25f8f0aff079731bdb5646dabb84f31de12ca5edcef4e5e49d2a96a229b16",
+        "Agents.Llm.dll": "b4f24be3191a6a450098b27a5f9c4a0e1e061e1b748b61e8d8c7e559c6ef95ee",
+        "Research.Runner.dll": "6cf264142dcb12f77093b156f105d061baac8d4a66643f57ef3ef9cd279d65d4",
+        "Simulation.Core.dll": "680c308150e60e5d1ccff4514c7d99c48c2c0d5922bcde499e29fc197aaf8eb0",
+        "Simulation.Hosting.dll": "d39305d256a24d0b1c3f473e4eb550924ea510e46d5f728f0e25bf3299b25eea"
+      },
+      "wallSeconds": 56.356,
+      "peakKiB": 424860,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "6eec136940a6bdc8d65e2c5bcc285eb72e693a297901afb3345164e139b943ea",
+        "controllers.json": "db6c7e2037858b16d18a1e6799b8fd781dff0bf7be63ba641f98212349c90718"
+      },
+      "files": {
+        "commands.jsonl": "be3970f8684bf9b4eab1f53e5424608d77a81281f1cb2c596d2027ee8dbfed4c",
+        "events.jsonl": "5f51478ef15321b38b56d5a82caf12c34600e6ac07b9a2bc324295842175f04f",
+        "controllers.json": "63d270e41e1fdd6eb64ab44f0275d16b145dd0f7a8dfed3e4153827452ce69d1"
+      }
+    },
+    "UA": {
+      "id": "UA",
+      "commit": "ea64b3d4f90f5dac90a19c6a50a03c1d16bcf0b6",
+      "seed": 100,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V1",
+        "2": "V1",
+        "3": "V1",
+        "4": "V1",
+        "5": "V1",
+        "6": "V1"
+      },
+      "runtime": "10.0.12",
+      "configHash": "8ce80745ac553b46146d4cd44b338829f3f8228fa4ceaf62dd9425b80de32e0a",
+      "stateHash": "264d642e63f345cd596ff503bd971bba30d63ad0426f2da845b008bea8dd5e6b",
+      "controllerStateHash": "d9462e6a6785efb8f133e66afbaca5465245cb2c3e3fd8f39bad06750c0d6c58",
+      "diagnosticsSha256": "c5e92edad694c29899066e58ddb8d322ecfb7a9e0bd0ad7bae0b347ff8aa0f3d",
+      "scenarioSha256": "17560135bd16166865e29c05da14a9b70d0d4fb5c70ea022fe75923455930dfa",
+      "settingsSha256": "4f50ba7261ab83cf3e9527beddcd1e77e09ab9ab1abdb3971f16ab4d90e3f5a6",
+      "t0Sha256": "f24d0de24ab319a87e02e1c88d1ed9944237863a2f8a409b72f638ede93f8e7d",
+      "dlls": {
+        "Agents.Algorithmic.dll": "7f25e1d8ab850edfac07c46ad872a12d35846b5ae88347493e3a4076e173cac5",
+        "Agents.Llm.dll": "4a7bad8015ff7380e00ad22547a25ac1a9094d675f43fafa920865ba9ed6dd37",
+        "Research.Runner.dll": "fee1f6c32bdc49c75c3a841329a231bfcbc696ebe436a0b8536d51a321cff05f",
+        "Simulation.Core.dll": "7bed586e57232152e4955ef6db649fc034276957022de05d7b69974474b59933",
+        "Simulation.Hosting.dll": "b79f9f2d9ca02b10ce17dfa12eda206f4063e55906b4b27d45301bf5a7071f41"
+      },
+      "wallSeconds": 63.103,
+      "peakKiB": 477000,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "4318e3e6a64aaefab144ff33e136104071b12a390a105fb98d626f72f1e6884f"
+      },
+      "files": {
+        "commands.jsonl": "da15420e381bc41bb56a7e6684d974fe5fb747e9ff07c31378725d762c3dacc5",
+        "events.jsonl": "4b805bba05e475118447b95643864ddb815f3150972f4c70e249a3f62359277d",
+        "controllers.json": "eef8d3f30a63b6b9161d3d9226067b87640d79152c0f176782038e61d6750c21"
+      }
+    },
+    "UB": {
+      "id": "UB",
+      "commit": "ea64b3d4f90f5dac90a19c6a50a03c1d16bcf0b6",
+      "seed": 100,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "8ce80745ac553b46146d4cd44b338829f3f8228fa4ceaf62dd9425b80de32e0a",
+      "stateHash": "599125a635d5c341afac376f843544dcd4fd8f55a3027b7959b39945d2cdbcc2",
+      "controllerStateHash": "89711249ac60089d9723858e96292c1a3b2a9415b67fa3a9514f77ca920cc46b",
+      "diagnosticsSha256": "76e76d763b58996f65231c691a54bbad2f27e60d483d0b72dd0631fc954e72cd",
+      "scenarioSha256": "17560135bd16166865e29c05da14a9b70d0d4fb5c70ea022fe75923455930dfa",
+      "settingsSha256": "4f50ba7261ab83cf3e9527beddcd1e77e09ab9ab1abdb3971f16ab4d90e3f5a6",
+      "t0Sha256": "f24d0de24ab319a87e02e1c88d1ed9944237863a2f8a409b72f638ede93f8e7d",
+      "dlls": {
+        "Agents.Algorithmic.dll": "7f25e1d8ab850edfac07c46ad872a12d35846b5ae88347493e3a4076e173cac5",
+        "Agents.Llm.dll": "4a7bad8015ff7380e00ad22547a25ac1a9094d675f43fafa920865ba9ed6dd37",
+        "Research.Runner.dll": "fee1f6c32bdc49c75c3a841329a231bfcbc696ebe436a0b8536d51a321cff05f",
+        "Simulation.Core.dll": "7bed586e57232152e4955ef6db649fc034276957022de05d7b69974474b59933",
+        "Simulation.Hosting.dll": "b79f9f2d9ca02b10ce17dfa12eda206f4063e55906b4b27d45301bf5a7071f41"
+      },
+      "wallSeconds": 58.902,
+      "peakKiB": 464816,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "4318e3e6a64aaefab144ff33e136104071b12a390a105fb98d626f72f1e6884f",
+        "controllers.json": "45a0b7c2dea6a91302a395b5332dd5834665defc3ed31083d1563740848ba84b"
+      },
+      "files": {
+        "commands.jsonl": "36f275c49e4e8c0b10c9f09881d34be0a8e7c3375aeeecb7fccfec061ccde82e",
+        "events.jsonl": "5197ecc217ad0653879a07992c2ba0365646c5e52267cf4e7506c3a93557026b",
+        "controllers.json": "f9a82bc905c23674ff2910c6ef48e9b2826f59f7935606ceed23b408f54cd369"
+      }
+    },
+    "UC": {
+      "id": "UC",
+      "commit": "f7ce1febf00c6813d288a49346e4286a9e2c49f7",
+      "seed": 100,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2C631",
+        "2": "V2C631",
+        "3": "V2C631",
+        "4": "V2C631",
+        "5": "V2C631",
+        "6": "V2C631"
+      },
+      "runtime": "10.0.12",
+      "configHash": "8ce80745ac553b46146d4cd44b338829f3f8228fa4ceaf62dd9425b80de32e0a",
+      "stateHash": "701c4d075c40650d6536852491ea26ebd31e2207b20b02b28cb7f4e404b5d31a",
+      "controllerStateHash": "5340c881442edadefa32cb2eb373e312d7b127ebc2052924e5a4e5182ac2ad7a",
+      "diagnosticsSha256": "6ed56946ee5f81a944a8826734f90adac160aadead818eff996018abec997f8c",
+      "scenarioSha256": "17560135bd16166865e29c05da14a9b70d0d4fb5c70ea022fe75923455930dfa",
+      "settingsSha256": "4f50ba7261ab83cf3e9527beddcd1e77e09ab9ab1abdb3971f16ab4d90e3f5a6",
+      "t0Sha256": "f24d0de24ab319a87e02e1c88d1ed9944237863a2f8a409b72f638ede93f8e7d",
+      "dlls": {
+        "Agents.Algorithmic.dll": "e4e25f8f0aff079731bdb5646dabb84f31de12ca5edcef4e5e49d2a96a229b16",
+        "Agents.Llm.dll": "b4f24be3191a6a450098b27a5f9c4a0e1e061e1b748b61e8d8c7e559c6ef95ee",
+        "Research.Runner.dll": "6cf264142dcb12f77093b156f105d061baac8d4a66643f57ef3ef9cd279d65d4",
+        "Simulation.Core.dll": "680c308150e60e5d1ccff4514c7d99c48c2c0d5922bcde499e29fc197aaf8eb0",
+        "Simulation.Hosting.dll": "d39305d256a24d0b1c3f473e4eb550924ea510e46d5f728f0e25bf3299b25eea"
+      },
+      "wallSeconds": 49.609,
+      "peakKiB": 422604,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "61e18a57d35fffa8d59b283cc8a9f6c2b0482aac5f5f29abf5793fc08e1f8547",
+        "controllers.json": "7afbe20899c1e3d0f549ff908eeb56f4222f9eaac16e7d460f8ad3a188532e81"
+      },
+      "files": {
+        "commands.jsonl": "d425dfe1f64f4899b61133cf0f8050c72767c6bd959746d0a2e3539fa7de3a43",
+        "events.jsonl": "4de831ab2cc3dca8b4063e38ac6b49b2605117dbf5e21d06da4cee9b9d7bad4a",
+        "controllers.json": "470f41c03ab1936b2fadb0cf03c81ab578ffd537506866552b3d8bab012caaab"
+      }
+    },
+    "UF": {
+      "id": "UF",
+      "commit": "ea64b3d4f90f5dac90a19c6a50a03c1d16bcf0b6+F",
+      "seed": 100,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "8ce80745ac553b46146d4cd44b338829f3f8228fa4ceaf62dd9425b80de32e0a",
+      "stateHash": "320dff8c57c32e6f98e836da11cb20dff5cf71862eb079940c8f187fc037a975",
+      "controllerStateHash": "09d70ee2e7dc2adde89c5915884bf535f9ef210499b03e4d9dafe5847563271e",
+      "diagnosticsSha256": "3e1c15745dd1d366447fd08d4ae62e7b991a343fb0f162a93007bc8377b3da9f",
+      "scenarioSha256": "17560135bd16166865e29c05da14a9b70d0d4fb5c70ea022fe75923455930dfa",
+      "settingsSha256": "4f50ba7261ab83cf3e9527beddcd1e77e09ab9ab1abdb3971f16ab4d90e3f5a6",
+      "t0Sha256": "f24d0de24ab319a87e02e1c88d1ed9944237863a2f8a409b72f638ede93f8e7d",
+      "dlls": {
+        "Agents.Algorithmic.dll": "63cdd1a302e07d2711cb535e0a6d600f3e0bc9aa3bc6e1fa13b3d2ba362258a1",
+        "Agents.Llm.dll": "51a7a06889e1a913cfdf4e2a93ccbc1696817a0caaafe8ad4850acf086505faa",
+        "Research.Runner.dll": "d33036fb18d86db651b37fbbbfc83ba47e4a27ab3e7074e96b21a0b1a814aaf1",
+        "Simulation.Core.dll": "be9298209adbb0bde71ed4e2e7467a070e733508472d50cdd8dd086dbb4f3c0a",
+        "Simulation.Hosting.dll": "1f44f609db993ad246ac95bfd9d2e6b821f5f2b2914fbd1ed54893b5f5e31253"
+      },
+      "wallSeconds": 58.396,
+      "peakKiB": 464692,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "4318e3e6a64aaefab144ff33e136104071b12a390a105fb98d626f72f1e6884f",
+        "controllers.json": "45a0b7c2dea6a91302a395b5332dd5834665defc3ed31083d1563740848ba84b"
+      },
+      "files": {
+        "commands.jsonl": "ba17974cfc71070c4518c93494983869aa14bb1cff59312043cc5a19edc420ba",
+        "events.jsonl": "49d4bc6286bd2d668994279b8ff5ad07c5434859b637145a8be6a552d8711d8d",
+        "controllers.json": "1a2adb8f76ca7472f4ddf4122d4651e88ea40c37692c435a88e672c78566e8de"
+      }
+    },
+    "UP": {
+      "id": "UP",
+      "commit": "f7ce1febf00c6813d288a49346e4286a9e2c49f7",
+      "seed": 100,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2P631",
+        "2": "V2P631",
+        "3": "V2P631",
+        "4": "V2P631",
+        "5": "V2P631",
+        "6": "V2P631"
+      },
+      "runtime": "10.0.12",
+      "configHash": "8ce80745ac553b46146d4cd44b338829f3f8228fa4ceaf62dd9425b80de32e0a",
+      "stateHash": "722ae6a81f1a74835aebcb10662d7b1efd221e3f5a6e091e06ae2aa338be6410",
+      "controllerStateHash": "d1dc68304a461883be843e206bc1c19391717731d70ddae00c9870b19d71f64a",
+      "diagnosticsSha256": "ef731a12c7ce6548158453a6a85cc705eaafc42abbdf4907d0edf7e906cd201b",
+      "scenarioSha256": "17560135bd16166865e29c05da14a9b70d0d4fb5c70ea022fe75923455930dfa",
+      "settingsSha256": "4f50ba7261ab83cf3e9527beddcd1e77e09ab9ab1abdb3971f16ab4d90e3f5a6",
+      "t0Sha256": "f24d0de24ab319a87e02e1c88d1ed9944237863a2f8a409b72f638ede93f8e7d",
+      "dlls": {
+        "Agents.Algorithmic.dll": "e4e25f8f0aff079731bdb5646dabb84f31de12ca5edcef4e5e49d2a96a229b16",
+        "Agents.Llm.dll": "b4f24be3191a6a450098b27a5f9c4a0e1e061e1b748b61e8d8c7e559c6ef95ee",
+        "Research.Runner.dll": "6cf264142dcb12f77093b156f105d061baac8d4a66643f57ef3ef9cd279d65d4",
+        "Simulation.Core.dll": "680c308150e60e5d1ccff4514c7d99c48c2c0d5922bcde499e29fc197aaf8eb0",
+        "Simulation.Hosting.dll": "d39305d256a24d0b1c3f473e4eb550924ea510e46d5f728f0e25bf3299b25eea"
+      },
+      "wallSeconds": 49.606,
+      "peakKiB": 432888,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "61e18a57d35fffa8d59b283cc8a9f6c2b0482aac5f5f29abf5793fc08e1f8547",
+        "controllers.json": "21d77c1c6dd3c68b00105399bb4de8857b67b8480c80ab817bca956bf3928b37"
+      },
+      "files": {
+        "commands.jsonl": "37c749525257b8e1d97996d8516a1a9db6a92e7bab61a7b56fd84a289afd6edd",
+        "events.jsonl": "de68dff6c7e43609c6d080b770f4a67eb552abd9db7bcb14d41782ddddb9c497",
+        "controllers.json": "2f28e003f5b70a81723cdd5c031b8d159ad735055dbc9227b3d566b9d0a905f9"
+      }
+    },
+    "HA": {
+      "id": "HA",
+      "commit": "ea64b3d4f90f5dac90a19c6a50a03c1d16bcf0b6",
+      "seed": 3187,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V1",
+        "2": "V1",
+        "3": "V1",
+        "4": "V1",
+        "5": "V1",
+        "6": "V1",
+        "7": "V1"
+      },
+      "runtime": "10.0.12",
+      "configHash": "a7ce4b16280bf282b74aa4a6757a4e730d23d61892bb0f4ceb26b7345dcc3515",
+      "stateHash": "0ee671078aaadff9f67b7818d4e2e69ce89e29f6cb32d1229a3d1703bd43776f",
+      "controllerStateHash": "6b7b0285ea8ea7780862b24d38fd4b71e48ad1da145667f4f5b7a464faf53f13",
+      "diagnosticsSha256": "60abad1fbb15b86b32a8042ec1c4de5cbfa5105d4439480d62da576422e6ee7e",
+      "scenarioSha256": "be63a9448fbce4543e11078e4c70fff744375fea390b392169e3b58f84003eed",
+      "settingsSha256": "e1c2cf2473ee246f9a962312c6f73c685629ddae31f2af7f16648203cf251c35",
+      "t0Sha256": "def18bf71824f34382f5f993ec644efc8c6c404903485877da23685fa2748efc",
+      "dlls": {
+        "Agents.Algorithmic.dll": "7f25e1d8ab850edfac07c46ad872a12d35846b5ae88347493e3a4076e173cac5",
+        "Agents.Llm.dll": "4a7bad8015ff7380e00ad22547a25ac1a9094d675f43fafa920865ba9ed6dd37",
+        "Research.Runner.dll": "fee1f6c32bdc49c75c3a841329a231bfcbc696ebe436a0b8536d51a321cff05f",
+        "Simulation.Core.dll": "7bed586e57232152e4955ef6db649fc034276957022de05d7b69974474b59933",
+        "Simulation.Hosting.dll": "b79f9f2d9ca02b10ce17dfa12eda206f4063e55906b4b27d45301bf5a7071f41"
+      },
+      "wallSeconds": 69.647,
+      "peakKiB": 510932,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "6b6f2d28ec969b36d387f217eb336372fb17514735b39b657e9fb768e8b4e6ba"
+      },
+      "files": {
+        "commands.jsonl": "e5a43ceb58f23bc1e6a94165544186e2461b97caac487d370c7c6acc177c083d",
+        "events.jsonl": "67579db1908e494557d1c6a14709085d1e65e9e8c821dc08e5712936060981a0",
+        "controllers.json": "c99788348681f51c175939a10cbf5e97f5c88c7b11b03a1c0083f003f5b74631"
+      }
+    },
+    "HB": {
+      "id": "HB",
+      "commit": "ea64b3d4f90f5dac90a19c6a50a03c1d16bcf0b6",
+      "seed": 3187,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "a7ce4b16280bf282b74aa4a6757a4e730d23d61892bb0f4ceb26b7345dcc3515",
+      "stateHash": "0449f1072b5b9f6600cbfcc35fca9d445b19ce65f081ff2eb0b2877caab7f1c1",
+      "controllerStateHash": "108579a5b2a1ced6e9b6feadf9a29567010d2f7deb446fb59bacd6b468355987",
+      "diagnosticsSha256": "012b86ce76141a9e1017991ad0940cb148a3a5b66b12fffa9bfb7cf02021e8ab",
+      "scenarioSha256": "be63a9448fbce4543e11078e4c70fff744375fea390b392169e3b58f84003eed",
+      "settingsSha256": "e1c2cf2473ee246f9a962312c6f73c685629ddae31f2af7f16648203cf251c35",
+      "t0Sha256": "def18bf71824f34382f5f993ec644efc8c6c404903485877da23685fa2748efc",
+      "dlls": {
+        "Agents.Algorithmic.dll": "7f25e1d8ab850edfac07c46ad872a12d35846b5ae88347493e3a4076e173cac5",
+        "Agents.Llm.dll": "4a7bad8015ff7380e00ad22547a25ac1a9094d675f43fafa920865ba9ed6dd37",
+        "Research.Runner.dll": "fee1f6c32bdc49c75c3a841329a231bfcbc696ebe436a0b8536d51a321cff05f",
+        "Simulation.Core.dll": "7bed586e57232152e4955ef6db649fc034276957022de05d7b69974474b59933",
+        "Simulation.Hosting.dll": "b79f9f2d9ca02b10ce17dfa12eda206f4063e55906b4b27d45301bf5a7071f41"
+      },
+      "wallSeconds": 67.655,
+      "peakKiB": 483564,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "6b6f2d28ec969b36d387f217eb336372fb17514735b39b657e9fb768e8b4e6ba",
+        "controllers.json": "e9b4069475ea38cb56e2012e7b7ca9a07801f4744118b0029bc6a1c5fea2877b"
+      },
+      "files": {
+        "commands.jsonl": "e08e7fb9d6093fcd5ea12ced90d654fed7daf377681d90456e97d02d7a1ddab6",
+        "events.jsonl": "aaff4a0b7b2c677dff812a0f1b8f672ea011be2be6d8e10318dd77fb8c88fd41",
+        "controllers.json": "cc65e15160b4cdda5431cafba284f8ec0ed99f765a97a16dff65bc40dd66a0f6"
+      }
+    },
+    "HC": {
+      "id": "HC",
+      "commit": "f7ce1febf00c6813d288a49346e4286a9e2c49f7",
+      "seed": 3187,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2C631",
+        "2": "V2C631",
+        "3": "V2C631",
+        "4": "V2C631",
+        "5": "V2C631",
+        "6": "V2C631",
+        "7": "V2C631"
+      },
+      "runtime": "10.0.12",
+      "configHash": "a7ce4b16280bf282b74aa4a6757a4e730d23d61892bb0f4ceb26b7345dcc3515",
+      "stateHash": "bcb1a917bf320b615d396a9b2f20277e2595a9a8abdf265d484497722f9f8f39",
+      "controllerStateHash": "bd36e33390141bbb9a9b100804aca865b1cdfa3ee62ec44d7b1c410337f3eef2",
+      "diagnosticsSha256": "05efc37bd05fd37454181af645f07c218b6401fd2dd4fafd63440f6c2bc37001",
+      "scenarioSha256": "be63a9448fbce4543e11078e4c70fff744375fea390b392169e3b58f84003eed",
+      "settingsSha256": "e1c2cf2473ee246f9a962312c6f73c685629ddae31f2af7f16648203cf251c35",
+      "t0Sha256": "def18bf71824f34382f5f993ec644efc8c6c404903485877da23685fa2748efc",
+      "dlls": {
+        "Agents.Algorithmic.dll": "e4e25f8f0aff079731bdb5646dabb84f31de12ca5edcef4e5e49d2a96a229b16",
+        "Agents.Llm.dll": "b4f24be3191a6a450098b27a5f9c4a0e1e061e1b748b61e8d8c7e559c6ef95ee",
+        "Research.Runner.dll": "6cf264142dcb12f77093b156f105d061baac8d4a66643f57ef3ef9cd279d65d4",
+        "Simulation.Core.dll": "680c308150e60e5d1ccff4514c7d99c48c2c0d5922bcde499e29fc197aaf8eb0",
+        "Simulation.Hosting.dll": "d39305d256a24d0b1c3f473e4eb550924ea510e46d5f728f0e25bf3299b25eea"
+      },
+      "wallSeconds": 51.37,
+      "peakKiB": 435944,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "a94e49c2e6136a5d2d2e67038aa0aed77a46dc6e95b7132c9ce32fb76823668c",
+        "controllers.json": "ed93ad9b645156931b4e2e31ed503b7d88daee63a559befe5e7f6d20b29e659d"
+      },
+      "files": {
+        "commands.jsonl": "e19bc735d57d6f91ef601c85d88d6c02f6579f777da07aab2e26b5790cb9bf1a",
+        "events.jsonl": "b1d9456aa7680e688aa92d8960d9ffe183adb2cb81297fac35cd4e457345d10c",
+        "controllers.json": "3c5f787fbecda37f1f4b5d3ca5089540dc181baf1809f508f768976872347a3b"
+      }
+    },
+    "HF": {
+      "id": "HF",
+      "commit": "ea64b3d4f90f5dac90a19c6a50a03c1d16bcf0b6+F",
+      "seed": 3187,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "a7ce4b16280bf282b74aa4a6757a4e730d23d61892bb0f4ceb26b7345dcc3515",
+      "stateHash": "4744a1bb5e04a567cd840e2cb25f248359ce4ceae5cd3b08a4a1f54be7bbc98d",
+      "controllerStateHash": "4fbf809253ffdfec30c2b024af12d9675670645274a556b1a10fc8fe5a377162",
+      "diagnosticsSha256": "91d64975ce8c2e92439ac3aea5b46ecd7ff4a294133c5dda6b1bc4535c732456",
+      "scenarioSha256": "be63a9448fbce4543e11078e4c70fff744375fea390b392169e3b58f84003eed",
+      "settingsSha256": "e1c2cf2473ee246f9a962312c6f73c685629ddae31f2af7f16648203cf251c35",
+      "t0Sha256": "def18bf71824f34382f5f993ec644efc8c6c404903485877da23685fa2748efc",
+      "dlls": {
+        "Agents.Algorithmic.dll": "63cdd1a302e07d2711cb535e0a6d600f3e0bc9aa3bc6e1fa13b3d2ba362258a1",
+        "Agents.Llm.dll": "51a7a06889e1a913cfdf4e2a93ccbc1696817a0caaafe8ad4850acf086505faa",
+        "Research.Runner.dll": "d33036fb18d86db651b37fbbbfc83ba47e4a27ab3e7074e96b21a0b1a814aaf1",
+        "Simulation.Core.dll": "be9298209adbb0bde71ed4e2e7467a070e733508472d50cdd8dd086dbb4f3c0a",
+        "Simulation.Hosting.dll": "1f44f609db993ad246ac95bfd9d2e6b821f5f2b2914fbd1ed54893b5f5e31253"
+      },
+      "wallSeconds": 63.137,
+      "peakKiB": 484908,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "6b6f2d28ec969b36d387f217eb336372fb17514735b39b657e9fb768e8b4e6ba",
+        "controllers.json": "e9b4069475ea38cb56e2012e7b7ca9a07801f4744118b0029bc6a1c5fea2877b"
+      },
+      "files": {
+        "commands.jsonl": "35f20e9c652ee5c0af45ece7ee57239ee2d5c7aceb68d41055e4bd72c805dbca",
+        "events.jsonl": "d0f67fac370d7813a53a1911be90497399dc10b64f6c7715698fafe11bc5223e",
+        "controllers.json": "5fd4835ed8cde55b8e3e8cef453e62342cbe08fdca92b6dabc111b657cb56ad3"
+      }
+    },
+    "HP": {
+      "id": "HP",
+      "commit": "f7ce1febf00c6813d288a49346e4286a9e2c49f7",
+      "seed": 3187,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2P631",
+        "2": "V2P631",
+        "3": "V2P631",
+        "4": "V2P631",
+        "5": "V2P631",
+        "6": "V2P631",
+        "7": "V2P631"
+      },
+      "runtime": "10.0.12",
+      "configHash": "a7ce4b16280bf282b74aa4a6757a4e730d23d61892bb0f4ceb26b7345dcc3515",
+      "stateHash": "54584fa7cff91fe4244a9635e3357a838f8f3ff87adf6daedef54416a2f235ea",
+      "controllerStateHash": "06edddf06a6eb5e04e008d16ec5760da560544cc2bb6c99d2f7dc5e6b7cf724a",
+      "diagnosticsSha256": "fe695e97b5a8dd74a5a452a46b03d0f27ab0fda43ea4d2ac2aa96fdf4425f864",
+      "scenarioSha256": "be63a9448fbce4543e11078e4c70fff744375fea390b392169e3b58f84003eed",
+      "settingsSha256": "e1c2cf2473ee246f9a962312c6f73c685629ddae31f2af7f16648203cf251c35",
+      "t0Sha256": "def18bf71824f34382f5f993ec644efc8c6c404903485877da23685fa2748efc",
+      "dlls": {
+        "Agents.Algorithmic.dll": "e4e25f8f0aff079731bdb5646dabb84f31de12ca5edcef4e5e49d2a96a229b16",
+        "Agents.Llm.dll": "b4f24be3191a6a450098b27a5f9c4a0e1e061e1b748b61e8d8c7e559c6ef95ee",
+        "Research.Runner.dll": "6cf264142dcb12f77093b156f105d061baac8d4a66643f57ef3ef9cd279d65d4",
+        "Simulation.Core.dll": "680c308150e60e5d1ccff4514c7d99c48c2c0d5922bcde499e29fc197aaf8eb0",
+        "Simulation.Hosting.dll": "d39305d256a24d0b1c3f473e4eb550924ea510e46d5f728f0e25bf3299b25eea"
+      },
+      "wallSeconds": 54.13,
+      "peakKiB": 433428,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "a94e49c2e6136a5d2d2e67038aa0aed77a46dc6e95b7132c9ce32fb76823668c",
+        "controllers.json": "db6c7e2037858b16d18a1e6799b8fd781dff0bf7be63ba641f98212349c90718"
+      },
+      "files": {
+        "commands.jsonl": "f4328bf1a01de30706f26a6de500e560bf78023c375f10b50404a16a94e1080b",
+        "events.jsonl": "494dfa6dee30822965bec225c93294ee9b980145eee6230dce373438c8d9c3d4",
+        "controllers.json": "c24fd1fed160554559a66423f00f5d47f11a89b10d7f9148f28275c2f67924a4"
+      }
+    },
+    "NA": {
+      "id": "NA",
+      "commit": "f7ce1febf00c6813d288a49346e4286a9e2c49f7",
+      "seed": 15259,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V1",
+        "2": "V1",
+        "3": "V1",
+        "4": "V1",
+        "5": "V1",
+        "6": "V1",
+        "7": "V1"
+      },
+      "runtime": "10.0.12",
+      "configHash": "920f004a285346eabeda7387a1a89146518d7a98f986c8ab1719f7eec01dbcdf",
+      "stateHash": "a2f0867a1d686804b254c149c2c7fe458ebc82375d6deb0b7ac12e7055b5034f",
+      "controllerStateHash": "eed1aae7aad56dc3876612a82ed224bf94490d9e1d1665dd836e260dcb845526",
+      "diagnosticsSha256": "a1146de64b7bc5e45f481df1309baec33a3ea50f09040992c00bf90721936315",
+      "scenarioSha256": "2e9aa093d7a2b4cd0da6f682a6a9b6a635204c2ab18e9407207b9bb10488c3f8",
+      "settingsSha256": "5346fe103f7b3bc3d143f3c806b4930ff20c712a14564e1561b449faf4ccfc30",
+      "t0Sha256": "a8ec9ad7943ab47dcb70053fcfd4c3824e87229e6d39f22dd54151c3eb1ff5c4",
+      "dlls": {
+        "Agents.Algorithmic.dll": "e4e25f8f0aff079731bdb5646dabb84f31de12ca5edcef4e5e49d2a96a229b16",
+        "Agents.Llm.dll": "b4f24be3191a6a450098b27a5f9c4a0e1e061e1b748b61e8d8c7e559c6ef95ee",
+        "Research.Runner.dll": "6cf264142dcb12f77093b156f105d061baac8d4a66643f57ef3ef9cd279d65d4",
+        "Simulation.Core.dll": "680c308150e60e5d1ccff4514c7d99c48c2c0d5922bcde499e29fc197aaf8eb0",
+        "Simulation.Hosting.dll": "d39305d256a24d0b1c3f473e4eb550924ea510e46d5f728f0e25bf3299b25eea"
+      },
+      "wallSeconds": 73.179,
+      "peakKiB": 486964,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "4c2e886afa65d01c50b79adff1bf6f086dbd59706c7d88a9030a8ad99114d814"
+      },
+      "files": {
+        "commands.jsonl": "5689d08ce39a028b03ab772c2f0d6cb29f66e7851578dcb310bd95bbdf9f9e0a",
+        "events.jsonl": "7193da96fcbf83af8c36a07b7b3e25acbeafe0b5d8a2fd889de84a031952b4dd",
+        "controllers.json": "a6dd4d6600d00c4e6e0b1b8f7e570fb60c8acde68135abeb6e34c32c4f5b1f4e"
+      }
+    },
+    "NB": {
+      "id": "NB",
+      "commit": "f7ce1febf00c6813d288a49346e4286a9e2c49f7",
+      "seed": 15259,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "920f004a285346eabeda7387a1a89146518d7a98f986c8ab1719f7eec01dbcdf",
+      "stateHash": "a25631e1e403fc1ee82e58aac54c0ac17a7f40ea676bca747c7022ac140bccc9",
+      "controllerStateHash": "910c147b0a5035a0d6e67b739805ec597dddae639ea551db4ce537818389ebae",
+      "diagnosticsSha256": "2e99f1ca40c334c5e4c4b29fdc435a18f7866a5764710e3e517af3f746074055",
+      "scenarioSha256": "2e9aa093d7a2b4cd0da6f682a6a9b6a635204c2ab18e9407207b9bb10488c3f8",
+      "settingsSha256": "5346fe103f7b3bc3d143f3c806b4930ff20c712a14564e1561b449faf4ccfc30",
+      "t0Sha256": "a8ec9ad7943ab47dcb70053fcfd4c3824e87229e6d39f22dd54151c3eb1ff5c4",
+      "dlls": {
+        "Agents.Algorithmic.dll": "e4e25f8f0aff079731bdb5646dabb84f31de12ca5edcef4e5e49d2a96a229b16",
+        "Agents.Llm.dll": "b4f24be3191a6a450098b27a5f9c4a0e1e061e1b748b61e8d8c7e559c6ef95ee",
+        "Research.Runner.dll": "6cf264142dcb12f77093b156f105d061baac8d4a66643f57ef3ef9cd279d65d4",
+        "Simulation.Core.dll": "680c308150e60e5d1ccff4514c7d99c48c2c0d5922bcde499e29fc197aaf8eb0",
+        "Simulation.Hosting.dll": "d39305d256a24d0b1c3f473e4eb550924ea510e46d5f728f0e25bf3299b25eea"
+      },
+      "wallSeconds": 60.627,
+      "peakKiB": 482516,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "4c2e886afa65d01c50b79adff1bf6f086dbd59706c7d88a9030a8ad99114d814",
+        "controllers.json": "dbee4fab808c77fae5ac56cd7b99b656c0cc41a8d0e24b6b2b344f26d2820d9c"
+      },
+      "files": {
+        "commands.jsonl": "f5c2fcadd74cced0f059b2796259bef69275e2fcb6abf30962e3797405b3fac2",
+        "events.jsonl": "c1d36e2f982e142ad52048ce4046d45fc1a5e71096c3840546174cf847c2c44f",
+        "controllers.json": "803aa77f673748e0ff05b9b81a834a8ffdd379cc648ff47f7f42d1857e2f9bc1"
+      }
+    },
+    "NC": {
+      "id": "NC",
+      "commit": "f7ce1febf00c6813d288a49346e4286a9e2c49f7",
+      "seed": 15259,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2C631",
+        "2": "V2C631",
+        "3": "V2C631",
+        "4": "V2C631",
+        "5": "V2C631",
+        "6": "V2C631",
+        "7": "V2C631"
+      },
+      "runtime": "10.0.12",
+      "configHash": "920f004a285346eabeda7387a1a89146518d7a98f986c8ab1719f7eec01dbcdf",
+      "stateHash": "4952a72018b44cc6178737171b054fb450738a82e1d6160ef07965c30258c735",
+      "controllerStateHash": "fb99949792de9924872a4a8e0ac7bf48e8b019f2220f0a575985bf03bf7554c7",
+      "diagnosticsSha256": "24901f9b55ba05664eb3c43e96ac6a7597dad6cb161fdc5b112a55028c76d693",
+      "scenarioSha256": "2e9aa093d7a2b4cd0da6f682a6a9b6a635204c2ab18e9407207b9bb10488c3f8",
+      "settingsSha256": "5346fe103f7b3bc3d143f3c806b4930ff20c712a14564e1561b449faf4ccfc30",
+      "t0Sha256": "a8ec9ad7943ab47dcb70053fcfd4c3824e87229e6d39f22dd54151c3eb1ff5c4",
+      "dlls": {
+        "Agents.Algorithmic.dll": "e4e25f8f0aff079731bdb5646dabb84f31de12ca5edcef4e5e49d2a96a229b16",
+        "Agents.Llm.dll": "b4f24be3191a6a450098b27a5f9c4a0e1e061e1b748b61e8d8c7e559c6ef95ee",
+        "Research.Runner.dll": "6cf264142dcb12f77093b156f105d061baac8d4a66643f57ef3ef9cd279d65d4",
+        "Simulation.Core.dll": "680c308150e60e5d1ccff4514c7d99c48c2c0d5922bcde499e29fc197aaf8eb0",
+        "Simulation.Hosting.dll": "d39305d256a24d0b1c3f473e4eb550924ea510e46d5f728f0e25bf3299b25eea"
+      },
+      "wallSeconds": 59.243,
+      "peakKiB": 421380,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "4c2e886afa65d01c50b79adff1bf6f086dbd59706c7d88a9030a8ad99114d814",
+        "controllers.json": "ed93ad9b645156931b4e2e31ed503b7d88daee63a559befe5e7f6d20b29e659d"
+      },
+      "files": {
+        "commands.jsonl": "cb2e2a6e0d221e09b8fc39a8ade1b98de5143486928b8f7474466c34e303bb91",
+        "events.jsonl": "33f029d0750099cf312cab109d11628209b5b0b3c4fdc431ae1f30bae6069461",
+        "controllers.json": "f2adb4bc4192a0da223de46557a4bd24e5dc4670418e719e71b9ac489ba0a664"
+      }
+    },
+    "NF": {
+      "id": "NF",
+      "commit": "ea64b3d4f90f5dac90a19c6a50a03c1d16bcf0b6+F",
+      "seed": 15259,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "920f004a285346eabeda7387a1a89146518d7a98f986c8ab1719f7eec01dbcdf",
+      "stateHash": "2c8e5a35524361ebfcdb51b62a8c40517c39e8fa8d6bc0b8d8485d892ac667a1",
+      "controllerStateHash": "1861a15723ad9d9b8a679492284fd3665b5eff7c211b186ae2a466909a5a1b1d",
+      "diagnosticsSha256": "1c89764b478f6a2e7745630de1183598f2668a02956b289d3fe2ab1a4be511b9",
+      "scenarioSha256": "2e9aa093d7a2b4cd0da6f682a6a9b6a635204c2ab18e9407207b9bb10488c3f8",
+      "settingsSha256": "5346fe103f7b3bc3d143f3c806b4930ff20c712a14564e1561b449faf4ccfc30",
+      "t0Sha256": "a8ec9ad7943ab47dcb70053fcfd4c3824e87229e6d39f22dd54151c3eb1ff5c4",
+      "dlls": {
+        "Agents.Algorithmic.dll": "63cdd1a302e07d2711cb535e0a6d600f3e0bc9aa3bc6e1fa13b3d2ba362258a1",
+        "Agents.Llm.dll": "51a7a06889e1a913cfdf4e2a93ccbc1696817a0caaafe8ad4850acf086505faa",
+        "Research.Runner.dll": "d33036fb18d86db651b37fbbbfc83ba47e4a27ab3e7074e96b21a0b1a814aaf1",
+        "Simulation.Core.dll": "be9298209adbb0bde71ed4e2e7467a070e733508472d50cdd8dd086dbb4f3c0a",
+        "Simulation.Hosting.dll": "1f44f609db993ad246ac95bfd9d2e6b821f5f2b2914fbd1ed54893b5f5e31253"
+      },
+      "wallSeconds": 59.667,
+      "peakKiB": 420044,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "4c2e886afa65d01c50b79adff1bf6f086dbd59706c7d88a9030a8ad99114d814",
+        "controllers.json": "dbee4fab808c77fae5ac56cd7b99b656c0cc41a8d0e24b6b2b344f26d2820d9c"
+      },
+      "files": {
+        "commands.jsonl": "7ea7533814c0a83a004ac2a2ffdc4faa3accde974518eeb60bc46e5942ed0ea6",
+        "events.jsonl": "f7d93dfa5d9a235d665373d1f170f4b97d4967f67ae744c910d652e905cac158",
+        "controllers.json": "198ddc9199d8f695f7427a08fff0fd5aac4e677cf981a763322f5706e5c52a17"
+      }
+    },
+    "NP": {
+      "id": "NP",
+      "commit": "f7ce1febf00c6813d288a49346e4286a9e2c49f7",
+      "seed": 15259,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2P631",
+        "2": "V2P631",
+        "3": "V2P631",
+        "4": "V2P631",
+        "5": "V2P631",
+        "6": "V2P631",
+        "7": "V2P631"
+      },
+      "runtime": "10.0.12",
+      "configHash": "920f004a285346eabeda7387a1a89146518d7a98f986c8ab1719f7eec01dbcdf",
+      "stateHash": "f4015a38663d3ab9501dd2f237529982ee929b61060ef8838136946c4ded7dc9",
+      "controllerStateHash": "c1766bf8f2ed81b49f17f49afe143ab023212a30d68da31bdf51780a5f4eed41",
+      "diagnosticsSha256": "745dd5742884c6382733bcd80561adc66c0871163425f4621bb5a05f867cbc76",
+      "scenarioSha256": "2e9aa093d7a2b4cd0da6f682a6a9b6a635204c2ab18e9407207b9bb10488c3f8",
+      "settingsSha256": "5346fe103f7b3bc3d143f3c806b4930ff20c712a14564e1561b449faf4ccfc30",
+      "t0Sha256": "a8ec9ad7943ab47dcb70053fcfd4c3824e87229e6d39f22dd54151c3eb1ff5c4",
+      "dlls": {
+        "Agents.Algorithmic.dll": "e4e25f8f0aff079731bdb5646dabb84f31de12ca5edcef4e5e49d2a96a229b16",
+        "Agents.Llm.dll": "b4f24be3191a6a450098b27a5f9c4a0e1e061e1b748b61e8d8c7e559c6ef95ee",
+        "Research.Runner.dll": "6cf264142dcb12f77093b156f105d061baac8d4a66643f57ef3ef9cd279d65d4",
+        "Simulation.Core.dll": "680c308150e60e5d1ccff4514c7d99c48c2c0d5922bcde499e29fc197aaf8eb0",
+        "Simulation.Hosting.dll": "d39305d256a24d0b1c3f473e4eb550924ea510e46d5f728f0e25bf3299b25eea"
+      },
+      "wallSeconds": 52.357,
+      "peakKiB": 428304,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "4c2e886afa65d01c50b79adff1bf6f086dbd59706c7d88a9030a8ad99114d814",
+        "controllers.json": "db6c7e2037858b16d18a1e6799b8fd781dff0bf7be63ba641f98212349c90718"
+      },
+      "files": {
+        "commands.jsonl": "39d17e2701320b93bad85c1194992eac6cc032ff34e2accd2daec2d51941528d",
+        "events.jsonl": "f91e3831ea0d916af498ae624cebb0f3d65b353242c9c067ab5938822083462e",
+        "controllers.json": "c5a899e1935d4d27bfb9faa2a366bee71e670961f976090bf8ca644e4632d2f1"
+      }
+    },
+    "T1": {
+      "id": "T1",
+      "commit": "52f886e99dbb301a6a210056840d15d6205d14a0+isolate1",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2C631",
+        "2": "V2C631",
+        "3": "V2C631",
+        "4": "V2C631",
+        "5": "V2C631",
+        "6": "V2C631",
+        "7": "V2C631"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "80100b98261533d383e2ab9987d5b85618f4b9fb6b90d0119a726c78bdca105d",
+      "controllerStateHash": "945f3f1a297939dcc7a93ae9811ec6d5f3c7178669e53024def7a8993ba83e27",
+      "diagnosticsSha256": "443701310a68f47711b8b751defb104c2fa1a75ca0104dd38ccc813c261b1b03",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "b70dce2e5d3cae6d6aaa426dcc1f753dfb90b12fb653a9abb4d4bb081b491920",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "cb201079b207e877acfd7e11bb8ac74d8bf8d318609ebe20c0655342164b37c1",
+        "Agents.Llm.dll": "e73ff722015f12ffd8c175981f77d13b300769245e2e44d812301573777fd5e4",
+        "Research.Runner.dll": "b5ba788a1d943133c6c64675b7af9d58a342fec921ffa163b87cf16ae1991592",
+        "Simulation.Core.dll": "440745f2bba163479145d6086f5f14fb3312d20e3ced9ed7467d277a9693a2f6",
+        "Simulation.Hosting.dll": "01d4d380534ad30753c297e535555f6502d830ea8e71e97aca4dfa96f9c5b95b"
+      },
+      "wallSeconds": 59.87,
+      "peakKiB": 499384,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "6eec136940a6bdc8d65e2c5bcc285eb72e693a297901afb3345164e139b943ea",
+        "controllers.json": "ed93ad9b645156931b4e2e31ed503b7d88daee63a559befe5e7f6d20b29e659d"
+      },
+      "files": {
+        "commands.jsonl": "e8b341de25447632fbb937ebffaaa1bff1278445bcd40403c5200be79a29aafb",
+        "events.jsonl": "ec097ac128175f4f51548b34908372ab447b52a2b41e12cb966bbf62537ec5cf",
+        "controllers.json": "24fcff74cab6d3914703c77f1a0cb5c4e9152786541b07c219fe070f4210faf7"
+      }
+    },
+    "T2": {
+      "id": "T2",
+      "commit": "52f886e99dbb301a6a210056840d15d6205d14a0+isolate2",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "ce2719dfbc0a3219d34fd30bb7fe0e0b731bf7b0984f91f8f96684fd0bbb9fca",
+      "controllerStateHash": "7183086dbc094ec5e6bbd6acdaf5bf8df640311f9c058ced2e40278eafe380d5",
+      "diagnosticsSha256": "eb3a314febbcae8a32ce46d1a126654b9a2f0c9f0a82f65668204c82a5fe3580",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "b70dce2e5d3cae6d6aaa426dcc1f753dfb90b12fb653a9abb4d4bb081b491920",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "cb201079b207e877acfd7e11bb8ac74d8bf8d318609ebe20c0655342164b37c1",
+        "Agents.Llm.dll": "e73ff722015f12ffd8c175981f77d13b300769245e2e44d812301573777fd5e4",
+        "Research.Runner.dll": "b5ba788a1d943133c6c64675b7af9d58a342fec921ffa163b87cf16ae1991592",
+        "Simulation.Core.dll": "440745f2bba163479145d6086f5f14fb3312d20e3ced9ed7467d277a9693a2f6",
+        "Simulation.Hosting.dll": "01d4d380534ad30753c297e535555f6502d830ea8e71e97aca4dfa96f9c5b95b"
+      },
+      "wallSeconds": 52.865,
+      "peakKiB": 425340,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "6eec136940a6bdc8d65e2c5bcc285eb72e693a297901afb3345164e139b943ea",
+        "controllers.json": "dbee4fab808c77fae5ac56cd7b99b656c0cc41a8d0e24b6b2b344f26d2820d9c"
+      },
+      "files": {
+        "commands.jsonl": "9559716f6bfea927a97510e8ba8368b5fbe46929d8483172e4b9cb1aad50d059",
+        "events.jsonl": "cf12f51d5bb97208779e58cafcc4e13e0fe14836bb90b751cd14ac62fd0012be",
+        "controllers.json": "c8a7c6c2c0487528ee6b17dc1eb018392e122eb4265394485ea6042da235b8a1"
+      }
+    },
+    "T3": {
+      "id": "T3",
+      "commit": "52f886e99dbb301a6a210056840d15d6205d14a0+isolate3",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "04ce2f9f9ec1665cfbe6a8c5e6f521ba33f2d513292e424591d9a542c5823979",
+      "controllerStateHash": "d692ed8c5dfeb8edc921de9d3c6906c83617e0f1bcd593fd7dae94b97b8084b6",
+      "diagnosticsSha256": "3484611c74141b522550beae2355f11c0be5132fc3a2994021da237237bfe8da",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "b70dce2e5d3cae6d6aaa426dcc1f753dfb90b12fb653a9abb4d4bb081b491920",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "cb201079b207e877acfd7e11bb8ac74d8bf8d318609ebe20c0655342164b37c1",
+        "Agents.Llm.dll": "e73ff722015f12ffd8c175981f77d13b300769245e2e44d812301573777fd5e4",
+        "Research.Runner.dll": "b5ba788a1d943133c6c64675b7af9d58a342fec921ffa163b87cf16ae1991592",
+        "Simulation.Core.dll": "440745f2bba163479145d6086f5f14fb3312d20e3ced9ed7467d277a9693a2f6",
+        "Simulation.Hosting.dll": "01d4d380534ad30753c297e535555f6502d830ea8e71e97aca4dfa96f9c5b95b"
+      },
+      "wallSeconds": 53.894,
+      "peakKiB": 419672,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "6eec136940a6bdc8d65e2c5bcc285eb72e693a297901afb3345164e139b943ea",
+        "controllers.json": "dbee4fab808c77fae5ac56cd7b99b656c0cc41a8d0e24b6b2b344f26d2820d9c"
+      },
+      "files": {
+        "commands.jsonl": "bcecdc7b2afdfaa3d86b1ba7370259e96faa962e25f7c363cade5693c0fc8f75",
+        "events.jsonl": "0228e96532e1fd3b68f681e9ad57113dbd30897b717c22626c7b1afc9e79df8a",
+        "controllers.json": "0f3cb3ae0505b013196ab4a545e4b0461c28bbf3bbb1d70af78f77eb3f7bf43e"
+      }
+    },
+    "T4": {
+      "id": "T4",
+      "commit": "52f886e99dbb301a6a210056840d15d6205d14a0+isolate4",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2P631",
+        "2": "V2P631",
+        "3": "V2P631",
+        "4": "V2P631",
+        "5": "V2P631",
+        "6": "V2P631",
+        "7": "V2P631"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "c1141937a4e858ed86ab4ffc041727af3bcc8df449bdfb98b50861c67f8ad083",
+      "controllerStateHash": "d6d888bed0ae99a38b1c48f530575fd941b261595535f77c388c97dca2ca9e5f",
+      "diagnosticsSha256": "448e5e1c968aabeab77f866f0690998e65cbf171ce67d68b4df9928f746c0855",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "b70dce2e5d3cae6d6aaa426dcc1f753dfb90b12fb653a9abb4d4bb081b491920",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "cb201079b207e877acfd7e11bb8ac74d8bf8d318609ebe20c0655342164b37c1",
+        "Agents.Llm.dll": "e73ff722015f12ffd8c175981f77d13b300769245e2e44d812301573777fd5e4",
+        "Research.Runner.dll": "b5ba788a1d943133c6c64675b7af9d58a342fec921ffa163b87cf16ae1991592",
+        "Simulation.Core.dll": "440745f2bba163479145d6086f5f14fb3312d20e3ced9ed7467d277a9693a2f6",
+        "Simulation.Hosting.dll": "01d4d380534ad30753c297e535555f6502d830ea8e71e97aca4dfa96f9c5b95b"
+      },
+      "wallSeconds": 62.912,
+      "peakKiB": 502296,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "6eec136940a6bdc8d65e2c5bcc285eb72e693a297901afb3345164e139b943ea",
+        "controllers.json": "db6c7e2037858b16d18a1e6799b8fd781dff0bf7be63ba641f98212349c90718"
+      },
+      "files": {
+        "commands.jsonl": "ae8f23d36610c7727b2c5731bf4a183b30c474cfb85e9aca7e65dcc229f8f138",
+        "events.jsonl": "5118c116d9ad60607d8d2f231c97cbe7de00fc0d55399769f7918167991b0c45",
+        "controllers.json": "704825fae28219f30b45e91657a5b232a3d5b2ed775120d734fc20c281845e53"
+      }
+    },
+    "T5": {
+      "id": "T5",
+      "commit": "52f886e99dbb301a6a210056840d15d6205d14a0+isolate5",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2C631",
+        "2": "V2C631",
+        "3": "V2C631",
+        "4": "V2C631",
+        "5": "V2C631",
+        "6": "V2C631",
+        "7": "V2C631"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "04ce2f9f9ec1665cfbe6a8c5e6f521ba33f2d513292e424591d9a542c5823979",
+      "controllerStateHash": "3008d74347b87ab857a26ebf67cf80145ecec61b631e03f8c72a60f9a6a6412f",
+      "diagnosticsSha256": "3484611c74141b522550beae2355f11c0be5132fc3a2994021da237237bfe8da",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "b70dce2e5d3cae6d6aaa426dcc1f753dfb90b12fb653a9abb4d4bb081b491920",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "cb201079b207e877acfd7e11bb8ac74d8bf8d318609ebe20c0655342164b37c1",
+        "Agents.Llm.dll": "e73ff722015f12ffd8c175981f77d13b300769245e2e44d812301573777fd5e4",
+        "Research.Runner.dll": "b5ba788a1d943133c6c64675b7af9d58a342fec921ffa163b87cf16ae1991592",
+        "Simulation.Core.dll": "440745f2bba163479145d6086f5f14fb3312d20e3ced9ed7467d277a9693a2f6",
+        "Simulation.Hosting.dll": "01d4d380534ad30753c297e535555f6502d830ea8e71e97aca4dfa96f9c5b95b"
+      },
+      "wallSeconds": 54.126,
+      "peakKiB": 417296,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "6eec136940a6bdc8d65e2c5bcc285eb72e693a297901afb3345164e139b943ea",
+        "controllers.json": "ed93ad9b645156931b4e2e31ed503b7d88daee63a559befe5e7f6d20b29e659d"
+      },
+      "files": {
+        "commands.jsonl": "bcecdc7b2afdfaa3d86b1ba7370259e96faa962e25f7c363cade5693c0fc8f75",
+        "events.jsonl": "0228e96532e1fd3b68f681e9ad57113dbd30897b717c22626c7b1afc9e79df8a",
+        "controllers.json": "eabe92fba686808eb48342933bec12e9a5bd5793aa61a6597dea4ad92cd5b128"
+      }
+    },
+    "TE": {
+      "id": "TE",
+      "commit": "1de8cc7f78f0283466883c9f8a9339ae7630625e",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2E6311",
+        "2": "V2E6311",
+        "3": "V2E6311",
+        "4": "V2E6311",
+        "5": "V2E6311",
+        "6": "V2E6311",
+        "7": "V2E6311"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "c795f927fa8bffa86ac34f46922f060f5d97535a235360f9428dadbc73c57ffe",
+      "controllerStateHash": "3ae9ad384cfbed0816ad7d7b1ad797200c5d2d688d06fb53ec4a37b30e9c38a2",
+      "diagnosticsSha256": "33babea0eb02e1d6f72bc2c3dac9074e7bb9f99b1f54c0d22654bba8a2a9f89a",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "b70dce2e5d3cae6d6aaa426dcc1f753dfb90b12fb653a9abb4d4bb081b491920",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "f73212b03a9c4bf86da4cb0e1131927b3167ee63febe91def337bf061157b9de",
+        "Agents.Llm.dll": "66651708554035b5f0c76501b78e85ce9a7975526dd483a3336ca1b61dc65dad",
+        "Research.Runner.dll": "046f66c95fe12239ffd43a1360f75afd6ab54dc640c82a564d440c67d8c6438c",
+        "Simulation.Core.dll": "f5806703c6b9c473e25b103578cf1592859fa6d77042913b386bae780dd62bd1",
+        "Simulation.Hosting.dll": "cb9c41302ac20e734ecab013979098cada93560be11c07181b3d85b5fc896be8"
+      },
+      "wallSeconds": 61.622,
+      "peakKiB": 492560,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "6eec136940a6bdc8d65e2c5bcc285eb72e693a297901afb3345164e139b943ea",
+        "controllers.json": "707f81e58c592b46cc8e1b5e12afbc0a83fd5dc05f5505604f4679dbcb7d67bf"
+      },
+      "files": {
+        "commands.jsonl": "8268c95c1919b3b00d710f7e2b69da547bad4ee30aa1ecf1729903506768049c",
+        "events.jsonl": "e0dd2e4c6cfe2727a321a000824bb69f4d2e071ef612d430cfbd504f3ba2d6b9",
+        "controllers.json": "e1169f13ca058f1fac3ef90ab422db57e7d9e36e11de8b1c193708ffe16d15fb"
+      }
+    },
+    "TR": {
+      "id": "TR",
+      "commit": "b990ccc8f08c3cc46e0496a6ba611de3fcf0ef4f",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2F6311",
+        "2": "V2F6311",
+        "3": "V2F6311",
+        "4": "V2F6311",
+        "5": "V2F6311",
+        "6": "V2F6311",
+        "7": "V2F6311"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "05a18b2452c429ef8e6365f6f63268300277de124929e503b30819e8b26feb41",
+      "controllerStateHash": "857fab0df424975073ff8b41683b815573eb7b4c6073b6116ff2a43131b27ba0",
+      "diagnosticsSha256": "8b3bb882c6f6fdb2e8c91ef04064087dc7a614dfa29f014d45ffa792f00a415c",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "b70dce2e5d3cae6d6aaa426dcc1f753dfb90b12fb653a9abb4d4bb081b491920",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "b9bb6d3146c6c519b69123fffab31a939df4faf3c756d0333a278306785ff091",
+        "Agents.Llm.dll": "d3296d88f97dcc34d23b7dcbaa6dfd920886422eacbc1d42ec6be67808ef9924",
+        "Research.Runner.dll": "1d907c85aea704b214769205ef0bb4b2e0ee7fb10919a568941affb2b59b346d",
+        "Simulation.Core.dll": "4c3fa60ab8f482be5a1d0c8004d70790f266caf02ee984432b194712d532d719",
+        "Simulation.Hosting.dll": "92ca9a4d9b75383a6ab2f162ab6fd3df385ffe81c6d86dbb5e91b7e96555a4a3"
+      },
+      "wallSeconds": 66.154,
+      "peakKiB": 500208,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "6eec136940a6bdc8d65e2c5bcc285eb72e693a297901afb3345164e139b943ea",
+        "controllers.json": "d1c3de9f2043807805c32b2619cb9171d6a2095f5bffac350566dc7ab5bfe564"
+      },
+      "files": {
+        "commands.jsonl": "8bac9d9e7bf4daf287f41e2d88ce147b03308329a1a5a9e3216083b97675ea22",
+        "events.jsonl": "c6f68cb2b6a7681137ccc9da09b8e636ba63ca657f803d0868baeec5fe056d68",
+        "controllers.json": "641985b82ae4995e8a174211dd43987d11a28342c1cf533c1c3df0a222a05666"
+      }
+    },
+    "TQ": {
+      "id": "TQ",
+      "commit": "62f19348816172710de937e145b2046b099e9eb3",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2R6311",
+        "2": "V2R6311",
+        "3": "V2R6311",
+        "4": "V2R6311",
+        "5": "V2R6311",
+        "6": "V2R6311",
+        "7": "V2R6311"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "6c9e0e1985a080d4dfcba9178a8b7c1902606c58e253ede5dcf9669d53f8312f",
+      "controllerStateHash": "b6f4e38ccd0820774be954e9f885ccc38342d5b5a8291c933f754f678504dd46",
+      "diagnosticsSha256": "3e5e120c8f47ba8952fc668823ea1910465805265cab7a894e74480623f78e5f",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "b70dce2e5d3cae6d6aaa426dcc1f753dfb90b12fb653a9abb4d4bb081b491920",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "614cb534e986a8322b62dfc03428b629405c24b4df2a5edde1563924ef149c44",
+        "Agents.Llm.dll": "1faa9a2e4e819a531ba20e809ade46d943093882e7af1045d3eb1749bd165131",
+        "Research.Runner.dll": "b12613205d82c16b03203df7dbd2af2085b0389e02afac1ef5db8dc307e00a10",
+        "Simulation.Core.dll": "deccc4f161de1d160921dc3a00c1427c37ef41785fb317877e26414058ae98c7",
+        "Simulation.Hosting.dll": "feb203703188eba284fa58d8e9373024f041c8a46ae7face690f73c0a26efe0f"
+      },
+      "wallSeconds": 64.121,
+      "peakKiB": 498860,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "6eec136940a6bdc8d65e2c5bcc285eb72e693a297901afb3345164e139b943ea",
+        "controllers.json": "2560c043e2d5a76450accbfe423da7a96acdc5cb640e082ff46dda2b19b5d242"
+      },
+      "files": {
+        "commands.jsonl": "b142c33e81747e169fa92030e57c362c5dc4d544d4849f82d5af4620c2dd5717",
+        "events.jsonl": "bf497bf268e539c57c0c8c623f943f19d25a3ea3e7df17f7af647a1a66ee2aac",
+        "controllers.json": "feaef411cf0ecec922f0e0a983d764c1f63ba3add80d5b34b43e66c4191688de"
+      }
+    },
+    "TX": {
+      "id": "TX",
+      "commit": "b990ccc8f08c3cc46e0496a6ba611de3fcf0ef4f",
+      "seed": 42,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2R6311",
+        "2": "V2R6311",
+        "3": "V2R6311",
+        "4": "V2R6311",
+        "5": "V2R6311",
+        "6": "V2R6311",
+        "7": "V2R6311"
+      },
+      "runtime": "10.0.12",
+      "configHash": "decd8b06f5c28228580a79b66c70bac186b53ecee190c9dd2425e3d383dcd738",
+      "stateHash": "6c9e0e1985a080d4dfcba9178a8b7c1902606c58e253ede5dcf9669d53f8312f",
+      "controllerStateHash": "f1caf3f08618c4b603377bd1a826c12b2843157f498dd54d419deb47dc7bf071",
+      "diagnosticsSha256": "3e5e120c8f47ba8952fc668823ea1910465805265cab7a894e74480623f78e5f",
+      "scenarioSha256": "85a874431cccfefa56c017c9cf3d90a02197e460ae3cd2522bdecfcb5cf68e8e",
+      "settingsSha256": "b70dce2e5d3cae6d6aaa426dcc1f753dfb90b12fb653a9abb4d4bb081b491920",
+      "t0Sha256": "fc5d74ca2fddb32097b8de26d5dae6e7362307a327455939aa87eb4954edb423",
+      "dlls": {
+        "Agents.Algorithmic.dll": "b9bb6d3146c6c519b69123fffab31a939df4faf3c756d0333a278306785ff091",
+        "Agents.Llm.dll": "d3296d88f97dcc34d23b7dcbaa6dfd920886422eacbc1d42ec6be67808ef9924",
+        "Research.Runner.dll": "1d907c85aea704b214769205ef0bb4b2e0ee7fb10919a568941affb2b59b346d",
+        "Simulation.Core.dll": "4c3fa60ab8f482be5a1d0c8004d70790f266caf02ee984432b194712d532d719",
+        "Simulation.Hosting.dll": "92ca9a4d9b75383a6ab2f162ab6fd3df385ffe81c6d86dbb5e91b7e96555a4a3"
+      },
+      "wallSeconds": 65.129,
+      "peakKiB": 500520,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "6eec136940a6bdc8d65e2c5bcc285eb72e693a297901afb3345164e139b943ea",
+        "controllers.json": "2560c043e2d5a76450accbfe423da7a96acdc5cb640e082ff46dda2b19b5d242"
+      },
+      "files": {
+        "commands.jsonl": "b142c33e81747e169fa92030e57c362c5dc4d544d4849f82d5af4620c2dd5717",
+        "events.jsonl": "bf497bf268e539c57c0c8c623f943f19d25a3ea3e7df17f7af647a1a66ee2aac",
+        "controllers.json": "27d0abe70fb8781a70faf2783defdc82ea1061fd99d150ca6d1cd2ba9fcfa76d"
+      }
+    },
+    "UX": {
+      "id": "UX",
+      "commit": "62f19348816172710de937e145b2046b099e9eb3",
+      "seed": 100,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2R6311",
+        "2": "V2R6311",
+        "3": "V2R6311",
+        "4": "V2R6311",
+        "5": "V2R6311",
+        "6": "V2R6311"
+      },
+      "runtime": "10.0.12",
+      "configHash": "8ce80745ac553b46146d4cd44b338829f3f8228fa4ceaf62dd9425b80de32e0a",
+      "stateHash": "640be214682021e7e09dede39a8d94b29ed3bdf731182217254ea2592b35d080",
+      "controllerStateHash": "2e5c48a2dd3c4b2422696aed8577bd134f0f7dbbdf607b098927f1a537a21784",
+      "diagnosticsSha256": "9638bc59fefbc7407540e2667fd857ee0283ab700751d7510b108cff51b1a9f9",
+      "scenarioSha256": "17560135bd16166865e29c05da14a9b70d0d4fb5c70ea022fe75923455930dfa",
+      "settingsSha256": "4f50ba7261ab83cf3e9527beddcd1e77e09ab9ab1abdb3971f16ab4d90e3f5a6",
+      "t0Sha256": "f24d0de24ab319a87e02e1c88d1ed9944237863a2f8a409b72f638ede93f8e7d",
+      "dlls": {
+        "Agents.Algorithmic.dll": "614cb534e986a8322b62dfc03428b629405c24b4df2a5edde1563924ef149c44",
+        "Agents.Llm.dll": "1faa9a2e4e819a531ba20e809ade46d943093882e7af1045d3eb1749bd165131",
+        "Research.Runner.dll": "b12613205d82c16b03203df7dbd2af2085b0389e02afac1ef5db8dc307e00a10",
+        "Simulation.Core.dll": "deccc4f161de1d160921dc3a00c1427c37ef41785fb317877e26414058ae98c7",
+        "Simulation.Hosting.dll": "feb203703188eba284fa58d8e9373024f041c8a46ae7face690f73c0a26efe0f"
+      },
+      "wallSeconds": 56.36,
+      "peakKiB": 466092,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "61e18a57d35fffa8d59b283cc8a9f6c2b0482aac5f5f29abf5793fc08e1f8547",
+        "controllers.json": "0c8fd40c3742ecaadacdd586b6045bed5a630e3a3a814f2dcd2c06b14cdc3807"
+      },
+      "files": {
+        "commands.jsonl": "9e0c1debcc5489a548468ff8e785e493d0ab76d6ebcb1cec1d59b964321e7dd4",
+        "events.jsonl": "afa53d6d5379f998f1d9a67b0c108ae8ccebee658daa088e1139fd8fe24ef90b",
+        "controllers.json": "01dc778702a95f6e415c2c6e4886143781a8045a456bb14cb4e80aa39399ba63"
+      }
+    },
+    "HX": {
+      "id": "HX",
+      "commit": "62f19348816172710de937e145b2046b099e9eb3",
+      "seed": 3187,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2R6311",
+        "2": "V2R6311",
+        "3": "V2R6311",
+        "4": "V2R6311",
+        "5": "V2R6311",
+        "6": "V2R6311",
+        "7": "V2R6311"
+      },
+      "runtime": "10.0.12",
+      "configHash": "a7ce4b16280bf282b74aa4a6757a4e730d23d61892bb0f4ceb26b7345dcc3515",
+      "stateHash": "e1d8c517d564f865793723c18f55a8128a28a048e21a64956c93a601e67ab44c",
+      "controllerStateHash": "7509d4185f478d5f49c6fd6e347a02e7e85cf930a1de844f354d0d07c80c62ef",
+      "diagnosticsSha256": "6010b38e7029117f6b4b23cb03914c9233c580545ef2899e29d93d4e6e89679b",
+      "scenarioSha256": "be63a9448fbce4543e11078e4c70fff744375fea390b392169e3b58f84003eed",
+      "settingsSha256": "e1c2cf2473ee246f9a962312c6f73c685629ddae31f2af7f16648203cf251c35",
+      "t0Sha256": "def18bf71824f34382f5f993ec644efc8c6c404903485877da23685fa2748efc",
+      "dlls": {
+        "Agents.Algorithmic.dll": "614cb534e986a8322b62dfc03428b629405c24b4df2a5edde1563924ef149c44",
+        "Agents.Llm.dll": "1faa9a2e4e819a531ba20e809ade46d943093882e7af1045d3eb1749bd165131",
+        "Research.Runner.dll": "b12613205d82c16b03203df7dbd2af2085b0389e02afac1ef5db8dc307e00a10",
+        "Simulation.Core.dll": "deccc4f161de1d160921dc3a00c1427c37ef41785fb317877e26414058ae98c7",
+        "Simulation.Hosting.dll": "feb203703188eba284fa58d8e9373024f041c8a46ae7face690f73c0a26efe0f"
+      },
+      "wallSeconds": 65.175,
+      "peakKiB": 511096,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "a94e49c2e6136a5d2d2e67038aa0aed77a46dc6e95b7132c9ce32fb76823668c",
+        "controllers.json": "2560c043e2d5a76450accbfe423da7a96acdc5cb640e082ff46dda2b19b5d242"
+      },
+      "files": {
+        "commands.jsonl": "c11bec5930fe84794ddcaeaaaaa2611ffb4eb75a52575dcbef997053ed1f4e9f",
+        "events.jsonl": "b5d40ad48e06f6ca5a8a0fba7201da49f7452623468e6b86324cc21c9914edce",
+        "controllers.json": "6afba045e2798b91623b8671972d0d4a1f93a902bd294d641c651dc7ceaf54d9"
+      }
+    },
+    "NX": {
+      "id": "NX",
+      "commit": "62f19348816172710de937e145b2046b099e9eb3",
+      "seed": 15259,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2R6311",
+        "2": "V2R6311",
+        "3": "V2R6311",
+        "4": "V2R6311",
+        "5": "V2R6311",
+        "6": "V2R6311",
+        "7": "V2R6311"
+      },
+      "runtime": "10.0.12",
+      "configHash": "920f004a285346eabeda7387a1a89146518d7a98f986c8ab1719f7eec01dbcdf",
+      "stateHash": "a4aeb8f52e7ec5c7f64ecf47ed47979211cbeed490fc9630170bbd99cdc9891f",
+      "controllerStateHash": "a3e20c99a69bc4e5e54e0e222ca59a56ee677111a5acc5095ccd7834c358b394",
+      "diagnosticsSha256": "30fd7982da79242789304edb602b4f24890184415ae9f288b49c13526a4e8486",
+      "scenarioSha256": "2e9aa093d7a2b4cd0da6f682a6a9b6a635204c2ab18e9407207b9bb10488c3f8",
+      "settingsSha256": "5346fe103f7b3bc3d143f3c806b4930ff20c712a14564e1561b449faf4ccfc30",
+      "t0Sha256": "a8ec9ad7943ab47dcb70053fcfd4c3824e87229e6d39f22dd54151c3eb1ff5c4",
+      "dlls": {
+        "Agents.Algorithmic.dll": "614cb534e986a8322b62dfc03428b629405c24b4df2a5edde1563924ef149c44",
+        "Agents.Llm.dll": "1faa9a2e4e819a531ba20e809ade46d943093882e7af1045d3eb1749bd165131",
+        "Research.Runner.dll": "b12613205d82c16b03203df7dbd2af2085b0389e02afac1ef5db8dc307e00a10",
+        "Simulation.Core.dll": "deccc4f161de1d160921dc3a00c1427c37ef41785fb317877e26414058ae98c7",
+        "Simulation.Hosting.dll": "feb203703188eba284fa58d8e9373024f041c8a46ae7face690f73c0a26efe0f"
+      },
+      "wallSeconds": 61.872,
+      "peakKiB": 483112,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "4c2e886afa65d01c50b79adff1bf6f086dbd59706c7d88a9030a8ad99114d814",
+        "controllers.json": "2560c043e2d5a76450accbfe423da7a96acdc5cb640e082ff46dda2b19b5d242"
+      },
+      "files": {
+        "commands.jsonl": "e7d79d7783723d5a0860f3e780bb9f4adac6bc55f3b2e9045f12a7a1c6d57875",
+        "events.jsonl": "9d11cf3de407405a8182989b3e8344ea11206637c0d3558dd2b166b803d283b3",
+        "controllers.json": "9ed4f0b511e5ce5a25a5214af1ef855111f24066caa73514ac63cb9f5a8c241a"
+      }
+    },
+    "XB": {
+      "id": "XB",
+      "commit": "62f19348816172710de937e145b2046b099e9eb3",
+      "seed": 24133,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "a19785d4bb65d9fa27e8521167092649fadc8e752bc8706959de9524af906ca9",
+      "stateHash": "4c4345fc1fbd77cbaf2ced46a638cdcdcf6f89c9bb44035f551c8a7b46a16ecf",
+      "controllerStateHash": "23143ac8ef37f7c8c7ef24942d465356e006fc449aa1fc9e3b3c47c045e96de7",
+      "diagnosticsSha256": "de1bd9a4dbae576547a8bda6f8ccbf2dda0995151b142bd1461bf01b7284759a",
+      "scenarioSha256": "eadf60c56b6f749e1cb378b5e39bf6474eb842e0ee638f556b15ad83d8d03476",
+      "settingsSha256": "a0843d7c9ffd7d749b8876c1ca78ace65a547e3476a195472851fbf85c52d163",
+      "t0Sha256": "a16279de3c2fe34497dae65659cf18920dbd6c6f5da6a4081fc5d5eee1f3ae03",
+      "dlls": {
+        "Agents.Algorithmic.dll": "614cb534e986a8322b62dfc03428b629405c24b4df2a5edde1563924ef149c44",
+        "Agents.Llm.dll": "1faa9a2e4e819a531ba20e809ade46d943093882e7af1045d3eb1749bd165131",
+        "Research.Runner.dll": "b12613205d82c16b03203df7dbd2af2085b0389e02afac1ef5db8dc307e00a10",
+        "Simulation.Core.dll": "deccc4f161de1d160921dc3a00c1427c37ef41785fb317877e26414058ae98c7",
+        "Simulation.Hosting.dll": "feb203703188eba284fa58d8e9373024f041c8a46ae7face690f73c0a26efe0f"
+      },
+      "wallSeconds": 63.627,
+      "peakKiB": 493216,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "233fb650936c2831ab50f2ec42823a40393afff9d0c4b1b9c593e9517291dc81",
+        "controllers.json": "dbee4fab808c77fae5ac56cd7b99b656c0cc41a8d0e24b6b2b344f26d2820d9c"
+      },
+      "files": {
+        "commands.jsonl": "17fb4c97591cc00c1c38a8312fdab0a82350e1dc1abe1ed7782b93602f76f5c3",
+        "events.jsonl": "d8a320de9ea85ed11ef5eb32bfa28a77e5765fcc0ebb0b80aec8251d0c38913b",
+        "controllers.json": "174540bbecb8b109373b4fbbd0e90065c9417b95254fc12d7070fcf674c31114"
+      }
+    },
+    "XF": {
+      "id": "XF",
+      "commit": "ea64b3d4f90f5dac90a19c6a50a03c1d16bcf0b6+F",
+      "seed": 24133,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2",
+        "7": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "a19785d4bb65d9fa27e8521167092649fadc8e752bc8706959de9524af906ca9",
+      "stateHash": "3ce5cd4c829683382a1d33da283dcb8d29d4f5f0425c32eb82a7f78f32685f2c",
+      "controllerStateHash": "28a7f81e71e6b0528a79e03b26fca57b10a581f8049edeb5a05c5c2ae46a45fa",
+      "diagnosticsSha256": "551e77ff97457e6e5d4a0d786e04a2e3debe861b2272ac803f88f9f422f9f30d",
+      "scenarioSha256": "eadf60c56b6f749e1cb378b5e39bf6474eb842e0ee638f556b15ad83d8d03476",
+      "settingsSha256": "a0843d7c9ffd7d749b8876c1ca78ace65a547e3476a195472851fbf85c52d163",
+      "t0Sha256": "a16279de3c2fe34497dae65659cf18920dbd6c6f5da6a4081fc5d5eee1f3ae03",
+      "dlls": {
+        "Agents.Algorithmic.dll": "63cdd1a302e07d2711cb535e0a6d600f3e0bc9aa3bc6e1fa13b3d2ba362258a1",
+        "Agents.Llm.dll": "51a7a06889e1a913cfdf4e2a93ccbc1696817a0caaafe8ad4850acf086505faa",
+        "Research.Runner.dll": "d33036fb18d86db651b37fbbbfc83ba47e4a27ab3e7074e96b21a0b1a814aaf1",
+        "Simulation.Core.dll": "be9298209adbb0bde71ed4e2e7467a070e733508472d50cdd8dd086dbb4f3c0a",
+        "Simulation.Hosting.dll": "1f44f609db993ad246ac95bfd9d2e6b821f5f2b2914fbd1ed54893b5f5e31253"
+      },
+      "wallSeconds": 62.147,
+      "peakKiB": 475384,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "233fb650936c2831ab50f2ec42823a40393afff9d0c4b1b9c593e9517291dc81",
+        "controllers.json": "dbee4fab808c77fae5ac56cd7b99b656c0cc41a8d0e24b6b2b344f26d2820d9c"
+      },
+      "files": {
+        "commands.jsonl": "3ffb526757ef03d9ccb5584abb33da5ff98865b3916d377bd737ff076f2fa505",
+        "events.jsonl": "5a8e1558beb0f6d65c0a16d16589bcedef45fb8a7a462030f54bd292df942f3c",
+        "controllers.json": "e42b20957cffc93c6bf77849ae1ce81600d93a621b6e08a08c754bd1d9891745"
+      }
+    },
+    "XX": {
+      "id": "XX",
+      "commit": "62f19348816172710de937e145b2046b099e9eb3",
+      "seed": 24133,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2R6311",
+        "2": "V2R6311",
+        "3": "V2R6311",
+        "4": "V2R6311",
+        "5": "V2R6311",
+        "6": "V2R6311",
+        "7": "V2R6311"
+      },
+      "runtime": "10.0.12",
+      "configHash": "a19785d4bb65d9fa27e8521167092649fadc8e752bc8706959de9524af906ca9",
+      "stateHash": "a67da13d080c0e5e068cc22afe55a85dc846c4e106d2deedfe224d29168c2b94",
+      "controllerStateHash": "071ea62bacbbcbabbd78b9522001da36a8a6a3990ce1257669f18059834ca7e6",
+      "diagnosticsSha256": "c2987c409ee1099f385345374686194bc4d1eb7304ff4e9dba1698ba1854ec3b",
+      "scenarioSha256": "eadf60c56b6f749e1cb378b5e39bf6474eb842e0ee638f556b15ad83d8d03476",
+      "settingsSha256": "a0843d7c9ffd7d749b8876c1ca78ace65a547e3476a195472851fbf85c52d163",
+      "t0Sha256": "a16279de3c2fe34497dae65659cf18920dbd6c6f5da6a4081fc5d5eee1f3ae03",
+      "dlls": {
+        "Agents.Algorithmic.dll": "614cb534e986a8322b62dfc03428b629405c24b4df2a5edde1563924ef149c44",
+        "Agents.Llm.dll": "1faa9a2e4e819a531ba20e809ade46d943093882e7af1045d3eb1749bd165131",
+        "Research.Runner.dll": "b12613205d82c16b03203df7dbd2af2085b0389e02afac1ef5db8dc307e00a10",
+        "Simulation.Core.dll": "deccc4f161de1d160921dc3a00c1427c37ef41785fb317877e26414058ae98c7",
+        "Simulation.Hosting.dll": "feb203703188eba284fa58d8e9373024f041c8a46ae7face690f73c0a26efe0f"
+      },
+      "wallSeconds": 64.406,
+      "peakKiB": 508376,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "233fb650936c2831ab50f2ec42823a40393afff9d0c4b1b9c593e9517291dc81",
+        "controllers.json": "2560c043e2d5a76450accbfe423da7a96acdc5cb640e082ff46dda2b19b5d242"
+      },
+      "files": {
+        "commands.jsonl": "13e5ae0457a65717bf14f571cbb67221049497c9d8ec0464975788519d32f6f2",
+        "events.jsonl": "e0ac52339676b1109f34bc5c6766a738efaff069a7ef56a17a0170f7deebc128",
+        "controllers.json": "c6f6bc8ffb08a8b91f4b575ddab31a4df3526f4b9dc3b77ebd70c65c97c9469c"
+      }
+    },
+    "YB": {
+      "id": "YB",
+      "commit": "62f19348816172710de937e145b2046b099e9eb3",
+      "seed": 32749,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "ff030c5c8a7d9763ac48666139c0fe21e10e05f4efe4a6c82b4b4a795934e321",
+      "stateHash": "7cfca4971118dbad3af8ab1a7c4fe470fb06f8efa6169fe30770ac5f2855549b",
+      "controllerStateHash": "706b096c8b5cd84bccb6cfe56481df024e466efc005928198a37fc5c41269c5c",
+      "diagnosticsSha256": "6bf1b16ce2f06e89bfd86f912b1c15ccb5324113e179a4092370de43f61d422b",
+      "scenarioSha256": "8d277c021fbb9769b17a8d3083b57ef06e79f90347a6eee26cef5c1966eb6a9d",
+      "settingsSha256": "38b950a355e5ed28317170d1f87df063eb5e62495aaf868d8da074cb5add158b",
+      "t0Sha256": "2fb45f73a71763e600f9a48d09ba0930bc4f6eb77c5db3802c71c8fe475e4b24",
+      "dlls": {
+        "Agents.Algorithmic.dll": "614cb534e986a8322b62dfc03428b629405c24b4df2a5edde1563924ef149c44",
+        "Agents.Llm.dll": "1faa9a2e4e819a531ba20e809ade46d943093882e7af1045d3eb1749bd165131",
+        "Research.Runner.dll": "b12613205d82c16b03203df7dbd2af2085b0389e02afac1ef5db8dc307e00a10",
+        "Simulation.Core.dll": "deccc4f161de1d160921dc3a00c1427c37ef41785fb317877e26414058ae98c7",
+        "Simulation.Hosting.dll": "feb203703188eba284fa58d8e9373024f041c8a46ae7face690f73c0a26efe0f"
+      },
+      "wallSeconds": 53.379,
+      "peakKiB": 461028,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "607739c176f2a67fb74738472df716ebc826cbb96a37902fd98e45dcee4680e1",
+        "controllers.json": "c063182adf12b324892ed081804c7a1baa620627994f3c06d9c3047be1cbc2ec"
+      },
+      "files": {
+        "commands.jsonl": "f0dca7cf4cf3543728534e8eb960954509b8846771e7dcf080e232450ff8dadf",
+        "events.jsonl": "f33a7d2c2782210a289d6fef0d3a5080f5863c36e9093de6f9711b01c991677c",
+        "controllers.json": "12b02c13d78901da4f09b01eef0c7c97f2d8ae94a8996cbcc2a1239d48a7d19d"
+      }
+    },
+    "YF": {
+      "id": "YF",
+      "commit": "ea64b3d4f90f5dac90a19c6a50a03c1d16bcf0b6+F",
+      "seed": 32749,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2",
+        "2": "V2",
+        "3": "V2",
+        "4": "V2",
+        "5": "V2",
+        "6": "V2"
+      },
+      "runtime": "10.0.12",
+      "configHash": "ff030c5c8a7d9763ac48666139c0fe21e10e05f4efe4a6c82b4b4a795934e321",
+      "stateHash": "fe362c872a77adf5312320bccc5b25c0accc68820e1b29680d2961785bea615c",
+      "controllerStateHash": "b5cd1bf98ef26b6a37e52130d9277ca0e314d153b35d65c32115320877248414",
+      "diagnosticsSha256": "3bd0ecdb39aaee8b7bc161f4806ff25104b1d5d6d29c96e30f399a336624c982",
+      "scenarioSha256": "8d277c021fbb9769b17a8d3083b57ef06e79f90347a6eee26cef5c1966eb6a9d",
+      "settingsSha256": "38b950a355e5ed28317170d1f87df063eb5e62495aaf868d8da074cb5add158b",
+      "t0Sha256": "2fb45f73a71763e600f9a48d09ba0930bc4f6eb77c5db3802c71c8fe475e4b24",
+      "dlls": {
+        "Agents.Algorithmic.dll": "63cdd1a302e07d2711cb535e0a6d600f3e0bc9aa3bc6e1fa13b3d2ba362258a1",
+        "Agents.Llm.dll": "51a7a06889e1a913cfdf4e2a93ccbc1696817a0caaafe8ad4850acf086505faa",
+        "Research.Runner.dll": "d33036fb18d86db651b37fbbbfc83ba47e4a27ab3e7074e96b21a0b1a814aaf1",
+        "Simulation.Core.dll": "be9298209adbb0bde71ed4e2e7467a070e733508472d50cdd8dd086dbb4f3c0a",
+        "Simulation.Hosting.dll": "1f44f609db993ad246ac95bfd9d2e6b821f5f2b2914fbd1ed54893b5f5e31253"
+      },
+      "wallSeconds": 52.141,
+      "peakKiB": 433312,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "607739c176f2a67fb74738472df716ebc826cbb96a37902fd98e45dcee4680e1",
+        "controllers.json": "c063182adf12b324892ed081804c7a1baa620627994f3c06d9c3047be1cbc2ec"
+      },
+      "files": {
+        "commands.jsonl": "bc4665d74c757454de9c8eb5a2405f6f5b4d9e9e37f6b80502cf31d4448065e6",
+        "events.jsonl": "e851ecaee966b469f4cc1d74204fb954c07e72d70457319cdac58a67d629d046",
+        "controllers.json": "071d40a2adf86660d262e55a02e7ca8746342bba29334405f0485ee24aedc618"
+      }
+    },
+    "YX": {
+      "id": "YX",
+      "commit": "62f19348816172710de937e145b2046b099e9eb3",
+      "seed": 32749,
+      "scenario": "long_tract_v3",
+      "economy": "real-economy-v1-8",
+      "ticks": 6000,
+      "controllers": {
+        "1": "V2R6311",
+        "2": "V2R6311",
+        "3": "V2R6311",
+        "4": "V2R6311",
+        "5": "V2R6311",
+        "6": "V2R6311"
+      },
+      "runtime": "10.0.12",
+      "configHash": "ff030c5c8a7d9763ac48666139c0fe21e10e05f4efe4a6c82b4b4a795934e321",
+      "stateHash": "05dcb1048579c630238f9ff8f547ae32c3fabef297ae98cfa23114dd7397074a",
+      "controllerStateHash": "629a5a55e17aa5e78094aa8b49bff1ca1254657ca55e7c837fbf7587fdf830bc",
+      "diagnosticsSha256": "3b8a2ff547dd58f3560f4887699a3db35b45d7ac2b98435e8b8616adee4f87c4",
+      "scenarioSha256": "8d277c021fbb9769b17a8d3083b57ef06e79f90347a6eee26cef5c1966eb6a9d",
+      "settingsSha256": "38b950a355e5ed28317170d1f87df063eb5e62495aaf868d8da074cb5add158b",
+      "t0Sha256": "2fb45f73a71763e600f9a48d09ba0930bc4f6eb77c5db3802c71c8fe475e4b24",
+      "dlls": {
+        "Agents.Algorithmic.dll": "614cb534e986a8322b62dfc03428b629405c24b4df2a5edde1563924ef149c44",
+        "Agents.Llm.dll": "1faa9a2e4e819a531ba20e809ade46d943093882e7af1045d3eb1749bd165131",
+        "Research.Runner.dll": "b12613205d82c16b03203df7dbd2af2085b0389e02afac1ef5db8dc307e00a10",
+        "Simulation.Core.dll": "deccc4f161de1d160921dc3a00c1427c37ef41785fb317877e26414058ae98c7",
+        "Simulation.Hosting.dll": "feb203703188eba284fa58d8e9373024f041c8a46ae7face690f73c0a26efe0f"
+      },
+      "wallSeconds": 57.378,
+      "peakKiB": 454956,
+      "inputs": {
+        "real-v1-8.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "game.json": "607739c176f2a67fb74738472df716ebc826cbb96a37902fd98e45dcee4680e1",
+        "controllers.json": "0c8fd40c3742ecaadacdd586b6045bed5a630e3a3a814f2dcd2c06b14cdc3807"
+      },
+      "files": {
+        "commands.jsonl": "6a59b584b66c70424b16db9a7d7ebd6cc3069a477a86581623d2fe201e197515",
+        "events.jsonl": "883b3ee447bc43244865eabc2ddd6c711a1024686c6aa0e75edbf698b8c7e773",
+        "controllers.json": "b07c9be4b03c524201ba85a5cd8b572ee7dee92302bc53b1f9a93bf9212031f1"
+      }
+    }
+  }
+}

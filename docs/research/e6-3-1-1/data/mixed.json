@@ -1,0 +1,33 @@
+{
+  "revision": "62f19348816172710de937e145b2046b099e9eb3",
+  "spec": [
+    17921,
+    6,
+    "mixed",
+    1500
+  ],
+  "exit": 0,
+  "dlls": {
+    "Agents.Algorithmic.dll": "614cb534e986a8322b62dfc03428b629405c24b4df2a5edde1563924ef149c44",
+    "Agents.Llm.dll": "1faa9a2e4e819a531ba20e809ade46d943093882e7af1045d3eb1749bd165131",
+    "Research.Runner.dll": "b12613205d82c16b03203df7dbd2af2085b0389e02afac1ef5db8dc307e00a10",
+    "Simulation.Core.dll": "deccc4f161de1d160921dc3a00c1427c37ef41785fb317877e26414058ae98c7",
+    "Simulation.Hosting.dll": "feb203703188eba284fa58d8e9373024f041c8a46ae7face690f73c0a26efe0f"
+  },
+  "kinds": [
+    "entrepreneur-v2-recovery-6311",
+    "utility-modular-v3",
+    "entrepreneur-v2",
+    "entrepreneur-v2-planning-631",
+    "entrepreneur-v2-recovery-6311",
+    "entrepreneur-v2"
+  ],
+  "files": {
+    "commands.jsonl": "bc840d5b363693a773727d32f8098a9243d4efc8e17caa1b29e5f0c5b3eab7ad",
+    "events.jsonl": "45eea6cc1d04b8c8026e2532e4098ced36e0441efff012d6611720f6d85311f4",
+    "controllers.json": "ef729eea213a032e6e00fa71e8cbb293255848c58c1b106736645bf1b38c792e",
+    "resolved-settings.json": "435ba3396eddd5b9dba17ce724a5d87afb4a24fa54869a7b6c423ba4075455d4"
+  },
+  "stateHash": "406154be7e17a22ac8805c40f01423116e78fbeef3e58fd1cf97b9441f6df3e5",
+  "zipChecked": true
+}
