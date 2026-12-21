@@ -5,11 +5,14 @@ using Simulation.Core;
 using Simulation.Hosting;
 
 if (args is ["rank",var sample]) { GeneratorAudit.Rank(sample); return; }
+if (args is ["lines",var lines]) { GeneratorAudit.Lines(lines); return; }
 if (args is ["audit",var snapshot]) { GeneratorAudit.Check(snapshot); return; }
+bool recovery=args.Length==5 && args[4]=="--recovery";
+Options.Recovery=recovery;
 if (args.Length is not (4 or 5)) throw new ArgumentException("Profile, seed, length (1000/3000), new folder");
 ulong seed=ulong.Parse(args[1],CultureInfo.InvariantCulture);
 int length=int.Parse(args[2],CultureInfo.InvariantCulture);
-if (length is not (1000 or 3000) || Directory.Exists(args[3])) throw new ArgumentException("Length or destination");
+if ((recovery ? length!=500 : length is not (1000 or 3000)) || Directory.Exists(args[3])) throw new ArgumentException("Length or destination");
 string dir=Directory.CreateDirectory(args[3]).FullName;
 void Save(string file,object x) => File.WriteAllText(Path.Combine(dir,file+".json"),JsonSerializer.Serialize(x,SimulationJson.Options));
 var eco=EconomyProfile.Read(File.ReadAllText(args[0]));
@@ -19,7 +22,7 @@ var map=RunArtifacts.LoadScenario("scenarios/vnext/long-tract-v3.json",eco);
 var ordinary=OrdinaryNewGame.Resolve(map,eco,new(6,Seed:seed),vnextBalance:full.Balance);
 var city=ordinary.Scenario;
 var config=JsonSerializer.Deserialize<AutonomousConfiguration>(File.ReadAllText("scenarios/baseline-controllers.json"),
-    SimulationJson.Options)! with { Generations=Enumerable.Range(1,7).ToDictionary(i=>(long)i,_=>"V2") };
+    SimulationJson.Options)! with { Generations=Enumerable.Range(1,7).ToDictionary(i=>(long)i,_=>recovery?"V2E6311":"V2") };
 Save("controllers",config);
 var policy=new ResearchElectionPolicy(true,"self",true);
 var voter=policy.Voter(city);
@@ -48,7 +51,7 @@ try
 {
     Prediction? found=null;
     Options.Record=x=>{ found=x; Save("prediction",x); };
-    if (args.Length==5)
+    if (!recovery && args.Length==5)
     {
         var original=JsonSerializer.Deserialize<Prediction>(File.ReadAllText(args[4]),SimulationJson.Options)!;
         s.AggregateOnly=_=>{};
@@ -59,7 +62,7 @@ try
         return;
     }
     string checkpoint="";
-    while (found==null && s.Engine.Tick<1000)
+    while (found==null && s.Engine.Tick<(recovery?900:1000))
     {
         if (s.Engine.Tick%100==0) checkpoint=CheckpointStore.Encode(s);
         Advance(s);
@@ -107,7 +110,7 @@ try
         var first=Digest(run);
         if (!supply && first!=uninterrupted) throw new InvalidDataException("Control mismatch");
         var windows=new List<object>();
-        foreach (long at in new long[]{300,1000,length,prediction.Comparison.Horizon}.Distinct().Order())
+        foreach (long at in new long[]{300,1000,length,prediction.Comparison.Horizon}.Where(x=>x<=length).Distinct().Order())
         {
             while (engine.Tick<prediction.Tick+at) Advance(run);
             var view=engine.Inspect();
@@ -123,7 +126,18 @@ try
                     "ProvincialParcelGrant" or "ProvincialConstructionGrant").Sum(p=>p.AmountMinor);
             long cash=cap.MoneyMinor-capital.MoneyMinor;
             var settlements=view.Settlements.Where(x=>x.Tick>start.Tick && x.Seller==pid).ToArray();
-            windows.Add(new {at,cash,ocf=cash+Net(account),capital=cap.TotalMinor-capital.TotalMinor,
+            var own=events.Where(e=>e.ActorId==pid).ToArray();
+            long? First(string kind)=>own.FirstOrDefault(e=>e.Type==kind &&
+                e.ItemId==prediction.Comparison.Item)?.Tick-start.Tick;
+            var firstRequest=First("CapitalSaleRequested");
+            var product=sales.Where(x=>x.ItemId==prediction.Comparison.Item).ToArray();
+            var arrival=own.LastOrDefault(x=>x.Type=="MovementArrived" && x.Tick-start.Tick<firstRequest);
+            var arrivalTick=arrival?.Tick-start.Tick;
+            windows.Add(new {at,firstRequest,arrivalTick,batch=First("ProductionCompleted"),
+                lastPaid=product.LastOrDefault()?.Tick-start.Tick,
+                nextWave=events.FirstOrDefault(x=>x.Type=="CapitalDemandPublished")?.Tick-start.Tick,
+                firstAllocation=settlements.FirstOrDefault(x=>x.ItemId==prediction.Comparison.Item)?.Tick-start.Tick,
+                firstQuantity=product.FirstOrDefault()?.Quantity,cash,ocf=cash+Net(account),capital=cap.TotalMinor-capital.TotalMinor,
                 stock=cap.StockMinor-capital.StockMinor,travel,min,idle,lines,missing,
                 paid=sales.Sum(x=>x.AmountMinor),units=sales.Sum(x=>x.Quantity),
                 productSales=sales.Where(x=>x.ItemId==prediction.Comparison.Item).Sum(x=>x.AmountMinor),

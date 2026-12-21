@@ -5,6 +5,24 @@ using Simulation.Core;
 
 internal static class GeneratorAudit
 {
+    internal static void Lines(string snapshot)
+    {
+        using var doc=JsonDocument.Parse(File.ReadAllBytes(snapshot));
+        var root=doc.RootElement;
+        var o=root.GetProperty("observation").Deserialize<ControllerObservation>(SimulationJson.Options)!;
+        var cfg=root.GetProperty("settings").Deserialize<ControllerSettings>(SimulationJson.Options)!;
+        var m=new BusinessMemory {Sales=root.GetProperty("sales").Deserialize<List<SalesBucket>>(SimulationJson.Options)!};
+        var b=new Business(o,cfg,m);
+        var primary=b.Lines.MaxBy(x=>x.Margin)!;
+        var second=b.Lines.Where(x=>x.Id==primary.Id && x!=primary).MaxBy(x=>x.Margin)!;
+        Strategy.Review(b);
+        var original=m.Proposals.ToArray();
+        typeof(Strategy).GetMethod("Evaluate",BindingFlags.NonPublic|BindingFlags.Static)!.Invoke(null,[b,second]);
+        Console.WriteLine(JsonSerializer.Serialize(new {primary=primary.Workshop.Id,other=second.Workshop.Id,
+            lines=b.Lines.Select(x=>new{x.Product,x.Margin,x.Blocker,x.Paid}),original,
+            extra=m.Proposals.Except(original).ToArray()},SimulationJson.Options));
+    }
+
     internal static void Rank(string snapshot)
     {
         using var doc=JsonDocument.Parse(File.ReadAllBytes(snapshot));

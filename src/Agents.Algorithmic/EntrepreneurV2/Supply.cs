@@ -6,6 +6,13 @@ namespace Agents.Algorithmic;
 
 internal static class Supply
 {
+    // У двух поставок может совпадать разгрузка. Привязываем отказ к первому
+    // складу, сохраняя исходный ключ сортировки и порядок при одинаковой оценке.
+    internal static string RetryKey(BusinessMemory memory,Intent plan) =>
+        memory.Economy?.Recovery!=null && plan.Goal is "CollectPaid" or "OwnSupply" &&
+        plan.Steps.FirstOrDefault(x=>x.Kind==ActionKind.Transfer) is {} pickup ?
+            plan.Key+":"+pickup.Source.Value : plan.Key;
+
     internal static void Consumables(Business b, Options options, Line l)
     {
         var o=b.O;
@@ -91,7 +98,8 @@ internal static class Supply
             bool paid=o.ProductionContent?.Pickup==source.Id || o.Retail?.Waiting.Any(r=>r.Inventory==source.Id.Value && r.Item==item)==true;
             long time=Trip(source.Position)+2*Handling(q);
             if (time is <0 or >1000000) continue;
-            if (b.Memory.Avoid($"{(paid?"CollectPaid":"OwnSupply")}:{l.Id}:{item}:{bag.Id.Value}:{dest.Id.Value}",b.Tick)) continue;
+            string key=$"{(paid?"CollectPaid":"OwnSupply")}:{l.Id}:{item}:{bag.Id.Value}:{dest.Id.Value}";
+            if (b.Memory.Avoid(b.Recovery==null ? key : key+":"+source.Id.Value,b.Tick)) continue;
             inStock=true;
             options.Add(l,paid?"CollectPaid":"OwnSupply",why,item,missing,have,Benefit(q),0,time,0,
                 [..At(here,source.Position,Transfer(source,bag,item,q)),

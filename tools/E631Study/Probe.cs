@@ -11,6 +11,7 @@ internal sealed partial class Options
 {
     internal static Action<Prediction>? Record;
     internal static bool SupplyFirst;
+    internal static bool Recovery;
     partial void Study(Business business,ref Choice[] ranked)
     {
         if (Record==null || ranked.Length==0 || ranked[0].Plan.Goal!="HaulOutput") return;
@@ -28,7 +29,8 @@ internal sealed partial class Options
         var need=Flow.Needs(b,b.Lines.Where(x=>x.Input.Id==l.Input.Id).ToArray())
             .FirstOrDefault(n=>n.Item==supply.Plan.Details.Item);
         bool due=need.Batch>0 && need.Deadline<need.Lead+haul.Details.Duration;
-        var result=OrderPlanner.Compare(b,haul,supply.Plan,false);
+        var result=Recovery ? DispatchChoice.Compare(b,l,haul,supply.Plan) : OrderPlanner.Compare(b,haul,supply.Plan,false);
+        if (Recovery) due=DispatchChoice.Physical(result);
         var hash=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(b.O,SimulationJson.Options)));
         Record(new(b.Actor,b.Tick,hash,supply.Plan.Key,supply.Plan.Goal,sale.Score,supply.Score,f,due,
             result.Selected=="P2",result));

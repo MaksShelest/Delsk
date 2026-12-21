@@ -1,0 +1,938 @@
+[
+  {
+    "run": "T1",
+    "tick": 5022,
+    "actor": 4,
+    "sha256": "3daef83b376a0d8507de3ee8ef55f9f699a526739061db6d140715b9da4c2252",
+    "primary": 1287,
+    "other": 6197,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1595,
+        "blocker": "NoInputs",
+        "paid": 54
+      },
+      {
+        "product": "cheese",
+        "margin": 1595,
+        "blocker": "Working",
+        "paid": 54
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "T1",
+    "tick": 5271,
+    "actor": 4,
+    "sha256": "415fa486bd27e69c918a722d4a9f11aa658fab0f274d7bf4df480c24be04dc73",
+    "primary": 1287,
+    "other": 6197,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1595,
+        "blocker": "NoInputs",
+        "paid": 78
+      },
+      {
+        "product": "cheese",
+        "margin": 1595,
+        "blocker": "NoInputs",
+        "paid": 78
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "T1",
+    "tick": 5513,
+    "actor": 4,
+    "sha256": "fed3aac431f252472e64aaf61224fa3dadbbd730521ff1c3a87de1f2774cf380",
+    "primary": 1287,
+    "other": 6197,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1677,
+        "blocker": "NoBoxes",
+        "paid": 72
+      },
+      {
+        "product": "cheese",
+        "margin": 1677,
+        "blocker": "NoBoxes",
+        "paid": 72
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "T1",
+    "tick": 5777,
+    "actor": 4,
+    "sha256": "3873cdc0057eb0e21f26f83d6e237af677f3a1d16a1827627351499b9bc2abf9",
+    "primary": 1287,
+    "other": 6197,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1747,
+        "blocker": "NoInputs",
+        "paid": 48
+      },
+      {
+        "product": "cheese",
+        "margin": 1747,
+        "blocker": "Working",
+        "paid": 48
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "T1",
+    "tick": 5017,
+    "actor": 1,
+    "sha256": "c583845346170bc27b25f321e0711649652a07235a189a240ba9543f8356201c",
+    "primary": 1334,
+    "other": 6420,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1627,
+        "blocker": "Working",
+        "paid": 70
+      },
+      {
+        "product": "cheese",
+        "margin": 1627,
+        "blocker": "NoInputs",
+        "paid": 70
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "T1",
+    "tick": 5274,
+    "actor": 1,
+    "sha256": "203700fef12b84961485495fa2bbb7d7ea1fbb56b72ad62889d7f45a2102dcb1",
+    "primary": 1334,
+    "other": 6420,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1549,
+        "blocker": "Working",
+        "paid": 48
+      },
+      {
+        "product": "cheese",
+        "margin": 1549,
+        "blocker": "NoInputs",
+        "paid": 48
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "T1",
+    "tick": 5516,
+    "actor": 1,
+    "sha256": "c6a9a3d19ecf5a63670855238a892d2606523c0e28137ed4e74a0c13d8dd5db0",
+    "primary": 1334,
+    "other": 6420,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1642,
+        "blocker": "Working",
+        "paid": 60
+      },
+      {
+        "product": "cheese",
+        "margin": 1642,
+        "blocker": "NoInputs",
+        "paid": 60
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "T1",
+    "tick": 5780,
+    "actor": 1,
+    "sha256": "323b7f8bc4fcddc2edb76b19bf02714fa5c6430542a424c5ccfd2025d6b4943b",
+    "primary": 1334,
+    "other": 6420,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1767,
+        "blocker": "NoInputs",
+        "paid": 54
+      },
+      {
+        "product": "cheese",
+        "margin": 1767,
+        "blocker": "Working",
+        "paid": 54
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "T4",
+    "tick": 5040,
+    "actor": 1,
+    "sha256": "b14e6bae37615132a09c2f153b65bb0e9222a149613159716f69f629467ba81a",
+    "primary": 1334,
+    "other": 6268,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1712,
+        "blocker": "NoBoxes",
+        "paid": 66
+      },
+      {
+        "product": "cheese",
+        "margin": 1712,
+        "blocker": "NoBoxes",
+        "paid": 66
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "T4",
+    "tick": 5250,
+    "actor": 1,
+    "sha256": "e0f894f6a976c1293672ad5fa86db76dc836c39d9432d1e9220e9a0fb693a343",
+    "primary": 1334,
+    "other": 6268,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1607,
+        "blocker": "NoInputs",
+        "paid": 72
+      },
+      {
+        "product": "cheese",
+        "margin": 1607,
+        "blocker": "Working",
+        "paid": 72
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "T4",
+    "tick": 5521,
+    "actor": 1,
+    "sha256": "6156525a13130903b033e42d1bf59349db4de1927a4b3ff88330de6e7165d3b5",
+    "primary": 1334,
+    "other": 6268,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1816,
+        "blocker": "NoInputs",
+        "paid": 59
+      },
+      {
+        "product": "cheese",
+        "margin": 1816,
+        "blocker": "NoInputs",
+        "paid": 59
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "T4",
+    "tick": 5771,
+    "actor": 1,
+    "sha256": "1b87356ca07694e169ed686f1aac11c313a6e18ff54d679b9c51345cdd943a7e",
+    "primary": 1334,
+    "other": 6268,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1773,
+        "blocker": "Working",
+        "paid": 57
+      },
+      {
+        "product": "cheese",
+        "margin": 1773,
+        "blocker": "Working",
+        "paid": 57
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TE",
+    "tick": 5024,
+    "actor": 4,
+    "sha256": "eec159630755944b526ef388e96ddbfb612c5842df82848bd167bf7de585d3e8",
+    "primary": 1287,
+    "other": 6302,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1738,
+        "blocker": "NoBoxes",
+        "paid": 39
+      },
+      {
+        "product": "cheese",
+        "margin": 1738,
+        "blocker": "NoBoxes",
+        "paid": 39
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TE",
+    "tick": 5263,
+    "actor": 4,
+    "sha256": "9a321b29e5c9d3a623f152e248906f6de12b90b933dbb1e8c0ec2fcfd4745722",
+    "primary": 1287,
+    "other": 6302,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1618,
+        "blocker": "NoInputs",
+        "paid": 59
+      },
+      {
+        "product": "cheese",
+        "margin": 1618,
+        "blocker": "NoInputs",
+        "paid": 59
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TE",
+    "tick": 5510,
+    "actor": 4,
+    "sha256": "3818f991ef01b519b654fe3274d0cf6094e2d28f0375800568d70c53e19f7c3b",
+    "primary": 1287,
+    "other": 6302,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1668,
+        "blocker": "NoInputs",
+        "paid": 60
+      },
+      {
+        "product": "cheese",
+        "margin": 1668,
+        "blocker": "NoInputs",
+        "paid": 60
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TE",
+    "tick": 5763,
+    "actor": 4,
+    "sha256": "00ceec0e7fec870aa4b9b3700192d66624d3a7ad418978962eeb245e3c313399",
+    "primary": 1287,
+    "other": 6302,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1723,
+        "blocker": "NoBoxes",
+        "paid": 69
+      },
+      {
+        "product": "cheese",
+        "margin": 1723,
+        "blocker": "NoBoxes",
+        "paid": 69
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TE",
+    "tick": 4755,
+    "actor": 3,
+    "sha256": "fe09c5b11c92a75fcdf5a11ba9701133b1083989f939dd0f1e805c7d1232a760",
+    "primary": 1294,
+    "other": 6175,
+    "lines": [
+      {
+        "product": "gravel",
+        "margin": 579,
+        "blocker": "NoInputs",
+        "paid": 88
+      },
+      {
+        "product": "gravel",
+        "margin": 579,
+        "blocker": "Paused",
+        "paid": 88
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TE",
+    "tick": 5006,
+    "actor": 3,
+    "sha256": "78b63c2a99fd718bfad820f016940d6a784fb0850d979298e6551f2a8b4ac1c7",
+    "primary": 1294,
+    "other": 6175,
+    "lines": [
+      {
+        "product": "gravel",
+        "margin": 590,
+        "blocker": "NoInputs",
+        "paid": 126
+      },
+      {
+        "product": "gravel",
+        "margin": 590,
+        "blocker": "NoInputs",
+        "paid": 126
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TE",
+    "tick": 5259,
+    "actor": 3,
+    "sha256": "4ebe0aeeef8c29bbd4dfee5ffb9c717032775105f2d3b4fdd0652272cb978623",
+    "primary": 1294,
+    "other": 6175,
+    "lines": [
+      {
+        "product": "gravel",
+        "margin": 558,
+        "blocker": "NoInputs",
+        "paid": 44
+      },
+      {
+        "product": "gravel",
+        "margin": 558,
+        "blocker": "NoInputs",
+        "paid": 44
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TE",
+    "tick": 5521,
+    "actor": 3,
+    "sha256": "520972ca12727fccd691bc85b8dadc6c5330ab34f966f1c5111cfa01f8e8fbc6",
+    "primary": 1294,
+    "other": 6175,
+    "lines": [
+      {
+        "product": "gravel",
+        "margin": 537,
+        "blocker": "NoInputs",
+        "paid": 124
+      },
+      {
+        "product": "gravel",
+        "margin": 537,
+        "blocker": "NoInputs",
+        "paid": 124
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TE",
+    "tick": 5750,
+    "actor": 3,
+    "sha256": "58005204323e4be17ff75a18f9072662e51a3e1a12c9960c65007a7c9f9781a6",
+    "primary": 1294,
+    "other": 6175,
+    "lines": [
+      {
+        "product": "gravel",
+        "margin": 515,
+        "blocker": "NoInputs",
+        "paid": 113
+      },
+      {
+        "product": "gravel",
+        "margin": 515,
+        "blocker": "NoInputs",
+        "paid": 113
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TE",
+    "tick": 5004,
+    "actor": 1,
+    "sha256": "29b14c66000f287c22833b4e0467acff19399a72e1b449110a542e136cec0650",
+    "primary": 1334,
+    "other": 6306,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1703,
+        "blocker": "Working",
+        "paid": 42
+      },
+      {
+        "product": "cheese",
+        "margin": 1703,
+        "blocker": "NoInputs",
+        "paid": 42
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TE",
+    "tick": 5278,
+    "actor": 1,
+    "sha256": "3b4e5afa2c940ad661a6d2b9bf4355e055cde15ac8d399abfaa35946d02b856c",
+    "primary": 1334,
+    "other": 6306,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1601,
+        "blocker": "NoInputs",
+        "paid": 72
+      },
+      {
+        "product": "cheese",
+        "margin": 1601,
+        "blocker": "Working",
+        "paid": 72
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TE",
+    "tick": 5507,
+    "actor": 1,
+    "sha256": "8e02c3fde26f0ce8f34076b7472c6dad1565cdf181793185720207bdc7bb2476",
+    "primary": 1334,
+    "other": 6306,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1729,
+        "blocker": "NoInputs",
+        "paid": 51
+      },
+      {
+        "product": "cheese",
+        "margin": 1729,
+        "blocker": "NoInputs",
+        "paid": 51
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TE",
+    "tick": 5754,
+    "actor": 1,
+    "sha256": "e7432013ad5ba0ff58f89409249718842ad4f8633ffbaf79f18b47b48610c267",
+    "primary": 1334,
+    "other": 6306,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1636,
+        "blocker": "NoStaff",
+        "paid": 63
+      },
+      {
+        "product": "cheese",
+        "margin": 1636,
+        "blocker": "Working",
+        "paid": 63
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TR",
+    "tick": 5250,
+    "actor": 3,
+    "sha256": "3ab440294e66337fb315612e329b87b623fb2bece6f6d09c95f5ef849c33a98a",
+    "primary": 1294,
+    "other": 6722,
+    "lines": [
+      {
+        "product": "gravel",
+        "margin": 601,
+        "blocker": "NoInputs",
+        "paid": 77
+      },
+      {
+        "product": "gravel",
+        "margin": 601,
+        "blocker": "Paused",
+        "paid": 77
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TR",
+    "tick": 5505,
+    "actor": 3,
+    "sha256": "336f2481343c26690cd270fb73e42bb3c3ca114045217297cead6dda0476d777",
+    "primary": 1294,
+    "other": 6722,
+    "lines": [
+      {
+        "product": "gravel",
+        "margin": 590,
+        "blocker": "NoInputs",
+        "paid": 111
+      },
+      {
+        "product": "gravel",
+        "margin": 590,
+        "blocker": "NoInputs",
+        "paid": 111
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TR",
+    "tick": 5757,
+    "actor": 3,
+    "sha256": "0e229cee4ff31f3c0bbed46c3b3647995551845959339180da6a3593cfaa6dcc",
+    "primary": 1294,
+    "other": 6722,
+    "lines": [
+      {
+        "product": "gravel",
+        "margin": 547,
+        "blocker": "NoInputs",
+        "paid": 85
+      },
+      {
+        "product": "gravel",
+        "margin": 547,
+        "blocker": "NoInputs",
+        "paid": 85
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TR",
+    "tick": 4759,
+    "actor": 1,
+    "sha256": "7bdcaa6ee8a5b3244f621c1512609772d7ed82db1ac24b508c19c823b06a2fbc",
+    "primary": 1334,
+    "other": 6022,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1592,
+        "blocker": "Working",
+        "paid": 63
+      },
+      {
+        "product": "cheese",
+        "margin": 1592,
+        "blocker": "NoInputs",
+        "paid": 63
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TR",
+    "tick": 5002,
+    "actor": 1,
+    "sha256": "95dd0a76a61ccaad6d519b5d9086d66ad69ae26d5890c4880fdd4c3cb29dc8e9",
+    "primary": 1334,
+    "other": 6022,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1700,
+        "blocker": "NoBoxes",
+        "paid": 72
+      },
+      {
+        "product": "cheese",
+        "margin": 1700,
+        "blocker": "NoBoxes",
+        "paid": 72
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TR",
+    "tick": 5250,
+    "actor": 1,
+    "sha256": "c1ede3e2c598b281584ae1a8fc9f1d5abce059d1ae0a18df82519c683153a937",
+    "primary": 1334,
+    "other": 6022,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1688,
+        "blocker": "Working",
+        "paid": 56
+      },
+      {
+        "product": "cheese",
+        "margin": 1688,
+        "blocker": "Working",
+        "paid": 56
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TR",
+    "tick": 5519,
+    "actor": 1,
+    "sha256": "d4e34777de136ee259a2a618cd3f14b8d28364ce40bb7ace5d124f9e7d89344d",
+    "primary": 1334,
+    "other": 6022,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1723,
+        "blocker": "NoInputs",
+        "paid": 61
+      },
+      {
+        "product": "cheese",
+        "margin": 1723,
+        "blocker": "NoInputs",
+        "paid": 61
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TR",
+    "tick": 5750,
+    "actor": 1,
+    "sha256": "2077171f674da826b5b6a451355d7688d70d7d4fbd30ba3734ea2638830c2493",
+    "primary": 1334,
+    "other": 6022,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1557,
+        "blocker": "NoInputs",
+        "paid": 66
+      },
+      {
+        "product": "cheese",
+        "margin": 1557,
+        "blocker": "Working",
+        "paid": 66
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TX",
+    "tick": 5251,
+    "actor": 4,
+    "sha256": "7fff904d209c666e612a40ba3b35900dc8cc39daea02739b4a0f233d59c53482",
+    "primary": 1287,
+    "other": 6707,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1552,
+        "blocker": "NoBoxes",
+        "paid": 54
+      },
+      {
+        "product": "cheese",
+        "margin": 1552,
+        "blocker": "NoBoxes",
+        "paid": 54
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TX",
+    "tick": 5516,
+    "actor": 4,
+    "sha256": "a2b8aad1a2568495c68f8fbd7d43ab40167dca52e52a592da14e153583565d67",
+    "primary": 1287,
+    "other": 6707,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1715,
+        "blocker": "NoInputs",
+        "paid": 60
+      },
+      {
+        "product": "cheese",
+        "margin": 1715,
+        "blocker": "NoInputs",
+        "paid": 60
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TX",
+    "tick": 5761,
+    "actor": 4,
+    "sha256": "8bc43d390f3274505354246288c4c6119d363e197c90b1e7783b08aa89ee9aad",
+    "primary": 1287,
+    "other": 6707,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1773,
+        "blocker": "NoInputs",
+        "paid": 50
+      },
+      {
+        "product": "cheese",
+        "margin": 1773,
+        "blocker": "NoInputs",
+        "paid": 50
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TX",
+    "tick": 5272,
+    "actor": 1,
+    "sha256": "6f591ba00c06874e69d1358b9193ca16cbe68b652cf0309d3582fa1d23ffbcae",
+    "primary": 1334,
+    "other": 6519,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1563,
+        "blocker": "NoInputs",
+        "paid": 63
+      },
+      {
+        "product": "cheese",
+        "margin": 1563,
+        "blocker": "NoInputs",
+        "paid": 63
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TX",
+    "tick": 5506,
+    "actor": 1,
+    "sha256": "7129522d913977b8bc21d01f5a4e6a090fcd3729c7cb6c514f022e1ca4888234",
+    "primary": 1334,
+    "other": 6519,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1674,
+        "blocker": "Working",
+        "paid": 72
+      },
+      {
+        "product": "cheese",
+        "margin": 1674,
+        "blocker": "Working",
+        "paid": 72
+      }
+    ],
+    "original": [],
+    "extra": []
+  },
+  {
+    "run": "TX",
+    "tick": 5763,
+    "actor": 1,
+    "sha256": "624560a9613a48c911ff4659e7caa66b84c4d6d24ce63718cf12a606d0b98c3c",
+    "primary": 1334,
+    "other": 6519,
+    "lines": [
+      {
+        "product": "cheese",
+        "margin": 1694,
+        "blocker": "NoInputs",
+        "paid": 42
+      },
+      {
+        "product": "cheese",
+        "margin": 1694,
+        "blocker": "Working",
+        "paid": 42
+      }
+    ],
+    "original": [],
+    "extra": []
+  }
+]

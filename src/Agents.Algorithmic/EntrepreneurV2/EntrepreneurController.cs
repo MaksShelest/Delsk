@@ -120,7 +120,7 @@ public sealed class EntrepreneurController : IController
             Memory.Economy?.Stats.Finish(o.Tick,result.ReasonCode);
             Memory.Rejected++;
             Memory.Attempt(plan.Details.Workshop);
-            Memory.Reject(plan.Key,result.ReasonCode,o.Tick,state.Settings.BlockedRetryTicks);
+            Memory.Reject(Supply.RetryKey(Memory,plan),result.ReasonCode,o.Tick,state.Settings.BlockedRetryTicks);
             if (plan.Steps[state.Step] is {Kind:ActionKind.MoveTo} move)
                 Memory.Reject(Options.PathKey(move.Target),result.ReasonCode,o.Tick,state.Settings.BlockedRetryTicks);
             Clear();
@@ -150,7 +150,7 @@ public sealed class EntrepreneurController : IController
             Memory.Accepted(plan);
             if (plan.Steps[^1] is {Kind:ActionKind.SetItinerary,Route:not null} route)
                 Memory.Processes.RemoveAll(p=>p.Key=="route:"+route.VehicleId);
-            Memory.Failures.RemoveAll(f => f.Key == plan.Key);
+            Memory.Failures.RemoveAll(f => f.Key == Supply.RetryKey(Memory,plan));
             if (plan.Steps[^1].Kind==ActionKind.SetWage) Memory.WageReview=o.Tick+state.Settings.WageReviewTicks;
             Memory.Completed++;
             Clear();
@@ -203,7 +203,7 @@ public sealed class EntrepreneurController : IController
                 o.Participant.Position!=prior.Target)
             {
                 Memory.Reject(Options.PathKey(prior.Target),"InterruptedTravel",o.Tick,120);
-                Memory.Reject(plan.Key,"InterruptedTravel",o.Tick,120);
+                Memory.Reject(Supply.RetryKey(Memory,plan),"InterruptedTravel",o.Tick,120);
             }
             else if (Execution.Valid(o,step) && (stats?.ValidStep(o,step,state.Settings.CashReserveMinor)??true))
             {
