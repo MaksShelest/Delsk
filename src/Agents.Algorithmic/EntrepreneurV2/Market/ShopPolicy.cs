@@ -47,7 +47,9 @@ internal static class ShopPolicy
         var prior=memory.Last(item,b.Tick);
         var (qty,ceiling)=Demand(b,item);
         bool regular=prior is {Failures:0} && b.Tick-prior.At<2*memory.Window;
-        bool trial=qty==0 && !regular;
+        bool testPrice=!regular && memory.Style!="off" && b.Tick>=memory.NextTrial &&
+            !m.Residents.IsDefault && m.Residents.Any(x=>x.ItemId==item && x.Quantity>0) && prior==null;
+        bool trial=(qty==0 || testPrice) && !regular;
         if (trial && (memory.Style=="off" || b.Tick<memory.NextTrial || l.Blocker=="NoBoxes" ||
             prior is {Failures:>0} && b.Tick-prior.At<memory.Pause*prior.Failures))
         { options.Market("OpenShelf",item,"NoDemand"); return; }
@@ -61,13 +63,15 @@ internal static class ShopPolicy
         var store=b.Store(shop.InputId);
         long basis=b.Base(item);
         long ask=regular?Math.Min(basis*115/100,prior!.Price+Math.Max(1,prior.Price/20)):basis;
-        if (ceiling>0) ask=Math.Min(ceiling,Math.Max(ask,(basis+ceiling)/2));
+        if (trial && prior==null) ask=Math.Max(ask,basis*110/100);
+        if (ceiling>0 && !testPrice) ask=Math.Min(ceiling,Math.Max(ask,(basis+ceiling)/2));
         if (ask<=0 || ask<export) { options.Market("OpenShelf",item,"BetterExport"); return; }
         long unitCost=Math.Max(export-Economics.Tax(b,export),l.Product==item ?
             Flow.Ceil(l.BatchCost,l.Recipe.OutputQuantity) : basis*80/100);
         long limit=trial?Budget(b):Math.Max(0,b.Cash-Math.Min(b.Reserve,l.BatchCost));
         long lot=regular?Math.Max(qty,Math.Min(prior!.Sold*2,b.Settings.BatchQuantity)):qty;
         if (trial) lot=Math.Max(1,b.Settings.BatchQuantity*memory.Exposure/24);
+        if (testPrice) lot=Math.Min(qty,lot);
         long free=stock-b.Lines.Where(x=>x.Recipe.Uses(item)).Sum(x=>x.Recipe.Ingredients
             .Where(i=>i.ItemId==item).Sum(i=>Math.Max(0,i.Quantity-Free(x.Input,item))));
         long q=Math.Min(lot,Math.Min(free,Math.Min(b.Room(store,item),b.Room(b.Bag,item))));
@@ -81,7 +85,11 @@ internal static class ShopPolicy
         List<GameAction> steps=[];
         if (listing==null || !listing.Shelf.Open || listing.Shelf.Price!=ask)
             steps.Add(new(ActionKind.SetShelf,Building:shop.Id,ItemId:item,Enabled:true,UnitPriceMinor:ask));
-        steps.AddRange(At(here,l.Output.Position,Transfer(l.Output,b.Bag,item,q)));
+        // Везём оба груза за один выход. После выгрузки цена и наличие столичного заказа
+        // проверяются заново. Полка получает ровно одобренную партию.
+        long other=Math.Max(0,Math.Min(Math.Min(free,b.Room(b.Bag,item))-q,
+            b.Orders(item).Sum(x=>x.RemainingQuantity)-Free(b.Bag,item)));
+        steps.AddRange(At(here,l.Output.Position,Transfer(l.Output,b.Bag,item,q+other)));
         steps.AddRange(At(l.Output.Position,store.Position,Transfer(b.Bag,store,item,q)));
         // Риск относится к дополнительному доходу. Себестоимость остатка при отсутствии продажи не списывается.
         int risk=trial?Math.Max(20,50-memory.Exposure*2):regular?5:12;
@@ -99,7 +107,9 @@ internal static class ShopPolicy
         foreach (var x in m.Offers.Where(x=>x.Seller==b.Actor))
         {
             var s=x.Shelf;
-            if (memory.Active is {} a && s.Shop==a.Shop && s.Item==a.Item)
+            bool expired=memory.Active is {Stocked:>0} running && running.Shop==s.Shop &&
+                running.Item==s.Item && b.Tick-running.Stocked>=memory.Window;
+            if (!expired && memory.Active is {} a && s.Shop==a.Shop && s.Item==a.Item)
             {
                 if (a.Stocked==0 || a.Discounted || b.Tick-a.Stocked<memory.Window/2 || x.Sold>a.SoldBefore) continue;
                 long price=Math.Max(a.UnitCost*104/100+1,s.Price*95/100);
@@ -109,7 +119,7 @@ internal static class ShopPolicy
                 continue;
             }
             var last=memory.Last(s.Item,b.Tick);
-            if (last is {Failures:0} && b.Tick-last.At<memory.Window && x.Units==0) continue;
+            if (!expired && last is {Failures:0} && b.Tick-last.At<memory.Window && x.Units==0) continue;
             var shop=b.O.Buildings.Single(f=>f.Id.Value==s.Shop);
             var store=b.Store(shop.InputId);
             long q=Math.Min(Free(store,s.Item),b.Room(b.Bag,s.Item));

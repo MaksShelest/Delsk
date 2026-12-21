@@ -129,6 +129,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         Study(b,ref ranked);
         if (b.Recovery is {} updated) ranked=Dispatch(ranked,updated);
         if (b.Memory.Economy is {Planning:true} economy) ranked=Plan(ranked,economy.Stats);
+        if (b.Memory.Market!=null && ranked.Length>0) ranked=MarketTrip(ranked);
         var scores = ranked.Select(c=>new UtilityScore(c.Plan.Goal,c.Plan.Details.Constraint,c.Score,c.Plan.Steps.Length)).ToImmutableArray();
         if (ranked.Length>0)
         {

@@ -8,8 +8,11 @@ internal sealed record Observation(string Item,long At,long Price,long Sent,long
 internal sealed record Placement(long Shop,string Item,long Quantity,long Price,long SoldBefore,long RevenueBefore,
     long SentAt,long UnitCost,long Budget,bool Trial)
 {
+    public bool Opening {get;set;}
     public long Stocked {get;set;}
     public long FirstSale {get;set;}
+    public long UnitsPaid {get;set;}
+    public long Receipts {get;set;}
     public bool Discounted {get;set;}
 }
 
@@ -57,7 +60,7 @@ internal sealed class MarketMemory
     }
 
     internal static bool Known(string style)=>style is "off" or "conservative" or "standard" or "active";
-    internal int Window=>Style switch {"conservative"=>400,"active"=>200,_=>300};
+    internal int Window=>Style switch {"conservative"=>1000,"active"=>500,_=>800};
     internal int Exposure=>Style switch {"conservative"=>3,"active"=>12,_=>7};
     internal int Pause=>Style switch {"conservative"=>1200,"active"=>360,_=>700};
     internal bool Valid()=>Known(Style) && NextRequest>=0 && NextTrial>=0 && History.Count<=24 &&
@@ -89,13 +92,19 @@ internal sealed class MarketMemory
         var listing=market.Offers.FirstOrDefault(x=>x.Shelf.Shop==shop.Id.Value && x.Shelf.Item==last.ItemId);
         long price=plan.Steps.FirstOrDefault(a=>a.Kind==ActionKind.SetShelf)?.UnitPriceMinor??listing!.Shelf.Price;
         Active=new(shop.Id.Value,last.ItemId,last.Quantity,price,listing?.Sold??0,listing?.Revenue??0,
-            b.Tick,plan.Details.Cost/last.Quantity,plan.Details.Available,plan.Goal=="Trial");
+            b.Tick,plan.Details.Cost/last.Quantity,plan.Details.Available,plan.Goal=="Trial") {Opening=listing==null};
     }
 
     internal void Observe(ControllerObservation o)
     {
         if (Active is not {} a || o.Retail is not {} m) return;
         var shelf=m.Offers.FirstOrDefault(x=>x.Shelf.Shop==a.Shop && x.Shelf.Item==a.Item);
+        // Продажи накапливаются по паре лавка–товар даже после снятия полки.
+        // Фиксируем базу при открытии, пока первая перевозка ещё не началась.
+        if (a.Opening && shelf!=null)
+        {
+            Active=a=a with {SoldBefore=shelf.Sold,RevenueBefore=shelf.Revenue,Opening=false};
+        }
         long sold=Math.Clamp((shelf?.Sold??a.SoldBefore)-a.SoldBefore,0,a.Quantity);
         if (a.Stocked==0)
         {
@@ -110,14 +119,20 @@ internal sealed class MarketMemory
             if (a.Trial) { Stats.Started++; Stats.TrialUnits+=a.Quantity; if (prior!=null) Stats.Repeat++; }
             else if (prior is {Trial:true,Result:>0}) Stats.Regular++;
         }
+        if (shelf!=null)
+        {
+            a.UnitsPaid=sold;
+            a.Receipts=Math.Max(0,shelf.Revenue-a.RevenueBefore);
+        }
+        else sold=a.UnitsPaid;
         if (sold>0 && a.FirstSale==0)
         {
             a.FirstSale=o.Tick;
             Stats.WithSales++;
             Stats.TimeToSale+=o.Tick-a.Stocked;
         }
-        if (sold<a.Quantity && o.Tick-a.Stocked<Window && shelf!=null) return;
-        long gross=Math.Max(0,(shelf?.Revenue??a.RevenueBefore)-a.RevenueBefore);
+        if (sold<a.Quantity && shelf!=null) return;
+        long gross=a.Receipts;
         long ownerTicks=a.Stocked-a.SentAt;
         // Альтернативная стоимость занятого времени и проданных единиц. Остаток остаётся активом.
         long expense=ownerTicks+sold*a.UnitCost+(o.Economics?.Industry?.TaxOn(gross).Tax??0);
