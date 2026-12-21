@@ -13,14 +13,34 @@ internal static partial class Broker
             n.Current.Terms.ItemId==item) ||
         o.OwnDeliveryContracts.Any(d=>d.Buyer==o.Participant.Id && d.ItemId==item && d.ClosedTick==null);
 
-    internal static GameAction? Next(ControllerObservation o,ControllerSettings settings,BusinessMemory memory,bool following)
+    internal static GameAction? Next(ControllerObservation o,ControllerSettings settings,BusinessMemory memory,bool following,Intent? plan=null,int step=0)
     {
         var book=memory.Commerce!;
         var me=o.Participant.Id;
         bool free=!o.Participant.Busy && !following;
         var order=o.OwnDeliveryContracts.FirstOrDefault(d=>d.Supplier==me && d.NegotiationId!=0 && d.ClosedTick==null);
         if (book.Retry>o.Tick) return null;
-        if (order!=null && free && Dispatch(new(o,settings,memory),order) is {} dispatch) return dispatch;
+        if (order!=null && free)
+        {
+            var b=new Business(o,settings,memory);
+            if (memory.Trade is {} trade)
+            {
+                if (o.Tick>=trade.NextDispatch)
+                {
+                    order=o.OwnDeliveryContracts.Where(d=>d.Supplier==me && d.NegotiationId!=0 && d.ClosedTick==null)
+                        .OrderBy(d=>d.DeadlineTick).ThenBy(d=>d.Id).First();
+                    if (o.Tick>=book.NextResponse && o.Negotiations.FirstOrDefault(n=>n.Status==NegotiationStatus.Proposed &&
+                        n.Current.Terms.Seller==me && n.Current.ProposedBy!=me && n.ExpiresTick>o.Tick &&
+                        Routing.CanShare(b,order,n)) is {} shared && Trading(settings))
+                    {
+                        book.NextResponse=o.Tick+settings.DecisionIntervalTicks;
+                        return Quote(b,shared,false);
+                    }
+                    if (Routing.Dispatch(b,order) is {} action) return action;
+                }
+            }
+            else if (SingleDispatch(b,order) is {} dispatch) return dispatch;
+        }
         if (o.Tick>=book.NextResponse && o.Negotiations.FirstOrDefault(n=>n.Status==NegotiationStatus.Proposed &&
                 n.ExpiresTick>o.Tick && n.Current.ProposedBy!=me) is {} talk)
         {
@@ -28,9 +48,10 @@ internal static partial class Broker
             if (!Trading(settings)) return Reply(talk,TradeReason.Disabled);
             var view=new Business(o,settings,memory);
             if (talk.Current.Terms.Buyer==me) return Consider(view,talk);
-            if (order!=null || o.Negotiations.Any(n=>n.Status==NegotiationStatus.Proposed &&
+            if (order!=null && (memory.Trade==null || !Routing.CanShare(view,order,talk)) || o.Negotiations.Any(n=>n.Status==NegotiationStatus.Proposed &&
                 n.Current.ProposedBy==me && n.Current.Terms.Seller==me)) return Reply(talk,TradeReason.Busy);
-            var reply=Quote(view,talk,!free);
+            if (memory.Trade!=null && (memory.Trade.Route!=null || plan?.Project!=null)) return Reply(talk,TradeReason.Busy);
+            var reply=Quote(view,talk,!free,plan,step);
             // Если сейчас разгружаем другой рейс, можно дождаться освобождения транспорта.
             if (reply.TradeReason==TradeReason.NoRoom && !free && talk.ExpiresTick-o.Tick>2*settings.DecisionIntervalTicks)
                 return null;
@@ -51,6 +72,7 @@ internal static partial class Broker
                 port.Rules.Imports.Any(x=>x.ItemId==bid.Item && x.UnitPriceMinor<=o.Account.AvailableMinor-settings.CashReserveMinor))
                 return Reply(pending,TradeReason.Deadline);
         }
+        if (memory.Trade!=null && (following || o.Tick<memory.Trade.NextDispatch)) return null;
         if (settings.TradeEnabled && order==null && o.Tick>=book.NextCard &&
             o.Enterprises.Length>0 && o.TradingParticipants.Contains(me))
             return Publish(new(o,settings,memory));
@@ -105,7 +127,7 @@ internal static partial class Broker
             if (hold!=null) q=Math.Min(q,hold.Funded);
             if (q<=0) continue;
             long max=Math.Min(ceiling,(benefit(q)-1)/q);
-            if (manual && Sites(b,item,dest.Position).FirstOrDefault() is {} site)
+            if (manual && Sources(b,item,dest.Position).FirstOrDefault() is {} site)
             {
                 long time=b.Travel(o.Participant.Position,site.Position)+b.Travel(site.Position,dest.Position)+
                     q*o.Map.HarvestTicksPerUnit+Flow.Handling(b,q*b.Volume(item));
@@ -122,12 +144,20 @@ internal static partial class Broker
             if (eta>wait || eta>CommerceV1.MaxLead) continue;
             int deadline=(int)Math.Min(CommerceV1.MaxLead,wait);
             long bid=Math.Min(max,last?.Price??Math.Min(b.Base(item),c.Terms.Price));
+            long latest=0;
+            if (b.Memory.Trade!=null)
+            {
+                var window=Window(b,line,eta,deadline,q,bid,import,urgent);
+                if (eta>window.Latest || window.Desired<=0) continue;
+                latest=window.Latest;
+                deadline=(int)window.Desired;
+            }
             var terms=new TradeTerms(TradeKind.Purchase,new(c.Seller),o.Participant.Id,item,q,bid,
                 Destination:dest.Id,FulfillmentTicks:deadline);
             // Сравниваем с альтернативой по верхней границе расходов. Лимит хранится
             // в собственном решении, контрагент получает только предлагаемую цену.
             options.Add(line,"RequestDelivery",why,item,missing,have,benefit(q),max*q,b.Settings.DecisionIntervalTicks,0,
-                [new(ActionKind.ProposeTrade,Terms:terms,TradeReason:kind)],weight:b.Settings.ProductionWeight);
+                [new(ActionKind.ProposeTrade,Terms:terms,TradeReason:kind)],weight:b.Settings.ProductionWeight,latest:latest);
             return true;
         }
         return false;
@@ -149,6 +179,7 @@ internal static partial class Broker
         if (dest==null || b.Room(dest,t.ItemId)<t.Quantity) return Reply(n,TradeReason.NoRoom);
         if (Free(dest,t.ItemId)>bid.Have) return Reply(n,TradeReason.Covered);
         if (t.FulfillmentTicks>bid.MaxTicks) return Reply(n,TradeReason.Deadline);
+        if (b.Memory.Trade!=null && Outpriced(b,t,dest)) return Reply(n,TradeReason.Price);
         long price=b.O.ProductionContent?.Rules.Imports.FirstOrDefault(i=>i.ItemId==t.ItemId)?.UnitPriceMinor??long.MaxValue;
         if (t.UnitPriceMinor>bid.Ceiling || t.UnitPriceMinor>=price) return Reply(n,TradeReason.Price);
         var hold=b.O.Retail!.Demand.FirstOrDefault(x=>x.Buyer==b.Actor && x.Item==t.ItemId);

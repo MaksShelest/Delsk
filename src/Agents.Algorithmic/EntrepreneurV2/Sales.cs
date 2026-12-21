@@ -12,6 +12,13 @@ internal static class Sales
         var bag=b.Bag;
         long inBag=Free(bag,item), stock=Free(l.Output,item);
         if (inBag+stock==0 || o.ProductionContent is not {} content) return;
+        if (b.Memory.Trade!=null)
+        {
+            long free=InventoryPolicy.Evaluate(b,item).Free;
+            inBag=Math.Min(inBag,free);
+            stock=Math.Min(stock,free-inBag);
+            if (inBag+stock==0) return;
+        }
         if (l.Recipe.Uses(item) && (b.Recovery==null || RecipeMarket.Quote(b,l,l.Recipe) is {Margin:>0}) || o.Retail?.Waiting.Any(r=>r.Item==item && r.Remaining>0)==true ||
             inBag>0 && stock==0 && !b.Lines.Any(x=>x.Product==item) && b.Memory.Paid(item,b.Tick).Units==0) return;
         var here=o.Participant.Position;

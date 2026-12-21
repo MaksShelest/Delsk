@@ -82,6 +82,15 @@ internal sealed class Business
         long price = Math.Max(city?.UnitPriceMinor ?? 0,orders.FirstOrDefault()?.UnitPriceMinor ?? 0);
         if (paid.Units > 0) price = (price + 2*(paid.Minor/paid.Units))/(price>0 ? 3 : 2);
         if (price==0 && buyers>0) price = Base(item);
+        if (Memory.Trade!=null)
+        {
+            long extra=InventoryPolicy.ExtraDemand(this,item,r.OutputQuantity,price);
+            if (extra>local)
+            {
+                buyers+=extra-local;
+                if (price==0) price=Memory.Trade.Find(item)!.Price;
+            }
+        }
         long cost = Expense(r,w.BatchWageMinor ?? group?.WageMinor ?? Settings.BaseWageMinor,e.Level,price);
         long held = O.Inventories.Sum(i=>Free(i,item));
         bool full = w.ReasonCode=="NoOutputSpace" || !w.Enabled && Room(output,item)<r.OutputQuantity ||

@@ -7,11 +7,15 @@ namespace Agents.Algorithmic;
 public static class AlgorithmPolicies
 {
     public static IController Restore(ControllerCheckpoint c) => c.Kind is EntrepreneurController.Kind or EntrepreneurController.PlanningKind or EntrepreneurController.AccountingKind
-        or EntrepreneurController.RecoveryKind or EntrepreneurController.EconomicKind or EntrepreneurController.RuleKind or EntrepreneurController.AdaptiveKind or EntrepreneurController.NegotiatorKind
+        or EntrepreneurController.RecoveryKind or EntrepreneurController.EconomicKind or EntrepreneurController.RuleKind or EntrepreneurController.AdaptiveKind or EntrepreneurController.NegotiatorKind or EntrepreneurController.CommerceKind
         ? EntrepreneurController.Restore(c) : AlgorithmicController.Restore(c);
 }
 
-internal sealed record Intent(string Goal, string Key, GameAction[] Steps, BusinessDecision Details, Project? Project);
+internal sealed record Intent(string Goal, string Key, GameAction[] Steps, BusinessDecision Details, Project? Project)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public long Latest { get; init; }
+}
 internal sealed record EntrepreneurState(ControllerSettings Settings, BusinessMemory Memory)
 {
     public Intent? Active { get; set; }
@@ -25,6 +29,7 @@ internal sealed record EntrepreneurState(ControllerSettings Settings, BusinessMe
 
 public sealed class EntrepreneurController : IController
 {
+    public const string CommerceKind = "entrepreneur-v7-commerce";
     public const string NegotiatorKind = "entrepreneur-v6-negotiator-67";
     public const string AdaptiveKind = "entrepreneur-v5-adaptive-65";
     public const string Kind = "entrepreneur-v2";
@@ -33,13 +38,13 @@ public sealed class EntrepreneurController : IController
     public const string RecoveryKind = "entrepreneur-v2-recovery-6311";
     public const string EconomicKind = "entrepreneur-v2-economic-6311";
     public const string RuleKind = "entrepreneur-v2-rule-6311";
-    public static bool IsEntrepreneur(string? generation) => generation is "V6" or "V5" or "V2" or "V2C631" or "V2P631" or "V2R6311" or "V2E6311" or "V2F6311";
+    public static bool IsEntrepreneur(string? generation) => generation is "V7" or "V6" or "V5" or "V2" or "V2C631" or "V2P631" or "V2R6311" or "V2E6311" or "V2F6311";
     private string PolicyKind => Memory.Economy switch
     {
         null => Kind,
         { Recovery: {} recovery } => recovery.Mode switch
         {
-            "V6" => NegotiatorKind, "V5" => AdaptiveKind, "V2E6311" => EconomicKind, "V2F6311" => RuleKind, _ => RecoveryKind
+            "V7" => CommerceKind, "V6" => NegotiatorKind, "V5" => AdaptiveKind, "V2E6311" => EconomicKind, "V2F6311" => RuleKind, _ => RecoveryKind
         },
         { Planning:true } => PlanningKind,
         _ => AccountingKind
@@ -58,13 +63,14 @@ public sealed class EntrepreneurController : IController
     public EntrepreneurController(ControllerSettings settings,string generation,string? marketStyle=null) : this(settings)
     {
         if (!IsEntrepreneur(generation)) throw new ArgumentException("Unknown V2 policy");
-        if (generation=="V6") Memory.Commerce=new();
-        if (generation is "V5" or "V6") Memory.Market=new(marketStyle??"standard");
-        else if (marketStyle!=null) throw new ArgumentException("Торговый стиль требует V5 или V6");
+        if (generation=="V7") Memory.Trade=new();
+        if (generation is "V6" or "V7") Memory.Commerce=new();
+        if (generation is "V5" or "V6" or "V7") Memory.Market=new(marketStyle??"standard");
+        else if (marketStyle!=null) throw new ArgumentException("Торговый стиль требует V5, V6 или V7");
         if (generation!="V2") Memory.Economy=new()
         {
             Planning=generation=="V2P631",
-            Recovery=generation is "V6" or "V5" or "V2R6311" or "V2E6311" or "V2F6311" ? new(generation) : null
+            Recovery=generation is "V7" or "V6" or "V5" or "V2R6311" or "V2E6311" or "V2F6311" ? new(generation) : null
         };
     }
     private EntrepreneurController(EntrepreneurState saved)
@@ -79,7 +85,7 @@ public sealed class EntrepreneurController : IController
 
     public static EntrepreneurController Restore(ControllerCheckpoint c)
     {
-        if (c.Kind is not (Kind or PlanningKind or AccountingKind or RecoveryKind or EconomicKind or RuleKind or AdaptiveKind or NegotiatorKind) || c.Version != StateVersion) throw new CheckpointException("UnknownControllerVersion");
+        if (c.Kind is not (Kind or PlanningKind or AccountingKind or RecoveryKind or EconomicKind or RuleKind or AdaptiveKind or NegotiatorKind or CommerceKind) || c.Version != StateVersion) throw new CheckpointException("UnknownControllerVersion");
         try
         {
             var s = JsonSerializer.Deserialize<EntrepreneurState>(c.StateJson,SimulationJson.Options)
@@ -93,8 +99,11 @@ public sealed class EntrepreneurController : IController
                 s.Memory.Failures.Count > 32 || s.Memory.Investments.Count > 16 || s.Memory.Proposals.Count > 32)
                 throw new CheckpointException("InvalidControllerState");
             var controller=new EntrepreneurController(s);
-            if (controller.PolicyKind!=c.Kind || (s.Memory.Market!=null)!=(c.Kind is AdaptiveKind or NegotiatorKind) ||
-                (s.Memory.Commerce!=null)!=(c.Kind==NegotiatorKind) ||
+            if (controller.PolicyKind!=c.Kind || (s.Memory.Market!=null)!=(c.Kind is AdaptiveKind or NegotiatorKind or CommerceKind) ||
+                (s.Memory.Commerce!=null)!=(c.Kind is NegotiatorKind or CommerceKind) ||
+                (s.Memory.Trade!=null)!=(c.Kind==CommerceKind) || s.Memory.Trade?.Valid()==false ||
+                s.Memory.Trade?.Route is {} route && (s.Active!=null || route.Submitted &&
+                    (s.Memory.Commerce?.SideAction==null || route.Position>=route.Stops.Length)) ||
                 s.Memory.Commerce is {} book && (!book.Valid() || book.SideAction!=null && s.Pending==null) ||
                 s.Memory.Market?.Valid()==false || s.Memory.Economy?.Valid()==false ||
                 s.Memory.Investments.Any(p=>(p.Evidence!=null)!=(s.Memory.Economy!=null)) ||
@@ -126,6 +135,7 @@ public sealed class EntrepreneurController : IController
         state.Pending = null;
         if (Memory.Commerce is {SideAction:not null} book)
         {
+            Memory.Trade?.Route?.Feedback(o,Memory,book.SideAction,result,state.Settings);
             book.Acknowledge(o,result);
             return true;
         }
@@ -142,6 +152,8 @@ public sealed class EntrepreneurController : IController
             Clear();
             return true;
         }
+        if (plan.Goal=="StockAhead" && state.Step==plan.Steps.Length-1 && Memory.Trade is {} m)
+            m.Track(plan.Details.Item,o.Tick).Refilled=o.Tick;
         if (plan.Steps[state.Step].Kind==ActionKind.SetRecipe)
             Memory.Update("recipe:"+plan.Details.Workshop,o.Tick,0,o.Tick);
         if (++state.Step == plan.Steps.Length)
@@ -183,13 +195,24 @@ public sealed class EntrepreneurController : IController
         if (Memory.Commerce is {} book && o.Retail is {Cards.IsDefault:false})
         {
             book.Observe(o);
-            if (Broker.Next(o,state.Settings,Memory,state.Active!=null) is {} action)
+            Memory.Trade?.Observe(o,Memory.Market!.Window);
+            if (Memory.Trade is {} trade && !o.Participant.Busy && state.Active==null &&
+                !o.Inventories.First(x=>x.Id==o.Participant.InventoryId).Stock.Any(s=>s.Reserved>0 &&
+                    !o.OwnDeliveryContracts.Any(d=>d.Supplier==Actor && d.Packed>0 && d.ItemId==s.ItemId)))
+            {
+                if (trade.Route is {} route && route.Next(o,Memory,state.Settings) is {} next)
+                {
+                    book.SideAction=next;
+                    return new("CombinedTrip",route.Purpose,[next]);
+                }
+            }
+            if (Broker.Next(o,state.Settings,Memory,state.Active!=null || Memory.Trade?.Route!=null,state.Active,state.Step) is {} action)
             {
                 book.SideAction=action;
                 return new(action.Kind.ToString(),action.TradeReason.ToString(),[action]);
             }
-            if (state.Active==null && (o.OwnDeliveryContracts.Any(d=>d.Supplier==Actor && d.ClosedTick==null &&
-                    (d.Packed>0 || o.Enterprises.Any(e=>!e.Workshops.IsDefault && e.Workshops.Any(w=>w.BatchId>0 &&
+            if (state.Active==null && (Memory.Trade?.Route!=null || o.OwnDeliveryContracts.Any(d=>d.Supplier==Actor && d.ClosedTick==null &&
+                    (d.Packed>0 || Memory.Trade?.NextDispatch>o.Tick || o.Enterprises.Any(e=>!e.Workshops.IsDefault && e.Workshops.Any(w=>w.BatchId>0 &&
                         o.Map.Recipes.Any(r=>r.Id==w.RecipeId && r.OutputItem==d.ItemId))))) ||
                 o.Negotiations.Any(n=>n.Status==NegotiationStatus.Proposed && n.Current.Terms.Seller==Actor &&
                     n.Current.ProposedBy==Actor && o.Tick-n.Current.Tick<=2*state.Settings.DecisionIntervalTicks)))
@@ -275,13 +298,22 @@ public sealed class EntrepreneurController : IController
         state.LastWait = "";
         if (choice.Steps[0] is {Kind:ActionKind.ProposeTrade,Terms:{} offer})
         {
-            Memory.Commerce!.Requested(view,offer,choice.Details);
+            Memory.Commerce!.Requested(view,offer,choice.Details,choice.Latest);
             Memory.Commerce.SideAction=choice.Steps[0];
             return new(choice.Goal,choice.Details.Constraint,[choice.Steps[0]],Candidates:scores) {Business=choice.Details};
         }
         Memory.Market?.Selected(view,choice);
         Memory.Started(choice,view);
         if (choice.Details.Stalled>=view.CrisisTicks) Memory.Attempt(choice.Details.Workshop);
+        if (Memory.Trade is {} commerce && Routing.Combine(view,choice,options.Candidates) is {} trip)
+        {
+            commerce.Route=trip;
+            if (trip.Next(o,Memory,state.Settings) is {} first)
+            {
+                Memory.Commerce!.SideAction=first;
+                return new(choice.Goal,choice.Details.Constraint,[first],Candidates:scores) {Business=choice.Details};
+            }
+        }
         state.Active = choice;
         return new(choice.Goal,choice.Details.Constraint,[choice.Steps[0]],Candidates:scores)
             { Business = choice.Details, InvestmentId = choice.Project == null ? null : $"{Actor.Value}-{o.Tick}" };

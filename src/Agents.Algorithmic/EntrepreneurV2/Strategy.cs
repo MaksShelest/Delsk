@@ -123,6 +123,12 @@ internal static class Strategy
         long Demand(long units) => m.Economy==null ? units*horizon/(300*r.OutputQuantity)
             : units/r.OutputQuantity+(m.Economy.Markets.Count(x=>x.Item==l.Product && x.Offered>0 && x.Units>0 && x.Period>=b.Tick/250-3 && x.Period<b.Tick/250)>=2 ? batches : 0);
         long margin=l.Margin;
+        if (m.Trade?.Find(l.Product) is {Proven:true} paidDemand && paidDemand.Offered<m.Market!.Window)
+        {
+            // Реальный темп ограничивает расширение. Одиночные заявки не капитализируем.
+            long confirmed=paidDemand.Units*horizon/(Math.Max(m.Market.Window,observed)*r.OutputQuantity*lines);
+            batches=Math.Max(batches,Math.Min(confirmed,horizon/Flow.Cycle(l)));
+        }
         if (m.Economy!=null && l.Paid>0)
         {
             long price=Math.Min(l.Price,m.Paid(l.Product,b.Tick).Minor/l.Paid);

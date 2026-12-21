@@ -38,6 +38,8 @@ internal sealed partial class BusinessMemory
     public MarketMemory? Market { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public CommerceMemory? Commerce { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public TradeMemory? Trade { get; set; }
     public long ReceiptTick { get; set; } = -1;
     public long WageReview { get; set; }
     public long StrategyAt { get; set; }

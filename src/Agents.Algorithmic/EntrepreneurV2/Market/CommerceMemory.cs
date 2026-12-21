@@ -53,9 +53,9 @@ internal sealed class CommerceMemory
         SeenTick=o.Tick;
     }
 
-    internal void Requested(Business b,TradeTerms t,BusinessDecision details)
+    internal void Requested(Business b,TradeTerms t,BusinessDecision details,long latest=0)
     {
-        Bid=new(t.ItemId,t.Seller.Value,details.Cost/t.Quantity,t.FulfillmentTicks,
+        Bid=new(t.ItemId,t.Seller.Value,details.Cost/t.Quantity,latest>0?latest:t.FulfillmentTicks,
             Business.Free(b.Store(t.Destination),t.ItemId),b.Tick+b.O.NegotiationRules.TtlTicks+1);
         NextBid=b.Tick+b.Settings.BlockedRetryTicks;
     }
