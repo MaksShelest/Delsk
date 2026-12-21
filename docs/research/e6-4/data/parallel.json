@@ -1,0 +1,50 @@
+{
+  "before": [
+    2,
+    7
+  ],
+  "after": [
+    2,
+    128
+  ],
+  "ticks": 2000,
+  "stateHash": "831117632b7367e4596bc5478436b97b88cbef9d961a30200a27cc0af7092947",
+  "controllerStateHash": "1c8bf75b19189bff5099a8495113265baf7caa1e57170fc43b5d3137d75f3bb5",
+  "zipTables": {
+    "economy": 36,
+    "agents": 8,
+    "industries": 8,
+    "industry-owners": 8,
+    "industry-links": null,
+    "market-decisions": 75,
+    "stock": 80,
+    "equipment": null,
+    "enterprises": 8,
+    "population": 10,
+    "payments": 224,
+    "treasury": 10,
+    "availability": 123,
+    "route-cycles": null,
+    "maintenance": 134,
+    "constraints": null,
+    "consumables": null,
+    "transport": null,
+    "automation": 8,
+    "fleet-automation": null,
+    "shops": 8,
+    "labor": 1,
+    "production": 8,
+    "business": 8,
+    "operating": 8,
+    "routes": null,
+    "migration": 1,
+    "economy-windows": 1,
+    "trade": 26,
+    "supply": null,
+    "investments": 24,
+    "prices": 24,
+    "performance": 12,
+    "performance-windows": 2,
+    "checkpoints": null
+  }
+}

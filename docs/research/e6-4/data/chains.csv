@@ -1,0 +1,17 @@
+run,industry,actor,recipe,inputs,output,units,staff,full,materials,received,cost,value,distance,cash,goods
+D42,woodworking,3,saw_planks,"{""wood"":16}",plank,12,2,9,"{""steel"":4,""wood"":20}","{""steel"":4,""wood"":78}",1656,2154,38,27692,8736
+D42,food,6,mill_flour,"{""grain"":16}",flour,12,2,6,"{""steel"":4,""wood"":20}","{""grain"":58,""steel"":4,""wood"":20}",1324,1630,24,26768,8736
+D42,dairy,2,make_cheese,"{""milk"":6}",cheese,3,2,6,"{""steel"":5,""wood"":20}","{""milk"":22,""steel"":5,""wood"":20}",1851,2183,25,32152,11186
+D42,materials,5,crush_stone,"{""stone"":12}",gravel,11,2,8,"{""steel"":5,""wood"":20}","{""steel"":5,""stone"":43,""wood"":20}",443,961,28,28756,5141
+D42,metallurgy,8,smelt_copper,"{""copper_ore"":32}",copper,4,4,16,"{""steel"":7,""wood"":20}","{""copper_ore"":77,""steel"":7,""wood"":20}",2961,3492,21,43294,10892
+D42,machinery,4,assemble_motor,"{""steel"":4,""wire"":2}",motor,1,4,16,"{""steel"":9,""wood"":20}","{""steel"":23,""wire"":7,""wood"":20}",7899,7760,,56901,25613
+D42,chemical,1,make_coke,"{""coal"":12}",coke,9,2,6,"{""steel"":4,""wood"":20}","{""coal"":43,""steel"":4,""wood"":20}",798,1048,54,46576,6573
+D42,electronics,7,make_chip,"{""copper"":2,""quartz"":10}",chip,8,2,10,"{""steel"":4,""wood"":20}","{""copper"":7,""quartz"":35,""steel"":4,""wood"":20}",4013,4656,72,62872,15729
+D41719,woodworking,4,saw_planks,"{""wood"":16}",plank,12,2,9,"{""steel"":4,""wood"":20}","{""steel"":4,""wood"":78}",1656,2154,42,27692,8736
+D41719,food,2,mill_flour,"{""grain"":16}",flour,12,2,6,"{""steel"":4,""wood"":20}","{""grain"":58,""steel"":4,""wood"":20}",1324,1630,33,26768,8736
+D41719,dairy,8,make_cheese,"{""milk"":6}",cheese,3,2,6,"{""steel"":5,""wood"":20}","{""milk"":22,""steel"":5,""wood"":20}",1851,2183,25,32152,11186
+D41719,materials,3,crush_stone,"{""stone"":12}",gravel,11,2,8,"{""steel"":5,""wood"":20}","{""steel"":5,""stone"":43,""wood"":20}",443,961,30,28756,5141
+D41719,metallurgy,7,smelt_copper,"{""copper_ore"":32}",copper,4,4,16,"{""steel"":7,""wood"":20}","{""copper_ore"":77,""steel"":7,""wood"":20}",2961,3492,32,43294,10892
+D41719,machinery,5,assemble_motor,"{""steel"":4,""wire"":2}",motor,1,4,16,"{""steel"":9,""wood"":20}","{""steel"":23,""wire"":7,""wood"":20}",7899,7760,,56901,25613
+D41719,chemical,6,make_coke,"{""coal"":12}",coke,9,2,6,"{""steel"":4,""wood"":20}","{""coal"":43,""steel"":4,""wood"":20}",798,1048,57,46576,6573
+D41719,electronics,1,make_chip,"{""copper"":2,""quartz"":10}",chip,8,2,10,"{""steel"":4,""wood"":20}","{""copper"":7,""quartz"":35,""steel"":4,""wood"":20}",4013,4656,75,62872,15729

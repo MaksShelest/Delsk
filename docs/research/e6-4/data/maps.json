@@ -1,0 +1,260 @@
+[
+  {
+    "map": "long_tract_v3",
+    "limit": 11,
+    "road": 463,
+    "parcels": 46,
+    "stalls": 11,
+    "spawns": 11,
+    "districts": 24,
+    "checks": [
+      {
+        "players": 4,
+        "valid": true,
+        "distinct": 4,
+        "importOnly": 1,
+        "farthest": 54
+      },
+      {
+        "players": 7,
+        "valid": true,
+        "distinct": 7,
+        "importOnly": 1,
+        "farthest": 54
+      },
+      {
+        "players": 8,
+        "valid": true,
+        "distinct": 8,
+        "importOnly": 1,
+        "farthest": 72
+      },
+      {
+        "players": 10,
+        "valid": true,
+        "distinct": 8,
+        "importOnly": 1,
+        "farthest": 65
+      },
+      {
+        "players": 12,
+        "valid": false,
+        "error": "ArgumentException: Ordinary game requires 3..10 NPCs, a known policy, and Medium for liquidity or strategic policy"
+      }
+    ]
+  },
+  {
+    "map": "compact_valley_v2",
+    "limit": 11,
+    "road": 73,
+    "parcels": 16,
+    "stalls": 11,
+    "spawns": 11,
+    "districts": 9,
+    "checks": [
+      {
+        "players": 4,
+        "valid": true,
+        "distinct": 4,
+        "importOnly": 1,
+        "farthest": 31
+      },
+      {
+        "players": 7,
+        "valid": true,
+        "distinct": 7,
+        "importOnly": 3,
+        "farthest": 31
+      },
+      {
+        "players": 8,
+        "valid": true,
+        "distinct": 8,
+        "importOnly": 3,
+        "farthest": 31
+      },
+      {
+        "players": 10,
+        "valid": true,
+        "distinct": 8,
+        "importOnly": 4,
+        "farthest": 31
+      },
+      {
+        "players": 12,
+        "valid": false,
+        "error": "ArgumentException: Ordinary game requires 3..10 NPCs, a known policy, and Medium for liquidity or strategic policy"
+      }
+    ]
+  },
+  {
+    "map": "long_tract_v2",
+    "limit": 11,
+    "road": 463,
+    "parcels": 46,
+    "stalls": 11,
+    "spawns": 11,
+    "districts": 24,
+    "checks": [
+      {
+        "players": 4,
+        "valid": true,
+        "distinct": 4,
+        "importOnly": 0,
+        "farthest": 33
+      },
+      {
+        "players": 7,
+        "valid": true,
+        "distinct": 7,
+        "importOnly": 2,
+        "farthest": 33
+      },
+      {
+        "players": 8,
+        "valid": true,
+        "distinct": 8,
+        "importOnly": 3,
+        "farthest": 33
+      },
+      {
+        "players": 10,
+        "valid": true,
+        "distinct": 8,
+        "importOnly": 3,
+        "farthest": 33
+      },
+      {
+        "players": 12,
+        "valid": false,
+        "error": "ArgumentException: Ordinary game requires 3..10 NPCs, a known policy, and Medium for liquidity or strategic policy"
+      }
+    ]
+  },
+  {
+    "map": "compact_valley_i6c8c",
+    "limit": 11,
+    "road": 73,
+    "parcels": 16,
+    "stalls": 11,
+    "spawns": 11,
+    "districts": 9,
+    "checks": [
+      {
+        "players": 4,
+        "valid": true,
+        "distinct": 4,
+        "importOnly": 1,
+        "farthest": 38
+      },
+      {
+        "players": 7,
+        "valid": true,
+        "distinct": 7,
+        "importOnly": 2,
+        "farthest": 38
+      },
+      {
+        "players": 8,
+        "valid": true,
+        "distinct": 8,
+        "importOnly": 3,
+        "farthest": 38
+      },
+      {
+        "players": 10,
+        "valid": true,
+        "distinct": 8,
+        "importOnly": 3,
+        "farthest": 38
+      },
+      {
+        "players": 12,
+        "valid": false,
+        "error": "ArgumentException: Ordinary game requires 3..10 NPCs, a known policy, and Medium for liquidity or strategic policy"
+      }
+    ]
+  },
+  {
+    "map": "woodland_region_i6c8c",
+    "limit": 4,
+    "road": 46,
+    "parcels": 8,
+    "stalls": 4,
+    "spawns": 4,
+    "districts": 9,
+    "checks": [
+      {
+        "players": 4,
+        "valid": true,
+        "distinct": 4,
+        "importOnly": 0,
+        "farthest": 11
+      },
+      {
+        "players": 7,
+        "valid": false,
+        "error": "ArgumentException: Map participant capacity exceeded"
+      },
+      {
+        "players": 8,
+        "valid": false,
+        "error": "ArgumentException: Map participant capacity exceeded"
+      },
+      {
+        "players": 10,
+        "valid": false,
+        "error": "ArgumentException: Map participant capacity exceeded"
+      },
+      {
+        "players": 12,
+        "valid": false,
+        "error": "ArgumentException: Ordinary game requires 3..10 NPCs, a known policy, and Medium for liquidity or strategic policy"
+      }
+    ]
+  },
+  {
+    "map": "long_tract_v1",
+    "limit": 11,
+    "road": 341,
+    "parcels": 37,
+    "stalls": 11,
+    "spawns": 11,
+    "districts": 24,
+    "checks": [
+      {
+        "players": 4,
+        "valid": true,
+        "distinct": 4,
+        "importOnly": 1,
+        "farthest": 31
+      },
+      {
+        "players": 7,
+        "valid": true,
+        "distinct": 7,
+        "importOnly": 3,
+        "farthest": 38
+      },
+      {
+        "players": 8,
+        "valid": true,
+        "distinct": 8,
+        "importOnly": 3,
+        "farthest": 38
+      },
+      {
+        "players": 10,
+        "valid": true,
+        "distinct": 8,
+        "importOnly": 5,
+        "farthest": 38
+      },
+      {
+        "players": 12,
+        "valid": false,
+        "error": "ArgumentException: Ordinary game requires 3..10 NPCs, a known policy, and Medium for liquidity or strategic policy"
+      }
+    ]
+  }
+]

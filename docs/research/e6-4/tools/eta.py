@@ -1,11 +1,11 @@
 """Сравнение прогнозов по доступному префиксу. Файлы мира читаются без запуска симуляции."""
+import argparse
 import csv
 import io
 import json
 from pathlib import Path
 import statistics as stat
 import subprocess
-import sys
 import tempfile
 import zipfile
 
@@ -48,7 +48,8 @@ def synthetic(kind):
 
 
 def historical(path, interval):
-    if path.suffix=='.zip':
+    start,observed_interval=None,0
+    if path.suffix.lower()=='.zip':
         with zipfile.ZipFile(path) as z:
             def csvfile(name):
                 exact=[n for n in z.namelist() if n.split('/')[-1]==name+'.csv']
@@ -61,14 +62,18 @@ def historical(path, interval):
             if not rows:
                 raise ValueError('Нужен экономический ZIP с одной таблицей performance.csv')
             if not interval and checkpoints:
-                interval=int(checkpoints[0]['tick'])
+                observed_interval=int(checkpoints[0]['tick'])
             # В старой выгрузке checkpointSeconds есть только в завершённых окнах.
             elapsed={}
             cost=0
             for w in windows:
                 cost+=float(w.get('checkpointSeconds') or 0)
                 elapsed[int(w['end'])]=cost
-            goal=int(rows[0].get('target') or rows[-1]['tick'])
+            meta=json.loads(z.read('manifest.json')) if 'manifest.json' in z.namelist() else {}
+            goal=int(rows[0].get('target') or meta.get('target') or 0)
+            if goal<=0:
+                raise ValueError('Не указан плановый горизонт')
+            start=meta.get('startTick')
             key=path.stem
     else:
         rows=[json.loads(line) for line in path.read_text().splitlines()]
@@ -81,7 +86,7 @@ def historical(path, interval):
             return float(r[k]) if r.get(k) not in (None,'','null') else None
         tick=int(r['tick'])
         phase=r.get('phase') or 'running'
-        rate=number('ticksPerSecond60') or number('ticksPerSecond30')
+        rate=(number('ticksPerSecond60') or number('ticksPerSecond30')) if number('ticksPerSecond30') else None
         if phase not in ('running','waiting-model','voting') or (number('stalledSeconds') or 0)>=5:
             rate=None
         now=number('elapsedSeconds')
@@ -90,10 +95,12 @@ def historical(path, interval):
         saving=number('checkpointSeconds')
         if saving is None:
             saving=max((v for k,v in elapsed.items() if k<tick),default=0)
-        points.append(dict(Run=key,Start=int(r.get('startTick') or rows[0]['tick']),Target=goal,Tick=tick,
+        if not interval and tick>=observed_interval and saving>0:
+            interval=observed_interval
+        points.append(dict(Run=key,Start=int(r.get('startTick') or start or rows[0]['tick']),Target=goal,Tick=tick,
             Simulation=number('simulationSeconds'),Save=saving,Interval=interval,Now=now,Phase=phase,
             Rate=rate,Synthetic=False,Active=now-(number('pauseSeconds') or 0)))
-    if not points or points[-1]['Tick']!=goal:
+    if not points or points[-1]['Tick']!=goal or any(p['Tick']<p['Start'] for p in points):
         raise ValueError('Нужен завершённый прогон')
     return points
 
@@ -159,9 +166,32 @@ def summary(rows):
     return out
 
 
+def recorded(args):
+    groups={}
+    if args.read_timing:
+        with args.read_timing.open(encoding='utf-8',newline='') as f:
+            for row in csv.DictReader(f):
+                point={k:(v if k in ('Run','Phase') else json.loads(v) if v else None) for k,v in row.items()}
+                groups.setdefault(point['Run'],[]).append(dict(point,Synthetic=False))
+    result=list(groups.values())+[historical(p,0 if p.suffix.lower()=='.zip' else 1000) for p in args.files]
+    if args.save_timing and result:
+        with args.save_timing.open('w',encoding='utf-8',newline='') as f:
+            out=csv.DictWriter(f,[k for k in result[0][0] if k!='Synthetic'],extrasaction='ignore',lineterminator='\n')
+            out.writeheader()
+            for group in result:
+                out.writerows(group)
+    return result
+
+
 if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('output',type=Path)
+    parser.add_argument('files',type=Path,nargs='*')
+    parser.add_argument('--save-timing',type=Path)
+    parser.add_argument('--read-timing',type=Path)
+    args=parser.parse_args()
     runs=[synthetic(k) for k in ('steady','slower','faster','jump','recovery','unstable','stalled','short','saves','pause','parallel')]
-    runs.extend(historical(Path(p),0 if p.endswith('.zip') else 1000) for p in sys.argv[2:])
+    runs.extend(recorded(args))
     assert len({r[0]['Run'] for r in runs})==len(runs)
     forecasts=forecast(runs)
     reports={}
@@ -172,6 +202,6 @@ if __name__=='__main__':
             history.extend(data)
         reports[run[0]['Run']]={'all':summary(data),**{str(n):summary([x for x in data if n/4<=x[0]<(n+1)/4]) for n in range(4)}}
     reports['recorded']={'all':summary(history),**{str(n):summary([x for x in history if n/4<=x[0]<(n+1)/4]) for n in range(4)}}
-    save(Path(sys.argv[1]),reports)
+    save(args.output,reports)
     for k,v in reports.items():
         print(k,v['all']['observations'],[v['all'].get(m,{}).get('mae') for m in METHODS])
