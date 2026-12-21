@@ -268,7 +268,9 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                         versions, explanations = entrepreneur_plans()
                         planning, descriptions = planning_plans()
                         notes.update(descriptions)
-                        additions = planning + versions + additions
+                        recovery, descriptions = planning_plans(recovery=True)
+                        notes.update(descriptions)
+                        additions = recovery + planning + versions + additions
                         notes.update(explanations)
                         plans = additions + plans
                         guides.update(notes)

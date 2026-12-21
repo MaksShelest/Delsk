@@ -93,7 +93,7 @@ FACTORS = {
 }
 # Не попадают в общий каталог расширенного режима: мастер научных опытов проверяет их сам.
 EXTRA_FACTORS = {
-    'npc.generation': ['V1', 'V2', 'V2P631'],
+    'npc.generation': ['V1', 'V2', 'V2P631','V2R6311'],
     'npc.baseWageMinor': [15],
     'ordinary.npcCount': [3],
 }
@@ -432,17 +432,17 @@ def expand(plan, workspace):
             versions = plan.get('generations', {})
             bound = set((model or {}).get('hybridActors') or range(2, ordinary_count+2)) if plan['mode']=='hybrid' else set()
             if (not isinstance(versions,dict) or not versions.keys() <= roster or
-                    any(v not in ('V1','V2','V2P631') for v in versions.values()) or versions and 'npc.generation' in paths):
+                    any(v not in ('V1','V2','V2P631','V2R6311') for v in versions.values()) or versions and 'npc.generation' in paths):
                 raise ValueError('Проверьте поколения и номера алгоритмических участников')
             if 'npc.generation' in paths:
                 value = combination[paths.index('npc.generation')]
-                if value not in ('V1','V2','V2P631') or bound:
+                if value not in ('V1','V2','V2P631','V2R6311') or bound:
                     raise ValueError('Для парного сравнения V1 и V2 отключите гибридное управление')
                 versions = {str(i):value for i in range(first, ordinary_count+2)}
             incompatible = bound | {a['actorId'] for a in c.get('researchActors', [])
                                     if a['template'] in ('reference-v1','Medium+LLM','Strategic E3') or
                                     a.get('settings',{}).get('productionPolicy')}
-            if any(versions.get(str(i)) in ('V2','V2P631') for i in incompatible):
+            if any(versions.get(str(i)) in ('V2','V2P631','V2R6311') for i in incompatible):
                 raise ValueError('Гибрид, эталонная стратегия и политики производства V1 несовместимы с V2')
             if not c.get('npcs'):
                 c['npcs'] = read(ROOT/'scenarios/baseline-controllers.json')['npcs']

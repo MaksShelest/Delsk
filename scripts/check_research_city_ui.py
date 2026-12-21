@@ -135,13 +135,22 @@ def check(page, lab, out, live):
     assert {'path':'npc.generation','values':['V2','V2P631']} in plan()['factors']
     assert page.evaluate('async()=>{if(!setCityForm(buildCityPlan()))return false;await window.designLab.open();return true;}')
     assert page.input_value('#generation-arms')=='planning'
+    page.select_option('#generation-arms','recovery')
+    assert {'path':'npc.generation','values':['V2','V2R6311']} in plan()['factors']
+    assert page.evaluate('async()=>{if(!setCityForm(buildCityPlan()))return false;await window.designLab.open();return true;}')
+    assert page.input_value('#generation-arms')=='recovery'
     page.select_option('#generation-arms','classic')
+    page.click('#all-recovery')
+    assert set(plan()['generations'].values())=={'V2R6311'}
     page.click('#all-planning')
     page.select_option('[data-generation="2"]','V2')
     page.select_option('[data-generation="3"]','V1')
     assert plan()['generations']=={'1':'V2P631','2':'V2','3':'V1','4':'V2P631'}
     assert page.evaluate('async()=>{if(!setCityForm(buildCityPlan()))return false;await window.designLab.open();return true;}')
     assert page.input_value('[data-generation="1"]')=='V2P631'
+    page.select_option('[data-generation="4"]','V2R6311')
+    assert page.evaluate('async()=>{if(!setCityForm(buildCityPlan()))return false;await window.designLab.open();return true;}')
+    assert plan()['generations']=={'1':'V2P631','2':'V2','3':'V1','4':'V2R6311'}
     page.click('#all-classic')
     assert not plan().get('generations') and not page.is_checked('#generation-pair')
     page.locator('#group-actors').screenshot(path=out/'lab-people.jpg', quality=89)
