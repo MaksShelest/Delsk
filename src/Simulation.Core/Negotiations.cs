@@ -20,7 +20,9 @@ public sealed record TradeTerms(TradeKind Kind,ParticipantId Seller,ParticipantI
 }
 public sealed record TradeRevision(int Version,ParticipantId ProposedBy,TradeTerms Terms,long Tick,Cell? Position=null);
 public sealed record TradeNegotiation(long Id,long CreatedTick,long ExpiresTick,NegotiationStatus Status,
-    ImmutableArray<TradeRevision> Revisions,long? ClosedTick=null,long ContractId=0)
+    ImmutableArray<TradeRevision> Revisions,long? ClosedTick=null,long ContractId=0,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] long? ShelfUnits=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] TradeReason Reason=TradeReason.None)
 {
     public TradeRevision Current=>Revisions[^1];
 }
@@ -28,11 +30,17 @@ public sealed record TradeNegotiation(long Id,long CreatedTick,long ExpiresTick,
 public sealed partial class SimulationEngine
 {
     private readonly Dictionary<long,TradeNegotiation> _negotiations=[];
-    private NegotiationSettings NegotiationRules => _config.Economy?.Negotiations??new();
+    private NegotiationSettings NegotiationRules
+    {
+        get
+        {
+            var rules=_config.Economy?.Negotiations??new();
+            return !LiveMarket?rules:rules with {MaxVersions=Math.Min(CommerceV1.MaxRevisions,rules.MaxVersions),
+                MaxActivePerParticipant=Math.Min(CommerceV1.MaxActive,rules.MaxActivePerParticipant)};
+        }
+    }
     private static bool IsNegotiationAction(ActionKind k) => k is ActionKind.ProposeTrade or ActionKind.CounterTrade or ActionKind.AcceptTrade or ActionKind.RejectTrade;
     public TradeNegotiation[] InspectNegotiations()=>_negotiations.Values.OrderBy(n=>n.Id).ToArray();
-    private ImmutableArray<TradeNegotiation> ObserveNegotiations(ParticipantId actor) => [.._negotiations.Values
-        .Where(n=>n.Current.Terms.Buyer==actor || n.Current.Terms.Seller==actor).OrderBy(n=>n.Id)];
     private void EmitNegotiation(TradeNegotiation n,CommandEnvelope? c=null) => _events.Add(new(++_eventSequence,Tick,_phase,
         "TradeNegotiationChanged",c?.ActorId,CommandId:c?.CommandId,Negotiation:n));
     private TradeNegotiation AvailableNegotiation(ActorState actor,GameAction a)
@@ -41,7 +49,7 @@ public sealed partial class SimulationEngine
             throw new RuleViolation("NotAvailable");
         if(n.Status!=NegotiationStatus.Proposed || Tick>n.ExpiresTick)throw new RuleViolation("NegotiationClosed");
         if(n.Current.Version!=a.NegotiationVersion)throw new RuleViolation("StaleNegotiationVersion");
-        if(n.Current.ProposedBy.Value==actor.Id)throw new RuleViolation("AwaitingCounterparty");
+        if(n.Current.ProposedBy.Value==actor.Id && !(LiveMarket && a.Kind==ActionKind.RejectTrade))throw new RuleViolation("AwaitingCounterparty");
         return n;
     }
     private Cell? TradePoint(TradeTerms t) => t.Kind==TradeKind.Support?_config.Support?.TradingPoint:t.Kind==TradeKind.Sale?_economy.Inventories[t.Source.Value].Position:t.Destination.Value==0?null:_economy.Inventories[t.Destination.Value].Position;
@@ -49,6 +57,8 @@ public sealed partial class SimulationEngine
     {
         if(terms is not {} t || !Enum.IsDefined(t.Kind) || t.Seller==t.Buyer || !_actors.ContainsKey(t.Seller.Value) || !_actors.ContainsKey(t.Buyer.Value))
             throw new RuleViolation("InvalidTradeTerms");
+        if (LiveMarket && (t.Kind!=TradeKind.Purchase || t.Destination.Value==0 || t.FulfillmentTicks>CommerceV1.MaxLead ||
+            t.Quantity>1000000 || t.UnitPriceMinor>1000000000)) throw new RuleViolation("InvalidTradeTerms");
         if(t.Compensation.IsDefault)t=t with {Compensation=[]};
         if(t.Kind==TradeKind.Support)
         {
@@ -80,32 +90,40 @@ public sealed partial class SimulationEngine
             t.Kind==TradeKind.Supply && t.Seller.Value!=actor.Id)throw new RuleViolation("NotAvailable");
         RequireTradingAccess(t.Seller.Value,t.Buyer.Value);
         foreach(var party in new[]{t.Seller,t.Buyer})
-            if(_negotiations.Values.Count(n=>n.Status==NegotiationStatus.Proposed && (n.Current.Terms.Buyer==party || n.Current.Terms.Seller==party))>=NegotiationRules.MaxActivePerParticipant)
+            if((_activeByParty.GetValueOrDefault(party)?.Count??0)>=NegotiationRules.MaxActivePerParticipant)
                 throw new RuleViolation("ProposalLimit");
         // Pending private talks do not advance another observer's object-ID namespace.
-        long id=checked(1_000_000_000_000L+(actor.Id-1)*1_000_000_000L+_negotiations.Values.Count(n=>n.Revisions[0].ProposedBy.Value==actor.Id)+1),expiry=checked(Tick+NegotiationRules.TtlTicks);
+        long id=checked(1_000_000_000_000L+(actor.Id-1)*1_000_000_000L+_proposalCounts.GetValueOrDefault(new(actor.Id))+1),expiry=checked(Tick+NegotiationRules.TtlTicks);
         if(t.Kind==TradeKind.Support)expiry=Math.Min(expiry,_nextVotingTick!.Value);
         var n=new TradeNegotiation(id,Tick,expiry,NegotiationStatus.Proposed,[new(1,new(actor.Id),t,Tick,TradePoint(t))]);
-        _negotiations.Add(id,n);EmitNegotiation(n,c);
+        if (LiveMarket) n=n with {ShelfUnits=CheckRequest(t),Reason=c.Action.TradeReason};
+        AddTalk(n);EmitNegotiation(n,c);
     }
     private void CounterTrade(ActorState actor,CommandEnvelope c)
     {
         var n=AvailableNegotiation(actor,c.Action);var t=ValidateTradeTerms(c.Action.Terms);var old=n.Current.Terms;
+        if (LiveMarket && (t.ItemId!=old.ItemId || t.Destination!=old.Destination ||
+            t.Quantity>old.Quantity || n.Revisions.Any(r=>TradeTerms.Same(r.Terms,t))))
+            throw new RuleViolation("InvalidTradeTerms");
         if(t.Kind!=old.Kind || t.Buyer!=old.Buyer || t.Seller!=old.Seller || t.Election!=old.Election ||
             t.Source!=old.Source || t.Destination!=old.Destination && t.Buyer.Value!=actor.Id)
             throw new RuleViolation("InvalidTradeTerms");
         RequireTradingAccess(t.Seller.Value,t.Buyer.Value);
         if(n.Current.Version>=NegotiationRules.MaxVersions)throw new RuleViolation("NegotiationRoundLimit");
-        n=n with {Revisions=n.Revisions.Add(new(n.Current.Version+1,new(actor.Id),t,Tick,TradePoint(t)))};_negotiations[n.Id]=n;EmitNegotiation(n,c);
+        n=n with {Reason=LiveMarket?c.Action.TradeReason:default,Revisions=n.Revisions.Add(new(n.Current.Version+1,new(actor.Id),t,Tick,TradePoint(t)))};_negotiations[n.Id]=n;EmitNegotiation(n,c);
     }
     private void RejectTrade(ActorState actor,CommandEnvelope c)
-    {var n=AvailableNegotiation(actor,c.Action) with {Status=NegotiationStatus.Rejected,ClosedTick=Tick};_negotiations[n.Id]=n;EmitNegotiation(n,c);}
+    {
+        var n=AvailableNegotiation(actor,c.Action);
+        var reason=n.Current.ProposedBy.Value==actor.Id ? TradeReason.Withdrew : c.Action.TradeReason;
+        CloseTalk(n with {Status=NegotiationStatus.Rejected,ClosedTick=Tick,Reason=LiveMarket?reason:default},c);
+    }
     private void AcceptTrade(ActorState actor,CommandEnvelope c)
     {
         var n=AvailableNegotiation(actor,c.Action);var t=ValidateTradeTerms(n.Current.Terms);
         RequireTradingAccess(t.Seller.Value,t.Buyer.Value);
         long contract=t.Kind switch {TradeKind.Sale=>CreateNegotiatedPickup(n),TradeKind.Support=>CreateNegotiatedSupport(n),_=>CreateNegotiatedDelivery(n)};
-        n=n with {Status=NegotiationStatus.Accepted,ClosedTick=Tick,ContractId=contract};_negotiations[n.Id]=n;EmitNegotiation(n,c);
+        CloseTalk(n with {Status=NegotiationStatus.Accepted,ClosedTick=Tick,ContractId=contract,Reason=default},c);
     }
     private long CreateNegotiatedPickup(TradeNegotiation n)
     {
@@ -123,10 +141,39 @@ public sealed partial class SimulationEngine
         var t=n.Current.Terms;if(!IsTradingDestination(t.Buyer.Value,t.Destination.Value))throw new RuleViolation("NotAvailable");
         var buyer=_actors[t.Buyer.Value];long value=checked(t.Quantity*t.UnitPriceMinor),bond=DeliveryFine(value,Delivery.FineBasisPoints),next=_nextId;
         string budget=$"negotiation-budget:{n.Id}",bondHold=$"negotiation-bond:{n.Id}";var tx=_economy.Begin(Tick);
+        var demand=LiveMarket?_needs.GetValueOrDefault((buyer.Id,t.ItemId)):null;
+        if (LiveMarket)
+        {
+            var card=OpenCard(t);
+            RequireProductionItem(t.Destination.Value,t.ItemId);
+            if (t.Quantity>card.Terms.Limit || _deliveryContracts.Any(x=>x.ClosedTick==null &&
+                x.Supplier==t.Seller && x.ItemId==t.ItemId) ||
+                _deliveryContracts.Count(x=>x.ClosedTick==null && x.Supplier==t.Seller)>=_buildings[card.Shop].Level)
+                throw new RuleViolation("SupplierBusy");
+            if (demand!=null)
+            {
+                if (demand.UntilTick<Tick || t.UnitPriceMinor>demand.Ceiling || t.Quantity>CurrentNeed(demand).Funded)
+                    throw new RuleViolation("OutsideFundedDemand");
+                tx.ReleaseMoney(buyer.Account,NeedHold);
+            }
+        }
         tx.HoldMoney(buyer.Account,budget,value);if(bond>0)tx.HoldMoney(_actors[t.Seller.Value].Account,bondHold,bond);
         var d=StageDelivery(tx,ref next,new(0,0,t.Seller,t.Quantity,bond,bondHold,Tick),t.Quantity,t.ItemId,t.UnitPriceMinor,t.Buyer,
             t.Destination,_economy.Inventories[t.Destination.Value].Position,buyer.Account,budget) with {NegotiationId=n.Id,DeadlineTick=checked(Tick+t.FulfillmentTicks)};
-        tx.Commit();_nextId=next;_deliveryContracts.Add(d);return d.Id;
+        if (LiveMarket && d.CapacityForecast)
+        {
+            tx.ReserveCapacity(t.Destination.Value,d.CapacityHold,t.ItemId,t.Quantity);
+            d=d with {CapacityForecast=false};
+        }
+        tx.Commit();
+        if (demand!=null)
+        {
+            _needs.Remove((buyer.Id,t.ItemId));
+            Emit("DemandConverted",buyer.Id,d.Id,t.ItemId,t.Quantity,command:null);
+        }
+        _nextId=next;
+        _deliveryContracts.Add(d);
+        return d.Id;
     }
     private long CreateNegotiatedSupport(TradeNegotiation n)
     {
@@ -141,7 +188,9 @@ public sealed partial class SimulationEngine
     }
     private void ExpireNegotiations()
     {
-        foreach(var old in _negotiations.Values.Where(n=>n.Status==NegotiationStatus.Proposed && Tick>=n.ExpiresTick).OrderBy(n=>n.Id).ToArray())
-        {var n=old with {Status=NegotiationStatus.Expired,ClosedTick=Tick};_negotiations[n.Id]=n;EmitNegotiation(n);}
+        if (_openTalks.Count>0)
+            foreach (var id in _openTalks.Where(id=>Tick>=_negotiations[id].ExpiresTick).Order().ToArray())
+                CloseTalk(_negotiations[id] with {Status=NegotiationStatus.Expired,ClosedTick=Tick,Reason=default});
+        ArchiveTalks();
     }
 }

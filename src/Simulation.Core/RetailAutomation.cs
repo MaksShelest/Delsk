@@ -8,6 +8,7 @@ public sealed partial class SimulationEngine
         policy.Keep==0 && freight is >=0 and <=1000000000;
     private void PublishNeed(ActorState actor, GameAction a)
     {
+        if (a.Quantity>0) RequireUncommitted(actor.Id,a.ItemId);
         if (!ValidPurchasingPolicy(a.StockTarget,a.Quantity,a.UnitPriceMinor) || !_items.ContainsKey(a.ItemId) || a.Quantity is < 0 or > 1000000 || a.WageMinor < 0 ||
             a.Quantity > 0 && a.MaximumPriceMinor is <= 0 or > 1000000000) throw new RuleViolation("InvalidQuantity");
         if (a.NeedUntilTick!=0 || _needs.GetValueOrDefault((actor.Id,a.ItemId)) is {UntilTick:>0})

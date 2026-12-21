@@ -216,7 +216,8 @@ public sealed partial class SimulationEngine
     {
         try
         {
-            if (!TradeRules.Available(EconomyRules.FreeTrade, c.Action.Kind)) throw new RuleViolation("NotAvailable");
+            if (!TradeRules.Available(EconomyRules.FreeTrade, LiveMarket, c.Action.Kind)) throw new RuleViolation("NotAvailable");
+            if (!Enum.IsDefined(c.Action.TradeReason)) throw new RuleViolation("InvalidTradeReason");
             if (c.Action.Quantity < 0) throw new RuleViolation("InvalidQuantity");
             ActorState actor = _actors[c.ActorId.Value];
             GuardDemolition(c.Action,actor.Id);
@@ -230,6 +231,8 @@ public sealed partial class SimulationEngine
                 throw new RuleViolation(access.ReasonCode);
             switch (c.Action.Kind)
             {
+                case ActionKind.SetProductCard: SetProductCard(actor,c.Action); break;
+                case ActionKind.PackDelivery: PackDelivery(actor,c.Action); break;
                 case ActionKind.SetShelf: SetShelf(actor, c.Action); break;
                 case ActionKind.BuyGoods: BuyGoods(actor, c.Action, c.CommandId); break;
                 case ActionKind.PublishNeed: PublishNeed(actor, c.Action); break;
@@ -617,7 +620,7 @@ public sealed partial class SimulationEngine
     internal object StatePayload(WorldView world) => StatePayload(world, false);
     private object StatePayload(WorldView world, bool cached) => new
     {
-        Transfers = _transfers.Values.OrderBy(t=>t.Id).ToArray(), EquipmentMotionIntervals = _equipment.Values.OrderBy(e=>e.Id).Select(e=>new { e.Id,e.MovedAtTick }).ToArray(), Resources = ResourceSites(), ResourceClaims = _resourceClaims.Values.OrderBy(c => c.JobId).ToArray(), World = world, Research = ResearchModifications, CityStage = _cityStage, Support = InspectSupport(), Negotiations=InspectNegotiations(), CommandRandom = _commandRandom.State, LaborRandom = _laborRandom.State, MarketRandom = _marketRandom.State,
+        Transfers = _transfers.Values.OrderBy(t=>t.Id).ToArray(), EquipmentMotionIntervals = _equipment.Values.OrderBy(e=>e.Id).Select(e=>new { e.Id,e.MovedAtTick }).ToArray(), Resources = ResourceSites(), ResourceClaims = _resourceClaims.Values.OrderBy(c => c.JobId).ToArray(), World = world, Research = ResearchModifications, CityStage = _cityStage, Support = InspectSupport(), Negotiations=NegotiationState(), CommandRandom = _commandRandom.State, LaborRandom = _laborRandom.State, MarketRandom = _marketRandom.State,
         MoneyHolds = _economy.Accounts.OrderBy(x => x.Key).Select(x => new { x.Key, Holds = x.Value.Holds.OrderBy(h => h.Key, StringComparer.Ordinal).ToArray() }).ToArray(),
         InventoryHolds = _economy.Inventories.OrderBy(x => x.Key).Select(x => new { x.Key,
             Stock = x.Value.Reservations.OrderBy(h => h.Key, StringComparer.Ordinal).ToArray(),

@@ -13,7 +13,8 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? PreliminaryIndustry=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string[]? AvailableIndustries=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool ExperimentalFullStart=false,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] long? AdvancedBuildingPriceMinor=null)
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] long? AdvancedBuildingPriceMinor=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] int CommerceVersion=0)
 {
     public const string ContinuousProduction = "continuous-production-v1";
     public const string LiquidityProduction = "demand-liquidity-v2";
@@ -111,6 +112,12 @@ public static class OrdinaryNewGame
         scenario=scenario with{Economy=(scenario.Economy??new()) with{Movement=realMovement?MovementRules.Real:options.MovementVersion==1?MovementRules.H2:MovementRules.I1,
             VehicleControl=options.MovementVersion==2 && scenario.Economy is {Roads:not null,Fleet:not null}?VehicleControlRules.I2:null}};
         scenario=ApplySpecializations(scenario,options);
+        if (options.CommerceVersion!=0)
+        {
+            if (scenario.EconomyProfileId is not (TradeRules.DomesticMarketProfile or TradeRules.BalancedMarketProfile))
+                throw new ArgumentException("Переговоры в лавках требуют экономики 1.10 или 1.11");
+            scenario=scenario with {Economy=scenario.Economy! with {CommerceVersion=options.CommerceVersion}};
+        }
         if(scenario.Economy?.Industry?.PilotFactories==true)
             scenario=RealEconomyV17.Pilot(scenario);
         ScenarioValidation.Validate(scenario);

@@ -197,7 +197,8 @@ public sealed partial class SimulationEngine
         if (s.CityStage is not { } stage || stage.Stage is < 0 or > 3 || stage.Candidate is < 0 or > 3 || stage.SinceTick < 0 || stage.SinceTick > s.Tick)
             throw new CheckpointException("InvalidCityStage");
         _cityStage = stage;
-        foreach(var n in s.Negotiations??[])_negotiations.Add(n.Id,n);
+        foreach(var n in s.Negotiations??[]) AddTalk(n);
+        ArchiveTalks();
         Tick = s.Tick; _travelQuantum = s.TravelQuantum; _nextId = s.NextId; _eventSequence = s.EventSequence;
         _allocationRandom.RestoreState(s.AllocationRandom); _commandRandom.RestoreState(s.CommandRandom);
         _laborRandom.RestoreState(s.LaborRandom); _population = s.Population; _unemployed = s.Unemployed;

@@ -110,10 +110,13 @@ public sealed partial class SimulationEngine
             }
             // По закрытому обязательству доли должны быть нулевыми. Груз может
             // ещё возвращаться домой, он уже не покрывает этот договор.
+            if (d.Packed<0 || d.Packed>0 && (!LiveMarket || !active || d.NegotiationId==0 ||
+                _economy.Inventories[_actors[d.Supplier.Value].Inventory].Reservations.GetValueOrDefault(Parcel(d.Id))
+                    !=new StockReservation(d.ItemId,d.Packed))) throw new InvalidOperationException("Invalid parcel");
             long prepared = 0, transit = 0;
             if (active)
             {
-                prepared = checked(_serviceOrders.Values.Where(o => o.Active && o.Quote.Terms.ContractId == d.Id).Sum(SourceRemaining)
+                prepared = checked(d.Packed + _serviceOrders.Values.Where(o => o.Active && o.Quote.Terms.ContractId == d.Id).Sum(SourceRemaining)
                     + _logistics.Values.Where(l => l.Trip?.ContractId == d.Id).Sum(l => FreightRemainingSource(l.Trip!))
                     + _transfers.Values.Where(t => t.Kind == "Delivery" && t.Contract == d.Id).Sum(t => t.Remaining));
                 transit = checked(_serviceRuns.Values.Where(r => _serviceOrders[r.Order].Active && _serviceOrders[r.Order].Quote.Terms.ContractId == d.Id).Sum(r => r.Cargo)
