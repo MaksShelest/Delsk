@@ -316,7 +316,7 @@ try
     using var diagnostics = economyDiagnostics ? new EconomyDiagnostics(session, directory, options.GetValueOrDefault("--load")) : null;
     using var candidateTrace = CandidateTrace.Configure(options,session,directory,target);
     using var observer=observe?new ResearchObservation(directory,session,definition,target!.Value):null;
-    using var progress=options.GetValueOrDefault("--progress")=="true"?new RunProgress(directory,session,target??definition.MaxTicks,definition.Seed,()=>models.QueueStatus):null;
+    using var progress=options.GetValueOrDefault("--progress")=="true"?new RunProgress(directory,session,target??definition.MaxTicks,definition.Seed,()=>models.QueueStatus,checkpointInterval ?? 0):null;
     if (progress is not null && models.AppliedConfiguration is { } configuration)
         File.WriteAllText(Path.Combine(directory, "resolved-model.json"), JsonSerializer.Serialize(configuration, SimulationJson.Options));
     var samples=economySample?new EconomySamples(directory,session,measurementTick):null;

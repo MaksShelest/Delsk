@@ -86,7 +86,7 @@ internal sealed class RunProgress : IDisposable
     private Recovery? _current, _previous;
     private string? _checkpointPath;
     private object? _failure;
-    public RunProgress(string directory, GameSession session, long target, ulong seed, Func<object?> modelQueue)
+    public RunProgress(string directory, GameSession session, long target, ulong seed, Func<object?> modelQueue, long checkpointInterval)
     {
         Directory.CreateDirectory(directory);
         _path = Path.Combine(directory, "run-progress.json");
@@ -100,7 +100,7 @@ internal sealed class RunProgress : IDisposable
         _seed = seed;
         _target = target;
         _start = _lastCompleted = session.Engine.Tick;
-        _active = new(_start, target);
+        _active = new(_start, target, checkpointInterval);
         Commit();
         session.TickCompleted += OnTickCompleted;
         Write(true);
@@ -237,7 +237,8 @@ internal sealed class RunProgress : IDisposable
                 FallbackReasons = _fallback },
             RecentTicksPerSecond = recent,
             AverageTickMilliseconds = progressed > 0 && _active.SimulationSeconds > 0 ? Math.Round(_active.SimulationSeconds * 1000d / progressed, 3) : (double?)null,
-            EstimatedRemainingSeconds = rates.Eta,
+            EstimatedRemainingSeconds = rates.Eta, EtaTrend = _active.Trend, EtaBlocks = _active.Samples,
+            EtaCheckpointSeconds = _active.SaveEstimate,
             LastAdvancedAt = _lastAdvancedAt, ExportMilliseconds = _exportMilliseconds,
             WorkingSetBytes = process.WorkingSet64, PeakWorkingSetBytes = process.PeakWorkingSet64,
             Seed = _seed.ToString(System.Globalization.CultureInfo.InvariantCulture), _session.Engine.ConfigHash, SimulationEngine.RulesVersion,
