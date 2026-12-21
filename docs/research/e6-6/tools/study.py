@@ -29,6 +29,8 @@ run.command = command
 if __name__ == '__main__':
     root = Path(sys.argv[1]).resolve()
     root.mkdir(exist_ok=True, parents=True)
+    if root.name == 'final':
+        run.PLAN['limit'] -= sum(run.read(p)['ticks'] for p in root.parent.glob('*/cost.json'))
     for k in sys.argv[2:]:
         if k == 'chips':
             from factors import split
