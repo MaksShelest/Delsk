@@ -1,0 +1,10 @@
+{
+  "reason": "Upgrades B=12, C=3, D=5. Before a need had been selected and funded, candidate generation suppressed an otherwise affordable import for non-urgent purchases.",
+  "original": "05f4062116b50cb3dcb7c55917148bfaacb258cf",
+  "change": "e2ef7c1a",
+  "controls": ["A42","B42","A41719","B41719"],
+  "repeat": ["C42","D42","C41719","D41719"],
+  "ticks": 6000, "increment": 24000, "before": 95000, "after": 119000,
+  "hypothesis": "Availability of the fallback should restore purchases for profitable building upgrades. Check funded signals, actual trades, investment, imports, capital and operating flow on the same initial states.",
+  "report": "Separate new estimates on the first two preregistered seeds. Do not mix 17921 or F42 from the original build with the changed controller."
+}
