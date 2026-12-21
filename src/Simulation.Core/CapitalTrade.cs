@@ -22,13 +22,10 @@ public sealed partial class SimulationEngine
         return (closed, index * trade.VolumeSwingPercent / 100, -index * trade.PriceSwingPercent / 100);
     }
 
-    private long DeliveredPrice(ImportSupply rule, int change)
-    {
-        if (Content?.Trade is not { Enabled: true } trade) return rule.UnitPriceMinor;
-        long basis = _items[rule.ItemId].BasePriceMinor;
-        Int128 markup = ((Int128)(rule.UnitPriceMinor - basis) * trade.SpreadPercent + 99) / 100;
-        return checked((long)Int128.Max(basis + 1, (((Int128)basis + markup) * (100 + change) + 99) / 100));
-    }
+    private long DeliveredPrice(ImportSupply rule, int change) =>
+        Content?.Trade is { Enabled:true } trade
+            ? trade.DeliveredPrice(_items[rule.ItemId].BasePriceMinor, rule, change)
+            : rule.UnitPriceMinor;
 
     private long ImportPrice(ImportSupply rule, long tick) => DeliveredPrice(rule, ImportCycle(rule, tick).PriceChange);
 

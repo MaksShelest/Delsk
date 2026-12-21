@@ -5,7 +5,10 @@ internal sealed record AssetSample(long Actor,ConditionView Asset,int Level,long
 internal sealed record SupplySample(long Actor,string Item,long Quantity,long Funded,long Limit,long Units,long Available,
     long MinimumPrice,string Constraint,long Waiting,long Vehicles);
 internal sealed record InputSample(long Tick,long Actor,long Enterprise,string Item,long Input,long OutputFreeVolume,
-    long Machines,long InTransit,long Waiting,long LocalUnits,long Orderable,long? ImportUnits,long OwnFree);
+    long Machines,long InTransit,long Waiting,long LocalUnits,long Orderable,long? ImportUnits,long OwnFree,
+    InputContext? Context=null);
+internal sealed record InputContext(long Required,long InHand,long InVehicle,long Reserved,long Harvestable,
+    long InputRoom,bool Busy,int IdleVehicles,long Demand,long Price,long Funds);
 internal sealed record PaymentSample(long Start,long End,string From,string To,string Reason,long Minor,int Entries);
 
 // Состояние на правой границе окна. Обороты только за прошедший интервал.
@@ -25,6 +28,8 @@ internal sealed class CommunityHistory
         var accounts=world.Accounts.ToDictionary(x=>x.Id,x=>x.Kind);
         List<AssetSample> assets=[];
         List<SupplySample> market=[];
+        var sites=engine.ResourceSites();
+        bool rights=ResourceRightsRules.Applies(engine.EconomyRules);
         foreach(var actor in world.Participants)
         {
             accounts[actor.AccountId]="actor-"+actor.Id.Value;
@@ -57,6 +62,19 @@ internal sealed class CommunityHistory
                         .Sum(l=>Free(l.CargoInventory,item));
                     var listings=view.Offers.Where(x=>x.Seller!=actor.Id.Value && x.Shelf.Item==item).ToArray();
                     long pickup=content?.Pickup is { } id ? Free(id,item) : 0;
+                    var input=world.Inventories.First(i=>i.Id==e.InputId);
+                    var carriers=world.Logistics.Where(l=>l.OwnerId==actor.Id && l.VehicleId>0).ToArray();
+                    long reserved=world.Inventories.Where(i=>i.OwnerId==actor.Id).SelectMany(i=>i.Stock)
+                        .Where(x=>x.ItemId==item).Sum(x=>x.Reserved);
+                    long harvestable=sites.Where(x=>x.ItemId==item && ResourceRightsRules.Manual(rights,x.Public,
+                        x.Owner?.Value,x.Tenant?.Value,x.LeaseUntil,actor.Id.Value,world.Tick)).Sum(x=>x.Stock-x.Reserved);
+                    long required=items.SelectMany(id=>_recipes[id].Ingredients).Where(i=>i.ItemId==item).Sum(i=>i.Quantity);
+                    var context=new InputContext(required,Free(actor.InventoryId,item),carriers.Sum(l=>Free(l.CargoInventory,item)),
+                        reserved,harvestable,input.Capacity-input.OccupiedVolume-input.ReservedCapacity,actor.Busy,
+                        carriers.Count(l=>l.Trip==null && engine.ActiveRoute(l.VehicleId) is null or {Paused:true}),
+                        view.Demand.Where(n=>n.Buyer==actor.Id.Value && n.Item==item).Sum(n=>n.Funded),
+                        content?.Rules.Imports.FirstOrDefault(x=>x.ItemId==item)?.UnitPriceMinor??0,
+                        world.Accounts.Single(a=>a.Id==actor.AccountId).AvailableMinor);
                     Inputs.Add(new(world.Tick,actor.Id.Value,e.Id.Value,item,Free(e.InputId,item),
                         output.Capacity-output.OccupiedVolume-output.ReservedCapacity,
                         world.Equipment.Where(x=>x.OwnerId==actor.Id).Sum(x=>Free(x.StorageId,item)),delivery,
@@ -64,7 +82,7 @@ internal sealed class CommunityHistory
                         listings.Sum(x=>x.Units),listings.Sum(x=>x.CanOrder),
                         content?.Imports.FirstOrDefault(x=>x.ItemId==item)?.Remaining,
                         world.Inventories.Where(i=>i.OwnerId==actor.Id).SelectMany(i=>i.Stock)
-                            .Where(x=>x.ItemId==item).Sum(x=>x.Quantity-x.Reserved)));
+                            .Where(x=>x.ItemId==item).Sum(x=>x.Quantity-x.Reserved),context));
                 }
             }
             foreach(var need in view.Demand.Where(d=>d.Buyer==actor.Id.Value))

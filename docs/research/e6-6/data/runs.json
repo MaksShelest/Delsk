@@ -1,0 +1,842 @@
+{
+  "B42": {
+    "revision": "388889429e7b32ae88414570ec9083e83be07838",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "vnext-lab-custom-1",
+    "roster": [
+      "woodworking",
+      "materials",
+      "materials",
+      "metallurgy",
+      "woodworking",
+      "food",
+      "dairy",
+      "food",
+      "chemical",
+      "dairy"
+    ],
+    "state": "65402600d1b9ae369154467b70c863535874602535ab9dbf1a12c63dae1d1502",
+    "controller": "16455f8be03a2883429cde01a2918d6286f44459747f3198da4893643bcedeec",
+    "dlls": {
+      "Agents.Algorithmic.dll": "3b5b44e87d5e605f3202ab5ed9d1accf570a5ce96073c39b115adba63b8ca894",
+      "Agents.Llm.dll": "f2467f379cd83a812f405bfca5a643f95f1c0b52de602e1574e1e3a23795c643",
+      "Research.Runner.dll": "4f7a86ddb128178878b5bc5af185adbedf8b20773cbead3b9e38dcfc681932a0",
+      "Simulation.Core.dll": "de1adc5dff4e4b04fce82fe0957406fb9d23f12bc1e9aa24c65acd219a10cad7",
+      "Simulation.Hosting.dll": "d1eab26ae79ee2915972b8f5a7fb254e347b9e940b8f3e1dca40f79ba2b64045"
+    },
+    "hashes": {
+      "commands.jsonl": "da558f2e4125f0860bb8320bbafc0f3b00f8de50432f0736306682b19e9fdcba",
+      "ledger.jsonl": "0c492371537b8b76a7d7f8a88308de0b60428d6411e4575b52e239e197940793",
+      "events.jsonl": "cd52054963f4b150bf0a1fed85f9f988806aceb7e64dd7951e0713844bbee103",
+      "scenario.json": "226b62d1ef7e5e1de16853ae21f814eb7fec2f145f2c82add4166d920fc04ed0",
+      "economy-profile.json": "1b12c320df308d927505071870097c85f997329852794e4fb6f729ad5436d376",
+      "opening.json": "030ed8a2a1b068a319151e15316c48b4788564c9784282d87a4374a54f0bf35a"
+    }
+  },
+  "C42": {
+    "revision": "0294c6b0048a1aef32acce763e7486f751054d58",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "real-economy-v1-10",
+    "roster": [
+      "woodworking",
+      "materials",
+      "materials",
+      "metallurgy",
+      "woodworking",
+      "food",
+      "dairy",
+      "food",
+      "chemical",
+      "dairy"
+    ],
+    "state": "f6d21029e491c5437ce2ecf237b3011e1be33053de0e1c3df5bc021c6522d080",
+    "controller": "6728146cd48fb9d02a5d381d4ccd8f6d22031142bbfed35acc5792dd5152b22c",
+    "dlls": {
+      "Agents.Algorithmic.dll": "3b5b44e87d5e605f3202ab5ed9d1accf570a5ce96073c39b115adba63b8ca894",
+      "Agents.Llm.dll": "f2467f379cd83a812f405bfca5a643f95f1c0b52de602e1574e1e3a23795c643",
+      "Research.Runner.dll": "4f7a86ddb128178878b5bc5af185adbedf8b20773cbead3b9e38dcfc681932a0",
+      "Simulation.Core.dll": "de1adc5dff4e4b04fce82fe0957406fb9d23f12bc1e9aa24c65acd219a10cad7",
+      "Simulation.Hosting.dll": "d1eab26ae79ee2915972b8f5a7fb254e347b9e940b8f3e1dca40f79ba2b64045"
+    },
+    "hashes": {
+      "commands.jsonl": "183c1ff33d0967f78adbff1863790badef8e083d8c19f0ddda0b7cede28518ae",
+      "ledger.jsonl": "5c41786713c50bbc47c52a4c5351dd5c5ab27f9c121bf245c14f85fe1a6df38a",
+      "events.jsonl": "6fdb303292bb85d32cb21db33d1752f3544dfec40899b3b93dfef2fe03df11c5",
+      "scenario.json": "b2ef051378b619f8e54f19d3cf68f456d7d5f67d39185680911af33e7b997da1",
+      "economy-profile.json": "520e859a9d51d2d6776cc8eb197590790a8c3aaf1578f28ecf8160ea5399e928",
+      "opening.json": "aa348f42679ae5c956e63d7633ea6107f32806bbf7b03eca3b4415b5aab0b835"
+    }
+  },
+  "D41719": {
+    "revision": "0294c6b0048a1aef32acce763e7486f751054d58",
+    "seed": 41719,
+    "ticks": 6000,
+    "profile": "real-economy-v1-10",
+    "roster": [
+      "food",
+      "dairy",
+      "dairy",
+      "woodworking",
+      "materials",
+      "food",
+      "woodworking",
+      "metallurgy",
+      "materials",
+      "chemical"
+    ],
+    "state": "219b3a27190bf753d5e3f3c867428588fe5d0c56a361841cdac66421c00a67b8",
+    "controller": "31e0f42df7e30172ca5b0007179a35e59b31662053188016d8c1d939b40a1916",
+    "dlls": {
+      "Agents.Algorithmic.dll": "3b5b44e87d5e605f3202ab5ed9d1accf570a5ce96073c39b115adba63b8ca894",
+      "Agents.Llm.dll": "f2467f379cd83a812f405bfca5a643f95f1c0b52de602e1574e1e3a23795c643",
+      "Research.Runner.dll": "4f7a86ddb128178878b5bc5af185adbedf8b20773cbead3b9e38dcfc681932a0",
+      "Simulation.Core.dll": "de1adc5dff4e4b04fce82fe0957406fb9d23f12bc1e9aa24c65acd219a10cad7",
+      "Simulation.Hosting.dll": "d1eab26ae79ee2915972b8f5a7fb254e347b9e940b8f3e1dca40f79ba2b64045"
+    },
+    "hashes": {
+      "commands.jsonl": "ee94d84034ac4bc5ca455b95f502e311487788e3f204c9fada90b2918d1cbd9e",
+      "ledger.jsonl": "cc0ef22aacb518d62ff83f3758a4ddaf6bf37c960569f0a0a74127403dfe5198",
+      "events.jsonl": "4ecdae58f451bb309c73503950572f309eba2ffe2355192048fc1e58c326cbb7",
+      "scenario.json": "f347603e31aa20a74fac82c02f2b6511e63d33b28a06c8d508dbc5ddbc052c55",
+      "economy-profile.json": "520e859a9d51d2d6776cc8eb197590790a8c3aaf1578f28ecf8160ea5399e928",
+      "opening.json": "bf8831fc5a0f78dfc228aaba953b028d73bb4d83fde25b5d5ceabb09ea70bd3e"
+    }
+  },
+  "D42": {
+    "revision": "0294c6b0048a1aef32acce763e7486f751054d58",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "real-economy-v1-10",
+    "roster": [
+      "woodworking",
+      "materials",
+      "materials",
+      "metallurgy",
+      "woodworking",
+      "food",
+      "dairy",
+      "food",
+      "chemical",
+      "dairy"
+    ],
+    "state": "8fb03c05acb8fb8128dfde56039ed200e49c770fde70497a11ad155852650789",
+    "controller": "481da22073251224dc4e5646d13d7420d6ea5ebb0f93ff47097cedf016d83aef",
+    "dlls": {
+      "Agents.Algorithmic.dll": "3b5b44e87d5e605f3202ab5ed9d1accf570a5ce96073c39b115adba63b8ca894",
+      "Agents.Llm.dll": "f2467f379cd83a812f405bfca5a643f95f1c0b52de602e1574e1e3a23795c643",
+      "Research.Runner.dll": "4f7a86ddb128178878b5bc5af185adbedf8b20773cbead3b9e38dcfc681932a0",
+      "Simulation.Core.dll": "de1adc5dff4e4b04fce82fe0957406fb9d23f12bc1e9aa24c65acd219a10cad7",
+      "Simulation.Hosting.dll": "d1eab26ae79ee2915972b8f5a7fb254e347b9e940b8f3e1dca40f79ba2b64045"
+    },
+    "hashes": {
+      "commands.jsonl": "3b3ebd70f9618d2e2d97b1f79bbdac0d2798bc50e8f9ed57bcd9bea3a71ab82c",
+      "ledger.jsonl": "489b2fef364994f2dd9ad3db0eecece393aaee7fea70506a183adbe72f82a9d7",
+      "events.jsonl": "5b559cafda487642e27174ef39dd91f07100a5b7a5b5dea9238498f9142d66b2",
+      "scenario.json": "b2ef051378b619f8e54f19d3cf68f456d7d5f67d39185680911af33e7b997da1",
+      "economy-profile.json": "520e859a9d51d2d6776cc8eb197590790a8c3aaf1578f28ecf8160ea5399e928",
+      "opening.json": "d89712d201558ef2b632f46d43c5ee6f292736f28cf2c4275f72893801c43998"
+    }
+  },
+  "E42": {
+    "revision": "388889429e7b32ae88414570ec9083e83be07838",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "real-economy-v1-10",
+    "roster": [
+      "woodworking",
+      "materials",
+      "materials",
+      "metallurgy",
+      "woodworking",
+      "food",
+      "dairy",
+      "food",
+      "chemical",
+      "dairy"
+    ],
+    "state": "505a7546b301505761c5f048ec5e9f7e522126ad64f299e2ed512d14dd294b5a",
+    "controller": "14cfe4988486a6d9310ed0d93443ab77007d652e40faa6f4e1d4a86a688bc627",
+    "dlls": {
+      "Agents.Algorithmic.dll": "3b5b44e87d5e605f3202ab5ed9d1accf570a5ce96073c39b115adba63b8ca894",
+      "Agents.Llm.dll": "f2467f379cd83a812f405bfca5a643f95f1c0b52de602e1574e1e3a23795c643",
+      "Research.Runner.dll": "4f7a86ddb128178878b5bc5af185adbedf8b20773cbead3b9e38dcfc681932a0",
+      "Simulation.Core.dll": "de1adc5dff4e4b04fce82fe0957406fb9d23f12bc1e9aa24c65acd219a10cad7",
+      "Simulation.Hosting.dll": "d1eab26ae79ee2915972b8f5a7fb254e347b9e940b8f3e1dca40f79ba2b64045"
+    },
+    "hashes": {
+      "commands.jsonl": "a20479fc8973aedb1c298289e06e8f500cf67e88aece1967effec72077350fe8",
+      "ledger.jsonl": "e0f20f181b4bccfd677a91bd8bd5a736b0230d067dc6025cc1c944cf4cd5f4d6",
+      "events.jsonl": "4ba072971eb855f6703e03b2d8e3226d6f119973ab98f024023ab037bb57c7ed",
+      "scenario.json": "b2ef051378b619f8e54f19d3cf68f456d7d5f67d39185680911af33e7b997da1",
+      "economy-profile.json": "520e859a9d51d2d6776cc8eb197590790a8c3aaf1578f28ecf8160ea5399e928",
+      "opening.json": "e036dacfc4e27fdf82798aed661bf37c3e91c3bf31b5ef00c93655c36c1e0753"
+    }
+  },
+  "F42": {
+    "revision": "0294c6b0048a1aef32acce763e7486f751054d58",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "real-economy-v1-10",
+    "roster": [
+      "chemical",
+      "dairy",
+      "woodworking",
+      "food",
+      "materials",
+      "woodworking",
+      "machinery",
+      "metallurgy",
+      "food",
+      "electronics"
+    ],
+    "state": "5bbf1020b18459c2c1cd514e702aed1bb9f2cbcc937d3c8a94979e50500c7a80",
+    "controller": "f9db2f26666b5695f95b072cd3ccf7dd8063161de84db0fd48f8031f9d4861b9",
+    "dlls": {
+      "Agents.Algorithmic.dll": "3b5b44e87d5e605f3202ab5ed9d1accf570a5ce96073c39b115adba63b8ca894",
+      "Agents.Llm.dll": "f2467f379cd83a812f405bfca5a643f95f1c0b52de602e1574e1e3a23795c643",
+      "Research.Runner.dll": "4f7a86ddb128178878b5bc5af185adbedf8b20773cbead3b9e38dcfc681932a0",
+      "Simulation.Core.dll": "de1adc5dff4e4b04fce82fe0957406fb9d23f12bc1e9aa24c65acd219a10cad7",
+      "Simulation.Hosting.dll": "d1eab26ae79ee2915972b8f5a7fb254e347b9e940b8f3e1dca40f79ba2b64045"
+    },
+    "hashes": {
+      "commands.jsonl": "d93a7b003eb24ba5e287205e4b83c7ce1fd13a3b3112af1ca1dc3a34a1436d5d",
+      "ledger.jsonl": "46097574e1237284beef3d673e9362f52ce7836e127ab58e49b2b7c8d0fcf7d5",
+      "events.jsonl": "832a445f5de9fde444b9c665fe02c6053ebfe61982de8415e63084d3cb40c10e",
+      "scenario.json": "35a1417663bd156dc34efd44fe821deaf4cce57ed188c1e92f65655d44d26421",
+      "economy-profile.json": "520e859a9d51d2d6776cc8eb197590790a8c3aaf1578f28ecf8160ea5399e928",
+      "opening.json": "501e605b94d102cd3d776d30dbbd3dfe2a3845573363942870520b26d65512cf"
+    }
+  },
+  "L42": {
+    "revision": "388889429e7b32ae88414570ec9083e83be07838",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "vnext-lab-custom-1",
+    "roster": [
+      "woodworking",
+      "materials",
+      "materials",
+      "metallurgy",
+      "woodworking",
+      "food",
+      "dairy",
+      "food",
+      "chemical",
+      "dairy"
+    ],
+    "state": "7f769e8c43646e367a2dc25622dddd2f22aaf8f41eab0caf099474dc5e1ef932",
+    "controller": "27dd1db5f1ec597981c177a727ae46e281853bfda80b89b6a13c96ed7b10fced",
+    "dlls": {
+      "Agents.Algorithmic.dll": "3b5b44e87d5e605f3202ab5ed9d1accf570a5ce96073c39b115adba63b8ca894",
+      "Agents.Llm.dll": "f2467f379cd83a812f405bfca5a643f95f1c0b52de602e1574e1e3a23795c643",
+      "Research.Runner.dll": "4f7a86ddb128178878b5bc5af185adbedf8b20773cbead3b9e38dcfc681932a0",
+      "Simulation.Core.dll": "de1adc5dff4e4b04fce82fe0957406fb9d23f12bc1e9aa24c65acd219a10cad7",
+      "Simulation.Hosting.dll": "d1eab26ae79ee2915972b8f5a7fb254e347b9e940b8f3e1dca40f79ba2b64045"
+    },
+    "hashes": {
+      "commands.jsonl": "98139956e33ccda495bbb45215b8d748ad6660dc6a1b74b568a6b2831f8178a0",
+      "ledger.jsonl": "6ce6d7a76928454b8f06b38cbba60e0abc2ff72522d8e95a330e053dd0d7bb86",
+      "events.jsonl": "dc90c6d64a2c7b209c562b800acdad88ac0a4fa736ea611769a9bd263d41129e",
+      "scenario.json": "df28a2d58407d8aa9bb18d4cd7151789a665f1f45560574a226e1e831ef29d14",
+      "economy-profile.json": "56affb700be5967cf1303c6619372804c1c67ad5e74c57d368947008dffa697b",
+      "opening.json": "6c5fca9bd4f752fb6565723856914d9fc715601fed44dda128345288cf3b02f3"
+    }
+  },
+  "M42": {
+    "revision": "388889429e7b32ae88414570ec9083e83be07838",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "vnext-lab-custom-1",
+    "roster": [
+      "woodworking",
+      "materials",
+      "materials",
+      "metallurgy",
+      "woodworking",
+      "food",
+      "dairy",
+      "food",
+      "chemical",
+      "dairy"
+    ],
+    "state": "284e374bd8923deacc0d4e75cb18c2d46228ddfd0c3a4f19a0f086ac2fba679d",
+    "controller": "7973144e9c5ff590cdfaec09cb88cc448899c7337f47fc8ee3884404d5a5fc4e",
+    "dlls": {
+      "Agents.Algorithmic.dll": "3b5b44e87d5e605f3202ab5ed9d1accf570a5ce96073c39b115adba63b8ca894",
+      "Agents.Llm.dll": "f2467f379cd83a812f405bfca5a643f95f1c0b52de602e1574e1e3a23795c643",
+      "Research.Runner.dll": "4f7a86ddb128178878b5bc5af185adbedf8b20773cbead3b9e38dcfc681932a0",
+      "Simulation.Core.dll": "de1adc5dff4e4b04fce82fe0957406fb9d23f12bc1e9aa24c65acd219a10cad7",
+      "Simulation.Hosting.dll": "d1eab26ae79ee2915972b8f5a7fb254e347b9e940b8f3e1dca40f79ba2b64045"
+    },
+    "hashes": {
+      "commands.jsonl": "d4e272f5c030ed25cbdcc00507aff7d2bcc95055e9f32722a782addc608759e5",
+      "ledger.jsonl": "0947a620262c95928fbf136bd32f02152455f412276d7ef9c0b2555c65a6c2fd",
+      "events.jsonl": "5283de3b199740685c92c3d8c0521bcc4e5e0699b0cb5ea57359bb5ebcd26870",
+      "scenario.json": "40cd6a6d78415b9302c0359524692c10b70e33cd118867a4f3e57cde842b4d01",
+      "economy-profile.json": "85fc2a3e5371865f761e6d55a4d020e453c00b679aa0aec20ab26caaa33d1241",
+      "opening.json": "e8f47866c73ce341d2afe2132f676ad7bccf2c6b52e8670b01f586d2086577f2"
+    }
+  },
+  "P42": {
+    "revision": "388889429e7b32ae88414570ec9083e83be07838",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "vnext-lab-custom-1",
+    "roster": [
+      "woodworking",
+      "materials",
+      "materials",
+      "metallurgy",
+      "woodworking",
+      "food",
+      "dairy",
+      "food",
+      "chemical",
+      "dairy"
+    ],
+    "state": "2ddb8269bb7d11308b450d2e701eb7ef18e104764fe7f0785b29dbc4c15d06f7",
+    "controller": "31d81ed77b0e4fa384a6d7f2c4db79ff5aabca86a9437c8c3aa8816e516175b5",
+    "dlls": {
+      "Agents.Algorithmic.dll": "3b5b44e87d5e605f3202ab5ed9d1accf570a5ce96073c39b115adba63b8ca894",
+      "Agents.Llm.dll": "f2467f379cd83a812f405bfca5a643f95f1c0b52de602e1574e1e3a23795c643",
+      "Research.Runner.dll": "4f7a86ddb128178878b5bc5af185adbedf8b20773cbead3b9e38dcfc681932a0",
+      "Simulation.Core.dll": "de1adc5dff4e4b04fce82fe0957406fb9d23f12bc1e9aa24c65acd219a10cad7",
+      "Simulation.Hosting.dll": "d1eab26ae79ee2915972b8f5a7fb254e347b9e940b8f3e1dca40f79ba2b64045"
+    },
+    "hashes": {
+      "commands.jsonl": "7068a907819354f1de1c9cb9bb1136dcbcb17202f3b84941676e375548b21780",
+      "ledger.jsonl": "b5ed395b6e2a276120931e81670fa252249af3f17bde26a9be2710e907241163",
+      "events.jsonl": "151c1f25102a753e1d3913cabb3ab62ebf3941a07aa9dbaea9d30df7d6ebb27b",
+      "scenario.json": "a53644523f09f2bf3d07911200b8d4eb42a429df6b8212a669bc6abe4abb2d3c",
+      "economy-profile.json": "48794928eb57cf57d5cf4a74eea506e781a4c93fd710add557a7d07ec1780ec8",
+      "opening.json": "fb4d37439a2c727f379b651af7c812eaf6064cab0abb8e5652b16f8d88a4f54d"
+    }
+  },
+  "Q42": {
+    "revision": "388889429e7b32ae88414570ec9083e83be07838",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "vnext-lab-custom-1",
+    "roster": [
+      "woodworking",
+      "materials",
+      "materials",
+      "metallurgy",
+      "woodworking",
+      "food",
+      "dairy",
+      "food",
+      "chemical",
+      "dairy"
+    ],
+    "state": "fac168a659de1d6859d5b9c96f0ea62855ea63c0158ba043eb16a4a0a560ebd0",
+    "controller": "7fe68d7102cd9d73a934b688484f4fca5d2d816618c5a5076ec4c74a00fc923d",
+    "dlls": {
+      "Agents.Algorithmic.dll": "3b5b44e87d5e605f3202ab5ed9d1accf570a5ce96073c39b115adba63b8ca894",
+      "Agents.Llm.dll": "f2467f379cd83a812f405bfca5a643f95f1c0b52de602e1574e1e3a23795c643",
+      "Research.Runner.dll": "4f7a86ddb128178878b5bc5af185adbedf8b20773cbead3b9e38dcfc681932a0",
+      "Simulation.Core.dll": "de1adc5dff4e4b04fce82fe0957406fb9d23f12bc1e9aa24c65acd219a10cad7",
+      "Simulation.Hosting.dll": "d1eab26ae79ee2915972b8f5a7fb254e347b9e940b8f3e1dca40f79ba2b64045"
+    },
+    "hashes": {
+      "commands.jsonl": "f5f28068e96c8be3f79c988fc477e224caf1b9561cfde8da7700eb4fd7651590",
+      "ledger.jsonl": "cee5fe96450a6b09b67f20b8be8796202388e3fd47dd83b2336bc04b545068f3",
+      "events.jsonl": "7e71df684602c345e3886c0bc235f10bfbd19c5e74d15477e45656f127c3d5a4",
+      "scenario.json": "88eac4c242acf9caad62e7cce5c98b0aed5e4bb3e302fe9f52b1f240fbb0e3b2",
+      "economy-profile.json": "036aec9b88726e27ca7bcdbdd1cc98e337c47caa17e41a823b5f306d4a86c39d",
+      "opening.json": "4ab3fa07da10edb7fee8fd9288f6265e7641350225fe000e2784fec3a8880065"
+    }
+  },
+  "S42": {
+    "revision": "388889429e7b32ae88414570ec9083e83be07838",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "real-economy-v1-10",
+    "roster": [
+      "woodworking",
+      "materials",
+      "materials",
+      "metallurgy",
+      "woodworking",
+      "food",
+      "dairy",
+      "food",
+      "chemical",
+      "dairy"
+    ],
+    "state": "ea5827cb471b75f8be970c779a82259d377b046b797dec807deba7678f6ed616",
+    "controller": "2cc4b511ca838cba3bddaa8a093bf6c7583f7704a42030f799655fa6cf18f61f",
+    "dlls": {
+      "Agents.Algorithmic.dll": "3b5b44e87d5e605f3202ab5ed9d1accf570a5ce96073c39b115adba63b8ca894",
+      "Agents.Llm.dll": "f2467f379cd83a812f405bfca5a643f95f1c0b52de602e1574e1e3a23795c643",
+      "Research.Runner.dll": "4f7a86ddb128178878b5bc5af185adbedf8b20773cbead3b9e38dcfc681932a0",
+      "Simulation.Core.dll": "de1adc5dff4e4b04fce82fe0957406fb9d23f12bc1e9aa24c65acd219a10cad7",
+      "Simulation.Hosting.dll": "d1eab26ae79ee2915972b8f5a7fb254e347b9e940b8f3e1dca40f79ba2b64045"
+    },
+    "hashes": {
+      "commands.jsonl": "17b229c863ac4cb8ec73bbe44d16d074a8498b552a2a534be9e0d6771938df73",
+      "ledger.jsonl": "c00775037bd4bf00036baef424fd175fd898738e154a847ea60c0ecc914c6be5",
+      "events.jsonl": "525399e7d02ded7e861eb2bb4793154856e50eca112d7719340e5c5f2c62a167",
+      "scenario.json": "b2ef051378b619f8e54f19d3cf68f456d7d5f67d39185680911af33e7b997da1",
+      "economy-profile.json": "520e859a9d51d2d6776cc8eb197590790a8c3aaf1578f28ecf8160ea5399e928",
+      "opening.json": "537bf500e1aa63f01db25d27881e93336356d54659f1bf91e3ef7a1b5a051eaf"
+    }
+  },
+  "T42": {
+    "revision": "388889429e7b32ae88414570ec9083e83be07838",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "vnext-lab-custom-1",
+    "roster": [
+      "woodworking",
+      "materials",
+      "materials",
+      "metallurgy",
+      "woodworking",
+      "food",
+      "dairy",
+      "food",
+      "chemical",
+      "dairy"
+    ],
+    "state": "f1d1adc5e0360864efa7948c3f36c7d36c99df0c5163ae0fa2c53f2fc6818ff7",
+    "controller": "4e5517809b32a8e726c57310287e3fa0fe01b4574f8ccb229a781984bcd26cab",
+    "dlls": {
+      "Agents.Algorithmic.dll": "3b5b44e87d5e605f3202ab5ed9d1accf570a5ce96073c39b115adba63b8ca894",
+      "Agents.Llm.dll": "f2467f379cd83a812f405bfca5a643f95f1c0b52de602e1574e1e3a23795c643",
+      "Research.Runner.dll": "4f7a86ddb128178878b5bc5af185adbedf8b20773cbead3b9e38dcfc681932a0",
+      "Simulation.Core.dll": "de1adc5dff4e4b04fce82fe0957406fb9d23f12bc1e9aa24c65acd219a10cad7",
+      "Simulation.Hosting.dll": "d1eab26ae79ee2915972b8f5a7fb254e347b9e940b8f3e1dca40f79ba2b64045"
+    },
+    "hashes": {
+      "commands.jsonl": "d852c73c17aaafb53652f1619e157e99a977f10acbdb18fc84adfded2e1b7d8a",
+      "ledger.jsonl": "0651e171ff342171697ee4560a4b687f35ef093416d4cece9b91295c62b8a65b",
+      "events.jsonl": "baaac59adb4bc9589e7a82b7960d52b5e81da930f090eef77df9028ca8cccbcf",
+      "scenario.json": "7dad80f37c1ded812d5f58f2bf3e81e1d5b89da63cee939217aad84615ea6bc2",
+      "economy-profile.json": "bb7eb886ff8c97841402a6cb520ce74b5d214ecd6f4343a3731c5aa5bbdb0def",
+      "opening.json": "027572bc0d3259151ca427153c5f72263156f639e15e8e1c09414cef68a53f84"
+    }
+  },
+  "A41719": {
+    "revision": "88321fb852871a042d5eb0e21987cea9c640c171",
+    "seed": 41719,
+    "ticks": 6000,
+    "profile": "real-economy-v1-10",
+    "roster": [
+      "food",
+      "dairy",
+      "dairy",
+      "woodworking",
+      "materials",
+      "food",
+      "woodworking",
+      "metallurgy",
+      "materials",
+      "chemical"
+    ],
+    "state": "219b3a27190bf753d5e3f3c867428588fe5d0c56a361841cdac66421c00a67b8",
+    "controller": "31e0f42df7e30172ca5b0007179a35e59b31662053188016d8c1d939b40a1916",
+    "dlls": {
+      "Agents.Algorithmic.dll": "afd2e6d144cd8718610b0644f9a7f4c1bb9a351bc73db09b298319b197a3902d",
+      "Agents.Llm.dll": "de4e78f9ded455be88b6adc7dde9c851ab5d52fa1158e7605d979d9dd4ceaf05",
+      "Research.Runner.dll": "5b6177ede9e873829de3b59154d84a1b3f68865dd2c4051f61a99511b4335ea2",
+      "Simulation.Core.dll": "4eb3cdebfb8873cbef30b31ba0b1f9d9b11bdf5ff60ab0584c4e4c034290624b",
+      "Simulation.Hosting.dll": "d12222af9928788cd9da93a37957187c1b8a5e6c9d4d4e127e04e0c5e6bbba3f"
+    },
+    "hashes": {
+      "commands.jsonl": "ee94d84034ac4bc5ca455b95f502e311487788e3f204c9fada90b2918d1cbd9e",
+      "ledger.jsonl": "cc0ef22aacb518d62ff83f3758a4ddaf6bf37c960569f0a0a74127403dfe5198",
+      "events.jsonl": "4ecdae58f451bb309c73503950572f309eba2ffe2355192048fc1e58c326cbb7",
+      "scenario.json": "f347603e31aa20a74fac82c02f2b6511e63d33b28a06c8d508dbc5ddbc052c55",
+      "economy-profile.json": "520e859a9d51d2d6776cc8eb197590790a8c3aaf1578f28ecf8160ea5399e928",
+      "opening.json": "bf8831fc5a0f78dfc228aaba953b028d73bb4d83fde25b5d5ceabb09ea70bd3e"
+    }
+  },
+  "A42": {
+    "revision": "88321fb852871a042d5eb0e21987cea9c640c171",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "real-economy-v1-10",
+    "roster": [
+      "woodworking",
+      "materials",
+      "materials",
+      "metallurgy",
+      "woodworking",
+      "food",
+      "dairy",
+      "food",
+      "chemical",
+      "dairy"
+    ],
+    "state": "8fb03c05acb8fb8128dfde56039ed200e49c770fde70497a11ad155852650789",
+    "controller": "481da22073251224dc4e5646d13d7420d6ea5ebb0f93ff47097cedf016d83aef",
+    "dlls": {
+      "Agents.Algorithmic.dll": "afd2e6d144cd8718610b0644f9a7f4c1bb9a351bc73db09b298319b197a3902d",
+      "Agents.Llm.dll": "de4e78f9ded455be88b6adc7dde9c851ab5d52fa1158e7605d979d9dd4ceaf05",
+      "Research.Runner.dll": "5b6177ede9e873829de3b59154d84a1b3f68865dd2c4051f61a99511b4335ea2",
+      "Simulation.Core.dll": "4eb3cdebfb8873cbef30b31ba0b1f9d9b11bdf5ff60ab0584c4e4c034290624b",
+      "Simulation.Hosting.dll": "d12222af9928788cd9da93a37957187c1b8a5e6c9d4d4e127e04e0c5e6bbba3f"
+    },
+    "hashes": {
+      "commands.jsonl": "3b3ebd70f9618d2e2d97b1f79bbdac0d2798bc50e8f9ed57bcd9bea3a71ab82c",
+      "ledger.jsonl": "489b2fef364994f2dd9ad3db0eecece393aaee7fea70506a183adbe72f82a9d7",
+      "events.jsonl": "5b559cafda487642e27174ef39dd91f07100a5b7a5b5dea9238498f9142d66b2",
+      "scenario.json": "b2ef051378b619f8e54f19d3cf68f456d7d5f67d39185680911af33e7b997da1",
+      "economy-profile.json": "520e859a9d51d2d6776cc8eb197590790a8c3aaf1578f28ecf8160ea5399e928",
+      "opening.json": "d89712d201558ef2b632f46d43c5ee6f292736f28cf2c4275f72893801c43998"
+    }
+  },
+  "A73129": {
+    "revision": "2978cd6984af44746058312b0947c4bca72ce77c",
+    "seed": 73129,
+    "ticks": 6000,
+    "profile": "real-economy-v1-10",
+    "roster": [
+      "dairy",
+      "food",
+      "woodworking",
+      "chemical",
+      "metallurgy",
+      "woodworking",
+      "dairy",
+      "materials",
+      "food",
+      "materials"
+    ],
+    "state": "057eb57ec91b43cf70fb8c61a8669846c6e743c49baf649536e05c7a74e818f4",
+    "controller": "75337354688f9ba433129be3c10485c72888d45706944de10bb360a0e21d5d10",
+    "dlls": {
+      "Agents.Algorithmic.dll": "afd2e6d144cd8718610b0644f9a7f4c1bb9a351bc73db09b298319b197a3902d",
+      "Agents.Llm.dll": "de4e78f9ded455be88b6adc7dde9c851ab5d52fa1158e7605d979d9dd4ceaf05",
+      "Research.Runner.dll": "5b6177ede9e873829de3b59154d84a1b3f68865dd2c4051f61a99511b4335ea2",
+      "Simulation.Core.dll": "4eb3cdebfb8873cbef30b31ba0b1f9d9b11bdf5ff60ab0584c4e4c034290624b",
+      "Simulation.Hosting.dll": "d12222af9928788cd9da93a37957187c1b8a5e6c9d4d4e127e04e0c5e6bbba3f"
+    },
+    "hashes": {
+      "commands.jsonl": "cb485cfdb60ee1dba816b31c191226691b0cb89f9720b0b043849c039aaa899f",
+      "ledger.jsonl": "dec6a621d1ae2d6c4a908dc2b8b158188c49da18ace175a67e8d160ceb1e3ca1",
+      "events.jsonl": "5e2c60e7bf726bef72b58b0680499c1d3fe94eb1e286ac1bbfee33c71d00ea2f",
+      "scenario.json": "2bd1a4bb6cbe38a99a06229eee4d091eb505438beacc8ef54137c25a913d64ae",
+      "economy-profile.json": "520e859a9d51d2d6776cc8eb197590790a8c3aaf1578f28ecf8160ea5399e928",
+      "opening.json": "7238a26e0a5ec34126d8a345ce9dff4c62a2a69ba911de6c9fc633106b1bdb05"
+    }
+  },
+  "A93047": {
+    "revision": "2978cd6984af44746058312b0947c4bca72ce77c",
+    "seed": 93047,
+    "ticks": 6000,
+    "profile": "real-economy-v1-10",
+    "roster": [
+      "food",
+      "materials",
+      "metallurgy",
+      "materials",
+      "woodworking",
+      "food",
+      "materials",
+      "chemical",
+      "woodworking",
+      "dairy"
+    ],
+    "state": "9a6ff45b87beea8440b1fd973dfd89fc31233dc2860889bbd46322b19685658f",
+    "controller": "0d079bac28795fa368cb209e6f5e83cee8e061923e89ba032217a1d49a92afa8",
+    "dlls": {
+      "Agents.Algorithmic.dll": "afd2e6d144cd8718610b0644f9a7f4c1bb9a351bc73db09b298319b197a3902d",
+      "Agents.Llm.dll": "de4e78f9ded455be88b6adc7dde9c851ab5d52fa1158e7605d979d9dd4ceaf05",
+      "Research.Runner.dll": "5b6177ede9e873829de3b59154d84a1b3f68865dd2c4051f61a99511b4335ea2",
+      "Simulation.Core.dll": "4eb3cdebfb8873cbef30b31ba0b1f9d9b11bdf5ff60ab0584c4e4c034290624b",
+      "Simulation.Hosting.dll": "d12222af9928788cd9da93a37957187c1b8a5e6c9d4d4e127e04e0c5e6bbba3f"
+    },
+    "hashes": {
+      "commands.jsonl": "8388592f28e0068220ac3ed168374d3d17bc22ff42fce444499d92e1107ca123",
+      "ledger.jsonl": "49176e8b37bbe630b6c52b17738c415ad9d7e37090951107d73b04b16880b246",
+      "events.jsonl": "7950d3533f7242862c2f9e08bf12a41cdb611d2ae89f9a259cb4d357c1264e8b",
+      "scenario.json": "2617cad61330665d3e3f503014a8cc2e5be425421dc58fb87171cf98bd55e462",
+      "economy-profile.json": "520e859a9d51d2d6776cc8eb197590790a8c3aaf1578f28ecf8160ea5399e928",
+      "opening.json": "75cb695b7fa56c207ef0c477dd898b80144dd6d34f56204d24d64b6dfc7fd054"
+    }
+  },
+  "G41719": {
+    "revision": "4742113f39e39db3ceb6180ebf3906fc66dc5905",
+    "seed": 41719,
+    "ticks": 6000,
+    "profile": "real-economy-v1-11",
+    "roster": [
+      "food",
+      "materials",
+      "dairy",
+      "woodworking",
+      "woodworking",
+      "food",
+      "dairy",
+      "materials",
+      "metallurgy",
+      "chemical"
+    ],
+    "state": "a8d487a82f155532b68f8e953a54543a8712e8d9ea870688b4149732dc814016",
+    "controller": "cf148fe614d1894fbed66b534725169fd4653ce129444c0f9cb392c7c2c9bb58",
+    "dlls": {
+      "Agents.Algorithmic.dll": "afd2e6d144cd8718610b0644f9a7f4c1bb9a351bc73db09b298319b197a3902d",
+      "Agents.Llm.dll": "de4e78f9ded455be88b6adc7dde9c851ab5d52fa1158e7605d979d9dd4ceaf05",
+      "Research.Runner.dll": "5b6177ede9e873829de3b59154d84a1b3f68865dd2c4051f61a99511b4335ea2",
+      "Simulation.Core.dll": "4eb3cdebfb8873cbef30b31ba0b1f9d9b11bdf5ff60ab0584c4e4c034290624b",
+      "Simulation.Hosting.dll": "d12222af9928788cd9da93a37957187c1b8a5e6c9d4d4e127e04e0c5e6bbba3f"
+    },
+    "hashes": {
+      "commands.jsonl": "8cca912b500c71cf48ae32a5cbec27bf5702af89fd5cf107e2b39f06d83234db",
+      "ledger.jsonl": "b267fadc43d86f33ab4e52de84c244e116fd3d0a78e74d7f7897d8f32b87a6e7",
+      "events.jsonl": "1c73aee51542af5d074f1662fd2b3e2f583466321515d807b0b5dde13e40b0ad",
+      "scenario.json": "19c4ab61ba8d23ced345dc5d2064a63b7a989304eee856ca29f0b0fb337f3e1f",
+      "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+      "opening.json": "30a0c57fed90c3adb6de92b462cd0bcf822ec8857e9cff1dc0e192e39e4f4aee"
+    }
+  },
+  "G42": {
+    "revision": "88321fb852871a042d5eb0e21987cea9c640c171",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "real-economy-v1-11",
+    "roster": [
+      "dairy",
+      "materials",
+      "metallurgy",
+      "dairy",
+      "woodworking",
+      "chemical",
+      "food",
+      "materials",
+      "woodworking",
+      "food"
+    ],
+    "state": "df17b1628e0744fe2d438996bb9130e5252c6bdbd9dc41ef13bcbdecccf64850",
+    "controller": "bad6aa63ab6308dca9cd10709619bb4165eeab5bcc197d741f63804df277ce1f",
+    "dlls": {
+      "Agents.Algorithmic.dll": "afd2e6d144cd8718610b0644f9a7f4c1bb9a351bc73db09b298319b197a3902d",
+      "Agents.Llm.dll": "de4e78f9ded455be88b6adc7dde9c851ab5d52fa1158e7605d979d9dd4ceaf05",
+      "Research.Runner.dll": "5b6177ede9e873829de3b59154d84a1b3f68865dd2c4051f61a99511b4335ea2",
+      "Simulation.Core.dll": "4eb3cdebfb8873cbef30b31ba0b1f9d9b11bdf5ff60ab0584c4e4c034290624b",
+      "Simulation.Hosting.dll": "d12222af9928788cd9da93a37957187c1b8a5e6c9d4d4e127e04e0c5e6bbba3f"
+    },
+    "hashes": {
+      "commands.jsonl": "c32c090100366c56eb136c11676525bcab12460ee4505253390c37f78e943ceb",
+      "ledger.jsonl": "f507ac3ca6b018aef74e1d41be3dd56afa3ed4bcc420b5e19f35d854892b5d70",
+      "events.jsonl": "5e0a03e4ad1fac37fb37ae87a795f92cb331d4d2e10bf7b799916a2e2d6343f5",
+      "scenario.json": "4432e6cb959de4d876dcae04da6cb4179e74d824669ccb6dc9f1eabb238bb265",
+      "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+      "opening.json": "b2c8cd039c7c79e4a9b83ef7faeaee4498c1e040457795a3cc6e67cae496f7d2"
+    }
+  },
+  "G73129": {
+    "revision": "4742113f39e39db3ceb6180ebf3906fc66dc5905",
+    "seed": 73129,
+    "ticks": 6000,
+    "profile": "real-economy-v1-11",
+    "roster": [
+      "materials",
+      "chemical",
+      "woodworking",
+      "woodworking",
+      "materials",
+      "food",
+      "dairy",
+      "food",
+      "dairy",
+      "metallurgy"
+    ],
+    "state": "f212e0479b7e0029000d3e885a44eeed2b32af661761016f5935f6dc43e35eb8",
+    "controller": "e852a0f495368a1c7eccade5b0d0c5cc1ee9faf4943070ed46fd1d12b380350a",
+    "dlls": {
+      "Agents.Algorithmic.dll": "afd2e6d144cd8718610b0644f9a7f4c1bb9a351bc73db09b298319b197a3902d",
+      "Agents.Llm.dll": "de4e78f9ded455be88b6adc7dde9c851ab5d52fa1158e7605d979d9dd4ceaf05",
+      "Research.Runner.dll": "5b6177ede9e873829de3b59154d84a1b3f68865dd2c4051f61a99511b4335ea2",
+      "Simulation.Core.dll": "4eb3cdebfb8873cbef30b31ba0b1f9d9b11bdf5ff60ab0584c4e4c034290624b",
+      "Simulation.Hosting.dll": "d12222af9928788cd9da93a37957187c1b8a5e6c9d4d4e127e04e0c5e6bbba3f"
+    },
+    "hashes": {
+      "commands.jsonl": "e994cb077c355cb013d36b2ad6f6e90393e82b5d8bd97a9db35fbed32a847866",
+      "ledger.jsonl": "2f45d72cb13dc14881c01df52366452a3f90928a76efa0fab9cb45fc78a663ea",
+      "events.jsonl": "45b53d462fcbc7915fc0f3d347f09ea4037f6ef7365791edbb5e65c0825727c3",
+      "scenario.json": "da912a984aafe66f3e789fb17f14b4763dd3a3add692d798ae652f537eff4987",
+      "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+      "opening.json": "8cab3b54fd9cc5b02daa796f2396489089d60815f63a0219581666259b78f76f"
+    }
+  },
+  "G93047": {
+    "revision": "2978cd6984af44746058312b0947c4bca72ce77c",
+    "seed": 93047,
+    "ticks": 6000,
+    "profile": "real-economy-v1-11",
+    "roster": [
+      "food",
+      "woodworking",
+      "chemical",
+      "dairy",
+      "dairy",
+      "materials",
+      "materials",
+      "food",
+      "woodworking",
+      "metallurgy"
+    ],
+    "state": "984ee01b2db045b2d049ebe4de4810353b6746b04249920c04694a550593b626",
+    "controller": "f791a0e2e76d23e1ffcd8313c96f009cfc83d1406804c97de7ff215ec2fc6310",
+    "dlls": {
+      "Agents.Algorithmic.dll": "afd2e6d144cd8718610b0644f9a7f4c1bb9a351bc73db09b298319b197a3902d",
+      "Agents.Llm.dll": "de4e78f9ded455be88b6adc7dde9c851ab5d52fa1158e7605d979d9dd4ceaf05",
+      "Research.Runner.dll": "5b6177ede9e873829de3b59154d84a1b3f68865dd2c4051f61a99511b4335ea2",
+      "Simulation.Core.dll": "4eb3cdebfb8873cbef30b31ba0b1f9d9b11bdf5ff60ab0584c4e4c034290624b",
+      "Simulation.Hosting.dll": "d12222af9928788cd9da93a37957187c1b8a5e6c9d4d4e127e04e0c5e6bbba3f"
+    },
+    "hashes": {
+      "commands.jsonl": "2348a8d028fa9584fb254477a12ff5b01e69fa7f99649101afaba393a67d8ce2",
+      "ledger.jsonl": "fd9927cc92bae54c5887c2d63cb10f834a916cfc5b0dfe5d8f82d00ea79113b7",
+      "events.jsonl": "b661d1e0f0d5d4f7c6f73220b0a6370ccae2f501d80b6d8391d70395a1700fd9",
+      "scenario.json": "3cc4a18578dfd67d2d204723863b47fcef1ea342799de1bd35b801dd6a21a5ce",
+      "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+      "opening.json": "bfb3cfbfcfaab86846594f2e03d21fbe700e3efa11fcd3815e282a55e5cb0398"
+    }
+  },
+  "H42": {
+    "revision": "88321fb852871a042d5eb0e21987cea9c640c171",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "real-economy-v1-11",
+    "roster": [
+      "chemical",
+      "dairy",
+      "woodworking",
+      "food",
+      "materials",
+      "woodworking",
+      "machinery",
+      "metallurgy",
+      "food",
+      "electronics"
+    ],
+    "state": "3ee877005d1658c0b042497ba29895a4b8c42869e6ac15fb6360dae399257b12",
+    "controller": "09a19e8bf149993ec72c91022b980b480695d9405690e725a9b379ee39220d3f",
+    "dlls": {
+      "Agents.Algorithmic.dll": "afd2e6d144cd8718610b0644f9a7f4c1bb9a351bc73db09b298319b197a3902d",
+      "Agents.Llm.dll": "de4e78f9ded455be88b6adc7dde9c851ab5d52fa1158e7605d979d9dd4ceaf05",
+      "Research.Runner.dll": "5b6177ede9e873829de3b59154d84a1b3f68865dd2c4051f61a99511b4335ea2",
+      "Simulation.Core.dll": "4eb3cdebfb8873cbef30b31ba0b1f9d9b11bdf5ff60ab0584c4e4c034290624b",
+      "Simulation.Hosting.dll": "d12222af9928788cd9da93a37957187c1b8a5e6c9d4d4e127e04e0c5e6bbba3f"
+    },
+    "hashes": {
+      "commands.jsonl": "eecd987d04b63de6f21fd92e25e6c17a2168ff7ee22c83992aa5ccb5bf739297",
+      "ledger.jsonl": "2024694f1b7c52e22d9409a6dd56782c68f66117a7a5f1bf3259ceb19e6a4569",
+      "events.jsonl": "8588bd5b5a0ddb8ffa71dfbf72711eecb99d836d1d40c94f042e821ce32e1bcd",
+      "scenario.json": "c1605442b3e70e3c5933ea05ce2554a8d2381d0d3e2194ad4fcbb1ea65d135cb",
+      "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+      "opening.json": "0ab8f069a59c63418e5ab9234ed9132bee7ec11855c4b5d6949d40328b7be042"
+    }
+  },
+  "J42": {
+    "revision": "88321fb852871a042d5eb0e21987cea9c640c171",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "real-economy-v1-11",
+    "roster": [
+      "woodworking",
+      "materials",
+      "materials",
+      "metallurgy",
+      "woodworking",
+      "food",
+      "dairy",
+      "food",
+      "chemical",
+      "dairy"
+    ],
+    "state": "c6c12085e56d504e793bf3bd0d842fbc859cf9cf2f97dde02e77658a0b6c79a9",
+    "controller": "b469e585527c0cf5efc334b6d8523a269a3bfd78802dff81825a8acbb9d38992",
+    "dlls": {
+      "Agents.Algorithmic.dll": "afd2e6d144cd8718610b0644f9a7f4c1bb9a351bc73db09b298319b197a3902d",
+      "Agents.Llm.dll": "de4e78f9ded455be88b6adc7dde9c851ab5d52fa1158e7605d979d9dd4ceaf05",
+      "Research.Runner.dll": "5b6177ede9e873829de3b59154d84a1b3f68865dd2c4051f61a99511b4335ea2",
+      "Simulation.Core.dll": "4eb3cdebfb8873cbef30b31ba0b1f9d9b11bdf5ff60ab0584c4e4c034290624b",
+      "Simulation.Hosting.dll": "d12222af9928788cd9da93a37957187c1b8a5e6c9d4d4e127e04e0c5e6bbba3f"
+    },
+    "hashes": {
+      "commands.jsonl": "2a43d7fa7ea48b2c97eeb0f5f4b2bca0f17a166433c35922fa9bf04da2d5bf4c",
+      "ledger.jsonl": "328496958a185ef02551784435791b3ea5a9ddd8046bef6e6b017155823cdcee",
+      "events.jsonl": "eea652cf9a4fb73b0bbb403b478f9a4c8f7bb04f3ddb4e9e016b0a7ed20bb77f",
+      "scenario.json": "5abed6afcf96216569c8bdbe70079eb5e6148f8299d16a8e928e97999fec479c",
+      "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+      "opening.json": "a6ae34700c63c30da531d2379f6ed18b9e404382f6ba20361a6942ae84c26c77"
+    }
+  },
+  "R42": {
+    "revision": "88321fb852871a042d5eb0e21987cea9c640c171",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "real-economy-v1-10",
+    "roster": [
+      "chemical",
+      "dairy",
+      "woodworking",
+      "food",
+      "materials",
+      "woodworking",
+      "machinery",
+      "metallurgy",
+      "food",
+      "electronics"
+    ],
+    "state": "5bbf1020b18459c2c1cd514e702aed1bb9f2cbcc937d3c8a94979e50500c7a80",
+    "controller": "f9db2f26666b5695f95b072cd3ccf7dd8063161de84db0fd48f8031f9d4861b9",
+    "dlls": {
+      "Agents.Algorithmic.dll": "afd2e6d144cd8718610b0644f9a7f4c1bb9a351bc73db09b298319b197a3902d",
+      "Agents.Llm.dll": "de4e78f9ded455be88b6adc7dde9c851ab5d52fa1158e7605d979d9dd4ceaf05",
+      "Research.Runner.dll": "5b6177ede9e873829de3b59154d84a1b3f68865dd2c4051f61a99511b4335ea2",
+      "Simulation.Core.dll": "4eb3cdebfb8873cbef30b31ba0b1f9d9b11bdf5ff60ab0584c4e4c034290624b",
+      "Simulation.Hosting.dll": "d12222af9928788cd9da93a37957187c1b8a5e6c9d4d4e127e04e0c5e6bbba3f"
+    },
+    "hashes": {
+      "commands.jsonl": "d93a7b003eb24ba5e287205e4b83c7ce1fd13a3b3112af1ca1dc3a34a1436d5d",
+      "ledger.jsonl": "46097574e1237284beef3d673e9362f52ce7836e127ab58e49b2b7c8d0fcf7d5",
+      "events.jsonl": "832a445f5de9fde444b9c665fe02c6053ebfe61982de8415e63084d3cb40c10e",
+      "scenario.json": "35a1417663bd156dc34efd44fe821deaf4cce57ed188c1e92f65655d44d26421",
+      "economy-profile.json": "520e859a9d51d2d6776cc8eb197590790a8c3aaf1578f28ecf8160ea5399e928",
+      "opening.json": "501e605b94d102cd3d776d30dbbd3dfe2a3845573363942870520b26d65512cf"
+    }
+  },
+  "X42": {
+    "revision": "faa6331b82e609dabb4f8e9db41a46fd2418fecc",
+    "seed": 42,
+    "ticks": 6000,
+    "profile": "vnext-lab-custom-1",
+    "roster": [
+      "chemical",
+      "dairy",
+      "woodworking",
+      "food",
+      "materials",
+      "woodworking",
+      "machinery",
+      "metallurgy",
+      "food",
+      "electronics"
+    ],
+    "state": "25c0b8653ece81d3dedda686dc90a171b684d081edd757c918469b50644b92a4",
+    "controller": "73b5e2ae102728f2ccbe45609e7204e6a003b4940f89f67d8c03b5078a1de7e5",
+    "dlls": {
+      "Agents.Algorithmic.dll": "afd2e6d144cd8718610b0644f9a7f4c1bb9a351bc73db09b298319b197a3902d",
+      "Agents.Llm.dll": "de4e78f9ded455be88b6adc7dde9c851ab5d52fa1158e7605d979d9dd4ceaf05",
+      "Research.Runner.dll": "5b6177ede9e873829de3b59154d84a1b3f68865dd2c4051f61a99511b4335ea2",
+      "Simulation.Core.dll": "4eb3cdebfb8873cbef30b31ba0b1f9d9b11bdf5ff60ab0584c4e4c034290624b",
+      "Simulation.Hosting.dll": "d12222af9928788cd9da93a37957187c1b8a5e6c9d4d4e127e04e0c5e6bbba3f"
+    },
+    "hashes": {
+      "commands.jsonl": "33dcfeb3e92b14c2488cf747447aeb1a753d4f0a9fac46e1715cc06888d13330",
+      "ledger.jsonl": "a632b32bb74aac1c945a917816a0b91eff80e35463b19faa2d1b26982b4fb7bd",
+      "events.jsonl": "bc0822f938590a62b0e26ac24b590fac37f6124c9ee005b481daa6a96e9b6079",
+      "scenario.json": "ce9653aff1d45d7fa6e88b5d33c4835e7f97f386d9d752d774c8fd07aadbd3fc",
+      "economy-profile.json": "bb870f83acb89ac9e03ab71cf7c809170391a2f3f512299cb5314e374493a0c7",
+      "opening.json": "ca0b4eec201451eeed012813bbd4a4fd614de2186c791835cdd1c9626b169137"
+    }
+  }
+}

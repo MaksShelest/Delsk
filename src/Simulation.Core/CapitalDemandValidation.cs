@@ -19,7 +19,7 @@ public static partial class ScenarioValidation
             var raw = s.ResourceNodes.Select(n => n.ItemId).ToHashSet(StringComparer.Ordinal);
             if (d.Allocation is { } allocation &&
                 (allocation.StarterOrderQuantity is < 1 or > 10 || allocation.ProductionBudgetPercent is < 0 or > 100 ||
-                 allocation.MaximumBudgetMultiplier is < 1 or > 10))
+                 allocation.MaximumBudgetMultiplier is < 1 or > 10 || allocation.LotPercent is < 0 or > 100))
                 throw new ArgumentException("Invalid capital demand allocation");
             var starter = d.Allocation is null ? [] : StartingSpecializations.Directions.Select(x => x.OutputItem).ToHashSet(StringComparer.Ordinal);
             long minimum = s.Items.Sum(item => checked(item.BasePriceMinor *

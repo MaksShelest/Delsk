@@ -1,0 +1,8 @@
+profile,source,recipe,better
+real-economy-v1-10,local,bake_milk_v3,bake_curd_v3
+real-economy-v1-10,machine,bake_cream_v2,bake_curd_v2
+real-economy-v1-10,machine,bake_cream_v3,bake_curd_v3
+real-economy-v1-11,local,bake_milk_v3,bake_curd_v3
+real-economy-v1-11,machine,bake_cream,bake_curd
+real-economy-v1-11,machine,bake_cream_v2,bake_curd_v2
+real-economy-v1-11,machine,bake_cream_v3,bake_curd_v3
