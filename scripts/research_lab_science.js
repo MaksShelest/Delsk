@@ -73,7 +73,7 @@ function scienceRoster(){
  if(archive.disabled&&archive.selected)$('science-profile').value=map.economy;
  const profile=profileInfo($('science-profile').value), world=archive.selected?map.historical:map;
  $('science-world').textContent=world.label+' · '+world.width+' × '+world.height+' · до '+(world.maxNpcs+1)+' участников. '+
-  map.note+' '+profileNote(profile.status)+' '+profile.description+(reason?' Архив со шкалой зарплат. '+reason:'');
+  map.note+' '+profileNote(profile.labCurrent?'current':profile.status==='current'?'historical':profile.status)+' '+profile.description+(reason?' Архив со шкалой зарплат. '+reason:'');
  const npcs=$('science-npcs');
  if(npcs&&map){npcs.max=map.maxNpcs;if(Number(npcs.value)>map.maxNpcs)npcs.value=map.maxNpcs;}
  const count=npcs?Math.max(3,Math.min(Number(npcs.max),Number(npcs.value)||3)):Math.min(...scienceDraft.groups.map(g=>Number(g.value)||3));
@@ -127,7 +127,7 @@ async function reviewScience(){
  const preview=await previewScience(),host=$('science-review');
  if(!host||scienceStep!==5)return;
  const plan=preview.plan.science,estimate=preview.estimate;
- const note=profileNote(profileInfo(plan.profileId)?.status);
+ const note=profileNote(profileInfo(plan.profileId)?.labCurrent?'current':'historical');
  host.innerHTML='<h2>'+esc(plan.title)+'</h2><p>'+esc(scienceDraft.hypothesis)+'</p><p><strong>'+
   plan.groups.length+' групп · '+estimate.independentSeeds+' независимых seed · '+scienceDraft.repetitions+' повторов · '+estimate.runs+' прогонов</strong></p><p>'+
   scienceDraft.ticks+' тиков на прогон · '+(scienceDraft.measurementTick==null?'измерение на финале':'измерение на тике '+scienceDraft.measurementTick)+'</p><ul>'+

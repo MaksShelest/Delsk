@@ -241,7 +241,7 @@ public sealed partial class SimulationEngine
     private void SellProvincialOutput(ActorState actor, CommandEnvelope command)
     {
         if (!_provincial.TryGetValue(actor.Id, out var state) || state.OutputSold) throw new RuleViolation("ProvincialSupportUsed");
-        var direction = StartingSpecializations.Direction(state.IndustryId) ?? throw new RuleViolation("UnknownSpecialization");
+        var direction = StartingSpecializations.ForProgram(state.IndustryId) ?? throw new RuleViolation("UnknownSpecialization");
         var recipe = _config.Recipes.Single(r => r.Id == direction.RecipeId);
         if (command.Action.ItemId != recipe.OutputItem || command.Action.Quantity != recipe.OutputQuantity) throw new RuleViolation("WrongItem");
         if (!_buildings.TryGetValue(state.SubsidizedConstructionId, out var building) || Demolished(building.Id) ||
@@ -353,7 +353,7 @@ public sealed partial class SimulationEngine
         if (EconomyRules.ProvincialSupport is not { Applies: true }) throw new RuleViolation("ProvincialSupportDisabled");
         if (!StartingSpecializations.ChainReady(_config, industry) || !_buildingTypes.TryGetValue(industry, out var type))
             throw new RuleViolation("UnknownSpecialization");
-        var direction = StartingSpecializations.Direction(industry)!;
+        var direction = StartingSpecializations.ForProgram(industry)!;
         var level = type.Levels.Single(l => l.Level == 1);
         var recipe = _config.Recipes.Single(r => r.Id == direction.RecipeId);
         long operating = checked(level.StaffCapacity * level.WageMinor * recipe.FullStaffTicks + recipe.EnergyPerBatchMinor);
@@ -376,7 +376,8 @@ public sealed partial class SimulationEngine
         if (EconomyRules.StartingSpecializations?.Opening is not null)
         {
             var package = StartingSpecializations.Package(_config, actor, industry);
-            Add(package.Item, package.ExtraUnits, false);
+            foreach (var bonus in StartingSpecializations.Bonus(recipe,package))
+                Add(bonus.ItemId,bonus.Quantity,false);
         }
         var lines = quantities.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair =>
         {

@@ -1,6 +1,7 @@
 """E4. Описание доступных полей проекции. Формулы и проверка мира остаются в Runner."""
 import copy
 import re
+from research_catalog import IDS
 
 TEMPLATES = ['Easy', 'Medium', 'Hard', 'Strategic E3', 'reference-v1', 'Medium+LLM', 'custom']
 GROUPS = ['Население и рынок труда', 'Ресурсы и цены', 'Производство и рецепты', 'Здания и развитие',
@@ -205,7 +206,7 @@ def apply_design(plan, combination, economy, controllers, model):
             if key == 'template':
                 row['template'] = value
             elif key == 'industry':
-                if value not in ('woodworking', 'food', 'dairy', 'materials'):
+                if value not in IDS:
                     raise ValueError('Неизвестная стартовая отрасль')
                 row['industry'] = value
             elif '.' in key:

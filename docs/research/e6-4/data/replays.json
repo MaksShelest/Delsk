@@ -1,0 +1,155 @@
+{
+  "replay8": {
+    "reference": "D42",
+    "original": {
+      "ticks": 6000,
+      "state": "753aecbff0db4b982e95aab75e4e8af1449d7a4b28c5fbff92b8953a5d819710",
+      "controller": "daddf392612186badcd8b956e9ecf8519dd1ea922f9892dd90c48a7e5afd7b6f",
+      "sha256": {
+        "scenario.json": "bd67975043e919965396862d41d18bac3ca24d6bdc4c9e8369cd7ad00ccbf8b2",
+        "resolved-settings.json": "61523a1b38f67fc3f45a0d99f6a58d81c5a613184aea0c00d4a5bc1b7516819e",
+        "economy-profile.json": "131d18397dac9f5fc1c9fc3e2792ba8b4f32533db0414f42a92e6c5b549e64c4",
+        "opening.json": "f11dcbe83a99e9e16aff82e3d41c22571a7bf828815182acb184035ebbd30341",
+        "commands.jsonl": "8b32b6fe19c8c85c0ae23e46cab6ac95d433759f4f6464fe80b4204131dcb2b8",
+        "events.jsonl": "c7ab7286e5a1f5a76f0e05e14fd10b09f2e92c59cafe25de684fe22c936f8765",
+        "ledger.jsonl": "407aa7ccbecac200c5cb0c0ca7b7477371023b8025b13e9f525eaf19f631dfa4"
+      },
+      "speed": 94.06719487507875,
+      "cpu": 95.117989,
+      "active": 67.2507082
+    },
+    "repeat": {
+      "ticks": 6000,
+      "state": "753aecbff0db4b982e95aab75e4e8af1449d7a4b28c5fbff92b8953a5d819710",
+      "controller": "daddf392612186badcd8b956e9ecf8519dd1ea922f9892dd90c48a7e5afd7b6f",
+      "sha256": {
+        "scenario.json": "bd67975043e919965396862d41d18bac3ca24d6bdc4c9e8369cd7ad00ccbf8b2",
+        "resolved-settings.json": "61523a1b38f67fc3f45a0d99f6a58d81c5a613184aea0c00d4a5bc1b7516819e",
+        "economy-profile.json": "131d18397dac9f5fc1c9fc3e2792ba8b4f32533db0414f42a92e6c5b549e64c4",
+        "opening.json": "f11dcbe83a99e9e16aff82e3d41c22571a7bf828815182acb184035ebbd30341",
+        "commands.jsonl": "8b32b6fe19c8c85c0ae23e46cab6ac95d433759f4f6464fe80b4204131dcb2b8",
+        "events.jsonl": "c7ab7286e5a1f5a76f0e05e14fd10b09f2e92c59cafe25de684fe22c936f8765",
+        "ledger.jsonl": "407aa7ccbecac200c5cb0c0ca7b7477371023b8025b13e9f525eaf19f631dfa4"
+      },
+      "speed": 103.25184492375504,
+      "cpu": 90.860234,
+      "active": 61.2502602
+    },
+    "build": {
+      "revision": "f34868175e0db5405675d527cd524511fcff7cf0",
+      "ticks": 6000,
+      "seed": 42,
+      "dlls": {
+        "Agents.Algorithmic.dll": "8b566b961769d353b38456c7ef194f8d54bd4c20e7f66268885748595553fc22",
+        "Agents.Llm.dll": "35e3ab671643324af0924f481810056c25d5f6da43903c18590b822468bc7aba",
+        "Research.Runner.dll": "98d2df342a68baa45717c1d28591ff83f18fb9d723dcc25c4c81cc1a0deb6b66",
+        "Simulation.Core.dll": "a51c7987c252eb5d110c4ddd11e1b8935fe76726074d5c10eddb5fe84cc8272e",
+        "Simulation.Hosting.dll": "cfc70c310d2368e78103b02b38f13600ac8d27e3946f9efe817bbd07dce41a37"
+      },
+      "peakKiB": 427936,
+      "seconds": 62.674,
+      "exit": 0
+    }
+  },
+  "legacy7": {
+    "reference": "TQ",
+    "original": {
+      "ticks": 6000,
+      "state": "6c9e0e1985a080d4dfcba9178a8b7c1902606c58e253ede5dcf9669d53f8312f",
+      "controller": "b6f4e38ccd0820774be954e9f885ccc38342d5b5a8291c933f754f678504dd46",
+      "sha256": {
+        "scenario.json": "cea04f53616c1ed451187dba9fda6bfd506f49569e242dd9f374715b07d48745",
+        "resolved-settings.json": "a43f81576fbff2f70773d45fe29bd5a53ff5df0f509a93ebfc26eeee0f4d0f66",
+        "economy-profile.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "opening.json": "87106e27a240e3abf3e434fceff6d18e29379d6aa29ff0c0f248791722a79703",
+        "commands.jsonl": "b142c33e81747e169fa92030e57c362c5dc4d544d4849f82d5af4620c2dd5717",
+        "events.jsonl": "bf497bf268e539c57c0c8c623f943f19d25a3ea3e7df17f7af647a1a66ee2aac",
+        "ledger.jsonl": "dfbbb10c4ae16e2eb0429f064d2e16eeb8bb6244bb119d48d6797d981067876f"
+      },
+      "speed": 101.51393294548932,
+      "cpu": 93.864811,
+      "active": 62.7138429
+    },
+    "repeat": {
+      "ticks": 6000,
+      "state": "6c9e0e1985a080d4dfcba9178a8b7c1902606c58e253ede5dcf9669d53f8312f",
+      "controller": "b6f4e38ccd0820774be954e9f885ccc38342d5b5a8291c933f754f678504dd46",
+      "sha256": {
+        "scenario.json": "cea04f53616c1ed451187dba9fda6bfd506f49569e242dd9f374715b07d48745",
+        "resolved-settings.json": "a43f81576fbff2f70773d45fe29bd5a53ff5df0f509a93ebfc26eeee0f4d0f66",
+        "economy-profile.json": "c5bd7dae7e7a694f86ff6a871a1f1cba46955faa30859c208c8f761ed1d1e415",
+        "opening.json": "87106e27a240e3abf3e434fceff6d18e29379d6aa29ff0c0f248791722a79703",
+        "commands.jsonl": "b142c33e81747e169fa92030e57c362c5dc4d544d4849f82d5af4620c2dd5717",
+        "events.jsonl": "bf497bf268e539c57c0c8c623f943f19d25a3ea3e7df17f7af647a1a66ee2aac",
+        "ledger.jsonl": "dfbbb10c4ae16e2eb0429f064d2e16eeb8bb6244bb119d48d6797d981067876f"
+      },
+      "speed": 86.66757355615636,
+      "cpu": 106.581514,
+      "active": 73.5531566
+    },
+    "build": {
+      "revision": "f34868175e0db5405675d527cd524511fcff7cf0",
+      "ticks": 6000,
+      "seed": 42,
+      "dlls": {
+        "Agents.Algorithmic.dll": "8b566b961769d353b38456c7ef194f8d54bd4c20e7f66268885748595553fc22",
+        "Agents.Llm.dll": "35e3ab671643324af0924f481810056c25d5f6da43903c18590b822468bc7aba",
+        "Research.Runner.dll": "98d2df342a68baa45717c1d28591ff83f18fb9d723dcc25c4c81cc1a0deb6b66",
+        "Simulation.Core.dll": "a51c7987c252eb5d110c4ddd11e1b8935fe76726074d5c10eddb5fe84cc8272e",
+        "Simulation.Hosting.dll": "cfc70c310d2368e78103b02b38f13600ac8d27e3946f9efe817bbd07dce41a37"
+      },
+      "peakKiB": 509936,
+      "seconds": 75.212,
+      "exit": 0
+    }
+  },
+  "smoke": {
+    "sample": {
+      "ticks": 1200,
+      "state": "9d9c4545fa2262f1feb340a01902c7deb138da43d187bd46f10ffab6cd3eab55",
+      "controller": "d295ee1aa41cf242e79560a1dc9acad4b931e2238938b19a9efa667d0ac7a553",
+      "sha256": {
+        "scenario.json": "bd67975043e919965396862d41d18bac3ca24d6bdc4c9e8369cd7ad00ccbf8b2",
+        "resolved-settings.json": "eea7d8f9854eb097f57d4be125a015bc9ecf640b87cff0a88392456e4be6806b",
+        "economy-profile.json": "131d18397dac9f5fc1c9fc3e2792ba8b4f32533db0414f42a92e6c5b549e64c4",
+        "opening.json": "72faddc434833b2ea906a636867cf566bec7276da126fcdaf2a110d9ac001f79",
+        "commands.jsonl": "c1c3e2338980c0623ae2a7c5f534514ab9dc92e4f2627d3e1ee2febeebf3efc9",
+        "events.jsonl": "a3f31a7c32cd31e8b5206808964a9df2231f06ae91447471b47498cc717a9996",
+        "ledger.jsonl": "0acef47ceadb671a1473e3be79edbdbbec6d2c95e0095136115d84775c41c6cf"
+      },
+      "speed": 70.08612428253271,
+      "cpu": 25.691542,
+      "active": 18.6144153
+    },
+    "build": {
+      "revision": "df09b381f45650cb37aa76b6a1cf9babc863f3b2",
+      "ticks": 1200,
+      "seed": 42,
+      "dlls": {
+        "Agents.Algorithmic.dll": "d5aa0ba704f2b4d21202eee583a4fff1c7a56c4d7995c69987a0a9cf0e2e0a02",
+        "Agents.Llm.dll": "35c7166f2c956a93a74eabdff826115ede9df112ff2c724e874e17dcc56f8b0a",
+        "Research.Runner.dll": "f70c10a12c58ccda9dc0f8562226686e0d9cce01a04abb334ca35dc04b8fde2e",
+        "Simulation.Core.dll": "bb507bea2954e84f0c38d5d9f6fbef78bec148b63d4dce67c38f0cb2635ef349",
+        "Simulation.Hosting.dll": "bbbe8f10e0570fb56e389b0148170d11a76c6b21dad10c6c849a26f49ec3da51"
+      },
+      "peakKiB": 224668,
+      "seconds": 20.038,
+      "exit": 0
+    }
+  },
+  "ticks": {
+    "smoke": 1200,
+    "A42": 6000,
+    "B42": 6000,
+    "C42": 6000,
+    "D42": 6000,
+    "A41719": 6000,
+    "B41719": 6000,
+    "C41719": 6000,
+    "D41719": 6000,
+    "replay8": 6000,
+    "legacy7": 6000,
+    "labPair": 2000
+  },
+  "total": 63200
+}

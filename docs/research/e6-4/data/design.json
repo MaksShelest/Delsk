@@ -1,0 +1,10 @@
+{
+  "base": "cdd2ab60aa5a5eb73ac570bd230ab93d9ed4cbe8",
+  "map": "scenarios/vnext/long-tract-v3.json", "seeds": [42, 41719], "players": 8, "horizon": 6000,
+  "primary": "operatingCash", "generation": "V2R6311", "difficulty": "Medium", "interval": 5, "reserveMinor": 6000,
+  "human": "algorithmic", "ballot": "self", "continueAfterVictory": true, "history": "Normal", "checkpoint": 1000,
+  "arms": {"A":["1.8","economic","legacy"],"B":["1.9","economic","legacy"],"C":["1.9","economic","all"],"D":["1.9","balanced","all"]},
+  "compatibility": "A/B compare assignment, commands and receipts. C/B open access, D/C change allocation.",
+  "extra": "Independent smoke before full matrix, real two-world queue, optional paired diagnostic for an observed failure or one seven-player historical check.",
+  "limit": 100000, "perRunLimit": 7000
+}

@@ -311,7 +311,7 @@ def build_plan(body):
         legacy = key in ('historical', 'current')
         if key == 'current':
             key = CLASSIC_ECONOMY
-        profile = next((p for p in PROFILE_CATALOG if p['key'] == key and ('choice' in p or key == 'historical')), None)
+        profile = next((p for p in PROFILE_CATALOG if p['key'] == key and ('choice' in p or p.get('industrialOpening') or key == 'historical')), None)
         path = body.get('map') or (VALLEY if legacy else TRACT)['path']
         choice = next((item for item in CITY_MAPS if item['path'] == path), None)
         historical = key == 'historical'
@@ -361,6 +361,12 @@ def build_plan(body):
                     electionPolicy=body.get('electionPolicy', dict(human='ballot-only', ballot='self', continueAfterVictory=True)))
         if not historical: plan['startingIndustry'] = body.get('industry', 'woodworking')
         validate_election_policy(plan['electionPolicy'])
+        if profile.get('industrialOpening'):
+            from research_catalog import CURRENT
+            if factor == 'ordinary.npcCount':
+                plan['ordinaryNpcCount'] = max(values)
+            first = 1 if plan['electionPolicy']['human']=='algorithmic' else 2
+            plan['generations'] = {str(i): CURRENT for i in range(first,plan['ordinaryNpcCount']+2)}
     else:
         plan['controllers'] = 'scenarios/baseline-controllers.json'
     fixed = [template['fixed'], f'Профиль «{profile_label(profile_id)}».', f'Карта: {choice["label"]}.',

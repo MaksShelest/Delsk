@@ -4,6 +4,8 @@
 Обзор продукта сверен с `6b924d731616b1f817048ca460d2c9ea1b60119c` 6 декабря 2026 года, Europe/Samara.
 Изменения после среза искать по теме в [журнале](DEVELOPMENT_LOG.md) и Git. Дата сверки, известные расхождения и результаты проверок среза приведены в [паспорте актуальности](KNOWLEDGE_STATUS.md).
 
+Текущий переход [E6.4](research/e6-4/IMPLEMENTATION_REPORT.md) от #156. Лаборатория создаёт план с 1.9 и V4, обычный клиент остаётся на 1.8. Начните со [сравнения](research/e6-4/ECONOMIC_COMPARISON.md), [отказов лавок](research/e6-4/LOCAL_MARKET_DIAGNOSTICS.md) и [проверки по сохранённым данным](research/e6-4/tools/verify.py). Следующая работа — E6.5, публикация потребности и пробная полка. [Контроль владельца](research/e6-4/NEXT_STEPS.md).
+
 Для [E6.3.1.1](research/e6-3-1-1/README.md) начните с [времени вложения](research/e6-3-1-1/INVESTMENT_DECISIONS.md), [источников сырья](research/e6-3-1-1/RECIPE_ECONOMICS.md) и [решений о рейсе](research/e6-3-1-1/PLANNER_CALIBRATION.md). `V2R6311` доступен индивидуально. [Парный опыт с V2 E6.3](research/e6-3-1-1/NEXT_STEPS.md) нужен для контроля медианы, небольших предприятий и долгой окупаемости.
 
 В [E6.3.1](research/e6-3-1/README.md) направление B принято владельцем. V1 остаётся основным, V2 E6.3 доступен отдельно, планирование экспериментальное. Входы — [составитель расписаний](../src/Agents.Algorithmic/EntrepreneurV2/Planning/OrderPlanner.cs), [память проектов](../src/Agents.Algorithmic/EntrepreneurV2/Planning/EconomicHistory.cs), [парные наблюдения](research/e6-3-1/DECISION_CASES.md) и [следующий контроль](research/e6-3-1/NEXT_STEPS.md). Историческое [исследование E6.A2](research/e6-a2/README.md) сохранено. Исчезновение автоматической добычи и эффект F на общей базе разобраны в E6.3.1.1.

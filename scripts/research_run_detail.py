@@ -9,7 +9,7 @@ SALES = {'ShopPurchase', 'ResidentPurchase', 'MunicipalFood', 'CapitalSettlement
 SALE_EVENTS = {'ShopRevenue', 'ResidentPurchase', 'MunicipalFood', 'CapitalSaleSettled', 'PurchaseCollected', 'DeliveryReceived', 'ProvincialOutputPurchased'}
 
 
-def event_totals(s, allocations=(), automation=None):
+def event_totals(s, allocations=(), automation=None, sectors=None):
     """Один проход журнала на всех участников. Водителя определяем на момент прибытия."""
     events = Counter()
     production, carts, purchased, drivers, assets = {}, {}, {}, {}, {}
@@ -22,6 +22,8 @@ def event_totals(s, allocations=(), automation=None):
         kind = row.get('type')
         events[kind] += 1
         actor, entity = ident(row.get('actorId')), row.get('entityId')
+        if sectors:
+            sectors.observe(row)
         if automation:
             automation.observe(row,actor)
         if hasattr(s,'measure_economy'):
@@ -139,7 +141,10 @@ def detail(s, actors, agents, settings, first_sample, at, state):
     from research_automation_metrics import Automation
     scenario = s.read('scenario.json')
     automation = Automation(state,scenario)
-    events, history = event_totals(s, state.get('marketAllocations') or [],automation)
+    from research_sectors import Sectors
+    sectors = Sectors(scenario, state)
+    events, history = event_totals(s, state.get('marketAllocations') or [],automation,sectors)
+    aid = s.read('opening.json') if s.prefix+'opening.json' in s.files else {}
     products = {recipe['outputItem'] for recipe in scenario.get('recipes', [])}
     roster = settings.get('startingSpecializationRoster') or scenario.get('startingSpecializationRoster') or []
     specialties = {row['actorId']: row['industryId'] for row in roster}
@@ -212,5 +217,6 @@ def detail(s, actors, agents, settings, first_sample, at, state):
     return dict(version=1, metricsVersion=diag.get('metricsVersion',1) if diag else None,
                 industryState='ready' if production else 'inconsistent' if diag.get('industrial') else 'missing',
                 tick=s.tick, sampleTick=at, health=health, participants=people, vehicles=vehicles,
+                sectors=sectors.report(diag if production else {}, aid or {}, bool(history), people),
                 automation=automation.summary(diag,history,people), industrial=production, transport=diag.get("transport"), shops=diag.get("shops"),
                 measurementStart=diag.get('startingTick'), motionStart=diag.get('motionStart')), events

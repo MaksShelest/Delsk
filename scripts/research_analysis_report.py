@@ -4,6 +4,7 @@ import json
 from collections import Counter, deque
 
 from research_analysis import clean
+from research_catalog import INDUSTRIES, policy_label
 from research_health import cell, expansion_text, matching_diagnostics, motion_text, participant, reason
 from research_lab import profile_label
 from research_run_detail import detail
@@ -67,8 +68,7 @@ def simulation_section(health):
     return lines + [health['note'], '']
 
 
-SPECIALTIES = {'woodworking': 'деревообработка', 'food': 'пищевое производство',
-               'dairy': 'молочная промышленность', 'materials': 'стройматериалы'}
+SPECIALTIES = {i['industryId']: i['name'].lower() for i in INDUSTRIES}
 GOALS = {'Idle': 'ожидание', 'SellProvincialOutput': 'сбыт продукции в регионе', 'BuildProduction': 'строительство производства',
          'SelectRecipe': 'выбор рецепта', 'AdjustWage': 'пересмотр зарплаты', 'Expansion': 'расширение',
          'BuyHandcart': 'покупка тележки', 'BuyVehicle': 'покупка машины', 'StageOutputAtExchange': 'доставка на биржу'}
@@ -408,10 +408,7 @@ def report(s):
         actor = cfg.get('actorId') or state.get('actorId')
         a = templates.get(actor, {})
         kind = controller.get('kind')
-        label = {'utility-modular-v3':'Алгоритмический V1','utility-economy-v2':'Алгоритмический V1',
-                 'entrepreneur-v2':'Алгоритмический V2 · E6.3',
-                 'entrepreneur-v2-planning-631':'Алгоритмический V2 · планирование E6.3.1',
-                 'entrepreneur-v2-recovery-6311':'Алгоритмический V2 · коррекция E6.3.1.1','hybrid-plan-v1':'Гибридный V1'}.get(kind,kind)
+        label = policy_label(kind)
         rows.append([actor, a.get('template', cfg.get('difficulty')), label,
                      cfg.get('decisionIntervalTicks'), coins(cfg.get('cashReserveMinor')), a.get('settings')])
     lines += table(['ID', 'Шаблон', 'Контроллер', 'Шаг, тики', 'Резерв, мон.', 'Правки'], rows)
@@ -516,7 +513,8 @@ def report(s):
         lines += table(['№','Предприятие','Товар','Вход','На технике','В пути','К выдаче','На рынке','Можно заказать','Импорт'],
                        [[v.get(k) for k in ('actor','enterprise','item','input','machines','inTransit','waiting','localUnits','orderable','importUnits')]
                         for v in detail_rows['inputs']])
-    for section in industry_tables(s.analysis['industrial']):
+    from research_sectors import tables as sector_tables
+    for section in sector_tables(s.analysis.get('sectors')) + industry_tables(s.analysis['industrial']):
         lines += ['## '+section['title'], '', section['note'], '',
                   *table(section['headers'], section['rows'])]
     lines += entrepreneur_section(s.analysis, (plan.get('electionPolicy') or {}).get('human'))

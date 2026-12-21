@@ -12,7 +12,7 @@ internal static class AutonomousRun
         {
             var assignment = scenario.StartingSpecializationRoster?.FirstOrDefault(p => p.ActorId == config.HumanActorId);
             var settings = config.Npcs[0] with { ActorId = config.HumanActorId, ProductionPolicy = null,
-                PreferredInput = StartingSpecializations.Direction(assignment?.IndustryId)?.InputItem ?? config.Npcs[0].PreferredInput };
+                PreferredInput = StartingSpecializations.ForProgram(assignment?.IndustryId)?.InputItem ?? config.Npcs[0].PreferredInput };
             config = config with { Npcs = [..config.Npcs, settings] };
         }
         if (economics is not null) config = config with { Npcs = config.Npcs.Select(n => AlgorithmicController.WithEconomy(n, economics.Npc)).ToArray() };
@@ -24,7 +24,7 @@ internal static class AutonomousRun
                 throw new ArgumentException("Research actors must cover every NPC exactly once");
             config = config with { Npcs = config.Npcs.Select(n => n.ActorId == config.HumanActorId ? n :
                 actors.Single(a => a.ActorId == n.ActorId).Resolve(n)).ToArray() };
-            if (config.Npcs.Any(n => !scenario.ResourceNodes.Any(r => r.ItemId == n.PreferredInput)))
+            if (config.Npcs.Any(n => !AutonomousConfiguration.HasInput(scenario,n)))
                 throw new ArgumentException("Preferred input unavailable on map");
         }
         if (!algorithmicHuman && EntrepreneurController.IsEntrepreneur(config.Generations?.GetValueOrDefault(config.HumanActorId)))

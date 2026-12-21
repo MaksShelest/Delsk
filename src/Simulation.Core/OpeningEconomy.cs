@@ -26,7 +26,7 @@ public static partial class StartingSpecializations
     // Одинаковая смета для карточки до старта, поставки, проверки загрузки и отчёта.
     public static StartingPackage Package(ScenarioDefinition s, long actor, string industry)
     {
-        var direction = Direction(industry) ?? throw new ArgumentException("Unknown industry");
+        var direction = ForProgram(industry) ?? throw new ArgumentException("Unknown industry");
         var level = s.BuildingTypes!.Single(t => t.Id == industry).Levels.Single(l => l.Level == 1);
         var recipe = s.Recipes.Single(r => r.Id == direction.RecipeId);
         long Volume(string item) => s.Items.Single(i => i.Id == item).UnitVolume;
@@ -40,10 +40,29 @@ public static partial class StartingSpecializations
             long units = batches * recipe.Ingredients.Single(i => i.ItemId == direction.InputItem).Quantity;
             long extra = Math.Min((units * (percent - 100) + 50) / 100,
                 (level.InputCapacity - batches * volume) / Volume(direction.InputItem));
+            if (recipe.Ingredients.Length>1)
+            {
+                long parts=recipe.Ingredients.Select(i=>i.Quantity).Aggregate(Common);
+                long fraction=Math.Min(parts*batches*(percent-100)/100,(level.InputCapacity-batches*volume)/(volume/parts));
+                extra=fraction*(units/batches/parts);
+            }
             long operating = batches * (WorkshopRules.Payroll(s.Economy?.Workshops, level.WageMinor, recipe.RequiredStaff * recipe.FullStaffTicks) + recipe.EnergyPerBatchMinor);
             return new(rivals, percent, direction.InputItem, units, extra, batches, operating,
                 s.Economy?.IndustrialParcels?.ParcelCost() ?? IndustrialParcelRules.PriceMinor, level.PriceMinor, [.. level.Materials]);
         }
+    }
+
+    // Для комплекта из нескольких компонентов округляем вниз до общей доли партии.
+    // Бонус никогда не превышает лимит программы или свободный объём одного склада.
+    private static long Common(long a,long b)
+    {
+        while (b>0) (a,b)=(b,a%b);
+        return a;
+    }
+    public static MaterialCost[] Bonus(RecipeDefinition recipe,StartingPackage package)
+    {
+        long primary=recipe.Ingredients.Single(i=>i.ItemId==package.Item).Quantity;
+        return [..recipe.Ingredients.Select(i=>new MaterialCost(i.ItemId,checked(package.ExtraUnits*i.Quantity)/primary))];
     }
 
     // Порядок и разброс используют отдельный хеш. Потоки случайных событий мира не расходуются.
@@ -51,9 +70,10 @@ public static partial class StartingSpecializations
         IReadOnlyList<StartingSpecializationAssignment> pinned, long human, string? preliminary)
     {
         rules.Validate();
+        s.Economy?.StartingSpecializations?.Validate();
         if (pinned.Any(r => r is null)) throw new ArgumentException("Пустое назначение отрасли");
         var rows = new List<StartingSpecializationAssignment>();
-        var candidates = Directions.Where(d => ChainReady(s,d.IndustryId)).ToArray();
+        var candidates = Eligible(s).Where(d => ChainReady(s,d.IndustryId)).ToArray();
         if (candidates.Length == 0) throw new ArgumentException("Нет доступных направлений");
         foreach (var row in pinned.OrderBy(r => r.ActorId))
         {
@@ -85,6 +105,18 @@ public static partial class StartingSpecializations
                 long cost = checked(recipe.Ingredients.Sum(i => checked(i.Quantity *
                     (distance is null && i.ItemId == d.InputItem ? imports?.UnitPriceMinor ?? Price(i.ItemId) : Price(i.ItemId))))
                     + WorkshopRules.Payroll(s.Economy?.Workshops, level.WageMinor, recipe.RequiredStaff * recipe.FullStaffTicks) + recipe.EnergyPerBatchMinor);
+                // Для новых цепочек учитываем способ получения каждого входа, включая второй.
+                if (!d.Legacy)
+                {
+                    long Delivered(MaterialCost part)
+                    {
+                        if (s.ResourceNodes.Any(n=>n.ItemId==part.ItemId && distances.ContainsKey(n.Position)))
+                            return Price(part.ItemId);
+                        return s.Economy!.ProductionContent!.Imports.Single(i=>i.ItemId==part.ItemId).UnitPriceMinor;
+                    }
+                    cost=checked(recipe.Ingredients.Sum(i=>checked(i.Quantity*Delivered(i)))+
+                        WorkshopRules.Payroll(s.Economy?.Workshops,level.WageMinor,recipe.RequiredStaff*recipe.FullStaffTicks)+recipe.EnergyPerBatchMinor);
+                }
                 long value = checked(recipe.OutputQuantity * Price(recipe.OutputItem));
                 if(s.Economy?.Industry is {} policy)
                 {

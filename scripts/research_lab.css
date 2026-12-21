@@ -145,6 +145,13 @@ fieldset .check-grid{grid-template-columns:repeat(auto-fit,minmax(94px,1fr))}
  #city-form .setting>div:first-child {grid-column:1/-1}
 }
 #city-back {font-size:12px;padding:4px 10px}
+#opening-rows {overflow-x:auto}
+#opening-rows tr:first-child td {white-space:nowrap;color:var(--accent)}
+#opening-rows td {padding:8px 5px}
+#opening-rows td:nth-child(2) {min-width:105px}
+#opening-rows td:nth-child(5) {min-width:130px}
+#industry-error:empty {display:none}
+#industry-error {color:var(--bad)}
 #actor-editor .actor-nav {position:sticky;top:0;z-index:3;background:var(--surface);padding:4px 0}
 #city-form .design-group[open] {scroll-margin-top:12px}
 #city-form .design-tools button:hover {border-color:var(--accent)}

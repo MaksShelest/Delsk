@@ -350,7 +350,7 @@ public sealed partial class AlgorithmicController
         long value = 0;
         foreach (var item in future.GroupBy(m => m.ItemId))
         {
-            if (!StartingSpecializations.Directions.Any(d => d.OutputItem == item.Key)) continue;
+            if (!StartingSpecializations.StarterProduct(item.Key,o.Economics?.IndustrialOpening==true)) continue;
             var import = o.ProductionContent!.Rules.Imports.FirstOrDefault(i => i.ItemId == item.Key);
             if (import is null) continue;
             long price = Math.Min(import.UnitPriceMinor-1,BuyLimit(o,item.Key));

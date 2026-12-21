@@ -33,6 +33,13 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
     private sealed record Choice(Intent Plan,long Score);
     private readonly List<Choice> choices = [];
     private readonly List<string> exclusions = [];
+    // Счётчик наблюдателя не попадает в память, оценки и список исключений решения.
+    internal Action<long,string,string,string>? MarketObserver { get; init; }
+    internal void Market(string goal,string item,string stage)
+    {
+        if (goal is "OpenShelf" or "StockShelf" or "BuyLocal" or "BuyImport" or "HaulOutput" or "SellCapital")
+            MarketObserver?.Invoke(b.Actor,goal,item,stage);
+    }
     internal static string PathKey(Cell c) => $"path:{c.X},{c.Z}";
 
     internal void Exclude(string goal,string reason,Line? line=null,long? actual=null,long? required=null)
@@ -47,20 +54,26 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         int weight=100, Project? project=null)
     {
         if (steps.Length is 0 or >24) return;
+        void Reject(string reason,long? actual=null,long? required=null)
+        {
+            Market(goal,item,reason);
+            Exclude(goal,reason,line,actual,required);
+        }
         long plant = line?.Id ?? 0;
         key ??= $"{goal}:{plant}:{item}:{steps[^1].Source.Value}:{steps[^1].Destination.Value}";
         if (b.Memory.Avoid(key,b.Tick) || steps.Any(a=>a.Kind==ActionKind.MoveTo && b.Memory.Avoid(PathKey(a.Target),b.Tick)))
-        { Exclude(goal,"RetryLater",line); return; }
-        if (cost>b.Cash) { Exclude(goal,"NoCash",line,b.Cash,cost); return; }
-        if (duration<0 || duration>1000000) { Exclude(goal,"Unreachable",line); return; }
+        { Reject("RetryLater"); return; }
+        if (cost>b.Cash) { Reject("NoCash",b.Cash,cost); return; }
+        if (duration<0 || duration>1000000) { Reject("Unreachable"); return; }
         long net = checked((long)((Int128)benefit*(100-risk)/100))-cost;
-        if (net<=0 || weight==0) { Exclude(goal,"InsufficientReturn",line,net,1); return; }
+        if (net<=0 || weight==0) { Reject("InsufficientReturn",net,1); return; }
         long age = line?.Stalled ?? 0;
         // Выгода на занятый такт. Длительность простоя усиливает срочность, но не делает убыток выгодным.
         long urgency = 100 + Math.Min(200,age*100/b.CrisisTicks);
         long score = (long)Int128.Clamp((Int128)net*weight*urgency/(100*(duration+10)),1,long.MaxValue);
         var details = new BusinessDecision(plant,line?.Workshop.Id ?? 0,item,why,need,available,cost,benefit,
             duration,risk,0,b.Memory.Strategy,b.Memory.Review,age,b.Memory.StrategyAt,[]);
+        Market(goal,item,"Candidate");
         choices.Add(new(new(goal,key,steps,details,project),score));
         trace?.Invoke(new(b.Tick,b.Actor,"Candidate",goal,why,score,steps.Length,plant,available,need,steps[0].Kind.ToString()));
     }
@@ -120,6 +133,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         if (ranked.Length>0)
         {
             var p=ranked[0].Plan;
+            Market(p.Goal,p.Details.Item,"Chosen");
             if (b.Recovery?.Last is {} evaluation && evaluation.Tick==b.Tick)
                 p=p with {Details=p.Details with {Review="Investment "+System.Text.Json.JsonSerializer.Serialize(evaluation,SimulationJson.Options)}};
             if (b.Memory.Economy?.Stats.Last is {} comparison && comparison.Tick==b.Tick)

@@ -1,0 +1,2885 @@
+{
+  "steady": {
+    "all": {
+      "observations": 570,
+      "window": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "average": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "linear": {
+        "mae": 0.0,
+        "bias": -0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "adaptive": {
+        "mae": 0,
+        "bias": 0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      }
+    },
+    "0": {
+      "observations": 120,
+      "window": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "average": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "linear": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "adaptive": {
+        "mae": 0,
+        "bias": 0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      }
+    },
+    "1": {
+      "observations": 150,
+      "window": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "average": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "linear": {
+        "mae": 0.0,
+        "bias": -0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "adaptive": {
+        "mae": 0,
+        "bias": 0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      }
+    },
+    "2": {
+      "observations": 150,
+      "window": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "average": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "linear": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "adaptive": {
+        "mae": 0,
+        "bias": 0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      }
+    },
+    "3": {
+      "observations": 150,
+      "window": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "average": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "linear": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "adaptive": {
+        "mae": 0,
+        "bias": 0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      }
+    }
+  },
+  "slower": {
+    "all": {
+      "observations": 720,
+      "window": {
+        "mae": 108.696,
+        "bias": -108.696,
+        "medae": 64.933,
+        "mape": 22.03,
+        "medape": 18.08
+      },
+      "average": {
+        "mae": 170.455,
+        "bias": -170.455,
+        "medae": 155.797,
+        "mape": 44.63,
+        "medape": 43.31
+      },
+      "linear": {
+        "mae": 0.567,
+        "bias": -0.463,
+        "medae": 0.501,
+        "mape": 0.53,
+        "medape": 0.16
+      },
+      "adaptive": {
+        "mae": 17.179,
+        "bias": -17.179,
+        "medae": 10.208,
+        "mape": 3.8,
+        "medape": 3.03
+      }
+    },
+    "0": {
+      "observations": 73,
+      "window": {
+        "mae": 353.359,
+        "bias": -353.359,
+        "medae": 354.902,
+        "mape": 51.58,
+        "medape": 51.71
+      },
+      "average": {
+        "mae": 373.46,
+        "bias": -373.46,
+        "medae": 372.498,
+        "mape": 54.56,
+        "medape": 54.46
+      },
+      "linear": {
+        "mae": 1.063,
+        "bias": -0.434,
+        "medae": 0.904,
+        "mape": 0.15,
+        "medape": 0.14
+      },
+      "adaptive": {
+        "mae": 58.051,
+        "bias": -58.051,
+        "medae": 52.924,
+        "mape": 8.44,
+        "medape": 7.73
+      }
+    },
+    "1": {
+      "observations": 160,
+      "window": {
+        "mae": 203.553,
+        "bias": -203.553,
+        "medae": 198.135,
+        "mape": 35.43,
+        "medape": 34.91
+      },
+      "average": {
+        "mae": 278.87,
+        "bias": -278.87,
+        "medae": 277.244,
+        "mape": 49.0,
+        "medape": 48.85
+      },
+      "linear": {
+        "mae": 0.462,
+        "bias": -0.28,
+        "medae": 0.462,
+        "mape": 0.08,
+        "medape": 0.08
+      },
+      "adaptive": {
+        "mae": 30.722,
+        "bias": -30.722,
+        "medae": 30.007,
+        "mape": 5.35,
+        "medape": 5.29
+      }
+    },
+    "2": {
+      "observations": 215,
+      "window": {
+        "mae": 76.548,
+        "bias": -76.548,
+        "medae": 73.364,
+        "mape": 19.5,
+        "medape": 19.31
+      },
+      "average": {
+        "mae": 166.984,
+        "bias": -166.984,
+        "medae": 165.851,
+        "mape": 43.72,
+        "medape": 43.64
+      },
+      "linear": {
+        "mae": 0.514,
+        "bias": -0.514,
+        "medae": 0.506,
+        "mape": 0.14,
+        "medape": 0.13
+      },
+      "adaptive": {
+        "mae": 12.012,
+        "bias": -12.012,
+        "medae": 11.403,
+        "mape": 3.06,
+        "medape": 2.99
+      }
+    },
+    "3": {
+      "observations": 272,
+      "window": {
+        "mae": 12.646,
+        "bias": -12.646,
+        "medae": 10.23,
+        "mape": 8.23,
+        "medape": 7.74
+      },
+      "average": {
+        "mae": 54.941,
+        "bias": -54.941,
+        "medae": 54.04,
+        "mape": 40.11,
+        "medape": 39.74
+      },
+      "linear": {
+        "mae": 0.538,
+        "bias": -0.538,
+        "medae": 0.528,
+        "mape": 1.2,
+        "medape": 0.38
+      },
+      "adaptive": {
+        "mae": 2.327,
+        "bias": -2.327,
+        "medae": 2.075,
+        "mape": 2.23,
+        "medape": 1.61
+      }
+    }
+  },
+  "faster": {
+    "all": {
+      "observations": 721,
+      "window": {
+        "mae": 201.48,
+        "bias": 201.48,
+        "medae": 191.717,
+        "mape": 50.34,
+        "medape": 53.11
+      },
+      "average": {
+        "mae": 263.061,
+        "bias": 263.061,
+        "medae": 279.383,
+        "mape": 83.73,
+        "medape": 77.39
+      },
+      "linear": {
+        "mae": 29.333,
+        "bias": 7.151,
+        "medae": 1.485,
+        "mape": 4.57,
+        "medape": 0.53
+      },
+      "adaptive": {
+        "mae": 60.427,
+        "bias": 60.426,
+        "medae": 24.242,
+        "mape": 11.76,
+        "medape": 7.19
+      }
+    },
+    "0": {
+      "observations": 243,
+      "window": {
+        "mae": 359.16,
+        "bias": 359.16,
+        "medae": 357.682,
+        "mape": 59.71,
+        "medape": 59.63
+      },
+      "average": {
+        "mae": 390.583,
+        "bias": 390.583,
+        "medae": 390.921,
+        "mape": 65.41,
+        "medape": 65.15
+      },
+      "linear": {
+        "mae": 84.384,
+        "bias": 23.865,
+        "medae": 19.427,
+        "mape": 12.33,
+        "medape": 3.28
+      },
+      "adaptive": {
+        "mae": 144.581,
+        "bias": 144.581,
+        "medae": 42.048,
+        "mape": 21.9,
+        "medape": 7.74
+      }
+    },
+    "1": {
+      "observations": 215,
+      "window": {
+        "mae": 199.605,
+        "bias": 199.605,
+        "medae": 199.39,
+        "mape": 53.43,
+        "medape": 53.74
+      },
+      "average": {
+        "mae": 283.488,
+        "bias": 283.488,
+        "medae": 284.799,
+        "mape": 77.12,
+        "medape": 76.77
+      },
+      "linear": {
+        "mae": 2.388,
+        "bias": -2.388,
+        "medae": 2.148,
+        "mape": 0.61,
+        "medape": 0.56
+      },
+      "adaptive": {
+        "mae": 28.983,
+        "bias": 28.983,
+        "medae": 28.988,
+        "mape": 7.78,
+        "medape": 7.78
+      }
+    },
+    "2": {
+      "observations": 160,
+      "window": {
+        "mae": 82.806,
+        "bias": 82.806,
+        "medae": 81.935,
+        "mape": 44.34,
+        "medape": 44.65
+      },
+      "average": {
+        "mae": 171.858,
+        "bias": 171.858,
+        "medae": 173.468,
+        "mape": 95.29,
+        "medape": 94.53
+      },
+      "linear": {
+        "mae": 0.628,
+        "bias": -0.628,
+        "medae": 0.597,
+        "mape": 0.35,
+        "medape": 0.36
+      },
+      "adaptive": {
+        "mae": 12.164,
+        "bias": 12.164,
+        "medae": 11.752,
+        "mape": 6.48,
+        "medape": 6.47
+      }
+    },
+    "3": {
+      "observations": 103,
+      "window": {
+        "mae": 17.739,
+        "bias": 17.739,
+        "medae": 16.751,
+        "mape": 31.09,
+        "medape": 32.21
+      },
+      "average": {
+        "mae": 61.242,
+        "bias": 61.242,
+        "medae": 63.622,
+        "mape": 122.77,
+        "medape": 122.03
+      },
+      "linear": {
+        "mae": 0.288,
+        "bias": -0.288,
+        "medae": 0.28,
+        "mape": 1.09,
+        "medape": 0.54
+      },
+      "adaptive": {
+        "mae": 2.494,
+        "bias": 2.487,
+        "medae": 2.349,
+        "mape": 4.34,
+        "medape": 4.57
+      }
+    }
+  },
+  "jump": {
+    "all": {
+      "observations": 762,
+      "window": {
+        "mae": 73.405,
+        "bias": -73.405,
+        "medae": 0.333,
+        "mape": 10.87,
+        "medape": 0.15
+      },
+      "average": {
+        "mae": 170.649,
+        "bias": -170.649,
+        "medae": 128.655,
+        "mape": 37.59,
+        "medape": 33.83
+      },
+      "linear": {
+        "mae": 155.019,
+        "bias": 20.467,
+        "medae": 134.539,
+        "mape": 36.41,
+        "medape": 36.73
+      },
+      "adaptive": {
+        "mae": 71.924,
+        "bias": -71.924,
+        "medae": 0.333,
+        "mape": 10.62,
+        "medape": 0.15
+      }
+    },
+    "0": {
+      "observations": 64,
+      "window": {
+        "mae": 417.0,
+        "bias": -417.0,
+        "medae": 417.0,
+        "mape": 57.12,
+        "medape": 57.08
+      },
+      "average": {
+        "mae": 417.0,
+        "bias": -417.0,
+        "medae": 417.0,
+        "mape": 57.12,
+        "medape": 57.08
+      },
+      "linear": {
+        "mae": 417.0,
+        "bias": -417.0,
+        "medae": 417.0,
+        "mape": 57.12,
+        "medape": 57.08
+      },
+      "adaptive": {
+        "mae": 417,
+        "bias": -417,
+        "medae": 417.0,
+        "mape": 57.12,
+        "medape": 57.08
+      }
+    },
+    "1": {
+      "observations": 198,
+      "window": {
+        "mae": 146.867,
+        "bias": -146.867,
+        "medae": 0.333,
+        "mape": 22.23,
+        "medape": 0.07
+      },
+      "average": {
+        "mae": 317.708,
+        "bias": -317.708,
+        "medae": 311.751,
+        "mape": 52.37,
+        "medape": 52.0
+      },
+      "linear": {
+        "mae": 214.659,
+        "bias": -33.586,
+        "medae": 201.236,
+        "mape": 35.24,
+        "medape": 33.25
+      },
+      "adaptive": {
+        "mae": 141.17,
+        "bias": -141.17,
+        "medae": 0.333,
+        "mape": 21.28,
+        "medape": 0.07
+      }
+    },
+    "2": {
+      "observations": 250,
+      "window": {
+        "mae": 0.333,
+        "bias": -0.333,
+        "medae": 0.333,
+        "mape": 0.09,
+        "medape": 0.09
+      },
+      "average": {
+        "mae": 129.98,
+        "bias": -129.98,
+        "medae": 125.422,
+        "mape": 33.86,
+        "medape": 33.4
+      },
+      "linear": {
+        "mae": 158.597,
+        "bias": 158.597,
+        "medae": 157.469,
+        "mape": 41.65,
+        "medape": 42.79
+      },
+      "adaptive": {
+        "mae": 0.333,
+        "bias": -0.333,
+        "medae": 0.333,
+        "mape": 0.09,
+        "medape": 0.09
+      }
+    },
+    "3": {
+      "observations": 250,
+      "window": {
+        "mae": 0.333,
+        "bias": -0.333,
+        "medae": 0.333,
+        "mape": 0.81,
+        "medape": 0.27
+      },
+      "average": {
+        "mae": 31.781,
+        "bias": -31.781,
+        "medae": 30.141,
+        "mape": 24.61,
+        "medape": 24.22
+      },
+      "linear": {
+        "mae": 37.139,
+        "bias": 37.138,
+        "medae": 34.662,
+        "mape": 26.79,
+        "medape": 27.09
+      },
+      "adaptive": {
+        "mae": 0.333,
+        "bias": -0.333,
+        "medae": 0.333,
+        "mape": 0.81,
+        "medape": 0.27
+      }
+    }
+  },
+  "recovery": {
+    "all": {
+      "observations": 554,
+      "window": {
+        "mae": 157.495,
+        "bias": 67.1,
+        "medae": 207.667,
+        "mape": 59.77,
+        "medape": 55.16
+      },
+      "average": {
+        "mae": 90.536,
+        "bias": -36.173,
+        "medae": 72.534,
+        "mape": 38.51,
+        "medape": 39.27
+      },
+      "linear": {
+        "mae": 264.984,
+        "bias": 180.851,
+        "medae": 268.421,
+        "mape": 121.8,
+        "medape": 121.58
+      },
+      "adaptive": {
+        "mae": 161.897,
+        "bias": 67.392,
+        "medae": 207.667,
+        "mape": 59.29,
+        "medape": 53.87
+      }
+    },
+    "0": {
+      "observations": 64,
+      "window": {
+        "mae": 209.0,
+        "bias": -209.0,
+        "medae": 209.0,
+        "mape": 40.05,
+        "medape": 40.0
+      },
+      "average": {
+        "mae": 209.0,
+        "bias": -209.0,
+        "medae": 209.0,
+        "mape": 40.05,
+        "medape": 40.0
+      },
+      "linear": {
+        "mae": 209.0,
+        "bias": -209.0,
+        "medae": 209.0,
+        "mape": 40.05,
+        "medape": 40.0
+      },
+      "adaptive": {
+        "mae": 209,
+        "bias": -209,
+        "medae": 209.0,
+        "mape": 40.05,
+        "medape": 40.0
+      }
+    },
+    "1": {
+      "observations": 198,
+      "window": {
+        "mae": 178.78,
+        "bias": 61.133,
+        "medae": 207.667,
+        "mape": 47.38,
+        "medape": 53.04
+      },
+      "average": {
+        "mae": 109.708,
+        "bias": -109.708,
+        "medae": 103.751,
+        "mape": 25.97,
+        "medape": 26.5
+      },
+      "linear": {
+        "mae": 274.705,
+        "bias": 174.414,
+        "medae": 246.969,
+        "mape": 75.75,
+        "medape": 63.08
+      },
+      "adaptive": {
+        "mae": 195.961,
+        "bias": 66.83,
+        "medae": 207.667,
+        "mape": 51.44,
+        "medape": 53.04
+      }
+    },
+    "2": {
+      "observations": 198,
+      "window": {
+        "mae": 191.819,
+        "bias": 191.819,
+        "medae": 207.667,
+        "mape": 103.45,
+        "medape": 98.19
+      },
+      "average": {
+        "mae": 61.1,
+        "bias": 61.096,
+        "medae": 68.101,
+        "mape": 39.4,
+        "medape": 35.19
+      },
+      "linear": {
+        "mae": 369.859,
+        "bias": 369.859,
+        "medae": 385.478,
+        "mape": 200.61,
+        "medape": 196.14
+      },
+      "adaptive": {
+        "mae": 189.322,
+        "bias": 189.322,
+        "medae": 207.667,
+        "mape": 100.82,
+        "medape": 96.81
+      }
+    },
+    "3": {
+      "observations": 94,
+      "window": {
+        "mae": 5.291,
+        "bias": 4.946,
+        "medae": 0.25,
+        "mape": 7.26,
+        "medape": 1.28
+      },
+      "average": {
+        "mae": 31.502,
+        "bias": 31.502,
+        "medae": 29.845,
+        "mape": 61.97,
+        "medape": 62.83
+      },
+      "linear": {
+        "mae": 61.715,
+        "bias": 61.715,
+        "medae": 49.982,
+        "mape": 108.44,
+        "medape": 104.99
+      },
+      "adaptive": {
+        "mae": 0.309,
+        "bias": -0.076,
+        "medae": 0.25,
+        "mape": 1.42,
+        "medape": 0.62
+      }
+    }
+  },
+  "unstable": {
+    "all": {
+      "observations": 461,
+      "window": {
+        "mae": 1.396,
+        "bias": -1.083,
+        "medae": 1.244,
+        "mape": 1.63,
+        "medape": 0.61
+      },
+      "average": {
+        "mae": 0.977,
+        "bias": -0.819,
+        "medae": 1.035,
+        "mape": 1.5,
+        "medape": 0.44
+      },
+      "linear": {
+        "mae": 12.882,
+        "bias": -12.743,
+        "medae": 1.395,
+        "mape": 4.31,
+        "medape": 1.2
+      },
+      "adaptive": {
+        "mae": 1.854,
+        "bias": -1.031,
+        "medae": 1.449,
+        "mape": 1.76,
+        "medape": 0.77
+      }
+    },
+    "0": {
+      "observations": 93,
+      "window": {
+        "mae": 2.031,
+        "bias": -1.139,
+        "medae": 1.723,
+        "mape": 0.48,
+        "medape": 0.43
+      },
+      "average": {
+        "mae": 1.025,
+        "bias": -0.251,
+        "medae": 1.099,
+        "mape": 0.24,
+        "medape": 0.26
+      },
+      "linear": {
+        "mae": 55.362,
+        "bias": -54.787,
+        "medae": 32.974,
+        "mape": 12.59,
+        "medape": 7.93
+      },
+      "adaptive": {
+        "mae": 2.748,
+        "bias": -0.646,
+        "medae": 2.548,
+        "mape": 0.66,
+        "medape": 0.67
+      }
+    },
+    "1": {
+      "observations": 123,
+      "window": {
+        "mae": 1.452,
+        "bias": -1.053,
+        "medae": 1.434,
+        "mape": 0.47,
+        "medape": 0.44
+      },
+      "average": {
+        "mae": 0.845,
+        "bias": -0.839,
+        "medae": 0.869,
+        "mape": 0.28,
+        "medape": 0.3
+      },
+      "linear": {
+        "mae": 3.894,
+        "bias": -3.806,
+        "medae": 3.365,
+        "mape": 1.2,
+        "medape": 1.24
+      },
+      "adaptive": {
+        "mae": 2.333,
+        "bias": -1.304,
+        "medae": 2.128,
+        "mape": 0.74,
+        "medape": 0.7
+      }
+    },
+    "2": {
+      "observations": 122,
+      "window": {
+        "mae": 1.189,
+        "bias": -1.088,
+        "medae": 1.247,
+        "mape": 0.66,
+        "medape": 0.63
+      },
+      "average": {
+        "mae": 0.997,
+        "bias": -0.997,
+        "medae": 1.11,
+        "mape": 0.56,
+        "medape": 0.55
+      },
+      "linear": {
+        "mae": 1.462,
+        "bias": -1.462,
+        "medae": 1.481,
+        "mape": 0.81,
+        "medape": 0.91
+      },
+      "adaptive": {
+        "mae": 1.596,
+        "bias": -1.132,
+        "medae": 1.459,
+        "mape": 0.9,
+        "medape": 0.71
+      }
+    },
+    "3": {
+      "observations": 123,
+      "window": {
+        "mae": 1.065,
+        "bias": -1.065,
+        "medae": 1.111,
+        "mape": 4.62,
+        "medape": 1.88
+      },
+      "average": {
+        "mae": 1.052,
+        "bias": -1.052,
+        "medae": 1.035,
+        "mape": 4.59,
+        "medape": 1.69
+      },
+      "linear": {
+        "mae": 1.079,
+        "bias": -1.079,
+        "medae": 1.089,
+        "mape": 4.64,
+        "medape": 1.84
+      },
+      "adaptive": {
+        "mae": 0.956,
+        "bias": -0.947,
+        "medae": 0.954,
+        "mape": 4.46,
+        "medape": 2.23
+      }
+    }
+  },
+  "stalled": {
+    "all": {
+      "observations": 570,
+      "window": {
+        "mae": 37.251,
+        "bias": 24.619,
+        "medae": 0.0,
+        "mape": 8.38,
+        "medape": 0.0
+      },
+      "average": {
+        "mae": 26.488,
+        "bias": 13.857,
+        "medae": 27.234,
+        "mape": 8.48,
+        "medape": 6.9
+      },
+      "linear": {
+        "mae": 91.636,
+        "bias": 76.848,
+        "medae": 17.19,
+        "mape": 22.86,
+        "medape": 5.04
+      },
+      "adaptive": {
+        "mae": 8.553,
+        "bias": -4.079,
+        "medae": 0.0,
+        "mape": 1.7,
+        "medape": 0.0
+      }
+    },
+    "0": {
+      "observations": 120,
+      "window": {
+        "mae": 30.0,
+        "bias": -30.0,
+        "medae": 30.0,
+        "mape": 5.57,
+        "medape": 5.55
+      },
+      "average": {
+        "mae": 30.0,
+        "bias": -30.0,
+        "medae": 30.0,
+        "mape": 5.57,
+        "medape": 5.55
+      },
+      "linear": {
+        "mae": 30.0,
+        "bias": -30.0,
+        "medae": 30.0,
+        "mape": 5.57,
+        "medape": 5.55
+      },
+      "adaptive": {
+        "mae": 30,
+        "bias": -30,
+        "medae": 30.0,
+        "mape": 5.57,
+        "medape": 5.55
+      }
+    },
+    "1": {
+      "observations": 150,
+      "window": {
+        "mae": 117.553,
+        "bias": 117.553,
+        "medae": 0.0,
+        "mape": 27.4,
+        "medape": 0.0
+      },
+      "average": {
+        "mae": 53.378,
+        "bias": 53.378,
+        "medae": 50.179,
+        "mape": 13.9,
+        "medape": 13.36
+      },
+      "linear": {
+        "mae": 315.553,
+        "bias": 315.553,
+        "medae": 185.783,
+        "mape": 76.74,
+        "medape": 49.48
+      },
+      "adaptive": {
+        "mae": 8.5,
+        "bias": 8.5,
+        "medae": 0.0,
+        "mape": 2.0,
+        "medape": 0.0
+      }
+    },
+    "2": {
+      "observations": 150,
+      "window": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "average": {
+        "mae": 18.723,
+        "bias": 18.723,
+        "medae": 18.064,
+        "mape": 8.12,
+        "medape": 8.01
+      },
+      "linear": {
+        "mae": 6.357,
+        "bias": 2.775,
+        "medae": 4.227,
+        "mape": 2.62,
+        "medape": 2.16
+      },
+      "adaptive": {
+        "mae": 0,
+        "bias": 0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      }
+    },
+    "3": {
+      "observations": 150,
+      "window": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "average": {
+        "mae": 4.555,
+        "bias": 4.555,
+        "medae": 4.318,
+        "mape": 5.76,
+        "medape": 5.72
+      },
+      "linear": {
+        "mae": 2.305,
+        "bias": -2.305,
+        "medae": 2.366,
+        "mape": 3.04,
+        "medape": 3.06
+      },
+      "adaptive": {
+        "mae": 0,
+        "bias": 0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      }
+    }
+  },
+  "short": {
+    "all": {
+      "observations": 0
+    },
+    "0": {
+      "observations": 0
+    },
+    "1": {
+      "observations": 0
+    },
+    "2": {
+      "observations": 0
+    },
+    "3": {
+      "observations": 0
+    }
+  },
+  "saves": {
+    "all": {
+      "observations": 570,
+      "window": {
+        "mae": 26.625,
+        "bias": -26.625,
+        "medae": 28.0,
+        "mape": 7.75,
+        "medape": 8.51
+      },
+      "average": {
+        "mae": 26.625,
+        "bias": -26.625,
+        "medae": 28.0,
+        "mape": 7.75,
+        "medape": 8.51
+      },
+      "linear": {
+        "mae": 26.625,
+        "bias": -26.625,
+        "medae": 28.0,
+        "mape": 7.75,
+        "medape": 8.51
+      },
+      "adaptive": {
+        "mae": 1.172,
+        "bias": -1.172,
+        "medae": 0.0,
+        "mape": 0.22,
+        "medape": 0.0
+      }
+    },
+    "0": {
+      "observations": 120,
+      "window": {
+        "mae": 49.1,
+        "bias": -49.1,
+        "medae": 48.0,
+        "mape": 8.77,
+        "medape": 8.77
+      },
+      "average": {
+        "mae": 49.1,
+        "bias": -49.1,
+        "medae": 48.0,
+        "mape": 8.77,
+        "medape": 8.77
+      },
+      "linear": {
+        "mae": 49.1,
+        "bias": -49.1,
+        "medae": 48.0,
+        "mape": 8.77,
+        "medape": 8.77
+      },
+      "adaptive": {
+        "mae": 5.2,
+        "bias": -5.2,
+        "medae": 0.0,
+        "mape": 0.84,
+        "medape": 0.0
+      }
+    },
+    "1": {
+      "observations": 150,
+      "window": {
+        "mae": 35.573,
+        "bias": -35.573,
+        "medae": 36.0,
+        "mape": 8.64,
+        "medape": 8.64
+      },
+      "average": {
+        "mae": 35.573,
+        "bias": -35.573,
+        "medae": 36.0,
+        "mape": 8.64,
+        "medape": 8.64
+      },
+      "linear": {
+        "mae": 35.573,
+        "bias": -35.573,
+        "medae": 36.0,
+        "mape": 8.64,
+        "medape": 8.64
+      },
+      "adaptive": {
+        "mae": 0.107,
+        "bias": -0.107,
+        "medae": 0.0,
+        "mape": 0.03,
+        "medape": 0.0
+      }
+    },
+    "2": {
+      "observations": 150,
+      "window": {
+        "mae": 20.64,
+        "bias": -20.64,
+        "medae": 20.0,
+        "mape": 8.35,
+        "medape": 8.42
+      },
+      "average": {
+        "mae": 20.64,
+        "bias": -20.64,
+        "medae": 20.0,
+        "mape": 8.35,
+        "medape": 8.42
+      },
+      "linear": {
+        "mae": 20.64,
+        "bias": -20.64,
+        "medae": 20.0,
+        "mape": 8.35,
+        "medape": 8.42
+      },
+      "adaptive": {
+        "mae": 0.107,
+        "bias": -0.107,
+        "medae": 0.0,
+        "mape": 0.05,
+        "medape": 0.0
+      }
+    },
+    "3": {
+      "observations": 150,
+      "window": {
+        "mae": 5.68,
+        "bias": -5.68,
+        "medae": 4.0,
+        "mape": 5.44,
+        "medape": 6.87
+      },
+      "average": {
+        "mae": 5.68,
+        "bias": -5.68,
+        "medae": 4.0,
+        "mape": 5.44,
+        "medape": 6.87
+      },
+      "linear": {
+        "mae": 5.68,
+        "bias": -5.68,
+        "medae": 4.0,
+        "mape": 5.44,
+        "medape": 6.87
+      },
+      "adaptive": {
+        "mae": 0.08,
+        "bias": -0.08,
+        "medae": 0.0,
+        "mape": 0.11,
+        "medape": 0.0
+      }
+    }
+  },
+  "pause": {
+    "all": {
+      "observations": 541,
+      "window": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "average": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "linear": {
+        "mae": 0.0,
+        "bias": -0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "adaptive": {
+        "mae": 0,
+        "bias": 0,
+        "medae": 0,
+        "mape": 0.0,
+        "medape": 0.0
+      }
+    },
+    "0": {
+      "observations": 120,
+      "window": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "average": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "linear": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "adaptive": {
+        "mae": 0,
+        "bias": 0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      }
+    },
+    "1": {
+      "observations": 121,
+      "window": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "average": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "linear": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "adaptive": {
+        "mae": 0,
+        "bias": 0,
+        "medae": 0,
+        "mape": 0.0,
+        "medape": 0.0
+      }
+    },
+    "2": {
+      "observations": 150,
+      "window": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "average": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "linear": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "adaptive": {
+        "mae": 0,
+        "bias": 0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      }
+    },
+    "3": {
+      "observations": 150,
+      "window": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "average": {
+        "mae": 0.0,
+        "bias": 0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "linear": {
+        "mae": 0.0,
+        "bias": -0.0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      },
+      "adaptive": {
+        "mae": 0,
+        "bias": 0,
+        "medae": 0.0,
+        "mape": 0.0,
+        "medape": 0.0
+      }
+    }
+  },
+  "parallel": {
+    "all": {
+      "observations": 601,
+      "window": {
+        "mae": 95.692,
+        "bias": 64.213,
+        "medae": 131.0,
+        "mape": 26.94,
+        "medape": 23.65
+      },
+      "average": {
+        "mae": 63.919,
+        "bias": 24.728,
+        "medae": 63.019,
+        "mape": 25.66,
+        "medape": 26.55
+      },
+      "linear": {
+        "mae": 294.724,
+        "bias": 266.885,
+        "medae": 272.114,
+        "mape": 84.53,
+        "medape": 93.62
+      },
+      "adaptive": {
+        "mae": 98.678,
+        "bias": 65.036,
+        "medae": 131,
+        "mape": 27.17,
+        "medape": 23.52
+      }
+    },
+    "0": {
+      "observations": 125,
+      "window": {
+        "mae": 106.039,
+        "bias": -44.85,
+        "medae": 131.0,
+        "mape": 19.63,
+        "medape": 22.24
+      },
+      "average": {
+        "mae": 93.526,
+        "bias": -93.526,
+        "medae": 112.203,
+        "mape": 16.93,
+        "medape": 20.82
+      },
+      "linear": {
+        "mae": 308.258,
+        "bias": 174.414,
+        "medae": 131.0,
+        "mape": 60.01,
+        "medape": 23.92
+      },
+      "adaptive": {
+        "mae": 125.574,
+        "bias": -35.714,
+        "medae": 131,
+        "mape": 23.43,
+        "medape": 22.94
+      }
+    },
+    "1": {
+      "observations": 214,
+      "window": {
+        "mae": 166.143,
+        "bias": 166.143,
+        "medae": 166.143,
+        "mape": 46.29,
+        "medape": 44.96
+      },
+      "average": {
+        "mae": 60.652,
+        "bias": 59.846,
+        "medae": 66.178,
+        "mape": 18.37,
+        "medape": 17.91
+      },
+      "linear": {
+        "mae": 527.695,
+        "bias": 527.695,
+        "medae": 512.058,
+        "mape": 141.68,
+        "medape": 140.92
+      },
+      "adaptive": {
+        "mae": 166.143,
+        "bias": 166.143,
+        "medae": 166.143,
+        "mape": 46.29,
+        "medape": 44.96
+      }
+    },
+    "2": {
+      "observations": 137,
+      "window": {
+        "mae": 63.364,
+        "bias": 63.247,
+        "medae": 32.927,
+        "mape": 27.31,
+        "medape": 16.97
+      },
+      "average": {
+        "mae": 82.382,
+        "bias": 82.382,
+        "medae": 82.664,
+        "mape": 41.77,
+        "medape": 41.88
+      },
+      "linear": {
+        "mae": 178.317,
+        "bias": 178.317,
+        "medae": 157.089,
+        "mape": 84.07,
+        "medape": 80.68
+      },
+      "adaptive": {
+        "mae": 58.636,
+        "bias": 58.519,
+        "medae": 12.28,
+        "mape": 24.85,
+        "medape": 6.33
+      }
+    },
+    "3": {
+      "observations": 125,
+      "window": {
+        "mae": 0.167,
+        "bias": -0.167,
+        "medae": 0.167,
+        "mape": 0.72,
+        "medape": 0.26
+      },
+      "average": {
+        "mae": 19.67,
+        "bias": 19.67,
+        "medae": 18.638,
+        "mape": 29.21,
+        "medape": 29.58
+      },
+      "linear": {
+        "mae": 9.925,
+        "bias": 9.919,
+        "medae": 6.205,
+        "mape": 11.69,
+        "medape": 9.89
+      },
+      "adaptive": {
+        "mae": 0.167,
+        "bias": -0.167,
+        "medae": 0.167,
+        "mape": 0.72,
+        "medape": 0.26
+      }
+    }
+  },
+  "TQ": {
+    "all": {
+      "observations": 8,
+      "window": {
+        "mae": 3.367,
+        "bias": -3.367,
+        "medae": 4.031,
+        "mape": 22.88,
+        "medape": 23.22
+      },
+      "average": {
+        "mae": 2.003,
+        "bias": -2.003,
+        "medae": 2.302,
+        "mape": 14.29,
+        "medape": 12.96
+      },
+      "linear": {
+        "mae": 9.069,
+        "bias": -9.069,
+        "medae": 6.979,
+        "mape": 54.07,
+        "medape": 50.61
+      },
+      "adaptive": {
+        "mae": 1.781,
+        "bias": -1.781,
+        "medae": 2.146,
+        "mape": 13.28,
+        "medape": 11.92
+      }
+    },
+    "0": {
+      "observations": 0
+    },
+    "1": {
+      "observations": 0
+    },
+    "2": {
+      "observations": 3,
+      "window": {
+        "mae": 4.43,
+        "bias": -4.43,
+        "medae": 4.54,
+        "mape": 20.47,
+        "medape": 22.97
+      },
+      "average": {
+        "mae": 2.423,
+        "bias": -2.423,
+        "medae": 2.238,
+        "mape": 11.11,
+        "medape": 11.52
+      },
+      "linear": {
+        "mae": 16.721,
+        "bias": -16.721,
+        "medae": 18.731,
+        "mape": 74.81,
+        "medape": 80.92
+      },
+      "adaptive": {
+        "mae": 1.991,
+        "bias": -1.991,
+        "medae": 1.954,
+        "mape": 9.19,
+        "medape": 10.1
+      }
+    },
+    "3": {
+      "observations": 5,
+      "window": {
+        "mae": 2.73,
+        "bias": -2.73,
+        "medae": 3.568,
+        "mape": 24.33,
+        "medape": 30.11
+      },
+      "average": {
+        "mae": 1.751,
+        "bias": -1.751,
+        "medae": 2.367,
+        "mape": 16.2,
+        "medape": 19.09
+      },
+      "linear": {
+        "mae": 4.478,
+        "bias": -4.478,
+        "medae": 6.103,
+        "mape": 41.62,
+        "medape": 49.6
+      },
+      "adaptive": {
+        "mae": 1.655,
+        "bias": -1.655,
+        "medae": 2.416,
+        "mape": 15.73,
+        "medape": 17.14
+      }
+    }
+  },
+  "TR": {
+    "all": {
+      "observations": 10,
+      "window": {
+        "mae": 5.326,
+        "bias": -5.326,
+        "medae": 6.16,
+        "mape": 32.17,
+        "medape": 32.2
+      },
+      "average": {
+        "mae": 4.309,
+        "bias": -4.309,
+        "medae": 4.828,
+        "mape": 27.48,
+        "medape": 29.6
+      },
+      "linear": {
+        "mae": 9.972,
+        "bias": -9.972,
+        "medae": 7.48,
+        "mape": 52.38,
+        "medape": 47.69
+      },
+      "adaptive": {
+        "mae": 4.103,
+        "bias": -4.103,
+        "medae": 4.579,
+        "mape": 26.74,
+        "medape": 27.88
+      }
+    },
+    "0": {
+      "observations": 0
+    },
+    "1": {
+      "observations": 0
+    },
+    "2": {
+      "observations": 4,
+      "window": {
+        "mae": 7.332,
+        "bias": -7.332,
+        "medae": 7.207,
+        "mape": 28.95,
+        "medape": 28.95
+      },
+      "average": {
+        "mae": 5.685,
+        "bias": -5.685,
+        "medae": 5.914,
+        "mape": 22.27,
+        "medape": 22.0
+      },
+      "linear": {
+        "mae": 17.691,
+        "bias": -17.691,
+        "medae": 19.565,
+        "mape": 68.2,
+        "medape": 72.36
+      },
+      "adaptive": {
+        "mae": 5.286,
+        "bias": -5.286,
+        "medae": 5.398,
+        "mape": 20.75,
+        "medape": 20.42
+      }
+    },
+    "3": {
+      "observations": 6,
+      "window": {
+        "mae": 3.988,
+        "bias": -3.988,
+        "medae": 4.028,
+        "mape": 34.33,
+        "medape": 34.75
+      },
+      "average": {
+        "mae": 3.392,
+        "bias": -3.392,
+        "medae": 3.555,
+        "mape": 30.96,
+        "medape": 30.63
+      },
+      "linear": {
+        "mae": 4.827,
+        "bias": -4.827,
+        "medae": 4.903,
+        "mape": 41.83,
+        "medape": 42.33
+      },
+      "adaptive": {
+        "mae": 3.314,
+        "bias": -3.314,
+        "medae": 3.545,
+        "mape": 30.73,
+        "medape": 30.63
+      }
+    }
+  },
+  "TX": {
+    "all": {
+      "observations": 9,
+      "window": {
+        "mae": 3.732,
+        "bias": -3.732,
+        "medae": 4.612,
+        "mape": 23.99,
+        "medape": 27.31
+      },
+      "average": {
+        "mae": 2.592,
+        "bias": -2.592,
+        "medae": 3.19,
+        "mape": 17.64,
+        "medape": 16.96
+      },
+      "linear": {
+        "mae": 8.767,
+        "bias": -8.767,
+        "medae": 6.914,
+        "mape": 50.8,
+        "medape": 47.34
+      },
+      "adaptive": {
+        "mae": 2.419,
+        "bias": -2.419,
+        "medae": 2.926,
+        "mape": 16.95,
+        "medape": 16.3
+      }
+    },
+    "0": {
+      "observations": 0
+    },
+    "1": {
+      "observations": 0
+    },
+    "2": {
+      "observations": 3,
+      "window": {
+        "mae": 5.851,
+        "bias": -5.851,
+        "medae": 5.993,
+        "mape": 25.49,
+        "medape": 27.31
+      },
+      "average": {
+        "mae": 3.869,
+        "bias": -3.869,
+        "medae": 3.995,
+        "mape": 16.68,
+        "medape": 16.96
+      },
+      "linear": {
+        "mae": 18.075,
+        "bias": -18.075,
+        "medae": 20.197,
+        "mape": 76.49,
+        "medape": 83.03
+      },
+      "adaptive": {
+        "mae": 3.498,
+        "bias": -3.498,
+        "medae": 3.459,
+        "mape": 15.12,
+        "medape": 15.68
+      }
+    },
+    "3": {
+      "observations": 6,
+      "window": {
+        "mae": 2.672,
+        "bias": -2.672,
+        "medae": 2.578,
+        "mape": 23.23,
+        "medape": 24.93
+      },
+      "average": {
+        "mae": 1.954,
+        "bias": -1.954,
+        "medae": 2.014,
+        "mape": 18.12,
+        "medape": 18.57
+      },
+      "linear": {
+        "mae": 4.113,
+        "bias": -4.113,
+        "medae": 4.101,
+        "mape": 37.96,
+        "medape": 37.7
+      },
+      "adaptive": {
+        "mae": 1.879,
+        "bias": -1.879,
+        "medae": 2.041,
+        "mape": 17.86,
+        "medape": 17.7
+      }
+    }
+  },
+  "A42": {
+    "all": {
+      "observations": 13,
+      "window": {
+        "mae": 4.98,
+        "bias": -4.98,
+        "medae": 5.437,
+        "mape": 18.73,
+        "medape": 22.0
+      },
+      "average": {
+        "mae": 3.012,
+        "bias": -2.982,
+        "medae": 3.909,
+        "mape": 12.0,
+        "medape": 12.96
+      },
+      "linear": {
+        "mae": 17.449,
+        "bias": -17.449,
+        "medae": 12.641,
+        "mape": 51.86,
+        "medape": 46.18
+      },
+      "adaptive": {
+        "mae": 3.208,
+        "bias": -3.005,
+        "medae": 3.616,
+        "mape": 12.31,
+        "medape": 13.31
+      }
+    },
+    "0": {
+      "observations": 0
+    },
+    "1": {
+      "observations": 2,
+      "window": {
+        "mae": 4.593,
+        "bias": -4.593,
+        "medae": 4.593,
+        "mape": 10.49,
+        "medape": 10.49
+      },
+      "average": {
+        "mae": 2.029,
+        "bias": -1.834,
+        "medae": 2.029,
+        "mape": 4.69,
+        "medape": 4.69
+      },
+      "linear": {
+        "mae": 43.69,
+        "bias": -43.69,
+        "medae": 43.69,
+        "mape": 95.42,
+        "medape": 95.42
+      },
+      "adaptive": {
+        "mae": 3.519,
+        "bias": -2.201,
+        "medae": 3.519,
+        "mape": 8.02,
+        "medape": 8.02
+      }
+    },
+    "2": {
+      "observations": 5,
+      "window": {
+        "mae": 7.814,
+        "bias": -7.814,
+        "medae": 8.013,
+        "mape": 23.17,
+        "medape": 24.25
+      },
+      "average": {
+        "mae": 4.337,
+        "bias": -4.337,
+        "medae": 4.388,
+        "mape": 13.01,
+        "medape": 13.27
+      },
+      "linear": {
+        "mae": 22.585,
+        "bias": -22.585,
+        "medae": 23.534,
+        "mape": 63.68,
+        "medape": 65.97
+      },
+      "adaptive": {
+        "mae": 4.368,
+        "bias": -4.368,
+        "medae": 4.045,
+        "mape": 12.82,
+        "medape": 13.51
+      }
+    },
+    "3": {
+      "observations": 6,
+      "window": {
+        "mae": 2.747,
+        "bias": -2.747,
+        "medae": 2.626,
+        "mape": 17.78,
+        "medape": 18.36
+      },
+      "average": {
+        "mae": 2.235,
+        "bias": -2.235,
+        "medae": 2.173,
+        "mape": 13.6,
+        "medape": 13.86
+      },
+      "linear": {
+        "mae": 4.422,
+        "bias": -4.422,
+        "medae": 4.235,
+        "mape": 27.5,
+        "medape": 27.24
+      },
+      "adaptive": {
+        "mae": 2.138,
+        "bias": -2.138,
+        "medae": 2.222,
+        "mape": 13.33,
+        "medape": 13.07
+      }
+    }
+  },
+  "A41719": {
+    "all": {
+      "observations": 11,
+      "window": {
+        "mae": 4.723,
+        "bias": -4.723,
+        "medae": 5.597,
+        "mape": 23.66,
+        "medape": 24.19
+      },
+      "average": {
+        "mae": 3.364,
+        "bias": -3.364,
+        "medae": 4.186,
+        "mape": 17.88,
+        "medape": 16.91
+      },
+      "linear": {
+        "mae": 12.668,
+        "bias": -12.668,
+        "medae": 8.288,
+        "mape": 53.37,
+        "medape": 47.75
+      },
+      "adaptive": {
+        "mae": 3.084,
+        "bias": -3.084,
+        "medae": 3.689,
+        "mape": 16.98,
+        "medape": 16.68
+      }
+    },
+    "0": {
+      "observations": 0
+    },
+    "1": {
+      "observations": 0
+    },
+    "2": {
+      "observations": 5,
+      "window": {
+        "mae": 6.863,
+        "bias": -6.863,
+        "medae": 6.918,
+        "mape": 24.21,
+        "medape": 24.19
+      },
+      "average": {
+        "mae": 4.515,
+        "bias": -4.515,
+        "medae": 4.466,
+        "mape": 15.79,
+        "medape": 15.42
+      },
+      "linear": {
+        "mae": 22.399,
+        "bias": -22.399,
+        "medae": 21.551,
+        "mape": 74.54,
+        "medape": 71.92
+      },
+      "adaptive": {
+        "mae": 3.965,
+        "bias": -3.965,
+        "medae": 3.876,
+        "mape": 13.94,
+        "medape": 13.13
+      }
+    },
+    "3": {
+      "observations": 6,
+      "window": {
+        "mae": 2.939,
+        "bias": -2.939,
+        "medae": 2.656,
+        "mape": 23.2,
+        "medape": 23.15
+      },
+      "average": {
+        "mae": 2.405,
+        "bias": -2.405,
+        "medae": 2.305,
+        "mape": 19.61,
+        "medape": 19.97
+      },
+      "linear": {
+        "mae": 4.56,
+        "bias": -4.56,
+        "medae": 4.37,
+        "mape": 35.73,
+        "medape": 35.59
+      },
+      "adaptive": {
+        "mae": 2.35,
+        "bias": -2.35,
+        "medae": 2.39,
+        "mape": 19.51,
+        "medape": 19.32
+      }
+    }
+  },
+  "B42": {
+    "all": {
+      "observations": 11,
+      "window": {
+        "mae": 7.666,
+        "bias": -7.666,
+        "medae": 8.417,
+        "mape": 34.19,
+        "medape": 33.63
+      },
+      "average": {
+        "mae": 6.241,
+        "bias": -6.241,
+        "medae": 7.008,
+        "mape": 29.0,
+        "medape": 29.02
+      },
+      "linear": {
+        "mae": 15.236,
+        "bias": -15.236,
+        "medae": 13.039,
+        "mape": 58.34,
+        "medape": 56.17
+      },
+      "adaptive": {
+        "mae": 6.056,
+        "bias": -6.056,
+        "medae": 6.888,
+        "mape": 28.74,
+        "medape": 29.99
+      }
+    },
+    "0": {
+      "observations": 0
+    },
+    "1": {
+      "observations": 0
+    },
+    "2": {
+      "observations": 5,
+      "window": {
+        "mae": 10.757,
+        "bias": -10.757,
+        "medae": 11.179,
+        "mape": 33.59,
+        "medape": 33.63
+      },
+      "average": {
+        "mae": 8.18,
+        "bias": -8.18,
+        "medae": 8.14,
+        "mape": 25.4,
+        "medape": 24.53
+      },
+      "linear": {
+        "mae": 25.389,
+        "bias": -25.389,
+        "medae": 24.396,
+        "mape": 75.79,
+        "medape": 72.96
+      },
+      "adaptive": {
+        "mae": 7.742,
+        "bias": -7.742,
+        "medae": 7.682,
+        "mape": 24.08,
+        "medape": 22.98
+      }
+    },
+    "3": {
+      "observations": 6,
+      "window": {
+        "mae": 5.09,
+        "bias": -5.09,
+        "medae": 4.952,
+        "mape": 34.68,
+        "medape": 35.52
+      },
+      "average": {
+        "mae": 4.625,
+        "bias": -4.625,
+        "medae": 4.848,
+        "mape": 32.01,
+        "medape": 31.33
+      },
+      "linear": {
+        "mae": 6.775,
+        "bias": -6.775,
+        "medae": 7.086,
+        "mape": 43.8,
+        "medape": 47.81
+      },
+      "adaptive": {
+        "mae": 4.651,
+        "bias": -4.651,
+        "medae": 5.095,
+        "mape": 32.61,
+        "medape": 32.34
+      }
+    }
+  },
+  "B41719": {
+    "all": {
+      "observations": 12,
+      "window": {
+        "mae": 6.016,
+        "bias": -6.016,
+        "medae": 5.489,
+        "mape": 22.21,
+        "medape": 23.24
+      },
+      "average": {
+        "mae": 4.892,
+        "bias": -4.892,
+        "medae": 4.874,
+        "mape": 18.26,
+        "medape": 19.9
+      },
+      "linear": {
+        "mae": 15.004,
+        "bias": -15.004,
+        "medae": 8.162,
+        "mape": 44.57,
+        "medape": 34.84
+      },
+      "adaptive": {
+        "mae": 4.667,
+        "bias": -4.667,
+        "medae": 4.557,
+        "mape": 17.74,
+        "medape": 19.65
+      }
+    },
+    "0": {
+      "observations": 0
+    },
+    "1": {
+      "observations": 1,
+      "window": {
+        "mae": 11.137,
+        "bias": -11.137,
+        "medae": 11.137,
+        "mape": 25.39,
+        "medape": 25.39
+      },
+      "average": {
+        "mae": 9.78,
+        "bias": -9.78,
+        "medae": 9.78,
+        "mape": 22.3,
+        "medape": 22.3
+      },
+      "linear": {
+        "mae": 41.585,
+        "bias": -41.585,
+        "medae": 41.585,
+        "mape": 94.82,
+        "medape": 94.82
+      },
+      "adaptive": {
+        "mae": 8.737,
+        "bias": -8.737,
+        "medae": 8.737,
+        "mape": 19.92,
+        "medape": 19.92
+      }
+    },
+    "2": {
+      "observations": 5,
+      "window": {
+        "mae": 9.134,
+        "bias": -9.134,
+        "medae": 9.846,
+        "mape": 26.62,
+        "medape": 26.39
+      },
+      "average": {
+        "mae": 6.784,
+        "bias": -6.784,
+        "medae": 6.42,
+        "mape": 19.73,
+        "medape": 18.94
+      },
+      "linear": {
+        "mae": 23.816,
+        "bias": -23.816,
+        "medae": 16.545,
+        "mape": 65.54,
+        "medape": 51.63
+      },
+      "adaptive": {
+        "mae": 6.527,
+        "bias": -6.527,
+        "medae": 5.929,
+        "mape": 18.95,
+        "medape": 19.38
+      }
+    },
+    "3": {
+      "observations": 6,
+      "window": {
+        "mae": 2.565,
+        "bias": -2.565,
+        "medae": 2.608,
+        "mape": 18.0,
+        "medape": 19.09
+      },
+      "average": {
+        "mae": 2.501,
+        "bias": -2.501,
+        "medae": 2.473,
+        "mape": 16.35,
+        "medape": 18.37
+      },
+      "linear": {
+        "mae": 3.23,
+        "bias": -3.23,
+        "medae": 2.813,
+        "mape": 18.73,
+        "medape": 19.47
+      },
+      "adaptive": {
+        "mae": 2.438,
+        "bias": -2.438,
+        "medae": 2.544,
+        "mape": 16.37,
+        "medape": 17.79
+      }
+    }
+  },
+  "C42": {
+    "all": {
+      "observations": 11,
+      "window": {
+        "mae": 2.268,
+        "bias": -2.23,
+        "medae": 3.139,
+        "mape": 16.25,
+        "medape": 18.73
+      },
+      "average": {
+        "mae": 0.786,
+        "bias": -0.551,
+        "medae": 0.567,
+        "mape": 6.85,
+        "medape": 3.63
+      },
+      "linear": {
+        "mae": 11.187,
+        "bias": -11.183,
+        "medae": 6.688,
+        "mape": 55.19,
+        "medape": 52.28
+      },
+      "adaptive": {
+        "mae": 0.686,
+        "bias": -0.614,
+        "medae": 0.292,
+        "mape": 6.16,
+        "medape": 1.79
+      }
+    },
+    "0": {
+      "observations": 0
+    },
+    "1": {
+      "observations": 0
+    },
+    "2": {
+      "observations": 5,
+      "window": {
+        "mae": 2.785,
+        "bias": -2.773,
+        "medae": 3.139,
+        "mape": 12.64,
+        "medape": 12.55
+      },
+      "average": {
+        "mae": 0.674,
+        "bias": -0.228,
+        "medae": 0.567,
+        "mape": 2.79,
+        "medape": 3.01
+      },
+      "linear": {
+        "mae": 20.125,
+        "bias": -20.125,
+        "medae": 20.587,
+        "mape": 81.5,
+        "medape": 82.29
+      },
+      "adaptive": {
+        "mae": 0.57,
+        "bias": -0.482,
+        "medae": 0.292,
+        "mape": 2.13,
+        "medape": 1.54
+      }
+    },
+    "3": {
+      "observations": 6,
+      "window": {
+        "mae": 1.837,
+        "bias": -1.778,
+        "medae": 1.919,
+        "mape": 19.26,
+        "medape": 22.33
+      },
+      "average": {
+        "mae": 0.879,
+        "bias": -0.821,
+        "medae": 0.879,
+        "mape": 10.22,
+        "medape": 11.72
+      },
+      "linear": {
+        "mae": 3.739,
+        "bias": -3.731,
+        "medae": 3.829,
+        "mape": 33.26,
+        "medape": 36.24
+      },
+      "adaptive": {
+        "mae": 0.783,
+        "bias": -0.724,
+        "medae": 0.744,
+        "mape": 9.51,
+        "medape": 9.71
+      }
+    }
+  },
+  "C41719": {
+    "all": {
+      "observations": 10,
+      "window": {
+        "mae": 0.997,
+        "bias": -0.399,
+        "medae": 0.978,
+        "mape": 8.07,
+        "medape": 8.28
+      },
+      "average": {
+        "mae": 1.581,
+        "bias": 1.565,
+        "medae": 1.12,
+        "mape": 10.02,
+        "medape": 9.56
+      },
+      "linear": {
+        "mae": 10.274,
+        "bias": -10.274,
+        "medae": 6.944,
+        "mape": 57.68,
+        "medape": 48.68
+      },
+      "adaptive": {
+        "mae": 1.916,
+        "bias": 1.9,
+        "medae": 1.505,
+        "mape": 11.81,
+        "medape": 12.03
+      }
+    },
+    "0": {
+      "observations": 0
+    },
+    "1": {
+      "observations": 0
+    },
+    "2": {
+      "observations": 5,
+      "window": {
+        "mae": 1.317,
+        "bias": -0.121,
+        "medae": 1.19,
+        "mape": 5.89,
+        "medape": 6.96
+      },
+      "average": {
+        "mae": 2.767,
+        "bias": 2.767,
+        "medae": 2.897,
+        "mape": 12.06,
+        "medape": 12.64
+      },
+      "linear": {
+        "mae": 17.304,
+        "bias": -17.304,
+        "medae": 16.768,
+        "mape": 75.66,
+        "medape": 73.39
+      },
+      "adaptive": {
+        "mae": 3.307,
+        "bias": 3.307,
+        "medae": 3.456,
+        "mape": 14.51,
+        "medape": 15.04
+      }
+    },
+    "3": {
+      "observations": 5,
+      "window": {
+        "mae": 0.677,
+        "bias": -0.677,
+        "medae": 0.957,
+        "mape": 10.25,
+        "medape": 8.49
+      },
+      "average": {
+        "mae": 0.395,
+        "bias": 0.363,
+        "medae": 0.484,
+        "mape": 7.98,
+        "medape": 5.48
+      },
+      "linear": {
+        "mae": 3.244,
+        "bias": -3.244,
+        "medae": 4.544,
+        "mape": 39.69,
+        "medape": 41.82
+      },
+      "adaptive": {
+        "mae": 0.525,
+        "bias": 0.493,
+        "medae": 0.484,
+        "mape": 9.1,
+        "medape": 7.82
+      }
+    }
+  },
+  "D42": {
+    "all": {
+      "observations": 10,
+      "window": {
+        "mae": 4.237,
+        "bias": -4.237,
+        "medae": 4.73,
+        "mape": 27.57,
+        "medape": 30.94
+      },
+      "average": {
+        "mae": 2.653,
+        "bias": -2.653,
+        "medae": 3.028,
+        "mape": 18.65,
+        "medape": 18.95
+      },
+      "linear": {
+        "mae": 13.441,
+        "bias": -13.441,
+        "medae": 10.262,
+        "mape": 66.61,
+        "medape": 62.95
+      },
+      "adaptive": {
+        "mae": 3.799,
+        "bias": -3.799,
+        "medae": 3.298,
+        "mape": 21.71,
+        "medape": 20.72
+      }
+    },
+    "0": {
+      "observations": 0
+    },
+    "1": {
+      "observations": 0
+    },
+    "2": {
+      "observations": 4,
+      "window": {
+        "mae": 5.705,
+        "bias": -5.705,
+        "medae": 6.525,
+        "mape": 22.79,
+        "medape": 25.86
+      },
+      "average": {
+        "mae": 3.436,
+        "bias": -3.436,
+        "medae": 3.903,
+        "mape": 13.73,
+        "medape": 15.99
+      },
+      "linear": {
+        "mae": 25.127,
+        "bias": -25.127,
+        "medae": 25.763,
+        "mape": 92.6,
+        "medape": 98.59
+      },
+      "adaptive": {
+        "mae": 6.435,
+        "bias": -6.435,
+        "medae": 6.791,
+        "mape": 24.26,
+        "medape": 23.46
+      }
+    },
+    "3": {
+      "observations": 6,
+      "window": {
+        "mae": 3.259,
+        "bias": -3.259,
+        "medae": 3.356,
+        "mape": 30.77,
+        "medape": 31.66
+      },
+      "average": {
+        "mae": 2.132,
+        "bias": -2.132,
+        "medae": 2.248,
+        "mape": 21.94,
+        "medape": 19.29
+      },
+      "linear": {
+        "mae": 5.65,
+        "bias": -5.65,
+        "medae": 4.856,
+        "mape": 49.28,
+        "medape": 48.6
+      },
+      "adaptive": {
+        "mae": 2.041,
+        "bias": -2.041,
+        "medae": 1.962,
+        "mape": 20.01,
+        "medape": 19.42
+      }
+    }
+  },
+  "D41719": {
+    "all": {
+      "observations": 10,
+      "window": {
+        "mae": 2.158,
+        "bias": -1.988,
+        "medae": 2.505,
+        "mape": 13.42,
+        "medape": 13.03
+      },
+      "average": {
+        "mae": 0.608,
+        "bias": 0.13,
+        "medae": 0.493,
+        "mape": 3.89,
+        "medape": 3.01
+      },
+      "linear": {
+        "mae": 12.962,
+        "bias": -12.962,
+        "medae": 11.332,
+        "mape": 64.16,
+        "medape": 67.92
+      },
+      "adaptive": {
+        "mae": 1.083,
+        "bias": -1.055,
+        "medae": 0.286,
+        "mape": 5.47,
+        "medape": 4.17
+      }
+    },
+    "0": {
+      "observations": 0
+    },
+    "1": {
+      "observations": 0
+    },
+    "2": {
+      "observations": 5,
+      "window": {
+        "mae": 2.83,
+        "bias": -2.527,
+        "medae": 2.76,
+        "mape": 12.59,
+        "medape": 11.01
+      },
+      "average": {
+        "mae": 0.969,
+        "bias": 0.451,
+        "medae": 0.607,
+        "mape": 3.74,
+        "medape": 3.07
+      },
+      "linear": {
+        "mae": 21.435,
+        "bias": -21.435,
+        "medae": 21.794,
+        "mape": 86.4,
+        "medape": 86.9
+      },
+      "adaptive": {
+        "mae": 2.028,
+        "bias": -2.028,
+        "medae": 1.449,
+        "mape": 7.72,
+        "medape": 5.78
+      }
+    },
+    "3": {
+      "observations": 5,
+      "window": {
+        "mae": 1.486,
+        "bias": -1.449,
+        "medae": 1.62,
+        "mape": 14.25,
+        "medape": 15.06
+      },
+      "average": {
+        "mae": 0.246,
+        "bias": -0.191,
+        "medae": 0.255,
+        "mape": 4.05,
+        "medape": 2.94
+      },
+      "linear": {
+        "mae": 4.489,
+        "bias": -4.489,
+        "medae": 4.797,
+        "mape": 41.93,
+        "medape": 43.59
+      },
+      "adaptive": {
+        "mae": 0.137,
+        "bias": -0.082,
+        "medae": 0.116,
+        "mape": 3.22,
+        "medape": 1.06
+      }
+    }
+  },
+  "recorded": {
+    "all": {
+      "observations": 115,
+      "window": {
+        "mae": 4.225,
+        "bias": -4.155,
+        "medae": 3.761,
+        "mape": 22.06,
+        "medape": 23.31
+      },
+      "average": {
+        "mae": 2.983,
+        "bias": -2.619,
+        "medae": 2.868,
+        "mape": 16.0,
+        "medape": 16.3
+      },
+      "linear": {
+        "mae": 12.651,
+        "bias": -12.65,
+        "medae": 8.288,
+        "mape": 55.16,
+        "medape": 49.48
+      },
+      "adaptive": {
+        "mae": 3.05,
+        "bias": -2.687,
+        "medae": 2.922,
+        "mape": 16.17,
+        "medape": 16.3
+      }
+    },
+    "0": {
+      "observations": 0
+    },
+    "1": {
+      "observations": 3,
+      "window": {
+        "mae": 6.774,
+        "bias": -6.774,
+        "medae": 7.656,
+        "mape": 15.46,
+        "medape": 17.81
+      },
+      "average": {
+        "mae": 4.612,
+        "bias": -4.483,
+        "medae": 3.863,
+        "mape": 10.56,
+        "medape": 8.99
+      },
+      "linear": {
+        "mae": 42.988,
+        "bias": -42.988,
+        "medae": 41.585,
+        "mape": 95.22,
+        "medape": 94.82
+      },
+      "adaptive": {
+        "mae": 5.258,
+        "bias": -4.38,
+        "medae": 5.72,
+        "mape": 11.99,
+        "medape": 13.31
+      }
+    },
+    "2": {
+      "observations": 49,
+      "window": {
+        "mae": 5.928,
+        "bias": -5.774,
+        "medae": 6.259,
+        "mape": 21.19,
+        "medape": 23.42
+      },
+      "average": {
+        "mae": 4.01,
+        "bias": -3.255,
+        "medae": 4.186,
+        "mape": 14.08,
+        "medape": 14.61
+      },
+      "linear": {
+        "mae": 21.244,
+        "bias": -21.244,
+        "medae": 20.375,
+        "mape": 75.77,
+        "medape": 76.71
+      },
+      "adaptive": {
+        "mae": 4.202,
+        "bias": -3.518,
+        "medae": 4.0,
+        "mape": 14.77,
+        "medape": 15.13
+      }
+    },
+    "3": {
+      "observations": 63,
+      "window": {
+        "mae": 2.779,
+        "bias": -2.77,
+        "medae": 2.692,
+        "mape": 23.04,
+        "medape": 23.06
+      },
+      "average": {
+        "mae": 2.106,
+        "bias": -2.036,
+        "medae": 1.503,
+        "mape": 17.75,
+        "medape": 18.85
+      },
+      "linear": {
+        "mae": 4.523,
+        "bias": -4.522,
+        "medae": 4.797,
+        "mape": 37.22,
+        "medape": 41.3
+      },
+      "adaptive": {
+        "mae": 2.05,
+        "bias": -1.959,
+        "medae": 1.343,
+        "mape": 17.46,
+        "medape": 17.14
+      }
+    }
+  }
+}

@@ -1,5 +1,11 @@
 # Архитектура Delsk
 
+## Промышленный старт и измерения E6.4
+
+[Профиль 1.9](../src/Simulation.Hosting/RealEconomyV19.cs) композицией включает расширенный старт поверх 1.8. `OrdinaryNewGame` учитывает `availableIndustries` только при выборе. [Общий каталог](../config/vnext/opening-industries.json) привязывает предприятие к рецепту Core. `StartingSpecializations` проверяет цепочку, `OpeningEconomy` выбирает состав и целые пропорции комплекта. `ProvincialSupport` ведёт прежний однократный учёт по входам. Старые правила сериализуются без новых опциональных полей. Версия сохранения и единственный автор мира сохранены.
+
+[Справочник поколений](../config/vnext/npc-policies.json) сопоставляет пользовательские номера и виды контроллеров. Наблюдатель [MarketMeasurements](../src/Research.Runner/MarketMeasurements.cs) ограничен одной попыткой, не сохраняется в памяти контроллера и не возвращает частные сведения NPC. [Отчёт](../scripts/research_sectors.py) разделяет отрасль товара, тип здания и старт владельца. Стоимость тика оценивается [в Runner](../src/Research.Runner/ActiveClock.cs), очередь учитывает параллельность в браузере. [Контракты и проверка](research/e6-4/IMPLEMENTATION_REPORT.md).
+
 ## Вложение и оперативный выбор V2 в E6.3.1.1
 
 В исследовательском режиме `V2R6311` факты поступлений и этапы проекта остаются в EconomicHistory. [RecipeMarket](../src/Agents.Algorithmic/EntrepreneurV2/Planning/RecipeMarket.cs) сравнивает доступные источники, обработку и реализацию. Supply повторяет смету при закупке. Strategy формирует варианты по предельному результату. [Investment](../src/Agents.Algorithmic/EntrepreneurV2/Planning/Investment.cs) сравнивает сроки старта над одной базой и хранит одно отложенное намерение. [DispatchChoice](../src/Agents.Algorithmic/EntrepreneurV2/Planning/DispatchChoice.cs) разрешает конфликт вывоза и снабжения. Исполнение, проверка денег и движение остаются общими. Время процессора не участвует в выборе.

@@ -1,0 +1,71 @@
+using Agents.Algorithmic;
+using Simulation.Core;
+using Simulation.Hosting;
+
+// Окно текущей попытки. Публичный остаток полки и частный запас цеха — разные показатели.
+// Замеры после команд принадлежат только отчёту и никогда не передаются контроллерам.
+internal sealed class MarketMeasurements : IDisposable
+{
+    private readonly GameSession _session;
+    private readonly long _start;
+    private long _sequence;
+    private const int Interval=50, Limit=8192;
+    private long _omitted;
+    private readonly Dictionary<(long Actor,string Goal,string Item,string Stage),long> _counts=[];
+
+    internal MarketMeasurements(GameSession session)
+    {
+        _session=session;
+        _start=session.Engine.Tick;
+        _sequence=session.Engine.HistoryCounts.Events;
+        session.VisitControllers(c=>{ if (c is EntrepreneurController v) v.MarketObserver=Count; });
+    }
+
+    private void Count(long actor,string goal,string item,string stage)
+    {
+        lock (_counts)
+        {
+            var key=(actor,goal,item,stage);
+            if (_counts.Count>=Limit && !_counts.ContainsKey(key)) { _omitted++; return; }
+            _counts[key]=_counts.GetValueOrDefault(key)+1;
+        }
+    }
+
+    internal SimulationEvent[] Sample(WorldView state)
+    {
+        var engine=_session.Engine;
+        var events=engine.EventsSince(_sequence);
+        if (events.Length>0) _sequence=events[^1].Sequence;
+        foreach (var e in events)
+        {
+            if (e.Type!="ImportPurchased" || e.ActorId is not {} buyer) continue;
+            bool stock=state.Enterprises.Any(p=>p.OwnerId!=buyer &&
+                state.Inventories.Any(i=>i.Id==p.OutputId && i.Stock.Any(s=>s.ItemId==e.ItemId && s.Quantity>s.Reserved)));
+            Count(buyer.Value,"ImportPaid",e.ItemId,stock?"OtherOutput":"NoOtherOutput");
+            var view=engine.RetailOf(buyer);
+            Count(buyer.Value,"AtImport",e.ItemId,view?.Offers.Any(x=>x.Seller!=buyer.Value &&
+                x.Shelf.Item==e.ItemId && x.CanOrder>0)==true?"Orderable":"Unavailable");
+        }
+        if (state.Tick%Interval==0 && state.Participants.Length>0 && engine.RetailOf(state.Participants[0].Id) is {} market)
+        {
+            foreach (var l in market.Offers.Where(l=>l.Shelf.Open))
+                Count(l.Seller,"ShelfSample",l.Shelf.Item,l.Units>0?"Stock":"Empty");
+            foreach (var n in market.Demand)
+                Count(n.Buyer,"NeedSample",n.Item,n.Funded>0?"Funded":"Unfunded");
+            if (!market.Residents.IsDefault)
+                foreach (var r in market.Residents.Where(r=>r.Quantity>0))
+                    Count(0,"CitySample",r.ItemId,"Positive");
+        }
+        return events;
+    }
+
+    internal object Report() => new
+    {
+        FromExclusive=_start,Interval,Omitted=_omitted,
+        Counts=_counts.OrderBy(x=>x.Key.Actor).ThenBy(x=>x.Key.Goal,StringComparer.Ordinal)
+            .ThenBy(x=>x.Key.Item,StringComparer.Ordinal).ThenBy(x=>x.Key.Stage,StringComparer.Ordinal)
+            .Select(x=>new{x.Key.Actor,x.Key.Goal,x.Key.Item,x.Key.Stage,Count=x.Value}).ToArray()
+    };
+
+    public void Dispose() => _session.VisitControllers(c=>{ if (c is EntrepreneurController v) v.MarketObserver=null; });
+}

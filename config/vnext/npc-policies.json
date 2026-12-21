@@ -1,0 +1,6 @@
+[
+  {"id":"V1","number":"V1","name":"Классический","description":"Классическое планирование и управление гибридными участниками.","status":"Предыдущая","current":false,"profiles":["ordinary","hybrid","reference"],"technical":"utility-modular-v3","aliases":["utility-economy-v2"],"button":"all-classic"},
+  {"id":"V2","number":"V2","name":"Предпринимательский","description":"Предприниматель E6.3. Сравнивает действия по выгоде и времени владельца.","status":"Предыдущая","current":false,"profiles":["ordinary"],"technical":"entrepreneur-v2","button":"all-entrepreneurs","pair":"classic","control":"V1"},
+  {"id":"V2P631","number":"V3","name":"Экономическое планирование","description":"Планирование снабжения и заказов E6.3.1.","status":"Предыдущая","current":false,"profiles":["ordinary"],"technical":"entrepreneur-v2-planning-631","button":"all-planning","pair":"planning","control":"V2"},
+  {"id":"V2R6311","number":"V4","name":"Актуальная","description":"Предприниматель E6.3.1.1. Учитывает экономику рецепта, снабжение и инвестиции.","status":"Актуальная","current":true,"profiles":["ordinary"],"technical":"entrepreneur-v2-recovery-6311","button":"all-recovery","pair":"recovery","control":"V2"}
+]

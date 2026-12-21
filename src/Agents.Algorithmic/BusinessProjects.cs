@@ -181,7 +181,7 @@ public sealed partial class AlgorithmicController
                 if (price <= BasePrice(o,m.ItemId)) continue;
                 // Нет оснований ждать все строительные товары разом.
                 // Сначала интересует продукция стартовых цехов.
-                if (!StartingSpecializations.Directions.Any(s => s.OutputItem == m.ItemId)) continue;
+                if (!StartingSpecializations.StarterProduct(m.ItemId,o.Economics?.IndustrialOpening==true)) continue;
                 if (o.Retail is { } retail)
                 {
                     if (retail.Demand.Any(n => n.Buyer == Actor.Value && n.Item == m.ItemId)) continue;

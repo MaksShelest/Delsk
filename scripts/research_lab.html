@@ -40,7 +40,14 @@
 <div class="plan-row"><label>Готовый план исследования<select id="city-comparison"><option value="">Обычное исследование</option></select></label>
 <button type="button" class="quiet" id="apply-plan" hidden>Применить план</button></div>
 <div id="city-guide" hidden role="status"></div>
-<div class="form-grid"><label>Базовый профиль<select id="city-profile"></select></label><label>Карта мира<select id="city-map"></select></label></div>
+<div class="form-grid" id="main-policies"><label>Экономическая модель<select id="city-profile"></select></label>
+<label>Интеллект NPC<select id="generation-main"></select></label><label>Карта мира<select id="city-map"></select></label></div>
+<p class="muted" id="generation-summary" aria-live="polite"></p>
+<details class="person" id="industry-options"><summary>Отрасли промышленности <span id="industry-count"></span></summary>
+<div class="npc-block"><p>Отметьте доступные стартовые специализации. Позднее можно строить предприятия любой отрасли.</p>
+<div class="actions"><button type="button" class="quiet" id="industry-all">Выбрать все</button><button type="button" class="quiet" id="industry-base">Базовые четыре</button></div>
+<div class="form-grid" id="industry-list"></div>
+<p id="industry-error" role="alert"></p></div></details>
 <p id="city-profile-description"></p>
 <div class="form-grid"><label id="city-tick-field">Продолжительность<input id="city-ticks" type="number" min="1" max="1000000" step="1" inputmode="numeric"></label>
 <label id="city-unit-field" hidden>Продолжительность<input id="city-duration" type="number" min="1" step="any"></label>
@@ -55,22 +62,21 @@
 <div class="npc-block"><div class="form-grid">
 <label>Распределение<select id="opening-mode"><option value="economic">Экономический выбор</option><option value="balanced">Сбалансированное</option><option value="random">Случайное по seed</option><option value="manual">Ручные назначения</option></select></label>
 <label>Предел помощи, %<input type="number" id="opening-cap" value="120" min="100" max="120" step="1"></label>
-<label><input type="checkbox" id="opening-bonus" checked> Дополнительное сырьё</label>
-<label><input type="checkbox" id="opening-pin"> Задать отрасль №1 вручную</label>
+<label class="inline"><input type="checkbox" id="opening-bonus" checked> Дополнительное сырьё</label>
+<label class="inline"><input type="checkbox" id="opening-pin"> Задать отрасль №1 вручную</label>
 </div><p>Назначения в карточках участников имеют приоритет. Помощь зависит от числа конкурентов после окончательного выбора. Первый вариант и первый seed можно проверить до запуска.</p>
+<div id="manual-roster" class="form-grid"></div>
 <div class="actions"><button type="button" id="opening-preview">Показать состав</button><button type="button" id="opening-freeze" disabled>Зафиксировать состав</button></div>
 <div id="opening-rows" aria-live="polite"></div></div></details>
 <details class="person" id="first-person"><summary id="first-summary">№1 · Ваш персонаж</summary>
-<div class="npc-block"><div class="form-grid"><label>Участник №1<select id="city-human"><option value="algorithmic">Алгоритмическое управление</option><option value="ballot-only">Пассивный · только голосование</option></select></label><label>Стартовая отрасль<select id="city-industry"><option value="woodworking">Деревообработка</option><option value="food">Пища</option><option value="dairy">Молочное производство</option><option value="materials">Строительные материалы</option></select></label><label class="inline"><input id="city-auto" type="checkbox" checked>Автоматическое голосование</label><label>Кандидат<select id="city-candidate"></select></label></div>
+<div class="npc-block"><div class="form-grid"><label>Участник №1<select id="city-human"><option value="algorithmic">Алгоритмическое управление</option><option value="ballot-only">Пассивный · только голосование</option></select></label><label>Стартовая отрасль<select id="city-industry"></select></label><label class="inline"><input id="city-auto" type="checkbox" checked>Автоматическое голосование</label><label>Кандидат<select id="city-candidate"></select></label></div>
 <p>Участник №1 входит в общее число предпринимателей. В пассивном режиме он только голосует.</p></div></details>
 <div class="npc-block" id="generation-settings">
 <h3>Поколение интеллекта</h3>
-<div class="actions"><button type="button" class="quiet" id="all-classic">Всем V1</button><button type="button" class="quiet" id="all-entrepreneurs">Всем V2 · E6.3</button>
-<button type="button" class="quiet" id="all-planning">Всем V2 · планирование E6.3.1</button>
-<button type="button" class="quiet" id="all-recovery">Всем V2 · коррекция E6.3.1.1</button>
-<label class="inline"><input type="checkbox" id="generation-pair">Парное сравнение</label>
-<label>Сравнить<select id="generation-arms"><option value="classic">V1 и V2 · E6.3</option><option value="planning">V2 · E6.3 и планирование E6.3.1</option><option value="recovery">V2 · E6.3 и коррекция E6.3.1.1</option></select></label></div>
-<p class="muted" id="generation-help">V1 — классический алгоритм. V2 E6.3 — контроль. Планирование E6.3.1 — эксперимент. Политики производства V1 и гибрид работают только с V1.</p>
+<div class="actions" id="generation-buttons"></div>
+<div class="form-grid"><label class="inline"><input type="checkbox" id="generation-pair">Парное сравнение</label>
+<label>Сравнить<select id="generation-arms"></select></label></div>
+<p class="muted" id="generation-help">Индивидуальный выбор сохраняет настройки поведения. Гибрид и классические политики производства работают с V1.</p>
 <div id="generation-actors" class="form-grid"></div></div>
 <div id="actor-editor"></div>
 </details>
@@ -245,4 +251,4 @@
 <div id="rs-diagnostics"></div></article>
 </section>
 <section id="page-models" class="page" hidden><div class="page-title"><div><span class="eyebrow">МОДЕЛИ И ПОДКЛЮЧЕНИЯ</span><h1>Настройки лаборатории</h1><p>Профили экономики и подключения локальных моделей.</p></div><button type="button" data-page="profiles">Профили экономики</button></div><div class="panel"><h2>Нейросети и подключения</h2><p>Здесь сохраняются профили Ollama. Совместимый с OpenAI локальный сервер задаётся при создании опыта «Экономика города».</p><div class="form-grid"><label>Название профиля<input id="model-name" value="Локальная модель"></label><label>Адрес Ollama<input id="model-endpoint" value="http://127.0.0.1:11434/"></label><label>Имя модели<input id="model-tag" value="qwen3.5:4b" list="installed-models"><datalist id="installed-models"></datalist></label><label>Таймаут запроса, секунд<input id="model-timeout" type="number" min="1" max="120" value="30"></label></div><div class="toolbar"><button id="scan-models">Показать установленные</button><button id="save-model" class="primary">Сохранить профиль</button></div><p id="model-status" class="muted"></p></div><div id="model-profiles" class="cards"></div></section>
-<footer>Delsk · исследовательское пространство <span>Все игровые правила выполняет C# Simulation.Core</span></footer></main></div><script src="/research_lab.js"></script><script src="/research_lab_design.js"></script><script src="/research_lab_actor.js"></script><script src="/research_lab_science.js"></script><script src="/research_lab_automation.js"></script></body></html>
+<footer>Delsk · исследовательское пространство <span>Все игровые правила выполняет C# Simulation.Core</span></footer></main></div><script src="/research_lab.js"></script><script src="/research_lab_eta.js"></script><script src="/research_lab_industries.js"></script><script src="/research_lab_policies.js"></script><script src="/research_lab_design.js"></script><script src="/research_lab_actor.js"></script><script src="/research_lab_science.js"></script><script src="/research_lab_automation.js"></script></body></html>

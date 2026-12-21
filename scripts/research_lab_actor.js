@@ -25,11 +25,10 @@ function renderHealth(health){
   detail('Условия расширения',health.expansion)+'<p>'+esc(health.note)+'</p></section>';
 }
 
-const controllerNames={'utility-economy-v2':'Алгоритмический V1 · классический',
- 'utility-modular-v3':'Алгоритмический V1 · классический','entrepreneur-v2':'Алгоритмический V2 · E6.3',
- 'entrepreneur-v2-planning-631':'Алгоритмический V2 · планирование E6.3.1',
- 'entrepreneur-v2-recovery-6311':'Алгоритмический V2 · коррекция E6.3.1.1',
- 'hybrid-plan-v1':'Гибридный V1 · с языковой моделью'};
+function controllerName(kind){
+ const p=catalog.city.policies.find(x=>x.technical===kind||x.aliases?.includes(kind));
+ return p?'Алгоритмический '+policyName(p)+' ('+p.id+' · '+kind+')':kind==='hybrid-plan-v1'?'Гибридный V1 · с языковой моделью':kind;
+}
 async function openActor(actor){
  actorScope=attemptKey();
  actorId=Number(actor);
@@ -44,7 +43,7 @@ async function openActor(actor){
  const selector='<select id="actor-tick" aria-label="Тик участника"><option value="">Итог · t'+data.tick+'</option>'+
   inspection.points.filter(p=>p.tick!==data.tick).map(p=>'<option value="'+p.tick+'">t'+p.tick+'</option>').join('')+'</select>';
  panel.innerHTML='<div class="section-title"><h2>Участник '+actorId+'</h2><button class="quiet" data-close-actor>Закрыть</button></div>'+
-  (data.controller?'<p>'+esc(controllerNames[data.controller]??data.controller)+'</p>':'')+
+  (data.controller?'<p>'+esc(controllerName(data.controller))+'</p>':'')+
   '<div class="toolbar">'+selector+'<label class="inline">Сравнить<select id="actor-compare"><option value="">Выберите участника</option>'+
   data.participants.filter(n=>n!==actorId).map(n=>'<option value="'+n+'">Участник '+n+'</option>').join('')+'</select></label></div>'+
   '<div id="actor-comparison"></div><div class="tabs" aria-label="Данные участника">'+

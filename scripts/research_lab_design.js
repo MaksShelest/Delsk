@@ -2,7 +2,7 @@
 'use strict';
 window.designLab=(()=>{
  $('city-back').onclick=()=>{$('city-form').hidden=true;document.querySelector('[data-city-form]').focus();};
- const names={chemical:'Химический завод',electronics:'Электроника',coal:'Уголь',oil:'Нефть',quartz:'Кварц',bauxite:'Бокситы',
+ const names={steel:'Сталь',wire:'Проволока',copper:'Медь',motor:'Двигатель',plank:'Доски',gravel:'Щебень',cheese:'Сыр',coke:'Кокс',flour:'Мука',metallurgy:'Металлургия',machinery:'Машиностроение',chemical:'Химический завод',electronics:'Электроника',coal:'Уголь',oil:'Нефть',quartz:'Кварц',bauxite:'Бокситы',
   box:'Коробка',spare:'Запчасти',chip:'Микросхема',board:'Плата',controller:'Блок управления',aluminum:'Алюминий',plastic:'Пластик',lubricant:'Масло','reference-v1':'Эталон · v1','Medium+LLM':'Medium + LLM',custom:'Пользовательский',
   economic:'По окупаемости',DevelopEnterprise:'Расширить предприятие',BuyStrategicEquipment:'Механизировать добычу',
   BuyStrategicTransport:'Купить транспорт',woodworking:'Деревообработка',food:'Пища',materials:'Стройматериалы',dairy:'Молочная отрасль',
@@ -98,7 +98,7 @@ window.designLab=(()=>{
  const goals=['economic','BuyStrategicEquipment','BuyStrategicTransport','DevelopEnterprise'];
  const groups=['Специализация и ресурсы','Производство и снабжение','Финансовая стратегия','Строительство и развитие','Механизация и транспорт','Найм и зарплаты','Торговля и переговоры','Политика','Планирование и ИИ'];
  const npcFields=[
-  [0,'industry','Стартовая отрасль',['','woodworking','food','dairy','materials'],''],[0,'preferredInput','Предпочитаемое сырьё',['','wood','stone','grain','milk','beet','sand','iron_ore','copper_ore'],''],
+  [0,'industry','Стартовая отрасль',[''],''],[0,'preferredInput','Предпочитаемое сырьё',['','wood','stone','grain','milk','beet','sand','iron_ore','copper_ore'],''],
   [1,'productionWeight','Производство'],[1,'batchQuantity','Размер партии',[1,1000]],[1,'reference.stableBatches','Партий до инвестиций',[0,10000],1],
   [2,'cashReserveMinor','Резерв',[0,1e9]],[2,'cashWeight','Денежный доход'],[2,'savingWeight','Накопление капитала'],
   [2,'reference.initialCapitalMinor','Капитал до первой стройки',[0,1e9],0],[2,'reference.investmentCapitalMinor','Капитал до инвестиций',[0,1e9],0],
@@ -247,7 +247,7 @@ window.designLab=(()=>{
     ['difficulty','productionPolicy'].includes(p)?a.template==='custom':!(a.template==='Easy'&&['equipmentWeight','transportWeight'].includes(p)))
    .map(([g,path,label,range=[0,1000],d])=>{
     const base=d??schema.npc[path]??100;
-    return {path,key:path,group:groups[g],label,range,base,value:(path==='industry'?a.industry:get(a.settings,path))??base};
+    return {path,key:path,group:groups[g],label,range:path==='industry'?['',...industries()]:range,base,value:(path==='industry'?a.industry:get(a.settings,path))??base};
    });
  }
  function invalid(r){
@@ -402,7 +402,7 @@ window.designLab=(()=>{
   if(axes.length>=6)throw Error('Доступно до 6 факторов');
   axes.push({path,label,values,choices});renderAxes();$('group-factors').open=true;refreshCity();
  }
- const industries=['woodworking','food','dairy','materials'];
+ const industries=()=>enabledIndustries().map(i=>i.industryId);
  const surfaces=['Dirt','OldRoad','Improved','Highway'];
  function renderAxes(){
   const labels=new Map(schema?rows('balance').map(r=>['world.'+r.path,r.label+(unit(r.key)?' · '+unit(r.key):'')]):[]);
@@ -495,7 +495,7 @@ window.designLab=(()=>{
     else{
      const r=rows(k).find(x=>x.path===button.closest('[data-path]').dataset.path);
      if('axis' in d){
-      const choices=typeof r.base==='boolean'?[r.value,!r.value]:r.key==='industry'?industries:null;
+      const choices=typeof r.base==='boolean'?[r.value,!r.value]:r.key==='industry'?industries():null;
       return addAxis((k==='actor'?'actor.'+actor().actorId+'.':'world.')+r.path,(k==='actor'?'NPC '+actor().actorId+' · ':'')+r.label+(/wage.*Minor$/i.test(r.key)?' · базовая сетка, монет / 100 тиков':''),choices?[...choices]:[r.value],choices);
      }
      set(k,r,r.base);
@@ -601,7 +601,7 @@ window.designLab=(()=>{
   actors=plan.design?clone(plan.design.actors):[];selected=0;balance=clone(plan.design?.economy??{});balanceName=plan.economyName??'';
   axes=clone(plan.factors??[]);panels.clear();
   $('single-changes').checked=plan.design?.oneAtATime??false;
-  for(const a of axes)a.choices=a.path==='map.mainRoadSurface'?surfaces:a.path==='profile'?designProfiles():typeof a.values[0]==='boolean'?[false,true]:a.path.endsWith('.industry')?industries:a.path.endsWith('.template')?['Easy','Medium','Hard','Strategic E3','reference-v1','custom']:null;
+  for(const a of axes)a.choices=a.path==='map.mainRoadSurface'?surfaces:a.path==='profile'?designProfiles():typeof a.values[0]==='boolean'?[false,true]:a.path.endsWith('.industry')?industries():a.path.endsWith('.template')?['Easy','Medium','Hard','Strategic E3','reference-v1','custom']:null;
  }
  function apply(plan){
   if(!opened)return plan;
@@ -645,5 +645,5 @@ window.designLab=(()=>{
    return label+' · '+value(before[path])+' → '+value(after[path]);
   }).join(', ');
  }
- return {open,restore,apply,summary,details,runs,contrast,loadBalance:p=>use('balance',p.value,p.name)};
+ return {open,restore,apply,summary,details,runs,contrast,title,loadBalance:p=>use('balance',p.value,p.name)};
 })();
