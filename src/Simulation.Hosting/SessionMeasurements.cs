@@ -38,7 +38,7 @@ public sealed class SessionMeasurements
         {
             var previous=_metrics.GetValueOrDefault(phase)??new(0,0,0);
             var elapsed=Stopwatch.GetElapsedTime(mark.Timestamp);
-            if (Detailed && phase is "policy" or "v2-operations" or "v2-conflict" or "decision-barrier")
+            if (Detailed && phase is "policy" or "v2-operations" or "v2-conflict" or "decision-barrier" or "v2-strategy" or "v2-investment" or "observations")
             {
                 if (!_samples.TryGetValue(phase,out var list)) _samples[phase]=list=[];
                 if (list.Count<65536) list.Add(elapsed.TotalMicroseconds);

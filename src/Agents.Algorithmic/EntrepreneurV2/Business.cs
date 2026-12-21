@@ -19,6 +19,7 @@ internal sealed class Business
     internal readonly BusinessMemory Memory;
     internal readonly ControllerInventory Bag;
     internal readonly Line[] Lines;
+    internal RecoveryState? Recovery => Memory.Economy?.Recovery;
     internal long Cash => O.Account.AvailableMinor;
     internal long Reserve => Settings.CashReserveMinor * (Settings.SavingWeight ?? 100) / 100;
     internal long CrisisTicks => Math.Max(120,Settings.DecisionIntervalTicks * 6);

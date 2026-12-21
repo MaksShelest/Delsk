@@ -112,7 +112,7 @@ internal static class Strategy
         if (building==null || o.Development==null || o.Development.Projects.Any(p=>p.BuildingId==l.Id)) return;
         var type=o.BuildingTypes.First(t=>t.Id==building.TypeId);
         long horizon=o.Economics?.EnterpriseSupply?.InvestmentHorizonTicks ?? 24000;
-        long runway=b.Reserve+2*b.Lines.Sum(x=>x.BatchCost);
+        long runway=Investment.WorkingCapital(b);
         long funds=b.Cash-runway;
         long lines=b.Lines.Count(x=>x.Product==l.Product);
         long paid=l.Paid/lines;
@@ -129,12 +129,12 @@ internal static class Strategy
             margin=price*r.OutputQuantity-b.Expense(r,l.Group?.WageMinor??b.Settings.BaseWageMinor,l.Plant.Level,price);
         }
         int risk=b.Settings.Difficulty==NpcDifficulty.Easy ? 35 : 20;
-        if (m.Investments.Any(p=>p.Plant==l.Id && p.Status=="BelowBaseline")) risk+=20;
-        void Consider(string goal,long cost,long gain,string model="",Cell? site=null)
+        if (b.Recovery==null && m.Investments.Any(p=>p.Plant==l.Id && p.Status=="BelowBaseline")) risk+=20;
+        void Consider(string goal,long cost,long gain,string model="",Cell? site=null,Commission? entry=null)
         {
             if (funds<cost) { m.Review=goal+":Reserve"; return; }
             if (gain*(100-risk)<=100*cost) { m.Review=goal+":Payback"; return; }
-            if (m.Proposals.Count<32) m.Proposals.Add(new(l.Id,goal,l.Product,model,site,cost,gain,horizon,risk));
+            if (m.Proposals.Count<32) m.Proposals.Add(new(l.Id,goal,l.Product,model,site,cost,gain,horizon,risk){Entry=entry});
         }
         // Подготовка расширения сама по себе не доказывает его выгоду.
         // Снова проверяем сбыт и снабжение даже после остановки мастерских.
@@ -180,6 +180,12 @@ internal static class Strategy
                     var level=t.Levels.First(x=>x.Level==1).ForResource(part.ItemId);
                     long setup=access.Walk+access.Drive+b.Travel(access.Site.Position,fleet.Dealer)+
                         (fleet.Stock.Any(x=>x.ModelId==model.Id)?5:Math.Max(0,fleet.NextSupplyTick-b.Tick))+o.Economics.Labor.StepTicks;
+                    if (b.Recovery!=null)
+                    {
+                        if (level.MinimumCrew>o.Population || level.StorageCapacity<level.CycleQuantity ||
+                            !r.Ingredients.Where(i=>i.ItemId!=part.ItemId).All(i=>Flow.CanObtain(b,i.ItemId))) continue;
+                        if (o.Unemployed<level.MinimumCrew) setup+=o.Economics.Labor.StepTicks;
+                    }
                     long yield=Resources.Yield(access.Site,b.Tick,setup,horizon,level.CycleQuantity,level.CycleTicks);
                     long cart=Math.Max(1,b.Bag.Capacity/b.Volume(part.ItemId));
                     long transit=2*b.Travel(l.Input.Position,access.Site.Position)+2*Flow.Handling(b,cart*b.Volume(part.ItemId));
@@ -216,7 +222,10 @@ internal static class Strategy
                                 -extraUnits*(wages+upkeep)-price);
                         }
                     }
-                    Consider("BuyMachine",model.PriceMinor+access.Purchase,gain,model.Id,access.Site.Position);
+                    Consider("BuyMachine",model.PriceMinor+access.Purchase,gain,model.Id,access.Site.Position,
+                        b.Recovery==null?null:new(setup,access.Walk+access.Drive+b.Travel(access.Site.Position,fleet.Dealer)+
+                            b.Settings.DecisionIntervalTicks,setup+level.CycleTicks,
+                            Math.Max(0,useful-growth),growth,useful*(wages+upkeep)));
                 }
                 if (machine is not { Deployed:true } || o.Economics.Industry?.Automation!=true ||
                     o.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id) ||
@@ -257,7 +266,12 @@ internal static class Strategy
                     long additional=Math.Min(manualExtra,Math.Max(0,freed-increment*Math.Max(r.FullStaffTicks,saleTime))/
                         Math.Max(1,manualPerBatch+part.Quantity*o.Map.HarvestTicksPerUnit+saleTime));
                     long gain=increment*extraMargin+additional*margin-operating;
-                    Consider("BuyTruck",truck.PriceMinor,gain,truck.Id,machine.Position);
+                    long order=fleet.Stock.Any(x=>x.ModelId==truck.Id) ?
+                        b.Settings.DecisionIntervalTicks : Math.Max(0,fleet.NextSupplyTick-b.Tick);
+                    long ready=order+o.Economics.Labor.StepTicks+2*b.Settings.DecisionIntervalTicks;
+                    Consider("BuyTruck",truck.PriceMinor,gain,truck.Id,machine.Position,
+                        b.Recovery==null?null:new(ready,3*b.Settings.DecisionIntervalTicks,ready+trip,
+                            current,increment+additional,operating));
                 }
             }
         }

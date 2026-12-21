@@ -126,6 +126,8 @@ internal static class Supply
             long q=Math.Min(load,Math.Min(stock,budget/price));
             if (q<=0) { options.Exclude(goal,"Reserve",l,budget,price); return; }
             long expense=q*price;
+            if (b.Recovery!=null && why is "MissingInput" or "Buffer" && !RecipeMarket.Affordable(b,l,item,price))
+            { options.Exclude(goal,"DeliveredCost",l); return; }
             bool project=why is "WorkshopMaterials" or "ExpansionMaterials" or "ShopMaterials";
             bool maintenance=why is "PlantService" or "FleetService" or "PackagingBuffer" or "NoBoxes";
             if (!project && !(maintenance && Benefit(q)>expense*2) &&

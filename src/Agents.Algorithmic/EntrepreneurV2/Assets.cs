@@ -173,7 +173,15 @@ internal static class Assets
         long setup=steps.Length*b.Settings.DecisionIntervalTicks+
             (p.Site is {} site ? b.Travel(l.Input.Position,site) : 0);
         long equivalent;
-        if (b.Memory.Economy!=null)
+        if (b.Recovery!=null)
+        {
+            long delay=p.Entry?.Ready??Economics.Commissioning(b,p,steps,setup);
+            var entry=p.Entry??new Commission(delay,setup,delay+Flow.Cycle(l),0,0,0);
+            if (p.Goal!="BuyMachine") p=p with { Benefit=Economics.InvestmentBenefit(p,delay) };
+            equivalent=entry.Owner;
+            project=project with { Forecast=p.Benefit,Entry=entry };
+        }
+        else if (b.Memory.Economy!=null)
         {
             // Доход проекта уже за вычетом эксплуатации. Сравнение по темпу возврата
             // на горизонте проекта, без связи с периодичностью кадровых решений.

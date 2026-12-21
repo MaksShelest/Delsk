@@ -14,10 +14,16 @@ internal sealed record Project(long Plant, string Goal, string Item, long Cost, 
     int InitialLines = 0)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Commission? Entry { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ProjectEvidence? Evidence { get; init; }
 }
 internal sealed record Proposal(long Plant, string Goal, string Product, string Model, Cell? Site,
-    long Cost, long Benefit, long Horizon, int Risk);
+    long Cost, long Benefit, long Horizon, int Risk)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Commission? Entry { get; init; }
+}
 internal sealed partial class BusinessMemory
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
