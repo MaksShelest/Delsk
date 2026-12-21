@@ -9,7 +9,7 @@ import sys
 import time
 
 DOC = Path(__file__).resolve().parents[1]
-DLL = Path("src/Research.Runner/bin/Release/net10.0/Research.Runner.dll")
+DLL = Path(os.environ.get("E65_RUNNER") or "src/Research.Runner/bin/Release/net10.0/Research.Runner.dll").resolve()
 CFG = Path("config/vnext")
 
 
@@ -47,12 +47,13 @@ def command(folder, arm, seed, ticks, players=10, scenario=None):
 
 
 def run(root, key):
-    arm, seed, *extra = key[0], *map(int, key[1:].split("-"))
+    replay=key=="replay8"
+    arm, seed, *extra = ("A",42) if replay else (key[0], *map(int, key[1:].split("-")))
     ticks = extra[0] if extra else PLAN["horizon"]
     assert arm in PLAN["arms"] and seed in PLAN["seeds"] and 100 <= ticks <= PLAN["perRunLimit"]
     folder = root / key
     folder.mkdir()
-    cmd = command(folder,arm,seed,ticks)
+    cmd = command(folder,arm,seed,ticks,8 if replay else PLAN["players"])
     import fcntl
     with (root / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -85,8 +86,7 @@ def run(root, key):
 
 if __name__ == "__main__":
     root = Path(sys.argv[1]).resolve()
-    if os.environ.get("E65_RUNNER"):
-        DLL = Path(os.environ["E65_RUNNER"]).resolve()
+    root.mkdir(exist_ok=True,parents=True)
     profiles = root / "profiles"
     if not profiles.exists():
         subprocess.run(["dotnet", DLL, "--export-i6c8-profiles", CFG / "economy.i4-mobile-equipment.json", profiles], check=True)

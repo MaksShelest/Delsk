@@ -1,0 +1,9 @@
+run,earlyStart,earlyEnd,earlyMsactive,earlyMscpu,lateStart,lateEnd,lateMsactive,lateMscpu,rejections
+A42,0,1611,17.871,22.505,4405,6000,23.4323,24.5585,"{""NoPath"":8,""NoStock"":1,""ParcelOccupied"":16}"
+B42,0,1632,15.9456,21.9235,4516,6000,19.9891,25.8297,"{""NoPath"":8,""NoStock"":1,""ParcelOccupied"":16}"
+C42,0,1476,19.1506,23.4992,4494,6000,20.21,26.5505,"{""NoPath"":4,""ParcelOccupied"":16}"
+D42,0,1472,19.8453,23.4118,4436,6000,20.8439,27.4727,"{""ImportStockUnavailable"":1,""NoPath"":13,""NoStock"":2,""ParcelOccupied"":16,""ResourceDepleted"":1}"
+A41719,0,1502,28.1703,23.6808,4496,6000,26.78,28.0892,"{""NoPath"":7,""ParcelOccupied"":16}"
+B41719,0,1559,18.0247,22.4553,4401,6000,32.9806,27.5061,"{""NoPath"":7,""ParcelOccupied"":16}"
+C41719,0,1572,19.0509,25.9935,4505,6000,18.9328,26.0216,"{""NoPath"":5,""ParcelOccupied"":16}"
+D41719,0,1544,17.7182,24.067,4517,6000,18.9476,25.9586,"{""NoPath"":5,""ParcelOccupied"":16}"
