@@ -88,7 +88,7 @@ def read_metrics(folder):
                 sourceRows=len(rows), note=note)
 
 
-def count_events(folder):
+def count_events(folder, sectors=None):
     built = {}
     demolished = 0
     recent = []
@@ -100,6 +100,8 @@ def count_events(folder):
             invalid += 1
             continue
         total += 1
+        if sectors:
+            sectors.observe(event)
         kind = event.get('type')
         if kind == 'BuildingConstructed':
             key = event.get('reasonCode') or 'unknown'
@@ -183,7 +185,12 @@ def report(folder):
     verified=matching_diagnostics(summary, diagnostic)
     production = industry(verified, optional('services.json'))
     metrics = read_metrics(folder)
-    events = count_events(folder) if (folder/'events.jsonl').is_file() else None
+    from research_sectors import Sectors, tables
+    sectors = Sectors(optional('scenario.json'), final)
+    events = count_events(folder,sectors) if (folder/'events.jsonl').is_file() else None
+    grouped = sectors.report(verified if production else {},optional('opening.json'),
+                             events and not events['invalidLines'] and status=='succeeded' and
+                             (final or {}).get('tick')==summary.get('tick'), participant_rows(final,city) if final else ())
     series, broken = samples(folder)
     accounts = {item.get('kind'): item for item in (final or summary).get('accounts') or []} if final or summary else {}
     treasury = (accounts.get('Treasury') or {}).get('balanceMinor')
@@ -227,7 +234,7 @@ def report(folder):
             series[0].get('treasuryBalanceMinor') if series and series[0].get('tick')==0 else None),
         industryState='ready' if production else 'inconsistent' if verified.get('industrial') else 'missing',
         health=health, transport=verified.get('transport'),
-        shops=verified.get('shops'), industrial=industry_tables(production), performance=production.get('performance', []),
+        shops=verified.get('shops'), sectors=grouped, industrial=tables(grouped)+industry_tables(production), performance=production.get('performance', []),
         tick=summary.get('tick') if summary else (series[-1].get('tick') if series else None),
         elapsedMilliseconds=summary.get('elapsedMilliseconds'),
         identity=dict(scenarioId=manifest.get('scenarioId'), seed=manifest.get('seed'), economyProfileId=manifest.get('economyProfileId'),

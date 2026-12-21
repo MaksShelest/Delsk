@@ -582,7 +582,8 @@ def economic_package(s, stream, progress=lambda stage: None):
                              'cleanComparisonEligible','npcCount','script','timingPolicy') if k in source}
     config['design'] = {k: plan[k] for k in ('economy','design','factors','ordinaryMap','ordinaryDifficulty',
                          'ordinaryNpcCount','opening','electionPolicy','generations') if k in plan}
-    config['controllers'] = [dict(kind=c.get('kind'), version=c.get('version'),
+    from research_catalog import policy_label
+    config['controllers'] = [dict(kind=c.get('kind'), policy=policy_label(c.get('kind')), version=c.get('version'),
                              actor=c.get('actorId') or ((c.get('state') or {}).get('settings') or {}).get('actorId'),
                              settings=(c.get('state') or {}).get('settings')) for c in settings.get('controllers', [])
                              if isinstance(c, dict) and isinstance(c.get('state', {}), dict)]
@@ -705,6 +706,12 @@ def economic_package(s, stream, progress=lambda stage: None):
         table('economy', (dict(tick=r.get('tick'), values={k:v for k,v in r.items() if k != 'tick'}) for r in samples()),
               ['tick','values'])
         table('agents', analysis.get('participants') or [])
+        if sectors := analysis.get('sectors'):
+            table('industries', sectors['rows'])
+            table('industry-owners', sectors['owners'])
+            table('industry-links', sectors['links'], ['seller','buyer','paidMinor'])
+            if market := sectors.get('market'):
+                table('market-decisions', market.get('counts') or [], ['actor','goal','item','stage','count'])
         def stocks():
             if s.prefix+'agents.csv' not in s.files or type(s.tick) is not int:
                 return
@@ -793,7 +800,8 @@ def economic_package(s, stream, progress=lambda stage: None):
         table('prices', (dict(start=start,item=i,channel=k,mean=p['minor']/p['units'],**p)
                          for (start,i,k),p in paid.items()))
         perf = ('tick','elapsedSeconds','simulationSeconds','serviceSeconds','pauseSeconds','ticksPerSecond',
-                'ticksPerSecond30','ticksPerSecond60','cpuAverage','cpuPeak','workingSetBytes','peakWorkingSetBytes')
+                'ticksPerSecond30','ticksPerSecond60','phase','target','activeSeconds','checkpointSeconds','exportSeconds',
+                'estimatedRemainingSeconds','etaTrend','etaBlocks','etaCheckpointSeconds','cpuAverage','cpuPeak','workingSetBytes','peakWorkingSetBytes')
         table('performance', (r for r in s.rows('performance.jsonl')), perf)
         def measured():
             i=0
