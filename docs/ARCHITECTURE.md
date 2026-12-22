@@ -1,5 +1,11 @@
 # Архитектура Delsk
 
+## Экономика 1.12 и масштаб движения
+
+[RealEconomyV112](../src/Simulation.Hosting/RealEconomyV112.cs) задаёт профиль при старте. В ядре [LivingCityRules](../src/Simulation.Core/LivingCityRules.cs) и [Households](../src/Simulation.Core/Households.cs) задают правила и состояние потребления. [HouseholdMarket](../src/Simulation.Core/HouseholdMarket.cs) списывает физический остаток в период покупки. [Economy](../src/Simulation.Core/Economy.cs) удерживает налог у получателя в транзакции. Остатки для округления восстанавливаются по журналу. Кошельки и агрегаты входят в состояние мира. Наблюдение агента раскрывает рыночный спрос без доступа к скрытым счетам.
+
+[MovementRules](../src/Simulation.Core/MovementTiming.cs) хранит независимый процент для физической шкалы Real. Прогноз и исполнение используют его при расчёте движения. Отсутствие поля сохраняет исходную шкалу. Старые профили не создают состояние потребления 1.12. [Описание правил и форматов](research/e6-7-3/MODEL.md).
+
 ## Управление предприятием V8
 
 [EnterpriseMemory](../src/Agents.Algorithmic/EntrepreneurV2/Enterprise/) входит только в состояние V8. Сроки снабжения уточняют Flow и Provision, ассортимент использует историю проб MarketMemory и спрос TradeMemory. Внешний источник прав выдачи — собственные чеки RetailView. После изменения намерения перечень доступных действий строится снова из наблюдения. Очередь действий, учёт остатков и расчёт остаются в Core. Измеритель IndustrialMeasurements разделяет InputsElsewhere по ограничениям вне наблюдения контроллера. [Архитектура и ограничения](research/e6-7-2/README.md).
