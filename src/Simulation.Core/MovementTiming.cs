@@ -5,14 +5,27 @@ namespace Simulation.Core;
 public sealed record MovementNominalSpeeds(int RunningRoad,int RunningOffroad,int VehicleOffroad);
 public sealed record MovementRules(int Version=1,int SpeedDivisor=32,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] int SpeedMultiplier=0,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] MovementNominalSpeeds? NominalSpeeds=null)
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] MovementNominalSpeeds? NominalSpeeds=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    int MovementPercent=0)
 {
     public static MovementRules H2 {get;}=new();
     public static MovementRules I1 {get;}=new(2,40,3,new(10,8,10));
     public static MovementRules Real {get;}=new(2,40,3,new(10,8,8));
+    // Ноль в старом контракте и отсутствие поля означают исходный масштаб.
+    [System.Text.Json.Serialization.JsonIgnore] public int Percent=>MovementPercent==0?100:MovementPercent;
+    [System.Text.Json.Serialization.JsonIgnore] public bool RealScale=>this with {MovementPercent=0}==Real;
+    public MovementRules At(decimal multiplier)
+    {
+        if (multiplier<0.9m || multiplier>1.2m || multiplier*100%5!=0)
+            throw new ArgumentException("Коэффициент движения от 0,90 до 1,20 с шагом 0,05");
+        var result=this with { MovementPercent=multiplier==1m?0:(int)(multiplier*100) };
+        result.Validate();
+        return result;
+    }
     public void Validate()
     {
-        if(this!=H2&&this!=I1&&this!=Real)throw new ArgumentException("Unsupported movement conversion");
+        if(this!=H2&&this!=I1&&(!RealScale || Percent is <90 or >120 || Percent%5!=0))throw new ArgumentException("Unsupported movement conversion");
     }
     // 596700 = 100 * lcm(3, 9, 27, 39, 51). Every I1 pedestrian/model/road
     // edge and every quantum is integral; no repeated ceil loss at cell centres.
@@ -20,7 +33,14 @@ public sealed record MovementRules(int Version=1,int SpeedDivisor=32,
     [System.Text.Json.Serialization.JsonIgnore] public int Multiplier=>SpeedMultiplier==0?1:SpeedMultiplier;
     public int RunningSpeed(bool road)=>road?NominalSpeeds?.RunningRoad??20:NominalSpeeds?.RunningOffroad??16;
     public int OffroadVehicleSpeed()=>NominalSpeeds?.VehicleOffroad??8;
-    public long EdgeTime(int speed)=>checked(((long)SpeedDivisor*TimeScale+speed*Multiplier-1)/(speed*Multiplier));
+    // Стоимость ребра для прогноза и темп продвижения для дорожного исполнителя
+    // выражены в одних долях тика. На дороге 800 единиц на клетку.
+    public long EdgeTime(int speed)
+    {
+        long rate=checked((long)speed*Multiplier*Percent);
+        return checked(((long)SpeedDivisor*TimeScale*100+rate-1)/rate);
+    }
+    internal long RoadRate(int speed)=>checked(speed*800L*Multiplier*Percent/(100*SpeedDivisor));
     public long WholeTicks(long time)=>checked((time+TimeScale-1)/TimeScale);
     public long UnmodelledEdgeTime(int legacyTicks)=>checked((long)legacyTicks*TimeScale*2/5);
 }
@@ -91,14 +111,14 @@ public static class MovementTiming
         var heading=facing??(body is null?new Cell(0,0):new Cell(body.FacingX,body.FacingZ));
         var restricted=o.Map.MovementRestrictedTurns.IsDefault?new HashSet<Cell>():o.Map.MovementRestrictedTurns.ToHashSet();
         var path=RouteSearch.FindOriented(source,target,Allow,(a,b)=>rules.EdgeTime(Speed(a,b)),c=>!restricted.Contains(c),heading,o.Map.VehicleControl is null?null:(c,old,direction)=>
-            old==new Cell(0,0)||old==direction?0:VehicleControlRules.TurnQuanta(Math.Min(model.Speed,limits.GetValueOrDefault(c)>0?limits[c]:rules.OffroadVehicleSpeed()),limits.GetValueOrDefault(c)>0,direction.X==-old.X&&direction.Z==-old.Z)*rules.TimeScale/10);
+            old==new Cell(0,0)||old==direction?0:VehicleControlRules.TurnQuanta(Math.Min(model.Speed,limits.GetValueOrDefault(c)>0?limits[c]:rules.OffroadVehicleSpeed()),limits.GetValueOrDefault(c)>0,direction.X==-old.X&&direction.Z==-old.Z,rules.Percent)*rules.TimeScale/10);
         if(path.Length==0)throw new RuleViolation("NoSafeVehiclePath");return path;
     }
     private static long ControlTurnTime(ControllerObservation o,Cell[] path,VehicleModel model,Cell? facing)
     {
         var rules=o.Map.Movement!;var limits=o.Roads!.Cells.ToDictionary(c=>c.Cell,c=>o.Roads!.Rules.SurfaceSpeed(c));
         int Speed(Cell c)=>Math.Min(model.Speed,limits.GetValueOrDefault(c)>0?limits[c]:rules.OffroadVehicleSpeed());
-        return VehicleControlRules.PathTurnQuanta(path,c=>limits.GetValueOrDefault(c)>0,Speed,facing)*rules.TimeScale/10;
+        return VehicleControlRules.PathTurnQuanta(path,c=>limits.GetValueOrDefault(c)>0,Speed,facing,rules.Percent)*rules.TimeScale/10;
     }
     public static long FreightTicks(ControllerObservation o,Cell source,Cell target,VehicleModel? model=null,long vehicle=0)
     {
@@ -128,7 +148,7 @@ public sealed partial class SimulationEngine
     public bool UsesAcceleratedMovement=>_config.Economy?.Movement is not null;
     private MovementRules Movement=>_config.Economy?.Movement??MovementRules.H2;
     private int MotionTimeScale=>Movement.TimeScale;
-    private long RoadMotionRate(int speed)=>checked(speed*800L*Movement.Multiplier/Movement.SpeedDivisor);
+    private long RoadMotionRate(int speed)=>Movement.RoadRate(speed);
     private long PersonalEdgeTimeUnits(ActorState actor,Cell from,Cell to)
         =>Fleet is null&&Movement.Version!=2?Movement.UnmodelledEdgeTime(_config.MoveTicksPerCell):Movement.EdgeTime(FleetSpeed(from,to,DrivenVehicle(actor.Id) is {} v?Model(v.ModelId):null));
     private long PersonalPathTicks(ActorState actor,Cell[] path)

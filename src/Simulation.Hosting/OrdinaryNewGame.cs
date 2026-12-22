@@ -14,7 +14,8 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string[]? AvailableIndustries=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool ExperimentalFullStart=false,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] long? AdvancedBuildingPriceMinor=null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] int CommerceVersion=0)
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] int CommerceVersion=0,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] decimal? MovementSpeedMultiplier=null)
 {
     public const string ContinuousProduction = "continuous-production-v1";
     public const string LiquidityProduction = "demand-liquidity-v2";
@@ -33,6 +34,7 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
     }
     public void Validate()
     {
+        if (MovementSpeedMultiplier is {} speed) MovementRules.Real.At(speed);
         if (NpcCount is <3 or >10 || Difficulty is not ("Easy" or "Medium" or "Hard") || HumanActorId<=0 ||
             MovementVersion is not (1 or 2) || NpcProductionPolicy is not (null or ContinuousProduction or LiquidityProduction or StrategicMedium) ||
             NpcProductionPolicy is (LiquidityProduction or StrategicMedium) && Difficulty != "Medium")
@@ -107,9 +109,11 @@ public static class OrdinaryNewGame
             CapitalDemand=baseScenario.CapitalDemand is {} demand?demand with {BootstrapBaseBudgetMinor=Scale(demand.BootstrapBaseBudgetMinor,count)}:null,
             NewGame=new("ordinary-setup-1",options.HumanActorId,options.Difficulty,map.Id,VNextBalanceReader.Digest(VNextSupportedProfile.Serialize(economy)),legacy?"legacy-default":"startup-rotation-1",
                 basePopulation,baseMaximum,vnext?globals!.StartTreasuryMinorPer4Participants:baseScenario.StartingTreasuryMinor,baseScenario.CapitalDemand?.BootstrapBaseBudgetMinor)};
-        bool realMovement = scenario.Economy?.Movement == MovementRules.Real;
+        bool realMovement = scenario.Economy?.Movement?.RealScale == true;
+        if(!realMovement && options.MovementSpeedMultiplier is not (null or 1m))
+            throw new ArgumentException("Для изменения скорости требуется Real Economy");
         if (realMovement && options.MovementVersion != 2) throw new ArgumentException("Real Economy requires Movement2");
-        scenario=scenario with{Economy=(scenario.Economy??new()) with{Movement=realMovement?MovementRules.Real:options.MovementVersion==1?MovementRules.H2:MovementRules.I1,
+        scenario=scenario with{Economy=(scenario.Economy??new()) with{Movement=realMovement?scenario.Economy!.Movement!.At(options.MovementSpeedMultiplier??1m):options.MovementVersion==1?MovementRules.H2:MovementRules.I1,
             VehicleControl=options.MovementVersion==2 && scenario.Economy is {Roads:not null,Fleet:not null}?VehicleControlRules.I2:null}};
         scenario=ApplySpecializations(scenario,options);
         if (options.CommerceVersion!=0)
