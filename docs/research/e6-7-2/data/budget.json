@@ -1,0 +1,31 @@
+{
+  "pilot": {
+    "cost": {
+      "revision": "fda460258ea672501fd7f1d665bdcae38762b551",
+      "ticks": 6000,
+      "seed": 42,
+      "dlls": {
+        "Agents.Algorithmic.dll": "c07d81ed1b9c18a5356c0765712fb98282cd35e4f6a3cb0dc57df9a511ccdfb2",
+        "Agents.Llm.dll": "30d336139a626c733579f4cafbc41b9a99e99a49f8ee1ed02e8e13bf30755335",
+        "Research.Runner.dll": "ef12ccf0364fded2b50eb67376842822095d84014859ce4064c4e588d7928c54",
+        "Simulation.Core.dll": "e0b6b77d0e5c1ffaa3305cba264863b512fbd206fc1bf9cf3a455a326d0dbf97",
+        "Simulation.Hosting.dll": "a4bb509e5682ca9d5f8af7826ba7fab81e83846409e5b175a0cf76aa8de1705d"
+      },
+      "peakKiB": 589408,
+      "seconds": 104.273,
+      "exit": 0
+    },
+    "state": "a74a2503483bae87a2cbf8ac1d24111b7fff3f080fb728fa77cd45c9d1694f2c",
+    "reason": "Revised shelf rotation, lot and margin after pilot"
+  },
+  "comparisons": 108000,
+  "shortChecks": {
+    "resume-H42": 1000,
+    "archive": 1000,
+    "minus-H41719": 1000,
+    "minus-H42": 1000,
+    "minus-H73129": 1000,
+    "minus-H93047": 1000
+  },
+  "total": 120000
+}

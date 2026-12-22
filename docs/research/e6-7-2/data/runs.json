@@ -1,0 +1,630 @@
+{
+  "builds": {
+    "cfdf84cf49d957a9252a42f2b8c9cfe0a6fc0d0f": {
+      "Agents.Algorithmic.dll": "24ca32729e7a052cd42a681e7ba28144a3c6f744f85d030545cebac1756a1159",
+      "Agents.Llm.dll": "7343deae1945fa43aa3cd4b920b43b2e541947c176412c8a8e9d0bd87b1b907a",
+      "Research.Runner.dll": "3d033b3f2a801f1459ca2e73f666aad0c341010d58404e99c34ad537e886436b",
+      "Simulation.Core.dll": "ef93b040889e17d609a07c3976110383050500684f5cb64fb02d07d48fa7d9db",
+      "Simulation.Hosting.dll": "a37b5248620a3283c57f58bd567784bafc63c0fd72d7311973c7e224f9ef915b"
+    },
+    "e41c025334dce73ff6ac9dda8ecde7f6da1de25e": {
+      "Agents.Algorithmic.dll": "fed1510139f90228960a3f12c5b1aa3b57b7755612c9f264e20bba6e2d0a621d",
+      "Agents.Llm.dll": "b0af1a7b12994c27e066db86f4b0dd73d1003899f65e2bc13ef63391d28ecad3",
+      "Research.Runner.dll": "602056e0d98e453ef378fa9d42a29865b73e99ed4771b20d791edb7f28cb9e3d",
+      "Simulation.Core.dll": "4ad9b07072a43bb523e755b2fe74693c685120b225d2d777eac9bf8b05cfd5e0",
+      "Simulation.Hosting.dll": "cfac1b7c050fed03cd45982ecba3e18a27120f97e76534a1102bf8a83c3e2ce4"
+    }
+  },
+  "worlds": {
+    "C42": {
+      "revision": "cfdf84cf49d957a9252a42f2b8c9cfe0a6fc0d0f",
+      "seed": 42,
+      "ticks": 6000,
+      "profile": "real-economy-v1-10",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "a428b7a1521adb1d5e9ea4918cb7bf3bad7c6f12efe35837fcf5938a6fc08ede",
+      "controller": "a729650df37e3449d0997dac30c8f16a32461b6a942be22452cb784869d2cedc",
+      "scenarioWithoutVersion": "f6cc3694d7527737d596094efd796321baea315a9b586d47c98c87072f1f5cda",
+      "inputs": {
+        "controllers": "b935e8303e1881ce2dd54d69f13cbe95e58b3de98cf6ef32a98968e3ee4af99f",
+        "game": "2e4202025aea75c66ac27db3d251cce05c59bade3ca3a0471cb372d1b7970cf2"
+      },
+      "hashes": {
+        "commands.jsonl": "534d284607e4775af347795dd6070e65ba6fd25d5a25d2f07541d2f7cef9f8c6",
+        "ledger.jsonl": "dcdec33d89620ec0b0419d901aafef25f0dad9053045e96eaa4f8a39318a2c62",
+        "events.jsonl": "41adc7db6488c9428abcf159ec2b65f45127f588207b833465e1e9072dd2450b",
+        "commerce.jsonl": "b9c43f255e2e65f963b73a1b5242698dd47553a643321abc7b79a21f1d687460",
+        "scenario.json": "7c017ac896320da7c71db922840855ca24c628f3f23c9429116c4dc3d7b45e9e",
+        "economy-profile.json": "520e859a9d51d2d6776cc8eb197590790a8c3aaf1578f28ecf8160ea5399e928",
+        "opening.json": "8286e4e676e447749d289709f3ed19c970da1c421be5c07fb4da2b3adec7b8cb"
+      }
+    },
+    "C73129": {
+      "revision": "cfdf84cf49d957a9252a42f2b8c9cfe0a6fc0d0f",
+      "seed": 73129,
+      "ticks": 6000,
+      "profile": "real-economy-v1-10",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "64c1e9a68c727d79043cf2106778518a54ba2d9a7aec37915582e4844de4430d",
+      "controller": "8c541a5845bcf74a6a89031915f527b3180caf82d67688cfe182b372b44be3d1",
+      "scenarioWithoutVersion": "181842898e3b2cf7e3e42f75d811b2dd439c3de9e4c0421fff98dd30af5acf87",
+      "inputs": {
+        "controllers": "b935e8303e1881ce2dd54d69f13cbe95e58b3de98cf6ef32a98968e3ee4af99f",
+        "game": "092f0b2636efc0c1d185c57db631d59b325de3d8d394d7b0fed7292706918a4a"
+      },
+      "hashes": {
+        "commands.jsonl": "0b90652a34b1e4e57026ce23204be072ccb48d70a72af7bddc0420456b4277f5",
+        "ledger.jsonl": "764cd009b961bacd2b675ee7ec5124e14ac6609e67d74a001cb41ea81d64c55b",
+        "events.jsonl": "2b953fd28d0a4e846444e9f3e29b21f259b1b75fc87b15135fde3e6de48ff130",
+        "commerce.jsonl": "4ec2c78706f7f1ffd86cd28962acc0be411fc80d9aa3e758bbdc62b5f9f16377",
+        "scenario.json": "7fe3132f6befb9356e8cfca62f98f3182b35efdf2819ab10c0e3067eb53352b1",
+        "economy-profile.json": "520e859a9d51d2d6776cc8eb197590790a8c3aaf1578f28ecf8160ea5399e928",
+        "opening.json": "c8863971e3729a7e2b3e6ba91170bce6fbe0726f83327fd4d4d237a35eba4d3f"
+      }
+    },
+    "D42": {
+      "revision": "cfdf84cf49d957a9252a42f2b8c9cfe0a6fc0d0f",
+      "seed": 42,
+      "ticks": 6000,
+      "profile": "real-economy-v1-11",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "1c6aefaa39a21e70c66a58a5cd6d90937eb2ff78feef7fb990a16065a2ec94bf",
+      "controller": "bad6aa63ab6308dca9cd10709619bb4165eeab5bcc197d741f63804df277ce1f",
+      "scenarioWithoutVersion": "9d4cdc6467b8dc90fdc64b4f1929144df7e98a78e7172f43320adf11c0c710d2",
+      "inputs": {
+        "controllers": "84a61f797c3b9f1a5bd9902acf8ad09eae9e85b15f41ec4c1332724e06670bf3",
+        "game": "4b4bb9e287a6faea688d2dce774805bdc18376f64fa29d90ab946b3493c429cb"
+      },
+      "hashes": {
+        "commands.jsonl": "c32c090100366c56eb136c11676525bcab12460ee4505253390c37f78e943ceb",
+        "ledger.jsonl": "f507ac3ca6b018aef74e1d41be3dd56afa3ed4bcc420b5e19f35d854892b5d70",
+        "events.jsonl": "5e0a03e4ad1fac37fb37ae87a795f92cb331d4d2e10bf7b799916a2e2d6343f5",
+        "scenario.json": "8ebdb079a08af498a8f53199560eb78ece9f1e020b049fe957de7e50df91f630",
+        "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+        "opening.json": "d2a3a3d247e0c1afaa17367da06d1a8ad99b588bd4e2607d0e4c09a8d8e8425c"
+      }
+    },
+    "D73129": {
+      "revision": "cfdf84cf49d957a9252a42f2b8c9cfe0a6fc0d0f",
+      "seed": 73129,
+      "ticks": 6000,
+      "profile": "real-economy-v1-11",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "c74a097c164c67651a33a42771f1610b92d4081875da22deca8a49d1b644caf2",
+      "controller": "a22d423567ad704c3de1685a563ed012c8c746f3cf42910f468a0a825fce77e6",
+      "scenarioWithoutVersion": "7f9a06321d10ca59ab64cf99ecc1443b78a09e56f6afab8a4889f66242c061e7",
+      "inputs": {
+        "controllers": "84a61f797c3b9f1a5bd9902acf8ad09eae9e85b15f41ec4c1332724e06670bf3",
+        "game": "88343d849226119c7c1037fb191446a187896e169c75165c94cb8651bfd6ec53"
+      },
+      "hashes": {
+        "commands.jsonl": "dc5271289160a50725dda4a92250802911bb52e22f5d58969cb893f278c706de",
+        "ledger.jsonl": "4b64bb4b44581e684470a48a8cd7739254aceaf2a96e10d76901d159d55b1dda",
+        "events.jsonl": "5181e74552f51038cb7854a08a285c24ff6fda22bc8497e26746cd2b68d12890",
+        "scenario.json": "45bf4e3c95d7789c8e75a3d3766fc60b7cc80a3d4fbd10e9e7a5ef4cfc6648ac",
+        "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+        "opening.json": "7730ac7d1eb9d35be0bd384facdc598e07a44e173fc113851adfa74d501b496c"
+      }
+    },
+    "E42": {
+      "revision": "cfdf84cf49d957a9252a42f2b8c9cfe0a6fc0d0f",
+      "seed": 42,
+      "ticks": 6000,
+      "profile": "real-economy-v1-11",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "8d8bf13711ce7f4988835e7af2394ea7ea8c829a5a83b58f29fea25e5d3fc08b",
+      "controller": "d91797b415d93ca4e758fe73e4b6f0d8af5086e1457ff13bb1109451ef68914c",
+      "scenarioWithoutVersion": "9d4cdc6467b8dc90fdc64b4f1929144df7e98a78e7172f43320adf11c0c710d2",
+      "inputs": {
+        "controllers": "2c39702cf055dc826b9697e4d824b5f4ee97d488714504800d41199c340b83a9",
+        "game": "2e4202025aea75c66ac27db3d251cce05c59bade3ca3a0471cb372d1b7970cf2"
+      },
+      "hashes": {
+        "commands.jsonl": "99dc234c6c68980343a41a8dc54daf0fdec6a8ba365b14559aacc7ebb56bf77c",
+        "ledger.jsonl": "c73405cda3db36daa35b2b36a40260a26b67f9cf242f402dc7b4399e27c3aee8",
+        "events.jsonl": "9f71d10665cceaaecc548336c6a378a7d89141d1226268405210af1c01ffb1a5",
+        "commerce.jsonl": "d0661b1d79a7a7f263ef0f896a188243dcbc39a640cca49a65acd2d204724ed0",
+        "scenario.json": "70325bb637e6a59f391c6962bc3fb174dd1691fc7c2238d73fce0c5baa34cfef",
+        "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+        "opening.json": "773450aa4934b026271174e3c01ba413d093c508d868a79965efe55cecb6ac26"
+      }
+    },
+    "E73129": {
+      "revision": "cfdf84cf49d957a9252a42f2b8c9cfe0a6fc0d0f",
+      "seed": 73129,
+      "ticks": 6000,
+      "profile": "real-economy-v1-11",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "26255a57f3ae96bd4a6d8ebbd15ea352cf7fb1e0d3c2c1f5f986149dbdb12ba4",
+      "controller": "27ff4df7038cbc8806ae33f7807e2a790ab72309396a25bb0681ab3813e87c13",
+      "scenarioWithoutVersion": "7f9a06321d10ca59ab64cf99ecc1443b78a09e56f6afab8a4889f66242c061e7",
+      "inputs": {
+        "controllers": "2c39702cf055dc826b9697e4d824b5f4ee97d488714504800d41199c340b83a9",
+        "game": "092f0b2636efc0c1d185c57db631d59b325de3d8d394d7b0fed7292706918a4a"
+      },
+      "hashes": {
+        "commands.jsonl": "e1a921598ac6b96394afc045aa857df6c50c727778eb56b6e7a83b2071437d48",
+        "ledger.jsonl": "7d843dd2ed85557fdc90473030584a3931b32a5f3e998091e815fd9207a0af53",
+        "events.jsonl": "eda3ff9a44eef631a542945c98acaeb9a5e20e0d4593bf3cce66e8eb858cf76d",
+        "commerce.jsonl": "52e6c4311ba0c9e9992e4149446bc26368e850f225efff26dac25e3bde5f49a6",
+        "scenario.json": "2973c83b6a3209b052939e694973de46e9fe722b8e38ee2a7bfb5db80093e03f",
+        "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+        "opening.json": "798f5206c426478d3859f2ebf1d5f548bfa40b86ed97c673da784344c5420f62"
+      }
+    },
+    "F120011": {
+      "revision": "e41c025334dce73ff6ac9dda8ecde7f6da1de25e",
+      "seed": 120011,
+      "ticks": 6000,
+      "profile": "real-economy-v1-11",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "959fd8a38acdc2bfb16811798d36462c070455a9e3b9efe05739b70b4d7cc9d6",
+      "controller": "729f11de22df3d729b9c4055d84c37db59a4d21e1d299d2733d1cfa56663f236",
+      "scenarioWithoutVersion": "161b44a740e7af648b55add0b8808cb9388f30e14ef553365d4d41f1e31544a8",
+      "inputs": {
+        "controllers": "b935e8303e1881ce2dd54d69f13cbe95e58b3de98cf6ef32a98968e3ee4af99f",
+        "game": "e09b39230891fac196dc4b8083ee6c8ef444d0059859c69d058292c64ee553e0"
+      },
+      "hashes": {
+        "commands.jsonl": "8e4898a72154b1c6e5a67a5fabf94046f1f4d14ec00598529fe5b42efd14b964",
+        "ledger.jsonl": "6c3c2cd2fba1a4c61e3a2981f2a7a01b912e1f358dd5c5b21f16bba11e7b8070",
+        "events.jsonl": "993ce658a8be2568a986a367b5a7329bf094f1933d56199343abc2ab921fac00",
+        "commerce.jsonl": "2b7ef92655365f5b74e3667396e9e01e3cf2c7ee21d25772ee77a6e9d8bb540d",
+        "scenario.json": "aa11e392f91cfd9d29c40806fcb8fa1a888438e1643658ab325dda6319de5e15",
+        "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+        "opening.json": "f5cc3acd90715b49ebe7bc765457034b9f00f24802cb27da1b3cfb25d831cf65"
+      }
+    },
+    "F41719": {
+      "revision": "cfdf84cf49d957a9252a42f2b8c9cfe0a6fc0d0f",
+      "seed": 41719,
+      "ticks": 6000,
+      "profile": "real-economy-v1-11",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "ae8541435e1f31c26888a9e12bb31d63e796d02653f5d3cb71c454b93c140ae0",
+      "controller": "ae95acdbce66fb63ba1309f1a69bdc8c9f6b0c066cced757d813ed6b3626837d",
+      "scenarioWithoutVersion": "3ed9bd0017026c125fb589a17312e482fa31fffa23c46cb975db5c90974befdb",
+      "inputs": {
+        "controllers": "b935e8303e1881ce2dd54d69f13cbe95e58b3de98cf6ef32a98968e3ee4af99f",
+        "game": "422bb51fc6a96189784ef22c1b46cb37c80fd06574800cfe2b39b06487d071bf"
+      },
+      "hashes": {
+        "commands.jsonl": "28cce4b3c969a3f1708876a1273236816cbedd9df653b4c02b2afe624c4b5b78",
+        "ledger.jsonl": "83e2182ff9c9eca44cf227387030ccfeb355922054fc80a6cbb6a37474d10551",
+        "events.jsonl": "99ac326c39a4f4620fadc8baa5189db4ef25d03f28787fc4a4ec42ed25316096",
+        "commerce.jsonl": "0cac2ae52d1cd1fdbc01e1ba07b90a096186b091fc737c840014ae77c437cb6e",
+        "scenario.json": "50450816e413c4ff5594bf66fa481abf39638ecbb8b6236d73c0ce58ec70ddc9",
+        "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+        "opening.json": "e7fcee500f95e16241c313eec29bb251673fb968f7620c84e99481d5cc300189"
+      }
+    },
+    "F42": {
+      "revision": "cfdf84cf49d957a9252a42f2b8c9cfe0a6fc0d0f",
+      "seed": 42,
+      "ticks": 6000,
+      "profile": "real-economy-v1-11",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "0a2768d6cbdc6af17f28396494935566d02480d02a5ab614e514691e33056629",
+      "controller": "d7db0c712e7e3db91f6302f55a0e3784deb9fc9ec91b05d29122f31a59306e35",
+      "scenarioWithoutVersion": "9d4cdc6467b8dc90fdc64b4f1929144df7e98a78e7172f43320adf11c0c710d2",
+      "inputs": {
+        "controllers": "b935e8303e1881ce2dd54d69f13cbe95e58b3de98cf6ef32a98968e3ee4af99f",
+        "game": "2e4202025aea75c66ac27db3d251cce05c59bade3ca3a0471cb372d1b7970cf2"
+      },
+      "hashes": {
+        "commands.jsonl": "241e737fcd2ca9f4051ed537b47b53d91ab225a3075be8112eadab3a2e530124",
+        "ledger.jsonl": "78162c4abcf4c9f30ad22473d4d4e7fc78f86198b011ae86a0e504226ab1cbae",
+        "events.jsonl": "7823b30a0e9eb5476bd82b311851787deedb8a2c0d17c4cd3d5d051f68be057e",
+        "commerce.jsonl": "871994a659f09f6cde0b5716f40b348cb64533f5eccd8b9ad4fd0d7474349a5c",
+        "scenario.json": "70325bb637e6a59f391c6962bc3fb174dd1691fc7c2238d73fce0c5baa34cfef",
+        "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+        "opening.json": "21e2ef0e4d9bf58ead158ef5104638e3ff6926f14b633923f0b89395242461b6"
+      }
+    },
+    "F73129": {
+      "revision": "cfdf84cf49d957a9252a42f2b8c9cfe0a6fc0d0f",
+      "seed": 73129,
+      "ticks": 6000,
+      "profile": "real-economy-v1-11",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "45484cac4bc6e4839b885a16e98c8e66b43110899342a04ac31df084d8a3bdbc",
+      "controller": "e4cdeb4885a47e5dd11c63b7127768d999600be0a7d8fdc9f29d05bdbcb7d637",
+      "scenarioWithoutVersion": "7f9a06321d10ca59ab64cf99ecc1443b78a09e56f6afab8a4889f66242c061e7",
+      "inputs": {
+        "controllers": "b935e8303e1881ce2dd54d69f13cbe95e58b3de98cf6ef32a98968e3ee4af99f",
+        "game": "092f0b2636efc0c1d185c57db631d59b325de3d8d394d7b0fed7292706918a4a"
+      },
+      "hashes": {
+        "commands.jsonl": "505f6f84a326504646d973f01b23abc272fe024f6f6760f92bf7278455a051aa",
+        "ledger.jsonl": "2a069cfe2bed66a59de5e1f38a3a873ae39ad5ea0ca6aeaf2a10cc7acb049acd",
+        "events.jsonl": "c796eb4db53e8a2db1febd29e39de126834a1148eeecade7abf6bc99b5492501",
+        "commerce.jsonl": "3ac6fd5e11d2d598807043f5fc0bae1c1322ae67cb1c5768bcb0e436e89b1a5d",
+        "scenario.json": "2973c83b6a3209b052939e694973de46e9fe722b8e38ee2a7bfb5db80093e03f",
+        "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+        "opening.json": "e26779c00a095ec28da06833953223e50782f6b8eaa05cc88c9a50a6aae33c2a"
+      }
+    },
+    "F93047": {
+      "revision": "cfdf84cf49d957a9252a42f2b8c9cfe0a6fc0d0f",
+      "seed": 93047,
+      "ticks": 6000,
+      "profile": "real-economy-v1-11",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "78943112b2cb83a8e5d7d8d67fbbeb540e097caa1e6d0c430289eca23dd174bd",
+      "controller": "a0c69554f54847047a4103d4f8259cdc4f5738dc0db801f7958999ea7c1c6e49",
+      "scenarioWithoutVersion": "134eb5e7308b811c9c846ccdc549ed1627b287e9e50c3e4a89fa5de227a94dc6",
+      "inputs": {
+        "controllers": "b935e8303e1881ce2dd54d69f13cbe95e58b3de98cf6ef32a98968e3ee4af99f",
+        "game": "ae5e9f4f33b9fb575445f905d4b573c5f7d78a970028e349233ab78fa1d9aff6"
+      },
+      "hashes": {
+        "commands.jsonl": "5630893c238a802e171eb73a5f8b1f6338ce3e4a57c801ecfee66bbcb606f4ee",
+        "ledger.jsonl": "8d8e94c3991fab2ca70bf5b8430dbfda541e965195356f465c49d3f434ef3411",
+        "events.jsonl": "1609044401f4365057a72d2df8d4751a4f97b7930dd6220c1d8c63a7a7a2d7ba",
+        "commerce.jsonl": "8e043bec4ce4966f0196ca0c16b9d35b94ae240ef582624d279c9fa05ba15940",
+        "scenario.json": "7eccb2d4732bb78e8175d00976bba97a241675f0cdacebba25fb09c7a5e76ca1",
+        "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+        "opening.json": "a3662031a15a870682453568679973cd1396206d3e53c66a77f210f5705e7d8b"
+      }
+    },
+    "H120011": {
+      "revision": "e41c025334dce73ff6ac9dda8ecde7f6da1de25e",
+      "seed": 120011,
+      "ticks": 6000,
+      "profile": "real-economy-v1-11",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "3d0bda0de3f7a082c83a26473794f137fb3e16e2e6022b403e2840069534b086",
+      "controller": "31028efabfbffbee2c28e175f7a6ad69bfd61197e95e931bf2eeca362a824877",
+      "scenarioWithoutVersion": "161b44a740e7af648b55add0b8808cb9388f30e14ef553365d4d41f1e31544a8",
+      "inputs": {
+        "controllers": "8975eb45da25e78f16cea4e5c6fd2c5a4b06472afb093958711be624d06db6db",
+        "game": "e09b39230891fac196dc4b8083ee6c8ef444d0059859c69d058292c64ee553e0"
+      },
+      "hashes": {
+        "commands.jsonl": "964fffaa67e83858b0a12c494b506ad6b4d08b6b4eb9432adf93d60a1fc649e0",
+        "ledger.jsonl": "ee390d1c6b10b32f9718cb3f386800e2d2fefa43e57d35b2729ec0f02ac1e35b",
+        "events.jsonl": "a3d5941cdd03d6931f9d2fd3e05a0b15b911ea409bd2a1f86af7e1daf5452857",
+        "commerce.jsonl": "01b04937ebbc672612b139493fd866f8a18266212fd5268ae77babe83e33125e",
+        "scenario.json": "aa11e392f91cfd9d29c40806fcb8fa1a888438e1643658ab325dda6319de5e15",
+        "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+        "opening.json": "6e188d8568a3f82fde778b66a828c64e01580d4ea43839819189e8fd7b9a9fa5"
+      }
+    },
+    "H41719": {
+      "revision": "e41c025334dce73ff6ac9dda8ecde7f6da1de25e",
+      "seed": 41719,
+      "ticks": 6000,
+      "profile": "real-economy-v1-11",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "f6784bb53fe78e26f4db95a126c3738e5cdca9737d57b7ecc568ed0aad4c7fe9",
+      "controller": "d77ce1f241b5eb93500fa40fd7b46f7f04cd8a973c51b9790abb45b075823160",
+      "scenarioWithoutVersion": "3ed9bd0017026c125fb589a17312e482fa31fffa23c46cb975db5c90974befdb",
+      "inputs": {
+        "controllers": "8975eb45da25e78f16cea4e5c6fd2c5a4b06472afb093958711be624d06db6db",
+        "game": "422bb51fc6a96189784ef22c1b46cb37c80fd06574800cfe2b39b06487d071bf"
+      },
+      "hashes": {
+        "commands.jsonl": "6f91589bf3e8b554aeb90fc2905828fb5329b48e48a64d3a4f8115aba43fe0d6",
+        "ledger.jsonl": "0bd5639bf7085eb2f6c2bccf93b52fcd4460bc40176a422a1bf8b0e3406371ed",
+        "events.jsonl": "f7534e23d32694048030f30e8e697a9ed8545521b48b1d1c837f646f245c7646",
+        "commerce.jsonl": "61177f041e83203954ff91c32013c752b55b73519087765f42002be0bb6bf959",
+        "scenario.json": "50450816e413c4ff5594bf66fa481abf39638ecbb8b6236d73c0ce58ec70ddc9",
+        "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+        "opening.json": "31673ddc65baca050eb91e1bad912df0020afa8832cf54ad6781b48aa9e8e0b9"
+      }
+    },
+    "H42": {
+      "revision": "e41c025334dce73ff6ac9dda8ecde7f6da1de25e",
+      "seed": 42,
+      "ticks": 6000,
+      "profile": "real-economy-v1-11",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "9459f34e2e48aba53337583ceca781044120f04bcf11b86f79fc2b271ac5983c",
+      "controller": "b65673c6d05ab4720e3d4125ef246a2c88f823b9ccda4a28d4c3e9921dd5cd93",
+      "scenarioWithoutVersion": "9d4cdc6467b8dc90fdc64b4f1929144df7e98a78e7172f43320adf11c0c710d2",
+      "inputs": {
+        "controllers": "8975eb45da25e78f16cea4e5c6fd2c5a4b06472afb093958711be624d06db6db",
+        "game": "2e4202025aea75c66ac27db3d251cce05c59bade3ca3a0471cb372d1b7970cf2"
+      },
+      "hashes": {
+        "commands.jsonl": "ed97364ef2c437e0ce66faa4e120aff5d0c98ef6092608fa719876dbd409993b",
+        "ledger.jsonl": "eb0b327f7564e3ae3a0ed819f4619a8967c3f575c5c34bea12f4b14e11b8361d",
+        "events.jsonl": "5b4d1f868594e1e208d3bd1f9dd7082e793e9ad019340b6ccae2bd9606bead91",
+        "commerce.jsonl": "56faa6f1afe7c6d188e388f2e81d37f38a804d0d90afa06d4ca4b3b5a61f1d72",
+        "scenario.json": "70325bb637e6a59f391c6962bc3fb174dd1691fc7c2238d73fce0c5baa34cfef",
+        "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+        "opening.json": "af222c7f7ef6d6bf0b6c1f0829f7c3bdf506bb0c6dc07654b521a7b81e334a61"
+      }
+    },
+    "H73129": {
+      "revision": "e41c025334dce73ff6ac9dda8ecde7f6da1de25e",
+      "seed": 73129,
+      "ticks": 6000,
+      "profile": "real-economy-v1-11",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "dbdaa0ed65d5ab59bd6df79cd0a24da9d277f0620a3fe6d3f95ae92d530be367",
+      "controller": "88bbbc307c4b92e3a0305280027d2cdf01046076260fd9f9eaa1651dad1ab488",
+      "scenarioWithoutVersion": "7f9a06321d10ca59ab64cf99ecc1443b78a09e56f6afab8a4889f66242c061e7",
+      "inputs": {
+        "controllers": "8975eb45da25e78f16cea4e5c6fd2c5a4b06472afb093958711be624d06db6db",
+        "game": "092f0b2636efc0c1d185c57db631d59b325de3d8d394d7b0fed7292706918a4a"
+      },
+      "hashes": {
+        "commands.jsonl": "20cd03943f5a3b9c358992ef3aee861d28612a4d36c8fd5ed8754ef79f24de0b",
+        "ledger.jsonl": "de8b6663bbbafe82722fbac9ed6555946183366269d2e1cb0f01be51f583db9d",
+        "events.jsonl": "cdade855918ac07e45e50fd9b755e31d996a534cab4518bd61c96b78f1e271ea",
+        "commerce.jsonl": "8dcbd599664a46f38c5e839ae278d48327dfaec463cbdcfca7988f82e1821678",
+        "scenario.json": "2973c83b6a3209b052939e694973de46e9fe722b8e38ee2a7bfb5db80093e03f",
+        "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+        "opening.json": "844669d829a376d2a1d8c9af80af8abf991f4475b25c91a7c14d426f61b69a0a"
+      }
+    },
+    "H93047": {
+      "revision": "e41c025334dce73ff6ac9dda8ecde7f6da1de25e",
+      "seed": 93047,
+      "ticks": 6000,
+      "profile": "real-economy-v1-11",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "fae85e7549fa5d2e8e2cce3e97b417177a0f0851c9d23ec40ecf384b8e59cbed",
+      "controller": "6721b563bffdd2f5ee2567543fa2bbd4ab7f5db6987b836adac6a833d524cf4b",
+      "scenarioWithoutVersion": "134eb5e7308b811c9c846ccdc549ed1627b287e9e50c3e4a89fa5de227a94dc6",
+      "inputs": {
+        "controllers": "8975eb45da25e78f16cea4e5c6fd2c5a4b06472afb093958711be624d06db6db",
+        "game": "ae5e9f4f33b9fb575445f905d4b573c5f7d78a970028e349233ab78fa1d9aff6"
+      },
+      "hashes": {
+        "commands.jsonl": "df740d11962d2f856cfc2ebcec7f097fff7f61741a908ce50f4c363159ee2c62",
+        "ledger.jsonl": "be9190e696252203e920919b2deff5adb638804b4cd4f22159554b0af2c76c30",
+        "events.jsonl": "0c266b186d9a01ad5791d063ddac667e4e92071d17b8fdba46107aa5e650a114",
+        "commerce.jsonl": "05828eacad9aa6c04bfad15c0972badf873c4af49e754b822c03ce007dcf436b",
+        "scenario.json": "7eccb2d4732bb78e8175d00976bba97a241675f0cdacebba25fb09c7a5e76ca1",
+        "economy-profile.json": "ffeb3bd617fd96668c180c835341c8dcf67f85f652de84928407f96e32e16fb6",
+        "opening.json": "1854cc535ab7c8b61dde0e512c4dd00bcf8d937a9a22ec2f21bf564e45189c24"
+      }
+    },
+    "I42": {
+      "revision": "e41c025334dce73ff6ac9dda8ecde7f6da1de25e",
+      "seed": 42,
+      "ticks": 6000,
+      "profile": "real-economy-v1-10",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "795038f359967d2af30f5126c8eaab66cea7bb3f78552bdd979bf37217192bdc",
+      "controller": "43ddfe0cb39a3b1c9c3a2f1d4458ce56970ecab574e59cb75d1382b1a5bdbdcc",
+      "scenarioWithoutVersion": "f6cc3694d7527737d596094efd796321baea315a9b586d47c98c87072f1f5cda",
+      "inputs": {
+        "controllers": "8975eb45da25e78f16cea4e5c6fd2c5a4b06472afb093958711be624d06db6db",
+        "game": "2e4202025aea75c66ac27db3d251cce05c59bade3ca3a0471cb372d1b7970cf2"
+      },
+      "hashes": {
+        "commands.jsonl": "c4ab51983ea3d157e264aef78eaa79a4c0f945492fbde099e888e4d0f5bebb04",
+        "ledger.jsonl": "39a089b3bf34d18c6c0d0cc1157cb6cff5bdd57f0ee4912d6d5cdb66eecabea7",
+        "events.jsonl": "3f34eeecc38f8a9f9e0db6da9a10ece6e1e4fcc56d397e99dfc02e5a758a24c4",
+        "commerce.jsonl": "f26f2c7552042889a2aa4d12b05cda4bd131003ce621245a5f48cc18113b291c",
+        "scenario.json": "7c017ac896320da7c71db922840855ca24c628f3f23c9429116c4dc3d7b45e9e",
+        "economy-profile.json": "520e859a9d51d2d6776cc8eb197590790a8c3aaf1578f28ecf8160ea5399e928",
+        "opening.json": "a114e4d0be0cab606eeeb03cc2ff3322d4caae24ff4de7ace37084167909f29b"
+      }
+    },
+    "I73129": {
+      "revision": "e41c025334dce73ff6ac9dda8ecde7f6da1de25e",
+      "seed": 73129,
+      "ticks": 6000,
+      "profile": "real-economy-v1-10",
+      "roster": [
+        "dairy",
+        "materials",
+        "metallurgy",
+        "dairy",
+        "woodworking",
+        "chemical",
+        "food",
+        "materials",
+        "woodworking",
+        "food"
+      ],
+      "state": "bd5cd610861f0448f7f8e87f81cbe453ae185397a414427096875e4b9bdfce73",
+      "controller": "a6a0302940dc538183322a744033fd5492bdf5cd961bbbde3b12acbf594b376a",
+      "scenarioWithoutVersion": "181842898e3b2cf7e3e42f75d811b2dd439c3de9e4c0421fff98dd30af5acf87",
+      "inputs": {
+        "controllers": "8975eb45da25e78f16cea4e5c6fd2c5a4b06472afb093958711be624d06db6db",
+        "game": "092f0b2636efc0c1d185c57db631d59b325de3d8d394d7b0fed7292706918a4a"
+      },
+      "hashes": {
+        "commands.jsonl": "abfafd1792f5dbec6cf626cf2bd658c20831be0a99c9fe0678f7224e7e81c178",
+        "ledger.jsonl": "129322d13906180cbd5e7a60a463bed924f1e2ce1906159578cb6df0d8edf1c3",
+        "events.jsonl": "e4bfd625eeb1edbc4139072146c6d347c7f2fb46f84957963561eedae82e57cc",
+        "commerce.jsonl": "9b337797b4db705c3728386d86a252508ee215c9084b1d90b36f013ef27d9a31",
+        "scenario.json": "7fe3132f6befb9356e8cfca62f98f3182b35efdf2819ab10c0e3067eb53352b1",
+        "economy-profile.json": "520e859a9d51d2d6776cc8eb197590790a8c3aaf1578f28ecf8160ea5399e928",
+        "opening.json": "349875119fdea80bc9e1dd5e7a669438d4c5a03372bc1b59a26317eeb8c0e663"
+      }
+    }
+  }
+}

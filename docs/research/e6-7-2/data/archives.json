@@ -1,0 +1,22 @@
+{
+  "paused": {
+    "tick": 547,
+    "sample": 540,
+    "traders": 10,
+    "owners": 10,
+    "forecasts": 10,
+    "trips": 11,
+    "requests": 1,
+    "files": 21
+  },
+  "final": {
+    "tick": 1000,
+    "sample": 1000,
+    "traders": 10,
+    "owners": 10,
+    "forecasts": 12,
+    "trips": 44,
+    "requests": 4,
+    "files": 48
+  }
+}
