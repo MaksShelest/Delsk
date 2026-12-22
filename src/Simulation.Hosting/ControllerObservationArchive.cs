@@ -312,6 +312,7 @@ internal sealed partial class ControllerObservationPool
                 samples[n]=template with{Tick=saved.SampleTicks[n]};pool._sampleTicks.Add(saved.SampleTicks[n]);pool._sampleValues.Add(id);
             }
         }
-        pool._graph.CheckReachability(pool._turns.SelectMany(t=>t.Fields).Concat(pool._sampleValues));return(pool,identities.ToArray(),samples);
+        pool._graph.FinishValidation(pool._turns.SelectMany(t=>t.Fields).Concat(pool._sampleValues));
+        return(pool,identities.ToArray(),samples);
     }
 }

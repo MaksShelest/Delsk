@@ -32,7 +32,7 @@ internal sealed class ObservationGraph
         }
     }
     private readonly Dictionary<BranchKey,int> _branches=[];
-    private readonly HashSet<(int,Type)> _validated=[];
+    private HashSet<(int,Type)> _validated=[];
     private readonly JsonSerializerOptions _metadata=new(Simulation.Core.SimulationJson.Options){TypeInfoResolver=new DefaultJsonTypeInfoResolver()};
     private readonly Dictionary<(Type,int),Type[]> _shapeTypes = [];
     internal ObservationGraph() => _metadata.MakeReadOnly();
@@ -212,6 +212,15 @@ internal sealed class ObservationGraph
         }
         if(remaining != 0)throw new Simulation.Core.CheckpointException("UnusedObservationNode");
     }
+    internal void FinishValidation(IEnumerable<int> roots)
+    {
+        CheckReachability(roots);
+        // Пары узел–тип нужны только при проверке загруженного архива.
+        // В живом мире граф пополняется через AddJson, узлы не меняются.
+        _validated = [];
+        _shapeTypes.Clear();
+    }
+
     internal void Write(Utf8JsonWriter writer,int id)
     {
         var node=Nodes[id];
