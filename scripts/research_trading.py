@@ -29,22 +29,37 @@ class Receipts:
             pair = seller, actor, item
             self.by_pair[pair].update(paid=event['amountMinor'], units=units, orders=1)
             if ref is not None:
-                self.pending[ref] = pair, units
+                self.pending[ref] = pair, units, event.get("tick")
         elif kind == 'GoodsCollected' and ref in self.pending:
-            pair, remaining = self.pending[ref]
+            pair, remaining, placed = self.pending[ref]
             if actor != pair[1] or item != pair[2] or not 0 < units <= remaining:
                 raise ValueError('Выдача не соответствует оплаченному чеку')
             self.by_pair[pair]['collected'] += units
+            if placed is not None and event.get('tick') is not None:
+                age=event['tick']-placed
+                if age<0:
+                    raise ValueError('Выдача предшествует покупке')
+                c=self.by_pair[pair]
+                c['unitTicks']+=age*units
+                c['dated']+=units
+                c['longest']=max(c['longest'],age)
             if remaining == units:
                 del self.pending[ref]
                 self.by_pair[pair]['fulfilled'] += 1
             else:
-                self.pending[ref] = pair, remaining-units
+                self.pending[ref] = pair, remaining-units, placed
 
-    def report(self, start):
+    def report(self, start, tick=None):
+        oldest={}
+        for pair,_,placed in self.pending.values():
+            if placed is not None and tick is not None:
+                oldest[pair]=max(oldest.get(pair,0),tick-placed)
         links = [dict(seller=a, buyer=b, item=item, source=start.get(a), destination=start.get(b),
                       purchases=c['orders'], units=c['units'], minor=c['paid'],
-                      collected=c['collected'], fulfilled=c['fulfilled'])
+                      collected=c['collected'], fulfilled=c['fulfilled'],
+                      waitUnitTicks=c['unitTicks'] if c['dated']==c['collected'] else None,
+                      longestWait=c['longest'] if c['dated'] and c['dated']==c['collected'] else None,
+                      remaining=c['units']-c['collected'],oldest=oldest.get((a,b,item)))
                  for (a,b,item),c in self.by_pair.items()]
         return dict(links=links, offers=self.offers, changes=self.changes, open=len(self.open),
                     sellers=len({r['seller'] for r in links}), buyers=len({r['buyer'] for r in links}),
@@ -123,10 +138,12 @@ def trading_tables(sample=None, receipts=None, traders=None, summary=None):
                   ['Эпизоды / пересмотры / возобновление работы',f"{counts['episodes']} / {counts['reviews']} / {counts['recovered']}"],
                   ['Блокировки / ожидание после пересмотра',f"{counts['blocked']} / {counts['waiting']}"],
                   ['Повторные отказы движения',counts['repeated']],
-                  ['Выдача, чеков / единиц',f"{counts['pending']} / {counts['pendingUnits']}"],
+                  ['Ожидают выдачи, чеков / единиц',f"{counts['pending']} / {counts['pendingUnits']}"],
                   ['Наибольший наблюдавшийся возраст покупки',max(x['stats']['maxAge'] for x in rows)],
                   ['Выбрано своих перевозок / пополнений до исчерпания',f"{counts['ownLoads']} / {counts['early']}"],
                   ['Открыто позиций / с товаром',f"{sum(x['open'] for x in rows)} / {sum(x['stocked'] for x in rows)}"],
+                  ['Испробовано / регулярных позиций по владельцам',f"{sum(x['tested'] for x in rows)} / {sum(x['regular'] for x in rows)}"],
+                  ['Отложено повторов / ротаций',f"{counts['avoidedRepeat']} / {counts['rotations']}"],
                   ['Активных лавок',sum(x['stocked']>0 for x in rows)],
                   ['Повторные пробы / без новых условий',f"{counts['retested']} / {counts['unchanged']}"],
                   ['Успешные пробы / совместные выкладки',f"{counts['promoted']} / {counts['jointLots']}"],
@@ -172,6 +189,18 @@ def trading_tables(sample=None, receipts=None, traders=None, summary=None):
                  + (f"Пустые полки оценены по выборке после t{summary['sampleStart']}, время суммируется по полкам."
                     if 'sampleStart' in summary else 'Выборка пустых полок отсутствует или неполна.')))
     if receipts and receipts['links']:
+        pairs=receipts['links']
+        handed=sum(p['collected'] for p in pairs)
+        paid=sum(p['units'] for p in pairs)
+        available=handed and all(p.get('waitUnitTicks') is not None for p in pairs)
+        mean=round(sum(p['waitUnitTicks'] for p in pairs)/handed,2) if available else '—'
+        oldest=max((p['oldest'] for p in pairs if p.get('oldest') is not None),default='—')
+        longest=max((p['longestWait'] for p in pairs if p.get('longestWait') is not None),default='—')
+        sections.append(dict(title='Получение покупок в лавках',headers=['Показатель','Значение'],
+            rows=[['Получено единиц, %',round(100*handed/paid,2) if paid else '—'],
+                  ['Среднее ожидание единицы / максимум, тики',f'{mean} / {longest}'],
+                  ['Осталось получить / возраст старейшего чека',f'{paid-handed} / {oldest}']],
+            note='Возраст при выдаче берётся из событий оплаты и получения. Остатки учтены отдельно.'))
         sections.append(dict(title='Торговля между предпринимателями',
             headers=['От №','К №','Товар','Оплаты','Куплено','Выдано','Закрыто чеков','Монеты'],
             rows=[[r['seller'],r['buyer'],r['item'],r['purchases'],r['units'],r['collected'],r['fulfilled'],

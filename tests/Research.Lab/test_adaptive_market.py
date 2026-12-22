@@ -64,6 +64,22 @@ class AdaptiveMarketTests(unittest.TestCase):
         self.assertEqual((1,1,420,3),tuple(totals()[k] for k in ('fulfilled','purchases','minor','collected')))
         self.assertFalse(receipts.pending)
 
+    def test_partial_wait_is_weighted_by_actual_units(self):
+        receipts=Receipts()
+        def add(kind,tick,units):
+            receipts.observe(dict(type=kind,tick=tick,entityId=23,itemId='plank',quantity=units,
+                                  amountMinor=420,reasonCode='8'),{'8':1},2)
+        add('ShopPurchase',100,4)
+        add('GoodsCollected',106,1)
+        add('GoodsCollected',110,2)
+        r=receipts.report({1:'woodworking',2:'dairy'},125)
+        p=r['links'][0]
+        self.assertEqual((26,10,1,25),tuple(p[k] for k in ('waitUnitTicks','longestWait','remaining','oldest')))
+        self.assertEqual(75,dict(trading_tables(receipts=r)[0]['rows'])['Получено единиц, %'])
+        add('GoodsCollected',130,1)
+        p=receipts.report({},130)['links'][0]
+        self.assertEqual((56,30,0,None),tuple(p[k] for k in ('waitUnitTicks','longestWait','remaining','oldest')))
+
     def test_shelf_exposure_requires_an_observed_window(self):
         receipts=Receipts().report({})
         result=market_summary(receipts,0,{})

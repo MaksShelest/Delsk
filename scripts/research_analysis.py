@@ -700,6 +700,7 @@ def economic_package(s, stream, progress=lambda stage: None):
         # Строка на фактическую выборку графика. Ни команды, ни события из recentEvents не входят.
         last_sample = initial = None
         objects = []
+        windows={}
         def samples():
             nonlocal last_sample, initial
             for record in s.rows('economy-samples.jsonl'):
@@ -707,6 +708,18 @@ def economic_package(s, stream, progress=lambda stage: None):
                 if type(last_sample) is int:
                     objects.append(dict(objectsTick=last_sample,**{k:record.get(k) for k in (
                         'productionBuildings','activeProductions','existingBuildings','vehicles','population')}))
+                if type(last_sample) is int:
+                    # Последняя полная выборка за каждые 300 тиков, также в архиве паузы.
+                    traders=(record.get('trading') or {}).get('enterprise') or []
+                    if traders:
+                        windows[max(0,last_sample-1)//300]=dict(tick=last_sample,
+                            shops=sum(x['open']>0 for x in traders),stocked=sum(x['stocked']>0 for x in traders),
+                            positions=sum(x['open'] for x in traders),regular=sum(x['regular'] for x in traders),
+                            pending=sum(x['stats']['pendingUnits'] for x in traders),
+                            oldest=max(x['stats']['oldest'] for x in traders),
+                            longest=max(x['since'] for x in traders),
+                            reviews=sum(x['stats']['reviews'] for x in traders),
+                            recovered=sum(x['stats']['recovered'] for x in traders))
                 if last_sample==0:
                     initial = record.get('treasuryBalanceMinor')
                 yield {k:v for k,v in record.items() if k != 'recentEvents'}
@@ -723,9 +736,11 @@ def economic_package(s, stream, progress=lambda stage: None):
         if analysis.get('trading'):
             table('market-snapshot', [analysis['trading']])
             if ops:=analysis['trading'].get('enterprise'):
+                table('enterprise-history',windows.values())
                 table('enterprise',[dict(tick=analysis['trading']['tick'],**{k:v for k,v in x.items()
                       if k not in ('stats','supply')},**x['stats']) for x in ops])
-                table('provision',[dict(actor=x['actor'],**supply) for x in ops for supply in x['supply']])
+                table('provision',[dict(actor=x['actor'],**supply) for x in ops for supply in x['supply']],
+                      ['actor','tick','line','item','stock','kits','cycle','runsOut','lead','incoming','elsewhere','room','outputIn','target'])
             if haul:=analysis['trading'].get('ownerHaul'):
                 table('owner-haul', [dict(tick=analysis['trading']['tick'],**haul)])
             if adaptive:=analysis['trading'].get('adaptive'):
@@ -734,7 +749,8 @@ def economic_package(s, stream, progress=lambda stage: None):
             if overview := sectors.get('marketSummary'):
                 table('market-summary', [overview])
             if receipts := sectors.get('receipts'):
-                table('market-pairs', receipts['links'], ['seller','buyer','item','source','destination','purchases','units','minor','collected','fulfilled'])
+                table('market-pairs', receipts['links'], ['seller','buyer','item','source','destination','purchases','units','minor','collected','fulfilled',
+                      'waitUnitTicks','longestWait','remaining','oldest'])
             table('industries', sectors['rows'])
             table('industry-owners', sectors['owners'])
             table('industry-links', sectors['links'], ['seller','buyer','paidMinor'])
@@ -742,8 +758,9 @@ def economic_package(s, stream, progress=lambda stage: None):
                 if traders := market.get('traders'):
                     if any(t.get('operations') for t in traders):
                         for name,key in [('enterprise-events','examples'),('enterprise-stalls','stalls'),('assortment','evidence')]:
-                            table(name,[dict(actor=t['actor'],**x) for t in traders if t.get('operations')
-                                        for x in t['operations'][key]])
+                            rows=[dict(actor=t['actor'],**x) for t in traders if t.get('operations')
+                                  for x in t['operations'][key]]
+                            table(name,rows,None if rows else ['actor','item'])
                     table('market-trials', [dict(actor=t['actor'], style=t['style'], **t['stats']) for t in traders])
                     table('market-history', [dict(actor=t['actor'], **h) for t in traders for h in t['history']])
                 table('market-decisions', market.get('counts') or [], ['actor','goal','item','stage','count'])

@@ -449,4 +449,71 @@ public sealed class EnterpriseTests
         Assert.True(m.Avoid(key,100+first));
         Assert.False(m.Avoid(key,1000));
     }
+
+    [Fact]
+    public void DiscoveryGeneratesPhysicalTrialWithoutHistory()
+    {
+        var s=Mill();
+        var a=Agent();
+        var l=View(s,a).Lines.Single();
+        Industry17Tests.Import(s,l.Output.Id,"plank",6);
+        var original=View(s,a);
+        // В этой развилке у продавца нет конкурирующей заявки столицы.
+        var b=new Business(original.O with {CapitalOffers=[],ProvincialProgram=null},original.Settings,a.Memory);
+        var options=new Options(b,null);
+        Assert.Empty(a.Memory.Enterprise!.Evidence);
+        Assert.Empty(a.Memory.Market!.History);
+        Assortment.Generate(b,options);
+        var plan=Assert.Single(options.Candidates,x=>x.Goal=="Trial" && x.Details.Item=="plank");
+        Assert.Equal("Explore",plan.Details.Constraint);
+        b.Memory.Market!.Selected(b,plan);
+        foreach (var step in plan.Steps)
+        {
+            Step(s,step);
+            Idle(s);
+            a.Memory.Observe(s.Engine.ObserveController(a.Actor,true));
+        }
+        var offer=Assert.Single(s.Engine.RetailOf(a.Actor)!.Offers,x=>x.Seller==1 && x.Shelf.Item=="plank");
+        Assert.Equal(plan.Steps[^1].Quantity,offer.Units);
+        Assert.Equal(1,b.Memory.Market.Stats.Started);
+    }
+
+    [Fact]
+    public void SoldOutLossJustifiesChangingLotInsteadOfCuttingPrice()
+    {
+        var row=new MarketEvidence("wood"){At=100,Misses=1,LastLot=1,Sold=1,Price=100,Profit=-15};
+        Assert.Equal("LargerLot",row.Rationale(1100,90,0,1,0,800,700));
+        row.Misses=5;
+        Assert.Null(row.Rationale(1100,100,0,1,0,800,700));
+    }
+
+    [Fact]
+    public void PaidPickupCountsAsProgressOnlyWhenGoodsActuallyLeaveTheSeller()
+    {
+        var s=Blocked(true);
+        var a=Agent();
+        var b=View(s,a);
+        var ops=a.Memory.Enterprise!;
+        ops.Observe(b.O,b.Memory);
+        Assert.Equal(1,ops.Stats.Pending);
+        ops.Since=900;
+        ops.Begin(b);
+        var options=new Options(b,null);
+        Provision.Collect(b,options);
+        var (plan,_)=options.Select(b.Tick+5);
+        Assert.Equal("CollectPaid",plan.Goal);
+        Assert.Equal(0,ops.Stats.Recovered);
+        foreach (var step in plan.Steps)
+        {
+            Step(s,step);
+            Idle(s);
+            ops.Observe(s.Engine.ObserveController(a.Actor,true),b.Memory);
+            if (ops.Stats.Pending==0) break;
+            Assert.Equal(0,ops.Stats.Recovered);
+        }
+        Assert.Equal(1,ops.Stats.Collected);
+        Assert.Equal(1,ops.Stats.Recovered);
+        Assert.Equal(0,ops.Since);
+        Assert.Contains(ops.Examples,x=>x.Event=="Progress");
+    }
 }
