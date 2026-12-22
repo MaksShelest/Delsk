@@ -59,7 +59,10 @@ class PartitionsTests(unittest.TestCase):
             self.assertTrue(models.matches('Simulation.Tests.' + cls), cls)
         industry = {p for p in old if p.name == '-industry17'}
         self.assertEqual([p.include for p in industry], [('Simulation.Tests.Industry17Tests',)])
-        self.assertEqual(len(old - industry), 10)
+        city = {p for p in old if p.name == '-city'}
+        self.assertEqual([p.include for p in city], [tuple('Simulation.Tests.' + name for name in
+            ('LivingCityTests', 'CityMovementTests', 'IncomeTaxTests', 'SellerChoiceTests'))])
+        self.assertEqual(len(old - industry - city), 10)
         self.assertEqual([p.include for p in old if p.name == '-production-flow'], [('Simulation.Tests.ProductionFlowTests','Simulation.Tests.FreeTradeTests')])
 
     def test_all_actual_theory_rows_count_and_bad_result_is_rejected(self):

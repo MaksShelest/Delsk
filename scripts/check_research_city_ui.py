@@ -124,7 +124,24 @@ def check(page, lab, out, live):
     assert page.is_checked('#support-all') and page.input_value('#advanced-price')=='2500'
     page.uncheck('#support-all')
     page.select_option('#city-profile','real-economy-v1-11')
-    assert plan()['economy']=='real-economy-v1-11'
+    assert plan()['economy']=='real-economy-v1-11' and 'movementSpeedMultiplier' not in plan()
+    page.select_option('#city-profile','real-economy-v1-12')
+    page.click('#city-motion summary')
+    page.select_option('#city-speed','1.10')
+    assert plan()['economy']=='real-economy-v1-12' and plan()['movementSpeedMultiplier']==1.1
+    assert page.evaluate('()=>setCityForm(buildCityPlan())')
+    assert page.input_value('#city-speed')=='1.10'
+    original=plan()
+    for arm in 'ABCD':
+        path=Path(__file__).resolve().parents[1]/f'docs/research/e6-7-3/plans/{arm}.json'
+        page.set_input_files('#city-import',path)
+        page.wait_for_function("() => !document.getElementById('city-import').value")
+        assert 'Загружен' in page.text_content('#city-import-status'),page.text_content('#city-import-status')
+        expected=json.loads(path.read_bytes())
+        assert plan()==dict(expected,id='city-economy')
+    page.evaluate('(p)=>setCityForm(p)',original)
+    page.select_option('#city-speed','')
+    page.select_option('#city-profile','real-economy-v1-11')
     assert page.locator('#industry-list input:checked').count()==6
     assert page.locator('#industry-list input:disabled').count()==2
     page.select_option('#city-profile','real-economy-v1-9')
@@ -165,7 +182,7 @@ def check(page, lab, out, live):
     page.evaluate('()=>newCity()')
     fresh()
     assert page.locator('#city-profile option:not([hidden])').evaluate_all('opts=>opts.map(o=>o.value)')==[
-        CURRENT, 'real-economy-v1-11', 'real-economy-v1-9','real-economy-v1-8','real-economy-v1-7','real-economy-v1-6','real-economy-v1-5','real-economy-v1-4','real-economy-v1-3','real-economy-v1-2','real-economy-v1-1','real-economy-v1','ordinary-current','custom']
+        CURRENT, 'real-economy-v1-12', 'real-economy-v1-11', 'real-economy-v1-9','real-economy-v1-8','real-economy-v1-7','real-economy-v1-6','real-economy-v1-5','real-economy-v1-4','real-economy-v1-3','real-economy-v1-2','real-economy-v1-1','real-economy-v1','ordinary-current','custom']
     assert page.locator('#extra-profiles details').count()==3
     assert page.locator('#extra-profiles details[open]').count()==0
     assert 'Лесной край' in page.text_content('#extra-profiles')

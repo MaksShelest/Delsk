@@ -1,5 +1,9 @@
 # Тестирование Delsk
 
+## Экономика 1.12 и время пути
+
+[Протокол E6.7.3](research/e6-7-3/REPRODUCE.md) содержит состав проверок, отказы и воспроизведение. Часть -city включает CityMovementTests, IncomeTaxTests, SellerChoiceTests и LivingCityTests. Отдельно проверяются [экспорты](../tests/Research.Lab/test_households.py), импорт в Chromium, совпадение исходных назначений и восстановление D42. Для проверки планов на 60 000 без симуляции после сборки Release выполнить python3 -B docs/research/e6-7-3/tools/validate_plans.py.
+
 ## Предприятие V8
 
 [EnterpriseTests](../tests/Simulation.Tests/EnterpriseTests.cs) проверяет полный выход с чеком, физическую выдачу после смены плана, комплектность входа, повтор опыта, ротацию, перевозку двух товаров и сохранение контроллера. [Методика E6.7.2](research/e6-7-2/README.md) отделяет эти сценарии от парных миров. Проверка готовых агрегатов без тиков — `python3 docs/research/e6-7-2/tools/summary.py --check`. Файлы resume.py, archives.py и ablation.py запускают дополнительные тики.

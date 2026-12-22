@@ -308,7 +308,8 @@ try
         File.WriteAllText(Path.Combine(directory, "resolved-settings.json"), JsonSerializer.Serialize(new
         {
             definition.Seed, Horizon = target, definition.StartingSpecializationRoster, definition.Population,
-            definition.Labor, Economy = economics, Controllers = applied.Select(c => new
+            definition.Labor, MovementSpeedMultiplier = (definition.Economy?.Movement?.Percent??100)/100m,
+            Economy = economics, Controllers = applied.Select(c => new
             {
                 c.Kind, c.Version, State = JsonSerializer.Deserialize<JsonElement>(c.StateJson)
             })

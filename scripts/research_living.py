@@ -41,7 +41,7 @@ def ratio(a, b):
     return a/b if b else None
 
 
-def augment(data, source):
+def augment(data, source, diag=None):
     """Финансы и накопления берутся с последней границы, изменения из потоков."""
     if data['startTick'] != 0 or not all(isinstance(w.get('living'), dict) for w in source):
         return data
@@ -61,6 +61,12 @@ def augment(data, source):
                     payloadPct=ratio(100*r['volumeTicks'], r['capacityTicks']),
                     speed=ratio(sum(route.values()), r['activeVehicleTicks']), oldRoadDistance=route.get('OldRoad', 0))
 
+    cities={c['tick']:c['city'] for c in (diag or {}).get('community') or []}
+    taxes=Counter()
+    for p in (diag or {}).get('payments') or []:
+        if p['reason'].startswith('ResidentIncomeTax:') and p['from']=='WagesSink' and p['to']=='Treasury':
+            taxes[p['start']]+=p['minor']
+    withheld=0
     for window, output in zip(source, data['windows']):
         row = window['living']
         if (not isinstance(row['cityDemand'], bool) or type(row['maxWaitingTicks']) is not int or row['maxWaitingTicks'] < 0
@@ -87,11 +93,27 @@ def augment(data, source):
             facts.update(publicIncomeMinor=public, expiredMinor=expired)
         elif public is not None or expired is not None:
             raise ValueError('Нет измерения общественной занятости')
-        if row['cityDemand'] and (row['earnedMinor'] != payroll + (public or 0)
+        withheld+=sum(taxes[t] for t in range(window['startTick'],window['endTick'],100))
+        city=cities.get(window['endTick']) or {}
+        a=(city.get('data') or {}).get('living') or {}
+        extra=a.get('extraPortions',0)
+        if a:
+            if (city['income']!=payroll+(public or 0) or sum(a['units'])!=row['residentConsumed']
+                    or sum(a['portions'])!=row['residentConsumed']+extra or sum(a['cost'])!=row['residentPaidMinor']
+                    or sum(city['data']['wallet'])+a['reserve']!=row['budgetMinor']
+                    or a['savings']!=row['incomeOutsideBudgetMinor']):
+                raise ValueError('Не сходятся порции или сбережения')
+            output.update(withheldMinor=withheld,extraPortions=extra)
+            facts.update(withheldMinor=withheld,extraPortions=extra,foodNeed=a['foodNeed'],
+                         foodPrivate=sum(a['covered'][:3]),foodPublic=sum(a['public'][:3]),
+                         foodMissed=sum(city['data']['unmet'][:3]),foodOpen=sum(city['data']['demand'][:3]))
+            if facts['foodNeed']!=facts['foodPrivate']+facts['foodPublic']+facts['foodMissed']+facts['foodOpen']:
+                raise ValueError('Не сходятся пищевые порции')
+        if row['cityDemand'] and (row['earnedMinor']+withheld != payroll + (public or 0)
                 or row['earnedMinor'] != row['residentPaidMinor'] + row['wageBalanceMinor']
                 or row['fundedMinor'] + row['incomeOutsideBudgetMinor'] > row['earnedMinor']
                 or row['fundedMinor'] != row['residentPaidMinor'] + row['budgetMinor'] + (expired or 0)
-                or row['need'] != row['residentConsumed'] + row['aidConsumed'] + row['unmet'] + row['missed']
+                or row['need'] != row['residentConsumed'] + row['aidConsumed'] + row['unmet'] + row['missed'] + extra
                 or row['aidPurchased'] != row['aidConsumed'] + row['reserve']):
             raise ValueError('Не сходятся доходы или продовольствие')
         channel = Counter()
@@ -141,6 +163,8 @@ def augment(data, source):
                  foodPct=ratio(100*(final['residentConsumed']+final['aidConsumed']), final['need']),
                  localSharePct=ratio(100*city, sold), businessSharePct=ratio(100*facts['internalSalesMinor'], sold),
                  tradingPairs=len(pairs), sellerHhi=ratio(sum(a*a for a in sellers.values()), sum(sellers.values())**2))
+    if 'foodNeed' in facts:
+        facts['foodPct']=ratio(100*(facts['foodPrivate']+facts['foodPublic']), facts['foodNeed'])
     data['living'] = dict(cityDemand=final['cityDemand'], distance=distance, travel=travel, staffTicks=staff, pairsMinor=pairs,
                           shortage=shortage, revenue=revenue, sold=units, intervals=intervals)
     return data
@@ -162,11 +186,12 @@ def tables(data, add, money, value):
         [values('initialMinor','externalInMinor','externalOutMinor','moneyMinor','errorMinor','activeCashMinor','treasuryMinor')])
     if view['cityDemand']:
         add('Бюджет жителей', 'В монетах. Доступно для покупок — неистраченная часть направленных в местный оборот зарплат. Новые начисления ожидают распределения в начале следующего периода. Вне бюджета показана сумма, отложенная на прошлых распределениях.',
-            ['Выдано зарплат','Направлено на покупки','Потрачено','Доступно','Вне бюджета','Новые начисления','На счёте зарплат'],
+            ['Чистый доход','Направлено на покупки','Потрачено','Доступно','Вне бюджета','Новые начисления','На счёте зарплат'],
             [values('earnedMinor','fundedMinor','residentPaidMinor','budgetMinor','incomeOutsideBudgetMinor','pendingIncomeMinor','wageBalanceMinor')])
         add('Питание и социальная помощь', 'Съеденные порции и пропуски за всё время. Остатки запаса и потребности — на конец. Объём запаса в потребление не входит.',
             ['Потребность','Куплено жителями для питания','Выдано помощи','В запасе','Пропущено','Открыто','Покрыто, %','Бюджет помощи, мон.'],
-            [values('need','residentConsumed','aidConsumed','reserve','missed','unmet','foodPct','aidBudgetMinor')])
+            [values('foodNeed','foodPrivate','foodPublic','reserve','foodMissed','foodOpen','foodPct','aidBudgetMinor')
+             if 'foodNeed' in t else values('need','residentConsumed','aidConsumed','reserve','missed','unmet','foodPct','aidBudgetMinor')])
     add('Связи предприятий', 'Пары направленные. Концентрация — сумма квадратов долей продавцов в обороте между предприятиями. Разница с импортом не учитывает перевозку и считается только при доступном количестве.',
         ['Заявки на покупку','Из них автоматических','Торговые пары','Концентрация','Сравнимых покупок','Импорт минус местная цена, мон.'],
         [values('buyOrders','reordered','tradingPairs','sellerHhi','comparablePurchases','localSavingMinor')])

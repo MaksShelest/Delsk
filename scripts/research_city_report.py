@@ -194,6 +194,10 @@ def report(folder):
     series, broken = samples(folder)
     from research_trading import snapshot, trading_tables
     trading = snapshot(series[-1] if series else None)
+    from research_households import describe
+    rules=(optional('scenario.json').get('economy') or {}).get('movement') or {}
+    households=describe(optional('resolved-settings.json'),series[-1] if series else {},verified,
+                        speed=rules.get('movementPercent',100)/100)
     commerce, commercial = {}, []
     if (folder/'commerce.jsonl').is_file() and not (folder/'commerce.jsonl').is_symlink():
         from research_commerce import project, summarize, tables as commerce_tables
@@ -219,7 +223,7 @@ def report(folder):
     elif metrics['kind'] == 'treasury':
         limitations.append(metrics['note'])
         limitations.append('Колонка participant_cash_minor — баланс личного счёта первого участника. Источник его решений задан планом.')
-        limitations.append('Колонка wages_minor — выплаченные зарплаты до расходования дохода жителями. Баланс WagesSink уже уменьшен на покупки жителей.')
+        limitations.append('Колонка wages_minor — выплаченные зарплаты до расходования дохода жителями. Баланс WagesSink уменьшен на покупки жителей и удержанный подоходный налог.')
     if treasury is None:
         limitations.append('Баланс счёта казны в итоговом снимке не найден.')
     if municipal is not None and treasury is not None and municipal != treasury:
@@ -238,7 +242,7 @@ def report(folder):
     commit = verified_attempt_commit(passport, manifest)
     return dict(
         complete=status == 'succeeded', status=status, failure=summary.get('failure'),
-        community=verified.get('community'), measurements=snapshot_detail(verified,
+        cityEconomy=households,community=verified.get('community'), measurements=snapshot_detail(verified,
             series[0].get('treasuryBalanceMinor') if series and series[0].get('tick')==0 else None),
         industryState='ready' if production else 'inconsistent' if verified.get('industrial') else 'missing',
         health=health, transport=verified.get('transport'),

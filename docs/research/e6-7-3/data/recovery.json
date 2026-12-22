@@ -1,0 +1,17 @@
+{
+  "D42": {
+    "start": 5000,
+    "tick": 6000,
+    "stateHash": "19f7b3d1adaa68e000139190d709c934566c1125b6405ba5bfa6f0ae49e30d76",
+    "controllerStateHash": "81467a3073e5126648e19d4a09e2db15ffc7461ebfaee34fc85a20ba71bdb1e2",
+    "identical": [
+      "commands.jsonl",
+      "ledger.jsonl",
+      "events.jsonl",
+      "commerce.jsonl"
+    ],
+    "ownerHaul": true,
+    "community": true,
+    "payments": true
+  }
+}

@@ -45,7 +45,7 @@ public sealed partial class SimulationEngine
             var heading=new Cell(v.FacingX,v.FacingZ);
             if(t.Steering is {TurnQuanta:>0} s)
             {var end=BearingVector(s.TurnFrom+s.TurnDelta);heading=new(Math.Sign(end.X),Math.Sign(end.Z));time=checked((s.TurnQuanta-s.TurnQuantum)*(long)MotionTimeScale/10);}
-            time=checked(time+VehicleControlRules.PathTurnQuanta(t.Path.Skip(t.Index).ToArray(),c=>RoadLevel(c)>0,c=>RoadBodySpeed(c,c,v),heading)*MotionTimeScale/10);
+            time=checked(time+VehicleControlRules.PathTurnQuanta(t.Path.Skip(t.Index).ToArray(),c=>RoadLevel(c)>0,c=>RoadBodySpeed(c,c,v),heading,Movement.Percent)*MotionTimeScale/10);
         }
         for(int n=t.Index;n<t.Path.Length-1;n++)
         {
@@ -123,7 +123,7 @@ public sealed partial class SimulationEngine
                 !_bypasses.Any(b=>b.Closing && b.Path.Skip(1).SkipLast(1).Contains(c) && c!=source && !b.Users.Contains(v.Id));
         }
         int Cost(Cell c)=>RoadLevel(c)>0?80/SurfaceLimit(c)+1:12;
-        var path=UsesAcceleratedMovement?RouteSearch.FindOriented(source,target,Allow,(a,b)=>Movement.EdgeTime(RoadBodySpeed(a,b,v)),c=>MayTurn(v,c),new(v.FacingX,v.FacingZ),UsesFreeVehicleControl?(c,old,direction)=>old!=new Cell(0,0)&&old!=direction?VehicleControlRules.TurnQuanta(RoadBodySpeed(c,c,v),RoadLevel(c)>0,direction.X==-old.X&&direction.Z==-old.Z)*MotionTimeScale/10:0:null):FindRoadPath(source,target,Allow,Cost);
+        var path=UsesAcceleratedMovement?RouteSearch.FindOriented(source,target,Allow,(a,b)=>Movement.EdgeTime(RoadBodySpeed(a,b,v)),c=>MayTurn(v,c),new(v.FacingX,v.FacingZ),UsesFreeVehicleControl?(c,old,direction)=>old!=new Cell(0,0)&&old!=direction?VehicleControlRules.TurnQuanta(RoadBodySpeed(c,c,v),RoadLevel(c)>0,direction.X==-old.X&&direction.Z==-old.Z,Movement.Percent)*MotionTimeScale/10:0:null):FindRoadPath(source,target,Allow,Cost);
         if(path.Length==0)throw new RuleViolation("NoSafeVehiclePath");
         return path;
     }

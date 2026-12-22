@@ -80,8 +80,8 @@ def inspect(folder, out, *, kind=None, participants=None):
     assert all(c['city']['error']==0 for c in d['community'])
     t = d['community'][-1]['city']
     wallet = t['data']
-    assert sum(wallet['wallet'])+wallet['expired']+t['paid']==t['funded']
-    assert city['SalesTax']==t['tax']
+    assert sum(wallet['wallet'])+wallet['expired']+t['paid']+wallet.get('living',{}).get('reserve',0)==t['funded']
+    assert city['SalesTax']+city['ResidentIncomeTax']+city['EnterpriseIncomeTax']==t['tax']
     assert paid.total()==sum(x['salesMinor'] for x in sectors)+sum(stats['otherSales'].values())
     assert snap['imports']==payments['ImportPurchase'] and snap['turnover']==paid['ShopPurchase']
     assert snap['collected']==sum(x['collected'] for x in trade['links'])
@@ -178,7 +178,7 @@ def inspect(folder, out, *, kind=None, participants=None):
         local=counts['buyerLocalMinor'],units=snap['collected']+counts['delivered'],shelfOrders=snap['purchases'],
         shelfUnits=snap['collected'],opened=shelf['opened'],stocked=shelf['stocked'],emptyPct=shelf.get('emptyPct'),
         between=pairs.total(),interMinor=inter,interUnits=volume,interPairs=len(pairs),repeated=sum(v>1 for v in pairs.values()),
-        items=sorted(items),food=food,requested=food+sum(wallet['unmet'][:3])+sum(wallet['demand'][:3]),
+        items=sorted(items),food=food,requested=food+wallet.get('living',{}).get('extraPortions',0)+sum(wallet['unmet'][:3])+sum(wallet['demand'][:3]),
         residents=t['paid'],private=goods('ResidentPurchase'),treasury=t['treasury'],rejections=summary['controllerRejections'],rejected=refusals)
     def ms(phase):
         return progress['phases'][phase]['milliseconds']/progress['tick']

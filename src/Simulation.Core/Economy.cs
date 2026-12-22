@@ -51,6 +51,7 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
 {
     internal IndustrialRules? Industry {get;set;}
     internal long Treasury {get;set;}
+    internal long WageTax {get;private set;}
     internal long CollectedTax {get;private set;}
     public Dictionary<long, MoneyAccount> Accounts { get; } = [];
     public Dictionary<long, Inventory> Inventories { get; } = [];
@@ -72,7 +73,12 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
         foreach (var row in rows)
         {
             _ledger.Add(row);
-            if(row.Reason=="SalesTax")CollectedTax=checked(CollectedTax+row.AmountMinor);
+            if(row.Reason is "SalesTax" or "EnterpriseIncomeTax")CollectedTax=checked(CollectedTax+row.AmountMinor);
+            else if(row.Reason?.StartsWith("ResidentIncomeTax:",StringComparison.Ordinal)==true)
+            {
+                WageTax=checked(WageTax+row.AmountMinor);
+                CollectedTax=checked(CollectedTax+row.AmountMinor);
+            }
             if (row.Reason is null) continue;
             if (!_byReason.TryGetValue(row.Reason,out var group)) _byReason.Add(row.Reason,group = []);
             group.Add(row);
@@ -100,7 +106,7 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
         }
         return Get(id);
     }
-    internal void RestoreLedger(IEnumerable<LedgerEntry> rows) { CollectedTax=0; _ledger.Clear(); _statements.Clear(); _indexed = 0; _byReason.Clear(); AppendLedger(rows); }
+    internal void RestoreLedger(IEnumerable<LedgerEntry> rows) { WageTax=0; CollectedTax=0; _ledger.Clear(); _statements.Clear(); _indexed = 0; _byReason.Clear(); AppendLedger(rows); }
     public long InitialMoney { get; set; }
     public long ExternalIn { get; private set; }
     public long ExternalOut { get; private set; }
@@ -231,6 +237,7 @@ internal sealed class EconomyTransaction
         a.Balance = checked(a.Balance + amount);
         ExternalInAfter = checked(ExternalInAfter + amount);
         LedgerChanges.Add(new(_tick, 0, id, amount, reason));
+        Withhold(a,amount,reason);
     }
     public void DebitExternal(long id, long amount, string reason)
     {
@@ -266,15 +273,41 @@ internal sealed class EconomyTransaction
         credit.Balance = checked(credit.Balance + amount);
         LedgerChanges.Add(new(_tick, from, to, amount, reason));
         // Обе проводки и дробная часть живут в копиях счетов до Commit.
-        if(_store.Industry is {} rules && Taxable(reason))
-        {
-            var (tax,carry)=rules.TaxOn(amount,credit.TaxCarry);
-            credit.TaxCarry=carry;
-            if(tax>0)Pay(to,_store.Treasury,tax,"SalesTax");
-        }
+        Withhold(credit,amount,reason);
     }
-    internal static bool Taxable(string reason)=>reason is "ShopPurchase" or "CapitalSettlement" or "ResidentPurchase"
-        or "ProvincialOutputPurchase" or "DeliveryPayment" or "PickupPayment";
+    private void Withhold(MoneyAccount credit,long amount,string reason)
+    {
+        if(_store.Industry is not {} rules)return;
+        string taxReason;
+        int rate;
+        if(credit.Kind=="Participant" && Taxable(reason,rules))
+        {
+            taxReason=rules.City==null?"SalesTax":"EnterpriseIncomeTax";
+            rate=rules.CommercialRate;
+        }
+        else if(rules.City is {} city && credit.Kind=="WagesSink" && Earnings(reason) is {} source)
+        {
+            taxReason="ResidentIncomeTax:"+source;
+            rate=city.IncomeTax;
+        }
+        else return;
+        var (tax,carry)=IndustrialRules.Withhold(amount,rate,credit.TaxCarry);
+        credit.TaxCarry=carry;
+        if(tax>0)Pay(credit.Id,_store.Treasury,tax,taxReason);
+    }
+    internal static string? Earnings(string reason)=>reason switch
+    {
+        "RemotePay"=>"Remote",
+        "OfficePay" or "UtilityPay" or "SocialPay"=>"Municipal",
+        "Wages" or "LogisticsWages" or "RoadWages" or "EquipmentTravelWages" or "HandlingWages"=>"Private",
+        _ when reason.StartsWith("ServiceDriverWages:",StringComparison.Ordinal)=>"Private",
+        _=>null
+    };
+    internal static bool Taxable(string reason,IndustrialRules rules)=>reason is "ShopPurchase" or "CapitalSettlement"
+        or "ResidentPurchase" or "ProvincialOutputPurchase" or "DeliveryPayment" or "PickupPayment"
+        || rules.City!=null && (reason is "MunicipalFood" or "RoadOrderReward"
+            || reason.StartsWith("ServicePayment:",StringComparison.Ordinal)
+            || reason.StartsWith("RoadRevenue:",StringComparison.Ordinal));
     public void AddStock(long id, string item, long quantity)
     {
         long volume = Volume(item, quantity); var inv = Inventory(id);

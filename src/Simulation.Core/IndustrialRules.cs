@@ -17,7 +17,9 @@ public sealed record IndustrialRules(
     int PartsBuy=90, int PartsSell=125, int TechBuy=90, int TechSell=120,
     int ShopPaybackTicks=5000, int LogisticsPercent=4, bool Packaging=true, bool PilotFactories=false,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    bool Automation=false)
+    bool Automation=false,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    LivingCityRules? City=null)
 {
     public (int Bid,int Ask) Terms(string item)=>item switch
     {
@@ -41,9 +43,12 @@ public sealed record IndustrialRules(
         if(level>2)yield return new("lubricant",level-2);
         if(level>3)yield return new("spare",level-3);
     }
-    public (long Tax,int Carry) TaxOn(long amount,int carry=0)
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int CommercialRate=>City?.EnterpriseTax??SalesTax;
+    public (long Tax,int Carry) TaxOn(long amount,int carry=0)=>Withhold(amount,CommercialRate,carry);
+    internal static (long Tax,int Carry) Withhold(long amount,int percent,int carry)
     {
-        Int128 sum=(Int128)amount*SalesTax+carry;
+        Int128 sum=(Int128)amount*percent+carry;
         return (checked((long)(sum/100)),(int)(sum%100));
     }
     public long[] Split(long population)
@@ -56,6 +61,7 @@ public sealed record IndustrialRules(
     }
     public void Validate(EconomicRules rules)
     {
+        City?.Validate(this,rules.CityDemand);
         int[] percentages=[RemotePercent,OfficePercent,UtilityPercent,SocialPercent,SalesTax,CityPurchases,
             Bread,Dairy,Pastry,Furniture,Electronics,FoodOrders,MaterialOrders,EquipmentOrders,LogisticsPercent];
         int[] rates=[RemoteRate,OfficeRate,UtilityRate,SocialRate,AidPerThousand,ReserveMinor];

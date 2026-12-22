@@ -8,18 +8,19 @@ public sealed record VehicleControlRules(int Version=1,int ExitHoldQuanta=5,int 
     public static VehicleControlRules I2 {get;}=new();
     public void Validate()
     {if(this!=I2)throw new ArgumentException("Unsupported vehicle control profile");}
-    public static int TurnQuanta(int nominalSpeed,bool road,bool reverse)
+    public static int TurnQuanta(int nominalSpeed,bool road,bool reverse,int percent=100)
     {
         int length=road?reverse?640:320:0;
-        return Math.Max(reverse?4:2,(length*800*10+60*nominalSpeed*1000-1)/(60*nominalSpeed*1000));
+        long rate=60L*nominalSpeed*percent*10;
+        return Math.Max(reverse?4:2,(int)((length*800L*10+rate-1)/rate));
     }
-    public static long PathTurnQuanta(IReadOnlyList<Cell> path,Func<Cell,bool> road,Func<Cell,int> speed,Cell? initial=null)
+    public static long PathTurnQuanta(IReadOnlyList<Cell> path,Func<Cell,bool> road,Func<Cell,int> speed,Cell? initial=null,int percent=100)
     {
         long total=0;var previous=initial??(path.Count>1?new(path[1].X-path[0].X,path[1].Z-path[0].Z):new Cell(0,0));
         for(int n=0;n<path.Count-1;n++)
         {
             var direction=new Cell(path[n+1].X-path[n].X,path[n+1].Z-path[n].Z);
-            if(previous!=new Cell(0,0)&&previous!=direction)total=checked(total+TurnQuanta(speed(path[n]),road(path[n]),direction.X==-previous.X&&direction.Z==-previous.Z));
+            if(previous!=new Cell(0,0)&&previous!=direction)total=checked(total+TurnQuanta(speed(path[n]),road(path[n]),direction.X==-previous.X&&direction.Z==-previous.Z,percent));
             previous=direction;
         }
         return total;
@@ -195,7 +196,7 @@ public sealed partial class SimulationEngine
             if(x==body.FacingX&&z==body.FacingZ)return false;
             int delta=NormalizeBearing(Bearing(x,z)-steering.Bearing);if(delta>=8000)delta-=16000;
             int speed=RoadBodySpeed(VehicleCargo(body).Position,VehicleCargo(body).Position,body);
-            int quanta=VehicleControlRules.TurnQuanta(speed,RoadLevel(VehicleCargo(body).Position)>0,Math.Abs(delta)==8000);
+            int quanta=VehicleControlRules.TurnQuanta(speed,RoadLevel(VehicleCargo(body).Position)>0,Math.Abs(delta)==8000,Movement.Percent);
             steering=steering with{TurnFrom=steering.Bearing,TurnDelta=delta,TurnQuantum=0,TurnQuanta=quanta,StartLaneX=steering.LaneX,StartLaneZ=steering.LaneZ};
             bool found=false;
             // Wide machinery can make a small, checked arc away from an adjacent wall.
@@ -237,7 +238,8 @@ public sealed partial class SimulationEngine
         var t=Traffic(body.Id);var steering=Steering(body,t);var at=VehicleCargo(body).Position;
         int radius=SteeringRadius(body,at);
         int tx=-body.FacingZ*radius,tz=body.FacingX*radius;
-        int Approach(int value,int target)=>value+Math.Clamp(target-value,-40,40);
+        int limit=40*Movement.Percent/100;
+        int Approach(int value,int target)=>value+Math.Clamp(target-value,-limit,limit);
         var changed=steering with{LaneX=Approach(steering.LaneX,tx),LaneZ=Approach(steering.LaneZ,tz),Bearing=Bearing(body.FacingX,body.FacingZ)};
         int distance=IntegerDistance(changed.LaneX-steering.LaneX,changed.LaneZ-steering.LaneZ);
         if(distance==0){if(t.Steering is null)WriteSteering(body,t with{Steering=steering});return timeLeft;}

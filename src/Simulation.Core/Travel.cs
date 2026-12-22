@@ -67,7 +67,7 @@ public sealed partial class SimulationEngine
 
     private int QuantumDistance()
     {
-        int total = UsesAcceleratedMovement?Movement.Version==2?Movement.RunningSpeed(false)*Movement.Multiplier*TravelUnitsPerCell/Movement.SpeedDivisor:TravelUnitsPerCell*5/(2*_config.MoveTicksPerCell):TravelUnitsPerCell / _config.MoveTicksPerCell;
+        int total = UsesAcceleratedMovement?Movement.Version==2?Movement.RunningSpeed(false)*Movement.Multiplier*TravelUnitsPerCell*Movement.Percent/(100*Movement.SpeedDivisor):TravelUnitsPerCell*5/(2*_config.MoveTicksPerCell):TravelUnitsPerCell / _config.MoveTicksPerCell;
         int share = total / TravelQuantaPerTick;
         int extra = total % TravelQuantaPerTick;
         return share + (_travelQuantum < extra ? 1 : 0);
@@ -79,7 +79,15 @@ public sealed partial class SimulationEngine
         {if(DrivenVehicle(actor.Id) is {} serviceVehicle&&ServiceHandlingVehicle(serviceVehicle.Id))return;if(actor.Job is null&&!HasSale(actor.Id))ManualRoadTravel(actor);return;}
         if (actor.HeadingX == 0 && actor.HeadingZ == 0) return;
         if (DrivenVehicle(actor.Id) is {} vehicle && (vehicle.Installation is not null || VehicleTransferring(vehicle.CargoInventory.Value))) return;
-        if (Fleet is not null||Movement.Version==2) { var next = new Cell(actor.Position.X+actor.HeadingX,actor.Position.Z+actor.HeadingZ); int speed=FleetSpeed(actor.Position,next,DrivenVehicle(actor.Id) is {} v?Model(v.ModelId):null); int multiplier=UsesAcceleratedMovement?Movement.Multiplier:1,divisor=UsesAcceleratedMovement?Movement.SpeedDivisor:80; distance=((_travelQuantum+1)*speed*multiplier*TravelUnitsPerCell/(divisor*TravelQuantaPerTick))-(_travelQuantum*speed*multiplier*TravelUnitsPerCell/(divisor*TravelQuantaPerTick)); }
+        if (Fleet is not null||Movement.Version==2)
+        {
+            var next=new Cell(actor.Position.X+actor.HeadingX,actor.Position.Z+actor.HeadingZ);
+            int speed=FleetSpeed(actor.Position,next,DrivenVehicle(actor.Id) is {} v?Model(v.ModelId):null);
+            long rate=UsesAcceleratedMovement?(long)speed*Movement.Multiplier*Movement.Percent:speed*100L;
+            int divisor=UsesAcceleratedMovement?Movement.SpeedDivisor:80;
+            int At(int quantum)=>checked((int)(quantum*rate*TravelUnitsPerCell/(100*divisor*TravelQuantaPerTick)));
+            distance=At(_travelQuantum+1)-At(_travelQuantum);
+        }
         if ((actor.Job is not null && !IsHarvest(actor.Job)) || HasSale(actor.Id)) return;
         int step = actor.HeadingX != 0 && actor.HeadingZ != 0 ? checked(distance * 707 / 1000) : distance;
         var before = actor.Position;

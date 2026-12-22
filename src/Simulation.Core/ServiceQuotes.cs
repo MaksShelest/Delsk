@@ -79,7 +79,7 @@ public sealed partial class SimulationEngine
     {
         if(UsesAcceleratedMovement)
         {
-            long turns=UsesFreeVehicleControl?VehicleControlRules.PathTurnQuanta(path,c=>RoadLevel(c)>0,c=>VehicleSurfaceSpeed(c,c,model.Speed),initial)*MotionTimeScale/10:0;
+            long turns=UsesFreeVehicleControl?VehicleControlRules.PathTurnQuanta(path,c=>RoadLevel(c)>0,c=>VehicleSurfaceSpeed(c,c,model.Speed),initial,Movement.Percent)*MotionTimeScale/10:0;
             return Movement.WholeTicks(checked(turns+path.Zip(path.Skip(1)).Sum(p=>Movement.EdgeTime(FleetSpeed(p.First,p.Second,model)))));
         }
         long quanta=0;for(int n=0;n<path.Length-1;n++){int speed=VehicleSurfaceSpeed(path[n],path[n+1],model.Speed);quanta=checked(quanta+(800+speed-1)/speed);}

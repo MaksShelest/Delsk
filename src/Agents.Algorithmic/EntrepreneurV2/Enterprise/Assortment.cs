@@ -131,6 +131,16 @@ internal static class Assortment
             if (why=="LargerLot") interest=Math.Max(interest,2*prior!.Sold);
             if (prior==null && demand==0) ask=basis*110/100;
             if (ceiling>0) ask=Math.Min(ceiling,Math.Max(ask,(basis+ceiling)/2));
+            if (b.O.Economics?.Industry?.City!=null && !market.Residents.IsDefault &&
+                market.Residents.Any(x=>x.ItemId==item && x.Quantity>0))
+            {
+                // На повторной пробе сохраняем уценку. Сопоставляем цену с
+                // открытыми полками, где ещё есть физический остаток.
+                long cheapest=market.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Open &&
+                    x.Shelf.Item==item && x.Units>0).Select(x=>x.Shelf.Price).DefaultIfEmpty(ask).Min();
+                ask=Math.Min(ask,cheapest+cheapest/20);
+                if (prior is {Misses:>0} && why=="NewPrice") ask=Math.Min(ask,prior.Price*9/10);
+            }
             if (prior is {Misses:>0} && why=="NewPrice" && ask*20>prior.Price*19) continue;
             if (market.Offers.Count(x=>x.Shelf.Shop==shop.Id.Value)>=TradeRules.Slots(shop.Level) &&
                 !market.Offers.Any(x=>x.Shelf.Shop==shop.Id.Value && x.Shelf.Item==item) && interest>0)

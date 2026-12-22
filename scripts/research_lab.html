@@ -54,6 +54,12 @@
 <div class="form-grid" id="industry-list"></div>
 <p id="industry-error" role="alert"></p></div></details>
 <p id="city-profile-description"></p>
+<details class="person" id="city-motion"><summary>Перемещение и потребление <span id="city-motion-summary"></span></summary>
+<label>Скорость движения<select id="city-speed"><option value="">По умолчанию ×1.00</option>
+<option>0.90</option><option>0.95</option><option>1.00</option><option>1.05</option>
+<option>1.10</option><option>1.15</option><option>1.20</option></select></label>
+<p class="muted">Меняется только длительность движения. Номинальные скорости транспорта и рабочее время сохранены.</p>
+<p id="city-consumption-rules"></p></details>
 <div class="form-grid"><label id="city-tick-field">Продолжительность<input id="city-ticks" type="number" min="1" max="1000000" step="1" inputmode="numeric"></label>
 <label id="city-unit-field" hidden>Продолжительность<input id="city-duration" type="number" min="1" step="any"></label>
 <label>Единицы времени<select id="city-duration-unit"><option value="1">Тики</option><option value="seconds">Секунды</option><option value="60">Минуты</option><option value="3600">Часы</option></select></label></div>
@@ -146,7 +152,9 @@
 <button id="queue-city" type="button" disabled>Добавить в очередь</button>
 <p id="city-risk"></p>
 <details id="city-conditions"><summary>Запись, лимит и условия</summary><dl class="review-facts" id="city-details"></dl></details>
-<details id="city-json"><summary>JSON плана</summary><pre id="city-plan"></pre></details>
+<details id="city-json"><summary>JSON плана</summary>
+<label>Импортировать план города<input type="file" id="city-import" accept=".json,application/json"></label>
+<p id="city-import-status" role="status"></p><pre id="city-plan"></pre></details>
 </div>
 </div>
 <button id="show-advanced" type="button" aria-controls="advanced-setup" aria-expanded="false">Расширенные настройки, серии и JSON</button>

@@ -4,6 +4,7 @@ namespace Simulation.Core;
 
 public static class TradeRules
 {
+    public const string LivingCityProfile = "real-economy-v1-12";
     public const string BalancedMarketProfile = "real-economy-v1-11";
     public const string DomesticMarketProfile = "real-economy-v1-10";
     public static bool Available(bool retail, ActionKind kind) => Available(retail,false,kind);

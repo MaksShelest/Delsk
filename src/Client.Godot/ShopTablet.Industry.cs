@@ -30,7 +30,11 @@ public partial class ShopTablet
             var cash=Section(L("Казна города","Municipal accounts")+"   ·   "+Money(city.Treasury));
             cash.AddChild(GameUi.Text(L("Доступно ","Available ")+Money(city.Available)+
                 L("   ·   резерв ","   ·   reserve ")+Money(_scenario.Economy!.Industry!.ReserveMinor)));
-            cash.AddChild(GameUi.Text(L("Налог с продаж ","Sales tax ")+city.TaxPercent+"%   ·   "+Money(city.Tax)));
+            string tax=_scenario.Economy.Industry.City is {} policy
+                ? L($"С выручки {city.TaxPercent}%, с заработка {policy.IncomeTax}%",
+                    $"Revenue {city.TaxPercent}%, wages {policy.IncomeTax}%")
+                : L("Налог с продаж ","Sales tax ")+city.TaxPercent+"%";
+            cash.AddChild(GameUi.Text(tax+"   ·   "+Money(city.Tax)));
             cash.AddChild(GameUi.Text(L("Целевая субсидия ","Targeted grant ")+Money(d.Subsidy)+
                 L("   ·   дефицит зарплат ","   ·   wage gap ")+Money(d.Shortfall)));
             cash.AddChild(GameUi.Text(L("Общественные зарплаты ","Public payroll ")+Money(d.Salary.Skip(1).Sum())));
@@ -38,7 +42,10 @@ public partial class ShopTablet
             string[] names=[L("Продовольствие","Food"),L("Стройматериалы","Materials"),L("Оснащение","Equipment")];
             for(int i=0;i<3;i++)orders.AddChild(GameUi.Text(names[i]+"   "+Money(d.Procurement[i])+
                 L("   ·   доступно сейчас ","   ·   available now ")+Money(d.Order[i])));
-            orders.AddChild(GameUi.Hint(L("Новые заказы ограничены долей налогов за прошлый период. На продажи городу налог не начисляется.",
+            orders.AddChild(GameUi.Hint(d.Living!=null?
+                L("Город заказывает товары на часть налогов прошлого периода. Выручка продавца облагается налогом.",
+                    "Orders use part of the previous period's taxes. The seller pays tax on revenue."):
+                L("Новые заказы ограничены долей налогов за прошлый период. На продажи городу налог не начисляется.",
                 "New orders use a share of the preceding period's tax receipts. Municipal purchases are tax-free.")));
             var ledger=Section(L("Деньги в мире","Money supply")+"   ·   "+Money(city.Total));
             ledger.AddChild(GameUi.Text($"{Money(city.Initial)}  +  {Money(city.ExternalIn)}  −  {Money(city.ExternalOut)}"));
@@ -53,8 +60,12 @@ public partial class ShopTablet
         for(int i=0;i<4;i++)people.AddChild(GameUi.Text(labels[i]+"   "+d.Jobs[i]+"   ·   "+Money(d.Salary[i])));
         var basket=Section(L("Доходы с начала игры","Income since start")+"   ·   "+Money(city.Income));
         basket.AddChild(GameUi.Text(L("На покупки ","Allocated ")+Money(city.Funded)+L("   ·   потрачено ","   ·   spent ")+Money(city.Paid)));
-        string[] items=["bread","cheese","pastry","furniture","electronics"];
-        for(int i=0;i<items.Length;i++)basket.AddChild(GameUi.Hint((i==1?L("Молочные продукты","Dairy"):Item(items[i]))+
+        string[] items=d.Living==null?[Item("bread"),L("Молочные продукты","Dairy"),Item("pastry"),Item("furniture"),Item("electronics")]:
+            [Item("bread"),L("Молочные продукты","Dairy"),Item("pastry"),L("Бытовые","Household"),
+             L("Здоровье","Health"),L("Ремонт","Repair"),L("Прочее","Other")];
+        if(d.Living is {} a)basket.AddChild(GameUi.Text(L("Резерв ","Reserve ")+Money(a.Reserve)+
+            L("   ·   накопления ","   ·   savings ")+Money(a.Savings)));
+        for(int i=0;i<items.Length;i++)basket.AddChild(GameUi.Hint(items[i]+
             "   "+Money(d.Spend[i])+L("   ·   остаток ","   ·   budget left ")+Money(d.Wallet[i])+
             L("   ·   требуется ","   ·   needed ")+d.Demand[i]));
         basket.AddChild(GameUi.Hint(L("Жители покупают с полок лавочек. Для продажи привезите товар и установите цену.",

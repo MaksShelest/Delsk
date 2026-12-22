@@ -36,7 +36,7 @@ def operating_rows(windows, payments, events, settings):
         reason = p['reason'].split(':')[0]
         if reason in ('RoadPrincipal', 'RoadPenalty', 'HandlingService'):
             by_tick[p['start'], actor]['freightExWages'] += p['minor']
-        if reason == 'SalesTax':
+        if reason in ('SalesTax','EnterpriseIncomeTax'):
             by_tick[p['start'], actor]['tax'] += p['minor']
     for w in windows:
         start, end = w['startTick'], w['endTick']
