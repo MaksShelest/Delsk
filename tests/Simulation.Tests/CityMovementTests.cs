@@ -51,6 +51,52 @@ public class CityMovementTests
     }
 
     [Fact]
+    public void CartFollowsTheOwnerOnTheLongTract()
+    {
+        long Travel(decimal speed)
+        {
+            var world=OrdinaryNewGame.Resolve(OrdinaryNewGameTests.Map(PlayMaps.LongTractV3),Profile,
+                new(3,Seed:42,StartingIndustry:"woodworking",MovementSpeedMultiplier:speed),
+                vnextBalance:MapDesignTests.Balance()).Scenario;
+            world=world with{Participants=[..world.Participants.Select((p,n)=>p with{CashMinor=2_000_000,Position=new(100+n,6)})]};
+            var s=new GameSession(new(world));
+            var engine=s.Engine;
+            I1Fixture.Move(s,engine.FleetOf(new(1))!.Dealer);
+            I1Fixture.Step(s,new(ActionKind.BuyHandcart));
+            Assert.True(engine.HandcartOf(new(1))!.Attached);
+            Cell start=new(115,13),end=new(15,13);
+            I1Fixture.Move(s,start);
+            long eta=MovementTiming.PersonalTicks(engine.ObserveController(new(1),true),start,end);
+            long tick=engine.Tick;
+            I1Fixture.Move(s,end);
+            Assert.Equal(eta,engine.Tick-tick-1);
+            Assert.Equal(end,engine.HandcartOf(new(1))!.Position);
+            return eta;
+        }
+        Assert.Equal(134,Travel(1));
+        Assert.Equal(122,Travel(1.1m));
+    }
+
+    [Fact]
+    public void AutomaticDriverKeepsHandlingAndMeetsTheQuote()
+    {
+        long Deliver(decimal speed)
+        {
+            var (s,v,order)=ServiceF2Tests.Prepare(150,movement:MovementRules.Real.At(speed));
+            ServiceF2Tests.Step(s,new(ActionKind.SetServiceAutomation,VehicleId:v.Id,Enabled:true));
+            long start=s.Engine.Tick;
+            s.AdvanceTo(start+order.Quote.EtaTicks-1);
+            Assert.NotEqual("Completed",s.Engine.InspectServices()!.Orders.Single().State);
+            s.Step();
+            Assert.Equal("Completed",s.Engine.InspectServices()!.Orders.Single().State);
+            Assert.Equal(150,ServiceF2Tests.Run(s).Delivered);
+            Assert.Equal(60,order.Quote.HandlingTicks);
+            return order.Quote.TravelTicks;
+        }
+        Assert.True(Deliver(1.10m)<Deliver(1m));
+    }
+
+    [Fact]
     public void ManualDistanceChangesWithFixedEconomicClock()
     {
         foreach(decimal speed in new[]{1m,1.10m})
