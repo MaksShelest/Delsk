@@ -1,0 +1,19 @@
+{
+  "paused": {
+    "cityTick": 540,
+    "net": 49431,
+    "spent": 3000,
+    "files": 27
+  },
+  "final": {
+    "tick": 1000,
+    "sample": 1000,
+    "traders": 10,
+    "trips": 50,
+    "requests": 4,
+    "files": 55,
+    "cityTick": 1000,
+    "net": 99331,
+    "spent": 10703
+  }
+}

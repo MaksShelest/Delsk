@@ -1,0 +1,12 @@
+{
+  "A42": {
+    "tick": 1000,
+    "state": "74a8ddf7b1c20e4ca985c51dd013aa176f07b4b38ac1342a2380bd57a8dae41d",
+    "prefix": true
+  },
+  "B42": {
+    "tick": 1000,
+    "state": "1d1e236276a1ea8a40f7ba9e260c288fa399db129f12b5bd1d491b9b3660e1d1",
+    "prefix": true
+  }
+}

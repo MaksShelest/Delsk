@@ -1,0 +1,16 @@
+run,tick,reason,seller,item,units,paid,shop
+D42,500,Stall,4,cheese,1,750,4
+D42,500,Substitution,1,cheese,1,750,1
+D42,1000,Stall,9,plank,1,203,9
+C73129,600,Stall,4,cheese,2,1500,4
+C73129,1000,Substitution,4,cheese,1,750,4
+C73129,1000,Stall,5,plank,1,203,5
+D73129,500,Stall,4,cheese,2,1500,4
+D73129,900,Substitution,4,cheese,1,750,4
+D73129,1000,Stall,5,plank,1,203,5
+A120011,600,Stall,4,cheese,2,1280,4
+A120011,1900,Stall,7,bread,4,200,7
+D120011,600,Stall,4,cheese,1,750,4
+D120011,600,Substitution,4,cheese,1,750,4
+D120011,1000,Stall,9,wood,1,66,9
+D120011,2000,Stall,9,plank,1,203,9
