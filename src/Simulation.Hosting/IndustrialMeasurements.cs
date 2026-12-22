@@ -80,6 +80,7 @@ internal sealed class IndustrialActor
     public long AdvancedTicks { get; set; }
     public long WorkPoints { get; set; }
     public long StarvedTicks { get; set; }
+    public Dictionary<string,long> Elsewhere {get;init;} = [];
     public long StarvedWithStock {get;set;}
     public long StarvedNoTruck {get;set;}
     public Dictionary<string, long> MissingItems { get; init; } = [];
@@ -154,6 +155,7 @@ internal sealed class IndustrialMeasurements
     private readonly record struct Progress(long Batch, long Work, long Required, long Completed);
     private readonly SimulationEngine _engine;
     private readonly Dictionary<string, RecipeDefinition> _recipes;
+    private readonly Dictionary<string,long> _volume;
     private readonly Dictionary<(string Type, int Level), long> _prices;
     private readonly Dictionary<long, long> _accounts = [];
     private readonly Dictionary<long, Progress> _previous = [];
@@ -190,6 +192,7 @@ internal sealed class IndustrialMeasurements
         if (initial.Tick % 1000 != 0 && History.Windows.Count > 0) _production = History.Windows[^1].Production;
         engine.ObserveProduction(_production, previous: initial.Tick % 1000 == 0 ? History.Windows.LastOrDefault()?.Production : null);
         _recipeStaffing = scenario.Economy?.Workshops?.RecipeStaffing == true;
+        _volume = scenario.Items.ToDictionary(i=>i.Id,i=>i.UnitVolume);
         _recipes = scenario.Recipes.ToDictionary(r => r.Id);
         _products = scenario.Recipes.Select(r => r.OutputItem).ToHashSet(StringComparer.Ordinal);
         _prices = (scenario.BuildingTypes ?? []).SelectMany(type =>
@@ -486,6 +489,11 @@ internal sealed class IndustrialMeasurements
                     living.StarvedMilliUnits += recipe.OutputQuantity * 1000 / recipe.FullStaffTicks;
                 row.MissingItems[item] = row.MissingItems.GetValueOrDefault(item) + 1;
                 cause = SupplyCause(world, e, item);
+                if (cause=="InputsElsewhere")
+                {
+                    var detail = Elsewhere(world,e,recipe,enabled,group.Headcount);
+                    row.Elsewhere[detail]=row.Elsewhere.GetValueOrDefault(detail)+1;
+                }
             }
             else if (shortage.OutputFull) cause = "NoOutputSpace";
             else if (group.ReadinessReason is "NoPaidOffer" or "NoMoney") cause = group.ReadinessReason;
@@ -498,6 +506,52 @@ internal sealed class IndustrialMeasurements
         row.IdleReasons[reason] = row.IdleReasons.GetValueOrDefault(reason) + 1;
         row.IdleCauses[cause] = row.IdleCauses.GetValueOrDefault(cause) + 1;
         stop.Update(world.Tick, cause);
+    }
+
+    // Вложенное разбиение прежней причины. Даже комплект в руках владельца
+    // не доказывает, что срыв можно было предотвратить на предыдущем тике.
+    private string Elsewhere(WorldView world, EnterpriseView e, RecipeDefinition recipe, bool enabled, long staff)
+    {
+        var owner=world.Participants.First(x=>x.Id==e.OwnerId);
+        var input=world.Inventories.First(x=>x.Id==e.InputId);
+        var output=world.Inventories.First(x=>x.Id==e.OutputId);
+        var bag=world.Inventories.First(x=>x.Id==owner.InventoryId);
+        long space=0, carry=0;
+        bool transit=false;
+        foreach (var part in recipe.Ingredients)
+        {
+            long all=0, reserved=0, inside=0, held=0, vehicle=0;
+            foreach (var store in world.Inventories)
+            {
+                if (store.OwnerId!=owner.Id) continue;
+                foreach (var stock in store.Stock)
+                {
+                    if (stock.ItemId!=part.ItemId) continue;
+                    long free=stock.Quantity-stock.Reserved;
+                    all+=free;
+                    reserved+=stock.Reserved;
+                    if (store.Id==input.Id) inside+=free;
+                    else if (store.Id==bag.Id) held+=free;
+                    else if (free>0 && world.Logistics.Any(x=>x.CargoInventory==store.Id)) vehicle+=free;
+                }
+            }
+            if (all<part.Quantity)
+                return all+reserved>=part.Quantity?"Reserved":recipe.Ingredients.Length>1?"IncompleteKit":"TooFew";
+            if (_committed.Contains((owner.Id,part.ItemId))) return "Commitment";
+            transit|=all-vehicle<part.Quantity;
+            long missing=Math.Max(0,part.Quantity-inside);
+            space+=missing*_volume[part.ItemId];
+            carry+=Math.Max(0,missing-held)*_volume[part.ItemId];
+        }
+        if (transit) return "Vehicle";
+        if (space>input.Capacity-input.OccupiedVolume-input.ReservedCapacity) return "InputFull";
+        if (recipe.OutputQuantity*_volume[recipe.OutputItem]>output.Capacity-output.OccupiedVolume-output.ReservedCapacity)
+            return "OutputFull";
+        if (!enabled || staff<recipe.MinimumStaff) return "OtherGate";
+        if (owner.Busy) return "OwnerBusy";
+        if (carry>bag.Capacity-bag.OccupiedVolume-bag.ReservedCapacity) return "CarrierFull";
+        if (!_demand.Contains(recipe.OutputItem) && !_committed.Contains((owner.Id,recipe.OutputItem))) return "NoVisibleOrder";
+        return carry>0?"ReviewHaul":owner.Position==input.Position?"AtInput":"InHand";
     }
 
     private string SupplyCause(WorldView world, EnterpriseView e, string item)
