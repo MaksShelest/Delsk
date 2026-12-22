@@ -1,0 +1,89 @@
+{
+  "base": "70e3c866934d788e086c210b8cbcb8446aa15fa4",
+  "map": "scenarios/vnext/long-tract-v3.json",
+  "players": 10,
+  "difficulty": "Medium",
+  "interval": 5,
+  "reserveMinor": 6000,
+  "human": "algorithmic",
+  "ballot": "self",
+  "continueAfterVictory": true,
+  "history": "Normal",
+  "checkpoint": 1000,
+  "horizon": 6000,
+  "seeds": [
+    42,
+    41719,
+    73129,
+    93047,
+    120011
+  ],
+  "holdout": [
+    120011
+  ],
+  "target": 120000,
+  "limit": 150000,
+  "perRunLimit": 7000,
+  "arms": {
+    "C": [
+      "1.10",
+      "economic",
+      "V7",
+      "standard"
+    ],
+    "D": [
+      "1.11",
+      "economic",
+      "V5",
+      "standard"
+    ],
+    "E": [
+      "1.11",
+      "economic",
+      "V6",
+      "standard"
+    ],
+    "F": [
+      "1.11",
+      "economic",
+      "V7",
+      "standard"
+    ],
+    "H": [
+      "1.11",
+      "economic",
+      "V8",
+      "standard"
+    ],
+    "I": [
+      "1.10",
+      "economic",
+      "V8",
+      "standard"
+    ]
+  },
+  "factor": "F/H 1.11 V7/V8, C/I 1.10 V7/V8, D/E 1.11 V5/V6",
+  "primary": [
+    "output",
+    "operating flow",
+    "capital",
+    "input downtime",
+    "full kits elsewhere",
+    "paid pickups",
+    "retail",
+    "fulfilled orders"
+  ],
+  "pairing": "Same frozen industries, seed, scenario except commerceVersion (V5). V7/V8 identical market settings.",
+  "roster": [
+    "dairy",
+    "materials",
+    "metallurgy",
+    "dairy",
+    "woodworking",
+    "chemical",
+    "food",
+    "materials",
+    "woodworking",
+    "food"
+  ]
+}

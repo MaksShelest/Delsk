@@ -144,7 +144,10 @@ internal static class Strategy
         }
         // Подготовка расширения сама по себе не доказывает его выгоду.
         // Снова проверяем сбыт и снабжение даже после остановки мастерских.
-        if (l.Full || l.Blocker=="NoBoxes" || paid<r.OutputQuantity*2 || margin<=0 || l.Buyers<=0 || l.Held>l.Buyers)
+        bool haulPressure=m.Enterprise!=null && l.Blocker=="NoInputs" && paid>=r.OutputQuantity &&
+            m.Supplies.Any(s=>s.Plant==l.Id && r.Uses(s.Item) && s.Trips>=2 && s.MeanTicks>=Flow.Cycle(l)) &&
+            l.Buyers>l.Held && m.Economy!.Markets.Any(x=>x.Item==l.Product && x.Offered>0 && x.Units>0);
+        if (l.Full || l.Blocker=="NoBoxes" || paid<r.OutputQuantity*2 && !haulPressure || margin<=0 || l.Buyers<=0 || l.Held>l.Buyers)
         { m.Review="DemandOrBlocker"; return; }
         if (funds<=0) return;
         if (b.Settings.TradeEnabled && o.Retail is {} market && o.Economics?.Industry is {} rules)
@@ -287,6 +290,7 @@ internal static class Strategy
         if (!slot && !o.Development.Rules.CanConstructLevel(type.Id,building.Level+1,
             o.Development.Experience.First(x=>x.Industry==type.Id).Total))
         { m.Review="Expansion:Experience"; return; }
+        if (haulPressure && paid<r.OutputQuantity*2) return;
         bool supplied=r.Ingredients.All(i=>Business.Free(l.Input,i.ItemId)>=i.Quantity ||
             o.Equipment.Any(a=>a.Deployed==true && a.CompletedCycles>0 && o.Resources.Any(x=>x.Position==a.Position && x.ItemId==i.ItemId)
                 && (Business.Free(b.Store(a.StorageId),i.ItemId)>=i.Quantity || a.ReasonCode=="Working")) ||

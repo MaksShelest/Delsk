@@ -1,0 +1,100 @@
+{
+  "ticks": 4000,
+  "fromTick": 5000,
+  "through": 6000,
+  "dll": "e28c826f24ed5e25970e6721d4ff1721650dff7ecd31bbf7c747357b35e8ad15",
+  "worlds": {
+    "H42": {
+      "checkpoint": "93c4a7e7feaee5d7ac214234236feefe80602764bd41fccd05414a45e9bebe2d",
+      "normal": {
+        "state": "9459f34e2e48aba53337583ceca781044120f04bcf11b86f79fc2b271ac5983c",
+        "refilled": 5,
+        "placed": 24,
+        "soldAfter": 21,
+        "output": 1196,
+        "noInputs": 8542,
+        "shelf": 1364,
+        "collected": 3
+      },
+      "without": {
+        "state": "9b9a0ecce2e3252f6190c4bee2a7eaf1d6b597fe4839f1529b1583fcd2174d0b",
+        "refilled": 4,
+        "placed": 21,
+        "soldAfter": 17,
+        "output": 1185,
+        "noInputs": 8566,
+        "shelf": 1364,
+        "collected": 7
+      }
+    },
+    "H41719": {
+      "checkpoint": "c590f26e0e4f3bef8a2d24960abe97f3be680e22a2d1de755957eb1d6ba06307",
+      "normal": {
+        "state": "f6784bb53fe78e26f4db95a126c3738e5cdca9737d57b7ecc568ed0aad4c7fe9",
+        "refilled": 4,
+        "placed": 17,
+        "soldAfter": 17,
+        "output": 1291,
+        "noInputs": 8937,
+        "shelf": 728,
+        "collected": 4
+      },
+      "without": {
+        "state": "604a96864827234436cc64e6da53102e5b4374ff24984d9abb83dfa57276e801",
+        "refilled": 2,
+        "placed": 8,
+        "soldAfter": 8,
+        "output": 1252,
+        "noInputs": 8817,
+        "shelf": 0,
+        "collected": 0
+      }
+    },
+    "H73129": {
+      "checkpoint": "5c5952c437952d151c6e8dd92e3eecbcd429d82e811da4b2fc99d76d3b7378a6",
+      "normal": {
+        "state": "dbdaa0ed65d5ab59bd6df79cd0a24da9d277f0620a3fe6d3f95ae92d530be367",
+        "refilled": 0,
+        "placed": 0,
+        "soldAfter": 0,
+        "output": 1400,
+        "noInputs": 8230,
+        "shelf": 768,
+        "collected": 4
+      },
+      "without": {
+        "state": "dbdaa0ed65d5ab59bd6df79cd0a24da9d277f0620a3fe6d3f95ae92d530be367",
+        "refilled": 0,
+        "placed": 0,
+        "soldAfter": 0,
+        "output": 1400,
+        "noInputs": 8230,
+        "shelf": 768,
+        "collected": 4
+      }
+    },
+    "H93047": {
+      "checkpoint": "1e8f0644e782b0b9269e15bd2cfe2eee133e88ff3d7a515e961f1877f6b208e6",
+      "normal": {
+        "state": "fae85e7549fa5d2e8e2cce3e97b417177a0f0851c9d23ec40ecf384b8e59cbed",
+        "refilled": 6,
+        "placed": 30,
+        "soldAfter": 25,
+        "output": 1248,
+        "noInputs": 9483,
+        "shelf": 2774,
+        "collected": 13
+      },
+      "without": {
+        "state": "fb1d6e2d15164b9f54ec8b051ba14ed6ce4b90b352c0cd1ee714c2a16b6fc7f2",
+        "refilled": 2,
+        "placed": 12,
+        "soldAfter": 12,
+        "output": 1218,
+        "noInputs": 9372,
+        "shelf": 2964,
+        "collected": 14
+      }
+    }
+  }
+}

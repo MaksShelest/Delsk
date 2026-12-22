@@ -6,7 +6,7 @@ namespace Agents.Algorithmic;
 
 internal static class ShopPolicy
 {
-    private static (long Qty,long Price) Demand(Business b,string item)
+    internal static (long Qty,long Price) Demand(Business b,string item)
     {
         var m=b.O.Retail!;
         var buyer=m.Demand.Where(d=>d.Item==item && d.Buyer!=b.Actor && d.Funded>0)
@@ -44,7 +44,7 @@ internal static class ShopPolicy
         return available*memory.Exposure/(automated?80:100);
     }
 
-    internal static void Offer(Business b,Options options,Line l,string item,long stock,long export)
+    internal static void Offer(Business b,Options options,Line l,string item,long stock,long export,RetailCandidate? candidate=null)
     {
         var m=b.O.Retail!;
         var memory=b.Memory.Market!;
@@ -55,7 +55,13 @@ internal static class ShopPolicy
         bool testPrice=!regular && memory.Style!="off" && b.Tick>=memory.NextTrial &&
             !m.Residents.IsDefault && m.Residents.Any(x=>x.ItemId==item && x.Quantity>0) && prior==null;
         bool trial=(qty==0 || testPrice) && !regular;
-        if (trial && (memory.Style=="off" || b.Tick<memory.NextTrial || l.Blocker=="NoBoxes" ||
+        if (candidate!=null)
+        {
+            regular=candidate.Reason=="RepeatSales" && prior!=null;
+            trial=!regular && memory.Style!="off" && (qty==0 || prior==null);
+            if (memory.Style=="off" && qty==0) return;
+        }
+        if (candidate==null && trial && (memory.Style=="off" || b.Tick<memory.NextTrial || l.Blocker=="NoBoxes" ||
             prior is {Failures:>0} && b.Tick-prior.At<memory.Pause*prior.Failures))
         { options.Market("OpenShelf",item,"NoDemand"); return; }
         if (!trial && prior is {Failures:>0} && b.Tick-prior.At<60) return;
@@ -70,21 +76,54 @@ internal static class ShopPolicy
         long ask=regular?Math.Min(basis*115/100,prior!.Price+Math.Max(1,prior.Price/20)):basis;
         if (trial && prior==null) ask=Math.Max(ask,basis*110/100);
         if (ceiling>0 && !testPrice) ask=Math.Min(ceiling,Math.Max(ask,(basis+ceiling)/2));
+        if (candidate!=null) ask=candidate.Price;
         if (ask<=0 || ask<export) { options.Market("OpenShelf",item,"BetterExport"); return; }
         long unitCost=Math.Max(export-Economics.Tax(b,export),l.Product==item ?
             Flow.Ceil(l.BatchCost,l.Recipe.OutputQuantity) : basis*80/100);
+        if (candidate!=null && l.Product==item)
+        {
+            long inputs=l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId));
+            unitCost=Math.Max(unitCost,Flow.Ceil(l.BatchCost+inputs-Economics.Tax(b,l.Price*l.Recipe.OutputQuantity),l.Recipe.OutputQuantity));
+        }
         long limit=trial?Budget(b):Math.Max(0,b.Cash-Math.Min(b.Reserve,l.BatchCost));
         long lot=regular?Math.Max(qty,Math.Min(prior!.Sold*2,b.Settings.BatchQuantity)):qty;
         if (trial) lot=Math.Max(1,b.Settings.BatchQuantity*memory.Exposure/24);
         if (testPrice) lot=Math.Min(qty,lot);
         long free=stock-b.Lines.Where(x=>x.Recipe.Uses(item)).Sum(x=>x.Recipe.Ingredients
             .Where(i=>i.ItemId==item).Sum(i=>Math.Max(0,i.Quantity-Free(x.Input,item))));
+        if (candidate!=null)
+        {
+            free=stock;
+            if (trial)
+            {
+                long minimum=1;
+                // При узкой марже одиночная единица не покрывает время разгрузки.
+                long margin=ask-Economics.Tax(b,ask)-unitCost;
+                if (margin>0 && l.Product==item)
+                    minimum=Flow.Ceil(b.Travel(candidate.Source.Position,store.Position)+2*Flow.Handling(b,b.Volume(item)),margin);
+                lot=Math.Min(lot,Math.Max(minimum,1+candidate.Interest));
+            }
+            if (regular) lot=Math.Min(lot,Math.Max(1,b.Settings.BatchQuantity));
+        }
         long q=Math.Min(lot,Math.Min(free,Math.Min(b.Room(store,item),b.Room(b.Bag,item))));
         q=Math.Min(q,limit/Math.Max(1,Math.Max(basis,unitCost)));
         if (q<=0) { options.Market("StockShelf",item,limit<basis?"Reserve":"NoRoom"); return; }
         var here=b.O.Participant.Position;
-        long time=b.Travel(here,l.Output.Position)+b.Travel(l.Output.Position,store.Position)+2*Flow.Handling(b,q*b.Volume(item))+1;
-        if (time>memory.Window/2 || q*ask-Economics.Tax(b,q*ask)<=q*unitCost+time ||
+        var source=candidate?.Source??l.Output;
+        long time=b.Travel(here,source.Position)+b.Travel(source.Position,store.Position)+2*Flow.Handling(b,q*b.Volume(item))+1;
+        long information=0;
+        if (candidate!=null && trial)
+        {
+            var priorEvidence=b.Memory.Enterprise!.Evidence.Find(x=>x.Item==item);
+            if (candidate.Reason=="LargerLot" && q<=(priorEvidence?.LastLot??0)) return;
+            long misses=priorEvidence?.Misses??0;
+            long potential=Math.Max(0,ask-Economics.Tax(b,ask)-unitCost)*Math.Min(b.Settings.BatchQuantity,2+candidate.Interest);
+            information=Math.Min(limit/5,potential/(1+misses));
+            if (l.Margin>0 && l.Buyers>l.Held && Flow.Remaining(l)<time && l.Workshop.Enabled &&
+                l.Recipe.Ingredients.Any(i=>Free(l.Input,i.ItemId)<i.Quantity))
+                information=Math.Max(0,information-OwnerCost.Estimate(b,time));
+        }
+        if (time>memory.Window/2 || q*ask-Economics.Tax(b,q*ask)+information<=q*unitCost+time ||
             trial && (time+q*basis>limit || l.Full && export>0))
         { options.Market("StockShelf",item,"OpportunityCost"); return; }
         List<GameAction> steps=[];
@@ -94,14 +133,16 @@ internal static class ShopPolicy
         // проверяются заново. Полка получает ровно одобренную партию.
         long other=Math.Max(0,Math.Min(Math.Min(free,b.Room(b.Bag,item))-q,
             b.Orders(item).Sum(x=>x.RemainingQuantity)-Free(b.Bag,item)));
-        steps.AddRange(At(here,l.Output.Position,Transfer(l.Output,b.Bag,item,q+other)));
-        steps.AddRange(At(l.Output.Position,store.Position,Transfer(b.Bag,store,item,q)));
+        if (source.Id!=l.Output.Id) other=0;
+        steps.AddRange(At(here,source.Position,Transfer(source,b.Bag,item,q+other)));
+        steps.AddRange(At(source.Position,store.Position,Transfer(b.Bag,store,item,q)));
         // Риск относится к дополнительному доходу. Себестоимость остатка при отсутствии продажи не списывается.
         int risk=trial?Math.Max(20,50-memory.Exposure*2):regular?5:12;
         // Вывоз оценивается по валовой выручке за время владельца. Сравниваем
         // те же величины после проверки маржи, без повторного вычитания экспорта.
         long net=(q*ask-Economics.Tax(b,q*ask)-time)*(100-risk)/100;
-        options.Add(l,trial?"Trial":"StockShelf",trial?"TestDemand":regular?"RepeatSales":"FundedDemand",
+        string reason=candidate!=null && trial?candidate.Reason:trial?"TestDemand":regular?"RepeatSales":"FundedDemand";
+        options.Add(l,trial?"Trial":"StockShelf",reason,
             item,q,limit,q*unitCost+net,q*unitCost,time,0,[..steps],weight:b.Settings.CashWeight);
     }
 
@@ -113,10 +154,12 @@ internal static class ShopPolicy
         {
             var s=x.Shelf;
             if (b.Memory.Trade?.Find(s.Item) is {Proven:true} trace && trace.Offered<memory.Window &&
-                trace.Target(memory.Window,b.Settings.BatchQuantity)>0 && memory.Active==null) continue;
-            bool expired=memory.Active is {Stocked:>0} running && running.Shop==s.Shop &&
+                trace.Target(memory.Window,b.Settings.BatchQuantity)>0 && memory.Active==null &&
+                memory.Companion?.Item!=s.Item) continue;
+            var active=memory.Active?.Item==s.Item?memory.Active:memory.Companion;
+            bool expired=active is {Stocked:>0} running && running.Shop==s.Shop &&
                 running.Item==s.Item && b.Tick-running.Stocked>=memory.Window;
-            if (!expired && memory.Active is {} a && s.Shop==a.Shop && s.Item==a.Item)
+            if (!expired && active is {} a && s.Shop==a.Shop && s.Item==a.Item)
             {
                 if (a.Stocked==0 || a.Discounted || b.Tick-a.Stocked<memory.Window/2 || x.Sold>a.SoldBefore) continue;
                 long price=Math.Max(a.UnitCost*104/100+1,s.Price*95/100);
@@ -127,15 +170,22 @@ internal static class ShopPolicy
             }
             var last=memory.Last(s.Item,b.Tick);
             if (!expired && last is {Failures:0} && b.Tick-last.At<memory.Window && x.Units==0) continue;
-            var shop=b.O.Buildings.Single(f=>f.Id.Value==s.Shop);
-            var store=b.Store(shop.InputId);
-            long q=Math.Min(Free(store,s.Item),b.Room(b.Bag,s.Item));
-            if (q<x.Units) continue;
-            var close=new GameAction(ActionKind.SetShelf,Building:shop.Id,ItemId:s.Item);
-            var here=b.O.Participant.Position;
-            GameAction[] steps=q>0?[close,..At(here,store.Position,Transfer(store,b.Bag,s.Item,q))]:[close];
-            options.Add(null,"Withdraw","EndWindow",s.Item,q,q,b.Base(s.Item)*Math.Max(1,q),0,
-                q>0?b.Travel(here,store.Position)+Flow.Handling(b,q*b.Volume(s.Item)):1,0,steps);
+            long released=expired && b.Memory.Enterprise!=null ? Assortment.Release(b,x) : 0;
+            Withdraw(b,options,x,released>0?"Rotate":"EndWindow",released);
         }
+    }
+
+    internal static void Withdraw(Business b,Options options,Listing x,string reason,long benefit)
+    {
+        var s=x.Shelf;
+        var shop=b.O.Buildings.Single(f=>f.Id.Value==s.Shop);
+        var store=b.Store(shop.InputId);
+        long q=Math.Min(Free(store,s.Item),b.Room(b.Bag,s.Item));
+        if (q<x.Units) return;
+        var close=new GameAction(ActionKind.SetShelf,Building:shop.Id,ItemId:s.Item);
+        var here=b.O.Participant.Position;
+        GameAction[] steps=q>0?[close,..At(here,store.Position,Transfer(store,b.Bag,s.Item,q))]:[close];
+        options.Add(null,"Withdraw",reason,s.Item,q,q,benefit+b.Base(s.Item)*Math.Max(1,q),0,
+            q>0?b.Travel(here,store.Position)+Flow.Handling(b,q*b.Volume(s.Item)):1,0,steps);
     }
 }

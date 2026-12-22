@@ -56,9 +56,9 @@ internal static class InventoryPolicy
             Flow.Ceil(lead+error,Flow.Cycle(l))+1));
     }
 
-    internal static Allocation Evaluate(Business b,string item)
+    internal static Allocation Evaluate(Business b,string item,long extraStock=0)
     {
-        long stock=0;
+        long stock=extraStock;
         foreach (var store in b.O.Inventories)
             if (store.Id==b.Bag.Id || b.O.Enterprises.Any(x=>x.InputId==store.Id || x.OutputId==store.Id))
                 stock+=Free(store,item);

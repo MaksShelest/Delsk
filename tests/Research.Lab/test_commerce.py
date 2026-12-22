@@ -89,6 +89,10 @@ class CommerceTests(unittest.TestCase):
                 modern=jobs(v7)[0]
                 self.assertEqual({'V7'},set(modern['controllers']['generations'].values()))
                 self.assertEqual(b['ordinary'],modern['ordinary'])
+                v8=dict(v7,generations={str(i):'V8' for i in range(1,11)})
+                self.assertEqual(modern['ordinary'],jobs(v8)[0]['ordinary'])
+                self.assertEqual(jobs(v8)[0]['controllers']['commerce'],modern['controllers']['commerce'])
+                self.assertEqual('V8',jobs(dict(v7,generations={**v7['generations'],'2':'V8'}))[0]['controllers']['generations']['2'])
                 custom=jobs(dict(v7,generations={**v7['generations'],'2':'V6','3':'V5'}))[0]
                 self.assertEqual('V6',custom['controllers']['generations']['2'])
                 self.assertEqual('V5',custom['controllers']['generations']['3'])

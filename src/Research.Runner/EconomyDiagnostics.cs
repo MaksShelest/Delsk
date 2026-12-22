@@ -265,6 +265,7 @@ internal sealed class EconomyDiagnostics : IDisposable
         }
     }
 
+    internal IndustrialWindow? LatestWindow => _industrial.History.Windows.LastOrDefault();
     internal OwnerHaul Owners => _freight.Owners;
     public long ObservedThrough => _startingTick+_observedTicks;
     public void Write(string status)

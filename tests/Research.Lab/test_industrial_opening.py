@@ -19,7 +19,7 @@ class IndustrialOpeningTests(unittest.TestCase):
         self.assertEqual('real-economy-v1-10',plan['economy'])
         self.assertEqual({str(i): 'V5' for i in range(1,5)},plan['generations'])
         self.assertEqual('V5',CURRENT)
-        self.assertEqual(('V1','V2','V2P631','V2R6311','V5','V6','V7'),GENERATIONS)
+        self.assertEqual(('V1','V2','V2P631','V2R6311','V5','V6','V7','V8'),GENERATIONS)
         self.assertIn('V3',policy_label('entrepreneur-v2-planning-631'))
         self.assertIn('V2R6311',policy_label('entrepreneur-v2-recovery-6311'))
         self.assertEqual('real-economy-v1-8',city_plan()['economy'])

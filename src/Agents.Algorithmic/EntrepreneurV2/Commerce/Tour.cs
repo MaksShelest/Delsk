@@ -104,6 +104,14 @@ internal sealed class Tour(string purpose,Stop[] stops,long until)
             bool interrupted=Travelling && move;
             Travelling=false;
             bool blocked=move && memory.Avoid(Options.PathKey(s.At),o.Tick);
+            if (memory.Enterprise!=null && move && !blocked &&
+                memory.Failures.Any(x=>x.Key==Options.PathKey(s.At)) &&
+                (o.Fleet?.Vehicles.Any(v=>v.Position==s.At && v.Vehicle.Driver!=o.Participant.Id.Value)==true ||
+                    MovementTiming.TryPersonalTicks(o,o.Participant.Position,s.At)==null))
+            {
+                memory.Reject(Options.PathKey(s.At),"NoPath",o.Tick,settings.BlockedRetryTicks);
+                blocked=true;
+            }
             if (interrupted || blocked || o.Tick>=Until || !Available(o,settings,s))
             {
                 Fail(o,memory,settings,interrupted?"InterruptedTravel":"ChangedConditions",interrupted);

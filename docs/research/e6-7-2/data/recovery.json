@@ -1,0 +1,17 @@
+{
+  "H42": {
+    "start": 5000,
+    "tick": 6000,
+    "stateHash": "9459f34e2e48aba53337583ceca781044120f04bcf11b86f79fc2b271ac5983c",
+    "controllerStateHash": "b65673c6d05ab4720e3d4125ef246a2c88f823b9ccda4a28d4c3e9921dd5cd93",
+    "identical": [
+      "commands.jsonl",
+      "ledger.jsonl",
+      "events.jsonl",
+      "commerce.jsonl"
+    ],
+    "ownerHaul": true,
+    "industrial": true,
+    "traders": true
+  }
+}

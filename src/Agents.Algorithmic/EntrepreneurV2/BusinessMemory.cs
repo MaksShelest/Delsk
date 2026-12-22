@@ -40,6 +40,8 @@ internal sealed partial class BusinessMemory
     public CommerceMemory? Commerce { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public TradeMemory? Trade { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public EnterpriseMemory? Enterprise { get; set; }
     public long ReceiptTick { get; set; } = -1;
     public long WageReview { get; set; }
     public long StrategyAt { get; set; }
@@ -78,7 +80,7 @@ internal sealed partial class BusinessMemory
     {
         if (ReceiptTick >= o.Tick) return;
         ReceiptTick = o.Tick;
-        Market?.Observe(o);
+        Market?.Observe(o,Enterprise);
         Economy?.Observe(o,this);
         if (o.Participant.Busy) BusyTicks++;
         for (int i=0;i<Investments.Count;i++)
@@ -224,6 +226,8 @@ internal sealed partial class BusinessMemory
         // Отказ в движении не должен закрывать все каналы терминала на тысячи тиков.
         long delay = reason is "NoPath" or "InterruptedTravel"
             ? Math.Min(60, Math.Max(5, retry / 4) * count) : Math.Min(2400,pause << (count-1));
+        if (Enterprise!=null && reason is "NoPath" or "InterruptedTravel" && count>1)
+            delay=Math.Min(480,Math.Max(5,retry/2) << (count-1));
         Keep(Failures,new(key,reason,count,now + delay),32);
         StrategyAt = 0;
         Review = "Rejected:"+reason;

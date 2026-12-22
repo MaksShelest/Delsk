@@ -46,6 +46,8 @@ internal sealed class MarketMemory
 {
     public string Style {get;}
     public Placement? Active {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Placement? Companion {get;set;}
     public List<Observation> History {get;init;}=[];
     public MarketStats Stats {get;init;}=new();
     public long NextRequest {get;set;}
@@ -66,6 +68,7 @@ internal sealed class MarketMemory
     internal bool Valid()=>Known(Style) && NextRequest>=0 && NextTrial>=0 && History.Count<=24 &&
         History.All(h=>h.Sent>0 && h.Sold>=0 && h.Sold<=h.Sent && h.At>=0 && h.Price>0 && h.Failures>=0) &&
         Stats.Success>=0 && Stats.Completed>=Stats.Success && Stats.Started>=Stats.Completed &&
+        (Companion==null || Companion is {Quantity:>0,Price:>0,UnitCost:>=0,Budget:>=0,SentAt:>=0} && Companion.Item!=Active?.Item) &&
         (Active==null || Active is {Quantity:>0,Price:>0,UnitCost:>=0,Budget:>=0,SentAt:>=0});
     internal Observation? Last(string item,long tick)=>History.LastOrDefault(x=>x.Item==item && tick-x.At<=3600);
 
@@ -80,22 +83,40 @@ internal sealed class MarketMemory
             return;
         }
         if (a.Kind==ActionKind.PublishNeed && a.Quantity>0) NextRequest=a.NeedUntilTick+60;
-        if (plan.Goal=="Reprice" && Active!=null) { Active.Discounted=true; Stats.Markdowns++; }
+        if (plan.Goal=="Reprice" && (Companion?.Item==a.ItemId?Companion:Active) is {} target)
+        { target.Discounted=true; Stats.Markdowns++; }
         if (plan.Goal=="Withdraw" && a.Kind==ActionKind.SetShelf) Stats.Withdrawn++;
     }
 
     internal void Selected(Business b,Intent plan)
     {
         if (plan.Goal is not ("Trial" or "StockShelf") || b.O.Retail is not {} market) return;
+        Active=PlacementFor(b,plan);
+    }
+
+    internal static Placement PlacementFor(Business b,Intent plan)
+    {
+        var market=b.O.Retail!;
         var last=plan.Steps[^1];
         var shop=b.O.Buildings.First(x=>x.InputId==last.Destination);
         var listing=market.Offers.FirstOrDefault(x=>x.Shelf.Shop==shop.Id.Value && x.Shelf.Item==last.ItemId);
         long price=plan.Steps.FirstOrDefault(a=>a.Kind==ActionKind.SetShelf)?.UnitPriceMinor??listing!.Shelf.Price;
-        Active=new(shop.Id.Value,last.ItemId,last.Quantity,price,listing?.Sold??0,listing?.Revenue??0,
+        return new(shop.Id.Value,last.ItemId,last.Quantity,price,listing?.Sold??0,listing?.Revenue??0,
             b.Tick,plan.Details.Cost/last.Quantity,plan.Details.Available,plan.Goal=="Trial") {Opening=listing==null};
     }
 
-    internal void Observe(ControllerObservation o)
+    internal void Observe(ControllerObservation o,EnterpriseMemory? ops=null)
+    {
+        ObserveOne(o,ops,false);
+        if (Companion==null) return;
+        var primary=Active;
+        Active=Companion;
+        ObserveOne(o,ops,true);
+        Companion=Active;
+        Active=primary;
+    }
+
+    private void ObserveOne(ControllerObservation o,EnterpriseMemory? ops,bool combined)
     {
         if (Active is not {} a || o.Retail is not {} m) return;
         var shelf=m.Offers.FirstOrDefault(x=>x.Shelf.Shop==a.Shop && x.Shelf.Item==a.Item);
@@ -116,6 +137,7 @@ internal sealed class MarketMemory
             a.Stocked=o.Tick;
             var prior=Last(a.Item,o.Tick);
             Stats.Restocked++;
+            if (combined && ops!=null) ops.Stats.JointLots++;
             if (a.Trial) { Stats.Started++; Stats.TrialUnits+=a.Quantity; if (prior!=null) Stats.Repeat++; }
             else if (prior is {Trial:true,Result:>0}) Stats.Regular++;
         }
@@ -133,7 +155,8 @@ internal sealed class MarketMemory
         }
         if (sold<a.Quantity && shelf!=null) return;
         long gross=a.Receipts;
-        long ownerTicks=a.Stocked-a.SentAt;
+        long ownerTicks=combined?1+Flow.Ceil(a.Quantity*o.Map.Items.First(x=>x.Id==a.Item).UnitVolume,
+            o.Economics?.Handling.PersonalVolumePerTick??10)*2:a.Stocked-a.SentAt;
         // Альтернативная стоимость занятого времени и проданных единиц. Остаток остаётся активом.
         long expense=ownerTicks+sold*a.UnitCost+(o.Economics?.Industry?.TaxOn(gross).Tax??0);
         long result=gross-expense;
@@ -142,6 +165,12 @@ internal sealed class MarketMemory
         BusinessMemory.Keep(History,new(a.Item,o.Tick,shelf?.Shelf.Price??a.Price,a.Quantity,sold,gross,
             o.Tick-a.Stocked,expense,result,failures,a.Trial,
             success?"Paid":sold==0?"NoSales":result<=0?"Loss":"Slow"),24);
+        if (ops!=null)
+        {
+            MarketEvidence.Learn(o,ops,History[^1]);
+            var row=ops.Evidence.First(x=>x.Item==a.Item);
+            row.Offered=m.Demand.Where(d=>d.Buyer!=o.Participant.Id.Value && d.Item==a.Item).Sum(d=>d.Funded);
+        }
         if (a.Trial)
         {
             Stats.Completed++;
