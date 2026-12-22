@@ -22,9 +22,22 @@ public static partial class CheckpointStore
     // Сохраняем единый поток JSON. Выравнивание на начале крупных массивов
     // позволяет переиспользовать их префиксы при росте предыдущей коллекции.
     // Это только подсказки для разреза байтов. Читатель не зависит от имён полей.
-    private sealed class PageWriter(Dictionary<string,byte[]> previous, SessionMeasurements? profile) : Stream
+    private abstract class PageStream : Stream
     {
-        private readonly byte[] _buffer = new byte[PageBytes];
+        protected byte[] _buffer = System.Buffers.ArrayPool<byte>.Shared.Rent(PageBytes);
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && _buffer.Length != 0)
+            {
+                System.Buffers.ArrayPool<byte>.Shared.Return(_buffer, clearArray: true);
+                _buffer = [];
+            }
+            base.Dispose(disposing);
+        }
+    }
+
+    private sealed class PageWriter(Dictionary<string,byte[]> previous, SessionMeasurements? profile) : PageStream
+    {
         private readonly List<byte[]> _anchors = new[] { "samples", "turns", "nodes", "sampleTicks",
             "groups", "world", "commands", "ledger", "events", "capitalDemand" }
             .Select(name => System.Text.Encoding.UTF8.GetBytes(",\"" + name + "\":")).ToList();
@@ -141,10 +154,9 @@ public static partial class CheckpointStore
         return data;
     }
 
-    private sealed class PageReader(Page[] index,byte[][]? data,string? directory) : Stream
+    private sealed class PageReader(Page[] index,byte[][]? data,string? directory) : PageStream
     {
         private int _cursor, _offset, _length;
-        private readonly byte[] _buffer = new byte[PageBytes];
         public override int Read(byte[] buffer,int offset,int count) => Read(buffer.AsSpan(offset,count));
         public override int Read(Span<byte> target)
         {

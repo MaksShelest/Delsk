@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -34,6 +35,15 @@ public sealed partial class SimulationEngine
         {
             _options.Converters.Add(new PrefixWriter(this));
             _options.Converters.Add(new OfferBlocks(this));
+            // Только неизменяемые строки. Для открытых массивов запоминаем свою копию.
+            _options.Converters.Add(new LastValue<PlotView[]>(this,
+                (a, b) => a.AsSpan().SequenceEqual(b), a => a.ToArray()));
+            _options.Converters.Add(new LastValue<SettlementView[]>(this,
+                (a, b) => a.AsSpan().SequenceEqual(b), a => a.ToArray()));
+            _options.Converters.Add(new LastValue<ImmutableArray<RoadCell>>(this,
+                (a, b) => a.AsSpan().SequenceEqual(b.AsSpan()), a => a));
+            _options.Converters.Add(new LastValue<ImmutableArray<ExperienceGrant>>(this,
+                (a, b) => a.AsSpan().SequenceEqual(b.AsSpan()), a => a));
             _options.Converters.Add(new LastValue<CapitalDemandView>(this, (a,b) =>
                 ReferenceEquals(a,b) || a.RandomState == b.RandomState && a.CommonPhase == b.CommonPhase &&
                 a.Cycles.AsSpan().SequenceEqual(b.Cycles.AsSpan()) && a.Baseline.AsSpan().SequenceEqual(b.Baseline.AsSpan()) &&
@@ -150,6 +160,32 @@ public sealed partial class SimulationEngine
             Length += (int)block.Length;
         }
 
+        // Строки хранятся только в готовом блоке. При вставке сдвигаем суффикс,
+        // при делении убираем запятую на границе (её запишет WriteTo).
+        public void Insert(int index, int offset, ReadOnlySpan<byte> row)
+        {
+            if (Blocks.Count == 0) Blocks.Add(new MemoryStream());
+            var block = Blocks[index];
+            int old = (int)block.Length;
+            int extra = row.Length + (old == 0 ? 0 : 1);
+            block.SetLength(old + extra);
+            var bytes = block.GetBuffer().AsSpan();
+            bytes[offset..old].CopyTo(bytes[(offset + extra)..]);
+            if (offset == old && old != 0) bytes[offset++] = (byte)',';
+            row.CopyTo(bytes[offset..]);
+            if (offset < old) bytes[offset + row.Length] = (byte)',';
+            Length += extra;
+        }
+
+        public void Split(int index, int offset)
+        {
+            var left = Blocks[index];
+            var right = new MemoryStream((int)left.Length - offset);
+            right.Write(left.GetBuffer(), offset, (int)left.Length - offset);
+            left.SetLength(offset - 1);
+            Blocks.Insert(index + 1, right);
+        }
+
         public void WriteTo(IncrementalHash sha)
         {
             sha.AppendData("["u8);
@@ -182,7 +218,13 @@ public sealed partial class SimulationEngine
     // Блоки делятся пополам. При добавлении не копируем весь старый JSON.
     private sealed class OrderedRows<T>
     {
-        private readonly List<SortedList<string,byte[]>> _blocks = [];
+        private readonly List<SortedList<string,int>> _blocks = [];
+        private static int Offset(SortedList<string,int> block, int count)
+        {
+            int offset = 0;
+            for (int i = 0; i < count; i++) offset += block.Values[i] + 1;
+            return offset;
+        }
         private readonly ArrayPrefix _array = new();
         private readonly List<string> _pending = [];
         private int _count;
@@ -209,19 +251,23 @@ public sealed partial class SimulationEngine
                 if (_blocks.Count == 0) _blocks.Add(new(StringComparer.Ordinal));
                 var block = _blocks[lo];
                 var row = new KeyValuePair<string,T>(key, source[key]);
-                block.Add(key,JsonSerializer.SerializeToUtf8Bytes(row,SimulationJson.Options));
+                var bytes = JsonSerializer.SerializeToUtf8Bytes(row, SimulationJson.Options);
+                block.Add(key, bytes.Length);
+                int pos = block.IndexOfKey(key);
+                int offset = Offset(block, pos);
+                if (pos > 0 && pos == block.Count - 1) offset--;
+                _array.Insert(lo, offset, bytes);
                 if (block.Count > 64)
                 {
-                    var right = new SortedList<string,byte[]>(StringComparer.Ordinal);
+                    _array.Split(lo, Offset(block, 32));
+                    var right = new SortedList<string,int>(StringComparer.Ordinal);
                     while (block.Count > 32)
                     {
                         right.Add(block.Keys[32],block.Values[32]);
                         block.RemoveAt(32);
                     }
                     _blocks.Insert(lo+1,right);
-                    _array.Replace(lo+1,right.Values,true);
                 }
-                _array.Replace(lo,block.Values,_count==0);
                 _count++;
             }
             _pending.Clear();
@@ -258,7 +304,7 @@ public sealed partial class SimulationEngine
 
     // У мирового снимка каждый раз новые массивы. Сравниваем все значения,
     // в том числе изменения старого заказа при неизменной длине.
-    private sealed class LastValue<T>(CanonicalHash hash, Func<T,T,bool> equal, Func<T,T> copy) : JsonConverter<T> where T : class
+    private sealed class LastValue<T>(CanonicalHash hash, Func<T,T,bool> equal, Func<T,T> copy) : JsonConverter<T>
     {
         private T? _previous;
         private byte[]? _bytes;
@@ -266,7 +312,7 @@ public sealed partial class SimulationEngine
             => throw new NotSupportedException();
         public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
         {
-            if (_previous is not null && equal(_previous, value)) { hash.Part(writer, _bytes!); return; }
+            if (_bytes is not null && equal(_previous!, value)) { hash.Part(writer, _bytes!); return; }
             var bytes = JsonSerializer.SerializeToUtf8Bytes(value, SimulationJson.Options);
             _previous = copy(value); _bytes = bytes;
             hash.Part(writer, bytes);
