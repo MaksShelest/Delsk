@@ -219,7 +219,7 @@ internal static partial class Broker
         }
         // Стоимость отвлечения владельца выражена в сотых за такт, как при сравнении рейсов V5.
         long net=cost+time+1;
-        long tax=b.O.Economics?.Industry?.SalesTax??0;
+        long tax=b.O.Economics?.Industry?.CommercialRate??0;
         long floor=Flow.Ceil(Flow.Ceil(net*100,100-tax),q);
         long price=Math.Max(t.UnitPriceMinor,floor);
         long lead=Math.Max(t.FulfillmentTicks,time);

@@ -169,7 +169,7 @@ public sealed partial class SimulationEngine
             b.Reserve < 0 || b.Reserve > r.ReserveLimit || b.Unmet < 0 || b.Targeted < 0 || b.Targeted > b.Unmet ||
             b.Missed < 0 || b.ResidentConsumed < 0 || b.AidConsumed < 0 || b.Furniture < 0 ||
             b.DairyLeft < 0 || b.DessertLeft < 0 || b.DurableLeft is < 0 or > 1 ||
-            b.Need != checked(b.ResidentConsumed + b.AidConsumed + b.Missed + b.Unmet) ||
+            b.Need != checked(b.ResidentConsumed + b.AidConsumed + b.Missed + b.Unmet + (_town?.Living?.ExtraPortions??0)) ||
             _economy.Accounts[_wages].Holds.GetValueOrDefault(BasketHold) != b.Funded - b.Paid - (_town?.Expired??0) ||
             _economy.Accounts[_treasury].Holds.GetValueOrDefault(FoodHold) != b.AidBudget)
             throw new InvalidOperationException("Unbalanced city basket");
@@ -187,7 +187,7 @@ public sealed partial class SimulationEngine
         if (b.Funded > b.Paid+(_town?.Expired??0)) holds.Add((_wages, BasketHold), b.Funded - b.Paid-(_town?.Expired??0));
         if (b.AidBudget > 0) holds.Add((_treasury, FoodHold), b.AidBudget);
         var purchases = _events.Where(e => e.Type is "MunicipalFood" or "ResidentPurchase").ToArray();
-        if (_economy.Ledger.Where(l => l.DebitAccount == _wages).Sum(l => l.AmountMinor) != b.Paid ||
+        if (_economy.Ledger.Where(l => l.DebitAccount == _wages).Sum(l => l.AmountMinor) != b.Paid + _economy.WageTax ||
             _economy.Ledger.Where(l => l.Reason == "MunicipalFood" && l.DebitAccount == _treasury).Sum(l => l.AmountMinor) != b.AidPaid ||
             _flows.Values.Any(f => f.FinalUse < 0 || f.FinalUse != purchases.Where(e => e.ItemId == f.Id).Sum(e => e.Quantity)) ||
             _flows.Values.Sum(f => f.FinalUse) != checked(b.ResidentConsumed + b.AidConsumed + b.Reserve + b.Furniture))

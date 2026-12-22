@@ -40,7 +40,7 @@ internal static class CityLedgerReview
         var events = engine.EventsSince(0).Where(e=>e.Type is "MunicipalFood" or "ResidentPurchase").ToArray();
         if (events.Length != purchases.Count || world.Accounts.Any(a=>a.BalanceMinor!=balances[a.Id] ||
             a.AvailableMinor<0 || a.ReservedMinor<0) || world.ExternalMoneyInMinor!=externalIn ||
-            world.ExternalMoneyOutMinor!=externalOut || balances[wages]!=earned-residents ||
+            world.ExternalMoneyOutMinor!=externalOut || balances[wages]!=earned-residents-reasons.GetValueOrDefault("ResidentIncomeTax") ||
             world.Flows.Any(f=>f.FinalUse != events.Where(e=>e.ItemId==f.ItemId).Sum(e=>e.Quantity)))
             throw new InvalidDataException("Settlement mismatch");
         for (int i=0;i<events.Length;i++)

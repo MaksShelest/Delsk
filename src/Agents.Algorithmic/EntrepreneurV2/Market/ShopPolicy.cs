@@ -89,6 +89,13 @@ internal static class ShopPolicy
         long lot=regular?Math.Max(qty,Math.Min(prior!.Sold*2,b.Settings.BatchQuantity)):qty;
         if (trial) lot=Math.Max(1,b.Settings.BatchQuantity*memory.Exposure/24);
         if (testPrice) lot=Math.Min(qty,lot);
+        if (trial && candidate!=null && b.O.Economics?.Industry?.City!=null &&
+            !m.Residents.IsDefault && m.Residents.Any(x=>x.ItemId==item && x.Quantity>0))
+        {
+            // Мелкая проба дешёвого товара не покрывает время пути. Верхние
+            // границы по свободному запасу, объёму, спросу и кассе остаются.
+            lot=Math.Max(lot,Math.Min(qty,b.Settings.BatchQuantity));
+        }
         long free=stock-b.Lines.Where(x=>x.Recipe.Uses(item)).Sum(x=>x.Recipe.Ingredients
             .Where(i=>i.ItemId==item).Sum(i=>Math.Max(0,i.Quantity-Free(x.Input,item))));
         if (candidate!=null)

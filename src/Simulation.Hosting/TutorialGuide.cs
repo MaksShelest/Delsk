@@ -100,8 +100,8 @@ public static class TutorialGuide
             {
                 if(scenario.Economy.Industry is {} policy&&lesson is Lesson.Offers or Lesson.Order or Lesson.AutoOrder or Lesson.StopOrders)
                     return new(L("Продажа и спрос","Selling and demand"),
-                        L($"Привезите товар в лавочку. Жители покупают с полок. Налог {policy.SalesTax}% удерживается при оплате. Во вкладке «Спрос» задайте предел цены и запас, в «Обслуживании» проверьте остаток досок.",
-                          $"Stock your shop. Residents buy from shelves. Sales tax is {policy.SalesTax}% at payment. Use Demand for price limits and stock targets. Check planks in Maintenance."),"market","offers");
+                        L($"Привезите товар в лавочку. Жители покупают с полок. Налог {policy.CommercialRate}% удерживается при оплате. Во вкладке «Спрос» задайте предел цены и запас, в «Обслуживании» проверьте остаток досок.",
+                          $"Stock your shop. Residents buy from shelves. Sales tax is {policy.CommercialRate}% at payment. Use Demand for price limits and stock targets. Check planks in Maintenance."),"market","offers");
                 if (lesson is Lesson.Offers or Lesson.Order or Lesson.AutoOrder or Lesson.StopOrders)
                     return new(L("Продажа и спрос","Selling and demand"),
                         L("Планшет работает везде. Привезите товар в лавочку и выставьте цену. Выручка поступит при оплате. На вкладке «Спрос» укажите желаемый запас и предел цены. Автозакупка оставит товар у продавца.",

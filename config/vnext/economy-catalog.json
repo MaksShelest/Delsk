@@ -1,5 +1,11 @@
 [
   {
+    "id": "real-economy-v1-12", "key": "real-economy-v1-12", "version": "1.12",
+    "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-12",
+    "name": "Реалистичная экономика 1.12 — Развивающийся город", "nameEn": "Real Economy 1.12 — Growing City",
+    "description": "Эксперимент. Потребительские бюджеты и накопления, выбор лавочки по цене, два муниципальных налога по 5%."
+  },
+  {
     "id": "real-economy-v1-11", "key": "real-economy-v1-11", "version": "1.11",
     "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-11",
     "name": "Реалистичная экономика 1.11", "nameEn": "Real Economy 1.11",

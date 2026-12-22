@@ -51,7 +51,7 @@ public sealed partial class SimulationEngine
         long other = _economy.Inventories.Values.Where(i => i.Owner == actor.Id && i.Id != e.Input).Sum(i => i.Count(item));
         // MK-01. EstimateSupply уже вычел ожидаемую разгрузку во вход цеха,
         // хотя её остаток ещё числится на складе отправителя в резерве.
-        if (_config.EconomyProfileId is TradeRules.DomesticMarketProfile or TradeRules.BalancedMarketProfile)
+        if (_config.EconomyProfileId is TradeRules.DomesticMarketProfile or TradeRules.BalancedMarketProfile or TradeRules.LivingCityProfile)
             foreach (var t in _transfers.Values)
                 if (t.Kind!="Delivery" && t.Destination==e.Input && t.ItemId==item &&
                     t.Source!=e.Input && _economy.Inventories[t.Source].Owner==actor.Id)

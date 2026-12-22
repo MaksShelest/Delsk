@@ -55,7 +55,12 @@ public sealed partial class SimulationEngine
         _capital = CreateAccount("CapitalBudget");
         _economy.Treasury=_treasury;
         _economy.Industry=EconomyRules.Industry;
-        if(EconomyRules.Industry!=null)_town=new();
+        if(EconomyRules.Industry is {} policy)
+            _town=policy.City==null?new():new()
+            {
+                Wallet=new long[LivingCityRules.Groups], Spend=new long[LivingCityRules.Groups],
+                Unmet=new long[LivingCityRules.Groups], Demand=new long[LivingCityRules.Groups], Living=new()
+            };
         foreach (var p in _config.Participants.OrderBy(p => p.Id))
         {
             long account = CreateAccount("Participant", p.CashMinor);

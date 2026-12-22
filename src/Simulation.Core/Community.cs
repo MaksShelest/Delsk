@@ -15,6 +15,8 @@ public sealed record CommunityData
     public long LastTax {get;set;}
     public long OrderLimit {get;set;}
     public long Expired {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public LivingAccounts? Living {get;init;}
     // Хлеб, молочные, выпечка, мебель и бытовая электроника.
     public long[] Wallet {get;init;}=new long[5];
     public long[] Spend {get;init;}=new long[5];
@@ -24,7 +26,7 @@ public sealed record CommunityData
     public long[] Aging {get;init;}=new long[2];
     public long[] Procurement {get;init;}=new long[3];
     public long[] Order {get;init;}=new long[3];
-    internal CommunityData Copy()=>this with {Jobs=[..Jobs],Salary=[..Salary],Fraction=[..Fraction],
+    internal CommunityData Copy()=>this with {Living=Living?.Copy(),Jobs=[..Jobs],Salary=[..Salary],Fraction=[..Fraction],
         Accrued=[..Accrued],Wallet=[..Wallet],Spend=[..Spend],Unmet=[..Unmet],Demand=[..Demand],
         Stock=[..Stock],Aging=[..Aging],Procurement=[..Procurement],Order=[..Order]};
 }
@@ -46,8 +48,8 @@ public sealed partial class SimulationEngine
         if(_town==null||_basket==null)return null;
         var city=_economy.Accounts[_treasury];
         long total=_economy.Accounts.Values.Sum(x=>x.Balance);
-        return new(_population,_population-_unemployed,FreeResidents,Earned(_basket),_basket.Funded,_basket.Paid,
-            city.Balance,city.Available,_economy.CollectedTax,EconomyRules.Industry!.SalesTax,_economy.InitialMoney,
+        return new(_population,_population-_unemployed,FreeResidents,Earned(_basket)+_economy.WageTax,_basket.Funded,_basket.Paid,
+            city.Balance,city.Available,_economy.CollectedTax,EconomyRules.Industry!.CommercialRate,_economy.InitialMoney,
             _economy.ExternalIn,_economy.ExternalOut,total,total-_economy.InitialMoney-_economy.ExternalIn+_economy.ExternalOut,_town.Copy());
     }
     private IndustrySave? SaveIndustry()=>_town==null?null:new(_town.Copy(),
@@ -58,12 +60,22 @@ public sealed partial class SimulationEngine
         if(save==null)return;
         _town=save.City.Copy();
         if(!save.Taxes.Select(x=>x.Actor).SequenceEqual(_actors.Keys.Order()))throw new CheckpointException("InvalidTaxAccounts");
+        var rules=EconomyRules.Industry!;
+        if((_town.Living==null)!=(rules.City==null))throw new CheckpointException("InvalidLivingProfile");
+        if(rules.City is {} city)
+        {
+            long wages=_economy.Ledger.Where(l=>l.CreditAccount==_wages&&EconomyTransaction.Earnings(l.Reason)!=null).Sum(l=>l.AmountMinor);
+            var (tax,carry)=IndustrialRules.Withhold(wages,city.IncomeTax,0);
+            if(tax!=_economy.WageTax||_economy.Entries("SalesTax").Any()||
+               wages!=Earned(_basket!)+tax)throw new CheckpointException("InvalidIncomeTax");
+            _economy.Accounts[_wages].TaxCarry=carry;
+        }
         foreach(var entry in save.Taxes)
         {
             var account=_economy.Accounts[_actors[entry.Actor].Account];
-            long gross=_economy.Ledger.Where(l=>l.CreditAccount==account.Id&&EconomyTransaction.Taxable(l.Reason)).Sum(l=>l.AmountMinor);
+            long gross=_economy.Ledger.Where(l=>l.CreditAccount==account.Id&&EconomyTransaction.Taxable(l.Reason,rules)).Sum(l=>l.AmountMinor);
             var (tax,carry)=EconomyRules.Industry!.TaxOn(gross);
-            if(carry!=entry.Carry||tax!=_economy.Entries("SalesTax").Where(l=>l.DebitAccount==account.Id&&l.CreditAccount==_treasury).Sum(l=>l.AmountMinor))
+            if(carry!=entry.Carry||tax!=_economy.Entries(rules.City==null?"SalesTax":"EnterpriseIncomeTax").Where(l=>l.DebitAccount==account.Id&&l.CreditAccount==_treasury).Sum(l=>l.AmountMinor))
                 throw new CheckpointException("InvalidSalesTax");
             account.TaxCarry=carry;
         }
@@ -74,12 +86,18 @@ public sealed partial class SimulationEngine
     }
     private void CheckCommunity(CommunityData t)
     {
-        if(FreeResidents<0||t.Jobs.Length!=4||t.Jobs.Any(x=>x<0)||t.Wallet.Length!=5||t.Order.Length!=3||
+        if(FreeResidents<0||t.Jobs.Length!=4||t.Jobs.Any(x=>x<0)||t.Wallet.Length!=(t.Living==null?5:LivingCityRules.Groups)||t.Order.Length!=3||
            t.Fraction.Any(x=>x is <0 or >=100)||t.Wallet.Any(x=>x<0)||t.Order.Any(x=>x<0)||t.Expired<0||
            t.Stock.Any(x=>x<0)||t.UsedLimit>t.LimitNumerator/114000||t.TaxAtClose>_economy.CollectedTax||
            t.Spend.Sum()!=_basket!.Paid||t.Procurement.Sum()!=_basket.AidPaid||t.Order.Sum()!=_basket.AidBudget||
-           t.Wallet.Sum()+t.Expired+t.Spend.Sum()!=_basket.Funded)
+           t.Wallet.Sum()+t.Expired+t.Spend.Sum()+(t.Living?.Reserve??0)!=_basket.Funded)
             throw new InvalidOperationException("Unbalanced community accounts");
+        if(t.Living is {} a && (a.Reserve<0 || a.Savings!=_basket.Earned-_basket.Funded ||
+           a.Allocated.Sum()!=_basket.Funded || a.Cost.Sum()!=_basket.Paid ||
+           a.Units.Sum()!=_basket.ResidentConsumed || a.Portions.Sum()!=_basket.ResidentConsumed+a.ExtraPortions ||
+           a.Covered.Sum()!=a.Portions.Sum() || a.Contested+a.Sole!=_basket.ResidentConsumed ||
+           a.Cheapest>a.Contested || a.Needs.Sum()!=a.Covered.Sum()+a.Public.Sum()+t.Demand.Sum()+t.Unmet.Sum()))
+            throw new InvalidOperationException("Unbalanced living accounts");
     }
 
     // Человеко-тиковый учёт до расчёта. Проводки раз в 10 тиков и на границе потребительского периода.
@@ -148,7 +166,7 @@ public sealed partial class SimulationEngine
         var p=EconomyRules.Industry!;
         var b=_basket??new();
         var tx=_economy.Begin(Tick);
-        if(t.Wallet.Sum()>0)tx.ReleaseMoney(_wages,BasketHold);
+        if(t.Wallet.Sum()+(t.Living?.Reserve??0)>0)tx.ReleaseMoney(_wages,BasketHold);
         if(b.AidBudget>0)tx.ReleaseMoney(_treasury,FoodHold);
         long earned=Earned(b);
         Int128 allocation=(Int128)(earned-b.Earned)*rules.WagePercent+b.Remainder;
@@ -156,7 +174,8 @@ public sealed partial class SimulationEngine
         var shares=AllocateBudget(added,p.Bread,p.Dairy,p.Pastry,p.Furniture,p.Electronics);
         long portions=(_population+rules.PeoplePerPortion-1)/rules.PeoplePerPortion;
         var demand=AllocateBudget(portions,p.Bread,p.Dairy,p.Pastry,p.Furniture,p.Electronics);
-        for(int i=0;i<5;i++)
+        if(t.Living!=null)demand=RenewLiving(t,p,rules,earned,checked(b.Funded+added),portions);
+        else for(int i=0;i<5;i++)
         {
             t.Unmet[i]+=t.Demand[i];
             long cap=shares[i]*p.FoodCarry;
@@ -180,7 +199,8 @@ public sealed partial class SimulationEngine
         t.OrderLimit=Math.Min(Portion(t.LastTax,p.CityPurchases),
             Math.Max(0,_economy.Accounts[_treasury].Available+b.AidBudget-p.ReserveMinor));
         AllocateBudget(t.OrderLimit,p.FoodOrders,p.MaterialOrders,p.EquipmentOrders).CopyTo(t.Order,0);
-        if(t.Wallet.Sum()>0)tx.HoldMoney(_wages,BasketHold,t.Wallet.Sum());
+        long held=t.Wallet.Sum()+(t.Living?.Reserve??0);
+        if(held>0)tx.HoldMoney(_wages,BasketHold,held);
         if(t.OrderLimit>0)tx.HoldMoney(_treasury,FoodHold,t.OrderLimit);
         tx.Commit();
         long need=demand.Sum();
@@ -194,6 +214,11 @@ public sealed partial class SimulationEngine
     };
     private IEnumerable<CityOrder> ResidentOrders(CommunityData t)
     {
+        if(t.Living!=null)
+        {
+            foreach(var order in LivingOrders(t))yield return order;
+            yield break;
+        }
         foreach(string item in CityItems.Append("electronics"))
         {
             int k=ConsumerClass(item);
@@ -206,8 +231,9 @@ public sealed partial class SimulationEngine
     {
         var r=EconomyRules.CityDemand!;
         if(Tick==0||Tick%r.PeriodTicks!=0)return;
+        if(t.Living!=null)ShopForHouseholds(t,r);
         long materials=(_population+24)/25;
-        foreach(bool municipal in new[]{false,true})
+        foreach(bool municipal in t.Living==null?new[]{false,true}:new[]{true})
         foreach(var s in _shelves.Values.Where(x=>x.Open).OrderBy(x=>x.Price).ThenBy(x=>x.Shop).ThenBy(x=>x.Item,StringComparer.Ordinal))
         {
             int category=ConsumerClass(s.Item);
@@ -215,6 +241,8 @@ public sealed partial class SimulationEngine
             if(kind<0||(!municipal&&category<0))continue;
             if(s.Price>Portion(_items[s.Item].BasePriceMinor,municipal?r.AidPricePercent:r.PricePercent))continue;
             long budget=municipal?t.Order[kind]:t.Wallet[category];
+            int stockClass=category;
+            if(t.Living!=null && category==4)category=6;
             long need=category<0?materials:t.Demand[category];
             long q=Math.Min(Math.Min(budget/s.Price,need),ListingFor(s,0).Units);
             if(q<=0)continue;
@@ -228,7 +256,8 @@ public sealed partial class SimulationEngine
             if(municipal){t.Order[kind]-=amount;t.Procurement[kind]+=amount;}
             else {t.Wallet[category]-=amount;t.Spend[category]+=amount;}
             if(category>=0)t.Demand[category]-=q;else materials-=q;
-            if(category>=3)t.Stock[category-3]+=q;
+            if(stockClass>=3)t.Stock[stockClass-3]+=q;
+            if(t.Living is {} a && category>=0)a.Public[category]+=q;
             _flows[s.Item].FinalUse+=q;
             var old=_basket!;
             _basket=old with {Paid=old.Paid+(municipal?0:amount),AidPaid=old.AidPaid+(municipal?amount:0),

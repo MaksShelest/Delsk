@@ -118,8 +118,8 @@ public static class OrdinaryNewGame
         scenario=ApplySpecializations(scenario,options);
         if (options.CommerceVersion!=0)
         {
-            if (scenario.EconomyProfileId is not (TradeRules.DomesticMarketProfile or TradeRules.BalancedMarketProfile))
-                throw new ArgumentException("Переговоры в лавках требуют экономики 1.10 или 1.11");
+            if (scenario.EconomyProfileId is not (TradeRules.DomesticMarketProfile or TradeRules.BalancedMarketProfile or TradeRules.LivingCityProfile))
+                throw new ArgumentException("Переговоры в лавках требуют экономики 1.10–1.12");
             scenario=scenario with {Economy=scenario.Economy! with {CommerceVersion=options.CommerceVersion}};
         }
         if(scenario.Economy?.Industry?.PilotFactories==true)
