@@ -136,7 +136,7 @@ def required_files(job, plan, resumed):
     return names
 
 
-def capture(lab, key, job, attempt):
+def selection(lab, key, job, attempt):
     with lab.lock:
         try:
             lab.views.attempt(key, job, attempt)
@@ -148,7 +148,11 @@ def capture(lab, key, job, attempt):
         meta = copy.deepcopy({k: series.get(k) for k in ('id', 'commit', 'commitVerified', 'build', 'binaries', 'plan', 'inputs')})
         meta['seriesProgress'] = series_progress(series['jobs'])
         meta['job'] = copy.deepcopy(item)
-    return Snapshot(folder, meta, int(attempt))
+    return folder, meta, int(attempt)
+
+
+def capture(lab, key, job, attempt):
+    return Snapshot(*selection(lab, key, job, attempt))
 
 
 class Snapshot:
@@ -400,6 +404,8 @@ class Snapshot:
                 except (TypeError, ValueError, AttributeError, KeyError, RecursionError) as error:
                     self.record(name, 'пропущена некорректная запись', error)
                     continue
+                if stats['rows'] % 2048 == 0 and hasattr(self, 'export_count'):
+                    self.export_count(2048)
                 yield row, raw
 
     def rows(self, name):
@@ -415,6 +421,8 @@ class Snapshot:
         progress = getattr(self, 'export_progress', lambda stage: None)
         progress('Формирование статистики')
         text = self.markdown()
+        if text and hasattr(self, 'publish_report'):
+            self.publish_report(text)
         progress('Упаковка архива')
         report_ms = (time.monotonic()-started)*1000
         with zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED, compresslevel=3) as archive:
@@ -442,6 +450,8 @@ class Snapshot:
                 add(self.prefix+'run-progress.json', io.BytesIO(encoded(self.progress)))
             for name in sorted(self.files, key=lambda n: (n not in self.required, n.endswith('.gz'), self.files[n][1])):
                 path, size, inode = self.files[name]
+                if hasattr(self, 'export_count'):
+                    self.export_count(0, files=1)
                 if size > self.remaining or len(self.index) >= MAX_FILES:
                     self.notes[name] = 'лимит 2 ГиБ или 40000 файлов'
                     continue
@@ -647,6 +657,8 @@ def economic_package(s, stream, progress=lambda stage: None):
     s.measure_economy = measure
     s.export_progress = progress
     text = s.markdown()
+    if text and hasattr(s, 'publish_report'):
+        s.publish_report(text)
     analysis = s.analysis or dict(tick=s.tick, unavailable='Нет полной сводки')
     if not text:
         text = f"# Экономический снимок · t{s.tick}\n\nЧасть данных недоступна. См. diagnostics.json.\n"
@@ -693,6 +705,8 @@ def economic_package(s, stream, progress=lambda stage: None):
                         writer.writerow([scalar(row.get(k)) for k in columns])
                         count += 1
             tables[name] = count or None
+            if hasattr(s, 'export_count'):
+                s.export_count(0, files=1)
 
         z.writestr('report.md', text)
         if model:=analysis.get('cityEconomy'):
