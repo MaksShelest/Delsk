@@ -418,7 +418,7 @@ window.designLab=(()=>{
    const [,id,key]=a.path.split('.');
    return a.label??(a.path.startsWith('actor.')?'NPC '+id+' · '+(titles[key]??key):a.path);
   }
-  $('axes').innerHTML=axes.map((a,i)=>'<div data-i="'+i+'"><strong>'+esc(axisName(a))+'</strong>'+
+  $('axes').innerHTML=axes.map((a,i)=>'<div data-i="'+i+'" data-axis="'+esc(a.path)+'"><strong>'+esc(axisName(a))+'</strong>'+
    (a.choices?'<div class="design-tools">'+a.choices.map(v=>'<label class="inline"><input type="checkbox" value="'+esc(v)+'" '+(a.values.includes(v)?'checked':'')+'>'+esc(a.path==='profile'?profileLabel(v):title(String(v)))+'</label>').join('')+'</div>':
     '<label>Целые значения через запятую<input value="'+esc(a.values.join(', '))+'"></label>')+'<button>Удалить ось</button></div>').join('');
  }
@@ -649,5 +649,53 @@ window.designLab=(()=>{
    return label+' · '+value(before[path])+' → '+value(after[path]);
   }).join(', ');
  }
- return {open,restore,apply,summary,details,runs,contrast,title,loadBalance:p=>use('balance',p.value,p.name)};
+ // Полный каталог доступен даже при закрытых группах и постраничном выводе.
+ // Редактор открывает исходное поле только по просьбе пользователя.
+ function quickFields(accept){
+  if(!opened||!schema||loaded!==profile()||profile()==='historical')return;
+  function add(k,a,i,r){
+   const key=(a?'npc:'+a.actorId:'balance')+':'+r.path;
+   const editorRow=()=>a?$('actor-editor').querySelector('[data-member="'+i+'"]'):$('balance-editor');
+   const template=r.path==='@template';
+   const source=()=>template?editorRow()?.querySelector('[data-template]'):
+    editorRow()?.querySelector('[data-path="'+CSS.escape(r.path)+'"] [data-value]');
+   accept({key,label:(a?'NPC '+a.actorId+' · ':'')+r.label,group:(a?'NPC '+a.actorId+' / ':'Экономика / ')+r.group,
+    unit:unit(r.key),invalid:!template&&invalid(r),changed:r.value!==r.base,source,
+    control(){
+     const div=document.createElement('div');
+     div.innerHTML=template?'<select data-value>'+options(schema.templates,a.template)+'</select>':field(r);
+     return div.querySelector('[data-value]');
+    },
+    write(input,event){
+     if(a&&active()[i]?.actorId!==a.actorId)return;
+     if(a)selected=i;
+     const el=source();
+     if(el){
+      el.value=input.value;el.checked=input.checked;
+      el.dispatchEvent(new Event(event,{bubbles:true}));return;
+     }
+     if(template){if(event==='change')replace({template:input.value,settings:{}});return;}
+     if(event==='input'){
+      const v=input.type==='checkbox'?input.checked:typeof r.base==='number'?input.value===''?'':Number(input.value):input.value;
+      set(k,r,r.production&&v!==''?Math.round(v*payScale(r)/100):v);
+      delete $('design-error').dataset.runner;clearOpening();refreshCity();
+     }else if(r.key==='cyclePercent'||r.production)drawPanel(k);
+    },
+    jump(){
+     if(a){selected=i;editorRow().open=true;}
+     const ui=panel(k);
+     ui.query='';ui.open.add(r.group);
+     const pos=rows(k).filter(item=>item.group===r.group).findIndex(item=>item.path===r.path);
+     ui.pages.set(r.group,8*Math.floor(Math.max(0,pos)/8));
+     drawPanel(k);
+     return source();
+    }});
+  }
+  for(const r of rows('balance'))add('balance',null,0,r);
+  active().forEach((a,i)=>{
+   add('actor',a,i,{path:'@template',key:'template',label:'Шаблон',group:'Общие',value:a.template,base:$('city-difficulty').value});
+   for(const r of rows('actor',a))add('actor',a,i,r);
+  });
+ }
+ return {quickFields,open,restore,apply,summary,details,runs,contrast,title,loadBalance:p=>use('balance',p.value,p.name)};
 })();

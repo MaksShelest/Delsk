@@ -60,7 +60,7 @@ def make_server(lab, port=8765, *, installed=False, client=None):
     assets = {'/'+name:(ROOT/'scripts'/name).read_bytes() for name in (
         'research_lab.html','research_lab.css','research_lab.js','research_lab_science.js',
         'research_lab_actor.js','research_lab_design.js','research_lab_automation.js',
-        'research_lab_commerce.js','research_lab_eta.js','research_lab_policies.js','research_lab_industries.js')}
+        'research_lab_commerce.js','research_lab_eta.js','research_lab_policies.js','research_lab_industries.js','research_lab_exports.js','research_lab_quick.js')}
     gate = threading.Lock()
     operations = 0
     next_client = dict(client or {})
@@ -261,7 +261,7 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                 html = assets['/research_lab.html'].decode().replace('__TOKEN__', token).replace('__INSTANCE__', instance)
                 return self.send(200, html.encode('utf-8'), 'text/html; charset=utf-8')
             if path in ('/research_lab.css','/research_lab.js','/research_lab_science.js','/research_lab_actor.js','/research_lab_design.js','/research_lab_automation.js',
-                         '/research_lab_commerce.js','/research_lab_eta.js','/research_lab_policies.js','/research_lab_industries.js'):
+                         '/research_lab_commerce.js','/research_lab_eta.js','/research_lab_policies.js','/research_lab_industries.js','/research_lab_exports.js','/research_lab_quick.js'):
                 if self.headers.get('Host')!=f'127.0.0.1:{self.server.server_port}':return self.send(403,{'error':'Use loopback'})
                 return self.send(200,assets[path],'text/css; charset=utf-8' if path.endswith('.css') else 'text/javascript; charset=utf-8')
             if not self.authorized():

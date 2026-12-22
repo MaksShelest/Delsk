@@ -120,8 +120,7 @@ def stale_response(page, first, second):
         select(page, first)
         page.click('#analysis summary')
         pending, downloads = [], []
-        pattern = {'copy-analysis':'**/api/analysis?*','pack-analysis':'**/api/analysis.zip?*',
-                   'economy-analysis':'**/api/economy.zip?*'}[button]
+        pattern = '**/api/exports'
         page.route(pattern, lambda route: pending.append(route))
         def listener(download):
             downloads.append(download)
