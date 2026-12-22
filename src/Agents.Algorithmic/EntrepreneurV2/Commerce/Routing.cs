@@ -146,6 +146,8 @@ internal static class Routing
             trade.NextDispatch=b.Tick+b.Settings.DecisionIntervalTicks;
             return null;
         }
+        if (b.Memory.Enterprise!=null && b.O.Fleet?.Vehicles.Any(v=>v.Vehicle.Driver==b.Actor)==true)
+            return new(ActionKind.LeaveVehicle);
         long held=Free(bag,item);
         long q=d.Packed>0?d.Packed:d.UnprovidedQuantity;
         if (q<=0) return null;
@@ -236,16 +238,17 @@ internal static class Routing
                     }
                 }
             }
-            if (stops[^1].Group==0 && b.Lines.Length>0 && time<CommerceV1.MaxLead)
+            if ((stops[^1].Group==0 || b.Memory.Enterprise!=null) && b.Lines.Length>0 && time<CommerceV1.MaxLead)
             {
                 var pool=new Options(b,null);
                 Supply.Materials(b,pool,b.Lines[0]);
                 long room=home.Capacity-home.OccupiedVolume-home.ReservedCapacity;
-                if (Extra(b,d.Position,home,item,space+q*b.Volume(item),room,time,pool.Candidates) is {} insert)
+                if (b.Memory.Enterprise!=null) Provision.Collect(b,pool);
+                if (Extra(b,stops[^1].At,home,item,space+q*b.Volume(item),room,time,pool.Candidates) is {} insert)
                 {
                     stops.Add(insert.Pickup);
                     stops.Add(insert.Drop);
-                    saving=insert.Saving;
+                    saving+=insert.Saving;
                 }
             }
         }

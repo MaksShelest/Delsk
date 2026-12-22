@@ -66,6 +66,8 @@ internal static class Flow
             long stock=Free(input,item);
             long load=b.Bag.Capacity/b.Volume(item);
             long lead=Lead(b,l,item,load);
+            var ops=b.Memory.Enterprise;
+            if (ops!=null) lead=Provision.Lead(b,l,item,load,lead);
             var uses=group.Select(x=>(Remaining(x.Line),Cycle(x.Line),x.Part.Quantity)).ToArray();
             long deadline=Deadline(uses,stock);
             long safety=b.O.Economics?.EnterpriseSupply?.Continuous?.SafetyBatches??1;
@@ -89,7 +91,8 @@ internal static class Flow
                 long kits=Math.Min(saleable,Math.Min(input.Capacity/volume,Math.Max(1,horizon)));
                 // За недостающий комплект платим только один раз. Под следующий
                 // компонент сохраняем место даже при частичной разгрузке.
-                foreach (var other in r.Ingredients.Where(i=>i.ItemId!=item))
+                if (ops!=null) kits=Provision.Balanced(b,line,item,kits);
+                else foreach (var other in r.Ingredients.Where(i=>i.ItemId!=item))
                 {
                     long available=Free(input,other.ItemId);
                     kits=Math.Min(kits,available/other.Quantity+1);
@@ -97,18 +100,28 @@ internal static class Flow
                 }
                 long units=Math.Min(kits*part.Quantity,Ceil(saleable*part.Quantity,
                     active.Count(x=>x.Product==line.Product)));
+                if (ops!=null && units>0)
+                {
+                    long whole=Math.Min(kits,Ceil(units,part.Quantity))*part.Quantity;
+                    units=Math.Min(whole,Math.Max(0,saleable*part.Quantity-target));
+                }
                 target+=units;
                 // Вклад материала пропорционален его доле в комплекте.
                 // Зарплата, упаковка, налог и содержание уже входят в BatchCost.
                 long basis=r.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId));
                 value+=line.Margin*units*b.Base(item)/Math.Max(1,basis);
             }
-            if (target==0) continue;
+            if (target==0 && ops==null) continue;
             long room=b.Room(input,item);
             foreach (var other in active.SelectMany(x=>x.Recipe.Ingredients).Where(i=>i.ItemId!=item).GroupBy(i=>i.ItemId))
                 room-=Ceil(Math.Max(0,other.Sum(i=>i.Quantity)-Free(input,other.Key))*b.Volume(other.Key),b.Volume(item));
             long wanted=Math.Min(target,stock+Math.Max(0,room));
             long due=Freight.Expected(b,l,item,deadline,lead);
+            if (ops!=null)
+            {
+                due+=Provision.Incoming(b,l,item,deadline,lead);
+                ops.Forecast(b,l,item,stock,deadline,lead,due,wanted);
+            }
             long shortfall=wanted-stock-due;
             if (shortfall<=0 || deadline>lead+safety*Cycle(l) && stock>=batch) continue;
             yield return new(l,item,batch,stock,deadline,lead,wanted,due,Math.Max(1,value*shortfall/target));

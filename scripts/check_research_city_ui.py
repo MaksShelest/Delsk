@@ -209,6 +209,13 @@ def check(page, lab, out, live):
     assert plan()['commerce']==dict(direct=True,preorders=True)
     page.select_option('#generation-arms','commerce')
     assert {'path':'npc.generation','values':['V6','V7']} in plan()['factors']
+    page.select_option('#generation-arms','enterprise')
+    assert {'path':'npc.generation','values':['V7','V8']} in plan()['factors']
+    page.click('#all-enterprise')
+    assert set(plan()['generations'].values())=={'V8'}
+    page.select_option('[data-generation="2"]','V7')
+    assert page.evaluate('()=>setCityForm(buildCityPlan())')
+    assert plan()['generations']=={'1':'V8','2':'V7','3':'V8','4':'V8'}
     page.click('#all-commerce')
     assert set(plan()['generations'].values())=={'V7'}
     page.select_option('[data-generation="2"]','V6')

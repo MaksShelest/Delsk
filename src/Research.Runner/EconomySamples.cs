@@ -11,6 +11,7 @@ using Simulation.Hosting;
 internal sealed class EconomySamples
 {
     private readonly OwnerHaul? _owners;
+    private readonly EconomyDiagnostics? _diagnostics;
     private readonly string _path;
     private readonly string? _commerce;
     private readonly GameSession _session;
@@ -25,7 +26,8 @@ internal sealed class EconomySamples
     private object Trading()
     {
         long started=0,completed=0,success=0,result=0;
-        List<object>? adaptive=null;
+        List<object>? adaptive=null,enterprise=null;
+        var window=_diagnostics?.LatestWindow;
         _session.VisitControllers(c=>
         {
             if (c is Agents.Algorithmic.EntrepreneurController v && v.Memory.Market is {} m)
@@ -34,22 +36,36 @@ internal sealed class EconomySamples
                 completed+=m.Stats.Completed;
                 success+=m.Stats.Success;
                 result+=m.Stats.TrialResult;
+                if (v.Memory.Enterprise is {} ops)
+                {
+                    var shop=_session.Engine.RetailOf(v.Actor);
+                    var own=shop?.Offers.Where(x=>x.Seller==v.Actor.Value && x.Shelf.Open).ToArray()??[];
+                    var row=window?.Actors.GetValueOrDefault(v.Actor.Value);
+                    (enterprise??=[]).Add(new {Actor=v.Actor.Value,ops.Stats,ops.Since,ops.Reason,ops.Goal,ops.PickupDelay,
+                        Open=own.Length,Stocked=own.Count(x=>x.Units>0),Tested=ops.Evidence.Count(x=>x.Trials>0),
+                        Regular=ops.Evidence.Count(x=>x.RegularAt>0 && x.Misses==0),
+                        LastStall=ops.Stalls.LastOrDefault(),LastOperation=ops.Examples.LastOrDefault(),
+                        ops.Supply,WindowStart=window?.StartTick,WindowEnd=window?.EndTick,row?.Elsewhere,
+                        NoInputs=row?.IdleReasons.GetValueOrDefault("NoInputs"),NoBoxes=row?.IdleReasons.GetValueOrDefault("NoBoxes"),
+                        NoOutputSpace=row?.IdleReasons.GetValueOrDefault("NoOutputSpace")});
+                }
                 if (v.Memory.Trade is {} commerce)
                     (adaptive??=[]).Add(new {Actor=v.Actor.Value,commerce.Stats,
                         ShelfSold=commerce.Goods.Sum(t=>t.SoldBefore),ShelfUnitTicks=commerce.Goods.Sum(t=>t.Stored)});
             }
         });
-        return new {Adaptive=adaptive,Needs=_needs,Funded=_funded,Expired=_expired,Cancelled=_cancelled,
+        return new {Enterprise=enterprise,Adaptive=adaptive,Needs=_needs,Funded=_funded,Expired=_expired,Cancelled=_cancelled,
             Purchases=_purchases,Units=_units,Collected=_collected,Turnover=_turnover,
             Imports=_imports,Exports=_exports,Started=started,Completed=completed,Success=success,Result=result};
     }
     private int _constructed, _demolished;
-    public EconomySamples(string directory, GameSession session, long? measurementTick = null, OwnerHaul? owners = null)
+    public EconomySamples(string directory, GameSession session, long? measurementTick = null, OwnerHaul? owners = null, EconomyDiagnostics? diagnostics = null)
     {
         Directory.CreateDirectory(directory);
         _path = Path.Combine(directory, "economy-samples.jsonl");
         _session = session;
         _owners = owners;
+        _diagnostics = diagnostics;
         var scenario=session.Engine.Configuration();
         if (scenario.Economy?.CommerceVersion==1)
         {

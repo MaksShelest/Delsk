@@ -452,16 +452,16 @@ def expand(plan, workspace):
         if 'marketStyles' in plan:
             styles = plan['marketStyles']
             if (not isinstance(styles, dict) or 'generations' not in plan or
-                    any(plan['generations'].get(k) not in ('V5','V6','V7') or v not in MARKET_STYLES for k,v in styles.items())):
-                raise ValueError('Укажите торговый стиль только для участников V5, V6 и V7')
+                    any(plan['generations'].get(k) not in ('V5','V6','V7','V8') or v not in MARKET_STYLES for k,v in styles.items())):
+                raise ValueError('Укажите торговый стиль только для участников V5, V6, V7 и V8')
             c['marketStyles'] = {k:v for k,v in styles.items() if k in c['generations']}
         options = dict(npcCount=ordinary_count,difficulty=ordinary_difficulty) if ordinary else None
         controls=plan.get('commerce',{})
         if not isinstance(controls,dict) or not set(controls)<={'direct','preorders'} or any(type(v)!=bool for v in controls.values()):
             raise ValueError('Проверьте параметры переговоров')
-        if {'V6','V7'}.intersection((c.get('generations') or {}).values()):
+        if {'V6','V7','V8'}.intersection((c.get('generations') or {}).values()):
             if options is None or e.get('id') not in ('real-economy-v1-10','real-economy-v1-11'):
-                raise ValueError('Для V6 и V7 выберите экономику 1.10 или 1.11')
+                raise ValueError('Для V6, V7 и V8 выберите экономику 1.10 или 1.11')
             options['commerceVersion']=1
             c['commerce']=dict(direct=controls.get('direct',True),preorders=controls.get('preorders',True))
         opening = e.get('world', {}).get('rules', {}).get('startingSpecializations') or {}

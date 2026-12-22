@@ -141,6 +141,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
             if (b.Memory.Economy?.Stats.Last is {} comparison && comparison.Tick==b.Tick)
                 p=p with { Details=p.Details with {Review="E631 "+System.Text.Json.JsonSerializer.Serialize(comparison,SimulationJson.Options)} };
             trace?.Invoke(new(b.Tick,b.Actor,"Chosen",p.Goal,p.Details.Constraint,ranked[0].Score,p.Steps.Length,p.Details.Plant));
+            b.Memory.Enterprise?.Record(b,p,choices.Count,exclusions);
             return (p with { Details=p.Details with { Options=choices.Count,Excluded=[..exclusions] } },scores);
         }
         var stalled=b.Lines.MaxBy(l=>l.Stalled);
@@ -154,7 +155,9 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
             else if (exclusions.Any(x=>x.StartsWith("Supply:Regeneration:",StringComparison.Ordinal))) reason="AwaitingRegeneration";
             else if (stalled.Stalled>=b.CrisisTicks && exclusions.Count==0) reason="BlockedPlan";
         }
-        return (new("Idle","",[],new(stalled?.Id ?? 0,stalled?.Workshop.Id ?? 0,stalled?.Product ?? "",reason,
-            0,b.Cash,0,0,next-b.Tick,0,0,b.Memory.Strategy,b.Memory.Review,stalled?.Stalled ?? 0,next,[..exclusions]),null),scores);
+        var idle=new Intent("Idle","",[],new(stalled?.Id ?? 0,stalled?.Workshop.Id ?? 0,stalled?.Product ?? "",reason,
+            0,b.Cash,0,0,next-b.Tick,0,0,b.Memory.Strategy,b.Memory.Review,stalled?.Stalled ?? 0,next,[..exclusions]),null);
+        b.Memory.Enterprise?.Record(b,idle,0,exclusions);
+        return (idle,scores);
     }
 }

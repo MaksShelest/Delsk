@@ -11,7 +11,7 @@ internal static class Replenishment
     internal static ShelfLot? Lot(Business b,string item,long available,long volume,long detour,long basis)
     {
         var m=b.Memory.Market!;
-        if (!b.Settings.TradeEnabled || m.Style=="off" || m.Active?.Item==item || b.O.Retail is not {} market ||
+        if (!b.Settings.TradeEnabled || m.Style=="off" || m.Active?.Item==item || m.Companion?.Item==item || b.O.Retail is not {} market ||
             b.O.ProvincialProgram is {Status:"Open",NextStep:"sell"} ||
             b.O.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop) is not {} shop ||
             b.Memory.Trade?.Find(item) is not {Proven:true} trace || trace.Price<=0) return null;
@@ -27,7 +27,15 @@ internal static class Replenishment
         long gross=price*q;
         long holding=q*risk*Math.Min(m.Window,trace.BetweenSales+trace.Offered)/Math.Max(1,b.O.Economics?.EnterpriseSupply?.InvestmentHorizonTicks??24000);
         long receipt=(gross-Economics.Tax(b,gross))*trace.Sales/(trace.Sales+1);
-        if (receipt<=basis*q+holding+OwnerCost.Estimate(b,detour+Flow.Handling(b,q*b.Volume(item)))) return null;
+        long opportunity=OwnerCost.Estimate(b,detour+Flow.Handling(b,q*b.Volume(item)));
+        if (b.Memory.Enterprise!=null)
+        {
+            // Непроданная часть остаётся активом. Вероятность относится к чистой
+            // марже, стоимость хранения и задержка относятся ко всей перевозке.
+            long expected=(gross-Economics.Tax(b,gross)-basis*q)*trace.Sales/(trace.Sales+1);
+            if (expected<=holding+opportunity) return null;
+        }
+        else if (receipt<=basis*q+holding+opportunity) return null;
         GameAction? publish=listing is {Shelf.Open:true} && listing.Shelf.Price==price ? null :
             new(ActionKind.SetShelf,Building:shop.Id,ItemId:item,Enabled:true,UnitPriceMinor:price);
         return new(store,item,q,price,publish);
@@ -71,6 +79,7 @@ internal static class Replenishment
             var stock=b.O.Inventories.Where(i=>i.Id==l.Output.Id || i.Id==l.Input.Id || i.Id==b.Bag.Id)
                 .OrderByDescending(i=>Free(i,item)).First();
             long have=Math.Min(free,Free(stock,item));
+            if (b.Memory.Enterprise!=null) have=Math.Min(have,Assortment.FreeStock(b,stock,item));
             if (have<=0)
             {
                 // Регулярно оплаченный ресурс можно заготовить заранее. Запасы
@@ -98,6 +107,14 @@ internal static class Replenishment
             long time=b.Travel(b.O.Participant.Position,stock.Position)+b.Travel(stock.Position,shop.Position);
             long basis=Math.Max(b.Orders(item).FirstOrDefault()?.UnitPriceMinor??0,
                 l.Product==item?Flow.Ceil(l.BatchCost+l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId)),l.Recipe.OutputQuantity):0);
+            if (b.Memory.Enterprise!=null)
+            {
+                if (b.Memory.Enterprise.Evidence.Find(x=>x.Item==item) is {Misses:>0} old && old.At>=trace.LastSold) continue;
+                long production=l.Product==item ? Flow.Ceil(l.BatchCost+l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId))-
+                    Economics.Tax(b,l.Price*l.Recipe.OutputQuantity),l.Recipe.OutputQuantity):b.Base(item)*8/10;
+                long export=b.Orders(item).FirstOrDefault()?.UnitPriceMinor??0;
+                basis=Math.Max(production,export-Economics.Tax(b,export));
+            }
             long space=stock.Id==b.Bag.Id?have*b.Volume(item):b.Bag.Capacity-b.Bag.OccupiedVolume-b.Bag.ReservedCapacity;
             if (Lot(b,item,have,space,time,basis) is not {} lot) continue;
             List<GameAction> steps=[];

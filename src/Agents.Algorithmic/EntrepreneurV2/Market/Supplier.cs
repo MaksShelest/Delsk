@@ -100,7 +100,21 @@ internal static partial class Broker
         var card=b.O.Retail!.Cards.FirstOrDefault(x=>x.Seller==b.Actor && x.Item==item && x.Terms.Mode==OrderMode.Preorder);
         if (card==null || b.O.ProvincialProgram is {Status:"Open",NextStep:"sell"}) return Reply(n,TradeReason.NoSupply);
         var carrier=b.Bag;
-        if (b.O.Fleet?.Vehicles.Any(v=>v.Vehicle.Driver==b.Actor)==true) return Reply(n,TradeReason.Busy);
+        bool driving=b.O.Fleet?.Vehicles.Any(v=>v.Vehicle.Driver==b.Actor)==true;
+        long occupied=0;
+        if (driving)
+        {
+            if (b.Memory.Enterprise==null || b.O.Participant.Busy && b.O.Participant.ArrivalTick==null ||
+                plan?.Project!=null || b.O.OwnDeliveryContracts.Any(x=>x.ClosedTick==null && x.Supplier.Value==b.Actor))
+                return Reply(n,TradeReason.Busy);
+            // Оценка пешего плеча после штатного выхода из машины. Место водителя
+            // не превращается в грузоподъёмность, фактическое движение выполнит Core.
+            var fleet=b.O.Fleet!;
+            var after=fleet with {Vehicles=[..fleet.Vehicles.Select(v=>v.Vehicle.Driver==b.Actor?
+                v with {Vehicle=v.Vehicle with {Driver=0}}:v)]};
+            b=new(b.O with {Fleet=after},b.Settings,b.Memory);
+            busy=true;
+        }
         long q=Math.Min(Math.Min(t.Quantity,card.Terms.Limit),b.Room(carrier,item)+Free(carrier,item));
         long delay=0;
         if (b.Memory.Trade!=null)
@@ -117,18 +131,33 @@ internal static partial class Broker
                         reserved+=a.Quantity*b.Volume(a.ItemId);
                 delay=Math.Max(0,plan.Details.Duration);
             }
-            q=Math.Min(q,(carrier.Capacity-carrier.OccupiedVolume-carrier.ReservedCapacity-reserved)/b.Volume(item));
+            long room=carrier.Capacity-carrier.OccupiedVolume-carrier.ReservedCapacity-reserved;
+            if (b.Memory.Enterprise!=null && plan==null)
+                room+=Math.Min(Free(carrier,item),InventoryPolicy.Evaluate(b,item).Free)*b.Volume(item);
+            q=Math.Min(q,room/b.Volume(item));
             if (q<t.Quantity && plan!=null) return Reply(n,TradeReason.Busy);
         }
         if (q<=0) return Reply(n,TradeReason.NoRoom);
         long time=4*b.Settings.DecisionIntervalTicks;
-        if (busy) time+=Math.Max(b.Settings.DecisionIntervalTicks,
-            (b.O.Participant.ArrivalTick??(b.Tick+b.Settings.BlockedRetryTicks))-b.Tick);
-        time+=delay;
+        long remaining=busy?Math.Max(b.Settings.DecisionIntervalTicks,
+            (b.O.Participant.ArrivalTick??(b.Tick+b.Settings.BlockedRetryTicks))-b.Tick):0;
+        if (b.Memory.Enterprise!=null)
+        {
+            // Время до прибытия входит в длительность текущего задания.
+            occupied=Math.Max(remaining,delay)+(driving?b.Settings.DecisionIntervalTicks:0);
+            time+=occupied;
+        }
+        else time+=remaining+delay;
         long cost=0;
         var output=b.Lines.Where(x=>x.Product==item && !b.Preparing(x))
             .OrderByDescending(l=>Free(l.Output,item)).FirstOrDefault();
         var here=b.O.Participant.Position;
+        if (b.Memory.Enterprise!=null)
+        {
+            here=plan?.Steps.Skip(step).LastOrDefault(a=>a.Kind==ActionKind.MoveTo)?.Target??
+                b.O.Participant.Destination??here;
+            if (b.Travel(here,destination)>=1000000) return Reply(n,TradeReason.Unreachable);
+        }
         if (b.Memory.Trade!=null && Free(carrier,item)>=q && InventoryPolicy.Evaluate(b,item).Free>=q)
         {
             var first=b.O.OwnDeliveryContracts.FirstOrDefault(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null);
@@ -175,7 +204,18 @@ internal static partial class Broker
         {
             long release=b.Lines.Where(l=>l.InProcess && l.Buyers>l.Held && l.Margin>0)
                 .Select(Flow.Remaining).Where(x=>x>0 && x<time).DefaultIfEmpty().Min();
-            return Terms(b,n,q,time+release,cost,Math.Max(card.Terms.Price,t.UnitPriceMinor),release);
+            if (b.Memory.Enterprise!=null)
+            {
+                release=Math.Max(0,release-occupied);
+                if (occupied>0) time=Math.Max(time,occupied+2*b.Settings.DecisionIntervalTicks);
+            }
+            var response=Terms(b,n,q,time+release,cost,Math.Max(card.Terms.Price,t.UnitPriceMinor),release,occupied);
+            if (occupied>0 && response.Terms is {} offer && offer.FulfillmentTicks>t.FulfillmentTicks)
+            {
+                b.Memory.Enterprise!.Stats.Delayed++;
+                b.Memory.Enterprise.Note(b.Tick,"Deferred",item,q,offer.FulfillmentTicks,driving?"Driver":"Busy");
+            }
+            return response;
         }
         // Стоимость отвлечения владельца выражена в сотых за такт, как при сравнении рейсов V5.
         long net=cost+time+1;

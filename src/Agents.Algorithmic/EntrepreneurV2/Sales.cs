@@ -19,7 +19,7 @@ internal static class Sales
             stock=Math.Min(stock,free-inBag);
             if (inBag+stock==0) return;
         }
-        if (l.Recipe.Uses(item) && (b.Recovery==null || RecipeMarket.Quote(b,l,l.Recipe) is {Margin:>0}) || o.Retail?.Waiting.Any(r=>r.Item==item && r.Remaining>0)==true ||
+        if (l.Recipe.Uses(item) && (b.Recovery==null || RecipeMarket.Quote(b,l,l.Recipe) is {Margin:>0}) || b.Memory.Enterprise==null && o.Retail?.Waiting.Any(r=>r.Item==item && r.Remaining>0)==true ||
             inBag>0 && stock==0 && !b.Lines.Any(x=>x.Product==item) && b.Memory.Paid(item,b.Tick).Units==0) return;
         var here=o.Participant.Position;
         var orders=b.Orders(item).Where(a=>a.ExpiresAtTick==null ||
@@ -57,15 +57,16 @@ internal static class Sales
         {
             var take=At(here,l.Output.Position,Transfer(l.Output,bag,item,load));
             // После дороги заявка и цена проверяются заново.
-            options.Add(l,"HaulOutput",l.Full?"NoOutputSpace":"FundedDemand",item,available,stock,price*load,0,
+            bool pressure=b.Memory.Enterprise!=null && Provision.Pressure(b,l);
+            options.Add(l,"HaulOutput",l.Full || pressure?"NoOutputSpace":"FundedDemand",item,available,stock,price*load,0,
                 b.Travel(here,l.Output.Position)+b.Travel(l.Output.Position,content.Terminal)+
                     Flow.Handling(b,load*b.Volume(item))+o.Map.TradeWindowTicks,10,
-                l.Output.Position==content.Terminal ? take : [..take,new(ActionKind.MoveTo,Target:content.Terminal)],weight:weight);
+                l.Output.Position==content.Terminal ? take : [..take,new(ActionKind.MoveTo,Target:content.Terminal)],weight:pressure?2*weight:weight);
         }
         if (o.Retail is not {} market || !b.Settings.TradeEnabled) return;
         if (b.Memory.Market!=null)
         {
-            if (stock>0) ShopPolicy.Offer(b,options,l,item,stock,price);
+            if (stock>0 && b.Memory.Enterprise==null) ShopPolicy.Offer(b,options,l,item,stock,price);
             return;
         }
         foreach (var shop in o.Buildings.Where(x=>x.Kind==BuildingKind.Shop))

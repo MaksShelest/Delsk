@@ -8,6 +8,7 @@ internal static class Operations
 {
     internal static void Generate(Business b, Options options)
     {
+        if (b.Memory.Enterprise!=null) Provision.Collect(b,options);
         if (b.Lines.Length==0) { Start(b,options); return; }
         var o=b.O;
         // При отменённом переезде сначала освободить владельца от управления техникой.
@@ -24,6 +25,7 @@ internal static class Operations
             Replenishment.Generate(b,options);
         }
         if (b.Memory.Market!=null) ShopPolicy.Review(b,options);
+        if (b.Memory.Enterprise!=null) Assortment.Generate(b,options);
         foreach (var l in b.Lines)
         {
             Recipes.Compare(b,options,l);
@@ -163,10 +165,13 @@ internal static class Operations
         foreach (var part in b.Bag.Stock.Where(s=>s.Quantity>s.Reserved))
         {
             var l=b.Lines.FirstOrDefault(x=>x.Recipe.Uses(part.ItemId)) ?? b.Lines.MinBy(x=>b.Travel(b.O.Participant.Position,x.Input.Position))!;
+            if (b.Memory.Enterprise!=null && b.O.OwnDeliveryContracts.Any(x=>x.Supplier.Value==b.Actor &&
+                x.ClosedTick==null && x.ItemId==part.ItemId && x.UnprovidedQuantity>0)) continue;
             if (part.ItemId==l.Product && b.Orders(part.ItemId).Any() &&
                 !(b.O.ProductionContent is {} port && b.Memory.Avoid(Options.PathKey(port.Terminal),b.Tick)) && !b.O.Equipment.Any(m=>m.Deployed==false)) continue;
             var dest=part.ItemId==l.Product ? l.Output : l.Input;
             if (part.ItemId is "lubricant" or "spare" or "box" && l.Service is {} s) dest=b.Store(new(s.Inventory));
+            if (b.Memory.Enterprise!=null && dest==l.Input && !Provision.Accepts(b,l,part.ItemId)) continue;
             long q=Math.Min(part.Quantity-part.Reserved,b.Room(dest,part.ItemId));
             if (q<=0) continue;
             options.Add(l,"StowCargo","FreeCarrier",part.ItemId,q,q,Math.Max(1,b.Settings.BaseWageMinor*q),0,

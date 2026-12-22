@@ -40,7 +40,7 @@ window.DelskCommerce=(()=>{
    return '<article class="talk">'+head+(raw?'<pre>'+esc(JSON.stringify(details,null,2))+'</pre>':messages+
      '<small>На полке при запросе '+esc(t.shelf)+' ед. · Получено '+esc(t.delivered)+' из '+esc(t.units)+
      ' · Оплачено '+money(t.paidMinor)+' мон.</small>')+'</article>';
-  }).join('')||'<p class="muted">В выборке нет записей. Для новых миров выберите V6 или V7 и обычную или подробную запись.</p>';
+  }).join('')||'<p class="muted">В выборке нет записей. Для новых миров выберите V6, V7 или V8 и обычную или подробную запись.</p>';
  }
  const keys=['actor','peer','from','to','status','item','industry'];
  async function read(){

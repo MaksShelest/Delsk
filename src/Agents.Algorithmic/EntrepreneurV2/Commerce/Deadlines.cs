@@ -55,13 +55,14 @@ internal static partial class Broker
     }
 
     internal static GameAction Terms(Business b,TradeNegotiation n,long quantity,long time,long basis,
-        long latestPrice,long release)
+        long latestPrice,long release,long occupied=0)
     {
         var t=n.Current.Terms;
         var memory=b.Memory.Trade!;
         var stats=memory.Stats;
         long work=time-release;
-        long priceOfTime=OwnerCost.Estimate(b,work);
+        // Занятое до заказа время влияет на срок, но не оплачивается повторно.
+        long priceOfTime=OwnerCost.Marginal(b,occupied,Math.Max(0,work-occupied));
         long normal=work+release;
         bool rush=normal>t.FulfillmentTicks && work<=t.FulfillmentTicks && release>0;
         long premium=rush ? Math.Max(0,priceOfTime-OwnerCost.Estimate(b,Math.Max(0,work-release))) : 0;

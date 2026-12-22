@@ -61,7 +61,7 @@ public record AutonomousConfiguration(int Version, long HumanActorId, long Final
     public void Validate(ScenarioDefinition scenario)
     {
         var ids=scenario.Participants.Select(p=>p.Id).ToHashSet();
-        if (MarketStyles?.Any(s=>Generations?.GetValueOrDefault(s.Key) is not ("V5" or "V6" or "V7") || !MarketMemory.Known(s.Value))==true)
+        if (MarketStyles?.Any(s=>Generations?.GetValueOrDefault(s.Key) is not ("V5" or "V6" or "V7" or "V8") || !MarketMemory.Known(s.Value))==true)
             throw new ArgumentException("Неизвестный стиль торговли V5 или участник");
         if (Generations?.Any(g => !ids.Contains(g.Key) || g.Value!="V1" && !EntrepreneurController.IsEntrepreneur(g.Value)) == true)
             throw new ArgumentException("Unknown controller generation or participant");

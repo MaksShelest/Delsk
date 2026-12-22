@@ -722,6 +722,10 @@ def economic_package(s, stream, progress=lambda stage: None):
                 'resultMinor','response','repeat','versions','events'])
         if analysis.get('trading'):
             table('market-snapshot', [analysis['trading']])
+            if ops:=analysis['trading'].get('enterprise'):
+                table('enterprise',[dict(tick=analysis['trading']['tick'],**{k:v for k,v in x.items()
+                      if k not in ('stats','supply')},**x['stats']) for x in ops])
+                table('provision',[dict(actor=x['actor'],**supply) for x in ops for supply in x['supply']])
             if haul:=analysis['trading'].get('ownerHaul'):
                 table('owner-haul', [dict(tick=analysis['trading']['tick'],**haul)])
             if adaptive:=analysis['trading'].get('adaptive'):
@@ -736,6 +740,10 @@ def economic_package(s, stream, progress=lambda stage: None):
             table('industry-links', sectors['links'], ['seller','buyer','paidMinor'])
             if market := sectors.get('market'):
                 if traders := market.get('traders'):
+                    if any(t.get('operations') for t in traders):
+                        for name,key in [('enterprise-events','examples'),('enterprise-stalls','stalls'),('assortment','evidence')]:
+                            table(name,[dict(actor=t['actor'],**x) for t in traders if t.get('operations')
+                                        for x in t['operations'][key]])
                     table('market-trials', [dict(actor=t['actor'], style=t['style'], **t['stats']) for t in traders])
                     table('market-history', [dict(actor=t['actor'], **h) for t in traders for h in t['history']])
                 table('market-decisions', market.get('counts') or [], ['actor','goal','item','stage','count'])

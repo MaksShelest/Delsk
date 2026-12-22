@@ -108,6 +108,31 @@ def trading_tables(sample=None, receipts=None, traders=None, summary=None):
                   ['Отказы команд',', '.join(f'{k} × {v}' for k,v in sorted(h.get('failures',{}).items())) or '—'],
                   ['Рейсы без операций / повтор первой точки',f"{h['tripsWithoutTask']} / {h['repeatedStops']}"]],
             note='Рейс от производства до возвращения. Успешные операции вне предприятия. Груз учитывается на каждом плече, расстояние по осям сетки. Период договора пересекается с движением.'))
+    if sample and sample.get('enterprise'):
+        rows=sample['enterprise']
+        counts=Counter()
+        causes=Counter()
+        for row in rows:
+            counts.update(row['stats'])
+            causes.update(row.get('elsewhere') or {})
+        eligible=sum(causes[k] for k in ('AtInput','InHand','ReviewHaul'))
+        sections.append(dict(title='V8 · Управление предприятием и торговля',
+            headers=['Показатель','Значение'],
+            rows=[['Владелец свободен, наблюдений',counts['idle']],
+                  ['Самый долгий период без прогресса, тики',max(x['stats']['longest'] for x in rows)],
+                  ['Эпизоды / пересмотры / возобновление работы',f"{counts['episodes']} / {counts['reviews']} / {counts['recovered']}"],
+                  ['Блокировки / ожидание после пересмотра',f"{counts['blocked']} / {counts['waiting']}"],
+                  ['Повторные отказы движения',counts['repeated']],
+                  ['Выдача, чеков / единиц',f"{counts['pending']} / {counts['pendingUnits']}"],
+                  ['Наибольший наблюдавшийся возраст покупки',max(x['stats']['maxAge'] for x in rows)],
+                  ['Выбрано своих перевозок / пополнений до исчерпания',f"{counts['ownLoads']} / {counts['early']}"],
+                  ['Открыто позиций / с товаром',f"{sum(x['open'] for x in rows)} / {sum(x['stocked'] for x in rows)}"],
+                  ['Активных лавок',sum(x['stocked']>0 for x in rows)],
+                  ['Повторные пробы / без новых условий',f"{counts['retested']} / {counts['unchanged']}"],
+                  ['Успешные пробы / совместные выкладки',f"{counts['promoted']} / {counts['jointLots']}"],
+                  ['Встречные сроки при занятости',counts['delayed']],
+                  ['Сырьё в другом месте / требуется проверка пути',f"{causes.total()} / {eligible}" if causes else '—']],
+            note='Последняя строка относится к текущему промышленному окну до 1000 тиков. Комплект и свободный владелец ещё не доказывают предотвратимость. Прогресс после пересмотра измерен по факту работы или поступления.'))
     if sample and sample.get('adaptive'):
         stats = Counter()
         for row in sample['adaptive']:
