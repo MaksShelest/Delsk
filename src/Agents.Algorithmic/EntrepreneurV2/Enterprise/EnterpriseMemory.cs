@@ -97,8 +97,7 @@ internal sealed class EnterpriseMemory
         else if (o.Participant.Busy) PickupDelay="InTransitOrBusy";
         if (ProgressAt<0 || o.Enterprises.Length==0 || collected>0 ||
             o.Economics is {Receipts.IsDefaultOrEmpty:false} ||
-            memory.History.Any(h=>h.LastDelivery==o.Tick || h.LastReceipt==o.Tick) ||
-            memory.Processes.Any(p=>p.Changed==o.Tick && p.Key.StartsWith("line:",StringComparison.Ordinal)))
+            Changed(memory,o.Tick))
         {
             if (Trying)
             {
@@ -114,6 +113,15 @@ internal sealed class EnterpriseMemory
         }
         Since=o.Tick-ProgressAt;
         Stats.Longest=Math.Max(Stats.Longest,Since);
+    }
+
+    private static bool Changed(BusinessMemory memory,long tick)
+    {
+        foreach (var row in memory.History)
+            if (row.LastDelivery==tick || row.LastReceipt==tick) return true;
+        foreach (var p in memory.Processes)
+            if (p.Changed==tick && p.Key.StartsWith("line:",StringComparison.Ordinal)) return true;
+        return false;
     }
 
     internal void Begin(Business b)
@@ -135,13 +143,12 @@ internal sealed class EnterpriseMemory
     internal void Record(Business b,Intent plan,int candidates,IEnumerable<string> refusals)
     {
         LastDecision=b.Tick;
-        var line=b.Lines.MaxBy(x=>x.Stalled);
         var d=plan.Details;
         Goal=plan.Goal;
         bool idle=plan.Steps.Length==0;
         Reason=idle && b.O.OwnDeliveryContracts.Any(x=>x.ClosedTick==null)?"ContractPending":
             idle && Stats.Pending>0?PickupDelay:idle && b.Memory.Failures.Any(x=>x.Until>b.Tick)?"RetryLater":d.Constraint;
-        if (!Reviewing || line==null) return;
+        if (!Reviewing || b.Lines.MaxBy(x=>x.Stalled) is not {} line) return;
         Reviewing=false;
         if (idle) Stats.Waiting++;
         if (Stats.Pending>0 || line.Full && line.Buyers>0 || Reason is "RetryLater" or "BlockedPlan") Stats.Blocked++;

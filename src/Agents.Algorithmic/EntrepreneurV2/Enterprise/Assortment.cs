@@ -58,6 +58,9 @@ internal sealed class MarketEvidence(string item)
         if (Misses==0) return "Paid";
         if (tick-At<Math.Min(window/4,pause/2)) return null;
         if (buyer!=0 && buyer!=Buyer || funded>0 && funded>Offered) return "NewDemand";
+        // Если вся партия распродана, убыток может объясняться фиксированной
+        // стоимостью поездки. Снижать цену в этой ситуации нет оснований.
+        if (Sold>0 && Sold==LastLot && tick-At>=pause && Misses==1) return "LargerLot";
         if (competitors<Competitors && tick-At>=pause) return "SupplyChanged";
         if (ask<Price && (Price-ask)*20>=Price && tick-At>=pause) return "NewPrice";
         // Чем дольше товар действительно был доступен и чем больше безуспешная
@@ -115,8 +118,6 @@ internal static class Assortment
             long ask=prior is {Misses:>0}?Math.Max(basis*9/10,prior.Price*9/10):basis;
             bool regular=prior is {RegularAt:>0,Misses:0} && b.Tick-prior.RegularAt<2*memory.Window;
             string? why=prior?.Rationale(b.Tick,ask,buyer,sellers,demand,memory.Window,memory.Pause);
-            if (prior is {Misses:>0} && why=="NewDemand" &&
-                demand<=prior.Offered && buyer!=0 && buyer==prior.Buyer) why=null;
             if (prior!=null && why==null)
             {
                 ops.Stats.AvoidedRepeat++;
@@ -126,7 +127,8 @@ internal static class Assortment
             }
             long export=b.Orders(item).FirstOrDefault()?.UnitPriceMinor??0;
             long interest=demand+Math.Min(b.Settings.BatchQuantity,trace?.Missing??0);
-            if (regular) ask=prior!.Price;
+            if (regular || prior is {Sold:>0} && prior.Sold==prior.LastLot) ask=prior!.Price;
+            if (why=="LargerLot") interest=Math.Max(interest,2*prior!.Sold);
             if (prior==null && demand==0) ask=basis*110/100;
             if (ceiling>0) ask=Math.Min(ceiling,Math.Max(ask,(basis+ceiling)/2));
             if (prior is {Misses:>0} && why=="NewPrice" && ask*20>prior.Price*19) continue;
@@ -135,6 +137,28 @@ internal static class Assortment
                 Rotate(b,options,shop.Id.Value,item,interest);
             ShopPolicy.Offer(b,options,l,item,free,export,new(source,regular?"RepeatSales":why??"Explore",demand,ask,interest));
         }
+    }
+
+    // При занятой полке возврат дешёвого остатка конкурирует с продажами.
+    // Учитываем готовый к выкладке товар с наблюдаемым спросом и собственный
+    // недостающий ингредиент. Выручка появляется только при реальной продаже.
+    internal static long Release(Business b,Listing current)
+    {
+        long value=0;
+        foreach (var line in b.Lines)
+        {
+            if (line.Recipe.Uses(current.Shelf.Item) && line.Margin>0 && line.Buyers>line.Held &&
+                line.Recipe.Ingredients.Any(i=>i.ItemId==current.Shelf.Item && Free(line.Input,i.ItemId)<i.Quantity))
+                value=Math.Max(value,line.Margin);
+            if (line.Product==current.Shelf.Item || line.Margin<=0 || b.Preparing(line)) continue;
+            var (demand,ceiling)=ShopPolicy.Demand(b,line.Product);
+            long available=Math.Min(demand,b.Settings.BatchQuantity);
+            if (available==0 || ceiling==0) continue;
+            long q=Math.Min(available,FreeStock(b,line.Output,line.Product));
+            long gross=q*Math.Min(b.Base(line.Product),ceiling);
+            value=Math.Max(value,gross-Economics.Tax(b,gross));
+        }
+        return value;
     }
 
     internal static void Rotate(Business b,Options options,long shop,string alternative,long demand)

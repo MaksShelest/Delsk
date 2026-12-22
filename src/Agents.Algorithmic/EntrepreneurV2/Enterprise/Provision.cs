@@ -6,8 +6,6 @@ namespace Agents.Algorithmic;
 
 internal static class Provision
 {
-    // Покупка переживает отмену проекта. Источник истины — права выдачи Core.
-    // Достаточно одного рейса за частью остатка. Следующее наблюдение уточнит объём.
     internal static bool Accepts(Business b,Line line,string item)
     {
         if (line.Recipe.Uses(item) || item is "box" or "spare" or "lubricant" ||
@@ -21,6 +19,8 @@ internal static class Provision
                 b.O.Map.Recipes.Any(r=>r.Id==p.RecipeId && r.Uses(item)))));
     }
 
+    // Покупка переживает отмену проекта. Источник истины — права выдачи Core.
+    // Достаточно одного рейса за частью остатка. Следующее наблюдение уточнит объём.
     internal static void Collect(Business b,Options options)
     {
         if (b.O.Retail is not {} shop || shop.Waiting.Length==0) return;

@@ -94,7 +94,15 @@ internal static class ShopPolicy
         if (candidate!=null)
         {
             free=stock;
-            if (trial) lot=Math.Min(lot,Math.Max(1,1+candidate.Interest));
+            if (trial)
+            {
+                long minimum=1;
+                // При узкой марже одиночная единица не покрывает время разгрузки.
+                long margin=ask-Economics.Tax(b,ask)-unitCost;
+                if (margin>0 && l.Product==item)
+                    minimum=Flow.Ceil(b.Travel(candidate.Source.Position,store.Position)+2*Flow.Handling(b,b.Volume(item)),margin);
+                lot=Math.Min(lot,Math.Max(minimum,1+candidate.Interest));
+            }
             if (regular) lot=Math.Min(lot,Math.Max(1,b.Settings.BatchQuantity));
         }
         long q=Math.Min(lot,Math.Min(free,Math.Min(b.Room(store,item),b.Room(b.Bag,item))));
@@ -106,7 +114,9 @@ internal static class ShopPolicy
         long information=0;
         if (candidate!=null && trial)
         {
-            long misses=b.Memory.Enterprise!.Evidence.Find(x=>x.Item==item)?.Misses??0;
+            var priorEvidence=b.Memory.Enterprise!.Evidence.Find(x=>x.Item==item);
+            if (candidate.Reason=="LargerLot" && q<=(priorEvidence?.LastLot??0)) return;
+            long misses=priorEvidence?.Misses??0;
             long potential=Math.Max(0,ask-Economics.Tax(b,ask)-unitCost)*Math.Min(b.Settings.BatchQuantity,2+candidate.Interest);
             information=Math.Min(limit/5,potential/(1+misses));
             if (l.Margin>0 && l.Buyers>l.Held && Flow.Remaining(l)<time && l.Workshop.Enabled &&
@@ -160,21 +170,22 @@ internal static class ShopPolicy
             }
             var last=memory.Last(s.Item,b.Tick);
             if (!expired && last is {Failures:0} && b.Tick-last.At<memory.Window && x.Units==0) continue;
-            Withdraw(b,options,x,"EndWindow",0);
+            long released=expired && b.Memory.Enterprise!=null ? Assortment.Release(b,x) : 0;
+            Withdraw(b,options,x,released>0?"Rotate":"EndWindow",released);
         }
     }
 
     internal static void Withdraw(Business b,Options options,Listing x,string reason,long benefit)
     {
-            var s=x.Shelf;
-            var shop=b.O.Buildings.Single(f=>f.Id.Value==s.Shop);
-            var store=b.Store(shop.InputId);
-            long q=Math.Min(Free(store,s.Item),b.Room(b.Bag,s.Item));
-            if (q<x.Units) return;
-            var close=new GameAction(ActionKind.SetShelf,Building:shop.Id,ItemId:s.Item);
-            var here=b.O.Participant.Position;
-            GameAction[] steps=q>0?[close,..At(here,store.Position,Transfer(store,b.Bag,s.Item,q))]:[close];
-            options.Add(null,"Withdraw",reason,s.Item,q,q,benefit+b.Base(s.Item)*Math.Max(1,q),0,
-                q>0?b.Travel(here,store.Position)+Flow.Handling(b,q*b.Volume(s.Item)):1,0,steps);
+        var s=x.Shelf;
+        var shop=b.O.Buildings.Single(f=>f.Id.Value==s.Shop);
+        var store=b.Store(shop.InputId);
+        long q=Math.Min(Free(store,s.Item),b.Room(b.Bag,s.Item));
+        if (q<x.Units) return;
+        var close=new GameAction(ActionKind.SetShelf,Building:shop.Id,ItemId:s.Item);
+        var here=b.O.Participant.Position;
+        GameAction[] steps=q>0?[close,..At(here,store.Position,Transfer(store,b.Bag,s.Item,q))]:[close];
+        options.Add(null,"Withdraw",reason,s.Item,q,q,benefit+b.Base(s.Item)*Math.Max(1,q),0,
+            q>0?b.Travel(here,store.Position)+Flow.Handling(b,q*b.Volume(s.Item)):1,0,steps);
     }
 }

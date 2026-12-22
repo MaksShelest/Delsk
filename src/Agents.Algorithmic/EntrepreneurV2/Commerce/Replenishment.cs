@@ -121,7 +121,12 @@ internal static class Replenishment
             if (lot.Publish!=null) steps.Add(lot.Publish);
             if (stock.Id!=b.Bag.Id) steps.AddRange(At(b.O.Participant.Position,stock.Position,Transfer(stock,b.Bag,item,lot.Quantity)));
             steps.AddRange(At(stock.Position,shop.Position,Transfer(b.Bag,lot.Store,item,lot.Quantity)));
-            options.Add(l,"StockAhead","PaidDemand",item,lot.Quantity,have,lot.Price*lot.Quantity,basis*lot.Quantity,
+            // Lot уже проверил чистый эффект после налога, риска и хранения.
+            // Сравниваем выручку за время владельца на той же базе, что у вывоза.
+            long sales=lot.Price*lot.Quantity;
+            long value=b.Memory.Enterprise==null?sales:
+                basis*lot.Quantity+(sales-Economics.Tax(b,sales))*trace.Sales/(trace.Sales+1);
+            options.Add(l,"StockAhead","PaidDemand",item,lot.Quantity,have,value,basis*lot.Quantity,
                 time+2*Flow.Handling(b,lot.Quantity*b.Volume(item)),0,[..steps],weight:b.Settings.CashWeight);
         }
     }

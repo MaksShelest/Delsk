@@ -72,6 +72,7 @@ internal static class Flow
             long deadline=Deadline(uses,stock);
             long safety=b.O.Economics?.EnterpriseSupply?.Continuous?.SafetyBatches??1;
             long target=0, value=0;
+            Dictionary<string,long>? planned=ops!=null && uses.Length>1 ? [] : null;
             foreach (var (line,part) in group)
             {
                 var r=line.Recipe;
@@ -103,7 +104,9 @@ internal static class Flow
                 if (ops!=null && units>0)
                 {
                     long whole=Math.Min(kits,Ceil(units,part.Quantity))*part.Quantity;
-                    units=Math.Min(whole,Math.Max(0,saleable*part.Quantity-target));
+                    long prior=planned?.GetValueOrDefault(line.Product)??0;
+                    units=Math.Min(whole,Math.Max(0,saleable*part.Quantity-prior));
+                    if (planned!=null) planned[line.Product]=prior+units;
                 }
                 target+=units;
                 // Вклад материала пропорционален его доле в комплекте.
