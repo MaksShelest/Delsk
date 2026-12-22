@@ -239,7 +239,7 @@ def single_changes(axes):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design', 'opening', 'generations', 'marketStyles', 'commerce'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design', 'opening', 'generations', 'marketStyles', 'commerce', 'movementSpeedMultiplier'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if type(plan['version']) is not int or plan['version'] != 1 or not isinstance(plan['id'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', str(plan['id'])):
         raise ValueError('Invalid plan version/id')
@@ -456,12 +456,20 @@ def expand(plan, workspace):
                 raise ValueError('Укажите торговый стиль только для участников V5, V6, V7 и V8')
             c['marketStyles'] = {k:v for k,v in styles.items() if k in c['generations']}
         options = dict(npcCount=ordinary_count,difficulty=ordinary_difficulty) if ordinary else None
+        custom_city=(e.get('id')=='vnext-lab-custom-1' and
+                     ((e.get('world',{}).get('rules') or {}).get('industry') or {}).get('city') is not None)
+        if 'movementSpeedMultiplier' in plan:
+            speed=plan['movementSpeedMultiplier']
+            if (options is None or not (custom_city or e.get('id','').startswith('real-economy-')) or
+                    type(speed) not in (int,float) or speed not in (0.90,0.95,1,1.05,1.10,1.15,1.20)):
+                raise ValueError('Коэффициент движения для реалистичной экономики от 0,90 до 1,20 с шагом 0,05')
+            options['movementSpeedMultiplier']=speed
         controls=plan.get('commerce',{})
         if not isinstance(controls,dict) or not set(controls)<={'direct','preorders'} or any(type(v)!=bool for v in controls.values()):
             raise ValueError('Проверьте параметры переговоров')
         if {'V6','V7','V8'}.intersection((c.get('generations') or {}).values()):
-            if options is None or e.get('id') not in ('real-economy-v1-10','real-economy-v1-11'):
-                raise ValueError('Для V6, V7 и V8 выберите экономику 1.10 или 1.11')
+            if options is None or not custom_city and e.get('id') not in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12'):
+                raise ValueError('Для V6, V7 и V8 выберите экономику 1.10–1.12')
             options['commerceVersion']=1
             c['commerce']=dict(direct=controls.get('direct',True),preorders=controls.get('preorders',True))
         opening = e.get('world', {}).get('rules', {}).get('startingSpecializations') or {}

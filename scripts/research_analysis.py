@@ -583,7 +583,7 @@ def economic_package(s, stream, progress=lambda stage: None):
                              'developerBuild','schemaVersion','researchModified','researchElectionContinuation',
                              'cleanComparisonEligible','npcCount','script','timingPolicy') if k in source}
     config['design'] = {k: plan[k] for k in ('economy','design','factors','ordinaryMap','ordinaryDifficulty',
-                         'ordinaryNpcCount','opening','electionPolicy','generations','marketStyles','commerce') if k in plan}
+                         'ordinaryNpcCount','opening','electionPolicy','generations','marketStyles','commerce','movementSpeedMultiplier') if k in plan}
     from research_catalog import policy_label
     config['controllers'] = [dict(kind=c.get('kind'), policy=policy_label(c.get('kind')), version=c.get('version'),
                              actor=c.get('actorId') or ((c.get('state') or {}).get('settings') or {}).get('actorId'),
@@ -695,6 +695,16 @@ def economic_package(s, stream, progress=lambda stage: None):
             tables[name] = count or None
 
         z.writestr('report.md', text)
+        if model:=analysis.get('cityEconomy'):
+            config['appliedCity']=model['settings']
+            data('city-economy.json',model)
+            table('households',[dict(**model['settings'],**model['income'],taxTotal=model['taxTotal'],
+                enterprisePaid=model['enterprisePaid'],treasury=model['treasury'],taxBySource=model['taxBySource'])])
+            if model['categories']:
+                table('household-categories',model['categories'])
+                table('household-goods',model['items'])
+                table('competition',[model['competition']])
+                table('seller-pairs',model['pairs'])
         data('settings.json', config)
         data('analysis.json', {k:v for k,v in analysis.items() if k not in ('shops','transport')})
         # Строка на фактическую выборку графика. Ни команды, ни события из recentEvents не входят.

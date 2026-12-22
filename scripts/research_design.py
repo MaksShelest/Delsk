@@ -45,6 +45,13 @@ def industry_fields(rows, policy):
         rows.pop('rules.cityDemand.'+name, None)
     for name in ('wagePercent','periodTicks','peoplePerPortion','pricePercent'):
         rows['rules.cityDemand.'+name]['group'] = 'Потребление населения'
+    if city:=policy.get('city'):
+        for field in ('industry.salesTax','industry.furniture','industry.electronics','industry.renewalTicks','cityDemand.wagePercent'):
+            rows.pop('rules.'+field,None)
+        for key in ('enterpriseTax','incomeTax','substitution','householdPeriod','repairPeriod','otherPeriod'):
+            group='Налоги' if key.endswith('Tax') else 'Потребление населения'
+            rows['rules.industry.city.'+key]=dict(group=group,label='',key=key,value=city[key],
+                range=[1,10000] if key.endswith('Period') else [0,100])
     rows['rules.cityDemand.aidPricePercent']['group'] = 'Муниципальный бюджет'
     for k in list(rows):
         if k.startswith('rules.productionContent.imports.') and k.endswith('.unitPriceMinor'):

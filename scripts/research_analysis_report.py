@@ -479,21 +479,26 @@ def report(s):
     else:
         city = samples17[-1]['city']
         c = city['data']
+        from research_households import GROUPS, describe, markdown
+        model=describe(settings,samples,diagnostics,speed=plan.get('movementSpeedMultiplier'))
+        s.analysis['cityEconomy']=model
+        lines+=markdown(model,table)
         lines += ['## Город и налоги', '', 'Суммы в сотых монеты. Зарплаты и покупки накоплены с начала игры.', '',
                   f"Жителей {city['residents']}, занято в бизнесе {city['privateJobs']}, свободно {city['unemployed']}. "
                   f"Доход {city['income']}, бюджет {city['funded']}, оплачено {city['paid']}. "
-                  f"Вне текущей корзины {city['income']-city['paid']-sum(c['wallet'])}.", '']
+                  f"В кошельках {sum(c['wallet'])}.", '']
         lines += table(['Сектор','Занято','Получено'],list(zip(
             ['Столица','Администрация','Коммунальные службы','Образование и медицина'],c['jobs'],c['salary'])))
         lines += table(['Корзина','Расход','Остаток','Пропущено','Текущая потребность'],list(zip(
-            ['Хлеб','Молочные','Выпечка','Мебель','Электроника'],c['spend'],c['wallet'],c['unmet'],c['demand'])))
-        lines += [f"Мебель и электроника в пользовании {fmt(c['stock'])}. Налог {city['taxPercent']}%, получено {city['tax']}. "
+            GROUPS if c.get('living') else ['Хлеб','Молочные','Выпечка','Мебель','Электроника'],c['spend'],c['wallet'],c['unmet'],c['demand'])))
+        lines += [f"Ставка для бизнеса {city['taxPercent']}%, всех налогов получено {city['tax']}. "
                   f"Казна {city['treasury']}, доступно {city['available']}, помощь {c['subsidy']}, дефицит зарплат {c['shortfall']}. "
                   f"Закупки еды, материалов и оснащения {fmt(c['procurement'])}.", '',
                   f"Деньги в мире {city['initial']} + {city['externalIn']} − {city['externalOut']} = {city['total']}. "
                   f"Расхождение {city['error']}.", '']
         flows=detail_rows['treasury']
         if flows:
+            lines += [f"Структурное сальдо {fmt(flows['structural'])}. Включены налоги, энергия, аренда и дороги за вычетом оплаты общественных служб и закупок города. Разовые поступления от активов и поддержка выделены отдельно.", '']
             groups=('tax','regularExTax','assets','support','otherIn','salary','social','provincial','otherOut','net','residual')
             lines += table(['Налоги','Регулярные без налогов','Активы','Поддержка','Прочие поступления','Зарплаты','Социальные',
                            'Региональные','Прочие расходы','Сальдо','Расхождение'],
@@ -506,7 +511,7 @@ def report(s):
         lines += table(['Операция','Оборот'], sorted(totals.items()))
         lines += ['Оборот проводок включает внутренние переводы. Не складывайте его с внешним притоком и выручкой.', '']
         policy = (((settings.get('economy') or {}).get('world') or {}).get('rules') or {})
-        lines += ['Параметры 1.7', '', fmt(policy.get('industry')), '', fmt(policy.get('cityDemand')), '']
+        lines += ['Применённые параметры', '', fmt(policy.get('industry')), '', fmt(policy.get('cityDemand')), '']
     if detail_rows['inputs']:
         lines += ['## Наличие на последней границе', '',
                   'Штуки. Местное предложение и импорт показывают наличие, доступность по цене зависит от условий покупателя. Поля могут пересекаться.', '']

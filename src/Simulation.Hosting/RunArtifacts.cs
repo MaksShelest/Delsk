@@ -137,7 +137,7 @@ public static class RunArtifacts
             WageColumn = "wages_minor",
             WageMeaning = session.Engine.CityDemand is null
                 ? "Balance of the WagesSink account: wages already paid, not the current wage rate."
-                : "Cumulative wages paid before resident purchases. WagesSink balance plus ResidentPurchase settlements.",
+                : "Cumulative wages paid before resident purchases. WagesSink balance plus ResidentPurchase settlements and resident income tax.",
             ParticipantCashColumn = "participant_cash_minor",
             ParticipantCashMeaning = "Cash of the first participant. In an ordinary headless study that slot is the passive human, not an NPC.",
             Flows = "harvested, produced and exported are cumulative totals, not the tick delta.",

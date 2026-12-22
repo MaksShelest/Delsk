@@ -33,6 +33,8 @@ window.designLab=(()=>{
   foodOrders:'Доля питания, %',
   materialOrders:'Доля материалов, %',
   equipmentOrders:'Доля оснащения, %',
+  enterpriseTax:'Налог на выручку, %',incomeTax:'Налог на заработок, %',substitution:'Предел замещения, %',
+  householdPeriod:'Интервал бытовых покупок, периодов',repairPeriod:'Интервал ремонта, периодов',otherPeriod:'Интервал прочих покупок, периодов',
   salesTax:'Налог с продаж, %',
   plantUse:'Расход завода, % нормы',
   vehicleUse:'Расход автомобиля, % нормы',
@@ -387,13 +389,15 @@ window.designLab=(()=>{
  }
  function snapshot(k){
   if(k==='actor')return clone(actor());
-  return {profile:profile(),changes:clone(balance),...(balanceName?{name:balanceName}:{})};
+  return {profile:profile(),changes:clone(balance),
+   ...(!$('city-motion').hidden&&$('city-speed').value?{movementSpeedMultiplier:Number($('city-speed').value)}:{}),...(balanceName?{name:balanceName}:{})};
  }
  const designProfiles=()=>catalog.city.profiles.filter(p=>p.choice!=null||p.status==='research'||p.status==='diagnostic').map(p=>p.key);
  async function use(k,data,name){
   if(k==='actor')return replace(data);
   if(!data?.changes||typeof data.changes!=='object'||!designProfiles().includes(data.profile))throw Error('Проверьте профиль экономики');
   $('city-profile').value=data.profile;balance=clone(data.changes);
+  $('city-speed').value=data.movementSpeedMultiplier==null?'':Number(data.movementSpeedMultiplier).toFixed(2);
   balanceName=name??(typeof data.name==='string'?data.name.trim():'');
   refreshCity();await open();
  }
@@ -519,10 +523,10 @@ window.designLab=(()=>{
    if(a.template==='Medium+LLM'&&($('city-management').value!=='hybrid'||!$('city-roster').querySelector('[value="'+a.actorId+'"]:checked')))return 'Подключите NPC '+a.actorId+' к модели';
   }
   const value=path=>balance[path]??schema.fields[path]?.value;
-  if(schema.fields['rules.industry.salesTax']){
+  if(schema.fields['rules.industry.remotePercent']){
    const total=keys=>keys.split(' ').reduce((n,k)=>n+value('rules.industry.'+k),0);
    if(total('remotePercent officePercent utilityPercent socialPercent')>100)return 'Для занятости доступно не более 100% жителей';
-   if(total('bread dairy pastry furniture electronics')!==100)return 'Распределите ровно 100% потребительской корзины';
+   if(total(schema.fields['rules.industry.city.incomeTax']?'bread dairy pastry':'bread dairy pastry furniture electronics')!==100)return 'Распределите ровно 100% потребительской корзины';
    if(total('foodOrders materialOrders equipmentOrders')!==100)return 'Распределите ровно 100% муниципальных заказов';
   }
   if(value('labor.mobilityNumerator')>value('labor.mobilityDenominator'))return 'Рынок труда · числитель выше знаменателя';

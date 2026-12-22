@@ -160,7 +160,7 @@ def industry(diag, services=None):
                     actors={actor: _measures(row, elapsed) for actor, row in people.items()},
                     idleReasons=direct, idleCauses=causes, lines=line_rows, upgrades=upgrades, stops=record['stops'])
         result['performance'] = performance(record['windows'], any(r.get('route') for r in diag.get('transport') or []))
-        return research_living.augment(result, record['windows'])
+        return research_living.augment(result, record['windows'],diag)
     except (KeyError, TypeError, ValueError, IndexError, AttributeError):
         return {}
 

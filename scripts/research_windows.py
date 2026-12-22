@@ -70,7 +70,7 @@ def treasury(payments, samples, initial):
         row = periods[p['start'],p['end']]
         reason = p['reason'].split(':')[0]
         if p['to']=='Treasury':
-            if reason=='SalesTax':
+            if reason in ('SalesTax','EnterpriseIncomeTax','ResidentIncomeTax'):
                 group='tax'
             elif reason in ('Energy','RoadRevenue','ResourceLease'):
                 group='regularExTax'
@@ -82,6 +82,8 @@ def treasury(payments, samples, initial):
             else:
                 group='otherIn'
         elif p['from']=='Treasury':
+            if reason=='MunicipalFood':
+                row['orders']+=p['minor']
             if reason=='SocialPay':
                 group='social'
             elif reason in ('OfficePay','UtilityPay'):
@@ -100,7 +102,8 @@ def treasury(payments, samples, initial):
         net=sum(row[k] for k in incoming)-sum(row[k] for k in outgoing)
         change=after-before if before is not None and after is not None else None
         yield dict(start=start, end=end, opening=before, closing=after,
-                   **{k:row[k] for k in incoming+outgoing}, net=net, change=change,
+                   **{k:row[k] for k in incoming+outgoing}, net=net, change=change, orders=row['orders'],
+                   structural=row['tax']+row['regularExTax']-row['salary']-row['social']-row['orders'],
                    residual=change-net if change is not None else None)
 
 
@@ -181,7 +184,7 @@ def snapshot_detail(diag, initial):
     periods=list(treasury(diag.get('payments'),diag.get('community') or [],initial))
     flows={}
     if periods:
-        for key in ('tax','regularExTax','assets','support','otherIn','salary','social','provincial','otherOut','net','residual'):
+        for key in ('tax','regularExTax','assets','support','otherIn','salary','social','provincial','otherOut','net','residual','orders','structural'):
             flows[key]=sum(r[key] for r in periods) if all(r.get(key) is not None for r in periods) else None
     latest=[v for v in diag.get('availability') or [] if v['tick']==diag.get('tick')]
     cycles=diag.get('routeCycles')

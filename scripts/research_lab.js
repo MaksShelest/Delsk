@@ -1621,6 +1621,11 @@ function refreshCity(){
  $('city-geography').textContent=world.width+' × '+world.height+' · до '+(world.maxNpcs+1)+' участников (№1 и '+world.maxNpcs+' NPC). '+map.note;
  drawCityMap(world);
  const profile=profileInfo($('city-profile').value);
+ $('city-motion').hidden=historical||!cityBase().startsWith('real-economy-');
+ $('city-motion-summary').textContent='×'+($('city-speed').value||'1.00');
+ $('city-consumption-rules').textContent=cityBase()==='real-economy-v1-12'
+  ?'Базовый профиль 1.12. Налог на заработок и на выручку по 5%. Из чистого дохода 65% идут на покупки и резерв, 35% в накопления. Порции хлеба, молочных и выпечки распределены в пропорции 45 / 35 / 20.'
+  :profile.basicSupport?'Базовый профиль. Налог с продаж 3%. На покупки отводится 20% заработка.':'';
  $('city-profile-description').textContent=profile.description+(profile.status==='custom'?' Основа — '+profileLabel(cityBase())+'. Измените параметры ниже или загрузите свою копию.':'');
  $('city-profile').title=profile.name+' · '+profile.id;
  $('city-note').textContent=candidate.disabled&&$('city-human').value==='ballot-only'?'При первом ожидающем голосовании прогон остановится с указанием причины.':'Подписанная политическая договорённость имеет приоритет над автоматическим голосом.';
@@ -1829,6 +1834,7 @@ function buildCityPlan(){
  if($('city-profile').value==='custom')plan.economyName=profileLabel('custom');
  if(!historical)plan.startingIndustry=$('city-industry').value;
  if(!historical&&hasOpening())plan.opening=openingSettings();
+ if(!$('city-motion').hidden&&$('city-speed').value)plan.movementSpeedMultiplier=Number($('city-speed').value);
  const interval=$('city-inspection-interval').value;
  if(interval!=='')plan.inspectionInterval=integer(interval,1,ticks,'Интервал точек 3D');
  const recovery=$('city-recovery-interval');
@@ -1887,6 +1893,31 @@ async function submitCity(start){
   else await showPage('queue');
  }catch(e){$('design-error').dataset.runner=e.message;throw e;}finally{citySubmitting=false;refreshCity();}
 }
+$('city-import').addEventListener('change',async e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+ const status=$('city-import-status');
+ const error='Расширенный план можно открыть в разделе «Расширенные настройки, серии и JSON».';
+ let previous;
+ try{
+  if(file.size>1024*1024)throw Error('Размер плана превышает 1 МБ.');
+  const plan=parsePlan(await file.text());
+  if(plan?.version!==1||plan.mode!=='algorithmic'||!plan.ordinaryNpcCount||plan.modelData)throw Error(error);
+  if(plan.movementSpeedMultiplier!=null&&![.9,.95,1,1.05,1.1,1.15,1.2].includes(plan.movementSpeedMultiplier))
+   throw Error('Недопустимый коэффициент движения.');
+  previous=buildCityPlan();
+  if(!setCityForm(plan))throw Error(error);
+  await window.designLab.open();
+  const actual=buildCityPlan();
+  const same=(a,b)=>a===b||!!a&&!!b&&typeof a==='object'&&typeof b==='object'&&
+   Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.hasOwn(b,k)&&same(a[k],b[k]));
+  if(!same({...plan,id:actual.id},actual))throw Error(error);
+  status.textContent='Загружен '+file.name+'. Проверьте параметры перед запуском.';
+ }catch(err){
+  if(previous)setCityForm(previous);
+  status.textContent=err.message;
+ }finally{e.target.value='';}
+});
 bind('start-city',()=>submitCity(true));
 bind('queue-city',()=>submitCity(false));
 let appliedPlan=null,previewTimer,previewGeneration=0;
@@ -2030,6 +2061,7 @@ function setCityForm(plan){
  $('opening-bonus').checked=plan.opening?.bonus??true;
  $('opening-pin').checked=plan.opening?.pinFirst??false;
  manual={};delete $('manual-roster').dataset.signature;
+ $('city-speed').value=plan.movementSpeedMultiplier==null?'':Number(plan.movementSpeedMultiplier).toFixed(2);
  $('support-all').checked=!!plan.opening?.experimentalFullStart;
  $('advanced-price').value=plan.opening?.advancedBuildingPriceMinor?plan.opening.advancedBuildingPriceMinor/100:'';
  selectIndustries(plan.opening?.industries??catalog.city.industries.map(i=>i.industryId));refreshIndustries();
