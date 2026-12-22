@@ -1,0 +1,79 @@
+{
+  "resume": {
+    "base": {
+      "start": 5000,
+      "compared": [
+        "metrics.csv",
+        "controllers.json",
+        "final-state.json",
+        "commands.jsonl",
+        "ledger.jsonl",
+        "events.jsonl",
+        "commerce.jsonl",
+        "negotiations.json",
+        "agents.csv",
+        "labor.csv"
+      ],
+      "expandedTurns": 6586,
+      "commonSamples": 34
+    },
+    "opt": {
+      "start": 5000,
+      "compared": [
+        "metrics.csv",
+        "controllers.json",
+        "final-state.json",
+        "commands.jsonl",
+        "ledger.jsonl",
+        "events.jsonl",
+        "commerce.jsonl",
+        "negotiations.json",
+        "agents.csv",
+        "labor.csv"
+      ],
+      "expandedTurns": 6586,
+      "commonSamples": 34
+    },
+    "final": {
+      "start": 5000,
+      "compared": [
+        "metrics.csv",
+        "controllers.json",
+        "final-state.json",
+        "commands.jsonl",
+        "ledger.jsonl",
+        "events.jsonl",
+        "commerce.jsonl",
+        "negotiations.json",
+        "agents.csv",
+        "labor.csv"
+      ],
+      "expandedTurns": 6586,
+      "commonSamples": 34
+    }
+  },
+  "ticks": 81800,
+  "binaries": {
+    "base": {
+      "Agents.Algorithmic.dll": "2c0f696be5f076422b49b75b28ca5c6fcb28f8097ccecb0719f2f09f4b431a9f",
+      "Agents.Llm.dll": "0c0eadc28f39a3c4e3fb9468d5f5177a38d3f1e1a3074ce8310c5aa83057e8b1",
+      "Research.Runner.dll": "01993eb970083d6d83b69e366892bd15edf1511e8a9c874a7d535f92a1923b66",
+      "Simulation.Core.dll": "af53ceede89b130948ad3b5b24cc5014fd2508f535b8b5e69a869dda6e6177f5",
+      "Simulation.Hosting.dll": "c08252311b548b12e6b9089b663bd03bb9bbc3bced4441510c2ac22345dc0881"
+    },
+    "opt": {
+      "Agents.Algorithmic.dll": "d62651fe768317c6750ceade994041d78aa2262e1ce097fcb533cedc51887fc8",
+      "Agents.Llm.dll": "bfe52a06f130d94dfa433e17645d8e2a374343cc57d8d79119924c0ff5858372",
+      "Research.Runner.dll": "c06ebd2a643b3c369552bbe3c1ca76542ab855072bf870fc8b2bfcb440d0c0f2",
+      "Simulation.Core.dll": "54d5ac02ee066b44f32ac239771ede3329bb30ebfbc08b886c0e64c9405ef65e",
+      "Simulation.Hosting.dll": "bdb739dea966ede349823813f07860abd0d4fb89685eb4b89bdb883aa57ac809"
+    },
+    "final": {
+      "Agents.Algorithmic.dll": "35ec7f47294ce442a70a83e926edaa6a3ed81c2ac5860ee6e76e98a2b56e89c5",
+      "Agents.Llm.dll": "6343cba4d60cf730b58e1a9bb67d5ac0c6a0d7b917a996c4fe6290a64f5bbb31",
+      "Research.Runner.dll": "f737080128ff443dd80a62fe79d33dcf9f3582fd7028501036b8992ac126dd8e",
+      "Simulation.Core.dll": "53b53fd0505ffb8650141d16eaa3363832aae38ba251ebf1ac958eced0f3d5c3",
+      "Simulation.Hosting.dll": "570d845cc4017419a2737abac4ae0ebf7a782de8d885beeebb99003a0374955f"
+    }
+  }
+}
