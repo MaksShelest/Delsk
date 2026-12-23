@@ -12,7 +12,7 @@ def ratio(value,total):
     return round(value/total,5) if total else None
 
 
-def describe(settings,sample,diag,*,speed=None):
+def describe(settings,sample,diag,*,speed=None,receipts=None,initial=None):
     world=(settings.get('economy') or {}).get('world') or {}
     rules=world.get('rules') or {}
     demand=rules.get('cityDemand') or {}
@@ -46,15 +46,32 @@ def describe(settings,sample,diag,*,speed=None):
                 enterprisePaid=city['tax']-tax,treasury=city['treasury'],categories=[],items=[],competition={},pairs=[])
     if not a:
         return result
+    from research_consumer import enterprises, flows, household_market
+    consumer=data.get('consumers')
+    items=ITEMS+('milk',) if consumer else ITEMS
+    categories=CATEGORIES+(1,) if consumer else CATEGORIES
+    imported=sum(r['importMinor'] for r in consumer['totals']) if consumer else 0
+    income.update(residents=city['residents'],employed=city['residents']-city['unemployed'],
+                  private=city['privateJobs'],unused=funding-city['paid'],imports=imported,local=city['paid']-imported)
+    if consumer:
+        result['consumerMarket']=list(household_market(consumer,receipts))
+        result['signals']=[dict(**{k:v for k,v in x.items() if k!='sales'},**x['sales'])
+                           for x in diag.get('consumerSignals') or []]
+        income['unmet']=sum(row['unmet'] for row in result['consumerMarket'])
+    if diag.get('payments') and not diag.get('legacyThrough'):
+        result['flows']=flows(city,diag['payments'])
+        if receipts and (diag.get('industrial') or {}).get('windows'):
+            result['businesses']=list(enterprises(settings,diag,initial or {},receipts))
+            result['receipts']=[dict(actor=k[0],item=k[1],channel=k[2],**v) for k,v in sorted(receipts.sales.items())]
     for i,name in enumerate(GROUPS):
-        rows=[j for j,k in enumerate(CATEGORIES) if k==i]
+        rows=[j for j,k in enumerate(categories) if k==i]
         result['categories'].append(dict(category=name,required=a['needs'][i],allocated=a['allocated'][i],
             wallet=data['wallet'][i],charged=data['spend'][i],met=a['covered'][i],municipal=a['public'][i],
             unmet=data['unmet'][i]+data['demand'][i],substituted=a['substituted'][i] if i<3 else 0,
             **{key:sum(a[key][j] for j in rows) for key in ('offered','listed','units','portions','purchases','cost')},
             **dict(zip(CAUSES,a['misses'][7*i:7*i+7]))))
-    for j,item in enumerate(ITEMS):
-        result['items'].append(dict(item=item,category=GROUPS[CATEGORIES[j]],low=a['low'][j] or None,
+    for j,item in enumerate(items):
+        result['items'].append(dict(item=item,category=GROUPS[categories[j]],low=a['low'][j] or None,
             high=a['high'][j] or None,mean=ratio(a['priceSum'][j],a['listed'][j]),
             paidMean=ratio(a['cost'][j],a['units'][j]),
             **{k:a[k][j] for k in ('offered','stocked','listed','units','portions','purchases','cost')}))
@@ -78,9 +95,10 @@ def markdown(d,table):
                  [[i[k] for k in ('gross','withheld','net','budget','spent','spentShare','wallet','reserve','savings','unspent')]])
     if d['categories']:
         lines+=[f"Долгосрочные накопления составляют {p['savingsPercent']}% чистого дохода. "
-                f"Потребность в порциях распределяется как {' / '.join(map(str,p['portions']))}%. "
+                f"{'Доли пищевого бюджета' if d.get('consumerMarket') else 'Доли порций'} {' / '.join(map(str,p['portions']))}%. "
                 f"Ожидает распределения {i['pendingOrOutside']} сотых монеты.",
-                '', 'Замещение учитывается по исходной потребности. Покупки и расходы относятся к фактическому товару.', '']
+                '', 'Предложения, единицы, сделки и суммы с полок относятся к местным товарам. Покрытие включает импорт.'
+                if d.get('consumerMarket') else 'Замещение учитывается по исходной потребности. Покупки и расходы относятся к фактическому товару.', '']
         lines+=table(['Потребность','Нужно','Бюджет','Предложения','Единицы','Сделки','Покрыто','Заменено','Дефицит','Расход'],
                      [[row[k] for k in ('category','required','allocated','listed','units','purchases','met','substituted','unmet','cost')]
                       for row in d['categories']])
@@ -94,6 +112,29 @@ def markdown(d,table):
                 f"Случаев исчерпания дешёвого запаса при остатке спроса {c['soldOut']}.", '']
         lines+=table(['Верхняя граница наценки, %','Единиц при двух предложениях','Дороже','Доля'],
                      [[r[k] for k in ('upperPremiumPct','units','higher','higherShare')] for r in d['pairs']])
+    if d.get('consumerMarket'):
+        lines+=['## Покупки жителей по каналам','',
+                f"Местные расходы {i['local']}, импорт {i['imports']}, свободный остаток лимита и высвобожденные деньги {i['unused']}. "
+                "Лекарств в каталоге нет. Доля здоровья доступна для питания. Спрос оценён по базовой цене. "
+                "Отказы приведены до муниципальной помощи. Доли рассчитаны от новых потребностей в упаковках.",'']
+        lines+=table(['Товар','Спрос','Оценка','Продавцы','Чеки местн.','Ед. местн.','Сумма','Чеки имп.','Ед. имп.','Сумма имп.','Покрытие','Доля имп.'],
+                     [[row[k] for k in ('item','demand','demandMinor','sellers','localDeals','localUnits','localMinor','importDeals',
+                                        'importUnits','importMinor','paidShare','importShare')] for row in d['consumerMarket']])
+        lines+=table(['Товар','Средняя местная','Средняя импортная','Осталось','Нет поставки','Цена','Деньги'],
+                     [[row[k] for k in ('item','meanLocal','meanImport','unmet','noStock','tooDear','noMoney')]
+                      for row in d['consumerMarket']])
+    if f:=d.get('flows'):
+        lines+=['## Торговый баланс','',
+                f"Экспорт {f['exports']}, импорт предпринимателей {f['businessImports']}, импорт жителей {f['consumerImports']}. "
+                f"Сальдо {f['trade']}. Все внешние поступления {f['externalIn']}, выбытия {f['externalOut']}. "
+                f"В городе без нерассчитанных средств заказов столицы {f['localMoney']}. "
+                f"Местный товарооборот {f['localTurnover']}, из него между предпринимателями {f['npcTurnover']}.",'']
+    if d.get('businesses'):
+        lines+=['Оценка переработки учитывает изменение запаса продукции по базовым ценам. '
+                'Капитальные вложения показаны отдельно. Ручные пополнения считаются по командам выгрузки в действующие лавки.', '']
+        lines+=table(['NPC','Капитал в начале','В конце','Изменение','Оценка переработки','Жители','NPC','Столица','Импорт','Загрузка','Выгрузки','С рейса','Остаток'],
+                     [[r[k] for k in ('actor','initialCapital','capital','change','processingEstimate','residents','npc','capitalSales',
+                                      'imports','busy','storeTransfers','routeUnloads','freeShopUnits')] for r in d['businesses']])
     if d['taxBySource']:
         lines+=table(['Источник налога','Поступления'],sorted(d['taxBySource'].items()))
     return lines

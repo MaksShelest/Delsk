@@ -456,6 +456,7 @@ def report(s):
     s.analysis, events = detail(s, actors, agents, settings, first_sample, at, world)
     if hasattr(s,'export_progress'):
         s.export_progress('Формирование Markdown')
+    s.analysis.update(researchMode=s.info.get('researchMode','scientific'),perTickHashes=s.info.get('perTickHashes',True))
     lines += simulation_section(s.analysis['health'])
     diagnostics = matching_diagnostics(s.summary, s.read('economy-diagnostics.json'))
     from research_windows import boundaries, snapshot_detail
@@ -482,7 +483,8 @@ def report(s):
         city = samples17[-1]['city']
         c = city['data']
         from research_households import GROUPS, describe, markdown
-        model=describe(settings,samples,diagnostics,speed=plan.get('movementSpeedMultiplier'))
+        model=describe(settings,samples,diagnostics,speed=plan.get('movementSpeedMultiplier'),
+                       receipts=getattr(s,'trade_receipts',None),initial=first_sample)
         s.analysis['cityEconomy']=model
         lines+=markdown(model,table)
         lines += ['## Город и налоги', '', 'Суммы в сотых монеты. Зарплаты и покупки накоплены с начала игры.', '',

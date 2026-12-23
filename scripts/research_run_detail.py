@@ -18,6 +18,7 @@ def event_totals(s, allocations=(), automation=None, sectors=None):
     vehicles_on_line, lines_for_vehicle = {}, {}
     manual, harvest = Counter(), Counter()
     source = 'events.jsonl' if s.prefix+'events.jsonl' in s.files else 'live-events.jsonl'
+    receipts=getattr(s,'trade_receipts',None)
     for row in s.rows(source):
         kind = row.get('type')
         events[kind] += 1
@@ -26,6 +27,8 @@ def event_totals(s, allocations=(), automation=None, sectors=None):
             sectors.observe(row)
         if automation:
             automation.observe(row,actor)
+        if receipts:
+            receipts.observe(row, sellers.get(entity) if kind == 'PurchaseCollected' else actor)
         if hasattr(s,'measure_economy'):
             s.measure_economy(row, sellers.get(entity) if kind == 'PurchaseCollected' else actor)
         if kind == 'ProductionCompleted' and actor is not None:
@@ -60,6 +63,7 @@ def event_totals(s, allocations=(), automation=None, sectors=None):
         elif kind == 'PersonalEquipmentHarvestCompleted':
             harvest[entity] += 1
     if source != 'events.jsonl' or s.prefix+source in s.notes:
+        s.trade_receipts=None
         return events, None
     stable = {line: vehicle for vehicle, lines in lines_for_vehicle.items() if len(lines) == 1
               for line in lines if len(vehicles_on_line[line]) == 1}
@@ -143,6 +147,11 @@ def detail(s, actors, agents, settings, first_sample, at, state):
     automation = Automation(state,scenario)
     from research_sectors import Sectors
     sectors = Sectors(scenario, state)
+    from research_consumer import TradeReceipts
+    if diag.get('community') and state and ((diag['community'][-1]['city'].get('data') or {}).get('living')):
+        s.trade_receipts=TradeReceipts(state)
+        if hasattr(s,'economic_events'):
+            s.trade_receipts.units=s.economic_events
     events, history = event_totals(s, state.get('marketAllocations') or [],automation,sectors)
     aid = s.read('opening.json') if s.prefix+'opening.json' in s.files else {}
     products = {recipe['outputItem'] for recipe in scenario.get('recipes', [])}
