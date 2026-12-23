@@ -64,7 +64,7 @@ def reconcile_cash(state,control,n):
     return held
 
 
-def mark(m,state,firm,held):
+def mark(m,state,firm):
     # Единая смета 1.14. Незавершёнка и товары без покупателя не создают доход.
     actor=firm['actor']
     own=lambda x:audit.ident(x['ownerId'])==actor
@@ -78,7 +78,7 @@ def mark(m,state,firm,held):
     outfit=m.src['outfit']
     plant+=slots*(outfit['priceMinor']+sum(m.src['price'][g['itemId']]*g['quantity'] for g in outfit['materials']))
     stock=sum(g['quantity']*m.src['price'][g['itemId']] for x in state['inventories'] if own(x) for g in x['stock'])
-    return plant,stock
+    return plant,stock,sorted(x["typeId"] for x in builds)
 
 
 def one(path,arm,n,m,details):
@@ -158,9 +158,9 @@ def one(path,arm,n,m,details):
     stable=0
     for firm in tables['firms']:
         a=firm['actor']
-        plant,stock=mark(m,state,firm,held[a])
+        plant,stock,portfolio=mark(m,state,firm)
         # Земля, техника и тележки в этих сериях оплачиваются по прежним ценам.
-        firm.update(held=held[a],plant114=plant,stock114=stock)
+        firm.update(held=held[a],plant114=plant,stock114=stock,portfolio=portfolio)
     owner={audit.ident(x['accountId']):audit.ident(x['id']) for x in state['participants']}
     hard=Counter()
     for line in audit.lines(ledger):

@@ -4,7 +4,6 @@ from pathlib import Path
 import argparse
 import shutil
 import subprocess
-import time
 import sys
 import hashlib
 
@@ -20,7 +19,7 @@ def digest(path):
 def profile(out, arm, m):
     # Две проекции на выразимые в 1.14 изменения. Не регистрируются в каталоге.
     target = out/arm
-    target.mkdir(exist_ok=True)
+    target.mkdir()
     file = target/'profile.json'
     source = load(out/'series/profiles/real-v1-14.json')
     source['id']='vnext-lab-custom-1'
@@ -95,8 +94,7 @@ def main():
             profile(out,arm,Model())
     else:
         for n in SEEDS:
-            while not (out/f'series/run-D-{n}/cost.json').exists():
-                time.sleep(3)
+            assert load(out/f'series/run-D-{n}/cost.json')['exit']==0
             run_projection(out,stage,n)
 
 

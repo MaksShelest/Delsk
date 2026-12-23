@@ -11,7 +11,7 @@ DOC = ROOT / 'docs/research/e6-7-8'
 PREV = DOC.parent / 'e6-7-7/data'
 DATA = DOC / 'data'
 sys.path.insert(0, str(ROOT / 'scripts'))
-from research_chains import Chains, PACK
+from research_chains import Chains, PACK, GROUPS
 
 
 def load(file):
@@ -59,7 +59,9 @@ def extract(folder, dest):
     rules = c.world['rules']
     catalog = []
     for r in d['recipes']:
-        plant, level, v = c.installation(r)
+        plant, _, v = c.installation(r)
+        # В живом городе AvailableTechnology ограничена уровнем здания.
+        level = plant['levels'][v['technologyLevel']-1]
         xp = next(a['xpPerUnit'] for b in rules['development']['industries'] for a in b['products']
                   if a['recipeId']==r['id'])
         catalog.append(dict(id=r['id'],base=v['baseRecipe'],industry=plant['id'],item=r['outputItem'],
@@ -75,9 +77,13 @@ def extract(folder, dest):
                 site=len(x.get('footprint',b['footprint'])),cost=x['priceMinor'],ticks=x.get('constructionTicks',0),
                 slots=x.get('workshopSlots',0),capacity=x['inputCapacity'],output=x['outputCapacity']))
     assert len(catalog)==102 and len(c.raw)==12 and len(c.price)==47
-    data = dict(price=c.price,volume=c.volume,importAsk=c.imports,export={k:c.bid(k) for k in c.price},
+    terms={}
+    for k in c.price:
+        group=next((key for key,values in GROUPS.items() if k in values.split()),'parts')
+        terms[k]=[c.industry[group+suffix] for suffix in ('Buy','Sell')]
+    data = dict(terms114=terms,price=c.price,volume=c.volume,importAsk=c.imports,export={k:c.bid(k) for k in c.price},
                 terminal=load(folder/'out/terms.json'),construction=construction,modernization=c.upgrades,
-                outfit=c.world['buildingTypes'][2]['workshopOutfit'],plot=c.world['plotPriceMinor'],
+                outfit=c.world['buildingTypes'][2]['workshopOutfit'],plot=c.world['plotPriceMinor'],parcelCells=len(d['layout']['industrialLots'][0]['cells']),
                 fleet=rules['fleet']['models'],rigs=c.world['equipmentTypes'],wage=c.wage,
                 industry=c.industry,nodes=[list(k)+[v] for k,v in sorted(nodes.items())],
                 expansion=rules['development']['expansionXp'],exchange=d['capitalDemand'])
@@ -111,6 +117,10 @@ def variants(current, cfg):
 class Model:
     def __init__(self, path=HERE/'design.json'):
         self.cfg = load(path)
+        if self.cfg['active'] or (self.cfg['Xminor'], self.cfg['ticksPerMinute']) != (1000, 60):
+            raise ValueError('Ожидается изолированный профиль и утверждённые единицы')
+        if self.cfg['tax'] != {'b2b':1,'retail':5,'wages':5}:
+            raise ValueError('Эта версия воспроизводит утверждённые ставки')
         self.src = load(HERE/'inputs.json')
         self.vol = self.src['volume']
         self.resources = {r['item']:r for r in read(PREV/'resources.csv')}

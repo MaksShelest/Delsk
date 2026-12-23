@@ -34,12 +34,15 @@ class Block:
         self.compact=arm>='H'
         self.optional=arm>='G'
         self.p=m.price
-        self.ask=m.ask if arm>='F' else {k:up(p*m.src['importAsk'][k],m.src['price'][k]) for k,p in self.p.items()}
-        self.bid=m.bid if arm>='F' else {k:max(1,p*m.src['export'][k]//m.src['price'][k]) for k,p in self.p.items()}
+        self.ask=m.ask if arm>='F' else {k:up(p*m.src['terms114'][k][1],100) for k,p in self.p.items()}
+        self.bid=m.bid if arm>='F' else {k:max(1,p*m.src['terms114'][k][0]//100) for k,p in self.p.items()}
         self.leg=scenario.get('leg',c['logistics']['legTruck'])
         self.km=scenario.get('cells',c['logistics']['legCells'])
         self.rec=defaultdict(list)
         self.names=list(dict.fromkeys(r['industry'] for r in m.base))
+        # Замена одной площадки в подготовленном портфеле, без назначения заказов покупателю.
+        if scenario.get('mill'):
+            self.names[self.names.index('machinery')]='mill'
         self.owners=owners
         self.sectors=self.names[:min(owners,8)]
         self.assets={s:s for s in self.sectors}
@@ -47,13 +50,15 @@ class Block:
             self.assets['site'+str(a)]='raw'
         for r in m.base:
             if r['industry'] in self.sectors and (self.optional or r['base'] not in ('glass_box','plastic_box')):
+                if 'mill' in self.sectors and r['item'] in ('flour','sugar'):
+                    self.rec[r['item']].append(dict(r,industry='mill'))
                 self.rec[r['item']].append(r)
         self.rigs={}
         raw=list(m.resources)
         for i,k in enumerate(raw):
             if owners>8 and m.resources[k]['truck']:
                 self.rigs[k]='site'+str(8+i%(owners-8))
-        public=[(n*x+50)//100 for x in c['publicJobs']]
+        public=[(n*x+50)//100 for x in scenario.get('public',c['publicJobs'])]
         self.staff=n-sum(public)
         self.popPay=[q*v*10 for q,v in zip(public,c['publicRate'])]
         self.fixed={}
@@ -62,12 +67,12 @@ class Block:
             if sector=='raw':
                 value+=sum(int(m.resources[k]['rights'])+int(m.resources[k]['rig']) for k,z in self.rigs.items() if z==owner)
             else:
-                value+=fixed(m,dict(level=4,industry=sector,version=1,technology=4),self.p)['fixed']
+                value+=fixed(m,dict(level=4,industry='food' if sector=='mill' else sector,version=1,technology=4),self.p)['fixed']
             self.fixed[owner]=value
         if prior is None:
             cash={a:scenario.get('cash',150000) for a in self.assets}
             cash.update({RES:0,GOV:c['finance']['treasuryMinor'],EXT:0})
-            self.state=dict(cash=cash,inv=Counter(),meters=Counter(),rem=Counter(),tax=Counter(),used=Counter(),
+            self.state=dict(cash=cash,inv=Counter(),meters=Counter(),rem=Counter(),tax=Counter(),
                 stock=Counter({k:next(row[2] for row in m.src['nodes'] if row[0]==k and not row[1]) for k in self.rigs}))
         else:
             self.state=prior
@@ -77,9 +82,8 @@ class Block:
             links=Counter(),made=Counter(),buy=Counter(),consume=Counter(),sold=Counter(),
             bets=Counter(),business=Counter(),low=Counter(self.opening),fee=Counter())
         self.fail=Counter()
-        self.calls=0
         self.labels=[]
-        self.basket=c['basket'] if self.new else {x['item']:[x['unitsPerHundred'],x['interval']]
+        self.basket=scenario.get('basket',c['basket']) if self.new else {x['item']:[x['unitsPerHundred'],x['interval']]
             for x in m.src['industry']['city']['consumer']['basket']}
         self.need={k:up(n*a,100)*((10*period)//b-(10*(period-1))//b) for k,(a,b) in self.basket.items()}
         if 'basketPct' in scenario:
@@ -193,6 +197,9 @@ class Block:
             except Reject:
                 s.clear()
                 s.update(before)
+        if not service and any(r['industry']==a for r in self.rec[k]):
+            self.produce(a,k,need,depth+1)
+            return
         self.external(a,k,need)
         if not service:
             self.ship(a,k,need,depth,12)
@@ -362,22 +369,26 @@ class Block:
                 self.withhold(wage())
                 prior=self.taxed=wage()
         # Резерв обслуживания по фактической активности всего узла.
-        self.terminalOnly=True
-        for a in self.sectors:
-            t=self.state['work'][a]
-            for k,v in parts(4,self.c).items():
-                if self.service:
-                    num,den=(1000*t+self.c['service']['idlePermille']*(1000-t))*v,self.c['service']['interval']*1000
-                else:
-                    num,den=(20000+160*t)*v,100000
-                key=(a,k,'plant')
-                s=self.state
-                count,s['meters'][key]=divmod(s['meters'][key]+num,den)
-                if count:
-                    # Закупаем после закрытия плана, чтобы не потерять новый расход ТО своей линии.
-                    self.procure(a,k,count,1,service=True)
-                    self.consume(a,k,count)
-                    s['business']['service',k]+=count
+        # При выборе местного снабжения возможна новая работа внутри текущего окна.
+        # Добавляем только прирост расхода. После четырёх раундов замыкаем хвост терминалом.
+        served=Counter()
+        for iteration in range(5):
+            self.terminalOnly=not self.sc.get('localService',False) or iteration==4
+            delta={}
+            for a in self.sectors:
+                t=self.state['work'][a]
+                for k,v in parts(4,self.c).items():
+                    if self.service:
+                        num,den=(1000*t+self.c['service']['idlePermille']*(1000-t))*v,self.c['service']['interval']*1000
+                    else:
+                        num,den=(20000+160*t)*v,100000
+                    key=(a,k,'plant')
+                    delta[key]=(num-served[key],den)
+                    served[key]=num
+            for (a,k,slot),(num,den) in delta.items():
+                self.maintain(a,k,num,den,slot,0)
+            if self.terminalOnly or all(self.state['work'][a]==0 for a in self.sectors):
+                break
         self.withhold(wage()-prior)
         self.taxed=wage()
         if self.compact:

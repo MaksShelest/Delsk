@@ -120,7 +120,7 @@ def run(m,dest):
     cases=[]
     for k,options in dict(population=[80,100,150,200,300,400],owners=[6,8,12,15],
             cash=[15000,30000,60000],export=[0,25,75,100],imports=[25,50,75],
-            local=[False],priority=['bulk','value'],jobs=['all','off'],leg=[6,16,25]).items():
+            local=[False],localService=[True],priority=['bulk','value'],jobs=['all','off'],leg=[6,16,25]).items():
         for v in options:
             sc={} if k in ('population','owners') else {k:v}
             x=experiment(m,'H',v if k=='population' else 200,v if k=='owners' else 10,sc)
@@ -134,6 +134,11 @@ def run(m,dest):
         for r in rows['firms']:
             result.append(dict(local=int(flag),**r))
     write(dest/'independence.csv',result)
+    # Дополнительная проверка снабжения ТО без обязательных местных закупок.
+    service=defaultdict(list)
+    experiment(m,'H',200,10,dict(localService=True),service)
+    for name in ('sales','firms'):
+        write(dest/f'service_{name}.csv',service[name])
 
 
 if __name__=='__main__':

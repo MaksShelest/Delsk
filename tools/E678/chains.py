@@ -29,7 +29,7 @@ def trip(q,v,leg,capacity=50,rate=10):
 def fixed(m,r,price):
     steps=[x for x in m.src['construction'] if x['industry']==r['industry'] and x['level']<=r['level']]
     tech=[x for x in m.src['modernization'] if x['version']<=r['version']]
-    site=steps[-1]['site']*m.src['plot']
+    site=m.src['parcelCells']*m.src['plot']
     build=sum(x['cost']+total(x['materials'],price) for x in steps)
     tools=sum(x['priceMinor']+total(goods(x['materials']),price) for x in tech)
     outfit=m.src['outfit']
@@ -94,14 +94,14 @@ def sources(m,r,mode,count=12):
     cfg=m.cfg
     leg=cfg['logistics']['legWalk']
     stock,work,levels,haul,buys,gathered=map(lambda _:Counter(),range(6))
-    direct,opportunity,hand=0,0,0
+    direct,opportunity,hand,extraction_time=0,0,0,0
     plants={}
     best={}
     for y in m.base:
         if y['item'] not in best or sum(m.cost(y,p).values())*best[y['item']]['q']<sum(m.cost(best[y['item']],p).values())*y['q']:
             best[y['item']]=y
     def make(x,n):
-        nonlocal direct,opportunity,hand
+        nonlocal direct,opportunity,hand,extraction_time
         s=x['industry']
         work[s]+=x['ticks']*n
         costs=m.cost(x,p)
@@ -127,6 +127,7 @@ def sources(m,r,mode,count=12):
                     use_own=travel*cfg['Xminor']<60*p[k]*q
             if use_own:
                 hand+=travel
+                extraction_time+=travel
                 gathered[k]+=q
                 opportunity+=q*m.bid[k]*95//100
             else:
@@ -157,7 +158,7 @@ def sources(m,r,mode,count=12):
     return dict(id=r['id'],mode=mode,cycles=count,soldIfCleared=q,work=dict(work),personal=hand,elapsed=duration,
         inventory={k:v for k,v in stock.items() if v},purchased=dict(buys),harvest=dict(gathered),foregoneExport=opportunity,
         direct=direct,freight=freight,capital=cap,firstSeriesCash=direct+freight+cap,cashProfit=margin,
-        ownerShadow=alt,afterTime=margin-alt,perWorldMinute=margin*60/(100*duration),
+        ownerShadow=alt,afterTime=margin-alt,afterBestAlternative=margin-max(alt,opportunity+up((hand-extraction_time)*cfg['Xminor'],60)),perWorldMinute=margin*60/(100*duration),
         perPersonalMinute=margin*60/(100*hand) if hand else None,payback=payback(cap,margin,duration),
         bottleneck='owner' if hand>=max(work.values()) else max(work,key=work.get))
 
@@ -173,40 +174,43 @@ def intervals(m,unit):
         best[k]=min(best.get(k,10**9),up(cash,x['q']))
     cfg=m.cfg
     for r in m.new:
-        items=r['inputs'].copy()
-        for k,n in parts(r['level'],cfg).items():
-            if k not in items:
-                items[k]=n
-        for k,n in items.items():
-            for repeated in (False,True):
-                q=n*(12 if repeated else 1)
+        for use,material in [('recipe',r['inputs']),('maintenance',parts(r['level'],cfg))]:
+            for k,n in material.items():
                 v=m.vol[k]
-                ownTicks=None
-                if k in m.resources:
-                    ownTicks=q*2+trip(q,v,int(m.resources[k]['walk']))[2]
-                ownCost=up(ownTicks*cfg['Xminor'],60) if ownTicks else None
-                rawCost=up((2*q+2*up(q*v,10))*cfg['Xminor'],60)
-                sellerCost=(best[k]*q if k in best else rawCost if ownTicks else None)
-                delivered=up(trip(q,v,cfg['logistics']['legWalk'])[2]*cfg['Xminor'],60)
-                exp=max(0,q*m.bid[k]*95//100-up(trip(q,v,29)[2]*cfg['Xminor'],60))
-                wait=up(cfg['logistics']['wait']*cfg['Xminor'],60)
-                imported=q*m.ask[k]+up(trip(q,v,29)[2]*cfg['Xminor'],60)
-                ownProduction=(best[k]*q+up(cfg['targetMinor'][m.category[k]]*
-                    min(up(q,y['q'])*y['ticks'] for y in m.base if y['item']==k),60)) if k in best else None
-                need=up(gross_for(max(sellerCost,exp)+delivered+1,1,99),q) if sellerCost is not None else None
-                # Вход не может поглотить всю выручку следующего звена.
                 cost=m.cost(r,m.price)
-                room=(r['q']*m.price[r['item']]*95//100-sum(cost.values())+m.price[k]*n)*(q//n)
-                ceiling=min([imported,room]+[x for x in (ownCost,ownProduction) if x is not None])
-                high=(ceiling-wait-1)//q
-                ok=need is not None and need<=high
-                mid=(need+high)//2 if ok else None
-                yield dict(id=r['id'],item=k,use='recipe' if k in r['inputs'] else 'maintenance',
-                    repeated=int(repeated),q=q,production=sellerCost,exportNet=exp,substituteImport=imported,
-                    substituteHarvest=ownCost,substituteMake=ownProduction,wait=wait,delivery=delivered,
-                    low=need,high=high,viable=int(ok),price=mid,rate=1,
-                    sellerGain=(mid*q*99//100-max(exp,sellerCost)-delivered) if ok else None,
-                    buyerGain=ceiling-wait-mid*q if ok else None)
+                normal=sum(cost.values())+sum((m.ask[j]-m.price[j])*a for j,a in r['inputs'].items()
+                                               if j in cfg['importOnly'])
+                surplus=r['q']*m.price[r['item']]*(95 if r['item'] in cfg['basket'] else 99)//100-normal
+                if use=='maintenance':
+                    surplus*=cfg['service']['interval']//r['ticks']
+                def quote(cycles):
+                    q=n*cycles
+                    ownTicks=None
+                    if k in m.resources:
+                        ownTicks=q*2+trip(q,v,int(m.resources[k]['walk']))[2]
+                    ownCost=up(ownTicks*cfg['Xminor'],60) if ownTicks else None
+                    rawCost=up((2*q+2*up(q*v,10))*cfg['Xminor'],60)
+                    sellerCost=(best[k]*q if k in best else rawCost if ownTicks else None)
+                    delivered=up(trip(q,v,cfg['logistics']['legWalk'])[2]*cfg['Xminor'],60)
+                    exp=max(0,q*m.bid[k]*95//100-up(trip(q,v,29)[2]*cfg['Xminor'],60))
+                    wait=up(cfg['logistics']['wait']*cfg['Xminor'],60)
+                    imported=q*m.ask[k]+up(trip(q,v,29)[2]*cfg['Xminor'],60)
+                    ownProduction=(best[k]*q+up(cfg['targetMinor'][m.category[k]]*
+                        min(up(q,y['q'])*y['ticks'] for y in m.base if y['item']==k),60)) if k in best else None
+                    need=up(gross_for(max(sellerCost,exp)+delivered+1,1,99),q) if sellerCost is not None else None
+                    room=(surplus+m.price[k]*n)*cycles
+                    ceiling=min([imported,room]+[x for x in (ownCost,ownProduction) if x is not None])
+                    high=(ceiling-wait-1)//q
+                    ok=need is not None and need<=high
+                    mid=(need+high)//2 if ok else None
+                    return dict(id=r['id'],item=k,use=use,repeated=int(cycles>1),q=q,production=sellerCost,
+                        exportNet=exp,substituteImport=imported,substituteHarvest=ownCost,substituteMake=ownProduction,
+                        room=room,wait=wait,delivery=delivered,low=need,high=high,viable=int(ok),price=mid,rate=1,
+                        sellerGain=(mid*q*99//100-max(exp,sellerCost)-delivered) if ok else None,
+                        buyerGain=ceiling-wait-mid*q if ok else None)
+                minimum=next((x*n for x in range(1,31) if quote(x)['viable']),None)
+                for repeats in (1,12):
+                    yield dict(**quote(repeats),minLotWithin30=minimum)
 
 
 def graph(m,dest):

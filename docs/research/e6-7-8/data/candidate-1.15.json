@@ -914,10 +914,10 @@
       "minimum": 2,
       "energy": 18,
       "version": 2,
-      "level": 1,
+      "level": 4,
       "technology": 4,
       "xp": 8,
-      "capacity": 240
+      "capacity": 2400
     },
     {
       "id": "saw_planks_v3",
@@ -934,10 +934,10 @@
       "minimum": 2,
       "energy": 10,
       "version": 3,
-      "level": 1,
+      "level": 5,
       "technology": 5,
       "xp": 8,
-      "capacity": 240
+      "capacity": 4000
     },
     {
       "id": "smelt_steel",
@@ -976,10 +976,10 @@
       "minimum": 4,
       "energy": 46,
       "version": 2,
-      "level": 1,
+      "level": 4,
       "technology": 4,
       "xp": 13,
-      "capacity": 240
+      "capacity": 2400
     },
     {
       "id": "smelt_steel_v3",
@@ -997,10 +997,10 @@
       "minimum": 4,
       "energy": 26,
       "version": 3,
-      "level": 1,
+      "level": 5,
       "technology": 5,
       "xp": 13,
-      "capacity": 240
+      "capacity": 4000
     },
     {
       "id": "smelt_copper",
@@ -1037,10 +1037,10 @@
       "minimum": 4,
       "energy": 36,
       "version": 2,
-      "level": 1,
+      "level": 4,
       "technology": 4,
       "xp": 25,
-      "capacity": 240
+      "capacity": 2400
     },
     {
       "id": "smelt_copper_v3",
@@ -1057,10 +1057,10 @@
       "minimum": 4,
       "energy": 20,
       "version": 3,
-      "level": 1,
+      "level": 5,
       "technology": 5,
       "xp": 25,
-      "capacity": 240
+      "capacity": 4000
     },
     {
       "id": "crush_stone",
@@ -1097,10 +1097,10 @@
       "minimum": 2,
       "energy": 28,
       "version": 2,
-      "level": 1,
+      "level": 4,
       "technology": 4,
       "xp": 9,
-      "capacity": 240
+      "capacity": 2400
     },
     {
       "id": "crush_stone_v3",
@@ -1117,10 +1117,10 @@
       "minimum": 2,
       "energy": 16,
       "version": 3,
-      "level": 1,
+      "level": 5,
       "technology": 5,
       "xp": 9,
-      "capacity": 240
+      "capacity": 4000
     },
     {
       "id": "mill_flour",
@@ -1157,10 +1157,10 @@
       "minimum": 2,
       "energy": 18,
       "version": 2,
-      "level": 1,
+      "level": 4,
       "technology": 4,
       "xp": 8,
-      "capacity": 240
+      "capacity": 2400
     },
     {
       "id": "mill_flour_v3",
@@ -1177,10 +1177,10 @@
       "minimum": 2,
       "energy": 10,
       "version": 3,
-      "level": 1,
+      "level": 5,
       "technology": 5,
       "xp": 8,
-      "capacity": 240
+      "capacity": 4000
     },
     {
       "id": "make_sugar",
@@ -1217,10 +1217,10 @@
       "minimum": 2,
       "energy": 28,
       "version": 2,
-      "level": 2,
+      "level": 4,
       "technology": 4,
       "xp": 4,
-      "capacity": 600
+      "capacity": 2400
     },
     {
       "id": "make_sugar_v3",
@@ -1237,10 +1237,10 @@
       "minimum": 2,
       "energy": 16,
       "version": 3,
-      "level": 2,
+      "level": 5,
       "technology": 5,
       "xp": 4,
-      "capacity": 600
+      "capacity": 4000
     },
     {
       "id": "bake_bread",
@@ -1277,10 +1277,10 @@
       "minimum": 2,
       "energy": 28,
       "version": 2,
-      "level": 1,
+      "level": 4,
       "technology": 4,
       "xp": 2,
-      "capacity": 240
+      "capacity": 2400
     },
     {
       "id": "bake_bread_v3",
@@ -1297,10 +1297,10 @@
       "minimum": 2,
       "energy": 16,
       "version": 3,
-      "level": 1,
+      "level": 5,
       "technology": 5,
       "xp": 2,
-      "capacity": 240
+      "capacity": 4000
     },
     {
       "id": "make_cheese",
@@ -1337,10 +1337,10 @@
       "minimum": 2,
       "energy": 36,
       "version": 2,
-      "level": 1,
+      "level": 4,
       "technology": 4,
       "xp": 33,
-      "capacity": 240
+      "capacity": 2400
     },
     {
       "id": "make_cheese_v3",
@@ -1357,10 +1357,10 @@
       "minimum": 2,
       "energy": 20,
       "version": 3,
-      "level": 1,
+      "level": 5,
       "technology": 5,
       "xp": 33,
-      "capacity": 240
+      "capacity": 4000
     },
     {
       "id": "make_curd",
@@ -1397,10 +1397,10 @@
       "minimum": 2,
       "energy": 36,
       "version": 2,
-      "level": 2,
+      "level": 4,
       "technology": 4,
       "xp": 20,
-      "capacity": 600
+      "capacity": 2400
     },
     {
       "id": "make_curd_v3",
@@ -1417,10 +1417,10 @@
       "minimum": 2,
       "energy": 20,
       "version": 3,
-      "level": 2,
+      "level": 5,
       "technology": 5,
       "xp": 20,
-      "capacity": 600
+      "capacity": 4000
     },
     {
       "id": "make_cream",
@@ -1457,10 +1457,10 @@
       "minimum": 2,
       "energy": 28,
       "version": 2,
-      "level": 3,
+      "level": 4,
       "technology": 4,
       "xp": 20,
-      "capacity": 1200
+      "capacity": 2400
     },
     {
       "id": "make_cream_v3",
@@ -1477,10 +1477,10 @@
       "minimum": 2,
       "energy": 16,
       "version": 3,
-      "level": 3,
+      "level": 5,
       "technology": 5,
       "xp": 20,
-      "capacity": 1200
+      "capacity": 4000
     },
     {
       "id": "draw_wire",
@@ -1517,10 +1517,10 @@
       "minimum": 2,
       "energy": 36,
       "version": 2,
-      "level": 2,
+      "level": 4,
       "technology": 4,
       "xp": 13,
-      "capacity": 600
+      "capacity": 2400
     },
     {
       "id": "draw_wire_v3",
@@ -1537,10 +1537,10 @@
       "minimum": 2,
       "energy": 20,
       "version": 3,
-      "level": 2,
+      "level": 5,
       "technology": 5,
       "xp": 13,
-      "capacity": 600
+      "capacity": 4000
     },
     {
       "id": "roll_beams",
@@ -1577,10 +1577,10 @@
       "minimum": 3,
       "energy": 36,
       "version": 2,
-      "level": 3,
+      "level": 4,
       "technology": 4,
       "xp": 13,
-      "capacity": 1200
+      "capacity": 2400
     },
     {
       "id": "roll_beams_v3",
@@ -1597,10 +1597,10 @@
       "minimum": 3,
       "energy": 20,
       "version": 3,
-      "level": 3,
+      "level": 5,
       "technology": 5,
       "xp": 13,
-      "capacity": 1200
+      "capacity": 4000
     },
     {
       "id": "roll_sheet",
@@ -1637,10 +1637,10 @@
       "minimum": 3,
       "energy": 28,
       "version": 2,
-      "level": 3,
+      "level": 4,
       "technology": 4,
       "xp": 13,
-      "capacity": 1200
+      "capacity": 2400
     },
     {
       "id": "roll_sheet_v3",
@@ -1657,10 +1657,10 @@
       "minimum": 3,
       "energy": 16,
       "version": 3,
-      "level": 3,
+      "level": 5,
       "technology": 5,
       "xp": 13,
-      "capacity": 1200
+      "capacity": 4000
     },
     {
       "id": "make_glass",
@@ -1701,10 +1701,10 @@
       "minimum": 2,
       "energy": 46,
       "version": 2,
-      "level": 2,
+      "level": 4,
       "technology": 4,
       "xp": 13,
-      "capacity": 600
+      "capacity": 2400
     },
     {
       "id": "make_glass_v3",
@@ -1723,10 +1723,10 @@
       "minimum": 2,
       "energy": 26,
       "version": 3,
-      "level": 2,
+      "level": 5,
       "technology": 5,
       "xp": 13,
-      "capacity": 600
+      "capacity": 4000
     },
     {
       "id": "mix_concrete",
@@ -1767,10 +1767,10 @@
       "minimum": 2,
       "energy": 46,
       "version": 2,
-      "level": 3,
+      "level": 4,
       "technology": 4,
       "xp": 10,
-      "capacity": 1200
+      "capacity": 2400
     },
     {
       "id": "mix_concrete_v3",
@@ -1789,10 +1789,10 @@
       "minimum": 2,
       "energy": 26,
       "version": 3,
-      "level": 3,
+      "level": 5,
       "technology": 5,
       "xp": 10,
-      "capacity": 1200
+      "capacity": 4000
     },
     {
       "id": "mix_asphalt",
@@ -1855,10 +1855,10 @@
       "minimum": 2,
       "energy": 26,
       "version": 3,
-      "level": 4,
+      "level": 5,
       "technology": 5,
       "xp": 10,
-      "capacity": 2400
+      "capacity": 4000
     },
     {
       "id": "assemble_furniture",
@@ -1897,10 +1897,10 @@
       "minimum": 3,
       "energy": 82,
       "version": 2,
-      "level": 2,
+      "level": 4,
       "technology": 4,
       "xp": 100,
-      "capacity": 600
+      "capacity": 2400
     },
     {
       "id": "assemble_furniture_v3",
@@ -1918,10 +1918,10 @@
       "minimum": 3,
       "energy": 46,
       "version": 3,
-      "level": 2,
+      "level": 5,
       "technology": 5,
       "xp": 100,
-      "capacity": 600
+      "capacity": 4000
     },
     {
       "id": "assemble_windows",
@@ -1962,10 +1962,10 @@
       "minimum": 2,
       "energy": 72,
       "version": 2,
-      "level": 3,
+      "level": 4,
       "technology": 4,
       "xp": 100,
-      "capacity": 1200
+      "capacity": 2400
     },
     {
       "id": "assemble_windows_v3",
@@ -1984,10 +1984,10 @@
       "minimum": 2,
       "energy": 40,
       "version": 3,
-      "level": 3,
+      "level": 5,
       "technology": 5,
       "xp": 100,
-      "capacity": 1200
+      "capacity": 4000
     },
     {
       "id": "bake_milk",
@@ -2028,10 +2028,10 @@
       "minimum": 2,
       "energy": 64,
       "version": 2,
-      "level": 3,
+      "level": 4,
       "technology": 4,
       "xp": 2,
-      "capacity": 1200
+      "capacity": 2400
     },
     {
       "id": "bake_milk_v3",
@@ -2050,10 +2050,10 @@
       "minimum": 2,
       "energy": 36,
       "version": 3,
-      "level": 3,
+      "level": 5,
       "technology": 5,
       "xp": 2,
-      "capacity": 1200
+      "capacity": 4000
     },
     {
       "id": "bake_curd",
@@ -2119,10 +2119,10 @@
       "minimum": 2,
       "energy": 36,
       "version": 3,
-      "level": 4,
+      "level": 5,
       "technology": 5,
       "xp": 2,
-      "capacity": 2400
+      "capacity": 4000
     },
     {
       "id": "bake_cream",
@@ -2188,10 +2188,10 @@
       "minimum": 2,
       "energy": 36,
       "version": 3,
-      "level": 4,
+      "level": 5,
       "technology": 5,
       "xp": 2,
-      "capacity": 2400
+      "capacity": 4000
     },
     {
       "id": "assemble_motor",
@@ -2230,10 +2230,10 @@
       "minimum": 4,
       "energy": 90,
       "version": 2,
-      "level": 1,
+      "level": 4,
       "technology": 4,
       "xp": 100,
-      "capacity": 240
+      "capacity": 2400
     },
     {
       "id": "assemble_motor_v3",
@@ -2251,10 +2251,10 @@
       "minimum": 4,
       "energy": 50,
       "version": 3,
-      "level": 1,
+      "level": 5,
       "technology": 5,
       "xp": 100,
-      "capacity": 240
+      "capacity": 4000
     },
     {
       "id": "assemble_conveyor",
@@ -2295,10 +2295,10 @@
       "minimum": 4,
       "energy": 144,
       "version": 2,
-      "level": 2,
+      "level": 4,
       "technology": 4,
       "xp": 100,
-      "capacity": 600
+      "capacity": 2400
     },
     {
       "id": "assemble_conveyor_v3",
@@ -2317,10 +2317,10 @@
       "minimum": 4,
       "energy": 80,
       "version": 3,
-      "level": 2,
+      "level": 5,
       "technology": 5,
       "xp": 100,
-      "capacity": 600
+      "capacity": 4000
     },
     {
       "id": "make_box",
@@ -2357,10 +2357,10 @@
       "minimum": 2,
       "energy": 18,
       "version": 2,
-      "level": 2,
+      "level": 4,
       "technology": 4,
       "xp": 5,
-      "capacity": 600
+      "capacity": 2400
     },
     {
       "id": "make_box_v3",
@@ -2377,10 +2377,10 @@
       "minimum": 2,
       "energy": 10,
       "version": 3,
-      "level": 2,
+      "level": 5,
       "technology": 5,
       "xp": 5,
-      "capacity": 600
+      "capacity": 4000
     },
     {
       "id": "make_aluminum",
@@ -2419,10 +2419,10 @@
       "minimum": 2,
       "energy": 46,
       "version": 2,
-      "level": 2,
+      "level": 4,
       "technology": 4,
       "xp": 12,
-      "capacity": 600
+      "capacity": 2400
     },
     {
       "id": "make_aluminum_v3",
@@ -2440,10 +2440,10 @@
       "minimum": 2,
       "energy": 26,
       "version": 3,
-      "level": 2,
+      "level": 5,
       "technology": 5,
       "xp": 12,
-      "capacity": 600
+      "capacity": 4000
     },
     {
       "id": "make_spare",
@@ -2480,10 +2480,10 @@
       "minimum": 2,
       "energy": 36,
       "version": 2,
-      "level": 1,
+      "level": 4,
       "technology": 4,
       "xp": 25,
-      "capacity": 240
+      "capacity": 2400
     },
     {
       "id": "make_spare_v3",
@@ -2500,10 +2500,10 @@
       "minimum": 2,
       "energy": 20,
       "version": 3,
-      "level": 1,
+      "level": 5,
       "technology": 5,
       "xp": 25,
-      "capacity": 240
+      "capacity": 4000
     },
     {
       "id": "make_coke",
@@ -2540,10 +2540,10 @@
       "minimum": 2,
       "energy": 18,
       "version": 2,
-      "level": 1,
+      "level": 4,
       "technology": 4,
       "xp": 11,
-      "capacity": 240
+      "capacity": 2400
     },
     {
       "id": "make_coke_v3",
@@ -2560,10 +2560,10 @@
       "minimum": 2,
       "energy": 10,
       "version": 3,
-      "level": 1,
+      "level": 5,
       "technology": 5,
       "xp": 11,
-      "capacity": 240
+      "capacity": 4000
     },
     {
       "id": "make_lubricant",
@@ -2600,10 +2600,10 @@
       "minimum": 2,
       "energy": 28,
       "version": 2,
-      "level": 1,
+      "level": 4,
       "technology": 4,
       "xp": 12,
-      "capacity": 240
+      "capacity": 2400
     },
     {
       "id": "make_lubricant_v3",
@@ -2620,10 +2620,10 @@
       "minimum": 2,
       "energy": 16,
       "version": 3,
-      "level": 1,
+      "level": 5,
       "technology": 5,
       "xp": 12,
-      "capacity": 240
+      "capacity": 4000
     },
     {
       "id": "make_bitumen",
@@ -2660,10 +2660,10 @@
       "minimum": 2,
       "energy": 28,
       "version": 2,
-      "level": 2,
+      "level": 4,
       "technology": 4,
       "xp": 12,
-      "capacity": 600
+      "capacity": 2400
     },
     {
       "id": "make_bitumen_v3",
@@ -2680,10 +2680,10 @@
       "minimum": 2,
       "energy": 16,
       "version": 3,
-      "level": 2,
+      "level": 5,
       "technology": 5,
       "xp": 12,
-      "capacity": 600
+      "capacity": 4000
     },
     {
       "id": "make_plastic",
@@ -2720,10 +2720,10 @@
       "minimum": 2,
       "energy": 28,
       "version": 2,
-      "level": 3,
+      "level": 4,
       "technology": 4,
       "xp": 10,
-      "capacity": 1200
+      "capacity": 2400
     },
     {
       "id": "make_plastic_v3",
@@ -2740,10 +2740,10 @@
       "minimum": 2,
       "energy": 16,
       "version": 3,
-      "level": 3,
+      "level": 5,
       "technology": 5,
       "xp": 10,
-      "capacity": 1200
+      "capacity": 4000
     },
     {
       "id": "make_chip",
@@ -2782,10 +2782,10 @@
       "minimum": 2,
       "energy": 54,
       "version": 2,
-      "level": 1,
+      "level": 4,
       "technology": 4,
       "xp": 12,
-      "capacity": 240
+      "capacity": 2400
     },
     {
       "id": "make_chip_v3",
@@ -2803,10 +2803,10 @@
       "minimum": 2,
       "energy": 30,
       "version": 3,
-      "level": 1,
+      "level": 5,
       "technology": 5,
       "xp": 12,
-      "capacity": 240
+      "capacity": 4000
     },
     {
       "id": "make_board",
@@ -2847,10 +2847,10 @@
       "minimum": 3,
       "energy": 64,
       "version": 2,
-      "level": 2,
+      "level": 4,
       "technology": 4,
       "xp": 20,
-      "capacity": 600
+      "capacity": 2400
     },
     {
       "id": "make_board_v3",
@@ -2869,10 +2869,10 @@
       "minimum": 3,
       "energy": 36,
       "version": 3,
-      "level": 2,
+      "level": 5,
       "technology": 5,
       "xp": 20,
-      "capacity": 600
+      "capacity": 4000
     },
     {
       "id": "make_controller",
@@ -2913,10 +2913,10 @@
       "minimum": 2,
       "energy": 72,
       "version": 2,
-      "level": 3,
+      "level": 4,
       "technology": 4,
       "xp": 100,
-      "capacity": 1200
+      "capacity": 2400
     },
     {
       "id": "make_controller_v3",
@@ -2935,10 +2935,10 @@
       "minimum": 2,
       "energy": 40,
       "version": 3,
-      "level": 3,
+      "level": 5,
       "technology": 5,
       "xp": 100,
-      "capacity": 1200
+      "capacity": 4000
     },
     {
       "id": "make_electronics",
@@ -2998,10 +2998,10 @@
       "minimum": 3,
       "energy": 46,
       "version": 3,
-      "level": 4,
+      "level": 5,
       "technology": 5,
       "xp": 100,
-      "capacity": 2400
+      "capacity": 4000
     },
     {
       "id": "glass_box",
@@ -3038,10 +3038,10 @@
       "minimum": 2,
       "energy": 28,
       "version": 2,
-      "level": 2,
+      "level": 4,
       "technology": 4,
       "xp": 5,
-      "capacity": 600
+      "capacity": 2400
     },
     {
       "id": "glass_box_v3",
@@ -3058,10 +3058,10 @@
       "minimum": 2,
       "energy": 16,
       "version": 3,
-      "level": 2,
+      "level": 5,
       "technology": 5,
       "xp": 5,
-      "capacity": 600
+      "capacity": 4000
     },
     {
       "id": "plastic_box",
@@ -3098,10 +3098,10 @@
       "minimum": 2,
       "energy": 18,
       "version": 2,
-      "level": 2,
+      "level": 4,
       "technology": 4,
       "xp": 5,
-      "capacity": 600
+      "capacity": 2400
     },
     {
       "id": "plastic_box_v3",
@@ -3118,10 +3118,10 @@
       "minimum": 2,
       "energy": 10,
       "version": 3,
-      "level": 2,
+      "level": 5,
       "technology": 5,
       "xp": 5,
-      "capacity": 600
+      "capacity": 4000
     }
   ]
 }
