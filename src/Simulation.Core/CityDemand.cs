@@ -190,7 +190,7 @@ public sealed partial class SimulationEngine
         if (_economy.Ledger.Where(l => l.DebitAccount == _wages).Sum(l => l.AmountMinor) != b.Paid + _economy.WageTax ||
             _economy.Ledger.Where(l => l.Reason == "MunicipalFood" && l.DebitAccount == _treasury).Sum(l => l.AmountMinor) != b.AidPaid ||
             _flows.Values.Any(f => f.FinalUse < 0 || f.FinalUse != purchases.Where(e => e.ItemId == f.Id).Sum(e => e.Quantity)) ||
-            _flows.Values.Sum(f => f.FinalUse) != checked(b.ResidentConsumed + b.AidConsumed + b.Reserve + b.Furniture))
+            _flows.Values.Sum(f => f.FinalUse) != checked(b.ResidentConsumed - (_town?.Consumers?.Imported ?? 0) + b.AidConsumed + b.Reserve + b.Furniture))
             throw new CheckpointException("InvalidCityPurchases");
     }
 }

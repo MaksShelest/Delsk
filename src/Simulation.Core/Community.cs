@@ -17,6 +17,8 @@ public sealed record CommunityData
     public long Expired {get;set;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public LivingAccounts? Living {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ConsumerHistory? Consumers {get;set;}
     // Хлеб, молочные, выпечка, мебель и бытовая электроника.
     public long[] Wallet {get;init;}=new long[5];
     public long[] Spend {get;init;}=new long[5];
@@ -43,14 +45,17 @@ public sealed partial class SimulationEngine
     private long FreeResidents=>_unemployed-(_town?.Jobs.Sum()??0);
     private long PrivateWorkforce(long population)=>EconomyRules.Industry?.Split(population)[4]??population;
     public int SalesRemainder(ParticipantId id)=>_economy.Accounts[_actors[id.Value].Account].TaxCarry;
-    public CommunityView? Community()
+    public CommunityView? Community(bool includeWindow = true)
     {
         if(_town==null||_basket==null)return null;
         var city=_economy.Accounts[_treasury];
         long total=_economy.Accounts.Values.Sum(x=>x.Balance);
+        var snapshot = _town.Copy();
+        if (!includeWindow && snapshot.Consumers is { } history)
+            snapshot.Consumers = history with { Recent = [] };
         return new(_population,_population-_unemployed,FreeResidents,Earned(_basket)+_economy.WageTax,_basket.Funded,_basket.Paid,
             city.Balance,city.Available,_economy.CollectedTax,EconomyRules.Industry!.CommercialRate,_economy.InitialMoney,
-            _economy.ExternalIn,_economy.ExternalOut,total,total-_economy.InitialMoney-_economy.ExternalIn+_economy.ExternalOut,_town.Copy());
+            _economy.ExternalIn,_economy.ExternalOut,total,total-_economy.InitialMoney-_economy.ExternalIn+_economy.ExternalOut,snapshot);
     }
     private IndustrySave? SaveIndustry()=>_town==null?null:new(_town.Copy(),
         [.._actors.Keys.Order().Select(id=>new SellerCarry(id,SalesRemainder(new(id))))],SaveService());
@@ -82,6 +87,7 @@ public sealed partial class SimulationEngine
         for(int i=0;i<4;i++)
             if(_town.Salary[i]!=_economy.Entries(CivicIncome[i]).Sum(l=>l.AmountMinor))throw new CheckpointException("InvalidPublicPay");
         if(_town.Subsidy!=_economy.Entries("PublicGrant").Sum(l=>l.AmountMinor))throw new CheckpointException("InvalidPublicGrant");
+        CheckConsumerHistory(_town, true);
         RestoreService(save.Equipment);
     }
     private void CheckCommunity(CommunityData t)
@@ -92,10 +98,12 @@ public sealed partial class SimulationEngine
            t.Spend.Sum()!=_basket!.Paid||t.Procurement.Sum()!=_basket.AidPaid||t.Order.Sum()!=_basket.AidBudget||
            t.Wallet.Sum()+t.Expired+t.Spend.Sum()+(t.Living?.Reserve??0)!=_basket.Funded)
             throw new InvalidOperationException("Unbalanced community accounts");
+        CheckConsumerHistory(t, false);
+        long imported = t.Consumers?.Imported ?? 0;
         if(t.Living is {} a && (a.Reserve<0 || a.Savings!=_basket.Earned-_basket.Funded ||
-           a.Allocated.Sum()!=_basket.Funded || a.Cost.Sum()!=_basket.Paid ||
-           a.Units.Sum()!=_basket.ResidentConsumed || a.Portions.Sum()!=_basket.ResidentConsumed+a.ExtraPortions ||
-           a.Covered.Sum()!=a.Portions.Sum() || a.Contested+a.Sole!=_basket.ResidentConsumed ||
+           a.Allocated.Sum()!=_basket.Funded || a.Cost.Sum()+(t.Consumers?.ImportMinor??0)!=_basket.Paid ||
+           a.Units.Sum()+imported!=_basket.ResidentConsumed || a.Portions.Sum()+imported!=_basket.ResidentConsumed+a.ExtraPortions ||
+           a.Covered.Sum()!=a.Portions.Sum()+imported || a.Contested+a.Sole+imported!=_basket.ResidentConsumed ||
            a.Cheapest>a.Contested || a.Needs.Sum()!=a.Covered.Sum()+a.Public.Sum()+t.Demand.Sum()+t.Unmet.Sum()))
             throw new InvalidOperationException("Unbalanced living accounts");
     }
@@ -231,7 +239,8 @@ public sealed partial class SimulationEngine
     {
         var r=EconomyRules.CityDemand!;
         if(Tick==0||Tick%r.PeriodTicks!=0)return;
-        if(t.Living!=null)ShopForHouseholds(t,r);
+        if (EconomyRules.Industry!.City?.Consumer is { } market) ShopForConsumers(t,r,market);
+        else if(t.Living!=null)ShopForHouseholds(t,r);
         long materials=(_population+24)/25;
         foreach(bool municipal in t.Living==null?new[]{false,true}:new[]{true})
         foreach(var s in _shelves.Values.Where(x=>x.Open).OrderBy(x=>x.Price).ThenBy(x=>x.Shop).ThenBy(x=>x.Item,StringComparer.Ordinal))
@@ -257,7 +266,9 @@ public sealed partial class SimulationEngine
             else {t.Wallet[category]-=amount;t.Spend[category]+=amount;}
             if(category>=0)t.Demand[category]-=q;else materials-=q;
             if(stockClass>=3)t.Stock[stockClass-3]+=q;
-            if(t.Living is {} a && category>=0)a.Public[category]+=q;
+            CheckConsumerHistory(t, false);
+        long imported = t.Consumers?.Imported ?? 0;
+        if(t.Living is {} a && category>=0)a.Public[category]+=q;
             _flows[s.Item].FinalUse+=q;
             var old=_basket!;
             _basket=old with {Paid=old.Paid+(municipal?0:amount),AidPaid=old.AidPaid+(municipal?amount:0),

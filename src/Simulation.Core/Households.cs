@@ -38,6 +38,15 @@ public sealed record LivingAccounts
     public long Empty {get;set;}
     public long[] Offered {get;init;}=new long[LivingCityRules.Goods.Length];
     public long[] Stocked {get;init;}=new long[LivingCityRules.Goods.Length];
+    internal static LivingAccounts Create(ConsumerRules? market)
+    {
+        if (market is null) return new();
+        int n = ConsumerRules.Items.Length;
+        return new() { Units=new long[n], Portions=new long[n], Purchases=new long[n], Cost=new long[n],
+            Low=new long[n], High=new long[n], Listed=new long[n], PriceSum=new long[n],
+            Offered=new long[n], Stocked=new long[n] };
+    }
+
     internal LivingAccounts Copy()=>this with
     {
         Public=[..Public],Allocated=[..Allocated],Needs=[..Needs],Covered=[..Covered],Substituted=[..Substituted],
@@ -51,6 +60,7 @@ public sealed partial class SimulationEngine
 {
     private long[] RenewLiving(CommunityData t,IndustrialRules p,CityDemandRules rules,long earned,long funded,long portions)
     {
+        if (p.City!.Consumer is { } market) return RenewConsumerBudget(t, p, rules, earned, funded, market);
         if(Tick==0)portions=0;
         var a=t.Living!;
         var policy=p.City!;

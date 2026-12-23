@@ -284,6 +284,8 @@ internal sealed class EconomyDiagnostics : IDisposable
             RouteCycles = _freight.Cycles, OpenCycles = _freight.Open.Values,
             Availability = _freight.City.Inputs,
             Community = engine.EconomyRules.Industry==null ? null : _freight.City.Samples,
+            ConsumerSignals = engine.EconomyRules.Industry?.City?.Consumer is null ? null :
+                engine.RetailOf(state.Participants[0].Id)!.ConsumerSignals.ToArray(),
             Payments = engine.EconomyRules.Industry==null ? null : _freight.City.Payments,
             Routes = engine.EconomyRules.FreeTrade ? state.Logistics.Select(l=>engine.ActiveRoute(l.VehicleId)).OfType<RouteRun>() : null,
             Shops = retail != null ? state.Buildings.Where(b => b.Kind == BuildingKind.Shop).Select(b => new {

@@ -4,8 +4,12 @@ namespace Simulation.Core;
 public sealed record LivingCityRules(int EnterpriseTax=5,int IncomeTax=5,int Food=35,int Household=10,
     int Health=8,int Repair=5,int Other=7,int Substitution=50,int HouseholdPeriod=5,int RepairPeriod=10,int OtherPeriod=20)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ConsumerRules? Consumer { get; init; }
+
     internal void Validate(IndustrialRules p,CityDemandRules? d)
     {
+        Consumer?.Validate();
         if(p.SalesTax!=0 || p.Bread+p.Dairy+p.Pastry!=100 ||
            new[]{EnterpriseTax,IncomeTax,Food,Household,Health,Repair,Other,Substitution}.Any(x=>x is <0 or >100) ||
            Food+Household+Health+Repair+Other!=d?.WagePercent || d.WagePercent==0 ||
@@ -37,7 +41,11 @@ public sealed record LivingCityRules(int EnterpriseTax=5,int IncomeTax=5,int Foo
     }
     public long[] Allocation(long funded,IndustrialRules p)
     {
-        var all=Split(funded,Food,Household,Health,Repair,Other);
+        // Если в каталоге нет ни одного медицинского товара, доля здоровья
+        // доступна для питания. Смена конкретной выкладки доли не меняет.
+        bool medical = Consumer == null || Consumer.Basket.Any(g =>
+            ConsumerRules.Items.Any(x => x.Item == g.Item && x.Category == 4));
+        var all=Split(funded,Food+(medical?0:Health),Household,medical?Health:0,Repair,Other);
         return [..Split(all[0],p.Bread,p.Dairy,p.Pastry),all[1],all[2],all[3],all[4]];
     }
 }
@@ -46,28 +54,32 @@ public static class SellerChoice
 {
     // Узлы кривой в базисных пунктах. У минимума вес 10^6,
     // отношение весов равно отношению вероятностей в паре.
-    public static long Weight(long price,long minimum)
+    public static long Weight(long price,long minimum) => Weight(price, minimum, false);
+    private static long Weight(long price,long minimum,bool consumer)
     {
         if(minimum<=0||price<minimum)throw new ArgumentOutOfRangeException(nameof(minimum));
         if((Int128)price>=2*(Int128)minimum)return 0;
         ReadOnlySpan<int> premium=[0,300,500,1000,1500,2000,3000,5000,10000];
-        ReadOnlySpan<int> share=[5000,4000,3400,2200,1500,1000,400,100,0];
+        ReadOnlySpan<int> share = consumer ? [5000,4500,4100,3300,2500,1700,800,200,0]
+                                           : [5000,4000,3400,2200,1500,1000,400,100,0];
         int delta=(int)((Int128)(price-minimum)*10000/minimum);
         int i=1;
         while(premium[i]<delta)i++;
         int prob=share[i-1]-(share[i-1]-share[i])*(delta-premium[i-1])/(premium[i]-premium[i-1]);
         return 1_000_000L*prob/(10000-prob);
     }
-    public static int Draw(ReadOnlySpan<long> prices,ulong sample)
+    public static int Draw(ReadOnlySpan<long> prices,ulong sample) => Draw(prices, sample, false);
+    public static int DrawConsumer(ReadOnlySpan<long> prices,ulong sample) => Draw(prices, sample, true);
+    private static int Draw(ReadOnlySpan<long> prices,ulong sample,bool consumer)
     {
         if(prices.IsEmpty)throw new ArgumentException("Нет продавцов");
         long best=long.MaxValue;
         foreach(long price in prices)best=Math.Min(best,price);
         long total=0;
-        foreach(long price in prices)total+=Weight(price,best);
+        foreach(long price in prices)total+=Weight(price,best,consumer);
         long pick=(long)(((UInt128)sample*(ulong)total)>>64);
         for(int i=0;i<prices.Length;i++)
-            if((pick-=Weight(prices[i],best))<0)return i;
+            if((pick-=Weight(prices[i],best,consumer))<0)return i;
         throw new InvalidOperationException("Неверная сумма весов");
     }
 }

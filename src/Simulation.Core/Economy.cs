@@ -239,10 +239,10 @@ internal sealed class EconomyTransaction
         LedgerChanges.Add(new(_tick, 0, id, amount, reason));
         Withhold(a,amount,reason);
     }
-    public void DebitExternal(long id, long amount, string reason)
+    public void DebitExternal(long id, long amount, string reason, string? hold = null)
     {
         Positive(amount); var a = Account(id);
-        if (a.Available < amount) throw new RuleViolation("NoMoney");
+        Charge(a, amount, hold);
         a.Balance = checked(a.Balance - amount);
         ExternalOutAfter = checked(ExternalOutAfter + amount);
         LedgerChanges.Add(new(_tick, id, 0, amount, reason));
@@ -262,6 +262,15 @@ internal sealed class EconomyTransaction
         Positive(amount);
         if (from == to) throw new RuleViolation("SameAccount");
         var debit = Account(from); var credit = Account(to);
+        Charge(debit, amount, hold);
+        debit.Balance = checked(debit.Balance - amount);
+        credit.Balance = checked(credit.Balance + amount);
+        LedgerChanges.Add(new(_tick, from, to, amount, reason));
+        // Обе проводки и дробная часть живут в копиях счетов до Commit.
+        Withhold(credit,amount,reason);
+    }
+    private static void Charge(MoneyAccount debit, long amount, string? hold)
+    {
         if (hold is null)
         { if (debit.Available < amount) throw new RuleViolation("NoMoney"); }
         else
@@ -269,11 +278,6 @@ internal sealed class EconomyTransaction
             if (!debit.Holds.TryGetValue(hold, out var held) || held < amount) throw new RuleViolation("NoMoneyReserved");
             if (held == amount) debit.Holds.Remove(hold); else debit.Holds[hold] = checked(held - amount);
         }
-        debit.Balance = checked(debit.Balance - amount);
-        credit.Balance = checked(credit.Balance + amount);
-        LedgerChanges.Add(new(_tick, from, to, amount, reason));
-        // Обе проводки и дробная часть живут в копиях счетов до Commit.
-        Withhold(credit,amount,reason);
     }
     private void Withhold(MoneyAccount credit,long amount,string reason)
     {

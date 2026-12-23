@@ -59,8 +59,10 @@ public sealed partial class SimulationEngine
             _town=policy.City==null?new():new()
             {
                 Wallet=new long[LivingCityRules.Groups], Spend=new long[LivingCityRules.Groups],
-                Unmet=new long[LivingCityRules.Groups], Demand=new long[LivingCityRules.Groups], Living=new()
+                Unmet=new long[LivingCityRules.Groups], Demand=new long[LivingCityRules.Groups], Living=LivingAccounts.Create(policy.City.Consumer),
+                Consumers=policy.City.Consumer is { } market ? ConsumerHistory.Empty(market) : null
             };
+        if (_town?.Consumers is { } history) PublishConsumption(history);
         foreach (var p in _config.Participants.OrderBy(p => p.Id))
         {
             long account = CreateAccount("Participant", p.CashMinor);
