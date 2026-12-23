@@ -1,13 +1,13 @@
 [
   {
     "id": "real-economy-v1-14", "key": "real-economy-v1-14", "version": "1.14",
-    "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-14",
+    "status": "research", "labCurrent": true, "industrialOpening": true, "basicSupport": true, "export": "real-v1-14",
     "name": "Реалистичная экономика 1.14", "nameEn": "Real Economy 1.14",
     "description": "Серийное производство, срочные заявки жителей и отдельная ставка торговли между предприятиями."
   },
   {
     "id": "real-economy-v1-13", "key": "real-economy-v1-13", "version": "1.13",
-    "status": "research", "labCurrent": true, "industrialOpening": true, "basicSupport": true, "export": "real-v1-13",
+    "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-13",
     "name": "Реалистичная экономика 1.13", "nameEn": "Real Economy 1.13",
     "description": "Потребительская корзина, оплачиваемый импорт жителей и открытая статистика спроса для предпринимателей."
   },

@@ -199,9 +199,13 @@ window.quickLab=(()=>{
    const comparison=p.factors.find(f=>f.path==='npc.generation');
    const versions=Object.values(p.generations||{});
    const names=comparison?.values.join(' / ')||[...new Set(versions)].map(v=>v+' × '+versions.filter(x=>x===v).length).join(', ')||'V1';
+   const forecast=p.commerce?.forecast;
    const modified=Object.keys(p.design?.economy||{}).length;
    out.innerHTML='<strong'+(speed!=='1.00'?' class="edited"':'')+'>Перемещение ×'+speed+'</strong> · '+
     modeLabel(p)+' · '+esc(names)+(p.mode==='hybrid'?' + участники с моделью':'')+' · миров '+window.designLab.runs()+
+    esc(window.designLab.marketSummary())+
+    (forecast?' · прогноз V9 '+forecast.horizonPeriods+' пер. · доверие '+forecast.confidencePercent+'%'+
+     (forecast.capAtBase?' · лимит цены включён':' · без базового лимита'):'')+
     (modified?' · изменено в экономике '+modified:'');
   }catch(error){out.textContent='Проверьте план · '+error.message;}
  }

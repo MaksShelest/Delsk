@@ -454,8 +454,8 @@ def expand(plan, workspace):
         if 'marketStyles' in plan:
             styles = plan['marketStyles']
             if (not isinstance(styles, dict) or 'generations' not in plan or
-                    any(plan['generations'].get(k) not in ('V5','V6','V7','V8') or v not in MARKET_STYLES for k,v in styles.items())):
-                raise ValueError('Укажите торговый стиль только для участников V5, V6, V7 и V8')
+                    any(plan['generations'].get(k) not in ('V5','V6','V7','V8','V9') or v not in MARKET_STYLES for k,v in styles.items())):
+                raise ValueError('Укажите торговый стиль только для участников V5, V6–V9')
             c['marketStyles'] = {k:v for k,v in styles.items() if k in c['generations']}
         options = dict(npcCount=ordinary_count,difficulty=ordinary_difficulty) if ordinary else None
         custom_city=(e.get('id')=='vnext-lab-custom-1' and
@@ -467,13 +467,22 @@ def expand(plan, workspace):
                 raise ValueError('Коэффициент движения для реалистичной экономики от 0,90 до 1,20 с шагом 0,05')
             options['movementSpeedMultiplier']=speed
         controls=plan.get('commerce',{})
-        if not isinstance(controls,dict) or not set(controls)<={'direct','preorders'} or any(type(v)!=bool for v in controls.values()):
+        if not isinstance(controls,dict) or not set(controls)<={'direct','preorders','forecast'} or any(
+                type(controls[key])!=bool for key in ('direct','preorders') if key in controls):
             raise ValueError('Проверьте параметры переговоров')
-        if {'V6','V7','V8'}.intersection((c.get('generations') or {}).values()):
-            if options is None or not custom_city and e.get('id') not in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13'):
-                raise ValueError('Для V6, V7 и V8 выберите экономику 1.10–1.13')
+        forecast=controls.get('forecast',{})
+        if (not isinstance(forecast,dict) or not set(forecast)<={'horizonPeriods','confidencePercent','capAtBase'} or
+                type(forecast.get('capAtBase',False))!=bool or any(
+                    type(forecast.get(k,1))!=int or not 1<=forecast.get(k,1)<=n for k,n in
+                    (('horizonPeriods',8),('confidencePercent',95)))):
+            raise ValueError('Проверьте параметры прогноза V9')
+        if {'V6','V7','V8','V9'}.intersection((c.get('generations') or {}).values()):
+            if options is None or not custom_city and e.get('id') not in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14'):
+                raise ValueError('Для V6–V9 выберите экономику 1.10–1.14')
             options['commerceVersion']=1
             c['commerce']=dict(direct=controls.get('direct',True),preorders=controls.get('preorders',True))
+            if forecast and 'V9' in c['generations'].values():
+                c['commerce']['forecast']=forecast
         opening = e.get('world', {}).get('rules', {}).get('startingSpecializations') or {}
         industrial = opening.get('industrialOpening') is True
         allowed = IDS if industrial else LEGACY

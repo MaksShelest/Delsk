@@ -1623,7 +1623,9 @@ function refreshCity(){
  const profile=profileInfo($('city-profile').value);
  $('city-motion').hidden=historical||!cityBase().startsWith('real-economy-');
  $('city-motion-summary').textContent='×'+($('city-speed').value||'1.00');
- $('city-consumption-rules').textContent=cityBase()==='real-economy-v1-13'
+ $('city-consumption-rules').textContent=cityBase()==='real-economy-v1-14'
+  ?'Базовый профиль 1.14. Продажи предпринимателям облагаются по ставке 1%, другие продажи и заработок — по 5%. Жители ждут местной поставки до срока заявки.'
+  :cityBase()==='real-economy-v1-13'
   ?'Базовый профиль 1.13. Налоги на заработок и выручку по 5%. Из чистого дохода 65% доступны для покупок, 35% идут в накопления. При отсутствии лекарств их 8% доступны для питания. Дефицит можно оплатить в столице.'
   :cityBase()==='real-economy-v1-12'
   ?'Базовый профиль 1.12. Налог на заработок и на выручку по 5%. Из чистого дохода 65% идут на покупки и резерв, 35% в накопления. Порции хлеба, молочных и выпечки распределены в пропорции 45 / 35 / 20.'
@@ -1872,9 +1874,13 @@ function buildCityPlan(){
  const versions=generationRoster(npcs);
  if($('generation-pair').checked)prepared.factors.push({path:'npc.generation',values:pairValues()});
  else if(Object.values(versions).some(v=>v!=='V1')||Object.keys(generations).length)prepared.generations=versions;
- const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6','V7','V8'].includes(prepared.generations?.[id])));
+ const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6','V7','V8','V9'].includes(prepared.generations?.[id])));
  if(Object.keys(styles).length)prepared.marketStyles=styles;
  if(!$('commerce-settings').hidden)prepared.commerce={direct:$('commerce-direct').checked,preorders:$('commerce-preorders').checked};
+ if(!$('forecast-settings').hidden)prepared.commerce.forecast={
+  horizonPeriods:integer($('forecast-horizon').value,1,8,'Горизонт прогноза'),
+  confidencePercent:integer($('forecast-confidence').value,1,95,'Порог доверия'),
+  capAtBase:$('forecast-cap').checked};
  return prepared;
 }
 function renderCityJson(){
@@ -2086,6 +2092,9 @@ function setCityForm(plan){
  marketStyles={...plan.marketStyles};
  $('commerce-direct').checked=plan.commerce?.direct??true;
  $('commerce-preorders').checked=plan.commerce?.preorders??true;
+ $('forecast-horizon').value=plan.commerce?.forecast?.horizonPeriods??3;
+ $('forecast-confidence').value=plan.commerce?.forecast?.confidencePercent??55;
+ $('forecast-cap').checked=plan.commerce?.forecast?.capAtBase??false;
  generations={...plan.generations};
  const loaded=Object.values(generations);
  generationDefault=loaded.length&&new Set(loaded).size===1&&loaded.length===plan.ordinaryNpcCount+(policy.human==='algorithmic'?1:0)?loaded[0]:'V1';

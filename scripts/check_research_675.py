@@ -83,9 +83,19 @@ def main():
         page.set_default_timeout(12000)
         with serve(root,page):
             assert page.evaluate('buildCityPlan().researchMode')=='fast'
-            expect(page.locator('#city-profile')).to_have_value('real-economy-v1-13')
+            expect(page.locator('#city-profile')).to_have_value('real-economy-v1-14')
             page.check('[name=city-research-mode][value=scientific]')
             expect(page.locator('#launch-actual')).to_contain_text('Научный')
+            assert page.locator('#generation-main option').filter(has_text='актуальная').count()==1
+            assert page.locator('#city-profile option').filter(has_text='актуальная').count()==1
+            for name in 'ABCDEF':
+                import_plan(page,root,ROOT/'docs/research/e6-7-6/plans'/(name+'.json'))
+            expect(page.locator('#launch-actual')).to_contain_text('B2B 1%')
+            expect(page.locator('#launch-actual')).to_contain_text('20 / 25 / 50 / 75 / 100')
+            page.locator('#forecast-horizon').evaluate("e=>{e.value=6;e.dispatchEvent(new Event('input',{bubbles:true}))}")
+            assert page.evaluate('buildCityPlan().commerce.forecast.horizonPeriods')==6
+            expect(page.locator('#launch-actual')).to_contain_text('прогноз V9 6')
+            print('Проверены A–F E6.7.6 без запуска',flush=True)
             import_plan(page,root,ROOT/'docs/research/e6-7-4/plans/C.json')
             for name in 'ACDB':
                 import_plan(page,root,PLANS/(name+'.json'))

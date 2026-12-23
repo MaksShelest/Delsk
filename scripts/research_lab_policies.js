@@ -1,7 +1,7 @@
 'use strict';
 let generations={}, marketStyles={}, generationDefault;
 const policy=id=>catalog.city.policies.find(p=>p.id===id);
-const policyName=p=>p.number+' · '+p.name;
+const policyName=p=>p.number+(p.current&&!catalog.hostStale?' — актуальная':'')+' · '+p.name;
 const generationOptions=version=>catalog.city.policies.map(p=>
  '<option value="'+esc(p.id)+'" title="'+esc(p.description)+'" '+(p.id===version?'selected':'')+'>'+esc(policyName(p))+'</option>').join('');
 const pairValues=()=>{const p=catalog.city.policies.find(p=>p.pair===$('generation-arms').value);return [p.control,p.id];};
@@ -31,12 +31,13 @@ function generationRoster(npcs){
   if(!bound)selections[id]=version;
   rows.push('<label>'+(id===1?'Персонаж №1':'NPC '+id)+(bound?'<span>Гибридный V1 · с языковой моделью</span>':
    '<select data-generation="'+id+'">'+generationOptions(version)+'</select>')+'</label>');
-  if(['V5','V6','V7','V8'].includes(version))rows.push('<label>Торговля №'+id+'<select data-market="'+id+'">'+
+  if(['V5','V6','V7','V8','V9'].includes(version))rows.push('<label>Торговля №'+id+'<select data-market="'+id+'">'+
    Object.entries({standard:'Стандартная',off:'Без пробных партий',conservative:'Осторожная',active:'Активная'}).map(([v,t])=>
     '<option value="'+v+'" '+(marketStyles[id]===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>');
  }
  const ids=Object.values(selections), unique=[...new Set(ids)];
- $('commerce-settings').hidden=!(pair.checked?pairValues():unique).some(x=>x==='V6'||x==='V7'||x==='V8');
+ $('commerce-settings').hidden=!(pair.checked?pairValues():unique).some(x=>x==='V6'||x==='V7'||x==='V8'||x==='V9');
+ $('forecast-settings').hidden=!(pair.checked?pairValues():unique).includes('V9');
  const counts=unique.map(id=>policy(id).number+' × '+ids.filter(x=>x===id).length);
  const main=$('generation-main');
  main.value=unique.length===1&&!pair.checked?unique[0]:'';

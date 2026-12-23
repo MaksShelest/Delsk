@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "id": "e676-f",
+  "title": "DELSK · F · 1.14 · V9 · SCIENTIFIC · ×1.00",
+  "scenario": "scenarios/vnext/long-tract-v3.json",
+  "economy": "real-economy-v1-14",
+  "ordinaryNpcCount": 9,
+  "ticks": 60000,
+  "seeds": [
+    42
+  ],
+  "repetitions": 1,
+  "mode": "algorithmic",
+  "ordinaryDifficulty": "Medium",
+  "startingIndustry": "dairy",
+  "electionPolicy": {
+    "human": "algorithmic",
+    "ballot": "self",
+    "continueAfterVictory": true
+  },
+  "factors": [],
+  "recording": "normal",
+  "timeoutSeconds": null,
+  "generations": {
+    "1": "V9",
+    "2": "V9",
+    "3": "V9",
+    "4": "V9",
+    "5": "V9",
+    "6": "V9",
+    "7": "V9",
+    "8": "V9",
+    "9": "V9",
+    "10": "V9"
+  },
+  "checkpointInterval": 1000,
+  "opening": {
+    "mode": "economic",
+    "maximumPercent": 120,
+    "bonus": true,
+    "pinFirst": false,
+    "frozen": [
+      "dairy",
+      "materials",
+      "metallurgy",
+      "dairy",
+      "woodworking",
+      "chemical",
+      "food",
+      "materials",
+      "woodworking",
+      "food"
+    ]
+  },
+  "marketStyles": {
+    "1": "standard",
+    "2": "standard",
+    "3": "standard",
+    "4": "standard",
+    "5": "standard",
+    "6": "standard",
+    "7": "standard",
+    "8": "standard",
+    "9": "standard",
+    "10": "standard"
+  },
+  "commerce": {
+    "direct": true,
+    "preorders": true,
+    "forecast": {
+      "horizonPeriods": 3,
+      "confidencePercent": 55,
+      "capAtBase": false
+    }
+  },
+  "movementSpeedMultiplier": 1.0,
+  "researchMode": "scientific"
+}
