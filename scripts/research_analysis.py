@@ -724,6 +724,12 @@ def economic_package(s, stream, progress=lambda stage: None):
                                  ('businesses','entrepreneurs'),('receipts','seller-goods')]:
                     if model.get(key):
                         table(name,model[key])
+                if audit:=model.get('audit'):
+                    table('b2b-summary',[audit['exchange']])
+                    for key,name in [('orders','consumer-orders'),('links','b2b'),('chains','production-chains'),
+                                     ('opportunities','market-opportunities')]:
+                        if audit[key]:
+                            table(name,audit[key])
                 if model.get('flows'):
                     table('city-balance',[model['flows']])
         data('settings.json', config)

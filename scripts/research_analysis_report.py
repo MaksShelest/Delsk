@@ -495,7 +495,8 @@ def report(s):
             ['Столица','Администрация','Коммунальные службы','Образование и медицина'],c['jobs'],c['salary'])))
         lines += table(['Корзина','Расход','Остаток','Пропущено','Текущая потребность'],list(zip(
             GROUPS if c.get('living') else ['Хлеб','Молочные','Выпечка','Мебель','Электроника'],c['spend'],c['wallet'],c['unmet'],c['demand'])))
-        lines += [f"Ставка для бизнеса {city['taxPercent']}%, всех налогов получено {city['tax']}. "
+        b2b=(model.get('settings',{}).get('policy') or {}).get('businessTax',city['taxPercent'])
+        lines += [f"Общая ставка на выручку {city['taxPercent']}%, между предприятиями {b2b}%, всех налогов получено {city['tax']}. "
                   f"Казна {city['treasury']}, доступно {city['available']}, помощь {c['subsidy']}, дефицит зарплат {c['shortfall']}. "
                   f"Закупки еды, материалов и оснащения {fmt(c['procurement'])}.", '',
                   f"Деньги в мире {city['initial']} + {city['externalIn']} − {city['externalOut']} = {city['total']}. "

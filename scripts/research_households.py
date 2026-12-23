@@ -55,13 +55,16 @@ def describe(settings,sample,diag,*,speed=None,receipts=None,initial=None):
                   private=city['privateJobs'],unused=funding-city['paid'],imports=imported,local=city['paid']-imported)
     if consumer:
         result['consumerMarket']=list(household_market(consumer,receipts))
-        result['signals']=[dict(**{k:v for k,v in x.items() if k!='sales'},**x['sales'])
+        result['signals']=[dict({k:v for k,v in x.items() if k!='sales'},**{'pending':0,**x['sales']})
                            for x in diag.get('consumerSignals') or []]
         income['unmet']=sum(row['unmet'] for row in result['consumerMarket'])
     if diag.get('payments') and not diag.get('legacyThrough'):
         result['flows']=flows(city,diag['payments'])
         if receipts and (diag.get('industrial') or {}).get('windows'):
             result['businesses']=list(enterprises(settings,diag,initial or {},receipts))
+            if consumer and world.get('recipes') and rules.get('productionContent',{}).get('versions'):
+                from research_market_audit import market_report
+                result['audit']=market_report(settings,diag,receipts,result['businesses'])
             result['receipts']=[dict(actor=k[0],item=k[1],channel=k[2],**v) for k,v in sorted(receipts.sales.items())]
     for i,name in enumerate(GROUPS):
         rows=[j for j,k in enumerate(categories) if k==i]
@@ -135,6 +138,20 @@ def markdown(d,table):
         lines+=table(['NPC','Капитал в начале','В конце','Изменение','Оценка переработки','Жители','NPC','Столица','Импорт','Загрузка','Выгрузки','С рейса','Остаток'],
                      [[r[k] for k in ('actor','initialCapital','capital','change','processingEstimate','residents','npc','capitalSales',
                                       'imports','busy','storeTransfers','routeUnloads','freeShopUnits')] for r in d['businesses']])
+    if audit:=d.get('audit'):
+        exchange=audit['exchange']
+        lines+=['## Предприятия и заявки','',
+                f"Сделки B2B {exchange['deals']}, платежи {exchange['payments']}, единицы {exchange['units']}, "
+                f"оборот {exchange['turnover']}, пар {exchange['pairs']}, экономия налога при тех же чеках {exchange['relief']}.",
+                'В b2b сравнение с терминалом и нейтральной ценой вывоза дано до стоимости поездки. '
+                'Показатель cashChangeExGrants включает вложения и изменения залогов. '
+                'В production-chains факт оплаты труда и энергии относится к завершённым партиям. '
+                'Сырьё оценивается по средним закупкам и базе. Выручка за весь товар не приписывается каждой технологии. '
+                'Окупаемость условна при сохранении оплаченного темпа продаж.', '']
+        if audit['orders']:
+            lines+=table(['Товар','Заявки','Спрос','Оплатимо','Выкуплено здесь','По сроку','Импорт','Открыто единиц','Ожидание'],
+                         [[r[k] for k in ('item','opened','demand','payable','local','expired','imported','pending','meanWait')]
+                          for r in audit['orders']])
     if d['taxBySource']:
         lines+=table(['Источник налога','Поступления'],sorted(d['taxBySource'].items()))
     return lines

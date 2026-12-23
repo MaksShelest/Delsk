@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 
 from research_city_report import ident
 from research_operating import SALES, operating_rows
+from research_market_audit import MarketAudit
 
 
 def ratio(a,b):
@@ -13,6 +14,7 @@ class TradeReceipts:
     """Доставка вручную считается один раз на команду, даже при нескольких выгрузках."""
 
     def __init__(self, state):
+        self.audit=MarketAudit(state)
         self.stores={ident(b['inputId']) for b in state.get('buildings',[]) if b.get('kind')=='Shop'}
         self.owners=defaultdict(Counter)
         self.sales=defaultdict(Counter)
@@ -21,6 +23,7 @@ class TradeReceipts:
         self.units=Counter()
 
     def observe(self,row,actor):
+        self.audit.observe(row,actor)
         kind=row['type']
         item=row.get('itemId')
         qty=row.get('quantity',0)
@@ -53,7 +56,7 @@ def household_market(history,receipts):
         unmet=row['noMoney']+row['tooDear']+row['noStock']
         if local+foreign+unmet+row.get('pending',0)!=demand:
             raise ValueError('Не сходятся покупки и потребность')
-        yield dict(**row,unmet=unmet,paidMinor=row['localMinor']+row['importMinor'],
+        yield dict({**row,"pending":row.get("pending",0)},unmet=unmet,paidMinor=row['localMinor']+row['importMinor'],
                    meanLocal=ratio(row['localMinor'],local),meanImport=ratio(row['importMinor'],foreign),
                    localShare=ratio(local,demand),importShare=ratio(foreign,demand),paidShare=ratio(local+foreign,demand),
                    sellers=len(receipts.sellers[row['item']]) if receipts else None)
@@ -81,6 +84,9 @@ def flows(city,payments):
 
 
 def enterprises(settings,diag,initial,receipts):
+    accounts={p['actor']:p['cashMinor'] for p in initial.get('participants',[]) if initial.get('tick')==0 and 'cashMinor' in p}
+    city=(((settings.get('economy') or {}).get('world') or {}).get('rules') or {}).get('industry',{}).get('city') or {}
+    traders={r['actor']:r['stats'] for r in (diag.get('market') or {}).get('traders') or []}
     starts={p['actor']:p['capitalMinor'] for p in initial.get('participants',[]) if initial.get('tick')==0}
     sectors={r['actorId']:r['industryId'] for r in settings.get('startingSpecializationRoster') or []}
     windows=diag['industrial']['windows']
@@ -101,9 +107,13 @@ def enterprises(settings,diag,initial,receipts):
         end=actor['capital']['totalMinor']
         metrics=receipts.owners[key]
         production=Counter()
+        stops,causes=Counter(),Counter()
         for w in windows:
             a=w['actors'].get(str(key),{})
-            for k in ('lineTicks','advancedTicks','batches','outputUnits','investmentMinor','starvedTicks','productSalesMinor'):
+            stops.update(a.get('idleReasons') or {})
+            causes.update(a.get('idleCauses') or {})
+            for k in ('ownerTravelTicks','ownerHandlingTicks','equipmentWorkTicks','machineUnits',
+                      'logisticsMinor','productionPayrollMinor','energyMinor','lineTicks','advancedTicks','batches','outputUnits','investmentMinor','starvedTicks','productSalesMinor'):
                 production[k]+=a.get(k,0)
         goods=Counter()
         for shop in diag.get('shops') or []:
@@ -111,7 +121,28 @@ def enterprises(settings,diag,initial,receipts):
                 for r in shop['inventory']:
                     goods[r['itemId']]+=r['quantity']-r['reserved']
         results=costs[key]
+        grants=sum(revenue[r] for r in ('ProvincialParcelGrant','ProvincialConstructionGrant','ProvincialOperatingReserve'))
+        materials=receipts.audit.grants[key]
+        support=grants+materials
+        # Единый остаток налога у продавца. Контрфактическая сумма за весь
+        # период на тех же платежах учитывает округление между ставками.
+        taxable=sum(revenue[r] for r in ('ShopPurchase','CapitalSettlement','ResidentPurchase','ProvincialOutputPurchase',
+            'DeliveryPayment','PickupPayment','MunicipalFood','RoadOrderReward','ServicePayment','RoadRevenue'))
+        tax=outgoing[cash]['EnterpriseIncomeTax']
+        relief=taxable*city['enterpriseTax']//100-tax if 'businessTax' in city and diag.get('startingTick',0)==0 else 0
+        stats=traders.get(key,{})
+        direct=revenue['DeliveryPayment']+revenue['PickupPayment']
+        internal=direct+revenue['ShopPurchase']+revenue['ResidentPurchase']+revenue['MunicipalFood']
         yield dict(actor=key,sector=sectors.get(key),initialCapital=start,capital=end,
+                   cashGrants=grants,materialGrants=materials,support=support,
+                   changeExSupport=end-start-support if start is not None else None,
+                   cashChangeExGrants=actor['capital']['moneyMinor']-accounts[key]-grants if key in accounts else None,
+                   inventory=actor['capital'].get('stockMinor'),workInProgress=actor['capital'].get('workInProgressMinor'),
+                   tax=tax,taxRelief=relief,shop=revenue['ShopPurchase'],direct=direct,
+                   internalShare=ratio(internal,internal+revenue['CapitalSettlement']+revenue['ProvincialOutputPurchase']),
+                   idleReasons=dict(stops),idleCauses=dict(causes),successfulTrials=stats.get('success'),
+                   unsuccessfulTrials=stats.get('completed',0)-stats.get('success',0) if stats else None,
+                   recipes=sorted(r for (a,r) in receipts.audit.production if a==key),
                    change=end-start if start is not None else None,cash=actor['capital']['moneyMinor'],
                    processingEstimate=sum(results) if results and None not in results else None,
                    residents=revenue['ResidentPurchase'],npc=sum(revenue[c] for c in ('ShopPurchase','DeliveryPayment','PickupPayment')),

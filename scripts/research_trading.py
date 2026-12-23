@@ -131,7 +131,7 @@ def trading_tables(sample=None, receipts=None, traders=None, summary=None):
             counts.update(row['stats'])
             causes.update(row.get('elsewhere') or {})
         eligible=sum(causes[k] for k in ('AtInput','InHand','ReviewHaul'))
-        sections.append(dict(title='V8 · Управление предприятием и торговля',
+        sections.append(dict(title='V8–V9 · Управление предприятием и торговля',
             headers=['Показатель','Значение'],
             rows=[['Владелец свободен, наблюдений',counts['idle']],
                   ['Самый долгий период без прогресса, тики',max(x['stats']['longest'] for x in rows)],
