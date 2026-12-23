@@ -105,7 +105,9 @@ internal sealed class ForecastMemory(ForecastSettings settings)
         long trade=Flow.Ceil(funded,1+rivals);
         long terminal=b.O.ProductionContent?.Rules.Imports.FirstOrDefault(i=>i.ItemId==item)?.UnitPriceMinor??0;
         long door=Flow.Ceil(terminal*(100+(b.O.Economics?.Industry?.LogisticsPercent??0)),100);
-        long ceiling=order?.Ceiling??s?.MeanImportMinor??s?.MeanLocalMinor??door;
+        long normal=s?.MeanImportMinor??s?.MeanLocalMinor??door;
+        long ceiling=city>0 && normal>0 ? normal : order?.Ceiling??normal;
+        if (order!=null && order.Ceiling<ceiling) spot=0;
         if (door>0) ceiling=Math.Min(ceiling,door);
         if (trade>0) ceiling=city+spot==0 ? bid : Math.Min(ceiling,bid);
         if (low<long.MaxValue) ceiling=Math.Min(ceiling,low+low/20);

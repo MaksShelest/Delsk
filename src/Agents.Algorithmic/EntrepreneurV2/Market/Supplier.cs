@@ -41,7 +41,7 @@ internal static partial class Broker
             if (price>1000000000) return;
             if (b.Forecast!=null)
             {
-                long external=b.Orders(item).FirstOrDefault()?.UnitPriceMinor??0;
+                long external=cost==0 ? 0 : b.Orders(item).FirstOrDefault()?.UnitPriceMinor??0;
                 long alternative=external*quantity-Economics.Tax(b,external*quantity);
                 long floor=Economics.Ask(b,Math.Max(cost*quantity,alternative)+1,quantity);
                 long import=o.ProductionContent?.Rules.Imports.FirstOrDefault(x=>x.ItemId==item)?.UnitPriceMinor??0;
@@ -214,11 +214,17 @@ internal static partial class Broker
         }
         if (b.Forecast!=null && q>0)
         {
-            long alternative=q*(b.Orders(item).FirstOrDefault()?.UnitPriceMinor??0);
-            long netExport=alternative-Economics.Tax(b,alternative);
-            long trip=b.O.ProductionContent is {} port ? b.Travel(here,port.Terminal) : 0;
+            // Работа по добыче до заказа ещё не выполнена. Для вывоза
+            // нужны и добыча, и достижимый к моменту прибытия покупатель.
             long future=output==null ? 0 : Math.Max(0,q-Free(output.Output,item)-Free(carrier,item));
-            cost=Math.Max(0,Math.Max(netExport-trip,output==null ? cost : future*Cost(b,output)));
+            var origin=Free(carrier,item)>=q ? here : output?.Output.Position??
+                Sources(b,item,destination).First().Position;
+            long work=Free(carrier,item)>=q ? 0 : b.Travel(here,origin)+(output==null ?
+                q*b.O.Map.HarvestTicksPerUnit : Flow.Handling(b,q*b.Volume(item)));
+            long trip=work+(b.O.ProductionContent is {} port ? b.Travel(origin,port.Terminal) : 0);
+            long alternative=OpportunityPolicy.Export(b,item,q,occupied+trip);
+            long forgone=alternative-Economics.Tax(b,alternative)-Math.Max(trip,OwnerCost.Marginal(b,occupied,trip));
+            cost=Math.Max(0,Math.Max(forgone,output==null ? 0 : future*Cost(b,output)));
         }
         time+=Flow.Handling(b,q*b.Volume(item));
         if (time>CommerceV1.MaxLead) return Reply(n,TradeReason.Unreachable);

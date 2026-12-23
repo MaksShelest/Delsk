@@ -106,7 +106,11 @@ internal static partial class Broker
         if (hold is {UntilTick:0}) return false;
         long budget=b.Cash-b.Reserve-b.Lines.Sum(x=>x.BatchCost)+(hold?.Funded*hold?.Ceiling??0);
         long price=o.ProductionContent?.Rules.Imports.FirstOrDefault(r=>r.ItemId==item)?.UnitPriceMinor??0;
-        if (price>0) ceiling=Math.Min(ceiling,price-1);
+        if (price>0)
+        {
+            long landed=b.Forecast!=null && import!=null ? Flow.Ceil(import.Delivered,import.Units) : price;
+            ceiling=Math.Min(ceiling,landed-1);
+        }
         if (hold!=null) ceiling=Math.Min(ceiling,hold.Ceiling);
         if (budget<=0 || ceiling<=0) return false;
         bool input=why is "MissingInput" or "Buffer";
@@ -154,7 +158,11 @@ internal static partial class Broker
             if (b.Forecast!=null && import!=null)
             {
                 long rate=Math.Max(0,line.Margin-line.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId)));
-                long lag=Math.Max(0,eta-Flow.Remaining(line))*rate/Flow.Cycle(line);
+                var part=line.Recipe.Ingredients.FirstOrDefault(x=>x.ItemId==item);
+                // Стройка и ремонт не останавливают текущую партию. Для сырья
+                // простой начинается только после исчерпания комплектов на входе.
+                long slack=Flow.Remaining(line)+(part==null ? 0 : have/part.Quantity*Flow.Cycle(line));
+                long lag=!input || part==null ? 0 : Math.Max(0,eta-slack)*rate/Flow.Cycle(line);
                 long delivered=import.Delivered*q/import.Units;
                 max=Math.Min(max,(delivered-lag-1)/q);
                 if (max<c.Terms.Price)
@@ -165,7 +173,7 @@ internal static partial class Broker
                 }
             }
             int deadline=(int)Math.Min(CommerceV1.MaxLead,wait);
-            long bid=Math.Min(max,last?.Price??Math.Min(b.Base(item),c.Terms.Price));
+            long bid=Math.Min(max,last?.Price??(b.Forecast!=null ? c.Terms.Price : Math.Min(b.Base(item),c.Terms.Price)));
             long latest=0;
             if (b.Memory.Trade!=null)
             {
@@ -208,7 +216,7 @@ internal static partial class Broker
         if (t.FulfillmentTicks>bid.MaxTicks) return Reply(n,TradeReason.Deadline);
         if (b.Memory.Trade!=null && Outpriced(b,t,dest)) return Reply(n,TradeReason.Price);
         long price=b.O.ProductionContent?.Rules.Imports.FirstOrDefault(i=>i.ItemId==t.ItemId)?.UnitPriceMinor??long.MaxValue;
-        if (t.UnitPriceMinor>bid.Ceiling || t.UnitPriceMinor>=price) return Reply(n,TradeReason.Price);
+        if (t.UnitPriceMinor>bid.Ceiling || b.Forecast==null && t.UnitPriceMinor>=price) return Reply(n,TradeReason.Price);
         var hold=b.O.Retail!.Demand.FirstOrDefault(x=>x.Buyer==b.Actor && x.Item==t.ItemId);
         if (b.Cash+(hold?.Funded*hold?.Ceiling??0)-b.Reserve<t.UnitPriceMinor*t.Quantity) return Reply(n,TradeReason.Reserve);
         return Reply(n);

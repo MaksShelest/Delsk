@@ -68,6 +68,7 @@ internal static partial class Broker
         long premium=rush ? Math.Max(0,priceOfTime-OwnerCost.Estimate(b,Math.Max(0,work-release))) : 0;
         // Не складываем стоимость двух способов выполнить один и тот же заказ.
         long opportunity=rush?priceOfTime:Math.Max(0,priceOfTime-OwnerCost.Estimate(b,Math.Min(work,release)));
+        if (b.Forecast!=null) opportunity=Math.Max(opportunity,Math.Max(0,work-occupied));
         long floor=Economics.Ask(b,basis+opportunity+1,quantity);
         long price=Math.Max(t.UnitPriceMinor,floor);
         long lead=Math.Max(t.FulfillmentTicks,rush?work:normal);

@@ -96,6 +96,9 @@ internal static class Assortment
             memory.Active!=null && (b.Forecast==null || memory.Active.Stocked==0) || memory.Companion!=null || b.Tick<ops.LastRetail ||
             b.O.OwnDeliveryContracts.Any(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null)) return;
         ops.LastRetail=b.Tick+b.Settings.DecisionIntervalTicks;
+        if (b.Forecast!=null && memory.Active==null && memory.Style!="off" && b.Tick>=memory.NextTrial &&
+            b.Bag.OccupiedVolume==0 && b.Lines.Length>0 && !b.O.Participant.Busy)
+            OpportunityPolicy.Gather(b,options,shop);
         var warehouses=b.O.Buildings.Where(x=>x.Kind==BuildingKind.Warehouse).Select(x=>b.Store(x.InputId));
         var bins=b.O.Equipment.Where(x=>x.Deployed==true && x.Motion==null).Select(x=>b.Store(x.StorageId));
         var sources=b.Lines.SelectMany(x=>new[]{x.Output,x.Input}).Concat(warehouses).Concat(bins).DistinctBy(x=>x.Id)

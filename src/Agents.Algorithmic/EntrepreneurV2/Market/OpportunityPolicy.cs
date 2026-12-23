@@ -77,8 +77,43 @@ internal static class OpportunityPolicy
         return best;
     }
 
+    internal static long Export(Business b,string item,long units,long arrival)
+    {
+        long gross=0;
+        foreach (var bid in b.Orders(item).Take(12))
+        {
+            if (bid.ExpiresAtTick<=b.Tick+arrival || bid.CutoffTick<=b.Tick+arrival) continue;
+            long q=Math.Min(units,Math.Max(0,bid.RemainingQuantity-bid.RequestedQuantity));
+            gross+=q*bid.UnitPriceMinor;
+            units-=q;
+            if (units==0) break;
+        }
+        return gross;
+    }
+
+    // Короткая заготовка по повторным оплатам или обеспеченному запросу.
+    // Доступ к месторождению и физические действия те же, что для снабжения.
+    internal static void Gather(Business b,Options options,ControllerBuilding shop)
+    {
+        var forecast=b.Forecast!;
+        var candidates=forecast.Windows.Where(x=>x.Evidence>=2).Select(x=>x.Item)
+            .Concat(b.O.Retail!.Demand.Where(x=>x.Buyer!=b.Actor && x.Funded>0).Select(x=>x.Item))
+            .Distinct().Where(x=>b.Outlook(x).Confidence>=forecast.Settings.ConfidencePercent)
+            .OrderByDescending(x=>b.Outlook(x).Volume(b.Tick)*b.Outlook(x).Ceiling);
+        int examined=0;
+        foreach (var item in candidates)
+        {
+            if (b.Lines.Any(x=>x.Product==item || x.Recipe.Uses(item) && !x.InProcess &&
+                Free(x.Input,item)<x.Recipe.Ingredients.First(i=>i.ItemId==item).Quantity) ||
+                b.Memory.Trade!.Find(item)?.Proven==true || Broker.Sources(b,item,shop.Position).FirstOrDefault() is not {} site)
+                continue;
+            Offer(b,options,b.Lines[0],b.Bag,item,site.Stock-site.Reserved,shop,site);
+            if (++examined>=b.Depth) break;
+        }
+    }
+
     internal static void Offer(Business b,Options options,Line l,ControllerInventory source,string item,long free,
-        ControllerBuilding shop)
+        ControllerBuilding shop,ResourceSiteView? site=null)
     {
         var memory=b.Memory.Market!;
         if (memory.Style=="off" || b.Preparing(l) || b.O.ProvincialProgram is {Status:"Open",NextStep:"sell"}) return;
@@ -94,7 +129,7 @@ internal static class OpportunityPolicy
         var evidence=b.Memory.Enterprise!.Evidence.Find(x=>x.Item==item);
         bool regular=outlook.OwnRate>0 || trace?.Proven==true && trace.Offered<memory.Window;
         string goal=shelf>0 ? "StockAhead" : regular ? "StockShelf" : "Trial";
-        long basis=b.Base(item), production=Reproduction(b,l,item);
+        long basis=b.Base(item), production=site==null ? Reproduction(b,l,item) : 0;
         long ask=Ask(basis,outlook.Ceiling,outlook.Confidence,outlook.Competitors,
             evidence?.Price??trace?.Price??0,evidence?.Misses??0,shelf);
         long export=b.Orders(item).FirstOrDefault()?.UnitPriceMinor??0;
@@ -118,9 +153,11 @@ internal static class OpportunityPolicy
         if (lot<=0) { Reject("Reserve"); return; }
         if (!regular && outlook.Confidence<b.Forecast!.Settings.ConfidencePercent)
             lot=Math.Min(lot,Math.Max(1,b.Settings.BatchQuantity*memory.Exposure/50));
-        long here=b.Travel(b.O.Participant.Position,source.Position);
-        long leg=b.Travel(source.Position,store.Position);
-        long Time(long units) => here+leg+2*Flow.Handling(b,units*b.Volume(item))+b.Settings.DecisionIntervalTicks;
+        var origin=site?.Position??source.Position;
+        long here=b.Travel(b.O.Participant.Position,origin);
+        long leg=b.Travel(origin,store.Position);
+        long Load(long units)=>site==null ? Flow.Handling(b,units*b.Volume(item)) : units*b.O.Map.HarvestTicksPerUnit;
+        long Time(long units) => here+leg+Load(units)+Flow.Handling(b,units*b.Volume(item))+b.Settings.DecisionIntervalTicks;
         long lead=Time(lot);
         if (lead>memory.Window/2) { Reject("TooLate"); return; }
         long q=outlook.Target(b.Tick+lead,lead+b.CrisisTicks,b.Forecast!.Interval,
@@ -129,16 +166,8 @@ internal static class OpportunityPolicy
         if (q<=0) { Reject(shelf>0?"Covered":"Deadline"); return; }
         long time=Time(q);
         var port=b.O.ProductionContent!;
-        long direct=here+Flow.Handling(b,q*b.Volume(item))+b.Travel(source.Position,port.Terminal)+b.O.Map.TradeWindowTicks;
-        long remaining=q, gross=0;
-        foreach (var bid in b.Orders(item).Take(12))
-        {
-            if (bid.ExpiresAtTick<=b.Tick+direct || bid.CutoffTick<=b.Tick+direct-b.O.Map.TradeWindowTicks) continue;
-            long units=Math.Min(remaining,Math.Max(0,bid.RemainingQuantity-bid.RequestedQuantity));
-            gross+=units*bid.UnitPriceMinor;
-            remaining-=units;
-            if (remaining==0) break;
-        }
+        long direct=here+Load(q)+b.Travel(origin,port.Terminal)+b.O.Map.TradeWindowTicks;
+        long gross=Export(b,item,q,direct-b.O.Map.TradeWindowTicks);
         long opportunity=Math.Max(time,OwnerCost.Estimate(b,time));
         long avoided=gross==0 ? 0 : Math.Max(direct,OwnerCost.Estimate(b,direct));
         long confidence=outlook.Confidence;
@@ -158,8 +187,9 @@ internal static class OpportunityPolicy
         // Попутный остаток допускается только сверх защищённого запаса и спроса полки.
         long other=source.Id==l.Output.Id && gross>0 ?
             Math.Max(0,Math.Min(Math.Min(free,b.Room(b.Bag,item))-q,b.Orders(item).Sum(x=>x.RemainingQuantity)-Free(b.Bag,item))) : 0;
-        steps.AddRange(At(b.O.Participant.Position,source.Position,Transfer(source,b.Bag,item,q+other)));
-        steps.AddRange(At(source.Position,store.Position,Transfer(b.Bag,store,item,q)));
+        var take=site==null ? Transfer(source,b.Bag,item,q+other) : new GameAction(ActionKind.Harvest,ItemId:item,Quantity:q);
+        steps.AddRange(At(b.O.Participant.Position,origin,take));
+        steps.AddRange(At(origin,store.Position,Transfer(b.Bag,store,item,q)));
         long expected=(quote.Gross-quote.Tax)*confidence/100-quote.Holding;
         // Options ранжирует поступление за занятый такт. Цена замещения нужна
         // памяти продаж, поэтому передаём её симметрично в обеих частях сметы.

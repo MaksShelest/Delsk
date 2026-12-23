@@ -22,10 +22,19 @@ internal sealed partial class Options
         if (sale==null) return ranked;
         if (b.Forecast!=null)
         {
-            // Отдельная проверка уже вычла время, риск и доступную альтернативу экспорта.
-            return sale.Score>=top.Score || sale.Plan.Details.Benefit-sale.Plan.Details.Cost>=
-                top.Plan.Details.Benefit*9/10 && sale.Plan.Details.Duration<=top.Plan.Details.Duration
-                ? Pick(sale) : ranked;
+            // Сравниваем одинаковый объём. Та часть груза, которая остаётся
+            // у владельца после выкладки, может уйти в тот же рейс в столицу.
+            long loaded=top.Plan.Steps.First(x=>x.Kind==ActionKind.Transfer).Quantity;
+            var unload=sale.Plan.Steps[^1];
+            var take=sale.Plan.Steps.First(x=>x.Kind is ActionKind.Transfer or ActionKind.Harvest);
+            if (take.Kind!=ActionKind.Transfer || take.Quantity<loaded) return ranked;
+            long via=sale.Plan.Details.Duration+b.Travel(b.Store(unload.Destination).Position,port.Terminal)
+                +b.O.Map.TradeWindowTicks+Flow.Handling(b,(take.Quantity-unload.Quantity)*b.Volume(unload.ItemId));
+            long extra=Math.Max(0,via-top.Plan.Details.Duration);
+            long residual=OpportunityPolicy.Export(b,unload.ItemId,take.Quantity-unload.Quantity,via-b.O.Map.TradeWindowTicks);
+            long value=sale.Plan.Details.Benefit-sale.Plan.Details.Cost+residual-Economics.Tax(b,residual);
+            long cost=Math.Max(extra,OwnerCost.Marginal(b,top.Plan.Details.Duration,extra));
+            return value>top.Plan.Details.Benefit+cost ? Pick(sale) : ranked;
         }
         var lot=sale.Plan.Steps[^1];
         long total=sale.Plan.Steps.First(x=>x.Kind==ActionKind.Transfer).Quantity;
