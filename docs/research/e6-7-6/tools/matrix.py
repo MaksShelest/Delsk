@@ -39,14 +39,12 @@ def measure(root, case):
     start = 0
     cmd = command(folder, 'D' if '110' in extra else 'C', seed, ticks, 10)
     cmd[cmd.index('--economy')+1] = profiles/f'real-v1-{version}.json'
-    if extra and extra[0] in ('tax0','tax5','now','short','cap'):
+    if extra and extra[0] in ('tax0','tax5','now','short'):
         source = run.read(profiles/f'real-v1-{version}.json')
         source['id'] = 'vnext-lab-custom-1'
         city = source['world']['rules']['industry']['city']
         if extra[0].startswith('tax'):
             city['businessTax'] = int(extra[0][-1])
-        elif extra[0]=='cap':
-            city['forecast']['capAtBase'] = True
         else:
             periods = city['consumer']['windows']
             for key in periods:
@@ -59,6 +57,8 @@ def measure(root, case):
     if arm in 'CD':
         cfg = run.read(folder/'controllers.json')
         cfg['generations'] = dict.fromkeys(cfg['generations'], 'V9')
+        if 'cap' in extra:
+            cfg.setdefault('commerce',{})['forecast'] = dict(capAtBase=True)
         run.save(folder/'controllers.json', cfg)
     if mode != 'old':
         cmd += ['--research-mode', mode]

@@ -136,6 +136,8 @@ internal static partial class Broker
                     q*o.Map.HarvestTicksPerUnit+Flow.Handling(b,q*b.Volume(item));
                 // При доступной собственной добыче учитываем стоимость времени владельца.
                 long manualCost=Math.Min(time,CommerceV1.MaxLead)*b.Settings.BaseWageMinor;
+                if (b.Forecast!=null)
+                    manualCost=Math.Max(manualCost,OwnerCost.Estimate(b,Math.Min(time,CommerceV1.MaxLead)));
                 max=Math.Min(max,manualCost/q);
             }
             if (max<=0 || c.Terms.Price>max || input && !Profitable(b,line,item,max)) continue;
@@ -144,7 +146,24 @@ internal static partial class Broker
             long eta=(last?.Duration??(c.Terms.LeadTicks+walk))+2*b.Settings.DecisionIntervalTicks;
             long wait=urgent && import!=null ? import.Ticks+Math.Max(0,q*(import.Price-c.Terms.Price))/
                 Math.Max(1,Math.Max(0,line.Margin-line.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId)))/Flow.Cycle(line)) : Math.Min(o.DeliveryRules.ContractTtlTicks,Math.Max(3*eta,b.CrisisTicks)+o.NegotiationRules.TtlTicks);
-            if (eta>wait || eta>CommerceV1.MaxLead) continue;
+            if (eta>wait || eta>CommerceV1.MaxLead)
+            {
+                options.Assess(line,"RequestDelivery",item,"Deadline","Card",missing,q,c.Terms.Price,duration:eta);
+                continue;
+            }
+            if (b.Forecast!=null && import!=null)
+            {
+                long rate=Math.Max(0,line.Margin-line.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId)));
+                long lag=Math.Max(0,eta-Flow.Remaining(line))*rate/Flow.Cycle(line);
+                long delivered=import.Delivered*q/import.Units;
+                max=Math.Min(max,(delivered-lag-1)/q);
+                if (max<c.Terms.Price)
+                {
+                    options.Assess(line,"RequestDelivery",item,"FasterSource","Card",missing,q,c.Terms.Price,
+                        duration:eta,opportunity:lag,profit:delivered-lag-q*c.Terms.Price);
+                    continue;
+                }
+            }
             int deadline=(int)Math.Min(CommerceV1.MaxLead,wait);
             long bid=Math.Min(max,last?.Price??Math.Min(b.Base(item),c.Terms.Price));
             long latest=0;
@@ -159,6 +178,11 @@ internal static partial class Broker
                 Destination:dest.Id,FulfillmentTicks:deadline);
             // Сравниваем с альтернативой по верхней границе расходов. Лимит хранится
             // в собственном решении, контрагент получает только предлагаемую цену.
+            if (b.Forecast!=null)
+            {
+                options.Assess(line,"RequestDelivery",item,"","Card",missing,q,bid,duration:eta,
+                    profit:benefit(q)-max*q,capital:max*q);
+            }
             options.Add(line,"RequestDelivery",why,item,missing,have,benefit(q),max*q,b.Settings.DecisionIntervalTicks,0,
                 [new(ActionKind.ProposeTrade,Terms:terms,TradeReason:kind)],weight:b.Settings.ProductionWeight,latest:latest);
             return true;

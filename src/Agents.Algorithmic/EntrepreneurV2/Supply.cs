@@ -85,6 +85,12 @@ internal static class Supply
         long Benefit(long q) => Math.Max(1,value*Math.Min(missing,q)/Math.Max(1,missing));
         long Handling(long q)=>Flow.Handling(b,q*b.Volume(item));
         int weight=b.Settings.ProductionWeight;
+        if (b.Forecast!=null && why is "MissingInput" or "Buffer")
+        {
+            long margin=l.Margin-l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId));
+            long loss=Math.Max(0,margin)*Math.Max(0,Flow.Cycle(l)-deadline)/Flow.Cycle(l);
+            weight+=(int)Math.Min(weight,weight*loss/Math.Max(1,value));
+        }
         if (amount<=0) { options.Exclude("Restock","NoStorage",l); return; }
         if (held>0)
         {

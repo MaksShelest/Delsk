@@ -238,11 +238,11 @@ public sealed class EntrepreneurController : IController
         if (!Feedback(o,ownResults)) return Wait("AwaitingValidation");
         Memory.ConfirmDelivery(o);
         Memory.Enterprise?.Observe(o,Memory);
-        if (Memory.Forecast is {} forecast && o.Retail is {ConsumerSignals.IsDefaultOrEmpty:false} retail &&
-            forecast.Through != retail.ConsumerSignals[0].ThroughTick)
+        if (Memory.Forecast is {} forecast && o.Retail is {ConsumerSignals.IsDefaultOrEmpty:false} publicMarket &&
+            forecast.Through != publicMarket.ConsumerSignals[0].ThroughTick)
         {
             Phase?.Invoke("forecast",true);
-            forecast.Observe(retail);
+            forecast.Observe(publicMarket);
             Phase?.Invoke("forecast",false);
         }
         if (Memory.Commerce is {} book && o.Retail is {Cards.IsDefault:false})

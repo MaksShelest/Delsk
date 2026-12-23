@@ -93,7 +93,7 @@ internal static class Assortment
         var memory=b.Memory.Market!;
         if (!b.Settings.TradeEnabled || b.O.Retail is not {} market ||
             b.O.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop) is not {} shop ||
-            memory.Active!=null || memory.Companion!=null || b.Tick<ops.LastRetail ||
+            memory.Active!=null && (b.Forecast==null || memory.Active.Stocked==0) || memory.Companion!=null || b.Tick<ops.LastRetail ||
             b.O.OwnDeliveryContracts.Any(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null)) return;
         ops.LastRetail=b.Tick+b.Settings.DecisionIntervalTicks;
         var warehouses=b.O.Buildings.Where(x=>x.Kind==BuildingKind.Warehouse).Select(x=>b.Store(x.InputId));
@@ -112,7 +112,8 @@ internal static class Assortment
             if (free<=0 || options.Candidates.Any(x=>x.Goal=="StockAhead" && x.Details.Item==item)) continue;
             if (b.Forecast!=null)
             {
-                OpportunityPolicy.Offer(b,options,l,source,item,free,shop);
+                if (memory.Active==null || memory.Active.Item==item && market.Offers.Any(x=>x.Seller==b.Actor && x.Shelf.Item==item && x.Units>0))
+                    OpportunityPolicy.Offer(b,options,l,source,item,free,shop);
                 continue;
             }
             var (demand,ceiling)=ShopPolicy.Demand(b,item);

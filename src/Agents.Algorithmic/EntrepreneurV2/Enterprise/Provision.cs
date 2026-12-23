@@ -118,7 +118,9 @@ internal static class Provision
             long near=stock+Free(b.Bag,part.ItemId)+Incoming(b,line,part.ItemId,0,b.CrisisTicks);
             if (near<part.Quantity && !Flow.CanObtain(b,part.ItemId)) return 0;
             // Запас второго компонента и место для одного дополнительного комплекта.
-            kits=Math.Min(kits,near/part.Quantity+1);
+            long buffer=b.Forecast!=null && near>=part.Quantity && line.Buyers>line.Held+line.Recipe.OutputQuantity &&
+                Flow.CanObtain(b,part.ItemId) ? 2 : 1;
+            kits=Math.Min(kits,near/part.Quantity+buffer);
         }
         return kits;
     }

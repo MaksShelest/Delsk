@@ -39,6 +39,17 @@ internal static partial class Broker
             if (b.O.Economics?.Industry?.City?.BusinessTax!=null)
                 price=Math.Max(price,Economics.Ask(b,cost*quantity+1,quantity));
             if (price>1000000000) return;
+            if (b.Forecast!=null)
+            {
+                long external=b.Orders(item).FirstOrDefault()?.UnitPriceMinor??0;
+                long alternative=external*quantity-Economics.Tax(b,external*quantity);
+                long floor=Economics.Ask(b,Math.Max(cost*quantity,alternative)+1,quantity);
+                long import=o.ProductionContent?.Rules.Imports.FirstOrDefault(x=>x.ItemId==item)?.UnitPriceMinor??0;
+                if (import>0 && floor<import)
+                    price=Math.Max(floor,Math.Min(price,(floor+import)/2));
+                else price=Math.Max(price,floor);
+                if (price>1000000000) return;
+            }
             var mode=!Trading(b.Settings)?OrderMode.Closed:OrderMode.Preorder;
             long step=b.Settings.DecisionIntervalTicks*4;
             int ticks=(int)Math.Min(CommerceV1.MaxLead,Flow.Ceil(Math.Max(1,lead),step)*step);
@@ -200,6 +211,14 @@ internal static partial class Broker
                 if (b.Memory.Trade==null && loss>0 && l.Buyers>l.Held && Flow.Remaining(l)+available/part.Quantity*Flow.Cycle(l)<time)
                     cost+=Math.Min(loss,loss*q/part.Quantity);
             }
+        }
+        if (b.Forecast!=null && q>0)
+        {
+            long alternative=q*(b.Orders(item).FirstOrDefault()?.UnitPriceMinor??0);
+            long netExport=alternative-Economics.Tax(b,alternative);
+            long trip=b.O.ProductionContent is {} port ? b.Travel(here,port.Terminal) : 0;
+            long future=output==null ? 0 : Math.Max(0,q-Free(output.Output,item)-Free(carrier,item));
+            cost=Math.Max(0,Math.Max(netExport-trip,output==null ? cost : future*Cost(b,output)));
         }
         time+=Flow.Handling(b,q*b.Volume(item));
         if (time>CommerceV1.MaxLead) return Reply(n,TradeReason.Unreachable);

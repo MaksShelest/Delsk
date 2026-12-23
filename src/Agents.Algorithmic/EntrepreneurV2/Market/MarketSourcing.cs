@@ -29,7 +29,9 @@ internal static class MarketSourcing
         long ceiling=material?b.Base(item)*b.Settings.MaximumBuyPriceBasisPoints/10000:
             Math.Max(price,b.Base(item)*b.Settings.MaximumBuyPriceBasisPoints/10000);
         long Allowance(long q)=>project?q*(price>0?price:b.Base(item)):0;
-        long idle=urgent?Math.Max(0,l.Margin)/Math.Max(1,Flow.Cycle(l)):0;
+        long profit=l.Margin;
+        if (b.Forecast!=null) profit-=l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId));
+        long idle=urgent?Math.Max(0,profit)/Math.Max(1,Flow.Cycle(l)):0;
         SourceOffer? Quote(long shop,long ask,long stock,Cell pickup)
         {
             string goal=shop==0?"BuyImport":"BuyLocal";
@@ -43,7 +45,11 @@ internal static class MarketSourcing
             }
             if (q<=0 || ask>ceiling || benefit(q)+Allowance(q)<=q*ask ||
                 material && RecipeMarket.Quote(b,l,l.Recipe,item,ask) is not {Margin:>0})
-            { options.Market(goal,item,q==0?"Reserve":"DeliveredCost"); return null; }
+            {
+                options.Assess(l,goal,item,q==0?"Reserve":"DeliveredCost","Input",missing,q,ask,capital:q*ask);
+                options.Market(goal,item,q==0?"Reserve":"DeliveredCost");
+                return null;
+            }
             long ticks=b.Travel(here,pickup)+b.Travel(pickup,dest.Position)+2*Flow.Handling(b,q*b.Volume(item))+b.Settings.DecisionIntervalTicks;
             if (ticks>=1000000) return null;
             long fees=0;
@@ -55,7 +61,9 @@ internal static class MarketSourcing
                 fees=a.RoadMinor+z.RoadMinor+a.WearMinor+z.WearMinor;
             }
             long risk=shop!=0 && memory.FailedShop==shop && memory.FailedUntil>b.Tick?ticks:0;
-            return new(shop,q,ask,ticks,fees,risk+ticks*idle);
+            long opportunity=ticks*idle;
+            if (b.Forecast!=null) opportunity=Math.Max(opportunity,Math.Max(0,OwnerCost.Estimate(b,ticks)-ticks));
+            return new(shop,q,ask,ticks,fees,risk+opportunity);
         }
         var import=Quote(0,price,port.Imports.FirstOrDefault(i=>i.ItemId==item)?.Remaining??0,port.Terminal);
         SourceOffer? local=null;
@@ -74,9 +82,9 @@ internal static class MarketSourcing
             if (local.Beats(import)) memory.Stats.LocalBetter++;
         }
         var best=local!=null && (import==null || local.Beats(import))?local:import;
-        if (b.Memory.Commerce!=null && !stocked && local==null && (!waiting || !urgent) &&
-            Broker.Request(b,options,l,dest,item,load,missing,have,why,urgent,ceiling,import,
-                q=>benefit(q)+Allowance(q),own)) return;
+        if (b.Memory.Commerce!=null && !stocked && (local==null || b.Forecast!=null) && (!waiting || !urgent) &&
+            Broker.Request(b,options,l,dest,item,load,missing,have,why,urgent,ceiling,b.Forecast!=null ? best : import,
+                q=>benefit(q)+Allowance(q),own) && b.Forecast==null) return;
         if (b.Memory.Enterprise!=null && best!=null && bestOwn!=long.MaxValue)
         {
             long saved=Math.Max(0,bestOwn-best.Ticks);
@@ -120,6 +128,15 @@ internal static class MarketSourcing
             : new GameAction(ActionKind.BuyGoods,Building:new(best.Shop),ItemId:item,Quantity:best.Units,UnitPriceMinor:best.Price);
         string name=external?"BuyImport":"BuyLocal";
         long expense=best.Price*best.Units;
+        if (b.Forecast!=null)
+        {
+            options.Assess(l,name,item,"","Input",missing,best.Units,best.Price,duration:best.Ticks,
+                opportunity:best.Penalty,profit:benefit(best.Units)+Allowance(best.Units)-best.Delivered,
+                capital:expense,delivery:best.Fees);
+            if (external && local!=null)
+                options.Assess(l,"BuyLocal",item,"BetterImport","Input",missing,local.Units,local.Price,
+                    duration:local.Ticks,capital:local.Price*local.Units,delivery:local.Fees);
+        }
         long covered=waiting && !external?expense:0;
         options.Add(l,name,why,item,missing,have,benefit(best.Units)+Allowance(best.Units)-covered-best.Fees,
             expense-covered,best.Ticks,4,[action],$"{name}:{l.Id}:{item}:{best.Shop}",b.Settings.ProductionWeight);
