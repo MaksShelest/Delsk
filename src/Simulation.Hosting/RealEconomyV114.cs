@@ -13,7 +13,7 @@ public static class RealEconomyV114
         var industry = world.Rules.Industry!;
         var city = industry.City!;
         var consumer = city.Consumer! with { Windows = new() };
-        var policy = industry with { City = city with { Consumer = consumer } };
+        var policy = industry with { City = city with { Consumer = consumer, BusinessTax = 1 } };
         var profile = VNextLabEconomyProfile.ResolveCustom(baseline with
         {
             Id = ProfileId, VNext = null,

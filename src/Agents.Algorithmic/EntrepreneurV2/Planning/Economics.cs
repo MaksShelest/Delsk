@@ -12,8 +12,17 @@ internal readonly record struct BatchQuote(long Revenue,long Inputs,long Process
 // Смета в сотых. Оценка потребления своего запаса не создаёт списания денег.
 internal static class Economics
 {
-    internal static long Tax(Business b,long gross) =>
-        b.O.Economics?.Industry?.TaxOn(gross,b.O.Retail?.TaxCarry??0).Tax??0;
+    internal static long Tax(Business b,long gross,bool business=false) =>
+        b.O.Economics?.Industry?.TaxOn(gross,b.O.Retail?.TaxCarry??0,business).Tax??0;
+
+    internal static long Ask(Business b,long net,long quantity)
+    {
+        var policy=b.O.Economics?.Industry;
+        if (policy?.City?.BusinessTax==null)
+            return Flow.Ceil(Flow.Ceil(net*100,100-(policy?.CommercialRate??0)),quantity);
+        long gross=policy.GrossFor(net,b.O.Retail?.TaxCarry??0,true);
+        return gross==long.MaxValue ? 1000000001 : Flow.Ceil(gross,quantity);
+    }
 
     internal static long Payroll(Business b,long wage,long staff,long ticks) =>
         WorkshopRules.Payroll(b.O.Economics?.Workshops,Math.Max(1,wage),staff*ticks);

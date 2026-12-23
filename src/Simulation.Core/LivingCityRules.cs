@@ -7,11 +7,14 @@ public sealed record LivingCityRules(int EnterpriseTax=5,int IncomeTax=5,int Foo
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ConsumerRules? Consumer { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? BusinessTax { get; init; }
+
     internal void Validate(IndustrialRules p,CityDemandRules? d)
     {
         Consumer?.Validate();
         Consumer?.Windows?.Validate(d?.PeriodTicks ?? 0);
-        if(p.SalesTax!=0 || p.Bread+p.Dairy+p.Pastry!=100 ||
+        if(BusinessTax is <0 or >100 || p.SalesTax!=0 || p.Bread+p.Dairy+p.Pastry!=100 ||
            new[]{EnterpriseTax,IncomeTax,Food,Household,Health,Repair,Other,Substitution}.Any(x=>x is <0 or >100) ||
            Food+Household+Health+Repair+Other!=d?.WagePercent || d.WagePercent==0 ||
            new[]{HouseholdPeriod,RepairPeriod,OtherPeriod}.Any(x=>x is <1 or >10000))

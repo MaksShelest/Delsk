@@ -36,6 +36,9 @@ internal static partial class Broker
             long demand=o.Retail.Demand.Where(d=>d.Item==item && d.Buyer!=b.Actor).Sum(d=>d.Funded);
             long basis=b.Base(item);
             long price=Math.Max(cost+1,basis+Math.Min(basis/10,paid*basis/40));
+            if (b.O.Economics?.Industry?.City?.BusinessTax!=null)
+                price=Math.Max(price,Economics.Ask(b,cost*quantity+1,quantity));
+            if (price>1000000000) return;
             var mode=!Trading(b.Settings)?OrderMode.Closed:OrderMode.Preorder;
             long step=b.Settings.DecisionIntervalTicks*4;
             int ticks=(int)Math.Min(CommerceV1.MaxLead,Flow.Ceil(Math.Max(1,lead),step)*step);
@@ -219,8 +222,7 @@ internal static partial class Broker
         }
         // Стоимость отвлечения владельца выражена в сотых за такт, как при сравнении рейсов V5.
         long net=cost+time+1;
-        long tax=b.O.Economics?.Industry?.CommercialRate??0;
-        long floor=Flow.Ceil(Flow.Ceil(net*100,100-tax),q);
+        long floor=Economics.Ask(b,net,q);
         long price=Math.Max(t.UnitPriceMinor,floor);
         long lead=Math.Max(t.FulfillmentTicks,time);
         if (price>1000000000 || price*q*b.O.DeliveryRules.FineBasisPoints/10000>b.Cash-b.Reserve)
