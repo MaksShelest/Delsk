@@ -4,6 +4,7 @@ from engine import SEEDS, digest
 from collections import Counter, defaultdict
 from pathlib import Path
 import sys
+import json
 sys.path.insert(0,str(ROOT/'tools/E677'))
 import audit
 
@@ -40,6 +41,44 @@ def batches(events,spec):
     assert wage==energy==qty==0
     return dict(batches=count,fullTimeBatches=full,nominalWork=nominal,paidTicks=active,
                 errorPayroll=wage,errorUnits=qty,errorEnergy=energy)
+
+
+def reconcile_cash(state,control,n):
+    # CapitalOf включает недоступные суммы. Сверяем каждый залог по номеру счёта.
+    balance={audit.ident(x['id']):x['balanceMinor'] for x in state['accounts']}
+    held=Counter()
+    for c in state['deliveryContracts']:
+        if c['buyer']:
+            held[audit.ident(c['buyer'])]+=balance[audit.ident(c['escrowAccount'])]
+        held[audit.ident(c['supplier'])]+=balance[audit.ident(c['bondAccount'])]
+    for p in state['marketAllocations']:
+        held[audit.ident(p['buyer'])]+=balance[audit.ident(p['escrowAccount'])]
+    if control:
+        for actor in state['participants']:
+            k=audit.ident(actor['id'])
+            cash=balance[audit.ident(actor['accountId'])]
+            r=control[n,k]
+            assert cash+held[k]==r['cash'],(n,k,cash,held[k],r['cash'])
+            assert cash+held[k]-30000-r['cashGrants']==r['cashChangeExGrants']
+            control[n,k]=dict(r,cash=cash,cashChangeExGrants=r['cashChangeExGrants']-held[k])
+    return held
+
+
+def mark(m,state,firm,held):
+    # Единая смета 1.14. Незавершёнка и товары без покупателя не создают доход.
+    actor=firm['actor']
+    own=lambda x:audit.ident(x['ownerId'])==actor
+    builds=[x for x in state['buildings'] if own(x) and x['kind']=='Production']
+    plant=0
+    for b in builds:
+        for step in m.src['construction']:
+            if step['industry']==b['typeId'] and step['level']<=b['level']:
+                plant+=step['cost']+sum(m.src['price'][k]*q for k,q in step['materials'].items())
+    slots=sum(len(x.get('workshops',[]))-1 for x in state['enterprises'] if own(x))
+    outfit=m.src['outfit']
+    plant+=slots*(outfit['priceMinor']+sum(m.src['price'][g['itemId']]*g['quantity'] for g in outfit['materials']))
+    stock=sum(g['quantity']*m.src['price'][g['itemId']] for x in state['inventories'] if own(x) for g in x['stock'])
+    return plant,stock
 
 
 def one(path,arm,n,m,details):
@@ -92,6 +131,7 @@ def one(path,arm,n,m,details):
     assert state['tick']==6000 and city['error']==0
     events=list(audit.lines(stream))
     multi={x['outputItem'] for x in d['recipes'] if len(x['inputs'])>1 and '_v' not in x['id']}
+    held=reconcile_cash(state,control,n)
     audit.reconcile(case,state,events,audit.lines(ledger),tables,city,multi,d,meta,control)
     amounts=tables['ledger'][0]
     row=tables['worlds'][0]
@@ -101,6 +141,8 @@ def one(path,arm,n,m,details):
         ref=next(r for r in read(PREV/('runs.csv' if b else 'replication.csv'))
                  if (r['run']==case if b else r['seed']==str(n)))
         assert all(ref[k]==v for k,v in sha.items()),case
+        if not b:
+            assert ref['controller']==summary['controllerStateHash']
         old=next(r for r in read(PREV/'worlds.csv') if r['run']==case)
         assert all(json_equal(v,old[k]) for k,v in row.items())
     details['hashes'].append(dict(arm=arm,seed=n,config=state['configHash'],**sha,
@@ -108,8 +150,27 @@ def one(path,arm,n,m,details):
         runner=load(folder/'cost.json')['dlls']['Research.Runner.dll'],game=digest(folder/'game.json'),
         options=digest(folder/'controllers.json'),profile=digest(path/arm/'profile.json' if arm in 'CE' else
         path/'series/profiles/real-v1-14.json')))
-    details['flows'].append(dict(arm=arm,seed=n,**amounts))
+    details['flows'].append(dict(arm=arm,seed=n,**{k:v for k,v in amounts.items() if k!='run'}))
+    for label in ('output','sales','raw','routeToShop'):
+        for item,qty in row[label].items():
+            details['goods'].append(dict(arm=arm,seed=n,kind=label,item=item,qty=qty))
     details['idle'].append(dict(arm=arm,seed=n,**reasons))
+    stable=0
+    for firm in tables['firms']:
+        a=firm['actor']
+        plant,stock=mark(m,state,firm,held[a])
+        # Земля, техника и тележки в этих сериях оплачиваются по прежним ценам.
+        firm.update(held=held[a],plant114=plant,stock114=stock)
+    owner={audit.ident(x['accountId']):audit.ident(x['id']) for x in state['participants']}
+    hard=Counter()
+    for line in audit.lines(ledger):
+        if line['reason'] in ('HandcartPurchase','VehiclePurchase','ParcelPurchase','ResourcePurchase'):
+            hard[owner[audit.ident(line['debitAccount'])]]+=line['amountMinor']
+    for firm in tables['firms']:
+        a=firm['actor']
+        lower=firm['afterAllAid']+firm['held']+(firm['plant114']+hard[a])*55//100
+        stable+=lower
+        firm.update(fixedOther=hard[a],conservative=lower)
     for k in ('firms','consumers','trades'):
         for x in tables[k]:
             if k=='trades':
@@ -134,11 +195,11 @@ def one(path,arm,n,m,details):
         activePct=100*reasons['Working']/sum(reasons.values()) if reasons else None,
         products=len(row['output']),multi=sum(row['multi'].values()),beforeInvestment=row['cashExSupport']+row['investment'],
         **{k:row[k] for k in 'exports imports residentImports residents b2b transactions links repeats demand localUnits importedUnits cashExSupport investment capitalExSupport'.split()},
-        **counts)
+        escrow=held.total(),capital114haircut=stable,**counts)
 
 
 def json_equal(a,b):
-    return str(a)==b or (isinstance(a,dict) and a==__import__('json').loads(b))
+    return str(a)==b or (isinstance(a,dict) and a==json.loads(b))
 
 
 def main(path,dest=DATA,arms='ABCE',seeds=SEEDS):
@@ -150,6 +211,9 @@ def main(path,dest=DATA,arms='ABCE',seeds=SEEDS):
             rec=one(path,arm,n,m,details)
             details['runs'].append(rec)
             print(arm,n,rec['beforeInvestment'],round(rec['localPct'],2),flush=True)
+    if 'A' in arms and 'B' in arms:
+        for n in seeds:
+            assert len({x['config'] for x in details['hashes'] if x['seed']==n and x['arm'] in 'AB'})==1
     rep=load(path/'replay.jsonl')
     fast=load(path/'out/B2-42.json')
     assert rep['ledger'] and rep['events'] and rep['world']==fast['world'] and rep['count']==fast['tick']==1500
