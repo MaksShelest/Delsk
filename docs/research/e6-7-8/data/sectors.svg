@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="486" viewBox="0 0 920 486" role="img">
+<title>Загрузка отраслей в двух моделях за 6000 тиков</title>
+<rect width="920" height="486" rx="14" fill="#fafbfc"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#182c43" font-size="16">
+<text x="24" y="38" font-size="22" font-weight="bold">Доля рабочего времени линии, %</text>
+<text x="24" y="67">H · ТО из терминала</text><text x="253" y="67" fill="#00736a">H2 · ТО с местного рынка или из терминала</text>
+<rect x="464" y="104" width="171" height="335" fill="#daedd9"/>
+<text x="236.0" y="98" text-anchor="middle" font-size="14">0</text>
+<path d="M236.0 104v335" stroke="#bfcbd1" stroke-dasharray="3,4"/>
+<text x="350.0" y="98" text-anchor="middle" font-size="14">20</text>
+<path d="M350.0 104v335" stroke="#bfcbd1" stroke-dasharray="3,4"/>
+<text x="464.0" y="98" text-anchor="middle" font-size="14">40</text>
+<path d="M464.0 104v335" stroke="#bfcbd1" stroke-dasharray="3,4"/>
+<text x="635.0" y="98" text-anchor="middle" font-size="14">70</text>
+<path d="M635.0 104v335" stroke="#bfcbd1" stroke-dasharray="3,4"/>
+<text x="749.0" y="98" text-anchor="middle" font-size="14">90</text>
+<path d="M749.0 104v335" stroke="#bfcbd1" stroke-dasharray="3,4"/>
+<text x="806.0" y="98" text-anchor="middle" font-size="14">100</text>
+<path d="M806.0 104v335" stroke="#bfcbd1" stroke-dasharray="3,4"/>
+<text x="24" y="130">Деревообработка</text>
+<rect x="236" y="114" width="346.275" height="9" fill="#243f63"/>
+<text x="833" y="123" font-size="12" fill="#243f63">60.75</text>
+<rect x="236" y="126" width="380.095" height="9" fill="#00736a"/>
+<text x="833" y="135" font-size="12" fill="#00736a">66.68</text>
+<text x="24" y="172">Металлургия</text>
+<rect x="236" y="156" width="97.660" height="9" fill="#243f63"/>
+<text x="833" y="165" font-size="12" fill="#243f63">17.13</text>
+<rect x="236" y="168" width="130.530" height="9" fill="#00736a"/>
+<text x="833" y="177" font-size="12" fill="#00736a">22.90</text>
+<text x="24" y="214">Стройматериалы</text>
+<rect x="236" y="198" width="348.745" height="9" fill="#243f63"/>
+<text x="833" y="207" font-size="12" fill="#243f63">61.18</text>
+<rect x="236" y="210" width="337.440" height="9" fill="#00736a"/>
+<text x="833" y="219" font-size="12" fill="#00736a">59.20</text>
+<text x="24" y="256">Пищевая</text>
+<rect x="236" y="240" width="543.590" height="9" fill="#243f63"/>
+<text x="833" y="249" font-size="12" fill="#243f63">95.37</text>
+<rect x="236" y="252" width="543.590" height="9" fill="#00736a"/>
+<text x="833" y="261" font-size="12" fill="#00736a">95.37</text>
+<text x="24" y="298">Молочная</text>
+<rect x="236" y="282" width="499.605" height="9" fill="#243f63"/>
+<text x="833" y="291" font-size="12" fill="#243f63">87.65</text>
+<rect x="236" y="294" width="499.605" height="9" fill="#00736a"/>
+<text x="833" y="303" font-size="12" fill="#00736a">87.65</text>
+<text x="24" y="340">Машиностроение</text>
+<rect x="236" y="324" width="0.000" height="9" fill="#243f63"/>
+<text x="833" y="333" font-size="12" fill="#243f63">0.00</text>
+<rect x="236" y="336" width="2.850" height="9" fill="#00736a"/>
+<text x="833" y="345" font-size="12" fill="#00736a">0.50</text>
+<text x="24" y="382">Нефтехимия</text>
+<rect x="236" y="366" width="139.935" height="9" fill="#243f63"/>
+<text x="833" y="375" font-size="12" fill="#243f63">24.55</text>
+<rect x="236" y="378" width="130.910" height="9" fill="#00736a"/>
+<text x="833" y="387" font-size="12" fill="#00736a">22.97</text>
+<text x="24" y="424">Электроника</text>
+<rect x="236" y="408" width="10.260" height="9" fill="#243f63"/>
+<text x="833" y="417" font-size="12" fill="#243f63">1.80</text>
+<rect x="236" y="420" width="10.260" height="9" fill="#00736a"/>
+<text x="833" y="429" font-size="12" fill="#00736a">1.80</text>
+<text x="24" y="468" font-size="14">Расчёт · 200 жителей, 10 владельцев. Зелёная полоса обозначает ориентир 40–70%.</text>
+</g></svg>

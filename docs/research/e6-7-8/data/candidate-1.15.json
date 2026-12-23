@@ -1,0 +1,3127 @@
+{
+  "id": "E6.7.8-candidate-1.15",
+  "active": false,
+  "ticksPerMinute": 60,
+  "Xminor": 1000,
+  "contractTicks": 180,
+  "targetMinor": {
+    "hand": 1200,
+    "machine": 1700,
+    "simple": 2750,
+    "multi": 5000,
+    "tech": 10000
+  },
+  "designLoad": 60,
+  "tax": {
+    "b2b": 1,
+    "retail": 5,
+    "wages": 5
+  },
+  "terms": {
+    "raw": [
+      60,
+      150
+    ],
+    "simple": [
+      75,
+      145
+    ],
+    "multi": [
+      80,
+      150
+    ],
+    "tech": [
+      85,
+      155
+    ]
+  },
+  "tradeBands": {
+    "raw": [
+      55,
+      65,
+      140,
+      160
+    ],
+    "simple": [
+      70,
+      80,
+      135,
+      155
+    ],
+    "multi": [
+      75,
+      85,
+      140,
+      160
+    ],
+    "tech": [
+      80,
+      90,
+      145,
+      170
+    ]
+  },
+  "importOnly": {
+    "cement": 170,
+    "limestone": 75,
+    "soda": 95
+  },
+  "pack": {
+    "spacePercent": 60,
+    "perBox": {
+      "bread": 50,
+      "cheese": 24,
+      "cream": 36,
+      "curd": 24,
+      "milk": 12,
+      "pastry": 36,
+      "glass": 12,
+      "spare": 24,
+      "chip": 24,
+      "board": 18,
+      "controller": 12,
+      "electronics": 8,
+      "flour": 25,
+      "sugar": 40,
+      "window": 4
+    }
+  },
+  "service": {
+    "interval": 500,
+    "idlePermille": 5,
+    "materials": [
+      "plank",
+      "steel",
+      "lubricant",
+      "spare"
+    ],
+    "warning": 150,
+    "wearTicks": 4000,
+    "repairTicks": 1200,
+    "bands": [
+      [
+        0,
+        100,
+        0
+      ],
+      [
+        10,
+        95,
+        0
+      ],
+      [
+        25,
+        80,
+        0
+      ],
+      [
+        50,
+        60,
+        10
+      ],
+      [
+        75,
+        40,
+        25
+      ],
+      [
+        90,
+        20,
+        50
+      ]
+    ]
+  },
+  "population": 200,
+  "owners": 10,
+  "spendPercent": 65,
+  "publicJobs": [
+    15,
+    3,
+    4,
+    5
+  ],
+  "publicRate": [
+    350,
+    350,
+    300,
+    350
+  ],
+  "walletShares": [
+    45,
+    25,
+    8,
+    8,
+    10,
+    4
+  ],
+  "basket": {
+    "bread": [
+      15,
+      1
+    ],
+    "milk": [
+      7,
+      1
+    ],
+    "cheese": [
+      2,
+      2
+    ],
+    "curd": [
+      1,
+      3
+    ],
+    "cream": [
+      1,
+      3
+    ],
+    "pastry": [
+      2,
+      2
+    ],
+    "furniture": [
+      1,
+      10
+    ],
+    "box": [
+      2,
+      5
+    ],
+    "plank": [
+      2,
+      5
+    ],
+    "wood": [
+      2,
+      5
+    ],
+    "cement": [
+      2,
+      5
+    ],
+    "glass": [
+      1,
+      10
+    ],
+    "window": [
+      1,
+      20
+    ],
+    "electronics": [
+      1,
+      20
+    ],
+    "spare": [
+      1,
+      10
+    ]
+  },
+  "migration": {
+    "check": 100,
+    "smoothing": 1500,
+    "weights": [
+      25,
+      20,
+      20,
+      15,
+      10,
+      10
+    ],
+    "thresholds": [
+      90,
+      80,
+      70,
+      55,
+      35,
+      0
+    ],
+    "perMille": [
+      30,
+      20,
+      10,
+      5,
+      0,
+      -10
+    ],
+    "crisisTicks": 1500,
+    "housing": 400,
+    "supportEnd": 7000
+  },
+  "capitalContract": {
+    "every": 1500,
+    "deadline": 480,
+    "premium": 125,
+    "fine": 5,
+    "kits": [
+      {
+        "bread": 14,
+        "cheese": 4,
+        "box": 2
+      },
+      {
+        "plank": 5,
+        "steel": 2,
+        "glass": 3
+      },
+      {
+        "spare": 4,
+        "wire": 2,
+        "lubricant": 2
+      },
+      {
+        "bread": 12,
+        "curd": 4,
+        "box": 3,
+        "plastic": 3
+      },
+      {
+        "furniture": 1,
+        "window": 1,
+        "steel": 1,
+        "electronics": 1
+      }
+    ]
+  },
+  "finance": {
+    "holdingBpPer1000": 100,
+    "salvagePct": 55,
+    "stockHaircutPct": 50,
+    "startMinor": 30000,
+    "treasuryMinor": 1250000
+  },
+  "logistics": {
+    "legCells": 12,
+    "legWalk": 20,
+    "legTruck": 10,
+    "feeMinorPerVolume": 4,
+    "driver": 5,
+    "wait": 5,
+    "dispatch": 5,
+    "roadMinorPerCell": 1
+  },
+  "techItems": [
+    "motor",
+    "conveyor",
+    "chip",
+    "board",
+    "controller",
+    "electronics"
+  ],
+  "formulas": {
+    "saw_planks": [
+      {
+        "wood": 1
+      },
+      1,
+      2
+    ],
+    "smelt_steel": [
+      {
+        "coke": 1,
+        "iron_ore": 2
+      },
+      2,
+      5
+    ],
+    "smelt_copper": [
+      {
+        "copper_ore": 3
+      },
+      1,
+      4
+    ],
+    "crush_stone": [
+      {
+        "stone": 2
+      },
+      2,
+      3
+    ],
+    "mill_flour": [
+      {
+        "grain": 1
+      },
+      1,
+      2
+    ],
+    "make_sugar": [
+      {
+        "beet": 2
+      },
+      2,
+      3
+    ],
+    "bake_bread": [
+      {
+        "flour": 1
+      },
+      2,
+      3
+    ],
+    "make_cheese": [
+      {
+        "milk": 2
+      },
+      1,
+      4
+    ],
+    "make_curd": [
+      {
+        "milk": 2
+      },
+      2,
+      4
+    ],
+    "make_cream": [
+      {
+        "milk": 2
+      },
+      2,
+      3
+    ],
+    "draw_wire": [
+      {
+        "copper": 1
+      },
+      2,
+      4
+    ],
+    "roll_beams": [
+      {
+        "steel": 1
+      },
+      1,
+      4
+    ],
+    "roll_sheet": [
+      {
+        "steel": 1
+      },
+      1,
+      3
+    ],
+    "make_glass": [
+      {
+        "limestone": 1,
+        "sand": 2,
+        "soda": 1
+      },
+      3,
+      5
+    ],
+    "mix_concrete": [
+      {
+        "cement": 1,
+        "gravel": 2,
+        "sand": 1
+      },
+      3,
+      5
+    ],
+    "mix_asphalt": [
+      {
+        "bitumen": 1,
+        "gravel": 2,
+        "sand": 1
+      },
+      3,
+      5
+    ],
+    "assemble_furniture": [
+      {
+        "plank": 4,
+        "steel": 1
+      },
+      1,
+      9
+    ],
+    "assemble_windows": [
+      {
+        "glass": 2,
+        "plank": 1,
+        "steel": 1
+      },
+      1,
+      8
+    ],
+    "bake_milk": [
+      {
+        "flour": 2,
+        "sugar": 2,
+        "milk": 1
+      },
+      3,
+      7
+    ],
+    "bake_curd": [
+      {
+        "flour": 2,
+        "sugar": 1,
+        "milk": 1,
+        "curd": 1
+      },
+      3,
+      7
+    ],
+    "bake_cream": [
+      {
+        "flour": 2,
+        "sugar": 1,
+        "milk": 1,
+        "cream": 1
+      },
+      3,
+      7
+    ],
+    "assemble_motor": [
+      {
+        "steel": 3,
+        "wire": 2
+      },
+      1,
+      10
+    ],
+    "assemble_conveyor": [
+      {
+        "motor": 1,
+        "plank": 3,
+        "steel": 4
+      },
+      1,
+      16
+    ],
+    "make_box": [
+      {
+        "plank": 1
+      },
+      5,
+      2
+    ],
+    "make_aluminum": [
+      {
+        "bauxite": 2,
+        "coke": 1
+      },
+      2,
+      5
+    ],
+    "make_spare": [
+      {
+        "steel": 1
+      },
+      2,
+      4
+    ],
+    "make_coke": [
+      {
+        "coal": 1
+      },
+      1,
+      2
+    ],
+    "make_lubricant": [
+      {
+        "oil": 1
+      },
+      2,
+      3
+    ],
+    "make_bitumen": [
+      {
+        "oil": 1
+      },
+      1,
+      3
+    ],
+    "make_plastic": [
+      {
+        "oil": 1
+      },
+      2,
+      3
+    ],
+    "make_chip": [
+      {
+        "copper": 1,
+        "quartz": 2
+      },
+      3,
+      6
+    ],
+    "make_board": [
+      {
+        "chip": 2,
+        "copper": 1,
+        "plastic": 1
+      },
+      3,
+      7
+    ],
+    "make_controller": [
+      {
+        "aluminum": 1,
+        "board": 1,
+        "wire": 1
+      },
+      1,
+      8
+    ],
+    "make_electronics": [
+      {
+        "board": 2,
+        "plastic": 1
+      },
+      1,
+      9
+    ],
+    "glass_box": [
+      {
+        "glass": 1
+      },
+      10,
+      3
+    ],
+    "plastic_box": [
+      {
+        "plastic": 1
+      },
+      5,
+      2
+    ]
+  },
+  "derivesFrom": "real-economy-v1-14",
+  "nameOverrides": {
+    "pastry": "Булочки"
+  },
+  "priceIterations": 6,
+  "prices": {
+    "aluminum": {
+      "category": "multi",
+      "local": 1289,
+      "bid": 1031,
+      "ask": 1934
+    },
+    "asphalt": {
+      "category": "multi",
+      "local": 1158,
+      "bid": 926,
+      "ask": 1737
+    },
+    "bauxite": {
+      "category": "raw",
+      "local": 268,
+      "bid": 160,
+      "ask": 402
+    },
+    "beam": {
+      "category": "simple",
+      "local": 2206,
+      "bid": 1654,
+      "ask": 3199
+    },
+    "beet": {
+      "category": "raw",
+      "local": 76,
+      "bid": 45,
+      "ask": 114
+    },
+    "bitumen": {
+      "category": "simple",
+      "local": 865,
+      "bid": 648,
+      "ask": 1255
+    },
+    "board": {
+      "category": "tech",
+      "local": 2947,
+      "bid": 2504,
+      "ask": 4568
+    },
+    "box": {
+      "category": "simple",
+      "local": 166,
+      "bid": 124,
+      "ask": 241
+    },
+    "bread": {
+      "category": "simple",
+      "local": 508,
+      "bid": 381,
+      "ask": 737
+    },
+    "cement": {
+      "category": "simple",
+      "local": 170,
+      "bid": 127,
+      "ask": 247
+    },
+    "cheese": {
+      "category": "simple",
+      "local": 944,
+      "bid": 708,
+      "ask": 1369
+    },
+    "chip": {
+      "category": "tech",
+      "local": 1582,
+      "bid": 1344,
+      "ask": 2453
+    },
+    "coal": {
+      "category": "raw",
+      "local": 110,
+      "bid": 66,
+      "ask": 165
+    },
+    "coke": {
+      "category": "simple",
+      "local": 440,
+      "bid": 330,
+      "ask": 638
+    },
+    "concrete": {
+      "category": "multi",
+      "local": 899,
+      "bid": 719,
+      "ask": 1349
+    },
+    "controller": {
+      "category": "tech",
+      "local": 9600,
+      "bid": 8160,
+      "ask": 14880
+    },
+    "conveyor": {
+      "category": "tech",
+      "local": 27764,
+      "bid": 23599,
+      "ask": 43035
+    },
+    "copper": {
+      "category": "simple",
+      "local": 1184,
+      "bid": 888,
+      "ask": 1717
+    },
+    "copper_ore": {
+      "category": "raw",
+      "local": 128,
+      "bid": 76,
+      "ask": 192
+    },
+    "cream": {
+      "category": "simple",
+      "local": 440,
+      "bid": 330,
+      "ask": 638
+    },
+    "curd": {
+      "category": "simple",
+      "local": 487,
+      "bid": 365,
+      "ask": 707
+    },
+    "electronics": {
+      "category": "tech",
+      "local": 11640,
+      "bid": 9894,
+      "ask": 18042
+    },
+    "flour": {
+      "category": "simple",
+      "local": 440,
+      "bid": 330,
+      "ask": 638
+    },
+    "furniture": {
+      "category": "multi",
+      "local": 6142,
+      "bid": 4913,
+      "ask": 9213
+    },
+    "glass": {
+      "category": "multi",
+      "local": 669,
+      "bid": 535,
+      "ask": 1004
+    },
+    "grain": {
+      "category": "raw",
+      "local": 106,
+      "bid": 63,
+      "ask": 159
+    },
+    "gravel": {
+      "category": "simple",
+      "local": 358,
+      "bid": 268,
+      "ask": 520
+    },
+    "iron_ore": {
+      "category": "raw",
+      "local": 142,
+      "bid": 85,
+      "ask": 213
+    },
+    "limestone": {
+      "category": "raw",
+      "local": 75,
+      "bid": 45,
+      "ask": 113
+    },
+    "lubricant": {
+      "category": "simple",
+      "local": 425,
+      "bid": 318,
+      "ask": 617
+    },
+    "milk": {
+      "category": "raw",
+      "local": 132,
+      "bid": 79,
+      "ask": 198
+    },
+    "motor": {
+      "category": "tech",
+      "local": 11376,
+      "bid": 9669,
+      "ask": 17633
+    },
+    "oil": {
+      "category": "raw",
+      "local": 282,
+      "bid": 169,
+      "ask": 423
+    },
+    "pastry": {
+      "category": "multi",
+      "local": 1396,
+      "bid": 1116,
+      "ask": 2094
+    },
+    "plank": {
+      "category": "simple",
+      "local": 480,
+      "bid": 360,
+      "ask": 696
+    },
+    "plastic": {
+      "category": "simple",
+      "local": 463,
+      "bid": 347,
+      "ask": 672
+    },
+    "quartz": {
+      "category": "raw",
+      "local": 235,
+      "bid": 141,
+      "ask": 353
+    },
+    "sand": {
+      "category": "raw",
+      "local": 114,
+      "bid": 68,
+      "ask": 171
+    },
+    "soda": {
+      "category": "simple",
+      "local": 95,
+      "bid": 71,
+      "ask": 138
+    },
+    "spare": {
+      "category": "simple",
+      "local": 1020,
+      "bid": 765,
+      "ask": 1479
+    },
+    "steel": {
+      "category": "multi",
+      "local": 1234,
+      "bid": 987,
+      "ask": 1851
+    },
+    "steel_sheet": {
+      "category": "simple",
+      "local": 2128,
+      "bid": 1596,
+      "ask": 3086
+    },
+    "stone": {
+      "category": "raw",
+      "local": 69,
+      "bid": 41,
+      "ask": 104
+    },
+    "sugar": {
+      "category": "simple",
+      "local": 384,
+      "bid": 288,
+      "ask": 557
+    },
+    "window": {
+      "category": "multi",
+      "local": 5612,
+      "bid": 4489,
+      "ask": 8418
+    },
+    "wire": {
+      "category": "simple",
+      "local": 1006,
+      "bid": 754,
+      "ask": 1459
+    },
+    "wood": {
+      "category": "raw",
+      "local": 114,
+      "bid": 68,
+      "ask": 171
+    }
+  },
+  "recipes": [
+    {
+      "id": "saw_planks",
+      "base": "saw_planks",
+      "industry": "woodworking",
+      "item": "plank",
+      "inputs": {
+        "wood": 1
+      },
+      "q": 1,
+      "ticks": 3,
+      "baseTicks": 2,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 4,
+      "version": 1,
+      "level": 1,
+      "technology": 1,
+      "xp": 8,
+      "capacity": 240
+    },
+    {
+      "id": "saw_planks_v2",
+      "base": "saw_planks",
+      "industry": "woodworking",
+      "item": "plank",
+      "inputs": {
+        "wood": 4
+      },
+      "q": 5,
+      "ticks": 14,
+      "baseTicks": 9,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 18,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 8,
+      "capacity": 2400
+    },
+    {
+      "id": "saw_planks_v3",
+      "base": "saw_planks",
+      "industry": "woodworking",
+      "item": "plank",
+      "inputs": {
+        "wood": 2
+      },
+      "q": 3,
+      "ticks": 8,
+      "baseTicks": 5,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 10,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 8,
+      "capacity": 4000
+    },
+    {
+      "id": "smelt_steel",
+      "base": "smelt_steel",
+      "industry": "metallurgy",
+      "item": "steel",
+      "inputs": {
+        "coke": 1,
+        "iron_ore": 2
+      },
+      "q": 2,
+      "ticks": 8,
+      "baseTicks": 5,
+      "staff": 16,
+      "minimum": 4,
+      "energy": 10,
+      "version": 1,
+      "level": 1,
+      "technology": 1,
+      "xp": 13,
+      "capacity": 240
+    },
+    {
+      "id": "smelt_steel_v2",
+      "base": "smelt_steel",
+      "industry": "metallurgy",
+      "item": "steel",
+      "inputs": {
+        "coke": 4,
+        "iron_ore": 8
+      },
+      "q": 10,
+      "ticks": 35,
+      "baseTicks": 23,
+      "staff": 16,
+      "minimum": 4,
+      "energy": 46,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 13,
+      "capacity": 2400
+    },
+    {
+      "id": "smelt_steel_v3",
+      "base": "smelt_steel",
+      "industry": "metallurgy",
+      "item": "steel",
+      "inputs": {
+        "coke": 2,
+        "iron_ore": 4
+      },
+      "q": 6,
+      "ticks": 20,
+      "baseTicks": 13,
+      "staff": 16,
+      "minimum": 4,
+      "energy": 26,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 13,
+      "capacity": 4000
+    },
+    {
+      "id": "smelt_copper",
+      "base": "smelt_copper",
+      "industry": "metallurgy",
+      "item": "copper",
+      "inputs": {
+        "copper_ore": 3
+      },
+      "q": 1,
+      "ticks": 6,
+      "baseTicks": 4,
+      "staff": 12,
+      "minimum": 4,
+      "energy": 8,
+      "version": 1,
+      "level": 1,
+      "technology": 1,
+      "xp": 25,
+      "capacity": 240
+    },
+    {
+      "id": "smelt_copper_v2",
+      "base": "smelt_copper",
+      "industry": "metallurgy",
+      "item": "copper",
+      "inputs": {
+        "copper_ore": 12
+      },
+      "q": 5,
+      "ticks": 27,
+      "baseTicks": 18,
+      "staff": 12,
+      "minimum": 4,
+      "energy": 36,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 25,
+      "capacity": 2400
+    },
+    {
+      "id": "smelt_copper_v3",
+      "base": "smelt_copper",
+      "industry": "metallurgy",
+      "item": "copper",
+      "inputs": {
+        "copper_ore": 6
+      },
+      "q": 3,
+      "ticks": 15,
+      "baseTicks": 10,
+      "staff": 12,
+      "minimum": 4,
+      "energy": 20,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 25,
+      "capacity": 4000
+    },
+    {
+      "id": "crush_stone",
+      "base": "crush_stone",
+      "industry": "materials",
+      "item": "gravel",
+      "inputs": {
+        "stone": 2
+      },
+      "q": 2,
+      "ticks": 5,
+      "baseTicks": 3,
+      "staff": 8,
+      "minimum": 2,
+      "energy": 6,
+      "version": 1,
+      "level": 1,
+      "technology": 1,
+      "xp": 9,
+      "capacity": 240
+    },
+    {
+      "id": "crush_stone_v2",
+      "base": "crush_stone",
+      "industry": "materials",
+      "item": "gravel",
+      "inputs": {
+        "stone": 8
+      },
+      "q": 10,
+      "ticks": 21,
+      "baseTicks": 14,
+      "staff": 8,
+      "minimum": 2,
+      "energy": 28,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 9,
+      "capacity": 2400
+    },
+    {
+      "id": "crush_stone_v3",
+      "base": "crush_stone",
+      "industry": "materials",
+      "item": "gravel",
+      "inputs": {
+        "stone": 4
+      },
+      "q": 6,
+      "ticks": 12,
+      "baseTicks": 8,
+      "staff": 8,
+      "minimum": 2,
+      "energy": 16,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 9,
+      "capacity": 4000
+    },
+    {
+      "id": "mill_flour",
+      "base": "mill_flour",
+      "industry": "food",
+      "item": "flour",
+      "inputs": {
+        "grain": 1
+      },
+      "q": 1,
+      "ticks": 3,
+      "baseTicks": 2,
+      "staff": 6,
+      "minimum": 2,
+      "energy": 4,
+      "version": 1,
+      "level": 1,
+      "technology": 1,
+      "xp": 8,
+      "capacity": 240
+    },
+    {
+      "id": "mill_flour_v2",
+      "base": "mill_flour",
+      "industry": "food",
+      "item": "flour",
+      "inputs": {
+        "grain": 4
+      },
+      "q": 5,
+      "ticks": 14,
+      "baseTicks": 9,
+      "staff": 6,
+      "minimum": 2,
+      "energy": 18,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 8,
+      "capacity": 2400
+    },
+    {
+      "id": "mill_flour_v3",
+      "base": "mill_flour",
+      "industry": "food",
+      "item": "flour",
+      "inputs": {
+        "grain": 2
+      },
+      "q": 3,
+      "ticks": 8,
+      "baseTicks": 5,
+      "staff": 6,
+      "minimum": 2,
+      "energy": 10,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 8,
+      "capacity": 4000
+    },
+    {
+      "id": "make_sugar",
+      "base": "make_sugar",
+      "industry": "food",
+      "item": "sugar",
+      "inputs": {
+        "beet": 2
+      },
+      "q": 2,
+      "ticks": 5,
+      "baseTicks": 3,
+      "staff": 8,
+      "minimum": 2,
+      "energy": 6,
+      "version": 1,
+      "level": 2,
+      "technology": 2,
+      "xp": 4,
+      "capacity": 600
+    },
+    {
+      "id": "make_sugar_v2",
+      "base": "make_sugar",
+      "industry": "food",
+      "item": "sugar",
+      "inputs": {
+        "beet": 8
+      },
+      "q": 10,
+      "ticks": 21,
+      "baseTicks": 14,
+      "staff": 8,
+      "minimum": 2,
+      "energy": 28,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 4,
+      "capacity": 2400
+    },
+    {
+      "id": "make_sugar_v3",
+      "base": "make_sugar",
+      "industry": "food",
+      "item": "sugar",
+      "inputs": {
+        "beet": 4
+      },
+      "q": 6,
+      "ticks": 12,
+      "baseTicks": 8,
+      "staff": 8,
+      "minimum": 2,
+      "energy": 16,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 4,
+      "capacity": 4000
+    },
+    {
+      "id": "bake_bread",
+      "base": "bake_bread",
+      "industry": "food",
+      "item": "bread",
+      "inputs": {
+        "flour": 1
+      },
+      "q": 2,
+      "ticks": 5,
+      "baseTicks": 3,
+      "staff": 7,
+      "minimum": 2,
+      "energy": 6,
+      "version": 1,
+      "level": 1,
+      "technology": 1,
+      "xp": 2,
+      "capacity": 240
+    },
+    {
+      "id": "bake_bread_v2",
+      "base": "bake_bread",
+      "industry": "food",
+      "item": "bread",
+      "inputs": {
+        "flour": 4
+      },
+      "q": 10,
+      "ticks": 21,
+      "baseTicks": 14,
+      "staff": 7,
+      "minimum": 2,
+      "energy": 28,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 2,
+      "capacity": 2400
+    },
+    {
+      "id": "bake_bread_v3",
+      "base": "bake_bread",
+      "industry": "food",
+      "item": "bread",
+      "inputs": {
+        "flour": 2
+      },
+      "q": 6,
+      "ticks": 12,
+      "baseTicks": 8,
+      "staff": 7,
+      "minimum": 2,
+      "energy": 16,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 2,
+      "capacity": 4000
+    },
+    {
+      "id": "make_cheese",
+      "base": "make_cheese",
+      "industry": "dairy",
+      "item": "cheese",
+      "inputs": {
+        "milk": 2
+      },
+      "q": 1,
+      "ticks": 6,
+      "baseTicks": 4,
+      "staff": 6,
+      "minimum": 2,
+      "energy": 8,
+      "version": 1,
+      "level": 1,
+      "technology": 1,
+      "xp": 33,
+      "capacity": 240
+    },
+    {
+      "id": "make_cheese_v2",
+      "base": "make_cheese",
+      "industry": "dairy",
+      "item": "cheese",
+      "inputs": {
+        "milk": 8
+      },
+      "q": 5,
+      "ticks": 27,
+      "baseTicks": 18,
+      "staff": 6,
+      "minimum": 2,
+      "energy": 36,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 33,
+      "capacity": 2400
+    },
+    {
+      "id": "make_cheese_v3",
+      "base": "make_cheese",
+      "industry": "dairy",
+      "item": "cheese",
+      "inputs": {
+        "milk": 4
+      },
+      "q": 3,
+      "ticks": 15,
+      "baseTicks": 10,
+      "staff": 6,
+      "minimum": 2,
+      "energy": 20,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 33,
+      "capacity": 4000
+    },
+    {
+      "id": "make_curd",
+      "base": "make_curd",
+      "industry": "dairy",
+      "item": "curd",
+      "inputs": {
+        "milk": 2
+      },
+      "q": 2,
+      "ticks": 6,
+      "baseTicks": 4,
+      "staff": 6,
+      "minimum": 2,
+      "energy": 8,
+      "version": 1,
+      "level": 2,
+      "technology": 2,
+      "xp": 20,
+      "capacity": 600
+    },
+    {
+      "id": "make_curd_v2",
+      "base": "make_curd",
+      "industry": "dairy",
+      "item": "curd",
+      "inputs": {
+        "milk": 8
+      },
+      "q": 10,
+      "ticks": 27,
+      "baseTicks": 18,
+      "staff": 6,
+      "minimum": 2,
+      "energy": 36,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 20,
+      "capacity": 2400
+    },
+    {
+      "id": "make_curd_v3",
+      "base": "make_curd",
+      "industry": "dairy",
+      "item": "curd",
+      "inputs": {
+        "milk": 4
+      },
+      "q": 6,
+      "ticks": 15,
+      "baseTicks": 10,
+      "staff": 6,
+      "minimum": 2,
+      "energy": 20,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 20,
+      "capacity": 4000
+    },
+    {
+      "id": "make_cream",
+      "base": "make_cream",
+      "industry": "dairy",
+      "item": "cream",
+      "inputs": {
+        "milk": 2
+      },
+      "q": 2,
+      "ticks": 5,
+      "baseTicks": 3,
+      "staff": 6,
+      "minimum": 2,
+      "energy": 6,
+      "version": 1,
+      "level": 3,
+      "technology": 3,
+      "xp": 20,
+      "capacity": 1200
+    },
+    {
+      "id": "make_cream_v2",
+      "base": "make_cream",
+      "industry": "dairy",
+      "item": "cream",
+      "inputs": {
+        "milk": 8
+      },
+      "q": 10,
+      "ticks": 21,
+      "baseTicks": 14,
+      "staff": 6,
+      "minimum": 2,
+      "energy": 28,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 20,
+      "capacity": 2400
+    },
+    {
+      "id": "make_cream_v3",
+      "base": "make_cream",
+      "industry": "dairy",
+      "item": "cream",
+      "inputs": {
+        "milk": 4
+      },
+      "q": 6,
+      "ticks": 12,
+      "baseTicks": 8,
+      "staff": 6,
+      "minimum": 2,
+      "energy": 16,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 20,
+      "capacity": 4000
+    },
+    {
+      "id": "draw_wire",
+      "base": "draw_wire",
+      "industry": "metallurgy",
+      "item": "wire",
+      "inputs": {
+        "copper": 1
+      },
+      "q": 2,
+      "ticks": 6,
+      "baseTicks": 4,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 8,
+      "version": 1,
+      "level": 2,
+      "technology": 2,
+      "xp": 13,
+      "capacity": 600
+    },
+    {
+      "id": "draw_wire_v2",
+      "base": "draw_wire",
+      "industry": "metallurgy",
+      "item": "wire",
+      "inputs": {
+        "copper": 4
+      },
+      "q": 10,
+      "ticks": 27,
+      "baseTicks": 18,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 36,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 13,
+      "capacity": 2400
+    },
+    {
+      "id": "draw_wire_v3",
+      "base": "draw_wire",
+      "industry": "metallurgy",
+      "item": "wire",
+      "inputs": {
+        "copper": 2
+      },
+      "q": 6,
+      "ticks": 15,
+      "baseTicks": 10,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 20,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 13,
+      "capacity": 4000
+    },
+    {
+      "id": "roll_beams",
+      "base": "roll_beams",
+      "industry": "metallurgy",
+      "item": "beam",
+      "inputs": {
+        "steel": 1
+      },
+      "q": 1,
+      "ticks": 6,
+      "baseTicks": 4,
+      "staff": 12,
+      "minimum": 3,
+      "energy": 8,
+      "version": 1,
+      "level": 3,
+      "technology": 3,
+      "xp": 13,
+      "capacity": 1200
+    },
+    {
+      "id": "roll_beams_v2",
+      "base": "roll_beams",
+      "industry": "metallurgy",
+      "item": "beam",
+      "inputs": {
+        "steel": 4
+      },
+      "q": 5,
+      "ticks": 27,
+      "baseTicks": 18,
+      "staff": 12,
+      "minimum": 3,
+      "energy": 36,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 13,
+      "capacity": 2400
+    },
+    {
+      "id": "roll_beams_v3",
+      "base": "roll_beams",
+      "industry": "metallurgy",
+      "item": "beam",
+      "inputs": {
+        "steel": 2
+      },
+      "q": 3,
+      "ticks": 15,
+      "baseTicks": 10,
+      "staff": 12,
+      "minimum": 3,
+      "energy": 20,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 13,
+      "capacity": 4000
+    },
+    {
+      "id": "roll_sheet",
+      "base": "roll_sheet",
+      "industry": "metallurgy",
+      "item": "steel_sheet",
+      "inputs": {
+        "steel": 1
+      },
+      "q": 1,
+      "ticks": 5,
+      "baseTicks": 3,
+      "staff": 12,
+      "minimum": 3,
+      "energy": 6,
+      "version": 1,
+      "level": 3,
+      "technology": 3,
+      "xp": 13,
+      "capacity": 1200
+    },
+    {
+      "id": "roll_sheet_v2",
+      "base": "roll_sheet",
+      "industry": "metallurgy",
+      "item": "steel_sheet",
+      "inputs": {
+        "steel": 4
+      },
+      "q": 5,
+      "ticks": 21,
+      "baseTicks": 14,
+      "staff": 12,
+      "minimum": 3,
+      "energy": 28,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 13,
+      "capacity": 2400
+    },
+    {
+      "id": "roll_sheet_v3",
+      "base": "roll_sheet",
+      "industry": "metallurgy",
+      "item": "steel_sheet",
+      "inputs": {
+        "steel": 2
+      },
+      "q": 3,
+      "ticks": 12,
+      "baseTicks": 8,
+      "staff": 12,
+      "minimum": 3,
+      "energy": 16,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 13,
+      "capacity": 4000
+    },
+    {
+      "id": "make_glass",
+      "base": "make_glass",
+      "industry": "materials",
+      "item": "glass",
+      "inputs": {
+        "limestone": 1,
+        "sand": 2,
+        "soda": 1
+      },
+      "q": 3,
+      "ticks": 8,
+      "baseTicks": 5,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 10,
+      "version": 1,
+      "level": 2,
+      "technology": 2,
+      "xp": 13,
+      "capacity": 600
+    },
+    {
+      "id": "make_glass_v2",
+      "base": "make_glass",
+      "industry": "materials",
+      "item": "glass",
+      "inputs": {
+        "limestone": 4,
+        "sand": 8,
+        "soda": 4
+      },
+      "q": 15,
+      "ticks": 35,
+      "baseTicks": 23,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 46,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 13,
+      "capacity": 2400
+    },
+    {
+      "id": "make_glass_v3",
+      "base": "make_glass",
+      "industry": "materials",
+      "item": "glass",
+      "inputs": {
+        "limestone": 2,
+        "sand": 4,
+        "soda": 2
+      },
+      "q": 9,
+      "ticks": 20,
+      "baseTicks": 13,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 26,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 13,
+      "capacity": 4000
+    },
+    {
+      "id": "mix_concrete",
+      "base": "mix_concrete",
+      "industry": "materials",
+      "item": "concrete",
+      "inputs": {
+        "cement": 1,
+        "gravel": 2,
+        "sand": 1
+      },
+      "q": 3,
+      "ticks": 8,
+      "baseTicks": 5,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 10,
+      "version": 1,
+      "level": 3,
+      "technology": 3,
+      "xp": 10,
+      "capacity": 1200
+    },
+    {
+      "id": "mix_concrete_v2",
+      "base": "mix_concrete",
+      "industry": "materials",
+      "item": "concrete",
+      "inputs": {
+        "cement": 4,
+        "gravel": 8,
+        "sand": 4
+      },
+      "q": 15,
+      "ticks": 35,
+      "baseTicks": 23,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 46,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 10,
+      "capacity": 2400
+    },
+    {
+      "id": "mix_concrete_v3",
+      "base": "mix_concrete",
+      "industry": "materials",
+      "item": "concrete",
+      "inputs": {
+        "cement": 2,
+        "gravel": 4,
+        "sand": 2
+      },
+      "q": 9,
+      "ticks": 20,
+      "baseTicks": 13,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 26,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 10,
+      "capacity": 4000
+    },
+    {
+      "id": "mix_asphalt",
+      "base": "mix_asphalt",
+      "industry": "materials",
+      "item": "asphalt",
+      "inputs": {
+        "bitumen": 1,
+        "gravel": 2,
+        "sand": 1
+      },
+      "q": 3,
+      "ticks": 8,
+      "baseTicks": 5,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 10,
+      "version": 1,
+      "level": 4,
+      "technology": 4,
+      "xp": 10,
+      "capacity": 2400
+    },
+    {
+      "id": "mix_asphalt_v2",
+      "base": "mix_asphalt",
+      "industry": "materials",
+      "item": "asphalt",
+      "inputs": {
+        "bitumen": 4,
+        "gravel": 8,
+        "sand": 4
+      },
+      "q": 15,
+      "ticks": 35,
+      "baseTicks": 23,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 46,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 10,
+      "capacity": 2400
+    },
+    {
+      "id": "mix_asphalt_v3",
+      "base": "mix_asphalt",
+      "industry": "materials",
+      "item": "asphalt",
+      "inputs": {
+        "bitumen": 2,
+        "gravel": 4,
+        "sand": 2
+      },
+      "q": 9,
+      "ticks": 20,
+      "baseTicks": 13,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 26,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 10,
+      "capacity": 4000
+    },
+    {
+      "id": "assemble_furniture",
+      "base": "assemble_furniture",
+      "industry": "woodworking",
+      "item": "furniture",
+      "inputs": {
+        "plank": 4,
+        "steel": 1
+      },
+      "q": 1,
+      "ticks": 14,
+      "baseTicks": 9,
+      "staff": 12,
+      "minimum": 3,
+      "energy": 18,
+      "version": 1,
+      "level": 2,
+      "technology": 2,
+      "xp": 100,
+      "capacity": 600
+    },
+    {
+      "id": "assemble_furniture_v2",
+      "base": "assemble_furniture",
+      "industry": "woodworking",
+      "item": "furniture",
+      "inputs": {
+        "plank": 16,
+        "steel": 4
+      },
+      "q": 5,
+      "ticks": 62,
+      "baseTicks": 41,
+      "staff": 12,
+      "minimum": 3,
+      "energy": 82,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 100,
+      "capacity": 2400
+    },
+    {
+      "id": "assemble_furniture_v3",
+      "base": "assemble_furniture",
+      "industry": "woodworking",
+      "item": "furniture",
+      "inputs": {
+        "plank": 8,
+        "steel": 2
+      },
+      "q": 3,
+      "ticks": 35,
+      "baseTicks": 23,
+      "staff": 12,
+      "minimum": 3,
+      "energy": 46,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 100,
+      "capacity": 4000
+    },
+    {
+      "id": "assemble_windows",
+      "base": "assemble_windows",
+      "industry": "woodworking",
+      "item": "window",
+      "inputs": {
+        "glass": 2,
+        "plank": 1,
+        "steel": 1
+      },
+      "q": 1,
+      "ticks": 12,
+      "baseTicks": 8,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 16,
+      "version": 1,
+      "level": 3,
+      "technology": 3,
+      "xp": 100,
+      "capacity": 1200
+    },
+    {
+      "id": "assemble_windows_v2",
+      "base": "assemble_windows",
+      "industry": "woodworking",
+      "item": "window",
+      "inputs": {
+        "glass": 8,
+        "plank": 4,
+        "steel": 4
+      },
+      "q": 5,
+      "ticks": 54,
+      "baseTicks": 36,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 72,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 100,
+      "capacity": 2400
+    },
+    {
+      "id": "assemble_windows_v3",
+      "base": "assemble_windows",
+      "industry": "woodworking",
+      "item": "window",
+      "inputs": {
+        "glass": 4,
+        "plank": 2,
+        "steel": 2
+      },
+      "q": 3,
+      "ticks": 30,
+      "baseTicks": 20,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 40,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 100,
+      "capacity": 4000
+    },
+    {
+      "id": "bake_milk",
+      "base": "bake_milk",
+      "industry": "food",
+      "item": "pastry",
+      "inputs": {
+        "flour": 2,
+        "sugar": 2,
+        "milk": 1
+      },
+      "q": 3,
+      "ticks": 11,
+      "baseTicks": 7,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 14,
+      "version": 1,
+      "level": 3,
+      "technology": 3,
+      "xp": 2,
+      "capacity": 1200
+    },
+    {
+      "id": "bake_milk_v2",
+      "base": "bake_milk",
+      "industry": "food",
+      "item": "pastry",
+      "inputs": {
+        "flour": 8,
+        "sugar": 8,
+        "milk": 4
+      },
+      "q": 15,
+      "ticks": 48,
+      "baseTicks": 32,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 64,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 2,
+      "capacity": 2400
+    },
+    {
+      "id": "bake_milk_v3",
+      "base": "bake_milk",
+      "industry": "food",
+      "item": "pastry",
+      "inputs": {
+        "flour": 4,
+        "sugar": 4,
+        "milk": 2
+      },
+      "q": 9,
+      "ticks": 27,
+      "baseTicks": 18,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 36,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 2,
+      "capacity": 4000
+    },
+    {
+      "id": "bake_curd",
+      "base": "bake_curd",
+      "industry": "food",
+      "item": "pastry",
+      "inputs": {
+        "flour": 2,
+        "sugar": 1,
+        "milk": 1,
+        "curd": 1
+      },
+      "q": 3,
+      "ticks": 11,
+      "baseTicks": 7,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 14,
+      "version": 1,
+      "level": 4,
+      "technology": 4,
+      "xp": 2,
+      "capacity": 2400
+    },
+    {
+      "id": "bake_curd_v2",
+      "base": "bake_curd",
+      "industry": "food",
+      "item": "pastry",
+      "inputs": {
+        "flour": 8,
+        "sugar": 4,
+        "milk": 4,
+        "curd": 4
+      },
+      "q": 15,
+      "ticks": 48,
+      "baseTicks": 32,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 64,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 2,
+      "capacity": 2400
+    },
+    {
+      "id": "bake_curd_v3",
+      "base": "bake_curd",
+      "industry": "food",
+      "item": "pastry",
+      "inputs": {
+        "flour": 4,
+        "sugar": 2,
+        "milk": 2,
+        "curd": 2
+      },
+      "q": 9,
+      "ticks": 27,
+      "baseTicks": 18,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 36,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 2,
+      "capacity": 4000
+    },
+    {
+      "id": "bake_cream",
+      "base": "bake_cream",
+      "industry": "food",
+      "item": "pastry",
+      "inputs": {
+        "flour": 2,
+        "sugar": 1,
+        "milk": 1,
+        "cream": 1
+      },
+      "q": 3,
+      "ticks": 11,
+      "baseTicks": 7,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 14,
+      "version": 1,
+      "level": 4,
+      "technology": 4,
+      "xp": 2,
+      "capacity": 2400
+    },
+    {
+      "id": "bake_cream_v2",
+      "base": "bake_cream",
+      "industry": "food",
+      "item": "pastry",
+      "inputs": {
+        "flour": 8,
+        "sugar": 4,
+        "milk": 4,
+        "cream": 4
+      },
+      "q": 15,
+      "ticks": 48,
+      "baseTicks": 32,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 64,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 2,
+      "capacity": 2400
+    },
+    {
+      "id": "bake_cream_v3",
+      "base": "bake_cream",
+      "industry": "food",
+      "item": "pastry",
+      "inputs": {
+        "flour": 4,
+        "sugar": 2,
+        "milk": 2,
+        "cream": 2
+      },
+      "q": 9,
+      "ticks": 27,
+      "baseTicks": 18,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 36,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 2,
+      "capacity": 4000
+    },
+    {
+      "id": "assemble_motor",
+      "base": "assemble_motor",
+      "industry": "machinery",
+      "item": "motor",
+      "inputs": {
+        "steel": 3,
+        "wire": 2
+      },
+      "q": 1,
+      "ticks": 15,
+      "baseTicks": 10,
+      "staff": 16,
+      "minimum": 4,
+      "energy": 20,
+      "version": 1,
+      "level": 1,
+      "technology": 1,
+      "xp": 100,
+      "capacity": 240
+    },
+    {
+      "id": "assemble_motor_v2",
+      "base": "assemble_motor",
+      "industry": "machinery",
+      "item": "motor",
+      "inputs": {
+        "steel": 12,
+        "wire": 8
+      },
+      "q": 5,
+      "ticks": 68,
+      "baseTicks": 45,
+      "staff": 16,
+      "minimum": 4,
+      "energy": 90,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 100,
+      "capacity": 2400
+    },
+    {
+      "id": "assemble_motor_v3",
+      "base": "assemble_motor",
+      "industry": "machinery",
+      "item": "motor",
+      "inputs": {
+        "steel": 6,
+        "wire": 4
+      },
+      "q": 3,
+      "ticks": 38,
+      "baseTicks": 25,
+      "staff": 16,
+      "minimum": 4,
+      "energy": 50,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 100,
+      "capacity": 4000
+    },
+    {
+      "id": "assemble_conveyor",
+      "base": "assemble_conveyor",
+      "industry": "machinery",
+      "item": "conveyor",
+      "inputs": {
+        "motor": 1,
+        "plank": 3,
+        "steel": 4
+      },
+      "q": 1,
+      "ticks": 24,
+      "baseTicks": 16,
+      "staff": 20,
+      "minimum": 4,
+      "energy": 32,
+      "version": 1,
+      "level": 2,
+      "technology": 2,
+      "xp": 100,
+      "capacity": 600
+    },
+    {
+      "id": "assemble_conveyor_v2",
+      "base": "assemble_conveyor",
+      "industry": "machinery",
+      "item": "conveyor",
+      "inputs": {
+        "motor": 4,
+        "plank": 12,
+        "steel": 16
+      },
+      "q": 5,
+      "ticks": 108,
+      "baseTicks": 72,
+      "staff": 20,
+      "minimum": 4,
+      "energy": 144,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 100,
+      "capacity": 2400
+    },
+    {
+      "id": "assemble_conveyor_v3",
+      "base": "assemble_conveyor",
+      "industry": "machinery",
+      "item": "conveyor",
+      "inputs": {
+        "motor": 2,
+        "plank": 6,
+        "steel": 8
+      },
+      "q": 3,
+      "ticks": 60,
+      "baseTicks": 40,
+      "staff": 20,
+      "minimum": 4,
+      "energy": 80,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 100,
+      "capacity": 4000
+    },
+    {
+      "id": "make_box",
+      "base": "make_box",
+      "industry": "woodworking",
+      "item": "box",
+      "inputs": {
+        "plank": 1
+      },
+      "q": 5,
+      "ticks": 3,
+      "baseTicks": 2,
+      "staff": 5,
+      "minimum": 2,
+      "energy": 4,
+      "version": 1,
+      "level": 2,
+      "technology": 2,
+      "xp": 5,
+      "capacity": 600
+    },
+    {
+      "id": "make_box_v2",
+      "base": "make_box",
+      "industry": "woodworking",
+      "item": "box",
+      "inputs": {
+        "plank": 4
+      },
+      "q": 25,
+      "ticks": 14,
+      "baseTicks": 9,
+      "staff": 5,
+      "minimum": 2,
+      "energy": 18,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 5,
+      "capacity": 2400
+    },
+    {
+      "id": "make_box_v3",
+      "base": "make_box",
+      "industry": "woodworking",
+      "item": "box",
+      "inputs": {
+        "plank": 2
+      },
+      "q": 15,
+      "ticks": 8,
+      "baseTicks": 5,
+      "staff": 5,
+      "minimum": 2,
+      "energy": 10,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 5,
+      "capacity": 4000
+    },
+    {
+      "id": "make_aluminum",
+      "base": "make_aluminum",
+      "industry": "metallurgy",
+      "item": "aluminum",
+      "inputs": {
+        "bauxite": 2,
+        "coke": 1
+      },
+      "q": 2,
+      "ticks": 8,
+      "baseTicks": 5,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 10,
+      "version": 1,
+      "level": 2,
+      "technology": 2,
+      "xp": 12,
+      "capacity": 600
+    },
+    {
+      "id": "make_aluminum_v2",
+      "base": "make_aluminum",
+      "industry": "metallurgy",
+      "item": "aluminum",
+      "inputs": {
+        "bauxite": 8,
+        "coke": 4
+      },
+      "q": 10,
+      "ticks": 35,
+      "baseTicks": 23,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 46,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 12,
+      "capacity": 2400
+    },
+    {
+      "id": "make_aluminum_v3",
+      "base": "make_aluminum",
+      "industry": "metallurgy",
+      "item": "aluminum",
+      "inputs": {
+        "bauxite": 4,
+        "coke": 2
+      },
+      "q": 6,
+      "ticks": 20,
+      "baseTicks": 13,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 26,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 12,
+      "capacity": 4000
+    },
+    {
+      "id": "make_spare",
+      "base": "make_spare",
+      "industry": "machinery",
+      "item": "spare",
+      "inputs": {
+        "steel": 1
+      },
+      "q": 2,
+      "ticks": 6,
+      "baseTicks": 4,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 8,
+      "version": 1,
+      "level": 1,
+      "technology": 1,
+      "xp": 25,
+      "capacity": 240
+    },
+    {
+      "id": "make_spare_v2",
+      "base": "make_spare",
+      "industry": "machinery",
+      "item": "spare",
+      "inputs": {
+        "steel": 4
+      },
+      "q": 10,
+      "ticks": 27,
+      "baseTicks": 18,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 36,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 25,
+      "capacity": 2400
+    },
+    {
+      "id": "make_spare_v3",
+      "base": "make_spare",
+      "industry": "machinery",
+      "item": "spare",
+      "inputs": {
+        "steel": 2
+      },
+      "q": 6,
+      "ticks": 15,
+      "baseTicks": 10,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 20,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 25,
+      "capacity": 4000
+    },
+    {
+      "id": "make_coke",
+      "base": "make_coke",
+      "industry": "chemical",
+      "item": "coke",
+      "inputs": {
+        "coal": 1
+      },
+      "q": 1,
+      "ticks": 3,
+      "baseTicks": 2,
+      "staff": 6,
+      "minimum": 2,
+      "energy": 4,
+      "version": 1,
+      "level": 1,
+      "technology": 1,
+      "xp": 11,
+      "capacity": 240
+    },
+    {
+      "id": "make_coke_v2",
+      "base": "make_coke",
+      "industry": "chemical",
+      "item": "coke",
+      "inputs": {
+        "coal": 4
+      },
+      "q": 5,
+      "ticks": 14,
+      "baseTicks": 9,
+      "staff": 6,
+      "minimum": 2,
+      "energy": 18,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 11,
+      "capacity": 2400
+    },
+    {
+      "id": "make_coke_v3",
+      "base": "make_coke",
+      "industry": "chemical",
+      "item": "coke",
+      "inputs": {
+        "coal": 2
+      },
+      "q": 3,
+      "ticks": 8,
+      "baseTicks": 5,
+      "staff": 6,
+      "minimum": 2,
+      "energy": 10,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 11,
+      "capacity": 4000
+    },
+    {
+      "id": "make_lubricant",
+      "base": "make_lubricant",
+      "industry": "chemical",
+      "item": "lubricant",
+      "inputs": {
+        "oil": 1
+      },
+      "q": 2,
+      "ticks": 5,
+      "baseTicks": 3,
+      "staff": 7,
+      "minimum": 2,
+      "energy": 6,
+      "version": 1,
+      "level": 1,
+      "technology": 1,
+      "xp": 12,
+      "capacity": 240
+    },
+    {
+      "id": "make_lubricant_v2",
+      "base": "make_lubricant",
+      "industry": "chemical",
+      "item": "lubricant",
+      "inputs": {
+        "oil": 4
+      },
+      "q": 10,
+      "ticks": 21,
+      "baseTicks": 14,
+      "staff": 7,
+      "minimum": 2,
+      "energy": 28,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 12,
+      "capacity": 2400
+    },
+    {
+      "id": "make_lubricant_v3",
+      "base": "make_lubricant",
+      "industry": "chemical",
+      "item": "lubricant",
+      "inputs": {
+        "oil": 2
+      },
+      "q": 6,
+      "ticks": 12,
+      "baseTicks": 8,
+      "staff": 7,
+      "minimum": 2,
+      "energy": 16,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 12,
+      "capacity": 4000
+    },
+    {
+      "id": "make_bitumen",
+      "base": "make_bitumen",
+      "industry": "chemical",
+      "item": "bitumen",
+      "inputs": {
+        "oil": 1
+      },
+      "q": 1,
+      "ticks": 5,
+      "baseTicks": 3,
+      "staff": 7,
+      "minimum": 2,
+      "energy": 6,
+      "version": 1,
+      "level": 2,
+      "technology": 2,
+      "xp": 12,
+      "capacity": 600
+    },
+    {
+      "id": "make_bitumen_v2",
+      "base": "make_bitumen",
+      "industry": "chemical",
+      "item": "bitumen",
+      "inputs": {
+        "oil": 4
+      },
+      "q": 5,
+      "ticks": 21,
+      "baseTicks": 14,
+      "staff": 7,
+      "minimum": 2,
+      "energy": 28,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 12,
+      "capacity": 2400
+    },
+    {
+      "id": "make_bitumen_v3",
+      "base": "make_bitumen",
+      "industry": "chemical",
+      "item": "bitumen",
+      "inputs": {
+        "oil": 2
+      },
+      "q": 3,
+      "ticks": 12,
+      "baseTicks": 8,
+      "staff": 7,
+      "minimum": 2,
+      "energy": 16,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 12,
+      "capacity": 4000
+    },
+    {
+      "id": "make_plastic",
+      "base": "make_plastic",
+      "industry": "chemical",
+      "item": "plastic",
+      "inputs": {
+        "oil": 1
+      },
+      "q": 2,
+      "ticks": 5,
+      "baseTicks": 3,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 6,
+      "version": 1,
+      "level": 3,
+      "technology": 3,
+      "xp": 10,
+      "capacity": 1200
+    },
+    {
+      "id": "make_plastic_v2",
+      "base": "make_plastic",
+      "industry": "chemical",
+      "item": "plastic",
+      "inputs": {
+        "oil": 4
+      },
+      "q": 10,
+      "ticks": 21,
+      "baseTicks": 14,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 28,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 10,
+      "capacity": 2400
+    },
+    {
+      "id": "make_plastic_v3",
+      "base": "make_plastic",
+      "industry": "chemical",
+      "item": "plastic",
+      "inputs": {
+        "oil": 2
+      },
+      "q": 6,
+      "ticks": 12,
+      "baseTicks": 8,
+      "staff": 9,
+      "minimum": 2,
+      "energy": 16,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 10,
+      "capacity": 4000
+    },
+    {
+      "id": "make_chip",
+      "base": "make_chip",
+      "industry": "electronics",
+      "item": "chip",
+      "inputs": {
+        "copper": 1,
+        "quartz": 2
+      },
+      "q": 3,
+      "ticks": 9,
+      "baseTicks": 6,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 12,
+      "version": 1,
+      "level": 1,
+      "technology": 1,
+      "xp": 12,
+      "capacity": 240
+    },
+    {
+      "id": "make_chip_v2",
+      "base": "make_chip",
+      "industry": "electronics",
+      "item": "chip",
+      "inputs": {
+        "copper": 4,
+        "quartz": 8
+      },
+      "q": 15,
+      "ticks": 41,
+      "baseTicks": 27,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 54,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 12,
+      "capacity": 2400
+    },
+    {
+      "id": "make_chip_v3",
+      "base": "make_chip",
+      "industry": "electronics",
+      "item": "chip",
+      "inputs": {
+        "copper": 2,
+        "quartz": 4
+      },
+      "q": 9,
+      "ticks": 23,
+      "baseTicks": 15,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 30,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 12,
+      "capacity": 4000
+    },
+    {
+      "id": "make_board",
+      "base": "make_board",
+      "industry": "electronics",
+      "item": "board",
+      "inputs": {
+        "chip": 2,
+        "copper": 1,
+        "plastic": 1
+      },
+      "q": 3,
+      "ticks": 11,
+      "baseTicks": 7,
+      "staff": 12,
+      "minimum": 3,
+      "energy": 14,
+      "version": 1,
+      "level": 2,
+      "technology": 2,
+      "xp": 20,
+      "capacity": 600
+    },
+    {
+      "id": "make_board_v2",
+      "base": "make_board",
+      "industry": "electronics",
+      "item": "board",
+      "inputs": {
+        "chip": 8,
+        "copper": 4,
+        "plastic": 4
+      },
+      "q": 15,
+      "ticks": 48,
+      "baseTicks": 32,
+      "staff": 12,
+      "minimum": 3,
+      "energy": 64,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 20,
+      "capacity": 2400
+    },
+    {
+      "id": "make_board_v3",
+      "base": "make_board",
+      "industry": "electronics",
+      "item": "board",
+      "inputs": {
+        "chip": 4,
+        "copper": 2,
+        "plastic": 2
+      },
+      "q": 9,
+      "ticks": 27,
+      "baseTicks": 18,
+      "staff": 12,
+      "minimum": 3,
+      "energy": 36,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 20,
+      "capacity": 4000
+    },
+    {
+      "id": "make_controller",
+      "base": "make_controller",
+      "industry": "electronics",
+      "item": "controller",
+      "inputs": {
+        "aluminum": 1,
+        "board": 1,
+        "wire": 1
+      },
+      "q": 1,
+      "ticks": 12,
+      "baseTicks": 8,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 16,
+      "version": 1,
+      "level": 3,
+      "technology": 3,
+      "xp": 100,
+      "capacity": 1200
+    },
+    {
+      "id": "make_controller_v2",
+      "base": "make_controller",
+      "industry": "electronics",
+      "item": "controller",
+      "inputs": {
+        "aluminum": 4,
+        "board": 4,
+        "wire": 4
+      },
+      "q": 5,
+      "ticks": 54,
+      "baseTicks": 36,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 72,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 100,
+      "capacity": 2400
+    },
+    {
+      "id": "make_controller_v3",
+      "base": "make_controller",
+      "industry": "electronics",
+      "item": "controller",
+      "inputs": {
+        "aluminum": 2,
+        "board": 2,
+        "wire": 2
+      },
+      "q": 3,
+      "ticks": 30,
+      "baseTicks": 20,
+      "staff": 10,
+      "minimum": 2,
+      "energy": 40,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 100,
+      "capacity": 4000
+    },
+    {
+      "id": "make_electronics",
+      "base": "make_electronics",
+      "industry": "electronics",
+      "item": "electronics",
+      "inputs": {
+        "board": 2,
+        "plastic": 1
+      },
+      "q": 1,
+      "ticks": 14,
+      "baseTicks": 9,
+      "staff": 12,
+      "minimum": 3,
+      "energy": 18,
+      "version": 1,
+      "level": 4,
+      "technology": 4,
+      "xp": 100,
+      "capacity": 2400
+    },
+    {
+      "id": "make_electronics_v2",
+      "base": "make_electronics",
+      "industry": "electronics",
+      "item": "electronics",
+      "inputs": {
+        "board": 8,
+        "plastic": 4
+      },
+      "q": 5,
+      "ticks": 62,
+      "baseTicks": 41,
+      "staff": 12,
+      "minimum": 3,
+      "energy": 82,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 100,
+      "capacity": 2400
+    },
+    {
+      "id": "make_electronics_v3",
+      "base": "make_electronics",
+      "industry": "electronics",
+      "item": "electronics",
+      "inputs": {
+        "board": 4,
+        "plastic": 2
+      },
+      "q": 3,
+      "ticks": 35,
+      "baseTicks": 23,
+      "staff": 12,
+      "minimum": 3,
+      "energy": 46,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 100,
+      "capacity": 4000
+    },
+    {
+      "id": "glass_box",
+      "base": "glass_box",
+      "industry": "materials",
+      "item": "box",
+      "inputs": {
+        "glass": 1
+      },
+      "q": 10,
+      "ticks": 5,
+      "baseTicks": 3,
+      "staff": 5,
+      "minimum": 2,
+      "energy": 6,
+      "version": 1,
+      "level": 2,
+      "technology": 2,
+      "xp": 5,
+      "capacity": 600
+    },
+    {
+      "id": "glass_box_v2",
+      "base": "glass_box",
+      "industry": "materials",
+      "item": "box",
+      "inputs": {
+        "glass": 4
+      },
+      "q": 50,
+      "ticks": 21,
+      "baseTicks": 14,
+      "staff": 5,
+      "minimum": 2,
+      "energy": 28,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 5,
+      "capacity": 2400
+    },
+    {
+      "id": "glass_box_v3",
+      "base": "glass_box",
+      "industry": "materials",
+      "item": "box",
+      "inputs": {
+        "glass": 2
+      },
+      "q": 30,
+      "ticks": 12,
+      "baseTicks": 8,
+      "staff": 5,
+      "minimum": 2,
+      "energy": 16,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 5,
+      "capacity": 4000
+    },
+    {
+      "id": "plastic_box",
+      "base": "plastic_box",
+      "industry": "chemical",
+      "item": "box",
+      "inputs": {
+        "plastic": 1
+      },
+      "q": 5,
+      "ticks": 3,
+      "baseTicks": 2,
+      "staff": 5,
+      "minimum": 2,
+      "energy": 4,
+      "version": 1,
+      "level": 2,
+      "technology": 2,
+      "xp": 5,
+      "capacity": 600
+    },
+    {
+      "id": "plastic_box_v2",
+      "base": "plastic_box",
+      "industry": "chemical",
+      "item": "box",
+      "inputs": {
+        "plastic": 4
+      },
+      "q": 25,
+      "ticks": 14,
+      "baseTicks": 9,
+      "staff": 5,
+      "minimum": 2,
+      "energy": 18,
+      "version": 2,
+      "level": 4,
+      "technology": 4,
+      "xp": 5,
+      "capacity": 2400
+    },
+    {
+      "id": "plastic_box_v3",
+      "base": "plastic_box",
+      "industry": "chemical",
+      "item": "box",
+      "inputs": {
+        "plastic": 2
+      },
+      "q": 15,
+      "ticks": 8,
+      "baseTicks": 5,
+      "staff": 5,
+      "minimum": 2,
+      "energy": 10,
+      "version": 3,
+      "level": 5,
+      "technology": 5,
+      "xp": 5,
+      "capacity": 4000
+    }
+  ]
+}

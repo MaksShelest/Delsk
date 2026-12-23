@@ -1,0 +1,5 @@
+period,duration,paid,arrears,carry,overdue,damage,restart
+unfunded,2500,"{""lubricant"":0,""plank"":0,""spare"":0,""steel"":0}","{""lubricant"":10,""plank"":20,""spare"":5,""steel"":15}","{""lubricant"":0,""plank"":0,""spare"":0,""steel"":0}",2376,2226,False
+paused,10000,"{""lubricant"":0,""plank"":0,""spare"":0,""steel"":0}","{""lubricant"":10,""plank"":20,""spare"":5,""steel"":15}","{""lubricant"":100000,""plank"":200000,""spare"":50000,""steel"":150000}",2376,2226,False
+settle,1,"{""lubricant"":10,""plank"":20,""spare"":5,""steel"":15}","{""lubricant"":0,""plank"":0,""spare"":0,""steel"":0}","{""lubricant"":100010,""plank"":200020,""spare"":50005,""steel"":150015}",2376,2226,True
+restart,1200,"{""lubricant"":15,""plank"":30,""spare"":7,""steel"":22}","{""lubricant"":0,""plank"":0,""spare"":0,""steel"":0}","{""lubricant"":10,""plank"":20,""spare"":250005,""steel"":250015}",0,0,True

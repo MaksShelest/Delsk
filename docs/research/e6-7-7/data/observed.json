@@ -1,0 +1,48 @@
+{
+  "produced": {
+    "gravel": 3568,
+    "cheese": 2772,
+    "coke": 792,
+    "flour": 5180,
+    "plank": 3150,
+    "copper": 192,
+    "bread": 936
+  },
+  "local": {
+    "milk": 1654,
+    "plank": 7,
+    "dairyMilk": 40
+  },
+  "changeDminusA": {
+    "dairy": 418715,
+    "materials": -98001,
+    "metallurgy": 21956,
+    "woodworking": 49167,
+    "chemical": 27240,
+    "food": 46480
+  },
+  "meanMinor": {
+    "exports": 1083245.3333,
+    "localResidents": 103141.3333,
+    "npcTurnover": 6172.0,
+    "spent": 324670.3333,
+    "netIncome": 649632.6667,
+    "savings": 227371.6667,
+    "businessImports": 44672.0,
+    "consumerImports": 221529.0,
+    "investmentMinor": 665000.0,
+    "cashChangeExGrants": 148211.6667,
+    "changeExSupport": 857747.0
+  },
+  "pct": {
+    "dairyGrowth": 89.93850377075202,
+    "b2b": 0.5175426729530567,
+    "coverage": 16.020447530864196,
+    "imported": 68.23198095298719,
+    "active": 20.225483008962566,
+    "shortage": 75.27135999243266,
+    "travel": 67.98777777777778,
+    "loading": 38.17696983599036
+  },
+  "routeToShop": 0
+}

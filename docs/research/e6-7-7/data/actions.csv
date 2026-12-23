@@ -1,0 +1,7 @@
+run,total,itinerary,propose,shelves,bread
+D-42,3802,4,89,37,"{""SetProductCard"":4}"
+City5-42,3429,0,63,35,"{""SellAvailableToCapital"":26,""SetProductCard"":4,""SetRecipe"":1,""SetShelf"":1,""Transfer"":86}"
+D-100,3902,6,78,46,"{""SellAvailableToCapital"":15,""SetProductCard"":12,""SetRecipe"":3,""Transfer"":7}"
+City5-100,3604,3,65,42,"{""SellAvailableToCapital"":43,""SetProductCard"":4,""SetRecipe"":1,""SetShelf"":1,""Transfer"":86}"
+D-101,3834,7,99,40,"{""SellAvailableToCapital"":24,""SetProductCard"":13,""SetRecipe"":3,""Transfer"":12}"
+City5-101,3573,0,82,21,"{""SellAvailableToCapital"":40,""SetProductCard"":4,""SetRecipe"":1,""SetShelf"":1,""Transfer"":86}"

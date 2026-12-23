@@ -1,0 +1,13 @@
+{
+  "ticks": 123000,
+  "cityRuns": 20,
+  "B2fast": 1500,
+  "replay": {
+    "name": "B2",
+    "count": 1500,
+    "world": "b584e958cdc75ee62892e1cdceaa309b4e047c00818d6e0c43678ebca6e8ca1f",
+    "mode": "scientific",
+    "ledger": true,
+    "events": true
+  }
+}
