@@ -36,8 +36,11 @@ public static class RunArtifacts
         Directory.CreateDirectory(directory);
         var state = session.Engine.Inspect();
         var json = new JsonSerializerOptions(SimulationJson.Options) { WriteIndented = true };
+        string finalHash = session.Engine.ComputeStateHash();
+        session.RecordBoundaryHash(finalHash);
         WriteJson("manifest.json", new
         {
+            ResearchMode = session.ModeId, session.PerTickHashes,
             ScenarioId = definition.Id, definition.Seed, definition.EconomyProfileId, SchemaVersion = session.Engine.ActiveCheckpointSchemaVersion,
             SimulationEngine.RulesVersion, ConfigHash = session.Engine.ConfigHash, TimingPolicy = timingPolicy, Script = script,
             Controller = session.ControllerStates.Any(c => c.Kind.StartsWith("hybrid-", StringComparison.Ordinal)) ? "hybrid" : session.HasControllers ? "algorithmic" : session.PlaybackFinalTick.HasValue ? "recorded-inputs" : "scripted",
@@ -50,7 +53,7 @@ public static class RunArtifacts
             EconomyProvenance = economyProvenance,
             Author = "Шелестов Максим Евгеньевич"
         });
-        WriteJson("summary.json", new { Status = status, Failure = failure, state.Tick, StateHash = session.Engine.ComputeStateHash(),
+        WriteJson("summary.json", new { Status = status, Failure = failure, state.Tick, StateHash = finalHash, ResearchMode = session.ModeId, session.PerTickHashes,
             ControllerStateHash = session.ComputeControllerStateHash(),
             ControllerDecisionTurns = session.ControllerTurnCount,
             ControllerRejections = session.ControllerTurnMetadata.Sum(t => t.Feedback.Count(r => r.Status == ResultStatus.Rejected)),
@@ -132,6 +135,8 @@ public static class RunArtifacts
         // Колонки не переставляются. Файл объясняет смысл treasury_minor новым читателям и графикам.
         WriteJson("metrics-format.json", new
         {
+            ResearchMode = session.ModeId, session.PerTickHashes,
+            EmptyStateHash = session.PerTickHashes ? "Unavailable" : "SkippedFast",
             Version = 1, File = "metrics.csv", TreasuryColumn = "treasury_minor",
             TreasuryMeaning = "Balance of the Treasury account in minor units. Not an energy expense, not municipal capital (treasury plus road receivables), and not the capital-order budget.",
             WageColumn = "wages_minor",

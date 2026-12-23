@@ -3,6 +3,9 @@ using Simulation.Core;
 
 namespace Simulation.Hosting;
 
+public enum ResearchMode { Scientific, Fast }
+public enum SampleHashStatus { Computed, SkippedFast, Unavailable }
+
 public record RecordedCommand(long SubmittedAtTick, ParticipantId AuthenticatedActor, CommandEnvelope Command,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int TravelQuantum = 0);
 /// <summary>
@@ -11,18 +14,25 @@ public record RecordedCommand(long SubmittedAtTick, ParticipantId AuthenticatedA
 /// </summary>
 public record TickSample(long Tick, long ParticipantCashMinor, long WageExpenseMinor,
     [property: JsonPropertyName("energyExpenseMinor")] long TreasuryBalanceMinor,
-    long Harvested, long Produced, long Exported, string StateHash, long Population, long Unemployed,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] long? PublicJobs=null);
+    long Harvested, long Produced, long Exported, string? StateHash, long Population, long Unemployed,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] long? PublicJobs=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] SampleHashStatus HashStatus = SampleHashStatus.Computed);
 public record LaborSample(long Tick, EmploymentView[] EmploymentGroups);
 
 /// <summary>Common adapter for console and future client. The core owns every game rule.</summary>
-public sealed partial class GameSession(SimulationEngine engine, string sessionId = "s1", Action? beforeStep = null)
+public sealed partial class GameSession(SimulationEngine engine, string sessionId = "s1", Action? beforeStep = null,
+    ResearchMode researchMode = ResearchMode.Scientific)
 {
+    public ResearchMode ResearchMode { get; } = Enum.IsDefined(researchMode) ? researchMode :
+        throw new ArgumentOutOfRangeException(nameof(researchMode));
+    public bool PerTickHashes => ResearchMode == ResearchMode.Scientific;
+    public string ModeId => PerTickHashes ? "scientific" : "fast";
+
     private readonly Dictionary<long, long> _sequences = [];
     private readonly List<RecordedCommand> _tape = [];
     private readonly List<TickSample> _samples = [];
     private readonly List<LaborSample> _laborSamples = [];
-    public SimulationEngine Engine { get; } = engine;
+    public SimulationEngine Engine { get; } = engine.ConfigureHashCache(researchMode == ResearchMode.Scientific);
     public SessionMeasurements? Measurements {get;set;}
     public string SessionId { get; } = sessionId;
     public long SessionEpoch { get; private set; } = 1;
@@ -72,7 +82,8 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
         if (result is not null && _samples.Count > 0 && _samples[^1].Tick == Engine.Tick)
         {
             CompleteSample();
-            var sample=_samples[^1] with {StateHash=Engine.ComputeStateHash()};
+            var sample = _samples[^1] with { StateHash = PerTickHashes ? Engine.ComputeStateHash() : null,
+                HashStatus = PerTickHashes ? SampleHashStatus.Computed : SampleHashStatus.SkippedFast };
             if(command.NotBeforeTick==Engine.Tick&&ActionPolicy.IsServiceDecision(command.Action.Kind))
             {
                 var state=Engine.Inspect();sample=sample with{
@@ -111,7 +122,9 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
             Engine.ResearchPayrollMinor,
             state.Accounts.Single(a => a.Kind == "Treasury").BalanceMinor,
             state.Flows.Sum(f => f.Harvested), state.Flows.Sum(f => f.Produced),
-            state.Flows.Sum(f => f.Exported), MeasuredStateHash(state), state.Population, state.Unemployed, Engine.ResearchPublicJobs));
+            state.Flows.Sum(f => f.Exported), PerTickHashes ? MeasuredStateHash(state) : null,
+            state.Population, state.Unemployed, Engine.ResearchPublicJobs,
+            PerTickHashes ? SampleHashStatus.Computed : SampleHashStatus.SkippedFast));
         _laborSamples.Add(new(state.Tick, state.EmploymentGroups));
         SampleControllers(state);
         StateSampled?.Invoke(state);
@@ -122,6 +135,13 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
             System.Diagnostics.Stopwatch.GetElapsedTime(coreStart,sampleStart).TotalMilliseconds,
             System.Diagnostics.Stopwatch.GetElapsedTime(sampleStart).TotalMilliseconds));
     }
+    // Хеш взят из фактической границы сохранения или финального экспорта.
+    internal void RecordBoundaryHash(string hash)
+    {
+        if (!PerTickHashes && Engine.TravelQuantum == 0 && _samples.Count > 0 && _samples[^1].Tick == Engine.Tick)
+            _samples[^1] = _samples[^1] with { StateHash = hash, HashStatus = SampleHashStatus.Computed };
+    }
+
     private string MeasuredStateHash(WorldView state)
     {
         var mark = Measurements?.Start() ?? default;

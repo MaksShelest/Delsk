@@ -51,7 +51,7 @@ internal sealed class InspectionCheckpoints
         try
         {
             if (args.Length != 7 || !long.TryParse(args[4], NumberStyles.None, CultureInfo.InvariantCulture, out long tick) ||
-                args[5].Length != 64 || File.Exists(args[6]) ||
+                (args[5].Length != 64 && args[5] != "fast") || File.Exists(args[6]) ||
                 new FileInfo(args[2]).Length > CheckpointStore.MaximumBytes || new FileInfo(args[3]).Length > 1024 * 1024)
                 throw new ArgumentException("Usage: --reconstruct-inspection CHECKPOINT COMMANDS MODIFICATIONS TICK EXPECTED_HASH NEW_CHECKPOINT");
             var session = CheckpointStore.Load(args[1]).Session;
@@ -66,9 +66,12 @@ internal sealed class InspectionCheckpoints
                                  ?? throw new CheckpointException("InvalidResearchPlayback")).Where(change => change.Tick <= tick).ToArray();
             session.PrepareInspectionPlayback(tape, modifications, tick);
             session.AdvanceTo(tick);
-            if (session.Engine.Tick != tick || session.Engine.ComputeStateHash() != args[5])
+            string digest = session.Engine.ComputeStateHash();
+            bool sparse = args[5] == "fast" && !session.PerTickHashes;
+            if (session.Engine.Tick != tick || (!sparse && digest != args[5]))
                 throw new CheckpointException("InspectionReplayHashMismatch");
             CheckpointStore.Save(session, args[6]);
+            if (sparse) Console.WriteLine(digest);
             return 0;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or

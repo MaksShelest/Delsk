@@ -215,6 +215,7 @@ internal sealed class RunProgress : IDisposable
         }
         var value = new
         {
+            ResearchMode = _session.ModeId, _session.PerTickHashes,
             WorkerLimit = _session.Engine.ValidationWorkers + (_session.PipelineHashes ? 1 : 0), _session.PipelineHashes, _session.IndexedHistory, _session.Engine.ParallelChecks,
             CpuSeconds = cpu, CpuLoad = load, CpuPeak = _peakCpu,
             CpuAverage = seconds > 0 ? (cpu - _initialCpu) / seconds : null, AllocatedBytes = GC.GetTotalAllocatedBytes(false),
