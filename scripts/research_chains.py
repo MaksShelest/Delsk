@@ -49,7 +49,7 @@ class Load:
 
 
 class Chains:
-    def __init__(self, profile, *, utilization=0.75, leg=12, shadow=2):
+    def __init__(self, profile, *, utilization=0.75, leg=12, shadow=2, cart=True):
         self.world = w = profile['world']
         rules = w['rules']
         self.industry = p = rules['industry']
@@ -65,7 +65,10 @@ class Chains:
         self.upgrades = content['modernizations']
         self.interval = rules['cityDemand']['periodTicks']
         self.wage = profile.get('npc', {}).get('baseWageMinor', w['logistics']['wageMinor'])
-        self.capacity = w['personalInventoryCapacity']
+        supply=rules.get('enterpriseSupply') or {}
+        with_cart=cart and supply.get('cartEnabled',False)
+        self.capacity=supply['cartCapacity'] if with_cart else w['personalInventoryCapacity']
+        self.cart=supply['cartPriceMinor'] if with_cart else 0
         self.hand = rules['handling']['personalVolumePerTick']
         self.products = defaultdict(list)
         self.next = defaultdict(list)
@@ -104,12 +107,18 @@ class Chains:
         return payroll, r['energyPerBatchMinor'], pack, wear
 
     def trip(self, quantity, item):
-        volume = quantity*self.volume[item]
-        return 2*ceil(volume/self.capacity)*self.leg, 2*ceil(volume/self.hand)
+        # Упаковки неделимы. Обработка округляется при каждой погрузке.
+        size=self.volume[item]
+        limit=self.capacity//size
+        if not limit:
+            raise ValueError(f'Товар {item} не помещается в грузовой инвентарь')
+        trips,tail=divmod(quantity,limit)
+        work=trips*ceil(limit*size/self.hand)+ceil(tail*size/self.hand)
+        return 2*(trips+bool(tail))*self.leg, 2*work
 
     def source(self, item, q, mode, seen=()):
         """Сопоставляем альтернативы серийного выпуска. Дробные партии только в средней смете."""
-        if item in seen or item not in self.volume:
+        if item in seen or item not in self.volume or self.volume[item]>self.capacity:
             return None
         choices = []
         time = sum(self.trip(q, item))
@@ -159,7 +168,7 @@ class Chains:
             stages = plant['levels'][:level['level']]
             opening = self.invest(stages)
             machinery = self.invest([x for x in self.upgrades if x['version']<=version['version']])
-            fixed = opening + machinery + self.world['plotPriceMinor']*len(level.get('footprint', plant['footprint']))
+            fixed = opening + machinery + self.cart + self.world['plotPriceMinor']*len(level.get('footprint', plant['footprint']))
             pay, energy, pack, wear = self.operations(r)
             item, q = r['outputItem'], r['outputQuantity']
             k = tier(item)
@@ -171,6 +180,8 @@ class Chains:
                 process = pay+energy+pack+wear+material
                 busy = r['fullStaffTicks']+sum(x.machine for x in parts)
                 for channel, price, rate in self.channels(item):
+                    if channel!='reuse' and self.volume[item]>self.capacity:
+                        continue
                     route, handling = self.trip(q, item) if channel != 'reuse' else (0, 0)
                     owner = sum(x.owner for x in parts)+route+handling
                     duration = max(busy/self.u, owner)
@@ -184,14 +195,14 @@ class Chains:
                     sales = (observed or {}).get((item, channel), 0)
                     sold = min(sales, 1000*q/duration)
                     gain = margin*sold/q
-                    variable = (process + (owner-route)*self.shadow)/q
-                    spread = price*(100-rate)/100-variable
-                    minimum = next((n for n in range(1, q+1)
-                                    if n*spread>self.trip(n,item)[0]*self.shadow), None) if spread>0 else None
-                    reuse = channel == 'reuse'
+                    variable=(process+(owner-route-handling)*self.shadow)/q
+                    reuse=channel=='reuse'
+                    minimum=None if reuse else next((n for n in range(1,q+1)
+                        if n*price-n*price*rate//100>n*variable+sum(self.trip(n,item))*self.shadow),None)
                     yield dict(recipe=r['id'], item=item, industry=plant['id'], tier=k, version=version['version'],
                                level=level['level'], technology=version['technologyLevel'], capacity=level['outputCapacity'],
-                               slots=level['workshopSlots'], opening=opening, equipment=machinery, fixed=fixed, supply=mode,
+                               slots=level['workshopSlots'], opening=opening, equipment=machinery, cart=self.cart,
+                               carry=self.capacity, fixed=fixed, supply=mode,
                                inputs='+'.join(f"{i['quantity']} {i['itemId']}" for i in r['inputs']),
                                path='+'.join(x.route for x in parts), inputCost=round(material,2),
                                foregone=round(sum(x.alternative for x in parts),2), payroll=pay, energy=energy,
@@ -211,15 +222,23 @@ class Chains:
                                avoidedPurchase=round(gross-cost,2) if reuse else None)
 
 
-def generate(profile, sales, target):
+def generate(profile, sales, target, *, prefix='market-13-fast-', seeds=(42,100,101), ticks=6000):
+    target=Path(target)
+    target.mkdir(exist_ok=True,parents=True)
     observed = Counter()
-    channels = dict(DeliveryReceived='direct', ShopRevenue='shop', CapitalSaleSettled='export', ResidentPurchase='resident')
+    channels = dict(DeliveryReceived='direct', PurchaseCollected='direct', ShopRevenue='shop', CapitalSaleSettled='export', ResidentPurchase='resident')
     with open(sales) as f:
         for x in csv.DictReader(f):
-            if x['run'] in {f'market-13-fast-{s}' for s in (42,100,101)} and x['channel'] in channels:
-                observed[x['item'],channels[x['channel']]] += int(x['units'])/18
-    model = Chains(json.loads(Path(profile).read_text()))
-    rows = list(model.rows(observed))
+            if x['run'] in {f'{prefix}{s}' for s in seeds} and x['channel'] in channels:
+                observed[x['item'],channels[x['channel']]] += int(x['units'])*1000/(ticks*len(seeds))
+    data=json.loads(Path(profile).read_text())
+    model=Chains(data)
+    rows=list(model.rows(observed))
+    manual={x['recipe']:x for x in Chains(data,cart=False).rows(observed)
+            if x['channel']=='export' and x['supply']=='local'}
+    write(target/'delivery.csv',(dict(recipe=x['recipe'],units=x['units'],handPct=manual.get(x['recipe'],{}).get('fullPct'),
+        handTicks=manual.get(x['recipe'],{}).get('owner'),cartTicks=x['owner'],cartPct=x['fullPct'],fixed=x['fixed'],
+        exportPayback=x['paybackFloor']) for x in rows if x['channel']=='export' and x['supply']=='local'))
     write(target/'standard.csv', (x for x in rows if x['channel']=='direct' and x['supply']=='local'))
     write(target/'paths.csv', (dict(recipe=x['recipe'],source=x['supply'],path=x['path'],unit=x['unit'],
                                      full=x['full'],foregone=x['foregone'],owner=x['owner'],exportPct=x['fullPct'],

@@ -49,5 +49,18 @@ class ChainTests(unittest.TestCase):
         self.assertIsNone(m.source('part',2,'capital'))
         self.assertIsNone(m.source('missing',1,'local'))
 
+    def test_indivisible_goods_and_multiple_loads(self):
+        m=self.model
+        m.volume['part']=12
+        self.assertEqual((48,8),m.trip(2,'part'))
+        m.volume['part']=24
+        self.assertIsNone(m.source('part',1,'local'))
+        self.assertFalse(any(x['item']=='part' and x['channel']=='export' for x in m.rows()))
+        m.world['rules']['enterpriseSupply']=dict(cartEnabled=True,cartPriceMinor=9,cartCapacity=50)
+        cart=Chains(dict(world=m.world))
+        self.assertEqual(9,cart.cart)
+        self.assertEqual(50,cart.capacity)
+        self.assertTrue(all(x['fixed']==119 for x in cart.rows()))
+
     def test_no_demand_no_payback(self):
         self.assertTrue(all(x['paybackFloor'] is None for x in self.model.rows()))
