@@ -65,6 +65,11 @@ def short_series(page,root,worlds,mode):
         assert len(rows)==15 and sum(int(r['paidMinor']) for r in rows)==model['income']['spent']
         assert {'entrepreneurs.csv','consumer-signals.csv','city-balance.csv'}<=set(z.namelist())
         assert not json.loads(z.read('manifest.json'))['incomplete'],z.read('diagnostics.json')[:800]
+        if plan['economy']=='real-economy-v1-14':
+            assert {'consumer-orders.csv','production-chains.csv','market-decisions.csv'}<=set(z.namelist())
+            assert len(z.namelist())==len(set(z.namelist()))
+            assert model['settings']['policy']['businessTax']==1
+            assert model['audit']['orders'] and len(model['audit']['chains'])>=102
     print('Проверены',mode,worlds,'× 240',flush=True)
 
 
@@ -92,7 +97,20 @@ def main():
                 import_plan(page,root,ROOT/'docs/research/e6-7-6/plans'/(name+'.json'))
             expect(page.locator('#launch-actual')).to_contain_text('B2B 1%')
             expect(page.locator('#launch-actual')).to_contain_text('20 / 25 / 50 / 75 / 100')
-            page.locator('#forecast-horizon').evaluate("e=>{e.value=6;e.dispatchEvent(new Event('input',{bubbles:true}))}")
+            for query,key,value in [('Налог B2B','balance:rules.industry.city.businessTax',5),
+                                    ('Основное питание','balance:rules.industry.city.consumer.windows.staples',10),
+                                    ('Горизонт V9','id:forecast-horizon',6)]:
+                page.click('#quick-add')
+                page.fill('#quick-search',query)
+                page.locator('#quick-list button').filter(has_text=query).first.click()
+                page.locator(f'[data-quick="{key}"] input').fill(str(value))
+            assert page.locator('[data-quick]').count()==3
+            changed=page.evaluate('buildCityPlan()')
+            assert changed['design']['economy']['rules.industry.city.businessTax']==5
+            assert changed['design']['economy']['rules.industry.city.consumer.windows.staples']==10
+            assert changed['movementSpeedMultiplier']==1
+            expect(page.locator('#launch-actual')).to_contain_text('B2B 5%')
+            expect(page.locator('#launch-actual')).to_contain_text('10 / 25 / 50 / 75 / 100')
             assert page.evaluate('buildCityPlan().commerce.forecast.horizonPeriods')==6
             expect(page.locator('#launch-actual')).to_contain_text('прогноз V9 6')
             print('Проверены A–F E6.7.6 без запуска',flush=True)
@@ -108,9 +126,13 @@ def main():
                 assert page.evaluate('buildCityPlan().researchMode')=='fast'
                 page.check('[name=city-research-mode][value=scientific]')
                 short_series(page,root,1,'scientific')
+                page.click('nav [data-page=new]')
+                page.click('[data-city-form]')
+                import_plan(page,root,ROOT/'docs/research/e6-7-6/plans/D.json')
+                short_series(page,root,1,'fast')
         if args.live:
             with serve(root,page) as (lab,_):
-                assert sorted(s['plan']['researchMode'] for s in lab.series)==['fast','scientific']
+                assert sorted(s['plan']['researchMode'] for s in lab.series)==['fast','fast','scientific']
                 assert all(j['researchMode']==s['plan']['researchMode'] for s in lab.series for j in s['jobs'])
         browser.close()
         assert not errors,errors
