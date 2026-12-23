@@ -51,7 +51,7 @@ def household_market(history,receipts):
         demand=row['demand']
         local,foreign=row['localUnits'],row['importUnits']
         unmet=row['noMoney']+row['tooDear']+row['noStock']
-        if local+foreign+unmet!=demand:
+        if local+foreign+unmet+row.get('pending',0)!=demand:
             raise ValueError('Не сходятся покупки и потребность')
         yield dict(**row,unmet=unmet,paidMinor=row['localMinor']+row['importMinor'],
                    meanLocal=ratio(row['localMinor'],local),meanImport=ratio(row['importMinor'],foreign),

@@ -10,10 +10,14 @@ public static class RealEconomyV114
     {
         var baseline = RealEconomyV113.Create(control);
         var world = baseline.World;
+        var industry = world.Rules.Industry!;
+        var city = industry.City!;
+        var consumer = city.Consumer! with { Windows = new() };
+        var policy = industry with { City = city with { Consumer = consumer } };
         var profile = VNextLabEconomyProfile.ResolveCustom(baseline with
         {
             Id = ProfileId, VNext = null,
-            World = world with { Recipes = [..world.Recipes.Select(Balance)] }
+            World = world with { Rules = world.Rules with { Industry = policy }, Recipes = [..world.Recipes.Select(Balance)] }
         });
         return profile with { VNext = baseline.VNext! with
         {

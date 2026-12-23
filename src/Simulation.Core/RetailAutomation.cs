@@ -106,6 +106,7 @@ public sealed partial class SimulationEngine
                 int change = volume == 0 ? 1 : volume * 3 > inv.Capacity * 2 ? -1 : 0;
                 long price = Math.Clamp(s.Price + change * Math.Max(1,s.Price / 20),s.Pricing!.Minimum,s.Pricing.Maximum);
                 _shelves[(s.Shop,s.Item)] = s with { Price = price };
+                _consumerShelfChanged = true;
             }
         }
         if(_town!=null){ShopForCity(_town);return;}

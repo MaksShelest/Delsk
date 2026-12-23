@@ -8,6 +8,9 @@ namespace Simulation.Core;
 public sealed record HouseholdGood(string Item, int UnitsPerHundred, int Interval = 1);
 public sealed record ConsumerRules(ImmutableArray<HouseholdGood> Basket, int WindowPeriods, bool Imports = true)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public OrderWindows? Windows { get; init; }
+
     internal static readonly (string Item, int Category)[] Items =
         [.. LivingCityRules.Goods.Select(x => (x.Item, x.Category)), ("milk", 1)];
 
@@ -32,7 +35,8 @@ public sealed record ConsumerRules(ImmutableArray<HouseholdGood> Basket, int Win
 public sealed record ConsumerFlow(string Item, long Demand = 0, long DemandMinor = 0,
     long LocalUnits = 0, long LocalMinor = 0, long LocalDeals = 0,
     long ImportUnits = 0, long ImportMinor = 0, long ImportDeals = 0,
-    long NoLocalStock = 0, long LocalTooDear = 0, long NoStock = 0, long TooDear = 0, long NoMoney = 0)
+    long NoLocalStock = 0, long LocalTooDear = 0, long NoStock = 0, long TooDear = 0, long NoMoney = 0,
+    [property:JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] long Pending = 0)
 {
     [JsonIgnore] public long Unmet => checked(NoStock + TooDear + NoMoney);
     internal ConsumerFlow Add(ConsumerFlow b)
@@ -44,12 +48,12 @@ public sealed record ConsumerFlow(string Item, long Demand = 0, long DemandMinor
                 LocalUnits + b.LocalUnits, LocalMinor + b.LocalMinor, LocalDeals + b.LocalDeals,
                 ImportUnits + b.ImportUnits, ImportMinor + b.ImportMinor, ImportDeals + b.ImportDeals,
                 NoLocalStock + b.NoLocalStock, LocalTooDear + b.LocalTooDear,
-                NoStock + b.NoStock, TooDear + b.TooDear, NoMoney + b.NoMoney);
+                NoStock + b.NoStock, TooDear + b.TooDear, NoMoney + b.NoMoney, Pending + b.Pending);
         }
     }
 
     internal bool Balanced() =>
-        Demand == checked(LocalUnits + ImportUnits + Unmet) &&
+        Pending >= 0 && Demand == checked(LocalUnits + ImportUnits + Unmet + Pending) &&
         Demand >= 0 && DemandMinor >= 0 && LocalUnits >= 0 && LocalDeals >= 0 && LocalDeals <= LocalUnits &&
         LocalMinor >= LocalUnits && (LocalUnits == 0) == (LocalMinor == 0) && (LocalUnits == 0) == (LocalDeals == 0) &&
         ImportUnits >= 0 && ImportDeals >= 0 && ImportDeals <= ImportUnits && ImportMinor >= ImportUnits &&
@@ -61,6 +65,9 @@ public sealed record ConsumerFlow(string Item, long Demand = 0, long DemandMinor
 public sealed record ConsumerPeriod(long Tick, ImmutableArray<ConsumerFlow> Items, ImmutableArray<long?> LocalAsks);
 public sealed record ConsumerHistory(ImmutableArray<ConsumerFlow> Totals, ImmutableArray<ConsumerPeriod> Recent)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ImmutableArray<ConsumerOrder> Active { get; init; }
+
     internal static ConsumerHistory Empty(ConsumerRules rules) =>
         new([..rules.Basket.Select(x => new ConsumerFlow(x.Item))], []);
     [JsonIgnore] public long Imported => Totals.Sum(x => x.ImportUnits);

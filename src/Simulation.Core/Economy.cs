@@ -137,11 +137,16 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
         }
     }
 
+    internal Action<long>? StockChanged { get; set; }
     internal void Commit(EconomyTransaction tx)
     {
         // All arithmetic, resource checks and ledger creation have already succeeded.
         foreach (var pair in tx.AccountChanges) Accounts[pair.Key] = pair.Value;
-        foreach (var pair in tx.InventoryChanges) Inventories[pair.Key] = pair.Value;
+        foreach (var pair in tx.InventoryChanges)
+        {
+            Inventories[pair.Key] = pair.Value;
+            StockChanged?.Invoke(pair.Key);
+        }
         ExternalIn = tx.ExternalInAfter;
         ExternalOut = tx.ExternalOutAfter;
         AppendLedger(tx.LedgerChanges);

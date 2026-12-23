@@ -6,6 +6,7 @@ public sealed partial class SimulationEngine
     {
         var a = town.Living!;
         long period = Tick / limits.PeriodTicks;
+        List<ConsumerOrder> active = [];
         var rows = new ConsumerFlow[market.Basket.Length];
         var asks = new long?[rows.Length];
         var shelves = SortedShelves().Where(s => s.Open).ToLookup(s => s.Item);
@@ -74,6 +75,15 @@ public sealed partial class SimulationEngine
 
                 long lack = Math.Max(0, left - offers.Sum(o => Math.Min(left, o.Left)));
                 long costly = Math.Min(lack, expensive);
+                int wait = market.Windows?.For(good.Item) ?? 0;
+                if (left > 0 && wait > 0)
+                {
+                    // Бронь распределяем после всех немедленных местных покупок.
+                    rows[i] = new(good.Item, need, checked(need * basis), local, cost, deals,
+                        NoLocalStock: lack-costly, LocalTooDear: costly, Pending: left);
+                    active.Add(new(_nextId++, i, good.Item, left, left, 0, localLimit, Tick, Tick+wait));
+                    continue;
+                }
                 long imported = 0, paid = 0;
                 if (left > 0 && import is { } priceAtDoor && priceAtDoor <= ceiling)
                 {
@@ -97,10 +107,12 @@ public sealed partial class SimulationEngine
                     imported > 0 ? 1 : 0, lack - costly, costly, absent, dear, money);
             }
         }
+        var open = FundOrders(town, rows, active);
         var state = town.Consumers!;
         var current = new ConsumerPeriod(Tick, [..rows], [..asks]);
         town.Consumers = new([..state.Totals.Zip(rows, (a,b) => a.Add(b))],
-            [..state.Recent.Append(current).TakeLast(market.WindowPeriods)]);
+            [..state.Recent.Append(current).TakeLast(market.WindowPeriods)]) { Active = open };
+        WatchConsumerShelves(open);
         PublishConsumption(town.Consumers);
     }
 
@@ -134,6 +146,7 @@ public sealed partial class SimulationEngine
             state.Totals.Sum(f => f.Unmet) != a.Misses.Sum() || state.Totals.Any(f => !f.Balanced()))
             throw new InvalidOperationException("Unbalanced consumer history");
         if (!restoring) return;
+        RestoreOrders(town, state, rules);
         long interval = EconomyRules.CityDemand!.PeriodTicks;
         long through = Tick / interval * interval;
         if (state.Recent.Length != Math.Min(rules.WindowPeriods, Tick / interval))
@@ -156,7 +169,7 @@ public sealed partial class SimulationEngine
                 imports.Length != row.ImportDeals || imports.Sum(e => e.AmountMinor) != row.ImportMinor ||
                 imports.Sum(e => e.Quantity) != row.ImportUnits || local.Length != row.LocalDeals ||
                 local.Sum(e => e.AmountMinor) != row.LocalMinor || local.Sum(e => e.Quantity) != row.LocalUnits ||
-                imports.Any(e => e.Quantity <= 0 || e.Tick % interval != 0 ||
+                imports.Any(e => e.Quantity <= 0 || e.Tick % interval != (rules.Windows?.For(row.Item) ?? 0) % interval ||
                     e.AmountMinor != checked(ConsumerImportPrice(row.Item, e.Tick) * e.Quantity)))
                 throw new CheckpointException("InvalidConsumerReceipts");
         }

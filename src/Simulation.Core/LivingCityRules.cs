@@ -10,6 +10,7 @@ public sealed record LivingCityRules(int EnterpriseTax=5,int IncomeTax=5,int Foo
     internal void Validate(IndustrialRules p,CityDemandRules? d)
     {
         Consumer?.Validate();
+        Consumer?.Windows?.Validate(d?.PeriodTicks ?? 0);
         if(p.SalesTax!=0 || p.Bread+p.Dairy+p.Pastry!=100 ||
            new[]{EnterpriseTax,IncomeTax,Food,Household,Health,Repair,Other,Substitution}.Any(x=>x is <0 or >100) ||
            Food+Household+Health+Repair+Other!=d?.WagePercent || d.WagePercent==0 ||
