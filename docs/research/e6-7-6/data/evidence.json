@@ -30,7 +30,11 @@
       "rejected": 17,
       "ticks": 6000,
       "build": "first",
-      "sameAs675": true
+      "sameAs675": true,
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-13",
+      "profileHash": "8b19bfdda273f22bc7c6762987ab9271e6708483bc0dbf055a864ed9c08efc09",
+      "samples": 202
     },
     "first-A-100": {
       "world": "41afb53d64513d6c67e88050de66a43fb56e64695217310cf56550dfa504628b",
@@ -39,7 +43,11 @@
       "rejected": 32,
       "ticks": 6000,
       "build": "first",
-      "sameAs675": true
+      "sameAs675": true,
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-13",
+      "profileHash": "8b19bfdda273f22bc7c6762987ab9271e6708483bc0dbf055a864ed9c08efc09",
+      "samples": 202
     },
     "first-A-101": {
       "world": "a8e1b1e9fff3e7e1205123d66780e22773bda17881c7f8a2eb247da239ec6a39",
@@ -48,7 +56,11 @@
       "rejected": 26,
       "ticks": 6000,
       "build": "first",
-      "sameAs675": true
+      "sameAs675": true,
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-13",
+      "profileHash": "8b19bfdda273f22bc7c6762987ab9271e6708483bc0dbf055a864ed9c08efc09",
+      "samples": 202
     },
     "first-B-42": {
       "world": "87fed8def55b32b927f61b888958e06b28e7c841567673b0ccc66db161e4c064",
@@ -56,7 +68,11 @@
       "turns": 6546,
       "rejected": 24,
       "ticks": 6000,
-      "build": "first"
+      "build": "first",
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-14",
+      "profileHash": "9347427190e967680b671818381b37c35bb6706c7a69faa5d5cffae92e1516a3",
+      "samples": 202
     },
     "first-B-100": {
       "world": "c5cb0152889f2dcfc2b620efef9a3031460a2bba0e7199919b22c26bb3ea88e3",
@@ -64,7 +80,11 @@
       "turns": 6446,
       "rejected": 23,
       "ticks": 6000,
-      "build": "first"
+      "build": "first",
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-14",
+      "profileHash": "9347427190e967680b671818381b37c35bb6706c7a69faa5d5cffae92e1516a3",
+      "samples": 202
     },
     "first-B-101": {
       "world": "9bbcb8f1069e3ab1698a2c9a1721f66bc1022a7e2b2241c8458707fae5abf8a5",
@@ -72,7 +92,11 @@
       "turns": 6568,
       "rejected": 27,
       "ticks": 6000,
-      "build": "first"
+      "build": "first",
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-14",
+      "profileHash": "9347427190e967680b671818381b37c35bb6706c7a69faa5d5cffae92e1516a3",
+      "samples": 202
     },
     "run-C-42": {
       "world": "fb00cbdc03cf7e17ffc1ab1b0d071e5b24a4e88eee8e5ee0cff8a7f29b07ad9a",
@@ -80,7 +104,11 @@
       "turns": 7135,
       "rejected": 25,
       "ticks": 6000,
-      "build": "run"
+      "build": "run",
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-13",
+      "profileHash": "8b19bfdda273f22bc7c6762987ab9271e6708483bc0dbf055a864ed9c08efc09",
+      "samples": 202
     },
     "run-C-100": {
       "world": "e9bb6564a0fa884f82cc069a03aef73a81378a63b58cdee71137eee7c83701e1",
@@ -88,7 +116,11 @@
       "turns": 6939,
       "rejected": 39,
       "ticks": 6000,
-      "build": "run"
+      "build": "run",
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-13",
+      "profileHash": "8b19bfdda273f22bc7c6762987ab9271e6708483bc0dbf055a864ed9c08efc09",
+      "samples": 202
     },
     "run-C-101": {
       "world": "aa6fc0b0062c5f437b2ab0c8e339baab9785784491524d6fb7e13b646c605fc4",
@@ -96,7 +128,11 @@
       "turns": 7274,
       "rejected": 24,
       "ticks": 6000,
-      "build": "run"
+      "build": "run",
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-13",
+      "profileHash": "8b19bfdda273f22bc7c6762987ab9271e6708483bc0dbf055a864ed9c08efc09",
+      "samples": 202
     },
     "run-D-42": {
       "world": "7a9a3b38b82a40ce885e328528be018397bba85f40a358cb7e76fddcbb6ffa57",
@@ -104,7 +140,11 @@
       "turns": 6938,
       "rejected": 33,
       "ticks": 6000,
-      "build": "run"
+      "build": "run",
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-14",
+      "profileHash": "9347427190e967680b671818381b37c35bb6706c7a69faa5d5cffae92e1516a3",
+      "samples": 202
     },
     "run-D-100": {
       "world": "6a1052f092ef504b991a6f4f38c77c0f72391c273a944bb2b26c55a074510723",
@@ -112,7 +152,11 @@
       "turns": 7095,
       "rejected": 41,
       "ticks": 6000,
-      "build": "run"
+      "build": "run",
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-14",
+      "profileHash": "9347427190e967680b671818381b37c35bb6706c7a69faa5d5cffae92e1516a3",
+      "samples": 202
     },
     "run-D-101": {
       "world": "0c59acd293c4d2c94924235e53ec976bfa94631efcc3e0fca10b752be2c14806",
@@ -120,7 +164,11 @@
       "turns": 7014,
       "rejected": 39,
       "ticks": 6000,
-      "build": "run"
+      "build": "run",
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-14",
+      "profileHash": "9347427190e967680b671818381b37c35bb6706c7a69faa5d5cffae92e1516a3",
+      "samples": 202
     },
     "run-D-42-tax0": {
       "world": "d046c70f51848309395c3de64974dfe2355f1f626f7eae918be3f0e0df33de95",
@@ -128,7 +176,11 @@
       "turns": 6931,
       "rejected": 37,
       "ticks": 6000,
-      "build": "run"
+      "build": "run",
+      "runtime": "10.0.12",
+      "profile": "vnext-lab-custom-1",
+      "profileHash": "68c640dac0d211a34be34fd0bb3ca793d5f15c2a2d82e29766e7821f27f1b56d",
+      "samples": 202
     },
     "run-D-42-tax5": {
       "world": "481e4e9690d206a6d3c4f51fbcbb6ce87179de7d631fdd4c6b8cfc90281e9aa2",
@@ -136,7 +188,11 @@
       "turns": 7029,
       "rejected": 30,
       "ticks": 6000,
-      "build": "run"
+      "build": "run",
+      "runtime": "10.0.12",
+      "profile": "vnext-lab-custom-1",
+      "profileHash": "8e82bd25b835354d521b2512dbbac57f1fe1a7f1a730d9915a811a33eb1d45b8",
+      "samples": 202
     },
     "run-D-42-now": {
       "world": "2331b688093f7bb7513634ca008f9bb8a456daa030566c10bbca9b905aacb751",
@@ -144,7 +200,11 @@
       "turns": 6874,
       "rejected": 33,
       "ticks": 6000,
-      "build": "run"
+      "build": "run",
+      "runtime": "10.0.12",
+      "profile": "vnext-lab-custom-1",
+      "profileHash": "925070e0a293b9083ddd6c0859b19ffd77cad0f7316be06317f323497319616c",
+      "samples": 202
     },
     "run-D-42-short": {
       "world": "a5a37f25fc44e8f6ad0a507c9670c279a4b6a22135cf7b6438f5c4aa10e1a11f",
@@ -152,7 +212,11 @@
       "turns": 6950,
       "rejected": 27,
       "ticks": 6000,
-      "build": "run"
+      "build": "run",
+      "runtime": "10.0.12",
+      "profile": "vnext-lab-custom-1",
+      "profileHash": "76deea52d418a5acbbb208adc41080c6611c27c3fd08aaa8b2dc4a70758ea21b",
+      "samples": 202
     },
     "run-D-42-cap": {
       "world": "a74c9b3c2055a90f29c60189a8ab039f1c83bfd442ebbe4a01488a069673505d",
@@ -160,7 +224,11 @@
       "turns": 6970,
       "rejected": 24,
       "ticks": 6000,
-      "build": "run"
+      "build": "run",
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-14",
+      "profileHash": "9347427190e967680b671818381b37c35bb6706c7a69faa5d5cffae92e1516a3",
+      "samples": 202
     },
     "run-D-42-110": {
       "world": "ccd4aee6d55d9795c3f7189254fb034d56eef6ace660e63709b80077330a6f59",
@@ -168,7 +236,11 @@
       "turns": 7431,
       "rejected": 41,
       "ticks": 6000,
-      "build": "run"
+      "build": "run",
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-14",
+      "profileHash": "9347427190e967680b671818381b37c35bb6706c7a69faa5d5cffae92e1516a3",
+      "samples": 202
     },
     "run-D-42-science": {
       "world": "7a9a3b38b82a40ce885e328528be018397bba85f40a358cb7e76fddcbb6ffa57",
@@ -176,7 +248,11 @@
       "turns": 6938,
       "rejected": 33,
       "ticks": 6000,
-      "build": "run"
+      "build": "run",
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-14",
+      "profileHash": "9347427190e967680b671818381b37c35bb6706c7a69faa5d5cffae92e1516a3",
+      "samples": 202
     },
     "proto-D-42": {
       "world": "626354ef7f0ecbebe03ff615cb90e10bf3561f203951abef246171659e069b05",
@@ -184,7 +260,11 @@
       "turns": 6253,
       "rejected": 23,
       "ticks": 6000,
-      "build": "proto"
+      "build": "proto",
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-14",
+      "profileHash": "9347427190e967680b671818381b37c35bb6706c7a69faa5d5cffae92e1516a3",
+      "samples": 202
     },
     "proto-C-42": {
       "world": "522887c3b2db8750de3a9b3b1282e6677fc92221ab853648363e449ffcc8f83a",
@@ -192,7 +272,11 @@
       "turns": 6747,
       "rejected": 17,
       "ticks": 6000,
-      "build": "proto"
+      "build": "proto",
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-13",
+      "profileHash": "8b19bfdda273f22bc7c6762987ab9271e6708483bc0dbf055a864ed9c08efc09",
+      "samples": 202
     },
     "run-D-42-resume": {
       "world": "7a9a3b38b82a40ce885e328528be018397bba85f40a358cb7e76fddcbb6ffa57",
@@ -200,7 +284,11 @@
       "turns": 6938,
       "rejected": 33,
       "ticks": 1000,
-      "build": "run"
+      "build": "run",
+      "runtime": "10.0.12",
+      "profile": "real-economy-v1-14",
+      "profileHash": "9347427190e967680b671818381b37c35bb6706c7a69faa5d5cffae92e1516a3",
+      "samples": 35
     }
   },
   "ticks": 127000,

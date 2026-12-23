@@ -583,7 +583,13 @@ window.designLab=(()=>{
   $('design-error').textContent=error||$('design-error').dataset.runner||'';
   if(error)$('start-city').disabled=$('queue-city').disabled=true;
  }
- async function open(){
+ // При смене профиля импорт должен дождаться той же загрузки, что и форма.
+ let ready=Promise.resolve();
+ function open(){
+  ready=loadDesign();
+  return ready;
+ }
+ async function loadDesign(){
   opened=true;
   while(actors.length<10)actors.push(fresh(actors.length));
   const requested=profile();selected=Math.min(selected,count()-1);
@@ -709,5 +715,5 @@ window.designLab=(()=>{
   const terms=['staples','fresh','household','building','durable'].map(k=>get('consumer.windows.'+k));
   return ' · B2B '+get('businessTax')+'% · сроки заявок '+terms.join(' / ')+' тиков';
  }
- return {marketSummary,quickFields,open,restore,apply,summary,details,runs,contrast,title,loadBalance:p=>use('balance',p.value,p.name)};
+ return {marketSummary,quickFields,open,get ready(){return ready;},restore,apply,summary,details,runs,contrast,title,loadBalance:p=>use('balance',p.value,p.name)};
 })();

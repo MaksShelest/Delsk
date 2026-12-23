@@ -1910,6 +1910,7 @@ $('city-import').addEventListener('change',async e=>{
  const file=e.target.files[0];
  if(!file)return;
  const status=$('city-import-status');
+ status.textContent='Чтение плана…';
  const error='Расширенный план можно открыть в разделе «Расширенные настройки, серии и JSON».';
  let previous;
  try{
@@ -1918,6 +1919,8 @@ $('city-import').addEventListener('change',async e=>{
   if(plan?.version!==1||plan.mode!=='algorithmic'||!plan.ordinaryNpcCount||plan.modelData)throw Error(error);
   if(plan.movementSpeedMultiplier!=null&&![.9,.95,1,1.05,1.1,1.15,1.2].includes(plan.movementSpeedMultiplier))
    throw Error('Недопустимый коэффициент движения.');
+  // Снимок для возврата нельзя строить по каталогу предыдущего профиля.
+  await window.designLab.ready;
   previous=buildCityPlan();
   if(!setCityForm(plan))throw Error(error);
   await window.designLab.open();
@@ -1927,7 +1930,7 @@ $('city-import').addEventListener('change',async e=>{
   if(!same({...plan,researchMode:readMode(plan),id:actual.id},actual))throw Error(error);
   status.textContent='Загружен '+file.name+'. Проверьте параметры перед запуском.';
  }catch(err){
-  if(previous)setCityForm(previous);
+  if(previous&&setCityForm(previous))await window.designLab.open();
   status.textContent=err.message;
  }finally{e.target.value='';}
 });
