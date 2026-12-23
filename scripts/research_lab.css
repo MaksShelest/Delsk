@@ -303,3 +303,30 @@ main>header{height:auto;min-height:64px;padding-block:10px;flex-wrap:wrap;backgr
 .talk small{opacity:.82}
 .talk pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:28rem;overflow:auto}
 @media(max-width:600px){.talk-line{grid-template-columns:auto 1fr}.talk-line span{grid-column:1/-1}}
+
+/* E6.7.4 */
+#quick {padding:12px 18px;margin:12px 0}
+#quick .section-title {margin:0;align-items:center}
+#quick-count {margin-left:8px;color:var(--muted)}
+#quick-rows {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,276px),1fr));gap:12px}
+.quick-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;margin-top:8px}
+.quick-row>.quick-link {grid-column:1/-1;color:var(--accent);text-align:left;text-decoration:underline;text-underline-offset:3px;white-space:normal;padding:0}
+.quick-row>small {grid-column:1/-1;min-height:1em}
+.quick-row input,.quick-row select {min-width:0;max-width:100%}
+.quick-tools button {padding:6px 9px;margin-left:3px}
+.pin-button,.quick-link {background:transparent;border:0}
+.pin-button {cursor:pointer;display:inline-flex;padding:4px;line-height:0;vertical-align:middle;color:var(--muted);fill:none;align-self:start;justify-self:start}
+.pin-button[aria-pressed=true] {fill:var(--accent);color:var(--accent)}
+label:has(>.pin-button),.setting>div:has(>.pin-button) {position:relative;padding-right:25px}
+label>.pin-button,.setting>div>.pin-button {position:absolute;right:0;top:0}
+#quick-dialog {border:1px solid var(--line);border-radius:14px;width:min(520px,94vw);background:var(--surface);color:var(--text);padding:20px}
+#quick-dialog::backdrop {background:#0b0c10bb}
+#quick-list {max-height:52vh;overflow:auto;margin-top:12px}
+#quick-list button {display:block;text-align:left;width:100%;margin-bottom:4px}
+#quick-list h3 {color:var(--accent);font-size:13px;margin:14px 0 6px}
+#quick-search {width:100%}
+#launch-actual {padding:10px 12px;border-left:3px solid var(--accent);background:#d4b4830b;margin:10px 0}
+#launch-actual .edited,.quick-row.edited .quick-link {color:#ffd892}
+#quick-error,.quick-row .issue {color:var(--bad)}
+#warehouse-path {overflow-wrap:anywhere;user-select:all}
+#export-jobs p {margin:7px 0;font-variant-numeric:tabular-nums}

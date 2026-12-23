@@ -32,6 +32,14 @@
 <button type="button" data-science-form disabled><strong>Сравнение условий</strong><span>Группы с общими seed и одним изменяемым фактором.</span></button>
 <button type="button" data-page="hiring"><strong>Интеллект агентов</strong><span>Как агент выявляет заданное правило найма и пересматривает гипотезу.</span></button>
 </div>
+<section id="quick" class="panel" hidden>
+<div class="section-title"><strong>Быстрые настройки <small id="quick-count"></small></strong>
+<button id="quick-add" class="quiet">＋ Добавить</button></div>
+<div id="quick-rows"></div><small id="quick-error" role="status"></small>
+<dialog id="quick-dialog" aria-labelledby="quick-heading">
+<div class="section-title"><strong id="quick-heading">Выбрать параметр</strong><button id="quick-close" aria-label="Закрыть">×</button></div>
+<input type="search" id="quick-search" placeholder="Поиск по названию или разделу" aria-label="Поиск настройки">
+<div id="quick-list"></div></dialog></section>
 <div class="creation-grid" id="city-form" hidden>
 <div class="panel city-setup"><button class="quiet" style="float:right" id="city-back">К выбору опыта</button><h2 tabindex="-1" id="city-heading">Экономика города</h2>
 <div class="design-tools"><button class="quiet" type="button" id="city-reset">Сбросить параметры нового исследования</button><button id="expand-city">Раскрыть всё</button><button id="fold-city">Свернуть всё</button></div>
@@ -143,6 +151,7 @@
 <div class="panel city-review" aria-labelledby="city-review-title">
 <h2 id="city-review-title">Перед запуском</h2>
 <p id="applied-plan" hidden></p>
+<div id="launch-actual" role="status"></div>
 <div id="city-summary" aria-live="polite"></div>
 <div id="world-count"></div>
 <details id="machine-plan"><summary>Ресурсы компьютера</summary><div id="machine-estimate"></div>
@@ -178,16 +187,22 @@
 <div class="toolbar attempt-toolbar"><label>Прогон<select id="job"></select></label><label>Попытка<select id="attempt"></select></label><button data-control="paused">Пауза прогона</button><button data-control="running">Продолжить</button><button data-control="cancelled">Остановить</button><button id="inspect-world-3d">Исследовать мир в 3D</button><button id="resume-checkpoint" hidden>Возобновить с контрольной точки</button><button data-queue="retry">Повторить неудачные</button></div>
 <section id="storage" class="panel" hidden aria-label="Данные выбранной попытки">
 <div class="section-title"><strong id="storage-identity"></strong><button id="copy-path" class="quiet" disabled>Скопировать путь</button></div>
-<code id="storage-path"></code>
+<code id="storage-path"></code><p id="series-bytes"></p>
 <p id="storage-state" role="status"></p><div id="storage-notes"></div>
 </section>
-<details id="analysis" class="panel"><summary>Передать на анализ</summary>
-<p>Выбранная попытка · данные остаются на этом компьютере. Каждый запрос фиксирует новый снимок.</p>
+<details id="analysis" class="panel"><summary>Передать на анализ <span id="export-hint"></span></summary>
+<p>Выбранная попытка · данные остаются на этом компьютере. Готовые материалы доступны повторно. На паузе фиксируется промежуточный снимок.</p>
 <div class="exports">
 <div><button id="copy-analysis">Скопировать отчёт</button><small>Текст для сообщения или заметки.</small></div>
 <div><button id="save-analysis">Скачать отчёт (.md)</button><small>Краткий обзор с таблицами.</small></div>
 <div><button id="economy-analysis">Скачать экономические данные (.zip)</button><small>Для исследования и передачи на анализ. Все доступные интервалы без тяжёлых журналов.</small></div>
 <div><button id="pack-analysis">Скачать полный архив (.zip)</button><small>Исходные файлы попытки для проверки и отладки. Может занять сотни мегабайт.</small></div>
+</div>
+<div id="export-jobs" aria-live="polite"></div>
+<div class="button-row">
+<button id="summary-analysis">Показатели JSON</button><button id="rebuild-analysis">Подготовить заново</button>
+<button id="export-cancel" hidden>Отменить</button><button id="export-retry" hidden>Повторить</button>
+<button id="export-diagnostic" class="quiet">Диагностика JSON</button>
 </div>
 <progress id="export-progress" hidden max="100"></progress>
 <p role="status" id="analysis-status"></p><textarea id="analysis-text" aria-label="Текст отчёта" readonly hidden></textarea></details>
@@ -263,6 +278,11 @@
 <section id="page-science" class="page" hidden><div id="science-root"></div></section>
 <section id="page-profiles" class="page" hidden><div class="page-title"><div><span class="eyebrow">НЕЗАВИСИМЫЕ КОПИИ</span><h1>Профили экономики</h1><p>Начатые исследования используют собственные снимки.</p></div><button data-page="new" class="primary">Новый опыт</button></div><div id="profiles" class="cards"></div></section>
 <section id="page-resources" class="page" hidden>
+<details class="panel" id="warehouse"><summary>Хранилище исследований и временные файлы</summary>
+<code id="warehouse-path"></code><p id="warehouse-size"></p>
+<label class="inline"><input type="checkbox" id="automatic-analysis">Готовить аналитику последнего мира автоматически</label>
+<div class="button-row"><button id="copy-root">Скопировать путь</button><button id="cache-clear">Очистить временный кэш</button></div>
+<p>Очистка отменяет подготовку. Исследования и сохранения остаются на диске.</p></details>
 <div class="page-title"><div><span class="eyebrow">ЭТОТ КОМПЬЮТЕР</span><h1>Производительность и ресурсы</h1><p>Бюджет применяется при запуске следующего мира. Активные попытки сохраняют выданные лимиты.</p></div><button data-page="queue">Открыть очередь</button></div>
 <div class="overview-grid">
 <article class="panel"><h2>Оборудование</h2><div id="resource-device"></div></article>
@@ -289,4 +309,4 @@
 <div id="rs-diagnostics"></div></article>
 </section>
 <section id="page-models" class="page" hidden><div class="page-title"><div><span class="eyebrow">МОДЕЛИ И ПОДКЛЮЧЕНИЯ</span><h1>Настройки лаборатории</h1><p>Профили экономики и подключения локальных моделей.</p></div><button type="button" data-page="profiles">Профили экономики</button></div><div class="panel"><h2>Нейросети и подключения</h2><p>Здесь сохраняются профили Ollama. Совместимый с OpenAI локальный сервер задаётся при создании опыта «Экономика города».</p><div class="form-grid"><label>Название профиля<input id="model-name" value="Локальная модель"></label><label>Адрес Ollama<input id="model-endpoint" value="http://127.0.0.1:11434/"></label><label>Имя модели<input id="model-tag" value="qwen3.5:4b" list="installed-models"><datalist id="installed-models"></datalist></label><label>Таймаут запроса, секунд<input id="model-timeout" type="number" min="1" max="120" value="30"></label></div><div class="toolbar"><button id="scan-models">Показать установленные</button><button id="save-model" class="primary">Сохранить профиль</button></div><p id="model-status" class="muted"></p></div><div id="model-profiles" class="cards"></div></section>
-<footer>Delsk · исследовательское пространство <span>Все игровые правила выполняет C# Simulation.Core</span></footer></main></div><script src="/research_lab.js"></script><script src="/research_lab_eta.js"></script><script src="/research_lab_industries.js"></script><script src="/research_lab_policies.js"></script><script src="/research_lab_design.js"></script><script src="/research_lab_actor.js"></script><script src="/research_lab_science.js"></script><script src="/research_lab_commerce.js"></script><script src="/research_lab_automation.js"></script></body></html>
+<footer>Delsk · исследовательское пространство <span>Все игровые правила выполняет C# Simulation.Core</span></footer></main></div><script src="/research_lab.js"></script><script src="/research_lab_eta.js"></script><script src="/research_lab_industries.js"></script><script src="/research_lab_policies.js"></script><script src="/research_lab_design.js"></script><script src="/research_lab_actor.js"></script><script src="/research_lab_science.js"></script><script src="/research_lab_commerce.js"></script><script src="/research_lab_automation.js"></script><script src="/research_lab_exports.js"></script><script src="/research_lab_quick.js"></script></body></html>

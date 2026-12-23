@@ -60,7 +60,7 @@ def make_server(lab, port=8765, *, installed=False, client=None):
     assets = {'/'+name:(ROOT/'scripts'/name).read_bytes() for name in (
         'research_lab.html','research_lab.css','research_lab.js','research_lab_science.js',
         'research_lab_actor.js','research_lab_design.js','research_lab_automation.js',
-        'research_lab_commerce.js','research_lab_eta.js','research_lab_policies.js','research_lab_industries.js')}
+        'research_lab_commerce.js','research_lab_eta.js','research_lab_policies.js','research_lab_industries.js','research_lab_exports.js','research_lab_quick.js')}
     gate = threading.Lock()
     operations = 0
     next_client = dict(client or {})
@@ -85,6 +85,7 @@ def make_server(lab, port=8765, *, installed=False, client=None):
     stopping = threading.Event()
     exports = {}
     export_lock = threading.Lock()
+    from research_exports import Exports
     class Handler(BaseHTTPRequestHandler):
         timeout = 30
         def log_message(self, *_):
@@ -131,7 +132,10 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                         else:
                             exports[key] = stage
             try:
-                return self.build_analysis(path, q, progress)
+                if path == '/api/analysis/status':
+                    return self.build_analysis(path, q, progress)
+                with jobs.analysis_slot:
+                    return self.build_analysis(path, q, progress)
             finally:
                 progress(None)
 
@@ -217,6 +221,31 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                 return self.get_response()
             return self.admit(self.get_response)
 
+        def transfer(self, q):
+            count = 0
+            started = time.time()
+            ok = False
+            material = q.get('material', 'zip')
+            with jobs.lease(q) as path:
+                with path.open('rb') as stream:
+                    length = path.stat().st_size
+                    self.send_response(200)
+                    self.send_header('Content-Type', {'zip':'application/zip','md':'text/markdown; charset=utf-8',
+                                                       'summary':'application/json'}[material])
+                    self.send_header('Content-Length', str(length))
+                    self.send_header('Cache-Control', 'no-store')
+                    self.send_header('X-Content-Type-Options', 'nosniff')
+                    try:
+                        self.end_headers()
+                        while chunk := stream.read(256 * 1024):
+                            self.wfile.write(chunk)
+                            count += len(chunk)
+                        ok = count == length
+                    except OSError:
+                        self.close_connection = True
+                    finally:
+                        jobs.delivered(q['uid'], material, count, started, ok)
+
         def get_response(self):
             path = urlsplit(self.path).path
             if path == '/api/health':
@@ -232,13 +261,21 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                 html = assets['/research_lab.html'].decode().replace('__TOKEN__', token).replace('__INSTANCE__', instance)
                 return self.send(200, html.encode('utf-8'), 'text/html; charset=utf-8')
             if path in ('/research_lab.css','/research_lab.js','/research_lab_science.js','/research_lab_actor.js','/research_lab_design.js','/research_lab_automation.js',
-                         '/research_lab_commerce.js','/research_lab_eta.js','/research_lab_policies.js','/research_lab_industries.js'):
+                         '/research_lab_commerce.js','/research_lab_eta.js','/research_lab_policies.js','/research_lab_industries.js','/research_lab_exports.js','/research_lab_quick.js'):
                 if self.headers.get('Host')!=f'127.0.0.1:{self.server.server_port}':return self.send(403,{'error':'Use loopback'})
                 return self.send(200,assets[path],'text/css; charset=utf-8' if path.endswith('.css') else 'text/javascript; charset=utf-8')
             if not self.authorized():
                 return self.send(403, {'error':'Local researcher token required'})
             try:
                 q={k:v[0] for k,v in parse_qs(urlsplit(self.path).query).items()}
+                if path == '/api/exports':
+                    return self.send(200, jobs.status(q))
+                if path == '/api/exports/file':
+                    return self.transfer(q)
+                if path == '/api/exports/diagnostic':
+                    return self.send(200, jobs.diagnostic(q))
+                if path == '/api/storage':
+                    return self.send(200, jobs.storage())
                 if path in ('/api/analysis', '/api/analysis.zip', '/api/economy.zip', '/api/analysis/progress', '/api/analysis/status'):
                     return self.analysis(path, q)
                 if path=='/api/commerce':
@@ -489,6 +526,14 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                 if not 0 < size <= 2*1024*1024:
                     raise ValueError('Use a JSON body up to2MiB')
                 data = json.loads(self.rfile.read(size), object_pairs_hook=unique)
+                if self.path == '/api/exports':
+                    return self.send(200, jobs.request(data))
+                if self.path == '/api/exports/cancel':
+                    return self.send(200, jobs.stop(data))
+                if self.path == '/api/exports/clear':
+                    return self.send(200, jobs.storage(clear=True))
+                if self.path == '/api/preferences':
+                    return self.send(200, jobs.preferences(data))
                 if self.path == '/api/update':
                     if data.get('instance') != instance or data.get('project') != initial['project']:
                         raise ValueError('Изменился владелец очереди')
@@ -627,7 +672,22 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                 return self.send(200, lab.snapshot())
             except (ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as e:
                 return self.send(400, {'error':str(e)})
-    server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
+    class Server(ThreadingHTTPServer):
+        def server_close(self):
+            try:
+                super().server_close()
+            finally:
+                jobs.close()
+                if getattr(lab, 'exports', None) is jobs:
+                    lab.exports = None
+
+    jobs = Exports(lab)
+    try:
+        server = Server(('127.0.0.1', port), Handler)
+    except Exception:
+        jobs.close()
+        raise
+    lab.exports = jobs
     # Finish admitted validation/download requests before the owner releases its queue lock.
     server.daemon_threads = False
     server.next_client = next_client

@@ -23,10 +23,11 @@ internal sealed partial class ControllerObservationPool
         field.GetCustomAttribute<System.Text.Json.Serialization.JsonIgnoreAttribute>()?.Condition ==
             System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)).ToArray();
     private const int CachedFieldLimit = 256 * 1024;
-    private readonly (string? Json, int Node)[] _recentFields = new (string?, int)[Properties.Length];
+    private ArrayBufferWriter<byte> _scratch = new();
+    private readonly (byte[]? Json, int Node)[] _recentFields = new (byte[]?, int)[Properties.Length];
     // Чередование участников не должно вытеснять неизменный снимок дорог предыдущего хода.
-    // Сравниваем всю строку, включая частные поля. В кэше до 16 записей по 256 Ки символов.
-    private readonly Dictionary<long,(string Json, int Node)> _roadRows = [];
+    // Сравниваем все байты, включая частные поля. В кэше до 16 записей по 256 КиБ.
+    private readonly Dictionary<long,(byte[] Json, int Node)> _roadRows = [];
     private ControllerMap? _lastMap;
     private int _mapRoot;
     private ObservationGraph _graph=new();
@@ -41,6 +42,7 @@ internal sealed partial class ControllerObservationPool
     internal int Count=>_turns.Count;
     internal ControllerTurn? Last(long actor)=>_last.GetValueOrDefault(actor);
     private readonly PublicRows<CapitalOfferView> _offers = new();
+    private readonly PublicRows<MarketPricePoint> _prices = new();
     private readonly PublicRows<PlotView> _plots = new();
     private readonly PublicRows<ResourceSiteView> _resources = new();
 
@@ -107,29 +109,40 @@ internal sealed partial class ControllerObservationPool
                 profile?.End("field-total-Resources",mark);
                 continue;
             }
+            if (property.Name == nameof(ControllerObservation.CapitalPriceHistory) && !turn.Observation.CapitalPriceHistory.IsDefault)
+            {
+                fields[i] = _prices.Add(_graph, turn.Observation.CapitalPriceHistory, null);
+                profile?.End("field-total-CapitalPriceHistory", mark);
+                continue;
+            }
             bool map = property.Name == nameof(ControllerObservation.Map);
             if (map && _lastMap is not null && ReferenceEquals(_lastMap, turn.Observation.Map))
             {
                 fields[i] = _mapRoot;
                 continue;
             }
-            string json = JsonSerializer.Serialize(property.GetValue(turn.Observation), property.PropertyType, SimulationJson.Options);
+            _scratch.ResetWrittenCount();
+            using (var writer = new Utf8JsonWriter(_scratch, new JsonWriterOptions { Encoder = SimulationJson.Options.Encoder }))
+                JsonSerializer.Serialize(writer, property.GetValue(turn.Observation), property.PropertyType, SimulationJson.Options);
+            var json = _scratch.WrittenMemory;
+            if (_scratch.Capacity > CachedFieldLimit) _scratch = new();
             profile?.End("field-write-" + property.Name, mark);
-            profile?.Count("chars-" + property.Name, json.Length);
+            profile?.Count("chars-" + property.Name, System.Text.Encoding.UTF8.GetCharCount(json.Span));
             var recent = _recentFields[i];
             bool roads = property.Name == nameof(ControllerObservation.Roads);
-            if (string.Equals(recent.Json, json, StringComparison.Ordinal)) fields[i] = recent.Node;
-            else if (roads && _roadRows.TryGetValue(turn.Actor.Value, out var saved) && saved.Json == json)
+            if (json.Span.SequenceEqual(recent.Json)) fields[i] = recent.Node;
+            else if (roads && _roadRows.TryGetValue(turn.Actor.Value, out var saved) && json.Span.SequenceEqual(saved.Json))
                 fields[i] = saved.Node;
             else
             {
                 mark = profile?.Start() ?? default;
                 fields[i] = _graph.AddJson(json);
                 profile?.End("field-graph-" + property.Name, mark);
-                // The last exact representation is enough to reuse common fields across a barrier.
-                _recentFields[i] = json.Length <= CachedFieldLimit ? (json, fields[i]) : default;
-                if (roads && json.Length <= CachedFieldLimit && (_roadRows.Count < 16 || _roadRows.ContainsKey(turn.Actor.Value)))
-                    _roadRows[turn.Actor.Value] = (json, fields[i]);
+                // Граф и кэш не ссылаются на переиспользуемый буфер.
+                var copy = json.Length <= CachedFieldLimit ? json.ToArray() : null;
+                _recentFields[i] = (copy, fields[i]);
+                if (roads && copy is not null && (_roadRows.Count < 16 || _roadRows.ContainsKey(turn.Actor.Value)))
+                    _roadRows[turn.Actor.Value] = (copy, fields[i]);
             }
             if (map) { _lastMap = turn.Observation.Map; _mapRoot = fields[i]; }
         }
@@ -299,6 +312,7 @@ internal sealed partial class ControllerObservationPool
                 samples[n]=template with{Tick=saved.SampleTicks[n]};pool._sampleTicks.Add(saved.SampleTicks[n]);pool._sampleValues.Add(id);
             }
         }
-        pool._graph.CheckReachability(pool._turns.SelectMany(t=>t.Fields).Concat(pool._sampleValues));return(pool,identities.ToArray(),samples);
+        pool._graph.FinishValidation(pool._turns.SelectMany(t=>t.Fields).Concat(pool._sampleValues));
+        return(pool,identities.ToArray(),samples);
     }
 }

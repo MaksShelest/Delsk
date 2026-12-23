@@ -32,26 +32,66 @@ internal sealed class ObservationGraph
         }
     }
     private readonly Dictionary<BranchKey,int> _branches=[];
-    private readonly HashSet<(int,Type)> _validated=[];
+    private HashSet<(int,Type)> _validated=[];
     private readonly JsonSerializerOptions _metadata=new(Simulation.Core.SimulationJson.Options){TypeInfoResolver=new DefaultJsonTypeInfoResolver()};
     private readonly Dictionary<(Type,int),Type[]> _shapeTypes = [];
     internal ObservationGraph() => _metadata.MakeReadOnly();
     internal long ScalarCharacters {get;private set;}
     internal int AddJson(string json)
-    {using var document=JsonDocument.Parse(json);return Add(document.RootElement);}
+    {
+        using var document = JsonDocument.Parse(json);
+        return Add(document.RootElement);
+    }
+    internal int AddJson(ReadOnlyMemory<byte> json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return Add(document.RootElement);
+    }
+
+    // В сериях DTO обычно повторяется одна форма. Сверяем каждое имя
+    // в исходном порядке, в том числе экранированные ключи словарей.
+    private readonly Dictionary<int, int> _lastShape = [];
+    private int Shape(JsonElement value, int count)
+    {
+        if (_lastShape.TryGetValue(count, out int shape))
+        {
+            var known = Shapes[shape];
+            int pos = 0;
+            foreach (var field in value.EnumerateObject())
+            {
+                if (!field.NameEquals(known[pos])) break;
+                pos++;
+            }
+            if (pos == count) return shape;
+        }
+        var names = new string[count];
+        int i = 0;
+        foreach (var field in value.EnumerateObject()) names[i++] = field.Name;
+        string key = JsonSerializer.Serialize(names);
+        if (!_shapes.TryGetValue(key, out shape))
+        {
+            shape = Shapes.Count;
+            Shapes.Add(names);
+            _shapes.Add(key, shape);
+        }
+        return _lastShape[count] = shape;
+    }
     private int Add(JsonElement value)
     {
-        if(value.ValueKind==JsonValueKind.Array)
+        if (value.ValueKind == JsonValueKind.Array)
         {
-            var ids=value.EnumerateArray().Select(Add).ToArray();
+            var ids = new int[value.GetArrayLength()];
+            int i = 0;
+            foreach (var item in value.EnumerateArray()) ids[i++] = Add(item);
             return AddArray(ids);
         }
-        if(value.ValueKind==JsonValueKind.Object)
+        if (value.ValueKind == JsonValueKind.Object)
         {
-            var properties=value.EnumerateObject().ToArray();string[] names=properties.Select(p=>p.Name).ToArray();
-            string key=JsonSerializer.Serialize(names);
-            if(!_shapes.TryGetValue(key,out int shape)){shape=Shapes.Count;Shapes.Add(names);_shapes.Add(key,shape);}
-            return Branch(1,shape,properties.Select(p=>Add(p.Value)).ToArray());
+            var ids = new int[value.GetPropertyCount()];
+            int shape = Shape(value, ids.Length);
+            int i = 0;
+            foreach (var field in value.EnumerateObject()) ids[i++] = Add(field.Value);
+            return Branch(1, shape, ids);
         }
         string atom=value.GetRawText();
         if(_atoms.TryGetValue(atom,out int known))return known;
@@ -59,22 +99,37 @@ internal sealed class ObservationGraph
     }
     internal int AddArray(int[] ids)
     {
-        if (ids.Length <= 32) return Branch(2, 0, ids);
-        int[] parts = ids.Chunk(32).Select(c => Branch(2, 0, c)).ToArray();
-        while (parts.Length > 32) parts = parts.Chunk(32).Select(c => Branch(3, 0, c)).ToArray();
-        return Branch(3, 0, parts);
+        int kind = 2;
+        while (ids.Length > 32)
+        {
+            var parts = new int[(ids.Length + 31) / 32];
+            for (int i = 0; i < parts.Length; i++)
+                parts[i] = Branch(kind, 0, ids[(32 * i)..Math.Min(ids.Length, 32 * (i + 1))]);
+            ids = parts;
+            kind = 3;
+        }
+        return Branch(kind, 0, ids);
+    }
+    private int Depth(int[] children)
+    {
+        int depth = 1;
+        foreach (int child in children) depth = Math.Max(depth, _depths[child] + 1);
+        if (depth > 128) throw new Simulation.Core.CheckpointException("ObservationGraphDepth");
+        return depth;
     }
     private int Branch(int kind,int shape,int[] children)
     {
         var key=new BranchKey(kind,shape,children);
         if(_branches.TryGetValue(key,out int id))return id;
-        int depth=1+children.Select(c=>_depths[c]).DefaultIfEmpty(0).Max();if(depth>128)throw new Simulation.Core.CheckpointException("ObservationGraphDepth");
+        int depth = Depth(children);
         id=Nodes.Count;Nodes.Add(new(kind,null,shape,children));_depths.Add(depth);_branches.Add(key,id);return id;
     }
     internal static ObservationGraph Restore(ObservationNode[] nodes,string[][] shapes)
     {
         if(nodes.Length>8_000_000||shapes.Length>100_000)throw new Simulation.Core.CheckpointException("ObservationGraphTooLarge");
         var graph=new ObservationGraph();
+        graph.Nodes.EnsureCapacity(nodes.Length);
+        graph._depths.EnsureCapacity(nodes.Length);
         foreach(var names in shapes)
         {
             if(names is null||names.Distinct(StringComparer.Ordinal).Count()!=names.Length||names.Any(n=>n is null))throw new Simulation.Core.CheckpointException("InvalidObservationShape");
@@ -100,7 +155,7 @@ internal sealed class ObservationGraph
                 var key=new BranchKey(node.Kind,node.Shape,node.Children);
                 if(!graph._branches.TryAdd(key,graph.Nodes.Count))throw new Simulation.Core.CheckpointException("DuplicateObservationBranch");
             }
-            int depth=node.Kind==0?0:1+node.Children!.Select(c=>graph._depths[c]).DefaultIfEmpty(0).Max();if(depth>128)throw new Simulation.Core.CheckpointException("ObservationGraphDepth");
+            int depth = node.Kind == 0 ? 0 : graph.Depth(node.Children!);
             graph.Nodes.Add(node);graph._depths.Add(depth);
         }
         return graph;
@@ -144,11 +199,28 @@ internal sealed class ObservationGraph
     }
     internal void CheckReachability(IEnumerable<int> roots)
     {
-        var used=new HashSet<int>();var pending=new Stack<int>(roots);
+        var used = new bool[Nodes.Count];
+        int remaining = used.Length;
+        var pending = new Stack<int>(roots);
         while(pending.TryPop(out int id))
-        {if(id<0||id>=Nodes.Count)throw new Simulation.Core.CheckpointException("InvalidObservationReference");if(!used.Add(id))continue;foreach(int child in Nodes[id].Children??[])pending.Push(child);}
-        if(used.Count!=Nodes.Count)throw new Simulation.Core.CheckpointException("UnusedObservationNode");
+        {
+            if (id < 0 || id >= Nodes.Count) throw new Simulation.Core.CheckpointException("InvalidObservationReference");
+            if (used[id]) continue;
+            used[id] = true;
+            remaining--;
+            foreach (int child in Nodes[id].Children ?? []) pending.Push(child);
+        }
+        if(remaining != 0)throw new Simulation.Core.CheckpointException("UnusedObservationNode");
     }
+    internal void FinishValidation(IEnumerable<int> roots)
+    {
+        CheckReachability(roots);
+        // Пары узел–тип нужны только при проверке загруженного архива.
+        // В живом мире граф пополняется через AddJson, узлы не меняются.
+        _validated = [];
+        _shapeTypes.Clear();
+    }
+
     internal void Write(Utf8JsonWriter writer,int id)
     {
         var node=Nodes[id];

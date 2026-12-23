@@ -1323,6 +1323,9 @@ class Lab:
                     s['publicationError'] = publication_error
                 self.save()
 
+        if exports := getattr(self, 'exports', None):
+            exports.finished(series_id, j)
+
     def retry_jobs(self, series_id, job_id=None):
         with self.lock:
             series=next((item for item in self.series if item['id']==series_id), None)

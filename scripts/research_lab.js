@@ -42,6 +42,7 @@ async function showPage(name){
  const changed=page!==name;page=name;document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!=='page-'+name);
  const navPage={detail:'catalog',science:'new',hiring:'new',profiles:'models'}[name]??name;
  selectNavigation(navPage);
+ window.quickLab?.navigate(name);
  $('breadcrumb').textContent=({overview:'Обзор',catalog:'Результаты',queue:'Очередь',new:'Новое исследование',detail:'Результаты / Исследование',science:'Сравнение условий',hiring:'Интеллект агентов / Найм',profiles:'Настройки / Экономика',resources:'Ресурсы',models:'Настройки'}[name]??name);
  if(name!=='detail')stopPlayback();
  if(name==='catalog')renderCatalog();
@@ -356,7 +357,7 @@ function renderCatalog(){
   (!model.value||seriesModels(s.plan).includes(model.value))&&(!date||samaraDate(s.createdSeconds)===date)).slice().reverse();
  const html=rows.length?rows.map(s=>{
   const completed=s.jobs.filter(j=>j.status==='succeeded').length,status=seriesStatus(s);
-  return '<article class="card"><div class="card-top"><label class="inline"><input type="checkbox" name="series" value="'+esc(s.id)+'" aria-label="Выбрать '+esc(s.name??s.plan.id)+'">Сравнить</label><span class="pill '+status+'">'+esc(labels[status]??status)+'</span></div><h2>'+openButton(s)+'</h2><p>'+esc(typeLabels[seriesType(s.plan)])+' · '+esc(seriesMap(s.plan))+'</p><p>'+esc(planEconomy(s.plan))+'</p><p>'+s.plan.ticks+' тиков · '+s.plan.seeds.length+' seed · '+esc(seriesModels(s.plan).join(', '))+'</p><p>'+bytes(s.bytes??0)+' · Готово: '+completed+' / '+s.jobs.length+' · '+esc(samaraDate(s.createdSeconds)??'Дата не записана')+'</p></article>';
+  return '<article class="card"><div class="card-top"><label class="inline"><input type="checkbox" name="series" value="'+esc(s.id)+'" aria-label="Выбрать '+esc(s.name??s.plan.id)+'">Сравнить</label><span class="pill '+status+'">'+esc(labels[status]??status)+'</span></div><h2>'+openButton(s)+'</h2><p>'+esc(typeLabels[seriesType(s.plan)])+' · '+esc(seriesMap(s.plan))+'</p><p>'+esc(planEconomy(s.plan))+' · ×'+Number(s.plan.movementSpeedMultiplier??1).toFixed(2)+'</p><p>'+s.plan.ticks+' тиков · '+s.plan.seeds.length+' seed · '+esc(seriesModels(s.plan).join(', '))+'</p><p>'+bytes(s.bytes??0)+' · Готово: '+completed+' / '+s.jobs.length+' · '+esc(samaraDate(s.createdSeconds)??'Дата не записана')+'</p></article>';
  }).join(''):'<div class="empty"><h2>Исследований по этим условиям нет</h2><button class="primary" data-page="new">Создать исследование</button></div>';
  setContent('catalog',html);
  $('catalog').querySelectorAll('input[name=series]').forEach(input=>input.checked=selected.has(input.value));
@@ -449,13 +450,15 @@ function renderDetail(){
  }
  $('analysis').hidden=!chosen?.attempt;
  const finalAttempt=chosen?.status==='succeeded'&&Number($('attempt').value)===chosen.attempt;
- $('export-progress').hidden=true;
+ $('series-bytes').textContent='Размер серии · '+(s.bytes!=null?bytes(s.bytes):'ещё не подсчитан')+
+  ' · Перемещение ×'+Number(s.plan.movementSpeedMultiplier??1).toFixed(2);
+ window.exportLab?.select();
  if(!hiring){
   const plan=s.plan,latest=Number($('attempt').value)===chosen?.attempt;
   const metrics=latest?chosen?.metrics:null;
   $('result-overview').innerHTML='<dl class="review-facts">'+[
    ['Серия',completed+' / '+s.jobs.length+' успешно'],['Карта',seriesMap(plan)],['Экономика',planEconomy(plan,chosen)],
-   ['Источник решений',seriesModels(plan).join(', ')],['Горизонт',plan.ticks+' тиков'],
+   ['Перемещение','×'+Number(plan.movementSpeedMultiplier??1).toFixed(2)],['Источник решений',seriesModels(plan).join(', ')],['Горизонт',plan.ticks+' тиков'],
    ['Seed',chosen?.seed],['Попытка',$('attempt').value],['Состояние',latest?labels[chosen?.status]:'Историческая попытка'],
    ['Достигнутый тик',metrics?.ticks],['Капитал города',coins(metrics?.capitalMinor)],['Выпуск, единиц',metrics?.producedUnits],
    ['Момент измерения',plan.measurementTick==null?'Финал':'Тик '+plan.measurementTick]
@@ -509,28 +512,14 @@ function saveBlob(blob,name){
  const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name;
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
-async function download(url,name,current,progress){
+async function download(url,name){
  const key=page==='detail'?attemptKey():null;
- current??=()=>!key||key===attemptKey();
+ const current=()=>!key||key===attemptKey();
  try{
   const r=await fetch(url,{headers:{'X-Lab-Token':token}});
   if(!r.ok){const e=await r.json();throw Object.assign(Error(e.error),{details:e.details});}
-  const details=JSON.parse(r.headers.get('X-Delsk-Export')||'{}');
-  let blob;
-  if(progress&&r.body){
-   const reader=r.body.getReader(),size=Number(r.headers.get('Content-Length')),parts=[];
-   let done=0;
-   while(true){
-    const chunk=await reader.read();
-    if(chunk.done)break;
-    parts.push(chunk.value);done+=chunk.value.byteLength;progress(done,size);
-   }
-   blob=new Blob(parts,{type:'application/zip'});
-  }else blob=await r.blob();
-  details.archiveSize=blob.size;
-  if(!current())return;
-  saveBlob(blob,details.incomplete?name.replace(/\.zip$/,'-partial.zip'):name);
-  return details;
+  const blob=await r.blob();
+  if(current())saveBlob(blob,name);
  }catch(error){if(current())throw error;}
 }
 bind('inspect-world-3d',async()=>{
@@ -1387,7 +1376,7 @@ function liveResources(p,job){
 }
 function performanceFacts(p,series,job){
  const plan=series.plan;
- const world='<div class="run-world">'+esc(seriesMap(plan))+' · '+esc(planEconomy(plan,job))+'</div>';
+ const world='<div class="run-world">'+esc(seriesMap(plan))+' · '+esc(planEconomy(plan,job))+' · Перемещение ×'+Number(plan.movementSpeedMultiplier??1).toFixed(2)+'</div>';
  const ending={succeeded:'Завершён',completed:'Завершён',failed:'Ошибка',cancelled:'Остановлен',timeout:'Истёк лимит',interrupted:'Прерван'};
  if(!p)return world+'<p>'+esc(ending[job?.status]?ending[job.status]+'. Измерения Runner недоступны.':'Подготовка мира. Ожидаем первое измерение.')+'</p>';
  const paused=p.status==='paused';
@@ -1678,6 +1667,7 @@ function refreshCity(){
  $('city-game-time').textContent='1 тик = 1 игровая секунда. '+(ticks?'В мире пройдёт '+durationText(ticks)+'. ':'')+'Реальное время зависит от скорости моделирования.';
  window.designLab?.summary();
  updatePlanSummary();
+ window.quickLab?.preview();
  previewResources();
  if($('city-json').open)renderCityJson();
  document.querySelectorAll('#city-chips button').forEach(b=>{
@@ -2225,67 +2215,6 @@ bind('copy-path',async()=>{
  try{await navigator.clipboard.writeText($('storage-path').textContent);if(key===attemptKey())notice('Путь скопирован');}
  catch{if(key===attemptKey())notice('Буфер недоступен. Выделите путь и скопируйте вручную.');}
 });
-const pendingExports=new Set();
-for(const action of ['copy','save','economy','pack'])bind(action+'-analysis',async()=>{
- const params=attemptParams(),key=attemptKey(),status=$('analysis-status'),out=$('analysis-text');
- if(!params.attempt)throw Error('Выберите начатую попытку');
- if(pendingExports.has(key))return;
- const request=++exportRequest,current=()=>request===exportRequest&&key===attemptKey()&&page==='detail';
- const name='Delsk-'+params.id+'-'+params.job+'-'+params.attempt;
- const archive=['pack','economy'].includes(action),bar=$('export-progress'),start=performance.now();
- const elapsed=()=>((performance.now()-start)/1000).toFixed(1)+' с';
- let transferring=false,busy=false;
- const tick=async()=>{
-  if(!archive||transferring||busy||!current())return;
-  busy=true;
-  try{
-   const state=await api(query('/api/analysis/progress',params));
-   if(current()&&!transferring&&state.stage)status.textContent=state.stage+' · '+elapsed();
-  }catch{}finally{busy=false;}
- };
- const timer=setInterval(tick,450);
- pendingExports.add(key);
- for(const b of document.querySelectorAll('.exports button'))b.disabled=true;
- bar.hidden=false;bar.removeAttribute('value');
- out.hidden=true;status.textContent=archive?'Подготовка данных…':'Готовлю отчёт…';
- showStorage({reportState:'working',incomplete:false,issues:[],diagnosticFile:undefined});
- try{
-  if(archive){
-   const compact=action==='economy';
-   const details=await download(query(compact?'/api/economy.zip':'/api/analysis.zip',params),name+(compact?'-economy':'')+'.zip',current,(done,total)=>{
-    if(!current())return;
-    transferring=true;
-    if(total)bar.value=100*done/total;
-    status.textContent='Передача браузеру · '+bytes(done)+(total?' из '+bytes(total)+' · '+Math.floor(bar.value)+'%':'')+' · '+elapsed();
-   });
-   if(!current())return;
-   showStorage(details);
-   status.textContent='Пакет передан браузеру. '+bytes(details.archiveSize)+' · '+elapsed()+
-    (details.incomplete?' · Неполные данные. Проверьте '+(compact?'diagnostics.json':'manifest.json')+'.':'');
-   return;
-  }
-  const {text,info,details}=await api(query('/api/analysis',params));
-  if(!current())return;
-  showStorage(details);
-  const tick=' · тик '+(info.tick??'неизвестен')+(details.dataState==='partial'?' · частичные данные':'');
-  if(action==='save'){
-   saveBlob(new Blob([text],{type:'text/markdown;charset=utf-8'}),name+'.md');
-   status.textContent='Отчёт передан браузеру'+tick;
-  }else{
-   try{await navigator.clipboard.writeText(text);if(current())status.textContent='Отчёт скопирован'+tick;}
-   catch{if(current()){out.value=text;out.hidden=false;out.select();status.textContent='Буфер недоступен. Скопируйте выделенный текст или скачайте .md.';}}
-  }
- }catch(error){
-  if(!current())return;
-  showStorage({reportState:'pending',...error.details},error.message);
-  status.textContent='Ошибка экспорта. '+error.message+' Повторите попытку.';
- }finally{
-  clearInterval(timer);pendingExports.delete(key);
-  if(current())bar.hidden=true;
-  for(const b of document.querySelectorAll('.exports button'))b.disabled=pendingExports.has(attemptKey());
- }
-});
-
 const rsKeys=['worlds','workers','cpu','memoryMiB','modelCpu','queue'];
 const known=v=>esc(v??'нет данных');
 function modeHint(){
