@@ -292,6 +292,7 @@ internal sealed class EconomyDiagnostics : IDisposable
                 Waiting = waiting![b.Id.Value], Demand = retail[b.OwnerId].Demand.Where(n => n.Buyer == b.OwnerId.Value)
             }) : null,
             Movement = _movement.Capture(), MotionStart = _motionStart, Vehicles = _vehicles, CartTicks = _cartTicks,
+            ResearchMode = _session.ModeId, _session.PerTickHashes,
             StateHash = engine.ComputeStateHash(), Valuation = engine.PublicEconomy().ValuationVersion, Phases = _phases,
             Participants = state.Participants.Select(p => new { Actor = p.Id.Value, Capital = engine.CapitalOf(p.Id) }),
             ExpansionQuotes=state.Buildings.Where(b=>b.Kind==BuildingKind.Production)

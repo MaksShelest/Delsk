@@ -330,3 +330,11 @@ label>.pin-button,.setting>div>.pin-button {position:absolute;right:0;top:0}
 #quick-error,.quick-row .issue {color:var(--bad)}
 #warehouse-path {overflow-wrap:anywhere;user-select:all}
 #export-jobs p {margin:7px 0;font-variant-numeric:tabular-nums}
+
+.research-mode{border:0;padding:0;min-width:0;margin:16px 0 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:10px}
+.research-mode legend{font-weight:650;margin-bottom:8px;padding:0}
+.research-mode label{cursor:pointer;display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:10px;border:1px solid var(--line);margin:0}
+.research-mode input{width:auto;accent-color:var(--accent);margin-top:5px}
+.research-mode small{display:block;color:var(--muted);margin-top:3px;line-height:1.45}
+.research-mode label:has(:checked){background:#e0be8a0d;border-color:var(--accent)}
+.research-mode label:has(:checked) strong{color:var(--accent)}

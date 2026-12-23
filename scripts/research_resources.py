@@ -153,7 +153,7 @@ def validate(raw):
 
 def signature(plan):
     fields=('scenario','economy','economyData','mode','recording','ordinaryNpcCount','ordinaryDifficulty',
-            'recordWorld','checkpointInterval','inspectionInterval','ticks','design','factors','electionPolicy',
+            'researchMode','recordWorld','checkpointInterval','inspectionInterval','ticks','design','factors','electionPolicy',
             'startingIndustry','modelProvider','modelTiming','candidateTrace')
     data=json.dumps({k:plan.get(k) for k in fields},sort_keys=True,separators=(',',':'))
     return hashlib.sha256(data.encode()).hexdigest()

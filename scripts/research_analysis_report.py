@@ -387,6 +387,8 @@ def report(s):
                  ('Правила', p.get('rulesVersion') or manifest.get('rulesVersion')),
                  ('Конфигурация', p.get('configHash') or manifest.get('configHash'))) if value is not None),
              '', '## Условия запуска', '',
+             ('Быстрый режим (FAST). Полная потиковая проверка воспроизводимости не выполнялась.'
+              if s.info.get('researchMode') == 'fast' else 'Научный режим (SCIENTIFIC). Контрольная сумма рассчитывается на каждом тике.'), '',
              f'Профиль {fmt(plan.get("economyName") or profile_label(profile))} · {fmt(plan.get("economy"))} → {fmt(profile)}. Изменения к профилю по сохранённому плану — {fmt(design.get("economy"))}. '
              f'Факторы варианта — {fmt(job.get("factors"))}.',
              '', f'Запись — {fmt(job.get("recording"))}. Интервал восстановления, тиков — {fmt(job.get("checkpointInterval"))}. '

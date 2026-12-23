@@ -65,7 +65,7 @@ window.quickLab=(()=>{
   if(axis)return 'axis:'+axis.dataset.axis+':'+(el.type==='checkbox'?el.value:'values');
  }
  function register(el){
-  if(el.closest('#quick')||el.id==='economy-search'||el.matches('[type=file],[type=hidden],[type=search],[type=password],[readonly],[data-value]')||
+  if(el.closest('#quick,.research-mode')||el.id.endsWith('-research-mode')||el.id==='economy-search'||el.matches('[type=file],[type=hidden],[type=search],[type=password],[readonly],[data-value]')||
      el.closest('#actor-editor,#balance-editor,#city-json,.setting,#setup-json'))return;
   const key=identify(el);if(!key)return;
   const label=el.closest('label');

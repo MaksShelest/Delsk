@@ -239,8 +239,10 @@ def single_changes(axes):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design', 'opening', 'generations', 'marketStyles', 'commerce', 'movementSpeedMultiplier'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design', 'opening', 'generations', 'marketStyles', 'commerce', 'movementSpeedMultiplier', 'researchMode'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
+    if plan.get('researchMode','scientific') not in ('scientific','fast'):
+        raise ValueError('Неизвестный режим исследования')
     if type(plan['version']) is not int or plan['version'] != 1 or not isinstance(plan['id'],str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', str(plan['id'])):
         raise ValueError('Invalid plan version/id')
     if 'title' in plan and (not isinstance(plan['title'], str) or not plan['title'].strip() or len(plan['title']) > 80):
@@ -555,7 +557,7 @@ def refresh_projection(path):
 
 def runner_protocol(plan):
     study = plan.get('modelStudy')
-    options = dict(modelWait=bool(study) or not plan.get('profile', False) and 'ordinaryNpcCount' not in plan)
+    options = dict(researchMode=plan.get('researchMode','scientific'), modelWait=bool(study) or not plan.get('profile', False) and 'ordinaryNpcCount' not in plan)
     if 'measurementTick' in plan:
         options['measurementTick'] = plan['measurementTick']
     if 'modelProvider' in plan:
@@ -595,6 +597,7 @@ def command(folder, job, output):
         cmd+=['--new-game',str(startup)]
         if (path/'controllers.json').is_file() and {'researchActors','generations'} & read(path/'controllers.json').keys():
             cmd+=['--controllers', str(path/'controllers.json')]
+    cmd += ['--research-mode',job.get('researchMode','scientific')]
     if not job.get('profile'):cmd+=['--progress','true']
     if job.get('profile'):
         cmd += ['--profile','true']

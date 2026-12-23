@@ -17,7 +17,7 @@ import zipfile
 
 from research_analysis import Snapshot, economic_package, selection, SECRET
 
-VERSION = 'economy-674-1'
+VERSION = 'economy-675-1'
 TTL = 24 * 3600
 ACTIVE = ('queued', 'working')
 FILES = {'zip': 'archive.zip', 'md': 'report.md', 'summary': 'summary.json'}
@@ -117,7 +117,8 @@ def build(args, folder, kind, notify):
         if snap.analysis is not None:
             from research_analysis import clean
             fields = ('version', 'metricsVersion', 'tick', 'sampleTick', 'health', 'participants', 'cityEconomy')
-            summary = dict(tick=snap.tick, seed=snap.info['seed'], stateHash=snap.summary.get('stateHash'),
+            summary = dict(researchMode=snap.info.get("researchMode","scientific"), perTickHashes=snap.info.get("perTickHashes",True),
+                           tick=snap.tick, seed=snap.info['seed'], stateHash=snap.summary.get('stateHash'),
                            status=snap.status, analysis=clean({k:snap.analysis[k] for k in fields if k in snap.analysis}))
             publish('summary', json.dumps(summary, ensure_ascii=False, allow_nan=False).encode())
 

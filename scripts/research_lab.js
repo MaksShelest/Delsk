@@ -105,6 +105,16 @@ function minor(value){
  if(!/^[0-9]+([.,][0-9]{1,2})?$/.test(value))throw Error('Деньги: не более двух знаков после запятой');
  const [whole,part='']=value.replace(',','.').split('.');const n=BigInt(whole)*100n+BigInt(part.padEnd(2,'0'));if(n>BigInt(Number.MAX_SAFE_INTEGER))throw Error('Слишком большая сумма');return Number(n);
 }
+function modeLabel(plan){
+ if(plan.hiring)return 'Задача найма';
+ return plan.researchMode==='fast'?'Быстрый · без потиковой проверки':'Научный · потиковая проверка';
+}
+function readMode(plan){
+ const value=plan.researchMode===undefined?'scientific':plan.researchMode;
+ if(!['fast','scientific'].includes(value))throw Error('Неизвестный режим исследования');
+ return value;
+}
+const cityMode=()=>document.querySelector('[name="city-research-mode"]:checked').value;
 function formPlan(){
  const result=clone(draft);
  result.id=$('experiment-name').value.trim();result.scenario=$('map').value;
@@ -112,7 +122,7 @@ function formPlan(){
  const seeds=$('seeds').value.split(',').map(s=>s.trim());if(seeds.some(s=>!s))throw Error('Укажите каждый seed без пустых значений');
  result.seeds=seeds.map(s=>integer(s,0,Number.MAX_SAFE_INTEGER,'Seed'));
  result.timeoutSeconds=$('timeout').value?integer($('timeout').value,1,14400,'Лимит времени'):null;
- result.mode=$('mode').value;
+ result.mode=$('mode').value;result.researchMode=$('advanced-research-mode').value;
  const recording=$('recording').value;if(recording)result.recording=recording;else delete result.recording;
  if(economy&&!result.ordinaryNpcCount)result.economyData=clone(economy);
  if(customMembers)result.participants=clone(members);
@@ -136,7 +146,7 @@ async function setPlan(plan){
   const choice=catalog.city?.maps.find(m=>m.path===plan.scenario||m.historical?.path===plan.scenario);
   if(choice)mapSelect.add(new Option(choice.label,plan.scenario));
  }
- draft=clone(plan);$('experiment-name').value=plan.id;$('map').value=plan.scenario;$('ticks').value=plan.ticks;$('seeds').value=plan.seeds.join(', ');$('repetitions').value=plan.repetitions;$('timeout').value=plan.timeoutSeconds??'';$('mode').value=plan.mode;$('recording').value=['brief','normal','detailed'].includes(plan.recording)?plan.recording:'';
+ $('advanced-research-mode').value=readMode(plan);draft=clone(plan);$('experiment-name').value=plan.id;$('map').value=plan.scenario;$('ticks').value=plan.ticks;$('seeds').value=plan.seeds.join(', ');$('repetitions').value=plan.repetitions;$('timeout').value=plan.timeoutSeconds??'';$('mode').value=plan.mode;$('recording').value=['brief','normal','detailed'].includes(plan.recording)?plan.recording:'';
  $('ticks').max=plan.ordinaryNpcCount?1000000:10000;
  const c=await api(query('/api/config',{map:plan.scenario}));scenario=c.scenario;economy=clone(plan.economyData??c.economy);if(!plan.economyData&&!plan.ordinaryNpcCount)draft.economy=c.economyPath;
  customMembers=!!plan.participants;members=plan.participants?clone(plan.participants):scenario.participants.map((m,i)=>({id:m.id,cashMinor:economy.world.startingCashMinor,inventoryCapacity:economy.world.personalInventoryCapacity,position:m.position,preferredInput:m.publicPreferenceItem||(['grain','wood'][i%2]),difficulty:'Medium'}));
@@ -197,7 +207,7 @@ bind('add-factor',()=>{
  const values=$('factor-values').value.split(',').map(s=>{s=s.trim();if(kind==='boolean'){if(!['true','false'].includes(s))throw Error('Используйте true или false');return s==='true';}return kind==='number'?integer(s,0,1000000000,'Фактор'):s;});
  draft.factors=draft.factors.filter(f=>f.path!==path);draft.factors.push({path,values});renderFactors();syncPlan();
 });
-['experiment-name','ticks','seeds','repetitions','timeout','mode','recording'].forEach(id=>$(id).addEventListener('input',syncPlan));
+['experiment-name','ticks','seeds','repetitions','timeout','mode','recording','advanced-research-mode'].forEach(id=>$(id).addEventListener('input',syncPlan));
 $('map').addEventListener('change',()=>{const p=formPlan();delete p.participants;delete p.economyData;delete p.economyName;setPlan(p).catch(alertError);});
 $('preset').addEventListener('change',()=>{const p=catalog.presets.find(p=>p.id===$('preset').value);$('preset-description').textContent=p.description;setPlan(p.plan).catch(alertError);});
 bind('apply-json',()=>setPlan(parsePlan($('plan').value)));
@@ -302,7 +312,7 @@ function renderOverview(){
  const active=jobs.filter(j=>j.status==='running').length;
  $('overview-queue').textContent=waiting+' ожидают · '+active+' выполняется';
  const recent=state.series.findLast(s=>!s.archived&&s.jobs.length&&s.jobs.every(j=>j.status==='succeeded'));
- setContent('recent-result',recent?'<p>'+esc(typeLabels[seriesType(recent.plan)])+' · '+esc(seriesMap(recent.plan))+'</p>'+openButton(recent):'<p>Здесь появится успешно завершённая серия.</p>');
+ setContent('recent-result',recent?'<p>'+esc(typeLabels[seriesType(recent.plan)])+' · '+esc(seriesMap(recent.plan))+' · '+modeLabel(recent.plan)+'</p>'+openButton(recent):'<p>Здесь появится успешно завершённая серия.</p>');
 }
 const queuePageSize=50;
 let queuePage=0;
@@ -315,7 +325,7 @@ function renderQueue(){
   const controls=s.plan.hiring?'':'<div class="button-row">'+[[p?.status==='paused'?'running':'paused',p?.status==='paused'?'Продолжить прогон':'Пауза прогона'],['cancelled','Отменить только мир']].map(([action,label])=>'<button data-control="'+action+'"'+target+'>'+label+'</button>').join('')+
     '<button data-control="cancelled" data-series="'+esc(s.id)+'">Остановить '+(active.length===1?'прогон':'миры серии')+' и приостановить очередь</button></div>';
   const speed=s.jobs.length>1?' · серия за 30 с '+seriesRate(s.jobs):'';
-  return '<article class="panel"><div class="section-title"><h2>Активный прогон</h2>'+openButton(s,j,'Управление прогоном')+'</div><p>'+esc(s.name??s.plan.id)+' · '+esc(j.id)+' · seed '+j.seed+' · попытка '+j.attempt+' · готово '+s.jobs.filter(run=>run.status==='succeeded').length+' / '+s.jobs.length+speed+'</p>'+performanceFacts(p,s,j)+controls+'</article>';
+  return '<article class="panel"><div class="section-title"><h2>Активный прогон</h2>'+openButton(s,j,'Управление прогоном')+'</div><p>'+esc(s.name??s.plan.id)+' · '+modeLabel(s.plan)+' · '+esc(j.id)+' · seed '+j.seed+' · попытка '+j.attempt+' · готово '+s.jobs.filter(run=>run.status==='succeeded').length+' / '+s.jobs.length+speed+'</p>'+performanceFacts(p,s,j)+controls+'</article>';
  }).join(''):'<div class="panel"><h2>Активный прогон</h2><p>Сейчас ни один прогон не выполняется.</p></div>');
  window.DelskAutomation?.worlds(active);
  const waiting=rows.filter(([,j])=>j.status==='queued'||retryStatuses.includes(j.status));
@@ -357,7 +367,7 @@ function renderCatalog(){
   (!model.value||seriesModels(s.plan).includes(model.value))&&(!date||samaraDate(s.createdSeconds)===date)).slice().reverse();
  const html=rows.length?rows.map(s=>{
   const completed=s.jobs.filter(j=>j.status==='succeeded').length,status=seriesStatus(s);
-  return '<article class="card"><div class="card-top"><label class="inline"><input type="checkbox" name="series" value="'+esc(s.id)+'" aria-label="Выбрать '+esc(s.name??s.plan.id)+'">Сравнить</label><span class="pill '+status+'">'+esc(labels[status]??status)+'</span></div><h2>'+openButton(s)+'</h2><p>'+esc(typeLabels[seriesType(s.plan)])+' · '+esc(seriesMap(s.plan))+'</p><p>'+esc(planEconomy(s.plan))+' · ×'+Number(s.plan.movementSpeedMultiplier??1).toFixed(2)+'</p><p>'+s.plan.ticks+' тиков · '+s.plan.seeds.length+' seed · '+esc(seriesModels(s.plan).join(', '))+'</p><p>'+bytes(s.bytes??0)+' · Готово: '+completed+' / '+s.jobs.length+' · '+esc(samaraDate(s.createdSeconds)??'Дата не записана')+'</p></article>';
+  return '<article class="card"><div class="card-top"><label class="inline"><input type="checkbox" name="series" value="'+esc(s.id)+'" aria-label="Выбрать '+esc(s.name??s.plan.id)+'">Сравнить</label><span class="pill '+status+'">'+esc(labels[status]??status)+'</span></div><h2>'+openButton(s)+'</h2><p>'+esc(typeLabels[seriesType(s.plan)])+' · '+esc(seriesMap(s.plan))+'</p><p>'+modeLabel(s.plan)+'</p><p>'+esc(planEconomy(s.plan))+' · ×'+Number(s.plan.movementSpeedMultiplier??1).toFixed(2)+'</p><p>'+s.plan.ticks+' тиков · '+s.plan.seeds.length+' seed · '+esc(seriesModels(s.plan).join(', '))+'</p><p>'+bytes(s.bytes??0)+' · Готово: '+completed+' / '+s.jobs.length+' · '+esc(samaraDate(s.createdSeconds)??'Дата не записана')+'</p></article>';
  }).join(''):'<div class="empty"><h2>Исследований по этим условиям нет</h2><button class="primary" data-page="new">Создать исследование</button></div>';
  setContent('catalog',html);
  $('catalog').querySelectorAll('input[name=series]').forEach(input=>input.checked=selected.has(input.value));
@@ -451,13 +461,13 @@ function renderDetail(){
  $('analysis').hidden=!chosen?.attempt;
  const finalAttempt=chosen?.status==='succeeded'&&Number($('attempt').value)===chosen.attempt;
  $('series-bytes').textContent='Размер серии · '+(s.bytes!=null?bytes(s.bytes):'ещё не подсчитан')+
-  ' · Перемещение ×'+Number(s.plan.movementSpeedMultiplier??1).toFixed(2);
+  ' · '+modeLabel(s.plan)+' · Перемещение ×'+Number(s.plan.movementSpeedMultiplier??1).toFixed(2);
  window.exportLab?.select();
  if(!hiring){
   const plan=s.plan,latest=Number($('attempt').value)===chosen?.attempt;
   const metrics=latest?chosen?.metrics:null;
   $('result-overview').innerHTML='<dl class="review-facts">'+[
-   ['Серия',completed+' / '+s.jobs.length+' успешно'],['Карта',seriesMap(plan)],['Экономика',planEconomy(plan,chosen)],
+   ['Серия',completed+' / '+s.jobs.length+' успешно'],['Карта',seriesMap(plan)],['Экономика',planEconomy(plan,chosen)],['Режим исследования',modeLabel(plan)],
    ['Перемещение','×'+Number(plan.movementSpeedMultiplier??1).toFixed(2)],['Источник решений',seriesModels(plan).join(', ')],['Горизонт',plan.ticks+' тиков'],
    ['Seed',chosen?.seed],['Попытка',$('attempt').value],['Состояние',latest?labels[chosen?.status]:'Историческая попытка'],
    ['Достигнутый тик',metrics?.ticks],['Капитал города',coins(metrics?.capitalMinor)],['Выпуск, единиц',metrics?.producedUnits],
@@ -622,7 +632,7 @@ async function openWorld(){
  const data=await api(query('/api/world',{...attemptParams(),tick}));
  if(request!==worldRequest||key!==attemptKey()||detailTab!=='world')return;
  $('world-slider').value=tick;
- $('frame-hash').textContent='t'+data.tick+' · '+data.stateHash+(data.source==='checkpoint'?(data.recordedPoint?' · контрольная точка':' · подтверждено повтором'):' · записанный кадр');
+ $('frame-hash').textContent='t'+data.tick+' · '+(data.stateHash??'без хеша')+(data.source==='checkpoint'?(data.recordedPoint?' · контрольная точка':data.researchMode==='fast'?' · хеш повтора FAST':' · подтверждено повтором'):' · записанный кадр');
  const canvas=$('world-canvas'),ctx=canvas.getContext('2d'),f=data.frame,size=Math.min((canvas.width-60)/f.mapWidth,(canvas.height-60)/f.mapHeight),ox=(canvas.width-size*f.mapWidth)/2,oy=(canvas.height-size*f.mapHeight)/2;
  ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#1c1e1d';ctx.fillRect(0,0,canvas.width,canvas.height);
  for(let x=0;x<f.mapWidth;x++)for(let z=0;z<f.mapHeight;z++){ctx.fillStyle='#26312b';ctx.fillRect(ox+x*size,oy+z*size,size-1,size-1);}
@@ -1376,7 +1386,7 @@ function liveResources(p,job){
 }
 function performanceFacts(p,series,job){
  const plan=series.plan;
- const world='<div class="run-world">'+esc(seriesMap(plan))+' · '+esc(planEconomy(plan,job))+' · Перемещение ×'+Number(plan.movementSpeedMultiplier??1).toFixed(2)+'</div>';
+ const world='<div class="run-world">'+esc(seriesMap(plan))+' · '+esc(planEconomy(plan,job))+' · '+modeLabel(plan)+' · Перемещение ×'+Number(plan.movementSpeedMultiplier??1).toFixed(2)+'</div>';
  const ending={succeeded:'Завершён',completed:'Завершён',failed:'Ошибка',cancelled:'Остановлен',timeout:'Истёк лимит',interrupted:'Прерван'};
  if(!p)return world+'<p>'+esc(ending[job?.status]?ending[job.status]+'. Измерения Runner недоступны.':'Подготовка мира. Ожидаем первое измерение.')+'</p>';
  const paused=p.status==='paused';
@@ -1569,6 +1579,7 @@ function cityOverview(map,count,ticks,hybrid){
  const facts=[
   ['Карта',map.label+' · '+map.width+' × '+map.height],
   ['Экономика',profile,note],
+  ['Режим исследования',modeLabel({researchMode:cityMode()})],
   ['Горизонт',ticks?ticks.toLocaleString('ru-RU')+' тиков':'—'],
   ['Всего участников',totals(n=>n+1)+' ('+counts.join(' / ')+' NPC и №1)'],
   ['Активных предпринимателей',totals(n=>n+1-passive)],
@@ -1680,7 +1691,7 @@ async function init(){catalog=await api('/api/catalog');
  $('preset').innerHTML=catalog.presets.map(p=>'<option value="'+p.id+'">'+esc(p.label)+'</option>').join('');$('map').innerHTML=catalog.maps.map(m=>'<option value="'+esc(m.path)+'">'+esc(m.label)+'</option>').join('');$('factor').innerHTML=Object.keys(catalog.factors).map(k=>'<option value="'+k+'">'+esc(catalog.factorLabels[k]??k)+'</option>').join('');
  if(catalog.city?.profiles?.some(p=>p.labCurrent&&p.key===catalog.city.plan?.economy))initCity();
  $('preset-description').textContent=catalog.presets[0].description;
- await loadProfiles();await setPlan(catalog.presets[0].plan);await refresh();
+ await loadProfiles();await setPlan({...catalog.presets[0].plan,researchMode:'fast'});await refresh();
 }
 function initCity(){
  initPolicies();initIndustries();
@@ -1816,7 +1827,7 @@ function buildCityPlan(){
  if(!title||title.length>80)throw Error('Название исследования: от 1 до 80 символов');
  const historical=$('city-profile').value==='historical', profile=historical?choice.historical:choice;
  const candidate=$('city-candidate').value;
- const plan={version:1,id:'city-economy',title,scenario:profile.path,economy:historical?profile.economy:cityBase(),ordinaryNpcCount:npcs,ticks,
+ const plan={version:1,id:'city-economy',researchMode:cityMode(),title,scenario:profile.path,economy:historical?profile.economy:cityBase(),ordinaryNpcCount:npcs,ticks,
   seeds:Array.from({length:seedCount},(_,i)=>seed+i),repetitions,mode:'algorithmic',factors:[],recording,
   ordinaryDifficulty:$('city-difficulty').value,
   electionPolicy:{human:$('city-human').value,ballot:$('city-auto').checked?(candidate==='self'?'self':Number(candidate)):'off',continueAfterVictory:$('city-continue').checked}};
@@ -1901,7 +1912,7 @@ $('city-import').addEventListener('change',async e=>{
   const actual=buildCityPlan();
   const same=(a,b)=>a===b||!!a&&!!b&&typeof a==='object'&&typeof b==='object'&&
    Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.hasOwn(b,k)&&same(a[k],b[k]));
-  if(!same({...plan,id:actual.id},actual))throw Error(error);
+  if(!same({...plan,researchMode:readMode(plan),id:actual.id},actual))throw Error(error);
   status.textContent='Загружен '+file.name+'. Проверьте параметры перед запуском.';
  }catch(err){
   if(previous)setCityForm(previous);
@@ -2029,6 +2040,7 @@ function setCityForm(plan){
  if(archive?plan.economy!==map.historical.economy:!plan.startingIndustry||![...$('city-profile').options].some(o=>o.value===plan.economy))return false;
  delete $('design-error').dataset.runner;
  const policy=plan.electionPolicy??{human:'ballot-only',ballot:'self',continueAfterVictory:true};
+ document.querySelector('[name="city-research-mode"][value="'+readMode(plan)+'"]').checked=true;
  $('city-title').value=plan.title??'Экономика города';
  $('city-map').value=map.path;
  $('city-profile').value=archive?'historical':plan.economy;

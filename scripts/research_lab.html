@@ -43,6 +43,10 @@
 <div class="creation-grid" id="city-form" hidden>
 <div class="panel city-setup"><button class="quiet" style="float:right" id="city-back">К выбору опыта</button><h2 tabindex="-1" id="city-heading">Экономика города</h2>
 <div class="design-tools"><button class="quiet" type="button" id="city-reset">Сбросить параметры нового исследования</button><button id="expand-city">Раскрыть всё</button><button id="fold-city">Свернуть всё</button></div>
+<fieldset class="research-mode"><legend>Режим исследования</legend>
+<label><input name="city-research-mode" type="radio" value="fast" checked><span><strong>Быстрый</strong><small>Для разработки, балансировки и долгих экспериментов. Без полной потиковой проверки.</small></span></label>
+<label><input name="city-research-mode" type="radio" value="scientific"><span><strong>Научный</strong><small>Полная проверка воспроизводимости для исследований и публикаций.</small></span></label>
+</fieldset>
 <details class="design-group" id="group-general" open><summary>Основные настройки<span id="sum-general"></span></summary>
 <label>Название<input id="city-title" value="Экономика города" maxlength="80"></label>
 <div class="plan-row"><label>Готовый план исследования<select id="city-comparison"><option value="">Обычное исследование</option></select></label>
@@ -172,6 +176,7 @@
 <div id="setup-basic" class="panel setup-panel"><h2>План исследования</h2><div class="form-grid">
 <label>Готовое исследование<select id="preset"></select></label><label>Название / ID<input id="experiment-name" value="quick-check"></label><label>Карта<select id="map"></select></label><label>Режим<select id="mode"><option value="algorithmic">Алгоритмы</option><option value="hybrid">Алгоритмы + локальные модели</option></select></label>
 <label>Число тиков<input id="ticks" type="number" min="1" max="10000" value="120"></label><label>Seed через запятую<input id="seeds" value="42"></label><label>Повторов каждого seed<input id="repetitions" type="number" min="1" max="500" value="1"></label><label>Лимит всего прогона, секунд<input id="timeout" type="number" min="1" max="14400" placeholder="Выключен"></label>
+<label>Режим исследования<select id="advanced-research-mode"><option value="fast">Быстрый · без потиковой проверки</option><option value="scientific">Научный · полная проверка</option></select></label>
 <label>Запись<select id="recording"><option value="">Как в плане: кадры мира, без срезов экономики</option><option value="brief">Краткая</option><option value="normal">Обычная</option><option value="detailed">Подробная</option></select></label></div>
 <p id="preset-description" class="muted"></p><div class="callout" id="estimate"></div><details><summary>Изменяемые параметры — добавить свой фактор</summary><div class="toolbar"><select id="factor" aria-label="Фактор"></select><input id="factor-values" placeholder="Значения через запятую" aria-label="Значения фактора"><button id="add-factor">Добавить фактор</button></div><div id="factors"></div></details><div class="toolbar"><button id="queue">Добавить в очередь</button><span class="muted">Все сочетания проходят валидатор C#.</span></div></div>
 <div id="setup-members" class="panel setup-panel" hidden><div class="section-title"><div><h2>Участники одного мира</h2><p>Человек в headless-опыте не управляет хозяйством и голосует за себя.</p></div><label>NPC<input id="npc-count" type="number" min="1" max="15" value="3"></label></div><div id="members"></div><p class="muted">Права и проверки одинаковы. Выбор модели — отдельно для каждого NPC; общий слот запросов один.</p></div>

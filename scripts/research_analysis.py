@@ -201,7 +201,8 @@ class Snapshot:
         complete = (self.status in ('succeeded', 'completed') and self.summary.get('status') in (None, 'succeeded', 'completed')
                     and self.summary.get('tick', self.tick) == self.tick
                     and ('hiring' in job or self.tick is not None and self.tick == job.get('ticks')))
-        self.info = dict(version=1, snapshotId=uuid.uuid4().hex, observedUtc=datetime.now(timezone.utc).isoformat(),
+        mode = self.summary.get('researchMode', self.progress.get('researchMode', job.get('researchMode', 'scientific')))
+        self.info = dict(researchMode=mode, perTickHashes=mode == 'scientific', version=1, snapshotId=uuid.uuid4().hex, observedUtc=datetime.now(timezone.utc).isoformat(),
                          series=meta['id'], job=job['id'], attempt=attempt, status=self.status, startTick=self.start,
                          attemptFinished=finished, attemptComplete=complete, seriesProgress=self.meta.get('seriesProgress'),
                          tick=self.tick, target=job.get('ticks'), seed=job.get('seed'),
@@ -591,9 +592,9 @@ def economic_package(s, stream, progress=lambda stage: None):
     config['simulation'] = {k: source[k] for k in ('scenarioId','seed','mapId','newGame','economyProfileId',
                              'participantCount','difficulty','tickSeconds','rulesVersion','configHash','commit','runtimeVersion',
                              'developerBuild','schemaVersion','researchModified','researchElectionContinuation',
-                             'cleanComparisonEligible','npcCount','script','timingPolicy') if k in source}
+                             'cleanComparisonEligible','npcCount','script','timingPolicy','researchMode','perTickHashes') if k in source}
     config['design'] = {k: plan[k] for k in ('economy','design','factors','ordinaryMap','ordinaryDifficulty',
-                         'ordinaryNpcCount','opening','electionPolicy','generations','marketStyles','commerce','movementSpeedMultiplier') if k in plan}
+                         'researchMode','ordinaryNpcCount','opening','electionPolicy','generations','marketStyles','commerce','movementSpeedMultiplier') if k in plan}
     from research_catalog import policy_label
     config['controllers'] = [dict(kind=c.get('kind'), policy=policy_label(c.get('kind')), version=c.get('version'),
                              actor=c.get('actorId') or ((c.get('state') or {}).get('settings') or {}).get('actorId'),
@@ -889,7 +890,7 @@ def economic_package(s, stream, progress=lambda stage: None):
         table('checkpoints',s.rows('recovery-times.jsonl'))
         coverage=boundaries(s,diag,last_sample)
         coverage['industryState']='ready' if analysis.get('industrial') else 'inconsistent' if diag.get('industrial') else 'missing'
-        data('performance-diagnostics.json',dict(coverage=coverage, version=2,
+        data('performance-diagnostics.json',dict(researchMode=s.info['researchMode'], perTickHashes=s.info['perTickHashes'], coverage=coverage, version=2,
              recording=s.job.get('recording'), history=s.read('decisions-storage.json') if s.prefix+'decisions-storage.json' in s.files else None,
              totals={k:s.progress.get(k) for k in ('phases','scale','gc','allocatedBytes','checkpointSeconds',
                 'checkpointBytes','checkpointTick','checkpointMs','dataBytes','workerLimit','pipelineHashes','indexedHistory','workingSetBytes','peakWorkingSetBytes',
