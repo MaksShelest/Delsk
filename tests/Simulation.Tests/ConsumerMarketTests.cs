@@ -23,6 +23,87 @@ public sealed class ConsumerMarketTests
         return new(new(d), researchMode:ResearchMode.Fast);
     }
 
+    private static ConsumerRules Delayed(int ticks = 20) => Basic with { Windows = new(Staples:ticks) };
+
+    [Theory]
+    [InlineData(5)]
+    [InlineData(20)]
+    [InlineData(100)]
+    public void OpenDemandSurvivesRestoreWithoutSecondReservation(int wait)
+    {
+        var s = Create(Delayed(wait));
+        s.AdvanceTo(100);
+        var order = Assert.Single(s.Engine.RetailOf(new(1))!.ConsumerOrders);
+        Assert.Equal(5,order.Remaining);
+        Assert.Equal(5,order.Payable);
+        Assert.Equal(order,Assert.Single(s.Engine.ObserveController(new(2)).Retail!.ConsumerOrders));
+        Assert.Equal(5,Last(s).Pending);
+        var copy = Resume(s);
+        s.AdvanceTo(100+wait-1);
+        Assert.Equal(0,Last(s).ImportUnits);
+        s.AdvanceTo(100+wait);
+        copy.AdvanceTo(100+wait);
+        Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
+        Assert.Single(s.Engine.Ledger(),x=>x.Reason=="ConsumerImport");
+        Assert.Equal(5,s.Engine.Community()!.Data.Consumers!.Imported);
+        s.AdvanceTo(201);
+        var next = Assert.Single(s.Engine.RetailOf(new(1))!.ConsumerOrders);
+        Assert.NotEqual(order.Id,next.Id);
+        Assert.Equal(10,Assert.Single(s.Engine.Community()!.Data.Consumers!.Totals).Demand);
+        Assert.Equal(0,Resume(s).Engine.Community()!.Error);
+    }
+
+    [Fact]
+    public void LateCompetitorsShareOnlyTheUnpaidBalance()
+    {
+        var s = Create(Delayed(100));
+        var one = Stock(s,1,"bread",2);
+        var two = Stock(s,2,"bread",2);
+        long tick = (s.Engine.Tick/100+1)*100;
+        s.AdvanceTo(tick);
+        Assert.Equal(5,Last(s).Pending);
+        Step(s,Sale(one,"bread",20));
+        Assert.Equal(3,Last(s).Pending);
+        Assert.Equal(2,Last(s).LocalUnits);
+        Step(s,Sale(two,"bread",21),2);
+        Assert.Equal(4,Last(s).LocalUnits);
+        Assert.Equal(1,Last(s).Pending);
+        var copy = Resume(s);
+        copy.AdvanceTo(tick+100);
+        var flow = copy.Engine.Community()!.Data.Consumers!.Recent[^2].Items[0];
+        Assert.Equal(4,flow.LocalUnits);
+        Assert.Equal(82,flow.LocalMinor);
+        Assert.Equal(1,flow.ImportUnits);
+        Assert.Equal(0,flow.Pending);
+        Assert.Equal(0,copy.Engine.Community()!.Error);
+    }
+
+    [Fact]
+    public void CompetingShelvesCannotSellTheSameNeedTwice()
+    {
+        var s = Create(Delayed(100));
+        var first = Stock(s,1,"bread",7);
+        var second = Stock(s,2,"bread",7);
+        Step(s,Sale(first,"bread",20));
+        Step(s,Sale(second,"bread",20),2);
+        s.AdvanceTo((s.Engine.Tick/100+1)*100);
+        Assert.Equal(5,Last(s).LocalUnits);
+        Assert.True(Last(s).LocalDeals>1);
+        Assert.Equal(0,Last(s).Pending);
+        Assert.Equal(0,Last(s).ImportUnits);
+    }
+
+    [Fact]
+    public void NoFundsCancelDemandWithoutTouchingSavings()
+    {
+        var s = Create(Delayed(),rate:0);
+        s.AdvanceTo(199);
+        Assert.Equal(5,Last(s).NoMoney);
+        Assert.Equal(0,Last(s).Pending);
+        Assert.Equal(0,s.Engine.Community()!.Paid);
+        Assert.Single(s.Engine.EventsSince(0),x => x.Type=="ConsumerOrderClosed");
+    }
+
     private static ConsumerFlow Last(GameSession s, string item = "bread") =>
         s.Engine.Community()!.Data.Consumers!.Recent[^1].Items.Single(x => x.Item == item);
 

@@ -37,13 +37,13 @@ internal static class AutonomousRun
             {
                 if (config.ResearchActors?.Any(a => a.ActorId == n.ActorId && a.Template == "Medium+LLM") == true)
                     throw new ArgumentException("Hybrid V1 requires the classic controller");
-                if (generation is "V6" or "V7" or "V8")
+                if (generation is "V6" or "V7" or "V8" or "V9")
                 {
-                    if (scenario.Economy?.CommerceVersion!=1) throw new ArgumentException("Для V6, V7 и V8 включите commerceVersion=1");
+                    if (scenario.Economy?.CommerceVersion!=1) throw new ArgumentException("Для V6–V9 включите commerceVersion=1");
                     if (config.Commerce is {} market)
                         n=n with {NegotiationsEnabled=market.Direct,FutureContractsEnabled=market.Preorders};
                 }
-                var controller=new EntrepreneurController(n,generation!,config.MarketStyles?.GetValueOrDefault(n.ActorId));
+                var controller=new EntrepreneurController(n,generation!,config.MarketStyles?.GetValueOrDefault(n.ActorId),config.Commerce?.Forecast);
                 if (controller.Memory.Trade is {} adaptive) adaptive.SeparateTrips=config.Commerce?.SeparateTrips==true;
                 return controller;
             }

@@ -366,7 +366,9 @@ def build_plan(body):
             if factor == 'ordinary.npcCount':
                 plan['ordinaryNpcCount'] = max(values)
             first = 1 if plan['electionPolicy']['human']=='algorithmic' else 2
-            plan['generations'] = {str(i): CURRENT for i in range(first,plan['ordinaryNpcCount']+2)}
+            generation = CURRENT if profile_id in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12',
+                                                    'real-economy-v1-13','real-economy-v1-14') else 'V5'
+            plan['generations'] = {str(i): generation for i in range(first,plan['ordinaryNpcCount']+2)}
     else:
         plan['controllers'] = 'scenarios/baseline-controllers.json'
     fixed = [template['fixed'], f'Профиль «{profile_label(profile_id)}».', f'Карта: {choice["label"]}.',

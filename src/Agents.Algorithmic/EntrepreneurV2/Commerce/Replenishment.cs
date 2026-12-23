@@ -20,6 +20,18 @@ internal static class Replenishment
         var store=b.Store(shop.InputId);
         long price=Math.Min(trace.Price,Math.Max(b.Base(item),trace.Revenue/trace.Units));
         long lot=trace.Target(m.Window,b.Settings.BatchQuantity)-Free(store,item);
+        if (b.Forecast!=null)
+        {
+            var forecast=b.Outlook(item);
+            long lead=detour+b.CrisisTicks;
+            long target=forecast.Target(b.Tick+detour,lead,b.Forecast.Interval,b.Settings.BatchQuantity,Free(store,item));
+            if (forecast.Ceiling>0)
+            {
+                price=OpportunityPolicy.Ask(b.Base(item),forecast.Ceiling,forecast.Confidence,
+                    forecast.Competitors,trace.Price,0,Free(store,item));
+                lot=target;
+            }
+        }
         long q=Math.Min(Math.Min(lot,available),Math.Min(volume/b.Volume(item),b.Room(store,item)));
         long risk=Math.Max(1,b.Base(item));
         q=Math.Min(q,ShopPolicy.Budget(b)/risk);
@@ -65,6 +77,7 @@ internal static class Replenishment
         foreach (var trace in trade.Goods.Where(x=>x.Proven).OrderByDescending(x=>x.LastSold).Take(b.Depth))
         {
             string item=trace.Item;
+            if (b.Forecast!=null && b.Lines.Any(x=>x.Product==item)) continue;
             if (trace.Target(b.Memory.Market!.Window,b.Settings.BatchQuantity)<=trace.Shelf) continue;
             var l=b.Lines.FirstOrDefault(x=>x.Product==item)??b.Lines.First();
             var allocation=InventoryPolicy.Evaluate(b,item);

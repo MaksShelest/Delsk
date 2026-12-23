@@ -36,6 +36,20 @@ internal static partial class Broker
             long demand=o.Retail.Demand.Where(d=>d.Item==item && d.Buyer!=b.Actor).Sum(d=>d.Funded);
             long basis=b.Base(item);
             long price=Math.Max(cost+1,basis+Math.Min(basis/10,paid*basis/40));
+            if (b.O.Economics?.Industry?.City?.BusinessTax!=null)
+                price=Math.Max(price,Economics.Ask(b,cost*quantity+1,quantity));
+            if (price>1000000000) return;
+            if (b.Forecast!=null)
+            {
+                long external=cost==0 ? 0 : b.Orders(item).FirstOrDefault()?.UnitPriceMinor??0;
+                long alternative=external*quantity-Economics.Tax(b,external*quantity);
+                long floor=Economics.Ask(b,Math.Max(cost*quantity,alternative)+1,quantity);
+                long import=o.ProductionContent?.Rules.Imports.FirstOrDefault(x=>x.ItemId==item)?.UnitPriceMinor??0;
+                if (import>0 && floor<import)
+                    price=Math.Max(floor,Math.Min(price,(floor+import)/2));
+                else price=Math.Max(price,floor);
+                if (price>1000000000) return;
+            }
             var mode=!Trading(b.Settings)?OrderMode.Closed:OrderMode.Preorder;
             long step=b.Settings.DecisionIntervalTicks*4;
             int ticks=(int)Math.Min(CommerceV1.MaxLead,Flow.Ceil(Math.Max(1,lead),step)*step);
@@ -198,6 +212,20 @@ internal static partial class Broker
                     cost+=Math.Min(loss,loss*q/part.Quantity);
             }
         }
+        if (b.Forecast!=null && q>0)
+        {
+            // Работа по добыче до заказа ещё не выполнена. Для вывоза
+            // нужны и добыча, и достижимый к моменту прибытия покупатель.
+            long future=output==null ? 0 : Math.Max(0,q-Free(output.Output,item)-Free(carrier,item));
+            var origin=Free(carrier,item)>=q ? here : output?.Output.Position??
+                Sources(b,item,destination).First().Position;
+            long work=Free(carrier,item)>=q ? 0 : b.Travel(here,origin)+(output==null ?
+                q*b.O.Map.HarvestTicksPerUnit : Flow.Handling(b,q*b.Volume(item)));
+            long trip=work+(b.O.ProductionContent is {} port ? b.Travel(origin,port.Terminal) : 0);
+            long alternative=OpportunityPolicy.Export(b,item,q,occupied+trip);
+            long forgone=alternative-Economics.Tax(b,alternative)-Math.Max(trip,OwnerCost.Marginal(b,occupied,trip));
+            cost=Math.Max(0,Math.Max(forgone,output==null ? 0 : future*Cost(b,output)));
+        }
         time+=Flow.Handling(b,q*b.Volume(item));
         if (time>CommerceV1.MaxLead) return Reply(n,TradeReason.Unreachable);
         if (b.Memory.Trade!=null)
@@ -219,8 +247,7 @@ internal static partial class Broker
         }
         // Стоимость отвлечения владельца выражена в сотых за такт, как при сравнении рейсов V5.
         long net=cost+time+1;
-        long tax=b.O.Economics?.Industry?.CommercialRate??0;
-        long floor=Flow.Ceil(Flow.Ceil(net*100,100-tax),q);
+        long floor=Economics.Ask(b,net,q);
         long price=Math.Max(t.UnitPriceMinor,floor);
         long lead=Math.Max(t.FulfillmentTicks,time);
         if (price>1000000000 || price*q*b.O.DeliveryRules.FineBasisPoints/10000>b.Cash-b.Reserve)

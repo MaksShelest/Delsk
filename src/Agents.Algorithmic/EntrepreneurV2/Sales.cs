@@ -30,6 +30,7 @@ internal static class Sales
         long available=orders.Sum(a=>a.RemainingQuantity)+(city?.Quantity ?? 0);
         if (provincial) { available=Math.Max(available,l.Recipe.OutputQuantity); price=Math.Max(price,b.Base(item)); }
         int weight=b.Settings.CashWeight;
+        long Receipt(long amount) => b.Forecast==null ? amount : amount-Economics.Tax(b,amount);
         if (inBag>0)
         {
             if (city!=null && city.UnitPriceMinor>=price)
@@ -42,7 +43,7 @@ internal static class Sales
             if (orders.FirstOrDefault() is {} offer)
             {
                 long q=Math.Min(inBag,offer.RemainingQuantity);
-                options.Add(l,"SellCapital","CapitalDemand",item,offer.RemainingQuantity,inBag,q*offer.UnitPriceMinor,0,b.Travel(here,offer.Position),0,
+                options.Add(l,"SellCapital","CapitalDemand",item,offer.RemainingQuantity,inBag,Receipt(q*offer.UnitPriceMinor),0,b.Travel(here,offer.Position),0,
                     At(here,offer.Position,new(ActionKind.SellAvailableToCapital,ItemId:item,OfferId:offer.Id,Quantity:q)),weight:weight);
             }
             if (provincial && inBag>=l.Recipe.OutputQuantity && price<=b.Base(item))
@@ -58,7 +59,7 @@ internal static class Sales
             var take=At(here,l.Output.Position,Transfer(l.Output,bag,item,load));
             // После дороги заявка и цена проверяются заново.
             bool pressure=b.Memory.Enterprise!=null && Provision.Pressure(b,l);
-            options.Add(l,"HaulOutput",l.Full || pressure?"NoOutputSpace":"FundedDemand",item,available,stock,price*load,0,
+            options.Add(l,"HaulOutput",l.Full || pressure?"NoOutputSpace":"FundedDemand",item,available,stock,Receipt(price*load),0,
                 b.Travel(here,l.Output.Position)+b.Travel(l.Output.Position,content.Terminal)+
                     Flow.Handling(b,load*b.Volume(item))+o.Map.TradeWindowTicks,10,
                 l.Output.Position==content.Terminal ? take : [..take,new(ActionKind.MoveTo,Target:content.Terminal)],weight:pressure?2*weight:weight);

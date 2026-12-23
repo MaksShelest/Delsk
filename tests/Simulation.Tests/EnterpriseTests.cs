@@ -69,6 +69,88 @@ public sealed class EnterpriseTests
         return s;
     }
 
+    [Fact]
+    public void ForecastUsesRepeatedPaymentsNotRepeatedReadsOrUnfundedNeed()
+    {
+        var a=Agent("V9");
+        var b=View(Mill(),a);
+        var forecast=a.Memory.Forecast!;
+        var sales=new ConsumerFlow("plank",Demand:11,ImportUnits:8,ImportDeals:1,NoMoney:3);
+        RetailView Read(long t,int periods,long paid) => b.O.Retail! with
+        {
+            ConsumerSignals=[new(t,periods,sales with {ImportDeals=paid,ImportUnits=8*paid},0,null,null,220,null,null,0)]
+        };
+        var first=Read(100,1,1);
+        forecast.Observe(first);
+        var signal=forecast.Estimate(b,"plank");
+        forecast.Observe(first);
+        Assert.Equal(1,Assert.Single(forecast.Windows).Evidence);
+        for (int i=2;i<=5;i++) forecast.Observe(Read(100*i,i,i));
+        var stable=forecast.Estimate(b,"plank");
+        Assert.True(stable.Confidence>signal.Confidence);
+        Assert.True(signal.Confidence<forecast.Settings.ConfidencePercent);
+        Assert.True(stable.Confidence>=forecast.Settings.ConfidencePercent);
+        Assert.Equal(800,Assert.Single(forecast.Windows).Rate100);
+        Assert.Equal(a.Capture().StateJson,EntrepreneurController.Restore(a.Capture()).Capture().StateJson);
+        forecast.Observe(Read(600,1,0));
+        Assert.Equal(0,Assert.Single(forecast.Windows).Evidence);
+    }
+
+    [Fact]
+    public void ForecastDeduplicatesSpotAndAddsAnotherBuyerUntilDeadline()
+    {
+        var b=View(Mill(),Agent("V9"));
+        var retail=b.O.Retail! with {ConsumerOrders=[new(17,0,"plank",12,11,1000,100,1,90)]};
+        var spot=new Business(b.O with {Retail=retail},b.Settings,b.Memory).Outlook("plank");
+        Assert.Equal(10,spot.Volume(90));
+        Assert.Equal(0,spot.Volume(91));
+        var sustained=spot with {City=7,Business=2,OwnRate=3};
+        Assert.Equal(12,sustained.Volume(89));
+        Assert.Equal(9,sustained.Volume(91));
+        Assert.Equal(6,sustained.Target(91,100,100,20,3));
+        Assert.Equal(0,sustained.Target(91,100,100,20,9));
+    }
+
+    [Fact]
+    public void MarginAfterDeliveryCanFavorEitherChannel()
+    {
+        var rules=View(Mill(),Agent("V9")).O.Economics!.Industry;
+        SaleComparison Sale(long price,long travel,long export) =>
+            OpportunityPolicy.Compare(rules,0,false,10,price,export,10,travel,100,25,24000,95);
+        Assert.True(Sale(160,20,1000).Gain>0);
+        Assert.True(Sale(100,20,1600).Gain<0);
+        Assert.True(Sale(110,1200,0).Gain<0);
+        Assert.InRange(OpportunityPolicy.Ask(100,200,90,0,0,0,0),101,200);
+        Assert.True(OpportunityPolicy.Ask(100,200,90,1,150,1,2)<150);
+        Assert.Equal(52,OpportunityPolicy.Ask(100,52,90,0,0,0,0));
+    }
+
+    [Fact]
+    public void ReserveAndDeliveredCostLimitTrade()
+    {
+        var stock=InventoryPolicy.Split(20,2,3,7,5);
+        Assert.Equal(3,stock.Free);
+        Assert.Equal(8,stock.Liquid(300,100,50));
+        var terminal=new SourceOffer(0,10,100,20,70,0);
+        var nearby=new SourceOffer(3,10,102,5,0,0);
+        Assert.True(nearby.Beats(terminal));
+        Assert.False((nearby with {Price=130}).Beats(terminal));
+        Assert.False((nearby with {Penalty=250}).Beats(terminal));
+        Assert.Throws<ArgumentException>(()=>new ForecastSettings(0).Validate());
+        Assert.Throws<ArgumentException>(()=>new ForecastSettings(3,96).Validate());
+    }
+
+    [Fact]
+    public void OpportunityControllerSurvivesMidCommandRestore()
+    {
+        var first=Execute(Mill(),Agent("V9"),75);
+        var resumed=Execute(Mill(),Agent("V9"),75,true);
+        Assert.NotEmpty(first.Sent);
+        Assert.Equal(first.Sent,resumed.Sent);
+        Assert.Equal(first.Session.Engine.ComputeStateHash(),resumed.Session.Engine.ComputeStateHash());
+        Assert.Equal(first.Agent.Capture().StateJson,resumed.Agent.Capture().StateJson);
+    }
+
     [Theory]
     [InlineData(true,"V7",false)]
     [InlineData(false,"V7",true)]

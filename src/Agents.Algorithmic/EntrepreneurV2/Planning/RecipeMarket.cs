@@ -2,14 +2,14 @@ using Simulation.Core;
 
 namespace Agents.Algorithmic;
 
-internal readonly record struct Outlet(long Units,long Gross,long PaidAt);
+internal readonly record struct Outlet(long Units,long Gross,long PaidAt,bool Business=false);
 internal readonly record struct SourceCost(string Source,long Cash,long Foregone,long Ticks)
 {
     internal long Economic => Cash+Foregone;
 }
 
 internal sealed record RecipePlan(RecipeDefinition First,RecipeDefinition Product,long Gross,long Cash,
-    long Foregone,long Duration,long Units,string Source)
+    long Foregone,long Duration,long Units,string Source,long SaleTax=0)
 {
     internal long Margin => Gross-Cash-Foregone;
     internal bool Beats(RecipePlan? prior) => Margin>0 && (prior==null ||
@@ -43,7 +43,9 @@ internal static class RecipeMarket
             remaining-=q;
             if (remaining==0) break;
         }
-        if (b.Memory.Market!=null && ShopPolicy.Outlet(b,l,item,load,ready) is {} shop && shop.Gross>Math.Max(local,gross))
+        if (b.Memory.Market!=null && ShopPolicy.Outlet(b,l,item,load,ready) is {} shop &&
+            (b.Forecast==null ? shop.Gross>Math.Max(local,gross) :
+                shop.Gross-Economics.Tax(b,shop.Gross,shop.Business)>Math.Max(local,gross)-Economics.Tax(b,Math.Max(local,gross))))
             return shop;
         if (city!=null && local>gross) return new(Math.Min(load,city.Quantity),local,arrival+1);
         return new(load-remaining,gross,at);
@@ -70,8 +72,10 @@ internal static class RecipeMarket
         void Offer(SourceCost c)
         {
             if (c.Ticks is <0 or >=1000000 || c.Cash>b.Cash) return;
-            if (best==null || c.Economic<best.Value.Economic ||
-                c.Economic==best.Value.Economic && c.Ticks<best.Value.Ticks) best=c;
+            long Delivered(SourceCost offer) => offer.Economic+(b.Forecast==null ? 0 :
+                Math.Max(offer.Ticks,OwnerCost.Estimate(b,offer.Ticks)));
+            if (best==null || Delivered(c)<Delivered(best.Value) ||
+                Delivered(c)==Delivered(best.Value) && c.Ticks<best.Value.Ticks) best=c;
         }
         if (forcedPrice==null)
         {
@@ -109,8 +113,8 @@ internal static class RecipeMarket
 
     private static long Alternative(Business b,Line l,string item,long q)
     {
-        long sale=Sell(b,l,item,q,0).Gross;
-        return sale-Economics.Tax(b,sale);
+        var sale=Sell(b,l,item,q,0);
+        return sale.Gross-Economics.Tax(b,sale.Gross,sale.Business);
     }
 
     internal static RecipePlan? Quote(Business b,Line l,RecipeDefinition recipe,string? force=null,long price=0,
@@ -131,7 +135,7 @@ internal static class RecipeMarket
                         (precursor.Product.OutputQuantity-part.Quantity)*b.Volume(part.ItemId)) return null;
                 // Считаем полную смету предшественника вместо ценника входа. Прямую продажу
                 // той же партии сравниваем отдельной строкой. Нет выручки за остаток впрок.
-                cash+=precursor.Cash-Economics.Tax(b,precursor.Gross);
+                cash+=precursor.Cash-(b.Forecast!=null ? precursor.SaleTax : Economics.Tax(b,precursor.Gross));
                 foregone+=precursor.Foregone;
                 time+=precursor.Duration+2*Flow.Handling(b,part.Quantity*b.Volume(part.ItemId))+2*b.Settings.DecisionIntervalTicks;
                 source="Produce";
@@ -154,8 +158,28 @@ internal static class RecipeMarket
         var sale=Sell(b,l,recipe.OutputItem,recipe.OutputQuantity,time+cycle);
         var quote=Economics.Quote(b,recipe,wage,l.Plant.Level,sale.Gross,cash,0,time);
         long cost=quote.Cost-quote.Processing+Economics.Payroll(b,wage,staff,cycle)+recipe.EnergyPerBatchMinor;
+        if (b.Forecast!=null)
+        {
+            // Следующие рейсы оцениваются только при наличии публичного
+            // регулярного спроса. Не считаем одну активную заявку несколько раз.
+            var outlook=b.Outlook(recipe.OutputItem);
+            long capacity=b.Bag.Capacity/b.Volume(recipe.OutputItem);
+            long more=Math.Min(recipe.OutputQuantity,outlook.City)-sale.Units;
+            if (more>0 && capacity>0 && outlook.Confidence>=b.Forecast.Settings.ConfidencePercent &&
+                b.O.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop) is {} shop)
+            {
+                more=Math.Min(more,Math.Max(0,b.Room(b.Store(shop.InputId),recipe.OutputItem)-sale.Units));
+                long extra=more*outlook.Ceiling*outlook.Confidence/100;
+                long delivery=Flow.Ceil(more,capacity)*2*(b.Travel(shop.Position,l.Output.Position)+Flow.Handling(b,b.Bag.Capacity));
+                if (extra>delivery && delivery<b.Memory.Market!.Window)
+                    sale=new(sale.Units+more,sale.Gross+extra,sale.PaidAt+delivery);
+            }
+            foregone+=time;
+        }
+        long saleTax=Economics.Tax(b,sale.Gross,sale.Business);
+        cost+=saleTax-quote.Tax;
         long duration=Math.Max(sale.PaidAt,time+cycle);
-        return new(precursor?.First??recipe,recipe,sale.Gross,cost,foregone,Math.Max(1,duration),sale.Units,source);
+        return new(precursor?.First??recipe,recipe,sale.Gross,cost,foregone,Math.Max(1,duration),sale.Units,source,saleTax);
     }
 
     internal static bool Affordable(Business b,Line l,string item,long price)
@@ -183,6 +207,19 @@ internal static class RecipeMarket
         {
             var chain=Quote(b,l,r,precursor:pre);
             if (chain!=null && chain.Beats(best)) best=chain;
+        }
+        if (b.Forecast!=null)
+        {
+            foreach (var r in recipes)
+            {
+                var plan=direct.FirstOrDefault(x=>x.Product.Id==r.Id);
+                options.Assess(l,"SelectRecipe",r.OutputItem,plan==null ? "InputOrCapacity" :
+                    plan.Margin<=0 ? "LowMargin" : plan.First.Id==l.Recipe.Id ? "CurrentRecipe" : "",
+                    plan?.Source??"Unavailable",b.Outlook(r.OutputItem).Volume(b.Tick),plan?.Units??0,
+                    (plan?.Gross??0)/Math.Max(1,plan?.Units??0),production:plan?.Cash??0,tax:plan?.SaleTax??0,
+                    duration:plan?.Duration??0,opportunity:plan?.Foregone??0,profit:plan?.Margin??0,
+                    confidence:b.Outlook(r.OutputItem).Confidence,capital:plan?.Cash??0);
+            }
         }
         if (best is not {Margin:>0})
         {

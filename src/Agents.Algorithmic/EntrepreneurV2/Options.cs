@@ -28,6 +28,11 @@ internal static class Execution
         from==location ? [a] : [new(ActionKind.MoveTo,Target:location),a];
 }
 
+internal readonly record struct OpportunitySample(long Tick,long Participant,string Industry,string Item,
+    string CandidateAction,string SourceOfDemand,long AvailableDemand,long ExpectedSales,long ExpectedPrice,
+    long ImportPrice,long ExportAlternative,long ProductionCost,long Tax,long DeliveryCost,long EstimatedDuration,
+    long OpportunityCost,long ExpectedProfit,long Confidence,long RequiredCapital,string SelectedAction,string RejectionReason);
+
 internal sealed partial class Options(Business b,Action<AlgorithmicController.ResearchDecision>? trace)
 {
     private sealed record Choice(Intent Plan,long Score);
@@ -41,6 +46,30 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         if (goal is "PublishNeed" or "Trial" or "Reprice" or "Withdraw" or "OpenShelf" or "StockShelf" or "BuyLocal" or "BuyImport" or "HaulOutput" or "SellCapital")
             MarketObserver?.Invoke(b.Actor,goal,item,stage);
     }
+    private List<OpportunitySample>? examples;
+
+    internal void Assess(Line l,string goal,string item,string reason,string source="",long demand=0,long sold=0,
+        long price=0,long export=0,long production=0,long tax=0,long duration=0,long opportunity=0,
+        long profit=0,long confidence=0,long capital=0,long delivery=0)
+    {
+        if (b.Memory.OpportunityObserver==null) return;
+        string industry=b.O.Buildings.FirstOrDefault(x=>x.Id.Value==l.Id)?.TypeId??"";
+        long import=b.O.ProductionContent?.Rules.Imports.FirstOrDefault(x=>x.ItemId==item)?.UnitPriceMinor??0;
+        (examples??=[]).Add(new(b.Tick,b.Actor,industry,item,goal,source,demand,sold,price,import,export,
+            production,tax,delivery,duration,opportunity,profit,confidence,capital,"",reason));
+    }
+
+    private void Report(Intent chosen)
+    {
+        if (examples==null) return;
+        foreach (var e in examples)
+        {
+            bool selected=chosen.Goal==e.CandidateAction && chosen.Details.Item==e.Item;
+            string why=e.RejectionReason!="" ? e.RejectionReason : selected ? "Chosen" : "OtherPriority";
+            b.Memory.OpportunityObserver?.Invoke(e with {SelectedAction=chosen.Goal,RejectionReason=why});
+        }
+    }
+
     internal static string PathKey(Cell c) => $"path:{c.X},{c.Z}";
 
     internal void Exclude(string goal,string reason,Line? line=null,long? actual=null,long? required=null)
@@ -135,6 +164,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         if (ranked.Length>0)
         {
             var p=ranked[0].Plan;
+            Report(p);
             Market(p.Goal,p.Details.Item,"Chosen");
             if (b.Recovery?.Last is {} evaluation && evaluation.Tick==b.Tick)
                 p=p with {Details=p.Details with {Review="Investment "+System.Text.Json.JsonSerializer.Serialize(evaluation,SimulationJson.Options)}};
@@ -157,6 +187,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         }
         var idle=new Intent("Idle","",[],new(stalled?.Id ?? 0,stalled?.Workshop.Id ?? 0,stalled?.Product ?? "",reason,
             0,b.Cash,0,0,next-b.Tick,0,0,b.Memory.Strategy,b.Memory.Review,stalled?.Stalled ?? 0,next,[..exclusions]),null);
+        Report(idle);
         b.Memory.Enterprise?.Record(b,idle,0,exclusions);
         return (idle,scores);
     }

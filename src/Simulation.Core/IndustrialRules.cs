@@ -45,7 +45,17 @@ public sealed record IndustrialRules(
     }
     [System.Text.Json.Serialization.JsonIgnore]
     public int CommercialRate=>City?.EnterpriseTax??SalesTax;
-    public (long Tax,int Carry) TaxOn(long amount,int carry=0)=>Withhold(amount,CommercialRate,carry);
+    public (long Tax,int Carry) TaxOn(long amount,int carry=0,bool business=false) =>
+        Withhold(amount,business ? City?.BusinessTax ?? CommercialRate : CommercialRate,carry);
+
+    // Обратная котировка использует тот же остаток продавца, что и платёж.
+    public long GrossFor(long net,int carry,bool business)
+    {
+        if (net<=0) return 0;
+        int rate=business ? City?.BusinessTax ?? CommercialRate : CommercialRate;
+        if (rate==100) return long.MaxValue;
+        return checked((long)(((Int128)(net-1)*100+carry)/(100-rate)+1));
+    }
     internal static (long Tax,int Carry) Withhold(long amount,int percent,int carry)
     {
         Int128 sum=(Int128)amount*percent+carry;

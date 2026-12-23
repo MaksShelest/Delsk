@@ -101,9 +101,14 @@
 <label>Сравнить<select id="generation-arms"></select></label></div>
 <p class="muted" id="generation-help">Индивидуальный выбор сохраняет настройки поведения. Гибрид и классические политики производства работают с V1.</p>
 <div id="commerce-settings" hidden>
-<label class="inline"><input id="commerce-direct" type="checkbox" checked>Прямые переговоры V6, V7 и V8</label>
+<label class="inline"><input id="commerce-direct" type="checkbox" checked>Прямые переговоры V6–V9</label>
 <label class="inline"><input id="commerce-preorders" type="checkbox" checked>Предзаказы с доставкой</label>
-<p class="muted">Участники V6, V7 и V8 сохраняют каталог при отключении переговоров. Для договоров поставки включите оба параметра.</p></div>
+<p class="muted">Участники V6–V9 сохраняют каталог при отключении переговоров. Для договоров поставки включите оба параметра.</p>
+<div id="forecast-settings" hidden>
+<label>Горизонт V9, периодов<input id="forecast-horizon" type="number" min="1" max="8" value="3"></label>
+<label>Порог доверия V9, %<input id="forecast-confidence" type="number" min="1" max="95" value="55"></label>
+<label class="inline"><input id="forecast-cap" type="checkbox">Ограничить цену V9 базовой оценкой</label>
+</div></div>
 <div id="generation-actors" class="form-grid"></div></div>
 <div id="actor-editor"></div>
 </details>

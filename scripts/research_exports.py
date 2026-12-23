@@ -17,7 +17,7 @@ import zipfile
 
 from research_analysis import Snapshot, economic_package, selection, SECRET
 
-VERSION = 'economy-675-1'
+VERSION = 'economy-676-1'
 TTL = 24 * 3600
 ACTIVE = ('queued', 'working')
 FILES = {'zip': 'archive.zip', 'md': 'report.md', 'summary': 'summary.json'}

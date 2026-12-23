@@ -122,6 +122,14 @@ internal static class Strategy
         // Публичный остаток — одна волна. Продолжение подтверждает лишь собственный темп.
         long Demand(long units) => m.Economy==null ? units*horizon/(300*r.OutputQuantity)
             : units/r.OutputQuantity+(m.Economy.Markets.Count(x=>x.Item==l.Product && x.Offered>0 && x.Units>0 && x.Period>=b.Tick/250-3 && x.Period<b.Tick/250)>=2 ? batches : 0);
+        if (b.Forecast!=null && paid>0)
+        {
+            var forecast=b.Outlook(l.Product);
+            long volume=forecast.City*horizon/Math.Max(1,b.Forecast.Interval*b.Forecast.Settings.HorizonPeriods);
+            long expected=volume*forecast.Confidence/(100*r.OutputQuantity*lines);
+            // Даже устойчивый городской рынок не снимает ограничение собственной пропускной способности.
+            batches=Math.Max(batches,Math.Min(2*batches,Math.Min(expected,horizon/Flow.Cycle(l))));
+        }
         long margin=l.Margin;
         if (m.Trade?.Find(l.Product) is {Proven:true} paidDemand && paidDemand.Offered<m.Market!.Window)
         {
@@ -141,6 +149,15 @@ internal static class Strategy
             if (funds<cost) { m.Review=goal+":Reserve"; return; }
             if (gain*(100-risk)<=100*cost) { m.Review=goal+":Payback"; return; }
             if (m.Proposals.Count<32) m.Proposals.Add(new(l.Id,goal,l.Product,model,site,cost,gain,horizon,risk){Entry=entry});
+        }
+        if (b.Forecast!=null && paid>0 && funds>0 && !b.Preparing(l) && l.Plant.Installations.IsDefaultOrEmpty &&
+            type.Levels.FirstOrDefault(x=>x.Level==building.Level+1) is {} nextLevel &&
+            o.Development.Rules.CanConstructLevel(type.Id,nextLevel.Level,o.Development.Experience.First(x=>x.Industry==type.Id).Total))
+        {
+            long cost=nextLevel.PriceMinor+nextLevel.Materials.Sum(i=>i.Quantity*(o.ProductionContent?.Rules.Imports
+                .FirstOrDefault(p=>p.ItemId==i.ItemId)?.UnitPriceMinor??b.Base(i.ItemId)));
+            long gain=OpportunityPolicy.Extension(b,l,type,nextLevel,horizon,funds-cost);
+            if (gain>0) Consider("ExpandEnterprise",cost,gain);
         }
         // Подготовка расширения сама по себе не доказывает его выгоду.
         // Снова проверяем сбыт и снабжение даже после остановки мастерских.

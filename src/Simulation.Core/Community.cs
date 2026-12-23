@@ -78,8 +78,15 @@ public sealed partial class SimulationEngine
         foreach(var entry in save.Taxes)
         {
             var account=_economy.Accounts[_actors[entry.Actor].Account];
-            long gross=_economy.Ledger.Where(l=>l.CreditAccount==account.Id&&EconomyTransaction.Taxable(l.Reason,rules)).Sum(l=>l.AmountMinor);
-            var (tax,carry)=EconomyRules.Industry!.TaxOn(gross);
+            long tax=0;
+            int carry=0;
+            foreach(var row in _economy.StatementOf(account.Id).Rows)
+            {
+                if (row.CreditAccount!=account.Id || !EconomyTransaction.Taxable(row.Reason,rules)) continue;
+                var part=rules.TaxOn(row.AmountMinor,carry,_economy.IsBusinessSale(row.DebitAccount,account.Id,row.Reason));
+                tax=checked(tax+part.Tax);
+                carry=part.Carry;
+            }
             if(carry!=entry.Carry||tax!=_economy.Entries(rules.City==null?"SalesTax":"EnterpriseIncomeTax").Where(l=>l.DebitAccount==account.Id&&l.CreditAccount==_treasury).Sum(l=>l.AmountMinor))
                 throw new CheckpointException("InvalidSalesTax");
             account.TaxCarry=carry;

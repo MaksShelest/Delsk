@@ -78,6 +78,48 @@ public sealed class IncomeTaxTests
         Assert.Equal(500,store.CollectedTax);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(5)]
+    public void MixedGoodsReceiptsUseActualEscrowBuyerAndOneRemainder(int percent)
+    {
+        var store=Ledger();
+        var p=store.Industry! with { City=store.Industry!.City! with { BusinessTax=percent } };
+        store.Industry=p;
+        store.Accounts[5]=new(5,"ContractEscrow",0);
+        store.Accounts[6]=new(6,"ContractEscrow",0);
+        store.Accounts[7]=new(7,"ContractEscrow",0);
+        var fund=store.Begin(0);
+        fund.Pay(2,5,131,"DeliveryFunding");
+        fund.Pay(1,6,131,"DeliveryFunding");
+        fund.Pay(2,7,131,"MarketEscrow");
+        fund.Commit();
+        for(int i=1;i<=131;i++)
+        {
+            var tx=store.Begin(i);
+            tx.Pay(2,3,1,"ShopPurchase");
+            tx.Pay(5,3,1,"DeliveryPayment");
+            tx.Pay(6,3,1,"DeliveryPayment");
+            tx.Pay(7,3,1,"PickupPayment");
+            tx.Pay(2,3,1,"ResidentPurchase");
+            tx.Pay(2,3,1,"CapitalSettlement");
+            tx.Pay(2,3,1,"DeliveryRefund");
+            tx.Commit();
+            long numerator=i*(3*percent+3*5);
+            Assert.Equal(numerator/100,store.CollectedTax);
+            Assert.Equal(numerator%100,store.Accounts[3].TaxCarry);
+            Assert.Equal(i*7-numerator/100,store.Accounts[3].Balance);
+        }
+        Assert.Equal(20000,store.Accounts.Values.Sum(x=>x.Balance));
+        for(int carry=0;carry<100;carry++)
+        {
+            long gross=p.GrossFor(151,carry,true);
+            Assert.Equal(151,gross-p.TaxOn(gross,carry,true).Tax);
+            Assert.True(gross-1-p.TaxOn(gross-1,carry,true).Tax<151);
+        }
+    }
+
     [Fact]
     public void FractionSurvivesSeparateTransactionsButNotAbandonedOnes()
     {

@@ -33,6 +33,8 @@ window.designLab=(()=>{
   foodOrders:'Доля питания, %',
   materialOrders:'Доля материалов, %',
   equipmentOrders:'Доля оснащения, %',
+  businessTax:'Налог B2B, %',staples:'Основное питание, тиков',fresh:'Свежие продукты, тиков',
+  household:'Бытовые товары, тиков',building:'Стройматериалы, тиков',durable:'Долговечные товары, тиков',
   enterpriseTax:'Налог на выручку, %',incomeTax:'Налог на заработок, %',substitution:'Предел замещения, %',
   householdPeriod:'Интервал бытовых покупок, периодов',repairPeriod:'Интервал ремонта, периодов',otherPeriod:'Интервал прочих покупок, периодов',
   salesTax:'Налог с продаж, %',
@@ -581,7 +583,13 @@ window.designLab=(()=>{
   $('design-error').textContent=error||$('design-error').dataset.runner||'';
   if(error)$('start-city').disabled=$('queue-city').disabled=true;
  }
- async function open(){
+ // При смене профиля импорт должен дождаться той же загрузки, что и форма.
+ let ready=Promise.resolve();
+ function open(){
+  ready=loadDesign();
+  return ready;
+ }
+ async function loadDesign(){
   opened=true;
   while(actors.length<10)actors.push(fresh(actors.length));
   const requested=profile();selected=Math.min(selected,count()-1);
@@ -697,5 +705,15 @@ window.designLab=(()=>{
    for(const r of rows('actor',a))add('actor',a,i,r);
   });
  }
- return {quickFields,open,restore,apply,summary,details,runs,contrast,title,loadBalance:p=>use('balance',p.value,p.name)};
+ function marketSummary(){
+  if(!schema||loaded!==profile())return '';
+  const get=path=>{
+   const full='rules.industry.city.'+path;
+   return axes.find(a=>a.path==='world.'+full)?.values.join('/')??balance[full]??schema.fields[full]?.value;
+  };
+  if(get('businessTax')==null)return '';
+  const terms=['staples','fresh','household','building','durable'].map(k=>get('consumer.windows.'+k));
+  return ' · B2B '+get('businessTax')+'% · сроки заявок '+terms.join(' / ')+' тиков';
+ }
+ return {marketSummary,quickFields,open,get ready(){return ready;},restore,apply,summary,details,runs,contrast,title,loadBalance:p=>use('balance',p.value,p.name)};
 })();

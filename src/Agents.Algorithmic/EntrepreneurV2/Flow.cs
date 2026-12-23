@@ -71,6 +71,14 @@ internal static class Flow
             var uses=group.Select(x=>(Remaining(x.Line),Cycle(x.Line),x.Part.Quantity)).ToArray();
             long deadline=Deadline(uses,stock);
             long safety=b.O.Economics?.EnterpriseSupply?.Continuous?.SafetyBatches??1;
+            if (b.Forecast!=null && l.Margin>0)
+            {
+                var history=b.Memory.Supplies.Find(x=>x.Plant==l.Id && x.Item==item);
+                long error=history is {Trips:>0} ? Ceil(history.AbsoluteError,history.Trips) : 0;
+                // Время очереди на решение и отклонения подвозов входят в горизонт заранее.
+                lead+=Math.Min(lead,error+2*b.Settings.DecisionIntervalTicks);
+                if (l.Buyers>l.Held+l.Recipe.OutputQuantity) safety=Math.Max(safety,Ceil(lead,Cycle(l)));
+            }
             long target=0, value=0;
             Dictionary<string,long>? planned=ops!=null && uses.Length>1 ? [] : null;
             foreach (var (line,part) in group)
@@ -84,6 +92,12 @@ internal static class Flow
                 long volume=r.Ingredients.Sum(i=>i.Quantity*b.Volume(i.ItemId));
                 long buffer=b.Memory.Trade!=null ? InventoryPolicy.Buffer(b,line,lead,demand) : safety;
                 long horizon=Ceil(lead-Remaining(line),Cycle(line))+buffer;
+                if (b.Forecast!=null && demand>r.OutputQuantity && !line.Full)
+                {
+                    long freeLoad=b.Room(b.Bag,item);
+                    long cargo=Math.Min(Ceil(lead,Cycle(line))+1,freeLoad/part.Quantity);
+                    horizon=Math.Max(horizon,Math.Max(cargo,safety));
+                }
                 if (buffer>safety && saleable>horizon-buffer+safety && b.Memory.Trade is {} memory)
                 {
                     memory.Stats.Adapted++;

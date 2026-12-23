@@ -58,6 +58,19 @@ def exercise(page, output):
     expect(page.locator('#city-import-status')).to_contain_text('Загружен')
     before=plan()
     assert before['ordinaryNpcCount']==9 and before['movementSpeedMultiplier']==1 and before['ticks']==60000
+    # Сразу после открытия нового города прежний каталог ещё не заменён.
+    # Удерживаем ответ до выбора файла, чтобы явно проверить этот порядок.
+    pending=[]
+    page.route('**/api/design?*',lambda route:pending.append(route),times=1)
+    page.click('nav [data-page=new]')
+    with page.expect_request('**/api/design?*'):
+        page.click('[data-city-form]')
+    page.set_input_files('#city-import',ROOT/'docs/research/e6-7-4/plans/C.json')
+    expect(page.locator('#city-import-status')).to_contain_text('Чтение плана')
+    assert len(pending)==1
+    pending[0].continue_()
+    expect(page.locator('#city-import-status')).to_contain_text('Загружен')
+    assert plan()==before
     page.click('#city-motion summary')
     page.click('[data-pin="id:city-speed"]')
     expect(control(speed)).to_have_value('1.00')

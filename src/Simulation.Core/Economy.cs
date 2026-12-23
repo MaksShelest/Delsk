@@ -68,11 +68,23 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
     internal IReadOnlyList<LedgerEntry> Entries(string reason) =>
         _byReason.TryGetValue(reason,out var entries) ? entries : [];
 
+    // Договоры с казной и с частным покупателем используют один вид эскроу.
+    // Сохраняем источник его единственного пополнения как производный индекс.
+    private readonly Dictionary<long,long> _funders = [];
+    internal bool IsBusinessSale(long from,long to,string reason)
+    {
+        if (reason is "DeliveryPayment" or "PickupPayment") from = _funders.GetValueOrDefault(from);
+        else if (reason != "ShopPurchase") return false;
+        return from != to && Accounts.GetValueOrDefault(from)?.Kind == "Participant" &&
+            Accounts.GetValueOrDefault(to)?.Kind == "Participant";
+    }
+
     private void AppendLedger(IEnumerable<LedgerEntry> rows)
     {
         foreach (var row in rows)
         {
             _ledger.Add(row);
+            if (row.Reason is "DeliveryFunding" or "MarketEscrow") _funders[row.CreditAccount] = row.DebitAccount;
             if(row.Reason is "SalesTax" or "EnterpriseIncomeTax")CollectedTax=checked(CollectedTax+row.AmountMinor);
             else if(row.Reason?.StartsWith("ResidentIncomeTax:",StringComparison.Ordinal)==true)
             {
@@ -106,7 +118,7 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
         }
         return Get(id);
     }
-    internal void RestoreLedger(IEnumerable<LedgerEntry> rows) { WageTax=0; CollectedTax=0; _ledger.Clear(); _statements.Clear(); _indexed = 0; _byReason.Clear(); AppendLedger(rows); }
+    internal void RestoreLedger(IEnumerable<LedgerEntry> rows) { WageTax=0; CollectedTax=0; _ledger.Clear(); _funders.Clear(); _statements.Clear(); _indexed = 0; _byReason.Clear(); AppendLedger(rows); }
     public long InitialMoney { get; set; }
     public long ExternalIn { get; private set; }
     public long ExternalOut { get; private set; }
@@ -137,11 +149,16 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
         }
     }
 
+    internal Action<long>? StockChanged { get; set; }
     internal void Commit(EconomyTransaction tx)
     {
         // All arithmetic, resource checks and ledger creation have already succeeded.
         foreach (var pair in tx.AccountChanges) Accounts[pair.Key] = pair.Value;
-        foreach (var pair in tx.InventoryChanges) Inventories[pair.Key] = pair.Value;
+        foreach (var pair in tx.InventoryChanges)
+        {
+            Inventories[pair.Key] = pair.Value;
+            StockChanged?.Invoke(pair.Key);
+        }
         ExternalIn = tx.ExternalInAfter;
         ExternalOut = tx.ExternalOutAfter;
         AppendLedger(tx.LedgerChanges);
@@ -267,7 +284,7 @@ internal sealed class EconomyTransaction
         credit.Balance = checked(credit.Balance + amount);
         LedgerChanges.Add(new(_tick, from, to, amount, reason));
         // Обе проводки и дробная часть живут в копиях счетов до Commit.
-        Withhold(credit,amount,reason);
+        Withhold(credit,amount,reason,from);
     }
     private static void Charge(MoneyAccount debit, long amount, string? hold)
     {
@@ -279,23 +296,23 @@ internal sealed class EconomyTransaction
             if (held == amount) debit.Holds.Remove(hold); else debit.Holds[hold] = checked(held - amount);
         }
     }
-    private void Withhold(MoneyAccount credit,long amount,string reason)
+    private void Withhold(MoneyAccount credit,long amount,string reason,long from=0)
     {
         if(_store.Industry is not {} rules)return;
         string taxReason;
-        int rate;
+        (long tax,int carry) deduction;
         if(credit.Kind=="Participant" && Taxable(reason,rules))
         {
             taxReason=rules.City==null?"SalesTax":"EnterpriseIncomeTax";
-            rate=rules.CommercialRate;
+            deduction=rules.TaxOn(amount,credit.TaxCarry,_store.IsBusinessSale(from,credit.Id,reason));
         }
         else if(rules.City is {} city && credit.Kind=="WagesSink" && Earnings(reason) is {} source)
         {
             taxReason="ResidentIncomeTax:"+source;
-            rate=city.IncomeTax;
+            deduction=IndustrialRules.Withhold(amount,city.IncomeTax,credit.TaxCarry);
         }
         else return;
-        var (tax,carry)=IndustrialRules.Withhold(amount,rate,credit.TaxCarry);
+        var (tax,carry)=deduction;
         credit.TaxCarry=carry;
         if(tax>0)Pay(credit.Id,_store.Treasury,tax,taxReason);
     }

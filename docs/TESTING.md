@@ -1,10 +1,14 @@
 # Тестирование Delsk
 
+## E6.7.6. Экономика, очередь заявок и решения V9
+
+В Release проверьте ConsumerMarketTests, IncomeTaxTests и EnterpriseTests вместе с группами CITY, INDUSTRY, PRODUCTION_FLOW. Запустите unittest для tests/Research.Lab и tests/Checks. В [протоколе](research/e6-7-6/README.md) описаны каталоги, сверка чеков и товаров, старый и новый ZIP, режимы, контроль памяти и продолжение из 5000. Отдельно проверяйте ограничения выбора и исполненные сделки. В [планах A–F](research/e6-7-6/OWNER.md) 60 тысяч тиков, для браузерной приёмки достаточно импорта и запуска укороченных копий.
+
 ## E6.7.5. Два режима и проверка платежей
 
 В Release выполните группу -city из scripts/test_partitions.py, проверки восстановления, свободной торговли и профилей. ResearchModeTests принудительно считает канон каждого тика вне таймера. ConsumerMarketTests покрывает неделимость, дефицит, конкуренцию, проводки, окно наблюдений и воспроизводимость. В tests/Research.Lab также проверяются каналы, формы и режимы. [Метод парных сверок и обнаруженные дефекты](research/e6-7-5/README.md).
 
-Для Chromium запустите `python scripts/check_research_675.py --live`. Длинные планы только импортируются. Выполняются два коротких мира FAST и один SCIENTIFIC. Восстановление при смене порта, выдачу материалов и паузу проверяет `python scripts/check_research_674.py --live --output artifacts/lab-674`. Для прежних шаблонов используйте check_research_city_ui.py без --live.
+Для Chromium запустите `python scripts/check_research_675.py --live`. Длинные планы только импортируются. Выполняются три коротких мира FAST и один SCIENTIFIC, включая копию D E6.7.6. Восстановление при смене порта, выдачу материалов и паузу проверяет `python scripts/check_research_674.py --live --output artifacts/lab-674`. Для прежних шаблонов используйте check_research_city_ui.py без --live.
 
 ## Производительность и выдача результатов E6.7.4
 

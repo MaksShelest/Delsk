@@ -19,6 +19,13 @@ internal sealed class Business
     internal readonly BusinessMemory Memory;
     internal readonly ControllerInventory Bag;
     internal readonly Line[] Lines;
+    internal ForecastMemory? Forecast => Memory.Forecast;
+    private readonly Dictionary<string,MarketOutlook>? outlooks;
+    internal MarketOutlook Outlook(string item)
+    {
+        if (outlooks!.TryGetValue(item,out var known)) return known;
+        return outlooks[item]=Forecast!.Estimate(this,item);
+    }
     internal RecoveryState? Recovery => Memory.Economy?.Recovery;
     internal long Cash => O.Account.AvailableMinor;
     internal long Reserve => Settings.CashReserveMinor * (Settings.SavingWeight ?? 100) / 100;
@@ -32,6 +39,7 @@ internal sealed class Business
         O = o;
         Settings = settings;
         Memory = memory;
+        if (Forecast!=null) outlooks=new(StringComparer.Ordinal);
         Bag = Store(o.Participant.InventoryId);
         Lines = o.Enterprises.OrderBy(e=>e.Id.Value).SelectMany(e=>Workshops(e).OrderBy(w=>w.Id)
             .Select(w=>Inspect(e,w))).ToArray();
@@ -89,6 +97,18 @@ internal sealed class Business
             {
                 buyers+=extra-local;
                 if (price==0) price=Memory.Trade.Find(item)!.Price;
+            }
+        }
+        if (Forecast!=null && Settings.TradeEnabled)
+        {
+            var forecast=Outlook(item);
+            long expected=forecast.Volume(Tick+r.FullStaffTicks)*forecast.Confidence/100;
+            buyers=Math.Max(buyers,external+expected);
+            if (expected>0 && forecast.Ceiling>0)
+            {
+                long ask=OpportunityPolicy.Ask(Base(item),forecast.Ceiling,forecast.Confidence,forecast.Competitors,0,0,0);
+                long units=Math.Min(expected,r.OutputQuantity);
+                price=Math.Max(price,(units*ask+(r.OutputQuantity-units)*price)/r.OutputQuantity);
             }
         }
         long cost = Expense(r,w.BatchWageMinor ?? group?.WageMinor ?? Settings.BaseWageMinor,e.Level,price);

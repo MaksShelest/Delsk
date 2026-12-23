@@ -93,9 +93,12 @@ internal static class Assortment
         var memory=b.Memory.Market!;
         if (!b.Settings.TradeEnabled || b.O.Retail is not {} market ||
             b.O.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop) is not {} shop ||
-            memory.Active!=null || memory.Companion!=null || b.Tick<ops.LastRetail ||
+            memory.Active!=null && (b.Forecast==null || memory.Active.Stocked==0) || memory.Companion!=null || b.Tick<ops.LastRetail ||
             b.O.OwnDeliveryContracts.Any(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null)) return;
         ops.LastRetail=b.Tick+b.Settings.DecisionIntervalTicks;
+        if (b.Forecast!=null && memory.Active==null && memory.Style!="off" && b.Tick>=memory.NextTrial &&
+            b.Bag.OccupiedVolume==0 && b.Lines.Length>0 && !b.O.Participant.Busy)
+            OpportunityPolicy.Gather(b,options,shop);
         var warehouses=b.O.Buildings.Where(x=>x.Kind==BuildingKind.Warehouse).Select(x=>b.Store(x.InputId));
         var bins=b.O.Equipment.Where(x=>x.Deployed==true && x.Motion==null).Select(x=>b.Store(x.StorageId));
         var sources=b.Lines.SelectMany(x=>new[]{x.Output,x.Input}).Concat(warehouses).Concat(bins).DistinctBy(x=>x.Id)
@@ -108,7 +111,14 @@ internal static class Assortment
             var l=b.Lines.FirstOrDefault(x=>x.Output.Id==source.Id || x.Input.Id==source.Id) ??
                 b.Lines.FirstOrDefault(x=>x.Recipe.Uses(item)) ?? b.Lines[0];
             long free=FreeStock(b,source,item);
+            if (free<=0) options.Assess(l,"StockShelf",item,"ProductionReserve");
             if (free<=0 || options.Candidates.Any(x=>x.Goal=="StockAhead" && x.Details.Item==item)) continue;
+            if (b.Forecast!=null)
+            {
+                if (memory.Active==null || memory.Active.Item==item && market.Offers.Any(x=>x.Seller==b.Actor && x.Shelf.Item==item && x.Units>0))
+                    OpportunityPolicy.Offer(b,options,l,source,item,free,shop);
+                continue;
+            }
             var (demand,ceiling)=ShopPolicy.Demand(b,item);
             var prior=ops.Evidence.Find(x=>x.Item==item);
             var trace=b.Memory.Trade!.Find(item);
@@ -120,6 +130,7 @@ internal static class Assortment
             string? why=prior?.Rationale(b.Tick,ask,buyer,sellers,demand,memory.Window,memory.Pause);
             if (prior!=null && why==null)
             {
+                options.Assess(l,"Trial",item,"NoNewEvidence");
                 ops.Stats.AvoidedRepeat++;
                 ops.Note(b.Tick,"SkipTrial",item,prior.Misses,b.Tick-prior.At,"NoNewEvidence");
                 options.Exclude("Trial","NoNewEvidence",l);
@@ -165,7 +176,7 @@ internal static class Assortment
             long available=Math.Min(demand,b.Settings.BatchQuantity);
             if (available==0 || ceiling==0) continue;
             long q=Math.Min(available,FreeStock(b,line.Output,line.Product));
-            long gross=q*Math.Min(b.Base(line.Product),ceiling);
+            long gross=q*(b.Forecast==null ? Math.Min(b.Base(line.Product),ceiling) : ceiling);
             value=Math.Max(value,gross-Economics.Tax(b,gross));
         }
         return value;
