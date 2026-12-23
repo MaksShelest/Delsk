@@ -60,6 +60,9 @@ class Block:
             self.names[self.names.index("machinery")] = "mill"
         self.owners = owners
         self.sectors = self.names[: min(owners, 8)]
+        self.extra = scenario.get("second")
+        if self.extra:
+            assert self.extra in self.sectors and self.service
         self.assets = {s: s for s in self.sectors}
         for a in range(8, owners):
             self.assets["site" + str(a)] = "raw"
@@ -93,6 +96,9 @@ class Block:
                     dict(level=4, industry="food" if sector == "mill" else sector, version=1, technology=4),
                     self.p,
                 )["fixed"]
+            if self.extra == owner:
+                equipment = m.src["outfit"]
+                value += equipment["priceMinor"] + total(goods(equipment["materials"]), self.p)
             self.fixed[owner] = value
         if prior is None:
             cash = {a: scenario.get("cash", 150000) for a in self.assets}
@@ -154,6 +160,9 @@ class Block:
         self.stockLimit = {
             x["itemId"]: x["package"] * scenario.get("imports", 100) // 100 for x in m.src["terminal"]
         }
+
+    def line_ticks(self, a):
+        return self.state["work"][a] + self.state["work"][a, "second"]
 
     def pay(self, a, b, amt, kind):
         s = self.state
@@ -303,17 +312,19 @@ class Block:
             cycles = up(q, r["q"])
             output = cycles * r["q"]
             work = r["ticks"] * cycles
-            s["work"][a] += work
+            # Независимый штат и дробный остаток зарплаты каждого цеха.
+            key = (a, "second") if a == self.extra and s["work"][a] > s["work"][a, "second"] else a
+            s["work"][key] += work
             s["owner"][a] += 5
-            require(s["work"][a] <= 1000, "line")
+            require(s["work"][key] <= 1000, "line")
             require(s["owner"][a] <= 1000, "owner")
             require(total(r["inputs"], self.m.vol) * cycles <= 2400, "storage")
             for i, n in r["inputs"].items():
                 self.procure(a, i, cycles * n, depth + 1)
                 self.consume(a, i, cycles * n)
                 s["business"]["process", i] += cycles * n
-            wages, s["rem"][a] = payroll(r["staff"], work, 5, s["rem"][a])
-            self.labour(a, wages, r["staff"], "line")
+            wages, s["rem"][key] = payroll(r["staff"], work, 5, s["rem"][key])
+            self.labour(a, wages, r["staff"], "line" if key == a else "second")
             self.pay(a, GOV, cycles * r["energy"], "energy")
             if not self.optional:
                 from catalog import PACK
@@ -466,11 +477,15 @@ class Block:
             self.terminalOnly = not self.sc.get("localService", False) or iteration == 4
             delta = {}
             for a in self.sectors:
-                t = self.state["work"][a]
+                t = self.line_ticks(a)
                 for k, v in parts(4, self.c).items():
                     if self.service:
                         num, den = (
-                            (1000 * t + self.c["service"]["idlePermille"] * (1000 - t)) * v,
+                            (
+                                1000 * t
+                                + self.c["service"]["idlePermille"] * (1000 * (1 + (a == self.extra)) - t)
+                            )
+                            * v,
                             self.c["service"]["interval"] * 1000,
                         )
                     else:

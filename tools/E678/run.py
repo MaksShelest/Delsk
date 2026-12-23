@@ -3,7 +3,7 @@
 from argparse import ArgumentParser
 from tempfile import TemporaryDirectory
 from pathlib import Path
-import chains, trials, mechanics, operations, policy, frontier, alternatives, report
+import chains, trials, mechanics, operations, policy, frontier, alternatives, report, expansion
 from catalog import Model, DATA, HERE, read
 
 
@@ -13,7 +13,7 @@ def calculate(params, dest):
     dest.mkdir(parents=True, exist_ok=True)
     m = Model(params)
     m.emit(dest)
-    for module in (chains, operations, mechanics, policy, trials, frontier, alternatives, report):
+    for module in (chains, operations, mechanics, policy, trials, frontier, alternatives, report, expansion):
         module.run(m, dest)
     for name, count in {
         "chains114": 102,
@@ -29,6 +29,7 @@ def calculate(params, dest):
         "investments": 3888,
         "search": 72,
         "validation": 36,
+        "expansion": 144,
     }.items():
         assert len(read(dest / (name + ".csv"))) == count, name
 

@@ -182,6 +182,17 @@ class ModelTest(TestCase):
         self.assertEqual(frontier(self.m, 200, 42, 50, 70, "targets")["status"], 2)
         self.assertLess(frontier(self.m, 200, 42, 50, 70, "fair")["minLoad"], 7)
 
+    def test_expansion(self):
+        from expansion import check
+
+        rows = list(check(self.m, "H2", 42, 10))
+        self.assertEqual(len(rows), 8)
+        for x in rows:
+            self.assertLessEqual(max(x["truckTicks"], x["ownerTicks"]), 6000)
+            self.assertLessEqual(x["twoLineLoad"], 100)
+            self.assertEqual(x["extraCash"] - x["investment"], x["afterPurchase"])
+        self.assertEqual([x["sector"] for x in rows if x["afterPurchase"] > 0], ["food"])
+
     def test_runner(self):
         rows = read(DATA / "engine_runs.csv")
         self.assertEqual(len(rows), 20)

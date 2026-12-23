@@ -36,7 +36,7 @@ def experiment(m, arm, n, owners, sc, details=None, blocks=6):
         deals.update(state["bets"])
         delta = sum(cash[a] - block.opening[a] for a in block.assets)
         loss.update(block.fail)
-        load_sum += sum(state["work"][a] for a in block.sectors)
+        load_sum += sum(block.line_ticks(a) for a in block.sectors)
         for a in block.assets:
             actors[a] += cash[a] - block.opening[a]
         for (a, b, k), v in state["links"].items():
@@ -57,7 +57,7 @@ def experiment(m, arm, n, owners, sc, details=None, blocks=6):
                 change=cash[a] - block.opening[a],
                 ownerTicks=state["owner"][a],
                 truckTicks=state["haul"][a],
-                lineTicks=state["work"][a] if a in block.sectors else None,
+                lineTicks=block.line_ticks(a) if a in block.sectors else None,
                 crew=sum(v for (z, k), v in state["people"].items() if z == a),
             )
         for k in m.vol:
@@ -132,7 +132,7 @@ def experiment(m, arm, n, owners, sc, details=None, blocks=6):
         units=links.total(),
         sellers=len({a for a, b, k in deals}),
         buyers=len({b for a, b, k in deals}),
-        loadPct=pct(load_sum, 1000 * blocks * len(block.sectors)),
+        loadPct=pct(load_sum, 1000 * blocks * (len(block.sectors) + bool(block.extra))),
         staff=staff / blocks,
         firmChange=actors.total(),
         worst=min(actors.values()),
