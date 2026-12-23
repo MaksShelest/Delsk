@@ -16,7 +16,8 @@ from research_sectors import Sectors
 class IndustrialOpeningTests(unittest.TestCase):
     def test_explicit_lab_defaults_and_legacy_templates(self):
         plan = new_lab_plan()
-        self.assertEqual('real-economy-v1-10',plan['economy'])
+        self.assertEqual('real-economy-v1-13',plan['economy'])
+        self.assertEqual('fast',plan['researchMode'])
         self.assertEqual({str(i): 'V5' for i in range(1,5)},plan['generations'])
         self.assertEqual('V5',CURRENT)
         self.assertEqual(('V1','V2','V2P631','V2R6311','V5','V6','V7','V8'),GENERATIONS)

@@ -1968,14 +1968,14 @@ function showCityGuide(id,applied=false){
  const rosters=axes.find(a=>a.path==='ordinary.npcCount')?.values??[plan.ordinaryNpcCount];
  const actors=rosters.map(n=>n+1).join(' / ');
  const rows=[
-  ['План',guide.description??plan.title],['Гипотеза',guide.hypothesis],
+  ['План',guide.description??plan.title],['Режим исследования',modeLabel(plan)],['Гипотеза',guide.hypothesis],
   ['Почему так',guide.reason??(axes.length?(one?'Каждый вариант отличается от контроля одним фактором.':'Все сочетания проверяются на одних и тех же seed.'):'Одинаковые начальные условия позволяют повторить исходный опыт.')],
   ['Параметры',map+' · '+profileLabel(plan.economy)+' · '+plan.ticks.toLocaleString('ru-RU')+' тиков · участников '+actors+' · №1 '+humanPolicy(plan.electionPolicy)+' · миров '+worlds],
   ['Показатели',guide.metrics],['Как читать результат',guide.interpretation]
  ];
  let now={};
  try{now=buildCityPlan();}catch{}
- const fields={title:'название',scenario:'карта',economy:'экономика',ticks:'длительность',seeds:'seed',repetitions:'повторы',ordinaryNpcCount:'число NPC',electionPolicy:'управление №1 и выборы',ordinaryDifficulty:'сложность',startingIndustry:'отрасль',design:'настройки участников и экономики',factors:'факторы',recording:'запись',timeoutSeconds:'лимит времени',mode:'контроллеры',checkpointInterval:'восстановление',inspectionInterval:'точки 3D',measurementTick:'замер',candidateTrace:'журнал решений',modelData:'подключение',economyName:'свой профиль'};
+ const fields={title:'название',researchMode:'режим исследования',scenario:'карта',economy:'экономика',ticks:'длительность',seeds:'seed',repetitions:'повторы',ordinaryNpcCount:'число NPC',electionPolicy:'управление №1 и выборы',ordinaryDifficulty:'сложность',startingIndustry:'отрасль',design:'настройки участников и экономики',factors:'факторы',recording:'запись',timeoutSeconds:'лимит времени',mode:'контроллеры',checkpointInterval:'восстановление',inspectionInterval:'точки 3D',measurementTick:'замер',candidateTrace:'журнал решений',modelData:'подключение',economyName:'свой профиль'};
  if(!applied)rows.push(['При применении изменятся',Object.keys(fields).filter(k=>JSON.stringify(now[k])!==JSON.stringify(plan[k])).map(k=>fields[k]).join(', ')||'параметры совпадают']);
  for(const [label,value] of rows){
   if(!value)continue;

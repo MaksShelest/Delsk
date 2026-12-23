@@ -138,7 +138,7 @@ def check(page, lab, out, live):
         page.wait_for_function("() => !document.getElementById('city-import').value")
         assert 'Загружен' in page.text_content('#city-import-status'),page.text_content('#city-import-status')
         expected=json.loads(path.read_bytes())
-        assert plan()==dict(expected,id='city-economy')
+        assert plan()==dict(expected,id='city-economy',researchMode='scientific')
     page.evaluate('(p)=>setCityForm(p)',original)
     page.select_option('#city-speed','')
     page.select_option('#city-profile','real-economy-v1-11')
@@ -326,7 +326,7 @@ def check(page, lab, out, live):
         if template['id']=='e55-road':
             page.locator('#group-general').screenshot(path=out/'lab-plan.jpg', quality=89)
         page.click('#apply-plan')
-        assert plan() == dict(template, id='city-economy'), template['id']
+        assert plan() == dict(template, id='city-economy', researchMode='scientific'), template['id']
         assert 'Как читать результат' in page.inner_text('#city-guide')
         assert not page.is_disabled('#start-city'), (template['id'], page.inner_text('#design-error'))
         if template['id'] == 'e55-road':
@@ -346,7 +346,7 @@ def check(page, lab, out, live):
         page.wait_for_function("() => !document.querySelector('#start-city').disabled")
         selected = plan()
         original = page.evaluate('id => labCatalog().city.comparisons.find(p=>p.id===id)', 'e54-'+template)
-        assert selected == dict(original, id='city-economy'), selected
+        assert selected == dict(original, id='city-economy', researchMode='scientific'), selected
         if template == 'competition':
             assert '6 / 10 NPC' in page.inner_text('#city-summary')
         elif template in ('transport', 'labor'):

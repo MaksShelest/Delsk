@@ -201,7 +201,7 @@ window.quickLab=(()=>{
    const names=comparison?.values.join(' / ')||[...new Set(versions)].map(v=>v+' × '+versions.filter(x=>x===v).length).join(', ')||'V1';
    const modified=Object.keys(p.design?.economy||{}).length;
    out.innerHTML='<strong'+(speed!=='1.00'?' class="edited"':'')+'>Перемещение ×'+speed+'</strong> · '+
-    esc(names)+(p.mode==='hybrid'?' + участники с моделью':'')+' · миров '+window.designLab.runs()+
+    modeLabel(p)+' · '+esc(names)+(p.mode==='hybrid'?' + участники с моделью':'')+' · миров '+window.designLab.runs()+
     (modified?' · изменено в экономике '+modified:'');
   }catch(error){out.textContent='Проверьте план · '+error.message;}
  }
