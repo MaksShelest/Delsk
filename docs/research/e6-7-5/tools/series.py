@@ -32,7 +32,7 @@ def measure(root, case):
                 assert dest.read_bytes() == file.read_bytes()
             else:
                 shutil.copy(file, dest)
-    ticks = 2000 if 'v7' in extra else 6000
+    ticks = 1200 if 'trial' in extra else 2000 if 'v7' in extra else 6000
     start = 0
     cmd = command(folder, 'D' if '110' in extra else 'C', seed, ticks, 10)
     cmd[cmd.index('--economy')+1] = profiles/f'real-v1-{version}.json'
@@ -43,7 +43,7 @@ def measure(root, case):
     if mode != 'old':
         cmd += ['--research-mode', mode]
     if 'resume' in extra:
-        origin = root/case.removesuffix('-resume')
+        origin = root/('base-C' if 'legacy' in extra else case.removesuffix('-resume'))
         start = json.loads((origin/'run/recovery-times.jsonl').read_text().splitlines()[-1])['tick']
         cmd = cmd[:2] + [item for k,v in zip(cmd[2::2],cmd[3::2]) if k not in
                          ('--scenario','--controllers','--economy','--new-game','--checkpoint','--checkpoint-on-cancel',

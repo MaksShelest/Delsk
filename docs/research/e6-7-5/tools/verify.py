@@ -11,6 +11,9 @@ from verify74 import read, digest, summary, recovery, TIMING
 
 
 def game(row):
+    # В прежних версиях отсутствовало поле необязательного окна потребления.
+    if row.get('consumerSignals') is None:
+        row.pop('consumerSignals',None)
     return {k:v for k,v in row.items() if k not in ('researchMode','perTickHashes','emptyStateHash')}
 
 
@@ -71,10 +74,10 @@ def record(d):
                 **{k:v for k,v in pt['scale'].items() if type(v) is int}))
     stats=dict(run=d.parent.name,ticks=cost['ticks'],wall=cost['seconds'],startupMs=summary_ms(d),sim=round(p['simulationSeconds'],3),
                exportMs=round(hp['exportMilliseconds'],2),tps=round(cost['ticks']/p['simulationSeconds'],3),
-               first=windows[0]['tps'],last=windows[-1]['tps'],rssKiB=cost['peakKiB'],allocated=p['allocatedBytes'],
+               first=windows[0]['tps'],last=windows[-1]['tps'],rssKiB=max(cost['peakKiB'],p['peakWorkingSetBytes']//1024),allocated=p['allocatedBytes'],
                peakManagedSample=max(x['gc']['managedBytes'] for x in points.values()),**p['gc'],
                disk=sum(x.stat().st_size for x in d.parent.rglob('*') if x.is_file()),checkpointS=round(p['checkpointSeconds'],3),
-               **{k:seconds(k) for k in ('state-hash','hash-wait','hash-serialize','save-verify-new','save-gzip','observations','history-record','core-step')})
+               **{k:seconds(k) for k in ('state-hash','hash-prepare','hash-sha256','hash-wait','hash-serialize','save-encode','save-verify-new','save-gzip','observations','history-record','core-step')})
     return stats,windows
 
 
@@ -94,7 +97,7 @@ def main(root):
         return root/case/'run'
     pairs=[('base-C',k) for k in ('modes-12-fast-42','tech-12-scientific-42','tech-12-fast-42')]
     if (run('market-13-scientific-42')/'summary.json').exists():
-        pairs.extend([('market-13-scientific-42','market-13-fast-42'),('base-C','market-12-scientific-42'),
+        pairs.extend([('base-C','base-12-old-42'),('market-13-scientific-42','market-13-fast-42'),('base-C','market-12-scientific-42'),
                       ('base-C','market-12-fast-42')])
     comparisons=[compare(run(a),run(b)) for a,b in pairs]
     stats,windows,proof=[],[],{}
@@ -108,7 +111,7 @@ def main(root):
         proof[key]=dict(dlls=read(folder.parent/'cost.json')['dlls'],world=summary(folder)['stateHash'],
                         controller=summary(folder)['controllerStateHash'])
         if key.endswith('-resume'):
-            proof[key]['recovery']=recovery(run(key.removesuffix('-resume')),folder)
+            proof[key]['recovery']=recovery(run(key.replace('-legacy','').removesuffix('-resume')),folder)
     table('performance.csv',stats)
     table('windows.csv',windows)
     (DOC/'data/evidence.json').write_text(json.dumps(dict(comparisons=comparisons,runs=proof),indent=2)+'\n')

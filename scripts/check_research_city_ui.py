@@ -188,7 +188,7 @@ def check(page, lab, out, live):
     assert 'Лесной край' in page.text_content('#extra-profiles')
     assert page.is_disabled('#extra-profiles [data-base=historical]')
     def counts():
-        return page.locator('#city-summary dd').all_text_contents()[3:8]
+        return page.locator('#city-summary dt').filter(has_text='Всего участников').evaluate("dt=>Array.from({length:5},()=>{const v=dt.nextElementSibling;dt=v.nextElementSibling;return v.textContent})")
     assert counts()==['4 (3 NPC и №1)','4','4','0','0']
     page.click('#machine-plan>summary')
     page.wait_for_selector('#machine-estimate:has-text("работников")')

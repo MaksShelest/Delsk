@@ -1,0 +1,12 @@
+{
+  "ticksPerRun": 240,
+  "framesPerRun": 241,
+  "normalizedFrames": "feb16104c0b208f784342723bde658ecf5d616ff3e9b713413171de581c73699",
+  "equalFiles": {
+    "final-state.json": "043ca3f754861fc59da845f9c3268532533d7f612d1b65b573f6f6ab8fef1b88",
+    "commands.jsonl": "12806c1d086b9847743354d10efe4e1adff3f9d32b93239f540d6a65f2bd2b05",
+    "ledger.jsonl": "290ea951ab6da8d8f3bcedd23074d4c7b7eddaebbb2352bc758a6443c3262457",
+    "events.jsonl": "9e9f2f414898089d73dfe69a965490218328337ee8630a8891f80c933a9e2f6c",
+    "controllers.json": "0f51a7fba84cb116d0d243c103355369cf0f75f9fe460b919f541be2631de4c7"
+  }
+}
