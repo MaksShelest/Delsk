@@ -145,6 +145,8 @@ def check(page, lab, out, live):
     assert page.locator('#industry-list input:checked').count()==6
     assert page.locator('#industry-list input:disabled').count()==2
     page.select_option('#city-profile','real-economy-v1-9')
+    assert page.is_disabled('#start-city') and 'V6–V9' in page.inner_text('#city-risk')
+    page.select_option('#generation-main','V5')
     page.click('#industry-all')
     assert 'advancedBuildingPriceMinor' not in plan()['opening']
     assert page.locator('#industry-list input:checked').count()==8
@@ -158,7 +160,7 @@ def check(page, lab, out, live):
     page.click('#industry-all')
     page.click('#industry-options>summary')
     page.fill('#city-npcs','7')
-    assert set(plan()['generations'].values())=={'V9'} and len(plan()['generations'])==8
+    assert set(plan()['generations'].values())=={'V5'} and len(plan()['generations'])==8
     page.select_option('#generation-main','V2P631')
     assert set(plan()['generations'].values())=={'V2P631'}
     page.select_option('#generation-main','V2R6311')

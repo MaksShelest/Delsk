@@ -34,6 +34,7 @@ class IndustrialOpeningTests(unittest.TestCase):
             root=Path(folder)
             baseline=read(ROOT/'config/vnext/economy.i4-mobile-equipment.json')
             baseline['world']['rules']['startingSpecializations']=dict(version=1,industrialOpening=True,opening=dict(version=1))
+            baseline['id']=new_lab_plan()['economy']
             source=root/'base.json'
             write(source,baseline)
             with patch('research_lab.economy_source',return_value=source):

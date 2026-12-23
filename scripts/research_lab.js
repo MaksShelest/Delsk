@@ -1667,6 +1667,10 @@ function refreshCity(){
  ].map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('');
  $('city-risk').textContent=recording==='detailed'?'Кадр на каждый тик увеличивает объём записи.':
   hybrid?'Время зависит от локальной модели и доступности сервера.':'';
+ if(!$('commerce-settings').hidden&&!['10','11','12','13','14'].some(n=>cityBase()==='real-economy-v1-'+n)){
+  $('city-risk').textContent='Для V6–V9 выберите экономику 1.10–1.14 или смените поколение участников на V1–V5.';
+  $('start-city').disabled=$('queue-city').disabled=true;
+ }
  if($('city-continue').checked&&measurement!=='')$('city-risk').textContent+=' При ранней победе измерение может попасть в песочницу.';
  const strict=hybrid&&!advisory&&$('city-fallback').value==='stop';
  const recovery=$('city-recovery-interval');

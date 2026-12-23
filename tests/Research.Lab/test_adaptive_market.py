@@ -19,6 +19,7 @@ class AdaptiveMarketTests(unittest.TestCase):
             base=read(ROOT/'config/vnext/economy.i4-mobile-equipment.json')
             rules=dict(version=1,industrialOpening=True,basicSupport=True,opening=dict(version=1))
             base['world']['rules']['startingSpecializations']=rules
+            base['id']=new_lab_plan()['economy']
             source=root/'base.json'
             write(source,base)
             with patch('research_lab.economy_source',return_value=source):
