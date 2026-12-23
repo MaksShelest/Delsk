@@ -1623,7 +1623,9 @@ function refreshCity(){
  const profile=profileInfo($('city-profile').value);
  $('city-motion').hidden=historical||!cityBase().startsWith('real-economy-');
  $('city-motion-summary').textContent='×'+($('city-speed').value||'1.00');
- $('city-consumption-rules').textContent=cityBase()==='real-economy-v1-12'
+ $('city-consumption-rules').textContent=cityBase()==='real-economy-v1-13'
+  ?'Базовый профиль 1.13. Налоги на заработок и выручку по 5%. Из чистого дохода 65% доступны для покупок, 35% идут в накопления. При отсутствии лекарств их 8% доступны для питания. Дефицит можно оплатить в столице.'
+  :cityBase()==='real-economy-v1-12'
   ?'Базовый профиль 1.12. Налог на заработок и на выручку по 5%. Из чистого дохода 65% идут на покупки и резерв, 35% в накопления. Порции хлеба, молочных и выпечки распределены в пропорции 45 / 35 / 20.'
   :profile.basicSupport?'Базовый профиль. Налог с продаж 3%. На покупки отводится 20% заработка.':'';
  $('city-profile-description').textContent=profile.description+(profile.status==='custom'?' Основа — '+profileLabel(cityBase())+'. Измените параметры ниже или загрузите свою копию.':'');

@@ -470,8 +470,8 @@ def expand(plan, workspace):
         if not isinstance(controls,dict) or not set(controls)<={'direct','preorders'} or any(type(v)!=bool for v in controls.values()):
             raise ValueError('Проверьте параметры переговоров')
         if {'V6','V7','V8'}.intersection((c.get('generations') or {}).values()):
-            if options is None or not custom_city and e.get('id') not in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12'):
-                raise ValueError('Для V6, V7 и V8 выберите экономику 1.10–1.12')
+            if options is None or not custom_city and e.get('id') not in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13'):
+                raise ValueError('Для V6, V7 и V8 выберите экономику 1.10–1.13')
             options['commerceVersion']=1
             c['commerce']=dict(direct=controls.get('direct',True),preorders=controls.get('preorders',True))
         opening = e.get('world', {}).get('rules', {}).get('startingSpecializations') or {}

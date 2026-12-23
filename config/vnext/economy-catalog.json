@@ -1,5 +1,11 @@
 [
   {
+    "id": "real-economy-v1-13", "key": "real-economy-v1-13", "version": "1.13",
+    "status": "research", "labCurrent": true, "industrialOpening": true, "basicSupport": true, "export": "real-v1-13",
+    "name": "Реалистичная экономика 1.13", "nameEn": "Real Economy 1.13",
+    "description": "Потребительская корзина, оплачиваемый импорт жителей и открытая статистика спроса для предпринимателей."
+  },
+  {
     "id": "real-economy-v1-12", "key": "real-economy-v1-12", "version": "1.12",
     "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-12",
     "name": "Реалистичная экономика 1.12 — Развивающийся город", "nameEn": "Real Economy 1.12 — Growing City",
@@ -13,7 +19,7 @@
   },
   {
     "id": "real-economy-v1-10", "key": "real-economy-v1-10", "version": "1.10",
-    "status": "research", "labCurrent": true, "industrialOpening": true, "basicSupport": true, "export": "real-v1-10",
+    "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-10",
     "name": "Реалистичная экономика 1.10", "nameEn": "Real Economy 1.10",
     "description": "Шесть базовых направлений поддержки. Два развитых производства доступны за свой счёт."
   },
