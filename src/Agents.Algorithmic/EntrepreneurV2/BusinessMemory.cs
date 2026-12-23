@@ -42,6 +42,10 @@ internal sealed partial class BusinessMemory
     public TradeMemory? Trade { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public EnterpriseMemory? Enterprise { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal Action<OpportunitySample>? OpportunityObserver { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal Action<long,string,string,string>? Audit { get; set; }
     public long ReceiptTick { get; set; } = -1;
     public long WageReview { get; set; }
     public long StrategyAt { get; set; }

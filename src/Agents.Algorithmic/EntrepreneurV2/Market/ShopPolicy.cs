@@ -12,6 +12,7 @@ internal static class ShopPolicy
         var buyer=m.Demand.Where(d=>d.Item==item && d.Buyer!=b.Actor && d.Funded>0)
             .OrderByDescending(d=>d.Ceiling).ThenBy(d=>d.Buyer).FirstOrDefault();
         var city=m.Residents.IsDefault ? null : m.Residents.FirstOrDefault(x=>x.ItemId==item);
+        if (city!=null && buyer!=null) b.Memory.Audit?.Invoke(b.Actor,"Demand",item,"MultipleChannels");
         if (city!=null && (buyer==null || city.Quantity*city.UnitPriceMinor>=buyer.Funded*buyer.Ceiling))
             return (city.Quantity,city.UnitPriceMinor);
         return (buyer?.Funded??0,buyer?.Ceiling??0);
@@ -30,6 +31,7 @@ internal static class ShopPolicy
         long q=Math.Min(qty,Math.Min(load,b.Room(b.Store(shop.InputId),item)));
         if (q<=0) return null;
         long at=ready+b.Travel(l.Output.Position,shop.Position)+2*Flow.Handling(b,q*b.Volume(item))+50;
+        b.Memory.Audit?.Invoke(b.Actor,"Outlet",item,price>b.Base(item)?"Capped":"Uncapped");
         return new(q,q*Math.Min(price,b.Base(item)),at);
     }
 
@@ -69,7 +71,12 @@ internal static class ShopPolicy
         var mine=m.Offers.Where(x=>x.Shelf.Shop==shop.Id.Value).ToArray();
         var listing=mine.FirstOrDefault(x=>x.Shelf.Item==item);
         if (listing is {Units:>0} || listing==null && mine.Length>=TradeRules.Slots(shop.Level))
-        { options.Market("OpenShelf",item,listing==null?"NoSlot":"Covered"); return; }
+        {
+            string cause=listing==null?"NoSlot":"Covered";
+            options.Assess(l,"StockShelf",item,cause,demand:qty,export:export);
+            options.Market("OpenShelf",item,cause);
+            return;
+        }
 
         var store=b.Store(shop.InputId);
         long basis=b.Base(item);
@@ -77,7 +84,7 @@ internal static class ShopPolicy
         if (trial && prior==null) ask=Math.Max(ask,basis*110/100);
         if (ceiling>0 && !testPrice) ask=Math.Min(ceiling,Math.Max(ask,(basis+ceiling)/2));
         if (candidate!=null) ask=candidate.Price;
-        if (ask<=0 || ask<export) { options.Market("OpenShelf",item,"BetterExport"); return; }
+        if (ask<=0 || ask<export) { options.Assess(l,"StockShelf",item,"BetterExport",demand:qty,price:ask,export:export); options.Market("OpenShelf",item,"BetterExport"); return; }
         long unitCost=Math.Max(export-Economics.Tax(b,export),l.Product==item ?
             Flow.Ceil(l.BatchCost,l.Recipe.OutputQuantity) : basis*80/100);
         if (candidate!=null && l.Product==item)
@@ -114,7 +121,7 @@ internal static class ShopPolicy
         }
         long q=Math.Min(lot,Math.Min(free,Math.Min(b.Room(store,item),b.Room(b.Bag,item))));
         q=Math.Min(q,limit/Math.Max(1,Math.Max(basis,unitCost)));
-        if (q<=0) { options.Market("StockShelf",item,limit<basis?"Reserve":"NoRoom"); return; }
+        if (q<=0) { options.Assess(l,"StockShelf",item,limit<basis?"Reserve":"NoRoom",demand:qty,price:ask); options.Market("StockShelf",item,limit<basis?"Reserve":"NoRoom"); return; }
         var here=b.O.Participant.Position;
         var source=candidate?.Source??l.Output;
         long time=b.Travel(here,source.Position)+b.Travel(source.Position,store.Position)+2*Flow.Handling(b,q*b.Volume(item))+1;
@@ -129,6 +136,17 @@ internal static class ShopPolicy
             if (l.Margin>0 && l.Buyers>l.Held && Flow.Remaining(l)<time && l.Workshop.Enabled &&
                 l.Recipe.Ingredients.Any(i=>Free(l.Input,i.ItemId)<i.Quantity))
                 information=Math.Max(0,information-OwnerCost.Estimate(b,time));
+        }
+        if (b.Memory.OpportunityObserver!=null)
+        {
+            long tax=Economics.Tax(b,q*ask);
+            long margin=q*ask-tax+information-q*unitCost-time;
+            string rejection=time>memory.Window/2 ? "TooLate" : margin<=0 ? "LowMargin" :
+                trial && time+q*basis>limit ? "TrialBudget" : trial && l.Full && export>0 ? "FullExport" : "";
+            options.Assess(l,trial?"Trial":"StockShelf",item,rejection,regular?"History":"Spot",qty,q,ask,export,
+                unitCost,tax,time,time,margin,capital:q*basis);
+            if (trial && l.Full && export>0) b.Memory.Audit?.Invoke(b.Actor,"Guard",item,"FullExport");
+            if (trial && time+q*basis>limit) b.Memory.Audit?.Invoke(b.Actor,"Guard",item,"TrialBudget");
         }
         if (time>memory.Window/2 || q*ask-Economics.Tax(b,q*ask)+information<=q*unitCost+time ||
             trial && (time+q*basis>limit || l.Full && export>0))

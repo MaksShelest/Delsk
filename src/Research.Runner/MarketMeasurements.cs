@@ -13,12 +13,27 @@ internal sealed class MarketMeasurements : IDisposable
     private long _omitted;
     private readonly Dictionary<(long Actor,string Goal,string Item,string Stage),long> _counts=[];
 
+    private readonly Dictionary<(long,string,string),OpportunitySample> _examples=[];
+    private void Opportunity(OpportunitySample e)
+    {
+        Count(e.Participant,"Decision."+e.CandidateAction,e.Item,e.RejectionReason);
+        lock (_examples)
+        {
+            var key=(e.Participant,e.CandidateAction,e.RejectionReason);
+            if (_examples.Count<512 || _examples.ContainsKey(key)) _examples[key]=e;
+        }
+    }
+
     internal MarketMeasurements(GameSession session)
     {
         _session=session;
         _start=session.Engine.Tick;
         _sequence=session.Engine.HistoryCounts.Events;
-        session.VisitControllers(c=>{ if (c is EntrepreneurController v) v.MarketObserver=Count; });
+        session.VisitControllers(c=>{ if (c is EntrepreneurController v)
+        {
+            v.MarketObserver=v.Memory.Audit=Count;
+            v.Memory.OpportunityObserver=Opportunity;
+        } });
     }
 
     private void Count(long actor,string goal,string item,string stage)
@@ -72,11 +87,17 @@ internal sealed class MarketMeasurements : IDisposable
 
     internal object Report() => new
     {
+        Opportunities=_examples.Values.OrderBy(x=>x.Tick).ThenBy(x=>x.Participant)
+            .ThenBy(x=>x.CandidateAction,StringComparer.Ordinal).ThenBy(x=>x.RejectionReason,StringComparer.Ordinal).ToArray(),
         Traders=Traders(),FromExclusive=_start,Interval,Omitted=_omitted,
         Counts=_counts.OrderBy(x=>x.Key.Actor).ThenBy(x=>x.Key.Goal,StringComparer.Ordinal)
             .ThenBy(x=>x.Key.Item,StringComparer.Ordinal).ThenBy(x=>x.Key.Stage,StringComparer.Ordinal)
             .Select(x=>new{x.Key.Actor,x.Key.Goal,x.Key.Item,x.Key.Stage,Count=x.Value}).ToArray()
     };
 
-    public void Dispose() => _session.VisitControllers(c=>{ if (c is EntrepreneurController v) v.MarketObserver=null; });
+    public void Dispose() => _session.VisitControllers(c=>{ if (c is EntrepreneurController v)
+    {
+        v.MarketObserver=v.Memory.Audit=null;
+        v.Memory.OpportunityObserver=null;
+    } });
 }

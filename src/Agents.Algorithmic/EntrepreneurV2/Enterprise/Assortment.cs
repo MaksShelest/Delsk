@@ -108,6 +108,7 @@ internal static class Assortment
             var l=b.Lines.FirstOrDefault(x=>x.Output.Id==source.Id || x.Input.Id==source.Id) ??
                 b.Lines.FirstOrDefault(x=>x.Recipe.Uses(item)) ?? b.Lines[0];
             long free=FreeStock(b,source,item);
+            if (free<=0) options.Assess(l,"StockShelf",item,"ProductionReserve");
             if (free<=0 || options.Candidates.Any(x=>x.Goal=="StockAhead" && x.Details.Item==item)) continue;
             var (demand,ceiling)=ShopPolicy.Demand(b,item);
             var prior=ops.Evidence.Find(x=>x.Item==item);
@@ -120,6 +121,7 @@ internal static class Assortment
             string? why=prior?.Rationale(b.Tick,ask,buyer,sellers,demand,memory.Window,memory.Pause);
             if (prior!=null && why==null)
             {
+                options.Assess(l,"Trial",item,"NoNewEvidence");
                 ops.Stats.AvoidedRepeat++;
                 ops.Note(b.Tick,"SkipTrial",item,prior.Misses,b.Tick-prior.At,"NoNewEvidence");
                 options.Exclude("Trial","NoNewEvidence",l);
