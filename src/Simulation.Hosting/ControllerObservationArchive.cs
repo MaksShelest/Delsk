@@ -25,9 +25,17 @@ internal sealed partial class ControllerObservationPool
     private const int CachedFieldLimit = 256 * 1024;
     private ArrayBufferWriter<byte> _scratch = new();
     private readonly (byte[]? Json, int Node)[] _recentFields = new (byte[]?, int)[Properties.Length];
-    // Чередование участников не должно вытеснять неизменный снимок дорог предыдущего хода.
-    // Сравниваем все байты, включая частные поля. В кэше до 16 записей по 256 КиБ.
-    private readonly Dictionary<long,(byte[] Json, int Node)> _roadRows = [];
+    // До 16 последних снимков. Сравнение включает частные работы и трафик.
+    private readonly Dictionary<long,(RoadObservation Roads, int Node)> _roadRows = [];
+    private readonly Dictionary<long,(byte[] Json, int Node)> _developmentRows = [];
+    private static bool SameRoads(RoadObservation a, RoadObservation b) =>
+        a.Cells.AsSpan().SequenceEqual(b.Cells.AsSpan()) &&
+        a.OwnWorks.AsSpan().SequenceEqual(b.OwnWorks.AsSpan()) &&
+        a.Bypasses.AsSpan().SequenceEqual(b.Bypasses.AsSpan()) &&
+        a.Orders.AsSpan().SequenceEqual(b.Orders.AsSpan()) &&
+        a.OwnTraffic.AsSpan().SequenceEqual(b.OwnTraffic.AsSpan()) &&
+        (a with { Cells = b.Cells, OwnWorks = b.OwnWorks, Bypasses = b.Bypasses,
+            Orders = b.Orders, OwnTraffic = b.OwnTraffic }) == b;
     private ControllerMap? _lastMap;
     private int _mapRoot;
     private ObservationGraph _graph=new();
@@ -121,6 +129,13 @@ internal sealed partial class ControllerObservationPool
                 fields[i] = _mapRoot;
                 continue;
             }
+            var roads = property.Name == nameof(ControllerObservation.Roads) ? turn.Observation.Roads : null;
+            if (roads is not null && _roadRows.TryGetValue(turn.Actor.Value, out var prior) && SameRoads(prior.Roads, roads))
+            {
+                fields[i] = prior.Node;
+                profile?.Count("roads-reused", 1);
+                continue;
+            }
             _scratch.ResetWrittenCount();
             using (var writer = new Utf8JsonWriter(_scratch, new JsonWriterOptions { Encoder = SimulationJson.Options.Encoder }))
                 JsonSerializer.Serialize(writer, property.GetValue(turn.Observation), property.PropertyType, SimulationJson.Options);
@@ -129,9 +144,9 @@ internal sealed partial class ControllerObservationPool
             profile?.End("field-write-" + property.Name, mark);
             profile?.Count("chars-" + property.Name, System.Text.Encoding.UTF8.GetCharCount(json.Span));
             var recent = _recentFields[i];
-            bool roads = property.Name == nameof(ControllerObservation.Roads);
+            bool development = property.Name == nameof(ControllerObservation.Development);
             if (json.Span.SequenceEqual(recent.Json)) fields[i] = recent.Node;
-            else if (roads && _roadRows.TryGetValue(turn.Actor.Value, out var saved) && json.Span.SequenceEqual(saved.Json))
+            else if (development && _developmentRows.TryGetValue(turn.Actor.Value, out var saved) && json.Span.SequenceEqual(saved.Json))
                 fields[i] = saved.Node;
             else
             {
@@ -141,9 +156,11 @@ internal sealed partial class ControllerObservationPool
                 // Граф и кэш не ссылаются на переиспользуемый буфер.
                 var copy = json.Length <= CachedFieldLimit ? json.ToArray() : null;
                 _recentFields[i] = (copy, fields[i]);
-                if (roads && copy is not null && (_roadRows.Count < 16 || _roadRows.ContainsKey(turn.Actor.Value)))
-                    _roadRows[turn.Actor.Value] = (copy, fields[i]);
+                if (development && copy is not null && (_developmentRows.Count < 16 || _developmentRows.ContainsKey(turn.Actor.Value)))
+                    _developmentRows[turn.Actor.Value] = (copy, fields[i]);
             }
+            if (roads is not null && json.Length <= CachedFieldLimit && (_roadRows.Count < 16 || _roadRows.ContainsKey(turn.Actor.Value)))
+                _roadRows[turn.Actor.Value] = (roads, fields[i]);
             if (map) { _lastMap = turn.Observation.Map; _mapRoot = fields[i]; }
         }
         var metadata=turn with{Observation=null!};_turns.Add(new(metadata,fields));_last[turn.Actor.Value]=metadata;return turn;

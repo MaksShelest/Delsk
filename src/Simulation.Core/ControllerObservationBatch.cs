@@ -70,6 +70,6 @@ public sealed partial class SimulationEngine
             return results;
         }
         finally
-        {_checkedRoutes.Clear();_controllerBatchNavigation=null;_controllerBatchView=null;_controllerBatchRoads=null;_controllerBatchWalls=null;_controllerBatchMap=null;_controllerBatchPlots=null;_controllerBatchOffers=null;_controllerBatchEconomy=null;_controllerBatchPrices=null;_controllerBatchHistory=null;_controllerBatchResources=null;_controllerBatchParcels=null;}
+        {_batchServiceSites=null;_checkedRoutes.Clear();_controllerBatchNavigation=null;_controllerBatchView=null;_controllerBatchRoads=null;_controllerBatchWalls=null;_controllerBatchMap=null;_controllerBatchPlots=null;_controllerBatchOffers=null;_controllerBatchEconomy=null;_controllerBatchPrices=null;_controllerBatchHistory=null;_controllerBatchResources=null;_controllerBatchParcels=null;}
     }
 }
