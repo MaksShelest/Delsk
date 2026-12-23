@@ -99,7 +99,7 @@ class Chains:
         pack = 0
         if self.industry['packaging'] and k >= 2 and item in PACK:
             pack = ceil(r['outputQuantity']*self.price['box']/PACK[item])
-        parts = sum(max(0, k-i)*self.price[x] for i, x in enumerate(('plank', 'steel', 'lubricant', 'spare')))
+        parts = 0 if not self.industry['plantUse'] else sum(max(0, k-i)*self.price[x] for i, x in enumerate(('plank', 'steel', 'lubricant', 'spare')))
         wear = ceil(parts*t*(160+20/self.u)*self.industry['plantUse']/10000000)
         return payroll, r['energyPerBatchMinor'], pack, wear
 
@@ -109,7 +109,7 @@ class Chains:
 
     def source(self, item, q, mode, seen=()):
         """Сопоставляем альтернативы серийного выпуска. Дробные партии только в средней смете."""
-        if item in seen:
+        if item in seen or item not in self.volume:
             return None
         choices = []
         time = sum(self.trip(q, item))
