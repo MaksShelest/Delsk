@@ -19,6 +19,13 @@ internal sealed class Business
     internal readonly BusinessMemory Memory;
     internal readonly ControllerInventory Bag;
     internal readonly Line[] Lines;
+    internal ForecastMemory? Forecast => Memory.Forecast;
+    private readonly Dictionary<string,MarketOutlook>? outlooks;
+    internal MarketOutlook Outlook(string item)
+    {
+        if (outlooks!.TryGetValue(item,out var known)) return known;
+        return outlooks[item]=Forecast!.Estimate(this,item);
+    }
     internal RecoveryState? Recovery => Memory.Economy?.Recovery;
     internal long Cash => O.Account.AvailableMinor;
     internal long Reserve => Settings.CashReserveMinor * (Settings.SavingWeight ?? 100) / 100;
@@ -32,6 +39,7 @@ internal sealed class Business
         O = o;
         Settings = settings;
         Memory = memory;
+        if (Forecast!=null) outlooks=new(StringComparer.Ordinal);
         Bag = Store(o.Participant.InventoryId);
         Lines = o.Enterprises.OrderBy(e=>e.Id.Value).SelectMany(e=>Workshops(e).OrderBy(w=>w.Id)
             .Select(w=>Inspect(e,w))).ToArray();
