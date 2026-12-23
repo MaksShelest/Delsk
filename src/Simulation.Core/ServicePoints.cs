@@ -59,12 +59,18 @@ public sealed partial class SimulationEngine
         }
         throw new RuleViolation("ServiceReturnPointRequired");
     }
+    // География неизменна в пределах одного замороженного барьера.
+    // Доступ по заказу или договору проверяем ниже отдельно для каждого владельца.
+    private ServiceSite[]? _batchServiceSites;
+    private ServiceSite[] ServiceSites() => _economy.Inventories.Keys.Order()
+        .Select(ExecutionSite).OfType<ServiceSite>().ToArray();
+
     private ImmutableArray<ServicePoint> ExecutionPoints(ParticipantId actor)
     {
         var points=new List<ServicePoint>();
-        foreach(var inv in _economy.Inventories.Values.OrderBy(i=>i.Id))
+        var sites = _controllerBatchView is null ? ServiceSites() : _batchServiceSites ??= ServiceSites();
+        foreach (var p in sites)
         {
-            var p=ExecutionSite(inv.Id);if(p is null)continue;
             bool source=p.Source&&(p.Owner==actor.Value||_marketAllocations.Any(a=>a.Buyer==actor&&a.ClosedTick is null&&a.SourceInventory.Value==p.Id));
             bool receive=p.Receive&&(p.Owner==actor.Value||_deliveryContracts.Any(d=>d.Supplier==actor&&d.ClosedTick is null&&d.DestinationInventory?.Value==p.Id));
             if(source||receive)points.Add(new(new(p.Id),new(p.Owner),p.Position,ServiceBuilding(p.Id)?.Type.Kind??BuildingKind.Warehouse,source,receive){PointType=p.Type});

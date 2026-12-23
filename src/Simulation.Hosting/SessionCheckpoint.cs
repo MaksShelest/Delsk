@@ -9,7 +9,9 @@ internal record SavedSession(int SchemaVersion, string SessionId, long Epoch, bo
     LaborSample[] LaborSamples, RecordedPlaybackState? Playback, SavedControllers? Controllers = null,
     ResearchModification[]? ResearchPlayback=null,int ResearchIndex=0,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] LaborHistoryArchive? LaborArchive=null,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] WorldCheckpoint? World=null);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] WorldCheckpoint? World=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    ResearchMode ResearchMode = ResearchMode.Scientific);
 
 public sealed partial class GameSession
 {
@@ -111,11 +113,14 @@ public sealed partial class GameSession
 
     internal SavedSession CaptureSession(bool structured = false)
     {
+        CompleteSample();
         var controllers=SaveControllers();
+        var world = Engine.CaptureWorld();
+        RecordBoundaryHash(world.StateHash);
         return new SavedSession(controllers.ObservationArchive is null?2:controllers.ObservationArchive.Version==2?4:3, SessionId, SessionEpoch, Paused,
-            structured ? null : Engine.CreateCheckpointJson(), _sequences.OrderBy(x => x.Key).ToArray(), CommandTape, Samples,
+            structured ? null : JsonSerializer.Serialize(world, SimulationJson.Options), _sequences.OrderBy(x => x.Key).ToArray(), CommandTape, Samples,
             controllers.ObservationArchive?.Version==2?[]:LaborSamples, _playback, controllers,_researchPlayback,_researchIndex,
-            controllers.ObservationArchive?.Version==2?LaborHistoryArchive.Create(_laborSamples):null, structured ? Engine.CaptureWorld() : null);
+            controllers.ObservationArchive?.Version==2?LaborHistoryArchive.Create(_laborSamples):null, structured ? world : null, ResearchMode);
     }
     internal static GameSession FromSessionJson(string json, Action? beforeStep = null)
         => RestoreSession(() => JsonSerializer.Deserialize<SavedSession>(json, SimulationJson.Options), beforeStep);
@@ -138,7 +143,11 @@ public sealed partial class GameSession
             if (structured != (s.World is not null) || structured == (s.WorldJson is not null))
                 throw new CheckpointException("InvalidWorldRepresentation");
             var engine = structured ? SimulationEngine.RestoreCheckpoint(s.World!) : SimulationEngine.FromCheckpointJson(s.WorldJson!);
-            var session = new GameSession(engine, s.SessionId, beforeStep)
+            if (!Enum.IsDefined(s.ResearchMode) || s.Samples.Any(row =>
+                    row.HashStatus == SampleHashStatus.Computed ? row.StateHash is not { Length: 64 } :
+                    row.HashStatus != SampleHashStatus.SkippedFast || row.StateHash is not null || s.ResearchMode != ResearchMode.Fast))
+                throw new CheckpointException("InvalidResearchHashes");
+            var session = new GameSession(engine, s.SessionId, beforeStep, s.ResearchMode)
                 { SessionEpoch = s.Epoch + 1, Paused = s.Paused, _playback = s.Playback };
             session._playbackNeedsTravel = s.Playback?.Commands.Any(c => c.TravelQuantum != 0 || c.Command.Action.Kind == ActionKind.SetTravelHeading) ?? false;
             session._researchPlayback=s.ResearchPlayback??[];session._researchIndex=s.ResearchIndex;

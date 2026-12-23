@@ -16,6 +16,33 @@ public sealed partial class SimulationEngine
         CommandBytes = _commandsHash.Length, ResultBytes = _resultsHash.Length, RequestBytes = _emptyRequests.Length,
         ScratchBytes = _hashWriter?.Capacity ?? 0
     };
+    private bool _cacheHashes = true;
+    internal SimulationEngine ConfigureHashCache(bool enabled)
+    {
+        if (!enabled)
+        {
+            _readingHash?.GetAwaiter().GetResult();
+            _ledgerHash.Reset();
+            _commandsHash.Reset();
+            _resultsHash.Reset();
+            _hashWriter = null;
+            _emptyOrderSet = null;
+        }
+        _cacheHashes = enabled;
+        return this;
+    }
+
+    // В редких точках целостности пишем тот же канон сразу в SHA-256.
+    // Многомегабайтный массив JSON и копии отсортированных блоков между тиками не нужны.
+    private static string StreamHash(object payload)
+    {
+        using var sha = SHA256.Create();
+        using var stream = new CryptoStream(Stream.Null, sha, CryptoStreamMode.Write);
+        JsonSerializer.Serialize(stream, payload, SimulationJson.Options);
+        stream.FlushFinalBlock();
+        return Convert.ToHexStringLower(sha.Hash!);
+    }
+
     private readonly ArrayPrefix _ledgerHash = new();
     private readonly OrderedRows<CommandEnvelope> _commandsHash = new();
     private readonly OrderedRows<CommandResult> _resultsHash = new();

@@ -387,6 +387,8 @@ def report(s):
                  ('Правила', p.get('rulesVersion') or manifest.get('rulesVersion')),
                  ('Конфигурация', p.get('configHash') or manifest.get('configHash'))) if value is not None),
              '', '## Условия запуска', '',
+             ('Быстрый режим (FAST). Полная потиковая проверка воспроизводимости не выполнялась.'
+              if s.info.get('researchMode') == 'fast' else 'Научный режим (SCIENTIFIC). Контрольная сумма рассчитывается на каждом тике.'), '',
              f'Профиль {fmt(plan.get("economyName") or profile_label(profile))} · {fmt(plan.get("economy"))} → {fmt(profile)}. Изменения к профилю по сохранённому плану — {fmt(design.get("economy"))}. '
              f'Факторы варианта — {fmt(job.get("factors"))}.',
              '', f'Запись — {fmt(job.get("recording"))}. Интервал восстановления, тиков — {fmt(job.get("checkpointInterval"))}. '
@@ -454,6 +456,7 @@ def report(s):
     s.analysis, events = detail(s, actors, agents, settings, first_sample, at, world)
     if hasattr(s,'export_progress'):
         s.export_progress('Формирование Markdown')
+    s.analysis.update(researchMode=s.info.get('researchMode','scientific'),perTickHashes=s.info.get('perTickHashes',True))
     lines += simulation_section(s.analysis['health'])
     diagnostics = matching_diagnostics(s.summary, s.read('economy-diagnostics.json'))
     from research_windows import boundaries, snapshot_detail
@@ -480,7 +483,8 @@ def report(s):
         city = samples17[-1]['city']
         c = city['data']
         from research_households import GROUPS, describe, markdown
-        model=describe(settings,samples,diagnostics,speed=plan.get('movementSpeedMultiplier'))
+        model=describe(settings,samples,diagnostics,speed=plan.get('movementSpeedMultiplier'),
+                       receipts=getattr(s,'trade_receipts',None),initial=first_sample)
         s.analysis['cityEconomy']=model
         lines+=markdown(model,table)
         lines += ['## Город и налоги', '', 'Суммы в сотых монеты. Зарплаты и покупки накоплены с начала игры.', '',

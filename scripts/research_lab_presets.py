@@ -98,7 +98,7 @@ def new_lab_plan():
     from research_catalog import CURRENT
     from research_lab import LAB_PROFILE
     plan = city_plan()
-    plan.update(economy=LAB_PROFILE['key'],
+    plan.update(economy=LAB_PROFILE['key'], researchMode='fast',
                 generations={str(i): CURRENT for i in range(1, plan['ordinaryNpcCount']+2)})
     return plan
 

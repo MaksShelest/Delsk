@@ -2,7 +2,7 @@
 from collections import Counter
 
 INDICATORS = {
-    'residentPaidMinor': ('Продажи жителям', 'монеты', 'Оплаченные покупки жителей из фонда зарплат.'),
+    'residentPaidMinor': ('Расходы жителей', 'монеты', 'Все оплаченные покупки жителей из фонда зарплат, включая потребительский импорт.'),
     'aidPaidMinor': ('Продовольственная помощь', 'монеты', 'Оплачено казной продавцам за еду, включая резерв.'),
     'budgetMinor': ('Свободный бюджет жителей', 'монеты', 'Направленная на покупки доля зарплат за вычетом платежей жителей.'),
     'foodPct': ('Покрытие потребности в пище', '%', 'Съеденные порции жителей и помощи / вся потребность, включая открытый период.'),
@@ -62,11 +62,13 @@ def augment(data, source, diag=None):
                     speed=ratio(sum(route.values()), r['activeVehicleTicks']), oldRoadDistance=route.get('OldRoad', 0))
 
     cities={c['tick']:c['city'] for c in (diag or {}).get('community') or []}
-    taxes=Counter()
+    taxes,consumer_bills=Counter(),Counter()
     for p in (diag or {}).get('payments') or []:
         if p['reason'].startswith('ResidentIncomeTax:') and p['from']=='WagesSink' and p['to']=='Treasury':
             taxes[p['start']]+=p['minor']
-    withheld=0
+        if p['reason']=='ConsumerImport' and p['from']=='WagesSink' and p['to']=='External':
+            consumer_bills[p['start']]+=p['minor']
+    withheld=imported_minor=0
     for window, output in zip(source, data['windows']):
         row = window['living']
         if (not isinstance(row['cityDemand'], bool) or type(row['maxWaitingTicks']) is not int or row['maxWaitingTicks'] < 0
@@ -97,9 +99,17 @@ def augment(data, source, diag=None):
         city=cities.get(window['endTick']) or {}
         a=(city.get('data') or {}).get('living') or {}
         extra=a.get('extraPortions',0)
+        bills=sum(consumer_bills[t] for t in range(window['startTick'],window['endTick'],100))
+        imported_minor+=bills
+        consumer=(city.get('data') or {}).get('consumers') or {}
+        receipts=consumer.get('totals',[])
+        imported_units=sum(g['importUnits'] for g in receipts)
+        if imported_minor!=sum(g['importMinor'] for g in receipts):
+            raise ValueError('Импорт жителей расходится с внешними платежами')
         if a:
-            if (city['income']!=payroll+(public or 0) or sum(a['units'])!=row['residentConsumed']
-                    or sum(a['portions'])!=row['residentConsumed']+extra or sum(a['cost'])!=row['residentPaidMinor']
+            if (city['income']!=payroll+(public or 0) or sum(a['units'])+imported_units!=row['residentConsumed']
+                    or sum(a['portions'])+imported_units!=row['residentConsumed']+extra
+                    or sum(a['cost'])+imported_minor!=row['residentPaidMinor']
                     or sum(city['data']['wallet'])+a['reserve']!=row['budgetMinor']
                     or a['savings']!=row['incomeOutsideBudgetMinor']):
                 raise ValueError('Не сходятся порции или сбережения')
@@ -127,7 +137,7 @@ def augment(data, source, diag=None):
         if (sum(row['pairsMinor'].values()) != output['internalSalesMinor'] or
                 channel['local'] != output['internalSalesMinor'] or channel['external'] != output['externalSalesMinor'] or
                 channel['imports'] != output['importsMinor'] or
-                channel['resident'] != row['residentPaidMinor'] - previous['residentPaidMinor'] or
+                channel['resident'] + bills != row['residentPaidMinor'] - previous['residentPaidMinor'] or
                 channel['municipal'] != row['aidPaidMinor'] - previous['aidPaidMinor']):
             raise ValueError('События продаж и проводки расходятся')
         flows.update({key: row[key] for key in fields})
@@ -147,11 +157,15 @@ def augment(data, source, diag=None):
                       tradingPairs=len(row['pairsMinor']), oldRoadTicks=row['travel'].get('OldRoad', 0),
                       lostUnits=row['starvedMilliUnits']/1000, residentIntervalMinor=channel['resident'], aidIntervalMinor=channel['municipal'],
                       unitsPerTick=output['outputUnits']/(output['endTick']-output['startTick']))
+        if consumer:
+            output.update(consumerImportsIntervalMinor=bills,consumerImportsMinor=imported_minor,
+                          residentLocalMinor=row['residentPaidMinor']-imported_minor)
         intervals.append(dict(endTick=window['endTick'], imports=row['imports'], sales=row['sales']))
         previous = row
 
     final = source[-1]['living']
-    city = facts['internalSalesMinor'] + final['residentPaidMinor'] + final['aidPaidMinor']
+    facts.update(consumerImportsMinor=imported_minor,residentLocalMinor=final['residentPaidMinor']-imported_minor)
+    city = facts['internalSalesMinor'] + facts['residentLocalMinor'] + final['aidPaidMinor']
     sold = city + facts['externalSalesMinor']
     sellers = Counter()
     for key, amount in pairs.items():
@@ -179,13 +193,13 @@ def tables(data, add, money, value):
         return [money(t[k]) if k.endswith('Minor') else value(t[k]) for k in keys]
 
     add('Расчёты за товары', 'Деньги за фактически переданные товары, в монетах. Внутренний сбыт включает три местных канала. Импорт показан отдельно.',
-        ['Предприятия', 'Жители', 'Казна', 'Внешний сбыт', 'Импорт', 'Между предприятиями, %', 'Внутри города, %'],
-        [values('internalSalesMinor','residentPaidMinor','aidPaidMinor','externalSalesMinor','importsMinor','businessSharePct','localSharePct')])
+        ['Предприятия', 'Жители в городе', 'Казна', 'Внешний сбыт', 'Импорт предприятий', 'Импорт жителей', 'Между предприятиями, %', 'Внутри города, %'],
+        [values('internalSalesMinor','residentLocalMinor','aidPaidMinor','externalSalesMinor','importsMinor','consumerImportsMinor','businessSharePct','localSharePct')])
     add('Денежный баланс', 'Монеты. Все счета на конец равны началу плюс приток минус отток. Свободные деньги участников входят в общую сумму.',
         ['Начало','Приток','Отток','Все счета','Расхождение','Свободно у участников','Казна'],
         [values('initialMinor','externalInMinor','externalOutMinor','moneyMinor','errorMinor','activeCashMinor','treasuryMinor')])
     if view['cityDemand']:
-        add('Бюджет жителей', 'В монетах. Доступно для покупок — неистраченная часть направленных в местный оборот зарплат. Новые начисления ожидают распределения в начале следующего периода. Вне бюджета показана сумма, отложенная на прошлых распределениях.',
+        add('Бюджет жителей', 'В монетах. Доступно для покупок — неистраченная часть направленных на покупки зарплат. Новые начисления ожидают распределения в начале следующего периода. Вне бюджета показана сумма, отложенная на прошлых распределениях.',
             ['Чистый доход','Направлено на покупки','Потрачено','Доступно','Вне бюджета','Новые начисления','На счёте зарплат'],
             [values('earnedMinor','fundedMinor','residentPaidMinor','budgetMinor','incomeOutsideBudgetMinor','pendingIncomeMinor','wageBalanceMinor')])
         add('Питание и социальная помощь', 'Съеденные порции и пропуски за всё время. Остатки запаса и потребности — на конец. Объём запаса в потребление не входит.',

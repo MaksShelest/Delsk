@@ -36,10 +36,10 @@ try
     for (int i = 0; i < args.Length; i += 2)
     {
         if (i + 1 >= args.Length || args[i] is not ("--scenario" or "--output" or "--script" or "--mode" or "--seed" or
-            "--replay" or "--ticks" or "--checkpoint" or "--checkpoint-at" or "--load" or "--recover-backup" or "--recovery-config" or "--recovery-seed" or "--controllers" or "--model-mode" or "--model-config" or "--economy" or "--new-game" or "--validate-only" or "--profile" or "--human-ballot" or "--research" or "--research-setup" or "--model-wait" or "--progress" or "--economy-sample" or "--indexed-history" or "--compress-controller-turns" or "--host-profile"
+            "--research-mode" or "--replay" or "--ticks" or "--checkpoint" or "--checkpoint-at" or "--load" or "--recover-backup" or "--recovery-config" or "--recovery-seed" or "--controllers" or "--model-mode" or "--model-config" or "--economy" or "--new-game" or "--validate-only" or "--profile" or "--human-ballot" or "--research" or "--research-setup" or "--model-wait" or "--progress" or "--economy-sample" or "--indexed-history" or "--compress-controller-turns" or "--host-profile"
             or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel" or "--checkpoint-interval" or "--model-study" or "--matched-choice" or "--ranked-choice" or "--measurement-tick" or "--series-model-lease" or "--inspection-checkpoints" or "--inspection-interval" or "--inspection-ticks" or "--economy-diagnostics" or "--candidate-trace" or "--trace-actor" or "--trace-from" or "--trace-to"
             ))
-            throw new ArgumentException("Usage: --scenario PATH --output DIRECTORY [--economy config/economy.json] [--new-game OPTIONS_JSON (new baseline/hybrid only)] [--validate-only true] [--profile true] [--script cycle|recovery|development|labor|equipment|autonomous|market|pickup|delivery|capital-delivery|logistics|logistics-upgrade|own-storage|inbound|own-production|logistics-queue|capital-demand|elections|stopped-elections|physical-automation|participant-trade|food-chain|support|baseline|hybrid|model-safety] [--mode headless|paced] [--model-mode off|ollama|openai --model-config PATH] [--seed N] [--replay COMMANDS --ticks N] [--checkpoint FILE --checkpoint-at T] [--load FILE --ticks FINAL_TICK --recover-backup true] [--compress-controller-turns true] [--indexed-history true]");
+            throw new ArgumentException("Usage: --scenario PATH --output DIRECTORY [--economy config/economy.json] [--new-game OPTIONS_JSON (new baseline/hybrid only)] [--validate-only true] [--profile true] [--script cycle|recovery|development|labor|equipment|autonomous|market|pickup|delivery|capital-delivery|logistics|logistics-upgrade|own-storage|inbound|own-production|logistics-queue|capital-demand|elections|stopped-elections|physical-automation|participant-trade|food-chain|support|baseline|hybrid|model-safety] [--mode headless|paced] [--research-mode scientific|fast] [--model-mode off|ollama|openai --model-config PATH] [--seed N] [--replay COMMANDS --ticks N] [--checkpoint FILE --checkpoint-at T] [--load FILE --ticks FINAL_TICK --recover-backup true] [--compress-controller-turns true] [--indexed-history true]");
         if (!options.TryAdd(args[i], args[i + 1])) throw new ArgumentException("Duplicate argument");
     }
     foreach (string flag in new[] { "--profile", "--validate-only", "--research", "--model-wait", "--recover-backup", "--progress", "--economy-sample", "--indexed-history","--compress-controller-turns", "--host-profile", "--checkpoint-on-cancel", "--series-model-lease", "--inspection-checkpoints", "--economy-diagnostics", "--candidate-trace" })
@@ -51,6 +51,11 @@ try
         throw new ArgumentException("Profile/validate-only require a new run");
     if(options.ContainsKey("--research-setup") && (options.ContainsKey("--load") || options.ContainsKey("--replay")))throw new ArgumentException("Research setup applies only to new runs");
     bool compressControllerTurns=options.GetValueOrDefault("--compress-controller-turns")=="true";
+    ResearchMode? requestedMode = options.GetValueOrDefault("--research-mode") switch
+    {
+        null => null, "scientific" => ResearchMode.Scientific, "fast" => ResearchMode.Fast,
+        _ => throw new ArgumentException("--research-mode must be scientific or fast")
+    };
     bool indexed = options.GetValueOrDefault("--indexed-history") == "true";
     if (indexed && !compressControllerTurns) throw new ArgumentException("--indexed-history requires --compress-controller-turns true");
     bool hostProfile=options.GetValueOrDefault("--host-profile")=="true";
@@ -123,6 +128,8 @@ try
         bool recover = options.TryGetValue("--recover-backup", out string? recovery) && bool.Parse(recovery);
         var loaded = CheckpointStore.Load(loadPath, recover, mode == "paced" ? Pace : null);
         session = loaded.Session; definition = session.Engine.Configuration();
+        if (requestedMode.HasValue && requestedMode != session.ResearchMode)
+            throw new CheckpointException("ResearchModeMismatch");
         if (options.TryGetValue("--recovery-seed", out var recoverySeed) &&
             definition.Seed != ulong.Parse(recoverySeed, NumberStyles.None, CultureInfo.InvariantCulture))
             throw new CheckpointException("RecoverySeedMismatch");
@@ -195,7 +202,8 @@ try
         if (options.TryGetValue("--seed", out string? seed)) definition = definition with { Seed = ulong.Parse(seed, CultureInfo.InvariantCulture) };
         if (target.HasValue && tape is null && !saveTick.HasValue && script is not ("autonomous" or "baseline" or "hybrid" or "model-safety"))
             throw new ArgumentException("--ticks requires --load, --replay or checkpointed fixture playback");
-        session = new(new SimulationEngine(definition), beforeStep: mode == "paced" ? Pace : null);
+        session = new(new SimulationEngine(definition), beforeStep: mode == "paced" ? Pace : null,
+            researchMode: requestedMode ?? ResearchMode.Scientific);
         if (script is ("autonomous" or "baseline" or "hybrid" or "model-safety") && tape is null)
         {
             string controllers = options.GetValueOrDefault("--controllers", script == "autonomous" ? "scenarios/autonomous-controllers.json" : "scenarios/baseline-controllers.json");
@@ -237,7 +245,7 @@ try
         int.TryParse(Environment.GetEnvironmentVariable("DELSK_WORKERS"),out var requestedWorkers) ? requestedWorkers : 1);
     // Один рабочий слот отводим чтению готовых байтов, остальные остаются Core.
     int workers = session.Engine.ValidationWorkers;
-    session.PipelineHashes = workers >= 2 && indexed;
+    session.PipelineHashes = session.PerTickHashes && workers >= 2 && indexed;
     if (session.PipelineHashes) session.Engine.ValidationWorkers = ExecutionBudget.Workers(workers - 1);
     double startupMilliseconds=watch.Elapsed.TotalMilliseconds;
     long profileWindowStart = session.Engine.Tick;
@@ -307,6 +315,7 @@ try
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory, "resolved-settings.json"), JsonSerializer.Serialize(new
         {
+            ResearchMode = session.ModeId, session.PerTickHashes,
             definition.Seed, Horizon = target, definition.StartingSpecializationRoster, definition.Population,
             definition.Labor, MovementSpeedMultiplier = (definition.Economy?.Movement?.Percent??100)/100m,
             Economy = economics, Controllers = applied.Select(c => new
@@ -467,7 +476,7 @@ try
                 if(!session.HasControllers)throw new InvalidOperationException("ElectionWaitingForBallots");
                 Boundary("voting");models.ProgressWaiting();session.PumpVoting();observer?.Progress("voting");Thread.Sleep(10);
             }
-            if (observer is not null) Measure("recording", observer.Capture); // Include recorded inputs at the final barrier.
+            if (observer is not null) Measure("recording", observer.CaptureFinal); // Include recorded inputs at the final barrier.
         }
         else RunScript(session, definition, script);
         FinishRecovery(true);
@@ -511,7 +520,7 @@ try
                 Console.Error.WriteLine("Checkpoint was not updated on cancellation: " + ex.GetType().Name);
             }
         }
-        watch.Stop();samples?.Finish();Measure("recording", () => observer?.Capture());observer?.Progress("exporting");progress?.Write(true,"exporting");
+        watch.Stop();samples?.Finish();Measure("recording", () => observer?.CaptureFinal());observer?.Progress("exporting");progress?.Write(true,"exporting");
         WriteHostProfile();modelStudy?.Write(status);
         var partialExport = Stopwatch.StartNew();
         RunArtifacts.Export(session,definition,directory,mode,script,watch.Elapsed.TotalMilliseconds,status,reason,models.Metadata,compressControllerTurns:compressControllerTurns);
@@ -542,6 +551,7 @@ try
         Partial(()=>progress?.Finish("failed", kind, code, studyFailure?.Message ?? code));
         Partial(()=>File.WriteAllText(Path.Combine(directory,"run-failure.json"), JsonSerializer.Serialize(new
         {
+            ResearchMode = session.ModeId, session.PerTickHashes, FinalHashStatus = SampleHashStatus.Unavailable,
             Fault=fault, Executed=session.Engine.Tick, Confirmed=committed, EconomyTick=samples?.LastTick,
             DiagnosticsTick=diagnostics?.ObservedThrough, RecoveryTick=verified,
             CanResume=verified is not null, Target=target
@@ -621,7 +631,7 @@ try
         if(!hostProfile || session.Measurements is not {} measured)return;
         FinishProfileWindow();
         using var process = Process.GetCurrentProcess();
-        session.ProfileHashSections();
+        if (session.PerTickHashes) session.ProfileHashSections();
         var phases=measured.Capture().OrderByDescending(pair=>pair.Value.Milliseconds).Select(pair=>new
         {
             Phase=pair.Key,pair.Value.Calls,Milliseconds=Math.Round(pair.Value.Milliseconds,3),pair.Value.AllocatedBytes
@@ -629,6 +639,7 @@ try
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory,"host-profile.json"),JsonSerializer.Serialize(new
         {
+            ResearchMode = session.ModeId, session.PerTickHashes,
             Scope="Host timings around Step and invariant sections. Absent from the world hash and from economic totals.",
             Tick=session.Engine.Tick,ExportMilliseconds=exportMilliseconds,Phases=phases, Distributions=measured.Distribution(), MinAvailable=minAvailable,
             Observations = observationProfile?.Capture(), Counters = measured.Counters, PhaseSamples = phaseSamples,

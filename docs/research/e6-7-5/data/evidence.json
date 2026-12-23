@@ -1,0 +1,680 @@
+{
+  "comparisons": [
+    {
+      "a": "base-C",
+      "b": "modes-12-fast-42",
+      "ticks": 6000,
+      "hashes": 6,
+      "sparseTicks": [
+        1000,
+        2000,
+        3000,
+        4000,
+        5000,
+        6000
+      ],
+      "world": "44e718d67ecf6436d0dd1c2d73e17781ddbdf2fc9aa2c56c4ccf6e77e6623f4b",
+      "controller": "115f063f567306374dae82d8b92cad28804cc5dbd5b82dbd8d10528dc513305f",
+      "equalFiles": {
+        "agents.csv": "9addba6e52c4c369a884dcef16d87307d344c1f7cb06dde031c15e274e637545",
+        "billing.json": "ff5379d7277d1df9a1e686e9cbd6438b9d480b2f9e2ffbd50cd7d7cae36348de",
+        "capital-demand.json": "1162cc809a08c425f245d49d40a1237e8c8d3ccd27e910a02bd909c90b3faca1",
+        "commands.jsonl": "9f84973fcf26c8d424facdb4e221d769f35d7aef968ff8a26eb8d596c297c765",
+        "commerce.jsonl": "c037cd2758b91ef22fa72d2e1cee5095927fb4f539761e6110c8da2a0859caff",
+        "community-jobs.csv": "25644393cbb82d60b81d21b10b09e742da68dcd02ccadfbc55fa4126e7cba154",
+        "controllers.json": "b5736b7a28060c0f5eee454a9c719502348415861dbf6d0baa28a8e46deeb1a8",
+        "decisions-storage.json": "18c14e84ee2f182fe5c70e2a08c473830ff86ddbd5c5a4895423a2fc9344a931",
+        "decisions.dag.zip": "04b20a132c8f477d05101c659b1795e967bd433156b1daaf0105618caec8039b",
+        "delivery.json": "0437ebd3206be3fd49bc965335fb1381cde2abc2bb8dd55b745536e953ae5a7e",
+        "demolition.json": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "development.json": "f54df5e84a13cc7966484e4eb96cb7f11aa5bc1ca099c7b0de39f785ee4e8af3",
+        "economy-profile.json": "3b742876c05c4f920d872bae4f56d18ec156d73f4f36420a9f0079e7f281b40a",
+        "economy-samples.jsonl": "91a65326fbc3fb44ac31f104c3408aaad6b7df303e5641b70f6a6bde31b05ccd",
+        "elections.json": "d167c0945987df5561fce8e0c8a40e886ba62ed7d8c52c179895b29ac01180cb",
+        "events.jsonl": "8325daded41f72a3ffdb38baa808f74c18e498779dc1a82e5c137a36a1ad3674",
+        "export-complete.json": "d6fbab2edeabd541efc1df4313805c51b6bade285ec5a6691fad69b501f6f1f8",
+        "final-state.json": "193d8cc82b29ef22ae413970c4bbf7fb459a22db3fbd8559122311ce109d2dd5",
+        "fleet.json": "24329c7b2bec768acb152199d037d6d1c7c8bae75eba51af148b88b44816fc5c",
+        "labor.csv": "ad9c132b55ceb77b3797d22c327631907b4ea2324b111b1fce79736e9d3c366c",
+        "ledger.jsonl": "a0e577199c17c70216dba9a2b8fd3efa683aedba8400ba67091126c4b7adfd61",
+        "logistics.json": "467fd903202928ae8d32d23cf3701833ecdf0023b47046cdf76d87f3503d9473",
+        "market.json": "63941a916f7205e75738d4af70f77b6db11ba40fd6ab004db5df240044311f52",
+        "model-decisions.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "negotiations.json": "8bf7debb0e2ce05afc3f761bec3ab8db7b8456a22d657bb3a09a5ecbcd7b4c7e",
+        "opening.json": "64d738cc5e3d310718d593f98d2d0f2d9574f8b0e36095a56de3b84f75598890",
+        "personal-accounts.json": "414c2ac8ed7cf853a16f78b87e0ada60d5ce264ca46e14f7d3ccebfd4280a2c3",
+        "physical-state.json": "59ff7a9660d32fc680d7dbf95724f788fa7d865416aa6a008e6a3c0a00c27063",
+        "production-content.json": "f66e4076bc7b781066918bb4185ff62cee8f95191a22c053a47076e99f30736a",
+        "public-economy.json": "e433cc97ac5a922bcfbe7cfd7f6053841001e8cc74a7ce089b3d3f505b953a5a",
+        "public-events.jsonl": "3b5689a47564541787f4aed7f838931bb5013b68f649f52111064eddd8a2fcff",
+        "research-modifications.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "roads.json": "938e48044e9ea28c1dc4fd6ae2d63b1a2771955ddb9a15efb5e5c1f2dc521820",
+        "scenario.json": "c4ffd10c3fa2afa0617fab15694e7a7bda5e5bb9bf05e31f185daaaa395bddcf",
+        "services.json": "05776909047345981a8414a91d394c19df411b88b2e2bd478b710a227c9b2329",
+        "support.json": "f6d2d44014e3b6c3dbf6a242ca7547d40245f5b3467925907f709813812ea0fc",
+        "workshops.json": "95e01b5a4d707a1f32ddc12c0a1beb07ca6166848f88ae25b0b13a21293b44a9"
+      }
+    },
+    {
+      "a": "base-C",
+      "b": "tech-12-scientific-42",
+      "ticks": 6000,
+      "hashes": 6000,
+      "sparseTicks": null,
+      "world": "44e718d67ecf6436d0dd1c2d73e17781ddbdf2fc9aa2c56c4ccf6e77e6623f4b",
+      "controller": "115f063f567306374dae82d8b92cad28804cc5dbd5b82dbd8d10528dc513305f",
+      "equalFiles": {
+        "agents.csv": "9addba6e52c4c369a884dcef16d87307d344c1f7cb06dde031c15e274e637545",
+        "billing.json": "ff5379d7277d1df9a1e686e9cbd6438b9d480b2f9e2ffbd50cd7d7cae36348de",
+        "capital-demand.json": "1162cc809a08c425f245d49d40a1237e8c8d3ccd27e910a02bd909c90b3faca1",
+        "commands.jsonl": "9f84973fcf26c8d424facdb4e221d769f35d7aef968ff8a26eb8d596c297c765",
+        "commerce.jsonl": "c037cd2758b91ef22fa72d2e1cee5095927fb4f539761e6110c8da2a0859caff",
+        "community-jobs.csv": "25644393cbb82d60b81d21b10b09e742da68dcd02ccadfbc55fa4126e7cba154",
+        "controllers.json": "b5736b7a28060c0f5eee454a9c719502348415861dbf6d0baa28a8e46deeb1a8",
+        "decisions-storage.json": "18c14e84ee2f182fe5c70e2a08c473830ff86ddbd5c5a4895423a2fc9344a931",
+        "decisions.dag.zip": "04b20a132c8f477d05101c659b1795e967bd433156b1daaf0105618caec8039b",
+        "delivery.json": "0437ebd3206be3fd49bc965335fb1381cde2abc2bb8dd55b745536e953ae5a7e",
+        "demolition.json": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "development.json": "f54df5e84a13cc7966484e4eb96cb7f11aa5bc1ca099c7b0de39f785ee4e8af3",
+        "economy-profile.json": "3b742876c05c4f920d872bae4f56d18ec156d73f4f36420a9f0079e7f281b40a",
+        "economy-samples.jsonl": "91a65326fbc3fb44ac31f104c3408aaad6b7df303e5641b70f6a6bde31b05ccd",
+        "elections.json": "d167c0945987df5561fce8e0c8a40e886ba62ed7d8c52c179895b29ac01180cb",
+        "events.jsonl": "8325daded41f72a3ffdb38baa808f74c18e498779dc1a82e5c137a36a1ad3674",
+        "export-complete.json": "d6fbab2edeabd541efc1df4313805c51b6bade285ec5a6691fad69b501f6f1f8",
+        "final-state.json": "193d8cc82b29ef22ae413970c4bbf7fb459a22db3fbd8559122311ce109d2dd5",
+        "fleet.json": "24329c7b2bec768acb152199d037d6d1c7c8bae75eba51af148b88b44816fc5c",
+        "labor.csv": "ad9c132b55ceb77b3797d22c327631907b4ea2324b111b1fce79736e9d3c366c",
+        "ledger.jsonl": "a0e577199c17c70216dba9a2b8fd3efa683aedba8400ba67091126c4b7adfd61",
+        "logistics.json": "467fd903202928ae8d32d23cf3701833ecdf0023b47046cdf76d87f3503d9473",
+        "market.json": "63941a916f7205e75738d4af70f77b6db11ba40fd6ab004db5df240044311f52",
+        "model-decisions.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "negotiations.json": "8bf7debb0e2ce05afc3f761bec3ab8db7b8456a22d657bb3a09a5ecbcd7b4c7e",
+        "opening.json": "64d738cc5e3d310718d593f98d2d0f2d9574f8b0e36095a56de3b84f75598890",
+        "personal-accounts.json": "414c2ac8ed7cf853a16f78b87e0ada60d5ce264ca46e14f7d3ccebfd4280a2c3",
+        "physical-state.json": "59ff7a9660d32fc680d7dbf95724f788fa7d865416aa6a008e6a3c0a00c27063",
+        "production-content.json": "f66e4076bc7b781066918bb4185ff62cee8f95191a22c053a47076e99f30736a",
+        "public-economy.json": "e433cc97ac5a922bcfbe7cfd7f6053841001e8cc74a7ce089b3d3f505b953a5a",
+        "public-events.jsonl": "3b5689a47564541787f4aed7f838931bb5013b68f649f52111064eddd8a2fcff",
+        "research-modifications.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "roads.json": "938e48044e9ea28c1dc4fd6ae2d63b1a2771955ddb9a15efb5e5c1f2dc521820",
+        "scenario.json": "c4ffd10c3fa2afa0617fab15694e7a7bda5e5bb9bf05e31f185daaaa395bddcf",
+        "services.json": "05776909047345981a8414a91d394c19df411b88b2e2bd478b710a227c9b2329",
+        "support.json": "f6d2d44014e3b6c3dbf6a242ca7547d40245f5b3467925907f709813812ea0fc",
+        "workshops.json": "95e01b5a4d707a1f32ddc12c0a1beb07ca6166848f88ae25b0b13a21293b44a9"
+      }
+    },
+    {
+      "a": "base-C",
+      "b": "tech-12-fast-42",
+      "ticks": 6000,
+      "hashes": 6,
+      "sparseTicks": [
+        1000,
+        2000,
+        3000,
+        4000,
+        5000,
+        6000
+      ],
+      "world": "44e718d67ecf6436d0dd1c2d73e17781ddbdf2fc9aa2c56c4ccf6e77e6623f4b",
+      "controller": "115f063f567306374dae82d8b92cad28804cc5dbd5b82dbd8d10528dc513305f",
+      "equalFiles": {
+        "agents.csv": "9addba6e52c4c369a884dcef16d87307d344c1f7cb06dde031c15e274e637545",
+        "billing.json": "ff5379d7277d1df9a1e686e9cbd6438b9d480b2f9e2ffbd50cd7d7cae36348de",
+        "capital-demand.json": "1162cc809a08c425f245d49d40a1237e8c8d3ccd27e910a02bd909c90b3faca1",
+        "commands.jsonl": "9f84973fcf26c8d424facdb4e221d769f35d7aef968ff8a26eb8d596c297c765",
+        "commerce.jsonl": "c037cd2758b91ef22fa72d2e1cee5095927fb4f539761e6110c8da2a0859caff",
+        "community-jobs.csv": "25644393cbb82d60b81d21b10b09e742da68dcd02ccadfbc55fa4126e7cba154",
+        "controllers.json": "b5736b7a28060c0f5eee454a9c719502348415861dbf6d0baa28a8e46deeb1a8",
+        "decisions-storage.json": "18c14e84ee2f182fe5c70e2a08c473830ff86ddbd5c5a4895423a2fc9344a931",
+        "decisions.dag.zip": "04b20a132c8f477d05101c659b1795e967bd433156b1daaf0105618caec8039b",
+        "delivery.json": "0437ebd3206be3fd49bc965335fb1381cde2abc2bb8dd55b745536e953ae5a7e",
+        "demolition.json": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "development.json": "f54df5e84a13cc7966484e4eb96cb7f11aa5bc1ca099c7b0de39f785ee4e8af3",
+        "economy-profile.json": "3b742876c05c4f920d872bae4f56d18ec156d73f4f36420a9f0079e7f281b40a",
+        "economy-samples.jsonl": "91a65326fbc3fb44ac31f104c3408aaad6b7df303e5641b70f6a6bde31b05ccd",
+        "elections.json": "d167c0945987df5561fce8e0c8a40e886ba62ed7d8c52c179895b29ac01180cb",
+        "events.jsonl": "8325daded41f72a3ffdb38baa808f74c18e498779dc1a82e5c137a36a1ad3674",
+        "export-complete.json": "d6fbab2edeabd541efc1df4313805c51b6bade285ec5a6691fad69b501f6f1f8",
+        "final-state.json": "193d8cc82b29ef22ae413970c4bbf7fb459a22db3fbd8559122311ce109d2dd5",
+        "fleet.json": "24329c7b2bec768acb152199d037d6d1c7c8bae75eba51af148b88b44816fc5c",
+        "labor.csv": "ad9c132b55ceb77b3797d22c327631907b4ea2324b111b1fce79736e9d3c366c",
+        "ledger.jsonl": "a0e577199c17c70216dba9a2b8fd3efa683aedba8400ba67091126c4b7adfd61",
+        "logistics.json": "467fd903202928ae8d32d23cf3701833ecdf0023b47046cdf76d87f3503d9473",
+        "market.json": "63941a916f7205e75738d4af70f77b6db11ba40fd6ab004db5df240044311f52",
+        "model-decisions.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "negotiations.json": "8bf7debb0e2ce05afc3f761bec3ab8db7b8456a22d657bb3a09a5ecbcd7b4c7e",
+        "opening.json": "64d738cc5e3d310718d593f98d2d0f2d9574f8b0e36095a56de3b84f75598890",
+        "personal-accounts.json": "414c2ac8ed7cf853a16f78b87e0ada60d5ce264ca46e14f7d3ccebfd4280a2c3",
+        "physical-state.json": "59ff7a9660d32fc680d7dbf95724f788fa7d865416aa6a008e6a3c0a00c27063",
+        "production-content.json": "f66e4076bc7b781066918bb4185ff62cee8f95191a22c053a47076e99f30736a",
+        "public-economy.json": "e433cc97ac5a922bcfbe7cfd7f6053841001e8cc74a7ce089b3d3f505b953a5a",
+        "public-events.jsonl": "3b5689a47564541787f4aed7f838931bb5013b68f649f52111064eddd8a2fcff",
+        "research-modifications.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "roads.json": "938e48044e9ea28c1dc4fd6ae2d63b1a2771955ddb9a15efb5e5c1f2dc521820",
+        "scenario.json": "c4ffd10c3fa2afa0617fab15694e7a7bda5e5bb9bf05e31f185daaaa395bddcf",
+        "services.json": "05776909047345981a8414a91d394c19df411b88b2e2bd478b710a227c9b2329",
+        "support.json": "f6d2d44014e3b6c3dbf6a242ca7547d40245f5b3467925907f709813812ea0fc",
+        "workshops.json": "95e01b5a4d707a1f32ddc12c0a1beb07ca6166848f88ae25b0b13a21293b44a9"
+      }
+    },
+    {
+      "a": "base-C",
+      "b": "base-12-old-42",
+      "ticks": 6000,
+      "hashes": 6000,
+      "sparseTicks": null,
+      "world": "44e718d67ecf6436d0dd1c2d73e17781ddbdf2fc9aa2c56c4ccf6e77e6623f4b",
+      "controller": "115f063f567306374dae82d8b92cad28804cc5dbd5b82dbd8d10528dc513305f",
+      "equalFiles": {
+        "agents.csv": "9addba6e52c4c369a884dcef16d87307d344c1f7cb06dde031c15e274e637545",
+        "billing.json": "ff5379d7277d1df9a1e686e9cbd6438b9d480b2f9e2ffbd50cd7d7cae36348de",
+        "capital-demand.json": "1162cc809a08c425f245d49d40a1237e8c8d3ccd27e910a02bd909c90b3faca1",
+        "commands.jsonl": "9f84973fcf26c8d424facdb4e221d769f35d7aef968ff8a26eb8d596c297c765",
+        "commerce.jsonl": "c037cd2758b91ef22fa72d2e1cee5095927fb4f539761e6110c8da2a0859caff",
+        "community-jobs.csv": "25644393cbb82d60b81d21b10b09e742da68dcd02ccadfbc55fa4126e7cba154",
+        "controllers.json": "b5736b7a28060c0f5eee454a9c719502348415861dbf6d0baa28a8e46deeb1a8",
+        "decisions-storage.json": "18c14e84ee2f182fe5c70e2a08c473830ff86ddbd5c5a4895423a2fc9344a931",
+        "decisions.dag.zip": "04b20a132c8f477d05101c659b1795e967bd433156b1daaf0105618caec8039b",
+        "delivery.json": "0437ebd3206be3fd49bc965335fb1381cde2abc2bb8dd55b745536e953ae5a7e",
+        "demolition.json": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "development.json": "f54df5e84a13cc7966484e4eb96cb7f11aa5bc1ca099c7b0de39f785ee4e8af3",
+        "economy-profile.json": "3b742876c05c4f920d872bae4f56d18ec156d73f4f36420a9f0079e7f281b40a",
+        "economy-samples.jsonl": "91a65326fbc3fb44ac31f104c3408aaad6b7df303e5641b70f6a6bde31b05ccd",
+        "elections.json": "d167c0945987df5561fce8e0c8a40e886ba62ed7d8c52c179895b29ac01180cb",
+        "events.jsonl": "8325daded41f72a3ffdb38baa808f74c18e498779dc1a82e5c137a36a1ad3674",
+        "export-complete.json": "d6fbab2edeabd541efc1df4313805c51b6bade285ec5a6691fad69b501f6f1f8",
+        "final-state.json": "193d8cc82b29ef22ae413970c4bbf7fb459a22db3fbd8559122311ce109d2dd5",
+        "fleet.json": "24329c7b2bec768acb152199d037d6d1c7c8bae75eba51af148b88b44816fc5c",
+        "labor.csv": "ad9c132b55ceb77b3797d22c327631907b4ea2324b111b1fce79736e9d3c366c",
+        "ledger.jsonl": "a0e577199c17c70216dba9a2b8fd3efa683aedba8400ba67091126c4b7adfd61",
+        "logistics.json": "467fd903202928ae8d32d23cf3701833ecdf0023b47046cdf76d87f3503d9473",
+        "market.json": "63941a916f7205e75738d4af70f77b6db11ba40fd6ab004db5df240044311f52",
+        "model-decisions.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "negotiations.json": "8bf7debb0e2ce05afc3f761bec3ab8db7b8456a22d657bb3a09a5ecbcd7b4c7e",
+        "opening.json": "64d738cc5e3d310718d593f98d2d0f2d9574f8b0e36095a56de3b84f75598890",
+        "personal-accounts.json": "414c2ac8ed7cf853a16f78b87e0ada60d5ce264ca46e14f7d3ccebfd4280a2c3",
+        "physical-state.json": "59ff7a9660d32fc680d7dbf95724f788fa7d865416aa6a008e6a3c0a00c27063",
+        "production-content.json": "f66e4076bc7b781066918bb4185ff62cee8f95191a22c053a47076e99f30736a",
+        "public-economy.json": "e433cc97ac5a922bcfbe7cfd7f6053841001e8cc74a7ce089b3d3f505b953a5a",
+        "public-events.jsonl": "3b5689a47564541787f4aed7f838931bb5013b68f649f52111064eddd8a2fcff",
+        "research-modifications.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "roads.json": "938e48044e9ea28c1dc4fd6ae2d63b1a2771955ddb9a15efb5e5c1f2dc521820",
+        "scenario.json": "c4ffd10c3fa2afa0617fab15694e7a7bda5e5bb9bf05e31f185daaaa395bddcf",
+        "services.json": "05776909047345981a8414a91d394c19df411b88b2e2bd478b710a227c9b2329",
+        "support.json": "f6d2d44014e3b6c3dbf6a242ca7547d40245f5b3467925907f709813812ea0fc",
+        "workshops.json": "95e01b5a4d707a1f32ddc12c0a1beb07ca6166848f88ae25b0b13a21293b44a9"
+      }
+    },
+    {
+      "a": "market-13-scientific-42",
+      "b": "market-13-fast-42",
+      "ticks": 6000,
+      "hashes": 6,
+      "sparseTicks": [
+        1000,
+        2000,
+        3000,
+        4000,
+        5000,
+        6000
+      ],
+      "world": "36ccfe199fba217928bb84000b51e502b15866465e31d26e66317c6047d69f5a",
+      "controller": "14767610d62e6595f53f14d8bd1c329954da8529c6afd8f1c2e4116196da3f8b",
+      "equalFiles": {
+        "agents.csv": "1006858da39695298e80bc0d1f3bd31ad4b41ffa2205a9c1bd5d1c27c452e745",
+        "billing.json": "ae541f0641a41f73726f687fd4157c129752c21549053f39f02ece9937260666",
+        "capital-demand.json": "244be134a2537d5ce21a2462954f9dcf4814dfe146251de4e95c47aa0277250e",
+        "commands.jsonl": "e54fb1f2d956443b16c1b8b9a7699b595e7adf901acfe2987d6d1b8e644bda8d",
+        "commerce.jsonl": "f8edd3d2e206383517237d78c98d4b419cc80f44b969d968c71aa91a753eaddd",
+        "community-jobs.csv": "25644393cbb82d60b81d21b10b09e742da68dcd02ccadfbc55fa4126e7cba154",
+        "controllers.json": "b9a99c5477551d5dc270e3734583196cfd81b3b64edbdc3ac923f37a64fc19a0",
+        "decisions-storage.json": "48b3f418634adb47580cda754657de0650bdeec0b97a4ae1e3d4a91fe2ac1ced",
+        "decisions.dag.zip": "330b95b98419bf3ce56969c7e9858ad80f37e78d44d44592d31a1bd2cb1e0a93",
+        "delivery.json": "5402d5b7f97176572ab29453f5409b5dc6748747212e3bdc06d6480cdf36ddbc",
+        "demolition.json": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "development.json": "949864b16472714e4715e8593891221cfdfcad93e8e88c49c1ae1bae0134f91a",
+        "economy-profile.json": "8b19bfdda273f22bc7c6762987ab9271e6708483bc0dbf055a864ed9c08efc09",
+        "economy-samples.jsonl": "2b9aedde009d9ab24671671ebf2a96e73bc73a92d59e515dc53b4293950a8683",
+        "elections.json": "4fda5367d81430570711b6e8e6194290bee711cc77e190ac8d4531f757bf9a8c",
+        "events.jsonl": "10dc2330ffef656a411cd61d6ff5244c748b152e23654d21a65a94cb962b7fa5",
+        "export-complete.json": "79bd5db922f57524cc8deebc3a57dc33b6cff09587963cda3bb261cae722f429",
+        "final-state.json": "398789e6fa51e985657b57effcf01bb3c75445d385e72e42a642f268c1122dec",
+        "fleet.json": "99dab86821b359e28bbcfc8921d465370e028f91dba4835558b8b7efee5dc199",
+        "labor.csv": "463821596bcfcea20e6b8a70fb6aadc9a40fbd995992b85c95b7ea78706f76d1",
+        "ledger.jsonl": "e3ed5eeb404bc1c2970bf141080ce8ce09a4653b0eda6887a8f7daa0a4a43ed3",
+        "logistics.json": "5c8f168a5fcfe52bf84126d447ebc33fedb7242005620c9f2bed4dad708fca45",
+        "market.json": "63941a916f7205e75738d4af70f77b6db11ba40fd6ab004db5df240044311f52",
+        "model-decisions.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "negotiations.json": "eb2528c083a9115515d910ea9a64a4998ca8a643bc179f5e820551c4462d83c2",
+        "opening.json": "6a67eaf650aca1e11fc6939de4ca01f90ae8e5893543842776bd2f33f6872d2a",
+        "personal-accounts.json": "a6ed4e4841e4f1ee98a2ee10e5f1ef7f41bcccbd01a05b7995671045bcc662fe",
+        "physical-state.json": "32efac51e70084a925b1c6de193a3f129b3fdbdcf721f884da32939405edd70c",
+        "production-content.json": "10b5c7a9f4e4eb49583c1070b33bd131a85651b409f585b4a6d65c583ec3b89f",
+        "public-economy.json": "499aa28e6ccc4e9497ef4de951f5c721aa148a1ee14d44d293477fa05d0fa8a1",
+        "public-events.jsonl": "7d3cc653193eaf04f2ad3807657ad398c1db679823dea45f147a1966c3830a5d",
+        "research-modifications.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "roads.json": "109f4067f11493b372a34e3bf2907e4bad6bd07340cedf53aec6c785b933cfdc",
+        "scenario.json": "4a071e0a655518a9cd81352b26f46f58bd89c89f44c09d7cd56bcfbbcbca64d6",
+        "services.json": "05776909047345981a8414a91d394c19df411b88b2e2bd478b710a227c9b2329",
+        "support.json": "f6d2d44014e3b6c3dbf6a242ca7547d40245f5b3467925907f709813812ea0fc",
+        "workshops.json": "5ed7539246bc7438bd0b67298e221a052d31b7ca10ede96709408ecf467efc2f"
+      }
+    },
+    {
+      "a": "base-C",
+      "b": "market-12-scientific-42",
+      "ticks": 6000,
+      "hashes": 6000,
+      "sparseTicks": null,
+      "world": "44e718d67ecf6436d0dd1c2d73e17781ddbdf2fc9aa2c56c4ccf6e77e6623f4b",
+      "controller": "115f063f567306374dae82d8b92cad28804cc5dbd5b82dbd8d10528dc513305f",
+      "equalFiles": {
+        "agents.csv": "9addba6e52c4c369a884dcef16d87307d344c1f7cb06dde031c15e274e637545",
+        "billing.json": "ff5379d7277d1df9a1e686e9cbd6438b9d480b2f9e2ffbd50cd7d7cae36348de",
+        "capital-demand.json": "1162cc809a08c425f245d49d40a1237e8c8d3ccd27e910a02bd909c90b3faca1",
+        "commands.jsonl": "9f84973fcf26c8d424facdb4e221d769f35d7aef968ff8a26eb8d596c297c765",
+        "commerce.jsonl": "c037cd2758b91ef22fa72d2e1cee5095927fb4f539761e6110c8da2a0859caff",
+        "community-jobs.csv": "25644393cbb82d60b81d21b10b09e742da68dcd02ccadfbc55fa4126e7cba154",
+        "controllers.json": "b5736b7a28060c0f5eee454a9c719502348415861dbf6d0baa28a8e46deeb1a8",
+        "decisions-storage.json": "18c14e84ee2f182fe5c70e2a08c473830ff86ddbd5c5a4895423a2fc9344a931",
+        "decisions.dag.zip": "04b20a132c8f477d05101c659b1795e967bd433156b1daaf0105618caec8039b",
+        "delivery.json": "0437ebd3206be3fd49bc965335fb1381cde2abc2bb8dd55b745536e953ae5a7e",
+        "demolition.json": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "development.json": "f54df5e84a13cc7966484e4eb96cb7f11aa5bc1ca099c7b0de39f785ee4e8af3",
+        "economy-profile.json": "3b742876c05c4f920d872bae4f56d18ec156d73f4f36420a9f0079e7f281b40a",
+        "economy-samples.jsonl": "91a65326fbc3fb44ac31f104c3408aaad6b7df303e5641b70f6a6bde31b05ccd",
+        "elections.json": "d167c0945987df5561fce8e0c8a40e886ba62ed7d8c52c179895b29ac01180cb",
+        "events.jsonl": "8325daded41f72a3ffdb38baa808f74c18e498779dc1a82e5c137a36a1ad3674",
+        "export-complete.json": "d6fbab2edeabd541efc1df4313805c51b6bade285ec5a6691fad69b501f6f1f8",
+        "final-state.json": "193d8cc82b29ef22ae413970c4bbf7fb459a22db3fbd8559122311ce109d2dd5",
+        "fleet.json": "24329c7b2bec768acb152199d037d6d1c7c8bae75eba51af148b88b44816fc5c",
+        "labor.csv": "ad9c132b55ceb77b3797d22c327631907b4ea2324b111b1fce79736e9d3c366c",
+        "ledger.jsonl": "a0e577199c17c70216dba9a2b8fd3efa683aedba8400ba67091126c4b7adfd61",
+        "logistics.json": "467fd903202928ae8d32d23cf3701833ecdf0023b47046cdf76d87f3503d9473",
+        "market.json": "63941a916f7205e75738d4af70f77b6db11ba40fd6ab004db5df240044311f52",
+        "model-decisions.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "negotiations.json": "8bf7debb0e2ce05afc3f761bec3ab8db7b8456a22d657bb3a09a5ecbcd7b4c7e",
+        "opening.json": "64d738cc5e3d310718d593f98d2d0f2d9574f8b0e36095a56de3b84f75598890",
+        "personal-accounts.json": "414c2ac8ed7cf853a16f78b87e0ada60d5ce264ca46e14f7d3ccebfd4280a2c3",
+        "physical-state.json": "59ff7a9660d32fc680d7dbf95724f788fa7d865416aa6a008e6a3c0a00c27063",
+        "production-content.json": "f66e4076bc7b781066918bb4185ff62cee8f95191a22c053a47076e99f30736a",
+        "public-economy.json": "e433cc97ac5a922bcfbe7cfd7f6053841001e8cc74a7ce089b3d3f505b953a5a",
+        "public-events.jsonl": "3b5689a47564541787f4aed7f838931bb5013b68f649f52111064eddd8a2fcff",
+        "research-modifications.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "roads.json": "938e48044e9ea28c1dc4fd6ae2d63b1a2771955ddb9a15efb5e5c1f2dc521820",
+        "scenario.json": "c4ffd10c3fa2afa0617fab15694e7a7bda5e5bb9bf05e31f185daaaa395bddcf",
+        "services.json": "05776909047345981a8414a91d394c19df411b88b2e2bd478b710a227c9b2329",
+        "support.json": "f6d2d44014e3b6c3dbf6a242ca7547d40245f5b3467925907f709813812ea0fc",
+        "workshops.json": "95e01b5a4d707a1f32ddc12c0a1beb07ca6166848f88ae25b0b13a21293b44a9"
+      }
+    },
+    {
+      "a": "base-C",
+      "b": "market-12-fast-42",
+      "ticks": 6000,
+      "hashes": 6,
+      "sparseTicks": [
+        1000,
+        2000,
+        3000,
+        4000,
+        5000,
+        6000
+      ],
+      "world": "44e718d67ecf6436d0dd1c2d73e17781ddbdf2fc9aa2c56c4ccf6e77e6623f4b",
+      "controller": "115f063f567306374dae82d8b92cad28804cc5dbd5b82dbd8d10528dc513305f",
+      "equalFiles": {
+        "agents.csv": "9addba6e52c4c369a884dcef16d87307d344c1f7cb06dde031c15e274e637545",
+        "billing.json": "ff5379d7277d1df9a1e686e9cbd6438b9d480b2f9e2ffbd50cd7d7cae36348de",
+        "capital-demand.json": "1162cc809a08c425f245d49d40a1237e8c8d3ccd27e910a02bd909c90b3faca1",
+        "commands.jsonl": "9f84973fcf26c8d424facdb4e221d769f35d7aef968ff8a26eb8d596c297c765",
+        "commerce.jsonl": "c037cd2758b91ef22fa72d2e1cee5095927fb4f539761e6110c8da2a0859caff",
+        "community-jobs.csv": "25644393cbb82d60b81d21b10b09e742da68dcd02ccadfbc55fa4126e7cba154",
+        "controllers.json": "b5736b7a28060c0f5eee454a9c719502348415861dbf6d0baa28a8e46deeb1a8",
+        "decisions-storage.json": "18c14e84ee2f182fe5c70e2a08c473830ff86ddbd5c5a4895423a2fc9344a931",
+        "decisions.dag.zip": "04b20a132c8f477d05101c659b1795e967bd433156b1daaf0105618caec8039b",
+        "delivery.json": "0437ebd3206be3fd49bc965335fb1381cde2abc2bb8dd55b745536e953ae5a7e",
+        "demolition.json": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "development.json": "f54df5e84a13cc7966484e4eb96cb7f11aa5bc1ca099c7b0de39f785ee4e8af3",
+        "economy-profile.json": "3b742876c05c4f920d872bae4f56d18ec156d73f4f36420a9f0079e7f281b40a",
+        "economy-samples.jsonl": "91a65326fbc3fb44ac31f104c3408aaad6b7df303e5641b70f6a6bde31b05ccd",
+        "elections.json": "d167c0945987df5561fce8e0c8a40e886ba62ed7d8c52c179895b29ac01180cb",
+        "events.jsonl": "8325daded41f72a3ffdb38baa808f74c18e498779dc1a82e5c137a36a1ad3674",
+        "export-complete.json": "d6fbab2edeabd541efc1df4313805c51b6bade285ec5a6691fad69b501f6f1f8",
+        "final-state.json": "193d8cc82b29ef22ae413970c4bbf7fb459a22db3fbd8559122311ce109d2dd5",
+        "fleet.json": "24329c7b2bec768acb152199d037d6d1c7c8bae75eba51af148b88b44816fc5c",
+        "labor.csv": "ad9c132b55ceb77b3797d22c327631907b4ea2324b111b1fce79736e9d3c366c",
+        "ledger.jsonl": "a0e577199c17c70216dba9a2b8fd3efa683aedba8400ba67091126c4b7adfd61",
+        "logistics.json": "467fd903202928ae8d32d23cf3701833ecdf0023b47046cdf76d87f3503d9473",
+        "market.json": "63941a916f7205e75738d4af70f77b6db11ba40fd6ab004db5df240044311f52",
+        "model-decisions.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "negotiations.json": "8bf7debb0e2ce05afc3f761bec3ab8db7b8456a22d657bb3a09a5ecbcd7b4c7e",
+        "opening.json": "64d738cc5e3d310718d593f98d2d0f2d9574f8b0e36095a56de3b84f75598890",
+        "personal-accounts.json": "414c2ac8ed7cf853a16f78b87e0ada60d5ce264ca46e14f7d3ccebfd4280a2c3",
+        "physical-state.json": "59ff7a9660d32fc680d7dbf95724f788fa7d865416aa6a008e6a3c0a00c27063",
+        "production-content.json": "f66e4076bc7b781066918bb4185ff62cee8f95191a22c053a47076e99f30736a",
+        "public-economy.json": "e433cc97ac5a922bcfbe7cfd7f6053841001e8cc74a7ce089b3d3f505b953a5a",
+        "public-events.jsonl": "3b5689a47564541787f4aed7f838931bb5013b68f649f52111064eddd8a2fcff",
+        "research-modifications.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "roads.json": "938e48044e9ea28c1dc4fd6ae2d63b1a2771955ddb9a15efb5e5c1f2dc521820",
+        "scenario.json": "c4ffd10c3fa2afa0617fab15694e7a7bda5e5bb9bf05e31f185daaaa395bddcf",
+        "services.json": "05776909047345981a8414a91d394c19df411b88b2e2bd478b710a227c9b2329",
+        "support.json": "f6d2d44014e3b6c3dbf6a242ca7547d40245f5b3467925907f709813812ea0fc",
+        "workshops.json": "95e01b5a4d707a1f32ddc12c0a1beb07ca6166848f88ae25b0b13a21293b44a9"
+      }
+    }
+  ],
+  "runs": {
+    "base-12-old-42": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "ae559448a7a7bb8b9861f822d358dfbf9f294b768fa903473436507a4d45837f",
+        "Agents.Llm.dll": "caa4d3903da38c78e86b2105c0c2d7158729dc80ed93556c2f1d65fd10a45f23",
+        "Research.Runner.dll": "2528adea1fd57739740eab6ce96fd2bdd84ef0114429b6b181a0a0f7c8f7b065",
+        "Simulation.Core.dll": "90d5c2189dd5a78a24827be615e5ee72f51f67c11cb5b14d6c0f6e86b12d823d",
+        "Simulation.Hosting.dll": "d4eb35ec45c8f7aa49ca3c2b74ffef20e9c3e55a87558bccc1fe037892f49b27"
+      },
+      "world": "44e718d67ecf6436d0dd1c2d73e17781ddbdf2fc9aa2c56c4ccf6e77e6623f4b",
+      "controller": "115f063f567306374dae82d8b92cad28804cc5dbd5b82dbd8d10528dc513305f"
+    },
+    "base-C": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "ae559448a7a7bb8b9861f822d358dfbf9f294b768fa903473436507a4d45837f",
+        "Agents.Llm.dll": "caa4d3903da38c78e86b2105c0c2d7158729dc80ed93556c2f1d65fd10a45f23",
+        "Research.Runner.dll": "2528adea1fd57739740eab6ce96fd2bdd84ef0114429b6b181a0a0f7c8f7b065",
+        "Simulation.Core.dll": "90d5c2189dd5a78a24827be615e5ee72f51f67c11cb5b14d6c0f6e86b12d823d",
+        "Simulation.Hosting.dll": "d4eb35ec45c8f7aa49ca3c2b74ffef20e9c3e55a87558bccc1fe037892f49b27"
+      },
+      "world": "44e718d67ecf6436d0dd1c2d73e17781ddbdf2fc9aa2c56c4ccf6e77e6623f4b",
+      "controller": "115f063f567306374dae82d8b92cad28804cc5dbd5b82dbd8d10528dc513305f"
+    },
+    "market-12-fast-100": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "23d9edb7b60b3d1624676b108bfb1797821a8f54138c0f796076e72157a5981d",
+        "Agents.Llm.dll": "9ddc14737728ac482eebac4f845e6464697389837386ccffa482add9bd18650f",
+        "Research.Runner.dll": "24ad7a990115b36f5073bdd9e8df495614364351049cb2975cd540afdd87d0f7",
+        "Simulation.Core.dll": "d5e7bd1265cd7fdd7868995d24825691010e61232683ea7a273410b30452ca31",
+        "Simulation.Hosting.dll": "132c86d867e5ac3e6811db965e6cb314f2916de364f4b41172af167dd698ff48"
+      },
+      "world": "a0ef83d054d3b46cb17adae977ce39b19e6c42f6828a0db502748ecc2f5e289d",
+      "controller": "56fcf20a9735d0e90b9111b1efebdd06205d551bc014522efe13e4dd322a8af9"
+    },
+    "market-12-fast-101": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "23d9edb7b60b3d1624676b108bfb1797821a8f54138c0f796076e72157a5981d",
+        "Agents.Llm.dll": "9ddc14737728ac482eebac4f845e6464697389837386ccffa482add9bd18650f",
+        "Research.Runner.dll": "24ad7a990115b36f5073bdd9e8df495614364351049cb2975cd540afdd87d0f7",
+        "Simulation.Core.dll": "d5e7bd1265cd7fdd7868995d24825691010e61232683ea7a273410b30452ca31",
+        "Simulation.Hosting.dll": "132c86d867e5ac3e6811db965e6cb314f2916de364f4b41172af167dd698ff48"
+      },
+      "world": "c512824bb1ce20266c2324911723e3aa302b68dd3fc4bbf9f2e53ef2667e8700",
+      "controller": "e0163488f901f4dced46b4017322ebd1f49e032c3e14f7e55e7edf2590876345"
+    },
+    "market-12-fast-42": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "23d9edb7b60b3d1624676b108bfb1797821a8f54138c0f796076e72157a5981d",
+        "Agents.Llm.dll": "9ddc14737728ac482eebac4f845e6464697389837386ccffa482add9bd18650f",
+        "Research.Runner.dll": "24ad7a990115b36f5073bdd9e8df495614364351049cb2975cd540afdd87d0f7",
+        "Simulation.Core.dll": "d5e7bd1265cd7fdd7868995d24825691010e61232683ea7a273410b30452ca31",
+        "Simulation.Hosting.dll": "132c86d867e5ac3e6811db965e6cb314f2916de364f4b41172af167dd698ff48"
+      },
+      "world": "44e718d67ecf6436d0dd1c2d73e17781ddbdf2fc9aa2c56c4ccf6e77e6623f4b",
+      "controller": "115f063f567306374dae82d8b92cad28804cc5dbd5b82dbd8d10528dc513305f"
+    },
+    "market-12-scientific-42": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "23d9edb7b60b3d1624676b108bfb1797821a8f54138c0f796076e72157a5981d",
+        "Agents.Llm.dll": "9ddc14737728ac482eebac4f845e6464697389837386ccffa482add9bd18650f",
+        "Research.Runner.dll": "24ad7a990115b36f5073bdd9e8df495614364351049cb2975cd540afdd87d0f7",
+        "Simulation.Core.dll": "d5e7bd1265cd7fdd7868995d24825691010e61232683ea7a273410b30452ca31",
+        "Simulation.Hosting.dll": "132c86d867e5ac3e6811db965e6cb314f2916de364f4b41172af167dd698ff48"
+      },
+      "world": "44e718d67ecf6436d0dd1c2d73e17781ddbdf2fc9aa2c56c4ccf6e77e6623f4b",
+      "controller": "115f063f567306374dae82d8b92cad28804cc5dbd5b82dbd8d10528dc513305f"
+    },
+    "market-12-scientific-42-legacy-resume": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "23d9edb7b60b3d1624676b108bfb1797821a8f54138c0f796076e72157a5981d",
+        "Agents.Llm.dll": "9ddc14737728ac482eebac4f845e6464697389837386ccffa482add9bd18650f",
+        "Research.Runner.dll": "24ad7a990115b36f5073bdd9e8df495614364351049cb2975cd540afdd87d0f7",
+        "Simulation.Core.dll": "d5e7bd1265cd7fdd7868995d24825691010e61232683ea7a273410b30452ca31",
+        "Simulation.Hosting.dll": "132c86d867e5ac3e6811db965e6cb314f2916de364f4b41172af167dd698ff48"
+      },
+      "world": "44e718d67ecf6436d0dd1c2d73e17781ddbdf2fc9aa2c56c4ccf6e77e6623f4b",
+      "controller": "115f063f567306374dae82d8b92cad28804cc5dbd5b82dbd8d10528dc513305f",
+      "recovery": {
+        "start": 5000,
+        "compared": [
+          "metrics.csv",
+          "controllers.json",
+          "final-state.json",
+          "commands.jsonl",
+          "ledger.jsonl",
+          "events.jsonl",
+          "commerce.jsonl",
+          "negotiations.json",
+          "agents.csv",
+          "labor.csv"
+        ],
+        "expandedTurns": 6586,
+        "commonSamples": 34
+      }
+    },
+    "market-13-fast-100": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "23d9edb7b60b3d1624676b108bfb1797821a8f54138c0f796076e72157a5981d",
+        "Agents.Llm.dll": "9ddc14737728ac482eebac4f845e6464697389837386ccffa482add9bd18650f",
+        "Research.Runner.dll": "24ad7a990115b36f5073bdd9e8df495614364351049cb2975cd540afdd87d0f7",
+        "Simulation.Core.dll": "d5e7bd1265cd7fdd7868995d24825691010e61232683ea7a273410b30452ca31",
+        "Simulation.Hosting.dll": "132c86d867e5ac3e6811db965e6cb314f2916de364f4b41172af167dd698ff48"
+      },
+      "world": "41afb53d64513d6c67e88050de66a43fb56e64695217310cf56550dfa504628b",
+      "controller": "c02a052beb07fdf8848270c794100330e22b5f44150cb8c699dc8ebd1b7a51fa"
+    },
+    "market-13-fast-101": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "23d9edb7b60b3d1624676b108bfb1797821a8f54138c0f796076e72157a5981d",
+        "Agents.Llm.dll": "9ddc14737728ac482eebac4f845e6464697389837386ccffa482add9bd18650f",
+        "Research.Runner.dll": "24ad7a990115b36f5073bdd9e8df495614364351049cb2975cd540afdd87d0f7",
+        "Simulation.Core.dll": "d5e7bd1265cd7fdd7868995d24825691010e61232683ea7a273410b30452ca31",
+        "Simulation.Hosting.dll": "132c86d867e5ac3e6811db965e6cb314f2916de364f4b41172af167dd698ff48"
+      },
+      "world": "a8e1b1e9fff3e7e1205123d66780e22773bda17881c7f8a2eb247da239ec6a39",
+      "controller": "a37366cd32c7a35455c092adcc3bd3faf1530d54b9544861b962ad647f5165be"
+    },
+    "market-13-fast-42": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "23d9edb7b60b3d1624676b108bfb1797821a8f54138c0f796076e72157a5981d",
+        "Agents.Llm.dll": "9ddc14737728ac482eebac4f845e6464697389837386ccffa482add9bd18650f",
+        "Research.Runner.dll": "24ad7a990115b36f5073bdd9e8df495614364351049cb2975cd540afdd87d0f7",
+        "Simulation.Core.dll": "d5e7bd1265cd7fdd7868995d24825691010e61232683ea7a273410b30452ca31",
+        "Simulation.Hosting.dll": "132c86d867e5ac3e6811db965e6cb314f2916de364f4b41172af167dd698ff48"
+      },
+      "world": "36ccfe199fba217928bb84000b51e502b15866465e31d26e66317c6047d69f5a",
+      "controller": "14767610d62e6595f53f14d8bd1c329954da8529c6afd8f1c2e4116196da3f8b"
+    },
+    "market-13-fast-42-110": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "23d9edb7b60b3d1624676b108bfb1797821a8f54138c0f796076e72157a5981d",
+        "Agents.Llm.dll": "9ddc14737728ac482eebac4f845e6464697389837386ccffa482add9bd18650f",
+        "Research.Runner.dll": "24ad7a990115b36f5073bdd9e8df495614364351049cb2975cd540afdd87d0f7",
+        "Simulation.Core.dll": "d5e7bd1265cd7fdd7868995d24825691010e61232683ea7a273410b30452ca31",
+        "Simulation.Hosting.dll": "132c86d867e5ac3e6811db965e6cb314f2916de364f4b41172af167dd698ff48"
+      },
+      "world": "440a982aa9fefa6e32d775ed30430d44b64fdb2ae4b6abe5458349d31a075116",
+      "controller": "ea89a820f281b4f9706e6b38c5f05900e6100beb80a26b4f05752cd648728b57"
+    },
+    "market-13-fast-42-resume": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "23d9edb7b60b3d1624676b108bfb1797821a8f54138c0f796076e72157a5981d",
+        "Agents.Llm.dll": "9ddc14737728ac482eebac4f845e6464697389837386ccffa482add9bd18650f",
+        "Research.Runner.dll": "24ad7a990115b36f5073bdd9e8df495614364351049cb2975cd540afdd87d0f7",
+        "Simulation.Core.dll": "d5e7bd1265cd7fdd7868995d24825691010e61232683ea7a273410b30452ca31",
+        "Simulation.Hosting.dll": "132c86d867e5ac3e6811db965e6cb314f2916de364f4b41172af167dd698ff48"
+      },
+      "world": "36ccfe199fba217928bb84000b51e502b15866465e31d26e66317c6047d69f5a",
+      "controller": "14767610d62e6595f53f14d8bd1c329954da8529c6afd8f1c2e4116196da3f8b",
+      "recovery": {
+        "start": 5000,
+        "compared": [
+          "metrics.csv",
+          "controllers.json",
+          "final-state.json",
+          "commands.jsonl",
+          "ledger.jsonl",
+          "events.jsonl",
+          "commerce.jsonl",
+          "negotiations.json",
+          "agents.csv",
+          "labor.csv"
+        ],
+        "expandedTurns": 6700,
+        "commonSamples": 34
+      }
+    },
+    "market-13-fast-42-v7": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "23d9edb7b60b3d1624676b108bfb1797821a8f54138c0f796076e72157a5981d",
+        "Agents.Llm.dll": "9ddc14737728ac482eebac4f845e6464697389837386ccffa482add9bd18650f",
+        "Research.Runner.dll": "24ad7a990115b36f5073bdd9e8df495614364351049cb2975cd540afdd87d0f7",
+        "Simulation.Core.dll": "d5e7bd1265cd7fdd7868995d24825691010e61232683ea7a273410b30452ca31",
+        "Simulation.Hosting.dll": "132c86d867e5ac3e6811db965e6cb314f2916de364f4b41172af167dd698ff48"
+      },
+      "world": "7709331dfa4f3001ddf0b60b48cfe1605cfa41819ce128f10bac5c1a44d0878c",
+      "controller": "b21306c3776a3b2c834882b5c4cc377b64c76b5dcb39440f1d94d12586c1c250"
+    },
+    "market-13-scientific-42": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "23d9edb7b60b3d1624676b108bfb1797821a8f54138c0f796076e72157a5981d",
+        "Agents.Llm.dll": "9ddc14737728ac482eebac4f845e6464697389837386ccffa482add9bd18650f",
+        "Research.Runner.dll": "24ad7a990115b36f5073bdd9e8df495614364351049cb2975cd540afdd87d0f7",
+        "Simulation.Core.dll": "d5e7bd1265cd7fdd7868995d24825691010e61232683ea7a273410b30452ca31",
+        "Simulation.Hosting.dll": "132c86d867e5ac3e6811db965e6cb314f2916de364f4b41172af167dd698ff48"
+      },
+      "world": "36ccfe199fba217928bb84000b51e502b15866465e31d26e66317c6047d69f5a",
+      "controller": "14767610d62e6595f53f14d8bd1c329954da8529c6afd8f1c2e4116196da3f8b"
+    },
+    "modes-12-fast-42": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "d34357f33151b226e68a7955f2cf6174649c753c0f659de613089a9bb3fd094d",
+        "Agents.Llm.dll": "914b26c29a4ecec5eb1e951f79d6e4779c2bb70f7248e16ccb6e5e2a20d452a3",
+        "Research.Runner.dll": "1772090792e30db28367b86108ad9a6f241e497be29b78cdbd1c2057521487f1",
+        "Simulation.Core.dll": "c4f474c255b9487313b6a487828ab48acf2deef7b918a8ab6dfdfefa4837987c",
+        "Simulation.Hosting.dll": "34fb014e23527f67cd6d05125c49f4c3d2b45afe50ceb557963c0326d6821ac3"
+      },
+      "world": "44e718d67ecf6436d0dd1c2d73e17781ddbdf2fc9aa2c56c4ccf6e77e6623f4b",
+      "controller": "115f063f567306374dae82d8b92cad28804cc5dbd5b82dbd8d10528dc513305f"
+    },
+    "tech-12-fast-100": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "a4b805cb8506f46efb6efc0a29f39ede6cd9a8230c4d1ecddebfff56c6a7b4ae",
+        "Agents.Llm.dll": "ad532398589beee7bf47929ff6aa76f40fa90525562a7517968580f63f7c6274",
+        "Research.Runner.dll": "23ae462be778796dbf28f9a51aea6d0f4785c0332fa3e38335c6e98e55db6d7b",
+        "Simulation.Core.dll": "2ae6e20fd1fa24c97ae1c0a14cce965fdc6c66c5845a5416e0fb710e26ad8223",
+        "Simulation.Hosting.dll": "103acb2d62463afdec8b67128121fb925ece82d096dc1c0f85bda383e596dad7"
+      },
+      "world": "a0ef83d054d3b46cb17adae977ce39b19e6c42f6828a0db502748ecc2f5e289d",
+      "controller": "56fcf20a9735d0e90b9111b1efebdd06205d551bc014522efe13e4dd322a8af9"
+    },
+    "tech-12-fast-101": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "a4b805cb8506f46efb6efc0a29f39ede6cd9a8230c4d1ecddebfff56c6a7b4ae",
+        "Agents.Llm.dll": "ad532398589beee7bf47929ff6aa76f40fa90525562a7517968580f63f7c6274",
+        "Research.Runner.dll": "23ae462be778796dbf28f9a51aea6d0f4785c0332fa3e38335c6e98e55db6d7b",
+        "Simulation.Core.dll": "2ae6e20fd1fa24c97ae1c0a14cce965fdc6c66c5845a5416e0fb710e26ad8223",
+        "Simulation.Hosting.dll": "103acb2d62463afdec8b67128121fb925ece82d096dc1c0f85bda383e596dad7"
+      },
+      "world": "c512824bb1ce20266c2324911723e3aa302b68dd3fc4bbf9f2e53ef2667e8700",
+      "controller": "e0163488f901f4dced46b4017322ebd1f49e032c3e14f7e55e7edf2590876345"
+    },
+    "tech-12-fast-42": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "a4b805cb8506f46efb6efc0a29f39ede6cd9a8230c4d1ecddebfff56c6a7b4ae",
+        "Agents.Llm.dll": "ad532398589beee7bf47929ff6aa76f40fa90525562a7517968580f63f7c6274",
+        "Research.Runner.dll": "23ae462be778796dbf28f9a51aea6d0f4785c0332fa3e38335c6e98e55db6d7b",
+        "Simulation.Core.dll": "2ae6e20fd1fa24c97ae1c0a14cce965fdc6c66c5845a5416e0fb710e26ad8223",
+        "Simulation.Hosting.dll": "103acb2d62463afdec8b67128121fb925ece82d096dc1c0f85bda383e596dad7"
+      },
+      "world": "44e718d67ecf6436d0dd1c2d73e17781ddbdf2fc9aa2c56c4ccf6e77e6623f4b",
+      "controller": "115f063f567306374dae82d8b92cad28804cc5dbd5b82dbd8d10528dc513305f"
+    },
+    "tech-12-fast-42-resume": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "a4b805cb8506f46efb6efc0a29f39ede6cd9a8230c4d1ecddebfff56c6a7b4ae",
+        "Agents.Llm.dll": "ad532398589beee7bf47929ff6aa76f40fa90525562a7517968580f63f7c6274",
+        "Research.Runner.dll": "23ae462be778796dbf28f9a51aea6d0f4785c0332fa3e38335c6e98e55db6d7b",
+        "Simulation.Core.dll": "2ae6e20fd1fa24c97ae1c0a14cce965fdc6c66c5845a5416e0fb710e26ad8223",
+        "Simulation.Hosting.dll": "103acb2d62463afdec8b67128121fb925ece82d096dc1c0f85bda383e596dad7"
+      },
+      "world": "44e718d67ecf6436d0dd1c2d73e17781ddbdf2fc9aa2c56c4ccf6e77e6623f4b",
+      "controller": "115f063f567306374dae82d8b92cad28804cc5dbd5b82dbd8d10528dc513305f",
+      "recovery": {
+        "start": 5000,
+        "compared": [
+          "metrics.csv",
+          "controllers.json",
+          "final-state.json",
+          "commands.jsonl",
+          "ledger.jsonl",
+          "events.jsonl",
+          "commerce.jsonl",
+          "negotiations.json",
+          "agents.csv",
+          "labor.csv"
+        ],
+        "expandedTurns": 6586,
+        "commonSamples": 34
+      }
+    },
+    "tech-12-scientific-42": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "a4b805cb8506f46efb6efc0a29f39ede6cd9a8230c4d1ecddebfff56c6a7b4ae",
+        "Agents.Llm.dll": "ad532398589beee7bf47929ff6aa76f40fa90525562a7517968580f63f7c6274",
+        "Research.Runner.dll": "23ae462be778796dbf28f9a51aea6d0f4785c0332fa3e38335c6e98e55db6d7b",
+        "Simulation.Core.dll": "2ae6e20fd1fa24c97ae1c0a14cce965fdc6c66c5845a5416e0fb710e26ad8223",
+        "Simulation.Hosting.dll": "103acb2d62463afdec8b67128121fb925ece82d096dc1c0f85bda383e596dad7"
+      },
+      "world": "44e718d67ecf6436d0dd1c2d73e17781ddbdf2fc9aa2c56c4ccf6e77e6623f4b",
+      "controller": "115f063f567306374dae82d8b92cad28804cc5dbd5b82dbd8d10528dc513305f"
+    },
+    "tech-12-scientific-42-resume": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "a4b805cb8506f46efb6efc0a29f39ede6cd9a8230c4d1ecddebfff56c6a7b4ae",
+        "Agents.Llm.dll": "ad532398589beee7bf47929ff6aa76f40fa90525562a7517968580f63f7c6274",
+        "Research.Runner.dll": "23ae462be778796dbf28f9a51aea6d0f4785c0332fa3e38335c6e98e55db6d7b",
+        "Simulation.Core.dll": "2ae6e20fd1fa24c97ae1c0a14cce965fdc6c66c5845a5416e0fb710e26ad8223",
+        "Simulation.Hosting.dll": "103acb2d62463afdec8b67128121fb925ece82d096dc1c0f85bda383e596dad7"
+      },
+      "world": "44e718d67ecf6436d0dd1c2d73e17781ddbdf2fc9aa2c56c4ccf6e77e6623f4b",
+      "controller": "115f063f567306374dae82d8b92cad28804cc5dbd5b82dbd8d10528dc513305f",
+      "recovery": {
+        "start": 5000,
+        "compared": [
+          "metrics.csv",
+          "controllers.json",
+          "final-state.json",
+          "commands.jsonl",
+          "ledger.jsonl",
+          "events.jsonl",
+          "commerce.jsonl",
+          "negotiations.json",
+          "agents.csv",
+          "labor.csv"
+        ],
+        "expandedTurns": 6586,
+        "commonSamples": 34
+      }
+    },
+    "trial-13-fast-42-trial": {
+      "dlls": {
+        "Agents.Algorithmic.dll": "6c48cc9c183502e452e9e55770cd293920119a67dc3ecc432195612be6f74bc1",
+        "Agents.Llm.dll": "f9b054f91d6523edb76f451dcde3c3e46a3473d8f0f0b0f1601ce7d90c63ab01",
+        "Research.Runner.dll": "5169027523213d9331c0a0c8375f373471e11a27a3190ffb913d5963e5536f31",
+        "Simulation.Core.dll": "d8311be0553b87e8388307dae868fab179a01ff484b74273c8b80ca6449cfec7",
+        "Simulation.Hosting.dll": "cd05f030473ab229df06a5a5076257910dcd8bb56b3564857ffa9955d56544c0"
+      },
+      "world": "795f61e70f9e9f5f7ec02371606d05298a7f7ccb757e54d01fa9b0ca83ca1166",
+      "controller": "4dacb3346f3044097a74756e4c82e4932a4a8029abee1fabc8a0bbabe9ff2b55"
+    }
+  }
+}

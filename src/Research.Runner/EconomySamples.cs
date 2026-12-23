@@ -158,7 +158,7 @@ internal sealed class EconomySamples
         var line = new
         {
             Tick = state.Tick,
-            Community = _session.Engine.Community(),
+            Community = _session.Engine.Community(includeWindow:false),
             Trading = Trading(),
             OwnerHaul = _owners?.Summary(),
             PoliticalMode = state.Elections.Mode,

@@ -59,8 +59,10 @@ public sealed partial class SimulationEngine
             _town=policy.City==null?new():new()
             {
                 Wallet=new long[LivingCityRules.Groups], Spend=new long[LivingCityRules.Groups],
-                Unmet=new long[LivingCityRules.Groups], Demand=new long[LivingCityRules.Groups], Living=new()
+                Unmet=new long[LivingCityRules.Groups], Demand=new long[LivingCityRules.Groups], Living=LivingAccounts.Create(policy.City.Consumer),
+                Consumers=policy.City.Consumer is { } market ? ConsumerHistory.Empty(market) : null
             };
+        if (_town?.Consumers is { } history) PublishConsumption(history);
         foreach (var p in _config.Participants.OrderBy(p => p.Id))
         {
             long account = CreateAccount("Participant", p.CashMinor);
@@ -150,7 +152,7 @@ public sealed partial class SimulationEngine
         if (!_actorSequences.Add((command.ActorId.Value, command.LocalSequence)))
             return new(command.CommandId, ResultStatus.Rejected, "SequenceReused", Tick);
         _seenCommands.Add(command.CommandId, command);
-        _commandsHash.Added(command.CommandId);
+        if (_cacheHashes) _commandsHash.Added(command.CommandId);
         if(IsImmediateServiceDecision(command))return ApplyServiceDecision(command);
         if (WaitingForBallots)
         {
@@ -214,7 +216,7 @@ public sealed partial class SimulationEngine
     private void Reject(CommandEnvelope c, string reason)
     {
         _results[c.CommandId] = new(c.CommandId, ResultStatus.Rejected, reason, Tick);
-        _resultsHash.Added(c.CommandId);
+        if (_cacheHashes) _resultsHash.Added(c.CommandId);
         Emit("CommandRejected", c.ActorId.Value, reason: reason, command: c.CommandId);
     }
     private void Execute(CommandEnvelope c)
@@ -339,7 +341,7 @@ public sealed partial class SimulationEngine
                 default: throw new RuleViolation("UnknownAction");
             }
             _results[c.CommandId] = new(c.CommandId, ResultStatus.Accepted, "Accepted", Tick);
-            _resultsHash.Added(c.CommandId);
+            if (_cacheHashes) _resultsHash.Added(c.CommandId);
             IndexTradeCommand(c,Tick);
             Emit("CommandAccepted", actor.Id, command: c.CommandId);
         }
@@ -563,6 +565,7 @@ public sealed partial class SimulationEngine
     internal string ComputeStateHash(WorldView world, Action<string, int>? measured = null, bool cached = true)
     {
         var options = SimulationJson.Options;
+        if (!_cacheHashes && cached) return StreamHash(PrepareHash(world, false));
         var payload = PrepareHash(world, cached);
         if (cached)
         {

@@ -4,6 +4,7 @@ namespace Simulation.Core;
 
 public static class TradeRules
 {
+    public const string ConsumerProfile = "real-economy-v1-13";
     public const string LivingCityProfile = "real-economy-v1-12";
     public const string BalancedMarketProfile = "real-economy-v1-11";
     public const string DomesticMarketProfile = "real-economy-v1-10";
@@ -40,7 +41,11 @@ public sealed record RetailView(ImmutableArray<Listing> Offers, ImmutableArray<R
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ConditionView> Service=default,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] int TaxCarry=0,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<CityOrder> Residents=default,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ProductCard> Cards=default);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ProductCard> Cards=default)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public ImmutableArray<ConsumerSignal> ConsumerSignals { get; init; }
+}
 internal sealed record Counter(long Shop, long Buyer, long Inventory);
 internal sealed record RetailSave(Shelf[] Shelves, Receipt[] Waiting, Counter[] Counters, Need[] Demand, RouteRun[] Routes,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ProductCard[]? Cards=null);
@@ -162,8 +167,8 @@ public sealed partial class SimulationEngine
         return new([.. SortedShelves().Where(s => s.Open || _buildings[s.Shop].Owner == id.Value).Select(s => ListingFor(s,id.Value))],
             [.. _waiting.Values.Where(r => r.Buyer == id.Value)],
             [.. VisibleDemand().Select(n => n.Buyer == id.Value ? n : n with { Reserve = 0, ReservedUnits=0, Policy=null, FreightMinor=0 })],
-            [.. _runs.Values.Where(r => r.Owner == id.Value).OrderBy(r => r.Id)],_town==null?default:[..Conditions(id)],SalesRemainder(id),_town==null?default:[..ResidentOrders(_town)],
-            LiveMarket ? PublicCards() : default);
+            [.. _runs.Values.Where(r => r.Owner == id.Value).OrderBy(r => r.Id)],_town==null?default:[..Conditions(id)],SalesRemainder(id),_town==null?default:_town.Consumers!=null?_consumerOrders:[..ResidentOrders(_town)],
+            LiveMarket ? PublicCards() : default) { ConsumerSignals = _consumerSignals };
     }
 
     private void ValidateShelf(BuildingState b, Shelf s)

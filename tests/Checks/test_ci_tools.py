@@ -61,7 +61,7 @@ class PartitionsTests(unittest.TestCase):
         self.assertEqual([p.include for p in industry], [('Simulation.Tests.Industry17Tests',)])
         city = {p for p in old if p.name == '-city'}
         self.assertEqual([p.include for p in city], [tuple('Simulation.Tests.' + name for name in
-            ('LivingCityTests', 'CityMovementTests', 'IncomeTaxTests', 'SellerChoiceTests'))])
+            ('ConsumerMarketTests', 'ResearchModeTests', 'LivingCityTests', 'CityMovementTests', 'IncomeTaxTests', 'SellerChoiceTests'))])
         self.assertEqual(len(old - industry - city), 10)
         self.assertEqual([p.include for p in old if p.name == '-production-flow'], [('Simulation.Tests.ProductionFlowTests','Simulation.Tests.FreeTradeTests')])
 

@@ -1,0 +1,122 @@
+"""Итоговые показатели домохозяйств и продавцов из общего прохода по чекам."""
+from collections import Counter, defaultdict
+
+from research_city_report import ident
+from research_operating import SALES, operating_rows
+
+
+def ratio(a,b):
+    return round(a/b,5) if b else None
+
+
+class TradeReceipts:
+    """Доставка вручную считается один раз на команду, даже при нескольких выгрузках."""
+
+    def __init__(self, state):
+        self.stores={ident(b['inputId']) for b in state.get('buildings',[]) if b.get('kind')=='Shop'}
+        self.owners=defaultdict(Counter)
+        self.sales=defaultdict(Counter)
+        self.sellers=defaultdict(set)
+        self.transfers=set()
+        self.units=Counter()
+
+    def observe(self,row,actor):
+        kind=row['type']
+        item=row.get('itemId')
+        qty=row.get('quantity',0)
+        if kind in SALES or kind in ('ProductionCompleted','BoxesUsed','MaintenanceUsed'):
+            self.units[max(0,(row['tick']-1)//100)*100,actor,kind,item]+=qty
+        if not actor:
+            return
+        if kind in SALES and row.get('amountMinor',0)>0:
+            s=self.sales[actor,item,kind]
+            s.update(deals=1,units=qty,minor=row['amountMinor'])
+            if kind=='ResidentPurchase':
+                self.sellers[item].add(actor)
+        if kind=='StockTransferred' and row.get('entityId') in self.stores:
+            key=row.get('commandId') or row['sequence']
+            if key not in self.transfers:
+                self.owners[actor]['storeTransfers']+=1
+                self.transfers.add(key)
+            self.owners[actor]['storeUnits']+=qty
+        elif kind=='ShelfReplenished':
+            self.owners[actor]['routeUnloads']+=1
+            self.owners[actor]['storeUnits']+=qty
+        elif kind in ('BuildingUpgraded','EquipmentUpgraded','BuildingConstructed','WorkshopOutfitted'):
+            self.owners[actor][kind]+=1
+
+
+def household_market(history,receipts):
+    for row in history['totals']:
+        demand=row['demand']
+        local,foreign=row['localUnits'],row['importUnits']
+        unmet=row['noMoney']+row['tooDear']+row['noStock']
+        if local+foreign+unmet!=demand:
+            raise ValueError('Не сходятся покупки и потребность')
+        yield dict(**row,unmet=unmet,paidMinor=row['localMinor']+row['importMinor'],
+                   meanLocal=ratio(row['localMinor'],local),meanImport=ratio(row['importMinor'],foreign),
+                   localShare=ratio(local,demand),importShare=ratio(foreign,demand),paidShare=ratio(local+foreign,demand),
+                   sellers=len(receipts.sellers[row['item']]) if receipts else None)
+
+
+def flows(city,payments):
+    """Торговый баланс по расчётам с контрагентами. Внешний счёт содержит также ассигнования."""
+    amounts=Counter()
+    for p in payments:
+        amounts[p['reason'].split(':')[0]]+=p['minor']
+    net_budget=amounts['CapitalDemandBudget']-amounts['CapitalDemandRetired']-amounts['CapitalSettlement']
+    exports=amounts['CapitalSettlement']
+    imports=amounts['ImportPurchase']
+    households=amounts['ConsumerImport']
+    sellers=amounts['ResidentPurchase']
+    npc=sum(amounts[k] for k in ('ShopPurchase','DeliveryPayment','PickupPayment'))
+    return dict(money=city['total'],initial=city['initial'],externalIn=city['externalIn'],externalOut=city['externalOut'],
+                netExternal=city['externalIn']-city['externalOut'],error=city['error'],exports=exports,
+                businessImports=imports,consumerImports=households,trade=exports-imports-households,
+                capitalDemandUnsettled=net_budget,localMoney=city['total']-net_budget,
+                remotePay=amounts['RemotePay'],provincial=amounts['ProvincialSupportAppropriation'],
+                treasuryReceipts=sum(p['minor'] for p in payments if p['to']=='Treasury'),
+                treasuryOutlays=sum(p['minor'] for p in payments if p['from']=='Treasury'),
+                npcTurnover=npc,localTurnover=npc+sellers+amounts['MunicipalFood'],localResidents=sellers)
+
+
+def enterprises(settings,diag,initial,receipts):
+    starts={p['actor']:p['capitalMinor'] for p in initial.get('participants',[]) if initial.get('tick')==0}
+    sectors={r['actorId']:r['industryId'] for r in settings.get('startingSpecializationRoster') or []}
+    windows=diag['industrial']['windows']
+    payments=diag['payments']
+    costs=defaultdict(list)
+    for row in operating_rows(windows,payments,receipts.units,settings):
+        costs[row['actor']].append(row['processingEstimate'])
+    incoming,outgoing=defaultdict(Counter),defaultdict(Counter)
+    for p in payments:
+        code=p['reason'].split(':')[0]
+        incoming[p['to']][code]+=p['minor']
+        outgoing[p['from']][code]+=p['minor']
+    for actor in diag['participants']:
+        key=actor['actor']
+        cash='actor-'+str(key)
+        revenue=incoming[cash]
+        start=starts.get(key)
+        end=actor['capital']['totalMinor']
+        metrics=receipts.owners[key]
+        production=Counter()
+        for w in windows:
+            a=w['actors'].get(str(key),{})
+            for k in ('lineTicks','advancedTicks','batches','outputUnits','investmentMinor','starvedTicks','productSalesMinor'):
+                production[k]+=a.get(k,0)
+        goods=Counter()
+        for shop in diag.get('shops') or []:
+            if shop['actor']==key:
+                for r in shop['inventory']:
+                    goods[r['itemId']]+=r['quantity']-r['reserved']
+        results=costs[key]
+        yield dict(actor=key,sector=sectors.get(key),initialCapital=start,capital=end,
+                   change=end-start if start is not None else None,cash=actor['capital']['moneyMinor'],
+                   processingEstimate=sum(results) if results and None not in results else None,
+                   residents=revenue['ResidentPurchase'],npc=sum(revenue[c] for c in ('ShopPurchase','DeliveryPayment','PickupPayment')),
+                   capitalSales=revenue['CapitalSettlement'],imports=outgoing[cash]['ImportPurchase'],
+                   busy=ratio(production['advancedTicks'],production['lineTicks']),**production,
+                   storeTransfers=metrics['storeTransfers'],routeUnloads=metrics['routeUnloads'],storeUnits=metrics['storeUnits'],
+                   freeShopUnits=sum(goods.values()),freeShopByItem=dict(goods),built=metrics['BuildingConstructed'],
+                   upgraded=metrics['BuildingUpgraded'],outfitted=metrics['WorkshopOutfitted'],equipmentUpgrades=metrics['EquipmentUpgraded'])

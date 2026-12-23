@@ -39,6 +39,7 @@ def catalog(lab, key, job_id, attempt):
     horizon = final.get('tick', progress.get('tick', points[-1]['tick'] if points else None))
     return dict(series=series.get('name') or series['plan']['id'], job=job_id, attempt=int(attempt),
                 seed=str(job['seed']), horizon=horizon,
+                researchMode=final.get('researchMode',progress.get('researchMode','scientific')),
                 points=points, unavailable=index.get('unavailable', []),
                 canReconstruct=bool(points and final.get('status') in ('succeeded','cancelled') and
                                     all((lab.views.folder(key)/prefix/name).is_file()
@@ -57,19 +58,20 @@ def recorded_point(lab, key, prefix, details, tick, temporary):
         return lab.views.file(key, prefix+'/'+name)
     with owned('metrics.csv').open(encoding='utf-8', newline='') as stream:
         match = next((row for row in csv.DictReader(stream) if row['tick'] == str(tick)), None)
-    if not match:
+    sparse = (match and not match['state_hash'] and read(owned('manifest.json')).get('researchMode') == 'fast')
+    if not match or not match['state_hash'] and not sparse:
         raise ValueError('Хеш выбранного тика отсутствует. Выберите сохранённую точку.')
     output = Path(temporary)/'checkpoint.json'
     try:
         result = subprocess.run(['dotnet',str(RUNNER),'--reconstruct-inspection',
                                 str(owned('world-checkpoints/'+nearest['file'])),str(owned('commands.jsonl')),
-                                str(owned('research-modifications.json')),str(tick),match['state_hash'],str(output)],
+                                str(owned('research-modifications.json')),str(tick),'fast' if sparse else match['state_hash'],str(output)],
                                 capture_output=True, text=True, timeout=60)
     except subprocess.TimeoutExpired as error:
         raise ValueError('Восстановление превысило 60 секунд. Выберите сохранённый тик.') from error
     if result.returncode:
         raise ValueError('Не удалось точно восстановить этот тик. '+(result.stderr or '')[-400:])
-    return output, match['state_hash']
+    return output, result.stdout.strip() if sparse else match['state_hash']
 
 
 def checkpoint(lab, key, prefix, details, tick, temporary):
@@ -101,7 +103,7 @@ def frame(lab, key, job, attempt, tick):
     value = json.loads(result.stdout)
     if value.get('tick') != tick or value.get('stateHash') != digest:
         raise ValueError('Карта не соответствует выбранному тику')
-    return value | {'source': 'checkpoint', 'recordedPoint': any(p['tick'] == tick for p in details['points'])}
+    return value | {'source': 'checkpoint', 'researchMode': details['researchMode'], 'recordedPoint': any(p['tick'] == tick for p in details['points'])}
 
 
 def package(lab, key, job, attempt, tick, host):

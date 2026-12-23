@@ -65,7 +65,7 @@ window.quickLab=(()=>{
   if(axis)return 'axis:'+axis.dataset.axis+':'+(el.type==='checkbox'?el.value:'values');
  }
  function register(el){
-  if(el.closest('#quick')||el.id==='economy-search'||el.matches('[type=file],[type=hidden],[type=search],[type=password],[readonly],[data-value]')||
+  if(el.closest('#quick,.research-mode')||el.id.endsWith('-research-mode')||el.id==='economy-search'||el.matches('[type=file],[type=hidden],[type=search],[type=password],[readonly],[data-value]')||
      el.closest('#actor-editor,#balance-editor,#city-json,.setting,#setup-json'))return;
   const key=identify(el);if(!key)return;
   const label=el.closest('label');
@@ -201,7 +201,7 @@ window.quickLab=(()=>{
    const names=comparison?.values.join(' / ')||[...new Set(versions)].map(v=>v+' × '+versions.filter(x=>x===v).length).join(', ')||'V1';
    const modified=Object.keys(p.design?.economy||{}).length;
    out.innerHTML='<strong'+(speed!=='1.00'?' class="edited"':'')+'>Перемещение ×'+speed+'</strong> · '+
-    esc(names)+(p.mode==='hybrid'?' + участники с моделью':'')+' · миров '+window.designLab.runs()+
+    modeLabel(p)+' · '+esc(names)+(p.mode==='hybrid'?' + участники с моделью':'')+' · миров '+window.designLab.runs()+
     (modified?' · изменено в экономике '+modified:'');
   }catch(error){out.textContent='Проверьте план · '+error.message;}
  }

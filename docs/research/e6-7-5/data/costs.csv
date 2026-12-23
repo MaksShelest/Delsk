@@ -1,0 +1,35 @@
+recipe,output,units,base,terminal,inputs,inputBase,staff,ticks,rate100,wage,energy,unitCost,door,netMarginAtDoor
+saw_planks,plank,12,185,232,14 wood,840,9,18,333,540,24,117.0,242,112.9
+smelt_steel,steel,8,435,522,5 coke+12 iron_ore,1240,16,21,333,1119,28,298.38,,
+smelt_copper,copper,4,900,1080,20 copper_ore,1000,12,21,333,840,28,467.0,,
+crush_stone,gravel,13,90,113,12 stone,144,8,9,333,240,12,30.46,,
+mill_flour,flour,12,140,175,13 grain,780,6,12,333,240,16,86.33,,
+make_sugar,sugar,25,60,75,30 beet,540,8,15,333,400,20,38.4,,
+bake_bread,bread,24,55,69,2 flour,280,7,12,333,280,16,24.0,72,44.4
+make_cheese,cheese,3,600,750,6 milk,930,6,18,333,360,24,438.0,780,303.0
+make_curd,curd,5,365,457,6 milk,930,6,18,333,360,24,262.8,476,189.4
+make_cream,cream,5,325,407,5 milk,775,6,15,333,300,20,219.0,424,183.8
+draw_wire,wire,8,1250,1500,6 copper,5400,10,20,333,666,26,761.5,,
+roll_beams,beam,8,700,840,7 steel,3045,12,20,333,800,26,483.88,,
+roll_sheet,steel_sheet,8,690,828,7 steel,3045,12,18,333,720,24,473.62,,
+make_glass,glass,8,200,250,1 limestone+6 sand+6 soda,266,10,20,333,666,26,119.75,260,127.25
+mix_concrete,concrete,11,180,225,3 cement+6 gravel+5 sand,775,10,14,333,467,18,114.55,,
+mix_asphalt,asphalt,12,215,269,2 bitumen+7 gravel+5 sand,1110,10,17,333,567,22,141.58,,
+assemble_furniture,furniture,1,3100,3720,5 plank+1 steel,1360,12,21,333,840,28,2228.0,3869,1447.55
+assemble_windows,window,1,2600,3250,2 glass+2 plank+1 steel,1205,10,18,333,600,24,1829.0,3380,1382.0
+bake_milk,pastry,50,65,82,3 flour+1 milk+6 sugar,935,9,35,333,1049,46,40.6,86,41.1
+bake_curd,pastry,50,65,82,1 curd+3 flour+6 sugar,1145,9,30,333,900,40,41.7,86,40.0
+bake_cream,pastry,50,65,82,1 cream+3 flour+6 sugar,1105,9,32,333,960,42,42.14,86,39.56
+assemble_motor,motor,1,8000,9600,3 steel+2 wire,3805,16,36,333,1919,48,5772.0,,
+assemble_conveyor,conveyor,1,23200,27840,1 motor+8 plank+8 steel,12960,20,57,333,3797,76,16833.0,,
+make_box,box,20,65,78,4 plank,740,5,11,333,184,14,46.9,82,31.0
+make_aluminum,aluminum,8,450,540,18 bauxite+4 coke,1682,10,18,333,600,24,288.25,,
+make_spare,spare,4,800,960,4 steel,1740,9,15,333,450,20,552.5,999,396.55
+make_coke,coke,12,128,154,10 coal,420,6,9,333,180,12,51.0,,
+make_lubricant,lubricant,9,200,240,10 oil,800,7,12,333,280,16,121.78,,
+make_bitumen,bitumen,8,220,275,10 oil,800,7,11,333,257,14,133.88,,
+make_plastic,plastic,10,220,264,12 oil,960,9,15,333,450,20,143.0,,
+make_chip,chip,8,600,690,2 copper+10 quartz,2550,10,18,333,600,24,396.75,,
+make_board,board,5,1500,1725,3 chip+2 copper+2 plastic,4040,12,23,333,920,30,998.0,,
+make_controller,controller,1,7200,8280,1 aluminum+2 board+1 wire,4700,10,17,333,567,22,5289.0,,
+make_electronics,electronics,1,4500,5175,1 board+2 plastic,1940,12,24,333,960,32,2932.0,5382,2180.9

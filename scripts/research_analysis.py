@@ -201,7 +201,8 @@ class Snapshot:
         complete = (self.status in ('succeeded', 'completed') and self.summary.get('status') in (None, 'succeeded', 'completed')
                     and self.summary.get('tick', self.tick) == self.tick
                     and ('hiring' in job or self.tick is not None and self.tick == job.get('ticks')))
-        self.info = dict(version=1, snapshotId=uuid.uuid4().hex, observedUtc=datetime.now(timezone.utc).isoformat(),
+        mode = self.summary.get('researchMode', self.progress.get('researchMode', job.get('researchMode', 'scientific')))
+        self.info = dict(researchMode=mode, perTickHashes=mode == 'scientific', version=1, snapshotId=uuid.uuid4().hex, observedUtc=datetime.now(timezone.utc).isoformat(),
                          series=meta['id'], job=job['id'], attempt=attempt, status=self.status, startTick=self.start,
                          attemptFinished=finished, attemptComplete=complete, seriesProgress=self.meta.get('seriesProgress'),
                          tick=self.tick, target=job.get('ticks'), seed=job.get('seed'),
@@ -591,9 +592,9 @@ def economic_package(s, stream, progress=lambda stage: None):
     config['simulation'] = {k: source[k] for k in ('scenarioId','seed','mapId','newGame','economyProfileId',
                              'participantCount','difficulty','tickSeconds','rulesVersion','configHash','commit','runtimeVersion',
                              'developerBuild','schemaVersion','researchModified','researchElectionContinuation',
-                             'cleanComparisonEligible','npcCount','script','timingPolicy') if k in source}
+                             'cleanComparisonEligible','npcCount','script','timingPolicy','researchMode','perTickHashes') if k in source}
     config['design'] = {k: plan[k] for k in ('economy','design','factors','ordinaryMap','ordinaryDifficulty',
-                         'ordinaryNpcCount','opening','electionPolicy','generations','marketStyles','commerce','movementSpeedMultiplier') if k in plan}
+                         'researchMode','ordinaryNpcCount','opening','electionPolicy','generations','marketStyles','commerce','movementSpeedMultiplier') if k in plan}
     from research_catalog import policy_label
     config['controllers'] = [dict(kind=c.get('kind'), policy=policy_label(c.get('kind')), version=c.get('version'),
                              actor=c.get('actorId') or ((c.get('state') or {}).get('settings') or {}).get('actorId'),
@@ -602,13 +603,13 @@ def economic_package(s, stream, progress=lambda stage: None):
     progress('Формирование статистики')
     from research_operating import SALES, operating_rows
     from research_windows import boundaries, businesses, cycle_payments, export_windows, performance_windows, treasury
-    economic_events = defaultdict(int)
+    s.economic_events = economic_events = defaultdict(int)
     milestones = defaultdict(dict)
     groups = defaultdict(lambda: dict(events=0, units=0, minor=0))
     counted_deliveries = set()
     paid = defaultdict(lambda: dict(units=0, minor=0, deals=0))
     kinds = {'ShopPurchase','ShopRevenue','GoodsCollected','ResidentPurchase','MunicipalFood','PurchaseCollected',
-             'DeliveryReceived','ImportPurchased','CapitalSaleSettled','ShelfReplenished','SupplyReordered',
+             'DeliveryReceived','ConsumerImport','ImportPurchased','CapitalSaleSettled','ShelfReplenished','SupplyReordered',
              'BuildingUpgraded','VehiclePurchased','BuildingConstructed','EquipmentPurchased','PlotPurchased',
              'RouteStop','RouteCompleted','RouteLoaded','RouteUnloaded','RouteWages','LogisticsWagesPaid',
              'RecurringRoute','UrgentDispatch','RouteSold','RouteConfigured','RouteCancelled','ShelfSale','DemandChanged','ShelfChanged','SupplyPolicySet',
@@ -630,7 +631,7 @@ def economic_package(s, stream, progress=lambda stage: None):
                 milestones[window,actor]['ownerLastPurchase'] = row['tick']
             if kind.endswith(('Upgraded','Constructed','Outfitted','Purchased')) and kind not in ('ImportPurchased','ProvincialOutputPurchased'):
                 milestones[window,actor]['ownerLastInvestment'] = row['tick']
-        if kind in SALES or kind in ('ProductionCompleted','BoxesUsed','MaintenanceUsed'):
+        if not getattr(s,'trade_receipts',None) and (kind in SALES or kind in ('ProductionCompleted','BoxesUsed','MaintenanceUsed')):
             economic_events[window,actor,kind,item] += units
         if kind not in kinds:
             return
@@ -644,7 +645,7 @@ def economic_package(s, stream, progress=lambda stage: None):
         if kind == 'GoodsCollected' and str(row.get('reasonCode')).isdigit():
             g['unitWaitTicks'] = g.get('unitWaitTicks', 0) + units * int(row['reasonCode'])
         if kind in ('ShopPurchase','PurchaseCollected','DeliveryReceived','CapitalSaleSettled',
-                    'ResidentPurchase','ImportPurchased') and units and money:
+                    'ResidentPurchase','ConsumerImport','ImportPurchased') and units and money:
             p = paid[window,item,kind]
             first = True
             if kind=='DeliveryReceived' and row.get('entityId') is not None:
@@ -719,6 +720,12 @@ def economic_package(s, stream, progress=lambda stage: None):
                 table('household-goods',model['items'])
                 table('competition',[model['competition']])
                 table('seller-pairs',model['pairs'])
+                for key,name in [('consumerMarket','consumer-market'),('signals','consumer-signals'),
+                                 ('businesses','entrepreneurs'),('receipts','seller-goods')]:
+                    if model.get(key):
+                        table(name,model[key])
+                if model.get('flows'):
+                    table('city-balance',[model['flows']])
         data('settings.json', config)
         data('analysis.json', {k:v for k,v in analysis.items() if k not in ('shops','transport')})
         # Строка на фактическую выборку графика. Ни команды, ни события из recentEvents не входят.
@@ -889,14 +896,14 @@ def economic_package(s, stream, progress=lambda stage: None):
         table('checkpoints',s.rows('recovery-times.jsonl'))
         coverage=boundaries(s,diag,last_sample)
         coverage['industryState']='ready' if analysis.get('industrial') else 'inconsistent' if diag.get('industrial') else 'missing'
-        data('performance-diagnostics.json',dict(coverage=coverage, version=2,
+        data('performance-diagnostics.json',dict(researchMode=s.info['researchMode'], perTickHashes=s.info['perTickHashes'], coverage=coverage, version=2,
              recording=s.job.get('recording'), history=s.read('decisions-storage.json') if s.prefix+'decisions-storage.json' in s.files else None,
              totals={k:s.progress.get(k) for k in ('phases','scale','gc','allocatedBytes','checkpointSeconds',
                 'checkpointBytes','checkpointTick','checkpointMs','dataBytes','workerLimit','pipelineHashes','indexedHistory','workingSetBytes','peakWorkingSetBytes',
                 'simulationSeconds','serviceSeconds','modelWaitSeconds','exportSeconds','pauseSeconds')},
              note='Фазы вложены и могут выполняться параллельно. Скорость по времени симуляции. '
                   'Размеры и счётчики истории на конец интервала. Пустое поле означает отсутствие измерения.'))
-        data('diagnostics.json', dict(coverage=coverage, issues=list(s.issues.values()), missing=s.missing, excluded=s.notes,
+        data('diagnostics.json', dict(researchMode=s.info['researchMode'],perTickHashes=s.info['perTickHashes'],coverage=coverage, issues=list(s.issues.values()), missing=s.missing, excluded=s.notes,
              summary={k:s.progress.get(k) for k in perf}, limits=(analysis.get('health') or {}).get('limits')))
         data('manifest.json', dict(s.info, format='delsk-economic-2', metricsVersion=diag.get('metricsVersion',1) if diag else None, simulation=config['simulation'],
              tables=tables, reportState=s.report_state, industryState=coverage['industryState'], incomplete=not s.info['attemptComplete'] or bool(s.issues or s.missing),

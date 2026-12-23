@@ -37,6 +37,11 @@ internal static class CityLedgerReview
                 reasons[k] = reasons.GetValueOrDefault(k) + l.AmountMinor;
             }
         }
+        var imports = engine.EventsSince(0).Where(e => e.Type == "ConsumerImport").ToArray();
+        if (!imports.Select(e => (e.Tick,e.AmountMinor)).SequenceEqual(journal.Where(l => l.Reason == "ConsumerImport" &&
+                l.DebitAccount == wages && l.CreditAccount.Value == 0).Select(l => (l.Tick,l.AmountMinor))))
+            throw new InvalidDataException("Consumer import mismatch");
+        residents += imports.Sum(e => e.AmountMinor);
         var events = engine.EventsSince(0).Where(e=>e.Type is "MunicipalFood" or "ResidentPurchase").ToArray();
         if (events.Length != purchases.Count || world.Accounts.Any(a=>a.BalanceMinor!=balances[a.Id] ||
             a.AvailableMinor<0 || a.ReservedMinor<0) || world.ExternalMoneyInMinor!=externalIn ||

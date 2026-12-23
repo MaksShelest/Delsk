@@ -23,7 +23,7 @@ internal sealed class CommunityHistory
 
     public void Take(SimulationEngine engine,WorldView world)
     {
-        if(engine.Community() is not {} city||Samples.LastOrDefault()?.Tick==world.Tick)return;
+        if(engine.Community(includeWindow:false) is not {} city||Samples.LastOrDefault()?.Tick==world.Tick)return;
         long start=Samples.LastOrDefault()?.Tick??0;
         var accounts=world.Accounts.ToDictionary(x=>x.Id,x=>x.Kind);
         List<AssetSample> assets=[];

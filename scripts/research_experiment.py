@@ -353,7 +353,7 @@ def build_plan(body):
     seeds = list(range(first_seed, first_seed + seed_count))
     slug = 'r2-' + template_id
     plan = dict(version=1, id=slug[:64], title=title, scenario=scenario, economy=economy, ticks=ticks, seeds=seeds,
-                repetitions=repetitions, mode='algorithmic', recording=recording,
+                repetitions=repetitions, mode='algorithmic', recording=recording, researchMode=body.get('researchMode','scientific'),
                 factors=[dict(path=factor, values=values)],
                 timeoutSeconds=city_timeout(ticks) if ordinary else min(14400, max(300, ticks * 4)))
     if ordinary:

@@ -58,12 +58,23 @@ internal sealed class ResearchObservation : IDisposable
             paused?.Invoke(); Progress("paused");Thread.Sleep(100);
         }
     }
-    public void Capture()
+    private long _lastFrameOffset, _lastIndexOffset;
+    public void Capture() => Capture(false);
+    public void CaptureFinal() => Capture(true);
+    private void Capture(bool final)
     {
         if(_session.Engine.WaitingForBallots)return; // Publish only the completed voting boundary.
         var tick=_session.Engine.Tick;
-        if(tick==_lastTick)return;
-        var frame=Frame(_session.Engine, _scenario);
+        if (tick == _lastTick)
+        {
+            if (!final || _session.PerTickHashes) return;
+            // При отмене последний записанный кадр становится итоговым.
+            _frames.SetLength(_lastFrameOffset);
+            _index.BaseStream.SetLength(_lastIndexOffset);
+        }
+        _lastFrameOffset = _frames.Position;
+        _lastIndexOffset = _index.BaseStream.Position;
+        var frame=Frame(_session.Engine, _scenario, skipHash: !_session.PerTickHashes && !final);
         var bytes=Encoding.UTF8.GetBytes(JsonSerializer.Serialize(frame,SimulationJson.Options)+"\n");
         long offset=_frames.Position;_frames.Write(bytes);_frames.Flush();
         _index.WriteLine(JsonSerializer.Serialize(new {Tick=tick,Offset=offset,Length=bytes.Length},SimulationJson.Options));
@@ -75,11 +86,12 @@ internal sealed class ResearchObservation : IDisposable
         _lastTick=tick;_lastAdvanced=DateTimeOffset.UtcNow;
     }
 
-    internal static object Frame(SimulationEngine engine, ScenarioDefinition scenario, string? verifiedHash = null)
+    internal static object Frame(SimulationEngine engine, ScenarioDefinition scenario, string? verifiedHash = null, bool skipHash = false)
     {
         var state = engine.Inspect();
         return new {
-            state.Tick, StateHash = verifiedHash ?? engine.ComputeStateHash(),
+            state.Tick, StateHash = skipHash ? null : verifiedHash ?? engine.ComputeStateHash(),
+            HashStatus = skipHash ? SampleHashStatus.SkippedFast : SampleHashStatus.Computed,
             Frame=Presentation.Read(scenario,engine,scenario.Participants[0].Id),
             Economy=engine.PublicEconomy(),
             Actors=state.Participants.Select(p=>new {p.Id,p.Position,p.Busy,p.AccountId,

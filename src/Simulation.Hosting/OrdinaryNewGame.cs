@@ -119,8 +119,8 @@ public static class OrdinaryNewGame
         if (options.CommerceVersion!=0)
         {
             if (scenario.Economy?.Industry?.City==null &&
-                scenario.EconomyProfileId is not (TradeRules.DomesticMarketProfile or TradeRules.BalancedMarketProfile or TradeRules.LivingCityProfile))
-                throw new ArgumentException("Переговоры в лавках требуют экономики 1.10–1.12");
+                scenario.EconomyProfileId is not (TradeRules.DomesticMarketProfile or TradeRules.BalancedMarketProfile or TradeRules.LivingCityProfile or TradeRules.ConsumerProfile))
+                throw new ArgumentException("Переговоры в лавках требуют экономики 1.10–1.13");
             scenario=scenario with {Economy=scenario.Economy! with {CommerceVersion=options.CommerceVersion}};
         }
         if(scenario.Economy?.Industry?.PilotFactories==true)
