@@ -266,9 +266,7 @@ public sealed partial class SimulationEngine
             else {t.Wallet[category]-=amount;t.Spend[category]+=amount;}
             if(category>=0)t.Demand[category]-=q;else materials-=q;
             if(stockClass>=3)t.Stock[stockClass-3]+=q;
-            CheckConsumerHistory(t, false);
-        long imported = t.Consumers?.Imported ?? 0;
-        if(t.Living is {} a && category>=0)a.Public[category]+=q;
+            if(t.Living is {} a && category>=0)a.Public[category]+=q;
             _flows[s.Item].FinalUse+=q;
             var old=_basket!;
             _basket=old with {Paid=old.Paid+(municipal?0:amount),AidPaid=old.AidPaid+(municipal?amount:0),

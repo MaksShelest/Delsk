@@ -56,6 +56,54 @@ public sealed class ConsumerMarketTests
     }
 
     [Fact]
+    public void TaxIsWithheldOnlyOnTheLocalReceipt()
+    {
+        var s=Create();
+        var stall=Stock(s,1,"bread",2);
+        Step(s,Sale(stall,"bread",20));
+        int cursor=s.Engine.HistoryCounts.Postings;
+        s.AdvanceTo((s.Engine.Tick/100+1)*100);
+        var row=Last(s);
+        Assert.Equal(2,row.LocalUnits);
+        Assert.Equal(3,row.ImportUnits);
+        var entries=s.Engine.LedgerSince(cursor);
+        var tax=Assert.Single(entries,l=>l.Reason=="EnterpriseIncomeTax");
+        Assert.Equal(2,tax.AmountMinor);
+        Assert.DoesNotContain(entries,l=>l.Reason.Contains("SalesTax",StringComparison.Ordinal)
+            || l.Reason.Contains("Tax:ConsumerImport",StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void LocalMilkIsAWholePackageInTheDairyAccount()
+    {
+        var s=Create(new([new("milk",4)],3));
+        var stall=Stock(s,1,"milk",5);
+        Step(s,Sale(stall,"milk",25));
+        s.AdvanceTo((s.Engine.Tick/100+1)*100);
+        var row=Last(s,"milk");
+        Assert.Equal(5,row.LocalUnits);
+        var account=s.Engine.Community()!.Data.Living!;
+        Assert.Equal(5,account.Covered[1]);
+        Assert.Equal(5,account.Units[^1]);
+        Assert.Equal(0,account.Units[1]);
+        Assert.Equal(row,Last(Resume(s),"milk"));
+    }
+
+    [Fact]
+    public void ExpensiveShelfWithImportClosedLeavesAVisiblePriceRefusal()
+    {
+        var s=Create(Basic with { Imports=false });
+        var stall=Stock(s,1,"bread",3);
+        Step(s,Sale(stall,"bread",1000));
+        s.AdvanceTo((s.Engine.Tick/100+1)*100);
+        var row=Last(s);
+        Assert.Equal(3,row.TooDear);
+        Assert.Equal(2,row.NoStock);
+        Assert.Equal(row.Demand,row.Unmet);
+        Assert.Equal(3,FleetE1Tests.Stock(s,stall.InputId,"bread"));
+    }
+
+    [Fact]
     public void MissingGoodsCanOnlyBeConsumedThroughPaidImport()
     {
         var s = Create();
