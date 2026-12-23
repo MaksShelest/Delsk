@@ -1,0 +1,1951 @@
+{
+  "price": {
+    "wood": 60,
+    "grain": 60,
+    "stone": 12,
+    "iron_ore": 50,
+    "copper_ore": 50,
+    "sand": 8,
+    "beet": 18,
+    "milk": 155,
+    "coke": 128,
+    "soda": 35,
+    "limestone": 8,
+    "cement": 65,
+    "bitumen": 220,
+    "plank": 185,
+    "steel": 435,
+    "copper": 900,
+    "gravel": 90,
+    "flour": 140,
+    "sugar": 60,
+    "bread": 55,
+    "cheese": 600,
+    "curd": 365,
+    "cream": 325,
+    "wire": 1250,
+    "beam": 700,
+    "steel_sheet": 690,
+    "glass": 200,
+    "concrete": 180,
+    "asphalt": 215,
+    "furniture": 3100,
+    "window": 2600,
+    "pastry": 65,
+    "motor": 8000,
+    "conveyor": 23200,
+    "oil": 80,
+    "coal": 42,
+    "quartz": 75,
+    "bauxite": 65,
+    "box": 65,
+    "lubricant": 200,
+    "plastic": 220,
+    "aluminum": 450,
+    "spare": 800,
+    "chip": 600,
+    "board": 1500,
+    "controller": 7200,
+    "electronics": 4500
+  },
+  "volume": {
+    "wood": 2,
+    "grain": 2,
+    "stone": 1,
+    "iron_ore": 3,
+    "copper_ore": 2,
+    "sand": 3,
+    "beet": 3,
+    "milk": 4,
+    "coke": 2,
+    "soda": 1,
+    "limestone": 2,
+    "cement": 3,
+    "bitumen": 1,
+    "plank": 2,
+    "steel": 4,
+    "copper": 1,
+    "gravel": 1,
+    "flour": 2,
+    "sugar": 1,
+    "bread": 1,
+    "cheese": 2,
+    "curd": 2,
+    "cream": 1,
+    "wire": 1,
+    "beam": 5,
+    "steel_sheet": 4,
+    "glass": 4,
+    "concrete": 6,
+    "asphalt": 6,
+    "furniture": 12,
+    "window": 9,
+    "pastry": 1,
+    "motor": 9,
+    "conveyor": 24,
+    "oil": 2,
+    "coal": 1,
+    "quartz": 2,
+    "bauxite": 3,
+    "box": 1,
+    "lubricant": 1,
+    "plastic": 1,
+    "aluminum": 2,
+    "spare": 1,
+    "chip": 1,
+    "board": 1,
+    "controller": 2,
+    "electronics": 3
+  },
+  "importAsk": {
+    "wood": 75,
+    "grain": 75,
+    "stone": 15,
+    "iron_ore": 63,
+    "copper_ore": 63,
+    "sand": 10,
+    "beet": 23,
+    "milk": 194,
+    "coke": 154,
+    "soda": 42,
+    "limestone": 10,
+    "cement": 82,
+    "bitumen": 275,
+    "plank": 232,
+    "steel": 522,
+    "copper": 1080,
+    "gravel": 113,
+    "flour": 175,
+    "sugar": 75,
+    "bread": 69,
+    "cheese": 750,
+    "curd": 457,
+    "cream": 407,
+    "wire": 1500,
+    "beam": 840,
+    "steel_sheet": 828,
+    "glass": 250,
+    "concrete": 225,
+    "asphalt": 269,
+    "furniture": 3720,
+    "window": 3250,
+    "pastry": 82,
+    "motor": 9600,
+    "conveyor": 27840,
+    "oil": 100,
+    "coal": 53,
+    "quartz": 94,
+    "bauxite": 82,
+    "box": 78,
+    "lubricant": 240,
+    "plastic": 264,
+    "aluminum": 540,
+    "spare": 960,
+    "chip": 690,
+    "board": 1725,
+    "controller": 8280,
+    "electronics": 5175
+  },
+  "export": {
+    "wood": 48,
+    "grain": 48,
+    "stone": 9,
+    "iron_ore": 40,
+    "copper_ore": 40,
+    "sand": 6,
+    "beet": 14,
+    "milk": 124,
+    "coke": 115,
+    "soda": 31,
+    "limestone": 6,
+    "cement": 55,
+    "bitumen": 187,
+    "plank": 157,
+    "steel": 408,
+    "copper": 846,
+    "gravel": 76,
+    "flour": 126,
+    "sugar": 54,
+    "bread": 49,
+    "cheese": 540,
+    "curd": 328,
+    "cream": 292,
+    "wire": 1175,
+    "beam": 658,
+    "steel_sheet": 648,
+    "glass": 170,
+    "concrete": 153,
+    "asphalt": 182,
+    "furniture": 2790,
+    "window": 2210,
+    "pastry": 58,
+    "motor": 7200,
+    "conveyor": 20880,
+    "oil": 64,
+    "coal": 33,
+    "quartz": 60,
+    "bauxite": 52,
+    "box": 58,
+    "lubricant": 180,
+    "plastic": 198,
+    "aluminum": 423,
+    "spare": 720,
+    "chip": 540,
+    "board": 1350,
+    "controller": 6480,
+    "electronics": 4050
+  },
+  "terminal": [
+    {
+      "itemId": "wood",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 75
+    },
+    {
+      "itemId": "grain",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 75
+    },
+    {
+      "itemId": "stone",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 15
+    },
+    {
+      "itemId": "iron_ore",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 65
+    },
+    {
+      "itemId": "copper_ore",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 66
+    },
+    {
+      "itemId": "sand",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 11
+    },
+    {
+      "itemId": "beet",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 24
+    },
+    {
+      "itemId": "milk",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 200
+    },
+    {
+      "itemId": "coke",
+      "package": 120,
+      "refreshTicks": 240,
+      "unitPriceMinor": 147
+    },
+    {
+      "itemId": "soda",
+      "package": 120,
+      "refreshTicks": 240,
+      "unitPriceMinor": 42
+    },
+    {
+      "itemId": "limestone",
+      "package": 120,
+      "refreshTicks": 240,
+      "unitPriceMinor": 10
+    },
+    {
+      "itemId": "cement",
+      "package": 120,
+      "refreshTicks": 240,
+      "unitPriceMinor": 82
+    },
+    {
+      "itemId": "bitumen",
+      "package": 120,
+      "refreshTicks": 240,
+      "unitPriceMinor": 275
+    },
+    {
+      "itemId": "plank",
+      "package": 144,
+      "refreshTicks": 240,
+      "unitPriceMinor": 237
+    },
+    {
+      "itemId": "steel",
+      "package": 144,
+      "refreshTicks": 240,
+      "unitPriceMinor": 496
+    },
+    {
+      "itemId": "copper",
+      "package": 165,
+      "refreshTicks": 240,
+      "unitPriceMinor": 1070
+    },
+    {
+      "itemId": "gravel",
+      "package": 144,
+      "refreshTicks": 240,
+      "unitPriceMinor": 113
+    },
+    {
+      "itemId": "flour",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 174
+    },
+    {
+      "itemId": "sugar",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 78
+    },
+    {
+      "itemId": "bread",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 67
+    },
+    {
+      "itemId": "cheese",
+      "package": 198,
+      "refreshTicks": 240,
+      "unitPriceMinor": 773
+    },
+    {
+      "itemId": "curd",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 471
+    },
+    {
+      "itemId": "cream",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 387
+    },
+    {
+      "itemId": "wire",
+      "package": 36,
+      "refreshTicks": 240,
+      "unitPriceMinor": 1485
+    },
+    {
+      "itemId": "beam",
+      "package": 36,
+      "refreshTicks": 240,
+      "unitPriceMinor": 874
+    },
+    {
+      "itemId": "steel_sheet",
+      "package": 36,
+      "refreshTicks": 240,
+      "unitPriceMinor": 828
+    },
+    {
+      "itemId": "glass",
+      "package": 36,
+      "refreshTicks": 240,
+      "unitPriceMinor": 250
+    },
+    {
+      "itemId": "concrete",
+      "package": 144,
+      "refreshTicks": 240,
+      "unitPriceMinor": 225
+    },
+    {
+      "itemId": "asphalt",
+      "package": 96,
+      "refreshTicks": 240,
+      "unitPriceMinor": 269
+    },
+    {
+      "itemId": "furniture",
+      "package": 48,
+      "refreshTicks": 240,
+      "unitPriceMinor": 3534
+    },
+    {
+      "itemId": "window",
+      "package": 12,
+      "refreshTicks": 240,
+      "unitPriceMinor": 3250
+    },
+    {
+      "itemId": "pastry",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 86
+    },
+    {
+      "itemId": "motor",
+      "package": 6,
+      "refreshTicks": 240,
+      "unitPriceMinor": 9888
+    },
+    {
+      "itemId": "conveyor",
+      "package": 3,
+      "refreshTicks": 240,
+      "unitPriceMinor": 26727
+    },
+    {
+      "itemId": "oil",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 102
+    },
+    {
+      "itemId": "coal",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 54
+    },
+    {
+      "itemId": "quartz",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 92
+    },
+    {
+      "itemId": "bauxite",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 81
+    },
+    {
+      "itemId": "box",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 79
+    },
+    {
+      "itemId": "lubricant",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 245
+    },
+    {
+      "itemId": "plastic",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 257
+    },
+    {
+      "itemId": "aluminum",
+      "package": 300,
+      "refreshTicks": 240,
+      "unitPriceMinor": 562
+    },
+    {
+      "itemId": "spare",
+      "package": 186,
+      "refreshTicks": 240,
+      "unitPriceMinor": 989
+    },
+    {
+      "itemId": "chip",
+      "package": 249,
+      "refreshTicks": 240,
+      "unitPriceMinor": 725
+    },
+    {
+      "itemId": "board",
+      "package": 99,
+      "refreshTicks": 240,
+      "unitPriceMinor": 1674
+    },
+    {
+      "itemId": "controller",
+      "package": 18,
+      "refreshTicks": 240,
+      "unitPriceMinor": 8280
+    },
+    {
+      "itemId": "electronics",
+      "package": 33,
+      "refreshTicks": 240,
+      "unitPriceMinor": 5227
+    }
+  ],
+  "construction": [
+    {
+      "industry": "shop",
+      "level": 1,
+      "materials": {
+        "wood": 10
+      },
+      "site": 1,
+      "cost": 2500,
+      "ticks": 0,
+      "slots": 0,
+      "capacity": 50,
+      "output": 0
+    },
+    {
+      "industry": "shop",
+      "level": 2,
+      "materials": {
+        "wood": 10
+      },
+      "site": 1,
+      "cost": 10000,
+      "ticks": 0,
+      "slots": 0,
+      "capacity": 150,
+      "output": 0
+    },
+    {
+      "industry": "shop",
+      "level": 3,
+      "materials": {
+        "plank": 15,
+        "gravel": 8,
+        "steel": 4
+      },
+      "site": 1,
+      "cost": 30000,
+      "ticks": 0,
+      "slots": 0,
+      "capacity": 400,
+      "output": 0
+    },
+    {
+      "industry": "shop",
+      "level": 4,
+      "materials": {
+        "plank": 25,
+        "concrete": 12,
+        "steel": 8,
+        "glass": 4
+      },
+      "site": 1,
+      "cost": 75000,
+      "ticks": 0,
+      "slots": 0,
+      "capacity": 1000,
+      "output": 0
+    },
+    {
+      "industry": "warehouse",
+      "level": 1,
+      "materials": {
+        "plank": 12,
+        "steel": 4
+      },
+      "site": 1,
+      "cost": 15000,
+      "ticks": 60,
+      "slots": 0,
+      "capacity": 1000,
+      "output": 0
+    },
+    {
+      "industry": "warehouse",
+      "level": 2,
+      "materials": {
+        "plank": 30,
+        "steel": 15
+      },
+      "site": 1,
+      "cost": 35000,
+      "ticks": 120,
+      "slots": 0,
+      "capacity": 3000,
+      "output": 0
+    },
+    {
+      "industry": "warehouse",
+      "level": 3,
+      "materials": {
+        "plank": 60,
+        "steel": 40,
+        "concrete": 25
+      },
+      "site": 1,
+      "cost": 80000,
+      "ticks": 180,
+      "slots": 0,
+      "capacity": 8000,
+      "output": 0
+    },
+    {
+      "industry": "woodworking",
+      "level": 1,
+      "materials": {
+        "steel": 4,
+        "wood": 20
+      },
+      "site": 1,
+      "cost": 20000,
+      "ticks": 60,
+      "slots": 1,
+      "capacity": 240,
+      "output": 240
+    },
+    {
+      "industry": "woodworking",
+      "level": 2,
+      "materials": {
+        "plank": 8,
+        "gravel": 6
+      },
+      "site": 3,
+      "cost": 12000,
+      "ticks": 120,
+      "slots": 2,
+      "capacity": 600,
+      "output": 600
+    },
+    {
+      "industry": "woodworking",
+      "level": 3,
+      "materials": {
+        "plank": 12,
+        "gravel": 10,
+        "steel": 4
+      },
+      "site": 4,
+      "cost": 25000,
+      "ticks": 180,
+      "slots": 3,
+      "capacity": 1200,
+      "output": 1200
+    },
+    {
+      "industry": "woodworking",
+      "level": 4,
+      "materials": {
+        "plank": 16,
+        "steel": 8,
+        "concrete": 8,
+        "glass": 2
+      },
+      "site": 5,
+      "cost": 50000,
+      "ticks": 300,
+      "slots": 4,
+      "capacity": 2400,
+      "output": 2400
+    },
+    {
+      "industry": "woodworking",
+      "level": 5,
+      "materials": {
+        "plank": 20,
+        "steel": 12,
+        "concrete": 16,
+        "controller": 1
+      },
+      "site": 6,
+      "cost": 90000,
+      "ticks": 480,
+      "slots": 5,
+      "capacity": 4000,
+      "output": 4000
+    },
+    {
+      "industry": "metallurgy",
+      "level": 1,
+      "materials": {
+        "steel": 7,
+        "wood": 20
+      },
+      "site": 1,
+      "cost": 35000,
+      "ticks": 60,
+      "slots": 1,
+      "capacity": 240,
+      "output": 240
+    },
+    {
+      "industry": "metallurgy",
+      "level": 2,
+      "materials": {
+        "plank": 8,
+        "gravel": 6
+      },
+      "site": 3,
+      "cost": 12000,
+      "ticks": 120,
+      "slots": 2,
+      "capacity": 600,
+      "output": 600
+    },
+    {
+      "industry": "metallurgy",
+      "level": 3,
+      "materials": {
+        "plank": 12,
+        "gravel": 10,
+        "steel": 4
+      },
+      "site": 4,
+      "cost": 25000,
+      "ticks": 180,
+      "slots": 3,
+      "capacity": 1200,
+      "output": 1200
+    },
+    {
+      "industry": "metallurgy",
+      "level": 4,
+      "materials": {
+        "plank": 16,
+        "steel": 8,
+        "concrete": 8,
+        "glass": 2
+      },
+      "site": 5,
+      "cost": 50000,
+      "ticks": 300,
+      "slots": 4,
+      "capacity": 2400,
+      "output": 2400
+    },
+    {
+      "industry": "metallurgy",
+      "level": 5,
+      "materials": {
+        "plank": 20,
+        "steel": 12,
+        "concrete": 16,
+        "controller": 1
+      },
+      "site": 6,
+      "cost": 90000,
+      "ticks": 480,
+      "slots": 5,
+      "capacity": 4000,
+      "output": 4000
+    },
+    {
+      "industry": "materials",
+      "level": 1,
+      "materials": {
+        "steel": 5,
+        "wood": 20
+      },
+      "site": 1,
+      "cost": 22000,
+      "ticks": 60,
+      "slots": 1,
+      "capacity": 240,
+      "output": 240
+    },
+    {
+      "industry": "materials",
+      "level": 2,
+      "materials": {
+        "plank": 8,
+        "gravel": 6
+      },
+      "site": 3,
+      "cost": 12000,
+      "ticks": 120,
+      "slots": 2,
+      "capacity": 600,
+      "output": 600
+    },
+    {
+      "industry": "materials",
+      "level": 3,
+      "materials": {
+        "plank": 12,
+        "gravel": 10,
+        "steel": 4
+      },
+      "site": 4,
+      "cost": 25000,
+      "ticks": 180,
+      "slots": 3,
+      "capacity": 1200,
+      "output": 1200
+    },
+    {
+      "industry": "materials",
+      "level": 4,
+      "materials": {
+        "plank": 16,
+        "steel": 8,
+        "concrete": 8,
+        "glass": 2
+      },
+      "site": 5,
+      "cost": 50000,
+      "ticks": 300,
+      "slots": 4,
+      "capacity": 2400,
+      "output": 2400
+    },
+    {
+      "industry": "materials",
+      "level": 5,
+      "materials": {
+        "plank": 20,
+        "steel": 12,
+        "concrete": 16,
+        "controller": 1
+      },
+      "site": 6,
+      "cost": 90000,
+      "ticks": 480,
+      "slots": 5,
+      "capacity": 4000,
+      "output": 4000
+    },
+    {
+      "industry": "food",
+      "level": 1,
+      "materials": {
+        "steel": 4,
+        "wood": 20
+      },
+      "site": 1,
+      "cost": 20000,
+      "ticks": 60,
+      "slots": 1,
+      "capacity": 240,
+      "output": 240
+    },
+    {
+      "industry": "food",
+      "level": 2,
+      "materials": {
+        "plank": 8,
+        "gravel": 6
+      },
+      "site": 3,
+      "cost": 12000,
+      "ticks": 120,
+      "slots": 2,
+      "capacity": 600,
+      "output": 600
+    },
+    {
+      "industry": "food",
+      "level": 3,
+      "materials": {
+        "plank": 12,
+        "gravel": 10,
+        "steel": 4
+      },
+      "site": 4,
+      "cost": 25000,
+      "ticks": 180,
+      "slots": 3,
+      "capacity": 1200,
+      "output": 1200
+    },
+    {
+      "industry": "food",
+      "level": 4,
+      "materials": {
+        "plank": 16,
+        "steel": 8,
+        "concrete": 8,
+        "glass": 2
+      },
+      "site": 5,
+      "cost": 50000,
+      "ticks": 300,
+      "slots": 4,
+      "capacity": 2400,
+      "output": 2400
+    },
+    {
+      "industry": "food",
+      "level": 5,
+      "materials": {
+        "plank": 20,
+        "steel": 12,
+        "concrete": 16,
+        "controller": 1
+      },
+      "site": 6,
+      "cost": 90000,
+      "ticks": 480,
+      "slots": 5,
+      "capacity": 4000,
+      "output": 4000
+    },
+    {
+      "industry": "dairy",
+      "level": 1,
+      "materials": {
+        "steel": 5,
+        "wood": 20
+      },
+      "site": 1,
+      "cost": 25000,
+      "ticks": 60,
+      "slots": 1,
+      "capacity": 240,
+      "output": 240
+    },
+    {
+      "industry": "dairy",
+      "level": 2,
+      "materials": {
+        "plank": 8,
+        "gravel": 6
+      },
+      "site": 3,
+      "cost": 12000,
+      "ticks": 120,
+      "slots": 2,
+      "capacity": 600,
+      "output": 600
+    },
+    {
+      "industry": "dairy",
+      "level": 3,
+      "materials": {
+        "plank": 12,
+        "gravel": 10,
+        "steel": 4
+      },
+      "site": 4,
+      "cost": 25000,
+      "ticks": 180,
+      "slots": 3,
+      "capacity": 1200,
+      "output": 1200
+    },
+    {
+      "industry": "dairy",
+      "level": 4,
+      "materials": {
+        "plank": 16,
+        "steel": 8,
+        "concrete": 8,
+        "glass": 2
+      },
+      "site": 5,
+      "cost": 50000,
+      "ticks": 300,
+      "slots": 4,
+      "capacity": 2400,
+      "output": 2400
+    },
+    {
+      "industry": "dairy",
+      "level": 5,
+      "materials": {
+        "plank": 20,
+        "steel": 12,
+        "concrete": 16,
+        "controller": 1
+      },
+      "site": 6,
+      "cost": 90000,
+      "ticks": 480,
+      "slots": 5,
+      "capacity": 4000,
+      "output": 4000
+    },
+    {
+      "industry": "machinery",
+      "level": 1,
+      "materials": {
+        "steel": 9,
+        "wood": 20
+      },
+      "site": 1,
+      "cost": 45000,
+      "ticks": 60,
+      "slots": 1,
+      "capacity": 240,
+      "output": 240
+    },
+    {
+      "industry": "machinery",
+      "level": 2,
+      "materials": {
+        "plank": 8,
+        "gravel": 6
+      },
+      "site": 3,
+      "cost": 12000,
+      "ticks": 120,
+      "slots": 2,
+      "capacity": 600,
+      "output": 600
+    },
+    {
+      "industry": "machinery",
+      "level": 3,
+      "materials": {
+        "plank": 12,
+        "gravel": 10,
+        "steel": 4
+      },
+      "site": 4,
+      "cost": 25000,
+      "ticks": 180,
+      "slots": 3,
+      "capacity": 1200,
+      "output": 1200
+    },
+    {
+      "industry": "machinery",
+      "level": 4,
+      "materials": {
+        "plank": 16,
+        "steel": 8,
+        "concrete": 8,
+        "glass": 2
+      },
+      "site": 5,
+      "cost": 50000,
+      "ticks": 300,
+      "slots": 4,
+      "capacity": 2400,
+      "output": 2400
+    },
+    {
+      "industry": "machinery",
+      "level": 5,
+      "materials": {
+        "plank": 20,
+        "steel": 12,
+        "concrete": 16,
+        "controller": 1
+      },
+      "site": 6,
+      "cost": 90000,
+      "ticks": 480,
+      "slots": 5,
+      "capacity": 4000,
+      "output": 4000
+    },
+    {
+      "industry": "chemical",
+      "level": 1,
+      "materials": {
+        "steel": 4,
+        "wood": 20
+      },
+      "site": 1,
+      "cost": 40000,
+      "ticks": 60,
+      "slots": 1,
+      "capacity": 240,
+      "output": 240
+    },
+    {
+      "industry": "chemical",
+      "level": 2,
+      "materials": {
+        "plank": 8,
+        "gravel": 6
+      },
+      "site": 3,
+      "cost": 12000,
+      "ticks": 120,
+      "slots": 2,
+      "capacity": 600,
+      "output": 600
+    },
+    {
+      "industry": "chemical",
+      "level": 3,
+      "materials": {
+        "plank": 12,
+        "gravel": 10,
+        "steel": 4
+      },
+      "site": 4,
+      "cost": 25000,
+      "ticks": 180,
+      "slots": 3,
+      "capacity": 1200,
+      "output": 1200
+    },
+    {
+      "industry": "chemical",
+      "level": 4,
+      "materials": {
+        "plank": 16,
+        "steel": 8,
+        "concrete": 8,
+        "glass": 2
+      },
+      "site": 5,
+      "cost": 50000,
+      "ticks": 300,
+      "slots": 4,
+      "capacity": 2400,
+      "output": 2400
+    },
+    {
+      "industry": "chemical",
+      "level": 5,
+      "materials": {
+        "plank": 20,
+        "steel": 12,
+        "concrete": 16,
+        "controller": 1
+      },
+      "site": 6,
+      "cost": 90000,
+      "ticks": 480,
+      "slots": 5,
+      "capacity": 4000,
+      "output": 4000
+    },
+    {
+      "industry": "electronics",
+      "level": 1,
+      "materials": {
+        "steel": 4,
+        "wood": 20
+      },
+      "site": 1,
+      "cost": 55000,
+      "ticks": 60,
+      "slots": 1,
+      "capacity": 240,
+      "output": 240
+    },
+    {
+      "industry": "electronics",
+      "level": 2,
+      "materials": {
+        "plank": 8,
+        "gravel": 6
+      },
+      "site": 3,
+      "cost": 12000,
+      "ticks": 120,
+      "slots": 2,
+      "capacity": 600,
+      "output": 600
+    },
+    {
+      "industry": "electronics",
+      "level": 3,
+      "materials": {
+        "plank": 12,
+        "gravel": 10,
+        "steel": 4
+      },
+      "site": 4,
+      "cost": 25000,
+      "ticks": 180,
+      "slots": 3,
+      "capacity": 1200,
+      "output": 1200
+    },
+    {
+      "industry": "electronics",
+      "level": 4,
+      "materials": {
+        "plank": 16,
+        "steel": 8,
+        "concrete": 8,
+        "glass": 2
+      },
+      "site": 5,
+      "cost": 50000,
+      "ticks": 300,
+      "slots": 4,
+      "capacity": 2400,
+      "output": 2400
+    },
+    {
+      "industry": "electronics",
+      "level": 5,
+      "materials": {
+        "plank": 20,
+        "steel": 12,
+        "concrete": 16,
+        "controller": 1
+      },
+      "site": 6,
+      "cost": 90000,
+      "ticks": 480,
+      "slots": 5,
+      "capacity": 4000,
+      "output": 4000
+    }
+  ],
+  "modernization": [
+    {
+      "version": 2,
+      "priceMinor": 20000,
+      "materials": [
+        {
+          "itemId": "motor",
+          "quantity": 1
+        },
+        {
+          "itemId": "steel",
+          "quantity": 4
+        }
+      ],
+      "ticks": 120
+    },
+    {
+      "version": 3,
+      "priceMinor": 45000,
+      "materials": [
+        {
+          "itemId": "conveyor",
+          "quantity": 1
+        },
+        {
+          "itemId": "steel",
+          "quantity": 6
+        }
+      ],
+      "ticks": 120
+    }
+  ],
+  "outfit": {
+    "priceMinor": 15000,
+    "materials": [
+      {
+        "itemId": "plank",
+        "quantity": 10
+      },
+      {
+        "itemId": "steel",
+        "quantity": 8
+      }
+    ],
+    "ticks": 60
+  },
+  "plot": 1000,
+  "fleet": [
+    {
+      "id": "sputnik20",
+      "name": "Спутник",
+      "speed": 60,
+      "capacityVolume": 100,
+      "priceMinor": 35000,
+      "handlingMax": 25,
+      "materialsOnly": false
+    },
+    {
+      "id": "muravey70",
+      "name": "Муравей",
+      "speed": 45,
+      "capacityVolume": 180,
+      "priceMinor": 110000,
+      "handlingMax": 50,
+      "materialsOnly": false
+    },
+    {
+      "id": "eger70",
+      "name": "Егерь",
+      "speed": 55,
+      "capacityVolume": 240,
+      "priceMinor": 180000,
+      "handlingMax": 50,
+      "materialsOnly": false
+    },
+    {
+      "id": "vector200",
+      "name": "Вектор",
+      "speed": 50,
+      "capacityVolume": 500,
+      "priceMinor": 300000,
+      "handlingMax": 100,
+      "materialsOnly": false
+    },
+    {
+      "id": "trakt_d1",
+      "name": "Асфальтоукладчик Тракт-Д1",
+      "speed": 10,
+      "capacityVolume": 180,
+      "priceMinor": 150000,
+      "handlingMax": 50,
+      "materialsOnly": true
+    },
+    {
+      "id": "extractor_field_1",
+      "name": "Полевой комбайн",
+      "speed": 80,
+      "capacityVolume": 180,
+      "priceMinor": 24000,
+      "handlingMax": 10,
+      "materialsOnly": false,
+      "equipmentTypeId": "extract_field",
+      "equipmentLevel": 1
+    },
+    {
+      "id": "extractor_forest_1",
+      "name": "Лесозаготовительная машина",
+      "speed": 80,
+      "capacityVolume": 180,
+      "priceMinor": 20000,
+      "handlingMax": 10,
+      "materialsOnly": false,
+      "equipmentTypeId": "extract_forest",
+      "equipmentLevel": 1
+    },
+    {
+      "id": "extractor_dairy_1",
+      "name": "Молочная машина",
+      "speed": 80,
+      "capacityVolume": 180,
+      "priceMinor": 25000,
+      "handlingMax": 10,
+      "materialsOnly": false,
+      "equipmentTypeId": "extract_dairy",
+      "equipmentLevel": 1
+    },
+    {
+      "id": "extractor_mine_1",
+      "name": "Горная машина",
+      "speed": 80,
+      "capacityVolume": 180,
+      "priceMinor": 18000,
+      "handlingMax": 10,
+      "materialsOnly": false,
+      "equipmentTypeId": "extract_mine",
+      "equipmentLevel": 1
+    }
+  ],
+  "rigs": [
+    {
+      "id": "extract_field",
+      "itemId": "grain",
+      "levels": [
+        {
+          "level": 1,
+          "priceMinor": 24000,
+          "cycleQuantity": 2,
+          "cycleTicks": 2,
+          "storageCapacity": 180,
+          "minimumCrew": 1,
+          "crewCapacity": 1,
+          "wageMinor": 5,
+          "outputByResource": [
+            {
+              "itemId": "grain",
+              "quantity": 4
+            },
+            {
+              "itemId": "beet",
+              "quantity": 6
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "priceMinor": 48000,
+          "cycleQuantity": 6,
+          "cycleTicks": 2,
+          "storageCapacity": 500,
+          "minimumCrew": 2,
+          "crewCapacity": 2,
+          "wageMinor": 5,
+          "outputByResource": [
+            {
+              "itemId": "grain",
+              "quantity": 8
+            },
+            {
+              "itemId": "beet",
+              "quantity": 12
+            }
+          ]
+        }
+      ],
+      "items": [
+        "grain",
+        "beet"
+      ]
+    },
+    {
+      "id": "extract_forest",
+      "itemId": "wood",
+      "levels": [
+        {
+          "level": 1,
+          "priceMinor": 20000,
+          "cycleQuantity": 2,
+          "cycleTicks": 2,
+          "storageCapacity": 180,
+          "minimumCrew": 1,
+          "crewCapacity": 1,
+          "wageMinor": 5,
+          "outputByResource": [
+            {
+              "itemId": "wood",
+              "quantity": 4
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "priceMinor": 40000,
+          "cycleQuantity": 6,
+          "cycleTicks": 2,
+          "storageCapacity": 500,
+          "minimumCrew": 2,
+          "crewCapacity": 2,
+          "wageMinor": 5,
+          "outputByResource": [
+            {
+              "itemId": "wood",
+              "quantity": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "extract_dairy",
+      "itemId": "milk",
+      "levels": [
+        {
+          "level": 1,
+          "priceMinor": 25000,
+          "cycleQuantity": 2,
+          "cycleTicks": 2,
+          "storageCapacity": 180,
+          "minimumCrew": 1,
+          "crewCapacity": 1,
+          "wageMinor": 5,
+          "outputByResource": [
+            {
+              "itemId": "milk",
+              "quantity": 2
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "priceMinor": 50000,
+          "cycleQuantity": 6,
+          "cycleTicks": 2,
+          "storageCapacity": 500,
+          "minimumCrew": 2,
+          "crewCapacity": 2,
+          "wageMinor": 5,
+          "outputByResource": [
+            {
+              "itemId": "milk",
+              "quantity": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "extract_mine",
+      "itemId": "stone",
+      "levels": [
+        {
+          "level": 1,
+          "priceMinor": 18000,
+          "cycleQuantity": 2,
+          "cycleTicks": 2,
+          "storageCapacity": 180,
+          "minimumCrew": 1,
+          "crewCapacity": 1,
+          "wageMinor": 5,
+          "outputByResource": [
+            {
+              "itemId": "stone",
+              "quantity": 6
+            },
+            {
+              "itemId": "sand",
+              "quantity": 8
+            },
+            {
+              "itemId": "iron_ore",
+              "quantity": 3
+            },
+            {
+              "itemId": "copper_ore",
+              "quantity": 6
+            },
+            {
+              "itemId": "oil",
+              "quantity": 3
+            },
+            {
+              "itemId": "coal",
+              "quantity": 3
+            },
+            {
+              "itemId": "quartz",
+              "quantity": 3
+            },
+            {
+              "itemId": "bauxite",
+              "quantity": 3
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "priceMinor": 36000,
+          "cycleQuantity": 6,
+          "cycleTicks": 2,
+          "storageCapacity": 500,
+          "minimumCrew": 1,
+          "crewCapacity": 1,
+          "wageMinor": 5,
+          "outputByResource": [
+            {
+              "itemId": "stone",
+              "quantity": 12
+            },
+            {
+              "itemId": "sand",
+              "quantity": 16
+            },
+            {
+              "itemId": "iron_ore",
+              "quantity": 6
+            },
+            {
+              "itemId": "copper_ore",
+              "quantity": 12
+            },
+            {
+              "itemId": "oil",
+              "quantity": 6
+            },
+            {
+              "itemId": "coal",
+              "quantity": 6
+            },
+            {
+              "itemId": "quartz",
+              "quantity": 6
+            },
+            {
+              "itemId": "bauxite",
+              "quantity": 6
+            }
+          ]
+        }
+      ],
+      "items": [
+        "stone",
+        "sand",
+        "iron_ore",
+        "copper_ore",
+        "oil",
+        "coal",
+        "quartz",
+        "bauxite"
+      ]
+    }
+  ],
+  "wage": 5,
+  "industry": {
+    "remotePercent": 15,
+    "officePercent": 3,
+    "utilityPercent": 4,
+    "socialPercent": 5,
+    "remoteRate": 350,
+    "officeRate": 350,
+    "utilityRate": 300,
+    "socialRate": 350,
+    "salesTax": 0,
+    "aidPerThousand": 45000,
+    "cityPurchases": 10,
+    "reserveMinor": 1000,
+    "bread": 37,
+    "dairy": 41,
+    "pastry": 22,
+    "furniture": 0,
+    "electronics": 0,
+    "foodCarry": 2,
+    "durableCarry": 10,
+    "renewalTicks": 4000,
+    "foodOrders": 60,
+    "materialOrders": 25,
+    "equipmentOrders": 15,
+    "plantUse": 100,
+    "vehicleUse": 100,
+    "mineUse": 100,
+    "warningTicks": 150,
+    "wearTicks": 4000,
+    "repairTicks": 1200,
+    "truckDistance": 500,
+    "machineTicks": 1000,
+    "rawBuy": 80,
+    "rawSell": 125,
+    "buildingBuy": 85,
+    "buildingSell": 125,
+    "foodBuy": 90,
+    "foodSell": 125,
+    "metalBuy": 94,
+    "metalSell": 120,
+    "partsBuy": 90,
+    "partsSell": 120,
+    "techBuy": 90,
+    "techSell": 115,
+    "shopPaybackTicks": 5000,
+    "logisticsPercent": 4,
+    "packaging": true,
+    "pilotFactories": false,
+    "automation": true,
+    "city": {
+      "enterpriseTax": 5,
+      "incomeTax": 5,
+      "food": 40,
+      "household": 9,
+      "health": 8,
+      "repair": 5,
+      "other": 3,
+      "substitution": 50,
+      "householdPeriod": 5,
+      "repairPeriod": 10,
+      "otherPeriod": 20,
+      "consumer": {
+        "basket": [
+          {
+            "item": "bread",
+            "unitsPerHundred": 33,
+            "interval": 1
+          },
+          {
+            "item": "milk",
+            "unitsPerHundred": 16,
+            "interval": 1
+          },
+          {
+            "item": "cheese",
+            "unitsPerHundred": 2,
+            "interval": 2
+          },
+          {
+            "item": "curd",
+            "unitsPerHundred": 1,
+            "interval": 3
+          },
+          {
+            "item": "cream",
+            "unitsPerHundred": 1,
+            "interval": 3
+          },
+          {
+            "item": "pastry",
+            "unitsPerHundred": 14,
+            "interval": 1
+          },
+          {
+            "item": "furniture",
+            "unitsPerHundred": 1,
+            "interval": 5
+          },
+          {
+            "item": "box",
+            "unitsPerHundred": 5,
+            "interval": 3
+          },
+          {
+            "item": "plank",
+            "unitsPerHundred": 3,
+            "interval": 5
+          },
+          {
+            "item": "wood",
+            "unitsPerHundred": 3,
+            "interval": 5
+          },
+          {
+            "item": "cement",
+            "unitsPerHundred": 4,
+            "interval": 5
+          },
+          {
+            "item": "glass",
+            "unitsPerHundred": 2,
+            "interval": 10
+          },
+          {
+            "item": "window",
+            "unitsPerHundred": 1,
+            "interval": 20
+          },
+          {
+            "item": "electronics",
+            "unitsPerHundred": 1,
+            "interval": 20
+          },
+          {
+            "item": "spare",
+            "unitsPerHundred": 1,
+            "interval": 10
+          }
+        ],
+        "windowPeriods": 10,
+        "imports": true,
+        "windows": {
+          "staples": 20,
+          "fresh": 25,
+          "household": 50,
+          "building": 75,
+          "durable": 100
+        }
+      },
+      "businessTax": 1
+    }
+  },
+  "nodes": [
+    [
+      "bauxite",
+      false,
+      400,
+      1,
+      1800,
+      9000,
+      4
+    ],
+    [
+      "bauxite",
+      true,
+      100,
+      1,
+      7200,
+      9000,
+      4
+    ],
+    [
+      "beet",
+      false,
+      320,
+      4,
+      8,
+      6000,
+      6
+    ],
+    [
+      "beet",
+      true,
+      80,
+      4,
+      24,
+      6000,
+      16
+    ],
+    [
+      "coal",
+      false,
+      400,
+      1,
+      1800,
+      9000,
+      4
+    ],
+    [
+      "coal",
+      true,
+      100,
+      1,
+      7200,
+      9000,
+      4
+    ],
+    [
+      "copper_ore",
+      false,
+      100,
+      1,
+      1800,
+      45000,
+      6
+    ],
+    [
+      "copper_ore",
+      true,
+      25,
+      1,
+      7200,
+      45000,
+      16
+    ],
+    [
+      "grain",
+      false,
+      320,
+      4,
+      8,
+      6000,
+      6
+    ],
+    [
+      "grain",
+      true,
+      80,
+      4,
+      24,
+      6000,
+      16
+    ],
+    [
+      "iron_ore",
+      false,
+      400,
+      1,
+      1800,
+      9000,
+      6
+    ],
+    [
+      "iron_ore",
+      true,
+      100,
+      1,
+      7200,
+      9000,
+      16
+    ],
+    [
+      "milk",
+      false,
+      160,
+      2,
+      6,
+      18000,
+      6
+    ],
+    [
+      "milk",
+      true,
+      40,
+      2,
+      16,
+      18000,
+      16
+    ],
+    [
+      "oil",
+      false,
+      400,
+      1,
+      1800,
+      9000,
+      2
+    ],
+    [
+      "oil",
+      true,
+      100,
+      1,
+      7200,
+      9000,
+      2
+    ],
+    [
+      "quartz",
+      false,
+      400,
+      1,
+      1800,
+      9000,
+      2
+    ],
+    [
+      "quartz",
+      true,
+      100,
+      1,
+      7200,
+      9000,
+      2
+    ],
+    [
+      "sand",
+      false,
+      600,
+      1,
+      1800,
+      3000,
+      6
+    ],
+    [
+      "sand",
+      true,
+      150,
+      1,
+      7200,
+      3000,
+      16
+    ],
+    [
+      "stone",
+      false,
+      1800,
+      1,
+      1800,
+      3000,
+      6
+    ],
+    [
+      "stone",
+      true,
+      450,
+      1,
+      7200,
+      3000,
+      16
+    ],
+    [
+      "wood",
+      false,
+      1280,
+      4,
+      30,
+      10000,
+      6
+    ],
+    [
+      "wood",
+      true,
+      320,
+      4,
+      120,
+      10000,
+      16
+    ]
+  ],
+  "expansion": [
+    4000,
+    10000,
+    22000,
+    40000
+  ],
+  "exchange": {
+    "terminal": {
+      "x": 113,
+      "z": 12
+    },
+    "periodTicks": 60,
+    "bootstrapBaseBudgetMinor": 35000,
+    "demandNumerator": 10,
+    "demandDenominator": 10,
+    "commonWaveTicks": 600,
+    "itemWaveTicks": 240,
+    "orderTtlTicks": 300,
+    "priceScaleBasisPoints": 10000,
+    "allocation": {
+      "starterOrderQuantity": 4,
+      "productionBudgetPercent": 60,
+      "maximumBudgetMultiplier": 2,
+      "lotPercent": 15
+    }
+  }
+}
