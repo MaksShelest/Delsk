@@ -7,6 +7,8 @@ internal static class Recipes
     internal static void Compare(Business b,Options options,Line l)
     {
         if (l.InProcess || b.Preparing(l) || l.Full || l.Workshop.CompletedBatches>0 && l.Stalled<b.CrisisTicks &&
+            !(b.Forecast!=null && b.Outlook(l.Product).Confidence>=b.Forecast.Settings.ConfidencePercent &&
+                b.Tick/Math.Max(1,b.Settings.DecisionIntervalTicks)%6==0) &&
             !(b.Memory.Market!=null && b.Tick/Math.Max(1,b.Settings.DecisionIntervalTicks)%12==0 &&
                 b.O.Retail is {Residents.IsDefaultOrEmpty:false})) return;
         // Даже не запустившийся новый цех должен дождаться снабжения и найма.

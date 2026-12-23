@@ -20,6 +20,13 @@ internal sealed partial class Options
         var sale=choices.FirstOrDefault(c=>c.Plan.Goal is "Trial" or "StockShelf" &&
             c.Plan.Details.Plant==top.Plan.Details.Plant && c.Plan.Details.Item==top.Plan.Details.Item);
         if (sale==null) return ranked;
+        if (b.Forecast!=null)
+        {
+            // Отдельная проверка уже вычла время, риск и доступную альтернативу экспорта.
+            return sale.Score>=top.Score || sale.Plan.Details.Benefit-sale.Plan.Details.Cost>=
+                top.Plan.Details.Benefit*9/10 && sale.Plan.Details.Duration<=top.Plan.Details.Duration
+                ? Pick(sale) : ranked;
+        }
         var lot=sale.Plan.Steps[^1];
         long total=sale.Plan.Steps.First(x=>x.Kind==ActionKind.Transfer).Quantity;
         var store=b.Store(lot.Destination);

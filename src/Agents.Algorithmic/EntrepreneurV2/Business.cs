@@ -99,6 +99,18 @@ internal sealed class Business
                 if (price==0) price=Memory.Trade.Find(item)!.Price;
             }
         }
+        if (Forecast!=null && Settings.TradeEnabled)
+        {
+            var forecast=Outlook(item);
+            long expected=forecast.Volume(Tick+r.FullStaffTicks)*forecast.Confidence/100;
+            buyers=Math.Max(buyers,external+expected);
+            if (expected>0 && forecast.Ceiling>0)
+            {
+                long ask=OpportunityPolicy.Ask(Base(item),forecast.Ceiling,forecast.Confidence,forecast.Competitors,0,0,0);
+                long units=Math.Min(expected,r.OutputQuantity);
+                price=Math.Max(price,(units*ask+(r.OutputQuantity-units)*price)/r.OutputQuantity);
+            }
+        }
         long cost = Expense(r,w.BatchWageMinor ?? group?.WageMinor ?? Settings.BaseWageMinor,e.Level,price);
         long held = O.Inventories.Sum(i=>Free(i,item));
         bool full = w.ReasonCode=="NoOutputSpace" || !w.Enabled && Room(output,item)<r.OutputQuantity ||

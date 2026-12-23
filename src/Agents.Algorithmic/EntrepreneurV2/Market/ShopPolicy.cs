@@ -8,6 +8,11 @@ internal static class ShopPolicy
 {
     internal static (long Qty,long Price) Demand(Business b,string item)
     {
+        if (b.Forecast!=null)
+        {
+            var forecast=b.Outlook(item);
+            return (forecast.Volume(b.Tick),forecast.Ceiling);
+        }
         var m=b.O.Retail!;
         var buyer=m.Demand.Where(d=>d.Item==item && d.Buyer!=b.Actor && d.Funded>0)
             .OrderByDescending(d=>d.Ceiling).ThenBy(d=>d.Buyer).FirstOrDefault();
@@ -22,6 +27,15 @@ internal static class ShopPolicy
     {
         if (b.O.Retail==null || !b.Settings.TradeEnabled ||
             b.O.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop) is not {} shop) return null;
+        if (b.Forecast!=null)
+        {
+            var forecast=b.Outlook(item);
+            long travel=ready+b.Travel(l.Output.Position,shop.Position)+2*Flow.Handling(b,load*b.Volume(item));
+            long units=Math.Min(Math.Min(load,b.Room(b.Store(shop.InputId),item)),forecast.Volume(b.Tick+travel));
+            if (units<=0) return null;
+            long ask=OpportunityPolicy.Ask(b.Base(item),forecast.Ceiling,forecast.Confidence,forecast.Competitors,0,0,0);
+            return new(units,units*ask*forecast.Confidence/100,travel+b.Forecast.Interval/2,forecast.IsBusiness);
+        }
         var (qty,price)=Demand(b,item);
         if (b.Memory.Trade?.Find(item) is {Proven:true} trace && trace.Price>0)
         {

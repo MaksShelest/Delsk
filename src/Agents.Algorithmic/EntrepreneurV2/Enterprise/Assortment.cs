@@ -110,6 +110,11 @@ internal static class Assortment
             long free=FreeStock(b,source,item);
             if (free<=0) options.Assess(l,"StockShelf",item,"ProductionReserve");
             if (free<=0 || options.Candidates.Any(x=>x.Goal=="StockAhead" && x.Details.Item==item)) continue;
+            if (b.Forecast!=null)
+            {
+                OpportunityPolicy.Offer(b,options,l,source,item,free,shop);
+                continue;
+            }
             var (demand,ceiling)=ShopPolicy.Demand(b,item);
             var prior=ops.Evidence.Find(x=>x.Item==item);
             var trace=b.Memory.Trade!.Find(item);
@@ -167,7 +172,7 @@ internal static class Assortment
             long available=Math.Min(demand,b.Settings.BatchQuantity);
             if (available==0 || ceiling==0) continue;
             long q=Math.Min(available,FreeStock(b,line.Output,line.Product));
-            long gross=q*Math.Min(b.Base(line.Product),ceiling);
+            long gross=q*(b.Forecast==null ? Math.Min(b.Base(line.Product),ceiling) : ceiling);
             value=Math.Max(value,gross-Economics.Tax(b,gross));
         }
         return value;

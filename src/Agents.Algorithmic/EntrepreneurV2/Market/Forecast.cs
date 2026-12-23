@@ -93,7 +93,8 @@ internal sealed class ForecastMemory(ForecastSettings settings)
             ? Flow.Ceil(trace.Units*interval,trace.Sales*Math.Max(interval,trace.BetweenSales)) : 0;
         long evidence=window?.Evidence??0;
         long confidence=Math.Min(95,25+65*evidence/(2+evidence)+Math.Min(15,own*4));
-        if (order?.Payable>0 || funded>0) confidence=Math.Max(confidence,75);
+        if (funded>0) confidence=Math.Max(confidence,75);
+        if (order?.Payable>0) confidence=Math.Max(confidence,65);
         confidence=confidence*4/(4+(trial?.Misses??0));
         long potential=Flow.Ceil((window?.Rate100??0)*Settings.HorizonPeriods,100);
         if (s?.DemandChange<0) potential=potential*3/4;
