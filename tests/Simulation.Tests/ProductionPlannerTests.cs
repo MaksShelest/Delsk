@@ -204,12 +204,8 @@ public sealed class ProductionPlannerTests
         Replay(s);
     }
 
-    [Theory]
-    [InlineData(100,10000)]
-    [InlineData(150,8000)]
-    [InlineData(170,7000)]
-    public void TwoAutonomousManufacturers(int duration,int wages) =>
-        JointProduction(duration,wages,2);
+    [Fact]
+    public void TwoAutonomousManufacturers() => JointProduction(100,10000,2);
 
     internal static void JointProduction(int duration,int wages,int preparedBatches)
     {
@@ -328,4 +324,14 @@ public sealed class IndustrialBoundaryTests
 
     [Fact]
     public void OneBatchStartPaysOnlyForACompleteKit() => ProductionPlannerTests.JointProduction(100,10000,1);
+}
+
+// Удлинённые производственные циклы используют ту же проверку выпуска и полной оплаты.
+public sealed class DelayedManufacturingTests
+{
+    [Theory]
+    [InlineData(150,8000)]
+    [InlineData(170,7000)]
+    public void TwoAutonomousManufacturers(int duration,int wages) =>
+        ProductionPlannerTests.JointProduction(duration,wages,2);
 }
