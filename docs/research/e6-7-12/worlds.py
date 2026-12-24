@@ -23,16 +23,19 @@ def play(args, key):
     cmd=command(folder,'C',int(seed),int(length),10)
     path=folder/'controllers.json'
     cfg=run.read(path)
-    generation={'R':'V9','M':'V9','A':'V9','P':'V9E'}.get(arm,'V9'+arm)
+    generation={'R':'V9','M':'V9','A':'V9','P':'V9E','L':'V9E','T':'V9E','U':'V9E'}.get(arm,'V9'+arm)
     cfg['generations']=dict.fromkeys(cfg['generations'],generation)
     run.save(path,cfg)
-    profile=args.out/'profiles'/({'R':'real-v1-14','M':'matched'}.get(arm,'real-v1-15-supply')+'.json')
+    profile=args.out/'profiles'/({'R':'real-v1-14','M':'matched','L':'live','T':'static','U':'mobile'}.get(arm,'real-v1-15-supply')+'.json')
     if arm=='P':
         game=folder/'game.json'
         run.save(game,dict(run.read(game),preparedSupply=True))
     cmd[cmd.index('--economy')+1]=profile
     if extra:
         cmd[cmd.index('--scenario')+1]=Path('scenarios/vnext')/('-'.join(extra)+'.json')
+    if int(length)>6000:
+        cmd[cmd.index('--checkpoint-interval')+1]='4000'
+        cmd[cmd.index('--inspection-checkpoints')+1]='false'
     cmd+=['--research-mode',mode]
     meta=dict(command=list(map(str,cmd)),profile=sha(profile),dlls={p.name:sha(p) for p in sorted(run.DLL.parent.glob('*.dll'))})
     run.save(folder/'cost.json',meta)
@@ -60,6 +63,23 @@ def main():
     os.environ.setdefault('DELSK_COMMIT',subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip())
     if not (args.out/'profiles').exists():
         prepare(args.out)
+    for code,mode in [('T','static'),('U','mobile')]:
+        target=args.out/f'profiles/{mode}.json'
+        if any(k.startswith(code+'-') for k in args.cases) and not target.exists():
+            profile=run.read(args.out/'profiles/real-v1-15-supply.json')
+            industry=profile['world']['rules']['industry']
+            industry.update(remotePercent=94,remoteRate=200)
+            industry['city']['policy']['dynamicEmployment']=code=='U'
+            run.save(target,profile)
+            subprocess.run(['dotnet',run.DLL,'--refresh-projection-hash',target,target],check=True)
+    if any(k.startswith('L-') for k in args.cases):
+        target=args.out/'profiles/live.json'
+        if not target.exists():
+            profile=run.read(args.out/'profiles/real-v1-15-supply.json')
+            profile['world']['rules']['industry']['city']['policy'].update(
+                migration=True,dynamicEmployment=True,contracts='Recovery')
+            run.save(target,profile)
+            subprocess.run(['dotnet',run.DLL,'--refresh-projection-hash',target,target],check=True)
     def one(case):
         try:
             return play(args,case)
