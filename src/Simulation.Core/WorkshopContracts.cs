@@ -3,6 +3,8 @@ using System.Text.Json.Serialization;
 
 namespace Simulation.Core;
 
+public sealed record RecipeTiming(string Id, int Ticks, int AdvancedPercent);
+
 /// <summary>Opt-in D1 execution; old resolved profiles keep their original production rules.</summary>
 public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool FillSingleIngredientInboundCargo = false)
@@ -16,6 +18,21 @@ public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
     // При отсутствии коэффициента действуют прежние единицы, формулы и округление.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? CyclePercent { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ImmutableArray<RecipeTiming> Schedule { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? WagePercent { get; init; }
+
+    // Время партии не меняет ни стоимость энергии, ни номинальную ставку.
+    public long Duration(long serviceTicks, string basis, int version)
+    {
+        if (Schedule.IsDefault) return Duration(serviceTicks);
+        var timing = Schedule.Single(x => x.Id == basis);
+        return version == 1 ? timing.Ticks :
+            Math.Max(1, checked((Duration(serviceTicks) * timing.AdvancedPercent + 50) / 100));
+    }
 
     public long Duration(long ticks) => checked((ticks * (CyclePercent ?? 100) + 50) / 100);
 
@@ -61,6 +78,10 @@ public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
     public static int Rate(int staff) => staff switch { 0 => 0, 1 => 25, 2 => 45, 3 => 65, 4 => 85, 5 => 100, _ => throw new ArgumentOutOfRangeException(nameof(staff)) };
     public void Validate()
     {
+        if (!Schedule.IsDefault && (Schedule.IsEmpty || Schedule.DistinctBy(x => x.Id).Count() != Schedule.Length ||
+            Schedule.Any(x => x.Ticks <= 0 || x.AdvancedPercent is < 1 or > 100)) ||
+            WagePercent is < 100 or > 200)
+            throw new ArgumentException("Invalid production schedule");
         if (CyclePercent is not null && (CyclePercent is not (100 or 125 or 150) || StaffLimit is null))
             throw new ArgumentException("Invalid industrial cycle");
         if (ServiceMinorPerFullTick is < 0 or > 10000) throw new ArgumentException("Invalid workshop service cost");

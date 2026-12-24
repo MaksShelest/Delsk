@@ -1,5 +1,11 @@
 [
   {
+    "id": "real-economy-v1-15", "key": "real-economy-v1-15", "version": "1.15",
+    "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-15",
+    "name": "Реалистичная экономика 1.15", "nameEn": "Real Economy 1.15",
+    "description": "Эксперимент E6.7.9. Малые партии, занятость, сбережения, миграция и муниципальный подряд."
+  },
+  {
     "id": "real-economy-v1-14", "key": "real-economy-v1-14", "version": "1.14",
     "status": "research", "labCurrent": true, "industrialOpening": true, "basicSupport": true, "export": "real-v1-14",
     "name": "Реалистичная экономика 1.14", "nameEn": "Real Economy 1.14",

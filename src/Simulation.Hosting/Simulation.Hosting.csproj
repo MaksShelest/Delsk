@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup><ProjectReference Include="../Simulation.Core/Simulation.Core.csproj" /></ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../config/vnext/economy.1.15.json" LogicalName="Delsk.economy.1.15.json" />
     <EmbeddedResource Include="../../config/vnext/economy-catalog.json" LogicalName="Delsk.economy-catalog.json" />
     <InternalsVisibleTo Include="Simulation.Tests" />
     <InternalsVisibleTo Include="Simulation.Developer" />
