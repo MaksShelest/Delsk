@@ -1,10 +1,10 @@
 {
   "assemblies": {
-    "Agents.Algorithmic.dll": "37ec2a6acd14385c9061db89feed0b77e347baf80083772470f759aff17f2c6a",
-    "Agents.Llm.dll": "f1b7bc76723d57d22cce3d79fefc763b74e05de1f1fbd8de64c507e8b101b005",
-    "Research.Runner.dll": "9f9a3f2b9baf9720a0b8208a29e91a7af84605ce8f9dfc5fec08b7b8d9ee5ef6",
-    "Simulation.Core.dll": "5908d43087f11a6569f7737c401a7a8302ef9ba11500842bd5bfcf6316660c1f",
-    "Simulation.Hosting.dll": "16b44918b81f81b6e97878ac02f45e025118f892fb07c74c8651900b08014b62"
+    "Agents.Algorithmic.dll": "f5358771080b2070dc7fcf2a4c0a22d180d9be8cd0129e34aa73c8e0b11d628e",
+    "Agents.Llm.dll": "93a1bbe255813ce62f8e9ac9826bfefbe5d223d1b2a8a2b423727061a89783a8",
+    "Research.Runner.dll": "0d88249ffd8edcaf038c2146198c92d8c133d04d06e38efa6e77918e6ca92e26",
+    "Simulation.Core.dll": "e32bae9293c54ce58b09c38ca7ee416393adb893c1ab0b6db921f0ba2810ec4b",
+    "Simulation.Hosting.dll": "3de7f7b8df983cc4ab0146b7b893c26790247d083b9e4bbec4d80dafa9982257"
   },
   "controllers": {
     "version": 1,
@@ -110,6 +110,7 @@
   "runs": [
     {
       "case": "A-42-6000-fast",
+      "commit": "7dbe7ec2ee8d64d688bd841970ac0d4676ed9c38",
       "profile": "real-economy-v1-14",
       "profileSha256": "9347427190e967680b671818381b37c35bb6706c7a69faa5d5cffae92e1516a3",
       "projection": "42693455df0d1f1c755f5301e71fa08bbf6af14424b74db6bf60ab4fb906e94b",
@@ -120,7 +121,7 @@
       "configHash": "4409dc211f115b19eeb0959744f5b33bd49edc34c233a9c89d6944d2b5319d0a",
       "stateHash": "7a9a3b38b82a40ce885e328528be018397bba85f40a358cb7e76fddcbb6ffa57",
       "controllerStateHash": "d622a76b7a54b462b4f0bf6263d7fb1456294cd0e5f4551461ffa42894b00c9a",
-      "seconds": 134.923,
+      "seconds": 146.08,
       "payments": {
         "BuildingUpgrade": 12000,
         "CapitalDemandBudget": 3100382,
@@ -364,6 +365,7 @@
     },
     {
       "case": "A-100-6000-fast",
+      "commit": "7dbe7ec2ee8d64d688bd841970ac0d4676ed9c38",
       "profile": "real-economy-v1-14",
       "profileSha256": "9347427190e967680b671818381b37c35bb6706c7a69faa5d5cffae92e1516a3",
       "projection": "42693455df0d1f1c755f5301e71fa08bbf6af14424b74db6bf60ab4fb906e94b",
@@ -374,7 +376,7 @@
       "configHash": "0d2001a7689e6f92923c4b2840795876f75510270c1bdfa16b8ea3bbab6cf6c3",
       "stateHash": "6a1052f092ef504b991a6f4f38c77c0f72391c273a944bb2b26c55a074510723",
       "controllerStateHash": "a6ea8c34e89a4a9e3db6259138d5ed10963ab4fecfdcda076a84cae59c4f53c9",
-      "seconds": 151.682,
+      "seconds": 145.87,
       "payments": {
         "BuildingUpgrade": 24000,
         "CapitalDemandBudget": 3084541,
@@ -601,6 +603,7 @@
     },
     {
       "case": "A-101-6000-fast",
+      "commit": "7dbe7ec2ee8d64d688bd841970ac0d4676ed9c38",
       "profile": "real-economy-v1-14",
       "profileSha256": "9347427190e967680b671818381b37c35bb6706c7a69faa5d5cffae92e1516a3",
       "projection": "42693455df0d1f1c755f5301e71fa08bbf6af14424b74db6bf60ab4fb906e94b",
@@ -611,7 +614,7 @@
       "configHash": "435ccc749c28c9930e01e31725a483847f3207f306ff3aacda429340d4770e12",
       "stateHash": "0c59acd293c4d2c94924235e53ec976bfa94631efcc3e0fca10b752be2c14806",
       "controllerStateHash": "27787e86d9ee9d10e6165bdf8f1dbd48301b89837320a0e96324751433b40bfc",
-      "seconds": 137.754,
+      "seconds": 143.382,
       "payments": {
         "BuildingUpgrade": 24000,
         "CapitalDemandBudget": 3092084,
@@ -842,6 +845,7 @@
     },
     {
       "case": "B-42-6000-fast",
+      "commit": "7dbe7ec2ee8d64d688bd841970ac0d4676ed9c38",
       "profile": "real-economy-v1-14",
       "profileSha256": "513a82fe43e8c1bcfd6a7867a66e937e04ff541b454d29ca67453394782a8528",
       "projection": "6802184c20d54a1479a4bb302fc0a6ea4a0dd732318ce2bcf531e288b3e21cd4",
@@ -852,7 +856,7 @@
       "configHash": "5713eaf426779c643e0edaa5606993c350fa464b4e89c42b99a2687e0dfe57bd",
       "stateHash": "e5291f88a3e54670d08137058b2de490ff00bd3250844f5deaba92aa287b5068",
       "controllerStateHash": "1da36fd81551524b9663e9638975b0142e8a0a18aa493affb0d061ec7587a5b5",
-      "seconds": 135.77,
+      "seconds": 110.982,
       "payments": {
         "BuildingUpgrade": 12000,
         "CapitalDemandBudget": 3097409,
@@ -1092,6 +1096,7 @@
     },
     {
       "case": "B-100-6000-fast",
+      "commit": "7dbe7ec2ee8d64d688bd841970ac0d4676ed9c38",
       "profile": "real-economy-v1-14",
       "profileSha256": "513a82fe43e8c1bcfd6a7867a66e937e04ff541b454d29ca67453394782a8528",
       "projection": "6802184c20d54a1479a4bb302fc0a6ea4a0dd732318ce2bcf531e288b3e21cd4",
@@ -1102,7 +1107,7 @@
       "configHash": "7bfec12e4c7641cefcfae4183de527c3cd86f096c4906bafca5ef3d6426a75b5",
       "stateHash": "37d3294b8bcdd2af1c6c8558f8054b06f13623e29ff62a9eba3358e9cbe377fc",
       "controllerStateHash": "62dec4ed6531e47fd6623bb4a3ba16f7e7ffbde7ec650214435e44bbd7e327cd",
-      "seconds": 153.139,
+      "seconds": 115.28,
       "payments": {
         "BuildingUpgrade": 24000,
         "CapitalDemandBudget": 3081616,
@@ -1355,6 +1360,7 @@
     },
     {
       "case": "B-101-6000-fast",
+      "commit": "7dbe7ec2ee8d64d688bd841970ac0d4676ed9c38",
       "profile": "real-economy-v1-14",
       "profileSha256": "513a82fe43e8c1bcfd6a7867a66e937e04ff541b454d29ca67453394782a8528",
       "projection": "6802184c20d54a1479a4bb302fc0a6ea4a0dd732318ce2bcf531e288b3e21cd4",
@@ -1365,7 +1371,7 @@
       "configHash": "8f098e6ba35145033927de8fda144422346be6e46858658ef640cb588d2d2f2e",
       "stateHash": "fa5b7077b11be8b295be037ca3104b21c9c3805e6af8aaf1f475450e67316a5b",
       "controllerStateHash": "73f70f88a20870e8b3d64053fee8704b98144868c3f581a2ad99c5a82e44208a",
-      "seconds": 136.319,
+      "seconds": 110.41,
       "payments": {
         "BuildingUpgrade": 24000,
         "CapitalDemandBudget": 3084027,
@@ -1590,6 +1596,7 @@
     },
     {
       "case": "C-42-6000-fast",
+      "commit": "7dbe7ec2ee8d64d688bd841970ac0d4676ed9c38",
       "profile": "real-economy-v1-15",
       "profileSha256": "afe824c6507d83242dbdd3e3dedead33bd2d5e7a4fdce2eac6a656bbf5f4ccb8",
       "projection": "db867a08a269118c5ab045249d1c811c7c0ef500e29991417995b11d95d07b70",
@@ -1600,7 +1607,7 @@
       "configHash": "26499aa98e0defadfb0d5f99049933e4a34848a4e81d23614120fa35e845342f",
       "stateHash": "1ddac87db9717d5e3a0c3456602d0ab5e3c62e4fe16a8e31ffe0ea957da6205b",
       "controllerStateHash": "3195d64c13e1f3f4ea22e999dc2bcb724e35d414c6ceaa18b8e45b3b3d42bd9c",
-      "seconds": 151.493,
+      "seconds": 150.202,
       "payments": {
         "CapitalDemandBudget": 3181188,
         "CapitalDemandRetired": 1446802,
@@ -1884,6 +1891,7 @@
     },
     {
       "case": "C-100-6000-fast",
+      "commit": "7dbe7ec2ee8d64d688bd841970ac0d4676ed9c38",
       "profile": "real-economy-v1-15",
       "profileSha256": "afe824c6507d83242dbdd3e3dedead33bd2d5e7a4fdce2eac6a656bbf5f4ccb8",
       "projection": "db867a08a269118c5ab045249d1c811c7c0ef500e29991417995b11d95d07b70",
@@ -1894,7 +1902,7 @@
       "configHash": "3d192e83b137b0ce341987f5408f8391b66e32ae19bc92fe24f0a0dd8c15ebe4",
       "stateHash": "a64ffb8b01fdaecee74c35b40986e395a61ad7d827663355205833dae15e212c",
       "controllerStateHash": "00a6ced31951820c26daaac72e7963442670d2190f6d24f5a514dc006aba2e40",
-      "seconds": 172.619,
+      "seconds": 144.745,
       "payments": {
         "BuildingUpgrade": 12000,
         "CapitalDemandBudget": 3161112,
@@ -2131,6 +2139,7 @@
     },
     {
       "case": "C-101-6000-fast",
+      "commit": "7dbe7ec2ee8d64d688bd841970ac0d4676ed9c38",
       "profile": "real-economy-v1-15",
       "profileSha256": "afe824c6507d83242dbdd3e3dedead33bd2d5e7a4fdce2eac6a656bbf5f4ccb8",
       "projection": "db867a08a269118c5ab045249d1c811c7c0ef500e29991417995b11d95d07b70",
@@ -2141,7 +2150,7 @@
       "configHash": "cb2a8c730b44ec1df7a39364368309aec79b1ec07567b7d7ef736cdd01449d5f",
       "stateHash": "6df91bbab32fae3a5d23de5c94069888e2801bd42b305bc831e5ab6f6ab3d46e",
       "controllerStateHash": "16618b1159a8692ae8b4dfb9e96d7bf2b536262d7704044fa66de2a6bf2a5990",
-      "seconds": 134.143,
+      "seconds": 140.749,
       "payments": {
         "BuildingUpgrade": 24000,
         "CapitalDemandBudget": 3096146,
@@ -2366,6 +2375,7 @@
   "modes": [
     {
       "case": "C-42-300-fast",
+      "commit": "7dbe7ec2ee8d64d688bd841970ac0d4676ed9c38",
       "profile": "real-economy-v1-15",
       "profileSha256": "afe824c6507d83242dbdd3e3dedead33bd2d5e7a4fdce2eac6a656bbf5f4ccb8",
       "projection": "db867a08a269118c5ab045249d1c811c7c0ef500e29991417995b11d95d07b70",
@@ -2376,7 +2386,7 @@
       "configHash": "26499aa98e0defadfb0d5f99049933e4a34848a4e81d23614120fa35e845342f",
       "stateHash": "b166fdc86222169d4874fba6e521962e520e8c3a544564c87f74118eb968db0e",
       "controllerStateHash": "2ebecfbc6e3d9def742fce61e7434a02961f2f349724a4f63dc54a602f789613",
-      "seconds": 20.398,
+      "seconds": 13.329,
       "payments": {
         "CapitalDemandBudget": 184162,
         "CapitalDemandRetired": 34122,
@@ -2453,6 +2463,7 @@
     },
     {
       "case": "C-42-300-scientific",
+      "commit": "7dbe7ec2ee8d64d688bd841970ac0d4676ed9c38",
       "profile": "real-economy-v1-15",
       "profileSha256": "afe824c6507d83242dbdd3e3dedead33bd2d5e7a4fdce2eac6a656bbf5f4ccb8",
       "projection": "db867a08a269118c5ab045249d1c811c7c0ef500e29991417995b11d95d07b70",
@@ -2463,7 +2474,7 @@
       "configHash": "26499aa98e0defadfb0d5f99049933e4a34848a4e81d23614120fa35e845342f",
       "stateHash": "b166fdc86222169d4874fba6e521962e520e8c3a544564c87f74118eb968db0e",
       "controllerStateHash": "2ebecfbc6e3d9def742fce61e7434a02961f2f349724a4f63dc54a602f789613",
-      "seconds": 21.854,
+      "seconds": 11.866,
       "payments": {
         "CapitalDemandBudget": 184162,
         "CapitalDemandRetired": 34122,

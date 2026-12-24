@@ -158,7 +158,7 @@ def collect(folder,tables):
                       ('durables',durable),('refusals',x['misses']),('goods',x['goods']),('sectors',x['sectors']+x['privateJobs'])]:
         if tables is not None:
             tables[name].extend(dict(case=key,**r) for r in rows)
-    info=dict(case=folder.name,profile=manifest['economyProfileId'],profileSha256=cost['profile'],
+    info=dict(case=folder.name,commit=manifest['commit'],profile=manifest['economyProfileId'],profileSha256=cost['profile'],
         projection=settings['economy']['vNext']['projectionPayloadSha256'],seed=int(seed),ticks=s['tick'],mode=mode,
         runtime=manifest['runtimeVersion'],configHash=manifest['configHash'],stateHash=s['stateHash'],
         controllerStateHash=s['controllerStateHash'],seconds=cost['seconds'],payments=dict(sorted(flows.items())),
@@ -187,6 +187,8 @@ def main(root):
     assert pairs[0][0]==pairs[1][0] and all(pairs[0][1][k]==pairs[1][1][k] for k in ['stateHash','controllerStateHash'])
     base=root/'C-42-6000-fast'
     cost=load(base/'cost.json')
+    for info in meta+[p[1] for p in pairs]:
+        assert info['commit']==meta[0]['commit'] and load(root/info['case']/'cost.json')['dlls']==cost['dlls']
     save('protocol.json',dict(assemblies=cost['dlls'],controllers=load(base/'controllers.json'),runs=meta,modes=[p[1] for p in pairs]))
     means=[]
     for arm in 'ABC':
