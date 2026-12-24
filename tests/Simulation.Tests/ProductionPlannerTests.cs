@@ -84,6 +84,26 @@ public sealed class ProductionPlannerTests
     }
 
     [Fact]
+    public void KitIntentIsPublicAndSurvivesOnlyWhileParticipating()
+    {
+        var s=new GameSession(new(IntegratedSupplyTests.Prepared()));
+        var order=PlayerDesk.Read(s.Engine,new(4)).Retail!.Kit!;
+        var enter=PlayerDesk.JoinKit(order.Id);
+        Do(s,enter with {ItemId="bread"},4,false);
+        Do(s,enter with {ItemId="drive"},4);
+        var person=PlayerDesk.Read(s.Engine,new(8)).Retail!.Kit!;
+        var business=s.Engine.ObserveController(new(8),true).Retail!.Kit!;
+        Assert.Equal(new KitIntent(4,"drive"),Assert.Single(person.Intentions));
+        Assert.Equal(person.Intentions.ToArray(),business.Intentions.ToArray());
+        Assert.All(person.Delivered,d=>Assert.Equal(0,d.Quantity));
+        var loaded=Resume(s);
+        Assert.Equal(person.Intentions.ToArray(),PlayerDesk.Read(loaded.Engine,new(8)).Retail!.Kit!.Intentions.ToArray());
+        Do(s,PlayerDesk.JoinKit(order.Id,true),4);
+        Assert.True(PlayerDesk.Read(s.Engine,new(8)).Retail!.Kit!.Intentions.IsDefaultOrEmpty);
+        Replay(s);
+    }
+
+    [Fact]
     public void DistributionPlannerCanReturnWithPaidInputs()
     {
         var d=IntegratedSupplyTests.Prepared();
