@@ -40,20 +40,38 @@ public sealed partial class SimulationEngine
     private static CargoAction? Drop(RouteRun r,string item)=>r.Plan.Stops.Skip(r.Stop+1)
         .SelectMany(s=>s.Actions).FirstOrDefault(t=>!t.Load&&t.Item==item);
 
-    private long Pipeline(RouteRun r,Inventory dest,string item)
+    private long Pipeline(RouteRun r,Inventory dest,string item,bool estimated)
     {
-        long incoming=IncomingIngredient(dest.Id,item);
+        // EstimateSupply уже включает очередь Freight, переносы, договоры и услуги.
+        long incoming=estimated?0:IncomingIngredient(dest.Id,item);
         foreach(var t in _transfers.Values)
-            if(t.ItemId==item&&t.Destination==dest.Id&&!_counters.ContainsKey(t.Source)&&
-                t.Source!=_importPickups.GetValueOrDefault(r.Owner).Value)incoming+=t.Remaining;
+        {
+            if(t.ItemId!=item||t.Destination!=dest.Id||t.Kind=="Delivery")continue;
+            bool paid=_counters.ContainsKey(t.Source)||t.Source==_importPickups.GetValueOrDefault(r.Owner).Value;
+            if(estimated && paid)incoming-=t.Remaining;
+            if(!estimated && !paid)incoming+=t.Remaining;
+        }
         foreach(var other in _runs.Values)
             if(other.Owner==r.Owner && other.Vehicle!=r.Vehicle &&
                 other.Plan.Stops.Skip(other.Stop).Any(s=>s.Actions.Any(a=>!a.Load&&a.Inventory==dest.Id&&a.Item==item)))
-                incoming+=VehicleCargo(_vehicles[other.Vehicle]).Count(item);
+            {
+                var body=VehicleCargo(_vehicles[other.Vehicle]);
+                long loaded=body.Count(item);
+                incoming+=loaded;
+                if(loaded>0||other.Started==0||other.Paused||other.Finishing||other.Homing)continue;
+                // Один первичный выезд. Два уже начатых рейса уступают по номеру машины.
+                if(r.Started!=0 && r.Vehicle<other.Vehicle)continue;
+                var planned=other.Plan.Stops.Skip(other.Stop).SelectMany((s,i)=>s.Actions.Skip(i==0?other.Operation:0))
+                    .FirstOrDefault(a=>a.Load && a.Item==item && a.Purchase!=null);
+                if(planned!=null)incoming+=Math.Min(planned.Units==0?long.MaxValue:planned.Units,body.Capacity/_items[item].UnitVolume);
+            }
         incoming+=_waiting.Values.Where(x=>x.Buyer==r.Owner&&x.Item==item).Sum(x=>x.Remaining);
         if(_importPickups.TryGetValue(r.Owner,out var port))incoming+=_economy.Inventories[port.Value].Count(item);
+        if(estimated)return incoming;
+        foreach(var d in _deliveryContracts)
+            if(d.ClosedTick==null && d.DestinationInventory?.Value==dest.Id && d.ItemId==item)incoming+=d.RemainingQuantity;
         foreach(var o in _serviceOrders.Values)
-            if(o.Active&&o.Quote.Terms.Destination.Value==dest.Id&&o.Quote.Terms.ItemId==item)
+            if(o.Active&&o.Quote.Terms.ContractId==0 && o.Quote.Terms.Destination.Value==dest.Id&&o.Quote.Terms.ItemId==item)
                 incoming+=SourceRemaining(o)+(_serviceRuns.GetValueOrDefault(o.Id)?.Cargo??0);
         return incoming;
     }
@@ -87,10 +105,11 @@ public sealed partial class SimulationEngine
         var dest=_economy.Inventories[target.Inventory];
         if(!PermittedStop(r.Owner,target))return (0,"IncompatibleRecipe");
         long unit=_items[item].UnitVolume;
-        long other=Pipeline(r,dest,item)+cargo.Count(item);
+        var plant=_enterprises.Values.FirstOrDefault(e=>e.Input==dest.Id);
+        bool auto=plant!=null && ProductionUses(plant,item) && p.Target==null && ContinuousSupply!=null;
+        long other=Pipeline(r,dest,item,auto)+cargo.Count(item);
         long held=dest.Free(item)+other;
         long space=ProductionInputRoom(dest.Id,item,Math.Max(0,dest.Capacity-dest.Occupied(_items)-dest.Incoming));
-        var plant=_enterprises.Values.FirstOrDefault(e=>e.Input==dest.Id);
         if(plant!=null && ProductionUses(plant,item))
         {
             var output=_economy.Inventories[plant.Output];
@@ -102,7 +121,7 @@ public sealed partial class SimulationEngine
                 long travel=Math.Max(1,Manhattan(StopCell(a),dest.Position)*2);
                 var estimate=EstimateSupply(plant,item,r.Plan.Dispatch?.StockBatches??0,travel,rules);
                 if(!estimate.Reorder)return (0,"TargetReached");
-                quantity=Math.Min(quantity,estimate.Deficit-Math.Max(0,other-IncomingIngredient(dest.Id,item)));
+                quantity=Math.Min(quantity,estimate.Deficit-other);
             }
         }
         if(p.Target is {} stock)
@@ -117,14 +136,34 @@ public sealed partial class SimulationEngine
         if(quantity<minimum)return (0,"TargetReached");
         long floor=Math.Max(p.Reserve,ProductionReserve(r.Owner));
         var l=VehicleLogistics(r.Vehicle)!;
-        long trip=1+Manhattan(cargo.Position,StopCell(a))+Manhattan(StopCell(a),dest.Position);
-        long wage=Math.Max(1,CrewCost(l.Group,1));
-        long available=_economy.Accounts[_actors[r.Owner].Account].Available-floor;
-        quantity=Math.Min(quantity,Math.Max(0,available-trip*wage)/price);
-        if(quantity<minimum)return (0,"NoMoney");
         var source=LoadSource(a);
-        quantity=source.Fits(item,quantity,unit,Math.Min(room,space-cargo.Count(item)*unit));
+        long capacity=Math.Min(room,space-cargo.Shipment(item,cargo.Count(item),unit));
+        quantity=source.Fits(item,quantity,unit,capacity);
         if(quantity<minimum)return (0,"NoDestinationSpace");
+        long available=_economy.Accounts[_actors[r.Owner].Account].Available-floor;
+        long wage=Math.Max(1,CrewCost(l.Group,1));
+        if(available<minimum*price+wage)return (0,"NoMoney");
+        // Смета кратчайших плеч. Фактические начисления остаются у движения и бригады.
+        if(r.Started==0 || cargo.Position==source.Position)
+        {
+            var model=Model(_vehicles[r.Vehicle].ModelId);
+            var approach=ServicePath(cargo.Position,source.Position,r.Vehicle);
+            var loaded=ServicePath(source.Position,dest.Position,r.Vehicle);
+            long road=PathRoadUnits(approach,model.Id)+PathRoadUnits(loaded,model.Id);
+            long ticks=PathTicks(approach,model)+PathTicks(loaded,model);
+            available-=ticks*wage+(road+RoadAccrualScale-1)/RoadAccrualScale;
+            long handling=MinimumFreightHandling(l);
+            long low=0,high=quantity;
+            while(low<high)
+            {
+                long n=(low+high+1)/2;
+                long work=(source.Shipment(item,n,unit)+handling-1)/handling;
+                if(n*price+2*work*wage<=available)low=n;
+                else high=n-1;
+            }
+            quantity=source.Fits(item,low,unit,capacity);
+            if(quantity<minimum)return (0,"NoMoney");
+        }
         return (quantity,"Ready");
     }
 
@@ -152,11 +191,11 @@ public sealed partial class SimulationEngine
         else
         {
             var tx=_economy.Begin(Tick);
-            tx.MoveStock(source.Id,dest.Id,a.Item,limit);
+            tx.MoveStock(source.Id,dest.Id,a.Item,limit,retainRemainder:_counters.ContainsKey(source.Id));
             tx.Commit();
             RecordCollection(source.Id,a.Item,limit);
         }
-        Emit(a.Load?"RouteLoaded":"RouteUnloaded",r.Owner,r.Id,a.Item,limit,reason:(a.Load?source.Id:dest.Id).ToString());
+        Emit(a.Load?"RouteLoaded":"RouteUnloaded",r.Owner,r.Id,a.Item,limit,reason:a.Purchase!=null?"Purchased":(a.Load?source.Id:dest.Id).ToString());
         if(!a.Load)
         {
             ObserveUnload(r,dest.Id,a.Item,limit);

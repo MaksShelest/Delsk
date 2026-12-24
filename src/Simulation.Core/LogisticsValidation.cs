@@ -50,10 +50,13 @@ public sealed partial class SimulationEngine
                 throw new InvalidOperationException("Freight does not match its committed queue job");
             var d=t.ContractId==0?null:_deliveryContracts.SingleOrDefault(d=>d.Id==t.ContractId && d.Supplier.Value==l.Owner);
             if(!trips.Add(t.Id)||t.Id<1000 || !_items.TryGetValue(t.ItemId,out var item) || t.Quantity<=0 ||
-                t.Quantity>l.CargoCapacity/item.UnitVolume || t.PreparedTick<1 || t.PreparedTick>Tick || t.LoadTick<t.PreparedTick || t.ArrivalTick<t.LoadTick || t.EndTick<t.ArrivalTick ||
+                (f.GroupVolume==0 ? t.Quantity>l.CargoCapacity/item.UnitVolume :
+                    SupplyProfile==null || t.ContractId!=0 || f.GroupVolume<SupplyRules.PackedVolume(t.Quantity,item.UnitVolume) ||
+                    f.GroupVolume>l.CargoCapacity || f.GroupVolume>checked(t.Quantity*item.UnitVolume) ||
+                    f.Loaded!=0&&f.Loaded!=t.Quantity || f.Received!=0&&f.Received!=t.Quantity || f.Returned!=0 || f.Cancelled!=0) || t.PreparedTick<1 || t.PreparedTick>Tick || t.LoadTick<t.PreparedTick || t.ArrivalTick<t.LoadTick || t.EndTick<t.ArrivalTick ||
                 t.StockHold!=$"logistics-stock:{t.Id}" || t.ReturnHold!=$"logistics-return:{t.Id}" || t.WageHold!=$"logistics-wage:{t.Id}" ||
                 f.Loaded<0 || f.Received<0 || f.Returned<0 || f.Cancelled<0 || checked(f.Loaded+f.Cancelled)>t.Quantity || f.Cargo<0 ||
-                f.WorkRemainder<0 || f.WorkRemainder>=item.UnitVolume || f.LastWorkedTick<0 || f.LastWorkedTick>Tick || f.StageStartedTick<t.PreparedTick || f.StageStartedTick>Tick ||
+                f.WorkRemainder<0 || f.WorkRemainder>=(f.GroupVolume>0?f.GroupVolume:item.UnitVolume) || f.LastWorkedTick<0 || f.LastWorkedTick>Tick || f.StageStartedTick<t.PreparedTick || f.StageStartedTick>Tick ||
                 t.CommittedWageMinor<=0 || t.CommittedWageMinor!=l.Group.Wage || t.WagesPaidMinor<0 || t.WagesPaidMinor>t.WageBudgetMinor ||
                 t.State is not ("FetchingEmpty" or "Loading" or "Outbound" or "ReturningInput" or "Unloading" or "ReturningEmpty" or "ReturningCargo" or "UnloadingReturn" or "Finishing") ||
                 !_economy.Inventories.TryGetValue(f.GoodsSource.Value,out var source) || source.Owner!=l.Owner ||
@@ -78,7 +81,7 @@ public sealed partial class SimulationEngine
             var expected=t.State switch {"FetchingEmpty"=>f.ToSource,"Loading"=>f.ToSource,"Outbound" or "ReturningInput" or "Unloading"=>f.ToDestination,
                 "ReturningCargo"=>f.ToGoodsSource,_=>t.Path};
             if(!t.Path.SequenceEqual(expected) || t.Path.Any(c=>!_map.Walkable(c)) || t.State=="UnloadingReturn" && t.Position!=pickup)throw new InvalidOperationException("Freight path mismatch");
-            long volume=checked(t.Quantity*item.UnitVolume),handling=checked((volume-1)/(MinimumFreightHandling(l))+1);
+            long volume=f.GroupVolume>0?f.GroupVolume:checked(t.Quantity*item.UnitVolume),handling=checked((volume-1)/(MinimumFreightHandling(l))+1);
             // Фаза мира уже другая. Заново сверяем доступ и дороги перед проверкой каждого рейса.
             var routes = UsesAcceleratedMovement && Roads is not null && l.VehicleId != 0 && _vehicles.ContainsKey(l.VehicleId)
                 ? ValidatedRoutes(l.VehicleId) : null;
@@ -104,13 +107,16 @@ public sealed partial class SimulationEngine
                 EventsOfType("LogisticsWagesPaid",t.Id).Sum(e=>e.AmountMinor)!=t.WagesPaidMinor)
                 throw new InvalidOperationException("Freight history mismatch");
             CheckFreightHold(source.Reservations,t.StockHold,t.ItemId,FreightRemainingSource(t));
+            if(f.GroupVolume>0 && f.Received==0 &&
+                (f.Loaded==0?source:cargo).Shipment(t.ItemId,t.Quantity,item.UnitVolume,f.Loaded==0?t.StockHold:t.CargoHold)!=f.GroupVolume)
+                throw new InvalidOperationException("Freight package volume mismatch");
             CheckFreightHold(cargo.Reservations,t.CargoHold,t.ItemId,f.Cargo);
             if(cargo.Count(t.ItemId)!=f.Cargo || cargo.Stock.Count!=(f.Cargo>0?1:0) || cargo.CapacityHolds.Count!=0 ||
-                source.CapacityHolds.GetValueOrDefault(t.ReturnHold)!=checked(f.Cargo*item.UnitVolume) ||
+                source.CapacityHolds.GetValueOrDefault(t.ReturnHold)!=(f.GroupVolume==0?checked(f.Cargo*item.UnitVolume):0) ||
                 _economy.Accounts[_actors[l.Owner].Account].Holds.GetValueOrDefault(t.WageHold)!=checked(t.WageBudgetMinor-t.WagesPaidMinor))
                 throw new InvalidOperationException("Freight inventory or payroll mismatch");
             if(t.ContractId==0 && _economy.Inventories[f.Destination.Value].CapacityHolds.GetValueOrDefault(t.DestinationHold)!=
-                checked((t.Quantity-f.Received-f.Cancelled)*item.UnitVolume))throw new InvalidOperationException("Freight destination hold mismatch");
+                (f.GroupVolume>0 && f.Received==0?f.GroupVolume:checked((t.Quantity-f.Received-f.Cancelled)*item.UnitVolume)))throw new InvalidOperationException("Freight destination hold mismatch");
         }
     }
     private void ValidateFreightPath(System.Collections.Immutable.ImmutableArray<Cell> path,Cell from,Cell to)
@@ -133,8 +139,8 @@ public sealed partial class SimulationEngine
         {
             var t=l.Trip!;var f=t.Freight!;long volume=_items[t.ItemId].UnitVolume,remaining=FreightRemainingSource(t);
             if(remaining>0)stock.Add((f.GoodsSource.Value,t.StockHold),new(t.ItemId,remaining));
-            if(f.Cargo>0){stock.Add((l.Cargo,t.CargoHold),new(t.ItemId,f.Cargo));capacity.Add((f.GoodsSource.Value,t.ReturnHold),checked(f.Cargo*volume));}
-            if(t.ContractId==0 && t.Quantity>f.Received+f.Cancelled)capacity.Add((f.Destination.Value,t.DestinationHold),checked((t.Quantity-f.Received-f.Cancelled)*volume));
+            if(f.Cargo>0){stock.Add((l.Cargo,t.CargoHold),new(t.ItemId,f.Cargo));if(f.GroupVolume==0)capacity.Add((f.GoodsSource.Value,t.ReturnHold),checked(f.Cargo*volume));}
+            if(t.ContractId==0 && t.Quantity>f.Received+f.Cancelled)capacity.Add((f.Destination.Value,t.DestinationHold),f.GroupVolume>0?f.GroupVolume:checked((t.Quantity-f.Received-f.Cancelled)*volume));
             if(t.WageBudgetMinor>t.WagesPaidMinor)money.Add((_actors[l.Owner].Account,t.WageHold),t.WageBudgetMinor-t.WagesPaidMinor);
         }
     }

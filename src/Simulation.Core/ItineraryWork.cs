@@ -49,7 +49,7 @@ public sealed partial class SimulationEngine
             {
                 var store=_economy.Inventories[unloading.Inventory];
                 var free=ProductionInputRoom(store.Id,item,Math.Max(0,store.Capacity-store.Incoming-store.Occupied(_items)));
-                long space=origin.Fits(item,amount,unit,free)-cargo.Count(item);
+                long space=origin.Fits(item,amount,unit,free-cargo.Shipment(item,cargo.Count(item),unit));
                 if(_enterprises.Values.FirstOrDefault(e=>e.Input==store.Id) is {} plant && r.Plan.Dispatch is {} policy)
                 {
                     long batch=UnitsFor(plant.Definition.Id).Where(u=>u.Enabled)
@@ -223,7 +223,13 @@ public sealed partial class SimulationEngine
             return RouteMove(r,vehicle,home)?EndTrip(r,l):r with {State="ReturningHome"};
         }
         long unit = _items[action.Item].UnitVolume;
-        if (action.Purchase==null && !PermittedStop(r.Owner,action)) return Blocked(r,"NotAvailable");
+        if (action.Purchase==null && !PermittedStop(r.Owner,action))
+        {
+            // Адрес уже оплаченного входящего груза сохраняется после смены рецепта.
+            // Чужое помещение или демонтируемый объект по-прежнему недоступны.
+            if(SupplyProfile==null || action.Load || cargo.Free(action.Item)==0 ||
+                !PermittedStop(r.Owner,action,l,r.Plan))return Blocked(r,"NotAvailable");
+        }
         if (cargo.Reservations.Count > 0) return r with { State = "SalePending" };
         if (r.State == "SalePending")
         {

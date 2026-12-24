@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Text.Json.Serialization;
 
 namespace Simulation.Core;
 
@@ -98,7 +97,11 @@ public sealed partial class SimulationEngine
     private void RestoreWholesale(WholesaleOrder[]? orders)
     {
         if((orders==null)!=(SupplyProfile==null))throw new CheckpointException("InvalidWholesaleProfile");
-        foreach(var w in orders??[])
+        if(orders==null)return;
+        var postings=Ledger().Where(x=>x.Reason=="WholesalePayment")
+            .GroupBy(x=>(x.Tick,x.DebitAccount.Value,x.CreditAccount.Value,x.AmountMinor))
+            .ToDictionary(g=>g.Key,g=>g.Count());
+        foreach(var w in orders)
         {
             var offer=EventsOfType("WholesaleOffered",w.Id).SingleOrDefault();
             var sales=EventsOfType("WholesaleSale",w.Id);
@@ -106,7 +109,8 @@ public sealed partial class SimulationEngine
                 !_buildings.TryGetValue(w.Plant,out var plant)||plant.Owner!=w.Seller||plant.Position!=w.Position||
                 plant.Output==null||w.Price<=0||w.Minimum<1||w.Limit<w.Minimum||w.Start<1||w.Start>Tick||
                 w.End<=w.Start||w.End-w.Start>SupplyProfile!.MaxTerm||w.History.IsDefault||w.Remaining<0||
-                offer?.CommandId is not {} cid||_seenCommands[cid].Action is not {Wholesale:{} terms} a||
+                offer?.CommandId is not {} cid||!_seenCommands.TryGetValue(cid,out var command)||
+                command.ActorId.Value!=w.Seller||command.Action is not {Kind:ActionKind.OfferWholesale,Wholesale:{} terms} a||
                 terms.Buyer!=w.Buyer||terms.Duration!=w.End-w.Start||terms.Minimum!=w.Minimum||offer.Tick!=w.Start||
                 a.ItemId!=w.Item||a.Building.Value!=w.Plant||a.UnitPriceMinor!=w.Price||a.Quantity!=w.Limit||
                 w.History.Length!=sales.Count||w.Limit-w.Remaining!=w.History.Sum(h=>h.Units)||
@@ -117,8 +121,18 @@ public sealed partial class SimulationEngine
                     EventsOfType("WholesaleAccepted",w.Id).Count>0?"Active":"Offered")||
                 w.Status is "Active" or "Offered" && Tick>=w.End)
                 throw new CheckpointException("InvalidWholesaleOrder");
+            foreach(var (pick,sale) in w.History.Zip(sales))
+            {
+                var key=(pick.Tick,_actors[w.Buyer].Account,_actors[w.Seller].Account,sale.AmountMinor);
+                if(!postings.TryGetValue(key,out var count)||count<=0||pick.Tick<w.Start||
+                    sale.ActorId?.Value!=w.Seller||sale.ReasonCode!=w.Buyer.ToString()||
+                    (pick.Vehicle==0 ? sale.CommandId==null :
+                        sale.CommandId!=null||!_vehicles.TryGetValue(pick.Vehicle,out var truck)||truck.Owner.Value!=w.Buyer))
+                    throw new CheckpointException("InvalidWholesalePayment");
+                postings[key]=count-1;
+            }
             _wholesale.Add(w.Id,w);
         }
-        if(_wholesale.Count!=EventsOfType("WholesaleOffered").Count)throw new CheckpointException("MissingWholesale");
+        if(postings.Values.Any(n=>n!=0)||_wholesale.Count!=EventsOfType("WholesaleOffered").Count)throw new CheckpointException("MissingWholesale");
     }
 }

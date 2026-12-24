@@ -44,7 +44,7 @@ internal sealed partial class Inventory
     // не возвращает тару. При продаже из тесного склада остаток можно оставить
     // в той же коробке. Принудительная распаковка всегда требует полного места.
     internal void TakeBoxes(string item,long quantity,string hold,Inventory? target,string? reserve,
-        IReadOnlyDictionary<string,ItemDefinition> items)
+        IReadOnlyDictionary<string,ItemDefinition> items,bool retainRemainder=false)
     {
         if(Boxes==null)return;
         foreach(var box in Boxes.Where(b=>b.Item==item && b.Hold==hold).ToArray())
@@ -54,7 +54,7 @@ internal sealed partial class Inventory
             if(box.Units>quantity)
             {
                 Boxes.RemoveAt(index);
-                if(Occupied(items)+Incoming>Capacity)
+                if(retainRemainder || Occupied(items)+Incoming>Capacity)
                 {
                     if(reserve!=null)throw new RuleViolation("NoCapacity");
                     Boxes.Insert(index,box with {Units=box.Units-quantity});

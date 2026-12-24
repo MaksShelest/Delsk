@@ -116,3 +116,9 @@ CancelMunicipalShift,AtLocation,Own active municipal shift at town hall entry be
 AcceptKit,Remote,Funded open industrial kit and actor not yet a member,src/Simulation.Hosting/ContextActions.cs,Shared Core gate and no automatic V9 route,NotAvailable,Ordinary UI/form/input
 DeliverKit,AtLocation,Member delivering free personal goods at terminal before expiry,src/Simulation.Hosting/ContextActions.cs,Shared Core gate and no automatic V9 route,NoStock or NotAvailable or InvalidQuantity,Ordinary UI/form/input
 CancelKit,Remote,Own membership of open industrial kit,src/Simulation.Hosting/ContextActions.cs,Shared Core gate and no automatic V9 route,NotAvailable,Ordinary UI/form/input
+PackGoods,Remote,Own compatible loose stock and boxes or space to open whole groups,src/Client.Godot/SupplyPanel.cs,Shared supply gate and owner order,NoLooseStock or NoPackedStock or NoCapacity,Ordinary UI/form/input
+OfferWholesale,Remote,Own plant and explicit buyer and valid item terms,src/Client.Godot/SupplyPanel.cs,Shared supply gate and owner order,InvalidWholesale,Ordinary UI/form/input
+AcceptWholesale,Remote,Named buyer of a live proposal,src/Client.Godot/SupplyPanel.cs,Shared supply gate and owner order,NotAvailable,Ordinary UI/form/input
+EndWholesale,Remote,Party to a live framework or proposal,src/Client.Godot/SupplyPanel.cs,Shared supply gate and owner order,NotAvailable,Ordinary UI/form/input
+CollectWholesale,AtLocation,Named buyer at output with funds space and available lot,src/Client.Godot/SupplyPanel.cs,Shared supply gate and owner order,LotUnavailable or NotAtLocation or NoCapacity,Ordinary UI/form/input
+FinishItinerary,Remote,Vehicle owner with a current itinerary,src/Client.Godot/TruckPlanner.cs,Shared supply gate and owner order,NotAvailable,Ordinary UI/form/input

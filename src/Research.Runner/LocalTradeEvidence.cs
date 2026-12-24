@@ -48,6 +48,9 @@ internal sealed class LocalTradeEvidence
                     if (contract.Buyer is { } buyer)
                         Record(engine, world, e, contract.Supplier, buyer);
                     break;
+                case "WholesaleSale":
+                    Record(engine,world,e,e.ActorId!.Value,new(long.Parse(e.ReasonCode)));
+                    break;
                 case "ShopPurchase":
                     var shop = world.Buildings.Single(b => b.Id.Value == long.Parse(e.ReasonCode));
                     Record(engine,world,e,shop.OwnerId,e.ActorId!.Value);

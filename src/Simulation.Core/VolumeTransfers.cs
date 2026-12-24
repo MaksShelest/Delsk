@@ -48,6 +48,11 @@ public sealed partial class SimulationEngine
         var tx = _economy.Begin(Tick);
         if (packed>0) tx.ReleaseStock(source,Parcel(contract));
         if (kind is not ("Pickup" or "Overflow")) tx.ReserveStock(source, operation.StockHold, item, quantity);
+        // Полки выдачи делят лимит лавки. Вскрытие при частичном резерве
+        // не может занять уже проданное другому покупателю место.
+        if(SupplyProfile!=null && kind=="Stock" && _counters.TryGetValue(source,out var counter) &&
+            tx.InventoryChanges[source].Occupied(_items)-_economy.Inventories[source].Occupied(_items)>
+            PickupSpace(_buildings[counter.Shop],counter.Buyer,out _))throw new RuleViolation("PickupFull");
         if (destination != 0 && kind != "Delivery")
         {
             long size=kind=="Stock"?tx.InventoryChanges[source].Shipment(item,quantity,_items[item].UnitVolume,operation.StockHold)

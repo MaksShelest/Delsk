@@ -335,28 +335,29 @@ internal sealed partial class EconomyTransaction
         CheckSpace(inv, volume);
         inv.Stock[item] = checked(inv.Count(item) + quantity);
     }
-    public void RemoveFreeStock(long id, string item, long quantity, Inventory? target=null)
+    public void RemoveFreeStock(long id, string item, long quantity, Inventory? target=null,bool retainRemainder=false)
     {
         _ = Volume(item, quantity); var inv = Inventory(id);
         if (inv.Free(item) < quantity) throw new RuleViolation("NoStock");
         inv.Stock[item] = checked(inv.Count(item) - quantity);
         if (inv.Stock[item] == 0) inv.Stock.Remove(item);
-        inv.TakeBoxes(item,quantity,"",target,null,_items);
+        inv.TakeBoxes(item,quantity,"",target,null,_items,retainRemainder);
     }
-    public void MoveStock(long source, long destination, string item, long quantity)
+    public void MoveStock(long source, long destination, string item, long quantity,bool retainRemainder=false)
     {
         if (source == destination) throw new RuleViolation("SameInventory");
         var dest=Inventory(destination);
-        RemoveFreeStock(source,item,quantity,dest);
+        RemoveFreeStock(source,item,quantity,dest,retainRemainder);
         dest.Stock[item]=checked(dest.Count(item)+quantity);
         CheckSpace(dest,0);
     }
-    public void ReserveStock(long id, string reservation, string item, long quantity)
+    public void ReserveStock(long id, string reservation, string item, long quantity,bool looseOnly=false)
     {
         _ = Volume(item, quantity); var inv = Inventory(id);
         if (inv.Reservations.ContainsKey(reservation)) throw new RuleViolation("DuplicateReservation");
         if (inv.Free(item) < quantity) throw new RuleViolation("NoStock");
-        inv.TakeBoxes(item,quantity,"",null,reservation,_items);
+        if(looseOnly && inv.Free(item)-inv.Packed(item,"")<quantity)throw new RuleViolation("UnpackFirst");
+        if(!looseOnly)inv.TakeBoxes(item,quantity,"",null,reservation,_items);
         inv.Reservations.Add(reservation, new(item, quantity));
     }
     public void ConsumeReserved(long id, string reservation, long quantity,Inventory? target=null)

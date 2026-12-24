@@ -76,6 +76,9 @@ Delsk — одиночная 3D-игра с видом сверху и общи�
 
 ## Подсистемы
 
+В [E6.7.11](research/e6-7-11/README.md) для профиля `real-economy-v1-15-supply` используйте `SupplyEconomy`, `Wholesale`, `RoutePurchasing`, `PlantWear` и `Packaging`. Планшет и транспорт используют те же команды, что и контроллер. Результаты симуляций и [план для E6.7.12](research/e6-7-11/RESULTS.md#для-e6712) разделяют назначенные владельцем операции и стратегию V9.
+
+
 | Подсистема | Где смотреть |
 | --- | --- |
 | Тик, команды, бухгалтерия | [SimulationEngine.cs](../src/Simulation.Core/SimulationEngine.cs), [Economy.cs](../src/Simulation.Core/Economy.cs) |

@@ -10,9 +10,9 @@ from check_research_674 import serve
 from research_lab_launch import prepare
 
 
-def exercise(page, root, trade=False):
+def exercise(page, root, trade=False, supply=False):
     expect(page.locator('#city-profile')).to_have_value('real-economy-v1-14')
-    page.select_option('#city-profile','real-economy-v1-15-trade' if trade else 'real-economy-v1-15')
+    page.select_option('#city-profile','real-economy-v1-15-supply' if supply else 'real-economy-v1-15-trade' if trade else 'real-economy-v1-15')
     expect(page.locator('#launch-actual')).to_contain_text('подряд')
     if trade:
         # В маленьком городе общий лимит может быть меньше неделимого комплекта.
@@ -46,7 +46,9 @@ def exercise(page, root, trade=False):
     page.set_input_files('#city-import',path)
     expect(page.locator('#city-import-status')).to_contain_text('Загружен')
     assert page.evaluate('buildCityPlan()')==plan
-    page.click('#start-city')
+    with page.expect_response('**/api/queue',timeout=120000) as queued:
+        page.click('#start-city')
+    assert queued.value.ok,queued.value.text()[:1400]
     page.wait_for_function("()=>page==='detail'&&currentSeries()?.jobs.every(j=>['succeeded','failed'].includes(j.status))",timeout=120000)
     jobs=page.evaluate('currentSeries().jobs')
     assert len(jobs)==1 and jobs[0]['status']=='succeeded',str(jobs)[:1400]
@@ -65,6 +67,10 @@ def exercise(page, root, trade=False):
         model=json.loads(z.read('city-economy.json'))
         assert model['settings']['profile']==plan['economy'] and model['income']['paidTicks']>0
         assert model['settings']['profileVersion']=='1.15'
+        if supply:
+            assert profile['world']['rules']['industry']['supply']['serviceTicks']==500
+            assert 'WholesaleSale' in {row['kind'] for row in model['experiment']['commerce']['supply']}
+            assert any(name.endswith('city-supply.csv') for name in z.namelist())
         if trade:
             assert policy['institutions']['socialShare']==60
             assert 'Оплаченный товарооборот' in z.read('report.md').decode()
@@ -82,6 +88,7 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--chromium',default='/usr/bin/chromium')
     parser.add_argument('--trade',action='store_true')
+    parser.add_argument('--supply',action='store_true')
     args=parser.parse_args()
     with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         root=Path(work)
@@ -92,6 +99,6 @@ if __name__=='__main__':
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.set_default_timeout(16000)
         with serve(root,page):
-            exercise(page,root,args.trade)
+            exercise(page,root,args.trade or args.supply,args.supply)
         browser.close()
         assert not errors,errors

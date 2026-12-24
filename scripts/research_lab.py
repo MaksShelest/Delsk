@@ -477,7 +477,7 @@ def expand(plan, workspace):
                     (('horizonPeriods',8),('confidencePercent',95)))):
             raise ValueError('Проверьте параметры прогноза V9')
         if {'V6','V7','V8','V9'}.intersection((c.get('generations') or {}).values()):
-            if options is None or not custom_city and e.get('id') not in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15','real-economy-v1-15-trade'):
+            if options is None or not custom_city and e.get('id') not in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15','real-economy-v1-15-trade','real-economy-v1-15-supply'):
                 raise ValueError('Для V6–V9 выберите экономику 1.10–1.15')
             options['commerceVersion']=1
             c['commerce']=dict(direct=controls.get('direct',True),preorders=controls.get('preorders',True))

@@ -7,7 +7,7 @@ from research_trading import Receipts, market_summary, trading_tables
 
 CHANNEL = {'CapitalSaleSettled': 'capitalSales', 'ProvincialOutputPurchased': 'regional',
            'DurablePurchase':'residents', 'ResidentPurchase': 'residents', 'MunicipalFood': 'municipal',
-           'ShopRevenue': 'local', 'PurchaseCollected': 'local', 'DeliveryReceived': 'delivery'}
+           'WholesaleSale':'local', 'ShopRevenue': 'local', 'PurchaseCollected': 'local', 'DeliveryReceived': 'delivery'}
 GRANTS = {'ProvincialOperatingReserve', 'ProvincialParcelGrant', 'ProvincialConstructionGrant'}
 
 
@@ -57,10 +57,10 @@ class Sectors:
             self.closed[self.plants.get(entity, event.get('reasonCode'))] += 1
         self.trading.observe(event,self.stalls,ident(event.get("actorId")))
         # Для лавки матрицу строим по покупке, отраслевую выручку по парному событию продавца.
-        if event.get('amountMinor',0)>0 and (kind in ('ShopPurchase','PurchaseCollected') or
+        if event.get('amountMinor',0)>0 and (kind in ('ShopPurchase','PurchaseCollected','WholesaleSale') or
                                               kind=='DeliveryReceived' and entity in self.delivery):
             actor=ident(event['actorId'])
-            seller,buyer=(actor,self.delivery[entity]) if kind=='DeliveryReceived' else (
+            seller,buyer=(actor,int(event['reasonCode'])) if kind=='WholesaleSale' else (actor,self.delivery[entity]) if kind=='DeliveryReceived' else (
                 self.stalls.get(str(event.get('reasonCode'))) if kind=='ShopPurchase' else self.sellers.get(entity),actor)
             self.links[self.start.get(seller,'unknown'),self.start.get(buyer,'unknown')]+=event['amountMinor']
         if kind not in CHANNEL and kind not in ('ProductionCompleted', 'ImportPurchased'):

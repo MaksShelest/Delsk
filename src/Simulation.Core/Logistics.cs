@@ -112,7 +112,7 @@ public sealed partial class SimulationEngine
             if (l.CargoCapacity < volume) throw new RuleViolation("NoCargoSpace");
             long free = checked(destination.Capacity - destination.Occupied(_items) - destination.Incoming);
             if (free < volume) throw new RuleViolation("NoDestinationSpace");
-            long q = Math.Min(source.Free(item), Math.Min(l.CargoCapacity / volume, free / volume));
+            long q = source.Fits(item,source.Free(item),volume,Math.Min(l.CargoCapacity,free));
             if (q <= 0) throw new RuleViolation("NoStock");
             var ownPath = _map.FindPath(source.Position, destination.Position);
             return new(-1, item, ownPath, q, Math.Max(1, UsesAcceleratedMovement?FreightTravelTicks(l,ownPath):checked((ownPath.Length - 1L) * Logistics.MoveTicksPerCell)));

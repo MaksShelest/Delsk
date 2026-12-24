@@ -1629,7 +1629,9 @@ function refreshCity(){
  const profile=profileInfo($('city-profile').value);
  $('city-motion').hidden=historical||!cityBase().startsWith('real-economy-');
  $('city-motion-summary').textContent='×'+($('city-speed').value||'1.00');
- $('city-consumption-rules').textContent=cityBase()==='real-economy-v1-15-trade'
+ $('city-consumption-rules').textContent=cityBase()==='real-economy-v1-15-supply'
+  ?'Самовывоз покупателем и опт с оплатой при получении. Обслуживание за 500 рабочих тиков. Упаковка добровольная, объём в таре 60%.'
+  :cityBase()==='real-economy-v1-15-trade'
   ?'Профиль 1.15 с учреждениями и экспортом. Базовые сроки местной поставки для учреждений и крупных покупок составляют 400 и 200 тиков. Комплект входит в общий внешний лимит.'
   :cityBase()==='real-economy-v1-15'
   ?'Базовый профиль 1.15. По 20 жителей на участника, 35% внешних мест, 6% муниципальных. К базовым ставкам жителей прибавлено 5%. Регулярные покупки до 65% чистого дохода. Крупные покупки отдельно из сбережений.'
@@ -1677,7 +1679,7 @@ function refreshCity(){
  ].map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('');
  $('city-risk').textContent=recording==='detailed'?'Кадр на каждый тик увеличивает объём записи.':
   hybrid?'Время зависит от локальной модели и доступности сервера.':'';
- if(!$('commerce-settings').hidden&&!['10','11','12','13','14','15','15-trade'].some(n=>cityBase()==='real-economy-v1-'+n)){
+ if(!$('commerce-settings').hidden&&!['10','11','12','13','14','15','15-trade','15-supply'].some(n=>cityBase()==='real-economy-v1-'+n)){
   $('city-risk').textContent='Для V6–V9 выберите экономику 1.10–1.15 или смените поколение участников на V1–V5.';
   $('start-city').disabled=$('queue-city').disabled=true;
  }

@@ -44,6 +44,7 @@ public partial class PlayerTablet : VBoxContainer
     private readonly Label _capital=TabletDesign.Heading("",27),_employed=TabletDesign.Heading("",27),_room=TabletDesign.Heading("",27);
     private readonly CurrentDealsPanel _deals;
     private readonly DevelopmentPanel _development;
+    private readonly SupplyPanel? _supply;
     private readonly ServicePanel? _services;
     private string _section="overview";
     private bool _friendly;
@@ -169,6 +170,11 @@ public partial class PlayerTablet : VBoxContainer
             city.AddChild(_shift);
         }
         var cityPages=new UiSections("CityNav_");city.AddChild(cityPages);cityPages.Add("politics",L("Политика","Politics")).AddChild(PoliticsHost);cityPages.Add("labor",L("Рынок труда","Labour market")).AddChild(GameUi.Card(_labor));cityPages.Add("development",L("Развитие города","City development")).AddChild(GameUi.Card(_city));
+        if (scenario.Economy?.Industry?.Supply!=null)
+        {
+            _supply=new(scenario,language,submit,access);
+            cityPages.Add("supply",L("Снабжение","Supply")).AddChild(_supply);
+        }
         if (scenario.Economy?.Industry?.City?.Policy is {Institutions:not null} or {Exchange:not null})
         {
             _trade=Wrapped();
@@ -410,6 +416,7 @@ public partial class PlayerTablet : VBoxContainer
             string.Join("\n",(view.Fleet?.Vehicles??[]).Take(2).Select(v=>(v.Model.EquipmentTypeId is null?v.Model.Name:L("Добыча: ","Extract: ")+PlayerText.Item(_language,view.Fleet!.EquipmentTypes.Single(t=>t.Id==v.Model.EquipmentTypeId).ItemId))+" #"+v.Vehicle.Id));
         _roads?.ShowData(view,pending,paused);_fleet?.ShowData(view,pending);_development.ShowData(view,pending);_card?.ShowData(view,pending,paused);_groundCard?.ShowData(view,pending);_deals.ShowData(view,pending);_negotiations.ShowData(view,pending);_pickups.ShowData(view,pending);_purchases.ShowData(view,pending);
         ShowTrade(view);
+        _supply?.ShowData(view,pending);
         if (_shift != null && _scenario.Economy?.Industry?.City?.Policy is {} policy)
         {
             bool active = _access(PlayerDesk.MunicipalShift(true)).Allowed;

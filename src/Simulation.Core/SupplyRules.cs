@@ -17,7 +17,7 @@ public sealed record SupplyRules(ImmutableArray<BoxSize> Boxes, int ServiceTicks
     {
         if (rules.Packaging || !rules.Automation || rules.City?.Policy==null ||
             ServiceTicks is <1 or >100000 || BayCapacity is <1 or >100000 ||
-            ReceiptTicks is <1 or >100000 || MaxTerm is <1 or >1000000 ||
+            ReceiptTicks is <1 or >100000 || MaxTerm is <2 or >1000000 ||
             Boxes.IsDefaultOrEmpty || Boxes.Any(b=>b.Units is <1 or >1000 || b.Item is "" or "box") ||
             Boxes.DistinctBy(b=>b.Item).Count()!=Boxes.Length)
             throw new ArgumentException("Invalid supply rules");
