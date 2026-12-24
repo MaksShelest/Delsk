@@ -44,6 +44,8 @@ public sealed record CityAccounts
     public long[] QuotaCarry { get; init; } = [];
     public long[] CurrentNeeds { get; init; } = [];
     public long[] DurableCarry { get; init; } = [];
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RecheckOrders { get; set; }
     public long BudgetCarry { get; set; }
     public long PreviousSavings { get; set; }
     public long DurablePaid { get; set; }

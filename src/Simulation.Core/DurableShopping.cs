@@ -90,7 +90,8 @@ public sealed partial class SimulationEngine
         if ((town.Facts == null) != (Policy == null)) throw new CheckpointException("InvalidCityPolicy");
         if (town.Facts is not {} state || Policy is not {} p) return;
         var basket = EconomyRules.Industry!.City!.Consumer!.Basket;
-        if (state.QuotaCarry.Length != basket.Length || state.CurrentNeeds.Length != basket.Length ||
+        if (state.RecheckOrders && town.Consumers!.Active.IsDefaultOrEmpty ||
+            state.QuotaCarry.Length != basket.Length || state.CurrentNeeds.Length != basket.Length ||
             state.QuotaCarry.Any(x => x is < 0 or >= 100) || state.CurrentNeeds.Any(x => x < 0) ||
             state.DurableCarry.Length != p.Durables.Length || state.Purchases.Length != p.Durables.Length ||
             state.DurableCarry.Any(x => x < 0 || x >= p.ReferencePopulation) ||

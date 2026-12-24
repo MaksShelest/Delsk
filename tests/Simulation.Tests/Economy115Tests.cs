@@ -157,6 +157,20 @@ public sealed class Economy115Tests
     }
 
     [Fact]
+    public void LoadingOpenOrdersDoesNotReallocateBudgetBetweenDeadlines()
+    {
+        var original=Start(City115());
+        foreach (long at in new long[]{100,120,200,300,600,900,1000,1100})
+        {
+            original.AdvanceTo(at);
+            var copy=Resume(original);
+            foreach (var run in new[]{original,copy}) run.AdvanceTo(at+1);
+            Assert.Equal(original.Engine.Community()!.Data.Wallet,copy.Engine.Community()!.Data.Wallet);
+            Assert.Equal(original.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
+        }
+    }
+
+    [Fact]
     public void WaitingBudgetAndPreviousSavingsSurviveLoad()
     {
         var s=Start(City115());

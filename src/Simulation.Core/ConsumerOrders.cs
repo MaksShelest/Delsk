@@ -31,13 +31,25 @@ public sealed partial class SimulationEngine
 {
     // Производный индекс. Уведомления приходят только при фиксации транзакции.
     private readonly HashSet<long> _consumerInputs = [];
-    private bool _consumerShelfChanged;
+    // После фазы заявок полка может измениться ещё в этом же тике.
+    // Для повторяемости перераспределения сохраняем сигнал до следующей обработки.
+    private bool _legacyShelfChanged;
+    private bool ConsumerShelfChanged
+    {
+        get => _town?.Facts?.RecheckOrders ?? _legacyShelfChanged;
+        set
+        {
+            if (_town?.Facts is {} facts)
+                facts.RecheckOrders = value && _town.Consumers is { Active.IsDefaultOrEmpty: false };
+            else _legacyShelfChanged = value;
+        }
+    }
     private long _nextConsumerDeadline = long.MaxValue;
 
-    private void WatchConsumerShelves(ImmutableArray<ConsumerOrder> orders)
+    private void WatchConsumerShelves(ImmutableArray<ConsumerOrder> orders, bool recheck = false)
     {
         _consumerInputs.Clear();
-        _consumerShelfChanged = false;
+        ConsumerShelfChanged = recheck;
         _nextConsumerDeadline = long.MaxValue;
         _economy.StockChanged = null;
         if (orders.IsDefaultOrEmpty) return;
@@ -45,7 +57,7 @@ public sealed partial class SimulationEngine
         foreach (var shelf in _shelves.Values)
             if (shelf.Open && orders.Any(x => x.Item == shelf.Item))
                 _consumerInputs.Add(_buildings[shelf.Shop].Input);
-        _economy.StockChanged = id => _consumerShelfChanged |= _consumerInputs.Contains(id);
+        _economy.StockChanged = id => ConsumerShelfChanged |= _consumerInputs.Contains(id);
     }
 
     private static int ConsumerCategory(string item) => ConsumerRules.Items.Single(x => x.Item == item).Category;
@@ -107,7 +119,7 @@ public sealed partial class SimulationEngine
     private void ServeConsumerOrders()
     {
         if (_town is not { Consumers: {} history } town || history.Active.IsDefaultOrEmpty ||
-            !_consumerShelfChanged && Tick < _nextConsumerDeadline) return;
+            !ConsumerShelfChanged && Tick < _nextConsumerDeadline) return;
         var active = ImmutableArray.CreateBuilder<ConsumerOrder>();
         var recent = history.Recent[^1];
         var shelves = SortedShelves().Where(s => s.Open).ToLookup(s => s.Item);
@@ -223,7 +235,6 @@ public sealed partial class SimulationEngine
             state.Totals.Any(t => t.Pending != orders.Where(x => x.Item == t.Item).Sum(x => x.Remaining)) ||
             state.Recent.Any(p => p.Items.Any(t => t.Pending != orders.Where(x => x.Item == t.Item && x.Created == p.Tick).Sum(x => x.Remaining))))
             throw new CheckpointException("InvalidConsumerOrders");
-        WatchConsumerShelves(state.Active);
-        _consumerShelfChanged = true;
+        WatchConsumerShelves(state.Active, town.Facts?.RecheckOrders ?? true);
     }
 }

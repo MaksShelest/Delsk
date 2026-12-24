@@ -110,8 +110,14 @@ def collect(folder,tables):
             coverage=round(100*(local+foreign)/need,4) if need else None)
     basket=coverage(regular)
     big=coverage(durable)
-    for name,obj in [('regular',basket),('durable',big)]:
-        assert sum(r['units'] for r in x['misses'] if r['stage']=='final' and r['basket']==name)==obj['unmet']
+    for name,obj,rows in [('regular',basket,regular),('durable',big,durable)]:
+        final=Counter()
+        for miss in x['misses']:
+            if miss['stage']=='final' and miss['basket']==name:
+                final[miss['item']]+=miss['units']
+        assert sum(final.values())==obj['unmet']
+        for item in rows:
+            assert final[item['item']]==coverage([item])['unmet']
     assert x['net']==c['paid']+sum(data['wallet'])+data['living']['savings']+facts.get('durablePaid',0) or arm!='C'
     flows=Counter()
     for r in d['payments']:
