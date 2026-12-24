@@ -263,7 +263,17 @@ public sealed class ProductionPlannerTests
         }
         var pay=s.Engine.Ledger().Where(p=>p.Reason=="KitPayment").ToArray();
         var commands=s.CommandTape.Where(x=>x.Command.IssuedAtTick>=start).ToArray();
-        Write("joint-"+duration,new {start,s.Engine.Tick,order,pay,commands,events=s.Engine.EventsSince(0)
+        // Даже подготовительные покупки оплачены. Оставляем их в смете обеих фирм.
+        var accounts=s.Engine.Inspect().Participants.Where(x=>x.Id.Value is 4 or 8).Select(x=>new
+        {
+            actor=x.Id.Value,x.AccountId,initial=d.Participants.Single(p=>p.Id==x.Id.Value).CashMinor,
+            final=s.Engine.ObserveController(x.Id,true).Account.BalanceMinor,
+            flows=s.Engine.Ledger().Where(e=>e.DebitAccount==x.AccountId || e.CreditAccount==x.AccountId)
+                .GroupBy(e=>new {preparation=e.Tick<=start,e.Reason})
+                .Select(g=>new {g.Key.preparation,g.Key.Reason,delta=g.Sum(e=>e.CreditAccount==x.AccountId?e.AmountMinor:-e.AmountMinor)}).ToArray()
+        }).ToArray();
+        Assert.All(accounts,a=>Assert.Equal(a.final,a.initial+a.flows.Sum(x=>x.delta)));
+        Write("joint-"+duration,new {start,s.Engine.Tick,order,pay,accounts,commands,events=s.Engine.EventsSince(0)
             .Where(x=>x.Tick>=start && (x.Type.StartsWith("Kit",StringComparison.Ordinal) || x.Type.StartsWith("Production",StringComparison.Ordinal)))});
         Assert.True(pay.Sum(p=>p.AmountMinor)==order.Budget,string.Join(" ",commands.Take(24).Select(x=>x.Command.Action.Kind))
             +" "+string.Join(" ",agents.Select(a=>string.Join(",",a.Memory.Production!.Decisions))));
