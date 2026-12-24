@@ -326,7 +326,7 @@ internal sealed class EconomyTransaction
     };
     internal static bool Taxable(string reason,IndustrialRules rules)=>reason is "ShopPurchase" or "CapitalSettlement"
         or "DurablePurchase" or "ResidentPurchase" or "ProvincialOutputPurchase" or "DeliveryPayment" or "PickupPayment"
-        || rules.City!=null && (reason is "MunicipalFood" or "RoadOrderReward"
+        || rules.City!=null && (reason is "MunicipalFood" or "MunicipalShiftPay" or "RoadOrderReward"
             || reason.StartsWith("ServicePayment:",StringComparison.Ordinal)
             || reason.StartsWith("RoadRevenue:",StringComparison.Ordinal));
     public void AddStock(long id, string item, long quantity)

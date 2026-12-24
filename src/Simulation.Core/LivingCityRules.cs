@@ -16,6 +16,8 @@ public sealed record LivingCityRules(int EnterpriseTax=5,int IncomeTax=5,int Foo
     internal void Validate(IndustrialRules p,CityDemandRules? d)
     {
         Policy?.Validate(Consumer, d);
+        if (Policy != null && EnterpriseTax >= 100)
+            throw new ArgumentException("Для выплаты подряда налог должен быть меньше 100%");
         Consumer?.Validate();
         Consumer?.Windows?.Validate(d?.PeriodTicks ?? 0);
         if(BusinessTax is <0 or >100 || p.SalesTax!=0 || p.Bread+p.Dairy+p.Pastry!=100 ||

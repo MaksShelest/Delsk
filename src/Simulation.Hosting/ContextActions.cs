@@ -31,6 +31,14 @@ public static class ContextActions
                 choices[n]=c with{Label=L("Техника: ","Equipment: ")+PlayerText.Item(language,scenario.EquipmentTypes!.Single(e=>e.Id==type).ItemId)+" · "+(vehicle.Vehicle.Driver==0?L("сесть","board"):L("выйти","leave"))};
         }
         void Add(string key,string text,GameAction action)=>choices.Add(new(key,text,action));
+        if (v.Economy?.Industry?.City?.Policy is { Contracts: not ContractAccess.Disabled } policy &&
+            scenario.Layout?.CivicObjects.Single(site => site.Kind == "town_hall").Entry == cell)
+        {
+            bool active = engine.AccessFor(actor,PlayerDesk.MunicipalShift(true)).Allowed;
+            Add("city:shift",active ? L("Прервать смену без оплаты","Cancel unpaid shift") :
+                L("Муниципальный подряд · ","Municipal shift · ") + PlayerText.Money(policy.ShiftNetMinor,language),
+                PlayerDesk.MunicipalShift(active));
+        }
         if(v.Economy?.EnterpriseSupply is not null)
         {
             foreach(var gather in choices.Where(c=>c.Enabled&&c.Command is { Kind:ActionKind.StartHarvesting,Equipment.Value:0 }).ToArray())
@@ -150,7 +158,7 @@ public static class ContextActions
                 if(dest is not null&&dest.OccupiedVolume+dest.ReservedCapacity+scenario.Items.Single(i=>i.Id==a.ItemId).UnitVolume>dest.Capacity)
                     return c with{Enabled=false,Details=PlayerText.Reason(language,"NoCapacity")};
             }
-            if(v.Participant.Busy&&a.Kind is not (ActionKind.StopHarvest or ActionKind.StopTransfer or ActionKind.SetEquipmentMode))
+            if(v.Participant.Busy&&a.Kind is not (ActionKind.CancelMunicipalShift or ActionKind.StopHarvest or ActionKind.StopTransfer or ActionKind.SetEquipmentMode))
                 return c with{Enabled=false,Details=PlayerText.Reason(language,"ParticipantBusy")};
             if(!c.Enabled&&c.Details.Length==0)return c with{Details=PlayerText.Reason(language,a.Kind is ActionKind.BuyResource or ActionKind.LeaseResource?"NoMoney":"NotAvailable")};
             return c;
@@ -174,7 +182,7 @@ public static class ContextActions
     }
     public static int Priority(ContextChoice c)=>c.Command?.Kind switch
     {
-        ActionKind.StopHarvest or ActionKind.StopTransfer=>0,
+        ActionKind.CancelMunicipalShift or ActionKind.StopHarvest or ActionKind.StopTransfer=>0,
         ActionKind.SetEquipmentMode when c.Command.Mode==EquipmentMode.Off=>1,
         ActionKind.StartHarvesting when c.Command.Equipment.Value!=0=>5,
         ActionKind.BoardVehicle or ActionKind.LeaveVehicle=>10,

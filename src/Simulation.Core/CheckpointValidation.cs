@@ -117,6 +117,7 @@ public sealed partial class SimulationEngine
                     !ValidPersonalMoveTiming(actor,j))
                     throw new CheckpointException("InvalidPathProgress");
             }
+            else if (j.Kind == MunicipalJob) ValidateShift(actor,j);
             else if (IsHarvest(j))
             {
                 if (j.Quantity <= 0 || j.Path.Length != 0 || !_config.ResourceNodes.Any(n => n.ItemId == j.Item && n.Position == actor.Position))

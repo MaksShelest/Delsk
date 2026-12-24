@@ -245,7 +245,9 @@ public sealed partial class SimulationEngine
                 throw new RuleViolation("RouteActive");
             var access = AccessFor(c.ActorId, c.Action);
             // Existing local handlers retain their established privacy/busy/resource error order.
-            if (!access.Allowed && (c.Action.Kind == ActionKind.SetWage || NewTradingAction(c.Action.Kind)))
+            if (!access.Allowed && (actor.Job?.Kind == MunicipalJob ||
+                c.Action.Kind is ActionKind.StartMunicipalShift or ActionKind.CancelMunicipalShift ||
+                c.Action.Kind == ActionKind.SetWage || NewTradingAction(c.Action.Kind)))
                 throw new RuleViolation(access.ReasonCode);
             switch (c.Action.Kind)
             {
@@ -281,6 +283,8 @@ public sealed partial class SimulationEngine
                 case ActionKind.MoveTo: StartMove(actor, c); break;
                 case ActionKind.Harvest: StartHarvest(actor, c); break;
                 case ActionKind.StartHarvesting: StartHarvesting(actor, c); break;
+                case ActionKind.StartMunicipalShift:
+                case ActionKind.CancelMunicipalShift: MunicipalShift(actor,c); break;
                 case ActionKind.StopHarvest: StopHarvest(actor, c); break;
                 case ActionKind.Transfer: Transfer(actor, c); break;
                 case ActionKind.PrepareDemolition: PrepareDemolition(actor,c);break;
@@ -500,6 +504,11 @@ public sealed partial class SimulationEngine
     {
         foreach (var actor in _actors.Values.OrderBy(a => a.Id))
         {
+            if (actor.Job is { Kind: MunicipalJob } shift && Tick >= shift.CompletionTick)
+            {
+                CompleteShift(actor,shift);
+                continue;
+            }
             if (actor.Job is not { } job || !IsHarvest(job) || Tick < job.CompletionTick) continue;
             long total = checked(_flows[job.Item].Harvested + job.Quantity);
             var tx = _economy.Begin(Tick);
