@@ -1,0 +1,10 @@
+case,item,demand,demandMinor,localUnits,localMinor,localDeals,importUnits,importMinor,importDeals,noLocalStock,localTooDear,noStock,tooDear,noMoney
+C42,furniture,24,189864,0,0,0,20,198676,5,0,0,4,0,0
+C42,electronics,18,178092,0,0,0,15,180369,5,0,0,3,0,0
+C42,window,24,173472,0,0,0,10,95287,4,0,0,0,0,14
+C100,furniture,24,189864,0,0,0,24,234624,6,0,0,0,0,0
+C100,electronics,18,178092,0,0,0,12,143085,4,0,0,6,0,0
+C100,window,24,173472,0,0,0,11,103556,5,0,0,4,0,9
+C101,furniture,24,189864,0,0,0,20,202224,5,0,0,4,0,0
+C101,electronics,18,178092,0,0,0,18,204504,6,0,0,0,0,0
+C101,window,24,173472,0,0,0,7,65121,4,0,0,8,0,9
