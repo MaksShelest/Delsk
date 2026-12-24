@@ -117,7 +117,7 @@ public static class TradeEconomy
         {
             Id=ProfileId,VNext=null,World=world with
             {
-                CapitalDemand=world.CapitalDemand with { PeriodTicks=200,OrderTtlTicks=200,Allocation=null },
+                CapitalDemand=world.CapitalDemand with { PeriodTicks=200,OrderTtlTicks=200 },
                 Items=[..items],BuildingTypes=buildings,Recipes=[..recipes],
                 Rules=rules with {ProductionContent=content,Development=development with {Industries=[..industries]},
                     Workshops=rules.Workshops with {Schedule=schedule},

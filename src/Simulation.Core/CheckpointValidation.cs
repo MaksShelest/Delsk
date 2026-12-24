@@ -166,6 +166,11 @@ public sealed partial class SimulationEngine
             if (!_actors.TryGetValue(n.Buyer,out var owner) || n.ReservedUnits is <=0 or >1000000 ||
                 n.Ceiling is <=0 or >1000000000 || !expectedMoney.TryAdd((owner.Account,NeedHold),n.Ceiling*n.ReservedUnits))
                 throw new CheckpointException("InvalidDemandHold");
+        if (_town?.Facts?.Kit is {Open:true} kit)
+        {
+            expectedMoney.Add((_capital,KitHold),kit.Budget);
+            foreach(var d in kit.Deliveries) expectedStock.Add((d.Inventory,d.Hold),new(d.Item,d.Quantity));
+        }
         ValidateSavedBasket(expectedMoney);
         AddExpectedDevelopmentHolds(expectedCapacity);
         AddExpectedTransferHolds(expectedCapacity,expectedStock);

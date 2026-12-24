@@ -105,6 +105,7 @@ public sealed partial class SimulationEngine
             state.Scores.Any(x => x is < 0 or > 100) || town.Jobs[0] > state.RemoteCapacity ||
             state.MunicipalCapacity.Length != 3 || town.Jobs.Skip(1).Where((x,i) => x > state.MunicipalCapacity[i]).Any())
             throw new CheckpointException("InvalidCityAccounts");
+        ValidateKit(restoring);
         if (!restoring) return;
         var jobs = EconomyRules.Industry.Split(_config.Population);
         if (state.RemoteCapacity != jobs[0] || !state.MunicipalCapacity.SequenceEqual(jobs[1..4]) ||

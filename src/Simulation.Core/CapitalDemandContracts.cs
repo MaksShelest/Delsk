@@ -20,7 +20,11 @@ public record DemandCommodityView(string ItemId, long Harvested, long Produced, 
 public record DemandPeriodView(long Period, long Tick, long GrossOutputBaseMinor, long InternalConsumptionBaseMinor,
     long StockChangeBaseMinor, long SmoothedOutputBaseMinor, int SmoothingRemainder,
     long TargetBaseMinor, long OrderedBaseMinor, long MonetaryBudgetMinor, long ExternalFundingMinor,
-    ImmutableArray<DemandCommodityView> Goods);
+    ImmutableArray<DemandCommodityView> Goods)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public ExportAllowance? Allowance { get; init; }
+}
 public record CapitalOrderRecord(CapitalOfferDefinition Definition, long CreatedTick, long ExpiresAtTick, long ReleasedQuantity);
 // Research/checkpoint state only. Never included in a participant/controller observation.
 public record CapitalDemandView(ulong RandomState, int CommonPhase, ImmutableArray<CommodityCycle> Cycles,

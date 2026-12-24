@@ -4,6 +4,7 @@ public static partial class ScenarioValidation
 {
     private static void ValidateCapitalDemand(ScenarioDefinition s, GridMap map)
     {
+        ValidateExchange(s);
         if (s.CapitalDemand is not { } d) return;
         if (s.CapitalOffers.Length != 0 || !map.Walkable(d.Terminal) ||
             (s.Plots ?? []).Any(p => p.Position == d.Terminal && !p.IsCorridor) ||
@@ -134,8 +135,9 @@ public sealed partial class SimulationEngine
                 throw new InvalidOperationException("Invalid city output accounting");
             Int128 numerator = (Int128)smooth + p.GrossOutputBaseMinor + remainder;
             smooth = checked((long)(numerator / 2)); remainder = (int)(numerator % 2);
+            VerifyAllowance(p);
             if (p.SmoothedOutputBaseMinor != smooth || p.SmoothingRemainder != remainder ||
-                p.TargetBaseMinor != CapitalTarget(settings, smooth) || p.OrderedBaseMinor != ordered ||
+                p.TargetBaseMinor != (Exchange==null ? CapitalTarget(settings, smooth) : ordered) || p.OrderedBaseMinor != ordered ||
                 p.OrderedBaseMinor > p.TargetBaseMinor || p.TargetBaseMinor - p.OrderedBaseMinor >= minimumPrice ||
                 p.MonetaryBudgetMinor != budget || p.ExternalFundingMinor < 0 || p.ExternalFundingMinor > p.MonetaryBudgetMinor)
                 throw new InvalidOperationException("Invalid smoothed demand budget");

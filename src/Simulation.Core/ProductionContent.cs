@@ -124,7 +124,9 @@ public sealed partial class SimulationEngine
         ValidateImportHistory(Content);
         foreach(var p in _importPickups)
             if(!_actors.ContainsKey(p.Key)||!_economy.Inventories.TryGetValue(p.Value.Value,out var inv)||inv.Owner!=p.Key||inv.Position!=ImportTerminal||
-                inv.Capacity!=(EconomyRules.FreeTrade ? 1000 : 1000000000)||!EventsOfType("ImportPurchased",p.Value.Value).Any(e=>e.ActorId?.Value==p.Key))throw new CheckpointException("InvalidImportPickup");
+                inv.Capacity!=(EconomyRules.FreeTrade ? 1000 : 1000000000)||
+                !EventsOfType("ImportPurchased",p.Value.Value).Any(e=>e.ActorId?.Value==p.Key) &&
+                !(Exchange!=null && EventsOfType("KitDeposited").Any(e=>e.ActorId?.Value==p.Key)))throw new CheckpointException("InvalidImportPickup");
         if(_modernizations.Values.GroupBy(p=>p.Workshop).Any(g=>g.Count()!=1))throw new CheckpointException("DuplicateModernization");
         foreach(var p in _modernizations.Values)
         {

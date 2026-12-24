@@ -31,6 +31,19 @@ public static class ContextActions
                 choices[n]=c with{Label=L("Техника: ","Equipment: ")+PlayerText.Item(language,scenario.EquipmentTypes!.Single(e=>e.Id==type).ItemId)+" · "+(vehicle.Vehicle.Driver==0?L("сесть","board"):L("выйти","leave"))};
         }
         void Add(string key,string text,GameAction action)=>choices.Add(new(key,text,action));
+        if (v.Retail?.Kit is {Status:"Open"} kit && scenario.CapitalDemand?.Terminal==cell)
+        {
+            bool member=kit.Participants.Contains(actor.Value);
+            Add("kit:join",member ? L("Выйти из заказа на комплект","Leave kit order") :
+                L("Принять заказ на комплект","Join automation kit order"),PlayerDesk.JoinKit(kit.Id,member));
+            if (member)
+                foreach(var part in kit.Parts)
+                {
+                    long left=part.Quantity-kit.Delivered.Single(d=>d.ItemId==part.Item).Quantity;
+                    if (left>0) Add("kit:"+part.Item,L("Сдать 1 шт. · ","Deposit 1 · ")+PlayerText.Item(language,part.Item)+
+                        L(" · осталось "," · left ")+left,PlayerDesk.DeliverKit(kit.Id,part.Item));
+                }
+        }
         if (v.Economy?.Industry?.City?.Policy is { Contracts: not ContractAccess.Disabled } policy &&
             scenario.Layout?.CivicObjects.Single(site => site.Kind == "town_hall").Entry == cell)
         {

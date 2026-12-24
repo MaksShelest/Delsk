@@ -17,7 +17,8 @@ public static class GameUiArt
         string color=key switch{"iron_ore" or "coke" or "steel" or "steel_sheet"=>"8a9696","copper_ore" or "copper" or "wire"=>"b97951","sand" or "limestone" or "soda"=>"d6bf85","stone" or "gravel" or "cement" or "concrete"=>"a4a99e","glass" or "window"=>"92bdc5","motor" or "conveyor"=>"72978f","flour" or "curd" or "cream"=>"e4d9ba",_=>"9baf7d"};
         string shape=key switch
         {
-            "motor" or "conveyor"=>"<rect x='9' y='14' width='28' height='23' rx='5' fill='COLOR'/><circle cx='23' cy='25' r='8' fill='#dce4de'/><circle cx='23' cy='25' r='4' fill='#5c7973'/><path d='M10 39h28M37 22h7v8h-7' stroke='#516c64' stroke-width='4'/>",
+            "prochip"=>"<path d='M5 15h38M5 24h38M5 33h38M15 5v38M24 5v38M33 5v38' stroke='#dbac4c' stroke-width='4'/><rect x='10' y='10' width='28' height='28' rx='4' fill='#255953'/><rect x='16' y='16' width='16' height='16' fill='#8fd7cd'/>",
+            "drive" or "motor" or "conveyor"=>"<rect x='9' y='14' width='28' height='23' rx='5' fill='COLOR'/><circle cx='23' cy='25' r='8' fill='#dce4de'/><circle cx='23' cy='25' r='4' fill='#5c7973'/><path d='M10 39h28M37 22h7v8h-7' stroke='#516c64' stroke-width='4'/>",
             "wire"=>"<path d='M10 32c-6-18 28-25 29-8s-28 22-27 6 26-22 23-5-23 18-19 4 16-14 15-3' fill='none' stroke='COLOR' stroke-width='4'/>",
             "glass" or "window"=>"<path d='M10 7h29v35H10z' fill='COLOR' stroke='#688e91' stroke-width='3'/><path d='M24 8v33M11 24h27M14 13l7-3M29 36l6-8' stroke='#edf5e7' stroke-width='3'/>",
             "steel" or "copper" or "beam" or "steel_sheet"=>"<path d='m7 28 8-14h23l5 14-8 10H6z' fill='COLOR'/><path d='m15 14 5 13h23M20 27l-7 11' fill='none' stroke='#647b76' stroke-width='3'/>",

@@ -14,13 +14,13 @@ public static class ActionPolicy
     public static bool IsServiceDecision(ActionKind kind)=>kind is ActionKind.ForceCloseDeliveryService or ActionKind.AcceptDeliveryService or ActionKind.RejectDeliveryService or ActionKind.ConfirmDeliveryService or ActionKind.CancelDeliveryService or ActionKind.ViewDeliveryService;
     public static ActionReach Reach(ActionKind kind) => kind switch
     {
-        ActionKind.StartMunicipalShift or ActionKind.CancelMunicipalShift or
+        ActionKind.DeliverKit or ActionKind.StartMunicipalShift or ActionKind.CancelMunicipalShift or
         ActionKind.SellCityGoods or ActionKind.CollectProvincialSupply or ActionKind.SellProvincialOutput or ActionKind.PlaceEquipment or ActionKind.PackEquipment or ActionKind.PickupDeliveryService or ActionKind.UnloadDeliveryService or ActionKind.SetRoadCellEnabled or ActionKind.StartRoadCell or ActionKind.SetRoadWork or ActionKind.TurnVehicle or ActionKind.BuyHandcart or ActionKind.AttachHandcart or ActionKind.ParkHandcart or ActionKind.BuyVehicle or ActionKind.BoardVehicle or ActionKind.AssignVehicle or ActionKind.InstallVehicleKit or ActionKind.BuildLoadingPlatform or ActionKind.BuyImport or ActionKind.ModernizeWorkshop or ActionKind.BuyExpansionLand or ActionKind.OutfitWorkshop or ActionKind.DemolishBuilding or ActionKind.CancelConstruction or ActionKind.TakeOverflow or ActionKind.BuyResource or ActionKind.LeaseResource or ActionKind.Harvest or ActionKind.StartHarvesting or ActionKind.Transfer or ActionKind.SellAvailableToCapital or
         ActionKind.ReservePlot or ActionKind.BuyPlot or ActionKind.Build or ActionKind.UpgradeBuilding or
         ActionKind.SetWage or ActionKind.BuyEquipment or ActionKind.UpgradeEquipment or ActionKind.CollectPurchase or
         ActionKind.DeliverContract or ActionKind.BuyLogistics or ActionKind.UpgradeLogistics or ActionKind.SignSupport => ActionReach.AtLocation,
         ActionKind.SetProductCard or ActionKind.PackDelivery or ActionKind.SetShelf or ActionKind.BuyGoods or ActionKind.PublishNeed or ActionKind.SetItinerary or ActionKind.StopDeliveryServiceHandling or ActionKind.NavigateDeliveryService or ActionKind.SetServiceAutomation or ActionKind.ForceCloseDeliveryService or ActionKind.SetDeliveryService or ActionKind.RequestDeliveryService or ActionKind.AcceptDeliveryService or ActionKind.RejectDeliveryService or ActionKind.ConfirmDeliveryService or ActionKind.CancelDeliveryService or ActionKind.ViewDeliveryService or ActionKind.PayInvoice or ActionKind.ViewInvoice or ActionKind.SetAutoPay or ActionKind.AcceptRoadOrder or ActionKind.LeaveVehicle or ActionKind.PrepareEnterpriseExpansion or ActionKind.CancelExpansionPreparation or ActionKind.AcceptIndustryQuest or ActionKind.AbandonIndustryQuest or ActionKind.AssignWorkshopWorkers or ActionKind.PrepareDemolition or ActionKind.CancelDemolitionPreparation or ActionKind.ProposeTrade or ActionKind.CounterTrade or ActionKind.AcceptTrade or ActionKind.RejectTrade or ActionKind.MoveEquipment or ActionKind.SetExtractionRoute or ActionKind.SetTransportRoute or ActionKind.StopTransfer or ActionKind.MoveTo or ActionKind.CancelCapitalSale or ActionKind.SetTravelHeading or ActionKind.StopHarvest or
-        ActionKind.SetProductionEnabled or ActionKind.CancelPlotReservation or ActionKind.SetRecipe or ActionKind.SetEquipmentMode or
+        ActionKind.AcceptKit or ActionKind.CancelKit or ActionKind.SetProductionEnabled or ActionKind.CancelPlotReservation or ActionKind.SetRecipe or ActionKind.SetEquipmentMode or
         ActionKind.CreateSellOffer or ActionKind.SubmitBuyRequest or ActionKind.RaiseBid or ActionKind.ChangeSellOffer or ActionKind.WithdrawBid or
         ActionKind.SetSupplyPolicy or ActionKind.CreateBuyOffer or ActionKind.AcceptDeliveryQuantity or ActionKind.WithdrawSupplyRequest or ActionKind.CancelBuyOffer or
         ActionKind.SetLogisticsContract or ActionKind.SetLogisticsStorage or ActionKind.SetLogisticsInbound or ActionKind.SetLogisticsProduction or
@@ -53,6 +53,8 @@ public sealed partial class SimulationEngine
         string equipmentReason=MobileEquipmentAccess(actor,action);
         if(equipmentReason!="Allowed")return new(reach,[],equipmentReason);
         if (WaitingForBallots && action.Kind != ActionKind.SetVoteChoice) return new(reach, [], "ElectionInProgress");
+        if (action.Kind is ActionKind.AcceptKit or ActionKind.CancelKit or ActionKind.DeliverKit)
+            return KitAccess(actor,action);
         if (action.Kind is ActionKind.StartMunicipalShift or ActionKind.CancelMunicipalShift)
             return ShiftAccess(actor, action.Kind == ActionKind.CancelMunicipalShift);
         if (actor.Job?.Kind == MunicipalJob && (ActionPolicy.Reach(action.Kind) == ActionReach.AtLocation ||

@@ -37,6 +37,8 @@ public sealed partial class SimulationEngine
         int noise = EconomyRules.NoiseMinimumBasisPoints + random.Index(EconomyRules.NoiseMaximumBasisPoints - EconomyRules.NoiseMinimumBasisPoints + 1);
         long price = Math.Max(1, checked((long)((Int128)item.BasePriceMinor * common * commodity * noise * settings.PriceScaleBasisPoints / 10000000000000000L)));
         if(EconomyRules.Industry is {} rules)price=Math.Max(1,checked((long)((Int128)price*rules.Terms(item.Id).Bid/100)));
+        if (Exchange?.Lines.Single(x=>x.Item==item.Id) is {Special: >0} special)
+            price=checked((item.BasePriceMinor*special.Special+50)/100);
         return LimitCapitalBid(item.Id, price);
     }
     private void AdvanceCapitalDemand()
@@ -115,9 +117,22 @@ public sealed partial class SimulationEngine
         long stockChange = metrics.Aggregate(0L, (sum, m) => checked(sum + checked(m.StockChange * _items[m.ItemId].BasePriceMinor)));
         Int128 smoothNumerator = (Int128)(previous?.SmoothedOutputBaseMinor ?? 0) + gross + (previous?.SmoothingRemainder ?? 0);
         long smoothed = checked((long)(smoothNumerator / 2)); int carry = (int)(smoothNumerator % 2);
-        long target = CapitalTarget(settings, smoothed);
+        ExportAllowance? cap=null;
+        long target,spent;
+        long[] quantities,prices;
+        if (Exchange is {} exchange)
+        {
+            cap=BeginExchange(exchange);
+            prices=metrics.Select(m=>MarketPrice(_items[m.ItemId],Tick,_demandRandom!)).ToArray();
+            quantities=AllocateExchange(cap,Tick,metrics,prices,_demandPeriods);
+            spent=metrics.Select((m,i)=>checked(quantities[i]*_items[m.ItemId].BasePriceMinor)).Sum();
+            target=spent;
+        }
+        else
+        {
+        target = CapitalTarget(settings, smoothed);
         var raw = _config.ResourceNodes.Select(n => n.ItemId).Distinct(StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
-        long[] quantities = metrics.Select(m => raw.Contains(m.ItemId) ? 1L : 0L).ToArray();
+        quantities = metrics.Select(m => raw.Contains(m.ItemId) ? 1L : 0L).ToArray();
         if (settings.Allocation is { } basket)
         {
             var starter = StartingSpecializations.Directions.Select(d => d.OutputItem).ToHashSet(StringComparer.Ordinal);
@@ -136,7 +151,7 @@ public sealed partial class SimulationEngine
         long totalWeight = weights.Sum();
         for (int i = 0; i < metrics.Length; i++)
             quantities[i] = checked(quantities[i] + (long)((Int128)remaining * weights[i] / totalWeight / _items[metrics[i].ItemId].BasePriceMinor));
-        long spent = metrics.Select((m, i) => checked(quantities[i] * _items[m.ItemId].BasePriceMinor)).Sum();
+        spent = metrics.Select((m, i) => checked(quantities[i] * _items[m.ItemId].BasePriceMinor)).Sum();
         long residual = checked(target - spent);
         // Allocate rounding residue deterministically, then fill with the cheapest unit.
         foreach (int i in Enumerable.Range(0, metrics.Length).OrderByDescending(i => (Int128)remaining * weights[i] % totalWeight).ThenBy(i => i))
@@ -147,10 +162,12 @@ public sealed partial class SimulationEngine
         int cheapest = Enumerable.Range(0, metrics.Length).OrderBy(i => _items[metrics[i].ItemId].BasePriceMinor).ThenBy(i => i).First();
         quantities[cheapest] = checked(quantities[cheapest] + residual / _items[metrics[cheapest].ItemId].BasePriceMinor);
         spent = metrics.Select((m, i) => checked(quantities[i] * _items[m.ItemId].BasePriceMinor)).Sum();
+        prices=metrics.Select(m=>MarketPrice(_items[m.ItemId],Tick,_demandRandom!)).ToArray();
+        }
         var orders = new List<CapitalOffer>(); long next = _nextId, monetary = 0;
         for (int i = 0; i < metrics.Length; i++)
         {
-            long price = MarketPrice(_items[metrics[i].ItemId], Tick, _demandRandom!);
+            long price = prices[i];
             metrics[i] = metrics[i] with { DemandQuantity = quantities[i], UnitPriceMinor = price };
             if (quantities[i] == 0) continue;
             long id = next; next = checked(next + 1);
@@ -167,7 +184,7 @@ public sealed partial class SimulationEngine
         foreach (var o in orders) _offers.Add(o.Definition.Id, o);
         _demandView = null;
         _demandPeriods.Add(new(Tick / settings.PeriodTicks, Tick, gross, consumed, stockChange, smoothed, carry,
-            target, spent, monetary, funding, [.. metrics]));
+            target, spent, monetary, funding, [.. metrics]) {Allowance=cap});
         _demandBaseline = flows;
         Emit("CapitalDemandPublished", quantity: Tick / settings.PeriodTicks, money: funding);
     }

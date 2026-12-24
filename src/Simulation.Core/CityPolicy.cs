@@ -47,6 +47,8 @@ public sealed record CityPolicy(
 // Счётчики ограничены размерами справочников и окном благополучия.
 public sealed record CityAccounts
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IndustrialKit? Kit { get; set; }
     public long[] PrivateTicks { get; init; } = new long[Enum.GetValues<EmploymentRole>().Length];
     public long[] CivicTicks { get; init; } = new long[4];
     public long[] CivicPending { get; init; } = new long[4];
