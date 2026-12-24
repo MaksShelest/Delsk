@@ -81,6 +81,8 @@ class PartitionsTests(unittest.TestCase):
                 ET.ElementTree(root).write(target)
             reports=run_suite(write,'dotnet','assembly',folder)
             self.assertEqual(sum(p['passed'] for p in reports),2*len(PARTITIONS))
+            previous=run_suite(write,'dotnet','assembly',folder,suite='previous')
+            self.assertEqual(previous,run_suite(write,'dotnet','assembly',folder,suite='previous',workers=2))
             def wrong(name,timeout,cmd):
                 write(name,timeout,cmd);p=Path(cmd[-1]);root=ET.parse(p);next(e for e in root.iter() if e.tag=='Counters').set('notExecuted','1');root.write(p)
             with self.assertRaisesRegex(SystemExit,'Incomplete'):run_suite(wrong,'dotnet','assembly',folder)
@@ -91,6 +93,10 @@ class PartitionsTests(unittest.TestCase):
                 next(e for e in root.iter() if e.tag=='UnitTest').set('id',key)
                 next(e for e in root.iter() if e.tag=='UnitTestResult').set('testId',key);root.write(path)
             with self.assertRaisesRegex(SystemExit,'overlapping'):run_suite(duplicate,'dotnet','assembly',folder)
+            with self.assertRaisesRegex(SystemExit,'overlapping'):
+                run_suite(duplicate,'dotnet','assembly',folder,suite='previous',workers=2)
+            with self.assertRaisesRegex(SystemExit,'Incomplete'):
+                run_suite(wrong,'dotnet','assembly',folder,suite='previous',workers=2)
 
 class ImportCacheTests(unittest.TestCase):
     def setUp(self):

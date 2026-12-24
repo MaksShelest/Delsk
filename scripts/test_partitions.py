@@ -1,6 +1,7 @@
 """Measured, exhaustive xUnit partitions; no test is disabled or assigned by timing at runtime.
 Author: Шелестов Максим Евгеньевич.
 """
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -86,17 +87,28 @@ def selected_partitions(suite='all'):
     if suite not in ('all','previous','roads','billing','services','runs','npc','ux','h2','h3','i1','i2','i3','i4','supply'):raise ValueError('Unknown suite')
     return tuple(p for p in PARTITIONS if suite=='all' or suite=='supply' and p.name.startswith('-supply-') or suite=='i4' and p.name.startswith('-i4-') or suite=='i3' and p.name.startswith('-i3-') or suite=='i2' and p.name.startswith('-i2-') or suite=='i1' and p.name.startswith('-i1-') or suite=='h3' and p.name.startswith('-h3-') or suite=='h2' and p.name.startswith('-h2-') or suite=='ux' and p.name.startswith('-g2-') or suite=='npc' and p.name.startswith('-g1-') or suite=='runs' and p.name.startswith('-f2-') or suite=='services' and p.name.startswith('-f1-') or suite=='roads' and p.name.startswith('-e2-') or suite=='billing' and p.name.startswith('-e3-') or suite=='previous' and not p.name.startswith(('-e2-','-e3-','-f1-','-f2-','-g1-','-g2-','-h2-','-h3-','-i1-','-i2-','-i3-','-i4-','-supply-')))
 
-def run_suite(check, dotnet, assembly, output, prefix='tests', timeout=120, suite='all'):
+def run_suite(check, dotnet, assembly, output, prefix='tests', timeout=120, suite='all', *, workers=1):
     """All future classes enter the base partition. Reject skips, failures and overlaps in actual TRX."""
     output = Path(output)
     reports = []
     seen = set()
-    for part in selected_partitions(suite):
+    def execute(part):
         path = output / ('tests' + part.name + '.trx')
         # New I1 long-road fixtures build121 paid cells in three saved profiles.
         # Existing ordinary120/Developer180 limits remain unchanged.
         limit=max(timeout, {'-i2-5':300,'-i1-5':180,'-i1-6':300,'-i1-7':180,'-i1-8':240,'-i1-9':300}.get(part.name,0))
         check(prefix + part.name, limit, [dotnet, str(assembly), '-noColor', '-noLogo', '-parallelMode', 'none', *part.filters(), '-result-trx', str(path)])
+        return part, path
+
+    # Параллельны только независимые процессы со своими логами и TRX. Проверяем
+    # пропуски и пересечения в исходном порядке по всем результатам вместе.
+    parts = selected_partitions(suite)
+    if workers == 1:
+        completed = map(execute, parts)
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            completed = list(pool.map(execute, parts))
+    for part, path in completed:
         root = ET.parse(path).getroot()
         counters = next(e for e in root.iter() if e.tag.endswith('Counters')).attrib
         passed = int(counters['passed'])
