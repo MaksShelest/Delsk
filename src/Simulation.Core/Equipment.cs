@@ -143,7 +143,7 @@ public sealed partial class SimulationEngine
             string hold = e.Batch?.Hold ?? $"equipment-cycle:{id}";
             long done = e.Batch?.WorkDone ?? 0;
             long next = checked(done + Math.Min(required - done, e.Group.Headcount));
-            long wage = checked(e.Group.Headcount * e.Group.Wage);
+            long wage = CrewCost(e.Group,e.Group.Headcount);
             bool complete = next == required;
             long harvested = complete ? checked(_flows[EquipmentItem(e)].Harvested + level.CycleQuantity) : 0;
             long completed = complete ? checked(e.Completed + 1) : e.Completed;
@@ -152,6 +152,7 @@ public sealed partial class SimulationEngine
             if (wage > 0) tx.Pay(_actors[e.Owner].Account, _wages, wage, "Wages");
             if (complete) { tx.ReleaseCapacity(e.Storage, hold); tx.AddStock(e.Storage, EquipmentItem(e), level.CycleQuantity); }
             tx.Commit();
+            RecordCrew(e.Group,e.Group.Headcount);
             if (starting)
             {
                 _nextId = nextId; e.Batch = new(id, hold, required);
@@ -202,7 +203,7 @@ public sealed partial class SimulationEngine
         else if (g.Role == EmploymentRole.Logistics) AdvanceLogisticsWork(_logistics[g.Id]);
         // Handling groups contribute and get paid only inside a real transfer.
     }
-    private long NextEquipmentCost(EquipmentState e, int staff) => checked(staff * (e.Group.PendingWage ?? e.Group.Wage));
+    private long NextEquipmentCost(EquipmentState e, int staff) => CrewCost(e.Group,staff,e.Group.PendingWage);
     private string EquipmentVacancyReason(EquipmentState e)
     {
         if(e.Deployed==false)return "EquipmentNotPlaced";

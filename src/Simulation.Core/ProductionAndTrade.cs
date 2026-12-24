@@ -78,6 +78,7 @@ public sealed partial class SimulationEngine
             if (_flowsObserved is not null)
                 RecordWork(e, starting, complete, nextWork - previousWork, paidStaff, wage, energy);
             e.PayrollRemainder = remainder;
+            RecordCrew(e.Group,paidStaff);
             if (starting)
             {
                 ++_nextId; e.Batch = new(id, hold, required,e.Recipe.Id,e.Recipe.Ingredients);

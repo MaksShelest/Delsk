@@ -20,7 +20,7 @@ public sealed partial class SimulationEngine
                 var (good, i) = goods[(int)((j + period - 1) % goods.Length)];
                 int index = Array.FindIndex(ConsumerRules.Items, x => x.Item == good.Item);
                 int k = group.Key;
-                long need = ConsumerRules.Need(good, period, _population);
+                long need = town.Facts?.CurrentNeeds[i] ?? ConsumerRules.Need(good, period, _population);
                 long basis = _items[good.Item].BasePriceMinor;
                 long ceiling = Portion(basis, limits.PricePercent);
                 long? import = ConsumerImportPrice(good.Item, Tick);
@@ -53,8 +53,8 @@ public sealed partial class SimulationEngine
                 long batch = (need + 31) / 32;
                 // При низком доходе первый неделимый хлеб приоритетнее десерта.
                 // Для остального спроса сохраняются отдельные бюджеты.
-                long Funds() => k == 0 && left == need ? AvailableFor(town, k) : town.Wallet[k];
-                long Affordable(long price) => k == 0 && left == need && town.Wallet[k] < price
+                long Funds() => town.Facts == null && k == 0 && left == need ? AvailableFor(town, k) : town.Wallet[k];
+                long Affordable(long price) => town.Facts == null && k == 0 && left == need && town.Wallet[k] < price
                     ? Math.Min(1, Funds() / price) : town.Wallet[k] / price;
                 while (left > 0)
                 {
@@ -75,6 +75,13 @@ public sealed partial class SimulationEngine
 
                 long lack = Math.Max(0, left - offers.Sum(o => Math.Min(left, o.Left)));
                 long costly = Math.Min(lack, expensive);
+                if (town.Facts != null && left > 0)
+                {
+                    if (lack > costly)
+                        Emit("ConsumerLocalGap",item:good.Item,quantity:lack-costly,reason:!shelves.Contains(good.Item)
+                            ? "NoLocalOffer" : local > 0 ? "Volume" : "OfferUnavailable");
+                    if (costly > 0) Emit("ConsumerLocalGap",item:good.Item,quantity:costly,reason:"Price");
+                }
                 int wait = market.Windows?.For(good.Item) ?? 0;
                 if (left > 0 && wait > 0)
                 {
@@ -100,6 +107,12 @@ public sealed partial class SimulationEngine
                 long money = import <= ceiling ? left : left - lack;
                 long dear = import > ceiling ? lack : Math.Min(costly, left - money);
                 long absent = left - money - dear;
+                if (town.Facts != null && left > 0)
+                {
+                    if (money > 0) Emit("ConsumerMiss",item:good.Item,quantity:money,reason:"NoBudget");
+                    if (dear > 0) Emit("ConsumerMiss",item:good.Item,quantity:dear,reason:"Price");
+                    if (absent > 0) Emit("ConsumerMiss",item:good.Item,quantity:absent,reason:"NoStock");
+                }
                 a.Misses[k * 7 + 3] += money;
                 a.Misses[k * 7 + 2] += dear;
                 a.Misses[k * 7 + (shelves.Contains(good.Item) ? 1 : 0)] += absent;
@@ -114,6 +127,8 @@ public sealed partial class SimulationEngine
             [..state.Recent.Append(current).TakeLast(market.WindowPeriods)]) { Active = open };
         WatchConsumerShelves(open);
         PublishConsumption(town.Consumers);
+        if (Policy is {} policy && Tick % policy.DurablePeriod == 0)
+            ShopFromSavings(town,policy,limits,shelves);
     }
 
     private static void RecordCompetition(LivingAccounts a, long[] prices, long price, long units, bool exhausted)

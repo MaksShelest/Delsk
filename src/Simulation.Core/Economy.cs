@@ -113,7 +113,7 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
             if (credit != debit) credit.Rows.Add(entry);
             debit.Outgoing = checked(debit.Outgoing + entry.AmountMinor);
             credit.Incoming = checked(credit.Incoming + entry.AmountMinor);
-            if (entry.Reason is "ShopPurchase" or "CapitalSettlement" or "PickupPayment" or "DeliveryPayment" or "ProvincialOutputPurchase" or "ResidentPurchase" or "MunicipalFood")
+            if (entry.Reason is "ShopPurchase" or "CapitalSettlement" or "PickupPayment" or "DeliveryPayment" or "ProvincialOutputPurchase" or "DurablePurchase" or "ResidentPurchase" or "MunicipalFood")
                 credit.GoodsSales = checked(credit.GoodsSales + entry.AmountMinor);
         }
         return Get(id);
@@ -325,8 +325,8 @@ internal sealed class EconomyTransaction
         _=>null
     };
     internal static bool Taxable(string reason,IndustrialRules rules)=>reason is "ShopPurchase" or "CapitalSettlement"
-        or "ResidentPurchase" or "ProvincialOutputPurchase" or "DeliveryPayment" or "PickupPayment"
-        || rules.City!=null && (reason is "MunicipalFood" or "RoadOrderReward"
+        or "DurablePurchase" or "ResidentPurchase" or "ProvincialOutputPurchase" or "DeliveryPayment" or "PickupPayment"
+        || rules.City!=null && (reason is "MunicipalFood" or "MunicipalShiftPay" or "RoadOrderReward"
             || reason.StartsWith("ServicePayment:",StringComparison.Ordinal)
             || reason.StartsWith("RoadRevenue:",StringComparison.Ordinal));
     public void AddStock(long id, string item, long quantity)

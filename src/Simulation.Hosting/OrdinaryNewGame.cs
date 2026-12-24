@@ -134,6 +134,8 @@ public static class OrdinaryNewGame
     private static ScenarioDefinition ApplySpecializations(ScenarioDefinition scenario,OrdinaryGameOptions options)
     {
         var rules=scenario.Economy?.StartingSpecializations;
+        if (options.ExperimentalFullStart && scenario.Economy?.Industry?.City?.Policy is not null)
+            throw new ArgumentException("Для экономики 1.15 поддерживаются шесть базовых отраслей");
         if (options.ExperimentalFullStart || options.AdvancedBuildingPriceMinor.HasValue)
         {
             if (rules is not { BasicSupport:true } || options.ExperimentalFullStart && options.DisableStartingSpecializations)

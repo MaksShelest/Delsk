@@ -137,7 +137,7 @@ public sealed partial class SimulationEngine
             if (r.Paused) continue;
             try
             {
-                long wage = l.Group.Wage;
+                long wage = CrewCost(l.Group,1);
                 var account = _actors[r.Owner].Account;
                 if (l.Group.Headcount < 1 || wage <= 0) r = Blocked(r,"NoDriver");
                 else if (_economy.Accounts[account].Available < wage) r = Blocked(r,"NoMoney");
@@ -154,6 +154,7 @@ public sealed partial class SimulationEngine
                         var tx = _economy.Begin(Tick);
                         tx.Pay(account,_wages,wage,"LogisticsWages");
                         tx.Commit();
+                        RecordCrew(l.Group,1);
                         Emit("RouteWages",r.Owner,r.Id,money:wage);
                         r = r with { Wages = r.Wages + wage, TotalPay=Automated?r.TotalPay+wage:0 };
                     }

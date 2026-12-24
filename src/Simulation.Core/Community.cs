@@ -3,6 +3,8 @@ namespace Simulation.Core;
 public sealed record CommunityData
 {
     // Столица, администрация, коммунальные службы, образование и медицина.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CityAccounts? Facts { get; init; }
     public long[] Jobs {get;init;}=new long[4];
     public long[] Salary {get;init;}=new long[4];
     public long[] Fraction {get;init;}=new long[4];
@@ -28,7 +30,7 @@ public sealed record CommunityData
     public long[] Aging {get;init;}=new long[2];
     public long[] Procurement {get;init;}=new long[3];
     public long[] Order {get;init;}=new long[3];
-    internal CommunityData Copy()=>this with {Living=Living?.Copy(),Jobs=[..Jobs],Salary=[..Salary],Fraction=[..Fraction],
+    internal CommunityData Copy()=>this with {Facts=Facts?.Copy(),Living=Living?.Copy(),Jobs=[..Jobs],Salary=[..Salary],Fraction=[..Fraction],
         Accrued=[..Accrued],Wallet=[..Wallet],Spend=[..Spend],Unmet=[..Unmet],Demand=[..Demand],
         Stock=[..Stock],Aging=[..Aging],Procurement=[..Procurement],Order=[..Order]};
 }
@@ -95,19 +97,21 @@ public sealed partial class SimulationEngine
             if(_town.Salary[i]!=_economy.Entries(CivicIncome[i]).Sum(l=>l.AmountMinor))throw new CheckpointException("InvalidPublicPay");
         if(_town.Subsidy!=_economy.Entries("PublicGrant").Sum(l=>l.AmountMinor))throw new CheckpointException("InvalidPublicGrant");
         CheckConsumerHistory(_town, true);
+        ValidateCityAccounts(_town,true);
         RestoreService(save.Equipment);
     }
     private void CheckCommunity(CommunityData t)
     {
         if(FreeResidents<0||t.Jobs.Length!=4||t.Jobs.Any(x=>x<0)||t.Wallet.Length!=(t.Living==null?5:LivingCityRules.Groups)||t.Order.Length!=3||
-           t.Fraction.Any(x=>x is <0 or >=100)||t.Wallet.Any(x=>x<0)||t.Order.Any(x=>x<0)||t.Expired<0||
+           t.Fraction.Any(x=>x<0 || x>=(t.Facts==null?100:10000))||t.Wallet.Any(x=>x<0)||t.Order.Any(x=>x<0)||t.Expired<0||
            t.Stock.Any(x=>x<0)||t.UsedLimit>t.LimitNumerator/114000||t.TaxAtClose>_economy.CollectedTax||
            t.Spend.Sum()!=_basket!.Paid||t.Procurement.Sum()!=_basket.AidPaid||t.Order.Sum()!=_basket.AidBudget||
            t.Wallet.Sum()+t.Expired+t.Spend.Sum()+(t.Living?.Reserve??0)!=_basket.Funded)
             throw new InvalidOperationException("Unbalanced community accounts");
         CheckConsumerHistory(t, false);
+        ValidateCityAccounts(t,false);
         long imported = t.Consumers?.Imported ?? 0;
-        if(t.Living is {} a && (a.Reserve<0 || a.Savings!=_basket.Earned-_basket.Funded ||
+        if(t.Living is {} a && (a.Reserve<0 || a.Savings!=_basket.Earned-_basket.Funded+(t.Facts==null?0:t.Expired-t.Facts.DurablePaid) ||
            a.Allocated.Sum()!=_basket.Funded || a.Cost.Sum()+(t.Consumers?.ImportMinor??0)!=_basket.Paid ||
            a.Units.Sum()+imported!=_basket.ResidentConsumed || a.Portions.Sum()+imported!=_basket.ResidentConsumed+a.ExtraPortions ||
            a.Covered.Sum()!=a.Portions.Sum()+imported || a.Contested+a.Sole+imported!=_basket.ResidentConsumed ||
@@ -119,7 +123,10 @@ public sealed partial class SimulationEngine
     private void PayCommunity()
     {
         if(_town is not {} t || EconomyRules.Industry is not {} p)return;
-        var people=p.Split(_population);
+        if (Tick == 0 && Policy is {} initial) AssignCivicJobs(t,initial);
+        var people=t.Facts == null ? p.Split(_population) : t.Jobs;
+        int multiplier=t.Facts == null ? 1 : WageFactor;
+        int divisor=t.Facts == null ? 100 : 10000;
         long open=_unemployed;
         if(Tick%1000==1){t.LimitNumerator=0;t.UsedLimit=0;}
         if(Tick>0)t.LimitNumerator=checked(t.LimitNumerator+_population*p.AidPerThousand);
@@ -132,12 +139,17 @@ public sealed partial class SimulationEngine
         {
             long jobs=rates[i]>0?Math.Min(open,people[i]):0;
             open-=jobs;
-            if(Tick>0)t.Accrued[i]=checked(t.Accrued[i]+jobs*rates[i]);
+            if(Tick>0)
+            {
+                t.Accrued[i]=checked(t.Accrued[i]+jobs*rates[i]*multiplier);
+                if (t.Facts != null) t.Facts.CivicPending[i] += jobs;
+            }
             t.Jobs[i]=Tick==0||pay?jobs:Math.Min(t.Jobs[i],jobs);
             if(tx==null)continue;
-            long sum=t.Accrued[i]+t.Fraction[i],amount=sum/100;
+            long sum=t.Accrued[i]+t.Fraction[i],amount=sum/divisor;
+            long due=amount;
             t.Accrued[i]=0;
-            t.Fraction[i]=sum%100;
+            t.Fraction[i]=sum%divisor;
             if(i==0)
             {
                 if(amount>0)tx.CreditExternal(_wages,amount,CivicIncome[i]);
@@ -159,6 +171,11 @@ public sealed partial class SimulationEngine
                 if(paid>0)tx.Pay(_treasury,_wages,paid,CivicIncome[i]);
                 own-=paid-aid;
                 amount=paid;
+            }
+            if (t.Facts is {} facts)
+            {
+                if (due > 0) facts.CivicTicks[i] += (long)((Int128)facts.CivicPending[i]*amount/due);
+                facts.CivicPending[i]=0;
             }
             t.Salary[i]+=amount;
         }
@@ -248,6 +265,10 @@ public sealed partial class SimulationEngine
         if(Tick==0||Tick%r.PeriodTicks!=0)return;
         if (EconomyRules.Industry!.City?.Consumer is { } market) ShopForConsumers(t,r,market);
         else if(t.Living!=null)ShopForHouseholds(t,r);
+        // Помощь может покрывать лишь окончательный дефицит того же товара.
+        // Остаток группы включает ожидающие заказы, уже обеспеченные деньгами.
+        var aidNeeds = t.Facts == null ? null : t.Consumers!.Recent[^1].Items
+            .ToDictionary(x => x.Item,x => x.Unmet,StringComparer.Ordinal);
         long materials=(_population+24)/25;
         foreach(bool municipal in t.Living==null?new[]{false,true}:new[]{true})
         foreach(var s in _shelves.Values.Where(x=>x.Open).OrderBy(x=>x.Price).ThenBy(x=>x.Shop).ThenBy(x=>x.Item,StringComparer.Ordinal))
@@ -260,6 +281,8 @@ public sealed partial class SimulationEngine
             int stockClass=category;
             if(t.Living!=null && category==4)category=6;
             long need=category<0?materials:t.Demand[category];
+            if (category >= 0 && aidNeeds != null)
+                need = Math.Min(need,aidNeeds.GetValueOrDefault(s.Item));
             long q=Math.Min(Math.Min(budget/s.Price,need),ListingFor(s,0).Units);
             if(q<=0)continue;
             var shop=_buildings[s.Shop];
@@ -271,7 +294,12 @@ public sealed partial class SimulationEngine
             tx.Commit();
             if(municipal){t.Order[kind]-=amount;t.Procurement[kind]+=amount;}
             else {t.Wallet[category]-=amount;t.Spend[category]+=amount;}
-            if(category>=0)t.Demand[category]-=q;else materials-=q;
+            if(category>=0)
+            {
+                t.Demand[category]-=q;
+                if (aidNeeds != null) aidNeeds[s.Item]-=q;
+            }
+            else materials-=q;
             if(stockClass>=3)t.Stock[stockClass-3]+=q;
             if(t.Living is {} a && category>=0)a.Public[category]+=q;
             _flows[s.Item].FinalUse+=q;

@@ -101,7 +101,7 @@ public sealed partial class SimulationEngine
         long travel=checked(approach+delivery+(p.Index>=0?Math.Max(returning,delivery+FreightTravelTicks(l,_map.FindPath(pickup,home))):returning));
         long volume=checked(p.Quantity*_items[p.ItemId].UnitVolume);
         long handling=checked((volume-1)/checked(MinimumFreightHandling(l))+1);
-        return checked(l.CrewCapacity*(committed?l.Group.Wage:l.Group.PendingWage??l.Group.Wage)*checked(travel+(p.Index>=0?3:2)*handling));
+        return CrewBudget(checked(l.CrewCapacity*(committed?l.Group.Wage:l.Group.PendingWage??l.Group.Wage)*checked(travel+(p.Index>=0?3:2)*handling)));
     }
     private void PrepareFreight(LogisticsState l)
     {
@@ -231,10 +231,11 @@ public sealed partial class SimulationEngine
     private void PayFreightWork(LogisticsState l)
     {
         if(l.Trip is not {Freight:{} f} t)return;
-        long wage=f.LastWorkedTick==Tick?checked(l.Group.Headcount*t.CommittedWageMinor):0;
+        long wage=f.LastWorkedTick==Tick?CrewCost(l.Group,l.Group.Headcount,t.CommittedWageMinor):0;
         long paid=checked(t.WagesPaidMinor+wage);var tx=_economy.Begin(Tick);
         if(wage>0)tx.Pay(_actors[l.Owner].Account,_wages,wage,"LogisticsWages",t.WageHold);
         if(t.State=="Finishing" && paid<t.WageBudgetMinor)tx.ReleaseMoney(_actors[l.Owner].Account,t.WageHold);tx.Commit();
+        if(wage>0)RecordCrew(l.Group,l.Group.Headcount);
         if(wage>0)Emit("LogisticsWagesPaid",l.Owner,t.Id,money:wage);
         if(t.State=="Finishing")
         {

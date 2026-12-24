@@ -70,8 +70,8 @@ def flows(city,payments):
     net_budget=amounts['CapitalDemandBudget']-amounts['CapitalDemandRetired']-amounts['CapitalSettlement']
     exports=amounts['CapitalSettlement']
     imports=amounts['ImportPurchase']
-    households=amounts['ConsumerImport']
-    sellers=amounts['ResidentPurchase']
+    households=amounts['ConsumerImport']+amounts['DurableImport']
+    sellers=amounts['ResidentPurchase']+amounts['DurablePurchase']
     npc=sum(amounts[k] for k in ('ShopPurchase','DeliveryPayment','PickupPayment'))
     return dict(money=city['total'],initial=city['initial'],externalIn=city['externalIn'],externalOut=city['externalOut'],
                 netExternal=city['externalIn']-city['externalOut'],error=city['error'],exports=exports,
@@ -126,13 +126,13 @@ def enterprises(settings,diag,initial,receipts):
         support=grants+materials
         # Единый остаток налога у продавца. Контрфактическая сумма за весь
         # период на тех же платежах учитывает округление между ставками.
-        taxable=sum(revenue[r] for r in ('ShopPurchase','CapitalSettlement','ResidentPurchase','ProvincialOutputPurchase',
+        taxable=sum(revenue[r] for r in ('ShopPurchase','CapitalSettlement','ResidentPurchase','DurablePurchase','MunicipalShiftPay','ProvincialOutputPurchase',
             'DeliveryPayment','PickupPayment','MunicipalFood','RoadOrderReward','ServicePayment','RoadRevenue'))
         tax=outgoing[cash]['EnterpriseIncomeTax']
         relief=taxable*city['enterpriseTax']//100-tax if 'businessTax' in city and diag.get('startingTick',0)==0 else 0
         stats=traders.get(key,{})
         direct=revenue['DeliveryPayment']+revenue['PickupPayment']
-        internal=direct+revenue['ShopPurchase']+revenue['ResidentPurchase']+revenue['MunicipalFood']
+        internal=direct+revenue['ShopPurchase']+revenue['ResidentPurchase']+revenue['DurablePurchase']+revenue['MunicipalFood']
         yield dict(actor=key,sector=sectors.get(key),initialCapital=start,capital=end,
                    cashGrants=grants,materialGrants=materials,support=support,
                    changeExSupport=end-start-support if start is not None else None,
@@ -145,7 +145,7 @@ def enterprises(settings,diag,initial,receipts):
                    recipes=sorted(r for (a,r) in receipts.audit.production if a==key),
                    change=end-start if start is not None else None,cash=actor['capital']['moneyMinor'],
                    processingEstimate=sum(results) if results and None not in results else None,
-                   residents=revenue['ResidentPurchase'],npc=sum(revenue[c] for c in ('ShopPurchase','DeliveryPayment','PickupPayment')),
+                   residents=revenue['ResidentPurchase']+revenue['DurablePurchase'],npc=sum(revenue[c] for c in ('ShopPurchase','DeliveryPayment','PickupPayment')),
                    capitalSales=revenue['CapitalSettlement'],imports=outgoing[cash]['ImportPurchase'],
                    busy=ratio(production['advancedTicks'],production['lineTicks']),**production,
                    storeTransfers=metrics['storeTransfers'],routeUnloads=metrics['routeUnloads'],storeUnits=metrics['storeUnits'],

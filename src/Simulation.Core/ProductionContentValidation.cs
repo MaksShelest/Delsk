@@ -42,7 +42,7 @@ public static partial class ScenarioValidation
                 if (recipe.BaseFullStaffTicks != original.FullStaffTicks ||
                     recipe.EnergyPerBatchMinor != checked(original.FullStaffTicks * s.Economy.Workshops.ServiceMinorPerFullTick))
                     throw new ArgumentException("Invalid base duration or batch service");
-                expected = expected with { FullStaffTicks = s.Economy.Workshops.Duration(original.FullStaffTicks) };
+                expected = expected with { FullStaffTicks = s.Economy.Workshops.Duration(original.FullStaffTicks, basis.Id, v.Version) };
             }
             if(recipe.OutputItem!=basis.OutputItem||recipe.OutputQuantity!=expected.OutputQuantity||recipe.FullStaffTicks!=expected.FullStaffTicks||
                 !recipe.Ingredients.SequenceEqual(expected.Ingredients))throw new ArgumentException("Invalid recipe version formula");

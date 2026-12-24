@@ -5,8 +5,8 @@ from research_city_report import ident
 from research_health import matching_diagnostics, simulation_health
 from research_industry import industry
 
-SALES = {'ShopPurchase', 'ResidentPurchase', 'MunicipalFood', 'CapitalSettlement', 'PickupPayment', 'DeliveryPayment', 'ProvincialOutputPurchase'}
-SALE_EVENTS = {'ShopRevenue', 'ResidentPurchase', 'MunicipalFood', 'CapitalSaleSettled', 'PurchaseCollected', 'DeliveryReceived', 'ProvincialOutputPurchased'}
+SALES = {'ShopPurchase', 'ResidentPurchase','DurablePurchase', 'MunicipalFood', 'CapitalSettlement', 'PickupPayment', 'DeliveryPayment', 'ProvincialOutputPurchase'}
+SALE_EVENTS = {'ShopRevenue', 'ResidentPurchase','DurablePurchase', 'MunicipalFood', 'CapitalSaleSettled', 'PurchaseCollected', 'DeliveryReceived', 'ProvincialOutputPurchased'}
 
 
 def event_totals(s, allocations=(), automation=None, sectors=None):

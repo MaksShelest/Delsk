@@ -280,6 +280,7 @@ internal sealed class EconomyDiagnostics : IDisposable
         {
             Version = 1, MetricsVersion = 2, LegacyThrough = _legacyThrough, Status = status, StartingTick = _startingTick, state.Tick, ObservedTicks = _observedTicks,
             Industrial = _industrial.History, Market = _market?.Report(),
+            Experiment = CityExperiment.Report(engine,state,_industrial.History,_startingTick == 0 && _legacyThrough is null),
             Transport = _freight.Windows.Values, OwnerHaul = Owners,
             RouteCycles = _freight.Cycles, OpenCycles = _freight.Open.Values,
             Availability = _freight.City.Inputs,

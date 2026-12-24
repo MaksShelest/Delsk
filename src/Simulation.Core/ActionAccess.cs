@@ -14,6 +14,7 @@ public static class ActionPolicy
     public static bool IsServiceDecision(ActionKind kind)=>kind is ActionKind.ForceCloseDeliveryService or ActionKind.AcceptDeliveryService or ActionKind.RejectDeliveryService or ActionKind.ConfirmDeliveryService or ActionKind.CancelDeliveryService or ActionKind.ViewDeliveryService;
     public static ActionReach Reach(ActionKind kind) => kind switch
     {
+        ActionKind.StartMunicipalShift or ActionKind.CancelMunicipalShift or
         ActionKind.SellCityGoods or ActionKind.CollectProvincialSupply or ActionKind.SellProvincialOutput or ActionKind.PlaceEquipment or ActionKind.PackEquipment or ActionKind.PickupDeliveryService or ActionKind.UnloadDeliveryService or ActionKind.SetRoadCellEnabled or ActionKind.StartRoadCell or ActionKind.SetRoadWork or ActionKind.TurnVehicle or ActionKind.BuyHandcart or ActionKind.AttachHandcart or ActionKind.ParkHandcart or ActionKind.BuyVehicle or ActionKind.BoardVehicle or ActionKind.AssignVehicle or ActionKind.InstallVehicleKit or ActionKind.BuildLoadingPlatform or ActionKind.BuyImport or ActionKind.ModernizeWorkshop or ActionKind.BuyExpansionLand or ActionKind.OutfitWorkshop or ActionKind.DemolishBuilding or ActionKind.CancelConstruction or ActionKind.TakeOverflow or ActionKind.BuyResource or ActionKind.LeaseResource or ActionKind.Harvest or ActionKind.StartHarvesting or ActionKind.Transfer or ActionKind.SellAvailableToCapital or
         ActionKind.ReservePlot or ActionKind.BuyPlot or ActionKind.Build or ActionKind.UpgradeBuilding or
         ActionKind.SetWage or ActionKind.BuyEquipment or ActionKind.UpgradeEquipment or ActionKind.CollectPurchase or
@@ -52,6 +53,11 @@ public sealed partial class SimulationEngine
         string equipmentReason=MobileEquipmentAccess(actor,action);
         if(equipmentReason!="Allowed")return new(reach,[],equipmentReason);
         if (WaitingForBallots && action.Kind != ActionKind.SetVoteChoice) return new(reach, [], "ElectionInProgress");
+        if (action.Kind is ActionKind.StartMunicipalShift or ActionKind.CancelMunicipalShift)
+            return ShiftAccess(actor, action.Kind == ActionKind.CancelMunicipalShift);
+        if (actor.Job?.Kind == MunicipalJob && (ActionPolicy.Reach(action.Kind) == ActionReach.AtLocation ||
+            action.Kind is ActionKind.MoveTo or ActionKind.SetTravelHeading or ActionKind.NavigateDeliveryService))
+            return new(reach, [], "ParticipantBusy");
         if (action.Kind == ActionKind.SetVoteChoice && Elections.PauseForBallots && RequiredCandidate(actor.Id) is { } required && required != action.Candidate)
             return new(reach, [], "CommittedVote");
         if((NewTradingAction(action.Kind) || action.Kind==ActionKind.AcceptDeliveryQuantity && action.BuyOfferId>0) && !HasTradingAccess(participant))return new(reach,[],"ShopRequired");

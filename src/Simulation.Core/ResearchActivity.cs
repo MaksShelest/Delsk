@@ -4,7 +4,7 @@ public sealed partial class SimulationEngine
 {
     // Только для агрегатора хоста. Проводка неизменяема, курсор принадлежит наблюдателю.
     // Покупка жителей уменьшает остаток, но не отменяет выплаченную зарплату.
-    internal long ResearchPayrollMinor => checked(_economy.Accounts[_wages].Balance + _economy.WageTax + (_basket?.Paid ?? 0));
+    internal long ResearchPayrollMinor => checked(_economy.Accounts[_wages].Balance + _economy.WageTax + (_basket?.Paid ?? 0) + (_town?.Facts?.DurablePaid ?? 0));
 
     internal long? ResearchPublicJobs => _town?.Jobs.Sum();
     internal long? ResearchPublicPay => _town?.Salary.Sum();

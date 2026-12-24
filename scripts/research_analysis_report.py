@@ -72,7 +72,7 @@ SPECIALTIES = {i['industryId']: i['name'].lower() for i in INDUSTRIES}
 GOALS = {'Idle': 'ожидание', 'SellProvincialOutput': 'сбыт продукции в регионе', 'BuildProduction': 'строительство производства',
          'SelectRecipe': 'выбор рецепта', 'AdjustWage': 'пересмотр зарплаты', 'Expansion': 'расширение',
          'BuyHandcart': 'покупка тележки', 'BuyVehicle': 'покупка машины', 'StageOutputAtExchange': 'доставка на биржу'}
-MONEY = {'ResidentPurchase': 'жители', 'MunicipalFood': 'продовольственная помощь',
+MONEY = {'DurablePurchase':'жители из накоплений', 'ResidentPurchase': 'жители', 'MunicipalFood': 'продовольственная помощь',
          'CapitalSettlement': 'сбыт в столицу', 'DeliveryPayment': 'поставки', 'PickupPayment': 'выкуп на рынке',
          'ProvincialOutputPurchase': 'региональный сбыт', 'ProvincialParcelGrant': 'поддержка на землю',
          'ProvincialOperatingReserve': 'стартовый резерв', 'ProvincialConstructionGrant': 'поддержка на стройку',

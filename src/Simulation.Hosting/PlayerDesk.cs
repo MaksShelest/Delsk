@@ -33,6 +33,8 @@ public static class PlayerDesk
         return Check(new(ActionKind.Harvest, ItemId: itemId, Quantity: quantity));
     }
     public static GameAction StartHarvesting(string itemId) => Check(new(ActionKind.StartHarvesting, ItemId: itemId, Quantity: 1));
+    public static GameAction MunicipalShift(bool cancel = false) =>
+        Check(new(cancel ? ActionKind.CancelMunicipalShift : ActionKind.StartMunicipalShift));
     public static GameAction StopHarvest() => Check(new(ActionKind.StopHarvest));
     public static GameAction Transfer(long source, long destination, string itemId, long quantity)
     {

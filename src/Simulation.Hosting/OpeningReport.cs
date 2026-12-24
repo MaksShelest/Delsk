@@ -12,7 +12,7 @@ internal static class OpeningReport
         var events = engine.EventsSince(0);
         var channels = events.Where(e => e.Type is "ShopPurchase" or "ShelfChanged" or "GoodsCollected" or "MarketOfferPublished" or "BuyOfferPublished" or
             "PurchaseCollected" or "DeliveryReceived" or "StockTransferred" or "ProvincialSupplyDelivered" or
-            "ImportPurchased" or "ResidentPurchase" or "MunicipalFood" or "CapitalSaleSettled" or "ProvincialOutputPurchased").ToArray();
+            "ImportPurchased" or "DurablePurchase" or "ResidentPurchase" or "MunicipalFood" or "CapitalSaleSettled" or "ProvincialOutputPurchased").ToArray();
         long? First(Func<SimulationEvent, bool> predicate) => channels.FirstOrDefault(predicate)?.Tick;
         var local = world.DeliveryContracts.Where(d => d.Buyer.HasValue).ToDictionary(d => d.Id);
         var orders = world.BuyOffers.ToDictionary(b => b.Id);
@@ -69,7 +69,7 @@ internal static class OpeningReport
                 pairs = trades.Select(t => (Math.Min(t.Item2.Value,t.Item3.Value), Math.Max(t.Item2.Value,t.Item3.Value))).Distinct().Count() },
             unsoldVolume = people.Sum(p => p.unsoldVolume),
             prices = engine.LocalPrices().Where(p => p.Lifetime.Units > 0).Select(p => new { p.ItemId, p.Recent, p.Lifetime }),
-            residents = Channel(e => e.Type == "ResidentPurchase"), municipal = Channel(e => e.Type == "MunicipalFood"),
+            residents = Channel(e => e.Type is "ResidentPurchase" or "DurablePurchase"), municipal = Channel(e => e.Type == "MunicipalFood"),
             exports = Channel(e => e.Type == "CapitalSaleSettled" || e.Type == "DeliveryReceived" && !local.ContainsKey(e.EntityId)),
             province = Channel(e => e.Type == "ProvincialOutputPurchased"), imports = Channel(e => e.Type == "ImportPurchased")
         };

@@ -93,8 +93,8 @@ public sealed partial class SimulationEngine
         {RequestServiceCancellation(o,true,"CargoRightsExpired");return;}
         if(Tick==o.DeadlineTick+1){_serviceOrders[o.Id]=o with{CustomerViewed=false,CarrierViewed=false};Emit("ServiceOverdue",o.Customer.Value,o.Id);}
     }
-    private long ServiceCargoAsset(long actor)
+    private long ServiceCargoAsset(long actor, IReadOnlyDictionary<string,long>? prices = null)
     {
-        long value=0;foreach(var r in _serviceRuns.Values.Where(r=>r.Cargo>0)){var o=_serviceOrders[r.Order];long n=checked(r.Cargo*_items[o.Quote.Terms.ItemId].BasePriceMinor);if(o.Customer.Value==actor)value=checked(value+n);if(o.Carrier.Value==actor)value=checked(value-n);}return value;
+        long value=0;foreach(var r in _serviceRuns.Values.Where(r=>r.Cargo>0)){var o=_serviceOrders[r.Order];long n=checked(r.Cargo*(prices == null ? _items[o.Quote.Terms.ItemId].BasePriceMinor : prices[o.Quote.Terms.ItemId]));if(o.Customer.Value==actor)value=checked(value+n);if(o.Carrier.Value==actor)value=checked(value-n);}return value;
     }
 }

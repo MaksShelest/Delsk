@@ -26,7 +26,8 @@ internal sealed class I6C8DEconomyStudy(ScenarioDefinition scenario, StartingDir
                      ("real-v1-10",RealEconomyV110.Create(candidate)), ("real-v1-11",RealEconomyV111.Create(candidate)),
                      ("real-v1-12",RealEconomyV112.Create(candidate)),
                      ("real-v1-13",RealEconomyV113.Create(candidate)),
-                     ("real-v1-14",RealEconomyV114.Create(candidate)) })
+                     ("real-v1-14",RealEconomyV114.Create(candidate)),
+                     ("real-v1-15",RealEconomyV115.Create(candidate)) })
             File.WriteAllBytes(Path.Combine(output, name + ".json"), VNextSupportedProfile.Serialize(profile));
         foreach (var (name, demand, development) in new[]
                  { ("demand", true, false), ("development", false, true), ("combined", true, true) })

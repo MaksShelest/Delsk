@@ -608,8 +608,8 @@ def economic_package(s, stream, progress=lambda stage: None):
     groups = defaultdict(lambda: dict(events=0, units=0, minor=0))
     counted_deliveries = set()
     paid = defaultdict(lambda: dict(units=0, minor=0, deals=0))
-    kinds = {'ShopPurchase','ShopRevenue','GoodsCollected','ResidentPurchase','MunicipalFood','PurchaseCollected',
-             'DeliveryReceived','ConsumerImport','ImportPurchased','CapitalSaleSettled','ShelfReplenished','SupplyReordered',
+    kinds = {'ShopPurchase','ShopRevenue','GoodsCollected','ResidentPurchase','DurablePurchase','MunicipalFood','PurchaseCollected',
+             'DeliveryReceived','ConsumerImport','DurableImport','ImportPurchased','CapitalSaleSettled','ShelfReplenished','SupplyReordered',
              'BuildingUpgraded','VehiclePurchased','BuildingConstructed','EquipmentPurchased','PlotPurchased',
              'RouteStop','RouteCompleted','RouteLoaded','RouteUnloaded','RouteWages','LogisticsWagesPaid',
              'RecurringRoute','UrgentDispatch','RouteSold','RouteConfigured','RouteCancelled','ShelfSale','DemandChanged','ShelfChanged','SupplyPolicySet',
@@ -645,7 +645,7 @@ def economic_package(s, stream, progress=lambda stage: None):
         if kind == 'GoodsCollected' and str(row.get('reasonCode')).isdigit():
             g['unitWaitTicks'] = g.get('unitWaitTicks', 0) + units * int(row['reasonCode'])
         if kind in ('ShopPurchase','PurchaseCollected','DeliveryReceived','CapitalSaleSettled',
-                    'ResidentPurchase','ConsumerImport','ImportPurchased') and units and money:
+                    'ResidentPurchase','DurablePurchase','ConsumerImport','DurableImport','ImportPurchased') and units and money:
             p = paid[window,item,kind]
             first = True
             if kind=='DeliveryReceived' and row.get('entityId') is not None:
@@ -715,6 +715,10 @@ def economic_package(s, stream, progress=lambda stage: None):
             data('city-economy.json',model)
             table('households',[dict(**model['settings'],**model['income'],taxTotal=model['taxTotal'],
                 enterprisePaid=model['enterprisePaid'],treasury=model['treasury'],taxBySource=model['taxBySource'])])
+            if experiment:=model.get('experiment'):
+                for name,rows in experiment.items():
+                    if isinstance(rows,list) and rows:
+                        table('city-'+name,rows)
             if model['categories']:
                 table('household-categories',model['categories'])
                 table('household-goods',model['items'])

@@ -197,7 +197,7 @@ public sealed partial class SimulationEngine
             ValidateShelf(b,shelf);
             _shelves[(b.Id,a.ItemId)] = shelf;
         }
-        _consumerShelfChanged = true;
+        ConsumerShelfChanged = true;
         Emit("ShelfChanged",actor.Id,b.Id,a.ItemId,money:a.UnitPriceMinor,reason:a.Enabled ? "Open" : "Closed");
     }
 

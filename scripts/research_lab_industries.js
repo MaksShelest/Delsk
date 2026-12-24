@@ -2,7 +2,7 @@
 let frozenIndustries=[], lastOpening=null, manual={}, selectedIndustries=[];
 const industrial=()=>!!profileInfo(cityBase())?.industrialOpening;
 const basicSupport=()=>!!profileInfo(cityBase())?.basicSupport;
-const fullSupport=()=>basicSupport()&&$('support-all').checked;
+const fullSupport=()=>basicSupport()&&cityBase()!=='real-economy-v1-15'&&$('support-all').checked;
 const permitted=i=>!basicSupport()||fullSupport()||!i.advanced;
 const enabledIndustries=()=>catalog.city.industries.filter(i=>industrial()?permitted(i)&&selectedIndustries.includes(i.industryId):i.legacy);
 const industryLabel=id=>catalog.city.industries.find(i=>i.industryId===id)?.name??id;
@@ -28,6 +28,8 @@ function refreshIndustries(){
  const enabled=enabledIndustries(), allowed=enabled.map(i=>i.industryId);
  $('industry-options').hidden=!industrial();
  $('support-110').hidden=!basicSupport();
+ $('support-all').disabled=cityBase()==='real-economy-v1-15';
+ if($('support-all').disabled)$('support-all').checked=false;
  $('industry-count').textContent=allowed.length+' из '+catalog.city.industries.length+
   (basicSupport()?(fullSupport()?' · экспериментальная поддержка':' · 6 базовых и 2 развитых'):'');
  for(const box of $('industry-list').querySelectorAll('input')){

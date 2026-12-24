@@ -62,7 +62,8 @@ def measure(directory):
         result.update(full_measure(folder))
         full=result['fullEconomy'];a=full['actors'].values()
         # На счёте начисленных зарплат остался заработок за вычетом покупок жителей.
-        result['payrollMinor'] += full['ledgerReasons'].get('ResidentPurchase', 0)
+        result['payrollMinor'] += sum(v for k,v in full['ledgerReasons'].items() if k in
+            ('ResidentPurchase','ConsumerImport','DurablePurchase','DurableImport') or k.startswith('ResidentIncomeTax'))
         result['industrialXp']=sum(sum(grants.values()) for grants in full['experience'].values())
         result['provincialSupportAccepted']=full['events'].get('ProvincialSupportAccepted',0)
         result['productionStopReasons']=dict(Counter(w['reasonCode'] for e in state['enterprises']

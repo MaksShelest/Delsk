@@ -23,9 +23,10 @@ internal sealed class EmploymentGroup(long id, long owner, int headcount, int ca
     public bool Ready { get; set; }
     public string ReadinessReason { get; set; } = "NotAssessed";
     public long AssessedAtTick { get; set; }
+    public int CrewRemainder { get; set; }
     public EmploymentView View() => new(new(Id), new(Owner), Role, Headcount,
         Capacity, Wage, AttractionWage, PendingWage, PayEffectiveTick, PendingAttractionWage,
-        AttractionEffectiveTick, MobilityCredit, Target, Ready, ReadinessReason, AssessedAtTick);
+        AttractionEffectiveTick, MobilityCredit, Target, Ready, ReadinessReason, AssessedAtTick, CrewRemainder);
 }
 
 internal record LaborWorkplace(EmploymentGroup Group, int MinimumStaff, string VacancyReason, Func<int, long> Cost);
@@ -91,16 +92,16 @@ public sealed partial class SimulationEngine
             EquipmentVacancyReason(e), n => NextEquipmentCost(e, n))))
         .Concat(_logistics.Values.Select(e => new LaborWorkplace(e.Group, e.MinimumCrew,
             LogisticsVacancyReason(e), n => NextLogisticsCost(e))))
-        .Concat(_platforms.Values.Select(p=>new LaborWorkplace(p.Group,1,PlatformReadiness(p), n=>checked(n*p.Group.Wage))))
+        .Concat(_platforms.Values.Select(p=>new LaborWorkplace(p.Group,1,PlatformReadiness(p), n=>CrewCost(p.Group,n))))
         .Concat(_roadWorks.Values.Select(w=>new LaborWorkplace(w.Group,1,RoadReadiness(w),n=>NextRoadCost(w,n))))
-        .Concat(_serviceCrews.Values.Select(c=>new LaborWorkplace(c.Group,1,ServiceCrewReadiness(c),n=>checked(n*c.Group.Wage))))
+        .Concat(_serviceCrews.Values.Select(c=>new LaborWorkplace(c.Group,1,ServiceCrewReadiness(c),n=>CrewCost(c.Group,n))))
         .OrderBy(e => e.Group.Id).ToArray();
 
     private void SetWage(ActorState actor, CommandEnvelope c)
     {
         var g = EmploymentGroups().FirstOrDefault(g => g.Id == c.Action.Group.Value && g.Owner == actor.Id)
             ?? throw new RuleViolation("NotAvailable");
-        if (c.Action.WageMinor < 0 || EconomyRules.Workshops?.CyclePercent is not null && c.Action.WageMinor > long.MaxValue / 100) throw new RuleViolation("InvalidWage");
+        if (c.Action.WageMinor < 0 || EconomyRules.Workshops?.CyclePercent is not null && c.Action.WageMinor > long.MaxValue / WageFactor) throw new RuleViolation("InvalidWage");
         long energy = g.Role == EmploymentRole.Production ? ProductionUnit(g.Id).Recipe.EnergyPerBatchMinor : 0;
         if (Labor.Industrial is not null && g.Role == EmploymentRole.RoadWorks)
             energy = Roads!.Stages.Max(s => s.PriceMinor);
@@ -200,6 +201,13 @@ public sealed partial class SimulationEngine
 
     private bool ValidPopulation(long period)
     {
+        if (Policy is {} p)
+        {
+            var moves = _events.Where(e => e.Type is "PopulationGrew" or "PopulationDeclined").ToArray();
+            return (p.Migration || moves.Length == 0) &&
+                moves.All(e => e.Phase == 5 && e.Quantity > 0 && e.Tick % EconomyRules.CityDemand!.PeriodTicks == 0) &&
+                _population == _config.Population + moves.Sum(e => e.Type == "PopulationGrew" ? e.Quantity : -e.Quantity);
+        }
         if (Labor.Industrial is null or { UseCalendarGrowth: true }) return _population == ExpectedPopulation(period);
         long previous = 0, actual = _config.Population;
         foreach (var arrival in EventsOfType("PopulationGrew"))
@@ -366,10 +374,10 @@ public sealed partial class SimulationEngine
         var priority = PriorityOrder(groups);
         var industrial = Labor.Industrial;
         var funded = FundedCapacity(priority, industrial is not null, true, out _);
-        long growth = PopulationGrowth(period, groups, funded);
+        long growth = Policy is {} city ? Migrate(city) : PopulationGrowth(period, groups, funded);
         long population = checked(_population + growth);
         long pool = checked(_unemployed + growth);
-        long workforce=PrivateWorkforce(population);
+        long workforce=LocalWorkforce(population,groups,funded);
         var targets = PaidTargets(workforce, groups, funded);
         if (industrial is not null) RetainCrews(workforce, groups, targets, industrial);
         var next = groups.ToDictionary(e => e.Group.Id, e => e.Group.Headcount);
@@ -402,6 +410,8 @@ public sealed partial class SimulationEngine
         {
             var g = e.Group;
             int requested = hires.GetValueOrDefault(g.Id);
+            if (Policy?.DynamicEmployment == true && !BeatsRemote(g))
+                requested = (int)Math.Min(requested, Math.Max(0, pool - _town!.Jobs.Sum()));
             if (requested == 0) continue;
             int baseline = Math.Max(next[g.Id], e.MinimumStaff);
             long baselineCost = e.Cost(baseline);
@@ -420,6 +430,7 @@ public sealed partial class SimulationEngine
         // Commit all headcounts only after planning and conservation checks.
         _population = population; _unemployed = pool; _lastGrowthPeriod = period;
         if (growth > 0) Emit("PopulationGrew", quantity: growth);
+        if (growth < 0) Emit("PopulationDeclined", quantity: -growth);
         foreach (var e in groups)
         {
             var g = e.Group; int delta = next[g.Id] - g.Headcount;
@@ -436,14 +447,15 @@ public sealed partial class SimulationEngine
     private void ValidateLaborInvariants()
     {
         long employed = EmploymentGroups().Sum(g => (long)g.Headcount);
-        if (_population < _config.Population || Labor.MaximumPopulation is {} max && _population>max || _unemployed < 0 || checked(employed + _unemployed) != _population)
+        if (_population < (Policy?.Migration == true ? 1 : _config.Population) || Labor.MaximumPopulation is {} max && _population>max || _unemployed < 0 || checked(employed + _unemployed) != _population)
             throw new InvalidOperationException("I01: population not conserved");
         foreach (var g in EmploymentGroups())
         {
             long maximumStep = checked((long)g.Capacity * Labor.MobilityNumerator);
             long limit = Labor.Industrial is not null && g.Role == EmploymentRole.Production
                 ? maximumStep + Labor.MobilityDenominator - 1 : Math.Max(Labor.MobilityDenominator, maximumStep);
-            if (g.Headcount < 0 || g.Headcount > g.Capacity || g.Capacity < 1 ||
+            if (g.CrewRemainder is < 0 or >= 100 || g.CrewRemainder != 0 && (g.Role == EmploymentRole.Production || EconomyRules.Workshops?.WagePercent is null) ||
+                g.Headcount < 0 || g.Headcount > g.Capacity || g.Capacity < 1 ||
                 g.Target < 0 || g.Target > g.Capacity || g.Wage < 0 || g.AttractionWage < 0 ||
                 g.MobilityCredit < 0 || g.MobilityCredit > limit ||
                 g.PendingWage.HasValue != g.PayEffectiveTick.HasValue ||

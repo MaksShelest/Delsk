@@ -68,7 +68,7 @@ def augment(data, source, diag=None):
             taxes[p['start']]+=p['minor']
         if p['reason']=='ConsumerImport' and p['from']=='WagesSink' and p['to']=='External':
             consumer_bills[p['start']]+=p['minor']
-    withheld=imported_minor=0
+    withheld=imported_minor=durable_local=0
     for window, output in zip(source, data['windows']):
         row = window['living']
         if (not isinstance(row['cityDemand'], bool) or type(row['maxWaitingTicks']) is not int or row['maxWaitingTicks'] < 0
@@ -98,6 +98,11 @@ def augment(data, source, diag=None):
         withheld+=sum(taxes[t] for t in range(window['startTick'],window['endTick'],100))
         city=cities.get(window['endTick']) or {}
         a=(city.get('data') or {}).get('living') or {}
+        savings=(city.get('data') or {}).get('facts')
+        purchases=(savings or {}).get('purchases',[])
+        durable=(savings or {}).get('durablePaid',0)
+        released=(expired or 0) if savings else 0
+        pending=row['earnedMinor']-row['fundedMinor']-row['incomeOutsideBudgetMinor']-durable+released
         extra=a.get('extraPortions',0)
         bills=sum(consumer_bills[t] for t in range(window['startTick'],window['endTick'],100))
         imported_minor+=bills
@@ -120,8 +125,8 @@ def augment(data, source, diag=None):
             if facts['foodNeed']!=facts['foodPrivate']+facts['foodPublic']+facts['foodMissed']+facts['foodOpen']:
                 raise ValueError('Не сходятся пищевые порции')
         if row['cityDemand'] and (row['earnedMinor']+withheld != payroll + (public or 0)
-                or row['earnedMinor'] != row['residentPaidMinor'] + row['wageBalanceMinor']
-                or row['fundedMinor'] + row['incomeOutsideBudgetMinor'] > row['earnedMinor']
+                or row['earnedMinor'] != row['residentPaidMinor'] + row['wageBalanceMinor'] + durable
+                or pending < 0
                 or row['fundedMinor'] != row['residentPaidMinor'] + row['budgetMinor'] + (expired or 0)
                 or row['need'] != row['residentConsumed'] + row['aidConsumed'] + row['unmet'] + row['missed'] + extra
                 or row['aidPurchased'] != row['aidConsumed'] + row['reserve']):
@@ -134,12 +139,14 @@ def augment(data, source, diag=None):
             channel[kind] += entry['amountMinor']
             revenue[key] += entry['amountMinor']
             units[key] += entry['quantity']
+        local=sum(x['localMinor'] for x in purchases)
         if (sum(row['pairsMinor'].values()) != output['internalSalesMinor'] or
                 channel['local'] != output['internalSalesMinor'] or channel['external'] != output['externalSalesMinor'] or
                 channel['imports'] != output['importsMinor'] or
-                channel['resident'] + bills != row['residentPaidMinor'] - previous['residentPaidMinor'] or
+                channel['resident'] + bills - (local-durable_local) != row['residentPaidMinor'] - previous['residentPaidMinor'] or
                 channel['municipal'] != row['aidPaidMinor'] - previous['aidPaidMinor']):
             raise ValueError('События продаж и проводки расходятся')
+        durable_local=local
         flows.update({key: row[key] for key in fields})
         pairs.update(row['pairsMinor'])
         distance.update(row['distance'])
@@ -153,7 +160,7 @@ def augment(data, source, diag=None):
         output.update(rates(row, row['distance']), maxWaitingTicks=row['maxWaitingTicks'])
         for item, stock in row['imports'].items():
             output[f'importPrice.{item}'] = stock['priceMinor']
-        output.update(pendingIncomeMinor=row['earnedMinor']-row['fundedMinor']-row['incomeOutsideBudgetMinor'],
+        output.update(pendingIncomeMinor=pending,
                       tradingPairs=len(row['pairsMinor']), oldRoadTicks=row['travel'].get('OldRoad', 0),
                       lostUnits=row['starvedMilliUnits']/1000, residentIntervalMinor=channel['resident'], aidIntervalMinor=channel['municipal'],
                       unitsPerTick=output['outputUnits']/(output['endTick']-output['startTick']))

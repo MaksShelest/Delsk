@@ -1,7 +1,7 @@
 """Оценка переработки по базовым ценам. Денежные потоки и вложения показываются отдельно."""
 from collections import Counter, defaultdict
 
-SALES = {'ShopRevenue', 'CapitalSaleSettled', 'ResidentPurchase', 'MunicipalFood',
+SALES = {'ShopRevenue', 'CapitalSaleSettled', 'ResidentPurchase','DurablePurchase', 'MunicipalFood',
          'ProvincialOutputPurchased', 'DeliveryReceived', 'PurchaseCollected'}
 
 

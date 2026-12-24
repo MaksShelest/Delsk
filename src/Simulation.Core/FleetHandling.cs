@@ -2,7 +2,7 @@ namespace Simulation.Core;
 
 public sealed partial class SimulationEngine
 {
-    private long VehicleKitInvestment(long vehicle)
+    private long VehicleKitInvestment(long vehicle, IReadOnlyDictionary<string,long>? prices = null)
     {
         var installations = EventsOfType("VehicleKitStarted", vehicle);
         var commands = installations.Select(e => e.CommandId).ToHashSet(StringComparer.Ordinal);
@@ -10,7 +10,7 @@ public sealed partial class SimulationEngine
         return checked(installations.Sum(e => e.AmountMinor) +
             EventsOfType("ConstructionMaterialConsumed")
                 .Where(e => e.CommandId is {} id && commands.Contains(id))
-                .Sum(e => checked(e.Quantity * _items[e.ItemId].BasePriceMinor)));
+                .Sum(e => checked(e.Quantity * (prices == null ? _items[e.ItemId].BasePriceMinor : prices[e.ItemId]))));
     }
     private void PayHandlingUpgrade(ActorState actor, long inventory, HandlingUpgrade upgrade, long entity, string reason, string command)
     {
@@ -80,9 +80,10 @@ public sealed partial class SimulationEngine
             if (p.Group.Wage == 0) return 0;
         }
         if (definition.Staff > 0 && p.Group.Headcount < definition.Staff) return 0;
-        long cost = definition.Staff == 0 ? definition.ServiceMinor : checked(p.Group.Headcount * p.Group.Wage);
+        long cost = definition.Staff == 0 ? definition.ServiceMinor : CrewCost(p.Group,p.Group.Headcount);
         if (cost > _economy.Accounts[_actors[p.Group.Owner].Account].Available) return 0;
         if (cost > 0) { var tx = _economy.Begin(Tick); tx.Pay(_actors[p.Group.Owner].Account, definition.Staff == 0 ? _treasury : _wages, cost, definition.Staff == 0 ? "HandlingService" : "HandlingWages"); tx.Commit(); }
+        if (definition.Staff > 0) RecordCrew(p.Group,p.Group.Headcount);
         p.LastWorkedTick = Tick; Emit("LoadingPlatformWorked", p.Group.Owner, p.Id, quantity: definition.Throughput, money: cost);
         return definition.Throughput;
     }

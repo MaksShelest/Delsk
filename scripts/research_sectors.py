@@ -6,7 +6,7 @@ from research_catalog import BASIC, INDUSTRIES, IDS, LEGACY
 from research_trading import Receipts, market_summary, trading_tables
 
 CHANNEL = {'CapitalSaleSettled': 'capitalSales', 'ProvincialOutputPurchased': 'regional',
-           'ResidentPurchase': 'residents', 'MunicipalFood': 'municipal',
+           'DurablePurchase':'residents', 'ResidentPurchase': 'residents', 'MunicipalFood': 'municipal',
            'ShopRevenue': 'local', 'PurchaseCollected': 'local', 'DeliveryReceived': 'delivery'}
 GRANTS = {'ProvincialOperatingReserve', 'ProvincialParcelGrant', 'ProvincialConstructionGrant'}
 

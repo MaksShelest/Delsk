@@ -79,13 +79,13 @@ public sealed partial class SimulationEngine
             }
             return "Ready";
         }
-        if(_actors[w.Group.Owner].Account is var a&&_economy.Accounts[a].Available<checked(2*w.Group.Wage))return "NoMoney";
+        if(_actors[w.Group.Owner].Account is var a&&_economy.Accounts[a].Available<CrewCost(w.Group,2))return "NoMoney";
         return "Ready";
     }
     private long NextRoadCost(RoadWorkState w, int staff)
     {
         if (Labor.Industrial is null) return checked(staff * w.Group.Wage);
-        long cost = checked(staff * (w.Group.PendingWage ?? w.Group.Wage));
+        long cost = CrewCost(w.Group,staff,w.Group.PendingWage);
         if (w.Batch is not null || w.Cursor >= w.Route.Length) return cost;
         var cell = w.Route[w.Cursor];
         if (VehicleCargo(_vehicles[w.Vehicle]).Position != cell || RoadLevel(cell) == w.Level) return cost;
@@ -114,7 +114,7 @@ public sealed partial class SimulationEngine
                 if(cargo.Position!=target)
                 {
                     if(w.Mode==EquipmentMode.Personal){w.Reason="MovePaverToWork";continue;}
-                    long travelWage=checked(staff*w.Group.Wage);
+                    long travelWage=CrewCost(w.Group,staff);
                     if(_economy.Accounts[actor.Account].Available<travelWage){w.Reason="NoMoney";continue;}
                     var beforeTravel=Traffic(v.Id);var beforePosition=cargo.Position;
                     try
@@ -123,7 +123,7 @@ public sealed partial class SimulationEngine
                         var after=Traffic(v.Id);
                         if(beforeTravel.Progress!=after.Progress||beforeTravel.ProgressFraction!=after.ProgressFraction||beforeTravel.Steering!=after.Steering||beforePosition!=cargo.Position)
                         {
-                            if(travelWage>0){var travelTx=_economy.Begin(Tick);travelTx.Pay(actor.Account,_wages,travelWage,"RoadWages");travelTx.Commit();}
+                            if(travelWage>0){var travelTx=_economy.Begin(Tick);travelTx.Pay(actor.Account,_wages,travelWage,"RoadWages");travelTx.Commit();RecordCrew(w.Group,staff);}
                             Emit("RoadWorkTravelled",actor.Id,v.Id,quantity:staff,money:travelWage);
                         }
                     }
@@ -147,9 +147,9 @@ public sealed partial class SimulationEngine
                 Emit("RoadWorkStarted",actor.Id,v.Id,quantity:w.Level,money:rule.PriceMinor,reason:target.X+","+target.Z);w.Reason="Working";continue;
             }
             if(w.Batch.StartedTick>=Tick)continue;
-            long wage=w.Mode==EquipmentMode.Automatic?checked(staff*w.Group.Wage):0;
+            long wage=w.Mode==EquipmentMode.Automatic?CrewCost(w.Group,staff):0;
             if(_economy.Accounts[actor.Account].Available<wage){w.Reason="NoMoney";continue;}
-            if(wage>0){var tx=_economy.Begin(Tick);tx.Pay(actor.Account,_wages,wage,"RoadWages");tx.Commit();}
+            if(wage>0){var tx=_economy.Begin(Tick);tx.Pay(actor.Account,_wages,wage,"RoadWages");tx.Commit();RecordCrew(w.Group,staff);}
             w.Batch=w.Batch with{Work=checked(w.Batch.Work+staff)};w.Reason="Working";
             Emit("RoadWorkAdvanced",actor.Id,v.Id,quantity:staff,money:wage);
             var batch=w.Batch;var stage=Roads.Stages.Single(r=>r.Level==batch.Level);
@@ -220,10 +220,10 @@ public sealed partial class SimulationEngine
         [.._bypasses],[.._roadOrders],[.._traffic.Values.OrderBy(t=>t.VehicleId)]);
     public RoadObservation? RoadsOf(ParticipantId actor)=>(_controllerBatchRoads ?? InspectRoads()) is {} r?new(r.Cells,[..r.Works.Where(w=>w.Group.OwnerId==actor)],r.Bypasses,
         r.Orders,[..r.Traffic.Where(t=>FindBody(t.VehicleId)?.Owner==actor)],Roads!):null;
-    private long RoadCapital(ParticipantId actor)
+    private long RoadCapital(ParticipantId actor, IReadOnlyDictionary<string,long>? prices = null)
     {
         if(Roads is null)return 0;
-        long Cost(int level){var stage=Roads.Stages[level-1];return checked(stage.PriceMinor+stage.Materials.Sum(m=>checked(m.Quantity*_items[m.ItemId].BasePriceMinor)));}
+        long Cost(int level){var stage=Roads.Stages[level-1];return checked(stage.PriceMinor+stage.Materials.Sum(m=>checked(m.Quantity*(prices == null ? _items[m.ItemId].BasePriceMinor : prices[m.ItemId]))));}
         return checked(_roads.Values.SelectMany(c=>c.Contributions).Where(c=>c.Builder==actor).Sum(c=>Cost(c.Level))+
             _roadWorks.Values.Where(w=>w.Group.Owner==actor.Value&&w.Batch is not null).Sum(w=>Cost(w.Batch!.Level)));
     }

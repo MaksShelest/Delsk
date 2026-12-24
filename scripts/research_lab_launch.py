@@ -121,7 +121,7 @@ def source_fingerprint():
                 files.append(path)
     for extra in (ROOT/'global.json', ROOT/'Directory.Build.props', ROOT/'Directory.Build.targets',
                   ROOT/'config/vnext/economy-catalog.json', ROOT/'config/vnext/opening-industries.json',
-                  ROOT/'config/vnext/npc-policies.json'):
+                  ROOT/'config/vnext/npc-policies.json', ROOT/'config/vnext/production-1.15.json'):
         if extra.is_file():
             files.append(extra)
     for path in sorted(set(files)):

@@ -1,0 +1,81 @@
+"""E6.7.9. Проверка конструктора, импорта плана и итогового архива."""
+import argparse
+import json
+from pathlib import Path
+import tempfile
+import zipfile
+
+from playwright.sync_api import expect, sync_playwright
+from check_research_674 import serve
+from research_lab_launch import prepare
+
+
+def exercise(page, root):
+    expect(page.locator('#city-profile')).to_have_value('real-economy-v1-14')
+    page.select_option('#city-profile','real-economy-v1-15')
+    expect(page.locator('#launch-actual')).to_contain_text('подряд')
+    prefix='rules.industry.city.policy.'
+    for title,key in [('Доступность подряда','contracts'),('Изменение населения','migration'),
+                      ('Переходы с удалённой работы','dynamicEmployment')]:
+        page.click('#quick-add')
+        page.fill('#quick-search',title)
+        page.locator('#quick-list button').filter(has_text=title).first.click()
+        row=page.locator(f'[data-quick="balance:{prefix+key}"]')
+        if key=='contracts':
+            row.locator('select').select_option('Recovery')
+        else:
+            row.locator('input').check()
+    page.locator('#city-ticks').fill('240')
+    for key,value in [('city-recovery-interval',240),('city-seed-count',1)]:
+        page.locator('#'+key).evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}",value)
+    plan=page.evaluate('buildCityPlan()')
+    changes=plan['design']['economy']
+    assert changes[prefix+'contracts']=='Recovery' and changes[prefix+'migration'] and changes[prefix+'dynamicEmployment']
+    path=root/'roundtrip.json'
+    path.write_text(json.dumps(plan),encoding='utf-8')
+    page.select_option('#city-profile','real-economy-v1-14')
+    page.set_input_files('#city-import',path)
+    expect(page.locator('#city-import-status')).to_contain_text('Загружен')
+    assert page.evaluate('buildCityPlan()')==plan
+    page.click('#start-city')
+    page.wait_for_function("()=>page==='detail'&&currentSeries()?.jobs.every(j=>['succeeded','failed'].includes(j.status))",timeout=120000)
+    jobs=page.evaluate('currentSeries().jobs')
+    assert len(jobs)==1 and jobs[0]['status']=='succeeded',str(jobs)[:1400]
+    target=root/jobs[0]['result']
+    profile=json.loads((target/'economy-profile.json').read_bytes())
+    policy=profile['world']['rules']['industry']['city']['policy']
+    assert profile['id']==plan['economy'] and policy['migration'] and policy['contracts']=='Recovery'
+    assert profile['vNext']['projectionPayloadSha256']
+    if not page.locator('#analysis').evaluate('el=>el.open'):
+        page.click('#analysis summary')
+    with page.expect_download(timeout=60000) as archive:
+        page.click('#economy-analysis')
+    with zipfile.ZipFile(archive.value.path()) as z:
+        assert not z.testzip()
+        assert 'Денежный поток собственников' in z.read('report.md').decode()
+        model=json.loads(z.read('city-economy.json'))
+        assert model['settings']['profile']==plan['economy'] and model['income']['paidTicks']>0
+        assert model['settings']['profileVersion']=='1.15'
+        assert model['settings']['projectionPayloadSha256']==profile['vNext']['projectionPayloadSha256']
+        assert model['settings']['projectionPayloadSha256'] in z.read('report.md').decode()
+        assert all(g['error']==0 for g in model['experiment']['goods'])
+        assert all(any(name.endswith('city-'+key+'.csv') for name in z.namelist()) for key in ('owners','goods','durables'))
+    print('План, повторный импорт, запуск и архив 1.15 проверены',flush=True)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--chromium',default='/usr/bin/chromium')
+    args=parser.parse_args()
+    with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
+        root=Path(work)
+        prepare(root)
+        browser=pw.chromium.launch(executable_path=args.chromium)
+        page=browser.new_page(viewport=dict(width=1400,height=920))
+        errors=[]
+        page.on('pageerror',lambda e: errors.append(str(e)))
+        page.set_default_timeout(16000)
+        with serve(root,page):
+            exercise(page,root)
+        browser.close()
+        assert not errors,errors

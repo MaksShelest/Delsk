@@ -159,7 +159,7 @@ internal sealed class IndustrialMeasurements
     private readonly Dictionary<(string Type, int Level), long> _prices;
     private readonly Dictionary<long, long> _accounts = [];
     private readonly Dictionary<long, Progress> _previous = [];
-    private readonly Dictionary<long, long> _tripWages = [];
+    private readonly Dictionary<long, (long Wage, long Group)> _tripWages = [];
     private readonly Dictionary<long, int> _laborChanges = [];
     private readonly Dictionary<long, UpgradeWait> _upgrade = [];
     private readonly Dictionary<long, EmploymentView> _groups = [];
@@ -214,7 +214,7 @@ internal sealed class IndustrialMeasurements
     {
         _tripWages.Clear();
         foreach (var l in world.Logistics)
-            if (l.Trip is { } trip) _tripWages.Add(trip.Id, trip.CommittedWageMinor);
+            if (l.Trip is { } trip) _tripWages.Add(trip.Id, (trip.CommittedWageMinor,l.GroupId.Value));
     }
 
     internal void Sample(WorldView world, SimulationEvent[]? delta = null)
@@ -297,7 +297,7 @@ internal sealed class IndustrialMeasurements
         {
             if (e.ActorId is not { } id) continue;
             var row = actors[id.Value];
-            if (e.Type is "ShopRevenue" or "ResidentPurchase" or "MunicipalFood" or "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived" or "PurchaseCollected" &&
+            if (e.Type is "ShopRevenue" or "ResidentPurchase" or "DurablePurchase" or "MunicipalFood" or "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived" or "PurchaseCollected" &&
                 e.AmountMinor > 0 && _products.Contains(e.ItemId))
             {
                 var seller = e.Type == "PurchaseCollected"
@@ -320,7 +320,11 @@ internal sealed class IndustrialMeasurements
                 case "ShopRevenue": row.InternalSalesMinor += e.AmountMinor; break;
                 case "WagesPaid" or "EquipmentTravelWagesPaid":
                     var group = _groups[e.EntityId];
-                    var work = e.Quantity > 0 && group.Role == EmploymentRole.Production ? e.Quantity : e.AmountMinor / group.WageMinor;
+                    // Численность до фазы найма. Деление выплаты с переносом дробей
+                    // на номинальную ставку даёт лишние тики, особенно на низких ставках.
+                    var work = e.Quantity > 0 && group.Role == EmploymentRole.Production ? e.Quantity :
+                        _engine.EconomyRules.Industry?.City?.Policy != null ?
+                        group.Headcount - _laborChanges.GetValueOrDefault(e.EntityId) : e.AmountMinor / group.WageMinor;
                     row.WorkingTicks += work;
                     if (group.Role == EmploymentRole.Production)
                     {
@@ -328,7 +332,11 @@ internal sealed class IndustrialMeasurements
                         row.ProductionPayrollMinor += e.AmountMinor;
                     }
                     break;
-                case "LogisticsWagesPaid": row.WorkingTicks += e.AmountMinor / _tripWages[e.EntityId]; break;
+                case "LogisticsWagesPaid":
+                    var paid = _tripWages[e.EntityId];
+                    row.WorkingTicks += _engine.EconomyRules.Industry?.City?.Policy != null ?
+                        _groups[paid.Group].Headcount - _laborChanges.GetValueOrDefault(paid.Group) : e.AmountMinor / paid.Wage;
+                    break;
                 case "RoadWorkAdvanced" or "RoadWorkTravelled" when e.AmountMinor > 0: row.WorkingTicks += e.Quantity; break;
                 case "DeliveryReceived":
                     if (world.DeliveryContracts[_deliveries[e.EntityId]].Buyer.HasValue) row.InternalSalesMinor += e.AmountMinor;

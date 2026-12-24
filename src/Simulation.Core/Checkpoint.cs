@@ -134,6 +134,7 @@ public sealed partial class SimulationEngine
     {
         if (g.Id != v.Id.Value || g.Owner != v.OwnerId.Value || g.Role != v.Role || g.Capacity != v.Capacity)
             throw new CheckpointException("InvalidEmploymentReference");
+        g.CrewRemainder = v.CrewRemainder;
         g.Headcount = v.Headcount; g.Wage = v.WageMinor; g.AttractionWage = v.AttractionWageMinor;
         g.PendingWage = v.PendingWageMinor; g.PayEffectiveTick = v.PayEffectiveTick;
         g.PendingAttractionWage = v.PendingAttractionWageMinor; g.AttractionEffectiveTick = v.AttractionEffectiveTick;
@@ -241,7 +242,7 @@ public sealed partial class SimulationEngine
             var value = new EnterpriseState(v.Definition, v.Input, v.Output, recipes[v.RecipeId])
                 { Enabled = v.Enabled, Reason = v.Reason, Batch = LoadBatch(v.Batch), Completed = v.Completed, EnergyPaid = v.EnergyPaid };
             value.PayrollRemainder = v.PayrollRemainder;
-            if (value.PayrollRemainder is < 0 or > 99 || EconomyRules.Workshops?.CyclePercent is null && value.PayrollRemainder != 0)
+            if (value.PayrollRemainder < 0 || value.PayrollRemainder >= (EconomyRules.Workshops?.Denominator ?? 100) || EconomyRules.Workshops?.CyclePercent is null && value.PayrollRemainder != 0)
                 throw new CheckpointException("InvalidPayrollRemainder");
             if (!v.SupplyPlans.IsDefault) value.SupplyPlans = v.SupplyPlans;
             LoadGroup(value.Group, v.Group); _enterprises.Add(v.Definition.Id, value);

@@ -58,6 +58,7 @@ public sealed partial class SimulationEngine
         if(EconomyRules.Industry is {} policy)
             _town=policy.City==null?new():new()
             {
+                Facts=CityAccounts.Create(policy,_population),
                 Wallet=new long[LivingCityRules.Groups], Spend=new long[LivingCityRules.Groups],
                 Unmet=new long[LivingCityRules.Groups], Demand=new long[LivingCityRules.Groups], Living=LivingAccounts.Create(policy.City.Consumer),
                 Consumers=policy.City.Consumer is { } market ? ConsumerHistory.Empty(market) : null
@@ -198,7 +199,15 @@ public sealed partial class SimulationEngine
             StepPhaseBoundary?.Invoke(3);
             _phase = 4; AdvanceHarvests(); AdvanceWork(); AdvanceRoadWorks(); ServiceAssets();
             StepPhaseBoundary?.Invoke(4);
-            _phase = 5; AdvanceLabor(); PayCommunity();
+            _phase = 5;
+            if (Policy is {} policy)
+            {
+                // Частные смены уже отработаны. Переводим людей лишь со следующего тика.
+                PayCommunity();
+                AdvanceLabor();
+                AssignCivicJobs(_town!, policy);
+            }
+            else { AdvanceLabor(); PayCommunity(); }
             AdvanceSupplyPlans();
             StepPhaseBoundary?.Invoke(5);
             _phase = 6; CloseVehiclePurchases(); CloseCapitalWindows(); AdvanceMarketWindows(); CloseBuyWindows(); AdvanceCapitalDemand(); ServeConsumerOrders(); RefreshCityDemand(); AdvanceRetail();
@@ -236,7 +245,9 @@ public sealed partial class SimulationEngine
                 throw new RuleViolation("RouteActive");
             var access = AccessFor(c.ActorId, c.Action);
             // Existing local handlers retain their established privacy/busy/resource error order.
-            if (!access.Allowed && (c.Action.Kind == ActionKind.SetWage || NewTradingAction(c.Action.Kind)))
+            if (!access.Allowed && (actor.Job?.Kind == MunicipalJob ||
+                c.Action.Kind is ActionKind.StartMunicipalShift or ActionKind.CancelMunicipalShift ||
+                c.Action.Kind == ActionKind.SetWage || NewTradingAction(c.Action.Kind)))
                 throw new RuleViolation(access.ReasonCode);
             switch (c.Action.Kind)
             {
@@ -272,6 +283,8 @@ public sealed partial class SimulationEngine
                 case ActionKind.MoveTo: StartMove(actor, c); break;
                 case ActionKind.Harvest: StartHarvest(actor, c); break;
                 case ActionKind.StartHarvesting: StartHarvesting(actor, c); break;
+                case ActionKind.StartMunicipalShift:
+                case ActionKind.CancelMunicipalShift: MunicipalShift(actor,c); break;
                 case ActionKind.StopHarvest: StopHarvest(actor, c); break;
                 case ActionKind.Transfer: Transfer(actor, c); break;
                 case ActionKind.PrepareDemolition: PrepareDemolition(actor,c);break;
@@ -491,6 +504,11 @@ public sealed partial class SimulationEngine
     {
         foreach (var actor in _actors.Values.OrderBy(a => a.Id))
         {
+            if (actor.Job is { Kind: MunicipalJob } shift && Tick >= shift.CompletionTick)
+            {
+                CompleteShift(actor,shift);
+                continue;
+            }
             if (actor.Job is not { } job || !IsHarvest(job) || Tick < job.CompletionTick) continue;
             long total = checked(_flows[job.Item].Harvested + job.Quantity);
             var tx = _economy.Begin(Tick);

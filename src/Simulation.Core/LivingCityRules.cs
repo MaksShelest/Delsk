@@ -10,8 +10,14 @@ public sealed record LivingCityRules(int EnterpriseTax=5,int IncomeTax=5,int Foo
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? BusinessTax { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CityPolicy? Policy { get; init; }
+
     internal void Validate(IndustrialRules p,CityDemandRules? d)
     {
+        Policy?.Validate(Consumer, d);
+        if (Policy != null && EnterpriseTax >= 100)
+            throw new ArgumentException("Для выплаты подряда налог должен быть меньше 100%");
         Consumer?.Validate();
         Consumer?.Windows?.Validate(d?.PeriodTicks ?? 0);
         if(BusinessTax is <0 or >100 || p.SalesTax!=0 || p.Bread+p.Dairy+p.Pastry!=100 ||
@@ -47,6 +53,7 @@ public sealed record LivingCityRules(int EnterpriseTax=5,int IncomeTax=5,int Foo
     {
         // Если в каталоге нет ни одного медицинского товара, доля здоровья
         // доступна для питания. Смена конкретной выкладки доли не меняет.
+        if (Policy is { } policy) return Split(funded, [..policy.Shares]);
         bool medical = Consumer == null || Consumer.Basket.Any(g =>
             ConsumerRules.Items.Any(x => x.Item == g.Item && x.Category == 4));
         var all=Split(funded,Food+(medical?0:Health),Household,medical?Health:0,Repair,Other);

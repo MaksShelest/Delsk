@@ -2,7 +2,8 @@
 'use strict';
 window.designLab=(()=>{
  $('city-back').onclick=()=>{$('city-form').hidden=true;document.querySelector('[data-city-form]').focus();};
- const names={steel:'Сталь',wire:'Проволока',copper:'Медь',motor:'Двигатель',plank:'Доски',gravel:'Щебень',cheese:'Сыр',coke:'Кокс',flour:'Мука',metallurgy:'Металлургия',machinery:'Машиностроение',chemical:'Химический завод',electronics:'Электроника',coal:'Уголь',oil:'Нефть',quartz:'Кварц',bauxite:'Бокситы',
+ const names={Disabled:'Отключён',Recovery:'Для восстановления',Always:'Постоянно',
+  glass_box:'Коробки из стекла',plastic_box:'Коробки из пластика',steel:'Сталь',wire:'Проволока',copper:'Медь',motor:'Двигатель',plank:'Доски',gravel:'Щебень',cheese:'Сыр',coke:'Кокс',flour:'Мука',metallurgy:'Металлургия',machinery:'Машиностроение',chemical:'Химический завод',electronics:'Электроника',coal:'Уголь',oil:'Нефть',quartz:'Кварц',bauxite:'Бокситы',
   box:'Коробка',spare:'Запчасти',chip:'Микросхема',board:'Плата',controller:'Блок управления',aluminum:'Алюминий',plastic:'Пластик',lubricant:'Масло','reference-v1':'Эталон · v1','Medium+LLM':'Medium + LLM',custom:'Пользовательский',
   economic:'По окупаемости',DevelopEnterprise:'Расширить предприятие',BuyStrategicEquipment:'Механизировать добычу',
   BuyStrategicTransport:'Купить транспорт',woodworking:'Деревообработка',food:'Пища',materials:'Стройматериалы',dairy:'Молочная отрасль',
@@ -11,6 +12,13 @@ window.designLab=(()=>{
   'continuous-production-v1':'Непрерывное производство','demand-liquidity-v2':'Спрос и ликвидность','strategic-medium-v1':'Стратегия E3',
   Dirt:'Грунтовая',OldRoad:'Старая дорога',Improved:'Улучшенная',Highway:'Шоссе',true:'Да',false:'Нет'};
  const titles={
+  maximumPopulation:'Мест жилья на участника',contracts:'Доступность подряда',recoveryMinor:'Порог восстановления, сотых',
+  shiftTicks:'Длительность смены, тиков',shiftNetMinor:'Чистая оплата смены, сотых',payFactor:'Оплата жителей, % базовой ставки',
+  dynamicEmployment:'Переходы с удалённой работы',remoteRefillTicks:'Пополнение внешних мест, тиков',
+  migration:'Изменение населения',smoothingTicks:'Окно благополучия, тиков',crisisTicks:'Порог долгого кризиса, тиков',
+  minimumEmployment:'Занятость для роста, %',minimumSupply:'Покрытие питания для роста, %',
+  durableBudgetMinor:'Лимит на 200 жителей, сотых',durablePeriod:'Период крупных покупок, тиков',
+  primaryShare:'Начальная доля бюджета, %',unitsPerHundred:'Единиц на 100 жителей',interval:'Период, сотен тиков',
   officePercent:'Администрация, %',
   utilityPercent:'Коммунальные службы, %',
   socialPercent:'Образование и медицина, %',
@@ -284,7 +292,7 @@ window.designLab=(()=>{
   return '';
  }
  function payScale(r){
-  return r.production?(balance['rules.workshops.cyclePercent']??schema.fields['rules.workshops.cyclePercent']?.value??100):100;
+  return r.production?(balance['rules.workshops.cyclePercent']??schema.fields['rules.workshops.cyclePercent']?.value??(schema.fields['rules.workshops.wagePercent']?150:100)):100;
  }
  function displayed(r,n){
   return payScale(r)===100?n:Math.round(n*10000/payScale(r))/100;
@@ -528,7 +536,11 @@ window.designLab=(()=>{
   if(schema.fields['rules.industry.remotePercent']){
    const total=keys=>keys.split(' ').reduce((n,k)=>n+value('rules.industry.'+k),0);
    if(total('remotePercent officePercent utilityPercent socialPercent')>100)return 'Для занятости доступно не более 100% жителей';
-   if(total(schema.fields['rules.industry.city.incomeTax']?'bread dairy pastry':'bread dairy pastry furniture electronics')!==100)return 'Распределите ровно 100% потребительской корзины';
+   const policy='rules.industry.city.policy.';
+   if(schema.fields[policy+'contracts']){
+    if([0,1,2,3,5,6].reduce((n,i)=>n+value(policy+'shares.'+i),0)!==100)return 'Сумма долей корзины должна быть 100%';
+    if(value(policy+'durablePeriod')%100||value(policy+'smoothingTicks')%100)return 'Периоды покупок и сглаживания кратны 100 тикам';
+   }else if(total(schema.fields['rules.industry.city.incomeTax']?'bread dairy pastry':'bread dairy pastry furniture electronics')!==100)return 'Распределите ровно 100% потребительской корзины';
    if(total('foodOrders materialOrders equipmentOrders')!==100)return 'Распределите ровно 100% муниципальных заказов';
   }
   if(value('labor.mobilityNumerator')>value('labor.mobilityDenominator'))return 'Рынок труда · числитель выше знаменателя';
@@ -609,6 +621,7 @@ window.designLab=(()=>{
   }catch(e){alertError(e);$('design-error').textContent=e.message;}
  }
  function restore(plan){
+  drafts.clear();
   explicitDesign=Boolean(plan.design);
   actors=plan.design?clone(plan.design.actors):[];selected=0;balance=clone(plan.design?.economy??{});balanceName=plan.economyName??'';
   axes=clone(plan.factors??[]);panels.clear();
@@ -630,7 +643,16 @@ window.designLab=(()=>{
  $('city-map').addEventListener('change',()=>{selected=Math.min(selected,count()-1);draw('actor');});
  $('city-npcs').addEventListener('input',()=>{selected=Math.min(selected,count()-1);draw('actor');});
  $('city-difficulty').addEventListener('change',()=>{actors.forEach((a,i)=>{if(!changes(a)&&['Easy','Medium','Hard'].includes(a.template))actors[i]=fresh(i);});draw('actor');refreshCity();});
- $('city-profile').addEventListener('change',()=>{balanceName='';open();});
+ // Индексы рецептов и поля режимов зависят от профиля. При переключении
+ // на 1.15 или обратно сохраняем черновик отдельно от загружаемого плана.
+ const drafts=new Map();
+ $('city-profile').addEventListener('change',()=>{
+  if(loaded!==profile()&&[loaded,profile()].includes('real-economy-v1-15')){
+   drafts.set(loaded,{balance,axes});
+   ({balance,axes}=drafts.get(profile())??{balance:{},axes:axes.filter(a=>!a.path.startsWith('world.'))});
+  }
+  balanceName='';open();
+ });
  bind('export-design',()=>saveFile(buildCityPlan(),'delsk-plan'));
  $('import-design').onchange=async e=>{
   try{const data=JSON.parse(await e.target.files[0].text());if(!setCityForm(data))throw Error('Используйте расширенный импорт JSON');await open();}
@@ -713,7 +735,9 @@ window.designLab=(()=>{
   };
   if(get('businessTax')==null)return '';
   const terms=['staples','fresh','household','building','durable'].map(k=>get('consumer.windows.'+k));
-  return ' · B2B '+get('businessTax')+'% · сроки заявок '+terms.join(' / ')+' тиков';
+  const modes=get('policy.contracts')==null?'':' · подряд '+title(get('policy.contracts'))+
+   ' · переходы '+title(String(get('policy.dynamicEmployment')))+' · миграция '+title(String(get('policy.migration')));
+  return modes+' · B2B '+get('businessTax')+'% · сроки заявок '+terms.join(' / ')+' тиков';
  }
  return {marketSummary,quickFields,open,get ready(){return ready;},restore,apply,summary,details,runs,contrast,title,loadBalance:p=>use('balance',p.value,p.name)};
 })();

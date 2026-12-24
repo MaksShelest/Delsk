@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
 from reuse_godot_imports import reuse
-from test_partitions import PARTITIONS, INDUSTRY, INTEGRATION, DEVELOPMENT, PHYSICAL, MODELS, FLEET, FLEET_STOCK, ROADS, TRAFFIC, ROAD_FREIGHT, ROAD_HISTORY, ROAD_LOADS, UX, NPC, RUNS, SERVICES, BILLING, BILLING_DISTRIBUTION, BILLING_TIMING, H2, H3, I1, I2, I3, I4, selected_partitions, run_suite
+from test_partitions import PARTITIONS, CITY, INDUSTRY, INTEGRATION, DEVELOPMENT, PHYSICAL, MODELS, FLEET, FLEET_STOCK, ROADS, TRAFFIC, ROAD_FREIGHT, ROAD_HISTORY, ROAD_LOADS, UX, NPC, RUNS, SERVICES, BILLING, BILLING_DISTRIBUTION, BILLING_TIMING, H2, H3, I1, I2, I3, I4, selected_partitions, run_suite
 
 class CheckReceiptTests(unittest.TestCase):
     def test_closed_console_preserves_success_and_failure_codes(self):
@@ -31,7 +31,7 @@ class CheckReceiptTests(unittest.TestCase):
 
 class PartitionsTests(unittest.TestCase):
     def test_every_class_including_future_and_developer_has_exactly_one_partition(self):
-        for name in (*INDUSTRY,*INTEGRATION,*DEVELOPMENT,*PHYSICAL,*MODELS,*FLEET,*FLEET_STOCK,*ROADS,*TRAFFIC,*ROAD_FREIGHT,*ROAD_HISTORY,*ROAD_LOADS,*SERVICES,*RUNS,*UX,*NPC,*BILLING,*BILLING_DISTRIBUTION,*BILLING_TIMING,*H2,*H3,*I1,*I2,*I3,*I4,'Simulation.Tests.FutureNewTests','Simulation.Tests.Developer.DeveloperToolsTests'):
+        for name in (*CITY,*INDUSTRY,*INTEGRATION,*DEVELOPMENT,*PHYSICAL,*MODELS,*FLEET,*FLEET_STOCK,*ROADS,*TRAFFIC,*ROAD_FREIGHT,*ROAD_HISTORY,*ROAD_LOADS,*SERVICES,*RUNS,*UX,*NPC,*BILLING,*BILLING_DISTRIBUTION,*BILLING_TIMING,*H2,*H3,*I1,*I2,*I3,*I4,'Simulation.Tests.FutureNewTests','Simulation.Tests.Developer.DeveloperToolsTests'):
             self.assertEqual(sum(p.matches(name) for p in PARTITIONS),1,name)
 
     def test_disjoint_jobs_preserve_every_partition_and_deadlines(self):
@@ -61,7 +61,7 @@ class PartitionsTests(unittest.TestCase):
         self.assertEqual([p.include for p in industry], [('Simulation.Tests.Industry17Tests',)])
         city = {p for p in old if p.name == '-city'}
         self.assertEqual([p.include for p in city], [tuple('Simulation.Tests.' + name for name in
-            ('ConsumerMarketTests', 'ResearchModeTests', 'LivingCityTests', 'CityMovementTests', 'IncomeTaxTests', 'SellerChoiceTests'))])
+            ('Economy115Tests', 'ConsumerMarketTests', 'ResearchModeTests', 'LivingCityTests', 'CityMovementTests', 'IncomeTaxTests', 'SellerChoiceTests'))])
         self.assertEqual(len(old - industry - city), 10)
         self.assertEqual([p.include for p in old if p.name == '-production-flow'], [('Simulation.Tests.ProductionFlowTests','Simulation.Tests.FreeTradeTests')])
 
