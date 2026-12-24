@@ -10,24 +10,6 @@ namespace Simulation.Tests;
 // Контролируемый запуск. Мир и склады настоящие, изменены только условия старта и опыт.
 public sealed class PreparedCommerceTests
 {
-    private static ScenarioDefinition Plants(int seed,params string[] sectors)
-    {
-        var d=CommerceTests.City(seed);
-        var sites=d.Layout!.IndustrialLots.Select(l=>(Lot:l,Home:IndustrialParcels.TryFrame(l)!.Value.Anchor))
-            .OrderBy(x=>Math.Abs(x.Home.X-d.CapitalDemand!.Terminal.X)+Math.Abs(x.Home.Z-d.CapitalDemand!.Terminal.Z))
-            .Take(sectors.Length).ToArray();
-        for(int i=0;i<sites.Length;i++)
-        {
-            var (lot,home)=sites[i];
-            d=d with
-            {
-                Plots=[..d.Plots!.Select(p=>lot.Cells.Contains(p.Position)?p with {OwnerId=i+1}:p)],
-                Buildings=[..d.Buildings!,new(101+i,i+1,home,sectors[i],Level:3)]
-            };
-        }
-        return d;
-    }
-
     private static EnterpriseView Line(GameSession s,int actor) => s.Engine.Observe(new(actor)).OwnEnterprises.Single();
 
     private static void Save(string name,object value)
@@ -113,7 +95,7 @@ public sealed class PreparedCommerceTests
     {
         string[] sectors=["food","woodworking","dairy","metallurgy","materials","chemical"];
         string[] items=["bread","plank","cheese","steel","glass","plastic"];
-        var s=new GameSession(new(Plants(seed,sectors)));
+        var s=new GameSession(new(CommerceTests.Plants(seed,sectors)));
         var lines=sectors.Select((sector,i)=>Manufacture(s,i+1,sector,items[i],1)).ToArray();
         long open=s.Engine.Tick;
         // К одной дате все шесть продавцов привезли товар. Продажа только по открытой заявке.
@@ -151,7 +133,7 @@ public sealed class PreparedCommerceTests
     [InlineData(101)]
     public void TwoPreparedProducersSupplyTheSameKit(int seed)
     {
-        var d=Plants(seed,"electronics","machinery");
+        var d=CommerceTests.Plants(seed,"electronics","machinery");
         var s=new GameSession(new(d));
         var lines=new[]{Manufacture(s,1,"electronics","prochip",2),Manufacture(s,2,"machinery","drive",2)};
         s.AdvanceTo((s.Engine.Tick/1000+1)*1000);

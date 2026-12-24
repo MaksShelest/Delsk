@@ -22,6 +22,84 @@ public sealed class CommerceTests
         };
     }
 
+    internal static ScenarioDefinition Plants(int seed,params string[] sectors)
+    {
+        var d=CommerceTests.City(seed);
+        var sites=d.Layout!.IndustrialLots.Select(l=>(Lot:l,Home:IndustrialParcels.TryFrame(l)!.Value.Anchor))
+            .OrderBy(x=>Math.Abs(x.Home.X-d.CapitalDemand!.Terminal.X)+Math.Abs(x.Home.Z-d.CapitalDemand!.Terminal.Z))
+            .Take(sectors.Length).ToArray();
+        for(int i=0;i<sites.Length;i++)
+        {
+            var (lot,home)=sites[i];
+            d=d with
+            {
+                Plots=[..d.Plots!.Select(p=>lot.Cells.Contains(p.Position)?p with {OwnerId=i+1}:p)],
+                Buildings=[..d.Buildings!,new(101+i,i+1,home,sectors[i],Level:3)]
+            };
+        }
+        return d;
+    }
+
+    [Fact]
+    public void UnlockBothLinesByManufacturingWithPurchasedInputs()
+    {
+        var d=Plants(42,"electronics","machinery");
+        var s=new GameSession(new(d));
+        var trace=new List<object>();
+        foreach(var (actor,sector,first,advanced) in new[]{
+            (1,"electronics","make_chip","make_prochip"),(2,"machinery","make_spare","assemble_drive")})
+        {
+            EnterpriseView Line()=>s.Engine.Observe(new(actor)).OwnEnterprises.Single();
+            var line=Line();
+            var change=new GameAction(ActionKind.SetRecipe,Enterprise:line.Id,RecipeId:advanced);
+            Step(s,change,actor,false);
+            var baseline=d.Recipes.Single(r=>r.Id==first);
+            if(line.RecipeId!=first) Step(s,change with {RecipeId=first},actor);
+            var bag=Inventory(s,Carrier(s,actor));
+            long start=s.Engine.Tick;
+            foreach(var m in baseline.Ingredients)
+            {
+                long count=m.Quantity*(actor==1 ? 84 : 68);
+                long room=bag.Capacity/d.Items.Single(i=>i.Id==m.ItemId).UnitVolume;
+                Assert.True(room>0);
+                while(count>0)
+                {
+                    Assert.True(s.Engine.Tick<start+5000);
+                    var supply=s.Engine.ProductionContentOf(new(actor))!.Imports.Single(p=>p.ItemId==m.ItemId);
+                    if (supply.Remaining==0 || supply.NextRefreshTick<=s.Engine.Tick+1)
+                    {
+                        s.AdvanceTo(supply.NextRefreshTick);
+                        continue;
+                    }
+                    long q=Math.Min(Math.Min(room,supply.Remaining),count);
+                    Move(s,d.CapitalDemand!.Terminal,actor);
+                    // Покупка проходит по фактическому остатку уже после поездки.
+                    supply=s.Engine.ProductionContentOf(new(actor))!.Imports.Single(p=>p.ItemId==m.ItemId);
+                    if(supply.Remaining<q || supply.NextRefreshTick<=s.Engine.Tick+1) continue;
+                    Collect(s,m.ItemId,q,actor);
+                    Put(s,line.InputId,m.ItemId,q,actor);
+                    count-=q;
+                }
+            }
+            long ready=s.Engine.Tick;
+            Step(s,new(ActionKind.SetProductionEnabled,Enterprise:line.Id,Enabled:true),actor);
+            long required=actor==1 ? 84 : 60;
+            while(Line().CompletedBatches<required && s.Engine.Tick<ready+2000) s.Step();
+            var xp=s.Engine.DevelopmentOf(new(actor))!.Experience.Single(x=>x.Industry==sector);
+            Assert.True(xp.ProductionXp>=3000,$"{sector} {Line().CompletedBatches} {Line().ReasonCode}");
+            Assert.Equal(0,xp.ResearchXp);
+            Step(s,new(ActionKind.SetProductionEnabled,Enterprise:line.Id,Enabled:false),actor);
+            Step(s,change,actor);
+            Assert.Equal(advanced,Line().RecipeId);
+            trace.Add(new {sector,first,advanced,start,ready,unlocked=s.Engine.Tick,xp.ProductionXp,xp.QuestXp,
+                Line().CompletedBatches,spent=800000-s.Engine.Observe(new(actor)).Account.BalanceMinor});
+        }
+        Assert.Empty(s.Engine.ResearchModifications);
+        Assert.Equal(s.Engine.ComputeStateHash(),Resume(s).Engine.ComputeStateHash());
+        if (Environment.GetEnvironmentVariable("DELSK_E6710") is {} path)
+            File.WriteAllText(Path.Combine(path,"unlock.json"),System.Text.Json.JsonSerializer.Serialize(trace,SimulationJson.Options)+"\n");
+    }
+
     private static PublicKit Kit(GameSession s) => s.Engine.RetailOf(new(1))!.Kit!;
     internal static void Collect(GameSession s,string item,long count,long actor)
     {

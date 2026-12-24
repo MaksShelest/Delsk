@@ -48,6 +48,9 @@ def profiles(root):
             p['exchange']['kits']=False
         run.save(path,profile)
         subprocess.run(['dotnet',run.DLL,'--refresh-projection-hash',path,path],check=True)
+        if arm=='Y':
+            # Первоначальный экспорт Runner не завершался переводом строки.
+            path.write_bytes(path.read_bytes().rstrip(b'\n'))
 
 
 def play(root,case):

@@ -141,6 +141,63 @@ def prepared(source):
                     ticksToTerminal=line['arrival']-line['end'],duration=case['tick']))
     old.write('prepared.csv',rows)
     old.save('fixtures.json',raw)
+    old.save('unlock.json',load(source/'unlock.json'))
+
+
+def diagnostics():
+    # Справочные котировки и себестоимость без учёта запасов. Никаких изменений мира.
+    w=load(DATA/'profile-trade.json')['world']
+    rules=w['rules']
+    catalog=rules['industry']['city']['policy']['exchange']
+    historic=Counter()
+    with (DOC.parent/'e6-7-7/data/market.csv').open(encoding='utf-8') as f:
+        for x in csv.DictReader(f):
+            if x['run'].startswith('D-'):
+                historic[x['item']]+=int(x['offered'])
+    baseline={x['id']:x['basePriceMinor'] for x in w['items']}
+    limits=dict(motor=7,electronics=3,controller=1,conveyor=2,plastic=36,bitumen=40,glass=15,
+        concrete=12,cheese=15,bread=10,pastry=10,flour=10,sugar=10,chip=0,board=0,prochip=0,drive=0)
+    lines=[]
+    for x in catalog['lines']:
+        item=x['item']
+        raw=(historic[item]*80+900)//1800
+        assert x['limit']==limits.get(item,raw)
+        lines.append(dict(**x,historical=historic[item],depth80=raw,base=baseline[item],
+            terminal=next(q['unitPriceMinor'] for q in rules['productionContent']['imports'] if q['itemId']==item)))
+    old.write('limits.csv',lines)
+    totals=[]
+    prep=read('prepared')
+    for item in dict.fromkeys(r['item'] for r in prep):
+        rows=[r for r in prep if r['item']==item]
+        def avg(field,ratio=1):
+            values=[int(r[field]) if r[field].isdigit() else float(r[field]) for r in rows if r[field]]
+            return round(statistics.mean(values)/ratio,4) if values else None
+        totals.append(dict(item=item,sector=rows[0]['sector'],units=avg('output'),sold=avg('sold'),
+            unitCost=avg('unitCost'),firstSale=avg('firstSale'),orders=avg('orders'),perMinute=avg('perMinute'),
+            gross=avg('revenue',100),tax=avg('tax',100),net=avg('net',100),partial=avg('partial',100),
+            workPct=avg('workPct'),maxCrew=avg('maxCrew'),required=avg('requiredStaff'),duration=avg('duration'),
+            materials=avg('materials',100),wages=avg('wages',100),energy=avg('energyPaidMinor',100),
+            tripsAndWait=round(avg('ready')-avg('start')+avg('ticksToTerminal'),3),waiting=avg('waiting')))
+    old.write('prepared-means.csv',totals)
+    residual=[]
+    for arm in ARMS:
+        def sumcol(rows,key):
+            return sum(int(x[key] or 0) for x in rows if x['arm']==arm)
+        for group in ('regular','durables'):
+            goods=read(group)
+            for item in dict.fromkeys(r['item'] for r in goods):
+                sub=[r for r in goods if r['item']==item]
+                values={k:sumcol(sub,k) for k in ('demand','localUnits','importUnits','noMoney','tooDear','noStock')}
+                pending=sumcol(sub,'pending') if 'pending' in sub[0] else 0
+                assert values['demand']==sum(list(values.values())[1:])+pending
+                residual.append(dict(arm=arm,group=group,item=item,pending=pending,**values))
+    old.write('access.csv',residual)
+    market=read('orders')
+    sector={p['itemId']:i['id'] for i in rules['development']['industries'] for p in i['products']}
+    groups=defaultdict(Counter)
+    for r in market:
+        groups[r['arm'],sector.get(r['item'],'raw')].update({k:int(r[k]) for k in ('count','units','posted','sold','paid')})
+    old.write('export-sectors.csv',[dict(arm=a,sector=b,**row) for (a,b),row in sorted(groups.items())])
 
 
 if __name__=='__main__':
@@ -148,4 +205,5 @@ if __name__=='__main__':
     if len(sys.argv)>1:
         worlds(Path(sys.argv[1]))
         prepared(Path(sys.argv[2]))
+    diagnostics()
     summarize()
