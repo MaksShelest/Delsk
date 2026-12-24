@@ -56,11 +56,24 @@ public sealed partial class SimulationEngine
         // Средства уже удержаны BasketHold. Внутри него одна сотая относится максимум к одной заявке.
         var available = (long[])town.Wallet.Clone();
         var result = ImmutableArray.CreateBuilder<ConsumerOrder>();
-        foreach (var raw in active)
+        var reservations = new long[active.Count];
+        // Сначала каждая группа сохраняет свою долю. Остатки от всех групп
+        // переходят к неудовлетворённым заявкам в порядке базовых потребностей.
+        for (int i = 0; i < active.Count; i++)
         {
+            var order = active[i];
+            int k = ConsumerCategory(order.Item);
+            reservations[i] = Math.Min(checked(order.Remaining * Math.Min(available[k],order.Ceiling)),available[k]);
+            available[k] -= reservations[i];
+        }
+        for (int i = 0; i < active.Count; i++)
+        {
+            var raw = active[i];
             int k = ConsumerCategory(raw.Item);
-            long ceiling = Math.Min(available[k], raw.Ceiling);
-            long held = Math.Min(checked(raw.Remaining * ceiling), available[k]);
+            long held = reservations[i];
+            if (town.Facts != null)
+                held += Reassign(town, available, k, raw.Remaining * raw.Ceiling - held);
+            long ceiling = Math.Min(held, raw.Ceiling);
             Emit("ConsumerOrderOpened", entity:raw.Id, item:raw.Item, quantity:raw.Initial, money:held);
             if (held == 0)
             {
@@ -70,11 +83,24 @@ public sealed partial class SimulationEngine
                 Emit("ConsumerOrderClosed", entity:raw.Id, item:raw.Item, quantity:raw.Remaining, reason:"NoBudget");
                 continue;
             }
-            available[k] -= held;
             result.Add(raw with { ReservedMinor = held, Ceiling = ceiling });
             Emit("ConsumerOrderFunded", entity:raw.Id, item:raw.Item, quantity:Math.Min(held/ceiling,raw.Initial), money:ceiling);
         }
         return result.ToImmutable();
+    }
+
+    internal static long Reassign(CommunityData town, long[] surplus, int target, long needed)
+    {
+        long moved = 0;
+        for (int k = 0; k < surplus.Length && moved < needed; k++)
+        {
+            long amount = Math.Min(surplus[k], needed-moved);
+            surplus[k] -= amount;
+            town.Wallet[k] -= amount;
+            town.Wallet[target] += amount;
+            moved += amount;
+        }
+        return moved;
     }
 
     private void ServeConsumerOrders()
@@ -86,6 +112,8 @@ public sealed partial class SimulationEngine
         var shelves = SortedShelves().Where(s => s.Open).ToLookup(s => s.Item);
         var totals = history.Totals;
         var items = recent.Items;
+        var surplus = (long[])town.Wallet.Clone();
+        foreach (var reserved in history.Active) surplus[ConsumerCategory(reserved.Item)] -= reserved.ReservedMinor;
         foreach (var order in history.Active)
         {
             int i = order.Index;
@@ -93,7 +121,14 @@ public sealed partial class SimulationEngine
             int index = Array.FindIndex(ConsumerRules.Items, x => x.Item == order.Item);
             long left = order.Remaining, held = order.ReservedMinor, local = 0, cost = 0, deals = 0;
             long? door = ConsumerImportPrice(order.Item, Tick);
-            long limit = Math.Min(door ?? long.MaxValue, order.Ceiling);
+            long ceiling = order.Ceiling;
+            if (town.Facts != null)
+            {
+                long cap = Portion(_items[order.Item].BasePriceMinor,EconomyRules.CityDemand!.PricePercent);
+                held += Reassign(town,surplus,k,Math.Max(0,left*cap-held));
+                ceiling = Math.Min(cap,held);
+            }
+            long limit = Math.Min(door ?? long.MaxValue, ceiling);
             var offers = shelves[order.Item].Select(x => new GoodsOffer(x, ListingFor(x,0).Units,index))
                 .Where(x => x.Left > 0).ToArray();
             var random = new DeterministicRandom(unchecked(_config.Seed ^ (ulong)order.Id ^ (ulong)Tick*0x9E3779B97F4A7C15UL));
@@ -116,12 +151,12 @@ public sealed partial class SimulationEngine
                 Emit("ConsumerOrderFilled", entity:order.Id, item:order.Item, quantity:units, money:price*units);
             }
             bool close = left == 0 || Tick >= order.Expires || held == 0;
-            if (!close) active.Add(order with { Remaining = left, ReservedMinor = held });
-            if (!close && local == 0) continue;
+            if (!close) active.Add(order with { Remaining = left, ReservedMinor = held, Ceiling = ceiling });
+            if (!close && local == 0 && held == order.ReservedMinor && ceiling == order.Ceiling) continue;
             long imported = 0, paid = 0, money = 0, dear = 0, absent = 0;
             if (close)
             {
-                if (left > 0 && Tick >= order.Expires && door is {} price && price <= order.Ceiling)
+                if (left > 0 && Tick >= order.Expires && door is {} price && price <= ceiling)
                 {
                     imported = Math.Min(left,held/price);
                     if (imported > 0)
@@ -132,16 +167,23 @@ public sealed partial class SimulationEngine
                         Emit("ConsumerOrderImported",entity:order.Id,item:order.Item,quantity:imported,money:paid);
                     }
                 }
-                if (door <= order.Ceiling || held == paid || offers.Any(o => o.Left > 0 && o.Shelf.Price <= limit))
+                if (door <= ceiling || held == paid || offers.Any(o => o.Left > 0 && o.Shelf.Price <= limit))
                     money = left;
-                else if (door > order.Ceiling || offers.Any(o => o.Left > 0)) dear = left;
+                else if (door > ceiling || offers.Any(o => o.Left > 0)) dear = left;
                 else absent = left;
+                surplus[k] += held-paid;
                 var misses = town.Living!.Misses;
                 misses[k*7+3] += money;
                 misses[k*7+2] += dear;
                 misses[k*7+(shelves.Contains(order.Item) ? 1 : 0)] += absent;
                 string reason = left == 0 ? imported > 0 ? "Imported" : "Filled" :
                     money > 0 ? "NoBudget" : dear > 0 ? "Price" : "NoStock";
+                if (town.Facts != null && left > 0)
+                {
+                    if (money > 0) reason = _economy.Accounts[_wages].Balance == 0 ? "NoMoney" : "NoBudget";
+                    else if (absent > 0) reason = !shelves.Contains(order.Item)
+                        ? "NoLocalOffer" : offers.Length == 0 ? "OfferUnavailable" : "NoStock";
+                }
                 Emit("ConsumerOrderClosed", entity:order.Id,item:order.Item,quantity:left,reason:reason);
             }
             long stock = Math.Min(local,items[i].NoLocalStock);

@@ -20,7 +20,7 @@ public sealed partial class SimulationEngine
                 var (good, i) = goods[(int)((j + period - 1) % goods.Length)];
                 int index = Array.FindIndex(ConsumerRules.Items, x => x.Item == good.Item);
                 int k = group.Key;
-                long need = ConsumerRules.Need(good, period, _population);
+                long need = town.Facts?.CurrentNeeds[i] ?? ConsumerRules.Need(good, period, _population);
                 long basis = _items[good.Item].BasePriceMinor;
                 long ceiling = Portion(basis, limits.PricePercent);
                 long? import = ConsumerImportPrice(good.Item, Tick);
@@ -53,8 +53,8 @@ public sealed partial class SimulationEngine
                 long batch = (need + 31) / 32;
                 // При низком доходе первый неделимый хлеб приоритетнее десерта.
                 // Для остального спроса сохраняются отдельные бюджеты.
-                long Funds() => k == 0 && left == need ? AvailableFor(town, k) : town.Wallet[k];
-                long Affordable(long price) => k == 0 && left == need && town.Wallet[k] < price
+                long Funds() => town.Facts == null && k == 0 && left == need ? AvailableFor(town, k) : town.Wallet[k];
+                long Affordable(long price) => town.Facts == null && k == 0 && left == need && town.Wallet[k] < price
                     ? Math.Min(1, Funds() / price) : town.Wallet[k] / price;
                 while (left > 0)
                 {
@@ -114,6 +114,8 @@ public sealed partial class SimulationEngine
             [..state.Recent.Append(current).TakeLast(market.WindowPeriods)]) { Active = open };
         WatchConsumerShelves(open);
         PublishConsumption(town.Consumers);
+        if (Policy is {} policy && Tick % policy.DurablePeriod == 0)
+            ShopFromSavings(town,policy,limits,shelves);
     }
 
     private static void RecordCompetition(LivingAccounts a, long[] prices, long price, long units, bool exhausted)

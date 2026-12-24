@@ -33,7 +33,7 @@ public sealed partial class SimulationEngine
     private const string FoodHold = "city-food";
     private const string BasketHold = "city-residents";
     private static readonly string[] CityItems = ["bread", "cheese", "curd", "cream", "pastry", "furniture"];
-    private long Earned(CityBasket b) => checked(_economy.Accounts[_wages].Balance + b.Paid);
+    private long Earned(CityBasket b) => checked(_economy.Accounts[_wages].Balance + b.Paid + (_town?.Facts?.DurablePaid ?? 0));
     private static long Portion(long value, int percent) => checked((long)((Int128)value * percent / 100));
 
     public CityDemandView? CityDemand
@@ -50,7 +50,7 @@ public sealed partial class SimulationEngine
             return new(b.Funded - b.Paid - (_town?.Expired??0), b.AidBudget, b.Reserve, b.Unmet,
                 Tick - Tick % rules.PeriodTicks + rules.PeriodTicks, b.Paid, b.AidPaid, Earned(b),
                 b.ResidentConsumed, b.AidConsumed, b.Need, b.Funded, b.AidConsumed + b.Reserve,
-                offers.ToImmutable(), b.Furniture, b.Missed, b.Targeted, b.Earned - b.Funded);
+                offers.ToImmutable(), b.Furniture, b.Missed, b.Targeted, _town?.Facts == null ? b.Earned - b.Funded : _town.Living!.Savings);
         }
     }
 
@@ -186,11 +186,11 @@ public sealed partial class SimulationEngine
         ValidateCityDemand();
         if (b.Funded > b.Paid+(_town?.Expired??0)) holds.Add((_wages, BasketHold), b.Funded - b.Paid-(_town?.Expired??0));
         if (b.AidBudget > 0) holds.Add((_treasury, FoodHold), b.AidBudget);
-        var purchases = _events.Where(e => e.Type is "MunicipalFood" or "ResidentPurchase").ToArray();
-        if (_economy.Ledger.Where(l => l.DebitAccount == _wages).Sum(l => l.AmountMinor) != b.Paid + _economy.WageTax ||
+        var purchases = _events.Where(e => e.Type is "MunicipalFood" or "ResidentPurchase" or "DurablePurchase").ToArray();
+        if (_economy.Ledger.Where(l => l.DebitAccount == _wages).Sum(l => l.AmountMinor) != b.Paid + _economy.WageTax + (_town?.Facts?.DurablePaid ?? 0) ||
             _economy.Ledger.Where(l => l.Reason == "MunicipalFood" && l.DebitAccount == _treasury).Sum(l => l.AmountMinor) != b.AidPaid ||
             _flows.Values.Any(f => f.FinalUse < 0 || f.FinalUse != purchases.Where(e => e.ItemId == f.Id).Sum(e => e.Quantity)) ||
-            _flows.Values.Sum(f => f.FinalUse) != checked(b.ResidentConsumed - (_town?.Consumers?.Imported ?? 0) + b.AidConsumed + b.Reserve + b.Furniture))
+            _flows.Values.Sum(f => f.FinalUse) != checked(b.ResidentConsumed + (_town?.Facts?.DurableLocal ?? 0) - (_town?.Consumers?.Imported ?? 0) + b.AidConsumed + b.Reserve + b.Furniture))
             throw new CheckpointException("InvalidCityPurchases");
     }
 }

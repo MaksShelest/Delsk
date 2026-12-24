@@ -117,13 +117,22 @@ public sealed partial class SimulationEngine
     {
         var a = town.Living!;
         var allocation = industry.City!.Allocation(funded, industry);
+        if (town.Facts is {} funds) funds.PreviousSavings = a.Savings;
         a.Savings = earned - funded;
         long period = Tick / rules.PeriodTicks;
         var demand = new long[LivingCityRules.Groups];
-        foreach (var good in market.Basket)
+        for (int i = 0; i < market.Basket.Length; i++)
         {
-            int k = ConsumerRules.Items.Single(x => x.Item == good.Item).Category;
-            demand[k] += ConsumerRules.Need(good, period, _population);
+            var good = market.Basket[i];
+            int k = ConsumerCategory(good.Item);
+            if (town.Facts is not {} state) demand[k] += ConsumerRules.Need(good, period, _population);
+            else
+            {
+                long n = state.QuotaCarry[i];
+                if (period > 0 && period % good.Interval == 0) n += _population * good.UnitsPerHundred;
+                demand[k] += state.CurrentNeeds[i] = n / 100;
+                state.QuotaCarry[i] = n % 100;
+            }
         }
         a.FoodNeed += demand[0] + demand[1] + demand[2];
         for (int k = 0; k < demand.Length; k++)
@@ -142,6 +151,7 @@ public sealed partial class SimulationEngine
             town.Wallet[k] = Math.Min(available, cap);
             town.Expired += available - town.Wallet[k];
         }
+        if (town.Facts != null) a.Savings += town.Expired - town.Facts.DurablePaid;
         return demand;
     }
 

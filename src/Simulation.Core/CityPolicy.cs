@@ -45,6 +45,7 @@ public sealed record CityAccounts
     public long[] CurrentNeeds { get; init; } = [];
     public long[] DurableCarry { get; init; } = [];
     public long BudgetCarry { get; set; }
+    public long PreviousSavings { get; set; }
     public long DurablePaid { get; set; }
     public long DurableLocal { get; set; }
     public ImmutableArray<ConsumerFlow> Purchases { get; set; }

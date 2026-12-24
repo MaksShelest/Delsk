@@ -97,6 +97,7 @@ public sealed partial class SimulationEngine
             if(_town.Salary[i]!=_economy.Entries(CivicIncome[i]).Sum(l=>l.AmountMinor))throw new CheckpointException("InvalidPublicPay");
         if(_town.Subsidy!=_economy.Entries("PublicGrant").Sum(l=>l.AmountMinor))throw new CheckpointException("InvalidPublicGrant");
         CheckConsumerHistory(_town, true);
+        ValidateCityAccounts(_town,true);
         RestoreService(save.Equipment);
     }
     private void CheckCommunity(CommunityData t)
@@ -108,8 +109,9 @@ public sealed partial class SimulationEngine
            t.Wallet.Sum()+t.Expired+t.Spend.Sum()+(t.Living?.Reserve??0)!=_basket.Funded)
             throw new InvalidOperationException("Unbalanced community accounts");
         CheckConsumerHistory(t, false);
+        ValidateCityAccounts(t,false);
         long imported = t.Consumers?.Imported ?? 0;
-        if(t.Living is {} a && (a.Reserve<0 || a.Savings!=_basket.Earned-_basket.Funded ||
+        if(t.Living is {} a && (a.Reserve<0 || a.Savings!=_basket.Earned-_basket.Funded+(t.Facts==null?0:t.Expired-t.Facts.DurablePaid) ||
            a.Allocated.Sum()!=_basket.Funded || a.Cost.Sum()+(t.Consumers?.ImportMinor??0)!=_basket.Paid ||
            a.Units.Sum()+imported!=_basket.ResidentConsumed || a.Portions.Sum()+imported!=_basket.ResidentConsumed+a.ExtraPortions ||
            a.Covered.Sum()!=a.Portions.Sum()+imported || a.Contested+a.Sole+imported!=_basket.ResidentConsumed ||
