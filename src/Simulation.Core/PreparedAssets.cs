@@ -40,7 +40,7 @@ public sealed partial class SimulationEngine
             {
                 long id=_nextId++;
                 var recipe=_config.Recipes.Single(r=>r.Id=="mill_flour");
-                _additionalWorkshops.Add(id,new(def with {Id=id,Staff=0,Enabled=false},plant.Input,plant.Output,recipe));
+                _additionalWorkshops.Add(id,new(def with {Id=id,Staff=0,Enabled=false,RecipeId=recipe.Id},plant.Input,plant.Output,recipe));
                 _workshopParents.Add(id,def.Id);
                 _startingLine=(def.Id,id);
             }
