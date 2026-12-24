@@ -64,6 +64,48 @@ def industry_fields(rows, policy):
             del rows[k]
 
 
+def city_fields(rows, world, policy):
+    city = 'rules.industry.city.'
+    group = 'Занятость и переселение'
+    work = 'Муниципальный подряд'
+    savings = 'Покупки из сбережений'
+    regular = 'Регулярные покупки'
+    def field(path, key, value, section, bounds=None, name=''):
+        rows[path] = dict(group=section, label=name, key=key, value=value)
+        if bounds:
+            rows[path]['range'] = bounds
+
+    for path in ('labor.growthPeriodTicks','labor.growthPerPeriod','labor.industrial.migrationEmploymentPercent',
+                 'labor.industrial.useCalendarGrowth','rules.cityDemand.periodTicks','rules.cityDemand.peoplePerPortion',
+                 'rules.workshops.cyclePercent','rules.industry.packaging','rules.industry.bread','rules.industry.dairy',
+                 'rules.industry.pastry',city+'substitution',city+'householdPeriod',city+'repairPeriod',city+'otherPeriod'):
+        rows.pop(path, None)
+    field('labor.maximumPopulation','maximumPopulation',world['labor']['maximumPopulation'],group,[1,100000])
+    for key, section, bounds in [
+        ('contracts',work,['Disabled','Recovery','Always']), ('recoveryMinor',work,[0,10000000]),
+        ('shiftTicks',work,[1,100000]), ('shiftNetMinor',work,[1,10000000]),
+        ('dynamicEmployment',group,None), ('remoteRefillTicks',group,[1,100000]),
+        ('migration',group,None), ('smoothingTicks',group,[100,100000]), ('crisisTicks',group,[0,100000]),
+        ('minimumEmployment',group,[0,100]), ('minimumSupply',group,[0,100]),
+        ('durableBudgetMinor',savings,[1,10000000]), ('durablePeriod',savings,[100,100000])]:
+        field(city+'policy.'+key,key,policy[key],section,bounds)
+    for i, item in enumerate(policy['durables']):
+        field(city+f'policy.durables.{i}.quantity','quantity',item['quantity'],savings,[1,1000],item['item'])
+    for i, name in enumerate(('Хлеб','Молочные','Выпечка','Бытовые','','Строительные','Долговечные')):
+        if name:
+            field(city+f'policy.shares.{i}','primaryShare',policy['shares'][i],regular,[0,100],name)
+    rules = world['rules']
+    for i,item in enumerate(rules['industry']['city']['consumer']['basket']):
+        for key in ('unitsPerHundred','interval'):
+            field(city+f'consumer.basket.{i}.'+key,key,item[key],regular,[1,1000],item['item'])
+    field('rules.workshops.wagePercent','payFactor',rules['workshops']['wagePercent'],group,[100,200])
+    for i,item in enumerate(rules['workshops']['schedule']):
+        field(f'rules.workshops.schedule.{i}.ticks','fullStaffTicks',item['ticks'],GROUPS[2],[1,100000],item['id'])
+    for path in list(rows):
+        if path.endswith('.baseFullStaffTicks'):
+            del rows[path]
+
+
 def economy_fields(profile):
     w = profile['world']
     rows = {}
@@ -189,6 +231,8 @@ def economy_fields(profile):
     add(6, 'delivery', 'contractTtlTicks fineBasisPoints offerTtlTicks', 'Доставка')
     if policy := w['rules'].get('industry'):
         industry_fields(rows, policy)
+        if settings := (policy.get('city') or {}).get('policy'):
+            city_fields(rows,w,settings)
     return rows
 
 
@@ -237,14 +281,17 @@ def apply_design(plan, combination, economy, controllers, model):
     if not changes:
         return
     catalog = economy_fields(economy)
-    economy['id'] = 'vnext-lab-custom-1'
+    if economy['id'] != 'real-economy-v1-15':
+        economy['id'] = 'vnext-lab-custom-1'
     for path, value in changes.items():
         if path == 'rules.workshops.cyclePercent' and value not in (100, 125, 150):
             raise ValueError('Для длительности партии доступны 100, 125 и 150 процентов')
-        if path not in catalog or (type(value) is not bool if isinstance(catalog[path]['value'], bool)
-                                   else not integer(value, 0, 10**9)):
+        row = catalog.get(path)
+        if not row or type(value) is not type(row['value']) or (
+                type(value) is str and value not in row['range'] or
+                type(value) is int and not integer(value,0,10**9)):
             raise ValueError('Неизвестный параметр или значение экономики: '+path)
-        if path.startswith('rules.industry.') and 'range' in catalog[path] and not integer(value,*catalog[path]['range']):
+        if type(value) is int and path.startswith('rules.industry.') and 'range' in catalog[path] and not integer(value,*catalog[path]['range']):
             raise ValueError('Значение вне диапазона 1.7 · '+path)
         obj = economy['world']
         if path.startswith('rules.development.expansionXp.'):
@@ -258,6 +305,9 @@ def apply_design(plan, combination, economy, controllers, model):
             return sum(policy[k] for k in keys.split())
         if total('remotePercent officePercent utilityPercent socialPercent') > 100:
             raise ValueError('Занятость превышает 100%')
+        if spec := (policy.get('city') or {}).get('policy'):
+            if sum(spec['shares']) != 100 or spec['durablePeriod'] % 100 or spec['smoothingTicks'] % 100:
+                raise ValueError('Сумма долей должна быть 100%, интервалы покупок и сглаживания кратны 100')
         if total('bread dairy pastry furniture electronics') != 100 or total('foodOrders materialOrders equipmentOrders') != 100:
             raise ValueError('Доли корзины и доли заказов должны отдельно составлять 100%')
         if policy['pilotFactories'] and not plan['scenario'].endswith('long-tract-v3.json'):

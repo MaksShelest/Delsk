@@ -1214,11 +1214,17 @@ function showCommunity(root,samples){
    ['Потребительский бюджет',money(c.funded)],['Покупки',money(c.paid)],['Налог '+c.taxPercent+'%',money(c.tax)],
    ['Казна',money(c.treasury)],['Помощь',money(d.subsidy)],['Дефицит зарплат',money(d.shortfall)],
    ['Деньги в мире',money(c.total)],['Расхождение',money(c.error)]];
+  if(d.facts){
+   const paid=[...d.facts.civicTicks,...d.facts.privateTicks].reduce((a,b)=>a+b,0);
+   const tick=samples[selector.selectedIndex].tick;
+   cards.push(['Оплачено, человеко-тиков',paid],['Полная занятость',tick?(paid/tick).toFixed(2):'—'],
+    ['Сбережения',money(d.living.savings)],['Из сбережений',money(d.facts.durablePaid)]);
+  }
   const rows=['Столица','Администрация','Коммунальные службы','Образование и медицина'].map((name,i)=>
    '<tr><td>'+name+'</td><td>'+esc(d.jobs[i])+'</td><td>'+money(d.salary[i])+'</td></tr>');
   pane.querySelector('div').innerHTML='<div class="metric-grid">'+cards.map(([k,v])=>'<div class="metric"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join('')+
    '</div><table><thead><tr><th>Источник</th><th>Занято</th><th>Выплачено</th></tr></thead><tbody>'+rows.join('')+
-   '</tbody></table><p>Хлеб, молочные, выпечка, мебель и электроника · '+d.spend.map(money).join(' / ')+
+   '</tbody></table><p>'+(d.living?'Хлеб, молочные, выпечка, быт, здоровье, ремонт, прочие · ':'Хлеб, молочные, выпечка, мебель и электроника · ')+d.spend.map(money).join(' / ')+
    '</p><p>Закупки города · '+d.procurement.map(money).join(' / ')+' · свободно в казне '+money(c.available)+
    '</p><p>Требуют обслуживания · '+assets.filter(a=>a.asset.warning>0).length+'   ·   заявок без предложения по лимиту · '+
    market.filter(x=>x.funded>0&&!x.available).length+'</p><p>Начальные средства '+money(c.initial)+' + поступления '+money(c.externalIn)+' − отток '+money(c.externalOut)+'</p>';
@@ -1623,7 +1629,9 @@ function refreshCity(){
  const profile=profileInfo($('city-profile').value);
  $('city-motion').hidden=historical||!cityBase().startsWith('real-economy-');
  $('city-motion-summary').textContent='×'+($('city-speed').value||'1.00');
- $('city-consumption-rules').textContent=cityBase()==='real-economy-v1-14'
+ $('city-consumption-rules').textContent=cityBase()==='real-economy-v1-15'
+  ?'Базовый профиль 1.15. По 20 жителей на участника, 35% внешних мест, 6% муниципальных. К базовым ставкам жителей прибавлено 5%. Регулярные покупки до 65% чистого дохода. Крупные покупки отдельно из сбережений.'
+  :cityBase()==='real-economy-v1-14'
   ?'Базовый профиль 1.14. Продажи предпринимателям облагаются по ставке 1%, другие продажи и заработок — по 5%. Жители ждут местной поставки до срока заявки.'
   :cityBase()==='real-economy-v1-13'
   ?'Базовый профиль 1.13. Налоги на заработок и выручку по 5%. Из чистого дохода 65% доступны для покупок, 35% идут в накопления. При отсутствии лекарств их 8% доступны для питания. Дефицит можно оплатить в столице.'
@@ -1667,8 +1675,8 @@ function refreshCity(){
  ].map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('');
  $('city-risk').textContent=recording==='detailed'?'Кадр на каждый тик увеличивает объём записи.':
   hybrid?'Время зависит от локальной модели и доступности сервера.':'';
- if(!$('commerce-settings').hidden&&!['10','11','12','13','14'].some(n=>cityBase()==='real-economy-v1-'+n)){
-  $('city-risk').textContent='Для V6–V9 выберите экономику 1.10–1.14 или смените поколение участников на V1–V5.';
+ if(!$('commerce-settings').hidden&&!['10','11','12','13','14','15'].some(n=>cityBase()==='real-economy-v1-'+n)){
+  $('city-risk').textContent='Для V6–V9 выберите экономику 1.10–1.15 или смените поколение участников на V1–V5.';
   $('start-city').disabled=$('queue-city').disabled=true;
  }
  if($('city-continue').checked&&measurement!=='')$('city-risk').textContent+=' При ранней победе измерение может попасть в песочницу.';
