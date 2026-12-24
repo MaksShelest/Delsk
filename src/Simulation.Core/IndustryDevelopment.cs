@@ -13,7 +13,7 @@ public sealed partial class SimulationEngine
     private IndustryExperience Experience(long owner,string industry)
     {
         var earned=_industryExperience.GetValueOrDefault((owner,industry))??new(new(owner),industry,0,0);
-        return earned with{ResearchXp=_researchModifications.Where(m=>m.Kind=="IndustryExperience"&&m.Actor.Value==owner&&m.Item==industry).Sum(m=>checked(m.NewValue-m.OldValue))};
+        return earned with{StartingXp=StartingExperience(owner,industry),ResearchXp=_researchModifications.Where(m=>m.Kind=="IndustryExperience"&&m.Actor.Value==owner&&m.Item==industry).Sum(m=>checked(m.NewValue-m.OldValue))};
     }
     private ExperienceGrant? PrepareProductionExperience(EnterpriseState unit,long batch)
     {
@@ -150,7 +150,7 @@ public sealed partial class SimulationEngine
             long before=receipts[q.ContractId].Where(e=>e.Tick<q.AcceptedTick).Sum(e=>e.Quantity);
             long cut=q.Status=="Abandoned"?q.ClosedTick!.Value-1:q.ClosedTick??Tick;
             long received=receipts[q.ContractId].Where(e=>e.Tick>=q.AcceptedTick&&e.Tick<=cut).Sum(e=>e.Quantity);
-            long known=_experienceGrants.Where(g=>g.Owner==q.Owner.Value&&g.Industry==q.Industry&&g.Tick<q.AcceptedTick).Sum(g=>g.Xp)+_researchModifications.Where(m=>m.Kind=="IndustryExperience"&&m.Actor==q.Owner&&m.Item==q.Industry&&m.Tick<q.AcceptedTick).Sum(m=>m.NewValue-m.OldValue);
+            long known=StartingExperience(q.Owner.Value,q.Industry)+_experienceGrants.Where(g=>g.Owner==q.Owner.Value&&g.Industry==q.Industry&&g.Tick<q.AcceptedTick).Sum(g=>g.Xp)+_researchModifications.Where(m=>m.Kind=="IndustryExperience"&&m.Actor==q.Owner&&m.Item==q.Industry&&m.Tick<q.AcceptedTick).Sum(m=>m.NewValue-m.OldValue);
             if(q.BaselineDelivered!=before||q.Delivered!=Math.Min(q.Quantity,received)||!IndustryRecipeAvailable(q.Industry,q.RecipeId,DevelopmentRules.Technology(known))||
                 !accepted[q.Id].Any(e=>e.Tick==q.AcceptedTick&&e.ActorId==q.Owner&&e.ItemId==q.Industry&&e.Quantity==q.Quantity&&e.ReasonCode==q.Kind)||
                 q.Kind is not ("Delivery" or "FirstDelivery" or "CityProject")||q.Kind=="FirstDelivery"&&batches!=5||

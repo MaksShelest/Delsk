@@ -62,9 +62,14 @@ public sealed partial class SimulationEngine
             if (v.Driver!=0) Require(v.Driver==v.Owner.Value && drivers.Add(v.Driver) && _actors[v.Driver].Position==cargo.Position && _actors[v.Driver].OffsetX==v.OffsetX && _actors[v.Driver].OffsetZ==v.OffsetZ && _actors[v.Driver].FacingX==v.FacingX && _actors[v.Driver].FacingZ==v.FacingZ && VehicleLogistics(v.Id)?.Trip is null);
             if (v.Installation is {} installation) Require(v.Driver==0 && installation.Level>v.HandlingLevel && Fleet.Kits.Any(k=>k.Level==installation.Level && CompatibleVehicleKit(v,k.Level) && k.Throughput<=Model(v.ModelId).HandlingMax && installation.CompletionTick==installation.StartedTick+k.Ticks) && installation.StartedTick>=1 && installation.StartedTick<=Tick && installation.CompletionTick>Tick && !VehicleTransferring(cargo.Id) && VehicleLogistics(v.Id)?.Trip is null);
             var receipt=_vehiclePurchases.SingleOrDefault(p=>p.VehicleId==v.Id);
+            if (_startingFleet?.TryGetValue(v.Id,out var initial)==true)
+            {
+                Require(receipt==null && initial.Owner==v.Owner.Value && initial.Model==v.ModelId && initial.Cargo==v.CargoInventory.Value);
+                continue;
+            }
             Require(receipt is not null && receipt.Owner==v.Owner && receipt.ModelId==v.ModelId && receipt.PriceMinor==Model(v.ModelId).PriceMinor && receipt.Tick>=1 && receipt.Tick<=Tick && EventsOfType("VehiclePurchased",v.Id).Any(e=>e.ActorId==v.Owner&&e.CommandId==receipt.CommandId));
         }
-        Require(_vehiclePurchases.Count==_vehicles.Count && _vehicleRequests.Select(r=>r.Actor).Distinct().Count()==_vehicleRequests.Count && _catalogWaits.Select(w=>w.Actor).Distinct().Count()==_catalogWaits.Count);
+        Require((_startingFleet==null || _startingFleet.Keys.All(_vehicles.ContainsKey)) && _vehiclePurchases.Count+(_startingFleet?.Count??0)==_vehicles.Count && _vehicleRequests.Select(r=>r.Actor).Distinct().Count()==_vehicleRequests.Count && _catalogWaits.Select(w=>w.Actor).Distinct().Count()==_catalogWaits.Count);
         foreach(var w in _catalogWaits)
         {
             var model=Model(w.ModelId);

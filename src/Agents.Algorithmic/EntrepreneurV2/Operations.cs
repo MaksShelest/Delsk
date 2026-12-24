@@ -19,6 +19,7 @@ internal static class Operations
                 Math.Max(1,b.Settings.BaseWageMinor),0,1,0,[new(ActionKind.LeaveVehicle,VehicleId:driven.Vehicle.Id)]);
             return;
         }
+        if (b.Stage>0 && b.Settings.TradeEnabled) LocalTrade.Review(b,options);
         if (b.Memory.Trade!=null)
         {
             InventoryPolicy.Review(b);

@@ -98,7 +98,7 @@ public sealed partial class SimulationEngine
         RefreshCityDemand();
         InitializeElections();
         InitializeSupport();
-        InitializeStorage();InitializeDevelopmentBuildings();InitializeProductionContent();InitializeFleet();InitializeRoads();InitializeBilling(); ServiceAssets();
+        InitializeStorage();InitializeDevelopmentBuildings();InitializeProductionContent();InitializeFleet();InitializePreparedAssets();InitializeRoads();InitializeBilling(); ServiceAssets();
         Emit("WorldCreated");
         ValidateInvariants();
     }

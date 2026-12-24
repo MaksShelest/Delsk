@@ -103,7 +103,7 @@ internal static class MarketSourcing
             return;
         }
         // Запрос предшествует срочному импорту только при допустимой стоимости ожидания.
-        if (hold==null && !own && !b.Lines.Any(x=>x.Product==item && x.Workshop.Enabled) && local==null && b.Tick>=memory.NextRequest && price>0 &&
+        if (b.Stage==0 && hold==null && !own && !b.Lines.Any(x=>x.Product==item && x.Workshop.Enabled) && local==null && b.Tick>=memory.NextRequest && price>0 &&
             !o.Enterprises.Any(x=>!x.SupplyPlans.IsDefault && x.SupplyPlans.Any(p=>p.ItemId==item)))
         {
             long floor=b.Reserve+b.Lines.Sum(x=>x.BatchCost);

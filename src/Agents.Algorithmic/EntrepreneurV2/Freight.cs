@@ -142,7 +142,7 @@ internal static class Freight
         path.Add(new([..at]));
         if (sell) path.Add(new([new(0,l.Product,false,Optional:paid!=null)]));
         if (route is {Paused:false,Plan.Repeat:true} && paid==null) return;
-        var plan=new Itinerary("Выдача и сбыт "+l.Id,[..path],false);
+        var plan=new Itinerary("Выдача и сбыт "+l.Id,[..path],false,ReturnHome:b.Stage>=2);
         options.Add(l,"TruckRoute",paid==null?"Distribution":"PaidPickup",paid?.ItemId??l.Product,1,0,value,0,1,10,
             [new(ActionKind.SetItinerary,VehicleId:system.VehicleId,Route:plan)]);
     }

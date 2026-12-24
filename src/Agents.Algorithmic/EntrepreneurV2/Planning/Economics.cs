@@ -36,6 +36,8 @@ internal static class Economics
         long packing=per>0?Flow.Ceil(r.OutputQuantity*b.Base("box"),per):0;
         long service=rules==null?0:checked((long)((Int128)IndustrialRules.Upkeep(level)
             .Sum(i=>b.Base(i.ItemId)*i.Quantity)*r.FullStaffTicks*180*rules.PlantUse/10000000));
+        if (b.Stage>0 && rules?.Supply is {} supply)
+            service=Flow.Ceil(IndustrialRules.Upkeep(level).Sum(i=>b.Base(i.ItemId)*i.Quantity)*r.FullStaffTicks,supply.ServiceTicks);
         return new(revenue,inputs,processing,packing,service,Tax(b,revenue),transport,r.FullStaffTicks+ownerTicks);
     }
 

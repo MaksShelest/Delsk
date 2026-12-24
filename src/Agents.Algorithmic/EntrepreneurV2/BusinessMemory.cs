@@ -26,6 +26,9 @@ internal sealed record Proposal(long Plant, string Goal, string Product, string 
 }
 internal sealed partial class BusinessMemory
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int Integration { get; set; }
+
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public EconomicHistory? Economy { get; set; }
     public const int Limit = 128;

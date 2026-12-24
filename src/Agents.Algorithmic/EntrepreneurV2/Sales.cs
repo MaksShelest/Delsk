@@ -11,6 +11,11 @@ internal static class Sales
         var o=b.O;
         var bag=b.Bag;
         long inBag=Free(bag,item), stock=Free(l.Output,item);
+        if(b.Stage>0)
+        {
+            inBag=LocalTrade.Surplus(b,bag,item,inBag);
+            stock=LocalTrade.Exportable(b,l,item,stock);
+        }
         if (inBag+stock==0 || o.ProductionContent is not {} content) return;
         if (b.Memory.Trade!=null)
         {
