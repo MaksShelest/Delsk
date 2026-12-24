@@ -1,0 +1,26 @@
+[
+  {
+    "sector": "electronics",
+    "first": "make_chip",
+    "advanced": "make_prochip",
+    "start": 1,
+    "ready": 1229,
+    "unlocked": 2029,
+    "productionXp": 3024,
+    "questXp": 0,
+    "completedBatches": 84,
+    "spent": 230023
+  },
+  {
+    "sector": "machinery",
+    "first": "make_spare",
+    "advanced": "assemble_drive",
+    "start": 2031,
+    "ready": 3070,
+    "unlocked": 3481,
+    "productionXp": 3000,
+    "questXp": 0,
+    "completedBatches": 60,
+    "spent": 137924
+  }
+]
