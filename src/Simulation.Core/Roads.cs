@@ -220,10 +220,10 @@ public sealed partial class SimulationEngine
         [.._bypasses],[.._roadOrders],[.._traffic.Values.OrderBy(t=>t.VehicleId)]);
     public RoadObservation? RoadsOf(ParticipantId actor)=>(_controllerBatchRoads ?? InspectRoads()) is {} r?new(r.Cells,[..r.Works.Where(w=>w.Group.OwnerId==actor)],r.Bypasses,
         r.Orders,[..r.Traffic.Where(t=>FindBody(t.VehicleId)?.Owner==actor)],Roads!):null;
-    private long RoadCapital(ParticipantId actor)
+    private long RoadCapital(ParticipantId actor, IReadOnlyDictionary<string,long>? prices = null)
     {
         if(Roads is null)return 0;
-        long Cost(int level){var stage=Roads.Stages[level-1];return checked(stage.PriceMinor+stage.Materials.Sum(m=>checked(m.Quantity*_items[m.ItemId].BasePriceMinor)));}
+        long Cost(int level){var stage=Roads.Stages[level-1];return checked(stage.PriceMinor+stage.Materials.Sum(m=>checked(m.Quantity*(prices == null ? _items[m.ItemId].BasePriceMinor : prices[m.ItemId]))));}
         return checked(_roads.Values.SelectMany(c=>c.Contributions).Where(c=>c.Builder==actor).Sum(c=>Cost(c.Level))+
             _roadWorks.Values.Where(w=>w.Group.Owner==actor.Value&&w.Batch is not null).Sum(w=>Cost(w.Batch!.Level)));
     }

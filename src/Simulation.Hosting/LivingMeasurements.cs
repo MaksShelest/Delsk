@@ -217,7 +217,7 @@ internal sealed class LivingMeasurements
                 case "ImportRestocked" when row.Imports.TryGetValue(evt.ItemId, out var item):
                     item.PriceMinor = _engine.ResearchImportPrice(evt.ItemId); break;
                 case "ImportPurchased": AddSale(row, evt, "imports"); break;
-                case "ResidentPurchase": AddSale(row, evt, "resident"); break;
+                case "ResidentPurchase" or "DurablePurchase": AddSale(row, evt, "resident"); break;
                 case "MunicipalFood": AddSale(row, evt, "municipal"); break;
                 case "ProvincialOutputPurchased":
                 case "CapitalSaleSettled" when evt.AmountMinor > 0:

@@ -192,7 +192,7 @@ internal static class InvestmentStudy
             var events = engine.EventsSince(offset.Events);
             var mine = events.Where(x => x.ActorId == Owner).ToArray();
             var sales = mine.Where(x => x.ItemId == "cheese" && x.AmountMinor > 0 &&
-                x.Type is "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived" or "ResidentPurchase" or "MunicipalFood").ToArray();
+                x.Type is "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived" or "ResidentPurchase" or "DurablePurchase" or "MunicipalFood").ToArray();
             var capital = engine.CapitalOf(Owner);
             var ledger = engine.Ledger().Skip(offset.Postings).ToArray();
             Dictionary<string,long> Amounts(bool debit) => ledger.Where(r => (debit ? r.DebitAccount : r.CreditAccount) == account)

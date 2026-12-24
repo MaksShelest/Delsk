@@ -20,12 +20,12 @@ public sealed record CityPolicy(
     internal void Validate(ConsumerRules? market, CityDemandRules? demand)
     {
         if (Version != 1 || market?.Windows is null || demand?.PeriodTicks != 100 ||
-            Shares.Length != LivingCityRules.Groups || Shares.Any(x => x is < 0 or > 100) || Shares.Sum() != 100 ||
+            Shares.IsDefault || Shares.Length != LivingCityRules.Groups || Shares.Any(x => x is < 0 or > 100) || Shares.Sum() != 100 ||
             Durables.IsDefaultOrEmpty || Durables.DistinctBy(x => x.Item).Count() != Durables.Length ||
             Durables.Any(x => x.Quantity is < 1 or > 1000 || !market.Basket.Any(g => g.Item == x.Item)) ||
-            Weights.Length != 6 || Weights.Any(x => x is < 0 or > 100) || Weights.Sum() != 100 ||
-            Thresholds.Length != 6 || Thresholds[^1] != 0 || !Thresholds.SequenceEqual(Thresholds.Distinct().OrderDescending()) ||
-            MigrationPerMille.Length != 6 || MigrationPerMille.Any(x => x is < -100 or > 100) ||
+            Weights.IsDefault || Weights.Length != 6 || Weights.Any(x => x is < 0 or > 100) || Weights.Sum() != 100 ||
+            Thresholds.IsDefault || Thresholds.Length != 6 || Thresholds[^1] != 0 || !Thresholds.SequenceEqual(Thresholds.Distinct().OrderDescending()) ||
+            MigrationPerMille.IsDefault || MigrationPerMille.Length != 6 || MigrationPerMille.Any(x => x is < -100 or > 100) ||
             !Enum.IsDefined(Contracts) || ShiftTicks <= 0 || ShiftNetMinor <= 0 || RecoveryMinor < 0 ||
             RemoteRefillTicks <= 0 || ReferencePopulation <= 0 || DurableBudgetMinor <= 0 ||
             DurablePeriod <= 0 || DurablePeriod % demand.PeriodTicks != 0 || SmoothingTicks is < 100 or > 100000 ||
@@ -100,14 +100,15 @@ public sealed partial class SimulationEngine
         var state = t.Facts!;
         var p = EconomyRules.Industry!;
         long available = _unemployed;
+        int[] rates = [p.RemoteRate,p.OfficeRate,p.UtilityRate,p.SocialRate];
         for (int i = 1; i <= 3; i++)
         {
             long jobs = Math.Min(available, state.MunicipalCapacity[i-1]);
-            if (_economy.Accounts[_treasury].Available <= p.ReserveMinor) jobs = 0;
+            if (rates[i] == 0 || _economy.Accounts[_treasury].Available <= p.ReserveMinor) jobs = 0;
             t.Jobs[i] = jobs;
             available -= jobs;
         }
-        long target = Math.Min(state.RemoteCapacity, available);
+        long target = rates[0] == 0 ? 0 : Math.Min(state.RemoteCapacity, available);
         t.Jobs[0] = !policy.DynamicEmployment || Tick == 0 ? target :
             Math.Min(target, t.Jobs[0] + (Tick % policy.RemoteRefillTicks == 0 ? 1 : 0));
     }

@@ -10,6 +10,14 @@ public static class RealEconomyV115
         int ServiceTicks, int Ticks, int AdvancedPercent);
     private sealed record Catalog(Dictionary<string,long> Prices, Formula[] Recipes);
 
+    private static Catalog LoadCatalog()
+    {
+        using var file = typeof(RealEconomyV115).Assembly.GetManifestResourceStream("Delsk.economy.1.15.json")!;
+        return JsonSerializer.Deserialize<Catalog>(file, SimulationJson.Options)!;
+    }
+
+    public static IReadOnlyDictionary<string,long> ComparablePrices() => LoadCatalog().Prices;
+
     public static EconomyProfile Create(EconomyProfile control)
     {
         var baseline = RealEconomyV114.Create(control);
@@ -17,8 +25,7 @@ public static class RealEconomyV115
         var rules = world.Rules;
         var content = rules.ProductionContent!;
         var development = rules.Development!;
-        using var file = typeof(RealEconomyV115).Assembly.GetManifestResourceStream("Delsk.economy.1.15.json")!;
-        var data = JsonSerializer.Deserialize<Catalog>(file, SimulationJson.Options)!;
+        var data = LoadCatalog();
         var formulas = data.Recipes.ToDictionary(x => x.Id);
         var recipes = world.Recipes.ToList();
         var versions = content.Versions.ToList();

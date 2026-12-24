@@ -80,7 +80,8 @@ public sealed partial class SimulationEngine
                 var row = rows[raw.Index];
                 rows[raw.Index] = row with { Pending = 0, NoMoney = raw.Remaining };
                 town.Living!.Misses[k*7+3] += raw.Remaining;
-                Emit("ConsumerOrderClosed", entity:raw.Id, item:raw.Item, quantity:raw.Remaining, reason:"NoBudget");
+                Emit("ConsumerOrderClosed", entity:raw.Id, item:raw.Item, quantity:raw.Remaining,
+                    reason:town.Facts != null && _economy.Accounts[_wages].Balance == 0 ? "NoMoney" : "NoBudget");
                 continue;
             }
             result.Add(raw with { ReservedMinor = held, Ceiling = ceiling });
@@ -156,6 +157,8 @@ public sealed partial class SimulationEngine
             long imported = 0, paid = 0, money = 0, dear = 0, absent = 0;
             if (close)
             {
+                if (town.Facts != null && left > 0 && Tick >= order.Expires)
+                    Emit("ConsumerDeadline",entity:order.Id,item:order.Item,quantity:left,reason:"Time");
                 if (left > 0 && Tick >= order.Expires && door is {} price && price <= ceiling)
                 {
                     imported = Math.Min(left,held/price);
@@ -167,9 +170,11 @@ public sealed partial class SimulationEngine
                         Emit("ConsumerOrderImported",entity:order.Id,item:order.Item,quantity:imported,money:paid);
                     }
                 }
-                if (door <= ceiling || held == paid || offers.Any(o => o.Left > 0 && o.Shelf.Price <= limit))
+                long priceLimit = town.Facts == null ? ceiling :
+                    Portion(_items[order.Item].BasePriceMinor,EconomyRules.CityDemand!.PricePercent);
+                if (door <= priceLimit || held == paid || offers.Any(o => o.Left > 0 && o.Shelf.Price <= limit))
                     money = left;
-                else if (door > ceiling || offers.Any(o => o.Left > 0)) dear = left;
+                else if (door > priceLimit || offers.Any(o => o.Left > 0)) dear = left;
                 else absent = left;
                 surplus[k] += held-paid;
                 var misses = town.Living!.Misses;

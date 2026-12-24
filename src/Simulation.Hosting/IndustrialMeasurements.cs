@@ -297,7 +297,7 @@ internal sealed class IndustrialMeasurements
         {
             if (e.ActorId is not { } id) continue;
             var row = actors[id.Value];
-            if (e.Type is "ShopRevenue" or "ResidentPurchase" or "MunicipalFood" or "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived" or "PurchaseCollected" &&
+            if (e.Type is "ShopRevenue" or "ResidentPurchase" or "DurablePurchase" or "MunicipalFood" or "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived" or "PurchaseCollected" &&
                 e.AmountMinor > 0 && _products.Contains(e.ItemId))
             {
                 var seller = e.Type == "PurchaseCollected"

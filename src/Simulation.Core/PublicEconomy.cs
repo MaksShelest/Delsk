@@ -68,8 +68,10 @@ public sealed partial class SimulationEngine
     }
 
     /// <summary>Only the owner may request a breakdown; public ranking exposes the total alone.</summary>
-    public CapitalBreakdown CapitalOf(ParticipantId actor)
+    public CapitalBreakdown CapitalOf(ParticipantId actor, IReadOnlyDictionary<string,long>? prices = null)
     {
+        // Одна и та же оценка для игрового баланса и исследования в постоянных ценах.
+        long Price(string id) => prices == null ? _items[id].BasePriceMinor : prices[id];
         if (!_actors.TryGetValue(actor.Value, out var owner)) throw new ArgumentException("Participant not available");
         long money = checked(_economy.Accounts[owner.Account].Balance+ServiceEscrow(actor.Value));
         foreach (var pickup in _marketAllocations.Where(p => p.Buyer == actor))
@@ -80,26 +82,26 @@ public sealed partial class SimulationEngine
             if (contract.Supplier == actor) money = checked(money + _economy.Accounts[contract.BondAccount.Value].Balance);
         }
         long stock = _economy.Inventories.Values.Where(i => i.Owner == actor.Value)
-            .Sum(i => checked(i.Stock.Sum(s => checked(s.Value * _items[s.Key].BasePriceMinor))+i.Overflow.Values.Sum(l=>checked(l.Quantity*_items[l.ItemId].BasePriceMinor))));
-        stock=checked(stock+ServiceCargoAsset(actor.Value));
+            .Sum(i => checked(i.Stock.Sum(s => checked(s.Value * Price(s.Key)))+i.Overflow.Values.Sum(l=>checked(l.Quantity*Price(l.ItemId)))));
+        stock=checked(stock+ServiceCargoAsset(actor.Value, prices));
         long wip = ProductionUnits().Where(e => e.Definition.OwnerId == actor.Value && e.Batch is not null)
-            .Sum(e => e.Batch!.Inputs.Sum(i=>checked(i.Quantity*_items[i.ItemId].BasePriceMinor)));
-        wip=checked(wip+_storageConstruction.Values.Where(c=>c.Owner==actor.Value).Sum(c=>checked(c.PaidMinor+c.Materials.Sum(m=>checked(m.Quantity*_items[m.ItemId].BasePriceMinor)))));
-        wip=checked(wip+_workshopInstallations.Values.Where(w=>_enterprises[w.Enterprise.Value].Definition.OwnerId==actor.Value).Sum(w=>checked(w.PriceMinor+w.Materials.Sum(m=>checked(m.Quantity*_items[m.ItemId].BasePriceMinor)))));
+            .Sum(e => e.Batch!.Inputs.Sum(i=>checked(i.Quantity*Price(i.ItemId))));
+        wip=checked(wip+_storageConstruction.Values.Where(c=>c.Owner==actor.Value).Sum(c=>checked(c.PaidMinor+c.Materials.Sum(m=>checked(m.Quantity*Price(m.ItemId))))));
+        wip=checked(wip+_workshopInstallations.Values.Where(w=>_enterprises[w.Enterprise.Value].Definition.OwnerId==actor.Value).Sum(w=>checked(w.PriceMinor+w.Materials.Sum(m=>checked(m.Quantity*Price(m.ItemId))))));
         long land = checked(_plots.Values.Where(p => p.Owner == actor.Value).Sum(p => p.Definition.PriceMinor) + _resources.Values.Where(r=>r.Owner==actor.Value).Sum(r=>r.Rules.PurchasePriceMinor));
         long buildings = _buildings.Values.Where(b => b.Owner == actor.Value&&!Demolished(b.Id)).Sum(b => b.Type.Levels.Where(l => l.Level <= b.Level)
-            .Sum(l => checked(l.PriceMinor + l.Materials.Sum(m => checked(m.Quantity * _items[m.ItemId].BasePriceMinor)))));
-        buildings=checked(buildings+_additionalWorkshops.Values.Where(e=>e.Definition.OwnerId==actor.Value&&!Demolished(ProductionParent(e.Definition.Id))).Sum(e=>{var o=_buildings[ProductionParent(e.Definition.Id)].Type.WorkshopOutfit!;return checked(o.PriceMinor+o.Materials.Sum(m=>checked(m.Quantity*_items[m.ItemId].BasePriceMinor)));}));
+            .Sum(l => checked(l.PriceMinor + l.Materials.Sum(m => checked(m.Quantity * Price(m.ItemId))))));
+        buildings=checked(buildings+_additionalWorkshops.Values.Where(e=>e.Definition.OwnerId==actor.Value&&!Demolished(ProductionParent(e.Definition.Id))).Sum(e=>{var o=_buildings[ProductionParent(e.Definition.Id)].Type.WorkshopOutfit!;return checked(o.PriceMinor+o.Materials.Sum(m=>checked(m.Quantity*Price(m.ItemId))));}));
         long equipment = _equipment.Values.Where(e => e.Owner == actor.Value && !MobileMachine(e.Id))
             .Sum(e => e.Type.Levels.Where(l => l.Level <= e.Level).Sum(l => l.PriceMinor));
         foreach (var logistics in _logistics.Values.Where(l => l.Owner == actor.Value && l.VehicleId==0))
             equipment = checked(equipment + Logistics.PurchasePriceMinor + (logistics.Level > 1 && Logistics.Upgrade is { } upgrade
-                ? checked(upgrade.PriceMinor + upgrade.Materials.Sum(m => checked(m.Quantity * _items[m.ItemId].BasePriceMinor))) : 0));
+                ? checked(upgrade.PriceMinor + upgrade.Materials.Sum(m => checked(m.Quantity * Price(m.ItemId)))) : 0));
         if (_handcarts.ContainsKey(actor.Value)) equipment = checked(equipment + EconomyRules.EnterpriseSupply!.CartPriceMinor);
-        equipment=checked(equipment+_vehicles.Values.Where(v=>v.Owner==actor).Sum(v=>Model(v.ModelId).PriceMinor+VehicleKitInvestment(v.Id)));
-        buildings=checked(buildings+_platforms.Values.Where(p=>p.Group.Owner==actor.Value&&!Demolished(p.Building)).Sum(p=>Fleet!.Platforms.Where(u=>u.Level<=p.Level||p.Installation?.Level==u.Level).Sum(u=>checked(u.PriceMinor+u.Materials.Sum(m=>m.Quantity*_items[m.ItemId].BasePriceMinor)))));
+        equipment=checked(equipment+_vehicles.Values.Where(v=>v.Owner==actor).Sum(v=>Model(v.ModelId).PriceMinor+VehicleKitInvestment(v.Id, prices)));
+        buildings=checked(buildings+_platforms.Values.Where(p=>p.Group.Owner==actor.Value&&!Demolished(p.Building)).Sum(p=>Fleet!.Platforms.Where(u=>u.Level<=p.Level||p.Installation?.Level==u.Level).Sum(u=>checked(u.PriceMinor+u.Materials.Sum(m=>m.Quantity*Price(m.ItemId))))));
         // Current contracts are fully funded. Unrecognised promises and contingent fines are not debt/assets.
-        buildings=checked(buildings+RoadCapital(actor));
+        buildings=checked(buildings+RoadCapital(actor, prices));
         return new(checked(money+BillingReceivable(actor.Value)), stock, wip, land, buildings, equipment, BillingDebt(actor.Value));
     }
 

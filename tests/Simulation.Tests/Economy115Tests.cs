@@ -45,7 +45,13 @@ public sealed class Economy115Tests
         Assert.True(profile.World.Rules.StartingSpecializations!.BasicSupport);
         Assert.Equal(30000,profile.World.StartingCashMinor);
         Assert.Equal(47,profile.World.Items.Length);
-        Assert.Equal("aluminum=1289 asphalt=1448 bauxite=268 beam=2206 beet=76 bitumen=1298 board=2947 box=166 bread=432 cement=170 cheese=1554 chip=1582 coal=110 coke=528 concrete=1293 controller=9600 conveyor=27764 copper=1184 copper_ore=128 cream=725 curd=802 electronics=9894 flour=440 furniture=7911 glass=1202 grain=106 gravel=515 iron_ore=142 limestone=75 lubricant=638 milk=132 motor=11376 oil=282 pastry=1187 plank=618 plastic=695 quartz=235 sand=114 soda=95 spare=1020 steel=1234 steel_sheet=2128 stone=69 sugar=384 window=7228 wire=1006 wood=114",string.Join(" ",profile.World.Items.OrderBy(x => x.Id,StringComparer.Ordinal)
+        Assert.Equal(
+            "aluminum=1289 asphalt=1448 bauxite=268 beam=2206 beet=76 bitumen=1298 board=2947 box=166 " +
+            "bread=432 cement=170 cheese=1554 chip=1582 coal=110 coke=528 concrete=1293 controller=9600 " +
+            "conveyor=27764 copper=1184 copper_ore=128 cream=725 curd=802 electronics=9894 flour=440 " +
+            "furniture=7911 glass=1202 grain=106 gravel=515 iron_ore=142 limestone=75 lubricant=638 milk=132 " +
+            "motor=11376 oil=282 pastry=1187 plank=618 plastic=695 quartz=235 sand=114 soda=95 spare=1020 " +
+            "steel=1234 steel_sheet=2128 stone=69 sugar=384 window=7228 wire=1006 wood=114",string.Join(" ",profile.World.Items.OrderBy(x => x.Id,StringComparer.Ordinal)
             .Select(x => x.Id+"="+x.BasePriceMinor)));
         foreach (var import in profile.World.Rules.ProductionContent!.Imports)
         {
@@ -62,7 +68,28 @@ public sealed class Economy115Tests
             .SelectMany(i => i.Products.Select(p => (i.Id,Product:p))).ToDictionary(x => x.Product.RecipeId);
         var prices = world.Items.ToDictionary(x => x.Id);
         Assert.Equal(108,world.Recipes.Length);
-        Assert.Equal("assemble_conveyor=24 assemble_conveyor_v2=108 assemble_conveyor_v3=60 assemble_furniture=9 assemble_furniture_v2=40 assemble_furniture_v3=23 assemble_motor=15 assemble_motor_v2=68 assemble_motor_v3=38 assemble_windows=8 assemble_windows_v2=35 assemble_windows_v3=20 bake_bread=5 bake_bread_v2=21 bake_bread_v3=12 bake_cream=11 bake_cream_v2=48 bake_cream_v3=27 bake_curd=11 bake_curd_v2=48 bake_curd_v3=27 bake_milk=11 bake_milk_v2=48 bake_milk_v3=27 crush_stone=4 crush_stone_v2=16 crush_stone_v3=9 draw_wire=4 draw_wire_v2=18 draw_wire_v3=10 glass_box=4 glass_box_v2=16 glass_box_v3=9 make_aluminum=5 make_aluminum_v2=23 make_aluminum_v3=13 make_bitumen=3 make_bitumen_v2=14 make_bitumen_v3=8 make_board=11 make_board_v2=48 make_board_v3=27 make_box=2 make_box_v2=9 make_box_v3=5 make_cheese=4 make_cheese_v2=18 make_cheese_v3=10 make_chip=9 make_chip_v2=41 make_chip_v3=23 make_coke=2 make_coke_v2=9 make_coke_v3=5 make_controller=12 make_controller_v2=54 make_controller_v3=30 make_cream=3 make_cream_v2=14 make_cream_v3=8 make_curd=4 make_curd_v2=18 make_curd_v3=10 make_electronics=14 make_electronics_v2=62 make_electronics_v3=35 make_glass=6 make_glass_v2=26 make_glass_v3=15 make_lubricant=3 make_lubricant_v2=14 make_lubricant_v3=8 make_plastic=3 make_plastic_v2=14 make_plastic_v3=8 make_spare=6 make_spare_v2=27 make_spare_v3=15 make_sugar=5 make_sugar_v2=21 make_sugar_v3=12 mill_flour=3 mill_flour_v2=14 mill_flour_v3=8 mix_asphalt=6 mix_asphalt_v2=26 mix_asphalt_v3=15 mix_concrete=6 mix_concrete_v2=26 mix_concrete_v3=15 plastic_box=2 plastic_box_v2=9 plastic_box_v3=5 roll_beams=4 roll_beams_v2=18 roll_beams_v3=10 roll_sheet=3 roll_sheet_v2=14 roll_sheet_v3=8 saw_planks=2 saw_planks_v2=9 saw_planks_v3=5 smelt_copper=4 smelt_copper_v2=18 smelt_copper_v3=10 smelt_steel=5 smelt_steel_v2=23 smelt_steel_v3=13",string.Join(" ",world.Recipes.OrderBy(r => r.Id,StringComparer.Ordinal)
+        Assert.Equal(
+            "assemble_conveyor=24 assemble_conveyor_v2=108 assemble_conveyor_v3=60 assemble_furniture=9 " +
+            "assemble_furniture_v2=40 assemble_furniture_v3=23 assemble_motor=15 assemble_motor_v2=68 " +
+            "assemble_motor_v3=38 assemble_windows=8 assemble_windows_v2=35 assemble_windows_v3=20 " +
+            "bake_bread=5 bake_bread_v2=21 bake_bread_v3=12 bake_cream=11 bake_cream_v2=48 bake_cream_v3=27 " +
+            "bake_curd=11 bake_curd_v2=48 bake_curd_v3=27 bake_milk=11 bake_milk_v2=48 bake_milk_v3=27 " +
+            "crush_stone=4 crush_stone_v2=16 crush_stone_v3=9 draw_wire=4 draw_wire_v2=18 draw_wire_v3=10 " +
+            "glass_box=4 glass_box_v2=16 glass_box_v3=9 make_aluminum=5 make_aluminum_v2=23 " +
+            "make_aluminum_v3=13 make_bitumen=3 make_bitumen_v2=14 make_bitumen_v3=8 make_board=11 " +
+            "make_board_v2=48 make_board_v3=27 make_box=2 make_box_v2=9 make_box_v3=5 make_cheese=4 " +
+            "make_cheese_v2=18 make_cheese_v3=10 make_chip=9 make_chip_v2=41 make_chip_v3=23 make_coke=2 " +
+            "make_coke_v2=9 make_coke_v3=5 make_controller=12 make_controller_v2=54 make_controller_v3=30 " +
+            "make_cream=3 make_cream_v2=14 make_cream_v3=8 make_curd=4 make_curd_v2=18 make_curd_v3=10 " +
+            "make_electronics=14 make_electronics_v2=62 make_electronics_v3=35 make_glass=6 make_glass_v2=26 " +
+            "make_glass_v3=15 make_lubricant=3 make_lubricant_v2=14 make_lubricant_v3=8 make_plastic=3 " +
+            "make_plastic_v2=14 make_plastic_v3=8 make_spare=6 make_spare_v2=27 make_spare_v3=15 " +
+            "make_sugar=5 make_sugar_v2=21 make_sugar_v3=12 mill_flour=3 mill_flour_v2=14 mill_flour_v3=8 " +
+            "mix_asphalt=6 mix_asphalt_v2=26 mix_asphalt_v3=15 mix_concrete=6 mix_concrete_v2=26 " +
+            "mix_concrete_v3=15 plastic_box=2 plastic_box_v2=9 plastic_box_v3=5 roll_beams=4 " +
+            "roll_beams_v2=18 roll_beams_v3=10 roll_sheet=3 roll_sheet_v2=14 roll_sheet_v3=8 saw_planks=2 " +
+            "saw_planks_v2=9 saw_planks_v3=5 smelt_copper=4 smelt_copper_v2=18 smelt_copper_v3=10 " +
+            "smelt_steel=5 smelt_steel_v2=23 smelt_steel_v3=13",string.Join(" ",world.Recipes.OrderBy(r => r.Id,StringComparer.Ordinal)
             .Select(r => r.Id+"="+r.FullStaffTicks)));
         foreach (var r in world.Recipes)
         {
@@ -232,5 +259,56 @@ public sealed class Economy115Tests
         scientific.AdvanceTo(221);
         Assert.Equal(scientific.Engine.ComputeStateHash(),Resume(fast).Engine.ComputeStateHash());
         Assert.Equal(scientific.Engine.Ledger(),fast.Engine.Ledger());
+    }
+
+    [Fact]
+    public void MigrationRequiresSustainedDistressAndOnlyRemovesAvailableWorkers()
+    {
+        var d=City115(migration:true);
+        var rules=d.Economy!;
+        var industry=rules.Industry! with { RemotePercent=0, OfficePercent=0, UtilityPercent=0, SocialPercent=0 };
+        var s=Start(d with { Economy=rules with { Industry=industry } });
+        s.AdvanceTo(1500);
+        Assert.Equal(200,s.Engine.Community()!.Residents);
+        s.AdvanceTo(1900);
+        var copy=Resume(s);
+        foreach (var run in new[]{s,copy}) run.AdvanceTo(2300);
+        Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
+        var city=Resume(s).Engine.Community()!;
+        Assert.Equal(199,city.Residents);
+        Assert.Equal(city.Residents,city.Unemployed);
+        Assert.Equal(0,city.Income);
+        Assert.Equal(0,city.Data.Facts!.DurablePaid);
+        Assert.Equal(15,city.Data.Facts.Scores.Length);
+        Assert.Equal(0,city.Error);
+    }
+
+    [Fact]
+    public void GrowthStopsAtHousingLimitAndDoesNotCreateAdditionalJobs()
+    {
+        var d=City115(migration:true,dynamicJobs:true);
+        var rules=d.Economy!;
+        var industry=rules.Industry! with { RemotePercent=90, RemoteRate=2000 };
+        var s=Start(d with { Economy=rules with { Industry=industry }, Labor=d.Labor! with { MaximumPopulation=202 } });
+        s.AdvanceTo(1100);
+        var city=Resume(s).Engine.Community()!;
+        Assert.Equal(202,city.Residents);
+        Assert.Equal(180,city.Data.Jobs[0]);
+        Assert.Equal(180*1100,city.Data.Facts!.CivicTicks[0]);
+        Assert.Equal(10,city.Unemployed);
+        Assert.Equal(0,city.Error);
+    }
+
+    [Fact]
+    public void FractionalNeedsAccumulateAtEightyResidents()
+    {
+        var s=Start(City115(participants:4));
+        s.AdvanceTo(1000);
+        var data=Resume(s).Engine.Community()!.Data;
+        Assert.Equal(112,data.Consumers!.Totals.Single(r=>r.Item=="bread").Demand);
+        Assert.Equal(8,data.Consumers.Totals.Single(r=>r.Item=="cheese").Demand);
+        Assert.Equal(new long[]{1,1,1},data.Facts!.Purchases.Select(r=>r.Demand));
+        Assert.Equal(new long[]{120,40,120},data.Facts.DurableCarry);
+        Assert.InRange(data.Facts.DurablePaid,0,34000);
     }
 }

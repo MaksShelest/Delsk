@@ -2,7 +2,7 @@ namespace Simulation.Core;
 
 public sealed partial class SimulationEngine
 {
-    private long VehicleKitInvestment(long vehicle)
+    private long VehicleKitInvestment(long vehicle, IReadOnlyDictionary<string,long>? prices = null)
     {
         var installations = EventsOfType("VehicleKitStarted", vehicle);
         var commands = installations.Select(e => e.CommandId).ToHashSet(StringComparer.Ordinal);
@@ -10,7 +10,7 @@ public sealed partial class SimulationEngine
         return checked(installations.Sum(e => e.AmountMinor) +
             EventsOfType("ConstructionMaterialConsumed")
                 .Where(e => e.CommandId is {} id && commands.Contains(id))
-                .Sum(e => checked(e.Quantity * _items[e.ItemId].BasePriceMinor)));
+                .Sum(e => checked(e.Quantity * (prices == null ? _items[e.ItemId].BasePriceMinor : prices[e.ItemId]))));
     }
     private void PayHandlingUpgrade(ActorState actor, long inventory, HandlingUpgrade upgrade, long entity, string reason, string command)
     {
