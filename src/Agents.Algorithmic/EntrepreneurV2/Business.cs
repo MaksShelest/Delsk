@@ -20,6 +20,12 @@ internal sealed class Business
     internal readonly ControllerInventory Bag;
     internal readonly Line[] Lines;
     internal int Stage => O.Retail?.Supply==null ? 0 : Memory.Integration;
+    private Dictionary<long,long>? batches;
+    internal Dictionary<long,long> Batches => batches??=[];
+    internal ProductionMemory? Plan => Memory.Production;
+    internal bool Coordinated => Stage==6;
+    private readonly Dictionary<(Cell, Cell), long>? trips;
+    internal Dictionary<(Cell, Cell, long, string, Cell?), FreightLeg?>? Legs { get; }
     internal ForecastMemory? Forecast => Memory.Forecast;
     private readonly Dictionary<string,MarketOutlook>? outlooks;
     internal MarketOutlook Outlook(string item)
@@ -37,13 +43,25 @@ internal sealed class Business
 
     internal Business(ControllerObservation o, ControllerSettings settings, BusinessMemory memory)
     {
+        var source=o.Map.Recipes;
+        if (memory.Production is {} production)
+        {
+            // Меняем только частную оценку планов. При каждом решении берём
+            // исходные разрешённые рецепты, без повторного масштабирования.
+            if (o.Economics?.Workshops?.Trial is {} trial)
+                o=o with { Map=o.Map with { Recipes=production.Estimates(source,trial) } };
+            trips=[];
+            Legs=[];
+        }
         O = o;
         Settings = settings;
         Memory = memory;
         if (Forecast!=null) outlooks=new(StringComparer.Ordinal);
         Bag = Store(o.Participant.InventoryId);
+        Plan?.Observe(this);
         Lines = o.Enterprises.OrderBy(e=>e.Id.Value).SelectMany(e=>Workshops(e).OrderBy(w=>w.Id)
             .Select(w=>Inspect(e,w))).ToArray();
+        if (Plan!=null) ProductionPlan.Allocate(this);
     }
 
     private static IEnumerable<WorkshopView> Workshops(EnterpriseView e) => !e.Workshops.IsDefaultOrEmpty
@@ -57,7 +75,15 @@ internal sealed class Business
     internal long Room(ControllerInventory i,string item) => (i.Capacity-i.OccupiedVolume-i.ReservedCapacity)/Volume(item);
     internal IEnumerable<CapitalOfferView> Orders(string item) => O.CapitalOffers.Where(a=>a.ItemId==item &&
         a.RemainingQuantity>0 && (a.ExpiresAtTick==null || a.ExpiresAtTick>Tick)).OrderByDescending(a=>a.UnitPriceMinor).ThenBy(a=>a.Id);
-    internal long Travel(Cell from,Cell to) => from==to ? 0 : AlgorithmicController.TravelTicks(O,from,to);
+    internal long Travel(Cell from,Cell to)
+    {
+        if (from==to) return 0;
+        if (trips==null) return AlgorithmicController.TravelTicks(O,from,to);
+        if (trips.TryGetValue((from,to),out long value)) return value;
+        long duration=AlgorithmicController.TravelTicks(O,from,to);
+        if (trips.Count<128) trips[(from,to)]=duration;
+        return duration;
+    }
     internal bool Preparing(Line l) => O.Development?.Preparing.Contains(l.Id)==true;
     internal long Expense(RecipeDefinition r, long wage, int level, long price)
     {
@@ -75,6 +101,8 @@ internal sealed class Business
     private Line Inspect(EnterpriseView e, WorkshopView w)
     {
         var r = O.Map.Recipes.First(x=>x.Id==w.RecipeId);
+        if (Plan!=null && O.Economics?.Workshops?.Trial is {} trial)
+            r=r with { FullStaffTicks=Plan.Next(r.Id,trial,w.CompletedBatches) };
         var input = Store(e.InputId);
         var output = Store(e.OutputId);
         var group = O.EmploymentGroups.FirstOrDefault(g=>g.Id==w.GroupId);
@@ -114,6 +142,7 @@ internal sealed class Business
                 price=Math.Max(price,(units*ask+(r.OutputQuantity-units)*price)/r.OutputQuantity);
             }
         }
+        if (Plan!=null) (buyers,price)=Plan.Forecast(this,r,buyers,price,orders);
         long cost = Expense(r,w.BatchWageMinor ?? group?.WageMinor ?? Settings.BaseWageMinor,e.Level,price);
         long held = O.Inventories.Sum(i=>Free(i,item));
         bool full = w.ReasonCode=="NoOutputSpace" || !w.Enabled && Room(output,item)<r.OutputQuantity ||

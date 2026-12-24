@@ -112,7 +112,16 @@ internal static class Flow
                 long kits=Math.Min(saleable,Math.Min(input.Capacity/volume,Math.Max(1,horizon)));
                 // За недостающий комплект платим только один раз. Под следующий
                 // компонент сохраняем место даже при частичной разгрузке.
-                if (ops!=null) kits=Provision.Balanced(b,line,item,kits);
+                if (b.Plan!=null)
+                {
+                    if (line.Workshop.CompletedBatches==0 && b.O.ProvincialProgram is {Status:"Open"})
+                        kits=1;
+                    else kits=ProductionPlan.Target(b,line,part,kits,lead);
+                    if (kits==0 && line.Margin>0 && line.Held<r.OutputQuantity &&
+                        b.Cash>=line.BatchCost && r.Ingredients.All(i=>CanObtain(b,i.ItemId))) kits=1;
+                    kits=Provision.Balanced(b,line,item,kits);
+                }
+                else if (ops!=null) kits=Provision.Balanced(b,line,item,kits);
                 else foreach (var other in r.Ingredients.Where(i=>i.ItemId!=item))
                 {
                     long available=Free(input,other.ItemId);

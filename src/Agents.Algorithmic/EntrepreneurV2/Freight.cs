@@ -15,6 +15,16 @@ internal static class Freight
 
     internal static FreightLeg? Quote(Business b,Cell from,Cell to,VehicleModel model,long vehicle=0,Cell? pickup=null)
     {
+        if (b.Legs==null) return Estimate(b,from,to,model,vehicle,pickup);
+        var key=(from,to,vehicle,model.Id,pickup);
+        if (b.Legs.TryGetValue(key,out var leg)) return leg;
+        var result=Estimate(b,from,to,model,vehicle,pickup);
+        if (b.Legs.Count<48) b.Legs[key]=result;
+        return result;
+    }
+
+    private static FreightLeg? Estimate(Business b,Cell from,Cell to,VehicleModel model,long vehicle,Cell? pickup)
+    {
         var o=b.O;
         if (MovementTiming.QuoteVehicle(o,from,to,model,vehicle,pickup) is not {} quote) return null;
         var (path,ticks)=quote;
@@ -145,7 +155,7 @@ internal static class Freight
                 long revenue=saleUnits*bid.UnitPriceMinor;
                 long travel=there.Ticks+back.Ticks+2*Ceil(saleUnits*b.Volume(l.Product),o.Fleet.LoadingRate(truck,vehicle.Vehicle.HandlingLevel));
                 long fee=there.RoadMinor+there.WearMinor+back.RoadMinor+back.WearMinor+
-                    Economics.Payroll(b,o.EmploymentGroups.First(x=>x.Id==system.GroupId).WageMinor,1,travel);
+                    Economics.TransportPay(b,o.EmploymentGroups.First(x=>x.Id==system.GroupId).WageMinor,1,travel);
                 sell=saleUnits>0 && revenue-Economics.Tax(b,revenue)>fee+saleUnits*LocalTrade.Cost(b,l) &&
                     b.Cash>=fee+b.Reserve && b.Tick+travel<(bid.CutoffTick??bid.ExpiresAtTick??long.MaxValue);
             }

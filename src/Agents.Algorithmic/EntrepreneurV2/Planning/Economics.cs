@@ -25,7 +25,14 @@ internal static class Economics
     }
 
     internal static long Payroll(Business b,long wage,long staff,long ticks) =>
-        WorkshopRules.Payroll(b.O.Economics?.Workshops,Math.Max(1,wage),staff*ticks);
+        b.Plan!=null && b.O.Economics?.Workshops is { CyclePercent:not null } rules
+            ? rules.ProductionPayroll(Math.Max(1,wage),staff*ticks)
+            : WorkshopRules.Payroll(b.O.Economics?.Workshops,Math.Max(1,wage),staff*ticks);
+
+    internal static long TransportPay(Business b,long wage,long staff,long ticks) =>
+        b.Plan!=null && b.O.Economics?.Workshops is { CyclePercent:not null } rules
+            ? Flow.Ceil(WorkshopRules.MarketRate(rules,EmploymentRole.Logistics,Math.Max(1,wage))*staff*ticks,100)
+            : WorkshopRules.Payroll(b.O.Economics?.Workshops,Math.Max(1,wage),staff*ticks);
 
     internal static BatchQuote Quote(Business b,RecipeDefinition r,long wage,int level,long revenue,
         long inputs,long transport,long ownerTicks)

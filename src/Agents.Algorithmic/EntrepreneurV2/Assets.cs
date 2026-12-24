@@ -107,6 +107,7 @@ internal static class Assets
         else if (p.Model!="")
         {
             if (o.Fleet is not {} f || !f.OwnRequests.IsEmpty || !f.CatalogWaits.IsDefaultOrEmpty ||
+                (b.Plan==null || p.Goal!="BuyTruck" || o.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id)) &&
                 f.Vehicles.Any(v=>v.Model.Id==p.Model)) return;
             weight=p.Goal=="BuyMachine" ? b.Settings.EquipmentWeight ?? weight : b.Settings.TransportWeight ?? weight;
             var order=new GameAction(ActionKind.BuyVehicle,VehicleId:f.Stock.FirstOrDefault(s=>s.ModelId==p.Model)?.Id ?? 0,

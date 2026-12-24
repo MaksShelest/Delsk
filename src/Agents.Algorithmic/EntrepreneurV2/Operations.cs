@@ -20,6 +20,12 @@ internal static class Operations
                 Math.Max(1,b.Settings.BaseWageMinor),0,1,0,[new(ActionKind.LeaveVehicle,VehicleId:driven.Vehicle.Id)]);
             return;
         }
+        if (b.Plan!=null)
+        {
+            Circuit.Review(b,options);
+            IndustrialPortfolio.Develop(b,options);
+            if (b.Coordinated) IndustrialPortfolio.Coordinate(b,options);
+        }
         if(b.Stage>=4 && b.Settings.TradeEnabled)ChainPlanning.Review(b,options);
         if (b.Stage>0 && b.Settings.TradeEnabled) LocalTrade.Review(b,options);
         if (b.Memory.Trade!=null)
@@ -50,7 +56,7 @@ internal static class Operations
             foreach (var item in l.Output.Stock.Where(s=>s.Quantity>s.Reserved).Select(s=>s.ItemId)
                          .Concat(b.Bag.Stock.Select(s=>s.ItemId).Where(i=>o.Map.Recipes.Any(r=>r.OutputItem==i)))
                          .Append(l.Product).Distinct())
-                Sales.Generate(b,options,l,item);
+                if (b.Plan?.Component!=item) Sales.Generate(b,options,l,item);
             Assets.Operate(b,options,l);
         }
         foreach (var proposal in b.Memory.Proposals) Assets.Invest(b,options,proposal);

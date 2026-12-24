@@ -50,7 +50,9 @@ internal static class ChainPlanning
     {
         var o=b.O;
         var m=o.Retail!;
-        if(m.Kit is {Status:"Open"} kit && o.ProductionContent is {} port)Kit(b,options,kit,port.Terminal);
+        if(m.Kit is {Status:"Open"} kit && o.ProductionContent is {} port &&
+            (b.Plan==null || !JointOrder.Consider(b,options,kit,port.Terminal)))
+            Kit(b,options,kit,port.Terminal);
         if(o.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop) is not {} shop)return;
         var store=b.Store(shop.InputId);
         foreach(var l in b.Lines.DistinctBy(x=>(x.Id,x.Product)))

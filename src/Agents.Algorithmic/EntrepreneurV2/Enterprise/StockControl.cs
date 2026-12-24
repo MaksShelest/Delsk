@@ -84,7 +84,7 @@ internal static class StockControl
                     var to=shelf?stall!.Position:port.Terminal;
                     if(Freight.Quote(b,l.Output.Position,to,truck.Model,job.VehicleId) is not {} a ||
                        Freight.Quote(b,to,l.Output.Position,truck.Model,job.VehicleId) is not {} z)continue;
-                    trip=Economics.Payroll(b,crew.WageMinor,1,a.Ticks+z.Ticks)+a.RoadMinor+z.RoadMinor+a.WearMinor+z.WearMinor;
+                    trip=Economics.TransportPay(b,crew.WageMinor,1,a.Ticks+z.Ticks)+a.RoadMinor+z.RoadMinor+a.WearMinor+z.WearMinor;
                 }
             }
             if(held==0 && Ceil(q*unit,capacity)<=Ceil(packed,capacity))continue;

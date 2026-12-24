@@ -30,6 +30,9 @@ internal sealed partial class BusinessMemory
     public int Integration { get; set; }
 
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ProductionMemory? Production { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public EconomicHistory? Economy { get; set; }
     public const int Limit = 128;
     public List<Progress> Processes { get; init; } = [];
