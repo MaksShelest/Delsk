@@ -279,26 +279,7 @@ public sealed class TrafficRecoveryTests
     public void FourCarsBreakCircularWaitAtIntersection(ulong seed) =>
         ExerciseIntersection(I2Fixture.Definition(offroad:true),seed);
 
-    [Theory]
-    [InlineData(42,100)]
-    [InlineData(42,110)]
-    [InlineData(42,120)]
-    [InlineData(89,120)]
-    public void RealMovementTrialResolvesOccupiedIntersectionAndResumes(ulong seed,int percent)
-    {
-        var d = I2Fixture.Definition(offroad:true);
-        var roads=d.Economy!.Roads!;
-        ExerciseIntersection(d with
-        {
-            Economy=d.Economy with
-            {
-                Movement=MovementRules.Real.At(percent/100m),
-                Roads=roads with {Stages=[..roads.Stages.Select(r=>r with {Speed=new[]{30,45,60}[r.Level-1]})]}
-            }
-        },seed);
-    }
-
-    private static void ExerciseIntersection(ScenarioDefinition d,ulong seed)
+    internal static void ExerciseIntersection(ScenarioDefinition d,ulong seed)
     {
         Cell[] square = [new(35,2),new(36,2),new(36,3),new(35,3)];
         // Полоса поперечной улицы даёт законный выход вокруг уже занятых конечных точек.

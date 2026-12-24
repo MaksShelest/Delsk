@@ -11,6 +11,25 @@ namespace Simulation.Tests;
 public sealed class ProductionPlannerTests
 {
     [Theory]
+    [InlineData(42,100)]
+    [InlineData(42,110)]
+    [InlineData(42,120)]
+    [InlineData(89,120)]
+    public void RealMovementTrialResolvesOccupiedIntersectionAndResumes(ulong seed,int percent)
+    {
+        var d = I2Fixture.Definition(offroad:true);
+        var roads=d.Economy!.Roads!;
+        TrafficRecoveryTests.ExerciseIntersection(d with
+        {
+            Economy=d.Economy with
+            {
+                Movement=MovementRules.Real.At(percent/100m),
+                Roads=roads with {Stages=[..roads.Stages.Select(r=>r with {Speed=new[]{30,45,60}[r.Level-1]})]}
+            }
+        },seed);
+    }
+
+    [Theory]
     [InlineData(150,6667)]
     [InlineData(150,8000)]
     [InlineData(150,10000)]
