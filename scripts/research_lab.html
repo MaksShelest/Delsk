@@ -55,6 +55,16 @@
 <div class="form-grid" id="main-policies"><label>Экономическая модель<select id="city-profile"></select></label>
 <label>Интеллект NPC<select id="generation-main"></select></label><label>Карта мира<select id="city-map"></select></label></div>
 <p class="muted" id="generation-summary" aria-live="polite"></p>
+<label id="production-mode" hidden>Длительность партии и ставка рабочих
+<select id="production-trial">
+<option value="">T100 · исходная ставка</option>
+<option value="T150-full">T150 · исходная ставка</option>
+<option value="T150-neutral">T150 · нейтральная 66,67%</option>
+<option value="T150-balanced">T150 · компромиссная 80%</option>
+<option value="T170-full">T170 · исходная ставка</option>
+<option value="T170-neutral">T170 · нейтральная 58,82%</option>
+<option value="T170-balanced">T170 · компромиссная 70%</option>
+</select></label>
 <label id="prepared-city" hidden><input type="checkbox" id="prepared-supply">Подготовленный город для 10 участников. В начале выданы 10 заводов III уровня, 11 линий, опыт, 10 грузовиков и 2 добывающие машины.</label>
 <details class="person" id="industry-options"><summary>Отрасли промышленности <span id="industry-count"></span></summary>
 <div class="npc-block"><p>Отметьте доступные стартовые специализации. Позднее можно строить предприятия любой отрасли.</p>

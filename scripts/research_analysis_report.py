@@ -485,6 +485,10 @@ def report(s):
         from research_households import GROUPS, describe, markdown
         model=describe(settings,samples,diagnostics,speed=plan.get('movementSpeedMultiplier'),
                        receipts=getattr(s,'trade_receipts',None),initial=first_sample)
+        trial=(plan.get('opening') or {}).get('productionTrial')
+        if trial:
+            model['settings']['productionTrial']=trial
+            lines += [f'Производственный эксперимент · {trial}', '']
         s.analysis['cityEconomy']=model
         lines+=markdown(model,table)
         lines += ['## Город и налоги', '', 'Суммы в сотых монеты. Зарплаты и покупки накоплены с начала игры.', '',
