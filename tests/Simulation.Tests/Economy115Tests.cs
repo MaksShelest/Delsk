@@ -311,4 +311,41 @@ public sealed class Economy115Tests
         Assert.Equal(new long[]{120,40,120},data.Facts.DurableCarry);
         Assert.InRange(data.Facts.DurablePaid,0,34000);
     }
+
+    [Fact]
+    public void MunicipalAidCannotSellFurnitureAgainstPendingBoxesAndSpendSavingsTwice()
+    {
+        // Магазин подготовлен для изоляции местного расчёта. На 600-м тике
+        // нужны коробки, первая регулярная потребность в мебели возникает на 1100-м.
+        var d=Industry17Tests.Setup(share:65,settings:Profile().World.Rules.Industry);
+        var r=d.Economy!;
+        var s=Start(d with
+        {
+            Population=200,Labor=d.Labor! with { MaximumPopulation=200 },
+            Economy=r with
+            {
+                Workshops=r.Workshops! with { WagePercent=105 },
+                CityDemand=r.CityDemand! with { PricePercent=150 },
+                ProductionContent=r.ProductionContent! with { Trade=null }
+            }
+        });
+        var shop=Stock(s,1,"furniture",4);
+        Step(s,Sale(shop,"furniture",20));
+        s.AdvanceTo(999);
+        Assert.Equal(4,FleetE1Tests.Stock(s,shop.InputId,"furniture"));
+        Assert.DoesNotContain(s.Engine.Ledger(),l=>l.Reason=="MunicipalFood");
+        var copy=Resume(s);
+        foreach (var run in new[]{s,copy}) run.AdvanceTo(1001);
+        Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
+        var restored=Resume(s).Engine;
+        var city=restored.Community()!;
+        var furniture=city.Data.Facts!.Purchases.Single(x=>x.Item=="furniture");
+        Assert.Equal(4,furniture.LocalUnits);
+        Assert.Equal(80,furniture.LocalMinor);
+        Assert.Equal(80,restored.Ledger().Single(x=>x.Reason=="DurablePurchase").AmountMinor);
+        Assert.Equal(0,city.Data.Consumers!.Totals.Single(x=>x.Item=="furniture").Demand);
+        Assert.Equal(4,restored.Inspect().Flows.Single(x=>x.ItemId=="furniture").FinalUse);
+        Assert.Equal(0,FleetE1Tests.Stock(s,shop.InputId,"furniture"));
+        Assert.Equal(0,city.Error);
+    }
 }

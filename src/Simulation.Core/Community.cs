@@ -265,6 +265,10 @@ public sealed partial class SimulationEngine
         if(Tick==0||Tick%r.PeriodTicks!=0)return;
         if (EconomyRules.Industry!.City?.Consumer is { } market) ShopForConsumers(t,r,market);
         else if(t.Living!=null)ShopForHouseholds(t,r);
+        // Помощь может покрывать лишь окончательный дефицит того же товара.
+        // Остаток группы включает ожидающие заказы, уже обеспеченные деньгами.
+        var aidNeeds = t.Facts == null ? null : t.Consumers!.Recent[^1].Items
+            .ToDictionary(x => x.Item,x => x.Unmet,StringComparer.Ordinal);
         long materials=(_population+24)/25;
         foreach(bool municipal in t.Living==null?new[]{false,true}:new[]{true})
         foreach(var s in _shelves.Values.Where(x=>x.Open).OrderBy(x=>x.Price).ThenBy(x=>x.Shop).ThenBy(x=>x.Item,StringComparer.Ordinal))
@@ -277,6 +281,8 @@ public sealed partial class SimulationEngine
             int stockClass=category;
             if(t.Living!=null && category==4)category=6;
             long need=category<0?materials:t.Demand[category];
+            if (category >= 0 && aidNeeds != null)
+                need = Math.Min(need,aidNeeds.GetValueOrDefault(s.Item));
             long q=Math.Min(Math.Min(budget/s.Price,need),ListingFor(s,0).Units);
             if(q<=0)continue;
             var shop=_buildings[s.Shop];
@@ -288,7 +294,12 @@ public sealed partial class SimulationEngine
             tx.Commit();
             if(municipal){t.Order[kind]-=amount;t.Procurement[kind]+=amount;}
             else {t.Wallet[category]-=amount;t.Spend[category]+=amount;}
-            if(category>=0)t.Demand[category]-=q;else materials-=q;
+            if(category>=0)
+            {
+                t.Demand[category]-=q;
+                if (aidNeeds != null) aidNeeds[s.Item]-=q;
+            }
+            else materials-=q;
             if(stockClass>=3)t.Stock[stockClass-3]+=q;
             if(t.Living is {} a && category>=0)a.Public[category]+=q;
             _flows[s.Item].FinalUse+=q;
