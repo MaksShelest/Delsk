@@ -288,6 +288,19 @@ public sealed class CommerceTests
     }
 
     [Fact]
+    public void SmallMarketCannotPublishAnUnfundedKit()
+    {
+        var d=OrdinaryNewGame.Resolve(OrdinaryNewGameTests.Map(PlayMaps.LongTractV3),Trade(),
+            new(3,Seed:42,StartingIndustry:"food"),vnextBalance:MapDesignTests.Balance()).Scenario;
+        var s=new GameSession(new(d));
+        Assert.Null(s.Engine.RetailOf(new(1))!.Kit);
+        var allowance=Assert.Single(s.Engine.Inspect().CapitalDemand!.Periods).Allowance!;
+        Assert.Equal(176000,allowance.Limit);
+        Assert.Equal(0,allowance.ReservedKit);
+        Assert.DoesNotContain(s.Engine.Ledger(),l=>l.Reason=="KitBudget");
+    }
+
+    [Fact]
     public void EvenTheHighWaveOfEveryDurableFitsTheTradePriceCeiling()
     {
         var world=Trade().World;

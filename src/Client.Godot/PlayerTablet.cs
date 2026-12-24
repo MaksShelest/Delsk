@@ -29,7 +29,7 @@ public partial class PlayerTablet : VBoxContainer
     private readonly ScrollContainer _navScroll=new(){Name="PlayerNavigation",CustomMinimumSize=new(220,0),HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled};
     private readonly VBoxContainer _nav=new(){SizeFlagsHorizontal=SizeFlags.ExpandFill};
     private readonly VBoxContainer _summaryObjects=new();
-    private readonly Label _trade=Wrapped(),_orders=Wrapped();
+    private readonly Label? _trade,_orders;
     private readonly Button? _membership;
     private readonly Label _notices=Wrapped();
     private Label? _summaryFleet;
@@ -171,6 +171,8 @@ public partial class PlayerTablet : VBoxContainer
         var cityPages=new UiSections("CityNav_");city.AddChild(cityPages);cityPages.Add("politics",L("Политика","Politics")).AddChild(PoliticsHost);cityPages.Add("labor",L("Рынок труда","Labour market")).AddChild(GameUi.Card(_labor));cityPages.Add("development",L("Развитие города","City development")).AddChild(GameUi.Card(_city));
         if (scenario.Economy?.Industry?.City?.Policy is {Institutions:not null} or {Exchange:not null})
         {
+            _trade=Wrapped();
+            _orders=Wrapped();
             var market=cityPages.Add("publicOrders",L("Заказы","Orders"));
             market.AddChild(GameUi.Card(_trade));
             _membership=CompactTabletDesign.Button("KitMembership","",()=>
@@ -447,7 +449,7 @@ public partial class PlayerTablet : VBoxContainer
 
     private void ShowTrade(PlayerView view)
     {
-        if (_membership==null) return;
+        if (_membership==null || _trade==null || _orders==null) return;
         string Money(long amount)=>PlayerText.Money(amount,_language);
         string Item(string id)=>PlayerText.Item(_language,id);
         string Buyer(Institution buyer)=>buyer switch
@@ -482,6 +484,7 @@ public partial class PlayerTablet : VBoxContainer
             _membership.Disabled=_pending || !_access(Membership(view,kit)).Allowed;
             _membership.Text=kit.Participants.Contains(view.Participant.Id.Value) ? L("Выйти из заказа","Withdraw") : L("Принять заказ","Join order");
         }
+        if (rows.Count==0) rows.Add(L("Нет комплекта в текущем периоде","No kit order this period"));
         _trade.Text=string.Join("\n",rows);
         rows.Clear();
         if (view.Community?.Data.Facts?.Procurement is {} book)
