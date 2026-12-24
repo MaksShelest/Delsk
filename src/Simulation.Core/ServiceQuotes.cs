@@ -72,7 +72,7 @@ public sealed partial class SimulationEngine
         if(p is null||p.Group.Owner!=customer&&p.Group.Owner!=carrier)return(0,0);
         var rule=Fleet!.Platforms.Single(x=>x.Level==p.Level);
         if (Labor.Industrial is not null && rule.Staff > 0 && p.Group.Wage == 0) return (0,0);
-        if(p.Group.Headcount<rule.Staff||_economy.Accounts[_actors[p.Group.Owner].Account].Available<(rule.Staff==0?rule.ServiceMinor:checked(p.Group.Headcount*p.Group.Wage)))return(0,0);
+        if(p.Group.Headcount<rule.Staff||_economy.Accounts[_actors[p.Group.Owner].Account].Available<(rule.Staff==0?rule.ServiceMinor:CrewCost(p.Group,p.Group.Headcount)))return(0,0);
         return(rule.Throughput,rule.Staff==0?0:p.Group.Headcount);
     }
     private long PathTicks(Cell[] path,VehicleModel model,Cell? initial=null)

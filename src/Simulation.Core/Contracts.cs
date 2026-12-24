@@ -181,7 +181,8 @@ public record SettlementView(long Id, long OfferId, ParticipantId Seller, string
 public record EmploymentView(EmploymentGroupId Id, ParticipantId OwnerId, EmploymentRole Role,
     int Headcount, int Capacity, long WageMinor, long AttractionWageMinor, long? PendingWageMinor,
     long? PayEffectiveTick, long? PendingAttractionWageMinor, long? AttractionEffectiveTick,
-    long MobilityCredit, int TargetHeadcount, bool Ready, string ReadinessReason, long AssessedAtTick);
+    long MobilityCredit, int TargetHeadcount, bool Ready, string ReadinessReason, long AssessedAtTick,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] int CrewRemainder = 0);
 public record PublicEmploymentView(EmploymentGroupId Id, ParticipantId OwnerId, EmploymentRole Role,
     int Headcount, int Capacity, long WageMinor);
 public record EquipmentView(EquipmentId Id, ParticipantId OwnerId, string TypeId, int Level,

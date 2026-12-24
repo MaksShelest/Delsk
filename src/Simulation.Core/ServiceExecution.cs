@@ -39,7 +39,7 @@ public sealed partial class SimulationEngine
         if(!ServiceAutomatic(v.Id))return ServicePersonalReady(o);
         if(v.Driver!=0||ServiceCrewOf(v.Id) is not {} crew||crew.Group.Headcount<1)return false;
         if(_serviceDriverFunding.ContainsKey(v.Id))return true;
-        long cost=checked(crew.Group.Headcount*crew.Group.Wage);if(cost<=0||_economy.Accounts[_actors[o.Carrier.Value].Account].Available<cost)return false;
+        long cost=CrewCost(crew.Group,crew.Group.Headcount);if(cost<=0||_economy.Accounts[_actors[o.Carrier.Value].Account].Available<cost)return false;
         string hold=$"service-driver:{v.Id}:{Tick}";var tx=_economy.Begin(Tick);tx.HoldMoney(_actors[o.Carrier.Value].Account,hold,cost);tx.Commit();_serviceDriverFunding.Add(v.Id,(hold,cost));return true;
     }
     private void ServiceExecutionCommand(ActorState actor,CommandEnvelope command)
@@ -176,6 +176,7 @@ public sealed partial class SimulationEngine
         {
             var o=ExecutingService(pair.Key)??_serviceOrders.Values.Last(o=>o.Quote.Terms.VehicleId==pair.Key&&_serviceRuns.GetValueOrDefault(o.Id)?.LastWorkedTick==Tick);
             var tx=_economy.Begin(Tick);if(_serviceRuns[o.Id].LastWorkedTick==Tick)tx.Pay(_actors[o.Carrier.Value].Account,_wages,pair.Value.Cost,"ServiceDriverWages:"+o.Id,pair.Value.Hold);else tx.ReleaseMoney(_actors[o.Carrier.Value].Account,pair.Value.Hold);tx.Commit();
+            if (_serviceRuns[o.Id].LastWorkedTick == Tick) RecordCrew(_serviceCrews[pair.Key].Group,1);
         }
         _serviceDriverFunding.Clear();
     }

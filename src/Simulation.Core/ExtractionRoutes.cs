@@ -78,8 +78,9 @@ public sealed partial class SimulationEngine
             if(Roads is not null){AdvanceRoadEquipment(e,motion);continue;}
             try
             {
-                long wage = checked(e.Group.Headcount * e.Group.Wage);
+                long wage = CrewCost(e.Group,e.Group.Headcount);
                 var tx = _economy.Begin(Tick); if (wage > 0) tx.Pay(_actors[e.Owner].Account, _wages, wage, "EquipmentTravelWages"); tx.Commit();
+                RecordCrew(e.Group,e.Group.Headcount);
                 if (wage > 0) Emit("EquipmentTravelWagesPaid", e.Owner, e.Id, money: wage);
                 int segment = motion.SegmentTicks + 1, index = motion.Index;
                 if(UsesAcceleratedMovement)(index,segment)=AdvanceTimedPath(motion.Path,motion.Index,motion.SegmentTicks,EquipmentEdgeTime);

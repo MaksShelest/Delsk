@@ -58,6 +58,7 @@ public sealed partial class SimulationEngine
         if(EconomyRules.Industry is {} policy)
             _town=policy.City==null?new():new()
             {
+                Facts=CityAccounts.Create(policy,_population),
                 Wallet=new long[LivingCityRules.Groups], Spend=new long[LivingCityRules.Groups],
                 Unmet=new long[LivingCityRules.Groups], Demand=new long[LivingCityRules.Groups], Living=LivingAccounts.Create(policy.City.Consumer),
                 Consumers=policy.City.Consumer is { } market ? ConsumerHistory.Empty(market) : null
@@ -198,7 +199,15 @@ public sealed partial class SimulationEngine
             StepPhaseBoundary?.Invoke(3);
             _phase = 4; AdvanceHarvests(); AdvanceWork(); AdvanceRoadWorks(); ServiceAssets();
             StepPhaseBoundary?.Invoke(4);
-            _phase = 5; AdvanceLabor(); PayCommunity();
+            _phase = 5;
+            if (Policy is {} policy)
+            {
+                // Частные смены уже отработаны. Переводим людей лишь со следующего тика.
+                PayCommunity();
+                AdvanceLabor();
+                AssignCivicJobs(_town!, policy);
+            }
+            else { AdvanceLabor(); PayCommunity(); }
             AdvanceSupplyPlans();
             StepPhaseBoundary?.Invoke(5);
             _phase = 6; CloseVehiclePurchases(); CloseCapitalWindows(); AdvanceMarketWindows(); CloseBuyWindows(); AdvanceCapitalDemand(); ServeConsumerOrders(); RefreshCityDemand(); AdvanceRetail();

@@ -51,7 +51,7 @@ public static class RealEconomyV115
         ], 10) { Windows = new() };
         var industryRules = rules.Industry! with
         {
-            RemotePercent = 35, OfficePercent = 2, UtilityPercent = 2, SocialPercent = 2, Packaging = false,
+            RemotePercent = 35, OfficePercent = 2, UtilityPercent = 2, SocialPercent = 2, AidPerThousand = 0, Packaging = false,
             City = rules.Industry.City! with { Policy = policy, Consumer = market }
         };
         var profile = VNextLabEconomyProfile.ResolveCustom(baseline with

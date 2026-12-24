@@ -86,7 +86,7 @@ public sealed partial class SimulationEngine
                  returning = FreightTravelTicks(l, f.ToHome, routes);
             long bound=checked(approach+delivery+(d is not null?Math.Max(returning,delivery+FreightTravelTicks(l, f.SourceToHome, routes)):returning)+(d is not null?3:2)*handling);
             // Перегрузка с предикатом сохраняет прежнюю диагностику дубликата и отсутствующей записи.
-            long expectedBudget=Roads is not null&&l.VehicleId!=0?EventsOfType("LogisticsTripPrepared",t.Id).Single(e=>e.Type=="LogisticsTripPrepared"&&e.EntityId==t.Id).AmountMinor+EventsOfType("FreightBudgetExtended",t.Id).Sum(e=>e.AmountMinor):checked(bound*l.CrewCapacity*t.CommittedWageMinor);
+            long expectedBudget=Roads is not null&&l.VehicleId!=0?EventsOfType("LogisticsTripPrepared",t.Id).Single(e=>e.Type=="LogisticsTripPrepared"&&e.EntityId==t.Id).AmountMinor+EventsOfType("FreightBudgetExtended",t.Id).Sum(e=>e.AmountMinor):CrewBudget(checked(bound*l.CrewCapacity*t.CommittedWageMinor));
             if(t.WageBudgetMinor!=expectedBudget ||
                 l.Group.PayEffectiveTick is {} effective && effective<Math.Max(Tick+1,t.EndTick+1) ||
                 !EventsOfType("LogisticsTripPrepared",t.Id).Any(e=>(Roads is not null&&l.VehicleId!=0||e.AmountMinor==t.WageBudgetMinor) && e.Quantity==t.Quantity && e.ItemId==t.ItemId))

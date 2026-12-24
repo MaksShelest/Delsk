@@ -38,23 +38,28 @@ public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
 
     // Исходная сетка ставок остаётся в сотых за базовый тик. Для работников цеха
     // объявляем целую ставку за 100 тиков нового цикла, округлив её только один раз.
-    public long Rate100(long nominal) => CyclePercent is int percent
+    private long BaseRate(long nominal) => CyclePercent is int percent
         ? checked((long)(((Int128)nominal * 10000 + percent / 2) / percent))
         : checked(nominal * 100);
 
+    // Для котировки округляем до сотых за 100 тиков. Расчёт с работником
+    // ведём до 1/10000 минимальной единицы, без округления самой надбавки.
+    public long Rate100(long nominal) => checked((long)(((Int128)BaseRate(nominal) * (WagePercent ?? 100) + 50) / 100));
+    internal int Denominator => WagePercent.HasValue ? 10000 : 100;
+
     public static long MarketRate(WorkshopRules? rules, EmploymentRole role, long nominal) =>
         rules?.CyclePercent is null ? nominal :
-        role == EmploymentRole.Production ? rules.Rate100(nominal) : checked(nominal * 100);
+        role == EmploymentRole.Production ? rules.Rate100(nominal) : checked(nominal * (rules.WagePercent ?? 100));
 
     public static long Payroll(WorkshopRules? rules, long nominal, long peopleTicks) =>
         rules?.CyclePercent is null ? checked(nominal * peopleTicks) :
-        checked((long)(((Int128)rules.Rate100(nominal) * peopleTicks + 99) / 100));
+        checked((long)(((Int128)rules.BaseRate(nominal) * (rules.WagePercent ?? 100) * peopleTicks + 9999) / 10000));
 
     public (long Paid, int Remainder) Accrue(long nominal, int staff, int remainder)
     {
         if (CyclePercent is null) return (checked(nominal * staff), 0);
-        Int128 sum = (Int128)Rate100(nominal) * staff + remainder;
-        return (checked((long)(sum / 100)), (int)(sum % 100));
+        Int128 sum = (Int128)BaseRate(nominal) * staff * (WagePercent ?? 1) + remainder;
+        return (checked((long)(sum / Denominator)), (int)(sum % Denominator));
     }
 
     internal int Places => StaffLimit ?? 5;

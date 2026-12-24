@@ -21,7 +21,7 @@ public sealed partial class SimulationEngine
     }
     private void AdvanceRoadEquipment(EquipmentState e,EquipmentMotion motion)
     {
-        long wage=checked(e.Group.Headcount*e.Group.Wage);
+        long wage=CrewCost(e.Group,e.Group.Headcount);
         if(_economy.Accounts[_actors[e.Owner].Account].Available<wage){e.Reason="NoMoney";return;}
         var before=Traffic(e.Id);var position=e.Position;bool arrived;
         try{arrived=TrafficTravel(Body(e),motion.Path[^1]);}
@@ -31,6 +31,7 @@ public sealed partial class SimulationEngine
         if(worked)
         {
             var tx=_economy.Begin(Tick);if(wage>0)tx.Pay(_actors[e.Owner].Account,_wages,wage,"EquipmentTravelWages");tx.Commit();
+            RecordCrew(e.Group,e.Group.Headcount);
             if(wage>0)Emit("EquipmentTravelWagesPaid",e.Owner,e.Id,money:wage);
             e.MovedAtTick=Tick;
         }

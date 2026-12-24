@@ -77,7 +77,7 @@ public sealed partial class SimulationEngine
         if(!CanCenterPaver(vehicle)){work.Reason="WorkSpaceOccupied";return false;}
         var body=Body(vehicle);var t=Traffic(vehicle.Id);var s=Steering(body,t);
         if(s.LaneX==0&&s.LaneZ==0){work.Reason="Ready";return true;}
-        long wage=work.Mode==EquipmentMode.Automatic?checked(work.Group.Headcount*work.Group.Wage):0;
+        long wage=work.Mode==EquipmentMode.Automatic?CrewCost(work.Group,work.Group.Headcount):0;
         var actor=_actors[work.Group.Owner];
         if(_economy.Accounts[actor.Account].Available<wage){work.Reason="PaverPositioningNoMoney";return false;}
         // Bounded lateral motion inside the already occupied cell, billed as actual movement.
@@ -86,7 +86,7 @@ public sealed partial class SimulationEngine
         WriteSteering(body,t with{Steering=changed,Reason="PaverPositioning"});
         if(work.Mode==EquipmentMode.Automatic)
         {
-            if(wage>0){var tx=_economy.Begin(Tick);tx.Pay(actor.Account,_wages,wage,"RoadWages");tx.Commit();}
+            if(wage>0){var tx=_economy.Begin(Tick);tx.Pay(actor.Account,_wages,wage,"RoadWages");tx.Commit();RecordCrew(work.Group,work.Group.Headcount);}
             Emit("RoadWorkTravelled",actor.Id,vehicle.Id,quantity:work.Group.Headcount,money:wage);
         }
         work.Reason="PaverPositioning";return false;

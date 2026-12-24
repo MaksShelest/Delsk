@@ -3,6 +3,8 @@ namespace Simulation.Core;
 public sealed record CommunityData
 {
     // Столица, администрация, коммунальные службы, образование и медицина.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CityAccounts? Facts { get; init; }
     public long[] Jobs {get;init;}=new long[4];
     public long[] Salary {get;init;}=new long[4];
     public long[] Fraction {get;init;}=new long[4];
@@ -28,7 +30,7 @@ public sealed record CommunityData
     public long[] Aging {get;init;}=new long[2];
     public long[] Procurement {get;init;}=new long[3];
     public long[] Order {get;init;}=new long[3];
-    internal CommunityData Copy()=>this with {Living=Living?.Copy(),Jobs=[..Jobs],Salary=[..Salary],Fraction=[..Fraction],
+    internal CommunityData Copy()=>this with {Facts=Facts?.Copy(),Living=Living?.Copy(),Jobs=[..Jobs],Salary=[..Salary],Fraction=[..Fraction],
         Accrued=[..Accrued],Wallet=[..Wallet],Spend=[..Spend],Unmet=[..Unmet],Demand=[..Demand],
         Stock=[..Stock],Aging=[..Aging],Procurement=[..Procurement],Order=[..Order]};
 }
@@ -100,7 +102,7 @@ public sealed partial class SimulationEngine
     private void CheckCommunity(CommunityData t)
     {
         if(FreeResidents<0||t.Jobs.Length!=4||t.Jobs.Any(x=>x<0)||t.Wallet.Length!=(t.Living==null?5:LivingCityRules.Groups)||t.Order.Length!=3||
-           t.Fraction.Any(x=>x is <0 or >=100)||t.Wallet.Any(x=>x<0)||t.Order.Any(x=>x<0)||t.Expired<0||
+           t.Fraction.Any(x=>x<0 || x>=(t.Facts==null?100:10000))||t.Wallet.Any(x=>x<0)||t.Order.Any(x=>x<0)||t.Expired<0||
            t.Stock.Any(x=>x<0)||t.UsedLimit>t.LimitNumerator/114000||t.TaxAtClose>_economy.CollectedTax||
            t.Spend.Sum()!=_basket!.Paid||t.Procurement.Sum()!=_basket.AidPaid||t.Order.Sum()!=_basket.AidBudget||
            t.Wallet.Sum()+t.Expired+t.Spend.Sum()+(t.Living?.Reserve??0)!=_basket.Funded)
@@ -119,7 +121,10 @@ public sealed partial class SimulationEngine
     private void PayCommunity()
     {
         if(_town is not {} t || EconomyRules.Industry is not {} p)return;
-        var people=p.Split(_population);
+        if (Tick == 0 && Policy is {} initial) AssignCivicJobs(t,initial);
+        var people=t.Facts == null ? p.Split(_population) : t.Jobs;
+        int multiplier=t.Facts == null ? 1 : WageFactor;
+        int divisor=t.Facts == null ? 100 : 10000;
         long open=_unemployed;
         if(Tick%1000==1){t.LimitNumerator=0;t.UsedLimit=0;}
         if(Tick>0)t.LimitNumerator=checked(t.LimitNumerator+_population*p.AidPerThousand);
@@ -132,12 +137,17 @@ public sealed partial class SimulationEngine
         {
             long jobs=rates[i]>0?Math.Min(open,people[i]):0;
             open-=jobs;
-            if(Tick>0)t.Accrued[i]=checked(t.Accrued[i]+jobs*rates[i]);
+            if(Tick>0)
+            {
+                t.Accrued[i]=checked(t.Accrued[i]+jobs*rates[i]*multiplier);
+                if (t.Facts != null) t.Facts.CivicPending[i] += jobs;
+            }
             t.Jobs[i]=Tick==0||pay?jobs:Math.Min(t.Jobs[i],jobs);
             if(tx==null)continue;
-            long sum=t.Accrued[i]+t.Fraction[i],amount=sum/100;
+            long sum=t.Accrued[i]+t.Fraction[i],amount=sum/divisor;
+            long due=amount;
             t.Accrued[i]=0;
-            t.Fraction[i]=sum%100;
+            t.Fraction[i]=sum%divisor;
             if(i==0)
             {
                 if(amount>0)tx.CreditExternal(_wages,amount,CivicIncome[i]);
@@ -159,6 +169,11 @@ public sealed partial class SimulationEngine
                 if(paid>0)tx.Pay(_treasury,_wages,paid,CivicIncome[i]);
                 own-=paid-aid;
                 amount=paid;
+            }
+            if (t.Facts is {} facts)
+            {
+                if (due > 0) facts.CivicTicks[i] += (long)((Int128)facts.CivicPending[i]*amount/due);
+                facts.CivicPending[i]=0;
             }
             t.Salary[i]+=amount;
         }

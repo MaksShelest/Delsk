@@ -23,7 +23,7 @@ public sealed partial class SimulationEngine
     private static readonly string[] EmploymentEventTypes =
         ["RoadCrewCreated", "LoadingPlatformCreated", "EquipmentPurchased", "LogisticsPurchased",
          "BuildingConstructed", "WorkshopOutfitCompleted", "VehicleAssigned", "ServiceCrewConfigured",
-         "EmploymentChanged", "PopulationGrew", "VoteChoiceChanged"];
+         "EmploymentChanged", "PopulationGrew", "PopulationDeclined", "VoteChoiceChanged"];
     private sealed record BallotProof(long Tick, int JournalCount, long[] Actors, ElectionResult[] Results,
         PoliticalCommitment[] Commitments, EmploymentGroup[] Groups, (long, long)[] Crews);
     private BallotProof? _ballotsChecked;
@@ -134,6 +134,7 @@ public sealed partial class SimulationEngine
                     counts.TryAdd(crew.Group.Id, 0);
                 else if (e.Type == "EmploymentChanged") counts[e.EntityId] = checked(counts[e.EntityId] + (int)e.Quantity);
                 else if (e.Type == "PopulationGrew") population = checked(population + e.Quantity);
+                else if (e.Type == "PopulationDeclined") population = checked(population - e.Quantity);
                 else if (e.Type == "VoteChoiceChanged") choices[e.ActorId!.Value.Value] = long.Parse(e.ReasonCode, CultureInfo.InvariantCulture);
             }
             var expected = counts.OrderBy(c => c.Key).Select(c => new ElectionEmployment(new(c.Key),

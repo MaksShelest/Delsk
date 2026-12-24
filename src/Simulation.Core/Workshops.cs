@@ -128,7 +128,7 @@ public sealed partial class SimulationEngine
         if (EmploymentGroups().Select(g=>g.Id).Distinct().Count()!=EmploymentGroups().Count() || _workshopInstallations.Keys.Any(id=>ProductionUnits().Any(e=>e.Definition.Id==id))) throw new CheckpointException("DuplicateWorkshopIdentity");
         foreach (var e in ProductionUnits())
         {
-            if (e.PayrollRemainder is < 0 or > 99 || EconomyRules.Workshops!.CyclePercent is null && e.PayrollRemainder != 0)
+            if (e.PayrollRemainder < 0 || e.PayrollRemainder >= (EconomyRules.Workshops?.Denominator ?? 100) || EconomyRules.Workshops!.CyclePercent is null && e.PayrollRemainder != 0)
                 throw new CheckpointException("InvalidPayrollRemainder");
             long parentId = ProductionParent(e.Definition.Id);
             if (!_enterprises.TryGetValue(parentId, out var parent) || e.Group.Capacity != EconomyRules.Workshops!.Places || e.Definition.WorkRateMultiplier != 1 ||

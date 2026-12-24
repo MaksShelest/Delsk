@@ -15,10 +15,10 @@ public sealed partial class SimulationEngine
     }
     private bool EnsureRoadFreightFunds(LogisticsState l)
     {
-        var t=l.Trip!;long wage=checked(t.CommittedWageMinor*l.Group.Headcount);
+        var t=l.Trip!;long wage=CrewCost(l.Group,l.Group.Headcount,t.CommittedWageMinor);
         long remaining=t.WageBudgetMinor-t.WagesPaidMinor;
         if(remaining>=wage)return true;
-        long extra=checked(Math.Max(wage,40L*t.CommittedWageMinor)-remaining);
+        long extra=checked(Math.Max(wage,CrewBudget(40L*t.CommittedWageMinor))-remaining);
         var account=_actors[l.Owner].Account;
         if(_economy.Accounts[account].Available<extra){l.Reason="NoMoney";return false;}
         var tx=_economy.Begin(Tick);if(remaining>0)tx.ReleaseMoney(account,t.WageHold);

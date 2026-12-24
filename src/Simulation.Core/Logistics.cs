@@ -141,7 +141,7 @@ public sealed partial class SimulationEngine
     }
     private long NextLogisticsCost(LogisticsState l)
     {
-        if (_runs.ContainsKey(l.VehicleId)) return l.Group.Wage;
+        if (_runs.ContainsKey(l.VehicleId)) return CrewCost(l.Group,1);
         if (l.Trip is not null) return 0;
         var plan = LogisticsPlan(l);
         return FreightCost(l,plan);
