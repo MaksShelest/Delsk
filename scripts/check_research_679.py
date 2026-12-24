@@ -10,13 +10,16 @@ from check_research_674 import serve
 from research_lab_launch import prepare
 
 
-def exercise(page, root, trade=False, supply=False):
+def exercise(page, root, trade=False, supply=False, integrated=False):
     expect(page.locator('#city-profile')).to_have_value('real-economy-v1-14')
     page.select_option('#city-profile','real-economy-v1-15-supply' if supply else 'real-economy-v1-15-trade' if trade else 'real-economy-v1-15')
     expect(page.locator('#launch-actual')).to_contain_text('подряд')
     if trade:
         # В маленьком городе общий лимит может быть меньше неделимого комплекта.
         page.fill('#city-npcs','9')
+    if integrated:
+        page.select_option('#generation-main','V9E')
+        page.check('#prepared-supply')
     prefix='rules.industry.city.policy.'
     for title,key in [('Доступность подряда','contracts'),('Изменение населения','migration'),
                       ('Переходы с удалённой работы','dynamicEmployment')]:
@@ -38,6 +41,8 @@ def exercise(page, root, trade=False, supply=False):
     for key,value in [('city-recovery-interval',240),('city-seed-count',1)]:
         page.locator('#'+key).evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}",value)
     plan=page.evaluate('buildCityPlan()')
+    if integrated:
+        assert plan['opening']['preparedSupply'] and set(plan['generations'].values())=={'V9E'}
     changes=plan['design']['economy']
     assert changes[prefix+'contracts']=='Recovery' and changes[prefix+'migration'] and changes[prefix+'dynamicEmployment']
     path=root/'roundtrip.json'
@@ -89,7 +94,9 @@ if __name__=='__main__':
     parser.add_argument('--chromium',default='/usr/bin/chromium')
     parser.add_argument('--trade',action='store_true')
     parser.add_argument('--supply',action='store_true')
+    parser.add_argument('--integrated',action='store_true')
     args=parser.parse_args()
+    args.supply |= args.integrated
     with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         root=Path(work)
         prepare(root)
@@ -99,6 +106,6 @@ if __name__=='__main__':
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.set_default_timeout(16000)
         with serve(root,page):
-            exercise(page,root,args.trade or args.supply,args.supply)
+            exercise(page,root,args.trade or args.supply,args.supply,args.integrated)
         browser.close()
         assert not errors,errors

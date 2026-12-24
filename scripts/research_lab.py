@@ -454,7 +454,7 @@ def expand(plan, workspace):
         if 'marketStyles' in plan:
             styles = plan['marketStyles']
             if (not isinstance(styles, dict) or 'generations' not in plan or
-                    any(plan['generations'].get(k) not in ('V5','V6','V7','V8','V9') or v not in MARKET_STYLES for k,v in styles.items())):
+                    any(plan['generations'].get(k) not in ('V5','V6','V7','V8','V9','V9E') or v not in MARKET_STYLES for k,v in styles.items())):
                 raise ValueError('Укажите торговый стиль только для участников V5, V6–V9')
             c['marketStyles'] = {k:v for k,v in styles.items() if k in c['generations']}
         options = dict(npcCount=ordinary_count,difficulty=ordinary_difficulty) if ordinary else None
@@ -476,12 +476,15 @@ def expand(plan, workspace):
                     type(forecast.get(k,1))!=int or not 1<=forecast.get(k,1)<=n for k,n in
                     (('horizonPeriods',8),('confidencePercent',95)))):
             raise ValueError('Проверьте параметры прогноза V9')
-        if {'V6','V7','V8','V9'}.intersection((c.get('generations') or {}).values()):
+        supply = e.get('world', {}).get('rules', {}).get('industry', {}) or {}
+        if 'V9E' in (c.get('generations') or {}).values() and not supply.get('supply'):
+            raise ValueError('Для V9E выберите 1.15 со снабжением')
+        if {'V6','V7','V8','V9','V9E'}.intersection((c.get('generations') or {}).values()):
             if options is None or not custom_city and e.get('id') not in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15','real-economy-v1-15-trade','real-economy-v1-15-supply'):
                 raise ValueError('Для V6–V9 выберите экономику 1.10–1.15')
             options['commerceVersion']=1
             c['commerce']=dict(direct=controls.get('direct',True),preorders=controls.get('preorders',True))
-            if forecast and 'V9' in c['generations'].values():
+            if forecast and {'V9','V9E'}.intersection(c['generations'].values()):
                 c['commerce']['forecast']=forecast
         opening = e.get('world', {}).get('rules', {}).get('startingSpecializations') or {}
         industrial = opening.get('industrialOpening') is True
@@ -490,7 +493,13 @@ def expand(plan, workspace):
             raise ValueError('Эта отрасль недоступна в выбранной экономике')
         if options is not None and opening.get('opening'):
             start = plan.get('opening', {})
-            fields(start, ['mode', 'maximumPercent', 'bonus', 'pinFirst', 'frozen', 'industries', 'experimentalFullStart', 'advancedBuildingPriceMinor'], [])
+            fields(start, ['mode', 'maximumPercent', 'bonus', 'pinFirst', 'frozen', 'industries', 'preparedSupply', 'experimentalFullStart', 'advancedBuildingPriceMinor'], [])
+            if type(start.get('preparedSupply',False)) is not bool:
+                raise ValueError('Неверный тип старта')
+            if start.get('preparedSupply'):
+                if not supply.get('supply') or ordinary_count!=9:
+                    raise ValueError('Подготовленный город требует 1.15 со снабжением и десять участников')
+                options['preparedSupply']=True
             if opening.get('basicSupport'):
                 full = start.get('experimentalFullStart',False)
                 if type(full) is not bool:
