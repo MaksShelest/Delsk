@@ -24,6 +24,7 @@ public sealed partial class SimulationEngine
     {
         var e=_enterprises.Values.SingleOrDefault(e=>e.Input==input);
         if(e is null)return free;
+        if(SupplyProfile!=null && Parts.Contains(item) && !ProductionUses(e,item))return Math.Max(0,free-_items[item].UnitVolume);
         if(ParallelWorkshops)
         {
             var kits=ProductionRecipes(e).Where(r=>r.Uses(item)).Select(r=>r.Ingredients.Where(i=>i.ItemId!=item).Sum(i=>checked(Math.Max(0,i.Quantity-_economy.Inventories[input].Free(i.ItemId)-IncomingIngredient(input,i.ItemId))*_items[i.ItemId].UnitVolume))).ToArray();

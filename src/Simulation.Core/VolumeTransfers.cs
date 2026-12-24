@@ -48,7 +48,12 @@ public sealed partial class SimulationEngine
         var tx = _economy.Begin(Tick);
         if (packed>0) tx.ReleaseStock(source,Parcel(contract));
         if (kind is not ("Pickup" or "Overflow")) tx.ReserveStock(source, operation.StockHold, item, quantity);
-        if (destination != 0 && kind != "Delivery") tx.ReserveCapacity(destination, operation.CapacityHold, item, quantity);
+        if (destination != 0 && kind != "Delivery")
+        {
+            long size=kind=="Stock"?tx.InventoryChanges[source].Shipment(item,quantity,_items[item].UnitVolume,operation.StockHold)
+                : checked(quantity*_items[item].UnitVolume);
+            tx.ReserveCapacityVolume(destination, operation.CapacityHold,size);
+        }
         tx.Commit();
         if (kind == "Delivery")
         {
@@ -68,7 +73,9 @@ public sealed partial class SimulationEngine
             if (t.Kind == "Pickup" && !_marketAllocations.Any(a => a.Id == t.Contract && a.ClosedTick is null && Tick <= a.DeadlineTick) ||
                 t.Kind == "Delivery" && !_deliveryContracts.Any(d => d.Id == t.Contract && d.ClosedTick is null && Tick <= d.DeadlineTick))
             { CancelTransfer(t, "ContractClosed"); continue; }
-            var work = VolumeWork.Advance(t.WorkRemainder, TransferHandlingPower(t), _items[t.ItemId].UnitVolume, t.Remaining);
+            bool grouped=Grouped(t);
+            var work = VolumeWork.Advance(t.WorkRemainder,TransferHandlingPower(t),TransferUnit(t),grouped?1:t.Remaining);
+            if(grouped && work.Units>0)work.Units=t.Remaining;
             if (work.Units > 0)
             {
                 if (t.Kind == "Pickup") CompletePickupTransfer(actor, t, work.Units);
@@ -78,8 +85,13 @@ public sealed partial class SimulationEngine
                     t.Source, work.Units, false, null, t.CommandId, t.StockHold);
                 else
                 {
-                    var tx = _economy.Begin(Tick); tx.ConsumeReserved(t.Source, t.StockHold, work.Units);
-                    tx.ReceiveReservedCapacity(t.Destination, t.CapacityHold, t.ItemId, work.Units); tx.Commit();
+                    var tx = _economy.Begin(Tick); if(grouped)tx.MoveHeld(t.Source,t.Destination,t.StockHold,work.Units,t.CapacityHold);
+                    else
+                    {
+                        tx.ConsumeReserved(t.Source, t.StockHold, work.Units);
+                        tx.ReceiveReservedCapacity(t.Destination, t.CapacityHold, t.ItemId, work.Units);
+                    }
+                    tx.Commit();
                     RecordCollection(t.Source,t.ItemId,work.Units);
                     Emit("StockTransferred", actor.Id, t.Destination, t.ItemId, work.Units, command: t.CommandId);
                 }
@@ -108,6 +120,10 @@ public sealed partial class SimulationEngine
         _transfers.Remove(t.Id);
         Emit("TransferCancelled", t.Owner.Value, t.Id, t.ItemId, t.Completed, reason: reason, command: t.CommandId);
     }
+    private bool Grouped(TransferOperation t) => t.Kind=="Stock" && _economy.Inventories[t.Source].Packed(t.ItemId,t.StockHold)>0;
+    private long TransferUnit(TransferOperation t)=>Grouped(t)?
+        _economy.Inventories[t.Source].Shipment(t.ItemId,t.Remaining,_items[t.ItemId].UnitVolume,t.StockHold):_items[t.ItemId].UnitVolume;
+
     private void AddExpectedTransferHolds(Dictionary<(long Inventory, string Hold), long> capacity,
         Dictionary<(long Inventory, string Hold), StockReservation> stock)
     {
@@ -115,7 +131,7 @@ public sealed partial class SimulationEngine
         foreach (var t in _transfers.Values)
         {
             if (t.Id < 1000 || t.StartedTick < 1 || t.StartedTick > Tick || t.Completed < 0 || t.Remaining <= 0 ||
-                t.WorkRemainder < 0 || t.WorkRemainder >= _items[t.ItemId].UnitVolume ||
+                t.WorkRemainder < 0 || t.WorkRemainder >= TransferUnit(t) ||
                 !_actors.TryGetValue(t.Owner.Value, out var actor) || actor.Position != t.Position ||
                 !_seenCommands.TryGetValue(t.CommandId, out var c) || c.ActorId != t.Owner ||
                 !_results.TryGetValue(t.CommandId, out var r) || r.Status != ResultStatus.Accepted ||
@@ -125,7 +141,7 @@ public sealed partial class SimulationEngine
             if(EventsOfType(receipt).Where(e=>e.CommandId==t.CommandId).Sum(e=>e.Quantity)!=t.Completed)
                 throw new CheckpointException("TransferReceiptMismatch");
             if (t.Kind is not ("Pickup" or "Overflow")) stock.Add((t.Source,t.StockHold),new(t.ItemId,t.Remaining));
-            if (t.Destination != 0 && t.Kind != "Delivery") capacity.Add((t.Destination,t.CapacityHold),checked(t.Remaining*_items[t.ItemId].UnitVolume));
+            if (t.Destination != 0 && t.Kind != "Delivery") capacity.Add((t.Destination,t.CapacityHold),Grouped(t)?TransferUnit(t):checked(t.Remaining*_items[t.ItemId].UnitVolume));
         }
     }
     private bool ValidTransferReferences(TransferOperation t,ActorState actor,GameAction action)

@@ -8,15 +8,22 @@ public readonly record struct ManualTransferChoice(GameAction Action,long Maximu
     {
         if(source.Id==destination.Id||unitVolume<=0)return 0;
         long free=source.Stock.Where(s=>s.ItemId==item).Sum(s=>s.Quantity-s.Reserved);
-        var room=Int128.Max(0,(Int128)destination.Capacity-destination.OccupiedVolume-destination.ReservedCapacity)/unitVolume;
-        return (long)Int128.Min(free,room);
+        var room=Int128.Max(0,(Int128)destination.Capacity-destination.OccupiedVolume-destination.ReservedCapacity);
+        long packed=0;
+        if(source.Stock.FirstOrDefault(x=>x.ItemId==item) is {FreeBoxes.IsDefaultOrEmpty:false} row)
+            foreach(long size in row.FreeBoxes)
+            {
+                if(SupplyRules.PackedVolume(packed+size,unitVolume)>room)break;
+                packed+=size;
+            }
+        return (long)Int128.Min(free,packed+(room-SupplyRules.PackedVolume(packed,unitVolume))/unitVolume);
     }
     private static bool Accepts(ScenarioDefinition scenario,PlayerView view,InventoryId destination,string item)
     {
         if(view.ProductionContent is not {} content)return true;
         if(content.Pickup==destination)return false;
         var building=view.Buildings.SingleOrDefault(b=>b.Kind==BuildingKind.Production&&(b.InputId==destination||b.OutputId==destination));
-        if(building is null)return true;
+        if(building is null||building.InputId==destination&&view.Economy?.Industry?.Supply!=null&&item is "box" or "steel" or "plank" or "lubricant" or "spare")return true;
         var products=view.Development!.Rules.Industries.Single(i=>i.Id==building.TypeId).Products;
         if(building.OutputId==destination)return products.Any(p=>p.ItemId==item);
         var type=scenario.BuildingTypes!.Single(t=>t.Id==building.TypeId);

@@ -1,5 +1,11 @@
 [
   {
+    "id": "real-economy-v1-15-supply", "key": "real-economy-v1-15-supply", "version": "1.15",
+    "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-15-supply",
+    "name": "Экономика 1.15 · снабжение и опт", "nameEn": "Economy 1.15 · supply and wholesale",
+    "description": "E6.7.11. Самовывоз, опт, сборные рейсы, обслуживание и добровольная упаковка."
+  },
+  {
     "id": "real-economy-v1-15-trade", "key": "real-economy-v1-15-trade", "version": "1.15",
     "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-15-trade",
     "name": "Экономика 1.15 · учреждения и экспорт", "nameEn": "Economy 1.15 · procurement and exports",

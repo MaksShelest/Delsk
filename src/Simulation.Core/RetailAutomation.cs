@@ -79,6 +79,8 @@ public sealed partial class SimulationEngine
     private void PurchaseFor(Need n)
     {
         if (!n.Automatic || n.Funded == 0) return;
+        if(SupplyProfile!=null && _runs.Values.Any(r=>!r.Paused && r.Owner==n.Buyer &&
+            r.Plan.Stops.Any(s=>s.Actions.Any(a=>a.Purchase!=null&&a.Item==n.Item))))return;
         var best = _shelves.Values.Where(s => s.Item == n.Item && s.Open && s.Price <= n.Ceiling)
             .Select(s => ListingFor(s,n.Buyer)).Where(x => x.CanOrder > 0)
             .OrderBy(x => x.Shelf.Price).ThenBy(x => x.Shelf.Shop).FirstOrDefault();
@@ -92,6 +94,7 @@ public sealed partial class SimulationEngine
     private void AdvanceRetail()
     {
         if (!EconomyRules.FreeTrade) return;
+        if(SupplyProfile!=null)AdvanceWholesale();
         if (_needs.Count>0) ReviewFundedDemand();
         if (Tick % 20 == 0)
             foreach (var n in SortedNeeds())

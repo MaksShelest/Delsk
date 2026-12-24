@@ -16,7 +16,7 @@ internal static class TradeReport
         var settlements=state.Settlements.ToDictionary(s=>s.Id);
         var reasons=new Dictionary<string,string>
         {
-            ["ShopPurchase"]="ShopPurchase", ["DeliveryReceived"]="DeliveryPayment",
+            ["WholesaleSale"]="WholesalePayment", ["ShopPurchase"]="ShopPurchase", ["DeliveryReceived"]="DeliveryPayment",
             ["PurchaseCollected"]="PickupPayment", ["CapitalSaleSettled"]="CapitalSettlement",
             ["KitSale"]="KitPayment", ["MunicipalFood"]="MunicipalFood", ["InstitutionPurchase"]="InstitutionPurchase",
             ["ResidentPurchase"]="ResidentPurchase", ["DurablePurchase"]="DurablePurchase",
@@ -34,7 +34,7 @@ internal static class TradeReport
         {
             "ResidentPurchase" or "DurablePurchase"=>"residents",
             "MunicipalFood" or "InstitutionPurchase"=>"municipality",
-            "ShopPurchase"=>"b2b",
+            "ShopPurchase" or "WholesaleSale"=>"b2b",
             "DeliveryReceived"=>contracts[e.EntityId] switch
             {
                 {Buyer:null}=>"ordinary",

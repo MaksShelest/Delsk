@@ -16,7 +16,7 @@ public readonly record struct Cell(int X, int Z);
 
 public enum ActionKind { MoveTo, Harvest, Transfer, SetProductionEnabled, SellAvailableToCapital, CancelCapitalSale, SetTravelHeading,
     ReservePlot, BuyPlot, CancelPlotReservation, Build, UpgradeBuilding, SetRecipe, SetWage, BuyEquipment, UpgradeEquipment, SetEquipmentMode, CreateSellOffer, SubmitBuyRequest, RaiseBid, WithdrawBid, CollectPurchase, CreateBuyOffer, AcceptDeliveryQuantity, WithdrawSupplyRequest, CancelBuyOffer, DeliverContract, BuyLogistics, SetLogisticsContract, UpgradeLogistics, SetLogisticsStorage, SetLogisticsInbound, SetLogisticsProduction, QueueLogisticsJob, SetLogisticsEnabled, SetVoteChoice, ContinueAfterVictory, ProposeSupport, AcceptSupport, RejectSupport, SignSupport, StartHarvesting, StopHarvest,
-    BuyResource, LeaseResource, StopTransfer, MoveEquipment, SetExtractionRoute, SetTransportRoute,ProposeTrade,CounterTrade,AcceptTrade,RejectTrade,TakeOverflow,PrepareDemolition,CancelDemolitionPreparation,DemolishBuilding,CancelConstruction,OutfitWorkshop,AssignWorkshopWorkers,AcceptIndustryQuest,AbandonIndustryQuest,BuyExpansionLand,PrepareEnterpriseExpansion,CancelExpansionPreparation,BuyImport,ModernizeWorkshop, BuyVehicle, BoardVehicle, LeaveVehicle, AssignVehicle, InstallVehicleKit, BuildLoadingPlatform, SetRoadWork, AcceptRoadOrder, TurnVehicle, PayInvoice, ViewInvoice, SetAutoPay, SetDeliveryService, RequestDeliveryService, AcceptDeliveryService, RejectDeliveryService, ConfirmDeliveryService, CancelDeliveryService, ViewDeliveryService, PickupDeliveryService, UnloadDeliveryService, NavigateDeliveryService, SetServiceAutomation, ForceCloseDeliveryService, StopDeliveryServiceHandling, StartRoadCell, SetRoadCellEnabled, PlaceEquipment, PackEquipment, ChooseStartingSpecialization, AcceptProvincialSupport, CollectProvincialSupply, SellProvincialOutput, BuyHandcart, AttachHandcart, ParkHandcart, SetSupplyPolicy, SellCityGoods, ChangeSellOffer, SetShelf, BuyGoods, PublishNeed, SetItinerary, SetProductCard, PackDelivery, StartMunicipalShift, CancelMunicipalShift, AcceptKit, DeliverKit, CancelKit }
+    BuyResource, LeaseResource, StopTransfer, MoveEquipment, SetExtractionRoute, SetTransportRoute,ProposeTrade,CounterTrade,AcceptTrade,RejectTrade,TakeOverflow,PrepareDemolition,CancelDemolitionPreparation,DemolishBuilding,CancelConstruction,OutfitWorkshop,AssignWorkshopWorkers,AcceptIndustryQuest,AbandonIndustryQuest,BuyExpansionLand,PrepareEnterpriseExpansion,CancelExpansionPreparation,BuyImport,ModernizeWorkshop, BuyVehicle, BoardVehicle, LeaveVehicle, AssignVehicle, InstallVehicleKit, BuildLoadingPlatform, SetRoadWork, AcceptRoadOrder, TurnVehicle, PayInvoice, ViewInvoice, SetAutoPay, SetDeliveryService, RequestDeliveryService, AcceptDeliveryService, RejectDeliveryService, ConfirmDeliveryService, CancelDeliveryService, ViewDeliveryService, PickupDeliveryService, UnloadDeliveryService, NavigateDeliveryService, SetServiceAutomation, ForceCloseDeliveryService, StopDeliveryServiceHandling, StartRoadCell, SetRoadCellEnabled, PlaceEquipment, PackEquipment, ChooseStartingSpecialization, AcceptProvincialSupport, CollectProvincialSupply, SellProvincialOutput, BuyHandcart, AttachHandcart, ParkHandcart, SetSupplyPolicy, SellCityGoods, ChangeSellOffer, SetShelf, BuyGoods, PublishNeed, SetItinerary, SetProductCard, PackDelivery, StartMunicipalShift, CancelMunicipalShift, AcceptKit, DeliverKit, CancelKit, PackGoods, OfferWholesale, AcceptWholesale, EndWholesale, CollectWholesale, FinishItinerary }
 public enum ResultStatus { Accepted, Rejected }
 public record GameAction(ActionKind Kind, Cell Target = default, string ItemId = "", long Quantity = 0,
     InventoryId Source = default, InventoryId Destination = default, EnterpriseId Enterprise = default,
@@ -34,7 +34,8 @@ public record GameAction(ActionKind Kind, Cell Target = default, string ItemId =
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Itinerary? Route=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long NeedUntilTick=0,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] CardTerms? Card=null,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] TradeReason TradeReason=TradeReason.None);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] TradeReason TradeReason=TradeReason.None,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] WholesaleTerms? Wholesale=null);
 public record CommandEnvelope(string CommandId, ParticipantId ActorId, long LocalSequence,
     long IssuedAtTick, long NotBeforeTick, long ExpiresAtTick, GameAction Action)
 {
@@ -136,7 +137,12 @@ public record ScenarioDefinition(string Id, ulong Seed, int MapWidth, int MapHei
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] MapLayout? Layout = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] StartingSpecializationAssignment[]? StartingSpecializationRoster = null);
 
-public record StockView(string ItemId, long Quantity, long Reserved);
+public record StockView(string ItemId, long Quantity, long Reserved)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public long Packed {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public long SavedFifths {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public System.Collections.Immutable.ImmutableArray<long> FreeBoxes {get;init;}
+}
 public record InventoryView(InventoryId Id, ParticipantId OwnerId, Cell Position, long Capacity,
     long OccupiedVolume, long ReservedCapacity, StockView[] Stock,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] OverflowLot[]? Overflow=null);

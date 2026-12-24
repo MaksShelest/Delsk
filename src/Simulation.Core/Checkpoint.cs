@@ -12,7 +12,8 @@ internal record SavedAccount(long Id, string Kind, long Balance, KeyValuePair<st
 internal record SavedStockHold(string Id, string Item, long Quantity);
 internal record SavedInventory(long Id, long Owner, Cell Position, long Capacity,
     KeyValuePair<string, long>[] Stock, SavedStockHold[] Reservations, KeyValuePair<string, long>[] CapacityHolds,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] OverflowLot[]? Overflow=null);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] OverflowLot[]? Overflow=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] BoxLot[]? Boxes=null);
 internal record SavedJob(long Id, string Kind, long StartTick, long CompletionTick, Cell[] Path, int PathIndex,
     int SegmentTicks, string Item, long Quantity, string CapacityHold, string CommandId, long EquipmentId,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] long[]? TimedEdges=null,
@@ -90,7 +91,7 @@ public sealed partial class SimulationEngine
                 Ordered(a.Holds))).ToArray(),
             _economy.Inventories.Values.OrderBy(i => i.Id).Select(i => new SavedInventory(i.Id, i.Owner, i.Position,
                 i.Capacity, Ordered(i.Stock), i.Reservations.OrderBy(x => x.Key, StringComparer.Ordinal)
-                    .Select(x => new SavedStockHold(x.Key, x.Value.Item, x.Value.Quantity)).ToArray(), Ordered(i.CapacityHolds),i.Overflow.Count==0?null:i.Overflow.Values.OrderBy(l=>l.Id).ToArray())).ToArray(),
+                    .Select(x => new SavedStockHold(x.Key, x.Value.Item, x.Value.Quantity)).ToArray(), Ordered(i.CapacityHolds),i.Overflow.Count==0?null:i.Overflow.Values.OrderBy(l=>l.Id).ToArray(),i.Boxes?.ToArray())).ToArray(),
             _actors.Values.OrderBy(a => a.Id).Select(a => new SavedActor(a.Id, a.Account, a.Inventory, a.Position, SaveJob(a.Job),
                 a.OffsetX, a.OffsetZ, a.HeadingX, a.HeadingZ, a.FacingX, a.FacingZ)).ToArray(),
             _enterprises.Values.OrderBy(e => e.Definition.Id).Select(e => new SavedEnterprise(e.Definition, e.Input,
@@ -215,7 +216,7 @@ public sealed partial class SimulationEngine
         }
         foreach (var i in s.Inventories)
         {
-            var value = new Inventory(i.Id, i.Owner, i.Position, i.Capacity);
+            var value = new Inventory(i.Id, i.Owner, i.Position, i.Capacity){Boxes=i.Boxes==null?null:[..i.Boxes]};
             foreach (var stock in i.Stock) value.Stock.Add(stock.Key, stock.Value);
             foreach (var h in i.CapacityHolds) value.CapacityHolds.Add(h.Key, h.Value);
             foreach (var h in i.Reservations) value.Reservations.Add(h.Id, new(h.Item, h.Quantity));
@@ -325,7 +326,9 @@ public sealed partial class SimulationEngine
         RestoreHandcarts(s.Handcarts);
         _basket = s.Basket;
         RestoreRetail(s.Retail);
+        ValidatePackaging();
         RestoreIndustry(s.Industry);
+        if (s.Retail!=null)ValidateRoutes();
         RestoreStartingSpecializations(s.StartingSpecializations);
         _phase = Tick == 0 ? 0 : 9;
     }

@@ -54,6 +54,10 @@ public sealed partial class SimulationEngine
     }
     private VehicleSteering Steering(RoadBody body,TrafficVehicle t)=>t.Steering??new(0,0,Bearing(body.FacingX,body.FacingZ));
     private bool AuthorizedVehicleStop(RoadBody body,Cell cell)=>
+        SupplyProfile!=null && _runs.TryGetValue(body.Id,out var run) &&
+        run.Owner==body.Owner.Value && run.Plan.Stops.SelectMany(s=>s.Actions)
+            .Any(a=>a.Purchase!=null && StopCell(a)==cell &&
+                (VehicleCargo(body).Position==cell || run.Plan.Stops[run.Stop].Actions[run.Operation]==a)) ||
         (EconomyRules.FreeTrade && _counters.Values.Any(c => c.Buyer == body.Owner.Value && _buildings[c.Shop].Position == cell &&
             (_economy.Inventories[c.Inventory].Stock.Count > 0 || VehicleCargo(body).Position == cell))) ||
         ExecutingService(body.Id) is {} service&&

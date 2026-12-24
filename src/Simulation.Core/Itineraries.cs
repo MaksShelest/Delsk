@@ -6,10 +6,13 @@ namespace Simulation.Core;
 public sealed record DispatchPolicy(int MinimumPercent=50,int WaitTicks=45,int StockBatches=4,bool Urgent=true);
 
 public enum LoadSplit { Equal, Manual, Demand }
-public sealed record CargoAction(long Inventory, string Item, bool Load, long Units = 0, bool Optional = false);
+public sealed record PurchaseInstruction(long Contract=0,long Shop=0,long Ceiling=0,StockTarget? Target=null,long Reserve=0);
+public sealed record CargoAction(long Inventory, string Item, bool Load, long Units = 0, bool Optional = false,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] PurchaseInstruction? Purchase=null);
 public sealed record FreightStop(ImmutableArray<CargoAction> Actions, int Share = 0);
 public sealed record Itinerary(string Name, ImmutableArray<FreightStop> Stops, bool Repeat = true, LoadSplit Split = LoadSplit.Equal,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] DispatchPolicy? Dispatch=null)
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] DispatchPolicy? Dispatch=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool ReturnHome=false)
 {
     internal static long Space(LoadSplit split,long capacity,long room,IReadOnlyList<FreightStop> later,int operations)
     {
@@ -19,7 +22,7 @@ public sealed record Itinerary(string Name, ImmutableArray<FreightStop> Stops, b
     }
 
     internal static bool Same(Itinerary? a, Itinerary? b) => a == b || a != null && b != null && a.Name == b.Name &&
-        a.Repeat == b.Repeat && a.Dispatch==b.Dispatch && a.Split == b.Split && a.Stops.Length == b.Stops.Length &&
+        a.Repeat == b.Repeat && a.ReturnHome==b.ReturnHome && a.Dispatch==b.Dispatch && a.Split == b.Split && a.Stops.Length == b.Stops.Length &&
         a.Stops.Zip(b.Stops).All(p => p.First.Share == p.Second.Share && p.First.Actions.SequenceEqual(p.Second.Actions));
 }
 public sealed record RouteRun(long Id,long Owner,long Vehicle,Itinerary Plan,int Stop = 0,int Operation = 0,
@@ -31,12 +34,20 @@ public sealed record RouteRun(long Id,long Owner,long Vehicle,Itinerary Plan,int
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long TotalPay=0,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long EmergencyTrips=0,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long IdleSince=0,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long RoadUnits=0);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long RoadUnits=0,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long Refilling=0,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool Finishing=false,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool Homing=false);
 
 public sealed partial class SimulationEngine
 {
     private readonly Dictionary<long,RouteRun> _runs = [];
-    private Cell StopCell(CargoAction a) => a.Inventory == 0 ? ImportTerminal : _economy.Inventories[a.Inventory].Position;
+    private Cell StopCell(CargoAction a) => a.Purchase switch
+    {
+        {Contract:>0} p=>_wholesale[p.Contract].Position,
+        {Shop:>0} p=>_buildings[p.Shop].Position,
+        _=>a.Inventory == 0 ? ImportTerminal : _economy.Inventories[a.Inventory].Position
+    };
     private Cell StopCell(RouteRun r) => StopCell(r.Plan.Stops[r.Stop].Actions[0]);
     private bool StopInUse(long id) => _runs.Values.Any(r => r.Plan.Stops.SelectMany(s => s.Actions)
         .Any(a => a.Inventory != 0 && BuildingInventories(_buildings[id]).Contains(a.Inventory)));
@@ -52,7 +63,8 @@ public sealed partial class SimulationEngine
                 throw new CheckpointException("InvalidItinerary");
             try { ValidateItinerary(l,r.Plan,false); }
             catch (RuleViolation ex) { throw new CheckpointException(ex.ReasonCode,ex); }
-            if (r.Work >= _items[r.Plan.Stops[r.Stop].Actions[r.Operation].Item].UnitVolume)
+            if (r.Work >= (SupplyProfile==null?_items[r.Plan.Stops[r.Stop].Actions[r.Operation].Item].UnitVolume:l.CargoCapacity*2+1) ||
+                r.Refilling<0 || r.Homing && !r.Plan.ReturnHome || SupplyProfile==null && (r.Finishing || r.Refilling!=0))
                 throw new CheckpointException("InvalidHandling");
         }
     }
@@ -60,6 +72,7 @@ public sealed partial class SimulationEngine
     private bool PermittedStop(long owner,CargoAction a, LogisticsState? restoring = null, Itinerary? installed = null)
     {
         if (!_items.ContainsKey(a.Item) || a.Units < 0) return false;
+        if(a.Purchase!=null)return PermittedPurchase(owner,a,restoring!=null);
         if (a.Inventory == 0) return !a.Load && _config.CapitalDemand != null;
         if (!_economy.Inventories.TryGetValue(a.Inventory,out var inv) || inv.Owner != owner || DemolitionInventory(a.Inventory)) return false;
         if(_bays.TryGetValue(inv.Id,out var bay))return !a.Load&&BayAccepts(bay,a.Item);
@@ -69,12 +82,12 @@ public sealed partial class SimulationEngine
         var b = _buildings.Values.SingleOrDefault(x => x.Input == inv.Id || x.Output == inv.Id);
         if (b is null) return false;
         if(Automated&&b.Type.Kind==BuildingKind.Shop&&!a.Load)
-            return b.Level>=2 && _shelves.TryGetValue((b.Id,a.Item),out var shelf) && shelf.Open;
+            return (SupplyProfile!=null||b.Level>=2) && _shelves.TryGetValue((b.Id,a.Item),out var shelf) && shelf.Open;
         if (b.Type.Kind != BuildingKind.Production) return true;
         if (a.Load) return b.Output == inv.Id && b.Type.Levels.SelectMany(x => x.UnlockedRecipes)
             .Any(id => _config.Recipes.Any(recipe => recipe.Id == id && recipe.OutputItem == a.Item));
         if (b.Input != inv.Id) return false;
-        if (ProductionUses(_enterprises[b.Id],a.Item)) return true;
+        if (ProductionUses(_enterprises[b.Id],a.Item) || SupplyProfile!=null && Parts.Contains(a.Item)) return true;
         // Принятый план переживает смену рецепта. Доказательство относится к тому же
         // владельцу, машине и полному плану. На установке и при выгрузке льготы нет.
         return restoring is not null && installed is not null &&
@@ -85,6 +98,7 @@ public sealed partial class SimulationEngine
 
     private void ValidateItinerary(LogisticsState l, Itinerary p, bool paths)
     {
+        if(p.ReturnHome && SupplyProfile==null)throw new RuleViolation("InvalidRoute");
         if(p.Dispatch is {} policy&&(!Automated||policy.MinimumPercent is <0 or >100||
             policy.WaitTicks is <0 or >10000||policy.StockBatches is <1 or >100))
             throw new RuleViolation("InvalidDeparture");
@@ -105,7 +119,7 @@ public sealed partial class SimulationEngine
             last = at;
             if (paths)
             {
-                if (stop.Actions.Any(a => a.Load && (_counters.ContainsKey(a.Inventory) ||
+                if (stop.Actions.Any(a => a.Load && a.Inventory!=0 && (_counters.ContainsKey(a.Inventory) ||
                     _importPickups.GetValueOrDefault(l.Owner).Value == a.Inventory) &&
                     _economy.Inventories[a.Inventory].Free(a.Item) == 0)) throw new RuleViolation("NoStock");
                 var point = stop.Actions[0].Inventory != 0 && SideLoading(l.VehicleId,stop.Actions[0].Inventory) ?
@@ -118,7 +132,7 @@ public sealed partial class SimulationEngine
             {
                 var unit = _items[a.Item].UnitVolume;
                 long current = balance.GetValueOrDefault(a.Item);
-                if (unit > l.CargoCapacity || a.Units > l.CargoCapacity / unit) throw new RuleViolation("InvalidCargoSize");
+                if (unit > l.CargoCapacity || CargoLimit(a,unit) > l.CargoCapacity) throw new RuleViolation("InvalidCargoSize");
                 if (!a.Load)
                 {
                     if (loading || current == 0 || current > 0 && a.Units > current) throw new RuleViolation("UnbalancedRoute");
@@ -136,18 +150,23 @@ public sealed partial class SimulationEngine
                 }
                 else
                 {
+                    if (a.Purchase!=null && (p.Repeat && a.Purchase.Target==null && !p.Stops.SelectMany(s=>s.Actions)
+                        .Any(t=>!t.Load&&t.Item==a.Item&&_enterprises.Values.Any(e=>e.Input==t.Inventory)) ||
+                        !p.Stops.SelectMany(s=>s.Actions).Any(t=>!t.Load&&t.Inventory>0&&t.Item==a.Item)))
+                        throw new RuleViolation("InvalidSupplyPolicy");
                     if (!loading && p.Split == LoadSplit.Manual)
                     {
                         if (stop.Share is < 1 or > 100 || (share += stop.Share) > 100) throw new RuleViolation("InvalidShares");
                     }
                     loading = true;
                     balance[a.Item] = a.Units == 0 || current < 0 ? -1 : current+a.Units;
-                    if (balance.Sum(x => Math.Max(1,x.Value)*_items[x.Key].UnitVolume) > l.CargoCapacity)
+                    if (balance.Sum(x => CargoLimit(a with {Item=x.Key,Units=Math.Max(1,x.Value)},_items[x.Key].UnitVolume)) > l.CargoCapacity)
                         throw new RuleViolation("InvalidCargoSize");
                 }
             }
         }
         if (balance.Count != 0) throw new RuleViolation("UnbalancedRoute");
+        if(paths&&p.ReturnHome) ServicePath(from,_economy.Inventories[l.Source].Position,l.VehicleId);
         if(Automated&&paths&&p.Repeat)
         {
             var a=p.Stops[0].Actions[0];
