@@ -8,7 +8,7 @@ internal static class ChainPlanning
 {
     internal static void Recovery(Business b,Options options)
     {
-        if(b.O.MunicipalOffice is not {} hall || b.O.Economics?.Industry?.City?.Policy is not {} p ||
+        if(b.O.Retail?.MunicipalOffice is not {} hall || b.O.Economics?.Industry?.City?.Policy is not {} p ||
             b.O.Account.BalanceMinor>=p.RecoveryMinor)return;
         long time=b.Travel(b.O.Participant.Position,hall);
         if(time>=1000000)return;
