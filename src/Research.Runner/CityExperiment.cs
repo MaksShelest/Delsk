@@ -7,7 +7,8 @@ internal static class CityExperiment
     internal static object? Report(SimulationEngine engine, WorldView state, IndustrialHistory history, bool complete)
     {
         if (engine.EconomyRules.Industry?.City?.Consumer is null || engine.Community() is not {} city) return null;
-        var prices = RealEconomyV115.ComparablePrices();
+        var prices = new Dictionary<string,long>(RealEconomyV115.ComparablePrices());
+        foreach (var part in TradeEconomy.ReferenceParts()) prices.Add(part.Item,part.Price);
         var scenario = engine.Configuration();
         if (scenario.Items.Any(i => !prices.ContainsKey(i.Id))) return null;
         var entries = engine.Ledger();

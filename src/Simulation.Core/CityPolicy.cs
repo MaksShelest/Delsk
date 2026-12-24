@@ -17,9 +17,18 @@ public sealed record CityPolicy(
     int DurablePeriod = 1000, long DurableBudgetMinor = 85000, int SmoothingTicks = 1500,
     int CrisisTicks = 1500, int MinimumEmployment = 65, int MinimumSupply = 67)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ProcurementRules? Institutions { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ExchangeRules? Exchange { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int DurableWait { get; init; }
+
     internal void Validate(ConsumerRules? market, CityDemandRules? demand)
     {
-        if (Version != 1 || market?.Windows is null || demand?.PeriodTicks != 100 ||
+        Institutions?.Validate();
+        Exchange?.Validate();
+        if (DurableWait < 0 || DurableWait >= DurablePeriod || Version != 1 || market?.Windows is null || demand?.PeriodTicks != 100 ||
             Shares.IsDefault || Shares.Length != LivingCityRules.Groups || Shares.Any(x => x is < 0 or > 100) || Shares.Sum() != 100 ||
             Durables.IsDefaultOrEmpty || Durables.DistinctBy(x => x.Item).Count() != Durables.Length ||
             Durables.Any(x => x.Quantity is < 1 or > 1000 || !market.Basket.Any(g => g.Item == x.Item)) ||

@@ -21,7 +21,9 @@ public sealed record IndustrialRules(
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     LivingCityRules? City=null)
 {
-    public (int Bid,int Ask) Terms(string item)=>item switch
+    public (int Bid,int Ask) Terms(string item) =>
+        City?.Policy?.Exchange?.Lines.FirstOrDefault(x=>x.Item==item) is {} quote ?
+        (quote.Bid, quote.Ask) : item switch
     {
         "wood" or "milk" or "grain" or "beet" or "stone" or "sand" or "iron_ore" or "copper_ore" or
         "bauxite" or "quartz" or "coal" or "oil" or "limestone" =>(RawBuy,RawSell),
