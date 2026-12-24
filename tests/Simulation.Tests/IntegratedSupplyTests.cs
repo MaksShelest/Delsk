@@ -126,6 +126,41 @@ public sealed class IntegratedSupplyTests
         Resume(s);
     }
 
+    [Fact]
+    public void FundedFlourOfferCanBeCollectedByBuyersPlanner()
+    {
+        var s=new GameSession(new(Start()));
+        Produce(s,2,"grain",10,"mill_flour");
+        Produce(s,1,"flour",1,"bake_bread");
+        var truck=SupplyTransportTests.Truck(s);
+        Do(s,new(ActionKind.SetProductionEnabled,Enterprise:Line(s).Id,Enabled:true));
+        var order=Offer(s,minimum:1);
+        var settings=new ControllerSettings(1,"grain",Difficulty:NpcDifficulty.Medium);
+        var agent=new EntrepreneurController(settings,"V9E");
+        var b=new Business(s.Engine.ObserveController(agent.Actor,true),settings,agent.Memory);
+        var l=Assert.Single(b.Lines);
+        var options=new Options(b,null);
+        Supply.Materials(b,options,l);
+        var selected=options.Select(0).Item1;
+        var job=Assert.Single(b.O.OwnLogistics);
+        var unit=b.O.Fleet!.Vehicles.Single(v=>v.Vehicle.Id==truck.Id);
+        Assert.Null(Freight.Quote(b,unit.Position,order.Position,unit.Model,job.VehicleId));
+        Assert.NotNull(Freight.Quote(b,unit.Position,order.Position,unit.Model,job.VehicleId,order.Position));
+        Assert.True(selected.Goal=="DispatchPurchase",selected.Goal+" "+selected.Details.Constraint+
+            " "+string.Join(',',options.Candidates.Select(p=>p.Goal))+" "+l.Recipe.Id+" "+l.Margin+" "+l.Buyers);
+        var action=Assert.Single(selected.Steps);
+        Assert.Equal(ActionKind.SetItinerary,action.Kind);
+        Assert.Equal(truck.Id,action.VehicleId);
+        Do(s,action);
+        Until(s,()=>s.Engine.RetailOf(agent.Actor)!.Wholesale.Single().Order.History.Length>0,1000);
+        var sale=s.Engine.RetailOf(agent.Actor)!.Wholesale.Single().Order;
+        Assert.Equal(truck.Id,sale.History[0].Vehicle);
+        Assert.Equal(order.Price*sale.History[0].Units,s.Engine.Ledger().Single(p=>p.Reason=="WholesalePayment").AmountMinor);
+        Until(s,()=>s.Engine.EventsSince(0).Any(e=>e.Type=="RouteUnloaded" && e.ItemId=="flour"));
+        Write("directed-purchase",new {s.Engine.Tick,sale,action});
+        Resume(s);
+    }
+
     [Theory]
     [InlineData(5,"make_box","plank",5)]
     [InlineData(2,"glass_box","glass",10)]

@@ -76,7 +76,7 @@ public static class MovementTiming
             units=checked(units+ControlTurnTime(o,path,model,new(driven!.Vehicle.FacingX,driven.Vehicle.FacingZ)));
         return rules.WholeTicks(units);
     }
-    public static Cell[] VehiclePath(ControllerObservation o,Cell source,Cell target,VehicleModel model,long vehicle=0,Cell? facing=null)
+    public static Cell[] VehiclePath(ControllerObservation o,Cell source,Cell target,VehicleModel model,long vehicle=0,Cell? facing=null,Cell? pickup=null)
     {
         if(o.Roads is null)return Path(o.Map,source,target);
         var rules=o.Map.Movement??MovementRules.H2;
@@ -99,6 +99,14 @@ public static class MovementTiming
                         forbidden.Remove(order.Quote.DestinationPosition);
                         if (order.Quote.ReturnPosition is { } back) forbidden.Remove(back);
                     }
+            // Прогноз права на остановку по AuthorizedVehicleStop. Соседние участки
+            // остаются закрыты. Само право выдаёт только исполнение поручения в Core.
+            if (pickup is {} at && (at==source || at==target) && o.Retail is {Supply:not null} market &&
+                (market.Waiting.Any(w=>w.Buyer==o.Participant.Id.Value && w.Position==at && w.Remaining>0) ||
+                 market.Offers.Any(x=>x.Position==at && x.Shelf.Open && x.Units>0) ||
+                 market.Wholesale.Any(w=>w.Order.Buyer==o.Participant.Id.Value && w.Order.Status=="Active" &&
+                    w.Order.Position==at && w.Order.End>o.Tick)))
+                forbidden.Remove(at);
             foreach (var site in o.Resources)
                 if (!site.Public && site.Owner != o.Participant.Id &&
                     !(site.Tenant == o.Participant.Id && o.Tick < site.LeaseUntil)) forbidden.Add(site.Position);
@@ -122,8 +130,22 @@ public static class MovementTiming
     }
     public static long FreightTicks(ControllerObservation o,Cell source,Cell target,VehicleModel? model=null,long vehicle=0)
     {
-        var rules=o.Map.Movement??MovementRules.H2;
         var path=model is null?Path(o.Map,source,target):VehiclePath(o,source,target,model,vehicle);
+        return FreightDuration(o,path,model);
+    }
+    public static (Cell[] Path,long Ticks)? QuoteVehicle(ControllerObservation o,Cell source,Cell target,
+        VehicleModel model,long vehicle,Cell? pickup)
+    {
+        try
+        {
+            var path=VehiclePath(o,source,target,model,vehicle,pickup:pickup);
+            return (path,FreightDuration(o,path,model));
+        }
+        catch(RuleViolation){return null;}
+    }
+    private static long FreightDuration(ControllerObservation o,Cell[] path,VehicleModel? model)
+    {
+        var rules=o.Map.Movement??MovementRules.H2;
         var limits=o.Roads?.Cells.ToDictionary(c=>c.Cell,c=>o.Roads!.Rules.SurfaceSpeed(c));long total=0;
         for(int n=0;n<path.Length-1;n++)
         {

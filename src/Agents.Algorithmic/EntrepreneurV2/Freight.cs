@@ -13,11 +13,11 @@ internal static class Freight
     internal static long Wear(long cells,IndustrialRules rules,long partsMinor) =>
         Ceil(cells*rules.VehicleUse*partsMinor,100L*rules.TruckDistance);
 
-    internal static FreightLeg? Quote(Business b,Cell from,Cell to,VehicleModel model,long vehicle=0)
+    internal static FreightLeg? Quote(Business b,Cell from,Cell to,VehicleModel model,long vehicle=0,Cell? pickup=null)
     {
         var o=b.O;
-        if (MovementTiming.TryFreightTicks(o,from,to,model,vehicle) is not {} ticks) return null;
-        var path=MovementTiming.VehiclePath(o,from,to,model,vehicle);
+        if (MovementTiming.QuoteVehicle(o,from,to,model,vehicle,pickup) is not {} quote) return null;
+        var (path,ticks)=quote;
         long distance=Math.Max(0,path.Length-1);
         long fees=0;
         if (o.PersonalAccount?.Rules is {} prices && o.Roads is {} roads)

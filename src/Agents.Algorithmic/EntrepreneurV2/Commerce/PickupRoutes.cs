@@ -23,7 +23,7 @@ internal static class PickupRoutes
         long Cost(Cell from,Cell to)
         {
             if(from==to)return 0;
-            var leg=Freight.Quote(b,from,to,truck.Model,job.VehicleId);
+            var leg=Freight.Quote(b,from,to,truck.Model,job.VehicleId,at);
             return leg==null?long.MaxValue/8:leg.Ticks*wage+leg.RoadMinor+leg.WearMinor;
         }
         long approach=Cost(truck.Position,at);
@@ -83,8 +83,8 @@ internal static class PickupRoutes
                fleet.Vehicles.FirstOrDefault(v=>v.Vehicle.Id==job.VehicleId && v.Vehicle.Driver==0) is not {} truck ||
                b.O.EmploymentGroups.FirstOrDefault(g=>g.Id==job.GroupId) is not {} crew ||
                q*b.Volume(item)>truck.Model.CapacityVolume ||
-               Freight.Quote(b,truck.Position,source.Position,truck.Model,job.VehicleId) is not {} first ||
-               Freight.Quote(b,source.Position,dest.Position,truck.Model,job.VehicleId) is not {} last)continue;
+               Freight.Quote(b,truck.Position,source.Position,truck.Model,job.VehicleId,source.Position) is not {} first ||
+               Freight.Quote(b,source.Position,dest.Position,truck.Model,job.VehicleId,source.Position) is not {} last)continue;
             long handling=2*Ceil(q*b.Volume(item),fleet.LoadingRate(truck.Model,truck.Vehicle.HandlingLevel));
             long expense=Economics.Payroll(b,crew.WageMinor,1,first.Ticks+last.Ticks+handling)+
                 first.RoadMinor+first.WearMinor+last.RoadMinor+last.WearMinor;
