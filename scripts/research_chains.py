@@ -226,7 +226,7 @@ def generate(profile, sales, target, *, prefix='market-13-fast-', seeds=(42,100,
     target=Path(target)
     target.mkdir(exist_ok=True,parents=True)
     observed = Counter()
-    channels = dict(DeliveryReceived='direct', PurchaseCollected='direct', ShopRevenue='shop', CapitalSaleSettled='export', ResidentPurchase='resident')
+    channels = dict(DeliveryReceived='direct', PurchaseCollected='direct', ShopRevenue='shop', CapitalSaleSettled='export', DurablePurchase='resident', ResidentPurchase='resident')
     with open(sales) as f:
         for x in csv.DictReader(f):
             if x['run'] in {f'{prefix}{s}' for s in seeds} and x['channel'] in channels:

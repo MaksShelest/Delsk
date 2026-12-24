@@ -621,6 +621,7 @@ window.designLab=(()=>{
   }catch(e){alertError(e);$('design-error').textContent=e.message;}
  }
  function restore(plan){
+  drafts.clear();
   explicitDesign=Boolean(plan.design);
   actors=plan.design?clone(plan.design.actors):[];selected=0;balance=clone(plan.design?.economy??{});balanceName=plan.economyName??'';
   axes=clone(plan.factors??[]);panels.clear();
@@ -642,7 +643,16 @@ window.designLab=(()=>{
  $('city-map').addEventListener('change',()=>{selected=Math.min(selected,count()-1);draw('actor');});
  $('city-npcs').addEventListener('input',()=>{selected=Math.min(selected,count()-1);draw('actor');});
  $('city-difficulty').addEventListener('change',()=>{actors.forEach((a,i)=>{if(!changes(a)&&['Easy','Medium','Hard'].includes(a.template))actors[i]=fresh(i);});draw('actor');refreshCity();});
- $('city-profile').addEventListener('change',()=>{balanceName='';open();});
+ // Индексы рецептов и поля режимов зависят от профиля. При переключении
+ // на 1.15 или обратно сохраняем черновик отдельно от загружаемого плана.
+ const drafts=new Map();
+ $('city-profile').addEventListener('change',()=>{
+  if(loaded!==profile()&&[loaded,profile()].includes('real-economy-v1-15')){
+   drafts.set(loaded,{balance,axes});
+   ({balance,axes}=drafts.get(profile())??{balance:{},axes:axes.filter(a=>!a.path.startsWith('world.'))});
+  }
+  balanceName='';open();
+ });
  bind('export-design',()=>saveFile(buildCityPlan(),'delsk-plan'));
  $('import-design').onchange=async e=>{
   try{const data=JSON.parse(await e.target.files[0].text());if(!setCityForm(data))throw Error('Используйте расширенный импорт JSON');await open();}

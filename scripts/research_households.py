@@ -44,6 +44,22 @@ def describe(settings,sample,diag,*,speed=None,receipts=None,initial=None):
             payments[p['reason']]+=p['minor']
     result=dict(settings=settings_row,income=income,taxBySource=dict(payments),taxTotal=city['tax'],
                 enterprisePaid=city['tax']-tax,treasury=city['treasury'],categories=[],items=[],competition={},pairs=[])
+    if stats:=diag.get('experiment'):
+        facts=data.get('facts') or {}
+        added=facts.get('durablePaid',0)
+        result['experiment']=dict(stats)
+        result['experiment']['durables']=facts.get('purchases',[])
+        result['experiment']['sectors']=[
+            dict(role=name,jobs=data['jobs'][i],salary=data['salary'][i],paidTicks=facts['civicTicks'][i] if facts else None)
+            for i,name in enumerate(('Remote','Office','Utility','Social'))]
+        result['experiment']['lines']=[dict(actor=x['actor'],line=x['id'],active=x['advancedTicks'],
+            observed=x['lastTick']-x['firstTick']+1,load=ratio(x['advancedTicks'],x['lastTick']-x['firstTick']+1),
+            idle=x['idle']['byReason']) for x in diag['units'] if x['kind']=='workshop' and x.get('idle')]
+        income.update(durablePaid=added,unspent=net-city['paid']-added,privatePay=stats['privatePay'],
+                      paidTicks=stats.get('paidTicks'),fte=stats.get('fte'))
+        if facts:
+            settings_row['portions']=policy['policy']['shares']
+            income['pendingOrOutside']+=data['expired']-added
     if not a:
         return result
     from research_consumer import enterprises, flows, household_market
@@ -97,8 +113,8 @@ def markdown(d,table):
     lines+=table(['Начислено','Удержано','Чистый доход','Бюджет','Оплачено','Доля','Кошельки','Резерв','Накопления','Осталось'],
                  [[i[k] for k in ('gross','withheld','net','budget','spent','spentShare','wallet','reserve','savings','unspent')]])
     if d['categories']:
-        lines+=[f"Долгосрочные накопления составляют {p['savingsPercent']}% чистого дохода. "
-                f"{'Доли пищевого бюджета' if d.get('consumerMarket') else 'Доли порций'} {' / '.join(map(str,p['portions']))}%. "
+        lines+=[f"В сбережения направляются {p['savingsPercent']}% чистого дохода. "
+                f"{'Начальные доли групп' if p['policy'].get('policy') else 'Доли пищевого бюджета' if d.get('consumerMarket') else 'Доли порций'} {' / '.join(map(str,p['portions']))}%. "
                 f"Ожидает распределения {i['pendingOrOutside']} сотых монеты.",
                 '', 'Предложения, единицы, сделки и суммы с полок относятся к местным товарам. Покрытие включает импорт.'
                 if d.get('consumerMarket') else 'Замещение учитывается по исходной потребности. Покупки и расходы относятся к фактическому товару.', '']
@@ -126,6 +142,9 @@ def markdown(d,table):
         lines+=table(['Товар','Средняя местная','Средняя импортная','Осталось','Нет поставки','Цена','Деньги'],
                      [[row[k] for k in ('item','meanLocal','meanImport','unmet','noStock','tooDear','noMoney')]
                       for row in d['consumerMarket']])
+    for block in experiment_tables(d):
+        lines+=['### '+block['title'],'',block['note'],'']
+        lines+=table(block['headers'],block['rows'])
     if f:=d.get('flows'):
         lines+=['## Торговый баланс','',
                 f"Экспорт {f['exports']}, импорт предпринимателей {f['businessImports']}, импорт жителей {f['consumerImports']}. "
@@ -155,3 +174,43 @@ def markdown(d,table):
     if d['taxBySource']:
         lines+=table(['Источник налога','Поступления'],sorted(d['taxBySource'].items()))
     return lines
+
+
+def experiment_tables(model):
+    """Единые колонки для карточки опыта и Markdown. В CSV остаются точные значения."""
+    if not (x:=model.get('experiment')):
+        return []
+    tables=[]
+    def add(title,note,headers,rows,keys):
+        if not rows:
+            return
+        def display(v):
+            if isinstance(v,dict):
+                return ', '.join(f'{k} {n}' for k,n in v.items()) or '—'
+            return round(v,4) if type(v) is float else v
+        tables.append(dict(title=title,note=note,headers=headers.split('|'),
+                           rows=[[display(r.get(k)) for k in keys.split()] for r in rows]))
+    i=model['income']
+    add('Доходы и оплаченный труд','Суммы в сотых монеты. Полная занятость равна оплаченным человеко-тикам, делённым на длительность мира.',
+        'Чистый доход|Зарплаты бизнеса|Регулярные покупки|Из сбережений|Сбережения|Оплачено, чел.-тиков|Полная занятость',
+        [i],'net privatePay spent durablePaid savings paidTicks fte')
+    add('Занятость по секторам','Число занятых на конец периода. Прочерк означает отсутствие измерения.',
+        'Сектор|Занято|Оплачено, чел.-тиков|Зарплата сектора',x['sectors']+x['privateJobs'],'role jobs paidTicks salary')
+    for key,title,note in [('consumerMarket','Регулярные покупки','В ожидании остаются только открытые заявки.'),
+                           ('durables','Крупные покупки','Отдельный лимит прежних сбережений. В регулярное покрытие не входят.')]:
+        add(title,note,'Товар|Нужно|Местных|Импорт|Расход здесь|За границей|Ожидание|Нет товара|Цена|Деньги',
+            model.get(key) if key=='consumerMarket' else x[key],
+            'item demand localUnits importUnits localMinor importMinor pending noStock tooDear noMoney')
+    add('Причины недопоставки','В итоговый отказ входят только строки final. Наблюдения observation относятся к местному предложению и сроку до импорта.',
+        'Корзина|Этап|Товар|Причина|Случаев|Единиц',x['misses'],'basket stage item reason cases units')
+    add('Денежный поток собственников','Сотые монеты за вычетом денежных грантов. За 60 тиков и на единицу стартовых денег показан поток после вложений. Запасы и материалы оценены отдельно в ценах 1.15.',
+        'Участник|Гранты|Вложения|До вложений|После|Личных тиков|За минуту мира|За личную минуту|На стартовый капитал|Капитал|В ценах 1.15',
+        x['owners'],'actor cashGrants investment beforeInvestment afterInvestment personalTicks worldMinute personalMinute returnOnInitialCash capital comparableCapital')
+    add('Выпуск по рецептам','Только завершённые партии.',
+        'Участник|Линия|Рецепт|Продукт|Партий|Единиц',x['production'],'actor line recipe item batches units')
+    add('Линии и простои','Загрузка по тикам с продвижением. Переполненный выход сам по себе не доказывает отсутствие сбыта.',
+        'Участник|Линия|Работа|Наблюдений|Загрузка|Простой, тиков',x['lines'],'actor line active observed load idle')
+    add('Баланс товаров','Товар, купленный жителями за рубежом и сразу потреблённый, не попадает на склады.',
+        'Товар|Старт|Импорт|Помощь|Добыча|Выпуск|Правки|Расход|Жителям|Вывоз|Стройки|Потери|Возврат|Наличие|Ошибка',
+        x['goods'],'itemId initial imported provincialSupplied harvested produced adjustment recipeInput finalUse exported constructionInput lost constructionRecovered stock error')
+    return tables

@@ -9,7 +9,7 @@ from pathlib import Path
 from research_city_report import ident, load_json, stream_jsonl
 from full_economy_metrics import CAPEX_REASONS, FINANCIAL_REASONS, OPERATING_REASONS, REVENUE_REASONS
 
-EVENT_TYPES = {'ResidentPurchase', 'MunicipalFood', 'CapitalSaleSettled', 'DeliveryReceived', 'TransferCompleted', 'VehiclePurchased',
+EVENT_TYPES = {'ResidentPurchase','DurablePurchase', 'MunicipalFood', 'CapitalSaleSettled', 'DeliveryReceived', 'TransferCompleted', 'VehiclePurchased',
                'BuildingConstructed', 'BuildingUpgraded', 'BuildingDemolished', 'ProductionCompleted',
                'WorkshopBatchCompleted', 'WorkerHired', 'WorkerReleased', 'NegotiationAccepted',
                'NegotiationCountered', 'ServiceCompleted'}
