@@ -191,7 +191,7 @@ def economy_source(plan, workspace):
     profile = cache/(key + '.json')
     if not profile.exists():
         with tempfile.TemporaryDirectory(dir=cache) as temporary:
-            run = subprocess.run(['dotnet', str(runner), '--export-i6c8-profiles', str(base), temporary],
+            run = subprocess.run(['dotnet', str(runner), '--export-i6c8-profiles', str(base), temporary, name],
                                  timeout=60, capture_output=True, text=True)
             if run.returncode:
                 raise ValueError('Не удалось получить профиль обычной игры: ' + run.stderr.strip())
