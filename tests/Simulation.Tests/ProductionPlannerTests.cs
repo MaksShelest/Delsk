@@ -83,6 +83,57 @@ public sealed class ProductionPlannerTests
         Replay(s);
     }
 
+    [Theory]
+    [InlineData("sputnik20")]
+    [InlineData("muravey70")]
+    [InlineData("eger70")]
+    [InlineData("vector200")]
+    [InlineData("trakt_d1")]
+    public void NominalFleetSpeedAndBillingSurviveMovementTrial(string model)
+    {
+        // Контролируемая прямая без очереди. Время подготовки и покупки исключено.
+        var d=I1Fixture.Definition(3);
+        var road=d.Economy!.Roads!;
+        var start=new Cell(6,1);
+        var target=new Cell(126,1);
+        int actor=model=="trakt_d1"?1:2;
+        long previous=long.MaxValue;
+        long? charge=null;
+        foreach (int percent in new[]{100,110,120})
+        {
+            var rules=MovementRules.Real.At(percent/100m);
+            var e=d.Economy with {Movement=rules,Roads=road with
+                {Stages=[..road.Stages.Select(r=>r with {Speed=new[]{30,45,60}[r.Level-1]})]}};
+            var s=new GameSession(new(d with {Economy=e}));
+            var car=I1Fixture.Car(s,model,actor,new Cell(5,1));
+            // Выравнивание на полосе и разворот входят в собственный пробег.
+            I1Fixture.Move(s,start,actor);
+            var observation=s.Engine.ObserveController(new(actor),true);
+            long before=BillingE3Tests.TotalUnits(s,actor);
+            long eta=MovementTiming.PersonalTicks(observation,start,target);
+            I1Fixture.Step(s,new(ActionKind.MoveTo,Target:target),actor);
+            long begin=s.Engine.Tick;
+            s.Engine.Step();
+            var copy=SimulationEngine.FromCheckpointJson(s.Engine.CreateCheckpointJson());
+            while(s.Engine.Observe(new(actor)).Participant.Busy && s.Engine.Tick-begin<=300)
+            { s.Engine.Step(); copy.Step(); }
+            long actual=s.Engine.Tick-begin;
+            long fees=BillingE3Tests.TotalUnits(s,actor)-before;
+            var speed=observation.Fleet!.Vehicles.Single(v=>v.Vehicle.Id==car.Id).Model.Speed;
+            long distance=s.Engine.EventsSince(0).Where(x=>x.Tick>begin && x.Type=="BillingDistance" && x.EntityId==car.Id).Sum(x=>x.Quantity);
+            Write("drive-"+model+"-"+percent,new {speed,eta,actual,fees,distance});
+            Assert.Equal(120L*800,distance);
+            Assert.Equal(120L*(model is "trakt_d1" or "vector200"?2:1)*SimulationEngine.RoadAccrualScale,fees);
+            Assert.Equal(target,s.Engine.Observe(new(actor)).Participant.Position);
+            Assert.Equal(s.Engine.ComputeStateHash(),copy.ComputeStateHash());
+            Assert.Equal(eta,actual);
+            Assert.True(actual<previous);
+            if (charge.HasValue) Assert.Equal(charge.Value,fees);
+            charge=fees;
+            previous=actual;
+        }
+    }
+
     [Fact]
     public void KitIntentIsPublicAndSurvivesOnlyWhileParticipating()
     {
