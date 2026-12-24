@@ -1,0 +1,2896 @@
+{
+  "patch": {
+    "guard": "7493f5c912fb685ffba4070799faa07aaa71f5eca3b773cdb7c8a89a1c3be5c7",
+    "buffer": "66b5b636044f57ffc3ca18ea18d0a410e3c13d3e0c2052d054328f66cde10391"
+  },
+  "runs": [
+    {
+      "series": "guard",
+      "case": "E-42-6000-fast",
+      "commit": "33dbda80+stock-test",
+      "origin": null,
+      "source": null,
+      "dotnet": "10.0.12",
+      "map": "long_tract_v3",
+      "profile": "real-economy-v1-15-supply",
+      "profileSha256": "75bd16062a73595ed4f34736e7aadf0570af41cfdfa7ac749d7e9824b6d35dda",
+      "configHash": "40316b9d3e1319309e2ed480243fbaddeb33ef00d8ce6bf7c1d75828160bdd84",
+      "dlls": {
+        "Agents.Algorithmic.dll": "76394398fda43ccda24e240361cc7f613ee7dff6f28cebe468aea3f993d698fc",
+        "Agents.Llm.dll": "9d0b4e0b01dbbc650df0fcdf87113a63562c73ecd08b83f131b4628dc42cdbfb",
+        "Research.Runner.dll": "74feeddff4ef4e3828538bd0d88f1a409c9198cd53804560d54ca8c78656de05",
+        "Simulation.Core.dll": "a07eb252dd80dde219d4d81d3342da3b7d0db1e9495f8ef7ea9d9ac27d2654a3",
+        "Simulation.Hosting.dll": "930f90d1bac73b19456f3bfcc5bc8418cd3f1ceec4a8ce92eba285f868160fd6"
+      },
+      "stateHash": "fe86a7976fa9e7926a2d3ee34d0d140e7936f2a1a095e850e9ea05e8f8d4148c",
+      "controllerStateHash": "54108a60ad66406d78071009e24ec243dedb89c40a624215ad74d99486f6a337",
+      "game": {
+        "seed": 42,
+        "npcCount": 9,
+        "difficulty": "Medium",
+        "specializationMode": "economic",
+        "commerceVersion": 1,
+        "specializationRoster": [
+          {
+            "actorId": 1,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 2,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 3,
+            "industryId": "metallurgy"
+          },
+          {
+            "actorId": 4,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 5,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 6,
+            "industryId": "chemical"
+          },
+          {
+            "actorId": 7,
+            "industryId": "food"
+          },
+          {
+            "actorId": 8,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 9,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 10,
+            "industryId": "food"
+          }
+        ],
+        "movementSpeedMultiplier": 1
+      },
+      "controllers": {
+        "version": 1,
+        "humanActorId": 1,
+        "finalTick": 1200,
+        "npcs": [
+          {
+            "actorId": 2,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 3,
+            "preferredInput": "grain",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 4,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          }
+        ],
+        "generations": {
+          "1": "V9E",
+          "2": "V9E",
+          "3": "V9E",
+          "4": "V9E",
+          "5": "V9E",
+          "6": "V9E",
+          "7": "V9E",
+          "8": "V9E",
+          "9": "V9E",
+          "10": "V9E"
+        },
+        "marketStyles": {
+          "1": "standard",
+          "2": "standard",
+          "3": "standard",
+          "4": "standard",
+          "5": "standard",
+          "6": "standard",
+          "7": "standard",
+          "8": "standard",
+          "9": "standard",
+          "10": "standard"
+        },
+        "commerce": {
+          "direct": true,
+          "preorders": true
+        }
+      },
+      "files": {
+        "manifest.json": "afe3ea9e495de4a43d7ae838de925f8e99daf157a46fb60a5fbe18c000be5e4e",
+        "economy-diagnostics.json": "cb359d752f37f4ff23ff23823cff0db37b2d76a2b74d0da79ff4208accabcbb8",
+        "events.jsonl": "7b036c6d8ef59ee5d75edc68933f34e587059211076f729560570da016e96a77",
+        "ledger.jsonl": "e3ada2f41e17d7f5dc35bcc30f1493d8e2d1de4b83a82c2d44b8deb5718d5ef7",
+        "commands.jsonl": "f999b340a110f54bbf5836c22ecb5c62577dce7a75e4215bfea9e10a9213656e",
+        "summary.json": "4521836b9e68e4bc8e22a26a8b7c3a728e2fa8742ec8a75a2d9379b5638732fd"
+      }
+    },
+    {
+      "series": "buffer",
+      "case": "E-42-6000-fast",
+      "commit": "33dbda80+buffer-test",
+      "origin": null,
+      "source": null,
+      "dotnet": "10.0.12",
+      "map": "long_tract_v3",
+      "profile": "real-economy-v1-15-supply",
+      "profileSha256": "75bd16062a73595ed4f34736e7aadf0570af41cfdfa7ac749d7e9824b6d35dda",
+      "configHash": "40316b9d3e1319309e2ed480243fbaddeb33ef00d8ce6bf7c1d75828160bdd84",
+      "dlls": {
+        "Agents.Algorithmic.dll": "5fa7fdc4f17d6e7175e078d66b5e1f90fd46367012f2a971fa1a836b4940736a",
+        "Agents.Llm.dll": "b50fce547fd54537362416213218dec2c430e9b353f1a5d7257f5e0a00cbc08c",
+        "Research.Runner.dll": "40bd50b58fd6be03b8655c48d570622d67737c36ba4b4228a34c8298cd209f14",
+        "Simulation.Core.dll": "03ce7de2365215228d2f8d33ea342e78da2f4cd4c9cab172c17a60f8c6685e79",
+        "Simulation.Hosting.dll": "fbef830a07d4cd9fc4c1bc13a15ee42173c1fbb9f8ed6168cc356b4eb826c324"
+      },
+      "stateHash": "9a21f25d0f79b02075d813dea8bdabc1ebb4df6717c983dcf5da3222a620f4fc",
+      "controllerStateHash": "4f693bf7fadc47ce41428634fa1d5853758a83888d1fbf430117e2deea4aaf08",
+      "game": {
+        "seed": 42,
+        "npcCount": 9,
+        "difficulty": "Medium",
+        "specializationMode": "economic",
+        "commerceVersion": 1,
+        "specializationRoster": [
+          {
+            "actorId": 1,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 2,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 3,
+            "industryId": "metallurgy"
+          },
+          {
+            "actorId": 4,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 5,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 6,
+            "industryId": "chemical"
+          },
+          {
+            "actorId": 7,
+            "industryId": "food"
+          },
+          {
+            "actorId": 8,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 9,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 10,
+            "industryId": "food"
+          }
+        ],
+        "movementSpeedMultiplier": 1
+      },
+      "controllers": {
+        "version": 1,
+        "humanActorId": 1,
+        "finalTick": 1200,
+        "npcs": [
+          {
+            "actorId": 2,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 3,
+            "preferredInput": "grain",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 4,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          }
+        ],
+        "generations": {
+          "1": "V9E",
+          "2": "V9E",
+          "3": "V9E",
+          "4": "V9E",
+          "5": "V9E",
+          "6": "V9E",
+          "7": "V9E",
+          "8": "V9E",
+          "9": "V9E",
+          "10": "V9E"
+        },
+        "marketStyles": {
+          "1": "standard",
+          "2": "standard",
+          "3": "standard",
+          "4": "standard",
+          "5": "standard",
+          "6": "standard",
+          "7": "standard",
+          "8": "standard",
+          "9": "standard",
+          "10": "standard"
+        },
+        "commerce": {
+          "direct": true,
+          "preorders": true
+        }
+      },
+      "files": {
+        "manifest.json": "910b5bb09aef720d5ce65e387caee132b30b93211c834de11d36ec071c2ef672",
+        "economy-diagnostics.json": "38beabc55c73bab35e4ae4def2c952e50bce3263fb7c74217f2b787cc9c4305c",
+        "events.jsonl": "8268cf4f74a0364a2aa3df81e13d4d78da26656d62178082b32facc1c5a28bf4",
+        "ledger.jsonl": "8a7526d2ed4205714d18ca4b30cb9ba3a9fed303ad8c1e9c09cd81c92c66e27d",
+        "commands.jsonl": "04809414bfc302f44c04c901ac6b4cf5fae4ab2997290e2fac10ce19e5afda83",
+        "summary.json": "ac92e2e9675bf3d290d80662e34ee3c8a784b66c16eaa42c311cb76bb829e201"
+      }
+    },
+    {
+      "series": "guard",
+      "case": "E-100-6000-fast",
+      "commit": "33dbda80+stock-test",
+      "origin": null,
+      "source": null,
+      "dotnet": "10.0.12",
+      "map": "long_tract_v3",
+      "profile": "real-economy-v1-15-supply",
+      "profileSha256": "75bd16062a73595ed4f34736e7aadf0570af41cfdfa7ac749d7e9824b6d35dda",
+      "configHash": "5d5d79ad4362706f671b90b862465c8ad1a3533bce1389a59c95b61219795f23",
+      "dlls": {
+        "Agents.Algorithmic.dll": "76394398fda43ccda24e240361cc7f613ee7dff6f28cebe468aea3f993d698fc",
+        "Agents.Llm.dll": "9d0b4e0b01dbbc650df0fcdf87113a63562c73ecd08b83f131b4628dc42cdbfb",
+        "Research.Runner.dll": "74feeddff4ef4e3828538bd0d88f1a409c9198cd53804560d54ca8c78656de05",
+        "Simulation.Core.dll": "a07eb252dd80dde219d4d81d3342da3b7d0db1e9495f8ef7ea9d9ac27d2654a3",
+        "Simulation.Hosting.dll": "930f90d1bac73b19456f3bfcc5bc8418cd3f1ceec4a8ce92eba285f868160fd6"
+      },
+      "stateHash": "d5975c1708ad4133b051a40532c44b60907d6491ab63458cb45e8d425bd0661d",
+      "controllerStateHash": "a7b6db9a662f767c0db434cdc70d787d1a8267d48bb5e85ce85a3ea6b7b9675f",
+      "game": {
+        "seed": 100,
+        "npcCount": 9,
+        "difficulty": "Medium",
+        "specializationMode": "economic",
+        "commerceVersion": 1,
+        "specializationRoster": [
+          {
+            "actorId": 1,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 2,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 3,
+            "industryId": "metallurgy"
+          },
+          {
+            "actorId": 4,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 5,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 6,
+            "industryId": "chemical"
+          },
+          {
+            "actorId": 7,
+            "industryId": "food"
+          },
+          {
+            "actorId": 8,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 9,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 10,
+            "industryId": "food"
+          }
+        ],
+        "movementSpeedMultiplier": 1
+      },
+      "controllers": {
+        "version": 1,
+        "humanActorId": 1,
+        "finalTick": 1200,
+        "npcs": [
+          {
+            "actorId": 2,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 3,
+            "preferredInput": "grain",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 4,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          }
+        ],
+        "generations": {
+          "1": "V9E",
+          "2": "V9E",
+          "3": "V9E",
+          "4": "V9E",
+          "5": "V9E",
+          "6": "V9E",
+          "7": "V9E",
+          "8": "V9E",
+          "9": "V9E",
+          "10": "V9E"
+        },
+        "marketStyles": {
+          "1": "standard",
+          "2": "standard",
+          "3": "standard",
+          "4": "standard",
+          "5": "standard",
+          "6": "standard",
+          "7": "standard",
+          "8": "standard",
+          "9": "standard",
+          "10": "standard"
+        },
+        "commerce": {
+          "direct": true,
+          "preorders": true
+        }
+      },
+      "files": {
+        "manifest.json": "f617d1e2aa60db286f16fd57a07a34a17086ff35aafa86321bc6d9dd8b2e6d56",
+        "economy-diagnostics.json": "d03af786b876ded9f9d0ca19691a569bd55c1e258fdb4b0251a558e0f04f5ca3",
+        "events.jsonl": "d170cb0a1d18eefc012fab494e395e95ecb96206ccea92eb0fcc5a63904ab703",
+        "ledger.jsonl": "e4afd365f74fd9040eedb7c1caa9ffc96bbccd700c8cb662666567084dd801d2",
+        "commands.jsonl": "b7cd02353c32a45f954b3be4ce677b4194b2f33d76c5b446ff9c81abbeb5c99f",
+        "summary.json": "e5914faedc61d4aa0c289e8a299ba82d02ee17d62dc9afcf77c6402b652ff085"
+      }
+    },
+    {
+      "series": "buffer",
+      "case": "E-100-6000-fast",
+      "commit": "33dbda80+buffer-test",
+      "origin": null,
+      "source": null,
+      "dotnet": "10.0.12",
+      "map": "long_tract_v3",
+      "profile": "real-economy-v1-15-supply",
+      "profileSha256": "75bd16062a73595ed4f34736e7aadf0570af41cfdfa7ac749d7e9824b6d35dda",
+      "configHash": "5d5d79ad4362706f671b90b862465c8ad1a3533bce1389a59c95b61219795f23",
+      "dlls": {
+        "Agents.Algorithmic.dll": "5fa7fdc4f17d6e7175e078d66b5e1f90fd46367012f2a971fa1a836b4940736a",
+        "Agents.Llm.dll": "b50fce547fd54537362416213218dec2c430e9b353f1a5d7257f5e0a00cbc08c",
+        "Research.Runner.dll": "40bd50b58fd6be03b8655c48d570622d67737c36ba4b4228a34c8298cd209f14",
+        "Simulation.Core.dll": "03ce7de2365215228d2f8d33ea342e78da2f4cd4c9cab172c17a60f8c6685e79",
+        "Simulation.Hosting.dll": "fbef830a07d4cd9fc4c1bc13a15ee42173c1fbb9f8ed6168cc356b4eb826c324"
+      },
+      "stateHash": "1b9e2433b3f2133aa6b0db3fe89388259d292566b1fd9c1c0594060cde0cf1b7",
+      "controllerStateHash": "35dd51d3b2135bf200769bbf5171a44dd37cebfe2cf48d4643cd9e5be9b5f9e6",
+      "game": {
+        "seed": 100,
+        "npcCount": 9,
+        "difficulty": "Medium",
+        "specializationMode": "economic",
+        "commerceVersion": 1,
+        "specializationRoster": [
+          {
+            "actorId": 1,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 2,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 3,
+            "industryId": "metallurgy"
+          },
+          {
+            "actorId": 4,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 5,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 6,
+            "industryId": "chemical"
+          },
+          {
+            "actorId": 7,
+            "industryId": "food"
+          },
+          {
+            "actorId": 8,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 9,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 10,
+            "industryId": "food"
+          }
+        ],
+        "movementSpeedMultiplier": 1
+      },
+      "controllers": {
+        "version": 1,
+        "humanActorId": 1,
+        "finalTick": 1200,
+        "npcs": [
+          {
+            "actorId": 2,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 3,
+            "preferredInput": "grain",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 4,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          }
+        ],
+        "generations": {
+          "1": "V9E",
+          "2": "V9E",
+          "3": "V9E",
+          "4": "V9E",
+          "5": "V9E",
+          "6": "V9E",
+          "7": "V9E",
+          "8": "V9E",
+          "9": "V9E",
+          "10": "V9E"
+        },
+        "marketStyles": {
+          "1": "standard",
+          "2": "standard",
+          "3": "standard",
+          "4": "standard",
+          "5": "standard",
+          "6": "standard",
+          "7": "standard",
+          "8": "standard",
+          "9": "standard",
+          "10": "standard"
+        },
+        "commerce": {
+          "direct": true,
+          "preorders": true
+        }
+      },
+      "files": {
+        "manifest.json": "85e17f01a3bacedbebc6ebcaeab40b6300d21441cab6da517d820f12e6e0e23b",
+        "economy-diagnostics.json": "fdc33815cda0a845b559e8e1fd41ba6378dc62a9ae9e75648eb903f42859f563",
+        "events.jsonl": "9980e85aeeec22df14ebc4b7c469c2d0a0280f93f2958e8ec1a3f0adad3d4fa0",
+        "ledger.jsonl": "b926d5b8d17a47baf455db43e6fd52b74eb00d574742d8cff1013d4fb082ba86",
+        "commands.jsonl": "a25d5f086a11256b249007f4da23763515bd387970e1ea137988099ac471d332",
+        "summary.json": "f800f6939db56d5e5612fe15b4c150ec44cf862504978815a8be359b1a07b827"
+      }
+    },
+    {
+      "series": "guard",
+      "case": "E-101-6000-fast",
+      "commit": "33dbda80+stock-test",
+      "origin": null,
+      "source": null,
+      "dotnet": "10.0.12",
+      "map": "long_tract_v3",
+      "profile": "real-economy-v1-15-supply",
+      "profileSha256": "75bd16062a73595ed4f34736e7aadf0570af41cfdfa7ac749d7e9824b6d35dda",
+      "configHash": "19d3eae84af6fa4de006c41847b1f593d8ccfe04e43a8f11f6be4e38b003ed72",
+      "dlls": {
+        "Agents.Algorithmic.dll": "76394398fda43ccda24e240361cc7f613ee7dff6f28cebe468aea3f993d698fc",
+        "Agents.Llm.dll": "9d0b4e0b01dbbc650df0fcdf87113a63562c73ecd08b83f131b4628dc42cdbfb",
+        "Research.Runner.dll": "74feeddff4ef4e3828538bd0d88f1a409c9198cd53804560d54ca8c78656de05",
+        "Simulation.Core.dll": "a07eb252dd80dde219d4d81d3342da3b7d0db1e9495f8ef7ea9d9ac27d2654a3",
+        "Simulation.Hosting.dll": "930f90d1bac73b19456f3bfcc5bc8418cd3f1ceec4a8ce92eba285f868160fd6"
+      },
+      "stateHash": "ac0c80dff7b661e7705e09c4739e733a818fbf8ad6a3f8ef2022dffa235b63b1",
+      "controllerStateHash": "3c0b1cf7cb6d9639ea6926f310569a394818be71cf130af22d03a54cc84deca2",
+      "game": {
+        "seed": 101,
+        "npcCount": 9,
+        "difficulty": "Medium",
+        "specializationMode": "economic",
+        "commerceVersion": 1,
+        "specializationRoster": [
+          {
+            "actorId": 1,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 2,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 3,
+            "industryId": "metallurgy"
+          },
+          {
+            "actorId": 4,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 5,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 6,
+            "industryId": "chemical"
+          },
+          {
+            "actorId": 7,
+            "industryId": "food"
+          },
+          {
+            "actorId": 8,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 9,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 10,
+            "industryId": "food"
+          }
+        ],
+        "movementSpeedMultiplier": 1
+      },
+      "controllers": {
+        "version": 1,
+        "humanActorId": 1,
+        "finalTick": 1200,
+        "npcs": [
+          {
+            "actorId": 2,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 3,
+            "preferredInput": "grain",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 4,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          }
+        ],
+        "generations": {
+          "1": "V9E",
+          "2": "V9E",
+          "3": "V9E",
+          "4": "V9E",
+          "5": "V9E",
+          "6": "V9E",
+          "7": "V9E",
+          "8": "V9E",
+          "9": "V9E",
+          "10": "V9E"
+        },
+        "marketStyles": {
+          "1": "standard",
+          "2": "standard",
+          "3": "standard",
+          "4": "standard",
+          "5": "standard",
+          "6": "standard",
+          "7": "standard",
+          "8": "standard",
+          "9": "standard",
+          "10": "standard"
+        },
+        "commerce": {
+          "direct": true,
+          "preorders": true
+        }
+      },
+      "files": {
+        "manifest.json": "f4bcb88483db737b6108b7d1f1fb1702f1511b96947c1d9baecf75bd580ea61f",
+        "economy-diagnostics.json": "8c14a4e983c769ee1b7acb80001d2a4dff6454a84a42e2204612e1cb81f80ee9",
+        "events.jsonl": "d0f281d327570fc27ff348f2df81dba29908e1847aeba8d70e8286e17151d73d",
+        "ledger.jsonl": "7db0523376e4dd3eb7265c3669d25a0708e9ba8ec4c42b93000e0eb28f32d4b1",
+        "commands.jsonl": "6f094856ed666933048866c2c68c6c95afa77509869703893dffd428d3d1e186",
+        "summary.json": "ec113ec9e97688c5ad4920d56e999be5b860a6fa685693291ff38007bf56d031"
+      }
+    },
+    {
+      "series": "buffer",
+      "case": "E-101-6000-fast",
+      "commit": "33dbda80+buffer-test",
+      "origin": null,
+      "source": null,
+      "dotnet": "10.0.12",
+      "map": "long_tract_v3",
+      "profile": "real-economy-v1-15-supply",
+      "profileSha256": "75bd16062a73595ed4f34736e7aadf0570af41cfdfa7ac749d7e9824b6d35dda",
+      "configHash": "19d3eae84af6fa4de006c41847b1f593d8ccfe04e43a8f11f6be4e38b003ed72",
+      "dlls": {
+        "Agents.Algorithmic.dll": "5fa7fdc4f17d6e7175e078d66b5e1f90fd46367012f2a971fa1a836b4940736a",
+        "Agents.Llm.dll": "b50fce547fd54537362416213218dec2c430e9b353f1a5d7257f5e0a00cbc08c",
+        "Research.Runner.dll": "40bd50b58fd6be03b8655c48d570622d67737c36ba4b4228a34c8298cd209f14",
+        "Simulation.Core.dll": "03ce7de2365215228d2f8d33ea342e78da2f4cd4c9cab172c17a60f8c6685e79",
+        "Simulation.Hosting.dll": "fbef830a07d4cd9fc4c1bc13a15ee42173c1fbb9f8ed6168cc356b4eb826c324"
+      },
+      "stateHash": "451fc4091d4a24f1550da304553d2fa2e70cbcd9a1683a95f409174aae9565a8",
+      "controllerStateHash": "bdc82c2c980c0b00ac1ac77d396d0a0f9b5f9308abd5853a7bb64a8d2d9591d5",
+      "game": {
+        "seed": 101,
+        "npcCount": 9,
+        "difficulty": "Medium",
+        "specializationMode": "economic",
+        "commerceVersion": 1,
+        "specializationRoster": [
+          {
+            "actorId": 1,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 2,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 3,
+            "industryId": "metallurgy"
+          },
+          {
+            "actorId": 4,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 5,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 6,
+            "industryId": "chemical"
+          },
+          {
+            "actorId": 7,
+            "industryId": "food"
+          },
+          {
+            "actorId": 8,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 9,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 10,
+            "industryId": "food"
+          }
+        ],
+        "movementSpeedMultiplier": 1
+      },
+      "controllers": {
+        "version": 1,
+        "humanActorId": 1,
+        "finalTick": 1200,
+        "npcs": [
+          {
+            "actorId": 2,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 3,
+            "preferredInput": "grain",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 4,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          }
+        ],
+        "generations": {
+          "1": "V9E",
+          "2": "V9E",
+          "3": "V9E",
+          "4": "V9E",
+          "5": "V9E",
+          "6": "V9E",
+          "7": "V9E",
+          "8": "V9E",
+          "9": "V9E",
+          "10": "V9E"
+        },
+        "marketStyles": {
+          "1": "standard",
+          "2": "standard",
+          "3": "standard",
+          "4": "standard",
+          "5": "standard",
+          "6": "standard",
+          "7": "standard",
+          "8": "standard",
+          "9": "standard",
+          "10": "standard"
+        },
+        "commerce": {
+          "direct": true,
+          "preorders": true
+        }
+      },
+      "files": {
+        "manifest.json": "523b16c8108fb0c6126286b2456adfce43128d6dc3fbf58e2539ae31cf3ec5b7",
+        "economy-diagnostics.json": "56b4ad7b3b9da4eefa3ac209f5468477769dc7b123fbdc6a1d2c8f40ccfacb13",
+        "events.jsonl": "c66e1f25092757cf0da4bd484d8b6cf154c5c4580e07150c77388926148d538b",
+        "ledger.jsonl": "14d8e7e350eaa5685b412a490084eab79d71a2f49d1e23560b2018046b6911ba",
+        "commands.jsonl": "b919bf79c2135c92ee855389147a0bfb6d5dffb4176618e9df28760276c3b84b",
+        "summary.json": "b34a083d4e9c566694568218983b3c63d41450626a0fd76ff47508f1754fbea6"
+      }
+    },
+    {
+      "series": "buffer",
+      "case": "E-137-6000-fast",
+      "commit": "33dbda80+buffer-test",
+      "origin": null,
+      "source": null,
+      "dotnet": "10.0.12",
+      "map": "long_tract_v3",
+      "profile": "real-economy-v1-15-supply",
+      "profileSha256": "75bd16062a73595ed4f34736e7aadf0570af41cfdfa7ac749d7e9824b6d35dda",
+      "configHash": "289a2ce0bf59a2deba99ce409bbd1b71013c71546cce1e9ec1f3d63f2a3f5349",
+      "dlls": {
+        "Agents.Algorithmic.dll": "5fa7fdc4f17d6e7175e078d66b5e1f90fd46367012f2a971fa1a836b4940736a",
+        "Agents.Llm.dll": "b50fce547fd54537362416213218dec2c430e9b353f1a5d7257f5e0a00cbc08c",
+        "Research.Runner.dll": "40bd50b58fd6be03b8655c48d570622d67737c36ba4b4228a34c8298cd209f14",
+        "Simulation.Core.dll": "03ce7de2365215228d2f8d33ea342e78da2f4cd4c9cab172c17a60f8c6685e79",
+        "Simulation.Hosting.dll": "fbef830a07d4cd9fc4c1bc13a15ee42173c1fbb9f8ed6168cc356b4eb826c324"
+      },
+      "stateHash": "2697efd3b59c190a651727665b30c923da151271906616ee47f2a58459cd8a81",
+      "controllerStateHash": "d15989330390dd20619ed939da8f634550139f1203589aed5df24567e09132e0",
+      "game": {
+        "seed": 137,
+        "npcCount": 9,
+        "difficulty": "Medium",
+        "specializationMode": "economic",
+        "commerceVersion": 1,
+        "specializationRoster": [
+          {
+            "actorId": 1,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 2,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 3,
+            "industryId": "metallurgy"
+          },
+          {
+            "actorId": 4,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 5,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 6,
+            "industryId": "chemical"
+          },
+          {
+            "actorId": 7,
+            "industryId": "food"
+          },
+          {
+            "actorId": 8,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 9,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 10,
+            "industryId": "food"
+          }
+        ],
+        "movementSpeedMultiplier": 1
+      },
+      "controllers": {
+        "version": 1,
+        "humanActorId": 1,
+        "finalTick": 1200,
+        "npcs": [
+          {
+            "actorId": 2,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 3,
+            "preferredInput": "grain",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 4,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          }
+        ],
+        "generations": {
+          "1": "V9E",
+          "2": "V9E",
+          "3": "V9E",
+          "4": "V9E",
+          "5": "V9E",
+          "6": "V9E",
+          "7": "V9E",
+          "8": "V9E",
+          "9": "V9E",
+          "10": "V9E"
+        },
+        "marketStyles": {
+          "1": "standard",
+          "2": "standard",
+          "3": "standard",
+          "4": "standard",
+          "5": "standard",
+          "6": "standard",
+          "7": "standard",
+          "8": "standard",
+          "9": "standard",
+          "10": "standard"
+        },
+        "commerce": {
+          "direct": true,
+          "preorders": true
+        }
+      },
+      "files": {
+        "manifest.json": "1723cedbeaf585bf3bf07162275429e3a329688d1ee55cc659b6dab44ba360bf",
+        "economy-diagnostics.json": "3dcf0c1770a0984abad86e5442ed34c2d314b83a35a4feb974c62b2d42d83cd0",
+        "events.jsonl": "95a6820a5ed32049a1d1798aa6d7534c3696f52f5eec410c6fa4cbe9fa3377db",
+        "ledger.jsonl": "4063b48c050b95d5b3cb3aad3dba38b2026d41845242327c1cade3aef7897fc7",
+        "commands.jsonl": "2e2bcc2ae0b9cbe65ab3eaea23053eda7a649df6ad03d84d3eaa58ffc12f0e6e",
+        "summary.json": "47c022948b8fc23118c811eacbdc05fb89194bd476372c38619c0712e967e3f1"
+      }
+    },
+    {
+      "series": "buffer",
+      "case": "E-211-6000-fast",
+      "commit": "33dbda80+buffer-test",
+      "origin": null,
+      "source": null,
+      "dotnet": "10.0.12",
+      "map": "long_tract_v3",
+      "profile": "real-economy-v1-15-supply",
+      "profileSha256": "75bd16062a73595ed4f34736e7aadf0570af41cfdfa7ac749d7e9824b6d35dda",
+      "configHash": "c1a5b08fb18e829855b6eed7dec78e34f4b559f39bd4e63a5124f1fa9b051cfb",
+      "dlls": {
+        "Agents.Algorithmic.dll": "5fa7fdc4f17d6e7175e078d66b5e1f90fd46367012f2a971fa1a836b4940736a",
+        "Agents.Llm.dll": "b50fce547fd54537362416213218dec2c430e9b353f1a5d7257f5e0a00cbc08c",
+        "Research.Runner.dll": "40bd50b58fd6be03b8655c48d570622d67737c36ba4b4228a34c8298cd209f14",
+        "Simulation.Core.dll": "03ce7de2365215228d2f8d33ea342e78da2f4cd4c9cab172c17a60f8c6685e79",
+        "Simulation.Hosting.dll": "fbef830a07d4cd9fc4c1bc13a15ee42173c1fbb9f8ed6168cc356b4eb826c324"
+      },
+      "stateHash": "12c82fe465d29c4af7afc0a73997b610b1d6041ddf66c9f77382307a6cd0b27a",
+      "controllerStateHash": "921d922af0fd5a81a4a909bf00dee647dd72351d80936ccd5f1570c4c2765c91",
+      "game": {
+        "seed": 211,
+        "npcCount": 9,
+        "difficulty": "Medium",
+        "specializationMode": "economic",
+        "commerceVersion": 1,
+        "specializationRoster": [
+          {
+            "actorId": 1,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 2,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 3,
+            "industryId": "metallurgy"
+          },
+          {
+            "actorId": 4,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 5,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 6,
+            "industryId": "chemical"
+          },
+          {
+            "actorId": 7,
+            "industryId": "food"
+          },
+          {
+            "actorId": 8,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 9,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 10,
+            "industryId": "food"
+          }
+        ],
+        "movementSpeedMultiplier": 1
+      },
+      "controllers": {
+        "version": 1,
+        "humanActorId": 1,
+        "finalTick": 1200,
+        "npcs": [
+          {
+            "actorId": 2,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 3,
+            "preferredInput": "grain",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 4,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          }
+        ],
+        "generations": {
+          "1": "V9E",
+          "2": "V9E",
+          "3": "V9E",
+          "4": "V9E",
+          "5": "V9E",
+          "6": "V9E",
+          "7": "V9E",
+          "8": "V9E",
+          "9": "V9E",
+          "10": "V9E"
+        },
+        "marketStyles": {
+          "1": "standard",
+          "2": "standard",
+          "3": "standard",
+          "4": "standard",
+          "5": "standard",
+          "6": "standard",
+          "7": "standard",
+          "8": "standard",
+          "9": "standard",
+          "10": "standard"
+        },
+        "commerce": {
+          "direct": true,
+          "preorders": true
+        }
+      },
+      "files": {
+        "manifest.json": "563ccb0ae94046fa40c9645c083a16819a651d59d59d77e95d53043eac38e14d",
+        "economy-diagnostics.json": "2a050cd67af10103ad0be1944fbec6573b6eb9764d217746e3035f4a59b2f705",
+        "events.jsonl": "bc1141b9989395fdd31199bb31272ed857e3ffec426ab7a394f2fc81ba56f611",
+        "ledger.jsonl": "b314189aa49025e6eaa73a22658e668936c6967d599f70268e9081b7f6d0f995",
+        "commands.jsonl": "ed3ec3daa1eff369fd002e9cfc729083375f03ccd466540f0f2c2882da4d591b",
+        "summary.json": "b25dbe7dce09f88bc67327a39892e16c2a0ca7ff59dc8bd72283781d3cde7345"
+      }
+    },
+    {
+      "series": "guard",
+      "case": "P-42-6000-fast",
+      "commit": "33dbda80+stock-test",
+      "origin": null,
+      "source": null,
+      "dotnet": "10.0.12",
+      "map": "long_tract_v3",
+      "profile": "real-economy-v1-15-supply",
+      "profileSha256": "75bd16062a73595ed4f34736e7aadf0570af41cfdfa7ac749d7e9824b6d35dda",
+      "configHash": "5b579c215e19a5b2906c3f1182d8c28d31c18973adc70dcaffac14f3e0682ee4",
+      "dlls": {
+        "Agents.Algorithmic.dll": "76394398fda43ccda24e240361cc7f613ee7dff6f28cebe468aea3f993d698fc",
+        "Agents.Llm.dll": "9d0b4e0b01dbbc650df0fcdf87113a63562c73ecd08b83f131b4628dc42cdbfb",
+        "Research.Runner.dll": "74feeddff4ef4e3828538bd0d88f1a409c9198cd53804560d54ca8c78656de05",
+        "Simulation.Core.dll": "a07eb252dd80dde219d4d81d3342da3b7d0db1e9495f8ef7ea9d9ac27d2654a3",
+        "Simulation.Hosting.dll": "930f90d1bac73b19456f3bfcc5bc8418cd3f1ceec4a8ce92eba285f868160fd6"
+      },
+      "stateHash": "ad85df893c4dbed24f0541be344203d1cdfcef73479dc9b6019df86e8a4134eb",
+      "controllerStateHash": "0915279f591cfd3bce06f4e2ff73c31031ff19f759475663c26e5e04762ef418",
+      "game": {
+        "seed": 42,
+        "npcCount": 9,
+        "difficulty": "Medium",
+        "specializationMode": "economic",
+        "commerceVersion": 1,
+        "specializationRoster": [
+          {
+            "actorId": 1,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 2,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 3,
+            "industryId": "metallurgy"
+          },
+          {
+            "actorId": 4,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 5,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 6,
+            "industryId": "chemical"
+          },
+          {
+            "actorId": 7,
+            "industryId": "food"
+          },
+          {
+            "actorId": 8,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 9,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 10,
+            "industryId": "food"
+          }
+        ],
+        "movementSpeedMultiplier": 1,
+        "preparedSupply": true
+      },
+      "controllers": {
+        "version": 1,
+        "humanActorId": 1,
+        "finalTick": 1200,
+        "npcs": [
+          {
+            "actorId": 2,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 3,
+            "preferredInput": "grain",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 4,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          }
+        ],
+        "generations": {
+          "1": "V9E",
+          "2": "V9E",
+          "3": "V9E",
+          "4": "V9E",
+          "5": "V9E",
+          "6": "V9E",
+          "7": "V9E",
+          "8": "V9E",
+          "9": "V9E",
+          "10": "V9E"
+        },
+        "marketStyles": {
+          "1": "standard",
+          "2": "standard",
+          "3": "standard",
+          "4": "standard",
+          "5": "standard",
+          "6": "standard",
+          "7": "standard",
+          "8": "standard",
+          "9": "standard",
+          "10": "standard"
+        },
+        "commerce": {
+          "direct": true,
+          "preorders": true
+        }
+      },
+      "files": {
+        "manifest.json": "a19aa77f542d0900e5cb2e0c321c17cda0565fba774b86b7c2e394780ccaba48",
+        "economy-diagnostics.json": "d6142b63a5070bd238d11aa204df2f221899c2326cc90d2303fb0a9207671a14",
+        "events.jsonl": "a29007fd997d772c097cce69f0e8912dbce9096e5558c703e9d5e7902a5d6f7c",
+        "ledger.jsonl": "6956e6ec8d57465b9a720752c19b1ac1b18420983ad87cec11f763c21e869bcc",
+        "commands.jsonl": "4d975ee68be5c566af26830146dd53c317f7cc4bbfa8840098da09adec7cf4c8",
+        "summary.json": "6383947aee07e8f3f7c4fe4d4556a996bf078117941cf2c5e71af069c798626f"
+      }
+    },
+    {
+      "series": "buffer",
+      "case": "P-42-6000-fast",
+      "commit": "33dbda80+buffer-test",
+      "origin": null,
+      "source": null,
+      "dotnet": "10.0.12",
+      "map": "long_tract_v3",
+      "profile": "real-economy-v1-15-supply",
+      "profileSha256": "75bd16062a73595ed4f34736e7aadf0570af41cfdfa7ac749d7e9824b6d35dda",
+      "configHash": "5b579c215e19a5b2906c3f1182d8c28d31c18973adc70dcaffac14f3e0682ee4",
+      "dlls": {
+        "Agents.Algorithmic.dll": "5fa7fdc4f17d6e7175e078d66b5e1f90fd46367012f2a971fa1a836b4940736a",
+        "Agents.Llm.dll": "b50fce547fd54537362416213218dec2c430e9b353f1a5d7257f5e0a00cbc08c",
+        "Research.Runner.dll": "40bd50b58fd6be03b8655c48d570622d67737c36ba4b4228a34c8298cd209f14",
+        "Simulation.Core.dll": "03ce7de2365215228d2f8d33ea342e78da2f4cd4c9cab172c17a60f8c6685e79",
+        "Simulation.Hosting.dll": "fbef830a07d4cd9fc4c1bc13a15ee42173c1fbb9f8ed6168cc356b4eb826c324"
+      },
+      "stateHash": "dd420c2162b37e3aebbf0ae30a4e64a773bfde6d66e06fb45e10d81f698e36a5",
+      "controllerStateHash": "74b0cf6919ea14ac7204220e7efb56e9f9bacd05db26cca391aca94018e6aaf2",
+      "game": {
+        "seed": 42,
+        "npcCount": 9,
+        "difficulty": "Medium",
+        "specializationMode": "economic",
+        "commerceVersion": 1,
+        "specializationRoster": [
+          {
+            "actorId": 1,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 2,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 3,
+            "industryId": "metallurgy"
+          },
+          {
+            "actorId": 4,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 5,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 6,
+            "industryId": "chemical"
+          },
+          {
+            "actorId": 7,
+            "industryId": "food"
+          },
+          {
+            "actorId": 8,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 9,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 10,
+            "industryId": "food"
+          }
+        ],
+        "movementSpeedMultiplier": 1,
+        "preparedSupply": true
+      },
+      "controllers": {
+        "version": 1,
+        "humanActorId": 1,
+        "finalTick": 1200,
+        "npcs": [
+          {
+            "actorId": 2,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 3,
+            "preferredInput": "grain",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 4,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          }
+        ],
+        "generations": {
+          "1": "V9E",
+          "2": "V9E",
+          "3": "V9E",
+          "4": "V9E",
+          "5": "V9E",
+          "6": "V9E",
+          "7": "V9E",
+          "8": "V9E",
+          "9": "V9E",
+          "10": "V9E"
+        },
+        "marketStyles": {
+          "1": "standard",
+          "2": "standard",
+          "3": "standard",
+          "4": "standard",
+          "5": "standard",
+          "6": "standard",
+          "7": "standard",
+          "8": "standard",
+          "9": "standard",
+          "10": "standard"
+        },
+        "commerce": {
+          "direct": true,
+          "preorders": true
+        }
+      },
+      "files": {
+        "manifest.json": "e49233e96dad28046f36cf19cd2ae8b33e60099955b719968a8b3db4dd69537b",
+        "economy-diagnostics.json": "1fff25a45c019493dcd96fc7c93f433535f6658d3f7c5706a29470e1500d2528",
+        "events.jsonl": "3eecd0d52fde163c6538ce07e1fe7cc54c886d1ada8de2d0230af0633601ca4c",
+        "ledger.jsonl": "fbad01d4f54ead4812378d05b45ec7f91c1f475b76f2e97b640dec8b55644f03",
+        "commands.jsonl": "5c42973e368f8d542d119f7c1a03b76eb9c087b4fb67d2513782a738a55f4f23",
+        "summary.json": "d1540f15c06b6bb4809bd6e1930bfa611161fe2863bcb5f64e06c42957ad1f50"
+      }
+    },
+    {
+      "series": "guard",
+      "case": "P-100-6000-fast",
+      "commit": "33dbda80+stock-test",
+      "origin": null,
+      "source": null,
+      "dotnet": "10.0.12",
+      "map": "long_tract_v3",
+      "profile": "real-economy-v1-15-supply",
+      "profileSha256": "75bd16062a73595ed4f34736e7aadf0570af41cfdfa7ac749d7e9824b6d35dda",
+      "configHash": "e1becc1561432ceeeb4b529557ae6528ffc9f1a3f8e9b6ea6508e58b76797ab6",
+      "dlls": {
+        "Agents.Algorithmic.dll": "76394398fda43ccda24e240361cc7f613ee7dff6f28cebe468aea3f993d698fc",
+        "Agents.Llm.dll": "9d0b4e0b01dbbc650df0fcdf87113a63562c73ecd08b83f131b4628dc42cdbfb",
+        "Research.Runner.dll": "74feeddff4ef4e3828538bd0d88f1a409c9198cd53804560d54ca8c78656de05",
+        "Simulation.Core.dll": "a07eb252dd80dde219d4d81d3342da3b7d0db1e9495f8ef7ea9d9ac27d2654a3",
+        "Simulation.Hosting.dll": "930f90d1bac73b19456f3bfcc5bc8418cd3f1ceec4a8ce92eba285f868160fd6"
+      },
+      "stateHash": "e32c38cedcbb856bc6f3169b8c685e64068bd1b22029aea17eb914496dfa9b20",
+      "controllerStateHash": "9f50afaa46016c756c1effcd27af492c359d46824ebc7edd05cbed5e1f214345",
+      "game": {
+        "seed": 100,
+        "npcCount": 9,
+        "difficulty": "Medium",
+        "specializationMode": "economic",
+        "commerceVersion": 1,
+        "specializationRoster": [
+          {
+            "actorId": 1,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 2,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 3,
+            "industryId": "metallurgy"
+          },
+          {
+            "actorId": 4,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 5,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 6,
+            "industryId": "chemical"
+          },
+          {
+            "actorId": 7,
+            "industryId": "food"
+          },
+          {
+            "actorId": 8,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 9,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 10,
+            "industryId": "food"
+          }
+        ],
+        "movementSpeedMultiplier": 1,
+        "preparedSupply": true
+      },
+      "controllers": {
+        "version": 1,
+        "humanActorId": 1,
+        "finalTick": 1200,
+        "npcs": [
+          {
+            "actorId": 2,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 3,
+            "preferredInput": "grain",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 4,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          }
+        ],
+        "generations": {
+          "1": "V9E",
+          "2": "V9E",
+          "3": "V9E",
+          "4": "V9E",
+          "5": "V9E",
+          "6": "V9E",
+          "7": "V9E",
+          "8": "V9E",
+          "9": "V9E",
+          "10": "V9E"
+        },
+        "marketStyles": {
+          "1": "standard",
+          "2": "standard",
+          "3": "standard",
+          "4": "standard",
+          "5": "standard",
+          "6": "standard",
+          "7": "standard",
+          "8": "standard",
+          "9": "standard",
+          "10": "standard"
+        },
+        "commerce": {
+          "direct": true,
+          "preorders": true
+        }
+      },
+      "files": {
+        "manifest.json": "f85881976ad24f9c45cfbee693afb318f8be029d2e704ae249ec4e735aecfbc0",
+        "economy-diagnostics.json": "ff03c7d0c18a35ab39e73266754214903a72cb712db038e93076a0ffe3fa7206",
+        "events.jsonl": "ba9a0cedaca5e4f03c1b674a017d1a9c6f99a9135ac275e632a455bfaf8aa5e6",
+        "ledger.jsonl": "c43555b256defaaac6d49d628fa1f3c4ed58ca02e53e3e95d1d6088a23fff03e",
+        "commands.jsonl": "8f049a91d5d4d1dd4251ca5bd955893a902c420172605b1c952a9bb84c79fe4b",
+        "summary.json": "5ef54f4ec5cf3ac8e56ff32e6a313cb6ef36101348a83c891239f0f2b815e71e"
+      }
+    },
+    {
+      "series": "buffer",
+      "case": "P-100-6000-fast",
+      "commit": "33dbda80+buffer-test",
+      "origin": null,
+      "source": null,
+      "dotnet": "10.0.12",
+      "map": "long_tract_v3",
+      "profile": "real-economy-v1-15-supply",
+      "profileSha256": "75bd16062a73595ed4f34736e7aadf0570af41cfdfa7ac749d7e9824b6d35dda",
+      "configHash": "e1becc1561432ceeeb4b529557ae6528ffc9f1a3f8e9b6ea6508e58b76797ab6",
+      "dlls": {
+        "Agents.Algorithmic.dll": "5fa7fdc4f17d6e7175e078d66b5e1f90fd46367012f2a971fa1a836b4940736a",
+        "Agents.Llm.dll": "b50fce547fd54537362416213218dec2c430e9b353f1a5d7257f5e0a00cbc08c",
+        "Research.Runner.dll": "40bd50b58fd6be03b8655c48d570622d67737c36ba4b4228a34c8298cd209f14",
+        "Simulation.Core.dll": "03ce7de2365215228d2f8d33ea342e78da2f4cd4c9cab172c17a60f8c6685e79",
+        "Simulation.Hosting.dll": "fbef830a07d4cd9fc4c1bc13a15ee42173c1fbb9f8ed6168cc356b4eb826c324"
+      },
+      "stateHash": "3a45c6f2f9974f50e1857b8312478c2a28939cf5c2699eb1d7cb0f6bfd47f5da",
+      "controllerStateHash": "253a2dbea99d5dbed6eae784c60de263ecbd46f21e3f439a590817b0315acb7f",
+      "game": {
+        "seed": 100,
+        "npcCount": 9,
+        "difficulty": "Medium",
+        "specializationMode": "economic",
+        "commerceVersion": 1,
+        "specializationRoster": [
+          {
+            "actorId": 1,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 2,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 3,
+            "industryId": "metallurgy"
+          },
+          {
+            "actorId": 4,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 5,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 6,
+            "industryId": "chemical"
+          },
+          {
+            "actorId": 7,
+            "industryId": "food"
+          },
+          {
+            "actorId": 8,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 9,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 10,
+            "industryId": "food"
+          }
+        ],
+        "movementSpeedMultiplier": 1,
+        "preparedSupply": true
+      },
+      "controllers": {
+        "version": 1,
+        "humanActorId": 1,
+        "finalTick": 1200,
+        "npcs": [
+          {
+            "actorId": 2,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 3,
+            "preferredInput": "grain",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 4,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          }
+        ],
+        "generations": {
+          "1": "V9E",
+          "2": "V9E",
+          "3": "V9E",
+          "4": "V9E",
+          "5": "V9E",
+          "6": "V9E",
+          "7": "V9E",
+          "8": "V9E",
+          "9": "V9E",
+          "10": "V9E"
+        },
+        "marketStyles": {
+          "1": "standard",
+          "2": "standard",
+          "3": "standard",
+          "4": "standard",
+          "5": "standard",
+          "6": "standard",
+          "7": "standard",
+          "8": "standard",
+          "9": "standard",
+          "10": "standard"
+        },
+        "commerce": {
+          "direct": true,
+          "preorders": true
+        }
+      },
+      "files": {
+        "manifest.json": "3f4c063d806c302c7ff4c213942fd5221c5c138b1d3f679928f8f1686c576146",
+        "economy-diagnostics.json": "b5205ef9779f7a0679cc965202dbeb8cb3310196c3ddc2b18335062244fcedff",
+        "events.jsonl": "c03f2826aef58e99d6d4c284b3e020809cc66fa2550101c179517c66a40a87f2",
+        "ledger.jsonl": "e6de05e62a44aff2c93b2d0f5e97265cad219f2a9dc7aa785e1bda3b0e48be50",
+        "commands.jsonl": "f9232dbec324c93fde3c1b9a16f246dfa1b17a75aa346af1c18e136ff5119e6b",
+        "summary.json": "77ed213f095decb18235560d6acfe0cff58b9e1c0f84073c10a16c50ae801a87"
+      }
+    },
+    {
+      "series": "guard",
+      "case": "P-101-6000-fast",
+      "commit": "33dbda80+stock-test",
+      "origin": null,
+      "source": null,
+      "dotnet": "10.0.12",
+      "map": "long_tract_v3",
+      "profile": "real-economy-v1-15-supply",
+      "profileSha256": "75bd16062a73595ed4f34736e7aadf0570af41cfdfa7ac749d7e9824b6d35dda",
+      "configHash": "020537f8fc550687ebe9b20148f27f8f83cb5249eff657b1a01424848117f1f7",
+      "dlls": {
+        "Agents.Algorithmic.dll": "76394398fda43ccda24e240361cc7f613ee7dff6f28cebe468aea3f993d698fc",
+        "Agents.Llm.dll": "9d0b4e0b01dbbc650df0fcdf87113a63562c73ecd08b83f131b4628dc42cdbfb",
+        "Research.Runner.dll": "74feeddff4ef4e3828538bd0d88f1a409c9198cd53804560d54ca8c78656de05",
+        "Simulation.Core.dll": "a07eb252dd80dde219d4d81d3342da3b7d0db1e9495f8ef7ea9d9ac27d2654a3",
+        "Simulation.Hosting.dll": "930f90d1bac73b19456f3bfcc5bc8418cd3f1ceec4a8ce92eba285f868160fd6"
+      },
+      "stateHash": "41908f265d16350f0e07bff81f41a4be96653bde1b5c65093c84511b7a908a24",
+      "controllerStateHash": "77919f90bcb47623f2edb11c82c7f632973d85b5f033d80dfaaaf8abe7464fdd",
+      "game": {
+        "seed": 101,
+        "npcCount": 9,
+        "difficulty": "Medium",
+        "specializationMode": "economic",
+        "commerceVersion": 1,
+        "specializationRoster": [
+          {
+            "actorId": 1,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 2,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 3,
+            "industryId": "metallurgy"
+          },
+          {
+            "actorId": 4,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 5,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 6,
+            "industryId": "chemical"
+          },
+          {
+            "actorId": 7,
+            "industryId": "food"
+          },
+          {
+            "actorId": 8,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 9,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 10,
+            "industryId": "food"
+          }
+        ],
+        "movementSpeedMultiplier": 1,
+        "preparedSupply": true
+      },
+      "controllers": {
+        "version": 1,
+        "humanActorId": 1,
+        "finalTick": 1200,
+        "npcs": [
+          {
+            "actorId": 2,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 3,
+            "preferredInput": "grain",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 4,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          }
+        ],
+        "generations": {
+          "1": "V9E",
+          "2": "V9E",
+          "3": "V9E",
+          "4": "V9E",
+          "5": "V9E",
+          "6": "V9E",
+          "7": "V9E",
+          "8": "V9E",
+          "9": "V9E",
+          "10": "V9E"
+        },
+        "marketStyles": {
+          "1": "standard",
+          "2": "standard",
+          "3": "standard",
+          "4": "standard",
+          "5": "standard",
+          "6": "standard",
+          "7": "standard",
+          "8": "standard",
+          "9": "standard",
+          "10": "standard"
+        },
+        "commerce": {
+          "direct": true,
+          "preorders": true
+        }
+      },
+      "files": {
+        "manifest.json": "e10f2c17d4ddf429d6c7f73bfdeca768d413d180d5ac67ef56ba6a501cd308c3",
+        "economy-diagnostics.json": "402493fbc8f1632d56c3ff3ffbd02c0da1dc17c029772dee475cc9784f35ce54",
+        "events.jsonl": "f65dfc7a2f8eb91ed9c08e4062dd88a5b95111fad005ce5b85c070791e5d6bc3",
+        "ledger.jsonl": "3847a2611fa5e8917aa58ee4f1f827d5f784f2e20789ad8362bd77864c3a4482",
+        "commands.jsonl": "a4c44c0fe0453c2fb46f373f523041e9f1175587b66c71c46c97269d3fd138b4",
+        "summary.json": "a7b3b500b56f399e2b2fcd7cbded31d64472777c01c570ed27069da31efc8038"
+      }
+    },
+    {
+      "series": "buffer",
+      "case": "P-101-6000-fast",
+      "commit": "33dbda80+buffer-test",
+      "origin": null,
+      "source": null,
+      "dotnet": "10.0.12",
+      "map": "long_tract_v3",
+      "profile": "real-economy-v1-15-supply",
+      "profileSha256": "75bd16062a73595ed4f34736e7aadf0570af41cfdfa7ac749d7e9824b6d35dda",
+      "configHash": "020537f8fc550687ebe9b20148f27f8f83cb5249eff657b1a01424848117f1f7",
+      "dlls": {
+        "Agents.Algorithmic.dll": "5fa7fdc4f17d6e7175e078d66b5e1f90fd46367012f2a971fa1a836b4940736a",
+        "Agents.Llm.dll": "b50fce547fd54537362416213218dec2c430e9b353f1a5d7257f5e0a00cbc08c",
+        "Research.Runner.dll": "40bd50b58fd6be03b8655c48d570622d67737c36ba4b4228a34c8298cd209f14",
+        "Simulation.Core.dll": "03ce7de2365215228d2f8d33ea342e78da2f4cd4c9cab172c17a60f8c6685e79",
+        "Simulation.Hosting.dll": "fbef830a07d4cd9fc4c1bc13a15ee42173c1fbb9f8ed6168cc356b4eb826c324"
+      },
+      "stateHash": "01d66af1a00c2f0357b6abed4be4fed9ea46a842d4bc1300284b5d4471a852de",
+      "controllerStateHash": "7ea921782d58387d5c9d117bd7e3f465ae7c24f61e4d06f1fbfc6724d132fd85",
+      "game": {
+        "seed": 101,
+        "npcCount": 9,
+        "difficulty": "Medium",
+        "specializationMode": "economic",
+        "commerceVersion": 1,
+        "specializationRoster": [
+          {
+            "actorId": 1,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 2,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 3,
+            "industryId": "metallurgy"
+          },
+          {
+            "actorId": 4,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 5,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 6,
+            "industryId": "chemical"
+          },
+          {
+            "actorId": 7,
+            "industryId": "food"
+          },
+          {
+            "actorId": 8,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 9,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 10,
+            "industryId": "food"
+          }
+        ],
+        "movementSpeedMultiplier": 1,
+        "preparedSupply": true
+      },
+      "controllers": {
+        "version": 1,
+        "humanActorId": 1,
+        "finalTick": 1200,
+        "npcs": [
+          {
+            "actorId": 2,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 3,
+            "preferredInput": "grain",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 4,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          }
+        ],
+        "generations": {
+          "1": "V9E",
+          "2": "V9E",
+          "3": "V9E",
+          "4": "V9E",
+          "5": "V9E",
+          "6": "V9E",
+          "7": "V9E",
+          "8": "V9E",
+          "9": "V9E",
+          "10": "V9E"
+        },
+        "marketStyles": {
+          "1": "standard",
+          "2": "standard",
+          "3": "standard",
+          "4": "standard",
+          "5": "standard",
+          "6": "standard",
+          "7": "standard",
+          "8": "standard",
+          "9": "standard",
+          "10": "standard"
+        },
+        "commerce": {
+          "direct": true,
+          "preorders": true
+        }
+      },
+      "files": {
+        "manifest.json": "82922207bc4ede68cbb9cfdd54d873c19560eeac1a9f02287386f2d02186ac2f",
+        "economy-diagnostics.json": "fac8096dfd14638ff964d4249986dbc65141c9d2ff9ca7c7d8d20c38b28f6a52",
+        "events.jsonl": "bd4c064b0704b5bd79646d45f09cd302e0426d7103f1ce81ddc369a979d162ca",
+        "ledger.jsonl": "b77dabb066b13c08fdf742ad904b9ec58eadec123e1d10f3adccb085bdc7b05e",
+        "commands.jsonl": "3d6c1d574e7a4eba4eeb8d7ee461f1d81dfd0c6d97ee5c9c23393749f999bf33",
+        "summary.json": "8dc8ae4c75fd28a5d222c132dc38a1dbe4062c62419d1d68ea9026f87f81baf2"
+      }
+    },
+    {
+      "series": "buffer",
+      "case": "P-137-6000-fast",
+      "commit": "33dbda80+buffer-test",
+      "origin": null,
+      "source": null,
+      "dotnet": "10.0.12",
+      "map": "long_tract_v3",
+      "profile": "real-economy-v1-15-supply",
+      "profileSha256": "75bd16062a73595ed4f34736e7aadf0570af41cfdfa7ac749d7e9824b6d35dda",
+      "configHash": "8531a7c259ccd525581d6b54062f46cab7d5a9546fb51b39c65bfbdcc6ff526f",
+      "dlls": {
+        "Agents.Algorithmic.dll": "5fa7fdc4f17d6e7175e078d66b5e1f90fd46367012f2a971fa1a836b4940736a",
+        "Agents.Llm.dll": "b50fce547fd54537362416213218dec2c430e9b353f1a5d7257f5e0a00cbc08c",
+        "Research.Runner.dll": "40bd50b58fd6be03b8655c48d570622d67737c36ba4b4228a34c8298cd209f14",
+        "Simulation.Core.dll": "03ce7de2365215228d2f8d33ea342e78da2f4cd4c9cab172c17a60f8c6685e79",
+        "Simulation.Hosting.dll": "fbef830a07d4cd9fc4c1bc13a15ee42173c1fbb9f8ed6168cc356b4eb826c324"
+      },
+      "stateHash": "5c3a3bbea56a0acff3637726e56358d8f775dca0ea0abda56518cc95009f9b43",
+      "controllerStateHash": "3c930618683b29ef5c20849ca2f6f13d0a6c0074e02be7aea1bad394765f5e16",
+      "game": {
+        "seed": 137,
+        "npcCount": 9,
+        "difficulty": "Medium",
+        "specializationMode": "economic",
+        "commerceVersion": 1,
+        "specializationRoster": [
+          {
+            "actorId": 1,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 2,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 3,
+            "industryId": "metallurgy"
+          },
+          {
+            "actorId": 4,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 5,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 6,
+            "industryId": "chemical"
+          },
+          {
+            "actorId": 7,
+            "industryId": "food"
+          },
+          {
+            "actorId": 8,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 9,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 10,
+            "industryId": "food"
+          }
+        ],
+        "movementSpeedMultiplier": 1,
+        "preparedSupply": true
+      },
+      "controllers": {
+        "version": 1,
+        "humanActorId": 1,
+        "finalTick": 1200,
+        "npcs": [
+          {
+            "actorId": 2,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 3,
+            "preferredInput": "grain",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 4,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          }
+        ],
+        "generations": {
+          "1": "V9E",
+          "2": "V9E",
+          "3": "V9E",
+          "4": "V9E",
+          "5": "V9E",
+          "6": "V9E",
+          "7": "V9E",
+          "8": "V9E",
+          "9": "V9E",
+          "10": "V9E"
+        },
+        "marketStyles": {
+          "1": "standard",
+          "2": "standard",
+          "3": "standard",
+          "4": "standard",
+          "5": "standard",
+          "6": "standard",
+          "7": "standard",
+          "8": "standard",
+          "9": "standard",
+          "10": "standard"
+        },
+        "commerce": {
+          "direct": true,
+          "preorders": true
+        }
+      },
+      "files": {
+        "manifest.json": "90e75bc76ea5f636d89ed8a5acd2d48a8cf03447bd7f81a85f5cbcbf1be5fc08",
+        "economy-diagnostics.json": "4a4af464f4effcbd956e86600cdd65e58aea69e7e08e549478d28b61fde5c8bf",
+        "events.jsonl": "d0f77bf6223cf10e54da495fd136fa88cea549071d97bd989c2f4ac8c4fce23c",
+        "ledger.jsonl": "e9ab9afa3da549bdd7e7fc11c84d779e53671f621c98fd1d7ed5b6df561102ff",
+        "commands.jsonl": "af6a66f8bde4710f8e9177e67952bb833c04bb1335c1828c31e526ce6c55dc58",
+        "summary.json": "af667e476800a53086befbc97797f250f4f04b3c5d06809bd2d3ed492078be03"
+      }
+    },
+    {
+      "series": "buffer",
+      "case": "P-211-6000-fast",
+      "commit": "33dbda80+buffer-test",
+      "origin": null,
+      "source": null,
+      "dotnet": "10.0.12",
+      "map": "long_tract_v3",
+      "profile": "real-economy-v1-15-supply",
+      "profileSha256": "75bd16062a73595ed4f34736e7aadf0570af41cfdfa7ac749d7e9824b6d35dda",
+      "configHash": "534189b9621817186df040a120d720535eb978adc7b1c5a7aa568267910200dd",
+      "dlls": {
+        "Agents.Algorithmic.dll": "5fa7fdc4f17d6e7175e078d66b5e1f90fd46367012f2a971fa1a836b4940736a",
+        "Agents.Llm.dll": "b50fce547fd54537362416213218dec2c430e9b353f1a5d7257f5e0a00cbc08c",
+        "Research.Runner.dll": "40bd50b58fd6be03b8655c48d570622d67737c36ba4b4228a34c8298cd209f14",
+        "Simulation.Core.dll": "03ce7de2365215228d2f8d33ea342e78da2f4cd4c9cab172c17a60f8c6685e79",
+        "Simulation.Hosting.dll": "fbef830a07d4cd9fc4c1bc13a15ee42173c1fbb9f8ed6168cc356b4eb826c324"
+      },
+      "stateHash": "76621fd98e1cbf2f44d40c5036d3b96fab353c0a906b19b10e07294b70e9382e",
+      "controllerStateHash": "f7d69b68bf169795c16a3e4818d6ca4fb268ed01be3779042fbf557ecbfd157c",
+      "game": {
+        "seed": 211,
+        "npcCount": 9,
+        "difficulty": "Medium",
+        "specializationMode": "economic",
+        "commerceVersion": 1,
+        "specializationRoster": [
+          {
+            "actorId": 1,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 2,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 3,
+            "industryId": "metallurgy"
+          },
+          {
+            "actorId": 4,
+            "industryId": "dairy"
+          },
+          {
+            "actorId": 5,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 6,
+            "industryId": "chemical"
+          },
+          {
+            "actorId": 7,
+            "industryId": "food"
+          },
+          {
+            "actorId": 8,
+            "industryId": "materials"
+          },
+          {
+            "actorId": 9,
+            "industryId": "woodworking"
+          },
+          {
+            "actorId": 10,
+            "industryId": "food"
+          }
+        ],
+        "movementSpeedMultiplier": 1,
+        "preparedSupply": true
+      },
+      "controllers": {
+        "version": 1,
+        "humanActorId": 1,
+        "finalTick": 1200,
+        "npcs": [
+          {
+            "actorId": 2,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 3,
+            "preferredInput": "grain",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          },
+          {
+            "actorId": 4,
+            "preferredInput": "wood",
+            "decisionIntervalTicks": 5,
+            "cashReserveMinor": 3000,
+            "batchQuantity": 20,
+            "baseWageMinor": 25,
+            "maximumWageMinor": 50,
+            "wageReviewTicks": 60,
+            "blockedRetryTicks": 30,
+            "expansionWeight": 100,
+            "cashWeight": 100,
+            "productionWeight": 100,
+            "ownVictoryWeight": 100,
+            "humanDefeatWeight": 0,
+            "harvestCoefficient": 1,
+            "productionCoefficient": 1,
+            "tradeEnabled": true,
+            "logisticsEnabled": true,
+            "politicsEnabled": true,
+            "politicalHorizonTicks": 180
+          }
+        ],
+        "generations": {
+          "1": "V9E",
+          "2": "V9E",
+          "3": "V9E",
+          "4": "V9E",
+          "5": "V9E",
+          "6": "V9E",
+          "7": "V9E",
+          "8": "V9E",
+          "9": "V9E",
+          "10": "V9E"
+        },
+        "marketStyles": {
+          "1": "standard",
+          "2": "standard",
+          "3": "standard",
+          "4": "standard",
+          "5": "standard",
+          "6": "standard",
+          "7": "standard",
+          "8": "standard",
+          "9": "standard",
+          "10": "standard"
+        },
+        "commerce": {
+          "direct": true,
+          "preorders": true
+        }
+      },
+      "files": {
+        "manifest.json": "eb71d8caff2cf1e4162e239ce43a0558314209946c513db6743f0d9d11dd3966",
+        "economy-diagnostics.json": "8b8dc927565bc144876c76c959e809e83d00459e9694e281cbc42ba47dc20ee8",
+        "events.jsonl": "860efb1525b58f320b0a558f288363f5b13348c6495bf2d1f1070aab1c057d3b",
+        "ledger.jsonl": "29f6bed04067bfc88f52b02366b15c904f627f1286a887276012f4eea41eb8bf",
+        "commands.jsonl": "7bb62261f117c2e47c9a135d20f58c6b84ed5f330b26528f863337f8c2009f02",
+        "summary.json": "211459d978467c4c70d635338e1224357100208c32f4bc57539c831c042ad3ee"
+      }
+    }
+  ]
+}
