@@ -83,6 +83,56 @@ public sealed class ProductionPlannerTests
         Replay(s);
     }
 
+    [Fact]
+    public void DistributionPlannerCanReturnWithPaidInputs()
+    {
+        var d=IntegratedSupplyTests.Prepared();
+        var s=new GameSession(new(d with {Elections=d.Elections! with {PauseForBallots=false}}));
+        Produce(s,9,"flour",3,"bake_bread");
+        Produce(s,7,"grain",8,"mill_flour");
+        var factory=Line(s,9);
+        var mill=Line(s,7);
+        Move(s,Inventory(s,mill.OutputId).Position,7);
+        Do(s,new(ActionKind.Transfer,Source:mill.OutputId,Destination:Carrier(s,7),ItemId:"flour",Quantity:8),7);
+        Idle(s,7);
+        Put(s,Shop(s,7).InputId,"flour",8,7);
+        Move(s,new(103,6),7);
+        Import(s,factory.InputId,"flour",8,9);
+        Do(s,Sale(Shop(s,7),"flour",392),7);
+        Do(s,Buy(Shop(s,7),8,"flour",392),9);
+        Do(s,Sale(Shop(s,9),"bread",600),9);
+        var truck=s.Engine.FleetOf(new(9))!.Vehicles.First(x=>x.Model.Id=="sputnik20").Vehicle;
+        Do(s,new(ActionKind.AssignVehicle,Enterprise:factory.Id,VehicleId:truck.Id),9);
+        var job=s.Engine.ObserveController(new(9),true).OwnLogistics.Single(x=>x.VehicleId==truck.Id);
+        var crew=s.Engine.Inspect().EmploymentGroups.Single(x=>x.Id==job.GroupId);
+        Do(s,new(ActionKind.SetWage,Group:job.GroupId,WageMinor:crew.WageMinor),9);
+        Do(s,new(ActionKind.SetProductionEnabled,Enterprise:factory.Id,Enabled:true),9);
+        var settings=new ControllerSettings(9,"grain",Difficulty:NpcDifficulty.Medium);
+        var agent=new EntrepreneurController(settings,"V10");
+        GameAction? planned=null;
+        long start=s.Engine.Tick;
+        while (planned==null && s.Engine.Tick<start+220)
+        {
+            var b=new Business(s.Engine.ObserveController(agent.Actor,true),settings,agent.Memory);
+            var options=new Options(b,null);
+            Circuit.Review(b,options);
+            var selected=options.Select(0).Item1;
+            if (selected.Details.Constraint=="Backhaul") planned=Assert.Single(selected.Steps);
+            else s.AdvanceTo(s.Engine.Tick+settings.DecisionIntervalTicks);
+        }
+        Assert.NotNull(planned);
+        var action=planned;
+        Do(s,action,9);
+        Move(s,new(99,6),9);
+        s.AdvanceTo(s.Engine.Tick+160);
+        var route=s.Engine.EventsSince(0).Where(e=>e.Type.StartsWith("Route",StringComparison.Ordinal)).ToArray();
+        Write("distribution",new {s.Engine.Tick,start,action,route,run=s.Engine.RetailOf(agent.Actor)!.Routes});
+        Assert.Contains(route,e=>e.Type=="RouteUnloaded" && e.ItemId=="bread");
+        Assert.Contains(route,e=>e.Type=="RouteUnloaded" && e.ItemId=="flour");
+        Assert.Contains(route,e=>e.Type=="RouteCompleted");
+        Replay(s);
+    }
+
     [Theory]
     [InlineData(100,10000)]
     [InlineData(150,8000)]
