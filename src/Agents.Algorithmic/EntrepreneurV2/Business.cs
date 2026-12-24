@@ -25,7 +25,7 @@ internal sealed class Business
     internal ProductionMemory? Plan => Memory.Production;
     internal bool Coordinated => Stage==6;
     private readonly Dictionary<(Cell, Cell), long>? trips;
-    internal Dictionary<(Cell, Cell, long, string, Cell?), FreightLeg?>? Legs { get; }
+    internal Dictionary<(Cell, Cell, long, string, Cell?, bool), FreightLeg?>? Legs { get; }
     internal ForecastMemory? Forecast => Memory.Forecast;
     private readonly Dictionary<string,MarketOutlook>? outlooks;
     internal MarketOutlook Outlook(string item)

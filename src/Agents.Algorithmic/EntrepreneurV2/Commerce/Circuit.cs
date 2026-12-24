@@ -16,7 +16,7 @@ internal static class Circuit
         for (int i=1;i<stops.Length;i++)
         {
             if (stops[i-1]==stops[i]) continue;
-            var leg=Freight.Quote(b,stops[i-1],stops[i],vehicle.Model,vehicle.Vehicle.Id);
+            var leg=Freight.Quote(b,stops[i-1],stops[i],vehicle.Model,vehicle.Vehicle.Id,purchaseLeg:true);
             if (leg==null) return null;
             ticks+=leg.Ticks;
             fees+=leg.RoadMinor+leg.WearMinor;
@@ -103,7 +103,8 @@ internal static class Circuit
                         .OrderByDescending(i=>Free(i,item)).FirstOrDefault();
                     if (source==null) continue;
                     long load=Math.Min(Free(source,item),Math.Min(capacity/b.Volume(item),b.Room(line.Input,item)));
-                    long needed=Math.Min(b.Batches.GetValueOrDefault(line.Workshop.Id)*part.Quantity-stock,load);
+                    long planned=b.Batches.GetValueOrDefault(line.Workshop.Id)*part.Quantity;
+                    long needed=Math.Min(Math.Max(planned,part.Quantity)-stock,load);
                     if (needed<=0) continue;
                     long cargo=needed*b.Volume(item);
                     var error=b.Memory.Supplies.Find(x=>x.Item==item && x.Plant==line.Id);

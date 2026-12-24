@@ -36,7 +36,7 @@ internal static class PickupRoutes
         if(expense>=value || expense-quantity*price>own || expense+b.Reserve>b.Cash)return false;
         List<FreightStop> stops=[];
         // Не считать бесплатным заезд в лавку. Загрузка и разгрузка идут в обоих вариантах.
-        if(b.Plan==null && Free(l.Output,l.Product)>0 && b.O.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop) is {} shop &&
+        if(Free(l.Output,l.Product)>0 && b.O.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop) is {} shop &&
            shop.Position!=at && l.Output.Position!=shop.Position && l.Product!=item &&
            market.Offers.FirstOrDefault(x=>x.Seller==b.Actor && x.Shelf.Item==l.Product && x.Shelf.Open) is {} shelf)
         {
@@ -49,12 +49,33 @@ internal static class PickupRoutes
                 long onward=Cost(shop.Position,at);
                 long separate=first+Cost(shop.Position,l.Output.Position)+Cost(l.Output.Position,at);
                 long extra=Math.Max(0,first+onward-approach)+2*Ceil(q*b.Volume(l.Product),speed)*wage;
-                if(first+onward<separate && q*(shelf.Shelf.Price-LocalTrade.Cost(b,l))>extra && expense+extra+b.Reserve<=b.Cash)
+                long margin=q*(shelf.Shelf.Price-LocalTrade.Cost(b,l));
+                bool timely=true;
+                if (b.Plan!=null)
+                {
+                    var direct=Circuit.Price(b,truck,crew.WageMinor,quantity*b.Volume(item),0,truck.Position,at,dest.Position);
+                    var standalone=Circuit.Price(b,truck,crew.WageMinor,q*b.Volume(l.Product),0,truck.Position,
+                        l.Output.Position,shop.Position,truck.Position);
+                    var together=Circuit.Price(b,truck,crew.WageMinor,q*b.Volume(l.Product),handling,
+                        truck.Position,l.Output.Position,shop.Position,at,dest.Position);
+                    long cover=Remaining(l)+(have/Math.Max(1,l.Recipe.Ingredients.FirstOrDefault(i=>i.ItemId==item)?.Quantity??1))*Cycle(l);
+                    timely=direct!=null && standalone!=null && together!=null && b.Tick+together.Value.Ticks<expiry &&
+                        together.Value.Ticks<direct.Value.Ticks+standalone.Value.Ticks &&
+                        together.Value.Expense<direct.Value.Expense+standalone.Value.Expense;
+                    if (timely)
+                    {
+                        long delay=Math.Max(0,together!.Value.Ticks-Math.Max(cover,direct!.Value.Ticks));
+                        long opportunity=delay*Math.Max(0,l.Margin-l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId)))/Cycle(l);
+                        margin-=opportunity+Economics.Tax(b,q*shelf.Shelf.Price);
+                        extra=Math.Max(0,together.Value.Expense-direct.Value.Expense);
+                    }
+                }
+                if(timely && first+onward<separate && margin>extra && expense+extra+b.Reserve<=b.Cash)
                 {
                     stops.Add(new([new(l.Output.Id.Value,l.Product,true,q,Optional:true)]));
                     stops.Add(new([new(shop.InputId.Value,l.Product,false,Optional:true)]));
                     expense+=extra;
-                    value+=q*(shelf.Shelf.Price-LocalTrade.Cost(b,l));
+                    value+=margin;
                 }
             }
         }
