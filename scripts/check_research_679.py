@@ -55,6 +55,9 @@ def exercise(page, root):
         assert 'Денежный поток собственников' in z.read('report.md').decode()
         model=json.loads(z.read('city-economy.json'))
         assert model['settings']['profile']==plan['economy'] and model['income']['paidTicks']>0
+        assert model['settings']['profileVersion']=='1.15'
+        assert model['settings']['projectionPayloadSha256']==profile['vNext']['projectionPayloadSha256']
+        assert model['settings']['projectionPayloadSha256'] in z.read('report.md').decode()
         assert all(g['error']==0 for g in model['experiment']['goods'])
         assert all(any(name.endswith('city-'+key+'.csv') for name in z.namelist()) for key in ('owners','goods','durables'))
     print('План, повторный импорт, запуск и архив 1.15 проверены',flush=True)

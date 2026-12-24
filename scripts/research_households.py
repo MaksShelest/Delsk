@@ -45,6 +45,9 @@ def describe(settings,sample,diag,*,speed=None,receipts=None,initial=None):
     result=dict(settings=settings_row,income=income,taxBySource=dict(payments),taxTotal=city['tax'],
                 enterprisePaid=city['tax']-tax,treasury=city['treasury'],categories=[],items=[],competition={},pairs=[])
     if stats:=diag.get('experiment'):
+        from research_catalog import catalog
+        version=next((r['version'] for r in catalog('economy-catalog.json') if r['id']==settings_row['profile']),None)
+        settings_row.update(profileVersion=version,projectionPayloadSha256=(settings['economy'].get('vNext') or {}).get('projectionPayloadSha256'))
         facts=data.get('facts') or {}
         added=facts.get('durablePaid',0)
         result['experiment']=dict(stats)
@@ -110,6 +113,8 @@ def markdown(d,table):
            f"Профиль {p['profile']} · тик {p['tick']} · движение ×{p['movementSpeedMultiplier']:.2f} · "
            f"налог с выручки {p['enterpriseTax']}% · с заработка {p['incomeTax']}% · бюджет {p['budgetPercent']}%.",
            '', 'Суммы в сотых монеты. Доля расходов рассчитана от чистого дохода.', '']
+    if p.get('projectionPayloadSha256'):
+        lines+=[f"Версия {p.get('profileVersion') or p['profile']}, SHA-256 проекции `{p['projectionPayloadSha256']}`.",'']
     lines+=table(['Начислено','Удержано','Чистый доход','Бюджет','Оплачено','Доля','Кошельки','Резерв','Накопления','Осталось'],
                  [[i[k] for k in ('gross','withheld','net','budget','spent','spentShare','wallet','reserve','savings','unspent')]])
     if d['categories']:

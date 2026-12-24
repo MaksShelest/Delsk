@@ -292,7 +292,7 @@ window.designLab=(()=>{
   return '';
  }
  function payScale(r){
-  return r.production?(balance['rules.workshops.cyclePercent']??schema.fields['rules.workshops.cyclePercent']?.value??100):100;
+  return r.production?(balance['rules.workshops.cyclePercent']??schema.fields['rules.workshops.cyclePercent']?.value??(schema.fields['rules.workshops.wagePercent']?150:100)):100;
  }
  function displayed(r,n){
   return payScale(r)===100?n:Math.round(n*10000/payScale(r))/100;
