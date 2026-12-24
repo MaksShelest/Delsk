@@ -29,6 +29,8 @@ public partial class PlayerTablet : VBoxContainer
     private readonly ScrollContainer _navScroll=new(){Name="PlayerNavigation",CustomMinimumSize=new(220,0),HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled};
     private readonly VBoxContainer _nav=new(){SizeFlagsHorizontal=SizeFlags.ExpandFill};
     private readonly VBoxContainer _summaryObjects=new();
+    private readonly Label _trade=Wrapped(),_orders=Wrapped();
+    private readonly Button? _membership;
     private readonly Label _notices=Wrapped();
     private Label? _summaryFleet;
     private string _summarySignature="uninitialized";
@@ -167,6 +169,22 @@ public partial class PlayerTablet : VBoxContainer
             city.AddChild(_shift);
         }
         var cityPages=new UiSections("CityNav_");city.AddChild(cityPages);cityPages.Add("politics",L("Политика","Politics")).AddChild(PoliticsHost);cityPages.Add("labor",L("Рынок труда","Labour market")).AddChild(GameUi.Card(_labor));cityPages.Add("development",L("Развитие города","City development")).AddChild(GameUi.Card(_city));
+        if (scenario.Economy?.Industry?.City?.Policy is {Institutions:not null} or {Exchange:not null})
+        {
+            var market=cityPages.Add("publicOrders",L("Заказы","Orders"));
+            market.AddChild(GameUi.Card(_trade));
+            _membership=CompactTabletDesign.Button("KitMembership","",()=>
+            {
+                if (_pending || _view.Retail?.Kit is not {Status:"Open"} kit) return;
+                var action=Membership(_view,kit);
+                if (_access(action).Allowed) _submit(action);
+            });
+            market.AddChild(_membership);
+            if(scenario.CapitalDemand is {} port)
+                market.AddChild(CompactTabletDesign.Button("KitTerminal",L("Показать терминал","Show terminal"),
+                    ()=>LocationRequested?.Invoke(port.Terminal)));
+            market.AddChild(GameUi.Card(_orders));
+        }
         _sell=CompactTabletDesign.Button("PlayerSell",scenario.Economy?.StartingSpecializations?.Opening is not null ? L("Биржа и моя лавка","Exchange and my stall") : L("Продать товары","Sell goods"),()=>ExchangeRequested?.Invoke());
         Resized+=LayoutNavigation;Ready+=LayoutNavigation;ApplyPresentation(_friendly);OpenSection("overview");TabletDesign.CompactInputs(this);
     }
@@ -389,6 +407,7 @@ public partial class PlayerTablet : VBoxContainer
         if(_summaryFleet is not null)_summaryFleet.Text=L("Машин: ","Vehicles: ")+(view.Fleet?.Vehicles.Length??0)+L(" · добывающих: "," · extractors: ")+(view.Equipment?.Length??0)+"\n"+
             string.Join("\n",(view.Fleet?.Vehicles??[]).Take(2).Select(v=>(v.Model.EquipmentTypeId is null?v.Model.Name:L("Добыча: ","Extract: ")+PlayerText.Item(_language,view.Fleet!.EquipmentTypes.Single(t=>t.Id==v.Model.EquipmentTypeId).ItemId))+" #"+v.Vehicle.Id));
         _roads?.ShowData(view,pending,paused);_fleet?.ShowData(view,pending);_development.ShowData(view,pending);_card?.ShowData(view,pending,paused);_groundCard?.ShowData(view,pending);_deals.ShowData(view,pending);_negotiations.ShowData(view,pending);_pickups.ShowData(view,pending);_purchases.ShowData(view,pending);
+        ShowTrade(view);
         if (_shift != null && _scenario.Economy?.Industry?.City?.Policy is {} policy)
         {
             bool active = _access(PlayerDesk.MunicipalShift(true)).Allowed;
@@ -423,6 +442,63 @@ public partial class PlayerTablet : VBoxContainer
     private string Stage(int stage)=>stage switch{0=>L("Деревня","Village"),1=>L("Посёлок","Settlement"),2=>L("Небольшой город","Small town"),_=>L("Развитый город","Developed town")};
     private string Wage(WeightedWage r)=>r.Weight==0?L("нет данных","no data"):
         PlayerText.Money((decimal)(r.WeightedPer100Minor ?? r.WeightedMinor * 100) / r.Weight, _language)+L(" / 100 тиков"," / 100 ticks");
+    private static GameAction Membership(PlayerView view,PublicKit kit) =>
+        PlayerDesk.JoinKit(kit.Id,kit.Participants.Contains(view.Participant.Id.Value));
+
+    private void ShowTrade(PlayerView view)
+    {
+        if (_membership==null) return;
+        string Money(long amount)=>PlayerText.Money(amount,_language);
+        string Item(string id)=>PlayerText.Item(_language,id);
+        string Buyer(Institution buyer)=>buyer switch
+        {
+            Institution.School=>L("Школа","School"), Institution.Hospital=>L("Больница","Hospital"),
+            Institution.TownHall=>L("Ратуша","Town hall"), _=>L("Коммунальные службы","Utilities")
+        };
+        var rows=new List<string>();
+        _membership.Visible=false;
+        if (view.Retail?.Kit is {} kit)
+        {
+            rows.Add(L("Комплект промышленной автоматизации","Industrial automation kit")+" · "+Money(kit.Budget));
+            rows.Add(kit.Status switch
+            {
+                "Paid"=>L("Оплачен","Paid"), "Expired"=>L("Срок истёк","Expired"),
+                "Cancelled"=>L("Отменён","Cancelled"),
+                _=>L("Первый отклик до тика ","First response before tick ")+kit.AcceptUntil+
+                   L(" · поставка до "," · delivery before ")+kit.Expires
+            });
+            rows.Add(L("Участников ","Participants ")+kit.Participants.Length);
+            foreach(var part in kit.Parts)
+            {
+                long n=kit.Delivered.Single(d=>d.ItemId==part.Item).Quantity;
+                rows.Add(Item(part.Item)+" · "+n+" / "+part.Quantity+" × "+Money(part.Price));
+                var recipe=_scenario.Recipes.First(r=>r.OutputItem==part.Item);
+                rows.Add("  "+string.Join(" + ",recipe.Ingredients.Select(x=>x.Quantity+" × "+Item(x.ItemId)))+
+                    " · "+recipe.RequiredStaff+L(" чел. · "," workers · ")+recipe.FullStaffTicks+L(" тиков"," ticks"));
+            }
+            rows.Add(L("Уровень предприятия и технология III. Принесите товар на терминал. Оплата каждому за его долю после полной сборки. При выходе товар останется на терминале.",
+                "Plant and technology level III. Bring goods to the terminal. Each supplier is paid for their share on completion. Withdrawn goods stay at the terminal."));
+            _membership.Visible=kit.Status=="Open";
+            _membership.Disabled=_pending || !_access(Membership(view,kit)).Allowed;
+            _membership.Text=kit.Participants.Contains(view.Participant.Id.Value) ? L("Выйти из заказа","Withdraw") : L("Принять заказ","Join order");
+        }
+        _trade.Text=string.Join("\n",rows);
+        rows.Clear();
+        if (view.Community?.Data.Facts?.Procurement is {} book)
+        {
+            rows.Add(L("Доступно в казне ","Treasury available ")+Money(view.Community.Available));
+            foreach(var f in book.Facilities)
+            {
+                rows.Add(Buyer(f.Buyer)+" · "+f.Coverage+"%"+L(" · из казны "," · city ")+Money(f.Paid-f.Reimbursed)+
+                    L(" · компенсация "," · grant ")+Money(f.Reimbursed));
+                foreach(var o in book.Orders.Where(o=>o.Buyer==f.Buyer && o.Status=="Open"))
+                    rows.Add("  "+Item(o.Item)+" × "+o.Remaining+L(" · до "," · up to ")+Money(o.Ceiling)+
+                        L(" за шт. · тик "," each · tick ")+o.Deadline+L(" · резерв "," · held ")+Money(o.Held));
+            }
+        }
+        _orders.Text=string.Join("\n",rows);
+    }
+
     private static Label Wrapped()=>new(){AutowrapMode=TextServer.AutowrapMode.WordSmart};
     private string L(string ru,string en)=>PlayerText.Local(_language,ru,en);
 }
