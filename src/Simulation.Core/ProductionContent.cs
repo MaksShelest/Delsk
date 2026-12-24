@@ -149,7 +149,7 @@ public sealed partial class SimulationEngine
             if(spec is null||ProductionParent(workshop)!=b.Id||e.ReasonCode!=workshop.ToString(System.Globalization.CultureInfo.InvariantCulture))throw new CheckpointException("InvalidModernizationReceipt");
             if(e.Type=="WorkshopModernizationStarted")
             {
-                long known=_experienceGrants.Where(g=>g.Owner==b.Owner&&g.Industry==b.Type.Id&&g.Tick<e.Tick).Sum(g=>g.Xp)+_researchModifications.Where(m=>m.Kind=="IndustryExperience"&&m.Actor.Value==b.Owner&&m.Item==b.Type.Id&&m.Tick<e.Tick).Sum(m=>m.NewValue-m.OldValue);
+                long known=StartingExperience(b.Owner,b.Type.Id)+_experienceGrants.Where(g=>g.Owner==b.Owner&&g.Industry==b.Type.Id&&g.Tick<e.Tick).Sum(g=>g.Xp)+_researchModifications.Where(m=>m.Kind=="IndustryExperience"&&m.Actor.Value==b.Owner&&m.Item==b.Type.Id&&m.Tick<e.Tick).Sum(m=>m.NewValue-m.OldValue);
                 var materials=EventsOfType("ConstructionMaterialConsumed").Where(m=>m.CommandId==id).Select(m=>new MaterialCost(m.ItemId,m.Quantity)).OrderBy(m=>m.ItemId,StringComparer.Ordinal);
                 if(e.Tick!=result.AppliedTick||e.Phase!=1||e.AmountMinor!=spec.PriceMinor||e.Quantity<1000||version!=completed.GetValueOrDefault(workshop,1)+1||pending.ContainsKey(workshop)||
                     DevelopmentRules.Technology(known)<(version==2?4:5)||!materials.SequenceEqual(spec.Materials.OrderBy(m=>m.ItemId,StringComparer.Ordinal)))throw new CheckpointException("InvalidModernizationInvestment");

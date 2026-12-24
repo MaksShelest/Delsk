@@ -116,7 +116,7 @@ internal static class OwnerCost
     internal static long Estimate(Business b,long ticks)
     {
         if (ticks<=0) return 0;
-        long best=0;
+        long best=b.Stage>=4?LocalTrade.TimeCost(ticks):0;
         foreach (var l in b.Lines)
         {
             if (!l.Workshop.Enabled || l.Buyers<=0 || b.Preparing(l)) continue;

@@ -36,6 +36,12 @@ internal static class StockControl
         return trips*roundTrip+spaceValue-Ceil(q,per)*price;
     }
 
+    internal static long BoxCost(Business b,RecipeDefinition recipe,long wage,int level)
+    {
+        long material=recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId));
+        return Ceil(Economics.Quote(b,recipe,wage,level,0,material,0,0).Cost,recipe.OutputQuantity);
+    }
+
     internal static void Review(Business b,Options options)
     {
         var o=b.O;
@@ -48,7 +54,9 @@ internal static class StockControl
             if(s==null)continue;
             long q=Math.Min(l.Buyers,s.Quantity-s.Reserved-s.Packed);
             long count=Ceil(q,per);
-            if(q<=0 || count>Free(b.Store(new(l.Service.Inventory)),"box")+Free(l.Input,"box"))continue;
+            if(q<=0)continue;
+            var bay=b.Store(new(l.Service.Inventory));
+            long boxes=Free(bay,"box")+Free(l.Input,"box");
             var shop=o.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop);
             var stall=shop!=null?b.Store(shop.InputId):null;
             bool shelf=stall!=null && o.Retail.Offers.Any(x=>x.Seller==b.Actor && x.Shelf.Item==l.Product && x.Shelf.Open);
@@ -65,10 +73,36 @@ internal static class StockControl
                 held=Math.Max(held,Math.Max(0,q-b.Room(stall,l.Product)));
             long distance=b.Travel(l.Output.Position,shelf?stall!.Position:port.Terminal);
             if(distance>=1000000)continue;
-            long capacity=o.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id)?o.OwnLogistics
-                .Where(x=>x.EnterpriseId==l.Plant.Id).Max(x=>b.Store(x.CargoInventory).Capacity):b.Bag.Capacity;
-            long saved=Gain(q,unit,capacity,per,LocalTrade.TimeCost(2*distance),Math.Min(price,local),held*margin);
-            if(saved>0 && (held>0 || capacity>=SupplyRules.PackedVolume(Math.Min(q,per),unit)))
+            long capacity=b.Bag.Capacity,trip=LocalTrade.TimeCost(2*distance);
+            var job=o.OwnLogistics.FirstOrDefault(x=>x.VehicleId>0 && x.EnterpriseId==l.Plant.Id);
+            if(job!=null && o.Fleet?.Vehicles.FirstOrDefault(v=>v.Vehicle.Id==job.VehicleId) is {} truck &&
+               o.EmploymentGroups.FirstOrDefault(g=>g.Id==job.GroupId) is {} crew)
+            {
+                capacity=truck.Model.CapacityVolume;
+                if(Ceil(q*unit,capacity)>Ceil(packed,capacity))
+                {
+                    var to=shelf?stall!.Position:port.Terminal;
+                    if(Freight.Quote(b,l.Output.Position,to,truck.Model,job.VehicleId) is not {} a ||
+                       Freight.Quote(b,to,l.Output.Position,truck.Model,job.VehicleId) is not {} z)continue;
+                    trip=Economics.Payroll(b,crew.WageMinor,1,a.Ticks+z.Ticks)+a.RoadMinor+z.RoadMinor+a.WearMinor+z.WearMinor;
+                }
+            }
+            if(held==0 && Ceil(q*unit,capacity)<=Ceil(packed,capacity))continue;
+            // Стоимость замещения своей тары учитывает сырьё и работу цеха.
+            long own=b.Lines.Where(x=>x.Product=="box" && x.Workshop.Enabled)
+                .Select(x=>BoxCost(b,x.Recipe,x.Group?.WageMinor??b.Settings.BaseWageMinor,x.Plant.Level))
+                .DefaultIfEmpty(price).Min();
+            long saved=Gain(q,unit,capacity,per,trip,Math.Min(own,Math.Min(price,local)),held*margin);
+            if(saved<=0)continue;
+            if(boxes<count)
+            {
+                long cost=(count-boxes)*Math.Min(local,price);
+                if(saved>=LocalTrade.TimeCost(2*distance) && cost+b.Reserve<b.Cash &&
+                    Gain(q,unit,capacity,per,trip,Math.Min(local,price),held*margin)>0)
+                    Supply.Source(b,options,l,bay,"box",count-boxes,"VoluntaryBoxes",cost+saved,false,boxes);
+                continue;
+            }
+            if(held>0 || capacity>=SupplyRules.PackedVolume(Math.Min(q,per),unit))
                 options.Add(l,"SealLot","SpaceOrTrip",l.Product,q,count,saved,0,1,0,
                     [new(ActionKind.PackGoods,Source:l.Output.Id,ItemId:l.Product,Quantity:q,Enabled:true)]);
         }

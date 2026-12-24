@@ -43,6 +43,10 @@ internal static class RecipeMarket
             remaining-=q;
             if (remaining==0) break;
         }
+        if (b.Stage>=4 && ChainPlanning.PublicSale(b,l,item,load,ready) is {} funded &&
+            funded.Gross-Economics.Tax(b,funded.Gross,funded.Business)-LocalTrade.TimeCost(funded.PaidAt-ready)>
+                Math.Max(local,gross)-Economics.Tax(b,Math.Max(local,gross))-LocalTrade.TimeCost(arrival-ready))
+            return funded;
         if (b.Memory.Market!=null && ShopPolicy.Outlet(b,l,item,load,ready) is {} shop &&
             (b.Forecast==null ? shop.Gross>Math.Max(local,gross) :
                 shop.Gross-Economics.Tax(b,shop.Gross,shop.Business)>Math.Max(local,gross)-Economics.Tax(b,Math.Max(local,gross))))

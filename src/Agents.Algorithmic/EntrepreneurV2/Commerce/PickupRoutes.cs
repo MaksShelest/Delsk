@@ -69,6 +69,37 @@ internal static class PickupRoutes
         return true;
     }
 
+    internal static bool Paid(Business b,Options options,Line l,ControllerInventory source,ControllerInventory dest,
+        string item,long q,long personalTicks,long value)
+    {
+        if(!b.Settings.LogisticsEnabled || b.O.Fleet is not {} fleet)return false;
+        var routes=b.O.Retail!.Routes;
+        if(routes.Any(r=>!r.Paused && r.State!="Completed" &&
+            r.Plan.Stops.Any(s=>s.Actions.Any(a=>a.Load && a.Inventory==source.Id.Value && a.Item==item))))return true;
+        foreach(var job in b.O.OwnLogistics.Where(x=>x.EnterpriseId==l.Plant.Id && x.VehicleId>0 &&
+            x.Trip==null && x.Queue.Length==0 && !routes.Any(r=>r.Vehicle==x.VehicleId && !r.Paused && r.State!="Completed")))
+        {
+            if(b.Store(job.CargoInventory).OccupiedVolume!=0 ||
+               fleet.Vehicles.FirstOrDefault(v=>v.Vehicle.Id==job.VehicleId && v.Vehicle.Driver==0) is not {} truck ||
+               b.O.EmploymentGroups.FirstOrDefault(g=>g.Id==job.GroupId) is not {} crew ||
+               q*b.Volume(item)>truck.Model.CapacityVolume ||
+               Freight.Quote(b,truck.Position,source.Position,truck.Model,job.VehicleId) is not {} first ||
+               Freight.Quote(b,source.Position,dest.Position,truck.Model,job.VehicleId) is not {} last)continue;
+            long handling=2*Ceil(q*b.Volume(item),fleet.LoadingRate(truck.Model,truck.Vehicle.HandlingLevel));
+            long expense=Economics.Payroll(b,crew.WageMinor,1,first.Ticks+last.Ticks+handling)+
+                first.RoadMinor+first.WearMinor+last.RoadMinor+last.WearMinor;
+            if(expense>=Math.Min(value,LocalTrade.TimeCost(personalTicks)) || expense+b.Reserve>b.Cash)continue;
+            string key=$"paid:{job.VehicleId}:{source.Id.Value}:{item}";
+            if(b.Memory.Avoid(key,b.Tick))continue;
+            var plan=new Itinerary("Выдача "+item,[new([new(source.Id.Value,item,true,q)]),
+                new([new(dest.Id.Value,item,false)])],false,ReturnHome:true);
+            options.Add(l,"DispatchPaid","Unclaimed",item,q,0,value,expense,1,0,
+                [new(ActionKind.SetItinerary,VehicleId:job.VehicleId,Route:plan)],key);
+            return true;
+        }
+        return false;
+    }
+
     internal static void Retire(Business b,Options options)
     {
         foreach(var run in b.O.Retail!.Routes.Where(r=>!r.Finishing && r.Plan.Repeat))
