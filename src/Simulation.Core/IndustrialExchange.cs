@@ -144,7 +144,7 @@ public sealed partial class SimulationEngine
         if (a.Kind==ActionKind.CancelKit)
         {
             var members=kit.Participants.Remove(actor.Id);
-            if (members.IsEmpty) CloseKit(kit,"Cancelled");
+            if (members.IsEmpty) CloseKit(kit with {Participants=members},"Cancelled");
             else
             {
                 var release=_economy.Begin(Tick);

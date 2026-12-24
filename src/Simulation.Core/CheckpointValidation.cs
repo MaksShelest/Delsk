@@ -171,6 +171,8 @@ public sealed partial class SimulationEngine
             expectedMoney.Add((_capital,KitHold),kit.Budget);
             foreach(var d in kit.Deliveries) expectedStock.Add((d.Inventory,d.Hold),new(d.Item,d.Quantity));
         }
+        if (_town?.Facts?.Procurement is {} book)
+            foreach (var order in book.Orders.Where(o=>o.Held>0)) expectedMoney.Add((_treasury,order.Hold),order.Held);
         ValidateSavedBasket(expectedMoney);
         AddExpectedDevelopmentHolds(expectedCapacity);
         AddExpectedTransferHolds(expectedCapacity,expectedStock);

@@ -12,7 +12,7 @@ public sealed partial class SimulationEngine
             var e = _events[i];
             if (e.ActorId == owner && e.Quantity > 0 && e.AmountMinor > 0 &&
                 e.Type is "ShopRevenue" or "DurablePurchase" or "ResidentPurchase" or "MunicipalFood" or
-                    "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived")
+                    "InstitutionPurchase" or "KitSale" or "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived")
                 (rows ??= ImmutableArray.CreateBuilder<PaidSale>()).Add(new(e.ItemId,e.Quantity,e.AmountMinor,e.Type));
         }
         return rows?.ToImmutable() ?? default;

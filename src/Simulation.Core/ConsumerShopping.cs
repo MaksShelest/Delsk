@@ -91,6 +91,7 @@ public sealed partial class SimulationEngine
                     active.Add(new(_nextId++, i, good.Item, left, left, 0, localLimit, Tick, Tick+wait));
                     continue;
                 }
+                ObserveLocal("regular",good.Item,left,localLimit,Funds());
                 long imported = 0, paid = 0;
                 if (left > 0 && import is { } priceAtDoor && priceAtDoor <= ceiling)
                 {

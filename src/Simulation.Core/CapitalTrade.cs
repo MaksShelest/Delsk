@@ -84,9 +84,10 @@ public sealed partial class SimulationEngine
         var purchases = EventsOfType("ImportPurchased");
         var shipments = EventsOfType("ImportRestocked");
         var recalls = EventsOfType("ImportStockRecalled");
-        int count = purchases.Count + shipments.Count + recalls.Count;
+        var municipal=EventsOfType("InstitutionImport");
+        int count = purchases.Count + shipments.Count + recalls.Count + municipal.Count;
         if (!_stepping || _importJournal?.Count != count)
-            _importJournal = (count, purchases.Concat(shipments).Concat(recalls)
+            _importJournal = (count, purchases.Concat(shipments).Concat(recalls).Concat(municipal)
                 .OrderBy(e => e.Sequence).ToLookup(e => e.ItemId));
         var imports = _importJournal.Value.Rows;
         if (imports.Any(group => !_imports.ContainsKey(group.Key))) throw new CheckpointException("UnknownImportReceipt");
@@ -115,6 +116,14 @@ public sealed partial class SimulationEngine
                     remaining = refill.Shortage ? 0 : remaining + refill.Added;
                     recalled = false;
                     next = checked(next + rule.RefreshTicks);
+                    continue;
+                }
+                if (e.Type=="InstitutionImport")
+                {
+                    if (Policy?.Institutions==null || e.Phase!=6 || e.Tick>=next || e.Quantity<=0 || e.Quantity>remaining ||
+                        e.AmountMinor!=e.Quantity*ConsumerImportPrice(e.ItemId,e.Tick))
+                        throw new CheckpointException("InvalidInstitutionImport");
+                    remaining-=e.Quantity;
                     continue;
                 }
                 long price = ImportPrice(rule, e.Tick);

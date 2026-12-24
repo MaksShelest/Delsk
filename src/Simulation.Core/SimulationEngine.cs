@@ -210,7 +210,7 @@ public sealed partial class SimulationEngine
             else { AdvanceLabor(); PayCommunity(); }
             AdvanceSupplyPlans();
             StepPhaseBoundary?.Invoke(5);
-            _phase = 6; CloseVehiclePurchases(); CloseCapitalWindows(); AdvanceMarketWindows(); CloseBuyWindows(); AdvanceCapitalDemand(); ServeConsumerOrders(); RefreshCityDemand(); AdvanceRetail();
+            _phase = 6; CloseVehiclePurchases(); CloseCapitalWindows(); AdvanceMarketWindows(); CloseBuyWindows(); AdvanceCapitalDemand(); ServeConsumerOrders(); RefreshCityDemand(); AdvanceRetail(); AdvanceInstitutions();
             StepPhaseBoundary?.Invoke(6);
             _phase = 7; AdvanceServices(); AdvanceOverflow(true); ExpirePlotReservations(); ExpirePurchases(); ExpireDelivery(); ExpireCapitalOrders(); ExpireSupport(); ExpireNegotiations();AdvanceIndustryQuests();AdvanceBilling();
             StepPhaseBoundary?.Invoke(7);

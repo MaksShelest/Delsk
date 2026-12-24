@@ -76,11 +76,32 @@ public sealed partial class SimulationEngine
                 throw new CheckpointException("InvalidKit");
         }
         if (!restoring) return;
+        if (kit!=null)
+        {
+            var members=new List<long>();
+            var deposits=new List<SimulationEvent>();
+            string status="Open";
+            foreach (var e in _events.Where(e=>e.EntityId==kit.Id))
+                switch(e.Type)
+                {
+                    case "KitAccepted": members.Add(e.ActorId!.Value.Value); break;
+                    case "KitDeposited": deposits.Add(e); break;
+                    case "KitWithdrawn":
+                        members.Remove(e.ActorId!.Value.Value);
+                        deposits.RemoveAll(d=>d.ActorId==e.ActorId);
+                        break;
+                    case "KitExpired": status="Expired"; deposits.Clear(); break;
+                    case "KitCancelled": status="Cancelled"; deposits.Clear(); break;
+                    case "KitCompleted": status="Paid"; break;
+                }
+            if (status!=kit.Status || !members.SequenceEqual(kit.Participants) ||
+                !deposits.Select(e=>(e.ActorId!.Value.Value,e.ItemId,e.Quantity,e.ReasonCode))
+                    .SequenceEqual(kit.Deliveries.Select(d=>(d.Participant,d.Item,d.Quantity,d.Hold))))
+                throw new CheckpointException("InvalidKitParticipants");
+        }
         var sales=EventsOfType("KitSale");
         var done=EventsOfType("KitCompleted");
-        if (kit!=null && (!EventsOfType("KitPublished").Any(e=>e.EntityId==kit.Id && e.Tick==kit.Opened) ||
-                kit.Deliveries.Any(d=>!EventsOfType("KitDeposited").Any(e=>e.EntityId==kit.Id &&
-                e.ActorId?.Value==d.Participant && e.ItemId==d.Item && e.Quantity==d.Quantity && e.ReasonCode==d.Hold))) ||
+        if (kit!=null && (!EventsOfType("KitPublished").Any(e=>e.EntityId==kit.Id && e.Tick==kit.Opened)) ||
             done.DistinctBy(e=>e.EntityId).Count()!=done.Count ||
             done.Any(e=>e.AmountMinor!=market.KitPrice() || market.Parts.Any(p=>
                 sales.Where(t=>t.EntityId==e.EntityId && t.ItemId==p.Item).Sum(t=>t.Quantity)!=p.Quantity)) ||

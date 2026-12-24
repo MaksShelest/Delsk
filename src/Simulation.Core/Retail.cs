@@ -49,6 +49,8 @@ public sealed record RetailView(ImmutableArray<Listing> Offers, ImmutableArray<R
     public ImmutableArray<ConsumerOrder> ConsumerOrders { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public PublicKit? Kit { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public ImmutableArray<PublicOrder> InstitutionalOrders { get; init; }
 }
 internal sealed record Counter(long Shop, long Buyer, long Inventory);
 internal sealed record RetailSave(Shelf[] Shelves, Receipt[] Waiting, Counter[] Counters, Need[] Demand, RouteRun[] Routes,
@@ -171,8 +173,8 @@ public sealed partial class SimulationEngine
         return new([.. SortedShelves().Where(s => s.Open || _buildings[s.Shop].Owner == id.Value).Select(s => ListingFor(s,id.Value))],
             [.. _waiting.Values.Where(r => r.Buyer == id.Value)],
             [.. VisibleDemand().Select(n => n.Buyer == id.Value ? n : n with { Reserve = 0, ReservedUnits=0, Policy=null, FreightMinor=0 })],
-            [.. _runs.Values.Where(r => r.Owner == id.Value).OrderBy(r => r.Id)],_town==null?default:[..Conditions(id)],SalesRemainder(id),_town==null?default:_town.Consumers!=null?_consumerOrders:[..ResidentOrders(_town)],
-            LiveMarket ? PublicCards() : default) { Kit = KitView(), ConsumerSignals = _consumerSignals, ConsumerOrders = _town?.Consumers?.Active ?? default };
+            [.. _runs.Values.Where(r => r.Owner == id.Value).OrderBy(r => r.Id)],_town==null?default:[..Conditions(id)],SalesRemainder(id),_town==null?default:_town.Consumers!=null?AdvertisedNeeds():[..ResidentOrders(_town)],
+            LiveMarket ? PublicCards() : default) { Kit = KitView(), InstitutionalOrders = _town?.Facts?.Procurement?.Orders ?? default, ConsumerSignals = _consumerSignals, ConsumerOrders = _town?.Consumers?.Active ?? default };
     }
 
     private void ValidateShelf(BuildingState b, Shelf s)
