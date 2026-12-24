@@ -1,0 +1,1114 @@
+[
+  {
+    "name": "modes",
+    "source": "E-42-1200-fast",
+    "target": "E-42-1200-scientific",
+    "start": 0,
+    "end": 1200,
+    "state": "8c77af087559a1972cb36899532ea0a888157e9eb16ef487498697efb6110b43",
+    "controller": "30153f5478603655ab899b3445c44af2f671035b208a67835ea6b7e6d07d7375",
+    "files": {
+      "commands.jsonl": "62ffa3a05a2cb2048ca96b928929d14f83f24ac39fcaa35a4d31691ba6eae1cc",
+      "events.jsonl": "a66495285a9178cb7255843b241d5f0b2a9fe718094f3626931ab843bd61dbbf",
+      "ledger.jsonl": "c04ada914d8f124cff17d6ec6a22184431f948d8040a4156de4c0ff8468a9fb2"
+    }
+  },
+  {
+    "name": "load",
+    "source": "E-42-1200-fast",
+    "target": "resume",
+    "start": 1000,
+    "end": 1200,
+    "state": "8c77af087559a1972cb36899532ea0a888157e9eb16ef487498697efb6110b43",
+    "controller": "30153f5478603655ab899b3445c44af2f671035b208a67835ea6b7e6d07d7375",
+    "files": {
+      "commands.jsonl": "62ffa3a05a2cb2048ca96b928929d14f83f24ac39fcaa35a4d31691ba6eae1cc",
+      "events.jsonl": "a66495285a9178cb7255843b241d5f0b2a9fe718094f3626931ab843bd61dbbf",
+      "ledger.jsonl": "c04ada914d8f124cff17d6ec6a22184431f948d8040a4156de4c0ff8468a9fb2"
+    }
+  },
+  {
+    "name": "legacy",
+    "source": "E-42-6000-fast",
+    "target": "legacy",
+    "start": 5000,
+    "end": 6000,
+    "state": "665ec04b7b10cf5ade7b96cce0c396f5bf44d8ce6a59a8571ba9005872e5ace1",
+    "controller": "fe604435a6c0d14fe2d4f92576bd5dda6949ed25590ffcfc39e1bb4fff92de01",
+    "files": {
+      "commands.jsonl": "455571376a57eaf8115f379e7017b09b89f4f8bb52688faa8193b156f25192e0",
+      "events.jsonl": "3a0b7564cc4d8d59a0a31ade582a8b1bbfbc3e83bc94f416da44f7f827f5379a",
+      "ledger.jsonl": "f5322fc74d5aac28ba966724d9fdfd0b8ef0e3de33e7ede18608895c1fd82539"
+    }
+  },
+  {
+    "name": "long",
+    "source": "C-100-24000-fast",
+    "target": "resumed24",
+    "start": 20000,
+    "end": 24000,
+    "state": "bbe2f4aa8ac76b5b780c224a82368ec755a90ec66c4ae1548dd11c5947191823",
+    "controller": "9f1161cb91c180dbd0d5ff341d6e21c72b3e6b8d8e0b7344e8ae726c51ce15da",
+    "files": {
+      "commands.jsonl": "de3715da26204ab7bb34def3e5c290250336195658d81929a6e28438272339df",
+      "events.jsonl": "a9526a3ae7b8672b83ccf5705b3cab921cc9f31f6df0d3e1e58be2dd1fb1015c",
+      "ledger.jsonl": "0351d46f86ed2335ef66d65f13f251c83c143c65c1838b7c329beb7454ba61cf"
+    }
+  },
+  {
+    "name": "prefix",
+    "seed": 42,
+    "ticks": 50000,
+    "matched": 6000,
+    "files": {
+      "events.jsonl": "320ce510b5dfa3ee45e77524cfd1e1bbed4230f585129d0a6141b9b12bc056cf",
+      "commands.jsonl": "18e945ea8fec06edb8650d6ce1c7c26d20aedae39a99069e983b778026d33223",
+      "ledger.jsonl": "4631602be3fe3d9dccab96c3b7d21fc44e9c476d3ec7ee0d144c1996a2de1c50"
+    }
+  },
+  {
+    "name": "prefix",
+    "seed": 100,
+    "ticks": 24000,
+    "matched": 6000,
+    "files": {
+      "events.jsonl": "bb6e4f81a16861e6d768852f5e3d2afaffc944e1e996736c8cce8e3f0648fa79",
+      "commands.jsonl": "6584de8ecb43799ea5c13aa9a8304d0ceaacede6de392ac0047a702ae9b64b26",
+      "ledger.jsonl": "1422fd61d4e0e5754960715f380a6894a05a0141db8358f1366dbbd87983af05"
+    }
+  },
+  {
+    "name": "prefix",
+    "seed": 101,
+    "ticks": 24000,
+    "matched": 6000,
+    "files": {
+      "events.jsonl": "12a01f8f7cfb6c559a6feea0a4158a8f809aa07b142274887d355ede1d91dda6",
+      "commands.jsonl": "d952985d0c5860a82882bc7627bbcfa1ffb4f4c2c35592b15614a803e8907203",
+      "ledger.jsonl": "dd05ab8435cfb7d466785a02539d48228e84742c15b5614d491f1f1d53f7da68"
+    }
+  },
+  {
+    "name": "drive",
+    "model": "sputnik20",
+    "series": [
+      {
+        "speed": 60,
+        "eta": 54,
+        "actual": 54,
+        "fees": 9600000000000,
+        "distance": 96000
+      },
+      {
+        "speed": 60,
+        "eta": 49,
+        "actual": 49,
+        "fees": 9600000000000,
+        "distance": 96000
+      },
+      {
+        "speed": 60,
+        "eta": 45,
+        "actual": 45,
+        "fees": 9600000000000,
+        "distance": 96000
+      }
+    ]
+  },
+  {
+    "name": "drive",
+    "model": "muravey70",
+    "series": [
+      {
+        "speed": 34,
+        "eta": 54,
+        "actual": 54,
+        "fees": 9600000000000,
+        "distance": 96000
+      },
+      {
+        "speed": 34,
+        "eta": 49,
+        "actual": 49,
+        "fees": 9600000000000,
+        "distance": 96000
+      },
+      {
+        "speed": 34,
+        "eta": 45,
+        "actual": 45,
+        "fees": 9600000000000,
+        "distance": 96000
+      }
+    ]
+  },
+  {
+    "name": "drive",
+    "model": "eger70",
+    "series": [
+      {
+        "speed": 52,
+        "eta": 54,
+        "actual": 54,
+        "fees": 9600000000000,
+        "distance": 96000
+      },
+      {
+        "speed": 52,
+        "eta": 49,
+        "actual": 49,
+        "fees": 9600000000000,
+        "distance": 96000
+      },
+      {
+        "speed": 52,
+        "eta": 45,
+        "actual": 45,
+        "fees": 9600000000000,
+        "distance": 96000
+      }
+    ]
+  },
+  {
+    "name": "drive",
+    "model": "vector200",
+    "series": [
+      {
+        "speed": 45,
+        "eta": 54,
+        "actual": 54,
+        "fees": 19200000000000,
+        "distance": 96000
+      },
+      {
+        "speed": 45,
+        "eta": 49,
+        "actual": 49,
+        "fees": 19200000000000,
+        "distance": 96000
+      },
+      {
+        "speed": 45,
+        "eta": 45,
+        "actual": 45,
+        "fees": 19200000000000,
+        "distance": 96000
+      }
+    ]
+  },
+  {
+    "name": "drive",
+    "model": "trakt_d1",
+    "series": [
+      {
+        "speed": 10,
+        "eta": 160,
+        "actual": 160,
+        "fees": 19200000000000,
+        "distance": 96000
+      },
+      {
+        "speed": 10,
+        "eta": 146,
+        "actual": 146,
+        "fees": 19200000000000,
+        "distance": 96000
+      },
+      {
+        "speed": 10,
+        "eta": 134,
+        "actual": 134,
+        "fees": 19200000000000,
+        "distance": 96000
+      }
+    ]
+  },
+  {
+    "name": "joint",
+    "duration": 100,
+    "start": 5000,
+    "end": 5226,
+    "deadline": 6000,
+    "payments": [
+      {
+        "tick": 5226,
+        "debitAccount": {
+          "value": 1002
+        },
+        "creditAccount": {
+          "value": 1009
+        },
+        "amountMinor": 124000,
+        "reason": "KitPayment"
+      },
+      {
+        "tick": 5226,
+        "debitAccount": {
+          "value": 1002
+        },
+        "creditAccount": {
+          "value": 1017
+        },
+        "amountMinor": 176000,
+        "reason": "KitPayment"
+      }
+    ],
+    "accounts": [
+      {
+        "actor": 4,
+        "accountId": {
+          "value": 1009
+        },
+        "initial": 30000,
+        "final": 144363,
+        "flows": [
+          {
+            "preparation": true,
+            "reason": "MunicipalShiftPay",
+            "delta": 31578
+          },
+          {
+            "preparation": true,
+            "reason": "EnterpriseIncomeTax",
+            "delta": -1578
+          },
+          {
+            "preparation": true,
+            "reason": "ImportPurchase",
+            "delta": -27166
+          },
+          {
+            "preparation": false,
+            "reason": "Wages",
+            "delta": -3538
+          },
+          {
+            "preparation": false,
+            "reason": "Energy",
+            "delta": -120
+          },
+          {
+            "preparation": false,
+            "reason": "ImportPurchase",
+            "delta": -2613
+          },
+          {
+            "preparation": false,
+            "reason": "KitPayment",
+            "delta": 124000
+          },
+          {
+            "preparation": false,
+            "reason": "EnterpriseIncomeTax",
+            "delta": -6200
+          }
+        ]
+      },
+      {
+        "actor": 8,
+        "accountId": {
+          "value": 1017
+        },
+        "initial": 30000,
+        "final": 177254,
+        "flows": [
+          {
+            "preparation": true,
+            "reason": "MunicipalShiftPay",
+            "delta": 31578
+          },
+          {
+            "preparation": true,
+            "reason": "EnterpriseIncomeTax",
+            "delta": -1578
+          },
+          {
+            "preparation": true,
+            "reason": "ImportPurchase",
+            "delta": -37796
+          },
+          {
+            "preparation": false,
+            "reason": "Wages",
+            "delta": -5349
+          },
+          {
+            "preparation": false,
+            "reason": "Energy",
+            "delta": -300
+          },
+          {
+            "preparation": false,
+            "reason": "ImportPurchase",
+            "delta": -6501
+          },
+          {
+            "preparation": false,
+            "reason": "KitPayment",
+            "delta": 176000
+          },
+          {
+            "preparation": false,
+            "reason": "EnterpriseIncomeTax",
+            "delta": -8800
+          }
+        ]
+      }
+    ],
+    "hash": "a3408f491df366682b6a643806fc2226d96a988443bb95aa82eba64816e6cef5"
+  },
+  {
+    "name": "joint",
+    "duration": 150,
+    "start": 5000,
+    "end": 5297,
+    "deadline": 6000,
+    "payments": [
+      {
+        "tick": 5297,
+        "debitAccount": {
+          "value": 1002
+        },
+        "creditAccount": {
+          "value": 1009
+        },
+        "amountMinor": 124000,
+        "reason": "KitPayment"
+      },
+      {
+        "tick": 5297,
+        "debitAccount": {
+          "value": 1002
+        },
+        "creditAccount": {
+          "value": 1017
+        },
+        "amountMinor": 176000,
+        "reason": "KitPayment"
+      }
+    ],
+    "accounts": [
+      {
+        "actor": 4,
+        "accountId": {
+          "value": 1009
+        },
+        "initial": 30000,
+        "final": 139203,
+        "flows": [
+          {
+            "preparation": true,
+            "reason": "MunicipalShiftPay",
+            "delta": 31578
+          },
+          {
+            "preparation": true,
+            "reason": "EnterpriseIncomeTax",
+            "delta": -1578
+          },
+          {
+            "preparation": true,
+            "reason": "ImportPurchase",
+            "delta": -27166
+          },
+          {
+            "preparation": false,
+            "reason": "Wages",
+            "delta": -4626
+          },
+          {
+            "preparation": false,
+            "reason": "Energy",
+            "delta": -136
+          },
+          {
+            "preparation": false,
+            "reason": "ImportPurchase",
+            "delta": -6501
+          },
+          {
+            "preparation": false,
+            "reason": "LogisticsWages",
+            "delta": -131
+          },
+          {
+            "preparation": false,
+            "reason": "RoadPrincipal:2484",
+            "delta": -37
+          },
+          {
+            "preparation": false,
+            "reason": "KitPayment",
+            "delta": 124000
+          },
+          {
+            "preparation": false,
+            "reason": "EnterpriseIncomeTax",
+            "delta": -6200
+          }
+        ]
+      },
+      {
+        "actor": 8,
+        "accountId": {
+          "value": 1017
+        },
+        "initial": 30000,
+        "final": 176226,
+        "flows": [
+          {
+            "preparation": true,
+            "reason": "MunicipalShiftPay",
+            "delta": 31578
+          },
+          {
+            "preparation": true,
+            "reason": "EnterpriseIncomeTax",
+            "delta": -1578
+          },
+          {
+            "preparation": true,
+            "reason": "ImportPurchase",
+            "delta": -37796
+          },
+          {
+            "preparation": false,
+            "reason": "Wages",
+            "delta": -6377
+          },
+          {
+            "preparation": false,
+            "reason": "Energy",
+            "delta": -300
+          },
+          {
+            "preparation": false,
+            "reason": "ImportPurchase",
+            "delta": -6501
+          },
+          {
+            "preparation": false,
+            "reason": "KitPayment",
+            "delta": 176000
+          },
+          {
+            "preparation": false,
+            "reason": "EnterpriseIncomeTax",
+            "delta": -8800
+          }
+        ]
+      }
+    ],
+    "hash": "d43ea95c3bd86a7a5ea3af6492e8aded46b30bbddb9995b8fc7b8e10320e078e"
+  },
+  {
+    "name": "joint",
+    "duration": 170,
+    "start": 5000,
+    "end": 5327,
+    "deadline": 6000,
+    "payments": [
+      {
+        "tick": 5327,
+        "debitAccount": {
+          "value": 1002
+        },
+        "creditAccount": {
+          "value": 1009
+        },
+        "amountMinor": 124000,
+        "reason": "KitPayment"
+      },
+      {
+        "tick": 5327,
+        "debitAccount": {
+          "value": 1002
+        },
+        "creditAccount": {
+          "value": 1017
+        },
+        "amountMinor": 176000,
+        "reason": "KitPayment"
+      }
+    ],
+    "accounts": [
+      {
+        "actor": 4,
+        "accountId": {
+          "value": 1009
+        },
+        "initial": 30000,
+        "final": 139986,
+        "flows": [
+          {
+            "preparation": true,
+            "reason": "MunicipalShiftPay",
+            "delta": 31578
+          },
+          {
+            "preparation": true,
+            "reason": "EnterpriseIncomeTax",
+            "delta": -1578
+          },
+          {
+            "preparation": true,
+            "reason": "ImportPurchase",
+            "delta": -27166
+          },
+          {
+            "preparation": false,
+            "reason": "Wages",
+            "delta": -4584
+          },
+          {
+            "preparation": false,
+            "reason": "Energy",
+            "delta": -136
+          },
+          {
+            "preparation": false,
+            "reason": "ImportPurchase",
+            "delta": -6501
+          },
+          {
+            "preparation": false,
+            "reason": "LogisticsWages",
+            "delta": -131
+          },
+          {
+            "preparation": false,
+            "reason": "RoadPrincipal:2483",
+            "delta": -37
+          },
+          {
+            "preparation": false,
+            "reason": "CapitalSettlement",
+            "delta": 780
+          },
+          {
+            "preparation": false,
+            "reason": "EnterpriseIncomeTax",
+            "delta": -6239
+          },
+          {
+            "preparation": false,
+            "reason": "KitPayment",
+            "delta": 124000
+          }
+        ]
+      },
+      {
+        "actor": 8,
+        "accountId": {
+          "value": 1017
+        },
+        "initial": 30000,
+        "final": 176289,
+        "flows": [
+          {
+            "preparation": true,
+            "reason": "MunicipalShiftPay",
+            "delta": 31578
+          },
+          {
+            "preparation": true,
+            "reason": "EnterpriseIncomeTax",
+            "delta": -1578
+          },
+          {
+            "preparation": true,
+            "reason": "ImportPurchase",
+            "delta": -37796
+          },
+          {
+            "preparation": false,
+            "reason": "Wages",
+            "delta": -6314
+          },
+          {
+            "preparation": false,
+            "reason": "Energy",
+            "delta": -300
+          },
+          {
+            "preparation": false,
+            "reason": "ImportPurchase",
+            "delta": -6501
+          },
+          {
+            "preparation": false,
+            "reason": "KitPayment",
+            "delta": 176000
+          },
+          {
+            "preparation": false,
+            "reason": "EnterpriseIncomeTax",
+            "delta": -8800
+          }
+        ]
+      }
+    ],
+    "hash": "f26ec816c6383b20b828567fa0977efeb266d571193e25e8658f713046b56446"
+  },
+  {
+    "name": "partial",
+    "start": 5000,
+    "end": 6000,
+    "deadline": 6000,
+    "payments": [],
+    "accounts": [
+      {
+        "actor": 4,
+        "accountId": {
+          "value": 1009
+        },
+        "initial": 30000,
+        "final": 48066,
+        "flows": [
+          {
+            "preparation": true,
+            "reason": "MunicipalShiftPay",
+            "delta": 31578
+          },
+          {
+            "preparation": true,
+            "reason": "EnterpriseIncomeTax",
+            "delta": -1578
+          },
+          {
+            "preparation": true,
+            "reason": "ImportPurchase",
+            "delta": -13583
+          },
+          {
+            "preparation": false,
+            "reason": "Wages",
+            "delta": -671
+          },
+          {
+            "preparation": false,
+            "reason": "Energy",
+            "delta": -24
+          },
+          {
+            "preparation": false,
+            "reason": "CapitalSettlement",
+            "delta": 2468
+          },
+          {
+            "preparation": false,
+            "reason": "EnterpriseIncomeTax",
+            "delta": -124
+          }
+        ]
+      },
+      {
+        "actor": 8,
+        "accountId": {
+          "value": 1017
+        },
+        "initial": 30000,
+        "final": 42818,
+        "flows": [
+          {
+            "preparation": true,
+            "reason": "MunicipalShiftPay",
+            "delta": 31578
+          },
+          {
+            "preparation": true,
+            "reason": "EnterpriseIncomeTax",
+            "delta": -1578
+          },
+          {
+            "preparation": true,
+            "reason": "ImportPurchase",
+            "delta": -18693
+          },
+          {
+            "preparation": false,
+            "reason": "ResidentPurchase",
+            "delta": 1591
+          },
+          {
+            "preparation": false,
+            "reason": "EnterpriseIncomeTax",
+            "delta": -80
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "KitInputs": 171,
+        "Need": 101,
+        "RequestWholesale": 1
+      },
+      {
+        "KitPartner": 42,
+        "KitInputs": 130,
+        "KitDeadline": 10
+      }
+    ],
+    "events": [
+      {
+        "sequence": 16212,
+        "tick": 5000,
+        "phase": 6,
+        "type": "KitPublished",
+        "actorId": null,
+        "entityId": 2400,
+        "itemId": "",
+        "quantity": 6000,
+        "amountMinor": 300000,
+        "reasonCode": "",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 16275,
+        "tick": 5001,
+        "phase": 3,
+        "type": "KitAccepted",
+        "actorId": {
+          "value": 8
+        },
+        "entityId": 2400,
+        "itemId": "prochip",
+        "quantity": 0,
+        "amountMinor": 0,
+        "reasonCode": "",
+        "commandId": "s1:8:32",
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 19710,
+        "tick": 6000,
+        "phase": 6,
+        "type": "KitExpired",
+        "actorId": null,
+        "entityId": 2400,
+        "itemId": "",
+        "quantity": 0,
+        "amountMinor": 300000,
+        "reasonCode": "",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      }
+    ],
+    "hash": "1566b69847038fb9507d95fe4a2423727de1c686f0e9b1d61d39bb614e292c6c"
+  },
+  {
+    "name": "distribution",
+    "loads": [
+      {
+        "sequence": 2340,
+        "tick": 548,
+        "phase": 2,
+        "type": "RouteUnloaded",
+        "actorId": {
+          "value": 9
+        },
+        "entityId": 1302,
+        "itemId": "bread",
+        "quantity": 22,
+        "amountMinor": 0,
+        "reasonCode": "1031",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      },
+      {
+        "sequence": 2705,
+        "tick": 585,
+        "phase": 2,
+        "type": "RouteUnloaded",
+        "actorId": {
+          "value": 9
+        },
+        "entityId": 1302,
+        "itemId": "flour",
+        "quantity": 1,
+        "amountMinor": 0,
+        "reasonCode": "1049",
+        "commandId": null,
+        "support": null,
+        "negotiation": null
+      }
+    ],
+    "hash": "0231d4e6b6f67bb5f6d73aabdc1706517e274f4d3840999a7b0857a8f4bfc7d4"
+  },
+  {
+    "name": "replay",
+    "test": "MaintenanceRefillStopsAtTargetAndDispatchCanEndWithCargo",
+    "tick": 432,
+    "state": "0abd7738486f99cadd28972b444afe05c785b5f53d10077dd28905c6f9c59c90",
+    "commands": 27,
+    "file": "replay-0abd7738486f.json",
+    "digest": "39853b9a392c487b086c86bf515da30b8bf6adf4dbf793fac9ae5d99e8285066"
+  },
+  {
+    "name": "replay",
+    "test": "BreadUsesSealedBoxesOnceAndSurvivesPhysicalTransfer",
+    "tick": 139,
+    "state": "107632aecddfadb68a8b8a66a1175a2ab82f8b374171ce5418845ac5feec7b20",
+    "commands": 18,
+    "file": "replay-107632aecddf.json",
+    "digest": "b661ca393900918f13ad6e36e837186006ac561eb07436c2ef760969aacd8121"
+  },
+  {
+    "name": "replay",
+    "test": "CompetingWholesaleBuyersCollectOnlyFreeUnitsAndSeeOnlyTheirTerms",
+    "tick": 157,
+    "state": "114dda6e78e6ef8fc52d360403f7f4003d7725f6aa255b95f0a9382e9e02810d",
+    "commands": 22,
+    "file": "replay-114dda6e78e6.json",
+    "digest": "ffbf1fe1de4b8e19cfbc8a6ab7426cdc9b1c31eb001496847503fca40909f1ac"
+  },
+  {
+    "name": "replay",
+    "test": "MovementAndActiveWorkshopResume",
+    "tick": 102,
+    "state": "12fe0854ba06e67104a93bcd82c00432a58f0541f1da8ac0eea34311ba749b9a",
+    "commands": 8,
+    "file": "replay-12fe0854ba06.json",
+    "digest": "c718f7f19be93b480bba61c37e8da986663bba96743f2f6bf7737a472ac0f094"
+  },
+  {
+    "name": "replay",
+    "test": "PaidFlourProtectsReorderThresholdAndReserveStopsNewPurchase",
+    "tick": 229,
+    "state": "13e0dd8b39763f4eeb7473568bacc6caa6396ad84d9dc526c8974544aceebe05",
+    "commands": 25,
+    "file": "replay-13e0dd8b3976.json",
+    "digest": "a377567a9c6ec818e6da0e7659690fa13fc91547bde6c19c9a67fa44cf9c3405"
+  },
+  {
+    "name": "replay",
+    "test": "SameTruckSameShipmentWithAndWithoutBoxes",
+    "tick": 268,
+    "state": "1e1721d6722f953537dd7a915f065c572d7cdb17abfe4bcc7ace8f1a5cb14ea4",
+    "commands": 23,
+    "file": "replay-1e1721d6722f.json",
+    "digest": "6e45f75d4cd57788f422dce9dacae0f8abbf1eeecb08978a29307d879e9a2644"
+  },
+  {
+    "name": "replay",
+    "test": "BreadUsesSealedBoxesOnceAndSurvivesPhysicalTransfer",
+    "tick": 131,
+    "state": "1fd12839a740a12f7734c04ea2be1aeaf04e36eab1a62e8a0d725eab32eea930",
+    "commands": 18,
+    "file": "replay-1fd12839a740.json",
+    "digest": "6661eaac7f0bab1e96db8cb9d186013ff094d9b7097a9cdb5b024823f197d847"
+  },
+  {
+    "name": "replay",
+    "test": "TruckPaysWholesaleOnlyAtTheWarehouse",
+    "tick": 218,
+    "state": "2253d2ef83a947b0e81a97bbceb9081378aa06e31817cbce3bd66ebeeb456ed3",
+    "commands": 22,
+    "file": "replay-2253d2ef83a9.json",
+    "digest": "acd1d8fae1c170b4e0cad374e98ab21e87a0ee80c0ef193fed6fb4fdc875f65f"
+  },
+  {
+    "name": "replay",
+    "test": "TwoAutonomousManufacturers",
+    "tick": 5327,
+    "state": "284bfdff177a69641cf726704bf6ecf02f33d39e9d271bc30c1887a43c07fd5d",
+    "commands": 122,
+    "file": "replay-284bfdff177a.json",
+    "digest": "c6b903e8423ccc720b4d77e65d8e73ebf60581d5fb5ece6885d5d678763854a8"
+  },
+  {
+    "name": "replay",
+    "test": "ExistingTransportQueueKeepsSealedGroupsAndReservesActualSpace",
+    "tick": 475,
+    "state": "28e6fa391ef461f968a9930ca6d1f57f321b0b6b76f6e726441fdcd7e4396a14",
+    "commands": 29,
+    "file": "replay-28e6fa391ef4.json",
+    "digest": "07f13500b57bfa3bb74f37f1a287b5d2605f70d2542ff80ae3515dfcacad926c"
+  },
+  {
+    "name": "replay",
+    "test": "LooseAndSealedGoodsFillOneBodyExactly",
+    "tick": 344,
+    "state": "3119ae884be8a600a515f310e41a9ed5b4cfa551a1f9a82c53e49174b9d9f682",
+    "commands": 29,
+    "file": "replay-3119ae884be8.json",
+    "digest": "47ad1d6dc83edad18ba381eac6ac83b98f740ac8d1eae4bdc1b85f6ec7fea92a"
+  },
+  {
+    "name": "replay",
+    "test": "IndependentAndCombinedTripsHaveSameLoadsAndEndpoints",
+    "tick": 283,
+    "state": "3a682ced5d118fc6ba94dfa57503fa5aecd24adb8b6c7ca0080acc9a4146609c",
+    "commands": 26,
+    "file": "replay-3a682ced5d11.json",
+    "digest": "d910af57b1c37e6be0c1e26b79a4ff3d712aa70e5bf7698a999216c906c06c98"
+  },
+  {
+    "name": "replay",
+    "test": "DistributionPlannerCanReturnWithPaidInputs",
+    "tick": 704,
+    "state": "434abd2edd9807f3d04ae92a5ca9b67eecb8a429b2b1ad9d6967084a30433dff",
+    "commands": 33,
+    "file": "replay-434abd2edd98.json",
+    "digest": "a61d76f9f85cb3e9e188a639149ed6d4fc7c4286aaf53642ad665f7ee930d557"
+  },
+  {
+    "name": "replay",
+    "test": "BreadUsesSealedBoxesOnceAndSurvivesPhysicalTransfer",
+    "tick": 114,
+    "state": "4b8c7f674dfff8aaa2e3d0321a37ee81b99729c9bbb835ee97a28af962546853",
+    "commands": 14,
+    "file": "replay-4b8c7f674dff.json",
+    "digest": "a3a8bfb4e1bc8e761d27ed2972b3e02106de9bbb01cd752b1e5495a979e0a74a"
+  },
+  {
+    "name": "replay",
+    "test": "ExtractorWorkshopAndShopRunAfterOwnerLeaves",
+    "tick": 626,
+    "state": "4d1e3d5bc08ba277c0698c7e00dbb2c638c92e175b06c8049c6dee5c33cb045f",
+    "commands": 21,
+    "file": "replay-4d1e3d5bc08b.json",
+    "digest": "62a26c4554b83ebb67d37ffe4410048ddb48f73c999c10626336fd80e3eb0733"
+  },
+  {
+    "name": "replay",
+    "test": "BreadUsesSealedBoxesOnceAndSurvivesPhysicalTransfer",
+    "tick": 126,
+    "state": "5faee83e500d3d516c8bf06ed7398d98d23f2e5777ca255fa4bc0530d2762439",
+    "commands": 17,
+    "file": "replay-5faee83e500d.json",
+    "digest": "6edab59898e2f78688ce76af0ff55de15f40f9f0ca61e61c4b3adcdeda1b8065"
+  },
+  {
+    "name": "replay",
+    "test": "BreadUsesSealedBoxesOnceAndSurvivesPhysicalTransfer",
+    "tick": 114,
+    "state": "66d9aa8e2078249681ee5179b5d0453ccdffb4a1ba65662a0d468e9ae9e67593",
+    "commands": 17,
+    "file": "replay-66d9aa8e2078.json",
+    "digest": "fecac7e312e9df928fb05d23d1d37c0fca0d541f2c474e42cdbeb710068ba760"
+  },
+  {
+    "name": "replay",
+    "test": "TwoAutonomousManufacturers",
+    "tick": 5297,
+    "state": "6aaa26b745b5510aea887f16208c8f16a08cc87b6ade5d629eba7dc773a284db",
+    "commands": 120,
+    "file": "replay-6aaa26b745b5.json",
+    "digest": "edc99f70b5955233a06ec0cb6c5a916317d471d8078d39b7fd772a82e4a217c4"
+  },
+  {
+    "name": "replay",
+    "test": "MovementAndActiveWorkshopResume",
+    "tick": 102,
+    "state": "99fe6945266425fbb94da8c52046a467658ba18ad5f33ef9c1484cfacaa90f83",
+    "commands": 8,
+    "file": "replay-99fe69452664.json",
+    "digest": "59016c4f53b2a0296a166d6dc5d1d14619f3beb00f507ab08c086a92ce15a694"
+  },
+  {
+    "name": "replay",
+    "test": "SameTruckSameShipmentWithAndWithoutBoxes",
+    "tick": 500,
+    "state": "9a8d2ab5645807342a96457cde7e3a3db23dd7b1316bbbfe20cf9bc26c6b566c",
+    "commands": 29,
+    "file": "replay-9a8d2ab56458.json",
+    "digest": "fa73f58b406f364d3fb90d74b38bfa958ffbdb15ad3ef65d280539dfdc7f6943"
+  },
+  {
+    "name": "replay",
+    "test": "OneBatchStartPaysOnlyForACompleteKit",
+    "tick": 6000,
+    "state": "a5b724e13d9b36206c5a78e002fe74c0fd56dd1f17f4cdc8c0f174a0fe044138",
+    "commands": 93,
+    "file": "replay-a5b724e13d9b.json",
+    "digest": "45919b0a51a39cf1ed145009a3d11b0fbf248995a183b63e67420d3faabe1d5a"
+  },
+  {
+    "name": "replay",
+    "test": "TightPickupKeepsTheWholeGroupUntilItCanBeTaken",
+    "tick": 86,
+    "state": "a68279d107e2543e8af91d14bcb64f19a6420e22d48545d418c645638718a3f5",
+    "commands": 16,
+    "file": "replay-a68279d107e2.json",
+    "digest": "50c4123229d1c5d21e8907ed6658cfa5a405175825bafe06a13d68326da1044f"
+  },
+  {
+    "name": "replay",
+    "test": "BreadUsesSealedBoxesOnceAndSurvivesPhysicalTransfer",
+    "tick": 337,
+    "state": "acf09670cbb35a3c74b448a5e2d55826ea7b6e287a5424389788b3a081c7e69a",
+    "commands": 20,
+    "file": "replay-acf09670cbb3.json",
+    "digest": "4912c0265a4f397016115f919f1e21902a8a38d5c2d06b4163319219ea78eae0"
+  },
+  {
+    "name": "replay",
+    "test": "KitIntentIsPublicAndSurvivesOnlyWhileParticipating",
+    "tick": 3,
+    "state": "b2d0d5f3274a56dbd7082bda4d1139cca84d5a7f86f38db09f466d28a3193a57",
+    "commands": 3,
+    "file": "replay-b2d0d5f3274a.json",
+    "digest": "3c8d2a5a3eeab72053a29d1c3bf1172e4de30222c9eccb0b4e00c6d62f103593"
+  },
+  {
+    "name": "replay",
+    "test": "MovementAndActiveWorkshopResume",
+    "tick": 102,
+    "state": "be2caf17f95e20a4879b9fcdc0465abda4ec4068609076e50d0ecbc6be370833",
+    "commands": 8,
+    "file": "replay-be2caf17f95e.json",
+    "digest": "a7b4b36b52ae2dd20f9cc6b5dcfa1143df0569c5c5e624b5016a75956eaf9ae1"
+  },
+  {
+    "name": "replay",
+    "test": "TwoAutonomousManufacturers",
+    "tick": 5226,
+    "state": "c0cf975a9b7226a07d94eccfa776448db5819309e5f9c18f74e35e59069ec667",
+    "commands": 107,
+    "file": "replay-c0cf975a9b72.json",
+    "digest": "f4f105e8717074e4ee3818617a976be27cc7f8c9b6773780a39da009d91508f2"
+  },
+  {
+    "name": "replay",
+    "test": "PaidCounterSurvivesDeadlineAndPartialOwnerPickup",
+    "tick": 1031,
+    "state": "ce29a88e030fea56559869c505481d28600cc28402e2cdc20d68839a55e8aa9f",
+    "commands": 13,
+    "file": "replay-ce29a88e030f.json",
+    "digest": "5fbec97a4d9f67996b57bb054a67553119903decd6a10d8272a4a2bd14a2e46c"
+  },
+  {
+    "name": "replay",
+    "test": "TruckPaysWholesaleOnlyAtTheWarehouse",
+    "tick": 222,
+    "state": "d3d406b322250f0b2ebe8c309e9f2ba32ff3b251451e4257190d2ec9c5e92688",
+    "commands": 22,
+    "file": "replay-d3d406b32225.json",
+    "digest": "d4b062d175d4a2e814c708784eca7fda6c8ffdc68f20edf156e2b5dd6bb5c32c"
+  },
+  {
+    "name": "replay",
+    "test": "BreadUsesSealedBoxesOnceAndSurvivesPhysicalTransfer",
+    "tick": 112,
+    "state": "e9d31f93a5f9ed12c6194cf4ef2876bf207fb07b5baf72ddee03a59af4482da3",
+    "commands": 14,
+    "file": "replay-e9d31f93a5f9.json",
+    "digest": "40074084ae3631d6e82541f8855c9c052290e004894ca032dd143eefb5a1b33d"
+  },
+  {
+    "name": "replay",
+    "test": "FullArrearsAndMaterialRepairUseRealWorkTime",
+    "tick": 7870,
+    "state": "fe52fc20f8677d13c9c831b8e0b0e86a2d6a760d9c1db8779ed6bfc364e406e0",
+    "commands": 87,
+    "file": "replay-fe52fc20f867.json",
+    "digest": "99e7757f5dde230a7cf5244ed83c23b48b43c1c51e3895a65eca0a27f94b1bba"
+  }
+]
