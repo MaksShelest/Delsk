@@ -16,7 +16,8 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] long? AdvancedBuildingPriceMinor=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] int CommerceVersion=0,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] decimal? MovementSpeedMultiplier=null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool PreparedSupply=false)
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool PreparedSupply=false,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] ProductionTrial? ProductionTrial=null)
 {
     public const string ContinuousProduction = "continuous-production-v1";
     public const string LiquidityProduction = "demand-liquidity-v2";
@@ -35,6 +36,7 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
     }
     public void Validate()
     {
+        ProductionTrial?.Validate();
         if (MovementSpeedMultiplier is {} speed) MovementRules.Real.At(speed);
         if (NpcCount is <3 or >10 || Difficulty is not ("Easy" or "Medium" or "Hard") || HumanActorId<=0 ||
             MovementVersion is not (1 or 2) || NpcProductionPolicy is not (null or ContinuousProduction or LiquidityProduction or StrategicMedium) ||
@@ -127,6 +129,12 @@ public static class OrdinaryNewGame
         if(scenario.Economy?.Industry?.PilotFactories==true)
             scenario=RealEconomyV17.Pilot(scenario);
         if (options.PreparedSupply) scenario=PreparedIndustry.Create(scenario);
+        if (options.ProductionTrial is {} trial)
+        {
+            if (scenario.Economy is not { Industry.Supply: not null, Workshops: {} workshops })
+                throw new ArgumentException("Production experiment requires 1.15 supply");
+            scenario=scenario with { Economy=scenario.Economy with { Workshops=workshops with { Trial=trial } } };
+        }
         ScenarioValidation.Validate(scenario);
         return new(scenario,options.HumanActorId,[..actors.Where(p=>p.Id!=options.HumanActorId).Select(p=>new ControllerAssignment(p.Id,
             scenario.Economy?.StartingSpecializations?.Opening is null || scenario.StartingSpecializationRoster is null ? p.PublicPreferenceItem :

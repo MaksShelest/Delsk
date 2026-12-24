@@ -196,13 +196,14 @@ public sealed partial class SimulationEngine
                 reason = reason is null || reason == line.Reason ? line.Reason : "Mixed";
                 var r = line.Recipe;
                 plant.LineTicks++;
-                plant.Cycles[r.Id] = r.FullStaffTicks;
-                plant.PotentialOutput += (decimal)r.OutputQuantity / r.FullStaffTicks;
+                long duration = EconomyRules.Workshops?.BatchTicks(r.FullStaffTicks, line.Completed) ?? r.FullStaffTicks;
+                plant.Cycles[r.Id] = duration;
+                plant.PotentialOutput += (decimal)r.OutputQuantity / duration;
                 if (line.Reason != "Working") plant.Stops[line.Reason] = plant.Stops.GetValueOrDefault(line.Reason) + 1;
                 foreach (var part in r.Ingredients)
                 {
                     var input = plant.Input(part.ItemId);
-                    input.Required += (decimal)part.Quantity / r.FullStaffTicks;
+                    input.Required += (decimal)part.Quantity / duration;
                     if (line.Reason == "NoInputs" && store.Free(part.ItemId) < part.Quantity) input.MissingTicks++;
                 }
             }
