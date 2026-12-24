@@ -1,4 +1,5 @@
 using Simulation.Core;
+using Agents.Algorithmic;
 using static Simulation.Tests.SupplyTests;
 using Simulation.Hosting;
 using Xunit;
@@ -86,6 +87,43 @@ public sealed class IntegratedSupplyTests
             Assert.DoesNotContain(game.Engine.Ledger(),x=>x.Reason=="CapitalSettlement");
         }
         Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
+    }
+
+    [Fact]
+    public void AutonomousRecoveryNeedsAnOpenOfficeAndAnActualShift()
+    {
+        var d=Prepared();
+        var economy=d.Economy!;
+        var sector=economy.Industry!;
+        var city=sector.City!;
+        var policy=city.Policy! with {Contracts=ContractAccess.Recovery};
+        d=d with
+        {
+            Economy=economy with {Industry=sector with {City=city with {Policy=policy}}},
+            Participants=[..d.Participants.Select(p=>p.Id==8?p with {CashMinor=0}:p)]
+        };
+        var s=new GameSession(new(d));
+        var agent=new EntrepreneurController(new(8,"copper",Difficulty:NpcDifficulty.Medium),"V9E");
+        CommandResult[] replies=[];
+        for(int tick=0;tick<600 && !s.Engine.Ledger().Any(p=>p.Reason=="MunicipalShiftPay");tick++)
+        {
+            var decision=agent.Decide(s.Engine.ObserveController(agent.Actor,true),[..replies]);
+            string? id=null;
+            if(decision.Actions.FirstOrDefault() is {} a)
+            {
+                id=s.Send(agent.Actor,a);
+                agent.CommandSubmitted(id);
+                agent=EntrepreneurController.Restore(agent.Capture());
+            }
+            s.Step();
+            replies=id==null?[]:[s.Engine.Result(id)!];
+        }
+        var pay=Assert.Single(s.Engine.Ledger(),p=>p.Reason=="MunicipalShiftPay");
+        var start=Assert.Single(s.CommandTape,c=>c.Command.Action.Kind==ActionKind.StartMunicipalShift);
+        Assert.Equal(policy.ShiftTicks,pay.Tick-start.Command.IssuedAtTick-1);
+        Assert.Equal(policy.ShiftNetMinor,s.Engine.ObserveController(agent.Actor,true).Account.BalanceMinor);
+        Write("recovery-v9e",new {s.Engine.Tick,pay,commands=s.CommandTape});
+        Resume(s);
     }
 
     [Theory]
