@@ -181,12 +181,12 @@ internal sealed class EconomySeries
                 harvest[key] = harvest.GetValueOrDefault(key) + e.Quantity;
             }
             if (e.ActorId is not { } id || !actors.TryGetValue(id.Value,out var a)) continue;
-            if (watch && e.Type is "ShopRevenue" or "DurablePurchase" or "ResidentPurchase" or "MunicipalFood" or "ProductionCompleted" or "CapitalSaleSettled" or "ProvincialOutputPurchased"
+            if (watch && e.Type is "ShopRevenue" or "InstitutionPurchase" or "KitSale" or "DurablePurchase" or "ResidentPurchase" or "MunicipalFood" or "ProductionCompleted" or "CapitalSaleSettled" or "ProvincialOutputPurchased"
                 or "DeliveryReceived" or "MovementArrived" or "EquipmentCycleCompleted")
                 a.Metrics["last." + e.Type] = w.Tick;
             if (e.Type == "EmploymentAssessed" && lines.Contains(e.EntityId)) a.Add("hire." + e.ReasonCode);
             if (e.Type == "ProductionBatchStarted") a.Add("ingredients",price[e.ItemId] * e.Quantity);
-            if (e.Type is "ShopRevenue" or "DurablePurchase" or "ResidentPurchase" or "MunicipalFood" or "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived" && e.AmountMinor > 0)
+            if (e.Type is "ShopRevenue" or "InstitutionPurchase" or "KitSale" or "DurablePurchase" or "ResidentPurchase" or "MunicipalFood" or "CapitalSaleSettled" or "ProvincialOutputPurchased" or "DeliveryReceived" && e.AmountMinor > 0)
             {
                 string kind = products.Contains(e.ItemId) ? "product" : "raw";
                 a.Mark(kind,w.Tick);
