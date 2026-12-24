@@ -11,25 +11,6 @@ namespace Simulation.Tests;
 public sealed class ProductionPlannerTests
 {
     [Theory]
-    [InlineData(42,100)]
-    [InlineData(42,110)]
-    [InlineData(42,120)]
-    [InlineData(89,120)]
-    public void RealMovementTrialResolvesOccupiedIntersectionAndResumes(ulong seed,int percent)
-    {
-        var d = I2Fixture.Definition(offroad:true);
-        var roads=d.Economy!.Roads!;
-        TrafficRecoveryTests.ExerciseIntersection(d with
-        {
-            Economy=d.Economy with
-            {
-                Movement=MovementRules.Real.At(percent/100m),
-                Roads=roads with {Stages=[..roads.Stages.Select(r=>r with {Speed=new[]{30,45,60}[r.Level-1]})]}
-            }
-        },seed);
-    }
-
-    [Theory]
     [InlineData(150,6667)]
     [InlineData(150,8000)]
     [InlineData(150,10000)]
@@ -227,7 +208,10 @@ public sealed class ProductionPlannerTests
     [InlineData(100,10000)]
     [InlineData(150,8000)]
     [InlineData(170,7000)]
-    public void TwoAutonomousManufacturers(int duration,int wages)
+    public void TwoAutonomousManufacturers(int duration,int wages) =>
+        JointProduction(duration,wages,2);
+
+    internal static void JointProduction(int duration,int wages,int preparedBatches)
     {
         var d=IntegratedSupplyTests.Prepared();
         var economy=d.Economy!;
@@ -255,7 +239,7 @@ public sealed class ProductionPlannerTests
             var plant=Line(s,actor);
             var r=d.Recipes.Single(x=>x.Id==recipe);
             foreach(var material in r.Ingredients)
-                Import(s,plant.InputId,material.ItemId,2*material.Quantity,actor);
+                Import(s,plant.InputId,material.ItemId,preparedBatches*material.Quantity,actor);
             Assert.Equal(0,Line(s,actor).CompletedBatches);
             Assert.Equal(0,Count(s,plant.OutputId,r.OutputItem));
         }
@@ -280,6 +264,8 @@ public sealed class ProductionPlannerTests
             if(s.Engine.RetailOf(new(4))!.Kit!.Status!="Paid")
                 Assert.DoesNotContain(s.Engine.Ledger(),p=>p.Reason=="KitPayment");
         }
+        // Для пробы с неполным запасом фиксируем также закрытие по сроку.
+        if (preparedBatches==1 && s.Engine.Tick+1==order.Expires) s.Step();
         var pay=s.Engine.Ledger().Where(p=>p.Reason=="KitPayment").ToArray();
         var commands=s.CommandTape.Where(x=>x.Command.IssuedAtTick>=start).ToArray();
         // Даже подготовительные покупки оплачены. Оставляем их в смете обеих фирм.
@@ -292,13 +278,54 @@ public sealed class ProductionPlannerTests
                 .Select(g=>new {g.Key.preparation,g.Key.Reason,delta=g.Sum(e=>e.CreditAccount==x.AccountId?e.AmountMinor:-e.AmountMinor)}).ToArray()
         }).ToArray();
         Assert.All(accounts,a=>Assert.Equal(a.final,a.initial+a.flows.Sum(x=>x.delta)));
-        Write("joint-"+duration,new {start,s.Engine.Tick,order,pay,accounts,commands,events=s.Engine.EventsSince(0)
+        Write((preparedBatches==1?"partial-":"joint-")+duration,new {start,s.Engine.Tick,order,pay,accounts,commands,
+            decisions=agents.Select(a=>a.Memory.Production!.Decisions),events=s.Engine.EventsSince(0)
             .Where(x=>x.Tick>=start && (x.Type.StartsWith("Kit",StringComparison.Ordinal) || x.Type.StartsWith("Production",StringComparison.Ordinal)))});
+        Assert.Empty(s.Engine.ResearchModifications);
+        if (preparedBatches==1)
+        {
+            var events=s.Engine.EventsSince(0).Where(e=>e.EntityId==order.Id).ToArray();
+            Assert.Contains(events,e=>e.Type=="KitAccepted");
+            if (pay.Length==0)
+            {
+                Assert.Equal(order.Expires,s.Engine.Tick);
+                Assert.Contains(events,e=>e.Type=="KitExpired");
+                Assert.DoesNotContain(events,e=>e.Type=="KitCompleted");
+                Replay(s,nameof(IndustrialBoundaryTests.OneBatchStartPaysOnlyForACompleteKit));
+                return;
+            }
+            Assert.Contains(events,e=>e.Type=="KitCompleted");
+        }
         Assert.True(pay.Sum(p=>p.AmountMinor)==order.Budget,string.Join(" ",commands.Take(24).Select(x=>x.Command.Action.Kind))
             +" "+string.Join(" ",agents.Select(a=>string.Join(",",a.Memory.Production!.Decisions))));
         Assert.Equal(2,pay.Select(p=>p.CreditAccount).Distinct().Count());
         Assert.Equal(2,commands.Count(x=>x.Command.Action.Kind==ActionKind.DeliverKit));
-        Assert.Empty(s.Engine.ResearchModifications);
-        Replay(s);
+        Replay(s,preparedBatches==1?nameof(IndustrialBoundaryTests.OneBatchStartPaysOnlyForACompleteKit):nameof(TwoAutonomousManufacturers));
     }
+}
+
+// Отдельный раздел CI для подвижных препятствий и неполного снабжения.
+public sealed class IndustrialBoundaryTests
+{
+    [Theory]
+    [InlineData(42,100)]
+    [InlineData(42,110)]
+    [InlineData(42,120)]
+    [InlineData(89,120)]
+    public void RealMovementTrialResolvesOccupiedIntersectionAndResumes(ulong seed,int percent)
+    {
+        var d = I2Fixture.Definition(offroad:true);
+        var roads=d.Economy!.Roads!;
+        TrafficRecoveryTests.ExerciseIntersection(d with
+        {
+            Economy=d.Economy with
+            {
+                Movement=MovementRules.Real.At(percent/100m),
+                Roads=roads with {Stages=[..roads.Stages.Select(r=>r with {Speed=new[]{30,45,60}[r.Level-1]})]}
+            }
+        },seed);
+    }
+
+    [Fact]
+    public void OneBatchStartPaysOnlyForACompleteKit() => ProductionPlannerTests.JointProduction(100,10000,1);
 }
