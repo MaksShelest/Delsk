@@ -122,6 +122,9 @@ internal static class Provision
             // Запас второго компонента и место для одного дополнительного комплекта.
             long buffer=b.Forecast!=null && near>=part.Quantity && line.Buyers>line.Held+line.Recipe.OutputQuantity &&
                 Flow.CanObtain(b,part.ItemId) ? 2 : 1;
+            if (b.Plan!=null && Flow.CanObtain(b,part.ItemId) && line.Paid>0)
+                buffer=Math.Max(buffer,Math.Min(kits,b.Bag.Capacity/b.Volume(item)/
+                    line.Recipe.Ingredients.First(i=>i.ItemId==item).Quantity));
             kits=Math.Min(kits,near/part.Quantity+buffer);
         }
         return kits;

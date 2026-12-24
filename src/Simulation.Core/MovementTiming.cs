@@ -76,7 +76,7 @@ public static class MovementTiming
             units=checked(units+ControlTurnTime(o,path,model,new(driven!.Vehicle.FacingX,driven.Vehicle.FacingZ)));
         return rules.WholeTicks(units);
     }
-    public static Cell[] VehiclePath(ControllerObservation o,Cell source,Cell target,VehicleModel model,long vehicle=0,Cell? facing=null,Cell? pickup=null)
+    public static Cell[] VehiclePath(ControllerObservation o,Cell source,Cell target,VehicleModel model,long vehicle=0,Cell? facing=null,Cell? pickup=null,bool purchaseLeg=false)
     {
         if(o.Roads is null)return Path(o.Map,source,target);
         var rules=o.Map.Movement??MovementRules.H2;
@@ -101,12 +101,20 @@ public static class MovementTiming
                     }
             // Прогноз права на остановку по AuthorizedVehicleStop. Соседние участки
             // остаются закрыты. Само право выдаёт только исполнение поручения в Core.
-            if (pickup is {} at && (at==source || at==target) && o.Retail is {Supply:not null} market &&
+            bool Point(Cell at) => o.Retail is {Supply:not null} market &&
                 (market.Waiting.Any(w=>w.Buyer==o.Participant.Id.Value && w.Position==at && w.Remaining>0) ||
                  market.Offers.Any(x=>x.Position==at && x.Shelf.Open && x.Units>0) ||
-                 market.Wholesale.Any(w=>w.Order.Buyer==o.Participant.Id.Value && w.Order.Status=="Active" &&
-                    w.Order.Position==at && w.Order.End>o.Tick)))
-                forbidden.Remove(at);
+                 market.Wholesale.Any(w=>w.Order.Buyer==o.Participant.Id.Value &&
+                    (w.Order.Status=="Active" || purchaseLeg && w.Order.Status=="Offered") &&
+                    w.Order.Position==at && w.Order.End>o.Tick));
+            if (pickup is {} at && (at==source || at==target) && Point(at)) forbidden.Remove(at);
+            // Участок между двумя выдачами. Условная смета после подписания
+            // снимает запрет только с этих двух адресов, без прав на проезд сейчас.
+            if (purchaseLeg)
+            {
+                if (forbidden.Contains(source) && Point(source)) forbidden.Remove(source);
+                if (forbidden.Contains(target) && Point(target)) forbidden.Remove(target);
+            }
             foreach (var site in o.Resources)
                 if (!site.Public && site.Owner != o.Participant.Id &&
                     !(site.Tenant == o.Participant.Id && o.Tick < site.LeaseUntil)) forbidden.Add(site.Position);
@@ -134,11 +142,11 @@ public static class MovementTiming
         return FreightDuration(o,path,model);
     }
     public static (Cell[] Path,long Ticks)? QuoteVehicle(ControllerObservation o,Cell source,Cell target,
-        VehicleModel model,long vehicle,Cell? pickup)
+        VehicleModel model,long vehicle,Cell? pickup,bool purchaseLeg=false)
     {
         try
         {
-            var path=VehiclePath(o,source,target,model,vehicle,pickup:pickup);
+            var path=VehiclePath(o,source,target,model,vehicle,pickup:pickup,purchaseLeg:purchaseLeg);
             return (path,FreightDuration(o,path,model));
         }
         catch(RuleViolation){return null;}

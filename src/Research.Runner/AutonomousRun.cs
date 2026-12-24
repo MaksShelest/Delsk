@@ -37,6 +37,8 @@ internal static class AutonomousRun
             {
                 if (config.ResearchActors?.Any(a => a.ActorId == n.ActorId && a.Template == "Medium+LLM") == true)
                     throw new ArgumentException("Hybrid V1 requires the classic controller");
+                if (generation=="V10Plan" && scenario.NewGame?.PreparedSupply!=true)
+                    throw new ArgumentException("Согласованный план требует подготовленного города");
                 if (EntrepreneurController.Integrated(generation) && scenario.Economy?.Industry?.Supply==null)
                     throw new ArgumentException("Варианты снабжения V9 требуют профиля 1.15 с оптом");
                 if (EntrepreneurController.Integrated(generation) || generation is "V6" or "V7" or "V8" or "V9")

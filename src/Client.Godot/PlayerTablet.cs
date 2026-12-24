@@ -31,6 +31,8 @@ public partial class PlayerTablet : VBoxContainer
     private readonly VBoxContainer _summaryObjects=new();
     private readonly Label? _trade,_orders;
     private readonly Button? _membership;
+    private readonly OptionButton? _kitPart;
+    private long _kitNumber;
     private readonly Label _notices=Wrapped();
     private Label? _summaryFleet;
     private string _summarySignature="uninitialized";
@@ -181,6 +183,8 @@ public partial class PlayerTablet : VBoxContainer
             _orders=Wrapped();
             var market=cityPages.Add("publicOrders",L("Заказы","Orders"));
             market.AddChild(GameUi.Card(_trade));
+            _kitPart=new OptionButton{Name="KitPart",FitToLongestItem=false,ClipText=true,Visible=false};
+            market.AddChild(_kitPart);
             _membership=CompactTabletDesign.Button("KitMembership","",()=>
             {
                 if (_pending || _view.Retail?.Kit is not {Status:"Open"} kit) return;
@@ -451,12 +455,18 @@ public partial class PlayerTablet : VBoxContainer
     private string Stage(int stage)=>stage switch{0=>L("Деревня","Village"),1=>L("Посёлок","Settlement"),2=>L("Небольшой город","Small town"),_=>L("Развитый город","Developed town")};
     private string Wage(WeightedWage r)=>r.Weight==0?L("нет данных","no data"):
         PlayerText.Money((decimal)(r.WeightedPer100Minor ?? r.WeightedMinor * 100) / r.Weight, _language)+L(" / 100 тиков"," / 100 ticks");
-    private static GameAction Membership(PlayerView view,PublicKit kit) =>
-        PlayerDesk.JoinKit(kit.Id,kit.Participants.Contains(view.Participant.Id.Value));
+    private GameAction Membership(PlayerView view,PublicKit kit)
+    {
+        bool joined=kit.Participants.Contains(view.Participant.Id.Value);
+        var action=PlayerDesk.JoinKit(kit.Id,joined);
+        int part=(_kitPart?.Selected??0)-1;
+        return !joined && kit.Id==_kitNumber && part>=0 && part<kit.Parts.Length
+            ?action with {ItemId=kit.Parts[part].Item}:action;
+    }
 
     private void ShowTrade(PlayerView view)
     {
-        if (_membership==null || _trade==null || _orders==null) return;
+        if (_membership==null || _trade==null || _orders==null || _kitPart==null) return;
         string Money(long amount)=>PlayerText.Money(amount,_language);
         string Item(string id)=>PlayerText.Item(_language,id);
         string Buyer(Institution buyer)=>buyer switch
@@ -466,6 +476,7 @@ public partial class PlayerTablet : VBoxContainer
         };
         var rows=new List<string>();
         _membership.Visible=false;
+        _kitPart.Visible=false;
         if (view.Retail?.Kit is {} kit)
         {
             rows.Add(L("Комплект промышленной автоматизации","Industrial automation kit")+" · "+Money(kit.Budget));
@@ -477,13 +488,30 @@ public partial class PlayerTablet : VBoxContainer
                    L(" · поставка до "," · delivery before ")+kit.Expires
             });
             rows.Add(L("Участников ","Participants ")+kit.Participants.Length);
+            if (_kitNumber!=kit.Id)
+            {
+                _kitNumber=kit.Id;
+                _kitPart.Clear();
+                _kitPart.AddItem(L("Без объявления компонента","Join without announcing a part"));
+                foreach(var part in kit.Parts)
+                    _kitPart.AddItem(L("Планирую поставить · ","I plan to supply · ")+Item(part.Item));
+                _kitPart.Select(0);
+            }
+            _kitPart.Visible=kit.Status=="Open" && !kit.Participants.Contains(view.Participant.Id.Value);
+            _kitPart.Disabled=_pending;
+            if (!kit.Intentions.IsDefaultOrEmpty)
+                foreach(var intention in kit.Intentions)
+                    rows.Add(WorldSkins.ActorName(intention.Participant,_language)+L(" планирует поставить "," plans to supply ")+Item(intention.Item));
             foreach(var part in kit.Parts)
             {
                 long n=kit.Delivered.Single(d=>d.ItemId==part.Item).Quantity;
                 rows.Add(Item(part.Item)+" · "+n+" / "+part.Quantity+" × "+Money(part.Price));
                 var recipe=_scenario.Recipes.First(r=>r.OutputItem==part.Item);
                 rows.Add("  "+string.Join(" + ",recipe.Ingredients.Select(x=>x.Quantity+" × "+Item(x.ItemId)))+
-                    " · "+recipe.RequiredStaff+L(" чел. · "," workers · ")+recipe.FullStaffTicks+L(" тиков"," ticks"));
+                    " · "+recipe.RequiredStaff+L(" чел. · "," workers · ")+
+                    (view.Economy?.Workshops?.Trial is {} trial
+                        ?(recipe.FullStaffTicks*trial.DurationPercent/100m).ToString("0.#")+L(" тиков в среднем"," ticks on average")
+                        :recipe.FullStaffTicks+L(" тиков"," ticks")));
             }
             rows.Add(L("Уровень предприятия и технология III. Принесите товар на терминал. Оплата каждому за его долю после полной сборки. При выходе товар останется на терминале.",
                 "Plant and technology level III. Bring goods to the terminal. Each supplier is paid for their share on completion. Withdrawn goods stay at the terminal."));

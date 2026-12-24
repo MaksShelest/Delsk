@@ -7,7 +7,7 @@ namespace Agents.Algorithmic;
 internal static class PickupRoutes
 {
     internal static bool Purchase(Business b,Options options,Line l,ControllerInventory dest,string item,
-        long missing,long have,long id,long price,long quantity,Cell at,bool wholesale,long value)
+        long missing,long have,long id,long price,long quantity,Cell at,bool wholesale,long value,long expiry=long.MaxValue)
     {
         if(!b.Settings.LogisticsEnabled || b.O.Retail is not {} market || b.O.Fleet is not {} fleet)return false;
         var job=b.O.OwnLogistics.FirstOrDefault(x=>x.EnterpriseId==l.Plant.Id && x.VehicleId>0 &&
@@ -20,14 +20,17 @@ internal static class PickupRoutes
         long speed=fleet.LoadingRate(truck.Model,truck.Vehicle.HandlingLevel);
         long wage=Ceil(Math.Max(1,crew.WageMinor)*(b.O.Economics?.Workshops?.WagePercent??100),100);
         long handling=2*Ceil(quantity*b.Volume(item),speed);
+        long transit=0;
         long Cost(Cell from,Cell to)
         {
             if(from==to)return 0;
             var leg=Freight.Quote(b,from,to,truck.Model,job.VehicleId,at);
+            transit+=leg?.Ticks??1000000;
             return leg==null?long.MaxValue/8:leg.Ticks*wage+leg.RoadMinor+leg.WearMinor;
         }
         long approach=Cost(truck.Position,at);
         long returning=Cost(at,dest.Position);
+        if (b.Plan!=null && b.Tick+transit+handling>=expiry) return false;
         long expense=quantity*price+approach+returning+handling*wage;
         long own=LocalTrade.TimeCost(b.Travel(b.O.Participant.Position,at)+b.Travel(at,dest.Position)+2*Handling(b,quantity*b.Volume(item)));
         if(expense>=value || expense-quantity*price>own || expense+b.Reserve>b.Cash)return false;
@@ -46,21 +49,81 @@ internal static class PickupRoutes
                 long onward=Cost(shop.Position,at);
                 long separate=first+Cost(shop.Position,l.Output.Position)+Cost(l.Output.Position,at);
                 long extra=Math.Max(0,first+onward-approach)+2*Ceil(q*b.Volume(l.Product),speed)*wage;
-                if(first+onward<separate && q*(shelf.Shelf.Price-LocalTrade.Cost(b,l))>extra && expense+extra+b.Reserve<=b.Cash)
+                long margin=q*(shelf.Shelf.Price-LocalTrade.Cost(b,l));
+                bool timely=true;
+                if (b.Plan!=null)
+                {
+                    var direct=Circuit.Price(b,truck,crew.WageMinor,quantity*b.Volume(item),0,truck.Position,at,dest.Position);
+                    var standalone=Circuit.Price(b,truck,crew.WageMinor,q*b.Volume(l.Product),0,truck.Position,
+                        l.Output.Position,shop.Position,truck.Position);
+                    var together=Circuit.Price(b,truck,crew.WageMinor,q*b.Volume(l.Product),handling,
+                        truck.Position,l.Output.Position,shop.Position,at,dest.Position);
+                    long cover=Remaining(l)+(have/Math.Max(1,l.Recipe.Ingredients.FirstOrDefault(i=>i.ItemId==item)?.Quantity??1))*Cycle(l);
+                    timely=direct!=null && standalone!=null && together!=null && b.Tick+together.Value.Ticks<expiry &&
+                        together.Value.Ticks<direct.Value.Ticks+standalone.Value.Ticks &&
+                        together.Value.Expense<direct.Value.Expense+standalone.Value.Expense;
+                    if (timely)
+                    {
+                        long delay=Math.Max(0,together!.Value.Ticks-Math.Max(cover,direct!.Value.Ticks));
+                        long opportunity=delay*Math.Max(0,l.Margin-l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId)))/Cycle(l);
+                        margin-=opportunity+Economics.Tax(b,q*shelf.Shelf.Price);
+                        extra=Math.Max(0,together.Value.Expense-direct.Value.Expense);
+                    }
+                }
+                if(timely && first+onward<separate && margin>extra && expense+extra+b.Reserve<=b.Cash)
                 {
                     stops.Add(new([new(l.Output.Id.Value,l.Product,true,q,Optional:true)]));
                     stops.Add(new([new(shop.InputId.Value,l.Product,false,Optional:true)]));
                     expense+=extra;
-                    value+=q*(shelf.Shelf.Price-LocalTrade.Cost(b,l));
+                    value+=margin;
                 }
             }
         }
         long target=Math.Min(have+missing,Free(dest,item)+b.Room(dest,item));
         bool repeat=b.Stage>=3 && target>1 && (l.Workshop.CompletedBatches>0 || l.Service?.Inventory==dest.Id.Value);
         StockTarget? policy=repeat?new(target,Math.Min(target-1,Math.Max(1,target/3))):null;
-        var order=new PurchaseInstruction(wholesale?id:0,wholesale?0:id,price,policy,b.Reserve);
+        var order=new PurchaseInstruction(wholesale?id:0,wholesale?0:id,price,policy,
+            b.Plan==null?b.Reserve:b.Reserve+l.BatchCost);
         stops.Add(new([new(0,item,true,quantity,Purchase:order)]));
-        stops.Add(new([new(dest.Id.Value,item,false)]));
+        var unload=new List<CargoAction> { new(dest.Id.Value,item,false) };
+        if (b.Plan!=null && dest.Id==l.Input.Id && quantity*b.Volume(item)<capacity)
+        {
+            long room=capacity-quantity*b.Volume(item);
+            long storage=dest.Capacity-dest.OccupiedVolume-dest.ReservedCapacity-quantity*b.Volume(item);
+            foreach (var part in l.Recipe.Ingredients.Where(x=>x.ItemId!=item).Take(b.Depth))
+            {
+                string other=part.ItemId;
+                long demand=b.Batches.GetValueOrDefault(l.Workshop.Id)*part.Quantity-b.O.Inventories.Sum(i=>Free(i,other));
+                if (demand<=0 || market.Waiting.Any(w=>w.Item==other) ||
+                    Provision.Incoming(b,l,other,0,b.CrisisTicks)>0) continue;
+                var seller=market.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Open && x.Shelf.Item==other &&
+                    x.Units>0 && x.Position!=at && x.Position!=dest.Position && x.Shelf.Price<=b.Base(other))
+                    .OrderBy(x=>x.Shelf.Price).ThenBy(x=>x.Shelf.Shop).FirstOrDefault();
+                if (seller==null) continue;
+                long n=Math.Min(Math.Min(storage,room)/b.Volume(other),Math.Min(demand,seller.Units));
+                if (n<=0) continue;
+                long volume=n*b.Volume(other);
+                long queue=b.Settings.DecisionIntervalTicks;
+                var first=Circuit.Price(b,truck,crew.WageMinor,quantity*b.Volume(item),queue,truck.Position,at,dest.Position);
+                var alone=Circuit.Price(b,truck,crew.WageMinor,volume,queue,dest.Position,seller.Position,dest.Position);
+                var both=Circuit.Price(b,truck,crew.WageMinor,volume,handling+2*queue,truck.Position,at,seller.Position,dest.Position);
+                if (first==null || alone==null || both==null || b.Tick+both.Value.Ticks>=expiry) continue;
+                long extra=Math.Max(0,both.Value.Expense-first.Value.Expense);
+                long charge=n*seller.Shelf.Price;
+                long saved=Math.Min(n*b.Base(other)+alone.Value.Expense,
+                    n*l.Margin/Math.Max(1,part.Quantity));
+                if (both.Value.Ticks>=first.Value.Ticks+alone.Value.Ticks || extra>=alone.Value.Expense ||
+                    expense+extra+charge+order.Reserve>b.Cash || saved<=charge+extra) continue;
+                stops.Add(new([new(0,other,true,n,Optional:true,Purchase:new(Shop:seller.Shelf.Shop,
+                    Ceiling:seller.Shelf.Price,Reserve:order.Reserve))]));
+                unload.Add(new(dest.Id.Value,other,false,Optional:true));
+                expense+=extra+charge;
+                value+=saved;
+                repeat=false;
+                break;
+            }
+        }
+        stops.Add(new([..unload]));
         var plan=new Itinerary("Закупка "+item,[..stops],repeat,ReturnHome:true);
         string key=$"dispatch:{job.VehicleId}:{id}:{item}";
         if(b.Memory.Avoid(key,b.Tick))return false;
@@ -86,7 +149,7 @@ internal static class PickupRoutes
                Freight.Quote(b,truck.Position,source.Position,truck.Model,job.VehicleId,source.Position) is not {} first ||
                Freight.Quote(b,source.Position,dest.Position,truck.Model,job.VehicleId,source.Position) is not {} last)continue;
             long handling=2*Ceil(q*b.Volume(item),fleet.LoadingRate(truck.Model,truck.Vehicle.HandlingLevel));
-            long expense=Economics.Payroll(b,crew.WageMinor,1,first.Ticks+last.Ticks+handling)+
+            long expense=Economics.TransportPay(b,crew.WageMinor,1,first.Ticks+last.Ticks+handling)+
                 first.RoadMinor+first.WearMinor+last.RoadMinor+last.WearMinor;
             if(expense>=Math.Min(value,LocalTrade.TimeCost(personalTicks)) || expense+b.Reserve>b.Cash)continue;
             string key=$"paid:{job.VehicleId}:{source.Id.Value}:{item}";

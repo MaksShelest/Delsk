@@ -276,9 +276,11 @@ public sealed class TrafficRecoveryTests
     [Theory]
     [InlineData(42)]
     [InlineData(89)]
-    public void FourCarsBreakCircularWaitAtIntersection(ulong seed)
+    public void FourCarsBreakCircularWaitAtIntersection(ulong seed) =>
+        ExerciseIntersection(I2Fixture.Definition(offroad:true),seed);
+
+    internal static void ExerciseIntersection(ScenarioDefinition d,ulong seed)
     {
-        var d = I2Fixture.Definition(offroad:true);
         Cell[] square = [new(35,2),new(36,2),new(36,3),new(35,3)];
         // Полоса поперечной улицы даёт законный выход вокруг уже занятых конечных точек.
         Cell[] crossing = [..Enumerable.Range(34,5).Select(x=>new Cell(x,4)),

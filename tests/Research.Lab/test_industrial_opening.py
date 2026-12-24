@@ -20,7 +20,7 @@ class IndustrialOpeningTests(unittest.TestCase):
         self.assertEqual('fast',plan['researchMode'])
         self.assertEqual({str(i): 'V9' for i in range(1,5)},plan['generations'])
         self.assertEqual('V9',CURRENT)
-        self.assertEqual(('V1','V2','V2P631','V2R6311','V5','V6','V7','V8','V9','V9E'),GENERATIONS)
+        self.assertEqual(('V1','V2','V2P631','V2R6311','V5','V6','V7','V8','V9','V9E','V10'),GENERATIONS)
         self.assertIn('V3',policy_label('entrepreneur-v2-planning-631'))
         self.assertIn('V2R6311',policy_label('entrepreneur-v2-recovery-6311'))
         self.assertEqual('real-economy-v1-8',city_plan()['economy'])
@@ -28,6 +28,32 @@ class IndustrialOpeningTests(unittest.TestCase):
         wizard = build_plan(dict(template='npc-count', profile=plan['economy']))['plan']
         self.assertEqual(max(wizard['factors'][0]['values']),len(wizard['generations']))
         self.assertEqual({CURRENT}, set(wizard['generations'].values()))
+
+    def test_v10_trials_need_supply_and_keep_other_launches_unchanged(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            baseline=read(ROOT/'config/vnext/economy.i4-mobile-equipment.json')
+            profile='real-economy-v1-15-supply'
+            baseline['id']=profile
+            rules=baseline['world']['rules']
+            rules['startingSpecializations']=dict(version=1,industrialOpening=True,opening=dict(version=1))
+            rules['industry']=dict(supply=dict(serviceTicks=500))
+            source=root/'base.json'
+            write(source,baseline)
+            with patch('research_lab.economy_source',return_value=source):
+                plan=dict(new_lab_plan(),economy=profile,generations={str(i):'V10' for i in range(1,5)})
+                def resolve(**opening):
+                    return expand(dict(plan,opening=opening),root)[2][0]['ordinary']
+                self.assertNotIn('productionTrial',resolve())
+                for name,t,w in [('T170-neutral',170,5882),('T150-balanced',150,8000),('T170-full',170,10000)]:
+                    self.assertEqual(dict(durationPercent=t,wageBasisPoints=w),resolve(productionTrial=name)['productionTrial'])
+                for trial in ['T170',None,{},'T150-unknown']:
+                    with self.assertRaises(ValueError):
+                        resolve(productionTrial=trial)
+                del rules['industry']['supply']
+                write(source,baseline)
+                with self.assertRaises(ValueError):
+                    resolve()
 
     def test_start_filters_and_frozen_roles_are_independent_of_order(self):
         with tempfile.TemporaryDirectory() as folder:

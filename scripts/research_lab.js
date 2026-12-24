@@ -468,7 +468,8 @@ function renderDetail(){
   const metrics=latest?chosen?.metrics:null;
   $('result-overview').innerHTML='<dl class="review-facts">'+[
    ['Серия',completed+' / '+s.jobs.length+' успешно'],['Карта',seriesMap(plan)],['Экономика',planEconomy(plan,chosen)],['Режим исследования',modeLabel(plan)],
-   ['Перемещение','×'+Number(plan.movementSpeedMultiplier??1).toFixed(2)],['Источник решений',seriesModels(plan).join(', ')],['Горизонт',plan.ticks+' тиков'],
+   ['Перемещение','×'+Number(plan.movementSpeedMultiplier??1).toFixed(2)],
+   ...(plan.opening?.productionTrial?[['Производство',plan.opening.productionTrial]]:[]),['Источник решений',seriesModels(plan).join(', ')],['Горизонт',plan.ticks+' тиков'],
    ['Seed',chosen?.seed],['Попытка',$('attempt').value],['Состояние',latest?labels[chosen?.status]:'Историческая попытка'],
    ['Достигнутый тик',metrics?.ticks],['Капитал города',coins(metrics?.capitalMinor)],['Выпуск, единиц',metrics?.producedUnits],
    ['Момент измерения',plan.measurementTick==null?'Финал':'Тик '+plan.measurementTick]
@@ -1890,7 +1891,7 @@ function buildCityPlan(){
  const versions=generationRoster(npcs);
  if($('generation-pair').checked)prepared.factors.push({path:'npc.generation',values:pairValues()});
  else if(Object.values(versions).some(v=>v!=='V1')||Object.keys(generations).length)prepared.generations=versions;
- const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6','V7','V8','V9','V9E'].includes(prepared.generations?.[id])));
+ const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6','V7','V8','V9','V9E','V10'].includes(prepared.generations?.[id])));
  if(Object.keys(styles).length)prepared.marketStyles=styles;
  if(!$('commerce-settings').hidden)prepared.commerce={direct:$('commerce-direct').checked,preorders:$('commerce-preorders').checked};
  if(!$('forecast-settings').hidden)prepared.commerce.forecast={
@@ -2092,6 +2093,7 @@ function setCityForm(plan){
  manual={};delete $('manual-roster').dataset.signature;
  $('city-speed').value=plan.movementSpeedMultiplier==null?'':Number(plan.movementSpeedMultiplier).toFixed(2);
  $('prepared-supply').checked=!!plan.opening?.preparedSupply;
+ $('production-trial').value=plan.opening?.productionTrial??'';
  $('support-all').checked=!!plan.opening?.experimentalFullStart;
  $('advanced-price').value=plan.opening?.advancedBuildingPriceMinor?plan.opening.advancedBuildingPriceMinor/100:'';
  selectIndustries(plan.opening?.industries??catalog.city.industries.map(i=>i.industryId));refreshIndustries();

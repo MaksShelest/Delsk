@@ -136,7 +136,7 @@ internal static class Supply
         // одинаковый для всех альтернатив знаменатель времени владельца.
         bool projectMaterial=why is "WorkshopMaterials" or "ExpansionMaterials" or "ShopMaterials";
         if (b.Memory.Enterprise==null ? inStock && (item=="box" || !urgent) :
-            bestOwn<=deadline || projectMaterial && inStock || pending && inStock) return;
+            bestOwn<=deadline || projectMaterial && inStock || pending && inStock || b.Plan!=null && inStock) return;
         if(b.Stage>0 && b.Settings.TradeEnabled && !inStock && !pending &&
             LocalTrade.Source(b,options,l,dest,item,load,missing,have,why,urgent,deadline,Benefit)) return;
         bool possible=false;

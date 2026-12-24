@@ -189,6 +189,9 @@ internal static class Strategy
             else m.Review="UpgradeShop:DemandOrPayback";
         }
 
+        if (b.Plan!=null && m.Proposals.Count<32 &&
+            Circuit.FleetProject(b,l,funds,horizon,batches,margin) is {} carrier)
+            m.Proposals.Add(carrier);
         if (b.Settings.LogisticsEnabled && o.Fleet is {} fleet && o.Economics?.EnterpriseSupply?.Mechanization==true &&
             fleet.OwnRequests.IsEmpty && fleet.CatalogWaits.IsDefaultOrEmpty)
         {
@@ -285,7 +288,8 @@ internal static class Strategy
                     long trip=2*(leg.Ticks+Flow.Ceil(cap,fleet.LoadingRate(truck,0)));
                     long possible=Math.Min(marketBatches,Math.Min(horizon/Math.Max(r.FullStaffTicks,saleTime),horizon*cap/(volume*Math.Max(1,trip))));
                     long trips=Flow.Ceil(possible*volume,cap);
-                    long operating=trips*(trip*o.LogisticsRules.WageMinor+2*(leg.RoadMinor+leg.WearMinor));
+                    long operating=trips*((b.Plan==null?trip*o.LogisticsRules.WageMinor:
+                        Economics.TransportPay(b,o.LogisticsRules.WageMinor,1,trip))+2*(leg.RoadMinor+leg.WearMinor));
                     long extraMargin=margin-Flow.Ceil(spec.CycleTicks*spec.CrewCapacity*spec.WageMinor*part.Quantity,spec.CycleQuantity);
                     long freed=Math.Min(horizon,current*manualPerBatch);
                     long increment=Math.Min(possible-current,freed/Math.Max(r.FullStaffTicks,saleTime));
@@ -308,6 +312,8 @@ internal static class Strategy
             o.Development.Experience.First(x=>x.Industry==type.Id).Total))
         { m.Review="Expansion:Experience"; return; }
         if (haulPressure && paid<r.OutputQuantity*2) return;
+        if (b.Plan!=null && !b.Plan.CanReplicate(b,l))
+        { m.Review="Expansion:IdleCapacity"; return; }
         bool supplied=r.Ingredients.All(i=>Business.Free(l.Input,i.ItemId)>=i.Quantity ||
             o.Equipment.Any(a=>a.Deployed==true && a.CompletedCycles>0 && o.Resources.Any(x=>x.Position==a.Position && x.ItemId==i.ItemId)
                 && (Business.Free(b.Store(a.StorageId),i.ItemId)>=i.Quantity || a.ReasonCode=="Working")) ||

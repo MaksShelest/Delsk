@@ -31,13 +31,13 @@ function generationRoster(npcs){
   if(!bound)selections[id]=version;
   rows.push('<label>'+(id===1?'Персонаж №1':'NPC '+id)+(bound?'<span>Гибридный V1 · с языковой моделью</span>':
    '<select data-generation="'+id+'">'+generationOptions(version)+'</select>')+'</label>');
-  if(['V5','V6','V7','V8','V9','V9E'].includes(version))rows.push('<label>Торговля №'+id+'<select data-market="'+id+'">'+
+  if(['V5','V6','V7','V8','V9','V9E','V10'].includes(version))rows.push('<label>Торговля №'+id+'<select data-market="'+id+'">'+
    Object.entries({standard:'Стандартная',off:'Без пробных партий',conservative:'Осторожная',active:'Активная'}).map(([v,t])=>
     '<option value="'+v+'" '+(marketStyles[id]===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>');
  }
  const ids=Object.values(selections), unique=[...new Set(ids)];
- $('commerce-settings').hidden=!(pair.checked?pairValues():unique).some(x=>x==='V6'||x==='V7'||x==='V8'||x==='V9'||x==='V9E');
- $('forecast-settings').hidden=!(pair.checked?pairValues():unique).some(x=>x==='V9'||x==='V9E');
+ $('commerce-settings').hidden=!(pair.checked?pairValues():unique).some(x=>x==='V6'||x==='V7'||x==='V8'||x==='V9'||x==='V9E'||x==='V10');
+ $('forecast-settings').hidden=!(pair.checked?pairValues():unique).some(x=>x==='V9'||x==='V9E'||x==='V10');
  const counts=unique.map(id=>policy(id).number+' × '+ids.filter(x=>x===id).length);
  const main=$('generation-main');
  main.value=unique.length===1&&!pair.checked?unique[0]:'';

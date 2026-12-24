@@ -24,7 +24,7 @@ public sealed partial class SimulationEngine
         {
             bool starting = e.Batch is null;
             int fullStaff = e.Definition.BuildingTypeId == "" ? e.Recipe.RequiredStaff : e.Definition.Capacity;
-            long required = ParallelWorkshops ? checked(e.Recipe.FullStaffTicks * 100) : checked(e.Recipe.FullStaffTicks * fullStaff);
+            long required = ParallelWorkshops ? checked(EconomyRules.Workshops!.BatchTicks(e.Recipe.FullStaffTicks, e.Completed) * 100) : checked(e.Recipe.FullStaffTicks * fullStaff);
             long id = e.Batch?.Id ?? _nextId;
             string hold = e.Batch?.Hold ?? $"batch:{id}";
             long previousWork = e.Batch?.WorkDone ?? 0;

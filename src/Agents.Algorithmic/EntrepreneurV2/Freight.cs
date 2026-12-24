@@ -13,10 +13,20 @@ internal static class Freight
     internal static long Wear(long cells,IndustrialRules rules,long partsMinor) =>
         Ceil(cells*rules.VehicleUse*partsMinor,100L*rules.TruckDistance);
 
-    internal static FreightLeg? Quote(Business b,Cell from,Cell to,VehicleModel model,long vehicle=0,Cell? pickup=null)
+    internal static FreightLeg? Quote(Business b,Cell from,Cell to,VehicleModel model,long vehicle=0,Cell? pickup=null,bool purchaseLeg=false)
+    {
+        if (b.Legs==null) return Estimate(b,from,to,model,vehicle,pickup,purchaseLeg);
+        var key=(from,to,vehicle,model.Id,pickup,purchaseLeg);
+        if (b.Legs.TryGetValue(key,out var leg)) return leg;
+        var result=Estimate(b,from,to,model,vehicle,pickup,purchaseLeg);
+        if (b.Legs.Count<48) b.Legs[key]=result;
+        return result;
+    }
+
+    private static FreightLeg? Estimate(Business b,Cell from,Cell to,VehicleModel model,long vehicle,Cell? pickup,bool purchaseLeg)
     {
         var o=b.O;
-        if (MovementTiming.QuoteVehicle(o,from,to,model,vehicle,pickup) is not {} quote) return null;
+        if (MovementTiming.QuoteVehicle(o,from,to,model,vehicle,pickup,purchaseLeg) is not {} quote) return null;
         var (path,ticks)=quote;
         long distance=Math.Max(0,path.Length-1);
         long fees=0;
@@ -145,7 +155,7 @@ internal static class Freight
                 long revenue=saleUnits*bid.UnitPriceMinor;
                 long travel=there.Ticks+back.Ticks+2*Ceil(saleUnits*b.Volume(l.Product),o.Fleet.LoadingRate(truck,vehicle.Vehicle.HandlingLevel));
                 long fee=there.RoadMinor+there.WearMinor+back.RoadMinor+back.WearMinor+
-                    Economics.Payroll(b,o.EmploymentGroups.First(x=>x.Id==system.GroupId).WageMinor,1,travel);
+                    Economics.TransportPay(b,o.EmploymentGroups.First(x=>x.Id==system.GroupId).WageMinor,1,travel);
                 sell=saleUnits>0 && revenue-Economics.Tax(b,revenue)>fee+saleUnits*LocalTrade.Cost(b,l) &&
                     b.Cash>=fee+b.Reserve && b.Tick+travel<(bid.CutoffTick??bid.ExpiresAtTick??long.MaxValue);
             }

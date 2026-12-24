@@ -35,6 +35,7 @@ internal static class LocalTrade
     internal static long Exportable(Business b,Line l,string item,long stock)
     {
         if(stock==0)return 0;
+        if (b.Plan is {Kit:>0} plan && plan.Component==item) stock=Math.Max(0,stock-plan.KitUnits);
         long free=Surplus(b,l.Output,item,stock);
         var m=b.O.Retail!;
         var listing=m.Offers.FirstOrDefault(x=>x.Seller==b.Actor && x.Shelf.Item==item && x.Shelf.Open);
@@ -56,6 +57,7 @@ internal static class LocalTrade
     internal static void Review(Business b,Options options)
     {
         var m=b.O.Retail!;
+        if (b.Plan!=null) WholesalePlanning.Review(b,options);
         if(b.Stage>=2)PickupRoutes.Retire(b,options);
         if(b.Stage>=3)StockControl.Review(b,options);
         foreach(var need in m.Demand.Where(d=>d.Buyer!=b.Actor && d.Quantity>0 && d.Funded>0))
@@ -65,6 +67,7 @@ internal static class LocalTrade
                 (w.Order.Status is "Offered" or "Active" || b.Tick-w.Order.Start<b.CrisisTicks)))continue;
             long free=Free(l.Output,l.Product);
             long batch=l.Recipe.OutputQuantity;
+            if (b.Plan!=null) free=Surplus(b,l.Output,l.Product,free);
             if(free<1 || need.Funded<Math.Min(2,batch) || need.Quantity<2 && l.Workshop.CompletedBatches<2)continue;
             long price=Math.Min(need.Ceiling,b.Base(need.Item));
             long best=b.Orders(need.Item).FirstOrDefault()?.UnitPriceMinor??0;
@@ -76,10 +79,23 @@ internal static class LocalTrade
             if(shelf>0 && q>1 && shelf*95/100>minimum)price=Math.Min(price,shelf*95/100);
             if(price<=minimum || (best-price)*q>avoided && !l.Full)continue;
             long supply=Math.Min(need.Funded*3,free+(l.Workshop.Enabled && l.Workshop.CompletedBatches>0?batch*4:0));
+            if (b.Plan!=null)
+            {
+                // Не обещаем продолжение из неоплаченной заявки. Будущий выпуск
+                // ограничен реальным сырьём, доступной сменой и текущей партией.
+                long cycles=l.Workshop.Enabled && l.Workshop.Staff>=l.Recipe.MinimumStaff
+                    ?l.Recipe.Ingredients.Min(x=>Free(l.Input,x.ItemId)/x.Quantity):0;
+                long future=(cycles+(l.InProcess?1:0))*batch;
+                supply=Math.Min(supply,free+future);
+                if (need.Funded<2 && future==0 || supply<2) continue;
+                long floor=Math.Max(minimum+1,best-avoided/q);
+                if (floor>price) continue;
+                price=Math.Max(floor,price-Math.Min(price-floor,avoided/q));
+            }
             long term=Math.Min(m.Supply!.MaxTerm,Math.Max(2*b.CrisisTicks,Flow.Cycle(l)*Flow.Ceil(supply,batch)*2));
             options.Add(l,"OfferWholesale","PublicNeed",l.Product,need.Funded,free,q*(price-minimum),0,1,0,
                 [new(ActionKind.OfferWholesale,Building:new(l.Id),ItemId:l.Product,Quantity:supply,UnitPriceMinor:price,
-                    Wholesale:new(need.Buyer,Math.Min(q,batch),(int)term))],key:$"offer:{need.Buyer}:{l.Id}:{l.Product}");
+                    Wholesale:new(need.Buyer,b.Plan==null?Math.Min(q,batch):Math.Max(1,Math.Min(q,batch)/2),(int)term))],key:$"offer:{need.Buyer}:{l.Id}:{l.Product}");
         }
         foreach(var n in m.Demand.Where(n=>n.Buyer==b.Actor && !n.Automatic && n.UntilTick==0 &&
             !b.Lines.Any(l=>l.Recipe.Uses(n.Item)) && !m.Service.Any(s=>s.Parts.Any(p=>p.Item==n.Item))))
@@ -112,6 +128,15 @@ internal static class LocalTrade
         if(site!=null)alternative=Flow.Ceil(cost(trip(site.Position)+load*o.Map.HarvestTicksPerUnit+Flow.Handling(b,load*unit)),load);
         if(quote!=null && port.Imports.Any(x=>x.ItemId==item && x.Remaining>=load))
             alternative=Math.Min(alternative,quote.UnitPriceMinor+Flow.Ceil(cost(trip(port.Terminal)+2*Flow.Handling(b,load*unit)),load));
+        if (b.Plan!=null)
+        {
+            b.Plan.Note("Need");
+            foreach (var x in m.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Open && x.Shelf.Item==item && x.Units>0))
+            {
+                long n=Math.Min(load,x.Units);
+                alternative=Math.Min(alternative,x.Shelf.Price+Flow.Ceil(cost(trip(x.Position)+2*Flow.Handling(b,n*unit)),n));
+            }
+        }
         long best=alternative;
         (long Id,long Price,long Quantity,long Ticks,Cell At,bool Contract)? source=null;
         void Consider(long id,long price,long stock,long minimum,Cell at,bool contract,long end)
@@ -129,8 +154,14 @@ internal static class LocalTrade
         foreach(var v in m.Wholesale.Where(w=>w.Order.Buyer==b.Actor && w.Order.Item==item && w.Order.End>b.Tick))
         {
             var w=v.Order;
+            if (b.Plan!=null)
+            {
+                if (!WholesalePlanning.Evaluate(b,l,options,dest,v,missing,have,load,budget,limit,alternative,deadline,idle,benefit))
+                    continue;
+                if (w.Status=="Active" && b.Plan.Lots.Any(x=>x.Contract==w.Id && x.Outcome=="TruckCandidate")) return true;
+            }
             // До подписания известны только условия. Не считаем лимит наличием.
-            if(w.Status=="Offered" && w.Price<=limit && w.Minimum<=load && w.Minimum*w.Price<=budget)
+            if(b.Plan==null && w.Status=="Offered" && w.Price<=limit && w.Minimum<=load && w.Minimum*w.Price<=budget)
             {
                 long time=trip(w.Position)+2*Flow.Handling(b,w.Minimum*unit)+1;
                 if(time<1000000 && b.Tick+time<w.End && w.Price+Flow.Ceil(cost(time),w.Minimum)<=alternative &&
@@ -144,7 +175,8 @@ internal static class LocalTrade
             Consider(x.Shelf.Shop,x.Shelf.Price,x.Units,1,x.Position,false,long.MaxValue);
         if(source is {} s)
         {
-            if(b.Stage>=2 && PickupRoutes.Purchase(b,options,l,dest,item,missing,have,s.Id,s.Price,s.Quantity,s.At,s.Contract,benefit(s.Quantity)))return true;
+            if(b.Stage>=2 && PickupRoutes.Purchase(b,options,l,dest,item,missing,have,s.Id,s.Price,s.Quantity,s.At,s.Contract,benefit(s.Quantity),
+                b.Plan!=null && s.Contract?m.Wholesale.First(v=>v.Order.Id==s.Id).Order.End:long.MaxValue))return true;
             var buy=s.Contract?new GameAction(ActionKind.CollectWholesale,ContractId:s.Id,Quantity:s.Quantity,ItemId:item):
                 new GameAction(ActionKind.BuyGoods,Building:new(s.Id),ItemId:item,Quantity:s.Quantity,UnitPriceMinor:s.Price,Enabled:true);
             options.Add(l,s.Contract?"WholesalePickup":"ShopPickup",why,item,missing,have,benefit(s.Quantity),s.Quantity*s.Price,s.Ticks,0,
@@ -158,7 +190,9 @@ internal static class LocalTrade
         {
             long count=Math.Min(missing,budget/limit);
             long owned=o.Inventories.Sum(i=>i.Stock.Where(s=>s.ItemId==item).Sum(s=>s.Quantity));
-            if(count>0 && owned+count<=1000000)
+            if(count>0 && owned+count<=1000000 && b.Plan!=null)
+                WholesalePlanning.StandingNeed(b,options,l,item,count,owned,limit,benefit(count),alternative,deadline);
+            else if(count>0 && owned+count<=1000000)
                 options.Add(l,"RequestWholesale",why,item,count,have,Math.Min(benefit(count),count*limit),0,1,0,
                     [new(ActionKind.PublishNeed,ItemId:item,Quantity:owned+count,MaximumPriceMinor:limit,WageMinor:b.Reserve)]);
         }
