@@ -92,7 +92,8 @@ internal static class ChainPlanning
         bool joined=kit.Participants.Contains(b.Actor);
         if(!joined && kit.Participants.IsEmpty && b.Tick+1>=kit.AcceptUntil)return;
         long left(string item)=>kit.Parts.First(x=>x.Item==item).Quantity-kit.Delivered.Where(x=>x.ItemId==item).Sum(x=>x.Quantity);
-        long time=0,total=0,cost=0;
+        long time=0,total=0,cost=0,cash=0;
+        bool producer=false;
         var here=b.O.Participant.Position;
         List<GameAction> steps=[];
         if(!joined)steps.Add(new(ActionKind.AcceptKit,ContractId:kit.Id));
@@ -100,26 +101,47 @@ internal static class ChainPlanning
         {
             long q=left(part.Item);
             if(q==0)continue;
+            if(q>b.Room(b.Bag,part.Item))return;
             var own=b.Lines.FirstOrDefault(l=>l.Product==part.Item && Free(l.Output,part.Item)>=q && !b.Preparing(l));
+            Cell source;
+            GameAction take;
+            long expense;
             if(own==null)
             {
-                if(b.O.Retail!.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Item==part.Item &&
-                   x.Shelf.Open && x.Shelf.Price<part.Price).Sum(x=>x.Units)<q)return;
-                continue;
+                // Участник без подтверждённого вклада не обещает поставку за партнёра.
+                // Для ещё не сданной детали нужен конкретный доступный лот и деньги.
+                var shelf=b.O.Retail!.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Item==part.Item &&
+                   x.Shelf.Open && x.Units>=q && x.Shelf.Price<part.Price)
+                   .OrderBy(x=>x.Shelf.Price).ThenBy(x=>x.Shelf.Shop).FirstOrDefault();
+                if(shelf==null)return;
+                source=shelf.Position;
+                expense=q*shelf.Shelf.Price;
+                cash+=expense;
+                if(cash+b.Reserve>b.Cash)return;
+                take=new(ActionKind.BuyGoods,Building:new(shelf.Shelf.Shop),ItemId:part.Item,
+                    Quantity:q,UnitPriceMinor:shelf.Shelf.Price,Enabled:true);
             }
-            if(q>b.Room(b.Bag,part.Item))return;
+            else
+            {
+                producer=true;
+                source=own.Output.Position;
+                expense=q*Math.Max(LocalTrade.Cost(b,own),b.Orders(part.Item).FirstOrDefault()?.UnitPriceMinor??0);
+                take=Transfer(own.Output,b.Bag,part.Item,q);
+            }
             long value=q*part.Price;
-            long expense=q*Math.Max(LocalTrade.Cost(b,own),b.Orders(part.Item).FirstOrDefault()?.UnitPriceMinor??0);
-            long trip=b.Travel(here,own.Output.Position)+Flow.Handling(b,q*b.Volume(part.Item))+b.Travel(own.Output.Position,port)+2;
+            long trip=b.Travel(here,source)+Flow.Handling(b,q*b.Volume(part.Item))+b.Travel(source,port)+2;
             if(value<=expense+LocalTrade.TimeCost(trip)+Economics.Tax(b,value))return;
             total+=value;
             cost+=expense+Economics.Tax(b,value);
             time+=trip;
-            steps.AddRange(At(here,own.Output.Position,Transfer(own.Output,b.Bag,part.Item,q)));
-            steps.AddRange(At(own.Output.Position,port,new(ActionKind.DeliverKit,ContractId:kit.Id,ItemId:part.Item,Quantity:q)));
+            steps.AddRange(At(here,source,take));
+            steps.AddRange(At(source,port,new(ActionKind.DeliverKit,ContractId:kit.Id,ItemId:part.Item,Quantity:q)));
             here=port;
         }
-        if(total>0 && b.Tick+time+steps.Count<kit.Expires)
-            options.Add(null,"SupplyKit","ComponentsVisible","",kit.Parts.Length,0,total,cost,time+steps.Count,0,[..steps],key:"kit:"+kit.Id);
+        // Готовую партию и налог с будущей выплаты учитываем в марже один раз.
+        // В момент принятия заказа деньги нужны лишь на ещё не купленные части.
+        if(producer && total>cost && b.Tick+time+steps.Count<kit.Expires)
+            options.Add(null,"SupplyKit","ComponentsVisible","",kit.Parts.Length,0,total-cost+cash,cash,
+                time+steps.Count,0,[..steps],key:"kit:"+kit.Id,latest:kit.Expires-1);
     }
 }

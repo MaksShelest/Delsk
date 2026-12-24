@@ -104,20 +104,7 @@ public sealed class IntegratedSupplyTests
         };
         var s=new GameSession(new(d));
         var agent=new EntrepreneurController(new(8,"copper",Difficulty:NpcDifficulty.Medium),"V9E");
-        CommandResult[] replies=[];
-        for(int tick=0;tick<600 && !s.Engine.Ledger().Any(p=>p.Reason=="MunicipalShiftPay");tick++)
-        {
-            var decision=agent.Decide(s.Engine.ObserveController(agent.Actor,true),[..replies]);
-            string? id=null;
-            if(decision.Actions.FirstOrDefault() is {} a)
-            {
-                id=s.Send(agent.Actor,a);
-                agent.CommandSubmitted(id);
-                agent=EntrepreneurController.Restore(agent.Capture());
-            }
-            s.Step();
-            replies=id==null?[]:[s.Engine.Result(id)!];
-        }
+        RunController(s,agent,()=>s.Engine.Ledger().Any(p=>p.Reason=="MunicipalShiftPay"));
         var pay=Assert.Single(s.Engine.Ledger(),p=>p.Reason=="MunicipalShiftPay");
         var start=Assert.Single(s.CommandTape,c=>c.Command.Action.Kind==ActionKind.StartMunicipalShift);
         Assert.Equal(policy.ShiftTicks,pay.Tick-start.Command.IssuedAtTick-1);
@@ -194,5 +181,84 @@ public sealed class IntegratedSupplyTests
             Assert.True(energy>0 && wages>0 && paid>0);
             Resume(s);
         }
+    }
+
+    internal static void RunController(GameSession s,EntrepreneurController agent,Func<bool> done)
+    {
+        CommandResult[] replies=[];
+        for(int tick=0;tick<600 && !done();tick++)
+        {
+            var decision=agent.Decide(s.Engine.ObserveController(agent.Actor,true),[..replies]);
+            string? id=null;
+            if(decision.Actions.FirstOrDefault() is {} a)
+            {
+                id=s.Send(agent.Actor,a);
+                agent.CommandSubmitted(id);
+                agent=EntrepreneurController.Restore(agent.Capture());
+            }
+            s.Step();
+            replies=id==null?[]:[s.Engine.Result(id)!];
+        }
+    }
+
+}
+
+public sealed class IntegratedKitTests
+{
+    [Fact]
+    public void KitPartnerFinishesAfterObservedDelivery()
+    {
+        var d=IntegratedSupplyTests.Prepared();
+        var economy=d.Economy!;
+        var sector=economy.Industry!;
+        var city=sector.City!;
+        var policy=city.Policy! with {Contracts=ContractAccess.Always};
+        d=d with
+        {
+            Economy=economy with {Industry=sector with {City=city with {Policy=policy}}},
+            Elections=d.Elections! with {PauseForBallots=false}
+        };
+        var s=new GameSession(new(d));
+        var port=d.CapitalDemand!.Terminal;
+        // Оборотные средства за реальные смены при явно включённом открытом подряде.
+        foreach(var (actor,shifts,recipe) in new[]{(4,3,"assemble_drive"),(8,6,"make_prochip")})
+        {
+            Move(s,s.Engine.RetailOf(new(actor))!.MunicipalOffice!.Value,actor);
+            for(int i=0;i<shifts;i++)
+            {
+                Do(s,new(ActionKind.StartMunicipalShift),actor);
+                Idle(s,actor);
+            }
+            var plant=Line(s,actor);
+            var r=d.Recipes.Single(x=>x.Id==recipe);
+            Do(s,new(ActionKind.SetRecipe,Enterprise:plant.Id,RecipeId:recipe),actor);
+            foreach(var material in r.Ingredients)
+                Import(s,plant.InputId,material.ItemId,2*material.Quantity,actor);
+            Do(s,new(ActionKind.SetProductionEnabled,Enterprise:plant.Id,Enabled:true),actor);
+            Until(s,()=>Line(s,actor).CompletedBatches==2,1000);
+            Do(s,new(ActionKind.SetProductionEnabled,Enterprise:plant.Id,Enabled:false),actor);
+            Assert.Equal(2,Count(s,plant.OutputId,r.OutputItem));
+        }
+        var origin=Line(s,4).OutputId;
+        Move(s,Inventory(s,origin).Position,4);
+        Do(s,new(ActionKind.Transfer,Source:origin,Destination:Carrier(s,4),ItemId:"drive",Quantity:2),4);
+        Idle(s,4);
+        Move(s,port,4);
+        s.AdvanceTo((s.Engine.Tick/1000+1)*1000);
+        var order=s.Engine.RetailOf(new(4))!.Kit!;
+        Do(s,new(ActionKind.AcceptKit,ContractId:order.Id),4);
+        Do(s,new(ActionKind.DeliverKit,ContractId:order.Id,ItemId:"drive",Quantity:2),4);
+        Assert.DoesNotContain(s.Engine.Ledger(),p=>p.Reason=="KitPayment");
+        var handoff=s.Engine.Tick;
+        var agent=new EntrepreneurController(new(8,"copper",Difficulty:NpcDifficulty.Medium),"V9E");
+        Assert.True(s.Engine.ObserveController(agent.Actor,true).Account.BalanceMinor<30000);
+        IntegratedSupplyTests.RunController(s,agent,()=>s.Engine.RetailOf(new(8))!.Kit!.Status=="Paid");
+        var payments=s.Engine.Ledger().Where(p=>p.Reason=="KitPayment").ToArray();
+        Assert.True(payments.Sum(p=>p.AmountMinor)==order.Budget,string.Join(" ",s.CommandTape
+            .Where(x=>x.Command.IssuedAtTick>=handoff).Take(12).Select(x=>x.Command.Action.Kind)));
+        Assert.Equal(2,payments.Select(p=>p.CreditAccount).Distinct().Count());
+        Assert.Empty(s.Engine.ResearchModifications);
+        Write("kit-partner",new {handoff,s.Engine.Tick,order,payments,commands=s.CommandTape});
+        Resume(s);
     }
 }
