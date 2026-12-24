@@ -103,6 +103,12 @@ internal static class Flow
                     memory.Stats.Adapted++;
                     memory.Example(b.Tick,"Buffer",line.Product,saleable,safety,buffer);
                 }
+                if (b.Stage>=3 && line.Workshop.CompletedBatches>0 && line.Paid>0)
+                {
+                    long capital=Math.Max(0,b.Cash-b.Reserve)/Math.Max(1,line.BatchCost+
+                        r.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId)));
+                    horizon=Math.Min(capital,Math.Max(horizon,Ceil(lead*2,Cycle(line))));
+                }
                 long kits=Math.Min(saleable,Math.Min(input.Capacity/volume,Math.Max(1,horizon)));
                 // За недостающий комплект платим только один раз. Под следующий
                 // компонент сохраняем место даже при частичной разгрузке.

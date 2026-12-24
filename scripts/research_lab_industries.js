@@ -15,6 +15,7 @@ function openingSettings(){
  if(industrial()&&!ids.length)throw Error('Выберите хотя бы одну стартовую отрасль');
  return {mode:$('opening-mode').value,maximumPercent:integer($('opening-cap').value,100,120,'Предел помощи'),
   bonus:$('opening-bonus').checked,pinFirst:!explicit&&$('opening-pin').checked,
+  ...($('prepared-supply').checked?{preparedSupply:true}:{}),
   ...(fullSupport()?{experimentalFullStart:true}:{}),
   ...(basicSupport()&&price?{advancedBuildingPriceMinor:integer(Math.round(Number(price)*100),100,1000000,'Цена здания')}:{}),
   ...(industrial()&&ids.length!==catalog.city.industries.filter(permitted).length?{industries:ids}:{}),
@@ -27,6 +28,8 @@ function selectIndustries(ids){
 function refreshIndustries(){
  const enabled=enabledIndustries(), allowed=enabled.map(i=>i.industryId);
  $('industry-options').hidden=!industrial();
+ $('prepared-city').hidden=cityBase()!=='real-economy-v1-15-supply';
+ if($('prepared-city').hidden)$('prepared-supply').checked=false;
  $('support-110').hidden=!basicSupport();
  $('support-all').disabled=cityBase().startsWith('real-economy-v1-15');
  if($('support-all').disabled)$('support-all').checked=false;
@@ -69,6 +72,7 @@ function initIndustries(){
   '<small>'+esc(i.description)+'</small><div class="muted">'+esc(kitText(i.inputs)+(i.quantity?' → '+i.quantity+' × ':'')+
   (window.designLab.title(i.outputItem)))+'</div></div>').join('');
  function apply(ids){selectIndustries(ids);clearOpening();refreshCity();}
+ $('prepared-supply').oninput=clearOpening;
  $('support-all').oninput=()=>apply(catalog.city.industries.filter(permitted).map(i=>i.industryId));
  $('industry-all').onclick=()=>apply(catalog.city.industries.map(i=>i.industryId));
  $('industry-base').onclick=()=>apply(catalog.city.industries.filter(i=>i.legacy).map(i=>i.industryId));

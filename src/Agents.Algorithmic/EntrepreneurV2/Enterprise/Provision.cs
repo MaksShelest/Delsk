@@ -68,6 +68,8 @@ internal static class Provision
             }
             string why=input?"PaidInput":"Unclaimed";
             long value=q*Math.Min(r.Price,b.Base(item));
+            if(b.Stage>=2 && dest!=null && line!=null &&
+                PickupRoutes.Paid(b,options,line,source,dest,item,q,ticks,value))continue;
             // С возрастом растёт приоритет освобождения оборотного капитала,
             // но не цена уже оплаченного товара и не бухгалтерский доход.
             int weight=b.Settings.ProductionWeight*(int)(1+Math.Min(12,age/Math.Max(ticks,b.CrisisTicks)));

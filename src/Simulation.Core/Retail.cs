@@ -53,6 +53,8 @@ public sealed record RetailView(ImmutableArray<Listing> Offers, ImmutableArray<R
     public ImmutableArray<WholesaleView> Wholesale {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SupplyRules? Supply {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Cell? MunicipalOffice {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public ImmutableArray<PublicOrder> InstitutionalOrders { get; init; }
 }
@@ -180,7 +182,7 @@ public sealed partial class SimulationEngine
             [.. _waiting.Values.Where(r => r.Buyer == id.Value)],
             [.. VisibleDemand().Select(n => n.Buyer == id.Value ? n : n with { Reserve = 0, ReservedUnits=0, Policy=null, FreightMinor=0 })],
             [.. _runs.Values.Where(r => r.Owner == id.Value).OrderBy(r => r.Id)],_town==null?default:[..Conditions(id)],SalesRemainder(id),_town==null?default:_town.Consumers!=null?AdvertisedNeeds():[..ResidentOrders(_town)],
-            LiveMarket ? PublicCards() : default) { Supply=SupplyProfile, Wholesale=WholesaleFor(id.Value), Kit = KitView(), InstitutionalOrders = _town?.Facts?.Procurement?.Orders ?? default, ConsumerSignals = _consumerSignals, ConsumerOrders = _town?.Consumers?.Active ?? default };
+            LiveMarket ? PublicCards() : default) { Supply=SupplyProfile, MunicipalOffice=SupplyProfile!=null && Policy is {Contracts:not ContractAccess.Disabled}?TownHall:null, Wholesale=WholesaleFor(id.Value), Kit = KitView(), InstitutionalOrders = _town?.Facts?.Procurement?.Orders ?? default, ConsumerSignals = _consumerSignals, ConsumerOrders = _town?.Consumers?.Active ?? default };
     }
 
     private void ValidateShelf(BuildingState b, Shelf s)

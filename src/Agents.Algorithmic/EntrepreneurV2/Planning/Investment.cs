@@ -35,6 +35,7 @@ internal static class Investment
         long horizon=p.Horizon;
         long remaining=Math.Max(1,horizon-plan.Ready);
         long net=(long)((Int128)p.Forecast*(100-candidate.Details.RiskPercent)/100);
+        if(b.Stage>=4)net-=LocalTrade.TimeCost(plan.Owner);
         long payback=net<=0 ? long.MaxValue : plan.Ready+Flow.Ceil(p.Cost*remaining,net);
         long latest=Math.Max(0,horizon-payback);
         long next=Math.Max(b.Settings.DecisionIntervalTicks,operation?.Details.Duration??0);

@@ -44,7 +44,10 @@ public sealed partial class SimulationEngine
         var a=command.Action;
         if(a.Kind==ActionKind.OfferWholesale)
         {
-            var plant=OwnBuilding(actor,a.Building);
+            // Публикация цены не меняет станки. Останавливать работающие линии,
+            // как перед перестройкой здания, для выдачи свободной продукции не нужно.
+            if(!_buildings.TryGetValue(a.Building.Value,out var plant) || plant.Owner!=actor.Id || Demolished(plant.Id))
+                throw new RuleViolation("NotAvailable");
             if(a.Wholesale is not {} terms || !_actors.ContainsKey(terms.Buyer)||terms.Buyer==actor.Id||
                 plant.Type.Kind!=BuildingKind.Production||plant.Output==null||PreparingDemolition(plant.Id)||
                 !_items.ContainsKey(a.ItemId)||!Development!.Industries.Single(i=>i.Id==plant.Type.Id)

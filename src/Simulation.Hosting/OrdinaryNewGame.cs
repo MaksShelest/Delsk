@@ -15,7 +15,8 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool ExperimentalFullStart=false,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] long? AdvancedBuildingPriceMinor=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] int CommerceVersion=0,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] decimal? MovementSpeedMultiplier=null)
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] decimal? MovementSpeedMultiplier=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool PreparedSupply=false)
 {
     public const string ContinuousProduction = "continuous-production-v1";
     public const string LiquidityProduction = "demand-liquidity-v2";
@@ -125,6 +126,7 @@ public static class OrdinaryNewGame
         }
         if(scenario.Economy?.Industry?.PilotFactories==true)
             scenario=RealEconomyV17.Pilot(scenario);
+        if (options.PreparedSupply) scenario=PreparedIndustry.Create(scenario);
         ScenarioValidation.Validate(scenario);
         return new(scenario,options.HumanActorId,[..actors.Where(p=>p.Id!=options.HumanActorId).Select(p=>new ControllerAssignment(p.Id,
             scenario.Economy?.StartingSpecializations?.Opening is null || scenario.StartingSpecializationRoster is null ? p.PublicPreferenceItem :

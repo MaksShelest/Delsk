@@ -8,6 +8,7 @@ internal static class Operations
 {
     internal static void Generate(Business b, Options options)
     {
+        if(b.Stage>=4)ChainPlanning.Recovery(b,options);
         if (b.Memory.Enterprise!=null) Provision.Collect(b,options);
         if (b.Lines.Length==0) { Start(b,options); return; }
         var o=b.O;
@@ -19,6 +20,8 @@ internal static class Operations
                 Math.Max(1,b.Settings.BaseWageMinor),0,1,0,[new(ActionKind.LeaveVehicle,VehicleId:driven.Vehicle.Id)]);
             return;
         }
+        if(b.Stage>=4 && b.Settings.TradeEnabled)ChainPlanning.Review(b,options);
+        if (b.Stage>0 && b.Settings.TradeEnabled) LocalTrade.Review(b,options);
         if (b.Memory.Trade!=null)
         {
             InventoryPolicy.Review(b);

@@ -30,8 +30,9 @@ public sealed record DevelopmentRules(ImmutableArray<DevelopmentIndustry> Indust
             Industries.Any(i=>string.IsNullOrWhiteSpace(i.Id)||i.Products.IsDefaultOrEmpty||i.Products.Any(p=>p.Quantity<=0||p.XpPerUnit<=0||p.TechnologyLevel is <1 or >5)))throw new ArgumentException("Invalid development rules");
     }
 }
-public sealed record IndustryExperience(ParticipantId Owner,string Industry,long ProductionXp,long QuestXp,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long ResearchXp=0)
-{public long Total=>checked(ProductionXp+QuestXp+ResearchXp);public int TechnologyLevel=>DevelopmentRules.Technology(Total);}
+public sealed record IndustryExperience(ParticipantId Owner,string Industry,long ProductionXp,long QuestXp,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long ResearchXp=0,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long StartingXp=0)
+{public long Total=>checked(ProductionXp+QuestXp+ResearchXp+StartingXp);public int TechnologyLevel=>DevelopmentRules.Technology(Total);}
 public sealed record ExperienceGrant(long Owner,string Industry,string Source,long SourceId,string ItemId,long Quantity,long Xp,long Tick);
 public sealed record IndustryQuest(long Id,ParticipantId Owner,string Industry,string Kind,long ContractId,string RecipeId,string ItemId,long Quantity,long Reward,
     long AcceptedTick,long DeadlineTick,long BaselineDelivered,long Delivered,string Status,long? ClosedTick=null);

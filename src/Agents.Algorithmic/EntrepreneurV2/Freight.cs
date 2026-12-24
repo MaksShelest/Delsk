@@ -13,11 +13,11 @@ internal static class Freight
     internal static long Wear(long cells,IndustrialRules rules,long partsMinor) =>
         Ceil(cells*rules.VehicleUse*partsMinor,100L*rules.TruckDistance);
 
-    internal static FreightLeg? Quote(Business b,Cell from,Cell to,VehicleModel model,long vehicle=0)
+    internal static FreightLeg? Quote(Business b,Cell from,Cell to,VehicleModel model,long vehicle=0,Cell? pickup=null)
     {
         var o=b.O;
-        if (MovementTiming.TryFreightTicks(o,from,to,model,vehicle) is not {} ticks) return null;
-        var path=MovementTiming.VehiclePath(o,from,to,model,vehicle);
+        if (MovementTiming.QuoteVehicle(o,from,to,model,vehicle,pickup) is not {} quote) return null;
+        var (path,ticks)=quote;
         long distance=Math.Max(0,path.Length-1);
         long fees=0;
         if (o.PersonalAccount?.Rules is {} prices && o.Roads is {} roads)
@@ -130,6 +130,26 @@ internal static class Freight
         var pickup=o.ProductionContent?.Pickup;
         var paid=pickup==null ? null : b.Store(pickup.Value).Stock.FirstOrDefault(x=>x.Quantity>x.Reserved && l.Recipe.Uses(x.ItemId));
         bool sell=l.Buyers>0 && Free(l.Output,l.Product)>0;
+        long saleUnits=0;
+        if(sell && b.Stage>=2)
+        {
+            // Локальный спрос не даёт разрешения везти этот товар в столицу.
+            var terminal=o.ProductionContent!.Terminal;
+            var bid=b.Orders(l.Product).FirstOrDefault(x=>x.Position==terminal && x.RemainingQuantity>x.RequestedQuantity);
+            sell=false;
+            if(bid!=null && Quote(b,l.Output.Position,terminal,truck,system.VehicleId) is {} there &&
+               Quote(b,terminal,l.Output.Position,truck,system.VehicleId) is {} back)
+            {
+                long n=Math.Min(LocalTrade.Exportable(b,l,l.Product,Free(l.Output,l.Product)),truck.CapacityVolume/b.Volume(l.Product));
+                saleUnits=Math.Min(n,bid.RemainingQuantity-bid.RequestedQuantity);
+                long revenue=saleUnits*bid.UnitPriceMinor;
+                long travel=there.Ticks+back.Ticks+2*Ceil(saleUnits*b.Volume(l.Product),o.Fleet.LoadingRate(truck,vehicle.Vehicle.HandlingLevel));
+                long fee=there.RoadMinor+there.WearMinor+back.RoadMinor+back.WearMinor+
+                    Economics.Payroll(b,o.EmploymentGroups.First(x=>x.Id==system.GroupId).WageMinor,1,travel);
+                sell=saleUnits>0 && revenue-Economics.Tax(b,revenue)>fee+saleUnits*LocalTrade.Cost(b,l) &&
+                    b.Cash>=fee+b.Reserve && b.Tick+travel<(bid.CutoffTick??bid.ExpiresAtTick??long.MaxValue);
+            }
+        }
         if (!sell && paid==null || route is {Paused:false} && route.State!="Completed" && !stalled) return;
         var path=new List<FreightStop>();
         var at=new List<CargoAction>();
@@ -138,11 +158,11 @@ internal static class Freight
             path.Add(new([new(pickup!.Value.Value,paid.ItemId,true)]));
             at.Add(new(l.Input.Id.Value,paid.ItemId,false));
         }
-        if (sell) at.Add(new(l.Output.Id.Value,l.Product,true,Optional:paid!=null));
+        if (sell) at.Add(new(l.Output.Id.Value,l.Product,true,saleUnits,Optional:paid!=null));
         path.Add(new([..at]));
         if (sell) path.Add(new([new(0,l.Product,false,Optional:paid!=null)]));
         if (route is {Paused:false,Plan.Repeat:true} && paid==null) return;
-        var plan=new Itinerary("Выдача и сбыт "+l.Id,[..path],false);
+        var plan=new Itinerary("Выдача и сбыт "+l.Id,[..path],false,ReturnHome:b.Stage>=2);
         options.Add(l,"TruckRoute",paid==null?"Distribution":"PaidPickup",paid?.ItemId??l.Product,1,0,value,0,1,10,
             [new(ActionKind.SetItinerary,VehicleId:system.VehicleId,Route:plan)]);
     }

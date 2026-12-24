@@ -37,7 +37,9 @@ internal static class AutonomousRun
             {
                 if (config.ResearchActors?.Any(a => a.ActorId == n.ActorId && a.Template == "Medium+LLM") == true)
                     throw new ArgumentException("Hybrid V1 requires the classic controller");
-                if (generation is "V6" or "V7" or "V8" or "V9")
+                if (EntrepreneurController.Integrated(generation) && scenario.Economy?.Industry?.Supply==null)
+                    throw new ArgumentException("Варианты снабжения V9 требуют профиля 1.15 с оптом");
+                if (EntrepreneurController.Integrated(generation) || generation is "V6" or "V7" or "V8" or "V9")
                 {
                     if (scenario.Economy?.CommerceVersion!=1) throw new ArgumentException("Для V6–V9 включите commerceVersion=1");
                     if (config.Commerce is {} market)

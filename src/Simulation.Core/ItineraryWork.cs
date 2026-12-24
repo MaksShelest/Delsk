@@ -192,6 +192,15 @@ public sealed partial class SimulationEngine
             if(Automated)
             {
                 r=r with {RoadUnits=_runs[v.Id].RoadUnits};
+                // При частичном расчёте порт не превращается в стоянку.
+                // Забираем остаток только по явно заданному возврату на базу.
+                if(r.Plan.ReturnHome && r.State=="NoDemand" && cargo.Reservations.Count==0 &&
+                    cargo.Stock.Count>0 && cargo.Position==ImportTerminal)
+                {
+                    r=r with {Homing=true,State="ReturningHome",Queued=0,Place=0,Berth=null,Retry=0,
+                        Handled=0,Goal=0,Work=0};
+                    Emit("RouteTurnedBack",r.Owner,r.Id,quantity:cargo.Occupied(_items));
+                }
                 bool stalled=r.State is "Queue" or "RetryPath" or "NoPath" or "NoDemand" or "SourceMoved" or "NotAvailable" or "NoSafeVehiclePath";
                 long since=stalled ? run.IdleSince==0?Tick:run.IdleSince : 0;
                 r=r with { IdleSince=since };
@@ -220,7 +229,31 @@ public sealed partial class SimulationEngine
         if(r.Homing)
         {
             var home=_economy.Inventories[l.Source].Position;
-            return RouteMove(r,vehicle,home)?EndTrip(r,l):r with {State="ReturningHome"};
+            if(cargo.Position!=home || HasRoadProgress(Traffic(vehicle.Id)))
+                if(!RouteMove(r,vehicle,home))return r with {State="ReturningHome"};
+            if(cargo.Stock.Count==0)return EndTrip(r,l);
+            // Уплаченные клиентом товары и груз из иных точек не смешиваем
+            // с выпуском завода. На обратной разгрузке действуют обычные нормы.
+            var origin=_economy.Inventories[l.Source];
+            string item=action.Item;
+            if(action.Inventory!=0 || action.Load || cargo.Stock.Count!=1 || cargo.Free(item)==0 ||
+                !r.Plan.Stops.Any(s=>s.Actions.Any(a=>a.Load && a.Item==item && a.Inventory==origin.Id)))
+                return r with {Paused=true,State="UnloadFirst",Homing=false};
+            long size=_items[item].UnitVolume;
+            long room=origin.Capacity-origin.Occupied(_items)-origin.Incoming;
+            long amount=cargo.Fits(item,cargo.Free(item),size,room);
+            if(amount==0)return r with {Paused=true,State="UnloadFirst",Homing=false};
+            var unloading=VolumeWork.Advance(r.Work,MinimumFreightHandling(l),size,amount);
+            if(unloading.Units>0)
+            {
+                var tx=_economy.Begin(Tick);
+                tx.MoveStock(cargo.Id,origin.Id,item,unloading.Units);
+                tx.Commit();
+                Emit("RouteReturned",r.Owner,r.Id,item,unloading.Units);
+            }
+            if(VehicleCargo(vehicle).Stock.Count!=0)return r with {State="ReturningHome",Work=unloading.Remainder};
+            CloseObservedRoute(r,false);
+            return r with {State="Completed",Homing=false,Work=0};
         }
         long unit = _items[action.Item].UnitVolume;
         if (action.Purchase==null && !PermittedStop(r.Owner,action))

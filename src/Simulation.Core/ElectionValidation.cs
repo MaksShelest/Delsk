@@ -110,6 +110,9 @@ public sealed partial class SimulationEngine
         var counts = _config.Enterprises.ToDictionary(e => e.Id, e => e.Staff);
         foreach (var b in _config.Buildings ?? [])
             if (_buildingTypes[b.TypeId].Kind == BuildingKind.Production) counts.Add(b.Id, b.Staff);
+        if(_startingLine is {} line)counts.Add(line.Id,0);
+        if(_startingFleet!=null)
+            foreach(long id in _startingFleet.Keys.Where(_equipment.ContainsKey))counts.Add(id,0);
         long population = _config.Population;
         var employmentEvents = EmploymentEventTypes
             .SelectMany(type => EventsOfType(type)).OrderBy(e => e.Sequence).ToArray();

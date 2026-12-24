@@ -6,7 +6,8 @@ namespace Simulation.Core;
 /// <summary>Resolved initial configuration only. The live roster is Participants, never a second npcCount.</summary>
 public sealed record NewGameProvenance(string Version, long HumanActorId, string Difficulty, string SourceMapId,
     string EconomyProfileSha256, string AssignmentVersion, long BasePopulation, long? BaseMaximumPopulation,
-    long BaseTreasuryMinor, long? BaseDemandBudgetMinor);
+    long BaseTreasuryMinor, long? BaseDemandBudgetMinor,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool PreparedSupply=false);
 public sealed record ControllerAssignment(long ActorId, string PreferredInput, string Difficulty);
 
 /// <summary>Read-only use of exactly the runtime grid/walls, without constructing a world.</summary>

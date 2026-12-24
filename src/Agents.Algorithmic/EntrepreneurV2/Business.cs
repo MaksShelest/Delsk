@@ -19,6 +19,7 @@ internal sealed class Business
     internal readonly BusinessMemory Memory;
     internal readonly ControllerInventory Bag;
     internal readonly Line[] Lines;
+    internal int Stage => O.Retail?.Supply==null ? 0 : Memory.Integration;
     internal ForecastMemory? Forecast => Memory.Forecast;
     private readonly Dictionary<string,MarketOutlook>? outlooks;
     internal MarketOutlook Outlook(string item)
@@ -85,6 +86,8 @@ internal sealed class Business
         long local = O.Retail?.Demand.Where(d=>d.Buyer!=Actor && d.Item==item).Sum(d=>d.Funded) ?? 0;
         if (Memory.Market!=null && O.Retail is {Residents.IsDefault:false} market)
             local+=market.Residents.Where(r=>r.ItemId==item).Sum(r=>r.Quantity);
+        if(Stage>0)
+            local+=O.Retail!.InstitutionalOrders.Where(x=>x.Status=="Open" && x.Deadline>Tick && x.Item==item).Sum(x=>x.Remaining);
         long buyers = external + local + (city?.Quantity ?? 0);
         if (O.ProvincialProgram is {Status:"Open",NextStep:"sell"}) buyers = Math.Max(buyers,r.OutputQuantity);
         long price = Math.Max(city?.UnitPriceMinor ?? 0,orders.FirstOrDefault()?.UnitPriceMinor ?? 0);
