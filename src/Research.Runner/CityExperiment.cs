@@ -68,7 +68,7 @@ internal static class CityExperiment
                 Role = role, Jobs = state.EmploymentGroups.Where(g => g.Role == role).Sum(g => g.Headcount),
                 PaidTicks = facts?.PrivateTicks[(int)role]
             }),
-            Owners = owners, Production = recipes, Misses = misses, Goods = goods
+            Commerce = TradeReport.Read(state,city,events,entries), Owners = owners, Production = recipes, Misses = misses, Goods = goods
         };
     }
 }
