@@ -6,10 +6,10 @@ public sealed record CityDemandRules(int WagePercent = 40, bool DynamicShare = f
     int AidPercent = 3, int ReserveLimit = 4, bool TargetedAid = true, int PricePercent = 110,
     int PeoplePerPortion = 4, int DairyPercent = 55, int AidPricePercent = 100)
 {
-    internal void Validate()
+    internal void Validate(bool industrialExchange)
     {
         if (WagePercent is < 0 or > 100 || PeriodTicks is < 10 or > 10000 || AidPercent is < 0 or > 25 ||
-            ReserveLimit is < 0 or > 1000 || PricePercent is < 50 or > 150 || PeoplePerPortion is < 1 or > 100 ||
+            ReserveLimit is < 0 or > 1000 || PricePercent < 50 || PricePercent > (industrialExchange ? 175 : 150) || PeoplePerPortion is < 1 or > 100 ||
             DairyPercent is < 1 or > 100 || AidPricePercent is < 50 or > 120)
             throw new ArgumentException("Invalid city demand rules");
     }

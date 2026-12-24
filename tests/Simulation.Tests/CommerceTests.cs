@@ -133,6 +133,99 @@ public sealed class CommerceTests
     }
 
     [Fact]
+    public void CheaperExecutableOfferWinsAndTheOtherShopKeepsTheStock()
+    {
+        var d=City();
+        var s=new GameSession(new(d));
+        BuildingView Prepare(long actor)
+        {
+            var shop=s.Engine.Observe(new(actor)).OwnBuildings.Single(b=>b.Kind==BuildingKind.Shop);
+            Collect(s,"electronics",1,actor);
+            Put(s,shop.InputId,"electronics",1,actor);
+            return shop;
+        }
+        var a=Prepare(1);
+        var b=Prepare(2);
+        Assert.True(s.Engine.Tick<400);
+        s.Send(new(1),Sale(a,"electronics",8000));
+        s.Send(new(2),Sale(b,"electronics",7000));
+        s.Step();
+        var purchase=Assert.Single(s.Engine.EventsSince(0),e=>e.Type=="InstitutionPurchase");
+        Assert.Equal(2,purchase.ActorId!.Value.Value);
+        Assert.Equal(7000,purchase.AmountMinor);
+        Assert.Equal(1,FleetE1Tests.Stock(s,a.InputId,"electronics"));
+        Assert.Equal(0,FleetE1Tests.Stock(s,b.InputId,"electronics"));
+        var journal=Resume(s).Engine.Ledger();
+        Assert.Equal(350,journal.Single(x=>x.Reason=="EnterpriseIncomeTax").AmountMinor);
+        Assert.Equal(4900,journal.Single(x=>x.Reason=="InstitutionGrant").AmountMinor);
+        Assert.Equal(s.Engine.ComputeStateHash(),GameSession.Replay(d,s.CommandTape,s.Engine.Tick).Engine.ComputeStateHash());
+    }
+
+    [Fact]
+    public void LeavingASharedKitReleasesOnlyTheDepartingOwnerAndAllowsReentry()
+    {
+        var d=City();
+        var s=new GameSession(new(d));
+        long id=Kit(s).Id;
+        foreach(int i in new[]{1,2})
+        {
+            Step(s,PlayerDesk.JoinKit(id),i);
+            Collect(s,"drive",1,i);
+        }
+        Step(s,PlayerDesk.DeliverKit(id,"drive"));
+        Collect(s,"prochip",2,1);
+        Assert.Contains(ContextActions.Read(s.Engine,new(1),d,"ru"),c=>c.Command?.Kind==ActionKind.DeliverKit);
+        Step(s,PlayerDesk.DeliverKit(id,"prochip",2));
+        Step(s,PlayerDesk.JoinKit(id,true),1);
+        Assert.Empty(Resume(s).Engine.Community()!.Data.Facts!.Kit!.Deliveries);
+        Assert.Single(Kit(s).Participants);
+        Step(s,PlayerDesk.JoinKit(id));
+        var port=s.Engine.ProductionContentOf(new(1))!.Pickup!.Value;
+        Step(s,PlayerDesk.Transfer(port.Value,Carrier(s).Value,"drive",1));
+        Idle(s);
+        Step(s,PlayerDesk.DeliverKit(id,"drive"));
+        // У второго владельца остался привод в руках, у первого — другая деталь.
+        Step(s,PlayerDesk.Transfer(port.Value,Carrier(s).Value,"prochip",2));
+        Idle(s);
+        Step(s,PlayerDesk.DeliverKit(id,"prochip",2));
+        Step(s,PlayerDesk.DeliverKit(id,"drive"),2);
+        Assert.Equal(300000,Resume(s).Engine.Ledger().Where(l=>l.Reason=="KitPayment").Sum(l=>l.AmountMinor));
+    }
+
+    [Fact]
+    public void DeliveryAtDeadlineCannotSettleAnExpiredOrder()
+    {
+        var s=new GameSession(new(City()));
+        var id=Kit(s).Id;
+        foreach(int actor in new[]{1,2}) Step(s,PlayerDesk.JoinKit(id),actor);
+        Collect(s,"prochip",2,1);
+        Step(s,PlayerDesk.DeliverKit(id,"prochip",2));
+        Collect(s,"drive",1,1);
+        Step(s,PlayerDesk.DeliverKit(id,"drive"));
+        Collect(s,"drive",1,2);
+        s.AdvanceTo(1000-1);
+        // Проверка границы. Приход в тик закрытия уже просрочен.
+        Step(s,PlayerDesk.DeliverKit(id,"drive"),2,false);
+        Assert.DoesNotContain(Resume(s).Engine.Ledger(),l=>l.Reason=="KitPayment");
+    }
+
+    [Fact]
+    public void EvenTheHighWaveOfEveryDurableFitsTheTradePriceCeiling()
+    {
+        var world=Trade().World;
+        var rules=world.Rules;
+        var market=rules.ProductionContent!;
+        foreach(var d in rules.Industry!.City!.Policy!.Durables)
+        {
+            long basis=world.Items.Single(i=>i.Id==d.Item).BasePriceMinor;
+            var supply=market.Imports.Single(i=>i.ItemId==d.Item);
+            var bid=market.Trade!.DeliveredPrice(basis,supply,market.Trade.PriceSwingPercent);
+            long delivered=(bid*(100+rules.Industry.LogisticsPercent)+99)/100;
+            Assert.InRange(delivered,1,basis*rules.CityDemand!.PricePercent/100);
+        }
+    }
+
+    [Fact]
     public void SavingWindowsRotatePrioritiesAfterPublicNotice()
     {
         var s=new GameSession(new(City()));

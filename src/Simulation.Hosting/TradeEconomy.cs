@@ -119,7 +119,9 @@ public static class TradeEconomy
             {
                 CapitalDemand=world.CapitalDemand with { PeriodTicks=200,OrderTtlTicks=200 },
                 Items=[..items],BuildingTypes=buildings,Recipes=[..recipes],
-                Rules=rules with {ProductionContent=content,Development=development with {Industries=[..industries]},
+                // Худшая волна электроники с доставкой даёт 155% × 1,06 × 1,04.
+                // Старый предел 150% исключал даже самую дешёвую поставку.
+                Rules=rules with {CityDemand=rules.CityDemand! with {PricePercent=175},ProductionContent=content,Development=development with {Industries=[..industries]},
                     Workshops=rules.Workshops with {Schedule=schedule},
                     Industry=industry with {City=city with {Policy=policy}}}
             }

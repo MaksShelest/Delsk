@@ -12,7 +12,7 @@ DOC=Path(__file__).resolve().parent
 sys.path.insert(0,str(DOC.parent/'e6-7-9'))
 from matrix import prepare, measure, run
 
-ARMS='ANBCKD'
+ARMS='ANBXZYCKD'
 SEEDS=(42,100,101)
 BASE='real-v1-15.json'
 TRADE='real-v1-15-trade.json'
@@ -36,13 +36,15 @@ def profiles(root):
         path=dst/BASE
         profile=run.read(path)
         p=policy(profile)
+        if arm in 'XYZ':
+            profile['world']['rules']['cityDemand']['pricePercent']=150
         if arm in 'BN':
             p['institutions']=copy.deepcopy(policy(run.read(src/TRADE))['institutions'])
             if arm=='N':
                 p['institutions'].update(socialShare=0,technicalShare=0)
-        elif arm=='C':
+        elif arm in 'CX':
             p.pop('durableWait')
-        elif arm=='K':
+        elif arm in 'KZ':
             p['exchange']['kits']=False
         run.save(path,profile)
         subprocess.run(['dotnet',run.DLL,'--refresh-projection-hash',path,path],check=True)
