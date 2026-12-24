@@ -294,22 +294,22 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                     profile = read(economy_source(dict(economy=name, ordinaryNpcCount=3), lab.workspace))
                     plans = industrial_plans(profile) if name == INDUSTRIAL_PROFILE else []
                     guides = {}
-                    if name in (LIVING_PROFILE, 'real-economy-v1-4', 'real-economy-v1-5', 'real-economy-v1-6','real-economy-v1-7','real-economy-v1-8','real-economy-v1-9','real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15'):
+                    if name in (LIVING_PROFILE, 'real-economy-v1-4', 'real-economy-v1-5', 'real-economy-v1-6','real-economy-v1-7','real-economy-v1-8','real-economy-v1-9','real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15','real-economy-v1-15-trade'):
                         living = profile if name == LIVING_PROFILE else read(economy_source(dict(economy=LIVING_PROFILE, ordinaryNpcCount=3), lab.workspace))
                         plans, guides = living_plans(living)
                         previous = read(economy_source(dict(economy=INDUSTRIAL_PROFILE, ordinaryNpcCount=3), lab.workspace))
                         plans += industrial_plans(previous)
-                        if name in ('real-economy-v1-5', 'real-economy-v1-6','real-economy-v1-7','real-economy-v1-8','real-economy-v1-9','real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15'):
+                        if name in ('real-economy-v1-5', 'real-economy-v1-6','real-economy-v1-7','real-economy-v1-8','real-economy-v1-9','real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15','real-economy-v1-15-trade'):
                             from research_lab_presets import production_plans
                             current, notes = production_plans(profile if name.endswith('-5') else read(economy_source(dict(economy='real-economy-v1-5', ordinaryNpcCount=3), lab.workspace)))
                             plans = current + plans
                             guides.update(notes)
-                    if name in ('real-economy-v1-7','real-economy-v1-8','real-economy-v1-9','real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15'):
+                    if name in ('real-economy-v1-7','real-economy-v1-8','real-economy-v1-9','real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15','real-economy-v1-15-trade'):
                         from research_lab_presets import industry_plans
                         additions, notes = industry_plans()
                         plans = additions + plans
                         guides.update(notes)
-                    if name in ('real-economy-v1-8','real-economy-v1-9','real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15'):
+                    if name in ('real-economy-v1-8','real-economy-v1-9','real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15','real-economy-v1-15-trade'):
                         from research_lab_presets import automation_plans, entrepreneur_plans, planning_plans
                         additions, notes = automation_plans()
                         versions, explanations = entrepreneur_plans()

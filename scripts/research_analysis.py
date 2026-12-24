@@ -716,6 +716,11 @@ def economic_package(s, stream, progress=lambda stage: None):
             table('households',[dict(**model['settings'],**model['income'],taxTotal=model['taxTotal'],
                 enterprisePaid=model['enterprisePaid'],treasury=model['treasury'],taxBySource=model['taxBySource'])])
             if experiment:=model.get('experiment'):
+                if trade:=experiment.get('commerce'):
+                    table('city-turnover',[dict(channel=k,**v) for k,v in trade['turnover'].items()])
+                    for key,rows in trade.items():
+                        if isinstance(rows,list) and rows:
+                            table('city-'+key,rows)
                 for name,rows in experiment.items():
                     if isinstance(rows,list) and rows:
                         table('city-'+name,rows)

@@ -89,6 +89,17 @@ def city_fields(rows, world, policy):
         ('minimumEmployment',group,[0,100]), ('minimumSupply',group,[0,100]),
         ('durableBudgetMinor',savings,[1,10000000]), ('durablePeriod',savings,[100,100000])]:
         field(city+'policy.'+key,key,policy[key],section,bounds)
+    if 'durableWait' in policy:
+        field(city+'policy.durableWait','durableWait',policy['durableWait'],savings,[0,policy['durablePeriod']-1])
+    for section, title, limits in (
+        ('institutions','Муниципальные учреждения',dict(localTicks=[1,999],socialShare=[0,100],
+            technicalShare=[0,100],localPercent=[1,150],importLimit=[100,300],infrastructureWeight=[0,100],
+            welfareWeight=[0,100])),
+        ('exchange','Внешние заказы',dict(budgetMinor=[1,10**9],populationWeight=[0,100],
+            referenceOwners=[1,1000],kits=None))):
+        if section in policy:
+            for key,bounds in limits.items():
+                field(city+'policy.'+section+'.'+key,key,policy[section][key],title,bounds)
     for i, item in enumerate(policy['durables']):
         field(city+f'policy.durables.{i}.quantity','quantity',item['quantity'],savings,[1,1000],item['item'])
     for i, name in enumerate(('Хлеб','Молочные','Выпечка','Бытовые','','Строительные','Долговечные')):
@@ -133,10 +144,12 @@ def economy_fields(profile):
         if w['rules']['enterpriseSupply'].get('industrialPlanning'):
             rows.setdefault('rules.enterpriseSupply.useLegacyInvestment',
                             dict(group=GROUPS[4], label='Инвестиции', key='useLegacyInvestment', value=False))
+    industry=w["rules"].get("industry") or {}
+    trade=((industry.get("city") or {}).get("policy") or {}).get("exchange")
     for section, label, ranges in [
         ('cityDemand', 'Бюджет жителей и помощь', dict(
             wagePercent=(0, 100), dynamicShare=None, periodTicks=(10, 10000), aidPercent=(0, 25),
-            reserveLimit=(0, 1000), targetedAid=None, pricePercent=(50, 150), peoplePerPortion=(1, 100),
+            reserveLimit=(0, 1000), targetedAid=None, pricePercent=(50, 175 if trade else 150), peoplePerPortion=(1, 100),
             dairyPercent=(1, 100), aidPricePercent=(50, 120))),
         ('enterpriseSupply.continuous', 'Непрерывное снабжение', dict(
             targetBatches=(0, 12), reviewTicks=(1, 240), safetyBatches=(0, 4), dispatchLoadPercent=(0, 100), localOrders=None)),
@@ -281,7 +294,7 @@ def apply_design(plan, combination, economy, controllers, model):
     if not changes:
         return
     catalog = economy_fields(economy)
-    if economy['id'] != 'real-economy-v1-15':
+    if economy['id'] not in ('real-economy-v1-15','real-economy-v1-15-trade'):
         economy['id'] = 'vnext-lab-custom-1'
     for path, value in changes.items():
         if path == 'rules.workshops.cyclePercent' and value not in (100, 125, 150):

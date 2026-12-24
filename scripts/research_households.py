@@ -78,7 +78,7 @@ def describe(settings,sample,diag,*,speed=None,receipts=None,initial=None):
                            for x in diag.get('consumerSignals') or []]
         income['unmet']=sum(row['unmet'] for row in result['consumerMarket'])
     if diag.get('payments') and not diag.get('legacyThrough'):
-        result['flows']=flows(city,diag['payments'])
+        result['flows']=flows(city,diag['payments'],(diag.get('experiment') or {}).get('commerce'))
         if receipts and (diag.get('industrial') or {}).get('windows'):
             result['businesses']=list(enterprises(settings,diag,initial or {},receipts))
             if consumer and world.get('recipes') and rules.get('productionContent',{}).get('versions'):
@@ -195,6 +195,48 @@ def experiment_tables(model):
             return round(v,4) if type(v) is float else v
         tables.append(dict(title=title,note=note,headers=headers.split('|'),
                            rows=[[display(r.get(k)) for k in keys.split()] for r in rows]))
+    if t:=x.get('commerce'):
+        labels=dict(residents='Жителям',municipality='Муниципалитету',b2b='Между предпринимателями',
+            ordinary='Обычный экспорт',technology='Комплекты',residentImports='Импорт жителей',
+            municipalImports='Импорт учреждений',ownerImports='Импорт предпринимателей',
+            internal='Внутренний оборот',exports='Весь экспорт',npc='Весь оборот предпринимателей')
+        add('Оплаченный товарооборот','Продажи до налога. Импорт указан отдельно. Комплекты учтены после полной поставки.',
+            'Канал|Монет|Штук',[dict(channel=labels[k],**v) for k,v in t['turnover'].items()],'channel coins units')
+        add('Структура продаж','Доли по стоимости. Высокие технологии включают также обычные заказы этой группы.',
+            'Внутри страны, % оборота|Внутренний к экспорту, %|Высокие технологии, % экспорта',[t],
+            'internalShare internalToExports highTechShare')
+        buyers=dict(School='Школа',Hospital='Больница',TownHall='Ратуша',Utilities='Коммунальные службы')
+        add('Муниципальные учреждения','Заявки и платежи накоплены с начала игры. Обеспеченность дана за последний закрытый период. Деньги в монетах.',
+            'Учреждение|Заявок|Полных|Частичных|Отказов|Истекло|Спрос|Местных|Импорт|Расход|Компенсация|Из казны|Обеспеченность, %',
+            [dict(f,name=buyers[f['buyer']],cost=f['paid']/100,grant=f['reimbursed']/100,own=(f['paid']-f['reimbursed'])/100)
+             for f in t.get('facilities') or []],
+            'name published filled partial refused expired demand local imported cost grant own coverage')
+        add('Комплекты промышленной автоматизации','В списке участников отражены все принявшие заказ. Движение партий и расчёт по каждому поставщику сохранены в архиве.',
+            'Открыт|Срок|Участники|Состояние|Причина|Оплачено, монет',
+            [dict(k,members=', '.join(map(str,k['participants'])) or '—',coins=k['paid']/100,
+                  state=dict(KitCompleted='Выполнен',KitExpired='Истёк',KitCancelled='Отмена',Open='Открыт')[k['status']],
+                  why=dict(NoParticipants='Нет участников',Incomplete='Недокомплект',Withdrawn='Отказ').get(k['reason'],'—'))
+             for k in t.get('kits') or []],'opened expires members state why coins')
+        add('Бюджет экспорта','Монеты. Включено открытое окно на последнем тике. Отозванная бронь возвращается в свободный лимит.',
+            'С тика|Жителей|Лимит|Обычные заявки|Комплект|Оплачено|Использовано, %',
+            [dict(w,**{k:w[k]/100 for k in ('limit','ordinary','kit','paid')}) for w in t.get('windows') or []],
+            'starts population limit ordinary kit paid use')
+        if orders:=t.get('orders'):
+            counts=Counter(o['status'] for o in orders)
+            add('Обычные заявки столицы','Статус определён по оплаченным поставкам. Объём и сроки каждой заявки доступны в CSV.',
+                'Опубликовано|Исполнено|Частично|Истекло|Открыто',
+                [dict(total=len(orders),**{k:counts[k] for k in ('Filled','Partial','Expired','Open')})],
+                'total Filled Partial Expired Open')
+        reasons=dict(NoProducer='Нет производства',OtherRecipe='Другая рецептура',Idle='Линии простаивают',
+            NoInputs='Не хватает сырья',NoStaff='Не хватает работников',NoListing='Нет открытой полки',
+            StockOffShelf='Запас вне лавки',Volume='Мало на полке',Price='Дороже предела',Reserved='Есть резерв',
+            VehicleCargo='Груз в пути или в машине',BudgetAtQuote='Не хватает денег по оценке',Transport='Задержка доставки',
+            Unresolved='Причина не установлена')
+        add('Дефицит местного предложения','Признаки одного случая могут пересекаться. Запас вне лавки сам по себе не доказывает задержку доставки.',
+            'Покупатель|Товар|Основание|Признак|Случаев|Штук',
+            [dict(g,buyer=dict(regular='Жители',durable='Крупные покупки',municipal='Учреждения')[g['channel']],
+                why=reasons.get(g['code'],g['code']),kind='Наблюдение' if g['evidence']=='Observed' else 'Гипотеза')
+             for g in t.get('gaps') or []],'buyer itemId kind why cases units')
     i=model['income']
     add('Доходы и оплаченный труд','Суммы в сотых монеты. Полная занятость равна оплаченным человеко-тикам, делённым на длительность мира.',
         'Чистый доход|Зарплаты бизнеса|Регулярные покупки|Из сбережений|Сбережения|Оплачено, чел.-тиков|Полная занятость',
