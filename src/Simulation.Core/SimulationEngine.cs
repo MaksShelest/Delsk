@@ -210,7 +210,7 @@ public sealed partial class SimulationEngine
             else { AdvanceLabor(); PayCommunity(); }
             AdvanceSupplyPlans();
             StepPhaseBoundary?.Invoke(5);
-            _phase = 6; CloseVehiclePurchases(); CloseCapitalWindows(); AdvanceMarketWindows(); CloseBuyWindows(); AdvanceCapitalDemand(); ServeConsumerOrders(); RefreshCityDemand(); AdvanceRetail();
+            _phase = 6; CloseVehiclePurchases(); CloseCapitalWindows(); AdvanceMarketWindows(); CloseBuyWindows(); AdvanceCapitalDemand(); ServeConsumerOrders(); RefreshCityDemand(); AdvanceRetail(); AdvanceInstitutions();
             StepPhaseBoundary?.Invoke(6);
             _phase = 7; AdvanceServices(); AdvanceOverflow(true); ExpirePlotReservations(); ExpirePurchases(); ExpireDelivery(); ExpireCapitalOrders(); ExpireSupport(); ExpireNegotiations();AdvanceIndustryQuests();AdvanceBilling();
             StepPhaseBoundary?.Invoke(7);
@@ -246,7 +246,7 @@ public sealed partial class SimulationEngine
             var access = AccessFor(c.ActorId, c.Action);
             // Existing local handlers retain their established privacy/busy/resource error order.
             if (!access.Allowed && (actor.Job?.Kind == MunicipalJob ||
-                c.Action.Kind is ActionKind.StartMunicipalShift or ActionKind.CancelMunicipalShift ||
+                c.Action.Kind is ActionKind.AcceptKit or ActionKind.CancelKit or ActionKind.DeliverKit or ActionKind.StartMunicipalShift or ActionKind.CancelMunicipalShift ||
                 c.Action.Kind == ActionKind.SetWage || NewTradingAction(c.Action.Kind)))
                 throw new RuleViolation(access.ReasonCode);
             switch (c.Action.Kind)
@@ -283,6 +283,9 @@ public sealed partial class SimulationEngine
                 case ActionKind.MoveTo: StartMove(actor, c); break;
                 case ActionKind.Harvest: StartHarvest(actor, c); break;
                 case ActionKind.StartHarvesting: StartHarvesting(actor, c); break;
+                case ActionKind.AcceptKit:
+                case ActionKind.CancelKit:
+                case ActionKind.DeliverKit: HandleKit(actor,c); break;
                 case ActionKind.StartMunicipalShift:
                 case ActionKind.CancelMunicipalShift: MunicipalShift(actor,c); break;
                 case ActionKind.StopHarvest: StopHarvest(actor, c); break;

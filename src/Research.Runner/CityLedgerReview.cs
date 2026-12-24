@@ -25,9 +25,9 @@ internal static class CityLedgerReview
                 if (l.CreditAccount.Value == 0) externalOut += l.AmountMinor;
                 else balances[l.CreditAccount] += l.AmountMinor;
                 if (l.CreditAccount == wages) { earned += l.AmountMinor; firstWage ??= l; }
-                if (l.Reason is "ResidentPurchase" or "DurablePurchase" or "MunicipalFood")
+                if (l.Reason is "ResidentPurchase" or "DurablePurchase" or "MunicipalFood" or "InstitutionPurchase")
                 {
-                    bool food = l.Reason == "MunicipalFood";
+                    bool food = l.Reason is "MunicipalFood" or "InstitutionPurchase";
                     if (l.DebitAccount != (food ? treasury : wages)) throw new InvalidDataException("Invalid buyer");
                     if (food) city += l.AmountMinor;
                     else residents += l.AmountMinor;
@@ -42,11 +42,12 @@ internal static class CityLedgerReview
                 l.DebitAccount == wages && l.CreditAccount.Value == 0).Select(l => (l.Tick,l.AmountMinor))))
             throw new InvalidDataException("Consumer import mismatch");
         residents += imports.Sum(e => e.AmountMinor);
-        var events = engine.EventsSince(0).Where(e=>e.Type is "MunicipalFood" or "DurablePurchase" or "ResidentPurchase").ToArray();
+        var events = engine.EventsSince(0).Where(e=>e.Type is "MunicipalFood" or "DurablePurchase" or "ResidentPurchase" or "InstitutionPurchase").ToArray();
+        var finalUse=events.Concat(engine.EventsSince(0).Where(e=>e.Type=="InstitutionImport")).ToArray();
         if (events.Length != purchases.Count || world.Accounts.Any(a=>a.BalanceMinor!=balances[a.Id] ||
             a.AvailableMinor<0 || a.ReservedMinor<0) || world.ExternalMoneyInMinor!=externalIn ||
             world.ExternalMoneyOutMinor!=externalOut || balances[wages]!=earned-residents-reasons.GetValueOrDefault("ResidentIncomeTax") ||
-            world.Flows.Any(f=>f.FinalUse != events.Where(e=>e.ItemId==f.ItemId).Sum(e=>e.Quantity)))
+            world.Flows.Any(f=>f.FinalUse != finalUse.Where(e=>e.ItemId==f.ItemId).Sum(e=>e.Quantity)))
             throw new InvalidDataException("Settlement mismatch");
         for (int i=0;i<events.Length;i++)
         {

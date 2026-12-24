@@ -89,6 +89,7 @@ public sealed partial class SimulationEngine
             Emit("ConsumerOrderOpened", entity:raw.Id, item:raw.Item, quantity:raw.Initial, money:held);
             if (held == 0)
             {
+                ObserveLocal("regular",raw.Item,raw.Remaining,raw.Ceiling,0,raw.Id);
                 var row = rows[raw.Index];
                 rows[raw.Index] = row with { Pending = 0, NoMoney = raw.Remaining };
                 town.Living!.Misses[k*7+3] += raw.Remaining;
@@ -169,6 +170,8 @@ public sealed partial class SimulationEngine
             long imported = 0, paid = 0, money = 0, dear = 0, absent = 0;
             if (close)
             {
+                ObserveLocal("regular",order.Item,left,Math.Min(door ?? long.MaxValue,
+                    Portion(_items[order.Item].BasePriceMinor,EconomyRules.CityDemand!.PricePercent)),held,order.Id);
                 if (town.Facts != null && left > 0 && Tick >= order.Expires)
                     Emit("ConsumerDeadline",entity:order.Id,item:order.Item,quantity:left,reason:"Time");
                 if (left > 0 && Tick >= order.Expires && door is {} price && price <= ceiling)

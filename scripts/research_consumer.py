@@ -62,25 +62,31 @@ def household_market(history,receipts):
                    sellers=len(receipts.sellers[row['item']]) if receipts else None)
 
 
-def flows(city,payments):
+def flows(city,payments,commerce=None):
     """Торговый баланс по расчётам с контрагентами. Внешний счёт содержит также ассигнования."""
     amounts=Counter()
     for p in payments:
         amounts[p['reason'].split(':')[0]]+=p['minor']
     net_budget=amounts['CapitalDemandBudget']-amounts['CapitalDemandRetired']-amounts['CapitalSettlement']
-    exports=amounts['CapitalSettlement']
+    net_budget+=amounts['KitBudget']-amounts['KitBudgetReturned']-amounts['KitPayment']
+    totals=(commerce or {}).get('turnover',{})
+    exports=totals['exports']['minor'] if totals else amounts['CapitalSettlement']+amounts['KitPayment']
+    municipal=amounts['InstitutionImport']
+    net_budget-=exports-amounts['CapitalSettlement']-amounts['KitPayment']
     imports=amounts['ImportPurchase']
     households=amounts['ConsumerImport']+amounts['DurableImport']
     sellers=amounts['ResidentPurchase']+amounts['DurablePurchase']
     npc=sum(amounts[k] for k in ('ShopPurchase','DeliveryPayment','PickupPayment'))
+    if totals:
+        npc=totals['b2b']['minor']
     return dict(money=city['total'],initial=city['initial'],externalIn=city['externalIn'],externalOut=city['externalOut'],
                 netExternal=city['externalIn']-city['externalOut'],error=city['error'],exports=exports,
-                businessImports=imports,consumerImports=households,trade=exports-imports-households,
+                businessImports=imports,consumerImports=households,municipalImports=municipal,trade=exports-imports-households-municipal,
                 capitalDemandUnsettled=net_budget,localMoney=city['total']-net_budget,
                 remotePay=amounts['RemotePay'],provincial=amounts['ProvincialSupportAppropriation'],
                 treasuryReceipts=sum(p['minor'] for p in payments if p['to']=='Treasury'),
                 treasuryOutlays=sum(p['minor'] for p in payments if p['from']=='Treasury'),
-                npcTurnover=npc,localTurnover=npc+sellers+amounts['MunicipalFood'],localResidents=sellers)
+                npcTurnover=npc,localTurnover=npc+sellers+amounts['MunicipalFood']+amounts['InstitutionPurchase'],localResidents=sellers)
 
 
 def enterprises(settings,diag,initial,receipts):

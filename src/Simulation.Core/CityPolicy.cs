@@ -17,9 +17,18 @@ public sealed record CityPolicy(
     int DurablePeriod = 1000, long DurableBudgetMinor = 85000, int SmoothingTicks = 1500,
     int CrisisTicks = 1500, int MinimumEmployment = 65, int MinimumSupply = 67)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ProcurementRules? Institutions { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ExchangeRules? Exchange { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int DurableWait { get; init; }
+
     internal void Validate(ConsumerRules? market, CityDemandRules? demand)
     {
-        if (Version != 1 || market?.Windows is null || demand?.PeriodTicks != 100 ||
+        Institutions?.Validate();
+        Exchange?.Validate();
+        if (DurableWait < 0 || DurableWait >= DurablePeriod || Version != 1 || market?.Windows is null || demand?.PeriodTicks != 100 ||
             Shares.IsDefault || Shares.Length != LivingCityRules.Groups || Shares.Any(x => x is < 0 or > 100) || Shares.Sum() != 100 ||
             Durables.IsDefaultOrEmpty || Durables.DistinctBy(x => x.Item).Count() != Durables.Length ||
             Durables.Any(x => x.Quantity is < 1 or > 1000 || !market.Basket.Any(g => g.Item == x.Item)) ||
@@ -38,6 +47,10 @@ public sealed record CityPolicy(
 // Счётчики ограничены размерами справочников и окном благополучия.
 public sealed record CityAccounts
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IndustrialKit? Kit { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ProcurementBook? Procurement { get; set; }
     public long[] PrivateTicks { get; init; } = new long[Enum.GetValues<EmploymentRole>().Length];
     public long[] CivicTicks { get; init; } = new long[4];
     public long[] CivicPending { get; init; } = new long[4];
@@ -71,6 +84,7 @@ public sealed record CityAccounts
         int n = rules.City.Consumer!.Basket.Length;
         return new()
         {
+            Procurement=p.Institutions==null ? null : ProcurementBook.New(p.Institutions),
             QuotaCarry = new long[n], CurrentNeeds = new long[n],
             DurableCarry = new long[p.Durables.Length],
             Purchases = [..p.Durables.Select(x => new ConsumerFlow(x.Item))],
@@ -152,7 +166,16 @@ public sealed partial class SimulationEngine
         int fiscal = Percent(available, Math.Max(1,_config.StartingTreasuryMinor));
         int roads = Percent(_roads.Values.Sum(x => (long)x.Level), _roads.Count * (Roads?.Stages.Length ?? 0L));
         int food = Supply(true);
-        state.Factors = [employment,purchasing,food,Supply(false),fiscal,roads];
+        int other=Supply(false);
+        if (state.Procurement is {} book && p.Institutions is {} civic)
+        {
+            int Blend(int value,Institution buyer) =>
+                (value*(100-civic.WelfareWeight)+book.Facilities[(int)buyer].Coverage*civic.WelfareWeight)/100;
+            other=(Blend(other,Institution.School)+Blend(other,Institution.Hospital))/2;
+            fiscal=Blend(fiscal,Institution.TownHall);
+            roads=Blend(roads,Institution.Utilities);
+        }
+        state.Factors = [employment,purchasing,food,other,fiscal,roads];
         int score = state.Factors.Zip(p.Weights,(x,w) => x*w).Sum()/100;
         state.Scores = [..state.Scores.Append(score).TakeLast(p.SmoothingTicks/step)];
         int smooth = state.Scores.Sum()/state.Scores.Length;

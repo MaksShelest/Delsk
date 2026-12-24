@@ -119,6 +119,7 @@ internal sealed class EconomySamples
             var rows=new StringBuilder();
             foreach (var e in events)
                 if (e.Negotiation!=null || e.Type is "ProductCardChanged" or "DeliveryPacked" or "DeliveryUnloading"
+                    or "KitSale" or "InstitutionPurchase" or "InstitutionImport" or "InstitutionGrant"
                     or "DeliveryReceived" or "DeliveryTax" or "DeliveryExpired" or "ShopPurchase" or "GoodsCollected")
                     rows.AppendLine(JsonSerializer.Serialize(e,SimulationJson.Options));
             if (rows.Length>0) File.AppendAllText(_commerce,rows.ToString());

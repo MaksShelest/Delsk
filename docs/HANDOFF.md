@@ -4,6 +4,8 @@
 Обзор продукта сверен с `6b924d731616b1f817048ca460d2c9ea1b60119c` 6 декабря 2026 года, Europe/Samara.
 Изменения после среза искать по теме в [журнале](DEVELOPMENT_LOG.md) и Git. Дата сверки, известные расхождения и результаты проверок среза приведены в [паспорте актуальности](KNOWLEDGE_STATUS.md).
 
+[E6.7.10](research/e6-7-10/README.md) добавляет исследовательский профиль `real-economy-v1-15-trade`. Правила задаёт [TradeEconomy](../src/Simulation.Hosting/TradeEconomy.cs), расчёты выполняют [Institutions](../src/Simulation.Core/Institutions.cs) и [IndustrialExchange](../src/Simulation.Core/IndustrialExchange.cs), сверку оборота ведёт [TradeReport](../src/Research.Runner/TradeReport.cs). Для опыта с готовыми линиями нужен Debug Developer. Публичные заказы видны в планшете города и в проекции лавок. Стратегия V9 прежняя.
+
 В [E6.7.9](research/e6-7-9/README.md) появилась выбираемая экономика 1.15. Игра остаётся на 1.8, лаборатория на 1.14 и V9. До E6.7.10 изучите [сравнение девяти миров](research/e6-7-9/RESULTS.md) и раздел передачи. Главные ограничения — снабжение и высокая зависимость от импорта. Баланс не утверждён.
 
 В [E6.7.8](research/e6-7-8/README.md) проверены стимулы 1.14 и изолированные варианты 1.15. Перед разработкой V10 прочитайте [ответы владельцу](research/e6-7-8/RECOMMENDATIONS.md), [план E6.7.9](research/e6-7-8/NEXT_ITERATION.md) и [регламент пересчёта](research/e6-7-8/PROTOCOL.md). Кандидат остаётся вне каталога экономик.

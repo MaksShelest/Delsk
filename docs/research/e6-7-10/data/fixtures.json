@@ -1,0 +1,1352 @@
+[
+  {
+    "seed": 42,
+    "lines": [
+      {
+        "actor": 1,
+        "sector": "electronics",
+        "item": "prochip",
+        "batches": 2,
+        "output": 2,
+        "start": 2,
+        "ready": 257,
+        "end": 433,
+        "arrival": 461,
+        "waiting": 0,
+        "maxCrew": 10,
+        "ticks": {
+          "NoStaff": 3,
+          "Working": 172
+        },
+        "energyPaidMinor": 300,
+        "requiredStaff": 10,
+        "fullStaffTicks": 75,
+        "home": {
+          "x": 100,
+          "z": 11
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 2,
+        "sector": "machinery",
+        "item": "drive",
+        "batches": 2,
+        "output": 2,
+        "start": 463,
+        "ready": 759,
+        "end": 842,
+        "arrival": 876,
+        "waiting": 0,
+        "maxCrew": 16,
+        "ticks": {
+          "NoStaff": 1,
+          "Working": 81
+        },
+        "energyPaidMinor": 120,
+        "requiredStaff": 16,
+        "fullStaffTicks": 30,
+        "home": {
+          "x": 98,
+          "z": 10
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      }
+    ],
+    "actors": [
+      {
+        "actor": 1,
+        "expenses": {
+          "ImportPurchase": 37354,
+          "Wages": 5349,
+          "Energy": 300,
+          "EnterpriseIncomeTax": 8800
+        },
+        "income": {
+          "KitPayment": 176000
+        },
+        "final": 924197,
+        "partial": 756997
+      },
+      {
+        "actor": 2,
+        "expenses": {
+          "ImportPurchase": 27860,
+          "Wages": 3538,
+          "Energy": 120,
+          "EnterpriseIncomeTax": 6200
+        },
+        "income": {
+          "KitPayment": 124000
+        },
+        "final": 886282,
+        "partial": 768482
+      }
+    ],
+    "tick": 1004,
+    "hash": "4083bb167f0e8b1c132b182820342dc22bc89408f90163a2df0c006b0f238bc8",
+    "partialHash": "077b20140bbc1efe414eda37993ba7468f6a8312f7ccf0f45d48d0c1062f3c61",
+    "changes": [
+      {
+        "sequence": 1,
+        "tick": 1,
+        "afterCommandCount": 1,
+        "kind": "IndustryExperience",
+        "actor": {
+          "value": 1
+        },
+        "inventory": {
+          "value": 0
+        },
+        "item": "electronics",
+        "oldValue": 0,
+        "newValue": 3000
+      },
+      {
+        "sequence": 2,
+        "tick": 462,
+        "afterCommandCount": 30,
+        "kind": "IndustryExperience",
+        "actor": {
+          "value": 2
+        },
+        "inventory": {
+          "value": 0
+        },
+        "item": "machinery",
+        "oldValue": 0,
+        "newValue": 3000
+      }
+    ],
+    "imports": [
+      {
+        "tick": 3,
+        "itemId": "copper",
+        "quantity": 4,
+        "amountMinor": 6800
+      },
+      {
+        "tick": 33,
+        "itemId": "quartz",
+        "quantity": 8,
+        "amountMinor": 2744
+      },
+      {
+        "tick": 90,
+        "itemId": "plastic",
+        "quantity": 10,
+        "amountMinor": 9780
+      },
+      {
+        "tick": 145,
+        "itemId": "glass",
+        "quantity": 10,
+        "amountMinor": 18030
+      },
+      {
+        "tick": 464,
+        "itemId": "steel",
+        "quantity": 6,
+        "amountMinor": 10884
+      },
+      {
+        "tick": 565,
+        "itemId": "wire",
+        "quantity": 4,
+        "amountMinor": 6100
+      },
+      {
+        "tick": 630,
+        "itemId": "spare",
+        "quantity": 2,
+        "amountMinor": 3092
+      },
+      {
+        "tick": 695,
+        "itemId": "lubricant",
+        "quantity": 8,
+        "amountMinor": 7784
+      }
+    ]
+  },
+  {
+    "seed": 42,
+    "open": 824,
+    "lines": [
+      {
+        "actor": 1,
+        "sector": "food",
+        "item": "bread",
+        "batches": 1,
+        "output": 2,
+        "start": 1,
+        "ready": 31,
+        "end": 60,
+        "arrival": 88,
+        "waiting": 0,
+        "maxCrew": 3,
+        "ticks": {
+          "NoStaff": 9,
+          "Working": 19
+        },
+        "energyPaidMinor": 6,
+        "requiredStaff": 7,
+        "fullStaffTicks": 5,
+        "home": {
+          "x": 100,
+          "z": 11
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 2,
+        "sector": "woodworking",
+        "item": "plank",
+        "batches": 1,
+        "output": 1,
+        "start": 89,
+        "ready": 124,
+        "end": 143,
+        "arrival": 176,
+        "waiting": 0,
+        "maxCrew": 4,
+        "ticks": {
+          "NoStaff": 6,
+          "Working": 12
+        },
+        "energyPaidMinor": 4,
+        "requiredStaff": 9,
+        "fullStaffTicks": 2,
+        "home": {
+          "x": 98,
+          "z": 10
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 3,
+        "sector": "dairy",
+        "item": "cheese",
+        "batches": 1,
+        "output": 1,
+        "start": 177,
+        "ready": 212,
+        "end": 235,
+        "arrival": 268,
+        "waiting": 0,
+        "maxCrew": 3,
+        "ticks": {
+          "NoStaff": 8,
+          "Working": 14
+        },
+        "energyPaidMinor": 8,
+        "requiredStaff": 6,
+        "fullStaffTicks": 4,
+        "home": {
+          "x": 100,
+          "z": 8
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 4,
+        "sector": "metallurgy",
+        "item": "steel",
+        "batches": 1,
+        "output": 2,
+        "start": 269,
+        "ready": 369,
+        "end": 391,
+        "arrival": 424,
+        "waiting": 0,
+        "maxCrew": 10,
+        "ticks": {
+          "NoStaff": 1,
+          "Working": 20
+        },
+        "energyPaidMinor": 10,
+        "requiredStaff": 16,
+        "fullStaffTicks": 5,
+        "home": {
+          "x": 100,
+          "z": 16
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 5,
+        "sector": "materials",
+        "item": "glass",
+        "batches": 1,
+        "output": 3,
+        "start": 425,
+        "ready": 650,
+        "end": 684,
+        "arrival": 719,
+        "waiting": 55,
+        "maxCrew": 6,
+        "ticks": {
+          "NoStaff": 10,
+          "Working": 23
+        },
+        "energyPaidMinor": 10,
+        "requiredStaff": 10,
+        "fullStaffTicks": 6,
+        "home": {
+          "x": 98,
+          "z": 15
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 6,
+        "sector": "chemical",
+        "item": "plastic",
+        "batches": 1,
+        "output": 2,
+        "start": 720,
+        "ready": 760,
+        "end": 786,
+        "arrival": 824,
+        "waiting": 0,
+        "maxCrew": 4,
+        "ticks": {
+          "NoStaff": 10,
+          "Working": 15
+        },
+        "energyPaidMinor": 6,
+        "requiredStaff": 9,
+        "fullStaffTicks": 3,
+        "home": {
+          "x": 98,
+          "z": 7
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      }
+    ],
+    "actors": [
+      {
+        "item": "bread",
+        "final": 799781,
+        "expenses": {
+          "ImportPurchase": 632,
+          "Wages": 174,
+          "Energy": 6,
+          "EnterpriseIncomeTax": 31
+        },
+        "income": {
+          "CapitalSettlement": 624
+        },
+        "sold": 2,
+        "first": 830,
+        "orders": 5
+      },
+      {
+        "item": "plank",
+        "final": 800165,
+        "expenses": {
+          "ImportPurchase": 171,
+          "Wages": 111,
+          "Energy": 4,
+          "EnterpriseIncomeTax": 23
+        },
+        "income": {
+          "CapitalSettlement": 474
+        },
+        "sold": 1,
+        "first": 836,
+        "orders": 6
+      },
+      {
+        "item": "cheese",
+        "final": 800865,
+        "expenses": {
+          "ImportPurchase": 408,
+          "Wages": 122,
+          "Energy": 8,
+          "EnterpriseIncomeTax": 73
+        },
+        "income": {
+          "CapitalSettlement": 1476
+        },
+        "sold": 1,
+        "first": 842,
+        "orders": 5
+      },
+      {
+        "item": "steel",
+        "final": 800388,
+        "expenses": {
+          "ImportPurchase": 1161,
+          "Wages": 419,
+          "Energy": 10,
+          "EnterpriseIncomeTax": 104
+        },
+        "income": {
+          "CapitalSettlement": 2082
+        },
+        "sold": 2,
+        "first": 848,
+        "orders": 4
+      },
+      {
+        "item": "glass",
+        "final": 802360,
+        "expenses": {
+          "ImportPurchase": 592,
+          "Wages": 293,
+          "Energy": 10,
+          "EnterpriseIncomeTax": 171
+        },
+        "income": {
+          "CapitalSettlement": 3426
+        },
+        "sold": 3,
+        "first": 854,
+        "orders": 6
+      },
+      {
+        "item": "plastic",
+        "final": 800680,
+        "expenses": {
+          "ImportPurchase": 415,
+          "Wages": 153,
+          "Energy": 6,
+          "EnterpriseIncomeTax": 66
+        },
+        "income": {
+          "CapitalSettlement": 1320
+        },
+        "sold": 2,
+        "first": 860,
+        "orders": 6
+      }
+    ],
+    "tick": 1850,
+    "hash": "f54b53410dfcd76d696c13a65a92bb4830688dc707bca420ae8cb33be497e9a0"
+  },
+  {
+    "seed": 100,
+    "lines": [
+      {
+        "actor": 1,
+        "sector": "electronics",
+        "item": "prochip",
+        "batches": 2,
+        "output": 2,
+        "start": 2,
+        "ready": 257,
+        "end": 433,
+        "arrival": 461,
+        "waiting": 0,
+        "maxCrew": 10,
+        "ticks": {
+          "NoStaff": 3,
+          "Working": 172
+        },
+        "energyPaidMinor": 300,
+        "requiredStaff": 10,
+        "fullStaffTicks": 75,
+        "home": {
+          "x": 100,
+          "z": 11
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 2,
+        "sector": "machinery",
+        "item": "drive",
+        "batches": 2,
+        "output": 2,
+        "start": 463,
+        "ready": 1025,
+        "end": 1112,
+        "arrival": 1146,
+        "waiting": 266,
+        "maxCrew": 16,
+        "ticks": {
+          "NoStaff": 5,
+          "Working": 81
+        },
+        "energyPaidMinor": 120,
+        "requiredStaff": 16,
+        "fullStaffTicks": 30,
+        "home": {
+          "x": 98,
+          "z": 10
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      }
+    ],
+    "actors": [
+      {
+        "actor": 1,
+        "expenses": {
+          "ImportPurchase": 36930,
+          "Wages": 5349,
+          "Energy": 300,
+          "EnterpriseIncomeTax": 8800
+        },
+        "income": {
+          "KitPayment": 176000
+        },
+        "final": 924621,
+        "partial": 757421
+      },
+      {
+        "actor": 2,
+        "expenses": {
+          "ImportPurchase": 27904,
+          "Wages": 3538,
+          "Energy": 120,
+          "EnterpriseIncomeTax": 6200
+        },
+        "income": {
+          "KitPayment": 124000
+        },
+        "final": 886238,
+        "partial": 768438
+      }
+    ],
+    "tick": 2004,
+    "hash": "9725a6a7b75725b729798d2ae1f9c96f91dcc44185de4efc6437275d284ac70a",
+    "partialHash": "f7d8ba7e9e5df1e98cc69bb8fcff3f7b694aca8ac8130236f22085a4f38770e1",
+    "changes": [
+      {
+        "sequence": 1,
+        "tick": 1,
+        "afterCommandCount": 1,
+        "kind": "IndustryExperience",
+        "actor": {
+          "value": 1
+        },
+        "inventory": {
+          "value": 0
+        },
+        "item": "electronics",
+        "oldValue": 0,
+        "newValue": 3000
+      },
+      {
+        "sequence": 2,
+        "tick": 462,
+        "afterCommandCount": 30,
+        "kind": "IndustryExperience",
+        "actor": {
+          "value": 2
+        },
+        "inventory": {
+          "value": 0
+        },
+        "item": "machinery",
+        "oldValue": 0,
+        "newValue": 3000
+      }
+    ],
+    "imports": [
+      {
+        "tick": 3,
+        "itemId": "copper",
+        "quantity": 4,
+        "amountMinor": 6868
+      },
+      {
+        "tick": 33,
+        "itemId": "quartz",
+        "quantity": 8,
+        "amountMinor": 2712
+      },
+      {
+        "tick": 90,
+        "itemId": "plastic",
+        "quantity": 10,
+        "amountMinor": 9680
+      },
+      {
+        "tick": 145,
+        "itemId": "glass",
+        "quantity": 10,
+        "amountMinor": 17670
+      },
+      {
+        "tick": 464,
+        "itemId": "steel",
+        "quantity": 6,
+        "amountMinor": 11442
+      },
+      {
+        "tick": 721,
+        "itemId": "wire",
+        "quantity": 4,
+        "amountMinor": 6036
+      },
+      {
+        "tick": 786,
+        "itemId": "spare",
+        "quantity": 2,
+        "amountMinor": 2938
+      },
+      {
+        "tick": 961,
+        "itemId": "lubricant",
+        "quantity": 8,
+        "amountMinor": 7488
+      }
+    ]
+  },
+  {
+    "seed": 100,
+    "open": 984,
+    "lines": [
+      {
+        "actor": 1,
+        "sector": "food",
+        "item": "bread",
+        "batches": 1,
+        "output": 2,
+        "start": 1,
+        "ready": 31,
+        "end": 60,
+        "arrival": 88,
+        "waiting": 0,
+        "maxCrew": 3,
+        "ticks": {
+          "NoStaff": 9,
+          "Working": 19
+        },
+        "energyPaidMinor": 6,
+        "requiredStaff": 7,
+        "fullStaffTicks": 5,
+        "home": {
+          "x": 100,
+          "z": 11
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 2,
+        "sector": "woodworking",
+        "item": "plank",
+        "batches": 1,
+        "output": 1,
+        "start": 89,
+        "ready": 124,
+        "end": 143,
+        "arrival": 176,
+        "waiting": 0,
+        "maxCrew": 4,
+        "ticks": {
+          "NoStaff": 6,
+          "Working": 12
+        },
+        "energyPaidMinor": 4,
+        "requiredStaff": 9,
+        "fullStaffTicks": 2,
+        "home": {
+          "x": 98,
+          "z": 10
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 3,
+        "sector": "dairy",
+        "item": "cheese",
+        "batches": 1,
+        "output": 1,
+        "start": 177,
+        "ready": 212,
+        "end": 235,
+        "arrival": 268,
+        "waiting": 0,
+        "maxCrew": 3,
+        "ticks": {
+          "NoStaff": 8,
+          "Working": 14
+        },
+        "energyPaidMinor": 8,
+        "requiredStaff": 6,
+        "fullStaffTicks": 4,
+        "home": {
+          "x": 100,
+          "z": 8
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 4,
+        "sector": "metallurgy",
+        "item": "steel",
+        "batches": 1,
+        "output": 2,
+        "start": 269,
+        "ready": 580,
+        "end": 611,
+        "arrival": 644,
+        "waiting": 211,
+        "maxCrew": 10,
+        "ticks": {
+          "NoStaff": 10,
+          "Working": 20
+        },
+        "energyPaidMinor": 10,
+        "requiredStaff": 16,
+        "fullStaffTicks": 5,
+        "home": {
+          "x": 100,
+          "z": 16
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 5,
+        "sector": "materials",
+        "item": "glass",
+        "batches": 1,
+        "output": 3,
+        "start": 645,
+        "ready": 815,
+        "end": 844,
+        "arrival": 879,
+        "waiting": 0,
+        "maxCrew": 6,
+        "ticks": {
+          "NoStaff": 5,
+          "Working": 23
+        },
+        "energyPaidMinor": 10,
+        "requiredStaff": 10,
+        "fullStaffTicks": 6,
+        "home": {
+          "x": 98,
+          "z": 15
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 6,
+        "sector": "chemical",
+        "item": "plastic",
+        "batches": 1,
+        "output": 2,
+        "start": 880,
+        "ready": 920,
+        "end": 946,
+        "arrival": 984,
+        "waiting": 0,
+        "maxCrew": 4,
+        "ticks": {
+          "NoStaff": 10,
+          "Working": 15
+        },
+        "energyPaidMinor": 6,
+        "requiredStaff": 9,
+        "fullStaffTicks": 3,
+        "home": {
+          "x": 98,
+          "z": 7
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      }
+    ],
+    "actors": [
+      {
+        "item": "bread",
+        "final": 799856,
+        "expenses": {
+          "ImportPurchase": 632,
+          "Wages": 174,
+          "Energy": 6,
+          "EnterpriseIncomeTax": 35
+        },
+        "income": {
+          "CapitalSettlement": 703
+        },
+        "sold": 2,
+        "first": 990,
+        "orders": 5
+      },
+      {
+        "item": "plank",
+        "final": 800154,
+        "expenses": {
+          "ImportPurchase": 177,
+          "Wages": 111,
+          "Energy": 4,
+          "EnterpriseIncomeTax": 23
+        },
+        "income": {
+          "CapitalSettlement": 469
+        },
+        "sold": 1,
+        "first": 996,
+        "orders": 7
+      },
+      {
+        "item": "cheese",
+        "final": 800857,
+        "expenses": {
+          "ImportPurchase": 416,
+          "Wages": 122,
+          "Energy": 8,
+          "EnterpriseIncomeTax": 73
+        },
+        "income": {
+          "CapitalSettlement": 1476
+        },
+        "sold": 1,
+        "first": 1000,
+        "orders": 6
+      },
+      {
+        "item": "steel",
+        "final": 800039,
+        "expenses": {
+          "ImportPurchase": 1218,
+          "Wages": 419,
+          "Energy": 10,
+          "EnterpriseIncomeTax": 88
+        },
+        "income": {
+          "CapitalSettlement": 1774
+        },
+        "sold": 2,
+        "first": 1206,
+        "orders": 4
+      },
+      {
+        "item": "glass",
+        "final": 802370,
+        "expenses": {
+          "ImportPurchase": 582,
+          "Wages": 293,
+          "Energy": 10,
+          "EnterpriseIncomeTax": 171
+        },
+        "income": {
+          "CapitalSettlement": 3426
+        },
+        "sold": 3,
+        "first": 1006,
+        "orders": 7
+      },
+      {
+        "item": "plastic",
+        "final": 800676,
+        "expenses": {
+          "ImportPurchase": 419,
+          "Wages": 153,
+          "Energy": 6,
+          "EnterpriseIncomeTax": 66
+        },
+        "income": {
+          "CapitalSettlement": 1320
+        },
+        "sold": 2,
+        "first": 1012,
+        "orders": 7
+      }
+    ],
+    "tick": 2050,
+    "hash": "b593a87192e87d22da94e1d0d2e9a2960549f95de50014dd556ae3e1ae0d5ed9"
+  },
+  {
+    "seed": 101,
+    "lines": [
+      {
+        "actor": 1,
+        "sector": "electronics",
+        "item": "prochip",
+        "batches": 2,
+        "output": 2,
+        "start": 2,
+        "ready": 257,
+        "end": 433,
+        "arrival": 461,
+        "waiting": 0,
+        "maxCrew": 10,
+        "ticks": {
+          "NoStaff": 3,
+          "Working": 172
+        },
+        "energyPaidMinor": 300,
+        "requiredStaff": 10,
+        "fullStaffTicks": 75,
+        "home": {
+          "x": 100,
+          "z": 11
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 2,
+        "sector": "machinery",
+        "item": "drive",
+        "batches": 2,
+        "output": 2,
+        "start": 463,
+        "ready": 776,
+        "end": 862,
+        "arrival": 896,
+        "waiting": 17,
+        "maxCrew": 16,
+        "ticks": {
+          "NoStaff": 4,
+          "Working": 81
+        },
+        "energyPaidMinor": 120,
+        "requiredStaff": 16,
+        "fullStaffTicks": 30,
+        "home": {
+          "x": 98,
+          "z": 10
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      }
+    ],
+    "actors": [
+      {
+        "actor": 1,
+        "expenses": {
+          "ImportPurchase": 38010,
+          "Wages": 5349,
+          "Energy": 300,
+          "EnterpriseIncomeTax": 8800
+        },
+        "income": {
+          "KitPayment": 176000
+        },
+        "final": 923541,
+        "partial": 756341
+      },
+      {
+        "actor": 2,
+        "expenses": {
+          "ImportPurchase": 27160,
+          "Wages": 3538,
+          "Energy": 120,
+          "EnterpriseIncomeTax": 6200
+        },
+        "income": {
+          "KitPayment": 124000
+        },
+        "final": 886982,
+        "partial": 769182
+      }
+    ],
+    "tick": 1004,
+    "hash": "12b9b96734080ffe99dcf282eca3ff429c1d75a94715b36ddcb1913f65303848",
+    "partialHash": "2f9fdeadc7a54797581517daf52d6059152b381cc01bf6e5848003add84f98e3",
+    "changes": [
+      {
+        "sequence": 1,
+        "tick": 1,
+        "afterCommandCount": 1,
+        "kind": "IndustryExperience",
+        "actor": {
+          "value": 1
+        },
+        "inventory": {
+          "value": 0
+        },
+        "item": "electronics",
+        "oldValue": 0,
+        "newValue": 3000
+      },
+      {
+        "sequence": 2,
+        "tick": 462,
+        "afterCommandCount": 30,
+        "kind": "IndustryExperience",
+        "actor": {
+          "value": 2
+        },
+        "inventory": {
+          "value": 0
+        },
+        "item": "machinery",
+        "oldValue": 0,
+        "newValue": 3000
+      }
+    ],
+    "imports": [
+      {
+        "tick": 3,
+        "itemId": "copper",
+        "quantity": 4,
+        "amountMinor": 7212
+      },
+      {
+        "tick": 33,
+        "itemId": "quartz",
+        "quantity": 8,
+        "amountMinor": 2688
+      },
+      {
+        "tick": 90,
+        "itemId": "plastic",
+        "quantity": 10,
+        "amountMinor": 10080
+      },
+      {
+        "tick": 145,
+        "itemId": "glass",
+        "quantity": 10,
+        "amountMinor": 18030
+      },
+      {
+        "tick": 481,
+        "itemId": "steel",
+        "quantity": 6,
+        "amountMinor": 10776
+      },
+      {
+        "tick": 582,
+        "itemId": "wire",
+        "quantity": 4,
+        "amountMinor": 5916
+      },
+      {
+        "tick": 647,
+        "itemId": "spare",
+        "quantity": 2,
+        "amountMinor": 3060
+      },
+      {
+        "tick": 712,
+        "itemId": "lubricant",
+        "quantity": 8,
+        "amountMinor": 7408
+      }
+    ]
+  },
+  {
+    "seed": 101,
+    "open": 1304,
+    "lines": [
+      {
+        "actor": 1,
+        "sector": "food",
+        "item": "bread",
+        "batches": 1,
+        "output": 2,
+        "start": 1,
+        "ready": 31,
+        "end": 60,
+        "arrival": 88,
+        "waiting": 0,
+        "maxCrew": 3,
+        "ticks": {
+          "NoStaff": 9,
+          "Working": 19
+        },
+        "energyPaidMinor": 6,
+        "requiredStaff": 7,
+        "fullStaffTicks": 5,
+        "home": {
+          "x": 100,
+          "z": 11
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 2,
+        "sector": "woodworking",
+        "item": "plank",
+        "batches": 1,
+        "output": 1,
+        "start": 89,
+        "ready": 124,
+        "end": 143,
+        "arrival": 176,
+        "waiting": 0,
+        "maxCrew": 4,
+        "ticks": {
+          "NoStaff": 6,
+          "Working": 12
+        },
+        "energyPaidMinor": 4,
+        "requiredStaff": 9,
+        "fullStaffTicks": 2,
+        "home": {
+          "x": 98,
+          "z": 10
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 3,
+        "sector": "dairy",
+        "item": "cheese",
+        "batches": 1,
+        "output": 1,
+        "start": 177,
+        "ready": 212,
+        "end": 235,
+        "arrival": 268,
+        "waiting": 0,
+        "maxCrew": 3,
+        "ticks": {
+          "NoStaff": 8,
+          "Working": 14
+        },
+        "energyPaidMinor": 8,
+        "requiredStaff": 6,
+        "fullStaffTicks": 4,
+        "home": {
+          "x": 100,
+          "z": 8
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 4,
+        "sector": "metallurgy",
+        "item": "steel",
+        "batches": 1,
+        "output": 2,
+        "start": 269,
+        "ready": 545,
+        "end": 571,
+        "arrival": 604,
+        "waiting": 176,
+        "maxCrew": 10,
+        "ticks": {
+          "NoStaff": 5,
+          "Working": 20
+        },
+        "energyPaidMinor": 10,
+        "requiredStaff": 16,
+        "fullStaffTicks": 5,
+        "home": {
+          "x": 100,
+          "z": 16
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 5,
+        "sector": "materials",
+        "item": "glass",
+        "batches": 1,
+        "output": 3,
+        "start": 605,
+        "ready": 1027,
+        "end": 1054,
+        "arrival": 1089,
+        "waiting": 252,
+        "maxCrew": 6,
+        "ticks": {
+          "NoStaff": 3,
+          "Working": 23
+        },
+        "energyPaidMinor": 10,
+        "requiredStaff": 10,
+        "fullStaffTicks": 6,
+        "home": {
+          "x": 98,
+          "z": 15
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      },
+      {
+        "actor": 6,
+        "sector": "chemical",
+        "item": "plastic",
+        "batches": 1,
+        "output": 2,
+        "start": 1090,
+        "ready": 1240,
+        "end": 1266,
+        "arrival": 1304,
+        "waiting": 110,
+        "maxCrew": 4,
+        "ticks": {
+          "NoStaff": 10,
+          "Working": 15
+        },
+        "energyPaidMinor": 6,
+        "requiredStaff": 9,
+        "fullStaffTicks": 3,
+        "home": {
+          "x": 98,
+          "z": 7
+        },
+        "terminal": {
+          "x": 113,
+          "z": 12
+        }
+      }
+    ],
+    "actors": [
+      {
+        "item": "bread",
+        "final": 799899,
+        "expenses": {
+          "ImportPurchase": 645,
+          "Wages": 174,
+          "Energy": 6,
+          "EnterpriseIncomeTax": 38
+        },
+        "income": {
+          "CapitalSettlement": 762
+        },
+        "sold": 2,
+        "first": 1310,
+        "orders": 5
+      },
+      {
+        "item": "plank",
+        "final": 800234,
+        "expenses": {
+          "ImportPurchase": 177,
+          "Wages": 111,
+          "Energy": 4,
+          "EnterpriseIncomeTax": 27
+        },
+        "income": {
+          "CapitalSettlement": 553
+        },
+        "sold": 1,
+        "first": 1316,
+        "orders": 6
+      },
+      {
+        "item": "cheese",
+        "final": 800861,
+        "expenses": {
+          "ImportPurchase": 412,
+          "Wages": 122,
+          "Energy": 8,
+          "EnterpriseIncomeTax": 73
+        },
+        "income": {
+          "CapitalSettlement": 1476
+        },
+        "sold": 1,
+        "first": 1322,
+        "orders": 5
+      },
+      {
+        "item": "steel",
+        "final": 800246,
+        "expenses": {
+          "ImportPurchase": 1231,
+          "Wages": 419,
+          "Energy": 10,
+          "EnterpriseIncomeTax": 100
+        },
+        "income": {
+          "CapitalSettlement": 2006
+        },
+        "sold": 2,
+        "first": 1328,
+        "orders": 2
+      },
+      {
+        "item": "glass",
+        "final": 802355,
+        "expenses": {
+          "ImportPurchase": 597,
+          "Wages": 293,
+          "Energy": 10,
+          "EnterpriseIncomeTax": 171
+        },
+        "income": {
+          "CapitalSettlement": 3426
+        },
+        "sold": 3,
+        "first": 1334,
+        "orders": 5
+      },
+      {
+        "item": "plastic",
+        "final": 800688,
+        "expenses": {
+          "ImportPurchase": 407,
+          "Wages": 153,
+          "Energy": 6,
+          "EnterpriseIncomeTax": 66
+        },
+        "income": {
+          "CapitalSettlement": 1320
+        },
+        "sold": 2,
+        "first": 1340,
+        "orders": 6
+      }
+    ],
+    "tick": 2250,
+    "hash": "355cee9daf7e21bda8562265e6deed235788a3906a72c4cd958833c76c874e1b"
+  }
+]

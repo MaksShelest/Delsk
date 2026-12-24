@@ -33,6 +33,10 @@ public static class PlayerDesk
         return Check(new(ActionKind.Harvest, ItemId: itemId, Quantity: quantity));
     }
     public static GameAction StartHarvesting(string itemId) => Check(new(ActionKind.StartHarvesting, ItemId: itemId, Quantity: 1));
+    public static GameAction JoinKit(long id,bool cancel=false) =>
+        Check(new(cancel ? ActionKind.CancelKit : ActionKind.AcceptKit,ContractId:id));
+    public static GameAction DeliverKit(long id,string item,long quantity=1) =>
+        Check(new(ActionKind.DeliverKit,ContractId:id,ItemId:item,Quantity:quantity));
     public static GameAction MunicipalShift(bool cancel = false) =>
         Check(new(cancel ? ActionKind.CancelMunicipalShift : ActionKind.StartMunicipalShift));
     public static GameAction StopHarvest() => Check(new(ActionKind.StopHarvest));
@@ -753,6 +757,8 @@ public static class PlayerText
             "oil"=>("Нефть","Oil"),"coal"=>("Уголь","Coal"),"quartz"=>("Кварц","Quartz"),
             "bauxite"=>("Бокситы","Bauxite"),"lubricant"=>("Машинное масло","Machine oil"),
             "box"=>("Коробка","Box"),"aluminum"=>("Алюминий","Aluminum"),"plastic"=>("Пластик","Plastic"),
+            "prochip"=>("Промышленная микросхема","Industrial microchip"),
+            "drive"=>("Высокоточный привод","Precision drive"),
             "spare"=>("Запчасть","Spare part"),"chip"=>("Микросхема","Microchip"),"board"=>("Электронная плата","Circuit board"),
             "controller"=>("Блок управления","Control unit"),"electronics"=>("Бытовая электроника","Consumer electronics"),
             "coke"=>("Кокс","Coke"), "soda"=>("Сода","Soda"), "limestone"=>("Известняк","Limestone"),

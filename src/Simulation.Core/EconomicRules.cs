@@ -33,7 +33,7 @@ public sealed record EconomicRules(long PlayerWageStepMinor = 100, int Reservati
     {
         IndustrialParcels?.Validate();StartingSpecializations?.Validate();ProvincialSupport?.Validate();
         EnterpriseSupply?.Validate(this);
-        CityDemand?.Validate();
+        CityDemand?.Validate(Industry?.City?.Policy?.Exchange!=null);
         Industry?.Validate(this);
         ResourceRights?.Validate();
         Movement?.Validate();

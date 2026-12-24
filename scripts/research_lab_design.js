@@ -4,7 +4,7 @@ window.designLab=(()=>{
  $('city-back').onclick=()=>{$('city-form').hidden=true;document.querySelector('[data-city-form]').focus();};
  const names={Disabled:'Отключён',Recovery:'Для восстановления',Always:'Постоянно',
   glass_box:'Коробки из стекла',plastic_box:'Коробки из пластика',steel:'Сталь',wire:'Проволока',copper:'Медь',motor:'Двигатель',plank:'Доски',gravel:'Щебень',cheese:'Сыр',coke:'Кокс',flour:'Мука',metallurgy:'Металлургия',machinery:'Машиностроение',chemical:'Химический завод',electronics:'Электроника',coal:'Уголь',oil:'Нефть',quartz:'Кварц',bauxite:'Бокситы',
-  box:'Коробка',spare:'Запчасти',chip:'Микросхема',board:'Плата',controller:'Блок управления',aluminum:'Алюминий',plastic:'Пластик',lubricant:'Масло','reference-v1':'Эталон · v1','Medium+LLM':'Medium + LLM',custom:'Пользовательский',
+  box:'Коробка',spare:'Запчасти',chip:'Микросхема',prochip:'Промышленная микросхема',drive:'Высокоточный привод',make_prochip:'Выпуск промышленных микросхем',assemble_drive:'Сборка высокоточных приводов',board:'Плата',controller:'Блок управления',aluminum:'Алюминий',plastic:'Пластик',lubricant:'Масло','reference-v1':'Эталон · v1','Medium+LLM':'Medium + LLM',custom:'Пользовательский',
   economic:'По окупаемости',DevelopEnterprise:'Расширить предприятие',BuyStrategicEquipment:'Механизировать добычу',
   BuyStrategicTransport:'Купить транспорт',woodworking:'Деревообработка',food:'Пища',materials:'Стройматериалы',dairy:'Молочная отрасль',
   saw_planks:'Распиловка досок',extract_forest:'Лесозаготовительная техника',extract_mine:'Горная техника',extract_field:'Полевая техника',extract_dairy:'Молочная техника',
@@ -17,6 +17,12 @@ window.designLab=(()=>{
   dynamicEmployment:'Переходы с удалённой работы',remoteRefillTicks:'Пополнение внешних мест, тиков',
   migration:'Изменение населения',smoothingTicks:'Окно благополучия, тиков',crisisTicks:'Порог долгого кризиса, тиков',
   minimumEmployment:'Занятость для роста, %',minimumSupply:'Покрытие питания для роста, %',
+  durableWait:'Ожидание крупной покупки, тиков',localTicks:'Срок местной поставки, тиков',
+  socialShare:'Компенсация учреждениям, %',technicalShare:'Компенсация коммунальным службам, %',
+  localPercent:'Предел местной цены, % базы',importLimit:'Предел импортной цены, % базы',
+  infrastructureWeight:'Рост на этап дороги, базисных пунктов',welfareWeight:'Вес обеспеченности, %',
+  budgetMinor:'Бюджет экспорта, сотых монеты',populationWeight:'Вес населения в лимите, %',
+  referenceOwners:'Базовое число предпринимателей',kits:'Комплект автоматизации',
   durableBudgetMinor:'Лимит на 200 жителей, сотых',durablePeriod:'Период крупных покупок, тиков',
   primaryShare:'Начальная доля бюджета, %',unitsPerHundred:'Единиц на 100 жителей',interval:'Период, сотен тиков',
   officePercent:'Администрация, %',
@@ -647,7 +653,7 @@ window.designLab=(()=>{
  // на 1.15 или обратно сохраняем черновик отдельно от загружаемого плана.
  const drafts=new Map();
  $('city-profile').addEventListener('change',()=>{
-  if(loaded!==profile()&&[loaded,profile()].includes('real-economy-v1-15')){
+  if(loaded!==profile()&&[loaded,profile()].some(x=>x?.startsWith('real-economy-v1-15'))){
    drafts.set(loaded,{balance,axes});
    ({balance,axes}=drafts.get(profile())??{balance:{},axes:axes.filter(a=>!a.path.startsWith('world.'))});
   }
@@ -737,7 +743,9 @@ window.designLab=(()=>{
   const terms=['staples','fresh','household','building','durable'].map(k=>get('consumer.windows.'+k));
   const modes=get('policy.contracts')==null?'':' · подряд '+title(get('policy.contracts'))+
    ' · переходы '+title(String(get('policy.dynamicEmployment')))+' · миграция '+title(String(get('policy.migration')));
-  return modes+' · B2B '+get('businessTax')+'% · сроки заявок '+terms.join(' / ')+' тиков';
+  const extra=get('policy.exchange.budgetMinor')==null?'':' · экспорт '+get('policy.exchange.budgetMinor')+
+   ' сотых · комплект '+title(String(get('policy.exchange.kits')))+' · местное ожидание '+get('policy.institutions.localTicks')+' / '+get('policy.durableWait')+' тиков';
+  return modes+extra+' · B2B '+get('businessTax')+'% · сроки заявок '+terms.join(' / ')+' тиков';
  }
  return {marketSummary,quickFields,open,get ready(){return ready;},restore,apply,summary,details,runs,contrast,title,loadBalance:p=>use('balance',p.value,p.name)};
 })();

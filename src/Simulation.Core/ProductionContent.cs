@@ -12,7 +12,7 @@ public sealed partial class SimulationEngine
     private Cell ImportTerminal=>_config.CapitalDemand!.Terminal;
     private readonly Dictionary<string,long> _importTotals=new(StringComparer.Ordinal);
     private long ImportQuantity(string item)=>_importTotals.GetValueOrDefault(item);
-    private void IndexImports(){_importTotals.Clear();foreach(var group in _events.Where(e=>e.Type=="ImportPurchased").GroupBy(e=>e.ItemId,StringComparer.Ordinal))_importTotals.Add(group.Key,group.Sum(e=>e.Quantity));}
+    private void IndexImports(){_importTotals.Clear();foreach(var group in _events.Where(e=>e.Type is "ImportPurchased" or "InstitutionImport").GroupBy(e=>e.ItemId,StringComparer.Ordinal))_importTotals.Add(group.Key,group.Sum(e=>e.Quantity));}
     private int RecipeVersion(string id)=>Content?.Versions.SingleOrDefault(v=>v.RecipeId==id)?.Version??1;
     private int WorkshopVersion(long id)=>_workshopTechnologies.GetValueOrDefault(id,1);
     private bool Modernizing(long id)=>_modernizations.Values.Any(p=>p.Workshop==id);
@@ -124,7 +124,9 @@ public sealed partial class SimulationEngine
         ValidateImportHistory(Content);
         foreach(var p in _importPickups)
             if(!_actors.ContainsKey(p.Key)||!_economy.Inventories.TryGetValue(p.Value.Value,out var inv)||inv.Owner!=p.Key||inv.Position!=ImportTerminal||
-                inv.Capacity!=(EconomyRules.FreeTrade ? 1000 : 1000000000)||!EventsOfType("ImportPurchased",p.Value.Value).Any(e=>e.ActorId?.Value==p.Key))throw new CheckpointException("InvalidImportPickup");
+                inv.Capacity!=(EconomyRules.FreeTrade ? 1000 : 1000000000)||
+                !EventsOfType("ImportPurchased",p.Value.Value).Any(e=>e.ActorId?.Value==p.Key) &&
+                !(Exchange!=null && EventsOfType("KitDeposited").Any(e=>e.ActorId?.Value==p.Key)))throw new CheckpointException("InvalidImportPickup");
         if(_modernizations.Values.GroupBy(p=>p.Workshop).Any(g=>g.Count()!=1))throw new CheckpointException("DuplicateModernization");
         foreach(var p in _modernizations.Values)
         {

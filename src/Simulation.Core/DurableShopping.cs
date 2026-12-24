@@ -13,8 +13,10 @@ public sealed partial class SimulationEngine
         long available = Math.Min(state.PreviousSavings,_economy.Accounts[_wages].Available);
         long budget = Math.Min(available,limit/policy.ReferencePopulation);
         long original = budget;
-        for (int i = 0; i < policy.Durables.Length; i++)
+        int offset=policy.DurableWait==0 ? 0 : (int)((Tick/policy.DurablePeriod-1)%policy.Durables.Length);
+        for (int position=0;position<policy.Durables.Length;position++)
         {
+            int i=(position+offset)%policy.Durables.Length;
             var rule = policy.Durables[i];
             string item = rule.Item;
             long scale = rule.Quantity * _population + state.DurableCarry[i];
@@ -56,6 +58,7 @@ public sealed partial class SimulationEngine
                 ShelfSale(s,units,amount);
             }
 
+            ObserveLocal("durable",item,left,cap,budget);
             long imported = door is {} price && price <= ceiling ? Math.Min(left,budget/price) : 0;
             long paid = imported * (door ?? 0);
             if (imported > 0)
@@ -105,6 +108,8 @@ public sealed partial class SimulationEngine
             state.Scores.Any(x => x is < 0 or > 100) || town.Jobs[0] > state.RemoteCapacity ||
             state.MunicipalCapacity.Length != 3 || town.Jobs.Skip(1).Where((x,i) => x > state.MunicipalCapacity[i]).Any())
             throw new CheckpointException("InvalidCityAccounts");
+        CheckInstitutions(state,restoring);
+        ValidateKit(restoring);
         if (!restoring) return;
         var jobs = EconomyRules.Industry.Split(_config.Population);
         if (state.RemoteCapacity != jobs[0] || !state.MunicipalCapacity.SequenceEqual(jobs[1..4]) ||

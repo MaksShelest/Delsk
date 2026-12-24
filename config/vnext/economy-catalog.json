@@ -1,5 +1,11 @@
 [
   {
+    "id": "real-economy-v1-15-trade", "key": "real-economy-v1-15-trade", "version": "1.15",
+    "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-15-trade",
+    "name": "Экономика 1.15 · учреждения и экспорт", "nameEn": "Economy 1.15 · procurement and exports",
+    "description": "E6.7.10. Учреждения, местные поставки, промышленный экспорт и комплекты автоматизации."
+  },
+  {
     "id": "real-economy-v1-15", "key": "real-economy-v1-15", "version": "1.15",
     "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-15",
     "name": "Реалистичная экономика 1.15", "nameEn": "Real Economy 1.15",

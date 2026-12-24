@@ -6,10 +6,10 @@ public sealed record CityDemandRules(int WagePercent = 40, bool DynamicShare = f
     int AidPercent = 3, int ReserveLimit = 4, bool TargetedAid = true, int PricePercent = 110,
     int PeoplePerPortion = 4, int DairyPercent = 55, int AidPricePercent = 100)
 {
-    internal void Validate()
+    internal void Validate(bool industrialExchange)
     {
         if (WagePercent is < 0 or > 100 || PeriodTicks is < 10 or > 10000 || AidPercent is < 0 or > 25 ||
-            ReserveLimit is < 0 or > 1000 || PricePercent is < 50 or > 150 || PeoplePerPortion is < 1 or > 100 ||
+            ReserveLimit is < 0 or > 1000 || PricePercent < 50 || PricePercent > (industrialExchange ? 175 : 150) || PeoplePerPortion is < 1 or > 100 ||
             DairyPercent is < 1 or > 100 || AidPricePercent is < 50 or > 120)
             throw new ArgumentException("Invalid city demand rules");
     }
@@ -186,11 +186,12 @@ public sealed partial class SimulationEngine
         ValidateCityDemand();
         if (b.Funded > b.Paid+(_town?.Expired??0)) holds.Add((_wages, BasketHold), b.Funded - b.Paid-(_town?.Expired??0));
         if (b.AidBudget > 0) holds.Add((_treasury, FoodHold), b.AidBudget);
-        var purchases = _events.Where(e => e.Type is "MunicipalFood" or "ResidentPurchase" or "DurablePurchase").ToArray();
+        var purchases = _events.Where(e => e.Type is "MunicipalFood" or "ResidentPurchase" or "DurablePurchase" or "InstitutionPurchase" or "InstitutionImport").ToArray();
         if (_economy.Ledger.Where(l => l.DebitAccount == _wages).Sum(l => l.AmountMinor) != b.Paid + _economy.WageTax + (_town?.Facts?.DurablePaid ?? 0) ||
             _economy.Ledger.Where(l => l.Reason == "MunicipalFood" && l.DebitAccount == _treasury).Sum(l => l.AmountMinor) != b.AidPaid ||
             _flows.Values.Any(f => f.FinalUse < 0 || f.FinalUse != purchases.Where(e => e.ItemId == f.Id).Sum(e => e.Quantity)) ||
-            _flows.Values.Sum(f => f.FinalUse) != checked(b.ResidentConsumed + (_town?.Facts?.DurableLocal ?? 0) - (_town?.Consumers?.Imported ?? 0) + b.AidConsumed + b.Reserve + b.Furniture))
+            _flows.Values.Sum(f => f.FinalUse) != checked(b.ResidentConsumed + (_town?.Facts?.DurableLocal ?? 0) +
+                (_town?.Facts?.Procurement?.Facilities.Sum(x=>x.Local+x.Imported) ?? 0) - (_town?.Consumers?.Imported ?? 0) + b.AidConsumed + b.Reserve + b.Furniture))
             throw new CheckpointException("InvalidCityPurchases");
     }
 }

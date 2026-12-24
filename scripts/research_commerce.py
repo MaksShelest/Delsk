@@ -18,7 +18,7 @@ INDUSTRY = {x['industryId']:x['name'] for x in INDUSTRIES}
 ITEMS = dict(plank='доски',gravel='щебень',stone='камень',copper='медь',copper_ore='медная руда',
              iron_ore='железная руда',wood='древесина',steel='сталь',milk='молоко',grain='зерно',
              beet='свёкла',flour='мука',bread='хлеб',cheese='сыр',box='коробки',coke='кокс',
-             spare='запчасти',chip='микросхемы',wire='проволока',oil='нефть',coal='уголь',sand='песок',
+             spare='запчасти',chip='микросхемы',prochip='промышленные микросхемы',drive='высокоточные приводы',wire='проволока',oil='нефть',coal='уголь',sand='песок',
              quartz='кварц',lubricant='масло',sugar='сахар',glass='стекло',plastic='пластик')
 
 

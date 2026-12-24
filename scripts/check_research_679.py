@@ -10,10 +10,13 @@ from check_research_674 import serve
 from research_lab_launch import prepare
 
 
-def exercise(page, root):
+def exercise(page, root, trade=False):
     expect(page.locator('#city-profile')).to_have_value('real-economy-v1-14')
-    page.select_option('#city-profile','real-economy-v1-15')
+    page.select_option('#city-profile','real-economy-v1-15-trade' if trade else 'real-economy-v1-15')
     expect(page.locator('#launch-actual')).to_contain_text('подряд')
+    if trade:
+        # В маленьком городе общий лимит может быть меньше неделимого комплекта.
+        page.fill('#city-npcs','9')
     prefix='rules.industry.city.policy.'
     for title,key in [('Доступность подряда','contracts'),('Изменение населения','migration'),
                       ('Переходы с удалённой работы','dynamicEmployment')]:
@@ -25,6 +28,12 @@ def exercise(page, root):
             row.locator('select').select_option('Recovery')
         else:
             row.locator('input').check()
+    if trade:
+        page.click('#quick-add')
+        page.fill('#quick-search','Компенсация учреждениям')
+        page.locator('#quick-list button').filter(has_text='Компенсация учреждениям').first.click()
+        page.locator('#quick-list button').filter(has_text='Доступность подряда').first.click()
+        page.locator(f'[data-quick="balance:{prefix}institutions.socialShare"] input').fill('60')
     page.locator('#city-ticks').fill('240')
     for key,value in [('city-recovery-interval',240),('city-seed-count',1)]:
         page.locator('#'+key).evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}",value)
@@ -56,6 +65,12 @@ def exercise(page, root):
         model=json.loads(z.read('city-economy.json'))
         assert model['settings']['profile']==plan['economy'] and model['income']['paidTicks']>0
         assert model['settings']['profileVersion']=='1.15'
+        if trade:
+            assert policy['institutions']['socialShare']==60
+            assert 'Оплаченный товарооборот' in z.read('report.md').decode()
+            assert model['experiment']['commerce']['kits'][0]['reason']=='NoParticipants'
+            for key in ('turnover','institutions','kits','orders','windows'):
+                assert any(name.endswith('city-'+key+'.csv') for name in z.namelist()),key
         assert model['settings']['projectionPayloadSha256']==profile['vNext']['projectionPayloadSha256']
         assert model['settings']['projectionPayloadSha256'] in z.read('report.md').decode()
         assert all(g['error']==0 for g in model['experiment']['goods'])
@@ -66,6 +81,7 @@ def exercise(page, root):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--chromium',default='/usr/bin/chromium')
+    parser.add_argument('--trade',action='store_true')
     args=parser.parse_args()
     with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         root=Path(work)
@@ -76,6 +92,6 @@ if __name__=='__main__':
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.set_default_timeout(16000)
         with serve(root,page):
-            exercise(page,root)
+            exercise(page,root,args.trade)
         browser.close()
         assert not errors,errors
