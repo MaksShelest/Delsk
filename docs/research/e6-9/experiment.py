@@ -16,6 +16,13 @@ ARMS = {
     'B': dict(delegatePurchases=False, delegateFleet=False, invest=False),
     'C': dict(invest=False),
     'D': {},
+    'E': dict(sharedMarket=True),
+    'F': dict(sharedMarket=True, importPercent=68),
+    'G': dict(sharedMarket=True, importPercent=45),
+    'S': dict(sharedMarket=True, importPercent=30),
+    'R': dict(sharedMarket=True, regionalMinor=175),
+    'T': dict(sharedMarket=True, components=True),
+    'H': dict(sharedMarket=True, regionalMinor=175, components=True),
     'P': {},
 }
 

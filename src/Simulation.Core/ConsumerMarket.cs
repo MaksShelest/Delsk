@@ -164,12 +164,24 @@ public sealed partial class SimulationEngine
         return checked((long)(((Int128)terminal * (100 + EconomyRules.Industry.LogisticsPercent) + 99) / 100));
     }
 
+    private long HouseholdStock(string item,long desired) => Living is {SharedMarket:true}
+        ? Math.Min(desired,_imports[item].Remaining) : desired;
+
+    private void WithdrawHouseholdStock(string item,long quantity)
+    {
+        if (Living is not {SharedMarket:true}) return;
+        var stock=_imports[item];
+        if (quantity<=0 || quantity>stock.Remaining) throw new InvalidOperationException("Insufficient import stock");
+        _imports[item]=stock with {Remaining=stock.Remaining-quantity};
+    }
+
     private void ImportForResidents(CommunityData t, string item, int category, long units, long price)
     {
         long amount = checked(units * price);
         var tx = _economy.Begin(Tick);
         tx.DebitExternal(_wages, amount, "ConsumerImport", BasketHold);
         tx.Commit();
+        WithdrawHouseholdStock(item,units);
         ChargeResidents(t, category, amount, units);
         // Потребление у внешнего продавца. Нет оприходования на чей-либо склад.
         Emit("ConsumerImport", item:item, quantity:units, money:amount);

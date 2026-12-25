@@ -20,7 +20,7 @@ public sealed partial class SimulationEngine
         {
             if (o.Index<0 || o.Index>=rules.Basket.Length || o.Buyer!=rules.Basket[o.Index].Buyer ||
                 o.Item!=rules.Basket[o.Index].Item || o.Created!=Tick-(Tick-1)%rules.Period ||
-                o.Ceiling!=Math.Max(1,Portion(_items[o.Item].BasePriceMinor,rules.LocalPercent)) ||
+                o.Ceiling!=InstitutionLimit(rules.Basket[o.Index],rules) ||
                 o.Deadline!=o.Created+rules.LocalTicks || o.Quantity<1 || o.Local<0 || o.Imported<0 || o.Remaining<0 ||
                 o.Imported>0 && (Tick<o.Deadline || !rules.Basket[o.Index].Essential) ||
                 o.Held<0 || o.Paid<o.Reimbursed || o.Reimbursed<0 || o.Paid-o.Reimbursed+o.Held>o.Allocated ||

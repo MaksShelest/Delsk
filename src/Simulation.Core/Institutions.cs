@@ -22,6 +22,14 @@ public sealed record ProcurementBook(ImmutableArray<long> Carry, ImmutableArray<
 
 public sealed partial class SimulationEngine
 {
+    private long InstitutionLimit(PublicNeed need,ProcurementRules rules)
+    {
+        int percent=rules.LocalPercent;
+        if (Living is {SharedMarket:true} m && need.Essential)
+            percent=Math.Min(rules.ImportLimit,percent+m.CriticalPremium);
+        return Math.Max(1,Portion(_items[need.Item].BasePriceMinor,percent));
+    }
+
     private ProcurementBook PublishInstitutions(ProcurementBook book,ProcurementRules policy)
     {
         long period=(Tick-1)/policy.Period;
@@ -45,7 +53,7 @@ public sealed partial class SimulationEngine
             if (quantity==0) continue;
             int share=technical ? policy.TechnicalShare : policy.SocialShare;
             long price=_items[n.Item].BasePriceMinor;
-            long ceiling=Math.Max(1,Portion(price,policy.LocalPercent));
+            long ceiling=InstitutionLimit(n,policy);
             long gross=checked(quantity*(n.Essential ? Math.Max(ceiling,Portion(price,policy.ImportLimit)) : ceiling));
             long held=Math.Min(available,checked((gross*(100-share)+99)/100));
             var order=new PublicOrder(_nextId++,i,n.Buyer,n.Item,quantity,ceiling,Tick,Tick+policy.LocalTicks,held,held);

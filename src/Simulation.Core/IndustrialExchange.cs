@@ -84,11 +84,24 @@ public sealed partial class SimulationEngine
         {
             var line=rules.Lines.Single(x=>x.Item==rows[i].ItemId);
             long limit=rules.Scale(line.Limit,cap.Population,_actors.Count,Policy!.ReferencePopulation);
+            if (Living is {Components:true} && line.Item is "drive" or "prochip") continue;
             available[i]=limit-previous.Sum(p=>p.Goods[i].DemandQuantity);
             if (available[i]<0) throw new InvalidOperationException("Export quantity exceeded");
             int wave=Wave(at,_config.CapitalDemand.ItemWaveTicks,_commodityCycles[i].DemandPhase,
                 EconomyRules.DemandWeightMinimumBasisPoints,EconomyRules.DemandWeightMaximumBasisPoints);
             weights[i]=checked(wave*Math.Min(available[i],(limit+slots-1)/slots)*prices[i]);
+        }
+        // Один отдельный компонент при закрытии окна приёма в комплект.
+        // Средства выделяются из того же нераспределённого остатка периода.
+        if (Living is {Components:true} && at==cap.Starts+rules.AcceptanceTicks)
+        {
+            string item=cap.Starts/rules.Period%2==0 ? "prochip" : "drive";
+            int chosen=Array.FindIndex(rows,r=>r.ItemId==item);
+            if (chosen>=0 && prices[chosen]<=left)
+            {
+                quantities[chosen]=1;
+                return quantities;
+            }
         }
         long total=weights.Sum();
         if (total==0) return quantities;

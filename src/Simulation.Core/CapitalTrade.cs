@@ -27,7 +27,34 @@ public sealed partial class SimulationEngine
             ? trade.DeliveredPrice(_items[rule.ItemId].BasePriceMinor, rule, change)
             : rule.UnitPriceMinor;
 
-    private long ImportPrice(ImportSupply rule, long tick) => DeliveredPrice(rule, ImportCycle(rule, tick).PriceChange);
+    private long ImportPrice(ImportSupply rule, long tick)
+    {
+        int premium=Living is { ImportPercent:<100 } m && !Staple(rule.ItemId) ? (100-m.ImportPercent)/4 : 0;
+        return DeliveredPrice(rule, ImportCycle(rule, tick).PriceChange+premium);
+    }
+
+    private static bool Staple(string item)=>item is "bread" or "milk" or "cheese" or "cream" or "curd" or "pastry";
+
+    // Оценка потребления за 1000 тиков на 200 жителей. Для сервисных и
+    // строительных товаров оставляем хотя бы одну единицу в каждой открытой поставке.
+    private long ImportPackage(ImportSupply rule)
+    {
+        if (Living is not {ImportPercent:<100} m) return rule.Package;
+        long forecast=rule.ItemId switch
+        {
+            "bread"=>240, "milk"=>70, "cheese" or "curd" or "cream" or "pastry"=>12,
+            "wood" or "grain" or "stone" or "iron_ore" or "copper_ore" or "sand" or "beet" or
+                "oil" or "coal" or "quartz" or "bauxite"=>100,
+            "flour" or "sugar"=>120,
+            "steel" or "plank" or "concrete" or "glass" or "cement"=>24,
+            "lubricant" or "spare" or "plastic" or "wire"=>12,
+            "electronics" or "furniture" or "window"=>6,
+            "drive" or "prochip" or "controller" or "motor"=>3,
+            _=>20
+        };
+        int percent=Staple(rule.ItemId)?Math.Max(75,m.ImportPercent):m.ImportPercent;
+        return Math.Clamp((long)(((Int128)forecast*percent*rule.RefreshTicks*_config.Population+19999999)/20000000),1,rule.Package);
+    }
 
     // Every outstanding bid, including bids carried over from an earlier period, stays below
     // the cheapest possible import. No origin tags or restrictions on local resale are needed.
@@ -57,8 +84,9 @@ public sealed partial class SimulationEngine
         if (Content!.Trade is null && rule.ItemId == "asphalt" && AsphaltBootstrapEnded(tick)) return default;
         var cycle = ImportCycle(rule, tick);
         if (cycle.Closed) return new(true, 0);
-        long shipment = Math.Max(1L, (rule.Package * (100 + cycle.VolumeChange) + 50) / 100);
-        return new(false, Math.Min(shipment, rule.Package * 2 - remaining));
+        long package=ImportPackage(rule);
+        long shipment = Math.Max(1L, (package * (100 + cycle.VolumeChange) + 50) / 100);
+        return new(false, Math.Min(shipment, package * 2 - remaining));
     }
 
     private void RefillImport(ImportSupply rule, ImportStock stock)
@@ -85,16 +113,24 @@ public sealed partial class SimulationEngine
         var shipments = EventsOfType("ImportRestocked");
         var recalls = EventsOfType("ImportStockRecalled");
         var municipal=EventsOfType("InstitutionImport");
+        IEnumerable<SimulationEvent> households=[];
         int count = purchases.Count + shipments.Count + recalls.Count + municipal.Count;
+        if (Living is {SharedMarket:true})
+        {
+            var regular=EventsOfType("ConsumerImport");
+            var durable=EventsOfType("DurableImport");
+            count+=regular.Count+durable.Count;
+            households=regular.Concat(durable);
+        }
         if (!_stepping || _importJournal?.Count != count)
-            _importJournal = (count, purchases.Concat(shipments).Concat(recalls).Concat(municipal)
+            _importJournal = (count, purchases.Concat(shipments).Concat(recalls).Concat(municipal).Concat(households)
                 .OrderBy(e => e.Sequence).ToLookup(e => e.ItemId));
         var imports = _importJournal.Value.Rows;
         if (imports.Any(group => !_imports.ContainsKey(group.Key))) throw new CheckpointException("UnknownImportReceipt");
         var receipts = new HashSet<string>(StringComparer.Ordinal);
         foreach (var rule in rules.Imports)
         {
-            long remaining = rule.Package, next = rule.RefreshTicks;
+            long remaining = ImportPackage(rule), next = rule.RefreshTicks;
             bool recalled = false;
             foreach (var e in imports[rule.ItemId])
             {
@@ -116,6 +152,14 @@ public sealed partial class SimulationEngine
                     remaining = refill.Shortage ? 0 : remaining + refill.Added;
                     recalled = false;
                     next = checked(next + rule.RefreshTicks);
+                    continue;
+                }
+                if (e.Type is "ConsumerImport" or "DurableImport")
+                {
+                    if (e.Phase!=6 || e.Tick>=next || e.Quantity<=0 || e.Quantity>remaining ||
+                        e.AmountMinor!=e.Quantity*ConsumerImportPrice(e.ItemId,e.Tick))
+                        throw new CheckpointException("Invalid household import stock");
+                    remaining-=e.Quantity;
                     continue;
                 }
                 if (e.Type=="InstitutionImport")

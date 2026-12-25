@@ -2,11 +2,16 @@ namespace Simulation.Core;
 
 public sealed record LivingRules(int MaxPorters = 3, int ReviewTicks = 20, int StrategyTicks = 180,
     long PurchasingMinor = 20000, int BufferPercent = 125, bool DelegateFleet = true,
-    bool DelegatePurchases = true, bool Invest = true)
+    bool DelegatePurchases = true, bool Invest = true, bool SharedMarket = false,
+    int ImportPercent = 100, int RegionalMinor = 0, bool Components = false,
+    long ProchipMinor = 70000, long DriveMinor = 50000, int CriticalPremium = 25)
 {
     internal void Validate()
     {
         if (MaxPorters is <1 or >8 || ReviewTicks is <1 or >240 || StrategyTicks is <1 or >1000 ||
+            RegionalMinor is <0 or >10000 || CriticalPremium is <0 or >50 ||
+            ProchipMinor is <1 or >=88000 || DriveMinor is <1 or >=62000 ||
+            ImportPercent is <1 or >100 || !SharedMarket && ImportPercent!=100 ||
             PurchasingMinor is <0 or >1000000000 || BufferPercent is <1 or >500)
             throw new ArgumentException("Invalid enterprise automation rules");
     }

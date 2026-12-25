@@ -39,7 +39,7 @@ public sealed partial class SimulationEngine
     private void InitializeProductionContent()
     {
         if(Content is null)return;
-        foreach(var rule in Content.Imports)_imports.Add(rule.ItemId,new(rule.ItemId,rule.Package,rule.RefreshTicks));
+        foreach(var rule in Content.Imports)_imports.Add(rule.ItemId,new(rule.ItemId,ImportPackage(rule),rule.RefreshTicks));
     }
     public ProductionContentState? InspectProductionContent()=>Content is null?null:new([.._imports.Values.OrderBy(s=>s.ItemId,StringComparer.Ordinal)],
         [.._importPickups.OrderBy(p=>p.Key).Select(p=>new ImportPickup(new(p.Key),p.Value))],
