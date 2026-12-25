@@ -68,10 +68,14 @@ internal static class RecipeMarket
         long q=count-here;
         if (q==0 && forcedPrice==null) return new("Input",0,Alternative(b,l,item,count),0);
         if (forcedPrice!=null) q=count;
-        if (q*b.Volume(item)>b.Bag.Capacity) return null;
-        long handling=Flow.Handling(b,q*b.Volume(item));
+        long capacity=b.Bag.Capacity/b.Volume(item);
+        if (capacity==0 || q>capacity && b.Living==null) return null;
+        long trips=Flow.Ceil(q,capacity);
+        long handling=(trips-1)*Flow.Handling(b,capacity*b.Volume(item))+
+            Flow.Handling(b,(q-(trips-1)*capacity)*b.Volume(item));
         long Trip(Cell source) => b.Travel(b.O.Participant.Position,source)+b.Travel(source,l.Input.Position)+
-            (source==b.O.Participant.Position?0:1)+(source==l.Input.Position?0:1);
+            (source==b.O.Participant.Position?0:1)+(source==l.Input.Position?0:1)+
+            (trips-1)*(b.Travel(l.Input.Position,source)+b.Travel(source,l.Input.Position)+2+b.Settings.DecisionIntervalTicks);
         SourceCost? best=null;
         void Offer(SourceCost c)
         {

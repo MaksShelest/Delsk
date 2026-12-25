@@ -142,7 +142,7 @@ internal static class Circuit
     {
         var o=b.O;
         if (o.Fleet is not {} f || !b.Settings.LogisticsEnabled || !f.OwnRequests.IsEmpty || !f.CatalogWaits.IsDefaultOrEmpty ||
-            o.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id) || o.Economics?.Industry?.Automation!=true ||
+            o.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id && (b.Living==null || x.VehicleId>0)) || o.Economics?.Industry?.Automation!=true ||
             f.Vehicles.Any(v=>v.Model.EquipmentTypeId==null && !v.Model.MaterialsOnly && v.Logistics.Value==0) ||
             o.ProductionContent is not {} port || l.Paid<l.Recipe.OutputQuantity*2) return null;
         var local=o.Retail!.Offers.FirstOrDefault(x=>x.Seller==b.Actor && x.Shelf.Item==l.Product && x.PaidVolume>0);

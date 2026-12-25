@@ -23,7 +23,8 @@ internal static class Operations
         if (b.Plan!=null)
         {
             Circuit.Review(b,options);
-            IndustrialPortfolio.Develop(b,options);
+            if (b.Living is {} living) LivingStrategy.Review(b,options,living);
+            else IndustrialPortfolio.Develop(b,options);
             if (b.Coordinated) IndustrialPortfolio.Coordinate(b,options);
         }
         if(b.Stage>=4 && b.Settings.TradeEnabled)ChainPlanning.Review(b,options);

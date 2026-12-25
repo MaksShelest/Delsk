@@ -23,6 +23,7 @@ internal sealed class Business
     private Dictionary<long,long>? batches;
     internal Dictionary<long,long> Batches => batches??=[];
     internal ProductionMemory? Plan => Memory.Production;
+    internal LivingRules? Living => Stage==7 ? O.Retail?.Supply?.Living : null;
     internal bool Coordinated => Stage==6;
     private readonly Dictionary<(Cell, Cell), long>? trips;
     internal Dictionary<(Cell, Cell, long, string, Cell?, bool), FreightLeg?>? Legs { get; }
