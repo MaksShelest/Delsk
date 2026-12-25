@@ -35,7 +35,8 @@ public record GameAction(ActionKind Kind, Cell Target = default, string ItemId =
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long NeedUntilTick=0,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] CardTerms? Card=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] TradeReason TradeReason=TradeReason.None,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] WholesaleTerms? Wholesale=null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] WholesaleTerms? Wholesale=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] EnterpriseMandate? Mandate=null);
 public record CommandEnvelope(string CommandId, ParticipantId ActorId, long LocalSequence,
     long IssuedAtTick, long NotBeforeTick, long ExpiresAtTick, GameAction Action)
 {
@@ -163,6 +164,8 @@ public record EnterpriseView(EnterpriseId Id, ParticipantId OwnerId, InventoryId
     public System.Collections.Immutable.ImmutableArray<WorkshopInstallation> Installations {get;init;}=default;
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public System.Collections.Immutable.ImmutableArray<SupplyPlan> SupplyPlans {get;init;}=default;
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public DelegatedWork? Delegation {get;init;}
     public string BatchRecipeId {get;init;}="";
     public System.Collections.Immutable.ImmutableArray<MaterialCost> BatchInputs {get;init;}=[];
 }

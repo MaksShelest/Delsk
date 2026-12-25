@@ -153,7 +153,7 @@ public sealed partial class SimulationEngine
     {
         if(l.Trip is not {Freight:{} f} t || t.State is not ("FetchingEmpty" or "Outbound" or "ReturningInput" or "ReturningEmpty" or "ReturningCargo"))return;
         if(Tick<=f.StageStartedTick)return;
-        if(l.VehicleId!=0 && l.Group.Headcount==0){l.Reason="NoStaff";return;}
+        if((l.VehicleId!=0 || Living!=null) && l.Group.Headcount==0){l.Reason="NoStaff";return;}
         if (Roads is not null && l.VehicleId != 0)
         {
             if (t.State != "FetchingEmpty" || ResolveFreightPickup(l,t,f)) AdvanceRoadFreight(l);
@@ -208,6 +208,7 @@ public sealed partial class SimulationEngine
                 }
                 tx.ReserveAdditionalStock(l.Cargo,t.CargoHold,t.ItemId,work.Units);
                 tx.Commit();
+                if (Living!=null) RecordCollection(f.GoodsSource.Value,t.ItemId,work.Units);
                 if(t.ContractId!=0){int i=_deliveryContracts.FindIndex(d=>d.Id==t.ContractId);var d=_deliveryContracts[i];
                     _deliveryContracts[i]=d with {PreparedQuantity=checked(d.PreparedQuantity-work.Units),InTransitQuantity=checked(d.InTransitQuantity+work.Units)};}
                 f=f with {Loaded=checked(f.Loaded+work.Units)};Emit("LogisticsCargoLoaded",l.Owner,t.Id,t.ItemId,work.Units);

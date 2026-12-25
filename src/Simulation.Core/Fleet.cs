@@ -17,7 +17,7 @@ public sealed partial class SimulationEngine
     private int DealerStockLimit => UsesEquipmentClasses ? 5 : UsesMobileEquipment ? Fleet!.Models.Length + 1 : 6;
     private VehicleModel Model(string id) => Fleet!.Models.Single(m => m.Id == id);
     private Inventory VehicleCargo(OwnedVehicle v) => _economy.Inventories[v.CargoInventory.Value];
-    private LogisticsState? VehicleLogistics(long id) => _logistics.Values.SingleOrDefault(l => l.VehicleId == id);
+    private LogisticsState? VehicleLogistics(long id) => id == 0 ? null : _logistics.Values.SingleOrDefault(l => l.VehicleId == id);
     private OwnedVehicle? DrivenVehicle(long actor) => _vehicles.Values.SingleOrDefault(v => v.Driver == actor);
     private bool VehicleInUse(long cargo) => _vehicles.Values.Any(v => v.CargoInventory.Value == cargo &&
         (_runs.ContainsKey(v.Id) || RoadVehicleBusy(v.Id) || v.Installation is not null || VehicleLogistics(v.Id) is { Trip: not null } || v.Driver != 0 && _actors[v.Driver].Job is not null));
@@ -259,10 +259,11 @@ public sealed partial class SimulationEngine
         if (Model(v.ModelId).EquipmentTypeId is not null) throw new RuleViolation("ExtractionVehicleOnly");
         if (Model(v.ModelId).MaterialsOnly) throw new RuleViolation("RoadVehicleOnly");
         if (RoadVehicleBusy(v.Id) || v.Driver != 0 || v.Installation is not null || VehicleLogistics(v.Id) is not null || !EconomyRules.FreeTrade && cargo.Position != e.Definition.Position || cargo.Stock.Count != 0 || VehicleTransferring(cargo.Id)) throw new RuleViolation("VehicleBusy");
-        var l = _logistics.Values.SingleOrDefault(l => l.Enterprise == e.Definition.Id);
+        var l = Living is null ? _logistics.Values.SingleOrDefault(l => l.Enterprise == e.Definition.Id) : null;
         if (l is not null && (_runs.ContainsKey(l.VehicleId) || l.Trip is not null || l.Enabled || l.InboundEnabled || _economy.Inventories[l.Cargo].Stock.Count != 0 || _vehicles[l.VehicleId].Driver != 0)) throw new RuleViolation("LogisticsNotSafe");
         if (l is null) { l = new(_nextId++, actor.Id, e.Definition.Id, e.Output, cargo.Id, Logistics, vehicle: Model(v.ModelId), vehicleId: v.Id); _logistics.Add(l.Id, l); }
         else { l.Cargo = cargo.Id; l.Vehicle = Model(v.ModelId); l.VehicleId = v.Id; }
+        if (e.Delegation?.Policy is {Paused:false,Fleet:true}) l.InboundEnabled=l.Enabled=true;
         Emit("VehicleAssigned", actor.Id, v.Id, quantity: l.Id, command: c.CommandId);
     }
     private void SyncDrivenVehicle(ActorState actor)

@@ -53,12 +53,16 @@ public sealed partial class SimulationEngine
         if(Content is null)throw new RuleViolation("NotAvailable");
         if (!EconomyRules.FreeTrade) RequireIdle(actor);
         RequireActionLocation(actor,command.Action);
-        string item=command.Action.ItemId;long quantity=command.Action.Quantity;
+        PurchaseImport(actor,command.Action,command.CommandId);
+    }
+    private void PurchaseImport(ActorState actor,GameAction action,string commandId)
+    {
+        string item=action.ItemId;long quantity=action.Quantity;
         RequireUncommitted(actor.Id,item);
-        var rule=Content.Imports.SingleOrDefault(r=>r.ItemId==item)??throw new RuleViolation("NotAvailable");
+        var rule=Content!.Imports.SingleOrDefault(r=>r.ItemId==item)??throw new RuleViolation("NotAvailable");
         if(quantity<=0||quantity>_imports[item].Remaining)throw new RuleViolation("ImportStockUnavailable");
         long price = ImportPrice(rule, Tick);
-        if (!MeetsImportLimit(command.Action, price)) throw new RuleViolation("BidLimitBelowPrice");
+        if (!MeetsImportLimit(action, price)) throw new RuleViolation("BidLimitBelowPrice");
         long payment=checked(quantity*price),next=_nextId;
         bool created=!_importPickups.TryGetValue(actor.Id,out var pickup);if(created)pickup=new(next++);
         // Ownership changes at the terminal. Handling and travel use the existing physical Transfer.
@@ -70,7 +74,7 @@ public sealed partial class SimulationEngine
         _nextId=next;if(created)_importPickups.Add(actor.Id,pickup);
         _importTotals[item]=imported;
         _imports[item]=_imports[item] with{Remaining=_imports[item].Remaining-quantity};
-        Emit("ImportPurchased",actor.Id,pickup.Value,item,quantity,payment,command:command.CommandId);
+        Emit("ImportPurchased",actor.Id,pickup.Value,item,quantity,payment,command:commandId);
     }
     private void ModernizeWorkshop(ActorState actor,CommandEnvelope command)
     {

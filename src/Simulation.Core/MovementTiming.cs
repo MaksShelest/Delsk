@@ -185,6 +185,7 @@ public sealed partial class SimulationEngine
         =>UsesAcceleratedMovement?Movement.WholeTicks(path.Zip(path.Skip(1)).Sum(p=>PersonalEdgeTimeUnits(actor,p.First,p.Second))):path.Zip(path.Skip(1)).Sum(p=>(long)PersonalMoveTicks(actor,p.First,p.Second));
     private long FreightEdgeUnits(LogisticsState l,Cell a,Cell b)
     {
+        if(l.Vehicle is null && Living!=null) return Movement.EdgeTime(FleetSpeed(a,b));
         if(l.Vehicle is null&&Movement.Version!=2)return Movement.UnmodelledEdgeTime(Logistics.MoveTicksPerCell);
         int maximum=l.Vehicle?.Speed??Math.Max(1,80/Logistics.MoveTicksPerCell);
         return Movement.EdgeTime(VehicleSurfaceSpeed(a,b,maximum));

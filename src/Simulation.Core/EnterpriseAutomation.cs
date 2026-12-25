@@ -1,0 +1,229 @@
+namespace Simulation.Core;
+
+public sealed record LivingRules(int MaxPorters = 3, int ReviewTicks = 20, int StrategyTicks = 180,
+    long PurchasingMinor = 20000, int BufferPercent = 125, bool DelegateFleet = true,
+    bool DelegatePurchases = true, bool Invest = true)
+{
+    internal void Validate()
+    {
+        if (MaxPorters is <1 or >8 || ReviewTicks is <1 or >240 || StrategyTicks is <1 or >1000 ||
+            PurchasingMinor is <0 or >1000000000 || BufferPercent is <1 or >500)
+            throw new ArgumentException("Invalid enterprise automation rules");
+    }
+}
+
+public enum StockMode { Minimal, Standard, Extended }
+
+// Бюджет относится к закупкам за 1000 тиков. Обещанную плату за рейс резервирует Freight.
+public sealed record EnterpriseMandate(long BudgetMinor, long ReserveMinor, long CeilingMinor,
+    StockMode Stock = StockMode.Standard, bool Supply = true, bool RefillShop = true,
+    bool Maintenance = true, bool Local = true, bool Capital = false, bool Own = true,
+    long Supplier = 0, bool Paused = false, bool Fleet = true, string Priority = "",
+    long Keep = 0, bool Contracts = true)
+{
+    internal bool Valid => BudgetMinor is >=0 and <=1000000000 && ReserveMinor is >=0 and <=1000000000 &&
+        CeilingMinor is >0 and <=1000000000 && Enum.IsDefined(Stock) && Supplier>=0 &&
+        Priority is {Length:<=64} && Keep is >=0 and <=1000000;
+}
+
+public sealed record DelegatedWork(EnterpriseMandate Policy, string Command, long Period, long SpentMinor, string Reason);
+
+public sealed partial class SimulationEngine
+{
+    private LivingRules? Living => SupplyProfile?.Living;
+    private const int FundingPeriod = 1000;
+
+    private void SetDelegation(ActorState actor, CommandEnvelope command, EnterpriseMandate policy)
+    {
+        long id=command.Action.Enterprise.Value;
+        if (Living==null || !_enterprises.TryGetValue(id,out var e) || e.Definition.OwnerId!=actor.Id ||
+            Demolished(id) || PreparingDemolition(id)) throw new RuleViolation("NotAvailable");
+        if (!policy.Valid || policy.Supplier==actor.Id || policy.Supplier!=0 && !_actors.ContainsKey(policy.Supplier) ||
+            policy.Priority!="" && !_items.ContainsKey(policy.Priority)) throw new RuleViolation("InvalidSupplyPolicy");
+        // Изменение лимитов и повторная активация не обновляют уже израсходованный бюджет.
+        long period=Tick/FundingPeriod;
+        long used=e.Delegation is {} old && old.Period==period ? old.SpentMinor : 0;
+        e.Delegation=new(policy,command.CommandId,period,used,policy.Paused?"UserPaused":"Waiting");
+        foreach (var line in _logistics.Values.Where(l=>l.Enterprise==id))
+        {
+            ClearDelegated(line);
+            if (!policy.Paused && !line.Queue.Any(j=>!j.Delegated) && !_runs.ContainsKey(line.VehicleId) &&
+                (line.VehicleId==0 || policy.Fleet)) line.InboundEnabled=line.Enabled=true;
+        }
+        Emit("EnterprisePolicySet",actor.Id,id,reason:e.Delegation.Reason,command:command.CommandId);
+    }
+
+    private void ValidateDelegation(EnterpriseState e, DelegatedWork work)
+    {
+        if (Living==null || work.Policy is not { Valid:true } || work.Period<0 || work.Period>Tick/FundingPeriod ||
+            work.SpentMinor is <0 or >1000000000 || !_seenCommands.TryGetValue(work.Command,out var c) ||
+            c.ActorId.Value!=e.Definition.OwnerId || c.Action.Enterprise.Value!=e.Definition.Id ||
+            c.Action.Kind!=ActionKind.SetSupplyPolicy || c.Action.Mandate!=work.Policy ||
+            !_results.TryGetValue(work.Command,out var result) || result.Status!=ResultStatus.Accepted)
+            throw new InvalidOperationException("Invalid enterprise mandate");
+    }
+
+    private static void ClearDelegated(LogisticsState line)
+    {
+        line.Queue.RemoveAll(j=>j.Delegated && j.Key!=line.Trip?.JobKey);
+        for (int i=0;i<line.Queue.Count;i++)
+            if (line.Queue[i].Delegated) line.Queue[i]=line.Queue[i] with {Enabled=false};
+    }
+
+    private void AdvanceDelegations()
+    {
+        if (Living is not {} rules || Tick%rules.ReviewTicks!=0) return;
+        foreach (var e in _enterprises.Values.Where(x=>x.Delegation!=null).OrderBy(x=>x.Definition.Id))
+        {
+            var work=e.Delegation!;
+            var policy=work.Policy;
+            if (policy.Paused) continue;
+            var lines=_logistics.Values.Where(l=>l.Enterprise==e.Definition.Id &&
+                (l.VehicleId==0 || policy.Fleet && !_runs.ContainsKey(l.VehicleId)) &&
+                (l.Group.PendingWage??l.Group.Wage)>0).OrderBy(l=>l.Id).ToArray();
+            if (work.Period!=Tick/FundingPeriod)
+                e.Delegation=work=work with {Period=Tick/FundingPeriod,SpentMinor=0};
+            if (PreparingDevelopment(e.Definition.Id) || DemolitionInventory(e.Input) ||
+                !lines.Any(l=>l.InboundEnabled || l.Enabled))
+            {
+                foreach (var line in lines) ClearDelegated(line);
+                e.Delegation=work with { Reason=lines.Length==0?"NoCarrier":"UserPaused" };
+                continue;
+            }
+            var owner=_actors[e.Definition.OwnerId];
+            string reason="SupplyCovered";
+            var jobs=new List<LogisticsJobView>();
+            void Route(long from,long to,string item)
+            {
+                if (jobs.Count>=60 || from==to) return;
+                string key=TransportKey(from,to,item);
+                if (jobs.Any(j=>j.Key==key)) return;
+                jobs.Add(new(key,0,default,default,true,0,new(from),new(to),item,Delegated:true));
+                reason="Waiting";
+            }
+            var units=UnitsFor(e.Definition.Id).Where(x=>x.Enabled).ToArray();
+            if (policy.RefillShop)
+                foreach (var shelf in SortedShelves().Where(s=>s.Open && _buildings[s.Shop].Owner==owner.Id &&
+                    !DemolitionInventory(_buildings[s.Shop].Input) && ProductionOutputs(e).Contains(s.Item)))
+                    Route(e.Output,_buildings[shelf.Shop].Input,shelf.Item);
+
+            var required=units.SelectMany(u=>u.Recipe.Ingredients.Select(i=>i.ItemId)).Distinct().ToList();
+            if (!policy.Supply) required.Clear();
+            if (policy.Maintenance && units.Length!=0 && _buildings.TryGetValue(e.Definition.Id,out var b))
+                required.AddRange(Parts.Take(b.Level));
+            long reserve=Math.Max(policy.ReserveMinor,ProductionReserve(owner.Id));
+            foreach (string item in required.Distinct().OrderByDescending(i=>i==policy.Priority).ThenBy(i=>i,StringComparer.Ordinal))
+            {
+                long deficit=DelegatedDeficit(e,item,policy,rules);
+                if (deficit<=0 || !lines.Any(l=>l.InboundEnabled && l.CargoCapacity>=_items[item].UnitVolume)) continue;
+                // За оплаченной партией идём раньше новой покупки. В пути учитывается только оставшийся объём.
+                var sources=Sources(e,owner.Id,policy,item).Distinct().Select(id=>_economy.Inventories[id])
+                    .Where(i=>i.Free(item)>0).OrderBy(i=>Manhattan(i.Position,e.Definition.Position)).ThenBy(i=>i.Id);
+                foreach (var source in sources)
+                {
+                    Route(source.Id,e.Input,item);
+                    deficit-=source.Free(item);
+                    if (deficit<=0) break;
+                }
+                if (deficit<=0 || jobs.Any(j=>j.ItemId==item && j.Destination.Value==e.Input) ||
+                    e.SupplyPlans.Any(p=>p.ItemId==item) || !rules.DelegatePurchases) continue;
+                long funds=Math.Min(policy.BudgetMinor-work.SpentMinor,_economy.Accounts[owner.Account].Available-reserve);
+                if (funds<=0) {reason="NoMoney";continue;}
+                try
+                {
+                    var purchase=DelegatePurchase(owner,e,work,item,deficit,funds);
+                    if (purchase==null) {reason="NoStock";continue;}
+                    var (pickup,cost)=purchase.Value;
+                    work=work with {SpentMinor=work.SpentMinor+cost};
+                    Route(pickup,e.Input,item);
+                }
+                catch (RuleViolation ex) {reason=ex.ReasonCode;}
+            }
+            e.Delegation=work with {Reason=reason};
+            foreach (var line in lines)
+            {
+                line.Queue.RemoveAll(j=>j.Delegated && line.Trip?.JobKey!=j.Key && !jobs.Any(x=>x.Key==j.Key));
+                foreach (var j in jobs)
+                {
+                    int n=line.Queue.FindIndex(x=>x.Key==j.Key);
+                    if (n<0 && line.Queue.Count<64) line.Queue.Add(j);
+                    else if (n>=0 && line.Queue[n].Delegated) line.Queue[n]=line.Queue[n] with {Enabled=true};
+                }
+            }
+        }
+    }
+
+    private IEnumerable<long> Sources(EnterpriseState e,long owner,EnterpriseMandate policy,string item)
+    {
+        if (_importPickups.TryGetValue(owner,out var terminal)) yield return terminal.Value;
+        foreach (var c in _counters.Values.Where(c=>c.Buyer==owner)) yield return c.Inventory;
+        if (!policy.Own) yield break;
+        foreach (var m in _equipment.Values.Where(m=>m.Owner==owner && m.Motion==null)) yield return m.Storage;
+        foreach (var b in _buildings.Values.Where(b=>b.Owner==owner && !DemolitionInventory(b.Input)))
+        {
+            if (b.Type.Kind==BuildingKind.Warehouse) yield return b.Input;
+            if (b.Output is {} output && (output!=e.Output || Parts.Contains(item))) yield return output;
+        }
+    }
+
+    private long DelegatedDeficit(EnterpriseState e,string item,EnterpriseMandate policy,LivingRules rules)
+    {
+        if (policy.Supply && ProductionUses(e,item))
+        {
+            int target=policy.Stock switch { StockMode.Minimal=>1, StockMode.Extended=>6, _=>0 };
+            var estimate=EstimateSupply(e,item,target,rules.ReviewTicks*2,ContinuousSupply!);
+            return estimate.Reorder ? estimate.Deficit : 0;
+        }
+        int index=Array.IndexOf(Parts,item);
+        if (!policy.Maintenance || index<0 || !_service.TryGetValue((false,e.Definition.Id),out var service) ||
+            ServiceUnits(index,_buildings[e.Definition.Id].Level)==0) return 0;
+        var input=_economy.Inventories[e.Input];
+        long missing=1+service.Meter[index]/Denominator(service,EconomyRules.Industry!)-
+            _economy.Inventories[service.Bay].Free(item)-input.Free(item)-IncomingIngredient(e.Input,item);
+        long space=ProductionInputRoom(e.Input,item,input.Capacity-input.Occupied(_items)-input.Incoming);
+        return Math.Max(0,Math.Min(missing,space/_items[item].UnitVolume));
+    }
+
+    // Повторная проверка в момент выдачи. Второй работник уже видит резерв первого.
+    private long DelegatedQuantity(LogisticsState line,LogisticsJobView job,Inventory source,Inventory destination,long available)
+    {
+        var e=_enterprises[line.Enterprise];
+        if (e.Delegation?.Policy is not {Paused:false} p || DemolitionInventory(destination.Id) ||
+            PreparingDevelopment(line.Enterprise) || DemolitionInventory(source.Id)) throw new RuleViolation("UserPaused");
+        if (destination.Id==e.Input)
+            return Math.Min(available,DelegatedDeficit(e,job.ItemId,p,Living!));
+        var shop=_buildings.Values.FirstOrDefault(b=>b.Input==destination.Id && b.Owner==line.Owner);
+        if (shop==null || !p.RefillShop || !_shelves.TryGetValue((shop.Id,job.ItemId),out var s) || !s.Open)
+            throw new RuleViolation("UserPaused");
+        long target=s.Target?.Units ?? destination.Capacity/Math.Max(1,_shelves.Values.Count(x=>x.Shop==shop.Id && x.Open))/_items[job.ItemId].UnitVolume;
+        long stock=destination.Free(job.ItemId)+IncomingIngredient(destination.Id,job.ItemId);
+        if (stock>(s.Target?.ReorderAt??target/2)) throw new RuleViolation("SupplyCovered");
+        return Math.Min(available,Math.Min(target-stock,source.Free(job.ItemId)-Math.Max(p.Keep,s.Target?.Keep??0)));
+    }
+
+    private (long Pickup,long Cost)? DelegatePurchase(ActorState owner,EnterpriseState e,DelegatedWork work,
+        string item,long quantity,long funds)
+    {
+        var policy=work.Policy;
+        var ask=Content!.Imports.FirstOrDefault(i=>i.ItemId==item);
+        long price=ask==null ? long.MaxValue : ImportPrice(ask,Tick);
+        long ceiling=Math.Min(policy.CeilingMinor,ask==null ? policy.CeilingMinor : price*Living!.BufferPercent/100);
+        var best=policy.Local ? _shelves.Values.Where(s=>s.Open && s.Item==item && s.Price<=ceiling)
+            .Select(s=>ListingFor(s,owner.Id)).Where(x=>x.CanOrder>0 && (policy.Supplier==0 || x.Seller==policy.Supplier))
+            .OrderBy(x=>x.Shelf.Price*Math.Min(quantity,x.CanOrder)+2*Manhattan(x.Position,e.Definition.Position)*Logistics.WageMinor)
+            .ThenBy(x=>x.Shelf.Shop).FirstOrDefault() : null;
+        if (best!=null && (!policy.Capital || best.Shelf.Price<=price || _imports[item].Remaining==0))
+        {
+            long q=Math.Min(Math.Min(quantity,best.CanOrder),funds/best.Shelf.Price);
+            if (q<=0) throw new RuleViolation("NoMoney");
+            BuyGoods(owner,new(ActionKind.BuyGoods,Building:new(best.Shelf.Shop),ItemId:item,Quantity:q,
+                UnitPriceMinor:best.Shelf.Price),null);
+            return (_counters.Values.Single(c=>c.Buyer==owner.Id && c.Shop==best.Shelf.Shop).Inventory,q*best.Shelf.Price);
+        }
+        if (!policy.Capital || price>ceiling || ask==null) return null;
+        long count=Math.Min(Math.Min(quantity,_imports[item].Remaining),funds/price);
+        if (count<=0) return null;
+        PurchaseImport(owner,new(ActionKind.BuyImport,ItemId:item,Quantity:count,MaximumPriceMinor:ceiling),work.Command);
+        return (_importPickups[owner.Id].Value,count*price);
+    }
+}

@@ -31,7 +31,10 @@ public sealed partial class SimulationEngine
         foreach(var l in _logistics.Values)
         {
             ValidateLogisticsQueue(l);
-            if(l.Id<1000 || !facilities.Add(l.Enterprise) || !cargos.Add(l.Cargo) ||
+            if(l.Id<1000 || Living is null && !facilities.Add(l.Enterprise) ||
+                Living is {} rules && l.VehicleId==0 && (l.Level!=1 || l.CrewCapacity!=1 ||
+                    _logistics.Values.Count(other=>other.Enterprise==l.Enterprise && other.VehicleId==0)>rules.MaxPorters ||
+                    !EventsOfType("LogisticsPurchased",l.Id).Any(x=>x.ActorId?.Value==l.Owner && x.AmountMinor==Logistics.PurchasePriceMinor)) || !cargos.Add(l.Cargo) ||
                 !_enterprises.TryGetValue(l.Enterprise,out var enterprise) || enterprise.Definition.OwnerId!=l.Owner || enterprise.Output!=l.Source ||
                 l.Group.Id!=l.Id || l.Group.Owner!=l.Owner || l.Group.Role!=EmploymentRole.Logistics || l.Group.Capacity!=l.CrewCapacity ||
                 !_economy.Inventories.TryGetValue(l.Cargo,out var cargo) || cargo.Owner!=l.Owner || cargo.Capacity!=l.CargoCapacity || l.Completed<0 ||

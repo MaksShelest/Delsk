@@ -127,14 +127,18 @@ public sealed partial class SimulationEngine
                     continue;
                 }
                 long price = ImportPrice(rule, e.Tick);
-                if (e.Phase != 1 || e.Tick >= next || e.Quantity <= 0 || e.Quantity > remaining ||
+                bool delegated = Living!=null && e.Phase==5;
+                if (!delegated && e.Phase != 1 || e.Tick >= next || e.Quantity <= 0 || e.Quantity > remaining ||
                     e.AmountMinor != checked(e.Quantity * price) || e.ActorId is not { } owner ||
                     !_importPickups.TryGetValue(owner.Value, out var pickup) || pickup.Value != e.EntityId ||
-                    e.CommandId is not { } id || !receipts.Add(id) || !_seenCommands.TryGetValue(id, out var command) ||
-                    command.ActorId != owner || command.Action.Kind != ActionKind.BuyImport ||
+                    e.CommandId is not { } id || !delegated && !receipts.Add(id) || !_seenCommands.TryGetValue(id, out var command) ||
+                    command.ActorId != owner || !_results.TryGetValue(id, out var result) || result.Status != ResultStatus.Accepted ||
+                    (delegated ? command.Action.Kind!=ActionKind.SetSupplyPolicy || result.AppliedTick>e.Tick ||
+                        command.Action.Mandate is not {Capital:true,Paused:false} mandate || mandate.CeilingMinor<price :
+                    command.Action.Kind != ActionKind.BuyImport ||
                     command.Action.ItemId != rule.ItemId || command.Action.Quantity != e.Quantity ||
                     !MeetsImportLimit(command.Action, price) ||
-                    !_results.TryGetValue(id, out var result) || result.Status != ResultStatus.Accepted || result.AppliedTick != e.Tick)
+                    result.AppliedTick != e.Tick))
                     throw new CheckpointException("InvalidImportReceipt");
                 remaining -= e.Quantity;
             }

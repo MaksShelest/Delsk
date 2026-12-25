@@ -45,10 +45,10 @@ public sealed partial class SimulationEngine
         var reach = ActionPolicy.Reach(action.Kind);
         if (!_actors.TryGetValue(participant.Value, out var actor)) return new(reach, [], "NotAvailable");
         if (!TradeRules.Available(EconomyRules.FreeTrade, LiveMarket, action.Kind)) return new(reach, [], "NotAvailable");
-        if (EconomyRules.FreeTrade && (action.Kind is ActionKind.BuyVehicle or ActionKind.BuyImport or ActionKind.BuyHandcart
+        if (EconomyRules.FreeTrade && (Living!=null && action.Kind==ActionKind.BuyLogistics || action.Kind is ActionKind.BuyVehicle or ActionKind.BuyImport or ActionKind.BuyHandcart
             or ActionKind.BuyPlot or ActionKind.ReservePlot or ActionKind.BuyResource or ActionKind.LeaseResource or ActionKind.AssignVehicle ||
             Automated&&action.Kind==ActionKind.SetWage&&_logistics.TryGetValue(action.Group.Value,out var ownLine)&&
-                ownLine.Owner==actor.Id&&ownLine.VehicleId>0 ||
+                ownLine.Owner==actor.Id&&(ownLine.VehicleId>0||Living!=null) ||
             action.Kind == ActionKind.UpgradeBuilding && _buildings.GetValueOrDefault(action.Building.Value)?.Type.Kind == BuildingKind.Shop))
             reach = ActionReach.Remote;
         string equipmentReason=MobileEquipmentAccess(actor,action);

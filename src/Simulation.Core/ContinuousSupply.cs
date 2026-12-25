@@ -7,6 +7,11 @@ public sealed partial class SimulationEngine
     private void SetSupplyPolicy(ActorState actor, CommandEnvelope command)
     {
         var action = command.Action;
+        if (action.Mandate is {} mandate)
+        {
+            SetDelegation(actor, command, mandate);
+            return;
+        }
         if (ContinuousSupply is not { LocalOrders: true } ||
             !_enterprises.TryGetValue(action.Enterprise.Value, out var enterprise) ||
             enterprise.Definition.OwnerId != actor.Id || Demolished(action.Enterprise.Value))
@@ -57,6 +62,7 @@ public sealed partial class SimulationEngine
     {
         foreach (var e in _enterprises.Values)
         {
+            if (e.Delegation is {} work) ValidateDelegation(e, work);
             if (e.SupplyPlans.IsEmpty) continue;
             if (ContinuousSupply is not { LocalOrders: true } || Demolished(e.Definition.Id))
                 throw new InvalidOperationException("Unexpected supply plan");

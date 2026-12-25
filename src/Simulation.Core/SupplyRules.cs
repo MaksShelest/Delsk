@@ -4,7 +4,9 @@ namespace Simulation.Core;
 
 public sealed record BoxSize(string Item, int Units);
 public sealed record SupplyRules(ImmutableArray<BoxSize> Boxes, int ServiceTicks=500, int BayCapacity=512,
-    int ReceiptTicks=1000, int MaxTerm=50000)
+    int ReceiptTicks=1000, int MaxTerm=50000,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    LivingRules? Living=null)
 {
     public int PerBox(string item)=>Boxes.FirstOrDefault(b=>b.Item==item)?.Units??0;
     public static long PackedVolume(long units,long unit)=>checked((units*unit*3+4)/5);
@@ -15,6 +17,7 @@ public sealed record SupplyRules(ImmutableArray<BoxSize> Boxes, int ServiceTicks
     public static int Waste(int damage) => damage switch { <5000=>0, <7500=>10, <9000=>25, _=>50 };
     internal void Validate(IndustrialRules rules)
     {
+        Living?.Validate();
         if (rules.Packaging || !rules.Automation || rules.City?.Policy==null ||
             ServiceTicks is <1 or >100000 || BayCapacity is <1 or >100000 ||
             ReceiptTicks is <1 or >100000 || MaxTerm is <2 or >1000000 ||
