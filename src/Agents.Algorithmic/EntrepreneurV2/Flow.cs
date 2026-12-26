@@ -120,8 +120,12 @@ internal static class Flow
                     if (kits==0 && line.Margin>0 && line.Held<r.OutputQuantity &&
                         b.Cash>=line.BatchCost && r.Ingredients.All(i=>CanObtain(b,i.ItemId))) kits=1;
                     kits=Provision.Balanced(b,line,item,kits);
+                    if (b.Industry!=null && line.Paid==0)
+                        kits=Math.Min(kits,Math.Max(0,2-line.Held/r.OutputQuantity));
                 }
                 else if (ops!=null) kits=Provision.Balanced(b,line,item,kits);
+                    if (b.Industry!=null && line.Paid==0)
+                        kits=Math.Min(kits,Math.Max(0,2-line.Held/r.OutputQuantity));
                 else foreach (var other in r.Ingredients.Where(i=>i.ItemId!=item))
                 {
                     long available=Free(input,other.ItemId);

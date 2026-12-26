@@ -26,6 +26,10 @@ public sealed record EnterpriseMandate(long BudgetMinor, long ReserveMinor, long
     long Supplier = 0, bool Paused = false, bool Fleet = true, string Priority = "",
     long Keep = 0, bool Contracts = true)
 {
+    // По разрешению владельца проверяем сбыт, рабочий капитал и физический вывоз перед оплатой.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Planned { get; init; }
+
     internal bool Valid => BudgetMinor is >=0 and <=1000000000 && ReserveMinor is >=0 and <=1000000000 &&
         CeilingMinor is >0 and <=1000000000 && Enum.IsDefined(Stock) && Supplier>=0 &&
         Priority is {Length:<=64} && Keep is >=0 and <=1000000;
@@ -123,20 +127,27 @@ public sealed partial class SimulationEngine
                 if (deficit<=0 || !lines.Any(l=>l.InboundEnabled && l.CargoCapacity>=_items[item].UnitVolume)) continue;
                 // За оплаченной партией идём раньше новой покупки. В пути учитывается только оставшийся объём.
                 var sources=Sources(e,owner.Id,policy,item).Distinct().Select(id=>_economy.Inventories[id])
-                    .Where(i=>i.Free(item)>0).OrderBy(i=>Manhattan(i.Position,e.Definition.Position)).ThenBy(i=>i.Id);
+                    .Where(i=>Spare(e,policy,i,item)>0).OrderBy(i=>Manhattan(i.Position,e.Definition.Position)).ThenBy(i=>i.Id);
                 foreach (var source in sources)
                 {
                     Route(source.Id,e.Input,item);
-                    deficit-=source.Free(item);
+                    deficit-=Spare(e,policy,source,item);
                     if (deficit<=0) break;
                 }
                 if (deficit<=0 || jobs.Any(j=>j.ItemId==item && j.Destination.Value==e.Input) ||
                     e.SupplyPlans.Any(p=>p.ItemId==item) || !rules.DelegatePurchases) continue;
+                if (policy.Planned)
+                {
+                    long target=PurchaseLimit(e,owner,item);
+                    if (target<=0 || jobs.Count>=60 || _economy.Inventories[owner.Inventory].Free(item)>0)
+                    {reason="SupplyCovered";continue;}
+                    deficit=Math.Min(deficit,target);
+                }
                 long funds=Math.Min(policy.BudgetMinor-work.SpentMinor,_economy.Accounts[owner.Account].Available-reserve);
                 if (funds<=0) {reason="NoMoney";continue;}
                 try
                 {
-                    var purchase=DelegatePurchase(owner,e,work,item,deficit,funds);
+                    var purchase=DelegatePurchase(owner,e,work,item,deficit,funds,lines);
                     if (purchase==null) {reason="NoStock";continue;}
                     var (pickup,cost)=purchase.Value;
                     work=work with {SpentMinor=work.SpentMinor+cost};
@@ -166,9 +177,47 @@ public sealed partial class SimulationEngine
         foreach (var m in _equipment.Values.Where(m=>m.Owner==owner && m.Motion==null)) yield return m.Storage;
         foreach (var b in _buildings.Values.Where(b=>b.Owner==owner && !DemolitionInventory(b.Input)))
         {
+            if (policy.Planned && b.Type.Kind==BuildingKind.Production && b.Input!=e.Input &&
+                !PreparingDevelopment(b.Id)) yield return b.Input;
             if (b.Type.Kind==BuildingKind.Warehouse) yield return b.Input;
             if (b.Output is {} output && (output!=e.Output || Parts.Contains(item))) yield return output;
         }
+    }
+
+    private long Spare(EnterpriseState receiver, EnterpriseMandate p, Inventory source, string item)
+    {
+        long free=source.Free(item);
+        if (!p.Planned || free==0) return free;
+        var donor=_enterprises.Values.FirstOrDefault(x=>x.Input==source.Id);
+        if (donor==null || donor==receiver) return free;
+        if (PreparingDevelopment(donor.Definition.Id)) return 0;
+        long keep=UnitsFor(donor.Definition.Id).Where(x=>x.Enabled).Sum(x=>
+            x.Recipe.Ingredients.Where(i=>i.ItemId==item).Sum(i=>i.Quantity));
+        if (Parts.Contains(item)) keep++;
+        return Math.Max(0,free-keep);
+    }
+
+    private long PurchaseLimit(EnterpriseState e, ActorState owner, string item)
+    {
+        var input=_economy.Inventories[e.Input];
+        var output=_economy.Inventories[e.Output];
+        // Не складываем прогнозируемый выпуск и запас материалов. Оплачиваем
+        // максимум три комплекта за вычетом уже находящихся в цехе и в пути.
+        long target=0;
+        foreach (var u in UnitsFor(e.Definition.Id).Where(u=>u.Enabled && u.Recipe.Uses(item)))
+        {
+            var r=u.Recipe;
+            long batch=r.OutputQuantity;
+            if ((u.Group.PendingWage??u.Group.Wage)<=0 || u.Reason is "NoOutputSpace" or "NoMoney" ||
+                output.Capacity-output.Occupied(_items)-output.Incoming<batch*_items[r.OutputItem].UnitVolume) continue;
+            long unsold=output.Free(r.OutputItem);
+            foreach (var b in _buildings.Values)
+                if (b.Owner==owner.Id && b.Type.Kind==BuildingKind.Shop)
+                    unsold+=_economy.Inventories[b.Input].Free(r.OutputItem);
+            target+=Math.Max(0,3-unsold/batch)*r.Ingredients.Single(i=>i.ItemId==item).Quantity;
+        }
+        if (!ProductionUses(e,item) && Parts.Contains(item)) return 1;
+        return target-input.Free(item)-IncomingIngredient(e.Input,item);
     }
 
     private long DelegatedDeficit(EnterpriseState e,string item,EnterpriseMandate policy,LivingRules rules)
@@ -196,7 +245,7 @@ public sealed partial class SimulationEngine
         if (e.Delegation?.Policy is not {Paused:false} p || DemolitionInventory(destination.Id) ||
             PreparingDevelopment(line.Enterprise) || DemolitionInventory(source.Id)) throw new RuleViolation("UserPaused");
         if (destination.Id==e.Input)
-            return Math.Min(available,DelegatedDeficit(e,job.ItemId,p,Living!));
+            return Math.Min(Math.Min(available,Spare(e,p,source,job.ItemId)),DelegatedDeficit(e,job.ItemId,p,Living!));
         var shop=_buildings.Values.FirstOrDefault(b=>b.Input==destination.Id && b.Owner==line.Owner);
         if (shop==null || !p.RefillShop || !_shelves.TryGetValue((shop.Id,job.ItemId),out var s) || !s.Open)
             throw new RuleViolation("UserPaused");
@@ -207,16 +256,53 @@ public sealed partial class SimulationEngine
     }
 
     private (long Pickup,long Cost)? DelegatePurchase(ActorState owner,EnterpriseState e,DelegatedWork work,
-        string item,long quantity,long funds)
+        string item,long quantity,long funds, LogisticsState[] lines)
     {
         var policy=work.Policy;
         var ask=Content!.Imports.FirstOrDefault(i=>i.ItemId==item);
         long price=ask==null ? long.MaxValue : ImportPrice(ask,Tick);
         long ceiling=Math.Min(policy.CeilingMinor,ask==null ? policy.CeilingMinor : price*Living!.BufferPercent/100);
-        decimal Delivered(long unit,long available,Cell from) => unit+
-            2m*Manhattan(from,e.Definition.Position)*Logistics.WageMinor/Math.Max(1,Math.Min(available,quantity));
+        (decimal Price,long Count) Quote(long unit,long available,Cell from)
+        {
+            if (!policy.Planned)
+                return (unit+2m*Manhattan(from,e.Definition.Position)*Logistics.WageMinor/Math.Max(1,Math.Min(available,quantity)),Math.Min(available,quantity));
+            decimal bestCost=decimal.MaxValue;
+            long count=0;
+            foreach (var line in lines.Where(l=>l.InboundEnabled && l.Queue.Count<64))
+            {
+                long n=Math.Min(Math.Min(quantity,available),Math.Min(funds/unit,line.CargoCapacity/_items[item].UnitVolume));
+                if (n<=0) continue;
+                try
+                {
+                    var home=_economy.Inventories[line.Source].Position;
+                    var dest=_economy.Inventories[e.Input].Position;
+                    long Leg(Cell a, Cell b) => FreightTravelTicks(line,line.VehicleId==0 ?
+                        _map.FindPath(a,b):ServicePath(a,b,line.VehicleId));
+                    long duration=Leg(home,from)+Leg(from,dest)+Leg(dest,home)+
+                        2*(1+(n*_items[item].UnitVolume-1)/MinimumFreightHandling(line));
+                    long fare=CrewBudget(checked(line.CrewCapacity*(line.Group.PendingWage??line.Group.Wage)*duration));
+                    if (fare+n*unit<=funds && unit+(decimal)fare/n<bestCost)
+                    {
+                        bestCost=unit+(decimal)fare/n;
+                        count=n;
+                    }
+                }
+                catch (RuleViolation) { /* Другой собственный перевозчик может иметь доступ. */ }
+            }
+            return (bestCost,count);
+        }
+        // Каждый вариант оценивается по одной и той же доступной машине, партии и зарплате.
+        var quotes=new Dictionary<(long Price,long Available,Cell From),(decimal Price,long Count)>();
+        (decimal Price,long Count) Price(long unit,long available,Cell from)
+        {
+            var key=(unit,available,from);
+            if (!quotes.TryGetValue(key,out var result)) quotes[key]=result=Quote(unit,available,from);
+            return result;
+        }
+        decimal Delivered(long unit,long available,Cell from) => Price(unit,available,from).Price;
+        long Load(long units,long unit,Cell from) => policy.Planned ? Price(unit,units,from).Count : units;
         var best=policy.Local ? _shelves.Values.Where(s=>s.Open && s.Item==item && s.Price<=ceiling)
-            .Select(s=>ListingFor(s,owner.Id)).Where(x=>x.CanOrder>0 && (policy.Supplier==0 || x.Seller==policy.Supplier))
+            .Select(s=>ListingFor(s,owner.Id)).Where(x=>x.CanOrder>0 && Delivered(x.Shelf.Price,x.CanOrder,x.Position)<decimal.MaxValue && (policy.Supplier==0 || x.Seller==policy.Supplier))
             .OrderBy(x=>Delivered(x.Shelf.Price,x.CanOrder,x.Position))
             .ThenBy(x=>x.Shelf.Shop).FirstOrDefault() : null;
         decimal imported=policy.Capital && ask!=null && price<=ceiling && _imports[item].Remaining>0 ?
@@ -227,7 +313,7 @@ public sealed partial class SimulationEngine
             var deal=_wholesale.Values.Where(w=>w.Item==item && w.Seller!=owner.Id &&
                     (w.Buyer==owner.Id || w.Buyer==0) && w.Price<=ceiling &&
                     (policy.Supplier==0 || policy.Supplier==w.Seller))
-                .Select(w=>(Order:w,Qty:Math.Min(AvailableLot(w),Math.Min(quantity,funds/w.Price))))
+                .Select(w=>(Order:w,Qty:Load(Math.Min(AvailableLot(w),Math.Min(quantity,funds/w.Price)),w.Price,w.Position)))
                 .Where(x=>x.Qty>0 && x.Qty>=Math.Min(x.Order.Minimum,x.Order.Remaining) &&
                     Delivered(x.Order.Price,x.Qty,x.Order.Position)<=Math.Min(local,imported))
                 .OrderBy(x=>Delivered(x.Order.Price,x.Qty,x.Order.Position)).ThenBy(x=>x.Order.Id).FirstOrDefault();
@@ -236,14 +322,14 @@ public sealed partial class SimulationEngine
         }
         if (best!=null && local<=imported)
         {
-            long q=Math.Min(Math.Min(quantity,best.CanOrder),funds/best.Shelf.Price);
+            long q=Load(Math.Min(Math.Min(quantity,best.CanOrder),funds/best.Shelf.Price),best.Shelf.Price,best.Position);
             if (q<=0) throw new RuleViolation("NoMoney");
             BuyGoods(owner,new(ActionKind.BuyGoods,Building:new(best.Shelf.Shop),ItemId:item,Quantity:q,
                 UnitPriceMinor:best.Shelf.Price),null);
             return (_counters.Values.Single(c=>c.Buyer==owner.Id && c.Shop==best.Shelf.Shop).Inventory,q*best.Shelf.Price);
         }
         if (!policy.Capital || price>ceiling || ask==null) return null;
-        long count=Math.Min(Math.Min(quantity,_imports[item].Remaining),funds/price);
+        long count=Load(Math.Min(Math.Min(quantity,_imports[item].Remaining),funds/price),price,ImportTerminal);
         if (count<=0) return null;
         PurchaseImport(owner,new(ActionKind.BuyImport,ItemId:item,Quantity:count,MaximumPriceMinor:ceiling),work.Command);
         return (_importPickups[owner.Id].Value,count*price);

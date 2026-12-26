@@ -91,12 +91,15 @@ public sealed class IndustrialTrial
         Move(s,home);
         Do(s,new(ActionKind.Transfer,Source:e.OutputId,Destination:Carrier(s),ItemId:last.OutputItem,Quantity:last.OutputQuantity));
         Idle(s);
-        Put(s,sale.InputId,last.OutputItem,last.OutputQuantity);
+        var store=Inventory(s,sale.InputId);
+        long placed=Math.Min(last.OutputQuantity,(store.Capacity-store.OccupiedVolume)/d.Items.Single(i=>i.Id==last.OutputItem).UnitVolume);
+        Assert.True(placed>0);
+        Put(s,sale.InputId,last.OutputItem,placed);
         s.AdvanceTo(s.Engine.Tick+1200);
         var paidEvents=s.Engine.EventsSince(0).Where(x=>x.ActorId?.Value==1 && x.Type=="ShelfSale").ToArray();
         var copy=Resume(s);
         Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
         Write("plant-"+mode.Replace(':','-'),new {mode,initial=session.Engine.ComputeStateHash(),start,stagesStart,
-            setupCost,operation,stages,paidEvents,end=Cash(),s.Engine.Tick,hash=s.Engine.ComputeStateHash(),commands=s.CommandTape});
+            setupCost,operation,stages,placed,paidEvents,end=Cash(),s.Engine.Tick,hash=s.Engine.ComputeStateHash(),commands=s.CommandTape});
     }
 }

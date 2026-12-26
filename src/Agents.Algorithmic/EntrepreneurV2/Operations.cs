@@ -42,7 +42,8 @@ internal static class Operations
             if (b.Industry?.Focus?.Plant!=l.Id) Recipes.Compare(b,options,l);
             if (l==b.Lines.First(x=>x.Id==l.Id && x.Product==l.Product))
                 Supply.Consumables(b,options,l);
-            Supply.Materials(b,options,l);
+            if (b.Industry?.Focus is not {} choice || choice.Plant!=l.Id ||
+                choice.Recipe==l.Recipe.Id && !GrowthMemory.Pausing(b,l)) Supply.Materials(b,options,l);
             Staff(b,options,l);
             if (!l.Workshop.Enabled && !GrowthMemory.Pausing(b,l) && o.Development?.Projects.Any(p=>p.BuildingId==l.Id)!=true && !b.Preparing(l) && !l.Full && (l.Margin>0 || l.InProcess) && b.Cash>=l.BatchCost)
                 options.Add(l,"ResumeProduction",l.Blocker,l.Product,1,0,Math.Max(1,l.Margin),0,1,0,

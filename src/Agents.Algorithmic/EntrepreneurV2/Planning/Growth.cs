@@ -16,6 +16,7 @@ internal sealed class GrowthMemory
     public BusinessCase? Focus { get; set; }
     public long Next { get; set; }
     public long RequestAt { get; set; }
+    public int Existing { get; set; }
     public long LastLevel { get; set; }
     public string? Trial { get; set; }
     public long TrialUntil { get; set; }
@@ -64,9 +65,11 @@ internal sealed class GrowthMemory
         long publicDemand=Math.Max(open,market.Spot)+market.Business;
         long bids=b.Orders(item).Where(x=>(x.ExpiresAtTick??long.MaxValue)>b.Tick+r.FullStaffTicks)
             .Sum(x=>Math.Max(0,x.RemainingQuantity-x.RequestedQuantity));
-        long repeated=history.Count(x=>x.Bids>0)>=2 ? history.Sum(x=>x.Bids)*2/3 : 0;
+        long repeated=history.Count(x=>x.Bids>0)>=2 ? history.Sum(x=>x.Bids)/history.Length : 0;
         long external=Math.Max(bids,repeated)/(1+market.Competitors);
         long demand=Math.Max(paid,Math.Max(publicDemand,city)+external)+own;
+        if (paid==0 && city==0 && repeated==0 && own==0)
+            demand=Math.Min(demand,r.OutputQuantity);
         if(demand<=0) return default;
         long held=b.O.Inventories.Sum(i=>Free(i,item));
         long price=market.Ceiling>0?Math.Min(market.Ceiling,b.Base(item)*115/100):b.Base(item);
@@ -97,7 +100,7 @@ internal sealed class GrowthMemory
         }
         // Первый образец до появления собственной статистики ограничен поставкой и спросом.
         long batches=Math.Min(bound,Ceil(Math.Max(0,demand-held),r.OutputQuantity));
-        long sold=Math.Min(batches*r.OutputQuantity,demand);
+        long sold=Math.Min(batches*r.OutputQuantity,Math.Max(0,demand-held));
         long net=quote.Margin*batches-(batches*r.OutputQuantity-sold)*price;
         long owner=l?.Plant.Delegation!=null ? 0 : Math.Min(1000,haul*batches);
         return new(demand,batches,quote.Margin,net,processing,quote.Cost,owner,processing*batches);
@@ -120,9 +123,10 @@ internal sealed class GrowthMemory
         if(Focus is {Kind:"Product"} prior && b.Memory.Paid(prior.Item,b.Tick).Units==0)
         { Trial=prior.Item; TrialUntil=b.Tick+rules.StrategyTicks*3; }
         Focus=null;
-        if(plan.Sector!=null && b.O.Buildings.All(x=>x.TypeId!=plan.Sector) && b.Tick<plan.InvestAt+rules.StrategyTicks*4) return;
+        if(plan.Sector!=null && b.O.Buildings.Count(x=>x.TypeId==plan.Sector)==Existing && b.Tick<plan.InvestAt+rules.StrategyTicks*4) return;
         plan.Sector=null;
-        long working=Investment.WorkingCapital(b);
+        long working=Investment.WorkingCapital(b)+b.Lines.Sum(l=>l.BatchCost+
+            l.Recipe.Ingredients.Sum(i=>i.Quantity*SupplyPrice(b,i.ItemId)));
         long horizon=b.O.Economics.EnterpriseSupply?.InvestmentHorizonTicks??24000;
         long funds=b.Cash-working;
         if(funds<=0) {plan.Note("CapitalReserve");return;}
@@ -140,6 +144,10 @@ internal sealed class GrowthMemory
             if(target.Demand==0 || target.Batches==0) {plan.Note("UnconfirmedDemand");return;}
             if(target.UnitMargin<=0) {plan.Note("NegativeMargin");return;}
             if(funds<capital+target.Capital) {plan.Note("WorkingCapital");return;}
+            if(add && funds-capital<working+3*target.Capital) {plan.Note("CapitalReserve");return;}
+            if(add && own==0 && b.Outlook(r.OutputItem).City==0 &&
+               plan.Observations.Count(x=>x.Item==r.OutputItem && (x.PublicNeed>0 || x.Bids>0))<2)
+            {plan.Note("SingleBid");return;}
             if(add && b.O.Unemployed<r.MinimumStaff) {plan.Note("Hiring");return;}
             long delay=ready+owner;
             long remaining=Math.Max(0,horizon-delay);
@@ -150,7 +158,7 @@ internal sealed class GrowthMemory
             if(add) displaced=total*Math.Min(1000,target.Attended+100*b.Lines.Length)/1000;
             long increment=target.PeriodNet-displaced;
             if(increment<=0) {plan.Note("ContinueCurrent");return;}
-            int uncertainty=add ? 40 : b.Memory.Paid(r.OutputItem,b.Tick).Units>0 ? 10 : 30;
+            int uncertainty=add ? 55 : b.Memory.Paid(r.OutputItem,b.Tick).Units>0 ? 10 : 30;
             long adjusted=increment*(100-uncertainty)/100;
             long cost=capital+LocalTrade.TimeCost(owner)+Math.Max(0,baseline.PeriodNet)*ready/1000;
             long gain=adjusted*remaining/1000-cost;
@@ -158,7 +166,12 @@ internal sealed class GrowthMemory
             long payback=delay+Ceil(cost*1000,adjusted);
             // Устойчивое продолжение старого выпуска служит нулевой альтернативой.
             long score=gain/(1+payback/1000);
-            if(kind=="Product") score=Math.Min(score,Math.Max(1,target.UnitMargin*target.Batches));
+            if(kind=="Product")
+            {
+                if(l!.Paid>0 && baseline.PeriodNet>0 && target.PeriodNet<=baseline.PeriodNet*5/4)
+                {plan.Note("ContinueCurrent");return;}
+                score=Math.Min(score,Math.Max(1,target.UnitMargin*target.Batches));
+            }
             if(score<=best) return;
             best=score;
             Focus=new(b.Tick,l?.Id??0,type.Id,kind,r.Id,r.OutputItem,level.Level,version,capital,
@@ -220,6 +233,7 @@ internal sealed class GrowthMemory
         plan.Note("Plan"+chosen.Kind);
         if(chosen.Plant==0)
         {
+            Existing=b.O.Buildings.Count(x=>x.TypeId==chosen.Sector);
             plan.Sector=chosen.Sector;
             plan.FixedCost=chosen.Cost;
             plan.ProjectValue=chosen.Value;
@@ -247,7 +261,7 @@ internal sealed class GrowthMemory
         {
             var tool=modern?port.Rules.Modernizations.First(m=>m.Version==p.Version):null;
             long price=expand?level.PriceMinor:tool!.PriceMinor;
-            if(b.Cash<b.Reserve+price) {b.Plan.Note("ReserveAtExecution");return;}
+            if(b.Cash<Math.Max(Investment.WorkingCapital(b),p.Reserve)+price) {b.Plan.Note("ReserveAtExecution");return;}
             IEnumerable<MaterialCost> parts=expand?level.Materials:tool!.Materials;
             foreach(var x in parts)
             {

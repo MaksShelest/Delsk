@@ -42,8 +42,8 @@ internal static class LivingStrategy
             if (margin<=0 || saleable<=0) continue;
             long budget=rules.DelegatePurchases ? Math.Min(rules.PurchasingMinor,spare/2) : 0;
             long ceiling=l.Recipe.Ingredients.Select(i=>b.Base(i.ItemId)).Append(b.Base("plank")).Max()*2;
-            var policy=new EnterpriseMandate(budget,b.Reserve,ceiling,Capital:!mine && rules.DelegatePurchases,
-                Fleet:rules.DelegateFleet);
+            var policy=new EnterpriseMandate(budget,b.Industry==null ? b.Reserve : Investment.WorkingCapital(b),ceiling,Capital:!mine && rules.DelegatePurchases,
+                Fleet:rules.DelegateFleet) {Planned=b.Industry!=null};
             var order=new GameAction(ActionKind.SetSupplyPolicy,Enterprise:l.Plant.Id,Mandate:policy);
             options.Add(l,"Delegate",mine?"MachineStock":"PaidDemand",l.Product,saleable,spare,
                 margin*saleable,cost,2,10,truck ? [order] : [new(ActionKind.BuyLogistics,Enterprise:l.Plant.Id),order]);
@@ -51,8 +51,8 @@ internal static class LivingStrategy
         if (!rules.Invest || b.O.Development is not { Projects.Length:0 } dev ||
             b.O.Economics?.IndustrialParcels is not {} parcels || b.O.ProvincialProgram is {Status:"Open"} ||
             b.Settings.ExpansionWeight==0 || b.Lines.Any(b.Preparing)) return;
-        if (b.O.Buildings.Any(x=>x.TypeId==plan.Sector) &&
-            (b.Industry?.Focus is not {Kind:"Vertical"} || b.Lines.Length!=1)) plan.Sector=null;
+        if (plan.Sector!=null && b.O.Buildings.Count(x=>x.TypeId==plan.Sector)>(b.Industry?.Existing??0))
+            plan.Sector=null;
         if (plan.Sector==null && (b.Industry!=null || b.Tick<plan.InvestAt)) return;
         long funds=b.Cash-Investment.WorkingCapital(b);
         long horizon=b.O.Economics.EnterpriseSupply?.InvestmentHorizonTicks??24000;
