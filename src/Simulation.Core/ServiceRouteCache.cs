@@ -50,14 +50,18 @@ public sealed partial class SimulationEngine
         if (UsesFreeVehicleControl)
         {
             var body = Body(car);
-            void Check(Cell c) { if (!ControlCellAllowed(body, c)) denied.Add(c); }
+            // За время одной проверки препятствия не перемещаются. Собираем их
+            // один раз вместо обхода всего автопарка на каждой клетке с правами.
+            void Check(Cell c) { if (!_map.Walkable(c) || !AccessAllowed(body,c)) denied.Add(c); }
             foreach (var plot in _plots.Values)
                 if (plot.Owner.HasValue) Check(plot.Definition.Position);
             foreach (var site in _resources.Values)
                 if (!site.Rules.Public) Check(site.Definition.Position);
-            foreach (var stock in _dealerStock) Check(stock.Position);
+            if (UsesMobileEquipment)
+                foreach (var stock in _dealerStock)
+                    if (Model(stock.ModelId).EquipmentTypeId is not null) denied.Add(stock.Position);
             foreach (var other in _vehicles.Values)
-                if (other.Id != id && StationaryExtractor(other)) Check(VehicleCargo(other).Position);
+                if (other.Id != id && StationaryExtractor(other)) denied.Add(VehicleCargo(other).Position);
         }
         if (_previewRoutes.TryGetValue(id, out var saved) && saved.Matches(this, car, denied)) return saved;
         // При обходе девяти и более машин общий сброс на восьмой машине
