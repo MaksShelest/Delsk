@@ -250,7 +250,13 @@ def case(folder):
             if m['kind']=='Vehicle' and m['waitTicks']>=1000:
                 alerts.append(m)
                 add('blocked',tick=b+STEP,actor=m['owner'],vehicle=m['id'],wait=m['waitTicks'],
-                    last=m['lastProgress'],reason=m['reason'],blocker=m['blockerKind'],peer=m['blockerId'])
+                    last=m['lastProgress'],reason=m['reason'],blocker=m['blockerKind'],peer=m['blockerId'],
+                    x=m['position']['x'],z=m['position']['z'],operation=m.get('operation'),trip=m.get('tripId'))
+        known=len(alerts) if view or maximum<1000 else None
+        lower=sum(m['kind']=='Vehicle' and m['waitTicks']-(end-b-STEP)>=1000
+                  for m in diag['movement']['objects'])
+        if known is not None:
+            assert lower<=known
         add('intervals',start=b,end=b+STEP,paid=money(internal+exports),resident=money(c['resident']),
             municipal=money(c['municipal']),b2b=money(c['b2b']),export=money(exports),tech=money(c['tech']),
             imports=money(imports),households=money(c['households']),public=money(c['public']),business=money(c['business']),
@@ -260,7 +266,7 @@ def case(folder):
             producing=len(producing(period)),last1000=len(producing(period[-1:])),types=len(issued[b]),
             loadPct=pct(advanced,line),noInputsPct=pct(idle['NoInputs'],line),noSpacePct=pct(idle['NoOutputSpace'],line),
             otherPct=pct(line-advanced-idle['NoInputs']-idle['NoOutputSpace'],line),
-            trips=sum(x['trips'] for x in rows_by_owner),waiting1000=len(alerts) if view or maximum<1000 else None,
+            trips=sum(x['trips'] for x in rows_by_owner),waiting1000=known,atLeast1000=known if known is not None else lower,
             longestWait=maximum)
     reasons=diary(d,add)
     buildings={x['id']['value']:x for x in w['buildings']}
@@ -286,6 +292,11 @@ def case(folder):
             longestNoLedger=max(y-x-1 for x,y in zip(gaps,gaps[1:])),lastFinance=last[a]['money'],
             lastOutput=last[a]['output'],lastSale=last[a]['sale'],idle=' / '.join(f'{k}={v}' for k,v in idle.most_common(3)),
             declines=' / '.join(f'{k}={v}' for k,v in reasons[a].most_common(3)))
+    for u in diag['units']:
+        if u['kind']=='workshop':
+            add('workshops',actor=u['actor'],plant=u['enterprise'],workshop=u['id'],start=u['firstTick'],
+                advanced=u['advancedTicks'],reason=u['reason'],idle=u['idle']['current'],
+                longest=u['idle']['longest'],withoutInputs=u['ticksByReason'].get('NoInputs',0))
     return tables
 
 

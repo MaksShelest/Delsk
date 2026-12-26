@@ -1,5 +1,5 @@
 """Эксперимент E6.10. Запуск из корня проекта после сборки Research.Runner в Release."""
-import argparse, hashlib, json, os, shutil, subprocess, time
+import argparse, hashlib, json, os, shutil, subprocess, threading, time
 from pathlib import Path
 
 
@@ -10,6 +10,23 @@ def save(path, data):
 def sha(file):
     with file.open('rb') as f:
         return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def watch(folder, done):
+    """Сохраняем только снимок движения до ротации сопутствующего файла."""
+    while True:
+        for path in folder.glob("recovery.json.economy-t*.json"):
+            dest = folder/("motion-"+path.stem.split("-t")[-1]+".json")
+            if dest.exists():
+                continue
+            try:
+                view = json.loads(path.read_bytes())
+            except (FileNotFoundError,json.JSONDecodeError):
+                continue
+            save(dest, {key:view[key] for key in ("tick","stateHash","movement")})
+        if done.is_set():
+            return
+        done.wait(20)
 
 
 def play(a):
@@ -44,6 +61,10 @@ def play(a):
     cmd = list(map(str,cmd)) + a.extra
     meta = dict(command=cmd, revision=a.revision, dlls={f.name:sha(f) for f in sorted(dll.parent.glob('*.dll'))})
     save(folder/'cost.json',meta)
+    done = threading.Event()
+    observer = threading.Thread(target=watch,args=(folder,done),daemon=True)
+    if a.interval:
+        observer.start()
     start = time.monotonic()
     with (folder/'log').open('w') as stream:
         child = subprocess.Popen(cmd,stdout=stream,stderr=subprocess.STDOUT)
@@ -51,6 +72,9 @@ def play(a):
         child.returncode = os.waitstatus_to_exitcode(status)
         meta.update(cpu=round(usage.ru_utime+usage.ru_stime,3),rssKiB=usage.ru_maxrss,
                     seconds=round(time.monotonic()-start,3),exit=child.returncode)
+    if a.interval:
+        done.set()
+        observer.join()
     save(folder/'cost.json',meta)
     print((folder/'log').read_text()[-1200:])
     raise SystemExit(child.returncode)
