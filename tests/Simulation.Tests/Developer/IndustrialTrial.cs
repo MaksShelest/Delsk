@@ -21,6 +21,11 @@ public sealed class IndustrialTrial
             LivingScenarios.RunCost(mode,true);
             return;
         }
+        if(mode=="partner")
+        {
+            IntegratedKitTests.Partner(IntegratedSupplyTests.Prepared(IndustrialProgressionTests.Profile()),"V12","kit-17");
+            return;
+        }
         if(mode=="local")
         {
             var city=new GameSession(new(Start(level:1,economy:IndustrialProgressionTests.Profile())));
@@ -106,17 +111,34 @@ public sealed class IndustrialTrial
         var last=d.Recipes.First(x=>x.Id==Line(s).RecipeId);
         long operation=start-setupCost-Cash();
         var sale=Shop(s);
-        Do(s,new(ActionKind.SetShelf,Building:sale.Id,ItemId:last.OutputItem,Enabled:true,
+        bool tender=args.Length>5 && args[5]=="capital";
+        if(!tender)Do(s,new(ActionKind.SetShelf,Building:sale.Id,ItemId:last.OutputItem,Enabled:true,
             UnitPriceMinor:d.Items.First(x=>x.Id==last.OutputItem).BasePriceMinor));
         Move(s,home);
         Do(s,new(ActionKind.Transfer,Source:e.OutputId,Destination:Carrier(s),ItemId:last.OutputItem,Quantity:last.OutputQuantity));
         Idle(s);
-        var store=Inventory(s,sale.InputId);
-        long placed=Math.Min(last.OutputQuantity,(store.Capacity-store.OccupiedVolume)/d.Items.Single(i=>i.Id==last.OutputItem).UnitVolume);
-        Assert.True(placed>0);
-        Put(s,sale.InputId,last.OutputItem,placed);
-        s.AdvanceTo(s.Engine.Tick+1200);
-        var paidEvents=s.Engine.EventsSince(0).Where(x=>x.ActorId?.Value==1 && x.Type=="ShelfSale").ToArray();
+        long placed=0;
+        if(tender)
+        {
+            Move(s,d.CapitalDemand!.Terminal);
+            long? Offer()=>s.Engine.Observe(new(1)).CapitalOffers
+                .FirstOrDefault(o=>o.ItemId==last.OutputItem && o.RemainingQuantity>0)?.Id;
+            Until(s,()=>Offer()!=null,2400);
+            long before=Cash();
+            Do(s,new(ActionKind.SellAvailableToCapital,OfferId:Offer()!.Value,ItemId:last.OutputItem,Quantity:1));
+            Until(s,()=>Cash()>before);
+        }
+        else
+        {
+            var store=Inventory(s,sale.InputId);
+            placed=Math.Min(last.OutputQuantity,(store.Capacity-store.OccupiedVolume)/d.Items.Single(i=>i.Id==last.OutputItem).UnitVolume);
+            Assert.True(placed>0);
+            Put(s,sale.InputId,last.OutputItem,placed);
+            s.AdvanceTo(s.Engine.Tick+1200);
+        }
+        var paidEvents=s.Engine.EventsSince(0).Where(x=>x.ActorId?.Value==1 &&
+            x.Type==(tender?"CapitalSaleSettled":"ShelfSale") && x.Quantity>0).ToArray();
+        if(tender)Assert.Equal(1,Assert.Single(paidEvents).Quantity);
         var copy=Resume(s);
         Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
         Write("plant-"+mode.Replace(':','-'),new {mode,initial=session.Engine.ComputeStateHash(),start,stagesStart,

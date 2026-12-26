@@ -13,7 +13,7 @@ from worlds import run, prepare, command, sha
 
 ARMS = {'A':'real-v1-15-supply', 'B':'real-v1-16', 'C':'real-v1-16', 'D':'real-v1-16',
         'E':'real-v1-17', 'F':'real-v1-17', 'G':'real-v1-17-p2','H':'real-v1-17-h',
-        'I':'real-v1-17','K':'real-v1-17-p1','L':'real-v1-17-p3'}
+        'I':'real-v1-17','R':'real-v1-17','K':'real-v1-17-p1','L':'real-v1-17-p3'}
 
 def profiles(out,arms):
     if not (out/'profiles').exists():
@@ -41,6 +41,7 @@ def play(pair):
     cfg=run.read(path)
     generation='V10' if arm=='A' else 'V11' if arm in 'BCE' else 'V12'
     cfg['generations']=dict.fromkeys(cfg['generations'],generation)
+    if arm=='R':cfg['commerce']['limitSurplus']=True
     game=folder/'game.json'
     setup=dict(run.read(game),movementSpeedMultiplier=1.2)
     if args.prepared:

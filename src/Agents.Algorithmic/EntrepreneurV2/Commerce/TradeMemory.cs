@@ -95,6 +95,8 @@ internal sealed class TradeMemory
 {
     public const int Limit=32;
     public bool SeparateTrips { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LimitSurplus {get;set;}
     public List<DemandTrace> Goods { get; init; }=[];
     public List<CostForecast> Quotes { get; init; }=[];
     public List<TradeExample> Examples { get; init; }=[];

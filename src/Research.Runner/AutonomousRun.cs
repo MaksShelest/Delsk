@@ -50,7 +50,11 @@ internal static class AutonomousRun
                         n=n with {NegotiationsEnabled=market.Direct,FutureContractsEnabled=market.Preorders};
                 }
                 var controller=new EntrepreneurController(n,generation!,config.MarketStyles?.GetValueOrDefault(n.ActorId),config.Commerce?.Forecast);
-                if (controller.Memory.Trade is {} adaptive) adaptive.SeparateTrips=config.Commerce?.SeparateTrips==true;
+                if (controller.Memory.Trade is {} adaptive)
+                {
+                    adaptive.SeparateTrips=config.Commerce?.SeparateTrips==true;
+                    adaptive.LimitSurplus=generation=="V12" && config.Commerce?.LimitSurplus==true;
+                }
                 return controller;
             }
             var classic = new AlgorithmicController(n, AlgorithmicController.RuntimeSeed(scenario.Seed, n.ActorId),

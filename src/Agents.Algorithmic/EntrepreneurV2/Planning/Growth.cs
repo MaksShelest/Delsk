@@ -268,6 +268,24 @@ internal sealed class GrowthMemory
         }
     }
 
+    // Вариант опыта оборачиваемости. Заказы, оплаченный темп и пробная партия
+    // учитываются раздельно. Снижение порога возобновления предотвращает частые переключения.
+    internal static bool Surplus(Business b, Line l)
+    {
+        if(b.Industry==null || b.Memory.Trade?.LimitSurplus!=true || b.Plan?.Component==l.Product ||
+           b.Preparing(l) || b.O.ProvincialProgram is {Status:"Open"}) return false;
+        long batch=l.Recipe.OutputQuantity;
+        if(l.Held<batch*2) return false;
+        long paid=Ceil(l.Paid*2*b.Living!.StrategyTicks,Math.Max(1,b.Memory.Economy!.Exposure(b.Tick)));
+        long capital=b.Orders(l.Product).Sum(x=>Math.Max(0,x.RemainingQuantity-x.RequestedQuantity));
+        long local=b.O.Retail!.Demand.Where(d=>d.Buyer!=b.Actor && d.Item==l.Product).Sum(d=>d.Funded)
+            +b.O.Retail.InstitutionalOrders.Where(x=>x.Status=="Open" && x.Deadline>b.Tick && x.Item==l.Product).Sum(x=>x.Remaining);
+        long own=b.Lines.Where(x=>x.Workshop.Enabled && x.Recipe.Uses(l.Product)).Sum(x=>
+            x.Recipe.Ingredients.Single(i=>i.ItemId==l.Product).Quantity*3);
+        long target=Math.Max(paid,local+capital)+own;
+        return l.Held>=target+(l.Workshop.Enabled ? 4 : 2)*batch;
+    }
+
     internal static bool Pausing(Business b,Line l) =>
         b.Industry?.Focus is {} p && p.Plant==l.Id &&
         (p.Level>l.Plant.Level || p.Version>Version(b,l) && !l.InProcess);

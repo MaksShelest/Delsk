@@ -1,3 +1,4 @@
+using Agents.Algorithmic;
 using Simulation.Core;
 using Simulation.Hosting;
 using Xunit;
@@ -76,6 +77,25 @@ public sealed class IndustrialProgressionTests
             Assert.Contains(events,x=>x.Type=="IndustryExperienceEarned" && x.ReasonCode=="Paid" &&
                 x.EntityId==events[(int)g.SourceId-1].EntityId && g.Tick==x.Tick);
         Replay(s);
+    }
+
+    [Fact]
+    public void SurplusReviewIsOptionalAndSurvivesControllerRestore()
+    {
+        var s=new GameSession(new(Start(level:1,economy:Profile())));
+        var settings=new ControllerSettings(1,"grain",Difficulty:NpcDifficulty.Medium);
+        var agent=new EntrepreneurController(settings,"V12");
+        var observed=s.Engine.ObserveController(agent.Actor,true);
+        var before=new Business(observed,settings,agent.Memory);
+        var line=Assert.Single(before.Lines) with {Held=1000000};
+        Assert.False(GrowthMemory.Surplus(before,line));
+        agent.Memory.Trade!.LimitSurplus=true;
+        var restored=EntrepreneurController.Restore(agent.Capture());
+        var b=new Business(observed,settings,restored.Memory);
+        Assert.True(GrowthMemory.Surplus(b,line));
+        Assert.False(GrowthMemory.Surplus(b,line with {Held=0}));
+        b.Plan!.Component=line.Product;
+        Assert.False(GrowthMemory.Surplus(b,line));
     }
 
     [Fact]

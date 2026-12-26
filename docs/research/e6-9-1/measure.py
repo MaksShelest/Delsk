@@ -95,7 +95,8 @@ def extra(folder):
     plants=defaultdict(dict)
     acquired=defaultdict(set)
     owners=defaultdict(Counter)
-    deadlines=defaultdict(list)
+    deadlines={}
+    imports=Counter()
     made=defaultdict(list)
     sold=defaultdict(list)
     # Оценка собственной переработки с нижней и верхней границами без предположения FIFO.
@@ -115,7 +116,7 @@ def extra(folder):
         action=c['action']
         modes[c['commandId']]=action['kind']
         if action['kind']=='PublishNeed':
-            deadlines[c['commandId']]=(action.get('needUntilTick',0),action['maximumPriceMinor'])
+            deadlines[c['notBeforeTick'],c['actorId']['value'],action['itemId']]=(action.get('needUntilTick',0),action['maximumPriceMinor'])
     for e in records(run/'events.jsonl'):
         k=e['type']
         if k=='TickCommitted':
@@ -168,16 +169,22 @@ def extra(folder):
             goods[x]['revenueMinor']+=m
             if k in ('CapitalSaleSettled','KitSale'):
                 # Объявленный предел цены не означает наличие денег и свободного транспорта на дату расчёта.
-                if any(u!=a and product==x and expires>t and price*q>m for (u,product),(expires,price) in funded.items()):
-                    goods[x]['exportHigherAskSignal']+=q
+                for (u,product),(expires,price,qty) in funded.items():
+                    if u!=a and product==x and expires>t and price*q>m:
+                        goods[x]['exportHigherAskSignal']+=min(q,qty)
+                        break
         elif k=='DemandFunded':
             goods[x]['fundedNotices']+=1
             # e.amountMinor — размер покрытия. Для сигнала берём только явный срок команды.
-            if e.get('commandId') in deadlines:
-                funded[a,x]=deadlines[e['commandId']]
+            if (t,a,x) in deadlines:
+                expires,price=deadlines[t,a,x]
+                assert price*q==m
+                funded[a,x]=(expires,price,q)
+                goods[x]['matchedNotices']+=1
         elif k in ('DemandExpired','DemandCancelled'):funded.pop((a,x),None)
         elif k=='MaintenanceUsed':goods[x]['maintenance']+=q
         elif k=='ImportPurchased':
+            imports[a,x]+=q
             auto=modes.get(e.get('commandId'))=='SetSupplyPolicy'
             goods[x]['delegatedImport' if auto else 'otherImport']+=q
             goods[x]['delegatedMinor' if auto else 'otherMinor']+=m
@@ -223,6 +230,8 @@ def extra(folder):
             add('assortment',actor=a,item=item,opening=roster[a],units=qty,paidUnits=sum(q for _,q,m in sold[a,item]),
                 revenue=sum(m for _,q,m in sold[a,item])/100,firstBatch=made[a,item][0][0],
                 firstSale=sold[a,item][0][0] if sold[a,item] else None)
+    for a,x in sorted(set(consumed)|{k for k,v in made.items() if v}|set(imports)):
+        add('sourcing',actor=a,item=x,used=consumed[a,x],made=output[a][x],imported=imports[a,x])
     for (a,x),q in consumed.items():
         goods[x]['startedInputs']+=q
         goods[x]['ownUpper']+=min(q,output[a][x])
