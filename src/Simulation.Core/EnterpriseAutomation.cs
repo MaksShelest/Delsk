@@ -202,7 +202,8 @@ public sealed partial class SimulationEngine
         var input=_economy.Inventories[e.Input];
         var output=_economy.Inventories[e.Output];
         // Не складываем прогнозируемый выпуск и запас материалов. Оплачиваем
-        // максимум три комплекта за вычетом уже находящихся в цехе и в пути.
+        // короткую серию за вычетом уже находящихся в цехе и в пути.
+        // До шести быстрых циклов на один рейс, один при затоваривании.
         long target=0;
         foreach (var u in UnitsFor(e.Definition.Id).Where(u=>u.Enabled && u.Recipe.Uses(item)))
         {
@@ -214,7 +215,9 @@ public sealed partial class SimulationEngine
             foreach (var b in _buildings.Values)
                 if (b.Owner==owner.Id && b.Type.Kind==BuildingKind.Shop)
                     unsold+=_economy.Inventories[b.Input].Free(r.OutputItem);
-            target+=Math.Max(0,3-unsold/batch)*r.Ingredients.Single(i=>i.ItemId==item).Quantity;
+            long cycle=EconomyRules.Workshops!.BatchTicks(r,u.Definition.Level,u.Completed);
+            long limit=Math.Clamp(1+Living!.ReviewTicks*2/cycle,2,6);
+            target+=Math.Max(0,limit-unsold/batch)*r.Ingredients.Single(i=>i.ItemId==item).Quantity;
         }
         if (!ProductionUses(e,item) && Parts.Contains(item)) return 1;
         return target-input.Free(item)-IncomingIngredient(e.Input,item);

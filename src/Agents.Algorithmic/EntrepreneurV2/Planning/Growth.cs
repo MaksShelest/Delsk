@@ -20,6 +20,7 @@ internal sealed class GrowthMemory
     public long LastLevel { get; set; }
     public string? Trial { get; set; }
     public long TrialUntil { get; set; }
+    public long Commissioned { get; set; }
 
     internal bool Valid() => Next>=0 && RequestAt>=0 && TrialUntil>=0 &&
         (Focus==null || Focus is {At:>=0,Level:>=1 and <=5,Version:>=1 and <=3,Cost:>=0,Reserve:>=0,
@@ -65,7 +66,7 @@ internal sealed class GrowthMemory
         long publicDemand=Math.Max(open,market.Spot)+market.Business;
         long bids=b.Orders(item).Where(x=>(x.ExpiresAtTick??long.MaxValue)>b.Tick+r.FullStaffTicks)
             .Sum(x=>Math.Max(0,x.RemainingQuantity-x.RequestedQuantity));
-        long repeated=history.Count(x=>x.Bids>0)>=2 ? history.Sum(x=>x.Bids)/history.Length : 0;
+        long repeated=history.Count(x=>x.Bids>0)>=2 ? history.Sum(x=>x.Bids)*4/history.Length : 0;
         long external=Math.Max(bids,repeated)/(1+market.Competitors);
         long demand=Math.Max(paid,Math.Max(publicDemand,city)+external)+own;
         if (paid==0 && city==0 && repeated==0 && own==0)
@@ -102,7 +103,7 @@ internal sealed class GrowthMemory
         long batches=Math.Min(bound,Ceil(Math.Max(0,demand-held),r.OutputQuantity));
         long sold=Math.Min(batches*r.OutputQuantity,Math.Max(0,demand-held));
         long net=quote.Margin*batches-(batches*r.OutputQuantity-sold)*price;
-        long owner=l?.Plant.Delegation!=null ? 0 : Math.Min(1000,haul*batches);
+        long owner=l?.Plant.Delegation!=null ? Math.Min(1000,b.Settings.DecisionIntervalTicks*batches) : Math.Min(1000,haul*batches);
         return new(demand,batches,quote.Margin,net,processing,quote.Cost,owner,processing*batches);
     }
 
@@ -116,6 +117,31 @@ internal sealed class GrowthMemory
         bool changed=levels!=LastLevel;
         LastLevel=levels;
         if(dev.Projects.Length!=0 || port.Projects.Length!=0) return;
+        // Ввод нового корпуса или оснастки не отменяет причину инвестиции.
+        // Подтверждаем, что можно оплатить и сбыть хотя бы пробную партию.
+        if (changed && Focus is {Kind:"Expand" or "Modernize"} built &&
+            b.Lines.FirstOrDefault(x=>x.Id==built.Plant) is {} commissioned &&
+            commissioned.Plant.Level>=built.Level && commissioned.Recipe.Id!=built.Recipe)
+        {
+            var target=b.O.Map.Recipes.First(r=>r.Id==built.Recipe);
+            var view=b.Outlook(built.Item);
+            var visible=view.City+view.Business+view.Spot+
+                b.Orders(built.Item).Sum(o=>Math.Max(0,o.RemainingQuantity-o.RequestedQuantity));
+            var missing=target.Ingredients.Sum(i=>Math.Max(0,i.Quantity-Free(commissioned.Input,i.ItemId))*SupplyPrice(b,i.ItemId));
+            if ((visible>0 || b.Memory.Paid(built.Item,b.Tick).Units>0 ||
+                plan.Observations.Any(w=>w.Item==built.Item && w.Bids+w.PublicNeed>0)) && b.Cash-b.Reserve>=missing)
+            {
+                Commissioned=b.Tick;
+                Focus=built with {At=b.Tick,Kind=built.Version>Version(b,commissioned)?"Modernize":"Product",
+                    Cost=0,Reserve=b.Reserve};
+                Next=b.Tick+rules.StrategyTicks;
+                plan.Note("Commission");
+                return;
+            }
+        }
+        if(Focus is {Kind:"Product"} batch && batch.At==Commissioned &&
+            b.Tick-Commissioned<4*rules.StrategyTicks && b.Memory.Paid(batch.Item,b.Tick).Units==0 &&
+            b.O.Inventories.Sum(i=>Free(i,batch.Item))==0 && b.Cash>b.Reserve) return;
         if(!changed && b.Tick<Next) return;
         Next=b.Tick+rules.StrategyTicks;
         if(Focus is {} current && !changed && b.Tick-current.At<5*rules.StrategyTicks &&
@@ -148,6 +174,7 @@ internal sealed class GrowthMemory
             if(add && own==0 && b.Outlook(r.OutputItem).City==0 &&
                plan.Observations.Count(x=>x.Item==r.OutputItem && (x.PublicNeed>0 || x.Bids>0))<2)
             {plan.Note("SingleBid");return;}
+            if(add && !b.Lines.Any(x=>x.Plant.Delegation!=null && x.Paid>0 && x.Stalled<b.CrisisTicks)) {plan.Note("CoreSupply");return;}
             if(add && b.O.Unemployed<r.MinimumStaff) {plan.Note("Hiring");return;}
             long delay=ready+owner;
             long remaining=Math.Max(0,horizon-delay);
@@ -168,7 +195,7 @@ internal sealed class GrowthMemory
             long score=gain/(1+payback/1000);
             if(kind=="Product")
             {
-                if(l!.Paid>0 && baseline.PeriodNet>0 && target.PeriodNet<=baseline.PeriodNet*5/4)
+                if(l!.Paid>0 && baseline.PeriodNet>0 && target.PeriodNet*1000<=baseline.PeriodNet*(target.Active+target.Attended)*5/4)
                 {plan.Note("ContinueCurrent");return;}
                 score=Math.Min(score,Math.Max(1,target.UnitMargin*target.Batches));
             }
@@ -242,7 +269,8 @@ internal sealed class GrowthMemory
     }
 
     internal static bool Pausing(Business b,Line l) =>
-        b.Industry?.Focus is {Kind:"Expand" or "Modernize"} p && p.Plant==l.Id;
+        b.Industry?.Focus is {} p && p.Plant==l.Id &&
+        (p.Level>l.Plant.Level || p.Version>Version(b,l) && !l.InProcess);
 
     internal void Execute(Business b,Options options)
     {
@@ -256,7 +284,7 @@ internal sealed class GrowthMemory
         var here=b.O.Participant.Position;
         bool expand=p.Level>l.Plant.Level;
         bool modern=p.Version>Version(b,l);
-        long value=Math.Max(1,p.Value*1000/p.Horizon);
+        long value=Math.Max(1,Math.Max(p.Increment,p.Value*1000/p.Horizon));
         if(expand || modern)
         {
             var tool=modern?port.Rules.Modernizations.First(m=>m.Version==p.Version):null;
@@ -291,7 +319,8 @@ internal sealed class GrowthMemory
             return;
         }
         if(l.Recipe.Id==r.Id) return;
-        if(l.InProcess || b.Preparing(l) || l.Full || b.Room(l.Output,r.OutputItem)<r.OutputQuantity) return;
+        if(b.Preparing(l) || b.Room(l.Output,r.OutputItem)<r.OutputQuantity) return;
+        if(l.InProcess) return;
         var missing=r.Ingredients.FirstOrDefault(x=>Free(l.Input,x.ItemId)<x.Quantity);
         if(missing!=null)
         {

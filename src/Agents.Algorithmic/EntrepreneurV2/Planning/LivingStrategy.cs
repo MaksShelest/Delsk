@@ -42,7 +42,7 @@ internal static class LivingStrategy
             if (margin<=0 || saleable<=0) continue;
             long budget=rules.DelegatePurchases ? Math.Min(rules.PurchasingMinor,spare/2) : 0;
             long ceiling=l.Recipe.Ingredients.Select(i=>b.Base(i.ItemId)).Append(b.Base("plank")).Max()*2;
-            var policy=new EnterpriseMandate(budget,b.Industry==null ? b.Reserve : Investment.WorkingCapital(b),ceiling,Capital:!mine && rules.DelegatePurchases,
+            var policy=new EnterpriseMandate(budget,b.Reserve,ceiling,Capital:!mine && rules.DelegatePurchases,
                 Fleet:rules.DelegateFleet) {Planned=b.Industry!=null};
             var order=new GameAction(ActionKind.SetSupplyPolicy,Enterprise:l.Plant.Id,Mandate:policy);
             options.Add(l,"Delegate",mine?"MachineStock":"PaidDemand",l.Product,saleable,spare,
