@@ -119,23 +119,7 @@ public sealed partial class SimulationEngine
         var source=VehicleCargo(v).Position;if(!preview)Traffic(v.Id);
         // Геометрия и права за время одного поиска не меняются. Маршрут не выдаёт бронь.
         bool corridorOnly = _corridorCells.Contains(source) && _corridorCells.Contains(target);
-        var restricted = new HashSet<Cell>();
-        if (UsesFreeVehicleControl)
-        {
-            foreach (var plot in _plots.Values)
-                if (plot.Owner is {} owner && owner!=v.Owner.Value && !AuthorizedVehicleStop(v,plot.Definition.Position))
-                    restricted.Add(plot.Definition.Position);
-            foreach (var site in _resources.Values)
-                if (!site.Rules.Public && site.Owner!=v.Owner.Value && !(site.Tenant==v.Owner.Value && Tick<site.LeaseUntil))
-                    restricted.Add(site.Definition.Position);
-            if (!NonBlockingTraffic)
-            {
-                foreach (var item in _dealerStock)
-                    if (EquipmentStockAt(item.Position)) restricted.Add(item.Position);
-                foreach (var other in _vehicles.Values)
-                    if (other.Id!=v.Id && StationaryExtractor(other)) restricted.Add(VehicleCargo(other).Position);
-            }
-        }
+        var restricted=UsesFreeVehicleControl ? RestrictedCells(v) : [];
         var allowed = new Dictionary<Cell,bool>();
         bool Allow(Cell c)
         {

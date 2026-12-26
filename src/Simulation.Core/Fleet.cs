@@ -292,12 +292,14 @@ public sealed partial class SimulationEngine
     private int FreightMoveTicks(LogisticsState l, Cell from, Cell to) => l.Vehicle is null ? Logistics.MoveTicksPerCell : Roads is null?80/FleetSpeed(from,to,l.Vehicle):(80+FleetSpeed(from,to,l.Vehicle)-1)/FleetSpeed(from,to,l.Vehicle);
     private long FreightTravelTicks(LogisticsState l, IEnumerable<Cell> path, ServiceRoutes? verified = null)
     {
-        var cells = path.ToArray();
-        if (UsesAcceleratedMovement && Roads is not null && l.VehicleId != 0 && cells.Length > 1)
+        var cells=path as IReadOnlyList<Cell> ?? path.ToArray();
+        if (UsesAcceleratedMovement && Roads is not null && l.VehicleId != 0 && cells.Count > 1)
             cells = ServicePath(cells[0], cells[^1], l.VehicleId, verified: verified ?? ValidatedRoutes(l.VehicleId));
-        return UsesAcceleratedMovement
-            ? Movement.WholeTicks(cells.Zip(cells.Skip(1)).Sum(p => FreightEdgeUnits(l, p.First, p.Second)))
-            : cells.Zip(cells.Skip(1)).Sum(p => (long)FreightMoveTicks(l, p.First, p.Second));
+        long time=0;
+        for(int i=1;i<cells.Count;i++)
+            time=checked(time+(UsesAcceleratedMovement ? FreightEdgeUnits(l,cells[i-1],cells[i]) :
+                FreightMoveTicks(l,cells[i-1],cells[i])));
+        return UsesAcceleratedMovement ? Movement.WholeTicks(time) : time;
     }
     public FleetState? InspectFleet() => Fleet is null ? null : new(_fleetRandom!.State, _nextVehicleSupply,
         [.. _dealerStock.OrderBy(v => v.Id)], [.. _vehicles.Values.OrderBy(v => v.Id)], [.. _vehicleRequests.OrderBy(r => r.VehicleId).ThenBy(r => r.Actor.Value)],

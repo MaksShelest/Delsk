@@ -14,7 +14,12 @@ internal sealed class GridMap
     private HashSet<Cell> _buildingWalls = [];
     // Набор заменяется целиком, после публикации не мутирует.
     internal object WallIdentity => _buildingWalls;
-    public void SetBuildingWalls(IEnumerable<Cell> walls) => _buildingWalls=walls.ToHashSet();
+    private readonly Dictionary<(Cell,Cell),Cell[]> _paths=[];
+    public void SetBuildingWalls(IEnumerable<Cell> walls)
+    {
+        _buildingWalls=walls.ToHashSet();
+        _paths.Clear();
+    }
     public bool Walkable(Cell c) => c.X >= 0 && c.Z >= 0 && c.X < _width && c.Z < _height && !_blocked.Contains(c) && !_buildingWalls.Contains(c);
     public Dictionary<Cell,int> DistancesFrom(Cell source)
     {
@@ -41,6 +46,10 @@ internal sealed class GridMap
     {
         if (!Walkable(source) || !Walkable(destination) || source != destination && allow is not null && !allow(destination))
             throw new RuleViolation("NoPath");
+        // Только статические пути. Направление важно для канонического порядка.
+        if (allow is null)
+            lock (_paths)
+                if (_paths.TryGetValue((source,destination),out var saved)) return saved.ToArray();
         var previous = new Dictionary<Cell, Cell> { [source] = source };
         var queue = new Queue<Cell>();
         queue.Enqueue(source);
@@ -51,6 +60,14 @@ internal sealed class GridMap
                 var path = new List<Cell> { cell };
                 while (cell != source) { cell = previous[cell]; path.Add(cell); }
                 path.Reverse();
+                if (allow is null && path.Count<=1024)
+                {
+                    lock (_paths)
+                    {
+                        if (_paths.Count>=512) _paths.Clear();
+                        _paths[(source,destination)]=path.ToArray();
+                    }
+                }
                 return path.ToArray();
             }
             foreach (var direction in Directions)

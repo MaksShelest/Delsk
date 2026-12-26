@@ -1,15 +1,26 @@
-using System.Text.Json;
 using Simulation.Core;
 namespace Simulation.Hosting;
 
 internal sealed record LaborHistoryArchive(EmploymentView[][] Groups,int[] References)
 {
+    private sealed class GroupComparer : IEqualityComparer<EmploymentView[]>
+    {
+        public bool Equals(EmploymentView[]? left,EmploymentView[]? right) =>
+            left==right || left!=null && right!=null && left.AsSpan().SequenceEqual(right);
+        public int GetHashCode(EmploymentView[] rows)
+        {
+            var code=new HashCode();
+            foreach(var row in rows) code.Add(row);
+            return code.ToHashCode();
+        }
+    }
+
     internal static LaborHistoryArchive Create(IEnumerable<LaborSample> samples)
     {
-        var groups=new List<EmploymentView[]>();var ids=new List<int>();var index=new Dictionary<string,int>(StringComparer.Ordinal);
+        var groups=new List<EmploymentView[]>();var ids=new List<int>();var index=new Dictionary<EmploymentView[],int>(new GroupComparer());
         foreach(var sample in samples)
         {
-            string key=JsonSerializer.Serialize(sample.EmploymentGroups,SimulationJson.Options);
+            var key=sample.EmploymentGroups;
             if(!index.TryGetValue(key,out int id)){id=groups.Count;groups.Add(sample.EmploymentGroups);index.Add(key,id);}ids.Add(id);
         }
         return new(groups.ToArray(),ids.ToArray());

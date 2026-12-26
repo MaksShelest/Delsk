@@ -175,12 +175,16 @@ public sealed partial class SimulationEngine
             own ? paid : 0,own ? sold.Units : 0,own ? sold.Money : 0,own ? forecast : 0);
     }
 
+    private Need[]? _barrierDemand;
+    private IEnumerable<Need> DemandAtBarrier() => _controllerBatchView==null ? VisibleDemand() :
+        _barrierDemand ??= VisibleDemand().ToArray();
+
     public RetailView? RetailOf(ParticipantId id)
     {
         if (!EconomyRules.FreeTrade || !_actors.ContainsKey(id.Value)) return null;
         return new([.. SortedShelves().Where(s => s.Open || _buildings[s.Shop].Owner == id.Value).Select(s => ListingFor(s,id.Value))],
             [.. _waiting.Values.Where(r => r.Buyer == id.Value)],
-            [.. VisibleDemand().Select(n => n.Buyer == id.Value ? n : n with { Reserve = 0, ReservedUnits=0, Policy=null, FreightMinor=0 })],
+            [.. DemandAtBarrier().Select(n => n.Buyer == id.Value ? n : n with { Reserve = 0, ReservedUnits=0, Policy=null, FreightMinor=0 })],
             [.. _runs.Values.Where(r => r.Owner == id.Value).OrderBy(r => r.Id)],_town==null?default:[..Conditions(id)],SalesRemainder(id),_town==null?default:_town.Consumers!=null?AdvertisedNeeds():[..ResidentOrders(_town)],
             LiveMarket ? PublicCards() : default) { Supply=SupplyProfile, MunicipalOffice=SupplyProfile!=null && Policy is {Contracts:not ContractAccess.Disabled}?TownHall:null, Wholesale=WholesaleFor(id.Value), Kit = KitView(), InstitutionalOrders = _town?.Facts?.Procurement?.Orders ?? default, ConsumerSignals = _consumerSignals, ConsumerOrders = _town?.Consumers?.Active ?? default };
     }

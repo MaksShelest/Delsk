@@ -11,6 +11,7 @@ public sealed partial class SimulationEngine
     private sealed class ServiceRoutes(OwnedVehicle vehicle, object walls, Dictionary<Cell,int> roads, HashSet<Cell> denied)
     {
         public readonly Dictionary<RouteKey, Cell[]> Paths = [];
+        public bool Accessible(Cell cell) => !denied.Contains(cell);
 
         public bool Matches(SimulationEngine engine, OwnedVehicle car, HashSet<Cell> blocked)
         {
@@ -46,23 +47,7 @@ public sealed partial class SimulationEngine
         // конфигурацией конкретного мира. Для изменяемых прав берём фактический
         // результат ControlCellAllowed на всех потенциально ограниченных клетках.
         var car = _vehicles[id];
-        var denied = new HashSet<Cell>();
-        if (UsesFreeVehicleControl)
-        {
-            var body = Body(car);
-            // За время одной проверки препятствия не перемещаются. Собираем их
-            // один раз вместо обхода всего автопарка на каждой клетке с правами.
-            void Check(Cell c) { if (!_map.Walkable(c) || !AccessAllowed(body,c)) denied.Add(c); }
-            foreach (var plot in _plots.Values)
-                if (plot.Owner.HasValue) Check(plot.Definition.Position);
-            foreach (var site in _resources.Values)
-                if (!site.Rules.Public) Check(site.Definition.Position);
-            if (UsesMobileEquipment)
-                foreach (var stock in _dealerStock)
-                    if (Model(stock.ModelId).EquipmentTypeId is not null) denied.Add(stock.Position);
-            foreach (var other in _vehicles.Values)
-                if (other.Id != id && StationaryExtractor(other)) denied.Add(VehicleCargo(other).Position);
-        }
+        var denied=UsesFreeVehicleControl ? RestrictedCells(Body(car)) : [];
         if (_previewRoutes.TryGetValue(id, out var saved) && saved.Matches(this, car, denied)) return saved;
         // При обходе девяти и более машин общий сброс на восьмой машине
         // вынуждал заново искать даже неизменные пути на каждом тике.

@@ -30,6 +30,7 @@ public sealed partial class SimulationEngine
             {
                 if(value==0)return;
                 var key=(vehicle.Owner.Value,recipient);
+                _receivable=null;
                 _roadAccruals[key]=checked(_roadAccruals.GetValueOrDefault(key)+value);
             }
             if(contribution.Builder.Value==0)Add(0,checked(units*10000));
@@ -62,9 +63,42 @@ public sealed partial class SimulationEngine
         return [..allocation.Where(x=>x.Value>0).OrderBy(x=>x.Key)];
     }
     private long BillingAccrued(long actor)=>_roadAccruals.Where(x=>x.Key.Payer==actor).Sum(x=>x.Value)/RoadAccrualScale;
-    private long BillingDebt(long actor)=>checked(_roadInvoices.Values.Where(i=>i.Payer.Value==actor).Sum(i=>i.Remaining)+BillingAccrued(actor));
-    private long BillingReceivable(long actor)=>checked(_roadInvoices.Values.Sum(i=>i.Claims.Where(c=>c.Recipient.Value==actor).Sum(c=>c.PrincipalMinor-c.PaidMinor)+(actor==0?i.PenaltyRemaining:0))+
-        _actors.Keys.Sum(p=>AccruedClaims(p).Where(c=>c.Key==actor).Sum(c=>c.Value)));
+    // Одинаковая дебиторская задолженность использовалась для каждого владельца
+    // отдельно в рейтинге, наблюдениях и в счёте. Пересчёт после каждой проводки.
+    private Dictionary<long,long>? _receivable;
+    private Dictionary<long,List<RoadInvoice>>? _byPayer;
+    private IReadOnlyList<RoadInvoice> InvoicesOf(long payer)
+    {
+        if (_byPayer is null)
+        {
+            _byPayer=[];
+            foreach (var i in _roadInvoices.Values)
+            {
+                if (!_byPayer.TryGetValue(i.Payer.Value,out var list)) _byPayer[i.Payer.Value]=list=[];
+                list.Add(i);
+            }
+        }
+        return _byPayer.TryGetValue(payer,out var invoices)?invoices:[];
+    }
+    private long BillingDebt(long actor)=>checked(InvoicesOf(actor).Sum(i=>i.Remaining)+BillingAccrued(actor));
+    private long BillingReceivable(long actor)
+    {
+        if (_receivable is null)
+        {
+            var sums=new Dictionary<long,long>();
+            void Add(long id,long amount) => sums[id]=checked(sums.GetValueOrDefault(id)+amount);
+            foreach(var invoice in _roadInvoices.Values)
+            {
+                foreach(var c in invoice.Claims) Add(c.Recipient.Value,c.PrincipalMinor-c.PaidMinor);
+                Add(0,invoice.PenaltyRemaining);
+            }
+            if (_roadAccruals.Count>0)
+                foreach(var payer in _actors.Keys)
+                    foreach(var (id,value) in AccruedClaims(payer)) Add(id,value);
+            _receivable=sums;
+        }
+        return _receivable.GetValueOrDefault(actor);
+    }
     // Фактические поступления за товар по всем объектам владельца, без грантов и возврата резервов.
     public long GoodsSalesMinor(ParticipantId participant) =>
         checked((long)_economy.StatementOf(_actors[participant.Value].Account).GoodsSales);
@@ -74,19 +108,35 @@ public sealed partial class SimulationEngine
         if(!_actors.TryGetValue(participant.Value,out var actor)||offset<0||invoiceOffset<0||count is <1 or >100)throw new ArgumentException("Invalid personal account query");
         var account=_economy.Accounts[actor.Account];
         var statement = _economy.StatementOf(actor.Account);
+        var invoices=InvoicesOf(actor.Id);
         int end = Math.Max(0,statement.Rows.Count-offset);
         var operations = Enumerable.Range(0,Math.Min(count,end)).Select(i =>
             AccountOperationOf(actor,statement.Rows[end-i-1],end-i-1)).ToImmutableArray();
         return new(new(new(account.Id),account.Kind,account.Balance,account.Reserved),_roadAutoPay.GetValueOrDefault(actor.Id,true),
-            [.._roadInvoices.Values.Where(i=>i.Payer==participant).Reverse().Skip(invoiceOffset).Take(count)],operations,
+            [..invoices.Reverse().Skip(invoiceOffset).Take(count)],operations,
             BillingAccrued(actor.Id),BillingReceivable(actor.Id),Billing,
-            _roadInvoices.Values.Where(i=>i.Payer==participant).Sum(i=>i.Remaining),_roadInvoices.Values.Count(i=>i.Payer==participant&&!i.Viewed),
-            _roadInvoices.Values.Count(i=>i.Payer==participant),statement.Rows.Count,
+            invoices.Sum(i=>i.Remaining),invoices.Count(i=>!i.Viewed),
+            invoices.Count,statement.Rows.Count,
             checked((long)statement.Incoming),checked((long)statement.Outgoing),
             checked(_marketAllocations.Where(a=>a.Buyer==participant).Sum(a=>_economy.Accounts[a.EscrowAccount.Value].Balance)+
             checked(ServiceEscrow(actor.Id)+_deliveryContracts.Sum(d=>(d.Buyer==participant?_economy.Accounts[d.EscrowAccount.Value].Balance:0)+(d.Supplier==participant?_economy.Accounts[d.BondAccount.Value].Balance:0)))),Tick);
     }
+    // В выписке меняется прежде всего хвост. После появления новых счетов
+    // сверяем заново привязку контрагента. Проводки с прежним номером неизменяемы.
+    private readonly Dictionary<long,(LedgerEntry Entry,AccountOperation Row)?[]> _operationWindow=[];
+    private (int Allocations,int Contracts,int Services,int Invoices) _operationSources;
     private AccountOperation AccountOperationOf(ActorState owner,LedgerEntry entry,long ordinal)
+    {
+        var counts=(_marketAllocations.Count,_deliveryContracts.Count,_serviceOrders.Count,_roadInvoices.Count);
+        if (_operationSources!=counts) { _operationWindow.Clear(); _operationSources=counts; }
+        if (!_operationWindow.TryGetValue(owner.Id,out var cache)) _operationWindow[owner.Id]=cache=new (LedgerEntry,AccountOperation)?[128];
+        int slot=(int)(ordinal%cache.Length);
+        if (cache[slot] is {} saved && saved.Row.Ordinal==ordinal && saved.Entry==entry) return saved.Row;
+        var row=DescribeOperation(owner,entry,ordinal);
+        cache[slot]=(entry,row);
+        return row;
+    }
+    private AccountOperation DescribeOperation(ActorState owner,LedgerEntry entry,long ordinal)
     {
         bool incoming=entry.CreditAccount==owner.Account;long other=incoming?entry.DebitAccount:entry.CreditAccount;
         long? counterparty=_actors.Values.FirstOrDefault(a=>a.Account==other)?.Id;
@@ -111,7 +161,7 @@ public sealed partial class SimulationEngine
         if(!_roadInvoices.TryGetValue(command.Action.OfferId,out var invoice)||invoice.Payer.Value!=actor.Id)throw new RuleViolation("InvoiceUnavailable");
         if(command.Action.Kind==ActionKind.ViewInvoice)
         {
-            _roadInvoices[invoice.Id]=invoice with{Viewed=true};
+            _receivable=null;_byPayer=null;_roadInvoices[invoice.Id]=invoice with{Viewed=true};
             Emit("BillingInvoiceViewed",actor.Id,invoice.Id,command:command.CommandId);return;
         }
         if(invoice.Remaining==0)throw new RuleViolation("InvoicePaid");
@@ -143,7 +193,7 @@ public sealed partial class SimulationEngine
         }
         if(penalty>0)tx.Pay(payer,_treasury,penalty,"RoadPenalty:"+invoice.Id);
         var updated=invoice with{Claims=[..claims],PenaltyPaidMinor=checked(invoice.PenaltyPaidMinor+penalty)};
-        tx.Commit();_roadInvoices[invoice.Id]=updated;
+        tx.Commit();_receivable=null;_byPayer=null;_roadInvoices[invoice.Id]=updated;
         Emit("BillingInvoicePaid",invoice.Payer.Value,invoice.Id,quantity:principal,money:amount);
     }
     private void AdvanceBilling()
@@ -158,7 +208,7 @@ public sealed partial class SimulationEngine
                 long id=_nextId++;var invoice=new RoadInvoice(id,new(actor),Tick,checked(Tick+Billing.GraceTicks),checked(Tick+Billing.GraceTicks+1),
                     [..entries.Select(x=>new InvoiceClaim(new(x.Key),x.Value))]);
                 foreach(var entry in entries)_roadAccruals[(actor,entry.Key)]=checked(_roadAccruals[(actor,entry.Key)]-entry.Value*RoadAccrualScale);
-                _roadInvoices.Add(id,invoice);Emit("BillingInvoiceCreated",actor,id,money:invoice.PrincipalMinor);
+                _receivable=null;_byPayer=null;_roadInvoices.Add(id,invoice);Emit("BillingInvoiceCreated",actor,id,money:invoice.PrincipalMinor);
             }
         }
         // One frozen budget per participant removes same-phase ordering advantage.
@@ -178,7 +228,7 @@ public sealed partial class SimulationEngine
         {
             Int128 numerator=(Int128)invoice.PrincipalRemaining*Billing.PenaltyBasisPoints+invoice.PenaltyRemainder;
             long penalty=checked((long)(numerator/10000));
-            _roadInvoices[invoice.Id]=invoice with{PenaltyMinor=checked(invoice.PenaltyMinor+penalty),PenaltyRemainder=(long)(numerator%10000),NextPenaltyTick=checked(invoice.NextPenaltyTick+Billing.PenaltyPeriod)};
+            _receivable=null;_byPayer=null;_roadInvoices[invoice.Id]=invoice with{PenaltyMinor=checked(invoice.PenaltyMinor+penalty),PenaltyRemainder=(long)(numerator%10000),NextPenaltyTick=checked(invoice.NextPenaltyTick+Billing.PenaltyPeriod)};
             Emit("BillingPenaltyAccrued",invoice.Payer.Value,invoice.Id,money:penalty);
         }
     }

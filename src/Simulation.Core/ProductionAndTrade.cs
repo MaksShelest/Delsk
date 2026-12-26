@@ -282,6 +282,7 @@ public sealed partial class SimulationEngine
 
     private readonly Dictionary<string,CapitalOffer> _budgetOwners = new(StringComparer.Ordinal);
 
+    private readonly Dictionary<string,long> _physicalTotals = new(StringComparer.Ordinal);
     private void ValidateBeforeHistory()
     {
         ValidateProductionContent();InvariantBoundary?.Invoke("ValidateProductionContent");ValidateStorage();InvariantBoundary?.Invoke("ValidateStorage");ValidateDemolition();InvariantBoundary?.Invoke("ValidateDemolition");ValidateWorkshops();InvariantBoundary?.Invoke("ValidateWorkshops");ValidateIndustryDevelopment();InvariantBoundary?.Invoke("ValidateIndustryDevelopment");ValidateDevelopmentBuildings();InvariantBoundary?.Invoke("ValidateDevelopmentBuildings");
@@ -305,10 +306,18 @@ public sealed partial class SimulationEngine
                 throw new InvalidOperationException("I08: completed job still active");
         }
         InvariantBoundary?.Invoke("actors");
+        _physicalTotals.Clear();
+        foreach (var inventory in _economy.Inventories.Values)
+        {
+            foreach (var (item,quantity) in inventory.Stock)
+                _physicalTotals[item]=checked(_physicalTotals.GetValueOrDefault(item)+quantity);
+            foreach (var lot in inventory.Overflow.Values)
+                _physicalTotals[lot.ItemId]=checked(_physicalTotals.GetValueOrDefault(lot.ItemId)+lot.Quantity);
+        }
         foreach (var flow in _flows.Values)
         {
             if (flow.ProvincialSupplied != _provincialTotals.GetValueOrDefault(flow.Id)) throw new InvalidOperationException($"I05: {flow.Id} provincial supply");
-            long physical = _economy.Inventories.Values.Aggregate(0L, (n, inv) => checked(n + inv.Count(flow.Id)+inv.Overflow.Values.Where(l=>l.ItemId==flow.Id).Sum(l=>l.Quantity)));
+            long physical = _physicalTotals.GetValueOrDefault(flow.Id);
             long expected = checked(flow.Initial + ImportQuantity(flow.Id) + flow.ProvincialSupplied + flow.Harvested + flow.Produced + ResearchStockDelta(flow.Id) - flow.RecipeInput - flow.FinalUse - flow.Exported - flow.ConstructionInput-flow.Lost+flow.ConstructionRecovered);
             if (physical != expected || expected < 0) throw new InvalidOperationException($"I05: {flow.Id} not conserved");
         }

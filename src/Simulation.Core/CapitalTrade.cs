@@ -105,34 +105,40 @@ public sealed partial class SimulationEngine
             reason: refill.Shortage ? "ImportShortage" : "");
     }
 
-    private (int Count, ILookup<string, SimulationEvent> Rows)? _importJournal;
+    // Чеки и проведённые команды неизменяемы. Сверяем новые строки по порядку,
+    // остатки — все на каждом шаге. Вне Step (включая загрузку) полный проход.
+    private int _checkedImports;
+    private readonly Dictionary<string,ImportStock> _expectedImports = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _importReceipts = new(StringComparer.Ordinal);
 
     private void ValidateImportHistory(ProductionContentRules rules)
     {
-        var purchases = EventsOfType("ImportPurchased");
-        var shipments = EventsOfType("ImportRestocked");
-        var recalls = EventsOfType("ImportStockRecalled");
-        var municipal=EventsOfType("InstitutionImport");
-        IEnumerable<SimulationEvent> households=[];
-        int count = purchases.Count + shipments.Count + recalls.Count + municipal.Count;
-        if (Living is {SharedMarket:true})
+        if (!_stepping || _checkedImports>_events.Count)
         {
-            var regular=EventsOfType("ConsumerImport");
-            var durable=EventsOfType("DurableImport");
-            count+=regular.Count+durable.Count;
-            households=regular.Concat(durable);
+            _expectedImports.Clear();
+            _importReceipts.Clear();
+            _checkedImports=0;
         }
-        if (!_stepping || _importJournal?.Count != count)
-            _importJournal = (count, purchases.Concat(shipments).Concat(recalls).Concat(municipal).Concat(households)
-                .OrderBy(e => e.Sequence).ToLookup(e => e.ItemId));
-        var imports = _importJournal.Value.Rows;
-        if (imports.Any(group => !_imports.ContainsKey(group.Key))) throw new CheckpointException("UnknownImportReceipt");
-        var receipts = new HashSet<string>(StringComparer.Ordinal);
+        var receipts=_importReceipts;
+        var shared=Living is {SharedMarket:true};
+        Dictionary<string,List<SimulationEvent>>? fresh=null;
+        for(int i=_checkedImports;i<_events.Count;i++)
+        {
+            var e=_events[i];
+            if (e.Type is not ("ImportPurchased" or "ImportRestocked" or "ImportStockRecalled" or "InstitutionImport") &&
+                !(shared && e.Type is "ConsumerImport" or "DurableImport")) continue;
+            if (!_imports.ContainsKey(e.ItemId)) throw new CheckpointException("UnknownImportReceipt");
+            fresh??=new(StringComparer.Ordinal);
+            if(!fresh.TryGetValue(e.ItemId,out var rows)) fresh.Add(e.ItemId,rows=[]);
+            rows.Add(e);
+        }
         foreach (var rule in rules.Imports)
         {
-            long remaining = ImportPackage(rule), next = rule.RefreshTicks;
+            var prior=_expectedImports.GetValueOrDefault(rule.ItemId);
+            long remaining=prior?.Remaining ?? ImportPackage(rule), next=prior?.NextRefreshTick ?? rule.RefreshTicks;
             bool recalled = false;
-            foreach (var e in imports[rule.ItemId])
+            if (fresh!=null && fresh.TryGetValue(rule.ItemId,out var changes))
+            foreach (var e in changes)
             {
                 if (e.Type == "ImportStockRecalled")
                 {
@@ -186,9 +192,12 @@ public sealed partial class SimulationEngine
                     throw new CheckpointException("InvalidImportReceipt");
                 remaining -= e.Quantity;
             }
-            if (recalled || _imports.GetValueOrDefault(rule.ItemId) != new ImportStock(rule.ItemId, remaining, next) || next <= Tick)
+            if (recalled || !_imports.TryGetValue(rule.ItemId,out var actual) ||
+                actual.ItemId!=rule.ItemId || actual.Remaining!=remaining || actual.NextRefreshTick!=next || next<=Tick)
                 throw new CheckpointException("InvalidImportStock");
+            _expectedImports[rule.ItemId]=actual;
         }
+        _checkedImports=_events.Count;
     }
 
     private bool MeetsImportLimit(GameAction action, long price) => Content!.Trade is null ||

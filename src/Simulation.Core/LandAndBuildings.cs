@@ -260,11 +260,23 @@ public sealed partial class SimulationEngine
         Emit("RecipeChanged", actor.Id, e.Definition.Id, reason: recipe.Id, command: c.CommandId);
     }
 
-    private PlotView[] LandViews() => _plots.Values.OrderBy(p => p.Definition.Id).Select(p => new PlotView(
+    private PlotView[] LandViews()
+    {
+        // Один индекс для всего среза. Порядок приоритета совпадает с ExpansionClaim.
+        var claimed=new Dictionary<Cell,long?>();
+        if (Development!=null)
+        {
+            foreach(var b in _developmentBuildings.Values.Where(b=>b.Claimed&&!Demolished(b.Id)).OrderBy(b=>b.Id))
+                foreach(var cell in b.Contour) claimed.TryAdd(cell,b.Id);
+            foreach(var c in _storageConstruction.Values.Where(c=>c.Development!=null).OrderBy(c=>c.Id))
+                foreach(var cell in c.Development!.Contour) claimed.TryAdd(cell,c.BuildingId==0?c.Id:c.BuildingId);
+        }
+        return _plots.Values.OrderBy(p => p.Definition.Id).Select(p => new PlotView(
         new(p.Definition.Id), p.Definition.Position, p.Definition.PriceMinor, p.Definition.IsCorridor,
         p.Owner.HasValue ? new ParticipantId(p.Owner.Value) : null, p.ReservedBy.HasValue ? new ParticipantId(p.ReservedBy.Value) : null,
         p.Until, p.Building.HasValue ? new BuildingId(p.Building.Value) : null,
-        p.Definition.ShopParticipantId.HasValue ? new ParticipantId(p.Definition.ShopParticipantId.Value) : null, p.Definition.IsShopSite,ExpansionClaim(p.Definition.Position)?.Id)).ToArray();
+        p.Definition.ShopParticipantId.HasValue ? new ParticipantId(p.Definition.ShopParticipantId.Value) : null, p.Definition.IsShopSite,claimed.GetValueOrDefault(p.Definition.Position))).ToArray();
+    }
     private BuildingView[] BuildingViews(bool all=false) => _buildings.Values.Where(b=>all||!Demolished(b.Id)).OrderBy(b => b.Id).Select(b => new BuildingView(
         new(b.Id), new(b.Owner), b.Type.Id, b.Type.Kind, b.Level, b.Position, b.Footprint.ToArray(), new(b.Input),
         b.Output.HasValue ? new InventoryId(b.Output.Value) : null)).ToArray();
