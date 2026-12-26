@@ -5,7 +5,7 @@ import os,subprocess,sys
 OUT=Path(sys.argv[1]).resolve()
 OUT.mkdir(exist_ok=True,parents=True)
 DLL=Path('tests/Simulation.Tests/bin/developer/Debug/net10.0/Simulation.Tests.dll').resolve()
-CASES=[f'woodworking:{n}:1:saw_planks' for n in range(1,6)]+[
+CASES=['porter','upgraded','independent','linked','local','manual']+[f'woodworking:{n}:1:saw_planks' for n in range(1,6)]+[
     'woodworking:2:1:assemble_furniture','woodworking:2:1:saw_planks+assemble_furniture',
     'woodworking:3:1:saw_planks+assemble_windows','woodworking:4:2:assemble_furniture_v2',
     'woodworking:5:1:assemble_furniture','woodworking:5:2:assemble_furniture_v2',

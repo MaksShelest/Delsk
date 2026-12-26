@@ -9,7 +9,7 @@ namespace Simulation.Tests;
 
 public sealed class LivingScenarios
 {
-    private static void Measure(string name,GameSession s,long start,params long[] owners)
+    internal static void Measure(string name,GameSession s,long start,params long[] owners)
     {
         var world=s.Engine.Inspect();
         var scenario=s.Engine.Configuration();
@@ -48,10 +48,21 @@ public sealed class LivingScenarios
     [InlineData("upgraded")]
     public void AutonomousCost(string mode) => RunCost(mode);
 
-    internal static void RunCost(string mode)
+    internal static void RunCost(string mode,bool industrial=false)
     {
         bool pair=mode is "independent" or "linked";
-        var d=LivingEconomyTests.City(pair);
+        var d=industrial?Start(level:1,economy:IndustrialProgressionTests.Profile()):LivingEconomyTests.City(pair);
+        if(industrial)
+        {
+            var plot=d.Buildings!.Single(x=>x.Id==102).Position;
+            var lot=d.Layout!.IndustrialLots.Single(x=>x.Cells.Contains(plot));
+            d=d with
+            {
+                Plots=[..d.Plots!.Select(p=>pair && lot.Cells.Contains(p.Position)?p with {OwnerId=1}:p)],
+                Buildings=[..d.Buildings!.Select(b=>pair && b.Id==102?b with {OwnerId=1}:
+                    b.OwnerId==1 && b.TypeId=="shop"?b with {Level=2}:b)]
+            };
+        }
         if(mode=="independent") d=d with {Buildings=[..d.Buildings!.Select(b=>b.Id==102?b with {TypeId="dairy"}:b.OwnerId==1 && b.TypeId=="shop"?b with {Level=2}:b)]};
         if(mode=="upgraded") d=d with {Buildings=[..d.Buildings!.Select(b=>b.Id==101?b with {Level=2}:b)]};
         var s=new GameSession(new(d));
@@ -65,7 +76,7 @@ public sealed class LivingScenarios
             if(mode is not ("manual" or "truck")) Do(s,new(ActionKind.BuyLogistics,Enterprise:new(id)));
             if(mode!="manual")
                 Do(s,new(ActionKind.SetSupplyPolicy,Enterprise:new(id),Mandate:new(100000,10000,3000,StockMode.Extended,
-                    Capital:id==102 || mode!="linked")));
+                    Capital:id==102 || mode!="linked") {Planned=industrial}));
             Do(s,new(ActionKind.SetProductionEnabled,Enterprise:new(id),Enabled:true));
         }
         long start=s.Engine.Tick;
@@ -87,7 +98,7 @@ public sealed class LivingScenarios
             }
         }
         if(s.Engine.Tick<start+3000) s.AdvanceTo(start+3000);
-        Measure(mode,s,start,1);
+        Measure(industrial?"17-"+mode:mode,s,start,1);
         Assert.All(s.Engine.Inspect().Enterprises.Where(e=>e.OwnerId.Value==1),e=>Assert.True(e.CompletedBatches>0));
         Assert.Contains(s.Engine.EventsSince(0),e=>e.Type=="ShelfSale" && e.ActorId?.Value==1);
     }

@@ -77,4 +77,64 @@ public sealed class IndustrialProgressionTests
                 x.EntityId==events[(int)g.SourceId-1].EntityId && g.Tick==x.Tick);
         Replay(s);
     }
+
+    [Fact]
+    public void PracticeStopsEvenWhenUnsoldBatchesContinue()
+    {
+        var s=new GameSession(new(Start(level:1,economy:Profile())));
+        var plant=Line(s);
+        Import(s,plant.InputId,"flour",28);
+        Do(s,new(ActionKind.SetProductionEnabled,Enterprise:plant.Id,Enabled:true));
+        Until(s,()=>Line(s).CompletedBatches>=28,1500);
+        var grants=s.Engine.InspectDevelopment()!.Grants.Where(g=>g.Owner==1 && g.Source=="Production").ToArray();
+        Assert.Equal(28,grants.Length);
+        Assert.Equal(600,grants.Sum(g=>g.Xp));
+        Assert.Equal(0,grants[^1].Xp);
+        Assert.Equal(s.Engine.ComputeStateHash(),Resume(s).Engine.ComputeStateHash());
+    }
+
+    [Fact]
+    public void CollectSpareFromOwnedLineBeforePayingForImports()
+    {
+        var d=Start(level:1,economy:Profile());
+        var home=d.Buildings!.Single(x=>x.Id==102).Position;
+        var lot=d.Layout!.IndustrialLots.Single(x=>x.Cells.Contains(home));
+        d=d with
+        {
+            Plots=[..d.Plots!.Select(p=>lot.Cells.Contains(p.Position)?p with {OwnerId=1}:p)],
+            Buildings=[..d.Buildings!.Select(b=>b.Id==102?b with {OwnerId=1}:b)]
+        };
+        var s=new GameSession(new(d));
+        var target=new EnterpriseId(101);
+        var donor=s.Engine.Inspect().Enterprises.Single(e=>e.Id.Value==102);
+        Import(s,donor.InputId,"flour",10);
+        Do(s,new(ActionKind.BuyLogistics,Enterprise:target));
+        Do(s,new(ActionKind.SetSupplyPolicy,Enterprise:target,Mandate:new(50000,5000,3000,Capital:true){Planned=true}));
+        long start=s.Engine.Tick;
+        Do(s,new(ActionKind.SetProductionEnabled,Enterprise:target,Enabled:true));
+        bool Done()=>s.Engine.Observe(new(1)).OwnEnterprises.Single(e=>e.Id==target).CompletedBatches>0;
+        while(!Done() && s.Engine.Tick<start+900)s.Step();
+        Assert.True(Done());
+        Assert.True(Count(s,donor.InputId,"flour")<10);
+        Assert.DoesNotContain(s.Engine.EventsSince(0),e=>e.Tick>start && e.Type=="ImportPurchased" && e.ItemId=="flour");
+        Assert.Equal(s.Engine.ComputeStateHash(),Resume(s).Engine.ComputeStateHash());
+    }
+
+    [Theory]
+    [InlineData(2,200)]
+    [InlineData(14,300)]
+    public void CompetitionIsExplicitAndKeepsTheOriginalTemplate(int npcs,int population)
+    {
+        var map=OrdinaryNewGameTests.Map(PlayMaps.LongTractV3);
+        var settings=new OrdinaryGameOptions(npcs,Seed:42,SpecializationMode:"economic",ResearchPopulation:population);
+        var d=OrdinaryNewGame.Resolve(map,Profile(),settings,vnextBalance:MapDesignTests.Balance()).Scenario;
+        Assert.Equal(11,map.Layout!.MaxParticipants);
+        Assert.Equal(population,d.Population);
+        Assert.Equal(npcs+1,d.Participants.Select(p=>p.Position).Distinct().Count());
+        Assert.Equal(npcs+1,d.Buildings!.Count(b=>b.TypeId=="shop"));
+        Assert.All(d.Participants,p=>Assert.Equal(30000,p.CashMinor));
+        Assert.Throws<ArgumentException>(()=>(settings with {ResearchPopulation=null}).Validate());
+        Assert.Throws<ArgumentException>(()=>OrdinaryNewGame.Resolve(map,EconomyCatalog.ForNewGame(MobileEquipmentI4Tests.Profile()),
+            settings,vnextBalance:MapDesignTests.Balance()));
+    }
 }

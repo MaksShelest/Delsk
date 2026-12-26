@@ -16,7 +16,7 @@ RULES=hashlib.sha256(b''.join(p.read_bytes() for p in (Path(__file__),DOC/'world
 def close(x,y):
     assert abs(x-y)<0.001,(x,y)
 
-def event_tables(folder,base,tables,diag,summary,*,public_buyers=()):
+def event_tables(folder,base,tables,diag,summary,*,public_buyers=(),participants=10):
     path=folder/'run'
     at=diag['tick']
     commands={r['command']['commandId']:r['command']['action'] for r in records(path/'commands.jsonl')}
@@ -162,7 +162,7 @@ def event_tables(folder,base,tables,diag,summary,*,public_buyers=()):
             trips['distribution']+=installed.get(i,'').startswith('Сбыт ')
             loads[i].clear()
         if code=='TickCommitted' and tick%1000==0:
-            for a in range(1,11):
+            for a in range(1,participants+1):
                 active=[(s,n) for s,n,b in plants.values() if b==a]
                 add('expansion',tick=tick,actor=a,plants=len(active),level=max([n for _,n in active],default=0),
                     sectors=sorted(x[0] for x in active))
@@ -202,7 +202,7 @@ def event_tables(folder,base,tables,diag,summary,*,public_buyers=()):
     idle=sum(reasons.values())
     row.update(paused=pct(reasons['UserPaused'],idle),otherIdle=pct(idle-sum(reasons[k] for k in
         ('Working','UserPaused','NoInputs','NoOutputSpace','NoStaff','BelowMinimumCrew')),idle))
-    row.update(plants=len(plants),plantsPerOwner=len(plants)/10,advancedPlants=sum(n>1 for _,n,_ in plants.values()),
+    row.update(plants=len(plants),plantsPerOwner=len(plants)/participants,advancedPlants=sum(n>1 for _,n,_ in plants.values()),
         deliveredContracts=sum(w['paid']>0 for w in orders.values()),truckContracts=sum(w['transport'] for w in orders.values()),
         wholesaleMinor=sum(w['paid'] for w in orders.values()),repeatSales=sum(w['repeat'] for w in orders.values()),
         output=sum(r['units'] for r in finished.values()),batches=sum(r['batches'] for r in finished.values()),
@@ -276,7 +276,7 @@ def event_tables(folder,base,tables,diag,summary,*,public_buyers=()):
         close((residents+balance['InstitutionPurchase'])/100+current['b2b'],current['internal'])
         close((balance['CapitalSettlement']+balance['KitPayment'])/100,current['exports'])
         close(sum(cashflow[i]['treasuryDelta'] for i in range(index+1))/100+row['initial'],snap['treasury'])
-        for a in range(1,11):
+        for a in range(1,participants+1):
             owned=[w['actors'][str(a)] for w in between]
             elsewhere=Counter()
             for r in owned:elsewhere.update(r['elsewhere'])

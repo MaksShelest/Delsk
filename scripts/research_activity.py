@@ -18,6 +18,11 @@ class Activity:
         self.lines={ident(w['id']):ident(p['id']) for p in state['enterprises'] for w in p.get('workshops',[])}
         self.batches={}
         self.rows=[]
+        self.paid_products=set()
+        self.made_products=set()
+        self.reached=set()
+        self.paid_xp=0
+        self.refitted=set()
         self.first=1
         self.clear()
 
@@ -38,6 +43,10 @@ class Activity:
         entity=e.get('entityId')
         item=e.get('itemId')
         reason=e.get('reasonCode','')
+        if kind=='IndustryExperienceEarned' and reason=='Paid':
+            self.paid_xp+=e['quantity']
+        if kind=='WorkshopModernizationCompleted':
+            self.refitted.add(actor)
         if kind=='BuildingConstructed' and reason in self.types:
             self.plants[entity]=(actor,reason,1)
             self.count['opened']+=1
@@ -52,11 +61,13 @@ class Activity:
             self.batches[entity]=self.lines.get(line,line)
         elif kind=='ProductionCompleted':
             self.output.add(item)
+            self.made_products.add(item)
             p=self.batches.pop(entity,None)
             if p is not None:
                 self.running.add(p)
         elif kind in ('ShelfSale','WholesaleSale','CapitalSaleSettled','KitSale'):
             self.sold.add((actor,item))
+            self.paid_products.add(item)
             if kind in ('ShelfSale','WholesaleSale'):
                 self.local.add(item)
             if kind=='WholesaleSale':
@@ -72,11 +83,14 @@ class Activity:
     def close(self,end):
         owners=Counter(a for a,s,l in self.plants.values())
         levels=Counter(l for a,s,l in self.plants.values())
+        self.reached.update(a for a,s,l in self.plants.values() if l>=3)
         sectors={(a,s) for a,s,l in self.plants.values()}
         cold=sum(not any((a,item) in self.sold for item in self.types[s]) for a,s,l in self.plants.values())
         self.rows.append(dict(start=self.first,end=end,plants=len(self.plants),
             active=len(self.running.intersection(self.plants)),multi=sum(n>=2 for n in owners.values()),
             extra=len(sectors)-len(owners),opened=self.count['opened'],levels=dict(sorted(levels.items())),
+            reached=len(self.reached),refitted=len(self.refitted),xp=self.paid_xp,
+            madeTotal=len(self.made_products),paidTotal=len(self.made_products & self.paid_products),
             upgraded=self.count['upgrades'],modernized=self.count['WorkshopModernizationCompleted'],
             produced=len(self.output),local=len(self.local),links=len(self.pairs),noSale=cold,
             hires=self.count['LogisticsPurchased'],assigned=self.count['VehicleAssigned'],
@@ -103,10 +117,13 @@ def tables(data):
         rows=[[r[k] if k!='levels' else ', '.join(f'{l} × {n}' for l,n in r[k].items()) or '—'
                for k in keys.split()] for r in data['windows']]
         return dict(title=title,note=note,headers=headers.split('|'),rows=rows)
-    return [section('Живая экономика · развитие',
-        'С тика|До|Заводы|С выпуском|Открыто|Уровень × число|Улучшения|Модернизации|Владельцы 2+|Доп. отрасли',
-        'start end plants active opened levels upgraded modernized multi extra',
-        'Окна до 1000 тиков. С выпуском означает хотя бы одну законченную партию за окно в сохранившемся к его концу здании.'),
+    growth=all('madeTotal' in r for r in data['windows'])
+    return [section('Промышленное развитие и ассортимент',
+        'С тика|До|Заводы|С выпуском|Открыто|Уровень × число|Улучшения|Модернизации|Владельцы 2+|Доп. отрасли'+
+        ('|Владельцы III+|С новой оснасткой|Опыт за продажи|Выпущено видов|Из них с продажами' if growth else ''),
+        'start end plants active opened levels upgraded modernized multi extra'+
+        (' reached refitted xp madeTotal paidTotal' if growth else ''),
+        'Окна до 1000 тиков. С выпуском означает хотя бы одну законченную партию за окно в сохранившемся к его концу здании. Последние пять столбцов промышленной прогрессии накапливаются с начала партии.'),
         section('Живая экономика · сбыт и снабжение',
         'До|Выпуск, видов|Местных продаж, видов|Связи|Без продаж*|Новых мест|Назначено машин|Рейсы|Опт|Истекло|Грант, сотых',
         'end produced local links noSale hires assigned trips wholesale expired regionalMinor',

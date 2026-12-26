@@ -38,7 +38,7 @@ def write(path,rows):
 def pct(x,y):
     return round(100*x/y,4) if y else None
 
-def measure(folder,base,tables):
+def measure(folder,base,tables,*,participants=10):
     path=folder/'run'
     key=folder.name
     arm,seed,length,mode,*_=key.split('-')
@@ -47,7 +47,7 @@ def measure(folder,base,tables):
     d=read(path/'economy-diagnostics.json')
     run=read(path/'manifest.json')
     cfg_path=path/'resolved-settings.json'
-    assert s['status']=='succeeded' and cost['exit']==0 and run['participantCount']==10 and run['seed']==int(seed)
+    assert s['status']=='succeeded' and cost['exit']==0 and run['participantCount']==participants and run['seed']==int(seed)
     assert run['cleanComparisonEligible']
     if 'source' in cost:
         origin=folder.parent.parent/'additional'/cost['source']
@@ -119,7 +119,7 @@ def measure(folder,base,tables):
             assert totals[group][k]==sum(totals[p][k] for p in parts)
     for k,v in totals.items():
         add('turnover',channel=k,**v,fixedMinor=fixed[k])
-    roster=dict(enumerate(SECTORS,1)) if arm=='P' else {r['actorId']:r['industryId'] for r in cfg['startingSpecializationRoster']}
+    roster=dict(enumerate(SECTORS,1)) if arm=='P' or read(path/'scenario.json').get('newGame',{}).get('preparedSupply') else {r['actorId']:r['industryId'] for r in cfg['startingSpecializationRoster']}
     automation=defaultdict(Counter)
     for window in d['industrial']['windows']:
         for a,w in window['actors'].items():

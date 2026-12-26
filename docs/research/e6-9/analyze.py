@@ -8,7 +8,7 @@ sys.path.insert(0,str(DOC.parents[2]/'scripts'))
 from research_activity import Activity
 from collect import measure,event_tables,write,read,sha,records,ONCE
 
-def report(root,out,selected=()):
+def report(root,out,selected=(),*,participants=10,population=200):
     out.mkdir(parents=True,exist_ok=True)
     data=defaultdict(list)
     cases=[]
@@ -21,18 +21,18 @@ def report(root,out,selected=()):
             continue
         path=f/'run'
         scenario=read(path/'scenario.json')
-        assert scenario['population']==200 and scenario['id']=='long_tract_v3'
-        assert len(scenario['participants'])==10 and all(a['cashMinor']==30000 for a in scenario['participants'])
+        assert scenario['population']==population and scenario['id']=='long_tract_v3'
+        assert len(scenario['participants'])==participants and all(a['cashMinor']==30000 for a in scenario['participants'])
         assert scenario['economy']['movement']['movementPercent']==120 and not scenario['economy']['workshops'].get('trial')
         base={r['id']:r['basePriceMinor'] for r in scenario['items']}
         tables=defaultdict(list)
-        meta=measure(f,base,tables)
+        meta=measure(f,base,tables,participants=participants)
         meta.update(command=cost['command'],scenario=sha(path/'scenario.json'),cost=cost)
         assert all(w['city']['residents']==w['city']['privateJobs']+w['city']['unemployed']+
             sum(w['city']['data']['jobs']) for w in read(path/'economy-diagnostics.json')['community'])
         row=tables['worlds'][0]
         diag=read(path/'economy-diagnostics.json')
-        event_tables(f,base,tables,diag,row,public_buyers={p['id'] for p in scenario['participants']}
+        event_tables(f,base,tables,diag,row,participants=participants,public_buyers={p['id'] for p in scenario['participants']}
             if scenario['economy']['industry']['supply'].get('living') else ())
         world=read(path/'final-state.json')
         if scenario['economy']['industry']['supply'].get('living'):

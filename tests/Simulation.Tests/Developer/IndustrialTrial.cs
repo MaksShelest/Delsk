@@ -16,6 +16,26 @@ public sealed class IndustrialTrial
     public void PaidUpgradeAndOutput()
     {
         string mode=Environment.GetEnvironmentVariable("DELSK_PROGRESS_CASE")??"woodworking:2:1:assemble_furniture";
+        if(mode is "independent" or "linked" or "porter" or "upgraded" or "manual")
+        {
+            LivingScenarios.RunCost(mode,true);
+            return;
+        }
+        if(mode=="local")
+        {
+            var city=new GameSession(new(Start(level:1,economy:IndustrialProgressionTests.Profile())));
+            Produce(city,2,"grain",8,"mill_flour");
+            Do(city,new(ActionKind.OfferWholesale,Building:new(102),ItemId:"flour",UnitPriceMinor:200,
+                Quantity:8,Wholesale:new(0,1,1000)),2);
+            Do(city,new(ActionKind.BuyLogistics,Enterprise:new(101)));
+            Do(city,new(ActionKind.SetSupplyPolicy,Enterprise:new(101),Mandate:new(100000,10000,3000,Capital:true){Planned=true}));
+            Do(city,new(ActionKind.SetProductionEnabled,Enterprise:new(101),Enabled:true));
+            Until(city,()=>Line(city).CompletedBatches>0);
+            Assert.Contains(city.Engine.Ledger(),x=>x.Reason=="WholesalePayment");
+            Assert.DoesNotContain(city.Engine.EventsSince(0),x=>x.Type=="ImportPurchased" && x.ActorId?.Value==1 && x.ItemId=="flour");
+            LivingScenarios.Measure("17-local",city,0,1,2);
+            return;
+        }
         var args=mode.Split(':');
         string sector=args[0];
         int goal=int.Parse(args[1]), technology=int.Parse(args[2]);
