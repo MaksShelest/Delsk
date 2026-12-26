@@ -217,7 +217,7 @@ public sealed partial class SimulationEngine
             StepPhaseBoundary?.Invoke(7);
             _phase = 8; AdvanceElections();
             StepPhaseBoundary?.Invoke(8);
-            _phase = 9; AdvanceCityStage(); RefreshTimedMoveEstimates(); ValidateInvariants(); Emit("TickCommitted");
+            _phase = 9; CreditIndustrialSales(); AdvanceCityStage(); RefreshTimedMoveEstimates(); ValidateInvariants(); Emit("TickCommitted");
             if (_flowsObserved is not null) EndFlowTick();
             StepPhaseBoundary?.Invoke(9);
         }

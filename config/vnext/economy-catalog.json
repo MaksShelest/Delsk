@@ -1,5 +1,12 @@
 [
   {
+    "id": "real-economy-v1-17", "key": "real-economy-v1-17", "version": "1.17", "choice": 11,
+    "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-17",
+    "name": "Экономика 1.17 · Промышленная прогрессия", "nameEn": "Economy 1.17 · Industrial Progression",
+    "description": "Эксперимент E6.9.1. Опыт за выпуск и продажи, ускорение при расширении и специализация V12.",
+    "descriptionEn": "E6.9.1. Experience from output and sales, faster upgraded plants and V12 specialization."
+  },
+  {
     "id": "real-economy-v1-16", "key": "real-economy-v1-16", "version": "1.16", "choice": 10,
     "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-16",
     "name": "Экономика 1.16 · Живая экономика", "nameEn": "Economy 1.16 · Living economy",

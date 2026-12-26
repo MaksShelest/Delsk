@@ -110,7 +110,7 @@ public sealed record EconomyProfile(int Version, string Id, WorldEconomy World, 
             ?? throw new ArgumentException("Empty economy profile");
         if (profile.VNext is null)
             return json.EndsWith('\n') ? json : json + "\n";
-        if (profile.Id is VNextLabEconomyProfile.CustomId or RealEconomyV115.ProfileId or TradeEconomy.ProfileId or SupplyEconomy.ProfileId or LivingEconomy.ProfileId)
+        if (profile.Id is VNextLabEconomyProfile.CustomId or RealEconomyV115.ProfileId or TradeEconomy.ProfileId or SupplyEconomy.ProfileId or LivingEconomy.ProfileId or IndustrialEconomy.ProfileId)
             profile = VNextLabEconomyProfile.ResolveCustom(profile);
         string hash = VNextBalanceReader.Digest(VNextSupportedProfile.Serialize(profile with { VNext = null }));
         var updated = profile with { VNext = profile.VNext! with { ProjectionPayloadSha256 = hash } };

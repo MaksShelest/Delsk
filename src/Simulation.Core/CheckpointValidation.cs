@@ -84,7 +84,7 @@ public sealed partial class SimulationEngine
             if (e.Batch is { } batch)
             {
                 int full = e.Definition.BuildingTypeId == "" ? e.Recipe.RequiredStaff : e.Group.Capacity;
-                if (batch.RecipeId!=e.Recipe.Id || batch.Inputs.IsDefault || !batch.Inputs.SequenceEqual(e.Recipe.Ingredients) || batch.WorkRequired != checked(ParallelWorkshops ? EconomyRules.Workshops!.BatchTicks(e.Recipe.FullStaffTicks, e.Completed) * 100 : e.Recipe.FullStaffTicks * full) || batch.WorkDone <= 0 ||
+                if (batch.RecipeId!=e.Recipe.Id || batch.Inputs.IsDefault || !batch.Inputs.SequenceEqual(e.Recipe.Ingredients) || batch.WorkRequired != checked(ParallelWorkshops ? EconomyRules.Workshops!.BatchTicks(e.Recipe, e.Definition.Level, e.Completed) * 100 : e.Recipe.FullStaffTicks * full) || batch.WorkDone <= 0 ||
                     batch.EnergyPaid != EnergyAt(e.Recipe, batch.WorkDone, batch.WorkRequired))
                     throw new CheckpointException("InvalidProductionProgress");
             }

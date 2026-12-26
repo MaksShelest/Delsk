@@ -196,7 +196,7 @@ public sealed partial class SimulationEngine
                 reason = reason is null || reason == line.Reason ? line.Reason : "Mixed";
                 var r = line.Recipe;
                 plant.LineTicks++;
-                long duration = EconomyRules.Workshops?.BatchTicks(r.FullStaffTicks, line.Completed) ?? r.FullStaffTicks;
+                long duration = EconomyRules.Workshops?.BatchTicks(r, line.Definition.Level, line.Completed) ?? r.FullStaffTicks;
                 plant.Cycles[r.Id] = duration;
                 plant.PotentialOutput += (decimal)r.OutputQuantity / duration;
                 if (line.Reason != "Working") plant.Stops[line.Reason] = plant.Stops.GetValueOrDefault(line.Reason) + 1;

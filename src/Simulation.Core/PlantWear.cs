@@ -18,7 +18,7 @@ public sealed partial class SimulationEngine
     {
         // Один квант за здание и 199 за каждую фактически работавшую линию.
         // Замедление изношенного станка не уменьшает время его работы.
-        int load=checked(1+199*(row.Points/100));
+        int load=SupplyRules.ServiceLoad(row.Points/100);
         row.Load=load;
         row.Work+=row.Points;
         row.Points=0;

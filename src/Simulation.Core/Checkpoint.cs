@@ -317,6 +317,7 @@ public sealed partial class SimulationEngine
         foreach (string id in s.Pending) _pending.Add(_seenCommands[id]);
         _localPrices.Clear(); _publicSales.Clear(); _saleCursor = _pickupCursor = _deliveryCursor = 0;
         _events.Clear(); ResetEventIndex(); _events.AddRange(s.Events);IndexImports();
+        if(Development?.PracticeLimit>0) VerifyIndustrialSales(true);
         if(s.Flows.Any(f=>f.Imported!=ImportQuantity(f.ItemId)))throw new CheckpointException("InvalidImportFlow");
         RestoreMarket(s.MarketOffers, s.MarketAllocations, s.MarketRandom);
         RestoreDelivery(s.BuyOffers, s.DeliveryContracts, s.CapitalCompensation);

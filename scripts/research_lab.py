@@ -52,7 +52,7 @@ def current_profile(catalog):
     if (len({row['choice'] for row in playable}) != len(playable)
             or any(type(p['choice']) is not int or p['choice'] < 0 or
                    p['status'] not in ('current', 'historical') and
-                   not (p['status']=='research' and p['id']=='real-economy-v1-16') or not p.get('export') for p in playable)):
+                   not (p['status']=='research' and p['id'] in ('real-economy-v1-16','real-economy-v1-17')) or not p.get('export') for p in playable)):
         raise ValueError('Некорректный игровой профиль в каталоге экономики')
     current = [row for row in catalog if row['status'] == 'current']
     if len(current) != 1 or 'choice' not in current[0]:

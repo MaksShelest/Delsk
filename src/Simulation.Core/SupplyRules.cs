@@ -8,6 +8,10 @@ public sealed record SupplyRules(ImmutableArray<BoxSize> Boxes, int ServiceTicks
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     LivingRules? Living=null)
 {
+    // Время ожидания вносит единицу, работа каждой линии добавляет 199.
+    public static int ServiceLoad(int workingLines) => checked(1 + 199 * workingLines);
+    public long ServiceDenominator() => checked(200L * ServiceTicks);
+
     public int PerBox(string item)=>Boxes.FirstOrDefault(b=>b.Item==item)?.Units??0;
     public static long PackedVolume(long units,long unit)=>checked((units*unit*3+4)/5);
     public static int Efficiency(int damage) => damage switch

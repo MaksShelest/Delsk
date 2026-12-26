@@ -99,7 +99,7 @@ public sealed partial class SimulationEngine
     public static int ServiceUnits(int index,int level)=>Math.Max(0,level-index);
     private long Denominator(ServiceRecord r,IndustrialRules p)=>r.Kind switch
     {
-        "plant"=>SupplyProfile is {} rules?200L*rules.ServiceTicks:Scale,"vehicle"=>800L*p.TruckDistance*100,_=>p.MachineTicks*100L
+        "plant"=>SupplyProfile is {} rules?rules.ServiceDenominator():Scale,"vehicle"=>800L*p.TruckDistance*100,_=>p.MachineTicks*100L
     };
     public ConditionView[] Conditions(ParticipantId actor)
     {
