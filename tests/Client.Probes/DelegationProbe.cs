@@ -20,6 +20,8 @@ public partial class DelegationProbe : Control
         try
         {
             var definition=RunArtifacts.LoadScenario(OS.GetCmdlineUserArgs().Single());
+            bool industrial=definition.Economy?.Workshops is {IndustrialPace:>0};
+            string profile=industrial?"1.17":"1.16";
             foreach(string language in new[]{"ru","en"})
             {
                 var menu=new MapSelectionScreen(language,false,_=>definition,
@@ -49,7 +51,7 @@ public partial class DelegationProbe : Control
                 if (policy.ItemCount!=2 || menu.EntrepreneurV12 || menu.EntrepreneurV11 || policy.Selected!=0)
                     throw new InvalidOperationException("Incompatible generation");
                 menu.Free();
-                GD.Print($"DELSK 1.16 · {language} · V11/V12 menu and checkpoint OK");
+                GD.Print($"DELSK {profile} · {language} · V11/V12 menu and checkpoint OK");
                 var session=new GameSession(new(definition));
                 var actor=new ParticipantId(1);
                 var plant=PlayerDesk.Read(session.Engine,actor).Enterprises.First().Id;
@@ -72,17 +74,31 @@ public partial class DelegationProbe : Control
                     return Refresh();
                 }
                 var before=Refresh();
+                if(industrial)
+                {
+                    var growthPanel=new DevelopmentPanel(definition,language,plant.Value,
+                        a=>session.Send(actor,a),a=>session.Engine.AccessFor(actor,a));
+                    AddChild(growthPanel);
+                    growthPanel.ShowData(before,false);
+                    string status=Tree(growthPanel).OfType<Label>().Single(x=>x.Name=="DevelopmentStatus").Text;
+                    if(!status.Contains(" → ") || !status.Contains(language=="ru"?"осталось XP":"XP needed"))
+                        throw new InvalidOperationException("Upgrade preview: "+status);
+                    if(!Tree(panel).OfType<Label>().Any(x=>x.Text.Contains(language=="ru"?"при полном штате":"ticks with full crew")))
+                        throw new InvalidOperationException("Recipe duration");
+                    growthPanel.Free();
+                }
                 var hired=Press("HirePorter");
                 if(hired.Logistics.Length!=before.Logistics.Length+1 || hired.CashMinor>=before.CashMinor)
                     throw new InvalidOperationException("HirePorter");
+                if(industrial)Tree(panel).OfType<CheckButton>().Single(b=>b.Name=="CheckBeforePayment").ButtonPressed=true;
                 var started=Press("ApplyPlan");
                 var work=started.Enterprises.Single(e=>e.Id==plant).Delegation!;
-                if(work.Policy.Paused || !work.Policy.Maintenance || work.Policy.BudgetMinor<=0)
+                if(work.Policy.Planned!=industrial || work.Policy.Paused || !work.Policy.Maintenance || work.Policy.BudgetMinor<=0)
                     throw new InvalidOperationException("ApplyPlan");
                 var paused=Press("StopPlan");
                 if(paused.Enterprises.Single(e=>e.Id==plant).Delegation?.Policy.Paused!=true)
                     throw new InvalidOperationException("StopPlan");
-                GD.Print($"DELSK 1.16 · {language} · {plant.Value} · HirePorter, ApplyPlan, StopPlan OK");
+                GD.Print($"DELSK {profile} · {language} · {plant.Value} · HirePorter, ApplyPlan, StopPlan OK");
                 panel.Free();
             }
             GetTree().Quit();

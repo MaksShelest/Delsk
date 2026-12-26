@@ -72,6 +72,7 @@ public partial class DelegationPanel : VBoxContainer
         Toggle(flags,_own,L("Свои склады и техника","Own stock and equipment"));
         Toggle(flags,_buy,L("Местные покупки","Buy locally"));
         Toggle(flags,_capital,L("Импорт","Imports"));
+        _planned.Name="CheckBeforePayment";
         Toggle(flags,_planned,L("Проверять сбыт, запас и вывоз до оплаты","Check sales, stocks and collection before payment"));
         Toggle(flags,_contracts,L("Опт и договоры","Wholesale and contracts"));
         Toggle(flags,_shop,L("Пополнять лавку","Restock shop"));

@@ -138,8 +138,13 @@ public partial class WorkshopPanel : VBoxContainer
                 foreach(string id in recipes){var r=_scenario.Recipes.Single(r=>r.Id==id);row.Recipes.AddItem(PlayerText.Item(_language,r.OutputItem)+" · "+string.Join(" + ",r.Ingredients.Select(i=>PlayerText.Item(_language,i.ItemId))));row.Recipes.SetItemMetadata(row.Recipes.ItemCount-1,id);if(id==selected)row.Recipes.Select(row.Recipes.ItemCount-1);}
             }
             string chosen=row.Recipes.Selected>=0?row.Recipes.GetItemMetadata(row.Recipes.Selected).AsString():w.RecipeId;
-            row.Preview.ShowRecipe(_scenario.Recipes.Single(r=>r.Id==chosen),_language);
+            var preview=_scenario.Recipes.Single(r=>r.Id==chosen);
+            row.Preview.ShowRecipe(preview,_language);
             row.Details.Text=(w.BatchId>0?L("Партия сохранена. Для смены рецепта завершите её, затем остановите цех между партиями.","A batch is retained. Finish it, then stop between batches to change the recipe."):w.Enabled?L("Остановите цех, чтобы выбрать другой рецепт.","Stop this workshop to choose another recipe."):L("Выберите рецепт и запустите цех. Новые варианты открываются развитием и оснащением.","Choose a recipe, then start. Development and equipment unlock further recipes."))+"\n"+L("Оснащение ","Equipment ")+version+L(" · готовых партий "," · completed batches ")+w.CompletedBatches+L(" · энергия за партию "," · energy per batch ")+PlayerText.Money(_scenario.Economy!.Workshops!.CyclePercent is null ? recipe.FullStaffTicks*_scenario.Economy.Workshops.ServiceMinorPerFullTick : recipe.EnergyPerBatchMinor, _language);
+            if (chosen!=w.RecipeId && view.Economy?.Workshops is {IndustrialPace:>0} clock)
+                row.Details.Text+="\n"+L("Выбранный рецепт · тиков ","Selected recipe · ticks ")+
+                    clock.BatchTicks(preview,building.Level)+L(" · работников "," · workers ")+preview.RequiredStaff+
+                    L(" · энергия "," · energy ")+PlayerText.Money(preview.EnergyPerBatchMinor,_language);
             Action(row.Advanced,"recipe:"+w.Id,L("Выбрать рецепт","Use recipe"),new(ActionKind.SetRecipe,Enterprise:e.Id,WorkshopId:w.Id,RecipeId:chosen),!w.Enabled&&w.BatchId==0&&chosen!=w.RecipeId,row.Details.Text);
             if(view.ProductionContent is {} pc)
             {
