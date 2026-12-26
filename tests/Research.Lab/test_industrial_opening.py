@@ -72,10 +72,18 @@ class IndustrialOpeningTests(unittest.TestCase):
                     expand(plan,root)
                 rules['industry']['supply']['living']=dict(importPercent=100)
                 write(source,baseline)
-                for mode,percent in [('G',45),('F',68),('D',100)]:
+                for mode in ('B','K','C','D','E','F','G','S','R','T','H','N'):
+                    percent={'G':45,'F':68,'S':30}.get(mode,100)
                     a=expand(dict(plan,opening=dict(livingTrial=mode)),root)[2][0]
                     self.assertNotIn('productionTrial',a['ordinary'])
-                    self.assertEqual(percent,a['economy']['world']['rules']['industry']['supply']['living']['importPercent'])
+                    living=a['economy']['world']['rules']['industry']['supply']['living']
+                    self.assertEqual(percent,living['importPercent'])
+                    self.assertEqual(mode!='B',living['delegatePurchases'])
+                    self.assertEqual(mode not in ('B','K'),living['delegateFleet'])
+                    self.assertEqual(mode not in ('B','K','C','N'),living['invest'])
+                    self.assertEqual(mode in ('T','H','N'),living['components'])
+                    self.assertEqual(175 if mode in ('R','H','N') else 0,living['regionalMinor'])
+                    self.assertEqual(mode not in ('B','K','C','D'),living['sharedMarket'])
 
     def test_start_filters_and_frozen_roles_are_independent_of_order(self):
         with tempfile.TemporaryDirectory() as folder:

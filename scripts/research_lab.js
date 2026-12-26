@@ -1656,7 +1656,8 @@ function refreshCity(){
  $('city-fallback').disabled=advisory;
  const selectedActors=new Set($('city-hybrid-actors').value.split(',').filter(Boolean).map(Number));
  if($('city-roster').children.length!==count)syncCityRoster(count,selectedActors);
- generationRoster(count);
+ const selectedGenerations=generationRoster(count);
+ const proposed=$('generation-pair').checked?pairValues():Object.values(selectedGenerations);
  $('start-city').disabled=$('queue-city').disabled=!!invalidStart||catalog.hostStale||citySubmitting||!Number.isSafeInteger(ticks)||ticks<1||ticks>catalog.limits.ordinaryTicks||
   hybrid&&(!$('city-roster').querySelector('input:checked')||!$('city-model').value.trim());
  const measurement=$('city-measurement').value;
@@ -1683,7 +1684,10 @@ function refreshCity(){
  ].map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('');
  $('city-risk').textContent=recording==='detailed'?'Кадр на каждый тик увеличивает объём записи.':
   hybrid?'Время зависит от локальной модели и доступности сервера.':'';
- if(!$('commerce-settings').hidden&&!['10','11','12','13','14','15','15-trade','15-supply','16'].some(n=>cityBase()==='real-economy-v1-'+n)){
+ if(proposed.includes('V11')&&cityBase().startsWith('real-economy-')&&cityBase()!=='real-economy-v1-16'){
+  $('city-risk').textContent='Для V11 выберите экономику 1.16.';
+  $('start-city').disabled=$('queue-city').disabled=true;
+ }else if(!$('commerce-settings').hidden&&!['10','11','12','13','14','15','15-trade','15-supply','16'].some(n=>cityBase()==='real-economy-v1-'+n)){
   $('city-risk').textContent='Для V6–V11 выберите совместимую экономику 1.10–1.16 или смените поколение участников на V1–V5.';
   $('start-city').disabled=$('queue-city').disabled=true;
  }

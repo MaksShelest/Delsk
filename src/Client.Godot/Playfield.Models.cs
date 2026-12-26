@@ -87,12 +87,20 @@ public partial class Playfield
     }
     private void DropModelWait(){_modelWaitPanel?.QueueFree();_modelWaitPanel=null;_modelWaitText=null;_modelRetry=null;}
 
+    internal static EntrepreneurController NewEntrepreneur(ControllerSettings settings,ScenarioDefinition scenario,bool living)
+    {
+        if (!living) return new EntrepreneurController(settings);
+        if (scenario.Economy?.Industry?.Supply?.Living==null || scenario.Economy.CommerceVersion!=1)
+            throw new InvalidOperationException("V11 requires the living economy");
+        return new EntrepreneurController(settings with {NegotiationsEnabled=true,FutureContractsEnabled=true},"V11");
+    }
+
     private GameControllerRuntime? AttachGameControllers(GameSession session, ScenarioDefinition scenario, AutonomousConfiguration config, bool ordinary)
     {
-        if (ordinary && _newEntrepreneur && _newModel == null)
+        if (ordinary && (_newEntrepreneur || _newLiving) && _newModel == null)
         {
-            session.AttachControllers(config.Npcs.Select(n => new EntrepreneurController(n with
-            { HumanActorId=config.HumanActorId, Difficulty=_newDifficulty, PoliticalBudgetMinor=5000 })));
+            session.AttachControllers(config.Npcs.Select(n => NewEntrepreneur(n with
+            { HumanActorId=config.HumanActorId, Difficulty=_newDifficulty, PoliticalBudgetMinor=5000 },scenario,_newLiving)));
             return null;
         }
         var policies = config.Npcs.Select(n => new AlgorithmicController(n with

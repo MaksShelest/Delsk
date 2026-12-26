@@ -11,6 +11,9 @@ from research_lab_launch import prepare
 
 def exercise(page,root):
     expect(page.locator('#city-profile')).to_have_value('real-economy-v1-14')
+    page.select_option('#generation-main','V11')
+    expect(page.locator('#start-city')).to_be_disabled()
+    expect(page.locator('#city-risk')).to_contain_text('1.16')
     page.select_option('#city-profile','real-economy-v1-16')
     page.fill('#city-npcs','9')
     page.select_option('#generation-main','V11')

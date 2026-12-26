@@ -485,7 +485,7 @@ def expand(plan, workspace):
             raise ValueError('Для V9E и V10 выберите 1.15 со снабжением')
         if {'V6','V7','V8','V9','V9E','V10','V11'}.intersection((c.get('generations') or {}).values()):
             if options is None or not custom_city and e.get('id') not in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15','real-economy-v1-15-trade','real-economy-v1-15-supply','real-economy-v1-16'):
-                raise ValueError('Для V6–V10 выберите экономику 1.10–1.15')
+                raise ValueError('Для V6–V11 выберите совместимую экономику 1.10–1.16')
             options['commerceVersion']=1
             c['commerce']=dict(direct=controls.get('direct',True),preorders=controls.get('preorders',True))
             if forecast and {'V9','V9E','V10','V11'}.intersection(c['generations'].values()):
@@ -501,9 +501,13 @@ def expand(plan, workspace):
             if 'livingTrial' in start:
                 trial=start['livingTrial']
                 choices={'B':dict(delegatePurchases=False,delegateFleet=False,invest=False),
+                         'K':dict(delegateFleet=False,invest=False),
                          'C':dict(invest=False),'D':{},'E':dict(sharedMarket=True),
                          'F':dict(sharedMarket=True,importPercent=68),'G':dict(sharedMarket=True,importPercent=45),
                          'S':dict(sharedMarket=True,importPercent=30),
+                         'R':dict(sharedMarket=True,regionalMinor=175),
+                         'T':dict(sharedMarket=True,components=True),
+                         'N':dict(sharedMarket=True,regionalMinor=175,components=True,invest=False),
                          'H':dict(sharedMarket=True,regionalMinor=175,components=True)}
                 if not living or not isinstance(trial,str) or trial not in choices:
                     raise ValueError('Режим Живой экономики требует профиль 1.16')
