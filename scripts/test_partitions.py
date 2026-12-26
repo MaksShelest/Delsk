@@ -4,6 +4,7 @@ Author: Шелестов Максим Евгеньевич.
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+import time
 import xml.etree.ElementTree as ET
 
 INTEGRATION = tuple('Simulation.Tests.' + n for n in ('ControllerTests', 'StorageC1Tests', 'FoodChainTests', 'MapRuntimeTests'))
@@ -59,7 +60,7 @@ ROAD_LOADS = tuple('Simulation.Tests.' + name for name in (
 INDUSTRY = ('Simulation.Tests.Industry17Tests',)
 PRODUCTION_FLOW = ('Simulation.Tests.ProductionFlowTests','Simulation.Tests.FreeTradeTests')
 CITY=tuple('Simulation.Tests.'+name for name in ('CommerceTests','Economy115Tests','ConsumerMarketTests','ResearchModeTests','LivingCityTests','CityMovementTests','IncomeTaxTests','SellerChoiceTests'))
-SUPPLY=tuple('Simulation.Tests.'+name for name in ('SupplyTests','SupplyTransportTests','PlantWearTests','IntegratedSupplyTests','IntegratedKitTests','ProductionPlannerTests','IndustrialBoundaryTests','DelayedManufacturingTests','LivingEconomyTests','LivingScenarios'))
+SUPPLY=tuple('Simulation.Tests.'+name for name in ('SupplyTests','SupplyTransportTests','PlantWearTests','IntegratedSupplyTests','IntegratedKitTests','ProductionPlannerTests','IndustrialBoundaryTests','DelayedManufacturingTests','LivingEconomyTests','LivingScenarios','SlowManufacturingTests','PairedPlantScenarios','IndustrialSalesScenarios','ComponentSalesScenario'))
 PARTITIONS = (Partition('', exclude=SUPPLY + CITY + INDUSTRY + PRODUCTION_FLOW + ROAD_LOADS + I4 + I3 + I2 + I1 + H3 + H2 + UX + NPC + RUNS + SERVICES + BILLING_TIMING + BILLING + BILLING_DISTRIBUTION + ROAD_HISTORY + ROADS + TRAFFIC + ROAD_FREIGHT + INTEGRATION + DEVELOPMENT + PRODUCTION + START + FLEET + FLEET_STOCK + PHYSICAL + MODELS), Partition('-integration', include=INTEGRATION), Partition('-d2', include=DEVELOPMENT), Partition('-d3', include=PRODUCTION), Partition('-d3-start', include=START), Partition('-e1', include=FLEET), Partition('-e1-stock', include=FLEET_STOCK), Partition('-physical', include=PHYSICAL), Partition('-models', include=MODELS), Partition('-e2-history',include=ROAD_HISTORY), Partition('-e2-roads',include=ROADS), Partition('-e2-traffic',include=TRAFFIC), Partition('-e2-freight',include=ROAD_FREIGHT),Partition('-f1-services',include=(SERVICES[0],)),Partition('-f1-rights',include=(SERVICES[1],)),Partition('-f1-competition',include=(SERVICES[2],)),Partition('-e3-accounts',include=BILLING),Partition('-e3-distribution',include=BILLING_DISTRIBUTION),*(Partition('-e3-timing-'+str(n),include=(name,)) for n,name in enumerate(BILLING_TIMING)))
 
 PARTITIONS += (Partition('-city',include=CITY),)
@@ -87,7 +88,17 @@ def selected_partitions(suite='all'):
     if suite not in ('all','previous','roads','billing','services','runs','npc','ux','h2','h3','i1','i2','i3','i4','supply'):raise ValueError('Unknown suite')
     return tuple(p for p in PARTITIONS if suite=='all' or suite=='supply' and p.name.startswith('-supply-') or suite=='i4' and p.name.startswith('-i4-') or suite=='i3' and p.name.startswith('-i3-') or suite=='i2' and p.name.startswith('-i2-') or suite=='i1' and p.name.startswith('-i1-') or suite=='h3' and p.name.startswith('-h3-') or suite=='h2' and p.name.startswith('-h2-') or suite=='ux' and p.name.startswith('-g2-') or suite=='npc' and p.name.startswith('-g1-') or suite=='runs' and p.name.startswith('-f2-') or suite=='services' and p.name.startswith('-f1-') or suite=='roads' and p.name.startswith('-e2-') or suite=='billing' and p.name.startswith('-e3-') or suite=='previous' and not p.name.startswith(('-e2-','-e3-','-f1-','-f2-','-g1-','-g2-','-h2-','-h3-','-i1-','-i2-','-i3-','-i4-','-supply-')))
 
-def run_suite(check, dotnet, assembly, output, prefix='tests', timeout=120, suite='all', *, workers=1):
+def supply_partitions(group):
+    # Все группы состоят из полных классов. Долгие повторы комплекта идут отдельно.
+    parts = selected_partitions('supply')
+    if group not in ('production', 'flow'):
+        raise ValueError('Unknown supply group')
+    production = {'ProductionPlannerTests', 'IndustrialBoundaryTests', 'DelayedManufacturingTests',
+                  'SlowManufacturingTests', 'LivingEconomyTests'}
+    return tuple(p for p in parts if (p.include[0].split('.')[-1] in production) == (group == 'production'))
+
+
+def run_suite(check, dotnet, assembly, output, prefix='tests', timeout=120, suite='all', *, workers=1, supply_group=None):
     """All future classes enter the base partition. Reject skips, failures and overlaps in actual TRX."""
     output = Path(output)
     reports = []
@@ -97,12 +108,17 @@ def run_suite(check, dotnet, assembly, output, prefix='tests', timeout=120, suit
         # New I1 long-road fixtures build121 paid cells in three saved profiles.
         # Existing ordinary120/Developer180 limits remain unchanged.
         limit=max(timeout, {'-i2-5':300,'-i1-5':180,'-i1-6':300,'-i1-7':180,'-i1-8':240,'-i1-9':300}.get(part.name,0))
+        start = time.monotonic()
+        print(f"Starting {prefix}{part.name} (limit {limit}s)", flush=True)
         check(prefix + part.name, limit, [dotnet, str(assembly), '-noColor', '-noLogo', '-parallelMode', 'none', *part.filters(), '-result-trx', str(path)])
+        print(f"Finished {prefix}{part.name} in {time.monotonic()-start:.1f}s", flush=True)
         return part, path
 
     # Параллельны только независимые процессы со своими логами и TRX. Проверяем
     # пропуски и пересечения в исходном порядке по всем результатам вместе.
-    parts = selected_partitions(suite)
+    if supply_group and suite != 'supply':
+        raise ValueError('Supply group requires supply suite')
+    parts = supply_partitions(supply_group) if supply_group else selected_partitions(suite)
     if workers == 1:
         completed = map(execute, parts)
     else:

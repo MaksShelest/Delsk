@@ -46,9 +46,9 @@ public sealed class LivingScenarios
     [InlineData("porter")]
     [InlineData("truck")]
     [InlineData("upgraded")]
-    [InlineData("independent")]
-    [InlineData("linked")]
-    public void AutonomousCost(string mode)
+    public void AutonomousCost(string mode) => RunCost(mode);
+
+    internal static void RunCost(string mode)
     {
         bool pair=mode is "independent" or "linked";
         var d=LivingEconomyTests.City(pair);
@@ -130,11 +130,7 @@ public sealed class LivingScenarios
             }}};
     }
 
-    [Theory]
-    [InlineData("kit")]
-    [InlineData("components")]
-    [InlineData("office")]
-    public void IndustrialSales(string mode)
+    internal static void RunSales(string mode)
     {
         var d=Industrial();
         var s=new GameSession(new(d));
@@ -191,4 +187,26 @@ public sealed class LivingScenarios
             s.Engine.Ledger().Where(p=>p.Reason=="RegionalGrant").Sum(p=>p.AmountMinor));
         Assert.True(world.EmploymentGroups.Sum(g=>g.Headcount)+world.Unemployed<=world.Population);
     }
+}
+
+public sealed class PairedPlantScenarios
+{
+    [Theory]
+    [InlineData("independent")]
+    [InlineData("linked")]
+    public void AutonomousCost(string mode) => LivingScenarios.RunCost(mode);
+}
+
+public sealed class IndustrialSalesScenarios
+{
+    [Theory]
+    [InlineData("kit")]
+    [InlineData("office")]
+    public void IndustrialSales(string mode) => LivingScenarios.RunSales(mode);
+}
+
+public sealed class ComponentSalesScenario
+{
+    [Fact]
+    public void FourSuccessiveSales() => LivingScenarios.RunSales("components");
 }

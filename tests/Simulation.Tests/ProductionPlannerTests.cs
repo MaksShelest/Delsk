@@ -329,9 +329,12 @@ public sealed class IndustrialBoundaryTests
 // Удлинённые производственные циклы используют ту же проверку выпуска и полной оплаты.
 public sealed class DelayedManufacturingTests
 {
-    [Theory]
-    [InlineData(150,8000)]
-    [InlineData(170,7000)]
-    public void TwoAutonomousManufacturers(int duration,int wages) =>
-        ProductionPlannerTests.JointProduction(duration,wages,2);
+    [Fact]
+    public void TwoAutonomousManufacturers() => ProductionPlannerTests.JointProduction(150,8000,2);
+}
+
+public sealed class SlowManufacturingTests
+{
+    [Fact]
+    public void TwoAutonomousManufacturers() => ProductionPlannerTests.JointProduction(170,7000,2);
 }
