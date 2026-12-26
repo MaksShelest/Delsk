@@ -474,8 +474,8 @@ def expand(plan, workspace):
                 raise ValueError('Коэффициент движения для реалистичной экономики от 0,90 до 1,20 с шагом 0,05')
             options['movementSpeedMultiplier']=speed
         controls=plan.get('commerce',{})
-        if not isinstance(controls,dict) or not set(controls)<={'direct','preorders','forecast','limitSurplus','specialize'} or any(
-                type(controls[key])!=bool for key in ('direct','preorders','limitSurplus','specialize') if key in controls):
+        if not isinstance(controls,dict) or not set(controls)<={'direct','preorders','forecast','limitSurplus','specialize','announcedRetail'} or any(
+                type(controls[key])!=bool for key in ('direct','preorders','limitSurplus','specialize','announcedRetail') if key in controls):
             raise ValueError('Проверьте параметры переговоров')
         forecast=controls.get('forecast',{})
         if (not isinstance(forecast,dict) or not set(forecast)<={'horizonPeriods','confidencePercent','capAtBase'} or
@@ -494,8 +494,9 @@ def expand(plan, workspace):
                 raise ValueError('Для V6–V12 выберите совместимую экономику 1.10–1.17')
             options['commerceVersion']=1
             c['commerce']=dict(direct=controls.get('direct',True),preorders=controls.get('preorders',True))
-            if controls.get('specialize') and 'V12' in c['generations'].values():
-                c['commerce']['specialize']=True
+            for key in ('specialize','announcedRetail'):
+                if controls.get(key) and 'V12' in c['generations'].values():
+                    c['commerce'][key]=True
             if controls.get('limitSurplus') and 'V12' in c['generations'].values():
                 c['commerce']['limitSurplus']=True
             if forecast and {'V9','V9E','V10','V11','V12'}.intersection(c['generations'].values()):

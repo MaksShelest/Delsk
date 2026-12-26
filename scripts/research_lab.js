@@ -1905,6 +1905,7 @@ function buildCityPlan(){
  if(Object.keys(styles).length)prepared.marketStyles=styles;
  if(!$('commerce-settings').hidden)prepared.commerce={direct:$('commerce-direct').checked,preorders:$('commerce-preorders').checked};
  if(!$('specialize-setting').hidden&&$('commerce-specialize').checked)prepared.commerce.specialize=true;
+ if(!$('announced-retail-setting').hidden&&$('commerce-announced-retail').checked)prepared.commerce.announcedRetail=true;
  if(!$('surplus-setting').hidden&&$('commerce-surplus').checked)prepared.commerce.limitSurplus=true;
  if(!$('forecast-settings').hidden)prepared.commerce.forecast={
   horizonPeriods:integer($('forecast-horizon').value,1,8,'Горизонт прогноза'),
@@ -2129,6 +2130,7 @@ function setCityForm(plan){
  $('commerce-direct').checked=plan.commerce?.direct??true;
  $('commerce-preorders').checked=plan.commerce?.preorders??true;
  $('commerce-specialize').checked=plan.commerce?.specialize??false;
+ $('commerce-announced-retail').checked=plan.commerce?.announcedRetail??false;
  $('commerce-surplus').checked=plan.commerce?.limitSurplus??false;
  $('forecast-horizon').value=plan.commerce?.forecast?.horizonPeriods??3;
  $('forecast-confidence').value=plan.commerce?.forecast?.confidencePercent??55;

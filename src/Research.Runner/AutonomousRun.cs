@@ -54,6 +54,7 @@ internal static class AutonomousRun
                 {
                     adaptive.SeparateTrips=config.Commerce?.SeparateTrips==true;
                     adaptive.Specialize=generation=="V12" && config.Commerce?.Specialize==true;
+                    adaptive.AnnouncedRetail=generation=="V12" && config.Commerce?.AnnouncedRetail==true;
                     adaptive.LimitSurplus=generation=="V12" && config.Commerce?.LimitSurplus==true;
                 }
                 return controller;

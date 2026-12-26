@@ -98,6 +98,8 @@ internal sealed class TradeMemory
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Specialize {get;set;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AnnouncedRetail {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool LimitSurplus {get;set;}
     public List<DemandTrace> Goods { get; init; }=[];
     public List<CostForecast> Quotes { get; init; }=[];

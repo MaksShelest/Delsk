@@ -117,6 +117,24 @@ public sealed class IndustrialProgressionTests
     }
 
     [Fact]
+    public void SavingsNoticeIsTemporaryCompetesAndDoesNotStackWithExistingOrders()
+    {
+        var policy=Profile().World.Rules.Industry!.City!.Policy!;
+        var item=policy.Durables[0].Item;
+        var offer=new CityOrder(item,4,9100,false);
+        var forecast=new MarketOutlook(0,0,9500,25,1,1,900,0,"Active");
+        Assert.Equal(forecast,OpportunityPolicy.Announced(forecast,policy,1,item,[offer]));
+        long at=policy.DurablePeriod-policy.DurableWait;
+        Assert.Equal(forecast,OpportunityPolicy.Announced(forecast,policy,at,item,[offer with { Municipal=true }]));
+        Assert.Equal(forecast,OpportunityPolicy.Announced(forecast,policy,at,item,[]));
+        var pending=OpportunityPolicy.Announced(forecast,policy,at,item,[offer]);
+        Assert.Equal(2,pending.Volume(at));
+        Assert.Equal(9100,pending.Ceiling);
+        Assert.Equal(1,pending.Target(policy.DurablePeriod-1,10,100,8,1));
+        Assert.Equal(0,pending.Volume(policy.DurablePeriod));
+    }
+
+    [Fact]
     public void SurplusReviewIsOptionalAndSurvivesControllerRestore()
     {
         var s=new GameSession(new(Start(level:1,economy:Profile())));
@@ -127,11 +145,14 @@ public sealed class IndustrialProgressionTests
         var line=Assert.Single(before.Lines) with {Held=1000000};
         Assert.False(GrowthMemory.Surplus(before,line));
         Assert.False(agent.Memory.Trade!.Specialize);
+        Assert.False(agent.Memory.Trade!.AnnouncedRetail);
         agent.Memory.Trade.Specialize=true;
+        agent.Memory.Trade.AnnouncedRetail=true;
         agent.Memory.Trade.LimitSurplus=true;
         var restored=EntrepreneurController.Restore(agent.Capture());
         var b=new Business(observed,settings,restored.Memory);
         Assert.True(restored.Memory.Trade!.Specialize);
+        Assert.True(restored.Memory.Trade!.AnnouncedRetail);
         Assert.True(GrowthMemory.Surplus(b,line));
         Assert.False(GrowthMemory.Surplus(b,line with {Held=0}));
         b.Plan!.Component=line.Product;
