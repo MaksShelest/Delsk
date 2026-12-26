@@ -1,0 +1,102 @@
+using Simulation.Core;
+using Simulation.Developer;
+using Simulation.Hosting;
+using Xunit;
+using static Simulation.Tests.SupplyTests;
+using static Simulation.Tests.StorageC1Tests;
+using static Simulation.Tests.FreeTradeTests;
+
+namespace Simulation.Tests;
+
+// Направленный стенд. Меняем только начальную квалификацию владельца.
+// Уровни, оснастку и компоненты оплачиваем обычными командами из тестовой кассы.
+public sealed class IndustrialTrial
+{
+    [Fact]
+    public void PaidUpgradeAndOutput()
+    {
+        string mode=Environment.GetEnvironmentVariable("DELSK_PROGRESS_CASE")??"woodworking:2:1:assemble_furniture";
+        var args=mode.Split(':');
+        string sector=args[0];
+        int goal=int.Parse(args[1]), technology=int.Parse(args[2]);
+        var profile=IndustrialProgressionTests.Profile(args.Length>4?int.Parse(args[4]):4);
+        var d=Start(sector,1,economy:profile);
+        var session=new GameSession(new(d));
+        using(var setup=new DeveloperTools(session,new(1))) setup.IndustryExperience(new(1),sector,40000);
+        var s=Resume(session);
+        Assert.Equal(session.Engine.ComputeStateHash(),s.Engine.ComputeStateHash());
+        var e=Line(s);
+        var home=Inventory(s,e.InputId).Position;
+        long Cash()=>s.Engine.Observe(new(1)).Account.BalanceMinor;
+        var stages=new List<object>();
+        long start=Cash();
+        var type=d.BuildingTypes!.First(t=>t.Id==sector);
+        foreach(var l in type.Levels.Where(x=>x.Level>1 && x.Level<=goal))
+        {
+            long payment=Cash();
+            foreach(var x in l.Materials) Import(s,e.InputId,x.ItemId,x.Quantity);
+            Move(s,home);
+            long previous=Cash();
+            Do(s,new(ActionKind.UpgradeBuilding,Building:new(e.Id.Value),Quantity:l.Level));
+            Assert.Equal(previous-l.PriceMinor,Cash());
+            Until(s,()=>Line(s).Level==l.Level);
+            stages.Add(new {l.Level,l.Materials,l.PriceMinor,paid=payment-Cash(),s.Engine.Tick});
+        }
+        foreach(var tech in d.Economy!.ProductionContent!.Modernizations.Where(x=>x.Version<=technology))
+        {
+            long payment=Cash();
+            foreach(var x in tech.Materials) Import(s,e.InputId,x.ItemId,x.Quantity);
+            Move(s,home);
+            long previous=Cash();
+            Do(s,new(ActionKind.ModernizeWorkshop,Enterprise:e.Id,Quantity:tech.Version));
+            Assert.Equal(previous-tech.PriceMinor,Cash());
+            Until(s,()=>s.Engine.ProductionContentOf(new(1))!.Projects.Length==0);
+            stages.Add(new {tech.Version,tech.Materials,tech.PriceMinor,paid=payment-Cash(),s.Engine.Tick});
+        }
+        long setupCost=start-Cash();
+        var stagesStart=s.Engine.Tick;
+        foreach(var id in args[3].Split('+'))
+        {
+            var r=d.Recipes.First(x=>x.Id==id);
+            if(Line(s).RecipeId!=id)Do(s,new(ActionKind.SetRecipe,Enterprise:e.Id,RecipeId:id));
+            long before=Cash();
+            long time=s.Engine.Tick;
+            foreach(var x in r.Ingredients)
+            {
+                long own=Math.Min(Count(s,e.OutputId,x.ItemId),x.Quantity);
+                if(own>0)
+                {
+                    Move(s,home);
+                    Do(s,new(ActionKind.Transfer,Source:e.OutputId,Destination:Carrier(s),ItemId:x.ItemId,Quantity:own));
+                    Idle(s);
+                    Put(s,e.InputId,x.ItemId,own);
+                }
+                Import(s,e.InputId,x.ItemId,x.Quantity-own);
+            }
+            long ready=s.Engine.Tick, raw=before-Cash(), completed=Line(s).CompletedBatches;
+            long old=Count(s,e.OutputId,r.OutputItem);
+            Do(s,new(ActionKind.SetProductionEnabled,Enterprise:e.Id,Enabled:true));
+            Until(s,()=>Line(s).CompletedBatches>completed,1200);
+            long finish=s.Engine.Tick;
+            Assert.Equal(old+r.OutputQuantity,Count(s,e.OutputId,r.OutputItem));
+            Do(s,new(ActionKind.SetProductionEnabled,Enterprise:e.Id,Enabled:false));
+            stages.Add(new {id,time,ready,finish,raw,paid=before-Cash(),r.OutputItem,r.OutputQuantity,
+                full=d.Economy.Workshops!.BatchTicks(r,Line(s).Level)});
+        }
+        var last=d.Recipes.First(x=>x.Id==Line(s).RecipeId);
+        long operation=start-setupCost-Cash();
+        var sale=Shop(s);
+        Do(s,new(ActionKind.SetShelf,Building:sale.Id,ItemId:last.OutputItem,Enabled:true,
+            UnitPriceMinor:d.Items.First(x=>x.Id==last.OutputItem).BasePriceMinor));
+        Move(s,home);
+        Do(s,new(ActionKind.Transfer,Source:e.OutputId,Destination:Carrier(s),ItemId:last.OutputItem,Quantity:last.OutputQuantity));
+        Idle(s);
+        Put(s,sale.InputId,last.OutputItem,last.OutputQuantity);
+        s.AdvanceTo(s.Engine.Tick+1200);
+        var paidEvents=s.Engine.EventsSince(0).Where(x=>x.ActorId?.Value==1 && x.Type=="ShelfSale").ToArray();
+        var copy=Resume(s);
+        Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
+        Write("plant-"+mode.Replace(':','-'),new {mode,initial=session.Engine.ComputeStateHash(),start,stagesStart,
+            setupCost,operation,stages,paidEvents,end=Cash(),s.Engine.Tick,hash=s.Engine.ComputeStateHash(),commands=s.CommandTape});
+    }
+}

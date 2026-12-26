@@ -171,6 +171,9 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
                 p=p with {Details=p.Details with {Review="Investment "+System.Text.Json.JsonSerializer.Serialize(evaluation,SimulationJson.Options)}};
             if (b.Memory.Economy?.Stats.Last is {} comparison && comparison.Tick==b.Tick)
                 p=p with { Details=p.Details with {Review="E631 "+System.Text.Json.JsonSerializer.Serialize(comparison,SimulationJson.Options)} };
+            if (b.Industry?.Focus is {} growth && (p.Goal is "NewIndustry" or "ExpandEnterprise" or "ModernizeWorkshop"
+                or "PrepareGrowth" || p.Details.Constraint is "FundedTrial" or "TrialMaterial" or "Trial" or "ExpansionMaterials"))
+                p=p with {Details=p.Details with {Review="V12 "+System.Text.Json.JsonSerializer.Serialize(growth,SimulationJson.Options)}};
             trace?.Invoke(new(b.Tick,b.Actor,"Chosen",p.Goal,p.Details.Constraint,ranked[0].Score,p.Steps.Length,p.Details.Plant));
             b.Memory.Enterprise?.Record(b,p,choices.Count,exclusions);
             return (p with { Details=p.Details with { Options=choices.Count,Excluded=[..exclusions] } },scores);

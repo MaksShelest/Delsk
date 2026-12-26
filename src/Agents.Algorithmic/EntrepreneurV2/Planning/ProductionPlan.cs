@@ -15,6 +15,8 @@ internal sealed record LotReview(long Tick,long Contract,string Item,long Need,l
 // витрине и независимые волны публичного спроса, а не сумму снимков одной заявки.
 internal sealed class ProductionMemory
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public GrowthMemory? Industry {get;set;}
     public List<ObservationWindow> Observations { get; init; }=[];
     public List<LineSample> Activity { get; init; }=[];
     public List<LotReview> Lots { get; init; }=[];
@@ -29,7 +31,7 @@ internal sealed class ProductionMemory
     public string? Component { get; set; }
     public long KitUnits { get; set; }
 
-    internal bool Valid() => Observations.Count<=192 && Activity.Count<=64 && Lots.Count<=32 &&
+    internal bool Valid() => Industry?.Valid()!=false && Observations.Count<=192 && Activity.Count<=64 && Lots.Count<=32 &&
         Decisions.Count<=64 && Decisions.All(x=>x.Key.Length<=50 && x.Value>=0) &&
         Observations.All(x=>x.Samples>=x.Short && x.Short>=0 && x.Period>=0 && x.PublicNeed>=0 && x.Components>=0 && x.Bids>=0) &&
         Activity.All(x=>x.Count>=0 && x.At>=0 && x.Elapsed>=0) && KitUnits>=0 && CarrierReview>=0 && ReviewAt>=0;

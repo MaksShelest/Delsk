@@ -100,6 +100,12 @@ internal static class Strategy
             }
             else Evaluate(b,l);
         }
+        if (b.Industry is {} growth)
+        {
+            // Отдельно оцениваем открытие ассортимента и дублирование линии.
+            m.Proposals.RemoveAll(p=>p.Goal=="ExpandEnterprise");
+            growth.Review(b);
+        }
         if (m.Proposals.Count>0 && m.Strategy=="Operate") m.Strategy="Invest";
     }
 

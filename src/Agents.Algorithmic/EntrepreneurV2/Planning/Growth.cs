@@ -1,0 +1,307 @@
+using Simulation.Core;
+using static Agents.Algorithmic.Business;
+using static Agents.Algorithmic.Execution;
+using static Agents.Algorithmic.Flow;
+
+namespace Agents.Algorithmic;
+
+// Кассовый прирост к продолжению прежнего дела, отдельно от стоимости запуска.
+// Все оценки в сотых монеты, время в тиках. Состояние входит в checkpoint V12.
+internal sealed record BusinessCase(long At, long Plant, string Sector, string Kind, string Recipe, string Item,
+    int Level, int Version, long Cost, long Reserve, long Owner, long Ready, long Demand, long Batches,
+    long Baseline, long Increment, long Horizon, long Payback, long Value, long StartedWith);
+
+internal sealed class GrowthMemory
+{
+    public BusinessCase? Focus { get; set; }
+    public long Next { get; set; }
+    public long RequestAt { get; set; }
+    public long LastLevel { get; set; }
+    public string? Trial { get; set; }
+    public long TrialUntil { get; set; }
+
+    internal bool Valid() => Next>=0 && RequestAt>=0 && TrialUntil>=0 &&
+        (Focus==null || Focus is {At:>=0,Level:>=1 and <=5,Version:>=1 and <=3,Cost:>=0,Reserve:>=0,
+            Increment:>0,Value:>0,Horizon:>0,Recipe.Length:>0,Item.Length:>0,Sector.Length:>0});
+
+    internal static RecipeDefinition AtLevel(Business b,RecipeDefinition r,int level) =>
+        b.O.Economics?.Workshops is {IndustrialPace:>0} w ? r with {FullStaffTicks=w.BatchTicks(r,level)} : r;
+
+    private static int Version(Business b,Line l) =>
+        b.O.ProductionContent!.Technologies.FirstOrDefault(x=>x.Workshop==l.Workshop.Id)?.Version??1;
+
+    private static long Import(Business b,string item) =>
+        b.O.ProductionContent!.Rules.Imports.FirstOrDefault(x=>x.ItemId==item)?.UnitPriceMinor??b.Base(item);
+
+    private static long SupplyPrice(Business b,string item)
+    {
+        long offer=Import(b,item);
+        if(b.O.Equipment.Any(m=>m.Deployed==true && m.ResourceItem==item) ||
+           b.O.Inventories.Any(i=>Free(i,item)>0) || b.Lines.Any(x=>x.Product==item && x.Workshop.CompletedBatches>0))
+            offer=Math.Min(offer,b.Base(item));
+        foreach(var s in b.O.Retail!.Offers)
+            if(s.Seller!=b.Actor && s.Shelf.Item==item && s.CanOrder>0) offer=Math.Min(offer,s.Shelf.Price);
+        foreach(var w in b.O.Retail.Wholesale)
+            if(w.Order.Seller!=b.Actor && w.Order.Item==item && w.Available>0) offer=Math.Min(offer,w.Order.Price);
+        return offer;
+    }
+
+    private readonly record struct Stream(long Demand,long Batches,long UnitMargin,long PeriodNet,long Work,
+        long Capital,long Attended,long Active);
+
+    // Один период прогноза. У открытой заявки один остаток. Повторяемость
+    // поставок следует из личных продаж и наблюдаемых волн, а не времени в игре.
+    private static Stream Estimate(Business b, Line? l, RecipeDefinition r, ControllerBuildingLevel level, long own)
+    {
+        var item=r.OutputItem;
+        var market=b.Outlook(item);
+        long exposure=Math.Max(1,b.Memory.Economy!.Exposure(b.Tick));
+        long paid=b.Memory.Paid(item,b.Tick).Units*1000/exposure;
+        long windows=Math.Max(1,b.Forecast!.Interval*b.Forecast.Settings.HorizonPeriods);
+        long city=Ceil(market.City*market.Confidence*1000,100*windows);
+        var history=b.Plan!.Observations.Where(x=>x.Item==item).ToArray();
+        long open=history.Select(x=>x.PublicNeed).DefaultIfEmpty().Max();
+        long publicDemand=Math.Max(open,market.Spot)+market.Business;
+        long bids=b.Orders(item).Where(x=>(x.ExpiresAtTick??long.MaxValue)>b.Tick+r.FullStaffTicks)
+            .Sum(x=>Math.Max(0,x.RemainingQuantity-x.RequestedQuantity));
+        long repeated=history.Count(x=>x.Bids>0)>=2 ? history.Sum(x=>x.Bids)*2/3 : 0;
+        long external=Math.Max(bids,repeated)/(1+market.Competitors);
+        long demand=Math.Max(paid,Math.Max(publicDemand,city)+external)+own;
+        if(demand<=0) return default;
+        long held=b.O.Inventories.Sum(i=>Free(i,item));
+        long price=market.Ceiling>0?Math.Min(market.Ceiling,b.Base(item)*115/100):b.Base(item);
+        if(city+publicDemand==0 && external>0)
+            price=Math.Min(price,b.Orders(item).Select(x=>x.UnitPriceMinor).DefaultIfEmpty(b.Base(item)).Max());
+        if(own>0) price=Math.Min(price,Import(b,item));
+        long cost=r.Ingredients.Sum(i=>i.Quantity*SupplyPrice(b,i.ItemId));
+        long volume=r.OutputQuantity*b.Volume(item)+r.Ingredients.Sum(i=>i.Quantity*b.Volume(i.ItemId));
+        var home=l?.Input.Position??b.Lines[0].Input.Position;
+        long leg=b.Travel(home,b.O.ProductionContent!.Terminal);
+        if(leg>=1000000) return default;
+        long space=b.O.LogisticsRules.CargoCapacity;
+        long haul=2*(Ceil(volume*leg,space)+Handling(b,volume));
+        long labor=Economics.TransportPay(b,b.O.LogisticsRules.WageMinor,1,haul);
+        var quote=Economics.Quote(b,r,l?.Group?.WageMinor??level.WageMinor,level.Level,price*r.OutputQuantity,cost,labor,0);
+        long hands=(l?.Workshop.Staff??0)+b.O.Unemployed;
+        int workers=(int)Math.Min(r.RequiredStaff,Math.Max(r.MinimumStaff,hands));
+        long productivity=b.O.Economics!.Workshops!.Productivity(workers,r);
+        long processing=Ceil(r.FullStaffTicks*100,Math.Max(1,productivity));
+        long ports=l==null?1:Math.Max(1,b.O.OwnLogistics.Count(x=>x.EnterpriseId==l.Plant.Id && x.GroupId.Value>0));
+        long bound=Math.Min(1000/processing,1000*ports/Math.Max(1,haul));
+        var sample=b.Plan.Activity.FirstOrDefault(x=>x.Id==l?.Workshop.Id);
+        if(sample is {Elapsed:>0} && l?.Product==item)
+        {
+            long achieved=sample.Recent*1000/sample.Elapsed;
+            long scale=Math.Max(1,l.Recipe.FullStaffTicks);
+            bound=Math.Min(bound,Math.Max(1,(achieved+1)*scale/processing+1));
+        }
+        // Первый образец до появления собственной статистики ограничен поставкой и спросом.
+        long batches=Math.Min(bound,Ceil(Math.Max(0,demand-held),r.OutputQuantity));
+        long sold=Math.Min(batches*r.OutputQuantity,demand);
+        long net=quote.Margin*batches-(batches*r.OutputQuantity-sold)*price;
+        long owner=l?.Plant.Delegation!=null ? 0 : Math.Min(1000,haul*batches);
+        return new(demand,batches,quote.Margin,net,processing,quote.Cost,owner,processing*batches);
+    }
+
+    internal void Review(Business b)
+    {
+        if(b.Living is not {Invest:true} rules || b.O.Development is not {} dev ||
+            b.O.ProductionContent is not {} port || b.O.Economics?.IndustrialParcels is not {} parcels ||
+            b.Lines.Length==0 || b.O.ProvincialProgram is {Status:"Open"}) return;
+        var plan=b.Plan!;
+        long levels=b.Lines.Sum(l=>l.Plant.Level+Version(b,l));
+        bool changed=levels!=LastLevel;
+        LastLevel=levels;
+        if(dev.Projects.Length!=0 || port.Projects.Length!=0) return;
+        if(!changed && b.Tick<Next) return;
+        Next=b.Tick+rules.StrategyTicks;
+        if(Focus is {} current && !changed && b.Tick-current.At<5*rules.StrategyTicks &&
+           (current.Cost>0 || current.Kind=="Product" && b.Tick-current.At<2*rules.StrategyTicks)) return;
+        if(Focus is {Kind:"Product"} prior && b.Memory.Paid(prior.Item,b.Tick).Units==0)
+        { Trial=prior.Item; TrialUntil=b.Tick+rules.StrategyTicks*3; }
+        Focus=null;
+        if(plan.Sector!=null && b.O.Buildings.All(x=>x.TypeId!=plan.Sector) && b.Tick<plan.InvestAt+rules.StrategyTicks*4) return;
+        plan.Sector=null;
+        long working=Investment.WorkingCapital(b);
+        long horizon=b.O.Economics.EnterpriseSupply?.InvestmentHorizonTicks??24000;
+        long funds=b.Cash-working;
+        if(funds<=0) {plan.Note("CapitalReserve");return;}
+        long Materials(IEnumerable<MaterialCost> parts)=>parts.Sum(m=>m.Quantity*SupplyPrice(b,m.ItemId));
+        long best=0;
+        long total=0;
+        var catalog=b.O.Map.Recipes.ToDictionary(r=>r.Id);
+        var links=port.Rules.Versions.ToDictionary(x=>x.RecipeId);
+
+        void Compare(Line? l,ControllerBuildingType type,ControllerBuildingLevel level,int version,string kind,
+            RecipeDefinition r,long capital,long ready,long owner,Stream baseline,long own=0)
+        {
+            bool add=l==null;
+            var target=Estimate(b,l,r,level,own);
+            if(target.Demand==0 || target.Batches==0) {plan.Note("UnconfirmedDemand");return;}
+            if(target.UnitMargin<=0) {plan.Note("NegativeMargin");return;}
+            if(funds<capital+target.Capital) {plan.Note("WorkingCapital");return;}
+            if(add && b.O.Unemployed<r.MinimumStaff) {plan.Note("Hiring");return;}
+            long delay=ready+owner;
+            long remaining=Math.Max(0,horizon-delay);
+            bool same=l?.Product==r.OutputItem;
+            // При смене ассортимента часть окна остаётся у старой линии. При
+            // открытии ещё одной площадки меняется и доход основного предприятия.
+            long displaced=same?baseline.PeriodNet:baseline.PeriodNet*Math.Min(1000,target.Active+target.Attended)/1000;
+            if(add) displaced=total*Math.Min(1000,target.Attended+100*b.Lines.Length)/1000;
+            long increment=target.PeriodNet-displaced;
+            if(increment<=0) {plan.Note("ContinueCurrent");return;}
+            int uncertainty=add ? 40 : b.Memory.Paid(r.OutputItem,b.Tick).Units>0 ? 10 : 30;
+            long adjusted=increment*(100-uncertainty)/100;
+            long cost=capital+LocalTrade.TimeCost(owner)+Math.Max(0,baseline.PeriodNet)*ready/1000;
+            long gain=adjusted*remaining/1000-cost;
+            if(adjusted<=0 || gain<=0) {plan.Note("Payback");return;}
+            long payback=delay+Ceil(cost*1000,adjusted);
+            // Устойчивое продолжение старого выпуска служит нулевой альтернативой.
+            long score=gain/(1+payback/1000);
+            if(kind=="Product") score=Math.Min(score,Math.Max(1,target.UnitMargin*target.Batches));
+            if(score<=best) return;
+            best=score;
+            Focus=new(b.Tick,l?.Id??0,type.Id,kind,r.Id,r.OutputItem,level.Level,version,capital,
+                working+target.Capital,owner,delay,target.Demand,target.Batches,add?total:baseline.PeriodNet,
+                increment,horizon,payback,gain,b.Cash);
+        }
+
+        foreach(var l in b.Lines.DistinctBy(x=>x.Id))
+        {
+            var building=b.O.Buildings.Single(x=>x.Id.Value==l.Id);
+            var type=b.O.BuildingTypes.Single(x=>x.Id==building.TypeId);
+            var active=type.Levels[building.Level-1];
+            var baseline=Estimate(b,l,l.Recipe,active,0);
+            total+=Math.Max(0,baseline.PeriodNet);
+            long xp=dev.Experience.First(x=>x.Industry==type.Id).Total;
+            int installed=Version(b,l);
+            foreach(var level in type.Levels.Where(x=>x.Level>=active.Level && x.Level<=active.Level+1))
+            {
+                bool expand=level.Level>active.Level;
+                if(expand && !dev.Rules.CanConstructLevel(type.Id,level.Level,xp)) {plan.Note("Experience");continue;}
+                foreach(string id in level.UnlockedRecipes)
+                {
+                    var v=links[id];
+                    bool upgrade=v.Version>installed;
+                    if(v.TechnologyLevel>DevelopmentRules.Technology(xp) || v.Version>installed+1) continue;
+                    if(!expand && !upgrade && id==l.Recipe.Id) continue;
+                    var r=AtLevel(b,catalog[id],level.Level);
+                    if(!expand && !upgrade && Trial==r.OutputItem && TrialUntil>b.Tick)continue;
+                    var tool=upgrade?port.Rules.Modernizations.First(x=>x.Version==v.Version):null;
+                    long capital=(expand ? level.PriceMinor+Materials(level.Materials) : 0)+
+                        (tool==null ? 0 : tool.PriceMinor+Materials(tool.Materials));
+                    long ready=(expand ? level.ConstructionTicks:0)+(tool?.Ticks??0);
+                    long owner=capital==0?b.Settings.DecisionIntervalTicks:
+                        2*b.Travel(l.Input.Position,port.Terminal)*(expand ? level.Materials.Length:tool!.Materials.Length);
+                    Compare(l,type,level,v.Version,expand?"Expand":upgrade?"Modernize":"Product",r,
+                        capital,ready,owner,baseline);
+                }
+            }
+        }
+        if(b.Settings.ExpansionWeight>0 && b.Lines.Any(l=>l.Paid>0 && l.Plant.Delegation!=null))
+        foreach(var type in b.O.BuildingTypes.Where(t=>t.Kind==BuildingKind.Production))
+        {
+            var level=type.Levels[0];
+            long capital=level.PriceMinor+parcels.ParcelCost()+Materials(level.Materials)+b.O.LogisticsRules.PurchasePriceMinor;
+            if(capital>=funds) continue;
+            foreach(string id in level.UnlockedRecipes.Where(id=>links[id].TechnologyLevel==1))
+            {
+                var r=catalog[id];
+                bool upstream=b.Lines.Any(l=>l.Recipe.Uses(r.OutputItem));
+                bool linked=upstream || b.Lines.Any(l=>r.Uses(l.Product));
+                if(!linked && b.O.Buildings.Any(x=>x.TypeId==type.Id)) continue;
+                long own=b.Lines.Sum(l=>l.Recipe.Ingredients.Where(i=>i.ItemId==r.OutputItem)
+                    .Sum(i=>i.Quantity*l.Paid/l.Recipe.OutputQuantity));
+                Compare(null,type,level,1,linked?"Vertical":"Diversify",r,capital,level.ConstructionTicks,
+                    2*level.Materials.Length*b.Travel(b.Lines[0].Input.Position,port.Terminal),default,own);
+            }
+        }
+        if(Focus is not {} chosen) {plan.Note("Continue");return;}
+        plan.Note("Plan"+chosen.Kind);
+        if(chosen.Plant==0)
+        {
+            plan.Sector=chosen.Sector;
+            plan.FixedCost=chosen.Cost;
+            plan.ProjectValue=chosen.Value;
+            plan.InvestAt=b.Tick+rules.StrategyTicks;
+        }
+    }
+
+    internal static bool Pausing(Business b,Line l) =>
+        b.Industry?.Focus is {Kind:"Expand" or "Modernize"} p && p.Plant==l.Id;
+
+    internal void Execute(Business b,Options options)
+    {
+        if(Focus is not {} p || p.Plant==0 || b.O.Development is not {Projects.Length:0} dev ||
+           b.O.ProductionContent is not {Projects.Length:0} port || b.Plan!.Component!=null) return;
+        var l=b.Lines.FirstOrDefault(x=>x.Id==p.Plant);
+        if(l==null) return;
+        var type=b.O.BuildingTypes.First(t=>t.Id==p.Sector);
+        var level=type.Levels[p.Level-1];
+        var r=b.O.Map.Recipes.First(x=>x.Id==p.Recipe);
+        var here=b.O.Participant.Position;
+        bool expand=p.Level>l.Plant.Level;
+        bool modern=p.Version>Version(b,l);
+        long value=Math.Max(1,p.Value*1000/p.Horizon);
+        if(expand || modern)
+        {
+            var tool=modern?port.Rules.Modernizations.First(m=>m.Version==p.Version):null;
+            long price=expand?level.PriceMinor:tool!.PriceMinor;
+            if(b.Cash<b.Reserve+price) {b.Plan.Note("ReserveAtExecution");return;}
+            IEnumerable<MaterialCost> parts=expand?level.Materials:tool!.Materials;
+            foreach(var x in parts)
+            {
+                long have=Free(l.Input,x.ItemId);
+                if(have>=x.Quantity) continue;
+                Supply.Source(b,options,l,l.Input,x.ItemId,x.Quantity-have,expand?"ExpansionMaterials":"WorkshopMaterials",
+                    value+price,true,have);
+                return;
+            }
+            if(expand && !dev.Preparing.Contains(l.Id) && l.Plant.Workshops.Any(w=>w.Enabled || w.BatchId!=0))
+            {
+                options.Add(l,"PrepareGrowth","FinishBatch",p.Item,1,0,value,0,1,0,
+                    [new(ActionKind.PrepareEnterpriseExpansion,Building:new(l.Id))]);
+                return;
+            }
+            if(l.InProcess || expand && l.Plant.Workshops.Any(w=>w.Enabled || w.BatchId!=0))return;
+            if(!expand && l.Workshop.Enabled)
+            {
+                options.Add(l,"PrepareGrowth","StopToModernize",p.Item,1,0,value,0,1,0,
+                    [new(ActionKind.SetProductionEnabled,Enterprise:l.Plant.Id,WorkshopId:l.Workshop.Id,Enabled:false)]);
+                return;
+            }
+            var action=expand ? new GameAction(ActionKind.UpgradeBuilding,Building:new(l.Id),Quantity:p.Level) :
+                new GameAction(ActionKind.ModernizeWorkshop,Enterprise:l.Plant.Id,WorkshopId:l.Workshop.Id,Quantity:p.Version);
+            options.Add(l,expand?"ExpandEnterprise":"ModernizeWorkshop",p.Kind,p.Item,1,b.Cash,p.Value+price,
+                price,b.Travel(here,l.Input.Position)+1,0,At(here,l.Input.Position,action));
+            return;
+        }
+        if(l.Recipe.Id==r.Id) return;
+        if(l.InProcess || b.Preparing(l) || l.Full || b.Room(l.Output,r.OutputItem)<r.OutputQuantity) return;
+        var missing=r.Ingredients.FirstOrDefault(x=>Free(l.Input,x.ItemId)<x.Quantity);
+        if(missing!=null)
+        {
+            long have=Free(l.Input,missing.ItemId);
+            long count=missing.Quantity-have;
+            long owned=b.O.Inventories.Sum(i=>Free(i,missing.ItemId));
+            var market=b.O.Retail!;
+            long ask=Import(b,missing.ItemId);
+            if(owned==have && b.Tick>=RequestAt && b.Cash-b.Reserve>ask*count &&
+               !market.Demand.Any(x=>x.Buyer==b.Actor && (x.UntilTick>0 || x.Item==missing.ItemId)) &&
+               !market.Offers.Any(x=>x.Shelf.Item==missing.ItemId && x.CanOrder>0))
+            {
+                RequestAt=b.Tick+b.Living!.ReviewTicks*4;
+                options.Add(l,"PublishNeed","FundedTrial",missing.ItemId,count,owned,value,0,1,0,
+                    [new(ActionKind.PublishNeed,ItemId:missing.ItemId,Quantity:owned+count,MaximumPriceMinor:ask,
+                        WageMinor:b.Reserve,NeedUntilTick:b.Tick+b.Living.ReviewTicks*2)]);
+            }
+            Supply.Source(b,options,l,l.Input,missing.ItemId,count,"TrialMaterial",value+count*ask,true,have);
+            return;
+        }
+        List<GameAction> steps=[];
+        if(l.Workshop.Enabled) steps.Add(new(ActionKind.SetProductionEnabled,Enterprise:l.Plant.Id,WorkshopId:l.Workshop.Id,Enabled:false));
+        steps.Add(new(ActionKind.SetRecipe,Enterprise:l.Plant.Id,WorkshopId:l.Workshop.Id,RecipeId:r.Id));
+        steps.Add(new(ActionKind.SetProductionEnabled,Enterprise:l.Plant.Id,WorkshopId:l.Workshop.Id,Enabled:true));
+        options.Add(l,"SelectRecipe","Trial",r.OutputItem,r.OutputQuantity,p.Demand,value,0,steps.Count,0,[..steps]);
+    }
+}

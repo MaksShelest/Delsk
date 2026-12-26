@@ -51,8 +51,9 @@ internal static class LivingStrategy
         if (!rules.Invest || b.O.Development is not { Projects.Length:0 } dev ||
             b.O.Economics?.IndustrialParcels is not {} parcels || b.O.ProvincialProgram is {Status:"Open"} ||
             b.Settings.ExpansionWeight==0 || b.Lines.Any(b.Preparing)) return;
-        if (b.O.Buildings.Any(x=>x.TypeId==plan.Sector)) plan.Sector=null;
-        if (plan.Sector==null && b.Tick<plan.InvestAt) return;
+        if (b.O.Buildings.Any(x=>x.TypeId==plan.Sector) &&
+            (b.Industry?.Focus is not {Kind:"Vertical"} || b.Lines.Length!=1)) plan.Sector=null;
+        if (plan.Sector==null && (b.Industry!=null || b.Tick<plan.InvestAt)) return;
         long funds=b.Cash-Investment.WorkingCapital(b);
         long horizon=b.O.Economics.EnterpriseSupply?.InvestmentHorizonTicks??24000;
         if (plan.Sector==null)

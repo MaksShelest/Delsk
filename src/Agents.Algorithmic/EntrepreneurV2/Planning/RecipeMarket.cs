@@ -204,7 +204,7 @@ internal static class RecipeMarket
         int version=content?.Technologies.FirstOrDefault(x=>x.Workshop==l.Workshop.Id)?.Version??1;
         var recipes=type.Levels.Where(x=>x.Level<=plant.Level).SelectMany(x=>x.UnlockedRecipes).Distinct()
             .Where(id=>(content?.Rules.Versions.FirstOrDefault(x=>x.RecipeId==id)?.Version??1)<=version)
-            .Select(id=>b.O.Map.Recipes.First(r=>r.Id==id)).ToArray();
+            .Select(id=>GrowthMemory.AtLevel(b,b.O.Map.Recipes.First(r=>r.Id==id),plant.Level)).ToArray();
         var current=Quote(b,l,l.Recipe);
         var best=current;
         var direct=recipes.Select(r=>r.Id==l.Recipe.Id?current:Quote(b,l,r)).OfType<RecipePlan>().ToArray();
