@@ -96,6 +96,17 @@ public sealed class IndustrialProgressionTests
         Assert.Null(Resolve(ground,unknown));
     }
 
+    [Theory]
+    [InlineData(true,true,false,0,false)]
+    [InlineData(true,true,false,3,false)]
+    [InlineData(true,false,false,3,false)]
+    [InlineData(false,true,false,1,false)]
+    [InlineData(false,false,false,1,true)]
+    [InlineData(true,true,true,0,false)]
+    [InlineData(true,true,true,1,true)]
+    public void CheckingComponentsTwiceDoesNotReduceLegacyOrders(bool plan,bool operations,bool industrial,long paid,bool check) =>
+        Assert.Equal(check,Agents.Algorithmic.Flow.CheckOtherInputs(plan,operations,industrial,paid));
+
     [Fact]
     public void OpportunityIsTheGreaterOfDisplacedProfitAndOwnerTime()
     {
