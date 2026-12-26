@@ -77,7 +77,12 @@ def accounts(s, persons):
         return {}
     result = {ident(person['accountId']): dict(incoming=Counter(), outgoing=Counter(), paidSalesMinor=0)
               for person in persons}
+    diary=getattr(s,'diary',None)
+    if diary:
+        diary.actors={ident(p['accountId']):ident(p['id']) for p in persons}
     for row in s.rows('ledger.jsonl'):
+        if diary:
+            diary.ledger(row)
         code = row['reason'].partition(':')[0]
         amount = row['amountMinor']
         if (payer := result.get(ident(row['debitAccount']))) is not None:

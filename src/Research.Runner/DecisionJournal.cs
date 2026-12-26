@@ -32,6 +32,7 @@ internal sealed partial class DecisionJournal : IDisposable
     private readonly Dictionary<long,string> versions=[];
     private readonly Dictionary<long,long> latest=[];
     private readonly Dictionary<string,long> commands=[];
+    private readonly Queue<string> commandOrder=[];
     private readonly Dictionary<long,Row> batches=[];
     private readonly Dictionary<long,Row> holds=[];
     private readonly Dictionary<string,long> products=[];
@@ -156,7 +157,9 @@ internal sealed partial class DecisionJournal : IDisposable
         "OfferWholesale" or "AcceptWholesale" or "DispatchPurchase" or "WholesalePickup" or "RequestWholesale"=>"wholesale",
         "PublishNeed" or "BuyLocal" or "BuyImport" or "CollectPaid" or "StockAhead" or "OwnSupply" or "DeliverInput" or "SupplyKit" or "SupplySignal" or "DispatchPaid"=>"supply",
         "Harvest" or "Extract" or "Gather"=>"extraction",
-        "NewIndustry" or "Upgrade" or "Modernize" or "Expand" or "Construction" or "Vehicle" or "BuildShop" or "UpgradeShop" or "BuyHandcart" or "PrepareGrowth"=>"investment",
+        "NewIndustry" or "Upgrade" or "Modernize" or "Expand" or "Construction" or "Vehicle" or "BuildShop" or
+        "UpgradeShop" or "BuyHandcart" or "PrepareGrowth" or "ExpandEnterprise" or "BuyTruck" or "BuyMachine" or
+        "ModernizeWorkshop" or "EquipWorkshop" or "AcquireSite" or "BuildProduction"=>"investment",
         "StockShelf" or "OpenShelf" or "ShelfTarget" or "InstitutionPrice" or "ComponentShelf" or "Withdraw" or "Trial" or "Reprice"=>"assortment",
         "SellCapital" or "SellCity" or "HaulOutput" or "SellCityGoods" or "SellProvincialOutput" or "FulfilNeed"=>"sales",
         "Hire" or "Wage" or "HireDriver" or "AdjustWage" or "AssignWorkers"=>"labor",
@@ -173,7 +176,9 @@ internal sealed partial class DecisionJournal : IDisposable
         if(!versions.ContainsKey(actor)||t.Voting) return;
         foreach(var f in t.Feedback)
         {
-            if(!commands.Remove(f.CommandId,out long parent)) continue;
+            // Принятие приказа не закрывает связь. Строительство и покупка
+            // могут завершиться существенно позже обратной связи.
+            if(!commands.TryGetValue(f.CommandId,out long parent)) continue;
             bool failed=f.Status==ResultStatus.Rejected;
             if(failed||extended)
                 Emit(f.AppliedTick,actor,new(failed?"problem":"result","Command",failed?"failed":"accepted",
@@ -200,7 +205,8 @@ internal sealed partial class DecisionJournal : IDisposable
         if(!latest.TryGetValue(actor,out long link)) return;
         foreach(string id in t.CommandIds)
         {
-            if(commands.Count>=Limit) commands.Remove(commands.Keys.First());
+            if(commands.Count>=Limit) commands.Remove(commandOrder.Dequeue());
+            commandOrder.Enqueue(id);
             commands[id]=link;
         }
     }
@@ -254,7 +260,9 @@ private void Workshop(long tick,long actor,long plant,long id,string? recipe,str
             bool shop=e.Type is "ShelfSale" or "ShelfChanged" or "ShelfReplenished" or "CapitalSaleSettled" or "KitSale"
                 or "WholesaleSale" or "ProvincialOutputPurchased";
             if(!issue&&!shop&&e.Type is not ("ImportPurchased" or "BuildingConstructed" or "BuildingUpgraded" or
-                "WorkshopModernizationStarted" or "WorkshopModernizationCompleted" or "VehiclePurchased" or "RouteConfigured"))
+                "WorkshopModernizationStarted" or "WorkshopModernizationCompleted" or "VehiclePurchased" or "RouteConfigured" or
+                "HandcartPurchased" or "StorageConstructionStarted" or "ParcelPurchased" or "EquipmentPurchased" or
+                "ResourcePurchased" or "LogisticsPurchased" or "WorkshopOutfitted"))
                 continue;
             bool cmd=e.CommandId!=null&&commands.ContainsKey(e.CommandId);
             long? link=cmd?commands[e.CommandId!]:shop?Nonzero(products.GetValueOrDefault(ItemKey())):null;

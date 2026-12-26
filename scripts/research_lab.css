@@ -338,3 +338,14 @@ label>.pin-button,.setting>div>.pin-button {position:absolute;right:0;top:0}
 .research-mode small{display:block;color:var(--muted);margin-top:3px;line-height:1.45}
 .research-mode label:has(:checked){background:#e0be8a0d;border-color:var(--accent)}
 .research-mode label:has(:checked) strong{color:var(--accent)}
+.diary-entry{padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.diary-entry header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.diary-entry header span{margin-left:auto;color:var(--accent)}
+.diary-entry.observed header span,.diary-entry time{color:var(--muted)}
+.diary-entry p{margin:8px 0}
+.diary-entry .toolbar{margin:8px 0 0}
+.diary-entry pre{max-height:300px;overflow:auto}
+#diary-filters .filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}
+#diary-filters label{min-width:0}
+#diary-filters .toolbar{margin-top:12px}
+#diary-filters input[type=checkbox]{width:auto}

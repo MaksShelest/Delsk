@@ -1,0 +1,97 @@
+"""Сквозная проверка ленты в Chromium на реальном мире V12."""
+import argparse
+import csv
+import io
+import json
+from pathlib import Path
+import tempfile
+import zipfile
+
+from playwright.sync_api import expect, sync_playwright
+from check_research_674 import serve
+from research_analysis import capture, economic_package
+from research_lab_launch import ROOT, prepare
+
+
+def exercise(root, browser, plan_file):
+    page=browser.new_page(viewport=dict(width=1320,height=900),permissions=['clipboard-write','clipboard-read'])
+    page.set_default_timeout(30000)
+    errors=[]
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    with serve(root,page) as (lab,_):
+        expect(page.locator('#city-diary')).to_have_value('strategic')
+        page.set_input_files('#city-import',plan_file)
+        expect(page.locator('#city-import-status')).to_contain_text('Загружен')
+        plan=page.evaluate('buildCityPlan()')
+        assert plan['ticks']==70000 and plan['generations']=={str(i):'V12' for i in range(1,12)},str(plan)[:800]
+        assert plan['economy']=='real-economy-v1-17'
+        page.select_option('#city-diary','extended',force=True)
+        assert page.evaluate('buildCityPlan().decisionJournal')=='extended'
+        page.select_option('#city-diary','strategic',force=True)
+        page.fill('#city-ticks','1200')
+        page.locator('#city-recovery-interval').evaluate("el=>{el.value='1000';el.dispatchEvent(new Event('input',{bubbles:true}))}")
+        page.click('#start-city')
+        page.wait_for_function("()=>page==='detail'&&!!$('attempt').value",timeout=90000)
+        page.click('#detail-tabs [data-tab=diary]')
+        page.wait_for_function("()=>currentSeries().jobs[0].progress?.tick>270||currentSeries().jobs[0].status!=='running'",timeout=90000)
+        page.click('#diary-refresh')
+        expect(page.locator('.diary-entry').first).to_be_visible(timeout=60000)
+        page.wait_for_function("()=>['succeeded','failed'].includes(currentSeries().jobs[0].status)",timeout=120000)
+        assert page.evaluate('currentSeries().jobs[0].status')=='succeeded'
+        page.click('#diary-refresh')
+        expect(page.locator('#diary-model')).to_contain_text('Без взаимных коллизий')
+        expect(page.locator('#diary-more')).to_be_enabled()
+        page.click('#diary-more')
+        expect(page.locator('#diary-back')).to_be_enabled()
+        page.select_option('#diary-filters [name=actor]','4')
+        page.fill('#diary-filters [name=from]','250')
+        page.fill('#diary-filters [name=to]','500')
+        page.select_option('#diary-filters [name=category]','market')
+        page.check('#diary-filters [name=refused]')
+        page.fill('#diary-filters [name=search]','NoDemand')
+        page.click('#diary-filters [type=submit]')
+        expect(page.locator('.diary-entry').first).to_contain_text('подтверждённого спроса')
+        expect(page.locator('#diary-status')).not_to_contain_text('Читаем')
+        assert all('№4' in x for x in page.locator('.diary-entry header').all_text_contents())
+        page.locator('.diary-entry summary').first.click()
+        page.locator('[data-copy]').first.click()
+        expect(page.locator('[data-copy]').first).to_have_text('Скопировано')
+        page.click('#diary-filters [type=reset]')
+        page.locator('#diary-feed [data-previous]').first.click()
+        expect(page.locator('#diary-status')).to_contain_text('Связанные записи')
+        expect(page.locator('#diary-feed article')).to_have_count(1)
+        page.click('#diary-back')
+        expect(page.locator('#diary-feed article')).to_have_count(40)
+        current=page.evaluate('attemptParams()')
+        s=capture(lab,current['id'],current['job'],current['attempt'])
+        with (root/'check.zip').open('wb') as out:
+            economic_package(s,out)
+        with zipfile.ZipFile(root/'check.zip') as archive:
+            assert not archive.testzip()
+            assert {'decision-summary.csv','decision-journal.md','inactivity-episodes.csv','movement-recovery.csv',
+                    'performance-phases.csv','investment-observation.csv'}<=set(archive.namelist())
+            rows=list(map(json.loads,archive.read('decision-journal.jsonl').splitlines()))
+            summary=list(csv.DictReader(io.StringIO(archive.read('decision-summary.csv').decode('utf-8-sig'))))
+            investments=list(csv.DictReader(io.StringIO(archive.read('investment-observation.csv').decode('utf-8-sig'))))
+            assert any(r['commissionedTick'] and r['decisionTick'] and int(r['commissionedTick'])>int(r['paidTick']) for r in investments)
+            assert sum(int(x['records']) for x in summary)==len(rows)
+            assert any(r['repeats']>1 and r['data']['status']=='declined' for r in rows)
+            assert any(r['data']['status']=='failed' for r in rows)
+            cfg=json.loads(archive.read('settings.json'))
+            assert cfg['entrepreneurFlags']['1']['announcedRetail'] is False
+            assert cfg['decisionJournal']=='strategic' and cfg['migration'] is False
+        assert not errors,errors
+        print(len(rows),'записей, лента и ZIP проверены',flush=True)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--chromium',default='/usr/bin/chromium')
+    parser.add_argument('--output',type=Path)
+    args=parser.parse_args()
+    with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
+        folder=args.output or Path(work)
+        prepare(folder)
+        browser=pw.chromium.launch(executable_path=args.chromium)
+        exercise(folder,browser,ROOT/'docs/research/e6-10/lab.json')
+        browser.close()

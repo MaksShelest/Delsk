@@ -23,7 +23,7 @@ internal sealed partial class DecisionJournal
             output.Position=0;
             string digest=Convert.ToHexString(SHA256.HashData(output));
             var index=new Index(1,session.Engine.Tick,session.Engine.ComputeStateHash(),extended,from,next,
-                output.Length,digest,open.Values.ToArray(),holds,batches,latest,commands,products);
+                output.Length,digest,open.Values.ToArray(),holds,batches,latest,commandOrder.ToDictionary(k=>k,k=>commands[k]),products);
             byte[] metadata=JsonSerializer.SerializeToUtf8Bytes(index,Json);
             if(metadata.Length>MaxIndex||output.Length>MaxArchive) throw new InvalidDataException("JournalSize");
             using(var file=new FileStream(path+".tmp",FileMode.Create))
@@ -71,7 +71,12 @@ internal sealed partial class DecisionJournal
         foreach(var p in index.Holds) holds.Add(p.Key,p.Value);
         foreach(var p in index.Batches) batches.Add(p.Key,p.Value);
         foreach(var p in index.Latest) latest.Add(p.Key,p.Value);
-        foreach(var p in index.Commands) commands.Add(p.Key,p.Value);
+        if(index.Commands.Count>Limit) throw new InvalidDataException("JournalCommands");
+        foreach(var p in index.Commands)
+        {
+            commands.Add(p.Key,p.Value);
+            commandOrder.Enqueue(p.Key);
+        }
         foreach(var p in index.Products) products.Add(p.Key,p.Value);
         changed=true;
     }

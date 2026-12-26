@@ -26,7 +26,7 @@ SECRET = re.compile(r'authorization|bearer\s+|api[-_ ]?key|(?:access|refresh|aut
                     r'\btoken\b\s*["\']?\s*[:=]|password|secret|\bsk-[a-zA-Z0-9_-]{12,}|://[^/\s]+@', re.I)
 LIVE = {'resources.json', 'executor-requests.jsonl', 'resolved-settings.json', 'resolved-model.json', 'world-scenario.json', 'world-frames.jsonl', 'world-index.jsonl',
         'economy-samples.jsonl', 'commerce.jsonl', 'live-events.jsonl', 'live-decisions.jsonl', 'model-transcripts.jsonl',
-        'performance.jsonl', 'candidate-trace.jsonl'}
+        'performance.jsonl', 'candidate-trace.jsonl', 'decision-journal.jsonl', 'decision-journal.open.jsonl'}
 REQUIRED = ('resolved-settings.json', 'manifest.json', 'summary.json', 'economy-samples.jsonl',
             'performance.jsonl', 'agents.csv', 'metrics.csv', 'commands.jsonl', 'events.jsonl')
 REDACTED = '[скрыто]'
@@ -131,6 +131,8 @@ def required_files(job, plan, resumed):
         names.update(('world-frames.jsonl', 'world-index.jsonl', 'world-scenario.json', 'decisions.jsonl'))
     if 'measurementTick' in job:
         names.add('measurement.json')
+    if job.get('decisionJournal') in ('strategic','extended'):
+        names.add('decision-journal.jsonl')
     if 'candidateTrace' in job:
         names.update(('candidate-trace.jsonl', 'candidate-trace-index.json'))
     return names
@@ -212,6 +214,7 @@ class Snapshot:
         passport = self.read('resources.json')
         commit = verified_attempt_commit(passport, self.read('manifest.json'))
         self.info.update(commit=commit, commitVerified=commit is not None,
+                         commitDirty=passport.get('commitDirty'),
                          build=passport.get('build') if isinstance(passport.get('build'), dict) else None)
         if self.summary and self.tick is not None and self.summary.get('tick') != self.tick:
             self.record(self.prefix+'summary.json', 'тик сводки не совпадает с границей снимка', ValueError())
@@ -387,6 +390,8 @@ class Snapshot:
                 try:
                     row = json.loads(raw, object_pairs_hook=unique)
                     tick = row.get('tick', row.get('submittedAtTick'))
+                    if path.name in ('decision-journal.jsonl','decision-journal.open.jsonl'):
+                        tick = row['lastTick']
                     if tick is not None and type(tick) is not int:
                         raise ValueError()
                     if path.name=='commerce.jsonl' and tick is None and row.get('version')==1 and 'roster' in row:
@@ -585,7 +590,10 @@ def economic_package(s, stream, progress=lambda stage: None):
     settings = s.read('resolved-settings.json')
     plan = s.meta.get('plan') or {}
     config = {k: settings[k] for k in ('seed', 'horizon', 'startingSpecializationRoster', 'population',
-                                        'labor', 'economy') if k in settings}
+                                        'labor', 'economy','entrepreneurFlags','migration','decisionJournal',
+                                        'movementModel','movementSpeedMultiplier') if k in settings}
+    config['provenance']=dict(commit=s.info['commit'] or 'unverified',commitDirty=s.info.get('commitDirty'),
+                              commitVerified=s.info['commitVerified'])
     if not config.get('economy'):
         config['economy'] = s.read('economy-profile.json') or s.read(
             str(s.job.get('arm'))+'/economy.json', base='inputs/')
@@ -603,6 +611,8 @@ def economic_package(s, stream, progress=lambda stage: None):
     progress('Формирование статистики')
     from research_operating import SALES, operating_rows
     from research_windows import boundaries, businesses, cycle_payments, export_windows, performance_windows, treasury
+    from research_diary_export import Evidence, report as diary_report
+    s.diary = Evidence()
     s.economic_events = economic_events = defaultdict(int)
     milestones = defaultdict(dict)
     groups = defaultdict(lambda: dict(events=0, units=0, minor=0))
@@ -616,6 +626,7 @@ def economic_package(s, stream, progress=lambda stage: None):
              'MaintenanceUsed','BoxesUsed','MaintenanceDue','RouteReview','ResourcePurchased','HandcartPurchased','ParcelPurchased','WorkshopOutfitted','EquipmentUpgraded'}
 
     def measure(row, actor):
+        s.diary.event(row, actor)
         kind = row.get('type')
         if (kind not in kinds and kind not in SALES and kind != 'ProductionCompleted') or type(row.get('tick')) is not int:
             return
@@ -742,6 +753,8 @@ def economic_package(s, stream, progress=lambda stage: None):
                 if model.get('flows'):
                     table('city-balance',[model['flows']])
         data('settings.json', config)
+        progress('Дневник решений')
+        diary_report(s,z,table,diag,config)
         data('analysis.json', {k:v for k,v in analysis.items() if k not in ('shops','transport')})
         # Строка на фактическую выборку графика. Ни команды, ни события из recentEvents не входят.
         last_sample = initial = None
@@ -909,9 +922,13 @@ def economic_package(s, stream, progress=lambda stage: None):
                 yield row if i==0 else dict(row,**objects[i-1])
         table('performance-windows',measured())
         table('checkpoints',s.rows('recovery-times.jsonl'))
+        table('performance-phases',(dict(phase=k,**v) for k,v in (s.progress.get('phases') or {}).items()),
+              ['phase','calls','milliseconds','allocatedBytes'])
         coverage=boundaries(s,diag,last_sample)
         coverage['industryState']='ready' if analysis.get('industrial') else 'inconsistent' if diag.get('industrial') else 'missing'
         data('performance-diagnostics.json',dict(researchMode=s.info['researchMode'], perTickHashes=s.info['perTickHashes'], coverage=coverage, version=2,
+             journalMode=config.get('decisionJournal'),movementModel=config.get('movementModel'),
+             journalBytes=(s.files.get(s.prefix+'decision-journal.jsonl') or (None,None))[1],
              recording=s.job.get('recording'), history=s.read('decisions-storage.json') if s.prefix+'decisions-storage.json' in s.files else None,
              totals={k:s.progress.get(k) for k in ('phases','scale','gc','allocatedBytes','checkpointSeconds',
                 'checkpointBytes','checkpointTick','checkpointMs','dataBytes','workerLimit','pipelineHashes','indexedHistory','workingSetBytes','peakWorkingSetBytes',
