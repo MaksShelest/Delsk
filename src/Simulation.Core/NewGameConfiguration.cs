@@ -7,7 +7,8 @@ namespace Simulation.Core;
 public sealed record NewGameProvenance(string Version, long HumanActorId, string Difficulty, string SourceMapId,
     string EconomyProfileSha256, string AssignmentVersion, long BasePopulation, long? BaseMaximumPopulation,
     long BaseTreasuryMinor, long? BaseDemandBudgetMinor,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool PreparedSupply=false);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool PreparedSupply=false,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? ResearchPopulation=null);
 public sealed record ControllerAssignment(long ActorId, string PreferredInput, string Difficulty);
 
 /// <summary>Read-only use of exactly the runtime grid/walls, without constructing a world.</summary>

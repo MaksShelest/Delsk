@@ -43,6 +43,8 @@ def play(pair):
     cfg['generations']=dict.fromkeys(cfg['generations'],generation)
     game=folder/'game.json'
     setup=dict(run.read(game),movementSpeedMultiplier=1.2)
+    if args.prepared:
+        setup.update(preparedSupply=True)
     if args.owners:
         n=args.owners
         setup.pop('specializationRoster')
@@ -79,6 +81,7 @@ if __name__=='__main__':
     parser.add_argument('cases',nargs='+')
     parser.add_argument('--jobs',type=int,choices=(1,2,3,4),default=2)
     parser.add_argument('--owners',type=int,choices=(3,5,10,15))
+    parser.add_argument('--prepared',action='store_true')
     parser.add_argument('--proportional',action='store_true')
     args=parser.parse_args()
     out=args.out.resolve()

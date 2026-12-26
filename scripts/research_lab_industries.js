@@ -2,7 +2,7 @@
 let frozenIndustries=[], lastOpening=null, manual={}, selectedIndustries=[];
 const industrial=()=>!!profileInfo(cityBase())?.industrialOpening;
 const basicSupport=()=>!!profileInfo(cityBase())?.basicSupport;
-const fullSupport=()=>basicSupport()&&!(/^real-economy-v1-1[56]/.test(cityBase()))&&$('support-all').checked;
+const fullSupport=()=>basicSupport()&&!(/^real-economy-v1-1[567]/.test(cityBase()))&&$('support-all').checked;
 const permitted=i=>!basicSupport()||fullSupport()||!i.advanced;
 const enabledIndustries=()=>catalog.city.industries.filter(i=>industrial()?permitted(i)&&selectedIndustries.includes(i.industryId):i.legacy);
 const industryLabel=id=>catalog.city.industries.find(i=>i.industryId===id)?.name??id;
@@ -15,6 +15,7 @@ function openingSettings(){
  if(industrial()&&!ids.length)throw Error('Выберите хотя бы одну стартовую отрасль');
  return {mode:$('opening-mode').value,maximumPercent:integer($('opening-cap').value,100,120,'Предел помощи'),
   bonus:$('opening-bonus').checked,pinFirst:!explicit&&$('opening-pin').checked,
+  ...(!$('industrial-mode').hidden?{industrialTrial:$('industrial-trial').value}:{}),
   ...(!$('living-mode').hidden?{livingTrial:$('living-trial').value}:{}),
   ...(!$('production-mode').hidden&&$('production-trial').value?{productionTrial:$('production-trial').value}:{}),
   ...($('prepared-supply').checked?{preparedSupply:true}:{}),
@@ -31,11 +32,12 @@ function refreshIndustries(){
  const enabled=enabledIndustries(), allowed=enabled.map(i=>i.industryId);
  $('industry-options').hidden=!industrial();
  $('living-mode').hidden=cityBase()!=='real-economy-v1-16';
- $('prepared-city').hidden=$('living-mode').hidden&&cityBase()!=='real-economy-v1-15-supply';
+ $('industrial-mode').hidden=cityBase()!=='real-economy-v1-17'||profileInfo($('city-profile').value)?.status==='custom';
+ $('prepared-city').hidden=$('living-mode').hidden&&$('industrial-mode').hidden&&cityBase()!=='real-economy-v1-15-supply';
  $('production-mode').hidden=$('prepared-city').hidden;
  if($('prepared-city').hidden){$('prepared-supply').checked=false;$('production-trial').value='';}
  $('support-110').hidden=!basicSupport();
- $('support-all').disabled=(/^real-economy-v1-1[56]/.test(cityBase()));
+ $('support-all').disabled=(/^real-economy-v1-1[567]/.test(cityBase()));
  if($('support-all').disabled)$('support-all').checked=false;
  $('industry-count').textContent=allowed.length+' из '+catalog.city.industries.length+
   (basicSupport()?(fullSupport()?' · экспериментальная поддержка':' · 6 базовых и 2 развитых'):'');
@@ -77,6 +79,7 @@ function initIndustries(){
   (window.designLab.title(i.outputItem)))+'</div></div>').join('');
  function apply(ids){selectIndustries(ids);clearOpening();refreshCity();}
  $('prepared-supply').oninput=clearOpening;
+ $('industrial-trial').oninput=clearOpening;
  $('living-trial').oninput=clearOpening;
  $('production-trial').oninput=clearOpening;
  $('support-all').oninput=()=>apply(catalog.city.industries.filter(permitted).map(i=>i.industryId));

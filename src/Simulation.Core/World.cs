@@ -182,7 +182,10 @@ public static partial class ScenarioValidation
         StartingSpecializations.ValidateRoster(s);
         if(s.NewGame is {} setup && (setup.Version!="ordinary-setup-1" || setup.AssignmentVersion is not ("legacy-default" or "startup-rotation-1") ||
             setup.Difficulty is not ("Easy" or "Medium" or "Hard") || s.Participants is null || !s.Participants.Any(p=>p.Id==setup.HumanActorId) ||
-            s.Participants.Length is <4 or >11 || string.IsNullOrWhiteSpace(setup.SourceMapId) || setup.BasePopulation<0 || setup.BaseMaximumPopulation<setup.BasePopulation ||
+            (setup.ResearchPopulation is {} n
+                ? s.Participants.Length is not (3 or 5 or 10 or 15) || n!=s.Population || n!=200 && n!=s.Participants.Length*20 ||
+                    s.Economy?.Workshops is not {IndustrialPace:>0} || setup.SourceMapId!="long_tract_v3"
+                : s.Participants.Length is <4 or >11) || string.IsNullOrWhiteSpace(setup.SourceMapId) || setup.BasePopulation<0 || setup.BaseMaximumPopulation<setup.BasePopulation ||
             setup.BaseTreasuryMinor<0 || setup.BaseDemandBudgetMinor<0 || !System.Text.RegularExpressions.Regex.IsMatch(setup.EconomyProfileSha256??"","\\A[0-9a-f]{64}\\z",System.Text.RegularExpressions.RegexOptions.CultureInvariant)))
             throw new ArgumentException("Invalid new-game provenance");
         if (string.IsNullOrWhiteSpace(s.Id) || s.Id.Length > 80 || s.MapWidth is < 1 or > 128 ||

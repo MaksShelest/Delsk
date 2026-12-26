@@ -304,7 +304,7 @@ def apply_design(plan, combination, economy, controllers, model):
     if not changes:
         return
     catalog = economy_fields(economy)
-    if economy['id'] not in ('real-economy-v1-15','real-economy-v1-15-trade','real-economy-v1-15-supply','real-economy-v1-16'):
+    if economy['id'] not in ('real-economy-v1-15','real-economy-v1-15-trade','real-economy-v1-15-supply','real-economy-v1-16','real-economy-v1-17'):
         economy['id'] = 'vnext-lab-custom-1'
     for path, value in changes.items():
         if path == 'rules.workshops.cyclePercent' and value not in (100, 125, 150):

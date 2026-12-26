@@ -59,7 +59,7 @@ class EconomyCatalogTests(unittest.TestCase):
 
     def test_current_is_not_guessed_from_version_or_position(self):
         old = [p | {'status':'historical'} if p['status'] == 'current' else p for p in PROFILE_CATALOG]
-        release = dict(id='v1-10', key='released', version='1.10', choice=11, export='real-v1-10', status='current')
+        release = dict(id='v1-10', key='released', version='1.10', choice=1+max(p.get('choice',0) for p in old), export='real-v1-10', status='current')
         experimental = dict(id='v9', key='candidate', version='9.0', status='research', export='candidate')
         self.assertEqual(release, current_profile([experimental, release, *old]))
         for bad in [old, [release, *PROFILE_CATALOG], [experimental | {'status':'current'}, *old],

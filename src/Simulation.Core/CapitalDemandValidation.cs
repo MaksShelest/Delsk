@@ -2,6 +2,13 @@ namespace Simulation.Core;
 
 public static partial class ScenarioValidation
 {
+    public static long MinimumBootstrap(IEnumerable<ItemDefinition> items, HashSet<string> raw, CapitalDemandSettings d)
+    {
+        var starter = d.Allocation is null ? [] : StartingSpecializations.Directions.Select(x => x.OutputItem).ToHashSet(StringComparer.Ordinal);
+        return items.Sum(item => checked(item.BasePriceMinor *
+            Math.Max(raw.Contains(item.Id) ? 1 : 0, starter.Contains(item.Id) ? d.Allocation!.StarterOrderQuantity : 0)));
+    }
+
     private static void ValidateCapitalDemand(ScenarioDefinition s, GridMap map)
     {
         ValidateExchange(s);
@@ -22,9 +29,7 @@ public static partial class ScenarioValidation
                 (allocation.StarterOrderQuantity is < 1 or > 10 || allocation.ProductionBudgetPercent is < 0 or > 100 ||
                  allocation.MaximumBudgetMultiplier is < 1 or > 10 || allocation.LotPercent is < 0 or > 100))
                 throw new ArgumentException("Invalid capital demand allocation");
-            var starter = d.Allocation is null ? [] : StartingSpecializations.Directions.Select(x => x.OutputItem).ToHashSet(StringComparer.Ordinal);
-            long minimum = s.Items.Sum(item => checked(item.BasePriceMinor *
-                Math.Max(raw.Contains(item.Id) ? 1 : 0, starter.Contains(item.Id) ? d.Allocation!.StarterOrderQuantity : 0)));
+            long minimum=MinimumBootstrap(s.Items,raw,d);
             if (d.BootstrapBaseBudgetMinor < minimum)
                 throw new ArgumentException(d.Allocation is null ? "Bootstrap demand cannot buy each raw resource" : "Bootstrap demand cannot fund the minimum orders");
             _ = checked(s.MaxTicks + d.OrderTtlTicks);

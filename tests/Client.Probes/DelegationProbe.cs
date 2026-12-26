@@ -32,19 +32,24 @@ public partial class DelegationProbe : Control
                     select.Select(index);
                     select.EmitSignal(OptionButton.SignalName.ItemSelected,index);
                 }
-                if (policy.ItemCount!=2 || menu.EntrepreneurV11) throw new InvalidOperationException("Original policy options");
+                if (policy.ItemCount!=2 || menu.EntrepreneurV12 || menu.EntrepreneurV11) throw new InvalidOperationException("Original policy options");
                 Pick(economy,economy.GetItemIndex(EconomyCatalog.Choices.Single(e=>e.Id==LivingEconomy.ProfileId).Choice!.Value));
-                if (policy.ItemCount!=3 || policy.Selected!=0) throw new InvalidOperationException("Living options");
+                if (policy.ItemCount!=4 || policy.Selected!=0) throw new InvalidOperationException("Living options");
                 Pick(policy,2);
                 var controller=Playfield.NewEntrepreneur(new ControllerSettings(2,"grain"),definition,menu.EntrepreneurV11);
                 if (controller.Capture().Kind!=EntrepreneurController.LivingKind ||
                     AlgorithmPolicies.Restore(controller.Capture()).Capture().Kind!=EntrepreneurController.LivingKind)
                     throw new InvalidOperationException("V11 checkpoint");
+                Pick(economy,economy.GetItemIndex(EconomyCatalog.Choices.Single(e=>e.Id==IndustrialEconomy.ProfileId).Choice!.Value));
+                Pick(policy,3);
+                var growth=Playfield.NewEntrepreneur(new ControllerSettings(2,"grain"),definition,false,menu.EntrepreneurV12);
+                if (AlgorithmPolicies.Restore(growth.Capture()).Capture().Kind!=EntrepreneurController.IndustrialKind)
+                    throw new InvalidOperationException("V12 checkpoint");
                 Pick(economy,economy.GetItemIndex(EconomyCatalog.CurrentChoice));
-                if (policy.ItemCount!=2 || menu.EntrepreneurV11 || policy.Selected!=0)
+                if (policy.ItemCount!=2 || menu.EntrepreneurV12 || menu.EntrepreneurV11 || policy.Selected!=0)
                     throw new InvalidOperationException("Incompatible generation");
                 menu.Free();
-                GD.Print($"DELSK 1.16 · {language} · V11 menu and checkpoint OK");
+                GD.Print($"DELSK 1.16 · {language} · V11/V12 menu and checkpoint OK");
                 var session=new GameSession(new(definition));
                 var actor=new ParticipantId(1);
                 var plant=PlayerDesk.Read(session.Engine,actor).Enterprises.First().Id;

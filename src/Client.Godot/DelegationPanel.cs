@@ -12,7 +12,7 @@ public partial class DelegationPanel : VBoxContainer
     private readonly Label _finances=GameUi.Text();
     private readonly Label _report=GameUi.Text(), _status=GameUi.Hint(""), _jobs=GameUi.Text();
     private readonly CheckButton _shop=new(), _buy=new(), _capital=new(), _parts=new(),
-        _inputs=new(), _fleet=new(), _own=new(), _contracts=new();
+        _inputs=new(), _fleet=new(), _own=new(), _contracts=new(), _planned=new();
     private readonly List<(Button Control,Func<GameAction?> Read)> _actions=[];
     private readonly Func<GameAction,ActionAccess> _access;
     private readonly ScenarioDefinition _scenario;
@@ -72,6 +72,7 @@ public partial class DelegationPanel : VBoxContainer
         Toggle(flags,_own,L("Свои склады и техника","Own stock and equipment"));
         Toggle(flags,_buy,L("Местные покупки","Buy locally"));
         Toggle(flags,_capital,L("Импорт","Imports"));
+        Toggle(flags,_planned,L("Проверять сбыт, запас и вывоз до оплаты","Check sales, stocks and collection before payment"));
         Toggle(flags,_contracts,L("Опт и договоры","Wholesale and contracts"));
         Toggle(flags,_shop,L("Пополнять лавку","Restock shop"));
         Toggle(flags,_parts,L("Обслуживание","Maintenance"));
@@ -81,7 +82,7 @@ public partial class DelegationPanel : VBoxContainer
             _plan with {Paused=true} : new(Coins(_budget),Coins(_reserve),Coins(_ceiling),(StockMode)_stock.Selected,
                 _inputs.ButtonPressed,_shop.ButtonPressed,_parts.ButtonPressed,_buy.ButtonPressed,_capital.ButtonPressed,
                 _own.ButtonPressed,_sellers[_supplier.Selected],false,_fleet.ButtonPressed,_items[_priority.Selected],
-                (long)_keep.Value,_contracts.ButtonPressed));
+                (long)_keep.Value,_contracts.ButtonPressed) {Planned=_planned.ButtonPressed});
         Button(apply,"ApplyPlan",L("Применить и запустить","Apply and start"),()=>Save(false));
         Button(apply,"StopPlan",L("Пауза после рейса","Pause after trip"),()=>_last==""||_plan.Paused?null:Save(true));
         Button(apply,"HirePorter",L("Место снабженца · ","Porter position · ")+Money(scenario.Logistics!.PurchasePriceMinor),
@@ -110,7 +111,7 @@ public partial class DelegationPanel : VBoxContainer
             _priority.Select(Math.Max(0,Array.IndexOf(_items,p.Priority)));_stock.Select((int)p.Stock);
             _inputs.ButtonPressed=p.Supply;_shop.ButtonPressed=p.RefillShop;_parts.ButtonPressed=p.Maintenance;
             _buy.ButtonPressed=p.Local;_capital.ButtonPressed=p.Capital;_own.ButtonPressed=p.Own;
-            _fleet.ButtonPressed=p.Fleet;_contracts.ButtonPressed=p.Contracts;
+            _fleet.ButtonPressed=p.Fleet;_contracts.ButtonPressed=p.Contracts;_planned.ButtonPressed=p.Planned;
         }
         for(int i=1;i<_sellers.Length;i++)_supplier.SetItemDisabled(i,_sellers[i]==view.Participant.Id.Value);
         var lines=view.Logistics.Where(x=>x.EnterpriseId==plant.Id).OrderBy(l=>l.Id.Value).ToArray();

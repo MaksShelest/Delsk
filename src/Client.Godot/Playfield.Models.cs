@@ -87,20 +87,20 @@ public partial class Playfield
     }
     private void DropModelWait(){_modelWaitPanel?.QueueFree();_modelWaitPanel=null;_modelWaitText=null;_modelRetry=null;}
 
-    internal static EntrepreneurController NewEntrepreneur(ControllerSettings settings,ScenarioDefinition scenario,bool living)
+    internal static EntrepreneurController NewEntrepreneur(ControllerSettings settings,ScenarioDefinition scenario,bool living,bool industrial=false)
     {
-        if (!living) return new EntrepreneurController(settings);
+        if (!living && !industrial) return new EntrepreneurController(settings);
         if (scenario.Economy?.Industry?.Supply?.Living==null || scenario.Economy.CommerceVersion!=1)
-            throw new InvalidOperationException("V11 requires the living economy");
-        return new EntrepreneurController(settings with {NegotiationsEnabled=true,FutureContractsEnabled=true},"V11");
+            throw new InvalidOperationException("V11/V12 requires the living economy");
+        return new EntrepreneurController(settings with {NegotiationsEnabled=true,FutureContractsEnabled=true},industrial?"V12":"V11");
     }
 
     private GameControllerRuntime? AttachGameControllers(GameSession session, ScenarioDefinition scenario, AutonomousConfiguration config, bool ordinary)
     {
-        if (ordinary && (_newEntrepreneur || _newLiving) && _newModel == null)
+        if (ordinary && (_newEntrepreneur || _newLiving || _newIndustrial) && _newModel == null)
         {
             session.AttachControllers(config.Npcs.Select(n => NewEntrepreneur(n with
-            { HumanActorId=config.HumanActorId, Difficulty=_newDifficulty, PoliticalBudgetMinor=5000 },scenario,_newLiving)));
+            { HumanActorId=config.HumanActorId, Difficulty=_newDifficulty, PoliticalBudgetMinor=5000 },scenario,_newLiving,_newIndustrial)));
             return null;
         }
         var policies = config.Npcs.Select(n => new AlgorithmicController(n with

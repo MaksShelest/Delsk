@@ -469,6 +469,7 @@ function renderDetail(){
   $('result-overview').innerHTML='<dl class="review-facts">'+[
    ['Серия',completed+' / '+s.jobs.length+' успешно'],['Карта',seriesMap(plan)],['Экономика',planEconomy(plan,chosen)],['Режим исследования',modeLabel(plan)],
    ['Перемещение','×'+Number(plan.movementSpeedMultiplier??1).toFixed(2)],
+   ...(plan.opening?.industrialTrial?[['Прогрессия 1.17',plan.opening.industrialTrial]]:[]),
    ...(plan.opening?.livingTrial?[['Экономика 1.16',plan.opening.livingTrial]]:[]),
    ...(plan.opening?.productionTrial?[['Производство',plan.opening.productionTrial]]:[]),['Источник решений',seriesModels(plan).join(', ')],['Горизонт',plan.ticks+' тиков'],
    ['Seed',chosen?.seed],['Попытка',$('attempt').value],['Состояние',latest?labels[chosen?.status]:'Историческая попытка'],
@@ -1631,7 +1632,9 @@ function refreshCity(){
  const profile=profileInfo($('city-profile').value);
  $('city-motion').hidden=historical||!cityBase().startsWith('real-economy-');
  $('city-motion-summary').textContent='×'+($('city-speed').value||'1.00');
- $('city-consumption-rules').textContent=cityBase()==='real-economy-v1-16'
+ $('city-consumption-rules').textContent=cityBase()==='real-economy-v1-17'
+  ?'Уровень здания ускоряет партии. Для роста нужны оплаченные продажи. V12 оценивает окупаемость нового ассортимента и снабжение.'
+  :cityBase()==='real-economy-v1-16'
   ?'Снабженцы и машины получают плату за работу. Для расширения бизнеса выберите V11. Режимы E–H изменяют рыночные условия.'
   :cityBase()==='real-economy-v1-15-supply'
   ?'Самовывоз покупателем и опт с оплатой при получении. Обслуживание за 500 рабочих тиков. Упаковка добровольная, объём в таре 60%.'
@@ -1684,11 +1687,11 @@ function refreshCity(){
  ].map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('');
  $('city-risk').textContent=recording==='detailed'?'Кадр на каждый тик увеличивает объём записи.':
   hybrid?'Время зависит от локальной модели и доступности сервера.':'';
- if(proposed.includes('V11')&&cityBase().startsWith('real-economy-')&&cityBase()!=='real-economy-v1-16'){
-  $('city-risk').textContent='Для V11 выберите экономику 1.16.';
+ if(proposed.some(g=>['V11','V12'].includes(g))&&cityBase().startsWith('real-economy-')&&!['real-economy-v1-16','real-economy-v1-17'].includes(cityBase())){
+  $('city-risk').textContent='Для V11 или V12 выберите экономику 1.16 или 1.17.';
   $('start-city').disabled=$('queue-city').disabled=true;
- }else if(!$('commerce-settings').hidden&&!['10','11','12','13','14','15','15-trade','15-supply','16'].some(n=>cityBase()==='real-economy-v1-'+n)){
-  $('city-risk').textContent='Для V6–V11 выберите совместимую экономику 1.10–1.16 или смените поколение участников на V1–V5.';
+ }else if(!$('commerce-settings').hidden&&!['10','11','12','13','14','15','15-trade','15-supply','16','17'].some(n=>cityBase()==='real-economy-v1-'+n)){
+  $('city-risk').textContent='Для V6–V12 выберите совместимую экономику 1.10–1.17 или смените поколение участников на V1–V5.';
   $('start-city').disabled=$('queue-city').disabled=true;
  }
  if($('city-continue').checked&&measurement!=='')$('city-risk').textContent+=' При ранней победе измерение может попасть в песочницу.';
@@ -1898,7 +1901,7 @@ function buildCityPlan(){
  const versions=generationRoster(npcs);
  if($('generation-pair').checked)prepared.factors.push({path:'npc.generation',values:pairValues()});
  else if(Object.values(versions).some(v=>v!=='V1')||Object.keys(generations).length)prepared.generations=versions;
- const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6','V7','V8','V9','V9E','V10','V11'].includes(prepared.generations?.[id])));
+ const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6','V7','V8','V9','V9E','V10','V11','V12'].includes(prepared.generations?.[id])));
  if(Object.keys(styles).length)prepared.marketStyles=styles;
  if(!$('commerce-settings').hidden)prepared.commerce={direct:$('commerce-direct').checked,preorders:$('commerce-preorders').checked};
  if(!$('forecast-settings').hidden)prepared.commerce.forecast={
@@ -2100,6 +2103,7 @@ function setCityForm(plan){
  manual={};delete $('manual-roster').dataset.signature;
  $('city-speed').value=plan.movementSpeedMultiplier==null?'':Number(plan.movementSpeedMultiplier).toFixed(2);
  $('prepared-supply').checked=!!plan.opening?.preparedSupply;
+ $('industrial-trial').value=plan.opening?.industrialTrial??'F';
  $('living-trial').value=plan.opening?.livingTrial??'D';
  $('production-trial').value=plan.opening?.productionTrial??'';
  $('support-all').checked=!!plan.opening?.experimentalFullStart;

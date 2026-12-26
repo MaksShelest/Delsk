@@ -29,6 +29,7 @@ public partial class MapSelectionScreen : ColorRect
     public NpcDifficulty Difficulty {get;private set;}=NpcDifficulty.Medium;
     public bool EntrepreneurV2 {get;private set;}
     public bool EntrepreneurV11 {get;private set;}
+    public bool EntrepreneurV12 {get;private set;}
     private bool _canUseLiving;
     private readonly OptionButton _generation=new(){Name="NpcGeneration",SizeFlagsHorizontal=SizeFlags.ExpandFill};
 
@@ -36,14 +37,18 @@ public partial class MapSelectionScreen : ColorRect
     {
         if (_generation.ItemCount<2) return;
         if (_canUseLiving && _generation.ItemCount==2)
+        {
             _generation.AddItem(L("V11 · автономные предприятия","V11 · autonomous plants"));
+            _generation.AddItem(L("V12 · промышленное развитие","V12 · industrial growth"));
+        }
         else if (!_canUseLiving && _generation.ItemCount>2)
         {
-            if (EntrepreneurV11)
+            if (EntrepreneurV11 || EntrepreneurV12)
             {
-                EntrepreneurV11=false;
+                EntrepreneurV11=EntrepreneurV12=false;
                 _generation.Select(0);
             }
+            _generation.RemoveItem(3);
             _generation.RemoveItem(2);
         }
     }
@@ -74,7 +79,7 @@ public partial class MapSelectionScreen : ColorRect
         GetViewport().SetInputAsHandled();
     }
     private readonly Label _selected=new();
-    public MapSelectionScreen(string language, bool canContinue, System.Func<string, ScenarioDefinition> read, string selected = PlayMaps.Default, NpcDifficulty difficulty=NpcDifficulty.Medium,LocalGameModel? model=null,int npcCount=3,System.Func<string,int,ScenarioDefinition>? readSetup=null,bool friendly=true,bool showHome=true,SavedWorld? recent=null, int? realEconomy=null, Action<int>? selectEconomy=null,bool entrepreneurV2=false, bool entrepreneurV11=false)
+    public MapSelectionScreen(string language, bool canContinue, System.Func<string, ScenarioDefinition> read, string selected = PlayMaps.Default, NpcDifficulty difficulty=NpcDifficulty.Medium,LocalGameModel? model=null,int npcCount=3,System.Func<string,int,ScenarioDefinition>? readSetup=null,bool friendly=true,bool showHome=true,SavedWorld? recent=null, int? realEconomy=null, Action<int>? selectEconomy=null,bool entrepreneurV2=false, bool entrepreneurV11=false,bool entrepreneurV12=false)
     {
         new OrdinaryGameOptions(npcCount).Validate();NpcCount=npcCount;_readSetup=readSetup;
         SelectedMap=PlayMaps.UserCatalog.Contains(selected)?selected:PlayMaps.Default;_read=read;_language=language;_friendly=friendly;
@@ -114,8 +119,9 @@ public partial class MapSelectionScreen : ColorRect
         _startButton.CustomMinimumSize=new(0,48);
         var advanced=new VBoxContainer();
         advanced.AddChild(_seed);
-        EntrepreneurV11=entrepreneurV11 && _canUseLiving && model==null;
-        EntrepreneurV2=!EntrepreneurV11 && entrepreneurV2 && model==null;
+        EntrepreneurV12=entrepreneurV12 && _canUseLiving && model==null;
+        EntrepreneurV11=!EntrepreneurV12 && entrepreneurV11 && _canUseLiving && model==null;
+        EntrepreneurV2=!EntrepreneurV12 && !EntrepreneurV11 && entrepreneurV2 && model==null;
         var modelSettings=new VBoxContainer();AddNpcSettings(modelSettings,difficulty,model);
         advanced.AddChild(new UiDisclosure(L("Управление NPC · алгоритмы и Ollama","NPC controllers · policies and Ollama"),modelSettings));
         controls.AddChild(new UiDisclosure(L("Больше настроек","More options"),advanced){Name="AdvancedWorldOptions"});
@@ -165,7 +171,7 @@ public partial class MapSelectionScreen : ColorRect
         void Describe(int index)
         {
             var item = EconomyCatalog.Choices[index];
-            _canUseLiving=item.Id==LivingEconomy.ProfileId;
+            _canUseLiving=item.Id is LivingEconomy.ProfileId or IndustrialEconomy.ProfileId;
             RefreshGenerations();
             summary.Text = item.Summary(_language);
             current.Visible = item.IsCurrent;
@@ -271,11 +277,12 @@ public partial class MapSelectionScreen : ColorRect
         generation.AddItem(L("Алгоритмический V1 · классический","Algorithmic V1 · classic"));
         generation.AddItem(L("Алгоритмический V2 · предприниматель","Algorithmic V2 · entrepreneur"));
         RefreshGenerations();
-        generation.Selected=EntrepreneurV11?2:EntrepreneurV2?1:0;
+        generation.Selected=EntrepreneurV12?3:EntrepreneurV11?2:EntrepreneurV2?1:0;
         generation.Disabled=model!=null;
         generation.ItemSelected+=index=>
         {
             EntrepreneurV2=index==1;
+            EntrepreneurV12=index==3 && _canUseLiving;
             EntrepreneurV11=index==2 && _canUseLiving;
         };
         column.AddChild(generation);
@@ -340,7 +347,7 @@ public partial class MapSelectionScreen : ColorRect
         }
         hybrid.Toggled+=enabled=>{
             generation.Disabled=enabled;
-            if(enabled){generation.Selected=0;EntrepreneurV2=EntrepreneurV11=false;}
+            if(enabled){generation.Selected=0;EntrepreneurV2=EntrepreneurV11=EntrepreneurV12=false;}
             Update();
         };name.TextChanged+=_=>Update();timeout.ValueChanged+=_=>Update();budget.ValueChanged+=_=>Update();
         provider.ItemSelected += _ => Update(); endpoint.TextChanged += _ => Update(); Update();

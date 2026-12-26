@@ -9,15 +9,16 @@ from check_research_674 import serve
 from research_lab_launch import prepare
 
 
-def exercise(page,root):
+def exercise(page,root,industrial=False):
+    gen,profile,field=("V12","1-17","industrial") if industrial else ("V11","1-16","living")
     expect(page.locator('#city-profile')).to_have_value('real-economy-v1-14')
-    page.select_option('#generation-main','V11')
+    page.select_option('#generation-main',gen)
     expect(page.locator('#start-city')).to_be_disabled()
     expect(page.locator('#city-risk')).to_contain_text('1.16')
-    page.select_option('#city-profile','real-economy-v1-16')
+    page.select_option('#city-profile','real-economy-v'+profile)
     page.fill('#city-npcs','9')
-    page.select_option('#generation-main','V11')
-    page.select_option('#living-trial','H')
+    page.select_option('#generation-main',gen)
+    page.select_option('#'+field+'-trial','H')
     page.locator('#city-motion').evaluate('el=>el.open=true')
     page.select_option('#city-speed','1.20')
     page.fill('#city-ticks','240')
@@ -25,7 +26,7 @@ def exercise(page,root):
         page.locator('#'+key).evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}",value)
     page.wait_for_selector('#start-city:enabled',timeout=90000)
     plan=page.evaluate('buildCityPlan()')
-    assert set(plan['generations'].values())=={'V11'} and plan['opening']['livingTrial']=='H'
+    assert set(plan['generations'].values())=={gen} and plan['opening'][field+'Trial']=='H'
     assert 'productionTrial' not in plan['opening'] and plan['movementSpeedMultiplier']==1.2
     path=root/'roundtrip.json'
     path.write_text(json.dumps(plan),encoding='utf-8')
@@ -51,12 +52,16 @@ def exercise(page,root):
         for event in stream:
             activity.observe(json.loads(event))
     assert len(tables(activity.result()))==3
-    print('V11 · 1.16 · H · 240 · 200 · T100 · x1.2',flush=True)
+    if industrial:
+        assert scenario['economy']['workshops']['industrialPace']==4
+        assert scenario['economy']['development']['paidFactor']==3
+    print(gen,profile,'· H · 240 · 200 · T100 · x1.2',flush=True)
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--chromium',default='/usr/bin/chromium')
+    parser.add_argument('--industrial',action='store_true')
     args=parser.parse_args()
     with tempfile.TemporaryDirectory() as work:
         root=Path(work)
@@ -68,6 +73,6 @@ if __name__=='__main__':
             page.on('pageerror',lambda e: errors.append(str(e)))
             page.set_default_timeout(30000)
             with serve(root,page):
-                exercise(page,root)
+                exercise(page,root,args.industrial)
             browser.close()
             assert not errors,errors
