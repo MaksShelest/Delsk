@@ -9,14 +9,14 @@ internal static class TradeReport
         public decimal Coins => Minor/100m;
     }
 
-    internal static object Read(WorldView state,CommunityView city,SimulationEvent[] events,LedgerRecord[] ledger)
+    internal static object Read(WorldView state,CommunityView city,SimulationEvent[] events,LedgerRecord[] ledger,bool supply)
     {
         var contracts=state.DeliveryContracts.ToDictionary(d=>d.Id);
         var allocations=state.MarketAllocations.ToDictionary(a=>a.Id);
         var settlements=state.Settlements.ToDictionary(s=>s.Id);
         var reasons=new Dictionary<string,string>
         {
-            ["ShopPurchase"]="ShopPurchase", ["DeliveryReceived"]="DeliveryPayment",
+            ["WholesaleSale"]="WholesalePayment", ["ShopPurchase"]="ShopPurchase", ["DeliveryReceived"]="DeliveryPayment",
             ["PurchaseCollected"]="PickupPayment", ["CapitalSaleSettled"]="CapitalSettlement",
             ["KitSale"]="KitPayment", ["MunicipalFood"]="MunicipalFood", ["InstitutionPurchase"]="InstitutionPurchase",
             ["ResidentPurchase"]="ResidentPurchase", ["DurablePurchase"]="DurablePurchase",
@@ -34,7 +34,7 @@ internal static class TradeReport
         {
             "ResidentPurchase" or "DurablePurchase"=>"residents",
             "MunicipalFood" or "InstitutionPurchase"=>"municipality",
-            "ShopPurchase"=>"b2b",
+            "ShopPurchase" or "WholesaleSale"=>"b2b",
             "DeliveryReceived"=>contracts[e.EntityId] switch
             {
                 {Buyer:null}=>"ordinary",
@@ -136,7 +136,16 @@ internal static class TradeReport
             ByItem=channels.Where(g=>g.Key!=null).SelectMany(g=>g.GroupBy(e=>e.ItemId)
                 .Select(items=>new {Channel=g.Key,Item=items.Key,Sales=Total(items),First=items.Min(e=>e.Tick)})),
             Facilities=city.Data.Facts?.Procurement?.Facilities,Institutions=institutions,Kits=kits,Windows=windows,
-            Orders=orders,Gaps=gaps
+            Orders=orders,Gaps=gaps,
+            Supply=supply?new[]{"WholesaleOffered","WholesaleAccepted","WholesaleSale","WholesaleCancelled",
+                "WholesaleExpired","PickupOverdue","BoxesUsed","GoodsPacked","GoodsUnpacked","MaintenanceLow",
+                "MaintenanceDue","MaintenanceSettled","DefectMaterial","PlantRestored","RouteFinishing","HaulClosed"}
+                .Select(kind=>
+                {
+                    var rows=events.Where(e=>e.Type==kind).ToArray();
+                    return new {Kind=kind,Cases=rows.Length,Units=rows.Sum(e=>e.Quantity),
+                        Minor=kind is "WholesaleSale" or "HaulClosed"?rows.Sum(e=>e.AmountMinor):0};
+                }):null
         };
     }
 }

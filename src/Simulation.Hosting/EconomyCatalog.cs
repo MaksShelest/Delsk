@@ -33,7 +33,8 @@ public static class EconomyCatalog
         if (entries.Count(e => e.IsCurrent) != 1 || !playable.Any(e => e.IsCurrent) ||
             entries.Select(e => e.Id).Distinct().Count() != entries.Length ||
             playable.Select(e => e.Choice).Distinct().Count() != playable.Length ||
-            playable.Any(e => e.Choice < 0 || e.Status is not ("current" or "historical") ||
+            playable.Any(e => e.Choice < 0 || e.Status is not ("current" or "historical") &&
+                !(e.Status=="research" && e.Id is LivingEconomy.ProfileId or IndustrialEconomy.ProfileId) ||
                 string.IsNullOrWhiteSpace(e.Name) || string.IsNullOrWhiteSpace(e.NameEn) ||
                 string.IsNullOrWhiteSpace(e.Description) || string.IsNullOrWhiteSpace(e.DescriptionEn)))
             throw new InvalidOperationException("Invalid ordinary economy catalog");
@@ -49,6 +50,8 @@ public static class EconomyCatalog
         return selected.Id switch
         {
             VNextI6C8DBalanceProfile.ProfileId => control,
+            IndustrialEconomy.ProfileId => IndustrialEconomy.Create(control),
+            LivingEconomy.ProfileId => LivingEconomy.Create(control),
             RealEconomyV1.ProfileId => RealEconomyV1.Create(control),
             RealEconomyV12.ProfileId => RealEconomyV12.Create(control),
             RealEconomyV18.ProfileId => RealEconomyV18.Create(control),

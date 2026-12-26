@@ -15,7 +15,10 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool ExperimentalFullStart=false,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] long? AdvancedBuildingPriceMinor=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] int CommerceVersion=0,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] decimal? MovementSpeedMultiplier=null)
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] decimal? MovementSpeedMultiplier=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool PreparedSupply=false,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] ProductionTrial? ProductionTrial=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? ResearchPopulation=null)
 {
     public const string ContinuousProduction = "continuous-production-v1";
     public const string LiquidityProduction = "demand-liquidity-v2";
@@ -34,8 +37,12 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
     }
     public void Validate()
     {
+        ProductionTrial?.Validate();
         if (MovementSpeedMultiplier is {} speed) MovementRules.Real.At(speed);
-        if (NpcCount is <3 or >10 || Difficulty is not ("Easy" or "Medium" or "Hard") || HumanActorId<=0 ||
+        bool invalid=ResearchPopulation is {} n
+            ? NpcCount is not (2 or 4 or 9 or 14) || n!=200 && n!=20*(NpcCount+1)
+            : NpcCount is <3 or >10;
+        if (invalid || Difficulty is not ("Easy" or "Medium" or "Hard") || HumanActorId<=0 ||
             MovementVersion is not (1 or 2) || NpcProductionPolicy is not (null or ContinuousProduction or LiquidityProduction or StrategicMedium) ||
             NpcProductionPolicy is (LiquidityProduction or StrategicMedium) && Difficulty != "Medium")
             throw new ArgumentException("Ordinary game requires 3..10 NPCs, a known policy, and Medium for liquidity or strategic policy");
@@ -51,7 +58,28 @@ public static class OrdinaryNewGame
     public const long PlayHorizonTicks=1_000_000;
     public static OrdinaryGameResolution Resolve(ScenarioDefinition map,EconomyProfile economy,OrdinaryGameOptions options,IReadOnlyList<Cell>? spawnPool=null,VNextBalance? vnextBalance=null)
     {
+        if (economy.Id is LivingEconomy.ProfileId or IndustrialEconomy.ProfileId) options=options with {CommerceVersion=1};
         options.Validate();
+        if (options.ResearchPopulation!=null)
+        {
+            if (economy.Id!=IndustrialEconomy.ProfileId || map.Id!="long_tract_v3" || map.Layout is not {} geometry ||
+                spawnPool!=null && !spawnPool.SequenceEqual(geometry.SpawnCells))
+                throw new ArgumentException("Competition requires Long Tract v3 and industry 1.17");
+            // Вариант на 15 участников. Пул стартов расширяется на существующей
+            // дороге. Дополнительные торговые места выделяются у рынка.
+            int needed=options.NpcCount+1;
+            if (needed>geometry.MaxParticipants)
+            {
+                var cells=geometry.SpawnCells.ToList();
+                var usable=geometry.RoadCorridorCells.Except(map.BlockedCells)
+                    .Except(geometry.CivicObjects.SelectMany(x=>x.Footprint)).Except(cells).ToArray();
+                while (cells.Count<needed)
+                    cells.Add(usable.Except(cells).OrderByDescending(c=>cells.Min(p=>Math.Abs(c.X-p.X)+Math.Abs(c.Z-p.Z)))
+                        .ThenBy(c=>c.Z).ThenBy(c=>c.X).First());
+                map=map with {Layout=geometry with {SpawnCells=[..cells], MaxParticipants=needed}};
+                spawnPool=cells;
+            }
+        }
         spawnPool??=map.Layout?.SpawnCells;
         if(map.Layout is not null && !VNextStorageProfile.MapCompatible(economy))throw new ArgumentException("Designed maps require the explicit A2 supported profile");
         if(!map.Participants.Any(p=>p.Id==options.HumanActorId))throw new ArgumentException("Unknown human actor");
@@ -85,10 +113,21 @@ public static class OrdinaryNewGame
         if(plots.Any(p=>p.IsShopSite) && plots.Count(p=>p.IsShopSite)<count)
         {
             var used=plots.Select(p=>p.Position).Concat(baseScenario.ResourceNodes.Select(r=>r.Position)).Concat(baseScenario.CapitalDemand is {} d?[d.Terminal]:[]).ToHashSet();
+            if (options.ResearchPopulation!=null && map.Layout is {} contest)
+            {
+                used.UnionWith(contest.RoadCorridorCells);
+                used.UnionWith(contest.CivicObjects.SelectMany(x=>x.Footprint.Concat(x.Body)));
+                used.UnionWith(contest.ResourceDistricts.SelectMany(x=>x.Cells));
+            }
             Cell center=plots.First(p=>p.IsShopSite).Position;long next=plots.Max(p=>p.Id)+1;
             foreach(var c in distances.Keys.Where(c=>!used.Contains(c)&&!forbidden.Contains(c)).OrderBy(c=>Math.Abs(c.X-center.X)+Math.Abs(c.Z-center.Z)).ThenBy(c=>c.Z).ThenBy(c=>c.X))
             {plots.Add(new(next++,c,economy.World.ShopSitePriceMinor,IsShopSite:true));if(plots.Count(p=>p.IsShopSite)>=count)break;}
             if(plots.Count(p=>p.IsShopSite)<count)throw new ArgumentException("Not enough market space");
+        }
+        if (options.ResearchPopulation!=null && baseScenario.Layout is {} original)
+        {
+            var extra=plots.Skip(baseScenario.Plots!.Length).Select(p=>new MarketStall("extra-"+p.Id,p.Position));
+            baseScenario=baseScenario with { Layout=original with {MarketStalls=[..original.MarketStalls,..extra]} };
         }
         bool vnext=economy.VNext is not null;
         if(vnext && (vnextBalance is null || vnextBalance.SourceSha256!=economy.VNext!.SourceSha256))throw new ArgumentException("A2 projection requires its verified full balance for new-game aggregates");
@@ -100,15 +139,23 @@ public static class OrdinaryNewGame
         long? limit = custom ? economy.World.Labor.MaximumPopulation ?? globals?.MaxPopulationPerParticipant : globals?.MaxPopulationPerParticipant;
         long basePopulation = vnext || custom ? checked(perActor * 4) : baseScenario.Population;
         long? baseMaximum = vnext || custom ? checked(limit * 4) : baseScenario.Labor?.MaximumPopulation;
-        long population = Scale(basePopulation, count);
+        long population = options.ResearchPopulation ?? Scale(basePopulation, count);
         long? maximum = baseMaximum is { } max ? Scale(max, count) : null;
+        if (options.ResearchPopulation!=null && maximum<population) maximum=population;
         long treasury=Scale(vnext?globals!.StartTreasuryMinorPer4Participants:baseScenario.StartingTreasuryMinor,count);
+        long OpeningBudget(CapitalDemandSettings demand)
+        {
+            long scaled=Scale(demand.BootstrapBaseBudgetMinor,count);
+            if (options.ResearchPopulation==null) return scaled;
+            var raw=baseScenario.ResourceNodes.Select(n=>n.ItemId).ToHashSet(StringComparer.Ordinal);
+            return Math.Max(scaled,ScenarioValidation.MinimumBootstrap(baseScenario.Items,raw,demand));
+        }
         var scenario=baseScenario with {Seed=seed,MaxTicks=PlayHorizonTicks,Participants=actors,Plots=baseScenario.Plots is null?null:plots.ToArray(),
             Economy=baseScenario.Economy?.ProductionContent is {} content?baseScenario.Economy with{ProductionContent=content with{Imports=[..content.Imports.Select(i=>i with{Package=checked(i.Package*((count+3)/4))})]}}:baseScenario.Economy,
             Population=population,Labor=(baseScenario.Labor??new()) with {MaximumPopulation=maximum},StartingTreasuryMinor=treasury,
-            CapitalDemand=baseScenario.CapitalDemand is {} demand?demand with {BootstrapBaseBudgetMinor=Scale(demand.BootstrapBaseBudgetMinor,count)}:null,
+            CapitalDemand=baseScenario.CapitalDemand is {} demand?demand with {BootstrapBaseBudgetMinor=OpeningBudget(demand)}:null,
             NewGame=new("ordinary-setup-1",options.HumanActorId,options.Difficulty,map.Id,VNextBalanceReader.Digest(VNextSupportedProfile.Serialize(economy)),legacy?"legacy-default":"startup-rotation-1",
-                basePopulation,baseMaximum,vnext?globals!.StartTreasuryMinorPer4Participants:baseScenario.StartingTreasuryMinor,baseScenario.CapitalDemand?.BootstrapBaseBudgetMinor)};
+                basePopulation,baseMaximum,vnext?globals!.StartTreasuryMinorPer4Participants:baseScenario.StartingTreasuryMinor,baseScenario.CapitalDemand?.BootstrapBaseBudgetMinor,ResearchPopulation:options.ResearchPopulation)};
         bool realMovement = scenario.Economy?.Movement?.RealScale == true;
         if(!realMovement && options.MovementSpeedMultiplier is not (null or 1m))
             throw new ArgumentException("Для изменения скорости требуется Real Economy");
@@ -125,6 +172,13 @@ public static class OrdinaryNewGame
         }
         if(scenario.Economy?.Industry?.PilotFactories==true)
             scenario=RealEconomyV17.Pilot(scenario);
+        if (options.PreparedSupply) scenario=PreparedIndustry.Create(scenario);
+        if (options.ProductionTrial is {} trial)
+        {
+            if (scenario.Economy is not { Industry.Supply: not null, Workshops: {} workshops })
+                throw new ArgumentException("Production experiment requires 1.15 supply");
+            scenario=scenario with { Economy=scenario.Economy with { Workshops=workshops with { Trial=trial } } };
+        }
         ScenarioValidation.Validate(scenario);
         return new(scenario,options.HumanActorId,[..actors.Where(p=>p.Id!=options.HumanActorId).Select(p=>new ControllerAssignment(p.Id,
             scenario.Economy?.StartingSpecializations?.Opening is null || scenario.StartingSpecializationRoster is null ? p.PublicPreferenceItem :

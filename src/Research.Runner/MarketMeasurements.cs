@@ -80,7 +80,7 @@ internal sealed class MarketMeasurements : IDisposable
         _session.VisitControllers(c=>
         {
             if (c is EntrepreneurController v && v.Memory.Market is {} m)
-                rows.Add(new {Actor=v.Actor.Value,m.Style,m.Stats,m.History,m.Active,m.Companion,Operations=v.Memory.Enterprise,Adaptive=v.Memory.Trade?.Stats,Examples=v.Memory.Trade?.Examples});
+                rows.Add(new {Actor=v.Actor.Value,m.Style,m.Stats,m.History,m.Active,m.Companion,v.Memory.Production,Operations=v.Memory.Enterprise,Adaptive=v.Memory.Trade?.Stats,Examples=v.Memory.Trade?.Examples});
         });
         return [..rows];
     }

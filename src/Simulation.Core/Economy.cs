@@ -17,7 +17,7 @@ internal sealed class MoneyAccount(long id, string kind, long balance)
     }
 }
 internal record StockReservation(string Item, long Quantity);
-internal sealed class Inventory(long id, long owner, Cell position, long capacity)
+internal sealed partial class Inventory(long id, long owner, Cell position, long capacity)
 {
     public long Id { get; } = id;
     public long Owner { get; } = owner;
@@ -32,11 +32,11 @@ internal sealed class Inventory(long id, long owner, Cell position, long capacit
         .Aggregate(0L, (s, x) => checked(s + x.Quantity));
     public long Free(string item) => checked(Count(item) - Reserved(item));
     public long Occupied(IReadOnlyDictionary<string, ItemDefinition> items) => Stock.Aggregate(0L,
-        (s, x) => checked(s + checked(x.Value * items[x.Key].UnitVolume)));
+        (s, x) => checked(s + checked(x.Value * items[x.Key].UnitVolume))) - SavedFifths(items)/5;
     public long Incoming => CapacityHolds.Values.Aggregate(0L, (s, x) => checked(s + x));
     public Inventory Copy()
     {
-        var copy = new Inventory(Id, Owner, Position, Capacity);
+        var copy = new Inventory(Id, Owner, Position, Capacity) {Boxes=Boxes==null?null:[..Boxes]};
         foreach(var p in Overflow)copy.Overflow.Add(p.Key,p.Value);
         foreach (var pair in Stock) copy.Stock.Add(pair.Key, pair.Value);
         foreach (var pair in Reservations) copy.Reservations.Add(pair.Key, pair.Value);
@@ -74,7 +74,7 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
     internal bool IsBusinessSale(long from,long to,string reason)
     {
         if (reason is "DeliveryPayment" or "PickupPayment") from = _funders.GetValueOrDefault(from);
-        else if (reason != "ShopPurchase") return false;
+        else if (reason is not ("ShopPurchase" or "WholesalePayment")) return false;
         return from != to && Accounts.GetValueOrDefault(from)?.Kind == "Participant" &&
             Accounts.GetValueOrDefault(to)?.Kind == "Participant";
     }
@@ -113,7 +113,7 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
             if (credit != debit) credit.Rows.Add(entry);
             debit.Outgoing = checked(debit.Outgoing + entry.AmountMinor);
             credit.Incoming = checked(credit.Incoming + entry.AmountMinor);
-            if (entry.Reason is "ShopPurchase" or "CapitalSettlement" or "PickupPayment" or "DeliveryPayment" or "ProvincialOutputPurchase" or "KitPayment" or "InstitutionPurchase" or "DurablePurchase" or "ResidentPurchase" or "MunicipalFood")
+            if (entry.Reason is "ShopPurchase" or "WholesalePayment" or "CapitalSettlement" or "PickupPayment" or "DeliveryPayment" or "ProvincialOutputPurchase" or "KitPayment" or "InstitutionPurchase" or "DurablePurchase" or "ResidentPurchase" or "MunicipalFood")
                 credit.GoodsSales = checked(credit.GoodsSales + entry.AmountMinor);
         }
         return Get(id);
@@ -165,7 +165,7 @@ internal sealed class EconomyStore(IReadOnlyDictionary<string, ItemDefinition> i
     }
 }
 
-internal sealed class EconomyTransaction
+internal sealed partial class EconomyTransaction
 {
     private readonly EconomyStore _store;
     private readonly IReadOnlyDictionary<string, ItemDefinition> _items;
@@ -324,7 +324,7 @@ internal sealed class EconomyTransaction
         _ when reason.StartsWith("ServiceDriverWages:",StringComparison.Ordinal)=>"Private",
         _=>null
     };
-    internal static bool Taxable(string reason,IndustrialRules rules)=>reason is "ShopPurchase" or "CapitalSettlement"
+    internal static bool Taxable(string reason,IndustrialRules rules)=>reason is "ShopPurchase" or "WholesalePayment" or "CapitalSettlement"
         or "KitPayment" or "InstitutionPurchase" or "DurablePurchase" or "ResidentPurchase" or "ProvincialOutputPurchase" or "DeliveryPayment" or "PickupPayment"
         || rules.City!=null && (reason is "MunicipalFood" or "MunicipalShiftPay" or "RoadOrderReward"
             || reason.StartsWith("ServicePayment:",StringComparison.Ordinal)
@@ -335,38 +335,50 @@ internal sealed class EconomyTransaction
         CheckSpace(inv, volume);
         inv.Stock[item] = checked(inv.Count(item) + quantity);
     }
-    public void RemoveFreeStock(long id, string item, long quantity)
+    public void RemoveFreeStock(long id, string item, long quantity, Inventory? target=null,bool retainRemainder=false)
     {
         _ = Volume(item, quantity); var inv = Inventory(id);
         if (inv.Free(item) < quantity) throw new RuleViolation("NoStock");
         inv.Stock[item] = checked(inv.Count(item) - quantity);
         if (inv.Stock[item] == 0) inv.Stock.Remove(item);
+        inv.TakeBoxes(item,quantity,"",target,null,_items,retainRemainder);
     }
-    public void MoveStock(long source, long destination, string item, long quantity)
+    public void MoveStock(long source, long destination, string item, long quantity,bool retainRemainder=false)
     {
         if (source == destination) throw new RuleViolation("SameInventory");
-        RemoveFreeStock(source, item, quantity);
-        AddStock(destination, item, quantity);
+        var dest=Inventory(destination);
+        RemoveFreeStock(source,item,quantity,dest,retainRemainder);
+        dest.Stock[item]=checked(dest.Count(item)+quantity);
+        CheckSpace(dest,0);
     }
-    public void ReserveStock(long id, string reservation, string item, long quantity)
+    public void ReserveStock(long id, string reservation, string item, long quantity,bool looseOnly=false)
     {
         _ = Volume(item, quantity); var inv = Inventory(id);
         if (inv.Reservations.ContainsKey(reservation)) throw new RuleViolation("DuplicateReservation");
         if (inv.Free(item) < quantity) throw new RuleViolation("NoStock");
+        if(looseOnly && inv.Free(item)-inv.Packed(item,"")<quantity)throw new RuleViolation("UnpackFirst");
+        if(!looseOnly)inv.TakeBoxes(item,quantity,"",null,reservation,_items);
         inv.Reservations.Add(reservation, new(item, quantity));
     }
-    public void ConsumeReserved(long id, string reservation, long quantity)
+    public void ConsumeReserved(long id, string reservation, long quantity,Inventory? target=null)
     {
         Positive(quantity); var inv = Inventory(id);
         if (!inv.Reservations.TryGetValue(reservation, out var reserved) || reserved.Quantity < quantity)
             throw new RuleViolation("NoStockReserved");
         inv.Stock[reserved.Item] = checked(inv.Count(reserved.Item) - quantity);
         if (inv.Stock[reserved.Item] == 0) inv.Stock.Remove(reserved.Item);
+        inv.TakeBoxes(reserved.Item,quantity,reservation,target,null,_items);
         if (reserved.Quantity == quantity) inv.Reservations.Remove(reservation);
         else inv.Reservations[reservation] = reserved with { Quantity = checked(reserved.Quantity - quantity) };
     }
     public void ReleaseStock(long id, string reservation)
-    { if (!Inventory(id).Reservations.Remove(reservation)) throw new RuleViolation("MissingReservation"); }
+    {
+        var inv=Inventory(id);
+        if (!inv.Reservations.Remove(reservation)) throw new RuleViolation("MissingReservation");
+        if(inv.Boxes!=null)
+            for(int i=0;i<inv.Boxes.Count;i++)
+                if(inv.Boxes[i].Hold==reservation)inv.Boxes[i]=inv.Boxes[i] with {Hold=""};
+    }
     public void ReserveCapacity(long id, string hold, string item, long quantity)
         => ReserveCapacityVolume(id,hold,Volume(item,quantity));
     public void ReserveCapacityVolume(long id,string hold,long volume)
@@ -381,6 +393,7 @@ internal sealed class EconomyTransaction
     {
         _=Volume(item,quantity);var inv=Inventory(id);
         if(inv.Free(item)<quantity)throw new RuleViolation("NoStock");
+        inv.TakeBoxes(item,quantity,"",null,hold,_items);
         if(inv.Reservations.TryGetValue(hold,out var old))
         {if(old.Item!=item)throw new RuleViolation("WrongItem");inv.Reservations[hold]=old with {Quantity=checked(old.Quantity+quantity)};}
         else inv.Reservations.Add(hold,new(item,quantity));

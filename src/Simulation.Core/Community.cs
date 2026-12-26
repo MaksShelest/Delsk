@@ -123,6 +123,14 @@ public sealed partial class SimulationEngine
     private void PayCommunity()
     {
         if(_town is not {} t || EconomyRules.Industry is not {} p)return;
+        if (Tick>0 && Tick%FundingPeriod==0 && Living is {RegionalMinor:>0} region)
+        {
+            long payment=checked(_population*region.RegionalMinor);
+            var grantTx=_economy.Begin(Tick);
+            grantTx.CreditExternal(_treasury,payment,"RegionalGrant");
+            grantTx.Commit();
+            Emit("RegionalGrant",quantity:_population,money:payment);
+        }
         if (Tick == 0 && Policy is {} initial) AssignCivicJobs(t,initial);
         var people=t.Facts == null ? p.Split(_population) : t.Jobs;
         int multiplier=t.Facts == null ? 1 : WageFactor;

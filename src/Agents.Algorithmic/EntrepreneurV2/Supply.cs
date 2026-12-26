@@ -36,7 +36,9 @@ internal static class Supply
             long required=(peers.Sum(x=>x.Recipe.OutputQuantity)*batches+per-1)/per;
             Need("box",Math.Max(1,required+1),l.Blocker=="NoBoxes"?"NoBoxes":"PackagingBuffer",l.Blocker=="NoBoxes");
         }
-        foreach (var part in service.Parts.Where(p=>p.Due>0 || p.Ticks>=0 && p.Ticks<trip+b.Settings.WageReviewTicks+(b.Memory.Market!=null?200:0)))
+        if (b.Living!=null && l.Plant.Delegation?.Policy is {Maintenance:true,Paused:false,Capital:true}) return;
+        if (b.Stage>=3) StockControl.Maintain(b,options,l,bay,trip);
+        else foreach (var part in service.Parts.Where(p=>p.Due>0 || p.Ticks>=0 && p.Ticks<trip+b.Settings.WageReviewTicks+(b.Memory.Market!=null?200:0)))
             if (l.Blocker!="NoBoxes" && !b.Preparing(l))
                 Need(part.Item,Math.Min(4,part.Due+1),"PlantService",part.Due>0);
         foreach (var g in retail.Service.Where(s=>s.Kind is "machine" or "vehicle" && (s.Kind=="vehicle" || s.Efficiency<100))
@@ -54,6 +56,10 @@ internal static class Supply
                 l.Buyers<=l.Held ? "UnsoldStock" : l.Margin<=0 ? "NegativeMargin":"CoveredOrIncompleteKit",l);
         foreach (var n in needs)
         {
+            if (b.Living!=null && l.Plant.Delegation?.Policy is {Supply:true,Paused:false} &&
+                Free(b.Bag,n.Item)==0 && (b.O.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id &&
+                    x.Trip is {} t && t.ItemId==n.Item && t.OwnDestination==l.Input.Id) ||
+                    !n.Urgent && b.O.Equipment.Any(m=>m.Deployed==true && Free(b.Store(m.StorageId),n.Item)>0))) continue;
             if (b.Memory.Enterprise!=null && n.Line.Recipe.Ingredients.Length>1 && n.Stock>=n.Batch &&
                 needs.Any(x=>x.Line==n.Line && x.Stock<x.Batch))
             {
@@ -135,7 +141,9 @@ internal static class Supply
         // одинаковый для всех альтернатив знаменатель времени владельца.
         bool projectMaterial=why is "WorkshopMaterials" or "ExpansionMaterials" or "ShopMaterials";
         if (b.Memory.Enterprise==null ? inStock && (item=="box" || !urgent) :
-            bestOwn<=deadline || projectMaterial && inStock || pending && inStock) return;
+            bestOwn<=deadline || projectMaterial && inStock || pending && inStock || b.Plan!=null && inStock) return;
+        if(b.Stage>0 && b.Settings.TradeEnabled && !inStock && !pending &&
+            LocalTrade.Source(b,options,l,dest,item,load,missing,have,why,urgent,deadline,Benefit)) return;
         bool possible=false;
         foreach (var site in o.Resources.Where(r=>r.ItemId==item && r.Stock>r.Reserved && Manual(o,r))
                      .OrderBy(r=>AlgorithmicController.Distance(o.Map,here,r.Position)+AlgorithmicController.Distance(o.Map,dest.Position,r.Position))

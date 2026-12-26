@@ -11,8 +11,14 @@ public sealed record IndustrialKit(long Id, long Opened, long AcceptUntil, long 
     public long Delivered(string item) => Deliveries.Where(d=>d.Item==item).Sum(d=>d.Quantity);
     [JsonIgnore] public bool Open => Status=="Open";
 }
+public sealed record KitIntent(long Participant,string Item);
 public sealed record PublicKit(long Id, long AcceptUntil, long Expires, long Budget, string Status,
-    ImmutableArray<long> Participants, ImmutableArray<KitPart> Parts, ImmutableArray<MaterialCost> Delivered);
+    ImmutableArray<long> Participants, ImmutableArray<KitPart> Parts, ImmutableArray<MaterialCost> Delivered)
+{
+    // Открытое заявление участника. Ни резервом, ни гарантией выпуска не является.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public ImmutableArray<KitIntent> Intentions { get; init; }
+}
 
 public sealed partial class SimulationEngine
 {
@@ -22,8 +28,15 @@ public sealed partial class SimulationEngine
     private PublicKit? KitView()
     {
         if (_town?.Facts?.Kit is not {} kit || Exchange is not {} market) return null;
-        return new(kit.Id,kit.AcceptUntil,kit.Expires,kit.Budget,kit.Status,kit.Participants,market.Parts,
+        var view=new PublicKit(kit.Id,kit.AcceptUntil,kit.Expires,kit.Budget,kit.Status,kit.Participants,market.Parts,
             [..market.Parts.Select(p=>new MaterialCost(p.Item,kit.Delivered(p.Item)))]);
+        if (kit.Participants.IsEmpty) return view;
+        var entries=EventsOfType("KitAccepted",kit.Id);
+        List<KitIntent>? announced=null;
+        foreach (long actor in kit.Participants)
+            if (entries.LastOrDefault(x=>x.ActorId?.Value==actor)?.ItemId is {Length:>0} item)
+                (announced??=[]).Add(new(actor,item));
+        return announced==null?view:view with {Intentions=[..announced]};
     }
 
     private ExportAllowance BeginExchange(ExchangeRules market)
@@ -71,11 +84,24 @@ public sealed partial class SimulationEngine
         {
             var line=rules.Lines.Single(x=>x.Item==rows[i].ItemId);
             long limit=rules.Scale(line.Limit,cap.Population,_actors.Count,Policy!.ReferencePopulation);
+            if (Living is {Components:true} && line.Item is "drive" or "prochip") continue;
             available[i]=limit-previous.Sum(p=>p.Goods[i].DemandQuantity);
             if (available[i]<0) throw new InvalidOperationException("Export quantity exceeded");
             int wave=Wave(at,_config.CapitalDemand.ItemWaveTicks,_commodityCycles[i].DemandPhase,
                 EconomyRules.DemandWeightMinimumBasisPoints,EconomyRules.DemandWeightMaximumBasisPoints);
             weights[i]=checked(wave*Math.Min(available[i],(limit+slots-1)/slots)*prices[i]);
+        }
+        // Один отдельный компонент при закрытии окна приёма в комплект.
+        // Средства выделяются из того же нераспределённого остатка периода.
+        if (Living is {Components:true} && at==cap.Starts+rules.AcceptanceTicks)
+        {
+            string item=cap.Starts/rules.Period%2==0 ? "prochip" : "drive";
+            int chosen=Array.FindIndex(rows,r=>r.ItemId==item);
+            if (chosen>=0 && prices[chosen]<=left)
+            {
+                quantities[chosen]=1;
+                return quantities;
+            }
         }
         long total=weights.Sum();
         if (total==0) return quantities;
@@ -119,6 +145,9 @@ public sealed partial class SimulationEngine
         if (_town?.Facts?.Kit is not {Open:true} kit || kit.Id!=a.ContractId || Tick>=kit.Expires)
             return new(reach,[],"NotAvailable");
         bool joined=kit.Participants.Contains(actor.Id);
+        if (a.Kind==ActionKind.AcceptKit && !string.IsNullOrEmpty(a.ItemId) &&
+            !Exchange!.Parts.Any(p=>p.Item==a.ItemId))
+            return new(reach,[],"InvalidItem");
         if (a.Kind==ActionKind.AcceptKit)
             return new(reach,[],joined || kit.Participants.IsEmpty && Tick>=kit.AcceptUntil ? "NotAvailable" : "Allowed");
         if (!joined) return new(reach,[],"NotAvailable");
@@ -138,7 +167,7 @@ public sealed partial class SimulationEngine
         if (a.Kind==ActionKind.AcceptKit)
         {
             facts.Kit=kit with {Participants=kit.Participants.Add(actor.Id)};
-            Emit("KitAccepted",actor.Id,kit.Id,command:command.CommandId);
+            Emit("KitAccepted",actor.Id,kit.Id,a.ItemId??"",command:command.CommandId);
             return;
         }
         if (a.Kind==ActionKind.CancelKit)

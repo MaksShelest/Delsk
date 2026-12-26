@@ -100,10 +100,12 @@ public partial class ShopTablet
                 var line=view.Enterprises.Single(e=>e.Id.Value==asset.Id);
                 var input=view.Inventories.Single(i=>i.Id==line.InputId);
                 var recipe=_scenario.Recipes.Single(r=>r.Id==line.RecipeId);
+                if (_scenario.Economy?.Workshops is {IndustrialPace:>0} schedule)
+                    recipe=recipe with {FullStaffTicks=schedule.BatchTicks(recipe,building.Level)};
                 var usage=view.Performance.FirstOrDefault(x=>x.Enterprise==asset.Id);
                 long Price(string key)=>_scenario.Items.Single(i=>i.Id==key).BasePriceMinor;
                 var wage=view.Employment.First(g=>g.Id.Value==asset.Id).WageMinor;
-                var pay=WorkshopRules.Payroll(_scenario.Economy.Workshops,wage,recipe.FullStaffTicks*recipe.RequiredStaff);
+                var pay=WorkshopRules.Payroll(_scenario.Economy!.Workshops,wage,recipe.FullStaffTicks*recipe.RequiredStaff);
                 long cost=pay+recipe.EnergyPerBatchMinor+recipe.Ingredients.Sum(m=>Price(m.ItemId)*m.Quantity);
                 var supplies=string.Join(" + ",recipe.Ingredients.Select(i=>Item(i.ItemId)+" "+Stock(input,i.ItemId)+"/"+i.Quantity));
                 card.AddChild(GameUi.Text(supplies+"   →   "+Item(recipe.OutputItem)+" ×"+recipe.OutputQuantity));

@@ -11,6 +11,25 @@ public sealed partial class AlgorithmicController
         foreach(var c in d.Choices.GroupBy(c=>c.ContractId).Select(g=>g.OrderBy(c=>c.Quantity).First()))
             yield return One("AcceptIndustryQuest","FundedDemand:"+c.ContractId,400000,new(ActionKind.AcceptIndustryQuest,ContractId:c.ContractId,BuildingTypeId:c.Industry,Quantity:c.Batches,OfferWindow:c.ReviewWindow));
     }
+    // На свободном участке рядом с наземным складом может стоять транспорт.
+    // При неоднозначном наблюдении нельзя адресовать стройматериалы наугад.
+    internal static ControllerInventory? BuildSiteInventory(ControllerObservation o, Cell position)
+    {
+        ControllerInventory? ground = null;
+        foreach (var i in o.Inventories)
+        {
+            if (i.Position != position || i.Id == o.Participant.InventoryId || i.Id == o.ProductionContent?.Pickup ||
+                o.Buildings.Any(b => b.InputId == i.Id || b.OutputId == i.Id) ||
+                o.Enterprises.Any(e => e.InputId == i.Id || e.OutputId == i.Id) ||
+                o.Equipment.Any(m => m.StorageId == i.Id) ||
+                o.OwnLogistics.Any(l => l.CargoInventory == i.Id) ||
+                o.Fleet?.Vehicles.Any(v => v.Vehicle.CargoInventory == i.Id) == true) continue;
+            if (ground is not null) return null;
+            ground = i;
+        }
+        return ground;
+    }
+
     internal IEnumerable<Candidate> DevelopmentCandidates(ControllerObservation o,string? second=null)
     {
         // Та же программа, что у человека: сначала участие, затем поставка на терминал.
@@ -159,7 +178,7 @@ public sealed partial class AlgorithmicController
                     yield return purchase;
                     break;
                 }
-                var ground=o.Inventories.SingleOrDefault(i=>i.Id!=carrier.Id&&i.Position==plot.Position&&!o.Buildings.Any(b=>b.InputId==i.Id||b.OutputId==i.Id));if(ground is null)continue;
+                var ground=BuildSiteInventory(o,plot.Position);if(ground is null)continue;
                 if(Supply(ground,level.Materials.ToArray(),"BuildProduction","Stage:"+plot.Id.Value) is {} supply){yield return supply;break;}
                 if(level.Materials.Any(m=>Free(ground,m.ItemId)<m.Quantity))break;
                 var build=new List<PlanStep>();Move(build,o.Participant.Position,plot.Position);build.Add(new(new(ActionKind.Build,Target:plot.Position,BuildingTypeId:type.Id)));yield return new("BuildProduction","Timed:"+plot.Id.Value,150000,build.ToArray());break;

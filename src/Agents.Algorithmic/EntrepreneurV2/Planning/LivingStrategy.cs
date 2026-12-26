@@ -1,0 +1,169 @@
+using Simulation.Core;
+
+namespace Agents.Algorithmic;
+
+internal static class LivingStrategy
+{
+    internal static void Review(Business b,Options options,LivingRules rules)
+    {
+        if (!b.Settings.LogisticsEnabled || b.O.Retail is not {} market) return;
+        var plan=b.Plan!;
+        foreach (var l in b.Lines.DistinctBy(x=>(x.Id,x.Product)))
+        {
+            if (b.Preparing(l) || market.Wholesale.Any(w=>w.Order.Seller==b.Actor && w.Order.Item==l.Product &&
+                (w.Order.Status is "Active" or "Offered" || b.Tick-w.Order.Start<rules.StrategyTicks))) continue;
+            long stock=Business.Free(l.Output,l.Product);
+            long free=LocalTrade.Surplus(b,l.Output,l.Product,stock);
+            long batch=l.Recipe.OutputQuantity;
+            if (free<2*batch || !l.Full && b.Outlook(l.Product).Business==0) continue;
+            long floor=Economics.Ask(b,LocalTrade.Cost(b,l),1);
+            long price=Math.Max(b.Orders(l.Product).FirstOrDefault()?.UnitPriceMinor??0,b.Base(l.Product)*95/100);
+            if (price<=floor) continue;
+            options.Add(l,"OfferWholesale","OpenStock",l.Product,free,stock,(price-floor)*free,0,1,1,
+                [new(ActionKind.OfferWholesale,Building:new(l.Id),ItemId:l.Product,Quantity:free,UnitPriceMinor:price,
+                    Wholesale:new(0,Math.Max(1,batch/2),Math.Min(3*rules.StrategyTicks,market.Supply!.MaxTerm),stock-free))],
+                key:$"public:{l.Id}:{l.Product}");
+        }
+        foreach (var l in b.Lines.DistinctBy(x=>x.Id))
+        {
+            if (l.Plant.Delegation!=null || b.Preparing(l) || l.Margin<=0 || l.Workshop.CompletedBatches==0) continue;
+            bool mine=b.O.Equipment.Any(m=>m.Deployed==true && l.Recipe.Uses(m.ResourceItem??""));
+            bool shop=market.Offers.Any(s=>s.Seller==b.Actor && s.Shelf.Open && s.Shelf.Item==l.Product);
+            bool truck=rules.DelegateFleet && b.O.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id && x.VehicleId!=0 &&
+                !market.Routes.Any(r=>r.Vehicle==x.VehicleId));
+            long cost=truck ? 0 : b.O.LogisticsRules.PurchasePriceMinor;
+            long spare=b.Cash-Investment.WorkingCapital(b)-cost;
+            if (spare<=0 || !mine && !shop && !truck) continue;
+            long saleable=Math.Max(l.Buyers,l.Paid)/l.Recipe.OutputQuantity;
+            long trips=Math.Max(1,Flow.Ceil(l.Recipe.OutputQuantity*b.Volume(l.Product),b.O.LogisticsRules.CargoCapacity));
+            long time=2*trips*(Flow.Handling(b,b.O.LogisticsRules.CargoCapacity)+
+                b.Travel(l.Output.Position,b.O.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop)?.Position??l.Output.Position));
+            long margin=l.Margin-Economics.TransportPay(b,b.O.LogisticsRules.WageMinor,1,time);
+            if (margin<=0 || saleable<=0) continue;
+            long budget=rules.DelegatePurchases ? Math.Min(rules.PurchasingMinor,spare/2) : 0;
+            long ceiling=l.Recipe.Ingredients.Select(i=>b.Base(i.ItemId)).Append(b.Base("plank")).Max()*2;
+            var policy=new EnterpriseMandate(budget,b.Reserve,ceiling,Capital:!mine && rules.DelegatePurchases,
+                Fleet:rules.DelegateFleet) {Planned=b.Industry!=null};
+            var order=new GameAction(ActionKind.SetSupplyPolicy,Enterprise:l.Plant.Id,Mandate:policy);
+            options.Add(l,"Delegate",mine?"MachineStock":"PaidDemand",l.Product,saleable,spare,
+                margin*saleable,cost,2,10,truck ? [order] : [new(ActionKind.BuyLogistics,Enterprise:l.Plant.Id),order]);
+        }
+        if (!rules.Invest || b.O.Development is not { Projects.Length:0 } dev ||
+            b.O.Economics?.IndustrialParcels is not {} parcels || b.O.ProvincialProgram is {Status:"Open"} ||
+            b.Settings.ExpansionWeight==0 || b.Lines.Any(b.Preparing)) return;
+        if (plan.Sector!=null && b.O.Buildings.Count(x=>x.TypeId==plan.Sector)>(b.Industry?.Existing??0))
+            plan.Sector=null;
+        if (plan.Sector==null && (b.Industry!=null || b.Tick<plan.InvestAt)) return;
+        long funds=b.Cash-Investment.WorkingCapital(b);
+        long horizon=b.O.Economics.EnterpriseSupply?.InvestmentHorizonTicks??24000;
+        if (plan.Sector==null)
+        {
+            plan.InvestAt=b.Tick+rules.StrategyTicks;
+            if (funds<=0 || !b.Lines.Any(l=>l.Paid>0)) return;
+            long best=0;
+            foreach (var type in b.O.BuildingTypes.Where(t=>t.Kind==BuildingKind.Production &&
+                !b.O.Buildings.Any(x=>x.TypeId==t.Id)))
+            {
+                var level=type.Levels[0];
+                long Price(string item)=>b.O.ProductionContent!.Rules.Imports.FirstOrDefault(i=>i.ItemId==item)?.UnitPriceMinor??b.Base(item);
+                long fixedCost=level.PriceMinor+parcels.ParcelCost()+
+                    level.Materials.Sum(i=>i.Quantity*Price(i.ItemId))+b.O.LogisticsRules.PurchasePriceMinor;
+                var products=dev.Rules.Industries.Single(x=>x.Id==type.Id).Products;
+                foreach (var recipe in b.O.Map.Recipes.Where(r=>r.Id==level.RecipeId ||
+                    level.UnlockedRecipes.Contains(r.Id) && products.Any(p=>p.RecipeId==r.Id && p.TechnologyLevel==1)))
+                {
+                    string item=recipe.OutputItem;
+                    long own=b.Lines.Where(l=>l.Recipe.Uses(item)).Sum(l=>
+                        l.Recipe.Ingredients.First(i=>i.ItemId==item).Quantity*l.Paid/l.Recipe.OutputQuantity);
+                    var marketView=b.Outlook(item);
+                    var bid=b.Orders(item).FirstOrDefault();
+                    long demand=own+marketView.Business+marketView.City*marketView.Confidence/100+
+                        (bid==null ? 0 : Math.Max(0,bid.RemainingQuantity-bid.RequestedQuantity));
+                    long unit=Math.Max(own>0 ? Price(item) : 0,
+                        Math.Max(Math.Min(b.Base(item),marketView.Ceiling),bid?.UnitPriceMinor??0));
+                    long inputs=recipe.Ingredients.Sum(i=>i.Quantity*(ExecutionSource(b,i.ItemId)?b.Base(i.ItemId):Price(i.ItemId)));
+                    long trips=Flow.Ceil(recipe.OutputQuantity*b.Volume(item)+recipe.Ingredients.Sum(i=>i.Quantity*b.Volume(i.ItemId)),
+                        b.O.LogisticsRules.CargoCapacity);
+                    long haul=2*trips*(b.Travel(b.Lines[0].Input.Position,b.O.ProductionContent!.Terminal)+Flow.Handling(b,b.O.LogisticsRules.CargoCapacity));
+                    var quote=Economics.Quote(b,recipe,level.WageMinor,1,unit*recipe.OutputQuantity,inputs,
+                        Economics.TransportPay(b,b.O.LogisticsRules.WageMinor,1,haul),haul);
+                    long batches=Math.Min((horizon-level.ConstructionTicks)/quote.Duration,
+                        demand*horizon/(1000*recipe.OutputQuantity));
+                    // Дополнительное направление делит время владельца с работающим. Для
+                    // самовывоза ограничиваем выпуск пропускной способностью одного работника.
+                    long deliverable=(horizon-level.ConstructionTicks)/Math.Max(1,haul);
+                    batches=Math.Min(batches,deliverable);
+                    long gain=quote.Margin*batches-fixedCost;
+                    string reason=demand==0 ? "NoDemand" : gain<=0 ? "Return" :
+                        funds<fixedCost+6*quote.Cost+Investment.WorkingCapital(b) ? "WorkingCapital" : b.O.Unemployed<recipe.MinimumStaff ? "Staff" :
+                        !recipe.Ingredients.All(i=>Flow.CanObtain(b,i.ItemId)) ? "Inputs" : "";
+                    options.Assess(b.Lines[0],"NewIndustry",item,reason,type.Id,demand,batches*recipe.OutputQuantity,
+                        unit,production:quote.Cost,duration:quote.Duration,profit:gain,capital:fixedCost,delivery:quote.Transport);
+                    if (reason!="" || gain<=best) continue;
+                    best=gain;
+                    plan.Sector=type.Id;
+                    plan.FixedCost=fixedCost;
+                    plan.ProjectValue=gain;
+                }
+            }
+        }
+        if (plan.Sector==null) return;
+        if (funds<=0 || b.Tick>plan.InvestAt+4*rules.StrategyTicks)
+        { plan.Note("ProjectDeferred");plan.Sector=null;return; }
+        var next=Operations.Builder(b).DevelopmentCandidates(b.O,plan.Sector).FirstOrDefault(c=>c.Goal=="BuildProduction");
+        if (next==null)
+        {
+            // Старый Fetch умеет брать готовый запас и добывать, но не покупать
+            // отсутствующую сталь. Не оставляем уже оплаченную площадку пустой.
+            if (!StageMaterials(b,options,plan)) plan.Note("ProjectUnavailable");
+            return;
+        }
+        var steps=next.Steps.Select(x=>x.Action).ToArray();
+        long duration=steps.Length*b.Settings.DecisionIntervalTicks+steps.Where(x=>x.Kind==ActionKind.MoveTo)
+            .Sum(x=>b.Travel(b.O.Participant.Position,x.Target));
+        options.Add(null,"NewIndustry",next.Reason,plan.Sector,1,0,plan.ProjectValue,0,duration,20,steps,
+            key:"sector:"+plan.Sector+":"+next.Reason,weight:b.Settings.ExpansionWeight);
+    }
+
+    private static bool StageMaterials(Business b,Options options,ProductionMemory plan)
+    {
+        var o=b.O;
+        if (o.ProductionContent is not {} port || o.Development is not {} development) return false;
+        var site=o.Plots.FirstOrDefault(p=>p.OwnerId==o.Participant.Id && p.BuildingId==null &&
+            p.ExpansionFor==null && development.BuildAnchors.Contains(p.Position));
+        if (site==null) return false;
+        var ground=AlgorithmicController.BuildSiteInventory(o,site.Position);
+        if (ground==null) return false;
+        var level=o.BuildingTypes.Single(t=>t.Id==plan.Sector).Levels[0];
+        foreach (var m in level.Materials)
+        {
+            string item=m.ItemId;
+            long deficit=m.Quantity-Business.Free(ground,item);
+            if (deficit<=0 || Business.Free(b.Bag,item)>0) continue;
+            long q=Math.Min(deficit,Math.Min(b.Room(b.Bag,item),b.Room(ground,item)));
+            if (q<=0) return false;
+            if (port.Pickup is {} pickup && Business.Free(b.Store(pickup),item)>0)
+            {
+                q=Math.Min(q,Business.Free(b.Store(pickup),item));
+                options.Add(null,"NewIndustry","ImportPickup",item,q,0,plan.ProjectValue,0,
+                    b.Travel(o.Participant.Position,port.Terminal)+b.Travel(port.Terminal,site.Position),20,
+                    [..Execution.At(o.Participant.Position,port.Terminal,Execution.Transfer(b.Store(pickup),b.Bag,item,q)),
+                     ..Execution.At(port.Terminal,site.Position,Execution.Transfer(b.Bag,ground,item,q))],
+                    weight:b.Settings.ExpansionWeight);
+                return true;
+            }
+            if (port.Rules.Imports.FirstOrDefault(i=>i.ItemId==item) is not {} ask) continue;
+            q=Math.Min(q,port.Imports.First(i=>i.ItemId==item).Remaining);
+            long cost=q*ask.UnitPriceMinor;
+            if (q<=0 || b.Cash-Investment.WorkingCapital(b)<cost+level.PriceMinor) continue;
+            options.Add(null,"NewIndustry","ConstructionPurchase",item,q,0,plan.ProjectValue,cost,1,20,
+                [new(ActionKind.BuyImport,ItemId:item,Quantity:q,MaximumPriceMinor:ask.UnitPriceMinor)],
+                weight:b.Settings.ExpansionWeight);
+            return true;
+        }
+        return false;
+    }
+
+    private static bool ExecutionSource(Business b,string item) =>
+        b.O.Resources.Any(r=>r.ItemId==item && Execution.Manual(b.O,r));
+}

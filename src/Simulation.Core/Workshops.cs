@@ -102,6 +102,8 @@ public sealed partial class SimulationEngine
     {
         if (ParallelWorkshops != (saved is not null)) throw new CheckpointException("MissingWorkshopState");
         if (saved is null) return;
+        _additionalWorkshops.Clear();
+        _workshopParents.Clear();
         _workshopStartSerial = saved.StartSerial;
         foreach (var t in saved.Turns) _workshopTurns.Add(t.Id, t.LastStart);
         foreach (var w in saved.Additional)
@@ -121,6 +123,8 @@ public sealed partial class SimulationEngine
                 throw new CheckpointException("UnexpectedWorkshopState");
             return;
         }
+        if (_startingLine is { } initial && _workshopParents.GetValueOrDefault(initial.Id)!=initial.Parent)
+            throw new CheckpointException("MissingStartingWorkshop");
         if (_workshopStartSerial < 0 || _workshopTurns.Any(t => t.Value <= 0 || t.Value > _workshopStartSerial || !ProductionUnits().Any(e => e.Definition.Id == t.Key)) ||
             _workshopTurns.Values.Distinct().Count() != _workshopTurns.Count || _workshopTurns.Values.DefaultIfEmpty(0).Max() != _workshopStartSerial ||
             _workshopStartSerial != DistinctStartedBatches())
@@ -134,12 +138,12 @@ public sealed partial class SimulationEngine
             if (!_enterprises.TryGetValue(parentId, out var parent) || e.Group.Capacity != EconomyRules.Workshops!.Places || e.Definition.WorkRateMultiplier != 1 ||
                 parent.Input != e.Input || parent.Output != e.Output || parent.Definition.OwnerId != e.Definition.OwnerId || parent.Definition.Position != e.Definition.Position ||
                 Demolished(parentId) && (e.Enabled || e.Batch is not null || e.Group.Headcount != 0)) throw new CheckpointException("InvalidWorkshopReference");
-            if (e != parent && (!_buildings.ContainsKey(parentId) || !EventsOfType("WorkshopOutfitCompleted", parentId).Any(v => v.Quantity == e.Definition.Id)))
+            if (e != parent && (parentId,e.Definition.Id)!=_startingLine && (!_buildings.ContainsKey(parentId) || !EventsOfType("WorkshopOutfitCompleted", parentId).Any(v => v.Quantity == e.Definition.Id)))
                 throw new CheckpointException("UnpaidWorkshop");
             if (_buildings.TryGetValue(parentId, out var b) && !(Development is not null?IndustryRecipeAvailable(b.Type.Id,e.Recipe.Id,AvailableTechnology(b)):b.Type.Levels.Where(l => l.Level <= b.Level).SelectMany(l => l.UnlockedRecipes).Contains(e.Recipe.Id, StringComparer.Ordinal)))
                 throw new CheckpointException("InvalidWorkshopRecipe");
             if (e.Batch is { } batch && (batch.Terms is not { } terms || terms.WageMinor < 0 || terms.ServiceMinorPerFullTick != _config.Economy!.Workshops!.ServiceMinorPerFullTick ||
-                !ReferenceEquals(terms.Recipe, e.Recipe) && ScenarioValidation.Hash(terms.Recipe) != ScenarioValidation.Hash(e.Recipe) || batch.WorkRequired != checked(e.Recipe.FullStaffTicks * 100) || !EventsOfType("WorkshopBatchStarted",batch.Id).Any(v=>v.ItemId==e.Recipe.Id&&v.AmountMinor==terms.WageMinor&&v.Quantity==terms.ServiceMinorPerFullTick&&v.ReasonCode==e.Definition.Id.ToString(System.Globalization.CultureInfo.InvariantCulture))))
+                !ReferenceEquals(terms.Recipe, e.Recipe) && ScenarioValidation.Hash(terms.Recipe) != ScenarioValidation.Hash(e.Recipe) || batch.WorkRequired != checked(EconomyRules.Workshops!.BatchTicks(e.Recipe, e.Definition.Level, e.Completed) * 100) || !EventsOfType("WorkshopBatchStarted",batch.Id).Any(v=>v.ItemId==e.Recipe.Id&&v.AmountMinor==terms.WageMinor&&v.Quantity==terms.ServiceMinorPerFullTick&&v.ReasonCode==e.Definition.Id.ToString(System.Globalization.CultureInfo.InvariantCulture))))
                 throw new CheckpointException("InvalidWorkshopBatchTerms");
         }
         foreach (var b in _buildings.Values.Where(b => b.Type.Kind == BuildingKind.Production))
@@ -186,7 +190,7 @@ public static partial class ScenarioValidation
             {
                 if (rules!.RecipeStaffing && (recipe.RequiredStaff > rules.Places || rules.StaffLimit is null && recipe.MinimumStaff != 1))
                     throw new ArgumentException("Recipe staffing must fit the workshop");
-                _ = checked(recipe.FullStaffTicks * 100);
+                _ = checked(recipe.FullStaffTicks * (rules.Trial?.DurationPercent ?? 100) + (rules.Trial is null ? 0 : 99));
             }
     }
 }

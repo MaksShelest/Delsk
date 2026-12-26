@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
 from reuse_godot_imports import reuse
-from test_partitions import PARTITIONS, CITY, INDUSTRY, INTEGRATION, DEVELOPMENT, PHYSICAL, MODELS, FLEET, FLEET_STOCK, ROADS, TRAFFIC, ROAD_FREIGHT, ROAD_HISTORY, ROAD_LOADS, UX, NPC, RUNS, SERVICES, BILLING, BILLING_DISTRIBUTION, BILLING_TIMING, H2, H3, I1, I2, I3, I4, selected_partitions, run_suite
+from test_partitions import PARTITIONS, CITY, INDUSTRY, INTEGRATION, DEVELOPMENT, PHYSICAL, MODELS, FLEET, FLEET_STOCK, ROADS, TRAFFIC, ROAD_FREIGHT, ROAD_HISTORY, ROAD_LOADS, UX, NPC, RUNS, SERVICES, BILLING, BILLING_DISTRIBUTION, BILLING_TIMING, H2, H3, I1, I2, I3, I4, SUPPLY, selected_partitions, run_suite
 
 class CheckReceiptTests(unittest.TestCase):
     def test_closed_console_preserves_success_and_failure_codes(self):
@@ -31,7 +31,7 @@ class CheckReceiptTests(unittest.TestCase):
 
 class PartitionsTests(unittest.TestCase):
     def test_every_class_including_future_and_developer_has_exactly_one_partition(self):
-        for name in (*CITY,*INDUSTRY,*INTEGRATION,*DEVELOPMENT,*PHYSICAL,*MODELS,*FLEET,*FLEET_STOCK,*ROADS,*TRAFFIC,*ROAD_FREIGHT,*ROAD_HISTORY,*ROAD_LOADS,*SERVICES,*RUNS,*UX,*NPC,*BILLING,*BILLING_DISTRIBUTION,*BILLING_TIMING,*H2,*H3,*I1,*I2,*I3,*I4,'Simulation.Tests.FutureNewTests','Simulation.Tests.Developer.DeveloperToolsTests'):
+        for name in (*CITY,*INDUSTRY,*INTEGRATION,*DEVELOPMENT,*PHYSICAL,*MODELS,*FLEET,*FLEET_STOCK,*ROADS,*TRAFFIC,*ROAD_FREIGHT,*ROAD_HISTORY,*ROAD_LOADS,*SERVICES,*RUNS,*UX,*NPC,*BILLING,*BILLING_DISTRIBUTION,*BILLING_TIMING,*H2,*H3,*I1,*I2,*I3,*I4,*SUPPLY,'Simulation.Tests.FutureNewTests','Simulation.Tests.Developer.DeveloperToolsTests'):
             self.assertEqual(sum(p.matches(name) for p in PARTITIONS),1,name)
 
     def test_disjoint_jobs_preserve_every_partition_and_deadlines(self):
@@ -52,7 +52,16 @@ class PartitionsTests(unittest.TestCase):
         self.assertEqual({c for p in i3 for c in p.include},set(I3))
         i4=set(selected_partitions('i4'));self.assertTrue(i4);self.assertFalse(i4&(old|new|h2|h3|i1|i2|i3))
         self.assertEqual({c for p in i4 for c in p.include},set(I4))
-        self.assertFalse(old&new);self.assertEqual(old|new|h2|h3|i1|i2|i3|i4,set(PARTITIONS))
+        from test_partitions import supply_partitions
+        supply=set(selected_partitions('supply'))
+        flow, production = map(lambda g: set(supply_partitions(g)), ('flow','production'))
+        self.assertTrue(flow and production)
+        self.assertFalse(flow & production)
+        self.assertEqual(supply, flow | production)
+        self.assertEqual({c for p in supply for c in p.include},set(SUPPLY))
+        self.assertTrue({'Simulation.Tests.LivingEconomyTests','Simulation.Tests.LivingScenarios'} <= set(SUPPLY))
+        self.assertFalse(supply&(old|new|h2|h3|i1|i2|i3|i4))
+        self.assertFalse(old&new);self.assertEqual(old|new|h2|h3|i1|i2|i3|i4|supply,set(PARTITIONS))
         self.assertTrue(new)
         models = next(p for p in old if p.name == '-models')
         for cls in ('EntrepreneurTests', 'EnterpriseFlowTests', 'EnterpriseReviewTests', 'AdvisoryModelTests'):
@@ -78,6 +87,8 @@ class PartitionsTests(unittest.TestCase):
                 ET.ElementTree(root).write(target)
             reports=run_suite(write,'dotnet','assembly',folder)
             self.assertEqual(sum(p['passed'] for p in reports),2*len(PARTITIONS))
+            previous=run_suite(write,'dotnet','assembly',folder,suite='previous')
+            self.assertEqual(previous,run_suite(write,'dotnet','assembly',folder,suite='previous',workers=2))
             def wrong(name,timeout,cmd):
                 write(name,timeout,cmd);p=Path(cmd[-1]);root=ET.parse(p);next(e for e in root.iter() if e.tag=='Counters').set('notExecuted','1');root.write(p)
             with self.assertRaisesRegex(SystemExit,'Incomplete'):run_suite(wrong,'dotnet','assembly',folder)
@@ -88,6 +99,10 @@ class PartitionsTests(unittest.TestCase):
                 next(e for e in root.iter() if e.tag=='UnitTest').set('id',key)
                 next(e for e in root.iter() if e.tag=='UnitTestResult').set('testId',key);root.write(path)
             with self.assertRaisesRegex(SystemExit,'overlapping'):run_suite(duplicate,'dotnet','assembly',folder)
+            with self.assertRaisesRegex(SystemExit,'overlapping'):
+                run_suite(duplicate,'dotnet','assembly',folder,suite='previous',workers=2)
+            with self.assertRaisesRegex(SystemExit,'Incomplete'):
+                run_suite(wrong,'dotnet','assembly',folder,suite='previous',workers=2)
 
 class ImportCacheTests(unittest.TestCase):
     def setUp(self):

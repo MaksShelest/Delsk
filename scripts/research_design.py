@@ -80,6 +80,16 @@ def city_fields(rows, world, policy):
                  'rules.workshops.cyclePercent','rules.industry.packaging','rules.industry.bread','rules.industry.dairy',
                  'rules.industry.pastry',city+'substitution',city+'householdPeriod',city+'repairPeriod',city+'otherPeriod'):
         rows.pop(path, None)
+    if supply:=world['rules']['industry'].get('supply'):
+        rows.pop('rules.industry.plantUse',None)
+        for key,bounds,name in [('serviceTicks',[1,100000],'Нормативных тиков на комплект'),
+                               ('bayCapacity',[1,100000],'Вместимость сервисного отсека'),
+                               ('receiptTicks',[1,100000],'Срок до напоминания о выкупе'),
+                               ('maxTerm',[2,1000000],'Предельный срок договора')]:
+            field('rules.industry.supply.'+key,key,supply[key],'Снабжение и опт',bounds,name)
+        for i,box in enumerate(supply['boxes']):
+            field(f'rules.industry.supply.boxes.{i}.units','units',box['units'],'Добровольная упаковка',
+                  [1,1000],box['item']+' · штук на коробку')
     field('labor.maximumPopulation','maximumPopulation',world['labor']['maximumPopulation'],group,[1,100000])
     for key, section, bounds in [
         ('contracts',work,['Disabled','Recovery','Always']), ('recoveryMinor',work,[0,10000000]),
@@ -294,7 +304,7 @@ def apply_design(plan, combination, economy, controllers, model):
     if not changes:
         return
     catalog = economy_fields(economy)
-    if economy['id'] not in ('real-economy-v1-15','real-economy-v1-15-trade'):
+    if economy['id'] not in ('real-economy-v1-15','real-economy-v1-15-trade','real-economy-v1-15-supply','real-economy-v1-16','real-economy-v1-17'):
         economy['id'] = 'vnext-lab-custom-1'
     for path, value in changes.items():
         if path == 'rules.workshops.cyclePercent' and value not in (100, 125, 150):

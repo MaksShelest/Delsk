@@ -1,0 +1,98 @@
+{
+  "config": "67a43d401ca562c3a12891f714e2588c7d15994ea5461977f072d0f2aafa3ee2",
+  "source": {
+    "tick": 36000,
+    "bytes": 141120,
+    "sha256": "1115852cd331777cc79cb23544e26f2bc2eee93e15a45538788fd05ac2e2baba",
+    "pageBytes": 59324874
+  },
+  "repeatMatches": true,
+  "marketFromExclusive": [
+    0,
+    36000
+  ],
+  "firstDifference": {
+    "commands": {
+      "commonLines": 26581,
+      "normal": {
+        "tick": 38706,
+        "actor": 7,
+        "action": "MoveTo"
+      },
+      "diagnostic": {
+        "tick": 38706,
+        "actor": 7,
+        "action": "SellAvailableToCapital"
+      }
+    },
+    "events": {
+      "commonLines": 1452446,
+      "normal": {
+        "tick": 38707,
+        "event": "MovementStarted",
+        "actor": 7
+      },
+      "diagnostic": {
+        "tick": 38707,
+        "event": "CapitalSaleRequested",
+        "actor": 7
+      }
+    },
+    "ledger": {
+      "commonLines": 650390,
+      "normal": {
+        "tick": 38712,
+        "reason": "CapitalEscrow",
+        "minor": 968
+      },
+      "diagnostic": {
+        "tick": 38712,
+        "reason": "CapitalEscrow",
+        "minor": 968
+      }
+    }
+  },
+  "plant": 1499,
+  "dlls": {
+    "baseline": {
+      "Agents.Algorithmic.dll": "4612c85594e49d8d18f6649351853bf7aa77a7e61239ac2198ee90a5d714893c",
+      "Agents.Llm.dll": "dc87d24715dcc17a2062cfad254a3c5399196ff578e9d44bf080776a5ce2b335",
+      "Research.Runner.dll": "4ea8c912a49cdbf431c2960250548c6760f30829c5eea0ec227ccd52aac829ba",
+      "Simulation.Core.dll": "529bafef0e2252ce12921e0806dd3fd9cd551a056c1c642ae8b9f4017bdae403",
+      "Simulation.Hosting.dll": "eb60c1a5a33c31d73972a78aea9f34e59f2f340223d2825d4ea46fa840277a0c"
+    },
+    "replacement": "8358b40ac4ae23548eaa0e5fdee39bfdce5d7090715e83c3cf1c7dfa1299397e"
+  },
+  "I": {
+    "state": "2464e30cab8a0aa9daa4a65cc29bbc10f6c3891a73f2dd0f3d22d6308640e49d",
+    "controllers": "34c49908a0b10b6afc8c2c6e2f817b5b1d34eedb6f878e93dfdd1826cc263dcf",
+    "level": 5,
+    "upgrades": [
+      [
+        42963,
+        7,
+        1499
+      ]
+    ],
+    "output": 29122,
+    "npc": 124494.47,
+    "hashes": {
+      "commands": "c55c6d7255b5aa1e34eef8687bf0eb4fc27602895c6fd969edeefcf9b9e6e76a",
+      "events": "3dbce909214eb2afcc4b50352cfb4072bc593884287ab1b77f3fc9393d8abcb0",
+      "ledger": "66221831313611194b08901a239d05864f57fae7defc8c471aa867108d79b11e"
+    }
+  },
+  "IV": {
+    "state": "72d138e6654848283d2224fb4ec58ff5517691a8cbc9173d50e815d314d812de",
+    "controllers": "42d8960594023b6ea4f8dfa6860b7ff64d783a3409995760c78098ea49530347",
+    "level": 4,
+    "upgrades": [],
+    "output": 31272,
+    "npc": 132452.54,
+    "hashes": {
+      "commands": "9fdc622b94b595b5743c5187bdd378a979042532886ad9f339f2506677425cf6",
+      "events": "50be196ffdb3b5536a71eae3cd54922c93515a0bae5c69ea2c3db53d31276454",
+      "ledger": "c29d8bb9afa4772eea078dfff8b14c661521d242ccd104106b4486e0761c6d97"
+    }
+  }
+}

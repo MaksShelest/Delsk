@@ -12,6 +12,12 @@ public sealed record DevelopmentRules(ImmutableArray<DevelopmentIndustry> Indust
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public ImmutableArray<long> ExpansionXp { get; init; }
 
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public int PracticeLimit { get; init; }
+
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public int PaidFactor { get; init; }
+
     public static int Technology(long xp)=>xp>=40000?5:xp>=12000?4:xp>=3000?3:xp>=600?2:1;
     public static long Threshold(int level)=>level switch{1=>0,2=>600,3=>3000,4=>12000,5=>40000,_=>throw new ArgumentOutOfRangeException(nameof(level))};
     public long ExpansionThreshold(string industry, int level) =>
@@ -23,6 +29,8 @@ public sealed record DevelopmentRules(ImmutableArray<DevelopmentIndustry> Indust
 
     public void Validate()
     {
+        if (PracticeLimit is <0 or >10000 || PaidFactor is <0 or >10 || (PracticeLimit==0)!=(PaidFactor==0))
+            throw new ArgumentException("Invalid industrial experience");
         if (!ExpansionXp.IsDefault && (ExpansionXp.Length != 4 || ExpansionXp[0] <= 0 || ExpansionXp[3] > 1000000000 ||
             !ExpansionXp.Distinct().Order().SequenceEqual(ExpansionXp) || StarterExpansionXp >= ExpansionXp[1]))
             throw new ArgumentException("XP II–V должны строго возрастать");
@@ -30,8 +38,9 @@ public sealed record DevelopmentRules(ImmutableArray<DevelopmentIndustry> Indust
             Industries.Any(i=>string.IsNullOrWhiteSpace(i.Id)||i.Products.IsDefaultOrEmpty||i.Products.Any(p=>p.Quantity<=0||p.XpPerUnit<=0||p.TechnologyLevel is <1 or >5)))throw new ArgumentException("Invalid development rules");
     }
 }
-public sealed record IndustryExperience(ParticipantId Owner,string Industry,long ProductionXp,long QuestXp,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long ResearchXp=0)
-{public long Total=>checked(ProductionXp+QuestXp+ResearchXp);public int TechnologyLevel=>DevelopmentRules.Technology(Total);}
+public sealed record IndustryExperience(ParticipantId Owner,string Industry,long ProductionXp,long QuestXp,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long ResearchXp=0,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long StartingXp=0)
+{public long Total=>checked(ProductionXp+QuestXp+ResearchXp+StartingXp);public int TechnologyLevel=>DevelopmentRules.Technology(Total);}
 public sealed record ExperienceGrant(long Owner,string Industry,string Source,long SourceId,string ItemId,long Quantity,long Xp,long Tick);
 public sealed record IndustryQuest(long Id,ParticipantId Owner,string Industry,string Kind,long ContractId,string RecipeId,string ItemId,long Quantity,long Reward,
     long AcceptedTick,long DeadlineTick,long BaselineDelivered,long Delivered,string Status,long? ClosedTick=null);

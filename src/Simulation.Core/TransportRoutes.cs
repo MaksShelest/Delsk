@@ -4,10 +4,10 @@ public sealed partial class SimulationEngine
 {
     private static string TransportKey(long source,long destination,string item)=>$"transport:{source}:{destination}:{item}";
     private bool TransportSource(long owner,long inventory) => _economy.Inventories.TryGetValue(inventory,out var i) && i.Owner==owner &&
-        (_buildings.Values.Any(b=>b.Input==inventory || b.Output==inventory) || _equipment.Values.Any(e=>e.Storage==inventory) ||
+        (Living!=null && _counters.ContainsKey(inventory) || _buildings.Values.Any(b=>b.Input==inventory || b.Output==inventory) || _equipment.Values.Any(e=>e.Storage==inventory) ||
             ContinuousSupply is not null && _importPickups.GetValueOrDefault(owner).Value == inventory);
     private bool TransportDestination(long owner,long inventory,string item) => _buildings.Values.Any(b=>b.Owner==owner && b.Input==inventory &&
-        (b.Type.Kind!=BuildingKind.Production || ProductionUses(_enterprises[b.Id],item)));
+        (b.Type.Kind!=BuildingKind.Production || Living!=null && Parts.Contains(item) || ProductionUses(_enterprises[b.Id],item)));
     private void SetTransportRoute(ActorState actor,CommandEnvelope c)
     {
         if(!_logistics.TryGetValue(c.Action.Logistics.Value,out var l)||l.Owner!=actor.Id ||
@@ -18,7 +18,7 @@ public sealed partial class SimulationEngine
         bool regular = EconomyRules.Workshops?.CyclePercent is not null;
         // У склада одна постоянная очередь подвоза. Торговые контракты,
         // передача владельцем и разовая доставка работают независимо от неё.
-        if (regular && c.Action.Enabled && _logistics.Values.Any(other => other.Id != l.Id &&
+        if (regular && Living==null && c.Action.Enabled && _logistics.Values.Any(other => other.Id != l.Id &&
             other.Owner == l.Owner && other.Queue.Any(job => job.Enabled && job.Source.Value != 0 &&
                 job.Destination == c.Action.Destination)))
             throw new RuleViolation("VehicleBusy");
@@ -48,10 +48,16 @@ public sealed partial class SimulationEngine
     private LogisticsPlanData TransportPlan(LogisticsState l,LogisticsJobView job)
     {
         if(!TransportSource(l.Owner,job.Source.Value) || !TransportDestination(l.Owner,job.Destination.Value,job.ItemId))throw new RuleViolation("NotAvailable");
-        if(_equipment.Values.Any(e=>e.Storage==job.Source.Value && e.Motion is not null))throw new RuleViolation("EquipmentBusy");
+        // Маршрут можно оставить в очереди. Закрепляем точку выдачи только после выхода
+        // водителя, даже если бункер в этот тик ещё не покинул прежнюю клетку.
+        if (_equipment.Values.Any(e => e.Storage == job.Source.Value &&
+            (e.Motion is not null || MobileMachine(e.Id) && _vehicles[e.Id].Driver != 0)))
+            throw new RuleViolation("EquipmentBusy");
         var source=_economy.Inventories[job.Source.Value];var destination=_economy.Inventories[job.Destination.Value];long volume=_items[job.ItemId].UnitVolume;
         long free=checked(destination.Capacity-destination.Occupied(_items)-destination.Incoming);
-        long quantity=Math.Min(source.Free(job.ItemId),Math.Min(l.CargoCapacity/volume,ProductionInputRoom(destination.Id,job.ItemId,free)/volume));
+        long quantity=source.Fits(job.ItemId,source.Free(job.ItemId),volume,Math.Min(l.CargoCapacity,ProductionInputRoom(destination.Id,job.ItemId,free)));
+        if(job.Delegated)
+            quantity=DelegatedQuantity(l,job,source,destination,quantity);
         if(quantity<=0)throw new RuleViolation(free<volume?"NoDestinationSpace":"NoStock");
         var path=_map.FindPath(FreightPickup(l,source,destination.Position),destination.Position);
         return new(-1,job.ItemId,path,quantity,Math.Max(1,UsesAcceleratedMovement?FreightTravelTicks(l,path):(path.Length-1L)*Logistics.MoveTicksPerCell),

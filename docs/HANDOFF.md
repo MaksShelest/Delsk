@@ -76,6 +76,15 @@ Delsk — одиночная 3D-игра с видом сверху и общи�
 
 ## Подсистемы
 
+[E6.9.1](research/e6-9-1/README.md) продолжает [E6.9](research/e6-9/README.md) на базе автоматического снабжения. Экспериментальную 1.17 задаёт [IndustrialEconomy](../src/Simulation.Hosting/IndustrialEconomy.cs), начисление опыта проверяет [Core](../src/Simulation.Core/IndustrialExperience.cs). Для смены направления, уровня или технологии в V12 см. [Growth](../src/Agents.Algorithmic/EntrepreneurV2/Planning/Growth.cs). [Фактические результаты](research/e6-9-1/RESULTS.md), [проверки](research/e6-9-1/VALIDATION.md) и [дальнейшие опыты](research/e6-9-1/NEXT_ITERATION.md) разделяют доходность по смете, сделки и возврат вложений. Для 50 000 тиков учтите предел контрольной точки.
+
+[E6.8.1](research/e6-8-1/README.md) проверяет V10 на 1.15 со снабжением. Воспроизводимый контроль A взят из результата #171. Применяйте [парные сравнения](research/e6-8-1/TABLES.md) и различайте естественный старт, подготовленные города H и I и отдельную постановку с двумя производителями комплекта. Экспериментальные параметры не выбраны по умолчанию. [Оставшаяся работа](research/e6-8-1/NEXT_ITERATION.md).
+
+[E6.7.12](research/e6-7-12/README.md) продолжает проверку поставок с V9E и разными начальными активами. Для воспроизведения см. [очередь и восстановление](research/e6-7-12/EXPERIMENTS.md). Перед следующей адаптацией изучите [ограничения](research/e6-7-12/LIMITATIONS.md).
+
+В [E6.7.11](research/e6-7-11/README.md) для профиля `real-economy-v1-15-supply` используйте `SupplyEconomy`, `Wholesale`, `RoutePurchasing`, `PlantWear` и `Packaging`. Планшет и транспорт используют те же команды, что и контроллер. Результаты симуляций и [план для E6.7.12](research/e6-7-11/RESULTS.md#для-e6712) разделяют назначенные владельцем операции и стратегию V9.
+
+
 | Подсистема | Где смотреть |
 | --- | --- |
 | Тик, команды, бухгалтерия | [SimulationEngine.cs](../src/Simulation.Core/SimulationEngine.cs), [Economy.cs](../src/Simulation.Core/Economy.cs) |

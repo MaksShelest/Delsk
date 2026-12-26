@@ -25,7 +25,14 @@ internal static class Economics
     }
 
     internal static long Payroll(Business b,long wage,long staff,long ticks) =>
-        WorkshopRules.Payroll(b.O.Economics?.Workshops,Math.Max(1,wage),staff*ticks);
+        b.Plan!=null && b.O.Economics?.Workshops is { CyclePercent:not null } rules
+            ? rules.ProductionPayroll(Math.Max(1,wage),staff*ticks)
+            : WorkshopRules.Payroll(b.O.Economics?.Workshops,Math.Max(1,wage),staff*ticks);
+
+    internal static long TransportPay(Business b,long wage,long staff,long ticks) =>
+        b.Plan!=null && b.O.Economics?.Workshops is { CyclePercent:not null } rules
+            ? Flow.Ceil(WorkshopRules.MarketRate(rules,EmploymentRole.Logistics,Math.Max(1,wage))*staff*ticks,100)
+            : WorkshopRules.Payroll(b.O.Economics?.Workshops,Math.Max(1,wage),staff*ticks);
 
     internal static BatchQuote Quote(Business b,RecipeDefinition r,long wage,int level,long revenue,
         long inputs,long transport,long ownerTicks)
@@ -36,6 +43,8 @@ internal static class Economics
         long packing=per>0?Flow.Ceil(r.OutputQuantity*b.Base("box"),per):0;
         long service=rules==null?0:checked((long)((Int128)IndustrialRules.Upkeep(level)
             .Sum(i=>b.Base(i.ItemId)*i.Quantity)*r.FullStaffTicks*180*rules.PlantUse/10000000));
+        if (b.Stage>0 && rules?.Supply is {} supply)
+            service=Flow.Ceil(IndustrialRules.Upkeep(level).Sum(i=>b.Base(i.ItemId)*i.Quantity)*r.FullStaffTicks,supply.ServiceTicks);
         return new(revenue,inputs,processing,packing,service,Tax(b,revenue),transport,r.FullStaffTicks+ownerTicks);
     }
 

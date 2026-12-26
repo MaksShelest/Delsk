@@ -76,7 +76,7 @@ public static class MovementTiming
             units=checked(units+ControlTurnTime(o,path,model,new(driven!.Vehicle.FacingX,driven.Vehicle.FacingZ)));
         return rules.WholeTicks(units);
     }
-    public static Cell[] VehiclePath(ControllerObservation o,Cell source,Cell target,VehicleModel model,long vehicle=0,Cell? facing=null)
+    public static Cell[] VehiclePath(ControllerObservation o,Cell source,Cell target,VehicleModel model,long vehicle=0,Cell? facing=null,Cell? pickup=null,bool purchaseLeg=false)
     {
         if(o.Roads is null)return Path(o.Map,source,target);
         var rules=o.Map.Movement??MovementRules.H2;
@@ -99,6 +99,22 @@ public static class MovementTiming
                         forbidden.Remove(order.Quote.DestinationPosition);
                         if (order.Quote.ReturnPosition is { } back) forbidden.Remove(back);
                     }
+            // Прогноз права на остановку по AuthorizedVehicleStop. Соседние участки
+            // остаются закрыты. Само право выдаёт только исполнение поручения в Core.
+            bool Point(Cell at) => o.Retail is {Supply:not null} market &&
+                (market.Waiting.Any(w=>w.Buyer==o.Participant.Id.Value && w.Position==at && w.Remaining>0) ||
+                 market.Offers.Any(x=>x.Position==at && x.Shelf.Open && x.Units>0) ||
+                 market.Wholesale.Any(w=>w.Order.Buyer==o.Participant.Id.Value &&
+                    (w.Order.Status=="Active" || purchaseLeg && w.Order.Status=="Offered") &&
+                    w.Order.Position==at && w.Order.End>o.Tick));
+            if (pickup is {} at && (at==source || at==target) && Point(at)) forbidden.Remove(at);
+            // Участок между двумя выдачами. Условная смета после подписания
+            // снимает запрет только с этих двух адресов, без прав на проезд сейчас.
+            if (purchaseLeg)
+            {
+                if (forbidden.Contains(source) && Point(source)) forbidden.Remove(source);
+                if (forbidden.Contains(target) && Point(target)) forbidden.Remove(target);
+            }
             foreach (var site in o.Resources)
                 if (!site.Public && site.Owner != o.Participant.Id &&
                     !(site.Tenant == o.Participant.Id && o.Tick < site.LeaseUntil)) forbidden.Add(site.Position);
@@ -122,8 +138,22 @@ public static class MovementTiming
     }
     public static long FreightTicks(ControllerObservation o,Cell source,Cell target,VehicleModel? model=null,long vehicle=0)
     {
-        var rules=o.Map.Movement??MovementRules.H2;
         var path=model is null?Path(o.Map,source,target):VehiclePath(o,source,target,model,vehicle);
+        return FreightDuration(o,path,model);
+    }
+    public static (Cell[] Path,long Ticks)? QuoteVehicle(ControllerObservation o,Cell source,Cell target,
+        VehicleModel model,long vehicle,Cell? pickup,bool purchaseLeg=false)
+    {
+        try
+        {
+            var path=VehiclePath(o,source,target,model,vehicle,pickup:pickup,purchaseLeg:purchaseLeg);
+            return (path,FreightDuration(o,path,model));
+        }
+        catch(RuleViolation){return null;}
+    }
+    private static long FreightDuration(ControllerObservation o,Cell[] path,VehicleModel? model)
+    {
+        var rules=o.Map.Movement??MovementRules.H2;
         var limits=o.Roads?.Cells.ToDictionary(c=>c.Cell,c=>o.Roads!.Rules.SurfaceSpeed(c));long total=0;
         for(int n=0;n<path.Length-1;n++)
         {
@@ -155,6 +185,7 @@ public sealed partial class SimulationEngine
         =>UsesAcceleratedMovement?Movement.WholeTicks(path.Zip(path.Skip(1)).Sum(p=>PersonalEdgeTimeUnits(actor,p.First,p.Second))):path.Zip(path.Skip(1)).Sum(p=>(long)PersonalMoveTicks(actor,p.First,p.Second));
     private long FreightEdgeUnits(LogisticsState l,Cell a,Cell b)
     {
+        if(l.Vehicle is null && Living!=null) return Movement.EdgeTime(FleetSpeed(a,b));
         if(l.Vehicle is null&&Movement.Version!=2)return Movement.UnmodelledEdgeTime(Logistics.MoveTicksPerCell);
         int maximum=l.Vehicle?.Speed??Math.Max(1,80/Logistics.MoveTicksPerCell);
         return Movement.EdgeTime(VehicleSurfaceSpeed(a,b,maximum));

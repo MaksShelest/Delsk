@@ -77,7 +77,7 @@ def ordered_profiles(catalog):
             return (0,)
         if row['key'] == CLASSIC_ECONOMY:
             return (2,)
-        if 'choice' in row:
+        if 'choice' in row and row['status']!='research':
             return (1, tuple(-int(n) for n in row['version'].split('.')))
         return ({'custom':3, 'research':4, 'diagnostic':5}.get(row['status'], 6),)
     return sorted(catalog, key=rank)

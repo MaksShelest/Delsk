@@ -7,7 +7,7 @@ public sealed partial class SimulationEngine
     private string EquipmentItem(EquipmentState e) => e.ResourceItemId ?? e.Type.ItemId;
     private bool MobileMachine(long id) => UsesMobileEquipment && _equipment.ContainsKey(id);
     private bool MobileMachineWorking(long id) => MobileMachine(id) && _equipment[id] is { } e &&
-        (e.Deployed == true || e.Batch is not null || e.PersonalJobId != 0 || e.Motion is not null);
+        (e.Deployed == true || e.Batch is not null || e.PersonalJobId != 0 || e.Motion is not null || EquipmentTransferBusy(e));
 
     private string MobileEquipmentAccess(ActorState actor,GameAction action)
     {

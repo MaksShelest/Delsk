@@ -1,0 +1,9 @@
+recipe,product,units,batches,material,need,unitVolume,totalVolume,capacity,trips,fits
+make_prochip,prochip,2,2,copper,4,1,4,20,1,True
+make_prochip,prochip,2,2,quartz,8,2,16,20,1,True
+make_prochip,prochip,2,2,plastic,10,1,10,20,1,True
+make_prochip,prochip,2,2,glass,10,4,40,20,2,False
+assemble_drive,drive,2,2,steel,6,4,24,20,2,False
+assemble_drive,drive,2,2,wire,4,1,4,20,1,True
+assemble_drive,drive,2,2,spare,2,1,2,20,1,True
+assemble_drive,drive,2,2,lubricant,8,1,8,20,1,True

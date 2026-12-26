@@ -24,7 +24,9 @@ internal sealed class RecoveryState(string mode)
 
 internal static class Investment
 {
-    internal static long WorkingCapital(Business b) => b.Reserve+2*b.Lines.Sum(x=>x.BatchCost);
+    internal static long WorkingCapital(Business b) => b.Reserve+2*b.Lines.Sum(x=>x.BatchCost)
+        +(b.Plan==null?0:b.Lines.Sum(l=>l.Recipe.Ingredients.Sum(i=>Math.Max(0,i.Quantity-Business.Free(l.Input,i.ItemId))*b.Base(i.ItemId)))
+            +b.Lines.DistinctBy(l=>l.Id).Sum(l=>l.Service?.Parts.Sum(p=>p.Due*b.Base(p.Item))??0));
 
     // У всех строк один конец интервала. Общие поступления и расходы сокращаются.
     // Benefit — добавка Strategy после эксплуатационных расходов. Ввод вычтен ровно один раз.
@@ -35,6 +37,7 @@ internal static class Investment
         long horizon=p.Horizon;
         long remaining=Math.Max(1,horizon-plan.Ready);
         long net=(long)((Int128)p.Forecast*(100-candidate.Details.RiskPercent)/100);
+        if(b.Stage>=4)net-=LocalTrade.TimeCost(plan.Owner);
         long payback=net<=0 ? long.MaxValue : plan.Ready+Flow.Ceil(p.Cost*remaining,net);
         long latest=Math.Max(0,horizon-payback);
         long next=Math.Max(b.Settings.DecisionIntervalTicks,operation?.Details.Duration??0);

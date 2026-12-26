@@ -8,6 +8,7 @@ internal static class Operations
 {
     internal static void Generate(Business b, Options options)
     {
+        if(b.Stage>=4)ChainPlanning.Recovery(b,options);
         if (b.Memory.Enterprise!=null) Provision.Collect(b,options);
         if (b.Lines.Length==0) { Start(b,options); return; }
         var o=b.O;
@@ -19,6 +20,16 @@ internal static class Operations
                 Math.Max(1,b.Settings.BaseWageMinor),0,1,0,[new(ActionKind.LeaveVehicle,VehicleId:driven.Vehicle.Id)]);
             return;
         }
+        if (b.Plan!=null)
+        {
+            b.Industry?.Execute(b,options);
+            Circuit.Review(b,options);
+            if (b.Living is {} living) LivingStrategy.Review(b,options,living);
+            else IndustrialPortfolio.Develop(b,options);
+            if (b.Coordinated) IndustrialPortfolio.Coordinate(b,options);
+        }
+        if(b.Stage>=4 && b.Settings.TradeEnabled)ChainPlanning.Review(b,options);
+        if (b.Stage>0 && b.Settings.TradeEnabled) LocalTrade.Review(b,options);
         if (b.Memory.Trade!=null)
         {
             InventoryPolicy.Review(b);
@@ -28,17 +39,23 @@ internal static class Operations
         if (b.Memory.Enterprise!=null) Assortment.Generate(b,options);
         foreach (var l in b.Lines)
         {
-            Recipes.Compare(b,options,l);
+            if (b.Industry?.Focus?.Plant!=l.Id) Recipes.Compare(b,options,l);
             if (l==b.Lines.First(x=>x.Id==l.Id && x.Product==l.Product))
                 Supply.Consumables(b,options,l);
-            Supply.Materials(b,options,l);
+            bool surplus=GrowthMemory.Surplus(b,l);
+            if (surplus && l.Workshop.Enabled && !l.InProcess)
+                options.Add(l,"HoldOutput","Surplus",l.Product,l.Recipe.OutputQuantity,l.Held,
+                    Math.Max(1,l.BatchCost),0,1,0,
+                    [new(ActionKind.SetProductionEnabled,Enterprise:l.Plant.Id,WorkshopId:l.Workshop.Id,Enabled:false)]);
+            if (!surplus && (b.Industry?.Focus is not {} choice || choice.Plant!=l.Id ||
+                choice.Recipe==l.Recipe.Id && !GrowthMemory.Pausing(b,l))) Supply.Materials(b,options,l);
             Staff(b,options,l);
-            if (!l.Workshop.Enabled && o.Development?.Projects.Any(p=>p.BuildingId==l.Id)!=true && !b.Preparing(l) && !l.Full && (l.Margin>0 || l.InProcess) && b.Cash>=l.BatchCost)
+            if (!l.Workshop.Enabled && (!surplus || l.InProcess) && !GrowthMemory.Pausing(b,l) && o.Development?.Projects.Any(p=>p.BuildingId==l.Id)!=true && !b.Preparing(l) && !l.Full && (l.Margin>0 || l.InProcess) && b.Cash>=l.BatchCost)
                 options.Add(l,"ResumeProduction",l.Blocker,l.Product,1,0,Math.Max(1,l.Margin),0,1,0,
                     [new(ActionKind.SetProductionEnabled,Enterprise:l.Plant.Id,
                         WorkshopId:l.Plant.Workshops.IsDefaultOrEmpty ? 0 : l.Workshop.Id,Enabled:true)]);
             if (l.Plant.Installations.IsDefaultOrEmpty && b.Preparing(l) && b.Lines.All(x=>x.Id!=l.Id || !x.InProcess) &&
-                b.Memory.Proposals.All(p=>p.Plant!=l.Id || p.Goal!="ExpandEnterprise") && o.Development!.Projects.All(p=>p.BuildingId!=l.Id))
+                !GrowthMemory.Pausing(b,l) && b.Memory.Proposals.All(p=>p.Plant!=l.Id || p.Goal!="ExpandEnterprise") && o.Development!.Projects.All(p=>p.BuildingId!=l.Id))
                 options.Add(l,"CancelExpansion","RestoreCapacity",l.Product,1,0,Math.Max(1,l.Margin),0,1,0,
                     [new(ActionKind.CancelExpansionPreparation,Building:new(l.Id))]);
         }
@@ -47,7 +64,7 @@ internal static class Operations
             foreach (var item in l.Output.Stock.Where(s=>s.Quantity>s.Reserved).Select(s=>s.ItemId)
                          .Concat(b.Bag.Stock.Select(s=>s.ItemId).Where(i=>o.Map.Recipes.Any(r=>r.OutputItem==i)))
                          .Append(l.Product).Distinct())
-                Sales.Generate(b,options,l,item);
+                if (b.Plan?.Component!=item) Sales.Generate(b,options,l,item);
             Assets.Operate(b,options,l);
         }
         foreach (var proposal in b.Memory.Proposals) Assets.Invest(b,options,proposal);

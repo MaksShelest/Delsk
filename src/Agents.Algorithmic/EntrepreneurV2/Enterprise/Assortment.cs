@@ -78,13 +78,14 @@ internal static class Assortment
     {
         long free=Free(source,item);
         if (free<=0) return 0;
+        if (b.Stage>0) free=LocalTrade.Surplus(b,source,item,free);
         bool counted=source.Id==b.Bag.Id || b.O.Enterprises.Any(x=>x.InputId==source.Id || x.OutputId==source.Id);
         var a=InventoryPolicy.Evaluate(b,item,counted?0:free);
         long local=RecipeMarket.Surplus(b,source,item);
         // Локальный минимум сохраняется даже при наличии запаса в другом месте.
         if (b.Lines.Any(x=>x.Input.Id==source.Id && x.Recipe.Uses(item)))
             local=Math.Min(local,Math.Max(0,free-a.Production-a.Safety));
-        return Math.Min(local,a.Free);
+        return Math.Min(free,Math.Min(local,a.Free));
     }
 
     internal static void Generate(Business b,Options options)

@@ -38,6 +38,12 @@ public sealed record CommerceOptions(bool Direct=true,bool Preorders=true)
     // Однофакторный контроль Runner. Не меняет доступность физических команд.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool SeparateTrips {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Specialize {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AnnouncedRetail {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LimitSurplus {get;init;}
 }
 public record AutonomousConfiguration(int Version, long HumanActorId, long FinalTick, ControllerSettings[] Npcs)
 {
@@ -65,7 +71,7 @@ public record AutonomousConfiguration(int Version, long HumanActorId, long Final
     {
         var ids=scenario.Participants.Select(p=>p.Id).ToHashSet();
         Commerce?.Forecast?.Validate();
-        if (MarketStyles?.Any(s=>Generations?.GetValueOrDefault(s.Key) is not ("V5" or "V6" or "V7" or "V8" or "V9") || !MarketMemory.Known(s.Value))==true)
+        if (MarketStyles?.Any(s=>!EntrepreneurController.Integrated(Generations?.GetValueOrDefault(s.Key)) && Generations?.GetValueOrDefault(s.Key) is not ("V5" or "V6" or "V7" or "V8" or "V9") || !MarketMemory.Known(s.Value))==true)
             throw new ArgumentException("Неизвестный стиль торговли V5 или участник");
         if (Generations?.Any(g => !ids.Contains(g.Key) || g.Value!="V1" && !EntrepreneurController.IsEntrepreneur(g.Value)) == true)
             throw new ArgumentException("Unknown controller generation or participant");

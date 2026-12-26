@@ -99,8 +99,8 @@ public sealed partial class SimulationEngine
     private int WageFactor => EconomyRules.Workshops?.WagePercent ?? 100;
 
     private long CrewCost(EmploymentGroup g, int count, long? wage = null) =>
-        checked((long)(((Int128)(wage ?? g.Wage) * count * WageFactor + g.CrewRemainder) / 100));
-    private long CrewBudget(long nominal) => checked((long)(((Int128)nominal * WageFactor + 99) / 100));
+        WorkshopRules.CrewPayroll(checked((wage ?? g.Wage) * count), WageFactor, g.CrewRemainder);
+    private long CrewBudget(long nominal) => WorkshopRules.CrewPayroll(nominal, WageFactor, 99);
 
     // После успешного платежа. Резервирование само по себе временем работы не считается.
     private void RecordCrew(EmploymentGroup g, int count)

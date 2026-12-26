@@ -3,6 +3,23 @@ using System.Text.Json.Serialization;
 
 namespace Simulation.Core;
 
+// Дополнительное масштабирование уже разрешённого рецепта в эксперименте 1.15.
+// Разность округлённых накопленных длительностей хранит фазу в счётчике самой линии.
+public sealed record ProductionTrial(int DurationPercent, int WageBasisPoints)
+{
+    public void Validate()
+    {
+        if ((DurationPercent, WageBasisPoints) is not ((150, 10000 or 8000 or 6667) or (170, 10000 or 7000 or 5882)))
+            throw new ArgumentException("Unknown production experiment");
+    }
+
+    public long Ticks(long ticks, long completed = 0)
+    {
+        long phase = (ticks % 100 * DurationPercent * (completed % 100) + 50) % 100;
+        return checked((long)(((Int128)ticks * DurationPercent + phase) / 100));
+    }
+}
+
 public sealed record RecipeTiming(string Id, int Ticks, int AdvancedPercent);
 
 /// <summary>Opt-in D1 execution; old resolved profiles keep their original production rules.</summary>
@@ -11,6 +28,23 @@ public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool RecipeStaffing { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ProductionTrial? Trial { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int IndustrialPace { get; init; }
+
+    public long BatchTicks(RecipeDefinition recipe, int level, long completed = 0)
+    {
+        if (IndustrialPace == 0) return BatchTicks(recipe.FullStaffTicks, completed);
+        // Переоснащение всего здания ускоряет даже ранее открытый ассортимент.
+        int percent = level switch { 1 => 100, 2 => 74, 3 => 55, 4 => 43, 5 => 33,
+            _ => throw new ArgumentOutOfRangeException(nameof(level)) };
+        return Math.Max(1, checked((recipe.FullStaffTicks * percent + 50) / 100));
+    }
+
+    public long BatchTicks(long ticks, long completed) => Trial?.Ticks(ticks, completed) ?? ticks;
 
     // У исторических цехов пять мест. Новые профили задают предел всех рецептов одной линии.
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -30,6 +64,10 @@ public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
     {
         if (Schedule.IsDefault) return Duration(serviceTicks);
         var timing = Schedule.Single(x => x.Id == basis);
+        // Полная норма партии связана с исходной операцией, в том числе у версий ×5 и ×3.
+        if (IndustrialPace != 0)
+            return checked((timing.Ticks * (version switch { 1 => 100L, 2 => 450L, 3 => 245L,
+                _ => throw new ArgumentOutOfRangeException(nameof(version)) }) + 50)/100);
         return version == 1 ? timing.Ticks :
             Math.Max(1, checked((Duration(serviceTicks) * timing.AdvancedPercent + 50) / 100));
     }
@@ -42,10 +80,19 @@ public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
         ? checked((long)(((Int128)nominal * 10000 + percent / 2) / percent))
         : checked(nominal * 100);
 
-    // Для котировки округляем до сотых за 100 тиков. Расчёт с работником
-    // ведём до 1/10000 минимальной единицы, без округления самой надбавки.
-    public long Rate100(long nominal) => checked((long)(((Int128)BaseRate(nominal) * (WagePercent ?? 100) + 50) / 100));
-    internal int Denominator => WagePercent.HasValue ? 10000 : 100;
+    // Округление котировки не влияет на перенос дробной части реальной выплаты.
+    private Int128 RateNumerator(long nominal) =>
+        (Int128)BaseRate(nominal) * (WagePercent ?? 1) * (Trial?.WageBasisPoints ?? 1);
+    internal int Denominator => Trial != null ? 100_000_000 : WagePercent.HasValue ? 10000 : 100;
+    public static long CrewPayroll(long nominal, int factor, int remainder = 0) =>
+        checked((long)(((Int128)nominal * factor + remainder) / 100));
+
+    public long Rate100(long nominal) =>
+        checked((long)((RateNumerator(nominal) * 100 + Denominator / 2) / Denominator));
+
+    // Сметы поддержки и стартовых активов остаются рассчитанными через прежнюю Payroll.
+    public long ProductionPayroll(long nominal, long peopleTicks) =>
+        checked((long)((RateNumerator(nominal) * peopleTicks + Denominator - 1) / Denominator));
 
     public static long MarketRate(WorkshopRules? rules, EmploymentRole role, long nominal) =>
         rules?.CyclePercent is null ? nominal :
@@ -58,7 +105,7 @@ public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
     public (long Paid, int Remainder) Accrue(long nominal, int staff, int remainder)
     {
         if (CyclePercent is null) return (checked(nominal * staff), 0);
-        Int128 sum = (Int128)BaseRate(nominal) * staff * (WagePercent ?? 1) + remainder;
+        Int128 sum = RateNumerator(nominal) * staff + remainder;
         return (checked((long)(sum / Denominator)), (int)(sum % Denominator));
     }
 
@@ -83,6 +130,12 @@ public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
     public static int Rate(int staff) => staff switch { 0 => 0, 1 => 25, 2 => 45, 3 => 65, 4 => 85, 5 => 100, _ => throw new ArgumentOutOfRangeException(nameof(staff)) };
     public void Validate()
     {
+        Trial?.Validate();
+        if (IndustrialPace is < 0 or > 4 || IndustrialPace != 0 &&
+            (Trial != null || CyclePercent is null || Schedule.IsDefaultOrEmpty || Schedule.Any(x=>x.Ticks>10000)))
+            throw new ArgumentException("Invalid industrial progression");
+        if (Trial != null && (CyclePercent is null || WagePercent is null))
+            throw new ArgumentException("Production trial requires industrial payroll");
         if (!Schedule.IsDefault && (Schedule.IsEmpty || Schedule.DistinctBy(x => x.Id).Count() != Schedule.Length ||
             Schedule.Any(x => x.Ticks <= 0 || x.AdvancedPercent is < 1 or > 100)) ||
             WagePercent is < 100 or > 200)

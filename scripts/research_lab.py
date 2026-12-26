@@ -51,7 +51,8 @@ def current_profile(catalog):
     playable = [row for row in catalog if 'choice' in row]
     if (len({row['choice'] for row in playable}) != len(playable)
             or any(type(p['choice']) is not int or p['choice'] < 0 or
-                   p['status'] not in ('current', 'historical') or not p.get('export') for p in playable)):
+                   p['status'] not in ('current', 'historical') and
+                   not (p['status']=='research' and p['id'] in ('real-economy-v1-16','real-economy-v1-17')) or not p.get('export') for p in playable)):
         raise ValueError('Некорректный игровой профиль в каталоге экономики')
     current = [row for row in catalog if row['status'] == 'current']
     if len(current) != 1 or 'choice' not in current[0]:
@@ -184,6 +185,12 @@ def economy_source(plan, workspace):
     cache.mkdir(parents=True, exist_ok=True)
     base = ROOT/'config/vnext/economy.i4-mobile-equipment.json'
     name = ORDINARY_PROFILES[plan['economy']]
+    test=(plan.get('opening') or {}).get('industrialTrial')
+    if test is not None:
+        if name!='real-v1-17' or test not in ('F','P1','P2','P3','H'):
+            raise ValueError('Вариант промышленного развития требует профиль 1.17')
+        if test!='F':
+            name+='-'+test.lower()
     from research_lab_launch import runner_digest
     # Влияют все сборки, включая Simulation.Core. Короткий ключ не превышает лимит пути Windows.
     identity = (runner_digest(runner), digest(base), digest(ROOT/'config/vnext/economy-catalog.json'), name)
@@ -191,7 +198,7 @@ def economy_source(plan, workspace):
     profile = cache/(key + '.json')
     if not profile.exists():
         with tempfile.TemporaryDirectory(dir=cache) as temporary:
-            run = subprocess.run(['dotnet', str(runner), '--export-i6c8-profiles', str(base), temporary],
+            run = subprocess.run(['dotnet', str(runner), '--export-i6c8-profiles', str(base), temporary, name],
                                  timeout=60, capture_output=True, text=True)
             if run.returncode:
                 raise ValueError('Не удалось получить профиль обычной игры: ' + run.stderr.strip())
@@ -454,7 +461,7 @@ def expand(plan, workspace):
         if 'marketStyles' in plan:
             styles = plan['marketStyles']
             if (not isinstance(styles, dict) or 'generations' not in plan or
-                    any(plan['generations'].get(k) not in ('V5','V6','V7','V8','V9') or v not in MARKET_STYLES for k,v in styles.items())):
+                    any(plan['generations'].get(k) not in ('V5','V6','V7','V8','V9','V9E','V10','V11','V12') or v not in MARKET_STYLES for k,v in styles.items())):
                 raise ValueError('Укажите торговый стиль только для участников V5, V6–V9')
             c['marketStyles'] = {k:v for k,v in styles.items() if k in c['generations']}
         options = dict(npcCount=ordinary_count,difficulty=ordinary_difficulty) if ordinary else None
@@ -467,8 +474,8 @@ def expand(plan, workspace):
                 raise ValueError('Коэффициент движения для реалистичной экономики от 0,90 до 1,20 с шагом 0,05')
             options['movementSpeedMultiplier']=speed
         controls=plan.get('commerce',{})
-        if not isinstance(controls,dict) or not set(controls)<={'direct','preorders','forecast'} or any(
-                type(controls[key])!=bool for key in ('direct','preorders') if key in controls):
+        if not isinstance(controls,dict) or not set(controls)<={'direct','preorders','forecast','limitSurplus','specialize','announcedRetail'} or any(
+                type(controls[key])!=bool for key in ('direct','preorders','limitSurplus','specialize','announcedRetail') if key in controls):
             raise ValueError('Проверьте параметры переговоров')
         forecast=controls.get('forecast',{})
         if (not isinstance(forecast,dict) or not set(forecast)<={'horizonPeriods','confidencePercent','capAtBase'} or
@@ -476,12 +483,23 @@ def expand(plan, workspace):
                     type(forecast.get(k,1))!=int or not 1<=forecast.get(k,1)<=n for k,n in
                     (('horizonPeriods',8),('confidencePercent',95)))):
             raise ValueError('Проверьте параметры прогноза V9')
-        if {'V6','V7','V8','V9'}.intersection((c.get('generations') or {}).values()):
-            if options is None or not custom_city and e.get('id') not in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15','real-economy-v1-15-trade'):
-                raise ValueError('Для V6–V9 выберите экономику 1.10–1.15')
+        supply = e.get('world', {}).get('rules', {}).get('industry', {}) or {}
+        living=(supply.get('supply') or {}).get('living')
+        if {'V11','V12'}.intersection((c.get('generations') or {}).values()) and not living:
+            raise ValueError('Для V11 или V12 выберите экономику 1.16 или 1.17')
+        if {'V9E','V10','V11','V12'}.intersection((c.get('generations') or {}).values()) and not supply.get('supply'):
+            raise ValueError('Для V9E и V10 выберите 1.15 со снабжением')
+        if {'V6','V7','V8','V9','V9E','V10','V11','V12'}.intersection((c.get('generations') or {}).values()):
+            if options is None or not custom_city and e.get('id') not in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15','real-economy-v1-15-trade','real-economy-v1-15-supply','real-economy-v1-16','real-economy-v1-17'):
+                raise ValueError('Для V6–V12 выберите совместимую экономику 1.10–1.17')
             options['commerceVersion']=1
             c['commerce']=dict(direct=controls.get('direct',True),preorders=controls.get('preorders',True))
-            if forecast and 'V9' in c['generations'].values():
+            for key in ('specialize','announcedRetail'):
+                if controls.get(key) and 'V12' in c['generations'].values():
+                    c['commerce'][key]=True
+            if controls.get('limitSurplus') and 'V12' in c['generations'].values():
+                c['commerce']['limitSurplus']=True
+            if forecast and {'V9','V9E','V10','V11','V12'}.intersection(c['generations'].values()):
                 c['commerce']['forecast']=forecast
         opening = e.get('world', {}).get('rules', {}).get('startingSpecializations') or {}
         industrial = opening.get('industrialOpening') is True
@@ -490,7 +508,40 @@ def expand(plan, workspace):
             raise ValueError('Эта отрасль недоступна в выбранной экономике')
         if options is not None and opening.get('opening'):
             start = plan.get('opening', {})
-            fields(start, ['mode', 'maximumPercent', 'bonus', 'pinFirst', 'frozen', 'industries', 'experimentalFullStart', 'advancedBuildingPriceMinor'], [])
+            fields(start, ['mode', 'maximumPercent', 'bonus', 'pinFirst', 'frozen', 'industries', 'productionTrial', 'livingTrial', 'industrialTrial', 'preparedSupply', 'experimentalFullStart', 'advancedBuildingPriceMinor'], [])
+            if 'industrialTrial' in start and (start['industrialTrial'] not in ('F','P1','P2','P3','H') or
+                    plan.get('economy')!='real-economy-v1-17' or 'economyData' in plan or 'livingTrial' in start):
+                raise ValueError('Вариант промышленного развития требует исходный профиль 1.17')
+            if 'livingTrial' in start:
+                trial=start['livingTrial']
+                choices={'B':dict(delegatePurchases=False,delegateFleet=False,invest=False),
+                         'K':dict(delegateFleet=False,invest=False),
+                         'C':dict(invest=False),'D':{},'E':dict(sharedMarket=True),
+                         'F':dict(sharedMarket=True,importPercent=68),'G':dict(sharedMarket=True,importPercent=45),
+                         'S':dict(sharedMarket=True,importPercent=30),
+                         'R':dict(sharedMarket=True,regionalMinor=175),
+                         'T':dict(sharedMarket=True,components=True),
+                         'N':dict(sharedMarket=True,regionalMinor=175,components=True,invest=False),
+                         'H':dict(sharedMarket=True,regionalMinor=175,components=True)}
+                if not living or not isinstance(trial,str) or trial not in choices:
+                    raise ValueError('Режим Живой экономики требует профиль 1.16')
+                living.update(dict(delegatePurchases=True,delegateFleet=True,invest=True,sharedMarket=False,
+                                   importPercent=100,regionalMinor=0,components=False))
+                living.update(choices[trial])
+            if 'productionTrial' in start:
+                trial=start['productionTrial']
+                choices={'T150-neutral':(150,6667),'T150-balanced':(150,8000),'T150-full':(150,10000),
+                         'T170-neutral':(170,5882),'T170-balanced':(170,7000),'T170-full':(170,10000)}
+                if not supply.get('supply') or not isinstance(trial,str) or trial not in choices:
+                    raise ValueError('Выберите режим производства для экономики 1.15 со снабжением')
+                t,w=choices[trial]
+                options['productionTrial']=dict(durationPercent=t,wageBasisPoints=w)
+            if type(start.get('preparedSupply',False)) is not bool:
+                raise ValueError('Неверный тип старта')
+            if start.get('preparedSupply'):
+                if not supply.get('supply') or ordinary_count!=9:
+                    raise ValueError('Подготовленный город требует 1.15 со снабжением и десять участников')
+                options['preparedSupply']=True
             if opening.get('basicSupport'):
                 full = start.get('experimentalFullStart',False)
                 if type(full) is not bool:

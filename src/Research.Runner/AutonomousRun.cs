@@ -37,14 +37,26 @@ internal static class AutonomousRun
             {
                 if (config.ResearchActors?.Any(a => a.ActorId == n.ActorId && a.Template == "Medium+LLM") == true)
                     throw new ArgumentException("Hybrid V1 requires the classic controller");
-                if (generation is "V6" or "V7" or "V8" or "V9")
+                if (generation is "V11" or "V12" && scenario.Economy?.Industry?.Supply?.Living==null)
+                    throw new ArgumentException("Для V11 и V12 выберите экономику 1.16 или 1.17");
+                if (generation=="V10Plan" && scenario.NewGame?.PreparedSupply!=true)
+                    throw new ArgumentException("Согласованный план требует подготовленного города");
+                if (EntrepreneurController.Integrated(generation) && scenario.Economy?.Industry?.Supply==null)
+                    throw new ArgumentException("Варианты снабжения V9 требуют профиля 1.15 с оптом");
+                if (EntrepreneurController.Integrated(generation) || generation is "V6" or "V7" or "V8" or "V9")
                 {
                     if (scenario.Economy?.CommerceVersion!=1) throw new ArgumentException("Для V6–V9 включите commerceVersion=1");
                     if (config.Commerce is {} market)
                         n=n with {NegotiationsEnabled=market.Direct,FutureContractsEnabled=market.Preorders};
                 }
                 var controller=new EntrepreneurController(n,generation!,config.MarketStyles?.GetValueOrDefault(n.ActorId),config.Commerce?.Forecast);
-                if (controller.Memory.Trade is {} adaptive) adaptive.SeparateTrips=config.Commerce?.SeparateTrips==true;
+                if (controller.Memory.Trade is {} adaptive)
+                {
+                    adaptive.SeparateTrips=config.Commerce?.SeparateTrips==true;
+                    adaptive.Specialize=generation=="V12" && config.Commerce?.Specialize==true;
+                    adaptive.AnnouncedRetail=generation=="V12" && config.Commerce?.AnnouncedRetail==true;
+                    adaptive.LimitSurplus=generation=="V12" && config.Commerce?.LimitSurplus==true;
+                }
                 return controller;
             }
             var classic = new AlgorithmicController(n, AlgorithmicController.RuntimeSeed(scenario.Seed, n.ActorId),

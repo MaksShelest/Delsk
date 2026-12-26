@@ -24,6 +24,13 @@ public sealed partial class SimulationEngine
     {
         var e=_enterprises.Values.SingleOrDefault(e=>e.Input==input);
         if(e is null)return free;
+        if(SupplyProfile!=null && Parts.Contains(item) && !ProductionUses(e,item))
+        {
+            var store=_economy.Inventories[input];
+            long needed=ProductionRecipes(e).SelectMany(r=>r.Ingredients).GroupBy(m=>m.ItemId)
+                .Sum(g=>Math.Max(0,g.Max(m=>m.Quantity)-store.Free(g.Key)-IncomingIngredient(input,g.Key))*_items[g.Key].UnitVolume);
+            return Math.Max(0,free-needed);
+        }
         if(ParallelWorkshops)
         {
             var kits=ProductionRecipes(e).Where(r=>r.Uses(item)).Select(r=>r.Ingredients.Where(i=>i.ItemId!=item).Sum(i=>checked(Math.Max(0,i.Quantity-_economy.Inventories[input].Free(i.ItemId)-IncomingIngredient(input,i.ItemId))*_items[i.ItemId].UnitVolume))).ToArray();
@@ -55,8 +62,7 @@ public sealed partial class SimulationEngine
         if (l.CargoCapacity < volume) throw new RuleViolation("NoCargoSpace");
         long free = checked(destination.Capacity - destination.Occupied(_items) - destination.Incoming);
         if (free < volume) throw new RuleViolation("NoDestinationSpace");
-        long quantity = Math.Min(source.Free(item), Math.Min(l.CargoCapacity / volume, free / volume));
-        quantity=Math.Min(quantity,ProductionInputRoom(e.Input,item,free)/volume);
+        long quantity=source.Fits(item,source.Free(item),volume,Math.Min(l.CargoCapacity,ProductionInputRoom(e.Input,item,free)));
         // Mixed recipes still reserve room for other components and arrive in single-batch lots.
         // Workshops that all use the same ingredient can fill the vehicle and the receiving buffer.
         if (!regular && ParallelWorkshops && (requirements.Length != 1 || EconomyRules.Workshops is not { FillSingleIngredientInboundCargo: true }))

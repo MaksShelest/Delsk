@@ -32,6 +32,8 @@ public sealed partial class SimulationEngine
             if(source.Owner!=customer)throw new RuleViolation("ServiceCargoUnavailable");
             var inventory=_economy.Inventories[terms.Source.Value];long held=except==0?0:inventory.Reservations.GetValueOrDefault("service-stock:"+except)?.Quantity??0;
             if(checked(inventory.Free(terms.ItemId)+held)<terms.Quantity)throw new RuleViolation("NoStock");
+            if(SupplyProfile!=null && inventory.Free(terms.ItemId)-inventory.Packed(terms.ItemId,"")+held<terms.Quantity)
+                throw new RuleViolation("UnpackFirst");
         }
         if(terms.ContractId!=0)
         {

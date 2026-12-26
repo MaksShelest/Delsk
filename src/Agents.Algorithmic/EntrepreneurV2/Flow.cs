@@ -14,6 +14,9 @@ internal readonly record struct Shortage(Line Line, string Item, long Batch, lon
 
 internal static class Flow
 {
+    internal static bool CheckOtherInputs(bool plan, bool operations, bool industrial, long paid) =>
+        industrial ? paid>0 : !plan && !operations;
+
     internal static long Ceil(long n,long d) => n<=0 ? 0 : 1+(n-1)/Math.Max(1,d);
     internal static long Rate(Line l) => Math.Max(1,
         (l.Workshop.ProductivityPercent>0 ? l.Workshop.ProductivityPercent : 100)*(l.Service?.Efficiency??100)/100);
@@ -103,11 +106,32 @@ internal static class Flow
                     memory.Stats.Adapted++;
                     memory.Example(b.Tick,"Buffer",line.Product,saleable,safety,buffer);
                 }
+                if (b.Stage>=3 && line.Workshop.CompletedBatches>0 && line.Paid>0)
+                {
+                    long capital=Math.Max(0,b.Cash-b.Reserve)/Math.Max(1,line.BatchCost+
+                        r.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId)));
+                    horizon=Math.Min(capital,Math.Max(horizon,Ceil(lead*2,Cycle(line))));
+                }
                 long kits=Math.Min(saleable,Math.Min(input.Capacity/volume,Math.Max(1,horizon)));
                 // За недостающий комплект платим только один раз. Под следующий
                 // компонент сохраняем место даже при частичной разгрузке.
-                if (ops!=null) kits=Provision.Balanced(b,line,item,kits);
-                else foreach (var other in r.Ingredients.Where(i=>i.ItemId!=item))
+                if (b.Plan!=null)
+                {
+                    if (line.Workshop.CompletedBatches==0 && b.O.ProvincialProgram is {Status:"Open"})
+                        kits=1;
+                    else kits=ProductionPlan.Target(b,line,part,kits,lead);
+                    if (kits==0 && line.Margin>0 && line.Held<r.OutputQuantity &&
+                        b.Cash>=line.BatchCost && r.Ingredients.All(i=>CanObtain(b,i.ItemId))) kits=1;
+                    kits=Provision.Balanced(b,line,item,kits);
+                }
+                else if (ops!=null) kits=Provision.Balanced(b,line,item,kits);
+
+                // До первой оплаты V12 ограничивает пробную партию. После неё
+                // проверяет комплектность. У V10 и V11 достаточно Provision.Balanced.
+                if (b.Industry!=null && line.Paid==0)
+                    kits=Math.Min(kits,Math.Max(0,2-line.Held/r.OutputQuantity));
+                if (CheckOtherInputs(b.Plan!=null,ops!=null,b.Industry!=null,line.Paid))
+                foreach (var other in r.Ingredients.Where(i=>i.ItemId!=item))
                 {
                     long available=Free(input,other.ItemId);
                     kits=Math.Min(kits,available/other.Quantity+1);

@@ -7,6 +7,11 @@ public sealed partial class SimulationEngine
     private void SetSupplyPolicy(ActorState actor, CommandEnvelope command)
     {
         var action = command.Action;
+        if (action.Mandate is {} mandate)
+        {
+            SetDelegation(actor, command, mandate);
+            return;
+        }
         if (ContinuousSupply is not { LocalOrders: true } ||
             !_enterprises.TryGetValue(action.Enterprise.Value, out var enterprise) ||
             enterprise.Definition.OwnerId != actor.Id || Demolished(action.Enterprise.Value))
@@ -57,6 +62,7 @@ public sealed partial class SimulationEngine
     {
         foreach (var e in _enterprises.Values)
         {
+            if (e.Delegation is {} work) ValidateDelegation(e, work);
             if (e.SupplyPlans.IsEmpty) continue;
             if (ContinuousSupply is not { LocalOrders: true } || Demolished(e.Definition.Id))
                 throw new InvalidOperationException("Unexpected supply plan");
@@ -158,7 +164,7 @@ public sealed partial class SimulationEngine
                 unit.Group.PendingWage ?? unit.Group.Wage);
             if (EconomyRules.Workshops?.CyclePercent is not null)
             {
-                cost += ((Int128)recipe.RequiredStaff * EconomyRules.Workshops.Rate100(wage) * recipe.FullStaffTicks + 99) / 100
+                cost += ((Int128)recipe.RequiredStaff * EconomyRules.Workshops.Rate100(wage) * EconomyRules.Workshops.BatchTicks(recipe, unit.Definition.Level, unit.Completed) + 99) / 100
                     + recipe.EnergyPerBatchMinor;
                 continue;
             }
@@ -212,7 +218,7 @@ public sealed partial class SimulationEngine
             long units = recipe.Ingredients.Single(i => i.ItemId == item).Quantity;
             int rate = EconomyRules.Workshops!.Productivity(unit.Group.Headcount, recipe);
             // При отсутствии бригады ориентируемся на штатную, а не на нулевую скорость.
-            long ticks = (long)Int128.Min(long.MaxValue, ((Int128)recipe.FullStaffTicks * 100 - 1) / (rate > 0 ? rate : 100) + 1);
+            long ticks = (long)Int128.Min(long.MaxValue, ((Int128)EconomyRules.Workshops.BatchTicks(recipe, unit.Definition.Level, unit.Completed) * 100 - 1) / (rate > 0 ? rate : 100) + 1);
             long duringTransit = (lead + rules.ReviewTicks - 1) / ticks + 1;
             long threshold = Math.Min(12, duringTransit + rules.SafetyBatches);
             int batches = target == 0 ? (int)Math.Min(12, threshold + 1) : target;

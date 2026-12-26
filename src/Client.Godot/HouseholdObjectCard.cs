@@ -225,16 +225,16 @@ public partial class HouseholdObjectCard : VBoxContainer
 
     private void ShowRecipeCards(BuildingView building,EnterpriseView enterprise)
     {
-        if(_recipeCardType!=building.TypeId)
+        if(_recipeCardType!=building.TypeId+building.Level)
         {
-            _recipeCardType=building.TypeId;
+            _recipeCardType=building.TypeId+building.Level;
             _recipeCards.AddChild(TabletDesign.Heading(L("Рецепты и уровни","Recipes and levels")));
             var levels=_scenario.BuildingTypes!.Single(t=>t.Id==building.TypeId).Levels;
             foreach(var group in levels.SelectMany(l=>l.UnlockedRecipes.Select(id=>(Id:id,Level:l.Level))).GroupBy(x=>x.Id))
             {
                 var entry=group.OrderBy(x=>x.Level).First();var r=_scenario.Recipes.Single(r=>r.Id==entry.Id);
                 var box=new VBoxContainer();box.AddChild(TabletDesign.Heading(L("Уровень ","Level ")+entry.Level,21));
-                box.AddChild(new Label{Text=Recipe(r.Id)+"\n"+L("Полный штат: ","Full crew: ")+r.RequiredStaff+L(" · рабочих тиков: "," · work ticks: ")+r.FullStaffTicks+L(" · энергия: "," · energy: ")+PlayerText.Money(r.EnergyPerBatchMinor, _language),AutowrapMode=TextServer.AutowrapMode.WordSmart});
+                box.AddChild(new Label{Text=Recipe(r.Id)+"\n"+L("Полный штат: ","Full crew: ")+r.RequiredStaff+L(" · рабочих тиков: "," · work ticks: ")+(_scenario.Economy?.Workshops?.BatchTicks(r,Math.Max(building.Level,entry.Level))??r.FullStaffTicks)+L(" · энергия: "," · energy: ")+PlayerText.Money(r.EnergyPerBatchMinor, _language),AutowrapMode=TextServer.AutowrapMode.WordSmart});
                 var choose=new Button{FocusMode=FocusModeEnum.None};string key="recipe:"+r.Id;choose.Pressed+=()=>{if(_buttons.TryGetValue(key,out var original) && !original.Button.Disabled)original.Button.EmitSignal(BaseButton.SignalName.Pressed);};box.AddChild(choose);
                 _recipeButtons.Add((choose,r.Id,entry.Level));_recipeCards.AddChild(TabletDesign.Wrap(box));
             }
@@ -266,7 +266,7 @@ public partial class HouseholdObjectCard : VBoxContainer
 
     private void LogisticsActions(PlayerView view, EnterpriseView enterprise, System.Action<string, string, GameAction, bool> add)
     {
-        var system = view.Logistics.SingleOrDefault(l => l.EnterpriseId == enterprise.Id);
+        var system = view.Logistics.OrderByDescending(x=>x.VehicleId>0).FirstOrDefault(l => l.EnterpriseId == enterprise.Id);
         if (system is null)
         {
             if(view.Fleet is not null){_delivery.Text=L("Купите машину в автосалоне, привезите сюда и назначьте её в разделе «Автопарк» планшета игрока.","Buy a vehicle at the dealer, drive it here and assign it in the player tablet Fleet section.");return;}

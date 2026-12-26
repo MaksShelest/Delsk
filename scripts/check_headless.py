@@ -11,9 +11,10 @@ import sys
 parser = argparse.ArgumentParser()
 parser.add_argument('--dotnet', default='dotnet', help='SDK executable or absolute path')
 parser.add_argument('--output', type=Path, default=Path('artifacts/headless-p22'))
-parser.add_argument('--suite',choices=['all','previous','roads','billing','services','runs','npc','ux','h2','h3','i1','i2','i3','i4'],default='all',help='Explicit disjoint suites preserve pre-E2 aggregate deadlines')
+parser.add_argument('--suite',choices=['all','previous','roads','billing','services','runs','npc','ux','h2','h3','i1','i2','i3','i4','supply'],default='all',help='Explicit disjoint suites preserve pre-E2 aggregate deadlines')
 parser.add_argument('--phase',choices=['all','tests','runs'],default='all',help='Separate exhaustive unit and runner gates without changing their deadlines')
 parser.add_argument('--unit-artifacts',type=Path,help='Completed unit gate fixtures, required by --phase runs')
+parser.add_argument('--supply-group', choices=['flow','production'])
 args = parser.parse_args()
 if args.phase=='runs' and args.unit_artifacts is None:parser.error('--phase runs requires --unit-artifacts')
 if args.phase!='runs' and args.unit_artifacts is not None:parser.error('--unit-artifacts belongs to --phase runs')
@@ -57,9 +58,10 @@ if args.phase!='runs':
     os.environ['DELSK_F2_EVIDENCE']=str(out/'f2-fixtures')
     os.environ['DELSK_F1_EVIDENCE']=str(out/'f1-fixtures')
     from test_partitions import run_suite
-    partitions=run_suite(check,args.dotnet,'tests/Simulation.Tests/bin/Release/net10.0/Simulation.Tests.dll',out,suite=args.suite)
+    partitions=run_suite(check,args.dotnet,'tests/Simulation.Tests/bin/Release/net10.0/Simulation.Tests.dll',out,suite=args.suite,
+                         supply_group=args.supply_group, workers=2 if args.suite=='supply' else 1)
     passed=sum(p['passed'] for p in partitions)
-    if passed<(40 if args.suite=='i4' else 21 if args.suite=='i3' else 44 if args.suite=='i2' else 51 if args.suite=='i1' else 22 if args.suite=='h3' else 38 if args.suite=='h2' else 24 if args.suite=='ux' else 30 if args.suite=='npc' else 30 if args.suite=='runs' else 27 if args.suite=='services' else 22 if args.suite=='billing' else 25 if args.suite=='roads' else 1157):raise SystemExit('Incomplete test suite')
+    if passed<(31 if args.suite=='supply' else 40 if args.suite=='i4' else 21 if args.suite=='i3' else 44 if args.suite=='i2' else 51 if args.suite=='i1' else 22 if args.suite=='h3' else 38 if args.suite=='h2' else 24 if args.suite=='ux' else 30 if args.suite=='npc' else 30 if args.suite=='runs' else 27 if args.suite=='services' else 22 if args.suite=='billing' else 25 if args.suite=='roads' else 1157):raise SystemExit('Incomplete test suite')
     unit={'suite':args.suite,'status':'succeeded','testsPassed':passed,'testPartitions':partitions,'scope':'Exhaustive ordinary unit phase; runner checks are a separate required gate'}
     (out/'unit-check.json').write_text(json.dumps(unit,indent=2)+'\n')
     if args.phase=='tests':

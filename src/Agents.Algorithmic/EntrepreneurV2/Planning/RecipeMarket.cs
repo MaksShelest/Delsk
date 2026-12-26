@@ -43,6 +43,10 @@ internal static class RecipeMarket
             remaining-=q;
             if (remaining==0) break;
         }
+        if (b.Stage>=4 && ChainPlanning.PublicSale(b,l,item,load,ready) is {} funded &&
+            funded.Gross-Economics.Tax(b,funded.Gross,funded.Business)-LocalTrade.TimeCost(funded.PaidAt-ready)>
+                Math.Max(local,gross)-Economics.Tax(b,Math.Max(local,gross))-LocalTrade.TimeCost(arrival-ready))
+            return funded;
         if (b.Memory.Market!=null && ShopPolicy.Outlet(b,l,item,load,ready) is {} shop &&
             (b.Forecast==null ? shop.Gross>Math.Max(local,gross) :
                 shop.Gross-Economics.Tax(b,shop.Gross,shop.Business)>Math.Max(local,gross)-Economics.Tax(b,Math.Max(local,gross))))
@@ -64,10 +68,14 @@ internal static class RecipeMarket
         long q=count-here;
         if (q==0 && forcedPrice==null) return new("Input",0,Alternative(b,l,item,count),0);
         if (forcedPrice!=null) q=count;
-        if (q*b.Volume(item)>b.Bag.Capacity) return null;
-        long handling=Flow.Handling(b,q*b.Volume(item));
+        long capacity=b.Bag.Capacity/b.Volume(item);
+        if (capacity==0 || q>capacity && b.Living==null) return null;
+        long trips=Flow.Ceil(q,capacity);
+        long handling=(trips-1)*Flow.Handling(b,capacity*b.Volume(item))+
+            Flow.Handling(b,(q-(trips-1)*capacity)*b.Volume(item));
         long Trip(Cell source) => b.Travel(b.O.Participant.Position,source)+b.Travel(source,l.Input.Position)+
-            (source==b.O.Participant.Position?0:1)+(source==l.Input.Position?0:1);
+            (source==b.O.Participant.Position?0:1)+(source==l.Input.Position?0:1)+
+            (trips-1)*(b.Travel(l.Input.Position,source)+b.Travel(source,l.Input.Position)+2+b.Settings.DecisionIntervalTicks);
         SourceCost? best=null;
         void Offer(SourceCost c)
         {
@@ -196,7 +204,7 @@ internal static class RecipeMarket
         int version=content?.Technologies.FirstOrDefault(x=>x.Workshop==l.Workshop.Id)?.Version??1;
         var recipes=type.Levels.Where(x=>x.Level<=plant.Level).SelectMany(x=>x.UnlockedRecipes).Distinct()
             .Where(id=>(content?.Rules.Versions.FirstOrDefault(x=>x.RecipeId==id)?.Version??1)<=version)
-            .Select(id=>b.O.Map.Recipes.First(r=>r.Id==id)).ToArray();
+            .Select(id=>GrowthMemory.AtLevel(b,b.O.Map.Recipes.First(r=>r.Id==id),plant.Level)).ToArray();
         var current=Quote(b,l,l.Recipe);
         var best=current;
         var direct=recipes.Select(r=>r.Id==l.Recipe.Id?current:Quote(b,l,r)).OfType<RecipePlan>().ToArray();

@@ -9,8 +9,8 @@ internal sealed class I6C8DEconomyStudy(ScenarioDefinition scenario, StartingDir
 {
     private static int ExportProfiles(string[] args)
     {
-        if (args.Length != 3)
-            throw new ArgumentException("Usage: --export-i6c8-profiles MOBILE_PROFILE NEW_OUTPUT_DIRECTORY");
+        if (args.Length is not (3 or 4))
+            throw new ArgumentException("Usage: --export-i6c8-profiles MOBILE_PROFILE NEW_OUTPUT_DIRECTORY [PROFILE]");
         string output = Path.GetFullPath(args[2]);
         if (Directory.Exists(output) && Directory.EnumerateFileSystemEntries(output).Any())
             throw new ArgumentException("Output directory must be empty");
@@ -18,25 +18,49 @@ internal sealed class I6C8DEconomyStudy(ScenarioDefinition scenario, StartingDir
         var basis = VNextProvincialSupportProfile.ForOrdinaryMap(mobile);
         var candidate = VNextI6C8DBalanceProfile.ForOrdinaryMap(mobile);
         Directory.CreateDirectory(output);
-        foreach (var (name, profile) in new[] { ("i6c8c", basis), ("i6c8d", candidate), ("real-v1", RealEconomyV1.Create(candidate)), ("real-v1-1", RealEconomyV11.Create(candidate)),
-                     ("real-v1-2", RealEconomyV12.Create(candidate)), ("real-v1-3", RealEconomyV13.Create(candidate)), ("real-v1-4", RealEconomyV14.Create(candidate)),
-                     ("real-v1-5", RealEconomyV15.Create(candidate)),
-                     ("real-v1-6", RealEconomyV16.Create(candidate)), ("real-v1-7",RealEconomyV17.Create(candidate)),
-                     ("real-v1-8",RealEconomyV18.Create(candidate)), ("real-v1-9",RealEconomyV19.Create(candidate)),
-                     ("real-v1-10",RealEconomyV110.Create(candidate)), ("real-v1-11",RealEconomyV111.Create(candidate)),
-                     ("real-v1-12",RealEconomyV112.Create(candidate)),
-                     ("real-v1-13",RealEconomyV113.Create(candidate)),
-                     ("real-v1-14",RealEconomyV114.Create(candidate)),
-                     ("real-v1-15",RealEconomyV115.Create(candidate)),
-                     ("real-v1-15-trade",TradeEconomy.Create(candidate)) })
-            File.WriteAllBytes(Path.Combine(output, name + ".json"), VNextSupportedProfile.Serialize(profile));
-        foreach (var (name, demand, development) in new[]
-                 { ("demand", true, false), ("development", false, true), ("combined", true, true) })
-            File.WriteAllBytes(Path.Combine(output, name + ".json"),
-                VNextSupportedProfile.Serialize(VNextLabEconomyProfile.Create(candidate, demand, development)));
-        foreach (string variant in VNextLabEconomyProfile.RebalancingVariants)
-            File.WriteAllBytes(Path.Combine(output, variant + ".json"),
-                VNextSupportedProfile.Serialize(VNextLabEconomyProfile.Rebalance(candidate, variant)));
+        string? only=args.ElementAtOrDefault(3);
+        // Лаборатория запрашивает один профиль на промах кэша. Не строим
+        // оставшиеся деревья рецептов и проекции, если они не понадобятся.
+        var catalog=new Dictionary<string,Func<EconomyProfile>>(StringComparer.Ordinal)
+        {
+            ["i6c8c"]=()=>basis,
+            ["i6c8d"]=()=>candidate,
+            ["real-v1"]=()=>RealEconomyV1.Create(candidate),
+            ["real-v1-1"]=()=>RealEconomyV11.Create(candidate),
+            ["real-v1-2"]=()=>RealEconomyV12.Create(candidate),
+            ["real-v1-3"]=()=>RealEconomyV13.Create(candidate),
+            ["real-v1-4"]=()=>RealEconomyV14.Create(candidate),
+            ["real-v1-5"]=()=>RealEconomyV15.Create(candidate),
+            ["real-v1-6"]=()=>RealEconomyV16.Create(candidate),
+            ["real-v1-7"]=()=>RealEconomyV17.Create(candidate),
+            ["real-v1-8"]=()=>RealEconomyV18.Create(candidate),
+            ["real-v1-9"]=()=>RealEconomyV19.Create(candidate),
+            ["real-v1-10"]=()=>RealEconomyV110.Create(candidate),
+            ["real-v1-11"]=()=>RealEconomyV111.Create(candidate),
+            ["real-v1-12"]=()=>RealEconomyV112.Create(candidate),
+            ["real-v1-13"]=()=>RealEconomyV113.Create(candidate),
+            ["real-v1-14"]=()=>RealEconomyV114.Create(candidate),
+            ["real-v1-15"]=()=>RealEconomyV115.Create(candidate),
+            ["real-v1-15-trade"]=()=>TradeEconomy.Create(candidate),
+            ["real-v1-17"]=()=>IndustrialEconomy.Create(candidate),
+            ["real-v1-17-p1"]=()=>IndustrialEconomy.Create(candidate,1),
+            ["real-v1-17-p2"]=()=>IndustrialEconomy.Create(candidate,2),
+            ["real-v1-17-p3"]=()=>IndustrialEconomy.Create(candidate,3),
+            ["real-v1-17-h"]=()=>IndustrialEconomy.Create(candidate,4,true),
+            ["real-v1-16"]=()=>LivingEconomy.Create(candidate),
+            ["real-v1-15-supply"]=()=>SupplyEconomy.Create(candidate),
+            ["demand"]=()=>VNextLabEconomyProfile.Create(candidate,true,false),
+            ["development"]=()=>VNextLabEconomyProfile.Create(candidate,false,true),
+            ["combined"]=()=>VNextLabEconomyProfile.Create(candidate,true,true)
+        };
+        foreach(string variant in VNextLabEconomyProfile.RebalancingVariants)
+            catalog.Add(variant,()=>VNextLabEconomyProfile.Rebalance(candidate,variant));
+        if(only!=null && !catalog.ContainsKey(only))throw new ArgumentException("Unknown economy profile");
+        foreach(var (name,create) in catalog)
+        {
+            if(only!=null && name!=only)continue;
+            File.WriteAllBytes(Path.Combine(output,name+".json"),VNextSupportedProfile.Serialize(create()));
+        }
         return 0;
     }
 

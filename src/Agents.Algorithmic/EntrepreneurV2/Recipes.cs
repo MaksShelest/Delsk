@@ -6,6 +6,7 @@ internal static class Recipes
 {
     internal static void Compare(Business b,Options options,Line l)
     {
+        if (b.Plan is {Kit:>0} plan && plan.Component==l.Product) return;
         if (l.InProcess || b.Preparing(l) || l.Full || l.Workshop.CompletedBatches>0 && l.Stalled<b.CrisisTicks &&
             !(b.Forecast!=null && b.Outlook(l.Product).Confidence>=b.Forecast.Settings.ConfidencePercent &&
                 b.Tick/Math.Max(1,b.Settings.DecisionIntervalTicks)%6==0) &&

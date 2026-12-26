@@ -19,7 +19,9 @@ public sealed record IndustrialRules(
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     bool Automation=false,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    LivingCityRules? City=null)
+    LivingCityRules? City=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    SupplyRules? Supply=null)
 {
     public (int Bid,int Ask) Terms(string item) =>
         City?.Policy?.Exchange?.Lines.FirstOrDefault(x=>x.Item==item) is {} quote ?
@@ -74,6 +76,7 @@ public sealed record IndustrialRules(
     public void Validate(EconomicRules rules)
     {
         City?.Validate(this,rules.CityDemand);
+        Supply?.Validate(this);
         int[] percentages=[RemotePercent,OfficePercent,UtilityPercent,SocialPercent,SalesTax,CityPurchases,
             Bread,Dairy,Pastry,Furniture,Electronics,FoodOrders,MaterialOrders,EquipmentOrders,LogisticsPercent];
         int[] rates=[RemoteRate,OfficeRate,UtilityRate,SocialRate,AidPerThousand,ReserveMinor];
