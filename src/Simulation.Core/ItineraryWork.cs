@@ -128,6 +128,7 @@ public sealed partial class SimulationEngine
 
     private void YieldBerth(RouteRun r, OwnedVehicle vehicle, Cell at)
     {
+        if (NonBlockingTraffic) return;
         var current = VehicleCargo(vehicle).Position;
         if (Manhattan(at,current) >= 5 || !PublicRoadCell(current) && current != at) return;
         var safe = RoadNeighbors(current).Where(c => _map.Walkable(c) && !PublicRoadCell(c) &&

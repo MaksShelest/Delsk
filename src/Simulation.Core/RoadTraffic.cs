@@ -88,9 +88,11 @@ public sealed partial class SimulationEngine
         }
         return [];
     }
+    // Отсутствие поля в сохранённой конфигурации оставляет прежнюю физику.
+    private bool NonBlockingTraffic => _config.Economy?.NonBlockingTraffic == true;
     private bool WorkBlocks(long vehicle,Cell cell)=>_roadWorks.Values.Any(w=>w.Vehicle!=vehicle&&w.Batch?.Cell==cell);
-    private bool ReservedByOther(long vehicle,Cell cell)=>TurnReservedByOther(vehicle,cell)||UsesFreeVehicleControl&&PedestrianAt(cell,FindBody(vehicle)?.Driver??0)||RoadBodies().Any(v=>v.Id!=vehicle&&VehicleCargo(v).Position==cell&&!ShareRoadCell(vehicle,v.Id,cell))||
-        _dealerStock.Any(v=>v.Position==cell)||_traffic.Values.Any(t=>t.VehicleId!=vehicle&&HasRoadProgress(t)&&t.Index<t.Path.Length-1&&t.Path[t.Index+1]==cell&&!ShareRoadCell(vehicle,t.VehicleId,cell));
+    private bool ReservedByOther(long vehicle,Cell cell)=>!NonBlockingTraffic&&(TurnReservedByOther(vehicle,cell)||UsesFreeVehicleControl&&PedestrianAt(cell,FindBody(vehicle)?.Driver??0)||RoadBodies().Any(v=>v.Id!=vehicle&&VehicleCargo(v).Position==cell&&!ShareRoadCell(vehicle,v.Id,cell))||
+        _dealerStock.Any(v=>v.Position==cell)||_traffic.Values.Any(t=>t.VehicleId!=vehicle&&HasRoadProgress(t)&&t.Index<t.Path.Length-1&&t.Path[t.Index+1]==cell&&!ShareRoadCell(vehicle,t.VehicleId,cell)));
     private Cell[] VehiclePath(OwnedVehicle v,Cell target,bool avoidVehicles=false)=>VehiclePath(Body(v),target,avoidVehicles);
     private Cell[] VehiclePath(RoadBody v,Cell target,bool avoidVehicles=false,bool preview=false,Cell? blocked=null)
     {
@@ -106,10 +108,13 @@ public sealed partial class SimulationEngine
             foreach (var site in _resources.Values)
                 if (!site.Rules.Public && site.Owner!=v.Owner.Value && !(site.Tenant==v.Owner.Value && Tick<site.LeaseUntil))
                     restricted.Add(site.Definition.Position);
-            foreach (var item in _dealerStock)
-                if (EquipmentStockAt(item.Position)) restricted.Add(item.Position);
-            foreach (var other in _vehicles.Values)
-                if (other.Id!=v.Id && StationaryExtractor(other)) restricted.Add(VehicleCargo(other).Position);
+            if (!NonBlockingTraffic)
+            {
+                foreach (var item in _dealerStock)
+                    if (EquipmentStockAt(item.Position)) restricted.Add(item.Position);
+                foreach (var other in _vehicles.Values)
+                    if (other.Id!=v.Id && StationaryExtractor(other)) restricted.Add(VehicleCargo(other).Position);
+            }
         }
         var allowed = new Dictionary<Cell,bool>();
         bool Allow(Cell c)
@@ -225,11 +230,11 @@ public sealed partial class SimulationEngine
             {timeLeft=AlignLane(vehicle,timeLeft);t=Traffic(vehicle.Id);if(timeLeft==0)break;}
             if(!HasRoadProgress(t)&&_bypasses.Any(b=>b.Closing&&b.Path.Skip(1).SkipLast(1).Contains(next)&&!b.Users.Contains(vehicle.Id)))
             {TryReplan(vehicle,target);return false;}
-            if(!HasRoadProgress(t)&&(WorkBlocks(vehicle.Id,next)||ReservedByOther(vehicle.Id,next)||NarrowEntryBlocked(vehicle.Id,at,next)))
+            if(!HasRoadProgress(t)&&(WorkBlocks(vehicle.Id,next)||ReservedByOther(vehicle.Id,next)||!NonBlockingTraffic&&NarrowEntryBlocked(vehicle.Id,at,next)))
             {
                 long since=t.WaitingSince==0?Tick:t.WaitingSince;
                 _traffic[vehicle.Id]=t with{WaitingSince=since,Reason=WorkBlocks(vehicle.Id,next)?"PaverBypass":"TrafficWaiting"};
-                if(UsesFreeVehicleControl&&(manual||Tick-since<2)&&RoadBodies().Any(other=>other.Id!=vehicle.Id&&
+                if(!NonBlockingTraffic&&UsesFreeVehicleControl&&(manual||Tick-since<2)&&RoadBodies().Any(other=>other.Id!=vehicle.Id&&
                     (VehicleCargo(other).Position==next||_traffic.TryGetValue(other.Id,out var pending)&&HasRoadProgress(pending)&&pending.Index<pending.Path.Length-1&&pending.Path[pending.Index+1]==next)&&
                     OpposingLaneBodies(vehicle.Id,other.Id,next)&&(LaneReservation(other.Id)!=0||other.Driver!=0||
                     _traffic.TryGetValue(other.Id,out var aligning)&&(HasRoadProgress(aligning)||aligning.Index<aligning.Path.Length-1))))break;
@@ -336,7 +341,7 @@ public sealed partial class SimulationEngine
 
     private long RetryWindow(Cell next,long remaining) =>
         (Roads?.ReleaseTicks ?? 60) + Math.Min(120,remaining) +
-        4L*_traffic.Values.Count(t=>t.Index+1<t.Path.Length && t.Path[t.Index+1]==next);
+        (NonBlockingTraffic ? 0 : 4L*_traffic.Values.Count(t=>t.Index+1<t.Path.Length && t.Path[t.Index+1]==next));
 
     private void StopBlockedMovement(ActorState actor,PersonalJob job,string reason)
     {
@@ -509,6 +514,7 @@ public sealed partial class SimulationEngine
             var t=Traffic(v.Id);var at=VehicleCargo(v).Position;
             if(_runs.ContainsKey(v.Id)||ExecutingService(v.Id) is not null||RoadVehicleWorking(v.Id)||VehicleLogistics(v.Id)?.Trip is not null||v.Driver!=0&&_actors[v.Driver].Job is not null)continue;
             if(v.Driver!=0)for(int q=0;q<TravelQuantaPerTick;q++)ManualRoadTravel(_actors[v.Driver]);
+            if (NonBlockingTraffic) continue;
             t=Traffic(v.Id);at=VehicleCargo(v).Position;
             if(t.Resume is not null||t.Assistance)
             {

@@ -46,7 +46,7 @@ public sealed partial class SimulationEngine
         if (Fleet is null) { if (_vehicles.Count+_dealerStock.Count+_vehicleRequests.Count+_platforms.Count!=0) throw new InvalidOperationException("Unexpected fleet"); return; }
         void Require(bool value) { if (!value) throw new InvalidOperationException("Invalid fleet state"); }
         Require(_nextVehicleSupply == checked((Tick/Fleet.SupplyTicks+1)*Fleet.SupplyTicks) && _dealerStock.Count<=DealerStockLimit);
-        if(UsesMobileEquipment)Require(_dealerStock.Where(s=>Model(s.ModelId).EquipmentTypeId is not null).Select(s=>s.Position).Distinct().Count()==_dealerStock.Count(s=>Model(s.ModelId).EquipmentTypeId is not null)&&_dealerStock.Where(s=>Model(s.ModelId).EquipmentTypeId is not null).All(s=>!RoadBodies().Any(b=>VehicleCargo(b).Position==s.Position)));
+        if(UsesMobileEquipment)Require(_dealerStock.Where(s=>Model(s.ModelId).EquipmentTypeId is not null).Select(s=>s.Position).Distinct().Count()==_dealerStock.Count(s=>Model(s.ModelId).EquipmentTypeId is not null)&&(NonBlockingTraffic||_dealerStock.Where(s=>Model(s.ModelId).EquipmentTypeId is not null).All(s=>!RoadBodies().Any(b=>VehicleCargo(b).Position==s.Position))));
         var ids=new HashSet<long>(); var cargos=new HashSet<long>(); var drivers=new HashSet<long>();
         foreach (var s in _dealerStock) Require(ids.Add(s.Id) && s.Id>=1000 && s.Id<_nextId && s.DeliveredTick>=0 && s.DeliveredTick<=Tick && Fleet.Models.Any(m=>m.Id==s.ModelId) && (Model(s.ModelId).EquipmentTypeId is null?Dealer.Parking!:(Dealer.EquipmentParking??[])).Contains(s.Position));
         foreach (var v in _vehicles.Values)

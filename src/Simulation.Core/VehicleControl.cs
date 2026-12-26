@@ -69,8 +69,8 @@ public sealed partial class SimulationEngine
     // действуют одни и те же ограничения земли и аренды.
     private bool ControlCellAllowed(RoadBody body,Cell cell)
     {
-        if (!_map.Walkable(cell) || EquipmentStockAt(cell)) return false;
-        if (UsesEquipmentClasses)
+        if (!_map.Walkable(cell) || !NonBlockingTraffic && EquipmentStockAt(cell)) return false;
+        if (!NonBlockingTraffic && UsesEquipmentClasses)
             foreach (var other in _vehicles.Values)
                 if (other.Id!=body.Id && VehicleCargo(other).Position==cell && StationaryExtractor(other)) return false;
         return AccessAllowed(body,cell);
@@ -120,7 +120,7 @@ public sealed partial class SimulationEngine
                 }
         return [..cells.OrderBy(c=>c.Z).ThenBy(c=>c.X)];
     }
-    private bool TurnReservedByOther(long vehicle,Cell cell)=>UsesFreeVehicleControl&&_traffic.Values.Any(t=>t.VehicleId!=vehicle&&IsSteering(t)&&
+    private bool TurnReservedByOther(long vehicle,Cell cell)=>!NonBlockingTraffic&&UsesFreeVehicleControl&&_traffic.Values.Any(t=>t.VehicleId!=vehicle&&IsSteering(t)&&
         t.Steering is {ReservedCells.IsDefaultOrEmpty:false} s&&s.ReservedCells.Contains(cell));
     private bool WideBody(RoadBody body)=>!_vehicles.TryGetValue(body.Id,out var vehicle)||vehicle.ModelId=="trakt_d1"||Model(vehicle.ModelId).EquipmentTypeId is not null;
     private bool LaneBody(RoadBody body)=>!WideBody(body);
@@ -153,6 +153,12 @@ public sealed partial class SimulationEngine
     }
     private bool CanSteer(RoadBody body,IEnumerable<Cell> footprint,VehicleSteering maneuver,bool center=false)
     {
+        if (NonBlockingTraffic)
+        {
+            foreach (var c in footprint)
+                if (!ControlCellAllowed(body,c) || WorkBlocks(body.Id,c)) return false;
+            return true;
+        }
         var cells=footprint.ToHashSet();var at=VehicleCargo(body).Position;
         if(cells.Any(c=>!ControlCellAllowed(body,c)||WorkBlocks(body.Id,c)||TurnReservedByOther(body.Id,c))||
             _traffic.Values.Any(t=>t.VehicleId!=body.Id&&HasRoadProgress(t)&&t.Index<t.Path.Length-1&&cells.Contains(t.Path[t.Index+1])))return false;
@@ -182,11 +188,11 @@ public sealed partial class SimulationEngine
         return true;
     }
     private bool PedestrianExtractorPass(Cell cell)=>UsesEquipmentClasses&&(EquipmentStockAt(cell)||_vehicles.Values.Any(v=>StationaryExtractor(v)&&VehicleCargo(v).Position==cell));
-    private bool PedestrianTrafficBlocked(Cell cell,long actor=0)=>!PedestrianExtractorPass(cell)&&(EquipmentStockAt(cell)||UsesFreeVehicleControl&&
+    private bool PedestrianTrafficBlocked(Cell cell,long actor=0)=>!NonBlockingTraffic&&(!PedestrianExtractorPass(cell)&&(EquipmentStockAt(cell)||UsesFreeVehicleControl&&
         (RoadBodies().Any(b=>VehicleCargo(b).Position==cell&&
             !(b.Owner.Value==actor&&b.Driver==0&&!RoadVehicleWorking(b.Id)&&(!_traffic.TryGetValue(b.Id,out var parked)||!HasRoadProgress(parked)&&!IsSteering(parked))))||_traffic.Values.Any(t=>
             HasRoadProgress(t)&&t.Index<t.Path.Length-1&&t.Path[t.Index+1]==cell)||TurnReservedByOther(0,cell)))
-        ||PedestrianExtractorPass(cell)&&UsesFreeVehicleControl&&(_traffic.Values.Any(t=>HasRoadProgress(t)&&t.Index<t.Path.Length-1&&t.Path[t.Index+1]==cell)||TurnReservedByOther(0,cell));
+        ||PedestrianExtractorPass(cell)&&UsesFreeVehicleControl&&(_traffic.Values.Any(t=>HasRoadProgress(t)&&t.Index<t.Path.Length-1&&t.Path[t.Index+1]==cell)||TurnReservedByOther(0,cell)));
 
     private static int IntegerDistance(int dx,int dz)
     {

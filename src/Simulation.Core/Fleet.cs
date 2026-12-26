@@ -50,19 +50,19 @@ public sealed partial class SimulationEngine
     {
         if (UsesEquipmentClasses) return ClassDealerPlace(Model(model));
         if (Model(model).EquipmentTypeId is not null)
-            return Dealer.EquipmentParking!.Where(cell=>!_dealerStock.Any(v=>v.Position==cell)&&!RoadBodies().Any(b=>VehicleCargo(b).Position==cell)).Cast<Cell?>().FirstOrDefault();
+            return Dealer.EquipmentParking!.Where(cell=>!_dealerStock.Any(v=>v.Position==cell)&&(NonBlockingTraffic||!RoadBodies().Any(b=>VehicleCargo(b).Position==cell))).Cast<Cell?>().FirstOrDefault();
         var parking = Dealer.Parking!;
         bool tracked = Model(model).MaterialsOnly;
         foreach (var cell in tracked ? parking.TakeLast(1) : parking.Take(3))
         {
-            int count = _dealerStock.Count(v => v.Position == cell) + _vehicles.Values.Count(v => VehicleCargo(v).Position == cell);
+            int count = _dealerStock.Count(v => v.Position == cell) + (NonBlockingTraffic ? 0 : _vehicles.Values.Count(v => VehicleCargo(v).Position == cell));
             if (count < (tracked ? 1 : 2)) return cell;
         }
         return null;
     }
     private Cell? ClassDealerPlace(VehicleModel model)
     {
-        bool Open(Cell cell) => !_dealerStock.Any(v => v.Position == cell) && !_vehicles.Values.Any(v => VehicleCargo(v).Position == cell) && !PedestrianAt(cell, 0);
+        bool Open(Cell cell) => !_dealerStock.Any(v => v.Position == cell) && (NonBlockingTraffic || !_vehicles.Values.Any(v => VehicleCargo(v).Position == cell) && !PedestrianAt(cell, 0));
         if (model.EquipmentTypeId is not null)
         {
             if (_dealerStock.Count(v => Model(v.ModelId).EquipmentTypeId is not null) >= 2) return null;
@@ -206,7 +206,7 @@ public sealed partial class SimulationEngine
         {
             var listing = _dealerStock.Single(v => v.Id == window.Key); var model = Model(listing.ModelId);
             var requests = window.OrderBy(r => r.Actor.Value).ToArray(); _fleetRandom!.Shuffle(requests);
-            if (model.EquipmentTypeId is not null && (RoadBodies().Any(b=>VehicleCargo(b).Position==listing.Position)||PedestrianAt(listing.Position,0)))
+            if (!NonBlockingTraffic && model.EquipmentTypeId is not null && (RoadBodies().Any(b=>VehicleCargo(b).Position==listing.Position)||PedestrianAt(listing.Position,0)))
             {
                 var release=_economy.Begin(Tick);
                 foreach(var r in requests)release.ReleaseMoney(_actors[r.Actor.Value].Account,r.MoneyHold);

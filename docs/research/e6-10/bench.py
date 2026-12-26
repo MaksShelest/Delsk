@@ -28,6 +28,9 @@ def play(a):
         save(folder/'controllers.json',controllers)
         save(folder/'game.json',dict(seed=a.seed, npcCount=10, difficulty='Medium', specializationMode='economic',
               maximumSupportPercent=120, commerceVersion=1, movementSpeedMultiplier=1))
+        if a.legacy:
+            game = folder/'game.json'
+            save(game,dict(json.loads(game.read_bytes()),dynamicCollisions=True))
         cmd += ['--scenario','scenarios/vnext/long-tract-v3.json','--new-game',folder/'game.json',
                 '--economy',profile/'real-v1-17.json','--controllers',folder/'controllers.json']
     else:
@@ -62,6 +65,7 @@ if __name__=='__main__':
     p.add_argument('--interval',type=int,default=10000)
     p.add_argument('--load',type=Path)
     p.add_argument('--revision',default='unknown')
+    p.add_argument('--legacy',action='store_true')
     p.add_argument('--mode',choices=['fast','scientific'],default='fast')
     options,options.extra=p.parse_known_args()
     play(options)
