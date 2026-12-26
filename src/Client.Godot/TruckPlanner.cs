@@ -215,7 +215,7 @@ public partial class TruckPlanner : VBoxContainer
         }
         if(_home!=null)
         {
-            foreach(var row in view.Retail.Wholesale.Where(x=>x.Order.Buyer==view.Participant.Id.Value&&x.Order.Status=="Active"))
+            foreach(var row in view.Retail.Wholesale.Where(x=>(x.Order.Buyer==view.Participant.Id.Value||x.Order.Buyer==0&&x.Order.Seller!=view.Participant.Id.Value)&&x.Order.Status=="Active"))
             {
                 var w=row.Order;
                 var op=new CargoAction(0,w.Item,true,Purchase:new(Contract:w.Id));

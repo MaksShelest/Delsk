@@ -266,7 +266,7 @@ public partial class HouseholdObjectCard : VBoxContainer
 
     private void LogisticsActions(PlayerView view, EnterpriseView enterprise, System.Action<string, string, GameAction, bool> add)
     {
-        var system = view.Logistics.SingleOrDefault(l => l.EnterpriseId == enterprise.Id);
+        var system = view.Logistics.OrderByDescending(x=>x.VehicleId>0).FirstOrDefault(l => l.EnterpriseId == enterprise.Id);
         if (system is null)
         {
             if(view.Fleet is not null){_delivery.Text=L("Купите машину в автосалоне, привезите сюда и назначьте её в разделе «Автопарк» планшета игрока.","Buy a vehicle at the dealer, drive it here and assign it in the player tablet Fleet section.");return;}

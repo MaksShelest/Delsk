@@ -14,6 +14,7 @@ public partial class WorkshopPanel : VBoxContainer
         public OptionButton Recipes=new(){FitToLongestItem=false,ClipText=true,CustomMinimumSize=new(150,40)};
         public string RecipeKey="";
     }
+    private readonly DelegationPanel? _delegation;
     private readonly ScenarioDefinition _scenario;
     private readonly string _language;
     private readonly long _enterprise;
@@ -31,6 +32,11 @@ public partial class WorkshopPanel : VBoxContainer
         _scenario=scenario;_language=language;_enterprise=enterprise;_submit=submit;_access=access;
         AddChild(TabletDesign.Heading(L("Команды и рецепты цехов","Workshop teams & recipes")));AddChild(_summary);
         AddChild(new UiDisclosure(L("Эффективность производства","Production efficiency"),_efficiency));
+        if(scenario.Economy?.Industry?.Supply?.Living is {} living)
+        {
+            _delegation=new(scenario,language,enterprise,submit,access,living);
+            AddChild(new UiDisclosure(L("Автоматизация и автопарк","Automation and fleet"),_delegation));
+        }
         AddChild(_installation);
     }
     private string L(string ru,string en)=>GameUi.L(_language,ru,en);
@@ -99,6 +105,7 @@ public partial class WorkshopPanel : VBoxContainer
         _summary.Text=L("Цехов: ","Equipped workshops: ")+e!.Workshops.Length+" / "+slots+L(". Сырьё и продукция хранятся вместе. Найм идёт постепенно; перевод меняет существующий штат.",". Materials and goods use shared storage. Hiring takes time; transfers use your existing crew.");
         var flow = view.Performance?.FirstOrDefault(p => p.Enterprise == _enterprise);
         _efficiency.Text = Describe(flow);
+        _delegation?.ShowData(view,e,pending);
         if (flow is { Ticks: >= 100 } && e.Workshops.Any(w => w.ReasonCode == "NoInputs"))
             _summary.Text += "\n" + L("За период · ", "Over period · ") + Advice(flow.Constraint);
         foreach(var w in e.Workshops)

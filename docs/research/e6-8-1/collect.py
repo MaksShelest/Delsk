@@ -16,7 +16,7 @@ RULES=hashlib.sha256(b''.join(p.read_bytes() for p in (Path(__file__),DOC/'world
 def close(x,y):
     assert abs(x-y)<0.001,(x,y)
 
-def event_tables(folder,base,tables,diag,summary):
+def event_tables(folder,base,tables,diag,summary,*,public_buyers=()):
     path=folder/'run'
     at=diag['tick']
     commands={r['command']['commandId']:r['command']['action'] for r in records(path/'commands.jsonl')}
@@ -109,10 +109,16 @@ def event_tables(folder,base,tables,diag,summary):
                 minimum=q['minimum'],end=tick+q['duration'],price=amt,accepted=0,assigned=0,loaded=0,
                 purchases=0,units=0,paid=0,firstPaid=0,lastPaid=0,repeat=0,transport=0)
         if code=='WholesaleAccepted':orders[i]['accepted']=tick
-        if code in ('WholesaleExpired','WholesaleEnded'):orders[i]['closed']=tick
+        if code in ('WholesaleExpired','WholesaleEnded') or public_buyers and code=='WholesaleCancelled':orders[i]['closed']=tick
         if code=='WholesaleSale':
             w=orders[i]
-            assert act==w['seller'] and int(why)==w['buyer'] and w['accepted'] and tick<w['end'] and amt==w['price']*qty
+            if public_buyers and w['buyer']==0:
+                assert int(why) in public_buyers and int(why)!=act and not w['accepted']
+                assert not w.get('closed') and qty>=min(w['minimum'],w['limit']-w['units'])
+                assert w['units']+qty<=w['limit']
+            else:
+                assert int(why)==w['buyer'] and w['accepted']
+            assert act==w['seller'] and w['offered']<=tick<w['end'] and amt==w['price']*qty
             if not w['purchases']:w['firstPaid']=tick
             w['purchases']+=1
             w['units']+=qty

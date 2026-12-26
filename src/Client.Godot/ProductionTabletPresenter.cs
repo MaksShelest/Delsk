@@ -101,7 +101,7 @@ public partial class ProductionTabletPresenter : Control
         Text("Upgrade/CostMoney",next is null?"—":PlayerText.Money(next.PriceMinor, _language));Text("Upgrade/CostPlanks",next is null?"—":string.Join(" + ",next.Materials.Select(m=>m.Quantity)));
         Node<Label>("Upgrade/CostPlanks").TooltipText=next is null?"":string.Join(" + ",next.Materials.Select(m=>PlayerText.Item(_language,m.ItemId)+" ×"+m.Quantity));
         Text("Upgrade/Hint",next is null?L("Максимальный уровень","Maximum level"):L("Остановите работу; материалы — из местного склада.","Stop work; materials come from local stock."));ButtonState("Upgrade/UpgradeProduction","upgrade",L("Улучшить","Upgrade"));
-        var l=view.Logistics.SingleOrDefault(l=>l.EnterpriseId==e.Id);Node<Control>("Delivery/NoTransport").Visible=l is null;
+        var l=view.Logistics.OrderByDescending(x=>x.VehicleId>0).FirstOrDefault(l=>l.EnterpriseId==e.Id);Node<Control>("Delivery/NoTransport").Visible=l is null;
         Text("Delivery/NoTransport/Cost",PlayerText.Money((_scenario.Logistics??new()).PurchasePriceMinor, _language));ButtonState("Delivery/NoTransport/BuyTransport","truck",L("Купить транспорт","Buy transport"));
         ButtonState("Delivery/SupplyToggle","inbound");ButtonState("Delivery/SendToggle","output");
         Node<CheckButton>("Delivery/SupplyToggle").SetPressedNoSignal(l?.InboundEnabled??false);Node<CheckButton>("Delivery/SendToggle").SetPressedNoSignal(l?.Enabled??false);

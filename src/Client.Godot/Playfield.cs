@@ -807,7 +807,7 @@ public partial class Playfield : Control
             WageRow(wages, production);
             var supplies = Section("card.supplies");
             card.AddChild(supplies);
-            var logistics = view.Logistics.SingleOrDefault(l => l.EnterpriseId == enterprise.Id);
+            var logistics = view.Logistics.OrderByDescending(x=>x.VehicleId>0).FirstOrDefault(l => l.EnterpriseId == enterprise.Id);
             if (logistics is null) Button(supplies, "supplies.buy", () => Offer(PlayerDesk.BuyLogistics(enterprise.Id.Value)));
             else
             {

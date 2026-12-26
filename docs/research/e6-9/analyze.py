@@ -4,6 +4,8 @@ from pathlib import Path
 import json,sys
 DOC=Path(__file__).resolve().parent
 sys.path.insert(0,str(DOC.parent/'e6-8-1'))
+sys.path.insert(0,str(DOC.parents[2]/'scripts'))
+from research_activity import Activity
 from collect import measure,event_tables,write,read,sha,records,ONCE
 
 def report(root,out):
@@ -27,8 +29,15 @@ def report(root,out):
         meta.update(command=cost['command'],scenario=sha(path/'scenario.json'))
         row=tables['worlds'][0]
         diag=read(path/'economy-diagnostics.json')
-        event_tables(f,base,tables,diag,row)
+        event_tables(f,base,tables,diag,row,public_buyers={p['id'] for p in scenario['participants']}
+            if scenario['economy']['industry']['supply'].get('living') else ())
         world=read(path/'final-state.json')
+        if scenario['economy']['industry']['supply'].get('living'):
+            active=Activity(scenario,world)
+            for event in records(path/'events.jsonl'):
+                active.observe(event)
+            for r in active.result()['windows']:
+                data['activity'].append(dict(world=f.name,**r))
         vehicles=world['logistics']
         porters=[l for l in vehicles if not l.get('vehicleId')]
         row.update(positions=len(porters),activePorters=sum(l['completedTrips']>0 for l in porters),
@@ -41,7 +50,7 @@ def report(root,out):
         for k,v in tables.items():
             data[k].extend(v)
         cases.append(meta)
-    for k in ('worlds','actual','periods','turnover','flows','staff','service','owners','goods','consumption',
+    for k in ('activity','worlds','actual','periods','turnover','flows','staff','service','owners','goods','consumption',
               'items','owner_periods','expansion','speed','deals','wholesale','decisions','windows'):
         if data[k]:write(out/(k+'.csv'),data[k])
     (out/'protocol.json').write_text(json.dumps(cases,indent=2,ensure_ascii=False)+'\n')

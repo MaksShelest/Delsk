@@ -54,6 +54,7 @@ public static class OrdinaryNewGame
     public const long PlayHorizonTicks=1_000_000;
     public static OrdinaryGameResolution Resolve(ScenarioDefinition map,EconomyProfile economy,OrdinaryGameOptions options,IReadOnlyList<Cell>? spawnPool=null,VNextBalance? vnextBalance=null)
     {
+        if (economy.Id==LivingEconomy.ProfileId) options=options with {CommerceVersion=1};
         options.Validate();
         spawnPool??=map.Layout?.SpawnCells;
         if(map.Layout is not null && !VNextStorageProfile.MapCompatible(economy))throw new ArgumentException("Designed maps require the explicit A2 supported profile");

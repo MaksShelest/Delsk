@@ -20,7 +20,7 @@ class IndustrialOpeningTests(unittest.TestCase):
         self.assertEqual('fast',plan['researchMode'])
         self.assertEqual({str(i): 'V9' for i in range(1,5)},plan['generations'])
         self.assertEqual('V9',CURRENT)
-        self.assertEqual(('V1','V2','V2P631','V2R6311','V5','V6','V7','V8','V9','V9E','V10'),GENERATIONS)
+        self.assertEqual(('V1','V2','V2P631','V2R6311','V5','V6','V7','V8','V9','V9E','V10','V11'),GENERATIONS)
         self.assertIn('V3',policy_label('entrepreneur-v2-planning-631'))
         self.assertIn('V2R6311',policy_label('entrepreneur-v2-recovery-6311'))
         self.assertEqual('real-economy-v1-8',city_plan()['economy'])
@@ -54,6 +54,28 @@ class IndustrialOpeningTests(unittest.TestCase):
                 write(source,baseline)
                 with self.assertRaises(ValueError):
                     resolve()
+
+    def test_living_requires_profile_and_composes_with_t100(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            baseline=read(ROOT/'config/vnext/economy.i4-mobile-equipment.json')
+            profile='real-economy-v1-16'
+            baseline['id']=profile
+            rules=baseline['world']['rules']
+            rules['startingSpecializations']=dict(version=1,industrialOpening=True,opening=dict(version=1))
+            rules['industry']=dict(supply=dict(serviceTicks=500))
+            source=root/'base.json'
+            write(source,baseline)
+            with patch('research_lab.economy_source',return_value=source):
+                plan=dict(new_lab_plan(),economy=profile,generations={str(i):'V11' for i in range(1,5)})
+                with self.assertRaises(ValueError):
+                    expand(plan,root)
+                rules['industry']['supply']['living']=dict(importPercent=100)
+                write(source,baseline)
+                for mode,percent in [('G',45),('F',68),('D',100)]:
+                    a=expand(dict(plan,opening=dict(livingTrial=mode)),root)[2][0]
+                    self.assertNotIn('productionTrial',a['ordinary'])
+                    self.assertEqual(percent,a['economy']['world']['rules']['industry']['supply']['living']['importPercent'])
 
     def test_start_filters_and_frozen_roles_are_independent_of_order(self):
         with tempfile.TemporaryDirectory() as folder:

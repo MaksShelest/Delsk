@@ -50,7 +50,7 @@ class EconomyCatalogTests(unittest.TestCase):
 
     def test_current_first_then_numeric_releases_classic_and_custom(self):
         from research_lab_presets import ordered_profiles
-        future = dict(key='future',version='1.10',choice=10,status='current',export='real-v1-10')
+        future = dict(key='future',version='1.10',choice=11,status='current',export='real-v1-10')
         old = [p | dict(status='historical') if p['status']=='current' else p for p in PROFILE_CATALOG]
         rows = ordered_profiles([*reversed(old),future | dict(key='1.9',version='1.9',status='historical'),future])
         self.assertEqual([p['version'] for p in rows[:11]],['1.10','1.9','1.8','1.7','1.6','1.5','1.4','1.3','1.2','1.1','1.0'])
@@ -59,7 +59,7 @@ class EconomyCatalogTests(unittest.TestCase):
 
     def test_current_is_not_guessed_from_version_or_position(self):
         old = [p | {'status':'historical'} if p['status'] == 'current' else p for p in PROFILE_CATALOG]
-        release = dict(id='v1-10', key='released', version='1.10', choice=10, export='real-v1-10', status='current')
+        release = dict(id='v1-10', key='released', version='1.10', choice=11, export='real-v1-10', status='current')
         experimental = dict(id='v9', key='candidate', version='9.0', status='research', export='candidate')
         self.assertEqual(release, current_profile([experimental, release, *old]))
         for bad in [old, [release, *PROFILE_CATALOG], [experimental | {'status':'current'}, *old],
