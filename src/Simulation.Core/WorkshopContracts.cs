@@ -32,6 +32,18 @@ public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ProductionTrial? Trial { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int IndustrialPace { get; init; }
+
+    public long BatchTicks(RecipeDefinition recipe, int level, long completed = 0)
+    {
+        if (IndustrialPace == 0) return BatchTicks(recipe.FullStaffTicks, completed);
+        // Переоснащение всего здания ускоряет даже ранее открытый ассортимент.
+        int percent = level switch { 1 => 100, 2 => 74, 3 => 55, 4 => 43, 5 => 33,
+            _ => throw new ArgumentOutOfRangeException(nameof(level)) };
+        return Math.Max(1, checked((recipe.FullStaffTicks * percent + 50) / 100));
+    }
+
     public long BatchTicks(long ticks, long completed) => Trial?.Ticks(ticks, completed) ?? ticks;
 
     // У исторических цехов пять мест. Новые профили задают предел всех рецептов одной линии.
@@ -52,6 +64,10 @@ public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
     {
         if (Schedule.IsDefault) return Duration(serviceTicks);
         var timing = Schedule.Single(x => x.Id == basis);
+        // Полная норма партии связана с исходной операцией, в том числе у версий ×5 и ×3.
+        if (IndustrialPace != 0)
+            return checked((timing.Ticks * (version switch { 1 => 100L, 2 => 450L, 3 => 245L,
+                _ => throw new ArgumentOutOfRangeException(nameof(version)) }) + 50)/100);
         return version == 1 ? timing.Ticks :
             Math.Max(1, checked((Duration(serviceTicks) * timing.AdvancedPercent + 50) / 100));
     }
@@ -68,6 +84,9 @@ public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
     private Int128 RateNumerator(long nominal) =>
         (Int128)BaseRate(nominal) * (WagePercent ?? 1) * (Trial?.WageBasisPoints ?? 1);
     internal int Denominator => Trial != null ? 100_000_000 : WagePercent.HasValue ? 10000 : 100;
+    public static long CrewPayroll(long nominal, int factor, int remainder = 0) =>
+        checked((long)(((Int128)nominal * factor + remainder) / 100));
+
     public long Rate100(long nominal) =>
         checked((long)((RateNumerator(nominal) * 100 + Denominator / 2) / Denominator));
 
@@ -112,6 +131,9 @@ public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
     public void Validate()
     {
         Trial?.Validate();
+        if (IndustrialPace is < 0 or > 4 || IndustrialPace != 0 &&
+            (Trial != null || CyclePercent is null || Schedule.IsDefaultOrEmpty || Schedule.Any(x=>x.Ticks>10000)))
+            throw new ArgumentException("Invalid industrial progression");
         if (Trial != null && (CyclePercent is null || WagePercent is null))
             throw new ArgumentException("Production trial requires industrial payroll");
         if (!Schedule.IsDefault && (Schedule.IsEmpty || Schedule.DistinctBy(x => x.Id).Count() != Schedule.Length ||

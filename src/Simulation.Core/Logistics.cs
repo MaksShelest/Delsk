@@ -8,16 +8,18 @@ public sealed partial class SimulationEngine
     private LogisticsSettings Logistics => _config.Logistics ?? new();
     private void BuyLogistics(ActorState actor, CommandEnvelope c)
     {
-        RequireIdle(actor);
-        if (Fleet is not null) throw new RuleViolation("VehicleRequired");
+        if (Living is null) RequireIdle(actor);
+        if (Fleet is not null && Living is null) throw new RuleViolation("VehicleRequired");
         if (!_enterprises.TryGetValue(c.Action.Enterprise.Value, out var enterprise) || enterprise.Definition.OwnerId != actor.Id)
             throw new RuleViolation("NotAvailable");
         RequireActionLocation(actor, c.Action);
-        if (_logistics.Values.Any(l => l.Enterprise == enterprise.Definition.Id)) throw new RuleViolation("LogisticsAlreadyOwned");
+        if (Demolished(enterprise.Definition.Id) || PreparingDemolition(enterprise.Definition.Id) ||
+            _logistics.Values.Count(l => l.Enterprise == enterprise.Definition.Id && l.VehicleId == 0) >= (Living?.MaxPorters ?? 1)) throw new RuleViolation("LogisticsAlreadyOwned");
         long id = _nextId, cargo = checked(id + 1), next = checked(id + 2);
         var system = new LogisticsState(id, actor.Id, enterprise.Definition.Id, enterprise.Output, cargo, Logistics);
+        if (enterprise.Delegation?.Policy is {Paused:false}) system.InboundEnabled=system.Enabled=true;
         var tx = _economy.Begin(Tick); tx.Pay(actor.Account, _treasury, Logistics.PurchasePriceMinor, "LogisticsPurchase");
-        tx.CreateInventory(cargo, actor.Id, actor.Position, Logistics.CargoCapacity); tx.Commit();
+        tx.CreateInventory(cargo, actor.Id, Living is null ? actor.Position : _economy.Inventories[enterprise.Output].Position, Logistics.CargoCapacity); tx.Commit();
         _nextId = next; _logistics.Add(id, system);
         Emit("LogisticsPurchased", actor.Id, id, money: Logistics.PurchasePriceMinor, command: c.CommandId);
     }
@@ -42,7 +44,7 @@ public sealed partial class SimulationEngine
         var enterprise = _enterprises[l.Enterprise];
         RequireActionLocation(actor, c.Action);
         if (l.Enabled || l.InboundEnabled || l.Trip is not null) throw new RuleViolation("LogisticsNotSafe");
-        if (l.VehicleId != 0) throw new RuleViolation("UseVehicleKit");
+        if (l.VehicleId != 0 || Living != null) throw new RuleViolation("UseVehicleKit");
         var upgrade = Logistics.Upgrade;
         if (l.Level != 1 || upgrade is null) throw new RuleViolation("MaxLogisticsLevel");
         long maximumTicks = MaximumFreightTicks(_config,upgrade.CargoCapacity,2);

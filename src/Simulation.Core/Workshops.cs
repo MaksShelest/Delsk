@@ -143,7 +143,7 @@ public sealed partial class SimulationEngine
             if (_buildings.TryGetValue(parentId, out var b) && !(Development is not null?IndustryRecipeAvailable(b.Type.Id,e.Recipe.Id,AvailableTechnology(b)):b.Type.Levels.Where(l => l.Level <= b.Level).SelectMany(l => l.UnlockedRecipes).Contains(e.Recipe.Id, StringComparer.Ordinal)))
                 throw new CheckpointException("InvalidWorkshopRecipe");
             if (e.Batch is { } batch && (batch.Terms is not { } terms || terms.WageMinor < 0 || terms.ServiceMinorPerFullTick != _config.Economy!.Workshops!.ServiceMinorPerFullTick ||
-                !ReferenceEquals(terms.Recipe, e.Recipe) && ScenarioValidation.Hash(terms.Recipe) != ScenarioValidation.Hash(e.Recipe) || batch.WorkRequired != checked(EconomyRules.Workshops!.BatchTicks(e.Recipe.FullStaffTicks, e.Completed) * 100) || !EventsOfType("WorkshopBatchStarted",batch.Id).Any(v=>v.ItemId==e.Recipe.Id&&v.AmountMinor==terms.WageMinor&&v.Quantity==terms.ServiceMinorPerFullTick&&v.ReasonCode==e.Definition.Id.ToString(System.Globalization.CultureInfo.InvariantCulture))))
+                !ReferenceEquals(terms.Recipe, e.Recipe) && ScenarioValidation.Hash(terms.Recipe) != ScenarioValidation.Hash(e.Recipe) || batch.WorkRequired != checked(EconomyRules.Workshops!.BatchTicks(e.Recipe, e.Definition.Level, e.Completed) * 100) || !EventsOfType("WorkshopBatchStarted",batch.Id).Any(v=>v.ItemId==e.Recipe.Id&&v.AmountMinor==terms.WageMinor&&v.Quantity==terms.ServiceMinorPerFullTick&&v.ReasonCode==e.Definition.Id.ToString(System.Globalization.CultureInfo.InvariantCulture))))
                 throw new CheckpointException("InvalidWorkshopBatchTerms");
         }
         foreach (var b in _buildings.Values.Where(b => b.Type.Kind == BuildingKind.Production))

@@ -36,6 +36,7 @@ internal static class Supply
             long required=(peers.Sum(x=>x.Recipe.OutputQuantity)*batches+per-1)/per;
             Need("box",Math.Max(1,required+1),l.Blocker=="NoBoxes"?"NoBoxes":"PackagingBuffer",l.Blocker=="NoBoxes");
         }
+        if (b.Living!=null && l.Plant.Delegation?.Policy is {Maintenance:true,Paused:false,Capital:true}) return;
         if (b.Stage>=3) StockControl.Maintain(b,options,l,bay,trip);
         else foreach (var part in service.Parts.Where(p=>p.Due>0 || p.Ticks>=0 && p.Ticks<trip+b.Settings.WageReviewTicks+(b.Memory.Market!=null?200:0)))
             if (l.Blocker!="NoBoxes" && !b.Preparing(l))
@@ -55,6 +56,10 @@ internal static class Supply
                 l.Buyers<=l.Held ? "UnsoldStock" : l.Margin<=0 ? "NegativeMargin":"CoveredOrIncompleteKit",l);
         foreach (var n in needs)
         {
+            if (b.Living!=null && l.Plant.Delegation?.Policy is {Supply:true,Paused:false} &&
+                Free(b.Bag,n.Item)==0 && (b.O.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id &&
+                    x.Trip is {} t && t.ItemId==n.Item && t.OwnDestination==l.Input.Id) ||
+                    !n.Urgent && b.O.Equipment.Any(m=>m.Deployed==true && Free(b.Store(m.StorageId),n.Item)>0))) continue;
             if (b.Memory.Enterprise!=null && n.Line.Recipe.Ingredients.Length>1 && n.Stock>=n.Batch &&
                 needs.Any(x=>x.Line==n.Line && x.Stock<x.Batch))
             {

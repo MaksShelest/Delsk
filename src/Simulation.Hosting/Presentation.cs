@@ -22,7 +22,9 @@ public record PresentationMarker(string Kind, int X, int Z, string Label, long E
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int FacingX {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int FacingZ {get;init;}
 }
-public record PresentationTrip(long LogisticsId, long OwnerId, string ItemId, string State, int X, int Z, bool Loaded = false);
+public record PresentationTrip(long LogisticsId, long OwnerId, string ItemId, string State, int X, int Z, bool Loaded = false,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool Porter=false);
 public record PresentationFrame(long Tick, int MapWidth, int MapHeight, PresentationActor[] Actors,
     PresentationMarker[] Markers, PresentationTrip[] Trips)
 {public MapLayout? Layout {get;init;} public System.Collections.Immutable.ImmutableArray<PresentationEquipment> EquipmentTraffic {get;init;}=[]; public System.Collections.Immutable.ImmutableArray<RoadCell> RoadCells {get;init;}=[]; public System.Collections.Immutable.ImmutableArray<RoadBypass> Bypasses {get;init;}=[]; public System.Collections.Immutable.ImmutableArray<PresentationVehicle> Vehicles {get;init;}=[];};
@@ -121,13 +123,14 @@ public static class Presentation
             string item = scenario.EquipmentTypes!.Single(t => t.Id == equipment.TypeId).ItemId;
             if(!engine.UsesRoadTraffic)markers.Add(new("equipment", equipment.Position.X, equipment.Position.Z, item, equipment.Id.Value, equipment.OwnerId.Value){Level=equipment.Level});
         }
-        foreach (var logistics in world.Logistics.Where(l=>l.VehicleId==0).OrderBy(l => l.Id.Value))
+        bool porters=scenario.Economy?.Industry?.Supply?.Living!=null;
+        foreach (var logistics in world.Logistics.Where(l=>l.VehicleId==0 && !porters).OrderBy(l => l.Id.Value))
         {
             var home = world.Inventories.Single(i => i.Id == logistics.SourceInventory).Position;
             markers.Add(new("truck-home", home.X, home.Z, "", logistics.Id.Value, logistics.OwnerId.Value));
         }
         var trips = world.Logistics.Where(l => l.Trip is not null && l.VehicleId==0).OrderBy(l => l.Id.Value).Select(l =>
-            new PresentationTrip(l.Id.Value, l.OwnerId.Value, l.Trip!.ItemId, l.Trip.State, l.Trip.Position.X, l.Trip.Position.Z, world.Inventories.Single(i=>i.Id==l.CargoInventory).Stock.Any(s=>s.Quantity>0))).ToArray();
+            new PresentationTrip(l.Id.Value, l.OwnerId.Value, l.Trip!.ItemId, l.Trip.State, l.Trip.Position.X, l.Trip.Position.Z, world.Inventories.Single(i=>i.Id==l.CargoInventory).Stock.Any(s=>s.Quantity>0),porters)).ToArray();
         return new(world.Tick, scenario.MapWidth, scenario.MapHeight, actors, markers.ToArray(), trips){Layout=scenario.Layout,EquipmentTraffic=!engine.UsesRoadTraffic?[]:[..world.Equipment.Where(e=>fleet?.Vehicles.All(v=>v.Id!=e.Id.Value)??true).Select(e=>{var travel=engine.VehicleTravelOf(e.Id.Value);return new PresentationEquipment(e.Id.Value,e.OwnerId.Value,scenario.EquipmentTypes!.Single(t=>t.Id==e.TypeId).ItemId,e.Level,e.Position.X,e.Position.Z,travel.OffsetX,travel.OffsetZ,travel.FacingX,travel.FacingZ);})],RoadCells=engine.InspectRoads()?.Cells??[],Bypasses=engine.InspectRoads()?.Bypasses??[],Vehicles=fleet is null?[]:[..fleet.Stock.Select(v=>new PresentationVehicle(v.Id,0,v.ModelId,v.Position.X,v.Position.Z,500,500,0,-1,true,EquipmentItem(scenario,v.ModelId),EquipmentLevel(scenario,v.ModelId))).Concat(fleet.Vehicles.Select(v=>{var position=world.Inventories.Single(i=>i.Id==v.CargoInventory).Position;var travel=engine.VehicleTravelOf(v.Id);return new PresentationVehicle(v.Id,v.Owner.Value,v.ModelId,position.X,position.Z,travel.OffsetX,travel.OffsetZ,travel.FacingX,travel.FacingZ,false,EquipmentItem(scenario,v.ModelId),EquipmentLevel(scenario,v.ModelId));}))]};
     }
 }

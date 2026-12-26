@@ -925,6 +925,7 @@ jobs:
       fail-fast: false
       matrix:
         flavour: [ordinary, developer]
+        group: [flow, production]
     env:
       DOTNET_PROCESSOR_COUNT: '2'
     steps:
@@ -937,19 +938,20 @@ jobs:
           python-version: '3.12'
       - name: E6.7.11 physical purchases, handling, wear and replay
         env:
+          GROUP: ${{ matrix.group }}
           FLAVOUR: ${{ matrix.flavour }}
           DELSK_E6711: ${{ github.workspace }}/artifacts/supply-cases
         run: |
           mkdir -p "$DELSK_E6711"
           if [ "$FLAVOUR" = ordinary ]; then
-            python scripts/run_check.py --name supply-ordinary --timeout 780 --log-directory artifacts/gate-checks -- python scripts/check_headless.py --phase tests --suite supply --output artifacts/supply-ordinary
+            python scripts/run_check.py --name supply-ordinary --timeout 780 --log-directory artifacts/gate-checks -- python scripts/check_headless.py --phase tests --suite supply --supply-group "$GROUP" --output artifacts/supply-ordinary
           else
-            python scripts/run_check.py --name supply-developer --timeout 600 --log-directory artifacts/gate-checks -- python scripts/check_developer.py --suite supply --output artifacts/supply-developer
+            python scripts/run_check.py --name supply-developer --timeout 600 --log-directory artifacts/gate-checks -- python scripts/check_developer.py --suite supply --supply-group "$GROUP" --output artifacts/supply-developer
           fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: supply-${{ matrix.flavour }}
+          name: supply-${{ matrix.flavour }}-${{ matrix.group }}
           path: artifacts/
 
   i4-equipment:

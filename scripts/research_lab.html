@@ -55,6 +55,29 @@
 <div class="form-grid" id="main-policies"><label>Экономическая модель<select id="city-profile"></select></label>
 <label>Интеллект NPC<select id="generation-main"></select></label><label>Карта мира<select id="city-map"></select></label></div>
 <p class="muted" id="generation-summary" aria-live="polite"></p>
+<label id="industrial-mode" hidden>Промышленная прогрессия 1.17
+<select id="industrial-trial">
+<option value="F">F · Отраслевые циклы P4</option>
+<option value="P1">P1 · Базовое время ×1,5</option>
+<option value="P2">G · Базовое время ×2</option>
+<option value="P3">P3 · Базовое время ×3</option>
+<option value="H">H · P4, доступнее оснащение и уровни</option>
+</select></label>
+<label id="living-mode" hidden>Режим экономики 1.16
+<select id="living-trial">
+<option value="B">B · Снабженцы</option>
+<option value="K">K · Снабженцы с платными закупками</option>
+<option value="C">C · Автопарк и закупки</option>
+<option value="D" selected>D · Включая инвестиции V11</option>
+<option value="E">E · Единый остаток импорта</option>
+<option value="F">F · Умеренный дефицит 68%</option>
+<option value="G">G · Выраженный дефицит 45%</option>
+<option value="S">S · Сильный дефицит 30%</option>
+<option value="R">R · Общий рынок и региональный грант</option>
+<option value="T">T · Общий рынок и заказы компонентов</option>
+<option value="H">H · Грант и заказы компонентов</option>
+<option value="N">N · Как H без поиска новых отраслей</option>
+</select></label>
 <label id="production-mode" hidden>Длительность партии и ставка рабочих
 <select id="production-trial">
 <option value="">T100 · исходная ставка</option>
@@ -114,6 +137,9 @@
 <div id="commerce-settings" hidden>
 <label class="inline"><input id="commerce-direct" type="checkbox" checked>Прямые переговоры V6–V9</label>
 <label class="inline"><input id="commerce-preorders" type="checkbox" checked>Предзаказы с доставкой</label>
+<label class="inline" id="announced-retail-setting" hidden><input id="commerce-announced-retail" type="checkbox">V12 · учитывать объявления о крупных покупках при выкладке в лавке</label>
+<label class="inline" id="specialize-setting" hidden><input id="commerce-specialize" type="checkbox">V12 · перед новой стройкой учитывать занятость владельца и сбыт действующих линий</label>
+<label class="inline" id="surplus-setting" hidden><input id="commerce-surplus" type="checkbox">V12 · приостанавливать выпуск при излишке запасов</label>
 <p class="muted">Участники V6–V9 сохраняют каталог при отключении переговоров. Для договоров поставки включите оба параметра.</p>
 <div id="forecast-settings" hidden>
 <label>Горизонт V9, периодов<input id="forecast-horizon" type="number" min="1" max="8" value="3"></label>

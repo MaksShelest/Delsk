@@ -112,6 +112,24 @@ internal static class OpportunityPolicy
         }
     }
 
+    // Объявление о покупке из накоплений не входит в историю регулярной корзины.
+    // Это не оплаченный заказ. До проверки на полке учитываем только конкурирующую
+    // долю одного окна, без суммирования с уже известным срочным спросом.
+    internal static MarketOutlook Announced(MarketOutlook forecast,CityPolicy policy,long tick,string item,
+        System.Collections.Immutable.ImmutableArray<CityOrder> notices)
+    {
+        long left=policy.DurablePeriod-tick%policy.DurablePeriod;
+        if (left>policy.DurableWait || notices.IsDefaultOrEmpty ||
+            !policy.Durables.Any(x=>x.Item==item)) return forecast;
+        var offer=notices.LastOrDefault(x=>!x.Municipal && x.ItemId==item);
+        if (offer is not {Quantity:>0,UnitPriceMinor:>0}) return forecast;
+        long share=Flow.Ceil(offer.Quantity,1+forecast.Competitors);
+        if (share<=forecast.Spot) return forecast;
+        return forecast with {Spot=share,Deadline=tick+left-1,
+            Ceiling=forecast.Ceiling>0 ? Math.Min(forecast.Ceiling,offer.UnitPriceMinor) : offer.UnitPriceMinor,
+            Confidence=Math.Max(forecast.Confidence,50),Source="SavingsNotice"};
+    }
+
     internal static void Offer(Business b,Options options,Line l,ControllerInventory source,string item,long free,
         ControllerBuilding shop,ResourceSiteView? site=null)
     {
@@ -119,6 +137,9 @@ internal static class OpportunityPolicy
         if (memory.Style=="off" || b.Preparing(l) || b.O.ProvincialProgram is {Status:"Open",NextStep:"sell"}) return;
         var outlook=b.Outlook(item);
         var market=b.O.Retail!;
+        if (b.Industry!=null && b.Memory.Trade?.AnnouncedRetail==true && site==null &&
+            source.Id==l.Output.Id && b.O.Economics?.Industry?.City?.Policy is {} policy)
+            outlook=Announced(outlook,policy,b.Tick,item,market.Residents);
         var own=market.Offers.Where(x=>x.Shelf.Shop==shop.Id.Value).ToArray();
         var listing=own.FirstOrDefault(x=>x.Shelf.Item==item);
         long shelf=listing?.Units??0;
@@ -149,7 +170,11 @@ internal static class OpportunityPolicy
         { Reject("NoNewEvidence"); return; }
         long budget=regular ? Math.Max(0,b.Cash-Investment.WorkingCapital(b)) : ShopPolicy.Budget(b);
         long risk=Math.Max(production,basis);
-        lot=Math.Min(lot,budget/Math.Max(1,risk));
+        // Пробная выкладка уже изготовленного товара не требует второй закупки.
+        // Можно рискнуть одной штукой при сохранённом оборотном капитале.
+        if (outlook.Source=="SavingsNotice" && budget<risk && b.Cash>Investment.WorkingCapital(b))
+            lot=Math.Min(lot,1);
+        else lot=Math.Min(lot,budget/Math.Max(1,risk));
         if (lot<=0) { Reject("Reserve"); return; }
         if (!regular && outlook.Confidence<b.Forecast!.Settings.ConfidencePercent)
             lot=Math.Min(lot,Math.Max(1,b.Settings.BatchQuantity*memory.Exposure/50));

@@ -20,16 +20,24 @@ public sealed partial class SimulationEngine
         var industry=Development?.Industries.SingleOrDefault(i=>i.Id==unit.Definition.BuildingTypeId);
         if(industry is null)return null;
         var product=industry.Products.Single(p=>p.RecipeId==unit.Recipe.Id);
-        long xp=checked(product.XpPerUnit*unit.Recipe.OutputQuantity);var current=Experience(unit.Definition.OwnerId,industry.Id);_=checked(current.Total+xp);
+        long xp=checked(product.XpPerUnit*unit.Recipe.OutputQuantity);
+        if(Development!.PracticeLimit>0)
+            xp=Math.Min(xp,Development.PracticeLimit-_practice.GetValueOrDefault((unit.Definition.OwnerId,industry.Id)));
+        var current=Experience(unit.Definition.OwnerId,industry.Id);_=checked(current.Total+xp);
         return new(unit.Definition.OwnerId,industry.Id,"Production",batch,unit.Recipe.OutputItem,unit.Recipe.OutputQuantity,xp,Tick);
     }
     private void GrantExperience(ExperienceGrant grant)
     {
         if(!_experienceGrantKeys.Add((grant.Source,grant.SourceId)))throw new InvalidOperationException("Duplicate experience grant");
+        if(grant.Source=="Production" && Development!.PracticeLimit>0)
+            _practice[(grant.Owner,grant.Industry)]=_practice.GetValueOrDefault((grant.Owner,grant.Industry))+grant.Xp;
         var e=Experience(grant.Owner,grant.Industry);
-        _industryExperience[(grant.Owner,grant.Industry)]=grant.Source=="Production"?e with{ProductionXp=checked(e.ProductionXp+grant.Xp)}:e with{QuestXp=checked(e.QuestXp+grant.Xp)};
+        _industryExperience[(grant.Owner,grant.Industry)]=grant.Source is "Production" or "Paid"?e with{ProductionXp=checked(e.ProductionXp+grant.Xp)}:e with{QuestXp=checked(e.QuestXp+grant.Xp)};
         _experienceGrants.Add(grant);
-        Emit("IndustryExperienceEarned",grant.Owner,grant.SourceId,grant.Industry,grant.Xp,reason:grant.Source);
+        // SourceId у оплаты — позиция в журнале. EntityId остаётся идентификатором
+        // магазина, расчёта или договора из исходной сделки.
+        long entity=grant.Source=="Paid" ? _events[checked((int)grant.SourceId-1)].EntityId : grant.SourceId;
+        Emit("IndustryExperienceEarned",grant.Owner,entity,grant.Industry,grant.Xp,reason:grant.Source);
     }
     private int AvailableTechnology(BuildingState b)
     {
@@ -113,7 +121,7 @@ public sealed partial class SimulationEngine
         if((Development is null)!=(state is null))throw new CheckpointException("MissingDevelopmentState");
         if(state is null)return;
         _experienceGrants.Clear();_experienceGrantKeys.Clear();_industryExperience.Clear();_industryQuests.Clear();_developmentBuildings.Clear();
-        foreach(var g in state.Grants){if(!_experienceGrantKeys.Add((g.Source,g.SourceId)))throw new CheckpointException("DuplicateExperienceGrant");var e=Experience(g.Owner,g.Industry);_industryExperience[(g.Owner,g.Industry)]=g.Source=="Production"?e with{ProductionXp=checked(e.ProductionXp+g.Xp)}:e with{QuestXp=checked(e.QuestXp+g.Xp)};_experienceGrants.Add(g);}
+        foreach(var g in state.Grants){if(!_experienceGrantKeys.Add((g.Source,g.SourceId)))throw new CheckpointException("DuplicateExperienceGrant");var e=Experience(g.Owner,g.Industry);_industryExperience[(g.Owner,g.Industry)]=g.Source is "Production" or "Paid"?e with{ProductionXp=checked(e.ProductionXp+g.Xp)}:e with{QuestXp=checked(e.QuestXp+g.Xp)};_experienceGrants.Add(g);}
         foreach(var q in state.Quests)_industryQuests.Add(q.Id,q);
         foreach(var b in state.Buildings)_developmentBuildings.Add(b.Id,b);
         _preparingDevelopment.Clear();foreach(long id in state.Preparing.IsDefault?[]:state.Preparing)_preparingDevelopment.Add(id);
@@ -123,6 +131,7 @@ public sealed partial class SimulationEngine
         if(Development is null){if(_experienceGrants.Count+_industryQuests.Count+_developmentBuildings.Count!=0)throw new CheckpointException("UnexpectedDevelopmentState");return;}
         if(_stepping)return; // Append-only grants are checked fully at capture/restore, not events×history each tick.
         if(Development.Industries.Any(i=>_actors.Keys.Any(owner=>Experience(owner,i.Id).Total<0)))throw new CheckpointException("InvalidIndustryExperience");
+        if(Development.PracticeLimit>0) VerifyIndustrialSales(false);
         var production=_events.Where(e=>e.Type=="ProductionCompleted").ToLookup(e=>e.EntityId);
         var receipts=_events.Where(e=>e.Type=="DeliveryReceived").ToLookup(e=>e.EntityId);
         var accepted=_events.Where(e=>e.Type=="IndustryQuestAccepted").ToLookup(e=>e.EntityId);
@@ -132,12 +141,13 @@ public sealed partial class SimulationEngine
         if(_experienceGrants.GroupBy(g=>(g.Source,g.SourceId)).Any(g=>g.Count()!=1))throw new CheckpointException("DuplicateExperienceGrant");
         foreach(var grant in _experienceGrants)
         {
-            if(!_actors.ContainsKey(grant.Owner)||!Development.Industries.Any(i=>i.Id==grant.Industry)||grant.Tick<1||grant.Tick>Tick||grant.Xp<=0)throw new CheckpointException("InvalidExperienceGrant");
+            if(!_actors.ContainsKey(grant.Owner)||!Development.Industries.Any(i=>i.Id==grant.Industry)||grant.Tick<1||grant.Tick>Tick||grant.Xp<0||grant.Xp==0 && (Development.PracticeLimit==0||grant.Source!="Production"))throw new CheckpointException("InvalidExperienceGrant");
             if(grant.Source=="Production")
             {
                 var p=Development.Industries.Single(i=>i.Id==grant.Industry).Products.Where(p=>p.ItemId==grant.ItemId).FirstOrDefault();
-                if(p is null||grant.Xp!=checked(p.XpPerUnit*grant.Quantity)||!production[grant.SourceId].Any(e=>e.ActorId?.Value==grant.Owner&&e.ItemId==grant.ItemId&&e.Quantity==grant.Quantity&&e.Tick==grant.Tick))throw new CheckpointException("InvalidProductionExperience");
+                if(p is null||Development.PracticeLimit==0 && grant.Xp!=checked(p.XpPerUnit*grant.Quantity)||!production[grant.SourceId].Any(e=>e.ActorId?.Value==grant.Owner&&e.ItemId==grant.ItemId&&e.Quantity==grant.Quantity&&e.Tick==grant.Tick))throw new CheckpointException("InvalidProductionExperience");
             }
+            else if(grant.Source=="Paid" && Development.PracticeLimit>0) continue;
             else if(grant.Source!="Quest"||!_industryQuests.TryGetValue(grant.SourceId,out var q)||q.Status!="Completed"||q.Reward!=grant.Xp||q.Owner.Value!=grant.Owner||q.Industry!=grant.Industry||q.ClosedTick!=grant.Tick)throw new CheckpointException("InvalidQuestExperience");
         }
         if(_industryQuests.Values.GroupBy(q=>(q.Owner,q.ContractId)).Any(g=>g.Count()!=1)||_industryQuests.Values.Where(q=>q.Kind=="FirstDelivery"&&q.Status=="Completed").GroupBy(q=>(q.Owner,q.Industry)).Any(g=>g.Count()!=1))throw new CheckpointException("DuplicateQuestReward");

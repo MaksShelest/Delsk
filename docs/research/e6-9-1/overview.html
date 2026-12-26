@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DELSK · Промышленное развитие · E6.9.1</title>
+<style>
+*{box-sizing:border-box}body{--paper:#f5f4ee;--ink:#172933;--dark:#102a31;--sub:#485e62;--town:#127668;--export:#b45630;--hair:#d1d9d4;color:var(--ink);background:var(--paper);font:16px/1.5 system-ui,sans-serif;margin:0;font-variant-numeric:tabular-nums}
+header{background:var(--dark);color:white;padding:2rem 0 2.5rem}
+main,header>div{width:min(1150px,93%);margin:auto}nav{display:flex;justify-content:space-between;align-items:center;color:#75d2b7;letter-spacing:.1em;font-size:.8rem;margin-bottom:1.75rem}
+nav strong{font-size:1.15rem;letter-spacing:.22em;color:#fff}
+h1,h2{font-family:Georgia,serif;line-height:1.15;font-weight:500;letter-spacing:-.03em}
+h1{font-size:clamp(2rem,4vw,3.55rem);margin:.3rem 0 .8rem}h2{font-size:clamp(1.6rem,2.7vw,2.2rem);margin:0}
+header p{max-width:780px;color:#d4e4e6;margin:0}
+section{padding:2rem 0 1.65rem;border-bottom:1px solid #b1bdb9}
+form,.barhead,.title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+label,th,.note,footer{font-size:.875rem;color:var(--sub)}
+select{display:block;color:var(--ink);border:1px solid #95a9a7;border-radius:4px;padding:.6rem 1rem;margin-top:.3rem;font:600 .94rem system-ui;max-width:100%;background:#fff}
+select:focus-visible{outline:3px solid #d38b38}.note{max-width:990px;margin:1.1rem 0 0}
+.sheet{overflow:auto;background:#fff;margin-top:1.1rem;border:1px solid var(--hair);border-radius:5px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:right;padding:.64rem .8rem;border-bottom:1px solid #e4e8e4}
+tr:last-child td{border-bottom:0}th{background:#e8ede8;font-weight:600}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#e8ede8;z-index:1}
+td:first-child{font-weight:600;background:white}tr:hover td{background:#f4f7f5}
+.num{color:var(--town);font-weight:700}.neg{color:#a63e26}.money{color:var(--ink);font-weight:600}
+.barhead{font-size:.86rem;color:var(--sub);margin-top:1rem}
+.legend{display:flex;gap:1.1rem;flex-wrap:wrap}.legend span:before{content:'';display:inline-block;width:.8rem;height:.8rem;margin-right:.45rem;background:var(--town)}
+.legend span+span:before{background:var(--export)}
+.bars{width:100%;min-width:145px}.track{display:flex;background:#f3f5f2;min-height:14px;border-radius:2px;overflow:hidden}
+.track i{background:var(--town)}.track i+i{background:var(--export)}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);margin:1rem auto 1.6rem;padding:1.15rem 0;background:#e0eae4;border-radius:5px}
+#stats div{padding:0 1rem;color:#355550;font-size:.9rem}
+#stats b{display:block;font:normal clamp(1.5rem,2.65vw,2.3rem) Georgia,serif;color:#143238;margin:.3rem 0;white-space:nowrap}
+#stats div+div{border-left:1px solid #adc3b8}h3{margin:1.3rem 0 0;font-weight:600;font-size:1.1rem}footer{padding:1.4rem 0 4rem}
+.chooser{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:1.15rem}
+.chooser label{flex:1 1 11rem}.chooser label:nth-child(2){flex:2 1 16rem}.chooser select{width:100%}
+#profits td{padding:.32rem .5rem}#profits button{font:inherit;font-weight:600;cursor:pointer;background:transparent;border:1px solid transparent;width:100%;border-radius:3px;padding:.3rem .6rem;text-align:right}
+#profits button:hover,#profits button:focus-visible{border-color:var(--town)}
+#profits button[aria-pressed=true]{color:white;background:var(--dark)}#choice{padding:.9rem 1rem;margin:0;background:#e0eae4;min-height:4rem}
+.axis{font-size:13px;fill:var(--sub)}
+#effect{display:block;width:100%;height:auto;min-width:620px}
+#milestones{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1.2rem}
+#milestones button{font:inherit;font-size:.88rem;color:var(--dark);padding:.42rem .65rem;background:white;border-radius:4px;border:1px solid #95a9a7;cursor:pointer}
+#milestones button:hover,#milestones button[aria-pressed=true]{background:var(--dark);color:white}
+#cursor{accent-color:var(--town);width:100%;margin:1rem 0 .45rem}
+#tracking{display:block;min-height:1.8rem}
+@media(max-width:720px){body{font-size:14px}#stats{grid-template-columns:1fr 1fr;gap:1.1rem 0}#stats div:nth-child(3){border:0}form,label{max-width:100%}td,th{padding:.52rem .6rem}section{padding-top:1.5rem}}
+@media print{body{font:10pt sans-serif;background:white}main,header>div{width:100%}header{padding:.3rem 0;background:white}header *,nav strong{color:#102a31}td,th{padding:4px}table{font-size:8pt}tr,.title{break-inside:avoid}.sheet{overflow:visible}.bars{min-width:64px}*{print-color-adjust:exact}}
+</style>
+<header><div><nav><strong>DELSK</strong><span>ИССЛЕДОВАНИЕ · E6.9.1</span></nav>
+<h1>Промышленное развитие города</h1>
+<p>Какие предприятия выросли, что они продали и сколько осталось у владельцев после вложений. Long Tract v3 · 300 монет на старте · движение ×1,2.</p></div></header>
+<main>
+<section>
+<div class="title"><h2>Сравнение городов</h2><label>Выборка<select id="cohort">
+<option value="five">6000 тиков · пять карт</option><option value="three">6000 тиков · три карты</option>
+<option value="held">6000 тиков · отложенная 419</option><option value="paired">24 000 тиков · две карты</option>
+<option value="competition">Конкуренция · две карты</option></select></label></div>
+<div class="barhead"><span>Средние на город в монетах</span><div class="legend"><span>Внутренний рынок</span><span>Экспорт</span></div></div>
+<div class="sheet" id="compare"></div><p class="note" id="basis"></p>
+<p class="note">B2B уже входит во внутренний рынок. Покрытие включает импорт жителей. Локально — доля потребностей, покрытых поставщиками города. Финансовый итог владельцев исключает гранты и учитывает капитальные расходы.</p>
+</section>
+<section>
+<div class="title"><h2>Динамика одного города</h2>
+<form><label>Серия<select id="group"></select></label><label>Карта<select id="world"></select></label></form></div>
+<div id="stats" aria-live="polite"></div>
+<div class="barhead"><span>Потоки за период в монетах и штуках</span><div class="legend"><span>Внутренний рынок</span><span>Экспорт</span></div></div>
+<div class="sheet" id="periods"></div>
+<p class="note">Каждая строка охватывает до 6000 тиков. В мире на 50 000 последний отрезок короче. Загрузка измеряет занятость производственных линий. Быстрый выпуск при малом спросе может снижать её.</p>
+</section>
+<section><div class="title"><h2>История предпринимателя</h2><label>Владелец<select id="actor"></select></label></div>
+<div class="sheet" id="route"></div>
+<p class="note">Показатели накоплены к концу периода. Уровень и версия оснастки соответствуют максимуму в портфеле. Виды — число разных товаров, по которым зарегистрирован выпуск или оплата. До вложений — операционный поток.</p>
+<h3>Ассортимент за весь запуск</h3>
+<div id="items" class="sheet"></div>
+<p class="note">Указаны товары с собственным выпуском и оплаты этого товара владельцу по всем каналам. Оплата не устанавливает происхождение конкретной единицы. Внутреннее потребление компонентов не считается продажей.</p>
+</section>
+<section>
+<h2>Доходность отраслей по уровням</h2>
+<p class="note">Расчёт в монетах за игровую минуту. В каждой ячейке выбран лучший регулярный рецепт при заданных условиях. Нажмите на число, чтобы увидеть изделие, норму времени и доступный сбыт.</p>
+<div class="chooser">
+<label>Экономика<select id="profile"><option value="after">1.17 · P4</option><option value="before">1.16 · J</option></select></label>
+<label>Снабжение<select id="source"><option value="A">А · своя добыча</option><option value="B" selected>B · местная базовая цена</option><option value="C">C · местная цена по сделкам</option><option value="D">D · импорт</option><option value="E">E · смешанное</option></select></label>
+<label>Загрузка, %<select id="load"><option>15</option><option>30</option><option>50</option><option selected>55</option><option>60</option><option>75</option><option>100</option></select></label>
+<label>Сбыт<select id="market"><option value="minute">Весь выпуск</option><option value="limitedMinute">Спрос в J</option></select></label>
+</div>
+<div class="sheet" id="profits"></div>
+<p id="choice" aria-live="polite"></p>
+<p class="note">Спрос в J оценивается по прежним городам с V11. Прочерк означает отсутствие возможных продаж при таком спросе. Горизонт сметы 6000 тиков. В режиме «Весь выпуск» предполагаются достаточное снабжение и сбыт. В режиме «Спрос в J» учтены обеспечение сырьём, перевозки и непроданный остаток. Упаковка и разовые заказы на промышленные компоненты исключены. Фактические продажи показаны выше.</p>
+</section>
+<section id="pair" hidden>
+<h2>Стоило ли переходить на V уровень</h2>
+<p class="note">Карта 101, владелец №7. С одного сохранения на тике 36 000 город прошёл два пути. В первом предприниматели могли выбрать V уровень. Во втором они перестали рассматривать этот вариант. Меню технологий, цены и ресурсы одинаковы. Только владелец №7 в первом мире перешёл на V.</p>
+<div id="milestones"></div>
+<div class="sheet"><svg id="effect" viewBox="0 0 960 216" role="img" aria-label="Разность денежного потока владельца №7 между обычной игрой и сравнительным прогоном"></svg></div>
+<input type="range" min="0" step="1" id="cursor" aria-label="Тик сравнения денежных потоков">
+<output id="tracking" for="cursor"></output>
+<p class="note">График показывает разницу в монетах с тика 36 001. Выше нуля больше денег осталось в обычной игре, ниже — в сравнительном прогоне. В расчёте все три предприятия. После первого различия в командах меняются также спрос и поведение соседей.</p>
+<h3 id="periodTitle"></h3>
+<div id="difference" class="sheet"></div>
+<p class="note">Одна пара даёт оценку решения о развитии в этом городе. В ней меняется весь план закупок, выпуска и сбыта. Отдельно измерить эффект скорости станка таким способом нельзя.</p>
+</section>
+<footer>DELSK · E6.9.1 · Отчёт работает локально. Источники в docs/research/e6-9-1/data — averages, worlds, periods, trajectory, assortment, recipes_before/after и paired_cash/owners. Подготовленные активы вынесены в отдельную серию.</footer>
+</main>
+<script>
+const data="__TABLES__";
+const $=id=>document.getElementById(id);
+const fmt=(n,d=0)=>n==null||n===''?'—':Number(n).toLocaleString('ru-RU',{maximumFractionDigits:d});
+const money=n=>fmt(n,2),pct=n=>n===''?'—':fmt(n,1)+' %';
+const cash=n=>'<strong class="'+(+n<0?'neg':'num')+'">'+money(n)+'</strong>';
+const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const labels={A:'V10 · 1.15',B:'V11 · 1.16',C:'V11 · N',D:'V12 · 1.16',E:'V11 · 1.17',F:'V12 · P4',G:'V12 · P2',H:'V12 · оснастка',I:'V12 · 1.17',R:'V12 · запас',S:'V12 · занятость',T:'V12 · объявления',U:'V12 · смена полки'};
+const sectors={food:'пища',dairy:'молоко',woodworking:'дерево',materials:'стройматериалы',metallurgy:'металлы',chemical:'химия',machinery:'машиностроение',electronics:'электроника'};
+const names={asphalt:'Асфальт',board:'Платы',controller:'Контроллеры',conveyor:'Конвейеры',spare:'Запчасти',bread:'Хлеб',plank:'Доски',gravel:'Щебень',cheese:'Сыр',coke:'Кокс',flour:'Мука',copper:'Медь',steel:'Сталь',glass:'Стекло',furniture:'Мебель',window:'Окна',electronics:'Электроника',box:'Коробки',sugar:'Сахар',pastry:'Выпечка',lubricant:'Смазка',concrete:'Бетон',aluminum:'Алюминий',wire:'Провод',plastic:'Пластик',steel_sheet:'Стальной лист',beam:'Балки',curd:'Творог',cream:'Сливки',bitumen:'Битум',chip:'Микросхемы',motor:'Моторы',drive:'Приводы',prochip:'Промышленные микросхемы'};
+const groups={long:'I · 24 000 и 50 000',focuslong:'S · 24 000',stocklong:'R · 24 000',control:'C · 24 000',main:'I · 6000',noticelong:'T · 24 000',notice:'T · три карты',noticemore:'T · ещё три карты',rotation:'U · смена полки',focus:'S · 6000',stock:'R · три карты',stockmore:'R · ещё три карты',verifiedE:'E · 6000',screen:'D, F, G, H · скрининг',placed:'I · готовые предприятия',trial2:'F · пилот'};
+function table(id,heads,rows){
+ $(id).innerHTML='<table><thead><tr>'+heads.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+function plot(r,peak){
+ return '<div class="bars"><div class="track" role="img" aria-label="Внутри '+money(r.internal)+', экспорт '+money(r.exports)+'"><i style="width:'+100*r.internal/peak+'%"></i><i style="width:'+100*r.exports/peak+'%"></i></div></div>';
+}
+function compare(){
+ const k=$('cohort').value,comp=k==='competition';
+ const rows=data.means.filter(r=>r.sample===k&&+r.ticks===(k==='paired'?24000:6000));
+ if(comp)rows.sort((a,b)=>a.owners-b.owners||a.residentsCount-b.residentsCount);
+ const peak=Math.max(1,...rows.map(r=>+r.npc));
+ table('compare',[comp?'NPC / жители':'Серия','Оборот','Состав','Внутри','Экспорт','B2B','Покрытие','Локально','Итог'],
+ rows.map(r=>[comp?+r.owners+' / '+(+r.residentsCount):r.variant+' · '+labels[r.variant],money(r.npc),plot(r,peak),money(r.internal),money(r.exports),money(r.b2b),pct(r.coverage),pct(r.local),cash(r.afterInvestment)]));
+ $('basis').textContent=comp?'Отрасли выбирает движок. Для каждой численности сравниваются 200 жителей и 20 на предпринимателя. При десяти NPC условия совпадают.':
+ (k==='paired'?'Для A использованы 100 и 101, для остальных 42 и 100. ':'')+'C сохраняет исходные отрасли. I сохраняет цель после ввода. R проверяет излишки, S учитывает занятость перед стройкой.';
+}
+function list(id,rows){
+ $(id).replaceChildren(...rows.map(([key,label])=>new Option(label,key)));
+}
+function subset(rows){return rows.filter(r=>r.group===$('group').value&&r.world===$('world').value)}
+function pickWorld(){
+ const rows=data.worlds.filter(r=>r.group===$('group').value).sort((a,b)=>a.variant.localeCompare(b.variant)||a.seed-b.seed);
+ list('world',rows.map(r=>[r.world,r.variant+' · '+r.seed+' · '+fmt(r.ticks)]));world();
+}
+function world(){
+ const c=subset(data.worlds)[0],p=subset(data.periods).sort((a,b)=>a.end-b.end);
+ const peak=Math.max(1,...p.map(r=>+r.internal + +r.exports));
+ $('stats').innerHTML=[['Оборот',money(c.npc)],['Выпуск, шт.',fmt(c.output)],['Покрытие',pct(c.coverage)],['Итог, монет',money(c.afterInvestment)]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('');
+ table('periods',['Тики','Продажи','Внутри','Экспорт','B2B','Выпуск','Загрузка','Покрытие','Локально','Итог'],
+ p.map(r=>[fmt(r.end-r.span+1)+'–'+fmt(r.end),plot(r,peak),money(r.internal),money(r.exports),money(r.b2b),fmt(r.units),pct(r.load),pct(r.coverage),pct(r.local),cash(r.after)]));
+ const owners=[...new Map(subset(data.owners).map(r=>[r.actor,'№ '+r.actor+' · '+(sectors[r.opening]||r.opening)])).entries()].sort((a,b)=>a[0]-b[0]);
+ list('actor',owners);actor();
+}
+function actor(){
+ const by=rows=>subset(rows).filter(r=>r.actor===$('actor').value);
+ table('route',['Тик','Заводы','Уровень','Оснастка','Опыт','Виды выпуска','С оплатой','Выручка','До вложений','Итог'],by(data.owners).sort((a,b)=>a.tick-b.tick).map(r=>[fmt(r.tick),r.plants,['—','I','II','III','IV','V'][+r.highest], 'v'+r.technologies,fmt(r.xp),r.made,r.paid,money(r.sales),money(r.operating),cash(r.net)]));
+ table('items',['Товар','Выпущено','Оплачено','Выручка','Тик выпуска','Тик продажи'],by(data.products).sort((a,b)=>b.revenue-a.revenue).map(r=>[escape(names[r.item]||r.item),fmt(r.units),fmt(r.paidUnits),money(r.revenue),fmt(r.firstBatch),fmt(r.firstSale)]));
+}
+function pair(){
+ const rows=[{tick:'36000',normal:'0',diagnostic:'0',difference:'0'},...data.cash];
+ const owners=data.comparison.filter(row=>row.actor==='7');
+ $('pair').hidden=false;
+ $('periodTitle').textContent='От первой разницы в действиях до конца игры · '+fmt(owners[0].start)+'–50 000';
+ table('difference',['Условие','Выпуск, шт.','Продано, шт.','Выручка','Операции','Вложения','Итог'],
+  owners.map(r=>[r.branch==='I'?'С выбором V':'До IV',fmt(r.output),fmt(r.sold),money(r.sales),money(r.operating),money(r.investment),cash(r.net)]));
+ const limit=Math.max(100,Math.ceil(Math.max(...rows.map(r=>Math.abs(r.difference)))/100)*100);
+ const x=t=>68+(t-36000)/14000*826, y=d=>99-83*d/limit;
+ const labels=[[-limit,y(-limit)],[0,y(0)],[limit,y(limit)]];
+ const graph=labels.map(([d,b])=>'<text class="axis" x="59" y="'+(b+5)+'" text-anchor="end">'+fmt(d)+'</text><path d="M68 '+b+'h826" stroke="'+(d?'#d1d9d4':'#99a9a4')+'"/>').join('');
+ const ticks=[36000,38000,40000,42000,44000,46000,48000,50000].map(t=>'<text class="axis" x="'+x(t)+'" y="205" text-anchor="middle">'+fmt(t)+'</text>').join('');
+ const coords=rows.map(r=>x(r.tick)+','+y(r.difference)).join(' ');
+ $('effect').innerHTML=graph+ticks+'<polyline fill="none" stroke="#127668" stroke-width="2.8" points="'+coords+'"/><path id="guideline" stroke="#b45630" stroke-dasharray="4 3"/><circle id="point" r="5" fill="#b45630" stroke="white" stroke-width="2"/>';
+ const slider=$('cursor');
+ slider.max=rows.length-1;
+ function set(i){
+  slider.value=i;
+  const r=rows[i], pos=x(r.tick);
+  slider.setAttribute('aria-valuetext','Тик '+fmt(r.tick)+', разница '+money(r.difference));
+  $('guideline').setAttribute('d','M'+pos+' 10v175');
+  $('point').setAttribute('cx',pos);
+  $('point').setAttribute('cy',y(r.difference));
+  $('tracking').innerHTML='Тик <b>'+fmt(r.tick)+'</b> · с выбором V '+money(r.normal)+' · до IV '+money(r.diagnostic)+' · разница '+cash(r.difference);
+  for(const btn of $('milestones').children)btn.setAttribute('aria-pressed',String(btn.value===r.tick));
+ }
+ for(const [t,name] of [[38706,'Первая оценка'],[41759,'Последняя оценка'],[42483,'Оплата'],[42963,'Ввод V'],[50000,'Итог']]){
+  const btn=document.createElement('button');
+  btn.type='button';btn.value=t;btn.textContent=name+' · '+fmt(t);btn.onclick=()=>set(rows.findIndex(r=>+r.tick===t));$('milestones').append(btn);
+ }
+ slider.oninput=()=>set(+slider.value);
+ $('effect').onclick=e=>{
+  const box=$('effect').getBoundingClientRect();
+  const pos=(e.clientX-box.left)*960/box.width;
+  set(rows.reduce((best,r,i)=>Math.abs(x(r.tick)-pos)<Math.abs(x(rows[best].tick)-pos)?i:best,0));
+ };
+ set(rows.length-1);
+}
+if(data.cash)pair();
+let selectedCell='food1';
+function profits(){
+ const matrix=data.profits[['profile','source','load','market'].map(id=>$(id).value).join('/')];
+ const levels=['I','II','III','IV','V'];
+ const rows=Object.entries(sectors).map(([id,title])=>[title[0].toUpperCase()+title.slice(1),...levels.map((roman,i)=>{
+  const key=id+(i+1), r=matrix[key];
+  return r?'<button type="button" class="'+(r[0]<0?'neg':'num')+'" data-key="'+key+'" aria-label="'+title+', '+roman+', '+money(r[0])+'">'+money(r[0])+'</button>':'—';
+ })]);
+ table('profits',['Отрасль',...levels],rows);
+ function choose(key){
+  selectedCell=key;
+  for(const button of $('profits').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.key===key));
+  const [income,recipe,item,ticks,staff,cost,supplied,saleable]=matrix[key];
+  const level=levels[+key.slice(-1)-1];
+  $('choice').textContent=names[item]+' · '+level+' · '+recipe+' · '+money(income)+' монет/мин. Партия за '+ticks+' тиков при штате '+staff+'. Себестоимость единицы '+money(cost)+' монет. За 6000 тиков при таком снабжении можно выпустить '+fmt(supplied)+' шт., продать при спросе J до '+fmt(saleable)+' шт.';
+ }
+ $('profits').onclick=e=>{if(e.target.dataset.key)choose(e.target.dataset.key)};
+ choose(matrix[selectedCell]?selectedCell:Object.keys(matrix)[0]);
+}
+for(const id of ['profile','source','load','market'])$(id).onchange=profits;
+profits();
+const available=new Set(data.owners.map(r=>r.group));
+list('group',[...new Set([...Object.keys(groups),...available])].filter(g=>available.has(g)).map(g=>[g,groups[g]||(+g.slice(1)+' NPC · '+(g[0]==='p'?20*g.slice(1):200)+' жителей')]));
+$('cohort').onchange=compare;$('group').onchange=pickWorld;$('world').onchange=world;$('actor').onchange=actor;
+compare();pickWorld();
+</script></html>

@@ -16,7 +16,7 @@ RULES=hashlib.sha256(b''.join(p.read_bytes() for p in (Path(__file__),DOC/'world
 def close(x,y):
     assert abs(x-y)<0.001,(x,y)
 
-def event_tables(folder,base,tables,diag,summary):
+def event_tables(folder,base,tables,diag,summary,*,public_buyers=(),participants=10):
     path=folder/'run'
     at=diag['tick']
     commands={r['command']['commandId']:r['command']['action'] for r in records(path/'commands.jsonl')}
@@ -109,10 +109,16 @@ def event_tables(folder,base,tables,diag,summary):
                 minimum=q['minimum'],end=tick+q['duration'],price=amt,accepted=0,assigned=0,loaded=0,
                 purchases=0,units=0,paid=0,firstPaid=0,lastPaid=0,repeat=0,transport=0)
         if code=='WholesaleAccepted':orders[i]['accepted']=tick
-        if code in ('WholesaleExpired','WholesaleEnded'):orders[i]['closed']=tick
+        if code in ('WholesaleExpired','WholesaleEnded') or public_buyers and code=='WholesaleCancelled':orders[i]['closed']=tick
         if code=='WholesaleSale':
             w=orders[i]
-            assert act==w['seller'] and int(why)==w['buyer'] and w['accepted'] and tick<w['end'] and amt==w['price']*qty
+            if public_buyers and w['buyer']==0:
+                assert int(why) in public_buyers and int(why)!=act and not w['accepted']
+                assert not w.get('closed') and qty>=min(w['minimum'],w['limit']-w['units'])
+                assert w['units']+qty<=w['limit']
+            else:
+                assert int(why)==w['buyer'] and w['accepted']
+            assert act==w['seller'] and w['offered']<=tick<w['end'] and amt==w['price']*qty
             if not w['purchases']:w['firstPaid']=tick
             w['purchases']+=1
             w['units']+=qty
@@ -156,7 +162,7 @@ def event_tables(folder,base,tables,diag,summary):
             trips['distribution']+=installed.get(i,'').startswith('Сбыт ')
             loads[i].clear()
         if code=='TickCommitted' and tick%1000==0:
-            for a in range(1,11):
+            for a in range(1,participants+1):
                 active=[(s,n) for s,n,b in plants.values() if b==a]
                 add('expansion',tick=tick,actor=a,plants=len(active),level=max([n for _,n in active],default=0),
                     sectors=sorted(x[0] for x in active))
@@ -196,7 +202,7 @@ def event_tables(folder,base,tables,diag,summary):
     idle=sum(reasons.values())
     row.update(paused=pct(reasons['UserPaused'],idle),otherIdle=pct(idle-sum(reasons[k] for k in
         ('Working','UserPaused','NoInputs','NoOutputSpace','NoStaff','BelowMinimumCrew')),idle))
-    row.update(plants=len(plants),plantsPerOwner=len(plants)/10,advancedPlants=sum(n>1 for _,n,_ in plants.values()),
+    row.update(plants=len(plants),plantsPerOwner=len(plants)/participants,advancedPlants=sum(n>1 for _,n,_ in plants.values()),
         deliveredContracts=sum(w['paid']>0 for w in orders.values()),truckContracts=sum(w['transport'] for w in orders.values()),
         wholesaleMinor=sum(w['paid'] for w in orders.values()),repeatSales=sum(w['repeat'] for w in orders.values()),
         output=sum(r['units'] for r in finished.values()),batches=sum(r['batches'] for r in finished.values()),
@@ -270,7 +276,7 @@ def event_tables(folder,base,tables,diag,summary):
         close((residents+balance['InstitutionPurchase'])/100+current['b2b'],current['internal'])
         close((balance['CapitalSettlement']+balance['KitPayment'])/100,current['exports'])
         close(sum(cashflow[i]['treasuryDelta'] for i in range(index+1))/100+row['initial'],snap['treasury'])
-        for a in range(1,11):
+        for a in range(1,participants+1):
             owned=[w['actors'][str(a)] for w in between]
             elsewhere=Counter()
             for r in owned:elsewhere.update(r['elsewhere'])

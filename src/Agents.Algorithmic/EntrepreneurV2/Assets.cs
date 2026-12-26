@@ -9,14 +9,14 @@ internal static class Assets
     {
         var o=b.O;
         if (!b.Settings.LogisticsEnabled || o.Fleet is not {} fleet) return;
-        var system=o.OwnLogistics.FirstOrDefault(x=>x.EnterpriseId==l.Plant.Id);
+        var system=o.OwnLogistics.FirstOrDefault(x=>x.EnterpriseId==l.Plant.Id && (b.Living==null || x.VehicleId>0));
         long value=Math.Max(l.Margin,l.Price*l.Recipe.OutputQuantity/2);
         var route=system==null ? null : o.Retail?.Routes.FirstOrDefault(x=>x.Vehicle==system.VehicleId);
         if (system==null && fleet.Vehicles.FirstOrDefault(v=>v.Model.EquipmentTypeId==null && !v.Model.MaterialsOnly &&
             v.Logistics.Value==0 && v.Vehicle.Driver==0 && v.State!="ServiceReserved") is {} truck && o.Economics?.Industry?.Automation==true)
             options.Add(l,"AssignTruck","IdleTruck",l.Product,1,0,value,0,1,0,
                 [new(ActionKind.AssignVehicle,Enterprise:l.Plant.Id,VehicleId:truck.Vehicle.Id)]);
-        if (system!=null && o.Retail!=null && b.Cash>=o.LogisticsRules.WageMinor*60)
+        if (system!=null && l.Plant.Delegation?.Policy.Fleet!=true && o.Retail!=null && b.Cash>=o.LogisticsRules.WageMinor*60)
         {
             bool stale=route!=null && b.Memory.RouteStalled(system.VehicleId,b.Tick,b.CrisisTicks*3);
             var driver=o.EmploymentGroups.FirstOrDefault(g=>g.Id==system.GroupId);
@@ -107,7 +107,7 @@ internal static class Assets
         else if (p.Model!="")
         {
             if (o.Fleet is not {} f || !f.OwnRequests.IsEmpty || !f.CatalogWaits.IsDefaultOrEmpty ||
-                (b.Plan==null || p.Goal!="BuyTruck" || o.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id)) &&
+                (b.Plan==null || p.Goal!="BuyTruck" || o.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id && (b.Living==null || x.VehicleId>0))) &&
                 f.Vehicles.Any(v=>v.Model.Id==p.Model)) return;
             weight=p.Goal=="BuyMachine" ? b.Settings.EquipmentWeight ?? weight : b.Settings.TransportWeight ?? weight;
             var order=new GameAction(ActionKind.BuyVehicle,VehicleId:f.Stock.FirstOrDefault(s=>s.ModelId==p.Model)?.Id ?? 0,

@@ -2,6 +2,7 @@
 from collections import Counter, defaultdict
 from statistics import median
 
+import research_activity
 from research_catalog import BASIC, INDUSTRIES, IDS, LEGACY
 from research_trading import Receipts, market_summary, trading_tables
 
@@ -26,6 +27,8 @@ class Sectors:
         if not self.ready:
             return
         self.state = state
+        supply=(rules.get('industry') or {}).get('supply') or {}
+        self.activity=research_activity.Activity(scenario,state) if supply.get('living') and 'tick' in state else None
         self.by_product = defaultdict(set)
         for group in (rules.get('development') or {}).get('industries', []):
             for product in group['products']:
@@ -48,6 +51,8 @@ class Sectors:
     def observe(self, event):
         if not self.ready:
             return
+        if self.activity:
+            self.activity.observe(event)
         kind, entity = event.get('type'), event.get('entityId')
         if kind == 'BuildingConstructed':
             self.plants[entity] = event['reasonCode']
@@ -146,7 +151,7 @@ class Sectors:
         links=[dict(seller=a,buyer=b,paidMinor=v) for (a,b),v in sorted(self.links.items())]
         receipts=self.trading.report(self.start,tick)
         sales=sum(s['salesMinor'] for s in sectors)+sum(self.unknown.values())
-        return dict(version=1, tick=tick, rows=sectors, owners=owners, imports=dict(self.by_item), links=links,
+        return dict(version=1, tick=tick, **(dict(activity=self.activity.result()) if self.activity else {}), rows=sectors, owners=owners, imports=dict(self.by_item), links=links,
                     otherSales=dict(self.unknown), receipts=receipts, market=diag.get('market'),
                     marketSummary=market_summary(receipts, sales, diag))
 
@@ -195,5 +200,5 @@ def tables(result):
             sections.append(dict(title='Лавки и закупки · выбор действий', headers=['Действие','Кандидаты','Выбрано','Условия и отказы'],
                 rows=funnel, note=f"V2–V5 после t{market['fromExclusive']}. Один выбор может потребовать нескольких команд. "
                     f"Пропущено наблюдений при достижении лимита {market['omitted']}."))
-    return sections+trading_tables(receipts=result.get("receipts"), traders=(market or {}).get("traders"),
+    return research_activity.tables(result.get('activity'))+sections+trading_tables(receipts=result.get("receipts"), traders=(market or {}).get("traders"),
                                    summary=result.get("marketSummary"))

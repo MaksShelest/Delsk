@@ -59,18 +59,19 @@ public sealed partial class SimulationEngine
             }
 
             ObserveLocal("durable",item,left,cap,budget);
-            long imported = door is {} price && price <= ceiling ? Math.Min(left,budget/price) : 0;
+            long imported = door is {} price && price <= ceiling ? HouseholdStock(item,Math.Min(left,budget/price)) : 0;
             long paid = imported * (door ?? 0);
             if (imported > 0)
             {
                 var tx = _economy.Begin(Tick);
                 tx.DebitExternal(_wages,paid,"DurableImport");
                 tx.Commit();
+                WithdrawHouseholdStock(item,imported);
                 Emit("DurableImport",item:item,quantity:imported,money:paid);
                 left -= imported;
                 budget -= paid;
             }
-            bool affordableOffer = door <= ceiling || offers.Any(o => o.Left > 0 && o.Shelf.Price <= cap);
+            bool affordableOffer = door <= ceiling && HouseholdStock(item,1)>0 || offers.Any(o => o.Left > 0 && o.Shelf.Price <= cap);
             long money = affordableOffer ? left : 0;
             long dear = !affordableOffer && (door > ceiling || offers.Any(o => o.Left > 0)) ? left : 0;
             long absent = left-money-dear;

@@ -272,29 +272,49 @@ public partial class PresentationStage : Node3D
         foreach (long id in _actors.Keys.Where(id => !liveActors.Contains(id)).ToArray())
         { DropHandcart(id); _actors[id].Node.QueueFree(); _actors.Remove(id);_speechLabels.Remove(id); }
         var live = new System.Collections.Generic.HashSet<long>();
+        Node3D Courier(PresentationTrip job)
+        {
+            if (!job.Porter) return WorldSkins.Truck(job.Loaded);
+            var worker=WorldSkins.Person(job.OwnerId,false,you,language);
+            var caption=worker.GetNode<Label3D>("Caption");
+            caption.Text=PlayerText.Local(language,"Снабжение","Supply")+" #"+job.OwnerId+
+                (job.Loaded?" · "+PlayerText.Item(language,job.ItemId):"");
+            caption.Modulate=new Color("ffcd76");
+            WorldModels.Part(worker,new BoxMesh{Size=new(.24f,.27f,.12f)},new("cc7028"),new(0,.35f,.13f));
+            WorldModels.Part(worker,new BoxMesh{Size=new(.25f,.045f,.13f)},new("ffe4a3"),new(0,.39f,.13f));
+            if(job.Loaded)
+            {
+                WorldModels.Part(worker,new BoxMesh{Size=new(.32f,.22f,.24f)},new("b37843"),new(0,.28f,-.21f));
+                WorldModels.Part(worker,new BoxMesh{Size=new(.05f,.23f,.25f)},new("ffe3a1"),new(0,.28f,-.21f));
+            }
+            return worker;
+        }
         foreach (var trip in frame.Trips)
         {
             live.Add(trip.LogisticsId);
             // Draw beside the loading door so a cart on the building's cell is not hidden by its roof.
-            var at = new Vector3(trip.X + 0.28f, 0.08f, trip.Z + 0.42f);
+            float offset=trip.Porter ? (trip.LogisticsId%3-1)*.25f : .28f;
+            var at = new Vector3(trip.X + offset, trip.Porter ? 0f : .08f, trip.Z + 0.42f);
             if (!_trips.TryGetValue(trip.LogisticsId, out var mover))
             {
                 var body = new Node3D();
                 body.Position = at;
                 AddChild(body);
-                body.AddChild(WorldSkins.Truck(trip.Loaded));
-                mover = new Mover(body, at) { Loaded = trip.Loaded };
+                body.AddChild(Courier(trip));
+                mover = new Mover(body, at) { Loaded = trip.Loaded, Walker=trip.Porter };
+                if (trip.Porter) BindLimbs(mover);
                 _trips[trip.LogisticsId] = mover;
             }
             if (mover.Loaded != trip.Loaded || appearanceChanged)
             {
                 foreach (Node child in mover.Node.GetChildren()) {mover.Node.RemoveChild(child);child.QueueFree();}
-                mover.Node.AddChild(WorldSkins.Truck(trip.Loaded));
+                mover.Node.AddChild(Courier(trip));
                 mover.Loaded = trip.Loaded;
+                if (trip.Porter) BindLimbs(mover);
             }
             var heading = at - mover.To;
             if (heading.LengthSquared() > 0.001f) TargetRotation(mover,heading.X,heading.Z,snap);
-            Target(mover, at, 1, snap, true);
+            Target(mover, at, 1, snap, !trip.Porter);
         }
         foreach (long id in _trips.Keys.Where(id => !live.Contains(id)).ToArray())
         { _trips[id].Node.QueueFree(); _trips.Remove(id); }

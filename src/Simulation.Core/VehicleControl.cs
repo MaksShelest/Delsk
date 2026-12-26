@@ -65,9 +65,26 @@ public sealed partial class SimulationEngine
         VehicleLogistics(body.Id)?.Trip is {} trip&&(trip.Path[0]==cell||trip.Path[^1]==cell);
     private bool EquipmentStockAt(Cell cell)=>UsesMobileEquipment&&_dealerStock.Any(s=>s.Position==cell&&Model(s.ModelId).EquipmentTypeId is not null);
     private bool StationaryExtractor(OwnedVehicle v)=>UsesEquipmentClasses&&Model(v.ModelId).EquipmentTypeId is not null&&v.Driver==0&&!RoadVehicleWorking(v.Id)&&(!_traffic.TryGetValue(v.Id,out var motion)||!HasRoadProgress(motion)&&!IsSteering(motion));
-    private bool ControlCellAllowed(RoadBody body,Cell cell)=>_map.Walkable(cell)&&!EquipmentStockAt(cell)&&!_vehicles.Values.Any(v=>v.Id!=body.Id&&StationaryExtractor(v)&&VehicleCargo(v).Position==cell)&&
-        (!_plots.Values.Any(p=>p.Definition.Position==cell&&p.Owner is {} owner&&owner!=body.Owner.Value)||AuthorizedVehicleStop(body,cell))&&
-        !_resources.Values.Any(r=>r.Definition.Position==cell&&!r.Rules.Public&&r.Owner!=body.Owner.Value&&!(r.Tenant==body.Owner.Value&&Tick<r.LeaseUntil));
+    // Для разовой проверки положения машины и для проверки маршрута
+    // действуют одни и те же ограничения земли и аренды.
+    private bool ControlCellAllowed(RoadBody body,Cell cell)
+    {
+        if (!_map.Walkable(cell) || EquipmentStockAt(cell)) return false;
+        if (UsesEquipmentClasses)
+            foreach (var other in _vehicles.Values)
+                if (other.Id!=body.Id && VehicleCargo(other).Position==cell && StationaryExtractor(other)) return false;
+        return AccessAllowed(body,cell);
+    }
+
+    private bool AccessAllowed(RoadBody body,Cell cell)
+    {
+        if (_plotsByCell.TryGetValue(cell,out var plot) && plot.Owner is {} owner && owner!=body.Owner.Value &&
+            !AuthorizedVehicleStop(body,cell)) return false;
+        foreach (var r in _resources.Values)
+            if (r.Definition.Position==cell && !r.Rules.Public && r.Owner!=body.Owner.Value &&
+                !(r.Tenant==body.Owner.Value && Tick<r.LeaseUntil)) return false;
+        return true;
+    }
     private bool PedestrianAt(Cell cell,long driver)=>_actors.Values.Any(a=>a.Id!=driver&&DrivenVehicle(a.Id) is null&&
         (a.Position==cell||a.Job is {Kind:"Move",SegmentTicks:>0} job&&job.PathIndex<job.Path.Length-1&&job.Path[job.PathIndex+1]==cell));
     private IEnumerable<(int X,int Z,int Ex,int Ez,int Radius)> SteeringBounds(RoadBody body,VehicleSteering s,bool center=false)

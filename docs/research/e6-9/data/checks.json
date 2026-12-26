@@ -1,0 +1,59 @@
+{
+  "solution-Release": {
+    "warnings": 0,
+    "errors": 0,
+    "duration": "00:02:42.67"
+  },
+  "Godot-Debug": {
+    "warnings": 0,
+    "errors": 0,
+    "duration": "00:00:30.73"
+  },
+  "Godot-ExportRelease": {
+    "warnings": 0,
+    "errors": 0,
+    "duration": "00:00:45.79"
+  },
+  "dotnet-before-loading-fix": {
+    "failed": 0,
+    "succeeded": 119,
+    "skipped": 0,
+    "duration": "14m 34s 295ms"
+  },
+  "dotnet-repeat-subset": {
+    "failed": 0,
+    "succeeded": 59,
+    "skipped": 0,
+    "duration": "6m 53s 243ms"
+  },
+  "dotnet-LivingScenarios": {
+    "failed": 0,
+    "succeeded": 10,
+    "skipped": 0,
+    "duration": "7m 08s 287ms"
+  },
+  "dotnet-shortage": {
+    "failed": 0,
+    "succeeded": 1,
+    "skipped": 0,
+    "duration": "49s 442ms"
+  },
+  "Research.Lab": {
+    "succeeded": 246,
+    "seconds": 72.641
+  },
+  "Checks": {
+    "succeeded": 52,
+    "seconds": 5.811
+  },
+  "Godot-1.16": [
+    "DELSK 1.16 · ru · V11 menu and checkpoint OK",
+    "DELSK 1.16 · ru · 101 · HirePorter, ApplyPlan, StopPlan OK",
+    "DELSK 1.16 · en · V11 menu and checkpoint OK",
+    "DELSK 1.16 · en · 101 · HirePorter, ApplyPlan, StopPlan OK"
+  ],
+  "lab-ui": [
+    "V11 · 1.16 · H · 240 · 200 · T100 · x1.2",
+    "V11 · 1.16 · H · 240 · 200 · T100 · x1.2"
+  ]
+}

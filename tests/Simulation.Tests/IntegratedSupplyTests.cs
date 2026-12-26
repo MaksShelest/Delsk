@@ -10,9 +10,9 @@ namespace Simulation.Tests;
 
 public sealed class IntegratedSupplyTests
 {
-    internal static ScenarioDefinition Prepared()
+    internal static ScenarioDefinition Prepared(EconomyProfile? profile=null)
     {
-        var profile=SupplyEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
+        profile??=SupplyEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
         return OrdinaryNewGame.Resolve(OrdinaryNewGameTests.Map(PlayMaps.LongTractV3),profile,
             new(9,Seed:42,CommerceVersion:1,PreparedSupply:true),vnextBalance:MapDesignTests.Balance()).Scenario;
     }
@@ -206,9 +206,11 @@ public sealed class IntegratedSupplyTests
 public sealed class IntegratedKitTests
 {
     [Fact]
-    public void KitPartnerFinishesAfterObservedDelivery()
+    public void KitPartnerFinishesAfterObservedDelivery() =>
+        Partner(IntegratedSupplyTests.Prepared(),"V9E","kit-partner");
+
+    internal static void Partner(ScenarioDefinition d,string generation,string label)
     {
-        var d=IntegratedSupplyTests.Prepared();
         var economy=d.Economy!;
         var sector=economy.Industry!;
         var city=sector.City!;
@@ -250,7 +252,7 @@ public sealed class IntegratedKitTests
         Do(s,new(ActionKind.DeliverKit,ContractId:order.Id,ItemId:"drive",Quantity:2),4);
         Assert.DoesNotContain(s.Engine.Ledger(),p=>p.Reason=="KitPayment");
         var handoff=s.Engine.Tick;
-        var agent=new EntrepreneurController(new(8,"copper",Difficulty:NpcDifficulty.Medium),"V9E");
+        var agent=new EntrepreneurController(new(8,"copper",Difficulty:NpcDifficulty.Medium),generation);
         Assert.True(s.Engine.ObserveController(agent.Actor,true).Account.BalanceMinor<30000);
         IntegratedSupplyTests.RunController(s,agent,()=>s.Engine.RetailOf(new(8))!.Kit!.Status=="Paid");
         var payments=s.Engine.Ledger().Where(p=>p.Reason=="KitPayment").ToArray();
@@ -258,7 +260,7 @@ public sealed class IntegratedKitTests
             .Where(x=>x.Command.IssuedAtTick>=handoff).Take(12).Select(x=>x.Command.Action.Kind)));
         Assert.Equal(2,payments.Select(p=>p.CreditAccount).Distinct().Count());
         Assert.Empty(s.Engine.ResearchModifications);
-        Write("kit-partner",new {handoff,s.Engine.Tick,order,payments,commands=s.CommandTape});
+        Write(label,new {handoff,s.Engine.Tick,order,payments,commands=s.CommandTape});
         Resume(s);
     }
 }

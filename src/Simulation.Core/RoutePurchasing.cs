@@ -10,7 +10,7 @@ public sealed partial class SimulationEngine
         if(p.Shop>0 && p.Contract==0 && p.Ceiling>0)
             return _buildings.TryGetValue(p.Shop,out var b) && b.Owner!=owner && b.Type.Kind==BuildingKind.Shop &&
                 (restoring || !Demolished(b.Id) && _shelves.TryGetValue((b.Id,a.Item),out var s) && s.Open);
-        return p.Shop==0 && _wholesale.TryGetValue(p.Contract,out var w) && w.Item==a.Item && w.Buyer==owner &&
+        return p.Shop==0 && _wholesale.TryGetValue(p.Contract,out var w) && w.Item==a.Item && (w.Buyer==owner || w.Buyer==0 && w.Seller!=owner) &&
             (restoring || w.Status=="Active" && Tick<w.End);
     }
 

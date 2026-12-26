@@ -9,7 +9,7 @@ public partial class SupplyPanel : VBoxContainer
     private readonly Func<GameAction,ActionAccess> _access;
     private readonly OptionButton _product=Picker(),_buyer=Picker(),_order=Picker(),_goods=Picker();
     private readonly SpinBox _limit=Number(100),_minimum=Number(10),_duration=Number(5000),
-        _price=Number(1),_collect=Number(10),_units=Number(1);
+        _keep=Number(0),_price=Number(1),_collect=Number(10),_units=Number(1);
     private readonly Label _terms=GameUi.Text(),_packing=GameUi.Text(),_service=GameUi.Text(),_receipts=GameUi.Text();
     private readonly List<(Button Button,Func<GameAction?> Action)> _actions=[];
     private (long Plant,string Item)[] _products=[];
@@ -54,6 +54,9 @@ public partial class SupplyPanel : VBoxContainer
         AddChild(GameUi.Text(L("Оптовое предложение","Wholesale offer"),20));
         AddChild(GameUi.Hint(L("Товар с выхода цеха и покупатель. Оплата при получении. Выпуск остаётся свободным до выдачи.",
             "Select a workshop product and a buyer. Payment on collection. No stock held before pickup.")));
+        bool living=scenario.Economy?.Industry?.Supply?.Living!=null;
+        if(living) AddChild(GameUi.Hint(L("Открытый лот доступен всем. Можно заранее оплатить партию и вывезти её позже.",
+            "Public lots are open to everyone. Pay first and collect the goods later.")));
         AddChild(_product);
         AddChild(_buyer);
         var terms=TabletDesign.Flow();
@@ -62,6 +65,10 @@ public partial class SupplyPanel : VBoxContainer
         _price.Step=.01;
         _duration.MaxValue=scenario.Economy!.Industry!.Supply!.MaxTerm;
         _duration.MinValue=2;
+        _keep.MinValue=0;
+        _keep.Value=0;
+        if(living) Field(terms,L("Оставить на складе","Keep in stock"),_keep);
+        else _keep.Free();
         Field(terms,L("Цена за штуку","Unit price"),_price);
         Field(terms,L("Всего","Limit"),_limit);
         Field(terms,L("Мин. партия","Minimum"),_minimum);
@@ -69,7 +76,7 @@ public partial class SupplyPanel : VBoxContainer
         Act(terms,ActionKind.OfferWholesale,L("Предложить","Offer"),()=>_buyer.Selected<0||_product.Selected<0?null:
             new(ActionKind.OfferWholesale,Building:new(_products[_product.Selected].Plant),ItemId:_products[_product.Selected].Item,
                 UnitPriceMinor:PlayerDesk.MinorFromCoins(_price.Value),Quantity:(long)_limit.Value,
-                Wholesale:new(_buyers[_buyer.Selected],(long)_minimum.Value,(int)_duration.Value)));
+                Wholesale:new(_buyers[_buyer.Selected],(long)_minimum.Value,(int)_duration.Value,living?(long)_keep.Value:0)));
         AddChild(_order);
         AddChild(_terms);
         var actions=TabletDesign.Flow();
@@ -80,6 +87,8 @@ public partial class SupplyPanel : VBoxContainer
         Act(actions,ActionKind.EndWholesale,L("Прекратить","End"),()=>Order(ActionKind.EndWholesale));
         Field(actions,L("Штук","Units"),_collect);
         Act(actions,ActionKind.CollectWholesale,L("Оплатить и забрать на месте","Pay and collect here"),()=>Order(ActionKind.CollectWholesale));
+        if(living) Act(actions,ActionKind.CollectWholesale,L("Оплатить под самовывоз","Pay for later pickup"),
+            ()=>Order(ActionKind.CollectWholesale) is {} a ? a with {Enabled=true} : null);
         AddChild(_receipts);
         AddChild(GameUi.Text(L("Упаковка на складе","Stock packaging"),20));
         AddChild(_goods);
@@ -104,12 +113,14 @@ public void ShowData(PlayerView view,bool pending)
         _pending=pending;
         var supply=_scenario.Economy!.Industry!.Supply!;
         _buyers=[.._scenario.Participants.Select(p=>p.Id).Where(id=>id!=view.Participant.Id.Value)];
-        Choices(_buyer,[.._buyers.Select(x=>WorldSkins.ActorName(x,_language))]);
+        if (supply.Living!=null) _buyers=[0,.._buyers];
+        string Buyer(long id)=>id==0?L("Открытый лот","Public lot"):WorldSkins.ActorName(id,_language);
+        Choices(_buyer,[.._buyers.Select(Buyer)]);
         _products=[..view.Buildings.Where(b=>b.Kind==BuildingKind.Production).SelectMany(b=>
             _scenario.Economy.Development!.Industries.Single(i=>i.Id==b.TypeId).Products.Select(p=>(b.Id.Value,p.ItemId)))];
         Choices(_product,[.._products.Select(p=>$"№{p.Plant} · {Item(p.Item)}")]);
         _orders=[..retail.Wholesale];
-        Choices(_order,[.._orders.Select(p=>$"№{p.Order.Id} · {Item(p.Order.Item)} · {WorldSkins.ActorName(p.Order.Seller,_language)} → {WorldSkins.ActorName(p.Order.Buyer,_language)}")]);
+        Choices(_order,[.._orders.Select(p=>$"№{p.Order.Id} · {Item(p.Order.Item)} · {WorldSkins.ActorName(p.Order.Seller,_language)} → {Buyer(p.Order.Buyer)}")]);
         _stock=[..view.Inventories.Where(i=>i.Id==view.Participant.InventoryId||view.Buildings.Any(b=>b.InputId==i.Id||b.OutputId==i.Id))
             .SelectMany(i=>i.Stock.Where(s=>supply.PerBox(s.ItemId)>0).Select(s=>(i.Id,s)))];
         Choices(_goods,[.._stock.Select(p=>$"№{p.Id.Value} · {Item(p.Stock.ItemId)}")]);
@@ -154,8 +165,9 @@ public void ShowData(PlayerView view,bool pending)
             button.Disabled=_pending||read() is not {} a||!_access(a).Allowed||a.Kind switch
             {
                 ActionKind.AcceptWholesale=>w?.Status!="Offered"||w.Buyer!=_view.Participant.Id.Value,
-                ActionKind.EndWholesale=>w?.Status is not ("Offered" or "Active"),
-                ActionKind.CollectWholesale=>w?.Status!="Active"||pick!.Available<a.Quantity,
+                ActionKind.EndWholesale=>w?.Status is not ("Offered" or "Active") ||
+                    w.Seller!=_view.Participant.Id.Value && w.Buyer!=_view.Participant.Id.Value,
+                ActionKind.CollectWholesale=>w?.Status!="Active"||w.Seller==_view.Participant.Id.Value||a.Quantity<Math.Min(w.Minimum,w.Remaining)||pick!.Available<a.Quantity,
                 ActionKind.OfferWholesale=>_minimum.Value>_limit.Value,
                 _=>false
             };

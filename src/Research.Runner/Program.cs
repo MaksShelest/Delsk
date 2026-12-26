@@ -4,6 +4,8 @@ using System.Text.Json;
 using Simulation.Core;
 using Agents.Algorithmic;
 using Simulation.Hosting;
+if (args is ["--recipe-audit", var economicProfile, var marketSamples, var table])
+    return RecipeAudit.Run(EconomyProfile.Load(economicProfile).World, marketSamples, table);
 if (args is ["--balance-input", var profilePath]) return BalanceInput.Export(profilePath);
 if (args.FirstOrDefault() == "--investment-e54") return InvestmentStudy.Run(args);
 if (args is ["--observe-wait",var checkpointFile,var length] && int.TryParse(length,out int duration))

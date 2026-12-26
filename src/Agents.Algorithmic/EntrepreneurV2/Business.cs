@@ -23,6 +23,8 @@ internal sealed class Business
     private Dictionary<long,long>? batches;
     internal Dictionary<long,long> Batches => batches??=[];
     internal ProductionMemory? Plan => Memory.Production;
+    internal GrowthMemory? Industry => Plan?.Industry;
+    internal LivingRules? Living => Stage>=7 ? O.Retail?.Supply?.Living : null;
     internal bool Coordinated => Stage==6;
     private readonly Dictionary<(Cell, Cell), long>? trips;
     internal Dictionary<(Cell, Cell, long, string, Cell?, bool), FreightLeg?>? Legs { get; }
@@ -103,6 +105,8 @@ internal sealed class Business
         var r = O.Map.Recipes.First(x=>x.Id==w.RecipeId);
         if (Plan!=null && O.Economics?.Workshops?.Trial is {} trial)
             r=r with { FullStaffTicks=Plan.Next(r.Id,trial,w.CompletedBatches) };
+        if (O.Economics?.Workshops is { IndustrialPace: >0 } rules)
+            r=r with {FullStaffTicks=rules.BatchTicks(r,e.Level)};
         var input = Store(e.InputId);
         var output = Store(e.OutputId);
         var group = O.EmploymentGroups.FirstOrDefault(g=>g.Id==w.GroupId);

@@ -24,7 +24,8 @@ public sealed partial class SimulationEngine
                 long basis = _items[good.Item].BasePriceMinor;
                 long ceiling = Portion(basis, limits.PricePercent);
                 long? import = ConsumerImportPrice(good.Item, Tick);
-                long localLimit = Math.Min(ceiling, import ?? long.MaxValue);
+                long localLimit = Living is {SharedMarket:true} && import!=null && _imports[good.Item].Remaining<need
+                    ? ceiling : Math.Min(ceiling, import ?? long.MaxValue);
                 var offers = new List<GoodsOffer>();
                 long expensive = 0;
                 foreach (var shelf in shelves[good.Item])
@@ -95,7 +96,7 @@ public sealed partial class SimulationEngine
                 long imported = 0, paid = 0;
                 if (left > 0 && import is { } priceAtDoor && priceAtDoor <= ceiling)
                 {
-                    imported = Math.Min(left, Affordable(priceAtDoor));
+                    imported = HouseholdStock(good.Item,Math.Min(left, Affordable(priceAtDoor)));
                     if (imported > 0)
                     {
                         ImportForResidents(town, good.Item, k, imported, priceAtDoor);
@@ -106,6 +107,8 @@ public sealed partial class SimulationEngine
                 // Единственная конечная причина на упаковку. Наличие доступного
                 // канала при пустом кошельке не считается дефицитом предложения.
                 long money = import <= ceiling ? left : left - lack;
+                if (Living is {SharedMarket:true} && import<=ceiling && _imports[good.Item].Remaining==0)
+                    money=Math.Max(0,left-Affordable(import.Value));
                 long dear = import > ceiling ? lack : Math.Min(costly, left - money);
                 long absent = left - money - dear;
                 if (town.Facts != null && left > 0)

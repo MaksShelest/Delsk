@@ -17,7 +17,9 @@ public sealed record StockTarget(long Units, long ReorderAt,
 public record LogisticsJobView(string Key, long ContractId, InventoryId OwnDestination, InventoryId InboundSource,
     bool Enabled, long LastServed, InventoryId Source=default, InventoryId Destination=default, string ItemId="",
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    StockTarget? StockTarget = null);
+    StockTarget? StockTarget = null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool Delegated = false);
 public record LogisticsTripView(long Id, long ContractId, string ItemId, long Quantity, string State,
     long PreparedTick, long LoadTick, long ArrivalTick, long EndTick, Cell Position,
     ImmutableArray<Cell> Path, int PathIndex, int SegmentTicks, long CommittedWageMinor,

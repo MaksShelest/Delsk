@@ -15,7 +15,7 @@ public sealed class EconomyCatalogTests
         Assert.Equal("Длинный тракт · Первая версия", PlayMaps.Name(OrdinaryNewGameTests.Map(PlayMaps.LongTract), "ru"));
         var mobile = MobileEquipmentI4Tests.Profile();
         Assert.Equal(RealEconomyV18.ProfileId, EconomyCatalog.ForNewGame(mobile).Id);
-        Assert.Equal(new[] { "Классическая экономика", "Реалистичная экономика 1.0", "Реалистичная экономика 1.1", "Реалистичная экономика 1.2", "Реалистичная экономика 1.3", "Реалистичная экономика 1.4", "Реалистичная экономика 1.5", "Реалистичная экономика 1.6", "Реалистичная экономика 1.7", "Реалистичная экономика 1.8" },
+        Assert.Equal(new[] { "Классическая экономика", "Реалистичная экономика 1.0", "Реалистичная экономика 1.1", "Реалистичная экономика 1.2", "Реалистичная экономика 1.3", "Реалистичная экономика 1.4", "Реалистичная экономика 1.5", "Реалистичная экономика 1.6", "Реалистичная экономика 1.7", "Реалистичная экономика 1.8", "Экономика 1.16 · Живая экономика", "Экономика 1.17 · Промышленная прогрессия" },
             EconomyCatalog.Choices.Select(item => item.Title("ru")));
         foreach (var choice in EconomyCatalog.Choices)
         {

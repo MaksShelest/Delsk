@@ -100,6 +100,12 @@ internal static class Strategy
             }
             else Evaluate(b,l);
         }
+        if (b.Industry is {} growth)
+        {
+            // Отдельно оцениваем открытие ассортимента и дублирование линии.
+            m.Proposals.RemoveAll(p=>p.Goal=="ExpandEnterprise");
+            growth.Review(b);
+        }
         if (m.Proposals.Count>0 && m.Strategy=="Operate") m.Strategy="Invest";
     }
 
@@ -257,7 +263,7 @@ internal static class Strategy
                             Math.Max(0,useful-growth),growth,useful*(wages+upkeep)));
                 }
                 if (machine is not { Deployed:true } || o.Economics.Industry?.Automation!=true ||
-                    o.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id) ||
+                    o.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id && (b.Living==null || x.VehicleId>0)) ||
                     fleet.Vehicles.Any(v=>v.Model.EquipmentTypeId==null && !v.Model.MaterialsOnly && v.Logistics.Value==0)) continue;
                 var source=o.Resources.FirstOrDefault(x=>x.Position==machine.Position && x.ItemId==part.ItemId);
                 if (source==null) continue;

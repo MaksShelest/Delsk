@@ -12,6 +12,12 @@ public sealed record DevelopmentRules(ImmutableArray<DevelopmentIndustry> Indust
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public ImmutableArray<long> ExpansionXp { get; init; }
 
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public int PracticeLimit { get; init; }
+
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public int PaidFactor { get; init; }
+
     public static int Technology(long xp)=>xp>=40000?5:xp>=12000?4:xp>=3000?3:xp>=600?2:1;
     public static long Threshold(int level)=>level switch{1=>0,2=>600,3=>3000,4=>12000,5=>40000,_=>throw new ArgumentOutOfRangeException(nameof(level))};
     public long ExpansionThreshold(string industry, int level) =>
@@ -23,6 +29,8 @@ public sealed record DevelopmentRules(ImmutableArray<DevelopmentIndustry> Indust
 
     public void Validate()
     {
+        if (PracticeLimit is <0 or >10000 || PaidFactor is <0 or >10 || (PracticeLimit==0)!=(PaidFactor==0))
+            throw new ArgumentException("Invalid industrial experience");
         if (!ExpansionXp.IsDefault && (ExpansionXp.Length != 4 || ExpansionXp[0] <= 0 || ExpansionXp[3] > 1000000000 ||
             !ExpansionXp.Distinct().Order().SequenceEqual(ExpansionXp) || StarterExpansionXp >= ExpansionXp[1]))
             throw new ArgumentException("XP II–V должны строго возрастать");

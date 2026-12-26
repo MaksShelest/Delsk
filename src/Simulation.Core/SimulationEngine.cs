@@ -209,6 +209,7 @@ public sealed partial class SimulationEngine
             }
             else { AdvanceLabor(); PayCommunity(); }
             AdvanceSupplyPlans();
+            AdvanceDelegations();
             StepPhaseBoundary?.Invoke(5);
             _phase = 6; CloseVehiclePurchases(); CloseCapitalWindows(); AdvanceMarketWindows(); CloseBuyWindows(); AdvanceCapitalDemand(); ServeConsumerOrders(); RefreshCityDemand(); AdvanceRetail(); AdvanceInstitutions();
             StepPhaseBoundary?.Invoke(6);
@@ -216,7 +217,7 @@ public sealed partial class SimulationEngine
             StepPhaseBoundary?.Invoke(7);
             _phase = 8; AdvanceElections();
             StepPhaseBoundary?.Invoke(8);
-            _phase = 9; AdvanceCityStage(); RefreshTimedMoveEstimates(); ValidateInvariants(); Emit("TickCommitted");
+            _phase = 9; CreditIndustrialSales(); AdvanceCityStage(); RefreshTimedMoveEstimates(); ValidateInvariants(); Emit("TickCommitted");
             if (_flowsObserved is not null) EndFlowTick();
             StepPhaseBoundary?.Invoke(9);
         }
@@ -559,6 +560,7 @@ public sealed partial class SimulationEngine
                 new(e.Input), new(e.Output), e.Enabled, e.Group.Headcount, e.Reason, e.Batch?.Id ?? 0,
                 e.Batch?.WorkDone ?? 0, e.Batch?.WorkRequired ?? 0, e.Completed, e.EnergyPaid,
                 e.Recipe.Id, e.Definition.Level, e.Definition.Capacity, e.Definition.WorkRateMultiplier) {
+                    Delegation = e.Delegation,
                     SupplyPlans = ContinuousSupply is null ? default : e.SupplyPlans,
                     BatchRecipeId=e.Batch?.RecipeId??"",BatchInputs=e.Batch is {} batch?batch.Inputs:[],Workshops=WorkshopViews(e.Definition.Id),Installations=InstallationViews(e.Definition.Id)}).ToArray(),
             _flows.Values.OrderBy(f => f.Id, StringComparer.Ordinal).Select(f => new FlowView(f.Id, f.Initial, f.Harvested,
