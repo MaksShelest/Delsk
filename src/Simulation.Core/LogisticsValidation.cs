@@ -73,7 +73,8 @@ public sealed partial class SimulationEngine
                 throw new InvalidOperationException("Freight stage contradicts goods");
             var destination=d?.Position??_economy.Inventories[f.Destination.Value].Position;
             var pickup = source.Position;
-            if (SideLoading(l.VehicleId,f.GoodsSource.Value) && !LegacyPickup(l,t,source))
+            if (SideLoading(l.VehicleId,f.GoodsSource.Value) && !LegacyPickup(l,t,source) ||
+                CounterLoading(l.VehicleId,source.Id) && !f.ToSource.IsDefaultOrEmpty && pickup!=f.ToSource[^1])
             {
                 if (f.ToSource.IsDefaultOrEmpty || Manhattan(pickup,f.ToSource[^1]) != 1)
                     throw new InvalidOperationException("Invalid freight pickup");

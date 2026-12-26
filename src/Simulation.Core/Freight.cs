@@ -25,6 +25,10 @@ public sealed partial class SimulationEngine
     }
     private long MinimumFreightHandling(LogisticsState l) => l.VehicleId==0 ? checked(Handling.WorkerVolumePerTick*l.Level) : VehicleHandlingPower(_vehicles[l.VehicleId]);
     private long FreightRemainingSource(LogisticsTripView t) => checked(t.Quantity-t.Freight!.Loaded-t.Freight.Cancelled);
+    // Оплаченные партии выдаются на границе точки погрузки. Пешеход в
+    // терминале не должен навсегда остановить грузовик на последней клетке.
+    private bool CounterLoading(long vehicle,long stock) => Living!=null && vehicle!=0 &&
+        (_counters.ContainsKey(stock) || _importPickups.GetValueOrDefault(_economy.Inventories[stock].Owner).Value==stock);
     private bool SideLoading(long vehicle, long stock) => vehicle != 0 &&
         (EconomyRules.EnterpriseSupply is not null || UsesEquipmentClasses && UsesFreeVehicleControl) &&
         _equipment.Values.Any(m => m.Deployed == true && m.Storage == stock);
@@ -33,7 +37,7 @@ public sealed partial class SimulationEngine
     // остаётся на месте. Проверяем оба плеча, а не только проходимость соседней клетки.
     private Cell FreightPickup(LogisticsState l, Inventory source, Cell destination)
     {
-        if (!SideLoading(l.VehicleId, source.Id)) return source.Position;
+        if (!SideLoading(l.VehicleId, source.Id) && !CounterLoading(l.VehicleId,source.Id)) return source.Position;
         var body = Body(_vehicles[l.VehicleId]);
         var at = _economy.Inventories[l.Cargo].Position;
         var routes = ValidatedRoutes(l.VehicleId);
@@ -51,6 +55,7 @@ public sealed partial class SimulationEngine
             }
             catch (RuleViolation ex) when (ex.ReasonCode == "NoPath") { }
         }
+        if (CounterLoading(l.VehicleId,source.Id)) return source.Position;
         throw new RuleViolation("NoSafeVehiclePath");
     }
 
@@ -69,8 +74,15 @@ public sealed partial class SimulationEngine
         {
             // После бронирования машины сосед может развернуть технику на месте
             // погрузки. Уточняем подход без изменения груза, счёта или резервов.
-            if (EconomyRules.EnterpriseSupply?.CityPlanning != true ||
-                !SideLoading(l.VehicleId,source.Id) || f.ToSource.IsDefaultOrEmpty ||
+            if (f.ToSource.IsDefaultOrEmpty) return true;
+            if (CounterLoading(l.VehicleId,source.Id))
+            {
+                var current=Traffic(l.VehicleId);
+                if (current.WaitingSince==0 || (Tick-current.WaitingSince+1)%Living!.ReviewTicks!=0 ||
+                    !ReservedByOther(l.VehicleId,f.ToSource[^1])) return true;
+            }
+            else if (EconomyRules.EnterpriseSupply?.CityPlanning != true ||
+                !SideLoading(l.VehicleId,source.Id) ||
                 !_equipment.Values.Any(m => m.Deployed == true && m.Position == f.ToSource[^1]))
                 return true;
             var traffic = Traffic(l.VehicleId);
@@ -101,7 +113,8 @@ public sealed partial class SimulationEngine
     private long FreightCost(LogisticsState l,LogisticsPlanData p,bool committed=false)
     {
         var source=_economy.Inventories[p.GoodsSource];var home=_economy.Inventories[l.Source].Position;
-        var pickup = SideLoading(l.VehicleId,p.GoodsSource) ? p.Path[0] : source.Position;
+        var pickup = SideLoading(l.VehicleId,p.GoodsSource) || CounterLoading(l.VehicleId,p.GoodsSource)
+            ? p.Path[0] : source.Position;
         var destination=p.Index>=0?_deliveryContracts[p.Index].Position:_economy.Inventories[p.OwnDestination].Position;
         long approach=FreightTravelTicks(l,_map.FindPath(l.VehicleId==0?home:_economy.Inventories[l.Cargo].Position,pickup)),delivery=FreightTravelTicks(l,_map.FindPath(pickup,destination));
         long returning=FreightTravelTicks(l,_map.FindPath(destination,home));
@@ -118,7 +131,8 @@ public sealed partial class SimulationEngine
         {
             var p=LogisticsPlan(l);if(Storage is not null&&p.OwnDestination!=0&&HasOverflow(p.OwnDestination))throw new RuleViolation("DestinationOverflow");var source=_economy.Inventories[p.GoodsSource];var home=_economy.Inventories[l.Source].Position;
             var destination=p.Index>=0?_deliveryContracts[p.Index].Position:_economy.Inventories[p.OwnDestination].Position;
-            var pickup = SideLoading(l.VehicleId,p.GoodsSource) ? p.Path[0] : source.Position;
+            var pickup = SideLoading(l.VehicleId,p.GoodsSource) || CounterLoading(l.VehicleId,p.GoodsSource)
+            ? p.Path[0] : source.Position;
             long id=_nextId,next=checked(id+1),budget=FreightCost(l,p,true);
             var f=new FreightState(new(p.GoodsSource),new(p.OwnDestination),[.._map.FindPath(l.VehicleId==0?home:_economy.Inventories[l.Cargo].Position,pickup)],
                 [.._map.FindPath(pickup,destination)],[.._map.FindPath(destination,home)],
