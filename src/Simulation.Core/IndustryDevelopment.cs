@@ -34,7 +34,10 @@ public sealed partial class SimulationEngine
         var e=Experience(grant.Owner,grant.Industry);
         _industryExperience[(grant.Owner,grant.Industry)]=grant.Source is "Production" or "Paid"?e with{ProductionXp=checked(e.ProductionXp+grant.Xp)}:e with{QuestXp=checked(e.QuestXp+grant.Xp)};
         _experienceGrants.Add(grant);
-        Emit("IndustryExperienceEarned",grant.Owner,grant.SourceId,grant.Industry,grant.Xp,reason:grant.Source);
+        // SourceId у оплаты — позиция в журнале. EntityId остаётся идентификатором
+        // магазина, расчёта или договора из исходной сделки.
+        long entity=grant.Source=="Paid" ? _events[checked((int)grant.SourceId-1)].EntityId : grant.SourceId;
+        Emit("IndustryExperienceEarned",grant.Owner,entity,grant.Industry,grant.Xp,reason:grant.Source);
     }
     private int AvailableTechnology(BuildingState b)
     {

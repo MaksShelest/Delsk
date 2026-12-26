@@ -71,6 +71,10 @@ public sealed class IndustrialProgressionTests
         var paid=s.Engine.InspectDevelopment()!.Grants.Where(g=>g.Source=="Paid").ToArray();
         Assert.InRange(paid.Sum(g=>g.Quantity),1,q);
         Assert.Equal(paid.Length,paid.DistinctBy(g=>g.SourceId).Count());
+        var events=s.Engine.EventsSince(0);
+        foreach(var g in paid)
+            Assert.Contains(events,x=>x.Type=="IndustryExperienceEarned" && x.ReasonCode=="Paid" &&
+                x.EntityId==events[(int)g.SourceId-1].EntityId && g.Tick==x.Tick);
         Replay(s);
     }
 }
