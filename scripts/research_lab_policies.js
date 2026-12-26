@@ -37,7 +37,7 @@ function generationRoster(npcs){
  }
  const ids=Object.values(selections), unique=[...new Set(ids)];
  $('commerce-settings').hidden=!(pair.checked?pairValues():unique).some(x=>x==='V6'||x==='V7'||x==='V8'||x==='V9'||x==='V9E'||x==='V10'||x==='V11'||x==='V12');
- $('surplus-setting').hidden=!(pair.checked?pairValues():unique).includes('V12');
+ $('specialize-setting').hidden=$('surplus-setting').hidden=!(pair.checked?pairValues():unique).includes('V12');
  $('forecast-settings').hidden=!(pair.checked?pairValues():unique).some(x=>x==='V9'||x==='V9E'||x==='V10'||x==='V11'||x==='V12');
  const counts=unique.map(id=>policy(id).number+' × '+ids.filter(x=>x===id).length);
  const main=$('generation-main');

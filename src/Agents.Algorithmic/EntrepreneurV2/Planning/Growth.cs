@@ -51,6 +51,14 @@ internal sealed class GrowthMemory
     private readonly record struct Stream(long Demand,long Batches,long UnitMargin,long PeriodNet,long Work,
         long Capital,long Attended,long Active);
 
+    // Потеря времени на новом направлении стоит хотя бы возможного заработка
+    // за те же тики. Выбираем большую из альтернатив, не списываем обе.
+    internal static long Opportunity(long existingNet, long attended, int lines, long recovery)
+    {
+        long time=Math.Min(1000,attended+100L*lines+recovery);
+        return Math.Max(existingNet*time/1000,LocalTrade.TimeCost(time));
+    }
+
     // Один период прогноза. У открытой заявки один остаток. Повторяемость
     // поставок следует из личных продаж и наблюдаемых волн, а не времени в игре.
     private static Stream Estimate(Business b, Line? l, RecipeDefinition r, ControllerBuildingLevel level, long own)
@@ -159,6 +167,19 @@ internal sealed class GrowthMemory
         long Materials(IEnumerable<MaterialCost> parts)=>parts.Sum(m=>m.Quantity*SupplyPrice(b,m.ItemId));
         long best=0;
         long total=0;
+        bool specialize=b.Memory.Trade?.Specialize==true;
+        long recovery=0;
+        if(specialize)
+        {
+            // До новой стройки придётся возобновить выпуск либо разобрать запас.
+            // Связанный проект сам может устранить нехватку материала.
+            foreach(var x in b.Lines.DistinctBy(x=>x.Id))
+            {
+                if(x.Stalled>=b.CrisisTicks || x.Held>=x.Paid+2*x.Recipe.OutputQuantity ||
+                    x.Plant.Delegation==null || x.Margin<=0)
+                    recovery+=rules.StrategyTicks;
+            }
+        }
         var catalog=b.O.Map.Recipes.ToDictionary(r=>r.Id);
         var links=port.Rules.Versions.ToDictionary(x=>x.RecipeId);
 
@@ -183,6 +204,11 @@ internal sealed class GrowthMemory
             // открытии ещё одной площадки меняется и доход основного предприятия.
             long displaced=same?baseline.PeriodNet:baseline.PeriodNet*Math.Min(1000,target.Active+target.Attended)/1000;
             if(add) displaced=total*Math.Min(1000,target.Attended+100*b.Lines.Length)/1000;
+            if(add && specialize)
+            {
+                displaced=Opportunity(total,target.Attended,b.Lines.Length,kind=="Vertical" ? 0 : recovery);
+                if(target.PeriodNet<=displaced) {plan.Note("OwnerTime");return;}
+            }
             long increment=target.PeriodNet-displaced;
             if(increment<=0) {plan.Note("ContinueCurrent");return;}
             int uncertainty=add ? 55 : b.Memory.Paid(r.OutputItem,b.Tick).Units>0 ? 10 : 30;
@@ -250,6 +276,9 @@ internal sealed class GrowthMemory
                 bool upstream=b.Lines.Any(l=>l.Recipe.Uses(r.OutputItem));
                 bool linked=upstream || b.Lines.Any(l=>r.Uses(l.Product));
                 if(!linked && b.O.Buildings.Any(x=>x.TypeId==type.Id)) continue;
+                if(specialize && !linked && b.Lines.Any(x=>x.Plant.Delegation==null ||
+                    x.Workshop.CompletedBatches==0 || x.Paid==0 && !b.Lines.Any(y=>y.Id!=x.Id && y.Recipe.Uses(x.Product))))
+                {plan.Note("UnprovenPortfolio");continue;}
                 long own=b.Lines.Sum(l=>l.Recipe.Ingredients.Where(i=>i.ItemId==r.OutputItem)
                     .Sum(i=>i.Quantity*l.Paid/l.Recipe.OutputQuantity));
                 Compare(null,type,level,1,linked?"Vertical":"Diversify",r,capital,level.ConstructionTicks,

@@ -20,6 +20,7 @@ def exercise(page,root,industrial=False):
     page.select_option('#generation-main',gen)
     page.select_option('#'+field+'-trial','H')
     if industrial:
+        page.locator('#commerce-specialize').evaluate("e=>e.click()")
         page.locator('#commerce-surplus').evaluate("e=>e.click()")
     page.locator('#city-motion').evaluate('el=>el.open=true')
     page.select_option('#city-speed','1.20')
@@ -30,6 +31,7 @@ def exercise(page,root,industrial=False):
     plan=page.evaluate('buildCityPlan()')
     assert set(plan['generations'].values())=={gen} and plan['opening'][field+'Trial']=='H'
     assert 'productionTrial' not in plan['opening'] and plan['movementSpeedMultiplier']==1.2
+    assert plan['commerce'].get('specialize',False)==industrial
     assert plan['commerce'].get('limitSurplus',False)==industrial
     path=root/'roundtrip.json'
     path.write_text(json.dumps(plan),encoding='utf-8')

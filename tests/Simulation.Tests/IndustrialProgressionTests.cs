@@ -97,6 +97,15 @@ public sealed class IndustrialProgressionTests
     }
 
     [Fact]
+    public void OpportunityIsTheGreaterOfDisplacedProfitAndOwnerTime()
+    {
+        Assert.Equal(5000,GrowthMemory.Opportunity(1000,200,1,0));
+        Assert.Equal(12000,GrowthMemory.Opportunity(40000,200,1,0));
+        Assert.Equal(8000,GrowthMemory.Opportunity(1000,200,1,180));
+        Assert.Equal(40000,GrowthMemory.Opportunity(40000,900,2,180));
+    }
+
+    [Fact]
     public void SurplusReviewIsOptionalAndSurvivesControllerRestore()
     {
         var s=new GameSession(new(Start(level:1,economy:Profile())));
@@ -106,9 +115,12 @@ public sealed class IndustrialProgressionTests
         var before=new Business(observed,settings,agent.Memory);
         var line=Assert.Single(before.Lines) with {Held=1000000};
         Assert.False(GrowthMemory.Surplus(before,line));
-        agent.Memory.Trade!.LimitSurplus=true;
+        Assert.False(agent.Memory.Trade!.Specialize);
+        agent.Memory.Trade.Specialize=true;
+        agent.Memory.Trade.LimitSurplus=true;
         var restored=EntrepreneurController.Restore(agent.Capture());
         var b=new Business(observed,settings,restored.Memory);
+        Assert.True(restored.Memory.Trade!.Specialize);
         Assert.True(GrowthMemory.Surplus(b,line));
         Assert.False(GrowthMemory.Surplus(b,line with {Held=0}));
         b.Plan!.Component=line.Product;
