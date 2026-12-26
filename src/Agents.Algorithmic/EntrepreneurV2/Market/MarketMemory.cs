@@ -100,7 +100,7 @@ internal sealed class MarketMemory
         var last=plan.Steps[^1];
         var shop=b.O.Buildings.First(x=>x.InputId==last.Destination);
         var listing=market.Offers.FirstOrDefault(x=>x.Shelf.Shop==shop.Id.Value && x.Shelf.Item==last.ItemId);
-        long price=plan.Steps.FirstOrDefault(a=>a.Kind==ActionKind.SetShelf)?.UnitPriceMinor??listing!.Shelf.Price;
+        long price=plan.Steps.FirstOrDefault(a=>a.Kind==ActionKind.SetShelf && a.Enabled)?.UnitPriceMinor??listing!.Shelf.Price;
         return new(shop.Id.Value,last.ItemId,last.Quantity,price,listing?.Sold??0,listing?.Revenue??0,
             b.Tick,plan.Details.Cost/last.Quantity,plan.Details.Available,plan.Goal=="Trial") {Opening=listing==null};
     }

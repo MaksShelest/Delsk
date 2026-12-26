@@ -158,7 +158,29 @@ internal static class OpportunityPolicy
         void Reject(string why) => options.Assess(l,goal,item,why,outlook.Source,available,price:ask,export:export,
             production:production,confidence:outlook.Confidence);
         if (available==0 && outlook.OwnRate==0) { Reject("NoDemand"); return; }
-        if (listing==null && own.Length>=TradeRules.Slots(shop.Level))
+        Listing? replace=null;
+        long displaced=0;
+        bool full=listing==null && own.Length>=TradeRules.Slots(shop.Level);
+        if (full && outlook.Source=="SavingsNotice" && store.ReservedCapacity==0)
+        {
+            // До объявления полка могла приносить выручку. Учитываем её возможное
+            // пополнение до следующего расчёта, защищаем маршрут и любой остаток.
+            long period=outlook.Deadline-b.Tick+1;
+            foreach (var incumbent in own)
+            {
+                string x=incumbent.Shelf.Item;
+                if (incumbent.Units!=0 || incumbent.PaidVolume!=0 || incumbent.Shelf.Target!=null ||
+                    store.Stock.Any(s=>s.ItemId==x && s.Quantity>0) ||
+                    market.Routes.Any(r=>r.Plan.Stops.Any(s=>s.Actions.Any(a=>
+                        !a.Load && a.Inventory==store.Id.Value && a.Item==x)))) continue;
+                long units=b.Outlook(x).Target(b.Tick,period,b.Forecast!.Interval,b.Settings.BatchQuantity,0);
+                long forgone=units*incumbent.Shelf.Price;
+                if (replace!=null && displaced<=forgone) continue;
+                replace=incumbent;
+                displaced=forgone;
+            }
+        }
+        if (full && replace==null)
         {
             Assortment.Rotate(b,options,shop.Id.Value,item,available);
             Reject("NoSlot");
@@ -182,7 +204,8 @@ internal static class OpportunityPolicy
         long here=b.Travel(b.O.Participant.Position,origin);
         long leg=b.Travel(origin,store.Position);
         long Load(long units)=>site==null ? Flow.Handling(b,units*b.Volume(item)) : units*b.O.Map.HarvestTicksPerUnit;
-        long Time(long units) => here+leg+Load(units)+Flow.Handling(b,units*b.Volume(item))+b.Settings.DecisionIntervalTicks;
+        long Time(long units) => here+leg+Load(units)+Flow.Handling(b,units*b.Volume(item))+
+            b.Settings.DecisionIntervalTicks*(replace==null?1:2);
         long lead=Time(lot);
         if (lead>memory.Window/2) { Reject("TooLate"); return; }
         long q=outlook.Target(b.Tick+lead,lead+b.CrisisTicks,b.Forecast!.Interval,
@@ -201,12 +224,14 @@ internal static class OpportunityPolicy
         long wait=outlook.Spot>0 && b.Tick+time<=outlook.Deadline ? time : time+b.Forecast.Interval;
         var quote=Compare(b.O.Economics?.Industry,market.TaxCarry,outlook.IsBusiness,q,ask,gross,
             avoided,opportunity,basis,wait,b.O.Economics?.EnterpriseSupply?.InvestmentHorizonTicks??24000,confidence);
-        string reason=quote.Gain>0 ? "" : quote.Gross-quote.Tax<=quote.Alternative ? "BetterExport" :
+        string reason=quote.Gain>displaced ? "" : quote.Gain>0 ? "KeepShelf" :
+            quote.Gross-quote.Tax<=quote.Alternative ? "BetterExport" :
             quote.Gross-quote.Tax<=opportunity ? "DeliveryCost" : "LowMargin";
         options.Assess(l,goal,item,reason,outlook.Source,available,q,ask,export,production,quote.Tax,time,
-            quote.Alternative+opportunity,quote.Gain,confidence,q*risk);
+            quote.Alternative+opportunity+displaced,quote.Gain-displaced,confidence,q*risk);
         if (reason!="") return;
         List<GameAction> steps=[];
+        if (replace!=null) steps.Add(new(ActionKind.SetShelf,Building:shop.Id,ItemId:replace.Shelf.Item));
         if (listing==null || !listing.Shelf.Open || listing.Shelf.Price!=ask)
             steps.Add(new(ActionKind.SetShelf,Building:shop.Id,ItemId:item,Enabled:true,UnitPriceMinor:ask));
         // Попутный остаток допускается только сверх защищённого запаса и спроса полки.
@@ -215,7 +240,7 @@ internal static class OpportunityPolicy
         var take=site==null ? Transfer(source,b.Bag,item,q+other) : new GameAction(ActionKind.Harvest,ItemId:item,Quantity:q);
         steps.AddRange(At(b.O.Participant.Position,origin,take));
         steps.AddRange(At(origin,store.Position,Transfer(b.Bag,store,item,q)));
-        long expected=(quote.Gross-quote.Tax)*confidence/100-quote.Holding;
+        long expected=(quote.Gross-quote.Tax)*confidence/100-quote.Holding-displaced;
         // Options ранжирует поступление за занятый такт. Цена замещения нужна
         // памяти продаж, поэтому передаём её симметрично в обеих частях сметы.
         options.Add(l,goal,outlook.Source,item,q,budget,expected+production*q,production*q,
