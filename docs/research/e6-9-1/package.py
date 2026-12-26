@@ -5,6 +5,7 @@ import sys
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 from combine import GROUPS, DATA, DOC, read
 from measure import sha
+from industrial_recovery import LONG, recovery_files
 from overview import build
 
 REQUIRED=['manifest.json','economy-diagnostics.json','events.jsonl','ledger.jsonl','commands.jsonl',
@@ -14,7 +15,7 @@ REQUIRED=['manifest.json','economy-diagnostics.json','events.jsonl','ledger.json
           'fleet.json','workshops.json','physical-state.json','host-profile.json','development.json','capital-demand.json','production-content.json','decisions.dag.zip']
 
 
-def pack(root,destination):
+def pack(root,destination,paired=None):
     index=read(DATA/'protocol.json')
     expected={(c['group'],c['case']):c for c in index if c['group'] in GROUPS}
     expected.update({('verify',k.name):{} for k in (root/'verify').glob('?-*-*-*')})
@@ -62,6 +63,27 @@ def pack(root,destination):
                 assert sha(profile)==meta['profile']
                 add(profile)
             print(group,name,flush=True)
+        for file in recovery_files(root/LONG):
+            add(file)
+        for file in ('log', 'run/recovery-times.jsonl'):
+            add(root/LONG/file)
+        if paired is not None:
+            # Журналы исходного мира и обычного повтора должны совпадать побайтно.
+            audit=read(DATA/'paired_upgrade.json')
+            for label,variant in [('restore50','I'),('cap50','IV')]:
+                folder=paired/label/'run'
+                assert read(folder/'summary.json')['stateHash']==audit[variant]['state']
+                for file in ('summary.json','manifest.json','run-progress.json','host-profile.json'):
+                    add(folder/file,'pair/'+label+'/run/'+file)
+                for log,digest in audit[variant]['hashes'].items():
+                    file=log+'.jsonl'
+                    assert sha(folder/file)==digest
+                    if label=='restore50':
+                        assert sha(root/LONG/'run'/file)==digest
+                    else:
+                        add(folder/file,'pair/'+label+'/run/'+file)
+            for file in ('final-state.json','economy-diagnostics.json','scenario.json'):
+                add(paired/'cap50/run'/file,'pair/cap50/run/'+file)
         for label in ('perfBefore','perfAfter','perfCells'):
             case=root/label
             for file in ('cost.json','run/summary.json','run/host-profile.json','run/performance.jsonl'):
@@ -93,4 +115,4 @@ def pack(root,destination):
         print(len(expected),len(result.infolist()),destination.stat().st_size,sha(destination))
 
 
-if __name__=='__main__':pack(Path(sys.argv[1]),Path(sys.argv[2]))
+if __name__=='__main__':pack(*map(Path,sys.argv[1:]))
