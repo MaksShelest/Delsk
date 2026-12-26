@@ -188,15 +188,21 @@ internal sealed class GrowthMemory
         {
             bool add=l==null;
             var target=Estimate(b,l,r,level,own);
-            if(target.Demand==0 || target.Batches==0) {plan.Note("UnconfirmedDemand");return;}
-            if(target.UnitMargin<=0) {plan.Note("NegativeMargin");return;}
-            if(funds<capital+target.Capital) {plan.Note("WorkingCapital");return;}
-            if(add && funds-capital<working+3*target.Capital) {plan.Note("CapitalReserve");return;}
+            void Reject(string reason)
+            {
+                plan.Note(reason);
+                b.Memory.GrowthObserver?.Invoke(new(b.Tick,b.Actor,l?.Id??0,type.Id,kind,r.Id,r.OutputItem,
+                    level.Level,capital,target.Demand,target.UnitMargin,reason));
+            }
+            if(target.Demand==0 || target.Batches==0) {Reject("UnconfirmedDemand");return;}
+            if(target.UnitMargin<=0) {Reject("NegativeMargin");return;}
+            if(funds<capital+target.Capital) {Reject("WorkingCapital");return;}
+            if(add && funds-capital<working+3*target.Capital) {Reject("CapitalReserve");return;}
             if(add && own==0 && b.Outlook(r.OutputItem).City==0 &&
                plan.Observations.Count(x=>x.Item==r.OutputItem && (x.PublicNeed>0 || x.Bids>0))<2)
-            {plan.Note("SingleBid");return;}
-            if(add && !b.Lines.Any(x=>x.Plant.Delegation!=null && x.Paid>0 && x.Stalled<b.CrisisTicks)) {plan.Note("CoreSupply");return;}
-            if(add && b.O.Unemployed<r.MinimumStaff) {plan.Note("Hiring");return;}
+            {Reject("SingleBid");return;}
+            if(add && !b.Lines.Any(x=>x.Plant.Delegation!=null && x.Paid>0 && x.Stalled<b.CrisisTicks)) {Reject("CoreSupply");return;}
+            if(add && b.O.Unemployed<r.MinimumStaff) {Reject("Hiring");return;}
             long delay=ready+owner;
             long remaining=Math.Max(0,horizon-delay);
             bool same=l?.Product==r.OutputItem;
@@ -207,22 +213,22 @@ internal sealed class GrowthMemory
             if(add && specialize)
             {
                 displaced=Opportunity(total,target.Attended,b.Lines.Length,kind=="Vertical" ? 0 : recovery);
-                if(target.PeriodNet<=displaced) {plan.Note("OwnerTime");return;}
+                if(target.PeriodNet<=displaced) {Reject("OwnerTime");return;}
             }
             long increment=target.PeriodNet-displaced;
-            if(increment<=0) {plan.Note("ContinueCurrent");return;}
+            if(increment<=0) {Reject("ContinueCurrent");return;}
             int uncertainty=add ? 55 : b.Memory.Paid(r.OutputItem,b.Tick).Units>0 ? 10 : 30;
             long adjusted=increment*(100-uncertainty)/100;
             long cost=capital+LocalTrade.TimeCost(owner)+Math.Max(0,baseline.PeriodNet)*ready/1000;
             long gain=adjusted*remaining/1000-cost;
-            if(adjusted<=0 || gain<=0) {plan.Note("Payback");return;}
+            if(adjusted<=0 || gain<=0) {Reject("Payback");return;}
             long payback=delay+Ceil(cost*1000,adjusted);
             // Устойчивое продолжение старого выпуска служит нулевой альтернативой.
             long score=gain/(1+payback/1000);
             if(kind=="Product")
             {
                 if(l!.Paid>0 && baseline.PeriodNet>0 && target.PeriodNet*1000<=baseline.PeriodNet*(target.Active+target.Attended)*5/4)
-                {plan.Note("ContinueCurrent");return;}
+                {Reject("ContinueCurrent");return;}
                 score=Math.Min(score,Math.Max(1,target.UnitMargin*target.Batches));
             }
             if(score<=best) return;
@@ -286,6 +292,8 @@ internal sealed class GrowthMemory
             }
         }
         if(Focus is not {} chosen) {plan.Note("Continue");return;}
+        b.Memory.GrowthObserver?.Invoke(new(b.Tick,b.Actor,chosen.Plant,chosen.Sector,chosen.Kind,chosen.Recipe,
+            chosen.Item,chosen.Level,chosen.Cost,chosen.Demand,0,"Focus",chosen));
         plan.Note("Plan"+chosen.Kind);
         if(chosen.Plant==0)
         {

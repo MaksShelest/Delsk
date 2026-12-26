@@ -39,7 +39,7 @@ try
     {
         if (i + 1 >= args.Length || args[i] is not ("--scenario" or "--output" or "--script" or "--mode" or "--seed" or
             "--research-mode" or "--replay" or "--ticks" or "--checkpoint" or "--checkpoint-at" or "--load" or "--recover-backup" or "--recovery-config" or "--recovery-seed" or "--controllers" or "--model-mode" or "--model-config" or "--economy" or "--new-game" or "--validate-only" or "--profile" or "--human-ballot" or "--research" or "--research-setup" or "--model-wait" or "--progress" or "--economy-sample" or "--indexed-history" or "--compress-controller-turns" or "--host-profile"
-            or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel" or "--checkpoint-interval" or "--model-study" or "--matched-choice" or "--ranked-choice" or "--measurement-tick" or "--series-model-lease" or "--inspection-checkpoints" or "--inspection-interval" or "--inspection-ticks" or "--economy-diagnostics" or "--candidate-trace" or "--trace-actor" or "--trace-from" or "--trace-to"
+            or "--research-modifications" or "--research-human" or "--research-ballot" or "--research-continue-after-victory" or "--checkpoint-on-cancel" or "--checkpoint-interval" or "--model-study" or "--matched-choice" or "--ranked-choice" or "--measurement-tick" or "--series-model-lease" or "--inspection-checkpoints" or "--inspection-interval" or "--inspection-ticks" or "--economy-diagnostics" or "--candidate-trace" or "--trace-actor" or "--trace-from" or "--trace-to" or "--decision-journal"
             ))
             throw new ArgumentException("Usage: --scenario PATH --output DIRECTORY [--economy config/economy.json] [--new-game OPTIONS_JSON (new baseline/hybrid only)] [--validate-only true] [--profile true] [--script cycle|recovery|development|labor|equipment|autonomous|market|pickup|delivery|capital-delivery|logistics|logistics-upgrade|own-storage|inbound|own-production|logistics-queue|capital-demand|elections|stopped-elections|physical-automation|participant-trade|food-chain|support|baseline|hybrid|model-safety] [--mode headless|paced] [--research-mode scientific|fast] [--model-mode off|ollama|openai --model-config PATH] [--seed N] [--replay COMMANDS --ticks N] [--checkpoint FILE --checkpoint-at T] [--load FILE --ticks FINAL_TICK --recover-backup true] [--compress-controller-turns true] [--indexed-history true]");
         if (!options.TryAdd(args[i], args[i + 1])) throw new ArgumentException("Duplicate argument");
@@ -308,18 +308,36 @@ try
     if (measurementTick is { } point && (target is null || point < 0 || point > target))
         throw new ArgumentException("Measurement tick must be within the declared horizon");
     bool economySample=options.GetValueOrDefault("--economy-sample")=="true" || measurementTick.HasValue;
+    string journalMode=DecisionJournal.Mode(options);
     bool economyDiagnostics = options.GetValueOrDefault("--economy-diagnostics") == "true";
     if((observe || economySample || economyDiagnostics) && (target is null || options.GetValueOrDefault("--profile")=="true"))throw new ArgumentException("Research recording requires --ticks and no --profile");
     if (ordinary is not null)
     {
         var applied = new List<ControllerCheckpoint>();
-        session.VisitControllers(c => applied.Add(c.Capture()));
+        var entrepreneurFlags=new Dictionary<long,object>();
+        session.VisitControllers(c =>
+        {
+            applied.Add(c.Capture());
+            if(c is EntrepreneurController v)
+            {
+                var m=v.Memory;
+                entrepreneurFlags.Add(c.Actor.Value,new
+                {
+                    AnnouncedRetail=m.Trade?.AnnouncedRetail??false,LimitSurplus=m.Trade?.LimitSurplus??false,
+                    Specialize=m.Trade?.Specialize??false,SeparateTrips=m.Trade?.SeparateTrips??false,
+                    m.Integration,MarketStyle=m.Market?.Style,Forecast=m.Forecast?.Settings
+                });
+            }
+        });
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory, "resolved-settings.json"), JsonSerializer.Serialize(new
         {
             ResearchMode = session.ModeId, session.PerTickHashes,
             definition.Seed, Horizon = target, definition.StartingSpecializationRoster, definition.Population,
             definition.Labor, MovementSpeedMultiplier = (definition.Economy?.Movement?.Percent??100)/100m,
+            MovementModel=session.Engine.EconomyRules.NonBlockingTraffic?"nonblocking":"dynamic",
+            Migration=session.Engine.EconomyRules.Industry?.City?.Policy?.Migration??false,
+            DecisionJournal=journalMode,EntrepreneurFlags=entrepreneurFlags,
             Economy = economics, Controllers = applied.Select(c => new
             {
                 c.Kind, c.Version, State = JsonSerializer.Deserialize<JsonElement>(c.StateJson)
@@ -328,6 +346,7 @@ try
     }
     using var diagnostics = economyDiagnostics ? new EconomyDiagnostics(session, directory, options.GetValueOrDefault("--load")) : null;
     using var candidateTrace = CandidateTrace.Configure(options,session,directory,target);
+    using var journal=journalMode=="off"?null:new DecisionJournal(session,directory,journalMode,diagnostics,options.GetValueOrDefault("--load"));
     using var observer=observe?new ResearchObservation(directory,session,definition,target!.Value):null;
     using var progress=options.GetValueOrDefault("--progress")=="true"?new RunProgress(directory,session,target??definition.MaxTicks,definition.Seed,()=>models.QueueStatus,checkpointInterval ?? 0):null;
     if (progress is not null && models.AppliedConfiguration is { } configuration)
@@ -372,6 +391,7 @@ try
             saved=true;
             progress?.NoteCheckpoint(pendingTick,path,saving!.ElapsedMilliseconds);
             diagnostics?.PruneRecovery(path,pendingTick,lastCheckpointTick);
+            if(journal!=null) DecisionJournal.Prune(path,pendingTick,lastCheckpointTick);
             lastCheckpointTick=pendingTick;
             failures=0;
             File.AppendAllText(Path.Combine(directory,"recovery-times.jsonl"),
@@ -451,6 +471,7 @@ try
                             saving=Stopwatch.StartNew();
                             progress?.Write(true,"checkpointing");
                             Measure("save-diagnostics",()=>diagnostics?.CaptureRecovery(path));
+                            if(journal!=null) Measure("save-journal",()=>journal.Capture(path));
                             pendingTick=session.Engine.Tick;
                             pendingSave=CheckpointStore.SaveRecoveryAsync(session,path,
                                 string.Equals(path,recoveredPrimaryPath,OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal));
@@ -617,6 +638,7 @@ try
         var mark = session.Measurements?.Start() ?? default;
         var elapsed = Stopwatch.StartNew();
         diagnostics?.CaptureRecovery(path);
+        journal?.Capture(path);
         bool damaged = string.Equals(path, recoveredPrimaryPath, comparison);
         if (indexed && !saveTick.HasValue) CheckpointStore.SaveRecoveryAsync(s,path,damaged).GetAwaiter().GetResult();
         else CheckpointStore.Save(s, path, preserveDamagedMain:damaged);

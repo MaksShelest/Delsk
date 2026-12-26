@@ -163,6 +163,8 @@ internal sealed class EconomyDiagnostics : IDisposable
                 File.Delete(file);
     }
 
+    internal Action<long,long,long,long,string?,string,bool>? WorkshopSample {get;set;}
+
     private void OnState(WorldView state)
     {
         var mark=_session.Measurements?.Start()??default;
@@ -227,18 +229,18 @@ internal sealed class EconomyDiagnostics : IDisposable
             long actor = enterprise.OwnerId.Value, id = enterprise.Id.Value;
             if (enterprise.Workshops.IsDefaultOrEmpty)
                 Add(new(actor, id, id, "workshop"),
-                    new(enterprise.ReasonCode, enterprise.BatchId, enterprise.WorkDone, enterprise.CompletedBatches));
+                    new(enterprise.ReasonCode, enterprise.BatchId, enterprise.WorkDone, enterprise.CompletedBatches),recipe:enterprise.RecipeId);
             else
                 foreach (var unit in enterprise.Workshops)
                     Add(new(actor, id, unit.Id, "workshop"),
-                        new(unit.ReasonCode, unit.BatchId, unit.WorkDone, unit.CompletedBatches));
+                        new(unit.ReasonCode, unit.BatchId, unit.WorkDone, unit.CompletedBatches),recipe:unit.RecipeId);
         }
         foreach (var machine in state.Equipment)
             Add(new(machine.OwnerId.Value, 0, machine.Id.Value, "equipment"),
                 new(machine.ReasonCode, machine.CycleId, machine.WorkDone, machine.CompletedCycles),
                 machine.PersonalJobId > 0);
 
-        void Add(Unit unit, Status status, bool personal = false)
+        void Add(Unit unit, Status status, bool personal = false,string? recipe=null)
         {
             if (!_histories.TryGetValue(unit, out var history))
                 _histories.Add(unit, history = new(state.Tick));
@@ -250,6 +252,7 @@ internal sealed class EconomyDiagnostics : IDisposable
                     (status.Completed > previous.Completed || status.BatchId == previous.BatchId && status.Work > previous.Work ||
                      status.BatchId != previous.BatchId && status.Work > 0);
                 if (advanced) history.AdvancedTicks++;
+                if(unit.Kind=="workshop") WorkshopSample?.Invoke(state.Tick,unit.Actor,unit.Enterprise,unit.Id,recipe,reason,advanced);
                 if (personal) history.PersonalTicks++;
                 bool moving = unit.Kind == "equipment" && _movement.Vehicle(unit.Id)?.LastProgress == state.Tick;
                 history.Idle.Sample(advanced || moving || personal, reason);

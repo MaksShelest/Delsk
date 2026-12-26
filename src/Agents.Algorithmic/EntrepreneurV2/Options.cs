@@ -31,7 +31,14 @@ internal static class Execution
 internal readonly record struct OpportunitySample(long Tick,long Participant,string Industry,string Item,
     string CandidateAction,string SourceOfDemand,long AvailableDemand,long ExpectedSales,long ExpectedPrice,
     long ImportPrice,long ExportAlternative,long ProductionCost,long Tax,long DeliveryCost,long EstimatedDuration,
-    long OpportunityCost,long ExpectedProfit,long Confidence,long RequiredCapital,string SelectedAction,string RejectionReason);
+    long OpportunityCost,long ExpectedProfit,long Confidence,long RequiredCapital,string SelectedAction,string RejectionReason)
+{
+    internal long Plant {get;init;}
+    internal long Workshop {get;init;}
+    internal string? Recipe {get;init;}
+}
+internal sealed record GrowthSample(long Tick,long Actor,long Plant,string Sector,string Kind,string Recipe,
+    string Item,int Level,long Cost,long Demand,long UnitMargin,string Reason,BusinessCase? Focus=null);
 
 internal sealed partial class Options(Business b,Action<AlgorithmicController.ResearchDecision>? trace)
 {
@@ -50,13 +57,13 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
 
     internal void Assess(Line l,string goal,string item,string reason,string source="",long demand=0,long sold=0,
         long price=0,long export=0,long production=0,long tax=0,long duration=0,long opportunity=0,
-        long profit=0,long confidence=0,long capital=0,long delivery=0)
+        long profit=0,long confidence=0,long capital=0,long delivery=0,string? recipe=null)
     {
         if (b.Memory.OpportunityObserver==null) return;
         string industry=b.O.Buildings.FirstOrDefault(x=>x.Id.Value==l.Id)?.TypeId??"";
         long import=b.O.ProductionContent?.Rules.Imports.FirstOrDefault(x=>x.ItemId==item)?.UnitPriceMinor??0;
         (examples??=[]).Add(new(b.Tick,b.Actor,industry,item,goal,source,demand,sold,price,import,export,
-            production,tax,delivery,duration,opportunity,profit,confidence,capital,"",reason));
+            production,tax,delivery,duration,opportunity,profit,confidence,capital,"",reason){Plant=l.Id,Workshop=l.Workshop.Id,Recipe=recipe});
     }
 
     private void Report(Intent chosen)
