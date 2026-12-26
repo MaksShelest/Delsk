@@ -10,3 +10,20 @@ DOTNET_PROCESSOR_COUNT=2 python3 docs/research/e6-10/bench.py /tmp/delsk-A42 --r
 ```
 
 Сценарий long-tract-v3, 10 NPC и алгоритм вместо человека, V12 standard, seed 42, Medium, 300 монет, 220 жителей, Real 1.17, 1×, FAST с продолжением после победы. Один мир на процесс. Скрипт сохраняет точную команду и SHA-256 библиотек, CPU, RSS и полное время в cost.json. Каталог назначения должен быть новым. Профиль генерируется Runner из базового I4. Период сохранений для сравнения 10 000 тиков, без отдельных снимков инспектора. Это отличия от локального стенда. Для других серий задаются --seed, --ticks, --interval (0 без сохранения), --mode, --load. Оставшиеся параметры передаются Runner.
+## Как повторить
+
+В разделе «Экономика города» загрузите [lab.json](lab.json). Это явные настройки 1.17 P4, прямых переговоров и предзаказов, прогноз на три периода с уверенностью 55 без ограничения базовой ценой. По умолчанию AnnouncedRetail, LimitSurplus, Specialize и SeparateTrips выключены. Контроллеры в форме и эффективные параметры подтверждаются resolved-settings.json. В лаборатории дополнительно включены точки просмотра 3D. Для чистого измерения времени используйте Runner.
+
+Для исходной версии соберите 464dcb95 в отдельном дереве, вызовите bench.py из этой ветки, находясь в корне исходной версии. В контроле A не передавайте новый параметр дневника. В текущей сборке можно также задать --legacy для сравнения движения без отката оптимизаций. Для нового мира команды из корня проекта выглядят так.
+
+```bash
+export DOTNET_PROCESSOR_COUNT=2
+research=docs/research/e6-10
+python3 "$research/bench.py" /tmp/F42 --revision "$(git rev-parse HEAD)" --decision-journal strategic
+python3 "$research/bench.py" /tmp/resumed --revision "$(git rev-parse HEAD)" --decision-journal strategic --load /tmp/F42/recovery.json --interval 0 --ticks 70000
+python3 "$research/bench.py" /tmp/off --revision "$(git rev-parse HEAD)" --decision-journal off --ticks 10000 --interval 0
+python3 "$research/bench.py" /tmp/on --revision "$(git rev-parse HEAD)" --decision-journal strategic --ticks 10000 --interval 0
+python3 "$research/study.py" /tmp/report /tmp/F42 /tmp/resumed /tmp/off /tmp/on
+```
+
+Сохранения делаются до целевого тика. Для непрерывного контроля на t70 000 последняя плановая точка t60 000. Проверяйте recovery-times.jsonl и предупреждения run-progress.json. Для отдельных запусков на 100 и 101 задайте --seed, --ticks 10000 и --interval 0. Для проверки эквивалентности сопоставьте stateHash и controllerStateHash, а не только деньги. См. [движение](MOVEMENT.md), [профиль](PERFORMANCE.md), [архив](CHECKPOINTS.md), [дневник](DECISION_JOURNAL.md).
