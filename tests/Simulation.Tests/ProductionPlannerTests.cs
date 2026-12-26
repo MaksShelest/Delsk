@@ -154,10 +154,13 @@ public sealed class ProductionPlannerTests
         Replay(s);
     }
 
-    [Fact]
-    public void DistributionPlannerCanReturnWithPaidInputs()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DistributionPlannerCanReturnWithPaidInputs(bool legacy)
     {
         var d=IntegratedSupplyTests.Prepared();
+        if (legacy) d=d with {Economy=d.Economy! with {NonBlockingTraffic=false}};
         var s=new GameSession(new(d with {Elections=d.Elections! with {PauseForBallots=false}}));
         Produce(s,9,"flour",3,"bake_bread");
         Produce(s,7,"grain",8,"mill_flour");
@@ -182,6 +185,12 @@ public sealed class ProductionPlannerTests
         var agent=new EntrepreneurController(settings,"V10");
         GameAction? planned=null;
         long start=s.Engine.Tick;
+        // Архивный сценарий опрашивал на последнем тике пятёрки. Маршрут подготовки в
+        // новом режиме сдвигает фазу на тик. При t515 задержка сырья дороже второго
+        // рейса, к t519 картина меняется, в t520 истекает заявка покупателя.
+        if (!legacy)
+            while ((s.Engine.Tick+1)%settings.DecisionIntervalTicks!=0) s.Step();
+        bool declinedPair=false;
         while (planned==null && s.Engine.Tick<start+220)
         {
             var b=new Business(s.Engine.ObserveController(agent.Actor,true),settings,agent.Memory);
@@ -189,15 +198,20 @@ public sealed class ProductionPlannerTests
             Circuit.Review(b,options);
             var selected=options.Select(0).Item1;
             if (selected.Details.Constraint=="Backhaul") planned=Assert.Single(selected.Steps);
-            else s.AdvanceTo(s.Engine.Tick+settings.DecisionIntervalTicks);
+            else
+            {
+                if (selected.Details.Constraint=="Shelf") declinedPair=true;
+                s.AdvanceTo(s.Engine.Tick+settings.DecisionIntervalTicks);
+            }
         }
+        Assert.True(declinedPair);
         Assert.NotNull(planned);
         var action=planned;
         Do(s,action,9);
         Move(s,new(99,6),9);
         s.AdvanceTo(s.Engine.Tick+160);
         var route=s.Engine.EventsSince(0).Where(e=>e.Type.StartsWith("Route",StringComparison.Ordinal)).ToArray();
-        Write("distribution",new {s.Engine.Tick,start,action,route,run=s.Engine.RetailOf(agent.Actor)!.Routes});
+        Write(legacy?"distribution-legacy":"distribution",new {s.Engine.Tick,start,action,route,run=s.Engine.RetailOf(agent.Actor)!.Routes});
         Assert.Contains(route,e=>e.Type=="RouteUnloaded" && e.ItemId=="bread");
         Assert.Contains(route,e=>e.Type=="RouteUnloaded" && e.ItemId=="flour");
         Assert.Contains(route,e=>e.Type=="RouteCompleted");
