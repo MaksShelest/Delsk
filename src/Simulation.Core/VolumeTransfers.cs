@@ -143,7 +143,17 @@ public sealed partial class SimulationEngine
                 t.Kind is not ("Stock" or "Pickup" or "Delivery" or "Overflow") || actor.Job is not null ||
                 c.Action.Quantity!=t.Quantity || r.AppliedTick!=t.StartedTick || !ValidTransferReferences(t,actor,c.Action)) throw new CheckpointException("InvalidTransferOperation");
             string receipt=t.Kind switch {"Pickup"=>"PurchaseCollected","Delivery"=>"DeliveryReceived","Overflow"=>"OverflowTaken",_=>"StockTransferred"};
-            if(EventsOfType(receipt).Where(e=>e.CommandId==t.CommandId).Sum(e=>e.Quantity)!=t.Completed)
+            // Уникальная команда не могла выдать груз до своего применения.
+            // При загрузке и явной проверке сохраняем полную сверку истории.
+            var entries=EventsOfType(receipt);
+            long total=0;
+            for(int i=entries.Count-1;i>=0;i--)
+            {
+                var e=entries[i];
+                if(_stepping && e.Tick<t.StartedTick) break;
+                if(e.CommandId==t.CommandId) total=checked(total+e.Quantity);
+            }
+            if(total!=t.Completed)
                 throw new CheckpointException("TransferReceiptMismatch");
             if (t.Kind is not ("Pickup" or "Overflow")) stock.Add((t.Source,t.StockHold),new(t.ItemId,t.Remaining));
             if (t.Destination != 0 && t.Kind != "Delivery") capacity.Add((t.Destination,t.CapacityHold),Grouped(t)?TransferUnit(t):checked(t.Remaining*_items[t.ItemId].UnitVolume));

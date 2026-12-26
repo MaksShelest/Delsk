@@ -11,11 +11,12 @@ public sealed class SessionMeasurements
         lock (Counters) Counters[name] = Counters.GetValueOrDefault(name) + value;
     }
     public sealed record Metric(long Calls,double Milliseconds,long AllocatedBytes);
+    private readonly System.Threading.Lock _gate=new();
     private readonly Dictionary<string,Metric> _metrics=[];
     private readonly Dictionary<string,List<double>> _samples=[];
     public object[] Distribution()
     {
-        lock (_metrics) return _samples.Select(p=>
+        lock (_gate) return _samples.Select(p=>
         {
             var a=p.Value.Order().ToArray();
             double At(int percent)=>Math.Round(a[(a.Length*percent+99)/100-1],3);
@@ -26,7 +27,7 @@ public sealed class SessionMeasurements
     public Mark Start()=>new(Stopwatch.GetTimestamp(),GC.GetTotalAllocatedBytes(false));
     internal void AddElapsed(string phase, TimeSpan duration)
     {
-        lock (_metrics)
+        lock (_gate)
         {
             var previous=_metrics.GetValueOrDefault(phase)??new(0,0,0);
             _metrics[phase]=new(previous.Calls+1,previous.Milliseconds+duration.TotalMilliseconds,previous.AllocatedBytes);
@@ -34,7 +35,7 @@ public sealed class SessionMeasurements
     }
     public void End(string phase,Mark mark)
     {
-        lock (_metrics)
+        lock (_gate)
         {
             var previous=_metrics.GetValueOrDefault(phase)??new(0,0,0);
             var elapsed=Stopwatch.GetElapsedTime(mark.Timestamp);
@@ -47,5 +48,5 @@ public sealed class SessionMeasurements
                 previous.AllocatedBytes+Math.Max(0,GC.GetTotalAllocatedBytes(false)-mark.Allocated));
         }
     }
-    public IReadOnlyDictionary<string,Metric> Capture() { lock (_metrics) return new Dictionary<string,Metric>(_metrics); }
+    public IReadOnlyDictionary<string,Metric> Capture() { lock (_gate) return new Dictionary<string,Metric>(_metrics); }
 }

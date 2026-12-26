@@ -108,13 +108,18 @@ public sealed partial class SimulationEngine
     // Чеки и проведённые команды неизменяемы. Сверяем новые строки по порядку,
     // остатки — все на каждом шаге. Вне Step (включая загрузку) полный проход.
     private int _checkedImports;
+    private int _checkedImportPayments;
+    private long _importReceiptSum, _importPaymentSum;
     private readonly Dictionary<string,ImportStock> _expectedImports = new(StringComparer.Ordinal);
     private readonly HashSet<string> _importReceipts = new(StringComparer.Ordinal);
 
     private void ValidateImportHistory(ProductionContentRules rules)
     {
-        if (!_stepping || _checkedImports>_events.Count)
+        var payments=_economy.Entries("ImportPurchase");
+        if (!_stepping && !SameBallotHistory || _checkedImports>_events.Count || _checkedImportPayments>payments.Count)
         {
+            _checkedImportPayments=0;
+            _importReceiptSum=_importPaymentSum=0;
             _expectedImports.Clear();
             _importReceipts.Clear();
             _checkedImports=0;
@@ -127,6 +132,7 @@ public sealed partial class SimulationEngine
             var e=_events[i];
             if (e.Type is not ("ImportPurchased" or "ImportRestocked" or "ImportStockRecalled" or "InstitutionImport") &&
                 !(shared && e.Type is "ConsumerImport" or "DurableImport")) continue;
+            if (e.Type=="ImportPurchased") _importReceiptSum=checked(_importReceiptSum+e.AmountMinor);
             if (!_imports.ContainsKey(e.ItemId)) throw new CheckpointException("UnknownImportReceipt");
             fresh??=new(StringComparer.Ordinal);
             if(!fresh.TryGetValue(e.ItemId,out var rows)) fresh.Add(e.ItemId,rows=[]);
@@ -197,6 +203,11 @@ public sealed partial class SimulationEngine
                 throw new CheckpointException("InvalidImportStock");
             _expectedImports[rule.ItemId]=actual;
         }
+        // С обеих сторон учитываем все новые строки, даже если на другой стороне нет движения.
+        for(int i=_checkedImportPayments;i<payments.Count;i++)
+            _importPaymentSum=checked(_importPaymentSum+payments[i].AmountMinor);
+        if(_importReceiptSum!=_importPaymentSum) throw new CheckpointException("ProductionContentReceiptMismatch");
+        _checkedImportPayments=payments.Count;
         _checkedImports=_events.Count;
     }
 

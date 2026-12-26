@@ -129,7 +129,8 @@ public sealed partial class SimulationEngine
     private void ValidateIndustryDevelopment()
     {
         if(Development is null){if(_experienceGrants.Count+_industryQuests.Count+_developmentBuildings.Count!=0)throw new CheckpointException("UnexpectedDevelopmentState");return;}
-        if(_stepping)return; // Append-only grants are checked fully at capture/restore, not events×history each tick.
+        // Проводки опыта проверяются целиком при загрузке, сохранении и явной сверке.
+        if(_stepping || SameBallotHistory)return;
         if(Development.Industries.Any(i=>_actors.Keys.Any(owner=>Experience(owner,i.Id).Total<0)))throw new CheckpointException("InvalidIndustryExperience");
         if(Development.PracticeLimit>0) VerifyIndustrialSales(false);
         var production=EventsOfType("ProductionCompleted").ToLookup(e=>e.EntityId);

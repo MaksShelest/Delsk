@@ -27,6 +27,11 @@ public sealed partial class SimulationEngine
     private long _eventSequence;
     private int _phase;
     private bool _stepping;
+    // Во время голосования нет тика производства. Сверяем неизменяемые
+    // чеки опыта полностью на первом бюллетене, а не для каждого избирателя.
+    private bool _validatingBallot;
+    private long _auditedBallotTick=-1;
+    private bool SameBallotHistory => _validatingBallot && _auditedBallotTick==Tick;
     private readonly long _treasury;
     private readonly long _wages;
     private readonly long _capital;
@@ -157,7 +162,16 @@ public sealed partial class SimulationEngine
         if(IsImmediateServiceDecision(command))return ApplyServiceDecision(command);
         if (WaitingForBallots)
         {
-            _phase = 9; Execute(command); ValidateInvariants(); return _results[command.CommandId];
+            _phase = 9;
+            Execute(command);
+            _validatingBallot=true;
+            try
+            {
+                ValidateInvariants();
+                _auditedBallotTick=Tick;
+            }
+            finally { _validatingBallot=false; }
+            return _results[command.CommandId];
         }
         _pending.Add(command); return null;
     }

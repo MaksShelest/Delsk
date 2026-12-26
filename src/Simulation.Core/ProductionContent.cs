@@ -165,8 +165,7 @@ public sealed partial class SimulationEngine
                 completed[workshop]=version;
             }
         }
-        if(!completed.OrderBy(t=>t.Key).SequenceEqual(_workshopTechnologies.OrderBy(t=>t.Key))||!pending.Values.OrderBy(p=>p.Id).SequenceEqual(_modernizations.Values.OrderBy(p=>p.Id))||
-            EventsOfType("ImportPurchased").Sum(e=>e.AmountMinor)!=_economy.Entries("ImportPurchase").Sum(l=>l.AmountMinor))throw new CheckpointException("ProductionContentReceiptMismatch");
+        if(!completed.OrderBy(t=>t.Key).SequenceEqual(_workshopTechnologies.OrderBy(t=>t.Key))||!pending.Values.OrderBy(p=>p.Id).SequenceEqual(_modernizations.Values.OrderBy(p=>p.Id)))throw new CheckpointException("ProductionContentReceiptMismatch");
         foreach(var unit in ProductionUnits())if(RecipeVersion(unit.Recipe.Id)>WorkshopVersion(unit.Definition.Id))throw new CheckpointException("WorkshopVersionLocked");
     }
 }
