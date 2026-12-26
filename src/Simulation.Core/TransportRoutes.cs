@@ -48,7 +48,11 @@ public sealed partial class SimulationEngine
     private LogisticsPlanData TransportPlan(LogisticsState l,LogisticsJobView job)
     {
         if(!TransportSource(l.Owner,job.Source.Value) || !TransportDestination(l.Owner,job.Destination.Value,job.ItemId))throw new RuleViolation("NotAvailable");
-        if(_equipment.Values.Any(e=>e.Storage==job.Source.Value && e.Motion is not null))throw new RuleViolation("EquipmentBusy");
+        // Маршрут можно оставить в очереди. Закрепляем точку выдачи только после выхода
+        // водителя, даже если бункер в этот тик ещё не покинул прежнюю клетку.
+        if (_equipment.Values.Any(e => e.Storage == job.Source.Value &&
+            (e.Motion is not null || MobileMachine(e.Id) && _vehicles[e.Id].Driver != 0)))
+            throw new RuleViolation("EquipmentBusy");
         var source=_economy.Inventories[job.Source.Value];var destination=_economy.Inventories[job.Destination.Value];long volume=_items[job.ItemId].UnitVolume;
         long free=checked(destination.Capacity-destination.Occupied(_items)-destination.Incoming);
         long quantity=source.Fits(job.ItemId,source.Free(job.ItemId),volume,Math.Min(l.CargoCapacity,ProductionInputRoom(destination.Id,job.ItemId,free)));
