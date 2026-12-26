@@ -9,6 +9,26 @@ VARIANTS={'before':'real-v1-16','P1':'real-v1-17-p1','P2':'real-v1-17-p2',
           'P3':'real-v1-17-p3','after':'real-v1-17','H':'real-v1-17-h'}
 
 
+def programs():
+    # Только выборка из смет движка. При отсутствии сбыта оставляем пустую ячейку.
+    result=[]
+    for label in ('before','after'):
+        with gzip.open(DATA/f'recipes_{label}.csv.gz','rt') as stream:
+            options=list(csv.DictReader(stream))
+        offers={}
+        for r in options:
+            key=r['sector'],int(r['level']),r['source']
+            trials=offers.setdefault(key,[])
+            if r['item'] not in ('drive','prochip','box') and int(r['saleable'])>0:
+                trials.append(r)
+        for (industry,level,source),trials in sorted(offers.items()):
+            best=max(trials,key=lambda r:float(r['limitedMinute']),default={})
+            result.append(dict(profile=label,sector=industry,level=level,source=source,options=len(trials),
+                **{f:best.get(f) for f in ('recipe','item','load','supplied','saleable','limitedMinute')}))
+    assert len(result)==400
+    write(DATA/'programs.csv',result)
+
+
 def audit(work,profiles,runner):
     sector=[]
     summary=[]
@@ -58,6 +78,7 @@ def audit(work,profiles,runner):
                                 changeLimited=round(float(r['limitedMinute'])-float(oldcase['limitedMinute']),5)))
                     prev=group
     write(DATA/'sectors.csv',sector)
+    programs()
     write(DATA/'payback.csv',changes)
     write(DATA/'cycles.csv',summary)
     old=rows(DOC.parent/'e6-8-1/data/recipe_cost.csv')

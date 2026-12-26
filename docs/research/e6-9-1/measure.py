@@ -101,12 +101,18 @@ def extra(folder):
     sold=defaultdict(list)
     # Оценка собственной переработки с нижней и верхней границами без предположения FIFO.
     consumed=Counter()
+    by_line=Counter()
+    finished=Counter()
+    batches={}
+    plant_by_workshop={w['id']:p['id']['value'] for p in end['enterprises'] for w in p['workshops']}
+    opening=defaultdict(list)
     for b in config['buildings']:
         if b['typeId'] not in sectors:continue
         a=b['ownerId']
         plants[a][b['id']]=b['level']
         acquired[a].add(b['typeId'])
         roster[a]=b['typeId']
+        opening[a].append((0,b['id'],b['typeId'],b['level'],'Placed'))
     commissioned=[]
     funded={}
     grades={}
@@ -155,12 +161,17 @@ def extra(folder):
             owners[a][reason]+=q
         elif k=='ProductionCompleted':
             output[a][x]+=q
+            if i in batches:
+                finished[a,batches.pop(i),x]+=q
             made[a,x].append((t,q))
             goods[x]['made']+=q
         elif k=='WorkshopBatchStarted':
             r=recipes[x]
+            plant=plant_by_workshop.get(int(reason),int(reason))
+            batches[i]=plant
             for part in r.get('inputs') or [dict(itemId=r['inputItem'],quantity=r['inputQuantity'])]:
                 consumed[a,part['itemId']]+=part['quantity']
+                by_line[a,plant,part['itemId']]+=part['quantity']
         elif k in SALE:
             sold[a,x].append((t,q,m))
             owners[a]['sales']+=m
@@ -192,6 +203,29 @@ def extra(folder):
         elif k=='KitPublished':add('kit_calendar',at=t,deadline=q,value=m)
     for a,t,i,sector,n,kind in commissioned:
         add('commissioning',actor=a,tick=t,plant=i,sector=sector,level=n,kind=kind)
+        opening[a].append((t,i,sector,n,kind))
+    # Денежный результат по фактическому периоду владения. Не распределяем
+    # одну кассу произвольно между действующими предприятиями.
+    for a,events in sorted(opening.items()):
+        levels={}
+        for pos,(start,i,sector,n,kind) in enumerate(events):
+            if kind!='Modernize':levels[i]=n
+            stop=events[pos+1][0] if pos+1<len(events) else length
+            if stop<=start:continue
+            def change(values):return values[a][stop]-values[a][start]
+            qty=sum(q for (u,item),history in made.items() if u==a for t,q in history if start<t<=stop)
+            receipts=[(q,m) for (u,item),history in sold.items() if u==a for t,q,m in history if start<t<=stop]
+            add('stages',actor=a,start=start,stop=stop,duration=stop-start,plants=len(levels),
+                action=kind,plant=i,sector=sector,level=levels[i],units=qty,paid=sum(q for q,_ in receipts),
+                sales=sum(m for _,m in receipts)/100,operating=change(operating)/100,net=change(cash)/100,
+                perMinute=round(change(operating)*.6/(stop-start),4))
+    # Запасы одной площадки могли покрыть часть её же входа. Ограничиваем
+    # доказуемую переработку на другой площадке без допущения о порядке списания.
+    for (a,i,x),units in sorted(by_line.items()):
+        other=output[a][x]-finished[a,i,x]
+        if other>0:
+            add('links',actor=a,plant=i,item=x,used=units,imported=imports[a,x],
+                madeHere=finished[a,i,x],madeElsewhere=other)
     for p in plans.values():
         a=p['actor']
         t=p['at']

@@ -1,0 +1,435 @@
+{
+  "checks": [
+    {
+      "test": "fast-scientific",
+      "state": "1da5d8c6f4b44c7f1375d442a32bbaa3c055d768180426e8c46eb323766990a2",
+      "controller": "65b7f49f464455b2b0dcc17e01f6ebbfcc45448ffe8b9f88e011af1dacd61a01",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "resume",
+      "state": "1da5d8c6f4b44c7f1375d442a32bbaa3c055d768180426e8c46eb323766990a2",
+      "controller": "65b7f49f464455b2b0dcc17e01f6ebbfcc45448ffe8b9f88e011af1dacd61a01",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "A baseline",
+      "state": "da2f7158318769a0551b237de18f3277701c45718757d53b6edb766edb0af05b",
+      "controller": "d89cfe1c06fa051495e5d602a9c7c2fd7c0586f83953afc4918e11ac02cc99ef",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true
+      }
+    },
+    {
+      "test": "B baseline",
+      "state": "e009287956b23a7ff89e65c5f84f86a21358b5f8f1d416ae7996fc6717ff40b6",
+      "controller": "85666c96e1a2111365eea43a27fd02e118e2f4f10bca20a663d45af0996e8ed2",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true
+      }
+    },
+    {
+      "test": "resume R",
+      "state": "b6ee9881c4cf719f141f63300b1d59450625436983472cba027a17c250a3ed50",
+      "controller": "37348b1c521d3191a6cb58241888c230bbd88618a915a12dfe83749e399ac1d8",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "old/new defaults I",
+      "state": "1da5d8c6f4b44c7f1375d442a32bbaa3c055d768180426e8c46eb323766990a2",
+      "controller": "65b7f49f464455b2b0dcc17e01f6ebbfcc45448ffe8b9f88e011af1dacd61a01",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "specialization off I",
+      "state": "1da5d8c6f4b44c7f1375d442a32bbaa3c055d768180426e8c46eb323766990a2",
+      "controller": "65b7f49f464455b2b0dcc17e01f6ebbfcc45448ffe8b9f88e011af1dacd61a01",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "specialization off R",
+      "state": "b6ee9881c4cf719f141f63300b1d59450625436983472cba027a17c250a3ed50",
+      "controller": "37348b1c521d3191a6cb58241888c230bbd88618a915a12dfe83749e399ac1d8",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "legacy correction I",
+      "state": "1da5d8c6f4b44c7f1375d442a32bbaa3c055d768180426e8c46eb323766990a2",
+      "controller": "65b7f49f464455b2b0dcc17e01f6ebbfcc45448ffe8b9f88e011af1dacd61a01",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "6k default I",
+      "state": "8efa447d8095f8d1e627f66bb06748a96e697b9bc3c7287dfe4034142e149a3b",
+      "controller": "030489c17df83b6c2d0fed32f8cf5a1460028181c5bc7d94d8601bf044c72e94",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "S fast-scientific",
+      "state": "1da5d8c6f4b44c7f1375d442a32bbaa3c055d768180426e8c46eb323766990a2",
+      "controller": "9936450776006cab248765122a407394a93693d7609576dbdb975820977ff6e8",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "S resume",
+      "state": "1da5d8c6f4b44c7f1375d442a32bbaa3c055d768180426e8c46eb323766990a2",
+      "controller": "9936450776006cab248765122a407394a93693d7609576dbdb975820977ff6e8",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "route optimization A",
+      "state": "da2f7158318769a0551b237de18f3277701c45718757d53b6edb766edb0af05b",
+      "controller": "d89cfe1c06fa051495e5d602a9c7c2fd7c0586f83953afc4918e11ac02cc99ef",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "hopper safety A",
+      "state": "da2f7158318769a0551b237de18f3277701c45718757d53b6edb766edb0af05b",
+      "controller": "d89cfe1c06fa051495e5d602a9c7c2fd7c0586f83953afc4918e11ac02cc99ef",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "route optimization B",
+      "state": "e009287956b23a7ff89e65c5f84f86a21358b5f8f1d416ae7996fc6717ff40b6",
+      "controller": "85666c96e1a2111365eea43a27fd02e118e2f4f10bca20a663d45af0996e8ed2",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "hopper safety B",
+      "state": "e009287956b23a7ff89e65c5f84f86a21358b5f8f1d416ae7996fc6717ff40b6",
+      "controller": "85666c96e1a2111365eea43a27fd02e118e2f4f10bca20a663d45af0996e8ed2",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "route optimization I",
+      "state": "8efa447d8095f8d1e627f66bb06748a96e697b9bc3c7287dfe4034142e149a3b",
+      "controller": "030489c17df83b6c2d0fed32f8cf5a1460028181c5bc7d94d8601bf044c72e94",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "hopper safety I",
+      "state": "8efa447d8095f8d1e627f66bb06748a96e697b9bc3c7287dfe4034142e149a3b",
+      "controller": "030489c17df83b6c2d0fed32f8cf5a1460028181c5bc7d94d8601bf044c72e94",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "route optimization S",
+      "state": "5d657a1750c6a9f1447839f0d39de21649d07595d45d60ee75d7fb1217d302ec",
+      "controller": "984caa3c37e982434198044a07f419b42f1dba400842bb453836b203daddf962",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "hopper safety S",
+      "state": "5d657a1750c6a9f1447839f0d39de21649d07595d45d60ee75d7fb1217d302ec",
+      "controller": "984caa3c37e982434198044a07f419b42f1dba400842bb453836b203daddf962",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "route optimization R",
+      "state": "11bf6ceb3c34f0946f74ce0cf803d2654a9ffa8b88143ecdafe6fbc32cfdf56a",
+      "controller": "a08649fb1696f3501c0b8282cc219968ee94648586a9ba197e3f0ee2a4d829b5",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "hopper safety R",
+      "state": "11bf6ceb3c34f0946f74ce0cf803d2654a9ffa8b88143ecdafe6fbc32cfdf56a",
+      "controller": "a08649fb1696f3501c0b8282cc219968ee94648586a9ba197e3f0ee2a4d829b5",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "T fast-scientific",
+      "state": "1da5d8c6f4b44c7f1375d442a32bbaa3c055d768180426e8c46eb323766990a2",
+      "controller": "b5872f3b2a1ab21c37392601a55ab507e52a6ee675ee2970e431dd50fda18b4d",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "T resume",
+      "state": "1da5d8c6f4b44c7f1375d442a32bbaa3c055d768180426e8c46eb323766990a2",
+      "controller": "b5872f3b2a1ab21c37392601a55ab507e52a6ee675ee2970e431dd50fda18b4d",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "notice off I",
+      "state": "8efa447d8095f8d1e627f66bb06748a96e697b9bc3c7287dfe4034142e149a3b",
+      "controller": "030489c17df83b6c2d0fed32f8cf5a1460028181c5bc7d94d8601bf044c72e94",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "empty shelf vs notices 42",
+      "state": "8efa447d8095f8d1e627f66bb06748a96e697b9bc3c7287dfe4034142e149a3b",
+      "controller": "866051ba4e6a774a88a0d11a9c9a2548bed61c12862d8b40da3d1eb19c3ac034",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "empty shelf vs notices 100",
+      "state": "a11b8d4bd133fc22fb280359d59f40a5b07dcf1cc9627684596a51bd402f8314",
+      "controller": "6c2f96da13bdc9e8ddd351ce82419a7d7566e933a5586616b5e1b950b95a4f15",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "empty shelf vs notices 101",
+      "state": "802626035b7d4ee0a1bccac4b1009c985cbddd8bad822afecc858eb0ea9a0bbe",
+      "controller": "b8e215c39a02ddf3d1b6e91da91e162c717bc5bd4ad242ae32fca1f01caca7a6",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "route optimization I 24000",
+      "state": "1fa8a26d285bf739f10f5b7df90267ba87c71a91bbcf328acc6af76cc670b7ea",
+      "controller": "d8355a73d264141b9081df13b5e45e67430c398e6c754dab7f8318e0139d825f",
+      "same": {
+        "stateHash": true,
+        "controllerStateHash": true,
+        "tick": true,
+        "flows": true,
+        "accounts": true
+      }
+    },
+    {
+      "test": "R-42 resume to 9000 vs new start",
+      "lines": {
+        "commands.jsonl": 5472,
+        "events.jsonl": 184006,
+        "ledger.jsonl": 89051
+      }
+    },
+    {
+      "test": "R-100 resume to 22120 vs new start",
+      "lines": {
+        "commands.jsonl": 15391,
+        "events.jsonl": 642127,
+        "ledger.jsonl": 305651
+      }
+    }
+  ],
+  "worlds": 94,
+  "moneyErrors": 0,
+  "goodsErrors": 0,
+  "prepared": 31,
+  "pairCases": 6,
+  "kit": {
+    "handoff": 3002,
+    "paid": 3046,
+    "payments": [
+      {
+        "tick": 3046,
+        "debitAccount": {
+          "value": 1002
+        },
+        "creditAccount": {
+          "value": 1009
+        },
+        "amountMinor": 124000,
+        "reason": "KitPayment"
+      },
+      {
+        "tick": 3046,
+        "debitAccount": {
+          "value": 1002
+        },
+        "creditAccount": {
+          "value": 1017
+        },
+        "amountMinor": 176000,
+        "reason": "KitPayment"
+      }
+    ]
+  },
+  "independent": [
+    "kit-17.json",
+    "plant-chemical-1-1-make_coke.json",
+    "plant-chemical-3-1-make_plastic.json",
+    "plant-dairy-1-1-make_cheese.json",
+    "plant-dairy-3-1-make_cream.json",
+    "plant-electronics-3-1-make_chip+make_board+make_controller.json",
+    "plant-electronics-3-1-make_prochip-4-capital.json",
+    "plant-electronics-3-1-make_prochip.json",
+    "plant-electronics-4-1-make_chip+make_board+make_electronics.json",
+    "plant-food-1-1-mill_flour+bake_bread.json",
+    "plant-food-3-1-mill_flour+make_sugar+bake_milk.json",
+    "plant-machinery-1-1-assemble_motor.json",
+    "plant-machinery-3-1-make_spare+assemble_drive-4-capital.json",
+    "plant-machinery-3-1-make_spare+assemble_drive.json",
+    "plant-materials-2-1-make_glass.json",
+    "plant-metallurgy-2-1-smelt_copper+draw_wire.json",
+    "plant-metallurgy-3-1-smelt_steel+roll_sheet.json",
+    "plant-woodworking-1-1-saw_planks-1.json",
+    "plant-woodworking-1-1-saw_planks-2.json",
+    "plant-woodworking-1-1-saw_planks-3.json",
+    "plant-woodworking-1-1-saw_planks.json",
+    "plant-woodworking-2-1-assemble_furniture.json",
+    "plant-woodworking-2-1-saw_planks+assemble_furniture.json",
+    "plant-woodworking-2-1-saw_planks.json",
+    "plant-woodworking-3-1-saw_planks+assemble_windows.json",
+    "plant-woodworking-3-1-saw_planks.json",
+    "plant-woodworking-4-1-saw_planks.json",
+    "plant-woodworking-4-2-assemble_furniture_v2.json",
+    "plant-woodworking-5-1-assemble_furniture.json",
+    "plant-woodworking-5-1-saw_planks.json",
+    "plant-woodworking-5-2-assemble_furniture_v2.json",
+    "plant-woodworking-5-3-assemble_furniture_v3.json",
+    "scenario-17-independent.json",
+    "scenario-17-linked.json",
+    "scenario-17-local.json",
+    "scenario-17-manual.json",
+    "scenario-17-porter.json",
+    "scenario-17-upgraded.json"
+  ]
+}
