@@ -13,6 +13,8 @@ from worlds import run, prepare, command, sha
 
 ARMS = {
     'A': None,
+    'W': dict(delegatePurchases=False, delegateFleet=False, invest=False),
+    'K': dict(delegateFleet=False, invest=False),
     'B': dict(delegatePurchases=False, delegateFleet=False, invest=False),
     'C': dict(invest=False),
     'D': {},
@@ -25,6 +27,7 @@ ARMS = {
     'H': dict(sharedMarket=True, regionalMinor=175, components=True),
     'I': dict(sharedMarket=True, regionalMinor=175, components=True),
     'J': dict(sharedMarket=True, regionalMinor=175, components=True),
+    'N': dict(sharedMarket=True, regionalMinor=175, components=True, invest=False),
     'P': {},
 }
 
@@ -52,7 +55,7 @@ def play(pair):
     cmd=command(folder,'C',int(seed),int(length),10)
     path=folder/'controllers.json'
     cfg=run.read(path)
-    cfg['generations']=dict.fromkeys(cfg['generations'],'V10' if arm=='A' else 'V11')
+    cfg['generations']=dict.fromkeys(cfg['generations'],'V10' if arm in ('A','W') else 'V11')
     run.save(path,cfg)
     game=folder/'game.json'
     cfg=dict(run.read(game),movementSpeedMultiplier=1.2)

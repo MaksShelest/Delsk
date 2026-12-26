@@ -1,0 +1,55 @@
+--- a/src/Agents.Algorithmic/EntrepreneurV2/Planning/LivingStrategy.cs
++++ b/src/Agents.Algorithmic/EntrepreneurV2/Planning/LivingStrategy.cs
+@@ -52 +52 @@
+-                long fixedCost=level.PriceMinor+parcels.ParcelCost()+
++                long fixedCost=level.PriceMinor+level.Footprint.Length*parcels.CellCost()+
+@@ -93,7 +93 @@
+-        if (next==null)
+-        {
+-            // Старый Fetch умеет брать готовый запас и добывать, но не покупать
+-            // отсутствующую сталь. Не оставляем уже оплаченную площадку пустой.
+-            if (!StageMaterials(b,options,plan)) plan.Note("ProjectUnavailable");
+-            return;
+-        }
++        if (next==null) {plan.Note("ProjectUnavailable");return;}
+@@ -107,40 +100,0 @@
+-    private static bool StageMaterials(Business b,Options options,ProductionMemory plan)
+-    {
+-        var o=b.O;
+-        if (o.ProductionContent is not {} port || o.Development is not {} development) return false;
+-        var site=o.Plots.FirstOrDefault(p=>p.OwnerId==o.Participant.Id && p.BuildingId==null &&
+-            p.ExpansionFor==null && development.BuildAnchors.Contains(p.Position));
+-        if (site==null) return false;
+-        var ground=o.Inventories.FirstOrDefault(i=>i.Position==site.Position && i.Id!=b.Bag.Id &&
+-            !o.OwnLogistics.Any(l=>l.CargoInventory==i.Id));
+-        if (ground==null) return false;
+-        var level=o.BuildingTypes.Single(t=>t.Id==plan.Sector).Levels[0];
+-        foreach (var m in level.Materials)
+-        {
+-            string item=m.ItemId;
+-            long deficit=m.Quantity-Business.Free(ground,item);
+-            if (deficit<=0 || Business.Free(b.Bag,item)>0) continue;
+-            long q=Math.Min(deficit,Math.Min(b.Room(b.Bag,item),b.Room(ground,item)));
+-            if (q<=0) return false;
+-            if (port.Pickup is {} pickup && Business.Free(b.Store(pickup),item)>0)
+-            {
+-                q=Math.Min(q,Business.Free(b.Store(pickup),item));
+-                options.Add(null,"NewIndustry","ImportPickup",item,q,0,plan.ProjectValue,0,
+-                    b.Travel(o.Participant.Position,port.Terminal)+b.Travel(port.Terminal,site.Position),20,
+-                    [..Execution.At(o.Participant.Position,port.Terminal,Execution.Transfer(b.Store(pickup),b.Bag,item,q)),
+-                     ..Execution.At(port.Terminal,site.Position,Execution.Transfer(b.Bag,ground,item,q))],
+-                    weight:b.Settings.ExpansionWeight);
+-                return true;
+-            }
+-            if (port.Rules.Imports.FirstOrDefault(i=>i.ItemId==item) is not {} ask) continue;
+-            q=Math.Min(q,port.Imports.First(i=>i.ItemId==item).Remaining);
+-            long cost=q*ask.UnitPriceMinor;
+-            if (q<=0 || b.Cash-Investment.WorkingCapital(b)<cost+level.PriceMinor) continue;
+-            options.Add(null,"NewIndustry","ConstructionPurchase",item,q,0,plan.ProjectValue,cost,1,20,
+-                [new(ActionKind.BuyImport,ItemId:item,Quantity:q,MaximumPriceMinor:ask.UnitPriceMinor)],
+-                weight:b.Settings.ExpansionWeight);
+-            return true;
+-        }
+-        return false;
+-    }
+-

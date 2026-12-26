@@ -8,12 +8,13 @@ sys.path.insert(0,str(DOC.parents[2]/'scripts'))
 from research_activity import Activity
 from collect import measure,event_tables,write,read,sha,records,ONCE
 
-def report(root,out):
+def report(root,out,selected=()):
     out.mkdir(parents=True,exist_ok=True)
     data=defaultdict(list)
     cases=[]
     ONCE.add('LogisticsPurchase')
     for f in sorted(root.glob('?-*-*-*')):
+        if selected and f.name not in selected:continue
         cost=read(f/'cost.json')
         if cost.get('exit')!=0:
             cases.append(dict(case=f.name,failed=cost.get('exit','pending')))
@@ -26,7 +27,9 @@ def report(root,out):
         base={r['id']:r['basePriceMinor'] for r in scenario['items']}
         tables=defaultdict(list)
         meta=measure(f,base,tables)
-        meta.update(command=cost['command'],scenario=sha(path/'scenario.json'))
+        meta.update(command=cost['command'],scenario=sha(path/'scenario.json'),cost=cost)
+        assert all(w['city']['residents']==w['city']['privateJobs']+w['city']['unemployed']+
+            sum(w['city']['data']['jobs']) for w in read(path/'economy-diagnostics.json')['community'])
         row=tables['worlds'][0]
         diag=read(path/'economy-diagnostics.json')
         event_tables(f,base,tables,diag,row,public_buyers={p['id'] for p in scenario['participants']}
@@ -45,14 +48,19 @@ def report(root,out):
             delegated=sum('delegation' in e for e in world['enterprises']),
             busy=sum(r['personalTicks'] for r in tables['owners']),
             regional=sum(r['minor'] for r in tables['flows'] if r['reason']=='RegionalGrant')/100)
+        row['grantsExisting']=sum(r['minor'] for r in tables['flows'] if r['reason'] in ('InstitutionGrant','PublicGrant'))/100
+        row['recurringOut']=sum(-r['treasury'] for r in tables['flows'] if r['regular'] and r['treasury']<0)/100
+        row['recurringOwn']=round(row['recurring']+row['recurringOut']-row['grantsExisting']-row['regional'],2)
+        row['upgrade']=sum(r['upgraded'] for r in data['activity'] if r['world']==f.name)
+        row['modern']=sum(r['modernized'] for r in data['activity'] if r['world']==f.name)
         row['beforeRegion']=round(row['recurring']-row['regional'],2)
         print({k:row[k] for k in ('npc','internal','exports','coverage','local','load','noSpace','noInputs','output','afterInvestment','second','delegated','porterTrips','fleetTrips','recurring','idleStock')},flush=True)
         for k,v in tables.items():
             data[k].extend(v)
         cases.append(meta)
     for k in ('activity','worlds','actual','periods','turnover','flows','staff','service','owners','goods','consumption',
-              'items','owner_periods','expansion','speed','deals','wholesale','decisions','windows'):
+              'items','owner_periods','expansion','speed','deals','wholesale','decisions','windows','operations','inputs','roles','vehicles','development','production','kits'):
         if data[k]:write(out/(k+'.csv'),data[k])
     (out/'protocol.json').write_text(json.dumps(cases,indent=2,ensure_ascii=False)+'\n')
 
-if __name__=='__main__':report(*map(Path,sys.argv[1:]))
+if __name__=='__main__':report(Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3:])
