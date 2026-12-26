@@ -18,7 +18,26 @@ public sealed partial class SimulationEngine
     private void AdvanceRoadMove(ActorState actor,OwnedVehicle vehicle,PersonalJob job)
     {
         bool arrived=false;
-        try{arrived=ExecutingService(vehicle.Id) is not null?ServiceTrafficTravel(vehicle,job.Path[^1]):TrafficTravel(vehicle,job.Path[^1]);}catch(RuleViolation ex){var t=Traffic(vehicle.Id);_traffic[vehicle.Id]=t with{Reason=ex.ReasonCode};}
+        try
+        {
+            arrived=ExecutingService(vehicle.Id) is not null
+                ? ServiceTrafficTravel(vehicle,job.Path[^1]) : TrafficTravel(vehicle,job.Path[^1]);
+        }
+        catch (RuleViolation ex)
+        {
+            var t=Traffic(vehicle.Id);
+            // Между приёмом MoveTo и первым шагом могло исчезнуть право въезда.
+            // До первого построения нет WaitingSince, поэтому старый таймер не срабатывал.
+            if (NonBlockingTraffic && ex.ReasonCode=="NoSafeVehiclePath" &&
+                !HasRoadProgress(t) && !IsSteering(t) && ExecutingService(vehicle.Id) is null &&
+                !ControlCellAllowed(Body(vehicle),job.Path[^1]))
+            {
+                CancelTrafficRoute(vehicle.Id);
+                StopBlockedMovement(actor,job,ex.ReasonCode);
+                return;
+            }
+            _traffic[vehicle.Id]=t with{Reason=ex.ReasonCode};
+        }
         // The job is an intention; the persisted traffic trajectory is its actual physical progress.
         job.CompletionTick=checked(Tick+(UsesAcceleratedMovement?Math.Max(1,RoadRemainingTicks(Traffic(vehicle.Id),FindBody(vehicle.Id)!)):1));
         if (!arrived)
@@ -27,6 +46,7 @@ public sealed partial class SimulationEngine
             if (UsesFreeVehicleControl && traffic.WaitingSince > 0 && !HasRoadProgress(traffic) &&
                 !IsSteering(traffic) && ExecutingService(vehicle.Id) is null &&
                 traffic.Reason == "WaitingForSafePath" &&
+                (!NonBlockingTraffic || !_roadWorks.Values.Any(w=>w.Batch!=null) && _bypasses.Count==0) &&
                 Tick-traffic.WaitingSince >= RetryWindow(job.Path[^1],job.CompletionTick-Tick))
             {
                 CancelTrafficRoute(vehicle.Id);
@@ -152,8 +172,10 @@ public sealed partial class SimulationEngine
     private bool TrafficTravel(RoadBody vehicle,Cell target,int quanta=10,bool quotaAlreadyCounted=false,bool manual=false)
     {
         var t=Traffic(vehicle.Id);var at=VehicleCargo(vehicle).Position;
-        if(at==target&&!HasRoadProgress(t)){_traffic[vehicle.Id]=t with{Path=[],Index=0,Reason="Arrived",WaitingSince=0};return true;}
-        if(t.Path.IsDefaultOrEmpty||(t.Resume??t.Path[^1])!=target)
+        bool finishEdge = NonBlockingTraffic && HasRoadProgress(t) && t.Path[^1]!=target;
+        if(at==target&&!HasRoadProgress(t)&&(!NonBlockingTraffic||!IsSteering(t))){_traffic[vehicle.Id]=t with{Path=[],Index=0,Reason="Arrived",WaitingSince=0};return true;}
+        bool finishTurn = NonBlockingTraffic && IsSteering(t) && !t.Path.IsDefaultOrEmpty && t.Path[^1]!=target;
+        if(!finishTurn && !finishEdge && (t.Path.IsDefaultOrEmpty||(t.Resume??t.Path[^1])!=target))
         {
             if(HasRoadProgress(t))return false;
             t=t with{Path=[..VehiclePath(vehicle,target)],Index=0,Reason="Moving",Resume=null,YieldTo=0};_traffic[vehicle.Id]=t;
@@ -208,6 +230,12 @@ public sealed partial class SimulationEngine
                 {
                     if(timeLeft<MotionTimeScale/TravelQuantaPerTick)break;
                     AdvanceSteering(vehicle,dx,dz);
+                    if (finishTurn && !IsSteering(Traffic(vehicle.Id)))
+                    {
+                        CancelTrafficRoute(vehicle.Id);
+                        Emit("MovementRecovered",vehicle.Owner.Value,vehicle.Id,reason:"TurnTargetChanged");
+                        return false;
+                    }
                     if (manual || Traffic(vehicle.Id).Reason!="TurnSpaceOccupied")
                     {
                         vehicle=FindBody(vehicle.Id)!;
@@ -276,7 +304,7 @@ public sealed partial class SimulationEngine
             }
             if(progress>=800)
             {
-                // Both cells and the edge were exclusive until arrival at the next centre.
+                // Меняем положение только после полного физического прохождения ребра.
                 progress-=800;VehicleCargo(vehicle).Position=next;
                 if(_equipment.TryGetValue(vehicle.Id,out var equipment))equipment.Position=next;
                 Emit("TrafficCellEntered",vehicle.Owner.Value,vehicle.Id,quantity:speed,reason:at.X+","+at.Z+">"+next.X+","+next.Z);
@@ -287,6 +315,14 @@ public sealed partial class SimulationEngine
                     foreach(var transfer in _transfers.Values.Where(t=>t.Owner.Value==actor.Id).ToArray())CancelTransfer(transfer,"LeftTransferLocation");
                 }
                 t=t with{Index=t.Index+1,Progress=0,ProgressFraction=0,WaitingSince=0,StoppedSince=0,Reason="Moving"};
+                if (finishEdge)
+                {
+                    // Устарел хвост траектории. Доводим машину до центра, оставляем
+                    // груз и обязательства на месте. Следующий вызов заново ищет путь.
+                    _traffic[vehicle.Id]=t with { Path=[],Index=0,Reason="RouteTargetChanged" };
+                    Emit("MovementRecovered",vehicle.Owner.Value,vehicle.Id,reason:"RouteTargetChanged");
+                    return next==target;
+                }
                 // The remaining time is carried to the next individually checked edge.
                 if(t.Index==t.Path.Length-1)t=t with{Reason=t.Resume is null?"Arrived":"YieldingInBay",StoppedSince=Tick};
             }

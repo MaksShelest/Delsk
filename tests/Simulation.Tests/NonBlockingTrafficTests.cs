@@ -12,6 +12,55 @@ public class NonBlockingTrafficTests
         return new(new(world with { Economy=world.Economy! with { NonBlockingTraffic=true } }));
     }
 
+    private static ActorState Driver(GameSession s)
+    {
+        var actors=typeof(SimulationEngine).GetField("_actors",
+            System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!;
+        return ((Dictionary<long,ActorState>)actors.GetValue(s.Engine)!)[1];
+    }
+
+    [Fact]
+    public void LostDestinationBeforeFirstTravelCannotKeepDriverBusy()
+    {
+        var s=Session();
+        var car=I2LaneTrafficTests.Buy(s,1,"sputnik20",new(12,1));
+        I2Fixture.Step(s,new(ActionKind.MoveTo,Target:new(44,1)));
+        // Имитация недоступной цели после приёма команды, до построения траектории.
+        Driver(s).Job!.Path[^1]=new(-1,1);
+        s.Step();
+        Assert.Null(Driver(s).Job);
+        Assert.Equal(new Cell(12,1),Driver(s).Position);
+        Assert.Empty(I2Fixture.Traffic(s,car.Id).Path);
+        Assert.Contains(s.Engine.EventsSince(0),e=>e.Type=="MovementBlocked" && e.ReasonCode=="NoSafeVehiclePath");
+        I2Fixture.Move(s,new(16,1));
+        Assert.Equal(new Cell(16,1),Driver(s).Position);
+    }
+
+    [Fact]
+    public void NewGoalDuringPaidEdgeFinishesOnlyThatEdgeWithoutDroppingStock()
+    {
+        var s=Session();
+        var truck=FleetE1Tests.Buy(s,"vector200");
+        StorageC1Tests.Harvest(s,"gravel",1);
+        StorageC1Tests.Put(s,truck.CargoInventory,"gravel",1);
+        FleetE1Tests.Board(s,truck);
+        I2Fixture.Move(s,new(12,1));
+        I2Fixture.Step(s,new(ActionKind.MoveTo,Target:new(117,1)));
+        for(int i=0;i<20 && I2Fixture.Traffic(s,truck.Id).Progress==0;i++) s.Step();
+        var t=I2Fixture.Traffic(s,truck.Id);
+        Assert.True(t.Progress>0);
+        // Старый исполнитель продолжал возвращать false без продвижения.
+        Driver(s).Job!.Path[^1]=new(9,1);
+        s.Step();
+        Assert.Equal(t.Path[t.Index+1],Driver(s).Position);
+        Assert.Contains(s.Engine.EventsSince(0),e=>e.Type=="MovementRecovered");
+        var copy=CheckpointStore.Decode(CheckpointStore.Encode(s));
+        for(int i=0;i<80 && Driver(s).Job!=null;i++){s.Step();copy.Step();}
+        Assert.Equal(new Cell(9,1),Driver(s).Position);
+        Assert.Equal(1,FleetE1Tests.Stock(s,truck.CargoInventory,"gravel"));
+        Assert.Equal(copy.Engine.ComputeStateHash(),s.Engine.ComputeStateHash());
+    }
+
     [Fact]
     public void CrossingSameDestinationAndParkedTruckKeepTimeAndBills()
     {

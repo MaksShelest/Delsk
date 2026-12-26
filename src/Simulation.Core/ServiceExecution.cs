@@ -100,7 +100,7 @@ public sealed partial class SimulationEngine
         for(int q=0;q<TravelQuantaPerTick;q++)
         {
             if(UsesAcceleratedMovement)vehicle=_vehicles[vehicle.Id];
-            var t=Traffic(vehicle.Id);var continuing=HasRoadProgress(t)&&!t.Path.IsDefaultOrEmpty&&(t.Resume??t.Path[^1])!=target;
+            var t=Traffic(vehicle.Id);var continuing=!NonBlockingTraffic&&HasRoadProgress(t)&&!t.Path.IsDefaultOrEmpty&&(t.Resume??t.Path[^1])!=target;
             bool arrived=TrafficTravel(vehicle,continuing?t.Resume??t.Path[^1]:target,1);
             if(!continuing&&arrived)return true;
         }
