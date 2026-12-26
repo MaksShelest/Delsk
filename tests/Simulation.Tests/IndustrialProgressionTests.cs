@@ -80,6 +80,23 @@ public sealed class IndustrialProgressionTests
     }
 
     [Fact]
+    public void ConstructionIgnoresVehicleCargoOnTheSameCell()
+    {
+        var s=new GameSession(new(IntegratedSupplyTests.Prepared(Profile())));
+        var o=s.Engine.ObserveController(new(1),true);
+        var id=o.Fleet!.Vehicles.First().Vehicle.CargoInventory;
+        var truck=o.Inventories.Single(i=>i.Id==id);
+        var ground=truck with {Id=new(12345678)};
+        var unknown=ground with {Id=new(12345679)};
+        ControllerInventory? Resolve(params ControllerInventory[] stores) =>
+            AlgorithmicController.BuildSiteInventory(o with {Inventories=[..stores]},ground.Position);
+        Assert.Equal(ground,Resolve(truck,ground));
+        Assert.Equal(ground,Resolve(ground,truck));
+        Assert.Null(Resolve(truck));
+        Assert.Null(Resolve(ground,unknown));
+    }
+
+    [Fact]
     public void SurplusReviewIsOptionalAndSurvivesControllerRestore()
     {
         var s=new GameSession(new(Start(level:1,economy:Profile())));

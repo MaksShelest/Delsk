@@ -132,8 +132,7 @@ internal static class LivingStrategy
         var site=o.Plots.FirstOrDefault(p=>p.OwnerId==o.Participant.Id && p.BuildingId==null &&
             p.ExpansionFor==null && development.BuildAnchors.Contains(p.Position));
         if (site==null) return false;
-        var ground=o.Inventories.FirstOrDefault(i=>i.Position==site.Position && i.Id!=b.Bag.Id &&
-            !o.OwnLogistics.Any(l=>l.CargoInventory==i.Id));
+        var ground=AlgorithmicController.BuildSiteInventory(o,site.Position);
         if (ground==null) return false;
         var level=o.BuildingTypes.Single(t=>t.Id==plan.Sector).Levels[0];
         foreach (var m in level.Materials)
