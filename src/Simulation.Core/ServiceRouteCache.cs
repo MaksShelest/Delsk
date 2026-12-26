@@ -60,10 +60,14 @@ public sealed partial class SimulationEngine
                 if (other.Id != id && StationaryExtractor(other)) Check(VehicleCargo(other).Position);
         }
         if (_previewRoutes.TryGetValue(id, out var saved) && saved.Matches(this, car, denied)) return saved;
-        if (_previewRoutes.Count >= 8)
+        // При обходе девяти и более машин общий сброс на восьмой машине
+        // вынуждал заново искать даже неизменные пути на каждом тике.
+        // Ограничиваем память, вытесняя одну запись, а не весь автопарк.
+        if (_previewRoutes.Count >= 64 && !_previewRoutes.ContainsKey(id))
         {
-            _previewRoutes.Clear();
-            _checkedRoutes.Clear();
+            long smallestId = _previewRoutes.Keys.Min();
+            _previewRoutes.Remove(smallestId);
+            _checkedRoutes.Remove(smallestId);
         }
         return _previewRoutes[id] = new(car, _map.WallIdentity, _roads.ToDictionary(p => p.Key, p => p.Value.Level), denied);
     }

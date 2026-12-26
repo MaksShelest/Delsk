@@ -279,8 +279,11 @@ public sealed partial class SimulationEngine
                 {
                     var home=_economy.Inventories[line.Source].Position;
                     var dest=_economy.Inventories[e.Input].Position;
+                    // Три плеча сравниваются в одном расчёте без изменения прав и дорог.
+                    var routes=UsesAcceleratedMovement && Roads!=null && line.VehicleId!=0
+                        ? ValidatedRoutes(line.VehicleId) : null;
                     long Leg(Cell a, Cell b) => FreightTravelTicks(line,line.VehicleId==0 ?
-                        _map.FindPath(a,b):ServicePath(a,b,line.VehicleId));
+                        _map.FindPath(a,b):ServicePath(a,b,line.VehicleId,verified:routes),routes);
                     long duration=Leg(home,from)+Leg(from,dest)+Leg(dest,home)+
                         2*(1+(n*_items[item].UnitVolume-1)/MinimumFreightHandling(line));
                     long fare=CrewBudget(checked(line.CrewCapacity*(line.Group.PendingWage??line.Group.Wage)*duration));
