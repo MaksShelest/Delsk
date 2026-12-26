@@ -15,7 +15,17 @@ STATUS = dict(declined='Отказ', excluded='Вариант исключён',
 ITEMS = dict(furniture='мебель', electronics='электроника', bread='хлеб', cheese='сыр', grain='зерно',
              curd='творог', milk='молоко', pastry='выпечка', cream='сливки', spare='запчасти', glass='стекло',
              window='окна', box='коробки', plank='доски', wood='древесина', steel='сталь', copper='медь',
-             cement='цемент', stone='камень', flour='мука', sand='песок', iron='железо')
+             cement='цемент', stone='камень', flour='мука', sand='песок', iron='железо',
+             gravel='щебень', lubricant='смазка', sugar='сахар', concrete='бетон', oil='нефть', limestone='известняк',
+             coke='кокс', soda='сода', bitumen='битум', asphalt='асфальт', iron_ore='железная руда', plastic='пластик',
+             aluminum='алюминий', wire='проволока', beam='балка', bauxite='бокситы', steel_sheet='стальной лист',
+             beet='свёкла', coal='уголь', copper_ore='медная руда', motor='двигатель', chip='микросхема',
+             board='плата', controller='контроллер', drive='привод', prochip='процессор', quartz='кварц',
+             food='пищевая промышленность', materials='стройматериалы', woodworking='деревообработка',
+             dairy='молочная промышленность', chemical='химическая промышленность', metallurgy='металлургия',
+             electronics_industry='электронная промышленность', sputnik20='Спутник 20',
+             extractor_mine_1='горная техника', extractor_forest_1='лесозаготовительная техника',
+             extractor_dairy_1='оборудование фермы', extractor_field_1='полевая техника')
 ACTIONS = dict(Trial='пробная продажа', SelectRecipe='выбор рецепта', OpenShelf='открытие полки',
                StockShelf='пополнение полки', Withdraw='освобождение полки', Reprice='изменение цены',
                Product='смена ассортимента', Expand='расширение производства', ExpandEnterprise='расширение предприятия',
@@ -34,7 +44,19 @@ ACTIONS = dict(Trial='пробная продажа', SelectRecipe='выбор �
                Automate='автоматизация', Delegate='делегирование', Command='команда', PrepareGrowth='подготовка к развитию',
                HaulOutput='вывоз продукции', CombinedTrip='совмещённый рейс', WholesalePickup='самовывоз по договору',
                AcceptProvincialSupport='стартовая поддержка', BuildProduction='строительство производства',
-               MovementBlocked='путь прерван', MovementRecovered='путь пересмотрен', RouteReview='пересмотр маршрута')
+               MovementBlocked='путь прерван', MovementRecovered='путь пересмотрен', RouteReview='пересмотр маршрута',
+               Diversify='открытие нового направления', CancelNeed='отмена заявки', YieldAccess='освобождение подъезда',
+               Vertical='развитие производственной цепочки', Modernize='модернизация', RouteConfigured='настройка маршрута',
+               DispatchDistribution='рейс для сбыта', StowCargo='перенос груза на склад', SealLot='упаковка партии',
+               FulfilNeed='выполнение заявки', RouteTurnedBack='возврат с маршрута', AcquireSite='покупка участка добычи',
+               InstitutionPrice='цена для учреждения', Deploy='развёртывание техники', CollectProvincialSupply='получение поставки',
+               CollectHandcart='получение тележки', DispatchPaid='рейс за оплаченным товаром', LogisticsPurchased='приобретение транспорта',
+               BuyHandcart='покупка тележки', ShopPickup='самовывоз из лавки', Relocate='смена позиции',
+               ModernizeWorkshop='модернизация цеха', WorkshopModernizationStarted='начата модернизация цеха',
+               WorkshopModernizationCompleted='завершена модернизация цеха', DispatchPurchase='рейс за покупкой',
+               FinishPurchase='завершение закупки', UpgradeShop='расширение лавки', ShelfTarget='цель пополнения полки',
+               AssignWorkers='назначение работников', AdjustWage='изменение оплаты труда', FinishDistribution='завершение рейса',
+               RouteCancelled='маршрут отменён', SupplyKit='снабжение заказа', HireDriver='наём водителя')
 REASONS = dict(NoDemand='Контроллер не нашёл подтверждённого спроса', NoSlot='Нет свободной ассортиментной полки',
                NoNewEvidence='Нет новых данных для повторной пробы', InputOrCapacity='Не получена оценка рецепта',
                LowMargin='Оценка доходности не прошла порог', NoRoom='Не хватает свободного места',
@@ -50,7 +72,26 @@ REASONS = dict(NoDemand='Контроллер не нашёл подтвержд
                Chosen='Цель и товар совпали с выбором', Focus='Выбрано направление, исполнение ещё не подтверждено',
                BatchInProgress='Партия в работе', NoDestinationSpace='Нет места у получателя', FundedStart='Профинансирован старт',
                CapitalDemand='Есть предложение столицы', Rotate='Смена товара на полке', Open='Полка открыта',
-               Closed='Полка закрыта', Reassess='Повторная оценка', BlockedPlan='План заблокирован')
+               Closed='Полка закрыта', Reassess='Повторная оценка', BlockedPlan='План заблокирован',
+               DeliveryCost='Расчётная отдача не покрывает затраты на доставку', Covered='Потребность уже покрыта',
+               FleetService='Обслуживание транспорта', DeliveredCost='Не проходит оценка стоимости с доставкой',
+               Fulfilled='Заявка исполнена', FundedDemand='Есть обеспеченный деньгами спрос', TrialMaterial='Сырьё для пробной партии',
+               MissingInput='Не хватает компонента', Terminal='Торговый терминал', ExpansionMaterials='Материалы для расширения',
+               DeliveredReturn='Оценена отдача с учётом снабжения', CoreSupply='Не выполнено условие устойчивой работы основного производства',
+               BetterImport='По оценке выгоднее импорт', Trial='Проверка сбыта', OpenStock='Есть свободный запас',
+               PublicNeed='Опубликована потребность', FundedTrial='Обеспечение пробной партии', RevisedSupply='Пересмотр снабжения',
+               Buffer='Пополнение страхового запаса', Working='Работа продолжается', OwnSales='Учтены собственные продажи',
+               RecipeChanged='Изменился рецепт', Unclaimed='Оплаченный груз ещё не забран', ConsumptionRate='Учтён темп расхода',
+               Deadline='Ограничение по сроку', FreeCarrier='Доступен транспорт', Funded='Есть финансирование',
+               UserPaused='Цех приостановлен по команде', VoluntaryBoxes='Добровольная упаковка',
+               PlantService='Обслуживание производства', Expand='Расширение', FinishBatch='Завершение партии',
+               AwaitingBuyer='Ожидание покупателя', ConstructionPurchase='Покупка для строительства',
+               Backhaul='Закупка на обратном пути', Shelf='Сбыт через полку', Unloading='Место разгрузки',
+               PaidTurnover='Учтены оплаченные продажи', PaidInput='Сырьё уже оплачено', ShortCrew='Недостаточно сотрудников')
+SIGNALS = dict(Active='действующая заявка', Funded='обеспеченный спрос', PaidImport='оплаченный импорт',
+               LocalSales='местные продажи', Unserved='нехватка предложения', OwnSales='собственные продажи',
+               SavingsNotice='объявление о крупной покупке', Input='потребность в сырье', Import='импорт')
+SIGNALS['None']='нет сигнала в этой оценке'
 MONEY = dict(priceMinor='Цена', referenceImportMinor='Импорт по справочнику', exportMinor='Альтернатива экспорта',
              productionMinor='Оценка затрат производства', opportunityMinor='Альтернативные затраты',
              taxMinor='Налог', deliveryMinor='Доставка', capitalMinor='Необходимый капитал',
@@ -77,11 +118,13 @@ def describe(row):
         body += f" · {d['units']} шт."
     if 'priceMinor' in d:
         body += ' · '+coins(d['priceMinor'])+' мон. за шт.'
-    parts = [body+'.']
+    parts = [body[0].upper()+body[1:]+'.' if body else title+'.']
     if reason in REASONS:
         parts.append(REASONS[reason]+'.')
     elif reason and category not in ('result','production'):
         parts.append('Код причины '+reason+'.')
+    if category=='market' and 'demand' in d and action in ('Trial','StockShelf','StockAhead'):
+        parts.append(f"Оценка доступного объёма — {d['demand']} шт.")
     if category == 'downtime':
         parts.append(f"Без продвижения {last-first+1} тиков.")
     elif row['repeats'] > 1:
@@ -93,7 +136,8 @@ def describe(row):
                          plant='Предприятие', workshop='Цех', recipe='Рецепт', signal='Сигнал',
                          actual='Доступно', required='Необходимо', level='Уровень').items():
         if k in d:
-            calc.append(f'{label} · {d[k]}')
+            value = SIGNALS.get(d[k],d[k]) if k=='signal' else d[k]
+            calc.append(f'{label} · {value}')
     if 'estimateMinor' in d and d.get('duration'):
         calc.append('Оценка за минуту · '+coins(round(d['estimateMinor']*60/d['duration']))+' мон.')
     if category == 'market':

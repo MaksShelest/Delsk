@@ -163,7 +163,11 @@ public sealed class EnterpriseFlowTests
         var active=View();
         var blocked=active with { Participant=active.Participant with { Position=b.Lines[0].Input.Position },
             Retail=active.Retail! with {Routes=[active.Retail!.Routes.Single() with {Stop=1,Started=1,Paused=false}]} };
-        var waiting=new Business(blocked,Settings,new());
+        var shared=new Business(blocked with {Map=blocked.Map with {NonBlockingTraffic=true}},Settings,new());
+        var stay=new Options(shared,null);
+        Operations.YieldAccess(shared,stay);
+        Assert.Empty(stay.Candidates);
+        var waiting=new Business(blocked with {Map=blocked.Map with {NonBlockingTraffic=false}},Settings,new());
         var clear=new Options(waiting,null);
         Operations.YieldAccess(waiting,clear);
         var move=Assert.Single(clear.Select(waiting.Tick+5).Item1.Steps);

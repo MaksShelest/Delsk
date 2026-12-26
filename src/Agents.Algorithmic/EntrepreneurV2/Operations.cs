@@ -157,7 +157,7 @@ internal static class Operations
     {
         var o=b.O;
         var here=o.Participant.Position;
-        if (o.Fleet==null || o.Fleet.Vehicles.Any(v=>v.Vehicle.Driver==b.Actor)) return;
+        if (o.Map.NonBlockingTraffic || o.Fleet==null || o.Fleet.Vehicles.Any(v=>v.Vehicle.Driver==b.Actor)) return;
         bool terminal=here==o.ProductionContent?.Terminal;
         bool berth=o.Retail?.Routes.Any(r=>!r.Paused && r.Started>0 &&
             r.Plan.Stops[r.Stop].Actions.Any(a=>a.Inventory!=0 &&

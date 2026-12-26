@@ -30,6 +30,16 @@ class DiaryTests(unittest.TestCase):
             raise ValueError()
         return path
 
+    def test_market_volume_is_the_observed_estimate_and_unknown_stays_absent(self):
+        r=self.sample
+        r['data'].update(reason='DeliveryCost',item='gravel',signal='None')
+        self.assertNotIn('доступного объёма',describe(r)['text'])
+        r['data']['demand']=0
+        self.assertIn('объёма — 0 шт.',describe(r)['text'])
+        self.assertIn('доставку',describe(r)['text'])
+        self.assertIn('нет сигнала в этой оценке',str(describe(r)['calculations']))
+        self.assertTrue(matches(r,{'item':'щебень'}))
+
     def test_partial_calculation_and_distinct_failure(self):
         r=self.sample
         text=describe(r)
