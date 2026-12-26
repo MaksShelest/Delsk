@@ -54,6 +54,7 @@ class PartitionsTests(unittest.TestCase):
         self.assertEqual({c for p in i4 for c in p.include},set(I4))
         supply=set(selected_partitions('supply'))
         self.assertEqual({c for p in supply for c in p.include},set(SUPPLY))
+        self.assertTrue({'Simulation.Tests.LivingEconomyTests','Simulation.Tests.LivingScenarios'} <= set(SUPPLY))
         self.assertFalse(supply&(old|new|h2|h3|i1|i2|i3|i4))
         self.assertFalse(old&new);self.assertEqual(old|new|h2|h3|i1|i2|i3|i4|supply,set(PARTITIONS))
         self.assertTrue(new)

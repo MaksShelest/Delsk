@@ -9,6 +9,7 @@ public partial class DelegationPanel : VBoxContainer
     private readonly string _language;
     private readonly OptionButton _stock=new(), _crew=new(), _supplier=new(), _priority=new();
     private readonly SpinBox _budget=Amount(), _reserve=Amount(), _ceiling=Amount(), _keep=Amount(), _wage=Amount();
+    private readonly Label _finances=GameUi.Text();
     private readonly Label _report=GameUi.Text(), _status=GameUi.Hint(""), _jobs=GameUi.Text();
     private readonly CheckButton _shop=new(), _buy=new(), _capital=new(), _parts=new(),
         _inputs=new(), _fleet=new(), _own=new(), _contracts=new();
@@ -51,6 +52,7 @@ public partial class DelegationPanel : VBoxContainer
         }
         AddChild(_report);
         AddChild(_status);
+        AddChild(new UiDisclosure(L("Финансы и загрузка","Finances and utilization"),_finances));
         var terms=TabletDesign.Flow();AddChild(terms);
         _ceiling.MinValue=.01;_keep.Step=1;
         Field(terms,L("Закупки / 1000 тиков","Purchases / 1000 ticks"),_budget);
@@ -133,6 +135,26 @@ public partial class DelegationPanel : VBoxContainer
                 "Waiting"=>L("План действует","Plan active"),
                 _=>GameUi.Reason(_language,work.Reason)})+
             L(" · закупки "," · purchases ")+Money(work.Period==view.Tick/1000?work.SpentMinor:0)+" / "+Money(work.Policy.BudgetMinor);
+        // При общей полке выручка относится ко всему хозяйству. Затраты цехов
+        // доступны отдельно за период наблюдения, включая незаконченные партии.
+        var cash=view.PersonalAccount;
+        var flow=view.Performance.FirstOrDefault(p=>p.Enterprise==plant.Id.Value);
+        var summary=new List<string>{
+            L("Всё хозяйство с начала игры · продажи ","Business since start · sales ")+Money(view.GoodsSalesMinor),
+            L("Доступные деньги · ","Available cash · ")+Money(view.AvailableCashMinor)
+        };
+        if (cash!=null)
+            summary.Add(L("Все поступления / списания / итог · ","All credits / debits / net · ")+
+                Money(cash.IncomeMinor)+" / "+Money(cash.ExpensesMinor)+" / "+Money(cash.IncomeMinor-cash.ExpensesMinor));
+        if (flow is { LineTicks: >0 })
+        {
+            summary.Add(L("Это предприятие с тика ","This plant since tick ")+flow.Start+
+                L(" · выпуск "," · output ")+flow.Output+L(" · загрузка "," · utilization ")+$"{100m*flow.Advanced/flow.LineTicks:0.#}%");
+            summary.Add(L("Оплата цехов / энергия · ","Production payroll / energy · ")+
+                Money(flow.LaborMinor)+" / "+Money(flow.EnergyMinor));
+            summary.Add(L("Ограничение · ","Constraint · ")+GameUi.Reason(_language,flow.Constraint));
+        }
+        _finances.Text=string.Join("\n",summary);
         _jobs.Text=string.Join("\n",lines.Select(l=>
         {
             var g=view.Employment.Single(g=>g.Id==l.GroupId);

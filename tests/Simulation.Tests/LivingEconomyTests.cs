@@ -33,6 +33,32 @@ public sealed class LivingEconomyTests
     }
 
     [Fact]
+    public void LocalSupplyRecoversAfterShortageWithoutAnotherOwnerCommand()
+    {
+        var s=new GameSession(new(City()));
+        var plant=Line(s).Id;
+        var order=Plan() with {Capital=false,Stock=StockMode.Minimal};
+        Do(s,new(ActionKind.SetSupplyPolicy,Enterprise:plant,Mandate:order));
+        Do(s,new(ActionKind.SetProductionEnabled,Enterprise:plant,Enabled:true));
+        s.AdvanceTo(40);
+        Assert.Equal("NoCarrier",Line(s).Delegation!.Reason);
+        Do(s,new(ActionKind.BuyLogistics,Enterprise:plant));
+        long setup=s.Engine.Tick;
+        s.AdvanceTo(120);
+        Assert.Equal(0,Line(s).CompletedBatches);
+        Assert.Equal(0,Line(s).Delegation!.SpentMinor);
+        Produce(s,2,"grain",8,"mill_flour");
+        Do(s,new(ActionKind.OfferWholesale,Building:new(102),ItemId:"flour",UnitPriceMinor:200,
+            Quantity:8,Wholesale:new(0,1,1000)),2);
+        Until(s,()=>Line(s).CompletedBatches>0);
+        Assert.DoesNotContain(s.CommandTape,c=>c.SubmittedAtTick>=setup && c.AuthenticatedActor.Value==1);
+        Assert.True(s.Engine.Inspect().Logistics.Single().CompletedTrips>0);
+        Assert.Equal(Line(s).Delegation!.SpentMinor,s.Engine.Ledger()
+            .Where(p=>p.Reason=="WholesalePayment").Sum(p=>p.AmountMinor));
+        Replay(s);
+    }
+
+    [Fact]
     public void PausedPairFinishesPaidCargoAndRetainsBudget()
     {
         var s=new GameSession(new(City()));
