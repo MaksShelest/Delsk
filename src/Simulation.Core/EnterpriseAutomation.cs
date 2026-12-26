@@ -52,8 +52,8 @@ public sealed partial class SimulationEngine
         foreach (var line in _logistics.Values.Where(l=>l.Enterprise==id))
         {
             ClearDelegated(line);
-            if (!policy.Paused && !line.Queue.Any(j=>!j.Delegated) && !_runs.ContainsKey(line.VehicleId) &&
-                (line.VehicleId==0 || policy.Fleet)) line.InboundEnabled=line.Enabled=true;
+            if (!line.Queue.Any(j=>!j.Delegated) && !_runs.ContainsKey(line.VehicleId))
+                line.InboundEnabled=line.Enabled=!policy.Paused && (line.VehicleId==0 || policy.Fleet);
         }
         Emit("EnterprisePolicySet",actor.Id,id,reason:e.Delegation.Reason,command:command.CommandId);
     }
@@ -213,11 +213,28 @@ public sealed partial class SimulationEngine
         var ask=Content!.Imports.FirstOrDefault(i=>i.ItemId==item);
         long price=ask==null ? long.MaxValue : ImportPrice(ask,Tick);
         long ceiling=Math.Min(policy.CeilingMinor,ask==null ? policy.CeilingMinor : price*Living!.BufferPercent/100);
+        decimal Delivered(long unit,long available,Cell from) => unit+
+            2m*Manhattan(from,e.Definition.Position)*Logistics.WageMinor/Math.Max(1,Math.Min(available,quantity));
         var best=policy.Local ? _shelves.Values.Where(s=>s.Open && s.Item==item && s.Price<=ceiling)
             .Select(s=>ListingFor(s,owner.Id)).Where(x=>x.CanOrder>0 && (policy.Supplier==0 || x.Seller==policy.Supplier))
-            .OrderBy(x=>x.Shelf.Price*Math.Min(quantity,x.CanOrder)+2*Manhattan(x.Position,e.Definition.Position)*Logistics.WageMinor)
+            .OrderBy(x=>Delivered(x.Shelf.Price,x.CanOrder,x.Position))
             .ThenBy(x=>x.Shelf.Shop).FirstOrDefault() : null;
-        if (best!=null && (!policy.Capital || best.Shelf.Price<=price || _imports[item].Remaining==0))
+        decimal imported=policy.Capital && ask!=null && price<=ceiling && _imports[item].Remaining>0 ?
+            Delivered(price,_imports[item].Remaining,ImportTerminal) : decimal.MaxValue;
+        decimal local=best==null ? decimal.MaxValue : Delivered(best.Shelf.Price,best.CanOrder,best.Position);
+        if (policy.Contracts && policy.Local)
+        {
+            var deal=_wholesale.Values.Where(w=>w.Item==item && w.Seller!=owner.Id &&
+                    (w.Buyer==owner.Id || w.Buyer==0) && w.Price<=ceiling &&
+                    (policy.Supplier==0 || policy.Supplier==w.Seller))
+                .Select(w=>(Order:w,Qty:Math.Min(AvailableLot(w),Math.Min(quantity,funds/w.Price))))
+                .Where(x=>x.Qty>0 && x.Qty>=Math.Min(x.Order.Minimum,x.Order.Remaining) &&
+                    Delivered(x.Order.Price,x.Qty,x.Order.Position)<=Math.Min(local,imported))
+                .OrderBy(x=>Delivered(x.Order.Price,x.Qty,x.Order.Position)).ThenBy(x=>x.Order.Id).FirstOrDefault();
+            if (deal.Order is {} order)
+                return (PayAndHold(order,owner.Id,deal.Qty,work.Command),deal.Qty*order.Price);
+        }
+        if (best!=null && local<=imported)
         {
             long q=Math.Min(Math.Min(quantity,best.CanOrder),funds/best.Shelf.Price);
             if (q<=0) throw new RuleViolation("NoMoney");

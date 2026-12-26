@@ -8,6 +8,22 @@ internal static class LivingStrategy
     {
         if (!b.Settings.LogisticsEnabled || b.O.Retail is not {} market) return;
         var plan=b.Plan!;
+        foreach (var l in b.Lines.DistinctBy(x=>(x.Id,x.Product)))
+        {
+            if (b.Preparing(l) || market.Wholesale.Any(w=>w.Order.Seller==b.Actor && w.Order.Item==l.Product &&
+                (w.Order.Status is "Active" or "Offered" || b.Tick-w.Order.Start<rules.StrategyTicks))) continue;
+            long stock=Business.Free(l.Output,l.Product);
+            long free=LocalTrade.Surplus(b,l.Output,l.Product,stock);
+            long batch=l.Recipe.OutputQuantity;
+            if (free<2*batch || !l.Full && b.Outlook(l.Product).Business==0) continue;
+            long floor=Economics.Ask(b,LocalTrade.Cost(b,l),1);
+            long price=Math.Max(b.Orders(l.Product).FirstOrDefault()?.UnitPriceMinor??0,b.Base(l.Product)*95/100);
+            if (price<=floor) continue;
+            options.Add(l,"OfferWholesale","OpenStock",l.Product,free,stock,(price-floor)*free,0,1,1,
+                [new(ActionKind.OfferWholesale,Building:new(l.Id),ItemId:l.Product,Quantity:free,UnitPriceMinor:price,
+                    Wholesale:new(0,Math.Max(1,batch/2),Math.Min(3*rules.StrategyTicks,market.Supply!.MaxTerm),stock-free))],
+                key:$"public:{l.Id}:{l.Product}");
+        }
         foreach (var l in b.Lines.DistinctBy(x=>x.Id))
         {
             if (l.Plant.Delegation!=null || b.Preparing(l) || l.Margin<=0 || l.Workshop.CompletedBatches==0) continue;
@@ -72,9 +88,13 @@ internal static class LivingStrategy
                         Economics.TransportPay(b,b.O.LogisticsRules.WageMinor,1,haul),haul);
                     long batches=Math.Min((horizon-level.ConstructionTicks)/quote.Duration,
                         demand*horizon/(1000*recipe.OutputQuantity));
+                    // Дополнительное направление делит время владельца с работающим. Для
+                    // самовывоза ограничиваем выпуск пропускной способностью одного работника.
+                    long deliverable=(horizon-level.ConstructionTicks)/Math.Max(1,haul);
+                    batches=Math.Min(batches,deliverable);
                     long gain=quote.Margin*batches-fixedCost;
                     string reason=demand==0 ? "NoDemand" : gain<=0 ? "Return" :
-                        funds<fixedCost+3*quote.Cost ? "WorkingCapital" : b.O.Unemployed<recipe.MinimumStaff ? "Staff" :
+                        funds<fixedCost+6*quote.Cost+Investment.WorkingCapital(b) ? "WorkingCapital" : b.O.Unemployed<recipe.MinimumStaff ? "Staff" :
                         !recipe.Ingredients.All(i=>Flow.CanObtain(b,i.ItemId)) ? "Inputs" : "";
                     options.Assess(b.Lines[0],"NewIndustry",item,reason,type.Id,demand,batches*recipe.OutputQuantity,
                         unit,production:quote.Cost,duration:quote.Duration,profit:gain,capital:fixedCost,delivery:quote.Transport);

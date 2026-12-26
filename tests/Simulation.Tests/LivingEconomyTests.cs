@@ -59,6 +59,58 @@ public sealed class LivingEconomyTests
         Replay(s);
     }
 
+    [Fact]
+    public void PublicLotIsPaidOnceKeepsReserveAndExpires()
+    {
+        var s=new GameSession(new(City()));
+        Produce(s,2,"grain",6,"mill_flour");
+        long count=Count(s,Line(s,2).OutputId,"flour");
+        Do(s,new(ActionKind.OfferWholesale,Building:new(102),ItemId:"flour",UnitPriceMinor:200,Quantity:count,
+            Wholesale:new(0,2,60,count-2)),2);
+        var w=s.Engine.RetailOf(new(1))!.Wholesale.Single();
+        Assert.Equal(2,w.Available);
+        var buy=new GameAction(ActionKind.CollectWholesale,ContractId:w.Order.Id,Quantity:2,Enabled:true);
+        Do(s,buy,2,false);
+        Do(s,buy);
+        Do(s,buy,3,false);
+        Assert.Empty(s.Engine.RetailOf(new(3))!.Wholesale.Single().Order.History);
+        Assert.Equal(400,s.Engine.Ledger().Single(p=>p.Reason=="WholesalePayment").AmountMinor);
+        Assert.Equal(count-2,Count(s,Line(s,2).OutputId,"flour"));
+        var paid=s.Engine.RetailOf(new(1))!.Waiting.Single();
+        Assert.Equal(w.Order.Position,paid.Position);
+        Replay(s);
+        s.AdvanceTo(w.Order.End);
+        Do(s,buy,3,false);
+        Assert.Equal("Expired",s.Engine.RetailOf(new(2))!.Wholesale.Single().Order.Status);
+        StartLine(s,new(101),Plan(0) with {Capital=false});
+        Until(s,()=>s.Engine.RetailOf(new(1))!.Waiting.Length==0);
+        Until(s,()=>Line(s).CompletedBatches>0);
+        Replay(s);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RecurringWholesaleSelfCollectionAndFiring(bool open)
+    {
+        var s=new GameSession(new(City()));
+        Produce(s,2,"grain",8,"mill_flour");
+        Do(s,new(ActionKind.OfferWholesale,Building:new(102),ItemId:"flour",UnitPriceMinor:200,Quantity:8,
+            Wholesale:new(open?0:1,1,1000)),2);
+        var w=s.Engine.RetailOf(new(1))!.Wholesale.Single();
+        if (!open) Do(s,new(ActionKind.AcceptWholesale,ContractId:w.Order.Id));
+        StartLine(s,new(101),Plan() with {Capital=false,Stock=StockMode.Minimal});
+        Until(s,()=>s.Engine.Ledger().Count(p=>p.Reason=="WholesalePayment")>=2,950);
+        var line=s.Engine.Inspect().Logistics.Single();
+        Do(s,new(ActionKind.SetWage,Group:line.GroupId,WageMinor:0));
+        Until(s,()=>s.Engine.Inspect().Logistics.Single().Trip==null);
+        long finished=s.Engine.Tick;
+        s.AdvanceTo(finished+100);
+        Assert.DoesNotContain(s.Engine.Ledger(),p=>p.Tick>finished && p.Reason=="LogisticsWages");
+        Assert.Equal("NoCarrier",Line(s).Delegation!.Reason);
+        Replay(s);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

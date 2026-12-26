@@ -23,6 +23,7 @@ ARMS = {
     'R': dict(sharedMarket=True, regionalMinor=175),
     'T': dict(sharedMarket=True, components=True),
     'H': dict(sharedMarket=True, regionalMinor=175, components=True),
+    'I': dict(sharedMarket=True, regionalMinor=175, components=True),
     'P': {},
 }
 

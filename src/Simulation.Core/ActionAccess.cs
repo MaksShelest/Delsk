@@ -45,7 +45,7 @@ public sealed partial class SimulationEngine
         var reach = ActionPolicy.Reach(action.Kind);
         if (!_actors.TryGetValue(participant.Value, out var actor)) return new(reach, [], "NotAvailable");
         if (!TradeRules.Available(EconomyRules.FreeTrade, LiveMarket, action.Kind)) return new(reach, [], "NotAvailable");
-        if (EconomyRules.FreeTrade && (Living!=null && action.Kind==ActionKind.BuyLogistics || action.Kind is ActionKind.BuyVehicle or ActionKind.BuyImport or ActionKind.BuyHandcart
+        if (EconomyRules.FreeTrade && (Living!=null && (action.Kind==ActionKind.BuyLogistics || action.Kind==ActionKind.CollectWholesale && action.Enabled) || action.Kind is ActionKind.BuyVehicle or ActionKind.BuyImport or ActionKind.BuyHandcart
             or ActionKind.BuyPlot or ActionKind.ReservePlot or ActionKind.BuyResource or ActionKind.LeaseResource or ActionKind.AssignVehicle ||
             Automated&&action.Kind==ActionKind.SetWage&&_logistics.TryGetValue(action.Group.Value,out var ownLine)&&
                 ownLine.Owner==actor.Id&&(ownLine.VehicleId>0||Living!=null) ||
@@ -102,7 +102,7 @@ public sealed partial class SimulationEngine
             ActionKind.Harvest or ActionKind.StartHarvesting => action.Equipment.Value != 0
                 ? (_equipment.TryGetValue(action.Equipment.Value, out var equipment) && equipment.Owner == actor.Id ? [equipment.Position] : null)
                 : _config.ResourceNodes.Where(n => n.ItemId == action.ItemId).Select(n => n.Position).ToArray(),
-            ActionKind.CollectWholesale => _wholesale.TryGetValue(action.ContractId,out var w) && w.Buyer==actor.Id &&
+            ActionKind.CollectWholesale => _wholesale.TryGetValue(action.ContractId,out var w) && (w.Buyer==actor.Id || w.Buyer==0 && actor.Id!=w.Seller) &&
                 w.Status=="Active" && Tick<w.End ? [w.Position] : null,
             ActionKind.Transfer => TransferLocations(actor, action),
             ActionKind.TakeOverflow=>_economy.Inventories.TryGetValue(action.Source.Value,out var overflow)&&overflow.Owner==actor.Id&&overflow.Overflow.ContainsKey(action.OfferId)?[overflow.Position]:null,

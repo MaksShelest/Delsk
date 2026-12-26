@@ -107,7 +107,7 @@ public sealed partial class SimulationEngine
         {
             var inv = _economy.Inventories[c.Inventory];
             var shop = _buildings[c.Shop];
-            if (shop.Type.Kind != BuildingKind.Shop || inv.Owner != c.Buyer || inv.Position != shop.Position ||
+            if (shop.Type.Kind != BuildingKind.Shop && !(Living!=null && shop.Type.Kind==BuildingKind.Production) || inv.Owner != c.Buyer || inv.Position != shop.Position ||
                 inv.Occupied(_items) > TradeRules.Pickup(shop.Level) / 2 || shop.Owner == c.Buyer ||
                 _counters.Values.Any(other => other.Buyer == c.Buyer && other.Shop == c.Shop))
                 throw new CheckpointException("InvalidCounter");

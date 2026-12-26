@@ -64,7 +64,8 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         if (examples==null) return;
         foreach (var e in examples)
         {
-            bool selected=chosen.Goal==e.CandidateAction && chosen.Details.Item==e.Item;
+            bool selected=chosen.Goal==e.CandidateAction && (chosen.Details.Item==e.Item ||
+                b.Living!=null && chosen.Goal=="NewIndustry" && chosen.Details.Item==e.SourceOfDemand);
             string why=e.RejectionReason!="" ? e.RejectionReason : selected ? "Chosen" : "OtherPriority";
             b.Memory.OpportunityObserver?.Invoke(e with {SelectedAction=chosen.Goal,RejectionReason=why});
         }
