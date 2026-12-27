@@ -7,6 +7,7 @@ class CityExport:
         self.by_shop = defaultdict(list)
         self.operations = defaultdict(Counter)
         self.carts = defaultdict(Counter)
+        self.itineraries = {}
         self.sales = Counter()
         self.evaluations = {}
         self.upgrades = Counter()
@@ -21,6 +22,12 @@ class CityExport:
             self.sales[actor,row['itemId']] += row['quantity']
         elif kind in ('VehicleBoarded','VehicleAssigned','VehicleLeft'):
             self.operations[row['entityId']][kind] += 1
+        elif kind=='RouteDeparture':
+            vehicle=int(row['reasonCode'])
+            self.itineraries[row['entityId']]=vehicle
+            self.operations[vehicle][kind]+=1
+        elif kind=='RouteCompleted' and row['entityId'] in self.itineraries:
+            self.operations[self.itineraries[row['entityId']]][kind]+=1
         elif kind in ('HandcartPurchased','HandcartAttached','HandcartParked'):
             self.carts[actor][kind] += 1
 
@@ -135,9 +142,10 @@ class CityExport:
             idle=activity.get('idle') or {}
             causes=idle.get('byReason') or {}
             cars[a].update(vehicles=1,boarded=int(ops['VehicleBoarded']>0),
-                           automatic=int(activity['automaticTrips']>0),idleNow=int(idle.get('current',0)>0))
+                           automatic=int(activity['automaticTrips']>0 or ops['RouteDeparture']>0),idleNow=int(idle.get('current',0)>0))
             result['vehicle-usage'].append(dict(actor=a,vehicle=vid,model=v['modelId'],
                 boarding=ops['VehicleBoarded'],assignments=ops['VehicleAssigned'],
+                departures=ops['RouteDeparture'],completedItineraries=ops['RouteCompleted'],
                 automaticTrips=activity['automaticTrips'],handling=activity['handlingTicks'],
                 idleTicks=sum(causes.values()),currentIdle=idle.get('current'),reasons=causes))
         for a in sorted(set(shops)|set(totals)|set(cars)|set(self.carts)):

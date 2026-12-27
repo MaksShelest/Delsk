@@ -37,6 +37,18 @@ class GrowingCityTests(unittest.TestCase):
         self.assertEqual(['Food'],[r['reason'] for r in tables['migration-blockers']])
         self.assertEqual(20,tables['population-history'][-1]['residents'])
 
+    def test_itinerary_counts_as_delegation_even_without_a_factory_trip(self):
+        obj=CityExport()
+        obj.event(dict(type='RouteDeparture',entityId=2,reasonCode='42'),1)
+        obj.event(dict(type='RouteCompleted',entityId=2),1)
+        diagnostics=dict(tick=40,vehicles={'42':dict(automaticTrips=0,handlingTicks=3)})
+        tables={}
+        obj.output(lambda k,v,*_:tables.update({k:list(v)}),diagnostics,{}, {},
+                   dict(vehicles=[dict(owner=dict(value=1),id=42,modelId='sputnik20')]))
+        row=tables['vehicle-usage'][0]
+        self.assertEqual((1,1,0),(row['departures'],row['completedItineraries'],row['automaticTrips']))
+        self.assertEqual(1,tables['owner-business-summary'][0]['everAutomatic'])
+
     def test_price_is_not_a_rotation_and_idle_is_not_a_trip(self):
         export=CityExport()
         for tick,item,price in ((1,'bread',300),(2,'bread',250),(4,'bread',0),(6,'pastry',800)):
