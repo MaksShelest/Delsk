@@ -134,8 +134,9 @@ def report(s, z, table, diagnostic, config):
           'firstTick','lastTick','series','evaluations'),k+tuple(v))) for k,v in sorted(entries.items(),key=lambda i:i[1][0])),
           'actor category action item plant workshop recipe status reason firstTick lastTick series evaluations'.split())
     table('movement-recovery',evidence.moves,'tick actor type entity reason command'.split())
-    evidence.portfolio.output(table, diagnostic or {}, config, s.read("final-state.json") or {})
-    actors = set(evidence.actors.values()) | set(seen)
+    evidence.portfolio.output(table, diagnostic or {}, config, s.read("final-state.json") or {},
+                              s.read("fleet.json") or {})
+    actors = (set(evidence.actors.values()) | set(seen)) - {0}
     end = s.tick or 0
     windows=(diagnostic.get('industrial') or {}).get('windows') or []
     summary = []

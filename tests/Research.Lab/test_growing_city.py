@@ -1,0 +1,56 @@
+"""Лабораторный отчёт отделяет факты от намерений контроллера."""
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
+from research_city_export import CityExport
+from research_migration import export_migration, population_history
+from research_lab import ROOT, expand, read
+
+
+class GrowingCityTests(unittest.TestCase):
+    def test_bad_city_switches_are_not_ignored(self):
+        plan=read(ROOT/'docs/research/e6-12/lab.json')
+        with tempfile.TemporaryDirectory() as folder:
+            for changes in (dict(cityTrial={'migration':1}),dict(cityTrial={'unknown':True}),
+                            dict(economy='real-economy-v1-17')):
+                with self.assertRaisesRegex(ValueError,'1.18'):
+                    expand(dict(plan,**changes),Path(folder))
+
+    def test_history_does_not_read_later_samples(self):
+        base=dict(initial=20,maximum=40,enabled=True,employment=80,purchasing=75,food=95,other=50,
+                  fiscal=60,roads=45,smoothed=65)
+        checks=[dict(base,tick=200,before=20,rate=10,change=1,reason='Growth'),
+                dict(base,tick=300,before=21,rate=0,change=0,reason='Food'),
+                dict(base,tick=400,before=21,rate=-5,change=-1,reason='Crisis')]
+        windows=[dict(startTick=0,endTick=400,cityChecks=checks)]
+        source=dict(community=[dict(tick=t,city={}) for t in (100,200,300,400)],industrial=dict(windows=windows))
+        observed=[r['city']['migration'] for r in population_history(source)]
+        self.assertEqual(['Pending','Growth','Food','Crisis'],[r['reason'] for r in observed])
+        self.assertEqual([0,1,1,1],[r['arrivals'] for r in observed])
+        self.assertEqual([0,0,0,1],[r['departures'] for r in observed])
+        self.assertFalse(any('migration' in r['city'] for r in source['community']))
+        tables={}
+        export_migration(lambda k,v,*_:tables.update({k:list(v)}),windows)
+        self.assertEqual(['Food'],[r['reason'] for r in tables['migration-blockers']])
+        self.assertEqual(20,tables['population-history'][-1]['residents'])
+
+    def test_price_is_not_a_rotation_and_idle_is_not_a_trip(self):
+        export=CityExport()
+        for tick,item,price in ((1,'bread',300),(2,'bread',250),(4,'bread',0),(6,'pastry',800)):
+            export.event(dict(type='ShelfChanged',entityId=1,tick=tick,itemId=item,amountMinor=price,
+                              reasonCode='Open' if price else 'Closed'),1)
+        export.event(dict(type='BuildingUpgraded',entityId=1,tick=8,reasonCode='2'),1)
+        diagnostics=dict(tick=10,shops=[dict(shop=1,actor=1,level=2,shelves=[dict(shelf=dict(item='pastry',open=True))])],
+                         vehicles={'42':dict(automaticTrips=0,handlingTicks=0,idle=dict(current=8,byReason={'Parked':8}))})
+        tables={}
+        export.output(lambda k,v,*_:tables.update({k:list(v)}),diagnostics,
+                      dict(cityPolicy=dict(development=dict(extraShelf=True,startingCart=True))),{},
+                      dict(vehicles=[dict(owner=dict(value=1),id=42,modelId='sputnik20')]))
+        row=tables['owner-business-summary'][0]
+        self.assertEqual((3,1,1,0,1),(row['slots'],row['rotations'],row['upgrades'],row['everAutomatic'],row['idleNow']))
+        usage=tables['shelf-utilization'][0]
+        self.assertEqual((22,7),(usage['slotTicks'],usage['occupiedTicks']))
+        self.assertEqual('bread',tables['shelf-rotation'][0]['withdrawn'])

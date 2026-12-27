@@ -742,7 +742,7 @@ window.designLab=(()=>{
   if(get('businessTax')==null)return '';
   const terms=['staples','fresh','household','building','durable'].map(k=>get('consumer.windows.'+k));
   const modes=get('policy.contracts')==null?'':' · подряд '+title(get('policy.contracts'))+
-   ' · переходы '+title(String(get('policy.dynamicEmployment')))+' · миграция '+title(String(get('policy.migration')));
+   ' · переходы '+title(String(get('policy.dynamicEmployment')))+' · миграция '+title(String($('city-trial').hidden?get('policy.migration'):$('city-migration').checked));
   const extra=get('policy.exchange.budgetMinor')==null?'':' · экспорт '+get('policy.exchange.budgetMinor')+
    ' сотых · комплект '+title(String(get('policy.exchange.kits')))+' · местное ожидание '+get('policy.institutions.localTicks')+' / '+get('policy.durableWait')+' тиков';
   return modes+extra+' · B2B '+get('businessTax')+'% · сроки заявок '+terms.join(' / ')+' тиков';

@@ -1227,6 +1227,16 @@ function showCommunity(root,samples){
    cards.push(['Оплачено, человеко-тиков',paid],['Полная занятость',tick?(paid/tick).toFixed(2):'—'],
     ['Сбережения',money(d.living.savings)],['Из сбережений',money(d.facts.durablePaid)]);
   }
+  if(c.migration){
+   const m=c.migration;
+   const reasons={Disabled:'Отключена',PopulationCap:'Достигнут предел',BelowEmployment:'Низкая занятость',Food:'Мало еды',
+    Treasury:'Нет свободных средств казны',Welfare:'Низкое благополучие',Growth:'Приток',Fraction:'Копится доля жителя',
+    Crisis:'Длительный кризис',ShortCrisis:'Короткий спад',NoFreeResidents:'Все заняты',Pending:'До первого расчёта'};
+   cards.push(['Жителей на старте',m.initial],['Предел населения',m.maximum],['Прибыло',m.arrivals],['Выбыло',m.departures],
+    ['Миграция',m.enabled?'Включена':'Отключена'],['Темп за 1000 тиков',m.rate+' ‰'],['Причина',reasons[m.reason]??m.reason],
+    ['Благополучие, среднее',m.smoothed??'—']);
+   if(m.factors)cards.push(...['Занятость','Покупательная способность','Питание','Прочие товары','Бюджет','Дороги и службы'].map((k,i)=>[k,m.factors[i]+'%']));
+  }
   const rows=['Столица','Администрация','Коммунальные службы','Образование и медицина'].map((name,i)=>
    '<tr><td>'+name+'</td><td>'+esc(d.jobs[i])+'</td><td>'+money(d.salary[i])+'</td></tr>');
   pane.querySelector('div').innerHTML='<div class="metric-grid">'+cards.map(([k,v])=>'<div class="metric"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join('')+

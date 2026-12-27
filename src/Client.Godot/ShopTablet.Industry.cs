@@ -55,6 +55,30 @@ public partial class ShopTablet
         var people=Section(L("Население","Residents")+"   ·   "+city.Residents);
         people.AddChild(GameUi.Text(L("Частные предприятия ","Private jobs ")+city.PrivateJobs+
             L("   ·   без работы ","   ·   unemployed ")+city.Unemployed));
+        if(city.Migration is {} m)
+        {
+            people.AddChild(GameUi.Text(L("На старте ","Initial ")+m.Initial+L("   ·   предел ","   ·   limit ")+m.Maximum+
+                L("   ·   прибыло ","   ·   arrivals ")+m.Arrivals+L("   ·   выбыло ","   ·   departures ")+m.Departures));
+            var check=m.Last;
+            string reason=!m.Enabled ? L("Миграция отключена","Migration disabled") : check?.Reason switch
+            {
+                "Growth"=>L("Приток","Inflow"),
+                "Crisis"=>L("Длительный кризис","Prolonged crisis"),
+                "ShortCrisis"=>L("Краткий спад","Short downturn"),
+                "Fraction"=>L("Копится доля жителя","Fractional change accumulating"),
+                "PopulationCap"=>L("Достигнут предел","Population limit reached"),
+                "NoFreeResidents"=>L("Все жители заняты","All residents employed"),
+                "BelowEmployment"=>L("Мало рабочих мест","Low employment"),
+                "Food"=>L("Недостаточно еды","Food shortage"),
+                "Treasury"=>L("Нет свободных средств казны","No treasury surplus"),
+                "Welfare"=>L("Недостаточное благополучие","Welfare below growth threshold"),
+                _=>L("Ожидание проверки","Waiting for assessment")
+            };
+            people.AddChild(GameUi.Text(reason+"   ·   "+(d.Facts?.Rate??0)+L(" ‰ за 1000 тиков"," ‰ per 1000 ticks")));
+            if(d.Facts?.Factors is {Length:6} factors)
+                people.AddChild(GameUi.Hint(L("Занятость, покупки, еда, прочие товары, бюджет, дороги и службы",
+                    "Employment, spending, food, goods, budget, roads and services")+"   ·   "+string.Join(" / ",factors)));
+        }
         string[] labels=[L("Удалённая работа","Remote work"),L("Администрация","Town hall"),
             L("Коммунальные службы","Utilities"),L("Образование и медицина","Education and healthcare")];
         for(int i=0;i<4;i++)people.AddChild(GameUi.Text(labels[i]+"   "+d.Jobs[i]+"   ·   "+Money(d.Salary[i])));
