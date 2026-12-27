@@ -19,7 +19,8 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool PreparedSupply=false,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] ProductionTrial? ProductionTrial=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? ResearchPopulation=null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] bool? DynamicCollisions=null)
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] bool? DynamicCollisions=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] CityTrial? CityTrial=null)
 {
     public const string ContinuousProduction = "continuous-production-v1";
     public const string LiquidityProduction = "demand-liquidity-v2";
@@ -59,13 +60,14 @@ public static class OrdinaryNewGame
     public const long PlayHorizonTicks=1_000_000;
     public static OrdinaryGameResolution Resolve(ScenarioDefinition map,EconomyProfile economy,OrdinaryGameOptions options,IReadOnlyList<Cell>? spawnPool=null,VNextBalance? vnextBalance=null)
     {
-        if (economy.Id is LivingEconomy.ProfileId or IndustrialEconomy.ProfileId) options=options with {CommerceVersion=1};
+        if (options.CityTrial is {} trialCity) economy = GrowingCityEconomy.Trial(economy,trialCity);
+        if (economy.Id is LivingEconomy.ProfileId or IndustrialEconomy.ProfileId or GrowingCityEconomy.ProfileId) options=options with {CommerceVersion=1};
         options.Validate();
         if (options.ResearchPopulation!=null)
         {
-            if (economy.Id!=IndustrialEconomy.ProfileId || map.Id!="long_tract_v3" || map.Layout is not {} geometry ||
+            if (economy.Id is not (IndustrialEconomy.ProfileId or GrowingCityEconomy.ProfileId) || map.Id!="long_tract_v3" || map.Layout is not {} geometry ||
                 spawnPool!=null && !spawnPool.SequenceEqual(geometry.SpawnCells))
-                throw new ArgumentException("Competition requires Long Tract v3 and industry 1.17");
+                throw new ArgumentException("Competition requires Long Tract v3 and industry 1.17/1.18");
             // Вариант на 15 участников. Пул стартов расширяется на существующей
             // дороге. Дополнительные торговые места выделяются у рынка.
             int needed=options.NpcCount+1;
@@ -143,6 +145,8 @@ public static class OrdinaryNewGame
         long population = options.ResearchPopulation ?? Scale(basePopulation, count);
         long? maximum = baseMaximum is { } max ? Scale(max, count) : null;
         if (options.ResearchPopulation!=null && maximum<population) maximum=population;
+        if (options.ResearchPopulation!=null && economy.Id==GrowingCityEconomy.ProfileId && limit is {} ceiling)
+            maximum=Math.Max(population,checked(population*ceiling/perActor));
         long treasury=Scale(vnext?globals!.StartTreasuryMinorPer4Participants:baseScenario.StartingTreasuryMinor,count);
         long OpeningBudget(CapitalDemandSettings demand)
         {

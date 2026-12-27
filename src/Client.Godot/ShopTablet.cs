@@ -299,7 +299,7 @@ public partial class ShopTablet : VBoxContainer
         {
             _body.AddChild(GameUi.Text(L("Склад ","Stock ")+$"{stock.OccupiedVolume}/{stock.Capacity}   ·   "+
                 L("Выдача ","Pickup ")+$"{shelves.FirstOrDefault()?.PaidVolume??0}/{TradeRules.Pickup(stall.Level)}   ·   "+
-                L("Товары ","Items ")+$"{shelves.Length}/{TradeRules.Slots(stall.Level)}"));
+                L("Товары ","Items ")+$"{shelves.Length}/{market.Slots(stall.Level)}"));
             foreach(var s in shelves)_body.AddChild(GameUi.Text(Item(s.Shelf.Item)+$" ×{s.Units} · "+Money(s.Shelf.Price)+
                 L(" · продано "," · sold ")+s.Sold+" · "+Money(s.Revenue)+(stall.Level==4?L(" · прогноз на 120 тиков "," · 120 tick forecast ")+s.Forecast:"")));
         }
@@ -351,7 +351,15 @@ public partial class ShopTablet : VBoxContainer
             StockTarget:target?.Value>0?new((long)target.Value,(long)reorder!.Value,(long)(keep?.Value??0)):null,
             Pricing:low?.Value>0?new(PlayerDesk.MinorFromCoins(low.Value),PlayerDesk.MinorFromCoins(high!.Value)):null));
         controls.AddChild(GameUi.Button("List",L("Выставить","List"),()=>Set(true),true));
-        controls.AddChild(GameUi.Button("Pause",L("Приостановить","Pause"),()=>Set(false)));
+        if (market.Development?.FlexibleRotation==true)
+        {
+            card.AddChild(GameUi.Hint(L("Снятие освобождает позицию. Товар остаётся на складе, пополнение завершит текущий рейс.",
+                "Delisting frees a slot. Stock stays here and restocking ends after the current trip.")));
+            var stored=stock.Stock.Where(x=>x.Quantity>0 && shelves.All(s=>s.Shelf.Item!=x.ItemId))
+                .Select(x=>Item(x.ItemId)+" ×"+x.Quantity).ToArray();
+            if (stored.Length>0) card.AddChild(GameUi.Text(L("Вне продажи · ","Off sale · ")+string.Join(", ",stored)));
+        }
+        else controls.AddChild(GameUi.Button("Pause",L("Приостановить","Pause"),()=>Set(false)));
         controls.AddChild(GameUi.Button("Remove",L("Снять","Remove"),()=>Set(false,true)));
         controls.AddChild(GameUi.Button("Map",L("На карте","Locate"),()=>Guide?.Invoke(stock.Position)));
         if(v.Participant.Position==stock.Position)

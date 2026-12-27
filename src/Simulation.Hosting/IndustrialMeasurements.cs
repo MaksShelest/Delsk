@@ -6,6 +6,9 @@ namespace Simulation.Hosting;
 // В окне суммируются человеко-тики, тики оборудования, деньги и продукция в разных полях.
 internal sealed class IndustrialHistory
 {
+    // Последняя цель MoveTo сохраняется вместе с наблюдателем при загрузке в пути.
+    public Dictionary<long,string> TravelGoals { get; init; } = [];
+    public Dictionary<long,long> LastLeg { get; init; } = [];
     public List<IndustrialWindow> Windows { get; init; } = [];
     public List<UpgradeWait> Upgrades { get; init; } = [];
     public Dictionary<long, LineStops> Stops { get; init; } = [];
@@ -23,6 +26,8 @@ internal sealed class IndustrialWindow(long startTick)
     public Dictionary<long, ProductionFlow> Production { get; init; } = [];
     public LivingWindow? Living { get; set; }
     public MigrationWindow? Migration { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<MigrationReading>? CityChecks { get; set; }
     public long PopulationTicks { get; set; }
     public long? PublicStaffTicks { get; set; }
     public long UnemployedTicks { get; set; }
@@ -85,6 +90,10 @@ internal sealed class IndustrialActor
     public long StarvedNoTruck {get;set;}
     public Dictionary<string, long> MissingItems { get; init; } = [];
     public long OwnerIdleTicks { get; set; }
+    public Dictionary<string,long> TravelModes { get; init; } = [];
+    public Dictionary<string,long> TravelGoals { get; init; } = [];
+    public long CartLoads { get; set; }
+    public long CartUnits { get; set; }
     public long OwnerTravelTicks { get; set; }
     public long OwnerLoadedTicks { get; set; }
     public long OwnerDrivingTicks { get; set; }
@@ -232,6 +241,8 @@ internal sealed class IndustrialMeasurements
         var actors = window.Actors;
         if (_engine.ResearchLabor is {} assessment && assessment.Tick == tick)
             (window.Migration ??= new()).Add(assessment);
+        if (_engine.ResearchMigration is {} check && check.Tick==tick)
+            (window.CityChecks ??= []).Add(check);
         window.PopulationTicks += world.Population;
         window.UnemployedTicks += world.Unemployed;
         if (_engine.ResearchPublicJobs is { } jobs)
@@ -284,6 +295,15 @@ internal sealed class IndustrialMeasurements
                 var cargo = _engine.ResearchCargo(person.Id);
                 if (cargo.Loaded) row.OwnerLoadedTicks++;
                 if (cargo.Driving) row.OwnerDrivingTicks++;
+                string goal=History.TravelGoals.GetValueOrDefault(person.Id.Value,"Unknown");
+                row.TravelGoals[goal]=row.TravelGoals.GetValueOrDefault(goal)+1;
+                row.TravelModes[cargo.Mode]=row.TravelModes.GetValueOrDefault(cargo.Mode)+1;
+                if (cargo.Mode=="CartLoaded" && History.LastLeg.GetValueOrDefault(person.Id.Value)!=tick-1)
+                {
+                    row.CartLoads++;
+                    row.CartUnits+=cargo.Units;
+                }
+                History.LastLeg[person.Id.Value]=tick;
             }
             else if (_engine.HarvestOf(person.Id) is { } job)
             {

@@ -112,7 +112,7 @@ public sealed partial class SimulationEngine
         CheckInstitutions(state,restoring);
         ValidateKit(restoring);
         if (!restoring) return;
-        var jobs = EconomyRules.Industry.Split(_config.Population);
+        var jobs = EconomyRules.Industry.Split(p.Development != null && p.Migration ? _population : _config.Population);
         if (state.RemoteCapacity != jobs[0] || !state.MunicipalCapacity.SequenceEqual(jobs[1..4]) ||
             EventsOfType("DurableWindow").Any(e => e.Tick % p.DurablePeriod != 0 || e.AmountMinor > e.Quantity))
             throw new CheckpointException("InvalidCityLimits");

@@ -74,7 +74,9 @@ public sealed partial class SimulationEngine
             long account = CreateAccount("Participant", p.CashMinor);
             _economy.InitialMoney = checked(_economy.InitialMoney + p.CashMinor);
             long inv = _nextId++;
-            _economy.Inventories.Add(inv, new(inv, p.Id, p.Position, p.InventoryCapacity));
+            if (Policy?.Development?.StartingCart == true)
+                _handcarts.Add(p.Id,new(new(p.Id),p.Position,true));
+            _economy.Inventories.Add(inv, new(inv, p.Id, p.Position, PersonalCapacity(p.Id)));
             _actors.Add(p.Id, new(p.Id, account, inv, p.Position));
         }
         ApplyStartingRoster();

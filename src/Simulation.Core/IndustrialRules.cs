@@ -76,6 +76,10 @@ public sealed record IndustrialRules(
     public void Validate(EconomicRules rules)
     {
         City?.Validate(this,rules.CityDemand);
+        if (City?.Policy?.Development is {} growth &&
+            (growth.StartingCart && rules.EnterpriseSupply is not {CartEnabled:true} ||
+             growth.FlexibleRotation && Supply == null))
+            throw new ArgumentException("Invalid city development rules");
         Supply?.Validate(this);
         int[] percentages=[RemotePercent,OfficePercent,UtilityPercent,SocialPercent,SalesTax,CityPurchases,
             Bread,Dairy,Pastry,Furniture,Electronics,FoodOrders,MaterialOrders,EquipmentOrders,LogisticsPercent];

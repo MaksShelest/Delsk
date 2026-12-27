@@ -82,7 +82,14 @@ public sealed partial class SimulationEngine
         var b = _buildings.Values.SingleOrDefault(x => x.Input == inv.Id || x.Output == inv.Id);
         if (b is null) return false;
         if(Automated&&b.Type.Kind==BuildingKind.Shop&&!a.Load)
-            return (SupplyProfile!=null||b.Level>=2) && _shelves.TryGetValue((b.Id,a.Item),out var shelf) && shelf.Open;
+        {
+            if ((SupplyProfile!=null||b.Level>=2) && _shelves.TryGetValue((b.Id,a.Item),out var shelf) && shelf.Open)
+                return true;
+            // После снятия разрешена лишь выгрузка по уже принятому завершаемому маршруту.
+            return Policy?.Development?.FlexibleRotation == true && restoring != null && installed != null &&
+                _runs.TryGetValue(restoring.VehicleId,out var run) && run.Finishing && Itinerary.Same(run.Plan,installed) &&
+                AcceptedRoute(owner,restoring.VehicleId,installed);
+        }
         if (b.Type.Kind != BuildingKind.Production) return true;
         if (a.Load) return b.Output == inv.Id && b.Type.Levels.SelectMany(x => x.UnlockedRecipes)
             .Any(id => _config.Recipes.Any(recipe => recipe.Id == id && recipe.OutputItem == a.Item));
@@ -90,9 +97,13 @@ public sealed partial class SimulationEngine
         if (ProductionUses(_enterprises[b.Id],a.Item) || SupplyProfile!=null && Parts.Contains(a.Item)) return true;
         // Принятый план переживает смену рецепта. Доказательство относится к тому же
         // владельцу, машине и полному плану. На установке и при выгрузке льготы нет.
-        return restoring is not null && installed is not null &&
-            _seenCommands.Values.Any(c => c.ActorId.Value == owner && c.Action.Kind == ActionKind.SetItinerary &&
-                c.Action.VehicleId == restoring.VehicleId && c.Action.Route is { } plan &&
+        return restoring is not null && installed is not null && AcceptedRoute(owner,restoring.VehicleId,installed);
+    }
+
+    private bool AcceptedRoute(long owner,long vehicle,Itinerary installed)
+    {
+        return _seenCommands.Values.Any(c => c.ActorId.Value == owner && c.Action.Kind == ActionKind.SetItinerary &&
+                c.Action.VehicleId == vehicle && c.Action.Route is { } plan &&
                 _results.GetValueOrDefault(c.CommandId)?.Status == ResultStatus.Accepted && Itinerary.Same(plan,installed));
     }
 

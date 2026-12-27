@@ -24,12 +24,14 @@ public sealed partial class SimulationEngine
         return (hold.Occupied(_items), hold.Capacity, vehicle.Driver != 0);
     }
 
-    internal (bool Loaded, bool Driving) ResearchCargo(ParticipantId id)
+    internal (bool Loaded, bool Driving, string Mode, long Units) ResearchCargo(ParticipantId id)
     {
         var vehicle = DrivenVehicle(id.Value);
         bool loaded = _economy.Inventories[_actors[id.Value].Inventory].Stock.Count > 0 ||
             vehicle is not null && VehicleCargo(vehicle).Stock.Count > 0;
-        return (loaded, vehicle is not null);
+        string mode=vehicle!=null ? _equipment.ContainsKey(vehicle.Id) ? "Machine" : "Car" :
+            AttachedCart(id.Value) ? loaded ? "CartLoaded" : "CartEmpty" : loaded ? "WalkLoaded" : "WalkEmpty";
+        return (loaded, vehicle is not null,mode, _economy.Inventories[_actors[id.Value].Inventory].Stock.Values.Sum());
     }
 
     // Для диагностики цеха с NoStaff проверяем состояние его собственной партии.

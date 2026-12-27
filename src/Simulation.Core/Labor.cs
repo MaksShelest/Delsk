@@ -377,6 +377,7 @@ public sealed partial class SimulationEngine
         long growth = Policy is {} city ? Migrate(city) : PopulationGrowth(period, groups, funded);
         long population = checked(_population + growth);
         long pool = checked(_unemployed + growth);
+        if (growth != 0) ResizeCivicJobs(population);
         long workforce=LocalWorkforce(population,groups,funded);
         var targets = PaidTargets(workforce, groups, funded);
         if (industrial is not null) RetainCrews(workforce, groups, targets, industrial);
