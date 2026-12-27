@@ -214,7 +214,7 @@ def furniture_counts(market):
     return counts
 
 
-def case(folder, owners=11, policy="entrepreneur-v12-industrial", stopped_at=None, *, migration=False, economy="real-economy-v1-17"):
+def case(folder, owners=11, policy="entrepreneur-v12-industrial", stopped_at=None, *, migration=False, economy="real-economy-v1-17", full_history=False):
     d=folder/'run'
     tables=defaultdict(list)
     def add(name,**row):
@@ -241,7 +241,7 @@ def case(folder, owners=11, policy="entrepreneur-v12-industrial", stopped_at=Non
                         reason=v.get('reason'),item=v.get('item'),quantity=None,amount=None))
         for row in sorted(selected,key=lambda r:(r['tick'],r['type']=='selected')):
             add('wear',**row)
-    if start or end%STEP:
+    if (start and not full_history) or end%STEP:
         return tables
     validate(cfg,w,owners,migration)
     diag=read(d/'economy-diagnostics.json')

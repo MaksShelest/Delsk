@@ -10,12 +10,16 @@ import bench
 
 # Миграция, полки, ротация, тележка. X — четвёртая точка факторного плана.
 MATRIX = dict(A='0000', B='1000', C='0100', X='1100', D='0110',
-              E='0110', F='0001', G='0000', H='1111', J='1111')
+              E='0110', F='0001', G='0000', H='1111', J='1111', K='0111')
+
+
+def strategy(variant):
+    return 'H' if variant=='K' else variant
 
 
 def settings(variant):
     profile = 'real-v1-17' if variant == 'A' else 'real-v1-18'
-    policy = 'V14' if variant in 'EFGH' else 'V13'
+    policy = 'V14' if strategy(variant) in 'EFGH' else 'V13'
     controls = dict(zip(('migration', 'extraShelf', 'flexibleRotation', 'startingCart'),
                         (x == '1' for x in MATRIX[variant])))
     return profile, policy, controls
@@ -37,6 +41,7 @@ def run():
     a.profile, a.policy, a.city = settings(a.variant)
     a.mode, a.legacy, a.stage = 'fast', False, None
     a.extra = ['--decision-journal', a.journal]
+    a.variant=strategy(a.variant)
     bench.play(a)
 
 

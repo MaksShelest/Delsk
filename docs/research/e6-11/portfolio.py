@@ -189,9 +189,10 @@ def compare(source, out, baseline=False, inspect=False, stopped_at=None, *, poli
         assert sum(r['minor'] for r in pairs)==round(float(interval['b2b'])*100)
         measured=summary_stats(group)
         assert measured['plants']==int(interval['plants']) and measured['active']==int(interval['producing'])
-        timing=speeds[start,]
+        # После --load состояние охватывает весь мир, измеритель времени только текущий процесс.
+        timing=None if start<int(tables['runs'][0]['start']) else speeds[start,]
         periods.append({**interval,**market(pairs),**measured,'treasury':money(cash),'owners':owners,
-            **{k:timing[k] for k in ['cpu','seconds','tps','peakMiB','policy','core','checkpointMs']}})
+            **{k:None if timing is None else timing[k] for k in ['cpu','seconds','tps','peakMiB','policy','core','checkpointMs']}})
     add_stops(periods,diag)
     tables['periods']=periods
     tables['portfolio']=portfolio

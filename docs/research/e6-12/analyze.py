@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 import json
-from run import HERE, settings
+from run import HERE, settings, strategy
 
 sys.path.insert(0,str(HERE.parent/'e6-11'))
 from portfolio import compare
@@ -23,9 +23,14 @@ def measure(path, root):
         assert city['development'] == controls
     assert cfg['economy']['workshops']['industrialPace'] == 4
     if policy == 'V14':
-        assert json.loads((path/'controllers.json').read_bytes())['cityStrategy']==variant
+        if (path/'controllers.json').exists():
+            assert json.loads((path/'controllers.json').read_bytes())['cityStrategy']==strategy(variant)
+        else:
+            assert json.loads((folder/'run-progress.json').read_bytes())['startTick']>0
+            flags=json.loads((folder/'resolved-settings.json').read_bytes())['entrepreneurFlags']
+            assert len(flags)==len(cfg['participants']) and all(f['cityStrategy']==strategy(variant) for f in flags.values())
     kind = {'V13':'entrepreneur-v13-portfolio','V14':'entrepreneur-v14-city'}[policy]
-    compare(path, root/path.name, inspect=True, policy=kind, migration=city['migration'], economy=expected)
+    compare(path, root/path.name, inspect=True, policy=kind, full_history=True, migration=city['migration'], economy=expected)
 
 
 if __name__ == '__main__':
