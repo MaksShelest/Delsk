@@ -77,9 +77,38 @@ internal sealed class Business
             e.ReasonCode,e.BatchId,e.WorkDone,e.WorkRequired,e.CompletedBatches,0,null,100)];
 
     internal ControllerInventory Store(InventoryId id) => O.Inventories.First(s=>s.Id==id);
-    internal static long Free(ControllerInventory i,string item) => i.Stock.Where(s=>s.ItemId==item).Sum(s=>s.Quantity-s.Reserved);
-    internal long Base(string item) => O.Map.Items.First(i=>i.Id==item).BasePriceMinor;
-    internal long Volume(string item) => O.Map.Items.First(i=>i.Id==item).UnitVolume;
+    internal static long Free(ControllerInventory i,string item)
+    {
+        long quantity=0;
+        foreach (var s in i.Stock)
+            if (s.ItemId==item) quantity=checked(quantity+(s.Quantity-s.Reserved));
+        return quantity;
+    }
+
+    // Эти данные живут только в одном неизменяемом наблюдении. Резервы
+    // стратегии могут измениться внутри решения, поэтому их не кэшируем.
+    private Dictionary<string,long>? stockByItem;
+    internal long? WorkingReserve;
+    internal long ProductionStock(string item)
+    {
+        stockByItem??=new(StringComparer.Ordinal);
+        if (stockByItem.TryGetValue(item,out long known)) return known;
+        long stock=0;
+        foreach (var store in O.Inventories)
+            if (store.Id==Bag.Id || O.Enterprises.Any(x=>x.InputId==store.Id || x.OutputId==store.Id))
+                stock+=Free(store,item);
+        return stockByItem[item]=stock;
+    }
+
+    private (long Price,long Volume) Item(string id)
+    {
+        foreach (var item in O.Map.Items)
+            if (item.Id==id) return (item.BasePriceMinor,item.UnitVolume);
+        throw new InvalidOperationException("Unknown item "+id);
+    }
+
+    internal long Base(string item) => Item(item).Price;
+    internal long Volume(string item) => Item(item).Volume;
     internal long Room(ControllerInventory i,string item) => (i.Capacity-i.OccupiedVolume-i.ReservedCapacity)/Volume(item);
     internal IEnumerable<CapitalOfferView> Orders(string item) => O.CapitalOffers.Where(a=>a.ItemId==item &&
         a.RemainingQuantity>0 && (a.ExpiresAtTick==null || a.ExpiresAtTick>Tick)).OrderByDescending(a=>a.UnitPriceMinor).ThenBy(a=>a.Id);
@@ -155,8 +184,7 @@ internal sealed class Business
         if (Plan!=null) (buyers,price)=Plan.Forecast(this,r,buyers,price,orders);
         long cost = Expense(r,w.BatchWageMinor ?? group?.WageMinor ?? Settings.BaseWageMinor,e.Level,price);
         long held = O.Inventories.Sum(i=>Free(i,item));
-        bool full = w.ReasonCode=="NoOutputSpace" || !w.Enabled && Room(output,item)<r.OutputQuantity ||
-            w.BatchId==0 && Room(output,item)<r.OutputQuantity;
+        bool full = w.ReasonCode=="NoOutputSpace" || (!w.Enabled || w.BatchId==0) && Room(output,item)<r.OutputQuantity;
         var service = O.Retail is { Service.IsDefaultOrEmpty:false } m ? m.Service.FirstOrDefault(a=>a.Kind=="plant" && a.Id==e.Id.Value) : null;
         string blocker = w.ReasonCode=="NoBoxes" ? w.ReasonCode : full ? "NoOutputSpace" :
             !w.Enabled ? "Paused" : w.ReasonCode;
