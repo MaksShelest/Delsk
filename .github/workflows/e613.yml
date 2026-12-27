@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.401'
-      - if: matrix.world == 'audit-H42' || matrix.world == 'audit-G42'
+      - if: matrix.world == 'audit-H42' || matrix.world == 'audit-G42' || matrix.world == 'journal'
         uses: actions/download-artifact@v4
         with:
           run-id: ${{ needs.plan.outputs.snapshot }}
@@ -54,7 +54,7 @@ jobs:
       - if: matrix.world == 'audit-H42' || matrix.world == 'audit-G42'
         run: |
           python3 docs/research/e6-13/audit.py raw/*.zip "${WORLD#audit-}" "$RUNNER_TEMP/experiment/tables"
-      - if: needs.plan.outputs.snapshot != '0' && matrix.world != 'tests' && matrix.world != 'J42' && !startsWith(matrix.world, 'audit-')
+      - if: needs.plan.outputs.snapshot != '0' && matrix.world != 'tests' && matrix.world != 'J42' && matrix.world != 'journal' && !startsWith(matrix.world, 'audit-')
         uses: actions/download-artifact@v4
         with:
           run-id: ${{ needs.plan.outputs.snapshot }}
@@ -66,6 +66,7 @@ jobs:
           dotnet restore src/Research.Runner --locked-mode
           dotnet build src/Research.Runner -c Release --no-restore
           case "$WORLD" in
+            journal) python3 docs/research/e6-13/journal.py raw/G42.zip "$RUNNER_TEMP/experiment" ;;
             timing) python3 docs/research/e6-13/timing.py "$RUNNER_TEMP/experiment" ;;
             tests)
               dotnet restore tests/Simulation.Tests --locked-mode

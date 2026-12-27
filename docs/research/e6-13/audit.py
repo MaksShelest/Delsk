@@ -97,6 +97,8 @@ def audit(source, world, out):
         save(out,'lots',(dict(world=world,start=t,channel=channel,**v) for (t,channel),v in sorted(scope.items())))
         quotes=defaultdict(Counter)
         reasons=defaultdict(Counter)
+        projects={}
+        comparison=defaultdict(Counter)
         for row in lines('decision-journal'):
             d=row['data']
             if d['action'] not in ('Sourcing','PickupCost','Distribution','PaidPickup','PersonalTravel',
@@ -110,6 +112,21 @@ def audit(source, world, out):
             reasons[k,action,d['status']][a]+=n
             box=quotes[t,k]
             box['obs']+=n
+            if k=='EntryReview' and d.get('item') in ('motor','spare','chip','board','controller','electronics'):
+                key=(a,d['item'])
+                score=(info.get('periodNet',0)-info.get('ownerMinor',0)-info.get('capital',0),
+                       info.get('funds',0), row['firstTick'])
+                if key not in projects or projects[key][0]<score:
+                    projects[key]=score,dict(world=world,actor=a,item=d['item'],tick=row['firstTick'],
+                                              reason=action,id=row['id'],**info)
+            if k in ('ShopReview','ShopReturn','PaidPickup','Distribution','ResumeFreight','EntryReview'):
+                item=d.get('item','') if k=='EntryReview' else ''
+                bucket=comparison[t,k,item]
+                bucket['observed']+=n
+                bucket[action]+=n
+                if k=='ShopReturn':
+                    bucket['future']+=n*int(info.get('futureBatch',0)>0)
+                    bucket['positive']+=n*int(info.get('net',0)>0)
             if k=='Sourcing':
                 box[action]+=n
                 x,y=info.get('local'),info.get('import')
@@ -134,6 +151,9 @@ def audit(source, world, out):
                     box['both']+=n
                     box['localMinor']+=n*info['landedMinor']
                     box['portOrMineMinor']+=n*info['outsideMinor']
+        save(out,'entry-sample',(v for _,v in sorted(projects.values(),key=lambda p:(p[1]['actor'],p[1]['item']))))
+        save(out,'comparisons',(dict(world=world,start=t,kind=k,item=i,counts=dict(v))
+                                for (t,k,i),v in sorted(comparison.items())))
         save(out,'quotes',(dict(world=world,start=t,kind=k,**v) for (t,k),v in sorted(quotes.items())))
         save(out,'audit-reasons',(dict(world=world,kind=k,reason=reason,status=status,actors=dict(v))
                                   for (k,reason,status),v in sorted(reasons.items())))
