@@ -94,6 +94,30 @@ public sealed partial class PortfolioTests
             Assert.Equal("ContinueBusiness",p.Expansion(b,r,10,1,160,40,24000,30000,20000,1000,0).Reason);
     }
 
+    [Fact]
+    public void CommissionPreservesNewPlantTargetBeforeConsideringAnotherBuild()
+    {
+        var s=City();
+        var agent=new EntrepreneurController(Settings,"V13");
+        var b=View(s,agent);
+        var l=b.Lines[0];
+        var sector=b.O.Buildings.Single(x=>x.Id.Value==l.Id).TypeId;
+        var growth=b.Industry!;
+        b.Plan!.Sector=sector;
+        growth.Focus=new(0,0,sector,"Vertical",l.Recipe.Id,l.Product,1,1,30000,20000,
+            100,500,40,20,500,1500,24000,3000,6000,b.Cash);
+        growth.Review(b);
+        Assert.Null(b.Plan.Sector);
+        Assert.Equal("Product",growth.Focus!.Kind);
+        Assert.Equal(l.Id,growth.Focus.Plant);
+        Assert.Equal(growth.Focus,EntrepreneurController.Restore(agent.Capture()).Memory.Production!.Industry!.Focus);
+        var p=b.Portfolio!;
+        p.LastTick=2999;
+        for(int i=0;i<12;i++)
+            p.Windows.Add(new(){Period=i,Travel=30,Available=220,Paid=15000,BalanceChange=2000});
+        Assert.Equal("ExistingCapacity",p.Expansion(b,l.Recipe,10,12000,160,40,24000,30000,20000,1000,0).Reason);
+    }
+
     [Theory]
     [InlineData(true,0)]
     [InlineData(false,0)]
