@@ -55,6 +55,7 @@ jobs:
           dotnet restore src/Research.Runner --locked-mode
           dotnet build src/Research.Runner -c Release --no-restore
           case "$WORLD" in
+            timing) python3 docs/research/e6-13/timing.py "$RUNNER_TEMP/experiment" ;;
             tests)
               dotnet restore tests/Simulation.Tests --locked-mode
               dotnet test tests/Simulation.Tests -c Release --no-restore --filter 'FullyQualifiedName~CityDevelopmentTests|FullyQualifiedName~SupplyTransportTests|FullyQualifiedName~PortfolioTests'
