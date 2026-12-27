@@ -120,6 +120,42 @@ public sealed class EnterpriseFlowTests
         else Assert.Equal(expected,Assert.Single(trips).Steps.Last().Quantity);
     }
 
+    [Theory]
+    [InlineData(1,0,0,0,true,false,8,0)]
+    [InlineData(2,0,1,0,true,false,8,0)]
+    [InlineData(3,0,0,2,true,false,8,0)]
+    [InlineData(3,0,0,1,true,false,8,1)]
+    [InlineData(1,1,0,0,true,false,8,1)]
+    [InlineData(1,0,0,0,true,true,8,1)]
+    [InlineData(1,0,0,0,false,false,8,1)]
+    [InlineData(1,0,0,0,true,false,7,1)]
+    public void ProjectCannotUndoDelegatedMaintenance(long inputCount,long bayCount,long reserved,long due,
+        bool inbound,bool paused,int integration,long expected)
+    {
+        const string part="plank";
+        var o=new SimulationEngine(City()).ObserveController(new(1),true);
+        var plant=o.Enterprises.Single();
+        var input=o.Inventories.Single(x=>x.Id==plant.InputId);
+        ControllerInventory bay=new(new(95001),input.Position,50,bayCount,0,[new(part,bayCount,0)]);
+        var receiver=bay with {Id=new(95002),Stock=[],OccupiedVolume=0};
+        var policy=new EnterpriseMandate(1000,0,800,Paused:paused) {Planned=true};
+        LogisticsView carrier=new(new(95005),new(1),plant.Id,plant.OutputId,new(95006),new(95007),
+            true,0,"Waiting",0,null,1,default,default,inbound,[],0);
+        o=o with {OwnLogistics=[carrier],Inventories=[..o.Inventories.Select(x=>x==input ?
+                input with {Stock=[new(part,inputCount,reserved)],OccupiedVolume=inputCount} : x),bay,receiver]};
+        var b=new Business(o,Settings with {TradeEnabled=false},new(){Integration=integration});
+        var line=b.Lines.Single();
+        b.Lines[0]=line with {Plant=plant with {Delegation=new(policy,"test",0,0,"Waiting")},
+            Service=new(line.Id,"plant",bay.Id.Value,10000,100,0,
+                [new(part,inputCount-reserved+bayCount,0,due,10)],0,0)};
+        var target=line with {Input=receiver,Service=null,Plant=plant with {Id=new(95003)}};
+        var options=new Options(b,null);
+        Supply.Source(b,options,target,receiver,part,3,"ExpansionMaterials",1000,false,0);
+        var trips=options.Candidates.Where(p=>p.Goal=="OwnSupply").ToArray();
+        if (expected==0) Assert.Empty(trips);
+        else Assert.Equal(expected,Assert.Single(trips).Steps.Last().Quantity);
+    }
+
     [Fact]
     public void PhysicalDistanceDoesNotDependOnVehicleSpeedOrCart()
     {
