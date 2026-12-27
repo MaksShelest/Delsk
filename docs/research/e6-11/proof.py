@@ -48,18 +48,27 @@ def record(source, out):
     save(out/'test-sourcing.csv',offers)
     tours=test('tours')
     one=test('autonomy')
+    paid=test('paid')
     full=test('full')
     save(out/'test-trips.csv',(dict(dispatch=k,**tours[k]) for k in ('combined','single')))
     save(out/'test-readings.csv',(dict(dispatch=mode,**r) for mode,field in
           [('combined','readings'),('single','separate')] for r in tours[field]))
     decisions=[]
-    for x in one['choices']:
-        for op,result in zip(x['actions'],x['result'],strict=True):
-            decisions.append(dict(tick=x['tick'],goal=x['goal'],reason=x['reason'],
-                action=op['kind'],vehicle=op['vehicleId'],result=result))
+    for mode,case in [('prepared',one),('paid',paid)]:
+        for x in case['choices']:
+            for op,result in zip(x['actions'],x['result'],strict=True):
+                decisions.append(dict(scenario=mode,tick=x['tick'],goal=x['goal'],reason=x['reason'],
+                    action=op['kind'],vehicle=op['vehicleId'],result=result))
+    save(out/'test-autonomous.csv',(dict(scenario=k,**{name:a[name] for name in
+        ('start','finish','truck','tour','assigned','delivered','before','after')},machine=m['id']['value'],
+        store=m['storageId']['value'],**m['position']) for k,a in [('prepared',one),('paid',paid)] for m in a['equipment']))
+    save(out/'test-paid-readings.csv',(r for r in paid['readings'] if r['tick']>=paid['assigned']))
+    save(out/'test-supply.csv',(dict(scenario=k,tick=r['tick'],action=r['action'],status=r['status'],
+        decisionReason=r['reason'],**r['details']) for k,a in [('prepared',one),('paid',paid)] for r in a['reports']))
     save(out/'test-commands.csv',decisions)
     events=[]
-    for mode,data in [('specified',tours['events']),('autonomousPrepared',one['events']),
+    for mode,data in [('specified',tours['events']),('prepared',one['events']),
+                      ('paid',paid['receipt']+paid['events']),
                       ('full',full['delivered'])]:
         for x in data:
             if x['type']!='RouteWages':

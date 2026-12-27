@@ -56,9 +56,18 @@ internal static class CollectionRoute
                     Resources.Yield(site,b.Tick,0,delay,level.CycleQuantity,level.CycleTicks);
                 return Free(store,item)+Math.Min(b.Room(store,item),expected);
             }
+            long threshold=Math.Max(part.Quantity,Math.Min(capacity,Math.Max(constraint?.Target??0,part.Quantity*4)));
+            bool shared=p.Stage=="G" && machines.Length>=2;
+            if(shared && constraint is {Target:>0})
+                threshold=Math.Min(stock+capacity,constraint.Target);
+            int batches=(int)Math.Clamp(Ceil(threshold,part.Quantity),1,100);
+            // Ограничение получателя действует на весь груз. Если спрос
+            // исчерпан, экономия рейса с полным кузовом недостижима.
+            long useful=shared ? Math.Min(capacity,
+                Math.Max(0,Math.Min(constraint?.Target??0,batches*part.Quantity)-stock)) : capacity;
             CircuitTest? best=null;
             long savings=0;
-            if(pair && capacity>1 && machines.Length>=2)
+            if(pair && useful>1 && machines.Length>=2)
             foreach(var x in machines)
             foreach(var y in machines)
             {
@@ -66,8 +75,8 @@ internal static class CollectionRoute
                 var source=Freight.Quote(b,home,x.Position,truck.Model,system.VehicleId);
                 var leg=Freight.Quote(b,x.Position,y.Position,truck.Model,system.VehicleId);
                 if(source==null || leg==null) continue;
-                long first=Math.Min(capacity/2,Available(x,source.Ticks));
-                long second=Math.Min(capacity-first,Available(y,source.Ticks+leg.Ticks));
+                long first=Math.Min(useful/2,Available(x,source.Ticks));
+                long second=Math.Min(useful-first,Available(y,source.Ticks+leg.Ticks));
                 if(first==0 || second==0)continue;
                 var left=Circuit.Price(b,truck,wage,first*unit,0,home,x.Position,home);
                 var right=Circuit.Price(b,truck,wage,second*unit,0,home,y.Position,home);
@@ -84,13 +93,11 @@ internal static class CollectionRoute
                     both.Value.Ticks,separate,both.Value.Expense,Math.Max(0,part.Quantity-stock),loss);
                 savings=saving;
             }
-            long threshold=Math.Max(part.Quantity,Math.Min(capacity,Math.Max(constraint?.Target??0,part.Quantity*4)));
-            int batches=(int)Math.Clamp(Ceil(threshold,part.Quantity),1,100);
             if(best!=null)
             {
                 var policy=new DispatchPolicy(50,(int)Math.Clamp(Math.Min(Cycle(l),best.CombinedTicks),1,180),batches,true);
                 var tour=new Itinerary("Сбор "+item,[
-                    new([new(best.First,item,true,Optional:true)]),
+                    new([new(best.First,item,true,shared && useful<capacity ? useful/2 : 0,Optional:true)]),
                     new([new(best.Second,item,true,Optional:true)]),
                     new([new(l.Input.Id.Value,item,false)])],true,LoadSplit.Equal,policy);
                 p.Report?.Invoke(new(b.Tick,b.Actor,"Collection","candidate","CombinedSaving",l.Id,item,best,true));

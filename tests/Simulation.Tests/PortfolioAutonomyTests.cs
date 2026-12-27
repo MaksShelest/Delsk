@@ -59,36 +59,84 @@ public sealed partial class PortfolioTests
         return d;
     }
 
-    [Fact]
-    public void InvestmentToCombinedCollectionUsesControllerCommands()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InvestmentToCombinedCollectionUsesControllerCommands(bool paid)
     {
         var s=City();
+        var agent=new EntrepreneurController(Settings,"V13");
+        long observedFrom=0;
+        long contract=0;
+        if(paid)
+        {
+            // Реальный оплаченный заказ подготовленного покупателя.
+            Produce(s,1,"wood",90,"saw_planks");
+            Do(s,new(ActionKind.OfferWholesale,Building:new(101),ItemId:"plank",Quantity:90,UnitPriceMinor:618,
+                Wholesale:new(2,1,1000)));
+            var order=s.Engine.RetailOf(new(2))!.Wholesale.Single().Order;
+            Do(s,new(ActionKind.AcceptWholesale,ContractId:order.Id),2);
+            contract=order.Id;
+            Do(s,new(ActionKind.SetProductionEnabled,Enterprise:Line(s).Id,Enabled:true));
+        }
         var truck=SupplyTransportTests.Truck(s);
+        if(paid)
+            Do(s,new(ActionKind.MoveTo,Target:s.Engine.RetailOf(new(2))!.Wholesale.Single().Order.Position),2);
         var site=s.Engine.Configuration().ResourceNodes.Where(x=>x.ItemId=="wood"&&!x.Rules!.Public)
             .MinBy(x=>Math.Abs(x.Position.X-103)+Math.Abs(x.Position.Z-6))!;
         var first=Deploy(s,site.Position);
         var line=Line(s);
-        Do(s,new(ActionKind.SetProductionEnabled,Enterprise:line.Id,Enabled:true));
+        var state=new EntrepreneurState(Settings,agent.Memory);
+        if(paid)
+        {
+            // До первого вывоза оборудование часть времени недоступно.
+            // Наблюдения предшествуют добыче, без записи искусственных объёмов.
+            Do(s,new(ActionKind.SetEquipmentMode,Equipment:first.Id,Mode:EquipmentMode.Off));
+            for(int i=0;i<165;i++)
+            {
+                if(s.Engine.Tick%20==0)
+                    agent.Memory.Portfolio!.Observe(s.Engine.ObserveController(agent.Actor,true),state);
+                s.Step();
+            }
+            Do(s,new(ActionKind.SetEquipmentMode,Equipment:first.Id,Mode:EquipmentMode.Automatic));
+        }
+        if(!paid) Do(s,new(ActionKind.SetProductionEnabled,Enterprise:line.Id,Enabled:true));
         Until(s,()=>Count(s,first.StorageId,"wood")>=8);
         Do(s,new(ActionKind.SetEquipmentMode,Equipment:first.Id,Mode:EquipmentMode.Off));
         var original=new Itinerary("Первый источник",[
             new([new(first.StorageId.Value,"wood",true,4)]),
             new([new(line.InputId.Value,"wood",false)])],true,LoadSplit.Equal,new(50,20,10));
         Do(s,new(ActionKind.SetItinerary,VehicleId:truck.Id,Route:original));
-        Until(s,()=>s.Engine.ActiveRoute(truck.Id)!.Cycles>=2 && Count(s,first.StorageId,"wood")==0 &&
-            Count(s,line.InputId,"wood")==0,1500);
+        Until(s,()=>{
+            if(paid && s.Engine.Tick%20==0)
+                agent.Memory.Portfolio!.Observe(s.Engine.ObserveController(agent.Actor,true),state);
+            return s.Engine.ActiveRoute(truck.Id)!.Cycles>=2 && Count(s,first.StorageId,"wood")==0 &&
+                Count(s,line.InputId,"wood")==0;
+        },1500);
         Do(s,new(ActionKind.SetEquipmentMode,Equipment:first.Id,Mode:EquipmentMode.Automatic));
-        // Задана предыстория сбыта и нехватки сырья. Команд и проектов в памяти нет.
-        var agent=WithHistory(s);
+        if(paid)
+        {
+            Do(s,new(ActionKind.CollectWholesale,ContractId:contract,Quantity:90),2);
+            observedFrom=s.Engine.Tick;
+            var view=s.Engine.ObserveController(agent.Actor,true);
+            agent.Memory.Observe(view with {Economics=view.Economics! with {Receipts=s.Engine.SalesAtBarrier(agent.Actor)}});
+            Assert.Equal(90,agent.Memory.Paid("plank",s.Engine.Tick).Units);
+        }
+        else agent=WithHistory(s);
         var b=View(s,agent);
         var p=b.Portfolio!;
         long start=b.Tick;
-        p.Mines.Add(new(Math.Max(0,start-1000),first.Id.Value,0,site.Position,0,90));
-        p.Fleet.Add(new(Math.Max(0,start-1000),truck.Id,s.Engine.ActiveRoute(truck.Id)!.Id,0,0));
+        if(!paid)
+        {
+            p.Mines.Add(new(observedFrom,first.Id.Value,0,site.Position,0,90));
+            p.Fleet.Add(new(observedFrom,truck.Id,s.Engine.ActiveRoute(truck.Id)!.Id,0,0));
+        }
         List<PortfolioSample> reports=[];
         p.Report=x=>{if(x.Action is "ExtraMachine" or "Collection" or "Bottleneck")reports.Add(x);};
         List<string> sent=[];
         List<object> choices=[];
+        List<RouteReading> readings=[];
+        s.Engine.RouteMeasured+=readings.Add;
         long tour=0,delivered=0,assigned=0;
         long before=Line(s).CompletedBatches;
         for(int i=0;i<1800;i++)
@@ -104,20 +152,29 @@ public sealed partial class PortfolioTests
                 tour=r.Id;
                 if(r.DeliveredVolume>0 && delivered==0)delivered=s.Engine.Tick;
             }
-            if(delivered>0 && s.Engine.Tick-delivered>80 || i==260 && s.Engine.Observe(agent.Actor).OwnEquipment.Length==1)break;
+            if(delivered>0 && s.Engine.Tick-delivered>80 && r?.Cycles>=3)break;
         }
         var events=s.Engine.EventsSince(0).Where(x=>x.Tick>start && (x.Type=="VehiclePurchased" ||
             x.EntityId==tour && x.Tick>=assigned && x.Type.StartsWith("Route"))).ToArray();
         var equipment=s.Engine.Observe(agent.Actor).OwnEquipment;
-        Evidence("autonomy",new {start,finish=s.Engine.Tick,before,after=Line(s).CompletedBatches,truck=truck.Id,
-            equipment,choices,reports,events,assigned,delivered,tour});
+        Evidence(paid?"paid":"autonomy",new {observedFrom,receipt=s.Engine.EventsSince(0).Where(x=>x.Type=="WholesaleSale"),start,finish=s.Engine.Tick,before,after=Line(s).CompletedBatches,truck=truck.Id,
+            equipment,choices,reports,events,assigned,delivered,tour,readings});
         Assert.Contains(reports,x=>x.Action=="ExtraMachine" && x.Status=="candidate");
         Assert.True(equipment.Count(m=>m.Deployed==true)>=2);
         Assert.True(tour>0 && delivered>0);
-        Assert.True(events.Where(x=>x.Type=="RouteLoaded"&&x.Tick<delivered).Select(x=>x.ReasonCode).Distinct().Count()>=2);
-        var trip=events.TakeWhile(x=>x.Type!="RouteCompleted").ToArray();
-        Assert.Equal(trip.Where(x=>x.Type=="RouteLoaded").Sum(x=>x.Quantity),
-            trip.Where(x=>x.Type=="RouteUnloaded" && x.ReasonCode==line.InputId.Value.ToString()).Sum(x=>x.Quantity));
+        var completed=events.Where(x=>x.Type=="RouteCompleted").ToArray();
+        Assert.True(completed.Length>=3);
+        long previous=assigned-1;
+        foreach(var cycle in completed)
+        {
+            var trip=events.Where(x=>x.Tick>previous && x.Tick<=cycle.Tick).ToArray();
+            var loads=trip.Where(x=>x.Type=="RouteLoaded" && x.Quantity>0 && x.ItemId=="wood").ToArray();
+            Assert.Equal(2,loads.Select(x=>x.ReasonCode).Distinct().Count());
+            Assert.Equal(loads.Sum(x=>x.Quantity),
+                trip.Where(x=>x.Type=="RouteUnloaded" && x.ItemId=="wood" &&
+                    x.ReasonCode==line.InputId.Value.ToString()).Sum(x=>x.Quantity));
+            previous=cycle.Tick;
+        }
         Assert.True(Line(s).CompletedBatches>before);
     }
 }
