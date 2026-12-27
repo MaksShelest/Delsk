@@ -22,6 +22,7 @@ internal static class MarketSourcing
         var here=o.Participant.Position;
         var rule=port.Rules.Imports.FirstOrDefault(r=>r.ItemId==item);
         long price=rule?.UnitPriceMinor??0;
+        var compare=b.Portfolio?.Stage=="F" ? b.Portfolio : null;
         var hold=m.Demand.FirstOrDefault(n=>n.Buyer==b.Actor && n.UntilTick>0);
         bool waiting=hold?.Item==item;
         bool material=why is "MissingInput" or "Buffer";
@@ -63,6 +64,11 @@ internal static class MarketSourcing
             long risk=shop!=0 && memory.FailedShop==shop && memory.FailedUntil>b.Tick?ticks:0;
             long opportunity=ticks*idle;
             if (b.Forecast!=null) opportunity=Math.Max(opportunity,Math.Max(0,OwnerCost.Estimate(b,ticks)-ticks));
+            if(compare!=null)
+            {
+                opportunity=Math.Max(opportunity,LocalTrade.TimeCost(ticks)-ticks);
+                if(risk>0)risk=LocalTrade.TimeCost(ticks);
+            }
             return new(shop,q,ask,ticks,fees,risk+opportunity);
         }
         var import=Quote(0,price,port.Imports.FirstOrDefault(i=>i.ItemId==item)?.Remaining??0,port.Terminal);
@@ -82,6 +88,10 @@ internal static class MarketSourcing
             if (local.Beats(import)) memory.Stats.LocalBetter++;
         }
         var best=local!=null && (import==null || local.Beats(import))?local:import;
+        if(compare?.Report!=null)
+            compare.Report(new(b.Tick,b.Actor,"Sourcing","candidate",best==null?"Unavailable":
+                best.Shop==0?"Import":"Local",l.Id,item,new { Local=local,Import=import,Load=load,
+                    BudgetMinor=budget,OwnTicks=bestOwn==long.MaxValue?(long?)null:bestOwn,Stocked=stocked },true));
         if (b.Memory.Commerce!=null && !stocked && (local==null || b.Forecast!=null) && (!waiting || !urgent) &&
             Broker.Request(b,options,l,dest,item,load,missing,have,why,urgent,ceiling,b.Forecast!=null ? best : import,
                 q=>benefit(q)+Allowance(q),own) && b.Forecast==null) return;
@@ -89,6 +99,8 @@ internal static class MarketSourcing
         {
             long saved=Math.Max(0,bestOwn-best.Ticks);
             long avoided=Math.Max(OwnerCost.Marginal(b,best.Ticks,saved),saved*idle);
+            if(compare!=null)
+                avoided=Math.Max(avoided,LocalTrade.TimeCost(saved));
             if (best.Price*best.Units+best.Fees>=avoided)
             {
                 options.Exclude("Buy","OwnStockCheaper",l);
