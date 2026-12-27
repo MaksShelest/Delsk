@@ -13,8 +13,9 @@ public sealed partial class PortfolioTests
 {
     private static void Evidence(string name,object result)
     {
-        if(Environment.GetEnvironmentVariable("DELSK_E611") is {} path)
-            File.WriteAllText(Path.Combine(path,name+".json"),JsonSerializer.Serialize(result,SimulationJson.Options));
+        if(Environment.GetEnvironmentVariable("DELSK_E611") is not {Length:>0} path) return;
+        Directory.CreateDirectory(path);
+        File.WriteAllText(Path.Combine(path,name+".json"),JsonSerializer.Serialize(result,SimulationJson.Options));
     }
 
     private static EquipmentView Deploy(GameSession s,Cell site,string item="wood")

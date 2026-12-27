@@ -2,7 +2,7 @@
 
 ## E6.11. Планирование и снабжение V13
 
-`dotnet test tests/Simulation.Tests -c Release --filter PortfolioTests` проверяет решения, восстановление плана, повторные рейсы и оплаченный опт. Для записи подготовленных сценариев задайте `DELSK_E611` как путь к уже созданному каталогу. Лаборатория проверяется через `python3 -m unittest discover -s tests/Research.Lab` и `python3 scripts/check_research_610.py --v13 --output /tmp/delsk-browser-611` в отдельном каталоге. [Протокол и границы доказательства](research/e6-11/VALIDATION.md).
+`dotnet test tests/Simulation.Tests -c Release --filter PortfolioTests` проверяет решения, восстановление плана, повторные рейсы и оплаченный опт. Для записи подготовленных сценариев задайте `DELSK_E611` как путь к отдельному каталогу. В CI класс запускается собственной группой в составе `supply / flow` в обычной и Developer сборках. Лаборатория проверяется через `python3 -m unittest discover -s tests/Research.Lab` и `python3 scripts/check_research_610.py --v13 --output /tmp/delsk-browser-611` в отдельном каталоге. [Протокол и границы доказательства](research/e6-11/VALIDATION.md).
 
 ## E6.10. Пересечения, архив, наблюдатель
 
