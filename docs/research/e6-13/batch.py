@@ -16,7 +16,7 @@ dest.mkdir(exist_ok=True)
 cmd=[sys.executable,OLD/'run.py',data,'H','--ticks','40010','--interval','10000']
 if name!='control':
     seed=42 if name=='G3' else int(name[1:])
-    ticks=70000 if name=='G42' else 20000 if name.startswith('G') else 5000
+    ticks=70000 if name=='G42' else 20000 if name.startswith('G') else 10000
     cmd=[sys.executable,HERE/'run.py',data,name[0],'--ticks',str(ticks),'--seed',str(seed),
          '--owners','3' if name=='G3' else '11','--interval','10000' if ticks>=20000 else '0']
 start=time.monotonic()
@@ -44,3 +44,18 @@ else:
     print('RESULT',name,diag['tick'],diag['stateHash'],list(diag['industrial']['windows'][-1]))
     print('SAMPLE',str(diag['industrial']['windows'][-1])[:950])
     print('LOG',(data/'log').read_text()[-950:])
+    if ticks>=10000:
+        subprocess.run([sys.executable,OLD/'archive.py',root/(name+'.zip'),data],check=True)
+        subprocess.run([sys.executable,HERE/'report.py',data,dest],check=True)
+        if name=='G42':
+            other=root/'R42'
+            subprocess.run([sys.executable,HERE/'run.py',other,'G','--ticks','70000','--interval','0',
+                            '--load',data/'recovery.json'],check=True)
+            subprocess.run([sys.executable,OLD.parent/'e6-10/compare.py',data,other,dest/'resumed.csv'],check=True)
+            print('RESUMED',(dest/'resumed.csv').read_text())
+    else:
+        sys.path.insert(0,str(OLD))
+        import compact
+        from study import case
+        cost=case(data,11,'entrepreneur-v15-efficiency',migration=True,economy='real-economy-v1-18')
+        print('PILOT',cost['runs'],cost['speed'][-1])

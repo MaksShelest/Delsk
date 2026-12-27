@@ -207,16 +207,22 @@ internal sealed class GrowthMemory
         {
             bool add=l==null;
             var target=Estimate(b,l,r,level,own);
+            bool review=add && b.Portfolio?.InvestmentReview==true;
             void Reject(string reason)
             {
                 plan.Note(reason);
+                if(review) b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"EntryReview","declined",reason,0,
+                    r.OutputItem,new {Sector=type.Id,Recipe=r.Id,Capital=capital,Working=working,Funds=funds,
+                        Batch=target.Capital,Demand=target.Demand,Batches=target.Batches,Margin=target.UnitMargin,
+                        PeriodNet=target.PeriodNet,Ready=ready,Owner=owner,OwnerMinor=b.TimeCost(owner),
+                        Horizon=horizon,Staff=r.MinimumStaff,Workers=b.O.Unemployed},true));
                 b.Memory.GrowthObserver?.Invoke(new(b.Tick,b.Actor,l?.Id??0,type.Id,kind,r.Id,r.OutputItem,
                     level.Level,capital,target.Demand,target.UnitMargin,reason));
             }
             if(target.Demand==0 || target.Batches==0) {Reject("UnconfirmedDemand");return;}
             if(target.UnitMargin<=0) {Reject("NegativeMargin");return;}
             if(funds<capital+target.Capital) {Reject("WorkingCapital");return;}
-            if(add && funds-capital<working+3*target.Capital) {Reject("CapitalReserve");return;}
+            if(add && funds-capital<(review ? 0 : working)+3*target.Capital) {Reject("CapitalReserve");return;}
             if(add && own==0 && b.Outlook(r.OutputItem).City==0 &&
                plan.Observations.Count(x=>x.Item==r.OutputItem && (x.PublicNeed>0 || x.Bids>0))<2)
             {Reject("SingleBid");return;}
@@ -247,7 +253,8 @@ internal sealed class GrowthMemory
             if(increment<=0) {Reject("ContinueCurrent");return;}
             int uncertainty=add ? 55 : b.Memory.Paid(r.OutputItem,b.Tick).Units>0 ? 10 : 30;
             long adjusted=increment*(100-uncertainty)/100;
-            long cost=capital+b.TimeCost(owner)+Math.Max(0,baseline.PeriodNet)*ready/1000;
+            // Для нового объекта Expansion уже включил присутствие владельца в поток.
+            long cost=capital+(review?0:b.TimeCost(owner))+Math.Max(0,baseline.PeriodNet)*ready/1000;
             long gain=adjusted*remaining/1000-cost;
             if(adjusted<=0 || gain<=0) {Reject("Payback");return;}
             long payback=delay+Ceil(cost*1000,adjusted);
@@ -303,7 +310,7 @@ internal sealed class GrowthMemory
         {
             var level=type.Levels[0];
             long capital=level.PriceMinor+parcels.ParcelCost()+Materials(level.Materials)+b.O.LogisticsRules.PurchasePriceMinor;
-            if(capital>=funds) continue;
+            if(capital>=funds && b.Portfolio?.InvestmentReview!=true) continue;
             foreach(string id in level.UnlockedRecipes.Where(id=>links[id].TechnologyLevel==1))
             {
                 var r=catalog[id];

@@ -38,7 +38,7 @@ internal sealed partial class PortfolioMemory
             if(Stage=="G" && l.Workshop.CompletedBatches==0) {weak++;continue;}
             if (ReviewCapacity && (h is not {Samples:>=20} ||
                 l.Paid==0 && !internalUse && h.Completed==0 && l.Held>0)) {weak++;continue;}
-            if(feeds && l.Plant.Delegation!=null && !ReviewCapacity)
+            if(feeds && l.Plant.Delegation!=null && (!ReviewCapacity || InvestmentReview))
                 relief+=Math.Min(time.PerPeriod(time.SupplyTravel),b.Memory.Supplies.Where(s=>s.Plant==l.Id && s.Item==item)
                     .Select(s=>s.MeanTicks).DefaultIfEmpty().Max());
             if(!feeds && !removes && (l.Workshop.CompletedBatches==0 ||
@@ -82,7 +82,7 @@ internal sealed partial class PortfolioMemory
         }
         long riskNet=grossNet>0 && rivals>0 && own==0 ? grossNet*2/(2+rivals) : grossNet;
         long diverted=Math.Max(0,attention-freed);
-        long displaced=Math.Max(b.TimeCost(diverted),
+        long displaced=InvestmentReview ? b.TimeCost(diverted) : Math.Max(b.TimeCost(diverted),
             Math.Max(baseline,time.PerPeriod(time.CashDeltaMinor))*diverted/1000);
         long alternative=b.Memory.Proposals.Where(p=>p.Horizon>0 && p.Cost>0 && p.Goal!="ExpandEnterprise")
             .Select(p=>Math.Max(0,p.Benefit*(100-p.Risk)/100-p.Cost)*1000/p.Horizon).DefaultIfEmpty().Max();

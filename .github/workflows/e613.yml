@@ -52,10 +52,17 @@ jobs:
           name: e613-resume
           path: resume
       - run: |
-          git grep -nE 'enum LogisticsDirection|record (LogisticsView|EmploymentView)|record .*JobView\(' src/Simulation.Core | head -15
           dotnet restore src/Research.Runner --locked-mode
           dotnet build src/Research.Runner -c Release --no-restore
           python3 docs/research/e6-13/batch.py "$WORLD" "$RUNNER_TEMP/experiment"
+      - if: always() && matrix.world == 'G42'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e613-G42-checkpoint
+          path: |
+            ${{ runner.temp }}/experiment/G42/recovery.json*
+            ${{ runner.temp }}/experiment/G42/recovery.json.parts/*.gz
+          retention-days: 10
       - if: always() && matrix.world == 'control'
         uses: actions/upload-artifact@v4
         with:

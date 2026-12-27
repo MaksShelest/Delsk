@@ -175,7 +175,7 @@ internal static class Circuit
                 options.Add(line,"ResumeFreight",input?"Supply":"Output",line.Product,1,0,
                     Math.Max(1,b.Settings.BaseWageMinor),0,1,0,
                     [new(ActionKind.SetLogisticsEnabled,Logistics:j.Id,Enabled:true,
-                         Direction:input?LogisticsDirection.Inbound:default)],$"resume:{j.Id.Value}:{input}");
+                         Direction:input?LogisticsDirection.Inbound:LogisticsDirection.Output)],$"resume:{j.Id.Value}:{input}");
                 break;
             }
         }
