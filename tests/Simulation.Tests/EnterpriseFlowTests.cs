@@ -92,6 +92,34 @@ public sealed class EnterpriseFlowTests
         Assert.False(Freight.Dispatch(6,6,2,18,10,100,4,50).Urgent);
     }
 
+    [Theory]
+    [InlineData(2,0,0,0)]
+    [InlineData(3,0,0,0)]
+    [InlineData(1,2,0,0)]
+    [InlineData(4,0,1,0)]
+    [InlineData(4,0,0,1)]
+    [InlineData(0,5,0,2)]
+    public void FleetServiceCannotMoveTheSameShortageBetweenSites(long inBay,long inInput,long reserved,long expected)
+    {
+        const string part="lubricant";
+        var o=new SimulationEngine(City()).ObserveController(new(1),true);
+        var plant=o.Enterprises.Single();
+        var input=o.Inventories.Single(x=>x.Id==plant.InputId);
+        ControllerInventory bay=new(new(95001),input.Position,50,inBay,0,[new(part,inBay,reserved)]);
+        var receiver=bay with {Id=new(95002),Stock=[],OccupiedVolume=0};
+        o=o with { Inventories=[..o.Inventories.Select(x=>x==input ?
+                input with {Stock=[new(part,inInput,0)],OccupiedVolume=inInput} : x),bay,receiver] };
+        var b=new Business(o,Settings with {TradeEnabled=false},new(){Integration=8});
+        var line=b.Lines.Single();
+        b.Lines[0]=line with { Service=new(line.Id,"plant",bay.Id.Value,10000,100,0,[],0,0) };
+        var target=line with {Input=receiver,Service=null,Plant=plant with {Id=new(95003)}};
+        var options=new Options(b,null);
+        Supply.Source(b,options,target,receiver,part,2,"FleetService",1000,true,1);
+        var trips=options.Candidates.Where(p=>p.Goal=="OwnSupply").ToArray();
+        if (expected==0) Assert.Empty(trips);
+        else Assert.Equal(expected,Assert.Single(trips).Steps.Last().Quantity);
+    }
+
     [Fact]
     public void PhysicalDistanceDoesNotDependOnVehicleSpeedOrCart()
     {

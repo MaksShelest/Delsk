@@ -118,6 +118,22 @@ internal static class Supply
             long safety=b.Lines.Where(x=>x.Input.Id==source.Id).Sum(x=>x.Recipe.Ingredients.Where(m=>m.ItemId==item).Sum(m=>m.Quantity));
             if (b.Lines.Any(x=>x.Service?.Inventory==source.Id.Value)) safety++;
             long spare=Free(source,item)-safety;
+            // У V12 потребность парка общая для площадок. Нельзя пополнить одну,
+            // создав ровно тот же дефицит на соседней. Вход и сервисный склад
+            // обслуживают машины вместе, строки цехов не умножают их запас.
+            if (b.Memory.Integration==8 && why=="FleetService" && spare>0 &&
+                b.Lines.FirstOrDefault(x=>x.Service!=null &&
+                    (x.Input.Id==source.Id || x.Service.Inventory==source.Id.Value)) is {} donor)
+            {
+                long stock=Free(donor.Input,item)+Free(b.Store(new(donor.Service!.Inventory)),item);
+                long target=missing+have;
+                if (stock<=target)
+                {
+                    options.Exclude("OwnSupply","FleetBuffer",donor,stock,target);
+                    continue;
+                }
+                spare=Math.Min(spare,stock-target);
+            }
             if (b.Memory.Enterprise!=null) spare=Provision.Dispatchable(b,source,item,spare);
             long q=Math.Min(load,spare);
             if (q<=0 || b.Memory.Avoid(Options.PathKey(source.Position),b.Tick)) continue;
