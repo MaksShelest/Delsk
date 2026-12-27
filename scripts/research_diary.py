@@ -2,13 +2,13 @@
 import heapq
 import json
 
-CATEGORIES = dict(market='Анализ рынка', investment='Инвестиции', specialization='Выбор специализации',
+CATEGORIES = dict(business='Управление бизнесом',market='Анализ рынка', investment='Инвестиции', specialization='Выбор специализации',
                   production='Производство', recipe='Выбор рецепта', labor='Наём', plan='План действий',
                   extraction='Собственная добыча', supply='Снабжение', sales='Продажа', wholesale='Оптовый договор',
                   assortment='Ассортимент и цены', automation='Автоматизация', idle='Ожидание',
                   problem='Проблема', recovery='Восстановление', downtime='Простой цеха',
                   constraint='Исключённый вариант', result='Результат')
-STATUS = dict(declined='Отказ', excluded='Вариант исключён', matched='Совпадение с выбором',
+STATUS = dict(measured='Измерение',changed='Пересмотр',candidate='Вариант',compared='Сравнение',declined='Отказ', excluded='Вариант исключён', matched='Совпадение с выбором',
               current='Текущий рецепт', selected='Выбран план', waiting='Ожидание', focus='Направление развития',
               accepted='Команда принята', failed='Срыв исполнения', started='Начало работы',
               executed='Исполнено', completed='Завершено', observed='Диагностика исследователя')
@@ -94,6 +94,25 @@ REASONS = dict(NoDemand='Контроллер не нашёл подтвержд
                AwaitingBuyer='Ожидание покупателя', ConstructionPurchase='Покупка для строительства',
                Backhaul='Закупка на обратном пути', Shelf='Сбыт через полку', Unloading='Место разгрузки',
                PaidTurnover='Учтены оплаченные продажи', PaidInput='Сырьё уже оплачено', ShortCrew='Недостаточно сотрудников')
+ACTIONS.update(OwnerTime='Занятость владельца', Assets='Состав бизнеса', Location='Выбор участка',
+               Bottleneck='Ограничение выпуска', ExtraMachine='Дополнительная добыча',
+               Collection='Сбор с двух машин', Sourcing='Выбор источника', PickupCost='Стоимость самовывоза',
+               Tour='Движение грузовика', Diversify='Открытие нового направления', Vertical='Смежное производство')
+REASONS.update(OwnerCapacity='Недостаточно времени владельца', Commitments='Остались обязательства',
+               ExtractionRate='Добыча отстаёт от потребности', MineFull='Нет места для следующей партии',
+               MissingRoute='Сырьё ожидает вывоза', SlowRoute='Вывоз отстаёт', HaulCapacity='Высокая загрузка транспорта',
+               ExistingInvestment='Выгоднее вложиться в действующий бизнес', ContinueBusiness='Недостаточен прирост дохода',
+               SalesHistory='Недостаточно истории оплаченных продаж', WeakSales='Спрос покрыт или не подтверждён',
+               WorkingReserve='Не хватает оборотных средств', OtherStore='Сырьё на другом складе',
+               InitialPlan='Первичная оценка', FundsOrAccess='Изменились бюджет или доступ',
+               SourceOrCost='Изменились источник или цена', Window='Срез за период',
+               SiteUnavailable='Участок выбыл из доступных', Feasible='Пройден предварительный отбор',
+               CombinedSaving='Расчётная экономия рейса', ReleaseSource='Вывоз накопленного сырья',
+               HigherCost='Доставка обходится дороже', Local='Предложение лавки', Departure='Выезд',
+               Arrival='Прибытие', End='Завершение рейса', RecoverExisting='Сначала восстановить выпуск',
+               ExistingCapacity='Сначала загрузить имеющиеся мощности',
+               Monitor='Продолжаю наблюдение', OutputBlocked='Переполнен выход', WrongRecipe='Сырьё недоступно',
+               ProductionLimit='Высокая загрузка цеха', CostChanged='Изменилась смета')
 SIGNALS = dict(Active='действующая заявка', Funded='обеспеченный спрос', PaidImport='оплаченный импорт',
                LocalSales='местные продажи', Unserved='нехватка предложения', OwnSales='собственные продажи',
                SavingsNotice='объявление о крупной покупке', Input='потребность в сырье', Import='импорт')
@@ -151,7 +170,9 @@ def describe(row):
     if d.get('link') == 'lastOutputSameItem':
         calc.append('Связь с последним выпуском этого товара у владельца. Точная партия продажи неизвестна.')
     details = d.get('details') or {}
-    if d['status'] == 'focus':
+    if category=='business':
+        business_details(action,details,parts,calc)
+    if d['status'] == 'focus' and 'payback' in details and 'increment' in details:
         calc += [f"Окупаемость по прогнозу · {details['payback']} тиков",
                  'Прирост за 1000 тиков · '+coins(details['increment'])+' мон.']
     if b := details.get('business'):
@@ -160,6 +181,53 @@ def describe(row):
         calc.append('Рассмотрено · '+ACTIONS.get(alt['goal'], alt['goal'])+' · оценка '+str(alt['score']))
     return dict(title=title, status=STATUS.get(d['status'],d['status']), text=' '.join(parts),
                 calculations=calc, time=f'{first//3600:02}:{first//60%60:02}:{first%60:02}')
+
+
+def business_details(action, x, parts, calc):
+    if action=='Location':
+        if x.get('choices'):
+            parts.append(f"Из {x['available']} участков подробно сравнил {x['detailed']}. "
+                         f"Выбрал №{x['choices'][0]['plot']}.")
+            for c in x['choices']:
+                inputs=', '.join(ITEMS.get(s['item'],s['item'])+f" ({s['position']['x']}, {s['position']['z']})"
+                                 for s in c['sources'])
+                calc.append(f"№{c['plot']} · {inputs} · вручную {c['manualTicks']} тиков, "
+                            f"частично {c['mixedTicks']}, с транспортом {c['freightTicks']}. "
+                            f"Оценка {coins(c['scoreMinor'])} мон.")
+        elif 'selected' in x:
+            parts.append(f"Перешёл с участка №{x['previous']} на №{x['selected']}.")
+            if 'deltaMinor' in x:
+                calc.append('Изменение ожидаемых расходов · '+coins(x['deltaMinor'])+' мон.')
+    if x.get('exposure'):
+        parts.append(f"За {x['exposure']} тиков провёл в пути {100*x['travel']/x['exposure']:.1f}% времени. "
+                     f"На 1000 тиков потребуется ещё {x['attendance']}, доступно {x['spare']}.")
+        calc.append('Прирост с учётом конкуренции до затрат на ввод · '+coins(x['net'])+' мон.')
+    if action=='OwnerTime':
+        parts.append(f"За {x['ticks']} тиков в дороге {x['travel']}, доступно {x['available']}, "
+                     f"ожидание или блокировка {x['blocked']}.")
+    if action=='Assets':
+        parts.append(f"Предприятий {len(x['lines'])}, машин для добычи {len(x['mines'])}, "
+                     f"назначенных грузовиков {x['trucks']}.")
+    if action=='Bottleneck':
+        parts.append(f"На входе {x['stock']} шт., у машин {x['remote']} из {x['capacity']}.")
+        if x['cycles']:
+            calc.append(f"Циклов {x['cycles']}, среднее заполнение по доставке {x['fillPercent']}%.")
+    if action=='ExtraMachine':
+        parts.append(f"Оценка прироста за горизонт планирования — {x['extraBatches']} партий.")
+        calc.append(f"Ввод за {x['ready']} тиков, вложения {coins(x['priceMinor'])} мон.")
+    if action=='Collection':
+        parts.append(f"Оцениваю {x['quantity']} шт. из {x['capacity']}. "
+                     f"Вместе {x['combinedTicks']} тиков, раздельно {x['directTicks']}.")
+    if action=='Tour':
+        parts.append(f"Маршрут №{x['route']}, машина №{x['vehicle']}, остановка {x['stop']}. "
+                     f"Объём груза {x['occupied']} из {x['capacity']}.")
+    if action=='Sourcing':
+        for k, label in [('local','Лавка'),('import','Столица')]:
+            if q:=x.get(k):
+                calc.append(f"{label} · {q['units']} шт. за {coins(q['price']*q['units'])} мон. "
+                            f"с получением за {q['ticks']} тиков.")
+    if action=='PickupCost':
+        calc.append(f"С получением за {x['ticks']} тиков · {coins(x['landedMinor'])} мон. за шт.")
 
 
 def matches(row, q):

@@ -2,6 +2,7 @@
 from collections import Counter, defaultdict
 import json
 
+from research_business_export import PortfolioExport
 from research_diary import ACTIONS, INVEST, REASONS, coins, describe
 
 CAPEX = set('PlotPurchase ParcelPurchase Construction BuildingUpgrade WorkshopOutfit WorkshopModernization '
@@ -23,6 +24,7 @@ def gaps(actor, kind, ticks, end):
 
 class Evidence:
     def __init__(self):
+        self.portfolio = PortfolioExport()
         self.actors = {}
         self.production = defaultdict(set)
         self.sales = defaultdict(set)
@@ -35,6 +37,7 @@ class Evidence:
         self.realized = defaultdict(list)
 
     def event(self, row, actor):
+        self.portfolio.event(row, actor)
         kind = row.get('type')
         if kind == 'ProductionCompleted':
             self.production[actor].add(row['tick'])
@@ -54,6 +57,7 @@ class Evidence:
                                    entity=row.get('entityId'),command=row.get('commandId')))
 
     def ledger(self, row):
+        self.portfolio.audit.payment(row,self.actors)
         t = row['tick']
         amount = row['amountMinor']
         if not amount:
@@ -94,6 +98,7 @@ def report(s, z, table, diagnostic, config):
     if active:
         with z.open(name,'w',force_zip64=True) as dest:
             for r in rows(s):
+                evidence.portfolio.decision(r)
                 d = r['data']
                 a, n, t = r['actor'], r['repeats'], r['firstTick']
                 category, status, action, reason = d['category'], d['status'], d['action'], d['reason']
@@ -129,6 +134,7 @@ def report(s, z, table, diagnostic, config):
           'firstTick','lastTick','series','evaluations'),k+tuple(v))) for k,v in sorted(entries.items(),key=lambda i:i[1][0])),
           'actor category action item plant workshop recipe status reason firstTick lastTick series evaluations'.split())
     table('movement-recovery',evidence.moves,'tick actor type entity reason command'.split())
+    evidence.portfolio.output(table, diagnostic or {}, config, s.read("final-state.json") or {})
     actors = set(evidence.actors.values()) | set(seen)
     end = s.tick or 0
     windows=(diagnostic.get('industrial') or {}).get('windows') or []
