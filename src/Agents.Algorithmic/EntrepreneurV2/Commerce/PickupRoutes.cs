@@ -32,7 +32,7 @@ internal static class PickupRoutes
         long returning=Cost(at,dest.Position);
         if (b.Plan!=null && b.Tick+transit+handling>=expiry) return false;
         long expense=quantity*price+approach+returning+handling*wage;
-        long own=LocalTrade.TimeCost(b.Travel(b.O.Participant.Position,at)+b.Travel(at,dest.Position)+2*Handling(b,quantity*b.Volume(item)));
+        long own=b.TimeCost(b.Travel(b.O.Participant.Position,at)+b.Travel(at,dest.Position)+2*Handling(b,quantity*b.Volume(item)));
         if(expense>=value || expense-quantity*price>own || expense+b.Reserve>b.Cash)return false;
         List<FreightStop> stops=[];
         // Не считать бесплатным заезд в лавку. Загрузка и разгрузка идут в обоих вариантах.
@@ -151,7 +151,7 @@ internal static class PickupRoutes
             long handling=2*Ceil(q*b.Volume(item),fleet.LoadingRate(truck.Model,truck.Vehicle.HandlingLevel));
             long expense=Economics.TransportPay(b,crew.WageMinor,1,first.Ticks+last.Ticks+handling)+
                 first.RoadMinor+first.WearMinor+last.RoadMinor+last.WearMinor;
-            if(expense>=Math.Min(value,LocalTrade.TimeCost(personalTicks)) || expense+b.Reserve>b.Cash)continue;
+            if(expense>=Math.Min(value,b.TimeCost(personalTicks)) || expense+b.Reserve>b.Cash)continue;
             string key=$"paid:{job.VehicleId}:{source.Id.Value}:{item}";
             if(b.Memory.Avoid(key,b.Tick))continue;
             var plan=new Itinerary("Выдача "+item,[new([new(source.Id.Value,item,true,q)]),

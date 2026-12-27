@@ -247,7 +247,7 @@ internal sealed class GrowthMemory
             if(increment<=0) {Reject("ContinueCurrent");return;}
             int uncertainty=add ? 55 : b.Memory.Paid(r.OutputItem,b.Tick).Units>0 ? 10 : 30;
             long adjusted=increment*(100-uncertainty)/100;
-            long cost=capital+LocalTrade.TimeCost(owner)+Math.Max(0,baseline.PeriodNet)*ready/1000;
+            long cost=capital+b.TimeCost(owner)+Math.Max(0,baseline.PeriodNet)*ready/1000;
             long gain=adjusted*remaining/1000-cost;
             if(adjusted<=0 || gain<=0) {Reject("Payback");return;}
             long payback=delay+Ceil(cost*1000,adjusted);

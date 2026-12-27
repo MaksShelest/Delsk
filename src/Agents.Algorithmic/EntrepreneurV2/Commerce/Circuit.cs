@@ -127,7 +127,7 @@ internal static class Circuit
                     break;
                 }
                 if (!paired && run is {State:not "Completed",Paused:false}) continue;
-                if (!paired && sale.Value.Expense>=LocalTrade.TimeCost(2*b.Travel(home,drop)+2*Handling(b,volume))) continue;
+                if (!paired && sale.Value.Expense>=b.TimeCost(2*b.Travel(home,drop)+2*Handling(b,volume))) continue;
                 if (gain<=expense) continue;
                 var route=new Itinerary("Сбыт "+product,[..stops],recurring,LoadSplit.Demand,ReturnHome:true);
                 options.Add(line,"DispatchDistribution",paired?"Backhaul":retail?"Shelf":"Terminal",product,q,amount,
@@ -162,7 +162,7 @@ internal static class Circuit
             long trips=Ceil(batches*volume,fill);
             long cost=trips*(Economics.TransportPay(b,o.LogisticsRules.WageMinor,1,time)+a.RoadMinor+z.RoadMinor+a.WearMinor+z.WearMinor);
             long extra=Math.Min(horizon/Cycle(l)-batches,ownerTicks/Math.Max(Cycle(l),hand));
-            long value=Math.Min(LocalTrade.TimeCost(ownerTicks),Math.Max(0,extra)*useful)-cost;
+            long value=Math.Min(b.TimeCost(ownerTicks),Math.Max(0,extra)*useful)-cost;
             if (value*80<=model.PriceMinor*100 || time*trips>=horizon) continue;
             long ready=o.Economics.Labor.StepTicks+Math.Max(b.Settings.DecisionIntervalTicks,
                 f.Stock.Any(x=>x.ModelId==model.Id)?0:f.NextSupplyTick-b.Tick);

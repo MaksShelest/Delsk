@@ -82,7 +82,7 @@ internal sealed partial class PortfolioMemory
         }
         long riskNet=grossNet>0 && rivals>0 && own==0 ? grossNet*2/(2+rivals) : grossNet;
         long diverted=Math.Max(0,attention-freed);
-        long displaced=Math.Max(LocalTrade.TimeCost(diverted),
+        long displaced=Math.Max(b.TimeCost(diverted),
             Math.Max(baseline,time.PerPeriod(time.CashDeltaMinor))*diverted/1000);
         long alternative=b.Memory.Proposals.Where(p=>p.Horizon>0 && p.Cost>0 && p.Goal!="ExpandEnterprise")
             .Select(p=>Math.Max(0,p.Benefit*(100-p.Risk)/100-p.Cost)*1000/p.Horizon).DefaultIfEmpty().Max();
@@ -107,7 +107,7 @@ internal sealed partial class PortfolioMemory
         var port=b.O.ProductionContent!;
         long price=port.Rules.Imports.FirstOrDefault(x=>x.ItemId==item)?.UnitPriceMinor??b.Base(item);
         long trips=Ceil(count*b.Volume(item),b.Bag.Capacity);
-        long Delivered(long unit,Cell at)=>unit+LocalTrade.TimeCost(2*trips*b.Travel(home,at)+
+        long Delivered(long unit,Cell at)=>unit+b.TimeCost(2*trips*b.Travel(home,at)+
             2*Handling(b,count*b.Volume(item)))/Math.Max(1,count);
         long best=Delivered(price,port.Terminal);
         foreach(var x in market.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Item==item && x.CanOrder>=count))

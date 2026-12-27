@@ -15,7 +15,10 @@ dest=root/'tables'
 dest.mkdir(exist_ok=True)
 cmd=[sys.executable,OLD/'run.py',data,'H','--ticks','40010','--interval','10000']
 if name!='control':
-    raise ValueError(name)
+    seed=42 if name=='G3' else int(name[1:])
+    ticks=70000 if name=='G42' else 20000 if name.startswith('G') else 5000
+    cmd=[sys.executable,HERE/'run.py',data,name[0],'--ticks',str(ticks),'--seed',str(seed),
+         '--owners','3' if name=='G3' else '11','--interval','10000' if ticks>=20000 else '0']
 start=time.monotonic()
 run=subprocess.Popen(cmd)
 while run.poll() is None:
@@ -24,7 +27,7 @@ while run.poll() is None:
         print('PROGRESS',name,r['tick'],r['status'],round(time.monotonic()-start),flush=True)
     except (OSError,ValueError):
         pass
-    time.sleep(20)
+    time.sleep(10)
 if run.wait():
     raise RuntimeError((data/'log').read_text()[-1600:])
 if name=='control':
@@ -34,3 +37,8 @@ if name=='control':
         print('STATE',tick,row['stateHash'])
     assert row['stateHash']=='f25ee152374ffffa953a4811c015941b1bf55cea8c51e239c0487a57d29d5d03'
     (dest/'snapshot.json').write_text(json.dumps(row))
+else:
+    cost=json.loads((data/'cost.json').read_bytes())
+    print('TIME',name,cost['cpu'],cost['seconds'],cost['rssKiB'])
+    print('FILES',sorted(p.name for p in (data/'run').iterdir()))
+    print('LOG',(data/'log').read_text()[-950:])

@@ -103,7 +103,7 @@ internal static class ShopDevelopment
                 long batches=current==null ? 0 : b.Plan!.Activity.FirstOrDefault(x=>x.Id==current.Workshop.Id)?.Recent??0;
                 long units=Math.Min(projected,free+Math.Min(batches,periods)*(current?.Recipe.OutputQuantity??0));
                 long travel=lot<=0?0:Flow.Ceil(units,lot)*distance+2*Flow.Handling(b,units*b.Volume(item));
-                long gain=units*margin-LocalTrade.TimeCost(travel);
+                long gain=units*margin-b.TimeCost(travel);
                 int risk=(int)Math.Clamp(100-outlook.Confidence,15,90);
                 string reason=shelves.Any(x=>x.Shelf.Item==item) ? "Listed" : free==0 ? "ProductionReserve" :
                     slots>shelves.Length ? "FreeSlot" : next==null ? "MaxLevel" :
