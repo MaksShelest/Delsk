@@ -30,6 +30,21 @@ def market(pairs):
                 pairHHI=concentration(links),itemHHI=concentration(goods))
 
 
+def add_stops(periods,diag):
+    """Статус линии и установленный дефицит ресурса проверяются независимо."""
+    for r in periods:
+        start,end=int(r['start']),int(r['end'])
+        samples=[p for w in diag['industrial']['windows'] if start<w['endTick']<=end
+                 for p in w['actors'].values()]
+        line=sum(p['lineTicks'] for p in samples)
+        idle=sum((Counter(p['idleReasons']) for p in samples),Counter())
+        assert line==int(r['line'])==int(r['work'])+sum(idle.values())
+        for stop,key in [('NoInputs','noInputs'),('NoOutputSpace','noSpace')]:
+            r[key+'Ticks']=idle[stop]
+            assert pct(idle[stop],line)==float(r[key+'Pct'])
+        r['starvedPct']=pct(int(r['starved']),line)
+
+
 def compare(source, out, baseline=False, inspect=False, stopped_at=None):
     key,folder=source.name,source/'run'
     cfg=read(folder/'scenario.json')
@@ -177,6 +192,7 @@ def compare(source, out, baseline=False, inspect=False, stopped_at=None):
         timing=speeds[start,]
         periods.append({**interval,**market(pairs),**measured,'treasury':money(cash),'owners':owners,
             **{k:timing[k] for k in ['cpu','seconds','tps','peakMiB','policy','core','checkpointMs']}})
+    add_stops(periods,diag)
     tables['periods']=periods
     tables['portfolio']=portfolio
     tables['facilities']=[dict(world=key,actor=b['ownerId']['value'],plant=e,sector=b['typeId'],level=b['level'],

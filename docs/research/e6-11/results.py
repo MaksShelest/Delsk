@@ -47,7 +47,7 @@ def aggregate(out, inputs):
                 total=lambda k:round(sum(float(r[k]) for r in part),2)
                 box={k:total(k) for k in ('paid','internal','export','tech','resident','municipal','b2b',
                     'imports','business','households','public','operating','investment','units','work','line',
-                    'atMine','starved','travel','manualInput','truckInput','regularTrips','multiTrips',
+                    'atMine','starved','noInputsTicks','noSpaceTicks','travel','manualInput','truckInput','regularTrips','multiTrips',
                     'sameResourceTrips','trips','machineOutput','machineWork','machineTime')}
                 match=[r for r in pairs if int(r['end'])<=end]
                 assert round(box['b2b']*100)==sum(r['minor'] for r in match)
@@ -57,7 +57,8 @@ def aggregate(out, inputs):
                 tables['cumulative'].append(dict(world=key,end=end,**box,**market(match),
                     owners=n,plants=last['plants'],never=last['never'],machines=last['machines'],
                     paidShare=pct(box['internal'],box['paid']),load=pct(box['work'],box['line']),
-                    travelPct=pct(box['travel'],end*n),noInputsPct=pct(box['starved'],box['line']),
+                    travelPct=pct(box['travel'],end*n),noInputsPct=pct(box['noInputsTicks'],box['line']),
+                    noSpacePct=pct(box['noSpaceTicks'],box['line']),starvedPct=pct(box['starved'],box['line']),
                     manualPct=pct(total('handling')+total('harvest'),end*n),
                     automaticPct=pct(box['truckInput'],box['truckInput']+box['manualInput']),
                     perMinute=round(60*box['operating']/(n*end),4),treasury=last['treasury']))
