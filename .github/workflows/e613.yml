@@ -1,0 +1,74 @@
+name: E6.13 paired research
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/e6-13-business-efficiency]
+    paths: [docs/research/e6-13/batch.json]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      snapshot: ${{ steps.plan.outputs.snapshot }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          b=json.load(open('docs/research/e6-13/batch.json'))
+          print('matrix='+json.dumps(b['worlds']))
+          print('snapshot='+str(int(b.get('snapshot',0))))
+          PY
+  research:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        world: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      WORLD: ${{ matrix.world }}
+      DELSK_WORKERS: '1'
+      DOTNET_PROCESSOR_COUNT: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.401'
+      - if: needs.plan.outputs.snapshot != '0'
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ needs.plan.outputs.snapshot }}
+          github-token: ${{ github.token }}
+          name: e613-resume
+          path: resume
+      - run: |
+          dotnet restore src/Research.Runner --locked-mode
+          dotnet build src/Research.Runner -c Release --no-restore
+          python3 docs/research/e6-13/batch.py "$WORLD" "$RUNNER_TEMP/experiment"
+      - if: always() && matrix.world == 'control'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e613-resume
+          path: ${{ runner.temp }}/experiment/control/recovery.json*
+          if-no-files-found: error
+          retention-days: 10
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e613-${{ matrix.world }}
+          path: |
+            ${{ runner.temp }}/experiment/tables
+            ${{ runner.temp }}/experiment/*/cost.json
+            ${{ runner.temp }}/experiment/*/log
+            ${{ runner.temp }}/experiment/*.zip
+          retention-days: 10
