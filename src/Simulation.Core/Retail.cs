@@ -213,6 +213,17 @@ public sealed partial class SimulationEngine
             var routes = _runs.Values.Where(r=>r.Plan.Stops.Any(s=>s.Actions.Any(op=>
                 !op.Load && op.Inventory==b.Input && op.Item==a.ItemId))).OrderBy(r=>r.Id).ToArray();
             if (routes.Length > 0 && !flexible) throw new RuleViolation("RouteActive");
+            // У отдельного задания на подвоз есть собственный флаг. Оставляем
+            // запись для текущего рейса и его брони, отключаем следующий выезд.
+            if (flexible)
+            foreach (var line in _logistics.Values.Where(l=>l.Owner==actor.Id).OrderBy(l=>l.Id))
+            for (int i=0;i<line.Queue.Count;i++)
+            {
+                var job=line.Queue[i];
+                if (!job.Enabled || job.Delegated || job.Destination.Value!=b.Input || job.ItemId!=a.ItemId) continue;
+                line.Queue[i]=job with {Enabled=false};
+                Emit("TransportRouteSet",actor.Id,line.Id,a.ItemId,reason:"ShelfClosed");
+            }
             foreach (var route in routes)
             {
                 if (route.Finishing) continue;
