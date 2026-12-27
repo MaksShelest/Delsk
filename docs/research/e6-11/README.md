@@ -75,4 +75,13 @@ python3 "$O/bench.py" "$ROOT/resume" --load "$ROOT/load/recovery.json" --seed 42
 python3 "$O/compare.py" "$ROOT/G42" "$ROOT/resume" "$ROOT/resume.csv"
 ```
 
+Для пересчёта сопоставления длинных миров добавьте O42 при формировании `compact`. При наличии каталогов обоих миров и G100 затем выполните
+
+```bash
+python3 "$D/products.py" "$ROOT/compact" O42="$ROOT/O42" G42="$ROOT/G42"
+python3 "$D/shelves.py" "$ROOT/compact/pastry.csv" pastry O42="$ROOT/O42" G42="$ROOT/G42"
+python3 "$D/overview.py" "$ROOT/compact/periods.csv" "$ROOT/overview.svg"
+python3 "$D/hauling.py" "$ROOT/compact" G42="$ROOT/G42" G100="$ROOT/G100"
+```
+
 Для O42 отдельно вызовите `portfolio.py "$ROOT/derived" "$ROOT/O42" --inspect`. Для исторического A42 достаточно `trade.py "$ROOT/old" "$ROOT/A42" --inspect`. Добавьте `E691="$ROOT/old/A42"` к аргументам `results.py`. Агрегатор принимает произвольное число каталогов и записи `публичное_имя=каталог`. В архивах приведены фактические пути запуска. В частности, H42, H100, H101 и H3 соответствуют G42, G100, G101 и G3, а прежние каталоги G этой серии относятся к F. Файл `final-state.json` предназначен для изучения, для продолжения необходим `recovery.json` со всеми частями.

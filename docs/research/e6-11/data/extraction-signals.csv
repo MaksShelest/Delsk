@@ -5,3 +5,8 @@ F42,149283,1,29693,29693,1,Bottleneck,measured,ExtractionRate,1317,wood,104,81,0
 G100,53290,1,13408,13408,1,Bottleneck,measured,ExtractionRate,1346,wood,59,44,0,0,0,90,72,2008,0,0,91,54
 G100,54164,1,13607,13607,1,Bottleneck,measured,ExtractionRate,1346,wood,69,52,0,0,0,90,68,2007,0,0,75,38
 G100,55010,1,13787,13787,1,Bottleneck,measured,ExtractionRate,1346,wood,78,59,0,0,0,90,68,2087,0,0,86,66
+G42,56321,1,14493,14493,1,Bottleneck,measured,ExtractionRate,1317,wood,80,69,0,0,0,90,68,2093,0,0,59,47
+G42,173149,5,32982,32982,1,Bottleneck,measured,ExtractionRate,1359,wood,47,41,0,1,0,90,68,2082,0,0,54,36
+G42,179476,5,33950,33950,1,Bottleneck,measured,ExtractionRate,1359,wood,21,15,0,0,0,90,68,2050,0,0,55,36
+G42,360350,1,60078,60078,1,Bottleneck,measured,ExtractionRate,1317,wood,105,60,0,2,0,90,68,2078,0,0,47,36
+G42,379766,1,62849,62849,1,Bottleneck,measured,ExtractionRate,1317,wood,107,61,0,0,0,90,68,2049,0,0,21,41

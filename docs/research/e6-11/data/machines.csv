@@ -82,3 +82,17 @@ F101,9,8810,extract_dairy,milk,7000,"7271@93,5",1,Automatic,NoOutputSpace,722,14
 F3,1,1055,extract_forest,wood,1208,"1384@82,5",1,Automatic,ResourceDepleted,232,928,1533,0,0,180
 F3,2,1642,extract_mine,stone,1500,"1713@82,11 6855@82,12 11513@81,12 19237@83,12",1,Automatic,NoOutputSpace,263,1578,1641,178,178,180
 F3,3,9061,extract_dairy,milk,14500,"14671@94,4",1,Automatic,NoOutputSpace,282,564,9060,40,176,180
+G42,1,4008,extract_forest,wood,3000,"3181@82,5",1,Automatic,ResourceDepleted,616,2464,4007,0,8,180
+G42,1,18340,extract_mine,sand,13500,"13856@56,20 20346@93,20",1,Automatic,NoOutputSpace,86,538,18339,53,159,180
+G42,1,22955,extract_field,grain,18584,"18733@81,8",1,Automatic,NoOutputSpace,381,1524,26248,89,178,180
+G42,2,3496,extract_mine,sand,2500,"3294@82,11 7346@81,12 14163@55,20 19240@55,21 27918@82,11 28240@94,20",1,Automatic,NoOutputSpace,314,1918,3495,55,180,180
+G42,3,5317,extract_dairy,milk,4000,"4121@92,4",1,Automatic,NoOutputSpace,2096,4192,5316,40,176,180
+G42,3,26144,extract_mine,sand,18500,"19099@71,22",1,Automatic,NoOutputSpace,18,144,26143,59,177,180
+G42,5,1083,extract_forest,wood,1037,"3891@82,4",1,Automatic,ResourceDepleted,625,2500,2078,42,84,180
+G42,6,6096,extract_dairy,milk,4500,"4713@94,4",1,Automatic,NoOutputSpace,1253,2506,6095,41,180,180
+G42,7,19710,extract_dairy,milk,14500,"14696@93,5",1,Automatic,NoOutputSpace,585,1170,19709,41,164,180
+G42,8,2510,extract_mine,sand,1500,"1702@82,12 7583@93,19",1,Automatic,NoOutputSpace,92,586,2509,53,159,180
+G42,9,65497,extract_mine,oil,48576,"48985@14,11",1,Off,UserPaused,122,366,66757,1,2,180
+G42,10,34520,extract_mine,sand,24000,"24177@53,21 31634@70,22",1,Automatic,NoOutputSpace,85,530,34519,53,159,180
+G42,11,56926,extract_forest,wood,40500,"52475@67,1",1,Automatic,NoOutputSpace,51,204,56925,88,176,180
+G42,11,80559,extract_mine,stone,60022,"62964@18,15",1,Automatic,NoOutputSpace,173,1038,81276,177,177,180

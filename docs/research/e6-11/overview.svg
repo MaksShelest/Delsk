@@ -1,0 +1,272 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="876" viewBox="0 0 1160 876" role="img">
+<title>V12 и V13 в семи последовательных периодах по 10 000 тиков</title>
+<rect width="1160" height="876" fill="#fafaf8"/>
+<g font-family="DejaVu Sans, Arial, sans-serif" fill="#192c38">
+<text x="26" y="42" text-anchor="start" font-size="27" font-weight="700" fill="#192c38">Городская экономика за 70 000 тиков</text>
+<text x="26" y="71" text-anchor="start" font-size="16" font-weight="400" fill="#52656e">Seed 42  ·  11 предпринимателей  ·  220 жителей  ·  экономика 1.17 P4</text>
+<line x1="789" x2="837" y1="44" y2="44" stroke="#8c5534" stroke-width="4" stroke-dasharray="7 4"/>
+<text x="848" y="49" text-anchor="start" font-size="16" font-weight="700" fill="#8c5534">V12 · O42</text>
+<line x1="966" x2="1014" y1="44" y2="44" stroke="#006d73" stroke-width="4"/>
+<text x="1025" y="49" text-anchor="start" font-size="16" font-weight="700" fill="#006d73">V13 · G42</text>
+<text x="26" y="107" text-anchor="start" font-size="17" font-weight="700" fill="#192c38">Оплаченный оборот, монеты</text>
+<line x1="96" x2="451" y1="135" y2="135" stroke="#cbd5d6" stroke-width="1"/>
+<text x="88" y="140" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">50 000</text>
+<line x1="96" x2="451" y1="205" y2="205" stroke="#cbd5d6" stroke-width="1"/>
+<text x="88" y="210" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">25 000</text>
+<line x1="96" x2="451" y1="275" y2="275" stroke="#cbd5d6" stroke-width="1"/>
+<text x="88" y="280" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">0</text>
+<text x="96" y="296" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">10</text>
+<text x="155" y="296" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">20</text>
+<text x="214" y="296" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">30</text>
+<text x="273" y="296" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">40</text>
+<text x="332" y="296" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">50</text>
+<text x="391" y="296" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">60</text>
+<text x="450" y="296" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">70</text>
+<line x1="96" x2="155" y1="209.9" y2="173.9" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="155" x2="214" y1="173.9" y2="161.8" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="214" x2="273" y1="161.8" y2="165.5" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="273" x2="332" y1="165.5" y2="166.0" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="332" x2="391" y1="166.0" y2="165.8" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="391" x2="450" y1="165.8" y2="165.0" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<circle cx="96" cy="209.9" r="4" fill="#8c5534"/>
+<circle cx="155" cy="173.9" r="4" fill="#8c5534"/>
+<circle cx="214" cy="161.8" r="4" fill="#8c5534"/>
+<circle cx="273" cy="165.5" r="4" fill="#8c5534"/>
+<circle cx="332" cy="166.0" r="4" fill="#8c5534"/>
+<circle cx="391" cy="165.8" r="4" fill="#8c5534"/>
+<circle cx="450" cy="165.0" r="4" fill="#8c5534"/>
+<text x="477" y="194" text-anchor="start" font-size="17" font-weight="700" fill="#8c5534">39 302</text>
+<line x1="96" x2="155" y1="206.7" y2="175.5" stroke="#006d73" stroke-width="3"/>
+<line x1="155" x2="214" y1="175.5" y2="165.5" stroke="#006d73" stroke-width="3"/>
+<line x1="214" x2="273" y1="165.5" y2="171.8" stroke="#006d73" stroke-width="3"/>
+<line x1="273" x2="332" y1="171.8" y2="178.0" stroke="#006d73" stroke-width="3"/>
+<line x1="332" x2="391" y1="178.0" y2="174.9" stroke="#006d73" stroke-width="3"/>
+<line x1="391" x2="450" y1="174.9" y2="187.9" stroke="#006d73" stroke-width="3"/>
+<circle cx="96" cy="206.7" r="4" fill="#006d73"/>
+<circle cx="155" cy="175.5" r="4" fill="#006d73"/>
+<circle cx="214" cy="165.5" r="4" fill="#006d73"/>
+<circle cx="273" cy="171.8" r="4" fill="#006d73"/>
+<circle cx="332" cy="178.0" r="4" fill="#006d73"/>
+<circle cx="391" cy="174.9" r="4" fill="#006d73"/>
+<circle cx="450" cy="187.9" r="4" fill="#006d73"/>
+<text x="477" y="219" text-anchor="start" font-size="17" font-weight="700" fill="#006d73">31 103</text>
+<text x="477" y="167" text-anchor="start" font-size="13" font-weight="400" fill="#52656e">60–70</text>
+<text x="596" y="107" text-anchor="start" font-size="17" font-weight="700" fill="#192c38">Торговля B2B, монеты</text>
+<line x1="666" x2="1021" y1="135" y2="135" stroke="#cbd5d6" stroke-width="1"/>
+<text x="658" y="140" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">6 000</text>
+<line x1="666" x2="1021" y1="205" y2="205" stroke="#cbd5d6" stroke-width="1"/>
+<text x="658" y="210" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">3 000</text>
+<line x1="666" x2="1021" y1="275" y2="275" stroke="#cbd5d6" stroke-width="1"/>
+<text x="658" y="280" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">0</text>
+<text x="666" y="296" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">10</text>
+<text x="725" y="296" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">20</text>
+<text x="784" y="296" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">30</text>
+<text x="843" y="296" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">40</text>
+<text x="902" y="296" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">50</text>
+<text x="961" y="296" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">60</text>
+<text x="1020" y="296" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">70</text>
+<line x1="666" x2="725" y1="245.9" y2="201.5" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="725" x2="784" y1="201.5" y2="182.6" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="784" x2="843" y1="182.6" y2="191.6" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="843" x2="902" y1="191.6" y2="202.0" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="902" x2="961" y1="202.0" y2="173.7" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="961" x2="1020" y1="173.7" y2="142.5" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<circle cx="666" cy="245.9" r="4" fill="#8c5534"/>
+<circle cx="725" cy="201.5" r="4" fill="#8c5534"/>
+<circle cx="784" cy="182.6" r="4" fill="#8c5534"/>
+<circle cx="843" cy="191.6" r="4" fill="#8c5534"/>
+<circle cx="902" cy="202.0" r="4" fill="#8c5534"/>
+<circle cx="961" cy="173.7" r="4" fill="#8c5534"/>
+<circle cx="1020" cy="142.5" r="4" fill="#8c5534"/>
+<text x="1047" y="194" text-anchor="start" font-size="17" font-weight="700" fill="#8c5534">5 680</text>
+<line x1="666" x2="725" y1="241.8" y2="201.5" stroke="#006d73" stroke-width="3"/>
+<line x1="725" x2="784" y1="201.5" y2="193.7" stroke="#006d73" stroke-width="3"/>
+<line x1="784" x2="843" y1="193.7" y2="200.0" stroke="#006d73" stroke-width="3"/>
+<line x1="843" x2="902" y1="200.0" y2="204.9" stroke="#006d73" stroke-width="3"/>
+<line x1="902" x2="961" y1="204.9" y2="189.2" stroke="#006d73" stroke-width="3"/>
+<line x1="961" x2="1020" y1="189.2" y2="213.4" stroke="#006d73" stroke-width="3"/>
+<circle cx="666" cy="241.8" r="4" fill="#006d73"/>
+<circle cx="725" cy="201.5" r="4" fill="#006d73"/>
+<circle cx="784" cy="193.7" r="4" fill="#006d73"/>
+<circle cx="843" cy="200.0" r="4" fill="#006d73"/>
+<circle cx="902" cy="204.9" r="4" fill="#006d73"/>
+<circle cx="961" cy="189.2" r="4" fill="#006d73"/>
+<circle cx="1020" cy="213.4" r="4" fill="#006d73"/>
+<text x="1047" y="219" text-anchor="start" font-size="17" font-weight="700" fill="#006d73">2 641</text>
+<text x="1047" y="167" text-anchor="start" font-size="13" font-weight="400" fill="#52656e">60–70</text>
+<text x="26" y="343" text-anchor="start" font-size="17" font-weight="700" fill="#192c38">Выпуск, шт.</text>
+<line x1="96" x2="451" y1="371" y2="371" stroke="#cbd5d6" stroke-width="1"/>
+<text x="88" y="376" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">10 000</text>
+<line x1="96" x2="451" y1="441" y2="441" stroke="#cbd5d6" stroke-width="1"/>
+<text x="88" y="446" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">5 000</text>
+<line x1="96" x2="451" y1="511" y2="511" stroke="#cbd5d6" stroke-width="1"/>
+<text x="88" y="516" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">0</text>
+<text x="96" y="532" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">10</text>
+<text x="155" y="532" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">20</text>
+<text x="214" y="532" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">30</text>
+<text x="273" y="532" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">40</text>
+<text x="332" y="532" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">50</text>
+<text x="391" y="532" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">60</text>
+<text x="450" y="532" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">70</text>
+<line x1="96" x2="155" y1="443.3" y2="380.0" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="155" x2="214" y1="380.0" y2="376.6" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="214" x2="273" y1="376.6" y2="400.9" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="273" x2="332" y1="400.9" y2="404.2" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="332" x2="391" y1="404.2" y2="377.4" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="391" x2="450" y1="377.4" y2="386.2" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<circle cx="96" cy="443.3" r="4" fill="#8c5534"/>
+<circle cx="155" cy="380.0" r="4" fill="#8c5534"/>
+<circle cx="214" cy="376.6" r="4" fill="#8c5534"/>
+<circle cx="273" cy="400.9" r="4" fill="#8c5534"/>
+<circle cx="332" cy="404.2" r="4" fill="#8c5534"/>
+<circle cx="391" cy="377.4" r="4" fill="#8c5534"/>
+<circle cx="450" cy="386.2" r="4" fill="#8c5534"/>
+<text x="477" y="430" text-anchor="start" font-size="17" font-weight="700" fill="#8c5534">8 911</text>
+<line x1="96" x2="155" y1="432.6" y2="387.3" stroke="#006d73" stroke-width="3"/>
+<line x1="155" x2="214" y1="387.3" y2="374.9" stroke="#006d73" stroke-width="3"/>
+<line x1="214" x2="273" y1="374.9" y2="399.2" stroke="#006d73" stroke-width="3"/>
+<line x1="273" x2="332" y1="399.2" y2="389.5" stroke="#006d73" stroke-width="3"/>
+<line x1="332" x2="391" y1="389.5" y2="418.4" stroke="#006d73" stroke-width="3"/>
+<line x1="391" x2="450" y1="418.4" y2="416.3" stroke="#006d73" stroke-width="3"/>
+<circle cx="96" cy="432.6" r="4" fill="#006d73"/>
+<circle cx="155" cy="387.3" r="4" fill="#006d73"/>
+<circle cx="214" cy="374.9" r="4" fill="#006d73"/>
+<circle cx="273" cy="399.2" r="4" fill="#006d73"/>
+<circle cx="332" cy="389.5" r="4" fill="#006d73"/>
+<circle cx="391" cy="418.4" r="4" fill="#006d73"/>
+<circle cx="450" cy="416.3" r="4" fill="#006d73"/>
+<text x="477" y="455" text-anchor="start" font-size="17" font-weight="700" fill="#006d73">6 762</text>
+<text x="477" y="403" text-anchor="start" font-size="13" font-weight="400" fill="#52656e">60–70</text>
+<text x="596" y="343" text-anchor="start" font-size="17" font-weight="700" fill="#192c38">Загрузка производств, %</text>
+<line x1="666" x2="1021" y1="371" y2="371" stroke="#cbd5d6" stroke-width="1"/>
+<text x="658" y="376" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">25,0</text>
+<line x1="666" x2="1021" y1="441" y2="441" stroke="#cbd5d6" stroke-width="1"/>
+<text x="658" y="446" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">12,5</text>
+<line x1="666" x2="1021" y1="511" y2="511" stroke="#cbd5d6" stroke-width="1"/>
+<text x="658" y="516" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">0,0</text>
+<text x="666" y="532" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">10</text>
+<text x="725" y="532" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">20</text>
+<text x="784" y="532" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">30</text>
+<text x="843" y="532" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">40</text>
+<text x="902" y="532" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">50</text>
+<text x="961" y="532" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">60</text>
+<text x="1020" y="532" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">70</text>
+<line x1="666" x2="725" y1="404.0" y2="423.1" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="725" x2="784" y1="423.1" y2="453.9" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="784" x2="843" y1="453.9" y2="467.5" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="843" x2="902" y1="467.5" y2="467.7" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="902" x2="961" y1="467.7" y2="456.1" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="961" x2="1020" y1="456.1" y2="452.5" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<circle cx="666" cy="404.0" r="4" fill="#8c5534"/>
+<circle cx="725" cy="423.1" r="4" fill="#8c5534"/>
+<circle cx="784" cy="453.9" r="4" fill="#8c5534"/>
+<circle cx="843" cy="467.5" r="4" fill="#8c5534"/>
+<circle cx="902" cy="467.7" r="4" fill="#8c5534"/>
+<circle cx="961" cy="456.1" r="4" fill="#8c5534"/>
+<circle cx="1020" cy="452.5" r="4" fill="#8c5534"/>
+<text x="1047" y="430" text-anchor="start" font-size="17" font-weight="700" fill="#8c5534">10,5</text>
+<line x1="666" x2="725" y1="391.8" y2="418.1" stroke="#006d73" stroke-width="3"/>
+<line x1="725" x2="784" y1="418.1" y2="429.0" stroke="#006d73" stroke-width="3"/>
+<line x1="784" x2="843" y1="429.0" y2="436.1" stroke="#006d73" stroke-width="3"/>
+<line x1="843" x2="902" y1="436.1" y2="428.6" stroke="#006d73" stroke-width="3"/>
+<line x1="902" x2="961" y1="428.6" y2="440.4" stroke="#006d73" stroke-width="3"/>
+<line x1="961" x2="1020" y1="440.4" y2="430.0" stroke="#006d73" stroke-width="3"/>
+<circle cx="666" cy="391.8" r="4" fill="#006d73"/>
+<circle cx="725" cy="418.1" r="4" fill="#006d73"/>
+<circle cx="784" cy="429.0" r="4" fill="#006d73"/>
+<circle cx="843" cy="436.1" r="4" fill="#006d73"/>
+<circle cx="902" cy="428.6" r="4" fill="#006d73"/>
+<circle cx="961" cy="440.4" r="4" fill="#006d73"/>
+<circle cx="1020" cy="430.0" r="4" fill="#006d73"/>
+<text x="1047" y="455" text-anchor="start" font-size="17" font-weight="700" fill="#006d73">14,5</text>
+<text x="1047" y="403" text-anchor="start" font-size="13" font-weight="400" fill="#52656e">60–70</text>
+<text x="26" y="579" text-anchor="start" font-size="17" font-weight="700" fill="#192c38">Время владельца в пути, %</text>
+<line x1="96" x2="451" y1="607" y2="607" stroke="#cbd5d6" stroke-width="1"/>
+<text x="88" y="612" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">100</text>
+<line x1="96" x2="451" y1="677" y2="677" stroke="#cbd5d6" stroke-width="1"/>
+<text x="88" y="682" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">50</text>
+<line x1="96" x2="451" y1="747" y2="747" stroke="#cbd5d6" stroke-width="1"/>
+<text x="88" y="752" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">0</text>
+<text x="96" y="768" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">10</text>
+<text x="155" y="768" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">20</text>
+<text x="214" y="768" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">30</text>
+<text x="273" y="768" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">40</text>
+<text x="332" y="768" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">50</text>
+<text x="391" y="768" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">60</text>
+<text x="450" y="768" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">70</text>
+<line x1="96" x2="155" y1="658.8" y2="644.5" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="155" x2="214" y1="644.5" y2="634.1" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="214" x2="273" y1="634.1" y2="633.4" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="273" x2="332" y1="633.4" y2="628.9" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="332" x2="391" y1="628.9" y2="632.2" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="391" x2="450" y1="632.2" y2="629.5" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<circle cx="96" cy="658.8" r="4" fill="#8c5534"/>
+<circle cx="155" cy="644.5" r="4" fill="#8c5534"/>
+<circle cx="214" cy="634.1" r="4" fill="#8c5534"/>
+<circle cx="273" cy="633.4" r="4" fill="#8c5534"/>
+<circle cx="332" cy="628.9" r="4" fill="#8c5534"/>
+<circle cx="391" cy="632.2" r="4" fill="#8c5534"/>
+<circle cx="450" cy="629.5" r="4" fill="#8c5534"/>
+<text x="477" y="666" text-anchor="start" font-size="17" font-weight="700" fill="#8c5534">83,9</text>
+<line x1="96" x2="155" y1="666.0" y2="649.9" stroke="#006d73" stroke-width="3"/>
+<line x1="155" x2="214" y1="649.9" y2="648.7" stroke="#006d73" stroke-width="3"/>
+<line x1="214" x2="273" y1="648.7" y2="647.1" stroke="#006d73" stroke-width="3"/>
+<line x1="273" x2="332" y1="647.1" y2="644.8" stroke="#006d73" stroke-width="3"/>
+<line x1="332" x2="391" y1="644.8" y2="643.2" stroke="#006d73" stroke-width="3"/>
+<line x1="391" x2="450" y1="643.2" y2="645.9" stroke="#006d73" stroke-width="3"/>
+<circle cx="96" cy="666.0" r="4" fill="#006d73"/>
+<circle cx="155" cy="649.9" r="4" fill="#006d73"/>
+<circle cx="214" cy="648.7" r="4" fill="#006d73"/>
+<circle cx="273" cy="647.1" r="4" fill="#006d73"/>
+<circle cx="332" cy="644.8" r="4" fill="#006d73"/>
+<circle cx="391" cy="643.2" r="4" fill="#006d73"/>
+<circle cx="450" cy="645.9" r="4" fill="#006d73"/>
+<text x="477" y="691" text-anchor="start" font-size="17" font-weight="700" fill="#006d73">72,2</text>
+<text x="477" y="639" text-anchor="start" font-size="13" font-weight="400" fill="#52656e">60–70</text>
+<text x="596" y="579" text-anchor="start" font-size="17" font-weight="700" fill="#192c38">Поток до вложений, монеты</text>
+<line x1="666" x2="1021" y1="607" y2="607" stroke="#cbd5d6" stroke-width="1"/>
+<text x="658" y="612" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">18 000</text>
+<line x1="666" x2="1021" y1="677" y2="677" stroke="#cbd5d6" stroke-width="1"/>
+<text x="658" y="682" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">9 000</text>
+<line x1="666" x2="1021" y1="747" y2="747" stroke="#cbd5d6" stroke-width="1"/>
+<text x="658" y="752" text-anchor="end" font-size="13" font-weight="400" fill="#52656e">0</text>
+<text x="666" y="768" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">10</text>
+<text x="725" y="768" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">20</text>
+<text x="784" y="768" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">30</text>
+<text x="843" y="768" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">40</text>
+<text x="902" y="768" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">50</text>
+<text x="961" y="768" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">60</text>
+<text x="1020" y="768" text-anchor="middle" font-size="13" font-weight="400" fill="#52656e">70</text>
+<line x1="666" x2="725" y1="671.9" y2="657.3" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="725" x2="784" y1="657.3" y2="629.9" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="784" x2="843" y1="629.9" y2="638.9" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="843" x2="902" y1="638.9" y2="662.3" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="902" x2="961" y1="662.3" y2="690.0" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="961" x2="1020" y1="690.0" y2="672.1" stroke="#8c5534" stroke-width="3" stroke-dasharray="7 4"/>
+<circle cx="666" cy="671.9" r="4" fill="#8c5534"/>
+<circle cx="725" cy="657.3" r="4" fill="#8c5534"/>
+<circle cx="784" cy="629.9" r="4" fill="#8c5534"/>
+<circle cx="843" cy="638.9" r="4" fill="#8c5534"/>
+<circle cx="902" cy="662.3" r="4" fill="#8c5534"/>
+<circle cx="961" cy="690.0" r="4" fill="#8c5534"/>
+<circle cx="1020" cy="672.1" r="4" fill="#8c5534"/>
+<text x="1047" y="666" text-anchor="start" font-size="17" font-weight="700" fill="#8c5534">9 631</text>
+<line x1="666" x2="725" y1="665.1" y2="656.6" stroke="#006d73" stroke-width="3"/>
+<line x1="725" x2="784" y1="656.6" y2="644.1" stroke="#006d73" stroke-width="3"/>
+<line x1="784" x2="843" y1="644.1" y2="659.5" stroke="#006d73" stroke-width="3"/>
+<line x1="843" x2="902" y1="659.5" y2="681.2" stroke="#006d73" stroke-width="3"/>
+<line x1="902" x2="961" y1="681.2" y2="653.8" stroke="#006d73" stroke-width="3"/>
+<line x1="961" x2="1020" y1="653.8" y2="708.3" stroke="#006d73" stroke-width="3"/>
+<circle cx="666" cy="665.1" r="4" fill="#006d73"/>
+<circle cx="725" cy="656.6" r="4" fill="#006d73"/>
+<circle cx="784" cy="644.1" r="4" fill="#006d73"/>
+<circle cx="843" cy="659.5" r="4" fill="#006d73"/>
+<circle cx="902" cy="681.2" r="4" fill="#006d73"/>
+<circle cx="961" cy="653.8" r="4" fill="#006d73"/>
+<circle cx="1020" cy="708.3" r="4" fill="#006d73"/>
+<text x="1047" y="691" text-anchor="start" font-size="17" font-weight="700" fill="#006d73">4 974</text>
+<text x="1047" y="639" text-anchor="start" font-size="13" font-weight="400" fill="#52656e">60–70</text>
+<line x1="26" x2="1134" y1="797" y2="797" stroke="#cbd5d6" stroke-width="1"/>
+<text x="26" y="824" text-anchor="start" font-size="15" font-weight="400" fill="#192c38">Точки показывают отдельные периоды по 10 000 тиков. На оси времени указан конец периода в тысячах тиков.</text>
+<text x="26" y="849" text-anchor="start" font-size="15" font-weight="400" fill="#52656e">Справа приведены значения за последний период. Источник данных — data/periods.csv.</text>
+</g></svg>

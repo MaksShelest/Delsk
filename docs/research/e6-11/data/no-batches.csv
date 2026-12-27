@@ -6,3 +6,4 @@ G101,5,24824,bake_bread,0,NoInputs,True,24237,0,False,0
 F100,7,27417,bake_bread,0,NoInputs,True,15312,0,False,0
 F100,7,27922,bake_bread,0,UserPaused,False,27543,0,False,0
 F101,10,24831,bake_bread,0,UserPaused,False,24368,0,False,0
+G42,8,43767,saw_planks,0,NoInputs,True,42731,0,False,0
