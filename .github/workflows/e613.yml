@@ -1,9 +1,11 @@
 name: E6.13 paired research
 on:
   workflow_dispatch:
-  push:
-    branches: [feature/e6-13-business-efficiency]
-    paths: [docs/research/e6-13/batch.json]
+    inputs:
+      batch:
+        description: 'JSON вместо docs/research/e6-13/batch.json'
+        type: string
+        required: false
 permissions:
   contents: read
   actions: read
@@ -16,11 +18,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: plan
+        env:
+          BATCH: ${{ inputs.batch }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
-          b=json.load(open('docs/research/e6-13/batch.json'))
-          print('matrix='+json.dumps(b['worlds']))
+          import json, os
+          from pathlib import Path
+          b=json.loads(os.environ['BATCH'].strip() or Path('docs/research/e6-13/batch.json').read_text())
+          allowed={'tests','lab','godot','timing','control','journal','NoShop','audit-H42','audit-G42',
+                   'ordinary','electronics','machinery','automation','fleet','plant','extension','shop',
+                   'C42','D42','E42','F42','G42','G100','G101','G3','J42','J100','J101'}
+          worlds=b['worlds']
+          if not isinstance(worlds,list) or not worlds or not set(worlds)<=allowed or len(set(worlds))!=len(worlds):
+              raise ValueError('Проверьте имена и отсутствие повторов')
+          print('matrix='+json.dumps(worlds))
           print('snapshot='+str(int(b.get('snapshot',0))))
           PY
   research:
@@ -54,7 +65,7 @@ jobs:
       - if: matrix.world == 'audit-H42' || matrix.world == 'audit-G42'
         run: |
           python3 docs/research/e6-13/audit.py raw/*.zip "${WORLD#audit-}" "$RUNNER_TEMP/experiment/tables"
-      - if: needs.plan.outputs.snapshot != '0' && matrix.world != 'tests' && matrix.world != 'J42' && matrix.world != 'journal' && matrix.world != 'NoShop' && !startsWith(matrix.world, 'audit-')
+      - if: contains(fromJSON('["ordinary","electronics","machinery","automation","fleet","plant","extension","shop","timing"]'), matrix.world)
         uses: actions/download-artifact@v4
         with:
           run-id: ${{ needs.plan.outputs.snapshot }}
