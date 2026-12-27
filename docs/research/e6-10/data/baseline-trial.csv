@@ -1,0 +1,2 @@
+world,tick,participant,industry,item,candidateAction,sourceOfDemand,availableDemand,expectedSales,expectedPrice,importPrice,exportAlternative,productionCost,tax,deliveryCost,estimatedDuration,opportunityCost,expectedProfit,confidence,requiredCapital,selectedAction,rejectionReason
+A42,69997,7,woodworking,furniture,Trial,Unserved,1,0,8988,11749,6138,7911,0,0,0,0,0,25,0,OwnSupply,NoSlot

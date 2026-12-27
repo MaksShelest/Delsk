@@ -1,0 +1,13 @@
+world,id,actor,firstTick,lastTick,repeats,category,action,status,reason,item,entity,plant,recipe,signal,demand,referenceImportMinor,units,priceMinor,productionMinor,taxMinor,opportunityMinor,estimateMinor,duration,confidence,priority
+O42,6753,5,2866,2866,1,market,Trial,declined,NoDemand,furniture,,1476,,None,0,12342,,9142,7911,,,,,25,CollectPaid
+O42,8154,5,3327,3357,7,market,Trial,declined,NoSlot,furniture,,1476,,Active,1,12105,,2619,7911,,,,,65,Idle
+O42,210924,10,44581,44581,1,supply,BuyLocal,selected,ExpansionMaterials,plank,,50602,,Recover,,,,,,,,,140,,
+O42,210946,10,44586,44586,1,supply,DispatchPaid,selected,Unclaimed,plank,,9699,,Recover,,,,,,,,,1,,
+O42,210970,10,44591,44591,1,supply,CollectPaid,selected,ExpansionMaterials,plank,,50602,,Recover,,,,,,,,,135,,
+O42,211134,10,44618,44618,1,recovery,MovementRecovered,observed,PickupExhausted,plank,10962,,,,,,,,,,,,,,
+O42,363712,10,68406,68406,1,market,SelectRecipe,declined,LowMargin,plank,,71555,saw_planks,Harvest,0,897,,,75,,57,-132,241,73,CollectPaid
+O42,371315,10,69483,69483,1,investment,Expand,declined,Payback,plank,,71555,saw_planks,woodworking,19,,,,,,,,,,
+O42,374388,4,69937,69937,1,market,SelectRecipe,declined,LowMargin,gravel,,47723,crush_stone,Harvest,0,777,,,159,,73,-232,230,25,CollectPaid
+O42,374389,4,69937,69937,1,supply,CollectPaid,selected,TrialMaterial,plank,,49892,,Recover,,,,,,,,,242,,
+O42,374693,10,69972,69972,1,market,SelectRecipe,current,CurrentRecipe,plank,,71555,saw_planks,Stock,1,942,1,618,81,6,223,314,343,78,OwnSupply
+O42,374694,10,69972,69972,1,supply,OwnSupply,selected,TrialMaterial,plank,,9699,,Recover,,,,,,,,,34,,

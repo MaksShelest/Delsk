@@ -8,8 +8,11 @@ def save(path, data):
 
 
 def sha(file):
+    digest = hashlib.sha256()
     with file.open('rb') as f:
-        return hashlib.file_digest(f, 'sha256').hexdigest()
+        while block := f.read(1024 * 1024):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def watch(folder, done):

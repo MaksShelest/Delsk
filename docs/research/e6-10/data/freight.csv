@@ -1,0 +1,13 @@
+world,tick,sequence,type,entityId,itemId,quantity,amountMinor,reasonCode
+M42,19731,717568,LogisticsJobDispatched,26182,,0,0,transport:17164:1026:bread
+M42,19731,717569,LogisticsTripPrepared,26182,bread,16,809,
+M42,19733,717651,LogisticsCargoLoaded,26182,bread,16,0,
+M42,19810,721935,LogisticsStorageReceived,26182,bread,16,0,
+M42,19810,721936,FreightUnitsReceived,26182,bread,16,0,
+M42,19885,726504,LogisticsTripCompleted,26182,bread,16,809,
+MresumeK,19731,717568,LogisticsJobDispatched,26182,,0,0,transport:17164:1026:bread
+MresumeK,19731,717569,LogisticsTripPrepared,26182,bread,16,809,
+MresumeK,19733,717651,LogisticsCargoLoaded,26182,bread,16,0,
+MresumeK,19810,721935,LogisticsStorageReceived,26182,bread,16,0,
+MresumeK,19810,721936,FreightUnitsReceived,26182,bread,16,0,
+MresumeK,19885,726504,LogisticsTripCompleted,26182,bread,16,809,

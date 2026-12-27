@@ -1,0 +1,9 @@
+world,actor,start,end,kind,entries,amountMinor
+Nback,9,60000,61200,ShopPurchase,2,-4337
+Nback,9,60000,61200,ImportPurchase,5,-10166
+Nback,9,60000,61200,BuildingUpgrade,1,-18750
+Nback,9,60000,61200,CapitalSettlement,5,17229
+Nback,9,60000,61200,EnterpriseIncomeTax,5,-861
+Nback,9,60000,61200,LogisticsWages,302,-1585
+Nback,9,60000,61200,Wages,105,-570
+Nback,9,60000,61200,Energy,66,-66

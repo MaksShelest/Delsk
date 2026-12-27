@@ -2,7 +2,7 @@
 
 ## E6.10. Пересечения, архив, наблюдатель
 
-Целевые классы NonBlockingTrafficTests, SharedFreightTests, ResearchHistoryTests. Защиту запаса и возобновление изношенного цеха проверяют EnterpriseFlowTests, IndustrialProgressionTests и PlantWearTests. Из корня доступны `python3 -m unittest discover -s tests/Research.Lab -p test_diary.py` и `python3 scripts/check_research_610.py --chromium /usr/bin/chromium` с Playwright. Вторая команда создаёт отдельную лабораторию, проверяет импорт плана, открывает дневник во время расчёта, проверяет связи и повторно читает экономический ZIP. Для длинного контроля используйте [протокол E6.10](research/e6-10/README.md).
+Целевые классы NonBlockingTrafficTests, SharedFreightTests, ResearchHistoryTests. Для исчерпанной выдачи в пути и подбора объёма при вскрытии упаковки проверяйте SupplyTransportTests и LivingEconomyTests. Защиту запаса и возобновление изношенного цеха проверяют EnterpriseFlowTests, IndustrialProgressionTests и PlantWearTests. Из корня доступны `python3 -m unittest discover -s tests/Research.Lab -p test_diary.py` и `python3 scripts/check_research_610.py --chromium /usr/bin/chromium` с Playwright. Вторая команда создаёт отдельную лабораторию, проверяет импорт плана, открывает дневник во время расчёта, проверяет связи и повторно читает экономический ZIP. Для длинного контроля используйте [протокол E6.10](research/e6-10/README.md).
 
 ## E6.9.1. Прогрессия и длинный мир
 

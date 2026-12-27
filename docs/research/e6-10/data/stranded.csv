@@ -1,0 +1,3 @@
+world,actor,tick,plant,recipe,completed,staff,target,reason,ingredient,need,input,atInput,equipment,src,atSource,sourceStatus
+O42,4,70000,47723,crush_stone,0,0,0,NoInputs,stone,2,46399,0,8948,9720,80,ResourceDepleted
+O42,10,70000,71555,saw_planks,0,0,0,NoInputs,wood,1,56838,0,13434,15625,87,NoOutputSpace
