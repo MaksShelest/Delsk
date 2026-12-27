@@ -89,6 +89,8 @@ public partial class ShopTablet : VBoxContainer
             _page is 3 or 9 ?
             $"{_page}|{_pending}|{view.Participant.Position}|"+string.Join('|',view.Buildings.Where(x=>x.Kind==BuildingKind.Shop))+
             string.Join('|',market.Offers.Where(x=>x.Seller==view.Participant.Id.Value))+
+            string.Join('|',view.Buildings.Where(x=>x.Kind==BuildingKind.Shop && x.OwnerId==view.Participant.Id)
+                .SelectMany(x=>view.Inventories.Where(i=>i.Id==x.InputId).SelectMany(i=>i.Stock)))+
             (_page==9?string.Join('|',market.Demand):"") :
             $"{_page}|{_pending}|{view.AvailableCashMinor}|{view.Participant.Position}|{view.Participant.Busy}|"+
             string.Join('|',market.Offers.Select(x=>x.ToString()))+string.Join('|',market.Waiting)+

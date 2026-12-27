@@ -1,5 +1,6 @@
 """Собирает отдельную тестовую сцену Godot вне обычного клиента."""
 import argparse
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -30,13 +31,15 @@ script=ExtResource("1")
         cwd=client,capture_output=True,text=True,timeout=120)
     print(run.stdout,run.stderr)
     run.check_returncode()
-    assert 'ERROR:' not in run.stderr and run.stdout.count('StopPlan OK')==2
+    growth=json.loads(scenario.read_bytes()).get('economyProfileId')=='real-economy-v1-18'
+    assert 'ERROR:' not in run.stderr and run.stdout.count('V11–V14 menu and checkpoint OK')==2
+    assert run.stdout.count('shop and population OK' if growth else 'StopPlan OK')==2
 
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--godot',required=True)
-    p.add_argument('--scenario',type=Path,required=True,help='scenario.json подготовленного запуска P')
+    p.add_argument('--scenario',type=Path,required=True,help='scenario.json подготовленного запуска P или обычного старта 1.18')
     p.add_argument('--output',type=Path)
     args=p.parse_args()
     if args.output:

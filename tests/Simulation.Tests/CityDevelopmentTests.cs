@@ -47,6 +47,12 @@ public sealed partial class CityDevelopmentTests
             Assert.Equal(active,s.Engine.HandcartOf(new(p.Id))!=null);
         }
         Assert.DoesNotContain(s.Engine.Ledger(),x=>x.Reason=="HandcartPurchase");
+        if (active)
+        {
+            var view=PlayerDesk.Read(s.Engine,new(1));
+            Assert.Contains("уже у вас",TutorialGuide.Explain(Lesson.Cart,view,world,"ru").Body);
+            Assert.Contains("2 listing slots",TutorialGuide.Explain(Lesson.Offers,view,world,"en").Body);
+        }
         var copy=Resume(s);
         Assert.Equal(active,copy.Engine.Community()!.Migration!.Enabled);
     }
@@ -105,6 +111,8 @@ public sealed partial class CityDevelopmentTests
         Do(s,Sale(shop,"grain"));
         Do(s,Buy(shop,2,price:9000),2);
         long held=Count(s,Carrier(s),"flour");
+        Do(s,Sale(shop,"steel",9000) with {Enabled=false,Building=new(Line(s).Id.Value)},1,false);
+        Do(s,Sale(shop,"absent") with {Enabled=false},1,false);
         Do(s,Sale(shop,"steel",9000) with {Enabled=false},2,false);
         Do(s,Sale(shop,"steel",9000) with {Enabled=false});
         Do(s,Sale(shop,"pastry"));

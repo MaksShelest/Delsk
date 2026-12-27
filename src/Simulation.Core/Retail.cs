@@ -208,6 +208,8 @@ public sealed partial class SimulationEngine
     {
         var b = OwnBuilding(actor,a.Building);
         bool flexible = Policy?.Development?.FlexibleRotation == true;
+        if (flexible && !a.Enabled && (b.Type.Kind!=BuildingKind.Shop || !_items.ContainsKey(a.ItemId)))
+            throw new RuleViolation("NotAvailable");
         if (Automated && !a.Enabled)
         {
             var routes = _runs.Values.Where(r=>r.Plan.Stops.Any(s=>s.Actions.Any(op=>
