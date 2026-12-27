@@ -104,6 +104,7 @@ internal static class Strategy
         {
             // Отдельно оцениваем открытие ассортимента и дублирование линии.
             m.Proposals.RemoveAll(p=>p.Goal=="ExpandEnterprise");
+            if (b.Portfolio?.ReviewRetail==true) ShopDevelopment.Review(b);
             b.Portfolio?.Review(b);
             growth.Review(b);
         }
@@ -174,14 +175,14 @@ internal static class Strategy
         if (l.Full || l.Blocker=="NoBoxes" || paid<r.OutputQuantity*2 && !haulPressure || margin<=0 || l.Buyers<=0 || l.Held>l.Buyers)
         { m.Review="DemandOrBlocker"; return; }
         if (funds<=0) return;
-        if (b.Settings.TradeEnabled && o.Retail is {} market && o.Economics?.Industry is {} rules)
+        if (b.Portfolio?.ReviewRetail!=true && b.Settings.TradeEnabled && o.Retail is {} market && o.Economics?.Industry is {} rules)
         foreach (var shop in o.Buildings.Where(x=>x.Kind==BuildingKind.Shop))
         {
             var next=o.BuildingTypes.First(t=>t.Id==shop.TypeId).Levels.FirstOrDefault(x=>x.Level==shop.Level+1);
             if (m.Proposals.Count>=28) break;
             if (next==null) continue;
             var shelves=market.Offers.Where(x=>x.Shelf.Shop==shop.Id.Value).ToArray();
-            if (shelves.Length<TradeRules.Slots(shop.Level) || shelves.Any(x=>x.Shelf.Item==l.Product)) continue;
+            if (shelves.Length<market.Slots(shop.Level) || shelves.Any(x=>x.Shelf.Item==l.Product)) continue;
             long ask=b.Base(l.Product)*b.Settings.SellPriceBasisPoints/10000;
             long demand=market.Demand.Where(d=>d.Buyer!=b.Actor && d.Item==l.Product && d.Ceiling>=ask).Sum(d=>d.Funded)
                 +(market.Residents.IsDefault ? 0 : market.Residents.Where(x=>x.ItemId==l.Product && x.UnitPriceMinor>=ask).Sum(x=>x.Quantity));

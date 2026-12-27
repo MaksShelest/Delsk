@@ -99,7 +99,7 @@ internal static class IndustrialPortfolio
             if (need==null) continue;
             var stall=b.Store(shop.InputId);
             var prior=market.Offers.FirstOrDefault(x=>x.Shelf.Shop==shop.Id.Value && x.Shelf.Item==l.Product);
-            if (prior==null && market.Offers.Count(x=>x.Shelf.Shop==shop.Id.Value)>=TradeRules.Slots(shop.Level)) continue;
+            if (prior==null && market.Offers.Count(x=>x.Shelf.Shop==shop.Id.Value)>=market.Slots(shop.Level)) continue;
             long units=Math.Min(need.Funded-Free(stall,l.Product),Math.Min(b.Room(stall,l.Product),
                 Math.Min(b.Room(b.Bag,l.Product),LocalTrade.Surplus(b,l.Output,l.Product,Free(l.Output,l.Product)))));
             if (units<=0) continue;

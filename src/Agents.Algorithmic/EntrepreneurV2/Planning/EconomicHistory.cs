@@ -48,7 +48,7 @@ internal sealed class ProjectEvidence
             open++;
             if (listing.Shelf.Item==p.Item && (listing.Units>0 || listing.Revenue>OldShelfRevenue)) stocked=true;
         }
-        return open>TradeRules.Slots(p.InitialLevel) && stocked;
+        return open>market.Slots(p.InitialLevel) && stocked;
     }
 
     internal Project Watch(ControllerObservation o,Project p,BusinessMemory memory)

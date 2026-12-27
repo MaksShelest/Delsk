@@ -335,7 +335,7 @@ try
                 {
                     AnnouncedRetail=m.Trade?.AnnouncedRetail??false,LimitSurplus=m.Trade?.LimitSurplus??false,
                     Specialize=m.Trade?.Specialize??false,SeparateTrips=m.Trade?.SeparateTrips??false,
-                    m.Integration,MarketStyle=m.Market?.Style,Forecast=m.Forecast?.Settings
+                    m.Integration,CityStrategy=m.Portfolio?.CityStrategy,MarketStyle=m.Market?.Style,Forecast=m.Forecast?.Settings
                 });
             }
         });
@@ -347,6 +347,9 @@ try
             definition.Labor, MovementSpeedMultiplier = (definition.Economy?.Movement?.Percent??100)/100m,
             MovementModel=session.Engine.EconomyRules.NonBlockingTraffic?"nonblocking":"dynamic",
             Migration=session.Engine.EconomyRules.Industry?.City?.Policy?.Migration??false,
+            CityPolicy=session.Engine.EconomyRules.Industry?.City?.Policy,
+            StartingCartMinor=session.Engine.EconomyRules.Industry?.City?.Policy?.Development?.StartingCart==true
+                ? session.Engine.EconomyRules.EnterpriseSupply!.CartPriceMinor : 0,
             DecisionJournal=journalMode,EntrepreneurFlags=entrepreneurFlags,
             Economy = economics, definition.EconomyProfileId,
             EffectiveEconomy=resumedResearch?definition.Economy:null,

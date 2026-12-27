@@ -238,7 +238,7 @@ internal sealed class GrowthMemory
             if(add && b.Portfolio is {} portfolio)
             {
                 var test=portfolio.Expansion(b,r,Math.Min(target.Demand,target.Batches*r.OutputQuantity),
-                    target.PeriodNet,target.Attended,owner,horizon,capital,working+target.Capital,total,own);
+                    target.PeriodNet,target.Attended,owner,horizon,capital,working+target.Capital,total,own,target.Demand);
                 portfolio.Report?.Invoke(new(b.Tick,b.Actor,kind,test.Reason=="Feasible"?"candidate":"declined",
                     test.Reason,0,r.OutputItem,test,true));
                 if(test.Reason!="Feasible") { Reject(test.Reason); return; }
@@ -309,7 +309,7 @@ internal sealed class GrowthMemory
                 var r=catalog[id];
                 bool upstream=b.Lines.Any(l=>l.Recipe.Uses(r.OutputItem));
                 bool linked=upstream || b.Lines.Any(l=>r.Uses(l.Product));
-                if(!linked && b.O.Buildings.Any(x=>x.TypeId==type.Id)) continue;
+                if(b.Portfolio?.ReviewCapacity!=true && !linked && b.O.Buildings.Any(x=>x.TypeId==type.Id)) continue;
                 if(specialize && !linked && b.Lines.Any(x=>x.Plant.Delegation==null ||
                     x.Workshop.CompletedBatches==0 || x.Paid==0 && !b.Lines.Any(y=>y.Id!=x.Id && y.Recipe.Uses(x.Product))))
                 {plan.Note("UnprovenPortfolio");continue;}

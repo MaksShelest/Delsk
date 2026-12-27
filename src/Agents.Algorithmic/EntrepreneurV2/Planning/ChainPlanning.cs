@@ -61,7 +61,7 @@ internal static class ChainPlanning
             if(b.Preparing(l))continue;
             var mine=m.Offers.Where(x=>x.Shelf.Shop==shop.Id.Value).ToArray();
             var listing=mine.FirstOrDefault(x=>x.Shelf.Item==item);
-            if(listing==null && mine.Length>=TradeRules.Slots(shop.Level))continue;
+            if(listing==null && mine.Length>=m.Slots(shop.Level))continue;
             long unit=LocalTrade.Cost(b,l);
             long current=listing?.Shelf.Price??0;
             long alternative=b.Orders(item).FirstOrDefault()?.UnitPriceMinor??0;

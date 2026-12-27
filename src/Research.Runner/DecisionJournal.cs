@@ -243,6 +243,8 @@ private void Workshop(long tick,long actor,long plant,long id,string? recipe,str
     private void State(WorldView state)
     {
         var mark=session.Measurements?.Start()??default;
+        if (session.Engine.ResearchMigration is {} check && check.Tick==state.Tick)
+            Emit(state.Tick,0,new("city","Migration","measured",check.Reason,Details:check));
         foreach(var e in session.Engine.EventsSince(sequence))
         {
             sequence=e.Sequence;
@@ -274,7 +276,8 @@ private void Workshop(long tick,long actor,long plant,long id,string? recipe,str
                 or "WholesaleSale" or "ProvincialOutputPurchased";
             if(!issue&&!shop&&e.Type is not ("ImportPurchased" or "BuildingConstructed" or "BuildingUpgraded" or
                 "WorkshopModernizationStarted" or "WorkshopModernizationCompleted" or "VehiclePurchased" or "RouteConfigured" or
-                "HandcartPurchased" or "StorageConstructionStarted" or "ParcelPurchased" or "EquipmentPurchased" or
+                "HandcartPurchased" or "HandcartParked" or "HandcartAttached" or "VehicleBoarded" or "VehicleLeft" or
+                "StorageConstructionStarted" or "ParcelPurchased" or "EquipmentPurchased" or
                 "ResourcePurchased" or "LogisticsPurchased" or "WorkshopOutfitted"))
                 continue;
             bool cmd=e.CommandId!=null&&commands.ContainsKey(e.CommandId);

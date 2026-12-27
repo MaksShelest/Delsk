@@ -45,7 +45,7 @@ def add_stops(periods,diag):
         r['starvedPct']=pct(int(r['starved']),line)
 
 
-def compare(source, out, baseline=False, inspect=False, stopped_at=None):
+def compare(source, out, baseline=False, inspect=False, stopped_at=None, *, policy=None, **protocol):
     key,folder=source.name,source/'run'
     cfg=read(folder/'scenario.json')
     owners=len(cfg['participants'])
@@ -56,7 +56,7 @@ def compare(source, out, baseline=False, inspect=False, stopped_at=None):
                 tables[name]=[x for x in csv.DictReader(f) if x['world']==key]
     else:
         version='entrepreneur-v12-industrial' if key.startswith('A') else 'entrepreneur-v13-portfolio'
-        tables=case(source,owners,version,stopped_at)
+        tables=case(source,owners,policy or version,stopped_at,**protocol)
     summary=read(folder/'summary.json')
     diag=read(folder/'economy-diagnostics.json')
     assert summary['stateHash']==tables['runs'][0]['state']==diag['stateHash']

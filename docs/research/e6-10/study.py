@@ -56,11 +56,11 @@ def window(tick):
     return max(0,tick-1)//STEP*STEP
 
 
-def validate(cfg,w,owners=11):
+def validate(cfg,w,owners=11,migration=False):
     assert cfg['population']==(200 if owners==3 else 220) and cfg['id']=='long_tract_v3' and len(cfg['participants'])==owners
     assert all(p['cashMinor']==30000 for p in cfg['participants'])
     assert cfg['economy']['movement'].get('movementPercent',100)==100
-    assert not cfg['economy']['industry']['city']['policy'].get('migration',False)
+    assert cfg['economy']['industry']['city']['policy'].get('migration',False) is migration
     assert w['initialMoneyMinor']+w['externalMoneyInMinor']-w['externalMoneyOutMinor']==sum(
         v['balanceMinor'] for v in w['accounts'])
     assert all(0<=a['reservedMinor']<=a['balanceMinor'] for a in w['accounts'])
@@ -78,7 +78,7 @@ def validate(cfg,w,owners=11):
     assert all(0<=g['headcount']<=g['capacity'] for g in w['employmentGroups'])
 
 
-def speed(folder, add, end, owners=11, policy="entrepreneur-v12-industrial", stopped_at=None):
+def speed(folder, add, end, owners=11, policy="entrepreneur-v12-industrial", stopped_at=None, *, migration=False, economy="real-economy-v1-17"):
     d=folder/'run'
     info=read(folder/'cost.json')
     summary=read(d/'summary.json')
@@ -108,11 +108,11 @@ def speed(folder, add, end, owners=11, policy="entrepreneur-v12-industrial", sto
         journal=d/'decision-journal.meta.json'
         settings=dict(movementSpeedMultiplier=1,controllers=archived,seed=scenario['seed'],economy=None,
             decisionJournal=read(journal)['mode'] if journal.exists() else 'off')
-    assert settings['movementSpeedMultiplier']==1 and settings.get('migration') in (None,False)
+    assert settings['movementSpeedMultiplier']==1 and settings.get('migration',False) is migration
     assert len(settings['controllers'])==owners and all(c['kind']==policy
             and c['state']['settings']['decisionIntervalTicks']==5
             and c['state']['settings']['difficulty']=='Medium' for c in settings['controllers'])
-    assert not settings['economy'] or settings['economy']['id']=='real-economy-v1-17'
+    assert not settings['economy'] or settings['economy']['id']==economy
     binaries=info['dlls']
     model='nonblocking' if scenario['economy'].get('nonBlockingTraffic') else 'dynamic'
     assert settings.get('movementModel',model)==model
@@ -214,7 +214,7 @@ def furniture_counts(market):
     return counts
 
 
-def case(folder, owners=11, policy="entrepreneur-v12-industrial", stopped_at=None):
+def case(folder, owners=11, policy="entrepreneur-v12-industrial", stopped_at=None, *, migration=False, economy="real-economy-v1-17"):
     d=folder/'run'
     tables=defaultdict(list)
     def add(name,**row):
@@ -222,7 +222,7 @@ def case(folder, owners=11, policy="entrepreneur-v12-industrial", stopped_at=Non
     w=read(d/'final-state.json')
     cfg=read(d/'scenario.json')
     end=w['tick']
-    speed(folder,add,end,owners,policy,stopped_at)
+    speed(folder,add,end,owners,policy,stopped_at,migration=migration,economy=economy)
     start=read(d/'run-progress.json')['startTick']
     if (start,end)==(30000,30800):
         # Одна и та же пробная линия в двух продолжениях точки A.
@@ -243,7 +243,7 @@ def case(folder, owners=11, policy="entrepreneur-v12-industrial", stopped_at=Non
             add('wear',**row)
     if start or end%STEP:
         return tables
-    validate(cfg,w,owners)
+    validate(cfg,w,owners,migration)
     diag=read(d/'economy-diagnostics.json')
     assert diag['tick']==end and diag['stateHash']==read(d/'summary.json')['stateHash']
     windows=diag['industrial']['windows']
