@@ -1,0 +1,10 @@
+world,vehicle,actor,assignment,system,firstPlan,lastPlan,lastPurpose,lastClose,idleNow,idleAfter,userPaused,trips,RouteConfigured,RouteDeparture,empty,loadedVolume,capacity,RouteWages,wageMinor,RouteLoaded,RouteLoadedUnits,RouteUnloaded,RouteUnloadedUnits,RouteCompleted,HaulClosed,RouteCancelled,RouteSold,RouteSoldUnits,RouteTurnedBack,RouteReturned,boarded
+G42,1080,4,3341,4491,3346,3346,Сбыт bread,3491,0,,232,1167,1,2,1,6,200,42,220,1,6,1,6,1,1,,,,,,
+G42,4805,10,3505,4816,3510,3510,Сбыт bread,3652,0,,341,926,1,1,1,0,100,11,57,,,,,1,1,,,,,,
+G42,5477,1,4009,5548,,,,,112,69888,753,1039,,,,,,,,,,,,,,,,,,,
+G42,7568,8,6377,8760,12065,28334,Закупка plank,31011,747,69253,6416,312,16,38,20,150,3800,530,2782,18,102,4,8,17,14,2,12,77,3,3,
+G42,8967,5,8793,12401,,,,,221,69779,225,538,,,,,,,,,,,,,,,,,,,
+G42,12776,2,10524,14901,14429,69782,Выдача flour,69642,0,,15309,536,28,52,28,471,5200,1140,5984,32,389,6,22,23,27,,16,298,4,6,1
+G42,29012,2,24771,31811,,,,,15,69985,212,552,,,,,,,,,,,,,,,,,,,
+G42,37920,4,30001,37977,45668,45668,Сбыт bread,45731,23,69977,1697,1017,1,2,1,34,200,52,273,2,34,2,34,1,1,,,,,,
+G42,79599,10,57630,81985,,,,,27,69973,11,196,,,,,,,,,,,,,,,,,,,
