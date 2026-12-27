@@ -46,6 +46,9 @@ public sealed partial class PortfolioTests
             new([new(second.StorageId.Value,"wood",true,3,true)]),
             new([new(line.InputId.Value,"wood",false)])],true,LoadSplit.Equal,new(0,0,12));
         long initial=Count(s,line.InputId,"wood");
+        long start=s.Engine.Tick;
+        // Из одного состояния второй экземпляр мира отвозит те же объёмы порознь.
+        var direct=Resume(s);
         var readings=new List<RouteReading>();
         s.Engine.RouteMeasured+=readings.Add;
         Do(s,new(ActionKind.SetItinerary,VehicleId:truck.Id,Route:route));
@@ -57,7 +60,24 @@ public sealed partial class PortfolioTests
         Assert.Equal(copy.Engine.ComputeStateHash(),s.Engine.ComputeStateHash());
         var events=s.Engine.EventsSince(0).Where(x=>x.EntityId==id&&x.Type.StartsWith("Route")).ToArray();
         var operations=events.Where(x=>x.Type is "RouteLoaded" or "RouteUnloaded").ToArray();
-        Evidence("tours",new {id,truck=truck.Id,first,second,line.InputId,operations,events,readings});
+        List<RouteReading> separate=[];
+        direct.Engine.RouteMeasured+=separate.Add;
+        for(int i=0;i<3;i++)
+        foreach(var m in new[]{first,second})
+        {
+            var order=new Itinerary("Один лес",[
+                new([new(m.StorageId.Value,"wood",true,3)]),
+                new([new(line.InputId.Value,"wood",false)])],false,LoadSplit.Equal,new(0,0,12));
+            Do(direct,new(ActionKind.SetItinerary,VehicleId:truck.Id,Route:order));
+            Until(direct,()=>direct.Engine.ActiveRoute(truck.Id)==null,800);
+        }
+        Assert.Equal(Count(s,line.InputId,"wood"),Count(direct,line.InputId,"wood"));
+        long Cost(GameSession city)=>city.Engine.EventsSince(0).Where(x=>x.Tick>start && x.Type=="RouteWages")
+            .Sum(x=>x.AmountMinor);
+        var combined=new {ticks=s.Engine.Tick-start,driverMinor=Cost(s),distance=readings[^1].Odometer-readings[0].Odometer};
+        var single=new {ticks=direct.Engine.Tick-start,driverMinor=Cost(direct),distance=separate[^1].Odometer-separate[0].Odometer};
+        Evidence("tours",new {start,id,truck=truck.Id,first,second,line.InputId,operations,events,readings,combined,single,separate});
+        Assert.True(combined.ticks<single.ticks && combined.driverMinor<single.driverMinor);
         Assert.Equal(3,readings.Count(x=>x.Phase=="End"));
         Assert.True(readings[^1].Odometer>readings[0].Odometer);
         Assert.Equal(9,operations.Length);

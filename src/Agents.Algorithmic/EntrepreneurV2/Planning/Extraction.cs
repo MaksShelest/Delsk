@@ -30,7 +30,7 @@ internal static class Extraction
 
     internal static bool CanRepeat(Business b,Proposal p)
     {
-        if(b.Portfolio is not {Stage:"E" or "F"} memory || p.Goal!="BuyMachine" || p.Site==null ||
+        if(b.Portfolio is not {Stage:"E" or "F" or "G"} memory || p.Goal!="BuyMachine" || p.Site==null ||
            b.O.Equipment.Any(m=>m.Deployed==false || m.Position==p.Site))return false;
         var item=b.O.Resources.FirstOrDefault(x=>x.Position==p.Site)?.ItemId;
         return memory.Limits.Any(x=>x.Plant==p.Plant && x.Item==item && x.Reason=="ExtractionRate") &&

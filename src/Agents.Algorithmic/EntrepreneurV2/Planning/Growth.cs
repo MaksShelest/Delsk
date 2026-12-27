@@ -125,6 +125,22 @@ internal sealed class GrowthMemory
         bool changed=levels!=LastLevel;
         LastLevel=levels;
         if(dev.Projects.Length!=0 || port.Projects.Length!=0) return;
+        // После завершения строительства Core устанавливает базовый рецепт.
+        // Закрепляем цель за фактически введённым корпусом до пробного выпуска.
+        if (changed && b.Portfolio?.Stage=="G" && Focus is {Plant:0} project &&
+            b.O.Buildings.Count(x=>x.TypeId==project.Sector)>Existing)
+        {
+            long id=b.O.Buildings.Where(x=>x.TypeId==project.Sector).Max(x=>x.Id.Value);
+            if(b.Lines.Any(l=>l.Id==id))
+            {
+                Commissioned=b.Tick;
+                Focus=project with {At=b.Tick,Kind="Product",Plant=id,Cost=0,Reserve=b.Reserve};
+                plan.Sector=null;
+                Next=b.Tick+rules.StrategyTicks;
+                plan.Note("Commission");
+                return;
+            }
+        }
         // Ввод нового корпуса или оснастки не отменяет причину инвестиции.
         // Подтверждаем, что можно оплатить и сбыть хотя бы пробную партию.
         if (changed && Focus is {Kind:"Expand" or "Modernize"} built &&
@@ -147,6 +163,9 @@ internal sealed class GrowthMemory
                 return;
             }
         }
+        if(b.Portfolio?.Stage=="G" && Focus is {Kind:"Product"} trial && trial.At==Commissioned &&
+            b.Tick-Commissioned<4*rules.StrategyTicks && b.Cash>b.Reserve &&
+            b.Lines.Any(l=>l.Id==trial.Plant && (l.Recipe.Id!=trial.Recipe || l.Workshop.CompletedBatches==0))) return;
         if(Focus is {Kind:"Product"} batch && batch.At==Commissioned &&
             b.Tick-Commissioned<4*rules.StrategyTicks && b.Memory.Paid(batch.Item,b.Tick).Units==0 &&
             b.O.Inventories.Sum(i=>Free(i,batch.Item))==0 && b.Cash>b.Reserve) return;

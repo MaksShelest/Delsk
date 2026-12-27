@@ -20,7 +20,12 @@ internal sealed partial class PortfolioMemory
         string item=recipe.OutputItem;
         long units=recipe.OutputQuantity;
         var active=b.Lines.Where(l=>l.Workshop.Enabled || l.InProcess || l.Paid>0).DistinctBy(x=>x.Id).ToArray();
+        // Даже вертикальная интеграция не устраняет незапущенный корпус.
+        // Сначала проверяем возможность загрузить уже купленную мощность.
         int weak=0;
+        bool duplicate=Stage=="G" && b.Lines.Any(l=>l.Product==item &&
+            (History.Find(x=>x.Id==l.Workshop.Id) is not {Samples:>=20} h ||
+            h.Running*2<h.Samples || h.Full>0 || l.Held>l.Paid+units));
         long relief=0;
         foreach(var l in active)
         {
@@ -28,6 +33,7 @@ internal sealed partial class PortfolioMemory
             bool feeds=l.Recipe.Uses(item) && own>0;
             bool removes=recipe.Uses(l.Product) && l.Full;
             bool internalUse=b.Lines.Any(other=>other.Id!=l.Id && other.Recipe.Uses(l.Product) && other.Paid>0);
+            if(Stage=="G" && l.Workshop.CompletedBatches==0) {weak++;continue;}
             if(feeds && l.Plant.Delegation!=null)
                 relief+=Math.Min(time.PerPeriod(time.SupplyTravel),b.Memory.Supplies.Where(s=>s.Plant==l.Id && s.Item==item)
                     .Select(s=>s.MeanTicks).DefaultIfEmpty().Max());
@@ -71,6 +77,7 @@ internal sealed partial class PortfolioMemory
         string why=time.Ticks<Math.Min(1000,horizon) || time.PaidMinor==0 ? "SalesHistory" :
             b.O.OwnDeliveryContracts.Any(c=>c.Supplier==b.O.Participant.Id && c.UnprovidedQuantity>0) ||
             b.O.Fleet is {} f && (!f.OwnRequests.IsEmpty || !f.CatalogWaits.IsDefaultOrEmpty) ? "Commitments" :
+            duplicate ? "ExistingCapacity" :
             active.Length==0 || weak>0 ? "RecoverExisting" :
             b.Cash<fixedCost+reserve ? "WorkingReserve" :
             attention>spare ? "OwnerCapacity" :

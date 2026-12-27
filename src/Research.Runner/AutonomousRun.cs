@@ -50,7 +50,7 @@ internal static class AutonomousRun
                         n=n with {NegotiationsEnabled=market.Direct,FutureContractsEnabled=market.Preorders};
                 }
                 var controller=new EntrepreneurController(n,generation!,config.MarketStyles?.GetValueOrDefault(n.ActorId),config.Commerce?.Forecast);
-                if (controller.Memory.Portfolio is {} portfolio) portfolio.Stage=config.BusinessStage??"F";
+                if (controller.Memory.Portfolio is {} portfolio) portfolio.Stage=config.BusinessStage??"G";
                 if (controller.Memory.Trade is {} adaptive)
                 {
                     adaptive.SeparateTrips=config.Commerce?.SeparateTrips==true;

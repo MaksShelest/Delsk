@@ -74,7 +74,7 @@ public record AutonomousConfiguration(int Version, long HumanActorId, long Final
     {
         var ids=scenario.Participants.Select(p=>p.Id).ToHashSet();
         Commerce?.Forecast?.Validate();
-        if (BusinessStage!=null && (BusinessStage is not ("B" or "C" or "D" or "E" or "F") ||
+        if (BusinessStage!=null && (BusinessStage is not ("B" or "C" or "D" or "E" or "F" or "G") ||
             Generations?.ContainsValue("V13")!=true))
             throw new ArgumentException("Неизвестный этап проверки V13");
         if (MarketStyles?.Any(s=>!EntrepreneurController.Integrated(Generations?.GetValueOrDefault(s.Key)) && Generations?.GetValueOrDefault(s.Key) is not ("V5" or "V6" or "V7" or "V8" or "V9") || !MarketMemory.Known(s.Value))==true)

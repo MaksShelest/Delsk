@@ -86,14 +86,15 @@ internal sealed class CapacityHistory
 
 internal sealed partial class PortfolioMemory
 {
-    public string Stage {get;set;}="F";
+    public string Stage {get;set;}="G";
+    internal bool ComparePrices=>Stage is "F" or "G";
     public List<OwnerWindow> Windows {get;init;}=[];
     public List<CapacityHistory> History {get;init;}=[];
     public long LastTick {get;set;}=-1;
     public long Balance {get;set;}
     public long NextReport {get;set;}
     [JsonIgnore] internal Action<PortfolioSample>? Report {get;set;}
-    internal bool Valid()=>Stage is "B" or "C" or "D" or "E" or "F" && LastTick>=-1 &&
+    internal bool Valid()=>Stage is "B" or "C" or "D" or "E" or "F" or "G" && LastTick>=-1 &&
         Windows is {Count:<=21} && Windows.All(w=>w!=null && w.Valid() && w.Period<=LastTick/250) &&
         Windows.Zip(Windows.Skip(1)).All(x=>x.First.Period<x.Second.Period) &&
         History is {Count:<=128} && History.All(h=>h!=null && h.Valid()) && NextReport>=0 &&
@@ -141,7 +142,7 @@ internal sealed partial class PortfolioMemory
                 else if(unit.BatchId!=0) h.Running++;
             }
         }
-        if(Stage is "D" or "E" or "F") ObserveSupply(o);
+        if(Stage is "D" or "E" or "F" or "G") ObserveSupply(o);
     }
 
     // Для оценки берём полные корзины и хвост до текущего решения.
@@ -191,6 +192,6 @@ internal sealed partial class PortfolioMemory
                     Report(new(b.Tick,b.Actor,"OwnerTime","measured","Window",0,null,Budget(horizon)));
             }
         }
-        if(Stage is "D" or "E" or "F") ReviewSupply(b);
+        if(Stage is "D" or "E" or "F" or "G") ReviewSupply(b);
     }
 }

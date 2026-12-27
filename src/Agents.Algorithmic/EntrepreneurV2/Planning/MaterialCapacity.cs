@@ -26,7 +26,7 @@ internal sealed partial class PortfolioMemory
 
     internal void RememberSite(Business b,Project p)
     {
-        if(Stage is not ("E" or "F"))return;
+        if(Stage is not ("E" or "F" or "G"))return;
         if(b.Memory.Proposals.FirstOrDefault(x=>x.Goal=="BuyMachine" && x.Plant==p.Plant && x.Model==p.Model)?.Site is {} site &&
            b.O.Resources.FirstOrDefault(r=>r.Position==site) is {} source)
             PlannedMine=new(p.Plant,p.Model,source.ItemId,site,b.Tick);
@@ -108,7 +108,7 @@ internal sealed partial class PortfolioMemory
         {
             var c=Constraint(b,l,i.ItemId,i.Quantity);
             BusinessMemory.Keep(Limits,c,128);
-            if(c.Reason=="ExtractionRate" && Stage is "E" or "F") Extraction.Consider(b,l,c,i.Quantity);
+            if(c.Reason=="ExtractionRate" && Stage is "E" or "F" or "G") Extraction.Consider(b,l,c,i.Quantity);
             if(reporting) Report?.Invoke(new(b.Tick,b.Actor,"Bottleneck","measured",c.Reason,l.Id,i.ItemId,c,true));
         }
     }

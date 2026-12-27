@@ -95,7 +95,7 @@ if __name__=='__main__':
     p.add_argument('--dll',type=Path,default=Path('src/Research.Runner/bin/Release/net10.0/Research.Runner.dll'))
     p.add_argument('--owners',type=int,default=11)
     p.add_argument('--policy',choices=['V12','V13'],default='V12')
-    p.add_argument('--stage',choices=['B','C','D','E','F'])
+    p.add_argument('--stage',choices=['B','C','D','E','F','G'])
     p.add_argument('--seed',type=int,default=42)
     p.add_argument('--ticks',type=int,default=70000)
     p.add_argument('--interval',type=int,default=10000)

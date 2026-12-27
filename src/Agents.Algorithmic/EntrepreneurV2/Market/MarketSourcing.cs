@@ -22,7 +22,7 @@ internal static class MarketSourcing
         var here=o.Participant.Position;
         var rule=port.Rules.Imports.FirstOrDefault(r=>r.ItemId==item);
         long price=rule?.UnitPriceMinor??0;
-        var compare=b.Portfolio?.Stage=="F" ? b.Portfolio : null;
+        var compare=b.Portfolio?.ComparePrices==true ? b.Portfolio : null;
         var hold=m.Demand.FirstOrDefault(n=>n.Buyer==b.Actor && n.UntilTick>0);
         bool waiting=hold?.Item==item;
         bool material=why is "MissingInput" or "Buffer";

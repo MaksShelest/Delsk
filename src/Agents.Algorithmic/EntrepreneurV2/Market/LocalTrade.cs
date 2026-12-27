@@ -118,7 +118,7 @@ internal static class LocalTrade
         var quote=port.Rules.Imports.FirstOrDefault(r=>r.ItemId==item);
         long limit=Math.Min(quote?.UnitPriceMinor??b.Base(item)*b.Settings.MaximumBuyPriceBasisPoints/10000,
             (benefit(load)-1)/load);
-        bool compare=b.Portfolio?.Stage=="F";
+        bool compare=b.Portfolio?.ComparePrices==true;
         if(compare)limit=Math.Min(b.Base(item)*b.Settings.MaximumBuyPriceBasisPoints/10000,
             Math.Min(budget,(benefit(load)-1)/load));
         if(limit<=0 || budget<limit)return false;

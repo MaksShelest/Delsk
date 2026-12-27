@@ -173,7 +173,7 @@ internal static class Supply
         // У своей добычи нет кассовой цены. Упущенный оборот отражает
         // одинаковый для всех альтернатив знаменатель времени владельца.
         if (b.Memory.Enterprise==null ? inStock && (item=="box" || !urgent) :
-            bestOwn<=deadline || projectMaterial && inStock || pending && inStock || b.Plan!=null && inStock && b.Portfolio?.Stage!="F") return;
+            bestOwn<=deadline || projectMaterial && inStock || pending && inStock || b.Plan!=null && inStock && b.Portfolio?.ComparePrices!=true) return;
         if(b.Stage>0 && b.Settings.TradeEnabled && !inStock && !pending &&
             LocalTrade.Source(b,options,l,dest,item,load,missing,have,why,urgent,deadline,Benefit)) return;
         bool possible=false;

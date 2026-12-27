@@ -10,14 +10,14 @@ internal sealed record CircuitTest(long Vehicle,long First,long Second,long Quan
 internal static class CollectionRoute
 {
     internal static bool Supports(Business b,Line l) =>
-        b.Portfolio is {Stage:"E" or "F"} &&
+        b.Portfolio is {Stage:"E" or "F" or "G"} &&
         l.Recipe.Ingredients.Any(i=>b.O.Equipment.Count(m=>m.ResourceItem==i.ItemId && m.Deployed==true &&
             m.Mode==EquipmentMode.Automatic)>1);
 
     internal static bool Try(Business b,Options options,Line l,LogisticsView system,RouteRun? route,
         VehicleView truck,long value)
     {
-        if(b.Portfolio is not {Stage:"D" or "E" or "F"} p || system.Trip!=null || system.Queue.Length>0 ||
+        if(b.Portfolio is not {Stage:"D" or "E" or "F" or "G"} p || system.Trip!=null || system.Queue.Length>0 ||
             route is {Started:>0} or {Finishing:true} || truck.Vehicle.Driver!=0 ||
             b.O.Retail!.Routes.Any(r=>r.Vehicle!=system.VehicleId && r.Plan.Repeat &&
                 r.Plan.Stops.Any(s=>s.Actions.Any(a=>!a.Load && a.Inventory==l.Input.Id.Value))))return false;
