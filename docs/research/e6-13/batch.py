@@ -27,10 +27,10 @@ if fork:
         os.environ['DELSK_PROJECT']=name
 elif name!='control':
     seed=42 if name=='G3' else int(name[1:])
-    ticks=70000 if name=='G42' else 20000 if name.startswith('G') else 10000
+    ticks=70000 if name=='G42' else 20000 if name.startswith(('G','J')) else 10000
     cmd=[sys.executable,HERE/'run.py',data,name[0],'--ticks',str(ticks),'--seed',str(seed),
          '--owners','3' if name=='G3' else '11','--interval','10000' if ticks>=20000 else '0']
-if name=='J42':
+if name.startswith('J'):
     subprocess.run(['bash',HERE/'sourcing.sh',root/'sourcing'],check=True)
     cmd[3]='G'
     cmd+=['--dll',root/'sourcing/runner/Research.Runner.dll']
