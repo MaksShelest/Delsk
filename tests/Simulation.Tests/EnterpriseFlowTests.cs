@@ -156,6 +156,46 @@ public sealed class EnterpriseFlowTests
         else Assert.Equal(expected,Assert.Single(trips).Steps.Last().Quantity);
     }
 
+    [Theory]
+    [InlineData("V12","coke",0,20,10)]
+    [InlineData("V12","coke",2,20,8)]
+    [InlineData("V12","coke",0,6,3)]
+    [InlineData("V12","coke",0,1,0)]
+    [InlineData("V12","coke",10,20,0)]
+    [InlineData("V12","bread",0,20,0)]
+    [InlineData("V11","coke",0,20,0)]
+    public void StowFinishedGoodsAfterChangingRecipe(string version,string item,long held,long room,long expected)
+    {
+        var world=SupplyTests.Start("chemical",2,economy:IndustrialProgressionTests.Profile());
+        var o=new SimulationEngine(world).ObserveController(new(1),true);
+        var owner=new EntrepreneurController(Settings,version);
+        var plant=o.Enterprises.Single();
+        long volume=o.Map.Items.Single(i=>i.Id==item).UnitVolume*10;
+        o=o with {Inventories=[..o.Inventories.Select(s=>s.Id==o.Participant.InventoryId
+            ? s with {Capacity=volume,OccupiedVolume=volume,Stock=[new(item,10,held)]}
+            : s.Id==plant.OutputId ? s with {ReservedCapacity=s.Capacity-room} : s)]};
+        var b=new Business(o,Settings,owner.Memory);
+        var line=Assert.Single(b.Lines);
+        b.Lines[0]=line with {Recipe=o.Map.Recipes.Single(r=>r.Id=="make_bitumen")};
+        var options=new Options(b,null);
+        Operations.Stow(b,options);
+        if(expected==0) { Assert.Empty(options.Candidates);return; }
+        var stow=Assert.Single(options.Candidates);
+        Assert.Equal("StowCargo",stow.Goal);
+        var action=stow.Steps.Last();
+        Assert.Equal(ActionKind.Transfer,action.Kind);
+        Assert.Equal(o.Participant.InventoryId,action.Source);
+        Assert.Equal(plant.OutputId,action.Destination);
+        Assert.Equal(expected,action.Quantity);
+
+        // Доступная операция уже предложена, возвращать партию вместо неё не нужно.
+        var busy=new Options(b,null);
+        busy.Add(line,"SellCapital","CapitalDemand",item,1,1,100,0,1,0,
+            [new(ActionKind.SellAvailableToCapital,ItemId:item,Quantity:1)]);
+        Operations.Stow(b,busy);
+        Assert.Equal("SellCapital",Assert.Single(busy.Candidates).Goal);
+    }
+
     [Fact]
     public void PhysicalDistanceDoesNotDependOnVehicleSpeedOrCart()
     {

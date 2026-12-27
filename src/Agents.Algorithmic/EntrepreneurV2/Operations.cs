@@ -177,7 +177,7 @@ internal static class Operations
         }
     }
 
-    private static void Stow(Business b,Options options)
+    internal static void Stow(Business b,Options options)
     {
         foreach (var part in b.Bag.Stock.Where(s=>s.Quantity>s.Reserved))
         {
@@ -188,7 +188,19 @@ internal static class Operations
                 !(b.O.ProductionContent is {} port && b.Memory.Avoid(Options.PathKey(port.Terminal),b.Tick)) && !b.O.Equipment.Any(m=>m.Deployed==false)) continue;
             var dest=part.ItemId==l.Product ? l.Output : l.Input;
             if (part.ItemId is "lubricant" or "spare" or "box" && l.Service is {} s) dest=b.Store(new(s.Inventory));
-            if (b.Memory.Enterprise!=null && dest==l.Input && !Provision.Accepts(b,l,part.ItemId)) continue;
+            if (b.Memory.Enterprise!=null && dest==l.Input && !Provision.Accepts(b,l,part.ItemId))
+            {
+                // После смены рецепта готовый товар может остаться у владельца.
+                // Core принимает его на выходе отрасли, даже если его больше не выпускают.
+                if (b.Stage<8 || options.Candidates.Any() || b.O.Development is not {} development) continue;
+                var store=b.Lines.Where(x=>b.Room(x.Output,part.ItemId)>0 &&
+                        b.O.Buildings.Any(site=>site.Id.Value==x.Id && development.Rules.Industries.Any(
+                            i=>i.Id==site.TypeId && i.Products.Any(p=>p.ItemId==part.ItemId))))
+                    .MinBy(x=>b.Travel(b.O.Participant.Position,x.Output.Position));
+                if (store==null) continue;
+                l=store;
+                dest=l.Output;
+            }
             long q=Math.Min(part.Quantity-part.Reserved,b.Room(dest,part.ItemId));
             if (q<=0) continue;
             options.Add(l,"StowCargo","FreeCarrier",part.ItemId,q,q,Math.Max(1,b.Settings.BaseWageMinor*q),0,
