@@ -76,6 +76,58 @@ public sealed partial class CityDevelopmentTests
         var project=p.Expansion(b,l.Recipe,1000,12000,160,40,24000,30000,20000,1000,0,1000);
         Assert.Equal(expected,project.Reason);
         Assert.Contains(reports,x=>x.Reason==(starved>50?"SupplyFirst":"Shortage"));
+        if(project.Reason=="Feasible") BuildParallelMill(s);
+    }
+
+    // Сверх проверки решения проходим физическую цепочку. Заявки покупателя,
+    // покупку участка и запуск второй мельницы задаёт тест.
+    private static void BuildParallelMill(GameSession s)
+    {
+        var d=s.Engine.Configuration();
+        var first=Line(s);
+        Import(s,first.InputId,"grain",12);
+        Do(s,new(ActionKind.SetProductionEnabled,Enterprise:first.Id,Enabled:true));
+        Until(s,()=>Line(s).CompletedBatches>=1);
+        int working=0;
+        for(int i=0;i<20;i++)
+        {
+            if(Line(s).Workshops.Single().BatchId!=0)working++;
+            s.Step();
+        }
+        Assert.True(working>=10,working.ToString());
+        Until(s,()=>Line(s).CompletedBatches>=6);
+        for(int k=0;k<2;k++)
+        {
+            Do(s,new(ActionKind.OfferWholesale,Building:new(first.Id.Value),ItemId:"flour",Quantity:2,
+                UnitPriceMinor:392,Wholesale:new(2,1,1000)));
+            var order=s.Engine.RetailOf(new(2))!.Wholesale.Last().Order;
+            Do(s,new(ActionKind.AcceptWholesale,ContractId:order.Id),2);
+            Move(s,order.Position,2);
+            Do(s,new(ActionKind.CollectWholesale,ContractId:order.Id,Quantity:2),2);
+        }
+        Assert.Equal(4*392,s.Engine.Ledger().Where(x=>x.Reason=="WholesalePayment").Sum(x=>x.AmountMinor));
+        var site=d.Layout!.IndustrialLots.First(l=>d.Plots!.Where(p=>l.Cells.Contains(p.Position)).All(p=>p.OwnerId==null));
+        var home=IndustrialParcels.TryFrame(site)!.Value.Anchor;
+        Move(s,home);
+        Do(s,new(ActionKind.BuyPlot,Plot:s.Engine.Inspect().Plots.Single(p=>p.Position==home).Id));
+        var ground=s.Engine.Inspect().Inventories.Single(i=>i.Position==home &&
+            i.OwnerId==new ParticipantId(1) && i.Id!=Carrier(s));
+        var level=d.BuildingTypes!.Single(t=>t.Id=="food").Levels[0];
+        foreach(var part in level.Materials)Import(s,ground.Id,part.ItemId,part.Quantity);
+        Move(s,home);
+        long cash=s.Engine.Observe(new(1)).Account.BalanceMinor;
+        Do(s,new(ActionKind.Build,BuildingTypeId:"food",Target:home));
+        Assert.True(s.Engine.Observe(new(1)).Account.BalanceMinor<=cash-level.PriceMinor);
+        s.AdvanceTo(s.Engine.DevelopmentOf(new(1))!.Projects.Single().CompletesTick);
+        var second=s.Engine.Observe(new(1)).OwnEnterprises.Single(e=>e.Id!=first.Id);
+        if(second.RecipeId!="mill_flour")
+            Do(s,new(ActionKind.SetRecipe,Enterprise:second.Id,RecipeId:"mill_flour"));
+        Import(s,second.InputId,"grain",2);
+        Do(s,new(ActionKind.SetProductionEnabled,Enterprise:second.Id,Enabled:true));
+        s.AdvanceTo(s.Engine.Tick+100);
+        Assert.True(Count(s,second.OutputId,"flour")>0);
+        Assert.Equal(2,s.Engine.Observe(new(1)).OwnEnterprises.Count(e=>e.RecipeId=="mill_flour"));
+        Replay(s);
     }
 
     [Fact]
