@@ -48,6 +48,41 @@ public sealed partial class CityDevelopmentTests
     }
 
     [Fact]
+    public void PaidImportHasOnePaymentAndOnePhysicalDelivery()
+    {
+        var s=new GameSession(new(Prepared(level:3)));
+        Do(s,new(ActionKind.ParkHandcart));
+        var truck=SupplyTransportTests.Truck(s);
+        var agent=new EntrepreneurController(Settings,"V15");
+        Do(s,new(ActionKind.SetRecipe,Enterprise:Line(s).Id,RecipeId:"bake_bread"));
+        Move(s,s.Engine.Configuration().CapitalDemand!.Terminal);
+        Do(s,new(ActionKind.BuyImport,ItemId:"flour",Quantity:2));
+        var b=View(s,agent);
+        var l=b.Lines[0];
+        var at=b.Store(b.O.ProductionContent!.Pickup!.Value);
+        long initial=Count(s,l.Input.Id,"flour");
+        var options=new Options(b,null);
+        Assert.False(PickupRoutes.Paid(b,options,l,at,l.Input,"flour",2,0,10000));
+        Assert.True(PickupRoutes.Paid(b,options,l,at,l.Input,"flour",2,1000,10000));
+        var choice=options.Select(b.Tick+5).Item1;
+        Assert.Equal("DispatchPaid",choice.Goal);
+        Do(s,Assert.Single(choice.Steps));
+        var pending=View(s,agent);
+        var duplicate=new Options(pending,null);
+        Assert.True(PickupRoutes.Paid(pending,duplicate,l,at,l.Input,"flour",2,1000,10000));
+        Assert.Empty(duplicate.Candidates);
+        var copy=Resume(s);
+        Until(s,()=>s.Engine.ActiveRoute(truck.Id)==null,1500);
+        copy.AdvanceTo(s.Engine.Tick);
+        Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
+        Assert.Equal(initial+2,Count(s,l.Input.Id,"flour"));
+        Assert.Equal(0,Count(s,truck.CargoInventory,"flour"));
+        Assert.Equal(0,Count(s,at.Id,"flour"));
+        Assert.Single(s.Engine.Ledger(),x=>x.Reason=="ImportPurchase");
+        Assert.Contains(s.Engine.Ledger(),x=>x.Reason=="LogisticsWages");
+    }
+
+    [Fact]
     public void OneShotRouteReleasesVehicleAndDoesNotRunTwice()
     {
         var s=new GameSession(new(Prepared(level:3,shop:2)));

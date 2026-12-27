@@ -32,7 +32,20 @@ internal sealed partial class Options
         }
         int start=choices.Count;
         var l=b.Lines[0];
-        if(Arm=="automation")
+        if(Arm=="fleet" && b.O.Fleet is {} f)
+        {
+            var vehicles=f.Vehicles.Where(v=>v.Model.EquipmentTypeId==null && !v.Model.MaterialsOnly).ToArray();
+            if(vehicles.FirstOrDefault(v=>v.Logistics.Value==0 && v.Vehicle.Driver==0) is {} free)
+                Add(l,"StudyFleet","Assign",l.Product,1,0,b.Cash,0,1,0,
+                    [new(ActionKind.AssignVehicle,Enterprise:l.Plant.Id,VehicleId:free.Vehicle.Id)]);
+            else if(vehicles.Length<2 && f.OwnRequests.IsEmpty && f.CatalogWaits.IsDefaultOrEmpty &&
+                f.Models.Where(x=>x.EquipmentTypeId==null && !x.MaterialsOnly).MinBy(x=>x.PriceMinor) is {} m &&
+                b.Cash-Investment.WorkingCapital(b)>=m.PriceMinor)
+                Add(l,"StudyFleet","Order",l.Product,1,0,b.Cash,m.PriceMinor,1,0,
+                    [new(ActionKind.BuyVehicle,VehicleId:f.Stock.FirstOrDefault(x=>x.ModelId==m.Id)?.Id??0,
+                         EquipmentTypeId:m.Id)]);
+        }
+        else if(Arm=="automation")
         {
             int existing=b.O.OwnLogistics.Count(x=>x.EnterpriseId==l.Plant.Id);
             long price=b.O.LogisticsRules.PurchasePriceMinor;

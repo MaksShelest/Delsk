@@ -58,7 +58,7 @@ def measure(data,out):
             if kind in ('HaulClosed','RouteCancelled'):
                 pauses.append(dict(actor=a,vehicle=v,tick=t,kind=kind,route=i,volume=x['quantity'],paid=x['amountMinor']))
         if not START<t<=50000 or a not in PEERS: continue
-        if kind in ('ParcelPurchased','BuildingConstructed','BuildingUpgraded','WorkshopOutfitted','LogisticsPurchased','SupplyPolicySet'):
+        if kind in ('ParcelPurchased','BuildingConstructed','BuildingUpgraded','WorkshopOutfitted','LogisticsPurchased','SupplyPolicySet','VehiclePurchased','VehicleAssigned'):
             changes.append(dict(world=data.name,actor=a,tick=t,kind=kind,id=i,sector=buildings.get(i,{}).get('typeId'),
                                 amount=x['amountMinor']/100,reason=x.get('reasonCode')))
         if item and kind in ('ProductionCompleted','ShelfSale','CapitalSaleSettled','ImportPurchased'):
