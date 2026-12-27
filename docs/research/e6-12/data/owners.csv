@@ -1,0 +1,12 @@
+world,actor,startIndustry,plants,levels,revenue,operating,investment,cash,property,lastPerMinute,longestNoLedger,lastFinance,lastOutput,lastSale,idle,declines
+H42,1,woodworking,1,woodworking-5,26232.79,8241.19,2847.5,5955.7,3613.53,2.86,156,70000,69906,69960,NoInputs=46995 / UserPaused=3641 / NoOutputSpace=317,ProductionReserve=6070 / Covered=4616 / DeliveryCost=3984
+H42,2,materials,2,materials-5 food-5,38063.52,18042.0,5415.0,13211.38,6492.08,21.7272,310,70000,69898,70000,NoInputs=92629 / UserPaused=3182 / NoStaff=833,NoDemand=13229 / LowMargin=5341 / DeliveryCost=5239
+H42,3,dairy,1,dairy-4,19429.05,8369.42,1747.5,7235.31,8436.63,14.3808,597,70000,69995,70000,NoInputs=35598 / UserPaused=776 / NoStaff=311,DeliveryCost=9683 / NoDemand=9149 / Covered=7379
+H42,4,food,1,food-5,50653.94,15213.82,2977.5,12798.54,3594.05,11.962,237,70000,69799,69920,NoInputs=55838 / UserPaused=1643 / NoStaff=413,DeliveryCost=5907 / NoDemand=4631 / ProductionReserve=4004
+H42,5,woodworking,2,woodworking-5 food-4,36771.89,18792.89,4105.0,15249.9,6192.5,12.8162,400,70000,69970,70000,NoInputs=68808 / UserPaused=2618 / NoOutputSpace=651,NoDemand=4642 / DeliveryCost=3273 / ProductionReserve=2766
+H42,6,dairy,2,dairy-3 materials-4,25632.9,10117.96,3070.0,7661.35,11550.95,17.644,636,70000,69975,70000,NoInputs=38569 / NoOutputSpace=5281 / UserPaused=1242,DeliveryCost=13524 / NoDemand=8869 / ProductionReserve=4614
+H42,7,dairy,1,dairy-4,14501.66,4572.71,1887.5,3298.6,13176.11,3.0093,644,70000,69963,69919,NoInputs=38892 / UserPaused=803 / NoOutputSpace=727,DeliveryCost=14328 / NoDemand=7166 / Covered=6478
+H42,8,materials,2,materials-5 food-4,40112.79,16536.98,4425.0,12696.36,6933.48,-3.144,315,70000,69998,70000,NoInputs=99785 / UserPaused=2609 / NoStaff=817,NoDemand=9434 / LowMargin=4925 / DeliveryCost=4618
+H42,9,chemical,1,chemical-5,23966.61,7317.19,3137.5,4941.4,3944.16,3.4391,332,70000,69956,69997,NoInputs=37450 / UserPaused=2117 / NoStaff=361,NoDemand=13379 / DeliveryCost=6652 / ProductionReserve=4034
+H42,10,food,1,food-5,49770.31,21446.3,2797.5,19211.02,3324.32,23.6707,355,70000,69749,69900,NoInputs=26084 / UserPaused=1711 / ConstructionInProgress=240,NoDemand=11933 / NoSlot=6902 / DeliveryCost=5399
+H42,11,metallurgy,2,metallurgy-4 woodworking-1,18593.35,5114.19,1817.5,4011.97,2810.37,1.0951,388,70000,69996,70000,NoInputs=61541 / UserPaused=1029 / NoStaff=606,NoDemand=14349 / ProductionReserve=5739 / DeliveryCost=4284
