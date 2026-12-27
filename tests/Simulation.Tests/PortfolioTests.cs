@@ -86,11 +86,89 @@ public sealed partial class PortfolioTests
             Workshop=line.Workshop with {CompletedBatches=20,Enabled=true}};
         var r=b.O.Map.Recipes.First(x=>x.Uses(line.Product));
         var test=p.Expansion(b,r,10,12000,160,40,24000,30000,20000,1000,0);
+        Evidence("expansion-"+result,new {test,window=p.Budget()});
         Assert.Equal(result,test.Reason);
         Assert.Equal(!busy,test.Spare>=test.Attendance);
         Assert.True(test.Net>0);
         if(!busy)
             Assert.Equal("ContinueBusiness",p.Expansion(b,r,10,1,160,40,24000,30000,20000,1000,0).Reason);
+    }
+
+    [Theory]
+    [InlineData(true,0)]
+    [InlineData(false,0)]
+    [InlineData(true,50)]
+    [InlineData(false,50)]
+    public void CompareConstructiblePlotsAcrossSectors(bool automated,int batches)
+    {
+        var s=City();
+        if(automated)SupplyTransportTests.Truck(s);
+        var o=s.Engine.ObserveController(new(1),true);
+        if(!automated)o=o with { Fleet=null };
+        var legacy=new Business(o,Settings,new EntrepreneurController(Settings,"V12").Memory);
+        List<object> observed=[];
+        int savings=0;
+        foreach(var type in o.BuildingTypes.Where(x=>x.Kind==BuildingKind.Production))
+        {
+            var b=new Business(o,Settings,new EntrepreneurController(Settings,"V13").Memory);
+            var recipe=o.Map.Recipes.First(x=>x.Id==type.Levels[0].RecipeId);
+            if(batches>0)
+                b.Industry!.Focus=new(o.Tick,0,type.Id,"Vertical",recipe.Id,recipe.OutputItem,1,1,0,0,
+                    0,0,batches*recipe.OutputQuantity,batches,0,0,5000,0,0,0);
+            var prior=Operations.Builder(legacy).DevelopmentCandidates(o,type.Id,legacy)
+                .FirstOrDefault(x=>x.Goal=="BuildProduction")?.Steps.Last().Action;
+            if(prior?.Kind!=ActionKind.BuyPlot)continue;
+            var option=Operations.Builder(b).DevelopmentCandidates(o,type.Id,b)
+                .FirstOrDefault(x=>x.Goal=="BuildProduction")?.Steps.Last().Action;
+            if(option?.Kind!=ActionKind.BuyPlot)continue;
+            var review=new PortfolioMemory();
+            var old=o.Plots.First(x=>x.Id==prior.Plot);
+            Assert.Single(review.Rank(b,type,recipe,[old],0));
+            var previous=review.Location!.Choices[0];
+            var chosen=b.Portfolio!.Location!.Choices[0];
+            observed.Add(new {type.Id,previous,chosen});
+            Assert.Equal(b.Portfolio.Location.Choices.Min(x=>x.ScoreMinor),chosen.ScoreMinor);
+            if(previous.ScoreMinor>chosen.ScoreMinor)savings++;
+        }
+        Evidence((automated?"sectors-truck":"sectors-manual")+batches,new {savings,observed});
+        Assert.NotEmpty(observed);
+        if(!automated && batches==0)Assert.True(savings>0);
+    }
+
+    [Fact]
+    public void CompetitorWinsAndTheSecondPlanBecomesAnActualPurchase()
+    {
+        var s=City();
+        var agent=new EntrepreneurController(Settings,"V13");
+        var b=View(s,agent);
+        var o=b.O;
+        var type=o.BuildingTypes.First(x=>x.Id=="woodworking");
+        var recipe=o.Map.Recipes.First(x=>x.Id==type.Levels[0].RecipeId);
+        var aim=Operations.Builder(b).DevelopmentCandidates(o,type.Id,b)
+            .Single(x=>x.Goal=="BuildProduction").Steps.Last().Action.Plot;
+        var original=agent.Memory.Portfolio!.Location!;
+        var chosen=original.Choices[0];
+        Assert.Equal(aim.Value,chosen.Plot);
+        Move(s,chosen.Anchor,2);
+        var secondSettings=Settings with {ActorId=2};
+        var other=new EntrepreneurController(secondSettings,"V13");
+        var rival=new Business(s.Engine.ObserveController(other.Actor,true),secondSettings,other.Memory);
+        var lots=rival.O.Plots.Where(p=>original.Choices.Any(x=>x.Plot==p.Id.Value)).ToArray();
+        // Конкурент рассматривает тот же короткий список.
+        var contest=Assert.Single(rival.Portfolio!.Rank(rival,type,recipe,lots,0));
+        Assert.Equal(aim,contest.Id);
+        Do(s,new(ActionKind.BuyPlot,Plot:contest.Id),2);
+        var copy=EntrepreneurController.Restore(agent.Capture());
+        var revised=View(s,copy);
+        var next=Operations.Builder(revised).DevelopmentCandidates(revised.O,type.Id,revised)
+            .Single(x=>x.Goal=="BuildProduction").Steps.Last().Action;
+        Assert.Equal(ActionKind.BuyPlot,next.Kind);
+        Assert.Equal(original.Choices[1].Plot,next.Plot.Value);
+        Move(s,original.Choices[1].Anchor);
+        Do(s,next);
+        Assert.Equal(1,View(s,copy).O.Plots.First(x=>x.Id==next.Plot).OwnerId?.Value);
+        Evidence("contest",new {original,aim,next.Plot,copy.Memory.Portfolio!.Option,
+            purchases=s.Engine.EventsSince(0).Where(x=>x.Type=="ParcelPurchased")});
     }
 
     [Theory]
@@ -101,7 +179,8 @@ public sealed partial class PortfolioTests
         var s=City();
         if(automated) SupplyTransportTests.Truck(s);
         var agent=new EntrepreneurController(Settings,"V13");
-        var b=View(s,agent);
+        var original=View(s,agent);
+        var b=automated ? original : new Business(original.O with {Fleet=null},Settings,agent.Memory);
         var o=b.O;
         var type=o.BuildingTypes.First(t=>t.Id=="woodworking");
         var recipe=o.Map.Recipes.First(x=>x.Id==type.Levels[0].RecipeId);
@@ -110,8 +189,17 @@ public sealed partial class PortfolioTests
         var plan=agent.Memory.Portfolio!;
         var selected=Assert.Single(plan.Rank(b,type,recipe,candidates,0));
         Assert.Equal(3,plan.Location!.Choices.Length);
+        var legacy=View(s,new EntrepreneurController(Settings,"V12"));
+        var prior=Operations.Builder(legacy).DevelopmentCandidates(legacy.O,type.Id,legacy)
+            .Single(x=>x.Goal=="BuildProduction").Steps.Last().Action.Plot;
+        var oldSite=candidates.First(x=>x.Id==prior);
+        var comparison=new PortfolioMemory();
+        Assert.Single(comparison.Rank(b,type,recipe,[oldSite],0));
+        Evidence(automated?"site-truck":"site-manual",new {legacy=comparison.Location,plan.Location});
+        Assert.True(plan.Location.Choices[0].ScoreMinor<=comparison.Location!.Choices[0].ScoreMinor);
         Assert.Equal(selected.Id.Value,plan.Location.Choices.MinBy(p=>p.ScoreMinor)!.Plot);
-        if(automated) Assert.Equal(100,plan.Location.AutomationPercent);
+        Assert.Equal(automated?100:0,plan.Location.AutomationPercent);
+        Assert.True(plan.Location.Choices.Max(x=>x.ScoreMinor)>plan.Location.Choices[0].ScoreMinor);
         var other=EntrepreneurController.Restore(agent.Capture()).Memory.Portfolio!;
         var fallback=Assert.Single(other.Rank(b,type,recipe,candidates.Where(p=>p.Id!=selected.Id).ToArray(),0));
         Assert.Equal(plan.Location.Choices[1].Plot,fallback.Id.Value);
