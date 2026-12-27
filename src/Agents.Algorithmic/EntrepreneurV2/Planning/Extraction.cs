@@ -11,6 +11,13 @@ internal sealed record ExtractionCase(Cell Position,long PriceMinor,long Ready,l
 
 internal static class Extraction
 {
+    internal static long UnitCost(Business b,string item,Cell at)
+    {
+        var m=b.O.Equipment.First(x=>x.Position==at && x.Deployed==true && x.ResourceItem==item);
+        var spec=b.O.EquipmentTypes.First(t=>t.Id==m.TypeId).Levels.First(x=>x.Level==m.Level).ForResource(item);
+        return Ceil(Economics.Payroll(b,spec.WageMinor,spec.CrewCapacity,spec.CycleTicks),spec.CycleQuantity);
+    }
+
     internal static SitePlan? Planned(Business b,Line l,string item,VehicleModel model,EquipmentView owned)
     {
         if(b.Portfolio?.PlannedMine is not {} p || p.Plant!=l.Id || p.Model!=model.Id || p.Item!=item ||

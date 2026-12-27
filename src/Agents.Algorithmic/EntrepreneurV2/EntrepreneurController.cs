@@ -130,7 +130,9 @@ public sealed class EntrepreneurController : IController
                     (s.Memory.Commerce?.SideAction==null || route.Position>=route.Stops.Length)) ||
                 s.Memory.Commerce is {} book && (!book.Valid() || book.SideAction!=null && s.Pending==null) ||
                 s.Memory.Market?.Valid()==false || s.Memory.Economy?.Valid()==false ||
-                s.Memory.Investments.Any(p=>(p.Evidence!=null)!=(s.Memory.Economy!=null)) ||
+                s.Memory.Investments.Any(p=>(p.Evidence!=null)!=(s.Memory.Economy!=null) ||
+                    p.Evidence?.PriorVehicles is {} ids && (s.Memory.Portfolio==null || ids.Length>4096 ||
+                        ids.Any(id=>id<=0) || ids.Distinct().Count()!=ids.Length)) ||
                 s.Active?.Project is {} active && (active.Evidence!=null)!=(s.Memory.Economy!=null))
                 throw new CheckpointException("InvalidControllerState");
             return controller;

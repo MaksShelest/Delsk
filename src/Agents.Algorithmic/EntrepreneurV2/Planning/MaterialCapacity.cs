@@ -85,7 +85,7 @@ internal sealed partial class PortfolioMemory
             h is {Samples:>=10} && h.Full*4>=samples ? "OutputBlocked" :
             l.Buyers+l.Paid<=l.Held ? "WeakSales" :
             h is {Samples:>=10} && h.Staff*4>=samples ? "Labor" :
-            shortInput && remote>0 && remote+batch>=capacity ? "MineFull" :
+            shortInput && remote>0 && (machines.Any(m=>m.ReasonCode=="NoOutputSpace") || remote>=capacity) ? "MineFull" :
             shortInput && remote>=batch && route==null ? "MissingRoute" :
             shortInput && remote>=batch && cycles>=2 && fill>=85 ? "HaulCapacity" :
             shortInput && remote>=batch ? "SlowRoute" :

@@ -16,6 +16,31 @@ public sealed partial class PortfolioTests
     private static Business View(GameSession s,EntrepreneurController agent) =>
         new(s.Engine.ObserveController(agent.Actor,true),Settings,agent.Memory);
 
+    [Theory]
+    [InlineData(true,"BuyLocal")]
+    [InlineData(false,"BuyImport")]
+    public void CompareSameLotAtShopAndPort(bool cheap,string result)
+    {
+        var s=City();
+        var agent=new EntrepreneurController(Settings,"V13");
+        var o=s.Engine.ObserveController(agent.Actor,true);
+        var port=o.ProductionContent!;
+        const string item="plank";
+        long price=port.Rules.Imports.Single(x=>x.ItemId==item).UnitPriceMinor;
+        var offer=new Listing(new(102,item,cheap?price/2:price*2,true,null,null),2,port.Terminal,1,6,6,0,0,0,0);
+        o=o with {Retail=o.Retail! with {Offers=[offer]}};
+        var b=new Business(o,Settings,agent.Memory);
+        var l=b.Lines[0];
+        var options=new Options(b,null);
+        var reports=new List<PortfolioSample>();
+        b.Portfolio!.Report=reports.Add;
+        MarketSourcing.Compare(b,options,l,l.Input,item,4,4,0,"WorkshopMaterials",false,b.Cash,
+            false,q=>q*price*3);
+        var choice=options.Select(b.Tick+5).Item1;
+        Evidence(result,new {offer,price,reports,choice.Goal});
+        Assert.Equal(result,choice.Goal);
+    }
+
     [Fact]
     public void TimeWindowsAreDisjointAndNoActionIsNotSpareTime()
     {

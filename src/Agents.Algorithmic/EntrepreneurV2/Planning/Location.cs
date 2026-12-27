@@ -3,7 +3,7 @@ using static Agents.Algorithmic.Flow;
 
 namespace Agents.Algorithmic;
 
-internal sealed record SourcePlan(string Item,Cell Position,string Kind,long Units,long Trips,long? Supplier=null);
+internal sealed record SourcePlan(string Item,Cell Position,string Kind,long Units,long Trips,long? Supplier=null,long UnitMinor=0);
 internal sealed record LocationPlan(long Plot,Cell Anchor,long LandMinor,SourcePlan[] Sources,Cell Sale,
     long Deliveries,long ManualTicks,long MixedTicks,long FreightTicks,long ExpenseMinor,long ScoreMinor);
 internal sealed record LocationReview(string Sector,string Recipe,long Tick,long StartMinor,int Available,
@@ -25,7 +25,7 @@ internal sealed partial class PortfolioMemory
         "Harvest"=>b.O.Resources.Any(r=>r.Position==s.Position && r.ItemId==s.Item && Execution.Manual(b.O,r) &&
             (r.Stock>r.Reserved || r.RegenerationQuantity>0)),
         "Machine"=>b.O.Equipment.Any(m=>m.Deployed==true && m.Position==s.Position && m.ResourceItem==s.Item),
-        "Supplier"=>b.O.Retail!.Offers.Any(x=>x.Seller==s.Supplier && x.Position==s.Position && x.CanOrder>0 && x.Shelf.Item==s.Item),
+        "Supplier"=>b.O.Retail!.Offers.Any(x=>x.Seller==s.Supplier && x.Position==s.Position && x.CanOrder>0 && x.Shelf.Item==s.Item && x.Shelf.Price==s.UnitMinor),
         "Plant"=>b.Lines.Any(l=>l.Product==s.Item && l.Output.Position==s.Position),
         _=>b.O.ProductionContent?.Rules.Imports.Any(x=>x.ItemId==s.Item)==true
     };
@@ -98,9 +98,9 @@ internal sealed partial class PortfolioMemory
                 r.Stock-r.Reserved+r.RegenerationQuantity*(horizon/r.RegenerationTicks)>=part.Quantity))
                 choices.Add(new(item,r.Position,"Harvest",units,loads));
             foreach(var s in o.Retail!.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Item==item && x.CanOrder>=part.Quantity))
-                choices.Add(new(item,s.Position,"Supplier",units,loads,s.Seller));
+                choices.Add(new(item,s.Position,"Supplier",units,loads,s.Seller,s.Shelf.Price));
             if(choices.Count==0 || port.Rules.Imports.Any(x=>x.ItemId==item))
-                choices.Add(new(item,port.Terminal,"Terminal",units,loads));
+                choices.Add(new(item,port.Terminal,"Terminal",units,loads,UnitMinor:port.Rules.Imports.FirstOrDefault(x=>x.ItemId==item)?.UnitPriceMinor??b.Base(item)));
             origins.Add(choices.ToArray());
         }
         var owned=o.Fleet?.Vehicles.FirstOrDefault(x=>x.Model.EquipmentTypeId==null && !x.Model.MaterialsOnly);
@@ -142,9 +142,16 @@ internal sealed partial class PortfolioMemory
             }
             foreach(var list in origins)
             {
-                var source=list.OrderBy(s=>Distance(at,s.Position)).Take(4)
-                    .OrderBy(s=>b.Travel(at,s.Position)+b.Travel(s.Position,at))
-                    .First();
+                long Purchase(SourcePlan s)=>s.Units*(s.Kind switch
+                {
+                    "Harvest"=>LocalTrade.TimeCost(o.Map.HarvestTicksPerUnit),
+                    "Plant"=>b.Base(s.Item),
+                    "Machine"=>Extraction.UnitCost(b,s.Item,s.Position),
+                    _=>s.UnitMinor
+                });
+                var source=list.GroupBy(s=>s.Kind).SelectMany(g=>g.OrderBy(s=>Distance(at,s.Position)).Take(2))
+                    .MinBy(s=>Purchase(s)+LocalTrade.TimeCost(s.Trips*(b.Travel(at,s.Position)+b.Travel(s.Position,at))))!;
+                risk+=Purchase(source);
                 sources.Add(source);
                 if(source.Kind=="Harvest" && o.Resources.First(r=>r.Position==source.Position) is {} resource)
                 {

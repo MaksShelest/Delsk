@@ -86,7 +86,8 @@ internal sealed partial class PortfolioMemory
         var market=b.O.Retail!;
         var port=b.O.ProductionContent!;
         long price=port.Rules.Imports.FirstOrDefault(x=>x.ItemId==item)?.UnitPriceMinor??b.Base(item);
-        long Delivered(long unit,Cell at)=>unit+LocalTrade.TimeCost(2*b.Travel(home,at)+
+        long trips=Ceil(count*b.Volume(item),b.Bag.Capacity);
+        long Delivered(long unit,Cell at)=>unit+LocalTrade.TimeCost(2*trips*b.Travel(home,at)+
             2*Handling(b,count*b.Volume(item)))/Math.Max(1,count);
         long best=Delivered(price,port.Terminal);
         foreach(var x in market.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Item==item && x.CanOrder>=count))

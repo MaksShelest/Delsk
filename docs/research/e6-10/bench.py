@@ -52,6 +52,8 @@ def play(a):
         save(folder/'controllers.json',controllers)
         save(folder/'game.json',dict(seed=a.seed, npcCount=a.owners-1, difficulty='Medium', specializationMode='economic',
               maximumSupportPercent=120, commerceVersion=1, movementSpeedMultiplier=1))
+        if a.owners==3:
+            save(folder/'game.json',dict(json.loads((folder/'game.json').read_bytes()),researchPopulation=200))
         if a.legacy:
             game = folder/'game.json'
             save(game,dict(json.loads(game.read_bytes()),dynamicCollisions=True))
