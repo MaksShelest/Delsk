@@ -94,6 +94,60 @@ public sealed partial class PortfolioTests
             Assert.Equal("ContinueBusiness",p.Expansion(b,r,10,1,160,40,24000,30000,20000,1000,0).Reason);
     }
 
+    [Theory]
+    [InlineData(true,"gravel",false)]
+    [InlineData(false,"gravel",false)]
+    [InlineData(true,"flour",false)]
+    [InlineData(false,"flour",false)]
+    [InlineData(true,"flour",true)]
+    [InlineData(false,"flour",true)]
+    public void GrowthChoosesNewSiteOnlyWhenOwnerCanOperateIt(bool busy,string item,bool preserveBread)
+    {
+        // Контролируемая проекция успешного предприятия с тремя окнами спроса.
+        var s=new GameSession(new(Start(item=="gravel"?"woodworking":"food",1,
+            economy:IndustrialProgressionTests.Profile())));
+        var agent=new EntrepreneurController(Settings,"V13");
+        var observation=s.Engine.ObserveController(agent.Actor,true) with {Tick=2999};
+        var b=new Business(observation,Settings,agent.Memory);
+        agent.Memory.Economy!.FirstTick=0;
+        var l=b.Lines[0];
+        var mandate=new EnterpriseMandate(1000,0,800){Planned=true};
+        long sold=preserveBread?120:10;
+        if(preserveBread)
+            agent.Memory.Sales.Add(new(l.Product,b.Tick/250,sold,sold*b.Base(l.Product)));
+        b.Lines[0]=l with {Paid=sold,Stalled=0,Full=false,Held=0,
+            Plant=l.Plant with {Delegation=new(mandate,"test",0,0,"Waiting")},
+            Workshop=l.Workshop with {CompletedBatches=20,Enabled=true}};
+        var p=b.Portfolio!;
+        p.LastTick=2999;
+        for(int i=0;i<12;i++)
+            p.Windows.Add(new(){Period=i,Travel=busy?225:60,Handling=25,Available=busy?0:165,Paid=15000,BalanceChange=2000});
+        for(int i=0;i<3;i++)
+            b.Plan!.Observations.Add(new(item,i+9,0,1,50,100+i,50,0));
+        List<PortfolioSample> reports=[];
+        List<GrowthSample> growth=[];
+        p.Report=reports.Add;
+        agent.Memory.GrowthObserver=growth.Add;
+        b.Industry!.Review(b);
+        Evidence("growth-"+item+"-"+busy+"-"+preserveBread,new {busy,growth,reports,b.Plan!.Sector,b.Industry.Focus});
+        if(item=="flour" && !preserveBread)
+        {
+            // На уже оплаченном оборудовании смена рецепта обходит новую стройку.
+            Assert.Null(b.Plan.Sector);
+            Assert.Equal("Product",b.Industry.Focus!.Kind);
+            Assert.Equal(l.Id,b.Industry.Focus.Plant);
+            Assert.Equal(item,b.Industry.Focus.Item);
+        }
+        else if(busy) Assert.Null(b.Plan.Sector);
+        else
+        {
+            Assert.NotNull(b.Plan.Sector);
+            Assert.Equal(item,b.Industry.Focus!.Item);
+            Assert.Equal(item=="gravel"?"Diversify":"Vertical",b.Industry.Focus.Kind);
+        }
+        Assert.Contains(reports,r=>r.Item==item && r.Reason==(busy?"OwnerCapacity":"Feasible"));
+    }
+
     [Fact]
     public void CommissionPreservesNewPlantTargetBeforeConsideringAnotherBuild()
     {

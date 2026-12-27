@@ -37,6 +37,16 @@ def record(source, out):
          rank=next(i for i,p in enumerate(contest['original']['choices'],1) if p['plot']==x['entityId']))
          for x in contest['purchases']))
     save(out/'test-growth.csv',(test('expansion-'+k)['test'] for k in ('Feasible','OwnerCapacity')))
+    projects=[]
+    for item,core in (("gravel",False),("flour",False),("flour",True)):
+        for busy in (True,False):
+            trial=test(f'growth-{item}-{busy}-{core}')
+            expansion=next(x for x in trial['reports'] if x['item']==item)
+            chosen=trial['focus'] or {}
+            projects.append(dict(item=item,busy=busy,paidSignal=120 if core else 10,recordedBread=120 if core else 0,
+                offer=expansion['action'],**expansion['details'],newSector=trial['sector'],
+                chosen=chosen.get('kind'),id=chosen.get('plant'),payback=chosen.get('payback')))
+    save(out/'test-projects.csv',projects)
     offers=[]
     for name in ('BuyLocal','BuyImport'):
         decision=test(name)
