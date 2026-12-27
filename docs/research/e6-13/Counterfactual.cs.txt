@@ -1,0 +1,77 @@
+// Только для временной сборки исследования. Выбор цели не меняет ни одну команду Core.
+using Simulation.Core;
+
+namespace Agents.Algorithmic;
+
+internal sealed partial class Options
+{
+    private static readonly string? Arm=Environment.GetEnvironmentVariable("DELSK_PROJECT");
+    private static bool Active(Business view) => view.Actor is 6 or 9 or 10 && view.Tick is >=40000 and <43500;
+
+    internal static void SetGoal(Business view,ProductionMemory plan)
+    {
+        if(!Active(view) || Arm is not ("electronics" or "machinery") ||
+            view.O.Buildings.Any(x=>x.TypeId==Arm)) return;
+        var level=view.O.BuildingTypes.Single(t=>t.Id==Arm).Levels[0];
+        if(view.Cash-Investment.WorkingCapital(view)<level.PriceMinor) return;
+        view.Industry!.Existing=0;
+        plan.Sector=Arm;
+        plan.InvestAt=view.Tick;
+        plan.FixedCost=level.PriceMinor;
+        plan.ProjectValue=level.PriceMinor;
+    }
+
+    partial void Study(Business business,ref Choice[] ranked)
+    {
+        if(!Active(business) || b.Lines.Length==0 || b.O.Development is not { Projects.Length:0 }) return;
+        if(Arm is "electronics" or "machinery")
+        {
+            if(b.Plan?.Sector==Arm && choices.FirstOrDefault(x=>x.Plan.Goal=="NewIndustry") is {} choice)
+                ranked=[choice];
+            return;
+        }
+        int start=choices.Count;
+        var l=b.Lines[0];
+        if(Arm=="automation")
+        {
+            int existing=b.O.OwnLogistics.Count(x=>x.EnterpriseId==l.Plant.Id);
+            long price=b.O.LogisticsRules.PurchasePriceMinor;
+            if(existing<2 && b.Cash>=b.Reserve+price)
+            {
+                var policy=new EnterpriseMandate(b.Living!.PurchasingMinor,b.Reserve,
+                    b.O.Map.Items.Max(x=>x.BasePriceMinor)*2,Capital:true,Fleet:true){Planned=true};
+                Add(l,"StudyCarrier","AssignedGoal",l.Product,1,0,b.Cash,price,1,0,
+                    [new(ActionKind.BuyLogistics,Enterprise:l.Plant.Id),
+                     new(ActionKind.SetSupplyPolicy,Enterprise:l.Plant.Id,Mandate:policy)]);
+            }
+        }
+        else if(Arm is "plant" or "shop") Level(l,Arm=="shop");
+        if(choices.Count>start) ranked=[choices.Skip(start).OrderByDescending(x=>x.Score).First()];
+    }
+
+    private void Level(Line l,bool shop)
+    {
+        var building=b.O.Buildings.First(x=>shop ? x.Kind==BuildingKind.Shop : x.Id.Value==l.Id);
+        if(shop && building.Level>=2 || !shop && (b.Actor==6 && building.Level>=4 ||
+            b.Actor==9 && building.Level>=5 || b.Actor==10 && l.Plant.Workshops.Length+l.Plant.Installations.Length>=2))
+            return;
+        var type=b.O.BuildingTypes.First(t=>t.Id==building.TypeId);
+        bool outfit=!shop && b.Actor==10;
+        var next=type.Levels.FirstOrDefault(x=>x.Level==building.Level+1);
+        if(outfit ? type.WorkshopOutfit==null : next==null) return;
+        var stage=shop ? b.Store(new(b.O.Retail!.Service.First(x=>x.Id==building.Id.Value && x.Kind=="shop").Inventory)) : l.Input;
+        foreach(var m in outfit?type.WorkshopOutfit!.Materials:next!.Materials)
+        {
+            long have=Business.Free(stage,m.ItemId)+(shop ? Business.Free(b.Store(building.InputId),m.ItemId) : 0);
+            if(have>=m.Quantity) continue;
+            Supply.Source(b,this,l,stage,m.ItemId,m.Quantity-have,shop?"ShopMaterials":outfit?"WorkshopMaterials":"ExpansionMaterials",
+                b.Cash,false,have);
+            return;
+        }
+        long price=outfit?type.WorkshopOutfit!.PriceMinor:next!.PriceMinor;
+        var action=outfit?new GameAction(ActionKind.OutfitWorkshop,Enterprise:l.Plant.Id):
+            new GameAction(ActionKind.UpgradeBuilding,Building:building.Id);
+        Add(l,"StudyLevel","AssignedGoal",building.TypeId,1,0,b.Cash,price,1,0,
+            shop?[action]:Execution.At(b.O.Participant.Position,building.Position,action));
+    }
+}

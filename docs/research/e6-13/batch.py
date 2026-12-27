@@ -14,7 +14,18 @@ data=root/name
 dest=root/'tables'
 dest.mkdir(exist_ok=True)
 cmd=[sys.executable,OLD/'run.py',data,'H','--ticks','40010','--interval','10000']
-if name!='control':
+fork=name in ('ordinary','electronics','machinery','automation','plant','shop')
+if fork:
+    import os
+    resume=Path('resume/recovery.json')
+    assert json.loads(Path(str(resume)+'.economy-t40000.json').read_bytes())['stateHash']=='f25ee152374ffffa953a4811c015941b1bf55cea8c51e239c0487a57d29d5d03'
+    ticks=70000 if name=='ordinary' else 50000
+    cmd=[sys.executable,OLD/'run.py',data,'H','--ticks',str(ticks),'--interval','0','--load',resume]
+    if name!='ordinary':
+        subprocess.run(['bash',HERE/'fork.sh',root/'isolated'],check=True)
+        cmd+=['--dll',root/'isolated/runner/Research.Runner.dll']
+        os.environ['DELSK_PROJECT']=name
+elif name!='control':
     seed=42 if name=='G3' else int(name[1:])
     ticks=70000 if name=='G42' else 20000 if name.startswith('G') else 10000
     cmd=[sys.executable,HERE/'run.py',data,name[0],'--ticks',str(ticks),'--seed',str(seed),
@@ -37,6 +48,9 @@ if name=='control':
         print('STATE',tick,row['stateHash'])
     assert row['stateHash']=='f25ee152374ffffa953a4811c015941b1bf55cea8c51e239c0487a57d29d5d03'
     (dest/'snapshot.json').write_text(json.dumps(row))
+elif fork:
+    subprocess.run([sys.executable,OLD/'archive.py',root/(name+'.zip'),data],check=True)
+    subprocess.run([sys.executable,HERE/'fork_result.py',data,dest],check=True)
 else:
     cost=json.loads((data/'cost.json').read_bytes())
     print('TIME',name,cost['cpu'],cost['seconds'],cost['rssKiB'])
