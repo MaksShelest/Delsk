@@ -354,6 +354,18 @@ public sealed partial class SimulationEngine
             Emit("RouteDeparture",r.Owner,r.Id,quantity:cargo.Occupied(_items),money:cargo.Capacity,reason:vehicle.Id.ToString());
             r = r with { State = "Moving", Started = r.Started == 0 ? Tick : r.Started };
         }
+        // Собственник мог забрать оплаченную партию лично после выезда машины.
+        // Пустой пункт больше не даёт пропуска на чужой участок. Завершаем
+        // начатый манёвр и пропускаем только эту погрузку, сохраняя остальной рейс.
+        if (NonBlockingTraffic && SupplyProfile!=null && action.Load && action.Purchase==null &&
+            r.Handled==0 && _counters.ContainsKey(action.Inventory) &&
+            _economy.Inventories[action.Inventory].Count(action.Item)==0 &&
+            !HasRoadProgress(Traffic(vehicle.Id)) && !IsSteering(Traffic(vehicle.Id)))
+        {
+            CancelTrafficRoute(vehicle.Id);
+            Emit("MovementRecovered",r.Owner,vehicle.Id,action.Item,reason:"PickupExhausted");
+            return NextOperation(r,l);
+        }
         if(SupplyProfile!=null && !HasRoadProgress(Traffic(vehicle.Id)) && action.Load &&
             (r.Finishing || action.Purchase!=null && RouteLimit(r,cargo,action)==0))
             return NextOperation(r,l);

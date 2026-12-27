@@ -1,0 +1,20 @@
+world,actor,tick,sequence,type,itemId,quantity,entityId,amountMinor,reasonCode,commandId
+M42,3,25201,1035216,ShopPurchase,plank,5,33969,3860,5,s1:3:1167
+M42,3,25206,1035466,RouteConfigured,,28121,33978,0,Выдача plank,
+M42,3,25220,1036181,RouteDeparture,,0,33978,100,28121,
+M42,3,25225,1036582,GoodsCollected,plank,5,33969,0,24,
+M42,3,25225,1036584,TransferCompleted,plank,5,33995,0,,s1:3:1170
+M42,3,25234,1037185,TrafficCellEntered,,30,28121,0,"112,6>113,6",
+M42,3,25234,1037191,TrafficCellEntered,,30,28121,0,"113,6>114,6",
+M42,3,25235,1037266,TrafficCellEntered,,30,28121,0,"114,6>115,6",
+M42,3,25298,1041077,TransferCompleted,plank,5,34075,0,,s1:3:1172
+M42,3,25379,1046055,MaintenanceUsed,plank,1,15063,0,,
+M42,3,25465,1053256,ShopPurchase,plank,1,34349,772,5,s1:3:1181
+M42,3,25466,1053363,TrafficCellEntered,,8,28121,0,"115,6>115,7",
+M42,3,25467,1053416,GoodsCollected,plank,1,34349,0,2,
+M42,3,25467,1053417,RouteLoaded,plank,1,33978,0,15708,
+M42,3,25468,1053467,RouteDeparture,,2,33978,100,28121,
+M42,3,25470,1053537,ShopPurchase,plank,1,34354,772,5,s1:3:1182
+M42,3,25486,1054928,RouteUnloaded,plank,1,33978,0,1152,
+M42,3,25486,1054930,RouteCompleted,,1,33978,194,,
+M42,3,25486,1054932,HaulClosed,,2,33978,200,5033600000000,
