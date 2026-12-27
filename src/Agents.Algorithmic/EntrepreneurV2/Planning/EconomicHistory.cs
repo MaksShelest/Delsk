@@ -27,11 +27,11 @@ internal sealed class ProjectEvidence
         priorTicks<=0 || ticks<=0 || before==0 ? "InsufficientData" :
         (Int128)after*priorTicks<(Int128)before*ticks ? "BelowBaseline" : "AtBaseline";
 
-    internal static ProjectEvidence Start(Business b,Line l,ControllerBuilding? shop) => new()
+    internal static ProjectEvidence Start(Business b,Line l,ControllerBuilding? shop,string? product=null) => new()
     {
         PriorVehicles=b.Portfolio!=null && b.O.Fleet is {} f ? f.Vehicles.Select(v=>v.Vehicle.Id).ToArray():null,
         BeforeTicks=b.Memory.Economy!.Exposure(b.Tick), BeforeUnits=l.Paid,
-        Shop=shop?.Id.Value??0, OldShelfRevenue=shop==null ? 0 : Revenue(b.O,shop.Id.Value,l.Product)
+        Shop=shop?.Id.Value??0, OldShelfRevenue=shop==null ? 0 : Revenue(b.O,shop.Id.Value,product??l.Product)
     };
 
     private static long Revenue(ControllerObservation o,long id,string item) =>

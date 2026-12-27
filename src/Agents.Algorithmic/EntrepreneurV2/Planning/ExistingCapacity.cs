@@ -46,7 +46,7 @@ internal sealed partial class PortfolioMemory
             if (reason is not ("Parallel" or "Shortage") || same && l.Held>l.Paid+target.OutputQuantity) blocked=true;
             Report?.Invoke(new(b.Tick,b.Actor,"Capacity",blocked?"declined":"candidate",reason,l.Id,target.OutputItem,
                 new {Current=l.Product,Target=target.Id,Capacity=capacity,Demand=demand,Own=own,Outside=outlook.Business,
-                    Lost=lost,Same=same,Profitable=profitable,Repeated=repeated,History=h},true));
+                    Lost=lost,Same=same,Profitable=profitable,Repeated=repeated,History=h?.Reading()},true));
         }
         return blocked;
     }
@@ -64,7 +64,7 @@ internal sealed partial class PortfolioMemory
                 !line.Workshop.Enabled ? "Paused" : h is {Samples:>=20,Completed:0} ? "Dormant" : "NoReceipt";
             Report?.Invoke(new(b.Tick,b.Actor,"FollowUp","measured",reason,line.Id,line.Product,
                 new {line.Workshop.CompletedBatches,line.Paid,line.Held,line.Blocker,
-                    Automated=line.Plant.Delegation!=null,History=h,Cost=line.BatchCost,
+                    Automated=line.Plant.Delegation!=null,History=h?.Reading(),Cost=line.BatchCost,
                     Inputs=line.Input.OccupiedVolume,Service=line.Workshop.ServicePaidMinor},true));
         }
     }

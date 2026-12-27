@@ -204,20 +204,19 @@ internal static class OpportunityPolicy
             avoided,opportunity,basis,wait,b.O.Economics?.EnterpriseSupply?.InvestmentHorizonTicks??24000,confidence);
         string reason=quote.Gain>0 ? "" : quote.Gross-quote.Tax<=quote.Alternative ? "BetterExport" :
             quote.Gross-quote.Tax<=opportunity ? "DeliveryCost" : "LowMargin";
-        options.Assess(l,goal,item,reason,outlook.Source,available,q,ask,export,production,quote.Tax,time,
-            quote.Alternative+opportunity,quote.Gain,confidence,q*risk);
-        if (reason!="") return;
-        if (review && listing==null && own.Length>=market.Slots(shop.Level))
+        if (review && reason=="" && listing==null && own.Length>=market.Slots(shop.Level))
         {
             Assortment.Rotate(b,options,shop.Id.Value,item,q);
-            Reject("NoSlot");
-            return;
+            reason="NoSlot";
         }
-        if (review && memory.Active!=null && goal is "Trial" or "StockShelf")
+        if (review && reason=="" && memory.Active!=null && goal is "Trial" or "StockShelf")
         {
             if (memory.Companion!=null) { Reject("TrialBusy"); return; }
             goal="ParallelTrial";
         }
+        options.Assess(l,goal,item,reason,outlook.Source,available,q,ask,export,production,quote.Tax,time,
+            quote.Alternative+opportunity,quote.Gain,confidence,q*risk);
+        if (reason!="") return;
         List<GameAction> steps=[];
         if (listing==null || !listing.Shelf.Open || listing.Shelf.Price!=ask)
             steps.Add(new(ActionKind.SetShelf,Building:shop.Id,ItemId:item,Enabled:true,UnitPriceMinor:ask));

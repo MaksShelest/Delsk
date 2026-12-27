@@ -116,7 +116,9 @@ internal static class Assortment
         {
             var batch=sources.ToArray();
             int first=(int)(b.Tick/b.Settings.DecisionIntervalTicks%Math.Max(1,batch.Length));
-            sources=batch.Skip(first).Concat(batch.Take(first)).OrderByDescending(x=>
+            var shifted=batch.Skip(first).Concat(batch.Take(first));
+            // Каждый третий пересмотр без приоритета выпуска, включая редкие остатки.
+            sources=b.Tick/b.Settings.DecisionIntervalTicks%3==0 ? shifted : shifted.OrderByDescending(x=>
                 b.Lines.Any(l=>l.Output.Id==x.Store.Id) && b.Outlook(x.Item).Volume(b.Tick)>0);
             ShopDevelopment.Relist(b,options,shop);
         }
@@ -214,7 +216,8 @@ internal static class Assortment
     // Две выкладки по одному адресу, без нового географического плеча.
     internal static Intent Pair(Business b,Intent main,IEnumerable<Intent> pool)
     {
-        if (main.Goal is not ("Trial" or "StockShelf") || b.Memory.Trade!.SeparateTrips) return main;
+        if (main.Goal is not ("Trial" or "StockShelf") || b.Memory.Trade!.SeparateTrips ||
+            b.Portfolio?.ReviewRetail==true && b.Memory.Market!.Companion!=null) return main;
         var market=b.Memory.Market!;
         var store=b.Store(main.Steps[^1].Destination);
         var shop=b.O.Buildings.First(x=>x.InputId==store.Id);

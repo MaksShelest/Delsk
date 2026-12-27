@@ -170,7 +170,7 @@ internal static class Assets
         {
             var shop=p.Goal=="UpgradeShop" ? o.Buildings.Single(x=>x.Id==steps[^1].Building) : null;
             project=project with {InitialLevel=shop?.Level??l.Plant.Level, Asset=shop?.Id.Value??0,
-                Evidence=ProjectEvidence.Start(b,l,shop), Requested=-1};
+                Evidence=ProjectEvidence.Start(b,l,shop,retail?p.Product:null), Requested=-1};
         }
         // Сопоставляем сроки окупаемости, а не весь будущий поток с одной поездкой.
         // Капитальная операция занимает владельца только при оформлении и вводе.

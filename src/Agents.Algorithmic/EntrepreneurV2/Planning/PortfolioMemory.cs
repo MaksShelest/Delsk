@@ -79,6 +79,7 @@ internal sealed class CapacityHistory
     public long Staff {get;set;}
     public long Running {get;set;}
     public long Completed {get;set;}
+    internal CapacityHistory Reading() => (CapacityHistory)MemberwiseClone();
     internal bool Valid()=>Id>0 && Since>=0 && Last>=Since && Recipe is {Length:>0} &&
         Samples>=0 && Starved>=0 && Full>=0 && Staff>=0 && Running>=0 && Completed>=0 &&
         Starved+Full+Staff+Running<=Samples && Cycles>=0;

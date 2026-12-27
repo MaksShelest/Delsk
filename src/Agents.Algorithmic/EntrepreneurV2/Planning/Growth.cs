@@ -317,8 +317,16 @@ internal sealed class GrowthMemory
                     .Sum(i=>i.Quantity*l.Paid/l.Recipe.OutputQuantity));
                 if(b.Portfolio!=null && own>0)
                     own=own*1000/Math.Max(1,b.Memory.Economy!.Exposure(b.Tick));
+                long runs=level.Materials.Length;
+                long loading=0;
+                if (b.Portfolio?.ReviewCapacity==true)
+                {
+                    long volume=level.Materials.Sum(m=>m.Quantity*b.Volume(m.ItemId));
+                    runs=Math.Max(1,Ceil(volume,b.Bag.Capacity));
+                    loading=2*Handling(b,volume);
+                }
                 Compare(null,type,level,1,linked?"Vertical":"Diversify",r,capital,level.ConstructionTicks,
-                    2*level.Materials.Length*b.Travel(b.Lines[0].Input.Position,port.Terminal),default,own);
+                    loading+2*runs*b.Travel(b.Lines[0].Input.Position,port.Terminal),default,own);
             }
         }
         if(Focus is not {} chosen) {plan.Note("Continue");return;}

@@ -21,7 +21,12 @@ internal static class PersonalTransport
         VehicleView? selected=null;
         long? fastest=null;
         int delegated=0;
-        if (walking>2*b.Settings.DecisionIntervalTicks && !attached &&
+        // Если тележка занята, сохраняем её. Порожний переход до источника
+        // можно заменить переездом только с учётом обратной дороги за тележкой.
+        bool canPark=b.Bag.OccupiedVolume==0 && b.Bag.ReservedCapacity==0 &&
+            plan.Steps.Skip(1).All(x=>x.Kind is not (ActionKind.Transfer or ActionKind.Harvest or
+                ActionKind.CollectWholesale or ActionKind.CollectProvincialSupply or ActionKind.BuyGoods));
+        if (walking>2*b.Settings.DecisionIntervalTicks && (!attached || canPark) &&
             !fleet.Vehicles.Any(v=>v.Vehicle.Driver==b.Actor))
         foreach (var v in fleet.Vehicles)
         {
@@ -35,7 +40,9 @@ internal static class PersonalTransport
             var after=o with { Fleet=fleet with {Vehicles=[..fleet.Vehicles.Select(x=>x==v ?
                 v with {Vehicle=v.Vehicle with {Driver=b.Actor}} : x)]} };
             if (MovementTiming.TryPersonalTicks(after,v.Position,first.Target) is not {} drive) continue;
-            long time=Duration(pickup,drive,2*b.Settings.DecisionIntervalTicks,0);
+            long back=attached ? b.Travel(plan.Steps.Last(x=>x.Kind==ActionKind.MoveTo).Target,
+                o.Participant.Position)+2*b.Settings.DecisionIntervalTicks : 0;
+            long time=Duration(pickup,drive,2*b.Settings.DecisionIntervalTicks,back);
             fastest=Math.Min(fastest??long.MaxValue,time);
             if (time>=best) continue;
             selected=v;
@@ -47,7 +54,8 @@ internal static class PersonalTransport
                 Vehicle=selected?.Vehicle.Id,Volume=b.Bag.OccupiedVolume,b.Bag.Capacity,Target=first.Target},true));
         if (selected==null) return plan;
         var board=new GameAction(ActionKind.BoardVehicle,VehicleId:selected.Vehicle.Id);
-        return plan with { Steps=[..Execution.At(o.Participant.Position,selected.Position,board),first,
+        GameAction[] park=attached ? [new(ActionKind.ParkHandcart)] : [];
+        return plan with { Steps=[..park,..Execution.At(o.Participant.Position,selected.Position,board),first,
             new(ActionKind.LeaveVehicle,VehicleId:selected.Vehicle.Id),..plan.Steps.Skip(1)] };
     }
 }

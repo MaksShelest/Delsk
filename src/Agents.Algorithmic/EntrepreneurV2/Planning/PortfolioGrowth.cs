@@ -59,7 +59,9 @@ internal sealed partial class PortfolioMemory
         {
             // Реальный первый пуск оплачивается в ближайшем окне. Нет скидки
             // на чужие автоматизированные линии или будущие поездки.
-            setup=Ceil(owner*1000,Math.Min(time.Horizon,horizon));
+            // Материалы доставляются частями. Сопоставляем запуск с самым длинным
+            // наблюдаемым бюджетом владельца, текущая нагрузка проверяется отдельно.
+            setup=Ceil(owner*1000,Math.Min(Budget(5000).Horizon,horizon));
             attention=setup+Math.Min(attended,Math.Max(personal,b.Settings.DecisionIntervalTicks));
         }
         long available=Math.Min(time.PerPeriod(time.Available),recent.PerPeriod(recent.Available));
