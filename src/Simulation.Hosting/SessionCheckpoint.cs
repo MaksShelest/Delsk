@@ -11,7 +11,9 @@ internal record SavedSession(int SchemaVersion, string SessionId, long Epoch, bo
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] LaborHistoryArchive? LaborArchive=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] WorldCheckpoint? World=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    ResearchMode ResearchMode = ResearchMode.Scientific);
+    ResearchMode ResearchMode = ResearchMode.Scientific,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    CheckpointStore.HistoryTables? History=null);
 
 public sealed partial class GameSession
 {
@@ -135,6 +137,7 @@ public sealed partial class GameSession
         {
             var s = read()
                 ?? throw new CheckpointException("EmptySessionCheckpoint");
+            if (s.SchemaVersion==5 || s.History!=null) s=CheckpointStore.ExpandHistory(s);
             if (s.SchemaVersion is not (1 or 2 or 3 or 4)) throw new CheckpointException("UnknownSessionSchema");
             if (string.IsNullOrWhiteSpace(s.SessionId) || s.SessionId.Length > 80 || s.Epoch < 1 || s.Epoch == long.MaxValue)
                 throw new CheckpointException("InvalidSessionIdentity");

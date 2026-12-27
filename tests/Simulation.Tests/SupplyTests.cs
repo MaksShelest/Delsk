@@ -313,6 +313,50 @@ public sealed class SupplyTransportTests
             events.Where(e=>e.Type=="RouteUnloaded").Sum(e=>e.Quantity),closed.Sum(e=>e.Quantity),closed.Length);
     }
 
+    [Theory]
+    [InlineData(2,false)]
+    [InlineData(4,false)]
+    [InlineData(4,true)]
+    public void PaidPickupRechecksRemainingGoodsOnTheWay(int taken,bool combined)
+    {
+        var s=new GameSession(new(Start()));
+        var seller=Shop(s,2);
+        if(combined)
+        {
+            Produce(s,1,"flour",6,"bake_bread");
+            Do(s,Sale(Shop(s),"bread",1500));
+        }
+        Import(s,seller.InputId,"steel",4,2);
+        Do(s,Sale(seller,"steel",2200),2);
+        Do(s,Buy(seller,4,"steel",2200));
+        var paid=s.Engine.RetailOf(new(1))!.Waiting.Single();
+        var truck=Truck(s);
+        long bay=s.Engine.Conditions(new(1)).Single(x=>x.Kind=="plant").Inventory;
+        Move(s,paid.Position);
+        FreightStop counter=new([new(paid.Inventory,"steel",true,4)]);
+        FreightStop home=new([new(bay,"steel",false)]);
+        Do(s,combined?Trip(truck,new([new(Line(s).OutputId.Value,"bread",true,12)]),counter,
+            new([new(Shop(s).InputId.Value,"bread",false)]),home):Trip(truck,counter,home));
+        Until(s,()=>s.Engine.EventsSince(0).Any(e=>e.Type=="RouteDeparture"&&(!combined||e.Quantity>0)));
+        Do(s,new(ActionKind.Transfer,Source:new(paid.Inventory),Destination:Carrier(s),ItemId:"steel",Quantity:taken));
+        Idle(s);
+        var copy=Resume(s);
+        foreach(var game in new[]{s,copy})
+        {
+            Until(game,()=>game.Engine.ActiveRoute(truck.Id)==null);
+            Assert.Equal(taken,Count(game,Carrier(game),"steel"));
+            Assert.Equal(4-taken,Count(game,new(bay),"steel"));
+            if(combined)Assert.Equal(12,game.Engine.EventsSince(0)
+                .Where(e=>e.Type=="RouteUnloaded"&&e.ItemId=="bread").Sum(e=>e.Quantity));
+            Assert.Empty(game.Engine.RetailOf(new(1))!.Waiting);
+            Assert.Empty(Inventory(game,truck.CargoInventory).Stock);
+            Assert.Equal(Inventory(game,Line(game).OutputId).Position,Inventory(game,truck.CargoInventory).Position);
+            Assert.Equal(taken==4?1:0,game.Engine.EventsSince(0).Count(e=>e.Type=="MovementRecovered"&&
+                e.EntityId==truck.Id&&e.ReasonCode=="PickupExhausted"));
+        }
+        Replay(s);
+    }
+
     [Fact]
     public void IndependentAndCombinedTripsHaveSameLoadsAndEndpoints()
     {
@@ -541,6 +585,32 @@ public sealed class SupplyTransportTests
 
 public sealed class PlantWearTests
 {
+    [Fact]
+    public void SimultaneousServiceKeepsEventOrderAfterReorderingTheCheckpoint()
+    {
+        var s=new GameSession(new(Start("food",4)));
+        foreach(long owner in new long[]{1,2}) Import(s,Line(s,owner).InputId,"flour",800,owner);
+        foreach(long owner in new long[]{1,2})
+            s.Send(new(owner),new(ActionKind.SetProductionEnabled,Enterprise:Line(s,owner).Id,Enabled:true));
+        s.Step();
+        var saved=s.Engine.CaptureWorld();
+        var industry=saved.Industry!;
+        var a=SimulationEngine.RestoreCheckpoint(saved);
+        var b=SimulationEngine.RestoreCheckpoint(saved with {
+            Industry=industry with {Equipment=[..industry.Equipment.Reverse()]}});
+        var first=a.HistoryCounts.Events;
+        for (int i=0;i<500;i++)
+        {
+            a.Step();
+            b.Step();
+        }
+        var events=a.EventsSince(first);
+        Assert.Contains(events.Where(e=>e.Type=="MaintenanceLow").GroupBy(e=>e.Tick),g=>g.Count()>1);
+        Assert.Equal(events.Select(x=>(x.Tick,x.Sequence,x.Type,x.EntityId)),
+            b.EventsSince(first).Select(x=>(x.Tick,x.Sequence,x.Type,x.EntityId)));
+        Assert.Equal(a.ComputeStateHash(),b.ComputeStateHash());
+    }
+
     [Fact]
     public void FullArrearsAndMaterialRepairUseRealWorkTime()
     {

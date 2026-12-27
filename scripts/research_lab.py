@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -246,7 +247,7 @@ def single_changes(axes):
 def expand(plan, workspace):
     if not isinstance(plan,dict):raise ValueError("Plan must be an object")
     fields(plan, ['version', 'id', 'scenario', 'economy', 'controllers', 'ticks', 'seeds',
-                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'checkpointInterval', 'design', 'opening', 'generations', 'marketStyles', 'commerce', 'movementSpeedMultiplier', 'researchMode'],
+                  'repetitions', 'mode', 'modelConfig', 'factors', 'composition', 'timeoutSeconds', 'profile', 'economyData', 'economyName', 'modelData', 'participants', 'recordWorld', 'ordinaryNpcCount', 'title', 'recording', 'science', 'ordinaryDifficulty', 'startingIndustry', 'electionPolicy', 'modelProvider', 'modelStudy', 'modelTiming', 'measurementTick', 'inspectionInterval', 'inspectionTicks', 'candidateTrace', 'decisionJournal', 'checkpointInterval', 'design', 'opening', 'generations', 'marketStyles', 'commerce', 'movementSpeedMultiplier', 'researchMode'],
            ['version', 'id', 'scenario', 'economy', 'ticks', 'seeds', 'repetitions', 'mode', 'factors'] + ([] if 'ordinaryNpcCount' in plan else ['controllers']))
     if plan.get('researchMode','scientific') not in ('scientific','fast'):
         raise ValueError('Неизвестный режим исследования')
@@ -291,6 +292,8 @@ def expand(plan, workspace):
     if 'checkpointInterval' in plan and (not integer(plan['checkpointInterval'], 1, plan['ticks']) or
             record_world or plan.get('profile') or plan.get('modelStudy') == 'stop' or 'science' in plan):
         raise ValueError('Интервал восстановления требует обычной записи без кадров и непрерывного научного протокола')
+    if plan.get('decisionJournal','strategic') not in ('off','strategic','extended'):
+        raise ValueError('Неизвестный режим дневника решений')
     if 'candidateTrace' in plan:
         trace=plan['candidateTrace']
         fields(trace,['actor','from','to'],['from','to'])
@@ -618,6 +621,8 @@ def refresh_projection(path):
 def runner_protocol(plan):
     study = plan.get('modelStudy')
     options = dict(researchMode=plan.get('researchMode','scientific'), modelWait=bool(study) or not plan.get('profile', False) and 'ordinaryNpcCount' not in plan)
+    if not plan.get('profile'):
+        options['decisionJournal'] = plan.get('decisionJournal','strategic')
     if 'measurementTick' in plan:
         options['measurementTick'] = plan['measurementTick']
     if 'modelProvider' in plan:
@@ -671,6 +676,8 @@ def command(folder, job, output):
     if job.get('economySample'):cmd += ['--economy-sample','true']
     if job.get('recording') in ('normal', 'detailed') and not job.get('profile'):
         cmd += ['--economy-diagnostics', 'true']
+    if 'decisionJournal' in job:
+        cmd += ['--decision-journal',job['decisionJournal']]
     if 'candidateTrace' in job:
         trace=job['candidateTrace']
         cmd += ['--candidate-trace','true','--trace-from',str(trace['from']),'--trace-to',str(trace['to'])]
@@ -847,6 +854,10 @@ def run_budget(plan, job, folder, series, *, interactive=False):
 
 
 def merge_samples(previous, output):
+    # Это входные настройки того же мира. Не подменяем их настройками новой серии.
+    settings=previous/'resolved-settings.json'
+    if settings.is_file() and not settings.is_symlink() and not (output/settings.name).exists():
+        shutil.copyfile(settings,output/settings.name)
     old = previous/'economy-samples.jsonl'
     current = output/'economy-samples.jsonl'
     if not old.is_file() or not current.is_file():
@@ -1097,7 +1108,6 @@ class Lab:
             folder = self.workspace/key
             folder.mkdir()
             # Snapshot validated inputs, not the possibly edited source files.
-            import shutil
             shutil.copytree(stage/'inputs', folder/'inputs')
             shutil.copytree(stage/'checks', folder/'validation') if (stage/'checks').exists() else None
         write(folder/'plan.json', plan)
@@ -1266,7 +1276,7 @@ class Lab:
             watch = (self.interactive or budget is None) and self.executor is run_checked and '--progress' in cmd
             options = dict(lab_progress=out/'run-progress.json') if watch else {}
             build = runner_build(self.workspace)
-            passport=dict(sha=build['commit'],build=build,binaries=s.get('binaries'),hardware=self.hardware|resources.memory()|self.monitor.sample(),
+            passport=dict(sha=build['commit'],commitDirty=self.commit_dirty,build=build,binaries=s.get('binaries'),hardware=self.hardware|resources.memory()|self.monitor.sample(),
                           requested=policy,granted={k:v for k,v in grant.items() if k!="token"},changes=self.changes[-16:],started=time.time())
             write(out.parent/(out.name+'-resources.json'),passport)
             if self.executor is run_checked:

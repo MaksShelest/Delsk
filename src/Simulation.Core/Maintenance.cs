@@ -3,7 +3,12 @@ using System.Collections.Immutable;
 namespace Simulation.Core;
 
 public sealed record ConditionView(long Id,string Kind,long Inventory,int Condition,int Efficiency,long Warning,
-    ImmutableArray<PartView> Parts,long Distance,long Work);
+    ImmutableArray<PartView> Parts,long Distance,long Work)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public ImmutableArray<WearRequirement> WearInputs { get; init; }
+}
+public sealed record WearRequirement(long Workshop,string Recipe,MaterialCost Required);
 public sealed record PartView(string Item,long Stock,long Used,long Due,long Ticks);
 internal sealed record ServiceRecord(long Id,string Kind,long Bay)
 {
@@ -55,10 +60,19 @@ public sealed partial class SimulationEngine
             _service.Add((true,id),m=new(id,_equipment.ContainsKey(id)?"machine":"vehicle",0));
         return m;
     }
-    private ServiceRecord[] SaveService()=>[.._service.Values.OrderBy(x=>x.Kind,StringComparer.Ordinal).ThenBy(x=>x.Id).Select(x=>x.Copy())];
+    // Одинаковая очерёдность списания из общего запаса нужна и в живом мире,
+    // и после загрузки. Состав меняется только при добавлении и восстановлении.
+    private ServiceRecord[] _orderedService=[];
+    private ServiceRecord[] ServiceOrder()
+    {
+        if (_orderedService.Length!=_service.Count)
+            _orderedService=[.._service.Values.OrderBy(x=>x.Kind,StringComparer.Ordinal).ThenBy(x=>x.Id)];
+        return _orderedService;
+    }
+    private ServiceRecord[] SaveService()=>[..ServiceOrder().Select(x=>x.Copy())];
     private void RestoreService(ServiceRecord[] saved)
     {
-        _service.Clear();_bays.Clear();
+        _service.Clear();_bays.Clear();_orderedService=[];
         foreach(var state in saved)
         {
             var r=state.Copy();
@@ -122,7 +136,10 @@ public sealed partial class SimulationEngine
                 if (r.Kind=="plant" && SupplyProfile!=null) rate=units*(long)(r.Load==0?200:r.Load);
                 info.Add(new(item,stock,r.Used[i],r.Meter[i]/den,rate==0?-1:Math.Max(0,((stock+1)*den-r.Meter[i])/rate)));
             }
-            list.Add(new(r.Id,r.Kind,r.Bay,(int)((Scale-r.Damage)/1000),EfficiencyOf(r),r.Warning,[..info],r.Distance,r.Work));
+            list.Add(new ConditionView(r.Id,r.Kind,r.Bay,(int)((Scale-r.Damage)/1000),EfficiencyOf(r),r.Warning,[..info],r.Distance,r.Work)
+            {
+                WearInputs=WearInputs(r)
+            });
         }
         return [..list];
     }
@@ -160,7 +177,7 @@ public sealed partial class SimulationEngine
         if(Tick==0)return;
         foreach(var id in _vehicles.Keys)MobileService(id);
         foreach(var id in _equipment.Keys)MobileService(id);
-        foreach(var r in _service.Values)
+        foreach(var r in ServiceOrder())
         {
             if(r.Kind=="shop")continue;
             int use=r.Kind switch {"plant"=>p.PlantUse,"vehicle"=>p.VehicleUse,_=>p.MineUse};

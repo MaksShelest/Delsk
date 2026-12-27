@@ -55,9 +55,11 @@ public sealed partial class SimulationEngine
             throw new RuleViolation("EquipmentBusy");
         var source=_economy.Inventories[job.Source.Value];var destination=_economy.Inventories[job.Destination.Value];long volume=_items[job.ItemId].UnitVolume;
         long free=checked(destination.Capacity-destination.Occupied(_items)-destination.Incoming);
-        long quantity=source.Fits(job.ItemId,source.Free(job.ItemId),volume,Math.Min(l.CargoCapacity,ProductionInputRoom(destination.Id,job.ItemId,free)));
+        // Если часть товара надо оставить, придётся вскрыть коробку. Меньшая партия может занять больше места.
+        long limit=source.Free(job.ItemId);
         if(job.Delegated)
-            quantity=DelegatedQuantity(l,job,source,destination,quantity);
+            limit=DelegatedQuantity(l,job,source,destination,limit);
+        long quantity=source.Fits(job.ItemId,limit,volume,Math.Min(l.CargoCapacity,ProductionInputRoom(destination.Id,job.ItemId,free)));
         if(quantity<=0)throw new RuleViolation(free<volume?"NoDestinationSpace":"NoStock");
         var path=_map.FindPath(FreightPickup(l,source,destination.Position),destination.Position);
         return new(-1,job.ItemId,path,quantity,Math.Max(1,UsesAcceleratedMovement?FreightTravelTicks(l,path):(path.Length-1L)*Logistics.MoveTicksPerCell),

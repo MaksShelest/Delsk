@@ -53,24 +53,59 @@ public sealed partial class SimulationEngine
         int fraction=angle%1000;return new(a.X+(b.X-a.X)*fraction/1000,a.Z+(b.Z-a.Z)*fraction/1000);
     }
     private VehicleSteering Steering(RoadBody body,TrafficVehicle t)=>t.Steering??new(0,0,Bearing(body.FacingX,body.FacingZ));
-    private bool AuthorizedVehicleStop(RoadBody body,Cell cell)=>
-        SupplyProfile!=null && _runs.TryGetValue(body.Id,out var run) &&
-        run.Owner==body.Owner.Value && run.Plan.Stops.SelectMany(s=>s.Actions)
-            .Any(a=>a.Purchase!=null && StopCell(a)==cell &&
-                (VehicleCargo(body).Position==cell || run.Plan.Stops[run.Stop].Actions[run.Operation]==a)) ||
-        (EconomyRules.FreeTrade && _counters.Values.Any(c => c.Buyer == body.Owner.Value && _buildings[c.Shop].Position == cell &&
-            (_economy.Inventories[c.Inventory].Stock.Count > 0 || VehicleCargo(body).Position == cell))) ||
-        ExecutingService(body.Id) is {} service&&
-        (service.Quote.SourcePosition==cell||service.Quote.DestinationPosition==cell||service.Quote.ReturnPosition==cell)||
-        VehicleLogistics(body.Id)?.Trip is {} trip&&(trip.Path[0]==cell||trip.Path[^1]==cell);
+    private IEnumerable<Cell> AuthorizedStops(RoadBody body)
+    {
+        var at=VehicleCargo(body).Position;
+        if (SupplyProfile!=null && _runs.TryGetValue(body.Id,out var run) && run.Owner==body.Owner.Value)
+            foreach (var stop in run.Plan.Stops)
+                foreach (var a in stop.Actions)
+                    if (a.Purchase!=null && (StopCell(a)==at || run.Plan.Stops[run.Stop].Actions[run.Operation]==a))
+                        yield return StopCell(a);
+        if (EconomyRules.FreeTrade)
+            foreach (var c in _counters.Values)
+                if (c.Buyer==body.Owner.Value && (_economy.Inventories[c.Inventory].Stock.Count>0 || _buildings[c.Shop].Position==at))
+                    yield return _buildings[c.Shop].Position;
+        if (ExecutingService(body.Id) is {} service)
+        {
+            yield return service.Quote.SourcePosition;
+            yield return service.Quote.DestinationPosition;
+            if (service.Quote.ReturnPosition is {} back) yield return back;
+        }
+        if (VehicleLogistics(body.Id)?.Trip is {} trip)
+        {
+            yield return trip.Path[0];
+            yield return trip.Path[^1];
+        }
+    }
+
+    private HashSet<Cell> RestrictedCells(RoadBody body)
+    {
+        var allowed=AuthorizedStops(body).ToHashSet();
+        var denied=new HashSet<Cell>();
+        foreach (var plot in _plots.Values)
+            if (plot.Owner is {} owner && owner!=body.Owner.Value && !allowed.Contains(plot.Definition.Position))
+                denied.Add(plot.Definition.Position);
+        foreach (var site in _resources.Values)
+            if (!site.Rules.Public && site.Owner!=body.Owner.Value && !(site.Tenant==body.Owner.Value && Tick<site.LeaseUntil))
+                denied.Add(site.Definition.Position);
+        if (!NonBlockingTraffic)
+        {
+            foreach (var stock in _dealerStock)
+                if (Model(stock.ModelId).EquipmentTypeId is not null) denied.Add(stock.Position);
+            foreach (var other in _vehicles.Values)
+                if (other.Id!=body.Id && StationaryExtractor(other)) denied.Add(VehicleCargo(other).Position);
+        }
+        return denied;
+    }
+
     private bool EquipmentStockAt(Cell cell)=>UsesMobileEquipment&&_dealerStock.Any(s=>s.Position==cell&&Model(s.ModelId).EquipmentTypeId is not null);
     private bool StationaryExtractor(OwnedVehicle v)=>UsesEquipmentClasses&&Model(v.ModelId).EquipmentTypeId is not null&&v.Driver==0&&!RoadVehicleWorking(v.Id)&&(!_traffic.TryGetValue(v.Id,out var motion)||!HasRoadProgress(motion)&&!IsSteering(motion));
     // Для разовой проверки положения машины и для проверки маршрута
     // действуют одни и те же ограничения земли и аренды.
     private bool ControlCellAllowed(RoadBody body,Cell cell)
     {
-        if (!_map.Walkable(cell) || EquipmentStockAt(cell)) return false;
-        if (UsesEquipmentClasses)
+        if (!_map.Walkable(cell) || !NonBlockingTraffic && EquipmentStockAt(cell)) return false;
+        if (!NonBlockingTraffic && UsesEquipmentClasses)
             foreach (var other in _vehicles.Values)
                 if (other.Id!=body.Id && VehicleCargo(other).Position==cell && StationaryExtractor(other)) return false;
         return AccessAllowed(body,cell);
@@ -79,7 +114,7 @@ public sealed partial class SimulationEngine
     private bool AccessAllowed(RoadBody body,Cell cell)
     {
         if (_plotsByCell.TryGetValue(cell,out var plot) && plot.Owner is {} owner && owner!=body.Owner.Value &&
-            !AuthorizedVehicleStop(body,cell)) return false;
+            !AuthorizedStops(body).Contains(cell)) return false;
         foreach (var r in _resources.Values)
             if (r.Definition.Position==cell && !r.Rules.Public && r.Owner!=body.Owner.Value &&
                 !(r.Tenant==body.Owner.Value && Tick<r.LeaseUntil)) return false;
@@ -120,7 +155,7 @@ public sealed partial class SimulationEngine
                 }
         return [..cells.OrderBy(c=>c.Z).ThenBy(c=>c.X)];
     }
-    private bool TurnReservedByOther(long vehicle,Cell cell)=>UsesFreeVehicleControl&&_traffic.Values.Any(t=>t.VehicleId!=vehicle&&IsSteering(t)&&
+    private bool TurnReservedByOther(long vehicle,Cell cell)=>!NonBlockingTraffic&&UsesFreeVehicleControl&&_traffic.Values.Any(t=>t.VehicleId!=vehicle&&IsSteering(t)&&
         t.Steering is {ReservedCells.IsDefaultOrEmpty:false} s&&s.ReservedCells.Contains(cell));
     private bool WideBody(RoadBody body)=>!_vehicles.TryGetValue(body.Id,out var vehicle)||vehicle.ModelId=="trakt_d1"||Model(vehicle.ModelId).EquipmentTypeId is not null;
     private bool LaneBody(RoadBody body)=>!WideBody(body);
@@ -153,6 +188,12 @@ public sealed partial class SimulationEngine
     }
     private bool CanSteer(RoadBody body,IEnumerable<Cell> footprint,VehicleSteering maneuver,bool center=false)
     {
+        if (NonBlockingTraffic)
+        {
+            foreach (var c in footprint)
+                if (!ControlCellAllowed(body,c) || WorkBlocks(body.Id,c)) return false;
+            return true;
+        }
         var cells=footprint.ToHashSet();var at=VehicleCargo(body).Position;
         if(cells.Any(c=>!ControlCellAllowed(body,c)||WorkBlocks(body.Id,c)||TurnReservedByOther(body.Id,c))||
             _traffic.Values.Any(t=>t.VehicleId!=body.Id&&HasRoadProgress(t)&&t.Index<t.Path.Length-1&&cells.Contains(t.Path[t.Index+1])))return false;
@@ -182,11 +223,11 @@ public sealed partial class SimulationEngine
         return true;
     }
     private bool PedestrianExtractorPass(Cell cell)=>UsesEquipmentClasses&&(EquipmentStockAt(cell)||_vehicles.Values.Any(v=>StationaryExtractor(v)&&VehicleCargo(v).Position==cell));
-    private bool PedestrianTrafficBlocked(Cell cell,long actor=0)=>!PedestrianExtractorPass(cell)&&(EquipmentStockAt(cell)||UsesFreeVehicleControl&&
+    private bool PedestrianTrafficBlocked(Cell cell,long actor=0)=>!NonBlockingTraffic&&(!PedestrianExtractorPass(cell)&&(EquipmentStockAt(cell)||UsesFreeVehicleControl&&
         (RoadBodies().Any(b=>VehicleCargo(b).Position==cell&&
             !(b.Owner.Value==actor&&b.Driver==0&&!RoadVehicleWorking(b.Id)&&(!_traffic.TryGetValue(b.Id,out var parked)||!HasRoadProgress(parked)&&!IsSteering(parked))))||_traffic.Values.Any(t=>
             HasRoadProgress(t)&&t.Index<t.Path.Length-1&&t.Path[t.Index+1]==cell)||TurnReservedByOther(0,cell)))
-        ||PedestrianExtractorPass(cell)&&UsesFreeVehicleControl&&(_traffic.Values.Any(t=>HasRoadProgress(t)&&t.Index<t.Path.Length-1&&t.Path[t.Index+1]==cell)||TurnReservedByOther(0,cell));
+        ||PedestrianExtractorPass(cell)&&UsesFreeVehicleControl&&(_traffic.Values.Any(t=>HasRoadProgress(t)&&t.Index<t.Path.Length-1&&t.Path[t.Index+1]==cell)||TurnReservedByOther(0,cell)));
 
     private static int IntegerDistance(int dx,int dz)
     {

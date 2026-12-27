@@ -75,7 +75,7 @@ def make_server(lab, port=8765, *, installed=False, client=None):
     # Одна вкладка получает один комплект интерфейса до смены процесса.
     assets = {'/'+name:(ROOT/'scripts'/name).read_bytes() for name in (
         'research_lab.html','research_lab.css','research_lab.js','research_lab_science.js',
-        'research_lab_actor.js','research_lab_design.js','research_lab_automation.js',
+        'research_lab_actor.js','research_lab_diary.js','research_lab_design.js','research_lab_automation.js',
         'research_lab_commerce.js','research_lab_eta.js','research_lab_policies.js','research_lab_industries.js','research_lab_exports.js','research_lab_quick.js')}
     gate = threading.Lock()
     operations = 0
@@ -276,7 +276,7 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                     return self.send(403, {'error':'Use the printed loopback URL'})
                 html = assets['/research_lab.html'].decode().replace('__TOKEN__', token).replace('__INSTANCE__', instance)
                 return self.send(200, html.encode('utf-8'), 'text/html; charset=utf-8')
-            if path in ('/research_lab.css','/research_lab.js','/research_lab_science.js','/research_lab_actor.js','/research_lab_design.js','/research_lab_automation.js',
+            if path in ('/research_lab.css','/research_lab.js','/research_lab_science.js','/research_lab_actor.js','/research_lab_diary.js','/research_lab_design.js','/research_lab_automation.js',
                          '/research_lab_commerce.js','/research_lab_eta.js','/research_lab_policies.js','/research_lab_industries.js','/research_lab_exports.js','/research_lab_quick.js'):
                 if self.headers.get('Host')!=f'127.0.0.1:{self.server.server_port}':return self.send(403,{'error':'Use loopback'})
                 return self.send(200,assets[path],'text/css; charset=utf-8' if path.endswith('.css') else 'text/javascript; charset=utf-8')
@@ -401,6 +401,9 @@ def make_server(lab, port=8765, *, installed=False, client=None):
                         if not 0 <= cursor < len(archive.rows) or archive.rows[cursor][1] != actor:
                             raise ValueError('Запись не принадлежит выбранному участнику')
                         return self.send(200,archive.line(cursor),'application/octet-stream')
+                if path=='/api/diary':
+                    from research_diary import page
+                    return self.send(200,page(lab.views,q))
                 if path=='/api/decisions':
                     return self.send(200,lab.views.decision_history(q['id'],q['job'],q['attempt'],q['actor'],
                         q.get('first',0),q.get('last',1_000_000),q.get('cursor',0),q.get('mode',''),q.get('search',''),q.get('detail')=='true'))

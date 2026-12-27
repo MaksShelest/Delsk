@@ -51,6 +51,10 @@ internal sealed partial class BusinessMemory
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ForecastMemory? Forecast { get; set; }
     [System.Text.Json.Serialization.JsonIgnore]
+    internal Action<GrowthSample>? GrowthObserver {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal Action<long,long,string>? Interruption {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore]
     internal Action<OpportunitySample>? OpportunityObserver { get; set; }
     [System.Text.Json.Serialization.JsonIgnore]
     internal Action<long,string,string,string>? Audit { get; set; }

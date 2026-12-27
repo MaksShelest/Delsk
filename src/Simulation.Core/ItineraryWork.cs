@@ -118,7 +118,7 @@ public sealed partial class SimulationEngine
     private bool RouteMove(RouteRun r, OwnedVehicle vehicle, Cell to)
     {
         var t = Traffic(vehicle.Id);
-        if (HasRoadProgress(t) && !t.Path.IsDefaultOrEmpty && (t.Resume ?? t.Path[^1]) != to)
+        if (!NonBlockingTraffic && HasRoadProgress(t) && !t.Path.IsDefaultOrEmpty && (t.Resume ?? t.Path[^1]) != to)
         {
             TrafficTravel(vehicle,t.Resume ?? t.Path[^1],1);
             return false;
@@ -128,6 +128,7 @@ public sealed partial class SimulationEngine
 
     private void YieldBerth(RouteRun r, OwnedVehicle vehicle, Cell at)
     {
+        if (NonBlockingTraffic) return;
         var current = VehicleCargo(vehicle).Position;
         if (Manhattan(at,current) >= 5 || !PublicRoadCell(current) && current != at) return;
         var safe = RoadNeighbors(current).Where(c => _map.Walkable(c) && !PublicRoadCell(c) &&
@@ -180,7 +181,8 @@ public sealed partial class SimulationEngine
             if(_town!=null)
             {
                 // На повторном подъезде очередь может меняться. Срок сбрасывает только полезная работа.
-                if(r.Handled!=run.Handled||r.Operation!=run.Operation||r.Stop!=run.Stop)
+                if(r.Handled!=run.Handled||r.Operation!=run.Operation||r.Stop!=run.Stop||
+                    NonBlockingTraffic && r.State!="NoDestinationSpace")
                     r=r with {BlockedAt=0};
                 if(r.State=="NoDestinationSpace" && r.BlockedAt==0)r=r with {BlockedAt=Tick};
                 if(r.BlockedAt>0&&Tick-r.BlockedAt>=120&&!HasRoadProgress(Traffic(v.Id))&&r.State!="Completed")
@@ -202,10 +204,20 @@ public sealed partial class SimulationEngine
                     Emit("RouteTurnedBack",r.Owner,r.Id,quantity:cargo.Occupied(_items));
                 }
                 bool stalled=r.State is "Queue" or "RetryPath" or "NoPath" or "NoDemand" or "SourceMoved" or "NotAvailable" or "NoSafeVehiclePath";
+                if (NonBlockingTraffic)
+                {
+                    // Очередь на действующей операции может законно идти дольше 240 тиков.
+                    // Основанием для пересмотра служит отказ построителя пути.
+                    if (r.State=="Queue") stalled=false;
+                    if (r.State=="WaitingForSafePath" && _bypasses.Count==0 &&
+                        !_roadWorks.Values.Any(w=>w.Batch!=null)) stalled=true;
+                }
                 long since=stalled ? run.IdleSince==0?Tick:run.IdleSince : 0;
                 r=r with { IdleSince=since };
-                if(since>0&&Tick-since>=240&&!HasRoadProgress(Traffic(v.Id)))
+                if(since>0&&Tick-since>=240&&!HasRoadProgress(Traffic(v.Id))&&
+                    (!NonBlockingTraffic || !IsSteering(Traffic(v.Id))))
                 {
+                    if (NonBlockingTraffic) CancelTrafficRoute(v.Id);
                     r=r with {Paused=true,State="ReviewRoute",Queued=0,Place=0,Berth=null};
                     Emit("RouteReview",r.Owner,r.Id,reason:run.State);
                 }
@@ -341,6 +353,18 @@ public sealed partial class SimulationEngine
             }
             Emit("RouteDeparture",r.Owner,r.Id,quantity:cargo.Occupied(_items),money:cargo.Capacity,reason:vehicle.Id.ToString());
             r = r with { State = "Moving", Started = r.Started == 0 ? Tick : r.Started };
+        }
+        // Собственник мог забрать оплаченную партию лично после выезда машины.
+        // Пустой пункт больше не даёт пропуска на чужой участок. Завершаем
+        // начатый манёвр и пропускаем только эту погрузку, сохраняя остальной рейс.
+        if (NonBlockingTraffic && SupplyProfile!=null && action.Load && action.Purchase==null &&
+            r.Handled==0 && _counters.ContainsKey(action.Inventory) &&
+            _economy.Inventories[action.Inventory].Count(action.Item)==0 &&
+            !HasRoadProgress(Traffic(vehicle.Id)) && !IsSteering(Traffic(vehicle.Id)))
+        {
+            CancelTrafficRoute(vehicle.Id);
+            Emit("MovementRecovered",r.Owner,vehicle.Id,action.Item,reason:"PickupExhausted");
+            return NextOperation(r,l);
         }
         if(SupplyProfile!=null && !HasRoadProgress(Traffic(vehicle.Id)) && action.Load &&
             (r.Finishing || action.Purchase!=null && RouteLimit(r,cargo,action)==0))

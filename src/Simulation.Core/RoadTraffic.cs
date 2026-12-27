@@ -18,7 +18,26 @@ public sealed partial class SimulationEngine
     private void AdvanceRoadMove(ActorState actor,OwnedVehicle vehicle,PersonalJob job)
     {
         bool arrived=false;
-        try{arrived=ExecutingService(vehicle.Id) is not null?ServiceTrafficTravel(vehicle,job.Path[^1]):TrafficTravel(vehicle,job.Path[^1]);}catch(RuleViolation ex){var t=Traffic(vehicle.Id);_traffic[vehicle.Id]=t with{Reason=ex.ReasonCode};}
+        try
+        {
+            arrived=ExecutingService(vehicle.Id) is not null
+                ? ServiceTrafficTravel(vehicle,job.Path[^1]) : TrafficTravel(vehicle,job.Path[^1]);
+        }
+        catch (RuleViolation ex)
+        {
+            var t=Traffic(vehicle.Id);
+            // Между приёмом MoveTo и первым шагом могло исчезнуть право въезда.
+            // До первого построения нет WaitingSince, поэтому старый таймер не срабатывал.
+            if (NonBlockingTraffic && ex.ReasonCode=="NoSafeVehiclePath" &&
+                !HasRoadProgress(t) && !IsSteering(t) && ExecutingService(vehicle.Id) is null &&
+                !ControlCellAllowed(Body(vehicle),job.Path[^1]))
+            {
+                CancelTrafficRoute(vehicle.Id);
+                StopBlockedMovement(actor,job,ex.ReasonCode);
+                return;
+            }
+            _traffic[vehicle.Id]=t with{Reason=ex.ReasonCode};
+        }
         // The job is an intention; the persisted traffic trajectory is its actual physical progress.
         job.CompletionTick=checked(Tick+(UsesAcceleratedMovement?Math.Max(1,RoadRemainingTicks(Traffic(vehicle.Id),FindBody(vehicle.Id)!)):1));
         if (!arrived)
@@ -27,6 +46,7 @@ public sealed partial class SimulationEngine
             if (UsesFreeVehicleControl && traffic.WaitingSince > 0 && !HasRoadProgress(traffic) &&
                 !IsSteering(traffic) && ExecutingService(vehicle.Id) is null &&
                 traffic.Reason == "WaitingForSafePath" &&
+                (!NonBlockingTraffic || !_roadWorks.Values.Any(w=>w.Batch!=null) && _bypasses.Count==0) &&
                 Tick-traffic.WaitingSince >= RetryWindow(job.Path[^1],job.CompletionTick-Tick))
             {
                 CancelTrafficRoute(vehicle.Id);
@@ -88,29 +108,18 @@ public sealed partial class SimulationEngine
         }
         return [];
     }
+    // Отсутствие поля в сохранённой конфигурации оставляет прежнюю физику.
+    private bool NonBlockingTraffic => _config.Economy?.NonBlockingTraffic == true;
     private bool WorkBlocks(long vehicle,Cell cell)=>_roadWorks.Values.Any(w=>w.Vehicle!=vehicle&&w.Batch?.Cell==cell);
-    private bool ReservedByOther(long vehicle,Cell cell)=>TurnReservedByOther(vehicle,cell)||UsesFreeVehicleControl&&PedestrianAt(cell,FindBody(vehicle)?.Driver??0)||RoadBodies().Any(v=>v.Id!=vehicle&&VehicleCargo(v).Position==cell&&!ShareRoadCell(vehicle,v.Id,cell))||
-        _dealerStock.Any(v=>v.Position==cell)||_traffic.Values.Any(t=>t.VehicleId!=vehicle&&HasRoadProgress(t)&&t.Index<t.Path.Length-1&&t.Path[t.Index+1]==cell&&!ShareRoadCell(vehicle,t.VehicleId,cell));
+    private bool ReservedByOther(long vehicle,Cell cell)=>!NonBlockingTraffic&&(TurnReservedByOther(vehicle,cell)||UsesFreeVehicleControl&&PedestrianAt(cell,FindBody(vehicle)?.Driver??0)||RoadBodies().Any(v=>v.Id!=vehicle&&VehicleCargo(v).Position==cell&&!ShareRoadCell(vehicle,v.Id,cell))||
+        _dealerStock.Any(v=>v.Position==cell)||_traffic.Values.Any(t=>t.VehicleId!=vehicle&&HasRoadProgress(t)&&t.Index<t.Path.Length-1&&t.Path[t.Index+1]==cell&&!ShareRoadCell(vehicle,t.VehicleId,cell)));
     private Cell[] VehiclePath(OwnedVehicle v,Cell target,bool avoidVehicles=false)=>VehiclePath(Body(v),target,avoidVehicles);
     private Cell[] VehiclePath(RoadBody v,Cell target,bool avoidVehicles=false,bool preview=false,Cell? blocked=null)
     {
         var source=VehicleCargo(v).Position;if(!preview)Traffic(v.Id);
         // Геометрия и права за время одного поиска не меняются. Маршрут не выдаёт бронь.
         bool corridorOnly = _corridorCells.Contains(source) && _corridorCells.Contains(target);
-        var restricted = new HashSet<Cell>();
-        if (UsesFreeVehicleControl)
-        {
-            foreach (var plot in _plots.Values)
-                if (plot.Owner is {} owner && owner!=v.Owner.Value && !AuthorizedVehicleStop(v,plot.Definition.Position))
-                    restricted.Add(plot.Definition.Position);
-            foreach (var site in _resources.Values)
-                if (!site.Rules.Public && site.Owner!=v.Owner.Value && !(site.Tenant==v.Owner.Value && Tick<site.LeaseUntil))
-                    restricted.Add(site.Definition.Position);
-            foreach (var item in _dealerStock)
-                if (EquipmentStockAt(item.Position)) restricted.Add(item.Position);
-            foreach (var other in _vehicles.Values)
-                if (other.Id!=v.Id && StationaryExtractor(other)) restricted.Add(VehicleCargo(other).Position);
-        }
+        var restricted=UsesFreeVehicleControl ? RestrictedCells(v) : [];
         var allowed = new Dictionary<Cell,bool>();
         bool Allow(Cell c)
         {
@@ -147,8 +156,10 @@ public sealed partial class SimulationEngine
     private bool TrafficTravel(RoadBody vehicle,Cell target,int quanta=10,bool quotaAlreadyCounted=false,bool manual=false)
     {
         var t=Traffic(vehicle.Id);var at=VehicleCargo(vehicle).Position;
-        if(at==target&&!HasRoadProgress(t)){_traffic[vehicle.Id]=t with{Path=[],Index=0,Reason="Arrived",WaitingSince=0};return true;}
-        if(t.Path.IsDefaultOrEmpty||(t.Resume??t.Path[^1])!=target)
+        bool finishEdge = NonBlockingTraffic && HasRoadProgress(t) && t.Path[^1]!=target;
+        if(at==target&&!HasRoadProgress(t)&&(!NonBlockingTraffic||!IsSteering(t))){_traffic[vehicle.Id]=t with{Path=[],Index=0,Reason="Arrived",WaitingSince=0};return true;}
+        bool finishTurn = NonBlockingTraffic && IsSteering(t) && !t.Path.IsDefaultOrEmpty && t.Path[^1]!=target;
+        if(!finishTurn && !finishEdge && (t.Path.IsDefaultOrEmpty||(t.Resume??t.Path[^1])!=target))
         {
             if(HasRoadProgress(t))return false;
             t=t with{Path=[..VehiclePath(vehicle,target)],Index=0,Reason="Moving",Resume=null,YieldTo=0};_traffic[vehicle.Id]=t;
@@ -203,6 +214,12 @@ public sealed partial class SimulationEngine
                 {
                     if(timeLeft<MotionTimeScale/TravelQuantaPerTick)break;
                     AdvanceSteering(vehicle,dx,dz);
+                    if (finishTurn && !IsSteering(Traffic(vehicle.Id)))
+                    {
+                        CancelTrafficRoute(vehicle.Id);
+                        Emit("MovementRecovered",vehicle.Owner.Value,vehicle.Id,reason:"TurnTargetChanged");
+                        return false;
+                    }
                     if (manual || Traffic(vehicle.Id).Reason!="TurnSpaceOccupied")
                     {
                         vehicle=FindBody(vehicle.Id)!;
@@ -225,11 +242,11 @@ public sealed partial class SimulationEngine
             {timeLeft=AlignLane(vehicle,timeLeft);t=Traffic(vehicle.Id);if(timeLeft==0)break;}
             if(!HasRoadProgress(t)&&_bypasses.Any(b=>b.Closing&&b.Path.Skip(1).SkipLast(1).Contains(next)&&!b.Users.Contains(vehicle.Id)))
             {TryReplan(vehicle,target);return false;}
-            if(!HasRoadProgress(t)&&(WorkBlocks(vehicle.Id,next)||ReservedByOther(vehicle.Id,next)||NarrowEntryBlocked(vehicle.Id,at,next)))
+            if(!HasRoadProgress(t)&&(WorkBlocks(vehicle.Id,next)||ReservedByOther(vehicle.Id,next)||!NonBlockingTraffic&&NarrowEntryBlocked(vehicle.Id,at,next)))
             {
                 long since=t.WaitingSince==0?Tick:t.WaitingSince;
                 _traffic[vehicle.Id]=t with{WaitingSince=since,Reason=WorkBlocks(vehicle.Id,next)?"PaverBypass":"TrafficWaiting"};
-                if(UsesFreeVehicleControl&&(manual||Tick-since<2)&&RoadBodies().Any(other=>other.Id!=vehicle.Id&&
+                if(!NonBlockingTraffic&&UsesFreeVehicleControl&&(manual||Tick-since<2)&&RoadBodies().Any(other=>other.Id!=vehicle.Id&&
                     (VehicleCargo(other).Position==next||_traffic.TryGetValue(other.Id,out var pending)&&HasRoadProgress(pending)&&pending.Index<pending.Path.Length-1&&pending.Path[pending.Index+1]==next)&&
                     OpposingLaneBodies(vehicle.Id,other.Id,next)&&(LaneReservation(other.Id)!=0||other.Driver!=0||
                     _traffic.TryGetValue(other.Id,out var aligning)&&(HasRoadProgress(aligning)||aligning.Index<aligning.Path.Length-1))))break;
@@ -271,7 +288,7 @@ public sealed partial class SimulationEngine
             }
             if(progress>=800)
             {
-                // Both cells and the edge were exclusive until arrival at the next centre.
+                // Меняем положение только после полного физического прохождения ребра.
                 progress-=800;VehicleCargo(vehicle).Position=next;
                 if(_equipment.TryGetValue(vehicle.Id,out var equipment))equipment.Position=next;
                 Emit("TrafficCellEntered",vehicle.Owner.Value,vehicle.Id,quantity:speed,reason:at.X+","+at.Z+">"+next.X+","+next.Z);
@@ -282,6 +299,14 @@ public sealed partial class SimulationEngine
                     foreach(var transfer in _transfers.Values.Where(t=>t.Owner.Value==actor.Id).ToArray())CancelTransfer(transfer,"LeftTransferLocation");
                 }
                 t=t with{Index=t.Index+1,Progress=0,ProgressFraction=0,WaitingSince=0,StoppedSince=0,Reason="Moving"};
+                if (finishEdge)
+                {
+                    // Устарел хвост траектории. Доводим машину до центра, оставляем
+                    // груз и обязательства на месте. Следующий вызов заново ищет путь.
+                    _traffic[vehicle.Id]=t with { Path=[],Index=0,Reason="RouteTargetChanged" };
+                    Emit("MovementRecovered",vehicle.Owner.Value,vehicle.Id,reason:"RouteTargetChanged");
+                    return next==target;
+                }
                 // The remaining time is carried to the next individually checked edge.
                 if(t.Index==t.Path.Length-1)t=t with{Reason=t.Resume is null?"Arrived":"YieldingInBay",StoppedSince=Tick};
             }
@@ -336,7 +361,7 @@ public sealed partial class SimulationEngine
 
     private long RetryWindow(Cell next,long remaining) =>
         (Roads?.ReleaseTicks ?? 60) + Math.Min(120,remaining) +
-        4L*_traffic.Values.Count(t=>t.Index+1<t.Path.Length && t.Path[t.Index+1]==next);
+        (NonBlockingTraffic ? 0 : 4L*_traffic.Values.Count(t=>t.Index+1<t.Path.Length && t.Path[t.Index+1]==next));
 
     private void StopBlockedMovement(ActorState actor,PersonalJob job,string reason)
     {
@@ -509,6 +534,7 @@ public sealed partial class SimulationEngine
             var t=Traffic(v.Id);var at=VehicleCargo(v).Position;
             if(_runs.ContainsKey(v.Id)||ExecutingService(v.Id) is not null||RoadVehicleWorking(v.Id)||VehicleLogistics(v.Id)?.Trip is not null||v.Driver!=0&&_actors[v.Driver].Job is not null)continue;
             if(v.Driver!=0)for(int q=0;q<TravelQuantaPerTick;q++)ManualRoadTravel(_actors[v.Driver]);
+            if (NonBlockingTraffic) continue;
             t=Traffic(v.Id);at=VehicleCargo(v).Position;
             if(t.Resume is not null||t.Assistance)
             {

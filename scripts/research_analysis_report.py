@@ -381,6 +381,11 @@ def report(s):
              f'· участников {fmt(manifest.get("participantCount") or len(actors) or None)}',
              '', ' · '.join(label+' '+fmt(value) for label,value in (
                  ('Commit', s.info['commit'] or 'unverified'),
+                 ('Локальные изменения при запуске лаборатории', {True:'есть',False:'нет'}.get(s.info.get('commitDirty'),'неизвестно')),
+                 ('Движение', {'nonblocking':'без взаимных коллизий','dynamic':'с коллизиями'}.get(settings.get('movementModel'))),
+                 ('Множитель скорости', settings.get('movementSpeedMultiplier')),
+                 ('Миграция', settings.get('migration')), ('Дневник решений', settings.get('decisionJournal')),
+                 ('Флаги предпринимателей', settings.get('entrepreneurFlags')),
                  ('Версия сборки', 'подтверждена' if s.info['commitVerified'] else 'не подтверждена · ' + (cause or 'нет сверки с DLL')),
                  ('SHA-256 комплекта DLL', build.get('assembliesSha256')),
                  ('SHA-256 Runner', (s.meta.get('binaries') or {}).get('Research.Runner.dll')),

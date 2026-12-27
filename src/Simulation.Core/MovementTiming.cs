@@ -99,7 +99,7 @@ public static class MovementTiming
                         forbidden.Remove(order.Quote.DestinationPosition);
                         if (order.Quote.ReturnPosition is { } back) forbidden.Remove(back);
                     }
-            // Прогноз права на остановку по AuthorizedVehicleStop. Соседние участки
+            // Прогноз права на остановку по AuthorizedStops. Соседние участки
             // остаются закрыты. Само право выдаёт только исполнение поручения в Core.
             bool Point(Cell at) => o.Retail is {Supply:not null} market &&
                 (market.Waiting.Any(w=>w.Buyer==o.Participant.Id.Value && w.Position==at && w.Remaining>0) ||

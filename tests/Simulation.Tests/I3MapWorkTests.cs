@@ -10,7 +10,9 @@ internal static class I3MapWork
 {
     internal static void Check(string key,Cell target)
     {
-        var d=OrdinaryNewGame.Resolve(MapDesignTests.Template(key),NpcEconomyG1Tests.Profile(),new(3),vnextBalance:MapDesignTests.Balance()).Scenario;
+        // В large_districts сравниваем весь хеш с архивным миром I3, включая его правила движения.
+        var options=new OrdinaryGameOptions(3,DynamicCollisions:key=="large_districts");
+        var d=OrdinaryNewGame.Resolve(MapDesignTests.Template(key),NpcEconomyG1Tests.Profile(),options,vnextBalance:MapDesignTests.Balance()).Scenario;
         // Explicit diagnostic funding and one staffed factory. Real designed geography,
         // purchase price, production, cargo transfer, I1/I2 and road rules remain intact.
         // This test does not establish natural earning or a live NPC economy.

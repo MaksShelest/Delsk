@@ -123,6 +123,7 @@ function formPlan(){
  result.seeds=seeds.map(s=>integer(s,0,Number.MAX_SAFE_INTEGER,'Seed'));
  result.timeoutSeconds=$('timeout').value?integer($('timeout').value,1,14400,'Лимит времени'):null;
  result.mode=$('mode').value;result.researchMode=$('advanced-research-mode').value;
+ if($('advanced-diary').value!=='strategic'||'decisionJournal' in result)result.decisionJournal=$('advanced-diary').value;
  const recording=$('recording').value;if(recording)result.recording=recording;else delete result.recording;
  if(economy&&!result.ordinaryNpcCount)result.economyData=clone(economy);
  if(customMembers)result.participants=clone(members);
@@ -146,7 +147,7 @@ async function setPlan(plan){
   const choice=catalog.city?.maps.find(m=>m.path===plan.scenario||m.historical?.path===plan.scenario);
   if(choice)mapSelect.add(new Option(choice.label,plan.scenario));
  }
- $('advanced-research-mode').value=readMode(plan);draft=clone(plan);$('experiment-name').value=plan.id;$('map').value=plan.scenario;$('ticks').value=plan.ticks;$('seeds').value=plan.seeds.join(', ');$('repetitions').value=plan.repetitions;$('timeout').value=plan.timeoutSeconds??'';$('mode').value=plan.mode;$('recording').value=['brief','normal','detailed'].includes(plan.recording)?plan.recording:'';
+ $('advanced-diary').value=plan.decisionJournal??'strategic';$('advanced-research-mode').value=readMode(plan);draft=clone(plan);$('experiment-name').value=plan.id;$('map').value=plan.scenario;$('ticks').value=plan.ticks;$('seeds').value=plan.seeds.join(', ');$('repetitions').value=plan.repetitions;$('timeout').value=plan.timeoutSeconds??'';$('mode').value=plan.mode;$('recording').value=['brief','normal','detailed'].includes(plan.recording)?plan.recording:'';
  $('ticks').max=plan.ordinaryNpcCount?1000000:10000;
  const c=await api(query('/api/config',{map:plan.scenario}));scenario=c.scenario;economy=clone(plan.economyData??c.economy);if(!plan.economyData&&!plan.ordinaryNpcCount)draft.economy=c.economyPath;
  customMembers=!!plan.participants;members=plan.participants?clone(plan.participants):scenario.participants.map((m,i)=>({id:m.id,cashMinor:economy.world.startingCashMinor,inventoryCapacity:economy.world.personalInventoryCapacity,position:m.position,preferredInput:m.publicPreferenceItem||(['grain','wood'][i%2]),difficulty:'Medium'}));
@@ -207,7 +208,7 @@ bind('add-factor',()=>{
  const values=$('factor-values').value.split(',').map(s=>{s=s.trim();if(kind==='boolean'){if(!['true','false'].includes(s))throw Error('Используйте true или false');return s==='true';}return kind==='number'?integer(s,0,1000000000,'Фактор'):s;});
  draft.factors=draft.factors.filter(f=>f.path!==path);draft.factors.push({path,values});renderFactors();syncPlan();
 });
-['experiment-name','ticks','seeds','repetitions','timeout','mode','recording','advanced-research-mode'].forEach(id=>$(id).addEventListener('input',syncPlan));
+['experiment-name','ticks','seeds','repetitions','timeout','mode','recording','advanced-research-mode','advanced-diary'].forEach(id=>$(id).addEventListener('input',syncPlan));
 $('map').addEventListener('change',()=>{const p=formPlan();delete p.participants;delete p.economyData;delete p.economyName;setPlan(p).catch(alertError);});
 $('preset').addEventListener('change',()=>{const p=catalog.presets.find(p=>p.id===$('preset').value);$('preset-description').textContent=p.description;setPlan(p.plan).catch(alertError);});
 bind('apply-json',()=>setPlan(parsePlan($('plan').value)));
@@ -446,7 +447,7 @@ function renderDetail(){
   $('analysis').dataset.selection=selection;selectionEpoch++;
   $('analysis').open=false;$('analysis-text').hidden=true;$('analysis-text').value='';$('analysis-status').textContent='';
   filePath='';fileCursor=0;$('file-list').replaceChildren();clearPreview();
-  setContent('diagnostics','');$('journal').replaceChildren();$('metrics').replaceChildren();
+  window.DelskDiary?.reset();setContent('diagnostics','');$('journal').replaceChildren();$('metrics').replaceChildren();
   $('economy-report').replaceChildren();$('npc-report').replaceChildren();lastReport=null;economyKey='';
   $('error').hidden=true;
  }
@@ -597,6 +598,7 @@ async function loadDetailTab(){
  if(detailTab==='neural')await window.DelskAutomation.read();
  if(detailTab==='world')await loadWorld();
  if(detailTab==='files')await loadFiles();
+ if(detailTab==='diary')await window.DelskDiary.open();
  if(detailTab==='journal'){journalCursor=0;await loadJournal();}
  if(detailTab==='analysis'){renderMetrics();await Promise.all([chart(),loadEconomy()]);}
  if(detailTab==='npc'){resetActorScope();await loadEconomy();if(actorId)await openActor(actorId);}
@@ -1862,6 +1864,7 @@ function buildCityPlan(){
   seeds:Array.from({length:seedCount},(_,i)=>seed+i),repetitions,mode:'algorithmic',factors:[],recording,
   ordinaryDifficulty:$('city-difficulty').value,
   electionPolicy:{human:$('city-human').value,ballot:$('city-auto').checked?(candidate==='self'?'self':Number(candidate)):'off',continueAfterVictory:$('city-continue').checked}};
+ if($('city-diary').value!=='strategic'||$('city-diary').dataset.explicit==='true')plan.decisionJournal=$('city-diary').value;
  plan.timeoutSeconds=activeLimit();
  if($('city-profile').value==='custom')plan.economyName=profileLabel('custom');
  if(!historical)plan.startingIndustry=$('city-industry').value;
@@ -2014,7 +2017,7 @@ function showCityGuide(id,applied=false){
  ];
  let now={};
  try{now=buildCityPlan();}catch{}
- const fields={title:'название',researchMode:'режим исследования',scenario:'карта',economy:'экономика',ticks:'длительность',seeds:'seed',repetitions:'повторы',ordinaryNpcCount:'число NPC',electionPolicy:'управление №1 и выборы',ordinaryDifficulty:'сложность',startingIndustry:'отрасль',design:'настройки участников и экономики',factors:'факторы',recording:'запись',timeoutSeconds:'лимит времени',mode:'контроллеры',checkpointInterval:'восстановление',inspectionInterval:'точки 3D',measurementTick:'замер',candidateTrace:'журнал решений',modelData:'подключение',economyName:'свой профиль'};
+ const fields={title:'название',researchMode:'режим исследования',scenario:'карта',economy:'экономика',ticks:'длительность',seeds:'seed',repetitions:'повторы',ordinaryNpcCount:'число NPC',electionPolicy:'управление №1 и выборы',ordinaryDifficulty:'сложность',startingIndustry:'отрасль',design:'настройки участников и экономики',factors:'факторы',recording:'запись',timeoutSeconds:'лимит времени',mode:'контроллеры',checkpointInterval:'восстановление',inspectionInterval:'точки 3D',measurementTick:'замер',decisionJournal:'дневник решений',candidateTrace:'трассировка вариантов',modelData:'подключение',economyName:'свой профиль'};
  if(!applied)rows.push(['При применении изменятся',Object.keys(fields).filter(k=>JSON.stringify(now[k])!==JSON.stringify(plan[k])).map(k=>fields[k]).join(', ')||'параметры совпадают']);
  for(const [label,value] of rows){
   if(!value)continue;
@@ -2095,7 +2098,7 @@ function setCityForm(plan){
  $('city-difficulty').value=plan.ordinaryDifficulty??'Medium';
  $('city-seed-count').value=plan.seeds.length;$('city-seed').value=plan.seeds[0];$('city-repeats').value=plan.repetitions;
  $('city-measurement').value=plan.measurementTick??'';$('city-inspection-interval').value=plan.inspectionInterval??'';
- $('city-trace').checked=Boolean(plan.candidateTrace);$('city-trace-from').value=plan.candidateTrace?.from??'';
+ $('city-diary').value=plan.decisionJournal??'strategic';$('city-diary').dataset.explicit=String('decisionJournal' in plan);$('city-trace').checked=Boolean(plan.candidateTrace);$('city-trace-from').value=plan.candidateTrace?.from??'';
  $('city-trace-to').value=plan.candidateTrace?.to??'';$('city-trace-actor').value=plan.candidateTrace?.actor??'';
  clearOpening();
  frozenIndustries=[...(plan.opening?.frozen??[])];

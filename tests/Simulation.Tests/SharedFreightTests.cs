@@ -38,10 +38,11 @@ public sealed class SharedFreightTests
         Step(s,new(ActionKind.AssignVehicle,VehicleId:truck.Id,Enterprise:new(enterprise)));
     }
 
-    [Fact]
-    public void TwoVehiclesSharePickupAndDestinationThenReturnEmptyEvenIfTheRouteWasDisabled()
+    [Theory, InlineData(false), InlineData(true)]
+    public void TwoVehiclesSharePickupAndDestinationThenReturnEmptyEvenIfTheRouteWasDisabled(bool free)
     {
-        var s = new GameSession(new(Definition()));
+        var world = Definition();
+        var s = new GameSession(new(world with { Economy=world.Economy! with { NonBlockingTraffic=free } }));
         LogisticsView[] Lines() => [..s.Engine.Observe(new(1)).OwnLogistics];
         InventoryId Storage(long id) => s.Engine.Observe(new(1)).OwnBuildings.Single(b => b.Id.Value == id).InputId;
         var source = Storage(9);

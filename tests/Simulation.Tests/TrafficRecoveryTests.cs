@@ -81,7 +81,8 @@ public sealed class TrafficRecoveryTests
         Assert.NotNull(active.Trip);
 
         // Переносим только разрешённую телеметрию рейса на карту с физическими полосами.
-        var s = new GameSession(new(SustainableEconomyTests.World()));
+        var world = SustainableEconomyTests.World();
+        var s = new GameSession(new(world with { Economy=world.Economy! with { NonBlockingTraffic=false } }));
         I2Fixture.Move(s,new(19,0));
         s.AdvanceTo(s.Engine.Tick+120);
         var o = s.Engine.ObserveController(new(1),true);
@@ -103,6 +104,8 @@ public sealed class TrafficRecoveryTests
             Economics=rules with { EnterpriseSupply=rules.EnterpriseSupply! with { IndustrialPlanning=true } },
             Roads=roads with { OwnTraffic=[departure] }, OwnLogistics=[active]
         };
+        Assert.NotEqual("ClearFreightStop",NpcEconomyG1Tests.Controller(1).Decide(industrial with
+            { Map=industrial.Map with { NonBlockingTraffic=true } },[]).Goal);
         var away = NpcEconomyG1Tests.Controller(1).Decide(industrial, []);
         Assert.Equal("ClearFreightStop",away.Goal);
         Assert.NotEqual(departure.Path[2],Assert.Single(away.Actions).Target);

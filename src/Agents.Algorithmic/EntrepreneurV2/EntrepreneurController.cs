@@ -321,6 +321,7 @@ public sealed class EntrepreneurController : IController
             else
             {
                 Memory.Cancelled++;
+                Memory.Interruption?.Invoke(o.Tick,Actor.Value,"InterruptedTravel");
                 Memory.Reject(Options.PathKey(destination),"InterruptedTravel",o.Tick,120);
             }
         }
@@ -345,6 +346,9 @@ public sealed class EntrepreneurController : IController
                 return new(plan.Goal,plan.Details.Constraint,[step],PlanStep:state.Step);
             }
             else Memory.Review="ChangedConditions";
+            Memory.Interruption?.Invoke(o.Tick,Actor.Value,state.Step>0 &&
+                plan.Steps[state.Step-1] is {Kind:ActionKind.MoveTo} last &&
+                o.Participant.Position!=last.Target ? "InterruptedTravel" : "ChangedConditions");
             stats?.Finish(o.Tick,"ChangedConditions");
             Memory.Cancelled++;
             Memory.StrategyAt = 0;

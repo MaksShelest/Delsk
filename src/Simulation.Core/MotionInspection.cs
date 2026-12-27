@@ -18,6 +18,12 @@ public sealed partial class SimulationEngine
     private (string Kind,long Id) MotionBlocker(Cell next, long actor, long vehicle)
     {
         if (!_map.Walkable(next)) return ("Terrain",0);
+        if (NonBlockingTraffic)
+        {
+            foreach (var w in _roadWorks.Values)
+                if (w.Vehicle!=vehicle && w.Batch?.Cell==next) return ("RoadWorks",w.Vehicle);
+            return ("",0);
+        }
         if (vehicle != 0)
         {
             foreach (var a in _actors.Values)

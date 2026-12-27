@@ -18,7 +18,8 @@ public sealed record OrdinaryGameOptions(int NpcCount=3,string Difficulty="Mediu
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] decimal? MovementSpeedMultiplier=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool PreparedSupply=false,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] ProductionTrial? ProductionTrial=null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? ResearchPopulation=null)
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? ResearchPopulation=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] bool? DynamicCollisions=null)
 {
     public const string ContinuousProduction = "continuous-production-v1";
     public const string LiquidityProduction = "demand-liquidity-v2";
@@ -161,6 +162,7 @@ public static class OrdinaryNewGame
             throw new ArgumentException("Для изменения скорости требуется Real Economy");
         if (realMovement && options.MovementVersion != 2) throw new ArgumentException("Real Economy requires Movement2");
         scenario=scenario with{Economy=(scenario.Economy??new()) with{Movement=realMovement?scenario.Economy!.Movement!.At(options.MovementSpeedMultiplier??1m):options.MovementVersion==1?MovementRules.H2:MovementRules.I1,
+            NonBlockingTraffic=options.DynamicCollisions!=true,
             VehicleControl=options.MovementVersion==2 && scenario.Economy is {Roads:not null,Fleet:not null}?VehicleControlRules.I2:null}};
         scenario=ApplySpecializations(scenario,options);
         if (options.CommerceVersion!=0)

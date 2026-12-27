@@ -1,0 +1,15 @@
+world,seq,tick,phase,kind,actor,entity,item,quantity
+I42,2668224,61459,4,MaintenanceUsed,8,8894,lubricant,1
+IR,2668224,61459,4,MaintenanceUsed,3,15062,plank,1
+I42,2668225,61459,4,MaintenanceUsed,3,15062,plank,1
+IR,2668225,61459,4,MaintenanceUsed,8,8894,lubricant,1
+I42,2761513,63039,4,MaintenanceUsed,7,14897,lubricant,1
+IR,2761513,63039,4,MaintenanceLow,7,39317,,0
+I42,2761514,63039,4,MaintenanceUsed,7,14897,spare,1
+IR,2761514,63039,4,MaintenanceUsed,7,14897,lubricant,1
+I42,2761515,63039,4,MaintenanceLow,7,39317,,0
+IR,2761515,63039,4,MaintenanceUsed,7,14897,spare,1
+A42,1926485,37313,4,MaintenanceUsed,4,4028,spare,1
+Hlegacy,1926485,37313,4,MaintenanceUsed,1,8931,steel,2
+A42,1926486,37313,4,MaintenanceUsed,1,8931,steel,2
+Hlegacy,1926486,37313,4,MaintenanceUsed,4,4028,spare,1

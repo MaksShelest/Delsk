@@ -82,7 +82,14 @@ public sealed partial class SimulationEngine
     }
     private RecipeDefinition[] ProductionRecipes(EnterpriseState parent) => UnitsFor(ProductionParent(parent.Definition.Id))
         .Select(e => e.Recipe).DistinctBy(r => r.Id).OrderBy(r => r.Id, StringComparer.Ordinal).ToArray();
-    private bool ProductionUses(EnterpriseState parent, string item) => ProductionRecipes(parent).Any(r => r.Uses(item));
+    private bool ProductionUses(EnterpriseState parent, string item)
+    {
+        long id=ProductionParent(parent.Definition.Id);
+        if (_enterprises.TryGetValue(id,out var main) && main.Recipe.Uses(item)) return true;
+        foreach (var other in _additionalWorkshops.Values)
+            if (ProductionParent(other.Definition.Id)==id && other.Recipe.Uses(item)) return true;
+        return false;
+    }
     private string[] ProductionOutputs(EnterpriseState parent)
     {
         var recipes=ProductionRecipes(parent).AsEnumerable();

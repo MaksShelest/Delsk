@@ -32,6 +32,35 @@ public sealed class LivingEconomyTests
         Do(session,new(ActionKind.SetProductionEnabled,Enterprise:plant,Enabled:true));
     }
 
+    [Theory]
+    [InlineData(0,26)]
+    [InlineData(1,16)]
+    public void DelegatedRefillFitsTheLotAfterKeepingStock(long keep,long delivered)
+    {
+        var world=City();
+        var s=new GameSession(new(world with {Buildings=[..world.Buildings!.Select(b=>b.Id==101?b with {Level=3}:b)]}));
+        var plant=Line(s);
+        var shop=Shop(s);
+        Import(s,plant.OutputId,"bread",26);
+        Import(s,plant.InputId,"box",1);
+        Do(s,new(ActionKind.PackGoods,Source:plant.OutputId,ItemId:"bread",Quantity:26,Enabled:true));
+        Do(s,Sale(shop,"bread",1500));
+        Do(s,new(ActionKind.BuyLogistics,Enterprise:plant.Id));
+        Do(s,new(ActionKind.SetSupplyPolicy,Enterprise:plant.Id,Mandate:Plan() with {Supply=false,Maintenance=false,Keep=keep}));
+        Until(s,()=>s.Engine.Inspect().Logistics.Single().Trip!=null);
+        var trip=s.Engine.Inspect().Logistics.Single().Trip!;
+        Assert.Equal(delivered,trip.Quantity);
+        Assert.Equal(16,trip.Freight!.GroupVolume);
+        Assert.Equal(16,StorageC1Tests.Inventory(s,shop.InputId).ReservedCapacity);
+        var copy=Resume(s);
+        Until(s,()=>Count(s,shop.InputId,"bread")==delivered);
+        Assert.Equal(26-delivered,Count(s,plant.OutputId,"bread"));
+        Assert.Equal(keep==0?26:0,StorageC1Tests.Inventory(s,shop.InputId).Stock.Single().Packed);
+        copy.AdvanceTo(s.Engine.Tick);
+        Assert.Equal(copy.Engine.ComputeStateHash(),s.Engine.ComputeStateHash());
+        Replay(s);
+    }
+
     [Fact]
     public void LocalSupplyRecoversAfterShortageWithoutAnotherOwnerCommand()
     {

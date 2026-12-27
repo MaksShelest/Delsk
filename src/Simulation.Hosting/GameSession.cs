@@ -125,7 +125,16 @@ public sealed partial class GameSession(SimulationEngine engine, string sessionI
             state.Flows.Sum(f => f.Exported), PerTickHashes ? MeasuredStateHash(state) : null,
             state.Population, state.Unemployed, Engine.ResearchPublicJobs,
             PerTickHashes ? SampleHashStatus.Computed : SampleHashStatus.SkippedFast));
-        _laborSamples.Add(new(state.Tick, state.EmploymentGroups));
+        var groups=state.EmploymentGroups;
+        if (IndexedHistory && _laborSamples.Count!=0)
+        {
+            var prior=_laborSamples[^1].EmploymentGroups;
+            if (groups.AsSpan().SequenceEqual(prior)) groups=prior;
+            else
+                for (int i=0;i<Math.Min(groups.Length,prior.Length);i++)
+                    if (groups[i]==prior[i]) groups[i]=prior[i];
+        }
+        _laborSamples.Add(new(state.Tick,groups));
         SampleControllers(state);
         StateSampled?.Invoke(state);
         Measurements?.End("sampling-including-hash",sampleMark);

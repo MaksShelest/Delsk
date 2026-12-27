@@ -129,12 +129,13 @@ public sealed partial class SimulationEngine
     private void ValidateIndustryDevelopment()
     {
         if(Development is null){if(_experienceGrants.Count+_industryQuests.Count+_developmentBuildings.Count!=0)throw new CheckpointException("UnexpectedDevelopmentState");return;}
-        if(_stepping)return; // Append-only grants are checked fully at capture/restore, not events×history each tick.
+        // Проводки опыта проверяются целиком при загрузке, сохранении и явной сверке.
+        if(_stepping || SameBallotHistory)return;
         if(Development.Industries.Any(i=>_actors.Keys.Any(owner=>Experience(owner,i.Id).Total<0)))throw new CheckpointException("InvalidIndustryExperience");
         if(Development.PracticeLimit>0) VerifyIndustrialSales(false);
-        var production=_events.Where(e=>e.Type=="ProductionCompleted").ToLookup(e=>e.EntityId);
-        var receipts=_events.Where(e=>e.Type=="DeliveryReceived").ToLookup(e=>e.EntityId);
-        var accepted=_events.Where(e=>e.Type=="IndustryQuestAccepted").ToLookup(e=>e.EntityId);
+        var production=EventsOfType("ProductionCompleted").ToLookup(e=>e.EntityId);
+        var receipts=EventsOfType("DeliveryReceived").ToLookup(e=>e.EntityId);
+        var accepted=EventsOfType("IndustryQuestAccepted").ToLookup(e=>e.EntityId);
         var contracts=_deliveryContracts.ToDictionary(d=>d.Id);
         var rewarded=_experienceGrants.Where(g=>g.Source=="Quest").Select(g=>g.SourceId).ToHashSet();
         if(_experienceGrants.Count(g=>g.Source=="Production")!=production.Sum(g=>g.Count()))throw new CheckpointException("MissingProductionExperience");

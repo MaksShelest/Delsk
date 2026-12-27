@@ -107,6 +107,7 @@ internal static class Supply
         long load=Math.Min(amount,b.Room(bag,item));
         if (load<=0) { options.Exclude("Restock","CarrierFull",l); return; }
         long Trip(Cell source) => b.Travel(here,source)+b.Travel(source,dest.Position);
+        bool projectMaterial=why is "WorkshopMaterials" or "ExpansionMaterials" or "ShopMaterials";
         bool inStock=false;
         long bestOwn=long.MaxValue;
         foreach (var source in o.Inventories.Where(i=>i.Id!=bag.Id && i.Id!=dest.Id && Free(i,item)>0)
@@ -118,6 +119,38 @@ internal static class Supply
             long safety=b.Lines.Where(x=>x.Input.Id==source.Id).Sum(x=>x.Recipe.Ingredients.Where(m=>m.ItemId==item).Sum(m=>m.Quantity));
             if (b.Lines.Any(x=>x.Service?.Inventory==source.Id.Value)) safety++;
             long spare=Free(source,item)-safety;
+            // У V12 потребность парка общая для площадок. Нельзя пополнить одну,
+            // создав ровно тот же дефицит на соседней. Вход и сервисный склад
+            // обслуживают машины вместе, строки цехов не умножают их запас.
+            if (b.Memory.Integration==8 && why=="FleetService" && spare>0 &&
+                b.Lines.FirstOrDefault(x=>x.Service!=null &&
+                    (x.Input.Id==source.Id || x.Service.Inventory==source.Id.Value)) is {} donor)
+            {
+                long stock=Free(donor.Input,item)+Free(b.Store(new(donor.Service!.Inventory)),item);
+                long target=missing+have;
+                if (stock<=target)
+                {
+                    options.Exclude("OwnSupply","FleetBuffer",donor,stock,target);
+                    continue;
+                }
+                spare=Math.Min(spare,stock-target);
+            }
+            // Передача на стройку не должна тут же запустить обратный рейс ТО.
+            // PartView уже суммирует свободные детали на входе и в сервисном складе.
+            if (projectMaterial && b.Memory.Integration==8 && spare>0 &&
+                b.Lines.FirstOrDefault(x=>x.Service!=null &&
+                    (x.Input.Id==source.Id || x.Service.Inventory==source.Id.Value)) is {} site &&
+                site.Plant.Delegation?.Policy is {Paused:false,Planned:true,Own:true,Maintenance:true} policy &&
+                site.Service!.Parts.FirstOrDefault(p=>p.Item==item) is {} part &&
+                o.OwnLogistics.Any(t=>t.EnterpriseId==site.Plant.Id && t.InboundEnabled && (t.VehicleId==0 || policy.Fleet)))
+            {
+                if (part.Stock<=part.Due+1)
+                {
+                    options.Exclude("OwnSupply","MaintenanceBuffer",site,part.Stock,part.Due+1);
+                    continue;
+                }
+                spare=Math.Min(spare,part.Stock-part.Due-1);
+            }
             if (b.Memory.Enterprise!=null) spare=Provision.Dispatchable(b,source,item,spare);
             long q=Math.Min(load,spare);
             if (q<=0 || b.Memory.Avoid(Options.PathKey(source.Position),b.Tick)) continue;
@@ -139,7 +172,6 @@ internal static class Supply
         }
         // У своей добычи нет кассовой цены. Упущенный оборот отражает
         // одинаковый для всех альтернатив знаменатель времени владельца.
-        bool projectMaterial=why is "WorkshopMaterials" or "ExpansionMaterials" or "ShopMaterials";
         if (b.Memory.Enterprise==null ? inStock && (item=="box" || !urgent) :
             bestOwn<=deadline || projectMaterial && inStock || pending && inStock || b.Plan!=null && inStock) return;
         if(b.Stage>0 && b.Settings.TradeEnabled && !inStock && !pending &&

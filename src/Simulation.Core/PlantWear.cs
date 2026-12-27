@@ -14,6 +14,34 @@ public sealed partial class SimulationEngine
         })];
     }
 
+    // Владелец видит причину отказа уже выбранного цеха. Остатки дробного
+    // брака и состояние соседних владельцев в наблюдение не попадают.
+    private System.Collections.Immutable.ImmutableArray<WearRequirement> WearInputs(ServiceRecord row)
+    {
+        if (row.Kind!="plant" || SupplyProfile==null || SupplyRules.Waste((int)(row.Damage/1000))==0)
+            return default;
+        List<WearRequirement>? pending=null;
+        foreach (var e in UnitsFor(row.Id))
+        {
+            if (e.Reason!="NoInputs" || !e.Enabled || e.Batch!=null) continue;
+            if (MissingForWear(row,e.Recipe,_economy.Inventories[e.Input]) is {} part)
+                (pending??=[]).Add(new(e.Definition.Id,e.Recipe.Id,part));
+        }
+        return pending==null ? default : [..pending.OrderBy(x=>x.Workshop)];
+    }
+
+    internal static MaterialCost? MissingForWear(ServiceRecord row,RecipeDefinition recipe,Inventory input)
+    {
+        var ingredients=recipe.Ingredients;
+        if (ingredients.Any(x=>input.Free(x.ItemId)<x.Quantity) || Defects(row,recipe) is not {} losses) return null;
+        for (int i=0;i<losses.Length;i++)
+        {
+            long required=checked(ingredients[i].Quantity+losses[i].Quantity);
+            if (input.Free(losses[i].Item)<required) return new(losses[i].Item,required);
+        }
+        return null;
+    }
+
     private void ServicePlant(BuildingState b,ServiceRecord row,IndustrialRules rules,long denominator)
     {
         // Один квант за здание и 199 за каждую фактически работавшую линию.

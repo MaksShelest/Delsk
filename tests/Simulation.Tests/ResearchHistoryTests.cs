@@ -8,6 +8,48 @@ namespace Simulation.Tests;
 public class ResearchHistoryTests
 {
     [Fact]
+    public void SegmentedTablesAreExactBoundedAndRejectMixedOrDamagedHistory()
+    {
+        var session=H2StorageTests.Frozen();
+        var original=session.CaptureSession(structured:true);
+        var packed=CheckpointStore.PackHistory(session,original);
+        Assert.Empty(packed.World!.Events);
+        Assert.Empty(packed.Controllers!.ObservationArchive!.Nodes!);
+        string Json(SavedSession s)=>System.Text.Json.JsonSerializer.Serialize(s,SimulationJson.Options);
+        Assert.Equal(Json(original),Json(CheckpointStore.ExpandHistory(packed)));
+        Assert.Throws<CheckpointException>(()=>CheckpointStore.ExpandHistory(packed with { World=original.World }));
+        var blocks=packed.History!.Nodes;
+        var block=blocks[0];
+        blocks[0]=block with { Plain=int.MaxValue };
+        Assert.Throws<CheckpointException>(()=>CheckpointStore.ExpandHistory(packed));
+        blocks[0]=block with { Bytes=block.Bytes[..^1] };
+        Assert.Throws<CheckpointException>(()=>CheckpointStore.ExpandHistory(packed));
+        blocks[0]=block with { Rows=block.Rows+1 };
+        Assert.Throws<CheckpointException>(()=>CheckpointStore.ExpandHistory(packed));
+    }
+
+    [Fact]
+    public void StructuredProjectionFieldsRetainOriginalJsonIncludingOmissions()
+    {
+        var world=SustainableEconomyTests.World();
+        var session=new GameSession(new(world));
+        var pool=new ControllerObservationPool();
+        var expected=new StringBuilder();
+        var original=H2StorageTests.Frozen().EnumerateControllerTurns().First();
+        for(int i=0;i<4;i++)
+        {
+            session.Step();
+            var view=session.Engine.ObserveController(new(1),true);
+            var turn=original with { Observation=view,Actor=new(1) };
+            pool.Add(turn);
+            expected.AppendLine(System.Text.Json.JsonSerializer.Serialize(turn,SimulationJson.Options));
+        }
+        using var buffer=new MemoryStream();
+        pool.WriteLines(buffer);
+        Assert.Equal(Encoding.UTF8.GetBytes(expected.ToString()),buffer.ToArray());
+    }
+
+    [Fact]
     public void SameLengthAndSameArrayDoNotHideOldChanges()
     {
         var engine = Fixtures.Session().Engine;

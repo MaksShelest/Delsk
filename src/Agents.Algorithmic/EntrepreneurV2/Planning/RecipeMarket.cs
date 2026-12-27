@@ -226,7 +226,7 @@ internal static class RecipeMarket
                     plan?.Source??"Unavailable",b.Outlook(r.OutputItem).Volume(b.Tick),plan?.Units??0,
                     (plan?.Gross??0)/Math.Max(1,plan?.Units??0),production:plan?.Cash??0,tax:plan?.SaleTax??0,
                     duration:plan?.Duration??0,opportunity:plan?.Foregone??0,profit:plan?.Margin??0,
-                    confidence:b.Outlook(r.OutputItem).Confidence,capital:plan?.Cash??0);
+                    confidence:b.Outlook(r.OutputItem).Confidence,capital:plan?.Cash??0,recipe:r.Id);
             }
         }
         if (best is not {Margin:>0})

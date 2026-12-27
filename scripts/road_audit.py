@@ -13,6 +13,12 @@ def verify_roads(folder):
         assert not path.exists(),'Unexpected roads export'
         return
     movement=config['economy'].get('movement') or {}
+    shared=config['economy'].get('nonBlockingTraffic',False)
+    assert type(shared) is bool
+    if (folder/'resolved-settings.json').is_file():
+        model=json.loads((folder/'resolved-settings.json').read_text()).get('movementModel')
+        if model is not None:
+            assert model==('nonblocking' if shared else 'dynamic')
     i1=movement.get('version')==2
     i2=config['economy'].get('vehicleControl')
     if i2:assert i1 and i2==dict(version=1,exitHoldQuanta=5,laneOffset=200)
@@ -129,9 +135,10 @@ def verify_roads(folder):
         elif kind=='TrafficCellEntered':
             before,after=map(point,e['reasonCode'].split('>'))
             assert positions[identity]==before and sum(abs(a-b) for a,b in zip(before,after))==1
-            assert after not in equipment_stock.values(), "Crossed unsold extraction equipment"
+            if not shared:
+                assert after not in equipment_stock.values(), "Crossed unsold extraction equipment"
             assert not any(w['cell']==after for v,w in work.items() if v!=identity),'Vehicle crossed working paver'
-            if after in corridor:assert all(p!=after or share(identity,v,after) for v,p in positions.items() if v!=identity),'Overlapping physical vehicles'
+            if not shared and after in corridor:assert all(p!=after or share(identity,v,after) for v,p in positions.items() if v!=identity),'Overlapping physical vehicles'
             if i2 and lanes.get(identity):assert {1:(0,-1),2:(1,0),3:(0,1),4:(-1,0)}[lanes[identity]]==(after[0]-before[0],after[1]-before[1])
             positions[identity]=after
             a=len(built.get(before,[]));b=len(built.get(after,[]))
@@ -168,8 +175,12 @@ def verify_roads(folder):
                 facing=(vehicles[identity]['facingX'],vehicles[identity]['facingZ']);bearing={(0,-1):0,(1,0):4000,(0,1):8000,(-1,0):12000}[facing]
                 if s['bearing']==bearing and (s['laneX'],s['laneZ'])==(-facing[1]*200,facing[0]*200):key=bearing//4000+1
             assert lanes.get(identity,0)==key,'Lane witness does not match saved physical state'
+        if shared:
+            # Свободная клетка не требуется. Запрещены остаточные манёвры уступки.
+            assert not (t.get('resume') or t.get('yieldTo') or t.get('assistance'))
         if t['progress'] or fraction:
             assert i<len(p)-1
+            if shared:continue
             identity=t['vehicleId'];assert all(share(identity,other,p[i+1]) for other in reserved.get(p[i+1],[]))
             reserved.setdefault(p[i+1],[]).append(identity)
             assert all(at!=p[i+1] or share(identity,v,p[i+1]) for v,at in positions.items() if v!=identity)

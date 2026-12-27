@@ -27,7 +27,10 @@ internal sealed partial class ControllerObservationPool
     private readonly (byte[]? Json, int Node)[] _recentFields = new (byte[]?, int)[Properties.Length];
     // До 16 последних снимков. Сравнение включает частные работы и трафик.
     private readonly Dictionary<long,(RoadObservation Roads, int Node)> _roadRows = [];
-    private readonly Dictionary<long,(byte[] Json, int Node)> _developmentRows = [];
+    private readonly Dictionary<(int Field,long Owner),ObservationRecord> _records = [];
+    private ImmutableArray<ControllerBuildingType> _buildingTypes;
+    private ImmutableArray<ControllerEquipmentType> _equipmentTypes;
+    private int _buildingRoot, _equipmentRoot;
     private static bool SameRoads(RoadObservation a, RoadObservation b) =>
         a.Cells.AsSpan().SequenceEqual(b.Cells.AsSpan()) &&
         a.OwnWorks.AsSpan().SequenceEqual(b.OwnWorks.AsSpan()) &&
@@ -123,6 +126,11 @@ internal sealed partial class ControllerObservationPool
                 profile?.End("field-total-CapitalPriceHistory", mark);
                 continue;
             }
+            var observation=turn.Observation;
+            if (property.Name==nameof(observation.BuildingTypes) && !_buildingTypes.IsDefault &&
+                _buildingTypes==observation.BuildingTypes) { fields[i]=_buildingRoot; continue; }
+            if (property.Name==nameof(observation.EquipmentTypes) && !_equipmentTypes.IsDefault &&
+                _equipmentTypes==observation.EquipmentTypes) { fields[i]=_equipmentRoot; continue; }
             bool map = property.Name == nameof(ControllerObservation.Map);
             if (map && _lastMap is not null && ReferenceEquals(_lastMap, turn.Observation.Map))
             {
@@ -136,18 +144,27 @@ internal sealed partial class ControllerObservationPool
                 profile?.Count("roads-reused", 1);
                 continue;
             }
+            var value=property.GetValue(observation);
+            if (turn.Actor.Value is >=1 and <=16 &&
+                value is ElectionObservation or PersonalAccount or RoadObservation or ProductionContentObservation
+                         or ControllerEconomics or DevelopmentObservation or FleetObservation or RetailView)
+            {
+                var key=(i,turn.Actor.Value);
+                if (!_records.TryGetValue(key,out var record)) _records.Add(key,record=new(value.GetType()));
+                fields[i]=record.Add(_graph,value);
+                if (roads is not null) _roadRows[turn.Actor.Value]=(roads,fields[i]);
+                profile?.End("field-record-"+property.Name,mark);
+                continue;
+            }
             _scratch.ResetWrittenCount();
             using (var writer = new Utf8JsonWriter(_scratch, new JsonWriterOptions { Encoder = SimulationJson.Options.Encoder }))
-                JsonSerializer.Serialize(writer, property.GetValue(turn.Observation), property.PropertyType, SimulationJson.Options);
+                JsonSerializer.Serialize(writer, value, property.PropertyType, SimulationJson.Options);
             var json = _scratch.WrittenMemory;
             if (_scratch.Capacity > CachedFieldLimit) _scratch = new();
             profile?.End("field-write-" + property.Name, mark);
             profile?.Count("chars-" + property.Name, System.Text.Encoding.UTF8.GetCharCount(json.Span));
             var recent = _recentFields[i];
-            bool development = property.Name == nameof(ControllerObservation.Development);
             if (json.Span.SequenceEqual(recent.Json)) fields[i] = recent.Node;
-            else if (development && _developmentRows.TryGetValue(turn.Actor.Value, out var saved) && json.Span.SequenceEqual(saved.Json))
-                fields[i] = saved.Node;
             else
             {
                 mark = profile?.Start() ?? default;
@@ -156,11 +173,11 @@ internal sealed partial class ControllerObservationPool
                 // Граф и кэш не ссылаются на переиспользуемый буфер.
                 var copy = json.Length <= CachedFieldLimit ? json.ToArray() : null;
                 _recentFields[i] = (copy, fields[i]);
-                if (development && copy is not null && (_developmentRows.Count < 16 || _developmentRows.ContainsKey(turn.Actor.Value)))
-                    _developmentRows[turn.Actor.Value] = (copy, fields[i]);
             }
             if (roads is not null && json.Length <= CachedFieldLimit && (_roadRows.Count < 16 || _roadRows.ContainsKey(turn.Actor.Value)))
                 _roadRows[turn.Actor.Value] = (roads, fields[i]);
+            if (property.Name==nameof(observation.BuildingTypes)) { _buildingTypes=observation.BuildingTypes; _buildingRoot=fields[i]; }
+            if (property.Name==nameof(observation.EquipmentTypes)) { _equipmentTypes=observation.EquipmentTypes; _equipmentRoot=fields[i]; }
             if (map) { _lastMap = turn.Observation.Map; _mapRoot = fields[i]; }
         }
         var metadata=turn with{Observation=null!};_turns.Add(new(metadata,fields));_last[turn.Actor.Value]=metadata;return turn;

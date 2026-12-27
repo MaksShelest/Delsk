@@ -103,6 +103,8 @@ public static partial class CheckpointStore
         var profile = session.Measurements;
         var mark = profile?.Start() ?? default;
         var snapshot = session.CaptureSession(structured:true);
+        if (snapshot.Controllers?.ObservationArchive?.Version==2 && snapshot.World!.Tick>=1000)
+            snapshot=PackHistory(session,snapshot);
         profile?.End("save-encode",mark);
         mark = profile?.Start() ?? default;
         using var writer = new PageWriter(PreviousPages.GetOrCreateValue(session),profile);
