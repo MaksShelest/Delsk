@@ -17,6 +17,10 @@ def analyze(folder, out):
                 # Сопоставляем только начало серии. Состав входных данных мог измениться между повторами.
                 checks[r['firstTick'],r['actor']].append(r)
     goals=defaultdict(Counter)
+    delivered={(x['commandId'],x['actorId']['value']) for x in rows(d/'events.jsonl')
+               if x['type']=='TransferCompleted'}
+    previous={}
+    handoffs=defaultdict(Counter)
     first, last={},{}
     summary=defaultdict(Counter)
     cases=[]
@@ -32,6 +36,23 @@ def analyze(folder, out):
             choice=meta['decision']
             window=(a,(t-1)//10000)
             goals[window][choice['goal']+'/'+choice.get('reason','')]+=1
+            # Пара зеркальных передач одной партии по объёму. Происхождение
+            # взаимозаменяемых единиц неизвестно. В зачёт идут только две квитанции.
+            for cmd,x in zip(meta['commandIds'],choice['actions']):
+                if x['kind']!='Transfer' or (cmd,a) not in delivered:
+                    continue
+                route=x['source']['value'],x['destination']['value']
+                key=window+(choice['reason'],x['itemId'])
+                c=handoffs[key]
+                c['transfers']+=1
+                c['last']=t
+                c.setdefault('first',t)
+                prior=previous.get(a)
+                if prior and prior[:3]==(route[::-1],x['quantity'],key):
+                    c['reversed']+=1
+                    if t-prior[3]<=5:
+                        c['immediate']+=1
+                previous[a]=route,x['quantity'],key,t
             first.setdefault(window,t)
             last[window]=t
             if (t,a) not in checks:
@@ -72,6 +93,11 @@ def analyze(folder, out):
         for r in missing:
             f=r['data']
             summary[f['action'],f['reason']]['unobserved']+=1
+    for (a,w,why,item),c in sorted(handoffs.items()):
+        if why!='FleetService' and c['immediate']<5:
+            continue
+        out['transfers'].append(dict(world=folder.name,actor=a,start=w*10000,reason=why,item=item,
+            transfers=c['transfers'],reversed=c['reversed'],immediate=c['immediate'],first=c['first'],last=c['last']))
     for k,g in sorted(goals.items()):
         a,w=k
         out['turns'].append(dict(world=folder.name,actor=a,start=w*10000,first=first[k],last=last[k],turns=g.total(),

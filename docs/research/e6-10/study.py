@@ -255,6 +255,17 @@ def case(folder):
         period=[r for r in windows if b<r['endTick']<=b+STEP]
         assert period[0]['startTick']==b and period[-1]['endTick']==b+STEP
         rows_by_owner=[x for r in period for x in r['actors'].values()]
+        for a in sorted(actors.values()):
+            section=[r['actors'][str(a)] for r in period if str(a) in r['actors']]
+            def ticks(key):
+                return sum(z[key] for z in section)
+            def frequent(key):
+                values=sum((Counter(z[key]) for z in section),Counter())
+                return ' / '.join(f'{k}={v}' for k,v in values.most_common(4))
+            add('supply',start=b,end=b+STEP,actor=a,lines=ticks('lineTicks'),work=ticks('advancedTicks'),
+                trips=ticks('trips'),idleOwner=ticks('ownerIdleTicks'),moving=ticks('ownerTravelTicks'),
+                holes=ticks('starvedTicks'),atMachine=ticks('starvedWithStock'),withoutHauler=ticks('starvedNoTruck'),
+                missing=frequent('missingItems'),causes=frequent('idleCauses'),elsewhere=frequent('elsewhere'))
         line=sum(x['lineTicks'] for x in rows_by_owner)
         advanced=sum(x['advancedTicks'] for x in rows_by_owner)
         idle=sum((Counter(x['idleReasons']) for x in rows_by_owner),Counter())
