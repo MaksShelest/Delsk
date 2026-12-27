@@ -35,6 +35,12 @@ public sealed partial class CityDevelopmentTests
         Import(s,Line(s).InputId,"flour",21);
         s.AdvanceTo(800);
         Assert.True(s.Engine.ResearchMigration!.Rate<0);
+        var prolonged=Resume(s);
+        prolonged.AdvanceTo(3700);
+        var stressed=prolonged.Engine.Community()!;
+        Assert.True(stressed.Residents<d.Population);
+        Assert.Equal(d.Population-stressed.Residents,stressed.Migration!.Departures);
+        Assert.Equal(0,stressed.Error);
         Do(s,new(ActionKind.SetProductionEnabled,Enterprise:Line(s).Id,Enabled:true));
         s.AdvanceTo(900);
         Assert.True(s.Engine.ResearchMigration!.Rate>0,s.Engine.ResearchMigration!.ToString());
