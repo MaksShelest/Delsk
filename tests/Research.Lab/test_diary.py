@@ -7,7 +7,7 @@ import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
 from research_diary import coins, describe, matches, page
-from research_diary_export import Evidence, gaps
+from research_diary_export import Evidence, gaps, investments
 from research_lab import runner_protocol
 
 
@@ -74,6 +74,31 @@ class DiaryTests(unittest.TestCase):
         selected=page(self,dict(self.q,target='3'))
         self.assertEqual([r['id'] for r in selected['records']],[3])
         self.assertEqual(page(self,self.q)['records'][0]['id'],84)
+
+    def test_investment_distinguishes_idle_plant_and_absent_observation(self):
+        e=Evidence()
+        e.invest.extend([(4,208,'Construction',20000),(4,1600,'BuildingUpgrade',9000),
+                         (4,2600,'BuildingUpgrade',18750),(4,250,'VehiclePurchase',3500)])
+        for tick,cost,cmd,opened in [(208,20000,'a',268),(1600,9000,'b',1720),
+                                     (2600,18750,'c',2780),(250,3500,'d',250)]:
+            e.purchases[4,tick,cost].append((cmd,'Started',1284))
+            e.completions[4,cmd]=(opened,'Completed',1284)
+        def window(start,end,line,advanced):
+            return dict(startTick=end-1000,endTick=end,production={'1284':dict(
+                actor=4,enterprise=1284,start=start,ticks=end-start,lineTicks=line,advanced=advanced)},
+                actors={'4':dict(lineTicks=2000,advancedTicks=1700)})
+        windows=[window(268,1000,732,0),window(1000,2000,1000,900),window(2000,3000,2000,500)]
+        built,upgrade,late,car=investments(e,windows,{}, {},3000)
+        self.assertEqual((269,1000,732,0),(built['utilizationFromTick'],built['utilizationThroughTick'],
+                                        built['lineTicks'],built['utilization']))
+        self.assertEqual((2001,3000,0.25),(upgrade['utilizationFromTick'],upgrade['utilizationThroughTick'],
+                                           upgrade['utilization']))
+        self.assertEqual(upgrade['afterTicks'],1000)
+        for r in (late,car):
+            self.assertIsNone(r['utilization'])
+            self.assertIsNone(r['utilizationFromTick'])
+        windows[0]['production']['1284']['actor']=8
+        self.assertIsNone(next(investments(e,windows[:1],{},{},1000))['utilization'])
 
     def test_cash_transfer_not_twice_and_no_capital_in_operating(self):
         e=Evidence()

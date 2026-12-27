@@ -177,7 +177,8 @@ def report(s, z, table, diagnostic, config):
     table('inactivity-episodes',sorted(episodes,key=lambda r:r['firstTick']),
           'actor kind firstTick lastTick ticks reason plant workshop recipe'.split())
     table('investment-observation',investments(evidence,windows,decisions,work,end),
-          'actor paidTick reason capitalMinor action entity command decisionId decisionTick commissionedTick beforeTicks beforeMinor afterTicks afterMinor utilization observedThrough'.split())
+          'actor paidTick reason capitalMinor action entity command decisionId decisionTick commissionedTick beforeTicks beforeMinor afterTicks afterMinor utilization observedThrough '
+          'utilizationFromTick utilizationThroughTick lineTicks advancedTicks'.split())
     table('price-observation',prices(evidence,quotes),
           'actor item firstTick lastTick evaluations assessmentId offerMinor nextSaleTick waitTicks units receivedMinor realizedUnitMinor differenceMinor'.split())
     lines+=['## Проверка ожиданий', '',
@@ -185,7 +186,9 @@ def report(s, z, table, diagnostic, config):
             'Сравниваются цены. Один чек может быть контекстом нескольких оценок. Суммировать такие строки нельзя.',
             'В investment-observation платёж сопоставлен по владельцу, тику и сумме с единственным событием актива. '
             'Ввод и решение сопоставляются по команде. Сравнение потока владельца охватывает до 1000 тиков до оплаты '
-            'и до 1000 тиков после ввода. Загрузка рассчитана по полным окнам владельца в этом интервале. '
+            'и до 1000 тиков после ввода. Загрузка предприятия приведена отдельно за первый доступный период '
+            'без тиков до ввода. Границы utilizationFromTick и utilizationThroughTick включены. '
+            'Доля равна advancedTicks / lineTicks. Ноль означает фактический простой, пустое поле — нет замера. '
             'Без подтверждённого ввода оценки после инвестиции нет. Причинность и чистая окупаемость не установлены.']
     z.writestr('decision-journal.md','\n'.join(lines)+'\n')
 
@@ -201,16 +204,27 @@ def investments(evidence,windows,decisions,work,end):
         start=max(0,t-1001)
         finish=min(end,commissioned+999) if commissioned is not None else None
         flow=evidence.operating[a]
-        periods=[w['actors'][str(a)] for w in windows if commissioned is not None and
-                 w['startTick']>=commissioned-1 and w['endTick']<=finish and str(a) in w['actors']]
-        total=sum(w['lineTicks'] for w in periods)
+        # ProductionFlow.start — граница перед первым учтённым тиком. При
+        # модернизации исключаем смешанное окно со старой производительностью.
+        plant=None
+        if commissioned is not None and deployed and code in ('Construction','BuildingUpgrade','WorkshopModernization','WorkshopOutfit'):
+            for w in windows:
+                p=w.get('production',{}).get(str(deployed))
+                if (p and p['actor']==a and p['enterprise']==deployed and commissioned<=p['start']<commissioned+1000
+                        and p['lineTicks']>0 and p['start']+p['ticks']<=end):
+                    plant=p
+                    break
         yield dict(actor=a,paidTick=t,reason=code,capitalMinor=amount,action=action,entity=deployed or entity,command=command,
                    decisionId=decision,decisionTick=decisions.get((a,decision)),
                    commissionedTick=commissioned,beforeTicks=max(0,t-start-1),
                    beforeMinor=sum(flow[i] for i in range(start+1,t)),observedThrough=end,
                    afterTicks=finish-commissioned+1 if finish is not None else None,
                    afterMinor=sum(flow[i] for i in range(commissioned,finish+1)) if finish is not None else None,
-                   utilization=sum(w['advancedTicks'] for w in periods)/total if total else None)
+                   utilization=plant['advanced']/plant['lineTicks'] if plant else None,
+                   utilizationFromTick=plant['start']+1 if plant else None,
+                   utilizationThroughTick=plant['start']+plant['ticks'] if plant else None,
+                   lineTicks=plant['lineTicks'] if plant else None,
+                   advancedTicks=plant['advanced'] if plant else None)
 
 
 def prices(evidence, quotes):

@@ -76,6 +76,10 @@ def exercise(root, browser, plan_file):
             summary=list(csv.DictReader(io.StringIO(archive.read('decision-summary.csv').decode('utf-8-sig'))))
             investments=list(csv.DictReader(io.StringIO(archive.read('investment-observation.csv').decode('utf-8-sig'))))
             assert any(r['commissionedTick'] and r['decisionTick'] and int(r['commissionedTick'])>int(r['paidTick']) for r in investments)
+            measured=[r for r in investments if r['utilization']]
+            assert measured and all(int(r['utilizationFromTick'])>int(r['commissionedTick']) and
+                                    int(r['utilizationThroughTick'])<=1200 and
+                                    float(r['utilization'])==int(r['advancedTicks'])/int(r['lineTicks']) for r in measured)
             assert sum(int(x['records']) for x in summary)==len(rows)
             assert any(r['repeats']>1 and r['data']['status']=='declined' for r in rows)
             assert any(r['data']['status']=='failed' for r in rows)
