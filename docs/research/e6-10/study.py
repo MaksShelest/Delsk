@@ -292,6 +292,12 @@ def case(folder):
         known=len(alerts) if view or maximum<1000 else None
         lower=sum(m['kind']=='Vehicle' and m['waitTicks']-(end-b-STEP)>=1000
                   for m in diag['movement']['objects'])
+        # Если все машины с таким максимумом за всю историю уже входили
+        # в свои непрерывные финальные эпизоды, обе границы совпадают.
+        if known is None:
+            upper=sum(m['kind']=='Vehicle' and m['maxWait']>=1000 for m in diag['movement']['objects'])
+            if lower==upper:
+                known=lower
         if known is not None:
             assert lower<=known
         add('intervals',start=b,end=b+STEP,paid=money(internal+exports),resident=money(c['resident']),
