@@ -39,10 +39,11 @@ internal sealed partial class PortfolioMemory
         Fleet.RemoveAll(x=>x.Tick<o.Tick-2000);
         foreach(var m in o.Equipment)
         {
-            if(m.Deployed!=true || m.ResourceItem==null) continue;
+            if(m.Deployed!=true)continue;
+            var item=m.ResourceItem??o.EquipmentTypes.First(t=>t.Id==m.TypeId).ItemId;
             var store=o.Inventories.First(x=>x.Id==m.StorageId);
             BusinessMemory.Keep(Mines,new(o.Tick,m.Id.Value,m.CompletedCycles,m.Position,
-                Free(store,m.ResourceItem),store.Capacity/o.Map.Items.First(i=>i.Id==m.ResourceItem).UnitVolume),256);
+                Free(store,item),store.Capacity/o.Map.Items.First(i=>i.Id==item).UnitVolume),256);
         }
         foreach(var r in o.Retail.Routes)
             BusinessMemory.Keep(Fleet,new(o.Tick,r.Vehicle,r.Id,r.Cycles,r.DeliveredVolume),256);
@@ -98,15 +99,17 @@ internal sealed partial class PortfolioMemory
 
     internal void ReviewSupply(Business b)
     {
-        if(b.Tick<SupplyAt || b.O.Retail==null)return;
-        SupplyAt=b.Tick+120;
+        if(b.O.Retail==null)return;
+        bool reporting=b.Tick>=SupplyAt;
+        if(reporting) SupplyAt=b.Tick+120;
         Limits.Clear();
         foreach(var l in b.Lines.DistinctBy(x=>x.Id))
         foreach(var i in l.Recipe.Ingredients)
         {
             var c=Constraint(b,l,i.ItemId,i.Quantity);
             BusinessMemory.Keep(Limits,c,128);
-            Report?.Invoke(new(b.Tick,b.Actor,"Bottleneck","measured",c.Reason,l.Id,i.ItemId,c,true));
+            if(c.Reason=="ExtractionRate" && Stage is "E" or "F") Extraction.Consider(b,l,c,i.Quantity);
+            if(reporting) Report?.Invoke(new(b.Tick,b.Actor,"Bottleneck","measured",c.Reason,l.Id,i.ItemId,c,true));
         }
     }
 }

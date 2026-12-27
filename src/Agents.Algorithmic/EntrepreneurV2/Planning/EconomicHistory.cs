@@ -5,6 +5,8 @@ namespace Agents.Algorithmic;
 // Платёж принадлежит владельцу. Проекты хранят границы общего наблюдения, без деления выручки по активам.
 internal sealed class ProjectEvidence
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long[]? PriorVehicles { get; init; }
     public long Submitted { get; set; } = -1;
     public long Accepted { get; set; } = -1;
     public long Received { get; set; } = -1;
@@ -27,6 +29,7 @@ internal sealed class ProjectEvidence
 
     internal static ProjectEvidence Start(Business b,Line l,ControllerBuilding? shop) => new()
     {
+        PriorVehicles=b.Portfolio!=null && b.O.Fleet is {} f ? f.Vehicles.Select(v=>v.Vehicle.Id).ToArray():null,
         BeforeTicks=b.Memory.Economy!.Exposure(b.Tick), BeforeUnits=l.Paid,
         Shop=shop?.Id.Value??0, OldShelfRevenue=shop==null ? 0 : Revenue(b.O,shop.Id.Value,l.Product)
     };
@@ -55,7 +58,7 @@ internal sealed class ProjectEvidence
         if (p.Status=="Ordered")
         {
             if (o.Fleet is not {} f) return p;
-            var acquired=f.Vehicles.FirstOrDefault(v=>v.Model.Id==p.Model);
+            var acquired=f.Vehicles.FirstOrDefault(v=>v.Model.Id==p.Model && PriorVehicles?.Contains(v.Vehicle.Id)!=true);
             if (acquired==null)
             {
                 if (!f.OwnRequests.IsEmpty || !f.CatalogWaits.IsDefaultOrEmpty) return p;

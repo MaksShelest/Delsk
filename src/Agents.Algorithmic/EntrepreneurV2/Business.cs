@@ -56,6 +56,11 @@ internal sealed class Business
             trips=[];
             Legs=[];
         }
+        // Core опускает основной ресурс класса в компактном снимке.
+        // Восстанавливаем его только в частном представлении V13.
+        if(memory.Portfolio!=null && o.Equipment.Any(m=>m.Deployed==true && m.ResourceItem==null))
+            o=o with {Equipment=[..o.Equipment.Select(m=>m.Deployed==true && m.ResourceItem==null ?
+                m with {ResourceItem=o.EquipmentTypes.First(t=>t.Id==m.TypeId).ItemId}:m)]};
         O = o;
         Settings = settings;
         Memory = memory;
