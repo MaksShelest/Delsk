@@ -60,10 +60,19 @@ public sealed partial class SimulationEngine
             _service.Add((true,id),m=new(id,_equipment.ContainsKey(id)?"machine":"vehicle",0));
         return m;
     }
-    private ServiceRecord[] SaveService()=>[.._service.Values.OrderBy(x=>x.Kind,StringComparer.Ordinal).ThenBy(x=>x.Id).Select(x=>x.Copy())];
+    // Одинаковая очерёдность списания из общего запаса нужна и в живом мире,
+    // и после загрузки. Состав меняется только при добавлении и восстановлении.
+    private ServiceRecord[] _orderedService=[];
+    private ServiceRecord[] ServiceOrder()
+    {
+        if (_orderedService.Length!=_service.Count)
+            _orderedService=[.._service.Values.OrderBy(x=>x.Kind,StringComparer.Ordinal).ThenBy(x=>x.Id)];
+        return _orderedService;
+    }
+    private ServiceRecord[] SaveService()=>[..ServiceOrder().Select(x=>x.Copy())];
     private void RestoreService(ServiceRecord[] saved)
     {
-        _service.Clear();_bays.Clear();
+        _service.Clear();_bays.Clear();_orderedService=[];
         foreach(var state in saved)
         {
             var r=state.Copy();
@@ -168,7 +177,7 @@ public sealed partial class SimulationEngine
         if(Tick==0)return;
         foreach(var id in _vehicles.Keys)MobileService(id);
         foreach(var id in _equipment.Keys)MobileService(id);
-        foreach(var r in _service.Values)
+        foreach(var r in ServiceOrder())
         {
             if(r.Kind=="shop")continue;
             int use=r.Kind switch {"plant"=>p.PlantUse,"vehicle"=>p.VehicleUse,_=>p.MineUse};

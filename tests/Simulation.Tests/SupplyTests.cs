@@ -542,6 +542,32 @@ public sealed class SupplyTransportTests
 public sealed class PlantWearTests
 {
     [Fact]
+    public void SimultaneousServiceKeepsEventOrderAfterReorderingTheCheckpoint()
+    {
+        var s=new GameSession(new(Start("food",4)));
+        foreach(long owner in new long[]{1,2}) Import(s,Line(s,owner).InputId,"flour",800,owner);
+        foreach(long owner in new long[]{1,2})
+            s.Send(new(owner),new(ActionKind.SetProductionEnabled,Enterprise:Line(s,owner).Id,Enabled:true));
+        s.Step();
+        var saved=s.Engine.CaptureWorld();
+        var industry=saved.Industry!;
+        var a=SimulationEngine.RestoreCheckpoint(saved);
+        var b=SimulationEngine.RestoreCheckpoint(saved with {
+            Industry=industry with {Equipment=[..industry.Equipment.Reverse()]}});
+        var first=a.HistoryCounts.Events;
+        for (int i=0;i<500;i++)
+        {
+            a.Step();
+            b.Step();
+        }
+        var events=a.EventsSince(first);
+        Assert.Contains(events.Where(e=>e.Type=="MaintenanceLow").GroupBy(e=>e.Tick),g=>g.Count()>1);
+        Assert.Equal(events.Select(x=>(x.Tick,x.Sequence,x.Type,x.EntityId)),
+            b.EventsSince(first).Select(x=>(x.Tick,x.Sequence,x.Type,x.EntityId)));
+        Assert.Equal(a.ComputeStateHash(),b.ComputeStateHash());
+    }
+
+    [Fact]
     public void FullArrearsAndMaterialRepairUseRealWorkTime()
     {
         var s=new GameSession(new(Start("food",4)));

@@ -93,7 +93,7 @@ def exercise(root, browser, plan_file):
                             '--load',recovery.resolve(),'--ticks','1200','--interval','0',
                             '--decision-journal','strategic'],cwd=ROOT,check=True)
             after=output/'run'
-            for name in ('decision-journal.jsonl','ledger.jsonl','commands.jsonl','events.jsonl'):
+            for name in ('decision-journal.jsonl','ledger.jsonl','commands.jsonl','events.jsonl','economy-diagnostics.json'):
                 assert (after/name).read_bytes()==(completed/name).read_bytes(),name
             for name,fields in [
                 ('summary.json',('stateHash','controllerStateHash','tick')),

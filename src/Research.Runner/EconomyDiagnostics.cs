@@ -58,7 +58,8 @@ internal sealed class EconomyDiagnostics : IDisposable
     private sealed record RecoverySnapshot(int Version, long StartingTick, long Tick, string StateHash, long ObservedTicks,
         long PreviousOutput, UnitSnapshot[] Units, PhaseSnapshot[] Phases,
         MovementReport? Movement = null, long MotionStart = 0, Dictionary<long, VehicleActivity>? Vehicles = null,
-        Dictionary<long, long>? CartTicks = null, IndustrialHistory? Industrial = null, TransportMeasurements? Freight = null, long? LegacyThrough = null);
+        Dictionary<long, long>? CartTicks = null, IndustrialHistory? Industrial = null, TransportMeasurements? Freight = null, long? LegacyThrough = null,
+        MarketMeasurements.Snapshot? Market = null);
 
     private readonly TransportMeasurements _freight = new();
 
@@ -87,6 +88,7 @@ internal sealed class EconomyDiagnostics : IDisposable
         _motionStart = _startingTick = session.Engine.Tick;
         var initial = session.Engine.Inspect();
         IndustrialHistory? savedHistory = null;
+        MarketMeasurements.Snapshot? savedMarket = null;
         Observe(initial, count: false);
         // Обе страницы восстановления принадлежат одному слоту. При явной загрузке
         // резервной копии история экономики имеет имя основного слота и прежний тик.
@@ -97,7 +99,9 @@ internal sealed class EconomyDiagnostics : IDisposable
         {
             var snapshot = JsonSerializer.Deserialize<RecoverySnapshot>(
                 File.ReadAllText(RecoveryPath(checkpoint, session.Engine.Tick)), SimulationJson.Options);
-            if (snapshot is null || snapshot.Version is not (1 or 2) || snapshot.Tick != session.Engine.Tick ||
+            if (snapshot is null || snapshot.Version is not (1 or 2 or 3) ||
+                snapshot.Version==3 && (snapshot.Market is not null)!=session.Engine.EconomyRules.FreeTrade ||
+                snapshot.Tick != session.Engine.Tick ||
                 snapshot.StateHash != session.Engine.ComputeStateHash() || snapshot.StartingTick + snapshot.ObservedTicks != snapshot.Tick)
                 throw new InvalidDataException("RecoveryEconomyDiagnosticsMismatch");
             // В версии 1 отсутствовали счётчики автопланов и общественных рабочих мест.
@@ -105,6 +109,7 @@ internal sealed class EconomyDiagnostics : IDisposable
             _legacyThrough = snapshot.Version==1 && snapshot.Industrial?.Windows.LastOrDefault()?.PublicStaffTicks==null
                 && session.Engine.EconomyRules.Industry!=null ? snapshot.Tick : snapshot.LegacyThrough;
             savedHistory = snapshot.Industrial;
+            if (snapshot.Version==3) savedMarket=snapshot.Market;
             _startingTick = snapshot.StartingTick;
             _observedTicks = snapshot.ObservedTicks;
             _previousOutput = snapshot.PreviousOutput;
@@ -134,7 +139,7 @@ internal sealed class EconomyDiagnostics : IDisposable
             }
         }
         _industrial = new(session.Engine, initial, savedHistory, _movement);
-        if (session.Engine.EconomyRules.FreeTrade) _market = new(session);
+        if (session.Engine.EconomyRules.FreeTrade) _market = new(session,savedMarket);
         _session.StateSampled += OnState;
     }
 
@@ -144,12 +149,12 @@ internal sealed class EconomyDiagnostics : IDisposable
     public void CaptureRecovery(string checkpoint)
     {
         var engine = _session.Engine;
-        var snapshot = new RecoverySnapshot(2, _startingTick, engine.Tick, engine.ComputeStateHash(), _observedTicks, _previousOutput,
+        var snapshot = new RecoverySnapshot(3, _startingTick, engine.Tick, engine.ComputeStateHash(), _observedTicks, _previousOutput,
             _histories.Select(row => new UnitSnapshot(row.Key, row.Value.First, row.Value.Last, row.Value.Previous,
                 row.Value.AdvancedTicks, row.Value.TicksByReason, row.Value.Idle, row.Value.PersonalTicks)).ToArray(),
             _phases.Select(row => new PhaseSnapshot(row.Key, row.Value.Ticks, row.Value.WorkshopTicks, row.Value.AdvancedWorkshopTicks,
                 row.Value.EmployedTicks, row.Value.OutputUnits, row.Value.TicksByReason)).ToArray(),
-            _movement.Capture(), _motionStart, _vehicles, _cartTicks, _industrial.History, _freight, _legacyThrough);
+            _movement.Capture(), _motionStart, _vehicles, _cartTicks, _industrial.History, _freight, _legacyThrough, _market?.Capture());
         string path = RecoveryPath(checkpoint, engine.Tick);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(snapshot, SimulationJson.Options));
@@ -285,7 +290,7 @@ internal sealed class EconomyDiagnostics : IDisposable
             Industrial = _industrial.History, Market = _market?.Report(),
             Experiment = CityExperiment.Report(engine,state,_industrial.History,_startingTick == 0 && _legacyThrough is null),
             Transport = _freight.Windows.Values, OwnerHaul = Owners,
-            RouteCycles = _freight.Cycles, OpenCycles = _freight.Open.Values,
+            RouteCycles = _freight.Cycles, OpenCycles = _freight.Open.Values.OrderBy(c=>c.Route),
             Availability = _freight.City.Inputs,
             Community = engine.EconomyRules.Industry==null ? null : _freight.City.Samples,
             ConsumerSignals = engine.EconomyRules.Industry?.City?.Consumer is null ? null :
