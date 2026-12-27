@@ -14,7 +14,7 @@ data=root/name
 dest=root/'tables'
 dest.mkdir(exist_ok=True)
 cmd=[sys.executable,OLD/'run.py',data,'H','--ticks','40010','--interval','10000']
-fork=name in ('ordinary','electronics','machinery','automation','fleet','plant','shop')
+fork=name in ('ordinary','electronics','machinery','automation','fleet','plant','extension','shop')
 if fork:
     import os
     resume=Path('resume/recovery.json')

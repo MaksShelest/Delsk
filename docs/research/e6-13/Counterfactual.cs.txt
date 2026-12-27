@@ -58,7 +58,7 @@ internal sealed partial class Options
                      new(ActionKind.SetSupplyPolicy,Enterprise:l.Plant.Id,Mandate:policy)]);
             }
         }
-        else if(Arm is "plant" or "shop") Level(l,Arm=="shop");
+        else if(Arm is "plant" or "shop" or "extension") Level(l,Arm=="shop");
         if(choices.Count>start) ranked=[choices.Skip(start).OrderByDescending(x=>x.Score).First()];
     }
 
@@ -72,18 +72,25 @@ internal sealed partial class Options
         bool outfit=!shop && b.Actor==10;
         var next=type.Levels.FirstOrDefault(x=>x.Level==building.Level+1);
         if(outfit ? type.WorkshopOutfit==null : next==null) return;
+        if(Arm=="extension" && !outfit && l.Plant.Workshops.Any(w=>w.Enabled || w.BatchId!=0))
+        {
+            if(!b.Preparing(l))
+                Add(l,"StudyPrepare","FinishBatch",l.Product,1,0,b.Cash,0,1,0,
+                    [new(ActionKind.PrepareEnterpriseExpansion,Building:building.Id)]);
+            return;
+        }
         var stage=shop ? b.Store(new(b.O.Retail!.Service.First(x=>x.Id==building.Id.Value && x.Kind=="shop").Inventory)) : l.Input;
         foreach(var m in outfit?type.WorkshopOutfit!.Materials:next!.Materials)
         {
             long have=Business.Free(stage,m.ItemId)+(shop ? Business.Free(b.Store(building.InputId),m.ItemId) : 0);
             if(have>=m.Quantity) continue;
             Supply.Source(b,this,l,stage,m.ItemId,m.Quantity-have,shop?"ShopMaterials":outfit?"WorkshopMaterials":"ExpansionMaterials",
-                b.Cash,false,have);
+                b.Cash,Arm=="extension",have);
             return;
         }
         long price=outfit?type.WorkshopOutfit!.PriceMinor:next!.PriceMinor;
         var action=outfit?new GameAction(ActionKind.OutfitWorkshop,Enterprise:l.Plant.Id):
-            new GameAction(ActionKind.UpgradeBuilding,Building:building.Id);
+            new GameAction(ActionKind.UpgradeBuilding,Building:building.Id,Quantity:Arm=="extension"?next!.Level:0);
         Add(l,"StudyLevel","AssignedGoal",building.TypeId,1,0,b.Cash,price,1,0,
             shop?[action]:Execution.At(b.O.Participant.Position,building.Position,action));
     }
