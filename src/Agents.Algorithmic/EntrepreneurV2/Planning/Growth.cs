@@ -373,14 +373,19 @@ internal sealed class GrowthMemory
                 price,b.Travel(here,l.Input.Position)+1,0,At(here,l.Input.Position,action));
             return;
         }
-        if(l.Recipe.Id==r.Id) return;
+        // Смена рецепта уже исполнена, но первая партия могла не стартовать.
+        // Учитываем только подтверждённый Core недокомплект этого цеха.
+        var wear=l.Recipe.Id==r.Id && l.Service is {WearInputs.IsDefaultOrEmpty:false} state
+            ? state.WearInputs.FirstOrDefault(x=>x.Workshop==l.Workshop.Id && x.Recipe==r.Id)?.Required : null;
+        if(l.Recipe.Id==r.Id && wear==null) return;
         if(b.Preparing(l) || b.Room(l.Output,r.OutputItem)<r.OutputQuantity) return;
         if(l.InProcess) return;
-        var missing=r.Ingredients.FirstOrDefault(x=>Free(l.Input,x.ItemId)<x.Quantity);
+        var missing=wear ?? r.Ingredients.FirstOrDefault(x=>Free(l.Input,x.ItemId)<x.Quantity);
         if(missing!=null)
         {
             long have=Free(l.Input,missing.ItemId);
             long count=missing.Quantity-have;
+            if(count<=0)return;
             long owned=b.O.Inventories.Sum(i=>Free(i,missing.ItemId));
             var market=b.O.Retail!;
             long ask=Import(b,missing.ItemId);
@@ -393,7 +398,7 @@ internal sealed class GrowthMemory
                     [new(ActionKind.PublishNeed,ItemId:missing.ItemId,Quantity:owned+count,MaximumPriceMinor:ask,
                         WageMinor:b.Reserve,NeedUntilTick:b.Tick+b.Living.ReviewTicks*2)]);
             }
-            Supply.Source(b,options,l,l.Input,missing.ItemId,count,"TrialMaterial",value+count*ask,true,have);
+            Supply.Source(b,options,l,l.Input,missing.ItemId,count,wear==null?"TrialMaterial":"WearMaterial",value+count*ask,true,have);
             return;
         }
         List<GameAction> steps=[];

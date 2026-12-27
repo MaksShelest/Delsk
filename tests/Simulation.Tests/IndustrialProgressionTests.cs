@@ -134,6 +134,59 @@ public sealed class IndustrialProgressionTests
         Assert.Equal(0,pending.Volume(policy.DurablePeriod));
     }
 
+    [Theory]
+    [InlineData(0,8,90,0)]
+    [InlineData(6701000,7,90,0)]
+    [InlineData(6701000,8,19,0)]
+    [InlineData(6701000,8,20,9)]
+    [InlineData(6701000,9,20,0)]
+    [InlineData(9200000,8,0,12)]
+    public void WornPlantReportsOnlyActualShortfallWithoutConsumingCarry(long damage,long stock,int carry,long required)
+    {
+        var row=new ServiceRecord(1,"plant",2) {Damage=damage,Scrap=new() {["stone"]=carry}};
+        var input=new Inventory(3,1,default,100);
+        input.Stock["stone"]=stock;
+        var recipe=new RecipeDefinition("test",Inputs:[new("stone",8)]);
+        var part=SimulationEngine.MissingForWear(row,recipe,input);
+        Assert.Equal(required,part?.Quantity??0);
+        Assert.Equal(stock,input.Free("stone"));
+        Assert.Equal(carry,row.Scrap["stone"]);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ActiveTrialReplenishesOnlyItsOwnConfirmedWearInput(bool sameWorkshop)
+    {
+        var s=new GameSession(new(Start(level:1,economy:Profile())));
+        var settings=new ControllerSettings(1,"grain",Difficulty:NpcDifficulty.Medium);
+        var agent=new EntrepreneurController(settings,"V12");
+        var observed=s.Engine.ObserveController(agent.Actor,true);
+        var line=Assert.Single(new Business(observed,settings,agent.Memory).Lines);
+        var part=Assert.Single(line.Recipe.Ingredients);
+        var shortage=new WearRequirement(line.Workshop.Id+(sameWorkshop?0:1),line.Recipe.Id,
+            new(part.ItemId,part.Quantity+1));
+        var view=observed with { Inventories=[..observed.Inventories.Select(x=>
+            x.Id==observed.Participant.InventoryId ? x with {Stock=[new(part.ItemId,1,0)]} :
+            x.Id==line.Input.Id ? x with {Stock=[new(part.ItemId,part.Quantity,0)]} : x)] };
+        var b=new Business(view,settings,agent.Memory);
+        var current=Assert.Single(b.Lines);
+        b.Lines[0]=current with {Service=current.Service! with {WearInputs=[shortage]},
+            Workshop=current.Workshop with {Enabled=true,ReasonCode="NoInputs"},Blocker="NoInputs"};
+        var plan=b.Industry!;
+        plan.Focus=new(b.Tick,line.Id,"food","Product",line.Recipe.Id,line.Product,
+            1,1,0,0,0,0,1,1,0,1,1000,0,1,0);
+        var options=new Options(b,null);
+        plan.Execute(b,options);
+        if (!sameWorkshop) { Assert.Empty(options.Candidates);return; }
+        var restock=Assert.Single(options.Candidates);
+        Assert.Equal("WearMaterial",restock.Details.Constraint);
+        var move=restock.Steps.Last();
+        Assert.Equal(ActionKind.Transfer,move.Kind);
+        Assert.Equal(1,move.Quantity);
+        Assert.Equal(line.Input.Id,move.Destination);
+    }
+
     [Fact]
     public void SurplusReviewIsOptionalAndSurvivesControllerRestore()
     {
