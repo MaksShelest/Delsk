@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "id": "e6-12-a",
+  "researchMode": "fast",
+  "title": "E6.12 · A · 11 V13 · seed 42 · 10000 тиков",
+  "scenario": "scenarios/vnext/long-tract-v3.json",
+  "economy": "real-economy-v1-17",
+  "ordinaryNpcCount": 10,
+  "ticks": 10000,
+  "seeds": [
+    42
+  ],
+  "repetitions": 1,
+  "mode": "algorithmic",
+  "factors": [],
+  "recording": "normal",
+  "ordinaryDifficulty": "Medium",
+  "electionPolicy": {
+    "human": "algorithmic",
+    "ballot": "self",
+    "continueAfterVictory": true
+  },
+  "timeoutSeconds": null,
+  "startingIndustry": "woodworking",
+  "opening": {
+    "mode": "economic",
+    "maximumPercent": 120,
+    "bonus": true,
+    "pinFirst": false,
+    "industrialTrial": "F"
+  },
+  "movementSpeedMultiplier": 1,
+  "checkpointInterval": 10000,
+  "generations": {
+    "1": "V13",
+    "2": "V13",
+    "3": "V13",
+    "4": "V13",
+    "5": "V13",
+    "6": "V13",
+    "7": "V13",
+    "8": "V13",
+    "9": "V13",
+    "10": "V13",
+    "11": "V13"
+  },
+  "marketStyles": {
+    "1": "standard",
+    "2": "standard",
+    "3": "standard",
+    "4": "standard",
+    "5": "standard",
+    "6": "standard",
+    "7": "standard",
+    "8": "standard",
+    "9": "standard",
+    "10": "standard",
+    "11": "standard"
+  },
+  "commerce": {
+    "direct": true,
+    "preorders": true,
+    "forecast": {
+      "horizonPeriods": 3,
+      "confidencePercent": 55,
+      "capAtBase": false
+    }
+  },
+  "decisionJournal": "strategic"
+}

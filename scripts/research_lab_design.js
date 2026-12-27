@@ -230,7 +230,7 @@ window.designLab=(()=>{
    /xp/i.test(k)?'При большем пороге требуется больше опыта для перехода.':
    'Меняет количество на один цикл и потребность в ресурсах.');
  }
- const count=()=>Math.min(10,Math.max(3,Number($('city-npcs').value)||3));
+ const count=()=>Math.min(10,Math.max(+$('city-npcs').min,Number($('city-npcs').value)||3));
  const profile=cityBase;
  const fresh=i=>({actorId:i+2,template:$('city-difficulty').value,settings:{}});
  const active=()=>actors.slice(0,count());
