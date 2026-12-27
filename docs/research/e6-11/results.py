@@ -38,7 +38,7 @@ def aggregate(out, inputs):
             r=runs[0]
             r.setdefault('status','succeeded')
             tables['runs'].extend(runs)
-            for n in ('periods','builds','speed','groups','owners','facilities','portfolio'):
+            for n in ('periods','builds','speed','groups','owners','facilities','portfolio','supply'):
                 if not key.startswith('pilot') or n in ('periods','builds'):
                     tables[n].extend(rows(n))
             # Данные неполного прогона остаются только в его собственных периодах.
@@ -83,6 +83,8 @@ def aggregate(out, inputs):
                 for v in rows(n):
                     k=max(0,int(v['tick'])-1)//10000*10000
                     reasons[k,v['action'],v['reason'],v['status']].update(records=1,observations=int(v['observations']))
+                    if v['action']=='Bottleneck' and v['reason']=='ExtractionRate' and key.startswith(('G','F')):
+                        tables['extraction-signals'].append(v)
                     if v['action'] in ('ExtraMachine','Collection'):
                         tables['collection'].append(v)
                     if full and v['action'] in ('Vertical','Diversify') and v['status']=='candidate':

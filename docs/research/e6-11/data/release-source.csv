@@ -1,0 +1,9 @@
+world,actor,decision,tick,through,plant,item,reason,command,truck,sources,receiver,name,route,configured,loaded,delivered,cycles,wageMinor,validation,arrival
+G100,2,23394,6827,6827,1314,wood,ReleaseSource,s1:2:354,5350,2183,1166,Вывоз wood,9321,6828,137,133,17,2447,CommandAccepted,6869
+G100,1,50797,12911,12911,13539,stone,ReleaseSource,s1:1:722,13947,16234,12824,Вывоз stone,18406,12912,658,650,27,8195,CommandAccepted,12947
+G101,9,26320,8505,8505,1293,milk,ReleaseSource,s1:9:381,10454,8759,1178,Вывоз milk,10463,8506,972,972,230,29846,CommandAccepted,8589
+F42,4,70732,17110,17110,9272,stone,ReleaseSource,s1:4:1215,20412,16373,8589,Вывоз stone,23626,17111,786,786,61,17882,CommandAccepted,17215
+F42,5,106221,22936,22936,1359,wood,ReleaseSource,s1:5:1360,7489,2078,1192,Вывоз wood,33213,22937,4,4,1,247,CommandAccepted,22981
+F42,1,149749,29777,29777,1317,wood,ReleaseSource,s1:1:1913,4645,4007,1152,Вывоз wood,43164,29778,8,8,2,262,CommandAccepted,29874
+F101,7,43086,12770,12770,1490,stone,ReleaseSource,s1:7:716,15164,2991,1249,Вывоз stone,16226,12771,1344,1318,47,13077,CommandAccepted,12803
+F101,2,56749,16015,16015,12106,grain,ReleaseSource,s1:2:995,20973,14351,11259,Вывоз grain,21049,16016,104,104,10,845,CommandAccepted,16983

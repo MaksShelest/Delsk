@@ -35,7 +35,9 @@ dotnet build src/Research.Runner -c Release
 python3 docs/research/e6-10/bench.py /tmp/delsk-resumed --load /path/to/recovery.json --seed 42 --ticks 70000 --interval 0 --decision-journal strategic --revision "$(git rev-parse HEAD)"
 
 Замените /path/to/ на каталог распаковки. Назначение должно быть новым.
-На Windows в лаборатории можно указать recovery.json и продолжить до тика 70000.
+Для нового запуска в лаборатории импортируйте lab.json. Для продолжения внешней копии используйте Runner.
+В PowerShell из корня проекта после сборки замените пути C:/delsk/load и C:/delsk/out на свои.
+dotnet src/Research.Runner/bin/Release/net10.0/Research.Runner.dll --script baseline --load C:/delsk/load/recovery.json --recovery-seed 42 --ticks 70000 --research-human algorithmic --research-continue-after-victory true --research-ballot self --compress-controller-turns true --indexed-history true --output C:/delsk/out --progress true --host-profile true --economy-diagnostics true --economy-sample true --inspection-checkpoints false --research-mode fast --decision-journal strategic
 """)
     with zipfile.ZipFile(output) as z:
         assert z.testzip() is None
