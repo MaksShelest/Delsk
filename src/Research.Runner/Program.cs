@@ -311,8 +311,18 @@ try
     string journalMode=DecisionJournal.Mode(options);
     bool economyDiagnostics = options.GetValueOrDefault("--economy-diagnostics") == "true";
     if((observe || economySample || economyDiagnostics) && (target is null || options.GetValueOrDefault("--profile")=="true"))throw new ArgumentException("Research recording requires --ticks and no --profile");
-    if (ordinary is not null)
+    bool resumedResearch=loadPath is not null && (economyDiagnostics || journalMode!="off");
+    if (ordinary is not null || resumedResearch)
     {
+        // При загрузке профиль с диска не подмешивается. Показываем правила из
+        // сохранённого мира и настройки, без архива приватной памяти контроллера.
+        object PublicSettings(ControllerCheckpoint c)
+        {
+            var state=JsonSerializer.Deserialize<JsonElement>(c.StateJson);
+            if (!resumedResearch) return state;
+            return state.ValueKind==JsonValueKind.Object && state.TryGetProperty("settings",out var settings)
+                ? new {Settings=settings} : new {};
+        }
         var applied = new List<ControllerCheckpoint>();
         var entrepreneurFlags=new Dictionary<long,object>();
         session.VisitControllers(c =>
@@ -338,9 +348,11 @@ try
             MovementModel=session.Engine.EconomyRules.NonBlockingTraffic?"nonblocking":"dynamic",
             Migration=session.Engine.EconomyRules.Industry?.City?.Policy?.Migration??false,
             DecisionJournal=journalMode,EntrepreneurFlags=entrepreneurFlags,
-            Economy = economics, Controllers = applied.Select(c => new
+            Economy = economics, definition.EconomyProfileId,
+            EffectiveEconomy=resumedResearch?definition.Economy:null,
+            Controllers = applied.Select(c => new
             {
-                c.Kind, c.Version, State = JsonSerializer.Deserialize<JsonElement>(c.StateJson)
+                c.Kind, c.Version, ActorId=c.Actor.Value, State = PublicSettings(c)
             })
         }, SimulationJson.Options));
     }

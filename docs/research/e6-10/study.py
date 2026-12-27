@@ -88,6 +88,31 @@ def speed(folder, add, end):
         wall=info['seconds'],simulation=round(prog['simulationSeconds'],3),export=round(prog['exportSeconds'],3),
         maxMiB=round(info['rssKiB']/1024,2),state=summary['stateHash'],controller=summary.get('controllerStateHash'),
         fault=prog.get('checkpointWarning'),lastSave=prog.get('checkpointTick'))
+    scenario=read(d/'scenario.json')
+    # На ранних сборках при --load отдельный паспорт отсутствует.
+    params=d/'resolved-settings.json'
+    if params.exists() or Path(str(params)+'.gz').exists():
+        settings=read(params)
+    else:
+        assert prog['startTick'] and scenario['economyProfileId']=='real-economy-v1-17'
+        assert scenario['economy']['movement'].get('movementPercent',100)==100
+        assert not scenario['economy']['industry']['city']['policy'].get('migration')
+        archived=[dict(kind=c['kind'],state=json.loads(c['stateJson'])) for c in read(d/'controllers.json')]
+        journal=d/'decision-journal.meta.json'
+        settings=dict(movementSpeedMultiplier=1,controllers=archived,seed=scenario['seed'],economy=None,
+            decisionJournal=read(journal)['mode'] if journal.exists() else 'off')
+    assert settings['movementSpeedMultiplier']==1 and settings.get('migration') in (None,False)
+    assert len(settings['controllers'])==11 and all(c['kind']=='entrepreneur-v12-industrial'
+            and c['state']['settings']['decisionIntervalTicks']==5
+            and c['state']['settings']['difficulty']=='Medium' for c in settings['controllers'])
+    assert not settings['economy'] or settings['economy']['id']=='real-economy-v1-17'
+    binaries=info['dlls']
+    model='nonblocking' if scenario['economy'].get('nonBlockingTraffic') else 'dynamic'
+    assert settings.get('movementModel',model)==model
+    add('builds',seed=settings['seed'],revision=info.get('revision'),motion=model,
+        mode=prog['researchMode'],workers=prog['workerLimit'],journal=settings.get('decisionJournal','unavailable'),
+        runner=binaries['Research.Runner.dll'],core=binaries['Simulation.Core.dll'],host=binaries['Simulation.Hosting.dll'],
+        agents=binaries['Agents.Algorithmic.dll'])
     marks={0:{}}
     for r in rows(d/'performance.jsonl'):
         t=r['tick']
@@ -129,7 +154,7 @@ def diary(d,add):
     rejects=defaultdict(Counter)
     path=d/'decision-journal.jsonl'
     if not path.exists() and not Path(str(path)+'.gz').exists():
-        return rejects
+        return None
     selected=defaultdict(Counter)
     outcomes=defaultdict(Counter)
     samples=Counter()
@@ -153,6 +178,7 @@ def diary(d,add):
             reason=best['data']['reason'],action=best['data']['action'],item=best['data'].get('item'))
     for a,c in sorted(outcomes.items()):
         add('decisions',actor=a,selected=c['selected'],focus=c['focus'],failed=c['failed'],declined=c['declined'],
+            yieldAccess=selected[a]['YieldAccess'],
             frequent=' / '.join(f'{k}={v}' for k,v in selected[a].most_common(5)))
     for (a,goal,why),n in sorted(samples.items()):
         add('furniture',actor=a,action=goal,reason=why,evaluations=n)
@@ -291,7 +317,7 @@ def case(folder):
             cash=money(cash),property=money(x['capital']-cash),lastPerMinute=round(owner[a,end-STEP]['operating']*.6/STEP,4),
             longestNoLedger=max(y-x-1 for x,y in zip(gaps,gaps[1:])),lastFinance=last[a]['money'],
             lastOutput=last[a]['output'],lastSale=last[a]['sale'],idle=' / '.join(f'{k}={v}' for k,v in idle.most_common(3)),
-            declines=' / '.join(f'{k}={v}' for k,v in reasons[a].most_common(3)))
+            declines=' / '.join(f'{k}={v}' for k,v in reasons[a].most_common(3)) if reasons is not None else None)
     for u in diag['units']:
         if u['kind']=='workshop':
             add('workshops',actor=u['actor'],plant=u['enterprise'],workshop=u['id'],start=u['firstTick'],

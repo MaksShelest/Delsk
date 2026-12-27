@@ -590,7 +590,7 @@ def economic_package(s, stream, progress=lambda stage: None):
     settings = s.read('resolved-settings.json')
     plan = s.meta.get('plan') or {}
     config = {k: settings[k] for k in ('seed', 'horizon', 'startingSpecializationRoster', 'population',
-                                        'labor', 'economy','entrepreneurFlags','migration','decisionJournal',
+                                        'labor', 'economy','economyProfileId','effectiveEconomy','entrepreneurFlags','migration','decisionJournal',
                                         'movementModel','movementSpeedMultiplier') if k in settings}
     config['provenance']=dict(commit=s.info['commit'] or 'unverified',commitDirty=s.info.get('commitDirty'),
                               commitVerified=s.info['commitVerified'])

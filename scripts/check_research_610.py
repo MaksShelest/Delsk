@@ -4,6 +4,8 @@ import csv
 import io
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import zipfile
 
@@ -80,6 +82,28 @@ def exercise(root, browser, plan_file):
             cfg=json.loads(archive.read('settings.json'))
             assert cfg['entrepreneurFlags']['1']['announcedRetail'] is False
             assert cfg['decisionJournal']=='strategic' and cfg['migration'] is False
+        # Независимая загрузка конечной точки обычной партии, с теми же настройками
+        # дневника. После --load исходный профиль и список агентов не передаются.
+        completed=root/current['id']/'runs'/current['job']/str(current['attempt'])
+        recovery=completed.with_name(completed.name+'-world.save.json')
+        assert recovery.with_name(recovery.name+'.decisions-t1000.zip').is_file()
+        with tempfile.TemporaryDirectory() as restored:
+            output=Path(restored)/'resumed'
+            subprocess.run([sys.executable,'docs/research/e6-10/bench.py',output,
+                            '--load',recovery.resolve(),'--ticks','1200','--interval','0',
+                            '--decision-journal','strategic'],cwd=ROOT,check=True)
+            after=output/'run'
+            for name in ('decision-journal.jsonl','ledger.jsonl','commands.jsonl','events.jsonl'):
+                assert (after/name).read_bytes()==(completed/name).read_bytes(),name
+            for name,fields in [
+                ('summary.json',('stateHash','controllerStateHash','tick')),
+                ('resolved-settings.json',('movementModel','movementSpeedMultiplier','entrepreneurFlags',
+                    'economyProfileId','decisionJournal','migration','seed'))]:
+                a,b=(json.loads((folder/name).read_bytes()) for folder in (completed,after))
+                assert all(a[k]==b[k] for k in fields),name
+            assert b['effectiveEconomy']==json.loads((after/'scenario.json').read_bytes())['economy']
+            assert all(y['actorId']==x['actorId'] and y['state']=={'settings':x['state']['settings']}
+                       for x,y in zip(a['controllers'],b['controllers'],strict=True))
         assert not errors,errors
         print(len(rows),'записей, лента и ZIP проверены',flush=True)
 
