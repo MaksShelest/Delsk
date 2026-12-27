@@ -40,5 +40,7 @@ if name=='control':
 else:
     cost=json.loads((data/'cost.json').read_bytes())
     print('TIME',name,cost['cpu'],cost['seconds'],cost['rssKiB'])
-    print('FILES',sorted(p.name for p in (data/'run').iterdir()))
+    diag=json.loads((data/'run/economy-diagnostics.json').read_bytes())
+    print('RESULT',name,diag['tick'],diag['stateHash'],list(diag['industrial']['windows'][-1]))
+    print('SAMPLE',str(diag['industrial']['windows'][-1])[:950])
     print('LOG',(data/'log').read_text()[-950:])

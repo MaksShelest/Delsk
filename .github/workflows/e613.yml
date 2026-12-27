@@ -52,6 +52,7 @@ jobs:
           name: e613-resume
           path: resume
       - run: |
+          git grep -nE 'enum LogisticsDirection|record (LogisticsView|EmploymentView)|record .*JobView\(' src/Simulation.Core | head -15
           dotnet restore src/Research.Runner --locked-mode
           dotnet build src/Research.Runner -c Release --no-restore
           python3 docs/research/e6-13/batch.py "$WORLD" "$RUNNER_TEMP/experiment"
