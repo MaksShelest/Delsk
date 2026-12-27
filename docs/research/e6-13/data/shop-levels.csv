@@ -1,0 +1,12 @@
+actor,shop,level,slots,occupied,active,products,withdrawn,rotations,upgrades,world
+1,1,1,2,2,2,"[""box"",""furniture"",""glass"",""plank"",""steel"",""window""]","[""furniture"",""glass"",""plank"",""steel"",""window""]",5,0,G42
+2,2,1,2,1,1,"[""bitumen"",""bread"",""concrete"",""glass"",""pastry"",""steel"",""stone""]","[""bitumen"",""bread"",""concrete"",""glass"",""pastry"",""steel"",""stone""]",16,0,G42
+3,3,1,2,2,2,"[""cheese"",""cream"",""curd"",""lubricant"",""plank"",""steel""]","[""cheese"",""cream"",""lubricant"",""plank"",""steel""]",9,0,G42
+4,4,1,2,2,2,"[""bread"",""concrete"",""flour"",""glass"",""pastry"",""steel""]","[""bread"",""concrete"",""flour"",""glass"",""pastry"",""steel""]",8,0,G42
+5,5,1,2,1,1,"[""furniture"",""plank"",""steel"",""window""]","[""furniture"",""plank"",""steel"",""window""]",8,0,G42
+6,6,1,2,2,2,"[""cheese"",""milk""]","[""milk""]",0,0,G42
+7,7,1,2,1,1,"[""cheese"",""milk""]","[""milk""]",0,0,G42
+8,8,1,2,1,1,"[""concrete"",""glass"",""steel"",""stone""]","[""concrete"",""glass"",""steel"",""stone""]",7,0,G42
+9,9,1,2,2,2,"[""coke"",""lubricant"",""plank"",""plastic"",""steel""]","[""coke"",""lubricant"",""plank"",""plastic"",""steel""]",10,0,G42
+10,10,2,3,2,2,"[""bread"",""flour"",""milk"",""pastry"",""plank"",""steel""]","[""bread"",""flour"",""milk"",""pastry"",""plank"",""steel""]",11,1,G42
+11,11,1,2,0,0,"[""plank"",""steel"",""wire""]","[""plank"",""steel"",""wire""]",4,0,G42
