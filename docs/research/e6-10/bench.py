@@ -42,11 +42,15 @@ def play(a):
         subprocess.run(['dotnet', dll, '--export-i6c8-profiles', 'config/vnext/economy.i4-mobile-equipment.json', profile],check=True)
         shutil.copy('config/vnext/balance.b1.json',profile)
         controllers = json.loads(Path('scenarios/baseline-controllers.json').read_bytes())
-        actors = list(map(str,range(1,12)))
-        controllers.update(finalTick=a.ticks, generations=dict.fromkeys(actors,'V12'),
+        actors = list(map(str,range(1,a.owners+1)))
+        controllers.update(finalTick=a.ticks, generations=dict.fromkeys(actors,a.policy),
                            marketStyles=dict.fromkeys(actors,'standard'), commerce=dict(direct=True,preorders=True))
+        if a.stage:
+            if a.policy!='V13':
+                raise ValueError('Укажите --policy V13 для поэтапной проверки')
+            controllers['businessStage']=a.stage
         save(folder/'controllers.json',controllers)
-        save(folder/'game.json',dict(seed=a.seed, npcCount=10, difficulty='Medium', specializationMode='economic',
+        save(folder/'game.json',dict(seed=a.seed, npcCount=a.owners-1, difficulty='Medium', specializationMode='economic',
               maximumSupportPercent=120, commerceVersion=1, movementSpeedMultiplier=1))
         if a.legacy:
             game = folder/'game.json'
@@ -87,6 +91,9 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('out',type=Path)
     p.add_argument('--dll',type=Path,default=Path('src/Research.Runner/bin/Release/net10.0/Research.Runner.dll'))
+    p.add_argument('--owners',type=int,default=11)
+    p.add_argument('--policy',choices=['V12','V13'],default='V12')
+    p.add_argument('--stage',choices=['B','C','D','E','F'])
     p.add_argument('--seed',type=int,default=42)
     p.add_argument('--ticks',type=int,default=70000)
     p.add_argument('--interval',type=int,default=10000)

@@ -69,6 +69,7 @@ internal sealed partial class DecisionJournal : IDisposable
             versions[c.Actor.Value]=checkpoint.Kind+"@"+checkpoint.Version;
             v.Memory.OpportunityObserver+=Opportunity;
             v.Memory.GrowthObserver+=Growth;
+            if(v.Memory.Portfolio is {} portfolio) portfolio.Report+=Portfolio;
             v.Memory.Interruption+=Interrupted;
             if(extended) v.ResearchObserver+=Candidate;
         });
@@ -132,6 +133,10 @@ internal sealed partial class DecisionJournal : IDisposable
             Nonzero(e.OpportunityCost),forecast?e.ExpectedProfit:Nonzero(e.ExpectedProfit),Nonzero(e.EstimatedDuration),
             Nonzero(e.Confidence),Nonzero(e.RequiredCapital),e.SelectedAction),true);
     }
+
+    private void Portfolio(PortfolioSample p) =>
+        Emit(p.Tick,p.Actor,new("business",p.Action,p.Status,p.Reason,p.Item,Nonzero(p.Plant),
+            Details:p.Details),p.Group);
 
     private void Growth(GrowthSample g)
     {
@@ -299,6 +304,7 @@ private void Workshop(long tick,long actor,long plant,long id,string? recipe,str
             if(c is not EntrepreneurController v) return;
             v.Memory.OpportunityObserver-=Opportunity;
             v.Memory.GrowthObserver-=Growth;
+            if(v.Memory.Portfolio is {} portfolio) portfolio.Report-=Portfolio;
             v.Memory.Interruption-=Interrupted;
             v.ResearchObserver-=Candidate;
         });

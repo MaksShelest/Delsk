@@ -110,7 +110,7 @@ internal static class LivingStrategy
         if (plan.Sector==null) return;
         if (funds<=0 || b.Tick>plan.InvestAt+4*rules.StrategyTicks)
         { plan.Note("ProjectDeferred");plan.Sector=null;return; }
-        var next=Operations.Builder(b).DevelopmentCandidates(b.O,plan.Sector).FirstOrDefault(c=>c.Goal=="BuildProduction");
+        var next=Operations.Builder(b).DevelopmentCandidates(b.O,plan.Sector,b).FirstOrDefault(c=>c.Goal=="BuildProduction");
         if (next==null)
         {
             // Старый Fetch умеет брать готовый запас и добывать, но не покупать
@@ -129,7 +129,9 @@ internal static class LivingStrategy
     {
         var o=b.O;
         if (o.ProductionContent is not {} port || o.Development is not {} development) return false;
-        var site=o.Plots.FirstOrDefault(p=>p.OwnerId==o.Participant.Id && p.BuildingId==null &&
+        long selected=b.Portfolio is {Location:{} loc} memory && loc.Sector==plan.Sector
+            ? loc.Choices[memory.Option].Plot : 0;
+        var site=o.Plots.FirstOrDefault(p=>(selected==0 || p.Id.Value==selected) && p.OwnerId==o.Participant.Id && p.BuildingId==null &&
             p.ExpansionFor==null && development.BuildAnchors.Contains(p.Position));
         if (site==null) return false;
         var ground=AlgorithmicController.BuildSiteInventory(o,site.Position);

@@ -120,7 +120,7 @@ internal static class Operations
             }
         }
         // Общий построитель команд участка, доставки материалов и стройки. Оценка V1 не используется.
-        var build=Builder(b).DevelopmentCandidates(o,industry).FirstOrDefault(c=>c.Goal=="BuildProduction");
+        var build=Builder(b).DevelopmentCandidates(o,industry,b).FirstOrDefault(c=>c.Goal=="BuildProduction");
         if (build!=null)
             options.Add(null,build.Goal,build.Reason,industry ?? b.Settings.PreferredInput,1,0,
                 Math.Max(1,o.ProvincialProgram?.ConstructionRemaining ?? b.Cash),0,build.Steps.Length,0,

@@ -216,6 +216,15 @@ internal sealed class GrowthMemory
                 if(target.PeriodNet<=displaced) {Reject("OwnerTime");return;}
             }
             long increment=target.PeriodNet-displaced;
+            if(add && b.Portfolio is {} portfolio)
+            {
+                var test=portfolio.Expansion(b,r,Math.Min(target.Demand,target.Batches*r.OutputQuantity),
+                    target.PeriodNet,target.Attended,owner,horizon,capital,working+target.Capital,total,own);
+                portfolio.Report?.Invoke(new(b.Tick,b.Actor,kind,test.Reason=="Feasible"?"candidate":"declined",
+                    test.Reason,0,r.OutputItem,test,true));
+                if(test.Reason!="Feasible") { Reject(test.Reason); return; }
+                increment=test.Net;
+            }
             if(increment<=0) {Reject("ContinueCurrent");return;}
             int uncertainty=add ? 55 : b.Memory.Paid(r.OutputItem,b.Tick).Units>0 ? 10 : 30;
             long adjusted=increment*(100-uncertainty)/100;
@@ -287,6 +296,8 @@ internal sealed class GrowthMemory
                 {plan.Note("UnprovenPortfolio");continue;}
                 long own=b.Lines.Sum(l=>l.Recipe.Ingredients.Where(i=>i.ItemId==r.OutputItem)
                     .Sum(i=>i.Quantity*l.Paid/l.Recipe.OutputQuantity));
+                if(b.Portfolio!=null && own>0)
+                    own=own*1000/Math.Max(1,b.Memory.Economy!.Exposure(b.Tick));
                 Compare(null,type,level,1,linked?"Vertical":"Diversify",r,capital,level.ConstructionTicks,
                     2*level.Materials.Length*b.Travel(b.Lines[0].Input.Position,port.Terminal),default,own);
             }

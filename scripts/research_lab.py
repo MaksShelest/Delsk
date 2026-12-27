@@ -464,7 +464,7 @@ def expand(plan, workspace):
         if 'marketStyles' in plan:
             styles = plan['marketStyles']
             if (not isinstance(styles, dict) or 'generations' not in plan or
-                    any(plan['generations'].get(k) not in ('V5','V6','V7','V8','V9','V9E','V10','V11','V12') or v not in MARKET_STYLES for k,v in styles.items())):
+                    any(plan['generations'].get(k) not in ('V5','V6','V7','V8','V9','V9E','V10','V11','V12','V13') or v not in MARKET_STYLES for k,v in styles.items())):
                 raise ValueError('Укажите торговый стиль только для участников V5, V6–V9')
             c['marketStyles'] = {k:v for k,v in styles.items() if k in c['generations']}
         options = dict(npcCount=ordinary_count,difficulty=ordinary_difficulty) if ordinary else None
@@ -488,21 +488,21 @@ def expand(plan, workspace):
             raise ValueError('Проверьте параметры прогноза V9')
         supply = e.get('world', {}).get('rules', {}).get('industry', {}) or {}
         living=(supply.get('supply') or {}).get('living')
-        if {'V11','V12'}.intersection((c.get('generations') or {}).values()) and not living:
-            raise ValueError('Для V11 или V12 выберите экономику 1.16 или 1.17')
-        if {'V9E','V10','V11','V12'}.intersection((c.get('generations') or {}).values()) and not supply.get('supply'):
+        if {'V11','V12','V13'}.intersection((c.get('generations') or {}).values()) and not living:
+            raise ValueError('Для V11, V12 или V13 выберите экономику 1.16 или 1.17')
+        if {'V9E','V10','V11','V12','V13'}.intersection((c.get('generations') or {}).values()) and not supply.get('supply'):
             raise ValueError('Для V9E и V10 выберите 1.15 со снабжением')
-        if {'V6','V7','V8','V9','V9E','V10','V11','V12'}.intersection((c.get('generations') or {}).values()):
+        if {'V6','V7','V8','V9','V9E','V10','V11','V12','V13'}.intersection((c.get('generations') or {}).values()):
             if options is None or not custom_city and e.get('id') not in ('real-economy-v1-10','real-economy-v1-11','real-economy-v1-12','real-economy-v1-13','real-economy-v1-14','real-economy-v1-15','real-economy-v1-15-trade','real-economy-v1-15-supply','real-economy-v1-16','real-economy-v1-17'):
-                raise ValueError('Для V6–V12 выберите совместимую экономику 1.10–1.17')
+                raise ValueError('Для V6–V13 выберите совместимую экономику 1.10–1.17')
             options['commerceVersion']=1
             c['commerce']=dict(direct=controls.get('direct',True),preorders=controls.get('preorders',True))
             for key in ('specialize','announcedRetail'):
-                if controls.get(key) and 'V12' in c['generations'].values():
+                if controls.get(key) and set(c['generations'].values()).intersection({'V12','V13'}):
                     c['commerce'][key]=True
-            if controls.get('limitSurplus') and 'V12' in c['generations'].values():
+            if controls.get('limitSurplus') and set(c['generations'].values()).intersection({'V12','V13'}):
                 c['commerce']['limitSurplus']=True
-            if forecast and {'V9','V9E','V10','V11','V12'}.intersection(c['generations'].values()):
+            if forecast and {'V9','V9E','V10','V11','V12','V13'}.intersection(c['generations'].values()):
                 c['commerce']['forecast']=forecast
         opening = e.get('world', {}).get('rules', {}).get('startingSpecializations') or {}
         industrial = opening.get('industrialOpening') is True

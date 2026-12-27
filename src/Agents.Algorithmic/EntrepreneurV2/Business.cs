@@ -25,6 +25,7 @@ internal sealed class Business
     internal ProductionMemory? Plan => Memory.Production;
     internal GrowthMemory? Industry => Plan?.Industry;
     internal LivingRules? Living => Stage>=7 ? O.Retail?.Supply?.Living : null;
+    internal PortfolioMemory? Portfolio => Memory.Portfolio;
     internal bool Coordinated => Stage==6;
     private readonly Dictionary<(Cell, Cell), long>? trips;
     internal Dictionary<(Cell, Cell, long, string, Cell?, bool), FreightLeg?>? Legs { get; }
