@@ -11,9 +11,11 @@ namespace Simulation.Tests;
 public sealed partial class CityDevelopmentTests
 {
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void ShopProjectCompetesOnlyWithRepeatedDemand(bool demand)
+    [InlineData(true,"V14")]
+    [InlineData(false,"V14")]
+    [InlineData(true,"V15")]
+    [InlineData(false,"V15")]
+    public void ShopProjectCompetesOnlyWithRepeatedDemand(bool demand,string generation)
     {
         var s=new GameSession(new(Prepared("dairy",3)));
         var shop=Shop(s);
@@ -27,7 +29,7 @@ public sealed partial class CityDevelopmentTests
             Do(s,Sale(shop,item,3000));
             Do(s,Buy(shop,1,item,3000),2);
         }
-        var agent=new EntrepreneurController(Settings,"V14");
+        var agent=new EntrepreneurController(Settings,generation);
         // Изолируем эффект прошлых наблюдений. Срочных заявок или текущих
         // витринных сигналов в обеих проекциях нет.
         if(demand)agent.Memory.Forecast!.Windows.Add(new("cheese",4500,10,s.Engine.Tick));
@@ -36,7 +38,7 @@ public sealed partial class CityDevelopmentTests
         List<PortfolioSample> reports=[];
         b.Portfolio!.Report=reports.Add;
         ShopDevelopment.Review(b);
-        var row=reports.Single(x=>x.Item=="cheese");
+        var row=reports.Single(x=>x.Item=="cheese" && x.Action=="ShopReview");
         Assert.True(demand?row.Reason=="Feasible":row.Reason=="NoRepeat",row.ToString());
         if (!demand)
         {

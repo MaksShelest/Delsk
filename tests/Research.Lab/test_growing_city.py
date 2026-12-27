@@ -11,6 +11,24 @@ from research_lab import ROOT, expand, read
 
 
 class GrowingCityTests(unittest.TestCase):
+    def test_v15_is_experimental_and_has_its_own_plan(self):
+        from research_catalog import POLICIES
+        from research_diary import business_details
+        from research_diary_export import decision_outcomes, Evidence
+        plan=read(ROOT/'docs/research/e6-13/lab.json')
+        self.assertEqual({'V15'},set(plan['generations'].values()))
+        self.assertFalse(next(p for p in POLICIES if p['id']=='V15')['current'])
+        self.assertNotIn('cityStrategy',plan)
+        msg,calc=[],[]
+        business_details('OwnerValue',dict(samples=12,busy=100,tasks=28,urgent=1,perMinute=1200,net=1200),msg,calc)
+        self.assertTrue(msg and calc)
+        evidence=Evidence()
+        evidence.portfolio.tables['decision-alternatives'].append(dict(
+            actor=1,id=5,through=200,goal='DispatchPaid',selected=True))
+        evidence.operating[1].update({200:500,201:-100,1200:200,1201:300})
+        self.assertEqual(100,next(decision_outcomes(evidence,1300))['operatingMinor'])
+        self.assertFalse(next(decision_outcomes(evidence,700))['complete'])
+
     def test_bad_city_switches_are_not_ignored(self):
         plan=read(ROOT/'docs/research/e6-12/lab.json')
         with tempfile.TemporaryDirectory() as folder:
