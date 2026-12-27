@@ -114,11 +114,25 @@ def speed(folder, add, end):
         runner=binaries['Research.Runner.dll'],core=binaries['Simulation.Core.dll'],host=binaries['Simulation.Hosting.dll'],
         agents=binaries['Agents.Algorithmic.dll'])
     marks={0:{}}
+    near=None
     for r in rows(d/'performance.jsonl'):
         t=r['tick']
+        if end==70000 and (near is None or abs(t-69000)<abs(near['tick']-69000)):
+            near=r
         for target in [round(t/STEP)*STEP,end,prog['startTick']]:
             if 0<target<=end and (target not in marks or abs(t-target)<abs(marks[target]['tick']-target)):
                 marks[target]=r
+    if near and near['tick']<end:
+        def elapsed(k):
+            def phase(v):
+                return v.get('phases',{}).get(k,{}).get('milliseconds',0)
+            return round((phase(prog)-phase(near))/1000,3)
+        seconds=prog['simulationSeconds']-near['simulationSeconds']
+        add('tail',start=near['tick'],end=end,tps=round((end-near['tick'])/seconds,3),
+            seconds=round(seconds,3),history=elapsed('history-record'),core=elapsed('core-step'),
+            observations=elapsed('observations'),policy=elapsed('policy-and-feedback'),
+            journalCallback=elapsed('decision-journal'),sample=elapsed('economy-snapshot'),
+            diagnostics=elapsed('economy-observation'))
     marks[end]=prog
     if prog['startTick']:
         marks[prog['startTick']]={'tick':prog['startTick']}
@@ -185,6 +199,14 @@ def diary(d,add):
     return rejects
 
 
+def furniture_counts(market):
+    counts=Counter()
+    for r in market['counts']:
+        if r['item']=='furniture' and r['goal'].startswith('Decision.'):
+            counts[r['actor'],r['goal'][len('Decision.'):],r['stage']]+=r['count']
+    return counts
+
+
 def case(folder):
     d=folder/'run'
     tables=defaultdict(list)
@@ -194,7 +216,25 @@ def case(folder):
     cfg=read(d/'scenario.json')
     end=w['tick']
     speed(folder,add,end)
-    if read(d/'run-progress.json')['startTick'] or end%STEP:
+    start=read(d/'run-progress.json')['startTick']
+    if (start,end)==(30000,30800):
+        # Одна и та же пробная линия в двух продолжениях точки A.
+        selected=[]
+        for x in rows(d/'events.jsonl'):
+            if x['tick']>start and (x.get('actorId') or {}).get('value')==8 and x['type'] in (
+                    'DefectMaterial','ProductionCompleted','ProductionBatchStarted','CapitalSaleSettled',
+                    'ShelfSale','TransferCompleted','RecipeChanged','ProductionEnabled'):
+                selected.append(dict(tick=x['tick'],id=x['sequence'],type=x['type'],action='',
+                    reason=x['reasonCode'],item=x['itemId'],quantity=x['quantity'],amount=x['amountMinor']/100))
+        if (d/'decision-journal.jsonl').exists() or (d/'decision-journal.jsonl.gz').exists():
+            for x in rows(d/'decision-journal.jsonl'):
+                v=x['data']
+                if x['actor']==8 and v['status']=='selected':
+                    selected.append(dict(tick=x['firstTick'],id=x['id'],type='selected',action=v['action'],
+                        reason=v.get('reason'),item=v.get('item'),quantity=None,amount=None))
+        for row in sorted(selected,key=lambda r:(r['tick'],r['type']=='selected')):
+            add('wear',**row)
+    if start or end%STEP:
         return tables
     validate(cfg,w)
     diag=read(d/'economy-diagnostics.json')
@@ -312,6 +352,17 @@ def case(folder):
             trips=sum(x['trips'] for x in rows_by_owner),waiting1000=known,atLeast1000=known if known is not None else lower,
             longestWait=maximum)
     reasons=diary(d,add)
+    if end==70000:
+        counts=furniture_counts(diag['market'])
+        if reasons is None:
+            for v in diag['market']['opportunities']:
+                if v['tick']==69997 and v['participant']==7 and v['item']=='furniture':
+                    add('baseline-trial',**v)
+            for (a,goal,why),n in sorted(counts.items()):
+                add('furniture',actor=a,action=goal,reason=why,evaluations=n)
+        else:
+            assert counts==Counter({(r['actor'],r['action'],r['reason']):r['evaluations']
+                                    for r in tables['furniture']})
     buildings={x['id']['value']:x for x in w['buildings']}
     for x in sorted(diag['experiment']['owners'],key=lambda x:x['actor']):
         a=x['actor']

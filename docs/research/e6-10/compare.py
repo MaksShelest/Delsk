@@ -38,7 +38,33 @@ def digest(path):
         return h.hexdigest()
 
 
+def compare_prefix(first,second,output,tick):
+    """Сверка среза непрерывного запуска и завершённой на этом тике реплики."""
+    expected=read(first/f'motion-{tick}.json')
+    got=read(second/'run/summary.json')
+    assert expected['tick']==got['tick']==tick and expected['stateHash']==got['stateHash']
+    matches=[]
+    for kind in ('commands','events','ledger'):
+        field='submittedAtTick' if kind=='commands' else 'tick'
+        # Приказ на границе будет обработан только следующим шагом.
+        last=tick-1 if field=='submittedAtTick' else tick
+        for folder in (first,second):
+            h=hashlib.sha256()
+            count=0
+            with open_data(folder/'run'/(kind+'.jsonl')) as f:
+                for line in f:
+                    if json.loads(line)[field]>last:
+                        break
+                    count+=1
+                    h.update(line)
+            matches.append(dict(world=folder.name,file=kind,rows=count,sha256=h.hexdigest()))
+    write(output,matches)
+    assert all(a['sha256']==b['sha256'] for a,b in zip(matches[::2],matches[1::2]))
+
+
 def compare(args):
+    if args.prefix:
+        return compare_prefix(args.first,args.second,args.output,args.prefix)
     a,b = args.first/'run',args.second/'run'
     x,y = read(a/'summary.json'),read(b/'summary.json')
     for key in ('tick','stateHash','controllerStateHash'):
@@ -66,4 +92,5 @@ if __name__=='__main__':
     p.add_argument('second',type=Path)
     p.add_argument('output',type=Path)
     p.add_argument('--no-journal',action='store_true',help='Режимы или версии дневника различаются')
+    p.add_argument('--prefix',type=int,help='Сравнить команды, книгу и события до указанного снимка движения')
     compare(p.parse_args())
