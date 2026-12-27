@@ -1,0 +1,175 @@
+world,actor,startIndustry,plants,levels,revenue,operating,investment,cash,property,lastPerMinute,longestNoLedger,lastFinance,lastOutput,lastSale,idle,declines
+O42,1,woodworking,5,woodworking-4 food-4 materials-1 food-3 food-1,34346.45,7416.47,4197.5,3780.98,11333.37,-4.9489,364,70000,69989,69898,NoInputs=178637 / NoOutputSpace=20763 / UserPaused=4033,NoSlot=9348 / LowMargin=5908 / NoDemand=4660
+O42,2,materials,3,materials-5 food-4 woodworking-1,28431.14,6614.59,4040.0,3158.97,6138.82,-4.8243,290,70000,69986,69940,NoInputs=134181 / UserPaused=2914 / NoStaff=909,NoSlot=8336 / NoDemand=7294 / LowMargin=4696
+O42,3,dairy,3,dairy-3 woodworking-3 food-2,7712.39,2075.16,2590.0,98.55,7511.51,-0.5091,486,70000,69855,69949,NoInputs=158395 / UserPaused=1905 / NoStaff=1095,DeliveryCost=7746 / NoDemand=6788 / LowMargin=6230
+O42,4,food,5,food-5 materials-3 materials-1 materials-1 woodworking-2,21150.09,6710.75,4090.0,3182.97,10493.76,3.4768,309,70000,69960,69783,NoInputs=231312 / UserPaused=3349 / NoStaff=1145,NoSlot=12785 / LowMargin=10276 / NoDemand=6705
+O42,5,woodworking,4,woodworking-4 food-3 materials-3 machinery-1,20010.25,8991.72,4317.5,5236.23,12212.03,5.4482,371,69993,69992,69925,NoInputs=172018 / NoOutputSpace=18202 / UserPaused=2918,NoSlot=8335 / LowMargin=6766 / NoDemand=3985
+O42,6,dairy,5,dairy-3 woodworking-4 materials-1 food-1 food-2,24866.68,13329.53,4360.0,9582.92,16979.57,17.1814,731,70000,69938,69980,NoInputs=212860 / NoOutputSpace=42117 / UserPaused=3185,NoSlot=10224 / LowMargin=5627 / ProductionReserve=3425
+O42,7,dairy,3,dairy-3 materials-2 woodworking-3,19210.47,9366.14,3310.0,6669.53,13540.21,11.7997,532,70000,69992,70000,NoInputs=73281 / NoOutputSpace=39150 / UserPaused=1528,NoSlot=5877 / Reserve=4263 / NoDemand=3911
+O42,8,materials,4,materials-4 materials-4 woodworking-2 food-1,19861.54,5506.97,3800.0,2291.35,6848.62,4.8305,309,70000,69748,69884,NoInputs=184490 / UserPaused=2635 / NoStaff=1497,LowMargin=10339 / NoDemand=7705 / NoSlot=6337
+O42,9,chemical,3,chemical-4 materials-3 food-4,18890.46,4316.34,3992.5,1085.55,6304.12,3.4207,438,70000,69978,70000,NoInputs=152183 / UserPaused=3305 / NoStaff=1590,NoDemand=7145 / NoSlot=5108 / LowMargin=4664
+O42,10,food,8,food-4 woodworking-2 food-4 materials-2 food-1 woodworking-2 machinery-1 woodworking-1,44981.54,9907.31,5785.0,4684.53,10658.91,18.3119,278,70000,69533,70000,NoInputs=299961 / NoOutputSpace=14199 / UserPaused=4152,LowMargin=11570 / NoSlot=8209 / OtherPriority=3119
+O42,11,metallurgy,2,metallurgy-4 food-2,16694.22,3763.61,1942.5,2536.39,2705.1,3.6004,419,70000,70000,69911,NoInputs=101146 / UserPaused=1934 / NoStaff=849,NoDemand=10269 / NoSlot=3920 / LowMargin=3506
+A100,1,woodworking,2,woodworking-3 materials-2,3343.26,1624.79,1422.5,764.3,4867.96,5.9499,314,20000,19924,19920,NoInputs=20042 / NoOutputSpace=1849 / UserPaused=896,NoSlot=1765 / NoDemand=1087 / Covered=1057
+A100,2,woodworking,4,woodworking-3 food-1 materials-1 food-1,6121.39,2176.52,2002.5,736.03,5009.28,5.024,198,20000,19998,20000,NoInputs=29725 / UserPaused=674 / NoStaff=162,NoSlot=4014 / NoDemand=1242 / Covered=1154
+A100,3,dairy,1,dairy-3,4673.14,1239.51,1402.5,450.4,6920.06,2.0989,366,20000,19998,20000,NoInputs=7238 / UserPaused=358 / NoStaff=102,NoSlot=10051 / Covered=1269 / NoDemand=488
+A100,4,chemical,2,chemical-3 food-3,4756.23,1564.56,1635.0,691.27,2323.11,7.2308,565,20000,19917,20000,NoInputs=24776 / UserPaused=1075 / NoStaff=290,NoSlot=1098 / NoDemand=856 / DeliveryCost=715
+A100,5,materials,3,materials-4 food-2 woodworking-1,6536.99,2698.99,2662.5,620.87,4305.43,8.1865,228,20000,19958,20000,NoInputs=18082 / UserPaused=1566 / NoStaff=227,NoDemand=2522 / NoSlot=1874 / DeliveryCost=1335
+A100,6,food,2,food-4 materials-3,9726.6,4253.97,2525.0,2291.19,3506.92,13.8608,319,20000,19980,20000,NoInputs=25976 / UserPaused=1380 / NoStaff=282,NoSlot=4350 / NoDemand=1914 / LowMargin=822
+A100,7,food,3,food-4 materials-2 food-3,9389.9,2956.16,2380.0,1138.38,4398.95,7.2544,299,20000,19951,20000,NoInputs=33897 / UserPaused=1878 / NoStaff=254,NoSlot=4698 / NoDemand=1231 / LowMargin=1067
+A100,8,dairy,2,dairy-2 food-2,2101.74,638.31,790.0,461.7,1917.62,2.1058,599,20000,20000,19915,NoInputs=19793 / UserPaused=375 / NoStaff=177,DeliveryCost=2656 / LowMargin=1574 / NoSlot=1401
+A100,9,metallurgy,1,metallurgy-3,3040.49,911.29,1072.5,554.07,1405.8,3.6719,373,20000,19710,19879,NoInputs=16831 / UserPaused=601 / NoStaff=189,NoDemand=2883 / NoSlot=2736 / DeliveryCost=883
+A100,10,materials,2,materials-3 woodworking-1,2148.37,1218.8,1032.5,770.68,1610.79,3.7361,344,19992,19929,19956,NoInputs=16855 / UserPaused=714 / NoStaff=217,NoDemand=3995 / DeliveryCost=2689 / ProductionReserve=431
+A100,11,dairy,2,dairy-3 woodworking-3,5978.2,2452.05,2590.0,475.44,7853.56,8.6825,399,20000,19998,20000,NoInputs=23527 / UserPaused=1172 / NoOutputSpace=1143,NoSlot=4738 / LowMargin=566 / NoDemand=547
+A101,1,metallurgy,1,metallurgy-2,3791.83,669.24,885.0,499.52,1243.09,3.0229,292,20000,19874,19909,NoInputs=16566 / UserPaused=342 / NoStaff=127,NoDemand=3003 / NoSlot=2453 / ProductionReserve=768
+A101,2,materials,2,materials-4 food-3,10566.82,4958.5,2590.0,2952.88,3713.97,22.3389,259,20000,19967,20000,NoInputs=21638 / UserPaused=1448 / NoStaff=210,NoDemand=3748 / NoSlot=1906 / ProductionReserve=676
+A101,3,dairy,1,dairy-2,1652.41,882.02,1210.0,285.41,3904.01,1.7986,529,20000,19999,19903,NoInputs=15850 / UserPaused=226 / NoStaff=194,DeliveryCost=1959 / NoDemand=1155 / NoSlot=915
+A101,4,food,1,food-3,2654.7,1049.37,892.5,719.09,1173.5,5.0166,627,20000,19938,20000,NoInputs=17149 / UserPaused=475 / NoStaff=172,Reserve=5050 / DeliveryCost=2350 / NoDemand=1536
+A101,5,woodworking,4,woodworking-3 materials-2 food-2 food-2,6287.94,2699.9,2262.5,999.41,4605.36,7.4048,168,20000,19999,19720,NoInputs=39174 / UserPaused=1554 / NoStaff=207,NoSlot=2420 / NoDemand=1761 / Covered=1067
+A101,6,dairy,3,dairy-3 food-1 materials-1,4469.57,2100.27,2122.5,591.16,5792.65,9.5103,185,20000,19998,20000,NoInputs=21999 / UserPaused=411 / NoStaff=134,NoSlot=4872 / Covered=605 / NoDemand=431
+A101,7,materials,1,materials-4,4131.6,1554.88,1377.5,761.76,2790.57,4.7581,540,20000,19997,19800,NoInputs=13942 / UserPaused=776 / NoStaff=160,NoDemand=2519 / NoSlot=888 / DeliveryCost=851
+A101,8,woodworking,2,woodworking-3 food-1,3161.22,1417.5,1102.5,877.01,3931.36,5.3632,669,20000,19452,20000,NoInputs=10050 / NoOutputSpace=7874 / UserPaused=494,NoDemand=1452 / DeliveryCost=1268 / NoSlot=1166
+A101,9,dairy,2,dairy-3 food-2,3812.96,1449.02,1627.5,434.91,3422.59,3.5174,213,20000,19979,20000,NoInputs=25918 / UserPaused=709 / NoStaff=228,NoSlot=3883 / NoDemand=628 / LowMargin=489
+A101,10,chemical,3,chemical-3 materials-1 food-1,3063.97,1083.54,1282.5,562.75,2132.81,3.5257,353,19993,19714,19947,NoInputs=24613 / UserPaused=814 / NoStaff=279,NoDemand=1668 / DeliveryCost=1017 / LowMargin=307
+A101,11,food,3,food-4 materials-2 food-2,9496.29,3470.59,2402.5,1630.31,4167.64,10.6257,309,20000,19790,20000,NoInputs=28991 / UserPaused=1418 / NoStaff=248,NoSlot=2637 / NoDemand=1797 / LowMargin=1037
+A3,1,woodworking,3,woodworking-4 food-2 food-2,6774.03,2880.59,3117.5,325.1,4924.17,10.6467,362,20000,19974,20000,NoInputs=23173 / UserPaused=1177 / NoStaff=182,NoSlot=3033 / NoDemand=1959 / Covered=1108
+A3,2,materials,3,materials-3 food-3 food-3,10981.25,3581.66,3372.5,793.54,4896.41,12.1189,234,20000,19951,20000,NoInputs=22011 / UserPaused=1612 / NoStaff=196,NoDemand=4088 / NoSlot=1147 / LowMargin=805
+A3,3,dairy,3,dairy-2 food-1 materials-3,6007.35,2284.8,2242.5,655.69,5057.37,6.7881,832,20000,19954,20000,NoInputs=31854 / UserPaused=775 / NoStaff=256,NoSlot=2733 / NoDemand=1330 / ProductionReserve=554
+B101,1,metallurgy,1,metallurgy-2,1753.03,99.93,535.0,280.21,899.98,0.5996,241,10000,9838,9751,NoInputs=8046 / UserPaused=302 / NoStaff=68,NoDemand=1512 / NoSlot=1405 / ProductionReserve=458
+B101,2,materials,1,materials-4,2863.11,1365.33,1587.5,362.21,2598.08,8.192,303,9979,9898,9957,NoInputs=5932 / UserPaused=702 / NoStaff=54,NoDemand=1932 / DeliveryCost=1562 / ProductionReserve=457
+B101,3,dairy,1,dairy-2,604.36,277.42,435.0,455.81,920.51,1.6645,548,9993,9533,9993,NoInputs=8478 / UserPaused=145 / NoStaff=94,DeliveryCost=1555 / NoSlot=954 / LowMargin=953
+B101,4,food,1,food-2,798.01,226.52,705.0,83.74,1062.07,1.3591,632,9838,9564,9838,NoInputs=8424 / UserPaused=180 / NoStaff=83,Reserve=3396 / NoDemand=916 / LowMargin=680
+B101,5,woodworking,1,woodworking-3,2720.94,1167.05,1192.5,536.56,3060.32,7.0023,168,10000,9913,9999,NoInputs=6429 / UserPaused=413 / NoStaff=25,NoSlot=1386 / NoDemand=990 / Covered=669
+B101,6,dairy,1,dairy-2,1980.02,877.46,1215.0,275.85,4418.21,5.2648,199,9833,9833,9820,NoInputs=5444 / NoOutputSpace=637 / UserPaused=156,NoSlot=3403 / Covered=486 / ProductionReserve=164
+B101,7,materials,1,materials-3,1966.91,1144.31,802.5,926.19,1795.34,6.8659,540,10000,10000,9963,NoInputs=6030 / UserPaused=493 / NoStaff=87,NoDemand=1461 / DeliveryCost=1142 / ProductionReserve=350
+B101,8,woodworking,1,woodworking-3,2394.06,1161.68,1192.5,531.19,3626.33,6.9701,318,10000,9997,9959,NoInputs=4299 / NoOutputSpace=599 / UserPaused=507,DeliveryCost=1528 / NoDemand=539 / DeliveredCost=166
+B101,9,dairy,1,dairy-2,1655.93,664.26,1052.5,225.15,2733.5,3.9856,399,10000,9911,10000,NoInputs=7184 / UserPaused=237 / PreparingDevelopment=81,NoSlot=2852 / Covered=300 / LowMargin=246
+B101,10,chemical,1,chemical-2,1056.39,651.8,555.0,858.51,860.33,3.9108,353,9968,9968,9900,NoInputs=7913 / UserPaused=240 / NoStaff=165,NoDemand=401 / DeliveryCost=227 / NoSlot=208
+B101,11,food,3,food-3 materials-1 food-1,4193.4,1481.06,1782.5,260.78,2360.45,8.8864,228,10000,9998,9914,NoInputs=11428 / UserPaused=1059 / NoStaff=117,NoSlot=1186 / NoDemand=250 / DeliveryCost=209
+C101,1,metallurgy,1,metallurgy-3,1489.25,293.3,722.5,286.08,1175.78,1.7598,252,10000,9981,9988,NoInputs=7997 / UserPaused=510 / NoStaff=90,NoDemand=2080 / NoSlot=1092 / ProductionReserve=530
+C101,2,materials,1,materials-3,1919.09,922.08,802.5,703.96,2537.12,5.5325,430,10000,9646,10000,NoInputs=6300 / UserPaused=356 / NoStaff=59,NoDemand=2086 / DeliveryCost=357 / LowMargin=260
+C101,3,dairy,1,dairy-2,910.02,369.9,865.0,118.29,1985.73,2.2194,332,10000,9989,9888,NoInputs=8002 / UserPaused=141 / NoStaff=115,NoSlot=1564 / NoDemand=934 / LowMargin=473
+C101,4,food,3,food-3 food-2 food-1,4462.51,1518.59,1862.5,218.31,2427.15,9.1115,199,10000,9982,10000,NoInputs=10944 / UserPaused=621 / NoStaff=73,NoSlot=834 / NoDemand=345 / ProductionReserve=158
+C101,5,woodworking,1,woodworking-2,2743.02,1299.59,1192.5,669.1,2823.28,7.7975,241,9972,9759,9972,NoInputs=5473 / NoOutputSpace=479 / UserPaused=306,NoSlot=1552 / Covered=631 / NoDemand=410
+C101,6,dairy,1,dairy-2,1027.1,462.48,435.0,640.87,956.23,2.7749,394,9960,9960,9900,NoInputs=8250 / UserPaused=157 / NoStaff=76,NoSlot=1077 / NoDemand=907 / Covered=630
+C101,7,materials,1,materials-3,2702.01,1522.94,802.5,1304.82,1875.48,9.1376,294,9971,9971,9957,NoInputs=6028 / UserPaused=386 / NoStaff=52,NoDemand=1782 / DeliveryCost=374 / ProductionReserve=166
+C101,8,woodworking,1,woodworking-3,2747.88,1388.48,1192.5,757.99,3243.92,8.3309,306,9988,9971,9980,NoInputs=5455 / UserPaused=543 / NoStaff=53,NoSlot=921 / Covered=431 / DeliveryCost=233
+C101,9,dairy,1,dairy-3,2212.62,1203.79,1402.5,414.68,2495.88,7.2227,269,10000,9925,10000,NoInputs=7156 / UserPaused=321 / NoStaff=87,NoSlot=1946 / NoDemand=1103 / Covered=404
+C101,10,chemical,1,chemical-3,1554.71,398.75,742.5,417.96,1206.77,2.3925,343,10000,9960,9682,NoInputs=7464 / UserPaused=460 / NoStaff=115,NoDemand=738 / DeliveryCost=459 / NoSlot=308
+C101,11,food,3,food-3 food-3 food-1,5666.67,2028.65,2135.0,455.87,2778.35,12.1719,198,10000,9984,10000,NoInputs=12260 / UserPaused=1143 / NoStaff=105,NoSlot=1036 / NoDemand=504 / ProductionReserve=223
+D101,1,metallurgy,1,metallurgy-3,1444.75,229.84,722.5,222.62,1195.34,1.379,252,10000,9881,9904,NoInputs=7987 / UserPaused=508 / NoStaff=93,NoDemand=1861 / NoSlot=1146 / ProductionReserve=574
+D101,2,materials,1,materials-3,2417.28,1398.36,1152.5,830.24,2304.35,8.3902,430,10000,10000,9982,NoInputs=6252 / UserPaused=358 / NoStaff=57,NoDemand=2005 / DeliveryCost=437 / LowMargin=250
+D101,3,dairy,1,dairy-2,1215.35,587.99,865.0,336.38,2003.23,3.5279,332,10000,9996,9809,NoInputs=7767 / UserPaused=145 / NoStaff=102,NoSlot=1911 / NoDemand=1234 / LowMargin=536
+D101,4,food,2,food-3 food-2,4406.41,1633.45,1597.5,598.17,2135.16,9.8007,199,10000,9963,10000,NoInputs=10342 / UserPaused=634 / NoStaff=87,NoSlot=964 / NoDemand=434 / ProductionReserve=165
+D101,5,woodworking,1,woodworking-3,2911.6,1327.47,1192.5,696.98,2762.4,7.9648,241,9975,9949,9975,NoInputs=5809 / UserPaused=510 / NoStaff=98,NoSlot=1551 / Covered=588 / NoDemand=375
+D101,6,dairy,1,dairy-2,975.48,432.41,435.0,610.8,886.93,2.5945,469,9995,9906,9900,NoInputs=8320 / UserPaused=155 / NoStaff=85,NoDemand=991 / NoSlot=889 / Covered=707
+D101,7,materials,1,materials-3,2204.35,1305.35,802.5,1087.23,1426.77,7.8321,294,10000,9955,9976,NoInputs=6622 / UserPaused=386 / NoStaff=73,NoDemand=1848 / DeliveryCost=244 / NoSlot=208
+D101,8,woodworking,1,woodworking-3,2399.41,1131.06,1192.5,500.57,3560.7,6.7864,306,10000,10000,9980,NoInputs=5404 / UserPaused=543 / NoStaff=52,NoSlot=848 / Covered=511 / NoDemand=325
+D101,9,dairy,1,dairy-2,2030.6,889.24,1215.0,287.63,4060.99,5.3354,269,10000,9997,10000,NoInputs=5089 / UserPaused=140 / NoStaff=81,NoSlot=2673 / NoDemand=1446 / Covered=652
+D101,10,chemical,1,chemical-3,1608.66,428.36,742.5,447.57,1119.84,2.5702,343,10000,9894,9961,NoInputs=7518 / UserPaused=460 / NoStaff=94,NoDemand=804 / DeliveryCost=454 / NoSlot=395
+D101,11,food,3,food-3 food-3 food-1,5768.66,2204.04,2395.0,371.26,2975.13,13.2242,208,10000,9972,10000,NoInputs=12398 / UserPaused=1080 / NoStaff=106,NoSlot=929 / NoDemand=439 / ProductionReserve=186
+E101,1,metallurgy,1,metallurgy-3,1478.23,245.77,722.5,238.55,1222.52,1.4746,252,10000,9824,9996,NoInputs=7987 / UserPaused=508 / NoStaff=84,NoDemand=1863 / NoSlot=1164 / ProductionReserve=576
+E101,2,materials,1,materials-3,2081.02,1035.04,802.5,816.92,2506.32,6.2102,430,10000,9997,9975,NoInputs=6186 / UserPaused=358 / NoStaff=54,NoDemand=1937 / DeliveryCost=289 / LowMargin=223
+E101,3,dairy,1,dairy-2,1165.34,529.06,865.0,277.45,1964.99,3.1744,332,10000,9969,9810,NoInputs=7832 / UserPaused=149 / NoStaff=109,NoSlot=2150 / NoDemand=1114 / LowMargin=523
+E101,4,food,2,food-3 food-3,4742.87,1672.46,1845.0,389.68,2407.46,10.0348,199,10000,9990,10000,NoInputs=10047 / UserPaused=892 / NoStaff=88,NoSlot=878 / NoDemand=326 / ProductionReserve=151
+E101,5,woodworking,1,woodworking-3,2491.08,987.11,1192.5,356.62,3263.05,5.9227,241,10000,9971,9980,NoInputs=5744 / UserPaused=390 / NoOutputSpace=232,NoSlot=1246 / Covered=511 / NoDemand=400
+E101,6,dairy,1,dairy-2,942.88,309.78,865.0,58.17,2034.81,1.8587,394,10000,10000,9810,NoInputs=7858 / UserPaused=151 / NoStaff=89,NoDemand=1133 / NoSlot=993 / Reserve=538
+E101,7,materials,1,materials-3,2534.5,1453.57,1152.5,885.45,2038.88,8.7214,294,10000,10000,9967,NoInputs=6304 / UserPaused=384 / NoStaff=61,NoDemand=1527 / DeliveryCost=266 / ProductionReserve=183
+E101,8,woodworking,1,woodworking-3,2443.37,1214.48,1192.5,583.99,3423.01,7.2869,306,10000,9999,9890,NoInputs=5427 / UserPaused=543 / NoStaff=71,NoSlot=891 / Covered=466 / NoDemand=269
+E101,9,dairy,1,dairy-2,2068.64,920.98,1215.0,319.37,4041.61,5.5259,269,10000,9966,10000,NoInputs=4996 / UserPaused=136 / NoStaff=81,NoSlot=2465 / NoDemand=1286 / Covered=632
+E101,10,chemical,1,chemical-3,1541.51,400.07,742.5,419.28,1206.77,2.4004,343,9960,9960,9682,NoInputs=7471 / UserPaused=460 / NoStaff=115,NoDemand=738 / DeliveryCost=443 / NoSlot=319
+E101,11,food,2,food-3 food-3,5515.07,1995.2,1785.0,772.42,2560.8,11.9712,198,10000,9997,10000,NoInputs=11687 / UserPaused=886 / NoStaff=104,NoSlot=961 / NoDemand=425 / ProductionReserve=186
+F42,1,woodworking,3,woodworking-4 materials-2 food-1,8509.21,3490.06,2557.5,1494.57,6145.38,9.5511,250,30000,29742,30000,NoInputs=55528 / NoOutputSpace=2623 / UserPaused=1411,NoSlot=3699 / NoDemand=2119 / Covered=1395
+F42,2,materials,4,materials-4 food-3 food-1 food-1,12671.16,2896.41,3325.0,155.79,8879.27,-1.0985,385,30000,29883,30000,NoInputs=60677 / NoOutputSpace=4492 / UserPaused=2032,NoSlot=5667 / NoDemand=3817 / LowMargin=1707
+F42,3,dairy,1,dairy-3,9656.97,5760.88,1052.5,5321.77,6299.95,16.4924,754,30000,29989,30000,NoInputs=10100 / NoOutputSpace=3858 / UserPaused=393,NoSlot=13477 / Covered=3031 / ProductionReserve=688
+F42,4,food,5,food-3 materials-3 food-4 food-3 food-2,17734.65,4381.4,4240.0,703.62,9141.46,7.5004,216,30000,29866,30000,NoInputs=78985 / UserPaused=3293 / NoStaff=704,NoSlot=5646 / LowMargin=1493 / OtherPriority=1108
+F42,5,woodworking,2,woodworking-4 materials-1,8481.13,2927.19,1987.5,1501.7,4847.95,9.2424,228,30000,29937,30000,NoInputs=25634 / UserPaused=765 / NoStaff=152,NoSlot=2428 / NoDemand=1892 / DeliveryCost=1350
+F42,6,dairy,1,dairy-3,5120.29,2148.28,1052.5,1709.17,6823.67,5.9491,371,30000,29876,30000,NoInputs=13295 / NoOutputSpace=8722 / UserPaused=373,NoSlot=7024 / NoDemand=1055 / DeliveryCost=1036
+F42,7,dairy,1,dairy-3,1878.99,443.15,622.5,434.04,1637.44,-0.1445,698,30000,29958,29807,NoInputs=26527 / UserPaused=447 / NoStaff=264,DeliveryCost=6861 / NoDemand=3055 / LowMargin=2678
+F42,8,materials,1,materials-4,6135.91,3326.38,1667.5,2243.26,2341.95,11.7029,334,29918,29884,29917,NoInputs=23570 / UserPaused=990 / NoStaff=320,NoDemand=7111 / DeliveryCost=3195 / NoSlot=2420
+F42,9,chemical,3,chemical-3 food-2 materials-2,6790.37,1897.78,2377.5,281.99,3491.28,6.5226,421,30000,29994,30000,NoInputs=47551 / UserPaused=1995 / NoStaff=418,NoDemand=2590 / NoSlot=1348 / DeliveryCost=1103
+F42,10,food,5,food-3 food-3 food-3 food-3 food-1,15639.74,3074.65,3135.0,501.87,6223.59,1.7197,228,30000,29942,30000,NoInputs=81698 / UserPaused=2913 / NoStaff=716,NoSlot=5119 / NoDemand=982 / LowMargin=952
+F42,11,metallurgy,1,metallurgy-3,3545.13,692.2,1072.5,334.98,1493.87,1.4635,346,30000,29887,29838,NoInputs=26107 / UserPaused=639 / NoStaff=364,NoDemand=7389 / NoSlot=3240 / DeliveryCost=1817
+F100,1,woodworking,3,woodworking-4 materials-2 dairy-1,4860.87,2538.74,2427.5,673.25,5478.12,7.3585,411,20000,19822,19944,NoInputs=28303 / UserPaused=1263 / NoOutputSpace=556,NoDemand=1989 / NoSlot=1704 / Covered=1010
+F100,2,woodworking,2,woodworking-3 materials-2,5140.81,2150.87,1562.5,1150.38,4320.72,4.2965,311,20000,20000,19953,NoInputs=13773 / NoOutputSpace=6221 / UserPaused=1338,NoSlot=3141 / NoDemand=1254 / Covered=1084
+F100,3,dairy,1,dairy-3,3220.67,1348.83,1402.5,559.72,6928.11,3.9685,343,20000,19286,20000,NoInputs=10782 / NoOutputSpace=2661 / UserPaused=377,NoSlot=7808 / Covered=545 / DeliveryCost=435
+F100,4,chemical,1,chemical-3,3204.32,1070.89,1092.5,740.1,1503.3,3.641,342,19978,19978,19922,NoInputs=15927 / UserPaused=509 / NoStaff=145,DeliveryCost=1447 / NoDemand=1373 / NoSlot=995
+F100,5,materials,1,materials-4,7464.68,4288.32,1727.5,3145.2,2934.37,16.3405,252,20000,19986,19965,NoInputs=12651 / UserPaused=965 / NoStaff=156,NoDemand=3121 / NoSlot=2527 / DeliveryCost=962
+F100,6,food,4,food-4 food-3 food-3 food-1,11237.01,3338.44,3372.5,528.16,6876.3,8.1659,597,20000,19999,19900,NoInputs=39380 / UserPaused=2201 / NoStaff=285,NoSlot=4584 / LowMargin=618 / ProductionReserve=542
+F100,7,food,4,food-4 food-4 food-1 food-1,11020.37,3879.66,3395.0,1046.88,4916.2,13.963,310,20000,19891,20000,NoInputs=25746 / UserPaused=2340 / ConstructionInProgress=240,NoSlot=3878 / LowMargin=627 / ProductionReserve=561
+F100,8,dairy,1,dairy-3,4173.05,1066.49,1402.5,277.38,6834.31,0.5679,292,20000,19981,20000,NoInputs=9548 / UserPaused=339 / NoStaff=55,NoSlot=7487 / Covered=905 / Reserve=300
+F100,9,metallurgy,1,metallurgy-3,3446.92,931.88,1072.5,574.66,1472.24,4.5856,310,19988,19890,19917,NoInputs=16662 / UserPaused=574 / NoStaff=218,NoSlot=3747 / NoDemand=3494 / DeliveryCost=1138
+F100,10,materials,3,materials-3 food-3 food-2,5255.04,1753.56,2020.0,317.94,2867.25,5.5686,389,20000,19998,20000,NoInputs=25170 / UserPaused=1524 / NoStaff=204,NoDemand=2927 / DeliveryCost=2155 / NoSlot=1050
+F100,11,dairy,1,dairy-2,1199.59,396.15,435.0,574.54,1943.19,0.9754,552,19969,19969,19609,NoInputs=16888 / UserPaused=208 / NoStaff=182,DeliveryCost=5302 / NoDemand=1629 / LowMargin=1197
+F101,1,metallurgy,1,metallurgy-3,4349.84,909.03,1072.5,551.81,1514.92,3.9459,282,20000,19796,19975,NoInputs=16316 / UserPaused=550 / NoStaff=194,NoDemand=4926 / NoSlot=2635 / ProductionReserve=898
+F101,2,materials,2,materials-4 food-3,5698.66,2894.86,2860.0,619.24,4134.7,9.4364,403,20000,19972,19900,NoInputs=22772 / UserPaused=1364 / NoStaff=277,NoDemand=3319 / NoSlot=1760 / DeliveryCost=717
+F101,3,dairy,1,dairy-2,1696.71,558.73,1052.5,119.62,3966.06,0.762,420,19972,19463,19608,NoInputs=10304 / NoOutputSpace=5770 / UserPaused=207,NoSlot=4602 / NoDemand=3375 / Covered=1775
+F101,4,food,1,food-2,1023.95,258.81,705.0,116.03,1111.71,0.2786,572,19936,19917,19936,NoInputs=18011 / UserPaused=200 / NoStaff=133,Reserve=7511 / NoDemand=3989 / LowMargin=2149
+F101,5,woodworking,1,woodworking-4,4835.88,1914.61,1707.5,769.12,3866.93,8.3475,244,20000,19931,20000,NoInputs=14073 / UserPaused=927 / ConstructionInProgress=120,NoSlot=2622 / NoDemand=1487 / Covered=1267
+F101,6,dairy,1,dairy-3,2918.82,1076.84,1052.5,637.73,5228.2,3.2389,392,20000,19869,19800,NoInputs=14992 / UserPaused=339 / NoStaff=90,NoSlot=6090 / NoDemand=3814 / Covered=1850
+F101,7,materials,1,materials-4,5891.76,1659.29,1847.5,396.17,12162.62,0.1313,294,20000,19988,19911,NoInputs=9851 / UserPaused=830 / ConstructionInProgress=120,NoDemand=3095 / DeliveryCost=1457 / ProductionReserve=331
+F101,8,woodworking,1,woodworking-4,5376.79,2470.4,1767.5,1264.91,4649.46,5.437,306,20000,19917,19848,NoInputs=11859 / UserPaused=982 / NoOutputSpace=865,NoSlot=1656 / NoDemand=1199 / Covered=944
+F101,9,dairy,1,dairy-3,4900.88,1250.74,1402.5,461.63,8538.23,2.2325,358,20000,19968,20000,NoInputs=8107 / UserPaused=354 / NoStaff=63,NoSlot=5065 / NoDemand=3189 / Covered=1528
+F101,10,chemical,4,chemical-3 food-2 food-3 food-1,12180.14,4699.45,2600.0,2861.16,3664.28,26.3233,339,20000,19937,20000,NoInputs=29399 / UserPaused=3093 / NoStaff=381,NoDemand=1289 / NoSlot=944 / LowMargin=390
+F101,11,food,1,food-3,1533.71,398.93,892.5,68.65,1359.36,0.0017,924,19806,18430,19806,NoInputs=17900 / UserPaused=364 / NoStaff=146,Reserve=6868 / LowMargin=3923 / NoDemand=2388
+F3,1,woodworking,1,woodworking-4,6063.23,3190.65,1707.5,2045.16,2543.33,9.6992,198,20000,19888,20000,NoInputs=14111 / UserPaused=760 / ConstructionInProgress=120,NoSlot=1758 / Covered=1755 / NoDemand=1512
+F3,2,materials,3,materials-3 food-3 woodworking-1,9055.24,4533.7,2015.0,3103.08,3653.91,18.6033,408,20000,19826,19969,NoInputs=29639 / UserPaused=1338 / NoStaff=292,NoDemand=6534 / LowMargin=890 / ProductionReserve=882
+F3,3,dairy,1,dairy-3,5164.08,3000.73,1052.5,2561.62,4078.91,9.2355,837,20000,19990,20000,NoInputs=14148 / UserPaused=415 / NoStaff=104,NoSlot=3140 / NoDemand=1461 / Covered=554
+G100,1,woodworking,2,woodworking-3 materials-3,6190.94,2492.1,2370.0,684.11,8454.93,10.2813,411,20000,19985,20000,NoInputs=19530 / UserPaused=911 / NoOutputSpace=759,NoDemand=2204 / NoSlot=1916 / Covered=956
+G100,2,woodworking,1,woodworking-4,5454.85,1646.76,1707.5,501.27,4741.35,-0.3457,311,20000,19932,19978,NoInputs=9923 / NoOutputSpace=3370 / UserPaused=810,NoSlot=4276 / NoDemand=1682 / ProductionReserve=1229
+G100,3,dairy,1,dairy-2,1157.07,396.75,865.0,145.14,3698.39,0.4916,736,19837,19486,19837,NoInputs=11271 / NoOutputSpace=4794 / UserPaused=179,Reserve=4729 / DeliveryCost=2290 / NoSlot=1648
+G100,4,chemical,1,chemical-3,3191.95,1014.4,1092.5,683.61,1543.49,3.9178,342,19979,19943,19962,NoInputs=16036 / UserPaused=510 / NoStaff=131,NoSlot=1856 / DeliveryCost=1008 / NoDemand=800
+G100,5,materials,1,materials-4,4905.32,2568.32,1697.5,1455.2,2741.37,6.4213,523,19966,19955,19966,NoInputs=13992 / UserPaused=983 / NoStaff=196,NoDemand=5289 / NoSlot=4500 / DeliveryCost=994
+G100,6,food,3,food-4 food-4 food-2,12818.39,4179.82,3030.0,1712.04,7368.36,13.6123,597,20000,20000,20000,NoInputs=30739 / UserPaused=2146 / NoStaff=270,NoSlot=3884 / LowMargin=624 / NoDemand=501
+G100,7,food,4,food-4 food-4 woodworking-1 food-1,13309.9,4965.51,3340.0,2187.73,5151.75,18.1888,204,20000,19995,20000,NoInputs=32979 / UserPaused=2245 / NoStaff=336,NoSlot=3626 / LowMargin=511 / ProductionReserve=435
+G100,8,dairy,1,dairy-3,6542.8,2877.63,1402.5,2088.52,5293.72,8.3453,292,20000,19987,20000,NoInputs=7855 / UserPaused=327 / NoStaff=58,NoSlot=7246 / Covered=1288 / ProductionReserve=245
+G100,9,metallurgy,1,metallurgy-3,3380.84,820.71,1072.5,463.49,1507.92,3.7546,388,20000,19546,19905,NoInputs=16710 / UserPaused=627 / NoStaff=221,NoSlot=3221 / NoDemand=2417 / DeliveryCost=1167
+G100,10,materials,1,materials-3,3021.72,1764.4,1122.5,1226.28,1588.07,4.9781,389,19992,19919,19966,NoInputs=15776 / UserPaused=592 / NoStaff=201,NoDemand=4131 / DeliveryCost=3753 / DeliveredCost=712
+G100,11,dairy,1,dairy-2,1025.68,339.34,435.0,517.73,1670.65,0.8285,598,20000,19965,19656,NoInputs=17300 / UserPaused=210 / NoStaff=162,DeliveryCost=5412 / NoDemand=1933 / LowMargin=1377
+G101,1,metallurgy,1,metallurgy-3,4348.94,994.63,1072.5,637.41,1551.17,5.2145,306,20000,19963,19876,NoInputs=16493 / UserPaused=540 / NoStaff=133,NoDemand=4075 / NoSlot=2181 / Covered=814
+G101,2,materials,1,materials-4,2927.6,1358.05,1317.5,624.93,2168.9,-0.0758,299,19959,19812,19958,NoInputs=15083 / UserPaused=849 / NoStaff=216,NoDemand=5315 / DeliveryCost=1907 / NoSlot=482
+G101,3,dairy,1,dairy-3,1746.17,645.18,622.5,636.07,1905.21,1.4753,342,19884,19884,19806,NoInputs=16860 / UserPaused=406 / NoStaff=209,NoDemand=3504 / NoSlot=2955 / Covered=1947
+G101,4,food,1,food-3,1787.45,514.53,892.5,184.25,1440.07,1.8434,797,19974,19881,19974,NoInputs=17265 / UserPaused=436 / NoStaff=154,Reserve=5156 / NoDemand=3466 / NoSlot=1601
+G101,5,woodworking,2,woodworking-4 food-1,5021.5,1734.72,1967.5,329.23,4691.02,5.8799,240,19993,19973,19954,NoInputs=13419 / UserPaused=1015 / ConstructionInProgress=120,NoSlot=2205 / NoDemand=1536 / Covered=1274
+G101,6,dairy,1,dairy-3,3290.26,1433.08,1052.5,993.97,4752.67,5.5396,392,20000,19951,20000,NoInputs=14858 / UserPaused=394 / NoStaff=84,NoSlot=5292 / NoDemand=4343 / Covered=1867
+G101,7,materials,2,materials-4 food-3,7745.7,3886.95,2130.0,2341.33,3373.93,15.7928,294,20000,20000,19779,NoInputs=22806 / UserPaused=1207 / NoStaff=177,NoDemand=2841 / NoSlot=816 / DeliveryCost=706
+G101,8,woodworking,2,woodworking-3 materials-3,6100.06,2540.58,2375.0,727.59,6409.22,6.2542,306,20000,19943,19940,NoInputs=16651 / NoOutputSpace=6159 / UserPaused=983,NoSlot=2300 / NoDemand=1835 / Covered=1333
+G101,9,dairy,1,dairy-3,4402.21,1356.21,1402.5,567.1,10142.54,2.3003,200,20000,19748,20000,NoInputs=10381 / NoOutputSpace=1091 / UserPaused=376,NoSlot=3939 / NoDemand=3625 / Covered=1551
+G101,10,chemical,3,chemical-3 food-3 materials-1,6049.68,2114.51,1915.0,961.22,2721.71,10.3044,379,20000,19855,20000,NoInputs=26714 / UserPaused=1054 / NoStaff=285,NoDemand=1339 / NoSlot=784 / OtherPriority=252
+G101,11,food,1,food-3,1589.45,418.29,892.5,88.01,1387.82,0.1337,997,20000,19996,19870,NoInputs=17834 / UserPaused=372 / NoStaff=137,Reserve=6251 / NoDemand=3492 / LowMargin=3459
+G3,1,woodworking,1,woodworking-4,5907.9,2129.82,1707.5,984.33,4058.85,3.9737,206,20000,19999,19963,NoInputs=13660 / UserPaused=836 / ConstructionInProgress=120,NoSlot=2450 / Covered=1627 / NoDemand=1553
+G3,2,materials,3,materials-4 food-3 woodworking-1,10933.58,4275.3,2910.0,1949.68,7816.64,16.1633,408,19946,19756,19692,NoInputs=29750 / UserPaused=1708 / NoStaff=203,NoDemand=5240 / LowMargin=947 / ProductionReserve=900
+G3,3,dairy,1,dairy-3,4065.38,2067.66,1052.5,1628.55,4684.98,6.4643,837,20000,20000,20000,NoInputs=14245 / UserPaused=350 / NoStaff=92,NoSlot=3207 / NoDemand=1111 / Covered=508
+I100,1,woodworking,1,woodworking-3,1865.16,830.4,1192.5,199.91,3377.8,4.9824,246,10000,9930,9967,NoInputs=6131 / UserPaused=480 / NoStaff=41,NoSlot=1778 / NoDemand=819 / Covered=783
+I100,2,woodworking,1,woodworking-3,3353.38,1880.97,1192.5,1250.48,2234.5,11.2858,198,10000,9914,10000,NoInputs=6344 / UserPaused=395 / NoStaff=43,NoSlot=2174 / NoDemand=853 / Covered=706
+I100,3,dairy,1,dairy-2,701.44,316.87,435.0,495.26,1217.75,1.9012,652,9896,9895,9896,NoInputs=8290 / UserPaused=146 / NoStaff=74,NoDemand=901 / DeliveryCost=855 / NoSlot=584
+I100,4,chemical,1,chemical-3,1293.19,379.03,742.5,398.24,1063.72,2.2742,342,9901,9790,9901,NoInputs=7294 / UserPaused=554 / NoStaff=87,NoDemand=697 / DeliveryCost=370 / NoSlot=237
+I100,5,materials,1,materials-3,3190.5,1645.95,1587.5,642.83,3311.74,9.8757,307,9982,9099,9982,NoInputs=5076 / UserPaused=817 / NoStaff=54,NoDemand=1123 / NoSlot=366 / DeliveryCost=303
+I100,6,food,2,food-3 food-2,4307.61,1659.55,1597.5,624.27,2003.77,9.9573,310,10000,9999,10000,NoInputs=9631 / UserPaused=629 / NoStaff=114,NoSlot=1423 / NoDemand=751 / DeliveredCost=232
+I100,7,food,2,food-3 food-2,4236.66,1699.65,1592.5,669.37,2084.89,10.1979,196,10000,9996,9800,NoInputs=9525 / UserPaused=655 / NoStaff=103,NoSlot=1478 / NoDemand=929 / ProductionReserve=207
+I100,8,dairy,1,dairy-2,1736.81,1031.55,1215.0,429.94,2076.4,6.1893,292,10000,9998,10000,NoInputs=7466 / UserPaused=149 / NoStaff=122,NoSlot=1955 / NoDemand=625 / LowMargin=290
+I100,9,metallurgy,1,metallurgy-2,1161.53,146.73,535.0,327.01,1034.31,0.8804,316,10000,9998,9868,NoInputs=8225 / UserPaused=324 / NoStaff=101,NoDemand=1132 / DeliveryCost=779 / ProductionReserve=388
+I100,10,materials,1,materials-3,1341.92,709.76,772.5,521.64,1335.64,4.2586,238,9995,9995,9982,NoInputs=7206 / UserPaused=595 / NoStaff=96,NoDemand=1428 / DeliveryCost=553 / DeliveredCost=278
+I100,11,dairy,1,dairy-2,1509.71,769.26,865.0,517.65,2378.53,4.6156,449,10000,9992,9809,NoInputs=7147 / UserPaused=144 / NoStaff=98,NoSlot=857 / DeliveryCost=790 / NoDemand=661
+I101,1,metallurgy,1,metallurgy-2,1430.65,300.24,885.0,130.52,1174.25,1.8014,252,9903,9864,9903,NoInputs=8240 / UserPaused=331 / NoStaff=77,NoDemand=1643 / NoSlot=611 / ProductionReserve=536
+I101,2,materials,1,materials-3,2441.47,1332.98,1152.5,764.86,2734.2,7.9979,303,9984,9879,9903,NoInputs=5701 / UserPaused=359 / NoStaff=55,NoDemand=1508 / ProductionReserve=438 / DeliveryCost=405
+I101,3,dairy,1,dairy-2,1335.24,548.19,865.0,296.58,3673.21,3.2891,399,10000,9996,9810,NoInputs=6423 / UserPaused=138 / NoStaff=55,NoSlot=2070 / NoDemand=1334 / Covered=542
+I101,4,food,3,food-3 food-2 food-1,4570.22,1694.73,1947.5,309.45,2637.22,10.1684,210,10000,9995,10000,NoInputs=10200 / UserPaused=828 / NoStaff=82,NoSlot=1028 / NoDemand=382 / ProductionReserve=161
+I101,5,woodworking,1,woodworking-3,2948.34,1469.15,1192.5,838.66,2471.32,8.8149,262,9961,9619,9960,NoInputs=6116 / UserPaused=414 / NoStaff=63,NoSlot=1022 / NoDemand=712 / Covered=483
+I101,6,dairy,1,dairy-2,1125.4,532.18,435.0,710.57,833.93,3.1931,299,10000,9949,9900,NoInputs=8264 / UserPaused=192 / NoStaff=87,NoDemand=1382 / NoSlot=909 / Covered=745
+I101,7,materials,2,materials-3 food-1,2186.43,967.56,1062.5,489.44,2788.5,5.8054,294,9987,9866,9903,NoInputs=6800 / UserPaused=440 / NoStaff=82,NoDemand=1749 / DeliveryCost=380 / ProductionReserve=206
+I101,8,woodworking,1,woodworking-3,2044.45,653.23,842.5,372.74,3458.84,3.9194,306,10000,9958,9888,NoInputs=3866 / NoOutputSpace=1256 / UserPaused=652,NoDemand=938 / DeliveryCost=553 / NoSlot=483
+I101,9,dairy,1,dairy-3,1989.48,939.32,1052.5,500.21,2524.1,5.6359,200,10000,9989,10000,NoInputs=7073 / UserPaused=326 / NoStaff=79,NoSlot=1559 / NoDemand=1295 / Covered=645
+I101,10,chemical,1,chemical-3,1168.75,277.54,742.5,296.75,1178.6,1.6652,370,10000,9977,9964,NoInputs=7678 / UserPaused=376 / NoStaff=134,NoDemand=974 / DeliveryCost=741 / LowMargin=288
+I101,11,food,2,food-3 food-2,3655.57,1513.25,1597.5,477.97,2074.57,9.0795,344,10000,9988,10000,NoInputs=9403 / UserPaused=641 / NoStaff=92,NoSlot=1063 / Reserve=990 / NoDemand=556
+I42,1,woodworking,1,woodworking-3,3090.84,1642.02,1452.5,751.53,2879.9,9.8521,198,10000,9958,10000,NoInputs=6238 / UserPaused=437 / NoStaff=49,NoSlot=1204 / NoDemand=592 / Covered=587
+I42,2,materials,1,materials-3,3106.96,1810.22,1152.5,1242.1,2090.34,10.8613,265,9970,9615,9969,NoInputs=5811 / UserPaused=523 / NoStaff=71,NoDemand=1552 / DeliveryCost=534 / NoSlot=325
+I42,3,dairy,1,dairy-2,791.41,328.39,435.0,506.78,1618.15,1.9703,603,10000,9658,9808,NoInputs=7889 / UserPaused=150 / NoStaff=96,NoSlot=862 / DeliveryCost=664 / LowMargin=461
+I42,4,food,2,food-3 food-3,4932.1,2069.42,1785.0,846.64,2351.67,12.4165,187,10000,9971,10000,NoInputs=10323 / UserPaused=907 / NoStaff=51,NoSlot=1472 / NoDemand=425 / ProductionReserve=151
+I42,5,woodworking,1,woodworking-3,2131.14,1005.96,842.5,725.47,2362.52,6.0358,228,9974,9967,9974,NoInputs=6207 / UserPaused=417 / NoStaff=50,DeliveryCost=1095 / NoDemand=563 / Reserve=453
+I42,6,dairy,1,dairy-3,2653.59,1579.72,1052.5,1140.61,2579.56,9.4783,389,10000,9982,10000,NoInputs=6780 / UserPaused=328 / NoStaff=70,NoSlot=3643 / Covered=645 / NoDemand=169
+I42,7,dairy,1,dairy-2,656.71,210.43,435.0,388.82,1218.15,1.2626,753,10000,9604,9808,NoInputs=8358 / UserPaused=154 / NoStaff=59,NoSlot=1223 / DeliveryCost=1198 / LowMargin=628
+I42,8,materials,1,materials-3,2399.22,1331.26,1152.5,763.14,2229.21,7.9876,256,9997,9959,9969,NoInputs=6120 / UserPaused=611 / NoStaff=70,NoDemand=1685 / DeliveryCost=391 / ProductionReserve=267
+I42,9,chemical,1,chemical-3,1312.38,299.95,742.5,319.16,1088.1,1.7997,292,9989,9978,9908,NoInputs=7546 / UserPaused=434 / NoStaff=91,DeliveryCost=1185 / NoDemand=524 / ProductionReserve=106
+I42,10,food,1,food-3,1516.88,391.83,892.5,61.55,1326.64,2.351,505,10000,9944,9850,NoInputs=7988 / UserPaused=346 / NoStaff=86,Reserve=3257 / NoSlot=1078 / LowMargin=798
+I42,11,metallurgy,1,metallurgy-2,1040.94,129.9,535.0,310.18,835.66,0.7794,302,10000,9828,9912,NoInputs=8278 / UserPaused=349 / NoStaff=136,NoDemand=1643 / DeliveryCost=801 / NoSlot=476

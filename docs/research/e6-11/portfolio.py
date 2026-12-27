@@ -30,7 +30,7 @@ def market(pairs):
                 pairHHI=concentration(links),itemHHI=concentration(goods))
 
 
-def compare(source, out, baseline=False, inspect=False):
+def compare(source, out, baseline=False, inspect=False, stopped_at=None):
     key,folder=source.name,source/'run'
     cfg=read(folder/'scenario.json')
     owners=len(cfg['participants'])
@@ -41,10 +41,11 @@ def compare(source, out, baseline=False, inspect=False):
                 tables[name]=[x for x in csv.DictReader(f) if x['world']==key]
     else:
         version='entrepreneur-v12-industrial' if key.startswith('A') else 'entrepreneur-v13-portfolio'
-        tables=case(source,owners,version)
+        tables=case(source,owners,version,stopped_at)
     summary=read(folder/'summary.json')
     diag=read(folder/'economy-diagnostics.json')
     assert summary['stateHash']==tables['runs'][0]['state']==diag['stateHash']
+    tables['runs'][0]['status']=summary['status']
     end=summary['tick']
     assert end%STEP==0 and len(tables['intervals'])*STEP==end
     state=read(folder/'final-state.json')
@@ -96,8 +97,8 @@ def compare(source, out, baseline=False, inspect=False):
         trade['offers']=detail
         counts=defaultdict(Counter)
         for x in detail:
-            counts[x['status'],x['item']].update(payments=1,units=x['units'],minor=x['minor'])
-        trade['import-options']=[dict(status=k[0],item=k[1],**v) for k,v in sorted(counts.items())]
+            counts[x['status'],x['item'],x['channel']].update(payments=1,units=x['units'],minor=x['minor'])
+        trade['import-options']=[dict(status=k[0],item=k[1],channel=k[2],**v) for k,v in sorted(counts.items())]
     for name, items in trade.items():
         tables[name]=[dict(world=key,**x) for x in items]
     cycles={(r['actor'],r['route'],r['end']):r for r in diag.get('routeCycles') or []}
@@ -214,6 +215,7 @@ if __name__=='__main__':
     parser.add_argument('out',type=Path)
     parser.add_argument('sources',type=Path,nargs='+')
     parser.add_argument('--inspect',action='store_true')
+    parser.add_argument('--stopped-at',type=int,help='Только преднамеренно остановленный префикс')
     a=parser.parse_args()
     for path in a.sources:
-        compare(path,a.out/path.name,path.name=='O42',a.inspect)
+        compare(path,a.out/path.name,path.name=='O42',a.inspect,a.stopped_at)

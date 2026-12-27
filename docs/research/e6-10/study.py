@@ -78,12 +78,19 @@ def validate(cfg,w,owners=11):
     assert all(0<=g['headcount']<=g['capacity'] for g in w['employmentGroups'])
 
 
-def speed(folder, add, end, owners=11, policy="entrepreneur-v12-industrial"):
+def speed(folder, add, end, owners=11, policy="entrepreneur-v12-industrial", stopped_at=None):
     d=folder/'run'
     info=read(folder/'cost.json')
     summary=read(d/'summary.json')
     prog=read(d/'run-progress.json')
-    assert summary['status']=='succeeded' and info['exit']==0 and prog['tick']==summary['tick']
+    if stopped_at is None:
+        assert summary['status']=='succeeded' and info['exit']==0
+    else:
+        # Только отдельно запрошенный префикс с полной границей периода.
+        assert summary['status']==prog['status']=='cancelled' and info['exit']==2
+        assert end==stopped_at==prog['checkpointTick'] and end>0 and end%STEP==0
+        assert summary['failure']=='Researcher cancelled between steps'
+    assert prog['tick']==summary['tick']==end
     add('runs',revision=info.get('revision'),start=prog['startTick'],end=end,cpu=info['cpu'],
         wall=info['seconds'],simulation=round(prog['simulationSeconds'],3),export=round(prog['exportSeconds'],3),
         maxMiB=round(info['rssKiB']/1024,2),state=summary['stateHash'],controller=summary.get('controllerStateHash'),
@@ -207,7 +214,7 @@ def furniture_counts(market):
     return counts
 
 
-def case(folder, owners=11, policy="entrepreneur-v12-industrial"):
+def case(folder, owners=11, policy="entrepreneur-v12-industrial", stopped_at=None):
     d=folder/'run'
     tables=defaultdict(list)
     def add(name,**row):
@@ -215,7 +222,7 @@ def case(folder, owners=11, policy="entrepreneur-v12-industrial"):
     w=read(d/'final-state.json')
     cfg=read(d/'scenario.json')
     end=w['tick']
-    speed(folder,add,end,owners,policy)
+    speed(folder,add,end,owners,policy,stopped_at)
     start=read(d/'run-progress.json')['startTick']
     if (start,end)==(30000,30800):
         # Одна и та же пробная линия в двух продолжениях точки A.

@@ -1,0 +1,5 @@
+world,actor,plant,recipe,staff,reason,enabled,input,volume,delegated,supply
+O42,4,47723,crush_stone,0,NoInputs,True,46399,0,False,0
+O42,10,71555,saw_planks,0,NoInputs,True,56838,0,False,0
+G101,5,24824,bake_bread,0,NoInputs,True,24237,0,False,0
+A100,5,25974,saw_planks,0,NoInputs,True,24786,0,False,0
