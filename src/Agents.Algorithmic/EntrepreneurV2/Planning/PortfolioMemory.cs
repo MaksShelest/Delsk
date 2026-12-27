@@ -1,4 +1,5 @@
 using Simulation.Core;
+using static Agents.Algorithmic.Business;
 using System.Text.Json.Serialization;
 
 namespace Agents.Algorithmic;
@@ -168,6 +169,24 @@ internal sealed partial class PortfolioMemory
             NextReport=b.Tick+250;
             if(Report!=null)
             {
+                if(b.O.Retail is {} market)
+                {
+                    var lines=b.Lines.GroupBy(l=>l.Id).Select(x=>new
+                    {
+                        Plant=x.Key,x.First().Plant.Level,Product=x.First().Product,
+                        Batches=x.Sum(l=>l.Workshop.CompletedBatches),Running=x.Count(l=>l.InProcess)
+                    }).ToArray();
+                    var mines=b.O.Equipment.Select(m=>new
+                    {
+                        Machine=m.Id.Value,m.Deployed,m.ResourceItem,m.Mode,m.ReasonCode,m.Level,m.CompletedCycles,
+                        m.Position,Store=m.StorageId.Value,Stock=m.ResourceItem==null ? 0 : Free(b.Store(m.StorageId),m.ResourceItem)
+                    }).ToArray();
+                    var routes=market.Routes.Select(r=>new {r.Id,r.Vehicle,r.State,r.Cycles,r.DeliveredVolume,r.TotalPay}).ToArray();
+                    Report(new(b.Tick,b.Actor,"Assets","measured","Window",0,null,new
+                    {
+                        Lines=lines,Mines=mines,Routes=routes,Trucks=b.O.OwnLogistics.Count(t=>t.VehicleId>0)
+                    }));
+                }
                 foreach(long horizon in new[]{1000,3000,5000})
                     Report(new(b.Tick,b.Actor,"OwnerTime","measured","Window",0,null,Budget(horizon)));
             }

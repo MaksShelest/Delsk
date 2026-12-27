@@ -1,7 +1,21 @@
 namespace Simulation.Core;
 
+public sealed record RouteReading(long Tick,long Actor,long Route,long Vehicle,long Cycle,int Stop,
+    string Phase,long Store,string Item,long Occupied,long Capacity,long? Odometer,long PayMinor,long RoadUnits);
+
 public sealed partial class SimulationEngine
 {
+    // Только измеритель. Не входит в поток команд, событий мира и снимок.
+    public event Action<RouteReading>? RouteMeasured;
+    private void ReadRoute(RouteRun r,Inventory cargo,string phase)
+    {
+        if(RouteMeasured==null)return;
+        var action=r.Plan.Stops[r.Stop].Actions[r.Operation];
+        long? distance=_service.TryGetValue((true,r.Vehicle),out var m)?m.Distance+m.Travel:null;
+        RouteMeasured(new(Tick,r.Owner,r.Id,r.Vehicle,r.Cycles+1,r.Stop+1,phase,action.Inventory,
+            action.Item,cargo.Occupied(_items),cargo.Capacity,distance,r.TotalPay,r.RoadUnits));
+    }
+
     // Доли пересчитываются только при начале операции. Свободный остаток
     // предыдущего источника можно использовать, место следующих защищено.
     private long RouteLimit(RouteRun r, Inventory cargo, CargoAction action)
@@ -222,6 +236,13 @@ public sealed partial class SimulationEngine
                     Emit("RouteReview",r.Owner,r.Id,reason:run.State);
                 }
             }
+            if(RouteMeasured!=null)
+            {
+                if(r.State=="Handling" && run.State!="Handling")ReadRoute(r,VehicleCargo(v),"Arrival");
+                if(r.Paused || run.Cycles!=r.Cycles || r.State=="Completed")
+                    ReadRoute(run with { TotalPay=r.TotalPay,RoadUnits=r.RoadUnits },VehicleCargo(v),
+                        r.Paused?r.State:run.Cycles!=r.Cycles?"End":"Returned");
+            }
             l.Reason = r.State;
             if (r.State == "Completed")
             {
@@ -351,6 +372,7 @@ public sealed partial class SimulationEngine
                     _counters.ContainsKey(a.Inventory) || _economy.Inventories[a.Inventory].Free(a.Item) == 0))
                     return NextOperation(r with { Operation = stop.Actions.Length-1 },l);
             }
+            if(RouteMeasured!=null)ReadRoute(r,cargo,"Departure");
             Emit("RouteDeparture",r.Owner,r.Id,quantity:cargo.Occupied(_items),money:cargo.Capacity,reason:vehicle.Id.ToString());
             r = r with { State = "Moving", Started = r.Started == 0 ? Tick : r.Started };
         }
