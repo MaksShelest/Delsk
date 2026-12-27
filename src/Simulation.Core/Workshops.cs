@@ -57,8 +57,13 @@ public sealed partial class SimulationEngine
         foreach (var w in _workshopInstallations.Values.Where(w => w.EndTick <= Tick).OrderBy(w => w.Id).ToArray())
         {
             var parent = _enterprises[w.Enterprise.Value];
-            var definition = parent.Definition with { Id = w.Id, Staff = 0, Enabled = false };
-            _additionalWorkshops.Add(w.Id, new(definition, parent.Input, parent.Output, parent.Recipe));
+            // Оснащение не оплачивает модернизацию нового цеха. У основного
+            // цеха на момент завершения может быть уже вторая или третья версия.
+            var recipe=parent.Recipe;
+            if (Content?.Versions.FirstOrDefault(v=>v.RecipeId==recipe.Id) is {Version:>1} version)
+                recipe=_config.Recipes.Single(r=>r.Id==version.BaseRecipe);
+            var definition = parent.Definition with { Id = w.Id, Staff = 0, Enabled = false, RecipeId=recipe.Id };
+            _additionalWorkshops.Add(w.Id, new(definition, parent.Input, parent.Output, recipe));
             _workshopParents.Add(w.Id, parent.Definition.Id); _workshopInstallations.Remove(w.Id);
             Emit("WorkshopOutfitCompleted", parent.Definition.OwnerId, parent.Definition.Id, quantity: w.Id);
         }

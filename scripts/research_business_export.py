@@ -2,11 +2,13 @@
 from collections import Counter, defaultdict
 
 from research_business import BusinessAudit
+from research_city_export import CityExport
 
 
 class PortfolioExport:
     def __init__(self):
         self.audit = BusinessAudit()
+        self.city = CityExport()
         self.tables = defaultdict(list)
         self.traces = defaultdict(list)
         self.readings = {}
@@ -19,6 +21,7 @@ class PortfolioExport:
         if kind == 'PurchaseCollected':
             actor = (row.get('actorId') or {}).get('value')
         self.audit.event(row, actor)
+        self.city.event(row, actor)
         if actor and kind in ('RouteConfigured','RouteDeparture','RouteStop','RouteCompleted',
                               'RouteLoaded','RouteUnloaded','RouteSold','RouteReview',
                               'RouteTurnedBack','RouteCancelled','RouteReturned','HaulClosed'):
@@ -32,9 +35,12 @@ class PortfolioExport:
                     observations=row['repeats'],action=action,status=d['status'],reason=d['reason'],
                     plant=d.get('plant'),item=d.get('item'))
         info = d.get('details') or {}
+        self.city.decision(base,d)
         if d['category']=='investment' and d['status']=='focus':
             self.tables['business-plans'].append({**base,**info})
         if d['category']!='business':
+            return
+        if action in ('ShopReview','FollowUp','Capacity','PersonalTravel'):
             return
         if action=='Tour':
             self.readings[actor, info['route'], info['tick'], info['phase']] = info
@@ -59,7 +65,8 @@ class PortfolioExport:
         else:
             self.tables['investment-comparison'].append({**base,**info})
 
-    def output(self, table, diagnostic, config, state):
+    def output(self, table, diagnostic, config, state, fleet=None):
+        self.city.output(table, diagnostic, config, state, fleet or {})
         sectors={r['actorId']:r['industryId'] for r in config.get('startingSpecializationRoster') or []}
         for name, items in self.audit.tables(sectors):
             self.tables[name]=items

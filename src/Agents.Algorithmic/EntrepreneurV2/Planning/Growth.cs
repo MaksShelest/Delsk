@@ -238,7 +238,7 @@ internal sealed class GrowthMemory
             if(add && b.Portfolio is {} portfolio)
             {
                 var test=portfolio.Expansion(b,r,Math.Min(target.Demand,target.Batches*r.OutputQuantity),
-                    target.PeriodNet,target.Attended,owner,horizon,capital,working+target.Capital,total,own);
+                    target.PeriodNet,target.Attended,owner,horizon,capital,working+target.Capital,total,own,target.Demand);
                 portfolio.Report?.Invoke(new(b.Tick,b.Actor,kind,test.Reason=="Feasible"?"candidate":"declined",
                     test.Reason,0,r.OutputItem,test,true));
                 if(test.Reason!="Feasible") { Reject(test.Reason); return; }
@@ -309,7 +309,7 @@ internal sealed class GrowthMemory
                 var r=catalog[id];
                 bool upstream=b.Lines.Any(l=>l.Recipe.Uses(r.OutputItem));
                 bool linked=upstream || b.Lines.Any(l=>r.Uses(l.Product));
-                if(!linked && b.O.Buildings.Any(x=>x.TypeId==type.Id)) continue;
+                if(b.Portfolio?.ReviewCapacity!=true && !linked && b.O.Buildings.Any(x=>x.TypeId==type.Id)) continue;
                 if(specialize && !linked && b.Lines.Any(x=>x.Plant.Delegation==null ||
                     x.Workshop.CompletedBatches==0 || x.Paid==0 && !b.Lines.Any(y=>y.Id!=x.Id && y.Recipe.Uses(x.Product))))
                 {plan.Note("UnprovenPortfolio");continue;}
@@ -317,8 +317,16 @@ internal sealed class GrowthMemory
                     .Sum(i=>i.Quantity*l.Paid/l.Recipe.OutputQuantity));
                 if(b.Portfolio!=null && own>0)
                     own=own*1000/Math.Max(1,b.Memory.Economy!.Exposure(b.Tick));
+                long runs=level.Materials.Length;
+                long loading=0;
+                if (b.Portfolio?.ReviewCapacity==true)
+                {
+                    long volume=level.Materials.Sum(m=>m.Quantity*b.Volume(m.ItemId));
+                    runs=Math.Max(1,Ceil(volume,b.Bag.Capacity));
+                    loading=2*Handling(b,volume);
+                }
                 Compare(null,type,level,1,linked?"Vertical":"Diversify",r,capital,level.ConstructionTicks,
-                    2*level.Materials.Length*b.Travel(b.Lines[0].Input.Position,port.Terminal),default,own);
+                    loading+2*runs*b.Travel(b.Lines[0].Input.Position,port.Terminal),default,own);
             }
         }
         if(Focus is not {} chosen) {plan.Note("Continue");return;}

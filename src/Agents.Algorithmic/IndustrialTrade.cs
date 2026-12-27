@@ -62,9 +62,9 @@ public sealed partial class AlgorithmicController
         if(bakery&&mine.All(x=>x.Shelf.Item!="bread"))
         {
             if(shelf is {Units:0})yield return One("RotateShelf",product,170000,new(ActionKind.SetShelf,Building:shop.Id,ItemId:product));
-            else if(mine.Length<TradeRules.Slots(shop.Level))yield return Open("bread",BasePrice(o,"bread"),50);
+            else if(mine.Length<market.Slots(shop.Level))yield return Open("bread",BasePrice(o,"bread"),50);
         }
-        else if(shelf==null&&mine.Length<TradeRules.Slots(shop.Level)||shelf!=null&&shelf.Shelf.Target==null&&shop.Level>=2)
+        else if(shelf==null&&mine.Length<market.Slots(shop.Level)||shelf!=null&&shelf.Shelf.Target==null&&shop.Level>=2)
         {
             long rival=market.Offers.Where(x=>x.Seller!=Actor.Value&&x.Shelf.Item==product&&x.Units>0)
                 .Select(x=>x.Shelf.Price).DefaultIfEmpty(price+1).Min();
@@ -81,7 +81,7 @@ public sealed partial class AlgorithmicController
             long q=Math.Min(order.Funded,count);
             if(q*(ask-p.TaxOn(ask).Tax-ask*p.Terms(order.Item).Bid/100)<=
                 TravelTicks(o,store.Position,shop.Position)*_state.Settings.BaseWageMinor)continue;
-            if(mine.Length<TradeRules.Slots(shop.Level))yield return Open(order.Item,ask,q);
+            if(mine.Length<market.Slots(shop.Level))yield return Open(order.Item,ask,q);
             else if(shelf is {Units:0,Revenue:0}&&!market.Demand.Any(n=>n.Item==product&&n.Funded>0)&&
                 !market.Residents.Any(n=>n.ItemId==product))
                 yield return One("RotateShelf",product,170000,new(ActionKind.SetShelf,Building:shop.Id,ItemId:product));
@@ -138,7 +138,7 @@ public sealed partial class AlgorithmicController
             .Sum(n=>Math.Min(n.Funded,Surplus(o,n.Item).Sum(x=>x.Count))*n.Ceiling/5);
         long expense=next==null?0:next.PriceMinor+next.Materials.Sum(m=>m.Quantity*
             o.ProductionContent!.Rules.Imports.Single(i=>i.ItemId==m.ItemId).UnitPriceMinor);
-        bool expand=next!=null&&listings.Length==TradeRules.Slots(shop.Level)&&
+        bool expand=next!=null&&listings.Length==market.Slots(shop.Level)&&
             ShopPays(turnover,o.Tick,extra,expense,cash,p.ShopPaybackTicks);
         // Забираем оплаченные покупки в порядке давности. Группируем только близкие выдачи
         // с одним получателем и заранее делим место в тележке и на складе.

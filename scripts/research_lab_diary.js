@@ -17,7 +17,7 @@ window.DelskDiary=(()=>{
  }
  function card(row,i){
   const d=row.data;
-  const title='Тик '+row.firstTick+' · NPC №'+row.actor+' · '+row.title;
+  const title='Тик '+row.firstTick+' · '+(row.actor?'NPC №'+row.actor:'Город')+' · '+row.title;
   const link=d.related?'<button data-previous="'+esc(d.related)+'">'+(d.link==='lastOutputSameItem'?'Последний выпуск':'Связанная запись')+'</button>':'';
   const results=['selected','started','completed'].includes(d.status)?'<button data-linked="'+esc(row.id)+'">Связанные события</button>':'';
   return '<article class="diary-entry '+(d.status==='observed'?'observed':'')+'">'+
@@ -40,7 +40,7 @@ window.DelskDiary=(()=>{
   const mode={strategic:'Стратегические решения',extended:'Расширенная диагностика',off:'Выключен'};
   $('diary-model').textContent=[model[s.movementModel]||'Модель движения не указана',s.movementSpeedMultiplier?'Скорость ×'+s.movementSpeedMultiplier:'',
     mode[s.decisionJournal],s.migration==null?'':s.migration?'Миграция включена':'Миграция отключена'].filter(Boolean).join(' · ');
-  fill(form.elements.actor,result.actors.map(x=>[x,'NPC №'+x]));
+  fill(form.elements.actor,result.actors.map(x=>[x,x?'NPC №'+x:'Город']));
   fill(form.elements.category,Object.entries(result.categories));
   records=result.records;
   next=result.next;
@@ -65,7 +65,7 @@ window.DelskDiary=(()=>{
   if(d.linked)navigate({linked:d.linked});
   if(d.copy!==undefined){
    const r=records[Number(d.copy)];
-   const text=['Тик '+r.firstTick+' · NPC №'+r.actor+' · '+r.title,r.status,r.text,...r.calculations,JSON.stringify(r.data)].join('\n');
+   const text=['Тик '+r.firstTick+' · '+(r.actor?'NPC №'+r.actor:'Город')+' · '+r.title,r.status,r.text,...r.calculations,JSON.stringify(r.data)].join('\n');
    try{await navigator.clipboard.writeText(text);e.target.textContent='Скопировано';}
    catch{const box=document.createElement('textarea');box.value=text;e.target.after(box);box.select();}
   }

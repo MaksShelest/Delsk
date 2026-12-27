@@ -78,6 +78,7 @@ public sealed partial class SimulationEngine
 
     private void RestoreHandcarts(HandcartView[]? carts)
     {
+        bool initial = Policy?.Development?.StartingCart == true;
         _handcarts.Clear();
         foreach (var cart in carts ?? [])
         {
@@ -85,10 +86,11 @@ public sealed partial class SimulationEngine
                 !_actors.TryGetValue(cart.Owner.Value,out var actor) || !_map.Walkable(cart.Position) ||
                 cart.Attached && (DrivenVehicle(actor.Id) is not null || actor.Position != cart.Position) ||
                 !_handcarts.TryAdd(actor.Id,cart) || _events.Count(e => e.Type == "HandcartPurchased" &&
-                    e.ActorId == cart.Owner && e.AmountMinor == rules.CartPriceMinor && e.EntityId == actor.Inventory) != 1)
+                    e.ActorId == cart.Owner && e.AmountMinor == rules.CartPriceMinor && e.EntityId == actor.Inventory) != (initial ? 0 : 1))
                 throw new CheckpointException("InvalidHandcart");
         }
-        if (_events.Count(e => e.Type == "HandcartPurchased") != _handcarts.Count)
+        if (initial && _handcarts.Count != _actors.Count ||
+            _events.Count(e => e.Type == "HandcartPurchased") != (initial ? 0 : _handcarts.Count))
             throw new CheckpointException("InvalidHandcartCount");
     }
 }

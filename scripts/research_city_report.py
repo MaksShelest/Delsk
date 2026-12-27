@@ -239,10 +239,12 @@ def report(folder):
         limitations.append('В economy-samples.jsonl есть оборванная строка. Она пропущена.')
     if not series and metrics['kind'] != 'treasury':
         limitations.append('Промежуточных срезов нет. Краткий режим показывает экономику после завершения, когда записаны metrics.csv и final-state.json.')
+    from research_migration import population_history
+    community=population_history(verified)
     commit = verified_attempt_commit(passport, manifest)
     return dict(
         complete=status == 'succeeded', status=status, failure=summary.get('failure'),
-        cityEconomy=households,community=verified.get('community'), measurements=snapshot_detail(verified,
+        cityEconomy=households,community=community, measurements=snapshot_detail(verified,
             series[0].get('treasuryBalanceMinor') if series and series[0].get('tick')==0 else None),
         industryState='ready' if production else 'inconsistent' if verified.get('industrial') else 'missing',
         health=health, transport=verified.get('transport'),

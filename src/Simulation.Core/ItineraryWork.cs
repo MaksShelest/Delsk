@@ -289,6 +289,15 @@ public sealed partial class SimulationEngine
             return r with {State="Completed",Homing=false,Work=0};
         }
         long unit = _items[action.Item].UnitVolume;
+        if (r.Finishing && Policy?.Development?.FlexibleRotation == true && !r.Homing &&
+            !HasRoadProgress(Traffic(vehicle.Id)) && cargo.Stock.Count==0)
+        {
+            CancelTrafficRoute(vehicle.Id);
+            CloseObservedRoute(r,false);
+            return r with {State="Completed"};
+        }
+        if (r.Finishing && Policy?.Development?.FlexibleRotation == true && !action.Load &&
+            cargo.Count(action.Item)==0 && !HasRoadProgress(Traffic(vehicle.Id))) return NextOperation(r,l);
         if (action.Purchase==null && !PermittedStop(r.Owner,action))
         {
             // Адрес уже оплаченного входящего груза сохраняется после смены рецепта.
@@ -302,7 +311,7 @@ public sealed partial class SimulationEngine
             if(Automated&&cargo.Free(action.Item)>0)return Blocked(r,"NoDemand");
             return NextOperation(r,l);
         }
-        if(SupplyProfile!=null && r.Started==0 && r.Stop==0 && cargo.Stock.Count==0)
+        if(SupplyProfile!=null && r.Started==0 && r.Stop==0 && cargo.Stock.Count==0 && !r.Finishing)
         {
             string reason="AwaitingStock";
             bool any=false;
@@ -322,7 +331,7 @@ public sealed partial class SimulationEngine
                 }
             if(!any)return r with {State=reason,Retry=Tick+5,WaitingSince=0};
         }
-        if(r.Started==0&&r.Stop==0&&r.Plan.Dispatch is {} policy&&cargo.Occupied(_items)==0)
+        if(r.Started==0&&r.Stop==0&&!(r.Finishing && Policy?.Development?.FlexibleRotation==true)&&r.Plan.Dispatch is {} policy&&cargo.Occupied(_items)==0)
         {
             long available=0;
             bool urgent=false;

@@ -1,4 +1,4 @@
-"""Сквозная проверка ленты в Chromium на реальном мире V12 или V13."""
+"""Сквозная проверка ленты в Chromium на реальном мире V12–V14."""
 import argparse
 import csv
 import io
@@ -26,7 +26,12 @@ def exercise(root, browser, plan_file, policy="V12"):
         expect(page.locator('#city-import-status')).to_contain_text('Загружен')
         plan=page.evaluate('buildCityPlan()')
         assert plan['ticks']==70000 and plan['generations']=={str(i):policy for i in range(1,12)},str(plan)[:800]
-        assert plan['economy']=='real-economy-v1-17'
+        assert plan['economy']==('real-economy-v1-18' if policy=='V14' else 'real-economy-v1-17')
+        if policy=='V14':
+            assert plan['cityStrategy']=='H' and all(plan['cityTrial'].values())
+            page.uncheck('#city-migration')
+            assert not page.evaluate('buildCityPlan().cityTrial.migration')
+            page.check('#city-migration')
         page.select_option('#city-diary','extended',force=True)
         assert page.evaluate('buildCityPlan().decisionJournal')=='extended'
         page.select_option('#city-diary','strategic',force=True)
@@ -45,7 +50,12 @@ def exercise(root, browser, plan_file, policy="V12"):
         expect(page.locator('#diary-more')).to_be_enabled()
         page.click('#diary-more')
         expect(page.locator('#diary-back')).to_be_enabled()
-        if policy=='V13':
+        if policy=='V14':
+            page.select_option('#diary-filters [name=actor]','0')
+            page.click('#diary-filters [type=submit]')
+            expect(page.locator('.diary-entry').first).to_contain_text('Город')
+            page.click('#diary-filters [type=reset]')
+        if policy in ('V13','V14'):
             page.select_option('#diary-filters [name=category]','business')
             page.fill('#diary-filters [name=search]','Location')
             page.click('#diary-filters [type=submit]')
@@ -78,7 +88,15 @@ def exercise(root, browser, plan_file, policy="V12"):
             assert not archive.testzip()
             assert {'decision-summary.csv','decision-journal.md','inactivity-episodes.csv','movement-recovery.csv',
                     'performance-phases.csv','investment-observation.csv'}<=set(archive.namelist())
-            if policy=='V13':
+            if policy=='V14':
+                for name in ('population-history','migration','migration-blockers','shop-levels','shop-upgrades',
+                             'shelf-history','shelf-rotation','shelf-utilization','unsold-stock','retail-opportunities',
+                             'handcart-usage','owner-mobility','vehicle-usage','duplicate-capacity',
+                             'investment-followup','owner-business-summary'):
+                    data=archive.read(name+'.csv').splitlines()
+                    if name in ('migration','shop-levels','shelf-history','owner-mobility','handcart-usage'):
+                        assert len(data)>1,name
+            if policy in ('V13','V14'):
                 for name in ('business-plans','location-decisions','location-alternatives','investment-comparison',
                              'owner-time-budget','business-capacity','bottlenecks','extraction-machines','route-stops',
                              'combined-routes','supply-alternatives','b2b-by-item','b2b-by-pair','import-substitution',
@@ -94,12 +112,12 @@ def exercise(root, browser, plan_file, policy="V12"):
             assert measured and all(int(r['utilizationFromTick'])>int(r['commissionedTick']) and
                                     int(r['utilizationThroughTick'])<=1200 and
                                     float(r['utilization'])==int(r['advancedTicks'])/int(r['lineTicks']) for r in measured)
-            assert sum(int(x['records']) for x in summary)==len(rows)
+            assert sum(int(x['records']) for x in summary)==sum(r['actor']!=0 for r in rows)
             assert any(r['repeats']>1 and r['data']['status']=='declined' for r in rows)
             assert any(r['data']['status']=='failed' for r in rows)
             cfg=json.loads(archive.read('settings.json'))
             assert cfg['entrepreneurFlags']['1']['announcedRetail'] is False
-            assert cfg['decisionJournal']=='strategic' and cfg['migration'] is False
+            assert cfg['decisionJournal']=='strategic' and cfg['migration'] is (policy=='V14')
         # Независимая загрузка конечной точки обычной партии, с теми же настройками
         # дневника. После --load исходный профиль и список агентов не передаются.
         completed=root/current['id']/'runs'/current['job']/str(current['attempt'])
@@ -131,12 +149,15 @@ if __name__=='__main__':
     parser.add_argument('--chromium',default='/usr/bin/chromium')
     parser.add_argument('--output',type=Path)
     parser.add_argument('--v13',action='store_true')
+    parser.add_argument('--v14',action='store_true')
     args=parser.parse_args()
     with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         folder=args.output or Path(work)
         prepare(folder)
         browser=pw.chromium.launch(executable_path=args.chromium)
-        if args.v13:
+        if args.v14:
+            exercise(folder,browser,ROOT/'docs/research/e6-12/lab.json','V14')
+        elif args.v13:
             exercise(folder,browser,ROOT/'docs/research/e6-11/lab.json','V13')
         else:
             exercise(folder,browser,ROOT/'docs/research/e6-10/lab.json')

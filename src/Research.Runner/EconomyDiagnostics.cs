@@ -140,6 +140,7 @@ internal sealed class EconomyDiagnostics : IDisposable
         }
         _industrial = new(session.Engine, initial, savedHistory, _movement);
         if (session.Engine.EconomyRules.FreeTrade) _market = new(session,savedMarket);
+        _session.ControllerDecided += Purpose;
         _session.StateSampled += OnState;
     }
 
@@ -169,6 +170,12 @@ internal sealed class EconomyDiagnostics : IDisposable
     }
 
     internal Action<long,long,long,long,string?,string,bool>? WorkshopSample {get;set;}
+
+    private void Purpose(ControllerTurn turn)
+    {
+        if (turn.Decision.Actions.Any(x=>x.Kind==ActionKind.MoveTo))
+            _industrial.History.TravelGoals[turn.Actor.Value]=turn.Decision.Goal;
+    }
 
     private void OnState(WorldView state)
     {
@@ -298,7 +305,7 @@ internal sealed class EconomyDiagnostics : IDisposable
             Payments = engine.EconomyRules.Industry==null ? null : _freight.City.Payments,
             Routes = engine.EconomyRules.FreeTrade ? state.Logistics.Select(l=>engine.ActiveRoute(l.VehicleId)).OfType<RouteRun>() : null,
             Shops = retail != null ? state.Buildings.Where(b => b.Kind == BuildingKind.Shop).Select(b => new {
-                Shop = b.Id.Value, Actor = b.OwnerId.Value, b.Level, Inventory = state.Inventories.Single(i => i.Id == b.InputId).Stock,
+                Shop = b.Id.Value, Actor = b.OwnerId.Value, b.Level, Slots = retail[b.OwnerId].Slots(b.Level), Inventory = state.Inventories.Single(i => i.Id == b.InputId).Stock,
                 Shelves = retail[b.OwnerId].Offers.Where(x => x.Shelf.Shop == b.Id.Value),
                 Waiting = waiting![b.Id.Value], Demand = retail[b.OwnerId].Demand.Where(n => n.Buyer == b.OwnerId.Value)
             }) : null,
@@ -325,6 +332,7 @@ internal sealed class EconomyDiagnostics : IDisposable
 
     public void Dispose()
     {
+        _session.ControllerDecided -= Purpose;
         _session.StateSampled -= OnState;
         _market?.Dispose();
     }

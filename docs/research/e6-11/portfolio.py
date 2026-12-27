@@ -45,7 +45,7 @@ def add_stops(periods,diag):
         r['starvedPct']=pct(int(r['starved']),line)
 
 
-def compare(source, out, baseline=False, inspect=False, stopped_at=None):
+def compare(source, out, baseline=False, inspect=False, stopped_at=None, *, policy=None, **protocol):
     key,folder=source.name,source/'run'
     cfg=read(folder/'scenario.json')
     owners=len(cfg['participants'])
@@ -56,7 +56,7 @@ def compare(source, out, baseline=False, inspect=False, stopped_at=None):
                 tables[name]=[x for x in csv.DictReader(f) if x['world']==key]
     else:
         version='entrepreneur-v12-industrial' if key.startswith('A') else 'entrepreneur-v13-portfolio'
-        tables=case(source,owners,version,stopped_at)
+        tables=case(source,owners,policy or version,stopped_at,**protocol)
     summary=read(folder/'summary.json')
     diag=read(folder/'economy-diagnostics.json')
     assert summary['stateHash']==tables['runs'][0]['state']==diag['stateHash']
@@ -189,9 +189,10 @@ def compare(source, out, baseline=False, inspect=False, stopped_at=None):
         assert sum(r['minor'] for r in pairs)==round(float(interval['b2b'])*100)
         measured=summary_stats(group)
         assert measured['plants']==int(interval['plants']) and measured['active']==int(interval['producing'])
-        timing=speeds[start,]
+        # После --load состояние охватывает весь мир, измеритель времени только текущий процесс.
+        timing=None if start<int(tables['runs'][0]['start']) else speeds[start,]
         periods.append({**interval,**market(pairs),**measured,'treasury':money(cash),'owners':owners,
-            **{k:timing[k] for k in ['cpu','seconds','tps','peakMiB','policy','core','checkpointMs']}})
+            **{k:None if timing is None else timing[k] for k in ['cpu','seconds','tps','peakMiB','policy','core','checkpointMs']}})
     add_stops(periods,diag)
     tables['periods']=periods
     tables['portfolio']=portfolio

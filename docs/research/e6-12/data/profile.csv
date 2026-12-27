@@ -1,0 +1,14 @@
+method,calls,timerTicks,frequency
+ShopDevelopment.Review,174,115664620,1000000000
+ShopDevelopment.Relist,1318,6170640,1000000000
+ShopPolicy.Review,1324,7988016,1000000000
+ShopPolicy.Offer,0,0,1000000000
+ShopPolicy.Demand,103,149430,1000000000
+Assortment.Generate,1324,1811703299,1000000000
+Assortment.Rotate,406,1489665,1000000000
+ExistingCapacity.CapacityBlocked,430,6971365,1000000000
+ExistingCapacity.FollowUp,65,7209436,1000000000
+PersonalTransport.Plan,580,11983430,1000000000
+CollectionRoute.Try,64,237454,1000000000
+PickupRoutes.Purchase,14,611992,1000000000
+PickupRoutes.Paid,228,19708157,1000000000

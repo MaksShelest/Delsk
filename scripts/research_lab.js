@@ -470,6 +470,8 @@ function renderDetail(){
   $('result-overview').innerHTML='<dl class="review-facts">'+[
    ['Серия',completed+' / '+s.jobs.length+' успешно'],['Карта',seriesMap(plan)],['Экономика',planEconomy(plan,chosen)],['Режим исследования',modeLabel(plan)],
    ['Перемещение','×'+Number(plan.movementSpeedMultiplier??1).toFixed(2)],
+   ...(plan.cityTrial?citySwitches.map((k,i)=>[['Миграция','Дополнительная полка','Ротация','Стартовая тележка'][i],plan.cityTrial[k]===false?'Выкл.':'Вкл.']):[]),
+   ...(plan.cityStrategy?[['Решения V14',plan.cityStrategy]]:[]),
    ...(plan.opening?.industrialTrial?[['Прогрессия 1.17',plan.opening.industrialTrial]]:[]),
    ...(plan.opening?.livingTrial?[['Экономика 1.16',plan.opening.livingTrial]]:[]),
    ...(plan.opening?.productionTrial?[['Производство',plan.opening.productionTrial]]:[]),['Источник решений',seriesModels(plan).join(', ')],['Горизонт',plan.ticks+' тиков'],
@@ -1225,6 +1227,16 @@ function showCommunity(root,samples){
    cards.push(['Оплачено, человеко-тиков',paid],['Полная занятость',tick?(paid/tick).toFixed(2):'—'],
     ['Сбережения',money(d.living.savings)],['Из сбережений',money(d.facts.durablePaid)]);
   }
+  if(c.migration){
+   const m=c.migration;
+   const reasons={Disabled:'Отключена',PopulationCap:'Достигнут предел',BelowEmployment:'Низкая занятость',Food:'Мало еды',
+    Treasury:'Нет свободных средств казны',Welfare:'Низкое благополучие',Growth:'Приток',Fraction:'Копится доля жителя',
+    Crisis:'Длительный кризис',ShortCrisis:'Короткий спад',NoFreeResidents:'Все заняты',Pending:'До первого расчёта'};
+   cards.push(['Жителей на старте',m.initial],['Предел населения',m.maximum],['Прибыло',m.arrivals],['Выбыло',m.departures],
+    ['Миграция',m.enabled?'Включена':'Отключена'],['Темп за 1000 тиков',m.rate+' ‰'],['Причина',reasons[m.reason]??m.reason],
+    ['Благополучие, среднее',m.smoothed??'—']);
+   if(m.factors)cards.push(...['Занятость','Покупательная способность','Питание','Прочие товары','Бюджет','Дороги и службы'].map((k,i)=>[k,m.factors[i]+'%']));
+  }
   const rows=['Столица','Администрация','Коммунальные службы','Образование и медицина'].map((name,i)=>
    '<tr><td>'+name+'</td><td>'+esc(d.jobs[i])+'</td><td>'+money(d.salary[i])+'</td></tr>');
   pane.querySelector('div').innerHTML='<div class="metric-grid">'+cards.map(([k,v])=>'<div class="metric"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join('')+
@@ -1604,15 +1616,18 @@ function cityOverview(map,count,ticks,hybrid){
  $('city-summary').innerHTML='<strong>'+esc($('city-title').value||'Экономика города')+'</strong><dl class="review-facts">'+
   facts.map(([key,value,tag])=>'<dt>'+key+'</dt><dd>'+esc(value)+(tag?'<small class="'+(current?'current':'previous')+'">'+tag+'</small>':'')+'</dd>').join('')+'</dl>';
 }
+const citySwitches=['migration','extraShelf','flexibleRotation','startingCart'];
 function refreshCity(){
  if(!catalog?.city)return;
  const map=catalog.city.maps.find(m=>m.path===$('city-map').value);
  const ticks=Number($('city-ticks').value)||0,recording=$('city-recording').value;
  $('city-npcs').max=map.maxNpcs;
+ $('city-trial').hidden=cityBase()!=='real-economy-v1-18'||profileInfo($('city-profile').value)?.status==='custom';
+ $('city-npcs').min=$('city-trial').hidden?3:2;
  if(Number($('city-npcs').value)>map.maxNpcs){
   $('city-npcs').value=map.maxNpcs;notice('На этой карте доступно до '+map.maxNpcs+' NPC. Число участников скорректировано.');
  }
- const count=Math.max(3,Math.min(map.maxNpcs,Number($('city-npcs').value)||3));
+ const count=Math.max(+$('city-npcs').min,Math.min(map.maxNpcs,Number($('city-npcs').value)||3));
  const candidate=$('city-candidate'), selected=candidate.value;
  candidate.innerHTML=ballotOptions(count,selected);
  candidate.disabled=!$('city-auto').checked;
@@ -1634,7 +1649,9 @@ function refreshCity(){
  const profile=profileInfo($('city-profile').value);
  $('city-motion').hidden=historical||!cityBase().startsWith('real-economy-');
  $('city-motion-summary').textContent='×'+($('city-speed').value||'1.00');
- $('city-consumption-rules').textContent=cityBase()==='real-economy-v1-17'
+ $('city-consumption-rules').textContent=cityBase()==='real-economy-v1-18'
+  ?'База P4. На миграцию влияют работа, снабжение, доходы и состояние города. Для сравнения отключите миграцию в основных настройках.'
+  :cityBase()==='real-economy-v1-17'
   ?'Уровень здания ускоряет партии. Для роста нужны оплаченные продажи. V12 оценивает окупаемость нового ассортимента и снабжение. V13 дополнительно сравнивает участки, нагрузку владельца, добычу и доставку.'
   :cityBase()==='real-economy-v1-16'
   ?'Снабженцы и машины получают плату за работу. Для расширения бизнеса выберите V11. Режимы E–H изменяют рыночные условия.'
@@ -1689,11 +1706,11 @@ function refreshCity(){
  ].map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('');
  $('city-risk').textContent=recording==='detailed'?'Кадр на каждый тик увеличивает объём записи.':
   hybrid?'Время зависит от локальной модели и доступности сервера.':'';
- if(proposed.some(g=>['V11','V12','V13'].includes(g))&&cityBase().startsWith('real-economy-')&&!['real-economy-v1-16','real-economy-v1-17'].includes(cityBase())){
-  $('city-risk').textContent='Для V11, V12 или V13 выберите экономику 1.16 или 1.17.';
+ if(proposed.some(g=>['V11','V12','V13','V14'].includes(g))&&cityBase().startsWith('real-economy-')&&!['real-economy-v1-16','real-economy-v1-17','real-economy-v1-18'].includes(cityBase())){
+  $('city-risk').textContent='Для V11–V14 выберите экономику 1.16–1.18.';
   $('start-city').disabled=$('queue-city').disabled=true;
- }else if(!$('commerce-settings').hidden&&!['10','11','12','13','14','15','15-trade','15-supply','16','17'].some(n=>cityBase()==='real-economy-v1-'+n)){
-  $('city-risk').textContent='Для V6–V13 выберите совместимую экономику 1.10–1.17 или смените поколение участников на V1–V5.';
+ }else if(!$('commerce-settings').hidden&&!['10','11','12','13','14','15','15-trade','15-supply','16','17','18'].some(n=>cityBase()==='real-economy-v1-'+n)){
+  $('city-risk').textContent='Для V6–V14 выберите совместимую экономику 1.10–1.18 или смените поколение участников на V1–V5.';
   $('start-city').disabled=$('queue-city').disabled=true;
  }
  if($('city-continue').checked&&measurement!=='')$('city-risk').textContent+=' При ранней победе измерение может попасть в песочницу.';
@@ -1852,7 +1869,7 @@ $('city-model').addEventListener('input',modelListStatus);
 function buildCityPlan(){
  const ticks=integer($('city-ticks').value,1,catalog.limits.ordinaryTicks,'Тики');
  const choice=catalog.city.maps.find(m=>m.path===$('city-map').value);
- const npcs=integer($('city-npcs').value,3,choice.maxNpcs,'NPC');
+ const npcs=integer($('city-npcs').value,+$('city-npcs').min,choice.maxNpcs,'NPC');
  const seedCount=integer($('city-seed-count').value,1,500,'Число seed');
  const seed=integer($('city-seed').value,0,Number.MAX_SAFE_INTEGER-seedCount+1,'Seed');
  const repetitions=integer($('city-repeats').value,1,20,'Повторы');
@@ -1904,7 +1921,11 @@ function buildCityPlan(){
  const versions=generationRoster(npcs);
  if($('generation-pair').checked)prepared.factors.push({path:'npc.generation',values:pairValues()});
  else if(Object.values(versions).some(v=>v!=='V1')||Object.keys(generations).length)prepared.generations=versions;
- const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6','V7','V8','V9','V9E','V10','V11','V12','V13'].includes(prepared.generations?.[id])));
+ if(!$('city-trial').hidden){
+  prepared.cityTrial=Object.fromEntries(citySwitches.map(k=>[k,$('city-'+k).checked]));
+  if(!$('city-strategy-setting').hidden)prepared.cityStrategy=$('city-strategy').value;
+ }
+ const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6','V7','V8','V9','V9E','V10','V11','V12','V13','V14'].includes(prepared.generations?.[id])));
  if(Object.keys(styles).length)prepared.marketStyles=styles;
  if(!$('commerce-settings').hidden)prepared.commerce={direct:$('commerce-direct').checked,preorders:$('commerce-preorders').checked};
  if(!$('specialize-setting').hidden&&$('commerce-specialize').checked)prepared.commerce.specialize=true;
@@ -2017,7 +2038,7 @@ function showCityGuide(id,applied=false){
  ];
  let now={};
  try{now=buildCityPlan();}catch{}
- const fields={title:'название',researchMode:'режим исследования',scenario:'карта',economy:'экономика',ticks:'длительность',seeds:'seed',repetitions:'повторы',ordinaryNpcCount:'число NPC',electionPolicy:'управление №1 и выборы',ordinaryDifficulty:'сложность',startingIndustry:'отрасль',design:'настройки участников и экономики',factors:'факторы',recording:'запись',timeoutSeconds:'лимит времени',mode:'контроллеры',checkpointInterval:'восстановление',inspectionInterval:'точки 3D',measurementTick:'замер',decisionJournal:'дневник решений',candidateTrace:'трассировка вариантов',modelData:'подключение',economyName:'свой профиль'};
+ const fields={title:'название',cityTrial:'правила города',cityStrategy:'решения V14',researchMode:'режим исследования',scenario:'карта',economy:'экономика',ticks:'длительность',seeds:'seed',repetitions:'повторы',ordinaryNpcCount:'число NPC',electionPolicy:'управление №1 и выборы',ordinaryDifficulty:'сложность',startingIndustry:'отрасль',design:'настройки участников и экономики',factors:'факторы',recording:'запись',timeoutSeconds:'лимит времени',mode:'контроллеры',checkpointInterval:'восстановление',inspectionInterval:'точки 3D',measurementTick:'замер',decisionJournal:'дневник решений',candidateTrace:'трассировка вариантов',modelData:'подключение',economyName:'свой профиль'};
  if(!applied)rows.push(['При применении изменятся',Object.keys(fields).filter(k=>JSON.stringify(now[k])!==JSON.stringify(plan[k])).map(k=>fields[k]).join(', ')||'параметры совпадают']);
  for(const [label,value] of rows){
   if(!value)continue;
@@ -2109,6 +2130,8 @@ function setCityForm(plan){
  manual={};delete $('manual-roster').dataset.signature;
  $('city-speed').value=plan.movementSpeedMultiplier==null?'':Number(plan.movementSpeedMultiplier).toFixed(2);
  $('prepared-supply').checked=!!plan.opening?.preparedSupply;
+ for(const key of citySwitches)$('city-'+key).checked=plan.cityTrial?.[key]??true;
+ $('city-strategy').value=plan.cityStrategy??'H';
  $('industrial-trial').value=plan.opening?.industrialTrial??'F';
  $('living-trial').value=plan.opening?.livingTrial??'D';
  $('production-trial').value=plan.opening?.productionTrial??'';

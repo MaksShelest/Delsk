@@ -42,6 +42,7 @@ internal sealed class I6C8DEconomyStudy(ScenarioDefinition scenario, StartingDir
             ["real-v1-14"]=()=>RealEconomyV114.Create(candidate),
             ["real-v1-15"]=()=>RealEconomyV115.Create(candidate),
             ["real-v1-15-trade"]=()=>TradeEconomy.Create(candidate),
+            ["real-v1-18"]=()=>GrowingCityEconomy.Create(candidate),
             ["real-v1-17"]=()=>IndustrialEconomy.Create(candidate),
             ["real-v1-17-p1"]=()=>IndustrialEconomy.Create(candidate,1),
             ["real-v1-17-p2"]=()=>IndustrialEconomy.Create(candidate,2),

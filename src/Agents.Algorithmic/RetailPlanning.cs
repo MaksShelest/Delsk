@@ -71,7 +71,7 @@ public sealed partial class AlgorithmicController
             long price = Math.Max(1,Math.Max(cost/recipe.OutputQuantity+1,
                 Math.Max(BasePrice(o,product)*9/10,Math.Min(BasePrice(o,product),competing-1))));
             var shelf = mine.FirstOrDefault(x => x.Shelf.Item == product);
-            if (shelf == null && mine.Length < TradeRules.Slots(stall.Level) ||
+            if (shelf == null && mine.Length < market.Slots(stall.Level) ||
                 shelf != null && shelf.Shelf.Target == null && stall.Level >= 2)
             {
                 long target = Math.Min(goods.Capacity/Volume(o,product),recipe.OutputQuantity*3);

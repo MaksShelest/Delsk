@@ -45,6 +45,8 @@ def play(a):
         actors = list(map(str,range(1,a.owners+1)))
         controllers.update(finalTick=a.ticks, generations=dict.fromkeys(actors,a.policy),
                            marketStyles=dict.fromkeys(actors,'standard'), commerce=dict(direct=True,preorders=True))
+        if getattr(a,'policy',None)=='V14':
+            controllers['cityStrategy']=a.variant
         if a.stage:
             if a.policy!='V13':
                 raise ValueError('Укажите --policy V13 для поэтапной проверки')
@@ -52,13 +54,15 @@ def play(a):
         save(folder/'controllers.json',controllers)
         save(folder/'game.json',dict(seed=a.seed, npcCount=a.owners-1, difficulty='Medium', specializationMode='economic',
               maximumSupportPercent=120, commerceVersion=1, movementSpeedMultiplier=1))
+        if getattr(a,'profile','')=='real-v1-18':
+            save(folder/'game.json',dict(json.loads((folder/'game.json').read_bytes()),cityTrial=a.city))
         if a.owners==3:
             save(folder/'game.json',dict(json.loads((folder/'game.json').read_bytes()),researchPopulation=200))
         if a.legacy:
             game = folder/'game.json'
             save(game,dict(json.loads(game.read_bytes()),dynamicCollisions=True))
         cmd += ['--scenario','scenarios/vnext/long-tract-v3.json','--new-game',folder/'game.json',
-                '--economy',profile/'real-v1-17.json','--controllers',folder/'controllers.json']
+                '--economy',profile/(getattr(a,'profile','real-v1-17')+'.json'),'--controllers',folder/'controllers.json']
     else:
         cmd += ['--load',a.load.resolve(),'--recovery-seed',a.seed]
     cmd += ['--ticks',a.ticks,'--research-human','algorithmic','--research-continue-after-victory','true',

@@ -86,9 +86,9 @@ internal static class Sales
                 options.Market("OpenShelf",item,listing==null?"NoDemand":"NoDemandListed");
                 continue;
             }
-            options.Market("OpenShelf",item,listing!=null?"Listed":mine.Length<TradeRules.Slots(shop.Level)?"FreeSlot":"NoSlot");
+            options.Market("OpenShelf",item,listing!=null?"Listed":mine.Length<market.Slots(shop.Level)?"FreeSlot":"NoSlot");
             long ask=b.Base(item)*b.Settings.SellPriceBasisPoints/10000;
-            if (listing==null && mine.Length<TradeRules.Slots(shop.Level))
+            if (listing==null && mine.Length<market.Slots(shop.Level))
                 options.Add(l,"OpenShelf","LocalDemand",item,local,stock,ask*Math.Min(stock,local),0,1,20,
                     [new(ActionKind.SetShelf,Building:shop.Id,ItemId:item,Enabled:true,UnitPriceMinor:ask)]);
             if (listing is not { Shelf.Open:true }) continue;

@@ -84,7 +84,7 @@ internal static class ShopPolicy
         if (b.O.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop) is not {} shop) return;
         var mine=m.Offers.Where(x=>x.Shelf.Shop==shop.Id.Value).ToArray();
         var listing=mine.FirstOrDefault(x=>x.Shelf.Item==item);
-        if (listing is {Units:>0} || listing==null && mine.Length>=TradeRules.Slots(shop.Level))
+        if (listing is {Units:>0} || listing==null && mine.Length>=m.Slots(shop.Level))
         {
             string cause=listing==null?"NoSlot":"Covered";
             options.Assess(l,"StockShelf",item,cause,demand:qty,export:export);
@@ -210,6 +210,7 @@ internal static class ShopPolicy
             var last=memory.Last(s.Item,b.Tick);
             if (!expired && last is {Failures:0} && b.Tick-last.At<memory.Window && x.Units==0) continue;
             long released=expired && b.Memory.Enterprise!=null ? Assortment.Release(b,x) : 0;
+            if (b.Portfolio?.ReviewRetail==true && !expired && !ShopDevelopment.Replaceable(b,x)) continue;
             Withdraw(b,options,x,released>0?"Rotate":"EndWindow",released);
         }
     }
@@ -220,7 +221,8 @@ internal static class ShopPolicy
         var shop=b.O.Buildings.Single(f=>f.Id.Value==s.Shop);
         var store=b.Store(shop.InputId);
         long q=Math.Min(Free(store,s.Item),b.Room(b.Bag,s.Item));
-        if (q<x.Units) return;
+        if (b.O.Retail!.Development?.FlexibleRotation == true) q=0;
+        else if (q<x.Units) return;
         var close=new GameAction(ActionKind.SetShelf,Building:shop.Id,ItemId:s.Item);
         var here=b.O.Participant.Position;
         GameAction[] steps=q>0?[close,..At(here,store.Position,Transfer(store,b.Bag,s.Item,q))]:[close];

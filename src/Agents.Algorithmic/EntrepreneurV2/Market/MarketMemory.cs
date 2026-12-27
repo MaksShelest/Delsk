@@ -78,6 +78,8 @@ internal sealed class MarketMemory
         if (!accepted)
         {
             if (a.Kind==ActionKind.BuyGoods) { FailedShop=a.Building.Value; FailedUntil=o.Tick+120; }
+            if (plan.Goal=="ParallelTrial" && Companion is {Stocked:0})
+            { Companion=null; Stats.Interrupted++; }
             if (plan.Goal is "Trial" or "StockShelf" && Active is {Stocked:0})
             { Active=null; Stats.Interrupted++; NextTrial=o.Tick+120; }
             return;
@@ -90,6 +92,11 @@ internal sealed class MarketMemory
 
     internal void Selected(Business b,Intent plan)
     {
+        if (plan.Goal=="ParallelTrial")
+        {
+            Companion=PlacementFor(b,plan) with {Trial=true};
+            return;
+        }
         if (plan.Goal is not ("Trial" or "StockShelf") || b.O.Retail is not {} market) return;
         Active=PlacementFor(b,plan);
     }

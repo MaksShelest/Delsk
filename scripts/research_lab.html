@@ -55,6 +55,17 @@
 <div class="form-grid" id="main-policies"><label>Экономическая модель<select id="city-profile"></select></label>
 <label>Интеллект NPC<select id="generation-main"></select></label><label>Карта мира<select id="city-map"></select></label></div>
 <p class="muted" id="generation-summary" aria-live="polite"></p>
+<fieldset id="city-trial" hidden><legend>Город 1.18 · условия сравнения</legend>
+<label class="inline"><input id="city-migration" type="checkbox" checked>Миграция по благополучию города. Снимите отметку для фиксированного населения</label>
+<label class="inline"><input id="city-extraShelf" type="checkbox" checked>Дополнительная позиция на каждом уровне лавки</label>
+<label class="inline"><input id="city-flexibleRotation" type="checkbox" checked>Снятие с продажи с хранением остатка и завершением рейса</label>
+<label class="inline"><input id="city-startingCart" type="checkbox" checked>Личная тележка на старте</label>
+<label id="city-strategy-setting" hidden>Решения V14
+<select id="city-strategy"><option value="H">H · Все изменения</option>
+<option value="E">E · Ассортимент и развитие лавки</option>
+<option value="F">F · Личные перевозки</option>
+<option value="G">G · Загрузка производства</option></select></label>
+<p class="muted">Для трёх предпринимателей задайте 2 NPC. В этом опыте на старте 200 жителей.</p></fieldset>
 <label id="industrial-mode" hidden>Промышленная прогрессия 1.17
 <select id="industrial-trial">
 <option value="F">F · Отраслевые циклы P4</option>
@@ -137,9 +148,9 @@
 <div id="commerce-settings" hidden>
 <label class="inline"><input id="commerce-direct" type="checkbox" checked>Прямые переговоры V6–V9</label>
 <label class="inline"><input id="commerce-preorders" type="checkbox" checked>Предзаказы с доставкой</label>
-<label class="inline" id="announced-retail-setting" hidden><input id="commerce-announced-retail" type="checkbox">V12/V13 · учитывать объявления о крупных покупках при выкладке в лавке</label>
-<label class="inline" id="specialize-setting" hidden><input id="commerce-specialize" type="checkbox">V12/V13 · перед новой стройкой учитывать занятость владельца и сбыт действующих линий</label>
-<label class="inline" id="surplus-setting" hidden><input id="commerce-surplus" type="checkbox">V12/V13 · приостанавливать выпуск при излишке запасов</label>
+<label class="inline" id="announced-retail-setting" hidden><input id="commerce-announced-retail" type="checkbox">V12–V14 · учитывать объявления о крупных покупках при выкладке в лавке</label>
+<label class="inline" id="specialize-setting" hidden><input id="commerce-specialize" type="checkbox">V12–V14 · перед новой стройкой учитывать занятость владельца и сбыт действующих линий</label>
+<label class="inline" id="surplus-setting" hidden><input id="commerce-surplus" type="checkbox">V12–V14 · приостанавливать выпуск при излишке запасов</label>
 <p class="muted">Участники V6–V9 сохраняют каталог при отключении переговоров. Для договоров поставки включите оба параметра.</p>
 <div id="forecast-settings" hidden>
 <label>Горизонт V9, периодов<input id="forecast-horizon" type="number" min="1" max="8" value="3"></label>

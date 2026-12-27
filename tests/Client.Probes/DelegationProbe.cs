@@ -21,7 +21,8 @@ public partial class DelegationProbe : Control
         {
             var definition=RunArtifacts.LoadScenario(OS.GetCmdlineUserArgs().Single());
             bool industrial=definition.Economy?.Workshops is {IndustrialPace:>0};
-            string profile=industrial?"1.17":"1.16";
+            bool growing=definition.EconomyProfileId==GrowingCityEconomy.ProfileId;
+            string profile=growing?"1.18":industrial?"1.17":"1.16";
             foreach(string language in new[]{"ru","en"})
             {
                 var menu=new MapSelectionScreen(language,false,_=>definition,
@@ -34,26 +35,64 @@ public partial class DelegationProbe : Control
                     select.Select(index);
                     select.EmitSignal(OptionButton.SignalName.ItemSelected,index);
                 }
-                if (policy.ItemCount!=2 || menu.EntrepreneurV12 || menu.EntrepreneurV11) throw new InvalidOperationException("Original policy options");
+                if (policy.ItemCount!=2 || menu.NpcGeneration!="V1") throw new InvalidOperationException("Original policy options");
                 Pick(economy,economy.GetItemIndex(EconomyCatalog.Choices.Single(e=>e.Id==LivingEconomy.ProfileId).Choice!.Value));
                 if (policy.ItemCount!=4 || policy.Selected!=0) throw new InvalidOperationException("Living options");
                 Pick(policy,2);
-                var controller=Playfield.NewEntrepreneur(new ControllerSettings(2,"grain"),definition,menu.EntrepreneurV11);
+                var controller=Playfield.NewEntrepreneur(new ControllerSettings(2,"grain"),definition,menu.NpcGeneration);
                 if (controller.Capture().Kind!=EntrepreneurController.LivingKind ||
                     AlgorithmPolicies.Restore(controller.Capture()).Capture().Kind!=EntrepreneurController.LivingKind)
                     throw new InvalidOperationException("V11 checkpoint");
                 Pick(economy,economy.GetItemIndex(EconomyCatalog.Choices.Single(e=>e.Id==IndustrialEconomy.ProfileId).Choice!.Value));
                 Pick(policy,3);
-                var growth=Playfield.NewEntrepreneur(new ControllerSettings(2,"grain"),definition,false,menu.EntrepreneurV12);
+                var growth=Playfield.NewEntrepreneur(new ControllerSettings(2,"grain"),definition,menu.NpcGeneration);
                 if (AlgorithmPolicies.Restore(growth.Capture()).Capture().Kind!=EntrepreneurController.IndustrialKind)
                     throw new InvalidOperationException("V12 checkpoint");
+                Pick(policy,4);
+                var portfolio=Playfield.NewEntrepreneur(new ControllerSettings(2,"grain"),definition,menu.NpcGeneration);
+                if (AlgorithmPolicies.Restore(portfolio.Capture()).Capture().Kind!=EntrepreneurController.PortfolioKind)
+                    throw new InvalidOperationException("V13 checkpoint");
+                Pick(economy,economy.GetItemIndex(EconomyCatalog.Choices.Single(e=>e.Id==GrowingCityEconomy.ProfileId).Choice!.Value));
+                if (policy.ItemCount!=6 || policy.Selected!=4) throw new InvalidOperationException("V13 on 1.18");
+                Pick(policy,5);
+                var city=Playfield.NewEntrepreneur(new ControllerSettings(2,"grain"),definition,menu.NpcGeneration);
+                if (AlgorithmPolicies.Restore(city.Capture()).Capture().Kind!=EntrepreneurController.CityKind)
+                    throw new InvalidOperationException("V14 checkpoint");
                 Pick(economy,economy.GetItemIndex(EconomyCatalog.CurrentChoice));
-                if (policy.ItemCount!=2 || menu.EntrepreneurV12 || menu.EntrepreneurV11 || policy.Selected!=0)
+                if (policy.ItemCount!=2 || menu.NpcGeneration!="V1" || policy.Selected!=0)
                     throw new InvalidOperationException("Incompatible generation");
                 menu.Free();
-                GD.Print($"DELSK {profile} · {language} · V11/V12 menu and checkpoint OK");
+                GD.Print($"DELSK {profile} · {language} · V11–V14 menu and checkpoint OK");
                 var session=new GameSession(new(definition));
                 var actor=new ParticipantId(1);
+                if (growing)
+                {
+                    var shop=new ShopTablet(definition,language,a=>session.Send(actor,a));
+                    AddChild(shop);
+                    shop.Page(3);
+                    shop.ShowData(PlayerDesk.Read(session.Engine,actor),[],false);
+                    if (!Tree(shop).OfType<Label>().Any(l=>l.Text.Contains("0/2")) ||
+                        Tree(shop).OfType<Button>().Any(b=>b.Name=="Pause"))
+                        throw new InvalidOperationException("Shop positions");
+                    foreach (var (name,used) in new[]{("List",1),("Remove",0)})
+                    {
+                        Tree(shop).OfType<Button>().Single(b=>b.Name==name).EmitSignal(BaseButton.SignalName.Pressed);
+                        session.SetPaused(false);
+                        session.Step();
+                        var actual=PlayerDesk.Read(session.Engine,actor);
+                        shop.ShowData(actual,[],false);
+                        if (actual.Retail!.Offers.Count(x=>x.Seller==actor.Value)!=used ||
+                            !Tree(shop).OfType<Label>().Any(l=>l.Text.Contains($"{used}/2")))
+                            throw new InvalidOperationException(name);
+                    }
+                    shop.Page(6);
+                    if (!Tree(shop).OfType<Label>().Any(l=>l.Text.Contains("‰")) ||
+                        !Tree(shop).OfType<Label>().Any(l=>l.Text.Contains(definition.Labor!.MaximumPopulation.ToString()!)))
+                        throw new InvalidOperationException("City forecast");
+                    shop.Free();
+                    GD.Print($"DELSK {profile} · {language} · shop and population OK");
+                    continue;
+                }
                 var plant=PlayerDesk.Read(session.Engine,actor).Enterprises.First().Id;
                 var panel=new WorkshopPanel(definition,language,plant.Value,
                     a=>session.Send(actor,a),a=>session.Engine.AccessFor(actor,a));

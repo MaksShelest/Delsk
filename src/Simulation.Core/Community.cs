@@ -36,7 +36,15 @@ public sealed record CommunityData
 }
 public sealed record CommunityView(long Residents,long PrivateJobs,long Unemployed,long Income,long Funded,long Paid,
     long Treasury,long Available,long Tax,int TaxPercent,long Initial,long ExternalIn,long ExternalOut,long Total,
-    long Error,CommunityData Data);
+    long Error,CommunityData Data)
+{
+    // Только представление для планшета. Окна исследований сохраняют сами проверки.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public MigrationSummary? Migration { get; init; }
+}
+
+public sealed record MigrationSummary(long Initial,long? Maximum,bool Enabled,long Arrivals,long Departures,
+    MigrationReading? Last);
 internal sealed record SellerCarry(long Actor,int Carry);
 internal sealed record IndustrySave(CommunityData City,SellerCarry[] Taxes,ServiceRecord[] Equipment);
 
@@ -57,7 +65,12 @@ public sealed partial class SimulationEngine
             snapshot.Consumers = history with { Recent = [] };
         return new(_population,_population-_unemployed,FreeResidents,Earned(_basket)+_economy.WageTax,_basket.Funded,_basket.Paid,
             city.Balance,city.Available,_economy.CollectedTax,EconomyRules.Industry!.CommercialRate,_economy.InitialMoney,
-            _economy.ExternalIn,_economy.ExternalOut,total,total-_economy.InitialMoney-_economy.ExternalIn+_economy.ExternalOut,snapshot);
+            _economy.ExternalIn,_economy.ExternalOut,total,total-_economy.InitialMoney-_economy.ExternalIn+_economy.ExternalOut,snapshot)
+        {
+            Migration=Policy is {Development:not null} policy ? new(_config.Population,Labor.MaximumPopulation,
+                policy.Migration,EventsOfType("PopulationGrew").Sum(e=>e.Quantity),
+                EventsOfType("PopulationDeclined").Sum(e=>e.Quantity),ResearchMigration) : null
+        };
     }
     private IndustrySave? SaveIndustry()=>_town==null?null:new(_town.Copy(),
         [.._actors.Keys.Order().Select(id=>new SellerCarry(id,SalesRemainder(new(id))))],SaveService());

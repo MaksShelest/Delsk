@@ -137,7 +137,7 @@ internal static class OpportunityPolicy
         if (memory.Style=="off" || b.Preparing(l) || b.O.ProvincialProgram is {Status:"Open",NextStep:"sell"}) return;
         var outlook=b.Outlook(item);
         var market=b.O.Retail!;
-        if (b.Industry!=null && b.Memory.Trade?.AnnouncedRetail==true && site==null &&
+        if (b.Industry!=null && (b.Memory.Trade?.AnnouncedRetail==true || b.Portfolio?.ReviewRetail==true) && site==null &&
             source.Id==l.Output.Id && b.O.Economics?.Industry?.City?.Policy is {} policy)
             outlook=Announced(outlook,policy,b.Tick,item,market.Residents);
         var own=market.Offers.Where(x=>x.Shelf.Shop==shop.Id.Value).ToArray();
@@ -158,7 +158,8 @@ internal static class OpportunityPolicy
         void Reject(string why) => options.Assess(l,goal,item,why,outlook.Source,available,price:ask,export:export,
             production:production,confidence:outlook.Confidence);
         if (available==0 && outlook.OwnRate==0) { Reject("NoDemand"); return; }
-        if (listing==null && own.Length>=TradeRules.Slots(shop.Level))
+        bool review=b.Portfolio?.ReviewRetail==true && site==null;
+        if (!review && listing==null && own.Length>=market.Slots(shop.Level))
         {
             Assortment.Rotate(b,options,shop.Id.Value,item,available);
             Reject("NoSlot");
@@ -172,7 +173,7 @@ internal static class OpportunityPolicy
         long risk=Math.Max(production,basis);
         // Пробная выкладка уже изготовленного товара не требует второй закупки.
         // Можно рискнуть одной штукой при сохранённом оборотном капитале.
-        if (outlook.Source=="SavingsNotice" && budget<risk && b.Cash>Investment.WorkingCapital(b))
+        if ((outlook.Source=="SavingsNotice" || review && available>0) && budget<risk && b.Cash>Investment.WorkingCapital(b))
             lot=Math.Min(lot,1);
         else lot=Math.Min(lot,budget/Math.Max(1,risk));
         if (lot<=0) { Reject("Reserve"); return; }
@@ -203,6 +204,16 @@ internal static class OpportunityPolicy
             avoided,opportunity,basis,wait,b.O.Economics?.EnterpriseSupply?.InvestmentHorizonTicks??24000,confidence);
         string reason=quote.Gain>0 ? "" : quote.Gross-quote.Tax<=quote.Alternative ? "BetterExport" :
             quote.Gross-quote.Tax<=opportunity ? "DeliveryCost" : "LowMargin";
+        if (review && reason=="" && listing==null && own.Length>=market.Slots(shop.Level))
+        {
+            Assortment.Rotate(b,options,shop.Id.Value,item,q);
+            reason="NoSlot";
+        }
+        if (review && reason=="" && memory.Active!=null && goal is "Trial" or "StockShelf")
+        {
+            if (memory.Companion!=null) { Reject("TrialBusy"); return; }
+            goal="ParallelTrial";
+        }
         options.Assess(l,goal,item,reason,outlook.Source,available,q,ask,export,production,quote.Tax,time,
             quote.Alternative+opportunity,quote.Gain,confidence,q*risk);
         if (reason!="") return;

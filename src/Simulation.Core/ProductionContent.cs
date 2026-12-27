@@ -121,9 +121,27 @@ public sealed partial class SimulationEngine
         foreach(var t in saved.Technologies)_workshopTechnologies.Add(t.Workshop,t.Version);
         foreach(var p in saved.Projects)_modernizations.Add(p.Id,p);
     }
+    // После начала проекта опыт за предшествующие тики уже не меняется.
+    // Кэш нужен только внутри непрерывного Step. Загрузка и независимый аудит
+    // заново сверяют журнал с исходными начислениями и правками исследования.
+    private readonly Dictionary<string,long> _experienceBeforeModernization=new(StringComparer.Ordinal);
+
+    private long ExperienceBeforeModernization(string command,BuildingState building,long tick)
+    {
+        if(_experienceBeforeModernization.TryGetValue(command,out var known))return known;
+        long owner=building.Owner;
+        string industry=building.Type.Id;
+        known=StartingExperience(owner,industry)
+            +_experienceGrants.Where(g=>g.Owner==owner&&g.Industry==industry&&g.Tick<tick).Sum(g=>g.Xp)
+            +_researchModifications.Where(m=>m.Kind=="IndustryExperience"&&m.Actor.Value==owner&&m.Item==industry&&m.Tick<tick).Sum(m=>m.NewValue-m.OldValue);
+        _experienceBeforeModernization.Add(command,known);
+        return known;
+    }
+
     private void ValidateProductionContent()
     {
         if(Content is null)return;
+        if(!_stepping)_experienceBeforeModernization.Clear();
         if(_imports.Count!=Content.Imports.Length)throw new CheckpointException("InvalidImportStock");
         ValidateImportHistory(Content);
         foreach(var p in _importPickups)
@@ -153,7 +171,7 @@ public sealed partial class SimulationEngine
             if(spec is null||ProductionParent(workshop)!=b.Id||e.ReasonCode!=workshop.ToString(System.Globalization.CultureInfo.InvariantCulture))throw new CheckpointException("InvalidModernizationReceipt");
             if(e.Type=="WorkshopModernizationStarted")
             {
-                long known=StartingExperience(b.Owner,b.Type.Id)+_experienceGrants.Where(g=>g.Owner==b.Owner&&g.Industry==b.Type.Id&&g.Tick<e.Tick).Sum(g=>g.Xp)+_researchModifications.Where(m=>m.Kind=="IndustryExperience"&&m.Actor.Value==b.Owner&&m.Item==b.Type.Id&&m.Tick<e.Tick).Sum(m=>m.NewValue-m.OldValue);
+                long known=ExperienceBeforeModernization(id,b,e.Tick);
                 var materials=EventsOfType("ConstructionMaterialConsumed").Where(m=>m.CommandId==id).Select(m=>new MaterialCost(m.ItemId,m.Quantity)).OrderBy(m=>m.ItemId,StringComparer.Ordinal);
                 if(e.Tick!=result.AppliedTick||e.Phase!=1||e.AmountMinor!=spec.PriceMinor||e.Quantity<1000||version!=completed.GetValueOrDefault(workshop,1)+1||pending.ContainsKey(workshop)||
                     DevelopmentRules.Technology(known)<(version==2?4:5)||!materials.SequenceEqual(spec.Materials.OrderBy(m=>m.ItemId,StringComparer.Ordinal)))throw new CheckpointException("InvalidModernizationInvestment");

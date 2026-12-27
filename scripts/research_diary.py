@@ -2,7 +2,7 @@
 import heapq
 import json
 
-CATEGORIES = dict(business='Управление бизнесом',market='Анализ рынка', investment='Инвестиции', specialization='Выбор специализации',
+CATEGORIES = dict(city='Город · миграция',business='Управление бизнесом',market='Анализ рынка', investment='Инвестиции', specialization='Выбор специализации',
                   production='Производство', recipe='Выбор рецепта', labor='Наём', plan='План действий',
                   extraction='Собственная добыча', supply='Снабжение', sales='Продажа', wholesale='Оптовый договор',
                   assortment='Ассортимент и цены', automation='Автоматизация', idle='Ожидание',
@@ -121,6 +121,30 @@ MONEY = dict(priceMinor='Цена', referenceImportMinor='Импорт по сп
              productionMinor='Оценка затрат производства', opportunityMinor='Альтернативные затраты',
              taxMinor='Налог', deliveryMinor='Доставка', capitalMinor='Необходимый капитал',
              unitMarginMinor='Оценка маржи единицы', estimateMinor='Оценка варианта', amountMinor='Сумма события')
+ACTIONS.update(Migration='проверка миграции', PersonalTravel='выбор личного транспорта',
+               ShopReview='оценка расширения лавки', Capacity='проверка производственной мощности',
+               FollowUp='результат работы предприятия', HandcartParked='тележка припаркована',
+               HandcartAttached='тележка присоединена', Relist='продажа товара из запаса лавки')
+REASONS.update(Disabled='Миграция отключена', Growth='Условия притока выполнены',
+               PopulationCap='Достигнут предел населения', BelowEmployment='Занятость ниже порога',
+               Food='Покрытие потребности в еде ниже порога', Treasury='Нет свободных средств казны',
+               Crisis='Длительный кризис допускает отъезд свободных жителей',
+               ShortCrisis='Краткий спад ещё не вызывает отток', Fraction='Изменение пока меньше одного жителя',
+               Welfare='Сглаженная оценка не даёт притока', NoFreeResidents='Нет свободных жителей для отъезда',
+               Handcart='Иду с тележкой', Drive='По расчёту выгоднее ехать самому', Walk='Иду пешком',
+               WalkFaster='Пешком быстрее с учётом пересадки', Listed='Товар уже выставлен',
+               Rotate='Сначала можно сменить ассортимент', FreeSlot='Свободная позиция уже есть',
+               NoRepeat='Нет повторного подтверждения спроса', MaxLevel='Достигнут последний уровень',
+               ProductionReserve='Запас нужен самому предприятию', StoredGoods='Остаток хранится в лавке',
+               WorkingReserve='Недостаточно свободного оборотного капитала',
+               SupplyFirst='Сначала нужно наладить снабжение', SellFirst='Сначала нужно освободить выходной склад',
+               Parallel='Новая линия позволит сохранить сбыт другого продукта',
+               ReuseCapacity='Рассматриваю уже купленную мощность', NoOutput='Выпуска пока нет',
+               NoReceipt='В наблюдаемом окне нет оплаченных продаж товара', Dormant='Нет новых партий в окне',
+               InternalChain='Другое действующее производство использует этот вид сырья',
+               Commissioning='Недостаточное время наблюдения после запуска')
+
+
 INVEST = set('NewIndustry ExpandEnterprise UpgradeShop BuildShop BuyHandcart BuildProduction BuyMachine BuyTruck '
              'ModernizeWorkshop EquipWorkshop AcquireSite Upgrade UpgradeTruck UpgradeMachine'.split())
 
@@ -170,6 +194,12 @@ def describe(row):
     if d.get('link') == 'lastOutputSameItem':
         calc.append('Связь с последним выпуском этого товара у владельца. Точная партия продажи неизвестна.')
     details = d.get('details') or {}
+    if category=='city' and action=='Migration':
+        x = details
+        parts.append(f"Было {x['before']} жителей, изменение {x['change']:+}, предел {x['maximum']}. "
+                     f"Оценка {x['score']}, сглаженная {x['smoothed']}, ставка {x['rate']} ‰ за 1000 тиков.")
+        calc.append(f"Занятость {x['employment']} · покупательная способность {x['purchasing']} · "
+                    f"еда {x['food']} · прочие товары {x['other']} · бюджет {x['fiscal']} · дороги и службы {x['roads']}")
     if category=='business':
         business_details(action,details,parts,calc)
     if d['status'] == 'focus' and 'payback' in details and 'increment' in details:
@@ -184,7 +214,29 @@ def describe(row):
 
 
 def business_details(action, x, parts, calc):
-    if action=='Location':
+    if action=='ShopReview':
+        parts.append(f"В лавке №{x['shop']} занято {x['occupied']} из {x['slots']} позиций. "
+                     f"Запас {x['stock']}, свободно {x['free']}. Оценка спроса {x['demand']}, периодов {x['periods']}.")
+        if not x['currentRecipe']:
+            parts.append('Этот товар сейчас не выпускаю.')
+        calc.append(f"Расширение {coins(x['cost'])} мон. · свободно {coins(x['funds'])} мон. · "
+                    f"ожидаемый эффект {coins(x['gain'])} мон. до риска {x['risk']}% · путь {x['travel']} тиков")
+    elif action=='PersonalTravel':
+        parts.append(f"Цель — {ACTIONS.get(x['goal'],x['goal'])}. Груз занимает {x['volume']} из {x['capacity']}.")
+        calc.append(f"Пешком {x['walk']} тиков · машин на заданиях {x['delegated']}")
+        if 'car' in x:
+            calc.append(f"Лучший вариант с автомобилем {x['car']} тиков")
+    elif action in ('Capacity','FollowUp'):
+        h=x.get('history') or {}
+        if h.get('samples'):
+            calc.append(f"Из {h['samples']} наблюдений работа шла в {h['running']}, не хватало сырья в {h['starved']}, "
+                        f"выход был заполнен в {h['full']}.")
+        if action=='Capacity':
+            parts.append(f"Оценка спроса {x['demand']}, учтённая мощность {x['capacity']} ед. за 1000 тиков.")
+            calc.append(f"Возможная потеря маржи при переключении {coins(x['lost'])} мон.")
+        else:
+            parts.append(f"Завершено партий {x['completedBatches']}. Продано товара в окне {x['paid']}, остаток {x['held']}.")
+    elif action=='Location':
         if x.get('choices'):
             parts.append(f"Из {x['available']} участков подробно сравнил {x['detailed']}. "
                          f"Выбрал №{x['choices'][0]['plot']}.")

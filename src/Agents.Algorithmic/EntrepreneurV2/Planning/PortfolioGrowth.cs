@@ -13,7 +13,7 @@ internal sealed partial class PortfolioMemory
     // Время из текущего бюджета обмениваем только на реально заменяемую
     // работу. Непредвиденная остановка и простаивающее поручение не резерв.
     internal ExpansionTest Expansion(Business b,RecipeDefinition recipe,long need,long grossNet,long attended,
-        long owner,long horizon,long fixedCost,long reserve,long baseline,long own)
+        long owner,long horizon,long fixedCost,long reserve,long baseline,long own,long? demand=null)
     {
         var time=Budget();
         var recent=Budget(1000);
@@ -26,6 +26,8 @@ internal sealed partial class PortfolioMemory
         bool duplicate=Stage=="G" && b.Lines.Any(l=>l.Product==item &&
             (History.Find(x=>x.Id==l.Workshop.Id) is not {Samples:>=20} h ||
             h.Running*2<h.Samples || h.Full>0 || l.Held>l.Paid+units));
+        if (ReviewCapacity)
+            duplicate=CapacityBlocked(b,recipe,demand??need,own);
         long relief=0;
         foreach(var l in active)
         {
@@ -34,7 +36,9 @@ internal sealed partial class PortfolioMemory
             bool removes=recipe.Uses(l.Product) && l.Full;
             bool internalUse=b.Lines.Any(other=>other.Id!=l.Id && other.Recipe.Uses(l.Product) && other.Paid>0);
             if(Stage=="G" && l.Workshop.CompletedBatches==0) {weak++;continue;}
-            if(feeds && l.Plant.Delegation!=null)
+            if (ReviewCapacity && (h is not {Samples:>=20} ||
+                l.Paid==0 && !internalUse && h.Completed==0 && l.Held>0)) {weak++;continue;}
+            if(feeds && l.Plant.Delegation!=null && !ReviewCapacity)
                 relief+=Math.Min(time.PerPeriod(time.SupplyTravel),b.Memory.Supplies.Where(s=>s.Plant==l.Id && s.Item==item)
                     .Select(s=>s.MeanTicks).DefaultIfEmpty().Max());
             if(!feeds && !removes && (l.Workshop.CompletedBatches==0 ||
@@ -51,6 +55,15 @@ internal sealed partial class PortfolioMemory
         long hands=active.Where(l=>l.Plant.Delegation!=null).Sum(l=>l.Workshop.CompletedBatches>0?1:0);
         long personal=Math.Max(1,time.PerPeriod(time.Handling+time.Service+time.Contracts+time.Sales));
         long attention=setup+Math.Min(attended,Math.Max(b.Settings.DecisionIntervalTicks,personal/Math.Max(1,hands)));
+        if (ReviewCapacity)
+        {
+            // Реальный первый пуск оплачивается в ближайшем окне. Нет скидки
+            // на чужие автоматизированные линии или будущие поездки.
+            // Материалы доставляются частями. Сопоставляем запуск с самым длинным
+            // наблюдаемым бюджетом владельца, текущая нагрузка проверяется отдельно.
+            setup=Ceil(owner*1000,Math.Min(Budget(5000).Horizon,horizon));
+            attention=setup+Math.Min(attended,Math.Max(personal,b.Settings.DecisionIntervalTicks));
+        }
         long available=Math.Min(time.PerPeriod(time.Available),recent.PerPeriod(recent.Available));
         // Перераспределяемая часть ручных рейсов остаётся платной. При потере
         // одного направления можно использовать лишь долю заменяемых поездок.

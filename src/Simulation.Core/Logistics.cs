@@ -103,7 +103,13 @@ public sealed partial class SimulationEngine
             string item = _enterprises[l.Enterprise].Recipe.OutputItem;
             if(ParallelWorkshops)
             {
-                var products=ProductionOutputs(_enterprises[l.Enterprise]).Where(p=>source.Free(p)>0 && (OwnProductionDestination(l,target) is not {} receiver || ProductionUses(receiver,p))).ToArray();
+                // Общая очередь может везти несколько видов товара. При смене
+                // ассортимента не отключаем остальные полки и не трогаем груз в пути.
+                var shop=Policy?.Development?.FlexibleRotation==true
+                    ? _buildings.Values.FirstOrDefault(b=>b.Input==target && b.Type.Kind==BuildingKind.Shop) : null;
+                var products=ProductionOutputs(_enterprises[l.Enterprise]).Where(p=>source.Free(p)>0 &&
+                    (shop==null || _shelves.TryGetValue((shop.Id,p),out var shelf) && shelf.Open) &&
+                    (OwnProductionDestination(l,target) is not {} receiver || ProductionUses(receiver,p))).ToArray();
                 if(products.Length==0)throw new RuleViolation("NoStock");
                 item=products[(int)(l.DispatchCount%products.Length)];
             }

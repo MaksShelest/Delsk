@@ -8,6 +8,13 @@ internal static class Operations
 {
     internal static void Generate(Business b, Options options)
     {
+        if (b.Portfolio?.ReviewMobility==true && b.O.Fleet?.Vehicles.FirstOrDefault(v=>
+            v.Vehicle.Driver==b.Actor && v.Model.EquipmentTypeId==null) is {} parked)
+        {
+            options.Add(null,"LeaveTruck","InterruptedTravel",parked.Model.Id,1,0,1,0,1,0,
+                [new(ActionKind.LeaveVehicle,VehicleId:parked.Vehicle.Id)]);
+            return;
+        }
         if(b.Stage>=4)ChainPlanning.Recovery(b,options);
         if (b.Memory.Enterprise!=null) Provision.Collect(b,options);
         if (b.Lines.Length==0) { Start(b,options); return; }
@@ -68,7 +75,8 @@ internal static class Operations
             Assets.Operate(b,options,l);
         }
         foreach (var proposal in b.Memory.Proposals) Assets.Invest(b,options,proposal);
-        if (o.Economics?.Handcart is {Attached:false} cart && !o.Equipment.Any(m=>m.Deployed==false))
+        if (o.Economics?.Handcart is {Attached:false} cart && (!o.Equipment.Any(m=>m.Deployed==false) ||
+            b.Portfolio?.ReviewMobility==true && cart.Position==o.Participant.Position && !options.Candidates.Any(x=>x.Goal=="Deploy")))
             options.Add(null,"CollectHandcart","FreeCapacity","",1,0,b.Lines.Max(l=>l.Margin),0,b.Travel(o.Participant.Position,cart.Position),0,
                 At(o.Participant.Position,cart.Position,new(ActionKind.AttachHandcart)));
         if (b.Bag.OccupiedVolume>0 && (b.Bag.OccupiedVolume*2>=b.Bag.Capacity ||
