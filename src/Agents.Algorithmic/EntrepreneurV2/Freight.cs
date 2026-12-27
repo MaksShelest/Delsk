@@ -92,6 +92,8 @@ internal static class Freight
         var o=b.O;
         if (o.Fleet?.Vehicles.FirstOrDefault(v=>v.Vehicle.Id==system.VehicleId) is not {} vehicle ||
             b.Store(system.CargoInventory).OccupiedVolume!=0) return;
+        if (b.Portfolio!=null && CollectionRoute.Try(b,options,l,system,route,vehicle,value))return;
+        if (l.Plant.Delegation?.Policy.Fleet==true)return;
         bool stalled=route!=null && b.Memory.RouteStalled(system.VehicleId,b.Tick,3*b.CrisisTicks);
         // Срочность первого выезда не переносится на все будущие циклы.
         // Менять план можно только после разгрузки, на границе рейса.

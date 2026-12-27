@@ -1,5 +1,9 @@
 # Тестирование Delsk
 
+## E6.11. Планирование и снабжение V13
+
+`dotnet test tests/Simulation.Tests -c Release --filter PortfolioTests` проверяет решения, восстановление плана, повторные рейсы и оплаченный опт. Для записи подготовленных сценариев задайте `DELSK_E611` как путь к отдельному каталогу. В CI класс запускается собственной группой в составе `supply / flow` в обычной и Developer сборках. Лаборатория проверяется через `python3 -m unittest discover -s tests/Research.Lab` и `python3 scripts/check_research_610.py --v13 --output /tmp/delsk-browser-611` в отдельном каталоге. [Протокол и границы доказательства](research/e6-11/VALIDATION.md).
+
 ## E6.10. Пересечения, архив, наблюдатель
 
 Целевые классы NonBlockingTrafficTests, SharedFreightTests, ResearchHistoryTests. Для исчерпанной выдачи в пути и подбора объёма при вскрытии упаковки проверяйте SupplyTransportTests и LivingEconomyTests. Защиту запаса и возобновление изношенного цеха проверяют EnterpriseFlowTests, IndustrialProgressionTests и PlantWearTests. Из корня доступны `python3 -m unittest discover -s tests/Research.Lab -p test_diary.py` и `python3 scripts/check_research_610.py --chromium /usr/bin/chromium` с Playwright. Вторая команда создаёт отдельную лабораторию, проверяет импорт плана, открывает дневник во время расчёта, проверяет связи и повторно читает экономический ZIP. Для длинного контроля используйте [протокол E6.10](research/e6-10/README.md).

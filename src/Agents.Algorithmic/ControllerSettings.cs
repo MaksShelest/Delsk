@@ -59,6 +59,9 @@ public record AutonomousConfiguration(int Version, long HumanActorId, long Final
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public CommerceOptions? Commerce { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? BusinessStage { get; init; }
+
     // Полуфабрикат может поступать по импорту только для реально назначенного направления.
     public static bool HasInput(ScenarioDefinition s,ControllerSettings n) =>
         s.ResourceNodes.Any(r=>r.ItemId==n.PreferredInput) ||
@@ -71,6 +74,9 @@ public record AutonomousConfiguration(int Version, long HumanActorId, long Final
     {
         var ids=scenario.Participants.Select(p=>p.Id).ToHashSet();
         Commerce?.Forecast?.Validate();
+        if (BusinessStage!=null && (BusinessStage is not ("B" or "C" or "D" or "E" or "F" or "G") ||
+            Generations?.ContainsValue("V13")!=true))
+            throw new ArgumentException("Неизвестный этап проверки V13");
         if (MarketStyles?.Any(s=>!EntrepreneurController.Integrated(Generations?.GetValueOrDefault(s.Key)) && Generations?.GetValueOrDefault(s.Key) is not ("V5" or "V6" or "V7" or "V8" or "V9") || !MarketMemory.Known(s.Value))==true)
             throw new ArgumentException("Неизвестный стиль торговли V5 или участник");
         if (Generations?.Any(g => !ids.Contains(g.Key) || g.Value!="V1" && !EntrepreneurController.IsEntrepreneur(g.Value)) == true)

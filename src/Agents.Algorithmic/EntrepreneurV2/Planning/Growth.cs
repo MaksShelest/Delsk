@@ -125,6 +125,22 @@ internal sealed class GrowthMemory
         bool changed=levels!=LastLevel;
         LastLevel=levels;
         if(dev.Projects.Length!=0 || port.Projects.Length!=0) return;
+        // После завершения строительства Core устанавливает базовый рецепт.
+        // Закрепляем цель за фактически введённым корпусом до пробного выпуска.
+        if (changed && b.Portfolio?.Stage=="G" && Focus is {Plant:0} project &&
+            b.O.Buildings.Count(x=>x.TypeId==project.Sector)>Existing)
+        {
+            long id=b.O.Buildings.Where(x=>x.TypeId==project.Sector).Max(x=>x.Id.Value);
+            if(b.Lines.Any(l=>l.Id==id))
+            {
+                Commissioned=b.Tick;
+                Focus=project with {At=b.Tick,Kind="Product",Plant=id,Cost=0,Reserve=b.Reserve};
+                plan.Sector=null;
+                Next=b.Tick+rules.StrategyTicks;
+                plan.Note("Commission");
+                return;
+            }
+        }
         // Ввод нового корпуса или оснастки не отменяет причину инвестиции.
         // Подтверждаем, что можно оплатить и сбыть хотя бы пробную партию.
         if (changed && Focus is {Kind:"Expand" or "Modernize"} built &&
@@ -147,6 +163,9 @@ internal sealed class GrowthMemory
                 return;
             }
         }
+        if(b.Portfolio?.Stage=="G" && Focus is {Kind:"Product"} trial && trial.At==Commissioned &&
+            b.Tick-Commissioned<4*rules.StrategyTicks && b.Cash>b.Reserve &&
+            b.Lines.Any(l=>l.Id==trial.Plant && (l.Recipe.Id!=trial.Recipe || l.Workshop.CompletedBatches==0))) return;
         if(Focus is {Kind:"Product"} batch && batch.At==Commissioned &&
             b.Tick-Commissioned<4*rules.StrategyTicks && b.Memory.Paid(batch.Item,b.Tick).Units==0 &&
             b.O.Inventories.Sum(i=>Free(i,batch.Item))==0 && b.Cash>b.Reserve) return;
@@ -216,6 +235,15 @@ internal sealed class GrowthMemory
                 if(target.PeriodNet<=displaced) {Reject("OwnerTime");return;}
             }
             long increment=target.PeriodNet-displaced;
+            if(add && b.Portfolio is {} portfolio)
+            {
+                var test=portfolio.Expansion(b,r,Math.Min(target.Demand,target.Batches*r.OutputQuantity),
+                    target.PeriodNet,target.Attended,owner,horizon,capital,working+target.Capital,total,own);
+                portfolio.Report?.Invoke(new(b.Tick,b.Actor,kind,test.Reason=="Feasible"?"candidate":"declined",
+                    test.Reason,0,r.OutputItem,test,true));
+                if(test.Reason!="Feasible") { Reject(test.Reason); return; }
+                increment=test.Net;
+            }
             if(increment<=0) {Reject("ContinueCurrent");return;}
             int uncertainty=add ? 55 : b.Memory.Paid(r.OutputItem,b.Tick).Units>0 ? 10 : 30;
             long adjusted=increment*(100-uncertainty)/100;
@@ -287,6 +315,8 @@ internal sealed class GrowthMemory
                 {plan.Note("UnprovenPortfolio");continue;}
                 long own=b.Lines.Sum(l=>l.Recipe.Ingredients.Where(i=>i.ItemId==r.OutputItem)
                     .Sum(i=>i.Quantity*l.Paid/l.Recipe.OutputQuantity));
+                if(b.Portfolio!=null && own>0)
+                    own=own*1000/Math.Max(1,b.Memory.Economy!.Exposure(b.Tick));
                 Compare(null,type,level,1,linked?"Vertical":"Diversify",r,capital,level.ConstructionTicks,
                     2*level.Materials.Length*b.Travel(b.Lines[0].Input.Position,port.Terminal),default,own);
             }

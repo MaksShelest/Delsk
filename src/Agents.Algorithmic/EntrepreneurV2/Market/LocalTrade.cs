@@ -118,6 +118,9 @@ internal static class LocalTrade
         var quote=port.Rules.Imports.FirstOrDefault(r=>r.ItemId==item);
         long limit=Math.Min(quote?.UnitPriceMinor??b.Base(item)*b.Settings.MaximumBuyPriceBasisPoints/10000,
             (benefit(load)-1)/load);
+        bool compare=b.Portfolio?.ComparePrices==true;
+        if(compare)limit=Math.Min(b.Base(item)*b.Settings.MaximumBuyPriceBasisPoints/10000,
+            Math.Min(budget,(benefit(load)-1)/load));
         if(limit<=0 || budget<limit)return false;
         long trip(Cell site)=>b.Travel(o.Participant.Position,site)+b.Travel(site,dest.Position);
         long idle=input && urgent?Math.Max(0,l.Margin-l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId)))/Flow.Cycle(l):0;
@@ -128,11 +131,13 @@ internal static class LocalTrade
         if(site!=null)alternative=Flow.Ceil(cost(trip(site.Position)+load*o.Map.HarvestTicksPerUnit+Flow.Handling(b,load*unit)),load);
         if(quote!=null && port.Imports.Any(x=>x.ItemId==item && x.Remaining>=load))
             alternative=Math.Min(alternative,quote.UnitPriceMinor+Flow.Ceil(cost(trip(port.Terminal)+2*Flow.Handling(b,load*unit)),load));
+        long outside=alternative;
         if (b.Plan!=null)
         {
             b.Plan.Note("Need");
             foreach (var x in m.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Open && x.Shelf.Item==item && x.Units>0))
             {
+                if(compare)continue;
                 long n=Math.Min(load,x.Units);
                 alternative=Math.Min(alternative,x.Shelf.Price+Flow.Ceil(cost(trip(x.Position)+2*Flow.Handling(b,n*unit)),n));
             }
@@ -147,6 +152,16 @@ internal static class LocalTrade
             long duration=trip(at)+2*Flow.Handling(b,q*unit);
             if(duration>=1000000 || b.Tick+duration>=end)return;
             long landed=price+Flow.Ceil(cost(duration),q);
+            if(compare)
+            {
+                if(!contract && b.Memory.Market is {} m0 && m0.FailedShop==id && m0.FailedUntil>b.Tick)
+                    landed+=Flow.Ceil(TimeCost(duration),q);
+                b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"PickupCost","compared",
+                    landed>best?"HigherCost":benefit(q)<=q*price+TimeCost(duration)?"DeliveredCost":"ViableQuote",
+                    l.Id,item,new {Supplier=id,Wholesale=contract,Units=q,PriceMinor=price,Ticks=duration,
+                        LandedMinor=landed,OutsideMinor=outside==long.MaxValue?(long?)null:outside,
+                        Deadline=deadline,BudgetMinor=budget},true));
+            }
             if(landed>best || landed==best && source!=null || benefit(q)<=q*price+TimeCost(duration))return;
             source=(id,price,q,duration,at,contract);
             best=landed;
@@ -171,7 +186,7 @@ internal static class LocalTrade
             }
             if(w.Status=="Active")Consider(w.Id,w.Price,v.Available,Math.Min(w.Minimum,w.Remaining),w.Position,true,w.End);
         }
-        foreach(var x in m.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Item==item && x.Units>0))
+        foreach(var x in m.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Item==item && x.Units>0 && (!compare || x.Shelf.Open)))
             Consider(x.Shelf.Shop,x.Shelf.Price,x.Units,1,x.Position,false,long.MaxValue);
         if(source is {} s)
         {

@@ -1,0 +1,15 @@
+scenario,tick,action,status,decisionReason,position,priceMinor,ready,owner,expected,extraBatches,operatingMinor,benefitMinor,payback,spare,alternativeMinor,plant,item,reason,samples,missing,full,stock,remote,capacity,produced,elapsed,cycles,fillPercent,paid,target,vehicle,first,second,quantity,directTicks,combinedTicks,directMinor,combinedMinor,deficit,urgencyLossMinor
+prepared,422,ExtraMachine,candidate,ExtractionRate,"{'x': 82, 'z': 5}",30000,323,235,1108,1108,5236,46364,21735,218,51600,,,,,,,,,,,,,,,,,,,,,,,,,
+prepared,422,Bottleneck,measured,ExtractionRate,,,,,,,,,,,,101,wood,ExtractionRate,50,35,0,0,0,90,8,422,2,8,165,158,,,,,,,,,,
+prepared,685,Bottleneck,measured,Monitor,,,,,,,,,,,,101,wood,Monitor,63,44,0,40,80,90,108,685,4,8,165,148,,,,,,,,,,
+prepared,848,Collection,candidate,CombinedSaving,,,,,,,,,,,,,,,,,,,,50,,,,,,,1065,1095,1181,50,118,101,1686,1442,0,0
+prepared,922,Bottleneck,measured,Monitor,,,,,,,,,,,,101,wood,Monitor,75,44,0,13,175,180,140,922,0,0,165,108,,,,,,,,,,
+prepared,1109,Bottleneck,measured,Monitor,,,,,,,,,,,,101,wood,Monitor,84,44,0,61,177,180,208,1109,2,80,177,102,,,,,,,,,,
+paid,1223,ExtraMachine,candidate,ExtractionRate,"{'x': 82, 'z': 5}",30000,522,235,1104,1104,5168,46299,21788,284,51467,,,,,,,,,,,,,,,,,,,,,,,,,
+paid,1223,Bottleneck,measured,ExtractionRate,,,,,,,,,,,,101,wood,ExtractionRate,19,16,0,0,0,90,8,323,2,8,90,83,,,,,,,,,,
+paid,1486,Bottleneck,measured,Monitor,,,,,,,,,,,,101,wood,Monitor,32,25,0,40,80,90,108,586,4,8,90,73,,,,,,,,,,
+paid,1753,Bottleneck,measured,Monitor,,,,,,,,,,,,101,wood,Monitor,45,25,0,8,84,180,116,853,5,8,90,29,,,,,,,,,,
+paid,1885,Bottleneck,measured,Monitor,,,,,,,,,,,,101,wood,Monitor,52,25,0,12,84,180,120,985,6,8,118,89,,,,,,,,,,
+paid,1954,Collection,candidate,CombinedSaving,,,,,,,,,,,,,,,,,,,,50,,,,,,,1065,1277,1476,50,118,101,1686,1442,0,0
+paid,1978,Collection,candidate,CombinedSaving,,,,,,,,,,,,,,,,,,,,50,,,,,,,1065,1476,1277,50,118,101,1686,1442,0,0
+paid,2136,Bottleneck,measured,Monitor,,,,,,,,,,,,101,wood,Monitor,64,28,0,36,173,180,284,1236,1,100,39,0,,,,,,,,,,

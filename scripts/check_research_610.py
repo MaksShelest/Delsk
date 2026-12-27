@@ -1,4 +1,4 @@
-"""Сквозная проверка ленты в Chromium на реальном мире V12."""
+"""Сквозная проверка ленты в Chromium на реальном мире V12 или V13."""
 import argparse
 import csv
 import io
@@ -15,7 +15,7 @@ from research_analysis import capture, economic_package
 from research_lab_launch import ROOT, prepare
 
 
-def exercise(root, browser, plan_file):
+def exercise(root, browser, plan_file, policy="V12"):
     page=browser.new_page(viewport=dict(width=1320,height=900),permissions=['clipboard-write','clipboard-read'])
     page.set_default_timeout(30000)
     errors=[]
@@ -25,7 +25,7 @@ def exercise(root, browser, plan_file):
         page.set_input_files('#city-import',plan_file)
         expect(page.locator('#city-import-status')).to_contain_text('Загружен')
         plan=page.evaluate('buildCityPlan()')
-        assert plan['ticks']==70000 and plan['generations']=={str(i):'V12' for i in range(1,12)},str(plan)[:800]
+        assert plan['ticks']==70000 and plan['generations']=={str(i):policy for i in range(1,12)},str(plan)[:800]
         assert plan['economy']=='real-economy-v1-17'
         page.select_option('#city-diary','extended',force=True)
         assert page.evaluate('buildCityPlan().decisionJournal')=='extended'
@@ -45,6 +45,12 @@ def exercise(root, browser, plan_file):
         expect(page.locator('#diary-more')).to_be_enabled()
         page.click('#diary-more')
         expect(page.locator('#diary-back')).to_be_enabled()
+        if policy=='V13':
+            page.select_option('#diary-filters [name=category]','business')
+            page.fill('#diary-filters [name=search]','Location')
+            page.click('#diary-filters [type=submit]')
+            expect(page.locator('.diary-entry').first).to_contain_text('Выбор участка')
+            page.click('#diary-filters [type=reset]')
         page.select_option('#diary-filters [name=actor]','4')
         page.fill('#diary-filters [name=from]','250')
         page.fill('#diary-filters [name=to]','500')
@@ -72,6 +78,14 @@ def exercise(root, browser, plan_file):
             assert not archive.testzip()
             assert {'decision-summary.csv','decision-journal.md','inactivity-episodes.csv','movement-recovery.csv',
                     'performance-phases.csv','investment-observation.csv'}<=set(archive.namelist())
+            if policy=='V13':
+                for name in ('business-plans','location-decisions','location-alternatives','investment-comparison',
+                             'owner-time-budget','business-capacity','bottlenecks','extraction-machines','route-stops',
+                             'combined-routes','supply-alternatives','b2b-by-item','b2b-by-pair','import-substitution',
+                             'automation-efficiency'):
+                    content=archive.read(name+'.csv')
+                    if name in ('location-decisions','location-alternatives','owner-time-budget','business-capacity'):
+                        assert len(content.splitlines())>1,name
             rows=list(map(json.loads,archive.read('decision-journal.jsonl').splitlines()))
             summary=list(csv.DictReader(io.StringIO(archive.read('decision-summary.csv').decode('utf-8-sig'))))
             investments=list(csv.DictReader(io.StringIO(archive.read('investment-observation.csv').decode('utf-8-sig'))))
@@ -116,10 +130,14 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--chromium',default='/usr/bin/chromium')
     parser.add_argument('--output',type=Path)
+    parser.add_argument('--v13',action='store_true')
     args=parser.parse_args()
     with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         folder=args.output or Path(work)
         prepare(folder)
         browser=pw.chromium.launch(executable_path=args.chromium)
-        exercise(folder,browser,ROOT/'docs/research/e6-10/lab.json')
+        if args.v13:
+            exercise(folder,browser,ROOT/'docs/research/e6-11/lab.json','V13')
+        else:
+            exercise(folder,browser,ROOT/'docs/research/e6-10/lab.json')
         browser.close()

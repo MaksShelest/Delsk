@@ -37,8 +37,8 @@ internal static class AutonomousRun
             {
                 if (config.ResearchActors?.Any(a => a.ActorId == n.ActorId && a.Template == "Medium+LLM") == true)
                     throw new ArgumentException("Hybrid V1 requires the classic controller");
-                if (generation is "V11" or "V12" && scenario.Economy?.Industry?.Supply?.Living==null)
-                    throw new ArgumentException("Для V11 и V12 выберите экономику 1.16 или 1.17");
+                if (generation is "V11" or "V12" or "V13" && scenario.Economy?.Industry?.Supply?.Living==null)
+                    throw new ArgumentException("Для V11, V12 и V13 выберите экономику 1.16 или 1.17");
                 if (generation=="V10Plan" && scenario.NewGame?.PreparedSupply!=true)
                     throw new ArgumentException("Согласованный план требует подготовленного города");
                 if (EntrepreneurController.Integrated(generation) && scenario.Economy?.Industry?.Supply==null)
@@ -50,12 +50,13 @@ internal static class AutonomousRun
                         n=n with {NegotiationsEnabled=market.Direct,FutureContractsEnabled=market.Preorders};
                 }
                 var controller=new EntrepreneurController(n,generation!,config.MarketStyles?.GetValueOrDefault(n.ActorId),config.Commerce?.Forecast);
+                if (controller.Memory.Portfolio is {} portfolio) portfolio.Stage=config.BusinessStage??"G";
                 if (controller.Memory.Trade is {} adaptive)
                 {
                     adaptive.SeparateTrips=config.Commerce?.SeparateTrips==true;
-                    adaptive.Specialize=generation=="V12" && config.Commerce?.Specialize==true;
-                    adaptive.AnnouncedRetail=generation=="V12" && config.Commerce?.AnnouncedRetail==true;
-                    adaptive.LimitSurplus=generation=="V12" && config.Commerce?.LimitSurplus==true;
+                    adaptive.Specialize=generation is "V12" or "V13" && config.Commerce?.Specialize==true;
+                    adaptive.AnnouncedRetail=generation is "V12" or "V13" && config.Commerce?.AnnouncedRetail==true;
+                    adaptive.LimitSurplus=generation is "V12" or "V13" && config.Commerce?.LimitSurplus==true;
                 }
                 return controller;
             }

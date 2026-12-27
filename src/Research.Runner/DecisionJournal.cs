@@ -62,6 +62,7 @@ internal sealed partial class DecisionJournal : IDisposable
         filename=Path.Combine(directory,"decision-journal");
         output=new(filename+".jsonl",FileMode.Create,FileAccess.ReadWrite,FileShare.Read,65536);
         if(load!=null) Restore(load);
+        bool measure=false;
         s.VisitControllers(c=>
         {
             if(c is not EntrepreneurController v) return;
@@ -69,10 +70,12 @@ internal sealed partial class DecisionJournal : IDisposable
             versions[c.Actor.Value]=checkpoint.Kind+"@"+checkpoint.Version;
             v.Memory.OpportunityObserver+=Opportunity;
             v.Memory.GrowthObserver+=Growth;
+            if(v.Memory.Portfolio is {} portfolio) { portfolio.Report+=Portfolio; measure=true; }
             v.Memory.Interruption+=Interrupted;
             if(extended) v.ResearchObserver+=Candidate;
         });
         if(diagnostics!=null) diagnostics.WorkshopSample=Workshop;
+        if(measure) s.Engine.RouteMeasured+=Route;
         s.ControllerDecided+=Decided;
         s.StateSampled+=State;
         Live();
@@ -99,7 +102,10 @@ internal sealed partial class DecisionJournal : IDisposable
         changed=true;
         if(open.TryGetValue(key,out var old))
         {
-            if(old.Data==data)
+            // После чтения JSON вложенные расчёты представлены JsonElement.
+            if(old.Data==data || old.Data.Details!=null && data.Details!=null &&
+               old.Data with { Details=null }==data with { Details=null } &&
+               JsonSerializer.Serialize(old.Data.Details,Json)==JsonSerializer.Serialize(data.Details,Json))
             {
                 open[key]=old with {LastTick=tick,Repeats=old.Repeats+1};
                 return old.Id;
@@ -132,6 +138,13 @@ internal sealed partial class DecisionJournal : IDisposable
             Nonzero(e.OpportunityCost),forecast?e.ExpectedProfit:Nonzero(e.ExpectedProfit),Nonzero(e.EstimatedDuration),
             Nonzero(e.Confidence),Nonzero(e.RequiredCapital),e.SelectedAction),true);
     }
+
+    private void Route(RouteReading r) =>
+        Emit(r.Tick,r.Actor,new("business","Tour","observed",r.Phase,r.Item,Entity:r.Route,Details:r));
+
+    private void Portfolio(PortfolioSample p) =>
+        Emit(p.Tick,p.Actor,new("business",p.Action,p.Status,p.Reason,p.Item,Nonzero(p.Plant),
+            Details:p.Details),p.Group);
 
     private void Growth(GrowthSample g)
     {
@@ -291,6 +304,7 @@ private void Workshop(long tick,long actor,long plant,long id,string? recipe,str
 
     public void Dispose()
     {
+        session.Engine.RouteMeasured-=Route;
         session.ControllerDecided-=Decided;
         session.StateSampled-=State;
         if(diagnostics!=null) diagnostics.WorkshopSample=null;
@@ -299,6 +313,7 @@ private void Workshop(long tick,long actor,long plant,long id,string? recipe,str
             if(c is not EntrepreneurController v) return;
             v.Memory.OpportunityObserver-=Opportunity;
             v.Memory.GrowthObserver-=Growth;
+            if(v.Memory.Portfolio is {} portfolio) portfolio.Report-=Portfolio;
             v.Memory.Interruption-=Interrupted;
             v.ResearchObserver-=Candidate;
         });

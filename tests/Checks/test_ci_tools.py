@@ -59,6 +59,9 @@ class PartitionsTests(unittest.TestCase):
         self.assertFalse(flow & production)
         self.assertEqual(supply, flow | production)
         self.assertEqual({c for p in supply for c in p.include},set(SUPPLY))
+        portfolio=[p for p in PARTITIONS if p.matches('Simulation.Tests.PortfolioTests')]
+        self.assertEqual(len(portfolio),1)
+        self.assertIn(portfolio[0],flow)
         self.assertTrue({'Simulation.Tests.LivingEconomyTests','Simulation.Tests.LivingScenarios'} <= set(SUPPLY))
         self.assertFalse(supply&(old|new|h2|h3|i1|i2|i3|i4))
         self.assertFalse(old&new);self.assertEqual(old|new|h2|h3|i1|i2|i3|i4|supply,set(PARTITIONS))

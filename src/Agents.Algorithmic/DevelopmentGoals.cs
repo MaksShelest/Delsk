@@ -30,7 +30,7 @@ public sealed partial class AlgorithmicController
         return ground;
     }
 
-    internal IEnumerable<Candidate> DevelopmentCandidates(ControllerObservation o,string? second=null)
+    internal IEnumerable<Candidate> DevelopmentCandidates(ControllerObservation o,string? second=null,Business? business=null)
     {
         // Та же программа, что у человека: сначала участие, затем поставка на терминал.
         if(o.ProvincialProgram is { Status: "Offered" } offered)
@@ -157,14 +157,29 @@ public sealed partial class AlgorithmicController
             bool provincial = NeedsProvincialParcel(o);
             var sites = o.Plots.Where(p=>p.BuildingId is null&&p.ExpansionFor is null&&!p.IsCorridor&&!p.IsShopSite&&p.ShopParticipantId is null&&(p.OwnerId is null||p.OwnerId==Actor)&&(p.ReservedBy is null||p.ReservedBy==Actor)&&
                 (d.BuildAnchors.IsEmpty||d.BuildAnchors.Contains(p.Position)));
+            bool Contour(PlotView candidate)
+            {
+                var facing=FacingOf(d,candidate.Position);
+                return type.Levels.MaxBy(l=>l.Level)!.Footprint
+                    .Select(c=>IndustrialParcels.Place(candidate.Position,facing.X,facing.Z,c.X,c.Z))
+                    .All(c=>o.Plots.Any(p=>p.Position==c && p.BuildingId is null && p.ExpansionFor is null &&
+                        (p.OwnerId is null || p.OwnerId==Actor) && (p.ReservedBy is null || p.ReservedBy==Actor)));
+            }
+            if(business?.Portfolio is {Stage:not "B"} planning && o.ProductionContent!=null && o.Retail!=null)
+            {
+                long subsidy=o.ProvincialProgram is {Status:"Open"} opening && opening.IndustryId==type.Id
+                    ? opening.ParcelRemaining+opening.ConstructionRemaining : 0;
+                var legal=sites.Where(p=>Contour(p) && (p.OwnerId!=null || !provincial || FreeProvincialParcel(o,p.Id))).ToArray();
+                var planned=business.Industry?.Focus is {Plant:0} focus && focus.Sector==type.Id ?
+                    o.Map.Recipes.FirstOrDefault(r=>r.Id==focus.Recipe)??recipe : recipe;
+                sites=planning.Rank(business,type,planned,legal,subsidy);
+            }
             foreach (var plot in sites.Select(p => (Plot: p, Distance: provincial
                          ? Distance(o.Map, o.Participant.Position, p.Position) : 0))
                      .Where(p => p.Distance >= 0).OrderBy(p => p.Plot.OwnerId == Actor ? 0 : 1)
                      .ThenBy(p => p.Distance).ThenBy(p => p.Plot.Id.Value).Select(p => p.Plot))
             {
-                var face=FacingOf(d,plot.Position);
-                var contour=type.Levels.MaxBy(l=>l.Level)!.Footprint.Select(c=>IndustrialParcels.Place(plot.Position,face.X,face.Z,c.X,c.Z));
-                if(contour.Any(c=>!o.Plots.Any(p=>p.Position==c&&p.BuildingId is null&&p.ExpansionFor is null&&(p.OwnerId is null||p.OwnerId==Actor)&&(p.ReservedBy is null||p.ReservedBy==Actor))))continue;
+                if(!Contour(plot))continue;
                 long grant=o.ProvincialProgram is { Status: "Open", IndustryId: var funded } && funded==type.Id ? o.ProvincialProgram.ParcelRemaining+o.ProvincialProgram.ConstructionRemaining : 0;
                 if(o.Account.AvailableMinor+grant<level.PriceMinor+ParcelPrice(o,plot)+settings.CashReserveMinor)continue;
                 if (plot.OwnerId is null)
