@@ -16,7 +16,7 @@ def estimate(s):
     crew=s['logistics']['wageMinor']*rules['workshops']['wagePercent']/10000
     parts=price['spare']+price['lubricant']
     wear=2*ceil(20*policy['vehicleUse']*parts/policy['truckDistance'])/100
-    for case,changes in [('P4',{}),('trial',dict(wood=4,stone=3,gravel=2,furniture=16)),('M',dict(wood=3))]:
+    for case,changes in [('P4',{}),('trial',dict(wood=4,stone=3,gravel=2,furniture=16)),('wood3',dict(wood=3))]:
         volume=size|changes
         for item,qty in [('wood',20),('plank',60),('bread',30),('stone',25),('gravel',20),('furniture',5),('milk',8)]:
             for cap,buy in [(16,5),(20,0),(36,190),(50,30),(100,350)]:
@@ -34,7 +34,7 @@ def estimate(s):
                 continue
             used=sum(volume[i['itemId']]*i['quantity'] for i in t['levels'][0]['materials'])
             print(case,t['id'],used,'/',rules['storage']['groundCapacity'])
-            if case=='M':
+            if case in ('P4','wood3'):
                 assert used<=rules['storage']['groundCapacity']
 
 
