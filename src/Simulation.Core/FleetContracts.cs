@@ -16,6 +16,8 @@ public sealed record FleetRules(ImmutableArray<VehicleModel> Models, ImmutableAr
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public int BaseHandling { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SmallVan {get;init;}
     public long Handling(VehicleModel model) => BaseHandling == 0 ? 10 : Math.Min(BaseHandling, model.HandlingMax);
 }
 public sealed record DealerVehicle(long Id, string ModelId, Cell Position, long DeliveredTick);

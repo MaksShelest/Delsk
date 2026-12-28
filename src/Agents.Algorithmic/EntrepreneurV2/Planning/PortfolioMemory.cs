@@ -99,7 +99,7 @@ internal sealed partial class PortfolioMemory
     // Для изменения размера закупки и оценки личной альтернативы нужна
     // та же полная выборка бюджета, из которой оценивается загрузка.
     internal bool Measured => Cooperative && Windows.Count>=12 && Windows.Count(w=>w.Count==250)>=12;
-    internal bool Dispatch => Cooperative || EfficiencyStage is "D" or "G";
+    internal bool Dispatch => Stable || Cooperative || EfficiencyStage is "D" or "G";
     internal bool ShopForecast => EfficiencyStage is "E" or "G";
     internal bool InvestmentReview => EfficiencyStage is "F" or "G";
     internal bool ReviewRetail => CityStrategy is "E" or "H";

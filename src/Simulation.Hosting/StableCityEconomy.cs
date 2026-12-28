@@ -15,7 +15,18 @@ public static class StableCityEconomy
         var variant = basis with
         {
             Id = ProfileId, VNext = null,
-            World = world with { Rules = rules with { Industry = industry with { Supply=supply } } }
+            World = world with
+            {
+                Rules = rules with
+                {
+                    Industry = industry with { Supply=supply },
+                    Billing = BalancedCityEconomy.VanBilling(rules.Billing!),
+                    Fleet = rules.Fleet! with
+                    {
+                        SmallVan=true, Models=[..rules.Fleet!.Models,BalancedCityEconomy.SmallVan]
+                    }
+                }
+            }
         };
         return variant with { VNext=basis.VNext! with
         {

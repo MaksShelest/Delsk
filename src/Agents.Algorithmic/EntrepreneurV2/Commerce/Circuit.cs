@@ -34,7 +34,7 @@ internal static class Circuit
         memory.CarrierReview=b.Tick+b.Settings.DecisionIntervalTicks;
         bool dispatch=b.Portfolio?.Dispatch==true;
         if(b.Cooperative || b.Stable) ReviewStopped(b,options);
-        if(dispatch || b.Stable) Resume(b,options);
+        if(dispatch) Resume(b,options);
         foreach (var job in o.OwnLogistics.Where(x=>x.VehicleId>0 && x.Trip==null &&
             (x.Queue.Length==0 || b.Cooperative && x.Enabled && x.Queue.All(j=>j.Delegated) &&
                 !market.Routes.Any(r=>r.Vehicle==x.VehicleId) && b.Lines.Any(l=>l.Plant.Id==x.EnterpriseId &&
@@ -45,7 +45,7 @@ internal static class Circuit
                 b.Store(job.CargoInventory).OccupiedVolume!=0 ||
                 o.EmploymentGroups.FirstOrDefault(x=>x.Id==job.GroupId) is not {} crew) continue;
             var run=market.Routes.FirstOrDefault(r=>r.Vehicle==job.VehicleId);
-            if((dispatch || b.Stable) && (run?.Paused==true || crew.WageMinor<=0 || crew.Headcount==0 && o.Unemployed==0 ||
+            if(dispatch && (run?.Paused==true || crew.WageMinor<=0 || crew.Headcount==0 && o.Unemployed==0 ||
                 truck.Vehicle.Installation!=null || truck.State=="ServiceReserved")) continue;
             if (run is {Paused:false,State:not "Completed"})
             {
@@ -149,10 +149,10 @@ internal static class Circuit
                     personal+=2*(trips-1)*b.Travel(home,drop);
                     b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"Distribution","compared",
                         paired?"Backhaul":retail?"Shelf":"Terminal",line.Id,product,
-                        new {Vehicle=job.VehicleId,Units=q,Volume=volume,OwnerTicks=personal,OwnerMinor=b.TimeCost(personal),
+                        new {Vehicle=job.VehicleId,Units=q,Volume=volume,OwnerTicks=personal,OwnerMinor=b.HaulTime(personal),
                              Direct=sale.Value,Expense=expense,Gain=gain,Price=price},true));
                 }
-                if (!paired && sale.Value.Expense>=b.TimeCost(personal) && !(b.Cooperative && Series.Pressure(b,line))) continue;
+                if (!paired && sale.Value.Expense>=b.HaulTime(personal) && !(b.Cooperative && Series.Pressure(b,line))) continue;
                 if (gain<=expense) continue;
                 var route=new Itinerary("Сбыт "+product,[..stops],recurring,LoadSplit.Demand,ReturnHome:true);
                 options.Add(line,"DispatchDistribution",paired?"Backhaul":retail?"Shelf":"Terminal",product,q,amount,
@@ -287,7 +287,7 @@ internal static class Circuit
             var z=Freight.Quote(b,dest,l.Output.Position,model);
             if (a==null || z==null) continue;
             long fill=Math.Min(model.CapacityVolume,l.Output.Capacity);
-            if (b.Balanced)
+            if (b.Balanced || b.Stable)
             {
                 fill=Math.Min(fill,batches*volume)/b.Volume(l.Product)*b.Volume(l.Product);
                 if (fill<=0) continue;
@@ -296,13 +296,13 @@ internal static class Circuit
             long trips=Ceil(batches*volume,fill);
             long cost=trips*(Economics.TransportPay(b,o.LogisticsRules.WageMinor,1,time)+a.RoadMinor+z.RoadMinor+a.WearMinor+z.WearMinor);
             long extra=Math.Min(horizon/Cycle(l)-batches,ownerTicks/Math.Max(Cycle(l),hand));
-            long value=Math.Min(b.TimeCost(ownerTicks),Math.Max(0,extra)*useful)-cost;
+            long value=Math.Min(b.HaulTime(ownerTicks),Math.Max(0,extra)*useful)-cost;
             if (value*80<=model.PriceMinor*100 || time*trips>=horizon) continue;
             long ready=o.Economics.Labor.StepTicks+Math.Max(b.Settings.DecisionIntervalTicks,
                 f.Stock.Any(x=>x.ModelId==model.Id)?0:f.NextSupplyTick-b.Tick);
             var quote=new Proposal(l.Id,"BuyTruck",l.Product,model.Id,dest,model.PriceMinor,value,horizon,20)
                 {Entry=new(ready,3*b.Settings.DecisionIntervalTicks,ready+time,batches,extra,cost)};
-            if (!b.Balanced) return quote;
+            if (!b.Balanced && !b.Stable) return quote;
             if (best==null || quote.Benefit-quote.Cost>best.Benefit-best.Cost) best=quote;
         }
         return best;

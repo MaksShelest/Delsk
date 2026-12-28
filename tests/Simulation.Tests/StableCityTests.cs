@@ -30,6 +30,25 @@ public sealed partial class CityDevelopmentTests
             Assert.DoesNotContain("\"stable\":",new EntrepreneurController(Settings,prior).Capture().StateJson);
     }
 
+    [Fact]
+    public void StableCityOnlyPaysEmergencyFreightForUsefulOutput()
+    {
+        var small=CollectionRoute.CollectionPolicy(12,30,225,65,0,2,0,9);
+        Assert.False(small.Urgent);
+        Assert.Equal(12,small.WaitTicks);
+        Assert.True(CollectionRoute.CollectionPolicy(12,30,225,300,0,2,0,9).Urgent);
+        var profile=StableProfile();
+        var models=profile.World.Rules.Fleet!.Models;
+        Assert.Contains(models,m=>m.Id=="sputnik_mini" && m.CapacityVolume==36 && m.PriceMinor==19000);
+        Assert.Contains(models,m=>m.Id=="sputnik20" && m.CapacityVolume==100 && m.PriceMinor==35000);
+        Assert.Equal(4,profile.World.Rules.Workshops!.IndustrialPace);
+        var s=new GameSession(new(Start(economy:profile)));
+        var npc=new EntrepreneurController(Settings,"V17");
+        var b=View(s,npc);
+        Assert.Equal(0,b.HaulTime(60));
+        Assert.Equal(LocalTrade.TimeCost(60),b.TradeTime(60));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -45,7 +64,7 @@ public sealed partial class CityDevelopmentTests
         Do(s,Sale(seller,"flour",800),2);
         Do(s,Buy(seller,2,"flour",800));
         var pickup=s.Engine.RetailOf(new(1))!.Waiting.Single().Inventory;
-        var truck=SupplyTransportTests.Truck(s);
+        var truck=SupplyTransportTests.Truck(s,combined?"sputnik_mini":"sputnik20");
         var plant=Line(s);
         FreightStop output=new([new(plant.OutputId.Value,"bread",true,3)]);
         FreightStop shop=new([new(stall.InputId.Value,"bread",false)]);

@@ -8,6 +8,10 @@ public static class BalancedCityEconomy
 {
     public const string ProfileId = "real-economy-v1-19";
 
+    internal static readonly VehicleModel SmallVan = new("sputnik_mini","Спутник Мини",60,36,19000,25);
+    internal static BillingRules VanBilling(BillingRules rules) =>
+        rules with { ClassFactors=rules.ClassFactors.Add(SmallVan.Id,8000) };
+
     private static long Volume(string item, long original) => item switch
     {
         "wood" => 6, "stone" or "iron_ore" or "cement" or "bauxite" => 4,
@@ -88,8 +92,8 @@ public static class BalancedCityEconomy
                     StartingSpecializations = rules.StartingSpecializations! with
                     { Opening=rules.StartingSpecializations!.Opening! with { StallVolume=75 } },
                     Storage = rules.Storage! with { GroundCapacity=180 },
-                    Billing = rules.Billing! with { ClassFactors=rules.Billing!.ClassFactors.Add("sputnik_mini",8000) },
-                    Fleet = fleet with { Models=[..fleet.Models,new("sputnik_mini","Спутник Мини",60,36,19000,25)] },
+                    Billing = VanBilling(rules.Billing!),
+                    Fleet = fleet with { Models=[..fleet.Models,SmallVan] },
                     Industry = industry with
                     {
                         Supply = supply with { Living = supply.Living! with { ProchipMinor=87500,DriveMinor=57500 } },

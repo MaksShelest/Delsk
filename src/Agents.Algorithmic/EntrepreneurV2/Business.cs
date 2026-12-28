@@ -31,6 +31,8 @@ internal sealed class Business
     internal bool Cooperative => Portfolio?.Measured==true;
     private OwnerValue? opportunity;
     internal OwnerValue Opportunity => opportunity??=OwnerValue.Measure(this);
+    // Только для сравнения способов перевозки. Лимиты закупок остаются на шкале V14.
+    internal long HaulTime(long ticks) => Stable ? Opportunity.Cost(ticks) : TimeCost(ticks);
     internal long TimeCost(long ticks) => Portfolio?.EfficiencyStage==null ?
         LocalTrade.TimeCost(ticks) : Opportunity.Cost(ticks);
     // Объявленная цена должна выдержать получение в следующем окне.
