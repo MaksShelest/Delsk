@@ -68,7 +68,7 @@ public sealed partial class SimulationEngine
                 {
                     long batch=UnitsFor(plant.Definition.Id).Where(u=>u.Enabled)
                         .Sum(u=>u.Recipe.Ingredients.Where(i=>i.ItemId==item).Sum(i=>i.Quantity));
-                    if(batch>0)space=Math.Min(space,Math.Max(batch,policy.StockBatches*batch)-store.Count(item)-cargo.Count(item));
+                    if(batch>0)space=(long)Int128.Min(space,Int128.Max(0,(Int128)policy.StockBatches*batch-store.Count(item)-cargo.Count(item)));
                 }
                 if(_shelves.Values.FirstOrDefault(s=>s.Item==item&&_buildings[s.Shop].Input==store.Id)?.Target is {} target)
                 {

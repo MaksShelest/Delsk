@@ -31,7 +31,7 @@ public sealed partial class SimulationEngine
         bool compact=_config.Layout?.Assignment.Contains("compact-exhibition-1",StringComparison.Ordinal)==true;
         if (UsesEquipmentClasses)
         {
-            foreach (string id in new[]{"sputnik20","muravey70","extractor_field_1","extractor_forest_1"})
+            foreach (string id in new[]{"sputnik20",EconomyRules.Workshops?.IndustrialPace==5 ? "sputnik_mini" : "muravey70","extractor_field_1","extractor_forest_1"})
             { if(!AddDealerVehicle(id))continue; var listing=_dealerStock[^1]; Emit("DealerInitialStock",entity:listing.Id,item:id,reason:$"{listing.Position.X},{listing.Position.Z}"); }
             return;
         }

@@ -80,6 +80,24 @@ public sealed partial class SimulationEngine
                         throw new RuleViolation("NoMoney");
                     urgent=input && _economy.Inventories[enterprise.Input].Free(job.ItemId)==0;
                     slack=job.LastServed;
+                    if (ForecastSupply && input && ContinuousSupply is {} supply && ProductionUses(enterprise,job.ItemId))
+                    {
+                        long volume=_items[job.ItemId].UnitVolume;
+                        long load=MinimumFreightHandling(l)*l.MinimumCrew;
+                        long lead=plan.LegTicks+2*((plan.Quantity*volume-1)/load+1);
+                        var at=_economy.Inventories[l.VehicleId==0 ? l.Source : l.Cargo].Position;
+                        lead+=FreightTravelTicks(l,_map.FindPath(at,plan.Path[0]));
+                        var stock=EstimateSupply(enterprise,job.ItemId,0,lead,supply,mandate:policy);
+                        slack=stock.CoverageTicks-lead;
+                        urgent=slack<=Living!.ReviewTicks;
+                        // Не ждать уже оплаченную выдачу или остановившийся карьер.
+                        long fill=(l.CargoCapacity/volume*supply.DispatchLoadPercent+99)/100;
+                        if (!urgent && plan.Quantity<Math.Min(fill,stock.Deficit) &&
+                            _equipment.Values.Any(m=>m.Storage==plan.GoodsSource &&
+                                m is {Mode:EquipmentMode.Automatic,Batch:not null} &&
+                                m.Group.Headcount>=m.Characteristics.MinimumCrew && !EquipmentFull(m)))
+                            throw new RuleViolation("GroupingCargo");
+                    }
                 }
                 int priority = job.ContractId != 0 ? 0 : input ? (urgent ? 1 : 3) : 2;
                 long deadline = job.ContractId != 0 ? _deliveryContracts[plan.Index].DeadlineTick : slack;

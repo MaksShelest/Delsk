@@ -111,7 +111,7 @@ public sealed partial class SimulationEngine
     {
         if(p.ReturnHome && SupplyProfile==null)throw new RuleViolation("InvalidRoute");
         if(p.Dispatch is {} policy&&(!Automated||policy.MinimumPercent is <0 or >100||
-            policy.WaitTicks is <0 or >10000||policy.StockBatches is <1 or >100))
+            policy.WaitTicks is <0 or >10000||policy.StockBatches<1 || !ForecastSupply && policy.StockBatches>100))
             throw new RuleViolation("InvalidDeparture");
         if (string.IsNullOrWhiteSpace(p.Name) || p.Name.Length > 60 || !Enum.IsDefined(p.Split) ||
             p.Stops.IsDefault || p.Stops.Length is < 2 or > 6) throw new RuleViolation("InvalidRoute");

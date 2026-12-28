@@ -10,7 +10,7 @@ public static partial class WorldArt
         switch (model)
         {
             case "sputnik20": Car(pen, cozy ? new Color("7eb4d2") : new Color("5e92b4"), 0.62f, 0.95f, 0.16f, 0.22f); break;
-            case "muravey70": Van(pen, cozy ? new Color("e2c56e") : new Color("d0ad58")); break;
+            case "sputnik_mini" or "muravey70": Van(pen, cozy ? new Color("e2c56e") : new Color("d0ad58")); break;
             case "eger70": Jeep(pen, cozy ? new Color("8aaf72") : new Color("6f9358")); break;
             case "vector200": Truck(pen, cozy ? new Color("c98470") : new Color("b46c55")); break;
             case "trakt_d1": Paver(pen, cozy ? new Color("e2b64a") : new Color("d2a644")); break;

@@ -1,5 +1,12 @@
 [
   {
+    "id": "real-economy-v1-19", "key": "real-economy-v1-19", "version": "1.19", "choice": 13,
+    "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-19",
+    "name": "Экономика 1.19 · Производство и снабжение", "nameEn": "Economy 1.19 · Production and supply",
+    "description": "Увеличенные циклы и партии, малый фургон, освоение технологий и заказы на комплектующие.",
+    "descriptionEn": "Longer cycles, larger orders, a small van, industrial training and component contracts."
+  },
+  {
     "id": "real-economy-v1-18", "key": "real-economy-v1-18", "version": "1.18", "choice": 12,
     "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-18",
     "name": "Экономика 1.18 · Рост города", "nameEn": "Economy 1.18 · Growing city",

@@ -95,6 +95,17 @@ public sealed partial class SimulationEngine
         // Средства выделяются из того же нераспределённого остатка периода.
         if (Living is {Components:true} && at==cap.Starts+rules.AcceptanceTicks)
         {
+            // Только после возврата резерва комплекта. Обе позиции делят
+            // остаток одного бюджета. В маленьком городе действует одиночный заказ.
+            if (EconomyRules.Workshops?.IndustrialPace==5 && cap.ReservedKit==0)
+            {
+                var parts=rules.Parts.Select(p=>(index:Array.FindIndex(rows,r=>r.ItemId==p.Item),p.Quantity)).ToArray();
+                if (parts.All(p=>p.index>=0) && parts.Sum(p=>prices[p.index]*p.Quantity)<=left)
+                {
+                    foreach (var p in parts) quantities[p.index]=p.Quantity;
+                    return quantities;
+                }
+            }
             string item=cap.Starts/rules.Period%2==0 ? "prochip" : "drive";
             int chosen=Array.FindIndex(rows,r=>r.ItemId==item);
             if (chosen>=0 && prices[chosen]<=left)
