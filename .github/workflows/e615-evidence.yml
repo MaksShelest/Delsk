@@ -1,0 +1,25 @@
+name: E6.15 · Проверка счетов владельцев в архиве G42
+on:
+  push:
+    branches: [feature/e6-15-stable-economy]
+    paths: [docs/research/e6-15/accounting.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52175808227
+          name: e613-G42
+          path: study
+      - run: |
+          echo '42662208169c9cab97a80ff55cdc3d040dc5489984f33f13b112b63c3541d0ad  study/G42.zip' | sha256sum --check
+          python3 docs/research/e6-15/accounting.py study/G42.zip
