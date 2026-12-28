@@ -8,7 +8,7 @@ import sys
 import zipfile
 
 
-def meters(read, scenario, state):
+def meters(read, scenario):
     # Ищем массив счётчиков в потоке блоков без разворачивания всей истории в память.
     rules = scenario['economy']['industry']
     buffer = b''
@@ -26,7 +26,6 @@ def meters(read, scenario, state):
             rows, _ = json.JSONDecoder().raw_decode(buffer[begin+len(b'"equipment":'):].decode(errors='ignore'))
         except json.JSONDecodeError:
             continue
-        owners = {r['id']['value']:r['ownerId']['value'] for k in ('enterprises','equipment') for r in state[k]}
         den = dict(plant=200*rules['supply']['serviceTicks'],vehicle=80000*rules['truckDistance'],
                    machine=100*rules['machineTicks'])
         for r in rows:
@@ -38,7 +37,7 @@ def meters(read, scenario, state):
                 if r['kind']!='plant':
                     total = r['distance']*rules['vehicleUse'] if r['kind']=='vehicle' else r['work']*rules['mineUse']
                     assert total == spent*d+debt
-                yield owners.get(r['id'],0),r['kind'],item,spent,debt//d
+                yield r['id'],r['kind'],item,spent,debt//d
         return
     raise ValueError('Нет счётчиков')
 
@@ -94,7 +93,7 @@ def evidence(name, read, stream, checkpoint):
     if not checkpoint:
         return
     check=Counter()
-    for _,k,item,used,due in meters(read,json.loads(read('run/scenario.json')),state):
+    for _,k,item,used,due in meters(read,json.loads(read('run/scenario.json'))):
         check[k,item,'paid']+=used
         check[k,item,'due']+=due
     for (kind,item),n in sorted(early.items()):
