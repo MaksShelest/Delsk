@@ -4,6 +4,9 @@ namespace Simulation.Core;
 public sealed record ContinuousSupplyRules(int TargetBatches = 0, int ReviewTicks = 20, int SafetyBatches = 1,
     int DispatchLoadPercent = 60, bool LocalOrders = true)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ForecastOrders {get;init;}
+
     internal void Validate(bool flexible=false)
     {
         if (TargetBatches<0 || !flexible && TargetBatches>12 || ReviewTicks is < 1 or > 240 || SafetyBatches is < 0 or > 4 ||

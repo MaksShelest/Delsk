@@ -92,12 +92,14 @@ internal sealed partial class PortfolioMemory
     public string? CityStrategy {get;set;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public string? EfficiencyStage {get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Stable {get;set;}
     internal bool Balanced => EfficiencyStage=="L";
     internal bool Cooperative => Balanced || EfficiencyStage=="K";
     // Для изменения размера закупки и оценки личной альтернативы нужна
     // та же полная выборка бюджета, из которой оценивается загрузка.
     internal bool Measured => Cooperative && Windows.Count>=12 && Windows.Count(w=>w.Count==250)>=12;
-    internal bool Dispatch => Cooperative || EfficiencyStage is "D" or "G";
+    internal bool Dispatch => Stable || Cooperative || EfficiencyStage is "D" or "G";
     internal bool ShopForecast => EfficiencyStage is "E" or "G";
     internal bool InvestmentReview => EfficiencyStage is "F" or "G";
     internal bool ReviewRetail => CityStrategy is "E" or "H";
@@ -112,7 +114,8 @@ internal sealed partial class PortfolioMemory
     public long NextDiscount {get;set;}
     public long NextReport {get;set;}
     [JsonIgnore] internal Action<PortfolioSample>? Report {get;set;}
-    internal bool Valid()=>(EfficiencyStage==null || CityStrategy=="H" && EfficiencyStage is "C" or "D" or "E" or "F" or "G" or "K" or "L") &&
+    internal bool Valid()=>(!Stable || CityStrategy=="H" && EfficiencyStage==null) &&
+        (EfficiencyStage==null || CityStrategy=="H" && EfficiencyStage is "C" or "D" or "E" or "F" or "G" or "K" or "L") &&
         CityStrategy is null or "E" or "F" or "G" or "H" && Stage is "B" or "C" or "D" or "E" or "F" or "G" && LastTick>=-1 &&
         Windows is {Count:<=21} && Windows.All(w=>w!=null && w.Valid() && w.Period<=LastTick/250) &&
         Windows.Zip(Windows.Skip(1)).All(x=>x.First.Period<x.Second.Period) &&

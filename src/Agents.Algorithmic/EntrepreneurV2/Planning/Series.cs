@@ -25,7 +25,7 @@ internal static class Series
         return Math.Max(0,Math.Min(limit,requested));
     }
 
-    internal static bool Repeated(Business b,Line l) => b.Cooperative && l.Paid>0 &&
+    internal static bool Repeated(Business b,Line l) => (b.Stable || b.Cooperative) && l.Paid>0 &&
         b.Memory.Sales.Count(x=>x.Item==l.Product && x.Units>0 && b.Tick/250-x.Period<6)>=2;
 
     internal static StockForecast Forecast(Business b,Line l,long committed,long demand,long funds)
@@ -49,8 +49,11 @@ internal static class Series
 
     internal static ProductionTarget? Instruction(Business b,Line l)
     {
-        if (!b.Balanced || !b.Batches.TryGetValue(l.Workshop.Id,out long target) || target<=0) return null;
+        if (!b.PlansSeries(l) || !b.Batches.TryGetValue(l.Workshop.Id,out long target) || target<=0) return null;
         var f=Forecast(b,l,0,target,target);
+        // Если закупка не длиннее обычного плеча, не сбрасываем очередь
+        // перевозчика ради повторной записи той же политики.
+        if (b.Stable && target<=f.Reorder) return null;
         return new(l.Recipe.Id,target,Math.Min(target,Math.Max(1,f.Reorder)),b.Tick+Math.Max(f.Horizon,b.Living!.StrategyTicks*2));
     }
 

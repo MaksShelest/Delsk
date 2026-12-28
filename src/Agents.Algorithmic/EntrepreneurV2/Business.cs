@@ -22,14 +22,21 @@ internal sealed class Business
     internal int Stage => O.Retail?.Supply==null ? 0 : Memory.Integration;
     private Dictionary<long,long>? batches;
     internal Dictionary<long,long> Batches => batches??=[];
+    private HashSet<long>? series;
+    internal void FundSeries(Line line) => (series??=[]).Add(line.Workshop.Id);
+    internal bool PlansSeries(Line line) => Balanced || series?.Contains(line.Workshop.Id)==true;
     internal ProductionMemory? Plan => Memory.Production;
     internal GrowthMemory? Industry => Plan?.Industry;
     internal LivingRules? Living => Stage>=7 ? O.Retail?.Supply?.Living : null;
     internal PortfolioMemory? Portfolio => Memory.Portfolio;
+    internal bool Stable => Portfolio?.Stable==true;
+    internal bool ForecastOrders => Stable || Balanced;
     internal bool Balanced => Portfolio?.Balanced==true;
     internal bool Cooperative => Portfolio?.Measured==true;
     private OwnerValue? opportunity;
     internal OwnerValue Opportunity => opportunity??=OwnerValue.Measure(this);
+    // Только для сравнения способов перевозки. Лимиты закупок остаются на шкале V14.
+    internal long HaulTime(long ticks) => Stable ? Opportunity.Cost(ticks) : TimeCost(ticks);
     internal long TimeCost(long ticks) => Portfolio?.EfficiencyStage==null ?
         LocalTrade.TimeCost(ticks) : Opportunity.Cost(ticks);
     // Объявленная цена должна выдержать получение в следующем окне.

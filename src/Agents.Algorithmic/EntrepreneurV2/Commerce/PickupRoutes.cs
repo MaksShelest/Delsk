@@ -11,12 +11,14 @@ internal static class PickupRoutes
     {
         if(!b.Settings.LogisticsEnabled || b.O.Retail is not {} market || b.O.Fleet is not {} fleet)return false;
         var job=b.O.OwnLogistics.FirstOrDefault(x=>x.EnterpriseId==l.Plant.Id && x.VehicleId>0 &&
-            x.Trip==null && x.Queue.Length==0 && !market.Routes.Any(r=>r.Vehicle==x.VehicleId && !r.Paused && r.State!="Completed"));
+            x.Trip==null && x.Queue.Length==0 && !market.Routes.Any(r=>r.Vehicle==x.VehicleId && (b.Stable || !r.Paused) && r.State!="Completed"));
         if(job==null || b.Store(job.CargoInventory).OccupiedVolume!=0 ||
             fleet.Vehicles.FirstOrDefault(v=>v.Vehicle.Id==job.VehicleId && v.Vehicle.Driver==0) is not {} truck ||
             b.O.EmploymentGroups.FirstOrDefault(g=>g.Id==job.GroupId) is not {} crew)return false;
         long capacity=truck.Model.CapacityVolume;
-        if(quantity*b.Volume(item)>capacity)return false;
+        if(quantity*b.Volume(item)>capacity || b.Stable && (crew.WageMinor<=0 ||
+            crew.Headcount==0 && b.O.Unemployed==0 || truck.Vehicle.Installation!=null ||
+            truck.State=="ServiceReserved"))return false;
         long speed=fleet.LoadingRate(truck.Model,truck.Vehicle.HandlingLevel);
         long wage=Ceil(Math.Max(1,crew.WageMinor)*(b.O.Economics?.Workshops?.WagePercent??100),100);
         long handling=2*Ceil(quantity*b.Volume(item),speed);
@@ -32,7 +34,7 @@ internal static class PickupRoutes
         long returning=Cost(at,dest.Position);
         if (b.Plan!=null && b.Tick+transit+handling>=expiry) return false;
         long expense=quantity*price+approach+returning+handling*wage;
-        long own=b.TimeCost(b.Travel(b.O.Participant.Position,at)+b.Travel(at,dest.Position)+2*Handling(b,quantity*b.Volume(item)));
+        long own=b.HaulTime(b.Travel(b.O.Participant.Position,at)+b.Travel(at,dest.Position)+2*Handling(b,quantity*b.Volume(item)));
         if(expense>=value || expense-quantity*price>own || expense+b.Reserve>b.Cash)return false;
         List<FreightStop> stops=[];
         // Не считать бесплатным заезд в лавку. Загрузка и разгрузка идут в обоих вариантах.
@@ -137,12 +139,12 @@ internal static class PickupRoutes
     {
         if(!b.Settings.LogisticsEnabled || b.O.Fleet is not {} fleet)return false;
         var routes=b.O.Retail!.Routes;
-        if(routes.Any(r=>!r.Paused && r.State!="Completed" &&
+        if(routes.Any(r=>(b.Stable || !r.Paused) && r.State!="Completed" &&
             r.Plan.Stops.Any(s=>s.Actions.Any(a=>a.Load && a.Inventory==source.Id.Value && a.Item==item))))return true;
         if(b.Portfolio?.Dispatch==true)
             return Carrier(b,options,l,source,dest,item,q,personalTicks,value);
         foreach(var job in b.O.OwnLogistics.Where(x=>x.EnterpriseId==l.Plant.Id && x.VehicleId>0 &&
-            x.Trip==null && x.Queue.Length==0 && !routes.Any(r=>r.Vehicle==x.VehicleId && !r.Paused && r.State!="Completed")))
+            x.Trip==null && x.Queue.Length==0 && !routes.Any(r=>r.Vehicle==x.VehicleId && (b.Stable || !r.Paused) && r.State!="Completed")))
         {
             if(b.Store(job.CargoInventory).OccupiedVolume!=0 ||
                fleet.Vehicles.FirstOrDefault(v=>v.Vehicle.Id==job.VehicleId && v.Vehicle.Driver==0) is not {} truck ||
@@ -153,7 +155,7 @@ internal static class PickupRoutes
             long handling=2*Ceil(q*b.Volume(item),fleet.LoadingRate(truck.Model,truck.Vehicle.HandlingLevel));
             long expense=Economics.TransportPay(b,crew.WageMinor,1,first.Ticks+last.Ticks+handling)+
                 first.RoadMinor+first.WearMinor+last.RoadMinor+last.WearMinor;
-            if(expense>=Math.Min(value,b.TimeCost(personalTicks)) || expense+b.Reserve>b.Cash)continue;
+            if(expense>=Math.Min(value,b.HaulTime(personalTicks)) || expense+b.Reserve>b.Cash)continue;
             string key=$"paid:{job.VehicleId}:{source.Id.Value}:{item}";
             if(b.Memory.Avoid(key,b.Tick))continue;
             var plan=new Itinerary("Выдача "+item,[new([new(source.Id.Value,item,true,q)]),
@@ -172,7 +174,7 @@ internal static class PickupRoutes
         if(source.Position==dest.Position || dest.Id==line.Output.Id || dest.Id==line.Input.Id &&
             !line.Recipe.Uses(item) || q>b.Room(dest,item) || q>Free(source,item)) return false;
         long volume=q*b.Volume(item);
-        long owner=b.TimeCost(personalTicks);
+        long owner=b.HaulTime(personalTicks);
         long best=Math.Min(value,owner);
         long selected=0,duration=0;
         var o=b.O;

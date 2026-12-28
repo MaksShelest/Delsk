@@ -29,7 +29,7 @@ public partial class MapSelectionScreen : ColorRect
     public NpcDifficulty Difficulty {get;private set;}=NpcDifficulty.Medium;
     public string NpcGeneration {get;private set;}="V1";
     private readonly OptionButton _generation=new(){Name="NpcGeneration",SizeFlagsHorizontal=SizeFlags.ExpandFill};
-    private static readonly string[] Generations=["V1","V2","V11","V12","V13","V14","V15","V15.1","V16"];
+    private readonly string[] _generations=["V1","V2","V11","V12","V13","V14","V15","V15.1","V16"];
     private int _available=2;
 
     private void RefreshGenerations()
@@ -37,18 +37,19 @@ public partial class MapSelectionScreen : ColorRect
         if (_generation.ItemCount<2) return;
         while (_generation.ItemCount>_available) _generation.RemoveItem(_generation.ItemCount-1);
         while (_generation.ItemCount<_available)
-            _generation.AddItem(Generations[_generation.ItemCount] switch
+            _generation.AddItem(_generations[_generation.ItemCount] switch
             {
                 "V11"=>L("V11 · автономные предприятия","V11 · autonomous plants"),
                 "V12"=>L("V12 · промышленное развитие","V12 · industrial growth"),
                 "V13"=>L("V13 · управление предприятиями","V13 · business portfolio"),
+                "V17"=>L("V17 · устойчивый город","V17 · stable city"),
                 "V16"=>L("V16 · производство и инвестиции","V16 · production and investment"),
                 "V15.1"=>L("V15.1 · кооперация","V15.1 · cooperation"),
                 "V15"=>L("V15 · время и доставка","V15 · time and delivery"),
                 "V14"=>L("V14 · город и торговля","V14 · city and retail"),
                 _=>throw new InvalidOperationException()
             });
-        int selected=Array.IndexOf(Generations,NpcGeneration,0,_available);
+        int selected=Array.IndexOf(_generations,NpcGeneration,0,_available);
         if (selected<0) {selected=0;NpcGeneration="V1";}
         _generation.Select(selected);
     }
@@ -169,9 +170,16 @@ public partial class MapSelectionScreen : ColorRect
         void Describe(int index)
         {
             var item = EconomyCatalog.Choices[index];
+            // У экономик 1.19 и 1.20 взаимоисключающие последние пункты.
+            var latest=item.Id==StableCityEconomy.ProfileId?"V17":"V16";
+            if (_generations[^1]!=latest)
+            {
+                if (_generation.ItemCount==_generations.Length) _generation.RemoveItem(_generations.Length-1);
+                _generations[^1]=latest;
+            }
             _available=item.Id switch
             {
-                BalancedCityEconomy.ProfileId=>9, GrowingCityEconomy.ProfileId=>8, IndustrialEconomy.ProfileId=>5,
+                BalancedCityEconomy.ProfileId or StableCityEconomy.ProfileId=>9, GrowingCityEconomy.ProfileId=>8, IndustrialEconomy.ProfileId=>5,
                 LivingEconomy.ProfileId=>4, _=>2
             };
             RefreshGenerations();
@@ -280,7 +288,7 @@ public partial class MapSelectionScreen : ColorRect
         generation.AddItem(L("Алгоритмический V2 · предприниматель","Algorithmic V2 · entrepreneur"));
         RefreshGenerations();
         generation.Disabled=model!=null;
-        generation.ItemSelected+=index=>NpcGeneration=Generations[index];
+        generation.ItemSelected+=index=>NpcGeneration=_generations[index];
         column.AddChild(generation);
         var hybrid=new CheckButton{Text=L("Гибрид · локальная модель","Hybrid · local model"),ButtonPressed=model is not null};column.AddChild(hybrid);
         var settings=new HFlowContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};column.AddChild(settings);

@@ -27,11 +27,13 @@ internal sealed class ProductionMemory
     public string? Sector { get; set; }
     public long FixedCost { get; set; }
     public long ProjectValue { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public RepairMarket? Repairs {get;set;}
     public long Kit { get; set; }
     public string? Component { get; set; }
     public long KitUnits { get; set; }
 
-    internal bool Valid() => Industry?.Valid()!=false && Observations.Count<=192 && Activity.Count<=64 && Lots.Count<=32 &&
+    internal bool Valid() => Repairs?.Valid()!=false && Industry?.Valid()!=false && Observations.Count<=192 && Activity.Count<=64 && Lots.Count<=32 &&
         Decisions.Count<=64 && Decisions.All(x=>x.Key.Length<=50 && x.Value>=0) &&
         Observations.All(x=>x.Samples>=x.Short && x.Short>=0 && x.Period>=0 && x.PublicNeed>=0 && x.Components>=0 && x.Bids>=0) &&
         Activity.All(x=>x.Count>=0 && x.At>=0 && x.Elapsed>=0) && KitUnits>=0 && CarrierReview>=0 && ReviewAt>=0;
@@ -60,6 +62,12 @@ internal sealed class ProductionMemory
         { Kit=0; Component=null; KitUnits=0; }
         if (b.Tick<ReviewAt) return;
         ReviewAt=b.Tick+(o.Economics?.EnterpriseSupply?.Continuous?.ReviewTicks??b.Settings.DecisionIntervalTicks);
+        if (b.Stable)
+        {
+            long accrued=market.Service.Where(s=>s.Kind is "plant" or "vehicle").SelectMany(s=>s.Parts)
+                .Where(x=>x.Item=="spare").Sum(x=>x.Used+x.Due);
+            (Repairs??=new()).Observe(b.Tick,b.Actor,accrued,market.Demand,b.Base("spare"));
+        }
         long period=b.Tick/250;
         Observations.RemoveAll(x=>period-x.Period>=6);
         foreach (var e in o.Enterprises)
@@ -156,11 +164,9 @@ internal static class ProductionPlan
             if (l.Full || b.Preparing(l)) continue;
             var r=l.Recipe;
             long committed=b.O.OwnDeliveryContracts.Where(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null &&
-                d.ItemId==l.Product).Sum(d=>d.UnprovidedQuantity);
-            if (b.Balanced)
-                committed=b.O.OwnDeliveryContracts.Where(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null &&
-                    d.ItemId==l.Product && d.DeadlineTick>b.Tick).Sum(d=>Math.Min(d.UnprovidedQuantity,
-                        (d.DeadlineTick-b.Tick)/Cycle(l)*r.OutputQuantity));
+                d.ItemId==l.Product && (!b.ForecastOrders || d.DeadlineTick>b.Tick))
+                .Sum(d=>b.ForecastOrders ? Math.Min(d.UnprovidedQuantity,(d.DeadlineTick-b.Tick)/Cycle(l)*r.OutputQuantity)
+                    : d.UnprovidedQuantity);
             long demand=Math.Max(committed,l.Buyers)-l.Held-units.GetValueOrDefault(l.Product);
             long materials=r.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId));
             long cost=l.BatchCost+materials;
@@ -169,8 +175,13 @@ internal static class ProductionPlan
             // Без подтверждённых серий оставляем только пробную партию.
             if (l.Paid==0 && committed==0 && l.Buyers<2*r.OutputQuantity) batches=Math.Min(1,batches);
             if (batches<=0) continue;
-            batches=b.Balanced ? Series.Forecast(b,l,Math.Max(0,committed-units.GetValueOrDefault(l.Product)),
-                batches,cash/Math.Max(1,cost)).Target : Series.Repeated(b,l) && !r.Ingredients.IsEmpty ?
+            // Для разовой продажи оставляем короткое пополнение. Серия
+            // требует либо обязательства, либо повторных продаж с маржой.
+            if (b.Stable && (committed>l.Held+units.GetValueOrDefault(l.Product) ||
+                l.Margin>materials && Series.Repeated(b,l)))
+                b.FundSeries(l);
+            batches=b.PlansSeries(l) ? Series.Forecast(b,l,Math.Max(0,committed-units.GetValueOrDefault(l.Product)),
+                batches,cash/Math.Max(1,cost)).Target : b.Cooperative && Series.Repeated(b,l) && !r.Ingredients.IsEmpty ?
                 Series.Plan(b,l,committed,batches,cash/Math.Max(1,cost)) : Math.Min(batches,Ceil(250,Cycle(l)));
             if (batches<=0) continue;
             b.Batches[l.Workshop.Id]=batches;
@@ -190,7 +201,7 @@ internal static class ProductionPlan
             cycles=Math.Max(cycles,Math.Min(2*cycles,lot));
         long allocated=b.Batches.GetValueOrDefault(l.Workshop.Id);
         long volume=l.Recipe.Ingredients.Sum(i=>b.Volume(i.ItemId)*i.Quantity);
-        return Math.Min(l.Input.Capacity/volume,b.Balanced || Series.Repeated(b,l) ?
+        return Math.Min(l.Input.Capacity/volume,b.PlansSeries(l) || b.Cooperative && Series.Repeated(b,l) ?
             allocated : Math.Min(allocated,Math.Max(kits,cycles)));
     }
 }

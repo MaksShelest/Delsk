@@ -75,7 +75,10 @@ internal sealed partial class PortfolioMemory
         {
             // Отказ от закупки экономит доставленную стоимость ровно того
             // объёма, который реально потребляется. Внутренней продажи нет.
-            outside=Outside(b,item,Math.Min(own,need));
+            // Ремонт не является ингредиентом рецепта. Не придумываем
+            // производственный склад и сэкономленную поездку к нему.
+            outside=b.Stable && item=="spare" ? GrowthMemory.SupplyPrice(b,item) :
+                Outside(b,item,Math.Min(own,need));
             long covered=Math.Min(own,need);
             if(Cooperative && revenue.HasValue)
                 grossNet=InternalReturn(grossNet,revenue.Value,need,covered,outside);

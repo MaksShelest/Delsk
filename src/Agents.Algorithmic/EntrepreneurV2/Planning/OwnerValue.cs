@@ -22,7 +22,7 @@ internal sealed record OwnerValue(long PerMinute,long Net,long Busy,long Tasks,l
             paid+=w.Paid;
         }
         // Неполные окна, включая первое решение после создания мира.
-        if(b.Cooperative || b.Balanced)
+        if(b.Stable || b.Cooperative || b.Balanced)
         {
             // Доход автоматического цеха не является ставкой владельца.
             // Берём предельную прибыль доступной ручной операции за её срок.

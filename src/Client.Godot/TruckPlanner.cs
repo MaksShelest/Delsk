@@ -176,7 +176,7 @@ public partial class TruckPlanner : VBoxContainer
             foreach(var w in view.Retail.Wholesale)_sites[(w.Order.Id,0)]=w.Order.Position;
             foreach(var offer in view.Retail.Offers)_sites[(0,offer.Shelf.Shop)]=offer.Position;
         }
-        _batches.MaxValue=view.Economy?.Workshops?.IndustrialPace==5?Math.Max(100,vehicle.Model.CapacityVolume):100;
+        _batches.MaxValue=view.Economy?.UsesOrderForecast()==true?Math.Max(100,vehicle.Model.CapacityVolume):100;
         _map.Current=vehicle.Position;
         _map.QueueRedraw();
         _pause.Visible=_cancel.Visible=_run!=null;

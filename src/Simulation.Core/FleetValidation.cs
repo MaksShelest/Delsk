@@ -7,7 +7,7 @@ public static partial class ScenarioValidation
         if (s.Economy?.Fleet is not { } f) return;
         void Require(bool value) { if (!value) throw new ArgumentException("Invalid fleet rules"); }
         int dealerVersion=f.EquipmentDealerVersion;
-        bool mini=s.Economy.Workshops?.IndustrialPace==5;
+        bool mini=s.Economy.Workshops?.IndustrialPace==5 || f.SmallVan;
         string[] road = mini ? ["eger70","muravey70","sputnik20","sputnik_mini","trakt_d1","vector200"]
             : ["eger70","muravey70","sputnik20","trakt_d1","vector200"];
         Require(f.BaseHandling is 0 or >=10 and <=100);

@@ -12,16 +12,18 @@ namespace Simulation.Tests;
 public sealed class AdvancedChainTests
 {
     [Theory]
-    [InlineData("electronics",false,false)]
-    [InlineData("electronics",true,true)]
-    [InlineData("electronics",true,false)]
-    [InlineData("machinery",false,false)]
-    [InlineData("machinery",false,true)]
-    public void PracticeAndPaidSalesAreDifferentSourcesOfExperience(string sector,bool trial,bool balanced)
+    [InlineData("electronics",false,false,false)]
+    [InlineData("electronics",true,true,false)]
+    [InlineData("electronics",true,false,false)]
+    [InlineData("machinery",false,false,false)]
+    [InlineData("machinery",false,true,false)]
+    [InlineData("electronics",true,false,true)]
+    [InlineData("machinery",false,false,true)]
+    public void PracticeAndPaidSalesAreDifferentSourcesOfExperience(string sector,bool trial,bool balanced,bool stable)
     {
         var control=VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile());
-        var profile=balanced?BalancedCityEconomy.Create(control):GrowingCityEconomy.Create(control);
-        var d=Start(sector,1,economy:profile,cityTrial:new(){ElectronicPractice=trial},npcCount:10);
+        var profile=stable?StableCityEconomy.Create(control):balanced?BalancedCityEconomy.Create(control):GrowingCityEconomy.Create(control);
+        var d=Start(sector,1,economy:profile,cityTrial:new(){ElectronicPractice=trial && !stable},npcCount:10);
         var s=new GameSession(new(d));
         var e=Line(s);
         var home=Inventory(s,e.InputId).Position;
@@ -90,9 +92,10 @@ public sealed class AdvancedChainTests
         }
         Import(s,e.InputId,"box",8);
         Import(s,e.InputId,"plank",8);
+        bool practice=balanced || stable;
         if(sector=="electronics")
         {
-            Run("make_chip",balanced?5:17);
+            Run("make_chip",practice?5:17);
             Assert.Equal(trial?1000:600,Xp());
             if(!trial)
             {
@@ -104,20 +107,20 @@ public sealed class AdvancedChainTests
             // Материал для обслуживания II уровня расходуется до следующей стройки.
             Import(s,e.InputId,"steel",6);
             Import(s,e.InputId,"plank",8);
-            Run("make_board",balanced?3:25);
+            Run("make_board",practice?3:25);
             Assert.Equal(4000,Xp());
             Upgrade(3);
             // Из 100 плат оставляем семь, две пойдут в конечное изделие.
             foreach(string item in new[]{"plank","steel","lubricant","box"})
                 Import(s,e.InputId,item,24);
-            Run("make_controller",balanced?5:93);
+            Run("make_controller",practice?5:93);
             Assert.Equal(14000,Xp());
             Assert.DoesNotContain(s.Engine.InspectDevelopment()!.Grants,g=>g.Source=="Paid" && g.Owner==1);
             Upgrade(4);
             Run("make_electronics",1);
             Sell("electronics",1);
         }
-        else if(balanced)
+        else if(practice)
         {
             Run("assemble_motor",3);
             Assert.Equal(1000,Xp());
@@ -165,16 +168,17 @@ public sealed class AdvancedChainTests
         var copy=Resume(s);
         Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
         Assert.Empty(s.Engine.ResearchModifications);
-        Write((balanced?"p5-":"chain-")+sector,new {first,stages,sales,end=Cash(),s.Engine.Tick,hash=s.Engine.ComputeStateHash()});
+        Write((stable?"stable-":balanced?"p5-":"chain-")+sector,new {first,stages,sales,end=Cash(),s.Engine.Tick,hash=s.Engine.ComputeStateHash()});
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void TwoMatureLinesReceiveMoneyOnlyForCompletedKit(bool balanced)
+    [InlineData(false,false)]
+    [InlineData(true,false)]
+    [InlineData(false,true)]
+    public void TwoMatureLinesReceiveMoneyOnlyForCompletedKit(bool balanced,bool stable)
     {
         var control=VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile());
-        var profile=balanced?BalancedCityEconomy.Create(control):GrowingCityEconomy.Create(control);
+        var profile=stable?StableCityEconomy.Create(control):balanced?BalancedCityEconomy.Create(control):GrowingCityEconomy.Create(control);
         var d=OrdinaryNewGame.Resolve(OrdinaryNewGameTests.Map(PlayMaps.LongTractV3),profile,
             new(9,Seed:42,CommerceVersion:1,PreparedSupply:true),vnextBalance:MapDesignTests.Balance()).Scenario;
         d=d with {Elections=d.Elections! with {PauseForBallots=false},
@@ -235,6 +239,6 @@ public sealed class AdvancedChainTests
         Assert.Equal(balanced?3:2,s.Engine.EventsSince(0).Count(x=>x.Type=="KitSale"));
         s.Engine.ValidateInvariants();
         Assert.Equal(s.Engine.ComputeStateHash(),Resume(s).Engine.ComputeStateHash());
-        Write(balanced?"p5-kit":"chain-kit",new {first,ready,before,end=Money(),s.Engine.Tick,hash=s.Engine.ComputeStateHash()});
+        Write(stable?"stable-kit":balanced?"p5-kit":"chain-kit",new {first,ready,before,end=Money(),s.Engine.Tick,hash=s.Engine.ComputeStateHash()});
     }
 }

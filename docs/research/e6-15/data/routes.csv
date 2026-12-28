@@ -1,0 +1,4 @@
+world,backhaul,extraDrops,finished,lubricantDirect,lubricantQty,lubricantRouted,multiDrop,sameResource,spareDirect,spareQty,spareRouted,withService,empty,open,oldestOpen,paused,states,maxWait,warnings,withBlocker
+M42,6,6,186,1482,2407,6,6,0,292,340,0,0,11,1,10,0,"{""Moving"":1}",13,0,0
+M100,0,0,17,122,160,0,0,0,16,17,0,0,1,0,0,0,{},3,0,0
+M101,23,23,40,164,334,0,23,0,19,22,0,0,0,0,0,0,{},3,0,0

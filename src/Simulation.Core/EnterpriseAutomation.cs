@@ -44,7 +44,12 @@ public sealed record DelegatedWork(EnterpriseMandate Policy, string Command, lon
 public sealed partial class SimulationEngine
 {
     private LivingRules? Living => SupplyProfile?.Living;
-    private bool ForecastSupply => EconomyRules.Workshops?.IndustrialPace==5;
+    private bool ForecastSupply => EconomyRules.UsesOrderForecast();
+    // Истечение срока серии возвращает владельцу обычный режим. Явный
+    // выбор увеличенного запаса без срока остаётся действующим.
+    private bool PlansSeries(EnterpriseMandate? policy) => ForecastSupply &&
+        (ContinuousSupply?.ForecastOrders!=true || policy is not {Planned:true} ||
+         (policy.Target is {} plan ? plan.Until>Tick : policy.Stock!=StockMode.Standard));
     private const int FundingPeriod = 1000;
 
     private void SetDelegation(ActorState actor, CommandEnvelope command, EnterpriseMandate policy)
@@ -140,11 +145,13 @@ public sealed partial class SimulationEngine
                     deficit-=Spare(e,policy,source,item);
                     if (deficit<=0) break;
                 }
-                if (deficit<=0 || !ForecastSupply && jobs.Any(j=>j.ItemId==item && j.Destination.Value==e.Input) ||
+                if (deficit<=0 || !PlansSeries(policy) && jobs.Any(j=>j.ItemId==item && j.Destination.Value==e.Input) ||
                     e.SupplyPlans.Any(p=>p.ItemId==item) || !rules.DelegatePurchases) continue;
                 if (policy.Planned)
                 {
-                    long target=ForecastSupply ? deficit : PurchaseLimit(e,owner,item,policy.Stock==StockMode.Series);
+                    long target=PlansSeries(policy) ? deficit : PurchaseLimit(e,owner,item,!ForecastSupply && policy.Stock==StockMode.Series);
+                    if (ContinuousSupply?.ForecastOrders==true && !ProductionUses(e,item))
+                        target=Math.Min(1,target);
                     if (target<=0 || jobs.Count>=60 || _economy.Inventories[owner.Inventory].Free(item)>0)
                     {reason="SupplyCovered";continue;}
                     deficit=Math.Min(deficit,target);
@@ -257,7 +264,9 @@ public sealed partial class SimulationEngine
         long period=Denominator(service,EconomyRules.Industry!);
         long missing=1+service.Meter[index]/period-
             _economy.Inventories[service.Bay].Free(item)-input.Free(item)-IncomingIngredient(e.Input,item);
-        if (ForecastSupply || policy.Stock==StockMode.Series && missing>0)
+        // В P4 делегат покрывает долг и одну следующую замену. Скорость
+        // последнего рабочего тика не переносится на весь горизонт ремонта.
+        if (ContinuousSupply?.ForecastOrders!=true && (ForecastSupply || policy.Stock==StockMode.Series && missing>0))
         {
             long rate=service.Load*(long)ServiceUnits(index,_buildings[e.Definition.Id].Level);
             long horizon=Math.Clamp(2L*rules.StrategyTicks+rules.ReviewTicks,100,500);
@@ -314,7 +323,7 @@ public sealed partial class SimulationEngine
                     long Leg(Cell a, Cell b) => FreightTravelTicks(line,line.VehicleId==0 ?
                         _map.FindPath(a,b):ServicePath(a,b,line.VehicleId,verified:routes),routes);
                     long road=Leg(home,from)+Leg(from,dest)+Leg(dest,home);
-                    if (ForecastSupply)
+                    if (PlansSeries(policy))
                     {
                         // Резервируем плату за оба плеча до выбора числа единиц.
                         long maximum=CrewBudget(checked(line.CrewCapacity*(line.Group.PendingWage??line.Group.Wage)*

@@ -34,13 +34,15 @@ public sealed partial class PortfolioTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void TwoPhysicalSourcesConserveStockAcrossRepeatedTours(bool balanced)
+    [InlineData(false,false)]
+    [InlineData(true,false)]
+    [InlineData(false,true)]
+    public void TwoPhysicalSourcesConserveStockAcrossRepeatedTours(bool balanced,bool stable)
     {
-        var s=balanced ? new GameSession(new(Start("woodworking",1,economy:
+        var s=stable ? new GameSession(new(Start("woodworking",1,economy:CityDevelopmentTests.StableProfile()))) :
+            balanced ? new GameSession(new(Start("woodworking",1,economy:
             BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()))))) : City();
-        if (balanced) Do(s,new(ActionKind.ParkHandcart));
+        if (balanced || stable) Do(s,new(ActionKind.ParkHandcart));
         var sites=s.Engine.Configuration().ResourceNodes.Where(x=>x.ItemId=="wood"&&!x.Rules!.Public).ToArray();
         var first=Deploy(s,sites[0].Position);
         var second=Deploy(s,sites[1].Position);
@@ -81,7 +83,7 @@ public sealed partial class PortfolioTests
             .Sum(x=>x.AmountMinor);
         var combined=new {ticks=s.Engine.Tick-start,driverMinor=Cost(s),distance=readings[^1].Odometer-readings[0].Odometer};
         var single=new {ticks=direct.Engine.Tick-start,driverMinor=Cost(direct),distance=separate[^1].Odometer-separate[0].Odometer};
-        Evidence(balanced?"p5-tours":"tours",new {start,id,truck=truck.Id,first,second,line.InputId,operations,events,readings,combined,single,separate});
+        Evidence(stable?"stable-tours":balanced?"p5-tours":"tours",new {start,id,truck=truck.Id,first,second,line.InputId,operations,events,readings,combined,single,separate});
         Assert.True(combined.ticks<single.ticks && combined.driverMinor<single.driverMinor);
         Assert.Equal(3,readings.Count(x=>x.Phase=="End"));
         Assert.True(readings[^1].Odometer>readings[0].Odometer);

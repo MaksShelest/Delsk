@@ -8,6 +8,9 @@ public sealed record SupplyRules(ImmutableArray<BoxSize> Boxes, int ServiceTicks
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     LivingRules? Living=null)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FinishAcceptedLoads {get;init;}
+
     // Время ожидания вносит единицу, работа каждой линии добавляет 199.
     public static int ServiceLoad(int workingLines) => checked(1 + 199 * workingLines);
     public long ServiceDenominator() => checked(200L * ServiceTicks);

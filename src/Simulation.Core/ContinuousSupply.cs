@@ -256,7 +256,7 @@ public sealed partial class SimulationEngine
             // При отсутствии бригады ориентируемся на штатную, а не на нулевую скорость.
             long ticks = (long)Int128.Min(long.MaxValue, ((Int128)EconomyRules.Workshops.BatchTicks(recipe, unit.Definition.Level, unit.Completed) * 100 - 1) / (rate > 0 ? rate : 100) + 1);
             long duringTransit = (lead + rules.ReviewTicks - 1) / ticks + 1;
-            if (ForecastSupply)
+            if (PlansSeries(mandate))
             {
                 var forecast=ForecastFor(e,unit,ticks,lead,rules,target,mandate);
                 desired+=(Int128)forecast.Target*units;
@@ -265,8 +265,9 @@ public sealed partial class SimulationEngine
                 shortest=Math.Min(shortest,ticks);
                 continue;
             }
-            long threshold = Math.Min(12, duringTransit + rules.SafetyBatches);
-            int batches = target == 0 ? (int)Math.Min(12, threshold + 1) : target;
+            long limit = ForecastSupply ? long.MaxValue : 12;
+            long threshold = Math.Min(limit, duringTransit + rules.SafetyBatches);
+            long batches = target == 0 ? Math.Min(limit, threshold + 1) : target;
             desired += (Int128)batches * units;
             trigger += (Int128)Math.Min(batches, threshold) * units;
             batch += units;

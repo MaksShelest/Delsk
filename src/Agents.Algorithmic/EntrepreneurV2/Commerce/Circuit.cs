@@ -33,7 +33,7 @@ internal static class Circuit
         if (b.Tick<memory.CarrierReview) return;
         memory.CarrierReview=b.Tick+b.Settings.DecisionIntervalTicks;
         bool dispatch=b.Portfolio?.Dispatch==true;
-        if(b.Cooperative) ReviewStopped(b,options);
+        if(b.Cooperative || b.Stable) ReviewStopped(b,options);
         if(dispatch) Resume(b,options);
         foreach (var job in o.OwnLogistics.Where(x=>x.VehicleId>0 && x.Trip==null &&
             (x.Queue.Length==0 || b.Cooperative && x.Enabled && x.Queue.All(j=>j.Delegated) &&
@@ -149,10 +149,10 @@ internal static class Circuit
                     personal+=2*(trips-1)*b.Travel(home,drop);
                     b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"Distribution","compared",
                         paired?"Backhaul":retail?"Shelf":"Terminal",line.Id,product,
-                        new {Vehicle=job.VehicleId,Units=q,Volume=volume,OwnerTicks=personal,OwnerMinor=b.TimeCost(personal),
+                        new {Vehicle=job.VehicleId,Units=q,Volume=volume,OwnerTicks=personal,OwnerMinor=b.HaulTime(personal),
                              Direct=sale.Value,Expense=expense,Gain=gain,Price=price},true));
                 }
-                if (!paired && sale.Value.Expense>=b.TimeCost(personal) && !(b.Cooperative && Series.Pressure(b,line))) continue;
+                if (!paired && sale.Value.Expense>=b.HaulTime(personal) && !(b.Cooperative && Series.Pressure(b,line))) continue;
                 if (gain<=expense) continue;
                 var route=new Itinerary("Сбыт "+product,[..stops],recurring,LoadSplit.Demand,ReturnHome:true);
                 options.Add(line,"DispatchDistribution",paired?"Backhaul":retail?"Shelf":"Terminal",product,q,amount,
@@ -162,6 +162,24 @@ internal static class Circuit
         }
     }
 
+    // Последняя выгрузка, включая оплаченный обратный груз. Остальные остановки
+    // не меняем. После смены рецепта Core защитит место для действующего комплекта.
+    private static void FinishLoad(Business b,Options options,RouteRun run,ControllerInventory cargo)
+    {
+        if (!run.Paused || run.Homing || run.Stop!=run.Plan.Stops.Length-1 ||
+            run.Plan.Stops[run.Stop].Actions[run.Operation] is not {Load:false, Inventory:>0} drop ||
+            b.Lines.FirstOrDefault(l=>l.Input.Id.Value==drop.Inventory) is not {} line || b.Preparing(line)) return;
+        long units=Free(cargo,drop.Item);
+        if (units==0 || units*b.Volume(drop.Item)!=cargo.OccupiedVolume) return;
+        var input=line.Input;
+        long keep=b.Lines.Where(l=>l.Input.Id==input.Id).SelectMany(l=>l.Recipe.Ingredients)
+            .Where(i=>i.ItemId!=drop.Item).GroupBy(i=>i.ItemId)
+            .Sum(g=>Math.Max(0,g.Max(i=>i.Quantity)-Free(input,g.Key))*b.Volume(g.Key));
+        if (input.Capacity-input.OccupiedVolume-input.ReservedCapacity < keep+cargo.OccupiedVolume) return;
+        options.Add(line,"FinishDelivery","DestinationFree",drop.Item,units,units,
+            units*b.Base(drop.Item),0,1,0,[new(ActionKind.FinishItinerary,VehicleId:run.Vehicle)]);
+    }
+
     // У прямого рейса смена рецепта может на время закрыть приём сырья.
     // Завершаем доставку со старым адресом, не повторяя устаревший заказ.
     private static void ReviewStopped(Business b,Options options)
@@ -169,10 +187,15 @@ internal static class Circuit
         foreach(var run in b.O.Retail!.Routes)
         {
             if(run.State is not ("ReviewDestination" or "ReviewRoute" or "AwaitingStock") ||
-                run.Plan.Stops is not [{Actions:[var load]}, {Actions:[var drop]}] ||
-                !load.Load || drop.Load || load.Item!=drop.Item || load.Purchase!=null || drop.Inventory==0 ||
                 b.O.OwnLogistics.FirstOrDefault(x=>x.VehicleId==run.Vehicle) is not {} job) continue;
             var cargo=b.Store(job.CargoInventory);
+            if(b.Stable && run.State=="ReviewDestination")
+            {
+                FinishLoad(b,options,run,cargo);
+                continue;
+            }
+            if(run.Plan.Stops is not [{Actions:[var load]}, {Actions:[var drop]}] ||
+                !load.Load || drop.Load || load.Item!=drop.Item || load.Purchase!=null || drop.Inventory==0) continue;
             long units=Free(cargo,load.Item);
             if(run.Paused && run.State=="ReviewDestination" && run.Stop==1 && units>0)
             {
@@ -213,12 +236,14 @@ internal static class Circuit
             if(j.Trip!=null || j.Enabled && j.InboundEnabled ||
                 b.O.Retail!.Routes.Any(r=>r.Vehicle==j.VehicleId) || b.Store(j.CargoInventory).OccupiedVolume>0) continue;
             var line=b.Lines.FirstOrDefault(l=>l.Plant.Id==j.EnterpriseId);
-            if(line?.Plant.Delegation?.Policy is not {Paused:false} || b.Preparing(line)) continue;
+            if(line?.Plant.Delegation?.Policy is not {Paused:false} policy || b.Preparing(line)) continue;
+            if(b.Stable && j.VehicleId>0 && !policy.Fleet) continue;
             if(j.Queue.IsDefaultOrEmpty)
             {
-                if(!b.Cooperative || j.VehicleId>0 && !line.Plant.Delegation.Policy.Fleet ||
+                if(!b.Cooperative && !b.Stable || j.VehicleId>0 && !line.Plant.Delegation.Policy.Fleet ||
                     j.Enabled || j.InboundEnabled) continue;
                 bool input=line.Recipe.Ingredients.Any(i=>Free(line.Input,i.ItemId)<i.Quantity);
+                if(b.Stable) input &= policy.Supply;
                 if(!input && Free(line.Output,line.Product)==0) continue;
                 options.Add(line,"ResumeFreight",input?"Supply":"Output",line.Product,1,0,
                     Math.Max(1,b.Settings.BaseWageMinor),0,1,0,
@@ -262,7 +287,7 @@ internal static class Circuit
             var z=Freight.Quote(b,dest,l.Output.Position,model);
             if (a==null || z==null) continue;
             long fill=Math.Min(model.CapacityVolume,l.Output.Capacity);
-            if (b.Balanced)
+            if (b.Balanced || b.Stable)
             {
                 fill=Math.Min(fill,batches*volume)/b.Volume(l.Product)*b.Volume(l.Product);
                 if (fill<=0) continue;
@@ -271,13 +296,13 @@ internal static class Circuit
             long trips=Ceil(batches*volume,fill);
             long cost=trips*(Economics.TransportPay(b,o.LogisticsRules.WageMinor,1,time)+a.RoadMinor+z.RoadMinor+a.WearMinor+z.WearMinor);
             long extra=Math.Min(horizon/Cycle(l)-batches,ownerTicks/Math.Max(Cycle(l),hand));
-            long value=Math.Min(b.TimeCost(ownerTicks),Math.Max(0,extra)*useful)-cost;
+            long value=Math.Min(b.HaulTime(ownerTicks),Math.Max(0,extra)*useful)-cost;
             if (value*80<=model.PriceMinor*100 || time*trips>=horizon) continue;
             long ready=o.Economics.Labor.StepTicks+Math.Max(b.Settings.DecisionIntervalTicks,
                 f.Stock.Any(x=>x.ModelId==model.Id)?0:f.NextSupplyTick-b.Tick);
             var quote=new Proposal(l.Id,"BuyTruck",l.Product,model.Id,dest,model.PriceMinor,value,horizon,20)
                 {Entry=new(ready,3*b.Settings.DecisionIntervalTicks,ready+time,batches,extra,cost)};
-            if (!b.Balanced) return quote;
+            if (!b.Balanced && !b.Stable) return quote;
             if (best==null || quote.Benefit-quote.Cost>best.Benefit-best.Cost) best=quote;
         }
         return best;

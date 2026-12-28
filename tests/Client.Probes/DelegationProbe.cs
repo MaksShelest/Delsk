@@ -22,8 +22,9 @@ public partial class DelegationProbe : Control
             var definition=RunArtifacts.LoadScenario(OS.GetCmdlineUserArgs().Single());
             bool industrial=definition.Economy?.Workshops is {IndustrialPace:>0};
             bool balanced=definition.EconomyProfileId==BalancedCityEconomy.ProfileId;
-            bool growing=balanced || definition.EconomyProfileId==GrowingCityEconomy.ProfileId;
-            string profile=balanced?"1.19":growing?"1.18":industrial?"1.17":"1.16";
+            bool stable=definition.EconomyProfileId==StableCityEconomy.ProfileId;
+            bool growing=stable || balanced || definition.EconomyProfileId==GrowingCityEconomy.ProfileId;
+            string profile=stable?"1.20":balanced?"1.19":growing?"1.18":industrial?"1.17":"1.16";
             foreach(string language in new[]{"ru","en"})
             {
                 var menu=new MapSelectionScreen(language,false,_=>definition,
@@ -81,6 +82,18 @@ public partial class DelegationProbe : Control
                     if (menu.NpcGeneration!="V16" || AlgorithmPolicies.Restore(economyAgent.Capture()).Capture().Kind!=EntrepreneurController.BalancedKind)
                         throw new InvalidOperationException("V16 checkpoint");
                     GD.Print($"DELSK {profile} · {language} · V16 checkpoint OK");
+                }
+                Pick(policy,8);
+                Pick(economy,economy.GetItemIndex(EconomyCatalog.Choices.Single(e=>e.Id==StableCityEconomy.ProfileId).Choice!.Value));
+                if (policy.ItemCount!=9 || menu.NpcGeneration!="V1") throw new InvalidOperationException("V17 menu");
+                Pick(policy,8);
+                if (menu.NpcGeneration!="V17") throw new InvalidOperationException("V17 policy");
+                if (stable)
+                {
+                    var agent=Playfield.NewEntrepreneur(new ControllerSettings(2,"grain"),definition,menu.NpcGeneration);
+                    if (AlgorithmPolicies.Restore(agent.Capture()).Capture().Kind!=EntrepreneurController.StableKind)
+                        throw new InvalidOperationException("V17 checkpoint");
+                    GD.Print($"DELSK {profile} · {language} · V17 checkpoint OK");
                 }
                 Pick(economy,economy.GetItemIndex(EconomyCatalog.CurrentChoice));
                 if (policy.ItemCount!=2 || menu.NpcGeneration!="V1" || policy.Selected!=0)

@@ -173,7 +173,7 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         {
             var p=ranked[0].Plan;
             Report(p);
-            if (b.Balanced && b.Portfolio?.Report is {} log)
+            if (b.ForecastOrders && b.Portfolio?.Report is {} log)
             {
                 if (p.Project is {Goal:"BuyTruck"} truck)
                     log(new(b.Tick,b.Actor,"VehicleChoice","selected",truck.Model,truck.Plant,truck.Item,
@@ -185,12 +185,12 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
                             order.Chosen.OwnerTicks,order.Chosen.Units,order.Chosen.Flow,order.First.Idle,
                             Alternative=order.First.Flow},true));
             }
-            if (b.Balanced && p.Steps.FirstOrDefault(x=>x.Mandate?.Target!=null ||
+            if (b.ForecastOrders && p.Steps.FirstOrDefault(x=>x.Mandate?.Target!=null ||
                 x.Kind==ActionKind.OfferWholesale || x.Kind==ActionKind.PublishNeed && x.Quantity>0) is {} quote)
                 b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"OrderTerms","selected",p.Details.Constraint,
                     p.Details.Plant,p.Details.Item,new {quote.Quantity,quote.UnitPriceMinor,quote.MaximumPriceMinor,
                     quote.Wholesale,quote.Mandate?.Target,p.Details.Need,p.Details.Available},true));
-            if(b.Portfolio is {EfficiencyStage:not null,Report:{} diary} &&
+            if(b.Portfolio is {Report:{} diary} pbook && (pbook.EfficiencyStage!=null || pbook.Stable) &&
                 (p.Project!=null || p.Goal is "NewIndustry" or "DispatchPaid" or "DispatchPurchase" or
                     "DispatchDistribution" or "Delegate" or "ResumeFreight" or "UpgradeShop"))
                 diary(new(b.Tick,b.Actor,"DecisionReview","compared",p.Goal,p.Details.Plant,p.Details.Item,

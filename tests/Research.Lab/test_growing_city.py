@@ -11,6 +11,45 @@ from research_lab import ROOT, expand, read
 
 
 class GrowingCityTests(unittest.TestCase):
+    def test_v17_separates_setup_and_regular_trips(self):
+        from research_diary import business_details
+        from research_business_export import PortfolioExport
+        plan=dict(mode='Supply',capital=66000,owner=31,crew=1,payroll=1000,running=85,
+                  setup=240,duration=128,working=11000,net=1500,reason='Feasible')
+        info=dict(plan=plan,site=5,free=60,raw=1000,revenue=3800,own=0,batches=4)
+        parts,calc=[],[]
+        business_details('EntryTransport',info,parts,calc)
+        self.assertIn('240 тиков',parts[0])
+        self.assertIn('31 из 60 свободных тиков владельца',parts[0])
+        exporter=PortfolioExport()
+        exporter.decision(dict(id=1,actor=3,firstTick=1214,lastTick=1214,repeats=1,
+            data=dict(category='business',action='EntryTransport',status='candidate',reason='Feasible',details=info)))
+        row,=exporter.tables['entry-transport']
+        self.assertEqual((240,31,128),(row['setup'],row['owner'],row['duration']))
+
+    def test_v17_selected_entry_and_rejection_have_different_fields(self):
+        from research_diary import describe
+        for status,reason,fields,phrase in (
+                ('selected','Diversify',dict(ready=170,payback=3192,cost=40465,reserve=9426,
+                                            increment=31111),'окупаемости через 3192'),
+                ('declined','WorkingReserve',dict(staff=1,workers=92,capital=71579,working=7630,
+                                                  margin=836,ownerMinor=2234),'свободно в городе 92')):
+            row=dict(id=49206,actor=4,firstTick=11343,lastTick=11343,repeats=1,
+                     data=dict(category='business',action='EntryReview',status=status,reason=reason,
+                               item='gravel',details=dict(recipe='crush_stone',demand=135,batches=62,**fields)))
+            text=describe(row)
+            self.assertIn(phrase,text['text'])
+            self.assertTrue(any('Ввод' in line for line in text['calculations']))
+
+    def test_v17_uses_only_stable_economy(self):
+        plan=read(ROOT/'docs/research/e6-15/lab.json')
+        self.assertEqual({'V17'},set(plan['generations'].values()))
+        self.assertEqual('real-economy-v1-20',plan['economy'])
+        with tempfile.TemporaryDirectory() as folder:
+            for profile in ('real-economy-v1-18','real-economy-v1-19'):
+                with self.assertRaisesRegex(ValueError,'1.20'):
+                    expand(dict(plan,economy=profile),Path(folder))
+
     def test_v16_uses_separate_economy_and_forecast(self):
         from research_catalog import POLICIES
         from research_diary import business_details

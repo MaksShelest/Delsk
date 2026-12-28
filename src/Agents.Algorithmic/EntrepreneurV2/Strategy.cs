@@ -110,7 +110,7 @@ internal static class Strategy
         }
         // Один и тот же поток нельзя приписать двум покупкам. На площадку
         // оставляем лучшую смету после покупки и расходов на рейсы.
-        if (b.Balanced)
+        if (b.Balanced || b.Stable)
         {
             var winners=m.Proposals.Where(p=>p.Goal=="BuyTruck").GroupBy(p=>p.Plant)
                 .Select(g=>g.OrderByDescending(p=>p.Benefit-p.Cost).ThenBy(p=>p.Cost).First()).ToHashSet();
@@ -301,7 +301,7 @@ internal static class Strategy
                 {
                     if (Freight.Quote(b,machine.Position,l.Input.Position,truck) is not {} leg) continue;
                     long cap=Math.Min(truck.CapacityVolume,Math.Min(spec.StorageCapacity,l.Input.Capacity));
-                    if (b.Balanced) cap=cap/b.Volume(part.ItemId)*b.Volume(part.ItemId);
+                    if (b.Balanced || b.Stable) cap=cap/b.Volume(part.ItemId)*b.Volume(part.ItemId);
                     if (cap<=0) continue;
                     long trip=2*(leg.Ticks+Flow.Ceil(cap,fleet.LoadingRate(truck,0)));
                     long possible=Math.Min(marketBatches,Math.Min(horizon/Math.Max(r.FullStaffTicks,saleTime),horizon*cap/(volume*Math.Max(1,trip))));

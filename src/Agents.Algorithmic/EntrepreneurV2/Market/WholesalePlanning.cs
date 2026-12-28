@@ -122,7 +122,7 @@ internal static class WholesalePlanning
         long maximum=Math.Min(ceiling,alternative-fee);
         if (maximum<=0) return;
         long reference=b.Base(item);
-        bool bulk=b.Balanced && lot>0 && count>=2*lot && l.Paid>0 && deadline>0;
+        bool bulk=(b.Balanced || b.Stable && Series.Repeated(b,l)) && lot>0 && count>=2*lot && l.Paid>0 && deadline>0;
         if (bulk)
             maximum=Math.Min(maximum,(reference*(100-Math.Min(10,2+count/lot))+99)/100);
         bool repeat=lot>0 && target>lot && l.Paid>0 && history is {Trips:>=2} && maximum>=b.Base(item)

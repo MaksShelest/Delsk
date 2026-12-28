@@ -6,7 +6,7 @@ import zipfile
 
 import bench
 
-def record(source,dest,tick,a):
+def record(source,dest,tick,a,plans):
     index=source/'recovery.json'
     stats=source/f'recovery.json.economy-t{tick}.json'
     diary=source/f'recovery.json.decisions-t{tick}.zip'
@@ -19,11 +19,11 @@ def record(source,dest,tick,a):
         for path in (index,stats,source/'run/resolved-settings.json',source/'controllers.json',
                      source/'cost.json',source/'game.json'):
             z.write(path,path.name)
-        lab=json.loads(Path(__file__).with_name('lab.json').read_bytes())
+        lab=json.loads((plans/'lab.json').read_bytes())
         lab.update(seeds=[a.seed],ticks=a.ticks,ordinaryNpcCount=a.owners-1,
-                   generations={str(i+1):'V16' for i in range(a.owners)},
+                   generations={str(i+1):a.policy for i in range(a.owners)},
                    marketStyles={str(i+1):'standard' for i in range(a.owners)},
-                   title=f'E6.14 · L · {a.owners} V16 · seed {a.seed} · {a.ticks} тиков',
+                   title=f"{lab['id'].upper()} · {a.owners} {a.policy} · seed {a.seed} · {a.ticks} тиков",
                    checkpointInterval=a.interval,decisionJournal=a.journal)
         z.writestr('lab.json',json.dumps(lab,ensure_ascii=False,indent=2)+'\n')
         z.write(diary,diary.name,compress_type=zipfile.ZIP_STORED)
@@ -36,7 +36,7 @@ def record(source,dest,tick,a):
         assert z.testzip() is None
     print('Снимок',tick,state['stateHash'],dest,bench.sha(dest),flush=True)
 
-def with_snapshots(a):
+def with_snapshots(a,plans=Path(__file__).resolve().parent):
     target=a.out.parent/'checkpoints'
     target.mkdir(exist_ok=True,parents=True)
     source=a.out
@@ -51,7 +51,7 @@ def with_snapshots(a):
                     except json.JSONDecodeError:
                         continue
                     if tick in expected:
-                        record(source,target/f'{source.name}-{tick}.zip',tick,a)
+                        record(source,target/f'{source.name}-{tick}.zip',tick,a,plans)
                         expected.remove(tick)
             if worker.done():
                 worker.result()

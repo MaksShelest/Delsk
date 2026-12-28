@@ -9,6 +9,17 @@ internal sealed record CircuitTest(long Vehicle,long First,long Second,long Quan
 
 internal static class CollectionRoute
 {
+    // Для повторяемого выезда проверяем, окупится ли спасение одной партии.
+    // Длинная очередь не является прибылью. При малом запасе допускаем только
+    // ограниченное ожидание, даже если порог загрузки недостижим.
+    internal static DispatchPolicy CollectionPolicy(long cycle,long travel,long expense,long margin,
+        long stock,long batch,long remaining,int batches)
+    {
+        long cover=remaining+stock/Math.Max(1,batch)*cycle;
+        long wait=Math.Max(cycle,Math.Min(cover,travel));
+        return new(50,(int)Math.Clamp(wait,1,10000),batches,margin>expense);
+    }
+
     internal static bool Supports(Business b,Line l) =>
         b.Portfolio is {Stage:"E" or "F" or "G"} &&
         l.Recipe.Ingredients.Any(i=>b.O.Equipment.Count(m=>m.ResourceItem==i.ItemId && m.Deployed==true &&
@@ -44,7 +55,9 @@ internal static class CollectionRoute
             if(maintaining && (!pair || machines.Length<2)) continue;
             long stock=Free(l.Input,item);
             long deadline=Remaining(l)+stock/part.Quantity*Cycle(l);
-            var fleet=o.Fleet!;
+            if(b.Stable && (route is {Paused:true} || truck.Vehicle.Installation!=null ||
+                truck.State=="ServiceReserved" || o.EmploymentGroups.FirstOrDefault(g=>g.Id==system.GroupId)
+                    is not {WageMinor:>0} crew || crew.Headcount==0 && o.Unemployed==0)) continue;
             var home=l.Input.Position;
             long wage=o.EmploymentGroups.FirstOrDefault(g=>g.Id==system.GroupId)?.WageMinor??o.LogisticsRules.WageMinor;
             long Available(EquipmentView m,long delay)
@@ -58,15 +71,18 @@ internal static class CollectionRoute
             }
             long threshold=Math.Max(part.Quantity,Math.Min(capacity,Math.Max(constraint?.Target??0,part.Quantity*4)));
             bool shared=p.Stage=="G" && machines.Length>=2;
+            if(b.Stable && !shared)
+                threshold=Math.Max(threshold,Math.Min(capacity,Ceil(truck.Model.CapacityVolume,2*unit)));
             if(shared && constraint is {Target:>0})
                 threshold=Math.Min(stock+capacity,constraint.Target);
-            if (b.Balanced && b.Batches.TryGetValue(l.Workshop.Id,out var planned))
+            if (b.ForecastOrders && b.Batches.TryGetValue(l.Workshop.Id,out var planned))
                 threshold=Math.Max(threshold,Math.Min(stock+capacity,planned*part.Quantity));
-            int batches=(int)Math.Clamp(Ceil(threshold,part.Quantity),1,b.Balanced?int.MaxValue:100);
+            int batches=(int)Math.Clamp(Ceil(threshold,part.Quantity),1,b.ForecastOrders?int.MaxValue:100);
             // Ограничение получателя действует на весь груз. Если спрос
             // исчерпан, экономия рейса с полным кузовом недостижима.
             long useful=shared ? Math.Min(capacity,
                 Math.Max(0,Math.Min(constraint?.Target??0,batches*part.Quantity)-stock)) : capacity;
+            long margin=l.Margin-l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId));
             CircuitTest? best=null;
             long savings=0;
             if(pair && useful>1 && machines.Length>=2)
@@ -97,7 +113,8 @@ internal static class CollectionRoute
             }
             if(best!=null)
             {
-                var policy=new DispatchPolicy(50,(int)Math.Clamp(Math.Min(Cycle(l),best.CombinedTicks),1,180),batches,true);
+                var policy=b.Stable ? CollectionPolicy(Cycle(l),best.CombinedTicks,best.CombinedMinor,
+                    margin,stock,part.Quantity,Remaining(l),batches) : new DispatchPolicy(50,(int)Math.Clamp(Math.Min(Cycle(l),best.CombinedTicks),1,180),batches,true);
                 var tour=new Itinerary("Сбор "+item,[
                     new([new(best.First,item,true,shared && useful<capacity ? useful/2 : 0,Optional:true)]),
                     new([new(best.Second,item,true,Optional:true)]),
@@ -112,11 +129,14 @@ internal static class CollectionRoute
             var source0=machines[0];
             long count=Math.Min(threshold,Free(b.Store(source0.StorageId),item));
             if(count<=0 || Circuit.Price(b,truck,wage,count*unit,0,home,source0.Position,home) is not {} trip)continue;
-            long manual=LocalTrade.TimeCost(Ceil(unit*count,b.Bag.Capacity)*2*b.Travel(home,source0.Position));
+            long walks=Ceil(unit*count,b.Bag.Capacity)*2*b.Travel(home,source0.Position);
+            long manual=b.Stable ? b.HaulTime(walks+2*Handling(b,unit*count)) : LocalTrade.TimeCost(walks);
             long gain=Math.Min(manual,Math.Max(0,l.Margin)*Ceil(count,part.Quantity));
             if(gain<=trip.Expense)continue;
             var order=new Itinerary("Вывоз "+item,[new([new(source0.StorageId.Value,item,true)]),
-                new([new(l.Input.Id.Value,item,false)])],true,LoadSplit.Demand,new(50,60,batches,true));
+                new([new(l.Input.Id.Value,item,false)])],true,LoadSplit.Demand,
+                b.Stable ? CollectionPolicy(Cycle(l),trip.Ticks,trip.Expense,margin,stock,part.Quantity,
+                    Remaining(l),batches) : new(50,60,batches,true));
             options.Add(l,"TruckRoute","ReleaseSource",item,threshold,stock,gain,trip.Expense,1,0,
                 [new(ActionKind.SetItinerary,VehicleId:system.VehicleId,Route:order)],"evacuate:"+system.VehicleId);
             return true;

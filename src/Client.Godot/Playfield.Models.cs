@@ -89,6 +89,8 @@ public partial class Playfield
 
     internal static EntrepreneurController NewEntrepreneur(ControllerSettings settings,ScenarioDefinition scenario,string generation)
     {
+        if (generation=="V17" && scenario.EconomyProfileId!=StableCityEconomy.ProfileId)
+            throw new InvalidOperationException("V17 requires economy 1.20");
         if (generation=="V16" && scenario.Economy?.Workshops?.IndustrialPace!=5)
             throw new InvalidOperationException("V16 requires economy 1.19");
         if (generation is "V15" or "V15.1" && scenario.Economy?.Industry?.City?.Policy?.Development==null)

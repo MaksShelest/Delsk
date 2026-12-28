@@ -219,7 +219,7 @@ internal sealed class TransportMeasurements
                 if (run!=null) Open[run.Id]=new(run.Id,run.Owner,id,world.Tick+1);
             }
             Last[id] = new(cargo.Position,cargo.OccupiedVolume,route,trip,state,movement.Replans)
-                {Stock=engine.EconomyRules.Workshops?.IndustrialPace==5 ? cargo.Stock : null};
+                {Stock=engine.EconomyRules.Workshops?.IndustrialPace==5 || engine.EconomyRules.Fleet?.SmallVan==true ? cargo.Stock : null};
         }
     }
 }

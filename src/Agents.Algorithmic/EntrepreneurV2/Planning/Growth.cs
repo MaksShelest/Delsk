@@ -9,7 +9,11 @@ namespace Agents.Algorithmic;
 // Все оценки в сотых монеты, время в тиках. Состояние входит в checkpoint V12.
 internal sealed record BusinessCase(long At, long Plant, string Sector, string Kind, string Recipe, string Item,
     int Level, int Version, long Cost, long Reserve, long Owner, long Ready, long Demand, long Batches,
-    long Baseline, long Increment, long Horizon, long Payback, long Value, long StartedWith);
+    long Baseline, long Increment, long Horizon, long Payback, long Value, long StartedWith)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Transport {get;init;}
+}
 
 internal sealed partial class GrowthMemory
 {
@@ -38,7 +42,7 @@ internal sealed partial class GrowthMemory
     private static long Import(Business b,string item) =>
         b.O.ProductionContent!.Rules.Imports.FirstOrDefault(x=>x.ItemId==item)?.UnitPriceMinor??b.Base(item);
 
-    private static long SupplyPrice(Business b,string item)
+    internal static long SupplyPrice(Business b,string item)
     {
         long offer=Import(b,item);
         if(b.O.Equipment.Any(m=>m.Deployed==true && m.ResourceItem==item) ||
@@ -210,12 +214,28 @@ internal sealed partial class GrowthMemory
             RecipeDefinition r,long capital,long ready,long owner,Stream baseline,long own=0)
         {
             bool add=l==null;
-            var target=Estimate(b,l,r,level,own);
+            bool repair=add && b.Stable && r.OutputItem=="spare";
+            Stream target;
+            if(repair)
+            {
+                if(plan.Repairs is not {} book || b.Tick<book.NextReview) return;
+                book.NextReview=b.Tick+1000;
+                var rate=book.Rate(b.Outlook(r.OutputItem).Competitors);
+                own=rate.Own;
+                long demand=own+rate.External;
+                long count=Math.Min(Ceil(demand,r.OutputQuantity),1000/r.FullStaffTicks);
+                long price=b.Base(r.OutputItem);
+                long input=r.Ingredients.Sum(i=>i.Quantity*SupplyPrice(b,i.ItemId));
+                var quote=Economics.Quote(b,r,level.WageMinor,level.Level,price*r.OutputQuantity,input,0,0);
+                target=new(demand,count,quote.Margin,quote.Margin*count,r.FullStaffTicks,quote.Cost,0,
+                    count*r.FullStaffTicks,Math.Min(demand,count*r.OutputQuantity)*price);
+            }
+            else target=Estimate(b,l,r,level,own);
             bool review=add && b.Portfolio?.InvestmentReview==true;
             void Reject(string reason)
             {
                 plan.Note(reason);
-                if(review || add && b.Cooperative) b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"EntryReview","declined",reason,0,
+                if(repair || review || add && b.Cooperative) b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"EntryReview","declined",reason,0,
                     r.OutputItem,new {Sector=type.Id,Recipe=r.Id,Capital=capital,Working=working,Funds=funds,
                         Batch=target.Capital,Demand=target.Demand,Batches=target.Batches,Margin=target.UnitMargin,
                         PeriodNet=target.PeriodNet,Ready=ready,Owner=owner,OwnerMinor=b.TimeCost(owner),
@@ -254,7 +274,7 @@ internal sealed partial class GrowthMemory
             if(target.UnitMargin<=0) {Reject("NegativeMargin");return;}
             if(funds<capital+target.Capital) {Reject("WorkingCapital");return;}
             if(add && funds-capital<(review ? 0 : working)+3*target.Capital) {Reject("CapitalReserve");return;}
-            if(add && own==0 && b.Outlook(r.OutputItem).City==0 &&
+            if(add && !repair && own==0 && b.Outlook(r.OutputItem).City==0 &&
                plan.Observations.Count(x=>x.Item==r.OutputItem && (x.PublicNeed>0 || x.Bids>0))<2)
             {Reject("SingleBid");return;}
             if(add && !b.Lines.Any(x=>x.Plant.Delegation!=null && x.Paid>0 && x.Stalled<b.CrisisTicks)) {Reject("CoreSupply");return;}
@@ -266,11 +286,14 @@ internal sealed partial class GrowthMemory
             // открытии ещё одной площадки меняется и доход основного предприятия.
             long displaced=same?baseline.PeriodNet:baseline.PeriodNet*Math.Min(1000,target.Active+target.Attended)/1000;
             if(add) displaced=total*Math.Min(1000,target.Attended+100*b.Lines.Length)/1000;
-            if(add && specialize)
+            // У отдельного ремонтного производства занятость определится
+            // ниже при сравнении реальных способов перевозки.
+            if(add && specialize && !repair)
             {
                 displaced=Opportunity(total,target.Attended,b.Lines.Length,kind=="Vertical" ? 0 : recovery);
                 if(target.PeriodNet<=displaced) {Reject("OwnerTime");return;}
             }
+            string? transport=null;
             long increment=target.PeriodNet-displaced;
             if(add && b.Portfolio is {} portfolio)
             {
@@ -278,14 +301,32 @@ internal sealed partial class GrowthMemory
                     target.PeriodNet,target.Attended,owner,horizon,capital,working+target.Capital,total,own,target.Demand,target.Revenue);
                 portfolio.Report?.Invoke(new(b.Tick,b.Actor,kind,test.Reason=="Feasible"?"candidate":"declined",
                     test.Reason,0,r.OutputItem,test,true));
-                if(test.Reason!="Feasible") { Reject(test.Reason); return; }
-                increment=test.Net;
+                if(b.Stable && (repair || test.Reason=="OwnerCapacity") &&
+                    test.Reason is "Feasible" or "OwnerCapacity" or "ContinueBusiness")
+                {
+                    var route=Organise(b,r,level,target,capital,working,owner,horizon,own,test.Spare);
+                    if(route==null) {Reject("NoOperatingPlan");return;}
+                    transport=route.Mode;
+                    increment=route.Net;
+                    capital=route.Capital;
+                    delay=ready+route.Setup;
+                    remaining=Math.Max(0,horizon-delay);
+                    target=target with {Capital=route.Working-working,Attended=route.Owner};
+                    if (b.Memory.Proposals.Any(p=>p.Horizon>0 && p.Cost>0 &&
+                        (p.Benefit*(100-p.Risk)/100-p.Cost)*1000/p.Horizon>=increment))
+                    {Reject("ExistingInvestment");return;}
+                }
+                else
+                {
+                    if(test.Reason!="Feasible") {Reject(test.Reason);return;}
+                    increment=test.Net;
+                }
             }
             if(increment<=0) {Reject("ContinueCurrent");return;}
             int uncertainty=add ? 55 : b.Memory.Paid(r.OutputItem,b.Tick).Units>0 ? 10 : 30;
             long adjusted=increment*(100-uncertainty)/100;
             // Для нового объекта Expansion уже включил присутствие владельца в поток.
-            long cost=capital+(review?0:b.TimeCost(owner))+Math.Max(0,baseline.PeriodNet)*ready/1000;
+            long cost=capital+(transport!=null ? b.HaulTime(owner) : review?0:b.TimeCost(owner))+Math.Max(0,baseline.PeriodNet)*ready/1000;
             long gain=adjusted*remaining/1000-cost;
             if(adjusted<=0 || gain<=0) {Reject("Payback");return;}
             long payback=delay+Ceil(cost*1000,adjusted);
@@ -301,7 +342,7 @@ internal sealed partial class GrowthMemory
             best=score;
             Focus=new(b.Tick,l?.Id??0,type.Id,kind,r.Id,r.OutputItem,level.Level,version,capital,
                 working+target.Capital,owner,delay,target.Demand,target.Batches,add?total:baseline.PeriodNet,
-                increment,horizon,payback,gain,b.Cash);
+                increment,horizon,payback,gain,b.Cash){Transport=transport};
         }
 
         foreach(var l in b.Lines.DistinctBy(x=>x.Id))
@@ -341,7 +382,7 @@ internal sealed partial class GrowthMemory
         {
             var level=type.Levels[0];
             long capital=level.PriceMinor+parcels.ParcelCost()+Materials(level.Materials)+b.O.LogisticsRules.PurchasePriceMinor;
-            if(capital>=funds && b.Portfolio?.InvestmentReview!=true) continue;
+            if(capital>=funds && b.Portfolio?.InvestmentReview!=true && !(b.Stable && type.Id=="machinery")) continue;
             foreach(string id in level.UnlockedRecipes.Where(id=>links[id].TechnologyLevel==1))
             {
                 var r=catalog[id];
@@ -367,6 +408,9 @@ internal sealed partial class GrowthMemory
                     loading+2*runs*b.Travel(b.Lines[0].Input.Position,port.Terminal),default,own);
             }
         }
+        if (b.Stable && Focus is {Plant:0} entry)
+            b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"EntryReview","selected",entry.Transport??entry.Kind,
+                0,entry.Item,entry,true));
         if (b.Balanced && b.Settings.ExpansionWeight>0)
             CompareTechnology(b,working,horizon,best);
         if(Focus is not {} chosen) {plan.Note("Continue");return;}

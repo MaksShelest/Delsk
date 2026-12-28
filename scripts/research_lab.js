@@ -1622,7 +1622,7 @@ function refreshCity(){
  const map=catalog.city.maps.find(m=>m.path===$('city-map').value);
  const ticks=Number($('city-ticks').value)||0,recording=$('city-recording').value;
  $('city-npcs').max=map.maxNpcs;
- $('city-trial').hidden=!['real-economy-v1-18','real-economy-v1-19'].includes(cityBase())||profileInfo($('city-profile').value)?.status==='custom';
+ $('city-trial').hidden=!['real-economy-v1-18','real-economy-v1-19','real-economy-v1-20'].includes(cityBase())||profileInfo($('city-profile').value)?.status==='custom';
  $('city-npcs').min=$('city-trial').hidden?3:2;
  if(Number($('city-npcs').value)>map.maxNpcs){
   $('city-npcs').value=map.maxNpcs;notice('На этой карте доступно до '+map.maxNpcs+' NPC. Число участников скорректировано.');
@@ -1649,7 +1649,7 @@ function refreshCity(){
  const profile=profileInfo($('city-profile').value);
  $('city-motion').hidden=historical||!cityBase().startsWith('real-economy-');
  $('city-motion-summary').textContent='×'+($('city-speed').value||'1.00');
- $('city-consumption-rules').textContent=['real-economy-v1-18','real-economy-v1-19'].includes(cityBase())
+ $('city-consumption-rules').textContent=['real-economy-v1-18','real-economy-v1-19','real-economy-v1-20'].includes(cityBase())
   ?'База P4. На миграцию влияют работа, снабжение, доходы и состояние города. Для сравнения отключите миграцию в основных настройках.'
   :cityBase()==='real-economy-v1-17'
   ?'Уровень здания ускоряет партии. Для роста нужны оплаченные продажи. V12 оценивает окупаемость нового ассортимента и снабжение. V13 дополнительно сравнивает участки, нагрузку владельца, добычу и доставку.'
@@ -1706,17 +1706,20 @@ function refreshCity(){
  ].map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('');
  $('city-risk').textContent=recording==='detailed'?'Кадр на каждый тик увеличивает объём записи.':
   hybrid?'Время зависит от локальной модели и доступности сервера.':'';
- if(proposed.includes('V16')&&cityBase()!=='real-economy-v1-19'){
+ if(proposed.includes('V17')&&cityBase()!=='real-economy-v1-20'){
+  $('city-risk').textContent='Для V17 выберите экономику 1.20.';
+  $('start-city').disabled=$('queue-city').disabled=true;
+ }else if(proposed.includes('V16')&&cityBase()!=='real-economy-v1-19'){
   $('city-risk').textContent='Для V16 выберите экономику 1.19.';
   $('start-city').disabled=$('queue-city').disabled=true;
- }else if(proposed.some(g=>['V15','V15.1'].includes(g))&&!['real-economy-v1-18','real-economy-v1-19'].includes(cityBase())){
-  $('city-risk').textContent='Для V15 и V15.1 выберите экономику 1.18 или 1.19.';
+ }else if(proposed.some(g=>['V15','V15.1'].includes(g))&&!['real-economy-v1-18','real-economy-v1-19','real-economy-v1-20'].includes(cityBase())){
+  $('city-risk').textContent='Для V15 и V15.1 выберите экономику 1.18–1.20.';
   $('start-city').disabled=$('queue-city').disabled=true;
- }else if(proposed.some(g=>['V11','V12','V13','V14'].includes(g))&&cityBase().startsWith('real-economy-')&&!['real-economy-v1-16','real-economy-v1-17','real-economy-v1-18','real-economy-v1-19'].includes(cityBase())){
-  $('city-risk').textContent='Для V11–V14 выберите экономику 1.16–1.19.';
+ }else if(proposed.some(g=>['V11','V12','V13','V14'].includes(g))&&cityBase().startsWith('real-economy-')&&!['real-economy-v1-16','real-economy-v1-17','real-economy-v1-18','real-economy-v1-19','real-economy-v1-20'].includes(cityBase())){
+  $('city-risk').textContent='Для V11–V14 выберите экономику 1.16–1.20.';
   $('start-city').disabled=$('queue-city').disabled=true;
- }else if(!$('commerce-settings').hidden&&!['10','11','12','13','14','15','15-trade','15-supply','16','17','18','19'].some(n=>cityBase()==='real-economy-v1-'+n)){
-  $('city-risk').textContent='Для V6–V14 выберите совместимую экономику 1.10–1.19 или смените поколение участников на V1–V5.';
+ }else if(!$('commerce-settings').hidden&&!['10','11','12','13','14','15','15-trade','15-supply','16','17','18','19','20'].some(n=>cityBase()==='real-economy-v1-'+n)){
+  $('city-risk').textContent='Для V6–V14 выберите совместимую экономику 1.10–1.20 или смените поколение участников на V1–V5.';
   $('start-city').disabled=$('queue-city').disabled=true;
  }
  if($('city-continue').checked&&measurement!=='')$('city-risk').textContent+=' При ранней победе измерение может попасть в песочницу.';
@@ -1931,7 +1934,7 @@ function buildCityPlan(){
   prepared.cityTrial=Object.fromEntries(citySwitches.map(k=>[k,$('city-'+k).checked]));
   if(!$('city-strategy-setting').hidden)prepared.cityStrategy=$('city-strategy').value;
  }
- const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6','V7','V8','V9','V9E','V10','V11','V12','V13','V14','V15','V15.1','V16'].includes(prepared.generations?.[id])));
+ const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6','V7','V8','V9','V9E','V10','V11','V12','V13','V14','V15','V15.1','V16','V17'].includes(prepared.generations?.[id])));
  if(Object.keys(styles).length)prepared.marketStyles=styles;
  if(!$('commerce-settings').hidden)prepared.commerce={direct:$('commerce-direct').checked,preorders:$('commerce-preorders').checked};
  if(!$('specialize-setting').hidden&&$('commerce-specialize').checked)prepared.commerce.specialize=true;
