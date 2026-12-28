@@ -1,5 +1,9 @@
 # Тестирование Delsk
 
+## E6.13.1. Кооперация и повтор
+
+`dotnet test tests/Simulation.Tests -c Release --filter 'FullyQualifiedName~CityDevelopmentTests|FullyQualifiedName~AdvancedChainTests'` проверяет в том числе [партии и бюджет](../tests/Simulation.Tests/CooperationTests.cs), повтор из сохранения и оплату технологического комплекта. Веб-проверка поколения выполняется через `python3 scripts/check_research_610.py --v151`. [Команды запуска и контрольные точки](research/e6-13-1/VALIDATION.md) позволяют сверить экономический журнал независимо от CI.
+
 ## E6.13. Логистика и выбор V15
 
 Целевой набор `dotnet test tests/Simulation.Tests -c Release --filter 'FullyQualifiedName~CityDevelopmentTests|FullyQualifiedName~SupplyTransportTests|FullyQualifiedName~PortfolioTests'` охватывает оценку времени, допустимость транспорта, поездки, сохранения и повтор. Лаборатория проверяется через `python3 -m unittest discover -s tests/Research.Lab` и `python3 scripts/check_research_610.py --v15`. Для [длинных сравнений](research/e6-13/VALIDATION.md) сохраняйте весь комплект точки восстановления и первичные файлы отдельного мира. Результаты экспериментов не являются порогами CI.

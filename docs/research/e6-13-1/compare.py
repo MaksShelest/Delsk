@@ -47,6 +47,7 @@ def metrics(root,w,start,end):
              automaticPct=portion(r['truckInput'],r['truckInput']+r['manualInput']),
              localPct=portion(total(c,'localUnits'),total(c,'demand')),
              capacityPct=portion(total(c,'volumeTicks'),total(c,'capacityTicks')),
+             vehicleTicks=int(total(c,'vehicleTicks')),
              activeVehiclesPct=portion(total(c,'activeVehicleTicks'),total(c,'vehicleTicks')),
              plants=int(p[-1]['plants']),never=int(p[-1]['never']))
     if start==0 and end==70000:
@@ -123,12 +124,18 @@ def detail(root,w,log):
         for item in ('flour','plank','steel','lubricant'):
             r[item]=round(total([x for x in periods if x['item']==item],'minor')/100,2)
         if not start:
+            speed=rows(root,w,'speed')
+            assert len(speed)==7
             r.update(dispatch=sum(t['trips'] for t in source['dispatch'].values()),
                      upToTwo=sum(t['small'] for t in source['dispatch'].values()),
                      **source['ledger'],**source['idle'],**source['flourChoice'],
                      paidWait=source['owner']['paidWaitTicks'],backhauls=source['owner']['backhauls'],
                      ownerTrips=source['owner']['trips'],cpu=run['cpu'],wall=run['wall'],maxMiB=run['maxMiB'],
-                     state=source['state'],controller=run['controller'])
+                     state=source['state'],controller=run['controller'],
+                     policySeconds=total(speed,'policy'),observationSeconds=total(speed,'observations'),
+                     coreSeconds=total(speed,'core'),allocatedMiB=total(speed,'allocationMiB'),
+                     lastTps=speed[-1]['tps'],usedLubricant=source['maintenance'].get('lubricant',0),
+                     usedSpare=source['maintenance'].get('spare',0))
         yield r
 
 def build(root,worlds=WORLDS):

@@ -48,6 +48,8 @@ def fleet(folder):
     run=folder/'run'
     data=json.loads((run/'economy-diagnostics.json').read_bytes())
     closed=[r for r in data['routeCycles'] if r['status']=='completed']
+    state=json.loads((run/'final-state.json').read_bytes())
+    lines=state['logistics']
     used={v['vehicle']:v['actor'] for v in data['transport']}
     print(folder.name,'Завершено маршрутов',len(closed),'без погрузки',
           sum(not (r['loaded'] or r['delivered'] or r['sold']) for r in closed))
@@ -56,6 +58,21 @@ def fleet(folder):
         idle=car['idle']
         why=Counter(idle['byReason'])
         print(key,used.get(int(key)),car['automaticTrips'],why['UserPaused'],idle['longest'],idle['current'],why.most_common(1))
+    # У остановленной линии могут быть открыты оба направления. Причина
+    # UserPaused сама по себе не устанавливает ни запрет, ни его длительность.
+    by_pause=sorted(data['vehicles'],key=lambda k:data['vehicles'][k]['idle']['byReason'].get('UserPaused',0))
+    for key in by_pause[-2:]:
+        routes=[r['end'] for r in closed if r['vehicle']==int(key)]
+        work=Counter()
+        for w in data['transport']:
+            if w['vehicle']==int(key):
+                work[w['start']//10000]+=w['cycles']
+        print(key,'Завершено за периоды',sorted(work.items()),'Последнее завершение маршрута',max(routes,default=None))
+        sites={x['enterpriseId']['value'] for x in lines if x.get('vehicleId')==int(key)}
+        for x in lines:
+            if x['enterpriseId']['value'] in sites:
+                print('Линия',x['id']['value'],x['enterpriseId']['value'],x.get('vehicleId',0),
+                      x['enabled'],x['inboundEnabled'],len(x['queue']),x['reasonCode'],x['completedTrips'])
     acts=Counter()
     for line in (run/'decision-journal.jsonl').open('rb'):
         if not any(k in line for k in (b'SupplySeries',b'ResumeFreight',b'DispatchPaid',b'EntryReview',b'DispatchDistribution')):
