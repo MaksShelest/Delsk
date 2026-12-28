@@ -176,7 +176,7 @@ internal static class LocalTrade
             best=landed;
         }
         foreach(var v in m.Wholesale.Where(w=>(w.Order.Buyer==b.Actor ||
-            b.Portfolio?.Cooperative==true && w.Order.Buyer==0 && w.Order.Seller!=b.Actor && w.Order.Status=="Active") &&
+            b.Cooperative && w.Order.Buyer==0 && w.Order.Seller!=b.Actor && w.Order.Status=="Active") &&
             w.Order.Item==item && w.Order.End>b.Tick))
         {
             var w=v.Order;

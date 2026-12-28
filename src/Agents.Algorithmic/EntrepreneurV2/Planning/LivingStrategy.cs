@@ -28,7 +28,10 @@ internal static class LivingStrategy
         {
             if (b.Cooperative && l.Plant.Delegation?.Policy is
                 {Planned:true,Supply:true,Paused:false,Fleet:true,Stock:StockMode.Standard} existing &&
-                !b.Preparing(l) && !Series.Pressure(b,l) && l.Paid>0 && b.Batches.GetValueOrDefault(l.Workshop.Id)>1 &&
+                !b.Preparing(l) && !Series.Pressure(b,l) && b.Industry?.Focus==null &&
+                b.Cash-Investment.WorkingCapital(b)>=existing.BudgetMinor &&
+                l.Paid>=l.Recipe.OutputQuantity*6 && b.Batches.GetValueOrDefault(l.Workshop.Id)>
+                    Math.Clamp(1+rules.ReviewTicks*2/Flow.Cycle(l),2,6) &&
                 b.Memory.Sales.Count(x=>x.Item==l.Product && x.Units>0 && b.Tick/250-x.Period<6)>=2 &&
                 b.O.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id && x.VehicleId>0 && x.Enabled && x.InboundEnabled &&
                     x.Trip==null && x.Queue.All(j=>j.Delegated) && !market.Routes.Any(r=>r.Vehicle==x.VehicleId)))

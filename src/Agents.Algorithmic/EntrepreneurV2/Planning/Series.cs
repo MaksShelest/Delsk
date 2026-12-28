@@ -44,7 +44,11 @@ internal static class Series
         long orders=Ceil(committed-l.Held,r.OutputQuantity);
         long room=Math.Min(b.Room(l.Output,l.Product)/r.OutputQuantity,
             l.Input.Capacity/r.Ingredients.Sum(i=>i.Quantity*b.Volume(i.ItemId)));
-        long ready=Cycles(cycle,horizon,h.Running,h.Samples,demand,room,funds,1);
+        // Замеренная загрузка при нехватке материалов занижает расход
+        // после подвоза. Пропущенные циклы учитываем лишь до оплаченного темпа.
+        long starved=Ceil(h.Starved*horizon,h.Samples*cycle);
+        long paid=Ceil(l.Paid*horizon,Math.Max(1,b.Memory.Economy!.Exposure(b.Tick))*r.OutputQuantity);
+        long ready=Cycles(cycle,horizon,h.Running,h.Samples,demand,room,funds,1+Math.Min(starved,paid));
         return Math.Max(ready,Math.Min(orders,Math.Min(room,Ceil(horizon,cycle))));
     }
 

@@ -26,7 +26,19 @@ internal static class Investment
 {
     internal static long WorkingCapital(Business b) => b.WorkingReserve??=b.Reserve+2*b.Lines.Sum(x=>x.BatchCost)
         +(b.Plan==null?0:b.Lines.Sum(l=>l.Recipe.Ingredients.Sum(i=>Math.Max(0,i.Quantity-Business.Free(l.Input,i.ItemId))*b.Base(i.ItemId)))
-            +b.Lines.DistinctBy(l=>l.Id).Sum(l=>l.Service?.Parts.Sum(p=>p.Due*b.Base(p.Item))??0));
+            +b.Lines.DistinctBy(l=>l.Id).Sum(l=>l.Service?.Parts.Sum(p=>p.Due*b.Base(p.Item))??0))
+        + (b.Cooperative ? CommittedBudget(b) : 0);
+
+    // Свободный остаток после стройки должен выдержать закупки, которые
+    // предприятие вправе выполнить без нового решения предпринимателя.
+    private static long CommittedBudget(Business b)
+    {
+        long reserve=0;
+        foreach(var l in b.Lines.DistinctBy(l=>l.Id))
+            if(l.Plant.Delegation is {Policy:{Paused:false,Supply:true} policy} work)
+                reserve+=Math.Max(0,policy.BudgetMinor-work.SpentMinor);
+        return reserve;
+    }
 
     // У всех строк один конец интервала. Общие поступления и расходы сокращаются.
     // Benefit — добавка Strategy после эксплуатационных расходов. Ввод вычтен ровно один раз.
