@@ -6,7 +6,7 @@ import zipfile
 
 import bench
 
-def record(source,dest,tick):
+def record(source,dest,tick,a):
     index=source/'recovery.json'
     stats=source/f'recovery.json.economy-t{tick}.json'
     diary=source/f'recovery.json.decisions-t{tick}.zip'
@@ -17,8 +17,16 @@ def record(source,dest,tick):
         assert json.loads(z.read('index.json'))['state']==state['stateHash']
     with zipfile.ZipFile(dest,'x',zipfile.ZIP_DEFLATED,compresslevel=2) as z:
         for path in (index,stats,source/'run/resolved-settings.json',source/'controllers.json',
-                     source/'cost.json',source/'game.json',Path(__file__).with_name('lab.json')):
+                     source/'cost.json',source/'game.json'):
             z.write(path,path.name)
+        if not a.electronic_practice:
+            lab=json.loads(Path(__file__).with_name('lab.json').read_bytes())
+            lab.update(seeds=[a.seed],ticks=a.ticks,ordinaryNpcCount=a.owners-1,
+                       generations={str(i+1):'V15.1' for i in range(a.owners)},
+                       marketStyles={str(i+1):'standard' for i in range(a.owners)},
+                       title=f'E6.13.1 · K · {a.owners} V15.1 · seed {a.seed} · {a.ticks} тиков',
+                       checkpointInterval=a.interval,decisionJournal=a.journal)
+            z.writestr('lab.json',json.dumps(lab,ensure_ascii=False,indent=2)+'\n')
         z.write(diary,diary.name,compress_type=zipfile.ZIP_STORED)
         parts={p['sha256']:p['bytes'] for p in json.loads(header['payloadJson'])}
         for key,size in parts.items():
@@ -44,7 +52,7 @@ def with_snapshots(a):
                     except json.JSONDecodeError:
                         continue
                     if tick in expected:
-                        record(source,target/f'{source.name}-{tick}.zip',tick)
+                        record(source,target/f'{source.name}-{tick}.zip',tick,a)
                         expected.remove(tick)
             if worker.done():
                 worker.result()

@@ -10,8 +10,9 @@ import zipfile
 def study(file, world, reference=None):
     raw=Path(file)
     archive=zipfile.ZipFile(raw) if raw.is_file() else None
+    prefix=world if archive and world+'/run/summary.json' in archive.namelist() else raw.stem
     def source(name):
-        return archive.open(raw.stem+'/run/'+name) if archive else (raw/'run'/name).open('rb')
+        return archive.open(prefix+'/run/'+name) if archive else (raw/'run'/name).open('rb')
     def read(name):
         with source(name+'.json') as f: return json.load(f)
     def rows(name, keys=None):
