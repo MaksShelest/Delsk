@@ -121,6 +121,16 @@ MONEY = dict(priceMinor='Цена', referenceImportMinor='Импорт по сп
              productionMinor='Оценка затрат производства', opportunityMinor='Альтернативные затраты',
              taxMinor='Налог', deliveryMinor='Доставка', capitalMinor='Необходимый капитал',
              unitMarginMinor='Оценка маржи единицы', estimateMinor='Оценка варианта', amountMinor='Сумма события')
+ACTIONS.update(TechnologyReview='оценка технологической цепочки', Technology='развитие отрасли',
+               OrderTerms='условия пополнения и продажи', BulkPrice='проверка оптовой скидки',
+               VehicleChoice='выбор грузовика', Departure='срок отправления')
+REASONS.update(NoComponentBid='Не наблюдал заявок на компонент', SellerFloor='Предложенная скидка невыгодна',
+               ExistingInvestment='Другой проект даёт больший расчётный эффект',
+               RecoverExisting='Сначала требуется восстановить действующее производство',
+               EstimatedRecovery='Оценка вклада достигла стоимости запуска',
+               MissingPlant='Предприятие больше недоступно', ReviewDelay='Истёк срок проверки первой продажи',
+               BatchDue='Выгоднее дождаться окончания партии', ConsumptionRate='Учитываю будущий расход',
+               Feasible='Расчёт допускает запуск', NoComponent='Нет доступной партии компонента')
 ACTIONS.update(SupplySeries='пополнение запаса для серии', OwnerValue='ценность времени владельца', PaidPickup='вывоз оплаченной партии',
                Distribution='сравнение рейсов сбыта', ResumeFreight='возобновление доставки',
                ShopReturn='окупаемость новой полки', EntryReview='оценка новой отрасли',
@@ -221,7 +231,50 @@ def describe(row):
 
 
 def business_details(action, x, parts, calc):
-    if action=='OwnerValue':
+    if action=='OrderTerms':
+        if (target:=x.get('target')):
+            parts.append(f"Цель до тика {target['until']} — сырьё на {target['batches']} циклов. "
+                         f"Порог пополнения — {target['reorder']} циклов.")
+            calc.append(f"Рецепт {target['recipe']} · текущая оценка потребности {x['need']}")
+        else:
+            sale=x.get('wholesale')
+            if sale:
+                parts.append(f"Предлагаю {x['quantity']} шт. по {coins(x['unitPriceMinor'])} мон. "
+                             f"Минимум {sale['minimum']} шт., срок {sale['duration']} тиков.")
+                if sale.get('buyer'):
+                    calc.append(f"Предложение для покупателя №{sale['buyer']}")
+            else:
+                parts.append(f"Заявляю потребность в {x['quantity']} шт. по цене до "
+                             f"{coins(x['maximumPriceMinor'])} мон.")
+            calc.append(f"Оценка потребности {x['need']} · доступно {x['available']}")
+    elif action=='BulkPrice':
+        parts.append(f"Для партии {x['q']} шт. нижняя граница {coins(x['floor'])} мон. "
+                     f"Покупатель предлагает до {coins(x['ceiling'])} мон.")
+        calc.append(f"Исходная цена {coins(x['reference'])} · возможная экономия {coins(x['saving'])} мон.")
+    elif action=='VehicleChoice':
+        parts.append(f"Модель {x['model']} стоит {coins(x['cost'])} мон. "
+                     f"Ожидаемый эффект до покупки за {x['horizon']} тиков — {coins(x['forecast'])} мон.")
+    elif action=='Departure':
+        parts.append('Жду готовности следующей партии.' if x['selected']=='P3' else
+                     'Выбираю срочное пополнение с учётом риска остановки.')
+        calc.append(f"Источников {x['sources']} · время владельца {x['ownerTicks']} тиков · "
+                    f"ожидаемый результат {coins(x['flow'])} против {coins(x['alternative'])} мон.")
+    elif action in ('TechnologyReview','Technology'):
+        t=x.get('candidate') or x['project']
+        parts.append(f"Вход в отрасль потребует {coins(t['capital'])} мон. и резерва {coins(t['reserve'])} мон. "
+                     f"Расчёт до первой поставки — {t['ready']} тиков.")
+        calc.append(f"Оценка продажи {t['quantity']} шт. по {coins(t['price'])} мон. · "
+                    f"расходы партии {coins(t['cost'])} мон.")
+        if t['profit']>0:
+            calc.append(f"Оценка окупаемости {t['payback']} тиков при горизонте {t['horizon']}")
+        if action=='TechnologyReview':
+            calc.append(f"Доступно {coins(x['capitalAvailable'])} мон. · свободно {x['free']} тиков на тысячу · "
+                        f"рейсы {x['travel']} тиков · ожидание импорта {x.get('wait',0)} тиков")
+        elif 'observedGross' in x:
+            parts.append(f"Получено {coins(x['observedGross'])} мон. за {t['sold']} шт.")
+        else:
+            calc.append(f"Следующая ступень {x['level']} · рецепт {x['recipe']}")
+    elif action=='OwnerValue':
         parts.append(f"За {x['samples']} полных окон занятость составила {x['busy']}%. "
                      f"Личных вмешательств {x['tasks']}, срочных задач {x['urgent']}.")
         calc.append(f"Оценка минуты {coins(x['perMinute'])} мон. · база расчёта {coins(x['net'])} мон./мин")
