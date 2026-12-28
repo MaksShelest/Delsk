@@ -1,5 +1,12 @@
 [
   {
+    "id": "real-economy-v1-20", "key": "real-economy-v1-20", "version": "1.20", "choice": 14,
+    "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-20",
+    "name": "Экономика 1.20 · Устойчивый город", "nameEn": "Economy 1.20 · Stable city",
+    "description": "Исследование снабжения и местного производства на основе экономики 1.18.",
+    "descriptionEn": "Supply and local production experiments based on economy 1.18."
+  },
+  {
     "id": "real-economy-v1-19", "key": "real-economy-v1-19", "version": "1.19", "choice": 13,
     "status": "research", "industrialOpening": true, "basicSupport": true, "export": "real-v1-19",
     "name": "Экономика 1.19 · Производство и снабжение", "nameEn": "Economy 1.19 · Production and supply",
