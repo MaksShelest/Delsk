@@ -32,7 +32,7 @@ internal static class PickupRoutes
         long returning=Cost(at,dest.Position);
         if (b.Plan!=null && b.Tick+transit+handling>=expiry) return false;
         long expense=quantity*price+approach+returning+handling*wage;
-        long own=LocalTrade.TimeCost(b.Travel(b.O.Participant.Position,at)+b.Travel(at,dest.Position)+2*Handling(b,quantity*b.Volume(item)));
+        long own=b.TimeCost(b.Travel(b.O.Participant.Position,at)+b.Travel(at,dest.Position)+2*Handling(b,quantity*b.Volume(item)));
         if(expense>=value || expense-quantity*price>own || expense+b.Reserve>b.Cash)return false;
         List<FreightStop> stops=[];
         // Не считать бесплатным заезд в лавку. Загрузка и разгрузка идут в обоих вариантах.
@@ -139,6 +139,8 @@ internal static class PickupRoutes
         var routes=b.O.Retail!.Routes;
         if(routes.Any(r=>!r.Paused && r.State!="Completed" &&
             r.Plan.Stops.Any(s=>s.Actions.Any(a=>a.Load && a.Inventory==source.Id.Value && a.Item==item))))return true;
+        if(b.Portfolio?.Dispatch==true)
+            return Carrier(b,options,l,source,dest,item,q,personalTicks,value);
         foreach(var job in b.O.OwnLogistics.Where(x=>x.EnterpriseId==l.Plant.Id && x.VehicleId>0 &&
             x.Trip==null && x.Queue.Length==0 && !routes.Any(r=>r.Vehicle==x.VehicleId && !r.Paused && r.State!="Completed")))
         {
@@ -151,7 +153,7 @@ internal static class PickupRoutes
             long handling=2*Ceil(q*b.Volume(item),fleet.LoadingRate(truck.Model,truck.Vehicle.HandlingLevel));
             long expense=Economics.TransportPay(b,crew.WageMinor,1,first.Ticks+last.Ticks+handling)+
                 first.RoadMinor+first.WearMinor+last.RoadMinor+last.WearMinor;
-            if(expense>=Math.Min(value,LocalTrade.TimeCost(personalTicks)) || expense+b.Reserve>b.Cash)continue;
+            if(expense>=Math.Min(value,b.TimeCost(personalTicks)) || expense+b.Reserve>b.Cash)continue;
             string key=$"paid:{job.VehicleId}:{source.Id.Value}:{item}";
             if(b.Memory.Avoid(key,b.Tick))continue;
             var plan=new Itinerary("Выдача "+item,[new([new(source.Id.Value,item,true,q)]),
@@ -161,6 +163,50 @@ internal static class PickupRoutes
             return true;
         }
         return false;
+    }
+
+    // Вывоз уже оплаченной партии. Денег за товар в расходах рейса нет.
+    private static bool Carrier(Business b,Options options,Line line,ControllerInventory source,
+        ControllerInventory dest,string item,long q,long personalTicks,long value)
+    {
+        if(source.Position==dest.Position || dest.Id==line.Output.Id || dest.Id==line.Input.Id &&
+            !line.Recipe.Uses(item) || q>b.Room(dest,item) || q>Free(source,item)) return false;
+        long volume=q*b.Volume(item);
+        long owner=b.TimeCost(personalTicks);
+        long best=Math.Min(value,owner);
+        long selected=0,duration=0;
+        var o=b.O;
+        foreach(var job in o.OwnLogistics.Where(j=>j.VehicleId>0 && j.Trip==null && j.Queue.IsEmpty)
+                    .OrderBy(j=>j.VehicleId).Take(b.Depth))
+        {
+            long id=job.VehicleId;
+            if(o.Retail!.Routes.Any(r=>r.Vehicle==id) || b.Store(job.CargoInventory).OccupiedVolume!=0 ||
+               o.Fleet!.Vehicles.FirstOrDefault(x=>x.Vehicle.Id==id && x.Vehicle.Driver==0 &&
+                   x.Vehicle.Installation==null && x.State!="ServiceReserved") is not {} truck ||
+               truck.Model.CapacityVolume<volume || b.Memory.Avoid($"paid:{id}:{source.Id.Value}:{item}",b.Tick) ||
+               o.EmploymentGroups.FirstOrDefault(g=>g.Id==job.GroupId) is not {} crew ||
+               crew.WageMinor<=0 || crew.Headcount==0 && o.Unemployed==0) continue;
+            var home=b.Lines.FirstOrDefault(x=>x.Plant.Id==job.EnterpriseId)?.Output;
+            if(home==null) continue;
+            var tour=Circuit.Price(b,truck,crew.WageMinor,volume,crew.Headcount==0?b.Settings.DecisionIntervalTicks:0,
+                truck.Position,source.Position,dest.Position,home.Position);
+            if(tour==null || tour.Value.Expense+b.Reserve>b.Cash) continue;
+            long loss=Math.Max(0,tour.Value.Ticks-personalTicks)*Math.Max(0,line.Margin)/Cycle(line);
+            if(tour.Value.Expense+loss>=best) continue;
+            best=tour.Value.Expense+loss;
+            duration=tour.Value.Ticks;
+            selected=id;
+        }
+        b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"PaidPickup",selected>0?"candidate":"declined",
+            selected>0?"Driver":"Personal",line.Id,item,new { Source=source.Id.Value,Destination=dest.Id.Value,
+                Vehicle=selected,Volume=volume,Units=q,OwnerTicks=personalTicks,OwnerMinor=owner,
+                CycleTicks=duration,ExpenseWithDelay=selected>0?(long?)best:null,Value=value },true));
+        if(selected==0) return false;
+        var plan=new Itinerary("Выдача "+item,[new([new(source.Id.Value,item,true,q)]),
+            new([new(dest.Id.Value,item,false)])],false,ReturnHome:true);
+        options.Add(line,"DispatchPaid","Unclaimed",item,q,0,value,best,1,0,
+            [new(ActionKind.SetItinerary,VehicleId:selected,Route:plan)],$"paid:{selected}:{source.Id.Value}:{item}");
+        return true;
     }
 
     internal static void Retire(Business b,Options options)

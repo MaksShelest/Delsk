@@ -48,11 +48,13 @@ public sealed partial class CityDevelopmentTests
         Assert.Equal(0,s.Engine.Community()!.Data.Facts!.Crisis);
     }
 
-    [Fact]
-    public void OwnerComparesWalkCartCarAndDriver()
+    [Theory]
+    [InlineData("V14")]
+    [InlineData("V15")]
+    public void OwnerComparesWalkCartCarAndDriver(string generation)
     {
         var s=new GameSession(new(Prepared()));
-        var agent=new EntrepreneurController(Settings,"V14");
+        var agent=new EntrepreneurController(Settings,generation);
         var vehicle=FleetE1Tests.Buy(s,"sputnik20");
         var pos=s.Engine.FleetOf(new(1))!.Vehicles.Single(v=>v.Vehicle.Id==vehicle.Id).Position;
         Move(s,pos);

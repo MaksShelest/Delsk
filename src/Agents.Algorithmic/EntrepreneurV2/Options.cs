@@ -173,6 +173,14 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         {
             var p=ranked[0].Plan;
             Report(p);
+            if(b.Portfolio is {EfficiencyStage:not null,Report:{} diary} &&
+                (p.Project!=null || p.Goal is "NewIndustry" or "DispatchPaid" or "DispatchPurchase" or
+                    "DispatchDistribution" or "Delegate" or "ResumeFreight" or "UpgradeShop"))
+                diary(new(b.Tick,b.Actor,"DecisionReview","compared",p.Goal,p.Details.Plant,p.Details.Item,
+                    new {b.Cash,Reserve=Investment.WorkingCapital(b),Owner=b.Opportunity,
+                        Alternatives=ranked.Select(c=>new {c.Plan.Goal,c.Score,c.Plan.Details.Item,
+                            c.Plan.Details.Duration,c.Plan.Details.RiskPercent,c.Plan.Details.Constraint,
+                            OwnerMinor=b.TimeCost(c.Plan.Details.Duration)}).ToArray()},true));
             Market(p.Goal,p.Details.Item,"Chosen");
             if (b.Recovery?.Last is {} evaluation && evaluation.Tick==b.Tick)
                 p=p with {Details=p.Details with {Review="Investment "+System.Text.Json.JsonSerializer.Serialize(evaluation,SimulationJson.Options)}};

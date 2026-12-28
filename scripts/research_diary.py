@@ -121,6 +121,13 @@ MONEY = dict(priceMinor='Цена', referenceImportMinor='Импорт по сп
              productionMinor='Оценка затрат производства', opportunityMinor='Альтернативные затраты',
              taxMinor='Налог', deliveryMinor='Доставка', capitalMinor='Необходимый капитал',
              unitMarginMinor='Оценка маржи единицы', estimateMinor='Оценка варианта', amountMinor='Сумма события')
+ACTIONS.update(OwnerValue='ценность времени владельца', PaidPickup='вывоз оплаченной партии',
+               Distribution='сравнение рейсов сбыта', ResumeFreight='возобновление доставки',
+               ShopReturn='окупаемость новой полки', EntryReview='оценка новой отрасли',
+               DecisionReview='сравнение действий')
+REASONS.update(Driver='Доставку можно поручить водителю', Personal='Личный вывоз предпочтительнее',
+               CoreSupply='Сначала требуется устойчивое снабжение', SingleBid='Разовая заявка',
+               CapitalReserve='Не хватает капитала на запуск и запас', Hiring='Недостаточно работников')
 ACTIONS.update(Migration='проверка миграции', PersonalTravel='выбор личного транспорта',
                ShopReview='оценка расширения лавки', Capacity='проверка производственной мощности',
                FollowUp='результат работы предприятия', HandcartParked='тележка припаркована',
@@ -214,7 +221,31 @@ def describe(row):
 
 
 def business_details(action, x, parts, calc):
-    if action=='ShopReview':
+    if action=='OwnerValue':
+        parts.append(f"За {x['samples']} полных окон занятость составила {x['busy']}%. "
+                     f"Личных вмешательств {x['tasks']}, срочных задач {x['urgent']}.")
+        calc.append(f"Оценка минуты {coins(x['perMinute'])} мон. · устойчивый поток {coins(x['net'])} мон./мин")
+    elif action in ('PaidPickup','Distribution'):
+        parts.append(f"Объём груза {x['volume']}. Личный рейс займёт {x['ownerTicks']} тиков.")
+        calc.append(f"Время владельца {coins(x['ownerMinor'])} мон.")
+        cost=x.get('expenseWithDelay',x.get('expense'))
+        if cost is not None:
+            calc.append(f"Расходы и потери по рейсу {coins(cost)} мон. · машина №{x['vehicle']}")
+    elif action=='ShopReturn':
+        calc.append(f"Будущая партия {x['futureBatch']} шт. · эффект после риска и вложений {coins(x['net'])} мон.")
+        if x.get('payback') is not None:
+            calc.append(f"Окупаемость {x['payback']} тиков при горизонте {x['horizon']}")
+    elif action=='EntryReview':
+        parts.append(f"Рецепт {x['recipe']}. Спрос {x['demand']}, возможно партий {x['batches']}. "
+                     f"Нужно работников {x['staff']}, свободно в городе {x['workers']}.")
+        calc.append(f"Ввод {coins(x['capital'])} мон. · оборотный запас {coins(x['working'])} мон. · "
+                    f"маржа партии {coins(x['margin'])} мон. · время владельца {coins(x['ownerMinor'])} мон.")
+    elif action=='DecisionReview':
+        parts.append('Первым указан выбранный вариант. Оценки полезности служат для сравнения действий.')
+        calc.append(f"Доступно {coins(x['cash'])} мон. · резерв {coins(x['reserve'])} мон.")
+        for alt in x['alternatives']:
+            calc.append(f"{ACTIONS.get(alt['goal'],alt['goal'])} · {alt['duration']} тиков · риск {alt['riskPercent']}%")
+    elif action=='ShopReview':
         parts.append(f"В лавке №{x['shop']} занято {x['occupied']} из {x['slots']} позиций. "
                      f"Запас {x['stock']}, свободно {x['free']}. Оценка спроса {x['demand']}, периодов {x['periods']}.")
         if not x['currentRecipe']:

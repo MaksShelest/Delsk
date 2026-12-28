@@ -29,7 +29,7 @@ public partial class MapSelectionScreen : ColorRect
     public NpcDifficulty Difficulty {get;private set;}=NpcDifficulty.Medium;
     public string NpcGeneration {get;private set;}="V1";
     private readonly OptionButton _generation=new(){Name="NpcGeneration",SizeFlagsHorizontal=SizeFlags.ExpandFill};
-    private static readonly string[] Generations=["V1","V2","V11","V12","V13","V14"];
+    private static readonly string[] Generations=["V1","V2","V11","V12","V13","V14","V15"];
     private int _available=2;
 
     private void RefreshGenerations()
@@ -42,6 +42,7 @@ public partial class MapSelectionScreen : ColorRect
                 "V11"=>L("V11 · автономные предприятия","V11 · autonomous plants"),
                 "V12"=>L("V12 · промышленное развитие","V12 · industrial growth"),
                 "V13"=>L("V13 · управление предприятиями","V13 · business portfolio"),
+                "V15"=>L("V15 · время и доставка","V15 · time and delivery"),
                 "V14"=>L("V14 · город и торговля","V14 · city and retail"),
                 _=>throw new InvalidOperationException()
             });
@@ -168,7 +169,7 @@ public partial class MapSelectionScreen : ColorRect
             var item = EconomyCatalog.Choices[index];
             _available=item.Id switch
             {
-                GrowingCityEconomy.ProfileId=>6, IndustrialEconomy.ProfileId=>5,
+                GrowingCityEconomy.ProfileId=>7, IndustrialEconomy.ProfileId=>5,
                 LivingEconomy.ProfileId=>4, _=>2
             };
             RefreshGenerations();

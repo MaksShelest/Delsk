@@ -42,7 +42,15 @@ class PortfolioExport:
             return
         if action in ('ShopReview','FollowUp','Capacity','PersonalTravel'):
             return
-        if action=='Tour':
+        if action=='OwnerValue':
+            self.tables['owner-value'].append({**base,**info})
+        elif action=='DecisionReview':
+            for rank,alt in enumerate(info['alternatives'],1):
+                self.tables['decision-alternatives'].append({**base,'rank':rank,'selected':rank==1,
+                    'availableMinor':info['cash'],'reserveMinor':info['reserve'],**alt})
+        elif action in ('Distribution','PaidPickup','ShopReturn','EntryReview'):
+            self.tables['efficiency-forecast'].append({**base,**info})
+        elif action=='Tour':
             self.readings[actor, info['route'], info['tick'], info['phase']] = info
         elif action=='Assets':
             for mine in info['mines']:
@@ -79,7 +87,8 @@ class PortfolioExport:
         for name in ('business-plans','location-decisions','location-alternatives','investment-comparison',
                      'owner-time-budget','business-capacity','bottlenecks','extraction-machines',
                      'route-stops','combined-routes','supply-alternatives','b2b-by-item','b2b-by-pair',
-                     'import-substitution','automation-efficiency'):
+                     'import-substitution','automation-efficiency','owner-value','decision-alternatives',
+                     'efficiency-forecast'):
             rows=self.tables[name]
             table(name,rows,None if rows else ['actor','tick'])
 

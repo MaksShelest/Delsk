@@ -1,5 +1,9 @@
 # Тестирование Delsk
 
+## E6.13. Логистика и выбор V15
+
+Целевой набор `dotnet test tests/Simulation.Tests -c Release --filter 'FullyQualifiedName~CityDevelopmentTests|FullyQualifiedName~SupplyTransportTests|FullyQualifiedName~PortfolioTests'` охватывает оценку времени, допустимость транспорта, поездки, сохранения и повтор. Лаборатория проверяется через `python3 -m unittest discover -s tests/Research.Lab` и `python3 scripts/check_research_610.py --v15`. Для [длинных сравнений](research/e6-13/VALIDATION.md) сохраняйте весь комплект точки восстановления и первичные файлы отдельного мира. Результаты экспериментов не являются порогами CI.
+
 ## E6.12. Город 1.18
 
 Запустите `dotnet test tests/Simulation.Tests -c Release --filter CityDevelopmentTests` для общих правил, V14 и восстановления. Класс включён в supply / flow. Браузерная проверка `python3 scripts/check_research_610.py --v14` проверяет план, дневник, экспорт и продолжение. Протоколы и границы доказательств вынесены в [проверки E6.12](research/e6-12/VALIDATION.md).

@@ -55,7 +55,13 @@ internal static class PersonalTransport
         if (selected==null) return plan;
         var board=new GameAction(ActionKind.BoardVehicle,VehicleId:selected.Vehicle.Id);
         GameAction[] park=attached ? [new(ActionKind.ParkHandcart)] : [];
+        GameAction[] recover=[];
+        if(attached && b.Portfolio.Dispatch)
+        {
+            var end=plan.Steps.Last(x=>x.Kind==ActionKind.MoveTo).Target;
+            recover=Execution.At(end,o.Participant.Position,new(ActionKind.AttachHandcart));
+        }
         return plan with { Steps=[..park,..Execution.At(o.Participant.Position,selected.Position,board),first,
-            new(ActionKind.LeaveVehicle,VehicleId:selected.Vehicle.Id),..plan.Steps.Skip(1)] };
+            new(ActionKind.LeaveVehicle,VehicleId:selected.Vehicle.Id),..plan.Steps.Skip(1),..recover] };
     }
 }

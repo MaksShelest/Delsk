@@ -47,6 +47,8 @@ def play(a):
                            marketStyles=dict.fromkeys(actors,'standard'), commerce=dict(direct=True,preorders=True))
         if getattr(a,'policy',None)=='V14':
             controllers['cityStrategy']=a.variant
+        if getattr(a,'policy',None)=='V15':
+            controllers['efficiencyStage']=a.variant
         if a.stage:
             if a.policy!='V13':
                 raise ValueError('Укажите --policy V13 для поэтапной проверки')

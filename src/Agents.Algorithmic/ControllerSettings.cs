@@ -65,6 +65,9 @@ public record AutonomousConfiguration(int Version, long HumanActorId, long Final
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? CityStrategy { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? EfficiencyStage { get; init; }
+
     // Полуфабрикат может поступать по импорту только для реально назначенного направления.
     public static bool HasInput(ScenarioDefinition s,ControllerSettings n) =>
         s.ResourceNodes.Any(r=>r.ItemId==n.PreferredInput) ||
@@ -77,6 +80,9 @@ public record AutonomousConfiguration(int Version, long HumanActorId, long Final
     {
         var ids=scenario.Participants.Select(p=>p.Id).ToHashSet();
         Commerce?.Forecast?.Validate();
+        if (EfficiencyStage!=null && (EfficiencyStage is not ("C" or "D" or "E" or "F" or "G") ||
+            Generations?.ContainsValue("V15")!=true))
+            throw new ArgumentException("Неизвестный этап проверки V15");
         if (CityStrategy!=null && (CityStrategy is not ("E" or "F" or "G" or "H") || Generations?.ContainsValue("V14")!=true))
             throw new ArgumentException("Неизвестный вариант V14");
         if (BusinessStage!=null && (BusinessStage is not ("B" or "C" or "D" or "E" or "F" or "G") ||

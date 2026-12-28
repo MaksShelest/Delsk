@@ -17,12 +17,14 @@ public sealed partial class PortfolioTests
         new(s.Engine.ObserveController(agent.Actor,true),Settings,agent.Memory);
 
     [Theory]
-    [InlineData(true,"BuyLocal")]
-    [InlineData(false,"BuyImport")]
-    public void CompareSameLotAtShopAndPort(bool cheap,string result)
+    [InlineData(true,"BuyLocal","V13")]
+    [InlineData(false,"BuyImport","V13")]
+    [InlineData(true,"BuyLocal","V15")]
+    [InlineData(false,"BuyImport","V15")]
+    public void CompareSameLotAtShopAndPort(bool cheap,string result,string generation)
     {
         var s=City();
-        var agent=new EntrepreneurController(Settings,"V13");
+        var agent=new EntrepreneurController(Settings,generation);
         var o=s.Engine.ObserveController(agent.Actor,true);
         var port=o.ProductionContent!;
         const string item="plank";

@@ -80,7 +80,7 @@ internal static class ShopDevelopment
                 .Select(x=>b.Store(x.InputId))).Append(store).DistinctBy(x=>x.Id);
             Proposal? best=null;
             foreach (var source in sources)
-            foreach (var stock in source.Stock)
+            foreach (var stock in Candidates(b,source,portfolio.ShopForecast))
             {
                 string item=stock.ItemId;
                 long free=Assortment.FreeStock(b,source,item);
@@ -89,7 +89,11 @@ internal static class ShopDevelopment
                 var outlook=b.Outlook(item);
                 var observed=forecast.Windows.Find(x=>x.Item==item);
                 long demand=outlook.Volume(b.Tick);
-                long lot=source.Id==store.Id ? free : Math.Min(free,Math.Min(b.Bag.Capacity/b.Volume(item),
+                long batches=current==null ? 0 : b.Plan!.Activity.FirstOrDefault(x=>x.Id==current.Workshop.Id)?.Recent??0;
+                long future=portfolio.ShopForecast && current is {Full:false} && current.Workshop.Enabled &&
+                    current.Stalled<b.CrisisTicks && current.Margin>0 && batches>=2 ?
+                    Surplus(b,item,current.Recipe.OutputQuantity) : 0;
+                long lot=source.Id==store.Id ? free : Math.Min(Math.Max(free,future),Math.Min(b.Bag.Capacity/b.Volume(item),
                     Math.Max(b.Room(store,item),((next?.InputCapacity??0)-store.OccupiedVolume-store.ReservedCapacity)/b.Volume(item))));
                 long price=OpportunityPolicy.Ask(b.Base(item),outlook.Ceiling,outlook.Confidence,outlook.Competitors,0,0,0);
                 long export=b.Orders(item).FirstOrDefault()?.UnitPriceMinor??0;
@@ -100,12 +104,17 @@ internal static class ShopDevelopment
                 long waves=Flow.Ceil(periods,forecast.Settings.HorizonPeriods);
                 long projected=outlook.City*waves+outlook.Business;
                 projected=Math.Max(demand,projected);
-                long batches=current==null ? 0 : b.Plan!.Activity.FirstOrDefault(x=>x.Id==current.Workshop.Id)?.Recent??0;
-                long units=Math.Min(projected,free+Math.Min(batches,periods)*(current?.Recipe.OutputQuantity??0));
+                long output=portfolio.ShopForecast ? future : current?.Recipe.OutputQuantity??0;
+                long units=Math.Min(projected,free+Math.Min(batches,periods)*output);
                 long travel=lot<=0?0:Flow.Ceil(units,lot)*distance+2*Flow.Handling(b,units*b.Volume(item));
-                long gain=units*margin-LocalTrade.TimeCost(travel);
+                if(portfolio.ShopForecast && lot>0)
+                {
+                    if(source.Id==store.Id) travel=0;
+                    else travel+=Math.Max(0,Flow.Ceil(units,lot)-1)*distance;
+                }
+                long gain=units*margin-b.TimeCost(travel);
                 int risk=(int)Math.Clamp(100-outlook.Confidence,15,90);
-                string reason=shelves.Any(x=>x.Shelf.Item==item) ? "Listed" : free==0 ? "ProductionReserve" :
+                string reason=shelves.Any(x=>x.Shelf.Item==item) ? "Listed" : free==0 && future==0 ? "ProductionReserve" :
                     slots>shelves.Length ? "FreeSlot" : next==null ? "MaxLevel" :
                     rotate ? "Rotate" : demand==0 || periods<2 ? "NoRepeat" :
                     lot<=0 || distance>=1000000 ? "NoRoom" : funds<cost ? "WorkingReserve" :
@@ -114,11 +123,25 @@ internal static class ShopDevelopment
                     reason,line.Id,item,new {Shop=shop.Id.Value,shop.Level,Slots=slots,Occupied=shelves.Length,
                         Stock=stock.Quantity,Free=free,CurrentRecipe=current!=null,Demand=demand,Periods=periods,
                         Price=price,Units=units,Margin=margin,Travel=travel,Cost=cost,Funds=funds,Gain=gain,Risk=risk},true));
+                if(portfolio.ShopForecast && !shelves.Any(x=>x.Shelf.Item==item) && projected>0)
+                    portfolio.Report?.Invoke(new(b.Tick,b.Actor,"ShopReturn","compared",reason,line.Id,item,
+                        new {Shop=shop.Id.Value,FutureBatch=future,Export=export,Production=unit,OwnerMinor=b.TimeCost(travel),
+                            Net=gain*(100-risk)/100-cost,Payback=gain>0 ? (long?)Flow.Ceil(cost*horizon*100,gain*(100-risk)):null,
+                            Rotate=rotate,Horizon=horizon},true));
                 if (reason=="Feasible" && (best==null || gain*(100-risk)>best.Benefit*(100-best.Risk)))
                     best=new(line.Id,"UpgradeShop",item,"",shop.Position,cost,gain,horizon,risk);
             }
             if (best!=null && b.Memory.Proposals.Count<32) b.Memory.Proposals.Add(best);
         }
+    }
+
+    private static IEnumerable<(string ItemId,long Quantity)> Candidates(Business b,ControllerInventory source,bool forecast)
+    {
+        foreach(var stock in source.Stock) yield return (stock.ItemId,stock.Quantity);
+        if(!forecast) yield break;
+        // Один и тот же товар разных цехов претендует на одну полку.
+        foreach(var product in b.Lines.Where(l=>l.Output.Id==source.Id).Select(l=>l.Product).Distinct())
+            if(!source.Stock.Any(s=>s.ItemId==product)) yield return (product,0);
     }
 
     internal static long RepeatPeriods(long horizon,long interval,int evidence) =>

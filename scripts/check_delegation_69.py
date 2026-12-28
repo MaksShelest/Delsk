@@ -33,6 +33,8 @@ script=ExtResource("1")
     run.check_returncode()
     growth=json.loads(scenario.read_bytes()).get('economyProfileId')=='real-economy-v1-18'
     assert 'ERROR:' not in run.stderr and run.stdout.count('V11–V14 menu and checkpoint OK')==2
+    if growth:
+        assert run.stdout.count('V15 checkpoint OK')==2
     assert run.stdout.count('shop and population OK' if growth else 'StopPlan OK')==2
 
 

@@ -136,45 +136,55 @@ internal static class Assortment
                     OpportunityPolicy.Offer(b,options,l,source,item,free,shop);
                 continue;
             }
-            var (demand,ceiling)=ShopPolicy.Demand(b,item);
-            var prior=ops.Evidence.Find(x=>x.Item==item);
-            var trace=b.Memory.Trade!.Find(item);
-            long buyer=trace!=null && trace.LastDemand>(prior?.At??0)?trace.LastBuyer:0;
-            long sellers=MarketEvidence.Competition(market,b.Actor,item);
-            long basis=b.Base(item);
-            long ask=prior is {Misses:>0}?Math.Max(basis*9/10,prior.Price*9/10):basis;
-            bool regular=prior is {RegularAt:>0,Misses:0} && b.Tick-prior.RegularAt<2*memory.Window;
-            string? why=prior?.Rationale(b.Tick,ask,buyer,sellers,demand,memory.Window,memory.Pause);
-            if (prior!=null && why==null)
-            {
-                options.Assess(l,"Trial",item,"NoNewEvidence");
-                ops.Stats.AvoidedRepeat++;
-                ops.Note(b.Tick,"SkipTrial",item,prior.Misses,b.Tick-prior.At,"NoNewEvidence");
-                options.Exclude("Trial","NoNewEvidence",l);
-                continue;
-            }
-            long export=b.Orders(item).FirstOrDefault()?.UnitPriceMinor??0;
-            long interest=demand+Math.Min(b.Settings.BatchQuantity,trace?.Missing??0);
-            if (regular || prior is {Sold:>0} && prior.Sold==prior.LastLot) ask=prior!.Price;
-            if (why=="LargerLot") interest=Math.Max(interest,2*prior!.Sold);
-            if (prior==null && demand==0) ask=basis*110/100;
-            if (ceiling>0) ask=Math.Min(ceiling,Math.Max(ask,(basis+ceiling)/2));
-            if (b.O.Economics?.Industry?.City!=null && !market.Residents.IsDefault &&
-                market.Residents.Any(x=>x.ItemId==item && x.Quantity>0))
-            {
-                // На повторной пробе сохраняем уценку. Сопоставляем цену с
-                // открытыми полками, где ещё есть физический остаток.
-                long cheapest=market.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Open &&
-                    x.Shelf.Item==item && x.Units>0).Select(x=>x.Shelf.Price).DefaultIfEmpty(ask).Min();
-                ask=Math.Min(ask,cheapest+cheapest/20);
-                if (prior is {Misses:>0} && why=="NewPrice") ask=Math.Min(ask,prior.Price*9/10);
-            }
-            if (prior is {Misses:>0} && why=="NewPrice" && ask*20>prior.Price*19) continue;
-            if (market.Offers.Count(x=>x.Shelf.Shop==shop.Id.Value)>=b.O.Retail!.Slots(shop.Level) &&
-                !market.Offers.Any(x=>x.Shelf.Shop==shop.Id.Value && x.Shelf.Item==item) && interest>0)
-                Rotate(b,options,shop.Id.Value,item,interest);
-            ShopPolicy.Offer(b,options,l,item,free,export,new(source,regular?"RepeatSales":why??"Explore",demand,ask,interest));
+            LegacyOffer(b,options,l,source,item,free,shop);
         }
+    }
+
+    // Поколения без рыночного прогноза сохраняют прежнюю оценку пробы.
+    private static void LegacyOffer(Business b,Options options,Line l,ControllerInventory source,
+        string item,long free,ControllerBuilding shop)
+    {
+        var ops=b.Memory.Enterprise!;
+        var memory=b.Memory.Market!;
+        var market=b.O.Retail!;
+        var (demand,ceiling)=ShopPolicy.Demand(b,item);
+        var prior=ops.Evidence.Find(x=>x.Item==item);
+        var trace=b.Memory.Trade!.Find(item);
+        long buyer=trace!=null && trace.LastDemand>(prior?.At??0)?trace.LastBuyer:0;
+        long sellers=MarketEvidence.Competition(market,b.Actor,item);
+        long basis=b.Base(item);
+        long ask=prior is {Misses:>0}?Math.Max(basis*9/10,prior.Price*9/10):basis;
+        bool regular=prior is {RegularAt:>0,Misses:0} && b.Tick-prior.RegularAt<2*memory.Window;
+        string? why=prior?.Rationale(b.Tick,ask,buyer,sellers,demand,memory.Window,memory.Pause);
+        if (prior!=null && why==null)
+        {
+            options.Assess(l,"Trial",item,"NoNewEvidence");
+            ops.Stats.AvoidedRepeat++;
+            ops.Note(b.Tick,"SkipTrial",item,prior.Misses,b.Tick-prior.At,"NoNewEvidence");
+            options.Exclude("Trial","NoNewEvidence",l);
+            return;
+        }
+        long export=b.Orders(item).FirstOrDefault()?.UnitPriceMinor??0;
+        long interest=demand+Math.Min(b.Settings.BatchQuantity,trace?.Missing??0);
+        if (regular || prior is {Sold:>0} && prior.Sold==prior.LastLot) ask=prior!.Price;
+        if (why=="LargerLot") interest=Math.Max(interest,2*prior!.Sold);
+        if (prior==null && demand==0) ask=basis*110/100;
+        if (ceiling>0) ask=Math.Min(ceiling,Math.Max(ask,(basis+ceiling)/2));
+        if (b.O.Economics?.Industry?.City!=null && !market.Residents.IsDefault &&
+            market.Residents.Any(x=>x.ItemId==item && x.Quantity>0))
+        {
+            // На повторной пробе сохраняем уценку. Сопоставляем цену с
+            // открытыми полками, где ещё есть физический остаток.
+            long cheapest=market.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Open &&
+                x.Shelf.Item==item && x.Units>0).Select(x=>x.Shelf.Price).DefaultIfEmpty(ask).Min();
+            ask=Math.Min(ask,cheapest+cheapest/20);
+            if (prior is {Misses:>0} && why=="NewPrice") ask=Math.Min(ask,prior.Price*9/10);
+        }
+        if (prior is {Misses:>0} && why=="NewPrice" && ask*20>prior.Price*19) return;
+        if (market.Offers.Count(x=>x.Shelf.Shop==shop.Id.Value)>=b.O.Retail!.Slots(shop.Level) &&
+            !market.Offers.Any(x=>x.Shelf.Shop==shop.Id.Value && x.Shelf.Item==item) && interest>0)
+            Rotate(b,options,shop.Id.Value,item,interest);
+        ShopPolicy.Offer(b,options,l,item,free,export,new(source,regular?"RepeatSales":why??"Explore",demand,ask,interest));
     }
 
     // При занятой полке возврат дешёвого остатка конкурирует с продажами.

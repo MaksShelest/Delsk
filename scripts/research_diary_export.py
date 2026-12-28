@@ -139,6 +139,8 @@ def report(s, z, table, diagnostic, config):
     actors = (set(evidence.actors.values()) | set(seen)) - {0}
     end = s.tick or 0
     windows=(diagnostic.get('industrial') or {}).get('windows') or []
+    table('decision-outcomes',decision_outcomes(evidence,end),
+          'id actor goal item through observedUntil complete operatingMinor salesTicks productionTicks'.split())
     summary = []
     lines = ['# Дневник решений', '', f'Граница наблюдения t{end}. Подробные события в decision-journal.jsonl.',
              'Числа отказов учитывают повторы. Код отказа отличается от срыва выполнения.',
@@ -198,6 +200,32 @@ def report(s, z, table, diagnostic, config):
             'Доля равна advancedTicks / lineTicks. Ноль означает фактический простой, пустое поле — нет замера. '
             'Без подтверждённого ввода оценки после инвестиции нет. Причинность и чистая окупаемость не установлены.']
     z.writestr('decision-journal.md','\n'.join(lines)+'\n')
+
+
+def decision_outcomes(evidence, end):
+    # Наблюдается весь портфель за 1000 тиков после последнего повтора.
+    # Интервалы пересекаются, поэтому суммировать эти строки нельзя.
+    from bisect import bisect_right
+    from itertools import accumulate
+    indexed={}
+    for row in evidence.portfolio.tables['decision-alternatives']:
+        if not row['selected']:
+            continue
+        actor=row['actor']
+        if actor not in indexed:
+            net=evidence.operating[actor]
+            ticks=sorted(net)
+            indexed[actor]=(ticks,list(accumulate((net[t] for t in ticks),initial=0)),
+                            sorted(evidence.sales[actor]),sorted(evidence.production[actor]))
+        ticks,sums,sales,production=indexed[actor]
+        start=row['through']
+        stop=min(end,start+1000)
+        def count(series):
+            return bisect_right(series,stop)-bisect_right(series,start)
+        yield dict(id=row['id'],actor=actor,goal=row['goal'],item=row.get('item'),through=start,
+                   observedUntil=stop,complete=stop-start==1000,
+                   operatingMinor=sums[bisect_right(ticks,stop)]-sums[bisect_right(ticks,start)],
+                   salesTicks=count(sales),productionTicks=count(production))
 
 
 def investments(evidence,windows,decisions,work,end):

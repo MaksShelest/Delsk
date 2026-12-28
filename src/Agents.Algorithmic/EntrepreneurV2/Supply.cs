@@ -166,6 +166,8 @@ internal static class Supply
             if (b.Memory.Avoid(b.Recovery==null ? key : key+":"+source.Id.Value,b.Tick)) continue;
             if (q==load) bestOwn=Math.Min(bestOwn,time);
             inStock=true;
+            if(paid && b.Portfolio?.Dispatch==true && dest.Id==l.Input.Id && l.Recipe.Uses(item) &&
+                PickupRoutes.Paid(b,options,l,source,dest,item,q,time,Benefit(q))) return;
             options.Add(l,paid?"CollectPaid":"OwnSupply",why,item,missing,have,Benefit(q),0,time,0,
                 [..At(here,source.Position,Transfer(source,bag,item,q)),
                  ..At(source.Position,dest.Position,Transfer(bag,dest,item,q))],weight:weight);

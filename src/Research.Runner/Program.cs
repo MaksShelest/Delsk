@@ -335,7 +335,8 @@ try
                 {
                     AnnouncedRetail=m.Trade?.AnnouncedRetail??false,LimitSurplus=m.Trade?.LimitSurplus??false,
                     Specialize=m.Trade?.Specialize??false,SeparateTrips=m.Trade?.SeparateTrips??false,
-                    m.Integration,CityStrategy=m.Portfolio?.CityStrategy,MarketStyle=m.Market?.Style,Forecast=m.Forecast?.Settings
+                    m.Integration,CityStrategy=m.Portfolio?.CityStrategy,EfficiencyStage=m.Portfolio?.EfficiencyStage,
+                    MarketStyle=m.Market?.Style,Forecast=m.Forecast?.Settings
                 });
             }
         });

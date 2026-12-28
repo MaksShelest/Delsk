@@ -32,12 +32,16 @@ internal static class Circuit
         var memory=b.Plan!;
         if (b.Tick<memory.CarrierReview) return;
         memory.CarrierReview=b.Tick+b.Settings.DecisionIntervalTicks;
+        bool dispatch=b.Portfolio?.Dispatch==true;
+        if(dispatch) Resume(b,options);
         foreach (var job in o.OwnLogistics.Where(x=>x.VehicleId>0 && x.Trip==null && x.Queue.Length==0).Take(b.Depth))
         {
             if (fleet.Vehicles.FirstOrDefault(x=>x.Vehicle.Id==job.VehicleId && x.Vehicle.Driver==0) is not {} truck ||
                 b.Store(job.CargoInventory).OccupiedVolume!=0 ||
                 o.EmploymentGroups.FirstOrDefault(x=>x.Id==job.GroupId) is not {} crew) continue;
             var run=market.Routes.FirstOrDefault(r=>r.Vehicle==job.VehicleId);
+            if(dispatch && (run?.Paused==true || crew.WageMinor<=0 || crew.Headcount==0 && o.Unemployed==0 ||
+                truck.Vehicle.Installation!=null || truck.State=="ServiceReserved")) continue;
             if (run is {Paused:false,State:not "Completed"})
             {
                 if (run.Finishing || run.Started>0 || !run.Plan.Repeat || run.Plan.Stops.Any(s=>s.Actions.Any(a=>a.Purchase!=null))) continue;
@@ -76,7 +80,10 @@ internal static class Circuit
                 long wait=run is {Place:>0}?run.Place*b.Settings.DecisionIntervalTicks:0;
                 long wage=Math.Max(crew.WageMinor,1);
                 var sale=Price(b,truck,wage,volume,wait,truck.Position,home,drop,home);
-                if (sale==null || !retail && b.Tick+sale.Value.Ticks>=cutoff) continue;
+                if (sale==null) continue;
+                if (!retail && b.Tick+sale.Value.Ticks>=cutoff &&
+                    (!dispatch || Price(b,truck,wage,volume,wait,truck.Position,home,drop) is not {} outward ||
+                     b.Tick+outward.Ticks>=cutoff)) continue;
                 long net=price*q-Economics.Tax(b,price*q)-LocalTrade.Cost(b,line)*q;
                 if (sale.Value.Expense>=net || sale.Value.Expense+b.Reserve+line.BatchCost>b.Cash) continue;
                 bool recurring=retail && line.Paid>0 && shop!.Level>=2;
@@ -97,7 +104,7 @@ internal static class Circuit
                     string item=part.ItemId;
                     long stock=Free(line.Input,item);
                     long deadline=Remaining(line)+stock/part.Quantity*Cycle(line);
-                    var source=o.Inventories.Where(i=>i.Position!=drop && i.Position!=home && Free(i,item)>0 &&
+                    var source=o.Inventories.Where(i=>(dispatch || i.Position!=drop) && i.Position!=home && Free(i,item)>0 &&
                         (o.Equipment.Any(m=>m.StorageId==i.Id && m.Deployed==true) || i.Id==port.Pickup ||
                          market.Waiting.Any(w=>w.Inventory==i.Id.Value && w.Item==item)))
                         .OrderByDescending(i=>Free(i,item)).FirstOrDefault();
@@ -120,19 +127,56 @@ internal static class Circuit
                         both.Value.Ticks>=sale.Value.Ticks+alone.Value.Ticks || both.Value.Expense+b.Reserve+line.BatchCost>b.Cash) continue;
                     gain+=Math.Min(needed*b.Base(item),alone.Value.Expense)-loss;
                     expense=both.Value.Expense;
-                    stops.Add(new([new(source.Id.Value,item,true,needed,Optional:true)]));
+                    var loadAction=new CargoAction(source.Id.Value,item,true,needed,Optional:true);
+                    if(source.Position==drop)
+                        stops[^1]=new([..stops[^1].Actions,loadAction]);
+                    else stops.Add(new([loadAction]));
                     stops.Add(new([new(line.Input.Id.Value,item,false,Optional:true)]));
                     paired=true;
                     recurring&=o.Equipment.Any(m=>m.StorageId==source.Id);
                     break;
                 }
                 if (!paired && run is {State:not "Completed",Paused:false}) continue;
-                if (!paired && sale.Value.Expense>=LocalTrade.TimeCost(2*b.Travel(home,drop)+2*Handling(b,volume))) continue;
+                long personal=2*b.Travel(home,drop)+2*Handling(b,volume);
+                if(dispatch)
+                {
+                    long trips=Ceil(volume,b.Bag.Capacity);
+                    personal+=2*(trips-1)*b.Travel(home,drop);
+                    b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"Distribution","compared",
+                        paired?"Backhaul":retail?"Shelf":"Terminal",line.Id,product,
+                        new {Vehicle=job.VehicleId,Units=q,Volume=volume,OwnerTicks=personal,OwnerMinor=b.TimeCost(personal),
+                             Direct=sale.Value,Expense=expense,Gain=gain,Price=price},true));
+                }
+                if (!paired && sale.Value.Expense>=b.TimeCost(personal)) continue;
                 if (gain<=expense) continue;
                 var route=new Itinerary("Сбыт "+product,[..stops],recurring,LoadSplit.Demand,ReturnHome:true);
                 options.Add(line,"DispatchDistribution",paired?"Backhaul":retail?"Shelf":"Terminal",product,q,amount,
                     gain,expense,1,0,[new(ActionKind.SetItinerary,VehicleId:job.VehicleId,Route:route)],
                     key:$"distribution:{job.VehicleId}:{product}");
+            }
+        }
+    }
+
+    // После закрытия разового плана Core снимает флаги направлений.
+    // Реактивация только по действующему поручению с конкретной работой.
+    private static void Resume(Business b,Options options)
+    {
+        foreach(var j in b.O.OwnLogistics)
+        {
+            if(j.Trip!=null || j.Queue.IsDefaultOrEmpty || j.Enabled && j.InboundEnabled ||
+                b.O.Retail!.Routes.Any(r=>r.Vehicle==j.VehicleId) || b.Store(j.CargoInventory).OccupiedVolume>0) continue;
+            var line=b.Lines.FirstOrDefault(l=>l.Plant.Id==j.EnterpriseId);
+            if(line?.Plant.Delegation?.Policy is not {Paused:false} || b.Preparing(line)) continue;
+            foreach(var work in j.Queue)
+            {
+                if(!work.Enabled || !work.Delegated) continue;
+                bool input=work.InboundSource.Value!=0 || work.Source.Value!=0 && work.Destination==line.Input.Id;
+                if(input?j.InboundEnabled:j.Enabled) continue;
+                options.Add(line,"ResumeFreight",input?"Supply":"Output",line.Product,1,0,
+                    Math.Max(1,b.Settings.BaseWageMinor),0,1,0,
+                    [new(ActionKind.SetLogisticsEnabled,Logistics:j.Id,Enabled:true,
+                         Direction:input?LogisticsDirection.Inbound:LogisticsDirection.Output)],$"resume:{j.Id.Value}:{input}");
+                break;
             }
         }
     }
@@ -162,7 +206,7 @@ internal static class Circuit
             long trips=Ceil(batches*volume,fill);
             long cost=trips*(Economics.TransportPay(b,o.LogisticsRules.WageMinor,1,time)+a.RoadMinor+z.RoadMinor+a.WearMinor+z.WearMinor);
             long extra=Math.Min(horizon/Cycle(l)-batches,ownerTicks/Math.Max(Cycle(l),hand));
-            long value=Math.Min(LocalTrade.TimeCost(ownerTicks),Math.Max(0,extra)*useful)-cost;
+            long value=Math.Min(b.TimeCost(ownerTicks),Math.Max(0,extra)*useful)-cost;
             if (value*80<=model.PriceMinor*100 || time*trips>=horizon) continue;
             long ready=o.Economics.Labor.StepTicks+Math.Max(b.Settings.DecisionIntervalTicks,
                 f.Stock.Any(x=>x.ModelId==model.Id)?0:f.NextSupplyTick-b.Tick);
