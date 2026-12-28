@@ -1,5 +1,9 @@
 # Тестирование Delsk
 
+## E6.14 · Баланс и фактическая торговля
+
+[Протокол измерения](research/e6-14/VALIDATION.md) охватывает проверки P5, контрольные точки и разбор старых миров. В чистом окружении `python3 scripts/check_research_610.py --v16` собирает Runner, импортирует план и сверяет восстановление. Подготовленные проверки находятся в ProductionBalanceTests, AdvancedChainTests, CooperationTests и SupplyTests. В обычной части CI долгие сценарии AdvancedChainTests выполняются отдельной группой с исходным пределом 120 секунд. tests/Checks контролирует отсутствие пересечений и пропусков. Подготовленная продажа или демонстрация автоматической заявки не заменяет проверку самостоятельного развития в обычном мире.
+
 ## E6.13.1. Кооперация и повтор
 
 `dotnet test tests/Simulation.Tests -c Release --filter 'FullyQualifiedName~CityDevelopmentTests|FullyQualifiedName~AdvancedChainTests'` проверяет в том числе [партии и бюджет](../tests/Simulation.Tests/CooperationTests.cs), повтор из сохранения и оплату технологического комплекта. Веб-проверка поколения выполняется через `python3 scripts/check_research_610.py --v151`. [Команды запуска и контрольные точки](research/e6-13-1/VALIDATION.md) позволяют сверить экономический журнал независимо от CI.
