@@ -303,10 +303,16 @@ def business_details(action, x, parts, calc):
         calc.append(f"Материалы {coins(x['raw'])} мон. · зарплата перевозчиков {coins(p['payroll'])} мон. · "
                     f"износ и дороги {coins(p['running'])} мон. · прогноз остатка {coins(p['net'])} мон.")
     elif action=='EntryReview':
-        parts.append(f"Рецепт {x['recipe']}. Спрос {x['demand']}, возможно партий {x['batches']}. "
-                     f"Нужно работников {x['staff']}, свободно в городе {x['workers']}.")
-        calc.append(f"Ввод {coins(x['capital'])} мон. · оборотный запас {coins(x['working'])} мон. · "
-                    f"маржа партии {coins(x['margin'])} мон. · время владельца {coins(x['ownerMinor'])} мон.")
+        parts.append(f"Рецепт {x['recipe']}. Спрос {x['demand']}, возможно партий {x['batches']}.")
+        if 'payback' in x:
+            # При выборе записывается план BusinessCase, при отказе — конкретные ограничения.
+            parts.append(f"Прогноз запуска через {x['ready']} тиков, окупаемости через {x['payback']}.")
+            calc.append(f"Ввод {coins(x['cost'])} мон. · резерв {coins(x['reserve'])} мон. · "
+                        f"прирост за 1 000 тиков {coins(x['increment'])} мон.")
+        else:
+            parts.append(f"Нужно работников {x['staff']}, свободно в городе {x['workers']}.")
+            calc.append(f"Ввод {coins(x['capital'])} мон. · оборотный запас {coins(x['working'])} мон. · "
+                        f"маржа партии {coins(x['margin'])} мон. · время владельца {coins(x['ownerMinor'])} мон.")
     elif action=='DecisionReview':
         parts.append('Первым указан выбранный вариант. Оценки полезности служат для сравнения действий.')
         calc.append(f"Доступно {coins(x['cash'])} мон. · резерв {coins(x['reserve'])} мон.")
