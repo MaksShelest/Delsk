@@ -22,6 +22,9 @@ internal sealed class Business
     internal int Stage => O.Retail?.Supply==null ? 0 : Memory.Integration;
     private Dictionary<long,long>? batches;
     internal Dictionary<long,long> Batches => batches??=[];
+    private HashSet<long>? series;
+    internal void FundSeries(Line line) => (series??=[]).Add(line.Workshop.Id);
+    internal bool PlansSeries(Line line) => Balanced || series?.Contains(line.Workshop.Id)==true;
     internal ProductionMemory? Plan => Memory.Production;
     internal GrowthMemory? Industry => Plan?.Industry;
     internal LivingRules? Living => Stage>=7 ? O.Retail?.Supply?.Living : null;

@@ -145,7 +145,12 @@ public sealed partial class SimulationEngine
                 if (policy.Planned)
                 {
                     long target=ForecastSupply ? deficit : PurchaseLimit(e,owner,item,policy.Stock==StockMode.Series);
-                    if (ContinuousSupply?.ForecastOrders==true && !ProductionUses(e,item))
+                    // Без действующего плана серии сохраняем ограничение
+                    // оборотных средств P4 с учётом непроданного остатка.
+                    if (ContinuousSupply?.ForecastOrders==true && policy.Stock==StockMode.Standard &&
+                        (policy.Target==null || policy.Target.Until<=Tick))
+                        target=PurchaseLimit(e,owner,item,false);
+                    else if (ContinuousSupply?.ForecastOrders==true && !ProductionUses(e,item))
                         target=Math.Min(1,target);
                     if (target<=0 || jobs.Count>=60 || _economy.Inventories[owner.Inventory].Free(item)>0)
                     {reason="SupplyCovered";continue;}

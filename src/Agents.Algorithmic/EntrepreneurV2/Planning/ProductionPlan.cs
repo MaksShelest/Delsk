@@ -175,8 +175,13 @@ internal static class ProductionPlan
             // Без подтверждённых серий оставляем только пробную партию.
             if (l.Paid==0 && committed==0 && l.Buyers<2*r.OutputQuantity) batches=Math.Min(1,batches);
             if (batches<=0) continue;
-            batches=b.ForecastOrders ? Series.Forecast(b,l,Math.Max(0,committed-units.GetValueOrDefault(l.Product)),
-                batches,cash/Math.Max(1,cost)).Target : Series.Repeated(b,l) && !r.Ingredients.IsEmpty ?
+            // Для разовой продажи оставляем короткое пополнение. Серия
+            // требует либо обязательства, либо повторных продаж с маржой.
+            if (b.Stable && (committed>l.Held+units.GetValueOrDefault(l.Product) ||
+                l.Margin>materials && Series.Repeated(b,l)))
+                b.FundSeries(l);
+            batches=b.PlansSeries(l) ? Series.Forecast(b,l,Math.Max(0,committed-units.GetValueOrDefault(l.Product)),
+                batches,cash/Math.Max(1,cost)).Target : b.Cooperative && Series.Repeated(b,l) && !r.Ingredients.IsEmpty ?
                 Series.Plan(b,l,committed,batches,cash/Math.Max(1,cost)) : Math.Min(batches,Ceil(250,Cycle(l)));
             if (batches<=0) continue;
             b.Batches[l.Workshop.Id]=batches;
@@ -196,7 +201,7 @@ internal static class ProductionPlan
             cycles=Math.Max(cycles,Math.Min(2*cycles,lot));
         long allocated=b.Batches.GetValueOrDefault(l.Workshop.Id);
         long volume=l.Recipe.Ingredients.Sum(i=>b.Volume(i.ItemId)*i.Quantity);
-        return Math.Min(l.Input.Capacity/volume,b.ForecastOrders || Series.Repeated(b,l) ?
+        return Math.Min(l.Input.Capacity/volume,b.PlansSeries(l) || b.Cooperative && Series.Repeated(b,l) ?
             allocated : Math.Min(allocated,Math.Max(kits,cycles)));
     }
 }

@@ -37,11 +37,11 @@ internal static class LivingStrategy
                     [new(ActionKind.SetSupplyPolicy,Enterprise:l.Plant.Id,Mandate:current with
                     {
                         Target=goal, Stock=Series.Repeated(b,l)?StockMode.Series:StockMode.Standard,
-                        BudgetMinor=rules.DelegatePurchases ?
+                        BudgetMinor=b.Stable ? current.BudgetMinor : rules.DelegatePurchases ?
                             Math.Clamp((b.Cash-Investment.WorkingCapital(b))/2,0,rules.PurchasingMinor) : 0,
-                        Capital=rules.DelegatePurchases && !b.O.Equipment.Any(m=>m.Deployed==true &&
+                        Capital=b.Stable ? current.Capital : rules.DelegatePurchases && !b.O.Equipment.Any(m=>m.Deployed==true &&
                             l.Recipe.Uses(m.ResourceItem??"")),
-                        CeilingMinor=Ceiling(b,l,rules)
+                        CeilingMinor=b.Stable ? current.CeilingMinor : Ceiling(b,l,rules)
                     })]);
             }
             if (!b.Balanced && b.Cooperative && l.Plant.Delegation?.Policy is
