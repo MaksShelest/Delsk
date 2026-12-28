@@ -17,8 +17,17 @@ def tables(source):
     yield dict(test='flour',case='shortfall',target=20,local=r['local'],used=r['used'],
                imported=r['imported'],paid=r['paid']/100)
     for name,r in get('backhaul').items():
-        yield dict(test='milk',case=name,units=r['units'],volume=r['volume'],duration=r['ticks'],
+        yield dict(test='bread-steel',case=name,units=r['units'],volume=r['volume'],duration=r['ticks'],
                    trips=r['trips'],wages=r['wage']/100,distance=r['distance'])
+    route=get('tours')
+    for key,n in (('single',6),('combined',3)):
+        r=route[key]
+        units=sum(e['quantity'] for e in route['operations'] if e['type']=='RouteUnloaded')
+        yield dict(test='wood',case=key,units=units,volume=6*units,duration=r['ticks'],
+                   trips=n,wages=r['driverMinor']/100,distance=r['distance'])
+    refill=get('refill')
+    yield dict(test='lubricant',case='target',target=10,volume=refill['deliveredVolume'],
+               trips=refill['cycles'],wages=refill['totalPay']/100)
     for name in ('machinery','electronics'):
         r=get(name)
         for stage in r['stages']:

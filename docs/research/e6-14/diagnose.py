@@ -12,7 +12,7 @@ from research_diary import describe
 DATA=HERE/'data'
 SALES=('ResidentPurchase','DurablePurchase','InstitutionPurchase','MunicipalFood',
        'CapitalSaleSettled','ProvincialOutputPurchased','KitSale')
-MATCH=re.compile(b'"type":"(Kit[^"]*|Wholesale[^"]*|ProductionCompleted|CommandRejected|DeliveryContractCreated|'+
+MATCH=re.compile(b'"type":"(RouteLoaded|RouteCompleted|RouteConfigured|RouteCancelled|RouteSold|RouteUnloaded|LogisticsTripCompleted|Kit[^"]*|Wholesale[^"]*|ProductionCompleted|CommandRejected|DeliveryContractCreated|'+
                  b'|'.join(t.encode()for t in SALES)+b')"')
 
 
@@ -59,6 +59,12 @@ def inspect(path,out):
             elif k in ('TechnologyReview','EntryReview'):
                 reviews[k,y['item'],reason].append((t,a,v))
             else:summary[k]+=1
+    # Отдельно проверяем погрузки. Два пункта добычи могут дать одну и ту же выгрузку.
+    state=read(run/'final-state.json')
+    mines={e['storageId']['value'] for e in state['equipment']}
+    at=defaultdict(list)
+    routes=Counter()
+    service={'lubricant','spare'}
     offered={}
     deals=defaultdict(Counter)
     made=defaultdict(Counter)
@@ -69,6 +75,35 @@ def inspect(path,out):
         t,k,idx=e['tick'],e['type'],e['entityId']
         a=(e.get('actorId') or {}).get('value')
         item,q,m=e.get('itemId'),e['quantity'],e['amountMinor']
+        if k in ('RouteConfigured','RouteCancelled'):
+            at.pop(idx,None)
+        elif k in ('RouteLoaded','RouteUnloaded','RouteSold') and q>0:
+            at[idx].append((k,item,e['reasonCode'],q))
+        elif k=='LogisticsTripCompleted':
+            if item in service:
+                routes[item+'Direct']+=1
+                routes[item+'Qty']+=q
+        elif k=='RouteCompleted':
+            ops=at.pop(idx,[])
+            routes['finished']+=1
+            drops={(i,loc,key)for key,i,loc,n in ops if key!='RouteLoaded'}
+            picks=defaultdict(set)
+            returning=False
+            unloaded=False
+            for key,i,loc,n in ops:
+                if key=='RouteLoaded':
+                    returning|=unloaded
+                    if loc.isdecimal() and int(loc) in mines:picks[i].add(loc)
+                else:
+                    unloaded=True
+                    if i in service:routes[i+'Routed']+=n
+            paired=len(drops)>1
+            distinct=any(len(v)>1 for v in picks.values())
+            routes['extraDrops']+=max(0,len(drops)-1)
+            routes['multiDrop']+=paired
+            routes['backhaul']+=returning and paired
+            routes['sameResource']+=distinct and bool(drops)
+            routes['withService']+=paired and any(i in service for i,_,_ in drops)
         if (k.startswith('Kit') and (t<d['tick'] or k!='KitPublished')) or k=='DeliveryContractCreated':
             summary[k]+=1
             if k=='KitSale': summary['kitPaidMinor']+=m
@@ -136,6 +171,35 @@ def inspect(path,out):
                 personal=t['attendance'],toSale=t['ready'],net=t['profit']/100,payback=t['payback'] if t['profit']>0 else '')
         out['evaluations'].append(dict(world=world,action=action,item=item,reason=reason,count=len(records),
             actors=len({a for _,a,_ in records}),**detail))
+    objects=d['movement']['objects']
+    closed=[r for r in d['routeCycles']if r['status']=='completed']
+    assert len(closed)==routes['finished']
+    for k in ('lubricant','spare'):
+        for suffix in ('Direct','Qty','Routed'):routes.setdefault(k+suffix,0)
+    # В openCycles могут оставаться отменённые планы. Действующую работу берём из Core.
+    live=[r for r in d['routes'] if r['started']>0 and r['state']!='Completed']
+    out['routes'].append(dict(world=world,**dict(sorted(routes.items())),
+        empty=sum(not(r['loaded'] or r['delivered'] or r['sold'])for r in closed),
+        open=len(live),oldestOpen=max((d['tick']-c['started'] for c in live),default=0),
+        paused=sum(r['paused'] for r in live),states=Counter(r['state'] for r in live),
+        maxWait=max(m['maxWait'] for m in objects),warnings=sum(m['warning']for m in objects),
+        withBlocker=sum(bool(m['blockerId'])for m in objects)))
+    stock={i['id']['value']:i['occupiedVolume']for i in state['inventories']}
+    for v in read(run/'fleet.json')['vehicles']:
+        vid=v['id']
+        status=d['vehicles'].get(str(vid))
+        if not status:continue
+        idle=status['idle']
+        history_v=[x for x in d['transport'] if x['vehicle']==vid]
+        if not history_v:continue
+        def total(field):return sum(i[field]for i in history_v)
+        out['fleet'].append(dict(world=world,vehicle=vid,owner=v['owner']['value'],model=v['modelId'],
+            cycles=total('cycles'),volume=total('delivered'),payroll=total('payroll')/100,
+            distance=total('distance'),empty=total('empty'),loaded=total('work'),
+            possible=total('potential')-total('emptyCapacityDistance'),
+            waiting=total('awaitingStock'),maxIdle=idle['longest'],idle=idle['current'],
+            cargo=stock[v['cargoInventory']['value']],reason=Counter(idle['byReason']).most_common(1)[0][0]
+                if idle['byReason'] else ''))
     tables=path.parent/'tables'/world
     if not tables.exists():return
     for deal in load(tables,'b2b-by-pair'):

@@ -393,41 +393,45 @@ public sealed class SupplyTransportTests
         Write(balanced?"p5-backhaul":"backhaul",new {separate,combined});
     }
 
-    [Fact]
-    public void MaintenanceRefillStopsAtTargetAndDispatchCanEndWithCargo()
+    [Theory]
+    [InlineData(false,"plank")]
+    [InlineData(true,"lubricant")]
+    public void MaintenanceRefillStopsAtTargetAndDispatchCanEndWithCargo(bool balanced,string item)
     {
-        var s=new GameSession(new(Start()));
+        var p=balanced ? BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile())) : null;
+        var s=new GameSession(new(Start(economy:p)));
+        if (balanced) Do(s,new(ActionKind.ParkHandcart));
         var shop=Shop(s,2);
-        Import(s,shop.InputId,"plank",16,2);
-        Do(s,Sale(shop,"plank",1200),2);
+        Import(s,shop.InputId,item,16,2);
+        Do(s,Sale(shop,item,1200),2);
         var truck=Truck(s);
         long bay=s.Engine.Conditions(new(1)).Single(x=>x.Kind=="plant").Inventory;
-        var plan=new Itinerary("ТО",[new([new(0,"plank",true,4,Purchase:new(Shop:shop.Id.Value,Ceiling:1200,Target:new(10,3)))]),
-            new([new(bay,"plank",false)])]);
+        var plan=new Itinerary("ТО",[new([new(0,item,true,4,Purchase:new(Shop:shop.Id.Value,Ceiling:1200,Target:new(10,3)))]),
+            new([new(bay,item,false)])]);
         Do(s,new(ActionKind.SetItinerary,VehicleId:truck.Id,Route:plan));
         Until(s,()=>s.Engine.ActiveRoute(truck.Id)?.State=="TargetReached",1600);
-        Assert.Equal(10,Count(s,new(bay),"plank"));
+        Assert.Equal(10,Count(s,new(bay),item));
         var run=s.Engine.ActiveRoute(truck.Id)!;
         Assert.Equal(3,run.Cycles);
         s.AdvanceTo(s.Engine.Tick+50);
         Assert.Equal(run.TotalPay,s.Engine.ActiveRoute(truck.Id)!.TotalPay);
         Do(s,new(ActionKind.FinishItinerary,VehicleId:truck.Id));
         Move(s,Inventory(s,new(bay)).Position);
-        Do(s,PlayerDesk.Transfer(bay,Carrier(s).Value,"plank",8));Idle(s);Move(s,new(99,6));
+        Do(s,PlayerDesk.Transfer(bay,Carrier(s).Value,item,8));Idle(s);Move(s,new(99,6));
         Do(s,new(ActionKind.SetItinerary,VehicleId:truck.Id,Route:plan));
-        Until(s,()=>Count(s,truck.CargoInventory,"plank")==4);
+        Until(s,()=>Count(s,truck.CargoInventory,item)==4);
         Do(s,new(ActionKind.BoardVehicle,VehicleId:truck.Id),ok:false);
         Do(s,new(ActionKind.FinishItinerary,VehicleId:truck.Id));
         var restored=Resume(s);
         Until(s,()=>s.Engine.ActiveRoute(truck.Id)==null);
         restored.AdvanceTo(s.Engine.Tick);
         Assert.Equal(s.Engine.ComputeStateHash(),restored.Engine.ComputeStateHash());
-        Assert.Equal(6,Count(s,new(bay),"plank"));
+        Assert.Equal(6,Count(s,new(bay),item));
         Assert.Empty(Inventory(s,truck.CargoInventory).Stock);
         FleetE1Tests.Board(s,truck);
         Do(s,new(ActionKind.LeaveVehicle));
         Replay(s);
-        Write("refill",new {run.Cycles,run.TotalPay,run.DeliveredVolume,stock=Count(s,new(bay),"plank"),
+        Write(balanced?"p5-refill":"refill",new {run.Cycles,run.TotalPay,run.DeliveredVolume,stock=Count(s,new(bay),item),
             events=s.Engine.EventsSince(0).Where(e=>e.Type is "RouteFinishing" or "ShopPurchase" or "HaulClosed")});
     }
 
