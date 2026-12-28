@@ -13,6 +13,9 @@ def tables(source):
         yield dict(test='flour',case=name,tick=r['tick'],target=r['goal'],purchaseCount=len(r['purchases']),
                    units=sum(r['purchases']),first=r['first'],starved=r['starved'],paid=r['paid']/100,
                    wages=r['wages']/100)
+    r=get('shortfall')
+    yield dict(test='flour',case='shortfall',target=20,local=r['local'],used=r['used'],
+               imported=r['imported'],paid=r['paid']/100)
     for name,r in get('backhaul').items():
         yield dict(test='milk',case=name,units=r['units'],volume=r['volume'],duration=r['ticks'],
                    trips=r['trips'],wages=r['wage']/100,distance=r['distance'])

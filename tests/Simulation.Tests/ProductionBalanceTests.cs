@@ -97,4 +97,39 @@ public sealed partial class CityDevelopmentTests
         Assert.Equal(50,Count(s,Line(s).InputId,"flour"));
         Assert.Single(s.Engine.Ledger(),x=>x.Reason=="WholesalePayment");
     }
+
+    [Fact]
+    public void ProductionBalanceWaitsForMinimumThenImportsOnlyShortfall()
+    {
+        var profile=BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
+        var s=new GameSession(new(Start("food",3,economy:profile)));
+        var producer=Line(s,2);
+        var consumer=Line(s);
+        Do(s,new(ActionKind.ParkHandcart));
+        SupplyTransportTests.Truck(s,"sputnik20");
+        Import(s,producer.OutputId,"flour",12,2);
+        Move(s,Inventory(s,producer.OutputId).Position,2);
+        var sale=Offer(s,minimum:15,limit:15);
+        var policy=new EnterpriseMandate(100000,5000,900,StockMode.Series,Capital:false,
+            Maintenance:false,RefillShop:false){Planned=true,Target=new("bake_bread",20,20,s.Engine.Tick+1500)};
+        Do(s,new(ActionKind.SetSupplyPolicy,Enterprise:consumer.Id,Mandate:policy));
+        Do(s,new(ActionKind.SetProductionEnabled,Enterprise:consumer.Id,Enabled:true));
+        s.AdvanceTo(s.Engine.Tick+60);
+        Assert.Equal(0,Line(s).Delegation!.SpentMinor);
+        Assert.Equal(12,Count(s,producer.OutputId,"flour"));
+        Import(s,producer.OutputId,"flour",3,2);
+        Until(s,()=>Line(s).Delegation!.SpentMinor>0);
+        Assert.Equal(15*sale.Price,Line(s).Delegation!.SpentMinor);
+        Assert.Equal(0,Count(s,producer.OutputId,"flour"));
+        Do(s,new(ActionKind.SetSupplyPolicy,Enterprise:consumer.Id,Mandate:policy with {Capital=true}));
+        Until(s,()=>Line(s).Delegation!.SpentMinor>15*sale.Price);
+        var events=s.Engine.EventsSince(0).Where(x=>x.ActorId?.Value==1).ToArray();
+        var purchase=events.Single(x=>x.Type=="ImportPurchased" && x.ItemId=="flour");
+        long used=events.Count(x=>x.Sequence<purchase.Sequence && x.Type=="ProductionBatchStarted");
+        Assert.Equal(20-15+used,purchase.Quantity);
+        Assert.Equal(15*sale.Price+purchase.AmountMinor,Line(s).Delegation!.SpentMinor);
+        Assert.Single(s.Engine.Ledger(),x=>x.Reason=="WholesalePayment");
+        Assert.Equal(s.Engine.ComputeStateHash(),Resume(s).Engine.ComputeStateHash());
+        Write("p5-shortfall",new {local=15,used,imported=purchase.Quantity,paid=Line(s).Delegation!.SpentMinor});
+    }
 }

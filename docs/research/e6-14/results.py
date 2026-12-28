@@ -91,7 +91,7 @@ def freight(f):
         truckPay=f['payroll']/100,truckMean118=round(f['truckdelivered118']/f['cycles'],3),
         emptyPct=pct(f['empty'],f['distance']),loadedPct=pct(f['work'],f['potential']-f['emptyCapacityDistance']),
         loaded118Pct=pct(f['truckwork118'],f['potential']-f['emptyCapacityDistance']),
-        loadedDeparturePct=pct(f['departureVolume'],f['departureCapacity']),
+        departurePct=pct(f['departureVolume'],f['departureCapacity']),
         urgent=f.get('urgentTrips',0))
 
 
