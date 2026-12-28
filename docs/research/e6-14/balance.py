@@ -105,14 +105,29 @@ def trips(order,size,cap=cart,handling=10,road=40):
         if last: duration+=road+2*ceil(last*size[k]/handling)
     return count,duration
 
+def running(cap,n):
+    # Как в Freight.Quote, по 20 клеток в каждом направлении.
+    # Чувствительность к дороге с одним вкладом на клетку по всей длине.
+    if cap==cart or not n: return 0,0
+    rules=e['industry']
+    pair=items['lubricant']['basePriceMinor']+items['spare']['basePriceMinor']
+    wear=ceil(20*rules['vehicleUse']*pair/(100*rules['truckDistance']))
+    fees=ceil(20*e['billing']['lightIncrementMinor']*(.8 if cap==36 else 1))
+    return n*2*wear,n*2*fees
+
 def vehicles():
     for k,q in [('milk',8),('wood',6),('wood',16),('stone',25),('plank',60),('conveyor',3)]:
         for v,size in [('P4',vol),('heavy',test),('P5',proposed)]:
             for cap,buy in [(cart,5),(36,190),(100,350),(180,1100)]:
                 n,t=trips({k:q},size,cap,10 if cap==cart else 25,54 if cap==180 else 40)
-                saved=(trips({k:q},size)[1]-t)*rate/100
+                possible=n<float('inf')
+                wear,fees=running(cap,n)
+                paid=t*rate+wear+fees
+                saved=(trips({k:q},size)[1]*rate-paid)/100 if possible else 0
                 yield dict(variant=v,item=k,units=q,volume=q*size[k],cap=cap,buy=buy,crew=1,
-                           trips=n,ticks=t,cost=t*rate/100,unit=t*rate/100/q,ordersToRecover=(buy-5)/saved if 0<saved<float('inf') else '')
+                           trips=n if possible else '',ticks=t if possible else '',pay=t*rate/100 if possible else '',
+                           wear=wear/100,road=fees/100,cost=paid/100 if possible else '',unit=paid/100/q if possible else '',
+                           ordersToRecover=ceil((buy-5)/saved) if 0<saved<float('inf') else '')
 
 market=defaultdict(Counter)
 for fn in ['products','b2b-by-pair']:
@@ -135,6 +150,41 @@ def plans():
         yield l,dict(make_spare=1,assemble_drive=3)
     for l in [4,5]:yield l,dict(make_chip=2,make_board=3,make_electronics=6)
 
+population=Counter(x['sector'] for x in csv.DictReader((Path(sys.argv[2])/'facilities.csv').open()))
+training={'machinery':[('assemble_motor',3),('assemble_conveyor',2)],
+          'electronics':[('make_chip',5),('make_board',3),('make_controller',5)]}
+
+def capital_cost(ls,sector,variant,size):
+    fixed=6*e['industrialParcels']['researchCellMinor']+porter['purchasePriceMinor']
+    attendance=practice=work=0
+    stock=Counter()
+    for b in ls:
+        level=b['level']
+        price=b['priceMinor']
+        if variant!='P4' and level==1:
+            price={'machinery':30000,'electronics':70000}.get(sector,price)
+        order=inputs(b['materials'])
+        duration=trips(order,size)[1]
+        attendance+=duration
+        work+=b['constructionTicks']
+        fixed+=price+cost(order)+rate*duration
+        if variant=='P4' or level>=len(ls) or level>len(training.get(sector,[])): continue
+        key,n=training[sector][level-1]
+        recipe=base[key]
+        raw=Counter()
+        for item,qty in ingredients(key,variant).items():
+            owned=min(stock[item],qty*n)
+            stock[item]-=owned
+            if owned: attendance+=2*ceil(owned*size[item]/10)
+            if owned<n*qty: raw[item]=n*qty-owned
+        stock[recipe['outputItem']]+=recipe['outputQuantity']*n
+        dt=ticks(key,variant,level)*n
+        duration=trips(raw,size)[1]
+        attendance+=duration
+        work+=dt
+        practice+=cost(raw)+rate*duration+wages(dt,parameters(key,variant)[1])+n*recipe['energyPerBatchMinor']
+    return fixed,practice,attendance,work
+
 def models():
     for variant,size in [('P4',vol),('heavy',test),('P5',proposed)]:
         previous={}
@@ -143,10 +193,7 @@ def models():
                 plan=dict(make_chip=2,make_board=3,make_controller=6,make_electronics=6)
             sector=products[next(iter(plan))][0]
             ls=plants[sector][:level]
-            setup=6*e['industrialParcels']['researchCellMinor']+porter['purchasePriceMinor']
-            for b in ls:
-                req=inputs(b['materials'])
-                setup+=b['priceMinor']+cost(req)+rate*trips(req,size)[1]
+            setup,practice,attendance,work=capital_cost(ls,sector,variant,size)
             wear={k:level-i for i,k in enumerate(['plank','steel','lubricant','spare'][:level])}
             raw=Counter()
             made=Counter()
@@ -173,6 +220,8 @@ def models():
             z=market[product]
             actual=z['money']/max(1,z['sold'])
             channels=[('K42',actual,z['sold']/70)]
+            if population[sector]>1:
+                channels.append(('K42site',actual,z['sold']/70/population[sector]))
             if sector in ['electronics','machinery']:
                 changed=variant!='P4'
                 if product in ['prochip','drive']:
@@ -197,20 +246,27 @@ def models():
                     ins,ti=freight(raw,runs)
                     outs,to=freight({product:1},sold,100 if size[product]>cart else cart)
                     serv,ts=trips(wear,size)
-                    transport=rate*(ti+to+ts*service)
+                    truck=size[product]>cart
+                    dep,fees=running(100 if truck else cart,outs)
+                    transport=rate*(ti+to+ts*service)+dep+fees
                     expenses=(cost(raw)+pay+power)*runs+parts+transport
                     tax=price*sold*city['enterpriseTax']/100
                     net=(price*sold-tax-expenses)*.0006
-                    capital=setup+(35000 if size[product]>cart else 0)
+                    carriers=ceil((ti+ts*service+(0 if truck else to))/1000)
+                    capital=setup+practice+(35000 if truck else 0)+porter['purchasePriceMinor']*max(0,carriers-1)
                     prior=previous.get((product,ch,load))
                     previous[product,ch,load]=(capital,net)
                     yield dict(variant=variant,sector=sector,level=level,item=product,channel=ch,load=load,lot=units,
                                ticks=time,raw=desc(raw),inVol=volume(raw,size),outVol=size[product]*units,crew=staff,
                                materials=cost(raw)/100,wages=pay/100,energy=power/100,maintenance=parts/100,
-                               freight=transport/100,porterCount=ceil((ti+ts*service+to)/1000),inTrips=ins,outTrips=outs,
+                               freight=transport/100,porterCount=carriers,inTrips=ins,outTrips=outs,
+                               inStore=ls[-1]['inputCapacity'],outStore=ls[-1]['outputCapacity'],
+                               feasible=carriers<=supply['living']['maxPorters'] and (not truck or to<=1000),
                                inTicks=ti,outTicks=to,serviceTicks=ts*service,transfer=transfer*runs,
                                potential=potential,cap=quota,sold=sold,price=price/100,tax=tax/100,capital=capital/100,
-                               netMin=net,paybackMin=capital/100/net if net>0 else '',
+                               practice=practice/100,preparation=work+attendance,operatingReserve=expenses/100,
+                               actualLoad=time*runs/10,netMin=net,paybackMin=capital/100/net if net>0 else '',
+                               elapsedMin=(work+attendance)/60+capital/100/net if net>0 else '',
                                upgradeMin=(capital-prior[0])/100/(net-prior[1]) if prior and net>prior[1] else '')
 table('volumes',(dict(item=k,old=v,heavy=test[k],new=proposed[k],**{'cap'+str(c):c//proposed[k] for c in [16,20,36,50,100,180,240,1000]})for k,v in vol.items()))
 table('vehicles',vehicles())
@@ -219,6 +275,9 @@ table('economics',models())
 if len(sys.argv)>3:
     a=json.loads(Path(sys.argv[3]).read_bytes())
     assert {i['id']:i['unitVolume'] for i in a['items']}==proposed
+    for b in a['buildingTypes']:
+        if b['id'] in training:
+            assert b['levels'][0]['priceMinor']=={'machinery':30000,'electronics':70000}[b['id']]
     for r in a['recipes']:
         k=r['id']
         assert parameters(k,'P5')==(r['fullStaffTicks'],r['requiredStaff']),k
