@@ -22,6 +22,9 @@ internal static class Series
         return Math.Max(0,Math.Min(limit,expected+safety));
     }
 
+    internal static bool Repeated(Business b,Line l) => b.Cooperative && l.Paid>0 &&
+        b.Memory.Sales.Count(x=>x.Item==l.Product && x.Units>0 && b.Tick/250-x.Period<6)>=2;
+
     internal static long Plan(Business b,Line l,long committed,long demand,long funds)
     {
         var r=l.Recipe;

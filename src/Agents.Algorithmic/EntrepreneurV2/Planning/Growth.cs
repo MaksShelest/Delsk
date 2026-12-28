@@ -211,7 +211,7 @@ internal sealed class GrowthMemory
             void Reject(string reason)
             {
                 plan.Note(reason);
-                if(review) b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"EntryReview","declined",reason,0,
+                if(review || add && b.Cooperative) b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"EntryReview","declined",reason,0,
                     r.OutputItem,new {Sector=type.Id,Recipe=r.Id,Capital=capital,Working=working,Funds=funds,
                         Batch=target.Capital,Demand=target.Demand,Batches=target.Batches,Margin=target.UnitMargin,
                         PeriodNet=target.PeriodNet,Ready=ready,Owner=owner,OwnerMinor=b.TimeCost(owner),

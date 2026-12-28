@@ -4,6 +4,7 @@ using Simulation.Hosting;
 using Xunit;
 using static Simulation.Tests.SupplyTests;
 using static Simulation.Tests.FreeTradeTests;
+using static Simulation.Tests.StorageC1Tests;
 
 namespace Simulation.Tests;
 
@@ -60,6 +61,54 @@ public sealed partial class CityDevelopmentTests
         Assert.Equal(-10,PortfolioMemory.InternalReturn(30,120,10,10,8));
         Assert.Equal(20,PortfolioMemory.InternalReturn(30,120,10,10,11));
         Assert.Equal(10,PortfolioMemory.InternalReturn(30,120,10,5,8));
+    }
+
+    [Fact]
+    public void PublicWholesaleCanBeTakenInPartsWithoutPromisingFutureSteel()
+    {
+        var profile=GrowingCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
+        var s=new GameSession(new(Start("metallurgy",4,economy:profile)));
+        var producer=Line(s);
+        var customer=Line(s,2);
+        Import(s,producer.OutputId,"steel",170);
+        Import(s,producer.InputId,"steel",30);
+        Move(s,Inventory(s,producer.OutputId).Position);
+        Do(s,new(ActionKind.OfferWholesale,Building:new(producer.Id.Value),ItemId:"steel",
+            UnitPriceMinor:1200,Quantity:200,Wholesale:new(0,1,5000)));
+        WholesaleView Lot()=>s.Engine.RetailOf(new(2))!.Wholesale.Single(w=>w.Order.Item=="steel");
+        var lot=Lot();
+        Assert.Equal(170,lot.Available);
+        long capacity=Inventory(s,Carrier(s,2)).Capacity/s.Engine.Configuration().Items.Single(x=>x.Id=="steel").UnitVolume;
+        Assert.InRange(capacity,1,169);
+        void Collect(long n)
+        {
+            Move(s,lot.Order.Position,2);
+            Do(s,new(ActionKind.CollectWholesale,ContractId:lot.Order.Id,Quantity:n),2);
+            Put(s,customer.InputId,"steel",n,2);
+        }
+        while(Lot().Available>0) Collect(Math.Min(Lot().Available,capacity));
+        Assert.Equal(30,Lot().Order.Remaining);
+        Assert.Equal(170,Count(s,customer.InputId,"steel"));
+        s.AdvanceTo(s.Engine.Tick+50);
+        Assert.Equal(0,Lot().Available);
+        long rest=30;
+        while(rest>0)
+        {
+            long q=Math.Min(rest,capacity);
+            Do(s,new(ActionKind.Transfer,Source:producer.InputId,Destination:Carrier(s),ItemId:"steel",Quantity:q));
+            Idle(s);
+            Put(s,producer.OutputId,"steel",q);
+            rest-=q;
+        }
+        while(rest<30)
+        {
+            long q=Math.Min(30-rest,capacity);
+            Collect(q);
+            rest+=q;
+        }
+        Assert.Equal(200,Count(s,customer.InputId,"steel"));
+        Assert.Equal(240000,s.Engine.Ledger().Where(x=>x.Reason=="WholesalePayment").Sum(x=>x.AmountMinor));
+        Assert.Equal(s.Engine.ComputeStateHash(),Resume(s).Engine.ComputeStateHash());
     }
 
     [Fact]

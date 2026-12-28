@@ -31,6 +31,10 @@ internal sealed class Business
     internal OwnerValue Opportunity => opportunity??=OwnerValue.Measure(this);
     internal long TimeCost(long ticks) => Portfolio?.EfficiencyStage==null ?
         LocalTrade.TimeCost(ticks) : Opportunity.Cost(ticks);
+    // Объявленная цена должна выдержать получение в следующем окне.
+    // Держим единый ориентир V14 для оферт, отделяя её от оценки
+    // личных задач. При выборе водителя оцениваем конкретное текущее действие.
+    internal long TradeTime(long ticks) => Portfolio?.Cooperative==true ? LocalTrade.TimeCost(ticks) : TimeCost(ticks);
     internal bool Coordinated => Stage==6;
     private readonly Dictionary<(Cell, Cell), long>? trips;
     internal Dictionary<(Cell, Cell, long, string, Cell?, bool), FreightLeg?>? Legs { get; }

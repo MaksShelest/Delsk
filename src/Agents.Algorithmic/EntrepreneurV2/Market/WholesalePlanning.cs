@@ -55,7 +55,7 @@ internal static class WholesalePlanning
         {
             long ticks=Time(q)+risk;
             return q*w.Price+Holding(q)+(b.Cooperative ?
-                Math.Max(b.TimeCost(Time(q)),idle*Math.Max(0,ticks-deadline)) :
+                Math.Max(b.TradeTime(Time(q)),idle*Math.Max(0,ticks-deadline)) :
                 LocalTrade.TimeCost(ticks)+idle*Math.Max(0,ticks-deadline));
         }
         long max=Math.Min(capacity,budget/w.Price);
@@ -107,7 +107,7 @@ internal static class WholesalePlanning
         long target=count+held;
         long lot=l.Recipe.Ingredients.FirstOrDefault(x=>x.ItemId==item)?.Quantity??0;
         var history=b.Memory.Supplies.Find(x=>x.Plant==l.Id && x.Item==item);
-        long fee=history is {Trips:>0}?Ceil(b.Cooperative ? b.TimeCost(history.MeanTicks) : LocalTrade.TimeCost(history.MeanTicks),count):0;
+        long fee=history is {Trips:>0}?Ceil(b.Cooperative ? b.TradeTime(history.MeanTicks) : LocalTrade.TimeCost(history.MeanTicks),count):0;
         long maximum=Math.Min(ceiling,alternative-fee);
         if (maximum<=0) return;
         bool repeat=lot>0 && target>lot && l.Paid>0 && history is {Trips:>=2} && maximum>=b.Base(item)

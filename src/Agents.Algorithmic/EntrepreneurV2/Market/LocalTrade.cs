@@ -68,15 +68,14 @@ internal static class LocalTrade
             long free=Free(l.Output,l.Product);
             long batch=l.Recipe.OutputQuantity;
             if (b.Plan!=null) free=Surplus(b,l.Output,l.Product,free);
-            if(free<1 || (!b.Cooperative && (need.Funded<Math.Min(2,batch) ||
-                need.Quantity<2 && l.Workshop.CompletedBatches<2)))continue;
+            if(free<1 || need.Funded<Math.Min(2,batch) || need.Quantity<2 && l.Workshop.CompletedBatches<2)continue;
             long price=Math.Min(need.Ceiling,b.Base(need.Item));
             long best=b.Orders(need.Item).FirstOrDefault()?.UnitPriceMinor??0;
             long shelf=m.Offers.FirstOrDefault(x=>x.Seller==b.Actor && x.Shelf.Item==need.Item && x.Shelf.Open)?.Shelf.Price??0;
             long minimum=Economics.Ask(b,Cost(b,l),1);
             // Прямой отпуск исключает собственный подвоз. Проверяем альтернативу сбыта.
             long q=Math.Min(free,need.Funded);
-            long avoided=b.TimeCost(b.Travel(l.Output.Position,b.O.ProductionContent!.Terminal)+Flow.Handling(b,q*b.Volume(l.Product)));
+            long avoided=b.TradeTime(b.Travel(l.Output.Position,b.O.ProductionContent!.Terminal)+Flow.Handling(b,q*b.Volume(l.Product)));
             if(b.Cooperative && best>0)
             {
                 var alternative=b.Orders(need.Item).First();
@@ -95,7 +94,7 @@ internal static class LocalTrade
                     ?l.Recipe.Ingredients.Min(x=>Free(l.Input,x.ItemId)/x.Quantity):0;
                 long future=(cycles+(l.InProcess?1:0))*batch;
                 supply=Math.Min(supply,free+future);
-                if (!b.Cooperative && (need.Funded<2 && future==0 || supply<2)) continue;
+                if (need.Funded<2 && future==0 || supply<2) continue;
                 long floor=Math.Max(minimum+1,best-avoided/q);
                 if (floor>price) continue;
                 price=Math.Max(floor,price-Math.Min(price-floor,avoided/q));
@@ -132,8 +131,8 @@ internal static class LocalTrade
         if(limit<=0 || budget<limit)return false;
         long trip(Cell site)=>b.Travel(o.Participant.Position,site)+b.Travel(site,dest.Position);
         long idle=input && urgent?Math.Max(0,l.Margin-l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId)))/Flow.Cycle(l):0;
-        long cost(long ticks)=>b.Cooperative ? Math.Max(b.TimeCost(ticks),idle*Math.Max(0,ticks-deadline)) :
-            b.TimeCost(ticks)+idle*Math.Max(0,ticks-deadline);
+        long cost(long ticks)=>b.Cooperative ? Math.Max(b.TradeTime(ticks),idle*Math.Max(0,ticks-deadline)) :
+            b.TradeTime(ticks)+idle*Math.Max(0,ticks-deadline);
         long unit=b.Volume(item);
         long alternative=long.MaxValue;
         var site=o.Resources.Where(r=>r.ItemId==item && r.Stock-r.Reserved>=load && Manual(o,r)).MinBy(r=>trip(r.Position));
@@ -164,14 +163,14 @@ internal static class LocalTrade
             if(compare)
             {
                 if(!contract && b.Memory.Market is {} m0 && m0.FailedShop==id && m0.FailedUntil>b.Tick)
-                    landed+=Flow.Ceil(b.TimeCost(duration),q);
+                    landed+=Flow.Ceil(b.TradeTime(duration),q);
                 b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"PickupCost","compared",
-                    landed>best?"HigherCost":benefit(q)<=q*price+b.TimeCost(duration)?"DeliveredCost":"ViableQuote",
+                    landed>best?"HigherCost":benefit(q)<=q*price+b.TradeTime(duration)?"DeliveredCost":"ViableQuote",
                     l.Id,item,new {Supplier=id,Wholesale=contract,Units=q,PriceMinor=price,Ticks=duration,
                         LandedMinor=landed,OutsideMinor=outside==long.MaxValue?(long?)null:outside,
                         Deadline=deadline,BudgetMinor=budget},true));
             }
-            if(landed>best || landed==best && source!=null || benefit(q)<=q*price+b.TimeCost(duration))return;
+            if(landed>best || landed==best && source!=null || benefit(q)<=q*price+b.TradeTime(duration))return;
             source=(id,price,q,duration,at,contract);
             best=landed;
         }
@@ -191,7 +190,7 @@ internal static class LocalTrade
             {
                 long time=trip(w.Position)+2*Flow.Handling(b,w.Minimum*unit)+1;
                 if(time<1000000 && b.Tick+time<w.End && w.Price+Flow.Ceil(cost(time),w.Minimum)<=alternative &&
-                    benefit(w.Minimum)>w.Price*w.Minimum+b.TimeCost(time))
+                    benefit(w.Minimum)>w.Price*w.Minimum+b.TradeTime(time))
                     options.Add(l,"AcceptWholesale","ViableQuote",item,missing,have,benefit(w.Minimum),w.Price*w.Minimum,1,0,
                         [new(ActionKind.AcceptWholesale,ContractId:w.Id)],key:"accept:"+w.Id);
             }

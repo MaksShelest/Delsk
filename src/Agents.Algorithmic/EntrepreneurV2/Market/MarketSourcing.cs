@@ -66,8 +66,8 @@ internal static class MarketSourcing
             {
                 // SourceOffer.Delivered включает Ticks. Заменяем этот член на
                 // стоимость личного участия или срыва цикла без второй надбавки.
-                long loss=Math.Max(b.TimeCost(ticks),idle*Math.Max(0,ticks-deadline));
-                return new(shop,q,ask,ticks,fees,b.TimeCost(risk)+loss-ticks);
+                long loss=Math.Max(b.TradeTime(ticks),idle*Math.Max(0,ticks-deadline));
+                return new(shop,q,ask,ticks,fees,b.TradeTime(risk)+loss-ticks);
             }
             long opportunity=ticks*idle;
             if (b.Forecast!=null) opportunity=Math.Max(opportunity,Math.Max(0,OwnerCost.Estimate(b,ticks)-ticks));
@@ -109,8 +109,8 @@ internal static class MarketSourcing
             if(compare!=null)
                 avoided=Math.Max(avoided,LocalTrade.TimeCost(saved));
             if(b.Cooperative)
-                avoided=replacement*best.Units+Math.Max(b.TimeCost(bestOwn),idle*Math.Max(0,bestOwn-deadline))-
-                    Math.Max(b.TimeCost(best.Ticks),idle*Math.Max(0,best.Ticks-deadline));
+                avoided=replacement*best.Units+Math.Max(b.TradeTime(bestOwn),idle*Math.Max(0,bestOwn-deadline))-
+                    Math.Max(b.TradeTime(best.Ticks),idle*Math.Max(0,best.Ticks-deadline));
             if (best.Price*best.Units+best.Fees>=avoided)
             {
                 options.Exclude("Buy","OwnStockCheaper",l);
