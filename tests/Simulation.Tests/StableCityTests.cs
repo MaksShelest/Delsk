@@ -10,7 +10,7 @@ namespace Simulation.Tests;
 
 public sealed partial class CityDevelopmentTests
 {
-    private static EconomyProfile StableProfile() =>
+    internal static EconomyProfile StableProfile() =>
         StableCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
 
     [Fact]

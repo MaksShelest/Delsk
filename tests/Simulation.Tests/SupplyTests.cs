@@ -358,13 +358,14 @@ public sealed class SupplyTransportTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void IndependentAndCombinedTripsHaveSameLoadsAndEndpoints(bool balanced)
+    [InlineData(false,false)]
+    [InlineData(true,false)]
+    [InlineData(false,true)]
+    public void IndependentAndCombinedTripsHaveSameLoadsAndEndpoints(bool balanced,bool stable)
     {
-        var p=balanced ? BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile())) : null;
+        var p=stable ? CityDevelopmentTests.StableProfile() : balanced ? BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile())) : null;
         var s=new GameSession(new(Start(economy:p)));
-        if (balanced) Do(s,new(ActionKind.ParkHandcart));
+        if (balanced || stable) Do(s,new(ActionKind.ParkHandcart));
         var stall=Shop(s);
         var seller=Shop(s,2);
         Produce(s,1,"flour",6,"bake_bread");
@@ -390,17 +391,18 @@ public sealed class SupplyTransportTests
         Assert.Equal(2,separate.Trips);
         Assert.Equal(1,combined.Trips);
         Replay(copy);
-        Write(balanced?"p5-backhaul":"backhaul",new {separate,combined});
+        Write(stable?"stable-backhaul":balanced?"p5-backhaul":"backhaul",new {separate,combined});
     }
 
     [Theory]
-    [InlineData(false,"plank")]
-    [InlineData(true,"lubricant")]
-    public void MaintenanceRefillStopsAtTargetAndDispatchCanEndWithCargo(bool balanced,string item)
+    [InlineData(false,false,"plank")]
+    [InlineData(true,false,"lubricant")]
+    [InlineData(false,true,"lubricant")]
+    public void MaintenanceRefillStopsAtTargetAndDispatchCanEndWithCargo(bool balanced,bool stable,string item)
     {
-        var p=balanced ? BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile())) : null;
+        var p=stable ? CityDevelopmentTests.StableProfile() : balanced ? BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile())) : null;
         var s=new GameSession(new(Start(economy:p)));
-        if (balanced) Do(s,new(ActionKind.ParkHandcart));
+        if (balanced || stable) Do(s,new(ActionKind.ParkHandcart));
         var shop=Shop(s,2);
         Import(s,shop.InputId,item,16,2);
         Do(s,Sale(shop,item,1200),2);
@@ -431,7 +433,7 @@ public sealed class SupplyTransportTests
         FleetE1Tests.Board(s,truck);
         Do(s,new(ActionKind.LeaveVehicle));
         Replay(s);
-        Write(balanced?"p5-refill":"refill",new {run.Cycles,run.TotalPay,run.DeliveredVolume,stock=Count(s,new(bay),item),
+        Write(stable?"stable-refill":balanced?"p5-refill":"refill",new {run.Cycles,run.TotalPay,run.DeliveredVolume,stock=Count(s,new(bay),item),
             events=s.Engine.EventsSince(0).Where(e=>e.Type is "RouteFinishing" or "ShopPurchase" or "HaulClosed")});
     }
 

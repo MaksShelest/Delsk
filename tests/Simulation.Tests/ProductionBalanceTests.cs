@@ -137,6 +137,6 @@ public sealed partial class CityDevelopmentTests
         Assert.Equal(15*sale.Price+purchase.AmountMinor,Line(s).Delegation!.SpentMinor);
         Assert.Single(s.Engine.Ledger(),x=>x.Reason=="WholesalePayment");
         Assert.Equal(s.Engine.ComputeStateHash(),Resume(s).Engine.ComputeStateHash());
-        Write("p5-shortfall",new {local=15,used,imported=purchase.Quantity,paid=Line(s).Delegation!.SpentMinor});
+        Write(stable?"stable-shortfall":"p5-shortfall",new {local=15,used,imported=purchase.Quantity,paid=Line(s).Delegation!.SpentMinor});
     }
 }

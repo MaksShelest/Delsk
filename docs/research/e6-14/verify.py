@@ -6,14 +6,14 @@ import sys
 import zipfile
 
 
-def check(root):
+def check(root,letter="L",generation="V16"):
     for seed,limit in ((42,70000),(100,20000),(101,20000)):
         for t in range(10000,limit,10000):
-            path=root/f'L{seed}-{t}.zip'
+            path=root/f'{letter}{seed}-{t}.zip'
             with zipfile.ZipFile(path) as a:
                 assert a.testzip() is None
                 plan=json.loads(a.read('lab.json'))
-                assert plan['seeds']==[seed] and plan['ticks']==limit and set(plan['generations'].values())=={'V16'}
+                assert plan['seeds']==[seed] and plan['ticks']==limit and set(plan['generations'].values())=={generation}
                 header=json.loads(a.read('recovery.json'))
                 state=json.loads(a.read(f'recovery.json.economy-t{t}.json'))
                 assert state['tick']==t and not any(w['living']['errorMinor'] for w in state['industrial']['windows'])

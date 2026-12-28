@@ -5,9 +5,9 @@ import sys
 import csv
 
 
-def tables(source):
+def tables(source,prefix="p5-",wood=6):
     def get(name):
-        return json.loads((source/('p5-'+name+'.json')).read_bytes())
+        return json.loads((source/(prefix+name+'.json')).read_bytes())
     for name in ('sputnik20-single','sputnik_mini','sputnik20'):
         r=get(name)
         yield dict(test='flour',case=name,tick=r['tick'],target=r['goal'],purchaseCount=len(r['purchases']),
@@ -23,7 +23,7 @@ def tables(source):
     for key,n in (('single',6),('combined',3)):
         r=route[key]
         units=sum(e['quantity'] for e in route['operations'] if e['type']=='RouteUnloaded')
-        yield dict(test='wood',case=key,units=units,volume=6*units,duration=r['ticks'],
+        yield dict(test='wood',case=key,units=units,volume=wood*units,duration=r['ticks'],
                    trips=n,wages=r['driverMinor']/100,distance=r['distance'])
     refill=get('refill')
     yield dict(test='lubricant',case='target',target=10,volume=refill['deliveredVolume'],
