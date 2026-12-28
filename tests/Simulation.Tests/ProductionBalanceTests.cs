@@ -29,9 +29,10 @@ public sealed partial class CityDevelopmentTests
     }
 
     [Theory]
-    [InlineData("sputnik_mini",18)]
-    [InlineData("sputnik20",50)]
-    public void ProductionBalanceBuysMoreThanTwelveBatches(string model,int first)
+    [InlineData("sputnik_mini",50,18)]
+    [InlineData("sputnik20",50,50)]
+    [InlineData("sputnik20",1,1)]
+    public void ProductionBalanceStockReducesRepeatedTrips(string model,int goal,int first)
     {
         var profile=BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
         var d=Start("food",3,economy:profile);
@@ -40,16 +41,60 @@ public sealed partial class CityDevelopmentTests
         Do(s,new(ActionKind.ParkHandcart));
         SupplyTransportTests.Truck(s,model);
         var order=new EnterpriseMandate(100000,5000,900,StockMode.Series,Capital:true,Maintenance:false,
-            RefillShop:false){Planned=true,Target=new("bake_bread",50,10,s.Engine.Tick+500)};
+            RefillShop:false){Planned=true,Target=new("bake_bread",goal,Math.Min(10,goal),s.Engine.Tick+1800)};
         Do(s,new(ActionKind.SetSupplyPolicy,Enterprise:plant.Id,Mandate:order));
         Do(s,new(ActionKind.SetProductionEnabled,Enterprise:plant.Id,Enabled:true));
-        Until(s,()=>Line(s).CompletedBatches>=18,1400);
+        // Начальное ожидание поставки одинаково допустимо для обоих поручений.
+        int starved=0;
+        while (Line(s).CompletedBatches<18 && s.Engine.Tick<1800)
+        {
+            if (Line(s) is {CompletedBatches:>0,ReasonCode:"NoInputs"}) starved++;
+            s.Step();
+        }
+        Assert.Equal(18,Line(s).CompletedBatches);
+        if (goal==1) Assert.True(starved>0);
+        else Assert.Equal(0,starved);
         var actions=s.Engine.EventsSince(0).Where(x=>x.ActorId?.Value==1 && x.ItemId=="flour").ToArray();
         var purchases=actions.Where(x=>x.Type=="ImportPurchased").Select(x=>x.Quantity).ToArray();
         Assert.Equal(first,purchases[0]);
         Assert.Contains(actions,x=>x.Type=="LogisticsTripCompleted" && x.Quantity==first);
         Assert.Equal(s.Engine.ComputeStateHash(),Resume(s).Engine.ComputeStateHash());
-        Write("p5-"+model,new {first,purchases,s.Engine.Tick,paid=Line(s).Delegation!.SpentMinor,
+        Write("p5-"+model+(goal==1?"-single":""),new {goal,first,purchases,starved,s.Engine.Tick,paid=actions.Where(x=>x.Type=="ImportPurchased").Sum(x=>x.AmountMinor),
             wages=s.Engine.EventsSince(0).Where(x=>x.Type=="LogisticsWagesPaid").Sum(x=>x.AmountMinor)});
+    }
+
+    [Fact]
+    public void ProductionBalancePaysForDiscountedLotBeforeCollection()
+    {
+        var profile=BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
+        var s=new GameSession(new(Start("food",3,economy:profile)));
+        var producer=Line(s,2);
+        Import(s,producer.OutputId,"flour",52,2);
+        Move(s,Inventory(s,producer.OutputId).Position,2);
+        long price=WholesalePlanning.BulkPrice(500,475,450,50,1,1250);
+        Do(s,new(ActionKind.OfferWholesale,Building:new(producer.Id.Value),ItemId:"flour",UnitPriceMinor:price,
+            Quantity:50,Wholesale:new(1,10,2000,Keep:2)),2);
+        var order=s.Engine.RetailOf(new(1))!.Wholesale.Single().Order;
+        Do(s,new(ActionKind.AcceptWholesale,ContractId:order.Id));
+        var take=new GameAction(ActionKind.CollectWholesale,ContractId:order.Id,Quantity:50,Enabled:true);
+        Do(s,take with {Quantity=9},ok:false);
+        Assert.DoesNotContain(s.Engine.Ledger(),x=>x.Reason=="WholesalePayment");
+        Do(s,take);
+        Assert.Equal(23750,s.Engine.Ledger().Single(x=>x.Reason=="WholesalePayment").AmountMinor);
+        Assert.Equal(2,Count(s,producer.OutputId,"flour"));
+        var paid=s.Engine.RetailOf(new(1))!.Waiting.Single();
+        Assert.Equal(50,paid.Remaining);
+        Assert.Equal(0,Count(s,Line(s).InputId,"flour"));
+        Assert.Equal(s.Engine.ComputeStateHash(),Resume(s).Engine.ComputeStateHash());
+        while(s.Engine.RetailOf(new(1))!.Waiting.FirstOrDefault() is {} pickup)
+        {
+            Move(s,pickup.Position);
+            long count=Math.Min(pickup.Remaining,Inventory(s,Carrier(s)).Capacity/2);
+            Do(s,new(ActionKind.Transfer,Source:new(pickup.Inventory),Destination:Carrier(s),ItemId:"flour",Quantity:count));
+            Idle(s);
+            Put(s,Line(s).InputId,"flour",count);
+        }
+        Assert.Equal(50,Count(s,Line(s).InputId,"flour"));
+        Assert.Single(s.Engine.Ledger(),x=>x.Reason=="WholesalePayment");
     }
 }
