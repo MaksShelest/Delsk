@@ -45,6 +45,23 @@ def key(r):
     return r['world'],int(r['start']),int(r['end'])
 
 
+def supply(root,w):
+    for start in (0,60000):
+        lots=[d for d in controls.rows(root,w,'b2b-by-pair') if int(d['start'])>=start]
+        products=[p for p in controls.rows(root,w,'products') if int(p['start'])>=start]
+        for good in sorted({r['item'] for r in lots+products}):
+            deals=[d for d in lots if d['item']==good]
+            rows=[p for p in products if p['item']==good]
+            yield dict(world=w,start=start,item=good,output=int(total(rows,'units')),
+                       wholesale=round(total([d for d in deals if d['channel']=='wholesale'],'minor')/100,2),
+                       b2b=round(total(deals,'minor')/100,2),units=int(total(deals,'units')),
+                       pairs=len({(d['buyer'],d['seller']) for d in deals}),
+                       imported=int(total(rows,'business')),cost=round(total(rows,'businessMinor')/100,2),
+                       residents=round(total(rows,'residentMinor')/100,2),
+                       municipal=round(total(rows,'municipalMinor')/100,2),
+                       export=round(total(rows,'exportMinor')/100,2))
+
+
 def standard_time(products,rule):
     # Единая корзина для всех миров. У каждой позиции одно и то же время
     # основного рецепта (ящики из доски, выпечка с молоком), одинаковый уровень.
@@ -150,6 +167,7 @@ def generate(root,kroot,out,prior=False):
             actors.extend(by_owner(source,w,t))
     assert len(actors)==22*len(worlds)
     save(out,'windows',windows)
+    save(out,'supply',(row for w in worlds for row in supply(kroot if w=='K42' else root,w)))
     save(out,'owners',actors)
     save(out,'assets',full)
     save(out,'stability',stability)
