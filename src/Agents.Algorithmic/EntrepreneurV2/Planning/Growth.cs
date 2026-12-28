@@ -42,7 +42,7 @@ internal sealed partial class GrowthMemory
     private static long Import(Business b,string item) =>
         b.O.ProductionContent!.Rules.Imports.FirstOrDefault(x=>x.ItemId==item)?.UnitPriceMinor??b.Base(item);
 
-    private static long SupplyPrice(Business b,string item)
+    internal static long SupplyPrice(Business b,string item)
     {
         long offer=Import(b,item);
         if(b.O.Equipment.Any(m=>m.Deployed==true && m.ResourceItem==item) ||
@@ -215,15 +215,12 @@ internal sealed partial class GrowthMemory
         {
             bool add=l==null;
             bool repair=add && b.Stable && r.OutputItem=="spare";
-            if(repair && plan.Repairs is {} book)
-            {
-                if(b.Tick<book.NextReview) return;
-                book.NextReview=b.Tick+1000;
-            }
-            var target=Estimate(b,l,r,level,own);
+            Stream target;
             if(repair)
             {
-                var rate=plan.Repairs!.Rate(b.Outlook(r.OutputItem).Competitors);
+                if(plan.Repairs is not {} book || b.Tick<book.NextReview) return;
+                book.NextReview=b.Tick+1000;
+                var rate=book.Rate(b.Outlook(r.OutputItem).Competitors);
                 own=rate.Own;
                 long demand=own+rate.External;
                 long count=Math.Min(Ceil(demand,r.OutputQuantity),1000/r.FullStaffTicks);
@@ -233,6 +230,7 @@ internal sealed partial class GrowthMemory
                 target=new(demand,count,quote.Margin,quote.Margin*count,r.FullStaffTicks,quote.Cost,0,
                     count*r.FullStaffTicks,Math.Min(demand,count*r.OutputQuantity)*price);
             }
+            else target=Estimate(b,l,r,level,own);
             bool review=add && b.Portfolio?.InvestmentReview==true;
             void Reject(string reason)
             {
@@ -288,7 +286,9 @@ internal sealed partial class GrowthMemory
             // открытии ещё одной площадки меняется и доход основного предприятия.
             long displaced=same?baseline.PeriodNet:baseline.PeriodNet*Math.Min(1000,target.Active+target.Attended)/1000;
             if(add) displaced=total*Math.Min(1000,target.Attended+100*b.Lines.Length)/1000;
-            if(add && specialize)
+            // У отдельного ремонтного производства занятость определится
+            // ниже при сравнении реальных способов перевозки.
+            if(add && specialize && !repair)
             {
                 displaced=Opportunity(total,target.Attended,b.Lines.Length,kind=="Vertical" ? 0 : recovery);
                 if(target.PeriodNet<=displaced) {Reject("OwnerTime");return;}

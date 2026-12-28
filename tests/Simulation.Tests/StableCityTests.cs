@@ -72,6 +72,18 @@ public sealed partial class CityDevelopmentTests
     }
 
     [Fact]
+    public void StableCityMaintenanceCanReplacePurchasesWithoutRecipeInput()
+    {
+        var s=new GameSession(new(Start("food",3,economy:StableProfile())));
+        var c=new EntrepreneurController(Settings,"V17");
+        var b=new Business(s.Engine.ObserveController(c.Actor,true),Settings,c.Memory);
+        Assert.DoesNotContain(b.Lines,l=>l.Recipe.Uses("spare"));
+        var recipe=b.O.Map.Recipes.Single(r=>r.Id=="make_spare");
+        var test=b.Portfolio!.Expansion(b,recipe,3,1000,0,120,24000,150000,1000,0,3);
+        Assert.Equal(GrowthMemory.SupplyPrice(b,"spare"),test.OutsideMinor);
+    }
+
+    [Fact]
     public void StableCityPaysForSingleStageSpareWithoutAComponentContract()
     {
         var s=new GameSession(new(Start("machinery",1,economy:StableProfile())));

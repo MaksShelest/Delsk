@@ -54,7 +54,7 @@ internal sealed partial class GrowthMemory
         long revenue=(sold-used)*price;
         var quote=Economics.Quote(b,r,level.WageMinor,level.Level,0,0,0,0);
         long costs=quote.Cost*target.Batches+raw+Economics.Tax(b,revenue,item=="spare");
-        long inflow=revenue+used*Import(b,item);
+        long inflow=revenue+used*SupplyPrice(b,item);
         long working=reserve+costs;
         long visits=b.Settings.DecisionIntervalTicks;
         var home=site.Position;
