@@ -91,6 +91,7 @@ internal static class Flow
                 if (line.Workshop.CompletedBatches==0 && b.O.ProvincialProgram is {Status:"Open"})
                     demand=Math.Max(demand,r.OutputQuantity);
                 long saleable=Ceil(demand,r.OutputQuantity);
+                if (b.Balanced) saleable=Math.Max(saleable,b.Batches.GetValueOrDefault(line.Workshop.Id));
                 if (saleable==0) continue;
                 long volume=r.Ingredients.Sum(i=>i.Quantity*b.Volume(i.ItemId));
                 long buffer=b.Memory.Trade!=null ? InventoryPolicy.Buffer(b,line,lead,demand) : safety;
@@ -128,13 +129,13 @@ internal static class Flow
 
                 // До первой оплаты V12 ограничивает пробную партию. После неё
                 // проверяет комплектность. У V10 и V11 достаточно Provision.Balanced.
-                if (b.Industry!=null && line.Paid==0)
+                if (b.Industry!=null && line.Paid==0 && (!b.Balanced || b.Batches.GetValueOrDefault(line.Workshop.Id)<=1))
                     kits=Math.Min(kits,Math.Max(0,2-line.Held/r.OutputQuantity));
                 if (CheckOtherInputs(b.Plan!=null,ops!=null,b.Industry!=null,line.Paid))
                 foreach (var other in r.Ingredients.Where(i=>i.ItemId!=item))
                 {
                     long available=Free(input,other.ItemId);
-                    if (!b.Cooperative || !CanObtain(b,other.ItemId))
+                    if (!b.Cooperative && !b.Balanced || !CanObtain(b,other.ItemId))
                         kits=Math.Min(kits,available/other.Quantity+1);
                     if (available<other.Quantity && !CanObtain(b,other.ItemId)) kits=0;
                 }
@@ -166,7 +167,7 @@ internal static class Flow
             }
             long shortfall=wanted-stock-due;
             if (shortfall<=0 || deadline>lead+safety*Cycle(l) && stock>=batch) continue;
-            if (b.Cooperative && Series.Wait(shortfall,batch,stock,deadline,lead,b.Living!.ReviewTicks)) continue;
+            if ((b.Cooperative || b.Balanced) && Series.Wait(shortfall,batch,stock,deadline,lead,b.Living!.ReviewTicks)) continue;
             yield return new(l,item,batch,stock,deadline,lead,wanted,due,Math.Max(1,value*shortfall/target));
         }
     }

@@ -36,8 +36,11 @@ internal static class Supply
             long required=(peers.Sum(x=>x.Recipe.OutputQuantity)*batches+per-1)/per;
             Need("box",Math.Max(1,required+1),l.Blocker=="NoBoxes"?"NoBoxes":"PackagingBuffer",l.Blocker=="NoBoxes");
         }
-        if (b.Living!=null && l.Plant.Delegation?.Policy is {Maintenance:true,Paused:false,Capital:true}) return;
-        if (b.Stage>=3) StockControl.Maintain(b,options,l,bay,trip);
+        if (b.Living!=null && l.Plant.Delegation?.Policy is {Maintenance:true,Paused:false,Capital:true})
+        {
+            if (!b.Balanced) return;
+        }
+        else if (b.Stage>=3) StockControl.Maintain(b,options,l,bay,trip);
         else foreach (var part in service.Parts.Where(p=>p.Due>0 || p.Ticks>=0 && p.Ticks<trip+b.Settings.WageReviewTicks+(b.Memory.Market!=null?200:0)))
             if (l.Blocker!="NoBoxes" && !b.Preparing(l))
                 Need(part.Item,Math.Min(4,part.Due+1),"PlantService",part.Due>0);
@@ -107,7 +110,8 @@ internal static class Supply
         long load=Math.Min(amount,b.Room(bag,item));
         if (load<=0) { options.Exclude("Restock","CarrierFull",l); return; }
         long Trip(Cell source) => b.Travel(here,source)+b.Travel(source,dest.Position);
-        bool projectMaterial=why is "WorkshopMaterials" or "ExpansionMaterials" or "ShopMaterials";
+        bool projectMaterial=why is "WorkshopMaterials" or "ExpansionMaterials" or "ShopMaterials" ||
+            b.Balanced && why=="TrialMaterial";
         bool inStock=false;
         long bestOwn=long.MaxValue;
         // Выдача оплачена. Свободный запас на складе можно продать или

@@ -11,7 +11,7 @@ internal sealed record BusinessCase(long At, long Plant, string Sector, string K
     int Level, int Version, long Cost, long Reserve, long Owner, long Ready, long Demand, long Batches,
     long Baseline, long Increment, long Horizon, long Payback, long Value, long StartedWith);
 
-internal sealed class GrowthMemory
+internal sealed partial class GrowthMemory
 {
     public BusinessCase? Focus { get; set; }
     public long Next { get; set; }
@@ -22,7 +22,10 @@ internal sealed class GrowthMemory
     public long TrialUntil { get; set; }
     public long Commissioned { get; set; }
 
-    internal bool Valid() => Next>=0 && RequestAt>=0 && TrialUntil>=0 &&
+    internal bool Valid() => TechnologyReview>=0 && (Technology==null ||
+        Technology is {Sector:"machinery" or "electronics",Product:"drive" or "prochip",Start:>=0,Capital:>0,
+            Reserve:>=0,Cost:>0,Quantity:>0,Price:>0,Profit:>0,Payback:>0,Horizon:>0,Value:>0,
+            Plant:>=0,Paid:>=0,Sold:>=0,StageAt:>=0,FirstSale:>=0} && Focus?.Sector==Technology.Sector) && Next>=0 && RequestAt>=0 && TrialUntil>=0 &&
         (Focus==null || Focus is {At:>=0,Level:>=1 and <=5,Version:>=1 and <=3,Cost:>=0,Reserve:>=0,
             Increment:>0,Value:>0,Horizon:>0,Recipe.Length:>0,Item.Length:>0,Sector.Length:>0});
 
@@ -125,6 +128,7 @@ internal sealed class GrowthMemory
         bool changed=levels!=LastLevel;
         LastLevel=levels;
         if(dev.Projects.Length!=0 || port.Projects.Length!=0) return;
+        if (b.Balanced && ContinueTechnology(b,rules)) return;
         // После завершения строительства Core устанавливает базовый рецепт.
         // Закрепляем цель за фактически введённым корпусом до пробного выпуска.
         if (changed && b.Portfolio?.Stage=="G" && Focus is {Plant:0} project &&
@@ -218,6 +222,33 @@ internal sealed class GrowthMemory
                         Horizon=horizon,Staff=r.MinimumStaff,Workers=b.O.Unemployed},true));
                 b.Memory.GrowthObserver?.Invoke(new(b.Tick,b.Actor,l?.Id??0,type.Id,kind,r.Id,r.OutputItem,
                     level.Level,capital,target.Demand,target.UnitMargin,reason));
+            }
+            if (add && b.Balanced)
+            {
+                var outlook=b.Outlook(r.OutputItem);
+                long earliest=b.Tick+ready+owner+r.FullStaffTicks+
+                    b.Travel(b.Lines[0].Input.Position,port.Terminal);
+                var orders=b.Orders(r.OutputItem).Where(x=>(x.CutoffTick??x.ExpiresAtTick??long.MaxValue)>earliest);
+                long confirmed=orders.Sum(x=>Math.Max(0,x.RemainingQuantity-x.RequestedQuantity));
+                long privateNeed=b.O.Retail!.Demand.Where(x=>x.Buyer!=b.Actor && x.Item==r.OutputItem &&
+                    (x.UntilTick==0 || x.UntilTick>earliest)).Sum(x=>x.Funded);
+                // Заказы, истекающие до ввода здания, не финансируют проект.
+                // Для экспортной специализации проверяем и повторяемость, и
+                // реальную маржу доставки с доступной партии сырья.
+                bool repeat=plan.Observations.Count(x=>x.Item==r.OutputItem && x.Bids>0)>=3;
+                if (own+privateNeed+confirmed+outlook.City==0 &&
+                    (!repeat || outlook.Competitors>0 || !b.Orders(r.OutputItem).Any()))
+                {Reject("NoDurableOutlet");return;}
+                if (r.Ingredients.Any(i=>!Flow.CanObtain(b,i.ItemId))) {Reject("NoSource");return;}
+                long materials=r.Ingredients.Sum(i=>Import(b,i.ItemId)*i.Quantity);
+                long bid=b.Orders(r.OutputItem).Select(x=>x.UnitPriceMinor).DefaultIfEmpty().Max();
+                long carriage=2*b.Travel(b.Lines[0].Input.Position,port.Terminal);
+                long trips=r.Ingredients.Sum(i=>Ceil(i.Quantity*b.Volume(i.ItemId)*target.Batches,b.O.LogisticsRules.CargoCapacity));
+                long freight=Economics.TransportPay(b,b.O.LogisticsRules.WageMinor,1,trips*carriage);
+                long sale=b.TimeCost(carriage*Ceil(target.Batches*r.OutputQuantity*b.Volume(r.OutputItem),b.Bag.Capacity));
+                var quote=Economics.Quote(b,r,level.WageMinor,level.Level,bid*r.OutputQuantity,materials,0,0);
+                if (own+privateNeed+outlook.City==0 && (quote.Margin*target.Batches<=freight+sale ||
+                    trips*carriage>1000)) {Reject("DeliveryMargin");return;}
             }
             if(target.Demand==0 || target.Batches==0) {Reject("UnconfirmedDemand");return;}
             if(target.UnitMargin<=0) {Reject("NegativeMargin");return;}
@@ -336,6 +367,8 @@ internal sealed class GrowthMemory
                     loading+2*runs*b.Travel(b.Lines[0].Input.Position,port.Terminal),default,own);
             }
         }
+        if (b.Balanced && b.Settings.ExpansionWeight>0)
+            CompareTechnology(b,working,horizon,best);
         if(Focus is not {} chosen) {plan.Note("Continue");return;}
         b.Memory.GrowthObserver?.Invoke(new(b.Tick,b.Actor,chosen.Plant,chosen.Sector,chosen.Kind,chosen.Recipe,
             chosen.Item,chosen.Level,chosen.Cost,chosen.Demand,0,"Focus",chosen));
@@ -425,14 +458,17 @@ internal sealed class GrowthMemory
         // Учитываем только подтверждённый Core недокомплект этого цеха.
         var wear=l.Recipe.Id==r.Id && l.Service is {WearInputs.IsDefaultOrEmpty:false} state
             ? state.WearInputs.FirstOrDefault(x=>x.Workshop==l.Workshop.Id && x.Recipe==r.Id)?.Required : null;
-        if(l.Recipe.Id==r.Id && wear==null) return;
+        bool training=Technology?.Plant==l.Id;
+        if(l.Recipe.Id==r.Id && wear==null && !training) return;
+        if(training && l.Recipe.Id==r.Id && PracticeBatches(b,l)==0) return;
         if(b.Preparing(l) || b.Room(l.Output,r.OutputItem)<r.OutputQuantity) return;
         if(l.InProcess) return;
-        var missing=wear ?? r.Ingredients.FirstOrDefault(x=>Free(l.Input,x.ItemId)<x.Quantity);
+        long remaining=training ? Math.Max(1,PracticeBatches(b,l)) : 1;
+        var missing=wear ?? r.Ingredients.FirstOrDefault(x=>Free(l.Input,x.ItemId)<x.Quantity*remaining);
         if(missing!=null)
         {
             long have=Free(l.Input,missing.ItemId);
-            long count=missing.Quantity-have;
+            long count=missing.Quantity*(wear==null ? remaining : 1)-have;
             if(count<=0)return;
             long owned=b.O.Inventories.Sum(i=>Free(i,missing.ItemId));
             var market=b.O.Retail!;
@@ -449,9 +485,10 @@ internal sealed class GrowthMemory
             Supply.Source(b,options,l,l.Input,missing.ItemId,count,wear==null?"TrialMaterial":"WearMaterial",value+count*ask,true,have);
             return;
         }
+        if (training && l.Recipe.Id==r.Id && l.Workshop.Enabled) return;
         List<GameAction> steps=[];
         if(l.Workshop.Enabled) steps.Add(new(ActionKind.SetProductionEnabled,Enterprise:l.Plant.Id,WorkshopId:l.Workshop.Id,Enabled:false));
-        steps.Add(new(ActionKind.SetRecipe,Enterprise:l.Plant.Id,WorkshopId:l.Workshop.Id,RecipeId:r.Id));
+        if (r.Id!=l.Recipe.Id) steps.Add(new(ActionKind.SetRecipe,Enterprise:l.Plant.Id,WorkshopId:l.Workshop.Id,RecipeId:r.Id));
         steps.Add(new(ActionKind.SetProductionEnabled,Enterprise:l.Plant.Id,WorkshopId:l.Workshop.Id,Enabled:true));
         options.Add(l,"SelectRecipe","Trial",r.OutputItem,r.OutputQuantity,p.Demand,value,0,steps.Count,0,[..steps]);
     }

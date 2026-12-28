@@ -130,6 +130,7 @@ internal sealed partial class BusinessMemory
         if (o.Economics is { Receipts.IsDefaultOrEmpty: false } economy)
         foreach (var payment in economy.Receipts)
         {
+            Production?.Industry?.Revenue(payment.Item,payment.Quantity,payment.Minor,o.Tick);
             long period = o.Tick / 250;
             int index = Sales.FindIndex(s => s.Item == payment.Item && s.Period == period);
             if (index < 0) Keep(Sales, new(payment.Item,period,payment.Quantity,payment.Minor), Limit);

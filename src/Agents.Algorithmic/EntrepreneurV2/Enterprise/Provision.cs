@@ -125,6 +125,8 @@ internal static class Provision
             if (b.Plan!=null && Flow.CanObtain(b,part.ItemId) && line.Paid>0)
                 buffer=Math.Max(buffer,Math.Min(kits,b.Bag.Capacity/b.Volume(item)/
                     line.Recipe.Ingredients.First(i=>i.ItemId==item).Quantity));
+            if (b.Balanced && Flow.CanObtain(b,part.ItemId))
+                buffer=Math.Max(buffer,b.Batches.GetValueOrDefault(line.Workshop.Id));
             kits=Math.Min(kits,near/part.Quantity+buffer);
         }
         return kits;
