@@ -1,0 +1,63 @@
+using Simulation.Core;
+using static Agents.Algorithmic.Business;
+using static Agents.Algorithmic.Flow;
+
+namespace Agents.Algorithmic;
+
+// Количество комплектов до следующего экономичного посещения. Порог повторной
+// заявки и величина пополнения различны. Заказ и приход остаются решениями Core.
+internal static class Series
+{
+    internal static long Horizon(long cycle,long lead,long running,long samples)
+    {
+        long use=samples>0 ? Math.Min(100,100*running/samples) : 0;
+        return Math.Clamp(2*lead+cycle+3*use,100,500);
+    }
+
+    internal static long Cycles(long cycle,long horizon,long running,long samples,long demand,long stockRoom,
+        long funds,long safety)
+    {
+        long expected=Ceil(horizon*running,Math.Max(1,samples)*cycle);
+        long limit=Math.Min(demand,Math.Min(stockRoom,funds));
+        return Math.Max(0,Math.Min(limit,expected+safety));
+    }
+
+    internal static long Plan(Business b,Line l,long committed,long demand,long funds)
+    {
+        var r=l.Recipe;
+        var h=b.Portfolio!.History.Find(x=>x.Id==l.Workshop.Id && x.Recipe==r.Id);
+        long cycle=Cycle(l);
+        if(h is not {Samples:>=5} || l.Paid==0 || b.Industry?.Focus is {} f && f.Plant==l.Id && f.Recipe!=r.Id)
+            return Math.Min(demand,Ceil(250,cycle));
+        long lead=b.Living!.ReviewTicks*2;
+        foreach(var part in r.Ingredients)
+        {
+            var history=b.Memory.Supplies.Find(x=>x.Plant==l.Id && x.Item==part.ItemId);
+            if(history is {Trips:>0})
+                lead=Math.Max(lead,history.MeanTicks+Ceil(history.AbsoluteError,history.Trips));
+        }
+        // Если все заняты, закладываем повторный осмотр очереди, но не весь
+        // оборот автомобиля как потерянное время предпринимателя.
+        if(!b.O.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id && x.Trip==null && x.InboundEnabled))
+            lead+=b.Living.ReviewTicks;
+        long horizon=Horizon(cycle,lead,h.Running,h.Samples);
+        long orders=Ceil(committed-l.Held,r.OutputQuantity);
+        long room=Math.Min(b.Room(l.Output,l.Product)/r.OutputQuantity,
+            l.Input.Capacity/r.Ingredients.Sum(i=>i.Quantity*b.Volume(i.ItemId)));
+        long ready=Cycles(cycle,horizon,h.Running,h.Samples,demand,room,funds,1);
+        return Math.Max(ready,Math.Min(orders,Math.Min(room,Ceil(horizon,cycle))));
+    }
+
+    // Перевозка мелкого остатка оправданна, если не дожидаемся следующего
+    // решения. Иначе сравниваем отдельный рейс с пополнением после расхода.
+    internal static bool Wait(long missing,long batch,long stock,long untilEmpty,long lead,long review) =>
+        missing<batch && stock>=batch && untilEmpty>lead+review;
+
+    internal static bool Pressure(Business b,Line l)
+    {
+        if(l.Full) return true;
+        long room=b.Room(l.Output,l.Product);
+        long batch=l.Recipe.OutputQuantity;
+        return l.Held>=batch*2 && room<=batch*(1+Ceil(b.Living!.ReviewTicks*2,Cycle(l)));
+    }
+}

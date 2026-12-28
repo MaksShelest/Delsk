@@ -34,7 +34,11 @@ internal static class Circuit
         memory.CarrierReview=b.Tick+b.Settings.DecisionIntervalTicks;
         bool dispatch=b.Portfolio?.Dispatch==true;
         if(dispatch) Resume(b,options);
-        foreach (var job in o.OwnLogistics.Where(x=>x.VehicleId>0 && x.Trip==null && x.Queue.Length==0).Take(b.Depth))
+        foreach (var job in o.OwnLogistics.Where(x=>x.VehicleId>0 && x.Trip==null &&
+            (x.Queue.Length==0 || b.Cooperative && x.Enabled && x.Queue.All(j=>j.Delegated) &&
+                !market.Routes.Any(r=>r.Vehicle==x.VehicleId) && b.Lines.Any(l=>l.Plant.Id==x.EnterpriseId &&
+                    l.Plant.Delegation?.Policy is {Paused:false,Fleet:true} && Series.Pressure(b,l) &&
+                    l.Recipe.Ingredients.All(i=>Free(l.Input,i.ItemId)>=i.Quantity)))).Take(b.Depth))
         {
             if (fleet.Vehicles.FirstOrDefault(x=>x.Vehicle.Id==job.VehicleId && x.Vehicle.Driver==0) is not {} truck ||
                 b.Store(job.CargoInventory).OccupiedVolume!=0 ||
@@ -147,7 +151,7 @@ internal static class Circuit
                         new {Vehicle=job.VehicleId,Units=q,Volume=volume,OwnerTicks=personal,OwnerMinor=b.TimeCost(personal),
                              Direct=sale.Value,Expense=expense,Gain=gain,Price=price},true));
                 }
-                if (!paired && sale.Value.Expense>=b.TimeCost(personal)) continue;
+                if (!paired && sale.Value.Expense>=b.TimeCost(personal) && !(b.Cooperative && Series.Pressure(b,line))) continue;
                 if (gain<=expense) continue;
                 var route=new Itinerary("Сбыт "+product,[..stops],recurring,LoadSplit.Demand,ReturnHome:true);
                 options.Add(line,"DispatchDistribution",paired?"Backhaul":retail?"Shelf":"Terminal",product,q,amount,
@@ -163,10 +167,22 @@ internal static class Circuit
     {
         foreach(var j in b.O.OwnLogistics)
         {
-            if(j.Trip!=null || j.Queue.IsDefaultOrEmpty || j.Enabled && j.InboundEnabled ||
+            if(j.Trip!=null || j.Enabled && j.InboundEnabled ||
                 b.O.Retail!.Routes.Any(r=>r.Vehicle==j.VehicleId) || b.Store(j.CargoInventory).OccupiedVolume>0) continue;
             var line=b.Lines.FirstOrDefault(l=>l.Plant.Id==j.EnterpriseId);
             if(line?.Plant.Delegation?.Policy is not {Paused:false} || b.Preparing(line)) continue;
+            if(j.Queue.IsDefaultOrEmpty)
+            {
+                if(!b.Cooperative || j.VehicleId>0 && !line.Plant.Delegation.Policy.Fleet ||
+                    j.Enabled || j.InboundEnabled) continue;
+                bool input=line.Recipe.Ingredients.Any(i=>Free(line.Input,i.ItemId)<i.Quantity);
+                if(!input && Free(line.Output,line.Product)==0) continue;
+                options.Add(line,"ResumeFreight",input?"Supply":"Output",line.Product,1,0,
+                    Math.Max(1,b.Settings.BaseWageMinor),0,1,0,
+                    [new(ActionKind.SetLogisticsEnabled,Logistics:j.Id,Enabled:true,
+                         Direction:input?LogisticsDirection.Inbound:LogisticsDirection.Output)]);
+                continue;
+            }
             foreach(var work in j.Queue)
             {
                 if(!work.Enabled || !work.Delegated) continue;
