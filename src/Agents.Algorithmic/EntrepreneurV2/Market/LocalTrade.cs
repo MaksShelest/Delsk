@@ -124,7 +124,8 @@ internal static class LocalTrade
         if(limit<=0 || budget<limit)return false;
         long trip(Cell site)=>b.Travel(o.Participant.Position,site)+b.Travel(site,dest.Position);
         long idle=input && urgent?Math.Max(0,l.Margin-l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId)))/Flow.Cycle(l):0;
-        long cost(long ticks)=>b.TimeCost(ticks)+idle*Math.Max(0,ticks-deadline);
+        long cost(long ticks)=>b.Cooperative ? Math.Max(b.TimeCost(ticks),idle*Math.Max(0,ticks-deadline)) :
+            b.TimeCost(ticks)+idle*Math.Max(0,ticks-deadline);
         long unit=b.Volume(item);
         long alternative=long.MaxValue;
         var site=o.Resources.Where(r=>r.ItemId==item && r.Stock-r.Reserved>=load && Manual(o,r)).MinBy(r=>trip(r.Position));

@@ -49,7 +49,7 @@ internal sealed class GrowthMemory
     }
 
     private readonly record struct Stream(long Demand,long Batches,long UnitMargin,long PeriodNet,long Work,
-        long Capital,long Attended,long Active);
+        long Capital,long Attended,long Active,long Revenue);
 
     // Потеря времени на новом направлении стоит хотя бы возможного заработка
     // за те же тики. Выбираем большую из альтернатив, не списываем обе.
@@ -112,7 +112,7 @@ internal sealed class GrowthMemory
         long sold=Math.Min(batches*r.OutputQuantity,Math.Max(0,demand-held));
         long net=quote.Margin*batches-(batches*r.OutputQuantity-sold)*price;
         long owner=l?.Plant.Delegation!=null ? Math.Min(1000,b.Settings.DecisionIntervalTicks*batches) : Math.Min(1000,haul*batches);
-        return new(demand,batches,quote.Margin,net,processing,quote.Cost,owner,processing*batches);
+        return new(demand,batches,quote.Margin,net,processing,quote.Cost,owner,processing*batches,price*sold);
     }
 
     internal void Review(Business b)
@@ -244,7 +244,7 @@ internal sealed class GrowthMemory
             if(add && b.Portfolio is {} portfolio)
             {
                 var test=portfolio.Expansion(b,r,Math.Min(target.Demand,target.Batches*r.OutputQuantity),
-                    target.PeriodNet,target.Attended,owner,horizon,capital,working+target.Capital,total,own,target.Demand);
+                    target.PeriodNet,target.Attended,owner,horizon,capital,working+target.Capital,total,own,target.Demand,target.Revenue);
                 portfolio.Report?.Invoke(new(b.Tick,b.Actor,kind,test.Reason=="Feasible"?"candidate":"declined",
                     test.Reason,0,r.OutputItem,test,true));
                 if(test.Reason!="Feasible") { Reject(test.Reason); return; }
@@ -354,7 +354,8 @@ internal sealed class GrowthMemory
     // учитываются раздельно. Снижение порога возобновления предотвращает частые переключения.
     internal static bool Surplus(Business b, Line l)
     {
-        if(b.Industry==null || b.Memory.Trade?.LimitSurplus!=true || b.Plan?.Component==l.Product ||
+        if(b.Industry==null || (b.Memory.Trade?.LimitSurplus!=true && !(b.Cooperative && Series.Pressure(b,l))) ||
+           b.Plan?.Component==l.Product ||
            b.Preparing(l) || b.O.ProvincialProgram is {Status:"Open"}) return false;
         long batch=l.Recipe.OutputQuantity;
         if(l.Held<batch*2) return false;
@@ -365,6 +366,8 @@ internal sealed class GrowthMemory
         long own=b.Lines.Where(x=>x.Workshop.Enabled && x.Recipe.Uses(l.Product)).Sum(x=>
             x.Recipe.Ingredients.Single(i=>i.ItemId==l.Product).Quantity*3);
         long target=Math.Max(paid,local+capital)+own;
+        if(b.Cooperative && b.O.OwnDeliveryContracts.Any(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null &&
+            d.ItemId==l.Product && d.UnprovidedQuantity>l.Held)) return false;
         return l.Held>=target+(l.Workshop.Enabled ? 4 : 2)*batch;
     }
 
