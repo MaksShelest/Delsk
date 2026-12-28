@@ -168,7 +168,7 @@ internal static class Circuit
     {
         foreach(var run in b.O.Retail!.Routes)
         {
-            if(run.State is not ("ReviewDestination" or "AwaitingStock") ||
+            if(run.State is not ("ReviewDestination" or "ReviewRoute" or "AwaitingStock") ||
                 run.Plan.Stops is not [{Actions:[var load]}, {Actions:[var drop]}] ||
                 !load.Load || drop.Load || load.Item!=drop.Item || load.Purchase!=null || drop.Inventory==0 ||
                 b.O.OwnLogistics.FirstOrDefault(x=>x.VehicleId==run.Vehicle) is not {} job) continue;
@@ -185,12 +185,20 @@ internal static class Circuit
                 options.Add(line,"FinishDelivery","DestinationFree",drop.Item,units,units,
                     units*b.Base(drop.Item),0,1,0,[new(ActionKind.FinishItinerary,VehicleId:run.Vehicle)]);
             }
+            // После длительной недоступности адреса Core уже остановил
+            // пустую машину. Снимаем прежний план, освобождая её для нового.
+            else if(EmptyReview(run,cargo.OccupiedVolume))
+                options.Add(null,"FinishDelivery","ReviewRoute",load.Item,0,0,b.Settings.BaseWageMinor,0,1,0,
+                    [new(ActionKind.FinishItinerary,VehicleId:run.Vehicle)]);
             else if(EmptyPickup(run,cargo.OccupiedVolume) && b.Memory.RouteStalled(run.Vehicle,b.Tick,2*b.CrisisTicks) &&
                 b.O.Inventories.FirstOrDefault(i=>i.Id.Value==load.Inventory) is {} source && Free(source,load.Item)==0)
                 options.Add(null,"FinishDelivery","PickupGone",load.Item,0,0,b.Settings.BaseWageMinor,0,1,0,
                     [new(ActionKind.FinishItinerary,VehicleId:run.Vehicle)]);
         }
     }
+
+    internal static bool EmptyReview(RouteRun run,long volume) => volume==0 &&
+        run is {State:"ReviewRoute",Paused:true,Finishing:false,Homing:false,Plan.Repeat:true};
 
     internal static bool EmptyPickup(RouteRun run,long volume) => volume==0 &&
         run is {State:"AwaitingStock",Paused:false,Started:0,Stop:0,Finishing:false,Homing:false,

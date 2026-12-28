@@ -143,6 +143,11 @@ public sealed partial class CityDevelopmentTests
         Assert.False(Circuit.EmptyPickup(run with {Paused=true},0));
         Assert.False(Circuit.EmptyPickup(run with {Plan=route with {Repeat=true}},0));
         Assert.False(Circuit.EmptyPickup(run with {State="Queue"},0));
+        var review=run with {Paused=true,State="ReviewRoute",Plan=route with {Repeat=true}};
+        Assert.True(Circuit.EmptyReview(review,0));
+        Assert.False(Circuit.EmptyReview(review,1));
+        Assert.False(Circuit.EmptyReview(review with {State="UserPaused"},0));
+        Assert.False(Circuit.EmptyReview(review with {Paused=false},0));
     }
 
     [Fact]
