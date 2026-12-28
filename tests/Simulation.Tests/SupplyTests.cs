@@ -274,11 +274,11 @@ public sealed class SupplyTests
 
 public sealed class SupplyTransportTests
 {
-    internal static OwnedVehicle Truck(GameSession s)
+    internal static OwnedVehicle Truck(GameSession s,string model="sputnik20")
     {
         Move(s,new(103,6),2);
-        Until(s,()=>s.Engine.FleetOf(new(1))!.Stock.Any(v=>v.ModelId=="sputnik20"),1500);
-        var truck=FleetE1Tests.Buy(s,"sputnik20");
+        Until(s,()=>s.Engine.FleetOf(new(1))!.Stock.Any(v=>v.ModelId==model),1500);
+        var truck=FleetE1Tests.Buy(s,model);
         FleetE1Tests.Board(s,truck);
         Move(s,Inventory(s,Line(s).OutputId).Position);
         Do(s,new(ActionKind.LeaveVehicle,VehicleId:truck.Id));
@@ -357,10 +357,14 @@ public sealed class SupplyTransportTests
         Replay(s);
     }
 
-    [Fact]
-    public void IndependentAndCombinedTripsHaveSameLoadsAndEndpoints()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void IndependentAndCombinedTripsHaveSameLoadsAndEndpoints(bool balanced)
     {
-        var s=new GameSession(new(Start()));
+        var p=balanced ? BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile())) : null;
+        var s=new GameSession(new(Start(economy:p)));
+        if (balanced) Do(s,new(ActionKind.ParkHandcart));
         var stall=Shop(s);
         var seller=Shop(s,2);
         Produce(s,1,"flour",6,"bake_bread");
@@ -386,7 +390,7 @@ public sealed class SupplyTransportTests
         Assert.Equal(2,separate.Trips);
         Assert.Equal(1,combined.Trips);
         Replay(copy);
-        Write("backhaul",new {separate,combined});
+        Write(balanced?"p5-backhaul":"backhaul",new {separate,combined});
     }
 
     [Fact]

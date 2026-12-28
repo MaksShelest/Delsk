@@ -67,10 +67,13 @@ public sealed partial class CityDevelopmentTests
         Assert.Equal(10,PortfolioMemory.InternalReturn(30,120,10,5,8));
     }
 
-    [Fact]
-    public void PublicWholesaleCanBeTakenInPartsWithoutPromisingFutureSteel()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PublicWholesaleCanBeTakenInPartsWithoutPromisingFutureSteel(bool balanced)
     {
-        var profile=GrowingCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
+        var control=VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile());
+        var profile=balanced?BalancedCityEconomy.Create(control):GrowingCityEconomy.Create(control);
         var s=new GameSession(new(Start("metallurgy",4,economy:profile)));
         var producer=Line(s);
         var customer=Line(s,2);

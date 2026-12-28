@@ -25,6 +25,8 @@ internal sealed class HaulWindow
     public long Stops { get; set; }
     public long Loaded { get; set; }
     public long Delivered { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ComparableCargo? Cargo {get;set;}
     public long ManualTicks { get; set; }
     public long AutoTicks {get;set;}
     public long EmptyCapacityDistance {get;set;}
@@ -57,7 +59,47 @@ internal sealed class HaulWindow
     }
 }
 
-internal sealed record PriorHaul(Cell At,long Amount,long Route,long Trip,string State,long Replans = 0);
+// Вес номенклатуры контрольного города 1.18. На решения и склад не влияет.
+// В 1.19 упаковка отключена, неизвестный товар исключает пересчёт веса.
+internal sealed class ComparableCargo
+{
+    public long Units {get;set;}
+    public long Delivered118 {get;set;}
+    public long Work118 {get;set;}
+    public long Unknown {get;set;}
+    private static long Weight(string item) => item switch
+    {
+        "stone" or "soda" or "bitumen" or "copper" or "gravel" or "sugar" or "bread" or "cream" or "wire" or "pastry" or "coal" or "box" or "lubricant" or "plastic" or "spare" or "chip" or "board" or "prochip" => 1,
+        "wood" or "grain" or "copper_ore" or "coke" or "limestone" or "plank" or "flour" or "cheese" or "curd" or "oil" or "quartz" or "aluminum" or "controller" => 2,
+        "iron_ore" or "sand" or "beet" or "cement" or "bauxite" or "electronics" => 3,
+        "milk" or "steel" or "steel_sheet" or "glass" => 4,
+        "beam" => 5,
+        "concrete" or "asphalt" => 6,
+        "window" or "motor" or "drive" => 9,
+        "furniture" => 12,
+        "conveyor" => 24,
+        _ => 0
+    };
+
+    internal void Measure(StockView[] before,StockView[] after,long distance)
+    {
+        foreach (var old in before)
+        {
+            long drop=Math.Max(0,old.Quantity-(after.FirstOrDefault(x=>x.ItemId==old.ItemId)?.Quantity??0));
+            long weight=Weight(old.ItemId);
+            if (weight==0) Unknown+=old.Quantity;
+            Units+=drop;
+            Delivered118+=drop*weight;
+            Work118+=distance*old.Quantity*weight;
+        }
+    }
+}
+
+internal sealed record PriorHaul(Cell At,long Amount,long Route,long Trip,string State,long Replans = 0)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public StockView[]? Stock {get;init;}
+}
 
 internal sealed class TransportMeasurements
 {
@@ -145,6 +187,7 @@ internal sealed class TransportMeasurements
             if (prior != null)
             {
                 long distance = Math.Abs(prior.At.X-cargo.Position.X)+Math.Abs(prior.At.Z-cargo.Position.Z);
+                if (prior.Stock!=null) (w.Cargo??=new()).Measure(prior.Stock,cargo.Stock,distance);
                 w.Distance += distance;
                 if (prior.Amount == 0) { w.Empty += distance; w.EmptyCapacityDistance+=distance*cargo.Capacity; }
                 w.Work += distance*prior.Amount;
@@ -175,7 +218,8 @@ internal sealed class TransportMeasurements
                 Open.Remove(route);
                 if (run!=null) Open[run.Id]=new(run.Id,run.Owner,id,world.Tick+1);
             }
-            Last[id] = new(cargo.Position,cargo.OccupiedVolume,route,trip,state,movement.Replans);
+            Last[id] = new(cargo.Position,cargo.OccupiedVolume,route,trip,state,movement.Replans)
+                {Stock=engine.EconomyRules.Workshops?.IndustrialPace==5 ? cargo.Stock : null};
         }
     }
 }

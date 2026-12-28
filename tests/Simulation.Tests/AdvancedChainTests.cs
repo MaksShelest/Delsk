@@ -12,12 +12,15 @@ namespace Simulation.Tests;
 public sealed class AdvancedChainTests
 {
     [Theory]
-    [InlineData("electronics",false)]
-    [InlineData("electronics",true)]
-    [InlineData("machinery",false)]
-    public void PracticeAndPaidSalesAreDifferentSourcesOfExperience(string sector,bool trial)
+    [InlineData("electronics",false,false)]
+    [InlineData("electronics",true,true)]
+    [InlineData("electronics",true,false)]
+    [InlineData("machinery",false,false)]
+    [InlineData("machinery",false,true)]
+    public void PracticeAndPaidSalesAreDifferentSourcesOfExperience(string sector,bool trial,bool balanced)
     {
-        var profile=GrowingCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
+        var control=VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile());
+        var profile=balanced?BalancedCityEconomy.Create(control):GrowingCityEconomy.Create(control);
         var d=Start(sector,1,economy:profile,cityTrial:new(){ElectronicPractice=trial},npcCount:10);
         var s=new GameSession(new(d));
         var e=Line(s);
@@ -50,7 +53,7 @@ public sealed class AdvancedChainTests
             foreach(var x in r.Ingredients)
             {
                 long q=x.Quantity*n;
-                if(x.ItemId is "motor" or "board" or "chip" or "spare")
+                if(x.ItemId is "motor" or "board" or "chip" or "spare" or "controller")
                 {
                     long limit=Inventory(s,Carrier(s)).Capacity/d.Items.Single(i=>i.Id==x.ItemId).UnitVolume;
                     Assert.True(limit>0);
@@ -89,7 +92,7 @@ public sealed class AdvancedChainTests
         Import(s,e.InputId,"plank",8);
         if(sector=="electronics")
         {
-            Run("make_chip",17);
+            Run("make_chip",balanced?5:17);
             Assert.Equal(trial?1000:600,Xp());
             if(!trial)
             {
@@ -101,18 +104,32 @@ public sealed class AdvancedChainTests
             // Материал для обслуживания II уровня расходуется до следующей стройки.
             Import(s,e.InputId,"steel",6);
             Import(s,e.InputId,"plank",8);
-            Run("make_board",25);
+            Run("make_board",balanced?3:25);
             Assert.Equal(4000,Xp());
             Upgrade(3);
             // Из 100 плат оставляем семь, две пойдут в конечное изделие.
             foreach(string item in new[]{"plank","steel","lubricant","box"})
                 Import(s,e.InputId,item,24);
-            Run("make_controller",93);
+            Run("make_controller",balanced?5:93);
             Assert.Equal(14000,Xp());
             Assert.DoesNotContain(s.Engine.InspectDevelopment()!.Grants,g=>g.Source=="Paid" && g.Owner==1);
             Upgrade(4);
             Run("make_electronics",1);
             Sell("electronics",1);
+        }
+        else if(balanced)
+        {
+            Run("assemble_motor",3);
+            Assert.Equal(1000,Xp());
+            Upgrade(2);
+            Import(s,e.InputId,"plank",8);
+            Import(s,e.InputId,"steel",6);
+            Run("assemble_conveyor",2);
+            Assert.Equal(4000,Xp());
+            Upgrade(3);
+            Run("make_spare",1);
+            Run("assemble_drive",1);
+            Sell("drive",1);
         }
         else
         {
@@ -148,13 +165,16 @@ public sealed class AdvancedChainTests
         var copy=Resume(s);
         Assert.Equal(s.Engine.ComputeStateHash(),copy.Engine.ComputeStateHash());
         Assert.Empty(s.Engine.ResearchModifications);
-        Write("chain-"+sector,new {first,stages,sales,end=Cash(),s.Engine.Tick,hash=s.Engine.ComputeStateHash()});
+        Write((balanced?"p5-":"chain-")+sector,new {first,stages,sales,end=Cash(),s.Engine.Tick,hash=s.Engine.ComputeStateHash()});
     }
 
-    [Fact]
-    public void TwoMatureLinesReceiveMoneyOnlyForCompletedKit()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TwoMatureLinesReceiveMoneyOnlyForCompletedKit(bool balanced)
     {
-        var profile=GrowingCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
+        var control=VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile());
+        var profile=balanced?BalancedCityEconomy.Create(control):GrowingCityEconomy.Create(control);
         var d=OrdinaryNewGame.Resolve(OrdinaryNewGameTests.Map(PlayMaps.LongTractV3),profile,
             new(9,Seed:42,CommerceVersion:1,PreparedSupply:true),vnextBalance:MapDesignTests.Balance()).Scenario;
         d=d with {Elections=d.Elections! with {PauseForBallots=false},
@@ -162,6 +182,7 @@ public sealed class AdvancedChainTests
         var s=new GameSession(new(d));
         long[] Money()=>[s.Engine.Observe(new(8)).Account.BalanceMinor,s.Engine.Observe(new(4)).Account.BalanceMinor];
         long[] first=Money();
+        int drives=balanced?3:2;
         void Run(int actor,string recipe,int n)
         {
             var plant=Line(s,actor);
@@ -176,12 +197,21 @@ public sealed class AdvancedChainTests
             Move(s,Inventory(s,plant.OutputId).Position,actor);
             Do(s,new(ActionKind.Transfer,Source:plant.OutputId,Destination:Carrier(s,actor),ItemId:r.OutputItem,Quantity:2),actor);
             Idle(s,actor);
-            if(r.OutputItem=="spare") Put(s,plant.InputId,"spare",2,actor);
+            if(r.OutputItem=="spare")
+            {
+                Put(s,plant.InputId,"spare",2,actor);
+                if (balanced)
+                {
+                    Do(s,new(ActionKind.Transfer,Source:plant.OutputId,Destination:Carrier(s,actor),ItemId:"spare",Quantity:1),actor);
+                    Idle(s,actor);
+                    Put(s,plant.InputId,"spare",1,actor);
+                }
+            }
             else Move(s,d.CapitalDemand!.Terminal,actor);
         }
         Run(8,"make_prochip",2);
         Run(4,"make_spare",1);
-        Run(4,"assemble_drive",2);
+        Run(4,"assemble_drive",drives);
         long ready=s.Engine.Tick;
         s.AdvanceTo((ready/1000+1)*1000);
         long[] before=Money();
@@ -191,10 +221,20 @@ public sealed class AdvancedChainTests
         Assert.Equal(before,Money());
         Do(s,new(ActionKind.AcceptKit,ContractId:kit.Id),4);
         Do(s,new(ActionKind.DeliverKit,ContractId:kit.Id,ItemId:"drive",Quantity:2),4);
-        Assert.Equal(300000,s.Engine.Ledger().Where(x=>x.Reason=="KitPayment").Sum(x=>x.AmountMinor));
-        Assert.Equal(2,s.Engine.EventsSince(0).Count(x=>x.Type=="KitSale"));
+        if (balanced)
+        {
+            Assert.Equal(before,Money());
+            var plant=Line(s,4);
+            Move(s,Inventory(s,plant.OutputId).Position,4);
+            Do(s,new(ActionKind.Transfer,Source:plant.OutputId,Destination:Carrier(s,4),ItemId:"drive",Quantity:1),4);
+            Idle(s,4);
+            Move(s,d.CapitalDemand!.Terminal,4);
+            Do(s,new(ActionKind.DeliverKit,ContractId:kit.Id,ItemId:"drive",Quantity:1),4);
+        }
+        Assert.Equal(balanced?430000:300000,s.Engine.Ledger().Where(x=>x.Reason=="KitPayment").Sum(x=>x.AmountMinor));
+        Assert.Equal(balanced?3:2,s.Engine.EventsSince(0).Count(x=>x.Type=="KitSale"));
         s.Engine.ValidateInvariants();
         Assert.Equal(s.Engine.ComputeStateHash(),Resume(s).Engine.ComputeStateHash());
-        Write("chain-kit",new {first,ready,before,end=Money(),s.Engine.Tick,hash=s.Engine.ComputeStateHash()});
+        Write(balanced?"p5-kit":"chain-kit",new {first,ready,before,end=Money(),s.Engine.Tick,hash=s.Engine.ComputeStateHash()});
     }
 }
