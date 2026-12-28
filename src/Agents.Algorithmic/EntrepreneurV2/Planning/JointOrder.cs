@@ -38,12 +38,12 @@ internal static class JointOrder
                 long batches=Ceil(quantity-have,recipe.OutputQuantity);
                 long volume=quantity*b.Volume(part.Item);
                 long perTrip=b.Bag.Capacity/b.Volume(part.Item);
-                if (perTrip==0 || !b.Balanced && volume>b.Bag.Capacity) { p.Note("KitCapacity"); continue; }
-                if (b.Balanced) recipe=GrowthMemory.AtLevel(b,recipe,plant.Level);
+                if (perTrip==0 || !b.Balanced && !b.Stable && volume>b.Bag.Capacity) { p.Note("KitCapacity"); continue; }
+                if (b.Balanced || b.Stable) recipe=GrowthMemory.AtLevel(b,recipe,plant.Level);
                 bool current=l.Recipe.Id==recipe.Id;
                 long ready=current?Remaining(l):Remaining(l)+3*b.Settings.DecisionIntervalTicks;
                 long travel=b.Travel(b.O.Participant.Position,l.Input.Position)+b.Travel(l.Output.Position,port)+Handling(b,volume)+3;
-                if (b.Balanced)
+                if (b.Balanced || b.Stable)
                     travel+=(Ceil(quantity,perTrip)-1)*(2*b.Travel(l.Output.Position,port)+3);
                 long unit=part.Price;
                 long gross=unit*quantity;
@@ -93,7 +93,7 @@ internal static class JointOrder
                 if (!partner && batches>0) { p.Component=null; p.KitUnits=0; p.Note("KitPartner"); return true; }
                 if (batches==0 && partner)
                 {
-                    if (b.Balanced) quantity=Math.Min(quantity,Free(b.Bag,part.Item)+b.Room(b.Bag,part.Item));
+                    if (b.Balanced || b.Stable) quantity=Math.Min(quantity,Free(b.Bag,part.Item)+b.Room(b.Bag,part.Item));
                     if (quantity==0) return true;
                     long q=Math.Max(0,quantity-Free(b.Bag,part.Item));
                     if (q>b.Room(b.Bag,part.Item)) return true;

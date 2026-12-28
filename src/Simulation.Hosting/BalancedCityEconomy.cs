@@ -30,7 +30,7 @@ public static class BalancedCityEconomy
         return r with { Ticks = (r.Ticks * percent + 50) / 100 };
     }
 
-    private static DevelopmentIndustry Practice(DevelopmentIndustry i) => i with
+    internal static DevelopmentIndustry Practice(DevelopmentIndustry i) => i with
     {
         PracticeThroughLevel = i.Id switch { "electronics" => 4, "machinery" => 3, _ => 0 },
         Products = [..i.Products.Select(p=>p with { XpPerUnit = p.ItemId switch
