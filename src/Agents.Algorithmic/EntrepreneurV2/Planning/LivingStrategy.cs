@@ -8,6 +8,7 @@ internal static class LivingStrategy
     {
         if (!b.Settings.LogisticsEnabled || b.O.Retail is not {} market) return;
         var plan=b.Plan!;
+        if(b.Stable) plan.Repairs?.Request(b,options);
         foreach (var l in b.Lines.DistinctBy(x=>(x.Id,x.Product)))
         {
             if (b.Preparing(l) || market.Wholesale.Any(w=>w.Order.Seller==b.Actor && w.Order.Item==l.Product &&
@@ -66,7 +67,19 @@ internal static class LivingStrategy
                 !market.Routes.Any(r=>r.Vehicle==x.VehicleId));
             long cost=truck ? 0 : b.O.LogisticsRules.PurchasePriceMinor;
             long spare=b.Cash-Investment.WorkingCapital(b)-cost;
-            bool terminal=b.Balanced && !mine && l.Recipe.Ingredients.All(i=>b.O.ProductionContent!.Imports
+            string? mode=b.Stable && b.Industry?.Focus is {Kind:"Product"} focus && focus.Plant==l.Id &&
+                focus.Recipe==l.Recipe.Id ? focus.Transport : null;
+            if (mode=="Owner") continue;
+            if (mode!=null && mode is not ("Supply" or "Both") && !truck && b.O.Fleet is {} fleet)
+            {
+                if (fleet.Models.FirstOrDefault(x=>x.Id==mode) is {} vehicle && fleet.OwnRequests.IsEmpty &&
+                    fleet.CatalogWaits.IsDefaultOrEmpty && !fleet.Vehicles.Any(v=>v.Vehicle.Driver==0 &&
+                        v.Logistics.Value==0 && v.Model.EquipmentTypeId==null) && fleet.Stock.Any(s=>s.ModelId==mode))
+                    Assets.Invest(b,options,new(l.Id,"BuyTruck",l.Product,mode,l.Input.Position,vehicle.PriceMinor,
+                        b.Industry!.Focus!.Increment*b.Industry.Focus.Horizon/1000,b.Industry.Focus.Horizon,20));
+                continue;
+            }
+            bool terminal=(b.Balanced || mode!=null) && !mine && l.Recipe.Ingredients.All(i=>b.O.ProductionContent!.Imports
                 .Any(x=>x.ItemId==i.ItemId && x.Remaining>=i.Quantity));
             if (spare<=0 || !mine && !shop && !truck && !terminal) continue;
             long saleable=Math.Max(l.Buyers,l.Paid)/l.Recipe.OutputQuantity;
@@ -74,11 +87,12 @@ internal static class LivingStrategy
             long time=2*trips*(Flow.Handling(b,b.O.LogisticsRules.CargoCapacity)+
                 b.Travel(l.Output.Position,b.O.Buildings.FirstOrDefault(x=>x.Kind==BuildingKind.Shop)?.Position??l.Output.Position));
             long margin=l.Margin-Economics.TransportPay(b,b.O.LogisticsRules.WageMinor,1,time);
+            if(mode!=null) margin=Math.Min(l.Margin,b.Industry!.Focus!.Increment);
             if (margin<=0 || saleable<=0) continue;
             long budget=rules.DelegatePurchases ? Math.Min(rules.PurchasingMinor,spare/2) : 0;
             long ceiling=Ceiling(b,l,rules);
             var policy=new EnterpriseMandate(budget,b.Reserve,ceiling,Capital:!mine && rules.DelegatePurchases,
-                Fleet:rules.DelegateFleet) {Planned=b.Industry!=null,Target=goal};
+                Fleet:rules.DelegateFleet,RefillShop:mode!="Supply") {Planned=b.Industry!=null,Target=goal};
             var order=new GameAction(ActionKind.SetSupplyPolicy,Enterprise:l.Plant.Id,Mandate:policy);
             options.Add(l,"Delegate",mine?"MachineStock":"PaidDemand",l.Product,saleable,spare,
                 margin*saleable,cost,2,10,truck ? [order] : [new(ActionKind.BuyLogistics,Enterprise:l.Plant.Id),order]);

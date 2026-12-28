@@ -27,11 +27,13 @@ internal sealed class ProductionMemory
     public string? Sector { get; set; }
     public long FixedCost { get; set; }
     public long ProjectValue { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public RepairMarket? Repairs {get;set;}
     public long Kit { get; set; }
     public string? Component { get; set; }
     public long KitUnits { get; set; }
 
-    internal bool Valid() => Industry?.Valid()!=false && Observations.Count<=192 && Activity.Count<=64 && Lots.Count<=32 &&
+    internal bool Valid() => Repairs?.Valid()!=false && Industry?.Valid()!=false && Observations.Count<=192 && Activity.Count<=64 && Lots.Count<=32 &&
         Decisions.Count<=64 && Decisions.All(x=>x.Key.Length<=50 && x.Value>=0) &&
         Observations.All(x=>x.Samples>=x.Short && x.Short>=0 && x.Period>=0 && x.PublicNeed>=0 && x.Components>=0 && x.Bids>=0) &&
         Activity.All(x=>x.Count>=0 && x.At>=0 && x.Elapsed>=0) && KitUnits>=0 && CarrierReview>=0 && ReviewAt>=0;
@@ -60,6 +62,12 @@ internal sealed class ProductionMemory
         { Kit=0; Component=null; KitUnits=0; }
         if (b.Tick<ReviewAt) return;
         ReviewAt=b.Tick+(o.Economics?.EnterpriseSupply?.Continuous?.ReviewTicks??b.Settings.DecisionIntervalTicks);
+        if (b.Stable)
+        {
+            long accrued=market.Service.Where(s=>s.Kind is "plant" or "vehicle").SelectMany(s=>s.Parts)
+                .Where(x=>x.Item=="spare").Sum(x=>x.Used+x.Due);
+            (Repairs??=new()).Observe(b.Tick,b.Actor,accrued,market.Demand,b.Base("spare"));
+        }
         long period=b.Tick/250;
         Observations.RemoveAll(x=>period-x.Period>=6);
         foreach (var e in o.Enterprises)

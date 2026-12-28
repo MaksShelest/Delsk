@@ -110,7 +110,7 @@ internal static class Strategy
         }
         // Один и тот же поток нельзя приписать двум покупкам. На площадку
         // оставляем лучшую смету после покупки и расходов на рейсы.
-        if (b.Balanced)
+        if (b.Balanced || b.Stable)
         {
             var winners=m.Proposals.Where(p=>p.Goal=="BuyTruck").GroupBy(p=>p.Plant)
                 .Select(g=>g.OrderByDescending(p=>p.Benefit-p.Cost).ThenBy(p=>p.Cost).First()).ToHashSet();

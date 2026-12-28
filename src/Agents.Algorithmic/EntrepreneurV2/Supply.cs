@@ -38,7 +38,7 @@ internal static class Supply
         }
         if (b.Living!=null && l.Plant.Delegation?.Policy is {Maintenance:true,Paused:false,Capital:true})
         {
-            if (!b.Balanced) return;
+            if (!b.Balanced && !b.Stable) return;
         }
         else if (b.Stage>=3) StockControl.Maintain(b,options,l,bay,trip);
         else foreach (var part in service.Parts.Where(p=>p.Due>0 || p.Ticks>=0 && p.Ticks<trip+b.Settings.WageReviewTicks+(b.Memory.Market!=null?200:0)))
@@ -46,7 +46,10 @@ internal static class Supply
                 Need(part.Item,Math.Min(4,part.Due+1),"PlantService",part.Due>0);
         foreach (var g in retail.Service.Where(s=>s.Kind is "machine" or "vehicle" && (s.Kind=="vehicle" || s.Efficiency<100))
                      .SelectMany(s=>s.Parts).Where(p=>p.Due>0 || p.Ticks>=0 && p.Ticks<trip).GroupBy(p=>p.Item))
+        {
+            if (b.Stable && g.Key!="spare" && l.Plant.Delegation?.Policy is {Maintenance:true,Paused:false,Capital:true}) continue;
             Need(g.Key,Math.Min(3,1+g.Sum(p=>p.Due)),"FleetService",g.Any(p=>p.Due>0));
+        }
     }
 
     internal static void Materials(Business b, Options options,Line l)

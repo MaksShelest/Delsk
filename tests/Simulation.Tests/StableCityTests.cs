@@ -49,6 +49,52 @@ public sealed partial class CityDevelopmentTests
         Assert.Equal(LocalTrade.TimeCost(60),b.TradeTime(60));
     }
 
+    [Fact]
+    public void StableCityCountsNewDemandAndNeverBudgetsPassiveIncome()
+    {
+        var c=new EntrepreneurController(Settings,"V17");
+        var book=c.Memory.Production!.Repairs=new();
+        Need Bid(long n)=>new(2,"spare",n,1020,0,false,n);
+        for(int tick=0;tick<2000;tick+=20) book.Observe(tick,1,1,[Bid(9)],1020);
+        book.Observe(2000,1,1,[Bid(9)],1020);
+        Assert.Equal((0L,0L),book.Rate(0));
+        book.Observe(2100,1,6,[Bid(18)],1020);
+        book.Observe(3000,1,9,[Bid(21)],1020);
+        book.Observe(4000,1,9,[Bid(21)],1020);
+        Assert.Equal((2L,5L),book.Rate(0));
+        Assert.Equal((2L,2L),book.Rate(1));
+        var state=c.Capture();
+        Assert.Equal(state.StateJson,AlgorithmPolicies.Restore(state).Capture().StateJson);
+        Assert.Equal("OwnerCapacity",GrowthMemory.EntryConstraint(157121,63963,1653243,326,79,3,5,0,500));
+        Assert.Equal("Feasible",GrowthMemory.EntryConstraint(176121,63963,1653243,30,79,4,5,326,390));
+        Assert.Equal("Hiring",GrowthMemory.EntryConstraint(176121,63963,1653243,30,79,4,3,326,390));
+        Assert.Equal("WorkingReserve",GrowthMemory.EntryConstraint(176121,63963,200000,30,79,4,5,326,390));
+    }
+
+    [Fact]
+    public void StableCityPaysForSingleStageSpareWithoutAComponentContract()
+    {
+        var s=new GameSession(new(Start("machinery",1,economy:StableProfile())));
+        var e=Line(s);
+        var at=Inventory(s,e.OutputId).Position;
+        long before=s.Engine.Observe(new(1)).Account.BalanceMinor;
+        Produce(s,1,"steel",3,"make_spare");
+        Assert.Equal(9,Count(s,e.OutputId,"spare"));
+        Move(s,at);
+        long after=s.Engine.Observe(new(1)).Account.BalanceMinor;
+        Assert.True(before>after);
+        Do(s,new(ActionKind.OfferWholesale,Building:new(e.Id.Value),ItemId:"spare",
+            UnitPriceMinor:1020,Quantity:9,Wholesale:new(0,1,1000)));
+        var lot=s.Engine.RetailOf(new(2))!.Wholesale.Single().Order;
+        Move(s,at,2);
+        Do(s,new(ActionKind.CollectWholesale,ContractId:lot.Id,ItemId:"spare",Quantity:9),2);
+        Assert.True(s.Engine.Observe(new(1)).Account.BalanceMinor>before);
+        Assert.Equal(9,Count(s,Carrier(s,2),"spare"));
+        Assert.DoesNotContain(s.Engine.EventsSince(0),x=>x.Type=="KitSale");
+        s.Engine.ValidateInvariants();
+        Replay(s);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
