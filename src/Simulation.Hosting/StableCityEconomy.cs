@@ -17,6 +17,8 @@ public static class StableCityEconomy
             Id = ProfileId, VNext = null,
             World = world with
             {
+                // 20 брёвен и 9 стали для машиностроения занимают 96 из 100.
+                Items=[..world.Items.Select(i=>i.Id=="wood" ? i with { UnitVolume=3 } : i)],
                 Rules = rules with
                 {
                     Industry = industry with { Supply=supply },
