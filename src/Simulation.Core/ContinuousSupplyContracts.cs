@@ -4,9 +4,9 @@ namespace Simulation.Core;
 public sealed record ContinuousSupplyRules(int TargetBatches = 0, int ReviewTicks = 20, int SafetyBatches = 1,
     int DispatchLoadPercent = 60, bool LocalOrders = true)
 {
-    internal void Validate()
+    internal void Validate(bool flexible=false)
     {
-        if (TargetBatches is < 0 or > 12 || ReviewTicks is < 1 or > 240 || SafetyBatches is < 0 or > 4 ||
+        if (TargetBatches<0 || !flexible && TargetBatches>12 || ReviewTicks is < 1 or > 240 || SafetyBatches is < 0 or > 4 ||
             DispatchLoadPercent is < 0 or > 100)
             throw new ArgumentException("Invalid continuous supply rules");
     }
@@ -15,7 +15,7 @@ public sealed record ContinuousSupplyRules(int TargetBatches = 0, int ReviewTick
 /// <summary>Добровольный местный заказ с доставкой. Цена и остаток денег указаны в сотых долях монеты.</summary>
 public sealed record SupplyPolicy(int TargetBatches, long CeilingMinor, long ReserveMinor)
 {
-    internal bool Valid => TargetBatches is >= 0 and <= 12 && CeilingMinor > 0 && ReserveMinor >= 0;
+    internal bool ValidFor(bool flexible) => TargetBatches>=0 && (flexible || TargetBatches<=12) && CeilingMinor > 0 && ReserveMinor >= 0;
 }
 
 /// <summary>Решение владельца и незакрытая часть соответствующей заявки. Принятые договоры существуют отдельно.</summary>

@@ -30,7 +30,11 @@ public sealed record EnterpriseMandate(long BudgetMinor, long ReserveMinor, long
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Planned { get; init; }
 
-    internal bool Valid => BudgetMinor is >=0 and <=1000000000 && ReserveMinor is >=0 and <=1000000000 &&
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ProductionTarget? Target { get; init; }
+
+    internal bool Valid => (Target==null || Target is {Recipe.Length:>0,Batches:>0,Reorder:>0,Until:>0} &&
+        Target.Reorder<=Target.Batches) && BudgetMinor is >=0 and <=1000000000 && ReserveMinor is >=0 and <=1000000000 &&
         CeilingMinor is >0 and <=1000000000 && Enum.IsDefined(Stock) && Supplier>=0 &&
         Priority is {Length:<=64} && Keep is >=0 and <=1000000;
 }
@@ -40,6 +44,7 @@ public sealed record DelegatedWork(EnterpriseMandate Policy, string Command, lon
 public sealed partial class SimulationEngine
 {
     private LivingRules? Living => SupplyProfile?.Living;
+    private bool ForecastSupply => EconomyRules.Workshops?.IndustrialPace==5;
     private const int FundingPeriod = 1000;
 
     private void SetDelegation(ActorState actor, CommandEnvelope command, EnterpriseMandate policy)
@@ -47,7 +52,8 @@ public sealed partial class SimulationEngine
         long id=command.Action.Enterprise.Value;
         if (Living==null || !_enterprises.TryGetValue(id,out var e) || e.Definition.OwnerId!=actor.Id ||
             Demolished(id) || PreparingDemolition(id)) throw new RuleViolation("NotAvailable");
-        if (!policy.Valid || policy.Supplier==actor.Id || policy.Supplier!=0 && !_actors.ContainsKey(policy.Supplier) ||
+        if (!policy.Valid || policy.Target is {} plan && (!ForecastSupply || plan.Until<=Tick ||
+            !UnitsFor(id).Any(u=>u.Recipe.Id==plan.Recipe)) || policy.Supplier==actor.Id || policy.Supplier!=0 && !_actors.ContainsKey(policy.Supplier) ||
             policy.Priority!="" && !_items.ContainsKey(policy.Priority)) throw new RuleViolation("InvalidSupplyPolicy");
         // Изменение лимитов и повторная активация не обновляют уже израсходованный бюджет.
         long period=Tick/FundingPeriod;
@@ -64,7 +70,7 @@ public sealed partial class SimulationEngine
 
     private void ValidateDelegation(EnterpriseState e, DelegatedWork work)
     {
-        if (Living==null || work.Policy is not { Valid:true } || work.Period<0 || work.Period>Tick/FundingPeriod ||
+        if (Living==null || work.Policy is not { Valid:true } || work.Policy.Target!=null && !ForecastSupply || work.Period<0 || work.Period>Tick/FundingPeriod ||
             work.SpentMinor is <0 or >1000000000 || !_seenCommands.TryGetValue(work.Command,out var c) ||
             c.ActorId.Value!=e.Definition.OwnerId || c.Action.Enterprise.Value!=e.Definition.Id ||
             c.Action.Kind!=ActionKind.SetSupplyPolicy || c.Action.Mandate!=work.Policy ||
@@ -134,11 +140,11 @@ public sealed partial class SimulationEngine
                     deficit-=Spare(e,policy,source,item);
                     if (deficit<=0) break;
                 }
-                if (deficit<=0 || jobs.Any(j=>j.ItemId==item && j.Destination.Value==e.Input) ||
+                if (deficit<=0 || !ForecastSupply && jobs.Any(j=>j.ItemId==item && j.Destination.Value==e.Input) ||
                     e.SupplyPlans.Any(p=>p.ItemId==item) || !rules.DelegatePurchases) continue;
                 if (policy.Planned)
                 {
-                    long target=PurchaseLimit(e,owner,item,policy.Stock==StockMode.Series);
+                    long target=ForecastSupply ? deficit : PurchaseLimit(e,owner,item,policy.Stock==StockMode.Series);
                     if (target<=0 || jobs.Count>=60 || _economy.Inventories[owner.Inventory].Free(item)>0)
                     {reason="SupplyCovered";continue;}
                     deficit=Math.Min(deficit,target);
@@ -235,6 +241,11 @@ public sealed partial class SimulationEngine
     {
         if (policy.Supply && ProductionUses(e,item))
         {
+            if (ForecastSupply)
+            {
+                var plan=EstimateSupply(e,item,0,rules.ReviewTicks*2,ContinuousSupply!,mandate:policy);
+                return plan.Reorder ? plan.Deficit : 0;
+            }
             int target=policy.Stock switch { StockMode.Minimal=>1, StockMode.Extended=>6, StockMode.Series=>12, _=>0 };
             var estimate=EstimateSupply(e,item,target,rules.ReviewTicks*2,ContinuousSupply!);
             return estimate.Reorder ? estimate.Deficit : 0;
@@ -246,11 +257,14 @@ public sealed partial class SimulationEngine
         long period=Denominator(service,EconomyRules.Industry!);
         long missing=1+service.Meter[index]/period-
             _economy.Inventories[service.Bay].Free(item)-input.Free(item)-IncomingIngredient(e.Input,item);
-        if (policy.Stock==StockMode.Series && missing>0)
+        if (ForecastSupply || policy.Stock==StockMode.Series && missing>0)
         {
             long rate=service.Load*(long)ServiceUnits(index,_buildings[e.Definition.Id].Level);
             long horizon=Math.Clamp(2L*rules.StrategyTicks+rules.ReviewTicks,100,500);
-            missing+=Math.Min(11,(service.Meter[index]%period+rate*horizon)/period);
+            long future=(service.Meter[index]%period+rate*horizon)/period;
+            if (ForecastSupply && missing+(service.Meter[index]%period+rate*2*rules.ReviewTicks)/period<=0)
+                return 0;
+            missing+=ForecastSupply ? future : Math.Min(11,future);
         }
         long space=ProductionInputRoom(e.Input,item,input.Capacity-input.Occupied(_items)-input.Incoming);
         return Math.Max(0,Math.Min(missing,space/_items[item].UnitVolume));
@@ -299,7 +313,16 @@ public sealed partial class SimulationEngine
                         ? ValidatedRoutes(line.VehicleId) : null;
                     long Leg(Cell a, Cell b) => FreightTravelTicks(line,line.VehicleId==0 ?
                         _map.FindPath(a,b):ServicePath(a,b,line.VehicleId,verified:routes),routes);
-                    long duration=Leg(home,from)+Leg(from,dest)+Leg(dest,home)+
+                    long road=Leg(home,from)+Leg(from,dest)+Leg(dest,home);
+                    if (ForecastSupply)
+                    {
+                        // Резервируем плату за оба плеча до выбора числа единиц.
+                        long maximum=CrewBudget(checked(line.CrewCapacity*(line.Group.PendingWage??line.Group.Wage)*
+                            (road+2*(1+(n*_items[item].UnitVolume-1)/MinimumFreightHandling(line)))));
+                        n=Math.Min(n,(funds-maximum)/unit);
+                        if (n<=0) continue;
+                    }
+                    long duration=road+
                         2*(1+(n*_items[item].UnitVolume-1)/MinimumFreightHandling(line));
                     long fare=CrewBudget(checked(line.CrewCapacity*(line.Group.PendingWage??line.Group.Wage)*duration));
                     if (fare+n*unit<=funds && unit+(decimal)fare/n<bestCost)

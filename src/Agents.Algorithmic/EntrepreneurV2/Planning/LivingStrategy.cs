@@ -26,7 +26,24 @@ internal static class LivingStrategy
         }
         foreach (var l in b.Lines.DistinctBy(x=>x.Id))
         {
-            if (b.Cooperative && l.Plant.Delegation?.Policy is
+            var goal=Series.Instruction(b,l);
+            if (goal!=null && l.Plant.Delegation?.Policy is {Planned:true,Supply:true,Paused:false} current &&
+                !b.Preparing(l) && !Series.Pressure(b,l) &&
+                (current.Target==null || current.Target.Until<=b.Tick || current.Target.Recipe!=goal.Recipe) &&
+                l.Margin>0 && l.Paid>0)
+            {
+                options.Add(l,"SupplySeries","ConsumptionRate",l.Product,goal.Batches,goal.Reorder,l.Margin,0,1,0,
+                    [new(ActionKind.SetSupplyPolicy,Enterprise:l.Plant.Id,Mandate:current with
+                    {
+                        Target=goal, Stock=Series.Repeated(b,l)?StockMode.Series:StockMode.Standard,
+                        BudgetMinor=rules.DelegatePurchases ?
+                            Math.Clamp((b.Cash-Investment.WorkingCapital(b))/2,0,rules.PurchasingMinor) : 0,
+                        Capital=rules.DelegatePurchases && !b.O.Equipment.Any(m=>m.Deployed==true &&
+                            l.Recipe.Uses(m.ResourceItem??"")),
+                        CeilingMinor=Ceiling(b,l,rules)
+                    })]);
+            }
+            if (!b.Balanced && b.Cooperative && l.Plant.Delegation?.Policy is
                 {Planned:true,Supply:true,Paused:false,Fleet:true,Stock:StockMode.Standard} existing &&
                 !b.Preparing(l) && !Series.Pressure(b,l) && b.Industry?.Focus==null &&
                 b.Cash-Investment.WorkingCapital(b)>=existing.BudgetMinor &&
@@ -49,7 +66,9 @@ internal static class LivingStrategy
                 !market.Routes.Any(r=>r.Vehicle==x.VehicleId));
             long cost=truck ? 0 : b.O.LogisticsRules.PurchasePriceMinor;
             long spare=b.Cash-Investment.WorkingCapital(b)-cost;
-            if (spare<=0 || !mine && !shop && !truck) continue;
+            bool terminal=b.Balanced && !mine && l.Recipe.Ingredients.All(i=>b.O.ProductionContent!.Imports
+                .Any(x=>x.ItemId==i.ItemId && x.Remaining>=i.Quantity));
+            if (spare<=0 || !mine && !shop && !truck && !terminal) continue;
             long saleable=Math.Max(l.Buyers,l.Paid)/l.Recipe.OutputQuantity;
             long trips=Math.Max(1,Flow.Ceil(l.Recipe.OutputQuantity*b.Volume(l.Product),b.O.LogisticsRules.CargoCapacity));
             long time=2*trips*(Flow.Handling(b,b.O.LogisticsRules.CargoCapacity)+
@@ -57,9 +76,9 @@ internal static class LivingStrategy
             long margin=l.Margin-Economics.TransportPay(b,b.O.LogisticsRules.WageMinor,1,time);
             if (margin<=0 || saleable<=0) continue;
             long budget=rules.DelegatePurchases ? Math.Min(rules.PurchasingMinor,spare/2) : 0;
-            long ceiling=l.Recipe.Ingredients.Select(i=>b.Base(i.ItemId)).Append(b.Base("plank")).Max()*2;
+            long ceiling=Ceiling(b,l,rules);
             var policy=new EnterpriseMandate(budget,b.Reserve,ceiling,Capital:!mine && rules.DelegatePurchases,
-                Fleet:rules.DelegateFleet) {Planned=b.Industry!=null};
+                Fleet:rules.DelegateFleet) {Planned=b.Industry!=null,Target=goal};
             var order=new GameAction(ActionKind.SetSupplyPolicy,Enterprise:l.Plant.Id,Mandate:policy);
             options.Add(l,"Delegate",mine?"MachineStock":"PaidDemand",l.Product,saleable,spare,
                 margin*saleable,cost,2,10,truck ? [order] : [new(ActionKind.BuyLogistics,Enterprise:l.Plant.Id),order]);
@@ -139,6 +158,15 @@ internal static class LivingStrategy
             .Sum(x=>b.Travel(b.O.Participant.Position,x.Target));
         options.Add(null,"NewIndustry",next.Reason,plan.Sector,1,0,plan.ProjectValue,0,duration,20,steps,
             key:"sector:"+plan.Sector+":"+next.Reason,weight:b.Settings.ExpansionWeight);
+    }
+
+    private static long Ceiling(Business b,Line l,LivingRules rules)
+    {
+        long ceiling=l.Recipe.Ingredients.Select(i=>b.Base(i.ItemId)).Append(b.Base("plank")).Max()*2;
+        if (b.Balanced)
+            ceiling=Math.Max(ceiling,l.Recipe.Ingredients.Select(i=>b.O.ProductionContent!.Rules.Imports
+                .FirstOrDefault(x=>x.ItemId==i.ItemId)?.UnitPriceMinor??0).DefaultIfEmpty().Max()*rules.BufferPercent/100);
+        return ceiling;
     }
 
     private static bool StageMaterials(Business b,Options options,ProductionMemory plan)

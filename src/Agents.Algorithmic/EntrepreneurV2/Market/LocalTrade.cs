@@ -83,7 +83,28 @@ internal static class LocalTrade
                 long gross=best*export;
                 best=Economics.Ask(b,gross-Economics.Tax(b,gross),q);
             }
-            if(shelf>0 && q>1 && shelf*95/100>minimum)price=Math.Min(price,shelf*95/100);
+            bool bulk=false;
+            if (b.Balanced && q>=2*batch)
+            {
+                long reference=shelf>0 ? Math.Min(shelf,b.Base(need.Item)) : b.Base(need.Item);
+                long competing=m.Demand.Where(d=>d.Item==l.Product && d.Buyer!=b.Actor && d.Buyer!=need.Buyer &&
+                    d.Funded>0).Select(d=>Math.Min(reference,d.Ceiling)*Math.Min(q,d.Funded)/q).DefaultIfEmpty().Max();
+                long floor=Math.Max(minimum+1,Math.Max(competing,best-avoided/q));
+                long saving=avoided+(l.Full ? l.BatchCost : 0);
+                long discounted=WholesalePlanning.BulkPrice(reference,need.Ceiling,floor,q,batch,saving);
+                if (discounted>0) { price=discounted; bulk=true; }
+                else if (price<floor || price<reference)
+                {
+                    if (b.Tick>=b.Portfolio!.NextDiscount)
+                    {
+                        b.Portfolio.NextDiscount=b.Tick+b.Living!.StrategyTicks;
+                        b.Portfolio.Report?.Invoke(new(b.Tick,b.Actor,"BulkPrice","declined","SellerFloor",l.Id,l.Product,
+                            new {q,reference,floor,need.Ceiling,competing,saving,best},true));
+                    }
+                    continue;
+                }
+            }
+            if(!b.Balanced && shelf>0 && q>1 && shelf*95/100>minimum)price=Math.Min(price,shelf*95/100);
             if(price<=minimum || (best-price)*q>avoided && !l.Full)continue;
             long supply=Math.Min(need.Funded*3,free+(l.Workshop.Enabled && l.Workshop.CompletedBatches>0?batch*4:0));
             if (b.Plan!=null)
@@ -97,12 +118,13 @@ internal static class LocalTrade
                 if (need.Funded<2 && future==0 || supply<2) continue;
                 long floor=Math.Max(minimum+1,best-avoided/q);
                 if (floor>price) continue;
-                price=Math.Max(floor,price-Math.Min(price-floor,avoided/q));
+                if (!b.Balanced) price=Math.Max(floor,price-Math.Min(price-floor,avoided/q));
+                else supply=Math.Min(need.Funded,free+future);
             }
             long term=Math.Min(m.Supply!.MaxTerm,Math.Max(2*b.CrisisTicks,Flow.Cycle(l)*Flow.Ceil(supply,batch)*2));
-            options.Add(l,"OfferWholesale","PublicNeed",l.Product,need.Funded,free,q*(price-minimum),0,1,0,
+            options.Add(l,"OfferWholesale",bulk?"BulkDiscount":"PublicNeed",l.Product,need.Funded,free,q*(price-minimum),0,1,0,
                 [new(ActionKind.OfferWholesale,Building:new(l.Id),ItemId:l.Product,Quantity:supply,UnitPriceMinor:price,
-                    Wholesale:new(need.Buyer,b.Plan==null?Math.Min(q,batch):Math.Max(1,Math.Min(q,batch)/2),(int)term))],key:$"offer:{need.Buyer}:{l.Id}:{l.Product}");
+                    Wholesale:new(need.Buyer,bulk?Math.Min(q,Math.Max(2,Math.Min(q/2,b.Bag.Capacity/b.Volume(l.Product)))):b.Plan==null?Math.Min(q,batch):Math.Max(1,Math.Min(q,batch)/2),(int)term))],key:$"offer:{need.Buyer}:{l.Id}:{l.Product}");
         }
         foreach(var n in m.Demand.Where(n=>n.Buyer==b.Actor && !n.Automatic && n.UntilTick==0 &&
             !b.Lines.Any(l=>l.Recipe.Uses(n.Item)) && !m.Service.Any(s=>s.Parts.Any(p=>p.Item==n.Item))))

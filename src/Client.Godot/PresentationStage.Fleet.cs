@@ -9,6 +9,7 @@ public partial class PresentationStage
     {
         string label=vehicle.ModelId switch
         {
+            "sputnik_mini"=>PlayerText.Local(language,"Спутник Мини","Sputnik Mini"),
             "sputnik20"=>PlayerText.Local(language,"Спутник","Sputnik"),
             "muravey70"=>PlayerText.Local(language,"Муравей","Muravey"),
             "eger70"=>PlayerText.Local(language,"Егерь","Eger"),

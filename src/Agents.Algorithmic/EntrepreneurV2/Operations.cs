@@ -71,7 +71,8 @@ internal static class Operations
             foreach (var item in l.Output.Stock.Where(s=>s.Quantity>s.Reserved).Select(s=>s.ItemId)
                          .Concat(b.Bag.Stock.Select(s=>s.ItemId).Where(i=>o.Map.Recipes.Any(r=>r.OutputItem==i)))
                          .Append(l.Product).Distinct())
-                if (b.Plan?.Component!=item) Sales.Generate(b,options,l,item);
+                if (b.Plan?.Component!=item && !(b.Industry?.Technology is {} t && t.Plant==l.Id &&
+                    item is "motor" or "chip" && l.Plant.Level<=2)) Sales.Generate(b,options,l,item);
             Assets.Operate(b,options,l);
         }
         foreach (var proposal in b.Memory.Proposals) Assets.Invest(b,options,proposal);

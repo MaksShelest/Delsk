@@ -11,6 +11,23 @@ from research_lab import ROOT, expand, read
 
 
 class GrowingCityTests(unittest.TestCase):
+    def test_v16_uses_separate_economy_and_forecast(self):
+        from research_catalog import POLICIES
+        from research_diary import business_details
+        plan=read(ROOT/'docs/research/e6-14/lab.json')
+        self.assertEqual({'V16'},set(plan['generations'].values()))
+        self.assertFalse(next(p for p in POLICIES if p['id']=='V16')['current'])
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual('real-economy-v1-19',plan['economy'])
+            with self.assertRaisesRegex(ValueError,'1.19'):
+                expand(dict(plan,economy='real-economy-v1-18'),Path(folder))
+        parts,calc=[],[]
+        business_details('OrderTerms',dict(target=dict(recipe='bake_bread',batches=50,reorder=10,
+                         until=1720),need=7),parts,calc)
+        self.assertIn('50 циклов',parts[0])
+        self.assertIn('10 циклов',parts[0])
+        self.assertIn('bake_bread',calc[0])
+
     def test_cooperation_requires_growing_city(self):
         from research_catalog import POLICIES
         plan=read(ROOT/'docs/research/e6-13-1/lab.json')

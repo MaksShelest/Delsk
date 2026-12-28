@@ -37,10 +37,14 @@ internal static class JointOrder
                 long have=Free(l.Output,part.Item)+Free(b.Bag,part.Item);
                 long batches=Ceil(quantity-have,recipe.OutputQuantity);
                 long volume=quantity*b.Volume(part.Item);
-                if (volume>b.Bag.Capacity) { p.Note("KitCapacity"); continue; }
+                long perTrip=b.Bag.Capacity/b.Volume(part.Item);
+                if (perTrip==0 || !b.Balanced && volume>b.Bag.Capacity) { p.Note("KitCapacity"); continue; }
+                if (b.Balanced) recipe=GrowthMemory.AtLevel(b,recipe,plant.Level);
                 bool current=l.Recipe.Id==recipe.Id;
                 long ready=current?Remaining(l):Remaining(l)+3*b.Settings.DecisionIntervalTicks;
                 long travel=b.Travel(b.O.Participant.Position,l.Input.Position)+b.Travel(l.Output.Position,port)+Handling(b,volume)+3;
+                if (b.Balanced)
+                    travel+=(Ceil(quantity,perTrip)-1)*(2*b.Travel(l.Output.Position,port)+3);
                 long unit=part.Price;
                 long gross=unit*quantity;
                 long cash=0,foregone=Math.Min(have,quantity)*LocalTrade.Cost(b,l);
@@ -73,7 +77,7 @@ internal static class JointOrder
                 if (b.Tick+ready+travel+b.Settings.DecisionIntervalTicks>=kit.Expires)
                 { p.Note("KitDeadline"); continue; }
                 if (cash+b.Reserve>b.Cash && batches>0) { p.Note("KitFunds"); continue; }
-                long cost=cash+foregone+Economics.Tax(b,gross)+LocalTrade.TimeCost(travel);
+                long cost=cash+foregone+Economics.Tax(b,gross)+(b.Balanced ? b.TimeCost(travel) : LocalTrade.TimeCost(travel));
                 long gain=(gross-cost)/(partner?1:2);
                 if (gain<=0) { p.Note("KitLoss"); continue; }
                 if (!joined)
@@ -89,6 +93,8 @@ internal static class JointOrder
                 if (!partner && batches>0) { p.Component=null; p.KitUnits=0; p.Note("KitPartner"); return true; }
                 if (batches==0 && partner)
                 {
+                    if (b.Balanced) quantity=Math.Min(quantity,Free(b.Bag,part.Item)+b.Room(b.Bag,part.Item));
+                    if (quantity==0) return true;
                     long q=Math.Max(0,quantity-Free(b.Bag,part.Item));
                     if (q>b.Room(b.Bag,part.Item)) return true;
                     List<GameAction> actions=[];

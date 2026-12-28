@@ -7,9 +7,12 @@ public static partial class ScenarioValidation
         if (s.Economy?.Fleet is not { } f) return;
         void Require(bool value) { if (!value) throw new ArgumentException("Invalid fleet rules"); }
         int dealerVersion=f.EquipmentDealerVersion;
+        bool mini=s.Economy.Workshops?.IndustrialPace==5;
+        string[] road = mini ? ["eger70","muravey70","sputnik20","sputnik_mini","trakt_d1","vector200"]
+            : ["eger70","muravey70","sputnik20","trakt_d1","vector200"];
         Require(f.BaseHandling is 0 or >=10 and <=100);
-        Require(s.Layout is not null && !f.Models.IsDefaultOrEmpty && dealerVersion is 0 or 1 or 2 && f.Models.Length == (dealerVersion==2?9:dealerVersion==1?21:5) && f.Models.Select(m => m.Id).Distinct(StringComparer.Ordinal).Count() == f.Models.Length);
-        Require(f.Models.Where(m=>m.EquipmentTypeId is null).Select(m => m.Id).Order(StringComparer.Ordinal).SequenceEqual(new[] { "eger70", "muravey70", "sputnik20", "trakt_d1", "vector200" }));
+        Require(s.Layout is not null && !f.Models.IsDefaultOrEmpty && dealerVersion is 0 or 1 or 2 && f.Models.Length == (dealerVersion==2?road.Length+4:dealerVersion==1?21:5) && f.Models.Select(m => m.Id).Distinct(StringComparer.Ordinal).Count() == f.Models.Length);
+        Require(f.Models.Where(m=>m.EquipmentTypeId is null).Select(m => m.Id).Order(StringComparer.Ordinal).SequenceEqual(road));
         Require(f.SupplyTicks is >=1 and <=100000 && f.MinimumStockTicks>=f.SupplyTicks && f.MinimumStockTicks<=1000000 && f.PurchaseWindowTicks is >=1 and <=100 && f.WageMinor is >=1 and <=100000);
         var dealer = s.Layout!.CivicObjects.Single(c => c.Kind == "dealership");
         Require(dealer.Parking is { Length: 4 } && dealer.Parking.All(c => !s.BlockedCells.Contains(c)));

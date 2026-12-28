@@ -33,10 +33,14 @@ public sealed partial class PortfolioTests
         return s.Engine.Observe(new(1)).OwnEquipment.Single(x=>x.Id.Value==v.Id);
     }
 
-    [Fact]
-    public void TwoPhysicalSourcesConserveStockAcrossRepeatedTours()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TwoPhysicalSourcesConserveStockAcrossRepeatedTours(bool balanced)
     {
-        var s=City();
+        var s=balanced ? new GameSession(new(Start("woodworking",1,economy:
+            BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()))))) : City();
+        if (balanced) Do(s,new(ActionKind.ParkHandcart));
         var sites=s.Engine.Configuration().ResourceNodes.Where(x=>x.ItemId=="wood"&&!x.Rules!.Public).ToArray();
         var first=Deploy(s,sites[0].Position);
         var second=Deploy(s,sites[1].Position);
@@ -77,17 +81,26 @@ public sealed partial class PortfolioTests
             .Sum(x=>x.AmountMinor);
         var combined=new {ticks=s.Engine.Tick-start,driverMinor=Cost(s),distance=readings[^1].Odometer-readings[0].Odometer};
         var single=new {ticks=direct.Engine.Tick-start,driverMinor=Cost(direct),distance=separate[^1].Odometer-separate[0].Odometer};
-        Evidence("tours",new {start,id,truck=truck.Id,first,second,line.InputId,operations,events,readings,combined,single,separate});
+        Evidence(balanced?"p5-tours":"tours",new {start,id,truck=truck.Id,first,second,line.InputId,operations,events,readings,combined,single,separate});
         Assert.True(combined.ticks<single.ticks && combined.driverMinor<single.driverMinor);
         Assert.Equal(3,readings.Count(x=>x.Phase=="End"));
         Assert.True(readings[^1].Odometer>readings[0].Odometer);
-        Assert.Equal(9,operations.Length);
-        foreach(var trip in operations.Chunk(3))
+        // Объём шести брёвен в P5 равен 36, на выгрузку уходит два тика.
+        int actions=balanced ? 4 : 3;
+        Assert.Equal(3*actions,operations.Length);
+        foreach(var trip in operations.Chunk(actions))
         {
-            Assert.Equal(new[]{"RouteLoaded","RouteLoaded","RouteUnloaded"},trip.Select(x=>x.Type));
-            Assert.Equal(new[]{first.StorageId,second.StorageId,line.InputId}.Select(x=>x.Value.ToString()),trip.Select(x=>x.ReasonCode));
-            Assert.All(trip,x=>Assert.True(x.Quantity>0 && x.ItemId=="wood"));
-            Assert.Equal(trip[0].Quantity+trip[1].Quantity,trip[2].Quantity);
+            Assert.Equal(new[]{first.StorageId,second.StorageId}.Select(x=>x.Value.ToString()),
+                trip.Take(2).Select(x=>x.ReasonCode));
+            Assert.All(trip.Take(2),x=>Assert.Equal("RouteLoaded",x.Type));
+            Assert.All(trip.Skip(2),x=>
+            {
+                Assert.Equal("RouteUnloaded",x.Type);
+                Assert.Equal(line.InputId.Value.ToString(),x.ReasonCode);
+            });
+            Assert.Equal(balanced ? new long[]{3,3,4,2} : new long[]{3,3,6},trip.Select(x=>x.Quantity));
+            Assert.All(trip,x=>Assert.Equal("wood",x.ItemId));
+            Assert.Equal(trip[0].Quantity+trip[1].Quantity,trip.Skip(2).Sum(x=>x.Quantity));
         }
         foreach(var m in s.Engine.Observe(new(1)).OwnEquipment)
         {

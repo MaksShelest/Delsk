@@ -254,6 +254,7 @@ internal static class Circuit
         long hand=2*b.Travel(l.Output.Position,dest)+2*Handling(b,b.Bag.Capacity);
         long ownerTicks=Math.Min(horizon,hand*Ceil(batches*volume,b.Bag.Capacity));
         long useful=Math.Max(0,margin-l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId)));
+        Proposal? best=null;
         foreach (var model in f.Models.Where(x=>x.EquipmentTypeId==null && !x.MaterialsOnly && x.PriceMinor<=funds)
             .OrderBy(x=>x.PriceMinor).Take(b.Depth))
         {
@@ -261,6 +262,11 @@ internal static class Circuit
             var z=Freight.Quote(b,dest,l.Output.Position,model);
             if (a==null || z==null) continue;
             long fill=Math.Min(model.CapacityVolume,l.Output.Capacity);
+            if (b.Balanced)
+            {
+                fill=Math.Min(fill,batches*volume)/b.Volume(l.Product)*b.Volume(l.Product);
+                if (fill<=0) continue;
+            }
             long time=a.Ticks+z.Ticks+2*Ceil(fill,f.LoadingRate(model,0));
             long trips=Ceil(batches*volume,fill);
             long cost=trips*(Economics.TransportPay(b,o.LogisticsRules.WageMinor,1,time)+a.RoadMinor+z.RoadMinor+a.WearMinor+z.WearMinor);
@@ -269,9 +275,11 @@ internal static class Circuit
             if (value*80<=model.PriceMinor*100 || time*trips>=horizon) continue;
             long ready=o.Economics.Labor.StepTicks+Math.Max(b.Settings.DecisionIntervalTicks,
                 f.Stock.Any(x=>x.ModelId==model.Id)?0:f.NextSupplyTick-b.Tick);
-            return new(l.Id,"BuyTruck",l.Product,model.Id,dest,model.PriceMinor,value,horizon,20)
+            var quote=new Proposal(l.Id,"BuyTruck",l.Product,model.Id,dest,model.PriceMinor,value,horizon,20)
                 {Entry=new(ready,3*b.Settings.DecisionIntervalTicks,ready+time,batches,extra,cost)};
+            if (!b.Balanced) return quote;
+            if (best==null || quote.Benefit-quote.Cost>best.Benefit-best.Cost) best=quote;
         }
-        return null;
+        return best;
     }
 }

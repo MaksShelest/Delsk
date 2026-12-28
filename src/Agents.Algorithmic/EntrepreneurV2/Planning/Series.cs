@@ -28,6 +28,32 @@ internal static class Series
     internal static bool Repeated(Business b,Line l) => b.Cooperative && l.Paid>0 &&
         b.Memory.Sales.Count(x=>x.Item==l.Product && x.Units>0 && b.Tick/250-x.Period<6)>=2;
 
+    internal static StockForecast Forecast(Business b,Line l,long committed,long demand,long funds)
+    {
+        long lead=2*b.Living!.ReviewTicks;
+        foreach (var part in l.Recipe.Ingredients)
+        {
+            var history=b.Memory.Supplies.Find(x=>x.Plant==l.Id && x.Item==part.ItemId);
+            if (history is {Trips:>0})
+                lead=Math.Max(lead,history.MeanTicks+Ceil(history.AbsoluteError,history.Trips));
+        }
+        var h=b.Portfolio!.History.Find(x=>x.Id==l.Workshop.Id && x.Recipe==l.Recipe.Id);
+        long volume=l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Volume(i.ItemId));
+        long room=Math.Min(b.Room(l.Output,l.Product)/l.Recipe.OutputQuantity,l.Input.Capacity/Math.Max(1,volume));
+        bool switching=b.Industry?.Focus is {} f && f.Plant==l.Id && f.Recipe!=l.Recipe.Id;
+        long use=h is {Samples:>=5} ? Math.Min(100,100*(h.Running+h.Starved)/h.Samples) : 100;
+        var mode=switching ? StockMode.Minimal : Repeated(b,l) ? StockMode.Series : StockMode.Standard;
+        return StockForecast.Calculate(Cycle(l),lead,b.Living.ReviewTicks,mode,demand,room,funds,
+            Ceil(committed-l.Held,l.Recipe.OutputQuantity),use);
+    }
+
+    internal static ProductionTarget? Instruction(Business b,Line l)
+    {
+        if (!b.Balanced || !b.Batches.TryGetValue(l.Workshop.Id,out long target) || target<=0) return null;
+        var f=Forecast(b,l,0,target,target);
+        return new(l.Recipe.Id,target,Math.Min(target,Math.Max(1,f.Reorder)),b.Tick+Math.Max(f.Horizon,b.Living!.StrategyTicks*2));
+    }
+
     internal static long Plan(Business b,Line l,long committed,long demand,long funds)
     {
         var r=l.Recipe;

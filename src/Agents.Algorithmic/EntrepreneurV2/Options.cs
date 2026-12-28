@@ -173,6 +173,23 @@ internal sealed partial class Options(Business b,Action<AlgorithmicController.Re
         {
             var p=ranked[0].Plan;
             Report(p);
+            if (b.Balanced && b.Portfolio?.Report is {} log)
+            {
+                if (p.Project is {Goal:"BuyTruck"} truck)
+                    log(new(b.Tick,b.Actor,"VehicleChoice","selected",truck.Model,truck.Plant,truck.Item,
+                        new {truck.Model,truck.Horizon,truck.Forecast,truck.Cost,truck.Entry},true));
+                if (b.Memory.Economy?.Stats.Last is {} order && order.Tick==b.Tick &&
+                    (p.Goal=="WaitForBatch" || order.Selected=="P2" && order.ExpectedArrival>=order.Deadline))
+                    log(new(b.Tick,b.Actor,"Departure","selected",order.Reason,order.Plant,order.Item,
+                        new {order.Selected,order.Deadline,order.ExpectedArrival,order.Sources,
+                            order.Chosen.OwnerTicks,order.Chosen.Units,order.Chosen.Flow,order.First.Idle,
+                            Alternative=order.First.Flow},true));
+            }
+            if (b.Balanced && p.Steps.FirstOrDefault(x=>x.Mandate?.Target!=null ||
+                x.Kind==ActionKind.OfferWholesale || x.Kind==ActionKind.PublishNeed && x.Quantity>0) is {} quote)
+                b.Portfolio!.Report?.Invoke(new(b.Tick,b.Actor,"OrderTerms","selected",p.Details.Constraint,
+                    p.Details.Plant,p.Details.Item,new {quote.Quantity,quote.UnitPriceMinor,quote.MaximumPriceMinor,
+                    quote.Wholesale,quote.Mandate?.Target,p.Details.Need,p.Details.Available},true));
             if(b.Portfolio is {EfficiencyStage:not null,Report:{} diary} &&
                 (p.Project!=null || p.Goal is "NewIndustry" or "DispatchPaid" or "DispatchPurchase" or
                     "DispatchDistribution" or "Delegate" or "ResumeFreight" or "UpgradeShop"))

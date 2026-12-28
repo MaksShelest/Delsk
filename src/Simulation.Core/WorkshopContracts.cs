@@ -39,7 +39,8 @@ public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
     {
         if (IndustrialPace == 0) return BatchTicks(recipe.FullStaffTicks, completed);
         // Переоснащение всего здания ускоряет даже ранее открытый ассортимент.
-        int percent = level switch { 1 => 100, 2 => 74, 3 => 55, 4 => 43, 5 => 33,
+        int percent = level switch { 1 => 100, 2 => IndustrialPace==5 ? 77 : 74,
+            3 => IndustrialPace==5 ? 59 : 55, 4 => IndustrialPace==5 ? 45 : 43, 5 => 33,
             _ => throw new ArgumentOutOfRangeException(nameof(level)) };
         return Math.Max(1, checked((recipe.FullStaffTicks * percent + 50) / 100));
     }
@@ -131,7 +132,7 @@ public sealed record WorkshopRules(long ServiceMinorPerFullTick = 2,
     public void Validate()
     {
         Trial?.Validate();
-        if (IndustrialPace is < 0 or > 4 || IndustrialPace != 0 &&
+        if (IndustrialPace is < 0 or > 5 || IndustrialPace != 0 &&
             (Trial != null || CyclePercent is null || Schedule.IsDefaultOrEmpty || Schedule.Any(x=>x.Ticks>10000)))
             throw new ArgumentException("Invalid industrial progression");
         if (Trial != null && (CyclePercent is null || WagePercent is null))

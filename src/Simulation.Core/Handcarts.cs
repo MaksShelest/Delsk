@@ -20,7 +20,7 @@ public sealed record EnterpriseSupplyRules(long CartPriceMinor, long CartCapacit
 {
     internal void Validate(EconomicRules rules)
     {
-        Continuous?.Validate();
+        Continuous?.Validate(rules.Workshops?.IndustrialPace==5);
         if (Continuous is not null && rules.Workshops is not { RecipeStaffing: true } ||
             CartPriceMinor <= 0 || CartCapacity <= 0 || StartBatches is < 1 or > 3 ||
             InvestmentHorizonTicks is < 1 or > 1000000 || StrategicHorizonTicks is < 1 or > 1000000 ||

@@ -101,6 +101,17 @@ internal static class WholesalePlanning
         return true;
     }
 
+    // Скидка на самовывоз покрывается экономией отпуска и хранения.
+    // Цена продажи не может нарушить нижнюю границу продавца.
+    internal static long BulkPrice(long reference,long ceiling,long floor,long quantity,long batch,long savings)
+    {
+        if (quantity<2*batch || reference<=floor) return 0;
+        long discount=Math.Min(10,Math.Min(2+quantity/batch,100*savings/Math.Max(1,quantity*reference)));
+        if (discount<2) return 0;
+        long price=Math.Max(floor,(reference*(100-discount)+99)/100);
+        return price<=ceiling && price*100<=reference*98 ? price : 0;
+    }
+
     internal static void StandingNeed(Business b,Options options,Line l,string item,long count,long held,
         long ceiling,long benefit,long alternative,long deadline)
     {
@@ -110,12 +121,16 @@ internal static class WholesalePlanning
         long fee=history is {Trips:>0}?Ceil(b.Cooperative ? b.TradeTime(history.MeanTicks) : LocalTrade.TimeCost(history.MeanTicks),count):0;
         long maximum=Math.Min(ceiling,alternative-fee);
         if (maximum<=0) return;
+        long reference=b.Base(item);
+        bool bulk=b.Balanced && lot>0 && count>=2*lot && l.Paid>0 && deadline>0;
+        if (bulk)
+            maximum=Math.Min(maximum,(reference*(100-Math.Min(10,2+count/lot))+99)/100);
         bool repeat=lot>0 && target>lot && l.Paid>0 && history is {Trips:>=2} && maximum>=b.Base(item)
             && !b.O.Equipment.Any(m=>m.Deployed==true && b.O.Resources.Any(r=>r.Position==m.Position && r.ItemId==item));
         long trigger=Math.Max(lot,Ceil(Math.Max(history?.MeanTicks??0,deadline),Cycle(l))*lot);
         StockTarget? policy=repeat?new(target,Math.Min(target-1,trigger)):null;
         long floor=Math.Max(b.Reserve,l.BatchCost+b.Reserve);
-        options.Add(l,"RequestWholesale",repeat?"ConsumptionRate":"PublicNeed",item,count,held,
+        options.Add(l,"RequestWholesale",bulk?"BulkBid":repeat?"ConsumptionRate":"PublicNeed",item,count,held,
             Math.Min(benefit,count*maximum),0,1,0,[new(ActionKind.PublishNeed,ItemId:item,Quantity:target,
                 MaximumPriceMinor:maximum,WageMinor:floor,Enabled:repeat,StockTarget:policy)]);
     }
