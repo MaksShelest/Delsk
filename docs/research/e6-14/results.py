@@ -45,6 +45,19 @@ def key(r):
     return r['world'],int(r['start']),int(r['end'])
 
 
+def standard_time(products,rule):
+    # Единая корзина для всех миров. У каждой позиции одно и то же время
+    # основного рецепта (ящики из доски, выпечка с молоком), одинаковый уровень.
+    norm={}
+    for line in load(DATA,'recipes'):
+        if '_v' in line['recipe'] or line['recipe'] in ('glass_box','plastic_box','bake_curd','bake_cream'):
+            continue
+        level=max(3,int(line['unlock']))
+        assert line['output'] not in norm
+        norm[line['output']]=int(line[rule+'_ticks'].split('/')[level-1])/int(line['quantity'])
+    return sum(int(p['units'])*norm[p['item']] for p in products if int(p['units']))
+
+
 def performance(root,w,traffic):
     for start in [0,60000]:
         f=traffic[w,start,70000]
@@ -62,6 +75,8 @@ def performance(root,w,traffic):
         assert abs(sum(total(products,k+'Minor') for k in ('resident','municipal','export','tech'))/100+m['b2b']-m['paid'])<.01
         # Знаменатель — точное время существования площадок. Линии на одной площадке не удваивают её.
         scale=(70000-start)/f['plantTicks']
+        base=standard_time(products,'P4')
+        revised=standard_time(products,'P5')
         yield dict(world=w,start=start,end=70000,sites=f['sites'],siteEquivalents=round(1/scale,3),
                    output=m['units'],sold=sold,batches=f['batches'],paid=m['paid'],operating=m['operating'],
                    siteOutput=round(m['units']*scale,2),siteSold=round(sold*scale,2),
@@ -69,6 +84,7 @@ def performance(root,w,traffic):
                    siteMinute=round(m['operating']*60/f['plantTicks'],3),
                    unitsPer1000Working=round(m['units']*1000/m['work'],2),
                    unitsPer1000Line=round(m['units']*1000/m['line'],2),
+                   atP4Per1000=round(1000*base/m['line'],2),atP5Per1000=round(1000*revised/m['line'],2),
                    productionWages=f['productionWages']/100,energy=f['energy']/100,
                    pairs=len(set((r['buyer'],r['seller'])for r in deals)),
                    wholesale=f['wholesaleMoney']/100,tech=total(products,'techMinor')/100,

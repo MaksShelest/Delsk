@@ -31,6 +31,8 @@ def inspect(path,out):
     d=read(run/'economy-diagnostics.json')
     base={i['id']:i['basePriceMinor']for i in cfg['items']}
     summary=Counter()
+    exported=Counter()
+    export_money=Counter()
     terms={}
     reviews=defaultdict(list)
     milestones=[]
@@ -112,6 +114,9 @@ def inspect(path,out):
             made[a,item]['units']+=q
             made[a,item]['cycles']+=1
         elif k in SALES:
+            if k=='CapitalSaleSettled':
+                exported[item]+=q
+                export_money[item]+=m
             settled[a,item]['paid']+=m
             settled[a,item]['sold']+=q
             if item in ('drive','prochip','conveyor','electronics','controller','motor','chip','board'):
@@ -200,6 +205,29 @@ def inspect(path,out):
             waiting=total('awaitingStock'),maxIdle=idle['longest'],idle=idle['current'],
             cargo=stock[v['cargoInventory']['value']],reason=Counter(idle['byReason']).most_common(1)[0][0]
                 if idle['byReason'] else ''))
+    # Расписание столицы содержит также первый запрос следующего периода.
+    # Публикация, возврат резерва и оплаченный выкуп имеют разные события.
+    offers=defaultdict(list)
+    for lot in state['capitalOffers']:
+        if lot['createdTick']<d['tick'] and lot['originalQuantity']>0:
+            offers[lot['itemId']].append(lot)
+    by_item=defaultdict(Counter)
+    periods=[line for line in state['capitalDemand']['periods'] if line['tick']<d['tick']]
+    for period in periods:
+        for record in period['goods']:
+            by_item[record['itemId']]['announced']+=record['demandQuantity']
+    for item in ('motor','spare','conveyor','drive','chip','board','controller','electronics','prochip',
+                 'gravel','plank','flour','bread','cheese','steel','lubricant'):
+        lots=offers[item]
+        volume=sum(x['originalQuantity'] for x in lots)
+        assert volume==by_item[item]['announced'],(world,item,volume,by_item[item])
+        out['capital'].append(dict(world=world,item=item,offers=len(lots),
+            periods=len({x['createdTick']//1000 for x in lots}),units=volume,
+            available=sum(x['unitPriceMinor']*x['originalQuantity'] for x in lots)/100,
+            minDuration=min((x['expiresAtTick']-x['createdTick']for x in lots),default=0),
+            released=sum(x['releasedQuantity'] for x in lots),unfilled=sum(x['remainingQuantity'] for x in lots),
+            paidUnits=exported[item],paidMoney=export_money[item]/100,
+            produced=sum(x['units'] for (owner,key),x in made.items() if key==item)))
     tables=path.parent/'tables'/world
     if not tables.exists():return
     for deal in load(tables,'b2b-by-pair'):
@@ -227,8 +255,26 @@ def inspect(path,out):
             for record in line['inputs'].values():
                 r['rawIn']+=record['received']
                 r['rawUsed']+=record['consumed']
-    sectors={p['itemId']:ind['id']for ind in cfg['economy']['development']['industries']for p in ind['products']}
+    # Ящики выпускают три отрасли. Разбивка остатка по площадкам допустима,
+    # только если это единственный общий товар, и сходятся суммы по владельцу.
+    sectors=defaultdict(set)
+    for recipe in load(DATA,'recipes'):
+        sectors[recipe['output']].add(recipe['sector'])
+    assert {k for k,v in sectors.items() if len(v)>1}=={'box'}
     sites=load(tables,'facilities')
+    boxes=Counter()
+    for plant in sites:
+        actor,sector=int(plant['actor']),plant['sector']
+        if sum(int(p['actor'])==actor and p['sector']==sector for p in sites)>1:continue
+        product={i:v['units'] for (a,i),v in made.items() if a==actor and sectors[i]=={sector}}
+        rest=int(plant['units'])-sum(product.values())
+        if rest:
+            assert rest>0 and sector in sectors['box'],(world,actor,sector,rest)
+            product['box']=rest
+            boxes[actor]+=rest
+        plant['products']=product
+    for actor,n in boxes.items():
+        assert n==made[actor,'box']['units'],(actor,n,made[actor,'box'])
     starts={}
     for e in history(run/'decision-journal.jsonl',re.compile(b'"action":"NewIndustry"')):
         y=e['data']
@@ -258,13 +304,16 @@ def inspect(path,out):
     for plant in sites:
         actor,sector,key=int(plant['actor']),plant['sector'],int(plant['plant'])
         ss=[p for p in sites if int(p['actor'])==actor and p['sector']==sector]
-        group=sum((v for (a,i),v in settled.items()if a==actor and sectors.get(i)==sector),Counter())
-        product={i:v['units'] for (a,i),v in made.items() if a==actor and sectors.get(i)==sector}
-        group_made=sum((settled[actor,i]for i in product),Counter())
+        product=plant.get('products',{})
+        shared=[i for i in product if sum(i in p.get('products',{}) and int(p['actor'])==actor for p in sites)>1]
+        def sole(i):
+            return sectors[i]=={sector} or (i in product and i not in shared)
+        group=sum((v for (a,i),v in settled.items() if a==actor and sole(i)),Counter())
+        group_made=sum((settled[actor,i]for i in product if i not in shared),Counter())
         x=totals[key]
         out['sites'].append(dict(world=world,plant=key,actor=actor,start=plant['start'],level=plant['level'],
             sector=sector,load=plant['load'],line=plant['line'],output=plant['units'],**dict(x),
-            unique=len(ss)==1,assortment=product if len(ss)==1 else '',
+            unique=len(ss)==1,shared=' '.join(shared),assortment=product if len(ss)==1 else '',
             paidUnitsOfProducts=group_made['sold']if len(ss)==1 else '',
             paidProducts=group_made['paid']/100 if len(ss)==1 else '',
             soldByOwner=group['sold']if len(ss)==1 else '',paidByOwner=group['paid']/100 if len(ss)==1 else '',
