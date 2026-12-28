@@ -1706,8 +1706,8 @@ function refreshCity(){
  ].map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('');
  $('city-risk').textContent=recording==='detailed'?'Кадр на каждый тик увеличивает объём записи.':
   hybrid?'Время зависит от локальной модели и доступности сервера.':'';
- if(proposed.includes('V15')&&cityBase()!=='real-economy-v1-18'){
-  $('city-risk').textContent='Для V15 выберите экономику 1.18.';
+ if(proposed.some(g=>['V15','V15.1'].includes(g))&&cityBase()!=='real-economy-v1-18'){
+  $('city-risk').textContent='Для V15 и V15.1 выберите экономику 1.18.';
   $('start-city').disabled=$('queue-city').disabled=true;
  }else if(proposed.some(g=>['V11','V12','V13','V14'].includes(g))&&cityBase().startsWith('real-economy-')&&!['real-economy-v1-16','real-economy-v1-17','real-economy-v1-18'].includes(cityBase())){
   $('city-risk').textContent='Для V11–V14 выберите экономику 1.16–1.18.';
@@ -1928,7 +1928,7 @@ function buildCityPlan(){
   prepared.cityTrial=Object.fromEntries(citySwitches.map(k=>[k,$('city-'+k).checked]));
   if(!$('city-strategy-setting').hidden)prepared.cityStrategy=$('city-strategy').value;
  }
- const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6','V7','V8','V9','V9E','V10','V11','V12','V13','V14','V15'].includes(prepared.generations?.[id])));
+ const styles=Object.fromEntries(Object.entries(marketStyles).filter(([id])=>['V5','V6','V7','V8','V9','V9E','V10','V11','V12','V13','V14','V15','V15.1'].includes(prepared.generations?.[id])));
  if(Object.keys(styles).length)prepared.marketStyles=styles;
  if(!$('commerce-settings').hidden)prepared.commerce={direct:$('commerce-direct').checked,preorders:$('commerce-preorders').checked};
  if(!$('specialize-setting').hidden&&$('commerce-specialize').checked)prepared.commerce.specialize=true;

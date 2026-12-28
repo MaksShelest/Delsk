@@ -17,7 +17,7 @@ public sealed record LivingRules(int MaxPorters = 3, int ReviewTicks = 20, int S
     }
 }
 
-public enum StockMode { Minimal, Standard, Extended }
+public enum StockMode { Minimal, Standard, Extended, Series }
 
 // Бюджет относится к закупкам за 1000 тиков. Обещанную плату за рейс резервирует Freight.
 public sealed record EnterpriseMandate(long BudgetMinor, long ReserveMinor, long CeilingMinor,
@@ -138,7 +138,7 @@ public sealed partial class SimulationEngine
                     e.SupplyPlans.Any(p=>p.ItemId==item) || !rules.DelegatePurchases) continue;
                 if (policy.Planned)
                 {
-                    long target=PurchaseLimit(e,owner,item);
+                    long target=PurchaseLimit(e,owner,item,policy.Stock==StockMode.Series);
                     if (target<=0 || jobs.Count>=60 || _economy.Inventories[owner.Inventory].Free(item)>0)
                     {reason="SupplyCovered";continue;}
                     deficit=Math.Min(deficit,target);
@@ -197,13 +197,14 @@ public sealed partial class SimulationEngine
         return Math.Max(0,free-keep);
     }
 
-    private long PurchaseLimit(EnterpriseState e, ActorState owner, string item)
+    private long PurchaseLimit(EnterpriseState e, ActorState owner, string item, bool series)
     {
         var input=_economy.Inventories[e.Input];
         var output=_economy.Inventories[e.Output];
         // Не складываем прогнозируемый выпуск и запас материалов. Оплачиваем
         // короткую серию за вычетом уже находящихся в цехе и в пути.
-        // До шести быстрых циклов на один рейс, один при затоваривании.
+        // У серии порог заказа остаётся прежним. Допускаем более редкий
+        // подвоз, только пока выход и витрины не покрывают этот горизонт.
         long target=0;
         foreach (var u in UnitsFor(e.Definition.Id).Where(u=>u.Enabled && u.Recipe.Uses(item)))
         {
@@ -217,9 +218,16 @@ public sealed partial class SimulationEngine
                     unsold+=_economy.Inventories[b.Input].Free(r.OutputItem);
             long cycle=EconomyRules.Workshops!.BatchTicks(r,u.Definition.Level,u.Completed);
             long limit=Math.Clamp(1+Living!.ReviewTicks*2/cycle,2,6);
+            if (series)
+            {
+                long horizon=Math.Clamp(2L*Living.StrategyTicks+Living.ReviewTicks,100,500);
+                limit=Math.Clamp(1+horizon/cycle,1,12);
+                long room=(output.Capacity-output.Occupied(_items)-output.Incoming)/_items[r.OutputItem].UnitVolume;
+                limit=Math.Min(limit,room/batch);
+            }
             target+=Math.Max(0,limit-unsold/batch)*r.Ingredients.Single(i=>i.ItemId==item).Quantity;
         }
-        if (!ProductionUses(e,item) && Parts.Contains(item)) return 1;
+        if (!ProductionUses(e,item) && Parts.Contains(item)) return series ? long.MaxValue : 1;
         return target-input.Free(item)-IncomingIngredient(e.Input,item);
     }
 
@@ -227,7 +235,7 @@ public sealed partial class SimulationEngine
     {
         if (policy.Supply && ProductionUses(e,item))
         {
-            int target=policy.Stock switch { StockMode.Minimal=>1, StockMode.Extended=>6, _=>0 };
+            int target=policy.Stock switch { StockMode.Minimal=>1, StockMode.Extended=>6, StockMode.Series=>12, _=>0 };
             var estimate=EstimateSupply(e,item,target,rules.ReviewTicks*2,ContinuousSupply!);
             return estimate.Reorder ? estimate.Deficit : 0;
         }
@@ -235,8 +243,15 @@ public sealed partial class SimulationEngine
         if (!policy.Maintenance || index<0 || !_service.TryGetValue((false,e.Definition.Id),out var service) ||
             ServiceUnits(index,_buildings[e.Definition.Id].Level)==0) return 0;
         var input=_economy.Inventories[e.Input];
-        long missing=1+service.Meter[index]/Denominator(service,EconomyRules.Industry!)-
+        long period=Denominator(service,EconomyRules.Industry!);
+        long missing=1+service.Meter[index]/period-
             _economy.Inventories[service.Bay].Free(item)-input.Free(item)-IncomingIngredient(e.Input,item);
+        if (policy.Stock==StockMode.Series && missing>0)
+        {
+            long rate=service.Load*(long)ServiceUnits(index,_buildings[e.Definition.Id].Level);
+            long horizon=Math.Clamp(2L*rules.StrategyTicks+rules.ReviewTicks,100,500);
+            missing+=Math.Min(11,(service.Meter[index]%period+rate*horizon)/period);
+        }
         long space=ProductionInputRoom(e.Input,item,input.Capacity-input.Occupied(_items)-input.Incoming);
         return Math.Max(0,Math.Min(missing,space/_items[item].UnitVolume));
     }

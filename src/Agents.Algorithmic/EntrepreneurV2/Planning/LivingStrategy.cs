@@ -26,6 +26,22 @@ internal static class LivingStrategy
         }
         foreach (var l in b.Lines.DistinctBy(x=>x.Id))
         {
+            if (b.Cooperative && l.Plant.Delegation?.Policy is
+                {Planned:true,Supply:true,Paused:false,Fleet:true,Stock:StockMode.Standard} existing &&
+                !b.Preparing(l) && !Series.Pressure(b,l) && b.Industry?.Focus==null &&
+                b.Cash-Investment.WorkingCapital(b)>=existing.BudgetMinor &&
+                l.Paid>=l.Recipe.OutputQuantity*6 && b.Batches.GetValueOrDefault(l.Workshop.Id)>
+                    Math.Clamp(1+rules.ReviewTicks*2/Flow.Cycle(l),2,6) &&
+                Series.Repeated(b,l) &&
+                b.O.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id && x.VehicleId>0 && x.Enabled && x.InboundEnabled &&
+                    x.Trip==null && x.Queue.All(j=>j.Delegated) && !market.Routes.Any(r=>r.Vehicle==x.VehicleId)))
+            {
+                long marginPerKit=l.Margin-l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId));
+                if(marginPerKit>0)
+                    options.Add(l,"SupplySeries","PaidDemand",l.Product,b.Batches[l.Workshop.Id],l.Held,
+                        marginPerKit,0,1,0,[new(ActionKind.SetSupplyPolicy,Enterprise:l.Plant.Id,
+                            Mandate:existing with {Stock=StockMode.Series})]);
+            }
             if (l.Plant.Delegation!=null || b.Preparing(l) || l.Margin<=0 || l.Workshop.CompletedBatches==0) continue;
             bool mine=b.O.Equipment.Any(m=>m.Deployed==true && l.Recipe.Uses(m.ResourceItem??""));
             bool shop=market.Offers.Any(s=>s.Seller==b.Actor && s.Shelf.Open && s.Shelf.Item==l.Product);

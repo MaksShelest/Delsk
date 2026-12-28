@@ -13,7 +13,7 @@ internal sealed record SourceOffer(long Shop,long Units,long Price,long Ticks,lo
 internal static class MarketSourcing
 {
     internal static void Compare(Business b,Options options,Line l,ControllerInventory dest,string item,
-        long load,long missing,long have,string why,bool urgent,long budget,bool own,Func<long,long> benefit,bool stocked=false,long bestOwn=long.MaxValue)
+        long load,long missing,long have,string why,bool urgent,long budget,bool own,Func<long,long> benefit,bool stocked=false,long bestOwn=long.MaxValue,long replacement=0,long deadline=0)
     {
         var o=b.O;
         var memory=b.Memory.Market!;
@@ -62,6 +62,13 @@ internal static class MarketSourcing
                 fees=a.RoadMinor+z.RoadMinor+a.WearMinor+z.WearMinor;
             }
             long risk=shop!=0 && memory.FailedShop==shop && memory.FailedUntil>b.Tick?ticks:0;
+            if(b.Cooperative)
+            {
+                // SourceOffer.Delivered включает Ticks. Заменяем этот член на
+                // стоимость личного участия или срыва цикла без второй надбавки.
+                long loss=Math.Max(b.TradeTime(ticks),idle*Math.Max(0,ticks-deadline));
+                return new(shop,q,ask,ticks,fees,b.TradeTime(risk)+loss-ticks);
+            }
             long opportunity=ticks*idle;
             if (b.Forecast!=null) opportunity=Math.Max(opportunity,Math.Max(0,OwnerCost.Estimate(b,ticks)-ticks));
             if(compare!=null)
@@ -101,6 +108,9 @@ internal static class MarketSourcing
             long avoided=Math.Max(OwnerCost.Marginal(b,best.Ticks,saved),saved*idle);
             if(compare!=null)
                 avoided=Math.Max(avoided,LocalTrade.TimeCost(saved));
+            if(b.Cooperative)
+                avoided=replacement*best.Units+Math.Max(b.TradeTime(bestOwn),idle*Math.Max(0,bestOwn-deadline))-
+                    Math.Max(b.TradeTime(best.Ticks),idle*Math.Max(0,best.Ticks-deadline));
             if (best.Price*best.Units+best.Fees>=avoided)
             {
                 options.Exclude("Buy","OwnStockCheaper",l);

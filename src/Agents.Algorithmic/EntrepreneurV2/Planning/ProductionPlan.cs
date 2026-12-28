@@ -165,7 +165,9 @@ internal static class ProductionPlan
             // Без подтверждённых серий оставляем только пробную партию.
             if (l.Paid==0 && committed==0 && l.Buyers<2*r.OutputQuantity) batches=Math.Min(1,batches);
             if (batches<=0) continue;
-            batches=Math.Min(batches,Ceil(250,Cycle(l)));
+            batches=Series.Repeated(b,l) && !r.Ingredients.IsEmpty ?
+                Series.Plan(b,l,committed,batches,cash/Math.Max(1,cost)) : Math.Min(batches,Ceil(250,Cycle(l)));
+            if (batches<=0) continue;
             b.Batches[l.Workshop.Id]=batches;
             units[l.Product]=units.GetValueOrDefault(l.Product)+batches*r.OutputQuantity;
             cash-=batches*cost;
@@ -183,6 +185,7 @@ internal static class ProductionPlan
             cycles=Math.Max(cycles,Math.Min(2*cycles,lot));
         long allocated=b.Batches.GetValueOrDefault(l.Workshop.Id);
         long volume=l.Recipe.Ingredients.Sum(i=>b.Volume(i.ItemId)*i.Quantity);
-        return Math.Min(l.Input.Capacity/volume,Math.Min(allocated,Math.Max(kits,cycles)));
+        return Math.Min(l.Input.Capacity/volume,Series.Repeated(b,l) ?
+            allocated : Math.Min(allocated,Math.Max(kits,cycles)));
     }
 }

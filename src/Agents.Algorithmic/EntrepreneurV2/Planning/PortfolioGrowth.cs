@@ -13,7 +13,7 @@ internal sealed partial class PortfolioMemory
     // Время из текущего бюджета обмениваем только на реально заменяемую
     // работу. Непредвиденная остановка и простаивающее поручение не резерв.
     internal ExpansionTest Expansion(Business b,RecipeDefinition recipe,long need,long grossNet,long attended,
-        long owner,long horizon,long fixedCost,long reserve,long baseline,long own,long? demand=null)
+        long owner,long horizon,long fixedCost,long reserve,long baseline,long own,long? demand=null,long? revenue=null)
     {
         var time=Budget();
         var recent=Budget(1000);
@@ -38,7 +38,7 @@ internal sealed partial class PortfolioMemory
             if(Stage=="G" && l.Workshop.CompletedBatches==0) {weak++;continue;}
             if (ReviewCapacity && (h is not {Samples:>=20} ||
                 l.Paid==0 && !internalUse && h.Completed==0 && l.Held>0)) {weak++;continue;}
-            if(feeds && l.Plant.Delegation!=null && (!ReviewCapacity || InvestmentReview))
+            if(!Cooperative && feeds && l.Plant.Delegation!=null && (!ReviewCapacity || InvestmentReview))
                 relief+=Math.Min(time.PerPeriod(time.SupplyTravel),b.Memory.Supplies.Where(s=>s.Plant==l.Id && s.Item==item)
                     .Select(s=>s.MeanTicks).DefaultIfEmpty().Max());
             if(!feeds && !removes && (l.Workshop.CompletedBatches==0 ||
@@ -77,8 +77,13 @@ internal sealed partial class PortfolioMemory
             // объёма, который реально потребляется. Внутренней продажи нет.
             outside=Outside(b,item,Math.Min(own,need));
             long covered=Math.Min(own,need);
-            long internalNet=outside*covered-Ceil(Math.Max(0,b.Base(item)*need-grossNet)*covered,need);
-            grossNet=grossNet*(need-covered)/Math.Max(1,need)+internalNet;
+            if(Cooperative && revenue.HasValue)
+                grossNet=InternalReturn(grossNet,revenue.Value,need,covered,outside);
+            else
+            {
+                long internalNet=outside*covered-Ceil(Math.Max(0,b.Base(item)*need-grossNet)*covered,need);
+                grossNet=grossNet*(need-covered)/Math.Max(1,need)+internalNet;
+            }
         }
         long riskNet=grossNet>0 && rivals>0 && own==0 ? grossNet*2/(2+rivals) : grossNet;
         long diverted=Math.Max(0,attention-freed);
@@ -100,6 +105,11 @@ internal sealed partial class PortfolioMemory
             time.Travel,time.Ticks,time.PaidMinor,time.CashDeltaMinor);
     }
 
+    // Отказ от закупки замещает только соответствующую выручку. Затраты
+    // на полные партии, в том числе непроданный хвост, остаются в смете.
+    internal static long InternalReturn(long net,long revenue,long need,long covered,long outside) =>
+        net-Ceil(revenue*covered,need)+outside*covered;
+
     private static long Outside(Business b,string item,long count)
     {
         var home=b.Lines.First(x=>x.Recipe.Uses(item)).Input.Position;
@@ -110,6 +120,28 @@ internal sealed partial class PortfolioMemory
         long Delivered(long unit,Cell at)=>unit+b.TimeCost(2*trips*b.Travel(home,at)+
             2*Handling(b,count*b.Volume(item)))/Math.Max(1,count);
         long best=Delivered(price,port.Terminal);
+        if(b.Cooperative)
+        {
+            long Cost(long n,long unit,Cell at)
+            {
+                if(n<=0) return 0;
+                long volume=n*b.Volume(item);
+                long time=2*Ceil(volume,b.Bag.Capacity)*b.Travel(home,at)+2*Handling(b,volume);
+                return unit*n+b.TimeCost(time);
+            }
+            void Partial(long unit,long available,Cell at)
+            {
+                long q=Math.Min(count,available);
+                long total=Cost(q,unit,at)+Cost(count-q,price,port.Terminal);
+                best=Math.Min(best,Ceil(total,count));
+            }
+            foreach(var x in market.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Open && x.Shelf.Item==item && x.CanOrder>0))
+                Partial(x.Shelf.Price,x.CanOrder,x.Position);
+            foreach(var x in market.Wholesale.Where(x=>x.Order.Seller!=b.Actor && x.Order.Item==item &&
+                x.Available>=x.Order.Minimum && x.Order.Minimum<=count && (x.Order.Buyer==0 || x.Order.Buyer==b.Actor)))
+                Partial(x.Order.Price,x.Available,x.Order.Position);
+            return best;
+        }
         foreach(var x in market.Offers.Where(x=>x.Seller!=b.Actor && x.Shelf.Item==item && x.CanOrder>=count))
             best=Math.Min(best,Delivered(x.Shelf.Price,x.Position));
         foreach(var x in market.Wholesale.Where(x=>x.Order.Seller!=b.Actor && x.Order.Item==item &&

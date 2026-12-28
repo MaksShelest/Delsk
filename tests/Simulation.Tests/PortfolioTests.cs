@@ -21,6 +21,8 @@ public sealed partial class PortfolioTests
     [InlineData(false,"BuyImport","V13")]
     [InlineData(true,"BuyLocal","V15")]
     [InlineData(false,"BuyImport","V15")]
+    [InlineData(true,"BuyLocal","V15.1")]
+    [InlineData(false,"BuyImport","V15.1")]
     public void CompareSameLotAtShopAndPort(bool cheap,string result,string generation)
     {
         var s=City();

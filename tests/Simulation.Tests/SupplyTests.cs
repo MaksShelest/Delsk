@@ -10,11 +10,11 @@ namespace Simulation.Tests;
 
 public sealed class SupplyTests
 {
-    internal static ScenarioDefinition Start(string industry="food",int level=3,ulong seed=42, EconomyProfile? economy=null)
+    internal static ScenarioDefinition Start(string industry="food",int level=3,ulong seed=42, EconomyProfile? economy=null,CityTrial? cityTrial=null,int npcCount=3)
     {
         var profile=economy ?? SupplyEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
         var d=OrdinaryNewGame.Resolve(OrdinaryNewGameTests.Map(PlayMaps.LongTractV3),profile,
-            new(3,Seed:seed,StartingIndustry:"food",CommerceVersion:1),vnextBalance:MapDesignTests.Balance()).Scenario;
+            new(npcCount,Seed:seed,StartingIndustry:"food",CommerceVersion:1,CityTrial:cityTrial),vnextBalance:MapDesignTests.Balance()).Scenario;
         var sites=d.Layout!.IndustrialLots.Select(l=>(Lot:l,Home:IndustrialParcels.TryFrame(l)!.Value.Anchor))
             .OrderBy(x=>Math.Abs(x.Home.X-d.CapitalDemand!.Terminal.X)+Math.Abs(x.Home.Z-d.CapitalDemand!.Terminal.Z))
             .Take(2).ToArray();

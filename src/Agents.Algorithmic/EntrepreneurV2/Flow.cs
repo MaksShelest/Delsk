@@ -134,7 +134,8 @@ internal static class Flow
                 foreach (var other in r.Ingredients.Where(i=>i.ItemId!=item))
                 {
                     long available=Free(input,other.ItemId);
-                    kits=Math.Min(kits,available/other.Quantity+1);
+                    if (!b.Cooperative || !CanObtain(b,other.ItemId))
+                        kits=Math.Min(kits,available/other.Quantity+1);
                     if (available<other.Quantity && !CanObtain(b,other.ItemId)) kits=0;
                 }
                 long units=Math.Min(kits*part.Quantity,Ceil(saleable*part.Quantity,
@@ -165,6 +166,7 @@ internal static class Flow
             }
             long shortfall=wanted-stock-due;
             if (shortfall<=0 || deadline>lead+safety*Cycle(l) && stock>=batch) continue;
+            if (b.Cooperative && Series.Wait(shortfall,batch,stock,deadline,lead,b.Living!.ReviewTicks)) continue;
             yield return new(l,item,batch,stock,deadline,lead,wanted,due,Math.Max(1,value*shortfall/target));
         }
     }

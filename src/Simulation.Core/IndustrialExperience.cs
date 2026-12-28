@@ -75,10 +75,12 @@ public sealed partial class SimulationEngine
                 if(!batches.Remove(e.EntityId,out var g) || g.Owner!=e.ActorId?.Value || g.ItemId!=e.ItemId ||
                     g.Tick!=e.Tick || g.Quantity!=e.Quantity) throw new CheckpointException("InvalidPractice");
                 var key=(g.Owner,g.Industry);
-                var product=Development!.Industries.FirstOrDefault(x=>x.Id==g.Industry)?.Products
+                var sector=Development!.Industries.FirstOrDefault(x=>x.Id==g.Industry) ??
+                    throw new CheckpointException("InvalidPractice");
+                var product=sector.Products
                     .FirstOrDefault(p=>p.ItemId==e.ItemId) ?? throw new CheckpointException("InvalidPractice");
                 long before=practice.GetValueOrDefault(key);
-                if(g.Xp!=Math.Min(Development.PracticeLimit-before,checked(product.XpPerUnit*g.Quantity)))
+                if(g.Xp!=Development.Practice(sector,product,g.Quantity,before))
                     throw new CheckpointException("InvalidPractice");
                 practice[key]=before+g.Xp;
                 book.Add(g);

@@ -26,10 +26,15 @@ internal sealed class Business
     internal GrowthMemory? Industry => Plan?.Industry;
     internal LivingRules? Living => Stage>=7 ? O.Retail?.Supply?.Living : null;
     internal PortfolioMemory? Portfolio => Memory.Portfolio;
+    internal bool Cooperative => Portfolio?.Measured==true;
     private OwnerValue? opportunity;
     internal OwnerValue Opportunity => opportunity??=OwnerValue.Measure(this);
     internal long TimeCost(long ticks) => Portfolio?.EfficiencyStage==null ?
         LocalTrade.TimeCost(ticks) : Opportunity.Cost(ticks);
+    // Объявленная цена должна выдержать получение в следующем окне.
+    // Держим единый ориентир V14 для оферт, отделяя её от оценки
+    // личных задач. При выборе водителя оцениваем конкретное текущее действие.
+    internal long TradeTime(long ticks) => Portfolio?.Cooperative==true ? LocalTrade.TimeCost(ticks) : TimeCost(ticks);
     internal bool Coordinated => Stage==6;
     private readonly Dictionary<(Cell, Cell), long>? trips;
     internal Dictionary<(Cell, Cell, long, string, Cell?, bool), FreightLeg?>? Legs { get; }

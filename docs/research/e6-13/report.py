@@ -56,7 +56,7 @@ def reviews(data,out):
     save(out,'examples',examples.values())
 
 
-def derive(data,out):
+def derive(data,out,policy='entrepreneur-v15-efficiency'):
     cfg=read(data/'run/scenario.json')
     city=cfg['economy']['industry']['city']['policy']
     assert cfg['economy']['nonBlockingTraffic'] and cfg['economyProfileId']=='real-economy-v1-18'
@@ -64,7 +64,7 @@ def derive(data,out):
     assert cfg['economy']['workshops']['industrialPace']==4
     derived=out.parent/'derived'
     target=derived/data.name
-    compare(data,target,inspect=True,policy='entrepreneur-v15-efficiency',full_history=True,
+    compare(data,target,inspect=True,policy=policy,full_history=True,
             migration=True,economy='real-economy-v1-18')
     extra(data,derived)
     collect(out,[target])

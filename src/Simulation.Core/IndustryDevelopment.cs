@@ -22,7 +22,8 @@ public sealed partial class SimulationEngine
         var product=industry.Products.Single(p=>p.RecipeId==unit.Recipe.Id);
         long xp=checked(product.XpPerUnit*unit.Recipe.OutputQuantity);
         if(Development!.PracticeLimit>0)
-            xp=Math.Min(xp,Development.PracticeLimit-_practice.GetValueOrDefault((unit.Definition.OwnerId,industry.Id)));
+            xp=Development.Practice(industry,product,unit.Recipe.OutputQuantity,
+                _practice.GetValueOrDefault((unit.Definition.OwnerId,industry.Id)));
         var current=Experience(unit.Definition.OwnerId,industry.Id);_=checked(current.Total+xp);
         return new(unit.Definition.OwnerId,industry.Id,"Production",batch,unit.Recipe.OutputItem,unit.Recipe.OutputQuantity,xp,Tick);
     }

@@ -110,6 +110,12 @@ internal static class Supply
         bool projectMaterial=why is "WorkshopMaterials" or "ExpansionMaterials" or "ShopMaterials";
         bool inStock=false;
         long bestOwn=long.MaxValue;
+        // Выдача оплачена. Свободный запас на складе можно продать или
+        // использовать в следующем комплекте. Эта оценка не требует денег в кассе.
+        long replacement=b.Cooperative && why is "MissingInput" or "Buffer" &&
+            b.Lines.Any(x=>x.Product==item && Free(x.Output,item)>0) ?
+            b.Orders(item).Select(x=>x.UnitPriceMinor-Economics.Tax(b,x.UnitPriceMinor))
+                .DefaultIfEmpty(b.Base(item)).Max() : 0;
         foreach (var source in o.Inventories.Where(i=>i.Id!=bag.Id && i.Id!=dest.Id && Free(i,item)>0)
                      .OrderBy(i=>AlgorithmicController.Distance(o.Map,here,i.Position)).ThenBy(i=>i.Id.Value).Take(b.Depth))
         {
@@ -168,14 +174,14 @@ internal static class Supply
             inStock=true;
             if(paid && b.Portfolio?.Dispatch==true && dest.Id==l.Input.Id && l.Recipe.Uses(item) &&
                 PickupRoutes.Paid(b,options,l,source,dest,item,q,time,Benefit(q))) return;
-            options.Add(l,paid?"CollectPaid":"OwnSupply",why,item,missing,have,Benefit(q),0,time,0,
+            options.Add(l,paid?"CollectPaid":"OwnSupply",why,item,missing,have,Benefit(q)-(paid?0:q*replacement),0,time,0,
                 [..At(here,source.Position,Transfer(source,bag,item,q)),
                  ..At(source.Position,dest.Position,Transfer(bag,dest,item,q))],weight:weight);
         }
         // У своей добычи нет кассовой цены. Упущенный оборот отражает
         // одинаковый для всех альтернатив знаменатель времени владельца.
         if (b.Memory.Enterprise==null ? inStock && (item=="box" || !urgent) :
-            bestOwn<=deadline || projectMaterial && inStock || pending && inStock || b.Plan!=null && inStock && b.Portfolio?.ComparePrices!=true) return;
+            bestOwn<=deadline && replacement==0 || projectMaterial && inStock || pending && inStock || b.Plan!=null && inStock && b.Portfolio?.ComparePrices!=true) return;
         if(b.Stage>0 && b.Settings.TradeEnabled && !inStock && !pending &&
             LocalTrade.Source(b,options,l,dest,item,load,missing,have,why,urgent,deadline,Benefit)) return;
         bool possible=false;
@@ -200,7 +206,7 @@ internal static class Supply
         long budget=Math.Max(0,b.Cash-(urgent?Math.Min(b.Reserve,l.InProcess?1:l.BatchCost):b.Reserve));
         if (b.Memory.Market!=null && o.Retail!=null && o.ProductionContent!=null)
         {
-            MarketSourcing.Compare(b,options,l,dest,item,load,missing,have,why,urgent,budget,inStock || possible,Benefit,inStock,bestOwn);
+            MarketSourcing.Compare(b,options,l,dest,item,load,missing,have,why,urgent,budget,inStock || possible,Benefit,inStock,bestOwn,replacement,deadline);
             return;
         }
         void Buy(string goal,long price,long stock,Cell pickup,long seller)

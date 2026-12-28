@@ -51,6 +51,7 @@ public sealed partial class CityDevelopmentTests
     [Theory]
     [InlineData("V14")]
     [InlineData("V15")]
+    [InlineData("V15.1")]
     public void OwnerComparesWalkCartCarAndDriver(string generation)
     {
         var s=new GameSession(new(Prepared()));

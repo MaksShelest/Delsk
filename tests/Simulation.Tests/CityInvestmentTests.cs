@@ -15,6 +15,8 @@ public sealed partial class CityDevelopmentTests
     [InlineData(false,"V14")]
     [InlineData(true,"V15")]
     [InlineData(false,"V15")]
+    [InlineData(true,"V15.1")]
+    [InlineData(false,"V15.1")]
     public void ShopProjectCompetesOnlyWithRepeatedDemand(bool demand,string generation)
     {
         var s=new GameSession(new(Prepared("dairy",3)));

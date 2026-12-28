@@ -33,8 +33,13 @@ internal static class Circuit
         if (b.Tick<memory.CarrierReview) return;
         memory.CarrierReview=b.Tick+b.Settings.DecisionIntervalTicks;
         bool dispatch=b.Portfolio?.Dispatch==true;
+        if(b.Cooperative) ReviewStopped(b,options);
         if(dispatch) Resume(b,options);
-        foreach (var job in o.OwnLogistics.Where(x=>x.VehicleId>0 && x.Trip==null && x.Queue.Length==0).Take(b.Depth))
+        foreach (var job in o.OwnLogistics.Where(x=>x.VehicleId>0 && x.Trip==null &&
+            (x.Queue.Length==0 || b.Cooperative && x.Enabled && x.Queue.All(j=>j.Delegated) &&
+                !market.Routes.Any(r=>r.Vehicle==x.VehicleId) && b.Lines.Any(l=>l.Plant.Id==x.EnterpriseId &&
+                    l.Plant.Delegation?.Policy is {Paused:false,Fleet:true} && Series.Pressure(b,l) &&
+                    l.Recipe.Ingredients.All(i=>Free(l.Input,i.ItemId)>=i.Quantity)))).Take(b.Depth))
         {
             if (fleet.Vehicles.FirstOrDefault(x=>x.Vehicle.Id==job.VehicleId && x.Vehicle.Driver==0) is not {} truck ||
                 b.Store(job.CargoInventory).OccupiedVolume!=0 ||
@@ -147,7 +152,7 @@ internal static class Circuit
                         new {Vehicle=job.VehicleId,Units=q,Volume=volume,OwnerTicks=personal,OwnerMinor=b.TimeCost(personal),
                              Direct=sale.Value,Expense=expense,Gain=gain,Price=price},true));
                 }
-                if (!paired && sale.Value.Expense>=b.TimeCost(personal)) continue;
+                if (!paired && sale.Value.Expense>=b.TimeCost(personal) && !(b.Cooperative && Series.Pressure(b,line))) continue;
                 if (gain<=expense) continue;
                 var route=new Itinerary("Сбыт "+product,[..stops],recurring,LoadSplit.Demand,ReturnHome:true);
                 options.Add(line,"DispatchDistribution",paired?"Backhaul":retail?"Shelf":"Terminal",product,q,amount,
@@ -157,16 +162,70 @@ internal static class Circuit
         }
     }
 
+    // У прямого рейса смена рецепта может на время закрыть приём сырья.
+    // Завершаем доставку со старым адресом, не повторяя устаревший заказ.
+    private static void ReviewStopped(Business b,Options options)
+    {
+        foreach(var run in b.O.Retail!.Routes)
+        {
+            if(run.State is not ("ReviewDestination" or "ReviewRoute" or "AwaitingStock") ||
+                run.Plan.Stops is not [{Actions:[var load]}, {Actions:[var drop]}] ||
+                !load.Load || drop.Load || load.Item!=drop.Item || load.Purchase!=null || drop.Inventory==0 ||
+                b.O.OwnLogistics.FirstOrDefault(x=>x.VehicleId==run.Vehicle) is not {} job) continue;
+            var cargo=b.Store(job.CargoInventory);
+            long units=Free(cargo,load.Item);
+            if(run.Paused && run.State=="ReviewDestination" && run.Stop==1 && units>0)
+            {
+                var line=b.Lines.FirstOrDefault(l=>l.Input.Id.Value==drop.Inventory && l.Recipe.Uses(drop.Item));
+                if(line==null || b.Preparing(line)) continue;
+                long keep=line.Recipe.Ingredients.Where(i=>i.ItemId!=drop.Item)
+                    .Sum(i=>Math.Max(0,i.Quantity-Free(line.Input,i.ItemId))*b.Volume(i.ItemId));
+                if(line.Input.Capacity-line.Input.OccupiedVolume-line.Input.ReservedCapacity <
+                    keep+units*b.Volume(drop.Item)) continue;
+                options.Add(line,"FinishDelivery","DestinationFree",drop.Item,units,units,
+                    units*b.Base(drop.Item),0,1,0,[new(ActionKind.FinishItinerary,VehicleId:run.Vehicle)]);
+            }
+            // После длительной недоступности адреса Core уже остановил
+            // пустую машину. Снимаем прежний план, освобождая её для нового.
+            else if(EmptyReview(run,cargo.OccupiedVolume))
+                options.Add(null,"FinishDelivery","ReviewRoute",load.Item,0,0,b.Settings.BaseWageMinor,0,1,0,
+                    [new(ActionKind.FinishItinerary,VehicleId:run.Vehicle)]);
+            else if(EmptyPickup(run,cargo.OccupiedVolume) && b.Memory.RouteStalled(run.Vehicle,b.Tick,2*b.CrisisTicks) &&
+                b.O.Inventories.FirstOrDefault(i=>i.Id.Value==load.Inventory) is {} source && Free(source,load.Item)==0)
+                options.Add(null,"FinishDelivery","PickupGone",load.Item,0,0,b.Settings.BaseWageMinor,0,1,0,
+                    [new(ActionKind.FinishItinerary,VehicleId:run.Vehicle)]);
+        }
+    }
+
+    internal static bool EmptyReview(RouteRun run,long volume) => volume==0 &&
+        run is {State:"ReviewRoute",Paused:true,Finishing:false,Homing:false,Plan.Repeat:true};
+
+    internal static bool EmptyPickup(RouteRun run,long volume) => volume==0 &&
+        run is {State:"AwaitingStock",Paused:false,Started:0,Stop:0,Finishing:false,Homing:false,
+                Plan:{Repeat:false,ReturnHome:true}};
+
     // После закрытия разового плана Core снимает флаги направлений.
     // Реактивация только по действующему поручению с конкретной работой.
     private static void Resume(Business b,Options options)
     {
         foreach(var j in b.O.OwnLogistics)
         {
-            if(j.Trip!=null || j.Queue.IsDefaultOrEmpty || j.Enabled && j.InboundEnabled ||
+            if(j.Trip!=null || j.Enabled && j.InboundEnabled ||
                 b.O.Retail!.Routes.Any(r=>r.Vehicle==j.VehicleId) || b.Store(j.CargoInventory).OccupiedVolume>0) continue;
             var line=b.Lines.FirstOrDefault(l=>l.Plant.Id==j.EnterpriseId);
             if(line?.Plant.Delegation?.Policy is not {Paused:false} || b.Preparing(line)) continue;
+            if(j.Queue.IsDefaultOrEmpty)
+            {
+                if(!b.Cooperative || j.VehicleId>0 && !line.Plant.Delegation.Policy.Fleet ||
+                    j.Enabled || j.InboundEnabled) continue;
+                bool input=line.Recipe.Ingredients.Any(i=>Free(line.Input,i.ItemId)<i.Quantity);
+                if(!input && Free(line.Output,line.Product)==0) continue;
+                options.Add(line,"ResumeFreight",input?"Supply":"Output",line.Product,1,0,
+                    Math.Max(1,b.Settings.BaseWageMinor),0,1,0,
+                    [new(ActionKind.SetLogisticsEnabled,Logistics:j.Id,Enabled:true,
+                         Direction:input?LogisticsDirection.Inbound:LogisticsDirection.Output)]);
+                continue;
+            }
             foreach(var work in j.Queue)
             {
                 if(!work.Enabled || !work.Delegated) continue;
