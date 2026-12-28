@@ -22,6 +22,11 @@ def extract(root,world):
     summary=read(folder/'run/summary.json')
     assert summary['status']=='succeeded' and summary['tick']==(70000 if world=='M42' else 20000)
     derive(folder,profile='real-economy-v1-20',pace=4,policy='entrepreneur-v17-stable')
+    details(root,world)
+
+
+def details(root,world):
+    folder=root/world
     rows=defaultdict(list)
     inspect(folder,rows)
     out=root/'tables'/world
@@ -46,7 +51,7 @@ def combine(root):
     w='M42'
     counts=[{k:v if k in ('world','state') else int(v) for k,v in row.items() if v!=''}
             for row in rows('freight-observed')]
-    assert len(counts)==6
+    assert len(counts)==2*len(WORLDS)
     validated={key(x):x for x in counts}
     for t in (0,60000):
         m=controls.metrics(root,w,t,70000)
@@ -70,7 +75,8 @@ def combine(root):
                         (controls.metrics(root,x,0,20000) for x in WORLDS)))
     extend('maintenance',rows('maintenance'))
     for table in ('freight-observed','facilities','vehicle-usage','builds','runs','speed','ledger',
-                  'decisions','discounts','projects','evaluations','routes','fleet','capital','entries','sites'):
+                  'decisions','discounts','projects','evaluations','routes','fleet','capital','entries','sites',
+                  'products','portfolio','b2b-by-pair','periods'):
         records=list(rows(table))
         if records:
             save(DATA,table,records)
