@@ -61,10 +61,25 @@ def study(file, world, reference=None):
             haul['emptyLegs']+=sum(v['reasons'].get(k,0) for k in ('Empty','FetchingEmpty','ReturningEmpty'))
         totals.append(dict(start=start,**haul))
     output['trucks']=totals
+    output['shops']=[(b['ownerId']['value'],i['occupiedVolume'],i['capacity'],
+                      {s['itemId']:s['quantity'] for s in i['stock']}) for b in state['buildings']
+                     if b['kind']=='Shop' for i in [inventories[b['inputId']['value']]]]
+    output['lines']=[(l['enterpriseId']['value'],l.get('vehicleId',0),l['reasonCode'],l['completedTrips'],
+                      l['enabled'],l['inboundEnabled']) for l in state['logistics']]
+    cars=defaultdict(Counter)
+    machine=Counter()
+    for v in d['transport']:
+        stats=cars[v['actor']]
+        for k in ('cycles','payroll','delivered','legs','departureVolume','empty','distance','awaitingSpace','driverShortage'):
+            stats[k]+=v[k]
+    output['cars']=cars
     out=defaultdict(Counter)
-    for e in rows('events',[b'"LogisticsTripCompleted"',b'"ProductionCompleted"',b'"ImportPurchased"',b'"CapitalSaleSettled"']):
+    for e in rows('events',[b'"LogisticsTripCompleted"',b'"ProductionCompleted"',b'"ImportPurchased"',b'"CapitalSaleSettled"',b'"MaintenanceUsed"']):
         a=(e.get('actorId') or {}).get('value')
         item=e.get('itemId')
+        if e['type']=='MaintenanceUsed':
+            machine[item]+=e['quantity']
+            continue
         if a and item=='flour': inputs[a][e['type']]+=e['quantity']
         if e['type']=='LogisticsTripCompleted':
             box=out[item]
@@ -73,6 +88,7 @@ def study(file, world, reference=None):
             box['small']+=int(e['quantity']<=2)
             box['spent']+=e['amountMinor']
     output['dispatch']=out
+    output['maintenance']=machine
     output['owner']={k:v for k,v in d['ownerHaul'].items() if isinstance(v,int)}
     cost=Counter()
     for e in rows('ledger',[b'LogisticsWages',b'RoadPrincipal',b'VehiclePurchase',b'Wear',b'Repair',b'Service']):
@@ -80,20 +96,30 @@ def study(file, world, reference=None):
     output['ledger']=cost
     idle=Counter()
     reasons=defaultdict(Counter)
+    choice=Counter()
     for row in rows('decision-journal',[b'"action":"Idle"',b'"action":"Sourcing"',b'"action":"PickupCost"',b'"status":"selected"']):
         info=row['data']
         a=row['actor']
         reason=info['reason']
         if info['action']=='Idle':
             idle[reason]+=row['repeats']
+        if info['action']=='Sourcing' and info.get('item')=='flour':
+            offer=info['details']
+            reason=('both/' if offer.get('local') and offer.get('import') else 'single/')+reason
+            choice[reason]+=row['repeats']
         if info.get('item')=='flour' and (info['action'] in ('Sourcing','PickupCost') or info['status']=='selected'):
             reasons[a][info['action']+'/'+reason]+=row['repeats']
-    output.update(idle=idle,flourReviews=reasons)
+    output.update(idle=idle,flourReviews=reasons,flourChoice=choice)
     if reference:
         other=Path(reference)
         with zipfile.ZipFile(other) as base, base.open(other.stem+'/run/commands.jsonl') as control,source('commands.jsonl') as records:
             for index,(line,otherline) in enumerate(zip_longest(records,control)):
                 if line==otherline: continue
+                if not line or not otherline:
+                    output['divergence']=[index,'end']
+                    break
+                x,y=[json.loads(r)['command']['action'] for r in (line,otherline)]
+                output['diff']={k:[x.get(k),y.get(k)] for k in x.keys()|y.keys() if x.get(k)!=y.get(k)}
                 def fields(line):
                     row=json.loads(line)
                     a=row['command']['action']
