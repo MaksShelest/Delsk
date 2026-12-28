@@ -11,6 +11,16 @@ from research_lab import ROOT, expand, read
 
 
 class GrowingCityTests(unittest.TestCase):
+    def test_cooperation_requires_growing_city(self):
+        from research_catalog import POLICIES
+        plan=read(ROOT/'docs/research/e6-13-1/lab.json')
+        self.assertEqual({'V15.1'},set(plan['generations'].values()))
+        self.assertFalse(next(p for p in POLICIES if p['id']=='V15.1')['current'])
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual('real-economy-v1-18',plan['economy'])
+            with self.assertRaisesRegex(ValueError,'1.18'):
+                expand(dict(plan,economy='real-economy-v1-17'),Path(folder))
+
     def test_v15_is_experimental_and_has_its_own_plan(self):
         from research_catalog import POLICIES
         from research_diary import business_details

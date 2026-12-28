@@ -53,7 +53,7 @@ public partial class DelegationProbe : Control
                 if (AlgorithmPolicies.Restore(portfolio.Capture()).Capture().Kind!=EntrepreneurController.PortfolioKind)
                     throw new InvalidOperationException("V13 checkpoint");
                 Pick(economy,economy.GetItemIndex(EconomyCatalog.Choices.Single(e=>e.Id==GrowingCityEconomy.ProfileId).Choice!.Value));
-                if (policy.ItemCount!=7 || policy.Selected!=4) throw new InvalidOperationException("V13 on 1.18");
+                if (policy.ItemCount!=8 || policy.Selected!=4) throw new InvalidOperationException("V13 on 1.18");
                 Pick(policy,5);
                 var city=Playfield.NewEntrepreneur(new ControllerSettings(2,"grain"),definition,menu.NpcGeneration);
                 if (AlgorithmPolicies.Restore(city.Capture()).Capture().Kind!=EntrepreneurController.CityKind)
@@ -65,6 +65,10 @@ public partial class DelegationProbe : Control
                     var efficiency=Playfield.NewEntrepreneur(new ControllerSettings(2,"grain"),definition,menu.NpcGeneration);
                     if (AlgorithmPolicies.Restore(efficiency.Capture()).Capture().Kind!=EntrepreneurController.EfficiencyKind)
                         throw new InvalidOperationException("V15 checkpoint");
+                    Pick(policy,7);
+                    var cooperative=Playfield.NewEntrepreneur(new ControllerSettings(2,"grain"),definition,menu.NpcGeneration);
+                    if (menu.NpcGeneration!="V15.1" || AlgorithmPolicies.Restore(cooperative.Capture()).Capture().Kind!=EntrepreneurController.CooperativeKind)
+                        throw new InvalidOperationException("V15.1 checkpoint");
                     GD.Print($"DELSK {profile} · {language} · V15 checkpoint OK");
                 }
                 Pick(economy,economy.GetItemIndex(EconomyCatalog.CurrentChoice));

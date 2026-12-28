@@ -89,8 +89,8 @@ public partial class Playfield
 
     internal static EntrepreneurController NewEntrepreneur(ControllerSettings settings,ScenarioDefinition scenario,string generation)
     {
-        if (generation=="V15" && scenario.Economy?.Industry?.City?.Policy?.Development==null)
-            throw new InvalidOperationException("V15 requires the growing city economy");
+        if (generation is "V15" or "V15.1" && scenario.Economy?.Industry?.City?.Policy?.Development==null)
+            throw new InvalidOperationException("V15/V15.1 requires the growing city economy");
         if (generation=="V2") return new EntrepreneurController(settings);
         if (scenario.Economy?.Industry?.Supply?.Living==null || scenario.Economy.CommerceVersion!=1)
             throw new InvalidOperationException("V11–V14 require the living economy");

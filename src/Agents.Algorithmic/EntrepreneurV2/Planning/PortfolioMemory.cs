@@ -92,9 +92,10 @@ internal sealed partial class PortfolioMemory
     public string? CityStrategy {get;set;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public string? EfficiencyStage {get;set;}
-    internal bool Dispatch => EfficiencyStage is "D" or "G";
-    internal bool ShopForecast => EfficiencyStage is "E" or "G";
-    internal bool InvestmentReview => EfficiencyStage is "F" or "G";
+    internal bool Cooperative => EfficiencyStage=="K";
+    internal bool Dispatch => Cooperative || EfficiencyStage is "D" or "G";
+    internal bool ShopForecast => Cooperative || EfficiencyStage is "E" or "G";
+    internal bool InvestmentReview => Cooperative || EfficiencyStage is "F" or "G";
     internal bool ReviewRetail => CityStrategy is "E" or "H";
     internal bool ReviewMobility => CityStrategy is "F" or "H";
     internal bool ReviewCapacity => CityStrategy is "G" or "H";
@@ -105,7 +106,7 @@ internal sealed partial class PortfolioMemory
     public long Balance {get;set;}
     public long NextReport {get;set;}
     [JsonIgnore] internal Action<PortfolioSample>? Report {get;set;}
-    internal bool Valid()=>(EfficiencyStage==null || CityStrategy=="H" && EfficiencyStage is "C" or "D" or "E" or "F" or "G") &&
+    internal bool Valid()=>(EfficiencyStage==null || CityStrategy=="H" && EfficiencyStage is "C" or "D" or "E" or "F" or "G" or "K") &&
         CityStrategy is null or "E" or "F" or "G" or "H" && Stage is "B" or "C" or "D" or "E" or "F" or "G" && LastTick>=-1 &&
         Windows is {Count:<=21} && Windows.All(w=>w!=null && w.Valid() && w.Period<=LastTick/250) &&
         Windows.Zip(Windows.Skip(1)).All(x=>x.First.Period<x.Second.Period) &&

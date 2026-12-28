@@ -37,7 +37,7 @@ internal static class AutonomousRun
             {
                 if (config.ResearchActors?.Any(a => a.ActorId == n.ActorId && a.Template == "Medium+LLM") == true)
                     throw new ArgumentException("Hybrid V1 requires the classic controller");
-                if (generation is "V14" or "V15" && scenario.Economy?.Industry?.City?.Policy?.Development==null)
+                if (generation is "V14" or "V15" or "V15.1" && scenario.Economy?.Industry?.City?.Policy?.Development==null)
                     throw new ArgumentException($"Для {generation} выберите экономику 1.18");
                 if (generation is "V11" or "V12" or "V13" && scenario.Economy?.Industry?.Supply?.Living==null)
                     throw new ArgumentException("Для V11, V12 и V13 выберите экономику 1.16–1.18");
@@ -61,9 +61,9 @@ internal static class AutonomousRun
                 if (controller.Memory.Trade is {} adaptive)
                 {
                     adaptive.SeparateTrips=config.Commerce?.SeparateTrips==true;
-                    adaptive.Specialize=generation is "V12" or "V13" or "V14" or "V15" && config.Commerce?.Specialize==true;
-                    adaptive.AnnouncedRetail=generation is "V12" or "V13" or "V14" or "V15" && config.Commerce?.AnnouncedRetail==true;
-                    adaptive.LimitSurplus=generation is "V12" or "V13" or "V14" or "V15" && config.Commerce?.LimitSurplus==true;
+                    adaptive.Specialize=generation is "V12" or "V13" or "V14" or "V15" or "V15.1" && config.Commerce?.Specialize==true;
+                    adaptive.AnnouncedRetail=generation is "V12" or "V13" or "V14" or "V15" or "V15.1" && config.Commerce?.AnnouncedRetail==true;
+                    adaptive.LimitSurplus=generation is "V12" or "V13" or "V14" or "V15" or "V15.1" && config.Commerce?.LimitSurplus==true;
                 }
                 return controller;
             }

@@ -7,7 +7,7 @@ namespace Agents.Algorithmic;
 public static class AlgorithmPolicies
 {
     public static IController Restore(ControllerCheckpoint c) => c.Kind is EntrepreneurController.Kind or EntrepreneurController.PlanningKind or EntrepreneurController.AccountingKind
-        or EntrepreneurController.RecoveryKind or EntrepreneurController.EconomicKind or EntrepreneurController.RuleKind or EntrepreneurController.AdaptiveKind or EntrepreneurController.NegotiatorKind or EntrepreneurController.CommerceKind or EntrepreneurController.EnterpriseKind or EntrepreneurController.OpportunityKind or EntrepreneurController.SupplyKind or EntrepreneurController.ProductionKind or EntrepreneurController.LivingKind or EntrepreneurController.IndustrialKind or EntrepreneurController.PortfolioKind or EntrepreneurController.CityKind or EntrepreneurController.EfficiencyKind
+        or EntrepreneurController.RecoveryKind or EntrepreneurController.EconomicKind or EntrepreneurController.RuleKind or EntrepreneurController.AdaptiveKind or EntrepreneurController.NegotiatorKind or EntrepreneurController.CommerceKind or EntrepreneurController.EnterpriseKind or EntrepreneurController.OpportunityKind or EntrepreneurController.SupplyKind or EntrepreneurController.ProductionKind or EntrepreneurController.LivingKind or EntrepreneurController.IndustrialKind or EntrepreneurController.PortfolioKind or EntrepreneurController.CityKind or EntrepreneurController.EfficiencyKind or EntrepreneurController.CooperativeKind
         ? EntrepreneurController.Restore(c) : AlgorithmicController.Restore(c);
 }
 
@@ -30,13 +30,14 @@ internal sealed record EntrepreneurState(ControllerSettings Settings, BusinessMe
 public sealed class EntrepreneurController : IController
 {
     public const string SupplyKind = "entrepreneur-v9-supply-115";
+    public const string CooperativeKind = "entrepreneur-v15-1-cooperation";
     public const string EfficiencyKind = "entrepreneur-v15-efficiency";
     public const string CityKind = "entrepreneur-v14-city";
     public const string PortfolioKind = "entrepreneur-v13-portfolio";
     public const string IndustrialKind = "entrepreneur-v12-industrial";
     public const string LivingKind = "entrepreneur-v11-living-116";
     public const string ProductionKind = "entrepreneur-v10-production-115";
-    public static bool Integrated(string? generation) => generation is "V9B" or "V9C" or "V9D" or "V9E" or "V10" or "V10Plan" or "V11" or "V12" or "V13" or "V14" or "V15";
+    public static bool Integrated(string? generation) => generation is "V9B" or "V9C" or "V9D" or "V9E" or "V10" or "V10Plan" or "V11" or "V12" or "V13" or "V14" or "V15" or "V15.1";
     public const string OpportunityKind = "entrepreneur-v9-market";
     public const string EnterpriseKind = "entrepreneur-v8-enterprise";
     public const string CommerceKind = "entrepreneur-v7-commerce";
@@ -49,7 +50,8 @@ public sealed class EntrepreneurController : IController
     public const string EconomicKind = "entrepreneur-v2-economic-6311";
     public const string RuleKind = "entrepreneur-v2-rule-6311";
     public static bool IsEntrepreneur(string? generation) => Integrated(generation) || generation is "V9" or "V8" or "V7" or "V6" or "V5" or "V2" or "V2C631" or "V2P631" or "V2R6311" or "V2E6311" or "V2F6311";
-    private string PolicyKind => Memory.Portfolio?.EfficiencyStage!=null ? EfficiencyKind : Memory.Portfolio?.CityStrategy!=null ? CityKind : Memory.Portfolio!=null ? PortfolioKind : Memory.Integration==8 ? IndustrialKind : Memory.Integration==7 ? LivingKind : Memory.Production!=null ? ProductionKind : Memory.Integration>0 ? SupplyKind : Memory.Economy switch
+    private string PolicyKind => Memory.Portfolio?.Cooperative==true ? CooperativeKind :
+        Memory.Portfolio?.EfficiencyStage!=null ? EfficiencyKind : Memory.Portfolio?.CityStrategy!=null ? CityKind : Memory.Portfolio!=null ? PortfolioKind : Memory.Integration==8 ? IndustrialKind : Memory.Integration==7 ? LivingKind : Memory.Production!=null ? ProductionKind : Memory.Integration>0 ? SupplyKind : Memory.Economy switch
     {
         null => Kind,
         { Recovery: {} recovery } => recovery.Mode switch
@@ -75,11 +77,11 @@ public sealed class EntrepreneurController : IController
         if (!IsEntrepreneur(generation)) throw new ArgumentException("Unknown V2 policy");
         if (Integrated(generation))
         {
-            Memory.Integration=generation switch { "V10"=>5, "V10Plan"=>6, "V11"=>7, "V12" or "V13" or "V14" or "V15"=>8, _=>generation[2]-'A' };
+            Memory.Integration=generation switch { "V10"=>5, "V10Plan"=>6, "V11"=>7, "V12" or "V13" or "V14" or "V15" or "V15.1"=>8, _=>generation[2]-'A' };
             if (Memory.Integration>=5) Memory.Production=new();
             if (Memory.Integration==8) Memory.Production!.Industry=new();
-            if (generation is "V13" or "V14" or "V15") Memory.Portfolio=new(){ CityStrategy=generation is "V14" or "V15" ? "H" : null,
-                EfficiencyStage=generation=="V15" ? "G" : null };
+            if (generation is "V13" or "V14" or "V15" or "V15.1") Memory.Portfolio=new(){ CityStrategy=generation is "V14" or "V15" or "V15.1" ? "H" : null,
+                EfficiencyStage=generation=="V15.1" ? "K" : generation=="V15" ? "G" : null };
             generation="V9";
         }
         if (generation=="V9") Memory.Forecast=new(forecast??new());
@@ -106,7 +108,7 @@ public sealed class EntrepreneurController : IController
 
     public static EntrepreneurController Restore(ControllerCheckpoint c)
     {
-        if (c.Kind is not (Kind or PlanningKind or AccountingKind or RecoveryKind or EconomicKind or RuleKind or AdaptiveKind or NegotiatorKind or CommerceKind or EnterpriseKind or OpportunityKind or SupplyKind or ProductionKind or LivingKind or IndustrialKind or PortfolioKind or CityKind or EfficiencyKind) || c.Version != StateVersion) throw new CheckpointException("UnknownControllerVersion");
+        if (c.Kind is not (Kind or PlanningKind or AccountingKind or RecoveryKind or EconomicKind or RuleKind or AdaptiveKind or NegotiatorKind or CommerceKind or EnterpriseKind or OpportunityKind or SupplyKind or ProductionKind or LivingKind or IndustrialKind or PortfolioKind or CityKind or EfficiencyKind or CooperativeKind) || c.Version != StateVersion) throw new CheckpointException("UnknownControllerVersion");
         try
         {
             var s = JsonSerializer.Deserialize<EntrepreneurState>(c.StateJson,SimulationJson.Options)
@@ -123,12 +125,12 @@ public sealed class EntrepreneurController : IController
             if (s.Memory.Portfolio is {} portfolio && (s.Memory.Integration!=8 || !portfolio.Valid()) ||
                 s.Memory.Integration is <0 or >8 || (s.Memory.Integration>=5)!=(s.Memory.Production!=null) ||
                 (s.Memory.Integration==8)!=(s.Memory.Production?.Industry!=null) || s.Memory.Production?.Valid()==false || s.Memory.Integration>0 && s.Memory.Economy?.Recovery?.Mode!="V9" ||
-                controller.PolicyKind!=c.Kind || (s.Memory.Market!=null)!=(c.Kind is AdaptiveKind or NegotiatorKind or CommerceKind or EnterpriseKind or OpportunityKind or SupplyKind or ProductionKind or LivingKind or IndustrialKind or PortfolioKind or CityKind or EfficiencyKind) ||
-                (s.Memory.Commerce!=null)!=(c.Kind is NegotiatorKind or CommerceKind or EnterpriseKind or OpportunityKind or SupplyKind or ProductionKind or LivingKind or IndustrialKind or PortfolioKind or CityKind or EfficiencyKind) ||
-                (s.Memory.Trade!=null)!=(c.Kind is CommerceKind or EnterpriseKind or OpportunityKind or SupplyKind or ProductionKind or LivingKind or IndustrialKind or PortfolioKind or CityKind or EfficiencyKind) || s.Memory.Trade?.Valid()==false ||
-                (s.Memory.Enterprise!=null)!=(c.Kind is EnterpriseKind or OpportunityKind or SupplyKind or ProductionKind or LivingKind or IndustrialKind or PortfolioKind or CityKind or EfficiencyKind) || s.Memory.Enterprise?.Valid()==false ||
-                (s.Memory.Forecast!=null)!=(c.Kind is OpportunityKind or SupplyKind or ProductionKind or LivingKind or IndustrialKind or PortfolioKind or CityKind or EfficiencyKind) || s.Memory.Forecast?.Valid()==false ||
-                s.Memory.Market?.Companion!=null && c.Kind is not (EnterpriseKind or OpportunityKind or SupplyKind or ProductionKind or LivingKind or IndustrialKind or PortfolioKind or CityKind or EfficiencyKind) ||
+                controller.PolicyKind!=c.Kind || (s.Memory.Market!=null)!=(c.Kind is AdaptiveKind or NegotiatorKind or CommerceKind or EnterpriseKind or OpportunityKind or SupplyKind or ProductionKind or LivingKind or IndustrialKind or PortfolioKind or CityKind or EfficiencyKind or CooperativeKind) ||
+                (s.Memory.Commerce!=null)!=(c.Kind is NegotiatorKind or CommerceKind or EnterpriseKind or OpportunityKind or SupplyKind or ProductionKind or LivingKind or IndustrialKind or PortfolioKind or CityKind or EfficiencyKind or CooperativeKind) ||
+                (s.Memory.Trade!=null)!=(c.Kind is CommerceKind or EnterpriseKind or OpportunityKind or SupplyKind or ProductionKind or LivingKind or IndustrialKind or PortfolioKind or CityKind or EfficiencyKind or CooperativeKind) || s.Memory.Trade?.Valid()==false ||
+                (s.Memory.Enterprise!=null)!=(c.Kind is EnterpriseKind or OpportunityKind or SupplyKind or ProductionKind or LivingKind or IndustrialKind or PortfolioKind or CityKind or EfficiencyKind or CooperativeKind) || s.Memory.Enterprise?.Valid()==false ||
+                (s.Memory.Forecast!=null)!=(c.Kind is OpportunityKind or SupplyKind or ProductionKind or LivingKind or IndustrialKind or PortfolioKind or CityKind or EfficiencyKind or CooperativeKind) || s.Memory.Forecast?.Valid()==false ||
+                s.Memory.Market?.Companion!=null && c.Kind is not (EnterpriseKind or OpportunityKind or SupplyKind or ProductionKind or LivingKind or IndustrialKind or PortfolioKind or CityKind or EfficiencyKind or CooperativeKind) ||
                 s.Memory.Trade?.Route is {} route && (s.Active!=null || route.Submitted &&
                     (s.Memory.Commerce?.SideAction==null || route.Position>=route.Stops.Length)) ||
                 s.Memory.Commerce is {} book && (!book.Valid() || book.SideAction!=null && s.Pending==null) ||
