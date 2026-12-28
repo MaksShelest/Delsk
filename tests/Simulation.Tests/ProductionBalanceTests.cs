@@ -29,12 +29,15 @@ public sealed partial class CityDevelopmentTests
     }
 
     [Theory]
-    [InlineData("sputnik_mini",50,18)]
-    [InlineData("sputnik20",50,50)]
-    [InlineData("sputnik20",1,1)]
-    public void ProductionBalanceStockReducesRepeatedTrips(string model,int goal,int first)
+    [InlineData("sputnik_mini",50,18,false)]
+    [InlineData("sputnik20",50,50,false)]
+    [InlineData("sputnik20",1,1,false)]
+    [InlineData("sputnik_mini",50,18,true)]
+    [InlineData("sputnik20",50,50,true)]
+    [InlineData("sputnik20",1,1,true)]
+    public void ProductionBalanceStockReducesRepeatedTrips(string model,int goal,int first,bool stable)
     {
-        var profile=BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
+        var profile=stable?StableProfile():BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
         var d=Start("food",3,economy:profile);
         var s=new GameSession(new(d));
         var plant=Line(s);
@@ -59,14 +62,16 @@ public sealed partial class CityDevelopmentTests
         Assert.Equal(first,purchases[0]);
         Assert.Contains(actions,x=>x.Type=="LogisticsTripCompleted" && x.Quantity==first);
         Assert.Equal(s.Engine.ComputeStateHash(),Resume(s).Engine.ComputeStateHash());
-        Write("p5-"+model+(goal==1?"-single":""),new {goal,first,purchases,starved,s.Engine.Tick,paid=actions.Where(x=>x.Type=="ImportPurchased").Sum(x=>x.AmountMinor),
+        Write((stable?"stable-":"p5-")+model+(goal==1?"-single":""),new {goal,first,purchases,starved,s.Engine.Tick,paid=actions.Where(x=>x.Type=="ImportPurchased").Sum(x=>x.AmountMinor),
             wages=s.Engine.EventsSince(0).Where(x=>x.Type=="LogisticsWagesPaid").Sum(x=>x.AmountMinor)});
     }
 
-    [Fact]
-    public void ProductionBalancePaysForDiscountedLotBeforeCollection()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ProductionBalancePaysForDiscountedLotBeforeCollection(bool stable)
     {
-        var profile=BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
+        var profile=stable?StableProfile():BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
         var s=new GameSession(new(Start("food",3,economy:profile)));
         var producer=Line(s,2);
         Import(s,producer.OutputId,"flour",52,2);
@@ -98,10 +103,12 @@ public sealed partial class CityDevelopmentTests
         Assert.Single(s.Engine.Ledger(),x=>x.Reason=="WholesalePayment");
     }
 
-    [Fact]
-    public void ProductionBalanceWaitsForMinimumThenImportsOnlyShortfall()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ProductionBalanceWaitsForMinimumThenImportsOnlyShortfall(bool stable)
     {
-        var profile=BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
+        var profile=stable?StableProfile():BalancedCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
         var s=new GameSession(new(Start("food",3,economy:profile)));
         var producer=Line(s,2);
         var consumer=Line(s);

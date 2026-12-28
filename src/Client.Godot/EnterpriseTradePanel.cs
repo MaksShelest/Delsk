@@ -186,7 +186,7 @@ public partial class EnterpriseTradePanel : VBoxContainer
         _currentPlan.Visible=_stopAuto.Visible=_auto.Visible && active is not null;
         if(!_auto.Visible)return;
         long keep=PlayerDesk.MinorFromCoins(_reserve.Value);
-        bool flexible=view.Economy?.Workshops?.IndustrialPace==5;
+        bool flexible=view.Economy?.UsesOrderForecast()==true;
         int target=_adaptive.ButtonPressed?0:(int)_batches.Value;
         string Goal(int n)=>n==0?L("автоподбор","adaptive"):L("партий ","batches ")+n;
         if(active is not null)

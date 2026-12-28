@@ -30,6 +30,9 @@ public sealed record EconomicRules(long PlayerWageStepMinor = 100, int Reservati
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool NonBlockingTraffic=false)
 {
     public long ReservationFee(long price) => checked((long)(((Int128)price * ReservationFeeBasisPoints + 9999) / 10000));
+    public bool UsesOrderForecast() => Workshops?.IndustrialPace==5 ||
+        EnterpriseSupply?.Continuous?.ForecastOrders==true;
+
     public void Validate()
     {
         IndustrialParcels?.Validate();StartingSpecializations?.Validate();ProvincialSupport?.Validate();

@@ -20,6 +20,10 @@ public static class StableCityEconomy
                 Rules = rules with
                 {
                     Industry = industry with { Supply=supply },
+                    EnterpriseSupply = rules.EnterpriseSupply! with
+                    {
+                        Continuous=rules.EnterpriseSupply!.Continuous! with { ForecastOrders=true }
+                    },
                     Billing = BalancedCityEconomy.VanBilling(rules.Billing!),
                     Fleet = rules.Fleet! with
                     {

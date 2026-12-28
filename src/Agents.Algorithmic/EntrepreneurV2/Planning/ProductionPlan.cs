@@ -156,11 +156,9 @@ internal static class ProductionPlan
             if (l.Full || b.Preparing(l)) continue;
             var r=l.Recipe;
             long committed=b.O.OwnDeliveryContracts.Where(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null &&
-                d.ItemId==l.Product).Sum(d=>d.UnprovidedQuantity);
-            if (b.Balanced)
-                committed=b.O.OwnDeliveryContracts.Where(d=>d.Supplier.Value==b.Actor && d.ClosedTick==null &&
-                    d.ItemId==l.Product && d.DeadlineTick>b.Tick).Sum(d=>Math.Min(d.UnprovidedQuantity,
-                        (d.DeadlineTick-b.Tick)/Cycle(l)*r.OutputQuantity));
+                d.ItemId==l.Product && (!b.ForecastOrders || d.DeadlineTick>b.Tick))
+                .Sum(d=>b.ForecastOrders ? Math.Min(d.UnprovidedQuantity,(d.DeadlineTick-b.Tick)/Cycle(l)*r.OutputQuantity)
+                    : d.UnprovidedQuantity);
             long demand=Math.Max(committed,l.Buyers)-l.Held-units.GetValueOrDefault(l.Product);
             long materials=r.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId));
             long cost=l.BatchCost+materials;
@@ -169,7 +167,7 @@ internal static class ProductionPlan
             // Без подтверждённых серий оставляем только пробную партию.
             if (l.Paid==0 && committed==0 && l.Buyers<2*r.OutputQuantity) batches=Math.Min(1,batches);
             if (batches<=0) continue;
-            batches=b.Balanced ? Series.Forecast(b,l,Math.Max(0,committed-units.GetValueOrDefault(l.Product)),
+            batches=b.ForecastOrders ? Series.Forecast(b,l,Math.Max(0,committed-units.GetValueOrDefault(l.Product)),
                 batches,cash/Math.Max(1,cost)).Target : Series.Repeated(b,l) && !r.Ingredients.IsEmpty ?
                 Series.Plan(b,l,committed,batches,cash/Math.Max(1,cost)) : Math.Min(batches,Ceil(250,Cycle(l)));
             if (batches<=0) continue;
@@ -190,7 +188,7 @@ internal static class ProductionPlan
             cycles=Math.Max(cycles,Math.Min(2*cycles,lot));
         long allocated=b.Batches.GetValueOrDefault(l.Workshop.Id);
         long volume=l.Recipe.Ingredients.Sum(i=>b.Volume(i.ItemId)*i.Quantity);
-        return Math.Min(l.Input.Capacity/volume,b.Balanced || Series.Repeated(b,l) ?
+        return Math.Min(l.Input.Capacity/volume,b.ForecastOrders || Series.Repeated(b,l) ?
             allocated : Math.Min(allocated,Math.Max(kits,cycles)));
     }
 }

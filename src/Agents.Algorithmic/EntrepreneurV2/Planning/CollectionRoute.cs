@@ -75,9 +75,9 @@ internal static class CollectionRoute
                 threshold=Math.Max(threshold,Math.Min(capacity,Ceil(truck.Model.CapacityVolume,2*unit)));
             if(shared && constraint is {Target:>0})
                 threshold=Math.Min(stock+capacity,constraint.Target);
-            if (b.Balanced && b.Batches.TryGetValue(l.Workshop.Id,out var planned))
+            if (b.ForecastOrders && b.Batches.TryGetValue(l.Workshop.Id,out var planned))
                 threshold=Math.Max(threshold,Math.Min(stock+capacity,planned*part.Quantity));
-            int batches=(int)Math.Clamp(Ceil(threshold,part.Quantity),1,b.Balanced?int.MaxValue:100);
+            int batches=(int)Math.Clamp(Ceil(threshold,part.Quantity),1,b.ForecastOrders?int.MaxValue:100);
             // Ограничение получателя действует на весь груз. Если спрос
             // исчерпан, экономия рейса с полным кузовом недостижима.
             long useful=shared ? Math.Min(capacity,

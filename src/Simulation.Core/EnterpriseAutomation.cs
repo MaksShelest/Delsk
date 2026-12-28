@@ -44,7 +44,7 @@ public sealed record DelegatedWork(EnterpriseMandate Policy, string Command, lon
 public sealed partial class SimulationEngine
 {
     private LivingRules? Living => SupplyProfile?.Living;
-    private bool ForecastSupply => EconomyRules.Workshops?.IndustrialPace==5;
+    private bool ForecastSupply => EconomyRules.UsesOrderForecast();
     private const int FundingPeriod = 1000;
 
     private void SetDelegation(ActorState actor, CommandEnvelope command, EnterpriseMandate policy)
@@ -145,6 +145,8 @@ public sealed partial class SimulationEngine
                 if (policy.Planned)
                 {
                     long target=ForecastSupply ? deficit : PurchaseLimit(e,owner,item,policy.Stock==StockMode.Series);
+                    if (ContinuousSupply?.ForecastOrders==true && !ProductionUses(e,item))
+                        target=Math.Min(1,target);
                     if (target<=0 || jobs.Count>=60 || _economy.Inventories[owner.Inventory].Free(item)>0)
                     {reason="SupplyCovered";continue;}
                     deficit=Math.Min(deficit,target);
@@ -257,7 +259,9 @@ public sealed partial class SimulationEngine
         long period=Denominator(service,EconomyRules.Industry!);
         long missing=1+service.Meter[index]/period-
             _economy.Inventories[service.Bay].Free(item)-input.Free(item)-IncomingIngredient(e.Input,item);
-        if (ForecastSupply || policy.Stock==StockMode.Series && missing>0)
+        // В P4 делегат покрывает долг и одну следующую замену. Скорость
+        // последнего рабочего тика не переносится на весь горизонт ремонта.
+        if (ContinuousSupply?.ForecastOrders!=true && (ForecastSupply || policy.Stock==StockMode.Series && missing>0))
         {
             long rate=service.Load*(long)ServiceUnits(index,_buildings[e.Definition.Id].Level);
             long horizon=Math.Clamp(2L*rules.StrategyTicks+rules.ReviewTicks,100,500);

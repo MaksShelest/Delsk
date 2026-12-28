@@ -84,7 +84,7 @@ internal static class LocalTrade
                 best=Economics.Ask(b,gross-Economics.Tax(b,gross),q);
             }
             bool bulk=false;
-            if (b.Balanced && q>=2*batch)
+            if ((b.Stable || b.Balanced) && q>=2*batch)
             {
                 long reference=shelf>0 ? Math.Min(shelf,b.Base(need.Item)) : b.Base(need.Item);
                 long competing=m.Demand.Where(d=>d.Item==l.Product && d.Buyer!=b.Actor && d.Buyer!=need.Buyer &&
@@ -104,7 +104,7 @@ internal static class LocalTrade
                     continue;
                 }
             }
-            if(!b.Balanced && shelf>0 && q>1 && shelf*95/100>minimum)price=Math.Min(price,shelf*95/100);
+            if(!b.Balanced && !bulk && shelf>0 && q>1 && shelf*95/100>minimum)price=Math.Min(price,shelf*95/100);
             if(price<=minimum || (best-price)*q>avoided && !l.Full)continue;
             long supply=Math.Min(need.Funded*3,free+(l.Workshop.Enabled && l.Workshop.CompletedBatches>0?batch*4:0));
             if (b.Plan!=null)
@@ -118,7 +118,7 @@ internal static class LocalTrade
                 if (need.Funded<2 && future==0 || supply<2) continue;
                 long floor=Math.Max(minimum+1,best-avoided/q);
                 if (floor>price) continue;
-                if (!b.Balanced) price=Math.Max(floor,price-Math.Min(price-floor,avoided/q));
+                if (!b.Balanced && !bulk) price=Math.Max(floor,price-Math.Min(price-floor,avoided/q));
                 else supply=Math.Min(need.Funded,free+future);
             }
             long term=Math.Min(m.Supply!.MaxTerm,Math.Max(2*b.CrisisTicks,Flow.Cycle(l)*Flow.Ceil(supply,batch)*2));
@@ -197,7 +197,7 @@ internal static class LocalTrade
             best=landed;
         }
         foreach(var v in m.Wholesale.Where(w=>(w.Order.Buyer==b.Actor ||
-            b.Cooperative && w.Order.Buyer==0 && w.Order.Seller!=b.Actor && w.Order.Status=="Active") &&
+            (b.Stable || b.Cooperative) && w.Order.Buyer==0 && w.Order.Seller!=b.Actor && w.Order.Status=="Active") &&
             w.Order.Item==item && w.Order.End>b.Tick))
         {
             var w=v.Order;
