@@ -1,4 +1,4 @@
-"""Проверка префикса H42 после восстановления и комплектности переносимых точек."""
+"""Проверка лент, грузов и переносимых точек при восстановлении исследования."""
 from collections import Counter
 import hashlib
 import json
@@ -39,9 +39,49 @@ def checkpoint(path):
 
 
 def contracts(folder):
+    # Считаем только события. Увиденное состояние очереди ещё не договор.
+    created=0
+    reviews=[]
     with (folder/'run/events.jsonl').open('rb') as f:
-        created=sum(b'"DeliveryContractCreated"' in line for line in f)
-    print(folder.name,'Договоры поставки',created)
+        for line in f:
+            if b'"DeliveryContractCreated"' in line:
+                created+=1
+            if b'"type":"RouteReview"' in line:
+                e=json.loads(line)
+                reviews.append((e['tick'],e['entityId'],e['reasonCode']))
+    print(folder.name,'Договоры поставки',created,'Разбор маршрутов',reviews)
+
+
+def resumed(folder):
+    """Замкнувшиеся маршруты и фактическая разгрузка после контрольной точки."""
+    run=folder/'run'
+    state=json.loads((run/'final-state.json').read_bytes())
+    money=sum(a['balanceMinor'] for a in state['accounts'])
+    assert all(a['balanceMinor']>=0 for a in state['accounts'])
+    assert money==state['initialMoneyMinor']+state['externalMoneyInMinor']-state['externalMoneyOutMinor']
+    stats=json.loads((run/'economy-diagnostics.json').read_bytes())
+    assert not any(w['living']['errorMinor'] for w in stats['industrial']['windows'])
+    print(folder.name,state['tick'],stats['stateHash'],'Баланс',money)
+    closed=set()
+    with (run/'events.jsonl').open('rb') as f:
+        for line in f:
+            if b'"type":"Route' not in line and b'"type":"HaulClosed"' not in line:
+                continue
+            e=json.loads(line)
+            route=e['entityId']
+            if e['type']=='RouteReview':
+                closed.add(route)
+            if (route in closed or e['type']=='RouteFinishing') and e['type'] in {
+                    'RouteReview','RouteUnloaded','RouteFinishing','RouteCompleted','RouteCancelled','HaulClosed'}:
+                print(e['tick'],route,e['type'],e['itemId'],e['quantity'],e['reasonCode'])
+    with (run/'decision-journal.jsonl').open('rb') as f:
+        for line in f:
+            if b'FinishDelivery' not in line:
+                continue
+            e=json.loads(line)
+            decision=e['data']
+            if decision['status']=='selected':
+                print(e['firstTick'],e['actor'],decision['action'],decision['reason'],decision.get('item'))
 
 
 def fleet(folder):
@@ -92,6 +132,9 @@ if __name__=='__main__':
     elif sys.argv[1]=='contracts':
         for path in sys.argv[2:]:
             contracts(Path(path))
+    elif sys.argv[1]=='resumed':
+        for path in sys.argv[2:]:
+            resumed(Path(path))
     elif sys.argv[1]=='fleet':
         for path in sys.argv[2:]:
             fleet(Path(path))
