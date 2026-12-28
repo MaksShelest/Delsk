@@ -132,6 +132,20 @@ public sealed partial class CityDevelopmentTests
     }
 
     [Fact]
+    public void EmptyOneOffCanRetireWithoutTouchingRepeatedOrLoadedTrip()
+    {
+        var route=new Itinerary("Выдача", [new([new(1,"flour",true,6)]),new([new(2,"flour",false)])],
+            false,ReturnHome:true);
+        var run=new RouteRun(3,1,7,route,State:"AwaitingStock");
+        Assert.True(Circuit.EmptyPickup(run,0));
+        Assert.False(Circuit.EmptyPickup(run,1));
+        Assert.False(Circuit.EmptyPickup(run with {Started=1},0));
+        Assert.False(Circuit.EmptyPickup(run with {Paused=true},0));
+        Assert.False(Circuit.EmptyPickup(run with {Plan=route with {Repeat=true}},0));
+        Assert.False(Circuit.EmptyPickup(run with {State="Queue"},0));
+    }
+
+    [Fact]
     public void ReplenishTheSamePaidMilkInFewerTrips()
     {
         object[] records=new object[2];

@@ -33,6 +33,7 @@ internal static class Circuit
         if (b.Tick<memory.CarrierReview) return;
         memory.CarrierReview=b.Tick+b.Settings.DecisionIntervalTicks;
         bool dispatch=b.Portfolio?.Dispatch==true;
+        if(b.Cooperative) ReviewStopped(b,options);
         if(dispatch) Resume(b,options);
         foreach (var job in o.OwnLogistics.Where(x=>x.VehicleId>0 && x.Trip==null &&
             (x.Queue.Length==0 || b.Cooperative && x.Enabled && x.Queue.All(j=>j.Delegated) &&
@@ -160,6 +161,40 @@ internal static class Circuit
             }
         }
     }
+
+    // У прямого рейса смена рецепта может на время закрыть приём сырья.
+    // Завершаем доставку со старым адресом, не повторяя устаревший заказ.
+    private static void ReviewStopped(Business b,Options options)
+    {
+        foreach(var run in b.O.Retail!.Routes)
+        {
+            if(run.State is not ("ReviewDestination" or "AwaitingStock") ||
+                run.Plan.Stops is not [{Actions:[var load]}, {Actions:[var drop]}] ||
+                !load.Load || drop.Load || load.Item!=drop.Item || load.Purchase!=null || drop.Inventory==0 ||
+                b.O.OwnLogistics.FirstOrDefault(x=>x.VehicleId==run.Vehicle) is not {} job) continue;
+            var cargo=b.Store(job.CargoInventory);
+            long units=Free(cargo,load.Item);
+            if(run.Paused && run.State=="ReviewDestination" && run.Stop==1 && units>0)
+            {
+                var line=b.Lines.FirstOrDefault(l=>l.Input.Id.Value==drop.Inventory && l.Recipe.Uses(drop.Item));
+                if(line==null || b.Preparing(line)) continue;
+                long keep=line.Recipe.Ingredients.Where(i=>i.ItemId!=drop.Item)
+                    .Sum(i=>Math.Max(0,i.Quantity-Free(line.Input,i.ItemId))*b.Volume(i.ItemId));
+                if(line.Input.Capacity-line.Input.OccupiedVolume-line.Input.ReservedCapacity <
+                    keep+units*b.Volume(drop.Item)) continue;
+                options.Add(line,"FinishDelivery","DestinationFree",drop.Item,units,units,
+                    units*b.Base(drop.Item),0,1,0,[new(ActionKind.FinishItinerary,VehicleId:run.Vehicle)]);
+            }
+            else if(EmptyPickup(run,cargo.OccupiedVolume) && b.Memory.RouteStalled(run.Vehicle,b.Tick,2*b.CrisisTicks) &&
+                b.O.Inventories.FirstOrDefault(i=>i.Id.Value==load.Inventory) is {} source && Free(source,load.Item)==0)
+                options.Add(null,"FinishDelivery","PickupGone",load.Item,0,0,b.Settings.BaseWageMinor,0,1,0,
+                    [new(ActionKind.FinishItinerary,VehicleId:run.Vehicle)]);
+        }
+    }
+
+    internal static bool EmptyPickup(RouteRun run,long volume) => volume==0 &&
+        run is {State:"AwaitingStock",Paused:false,Started:0,Stop:0,Finishing:false,Homing:false,
+                Plan:{Repeat:false,ReturnHome:true}};
 
     // После закрытия разового плана Core снимает флаги направлений.
     // Реактивация только по действующему поручению с конкретной работой.
