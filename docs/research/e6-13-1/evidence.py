@@ -91,7 +91,7 @@ def study(file, world, reference=None):
     output.update(idle=idle,flourReviews=reasons)
     if reference:
         other=Path(reference)
-        with zipfile.ZipFile(other) as base, base.open(other.stem+'/run/commands.jsonl') as control,source('commands') as records:
+        with zipfile.ZipFile(other) as base, base.open(other.stem+'/run/commands.jsonl') as control,source('commands.jsonl') as records:
             for index,(line,otherline) in enumerate(zip_longest(records,control)):
                 if line==otherline: continue
                 def fields(line):
