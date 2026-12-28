@@ -20,11 +20,11 @@ public sealed partial class SimulationEngine
         Emit("LogisticsInboundSet", actor.Id, l.Id, reason: c.Action.Enabled ? "Waiting" : "UserPaused", command: c.CommandId);
     }
     // Keep one feasible complete kit in a shared input, including all already admitted cargo.
-    private long ProductionInputRoom(long input,string item,long free)
+    private long ProductionInputRoom(long input,string item,long free,bool accepted=false)
     {
         var e=_enterprises.Values.SingleOrDefault(e=>e.Input==input);
         if(e is null)return free;
-        if(SupplyProfile!=null && Parts.Contains(item) && !ProductionUses(e,item))
+        if(SupplyProfile!=null && (Parts.Contains(item) || accepted) && !ProductionUses(e,item))
         {
             var store=_economy.Inventories[input];
             long needed=ProductionRecipes(e).SelectMany(r=>r.Ingredients).GroupBy(m=>m.ItemId)

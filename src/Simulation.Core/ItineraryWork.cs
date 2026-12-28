@@ -453,7 +453,10 @@ public sealed partial class SimulationEngine
         var destination = action.Load ? cargo : store;
         var source = action.Load ? store : cargo;
         long space = destination.Capacity - destination.Occupied(_items) - destination.Incoming;
-        if (!action.Load) space = ProductionInputRoom(store.Id,action.Item,space);
+        // Для уже принятого рейса разрешён старый адрес после смены рецепта.
+        // Сохраняем место для нового комплекта. Погрузка и новые планы льготы не получают.
+        if (!action.Load) space = ProductionInputRoom(store.Id,action.Item,space,
+            r.Finishing && SupplyProfile?.FinishAcceptedLoads==true);
         if (space < unit)
         {
             YieldBerth(r,vehicle,at);

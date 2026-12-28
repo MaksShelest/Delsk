@@ -8,7 +8,15 @@ public static class StableCityEconomy
     public static EconomyProfile Create(EconomyProfile control)
     {
         var basis = GrowingCityEconomy.Create(control);
-        var variant = basis with { Id = ProfileId, VNext = null };
+        var world = basis.World;
+        var rules = world.Rules;
+        var industry = rules.Industry!;
+        var supply = industry.Supply! with { FinishAcceptedLoads=true };
+        var variant = basis with
+        {
+            Id = ProfileId, VNext = null,
+            World = world with { Rules = rules with { Industry = industry with { Supply=supply } } }
+        };
         return variant with { VNext=basis.VNext! with
         {
             ProjectionPayloadSha256=VNextBalanceReader.Digest(VNextSupportedProfile.Serialize(variant)),
