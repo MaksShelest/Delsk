@@ -121,7 +121,7 @@ MONEY = dict(priceMinor='Цена', referenceImportMinor='Импорт по сп
              productionMinor='Оценка затрат производства', opportunityMinor='Альтернативные затраты',
              taxMinor='Налог', deliveryMinor='Доставка', capitalMinor='Необходимый капитал',
              unitMarginMinor='Оценка маржи единицы', estimateMinor='Оценка варианта', amountMinor='Сумма события')
-ACTIONS.update(OwnerValue='ценность времени владельца', PaidPickup='вывоз оплаченной партии',
+ACTIONS.update(SupplySeries='пополнение запаса для серии', OwnerValue='ценность времени владельца', PaidPickup='вывоз оплаченной партии',
                Distribution='сравнение рейсов сбыта', ResumeFreight='возобновление доставки',
                ShopReturn='окупаемость новой полки', EntryReview='оценка новой отрасли',
                DecisionReview='сравнение действий')
@@ -224,7 +224,7 @@ def business_details(action, x, parts, calc):
     if action=='OwnerValue':
         parts.append(f"За {x['samples']} полных окон занятость составила {x['busy']}%. "
                      f"Личных вмешательств {x['tasks']}, срочных задач {x['urgent']}.")
-        calc.append(f"Оценка минуты {coins(x['perMinute'])} мон. · устойчивый поток {coins(x['net'])} мон./мин")
+        calc.append(f"Оценка минуты {coins(x['perMinute'])} мон. · база расчёта {coins(x['net'])} мон./мин")
     elif action in ('PaidPickup','Distribution'):
         parts.append(f"Объём груза {x['volume']}. Личный рейс займёт {x['ownerTicks']} тиков.")
         calc.append(f"Время владельца {coins(x['ownerMinor'])} мон.")

@@ -19,12 +19,24 @@ def run():
     p.add_argument('--dll', type=Path, default=Path('src/Research.Runner/bin/Release/net10.0/Research.Runner.dll'))
     p.add_argument('--revision', default=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip())
     p.add_argument('--journal', choices=['strategic', 'off'], default='strategic')
+    p.add_argument('--save-all',action='store_true',help='Хранить точки до ротации Runner')
+    p.add_argument('--electronic-practice', action='store_true', help='Отдельная проверка баланса вне основного сравнения')
     a = p.parse_args()
     a.profile, a.policy = 'real-v1-18', 'V15.1'
     a.city = dict.fromkeys(('migration','extraShelf','flexibleRotation','startingCart'),True)
+    if a.electronic_practice:
+        if a.load:
+            p.error('Контрольная точка использует собственные правила')
+        a.city['electronicPractice']=True
     a.mode, a.legacy, a.stage = 'fast', False, None
     a.extra = ['--decision-journal', a.journal]
-    bench.play(a)
+    if a.save_all:
+        if a.load or a.interval<=0:
+            p.error("Для сохранения всех точек нужен новый мир и положительный интервал")
+        from snapshots import with_snapshots
+        with_snapshots(a)
+    else:
+        bench.play(a)
 
 
 if __name__ == '__main__':
