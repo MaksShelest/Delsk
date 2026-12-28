@@ -121,6 +121,10 @@ MONEY = dict(priceMinor='Цена', referenceImportMinor='Импорт по сп
              productionMinor='Оценка затрат производства', opportunityMinor='Альтернативные затраты',
              taxMinor='Налог', deliveryMinor='Доставка', capitalMinor='Необходимый капитал',
              unitMarginMinor='Оценка маржи единицы', estimateMinor='Оценка варианта', amountMinor='Сумма события')
+ACTIONS.update(EntryTransport='организация перевозок нового предприятия')
+REASONS.update(MaintenanceDue='Есть непокрытая потребность в запчастях',
+               ServiceCovered='Потребность в запчастях закрыта', NoOperatingPlan='Нет окупаемой схемы снабжения и сбыта',
+               VehicleCapacity='Перевозчик не успеет выполнить все рейсы', DeliveryMargin='Перевозка съедает маржу')
 ACTIONS.update(TechnologyReview='оценка технологической цепочки', Technology='развитие отрасли',
                OrderTerms='условия пополнения и продажи', BulkPrice='проверка оптовой скидки',
                VehicleChoice='выбор грузовика', Departure='срок отправления')
@@ -288,6 +292,16 @@ def business_details(action, x, parts, calc):
         calc.append(f"Будущая партия {x['futureBatch']} шт. · эффект после риска и вложений {coins(x['net'])} мон.")
         if x.get('payback') is not None:
             calc.append(f"Окупаемость {x['payback']} тиков при горизонте {x['horizon']}")
+    elif action=='EntryTransport':
+        p=x['plan']
+        mode={'Owner':'Личные рейсы','Supply':'Снабженец','Both':'Снабженец и доставка на полку',
+              'sputnik_mini':'Спутник Мини','sputnik20':'Спутник 20'}.get(p['mode'],p['mode'])
+        parts.append(f"{mode}. Разовый запуск займёт {p['setup']} тиков. "
+                     f"На каждую тысячу тиков потребуется {p['owner']} из {x['free']} свободных тиков владельца.")
+        calc.append(f"Вложения {coins(p['capital'])} мон. · резерв {coins(p['working'])} мон. · "
+                    f"работников доставки {p['crew']} · рейсы {p['duration']} тиков")
+        calc.append(f"Материалы {coins(x['raw'])} мон. · зарплата перевозчиков {coins(p['payroll'])} мон. · "
+                    f"износ и дороги {coins(p['running'])} мон. · прогноз остатка {coins(p['net'])} мон.")
     elif action=='EntryReview':
         parts.append(f"Рецепт {x['recipe']}. Спрос {x['demand']}, возможно партий {x['batches']}. "
                      f"Нужно работников {x['staff']}, свободно в городе {x['workers']}.")

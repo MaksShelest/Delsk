@@ -44,6 +44,9 @@ class PortfolioExport:
             return
         if action=='OwnerValue':
             self.tables['owner-value'].append({**base,**info})
+        elif action=='EntryTransport':
+            self.tables['entry-transport'].append({**base,**info['plan'],
+                **{k:info[k] for k in ('site','free','raw','revenue','own','batches')}})
         elif action=='DecisionReview':
             for rank,alt in enumerate(info['alternatives'],1):
                 self.tables['decision-alternatives'].append({**base,'rank':rank,'selected':rank==1,
@@ -88,7 +91,7 @@ class PortfolioExport:
                      'owner-time-budget','business-capacity','bottlenecks','extraction-machines',
                      'route-stops','combined-routes','supply-alternatives','b2b-by-item','b2b-by-pair',
                      'import-substitution','automation-efficiency','owner-value','decision-alternatives',
-                     'efficiency-forecast'):
+                     'efficiency-forecast','entry-transport'):
             rows=self.tables[name]
             table(name,rows,None if rows else ['actor','tick'])
 

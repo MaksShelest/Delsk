@@ -108,6 +108,9 @@ def exercise(root, browser, plan_file, policy="V12"):
                     content=archive.read(name+'.csv')
                     if name in ('location-decisions','location-alternatives','owner-time-budget','business-capacity'):
                         assert len(content.splitlines())>1,name
+            if policy=='V17':
+                assert 'entry-transport.csv' in archive.namelist()
+                assert len(archive.read('efficiency-forecast.csv').splitlines())>1
             if policy in ('V15','V15.1','V16'):
                 assert len(archive.read('owner-value.csv').splitlines())>1
                 assert 'decision-alternatives.csv' in archive.namelist()

@@ -11,6 +11,22 @@ from research_lab import ROOT, expand, read
 
 
 class GrowingCityTests(unittest.TestCase):
+    def test_v17_separates_setup_and_regular_trips(self):
+        from research_diary import business_details
+        from research_business_export import PortfolioExport
+        plan=dict(mode='Supply',capital=66000,owner=31,crew=1,payroll=1000,running=85,
+                  setup=240,duration=128,working=11000,net=1500,reason='Feasible')
+        info=dict(plan=plan,site=5,free=60,raw=1000,revenue=3800,own=0,batches=4)
+        parts,calc=[],[]
+        business_details('EntryTransport',info,parts,calc)
+        self.assertIn('240 тиков',parts[0])
+        self.assertIn('31 из 60 свободных тиков владельца',parts[0])
+        exporter=PortfolioExport()
+        exporter.decision(dict(id=1,actor=3,firstTick=1214,lastTick=1214,repeats=1,
+            data=dict(category='business',action='EntryTransport',status='candidate',reason='Feasible',details=info)))
+        row,=exporter.tables['entry-transport']
+        self.assertEqual((240,31,128),(row['setup'],row['owner'],row['duration']))
+
     def test_v17_uses_only_stable_economy(self):
         plan=read(ROOT/'docs/research/e6-15/lab.json')
         self.assertEqual({'V17'},set(plan['generations'].values()))
