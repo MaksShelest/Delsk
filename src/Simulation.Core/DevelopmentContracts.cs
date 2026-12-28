@@ -4,7 +4,11 @@ using System.Text.Json.Serialization;
 namespace Simulation.Core;
 
 public sealed record IndustryProduct(string RecipeId,string ItemId,long Quantity,long XpPerUnit,int TechnologyLevel);
-public sealed record DevelopmentIndustry(string Id,ImmutableArray<IndustryProduct> Products);
+public sealed record DevelopmentIndustry(string Id,ImmutableArray<IndustryProduct> Products)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public int PracticeThroughLevel { get; init; }
+}
 public sealed record DevelopmentRules(ImmutableArray<DevelopmentIndustry> Industries,int QuestSlots=2,long QuestReviewTicks=1200,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<long> PublicProjectOffers=default,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] long StarterExpansionXp=0)
@@ -27,9 +31,22 @@ public sealed record DevelopmentRules(ImmutableArray<DevelopmentIndustry> Indust
     public bool CanConstructLevel(string industry, int level, long xp) =>
         level is >= 1 and <= 5 && xp >= ExpansionThreshold(industry, level);
 
+    // В отдельном опыте практика на освоенной ступени открывает только
+    // следующую. Возврат к первому рецепту не даёт бесконечного опыта.
+    public long PracticeCap(DevelopmentIndustry sector,IndustryProduct product)
+    {
+        if (sector.PracticeThroughLevel==0) return PracticeLimit;
+        int next=Math.Min(sector.PracticeThroughLevel,product.TechnologyLevel+1);
+        return Math.Max(PracticeLimit,Math.Max(Threshold(next),ExpansionThreshold(sector.Id,next)));
+    }
+
+    internal long Practice(DevelopmentIndustry sector,IndustryProduct product,long quantity,long before) =>
+        Math.Min(Math.Max(0,PracticeCap(sector,product)-before),checked(product.XpPerUnit*quantity));
+
     public void Validate()
     {
-        if (PracticeLimit is <0 or >10000 || PaidFactor is <0 or >10 || (PracticeLimit==0)!=(PaidFactor==0))
+        if (PracticeLimit is <0 or >10000 || PaidFactor is <0 or >10 || (PracticeLimit==0)!=(PaidFactor==0) ||
+            Industries.Any(i=>i.PracticeThroughLevel!=0 && (PracticeLimit==0 || i.PracticeThroughLevel is <2 or >5)))
             throw new ArgumentException("Invalid industrial experience");
         if (!ExpansionXp.IsDefault && (ExpansionXp.Length != 4 || ExpansionXp[0] <= 0 || ExpansionXp[3] > 1000000000 ||
             !ExpansionXp.Distinct().Order().SequenceEqual(ExpansionXp) || StarterExpansionXp >= ExpansionXp[1]))

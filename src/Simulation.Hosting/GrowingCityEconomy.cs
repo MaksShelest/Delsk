@@ -5,7 +5,11 @@ namespace Simulation.Hosting;
 // Отдельная проекция P4. Обычная партия использует все три изменения.
 // Контрольные варианты разрешаются до создания мира и сохраняются в его правилах.
 public sealed record CityTrial(bool Migration = true, bool ExtraShelf = true,
-    bool FlexibleRotation = true, bool StartingCart = true);
+    bool FlexibleRotation = true, bool StartingCart = true)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ElectronicPractice {get;init;}
+}
 
 public static class GrowingCityEconomy
 {
@@ -35,6 +39,9 @@ public static class GrowingCityEconomy
             Thresholds = [85,75,65,55,35,0], MigrationPerMille = [14,12,10,7,0,-5],
             Development = new(trial.ExtraShelf,trial.FlexibleRotation,trial.StartingCart)
         };
+        if(trial.ElectronicPractice && rules.Development is {} dev)
+            rules=rules with {Development=dev with {Industries=[..dev.Industries.Select(i=>
+                i.Id=="electronics" ? i with {PracticeThroughLevel=4} : i)]}};
         return basis with { World = basis.World with
         {
             Rules = rules with { Industry = industry with { City = city with { Policy = policy } } }
