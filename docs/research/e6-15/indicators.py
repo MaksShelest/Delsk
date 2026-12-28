@@ -69,7 +69,11 @@ def verify(cash,owners,windows):
         for metric,field in [('imports','business'),('resident','resident'),('municipal','municipal'),('export','export'),
                              ('noSpace','noSpaceTicks'),('noInputs','noInputsTicks'),('units','units')]:
             assert abs(sum(float(x[metric])for x in rows)-float(w[field]))<.01,(metric,w)
-    print('Проверены 110 строк по собственникам')
+    for w in load(DATA,'structure'):
+        rows=[r for r in cash if r['world']==w['world'] and w['start']==r['start']]
+        for category in CATEGORIES:
+            assert sum(round(float(r[category])*100) for r in rows)==round(float(w[category])*100), (w,category)
+    print('Проверены 110 строк по собственникам и 60 сумм по категориям импорта')
 
 
 def imports(data):

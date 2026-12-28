@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sys
 import zipfile
+from indicators import GROUP, CATEGORIES
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'e6-10'))
@@ -42,6 +43,16 @@ def audit(path):
         data=defaultdict(Counter)
         pairs=defaultdict(set)
         starts=[0,end-10000] if end>10000 else [0]
+        # Код товара есть в событии, но отсутствует у проводки ImportPurchase.
+        with file('events.jsonl') as f:
+            for buf in f:
+                if b'"type":"ImportPurchased"' not in buf:
+                    continue
+                row=json.loads(buf)
+                a=row['actorId']['value']
+                for t in starts:
+                    if not t or row['tick']>t:
+                        data[a,t][GROUP[row['itemId']]]+=row['amountMinor']
         with file('ledger.jsonl') as f:
             for buf in f:
                 row=json.loads(buf)
@@ -56,7 +67,7 @@ def audit(path):
                         continue
                     if a:
                         x=data[a,t]
-                        x[PARTS.get(reason,'other')]+=n
+                        x[PARTS.get(reason,'uncategorized')]+=n
                         if reason in CAPEX:
                             x['investment']+=n
                         else:
@@ -77,7 +88,7 @@ def audit(path):
                 assert w['startTick']>=t
                 for a,p in w['actors'].items():
                     x=data[int(a),t]
-                    x.update({k:p[k] for k in ('importsMinor','outputUnits','advancedTicks','lineTicks')})
+                    x.update({k:p[k] for k in ('importsMinor','outputUnits','advancedTicks','lineTicks','starvedWithStock','starvedNoTruck','ownerTravelTicks','ownerIdleTicks','trips')})
                     x['noInputs']+=p['idleReasons'].get('NoInputs',0)
                     x['noSpace']+=p['idleReasons'].get('NoOutputSpace',0)
                     assert p['lineTicks']==p['advancedTicks']+sum(p['idleReasons'].values())
@@ -86,17 +97,21 @@ def audit(path):
                     continue
                 x=data[m['actor'],t]
                 x.update({k:m[k] for k in ('cycles','distance','empty','potential','emptyCapacityDistance',
-                                          'manualTicks','autoTicks','urgentTrips')})
+                                          'manualTicks','autoTicks','urgentTrips','awaitingStock','awaitingSpace','driverShortage','budgetShortage')})
                 x['work118']+=m['cargo']['work118'] if name.startswith('L') and 'cargo' in m else m['work']
             for a in range(1,12):
                 x=data[a,t]
-                assert x['imports']==x['importsMinor']
+                assert x['imports']==x['importsMinor']==sum(x[c] for c in CATEGORIES)
                 assert x['modernization']+x['equipment']+x['transport']<=x['investment']
                 loaded=x['potential']-x['emptyCapacityDistance']
-                yield dict(world=name,start=t,actor=a,**{k:x[k]/100 for k in FIELDS},
+                yield dict(world=name,start=t,actor=a,**{k:x[k]/100 for k in (*FIELDS,*CATEGORIES)},
                     links=len(pairs[a,t]),units=x['outputUnits'],line=x['lineTicks'],work=x['advancedTicks'],
                     noInputs=x['noInputs'],noSpace=x['noSpace'],cycles=x['cycles'],distance=x['distance'],
                     empty=x['empty'],manual=x['manualTicks'],auto=x['autoTicks'],urgent=x['urgentTrips'],
+                    travel=x['ownerTravelTicks'],idle=x['ownerIdleTicks'],trips=x['trips'],
+                    withStock=x['starvedWithStock'],noTruck=x['starvedNoTruck'],
+                    awaitStock=x['awaitingStock'],awaitSpace=x['awaitingSpace'],
+                    noDriver=x['driverShortage'],noBudget=x['budgetShortage'],
                     load118=round(100*x['work118']/loaded,3) if loaded else '')
 
 
