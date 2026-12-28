@@ -68,7 +68,8 @@ internal static class LocalTrade
             long free=Free(l.Output,l.Product);
             long batch=l.Recipe.OutputQuantity;
             if (b.Plan!=null) free=Surplus(b,l.Output,l.Product,free);
-            if(free<1 || need.Funded<Math.Min(2,batch) || need.Quantity<2 && l.Workshop.CompletedBatches<2)continue;
+            if(free<1 || (!b.Cooperative && (need.Funded<Math.Min(2,batch) ||
+                need.Quantity<2 && l.Workshop.CompletedBatches<2)))continue;
             long price=Math.Min(need.Ceiling,b.Base(need.Item));
             long best=b.Orders(need.Item).FirstOrDefault()?.UnitPriceMinor??0;
             long shelf=m.Offers.FirstOrDefault(x=>x.Seller==b.Actor && x.Shelf.Item==need.Item && x.Shelf.Open)?.Shelf.Price??0;
@@ -76,6 +77,13 @@ internal static class LocalTrade
             // Прямой отпуск исключает собственный подвоз. Проверяем альтернативу сбыта.
             long q=Math.Min(free,need.Funded);
             long avoided=b.TimeCost(b.Travel(l.Output.Position,b.O.ProductionContent!.Terminal)+Flow.Handling(b,q*b.Volume(l.Product)));
+            if(b.Cooperative && best>0)
+            {
+                var alternative=b.Orders(need.Item).First();
+                long export=Math.Min(q,Math.Max(0,alternative.RemainingQuantity-alternative.RequestedQuantity));
+                long gross=best*export;
+                best=Economics.Ask(b,gross-Economics.Tax(b,gross),q);
+            }
             if(shelf>0 && q>1 && shelf*95/100>minimum)price=Math.Min(price,shelf*95/100);
             if(price<=minimum || (best-price)*q>avoided && !l.Full)continue;
             long supply=Math.Min(need.Funded*3,free+(l.Workshop.Enabled && l.Workshop.CompletedBatches>0?batch*4:0));
@@ -87,7 +95,7 @@ internal static class LocalTrade
                     ?l.Recipe.Ingredients.Min(x=>Free(l.Input,x.ItemId)/x.Quantity):0;
                 long future=(cycles+(l.InProcess?1:0))*batch;
                 supply=Math.Min(supply,free+future);
-                if (need.Funded<2 && future==0 || supply<2) continue;
+                if (!b.Cooperative && (need.Funded<2 && future==0 || supply<2)) continue;
                 long floor=Math.Max(minimum+1,best-avoided/q);
                 if (floor>price) continue;
                 price=Math.Max(floor,price-Math.Min(price-floor,avoided/q));
@@ -167,7 +175,9 @@ internal static class LocalTrade
             source=(id,price,q,duration,at,contract);
             best=landed;
         }
-        foreach(var v in m.Wholesale.Where(w=>w.Order.Buyer==b.Actor && w.Order.Item==item && w.Order.End>b.Tick))
+        foreach(var v in m.Wholesale.Where(w=>(w.Order.Buyer==b.Actor ||
+            b.Portfolio?.Cooperative==true && w.Order.Buyer==0 && w.Order.Seller!=b.Actor && w.Order.Status=="Active") &&
+            w.Order.Item==item && w.Order.End>b.Tick))
         {
             var w=v.Order;
             if (b.Plan!=null)

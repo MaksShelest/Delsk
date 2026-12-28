@@ -28,7 +28,7 @@ public sealed partial class CityDevelopmentTests
     {
         var s=new GameSession(new(Prepared()));
         var agent=new EntrepreneurController(Settings,"V15.1");
-        for(int i=0;i<5;i++)
+        for(int i=0;i<12;i++)
             agent.Memory.Portfolio!.Windows.Add(new(){Period=i,Travel=250,Interventions=2,Paid=90000,BalanceChange=50000});
         Assert.Equal(0,View(s,agent).TimeCost(30));
         var job=new OwnerValue(OwnerValue.Personal(1200,100,1),1200,100,1,1,4);

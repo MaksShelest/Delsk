@@ -112,7 +112,8 @@ internal static class Supply
         long bestOwn=long.MaxValue;
         // Выдача оплачена. Свободный запас на складе можно продать или
         // использовать в следующем комплекте. Эта оценка не требует денег в кассе.
-        long replacement=b.Cooperative && why is "MissingInput" or "Buffer" ?
+        long replacement=b.Cooperative && why is "MissingInput" or "Buffer" &&
+            b.Lines.Any(x=>x.Product==item && Free(x.Output,item)>0) ?
             b.Orders(item).Select(x=>x.UnitPriceMinor-Economics.Tax(b,x.UnitPriceMinor))
                 .DefaultIfEmpty(b.Base(item)).Max() : 0;
         foreach (var source in o.Inventories.Where(i=>i.Id!=bag.Id && i.Id!=dest.Id && Free(i,item)>0)

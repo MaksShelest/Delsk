@@ -26,7 +26,7 @@ internal sealed class Business
     internal GrowthMemory? Industry => Plan?.Industry;
     internal LivingRules? Living => Stage>=7 ? O.Retail?.Supply?.Living : null;
     internal PortfolioMemory? Portfolio => Memory.Portfolio;
-    internal bool Cooperative => Portfolio?.Cooperative==true;
+    internal bool Cooperative => Portfolio?.Measured==true;
     private OwnerValue? opportunity;
     internal OwnerValue Opportunity => opportunity??=OwnerValue.Measure(this);
     internal long TimeCost(long ticks) => Portfolio?.EfficiencyStage==null ?

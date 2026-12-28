@@ -48,7 +48,7 @@ internal sealed record OwnerValue(long PerMinute,long Net,long Busy,long Tasks,l
             long rate=Personal(available,share,urgentTasks);
             return new(rate,available,share,work,urgentTasks,n);
         }
-        if(n<4) return new(1000,0,0,work,0,n);
+        if(n<4 || b.Portfolio.Cooperative) return new(1000,0,0,work,0,n);
         rates[..n].Sort();
         long median=(rates[(n-1)/2]+rates[n/2])/2;
         long net=Math.Max(0,Math.Min(median,paid*60/(250*n)));

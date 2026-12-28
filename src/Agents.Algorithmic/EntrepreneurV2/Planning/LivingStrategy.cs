@@ -26,6 +26,19 @@ internal static class LivingStrategy
         }
         foreach (var l in b.Lines.DistinctBy(x=>x.Id))
         {
+            if (b.Cooperative && l.Plant.Delegation?.Policy is
+                {Planned:true,Supply:true,Paused:false,Fleet:true,Stock:StockMode.Standard} existing &&
+                !b.Preparing(l) && !Series.Pressure(b,l) && l.Paid>0 && b.Batches.GetValueOrDefault(l.Workshop.Id)>1 &&
+                b.Memory.Sales.Count(x=>x.Item==l.Product && x.Units>0 && b.Tick/250-x.Period<6)>=2 &&
+                b.O.OwnLogistics.Any(x=>x.EnterpriseId==l.Plant.Id && x.VehicleId>0 && x.Enabled && x.InboundEnabled &&
+                    x.Trip==null && x.Queue.All(j=>j.Delegated) && !market.Routes.Any(r=>r.Vehicle==x.VehicleId)))
+            {
+                long marginPerKit=l.Margin-l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId));
+                if(marginPerKit>0)
+                    options.Add(l,"SupplySeries","PaidDemand",l.Product,b.Batches[l.Workshop.Id],l.Held,
+                        marginPerKit,0,1,0,[new(ActionKind.SetSupplyPolicy,Enterprise:l.Plant.Id,
+                            Mandate:existing with {Stock=StockMode.Series})]);
+            }
             if (l.Plant.Delegation!=null || b.Preparing(l) || l.Margin<=0 || l.Workshop.CompletedBatches==0) continue;
             bool mine=b.O.Equipment.Any(m=>m.Deployed==true && l.Recipe.Uses(m.ResourceItem??""));
             bool shop=market.Offers.Any(s=>s.Seller==b.Actor && s.Shelf.Open && s.Shelf.Item==l.Product);
@@ -42,9 +55,7 @@ internal static class LivingStrategy
             if (margin<=0 || saleable<=0) continue;
             long budget=rules.DelegatePurchases ? Math.Min(rules.PurchasingMinor,spare/2) : 0;
             long ceiling=l.Recipe.Ingredients.Select(i=>b.Base(i.ItemId)).Append(b.Base("plank")).Max()*2;
-            bool series=b.Cooperative && l.Paid>=l.Recipe.OutputQuantity && !Series.Pressure(b,l) &&
-                l.Margin>l.Recipe.Ingredients.Sum(i=>i.Quantity*b.Base(i.ItemId));
-            var policy=new EnterpriseMandate(budget,b.Reserve,ceiling,Stock:series?StockMode.Series:StockMode.Standard,Capital:!mine && rules.DelegatePurchases,
+            var policy=new EnterpriseMandate(budget,b.Reserve,ceiling,Capital:!mine && rules.DelegatePurchases,
                 Fleet:rules.DelegateFleet) {Planned=b.Industry!=null};
             var order=new GameAction(ActionKind.SetSupplyPolicy,Enterprise:l.Plant.Id,Mandate:policy);
             options.Add(l,"Delegate",mine?"MachineStock":"PaidDemand",l.Product,saleable,spare,

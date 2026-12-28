@@ -93,6 +93,9 @@ internal sealed partial class PortfolioMemory
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public string? EfficiencyStage {get;set;}
     internal bool Cooperative => EfficiencyStage=="K";
+    // Для изменения размера закупки и оценки личной альтернативы нужна
+    // та же полная выборка бюджета, из которой оценивается загрузка.
+    internal bool Measured => Cooperative && Windows.Count>=12 && Windows.Count(w=>w.Count==250)>=12;
     internal bool Dispatch => Cooperative || EfficiencyStage is "D" or "G";
     internal bool ShopForecast => Cooperative || EfficiencyStage is "E" or "G";
     internal bool InvestmentReview => Cooperative || EfficiencyStage is "F" or "G";
