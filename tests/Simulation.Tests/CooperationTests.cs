@@ -46,6 +46,10 @@ public sealed partial class CityDevelopmentTests
         Assert.Equal(3,Series.Cycles(30,horizon,80,100,9,3,20,1));
         Assert.Equal(2,Series.Cycles(30,horizon,80,100,9,20,2,1));
         Assert.Equal(0,Series.Cycles(30,horizon,80,100,0,20,20,1));
+        Assert.Equal(9,Series.Cycles(30,horizon,0,100,9,20,20,1,ordered:9));
+        Assert.Equal(2,Series.Cycles(30,horizon,0,100,9,20,2,1,ordered:9));
+        Assert.Equal(1,Series.Cycles(30,horizon,0,100,1,20,20,1,ordered:9));
+        Assert.Equal(10,Series.Cycles(30,horizon,0,100,20,20,20,1,ordered:15));
         Assert.Equal(500,Series.Horizon(15,400,80,100));
         Assert.Equal(100,Series.Horizon(10,4,0,100));
         Assert.False(Series.Wait(1,5,4,10,20,5));

@@ -15,11 +15,14 @@ internal static class Series
     }
 
     internal static long Cycles(long cycle,long horizon,long running,long samples,long demand,long stockRoom,
-        long funds,long safety)
+        long funds,long safety,long ordered=0)
     {
         long expected=Ceil(horizon*running,Math.Max(1,samples)*cycle);
         long limit=Math.Min(demand,Math.Min(stockRoom,funds));
-        return Math.Max(0,Math.Min(limit,expected+safety));
+        // Поручение важнее прогноза, но не создаёт средств. Соседняя
+        // линия уже могла получить часть того же заказа при распределении.
+        long requested=Math.Max(expected+safety,Math.Min(ordered,Ceil(horizon,cycle)));
+        return Math.Max(0,Math.Min(limit,requested));
     }
 
     internal static bool Repeated(Business b,Line l) => b.Cooperative && l.Paid>0 &&
@@ -51,8 +54,7 @@ internal static class Series
         // после подвоза. Пропущенные циклы учитываем лишь до оплаченного темпа.
         long starved=Ceil(h.Starved*horizon,h.Samples*cycle);
         long paid=Ceil(l.Paid*horizon,Math.Max(1,b.Memory.Economy!.Exposure(b.Tick))*r.OutputQuantity);
-        long ready=Cycles(cycle,horizon,h.Running,h.Samples,demand,room,funds,1+Math.Min(starved,paid));
-        return Math.Max(ready,Math.Min(orders,Math.Min(room,Ceil(horizon,cycle))));
+        return Cycles(cycle,horizon,h.Running,h.Samples,demand,room,funds,1+Math.Min(starved,paid),orders);
     }
 
     // Перевозка мелкого остатка оправданна, если не дожидаемся следующего
