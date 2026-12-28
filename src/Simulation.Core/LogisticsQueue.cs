@@ -80,7 +80,7 @@ public sealed partial class SimulationEngine
                         throw new RuleViolation("NoMoney");
                     urgent=input && _economy.Inventories[enterprise.Input].Free(job.ItemId)==0;
                     slack=job.LastServed;
-                    if (ForecastSupply && input && ContinuousSupply is {} supply && ProductionUses(enterprise,job.ItemId))
+                    if (PlansSeries(policy) && input && ContinuousSupply is {} supply && ProductionUses(enterprise,job.ItemId))
                     {
                         long volume=_items[job.ItemId].UnitVolume;
                         long load=MinimumFreightHandling(l)*l.MinimumCrew;
