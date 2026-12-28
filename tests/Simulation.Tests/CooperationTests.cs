@@ -126,4 +126,39 @@ public sealed partial class CityDevelopmentTests
         Assert.Contains(s.Engine.EventsSince(0),x=>x.Type=="ImportPurchased" && x.Quantity>1);
         Assert.Equal(s.Engine.ComputeStateHash(),Resume(s).Engine.ComputeStateHash());
     }
+
+    [Fact]
+    public void ReplenishTheSamePaidMilkInFewerTrips()
+    {
+        object[] records=new object[2];
+        (int Trips,long Wages) Run(StockMode mode,int index)
+        {
+            var s=new GameSession(new(Prepared("dairy")));
+            var line=Line(s);
+            Do(s,new(ActionKind.ParkHandcart));
+            SupplyTransportTests.Truck(s);
+            Move(s,s.Engine.Configuration().CapitalDemand!.Terminal);
+            Do(s,new(ActionKind.BuyImport,ItemId:"milk",Quantity:48));
+            long start=s.Engine.Tick;
+            Do(s,new(ActionKind.SetSupplyPolicy,Enterprise:line.Id,
+                Mandate:new(0,0,500,mode,RefillShop:false,Maintenance:false){Planned=true}));
+            Do(s,new(ActionKind.SetProductionEnabled,Enterprise:line.Id,Enabled:true));
+            Until(s,()=>Line(s).CompletedBatches==24,1600);
+            var events=s.Engine.EventsSince(0).Where(x=>x.Tick>start && x.ActorId?.Value==1).ToArray();
+            var loads=events.Where(x=>x.Type=="LogisticsTripCompleted" && x.ItemId=="milk")
+                .Select(x=>x.Quantity).ToArray();
+            long wages=events.Where(x=>x.Type=="LogisticsWagesPaid").Sum(x=>x.AmountMinor);
+            Assert.Equal(48,loads.Sum());
+            Assert.Equal(24,Count(s,line.OutputId,"cheese"));
+            Assert.DoesNotContain(events,x=>x.Type=="ImportPurchased");
+            s.Engine.ValidateInvariants();
+            records[index]=new {mode=mode.ToString(),start,end=s.Engine.Tick,loads,wages};
+            return (loads.Length,wages);
+        }
+        var normal=Run(StockMode.Standard,0);
+        var series=Run(StockMode.Series,1);
+        Write("milk",records);
+        Assert.True(series.Trips<normal.Trips);
+        Assert.InRange(series.Wages,1,normal.Wages-1);
+    }
 }

@@ -150,4 +150,51 @@ public sealed class AdvancedChainTests
         Assert.Empty(s.Engine.ResearchModifications);
         Write("chain-"+sector,new {first,stages,sales,end=Cash(),s.Engine.Tick,hash=s.Engine.ComputeStateHash()});
     }
+
+    [Fact]
+    public void TwoMatureLinesReceiveMoneyOnlyForCompletedKit()
+    {
+        var profile=GrowingCityEconomy.Create(VNextI6C8DBalanceProfile.ForOrdinaryMap(MobileEquipmentI4Tests.Profile()));
+        var d=OrdinaryNewGame.Resolve(OrdinaryNewGameTests.Map(PlayMaps.LongTractV3),profile,
+            new(9,Seed:42,CommerceVersion:1,PreparedSupply:true),vnextBalance:MapDesignTests.Balance()).Scenario;
+        d=d with {Elections=d.Elections! with {PauseForBallots=false},
+            Participants=[..d.Participants.Select(p=>p with {CashMinor=2500000})]};
+        var s=new GameSession(new(d));
+        long[] Money()=>[s.Engine.Observe(new(8)).Account.BalanceMinor,s.Engine.Observe(new(4)).Account.BalanceMinor];
+        long[] first=Money();
+        void Run(int actor,string recipe,int n)
+        {
+            var plant=Line(s,actor);
+            var r=d.Recipes.Single(x=>x.Id==recipe);
+            Do(s,new(ActionKind.SetRecipe,Enterprise:plant.Id,RecipeId:recipe),actor);
+            foreach(var m in r.Ingredients)
+                if(m.ItemId!="spare") Import(s,plant.InputId,m.ItemId,n*m.Quantity,actor);
+            long start=Line(s,actor).CompletedBatches;
+            Do(s,new(ActionKind.SetProductionEnabled,Enterprise:plant.Id,Enabled:true),actor);
+            Until(s,()=>Line(s,actor).CompletedBatches==start+n,1000);
+            Do(s,new(ActionKind.SetProductionEnabled,Enterprise:plant.Id,Enabled:false),actor);
+            Move(s,Inventory(s,plant.OutputId).Position,actor);
+            Do(s,new(ActionKind.Transfer,Source:plant.OutputId,Destination:Carrier(s,actor),ItemId:r.OutputItem,Quantity:2),actor);
+            Idle(s,actor);
+            if(r.OutputItem=="spare") Put(s,plant.InputId,"spare",2,actor);
+            else Move(s,d.CapitalDemand!.Terminal,actor);
+        }
+        Run(8,"make_prochip",2);
+        Run(4,"make_spare",1);
+        Run(4,"assemble_drive",2);
+        long ready=s.Engine.Tick;
+        s.AdvanceTo((ready/1000+1)*1000);
+        long[] before=Money();
+        var kit=s.Engine.RetailOf(new(8))!.Kit!;
+        Do(s,new(ActionKind.AcceptKit,ContractId:kit.Id),8);
+        Do(s,new(ActionKind.DeliverKit,ContractId:kit.Id,ItemId:"prochip",Quantity:2),8);
+        Assert.Equal(before,Money());
+        Do(s,new(ActionKind.AcceptKit,ContractId:kit.Id),4);
+        Do(s,new(ActionKind.DeliverKit,ContractId:kit.Id,ItemId:"drive",Quantity:2),4);
+        Assert.Equal(300000,s.Engine.Ledger().Where(x=>x.Reason=="KitPayment").Sum(x=>x.AmountMinor));
+        Assert.Equal(2,s.Engine.EventsSince(0).Count(x=>x.Type=="KitSale"));
+        s.Engine.ValidateInvariants();
+        Assert.Equal(s.Engine.ComputeStateHash(),Resume(s).Engine.ComputeStateHash());
+        Write("chain-kit",new {first,ready,before,end=Money(),s.Engine.Tick,hash=s.Engine.ComputeStateHash()});
+    }
 }
