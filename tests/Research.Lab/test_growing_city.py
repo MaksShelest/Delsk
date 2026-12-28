@@ -11,6 +11,15 @@ from research_lab import ROOT, expand, read
 
 
 class GrowingCityTests(unittest.TestCase):
+    def test_v17_uses_only_stable_economy(self):
+        plan=read(ROOT/'docs/research/e6-15/lab.json')
+        self.assertEqual({'V17'},set(plan['generations'].values()))
+        self.assertEqual('real-economy-v1-20',plan['economy'])
+        with tempfile.TemporaryDirectory() as folder:
+            for profile in ('real-economy-v1-18','real-economy-v1-19'):
+                with self.assertRaisesRegex(ValueError,'1.20'):
+                    expand(dict(plan,economy=profile),Path(folder))
+
     def test_v16_uses_separate_economy_and_forecast(self):
         from research_catalog import POLICIES
         from research_diary import business_details

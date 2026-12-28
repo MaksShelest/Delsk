@@ -31,14 +31,14 @@ function generationRoster(npcs){
   if(!bound)selections[id]=version;
   rows.push('<label>'+(id===1?'Персонаж №1':'NPC '+id)+(bound?'<span>Гибридный V1 · с языковой моделью</span>':
    '<select data-generation="'+id+'">'+generationOptions(version)+'</select>')+'</label>');
-  if(['V5','V6','V7','V8','V9','V9E','V10','V11','V12','V13','V14','V15','V15.1','V16'].includes(version))rows.push('<label>Торговля №'+id+'<select data-market="'+id+'">'+
+  if(['V5','V6','V7','V8','V9','V9E','V10','V11','V12','V13','V14','V15','V15.1','V16','V17'].includes(version))rows.push('<label>Торговля №'+id+'<select data-market="'+id+'">'+
    Object.entries({standard:'Стандартная',off:'Без пробных партий',conservative:'Осторожная',active:'Активная'}).map(([v,t])=>
     '<option value="'+v+'" '+(marketStyles[id]===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>');
  }
  const ids=Object.values(selections), unique=[...new Set(ids)];
- $('commerce-settings').hidden=!(pair.checked?pairValues():unique).some(x=>x==='V6'||x==='V7'||x==='V8'||x==='V9'||x==='V9E'||x==='V10'||x==='V11'||x==='V12'||x==='V13'||x==='V14'||x==='V15'||x==='V15.1'||x==='V16');
- $('announced-retail-setting').hidden=$('specialize-setting').hidden=$('surplus-setting').hidden=!(pair.checked?pairValues():unique).some(x=>x==='V12'||x==='V13'||x==='V14'||x==='V15'||x==='V15.1'||x==='V16');
- $('forecast-settings').hidden=!(pair.checked?pairValues():unique).some(x=>x==='V9'||x==='V9E'||x==='V10'||x==='V11'||x==='V12'||x==='V13'||x==='V14'||x==='V15'||x==='V15.1'||x==='V16');
+ $('commerce-settings').hidden=!(pair.checked?pairValues():unique).some(x=>x==='V6'||x==='V7'||x==='V8'||x==='V9'||x==='V9E'||x==='V10'||x==='V11'||x==='V12'||x==='V13'||x==='V14'||x==='V15'||x==='V15.1'||x==='V16'||x==='V17');
+ $('announced-retail-setting').hidden=$('specialize-setting').hidden=$('surplus-setting').hidden=!(pair.checked?pairValues():unique).some(x=>x==='V12'||x==='V13'||x==='V14'||x==='V15'||x==='V15.1'||x==='V16'||x==='V17');
+ $('forecast-settings').hidden=!(pair.checked?pairValues():unique).some(x=>x==='V9'||x==='V9E'||x==='V10'||x==='V11'||x==='V12'||x==='V13'||x==='V14'||x==='V15'||x==='V15.1'||x==='V16'||x==='V17');
  $('city-strategy-setting').hidden=pair.checked||!unique.includes('V14');
  const counts=unique.map(id=>policy(id).number+' × '+ids.filter(x=>x===id).length);
  const main=$('generation-main');
