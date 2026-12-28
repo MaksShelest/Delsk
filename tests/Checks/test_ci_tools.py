@@ -74,7 +74,9 @@ class PartitionsTests(unittest.TestCase):
         city = {p for p in old if p.name == '-city'}
         self.assertEqual([p.include for p in city], [tuple('Simulation.Tests.' + name for name in
             ('CommerceTests', 'Economy115Tests', 'ConsumerMarketTests', 'ResearchModeTests', 'LivingCityTests', 'CityMovementTests', 'IncomeTaxTests', 'SellerChoiceTests'))])
-        self.assertEqual(len(old - industry - city), 10)
+        advanced = {p for p in old if p.name == '-advanced-chain'}
+        self.assertEqual([p.include for p in advanced], [('Simulation.Tests.AdvancedChainTests',)])
+        self.assertEqual(len(old - industry - city - advanced), 10)
         self.assertEqual([p.include for p in old if p.name == '-production-flow'], [('Simulation.Tests.ProductionFlowTests','Simulation.Tests.FreeTradeTests')])
 
     def test_all_actual_theory_rows_count_and_bad_result_is_rejected(self):

@@ -324,6 +324,10 @@ def expand(plan, workspace):
         from research_experiment import validate_science
         validate_science(plan)
     growing = ordinary and plan['economy'] in ('real-economy-v1-18','real-economy-v1-19') and 'economyData' not in plan
+    # Проверить явно указанный состав до запуска генератора профилей.
+    if (isinstance(plan.get('generations'),dict) and 'V16' in plan['generations'].values()
+            and plan['economy']!='real-economy-v1-19'):
+        raise ValueError('Для V16 выберите экономику 1.19')
     if 'cityTrial' in plan:
         switches = plan['cityTrial']
         if (not growing or not isinstance(switches,dict) or
@@ -480,7 +484,7 @@ def expand(plan, workspace):
                 options['researchPopulation'] = 200
             if 'cityTrial' in plan:
                 options['cityTrial'] = plan['cityTrial']
-        if 'V16' in (c.get('generations') or {}).values() and plan['economy']!='real-economy-v1-19':
+        if 'V16' in (c.get('generations') or {}).values() and e.get('id')!='real-economy-v1-19':
             raise ValueError('Для V16 выберите экономику 1.19')
         if {'V15','V15.1'}.intersection((c.get('generations') or {}).values()) and not growing:
             raise ValueError('Для V15 и V15.1 выберите экономику 1.18 или 1.19')
