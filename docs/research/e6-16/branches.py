@@ -3,9 +3,10 @@ from collections import Counter
 import csv
 import json
 from pathlib import Path
+from statistics import median
 import sys
 from coverage16 import intervals, DATA
-from screen import screen, lines, GRANTS
+from screen import screen, lines, GRANTS, CAPEX
 
 
 def save(name,rows):
@@ -67,14 +68,21 @@ def expansion(path,start=50000):
     state=json.loads((run/'final-state.json').read_bytes())
     line=next(x for x in state['enterprises'] if x['id']['value']==70698)
     assert line['ownerId']['value']==owner
-    account=next(p['accountId']['value'] for p in state['participants'] if p['id']['value']==owner)
+    accounts={p['accountId']['value']:p['id']['value'] for p in state['participants']}
+    income=Counter(dict.fromkeys(accounts.values(),0))
     net=0
     for data in lines(run/'ledger.jsonl'):
         x=json.loads(data)
         if x['tick']>start+10000:
             break
-        if x['tick']>start and x['reason'].split(':')[0] not in GRANTS:
-            net+=x['amountMinor']*((x['creditAccount']['value']==account)-(x['debitAccount']['value']==account))
+        k=x['reason'].split(':')[0]
+        if x['tick']>start and k not in GRANTS:
+            a,b=accounts.get(x['debitAccount']['value']),accounts.get(x['creditAccount']['value'])
+            if a and k not in CAPEX:
+                income[a]-=x['amountMinor']
+            if b:
+                income[b]+=x['amountMinor']
+            net+=x['amountMinor']*((b==owner)-(a==owner))
     received=used=0
     made=Counter()
     gross=0
@@ -96,13 +104,14 @@ def expansion(path,start=50000):
                 received+=x['quantity']
             if kind=='MaintenanceUsed' and x['entityId']==1255:
                 used+=x['quantity']
-    return dict(world=path.name,actor=owner,ownerNet=net/100,
+    return dict(world=path.name,median=median(income.values())/100,actor=owner,ownerNet=net/100,
                 **{k:made[k] for k in ('chip','board','prochip')},prochipGross=gross/100,
                 **(dict(fromTick=first,through=last,plankIn=received,dairyUsed=used) if start<last else {}))
 
 
 def follow(root):
     save('expansion-late',(interval(root/w,60000) | expansion(root/w,60000) for w in ('N42','K70')))
+    save('expansion-total',(screen(root/w,[70000])[0] for w in ('N42','K70')))
 
 
 if __name__=='__main__':
