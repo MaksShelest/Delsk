@@ -31,5 +31,7 @@
   "base3109": "--ticks 10000 --seed 3109",
   "light42": "--ticks 10000 --economy 23-light",
   "city42": "--ticks 20000 --economy 23-city --speed 1.2",
-  "trade42": "--ticks 100000 --economy 23-income70 --speed 1.2 --interval 40000 --host-profile true"
+  "trade42": "--ticks 100000 --economy 23-income70 --speed 1.2 --interval 40000 --host-profile true",
+  "trade100": "--ticks 20000 --economy 23-income70 --speed 1.2 --seed 100",
+  "trade101": "--ticks 20000 --economy 23-income70 --speed 1.2 --seed 101"
 }
